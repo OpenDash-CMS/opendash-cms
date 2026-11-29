@@ -112,6 +112,7 @@ pub async fn public_fallback(
     State(db): State<SqlitePool>,
     State(hooks): State<Arc<HookDispatcher>>,
     State(render_cache): State<Arc<ExtensionRenderCache>>,
+    State(csp_policy): State<crate::routes::public::PublicCspPolicy>,
     themes_root: Option<Extension<ThemeStoreRoot>>,
     telemetry: Option<Extension<Arc<RedirectTelemetryBuffer>>>,
     search_limiter: Option<Extension<crate::routes::search::SearchRateLimiter>>,
@@ -123,10 +124,24 @@ pub async fn public_fallback(
     if method != Method::GET && method != Method::HEAD {
         return Ok(StatusCode::NOT_FOUND.into_response());
     }
+    let raw = uri.query();
+    let preview_theme = match crate::routes::public::resolve_preview_theme_for_request(
+        &db,
+        themes_root.as_ref().map(|Extension(r)| r.0.as_path()),
+        &headers,
+        raw,
+    )
+    .await
+    {
+        Ok(t) => t,
+        Err(resp) => return Ok(resp),
+    };
     let services = PublicRenderServices {
         hooks,
         render_cache,
         origin_host: extract_origin_host(&headers),
+        csp_policy,
+        preview_theme,
     };
     let path = uri.path();
     if !path.starts_with('/') || path.contains("//") || path.contains('\\') {
@@ -215,7 +230,7 @@ pub async fn public_fallback(
                 sq.content_type.as_deref(),
                 sq.page,
             );
-            return Ok(permanent_public_redirect(target));
+            return Ok(permanent_public_redirect(target, raw));
         }
         return crate::routes::public_content::render_search_response_for_locale(
             &db,
@@ -288,7 +303,7 @@ pub async fn public_fallback(
                         sq.content_type.as_deref(),
                         sq.page,
                     );
-                    return Ok(permanent_public_redirect(target));
+                    return Ok(permanent_public_redirect(target, raw));
                 }
                 return crate::routes::public_content::render_search_response_for_locale(
                     &db,
@@ -316,7 +331,7 @@ pub async fn public_fallback(
                 return Ok(response);
             };
             if resolved.redirect || had_trailing_slash {
-                return Ok(permanent_public_redirect(resolved.canonical_path));
+                return Ok(permanent_public_redirect(resolved.canonical_path, raw));
             }
             if is_home {
                 crate::routes::public::render_home_for_locale(
@@ -364,11 +379,14 @@ pub async fn public_fallback(
             }
             public_content::require_public_archive(&db, &type_key).await?;
             if resolved.redirect || had_trailing_slash {
-                return Ok(permanent_public_redirect(CanonicalUrlBuilder::with_query(
-                    resolved.canonical_path,
-                    query,
-                    QueryScope::ContentArchive,
-                )));
+                return Ok(permanent_public_redirect(
+                    CanonicalUrlBuilder::with_query(
+                        resolved.canonical_path,
+                        query,
+                        QueryScope::ContentArchive,
+                    ),
+                    raw,
+                ));
             }
             render_canonical_archive(
                 db,
@@ -412,7 +430,7 @@ pub async fn public_fallback(
                         sq.content_type.as_deref(),
                         sq.page,
                     );
-                    return Ok(permanent_public_redirect(target));
+                    return Ok(permanent_public_redirect(target, raw));
                 }
                 return crate::routes::public_content::render_search_response_for_locale(
                     &db,
@@ -443,10 +461,10 @@ pub async fn public_fallback(
                         query,
                         QueryScope::ContentArchive,
                     );
-                    return Ok(permanent_public_redirect(target));
+                    return Ok(permanent_public_redirect(target, raw));
                 }
                 validate_single_query(raw).map_err(ApiError::bad_request)?;
-                return Ok(permanent_public_redirect(resolved.canonical_path));
+                return Ok(permanent_public_redirect(resolved.canonical_path, raw));
             }
             crate::routes::public::render_home_for_locale(
                 &db,
@@ -480,7 +498,8 @@ fn manual_public_redirect(status_code: u16, location: String) -> Response {
         .into_response()
 }
 
-fn permanent_public_redirect(location: String) -> Response {
+fn permanent_public_redirect(location: String, raw_query: Option<&str>) -> Response {
+    let location = crate::routes::public::append_preview_theme_query(location, raw_query);
     (
         StatusCode::MOVED_PERMANENTLY,
         [(header::LOCATION, location)],

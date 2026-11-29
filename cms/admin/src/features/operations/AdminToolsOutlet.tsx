@@ -70,7 +70,7 @@ export const AdminToolsOutlet: React.FC<AdminToolsOutletProps> = ({
     );
   }
   if (sub === 'health') {
-    return <SystemStatus />;
+    return <SystemStatus csrfToken={csrfToken} />;
   }
   return null;
 };

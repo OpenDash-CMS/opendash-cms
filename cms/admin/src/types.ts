@@ -77,6 +77,14 @@ export interface PluginPermissions {
   content_trash_read?: string[];
   content_restore?: string[];
   content_purge?: string[];
+  hooks?: string[];
+  filters?: string[];
+  routes?: string[];
+  actions?: string[];
+  admin_extensions?: boolean;
+  cron?: boolean;
+  email?: boolean;
+  env?: string[];
 }
 
 export interface PluginLifecycleConfirmation {
@@ -97,6 +105,7 @@ export interface PluginSummary {
   name: string;
   description: string;
   enabled: boolean;
+  cas_version?: number;
   permissions: PluginPermissions;
   last_error: string | null;
   installed_at: string;

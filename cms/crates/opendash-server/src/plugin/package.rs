@@ -155,6 +155,7 @@ pub struct PluginPackage {
     pub admin_extensions: Option<opendash_core::admin_extensions::AdminExtensions>,
     pub wasm_bytes: Vec<u8>,
     pub blocks: Vec<(BlockSchema, String)>,
+    pub l10n_files: BTreeMap<String, Vec<u8>>,
 }
 
 impl PluginPackage {
@@ -233,12 +234,7 @@ impl PluginPackage {
             }
 
             if buffer.len() > max_file_limit {
-                return match name.as_str() {
-                    "manifest.json" => Err("manifest.json vượt quá giới hạn kích thước 64 KB."),
-                    "plugin.wasm" => Err("File plugin.wasm vượt quá giới hạn kích thước 2 MB."),
-                    "plugin.js" => Err("File plugin.js vượt quá giới hạn kích thước 2 MB."),
-                    _ => Err("File trong ZIP vượt quá giới hạn kích thước."),
-                };
+                return Err(oversized_plugin_entry_err(&name));
             }
 
             total_actual_uncompressed = total_actual_uncompressed
@@ -261,7 +257,7 @@ impl PluginPackage {
                 "plugin.js" => {
                     js_content = Some(buffer);
                 }
-                _ if is_block_file => {
+                _ if is_block_file || name.starts_with("languages/") => {
                     block_files.insert(name, buffer);
                 }
                 _ => {
@@ -348,18 +344,28 @@ impl PluginPackage {
         manifest_text: String,
         wasm_content: Option<Vec<u8>>,
         js_content: Option<Vec<u8>>,
-        block_files: BTreeMap<String, Vec<u8>>,
+        extra_files: BTreeMap<String, Vec<u8>>,
         engine: &Engine,
     ) -> Result<Self, &'static str> {
         let manifest = PluginManifest::from_json_str(&manifest_text)?;
         if wasm_content.is_some() && js_content.is_some() {
             return Err("Gói plugin không được chứa đồng thời cả plugin.wasm và plugin.js.");
         }
+        let mut block_files = BTreeMap::new();
+        let mut raw_l10n = BTreeMap::new();
+        for (rel, bytes) in extra_files {
+            if rel.starts_with("languages/") {
+                raw_l10n.insert(rel, bytes);
+            } else {
+                block_files.insert(rel, bytes);
+            }
+        }
         let blocks = crate::theme::collect_package_blocks(&block_files, &manifest.id)?;
         crate::storage::page::validate_package_blocks_against_core_catalog(
             ResourceOwner::Plugin(manifest.id.clone()),
             &blocks,
         )?;
+        let l10n_files = super::package_l10n::validate_and_collect_plugin_l10n(&raw_l10n)?;
         let raw: serde_json::Value = serde_json::from_str(&manifest_text)
             .map_err(|_| "admin_extensions không đúng JSON.")?;
         let admin_extensions = match raw.get("admin_extensions") {
@@ -401,7 +407,17 @@ impl PluginPackage {
             admin_extensions,
             wasm_bytes,
             blocks,
+            l10n_files,
         })
+    }
+}
+
+fn oversized_plugin_entry_err(name: &str) -> &'static str {
+    match name {
+        "manifest.json" => "manifest.json vượt quá giới hạn kích thước 64 KB.",
+        "plugin.wasm" => "File plugin.wasm vượt quá giới hạn kích thước 2 MB.",
+        "plugin.js" => "File plugin.js vượt quá giới hạn kích thước 2 MB.",
+        _ => "File trong ZIP vượt quá giới hạn kích thước.",
     }
 }
 
@@ -498,16 +514,7 @@ fn walk_plugin_dir(
                 .read_to_end(&mut buffer)
                 .map_err(|e| format!("Không thể đọc file '{rel_path}': {e}"))?;
             if buffer.len() > max_file_limit {
-                return Err(match rel_path.as_str() {
-                    "manifest.json" => {
-                        "manifest.json vượt quá giới hạn kích thước 64 KB.".to_owned()
-                    }
-                    "plugin.wasm" => {
-                        "File plugin.wasm vượt quá giới hạn kích thước 2 MB.".to_owned()
-                    }
-                    "plugin.js" => "File plugin.js vượt quá giới hạn kích thước 2 MB.".to_owned(),
-                    _ => format!("File '{rel_path}' vượt quá giới hạn kích thước."),
-                });
+                return Err(oversized_plugin_entry_err(&rel_path).to_owned());
             }
             *total_actual_uncompressed = total_actual_uncompressed
                 .checked_add(buffer.len())
@@ -527,7 +534,7 @@ fn walk_plugin_dir(
                 "plugin.js" => {
                     *js_content = Some(buffer);
                 }
-                _ if rel_path.starts_with("blocks/") => {
+                _ if rel_path.starts_with("blocks/") || rel_path.starts_with("languages/") => {
                     block_files.insert(rel_path, buffer);
                 }
                 _ => {}

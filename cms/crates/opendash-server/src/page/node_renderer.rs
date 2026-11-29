@@ -108,7 +108,7 @@ fn render_csec_node(
     children_html: Option<&str>,
     children_meta: Option<&[Value]>,
     parent_ctx: Option<&Value>,
-) -> ApiResult<Result<String, ()>> {
+) -> ApiResult<Result<String, &'static str>> {
     let hydration_ctx = crate::field_hydrate::HydrationContext {
         media: &env.state.hydration_media,
         entries: &env.state.hydration_entries,
@@ -160,13 +160,13 @@ fn render_csec_node(
             }
             Ok(Ok(rendered))
         }
-        Err(_) => {
+        Err(err_msg) => {
             if env.budget.html_bytes_used > MAX_RENDERED_HTML_BYTES {
                 return Err(ApiError::bad_request(
-                    "Builder template composition exceeds 512 KiB.",
+                    "Builder template composition exceeds 2 MiB.",
                 ));
             }
-            Ok(Err(()))
+            Ok(Err(err_msg))
         }
     }
 }
@@ -179,10 +179,24 @@ fn push_unavailable_placeholder(
     code: &'static str,
     out: &mut String,
 ) -> ApiResult<()> {
-    env.diagnostics.push(BuilderDiagnostic {
-        node_id: node.id.clone(),
-        code,
-    });
+    push_unavailable_placeholder_with_msg(env, node, node_scope, extra_classes, code, None, out)
+}
+
+fn push_unavailable_placeholder_with_msg(
+    env: &mut RenderEnv<'_>,
+    node: &BlockNode,
+    node_scope: &str,
+    extra_classes: &[String],
+    code: &'static str,
+    msg: Option<&str>,
+    out: &mut String,
+) -> ApiResult<()> {
+    let mut diag = BuilderDiagnostic::basic(node.id.clone(), code);
+    if let Some(m) = msg {
+        diag.file = Some(format!("blocks/{}/render.html", node.block_id));
+        diag.message = Some(m.to_owned());
+    }
+    env.diagnostics.push(diag);
     let raw = format!(
         "<div class=\"builder-block-unavailable\" data-block-id=\"{}\"></div>",
         escape_html(&node.block_id),
@@ -302,13 +316,14 @@ fn render_node(
                 parent_ctx,
             )? {
                 Ok(html) => html,
-                Err(()) => {
-                    return push_unavailable_placeholder(
+                Err(err_msg) => {
+                    return push_unavailable_placeholder_with_msg(
                         env,
                         node,
                         &node_scope,
                         &extra_classes,
                         "plugin_block_render_error",
+                        Some(err_msg),
                         out,
                     );
                 }
@@ -407,10 +422,10 @@ fn render_node(
         )? {
             (Some(leaf), 0)
         } else {
-            diag_buf.push(BuilderDiagnostic {
-                node_id: node.id.clone(),
-                code: "descriptor_missing",
-            });
+            diag_buf.push(BuilderDiagnostic::basic(
+                node.id.clone(),
+                "descriptor_missing",
+            ));
             (None, 0)
         };
         env.diagnostics.extend(diag_buf);
@@ -435,13 +450,14 @@ fn render_node(
                 .map_err(ApiError::bad_request)?;
             out.push_str(&wrapped);
         }
-        Err(()) => {
-            push_unavailable_placeholder(
+        Err(err_msg) => {
+            push_unavailable_placeholder_with_msg(
                 env,
                 node,
                 &node_scope,
                 &extra_classes,
                 "plugin_block_render_error",
+                Some(err_msg),
                 out,
             )?;
         }

@@ -149,6 +149,8 @@ fn f03_hydrated_entry_view_renders_v1_shapes_cover_preference_and_richtext_nonce
         created_at: String::new(),
         updated_at: String::new(),
         published_at: None,
+        author_user_id: None,
+        author_username: None,
     };
 
     let mut nonces = RichTextNonceTable::default();
@@ -297,6 +299,8 @@ fn b02_entry_view_with_url_pure_media_fallback_renders_default_single_and_archiv
         created_at: String::new(),
         updated_at: "2026-11-27T00:00:00Z".into(),
         published_at: Some("2026-11-27T00:00:00Z".into()),
+        author_user_id: None,
+        author_username: None,
     };
 
     let view = entry_view_with_context(
@@ -501,6 +505,8 @@ fn r2_01_entry_view_strips_private_children_inside_public_group_and_repeater() {
         created_at: String::new(),
         updated_at: String::new(),
         published_at: None,
+        author_user_id: None,
+        author_username: None,
     };
     let mut nonces = RichTextNonceTable::default();
     let view = build_hydrated_entry_view_with_context(

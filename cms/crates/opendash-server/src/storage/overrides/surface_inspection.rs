@@ -5,6 +5,7 @@ pub struct PublicSurfaceInspection {
     pub precompiled_shell: PrecompiledPublicShell,
     pub uses_related_entries: bool,
     pub uses_recent_posts: bool,
+    pub uses_taxonomies: bool,
     pub uses_adjacent_global: bool,
     pub uses_adjacent_same_taxonomy: bool,
     pub related_limit: usize,
@@ -18,6 +19,7 @@ pub struct PublicSurfaceInspection {
 pub(in crate::storage) struct SurfaceScanAcc {
     pub uses_related_entries: bool,
     pub uses_recent_posts: bool,
+    pub uses_taxonomies: bool,
     pub uses_adjacent_global: bool,
     pub uses_adjacent_same_taxonomy: bool,
     pub related_limit: usize,
@@ -50,6 +52,7 @@ impl SurfaceScanAcc {
     ) {
         self.uses_related_entries |= compiled.uses_related_entries;
         self.uses_recent_posts |= compiled.uses_recent_posts;
+        self.uses_taxonomies |= compiled.uses_taxonomies;
         if compiled.uses_related_entries {
             self.related_limit = self.related_limit.max(6);
         }
@@ -67,6 +70,7 @@ impl SurfaceScanAcc {
             precompiled_shell,
             uses_related_entries: self.uses_related_entries,
             uses_recent_posts: self.uses_recent_posts,
+            uses_taxonomies: self.uses_taxonomies,
             uses_adjacent_global: self.uses_adjacent_global,
             uses_adjacent_same_taxonomy: self.uses_adjacent_same_taxonomy,
             related_limit: self.related_limit,

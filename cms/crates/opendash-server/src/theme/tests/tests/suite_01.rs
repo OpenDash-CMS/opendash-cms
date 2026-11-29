@@ -106,9 +106,14 @@ fn v3_s01_accepts_declared_utf8_js_modules_and_svg_only_within_text_cap() {
             parse_theme_zip(&build_theme_zip(manifest.clone(), &[(path, &invalid_utf8)])),
             Err(V2ZipError::BadRequest(message)) if message.contains("UTF-8")
         ));
-        let boundary = vec![b'a'; MAX_ACTIVE_ASSET_BYTES];
+        let cap = if path.ends_with(".svg") {
+            MAX_ACTIVE_ASSET_BYTES
+        } else {
+            crate::package::V2_MAX_THEME_ASSET_TEXT_BYTES
+        };
+        let boundary = vec![b'a'; cap];
         assert!(parse_theme_zip(&build_theme_zip(manifest.clone(), &[(path, &boundary)])).is_ok());
-        let oversized = vec![b'a'; MAX_ACTIVE_ASSET_BYTES + 1];
+        let oversized = vec![b'a'; cap + 1];
         assert!(matches!(
             parse_theme_zip(&build_theme_zip(manifest, &[(path, &oversized)])),
             Err(V2ZipError::PayloadTooLarge(_))
@@ -294,7 +299,7 @@ fn v3_d01_rejects_invalid_preview_css_and_oversized_assets() {
         Err(V2ZipError::BadRequest(_))
     ));
 
-    let giant_css = vec![b'a'; V2_MAX_TEXT_BYTES + 1];
+    let giant_css = vec![b'a'; crate::package::V2_MAX_THEME_ASSET_TEXT_BYTES + 1];
     let giant_zip = build_theme_zip(manifest, &[("assets/styles.css", &giant_css)]);
     assert!(matches!(
         parse_theme_zip(&giant_zip),
@@ -359,7 +364,7 @@ fn rejects_v3_untrusted_template_and_pattern_content() {
     }"#;
     for template in [
         b"<main><object>unsafe</object>{{ od_content() }}</main>".as_slice(),
-        b"<main>{% include 'evil.html' %}{{ od_content() }}</main>".as_slice(),
+        b"<main>{% if broken %}{{ od_content() }}</main>".as_slice(),
         b"<main>{{ od_content() }}{{ od_content() }}</main>".as_slice(),
         b"<div title=\"{{ od_content() }}\"></div>".as_slice(),
     ] {

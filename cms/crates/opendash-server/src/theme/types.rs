@@ -306,18 +306,62 @@ pub(crate) fn validate_theme_files(
             declared.insert(path.clone());
         }
     }
+    let effective_assets: Vec<String> = if manifest.assets.is_empty() {
+        files
+            .keys()
+            .filter(|k| k.starts_with("assets/") && opendash_core::theme::valid_theme_asset_path(k))
+            .cloned()
+            .collect()
+    } else {
+        manifest.assets.clone()
+    };
+    let effective_asset_set: BTreeSet<&str> = effective_assets.iter().map(String::as_str).collect();
+    for s in &manifest.styles {
+        if !effective_asset_set.contains(s.src.as_str()) {
+            return Err(V2ZipError::BadRequest(
+                "Style enqueue trỏ tới asset không tồn tại trong gói.",
+            ));
+        }
+    }
+    for s in &manifest.scripts {
+        if !effective_asset_set.contains(s.src.as_str()) {
+            return Err(V2ZipError::BadRequest(
+                "Script enqueue trỏ tới asset không tồn tại trong gói.",
+            ));
+        }
+    }
+    let mut icon_count = 0usize;
     for (path, raw) in &files {
         if path.starts_with("assets/") {
-            // Assets must be assets, never silently interpreted as template
-            // executable content. CSS is validated under the same C-SEC rules.
             if path.ends_with(".css") {
                 let css = std::str::from_utf8(raw)
                     .map_err(|_| V2ZipError::BadRequest("Theme v1 CSS phải là UTF-8 hợp lệ."))?;
-                crate::template_sec::validate_safe_css(css).map_err(V2ZipError::BadRequest)?;
+                crate::template_sec::validate_safe_css_for_path(css, Some(path))
+                    .map_err(V2ZipError::BadRequest)?;
             } else if path.ends_with(".js") || path.ends_with(".mjs") || path.ends_with(".svg") {
                 std::str::from_utf8(raw)
                     .map_err(|_| V2ZipError::BadRequest("Theme v1 JS/SVG phải là UTF-8 hợp lệ."))?;
             }
+        } else if let Some(icon_file) = path.strip_prefix("icons/") {
+            icon_count += 1;
+            if icon_count > opendash_core::icons::MAX_CUSTOM_THEME_ICONS {
+                return Err(V2ZipError::BadRequest(
+                    "Theme v1 vượt quá giới hạn 256 custom icons.",
+                ));
+            }
+            let icon_name = icon_file.strip_suffix(".svg").unwrap_or("");
+            let raw_svg = std::str::from_utf8(raw)
+                .map_err(|_| V2ZipError::BadRequest("Custom SVG icon phải là UTF-8 hợp lệ."))?;
+            opendash_core::icons::sanitize_custom_svg_icon(icon_name, raw_svg)
+                .map_err(V2ZipError::BadRequest)?;
+        } else if path.ends_with(".html")
+            && matches!(
+                path.split('/').next().unwrap_or(""),
+                "partials" | "layouts" | "macros" | "template-part"
+            )
+        {
+            std::str::from_utf8(raw)
+                .map_err(|_| V2ZipError::BadRequest("Template HTML phải là UTF-8 hợp lệ."))?;
         } else if !declared.contains(path) {
             return Err(V2ZipError::BadRequest(
                 "Gói theme v1 có file chưa được khai báo trong theme.json.",

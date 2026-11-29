@@ -264,7 +264,7 @@ pub(super) fn check_theme_tag_name(
     if tag_name.is_empty() {
         return Err("Thẻ HTML không có tên hợp lệ.");
     }
-    if opts.forbid_style_tag && tag_name == "style" {
+    if opts.forbid_style_tag && !opts.allow_trusted_theme_markup && tag_name == "style" {
         return Err("Template block không được chứa thẻ <style> trực tiếp (dùng css_var).");
     }
     if is_close
@@ -289,7 +289,15 @@ pub(super) fn check_theme_tag_name(
         && is_search_form_tag(tag_name);
     if FORBIDDEN_TAGS.contains(&tag_name)
         && !(opts.allow_trusted_theme_markup
-            && matches!(tag_name, "script" | "svg" | "foreignobject" | "math"))
+            && (matches!(
+                tag_name,
+                "script" | "svg" | "foreignobject" | "math" | "iframe" | "noscript" | "template"
+            ) || (depths.svg == 0
+                && depths.math == 0
+                && matches!(
+                    tag_name,
+                    "form" | "input" | "textarea" | "select" | "option" | "optgroup" | "fieldset"
+                ))))
         && !allowed_search_form
         && !(tag_name == "title"
             && !is_close
@@ -378,15 +386,24 @@ pub(super) fn extract_attr_chain<'a>(expr: &'a Expr<'a>) -> Option<(&'a str, Vec
 pub(super) fn reject_style_control_flow(
     states: &BTreeSet<ThemeHtmlState>,
 ) -> Result<(), &'static str> {
+    reject_style_control_flow_ext(states, false)
+}
+
+pub(super) fn reject_style_control_flow_ext(
+    states: &BTreeSet<ThemeHtmlState>,
+    allow_trusted_theme_markup: bool,
+) -> Result<(), &'static str> {
     if states.iter().any(|s| {
-        matches!(
-            s.inner(),
-            ThemeHtmlState::Style { .. } | ThemeHtmlState::Script { .. }
-        ) || matches!(
-            s.inner(),
-            ThemeHtmlState::Tag { tag_name, attr_name, .. }
-                if forbids_dynamic_interpolation(tag_name, attr_name)
-        )
+        (!allow_trusted_theme_markup
+            && matches!(
+                s.inner(),
+                ThemeHtmlState::Style { .. } | ThemeHtmlState::Script { .. }
+            ))
+            || matches!(
+                s.inner(),
+                ThemeHtmlState::Tag { tag_name, attr_name, .. }
+                    if forbids_dynamic_interpolation(tag_name, attr_name)
+            )
     }) {
         return Err("C-SEC cấm Jinja trong <style>/<script> và thuộc tính sự kiện/namespace HTML.");
     }

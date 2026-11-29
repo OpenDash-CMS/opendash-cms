@@ -171,24 +171,48 @@ pub(super) const OD_BOOTSTRAP_JS: &str = r#"
       },
     }),
     i18n: Object.freeze({
-      __(msgid, domain) {
+      __(msgid, domain, locale) {
         const req = { op: "l10n_translate", msgid: String(msgid) };
         if (domain !== undefined && domain !== null) req.text_domain = String(domain);
+        if (locale !== undefined && locale !== null) req.locale = String(locale);
         const resp = _invoke(req);
         return (resp && resp.data && typeof resp.data.text === "string") ? resp.data.text : String(msgid);
       },
-      _x(msgid, context, domain) {
+      _x(msgid, context, domain, locale) {
         const req = { op: "l10n_translate", msgid: String(msgid), context: String(context) };
         if (domain !== undefined && domain !== null) req.text_domain = String(domain);
+        if (locale !== undefined && locale !== null) req.locale = String(locale);
         const resp = _invoke(req);
         return (resp && resp.data && typeof resp.data.text === "string") ? resp.data.text : String(msgid);
       },
-      _n(singular, plural, count, domain) {
+      _n(singular, plural, count, domain, locale) {
         const n = Number(count);
         const req = { op: "l10n_translate", msgid: String(singular), msgid_plural: String(plural), count: n };
         if (domain !== undefined && domain !== null) req.text_domain = String(domain);
+        if (locale !== undefined && locale !== null) req.locale = String(locale);
         const resp = _invoke(req);
         return (resp && resp.data && typeof resp.data.text === "string") ? resp.data.text : (n === 1 ? String(singular) : String(plural));
+      },
+      _nx(singular, plural, count, context, domain, locale) {
+        const n = Number(count);
+        const req = { op: "l10n_translate", msgid: String(singular), msgid_plural: String(plural), count: n, context: String(context) };
+        if (domain !== undefined && domain !== null) req.text_domain = String(domain);
+        if (locale !== undefined && locale !== null) req.locale = String(locale);
+        const resp = _invoke(req);
+        return (resp && resp.data && typeof resp.data.text === "string") ? resp.data.text : (n === 1 ? String(singular) : String(plural));
+      },
+      batch(items) {
+        const list = Array.isArray(items) ? items.map((it) => {
+          const entry = { msgid: String(it && it.msgid != null ? it.msgid : "") };
+          if (it && it.msgid_plural !== undefined && it.msgid_plural !== null) entry.msgid_plural = String(it.msgid_plural);
+          if (it && it.count !== undefined && it.count !== null) entry.count = Number(it.count);
+          if (it && it.context !== undefined && it.context !== null) entry.context = String(it.context);
+          if (it && it.text_domain !== undefined && it.text_domain !== null) entry.text_domain = String(it.text_domain);
+          if (it && it.locale !== undefined && it.locale !== null) entry.locale = String(it.locale);
+          return entry;
+        }) : [];
+        const resp = _invoke({ op: "l10n_translate_batch", items: list });
+        return (resp && resp.data && Array.isArray(resp.data.texts)) ? resp.data.texts : [];
       },
     }),
     content: Object.freeze({

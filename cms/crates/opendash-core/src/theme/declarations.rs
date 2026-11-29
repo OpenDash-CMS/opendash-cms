@@ -292,6 +292,10 @@ pub struct PageLayoutDecl {
 
 pub const THEME_MANIFEST_VERSION: u8 = 1;
 
+fn default_core_tailwind() -> bool {
+    true
+}
+
 /// Clean-slate Theme Format V1 manifest (`theme.json`).
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -336,6 +340,22 @@ pub struct ThemeManifest {
     #[serde(default)]
     pub admin_extensions: Option<crate::admin_extensions::AdminExtensions>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub description: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub author: Option<serde_json::Value>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub homepage: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub license: Option<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub tags: Vec<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub screenshot: Option<String>,
+    #[serde(default = "default_core_tailwind")]
+    pub core_tailwind: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub recent_posts_limit: Option<usize>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub functions: Option<ThemeFunctionsSpec>,
 }
 
@@ -355,9 +375,9 @@ pub fn valid_theme_asset_path(value: &str) -> bool {
     while let Some(component) = components.next() {
         if components.peek().is_some() {
             if component.is_empty()
-                || !component.bytes().all(|c| {
-                    c.is_ascii_lowercase() || c.is_ascii_digit() || matches!(c, b'-' | b'_')
-                })
+                || !component
+                    .bytes()
+                    .all(|c| c.is_ascii_alphanumeric() || matches!(c, b'-' | b'_'))
             {
                 return false;
             }
@@ -365,18 +385,19 @@ pub fn valid_theme_asset_path(value: &str) -> bool {
             if component.is_empty()
                 || component.starts_with('.')
                 || component.contains("..")
-                || !component.bytes().all(|c| {
-                    c.is_ascii_lowercase() || c.is_ascii_digit() || matches!(c, b'-' | b'_' | b'.')
-                })
+                || !component
+                    .bytes()
+                    .all(|c| c.is_ascii_alphanumeric() || matches!(c, b'-' | b'_' | b'.'))
             {
                 return false;
             }
             let Some((stem, extension)) = component.rsplit_once('.') else {
                 return false;
             };
+            let ext_lower = extension.to_ascii_lowercase();
             return !stem.is_empty()
                 && matches!(
-                    extension,
+                    ext_lower.as_str(),
                     "css"
                         | "txt"
                         | "js"
@@ -387,7 +408,17 @@ pub fn valid_theme_asset_path(value: &str) -> bool {
                         | "jpeg"
                         | "webp"
                         | "gif"
+                        | "avif"
+                        | "ico"
+                        | "webmanifest"
+                        | "mp4"
+                        | "webm"
+                        | "json"
+                        | "map"
                         | "woff2"
+                        | "woff"
+                        | "ttf"
+                        | "otf"
                 );
         }
     }

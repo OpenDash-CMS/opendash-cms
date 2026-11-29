@@ -169,10 +169,10 @@ pub(super) fn render_search_results_block(
         .filter(|s| s.view.is_search_route)
     else {
         if is_preview {
-            diagnostics.push(BuilderDiagnostic {
-                node_id: node_id.to_owned(),
-                code: "search_results_outside_search_route",
-            });
+            diagnostics.push(BuilderDiagnostic::basic(
+                node_id.to_owned(),
+                "search_results_outside_search_route",
+            ));
             let notice = if locale.starts_with("en") {
                 "Search Results block only displays items on the search route."
             } else {

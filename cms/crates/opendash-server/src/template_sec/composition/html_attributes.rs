@@ -25,6 +25,7 @@ pub(crate) fn find_html5_comment_end_in_template(bytes: &[u8], start: usize) -> 
 pub(crate) struct ThemeTemplateUsageFlags {
     pub(crate) uses_related_entries: bool,
     pub(crate) uses_recent_posts: bool,
+    pub(crate) uses_taxonomies: bool,
 }
 
 pub(crate) fn record_usage_flags_in_call_arg(
@@ -46,6 +47,8 @@ pub(crate) fn record_usage_flags_in_expr(expr: &Expr<'_>, usage: &mut ThemeTempl
                 usage.uses_related_entries = true;
             } else if v.id == "recent_posts" {
                 usage.uses_recent_posts = true;
+            } else if v.id == "taxonomies" {
+                usage.uses_taxonomies = true;
             }
         }
         Expr::Const(_) => {}
@@ -214,7 +217,9 @@ pub(crate) fn is_dangerous_attr_name(
     if tag_name == "input" && attr_name == "src" {
         return true;
     }
-    if matches!(attr_name, "action" | "method") && !(tag_name == "form" && allow_search_form) {
+    if matches!(attr_name, "action" | "method")
+        && !(tag_name == "form" && (allow_search_form || allow_trusted_theme_markup))
+    {
         return true;
     }
     !allow_trusted_theme_markup

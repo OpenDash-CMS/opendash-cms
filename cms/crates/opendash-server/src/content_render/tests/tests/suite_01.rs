@@ -33,6 +33,7 @@ fn trusted_document_deduplicates_enqueued_styles_and_preserves_head_scripts() {
         footer_scripts: vec![
             "<script src=\"/theme/digest/assets/app.js\" defer></script>".to_owned(),
         ],
+        ..ResolvedEnqueuedAssets::default()
     };
     let html = compose_document_with_seo_with_assets(
         Some("<header>Header</header>"),
@@ -105,6 +106,8 @@ fn escapes_untrusted_title_rich_text_and_template_tokens() {
         created_at: "".into(),
         updated_at: "".into(),
         published_at: None,
+        author_user_id: None,
+        author_username: None,
     };
     let html = render_single(&schema, &entry_view(record, &schema), None).unwrap();
     assert!(html.contains("&lt;script&gt;alert(1)&lt;&#x2f;script&gt;"));
@@ -176,6 +179,8 @@ fn public_entry_without_resolved_href_never_forges_a_legacy_url() {
         created_at: String::new(),
         updated_at: String::new(),
         published_at: None,
+        author_user_id: None,
+        author_username: None,
     };
     let unresolved = entry_view_with_url(entry.clone(), &schema, None);
     assert_eq!(unresolved.url, None);
@@ -397,6 +402,8 @@ fn entry_view_with_context_enforces_acl_declaration_order_nulls_and_excerpt() {
         created_at: "2026-01-01T00:00:00Z".into(),
         updated_at: "2026-01-02T00:00:00Z".into(),
         published_at: Some("2026-01-02T00:00:00Z".into()),
+        author_user_id: None,
+        author_username: None,
     };
 
     let terms = vec![

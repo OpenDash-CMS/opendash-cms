@@ -83,9 +83,10 @@ pub(super) async fn apply_public_render_hooks(
             .map(strip_media_provenance),
         principal: opendash_core::hooks::ExecutionPrincipal::Public,
     };
+    let bypass_cache = services.preview_theme.is_some();
     let output = services
         .hooks
-        .dispatch_render_hooks(&ctx, slots, &services.render_cache)
+        .dispatch_render_hooks_with_options(&ctx, slots, &services.render_cache, bypass_cache)
         .await;
     content_render::apply_render_hooks_to_document(
         html,

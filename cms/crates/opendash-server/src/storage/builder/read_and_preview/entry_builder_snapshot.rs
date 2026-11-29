@@ -172,6 +172,7 @@ pub(in crate::storage) async fn entry_builder_snapshot(
         opened: EntryBuilderOpen {
             entry_id: id,
             type_key: type_key.to_owned(),
+            locale: locale.clone(),
             content_mode,
             version,
             updated_at,

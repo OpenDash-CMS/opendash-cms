@@ -201,7 +201,7 @@ pub(crate) fn validate_expr(expr: &Expr<'_>) -> Result<(), &'static str> {
             Ok(())
         }
         Expr::Filter(f) => {
-            if !ALLOWED_FILTERS.contains(&f.name) {
+            if !ALLOWED_FILTERS.contains(&f.name) && !TRUSTED_EXTRA_FILTERS.contains(&f.name) {
                 return Err("Template sử dụng filter MiniJinja không nằm trong whitelist C-SEC.");
             }
             if let Some(e) = &f.expr {
@@ -222,7 +222,18 @@ pub(crate) fn validate_expr(expr: &Expr<'_>) -> Result<(), &'static str> {
             }
             Ok(())
         }
-        Expr::Call(c) => validate_l10n_call(c),
+        Expr::Call(c) => {
+            if matches!(
+                &c.expr,
+                Expr::Var(v) if matches!(v.id, "od_icon" | "od_image" | "od_hook" | "od_part" | "od_content")
+            ) {
+                return Err("Hàm nội bộ không được phép trong ngữ cảnh biểu thức này.");
+            }
+            for arg in &c.args {
+                validate_call_arg(arg)?;
+            }
+            validate_expr(&c.expr)
+        }
     }
 }
 

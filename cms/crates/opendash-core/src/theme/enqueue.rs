@@ -62,6 +62,40 @@ impl ThemeManifest {
             crate::l10n::validate_extension_text_domain(domain)
                 .map_err(|_| "Invalid theme text_domain")?;
         }
+        if let Some(desc) = self.description.as_deref()
+            && (desc.len() > 4096 || desc.chars().any(char::is_control))
+        {
+            return Err("Invalid theme description");
+        }
+        if let Some(homepage) = self.homepage.as_deref()
+            && (homepage.len() > 512
+                || !(homepage.starts_with("https://") || homepage.starts_with("http://")))
+        {
+            return Err("Invalid theme homepage URL");
+        }
+        if let Some(license) = self.license.as_deref()
+            && (license.trim().is_empty() || license.len() > 64)
+        {
+            return Err("Invalid theme license");
+        }
+        if self.tags.len() > 16
+            || self
+                .tags
+                .iter()
+                .any(|t| t.trim().is_empty() || t.len() > 32 || t.chars().any(char::is_control))
+        {
+            return Err("Invalid theme tags");
+        }
+        if let Some(screenshot) = self.screenshot.as_deref()
+            && !valid_theme_asset_path(screenshot)
+        {
+            return Err("Invalid theme screenshot asset path");
+        }
+        if let Some(limit) = self.recent_posts_limit
+            && !(1..=24).contains(&limit)
+        {
+            return Err("Theme recent_posts_limit must be between 1 and 24");
+        }
         let mut targets = BTreeSet::new();
         for template in &self.templates {
             template.validate()?;
@@ -160,10 +194,11 @@ impl ThemeManifest {
         if self.styles.len() > 64 || self.scripts.len() > 64 {
             return Err("Too many theme enqueue declarations");
         }
+        let enforce_explicit_assets = !asset_paths.is_empty();
         for style in &self.styles {
             if !valid_theme_asset_path(&style.src)
                 || !style.src.ends_with(".css")
-                || !asset_paths.contains(style.src.as_str())
+                || (enforce_explicit_assets && !asset_paths.contains(style.src.as_str()))
                 || style.media.as_deref().is_some_and(|media| {
                     media.trim().is_empty()
                         || media.len() > 64
@@ -178,7 +213,7 @@ impl ThemeManifest {
         for script in &self.scripts {
             if !valid_theme_asset_path(&script.src)
                 || !(script.src.ends_with(".js") || script.src.ends_with(".mjs"))
-                || !asset_paths.contains(script.src.as_str())
+                || (enforce_explicit_assets && !asset_paths.contains(script.src.as_str()))
             {
                 return Err("Invalid theme script source");
             }
@@ -290,12 +325,25 @@ impl EnqueueGraph {
     }
 }
 
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ResolvedEnqueuedAssets {
+    pub include_core_tailwind: bool,
     pub head_styles: Vec<String>,
     pub head_style_urls: Vec<String>,
     pub head_scripts: Vec<String>,
     pub footer_scripts: Vec<String>,
+}
+
+impl Default for ResolvedEnqueuedAssets {
+    fn default() -> Self {
+        Self {
+            include_core_tailwind: true,
+            head_styles: Vec::new(),
+            head_style_urls: Vec::new(),
+            head_scripts: Vec::new(),
+            footer_scripts: Vec::new(),
+        }
+    }
 }
 
 /// Resolve only declared, validated local assets into safe HTML tags.
@@ -304,14 +352,23 @@ pub fn resolve_enqueued_assets(
     revision_digest: &str,
     route_condition: EnqueueCondition,
 ) -> ResolvedEnqueuedAssets {
-    let mut result = ResolvedEnqueuedAssets::default();
+    let mut result = ResolvedEnqueuedAssets {
+        include_core_tailwind: manifest.core_tailwind,
+        ..ResolvedEnqueuedAssets::default()
+    };
+    let is_folder_digest = revision_digest.starts_with("folder-")
+        && revision_digest.len() > 8
+        && revision_digest
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_');
     let hex_part = revision_digest
         .strip_prefix("dev-")
         .unwrap_or(revision_digest);
-    if hex_part.len() != 64
-        || !hex_part
-            .bytes()
-            .all(|c| c.is_ascii_digit() || (b'a'..=b'f').contains(&c))
+    if (!is_folder_digest
+        && (hex_part.len() != 64
+            || !hex_part
+                .bytes()
+                .all(|c| c.is_ascii_digit() || (b'a'..=b'f').contains(&c))))
         || manifest.validate().is_err()
     {
         return result;

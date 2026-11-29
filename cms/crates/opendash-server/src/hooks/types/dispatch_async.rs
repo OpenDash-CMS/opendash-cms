@@ -11,6 +11,17 @@ impl HookDispatcher {
         slots: &[crate::template_sec::HookSlotInvocation],
         cache: &crate::cache::ExtensionRenderCache,
     ) -> RenderHooksOutput {
+        self.dispatch_render_hooks_with_options(ctx, slots, cache, false)
+            .await
+    }
+
+    pub async fn dispatch_render_hooks_with_options(
+        &self,
+        ctx: &RenderHookContext<'_>,
+        slots: &[crate::template_sec::HookSlotInvocation],
+        cache: &crate::cache::ExtensionRenderCache,
+        bypass_cache: bool,
+    ) -> RenderHooksOutput {
         let mut out = RenderHooksOutput::default();
         let clear_slots =
             |slots: &[crate::template_sec::HookSlotInvocation]| -> Vec<(String, String)> {
@@ -64,6 +75,7 @@ impl HookDispatcher {
                     epoch,
                     started,
                     cache,
+                    bypass_cache,
                 )
                 .await
             {
@@ -87,6 +99,7 @@ impl HookDispatcher {
                         epoch,
                         started,
                         cache,
+                        bypass_cache,
                     )
                     .await
                 {
@@ -110,6 +123,7 @@ impl HookDispatcher {
                     epoch,
                     started,
                     cache,
+                    bypass_cache,
                 )
                 .await
             {
@@ -133,8 +147,9 @@ impl HookDispatcher {
         site_data_epoch: u64,
         phase_started: Instant,
         cache: &crate::cache::ExtensionRenderCache,
+        bypass_cache: bool,
     ) -> Option<crate::cache::CachedRenderFragment> {
-        let cache_key = if ctx.principal == ExecutionPrincipal::Public {
+        let cache_key = if ctx.principal == ExecutionPrincipal::Public && !bypass_cache {
             crate::cache::canonical_route_key(
                 sub.render_cache,
                 ctx.route_kind,

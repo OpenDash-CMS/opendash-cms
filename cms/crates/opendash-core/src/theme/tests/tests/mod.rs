@@ -57,6 +57,14 @@ fn theme_manifest() -> ThemeManifest {
         declarations: None,
         field_groups: None,
         admin_extensions: None,
+        description: None,
+        author: None,
+        homepage: None,
+        license: None,
+        tags: Vec::new(),
+        screenshot: None,
+        core_tailwind: true,
+        recent_posts_limit: None,
         functions: None,
     }
 }

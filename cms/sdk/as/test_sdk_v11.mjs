@@ -352,4 +352,44 @@ for (const [which, expected] of [
   assert.equal(res.outputJson.purge.data.operation, "purge");
 }
 
-console.log("PASS test_sdk_v11.mjs: all ABI v1.1 (-2 readback), Envelope v1/v2, 19 Host Ops & output helper checks passed.");
+// 7. Test l10nTranslate & l10nTranslateBatch in AssemblyScript SDK
+{
+  const res = await runHarness(
+    {
+      envelope_version: 2,
+      kind: "action",
+      event: "test/l10n_ops",
+      occurred_at_ms: 777,
+      correlation_id: "corr-l10n",
+      principal: "admin",
+      dispatch_depth: 0,
+      payload: {},
+    },
+    {
+      onHostCall(op) {
+        if (op.op === "l10n_translate") {
+          if (op.msgid_plural) {
+            return { ok: true, data: { text: `${op.count} mục` } };
+          }
+          if (op.context === "menu") {
+            return { ok: true, data: { text: "Mở menu" } };
+          }
+          return { ok: true, data: { text: "Lưu" } };
+        }
+        if (op.op === "l10n_translate_batch") {
+          assert.equal(op.items.length, 1);
+          assert.equal(op.items[0].msgid, "Hello");
+          return { ok: true, data: { texts: ["Xin chào"] } };
+        }
+        throw new Error(`Unexpected l10n op: ${op.op}`);
+      },
+    }
+  );
+  assert.equal(res.code, 0);
+  assert.equal(res.outputJson.basic, "Lưu");
+  assert.equal(res.outputJson.ctx, "Mở menu");
+  assert.equal(res.outputJson.plural, "2 mục");
+  assert.deepEqual(res.outputJson.batch.data.texts, ["Xin chào"]);
+}
+
+console.log("PASS test_sdk_v11.mjs: all ABI v1.1 (-2 readback), Envelope v1/v2, Host Ops & l10n checks passed.");

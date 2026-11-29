@@ -253,15 +253,20 @@ impl CatalogRegistry {
         paths: &SitePaths,
     ) -> Result<(), L10nError> {
         let mut bundled = BTreeMap::new();
-        if let Ok(sel) = crate::storage::theme::get_active_selection(db).await
-            && let Some(rev_id) = sel.revision_id
+        if let Ok(Some((revision_digest, provenance_json, manifest_json))) =
+            crate::storage::theme::get_active_theme_l10n_source(db).await
         {
-            let lang_dir = paths
-                .themes_dir()
-                .join("revisions")
-                .join(&rev_id)
-                .join("languages");
-            collect_dir_l10n_packages(&lang_dir, L10nScope::Theme, None, &mut bundled);
+            let lang_dir = resolve_theme_l10n_dir(paths, &revision_digest, &provenance_json);
+            let forced_domain =
+                serde_json::from_str::<opendash_core::theme::ThemeManifest>(&manifest_json)
+                    .ok()
+                    .map(|m| m.text_domain.unwrap_or(m.theme_id));
+            collect_dir_l10n_packages(
+                &lang_dir,
+                L10nScope::Theme,
+                forced_domain.as_deref(),
+                &mut bundled,
+            );
         }
         if let Ok(plugins) = crate::storage::plugin::list_enabled_plugin_revision_digests(db).await
         {
@@ -281,8 +286,34 @@ impl CatalogRegistry {
                 }
             }
         }
-        self.reload_site_defaults(paths, bundled, BTreeMap::new())
+        let dev_overlays = crate::dev_mode::DevOverlayConfig::global()
+            .map(|cfg| cfg.collect_dev_l10n_mo_overlays())
+            .unwrap_or_default();
+        self.reload_site_defaults(paths, bundled, dev_overlays)
     }
+}
+
+fn resolve_theme_l10n_dir(
+    paths: &SitePaths,
+    revision_digest: &str,
+    provenance_json: &str,
+) -> std::path::PathBuf {
+    if let Ok(val) = serde_json::from_str::<serde_json::Value>(provenance_json)
+        && val.get("source").and_then(|v| v.as_str()) == Some("folder")
+        && let Some(slug) = val.get("folder_slug").and_then(|v| v.as_str())
+        && !slug.is_empty()
+        && !slug.starts_with('.')
+        && !slug.contains('/')
+        && !slug.contains('\\')
+        && !slug.contains("..")
+    {
+        return paths.themes_dir().join(slug).join("languages");
+    }
+    paths
+        .themes_dir()
+        .join("revisions")
+        .join(revision_digest)
+        .join("languages")
 }
 
 fn collect_dir_l10n_packages(

@@ -92,8 +92,14 @@ pub struct ThemeRevisionSummary {
     pub revision_id: String,
     pub theme_id: String,
     pub version: String,
+    pub display_version: String,
     pub revision_digest: String,
     pub source_format: ThemeSourceFormat,
+    pub source_kind: &'static str,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub folder_slug: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub load_error: Option<opendash_core::theme::TemplateDiagnostic>,
 }
 
 #[derive(Debug, Serialize)]
@@ -158,7 +164,8 @@ pub async fn ensure_default_starter_theme(
     // without triggering 409 version conflicts or FK ON DELETE RESTRICT failures.
     let stale_rev_ids: Vec<String> = sqlx::query_scalar(
         "SELECT revision_id FROM theme_revisions
-          WHERE theme_id = ? AND source_format = 'v1' AND revision_digest != ?",
+          WHERE theme_id = ? AND source_format = 'v1' AND revision_digest != ?
+            AND revision_id NOT LIKE 'folder:%'",
     )
     .bind(STARTER_THEME_ID)
     .bind(&digest)
@@ -268,6 +275,8 @@ pub struct ActiveTheme {
     pub parts: BTreeMap<String, String>,
     pub page_layouts: BTreeMap<String, String>,
     pub l10n_catalogs: BTreeMap<String, std::sync::Arc<opendash_core::l10n::Catalog>>,
+    pub effective_assets: Vec<String>,
+    pub custom_icons: BTreeMap<String, opendash_core::icons::CustomThemeIcon>,
 }
 
 /// Provider-owned selection metadata is kept separate from site-owned typed
@@ -331,6 +340,9 @@ pub(in crate::storage) async fn capture_active_theme_in_conn(
     {
         match dev.load_dev_theme() {
             Ok(Some(snap)) => {
+                if let Some(dev) = crate::dev_mode::DevOverlayConfig::global() {
+                    dev.set_last_error(None);
+                }
                 let synthetic_rev = ThemeRevisionRecord {
                     revision_id: format!("dev:{}", snap.manifest.theme_id),
                     theme_id: snap.manifest.theme_id.clone(),
@@ -339,7 +351,7 @@ pub(in crate::storage) async fn capture_active_theme_in_conn(
                     source_format: ThemeSourceFormat::V1,
                     manifest_json: snap.manifest_json.clone(),
                     file_digests: BTreeMap::new(),
-                    provenance_json: "{}".to_owned(),
+                    provenance_json: "{\"source\":\"dev_overlay\"}".to_owned(),
                     created_at: String::new(),
                 };
                 return Ok(Some(CapturedTheme {
@@ -351,8 +363,14 @@ pub(in crate::storage) async fn capture_active_theme_in_conn(
             }
             Ok(None) => {}
             Err(err) => {
-                eprintln!("Dev theme overlay load failed: {err}");
-                return Ok(None);
+                if let Some(dev) = crate::dev_mode::DevOverlayConfig::global() {
+                    dev.set_last_error(Some(opendash_core::theme::TemplateDiagnostic::new(
+                        "theme.json",
+                        "dev_theme_load_error",
+                        err.clone(),
+                    )));
+                }
+                return Err(ApiError::internal(err));
             }
         }
     }
@@ -380,15 +398,19 @@ pub(in crate::storage) async fn capture_active_theme_in_conn(
     let Ok(manifest) = serde_json::from_str::<ThemeManifest>(&revision.manifest_json) else {
         return Ok(None);
     };
-    if manifest.validate().is_err()
-        || manifest.theme_id != revision.theme_id
-        || manifest.version != revision.version
-    {
+    let folder_slug = parse_folder_provenance(&revision.provenance_json);
+    let version_matches = match folder_slug.as_deref() {
+        Some(slug) => revision.version == format!("{}@folder:{slug}", manifest.version),
+        None => revision.version == manifest.version,
+    };
+    if manifest.validate().is_err() || manifest.theme_id != revision.theme_id || !version_matches {
         return Ok(None);
     }
-    let rev_dir = themes_root
-        .join("revisions")
-        .join(&revision.revision_digest);
+    let rev_dir = resolve_revision_source(
+        themes_root,
+        &revision.revision_digest,
+        &revision.provenance_json,
+    );
     // SQLite manifest must match the verified disk file, including bytes.
     if std::fs::read_to_string(rev_dir.join("theme.json"))
         .ok()

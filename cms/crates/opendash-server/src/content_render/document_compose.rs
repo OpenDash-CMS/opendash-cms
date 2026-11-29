@@ -33,17 +33,23 @@ pub fn finalize_document_blocks_js(mut html: String, needs_blocks_js: bool) -> A
     if html.contains(HEAD_END_MARKER) {
         html = html.replace(HEAD_END_MARKER, "");
     }
-    if !needs_blocks_js {
+    let mut injected = String::new();
+    if needs_blocks_js {
+        injected.push_str(&format!(
+            "<script src=\"/assets/opendash-blocks.js?v={}\" defer></script>",
+            crate::builtin_themes::public_blocks_js_version_hash()
+        ));
+    }
+    if crate::dev_mode::DevOverlayConfig::global().is_some_and(|d| d.is_dev_enabled()) {
+        injected.push_str("<script>(function(){if(typeof EventSource==='undefined')return;var es=new EventSource('/api/dev/events');es.onmessage=function(e){try{var d=JSON.parse(e.data);if(d.kind==='theme_changed'||d.kind==='plugin_changed'||d.kind==='error')location.reload();}catch(_){location.reload();}};})();</script>");
+    }
+    if injected.is_empty() {
         return Ok(html);
     }
-    let tag = format!(
-        "<script src=\"/assets/opendash-blocks.js?v={}\" defer></script>",
-        crate::builtin_themes::public_blocks_js_version_hash()
-    );
     if let Some(pos) = crate::template_sec::find_top_level_body_close(&html) {
-        let mut out = String::with_capacity(html.len() + tag.len());
+        let mut out = String::with_capacity(html.len() + injected.len());
         out.push_str(&html[..pos]);
-        out.push_str(&tag);
+        out.push_str(&injected);
         out.push_str(&html[pos..]);
         Ok(out)
     } else {
@@ -385,12 +391,14 @@ pub fn compose_document_with_seo_with_policy(
         head.push_str(&serialize_json_ld_safe(block));
         head.push_str("</script>");
     }
-    head.push_str("<link rel=\"stylesheet\" href=\"/assets/opendash-tailwind.css\">");
+    let mut seen_urls: BTreeSet<String> = enqueued.head_style_urls.iter().cloned().collect();
+    if enqueued.include_core_tailwind {
+        head.push_str("<link rel=\"stylesheet\" href=\"/assets/opendash-tailwind.css\">");
+        seen_urls.insert("/assets/opendash-tailwind.css".to_owned());
+    }
     for style in &enqueued.head_styles {
         head.push_str(style);
     }
-    let mut seen_urls: BTreeSet<String> = enqueued.head_style_urls.iter().cloned().collect();
-    seen_urls.insert("/assets/opendash-tailwind.css".to_owned());
     for style in styles {
         if let Some(href) = stylesheet_url_from_tag(&style) {
             if !seen_urls.insert(href) {

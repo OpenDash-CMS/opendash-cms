@@ -151,8 +151,8 @@ pub async fn commit_composite_entry_save(
                 "published"
             };
             let res = sqlx::query(
-                "INSERT INTO content_entries (content_type_key, locale, translation_group_id, slug, title, values_json, publication_status, content_mode, page_layout_key, custom_template_key, primary_category_term_id, parent_id, menu_order, created_at, updated_at, published_at)
-                 VALUES (?, ?, ?, ?, ?, ?, ?, COALESCE(?, 'editor'), ?, ?, ?, ?, ?, COALESCE(?, datetime('now')), COALESCE(?, ?, datetime('now')), CASE WHEN ? = 'published' THEN datetime('now') ELSE NULL END)",
+                "INSERT INTO content_entries (content_type_key, locale, translation_group_id, slug, title, values_json, publication_status, content_mode, page_layout_key, custom_template_key, primary_category_term_id, parent_id, menu_order, author_user_id, created_at, updated_at, published_at)
+                 VALUES (?, ?, ?, ?, ?, ?, ?, COALESCE(?, 'editor'), ?, ?, ?, ?, ?, ?, COALESCE(?, datetime('now')), COALESCE(?, ?, datetime('now')), CASE WHEN ? = 'published' THEN datetime('now') ELSE NULL END)",
             )
             .bind(type_key)
             .bind(&entry_locale)
@@ -167,6 +167,7 @@ pub async fn commit_composite_entry_save(
             .bind(next_primary_category)
             .bind(plan.parent_id)
             .bind(plan.menu_order)
+            .bind(actor.user.id)
             .bind(custom_created_at.as_deref())
             .bind(custom_updated_at.as_deref())
             .bind(custom_created_at.as_deref())
@@ -449,8 +450,8 @@ pub async fn commit_entry_translation(
     .await?;
     let values_json = serde_json::to_string(&plan.values)?;
     let res = sqlx::query(
-        "INSERT INTO content_entries (content_type_key, locale, translation_group_id, slug, title, values_json, publication_status, published_at, content_mode, page_layout_key, custom_template_key, primary_category_term_id, parent_id, menu_order)
-         VALUES (?, ?, ?, ?, ?, ?, ?, CASE WHEN ? = 'published' THEN datetime('now') ELSE NULL END, ?, ?, ?, ?, ?, ?)",
+        "INSERT INTO content_entries (content_type_key, locale, translation_group_id, slug, title, values_json, publication_status, published_at, content_mode, page_layout_key, custom_template_key, primary_category_term_id, parent_id, menu_order, author_user_id)
+         VALUES (?, ?, ?, ?, ?, ?, ?, CASE WHEN ? = 'published' THEN datetime('now') ELSE NULL END, ?, ?, ?, ?, ?, ?, ?)",
     )
     .bind(type_key)
     .bind(&plan.target_locale)
@@ -466,6 +467,7 @@ pub async fn commit_entry_translation(
     .bind(plan.primary_category_term_id)
     .bind(plan.parent_id)
     .bind(plan.menu_order)
+    .bind(actor.user.id)
     .execute(&mut *tx)
     .await;
     let new_id = match res {

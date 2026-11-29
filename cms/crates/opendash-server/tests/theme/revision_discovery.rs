@@ -275,8 +275,10 @@ async fn native_v3_revision_projection_and_activation_guards_survive_restart() {
         "revision_id",
         "theme_id",
         "version",
+        "display_version",
         "revision_digest",
         "source_format",
+        "source_kind",
     ];
     for rev in rows {
         let mut actual = rev

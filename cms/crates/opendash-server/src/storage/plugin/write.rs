@@ -86,6 +86,22 @@ pub(in crate::storage) fn compute_plugin_revision_digest_with_blocks_json(
     extensions: Option<&opendash_core::admin_extensions::AdminExtensions>,
     blocks_json: Option<&str>,
 ) -> String {
+    compute_plugin_revision_digest_with_l10n(
+        manifest_json,
+        wasm_bytes,
+        extensions,
+        blocks_json,
+        None,
+    )
+}
+
+pub(in crate::storage) fn compute_plugin_revision_digest_with_l10n(
+    manifest_json: &str,
+    wasm_bytes: &[u8],
+    extensions: Option<&opendash_core::admin_extensions::AdminExtensions>,
+    blocks_json: Option<&str>,
+    l10n_files: Option<&BTreeMap<String, Vec<u8>>>,
+) -> String {
     let mut hasher = Sha256::new();
     hasher.update(manifest_json.as_bytes());
     hasher.update([0u8]);
@@ -97,6 +113,17 @@ pub(in crate::storage) fn compute_plugin_revision_digest_with_blocks_json(
     if let Some(blocks_json) = blocks_json {
         hasher.update(b"\0blocks_json\0");
         hasher.update(blocks_json.as_bytes());
+    }
+    if let Some(files) = l10n_files
+        && !files.is_empty()
+    {
+        hasher.update(b"\0l10n_files\0");
+        for (rel, bytes) in files {
+            hasher.update(rel.as_bytes());
+            hasher.update([0u8]);
+            hasher.update((bytes.len() as u64).to_le_bytes());
+            hasher.update(bytes);
+        }
     }
     hasher
         .finalize()
@@ -206,11 +233,13 @@ pub fn verify_plugin_revision_durability(
     } else {
         None
     };
-    if compute_plugin_revision_digest_with_blocks_json(
+    let l10n_files = crate::plugin::package_l10n::read_and_validate_plugin_l10n_dir(&rev_dir)?;
+    if compute_plugin_revision_digest_with_l10n(
         &manifest_json,
         &wasm_bytes,
         extension.as_ref(),
         blocks_json.as_deref(),
+        (!l10n_files.is_empty()).then_some(&l10n_files),
     ) != revision_digest
     {
         return Err("Nội dung revision plugin trên đĩa bị hỏng hoặc lệch digest.".to_string());
@@ -218,7 +247,7 @@ pub fn verify_plugin_revision_durability(
     Ok(())
 }
 
-pub(in crate::storage) fn write_durable_file(path: &Path, bytes: &[u8]) -> Result<(), String> {
+pub(crate) fn write_durable_file(path: &Path, bytes: &[u8]) -> Result<(), String> {
     let mut file = fs::File::create(path)
         .map_err(|e| format!("Không thể tạo file plugin {}: {e}", path.display()))?;
     file.write_all(bytes)
@@ -273,6 +302,29 @@ pub(in crate::storage) fn stage_and_publish_plugin_revision_with_blocks(
     extensions: Option<&opendash_core::admin_extensions::AdminExtensions>,
     blocks_json: Option<&str>,
 ) -> Result<(), String> {
+    stage_and_publish_plugin_revision_with_l10n(
+        plugins_root,
+        run_uuid,
+        revision_digest,
+        manifest_json,
+        wasm_bytes,
+        extensions,
+        blocks_json,
+        &BTreeMap::new(),
+    )
+}
+
+#[allow(clippy::too_many_arguments)]
+pub(in crate::storage) fn stage_and_publish_plugin_revision_with_l10n(
+    plugins_root: &Path,
+    run_uuid: &str,
+    revision_digest: &str,
+    manifest_json: &str,
+    wasm_bytes: &[u8],
+    extensions: Option<&opendash_core::admin_extensions::AdminExtensions>,
+    blocks_json: Option<&str>,
+    l10n_files: &BTreeMap<String, Vec<u8>>,
+) -> Result<(), String> {
     if run_uuid.is_empty()
         || run_uuid.contains('/')
         || run_uuid.contains('\\')
@@ -303,6 +355,19 @@ pub(in crate::storage) fn stage_and_publish_plugin_revision_with_blocks(
             .and_then(|_| match blocks_json {
                 Some(raw) => write_durable_file(&staging_dir.join("blocks.json"), raw.as_bytes()),
                 None => Ok(()),
+            })
+            .and_then(|_| {
+                if !l10n_files.is_empty() {
+                    fs::create_dir_all(staging_dir.join("languages"))
+                        .map_err(|e| format!("Không thể tạo thư mục languages/: {e}"))?;
+                    for (rel, bytes) in l10n_files {
+                        if !crate::plugin::package_l10n::is_supported_l10n_rel_path(rel) {
+                            return Err("Đường dẫn languages/ plugin không hợp lệ.".to_owned());
+                        }
+                        write_durable_file(&staging_dir.join(rel), bytes)?;
+                    }
+                }
+                Ok(())
             })
     {
         let _ = fs::remove_dir_all(&staging_dir);

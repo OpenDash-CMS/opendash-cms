@@ -39,6 +39,7 @@ pub struct PublicFilters {
     pub taxonomy_key: Option<String>,
     pub term_id: Option<i64>,
     pub descendants: bool,
+    pub preview_theme: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -83,6 +84,7 @@ pub fn parse_query(raw: Option<&str>, scope: QueryScope) -> Result<PublicQuery, 
                 | "term_id"
                 | "include_descendants"
                 | "descendants"
+                | "preview_theme"
         );
         if !recognized {
             continue;
@@ -129,6 +131,12 @@ pub fn parse_query(raw: Option<&str>, scope: QueryScope) -> Result<PublicQuery, 
             }
             "descendants" if matches!(scope, QueryScope::TaxonomyArchive(_)) => {
                 query.filters.descendants = boolean()?;
+            }
+            "preview_theme" => {
+                if value.trim().is_empty() || value.len() > 128 {
+                    return Err("preview_theme không hợp lệ.");
+                }
+                query.filters.preview_theme = Some(value.into_owned());
             }
             _ => return Err("Tham số query không dùng được trên route này."),
         }

@@ -1,6 +1,7 @@
 import { useI18n } from '../i18n/index.tsx';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import * as api from '../api/index.ts';
+import type { TemplateDiagnostic } from '../api/client.ts';
 import * as builderApi from '../api/builder.ts';
 import { getContentEntry, queryContentEntryTable } from '../api/content.ts';
 import { getMenuSlots, listMenus, type MenuRecord, type MenuSlotsSnapshot } from '../api/menus.ts';
@@ -13,6 +14,7 @@ import {
 } from '../api/settings.ts';
 import { getStudioTargets, postStudioPreview, type StudioTargetItem, type TransientStudioOverrides } from '../api/studio.ts';
 import { BuilderEditorCore, type StudioBuilderView } from '../builder/BuilderEditorCore.tsx';
+import { DiagnosticsBanner } from '../builder/DiagnosticsBanner.tsx';
 import {
   EMPTY_DOCUMENT, createStarterTemplateDocument, locate, visibleNodesInTree,
   type BuilderDocument, type BuilderViewport, type StudioBuilderClipboard,
@@ -192,6 +194,7 @@ export const StudioWorkspace: React.FC<Props> = ({
   const [templateDoc, setTemplateDoc] = useState<BuilderDocument>(EMPTY_DOCUMENT);
   const [templateSelectedNodeId, setTemplateSelectedNodeId] = useState<string | null>(null);
   const [templateDiagnostics, setTemplateDiagnostics] = useState<builderApi.BuilderDiagnostic[]>([]);
+  const [templatePreviewDiagnostic, setTemplatePreviewDiagnostic] = useState<TemplateDiagnostic | null>(null);
 
   // Mode 2 state
   const [entryTitle, setEntryTitle] = useState('');
@@ -776,11 +779,15 @@ export const StudioWorkspace: React.FC<Props> = ({
           if (controller.signal.aborted || seq !== previewSeqRef.current) return;
           setPreviewHtml(res.html);
           setTemplateDiagnostics(res.diagnostics ?? []);
+          setTemplatePreviewDiagnostic(null);
         })
         .catch(cause => {
           if (controller.signal.aborted || seq !== previewSeqRef.current) return;
           if (cause instanceof api.ApiClientError && (cause.status === 412 || cause.status === 409)) {
             setConflict(true);
+          } else if (cause instanceof api.ApiClientError && cause.status === 422 && cause.diagnostic) {
+            setTemplatePreviewDiagnostic(cause.diagnostic);
+            onApiError(cause, __("Cannot preview appearance customization."));
           } else {
             onApiError(cause, __("Cannot preview appearance customization."));
           }
@@ -1180,9 +1187,18 @@ export const StudioWorkspace: React.FC<Props> = ({
             </div>
           )}
           <div className="min-h-0 flex-1 overflow-y-auto">
+          {!isMode2 && (templatePreviewDiagnostic || templateDiagnostics.length > 0) && (
+            <div className="px-2 pt-2">
+              <DiagnosticsBanner
+                diagnostics={templateDiagnostics}
+                templateDiagnostic={templatePreviewDiagnostic}
+              />
+            </div>
+          )}
           {isMode2 ? (
             <div className="px-1.5 py-2" data-testid="studio-mode2-sidebar">
               <BuilderEditorCore
+                templateDiagnostic={templatePreviewDiagnostic}
                 key={`${entryTypeKey}:${entryId}`}
                 builderView={builderView}
                 onBuilderViewChange={setBuilderView}

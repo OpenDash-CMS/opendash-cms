@@ -37,9 +37,13 @@ pub(crate) async fn render_canonical_taxonomy(
     if confirmed_kind != kind_key {
         return Err(ApiError::not_found("Không tìm thấy taxonomy."));
     }
-    let active_theme = match themes_root {
-        Some(root) => theme_storage::load_active_theme(db, &root.0).await?,
-        None => None,
+    let active_theme = if let Some(preview) = services.and_then(|s| s.preview_theme.clone()) {
+        Some(preview)
+    } else {
+        match themes_root {
+            Some(root) => theme_storage::load_active_theme(db, &root.0).await?,
+            None => None,
+        }
     };
     let term_schema = crate::storage::taxonomy::load_effective_term_schema(db, &kind_key).await?;
     let candidates = overrides::build_candidates(&PublicTemplateContext::Taxonomy {
@@ -327,20 +331,26 @@ pub(crate) async fn render_canonical_taxonomy(
         &budget,
     )
     .await?;
-    Ok(crate::routes::public::rendered_layout_with_form_csp(
-        content_render::finalize_document_blocks_js(
-            content_render::finalize_document_richtext(
-                content_render::finalize_document_images(
-                    content_render::finalize_document_icons(
-                        composed,
-                        &budget.render_budget.icon_nonces,
+    let default_csp = crate::routes::public::PublicCspPolicy::default();
+    let csp_policy = services.map(|s| &s.csp_policy).unwrap_or(&default_csp);
+    Ok(crate::routes::public::apply_preview_theme_response_headers(
+        crate::routes::public::rendered_layout_with_csp_policy(
+            content_render::finalize_document_blocks_js(
+                content_render::finalize_document_richtext(
+                    content_render::finalize_document_images(
+                        content_render::finalize_document_icons(
+                            composed,
+                            &budget.render_budget.icon_nonces,
+                        )?,
+                        &budget.render_budget.image_nonces,
                     )?,
-                    &budget.render_budget.image_nonces,
+                    &budget.render_budget.richtext_nonces,
                 )?,
-                &budget.render_budget.richtext_nonces,
+                body.needs_blocks_js || budget.render_budget.needs_blocks_js,
             )?,
-            body.needs_blocks_js || budget.render_budget.needs_blocks_js,
-        )?,
-        body.has_active_contact_form || shell_has_form,
+            body.has_active_contact_form || shell_has_form,
+            csp_policy,
+        ),
+        services,
     ))
 }

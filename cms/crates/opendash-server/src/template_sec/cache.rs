@@ -20,10 +20,15 @@ pub struct CompiledCsecComposition {
     pub(super) source: String,
     pub(super) name: String,
     pub(super) content_count: usize,
+    pub(super) content_kind: CsecContentKind,
+    pub(super) uses_loader_mode: bool,
+    pub(super) theme_files: BTreeMap<String, String>,
+    pub(super) part_files: BTreeMap<String, String>,
     pub(super) part_expansions: usize,
     pub max_part_depth: usize,
     pub uses_related_entries: bool,
     pub uses_recent_posts: bool,
+    pub uses_taxonomies: bool,
 }
 
 impl CompiledCsecComposition {

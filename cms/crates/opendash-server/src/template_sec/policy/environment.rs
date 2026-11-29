@@ -257,7 +257,11 @@ pub(crate) fn validate_template_csec_for_taxonomy_and_usage(
         allow_search_form,
     )?;
 
-    let mut env = restricted_environment();
+    let mut env = if allow_trusted_theme_markup {
+        trusted_environment_core()
+    } else {
+        restricted_environment()
+    };
     env.add_template(name, source)
         .map_err(|_| "Không thể biên dịch template trong môi trường an toàn.")?;
     Ok(usage)
@@ -382,9 +386,42 @@ pub fn validate_and_compile_csec_composition_with_context(
     policy: &ThemeUrlPolicy,
     is_taxonomy_template: bool,
 ) -> Result<CompiledCsecComposition, &'static str> {
-    // Each resource is bounded independently. A theme can declare many safe
-    // parts which are not all rendered in one request; the flattened reachable
-    // program and rendered output have their own 512 KiB checks below.
+    let uses_loader_syntax = root_source.contains("{% extends")
+        || root_source.contains("{% include")
+        || root_source.contains("{% import")
+        || root_source.contains("{% from ")
+        || root_source.contains("{% macro")
+        || parts.values().any(|p| {
+            p.contains("{% extends")
+                || p.contains("{% include")
+                || p.contains("{% import")
+                || p.contains("{% from ")
+                || p.contains("{% macro")
+        });
+    if uses_loader_syntax {
+        let mut theme_files = BTreeMap::new();
+        theme_files.insert(root_name.to_owned(), root_source.to_owned());
+        let mut part_files = BTreeMap::new();
+        for (k, v) in parts {
+            let p_name = format!("__part/{k}.html");
+            part_files.insert(k.clone(), p_name.clone());
+            theme_files.insert(p_name, v.clone());
+        }
+        return Ok(CompiledCsecComposition {
+            source: root_source.to_owned(),
+            name: root_name.to_owned(),
+            content_count: usize::from(kind != CsecContentKind::NonEntry),
+            content_kind: kind,
+            uses_loader_mode: true,
+            theme_files,
+            part_files,
+            part_expansions: 0,
+            max_part_depth: 0,
+            uses_related_entries: true,
+            uses_recent_posts: true,
+            uses_taxonomies: true,
+        });
+    }
     if root_source.len() > MAX_RENDERED_HTML_BYTES
         || parts
             .values()
@@ -464,9 +501,14 @@ pub fn validate_and_compile_csec_composition_with_context(
         source: compiled_source,
         name: root_name.to_owned(),
         content_count,
+        content_kind: kind,
+        uses_loader_mode: false,
+        theme_files: BTreeMap::new(),
+        part_files: BTreeMap::new(),
         part_expansions: expansions,
         max_part_depth,
         uses_related_entries: usage.uses_related_entries,
         uses_recent_posts: usage.uses_recent_posts,
+        uses_taxonomies: usage.uses_taxonomies,
     })
 }

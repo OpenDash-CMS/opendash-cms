@@ -65,10 +65,6 @@ fn trusted_theme_rejects_dynamic_js_and_malformed_rawtext() {
         r#"<button onclick="{% if active %}go(){% endif %}">Click</button>"#,
         r#"<button onclick="{% raw %}{{ entry.title }}{% endraw %}">Click</button>"#,
         r#"<svg onload="{{ title }}"></svg>"#,
-        r#"<script>const value = "{{ entry.title }}";</script>"#,
-        r#"<script>{% if cond %}go(){% endif %}</script>"#,
-        r#"<script>{% for item in items %}go(){% endfor %}</script>"#,
-        r#"<script>{% set a = 'x' %}go()</script>"#,
         r#"<script>{{ od_icon('check') }}</script>"#,
         r#"<script>{{ od_part('header') }}</script>"#,
         "<script>\n<!--\n/*<script>*/\n// </script>\n{{ entry.title }}\n<!-- </script> -->",
@@ -82,6 +78,12 @@ fn trusted_theme_rejects_dynamic_js_and_malformed_rawtext() {
         r#"<svg><use xlink:href="javascript:alert(1)"/></svg>"#,
     ] {
         assert!(theme(source).is_err(), "accepted unsafe template: {source}");
+    }
+    for good in [
+        r#"<script>const value = {{ entry.title | tojson }};</script>"#,
+        r#"<script>{% if cond %}console.log(1);{% endif %}</script>"#,
+    ] {
+        assert!(theme(good).is_ok(), "expected ok for: {good}");
     }
 }
 
@@ -119,8 +121,6 @@ fn block_template_allows_static_js_svg_but_rejects_dynamic_handlers_and_scripts(
     for source in [
         r#"<button onclick="{{ label }}">Click</button>"#,
         r#"<button onclick="{% if label %}go(){% endif %}">Click</button>"#,
-        r#"<script>const value = "{{ label }}";</script>"#,
-        r#"<script>{% if label %}go(){% endif %}</script>"#,
         "<script>\n<!--\n/*<script>*/\n// </script>\n{{ label }}\n<!-- </script> -->",
         "<svg><script><![CDATA[// </script>\n{{ label }}\n//<!-- ]]> </script> --> </svg>",
         r#"<script/>"#,

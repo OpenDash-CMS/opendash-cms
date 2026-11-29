@@ -132,7 +132,8 @@ fn trusted_scripts_require_matching_end_tag_and_valid_envelope_position() {
         let result = normalize_public_document_with_options(html, true);
         assert_eq!(result.unwrap_err().code, code, "input: {html}");
     }
-    assert!(normalize_public_document_with_options("<iframe src='/a'></iframe>", true).is_err());
+    assert!(normalize_public_document_with_options("<iframe src='/a'></iframe>", true).is_ok());
+    assert!(normalize_public_document_with_options("<iframe src='/a'></iframe>", false).is_err());
 }
 
 #[test]

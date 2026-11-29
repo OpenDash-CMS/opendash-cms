@@ -318,3 +318,42 @@ export function reindexSearchIndex(csrfToken: string): Promise<SearchReindexResu
     defaultErrorMessage: __("Could not rebuild search index."),
   });
 }
+
+export interface SystemHookSubscription {
+  owner_kind: string;
+  owner_id: string;
+  event: string;
+  kind: string;
+  priority: number;
+}
+
+export interface SystemDiagnostics {
+  dev_mode: boolean;
+  safe_mode: boolean;
+  dev_theme: string | null;
+  dev_plugins: string[];
+  cache_epoch: number;
+  hook_subscriptions: SystemHookSubscription[];
+  active_theme_assets: {
+    theme_id: string | null;
+    styles: unknown[];
+    scripts: unknown[];
+    core_tailwind: boolean;
+  };
+}
+
+export function getSystemDiagnostics(signal?: AbortSignal): Promise<SystemDiagnostics> {
+  return requestJson<SystemDiagnostics>('/api/admin/system/diagnostics', {
+    method: 'GET',
+    signal,
+    defaultErrorMessage: __("Could not load system diagnostics."),
+  });
+}
+
+export function clearSystemCache(csrfToken: string): Promise<{ cleared: boolean; cache_epoch: number }> {
+  return requestJson('/api/admin/system/cache-clear', {
+    method: 'POST',
+    csrfToken,
+    defaultErrorMessage: __("Could not clear system caches."),
+  });
+}

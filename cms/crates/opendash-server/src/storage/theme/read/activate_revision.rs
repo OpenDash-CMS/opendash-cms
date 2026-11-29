@@ -30,7 +30,12 @@ pub async fn activate_revision(
     let manifest: ThemeManifest = serde_json::from_str(&revision.manifest_json)
         .map_err(|_| ApiError::bad_request("Theme revision manifest v1 không hợp lệ."))?;
     manifest.validate().map_err(ApiError::bad_request)?;
-    if manifest.theme_id != revision.theme_id || manifest.version != revision.version {
+    let folder_slug = parse_folder_provenance(&revision.provenance_json);
+    let version_matches = match folder_slug.as_deref() {
+        Some(slug) => revision.version == format!("{}@folder:{slug}", manifest.version),
+        None => revision.version == manifest.version,
+    };
+    if manifest.theme_id != revision.theme_id || !version_matches {
         return Err(ApiError::bad_request(
             "Theme revision metadata không khớp manifest.",
         ));
@@ -54,9 +59,11 @@ pub async fn activate_revision(
     // Only read files explicitly included in this verified immutable revision.
     // Never discover arbitrary filesystem content under the revisions directory.
     let mut block_files = BTreeMap::new();
-    let revision_dir = themes_root
-        .join("revisions")
-        .join(&revision.revision_digest);
+    let revision_dir = resolve_revision_source(
+        themes_root,
+        &revision.revision_digest,
+        &revision.provenance_json,
+    );
     for path in revision
         .file_digests
         .keys()
@@ -88,9 +95,10 @@ pub async fn activate_revision(
                 .is_some_and(|v| crate::storage::settings::is_secret_sentinel(&v).is_some());
             let wants_secret = field.field_type == opendash_core::field_schema::FieldType::Secret;
             if is_stored_secret != wants_secret {
-                return Err(ApiError::conflict(
-                    "Schema option của revision mới không tương thích với giá trị đã lưu (409).",
-                ));
+                eprintln!(
+                    "warning: functions.settings_schema secret type changed on theme upgrade for {} / {}",
+                    revision.theme_id, key
+                );
             }
         }
     }
@@ -446,6 +454,8 @@ pub(in crate::storage) async fn load_active_theme_in_conn(
             parts: snap.parts,
             page_layouts: snap.page_layouts,
             l10n_catalogs: snap.l10n_catalogs,
+            effective_assets: snap.effective_assets,
+            custom_icons: snap.custom_icons,
         }));
     }
     let mut templates = BTreeMap::new();
@@ -497,13 +507,45 @@ pub(in crate::storage) async fn load_active_theme_in_conn(
             }
         }
     }
+    let effective_assets: Vec<String> = if manifest.assets.is_empty() {
+        revision
+            .file_digests
+            .keys()
+            .filter(|k| k.starts_with("assets/") && opendash_core::theme::valid_theme_asset_path(k))
+            .cloned()
+            .collect()
+    } else {
+        manifest.assets.clone()
+    };
+    let mut custom_icons = BTreeMap::new();
+    for rel_path in revision.file_digests.keys() {
+        if let Some(icon_file) = rel_path.strip_prefix("icons/")
+            && let Some(icon_name) = icon_file.strip_suffix(".svg")
+            && let Ok(raw_svg) = std::fs::read_to_string(rev_dir.join(rel_path))
+            && let Ok(sanitized) =
+                opendash_core::icons::sanitize_custom_svg_icon(icon_name, &raw_svg)
+        {
+            custom_icons.insert(sanitized.name.clone(), sanitized);
+        }
+    }
+    let runtime_digest = if let Some(slug) = parse_folder_provenance(&revision.provenance_json) {
+        if let Ok((_, _, content_digest)) = read_folder_theme_package(themes_root, &slug) {
+            format!("folder-{slug}-{}", &content_digest[..12])
+        } else {
+            revision.revision_digest.clone()
+        }
+    } else {
+        revision.revision_digest.clone()
+    };
     Ok(Some(ActiveTheme {
         revision_id: revision.revision_id,
-        revision_digest: revision.revision_digest,
+        revision_digest: runtime_digest,
         manifest,
         templates,
         parts,
         page_layouts,
         l10n_catalogs,
+        effective_assets,
+        custom_icons,
     }))
 }

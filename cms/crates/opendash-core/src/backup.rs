@@ -21,6 +21,12 @@ pub struct PortableRuntimeConfigV1 {
     pub trusted_public_origin: Option<String>,
     pub log_level: String,
     pub recovery_safe_mode: bool,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub csp_extra_script_origins: Vec<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub csp_extra_style_origins: Vec<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub csp_extra_frame_origins: Vec<String>,
 }
 
 impl Default for PortableRuntimeConfigV1 {
@@ -32,6 +38,9 @@ impl Default for PortableRuntimeConfigV1 {
             trusted_public_origin: None,
             log_level: "info".to_string(),
             recovery_safe_mode: false,
+            csp_extra_script_origins: Vec::new(),
+            csp_extra_style_origins: Vec::new(),
+            csp_extra_frame_origins: Vec::new(),
         }
     }
 }
@@ -56,8 +65,28 @@ impl PortableRuntimeConfigV1 {
         if let Some(origin) = &self.trusted_public_origin {
             canonicalize_trusted_origin(origin)?;
         }
+        validate_csp_extra_origins(&self.csp_extra_script_origins)?;
+        validate_csp_extra_origins(&self.csp_extra_style_origins)?;
+        validate_csp_extra_origins(&self.csp_extra_frame_origins)?;
         Ok(())
     }
+}
+
+pub fn validate_csp_extra_origins(origins: &[String]) -> Result<(), &'static str> {
+    if origins.len() > 16 {
+        return Err("Mỗi danh sách CSP extra origins tối đa 16 origin.");
+    }
+    for origin in origins {
+        let lower = origin.to_ascii_lowercase();
+        if origin.contains('*') || origin.contains(';') || lower.contains("unsafe-eval") {
+            return Err("CSP origin không được chứa '*', ';' hoặc 'unsafe-eval'.");
+        }
+        let canon = canonicalize_trusted_origin(origin)?;
+        if !canon.starts_with("https://") {
+            return Err("CSP extra origin phải dùng scheme https://.");
+        }
+    }
+    Ok(())
 }
 
 /// Parses and canonicalizes `trusted_public_origin` as `scheme://host[:non_default_port]`.
@@ -519,5 +548,24 @@ mod tests {
         assert!(canonicalize_trusted_origin("https://cms.example.com/#frag").is_err());
         assert!(canonicalize_trusted_origin("ftp://cms.example.com").is_err());
         assert!(canonicalize_trusted_origin("   ").is_err());
+    }
+
+    #[test]
+    fn validates_csp_extra_origins_strictly() {
+        let mut cfg = PortableRuntimeConfigV1::default();
+        cfg.csp_extra_script_origins = vec!["https://cdn.example.com/".to_owned()];
+        cfg.csp_extra_style_origins = vec!["https://fonts.example.com:8443".to_owned()];
+        assert!(cfg.validate().is_ok());
+
+        cfg.csp_extra_script_origins = vec!["http://cdn.example.com".to_owned()];
+        assert!(cfg.validate().is_err());
+
+        cfg.csp_extra_script_origins = vec!["https://*.example.com".to_owned()];
+        assert!(cfg.validate().is_err());
+
+        cfg.csp_extra_script_origins = (0..17)
+            .map(|i| format!("https://cdn{i}.example.com"))
+            .collect();
+        assert!(cfg.validate().is_err());
     }
 }

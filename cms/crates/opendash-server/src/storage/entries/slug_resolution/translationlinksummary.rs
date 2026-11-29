@@ -35,6 +35,10 @@ pub struct ContentEntryRecord {
     pub created_at: String,
     pub updated_at: String,
     pub published_at: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub author_user_id: Option<i64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub author_username: Option<String>,
     pub translations: Vec<TranslationLinkSummary>,
 }
 
@@ -73,6 +77,8 @@ pub(in crate::storage) fn decode_row(row: EntryRow) -> ApiResult<ContentEntryRec
         created_at,
         updated_at,
         published_at,
+        author_user_id: None,
+        author_username: None,
         translations: Vec::new(),
     })
 }
@@ -92,6 +98,8 @@ pub(in crate::storage) async fn decoded_with_terms(
         primary_category_term_id,
         parent_id,
         menu_order,
+        author_user_id,
+        author_username,
     ): (
         String,
         String,
@@ -101,10 +109,15 @@ pub(in crate::storage) async fn decoded_with_terms(
         Option<i64>,
         Option<i64>,
         i32,
+        Option<i64>,
+        Option<String>,
     ) = sqlx::query_as(
-        "SELECT locale, translation_group_id, page_layout_key, custom_template_key,
-                content_mode, primary_category_term_id, parent_id, menu_order
-           FROM content_entries WHERE id = ?",
+        "SELECT e.locale, e.translation_group_id, e.page_layout_key, e.custom_template_key,
+                e.content_mode, e.primary_category_term_id, e.parent_id, e.menu_order,
+                e.author_user_id, u.username
+           FROM content_entries e
+           LEFT JOIN users u ON u.id = e.author_user_id
+          WHERE e.id = ?",
     )
     .bind(record.id)
     .fetch_one(&mut **tx)
@@ -129,6 +142,8 @@ pub(in crate::storage) async fn decoded_with_terms(
     record.primary_category_term_id = primary_category_term_id;
     record.parent_id = parent_id;
     record.menu_order = menu_order;
+    record.author_user_id = author_user_id;
+    record.author_username = author_username;
     record.content_mode = match mode.as_str() {
         "editor" => ContentMode::Editor,
         "builder" => ContentMode::Builder,

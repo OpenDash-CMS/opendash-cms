@@ -2,6 +2,7 @@
 //! Public controllers never issue SQL directly.
 
 use super::*;
+use std::collections::BTreeMap;
 
 pub(super) use sqlx::{Sqlite, SqlitePool, Transaction};
 
@@ -26,6 +27,8 @@ pub(in crate::storage) type HydratedEntrySqlRow = (
     String,
     Option<i64>,
     i32,
+    Option<i64>,
+    Option<String>,
 );
 
 pub(in crate::storage) fn decode_hydrated_entry_rows(
@@ -47,6 +50,8 @@ pub(in crate::storage) fn decode_hydrated_entry_rows(
         locale,
         parent_id,
         menu_order,
+        author_user_id,
+        author_username,
     ) in rows
     {
         let mut record =
@@ -55,6 +60,8 @@ pub(in crate::storage) fn decode_hydrated_entry_rows(
         record.locale = locale;
         record.parent_id = parent_id;
         record.menu_order = menu_order;
+        record.author_user_id = author_user_id;
+        record.author_username = author_username;
         records.push(record);
     }
     Ok(records)
@@ -368,8 +375,10 @@ pub(in crate::storage) async fn list_taxonomy_published_in_tx(
         )
         SELECT e.id, e.content_type_key, e.slug, e.title, e.values_json,
                e.publication_status, e.version, e.created_at, e.updated_at, e.published_at,
-               e.primary_category_term_id, e.locale, e.parent_id, e.menu_order
+               e.primary_category_term_id, e.locale, e.parent_id, e.menu_order,
+               e.author_user_id, u.username
           FROM content_entries e
+          LEFT JOIN users u ON u.id = e.author_user_id
           JOIN content_types t ON t.key = e.content_type_key
           LEFT JOIN content_type_taxonomy_overrides override
             ON override.content_type_key=e.content_type_key
@@ -472,7 +481,7 @@ pub async fn query_recent_posts(
     locale: Option<&str>,
     limit: usize,
 ) -> ApiResult<Vec<crate::content_render::EntryView>> {
-    let clamped = (limit.min(20)) as i64;
+    let clamped = (limit.min(24)) as i64;
     if clamped == 0 {
         return Ok(Vec::new());
     }
@@ -484,8 +493,10 @@ pub async fn query_recent_posts(
     let rows: Vec<HydratedEntrySqlRow> = sqlx::query_as(
         "SELECT e.id, e.content_type_key, e.slug, e.title, e.values_json,
                 e.publication_status, e.version, e.created_at, e.updated_at, e.published_at,
-                e.primary_category_term_id, e.locale, e.parent_id, e.menu_order
+                e.primary_category_term_id, e.locale, e.parent_id, e.menu_order,
+                e.author_user_id, u.username
            FROM content_entries e
+           LEFT JOIN users u ON u.id = e.author_user_id
            JOIN site_locales sl ON sl.code = e.locale AND sl.enabled = 1 AND sl.deleted_at IS NULL AND (sl.is_default = 1 OR (SELECT multilingual_enabled FROM site_locales_state WHERE id = 1) = 1)
            JOIN content_types t ON t.key = e.content_type_key
           WHERE e.content_type_key = 'post'
@@ -509,4 +520,51 @@ pub async fn query_recent_posts(
     let out = hydrate_entry_views_in_conn(&mut tx, records).await?;
     tx.commit().await?;
     Ok(out)
+}
+
+#[derive(Debug, Clone, serde::Serialize)]
+pub struct PublicTermSummary {
+    pub id: i64,
+    pub slug: String,
+    pub name: String,
+    pub description: String,
+    pub parent_id: Option<i64>,
+}
+
+pub async fn query_public_taxonomies(
+    db: &SqlitePool,
+    locale: Option<&str>,
+) -> ApiResult<BTreeMap<String, Vec<PublicTermSummary>>> {
+    let mut tx = db.begin().await?;
+    let active_locale = match locale {
+        Some(loc) => loc.to_owned(),
+        None => crate::storage::settings::get_default_locale_code_in_conn(&mut tx).await?,
+    };
+    let rows: Vec<(String, i64, String, String, String, Option<i64>)> = sqlx::query_as(
+        "SELECT tt.kind, tt.id, tt.slug, tt.name, tt.description, tt.parent_id
+           FROM taxonomy_terms tt
+           JOIN taxonomy_definitions td ON td.key = tt.kind
+          WHERE tt.locale = ?
+            AND td.public = 1
+            AND td.provider_status = 'active'
+            AND td.declaration_state = 'declared'
+          ORDER BY tt.kind ASC, tt.name ASC, tt.id ASC",
+    )
+    .bind(&active_locale)
+    .fetch_all(&mut *tx)
+    .await?;
+    let mut map: BTreeMap<String, Vec<PublicTermSummary>> = BTreeMap::new();
+    for (kind, id, slug, name, description, parent_id) in rows {
+        let vec = map.entry(kind).or_default();
+        if vec.len() < 200 {
+            vec.push(PublicTermSummary {
+                id,
+                slug,
+                name,
+                description,
+                parent_id,
+            });
+        }
+    }
+    Ok(map)
 }

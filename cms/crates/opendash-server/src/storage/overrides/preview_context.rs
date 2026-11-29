@@ -111,6 +111,7 @@ pub(in crate::storage) async fn build_entry_preview_context_in_tx(
         related_entries: &empty_entries,
         recent_posts: &empty_entries,
         taxonomy: None,
+        taxonomies: None,
         term: None,
         content_type: Some(&ct_value),
         entry: Some(&view),

@@ -290,10 +290,10 @@ fn render_loop_item_iterations(
 
     for (idx, entry) in entries.iter().enumerate() {
         if budget.loop_items_rendered >= MAX_LOOP_ITEMS_PER_REQUEST {
-            diagnostics.push(BuilderDiagnostic {
-                node_id: loop_item.id.clone(),
-                code: "loop_item_limit_reached",
-            });
+            diagnostics.push(BuilderDiagnostic::basic(
+                loop_item.id.clone(),
+                "loop_item_limit_reached",
+            ));
             break;
         }
         budget.loop_items_rendered += 1;
@@ -515,10 +515,10 @@ pub(super) fn render_loop_container_block(
                 ..
             }) = lists.get(&node.id)
             else {
-                diagnostics.push(BuilderDiagnostic {
-                    node_id: node.id.clone(),
-                    code: "list_unavailable",
-                });
+                diagnostics.push(BuilderDiagnostic::basic(
+                    node.id.clone(),
+                    "list_unavailable",
+                ));
                 return Ok(Some(format!(
                     "<p class=\"builder-list-empty\">{}</p>",
                     escape_html(l10n.list_unavailable.as_ref())

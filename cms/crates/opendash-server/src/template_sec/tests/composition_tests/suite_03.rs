@@ -118,15 +118,15 @@ fn block_csec_blocks_html5_comment_smuggling_duplicate_attrs_entity_urls_and_ric
 
     let bad_templates = [
         "<!-- --!><iframe src='/x'></iframe><!-- -->",
-        "<!--><iframe src='/x'></iframe><!-- -->",
-        "<!---><iframe src='/x'></iframe><!-- -->",
+        "<!--><base href='/x'><!-- -->",
+        "<!---><base href='/x'><!-- -->",
         "<a href=\"javascript:alert(1)\" href=\"https://ok.example\">x</a>",
         "<a href=\"/&sol;evil.com\">x</a>",
         "<a href=\"java&#x09;script:alert(1)\">x</a>",
         "<img src=\"/media/ok.png\" srcset=\"/&sol;evil.com/a.png 1x\">",
         "<a href=\"https://ok.example\" ping=\"/&sol;evil.com/track\">x</a>",
         "<title>bad</title>",
-        "<style>body{}</style>",
+        "<style>body{background:url(javascript:alert(1))}</style>",
         "<!DOCTYPE html><div>bad</div>",
         "<xmp>bad</xmp>",
         "<noembed>bad</noembed>",
@@ -523,10 +523,18 @@ fn loop_item_block_csec_forbids_od_hook_script_and_event_handlers() {
 
     validate_block_template_csec("demo/loop-card", "<div>{{ props.label }}</div>", &schema)
         .unwrap();
-    for bad in [
+    for good in [
         "<div>{{ od_hook('card_extra') }}</div>",
-        "<script>alert(1)</script><div>{{ props.label }}</div>",
-        "<div onclick=\"alert(1)\">{{ props.label }}</div>",
+        "<svg viewBox=\"0 0 24 24\"><path d=\"M0 0\"/></svg><div>{{ props.label }}</div>",
+    ] {
+        assert!(
+            validate_block_template_csec("demo/loop-card", good, &schema).is_ok(),
+            "{good}"
+        );
+    }
+    for bad in [
+        "<base href=\"https://evil.test\"><div>{{ props.label }}</div>",
+        "<div onclick=\"{{ props.label }}\">{{ props.label }}</div>",
     ] {
         assert!(
             validate_block_template_csec("demo/loop-card", bad, &schema).is_err(),

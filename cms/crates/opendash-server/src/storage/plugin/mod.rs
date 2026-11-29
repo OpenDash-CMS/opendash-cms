@@ -1,9 +1,11 @@
 mod read;
 mod types;
+mod uninstall;
 mod write;
 
 pub use read::*;
 pub use types::*;
+pub use uninstall::*;
 pub use write::*;
 
 #[cfg(test)]

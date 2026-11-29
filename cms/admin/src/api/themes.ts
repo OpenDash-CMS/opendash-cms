@@ -9,6 +9,15 @@ export interface ThemeRevisionSummary {
   version: string;
   revision_digest: string;
   source_format: 'v1';
+  source_kind?: 'zip' | 'folder';
+  display_version?: string;
+  load_error?: string | null;
+}
+
+export interface ThemeOptionCompatWarning {
+  key: string;
+  scope: string;
+  reason: string;
 }
 
 export interface ThemeSelection {
@@ -16,12 +25,19 @@ export interface ThemeSelection {
   theme_id: string | null;
   version: number;
   source_format: 'v1' | null;
+  option_warnings?: ThemeOptionCompatWarning[];
 }
 
 export interface ThemesSummary {
   version: number;
   revisions: ThemeRevisionSummary[];
   selection: ThemeSelection;
+}
+
+export interface ThemeDeleteResult {
+  deleted: boolean;
+  theme_id: string | null;
+  deleted_revisions: string[];
 }
 
 export interface ThemeInstallResponse {
@@ -58,6 +74,36 @@ export function installTheme(file: File, csrfToken: string): Promise<ThemeInstal
     contentType: 'application/zip',
     csrfToken,
     defaultErrorMessage: __("Could not install the theme ZIP."),
+  });
+}
+
+export function deleteTheme(
+  themeId: string,
+  version: number,
+  csrfToken: string,
+  deleteFiles = false,
+): Promise<ThemeDeleteResult> {
+  const qs = deleteFiles ? '?delete_files=true' : '';
+  return requestJson(`/api/admin/themes/${encodeURIComponent(themeId)}${qs}`, {
+    method: 'DELETE',
+    csrfToken,
+    ifMatchVersion: version,
+    defaultErrorMessage: __("Could not delete the theme."),
+  });
+}
+
+export function deleteThemeRevision(
+  revisionId: string,
+  version: number,
+  csrfToken: string,
+  deleteFiles = false,
+): Promise<ThemeDeleteResult> {
+  const qs = deleteFiles ? '?delete_files=true' : '';
+  return requestJson(`/api/admin/themes/revisions/${encodeURIComponent(revisionId)}${qs}`, {
+    method: 'DELETE',
+    csrfToken,
+    ifMatchVersion: version,
+    defaultErrorMessage: __("Could not delete the theme revision."),
   });
 }
 

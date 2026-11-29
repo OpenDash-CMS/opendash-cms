@@ -24,6 +24,33 @@ use crate::{
     storage::{builder as builder_storage, page::load_unified_block_catalog_in_conn},
 };
 
+pub async fn builder_icons(
+    State(db): State<SqlitePool>,
+    themes_root: Option<Extension<crate::routes::themes::ThemeStoreRoot>>,
+    headers: HeaderMap,
+) -> ApiResult<Response> {
+    let _session = require_session(&headers, &db).await?;
+    let core_icons: Vec<&'static str> = opendash_core::icons::CORE_ICONS
+        .iter()
+        .map(|(name, _)| *name)
+        .collect();
+    let theme_icons: Vec<opendash_core::icons::CustomThemeIcon> = match themes_root {
+        Some(Extension(root)) => crate::storage::theme::load_active_theme(&db, &root.0)
+            .await?
+            .map(|t| t.custom_icons.into_values().collect())
+            .unwrap_or_default(),
+        None => Vec::new(),
+    };
+    let mut resp = Json(serde_json::json!({
+        "core_icons": core_icons,
+        "theme_icons": theme_icons,
+    }))
+    .into_response();
+    resp.headers_mut()
+        .insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
+    Ok(resp)
+}
+
 pub async fn builder() -> Response {
     match AdminAssets::get("index.html") {
         Some(file) => (
@@ -327,12 +354,13 @@ fn enqueue_entry_builder_after_save(
         hooks.enqueue_async(crate::hooks::AsyncHookJob {
             event: opendash_core::hooks::HookEvent::ContentAfterSave,
             principal,
-            locale: None,
+            locale: Some(opened.locale.clone()),
             type_key: Some(type_key.to_string()),
             payload: serde_json::json!({
                 "type_key": type_key,
                 "id": id,
                 "entry_id": id,
+                "locale": &opened.locale,
                 "operation": "update",
                 "version": opened.version,
             }),
@@ -375,6 +403,7 @@ pub async fn entry_builder_put(
 pub async fn entry_builder_preview(
     State(db): State<SqlitePool>,
     State(block_template_cache): State<Arc<crate::page::BlockTemplateCache>>,
+    State(csp_policy): State<super::public::PublicCspPolicy>,
     Extension(themes_root): Extension<crate::routes::themes::ThemeStoreRoot>,
     headers: HeaderMap,
     Path((type_key, id)): Path<(String, i64)>,
@@ -405,9 +434,10 @@ pub async fn entry_builder_preview(
     .await?;
     let mut response_headers = builder_headers(None);
     // Reuse the site's strict layout CSP, including the contact form flag.
-    let layout_response = super::public::rendered_layout_with_form_csp(
+    let layout_response = super::public::rendered_layout_with_csp_policy(
         rendered.html.clone(),
         rendered.has_active_contact_form,
+        &csp_policy,
     );
     for name in [header::CONTENT_SECURITY_POLICY, header::REFERRER_POLICY] {
         if let Some(value) = layout_response.headers().get(&name) {

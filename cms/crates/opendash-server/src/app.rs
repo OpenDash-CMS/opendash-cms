@@ -217,6 +217,11 @@ pub fn build_router_with_telemetry(
         .route("/auth/logout", post(auth_logout))
         .route("/api/admin/dashboard", get(dashboard_get))
         .route("/api/admin/builder/blocks", get(block_schemas))
+        .route(
+            "/api/admin/builder/icons",
+            get(crate::routes::builder::builder_icons),
+        )
+        .route("/api/dev/events", get(crate::dev_mode::dev_events_sse))
         .route("/api/admin/library", get(crate::routes::themes::local_library_list))
         .route(
             "/api/admin/patterns",
@@ -837,6 +842,8 @@ pub fn build_router_with_telemetry(
         .layer(axum::Extension(
             crate::routes::search::SearchRateLimiter::new(),
         ));
+    let router_without_telemetry =
+        crate::routes::operations::mount_dx_routes(router_without_telemetry);
 
     let router_without_telemetry = crate::app_origin::attach_host_origin_guards(
         router_without_telemetry,

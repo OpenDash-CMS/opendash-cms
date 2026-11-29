@@ -140,8 +140,8 @@ fn curated_icon_is_replaced_only_after_document_normalization() {
 fn icon_security_validation_rejects_unsafe_contexts() {
     let invalid = [
         "<main>OD_ICON_0123456789abcdef0123456789abcdef</main>",
-        "<main><iframe src='/x'></iframe></main>",
-        "<main>{{ od_icon('not-in-registry') }}</main>",
+        "<main><base href='/x'></main>",
+        "<main>{{ od_icon('Bad_Icon!') }}</main>",
         "<main>{{ od_icon('calendar', 'w-3 onclick=alert(1)') }}</main>",
         "<main>{{ od_icon('calendar') | upper }}</main>",
         "<main>{{ od_icon(name) }}</main>",

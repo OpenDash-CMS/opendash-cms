@@ -121,6 +121,7 @@ pub async fn public_page(
     State(db): State<SqlitePool>,
     State(hooks): State<Arc<HookDispatcher>>,
     State(render_cache): State<Arc<ExtensionRenderCache>>,
+    State(csp_policy): State<PublicCspPolicy>,
     themes_root: Option<Extension<ThemeStoreRoot>>,
     search_limiter: Option<Extension<SearchRateLimiter>>,
     peer: Option<Extension<ConnectInfo<SocketAddr>>>,
@@ -128,13 +129,26 @@ pub async fn public_page(
     RawQuery(raw): RawQuery,
 ) -> ApiResult<Response> {
     let default_locale = settings::get_default_locale_code(&db).await?;
+    let preview_theme = match resolve_preview_theme_for_request(
+        &db,
+        themes_root.as_ref().map(|Extension(r)| r.0.as_path()),
+        &headers,
+        raw.as_deref(),
+    )
+    .await
+    {
+        Ok(t) => t,
+        Err(resp) => return Ok(resp),
+    };
     let services = PublicRenderServices {
         hooks,
         render_cache,
         origin_host: extract_origin_host(&headers),
+        csp_policy,
+        preview_theme,
     };
     let peer_key = peer_rate_limit_key(peer.as_ref());
-    render_home_for_locale(
+    match render_home_for_locale(
         &db,
         themes_root,
         &default_locale,
@@ -145,25 +159,160 @@ pub async fn public_page(
         &peer_key,
     )
     .await
+    {
+        Ok(resp) => Ok(resp),
+        Err(err) => maybe_dev_error_overlay(err),
+    }
 }
 
-pub fn rendered_layout_with_form_csp(html: String, allow_form_self: bool) -> Response {
-    let allow_form_self = allow_form_self || crate::document::contains_html_form_tag(&html);
-    let has_video = html.contains("<video ");
-    let csp = match (allow_form_self, has_video) {
-        (true, true) => {
-            "default-src 'none'; img-src 'self'; media-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
-        }
-        (true, false) => {
-            "default-src 'none'; img-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
-        }
-        (false, true) => {
-            "default-src 'none'; img-src 'self'; media-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
-        }
-        (false, false) => {
-            "default-src 'none'; img-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
-        }
+pub(crate) async fn resolve_preview_theme_for_request(
+    db: &SqlitePool,
+    themes_root: Option<&std::path::Path>,
+    headers: &HeaderMap,
+    raw_query: Option<&str>,
+) -> Result<Option<crate::storage::theme::ActiveTheme>, Response> {
+    let preview_id = raw_query.and_then(|q| {
+        url::form_urlencoded::parse(q.as_bytes())
+            .find(|(k, _)| k == "preview_theme")
+            .map(|(_, v)| v.into_owned())
+    });
+    let Some(rev_id) = preview_id else {
+        return Ok(None);
     };
+    if let Err(ApiError(status, msg)) = crate::auth::require_admin(headers, db).await {
+        let mut resp = (status, msg).into_response();
+        resp.headers_mut().insert(
+            header::CACHE_CONTROL,
+            axum::http::HeaderValue::from_static("no-store"),
+        );
+        return Err(resp);
+    }
+    let Some(root) = themes_root else {
+        let mut resp = axum::http::StatusCode::NOT_FOUND.into_response();
+        resp.headers_mut().insert(
+            header::CACHE_CONTROL,
+            axum::http::HeaderValue::from_static("no-store"),
+        );
+        return Err(resp);
+    };
+    match crate::storage::overrides::load_preview_theme_by_revision(db, root, &rev_id).await {
+        Ok(Some(theme)) => Ok(Some(theme)),
+        _ => {
+            let mut resp = axum::http::StatusCode::NOT_FOUND.into_response();
+            resp.headers_mut().insert(
+                header::CACHE_CONTROL,
+                axum::http::HeaderValue::from_static("no-store"),
+            );
+            Err(resp)
+        }
+    }
+}
+
+pub(crate) fn apply_preview_theme_response_headers(
+    mut response: Response,
+    services: Option<&crate::routes::public_content::PublicRenderServices>,
+) -> Response {
+    if services.is_some_and(|s| s.preview_theme.is_some()) {
+        response.headers_mut().insert(
+            header::CACHE_CONTROL,
+            axum::http::HeaderValue::from_static("no-store, private"),
+        );
+        response.headers_mut().insert(
+            header::HeaderName::from_static("x-robots-tag"),
+            axum::http::HeaderValue::from_static("noindex, nofollow"),
+        );
+    }
+    response
+}
+
+pub(crate) fn append_preview_theme_query(location: String, raw_query: Option<&str>) -> String {
+    let Some(preview_val) = raw_query.and_then(|q| {
+        url::form_urlencoded::parse(q.as_bytes())
+            .find(|(k, _)| k == "preview_theme")
+            .map(|(_, v)| v.into_owned())
+    }) else {
+        return location;
+    };
+    let sep = if location.contains('?') { '&' } else { '?' };
+    let encoded: String = url::form_urlencoded::Serializer::new(String::new())
+        .append_pair("preview_theme", &preview_val)
+        .finish();
+    format!("{location}{sep}{encoded}")
+}
+
+pub(crate) fn maybe_dev_error_overlay(err: ApiError) -> ApiResult<Response> {
+    if let Some(dev) = crate::dev_mode::DevOverlayConfig::global()
+        && dev.is_dev_enabled()
+    {
+        let diag = dev.last_error().unwrap_or_else(|| {
+            opendash_core::theme::TemplateDiagnostic::new(
+                "theme",
+                "dev_render_error",
+                err.1.to_string(),
+            )
+        });
+        return Ok(crate::dev_mode::render_dev_error_overlay_html(&diag));
+    }
+    Err(err)
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct PublicCspPolicy {
+    pub extra_script_origins: Vec<String>,
+    pub extra_style_origins: Vec<String>,
+    pub extra_frame_origins: Vec<String>,
+}
+
+impl PublicCspPolicy {
+    pub fn from_portable(cfg: &opendash_core::backup::PortableRuntimeConfigV1) -> Self {
+        let canonicalize = |items: &[String]| -> Vec<String> {
+            let mut out = Vec::new();
+            for item in items.iter().take(16) {
+                let lower = item.to_ascii_lowercase();
+                if item.contains('*') || item.contains(';') || lower.contains("unsafe-eval") {
+                    continue;
+                }
+                if let Ok(canon) = opendash_core::backup::canonicalize_trusted_origin(item)
+                    && canon.starts_with("https://")
+                    && !out.contains(&canon)
+                {
+                    out.push(canon);
+                }
+            }
+            out
+        };
+        Self {
+            extra_script_origins: canonicalize(&cfg.csp_extra_script_origins),
+            extra_style_origins: canonicalize(&cfg.csp_extra_style_origins),
+            extra_frame_origins: canonicalize(&cfg.csp_extra_frame_origins),
+        }
+    }
+}
+
+fn append_extra_origins(out: &mut String, origins: &[String]) {
+    for origin in origins {
+        out.push(' ');
+        out.push_str(origin);
+    }
+}
+
+pub fn rendered_layout_with_csp_policy(
+    html: String,
+    allow_form_self: bool,
+    policy: &PublicCspPolicy,
+) -> Response {
+    let allow_form_self = allow_form_self || crate::document::contains_html_form_tag(&html);
+    let mut csp = String::from(
+        "default-src 'self'; img-src 'self' data: https:; media-src 'self' https:; font-src 'self' data: https:; style-src 'self' 'unsafe-inline'",
+    );
+    append_extra_origins(&mut csp, &policy.extra_style_origins);
+    csp.push_str("; script-src 'self' 'unsafe-inline'");
+    append_extra_origins(&mut csp, &policy.extra_script_origins);
+    csp.push_str("; connect-src 'self'; frame-src 'self'");
+    append_extra_origins(&mut csp, &policy.extra_frame_origins);
+    csp.push_str("; object-src 'none'; base-uri 'none'; form-action ");
+    csp.push_str(if allow_form_self { "'self'" } else { "'none'" });
+    csp.push_str("; frame-ancestors 'none'");
     let referrer_policy = if allow_form_self {
         "same-origin"
     } else {
@@ -172,13 +321,17 @@ pub fn rendered_layout_with_form_csp(html: String, allow_form_self: bool) -> Res
     (
         [
             (header::CONTENT_SECURITY_POLICY, csp),
-            (header::X_CONTENT_TYPE_OPTIONS, "nosniff"),
-            (header::REFERRER_POLICY, referrer_policy),
-            (header::CACHE_CONTROL, "no-store"),
+            (header::X_CONTENT_TYPE_OPTIONS, "nosniff".to_owned()),
+            (header::REFERRER_POLICY, referrer_policy.to_owned()),
+            (header::CACHE_CONTROL, "no-store".to_owned()),
         ],
         Html(html),
     )
         .into_response()
+}
+
+pub fn rendered_layout_with_form_csp(html: String, allow_form_self: bool) -> Response {
+    rendered_layout_with_csp_policy(html, allow_form_self, &PublicCspPolicy::default())
 }
 
 pub fn rendered_layout(html: String) -> Response {

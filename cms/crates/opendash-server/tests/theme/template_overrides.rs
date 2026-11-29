@@ -621,6 +621,31 @@ async fn template_overrides_preview_cas_route_context_and_restart() {
     srv.cleanup_on_drop = false;
     drop(srv);
     let srv2 = spawn_server_at(site_root, true).await;
+    let body_b_after_restart = client
+        .get(format!("{}/first-post", srv2.base_url))
+        .send()
+        .await
+        .unwrap()
+        .text()
+        .await
+        .unwrap();
+    // S04 scoped template_overrides: Theme A's override does not leak into Theme B.
+    assert!(!body_b_after_restart.contains("Site Header v1"));
+    assert!(body_b_after_restart.contains("First Post"));
+
+    // Switch back to Theme A: Theme A's override persists across theme switches & restart!
+    let (cookie_re, csrf_re) = login(&client, &srv2.base_url, "admin", "AdminPassword123!").await;
+    let act_a2 = client
+        .put(format!("{}/api/admin/themes/active", srv2.base_url))
+        .header("Cookie", &cookie_re)
+        .header("Origin", &srv2.base_url)
+        .header("X-CSRF-Token", &csrf_re)
+        .header("If-Match", "\"v3\"")
+        .json(&json!({ "revision_id": rev_ids[0] }))
+        .send()
+        .await
+        .unwrap();
+    assert!(act_a2.status().is_success());
     let body1_after_restart = client
         .get(format!("{}/first-post", srv2.base_url))
         .send()
@@ -682,7 +707,7 @@ async fn template_overrides_preview_cas_route_context_and_restart() {
         .await
         .unwrap();
     assert!(!body1_after_reset.contains("Site Header v1"));
-    assert!(body1_after_reset.contains("ThemeB Header"));
+    assert!(body1_after_reset.contains("ThemeA Header"));
 }
 
 #[tokio::test]

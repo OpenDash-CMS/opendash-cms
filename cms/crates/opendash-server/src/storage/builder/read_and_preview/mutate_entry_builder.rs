@@ -244,22 +244,5 @@ pub(in crate::storage) async fn mutate_entry_builder(
     tx.commit().await?;
     crate::cache::SiteCacheEpoch::global().bump();
     let _ = crate::storage::plugin_projections::recompute_entry_projections(db, hooks, id).await;
-    hooks
-        .dispatch_content_after_save_for_actor(
-            type_key,
-            role,
-            json!({
-                "operation": "update",
-                "entry_id": id,
-                "version": saved.opened.version,
-                "type_key": type_key,
-                "locale": &saved.locale,
-                "translation_group_id": &saved.translation_group_id,
-                "values": &saved.values,
-                "term_ids": &saved.term_ids,
-                "builder_operation": operation,
-            }),
-        )
-        .await;
     Ok(saved.opened)
 }

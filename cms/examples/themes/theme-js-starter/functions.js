@@ -24,11 +24,9 @@ od.addFilter("filter:render/slot", (env) => {
 
 od.addFilter("filter:entry/view", (env) => {
   const payload = env && env.payload ? env.payload : {};
-  const title = payload.entry && payload.entry.title ? String(payload.entry.title) : "";
+  const title = payload.title ? String(payload.title) : "";
   return {
-    ext: {
-      word_count: title.trim() ? title.trim().split(/\s+/).length : 0
-    }
+    word_count: title.trim() ? title.trim().split(/\s+/).length : 0
   };
 });
 

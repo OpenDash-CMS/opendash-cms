@@ -380,3 +380,41 @@ pub async fn plugin_ui_schema(
     validate_declarative_ui_schema_v1(&schema, &allowed_actions).map_err(ApiError::bad_request)?;
     Ok(Json(schema).into_response())
 }
+
+#[derive(Debug, Default, serde::Deserialize)]
+pub struct PluginLogsQuery {
+    pub limit: Option<i64>,
+}
+
+pub async fn plugin_logs(
+    State(db): State<SqlitePool>,
+    headers: HeaderMap,
+    axum::extract::Path(id): axum::extract::Path<String>,
+    axum::extract::Query(query): axum::extract::Query<PluginLogsQuery>,
+) -> ApiResult<Response> {
+    require_admin(&headers, &db).await?;
+    let limit = query.limit.unwrap_or(50);
+    if !(1..=100).contains(&limit) {
+        return Err(ApiError::bad_request("Tham số limit phải từ 1 đến 100."));
+    }
+    let exists_in_db = crate::storage::plugin::plugin_exists(&db, &id).await?;
+    let is_dev = crate::dev_mode::DevOverlayConfig::global().is_some_and(|d| d.has_dev_plugin(&id));
+    if !exists_in_db && !is_dev {
+        return Err(ApiError::not_found("Plugin không tồn tại."));
+    }
+    let items = crate::storage::plugin::list_owner_logs(
+        &db,
+        opendash_core::hooks::ExtensionOwnerKind::Plugin,
+        &id,
+        limit,
+    )
+    .await?;
+    Ok((
+        crate::routes::settings::no_store_headers(None),
+        Json(serde_json::json!({
+            "plugin_id": id,
+            "items": items,
+        })),
+    )
+        .into_response())
+}

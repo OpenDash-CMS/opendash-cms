@@ -1,8 +1,10 @@
 mod declarations;
+mod diagnostics;
 mod enqueue;
 mod manifest;
 
 pub use declarations::*;
+pub use diagnostics::*;
 pub use enqueue::*;
 pub use manifest::*;
 

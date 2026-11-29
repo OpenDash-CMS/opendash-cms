@@ -23,6 +23,8 @@ pub(super) use axum::{
     response::{IntoResponse, Response},
 };
 
+pub(super) use crate::routes::themes::ThemeStoreRoot;
+
 pub(super) use opendash_core::{
     hooks::{ExecutionPrincipal, HookExecutionMode},
     plugin::{RouteAccess, RouteMethod},

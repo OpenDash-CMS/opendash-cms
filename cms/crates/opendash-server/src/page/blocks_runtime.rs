@@ -40,10 +40,10 @@ fn render_list(
         .unwrap_or("post");
     match lists.get(&node.id) {
         Some(ResolvedList::MissingConfig) => {
-            diagnostics.push(BuilderDiagnostic {
-                node_id: node.id.clone(),
-                code: "list_config_unavailable",
-            });
+            diagnostics.push(BuilderDiagnostic::basic(
+                node.id.clone(),
+                "list_config_unavailable",
+            ));
             Some(format!(
                 "<p class=\"builder-list-empty\">{}</p>",
                 l10n.list_unavailable
@@ -224,10 +224,10 @@ fn render_list(
             Some(out)
         }
         None => {
-            diagnostics.push(BuilderDiagnostic {
-                node_id: node.id.clone(),
-                code: "list_unavailable",
-            });
+            diagnostics.push(BuilderDiagnostic::basic(
+                node.id.clone(),
+                "list_unavailable",
+            ));
             None
         }
     }
@@ -340,10 +340,10 @@ pub(super) fn render_native_runtime(
                     }
                 }
                 _ => {
-                    diagnostics.push(BuilderDiagnostic {
-                        node_id: node.id.clone(),
-                        code: "contact_form_unavailable",
-                    });
+                    diagnostics.push(BuilderDiagnostic::basic(
+                        node.id.clone(),
+                        "contact_form_unavailable",
+                    ));
                     format!(
                         "<p class=\"builder-contact-unavailable\">{}</p>",
                         l10n.contact_unavailable
@@ -362,10 +362,10 @@ pub(super) fn render_native_runtime(
             match patterns.get(&node.id) {
                 Some(pattern) => {
                     if in_popup && pattern.has_popup {
-                        diagnostics.push(BuilderDiagnostic {
-                            node_id: node.id.clone(),
-                            code: "nested_popup_not_allowed",
-                        });
+                        diagnostics.push(BuilderDiagnostic::basic(
+                            node.id.clone(),
+                            "nested_popup_not_allowed",
+                        ));
                         return Ok(Some(RuntimeBlockOutput {
                             html: None,
                             already_charged: 0,
@@ -386,10 +386,7 @@ pub(super) fn render_native_runtime(
                     }))
                 }
                 None => {
-                    diagnostics.push(BuilderDiagnostic {
-                        node_id: node.id.clone(),
-                        code: "pattern_missing",
-                    });
+                    diagnostics.push(BuilderDiagnostic::basic(node.id.clone(), "pattern_missing"));
                     let html = is_preview.then(|| {
                         let l10n = crate::content_render::core_l10n(&budget.locale);
                         format!(
@@ -425,10 +422,10 @@ pub(super) fn render_native_runtime(
                     has_popup: false,
                 })),
                 None => {
-                    diagnostics.push(BuilderDiagnostic {
-                        node_id: node.id.clone(),
-                        code: "template_part_unavailable",
-                    });
+                    diagnostics.push(BuilderDiagnostic::basic(
+                        node.id.clone(),
+                        "template_part_unavailable",
+                    ));
                     Ok(Some(RuntimeBlockOutput {
                         html: None,
                         already_charged: 0,

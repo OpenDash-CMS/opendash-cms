@@ -1,5 +1,6 @@
 mod date_format;
 mod document_compose;
+mod entry_author;
 mod entry_body;
 mod entry_view;
 mod l10n;
@@ -13,6 +14,7 @@ mod theme_context;
 
 pub use date_format::*;
 pub use document_compose::*;
+pub use entry_author::*;
 pub use entry_body::*;
 pub use entry_view::*;
 pub use l10n::*;

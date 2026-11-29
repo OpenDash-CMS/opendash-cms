@@ -187,7 +187,7 @@ pub(in crate::storage) async fn query_entries_filtered(
                 e.version, e.created_at, e.updated_at, e.published_at,
                 e.page_layout_key, e.custom_template_key, e.content_mode,
                 e.primary_category_term_id, e.parent_id, e.menu_order,
-                e.locale, e.translation_group_id
+                e.locale, e.translation_group_id, e.author_user_id, u.username AS author_username
           {FILTERED_ENTRIES_WHERE}
           ORDER BY {order_by} LIMIT ? OFFSET ?"
     );
@@ -243,6 +243,8 @@ pub(in crate::storage) async fn query_entries_filtered(
         record.custom_template_key = row.custom_template_key;
         record.primary_category_term_id = row.primary_category_term_id;
         record.parent_id = row.parent_id;
+        record.author_user_id = row.author_user_id;
+        record.author_username = row.author_username;
         record.menu_order = row.menu_order;
         record.content_mode = match row.content_mode.as_str() {
             "editor" => ContentMode::Editor,

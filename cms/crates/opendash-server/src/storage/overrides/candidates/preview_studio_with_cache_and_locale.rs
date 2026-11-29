@@ -83,6 +83,13 @@ pub async fn preview_studio_with_cache_and_locale(
     let mut route = None;
     let mut shared_rb = page::RenderBudget::new();
     shared_rb.locale = effective_locale.clone();
+    if let Some(theme) = active.as_ref()
+        && !theme.custom_icons.is_empty()
+    {
+        shared_rb
+            .icon_nonces
+            .set_custom_icons(theme.custom_icons.clone());
+    }
     let resolved_term = resolve_preview_term_in_tx(
         &mut tx,
         target,

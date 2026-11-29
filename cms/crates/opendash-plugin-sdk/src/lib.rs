@@ -9,16 +9,17 @@ pub use serde_json;
 pub use host::{
     content_delete, content_get, content_list, content_purge, content_restore, content_save,
     content_trash_get, content_trash_list, http_request, kv_delete, kv_get, kv_list, kv_set,
-    l10n_translate, log, media_get, plugin_secret_get, plugin_settings_get, read_envelope,
-    site_options_get, taxonomy_list, write_output,
+    l10n_translate, l10n_translate_batch, l10n_translate_with_options, log, media_get,
+    plugin_secret_get, plugin_settings_get, read_envelope, site_options_get, taxonomy_list,
+    write_output,
 };
 #[cfg(not(target_arch = "wasm32"))]
 pub use mock::{MockHost, MockHostOutcome, run_in_mock_host};
 pub use types::{
     BeforeSaveDecision, ContactBeforeSubmitDecision, ContentEntry, ContentListResult,
     ContentPrepareSavePatch, ContentSaveInput, ContentTrashListResult, EntryViewOutput, Envelope,
-    HostResponse, HttpRequestInput, HttpResponse, KvItem, LogLevel, MediaAsset, SdkError,
-    SeoHeadOutput, TaxonomyTerm, TrashEntrySummary,
+    HostResponse, HttpRequestInput, HttpResponse, KvItem, L10nBatchItem, LogLevel, MediaAsset,
+    MediaVariantView, SdkError, SeoHeadOutput, TaxonomyTerm, TrashEntrySummary,
 };
 
 #[macro_export]
@@ -102,10 +103,14 @@ mod tests {
                 id: "m_001".to_owned(),
                 filename: "cover.webp".to_owned(),
                 mime_type: "image/webp".to_owned(),
-                url: "/media/m_001/file".to_owned(),
+                kind: "image".to_owned(),
+                version: 1,
+                generation: 1,
+                url: "/media/m_001/file?v=1".to_owned(),
                 width: Some(1200),
                 height: Some(630),
                 alt: Some("Cover".to_owned()),
+                ..Default::default()
             },
         );
         host.site_options
@@ -153,17 +158,19 @@ mod tests {
             let list = content_list("post", Some("vi"), Some(10), Some(0), Some(true))?;
             assert_eq!(list.total, 1);
 
-            let _ = content_save(&ContentSaveInput {
+            #[allow(deprecated)]
+            let save_res = content_save(&ContentSaveInput {
                 type_key: "post".to_owned(),
                 entry_id: None,
                 expected_version: None,
                 locale: Some("en".to_owned()),
                 title: Some("Created Entry".to_owned()),
                 slug: Some("created-entry".to_owned()),
-                status: Some("draft".to_owned()),
+                status: Some("published".to_owned()),
                 values: Map::from_iter([("note".to_owned(), json!("ok"))]),
                 term_ids: Some(vec![5]),
             })?;
+            assert_eq!(save_res, json!({ "ok": true }));
             content_delete("post", 10, 2)?;
 
             // 10-14: Taxonomy, Media, Site Options, Plugin Settings, Secrets
@@ -171,7 +178,7 @@ mod tests {
             assert_eq!(terms[0].slug, "rust");
 
             let asset = media_get("m_001")?.expect("media m_001");
-            assert_eq!(asset.url, "/media/m_001/file");
+            assert_eq!(asset.url, "/media/m_001/file?v=1");
             assert_eq!(media_get("m_missing")?, None);
 
             let site_opts = site_options_get(Some("vi"))?;
@@ -218,7 +225,7 @@ mod tests {
             outcome
                 .entries
                 .values()
-                .any(|e| e.slug == "created-entry" && e.locale == "en")
+                .any(|e| e.slug == "created-entry" && e.locale == "en" && e.status == "draft")
         );
         assert_eq!(
             outcome.logs,
@@ -450,5 +457,38 @@ mod tests {
         assert!(out.entries.contains_key(&("post".to_owned(), 21)));
         assert_eq!(out.entries[&("post".to_owned(), 21)].version, 3);
         assert!(!out.trashed_entries.contains_key(&("post".to_owned(), 22)));
+    }
+
+    #[test]
+    fn l10n_ops_work_on_mock_host() {
+        let env = sample_envelope_v2("plugin/l10n", json!({}));
+        let out = run_in_mock_host(MockHost::default(), &env, || -> Result<(), SdkError> {
+            assert_eq!(
+                l10n_translate_with_options(
+                    "1 post",
+                    Some("%d posts"),
+                    Some(3),
+                    None,
+                    Some("seo"),
+                    Some("vi"),
+                )?,
+                "%d posts"
+            );
+            let texts = l10n_translate_batch(&[
+                L10nBatchItem {
+                    msgid: "Hello".to_owned(),
+                    ..Default::default()
+                },
+                L10nBatchItem {
+                    msgid: "1 item".to_owned(),
+                    msgid_plural: Some("%d items".to_owned()),
+                    count: Some(5),
+                    ..Default::default()
+                },
+            ])?;
+            assert_eq!(texts, vec!["Hello".to_owned(), "%d items".to_owned()]);
+            Ok(())
+        });
+        assert_eq!(out.result, Ok(()));
     }
 }

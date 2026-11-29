@@ -142,9 +142,7 @@ impl MockHost {
                     if let Some(s) = slug {
                         existing.slug = s;
                     }
-                    if let Some(st) = status {
-                        existing.status = st;
-                    }
+                    let _ = status;
                     for (k, v) in values {
                         existing.values.insert(k, v);
                     }
@@ -153,6 +151,7 @@ impl MockHost {
                     }
                     existing.version += 1;
                 } else {
+                    let _ = status;
                     let next_id = self
                         .entries
                         .keys()
@@ -166,7 +165,7 @@ impl MockHost {
                         type_key: type_key.clone(),
                         slug: slug.unwrap_or_else(|| format!("entry-{next_id}")),
                         title: title.unwrap_or_else(|| format!("Entry {next_id}")),
-                        status: status.unwrap_or_else(|| "draft".to_owned()),
+                        status: "draft".to_owned(),
                         version: 1,
                         locale: locale.unwrap_or_else(|| "vi".to_owned()),
                         values,
@@ -174,8 +173,7 @@ impl MockHost {
                     };
                     self.entries.insert((type_key, next_id), created);
                 }
-                return serde_json::to_vec(&json!({ "ok": true, "data": { "staged": true } }))
-                    .map_err(|e| e.to_string());
+                return serde_json::to_vec(&json!({ "ok": true })).map_err(|e| e.to_string());
             }
             MockOpRequest::ContentDelete {
                 type_key,
@@ -727,6 +725,7 @@ pub(crate) fn abi_host_call(req_json: &[u8], resp_buf: &mut [u8]) -> Result<i32,
                     values,
                     term_ids,
                 } => {
+                    #[allow(deprecated)]
                     let save_input = ContentSaveInput {
                         type_key,
                         entry_id,

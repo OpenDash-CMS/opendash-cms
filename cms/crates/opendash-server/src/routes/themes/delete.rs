@@ -1,0 +1,82 @@
+use super::*;
+use axum::extract::{Path, Query};
+
+#[derive(Debug, Default, serde::Deserialize)]
+pub struct DeleteThemeQuery {
+    #[serde(default)]
+    pub delete_files: bool,
+}
+
+pub async fn theme_delete(
+    crate::operations::AdmittedMutation(_lease): crate::operations::AdmittedMutation,
+    State(db): State<SqlitePool>,
+    State(coordinator): State<Arc<crate::operations::SiteCoordinator>>,
+    State(content_registry): State<
+        Arc<
+            tokio::sync::RwLock<
+                opendash_core::registry::RegistryCatalog<
+                    opendash_core::content::ContentTypeDefinition,
+                >,
+            >,
+        >,
+    >,
+    Extension(themes_root): Extension<ThemeStoreRoot>,
+    headers: HeaderMap,
+    Path(theme_id): Path<String>,
+    Query(query): Query<DeleteThemeQuery>,
+) -> ApiResult<Response> {
+    require_admin_with_csrf(&headers, &db).await?;
+    let expected_version = parse_version(&headers)?;
+    let res = theme::delete_theme_or_folder(
+        &db,
+        &themes_root.0,
+        &coordinator.paths().secrets_dir(),
+        &theme_id,
+        expected_version,
+        query.delete_files,
+    )
+    .await?;
+    *content_registry.write().await =
+        crate::storage::content::load_content_type_catalog(&db).await?;
+    let _ = crate::l10n::CatalogRegistry::global()
+        .reload_site_with_active_packages(&db, coordinator.paths())
+        .await;
+    Ok(Json(res).into_response())
+}
+
+pub async fn theme_revision_delete(
+    crate::operations::AdmittedMutation(_lease): crate::operations::AdmittedMutation,
+    State(db): State<SqlitePool>,
+    State(coordinator): State<Arc<crate::operations::SiteCoordinator>>,
+    State(content_registry): State<
+        Arc<
+            tokio::sync::RwLock<
+                opendash_core::registry::RegistryCatalog<
+                    opendash_core::content::ContentTypeDefinition,
+                >,
+            >,
+        >,
+    >,
+    Extension(themes_root): Extension<ThemeStoreRoot>,
+    headers: HeaderMap,
+    Path(revision_id): Path<String>,
+    Query(query): Query<DeleteThemeQuery>,
+) -> ApiResult<Response> {
+    require_admin_with_csrf(&headers, &db).await?;
+    let expected_version = parse_version(&headers)?;
+    let res = theme::delete_theme_revision(
+        &db,
+        &themes_root.0,
+        &coordinator.paths().secrets_dir(),
+        &revision_id,
+        expected_version,
+        query.delete_files,
+    )
+    .await?;
+    *content_registry.write().await =
+        crate::storage::content::load_content_type_catalog(&db).await?;
+    let _ = crate::l10n::CatalogRegistry::global()
+        .reload_site_with_active_packages(&db, coordinator.paths())
+        .await;
+    Ok(Json(res).into_response())
+}

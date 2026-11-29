@@ -8,6 +8,16 @@ export interface PermalinkConflictItem {
   existing_target: string;
 }
 
+export interface TemplateDiagnostic {
+  file?: string | null;
+  line?: number | null;
+  column?: number | null;
+  code: string;
+  message: string;
+  snippet?: string | null;
+  hint?: string | null;
+}
+
 export class ApiClientError extends Error {
   status: number;
   readonly conflicts?: PermalinkConflictItem[];
@@ -16,6 +26,7 @@ export class ApiClientError extends Error {
   readonly confirmation?: PluginLifecycleConfirmation;
   readonly missingRefs?: MissingRefsReport;
   readonly fieldErrors?: Record<string, string>;
+  readonly diagnostic?: TemplateDiagnostic;
 
   constructor(
     status: number,
@@ -26,6 +37,7 @@ export class ApiClientError extends Error {
     bodyCode?: string,
     missingRefs?: MissingRefsReport,
     fieldErrors?: Record<string, string>,
+    diagnostic?: TemplateDiagnostic,
   ) {
     super(message);
     this.name = 'ApiClientError';
@@ -36,6 +48,7 @@ export class ApiClientError extends Error {
     this.confirmation = confirmation;
     this.missingRefs = missingRefs;
     this.fieldErrors = fieldErrors;
+    this.diagnostic = diagnostic;
   }
 }
 
@@ -141,6 +154,7 @@ function responseError(
   let bodyCode: string | undefined;
   let missingRefs: MissingRefsReport | undefined;
   let fieldErrors: Record<string, string> | undefined;
+  let diagnostic: TemplateDiagnostic | undefined;
   try {
     const errObj = JSON.parse(text);
     if (errObj && typeof errObj.message === 'string') msg = errObj.message;
@@ -177,6 +191,9 @@ function responseError(
         fieldErrors = Object.fromEntries(entries);
       }
     }
+    if (errObj?.diagnostic && typeof errObj.diagnostic === 'object') {
+      diagnostic = errObj.diagnostic as TemplateDiagnostic;
+    }
     confirmation = parseTrustedLifecycleConfirmation(res, errObj, expectLifecycleConfirmation);
   } catch {
     // Plain text error response.
@@ -191,6 +208,7 @@ function responseError(
     bodyCode,
     missingRefs,
     fieldErrors,
+    diagnostic,
   );
 }
 

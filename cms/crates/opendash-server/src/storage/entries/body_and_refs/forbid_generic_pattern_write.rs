@@ -252,8 +252,8 @@ pub async fn create_entry_with_fence(
         "published"
     };
     let result = sqlx::query(
-        "INSERT INTO content_entries (content_type_key, locale, translation_group_id, slug, title, values_json, publication_status, published_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, CASE WHEN ? = 'published' THEN datetime('now') ELSE NULL END)",
+        "INSERT INTO content_entries (content_type_key, locale, translation_group_id, slug, title, values_json, publication_status, author_user_id, published_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, CASE WHEN ? = 'published' THEN datetime('now') ELSE NULL END)",
     )
     .bind(type_key)
     .bind(&entry_locale)
@@ -262,6 +262,7 @@ pub async fn create_entry_with_fence(
     .bind(&input.title)
     .bind(json)
     .bind(status)
+    .bind(actor.user.id)
     .bind(status)
     .execute(&mut *tx)
     .await;

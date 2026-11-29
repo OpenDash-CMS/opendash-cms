@@ -217,12 +217,14 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 }
 
 struct DevCliOptions {
+    dev_enabled: bool,
     theme_dir: Option<std::path::PathBuf>,
     plugin_dirs: Vec<std::path::PathBuf>,
     allow_dev_remote: bool,
 }
 
 fn parse_dev_cli_options(args: &[OsString]) -> Result<DevCliOptions, String> {
+    let mut dev_enabled = false;
     let mut theme_dir: Option<std::path::PathBuf> = None;
     let mut plugin_dirs: Vec<std::path::PathBuf> = Vec::new();
     let mut allow_dev_remote = false;
@@ -230,6 +232,11 @@ fn parse_dev_cli_options(args: &[OsString]) -> Result<DevCliOptions, String> {
     let mut i = 0;
     while i < args.len() {
         let arg = &args[i];
+        if arg == "--dev" {
+            dev_enabled = true;
+            i += 1;
+            continue;
+        }
         if arg == "--allow-dev-remote" {
             allow_dev_remote = true;
             i += 1;
@@ -290,6 +297,7 @@ fn parse_dev_cli_options(args: &[OsString]) -> Result<DevCliOptions, String> {
     }
 
     Ok(DevCliOptions {
+        dev_enabled,
         theme_dir,
         plugin_dirs,
         allow_dev_remote,
@@ -303,7 +311,8 @@ async fn async_main(args: Vec<OsString>) -> Result<(), Box<dyn std::error::Error
     let paths = coordinator.paths().clone();
     let runtime_cfg =
         config::RuntimeConfigV1::load(&paths).map_err(|e| format!("{}: {}", e.0, e.1))?;
-    let has_dev_flags = dev_opts.theme_dir.is_some() || !dev_opts.plugin_dirs.is_empty();
+    let has_dev_flags =
+        dev_opts.dev_enabled || dev_opts.theme_dir.is_some() || !dev_opts.plugin_dirs.is_empty();
     dev_mode::validate_startup_guards(
         has_dev_flags,
         &runtime_cfg.portable,
@@ -312,14 +321,16 @@ async fn async_main(args: Vec<OsString>) -> Result<(), Box<dyn std::error::Error
     let recovery = config::RecoveryState::new(runtime_cfg.portable.recovery_safe_mode);
     if has_dev_flags {
         let dev_engine = wasmi::Engine::default();
-        let dev_cfg = dev_mode::DevOverlayConfig::load_and_validate(
+        let dev_cfg = dev_mode::DevOverlayConfig::load_and_validate_lenient(
             dev_opts.theme_dir,
             dev_opts.plugin_dirs,
+            dev_opts.dev_enabled,
             recovery.clone(),
             &dev_engine,
-        )?;
+        );
         eprintln!(
-            "OpenDash DEV MODE active: theme={:?}, plugins={:?}",
+            "OpenDash DEV MODE active: dev={}, theme={:?}, plugins={:?}",
+            dev_cfg.is_dev_enabled(),
             dev_cfg.dev_theme_id(),
             dev_cfg.dev_plugin_ids()
         );
@@ -423,6 +434,25 @@ async fn async_main(args: Vec<OsString>) -> Result<(), Box<dyn std::error::Error
         state.db.clone(),
         state.coordinator.clone(),
     );
+    if has_dev_flags {
+        dev_mode::sync_dev_overlays_on_startup(
+            &state.db,
+            &state.coordinator,
+            &themes_root,
+            &state.plugin_manager,
+        )
+        .await;
+        dev_mode::spawn_dev_watcher(
+            state.db.clone(),
+            state.coordinator.clone(),
+            themes_root.clone(),
+            state.plugin_manager.clone(),
+            state.render_cache.clone(),
+            state.catalog_registry.clone(),
+            paths.clone(),
+            shutdown_rx.clone(),
+        );
+    }
     let app = build_router_with_telemetry(
         state,
         address.to_string(),

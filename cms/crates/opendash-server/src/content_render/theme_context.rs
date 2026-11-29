@@ -18,6 +18,8 @@ pub struct PublicThemeContextInput<'a> {
     pub related_entries: &'a [EntryView],
     pub recent_posts: &'a [EntryView],
     pub taxonomy: Option<&'a Value>,
+    pub taxonomies:
+        Option<&'a BTreeMap<String, Vec<crate::storage::public_content::PublicTermSummary>>>,
     pub term: Option<&'a PublicTermDetailView>,
     pub content_type: Option<&'a Value>,
     pub entry: Option<&'a EntryView>,
@@ -49,6 +51,9 @@ struct SerializedThemeContext<'a> {
     related_entries: &'a [EntryView],
     recent_posts: &'a [EntryView],
     taxonomy: Option<&'a Value>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    taxonomies:
+        Option<&'a BTreeMap<String, Vec<crate::storage::public_content::PublicTermSummary>>>,
     term: Option<&'a PublicTermDetailView>,
     content_type: Option<&'a Value>,
     entry: Option<&'a EntryView>,
@@ -77,6 +82,7 @@ pub fn build_public_theme_context(input: PublicThemeContextInput<'_>) -> ApiResu
         related_entries: input.related_entries,
         recent_posts: input.recent_posts,
         taxonomy: input.taxonomy,
+        taxonomies: input.taxonomies,
         term: input.term,
         content_type: input.content_type,
         entry: input.entry,

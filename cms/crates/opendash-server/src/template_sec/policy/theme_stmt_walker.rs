@@ -53,7 +53,7 @@ pub(crate) fn walk_theme_stmt_with_url_scopes(
             Ok((next_states, scopes))
         }
         Stmt::EmitExpr(expr) => {
-            reject_style_control_flow(&states)?;
+            reject_style_control_flow_ext(&states, allow_trusted_theme_markup)?;
             if let Some((icon_arg, _)) = parse_od_icon_call_ext(&expr.expr, true)? {
                 if states.iter().any(|s| s.inner() != &ThemeHtmlState::Body) {
                     return Err("od_icon() chỉ được xuất trong thân HTML.");
@@ -113,23 +113,24 @@ pub(crate) fn walk_theme_stmt_with_url_scopes(
                 return Err("Trường richtext chỉ được xuất trực tiếp trong phần thân HTML.");
             }
             if states.iter().any(|s| {
-                matches!(
-                    s.inner(),
-                    ThemeHtmlState::Style { .. }
-                        | ThemeHtmlState::Script { .. }
-                        | ThemeHtmlState::Comment(_)
-                        | ThemeHtmlState::BodyLt
-                        | ThemeHtmlState::BodyLtSlash
-                        | ThemeHtmlState::BodyLtBang { .. }
-                        | ThemeHtmlState::Doctype
-                        | ThemeHtmlState::Title {
-                            closing_prefix: 1..
-                        }
-                )
+                (!allow_trusted_theme_markup
+                    && matches!(
+                        s.inner(),
+                        ThemeHtmlState::Style { .. } | ThemeHtmlState::Script { .. }
+                    ))
+                    || matches!(
+                        s.inner(),
+                        ThemeHtmlState::Comment(_)
+                            | ThemeHtmlState::BodyLt
+                            | ThemeHtmlState::BodyLtSlash
+                            | ThemeHtmlState::BodyLtBang { .. }
+                            | ThemeHtmlState::Doctype
+                            | ThemeHtmlState::Title {
+                                closing_prefix: 1..
+                            }
+                    )
             }) {
-                return Err(
-                    "C-SEC cấm nội suy Jinja ở comment, <style>, DOCTYPE hoặc biên thẻ HTML.",
-                );
+                return Err("C-SEC cấm nội suy Jinja ở comment, DOCTYPE hoặc biên thẻ HTML.");
             }
             let has_non_tag = states
                 .iter()
@@ -251,7 +252,7 @@ pub(crate) fn walk_theme_stmt_with_url_scopes(
             Ok((updated_states, scopes))
         }
         Stmt::IfCond(cond) => {
-            reject_style_control_flow(&states)?;
+            reject_style_control_flow_ext(&states, allow_trusted_theme_markup)?;
             validate_expr(&cond.expr)?;
             record_usage_flags_in_expr(&cond.expr, usage);
             let (mut true_states, true_scopes) = walk_theme_stmts_with_url_scopes(
@@ -288,7 +289,7 @@ pub(crate) fn walk_theme_stmt_with_url_scopes(
             ))
         }
         Stmt::WithBlock(w) => {
-            reject_style_control_flow(&states)?;
+            reject_style_control_flow_ext(&states, allow_trusted_theme_markup)?;
             let mut frame = BTreeMap::new();
             for (k, v) in &w.assignments {
                 validate_expr(k)?;
@@ -318,7 +319,7 @@ pub(crate) fn walk_theme_stmt_with_url_scopes(
             Ok((out_states, out_scopes))
         }
         Stmt::Set(s) => {
-            reject_style_control_flow(&states)?;
+            reject_style_control_flow_ext(&states, allow_trusted_theme_markup)?;
             validate_expr(&s.target)?;
             validate_expr(&s.expr)?;
             record_usage_flags_in_expr(&s.expr, usage);
@@ -331,7 +332,7 @@ pub(crate) fn walk_theme_stmt_with_url_scopes(
             Ok((states, scopes))
         }
         Stmt::SetBlock(sb) => {
-            reject_style_control_flow(&states)?;
+            reject_style_control_flow_ext(&states, allow_trusted_theme_markup)?;
             reject_icons_in_set_block(&sb.body)?;
             if sb.filter.is_some() {
                 return Err("C-SEC cấm modifier filter trong khối set.");
@@ -373,7 +374,7 @@ pub(crate) fn walk_theme_stmt_with_url_scopes(
             Ok((states, scopes))
         }
         Stmt::ForLoop(f) => {
-            reject_style_control_flow(&states)?;
+            reject_style_control_flow_ext(&states, allow_trusted_theme_markup)?;
             validate_expr(&f.target)?;
             validate_expr(&f.iter)?;
             record_usage_flags_in_expr(&f.iter, usage);
@@ -493,6 +494,54 @@ pub(crate) fn walk_theme_stmt_with_url_scopes(
             }
             let combined_scopes = UrlScopeStack::intersect(&final_loop_scopes, &else_scopes);
             Ok((combined_states, combined_scopes))
+        }
+        Stmt::Macro(m) if allow_trusted_theme_markup => {
+            let _ = walk_theme_stmts_with_url_scopes(
+                &m.body,
+                BTreeSet::from([ThemeHtmlState::with_depths(
+                    ThemeHtmlState::Body,
+                    true,
+                    HtmlDepths::default(),
+                )]),
+                scopes.clone(),
+                true,
+                false,
+                is_taxonomy_template,
+                policy,
+                allow_trusted_theme_markup,
+                allow_search_form,
+                usage,
+            )?;
+            Ok((states, scopes))
+        }
+        Stmt::CallBlock(cb) if allow_trusted_theme_markup => walk_theme_stmts_with_url_scopes(
+            &cb.macro_decl.body,
+            states,
+            scopes,
+            is_part,
+            is_full_doctype_doc,
+            is_taxonomy_template,
+            policy,
+            allow_trusted_theme_markup,
+            allow_search_form,
+            usage,
+        ),
+        Stmt::Block(b) if allow_trusted_theme_markup => walk_theme_stmts_with_url_scopes(
+            &b.body,
+            states,
+            scopes,
+            is_part,
+            is_full_doctype_doc,
+            is_taxonomy_template,
+            policy,
+            allow_trusted_theme_markup,
+            allow_search_form,
+            usage,
+        ),
+        Stmt::Extends(_) | Stmt::Include(_) | Stmt::Import(_) | Stmt::FromImport(_)
+            if allow_trusted_theme_markup =>
+        {
+            Ok((states, scopes))
         }
         _ => Err("Template sử dụng câu lệnh MiniJinja bị C-SEC cấm."),
     }

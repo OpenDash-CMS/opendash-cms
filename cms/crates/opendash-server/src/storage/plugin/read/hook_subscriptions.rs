@@ -45,6 +45,14 @@ pub async fn load_all_enabled_plugins_for_cache(
         .collect())
 }
 
+pub async fn plugin_exists(db: &SqlitePool, plugin_id: &str) -> crate::error::ApiResult<bool> {
+    let exists: Option<i64> = sqlx::query_scalar("SELECT 1 FROM plugins WHERE id = ? LIMIT 1")
+        .bind(plugin_id)
+        .fetch_optional(db)
+        .await?;
+    Ok(exists.is_some())
+}
+
 pub async fn list_owner_logs(
     db: &SqlitePool,
     owner_kind: opendash_core::hooks::ExtensionOwnerKind,

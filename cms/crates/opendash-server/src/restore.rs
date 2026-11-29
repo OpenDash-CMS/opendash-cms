@@ -99,7 +99,21 @@ fn resolve_logical_dest(stage_root: &Path, record: &BackupFileRecord) -> ApiResu
             }
             Ok(p)
         }
-        BackupFileKind::ThemePackageFile | BackupFileKind::PluginPackageFile => {
+        BackupFileKind::ThemePackageFile => {
+            let mut p = stage_root.to_path_buf();
+            if segments.len() >= 3 && segments[0] == "themes" && segments[1] == "folders" {
+                p.push("themes");
+                for seg in segments.into_iter().skip(2) {
+                    p.push(seg);
+                }
+            } else {
+                for seg in segments {
+                    p.push(seg);
+                }
+            }
+            Ok(p)
+        }
+        BackupFileKind::PluginPackageFile => {
             let mut p = stage_root.to_path_buf();
             for seg in segments {
                 p.push(seg);

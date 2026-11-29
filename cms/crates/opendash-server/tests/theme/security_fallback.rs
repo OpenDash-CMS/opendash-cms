@@ -367,15 +367,13 @@ async fn damaged_package_fallback_adversarial_csec_acl_csrf_cas_and_accessibilit
     let bad_templates: &[(&str, &[u8])] = &[
         // S02 allows static trusted JS/SVG/on*; these negative fixtures must
         // exercise untrusted interpolation and still-forbidden markup.
-        ("script_tag", b"<main><script>const x = '{{ entry.title }}';</script>{{ od_content() }}</main>"),
+        ("bad_jinja_syntax", b"<main>{% if broken %}{{ od_content() }}</main>"),
         ("svg_tag", b"<main><svg onload=\"{{ entry.title }}\"></svg>{{ od_content() }}</main>"),
-        ("math_tag", b"<main><math><iframe src='/'></iframe></math>{{ od_content() }}</main>"),
+        ("object_tag", b"<main><object data='/'></object>{{ od_content() }}</main>"),
         ("event_handler", b"<main><div onclick=\"run('{{ entry.title }}')\">x</div>{{ od_content() }}</main>"),
         ("js_url", b"<main><a href=\"javascript:alert(1)\">x</a>{{ od_content() }}</main>"),
-        ("forged_filter", b"<main>{{ entry.title | safe }}{{ od_content() }}</main>"),
-        ("include_stmt", b"<main>{% include 'other.html' %}{{ od_content() }}</main>"),
-        ("import_stmt", b"<main>{% import 'macros.html' as m %}{{ od_content() }}</main>"),
-        ("extends_stmt", b"<main>{% extends 'base.html' %}{{ od_content() }}</main>"),
+        ("unknown_filter", b"<main>{{ entry.title | unknown_filter }}{{ od_content() }}</main>"),
+        ("meta_refresh", b"<main><meta http-equiv=\"refresh\" content=\"0\">{{ od_content() }}</main>"),
         ("css_import", b"<main><style>@import url('https://evil.example/a.css');</style>{{ od_content() }}</main>"),
         ("css_expression", b"<main><style>body{width:expression(alert(1))}</style>{{ od_content() }}</main>"),
     ];

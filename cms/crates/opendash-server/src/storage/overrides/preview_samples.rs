@@ -184,6 +184,7 @@ pub(in crate::storage) fn build_placeholder_preview_entry(type_key: &str) -> Ent
         slug: "preview".to_owned(),
         url: Some("/".to_owned()),
         parent: None,
+        author: None,
         menu_order: 0,
         created_at: String::new(),
         updated_at: String::new(),
@@ -295,8 +296,10 @@ pub(in crate::storage) async fn load_preview_archive_samples_in_tx(
                     "SELECT e.id, e.content_type_key, e.slug, e.title, e.values_json,
                             e.publication_status, e.version, e.created_at, e.updated_at,
                             e.published_at, e.primary_category_term_id, e.locale,
-                            e.parent_id, e.menu_order
+                            e.parent_id, e.menu_order,
+                            e.author_user_id, u.username AS author_username
                        FROM content_entries e
+                       LEFT JOIN users u ON u.id = e.author_user_id
                        JOIN content_types t ON t.key = e.content_type_key
                       WHERE e.locale = ?
                         AND e.trashed_at IS NULL
@@ -328,8 +331,10 @@ pub(in crate::storage) async fn load_preview_archive_samples_in_tx(
                 "SELECT e.id, e.content_type_key, e.slug, e.title, e.values_json,
                         e.publication_status, e.version, e.created_at, e.updated_at,
                         e.published_at, e.primary_category_term_id, e.locale,
-                        e.parent_id, e.menu_order
+                        e.parent_id, e.menu_order,
+                        e.author_user_id, u.username AS author_username
                    FROM content_entries e
+                   LEFT JOIN users u ON u.id = e.author_user_id
                    JOIN content_types t ON t.key = e.content_type_key
                   WHERE e.content_type_key = ?
                     AND e.locale = ?

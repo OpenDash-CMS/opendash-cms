@@ -162,23 +162,59 @@ pub(crate) async fn execute_snapshot_worker(req: &SnapshotWorkerRequest) -> ApiR
 
     for rev in &inventory.theme_revisions {
         if rev.source_format == "v1" {
-            let rev_dir = paths
-                .themes_dir()
-                .join("revisions")
-                .join(&rev.revision_digest);
-            if !rev_dir.exists() {
-                return Err(ApiError::conflict(format!(
-                    "Thiếu thư mục theme revision {}/{}.",
-                    rev.theme_id, rev.revision_digest
-                )));
+            if let Some(slug) = crate::storage::theme::parse_folder_provenance(&rev.provenance_json)
+            {
+                let folder_dir = paths.themes_dir().join(&slug);
+                if !folder_dir.exists() {
+                    return Err(ApiError::conflict(format!(
+                        "Thiếu thư mục folder theme {}/{}.",
+                        rev.theme_id, slug
+                    )));
+                }
+                collect_dir_files_recursive(
+                    &folder_dir,
+                    &format!("themes/folders/{slug}"),
+                    BackupFileKind::ThemePackageFile,
+                    &mut planned,
+                )?;
+            } else {
+                let rev_dir = paths
+                    .themes_dir()
+                    .join("revisions")
+                    .join(&rev.revision_digest);
+                if !rev_dir.exists() {
+                    return Err(ApiError::conflict(format!(
+                        "Thiếu thư mục theme revision {}/{}.",
+                        rev.theme_id, rev.revision_digest
+                    )));
+                }
+                collect_dir_files_recursive(
+                    &rev_dir,
+                    &format!("themes/revisions/{}", rev.revision_digest),
+                    BackupFileKind::ThemePackageFile,
+                    &mut planned,
+                )?;
             }
-            collect_dir_files_recursive(
-                &rev_dir,
-                &format!("themes/revisions/{}", rev.revision_digest),
-                BackupFileKind::ThemePackageFile,
-                &mut planned,
-            )?;
         }
+    }
+
+    for rev in &inventory.plugin_revisions {
+        let rev_dir = paths
+            .plugins_dir()
+            .join("revisions")
+            .join(&rev.revision_digest);
+        if !rev_dir.exists() {
+            return Err(ApiError::conflict(format!(
+                "Thiếu thư mục plugin revision {}.",
+                rev.revision_digest
+            )));
+        }
+        collect_dir_files_recursive(
+            &rev_dir,
+            &format!("plugins/revisions/{}", rev.revision_digest),
+            BackupFileKind::PluginPackageFile,
+            &mut planned,
+        )?;
     }
 
     for sref in &inventory.secret_refs {

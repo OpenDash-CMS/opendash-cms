@@ -24,6 +24,12 @@ pub struct BackupThemeRevisionItem {
     pub theme_id: String,
     pub revision_digest: String,
     pub source_format: String,
+    pub provenance_json: String,
+}
+
+#[derive(Debug, Clone)]
+pub struct BackupPluginRevisionItem {
+    pub revision_digest: String,
 }
 
 #[derive(Debug, Clone)]
@@ -31,6 +37,7 @@ pub struct BackupInventory {
     pub media: Vec<BackupMediaItem>,
     pub quarantine_job_ids: Vec<String>,
     pub theme_revisions: Vec<BackupThemeRevisionItem>,
+    pub plugin_revisions: Vec<BackupPluginRevisionItem>,
     pub secret_refs: HashSet<String>,
     pub extension_secret_refs: Vec<ExtensionSecretInventoryItem>,
 }
@@ -155,7 +162,7 @@ pub async fn collect_backup_inventory(db: &SqlitePool) -> ApiResult<BackupInvent
     }
 
     let theme_rows = sqlx::query(
-        "SELECT theme_id, revision_digest, source_format FROM theme_revisions ORDER BY theme_id ASC, revision_digest ASC",
+        "SELECT theme_id, revision_digest, source_format, provenance_json FROM theme_revisions ORDER BY theme_id ASC, revision_digest ASC",
     )
     .fetch_all(db)
     .await?;
@@ -165,6 +172,23 @@ pub async fn collect_backup_inventory(db: &SqlitePool) -> ApiResult<BackupInvent
             theme_id: row.try_get("theme_id")?,
             revision_digest: row.try_get("revision_digest")?,
             source_format: row.try_get("source_format")?,
+            provenance_json: row.try_get("provenance_json")?,
+        });
+    }
+
+    let plugin_rows = sqlx::query(
+        "SELECT DISTINCT r.revision_digest
+         FROM plugin_revisions r
+         JOIN plugins p ON p.id = r.plugin_id
+         WHERE r.revision_digest IS NOT NULL AND length(r.revision_digest) = 64
+         ORDER BY r.revision_digest ASC",
+    )
+    .fetch_all(db)
+    .await?;
+    let mut plugin_revisions = Vec::with_capacity(plugin_rows.len());
+    for row in plugin_rows {
+        plugin_revisions.push(BackupPluginRevisionItem {
+            revision_digest: row.try_get("revision_digest")?,
         });
     }
 
@@ -175,6 +199,7 @@ pub async fn collect_backup_inventory(db: &SqlitePool) -> ApiResult<BackupInvent
         media,
         quarantine_job_ids,
         theme_revisions,
+        plugin_revisions,
         secret_refs,
         extension_secret_refs,
     })

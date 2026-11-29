@@ -4,7 +4,16 @@ import type { ContentMode } from '../features/content/types.ts';
 import type { BuilderDocument } from '../builder/document.ts';
 import { requestBlob, requestJson } from './client.ts';
 
-export interface BuilderDiagnostic { node_id: string; code: string }
+export interface BuilderDiagnostic {
+  node_id: string;
+  code: string;
+  file?: string | null;
+  line?: number | null;
+  column?: number | null;
+  message?: string | null;
+  snippet?: string | null;
+  hint?: string | null;
+}
 export interface BlockDiagnostic {
   node_id: string;
   code: string;
@@ -13,6 +22,20 @@ export interface BlockDiagnostic {
 export interface HomepagePreview {
   html: string;
   diagnostics: BuilderDiagnostic[];
+}
+
+export interface BuilderIconItem {
+  name: string;
+  svg: string;
+  source: 'core' | 'theme';
+}
+
+export function getBuilderIcons(signal?: AbortSignal): Promise<{ icons: BuilderIconItem[] }> {
+  return requestJson('/api/admin/builder/icons', {
+    method: 'GET',
+    signal,
+    defaultErrorMessage: __("Could not load builder icons."),
+  });
 }
 
 export interface EntryBuilderOpen {

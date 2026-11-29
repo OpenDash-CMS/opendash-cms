@@ -6,10 +6,7 @@ export const INITIAL_RESP_BUF_CAP: i32 = 65536;
 export const MAX_IPC_FRAME_BYTES: i32 = 2097152;
 export const BUFFER_TOO_SMALL: i32 = -2;
 
-/**
- * Escape string theo đúng đặc tả RFC 8259 của JSON,
- * đảm bảo các ký tự đặc biệt ", \, \n, \r, \t, \b, \f và ký tự điều khiển đều hợp lệ.
- */
+/** Escape chuỗi JSON hợp lệ theo RFC 8259. */
 export function escapeJsonString(str: string): string {
   let out = '"';
   let savedIndex = 0;
@@ -97,9 +94,7 @@ declare function host_last_resp_len(): i32;
 @external("opendash_v1", "host_read_last_resp")
 declare function host_read_last_resp(destPtr: usize, maxLen: i32): i32;
 
-/**
- * Đọc toàn bộ chuỗi JSON input từ OpenDash host.
- */
+/** Đọc toàn bộ chuỗi JSON input từ host. */
 export function getInput(): string {
   const len = host_get_input_len();
   if (len <= 0 || len > MAX_IPC_FRAME_BYTES) {
@@ -114,21 +109,14 @@ export function getInput(): string {
   return String.UTF8.decode(readLen == len ? buf : buf.slice(0, readLen));
 }
 
-/**
- * Ghi chuỗi JSON kết quả trả về cho OpenDash host.
- * Trả về 0 nếu thành công, hoặc số âm nếu có lỗi.
- */
+/** Ghi chuỗi JSON kết quả về host (0 nếu thành công). */
 export function setOutput(jsonStr: string): i32 {
   const buf = String.UTF8.encode(jsonStr);
   const ptr = changetype<usize>(buf);
   return host_write_output(ptr, buf.byteLength);
 }
 
-/**
- * Gọi hàm host op qua giao thức JSON opendash_v1.
- * Tự động đọc lại payload vượt đệm 64 KiB khi host trả mã -2 (BUFFER_TOO_SMALL)
- * qua host_last_resp_len() / host_read_last_resp() mà không gọi lại host_call().
- */
+/** Gọi host op qua opendash_v1 (hỗ trợ readback -2 khi vượt 64 KiB). */
 export function hostCall(opJson: string): string {
   const opBuf = String.UTF8.encode(opJson);
   const opPtr = changetype<usize>(opBuf);
@@ -596,16 +584,31 @@ export function outputContactReject(code: string, message: string): i32 {
 }
 export function outputSeoHead(seoObj: JSON.Obj): i32 { return setOutput(stringifyValue(seoObj)); }
 export function outputEntryView(extObj: JSON.Obj): i32 { return setOutput(stringifyValue(extObj)); }
-export function l10nTranslate(msgid: string, context: string | null = null, textDomain: string | null = null): string {
+export function l10nTranslate(
+  msgid: string,
+  context: string | null = null,
+  textDomain: string | null = null,
+  msgidPlural: string | null = null,
+  count: i64 = -1,
+  locale: string | null = null
+): string {
   const reqObj = new JSON.Obj();
   reqObj.set("op", "l10n_translate");
   reqObj.set("msgid", msgid);
   if (context !== null) reqObj.set("context", context);
   if (textDomain !== null) reqObj.set("text_domain", textDomain);
-  const resp = callHost(reqObj);
-  if (resp === null) return msgid;
-  const data = resp.getObj("data");
-  if (data === null) return msgid;
+  if (msgidPlural !== null) reqObj.set("msgid_plural", msgidPlural);
+  if (msgidPlural !== null || count >= 0) reqObj.set("count", count);
+  if (locale !== null) reqObj.set("locale", locale);
+  const data = extractDataObj(hostCall(stringifyValue(reqObj)));
+  const fb = msgidPlural !== null && count != 1 ? msgidPlural : msgid;
+  if (data === null) return fb;
   const txt = data.getString("text");
-  return txt !== null ? txt.valueOf() : msgid;
+  return txt !== null ? txt.valueOf() : fb;
+}
+export function l10nTranslateBatch(itemsJson: string): string {
+  const reqObj = new JSON.Obj();
+  reqObj.set("op", "l10n_translate_batch");
+  reqObj.set("items", JSON.parse(itemsJson));
+  return hostCall(stringifyValue(reqObj));
 }

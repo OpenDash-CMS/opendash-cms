@@ -66,6 +66,7 @@ pub(in crate::storage) const FILTERED_ENTRIES_CTE_AND_FROM: &str =
  )";
 
 pub(in crate::storage) const FILTERED_ENTRIES_WHERE: &str = "FROM content_entries e
+   LEFT JOIN users u ON u.id = e.author_user_id
    JOIN content_types t ON t.key = e.content_type_key
   WHERE e.content_type_key = ?
     AND e.trashed_at IS NULL
@@ -109,6 +110,8 @@ pub(in crate::storage) struct FullEntryDbRow {
     pub(in crate::storage) menu_order: i32,
     pub(in crate::storage) locale: String,
     pub(in crate::storage) translation_group_id: String,
+    pub(in crate::storage) author_user_id: Option<i64>,
+    pub(in crate::storage) author_username: Option<String>,
 }
 
 pub(crate) async fn count_entries_filtered_in_tx(

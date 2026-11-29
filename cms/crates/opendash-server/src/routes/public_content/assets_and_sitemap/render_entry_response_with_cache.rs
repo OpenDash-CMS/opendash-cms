@@ -334,23 +334,29 @@ pub(crate) async fn render_entry_response_with_cache(
         &budget,
     )
     .await?;
-    Ok(crate::routes::public::rendered_layout_with_form_csp(
-        content_render::finalize_document_blocks_js(
-            content_render::finalize_document_richtext(
-                content_render::finalize_document_images(
-                    content_render::finalize_document_icons(
-                        composed,
-                        &budget.render_budget.icon_nonces,
+    let default_csp = crate::routes::public::PublicCspPolicy::default();
+    let csp_policy = services.map(|s| &s.csp_policy).unwrap_or(&default_csp);
+    Ok(crate::routes::public::apply_preview_theme_response_headers(
+        crate::routes::public::rendered_layout_with_csp_policy(
+            content_render::finalize_document_blocks_js(
+                content_render::finalize_document_richtext(
+                    content_render::finalize_document_images(
+                        content_render::finalize_document_icons(
+                            composed,
+                            &budget.render_budget.icon_nonces,
+                        )?,
+                        &budget.render_budget.image_nonces,
                     )?,
-                    &budget.render_budget.image_nonces,
+                    &budget.render_budget.richtext_nonces,
                 )?,
-                &budget.render_budget.richtext_nonces,
+                (entry_needs_blocks_js && body.used_entry_content)
+                    || body.needs_blocks_js
+                    || budget.render_budget.needs_blocks_js,
             )?,
-            (entry_needs_blocks_js && body.used_entry_content)
-                || body.needs_blocks_js
-                || budget.render_budget.needs_blocks_js,
-        )?,
-        body.has_active_contact_form || entry_has_form || shell_has_form,
+            body.has_active_contact_form || entry_has_form || shell_has_form,
+            csp_policy,
+        ),
+        services,
     ))
 }
 

@@ -55,6 +55,47 @@ export async function enablePlugin(id: string, csrfToken: string): Promise<void>
   });
 }
 
+export interface PluginLogEntry {
+  id: number;
+  correlation_id: string;
+  level: string;
+  message: string;
+  created_at: string;
+}
+
+export interface PluginLogsResponse {
+  plugin_id: string;
+  items: PluginLogEntry[];
+}
+
+export async function getPluginLogs(
+  id: string,
+  limit = 50,
+  signal?: AbortSignal,
+): Promise<PluginLogsResponse> {
+  return requestJson<PluginLogsResponse>(
+    `/api/admin/plugins/${encodeURIComponent(id)}/logs?limit=${encodeURIComponent(String(limit))}`,
+    {
+      method: 'GET',
+      signal,
+      defaultErrorMessage: __("Could not load plugin logs."),
+    },
+  );
+}
+
+export async function deletePlugin(
+  id: string,
+  casVersion: number,
+  csrfToken: string,
+): Promise<{ deleted: boolean; plugin_id: string; deleted_revisions: number }> {
+  return requestJson(`/api/admin/plugins/${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+    csrfToken,
+    ifMatchVersion: casVersion,
+    defaultErrorMessage: __("Could not uninstall the plugin."),
+  });
+}
+
 export async function getPluginUiSchema(
   id: string,
   signal?: AbortSignal,

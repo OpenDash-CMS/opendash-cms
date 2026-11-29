@@ -236,6 +236,58 @@ pub(super) fn parse_optional_if_match(headers: &HeaderMap) -> ApiResult<Option<i
     Ok(Some(parsed))
 }
 
+pub(super) fn parse_required_cas_if_match(headers: &HeaderMap) -> ApiResult<i64> {
+    let raw = headers.get(header::IF_MATCH).ok_or_else(|| {
+        ApiError::precondition_required("Cần header If-Match để thực hiện thao tác này.")
+    })?;
+    let s = raw
+        .to_str()
+        .map_err(|_| ApiError::bad_request("Header If-Match không hợp lệ."))?
+        .trim()
+        .trim_matches('"');
+    let s = s.strip_prefix('v').unwrap_or(s);
+    s.parse::<i64>()
+        .map_err(|_| ApiError::bad_request("Header If-Match phải là số phiên bản hợp lệ."))
+}
+
+pub async fn plugin_delete(
+    crate::operations::AdmittedMutation(_lease): crate::operations::AdmittedMutation,
+    State(db): State<SqlitePool>,
+    State(plugins): State<Arc<PluginManager>>,
+    State(content_registry): State<
+        Arc<
+            tokio::sync::RwLock<
+                opendash_core::registry::RegistryCatalog<
+                    opendash_core::content::ContentTypeDefinition,
+                >,
+            >,
+        >,
+    >,
+    State(coordinator): State<Arc<crate::operations::SiteCoordinator>>,
+    headers: HeaderMap,
+    axum::extract::Path(id): axum::extract::Path<String>,
+) -> ApiResult<Response> {
+    require_admin_with_csrf(&headers, &db).await?;
+    let expected_cas = parse_required_cas_if_match(&headers)?;
+    let plugins_root = coordinator.paths().site_root().join("plugins");
+    let secrets_dir = coordinator.paths().secrets_dir();
+    let res = crate::storage::plugin::uninstall_plugin(
+        &db,
+        &plugins_root,
+        &secrets_dir,
+        &id,
+        expected_cas,
+    )
+    .await?;
+    plugins.invalidate_cache().await;
+    *content_registry.write().await =
+        crate::storage::content::load_content_type_catalog(&db).await?;
+    let _ = crate::l10n::CatalogRegistry::global()
+        .reload_site_with_active_packages(&db, coordinator.paths())
+        .await;
+    Ok(Json(res).into_response())
+}
+
 pub(super) fn contains_disallowed_markup(text: &str) -> bool {
     let lower = text.to_ascii_lowercase();
     lower.contains('<') || lower.contains('>') || lower.contains("javascript:")

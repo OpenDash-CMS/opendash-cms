@@ -104,6 +104,15 @@ export function opendash_run(): i32 {
     return opendash.outputEntryView(summary) < 0 ? 4 : 0;
   }
 
+  if (env.event == "test/l10n_ops") {
+    const summary = new JSON.Obj();
+    summary.set("basic", opendash.l10nTranslate("Save", null, "sample-plugin"));
+    summary.set("ctx", opendash.l10nTranslate("Open", "menu", "sample-plugin"));
+    summary.set("plural", opendash.l10nTranslate("1 item", "%d items", "sample-plugin", "%d items", 2, "vi"));
+    summary.set("batch", JSON.parse(opendash.l10nTranslateBatch('[{"msgid":"Hello","text_domain":"sample-plugin"}]')));
+    return opendash.outputEntryView(summary) < 0 ? 4 : 0;
+  }
+
   if (env.event == "test/outputs") {
     const which = env.payload.getString("which");
     const kind = which !== null ? which.valueOf() : "";

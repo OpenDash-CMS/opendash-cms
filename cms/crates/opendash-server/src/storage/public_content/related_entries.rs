@@ -83,8 +83,10 @@ pub async fn query_related_entries_in_tx(
     let rows: Vec<HydratedEntrySqlRow> = sqlx::query_as(
         "SELECT e.id, e.content_type_key, e.slug, e.title, e.values_json,
                 e.publication_status, e.version, e.created_at, e.updated_at, e.published_at,
-                e.primary_category_term_id, e.locale, e.parent_id, e.menu_order
+                e.primary_category_term_id, e.locale, e.parent_id, e.menu_order,
+                e.author_user_id, u.username
            FROM content_entries e
+           LEFT JOIN users u ON u.id = e.author_user_id
            JOIN site_locales sl ON sl.code = e.locale AND sl.deleted_at IS NULL
             AND (? = 1 OR (sl.enabled = 1 AND (sl.is_default = 1 OR (SELECT multilingual_enabled FROM site_locales_state WHERE id = 1) = 1)))
            JOIN content_types t ON t.key = e.content_type_key

@@ -2,8 +2,9 @@ import { __, _x, useI18n } from '../../i18n/index.tsx';
 import React, { useEffect, useRef, useState } from 'react';
 import type { PluginSettingsSnapshot, PluginSummary } from '../../types.ts';
 import { ApiClientError } from '../../api/client.ts';
-import { getPluginSettings, getPlugins, savePluginSettings } from '../../api/plugins.ts';
+import { deletePlugin, getPluginSettings, getPlugins, savePluginSettings } from '../../api/plugins.ts';
 import { ZipUploadField } from '../../components/FormPrimitives.tsx';
+import { ConfirmDialog } from '../../components/ConfirmDialog.tsx';
 import {
   AdminAlert,
   AdminBadge,
@@ -12,12 +13,13 @@ import {
   AdminTabs,
 } from '../../components/AdminPrimitives.tsx';
 
-type PluginsTabId = 'installed' | 'settings' | 'run';
+type PluginsTabId = 'installed' | 'settings' | 'run' | 'logs';
 import {
   buildOwnerOptionsSubmitPayload,
   OwnerOptionsForm,
 } from '../shared/OwnerOptionsForm.tsx';
 import { DeclarativePluginUi } from './DeclarativePluginUi.tsx';
+import { PluginLogsTab } from './PluginLogsTab.tsx';
 
 interface PluginsPanelProps {
   mode?: 'list' | 'install';
@@ -48,6 +50,14 @@ function permissionDetails(plugin: PluginSummary): string[] {
     ...(permissions?.content_trash_read ?? []).map(value => __("Read Trash metadata: {{value1}}", { value1: value })),
     ...(permissions?.content_restore ?? []).map(value => __("Restore from Trash: {{value1}}", { value1: value })),
     ...(permissions?.content_purge ?? []).map(value => __("Permanently delete from Trash (Admin, irreversible): {{value1}}", { value1: value })),
+    ...(permissions?.hooks ?? []).map(value => 'Hook: ' + value),
+    ...(permissions?.filters ?? []).map(value => 'Filter: ' + value),
+    ...(permissions?.routes ?? []).map(value => 'Route: ' + value),
+    ...(permissions?.actions ?? []).map(value => 'Action: ' + value),
+    ...(permissions?.env ?? []).map(value => 'Env: ' + value),
+    ...(permissions?.admin_extensions ? ['Admin extensions'] : []),
+    ...(permissions?.cron ? ['Cron'] : []),
+    ...(permissions?.email ? ['Email'] : []),
   ];
 }
 
@@ -88,6 +98,9 @@ export const PluginsPanel: React.FC<PluginsPanelProps> = ({
   const [settingsDraft, setSettingsDraft] = useState<Record<string, unknown>>({});
   const [settingsLoading, setSettingsLoading] = useState(false);
   const [settingsSaving, setSettingsSaving] = useState(false);
+  const [logsPluginId, setLogsPluginId] = useState('');
+  const [deleteTarget, setDeleteTarget] = useState<PluginSummary | null>(null);
+  const [deleting, setDeleting] = useState(false);
   const [settingsNotice, setSettingsNotice] = useState('');
   const [settingsError, setSettingsError] = useState('');
   const [settingsReloadTick, setSettingsReloadTick] = useState(0);
@@ -327,6 +340,7 @@ export const PluginsPanel: React.FC<PluginsPanelProps> = ({
             { id: 'installed', label: _x("Installed plugins", "plugins.tab_installed"), badge: visiblePlugins.length },
             { id: 'settings', label: __("Plugin settings") },
             { id: 'run', label: __("Test execution") },
+            { id: 'logs', label: __("Logs") },
           ]}
           activeId={activeTab}
           onChange={setActiveTab}
@@ -415,6 +429,29 @@ export const PluginsPanel: React.FC<PluginsPanelProps> = ({
                     aria-pressed={selectedPluginId === plugin.id}>
                     {selectedPluginId === plugin.id ? __("Selected to run") : __("Select to run")}
                   </AdminButton>
+                  <AdminButton
+                    variant="secondary"
+                    size="sm"
+                    disabled={busy}
+                    onClick={() => {
+                      setLogsPluginId(plugin.id);
+                      setActiveTab('logs');
+                    }}
+                    data-testid={`plugin-logs-btn-${plugin.id}`}
+                  >
+                    {__("Logs")}
+                  </AdminButton>
+                  {!plugin.enabled && !devPlugins.includes(plugin.id) && (
+                    <AdminButton
+                      variant="secondary"
+                      size="sm"
+                      disabled={busy || !csrfToken}
+                      onClick={() => setDeleteTarget(plugin)}
+                      data-testid={`plugin-delete-btn-${plugin.id}`}
+                    >
+                      {__("Delete")}
+                    </AdminButton>
+                  )}
                 </div>
               </article>
             );
@@ -518,7 +555,46 @@ export const PluginsPanel: React.FC<PluginsPanelProps> = ({
         />
       )}
         </AdminTabPanel>
+
+        <AdminTabPanel
+          active={activeTab === 'logs'}
+          id="plugins-panel-logs"
+          labelledBy="plugins-tab-logs"
+        >
+          <PluginLogsTab
+            plugins={visiblePlugins}
+            selectedPluginId={logsPluginId || selectedPluginId}
+            onSelectPluginId={setLogsPluginId}
+          />
+        </AdminTabPanel>
       </>}
+      <ConfirmDialog
+        open={Boolean(deleteTarget)}
+        title={__("Uninstall plugin?")}
+        description={__("Uninstall {{name}} ({{id}})? Entries and media will be preserved.", {
+          name: deleteTarget?.name ?? '',
+          id: deleteTarget?.id ?? '',
+        })}
+        confirmLabel={__("Delete")}
+        tone="danger"
+        busy={deleting}
+        testId="confirm-delete-plugin"
+        onCancel={() => setDeleteTarget(null)}
+        onConfirm={() => {
+          if (!deleteTarget || !csrfToken || deleting) return;
+          setDeleting(true);
+          void deletePlugin(deleteTarget.id, deleteTarget.cas_version ?? 1, csrfToken)
+            .then(() => {
+              setVisiblePlugins(prev => prev.filter(p => p.id !== deleteTarget.id));
+              setDeleteTarget(null);
+            })
+            .catch(err => {
+              setDeleteTarget(null);
+              setNotice(readableError(err));
+            })
+            .finally(() => setDeleting(false));
+        }}
+      />
     </div>
   );
 };

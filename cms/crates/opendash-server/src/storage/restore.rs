@@ -422,13 +422,38 @@ pub async fn verify_restored_db_references(db_path: &Path, site_root: &Path) -> 
                 "Bản sao khôi phục chứa theme revision tiền-V1 không được hỗ trợ.",
             ));
         }
+        if let Some(slug) = crate::storage::theme::parse_folder_provenance(&tr.provenance_json) {
+            if !site_root
+                .join("themes")
+                .join(slug)
+                .join("theme.json")
+                .is_file()
+            {
+                return Err(ApiError::bad_request(
+                    "Bản sao khôi phục thiếu folder theme được tham chiếu trong DB.",
+                ));
+            }
+        } else {
+            let rev_dir = site_root
+                .join("themes")
+                .join("revisions")
+                .join(&tr.revision_digest);
+            if !rev_dir.join(".complete").is_file() {
+                return Err(ApiError::bad_request(
+                    "Bản sao khôi phục thiếu .complete của theme revision.",
+                ));
+            }
+        }
+    }
+
+    for pr in &inventory.plugin_revisions {
         let rev_dir = site_root
-            .join("themes")
+            .join("plugins")
             .join("revisions")
-            .join(&tr.revision_digest);
+            .join(&pr.revision_digest);
         if !rev_dir.join(".complete").is_file() {
             return Err(ApiError::bad_request(
-                "Bản sao khôi phục thiếu .complete của theme revision.",
+                "Bản sao khôi phục thiếu .complete của plugin revision.",
             ));
         }
     }
