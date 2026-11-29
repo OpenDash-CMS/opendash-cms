@@ -68,3 +68,5 @@ Mọi truy vấn `content_entries` trong `storage/` tuân thủ ranh giới ba t
    - `storage::settings::{count_locale_data_in_conn, purge_orphan_locale}` (đếm và dọn sạch cả hàng trong Thùng rác thuộc locale đã xóa).
    - `storage::builder::migrate_demo_entry_builder_docs_on_startup` (chuẩn hóa bảo trì lúc khởi động; không thay đổi `trashed_at`, `publication_status` hay cấp quyền công khai).
    - `storage::patterns` (Pattern là private CPT riêng, ngoài vòng đời chung), `storage::taxonomy::delete_term` (`entry_terms` reference guard), `storage::backup` & `storage::restore` (`validate_and_rebase_copy` dọn sạch `entry_autosaves` lỗi thời nhưng giữ nguyên lịch sử `entry_revisions` qua `validate_restored_db_read_only`).
+
+- Admin UX Package 3: `DELETE /api/admin/themes/{theme_id}/revisions/{revision_id}` uses `theme_revision_delete` + `require_admin_with_csrf`, `AdmittedMutation` and selection-version CAS; storage checks theme/revision ownership, blocks active/Starter/dev-theme, deletes revision before empty package, preserves user options/content/secrets and returns the latest ThemeList.

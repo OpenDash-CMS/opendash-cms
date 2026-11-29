@@ -187,3 +187,9 @@
   git diff --check
   ```
 - **Playwright E2E:** Chạy `python3 cms/scripts/studio_ux_polish_e2e.py` trên Chrome thực tế (kiểm iframe không chớp/mất scroll, hover label, kéo-thả menu + lưu 1 bước, Pattern Library 2 tab, Theme card + xóa revision + dry-run item list) và thực hiện `/egm-drift-report`.
+
+## Implementation reconciliation (2026-11-30)
+
+- Baseline thực thi `origin/main@642f71f5` sau Gói 2. Các trường metadata đã tồn tại trên manifest; mở rộng validation và projection, không tạo kiểu trùng.
+- Tái sử dụng handler/storage xóa revision hiện hữu (trước đây chưa đăng ký route), gắn route có cả theme/revision và kiểm ownership trong writer. Xóa revision giữ options/secrets/content của website.
+- Theo chỉ thị repo, viết regression tests cùng slice nhưng chỉ chạy test/build khi hoàn tất S04; giữa S01–S03 chỉ Tầng 0. Spec giữ Approved đến Owner chốt merge.

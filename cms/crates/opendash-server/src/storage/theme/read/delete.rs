@@ -146,6 +146,7 @@ pub async fn delete_theme_or_folder(
             db,
             themes_root,
             secrets_dir,
+            None,
             target_id,
             expected_version,
             delete_files,
@@ -265,10 +266,12 @@ pub async fn delete_theme_revision(
     db: &SqlitePool,
     themes_root: &Path,
     secrets_dir: &Path,
+    expected_theme_id: Option<&str>,
     revision_id: &str,
     expected_version: i64,
     delete_files: bool,
 ) -> ApiResult<ThemeDeleteResult> {
+    let _files_guard = super::revision_files_guard().await;
     let mut conn = db.acquire().await?;
     sqlx::query("BEGIN IMMEDIATE").execute(&mut *conn).await?;
 
@@ -284,6 +287,12 @@ pub async fn delete_theme_revision(
         return Err(ApiError::not_found("Không tìm thấy revision theme."));
     };
     let theme_id: String = row.get("theme_id");
+    if expected_theme_id.is_some_and(|id| theme_id != id) {
+        let _ = sqlx::query("ROLLBACK").execute(&mut *conn).await;
+        return Err(ApiError::not_found(
+            "Theme revision does not belong to this theme.",
+        ));
+    }
     let digest: String = row.get("revision_digest");
     let provenance_json: String = row.get("provenance_json");
 
@@ -314,7 +323,7 @@ pub async fn delete_theme_revision(
                 .fetch_one(&mut *conn)
                 .await?;
         if remaining == 0 {
-            cleanup_theme_owner_data_in_tx(&mut conn, &theme_id).await?;
+            // Revision removal preserves site-owned options, secrets and content.
             sqlx::query("DELETE FROM theme_packages WHERE theme_id = ?")
                 .bind(&theme_id)
                 .execute(&mut *conn)
@@ -329,7 +338,7 @@ pub async fn delete_theme_revision(
     }
     .await;
 
-    let deleted_last = match tx_res {
+    let _deleted_last = match tx_res {
         Ok(last) => {
             sqlx::query("COMMIT").execute(&mut *conn).await?;
             last
@@ -345,7 +354,7 @@ pub async fn delete_theme_revision(
         db,
         themes_root,
         secrets_dir,
-        deleted_last.then_some(theme_id.as_str()),
+        None,
         vec![(digest, provenance_json)],
         delete_files,
     )

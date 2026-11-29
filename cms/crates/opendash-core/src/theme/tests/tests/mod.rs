@@ -104,3 +104,5 @@ fn enqueue_manifest() -> ThemeManifest {
 
 mod suite_01;
 mod suite_02;
+
+mod studio_metadata;

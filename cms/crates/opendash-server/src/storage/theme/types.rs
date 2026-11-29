@@ -89,6 +89,10 @@ pub enum RevisionActivationOutcome {
 /// Admin-only projection: never serialize manifest, path, provenance or file-map metadata.
 #[derive(Debug, Serialize)]
 pub struct ThemeRevisionSummary {
+    pub name: String,
+    pub description: Option<String>,
+    pub screenshot_url: Option<String>,
+    pub created_at: Option<String>,
     pub revision_id: String,
     pub theme_id: String,
     pub version: String,
