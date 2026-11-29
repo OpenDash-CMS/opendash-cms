@@ -1,9 +1,11 @@
 mod declarations;
+mod design_tokens;
 mod diagnostics;
 mod enqueue;
 mod manifest;
 
 pub use declarations::*;
+pub use design_tokens::*;
 pub use diagnostics::*;
 pub use enqueue::*;
 pub use manifest::*;

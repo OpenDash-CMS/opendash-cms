@@ -311,7 +311,8 @@ pub(crate) async fn render_entry_response_with_cache(
     } else {
         EnqueueCondition::Single
     };
-    let enqueued = enqueued_for_route(active.as_ref(), route_condition);
+    let mut enqueued = enqueued_for_route(active.as_ref(), route_condition);
+    super::apply_design_tokens_override(&mut enqueued, active.as_ref(), &site_opts);
     let canonical_query = crate::cache::canonicalize_public_query(raw_query, QueryScope::Single);
     let composed = content_render::compose_document_with_seo_with_assets(
         header.as_deref(),

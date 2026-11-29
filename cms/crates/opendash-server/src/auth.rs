@@ -16,7 +16,10 @@ use tokio::sync::Semaphore;
 
 use crate::{
     error::{ApiError, ApiResult},
-    storage::auth::{delete_session_by_token_hash, load_session_by_token_hash},
+    storage::{
+        api_tokens::{load_active_bearer_token, touch_api_token_last_used},
+        auth::{delete_session_by_token_hash, load_session_by_token_hash},
+    },
 };
 
 pub const SESSION_COOKIE_NAME: &str = "opendash_session";
@@ -58,11 +61,18 @@ pub struct AuthUser {
     pub role: Role,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum AuthMethod {
+    CookieSession,
+    BearerToken,
+}
+
 #[derive(Debug, Clone)]
 pub struct SessionContext {
     pub user: AuthUser,
     pub csrf_token: String,
     pub token_hash: String,
+    pub auth_method: AuthMethod,
 }
 
 #[derive(Deserialize)]
@@ -214,7 +224,34 @@ pub async fn delete_session(db: &SqlitePool, token_hash: &str) -> Result<(), sql
     delete_session_by_token_hash(db, token_hash).await
 }
 
+fn extract_bearer_pat(headers: &HeaderMap) -> Option<&str> {
+    let raw = headers.get(header::AUTHORIZATION)?.to_str().ok()?;
+    let token = raw.strip_prefix("Bearer ")?.trim();
+    let hex_part = token.strip_prefix("od_pat_")?;
+    if hex_part.len() == 64 && hex_part.bytes().all(|b| b.is_ascii_hexdigit()) {
+        Some(token)
+    } else {
+        None
+    }
+}
+
 pub async fn require_session(headers: &HeaderMap, db: &SqlitePool) -> ApiResult<SessionContext> {
+    if headers.contains_key(header::AUTHORIZATION) {
+        let token = extract_bearer_pat(headers)
+            .ok_or_else(|| ApiError::unauthorized("API token không hợp lệ."))?;
+        let token_hash = hash_token(token);
+        let loaded = load_active_bearer_token(db, &token_hash)
+            .await?
+            .ok_or_else(|| ApiError::unauthorized("API token không hợp lệ hoặc đã hết hạn."))?;
+        touch_api_token_last_used(db, &loaded.token_id).await;
+        return Ok(SessionContext {
+            user: loaded.user,
+            csrf_token: String::new(),
+            token_hash: loaded.token_hash,
+            auth_method: AuthMethod::BearerToken,
+        });
+    }
+
     let token =
         extract_session_token(headers).ok_or_else(|| ApiError::unauthorized("Cần đăng nhập."))?;
     let session = load_session(db, &token)
@@ -224,6 +261,9 @@ pub async fn require_session(headers: &HeaderMap, db: &SqlitePool) -> ApiResult<
 }
 
 pub fn require_csrf(headers: &HeaderMap, session: &SessionContext) -> ApiResult<()> {
+    if session.auth_method == AuthMethod::BearerToken {
+        return Ok(());
+    }
     let csrf_header = headers
         .get("x-csrf-token")
         .and_then(|v| v.to_str().ok())

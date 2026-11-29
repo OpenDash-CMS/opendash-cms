@@ -1,11 +1,17 @@
+#[path = "ops/api_tokens.rs"]
+mod api_tokens;
 #[path = "ops/backup_admin_jobs.rs"]
 mod backup_admin_jobs;
 #[path = "ops/backup_codec.rs"]
 mod backup_codec;
 #[path = "ops/backup_restore_e2e.rs"]
 mod backup_restore_e2e;
+#[path = "ops/blueprint_apply.rs"]
+mod blueprint_apply;
 #[path = "ops/macos_jetsam_stress.rs"]
 mod macos_jetsam_stress;
+#[path = "ops/mcp_stdio.rs"]
+mod mcp_stdio;
 #[path = "ops/media_delete_quarantine.rs"]
 mod media_delete_quarantine;
 #[path = "ops/media_reconcile.rs"]

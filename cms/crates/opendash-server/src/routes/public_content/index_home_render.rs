@@ -266,7 +266,12 @@ pub(crate) async fn render_index_home_response_for_locale(
         allow_custom_canonical,
     )
     .await?;
-    let enqueued = enqueued_for_route(active.as_ref(), EnqueueCondition::Home);
+    let mut enqueued = enqueued_for_route(active.as_ref(), EnqueueCondition::Home);
+    crate::routes::public_content::apply_design_tokens_override(
+        &mut enqueued,
+        active.as_ref(),
+        &site_opts,
+    );
     let canonical_query =
         crate::cache::canonicalize_public_query(raw_query, QueryScope::ContentArchive);
     let composed = content_render::compose_document_with_seo_with_assets(

@@ -263,7 +263,12 @@ pub(crate) async fn render_search_response_for_locale(
             .await?
         };
     let seo_view = crate::seo::SeoView::for_search_page(&bcp47_tag, &dir, &page_title);
-    let enqueued = enqueued_for_route(active.as_ref(), EnqueueCondition::Search);
+    let mut enqueued = enqueued_for_route(active.as_ref(), EnqueueCondition::Search);
+    crate::routes::public_content::apply_design_tokens_override(
+        &mut enqueued,
+        active.as_ref(),
+        &site_opts,
+    );
     let composed = content_render::compose_document_with_seo_with_assets(
         header_html.as_deref(),
         &body.html,

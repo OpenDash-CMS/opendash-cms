@@ -78,6 +78,9 @@ impl ThemeManifest {
         {
             return Err("Invalid theme license");
         }
+        if let Some(tokens) = &self.design_tokens {
+            tokens.validate()?;
+        }
         if self.tags.len() > 16
             || self
                 .tags
@@ -458,6 +461,11 @@ pub fn resolve_enqueued_assets(
         } else {
             result.footer_scripts.push(tag);
         }
+    }
+    if let Some(tokens) = &manifest.design_tokens
+        && let Some(style_tag) = tokens.to_style_tag()
+    {
+        result.head_styles.push(style_tag);
     }
     result
 }

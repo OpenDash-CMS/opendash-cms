@@ -43,6 +43,7 @@ async fn seed_actor(pool: &SqlitePool, username: &str, role: Role) -> SessionCon
             username: username.into(),
             role,
         },
+        auth_method: crate::auth::AuthMethod::CookieSession,
     }
 }
 

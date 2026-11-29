@@ -53,6 +53,22 @@ pub(crate) fn attach_host_origin_guards(
                     | axum::http::Method::PATCH
             );
 
+            let has_session_cookie = request
+                .headers()
+                .get(header::COOKIE)
+                .and_then(|h| h.to_str().ok())
+                .is_some_and(|c| {
+                    c.split(';')
+                        .filter_map(|p| p.trim().split_once('='))
+                        .any(|(k, _)| k == crate::auth::SESSION_COOKIE_NAME)
+                });
+            let has_bearer_only = !has_session_cookie
+                && request
+                    .headers()
+                    .get(header::AUTHORIZATION)
+                    .and_then(|h| h.to_str().ok())
+                    .is_some_and(|v| v.starts_with("Bearer "));
+
             let mut origin_valid = request.headers().get_all(header::ORIGIN).iter().count() <= 1;
             let is_public_contact_submit = *request.method() == axum::http::Method::POST
                 && (request.uri().path().starts_with("/api/public/contact/")
@@ -80,8 +96,10 @@ pub(crate) fn attach_host_origin_guards(
                         origin_valid = false;
                     }
                 } else if trusted_origin.is_some() {
-                    // Remote/proxy deployment: mandatory Origin header on mutations (no missing-header or Referer loophole).
-                    origin_valid = false;
+                    // Remote/proxy deployment: mandatory Origin header on cookie mutations; Bearer-only requests are exempt.
+                    if !has_bearer_only {
+                        origin_valid = false;
+                    }
                 } else if let Some(referer) = request
                     .headers()
                     .get(header::REFERER)

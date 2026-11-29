@@ -357,6 +357,8 @@ pub struct ThemeManifest {
     pub recent_posts_limit: Option<usize>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub functions: Option<ThemeFunctionsSpec>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub design_tokens: Option<ThemeDesignTokens>,
 }
 
 /// Validate a canonical Theme Format V1 static-file path without accessing the ZIP.

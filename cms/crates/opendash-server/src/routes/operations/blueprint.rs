@@ -1,0 +1,85 @@
+use axum::{
+    Extension, Json, Router,
+    extract::{DefaultBodyLimit, Query, State},
+    http::{HeaderMap, StatusCode},
+    response::{IntoResponse, Response},
+    routing::post,
+};
+use opendash_core::blueprint::{BlueprintApplyMode, SiteBlueprintV1};
+use serde::Deserialize;
+use serde_json::json;
+use sqlx::SqlitePool;
+
+use crate::{
+    app::AppState,
+    auth::require_admin_with_csrf,
+    cache::SiteCacheEpoch,
+    operations::AdmittedMutation,
+    routes::themes::ThemeStoreRoot,
+    storage::blueprint::{BlueprintApplyError, apply_blueprint},
+};
+
+#[derive(Debug, Deserialize)]
+pub struct BlueprintApplyQuery {
+    #[serde(default)]
+    pub dry_run: bool,
+    #[serde(default)]
+    pub mode: BlueprintApplyMode,
+}
+
+pub fn router() -> Router<AppState> {
+    Router::new().route(
+        "/api/admin/blueprint/apply",
+        post(blueprint_apply_handler).layer(DefaultBodyLimit::max(4 * 1024 * 1024)),
+    )
+}
+
+async fn blueprint_apply_handler(
+    AdmittedMutation(_lease): AdmittedMutation,
+    State(db): State<SqlitePool>,
+    themes_root: Option<Extension<ThemeStoreRoot>>,
+    headers: HeaderMap,
+    Query(query): Query<BlueprintApplyQuery>,
+    Json(blueprint): Json<SiteBlueprintV1>,
+) -> Response {
+    if let Err(err) = require_admin_with_csrf(&headers, &db).await {
+        return err.into_response();
+    }
+    let root = themes_root
+        .map(|Extension(r)| r.0)
+        .unwrap_or_else(|| std::path::PathBuf::from("themes"));
+
+    match apply_blueprint(&db, &root, &blueprint, query.mode, query.dry_run).await {
+        Ok(report) => {
+            if !query.dry_run {
+                SiteCacheEpoch::global().bump();
+            }
+            (StatusCode::OK, Json(report)).into_response()
+        }
+        Err(BlueprintApplyError::Validation(field_errors)) => (
+            StatusCode::UNPROCESSABLE_ENTITY,
+            Json(json!({
+                "code": "blueprint_validation_error",
+                "error": "Blueprint không hợp lệ.",
+                "field_errors": field_errors,
+            })),
+        )
+            .into_response(),
+        Err(BlueprintApplyError::Conflict(msg)) => (
+            StatusCode::CONFLICT,
+            Json(json!({
+                "code": "blueprint_conflict",
+                "error": msg,
+            })),
+        )
+            .into_response(),
+        Err(BlueprintApplyError::Internal(msg)) => (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            Json(json!({
+                "code": "blueprint_internal_error",
+                "error": msg,
+            })),
+        )
+            .into_response(),
+    }
+}

@@ -2175,6 +2175,7 @@ mod tests {
             },
             csrf_token: "c".into(),
             token_hash: "t".into(),
+            auth_method: crate::auth::AuthMethod::CookieSession,
         };
         let content_reg = std::sync::Arc::new(tokio::sync::RwLock::new(
             opendash_core::registry::RegistryCatalog::default(),
@@ -2417,6 +2418,7 @@ mod tests {
             },
             csrf_token: "c2".into(),
             token_hash: "t2".into(),
+            auth_method: crate::auth::AuthMethod::CookieSession,
         };
         let content_reg = std::sync::Arc::new(tokio::sync::RwLock::new(
             opendash_core::registry::RegistryCatalog::default(),

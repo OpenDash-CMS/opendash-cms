@@ -1,0 +1,211 @@
+import React, { useCallback, useEffect, useState } from 'react';
+import {
+  createApiToken,
+  listApiTokens,
+  revokeApiToken,
+  type AdminApiTokenSummary,
+} from '../../api/auth.ts';
+import { AdminAlert, AdminBadge, AdminButton } from '../../components/AdminPrimitives.tsx';
+import { ConfirmDialog } from '../../components/ConfirmDialog.tsx';
+import { useI18n } from '../../i18n/index.tsx';
+
+interface ApiTokensPanelProps {
+  csrfToken: string | null;
+  onApiError: (error: unknown, fallback: string) => void;
+}
+
+const fieldClass =
+  'h-9 w-full min-w-0 rounded-md border border-zinc-300 bg-white px-2.5 text-sm text-zinc-900 ' +
+  'focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-od-accent disabled:opacity-50';
+
+export const ApiTokensPanel: React.FC<ApiTokensPanelProps> = ({ csrfToken, onApiError }) => {
+  const { __ } = useI18n();
+  const [tokens, setTokens] = useState<AdminApiTokenSummary[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [name, setName] = useState('');
+  const [expiresDays, setExpiresDays] = useState('30');
+  const [revealedToken, setRevealedToken] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
+  const [revoking, setRevoking] = useState<AdminApiTokenSummary | null>(null);
+
+  const refresh = useCallback(async () => {
+    setLoading(true);
+    try {
+      const res = await listApiTokens();
+      setTokens(res.items);
+    } catch (error) {
+      onApiError(error, __('Could not load API tokens.'));
+    } finally {
+      setLoading(false);
+    }
+  }, [onApiError, __]);
+
+  useEffect(() => {
+    void refresh();
+  }, [refresh]);
+
+  const handleCreate = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!csrfToken || !name.trim()) return;
+    const daysNum = expiresDays.trim() ? Number(expiresDays) : null;
+    setBusy(true);
+    setRevealedToken(null);
+    setCopied(false);
+    try {
+      const created = await createApiToken(name.trim(), daysNum, csrfToken);
+      setRevealedToken(created.token);
+      setName('');
+      await refresh();
+    } catch (error) {
+      onApiError(error, __('Could not create API token.'));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleRevoke = async () => {
+    if (!csrfToken || !revoking) return;
+    setBusy(true);
+    try {
+      await revokeApiToken(revoking.id, csrfToken);
+      setRevoking(null);
+      await refresh();
+    } catch (error) {
+      onApiError(error, __('Could not revoke API token.'));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleCopy = async () => {
+    if (!revealedToken || !navigator.clipboard) return;
+    await navigator.clipboard.writeText(revealedToken);
+    setCopied(true);
+  };
+
+  return (
+    <section className="space-y-4 border-t border-zinc-200 pt-5" aria-label={__('API Tokens')}>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h3 className="text-base font-semibold text-zinc-950">{__('Admin API Tokens')}</h3>
+          <p className="mt-0.5 text-xs text-zinc-500">
+            {__('Use Bearer tokens for AI agents, MCP servers, and automation scripts.')}
+          </p>
+        </div>
+        <AdminButton variant="secondary" size="sm" disabled={loading || busy} onClick={() => void refresh()}>
+          {__('Refresh')}
+        </AdminButton>
+      </div>
+
+      {revealedToken && (
+        <AdminAlert tone="success" className="space-y-2">
+          <p className="font-medium">
+            {__('Token created. Copy it now — it will not be shown again:')}
+          </p>
+          <div className="flex flex-wrap items-center gap-2">
+            <code className="break-all rounded bg-white/80 px-2 py-1 text-xs font-mono text-zinc-900 border border-emerald-300">
+              {revealedToken}
+            </code>
+            <AdminButton type="button" variant="secondary" size="sm" onClick={() => void handleCopy()}>
+              {copied ? __('Copied') : __('Copy')}
+            </AdminButton>
+          </div>
+        </AdminAlert>
+      )}
+
+      <form className="flex flex-wrap items-end gap-3 rounded-xl border border-zinc-200 bg-white p-4" onSubmit={handleCreate}>
+        <label className="flex min-w-[200px] flex-1 flex-col gap-1 text-xs font-medium text-zinc-700">
+          <span>{__('Token name')}</span>
+          <input
+            className={fieldClass}
+            required
+            maxLength={80}
+            placeholder="cursor-agent"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            disabled={busy}
+          />
+        </label>
+        <label className="flex w-36 flex-col gap-1 text-xs font-medium text-zinc-700">
+          <span>{__('Expires (days)')}</span>
+          <input
+            type="number"
+            min={1}
+            max={365}
+            className={fieldClass}
+            value={expiresDays}
+            onChange={(e) => setExpiresDays(e.target.value)}
+            disabled={busy}
+          />
+        </label>
+        <AdminButton type="submit" variant="primary" size="sm" disabled={busy || !csrfToken || !name.trim()}>
+          {__('Create token')}
+        </AdminButton>
+      </form>
+
+      <div className="w-full overflow-x-auto rounded-xl border border-zinc-200 bg-white">
+        <table className="w-full min-w-[520px] text-left text-sm">
+          <thead className="border-b border-zinc-200 bg-zinc-50 text-xs font-semibold uppercase tracking-wider text-zinc-600">
+            <tr>
+              <th className="px-3 py-2.5">{__('Name')}</th>
+              <th className="px-3 py-2.5">{__('Prefix')}</th>
+              <th className="px-3 py-2.5">{__('Status')}</th>
+              <th className="px-3 py-2.5">{__('Last used')}</th>
+              <th className="px-3 py-2.5">{__('Actions')}</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-zinc-100">
+            {tokens.map((tok) => (
+              <tr key={tok.id} className="hover:bg-zinc-50/70">
+                <td className="px-3 py-2.5 font-medium text-zinc-950">{tok.name}</td>
+                <td className="px-3 py-2.5 font-mono text-xs text-zinc-600">{tok.token_prefix}...</td>
+                <td className="px-3 py-2.5">
+                  <AdminBadge tone={tok.revoked_at ? 'neutral' : 'success'}>
+                    {tok.revoked_at ? __('Revoked') : __('Active')}
+                  </AdminBadge>
+                </td>
+                <td className="px-3 py-2.5 text-xs text-zinc-500">
+                  {tok.last_used_at ? tok.last_used_at.slice(0, 19).replace('T', ' ') : __('Never')}
+                </td>
+                <td className="px-3 py-2.5">
+                  {!tok.revoked_at && (
+                    <AdminButton
+                      variant="ghost"
+                      size="sm"
+                      disabled={busy || !csrfToken}
+                      onClick={() => setRevoking(tok)}
+                    >
+                      {__('Revoke')}
+                    </AdminButton>
+                  )}
+                </td>
+              </tr>
+            ))}
+            {!loading && tokens.length === 0 && (
+              <tr>
+                <td colSpan={5} className="p-5 text-center text-sm text-zinc-500">
+                  {__('No API tokens yet.')}
+                </td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </div>
+
+      <ConfirmDialog
+        open={revoking !== null}
+        title={__('Revoke API token?')}
+        description={
+          revoking
+            ? __('Agents using "{{name}}" will immediately lose access.', { name: revoking.name })
+            : ''
+        }
+        confirmLabel={__('Revoke')}
+        busy={busy}
+        onCancel={() => setRevoking(null)}
+        onConfirm={() => void handleRevoke()}
+      />
+    </section>
+  );
+};

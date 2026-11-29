@@ -1,6 +1,7 @@
 pub mod admin_extensions;
 pub mod backup;
 pub mod block_schema;
+pub mod blueprint;
 pub mod builder;
 pub mod builder_blocks;
 pub mod contact;
@@ -17,5 +18,6 @@ pub mod redirects;
 pub mod registry;
 pub mod revisions;
 pub mod richtext;
+pub mod schemas;
 pub mod search;
 pub mod theme;

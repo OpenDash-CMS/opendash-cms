@@ -27,6 +27,7 @@ async fn fixture(db: &SqlitePool) -> SessionContext {
         },
         token_hash: "taxonomy-test-token".to_string(),
         csrf_token: "csrf".to_string(),
+        auth_method: crate::auth::AuthMethod::CookieSession,
     }
 }
 

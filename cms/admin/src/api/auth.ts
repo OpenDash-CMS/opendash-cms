@@ -84,6 +84,51 @@ export async function removeUser(id: number, version: number, csrfToken: string)
   });
 }
 
+export interface AdminApiTokenSummary {
+  id: string;
+  user_id: number;
+  username: string;
+  name: string;
+  token_prefix: string;
+  scopes: string[];
+  last_used_at: string | null;
+  expires_at: string | null;
+  revoked_at: string | null;
+  created_at: string;
+}
+
+export interface CreatedApiTokenResponse extends AdminApiTokenSummary {
+  token: string;
+}
+
+export function listApiTokens(): Promise<{ items: AdminApiTokenSummary[] }> {
+  return requestJson<{ items: AdminApiTokenSummary[] }>('/api/admin/tokens', {
+    defaultErrorMessage: __('Could not load API tokens.'),
+  });
+}
+
+export function createApiToken(
+  name: string,
+  expiresDays: number | null,
+  csrfToken: string,
+): Promise<CreatedApiTokenResponse> {
+  return requestJson<CreatedApiTokenResponse>('/api/admin/tokens', {
+    method: 'POST',
+    contentType: 'application/json',
+    csrfToken,
+    body: JSON.stringify({ name, expires_days: expiresDays }),
+    defaultErrorMessage: __('Could not create API token.'),
+  });
+}
+
+export async function revokeApiToken(id: string, csrfToken: string): Promise<void> {
+  await requestText('/api/admin/tokens/' + encodeURIComponent(id), {
+    method: 'DELETE',
+    csrfToken,
+    defaultErrorMessage: __('Could not revoke API token.'),
+  });
+}
+
 export type { AdminI18nBootstrap, CmsLocaleOption } from '../types.ts';
 
 export function getAdminI18nBootstrap(signal?: AbortSignal): Promise<AdminI18nBootstrap> {

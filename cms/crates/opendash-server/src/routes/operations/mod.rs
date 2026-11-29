@@ -1,9 +1,13 @@
+mod ai_docs;
 mod backup;
+mod blueprint;
 mod diagnostics;
 mod restore_and_maintenance;
 mod types;
 
+pub use ai_docs::router as ai_docs_router;
 pub use backup::*;
+pub use blueprint::router as blueprint_router;
 pub use diagnostics::*;
 pub use restore_and_maintenance::*;
 pub use types::*;

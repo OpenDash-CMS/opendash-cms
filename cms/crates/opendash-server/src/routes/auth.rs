@@ -93,6 +93,9 @@ pub async fn auth_logout(
     headers: HeaderMap,
 ) -> ApiResult<Response> {
     let session = require_session_with_csrf(&headers, &db).await?;
+    if session.auth_method == auth::AuthMethod::BearerToken {
+        return Ok(StatusCode::NO_CONTENT.into_response());
+    }
     auth::delete_session(&db, &session.token_hash).await?;
     let secure_cookie =
         runtime_cfg.is_some_and(|axum::Extension(cfg)| cfg.trusted_origin_is_https());

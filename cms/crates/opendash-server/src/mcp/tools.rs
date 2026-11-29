@@ -1,0 +1,335 @@
+use std::{fs, path::Path};
+
+use opendash_core::schemas::{ai_docs_markdown, schema_json_for_kind};
+use serde_json::{Value, json};
+
+fn text_ok(text: String) -> Value {
+    json!({
+        "content": [{ "type": "text", "text": text }],
+        "isError": false
+    })
+}
+
+fn text_err(text: String) -> Value {
+    json!({
+        "content": [{ "type": "text", "text": text }],
+        "isError": true
+    })
+}
+
+pub fn list_tools_json() -> Value {
+    json!({
+        "tools": [
+            {
+                "name": "docs_get",
+                "description": "Return concise AI-first OpenDash CMS documentation.",
+                "inputSchema": { "type": "object", "properties": {} }
+            },
+            {
+                "name": "schema_get",
+                "description": "Return JSON Schema for theme, block, plugin, or blueprint.",
+                "inputSchema": {
+                    "type": "object",
+                    "required": ["kind"],
+                    "properties": { "kind": { "type": "string", "enum": ["theme", "block", "plugin", "blueprint"] } }
+                }
+            },
+            {
+                "name": "theme_check",
+                "description": "Validate a local folder theme using OpenDash theme validator.",
+                "inputSchema": {
+                    "type": "object",
+                    "required": ["path"],
+                    "properties": { "path": { "type": "string" } }
+                }
+            },
+            {
+                "name": "theme_scaffold",
+                "description": "Create a minimal V1 folder theme under themes/<slug>/.",
+                "inputSchema": {
+                    "type": "object",
+                    "required": ["slug"],
+                    "properties": {
+                        "slug": { "type": "string" },
+                        "name": { "type": "string" },
+                        "overwrite": { "type": "boolean" }
+                    }
+                }
+            },
+            {
+                "name": "site_info",
+                "description": "Fetch live site dashboard summary via OPENDASH_URL + OPENDASH_TOKEN.",
+                "inputSchema": { "type": "object", "properties": {} }
+            },
+            {
+                "name": "blueprint_apply",
+                "description": "Apply a SiteBlueprintV1 JSON payload to the running OpenDash server.",
+                "inputSchema": {
+                    "type": "object",
+                    "required": ["blueprint"],
+                    "properties": {
+                        "blueprint": { "type": "object" },
+                        "dry_run": { "type": "boolean" },
+                        "mode": { "type": "string", "enum": ["upsert", "create_only"] }
+                    }
+                }
+            },
+            {
+                "name": "content_list",
+                "description": "List entries for a content type from the running OpenDash server.",
+                "inputSchema": {
+                    "type": "object",
+                    "required": ["content_type"],
+                    "properties": {
+                        "content_type": { "type": "string" },
+                        "status": { "type": "string" },
+                        "limit": { "type": "integer" },
+                        "offset": { "type": "integer" }
+                    }
+                }
+            },
+            {
+                "name": "content_upsert",
+                "description": "Create or update an entry (with optional fields & builder_blocks) via blueprint_apply.",
+                "inputSchema": {
+                    "type": "object",
+                    "required": ["content_type", "slug", "title"],
+                    "properties": {
+                        "content_type": { "type": "string" },
+                        "slug": { "type": "string" },
+                        "title": { "type": "string" },
+                        "status": { "type": "string", "enum": ["draft", "published"] },
+                        "fields": { "type": "object" },
+                        "builder_blocks": { "type": "array" }
+                    }
+                }
+            },
+            {
+                "name": "diagnostics_get",
+                "description": "Fetch system diagnostics from the running OpenDash server.",
+                "inputSchema": { "type": "object", "properties": {} }
+            }
+        ]
+    })
+}
+
+pub fn call_tool(name: &str, args: &Value) -> Value {
+    match name {
+        "docs_get" => text_ok(ai_docs_markdown().to_string()),
+        "schema_get" => {
+            let kind = args.get("kind").and_then(|v| v.as_str()).unwrap_or("");
+            match schema_json_for_kind(kind) {
+                Some(s) => text_ok(serde_json::to_string_pretty(&s).unwrap_or_default()),
+                None => text_err(format!("Unknown schema kind: {kind}")),
+            }
+        }
+        "theme_check" => {
+            let path = args.get("path").and_then(|v| v.as_str()).unwrap_or("");
+            if path.is_empty() {
+                return text_err("Missing 'path' argument.".into());
+            }
+            match crate::theme::check_theme_path(Path::new(path)) {
+                Ok(summary) => text_ok(serde_json::to_string_pretty(&summary).unwrap_or_default()),
+                Err(err) => text_err(err),
+            }
+        }
+        "theme_scaffold" => run_theme_scaffold(args),
+        "site_info" | "blueprint_apply" | "content_list" | "content_upsert" | "diagnostics_get" => {
+            run_live_http_tool(name, args)
+        }
+        _ => text_err(format!("Unknown tool: {name}")),
+    }
+}
+
+fn run_theme_scaffold(args: &Value) -> Value {
+    let slug = args.get("slug").and_then(|v| v.as_str()).unwrap_or("");
+    if let Err(err) = opendash_core::id::validate_package_id(slug) {
+        return text_err(format!("Invalid theme slug '{slug}': {err}"));
+    }
+    let name = args
+        .get("name")
+        .and_then(|v| v.as_str())
+        .filter(|s| !s.trim().is_empty())
+        .unwrap_or(slug);
+    let overwrite = args
+        .get("overwrite")
+        .and_then(|v| v.as_bool())
+        .unwrap_or(false);
+
+    let themes_dir = crate::paths::SitePaths::from_env()
+        .map(|p| p.themes_dir())
+        .unwrap_or_else(|_| Path::new("themes").to_path_buf());
+    let root = themes_dir.join(slug);
+    if root.exists() && !overwrite {
+        return text_err(format!(
+            "Theme directory {} already exists (pass overwrite: true to replace).",
+            root.display()
+        ));
+    }
+
+    if let Err(err) = fs::create_dir_all(root.join("assets")) {
+        return text_err(format!("Failed to create theme directories: {err}"));
+    }
+
+    let manifest = json!({
+        "manifest_version": 1,
+        "theme_id": slug,
+        "name": name,
+        "version": "1.0.0",
+        "design_tokens": {
+            "colors": { "primary": "#0f766e", "surface": "#ffffff", "ink": "#18181b" },
+            "fonts": { "body": "system-ui, sans-serif", "heading": "system-ui, sans-serif" },
+            "radii": { "md": "0.5rem" }
+        },
+        "templates": [
+            { "kind": "index", "file": "index.html" },
+            { "kind": "page", "file": "index.html" },
+            { "kind": "single", "file": "single.html" }
+        ],
+        "parts": {
+            "header": "header.html",
+            "footer": "footer.html"
+        },
+        "assets": ["assets/style.css"],
+        "styles": [{ "handle": "main", "src": "assets/style.css" }]
+    });
+
+    let files = [
+        (
+            "theme.json",
+            serde_json::to_string_pretty(&manifest).unwrap_or_default(),
+        ),
+        (
+            "index.html",
+            "<main><h1>{{ site.title }}</h1>{{ od_content() }}</main>".to_string(),
+        ),
+        (
+            "single.html",
+            "<main><article><h1>{{ entry.title }}</h1>{{ od_content() }}</article></main>".to_string(),
+        ),
+        (
+            "header.html",
+            "<header><a href=\"/\">{{ site.title }}</a></header>".to_string(),
+        ),
+        (
+            "footer.html",
+            "<footer><p>&copy; {{ site.current_year }} {{ site.title }}</p></footer>".to_string(),
+        ),
+        (
+            "assets/style.css",
+            "body { font-family: var(--od-font-body, system-ui); color: var(--od-color-ink, #18181b); }\n".to_string(),
+        ),
+    ];
+
+    for (rel, body) in files {
+        if let Err(err) = fs::write(root.join(rel), body) {
+            return text_err(format!("Failed writing {rel}: {err}"));
+        }
+    }
+
+    text_ok(format!("Scaffolded theme '{slug}' at {}", root.display()))
+}
+
+fn run_live_http_tool(name: &str, args: &Value) -> Value {
+    let base_url = std::env::var("OPENDASH_URL")
+        .ok()
+        .filter(|s| !s.trim().is_empty())
+        .unwrap_or_else(|| "http://127.0.0.1:3000".to_string());
+    let Ok(token) = std::env::var("OPENDASH_TOKEN").map(|s| s.trim().to_string()) else {
+        return text_err(
+            "Missing OPENDASH_TOKEN env var. Mint a token with `opendash token create --name mcp` and set OPENDASH_TOKEN."
+                .into(),
+        );
+    };
+    if token.is_empty() {
+        return text_err("OPENDASH_TOKEN is empty.".into());
+    }
+
+    let rt = match tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()
+    {
+        Ok(rt) => rt,
+        Err(err) => return text_err(format!("Async runtime error: {err}")),
+    };
+
+    let base = base_url.trim_end_matches('/').to_string();
+    rt.block_on(async move {
+        let client = reqwest::Client::new();
+        let resp = match name {
+            "site_info" => {
+                client
+                    .get(format!("{base}/api/admin/dashboard"))
+                    .bearer_auth(&token)
+                    .send()
+                    .await
+            }
+            "diagnostics_get" => {
+                client
+                    .get(format!("{base}/api/admin/system/diagnostics"))
+                    .bearer_auth(&token)
+                    .send()
+                    .await
+            }
+            "blueprint_apply" => {
+                let dry_run = args
+                    .get("dry_run")
+                    .and_then(|v| v.as_bool())
+                    .unwrap_or(false);
+                let mode = args
+                    .get("mode")
+                    .and_then(|v| v.as_str())
+                    .unwrap_or("upsert");
+                let bp = args.get("blueprint").cloned().unwrap_or_else(|| json!({}));
+                client
+                    .post(format!(
+                        "{base}/api/admin/blueprint/apply?dry_run={dry_run}&mode={mode}"
+                    ))
+                    .bearer_auth(&token)
+                    .json(&bp)
+                    .send()
+                    .await
+            }
+            "content_list" => {
+                let ct = args
+                    .get("content_type")
+                    .and_then(|v| v.as_str())
+                    .unwrap_or("post");
+                let limit = args.get("limit").and_then(|v| v.as_i64()).unwrap_or(20);
+                let offset = args.get("offset").and_then(|v| v.as_i64()).unwrap_or(0);
+                let mut url =
+                    format!("{base}/api/admin/entries/{ct}?limit={limit}&offset={offset}");
+                if let Some(status) = args.get("status").and_then(|v| v.as_str()) {
+                    url.push_str(&format!("&status={status}"));
+                }
+                client.get(url).bearer_auth(&token).send().await
+            }
+            "content_upsert" => {
+                let bp = json!({
+                    "blueprint_version": 1,
+                    "entries": [args]
+                });
+                client
+                    .post(format!("{base}/api/admin/blueprint/apply?mode=upsert"))
+                    .bearer_auth(&token)
+                    .json(&bp)
+                    .send()
+                    .await
+            }
+            _ => return text_err(format!("Unsupported HTTP tool: {name}")),
+        };
+
+        match resp {
+            Ok(r) => {
+                let status = r.status();
+                let body = r.text().await.unwrap_or_default();
+                if status.is_success() {
+                    text_ok(body)
+                } else {
+                    text_err(format!("HTTP {status}: {body}"))
+                }
+            }
+            Err(err) => text_err(format!("HTTP request to {base} failed: {err}")),
+        }
+    })
+}

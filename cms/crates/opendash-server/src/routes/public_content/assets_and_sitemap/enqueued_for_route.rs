@@ -9,6 +9,36 @@ pub(crate) fn enqueued_for_route(
     })
 }
 
+pub(crate) fn apply_design_tokens_override(
+    enqueued: &mut ResolvedEnqueuedAssets,
+    active: Option<&theme_storage::ActiveTheme>,
+    site_options: &std::collections::BTreeMap<String, serde_json::Value>,
+) {
+    let Some(raw_override) = site_options.get("_design_tokens_override") else {
+        return;
+    };
+    let Ok(override_tokens) =
+        serde_json::from_value::<opendash_core::theme::ThemeDesignTokens>(raw_override.clone())
+    else {
+        return;
+    };
+    if override_tokens.validate().is_err() {
+        return;
+    }
+    let merged = active
+        .and_then(|a| a.manifest.design_tokens.as_ref())
+        .map_or_else(
+            || override_tokens.clone(),
+            |base| base.merge(&override_tokens),
+        );
+    enqueued
+        .head_styles
+        .retain(|s| !s.starts_with("<style id=\"od-theme-tokens\">"));
+    if let Some(tag) = merged.to_style_tag() {
+        enqueued.head_styles.push(tag);
+    }
+}
+
 /// A missing or withdrawn Reading Page renders only a non-entry context. The
 /// status and robots header remain authoritative even if an Index template
 /// supplies the visual shell.
