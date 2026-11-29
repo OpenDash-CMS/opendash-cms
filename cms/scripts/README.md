@@ -79,3 +79,5 @@ node cms/scripts/check-i18n.mjs --strict
 node cms/scripts/codegraph-index-docs.mjs --list-sources
 python -m unittest cms/scripts/test_dev_launcher.py
 ```
+
+- [`studio_ux_polish_e2e.py`](studio_ux_polish_e2e.py) — Package 3 Chrome acceptance: stable opaque preview swaps/CSP/scroll, runtime rebind, sidebar/viewport, one-step patterns/two sources, combined menu save/drag, theme metadata, revision guards and dry-run items. Disposable site only.

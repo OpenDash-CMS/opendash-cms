@@ -40,7 +40,7 @@ export const ThemeRevisionActions: React.FC<ThemeRevisionActionsProps> = ({
     if (!csrfToken || deleting) return;
     setDeleting(true);
     try {
-      await deleteThemeRevision(revision.revision_id, selectionVersion, csrfToken, deleteFiles);
+      await deleteThemeRevision(revision.theme_id, revision.revision_id, selectionVersion, csrfToken, deleteFiles);
       setConfirmOpen(false);
       onDeleted(revision.revision_id);
     } catch (err) {

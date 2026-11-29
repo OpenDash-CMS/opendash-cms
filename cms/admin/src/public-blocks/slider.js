@@ -111,18 +111,18 @@ function setupSlider(root, reduced, signal) {
     syncUi(best);
   };
 
-  if ("onscrollend" in track) track.addEventListener("scrollend", inferNearest);
+  if ("onscrollend" in track) track.addEventListener("scrollend", inferNearest, { signal });
   else {
     track.addEventListener("scroll", () => {
       clearTimeout(scrollT);
       scrollT = setTimeout(inferNearest, 120);
-    });
+    }, { signal });
   }
 
-  prevBtn?.addEventListener("click", () => goTo(cur - 1, false));
-  nextBtn?.addEventListener("click", () => goTo(cur + 1, false));
+  prevBtn?.addEventListener("click", () => goTo(cur - 1, false), { signal });
+  nextBtn?.addEventListener("click", () => goTo(cur + 1, false), { signal });
   dots.forEach((dot) =>
-    dot.addEventListener("click", () => goTo(parseInt(ga(dot, "data-od-slide-to") || "0", 10) || 0, true))
+    dot.addEventListener("click", () => goTo(parseInt(ga(dot, "data-od-slide-to") || "0", 10) || 0, true), { signal })
   );
 
   const stopAuto = () => {
@@ -140,7 +140,7 @@ function setupSlider(root, reduced, signal) {
   };
   const startAuto = () => {
     stopAuto();
-    if (autoSec <= 0 || paused || document.hidden) return;
+    if (signal?.aborted || root.isConnected === false || autoSec <= 0 || paused || document.hidden) return;
     autoT = setInterval(() => goTo(!isLoop && cur >= slides.length - 1 ? 0 : cur + 1, false), autoSec * 1000);
   };
 
@@ -151,14 +151,14 @@ function setupSlider(root, reduced, signal) {
       syncToggle();
       if (paused) stopAuto();
       else startAuto();
-    });
+    }, { signal });
   }
   if (autoSec > 0) {
-    root.addEventListener("mouseenter", stopAuto);
-    root.addEventListener("mouseleave", startAuto);
-    root.addEventListener("focusin", stopAuto);
+    root.addEventListener("mouseenter", stopAuto, { signal });
+    root.addEventListener("mouseleave", startAuto, { signal });
+    root.addEventListener("focusin", stopAuto, { signal });
     root.addEventListener("focusout", () =>
-      setTimeout(() => !root.contains(document.activeElement) && startAuto(), 0)
+      setTimeout(() => !root.contains(document.activeElement) && startAuto(), 0), { signal }
     );
     document.addEventListener("visibilitychange", () => (document.hidden ? stopAuto() : startAuto()), { signal });
     startAuto();

@@ -11,7 +11,7 @@ function boot() {
   const signal = lifecycle.signal;
   initTabs(signal);
   initSliders(signal);
-  initGalleries();
+  initGalleries(signal);
   initShare(signal);
   initPopups(signal);
 }

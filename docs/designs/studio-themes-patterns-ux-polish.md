@@ -195,3 +195,6 @@
 - Theo chỉ thị repo, viết regression tests cùng slice nhưng chỉ chạy test/build khi hoàn tất S04; giữa S01–S03 chỉ Tầng 0. Spec giữ Approved đến Owner chốt merge.
 
 - Preview bridge được tách vào `previewFrameBridge.ts` để giữ component dưới trần LOC; hash vẫn kiểm chứng bằng test Studio. `__odBlocksInit` trước đây là boolean, nay là hàm rebind có AbortController dọn listener/timer cũ; preview chỉ nạp đúng public blocks runtime đã tin cậy để block mới chèn hoạt động mà không reload iframe.
+
+- Một nút Lưu chung gọi menu writer trước, rồi slot writer hiện hữu; không biến hai endpoint thành một transaction mới. Nếu menu gặp 401/412, giữ menu và slot drafts, không tiếp tục ghi các phần khác.
+- Bật Browse links trên Mode 1 tĩnh chuyển iframe sang opaque script-enabled bridge; mặc định static vẫn sandbox không script. Modal Pattern giữ tab đang chọn khi catalog theme refresh.

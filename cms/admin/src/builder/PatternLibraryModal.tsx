@@ -8,6 +8,7 @@ import type { BuilderDocument } from './document.ts';
 
 interface Props {
   allowSynced?: boolean;
+  themeRevision?: number;
   onClose: () => void;
   onInsert: (document: BuilderDocument, title: string) => boolean;
   onApiError: (error: unknown, fallback: string) => void;
@@ -15,7 +16,7 @@ interface Props {
 
 /** Theme Library is a read-only source. Only the parent's explicit insertion
  * handler is allowed to change the unsaved Builder document. */
-export function PatternLibraryModal({ onClose, onInsert, onApiError, allowSynced = false }: Props) {
+export function PatternLibraryModal({ onClose, onInsert, onApiError, allowSynced = false, themeRevision = 0 }: Props) {
   const { __ } = useI18n();
   const [tab, setTab] = useState<'theme' | 'synced'>('theme');
   const [category, setCategory] = useState('all');
@@ -62,7 +63,7 @@ export function PatternLibraryModal({ onClose, onInsert, onApiError, allowSynced
       })
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
-  }, [category, query]);
+  }, [category, query, themeRevision]);
 
   const insert = async (item: ThemePatternItem) => {
     if (inserting) return;

@@ -508,7 +508,7 @@ export function BuilderEditorCore({
 
       {showPatternLibrary && (
         <PatternLibraryModal allowSynced={contextTarget?.kind === 'entry_body'}
-          key={themeRevision}
+          themeRevision={themeRevision}
           onClose={() => setShowPatternLibrary(false)}
           onInsert={(source, title) => insertThemePattern(
             source, title, builderView === 'add' && addTargetParentId === null,

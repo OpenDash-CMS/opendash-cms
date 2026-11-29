@@ -117,7 +117,7 @@ export const StudioPreviewPane: React.FC<StudioPreviewPaneProps> = ({
           <BuilderPreviewFrame
             html={previewHtml}
             viewport={viewport}
-            interactive={isMode2 || Boolean(panel === 'templates' && selectedTarget && templateEditingEnabled)}
+            interactive={browseLinks || isMode2 || Boolean(panel === 'templates' && selectedTarget && templateEditingEnabled)}
             selectedId={activeSelectedId}
             document={activeDoc}
             browseLinks={browseLinks}

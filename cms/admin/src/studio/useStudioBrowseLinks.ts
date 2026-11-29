@@ -13,7 +13,9 @@ export function useStudioBrowseLinks({ onNavigateHash, onMessage, scope }: {
     if (!url) { onMessage(__("This link is outside the website.")); return; }
     if (url.pathname === '/') { onNavigateHash('#/studio/templates/index'); return; }
     const request = ++seq.current;
-    const query = decodeURIComponent(url.pathname.split('/').filter(Boolean).pop() ?? '');
+    let query: string;
+    try { query = decodeURIComponent(url.pathname.split('/').filter(Boolean).pop() ?? ''); }
+    catch { onMessage(__('No editable content was found for this link.')); return; }
     try {
       const types = await listContentTypes();
       for (const type of types) {

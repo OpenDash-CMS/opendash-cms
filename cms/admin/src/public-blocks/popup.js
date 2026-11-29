@@ -67,7 +67,7 @@ export function initPopups(signal) {
         e.preventDefault();
         closePopup(dlg);
       }
-    });
+    }, { signal });
     dlg.addEventListener("close", () => {
       delete dlg.dataset.closing;
       qsa(dlg, "video, audio").forEach((m) => m.pause?.());
@@ -75,17 +75,17 @@ export function initPopups(signal) {
       dlg.__odTrigger = null;
       setExp(trig, false);
       focusNoScroll(trig);
-    });
+    }, { signal });
     dlg.addEventListener("pointerdown", (e) => {
       downOut = ga(dlg, A_BACK) === "true" && outsideRect(surfRect(), e.clientX, e.clientY);
-    });
+    }, { signal });
     dlg.addEventListener("pointerup", (e) => {
       if (!downOut) return;
       downOut = false;
       if (ga(dlg, A_BACK) === "true" && outsideRect(surfRect(), e.clientX, e.clientY)) {
         closePopup(dlg);
       }
-    });
+    }, { signal });
   });
 
   qsa(document, `[${A_TRIG}], a[href]`).forEach((el) => {
