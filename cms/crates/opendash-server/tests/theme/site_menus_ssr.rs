@@ -1,10 +1,10 @@
 use std::{
     fs,
-    io::Write,
+    io::{Read, Write},
     net::TcpListener,
     path::PathBuf,
     process::{Child, Command, Stdio},
-    time::{Duration, SystemTime, UNIX_EPOCH},
+    time::{Duration, Instant, SystemTime, UNIX_EPOCH},
 };
 
 use reqwest::Client;
@@ -34,19 +34,32 @@ async fn spawn_server_at(site_root: PathBuf, cleanup_on_drop: bool) -> TestServe
     let port = listener.local_addr().unwrap().port();
     drop(listener);
     fs::create_dir_all(&site_root).unwrap();
+    // macOS temp_dir() may use /var, a symlink rejected by runtime path guards.
+    let site_root = fs::canonicalize(site_root).expect("canonical test site root");
 
     let bin = env!("CARGO_BIN_EXE_opendash");
-    let child = Command::new(bin)
+    let mut child = Command::new(bin)
         .env("OPENDASH_SITE_ROOT", &site_root)
         .env("OPENDASH_PORT", port.to_string())
         .stdout(Stdio::null())
-        .stderr(Stdio::null())
+        .stderr(Stdio::piped())
         .spawn()
         .expect("spawn opendash server");
 
     let base_url = format!("http://127.0.0.1:{port}");
-    let client = Client::new();
-    for _ in 0..50 {
+    let client = Client::builder()
+        .timeout(Duration::from_secs(1))
+        .build()
+        .unwrap();
+    let deadline = Instant::now() + Duration::from_secs(10);
+    while Instant::now() < deadline {
+        if let Some(status) = child.try_wait().expect("check server status") {
+            let mut log = String::new();
+            if let Some(stderr) = child.stderr.as_mut() {
+                let _ = stderr.read_to_string(&mut log);
+            }
+            panic!("test server exited {status}: {log}");
+        }
         if let Ok(resp) = client.get(format!("{base_url}/api/health")).send().await
             && resp.status().is_success()
         {
@@ -59,6 +72,8 @@ async fn spawn_server_at(site_root: PathBuf, cleanup_on_drop: bool) -> TestServe
         }
         tokio::time::sleep(Duration::from_millis(50)).await;
     }
+    let _ = child.kill();
+    let _ = child.wait();
     panic!("server did not become healthy at {base_url}");
 }
 

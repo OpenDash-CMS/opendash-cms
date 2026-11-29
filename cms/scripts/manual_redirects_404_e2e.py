@@ -232,7 +232,7 @@ def run(binary: pathlib.Path, artifacts: pathlib.Path, checks: list[str]) -> dic
                     expect(page.locator("tr", has_text="/missing-e2e-2")).to_have_count(0, timeout=15000)
 
                     page.get_by_test_id("not-found-clear-btn").click()
-                    page.get_by_role("button", name="Clear all 404 logs").click()
+                    page.get_by_role("menuitem", name="Clear all 404 logs").click()
                     from e2e_helpers import confirm_dialog
                     confirm_dialog(page)
                     expect(page.locator("tr", has_text="/missing-e2e-3")).to_have_count(0, timeout=15000)

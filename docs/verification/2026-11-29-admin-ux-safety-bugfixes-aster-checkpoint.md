@@ -1,6 +1,8 @@
 # Gói 1 Admin UX — Aster checkpoint, 2026-11-29
 
-**Status:** INCOMPLETE — Circuit Breaker sau 2 lượt E2E thất bại; không đủ điều kiện merge.
+**Status:** PASS trên feature branch — Tầng 1 và 7/7 Chrome E2E; chờ Owner duyệt merge ở Bước 7.
+
+Owner đã cho phép tiếp tục sau Circuit Breaker trong chat ngày 2026-11-29 ("tiếp tục đi").
 
 ## Source và môi trường
 
@@ -29,33 +31,35 @@
 | `test:fields` | 13/13 PASS, gồm slug Việt/leading digit, menu subtree và timestamp dirty/unique key regressions |
 | `test:media-preview` | 4/4 PASS |
 | `test-studio-ux.mjs` | 14/14 PASS |
-| `run-tests.py --changed` | FAIL, exit 101: 784 passed / 1 failed / 1 ignored, 11 suites; automatically escalated to full workspace |
+| `run-tests.py --changed` | PASS sau tiếp tục: 785 passed / 0 failed / 1 ignored, 13 suites; toàn workspace |
 | `git diff --check` | PASS |
 
-## Chrome E2E — lượt cuối: 5/7 PASS
+## Chrome E2E — kết quả mới nhất theo từng suite: 7/7 PASS
 
 | Script | Kết quả | Bằng chứng / lỗi còn mở |
 | --- | --- | --- |
 | `admin_sidebar_ia_e2e.py` | PASS | 8 checks, gồm setup health, nhãn auth, hiện/ẩn mật khẩu, sidebar/RBAC/mobile, không có page error |
-| `revisions_autosave_e2e.py` | FAIL | CUJ-1 Single Edit diff/snapshot/restore qua; sau đó timeout chờ nút `Empty section` khi thêm block trong Studio |
-| `manual_redirects_404_e2e.py` | FAIL | CRUD và CSV dry-run/commit/BOM export qua; timeout vì script tìm role `button` cho `Clear all 404 logs`, trong source hiện tại phần tử có role `menuitem` |
+| `revisions_autosave_e2e.py` | PASS | 7 checks: diff/restore Editor & Studio, pattern/ACL, 401 draft recovery, missing media, trashed guard, VI/mobile; selector thêm Section dùng `data-block-id="core/section"` |
+| `manual_redirects_404_e2e.py` | PASS | 7 checks: CRUD, CSV, 404 delete/clear, 412 rebase, 401 recovery, VI/mobile và Editor RBAC; dùng đúng role `menuitem` |
 | `entry_lifecycle_bulk_actions_e2e.py` | PASS | 7 checks: publication gate, taxonomy isolation, RBAC, 412 retry, network-drop reconciliation, VI/mobile |
 | `entry_lifecycle_quick_edit_e2e.py` | PASS | 6 checks: publication/date/taxonomy, 412, 401 isolation, Trash và VI/mobile |
 | `entry_lifecycle_trash_e2e.py` | PASS | 8 checks: Trash/Restore, Studio blocked state, dormant CPT purge, plugin confirmation, RBAC/mobile |
 | `acf_content_structure_e2e.py` | PASS | Migration budget, CPT/field group/term/options-page/multilingual/RBAC |
 
-Lượt đầu có 2/7 PASS. Các lỗi đã xử lý giữa hai lượt: CSV modal giữ lại selector cũ; reload App sau API login; cập nhật fixture CPT/field-group và Builder AST recursive `blocks` theo baseline mới. Lượt hai vẫn có 2 lỗi nên dừng theo [AGENTS.md](../../AGENTS.md) §2. Không chạy lượt thứ ba.
+Lượt đầu có 2/7 PASS. Các lỗi đã xử lý giữa hai lượt: CSV modal giữ lại selector cũ; reload App sau API login; cập nhật fixture CPT/field-group và Builder AST recursive `blocks` theo baseline mới. Lượt hai vẫn có 2 lỗi nên dừng theo [AGENTS.md](../../AGENTS.md) §2. Sau khi Owner cho phép tiếp tục, chỉ chạy lại hai suite lỗi; cả hai PASS. Năm suite trước đó PASS trên cùng production source, không bị các thay đổi fixture tác động.
 
-Raw logs, receipts và screenshots ở `/tmp/aster-admin-ux-e2e/`; Rust log ở `/tmp/aster-rust-tests.log`. Không commit dữ liệu site runtime, DB hay credentials.
+Raw logs/receipts ban đầu ở `/tmp/aster-admin-ux-e2e/`; hai suite chạy lại ở `/tmp/aster-resume-e2e/`. Rust đầy đủ sau tiếp tục: `/tmp/aster-resume-rust-full.log`. Không commit dữ liệu site runtime, DB hay credentials.
 
 ## Review, drift và giới hạn
 
 - Fresh implementation review đã phát hiện và sửa các vấn đề timestamp merge khi save đang chạy, Publish → Draft CTA, conditional required validation, SyntheticEvent sau await, Contact raw options/dirty state, image replacement và Create Menu dirty state.
-- Rust failure: `site_menus_ssr::site_menus_ssr_slug_update_draft_hide_and_theme_switch_restart`, `cms/crates/opendash-server/tests/theme/site_menus_ssr.rs:62`: server did not become healthy. Chưa chạy lại và chưa kết luận đây là lỗi timing hay regression; cần điều tra độc lập sau khi Owner cho phép tiếp tục. Test ignored yêu cầu binary legacy `OPENDASH_STARTER_V100_BIN`.
-- [Drift report](../../.agents/research/2026-11-29-admin-ux-safety-bugfixes-drift-report.md): ba Major về cổng kiểm chứng (hai E2E và một Rust) còn mở. Không công bố `Verified` và không merge.
+- Lượt Rust ban đầu: `site_menus_ssr::site_menus_ssr_slug_update_draft_hide_and_theme_switch_restart` timeout chờ healthy. Fixture hiện canonicalize thư mục tạm macOS, đọc stderr nếu process thoát sớm, giới hạn từng HTTP request 1s, chờ readiness tối đa 10s và kill/wait child khi timeout. Không đổi kiểm tra đường dẫn an toàn của runtime.
+- Lượt Cargo chẩn đoán trực tiếp đã bộc lộ `/var` symlink và làm nhiều fixture khác lỗi do không qua canonical TMPDIR của runner; không dùng lượt đó làm bằng chứng Tầng 1. Lượt chuẩn cuối dùng `run-tests.py --changed`, canonical TMPDIR và 4 test threads, PASS toàn workspace. Không khẳng định symlink là nguyên nhân duy nhất của timeout lịch sử.
+- Một test ignored vẫn yêu cầu binary legacy `OPENDASH_STARTER_V100_BIN`; không bỏ qua thêm test nào để đạt PASS.
+- [Drift report](../../.agents/research/2026-11-29-admin-ux-safety-bugfixes-drift-report.md): 0 Blocker / 0 Major còn mở sau tiếp tục.
 - `SITEMAP.md` giữ `Approved`; chưa làm Bước 7, chưa xóa branch/worktree/target.
 - Gói 2–4 chưa triển khai. Sau khi Gói 1 merge, Gói 2 / Gói 4 cần dùng migration `0067` / `0068` và đối chiếu Dashboard widgets / plugin uninstall đã có trên main.
 
 ## Bàn giao tiếp theo
 
-Owner cần cho phép tiếp tục sau Circuit Breaker. Phạm vi tiếp tục: cập nhật selector thêm block Studio và role `menuitem` của menu xóa 404, kiểm chứng hành vi thay vì bỏ assertion, chạy lại hai suite E2E lỗi và điều tra/chạy lại Rust `site_menus_ssr`, rồi hoàn tất drift gate và chuyển Feature PR ra khỏi Draft. Không yêu cầu Owner duyệt merge khi các kiểm chứng này chưa xanh.
+Owner duyệt hướng merge của Feature PR #639. Sau khi được chốt mới thực hiện Bước 7: sync main lần cuối nếu cần, xác nhận conflict/checks, merge, cập nhật catalog/evidence/index và dọn worktree/target. Không merge trong lượt tiếp tục kiểm chứng này.

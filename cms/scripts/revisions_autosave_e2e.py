@@ -374,11 +374,11 @@ def run(binary: pathlib.Path, artifacts: pathlib.Path, checks: list[str]) -> dic
                     page.get_by_test_id("revision-restore-btn").click()
                     expect(modal).to_be_hidden( timeout=15000)
 
-                    # Dirty Studio via "Add block" -> "Empty section", leave via hash (`mayLeave`)
+                    # Insert a Section using its stable block ID, then exercise dirty hash navigation.
                     page.get_by_test_id("studio-mode2-sidebar").get_by_role(
                         "button", name=re.compile(r"Add block")
                     ).click()
-                    page.get_by_role("button", name=re.compile(r"Empty section")).click()
+                    page.locator('button[data-block-id="core/section"]').click()
                     expect(page.get_by_test_id("studio-dirty-badge")).to_be_visible(timeout=10000)
                     verify_leave = accept_next_confirm(page)
                     page.evaluate("window.location.hash = '#/posts'")
