@@ -73,7 +73,10 @@ pub fn parse_cron_schedule(expr: &str) -> Result<CronSchedule, &'static str> {
         return parse_cron_schedule("0 0 * * *");
     }
     if let Some(rest) = trimmed.strip_prefix("@every ") {
-        let mins_str = rest.trim().strip_suffix('m').ok_or("Expected @every <N>m")?;
+        let mins_str = rest
+            .trim()
+            .strip_suffix('m')
+            .ok_or("Expected @every <N>m")?;
         let mins: u32 = mins_str.parse().map_err(|_| "Invalid @every minutes")?;
         if !(1..=1440).contains(&mins) {
             return Err("@every minutes must be 1..=1440");

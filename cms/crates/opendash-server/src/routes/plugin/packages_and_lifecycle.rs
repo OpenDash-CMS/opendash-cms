@@ -201,9 +201,14 @@ pub async fn plugin_enable(
                 .into_iter()
                 .find(|f| f.slug == id || f.manifest.as_ref().is_some_and(|m| m.id == id));
             if let Some(folder) = found {
-                crate::storage::plugin::activate_folder_plugin(&db, &plugins_root, &folder.slug, true)
-                    .await
-                    .map_err(ApiError::unprocessable)?;
+                crate::storage::plugin::activate_folder_plugin(
+                    &db,
+                    &plugins_root,
+                    &folder.slug,
+                    true,
+                )
+                .await
+                .map_err(ApiError::unprocessable)?;
                 plugins.invalidate_cache().await;
                 1
             } else {
@@ -292,11 +297,12 @@ pub async fn plugin_delete(
     require_admin_with_csrf(&headers, &db).await?;
     let plugins_root = coordinator.paths().site_root().join("plugins");
     let secrets_dir = coordinator.paths().secrets_dir();
-    let folder_slug: Option<String> = sqlx::query_scalar("SELECT provenance_json FROM plugins WHERE id = ?")
-        .bind(&id)
-        .fetch_optional(&db)
-        .await?
-        .and_then(|p: String| crate::storage::plugin::parse_folder_provenance(&p));
+    let folder_slug: Option<String> =
+        sqlx::query_scalar("SELECT provenance_json FROM plugins WHERE id = ?")
+            .bind(&id)
+            .fetch_optional(&db)
+            .await?
+            .and_then(|p: String| crate::storage::plugin::parse_folder_provenance(&p));
     let expected_cas = parse_required_cas_if_match(&headers)?;
     let res = crate::storage::plugin::uninstall_plugin(
         &db,

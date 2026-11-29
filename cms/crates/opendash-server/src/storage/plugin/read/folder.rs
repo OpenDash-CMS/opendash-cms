@@ -216,7 +216,7 @@ pub async fn activate_folder_plugin(
         } else {
             (
                 opendash_core::registry::ProviderStatus::ProviderInactive,
-                "provider_inactive",
+                "inactive",
             )
         };
         crate::storage::content::sync_plugin_cnt_declarations_in_tx(
@@ -358,5 +358,9 @@ pub fn folder_plugin_digest(plugins_root: &Path, slug: &str) -> Result<String, S
     let mut hasher = Sha256::new();
     hasher.update(&manifest_bytes);
     hasher.update(&entry_bytes);
-    Ok(hasher.finalize().iter().map(|b| format!("{b:02x}")).collect())
+    Ok(hasher
+        .finalize()
+        .iter()
+        .map(|b| format!("{b:02x}"))
+        .collect())
 }

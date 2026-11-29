@@ -650,12 +650,24 @@ impl PluginManager {
             })?;
 
             let wasm_blob = crate::plugin::manager::folder_exec::resolve_plugin_executable(
-                &self.plugins_root, wasm_blob, &manifest_json, revision_digest_opt.as_deref(),
+                &self.plugins_root,
+                wasm_blob,
+                &manifest_json,
+                revision_digest_opt.as_deref(),
             )
-            .map_err(|err| (StatusCode::CONFLICT, PluginRunResponse {
-                success: false, data: None, error: Some(err),
-                code: Some("corrupt_revision".into()), correlation_id: correlation_id.clone(), confirmation: None,
-            }))?;
+            .map_err(|err| {
+                (
+                    StatusCode::CONFLICT,
+                    PluginRunResponse {
+                        success: false,
+                        data: None,
+                        error: Some(err),
+                        code: Some("corrupt_revision".into()),
+                        correlation_id: correlation_id.clone(),
+                        confirmation: None,
+                    },
+                )
+            })?;
             (wasm_blob, manifest, revision_generation)
         };
 

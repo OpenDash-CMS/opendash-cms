@@ -4,6 +4,7 @@ import React, { useEffect, useState } from 'react';
 import { ApiClientError } from '../../api/client.ts';
 import { getDashboard, type DashboardCounts } from '../../api/dashboard.ts';
 import { AdminAlert, AdminButton } from '../../components/AdminPrimitives.tsx';
+import { DashboardWidgetsSection } from './DashboardWidgetsSection.tsx';
 
 interface DashboardPageProps {
   onApiError: (error: unknown, fallback: string) => void;
@@ -91,6 +92,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onApiError }) => {
           </article>
         ))}
       </div>
+      <DashboardWidgetsSection retryVersion={retryVersion} />
     </section>
   );
 };
