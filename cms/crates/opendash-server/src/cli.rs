@@ -1,0 +1,142 @@
+use std::ffi::OsString;
+
+use crate::{
+    auth::generate_random_token,
+    paths::SitePaths,
+    routes::auth_tokens::generate_pat_secret,
+    storage::{
+        api_tokens::{
+            MAX_ACTIVE_TOKENS_PER_USER, count_active_tokens_for_user, create_api_token,
+            find_admin_user_for_token_cli,
+        },
+        init_db,
+    },
+};
+
+fn flag_value(args: &[OsString], flag: &str) -> Option<String> {
+    args.windows(2)
+        .find(|w| w[0] == flag)
+        .and_then(|w| w[1].to_str())
+        .map(ToString::to_string)
+}
+
+fn has_flag(args: &[OsString], flag: &str) -> bool {
+    args.iter().any(|a| a == flag)
+}
+
+/// Dispatches Phase 2 subcommands (`token ...`). Returns `Some(exit_code)` when handled.
+pub fn try_run_subcommand(args: &[OsString]) -> Option<i32> {
+    let first = args.first()?.to_str()?;
+    match first {
+        "token" => Some(run_token_subcommand(&args[1..])),
+        _ => None,
+    }
+}
+
+fn run_token_subcommand(args: &[OsString]) -> i32 {
+    let sub = args.first().and_then(|s| s.to_str()).unwrap_or("");
+    if sub != "create" {
+        eprintln!(
+            "Usage: opendash token create [--user <username>] --name <name> [--expires-days <1..365>] [--json]"
+        );
+        return 1;
+    }
+
+    let name = match flag_value(args, "--name") {
+        Some(n) if !n.trim().is_empty() && n.trim().len() <= 80 => n.trim().to_string(),
+        _ => {
+            eprintln!("Error: --name <1..80 chars> is required.");
+            return 1;
+        }
+    };
+    let username = flag_value(args, "--user");
+    let expires_days = match flag_value(args, "--expires-days") {
+        Some(raw) => match raw.parse::<i64>() {
+            Ok(d) if (1..=365).contains(&d) => Some(d),
+            _ => {
+                eprintln!("Error: --expires-days must be between 1 and 365.");
+                return 1;
+            }
+        },
+        None => None,
+    };
+    let as_json = has_flag(args, "--json");
+
+    let rt = match tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()
+    {
+        Ok(rt) => rt,
+        Err(err) => {
+            eprintln!("Runtime init failed: {err}");
+            return 1;
+        }
+    };
+
+    rt.block_on(async move {
+        let paths = match SitePaths::from_env() {
+            Ok(p) => p,
+            Err(err) => {
+                eprintln!("SitePaths error: {err}");
+                return 1;
+            }
+        };
+        let db = match init_db(paths.db_path()).await {
+            Ok(pool) => pool,
+            Err(err) => {
+                eprintln!("Database init failed: {err}");
+                return 1;
+            }
+        };
+
+        let (user_id, resolved_username) =
+            match find_admin_user_for_token_cli(&db, username.as_deref()).await {
+                Ok(u) => u,
+                Err(err) => {
+                    eprintln!("Error: {}", err.1);
+                    return 1;
+                }
+            };
+
+        match count_active_tokens_for_user(&db, user_id).await {
+            Ok(c) if c >= MAX_ACTIVE_TOKENS_PER_USER => {
+                eprintln!("Error: user '{resolved_username}' already has {c} active tokens.");
+                return 1;
+            }
+            Err(err) => {
+                eprintln!("Error: {}", err.1);
+                return 1;
+            }
+            _ => {}
+        }
+
+        let id = format!("tok_{}", &generate_random_token()[..24]);
+        let (token, prefix, hash) = generate_pat_secret();
+        match create_api_token(&db, &id, user_id, &name, &prefix, &hash, expires_days).await {
+            Ok(summary) => {
+                if as_json {
+                    println!(
+                        "{}",
+                        serde_json::json!({
+                            "ok": true,
+                            "id": summary.id,
+                            "username": summary.username,
+                            "name": summary.name,
+                            "token_prefix": summary.token_prefix,
+                            "expires_at": summary.expires_at,
+                            "token": token
+                        })
+                    );
+                } else {
+                    println!("Created API token for '{resolved_username}' ({name}):");
+                    println!("{token}");
+                }
+                0
+            }
+            Err(err) => {
+                eprintln!("Error: {}", err.1);
+                1
+            }
+        }
+    })
+}

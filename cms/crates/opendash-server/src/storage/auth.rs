@@ -439,6 +439,7 @@ pub async fn load_session_by_token_hash(
                 },
                 csrf_token,
                 token_hash: token_hash.to_string(),
+                auth_method: crate::auth::AuthMethod::CookieSession,
             })
         }),
     )

@@ -6,6 +6,7 @@ import {
 } from '../../api/auth.ts';
 import { ApiClientError } from '../../api/client.ts';
 import { AdminAlert, AdminBadge, AdminButton } from '../../components/AdminPrimitives.tsx';
+import { ApiTokensPanel } from './ApiTokensPanel.tsx';
 
 interface UsersPanelProps {
   mode?: 'list' | 'new';
@@ -264,6 +265,7 @@ export const UsersPanel: React.FC<UsersPanelProps> = ({
         <label className="flex flex-col gap-1 text-xs font-medium text-zinc-700"><span>{__("New password")}</span><input ref={resetInputRef} type="password" className={fieldClass} required minLength={8} maxLength={128} autoComplete="new-password" value={resetPassword} onChange={e => setResetPassword(e.target.value)} disabled={busy}/></label>
         <div className="flex gap-2"><AdminButton type="submit" variant="primary" size="sm" disabled={busy}>{__("Reset password")}</AdminButton><AdminButton variant="secondary" size="sm" onClick={() => setResetting(null)} disabled={busy}>{_x("Cancel", "multilingual.cancel")}</AdminButton></div>
       </form>}
+      <ApiTokensPanel csrfToken={csrfToken} onApiError={onApiError} />
       </>}
       {mode === 'new' && <form className="max-w-2xl space-y-4 rounded-xl border border-zinc-200 bg-white p-5" onSubmit={handleCreate}>
         <h3 className="text-base font-semibold text-zinc-950">{__("Add account")}</h3>

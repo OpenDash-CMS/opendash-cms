@@ -1,3 +1,5 @@
+#[path = "ops/api_tokens.rs"]
+mod api_tokens;
 #[path = "ops/backup_admin_jobs.rs"]
 mod backup_admin_jobs;
 #[path = "ops/backup_codec.rs"]

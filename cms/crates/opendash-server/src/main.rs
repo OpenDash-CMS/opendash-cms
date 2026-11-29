@@ -6,6 +6,7 @@ mod backup_archive;
 mod backup_worker;
 mod builtin_themes;
 mod cache;
+mod cli;
 mod config;
 mod contact;
 mod content_render;
@@ -184,6 +185,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     run_check_cli_flag(&args, "--check-theme", theme::check_theme_path);
     run_check_cli_flag(&args, "--check-plugin", plugin::check_plugin_path);
     run_l10n_cli_flags(&args);
+    if let Some(code) = cli::try_run_subcommand(&args) {
+        std::process::exit(code);
+    }
 
     if args.iter().any(|a| a == "--check-config") {
         let paths = paths::SitePaths::from_env()?;
