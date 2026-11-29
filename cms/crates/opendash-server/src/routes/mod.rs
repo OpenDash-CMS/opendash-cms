@@ -34,4 +34,9 @@ pub fn merged_extension_routers() -> axum::Router<crate::app::AppState> {
         .merge(auth_tokens::router())
         .merge(operations::ai_docs_router())
         .merge(operations::blueprint_router())
+        .merge(plugin::cron_router())
+        .route(
+            "/api/admin/dashboard/widgets",
+            axum::routing::get(dashboard::dashboard_widgets_get),
+        )
 }

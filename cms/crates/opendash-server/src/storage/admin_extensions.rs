@@ -3,7 +3,8 @@
 use std::collections::BTreeMap;
 
 use opendash_core::admin_extensions::{
-    AdminColumn, AdminExtensions, ColumnFormat, MAX_COLUMNS_EFFECTIVE,
+    AdminColumn, AdminDashboardWidget, AdminExtensions, ColumnFormat, MAX_COLUMNS_EFFECTIVE,
+    MAX_WIDGETS_EFFECTIVE, WidgetKind,
 };
 use serde::{Deserialize, Serialize};
 use sqlx::{Row, SqliteConnection, SqlitePool};
@@ -14,6 +15,20 @@ use crate::error::{ApiError, ApiResult};
 #[serde(tag = "kind", content = "config", rename_all = "snake_case")]
 enum Declaration {
     Column(AdminColumn),
+    DashboardWidget(AdminDashboardWidget),
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct EffectiveDashboardWidget {
+    pub owner_id: String,
+    pub local_key: String,
+    pub title: String,
+    pub description: Option<String>,
+    pub kind: WidgetKind,
+    pub order: i32,
+    pub required_role: String,
+    pub route_path: Option<String>,
+    pub action_id: Option<String>,
 }
 
 #[derive(Debug, Clone)]
@@ -169,6 +184,12 @@ pub async fn sync_owner_in_conn(
             .bind(owner_kind).bind(owner_id).bind(&column.local_key).bind(raw).bind(status)
             .execute(&mut *conn).await?;
     }
+    for widget in &ext.dashboard_widgets {
+        let raw = serde_json::to_string(&Declaration::DashboardWidget(widget.clone()))?;
+        sqlx::query("INSERT INTO admin_extensions (owner_kind,owner_id,local_key,declaration_json,provider_status) VALUES (?,?,?,?,?)")
+            .bind(owner_kind).bind(owner_id).bind(&widget.local_key).bind(raw).bind(status)
+            .execute(&mut *conn).await?;
+    }
     Ok(())
 }
 
@@ -301,10 +322,62 @@ pub(in crate::storage) async fn active_column_field_keys_in_conn(
 ) -> ApiResult<std::collections::BTreeSet<String>> {
     let mut keys = std::collections::BTreeSet::new();
     for reg in active_in_conn(conn).await? {
-        let Declaration::Column(column) = reg.declaration;
-        if column.type_keys.iter().any(|k| k == type_key) {
+        if let Declaration::Column(column) = reg.declaration
+            && column.type_keys.iter().any(|k| k == type_key)
+        {
             keys.insert(column.field_key);
         }
     }
     Ok(keys)
+}
+
+pub async fn active_dashboard_widgets(
+    db: &SqlitePool,
+    is_admin: bool,
+) -> ApiResult<Vec<EffectiveDashboardWidget>> {
+    let mut conn = db.acquire().await?;
+    let regs = active_in_conn(&mut conn).await?;
+    let plugin_rows: Vec<(String, String)> =
+        sqlx::query_as("SELECT id, manifest_json FROM plugins WHERE enabled = 1")
+            .fetch_all(&mut *conn)
+            .await?;
+    let manifests: BTreeMap<String, opendash_core::plugin::PluginManifest> = plugin_rows
+        .into_iter()
+        .filter_map(|(id, raw)| {
+            opendash_core::plugin::PluginManifest::from_json_str(&raw)
+                .ok()
+                .map(|m| (id, m))
+        })
+        .collect();
+
+    let mut out = Vec::new();
+    for reg in regs {
+        let Declaration::DashboardWidget(w) = reg.declaration else {
+            continue;
+        };
+        if !is_admin && w.required_role == "admin" {
+            continue;
+        }
+        let route_path = w.route_id.as_ref().and_then(|rid| {
+            let m = manifests.get(&reg.owner_id)?;
+            let r = m.routes.iter().find(|r| r.id == *rid)?;
+            Some(format!("/api/p/{}{}", reg.owner_id, r.path))
+        });
+        out.push(EffectiveDashboardWidget {
+            owner_id: reg.owner_id,
+            local_key: w.local_key,
+            title: w.title,
+            description: w.description,
+            kind: w.kind,
+            order: w.order,
+            required_role: w.required_role,
+            route_path,
+            action_id: w.action_id,
+        });
+        if out.len() >= MAX_WIDGETS_EFFECTIVE {
+            break;
+        }
+    }
+    out.sort_by(|a, b| a.order.cmp(&b.order).then(a.local_key.cmp(&b.local_key)));
+    Ok(out)
 }

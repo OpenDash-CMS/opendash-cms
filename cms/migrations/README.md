@@ -2,7 +2,7 @@
 
 ## Overview
 
-`cms/migrations/` holds the forward-only SQLite schema history for OpenDash CMS: **64** `.sql` files numbered `0001` through `0065` (with `0016` skipped — no `0016_*.sql` file exists). All migrations are embedded directly into the `opendash-server` executable via `crate::storage::MIGRATOR` (`sqlx::migrate!("../../migrations")`) in [`storage/mod.rs:init_db`](../crates/opendash-server/src/storage/mod.rs) and applied automatically on startup.
+`cms/migrations/` holds the forward-only SQLite schema history for OpenDash CMS: **65** `.sql` files numbered `0001` through `0066` (with `0016` skipped — no `0016_*.sql` file exists). All migrations are embedded directly into the `opendash-server` executable via `crate::storage::MIGRATOR` (`sqlx::migrate!("../../migrations")`) in [`storage/mod.rs:init_db`](../crates/opendash-server/src/storage/mod.rs) and applied automatically on startup.
 
 | Group / Milestone | Migrations | Primary Tables & Schema Objects |
 | --- | --- | --- |
@@ -37,6 +37,7 @@
 | **Clean-Slate Theme Format V1 & Adjacent Order Index (`0063`)** | [`0063_theme_v1_clean_slate_and_adjacent_index.sql`](0063_theme_v1_clean_slate_and_adjacent_index.sql) | Drops `theme_legacy_mappings` (`-4` `sqlite_schema` rows), rebuilds `theme_packages`/`theme_revisions` (`source_format = 'v1'`, `manifest_version = 1`, keeping `theme_active_selection.version`), deletes `'home'` overrides (keeping `'search'`), and adds partial index `idx_content_entries_pub_order` (`+1` object → `244 / 256` total, `0` net non-autoindex). |
 | **Entry Author & Override Scope (`0064`)** | [`0064_entry_author_and_override_scope.sql`](0064_entry_author_and_override_scope.sql) | Adds `content_entries.author_user_id` (`REFERENCES users(id) ON DELETE SET NULL`) and rebuilds `template_overrides` + `template_override_media_refs` with `base_theme_scope` and `UNIQUE(canonical_target_key, base_theme_scope)` (`+0` net `sqlite_schema` objects → stays `244 / 256`). |
 | **Admin API Tokens (`0065`)** | [`0065_admin_api_tokens.sql`](0065_admin_api_tokens.sql) | Adds `admin_api_tokens` (`STRICT`, `user_id INTEGER` FK to `users(id) ON DELETE CASCADE`, SHA-256 `token_hash UNIQUE`) and `idx_admin_api_tokens_user` (`+2` `sqlite_schema` objects → `246 / 256`). |
+| **Folder Plugins & Cron (`0066`)** | [`0066_folder_plugins_and_cron.sql`](0066_folder_plugins_and_cron.sql) | Adds `provenance_json` to `plugins`/`plugin_revisions` (`+0`) and creates `plugin_cron_runs` (`STRICT, WITHOUT ROWID`, `+1` `sqlite_schema` object → `247 / 256`). |
 
 ## Interface
 

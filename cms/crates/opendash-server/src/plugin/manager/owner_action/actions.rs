@@ -166,14 +166,13 @@ impl PluginManager {
                                 format!("Manifest không hợp lệ: {e}"),
                             )
                         })?;
-                    if let Some(digest) = &revision_digest_opt
-                        && let Err(err) = plugin_storage::verify_plugin_revision_durability(
-                            &self.plugins_root,
-                            digest,
-                        )
-                    {
-                        return Err(mk_err(StatusCode::CONFLICT, "corrupt_revision", err));
-                    }
+                    let wasm_blob = crate::plugin::manager::folder_exec::resolve_plugin_executable(
+                        &self.plugins_root,
+                        wasm_blob,
+                        &manifest_json,
+                        revision_digest_opt.as_deref(),
+                    )
+                    .map_err(|err| mk_err(StatusCode::CONFLICT, "corrupt_revision", err))?;
                     let rt_kind = manifest.runtime_kind();
                     (
                         id.to_owned(),

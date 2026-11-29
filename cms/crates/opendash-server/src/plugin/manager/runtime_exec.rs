@@ -105,19 +105,6 @@ impl PluginManager {
         execution_mode: HookExecutionMode,
         timeout_override: Option<std::time::Duration>,
     ) -> Result<PluginRunResponse, (StatusCode, PluginRunResponse)> {
-        if matches!(kind, EnvelopeKind::Cron) {
-            return Err((
-                StatusCode::BAD_REQUEST,
-                PluginRunResponse {
-                    success: false,
-                    data: None,
-                    error: Some("Envelope kind cron chưa mở ở V1.".into()),
-                    code: Some("unsupported_envelope_kind".into()),
-                    correlation_id,
-                    confirmation: None,
-                },
-            ));
-        }
         let v2_envelope = serde_json::to_value(PluginEnvelopeV2::new(
             kind,
             event_str,
@@ -154,5 +141,40 @@ impl PluginManager {
                 .await
             }
         }
+    }
+
+    pub async fn run_owner_cron(
+        &self,
+        plugin_id: &str,
+        job_id: &str,
+        schedule: &str,
+        triggered_at: &str,
+    ) -> Result<PluginRunResponse, (StatusCode, PluginRunResponse)> {
+        let now_ms = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap_or_default()
+            .as_millis() as u64;
+        let correlation_id = format!("cron-{plugin_id}-{job_id}-{now_ms}");
+        let event = format!("cron:{job_id}");
+        let payload = serde_json::json!({
+            "job_id": job_id,
+            "schedule": schedule,
+            "triggered_at": triggered_at,
+        });
+        self.run_owner_dispatch(
+            &RuntimeOwner::plugin(plugin_id.to_string()),
+            EnvelopeKind::Cron,
+            payload.clone(),
+            &event,
+            now_ms,
+            correlation_id,
+            None,
+            ExecutionPrincipal::System,
+            0,
+            payload,
+            HookExecutionMode::Standard,
+            None,
+        )
+        .await
     }
 }

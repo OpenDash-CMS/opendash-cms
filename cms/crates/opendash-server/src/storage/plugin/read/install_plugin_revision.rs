@@ -274,6 +274,8 @@ pub async fn list_plugins(db_pool: &SqlitePool) -> Result<Vec<PluginSummary>, St
             active_revision_id: row.get("active_revision_id"),
             revision_generation: row.get("revision_generation"),
             cas_version: row.get("cas_version"),
+            source_kind: "package".to_string(),
+            folder_slug: None,
         });
     }
 
@@ -321,6 +323,8 @@ pub async fn get_plugin(db_pool: &SqlitePool, id: &str) -> Result<Option<PluginS
         active_revision_id: row.get("active_revision_id"),
         revision_generation: row.get("revision_generation"),
         cas_version: row.get("cas_version"),
+        source_kind: "package".to_string(),
+        folder_slug: None,
     }))
 }
 

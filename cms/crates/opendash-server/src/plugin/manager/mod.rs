@@ -1,3 +1,4 @@
+mod folder_exec;
 mod install_confirm;
 mod lifecycle;
 mod owner_action;

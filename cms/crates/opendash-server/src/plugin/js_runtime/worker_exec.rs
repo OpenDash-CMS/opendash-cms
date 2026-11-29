@@ -103,7 +103,7 @@ pub fn execute_js_worker(
     };
 
     let call_res = dispatch_fn.call(&JsValue::undefined(), &[env_js], &mut ctx);
-    let result_val = match call_res {
+    let mut result_val = match call_res {
         Ok(v) => v,
         Err(err) => {
             let cancelled =
@@ -112,6 +112,30 @@ pub fn execute_js_worker(
             return make_err(kind, msg);
         }
     };
+
+    if let Some(obj) = result_val.as_object()
+        && let Ok(promise) = boa_engine::object::builtins::JsPromise::from_object(obj.clone())
+    {
+        if let Err(err) = ctx.run_jobs() {
+            let cancelled =
+                ACTIVE_HOST.with(|c| c.borrow().as_ref().is_some_and(|b| b.ctx.is_cancelled()));
+            let (kind, msg) = classify_js_error(&err, cancelled);
+            return make_err(kind, msg);
+        }
+        match promise.state() {
+            boa_engine::builtins::promise::PromiseState::Fulfilled(v) => result_val = v,
+            boa_engine::builtins::promise::PromiseState::Rejected(err_val) => {
+                let msg = err_val.display().to_string();
+                return make_err("runtime", msg);
+            }
+            boa_engine::builtins::promise::PromiseState::Pending => {
+                return make_err(
+                    "invalid_output",
+                    "Promise chưa hoàn tất trong handler plugin.",
+                );
+            }
+        }
+    }
 
     let result_json = match result_val.to_json(&mut ctx) {
         Ok(Some(v)) => v,

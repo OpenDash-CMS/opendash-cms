@@ -18,3 +18,17 @@ pub async fn dashboard_get(
     let counts = dashboard::get_counts(&db).await?;
     Ok(([(header::CACHE_CONTROL, "no-store")], Json(counts)).into_response())
 }
+
+pub async fn dashboard_widgets_get(
+    State(db): State<SqlitePool>,
+    headers: HeaderMap,
+) -> ApiResult<Response> {
+    let session = require_session(&headers, &db).await?;
+    let is_admin = session.user.role == crate::auth::Role::Admin;
+    let items = crate::storage::admin_extensions::active_dashboard_widgets(&db, is_admin).await?;
+    Ok((
+        [(header::CACHE_CONTROL, "no-store")],
+        Json(serde_json::json!({ "items": items })),
+    )
+        .into_response())
+}

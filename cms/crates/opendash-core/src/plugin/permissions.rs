@@ -179,6 +179,8 @@ pub struct PluginManifest {
     pub editor_panels: Vec<crate::content::ManifestActionPanelInput>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub settings_schema: Vec<crate::field_schema::FieldSpec>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub cron: Vec<crate::plugin::PluginCronDecl>,
 }
 
 pub(super) fn default_manifest_schema() -> u32 {

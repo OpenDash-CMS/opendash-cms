@@ -110,6 +110,8 @@ export interface PluginSummary {
   last_error: string | null;
   installed_at: string;
   updated_at: string;
+  source_kind?: string;
+  folder_slug?: string;
 }
 
 export interface PluginRunResult {

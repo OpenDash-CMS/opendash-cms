@@ -256,22 +256,27 @@ impl PluginManager {
                 // Dev-only placeholder synced via /api/admin/dev/sync; only active when mounted via --dev-plugin.
                 continue;
             }
-            match PluginManifest::from_json_str(&row.manifest_json) {
-                Ok(manifest) if manifest.id == row.id => {
+            match (
+                PluginManifest::from_json_str(&row.manifest_json),
+                super::folder_exec::resolve_plugin_executable(
+                    &self.plugins_root,
+                    row.wasm_blob,
+                    &row.manifest_json,
+                    row.revision_digest.as_deref(),
+                ),
+            ) {
+                (Ok(manifest), Ok(exec_bytes)) if manifest.id == row.id => {
                     built.insert(
                         row.id,
                         CachedActivePlugin {
                             manifest,
-                            wasm_blob: row.wasm_blob,
+                            wasm_blob: exec_bytes,
                             revision_generation: row.revision_generation,
                             revision_digest: row.revision_digest,
                         },
                     );
                 }
-                Ok(_) => {}
-                Err(error) => {
-                    eprintln!("Invalid cached manifest {}: {error}", row.id);
-                }
+                _ => {}
             }
         }
         if let Some(dev) = dev_overlay {
@@ -372,7 +377,7 @@ impl PluginManager {
 
 impl PluginManager {
     pub async fn list_plugins(&self) -> Result<Vec<PluginSummary>, String> {
-        plugin_storage::list_plugins(&self.db_pool).await
+        plugin_storage::list_plugins_with_folders(&self.db_pool, &self.plugins_root).await
     }
 }
 

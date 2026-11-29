@@ -272,11 +272,15 @@ impl CatalogRegistry {
         {
             for (_plugin_id, domain, digest) in plugins {
                 if !digest.is_empty() {
-                    let lang_dir = paths
-                        .plugins_dir()
-                        .join("revisions")
-                        .join(&digest)
-                        .join("languages");
+                    let lang_dir = if let Some(slug) = digest.strip_prefix("folder-") {
+                        paths.plugins_dir().join(slug).join("languages")
+                    } else {
+                        paths
+                            .plugins_dir()
+                            .join("revisions")
+                            .join(&digest)
+                            .join("languages")
+                    };
                     collect_dir_l10n_packages(
                         &lang_dir,
                         L10nScope::Plugin,

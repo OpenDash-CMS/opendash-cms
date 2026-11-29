@@ -378,7 +378,7 @@ export const PluginsPanel: React.FC<PluginsPanelProps> = ({
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="min-w-0 flex-1">
                     <h4 className="break-words text-sm font-semibold text-zinc-950">{plugin.name}</h4>
-                    <p className="mt-0.5 break-all text-xs text-zinc-500">{plugin.id} · v{plugin.version}</p>
+                    <p className="mt-0.5 break-all text-xs text-zinc-500">{plugin.id} · v{plugin.version}{plugin.source_kind === 'folder' ? ' · folder' : ''}</p>
                   </div>
                   <div className="flex flex-wrap items-center gap-1.5">
                     {devPlugins.includes(plugin.id) && (

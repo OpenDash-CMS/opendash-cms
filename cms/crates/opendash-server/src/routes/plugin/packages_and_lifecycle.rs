@@ -193,10 +193,30 @@ pub async fn plugin_enable(
     require_admin_with_csrf(&headers, &db).await?;
 
     let expected_cas = parse_optional_if_match(&headers)?;
-    let next_cas = plugins
-        .enable_plugin_cas(&id, expected_cas)
-        .await
-        .map_err(map_plugin_storage_err)?;
+    let next_cas = match plugins.enable_plugin_cas(&id, expected_cas).await {
+        Ok(cas) => cas,
+        Err(crate::storage::plugin::PluginStorageError::NotFound(_)) => {
+            let plugins_root = coordinator.paths().site_root().join("plugins");
+            let found = crate::storage::plugin::scan_folder_plugins(&plugins_root)
+                .into_iter()
+                .find(|f| f.slug == id || f.manifest.as_ref().is_some_and(|m| m.id == id));
+            if let Some(folder) = found {
+                crate::storage::plugin::activate_folder_plugin(
+                    &db,
+                    &plugins_root,
+                    &folder.slug,
+                    true,
+                )
+                .await
+                .map_err(ApiError::unprocessable)?;
+                plugins.invalidate_cache().await;
+                1
+            } else {
+                return Err(ApiError::not_found("Không tìm thấy plugin."));
+            }
+        }
+        Err(err) => return Err(map_plugin_storage_err(err)),
+    };
     *content_registry.write().await =
         crate::storage::content::load_content_type_catalog(&db).await?;
     maybe_spawn_projection_recompute(&db, &plugins, &hooks, &coordinator, &id).await;
@@ -250,6 +270,12 @@ pub(super) fn parse_required_cas_if_match(headers: &HeaderMap) -> ApiResult<i64>
         .map_err(|_| ApiError::bad_request("Header If-Match phải là số phiên bản hợp lệ."))
 }
 
+#[derive(serde::Deserialize, Default)]
+pub struct PluginDeleteQuery {
+    #[serde(default)]
+    pub delete_files: bool,
+}
+
 pub async fn plugin_delete(
     crate::operations::AdmittedMutation(_lease): crate::operations::AdmittedMutation,
     State(db): State<SqlitePool>,
@@ -266,11 +292,18 @@ pub async fn plugin_delete(
     State(coordinator): State<Arc<crate::operations::SiteCoordinator>>,
     headers: HeaderMap,
     axum::extract::Path(id): axum::extract::Path<String>,
+    axum::extract::Query(query): axum::extract::Query<PluginDeleteQuery>,
 ) -> ApiResult<Response> {
     require_admin_with_csrf(&headers, &db).await?;
-    let expected_cas = parse_required_cas_if_match(&headers)?;
     let plugins_root = coordinator.paths().site_root().join("plugins");
     let secrets_dir = coordinator.paths().secrets_dir();
+    let folder_slug: Option<String> =
+        sqlx::query_scalar("SELECT provenance_json FROM plugins WHERE id = ?")
+            .bind(&id)
+            .fetch_optional(&db)
+            .await?
+            .and_then(|p: String| crate::storage::plugin::parse_folder_provenance(&p));
+    let expected_cas = parse_required_cas_if_match(&headers)?;
     let res = crate::storage::plugin::uninstall_plugin(
         &db,
         &plugins_root,
@@ -279,6 +312,18 @@ pub async fn plugin_delete(
         expected_cas,
     )
     .await?;
+    if query.delete_files
+        && let Some(slug) = folder_slug
+        && crate::storage::plugin::valid_folder_slug(&slug)
+    {
+        let dir = plugins_root.join(&slug);
+        if let Ok(meta) = std::fs::symlink_metadata(&dir)
+            && meta.is_dir()
+            && !meta.file_type().is_symlink()
+        {
+            let _ = std::fs::remove_dir_all(&dir);
+        }
+    }
     plugins.invalidate_cache().await;
     *content_registry.write().await =
         crate::storage::content::load_content_type_catalog(&db).await?;
