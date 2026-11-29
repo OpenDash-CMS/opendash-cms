@@ -37,6 +37,7 @@ export const MediaPicker: React.FC<MediaPickerProps> = ({
   const [query, setQuery] = useState('');
   const [sort, setSort] = useState('newest');
   const [total, setTotal] = useState(0);
+  const [refreshVersion, setRefreshVersion] = useState(0);
   useEffect(() => { const timer = window.setTimeout(() => { setQuery(search.trim()); setOffset(0); }, 250); return () => window.clearTimeout(timer); }, [search]);
   const [busy, setBusy] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -67,17 +68,9 @@ export const MediaPicker: React.FC<MediaPickerProps> = ({
       })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
-  }, [offset, queryKind, query, sort]);
+  }, [offset, queryKind, query, sort, refreshVersion]);
 
-  const refresh = async () => {
-    try {
-      const result = await searchMedia(PAGE_SIZE, offset, queryKind, query, sort);
-      setAssets(result.items); setTotal(result.total);
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : __("Could not load the library."));
-      onError(cause, __("Could not load the media library."));
-    }
-  };
+  const refresh = () => setRefreshVersion(previous => previous + 1);
 
   const uploadFiles = async (files: File[]) => {
     if (!csrfToken || files.length === 0 || busy) return;
@@ -115,8 +108,7 @@ export const MediaPicker: React.FC<MediaPickerProps> = ({
       }
       setOffset(0);
       if (acceptKind === 'any') setFilter('all');
-      const refreshed = await searchMedia(PAGE_SIZE, 0, acceptKind === 'any' ? undefined : queryKind, query, sort);
-      setAssets(refreshed.items); setTotal(refreshed.total);
+      refresh();
       setNotice(__("Uploaded {{value1}} media files.", { value1: uploaded.length }));
       if (mode === 'image' && uploaded.length === 1) setPicked([uploaded[0].id]);
       if (mode === 'gallery') {

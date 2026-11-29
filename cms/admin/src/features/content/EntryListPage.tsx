@@ -88,6 +88,7 @@ export function EntryListPage({
   useI18n();
   const base = rootHash(typeKey);
   const filters = useMemo(() => parseEntryTableHash(routeHash), [routeHash]);
+  const filtersRef = useRef(filters); filtersRef.current = filters;
   const queryHash = entryTableHash(base, filters);
   const accountScope = JSON.stringify([siteInstanceId, user.id, user.role, authGeneration, typeKey]);
   const accountScopeRef = useRef(accountScope);
@@ -176,7 +177,7 @@ export function EntryListPage({
       quickEditDirtyRef.current = false; onDirtyChange?.(false);
       setQuickEditRowId(null);
     }
-    const next = { ...filters, ...patch };
+    const next = { ...filtersRef.current, ...patch };
     if (patch.status === 'trash') {
       delete next.category_id;
       delete next.tag_id;

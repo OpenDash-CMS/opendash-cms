@@ -2,7 +2,7 @@
 
 ## Overview
 
-`cms/scripts/` contains **21** operational scripts covering workspace builds, grouped fast Rust testing, release packaging, architecture/documentation/i18n gates, CodeGraph indexing/querying, shared E2E/benchmark helpers, canonical lifecycle benchmarks, and current Playwright live-browser E2E suites. See also the root [workspace verification commands](../../README.md#kiểm-chứng-tại-workspace).
+`cms/scripts/` contains operational scripts covering workspace builds, grouped fast Rust testing, release packaging, architecture/documentation/i18n gates, CodeGraph indexing/querying, shared E2E/benchmark helpers, canonical lifecycle benchmarks, and current Playwright live-browser E2E suites. See also the root [workspace verification commands](../../README.md#kiểm-chứng-tại-workspace).
 
 ## Interface
 
@@ -36,7 +36,7 @@ Shared stdlib test utilities (`e2e_helpers.py`), baseline DB fixture generator, 
 - [`make_baseline_fixture.py`](make_baseline_fixture.py) — Generates or verifies `cms/fixtures/baseline_0001.sqlite` (`create_baseline_fixture`).
 - [`entry_lifecycle_benchmark.py`](entry_lifecycle_benchmark.py) — Canonical S04 baseline-vs-candidate performance benchmark (`--baseline-binary`, `--candidate-binary`, `--artifact-dir`, optional `--sizes`) verifying NFR gates P1–P3 across deterministic 1k/10k/50k fixtures.
 
-### Live Browser E2E Suites (6)
+### Live Browser E2E Suites
 
 Require Python Playwright and Chromium/Chrome (`--binary <path>`, plus script-specific `--artifact-dir` / `--browser` flags):
 
@@ -47,6 +47,8 @@ Require Python Playwright and Chromium/Chrome (`--binary <path>`, plus script-sp
 - [`entry_lifecycle_quick_edit_e2e.py`](entry_lifecycle_quick_edit_e2e.py) — Inline Quick Edit, site-timezone `published_at`, single-taxonomy delta, 412 diff + explicit rebase, simultaneous Single Edit + Quick Edit 401/Cancel isolation, trashed-target 409 guard, and 390px mobile Chrome E2E suite.
 - [`entry_lifecycle_bulk_actions_e2e.py`](entry_lifecycle_bulk_actions_e2e.py) — Bounded current-page Bulk Actions (broadened `draft_publish` CPT publication, single-taxonomy add/remove/replace, mixed-locale block, Trash/Restore/Admin-only Purge, mixed 200/412 + uncertain reconciliation without replaying successes, EN/VI, 390px mobile) Chrome E2E suite.
 - [`manual_redirects_404_e2e.py`](manual_redirects_404_e2e.py) — Manual redirects (301/302), CSV dry-run/import/BOM export, aggregated 404 log, 1-click redirect, `401`/`412` draft recovery, RBAC, and `en`/`vi`/mobile Chrome E2E.
+
+- [`editor_dashboard_media_ux_e2e.py`](editor_dashboard_media_ux_e2e.py) — Admin UX Package 2: 14 Chrome journeys for inline RichText/media history, schema/CAS, Editor context, combined filters, multi-taxonomy, Quick Edit 412/discard, Dashboard, mobile Media, public image ACL and safe bulk deletion.
 
 ## Invariants
 

@@ -11,7 +11,7 @@ pub struct MediaPinView {
 }
 pub async fn media_pin_views(db: &SqlitePool, id: &str) -> ApiResult<Vec<MediaPinView>> {
     let mut pins: Vec<MediaPinView> = sqlx::query_as("SELECT DISTINCT 'entry' AS source_kind, CAST(e.id AS TEXT) AS entity_id, e.title AS label, CASE e.content_type_key WHEN 'post' THEN '#/posts/' WHEN 'page' THEN '#/pages/' ELSE '#/cpt/' || e.content_type_key || '/' END || e.id || '/edit' AS admin_hash FROM entry_builder_media_refs r JOIN content_entries e ON e.id = r.entry_id WHERE r.media_id = ? LIMIT 50").bind(id).fetch_all(db).await?;
-    let more: Vec<MediaPinView> = sqlx::query_as("SELECT DISTINCT 'entry_seo' AS source_kind, CAST(e.id AS TEXT) AS entity_id, e.title AS label, CASE e.content_type_key WHEN 'post' THEN '#/posts/' WHEN 'page' THEN '#/pages/' ELSE '#/cpt/' || e.content_type_key || '/' END || e.id || '/edit' AS admin_hash FROM entry_seo r JOIN content_entries e ON e.id = r.entry_id WHERE r.og_image_id = ? LIMIT 50").bind(id).fetch_all(db).await?;
+    let more: Vec<MediaPinView> = sqlx::query_as("SELECT DISTINCT 'entry_seo' AS source_kind, CAST(e.id AS TEXT) AS entity_id, e.title AS label, CASE e.content_type_key WHEN 'post' THEN '#/posts/' WHEN 'page' THEN '#/pages/' ELSE '#/cpt/' || e.content_type_key || '/' END || e.id || '/edit' AS admin_hash FROM seo_public_media_refs r JOIN content_entries e ON e.id = r.source_id WHERE r.source_kind = 'entry_seo' AND r.media_id = ? LIMIT 50").bind(id).fetch_all(db).await?;
     pins.extend(more);
     for (sql, kind, hash) in [
         (
@@ -35,7 +35,7 @@ pub async fn media_pin_views(db: &SqlitePool, id: &str) -> ApiResult<Vec<MediaPi
             "#/settings/seo",
         ),
         (
-            "SELECT CAST(id AS TEXT) FROM taxonomy_terms WHERE featured_image_media_id = ? OR seo_og_image_id = ? LIMIT 50",
+            "SELECT CAST(id AS TEXT) FROM taxonomy_terms WHERE featured_image_media_id = ? UNION SELECT CAST(source_id AS TEXT) FROM seo_public_media_refs WHERE source_kind = 'term_seo' AND media_id = ? LIMIT 50",
             "term",
             "#/content-structure/taxonomies",
         ),
