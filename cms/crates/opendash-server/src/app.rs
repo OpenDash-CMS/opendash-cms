@@ -1,8 +1,7 @@
 use axum::{
     Extension, Router,
-    extract::{DefaultBodyLimit, Request},
-    http::header,
-    middleware::{self, Next},
+    extract::DefaultBodyLimit,
+    middleware,
     routing::{delete, get, patch, post, put},
 };
 use opendash_core::builder::MAX_BUILDER_JSON_BYTES;
@@ -736,6 +735,7 @@ pub fn build_router_with_telemetry(
         )
         .route("/api/admin/content-types/{type_key}/entries/{id}/duplicate", post(crate::routes::entries::entry_duplicate).layer(DefaultBodyLimit::max(4096)))
         .route("/api/admin/content-types/{type_key}/trash/empty", post(crate::routes::entries::entry_empty_trash).layer(DefaultBodyLimit::max(4096)))
+        .route("/api/admin/site-context", get(crate::routes::dashboard::site_context_get))
         .route("/api/admin/media/bulk-delete", post(media_bulk_delete).layer(DefaultBodyLimit::max(16 * 1024)))
         .route("/api/admin/media/{id}", get(media_get).delete(media_delete).patch(media_metadata_patch).layer(DefaultBodyLimit::max(4096)))
         .route(

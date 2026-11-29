@@ -102,8 +102,8 @@ pub(crate) fn validate_non_responsive_value(
                     if s.len() > MAX_BUILDER_BLOCK_BODY_BYTES {
                         return Err("Nội dung block body vượt giới hạn 384 KiB.");
                     }
-                } else if s.chars().count() > 200_000 {
-                    return Err("Nội dung body vượt giới hạn 200000 ký tự.");
+                } else {
+                    crate::richtext::sanitize_richtext_with_limits(s, 200 * 1024, 200 * 1024)?;
                 }
             } else if !s.is_empty() {
                 let cleaned = sanitize_richtext(s)?;

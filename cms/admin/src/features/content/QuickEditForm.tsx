@@ -43,6 +43,7 @@ export interface QuickEditFormProps {
   onNavigateHash: (hash: string) => void;
   onApiError: (error: unknown, fallback: string) => void;
   onDirtyChange: (dirty: boolean) => void;
+  onBusyChange?: (busy: boolean) => void;
 }
 
 const inputClass =
@@ -90,7 +91,7 @@ export function QuickEditForm({
   onRefreshServerRow,
   onNavigateHash,
   onApiError,
-  onDirtyChange,
+  onDirtyChange, onBusyChange,
 }: QuickEditFormProps) {
   const confirmActionMessage = useAdminConfirm();
   useI18n();
@@ -171,6 +172,7 @@ export function QuickEditForm({
   const [termCatalogError, setTermCatalogError] = useState<string>('');
 
   const [saving, setSaving] = useState<boolean>(false);
+  useEffect(() => { onBusyChange?.(saving); }, [saving, onBusyChange]);
   const [errorMessage, setErrorMessage] = useState<string>('');
   const [hookScopeConflict, setHookScopeConflict] = useState<boolean>(false);
   const [restoredNotice, setRestoredNotice] = useState<boolean>(

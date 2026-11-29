@@ -37,6 +37,12 @@ pub fn render_entry_body_fragment(
     }
     sanitize_entry_body_richtext(raw)
         .ok()
-        .map(|clean| if is_preview { clean.replace("src=\"/media/", "src=\"/api/admin/media/") } else { clean })
+        .map(|clean| {
+            if is_preview {
+                clean.replace("src=\"/media/", "src=\"/api/admin/media/")
+            } else {
+                clean
+            }
+        })
         .filter(|clean| !clean.trim().is_empty())
 }

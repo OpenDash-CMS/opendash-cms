@@ -102,7 +102,11 @@ pub(super) fn is_plain_break_tag(tag: &str) -> bool {
             | "h5"
             | "h6"
             | "hr"
-            | "table" | "tr" | "th" | "td" | "pre"
+            | "table"
+            | "tr"
+            | "th"
+            | "td"
+            | "pre"
     )
 }
 

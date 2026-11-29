@@ -32,3 +32,17 @@ pub async fn dashboard_widgets_get(
     )
         .into_response())
 }
+
+/// Session-readable site presentation context; general settings remain Admin-only.
+pub async fn site_context_get(
+    State(db): State<SqlitePool>,
+    headers: HeaderMap,
+) -> ApiResult<Response> {
+    require_session(&headers, &db).await?;
+    let settings = crate::storage::settings::get_general(&db).await?;
+    Ok((
+        [(header::CACHE_CONTROL, "private, no-store")],
+        Json(serde_json::json!({"site_title": settings.site_title, "timezone": settings.timezone})),
+    )
+        .into_response())
+}

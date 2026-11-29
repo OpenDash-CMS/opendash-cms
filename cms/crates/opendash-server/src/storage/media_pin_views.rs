@@ -22,7 +22,7 @@ pub async fn media_pin_views(db: &SqlitePool, id: &str) -> ApiResult<Vec<MediaPi
         (
             "SELECT option_key FROM site_global_option_media_refs WHERE media_id = ? LIMIT 50",
             "site_option",
-            "#/studio/options/site_global",
+            "#/studio/options",
         ),
         (
             "SELECT option_key FROM theme_option_media_refs WHERE media_id = ? LIMIT 50",

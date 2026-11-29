@@ -172,18 +172,22 @@ pub(in crate::storage) async fn validate_terms(
     type_key: &str,
     filter: &EntryTableFilter,
 ) -> ApiResult<()> {
-    entries::validate_filter_in_tx(
-        tx,
-        type_key,
-        &entries::EntryFilters {
-            category_id: filter.category_id,
-            tag_id: filter.tag_id,
-            taxonomy_key: filter.taxonomy_key.clone(),
-            term_id: filter.term_id,
-            include_descendants: filter.include_descendants,
-            locale: None,
-        },
-        false,
-    )
-    .await
+    let aliases = entries::EntryFilters {
+        category_id: filter.category_id,
+        tag_id: filter.tag_id,
+        taxonomy_key: None,
+        term_id: None,
+        include_descendants: filter.include_descendants && filter.category_id.is_some(),
+        locale: None,
+    };
+    entries::validate_filter_in_tx(tx, type_key, &aliases, false).await?;
+    let custom = entries::EntryFilters {
+        category_id: None,
+        tag_id: None,
+        taxonomy_key: filter.taxonomy_key.clone(),
+        term_id: filter.term_id,
+        include_descendants: filter.include_descendants && filter.taxonomy_key.is_some(),
+        locale: None,
+    };
+    entries::validate_filter_in_tx(tx, type_key, &custom, false).await
 }

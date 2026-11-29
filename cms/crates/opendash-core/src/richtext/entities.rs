@@ -251,7 +251,9 @@ pub fn sanitize_richtext_with_limits(
             }
 
             if tag_name == "img" {
-                if let Some(html) = super::media::sanitize_image(&attrs) { out.push_str(&html); }
+                if let Some(html) = super::media::sanitize_image(&attrs) {
+                    out.push_str(&html);
+                }
                 continue;
             }
 

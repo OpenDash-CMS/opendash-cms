@@ -22301,3 +22301,247 @@ msgstr "Dùng nút Sửa bằng Builder ở trên để tránh mất cấu trúc
 
 msgid "{{field}} is required."
 msgstr "Trường {{field}} là bắt buộc."
+
+#: admin/src/features/dashboard/DashboardWidgets.tsx
+msgid "404 pages (7 days)"
+msgstr "Trang lỗi 404 trong 7 ngày"
+
+#: admin/src/features/content/QuickEditForm.tsx
+msgid "Add taxonomy change"
+msgstr "Thêm thay đổi phân loại"
+
+#: admin/src/features/media/MediaDetailsPanel.tsx
+msgid "Alt text"
+msgstr "Văn bản thay thế"
+
+#: admin/src/fields/controls/InlineRichTextEditor.tsx
+msgid "Apply"
+msgstr "Áp dụng"
+
+#: admin/src/fields/controls/InlineRichTextEditor.tsx
+msgid "Bold"
+msgstr "In đậm"
+
+#: admin/src/features/editor/EntrySeoPanel.tsx
+msgid "Canonical URL"
+msgstr "URL chính tắc"
+
+#: admin/src/features/editor/EntrySeoPanel.tsx
+msgid "Choose social image"
+msgstr "Chọn ảnh chia sẻ"
+
+#: admin/src/fields/controls/InlineRichTextEditor.tsx
+msgid "Columns"
+msgstr "Số cột"
+
+#: admin/src/features/dashboard/DashboardWidgets.tsx
+msgid "Contact submissions (7 days)"
+msgstr "Liên hệ trong 7 ngày"
+
+#: admin/src/features/media/MediaDetailsPanel.tsx
+msgid "Copy URL"
+msgstr "Sao chép URL"
+
+#: admin/src/features/content/EntryExtraActions.tsx
+msgid "Could not complete action."
+msgstr "Không thể hoàn tất thao tác."
+
+#: admin/src/features/media/MediaDetailsPanel.tsx
+msgid "Could not copy URL."
+msgstr "Không thể sao chép URL."
+
+#: admin/src/features/content/EntryExtraActions.tsx
+msgid "Could not duplicate entry."
+msgstr "Không thể nhân bản nội dung."
+
+#: admin/src/features/content/EntryExtraActions.tsx
+msgid "Could not empty trash."
+msgstr "Không thể dọn thùng rác."
+
+#: admin/src/fields/controls/InlineRichTextEditor.tsx
+msgid "Could not load media."
+msgstr "Không thể tải media."
+
+#: admin/src/api/media.ts
+msgid "Could not save media metadata."
+msgstr "Không thể lưu thông tin media."
+
+#: admin/src/features/media/MediaDetailsPanel.tsx
+msgid "Could not save metadata."
+msgstr "Không thể lưu thông tin."
+
+#: admin/src/features/media/MediaLibraryPage.tsx
+msgid "Delete selected media permanently?"
+msgstr "Xóa vĩnh viễn các tệp media đã chọn?"
+
+#: admin/src/features/content/EntryExtraActions.tsx
+msgid "Deleted {{count}} entries; {{skipped}} retained."
+msgstr "Đã xóa {{count}} nội dung; giữ lại {{skipped}} mục."
+
+#: admin/src/features/media/MediaLibraryPage.tsx
+msgid "Deleted {{count}} files; {{blocked}} were retained."
+msgstr "Đã xóa {{count}} tệp; giữ lại {{blocked}} tệp."
+
+#: admin/src/features/content/EntryExtraActions.tsx
+msgid "Duplicate this entry? Immediate content will be publicly visible."
+msgstr "Nhân bản nội dung này? Nội dung ở chế độ lưu ngay sẽ được công khai."
+
+#: admin/src/features/content/EntryExtraActions.tsx
+msgid "Empty Trash"
+msgstr "Dọn sạch thùng rác"
+
+#: admin/src/features/content/EntryExtraActions.tsx
+msgid "Entry duplicated."
+msgstr "Đã nhân bản nội dung."
+
+#: admin/src/fields/controls/InlineRichTextEditor.tsx
+msgid "Horizontal rule"
+msgstr "Đường phân cách"
+
+#: admin/src/fields/controls/InlineRichTextEditor.tsx
+msgid "Inline code"
+msgstr "Mã trong dòng"
+
+#: admin/src/fields/controls/InlineRichTextEditor.tsx
+msgid "Insert table"
+msgstr "Chèn bảng"
+
+#: admin/src/fields/controls/InlineRichTextEditor.tsx
+msgid "Italic"
+msgstr "In nghiêng"
+
+#: admin/src/fields/controls/InlineRichTextEditor.tsx
+msgid "Link URL"
+msgstr "URL liên kết"
+
+#: admin/src/features/dashboard/DashboardWidgets.tsx
+msgid "New page"
+msgstr "Trang mới"
+
+#: admin/src/features/dashboard/DashboardWidgets.tsx
+msgid "New post"
+msgstr "Bài viết mới"
+
+#: admin/src/features/dashboard/DashboardWidgets.tsx
+msgid "Open Studio"
+msgstr "Mở Studio"
+
+#: admin/src/features/content/QuickEditForm.tsx
+msgid "Parent ID"
+msgstr "ID mục cha"
+
+#: admin/src/features/content/EntryExtraActions.tsx
+msgid "Permanently empty this trash? Protected items will be retained."
+msgstr "Xóa vĩnh viễn toàn bộ thùng rác này? Các mục được bảo vệ sẽ được giữ lại."
+
+#: admin/src/features/dashboard/DashboardWidgets.tsx
+msgid "Quick actions"
+msgstr "Thao tác nhanh"
+
+#: admin/src/features/dashboard/DashboardWidgets.tsx
+msgid "Recent entries"
+msgstr "Nội dung gần đây"
+
+#: admin/src/fields/controls/InlineRichTextEditor.tsx
+msgid "Redo"
+msgstr "Làm lại"
+
+#: admin/src/fields/controls/InlineRichTextEditor.tsx
+msgid "Rows"
+msgstr "Số hàng"
+
+#: admin/src/features/media/MediaDetailsPanel.tsx
+msgid "Save metadata"
+msgstr "Lưu thông tin"
+
+#: admin/src/features/media/MediaDetailsPanel.tsx
+msgid "Saved media metadata."
+msgstr "Đã lưu thông tin media."
+
+#: admin/src/features/media/MediaLibraryPage.tsx
+msgid "Search media"
+msgstr "Tìm kiếm media"
+
+#: admin/src/features/media/MediaLibraryPage.tsx
+msgid "Search media…"
+msgstr "Tìm kiếm media…"
+
+#: admin/src/features/editor/EntrySeoPanel.tsx
+msgid "Search result preview"
+msgstr "Xem trước kết quả tìm kiếm"
+
+#: admin/src/features/media/MediaLibraryPage.tsx
+msgid "Select {{name}}"
+msgstr "Chọn {{name}}"
+
+#: admin/src/features/media/MediaLibraryPage.tsx
+msgid "Sort"
+msgstr "Sắp xếp"
+
+#: admin/src/fields/controls/InlineRichTextEditor.tsx
+msgid "Strikethrough"
+msgstr "Gạch ngang"
+
+#: admin/src/fields/controls/InlineRichTextEditor.tsx
+msgid "Table"
+msgstr "Bảng"
+
+#: admin/src/features/content/QuickEditForm.tsx
+msgid "Taxonomy changes (optional)"
+msgstr "Thay đổi phân loại (không bắt buộc)"
+
+#: admin/src/features/media/MediaDetailsPanel.tsx
+msgid "Technical details"
+msgstr "Chi tiết kỹ thuật"
+
+#: admin/src/features/media/MediaDetailsPanel.tsx
+msgid "URL copied."
+msgstr "Đã sao chép URL."
+
+#: admin/src/fields/controls/InlineRichTextEditor.tsx
+msgid "Underline"
+msgstr "Gạch chân"
+
+#: admin/src/features/media/MediaDetailsPanel.tsx
+msgid "Used in"
+msgstr "Đang sử dụng tại"
+
+#: admin/src/shell/AdminShell.tsx
+msgid "View site ↗"
+msgstr "Xem website ↗"
+
+#: admin/src/fields/controls/InlineRichTextEditor.tsx
+msgid "Words"
+msgstr "Số từ"
+
+#: admin/src/features/media/MediaLibraryPage.tsx
+msgid "files"
+msgstr "tệp"
+
+#: admin/src/api/dashboard.ts
+msgid "Could not load site context."
+msgstr "Không thể tải thông tin website."
+
+#: admin/src/features/media/MediaPicker.tsx
+msgid "Largest"
+msgstr "Dung lượng lớn nhất"
+
+#: admin/src/features/media/MediaDetailsPanel.tsx
+msgid "Metadata changed. Your draft is retained; review it before saving again."
+msgstr "Thông tin đã thay đổi. Bản nháp được giữ lại; hãy kiểm tra trước khi lưu lần nữa."
+
+#: admin/src/features/media/MediaPicker.tsx
+msgid "Newest"
+msgstr "Mới nhất"
+
+#: admin/src/features/media/MediaPicker.tsx
+msgid "Oldest"
+msgstr "Cũ nhất"
+
+#: admin/src/features/content/QuickEditForm.tsx
+msgid "Replace the staged taxonomy selections? Unselected terms in those taxonomies will be removed."
+msgstr "Thay thế các lựa chọn phân loại đã thêm? Những term không được chọn trong các phân loại đó sẽ bị gỡ."
+
+#: admin/src/features/media/MediaPicker.tsx
+msgid "Sort media"
+msgstr "Sắp xếp media"

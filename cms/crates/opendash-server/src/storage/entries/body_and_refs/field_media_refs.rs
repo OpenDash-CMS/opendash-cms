@@ -25,7 +25,12 @@ pub(in crate::storage) async fn sync_entry_field_media_refs_in_conn(
     let mut media_ids = BTreeSet::new();
     let mut image_ids = BTreeSet::new();
     for (key, entry) in &effective.effective_fields {
-        if key == "body" && values.get(key).and_then(Value::as_str).is_some_and(opendash_core::builder_blocks::contains_blocks) {
+        if key == "body"
+            && values
+                .get(key)
+                .and_then(Value::as_str)
+                .is_some_and(opendash_core::builder_blocks::contains_blocks)
+        {
             continue;
         }
         let Some(val) = values.get(key) else {
@@ -53,7 +58,9 @@ pub(in crate::storage) async fn sync_entry_field_media_refs_in_conn(
         else {
             continue;
         };
-        if image_ids.contains(&media_id) && ref_role != "image" { continue; }
+        if image_ids.contains(&media_id) && ref_role != "image" {
+            continue;
+        }
         sqlx::query(
             "INSERT OR IGNORE INTO entry_builder_media_refs(entry_id, media_id, ref_role, source_kind)
              VALUES (?, ?, ?, 'field')",

@@ -91,3 +91,5 @@ async fn seed_entry(
 
 mod suite_01;
 mod suite_02;
+
+mod package2_regressions;

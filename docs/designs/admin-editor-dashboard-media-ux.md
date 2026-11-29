@@ -213,3 +213,13 @@
 - Đổi số migration dự phòng theo chỉ thị Owner vì main đã dùng `0065` và `0066` cho Phase 2/3.
 - `features/dashboard/DashboardWidgetsSection.tsx` đã hiển thị plugin widgets từ Phase 3. Gói 2 mở rộng UX thống kê/recent entries và tái sử dụng widget host hiện hữu; không tạo host plugin widgets thứ hai.
 - Đo lại các con số schema/LOC baseline trước khi triển khai; các số liệu baseline cũ không phải bằng chứng runtime của main mới. Chưa triển khai Gói này trong PR #639.
+
+## Implementation reconciliation (2026-11-30)
+
+- Triển khai trên `feat/admin-editor-dashboard-media-ux` từ `origin/main@3156b972`; giữ migration `0067` và tái sử dụng plugin widget host hiện hữu. Spec giữ `Approved` cho đến khi Owner chốt Feature PR.
+- `GET /api/admin/site-context` cung cấp đúng `site_title` và `timezone` cho session Admin/Editor; không nới quyền đọc/ghi General Settings. Shell, ngày trong bảng và Quick Edit dùng chung context này.
+- Quick Edit hỗ trợ `taxonomies` theo mảng cùng `parent_id`/`menu_order` trong metadata writer hiện hữu; giữ khóa schema/version, bản nháp, xác nhận Replace và kiểm tra chu trình. Trường `taxonomy` cũ vẫn tương thích. Plugin filter đòi sửa term ngoài phạm vi metadata tiếp tục yêu cầu Single Edit.
+- Classic root `body` dùng giới hạn 200 KiB đầu vào/đầu ra theo byte; custom/nested RichText giữ 64/32 KiB. Visual surfaces dùng serializer an toàn trước `innerHTML`; ảnh/bảng/HR/code chèn qua lịch sử chỉnh sửa của trình duyệt để Undo/Redo hoạt động.
+- Metadata Media dùng `UPDATE ... RETURNING` để phản hồi đúng phiên bản vừa ghi. Khi `412`, UI giữ nội dung đang nhập và tải lại phiên bản trước khi người dùng lưu lại. Bulk Media tái sử dụng tombstone/pin/delete jobs.
+- Empty Trash kiểm tra Reading Settings và pending plugin confirmation dưới cùng writer reservation với purge; ghi nhận mục bị bảo vệ vào `skipped`, không tự xác nhận thay plugin.
+- Các đường đi mới được liệt kê trong [Writer Inventory](../contracts/M8_WRITER_INVENTORY.md). Bộ kiểm chứng riêng: `cms/scripts/editor_dashboard_media_ux_e2e.py`, kèm regressions Rust cho media metadata, hydration body và bảo vệ purge.

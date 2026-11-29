@@ -1,5 +1,5 @@
 //! Metadata edits use an independent CAS counter, preserving encoded variants.
-use super::{MediaAsset, find};
+use super::MediaAsset;
 use crate::error::{ApiError, ApiResult};
 use sqlx::{QueryBuilder, Sqlite, SqlitePool};
 
@@ -10,16 +10,9 @@ pub async fn update_metadata(
     title: Option<&str>,
     alt: Option<&str>,
 ) -> ApiResult<MediaAsset> {
-    let result = sqlx::query("UPDATE media_assets SET title = COALESCE(?, title), alt_text = COALESCE(?, alt_text), metadata_version = metadata_version + 1 WHERE id = ? AND metadata_version = ? AND lifecycle_state = 'active'")
-        .bind(title).bind(alt).bind(id).bind(expected).execute(db).await?;
-    if result.rows_affected() != 1 {
-        return Err(ApiError::precondition_failed(
-            "Media metadata changed; reload before saving.",
-        ));
-    }
-    find(db, id)
-        .await?
-        .ok_or_else(|| ApiError::not_found("Media not found."))
+    sqlx::query_as::<_, MediaAsset>("UPDATE media_assets SET title = COALESCE(?, title), alt_text = COALESCE(?, alt_text), metadata_version = metadata_version + 1 WHERE id = ? AND metadata_version = ? AND lifecycle_state = 'active' RETURNING id, COALESCE(content_sha256, id) AS content_sha256, kind, filename, title, alt_text, metadata_version, mime_type, extension, byte_size, width, height, thumb_width, thumb_height, duration_ms, video_codec, audio_codec, lifecycle_state, generation, version, variants_ready_version, created_at, COALESCE(updated_at, created_at) AS updated_at")
+        .bind(title).bind(alt).bind(id).bind(expected).fetch_optional(db).await?
+        .ok_or_else(|| ApiError::precondition_failed("Media metadata changed; reload before saving."))
 }
 
 pub async fn search(
