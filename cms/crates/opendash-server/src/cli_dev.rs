@@ -2,14 +2,12 @@ use std::ffi::OsString;
 use std::io::Write;
 use std::path::{Path, PathBuf};
 
-use serde::Deserialize;
 use zip::{CompressionMethod, ZipWriter, write::SimpleFileOptions};
 
 use crate::{
     config::RuntimeConfigV1,
     paths::SitePaths,
     plugin::{self, package::MAX_PLUGIN_ZIP_BYTES},
-    storage::{init_db, plugin::list_owner_logs},
     theme,
 };
 
@@ -88,10 +86,7 @@ pub fn run_check_subcommand(args: &[OsString]) -> i32 {
             };
             match theme::check_theme_path(Path::new(path)) {
                 Ok(summary) => {
-                    println!(
-                        "{}",
-                        serde_json::json!({ "ok": true, "summary": summary })
-                    );
+                    println!("{}", serde_json::json!({ "ok": true, "summary": summary }));
                     0
                 }
                 Err(err) => {
@@ -107,10 +102,7 @@ pub fn run_check_subcommand(args: &[OsString]) -> i32 {
             };
             match plugin::check_plugin_path(Path::new(path)) {
                 Ok(summary) => {
-                    println!(
-                        "{}",
-                        serde_json::json!({ "ok": true, "summary": summary })
-                    );
+                    println!("{}", serde_json::json!({ "ok": true, "summary": summary }));
                     0
                 }
                 Err(err) => {
@@ -194,8 +186,7 @@ fn write_scaffold_file(path: &Path, content: &str) -> Result<(), String> {
         std::fs::create_dir_all(parent)
             .map_err(|e| format!("Failed to create '{}': {e}", parent.display()))?;
     }
-    std::fs::write(path, content)
-        .map_err(|e| format!("Failed to write '{}': {e}", path.display()))
+    std::fs::write(path, content).map_err(|e| format!("Failed to write '{}': {e}", path.display()))
 }
 
 fn scaffold_theme(dir: &Path, slug: &str) -> Result<(), String> {
@@ -204,11 +195,11 @@ fn scaffold_theme(dir: &Path, slug: &str) -> Result<(), String> {
         "manifest_version": 1,
         "name": slug,
         "version": "1.0.0",
-        "templates": {
-            "index": "index.html",
-            "single": "single.html",
-            "not_found": "404.html"
-        },
+        "templates": [
+            { "kind": "index", "file": "index.html" },
+            { "kind": "single", "file": "single.html" },
+            { "kind": "not_found", "file": "404.html" }
+        ],
         "assets": ["assets/style.css"]
     });
     write_scaffold_file(
@@ -220,11 +211,11 @@ fn scaffold_theme(dir: &Path, slug: &str) -> Result<(), String> {
     )?;
     write_scaffold_file(
         &dir.join("index.html"),
-        "<!doctype html>\n<html lang=\"en\">\n<head>\n  <meta charset=\"utf-8\">\n  <title>{{ site.title }}</title>\n  <link rel=\"stylesheet\" href=\"{{ theme_asset('assets/style.css') }}\">\n</head>\n<body>\n  <main>\n    <h1>{{ site.title }}</h1>\n  </main>\n</body>\n</html>\n",
+        "<!doctype html>\n<html lang=\"en\">\n<head>\n  <meta charset=\"utf-8\">\n  <title>{{ site.title }}</title>\n  <link rel=\"stylesheet\" href=\"{{ theme_assets['assets/style.css'] }}\">\n</head>\n<body>\n  <main>\n    <h1>{{ site.title }}</h1>\n  </main>\n</body>\n</html>\n",
     )?;
     write_scaffold_file(
         &dir.join("single.html"),
-        "<!doctype html>\n<html lang=\"en\">\n<head>\n  <meta charset=\"utf-8\">\n  <title>{{ entry.title }} — {{ site.title }}</title>\n  <link rel=\"stylesheet\" href=\"{{ theme_asset('assets/style.css') }}\">\n</head>\n<body>\n  <article>\n    <h1>{{ entry.title }}</h1>\n    <div>{{ entry_content(entry) }}</div>\n  </article>\n</body>\n</html>\n",
+        "<!doctype html>\n<html lang=\"en\">\n<head>\n  <meta charset=\"utf-8\">\n  <title>{{ entry.title }} — {{ site.title }}</title>\n  <link rel=\"stylesheet\" href=\"{{ theme_assets['assets/style.css'] }}\">\n</head>\n<body>\n  <article>\n    <h1>{{ entry.title }}</h1>\n    <div>{{ od_content() }}</div>\n  </article>\n</body>\n</html>\n",
     )?;
     write_scaffold_file(
         &dir.join("404.html"),
@@ -241,15 +232,16 @@ fn scaffold_plugin(dir: &Path, slug: &str, lang: &str) -> Result<(), String> {
     match lang {
         "js" => {
             let manifest = serde_json::json!({
-                "manifest_schema": 3,
-                "plugin_id": slug,
+                "id": slug,
                 "name": slug,
                 "version": "0.1.0",
+                "api_version": 1,
+                "manifest_schema": 3,
+                "min_host_version": "0.1.0",
                 "entrypoint": "plugin.js",
                 "permissions": {
-                    "kv_write": true
-                },
-                "hooks": ["content/after_save"]
+                    "sqlite": ["kv_write"]
+                }
             });
             write_scaffold_file(
                 &dir.join("manifest.json"),
@@ -266,12 +258,11 @@ fn scaffold_plugin(dir: &Path, slug: &str, lang: &str) -> Result<(), String> {
         }
         "rust" => {
             let manifest = serde_json::json!({
-                "manifest_schema": 3,
-                "plugin_id": slug,
+                "id": slug,
                 "name": slug,
                 "version": "0.1.0",
-                "entrypoint": "plugin.wasm",
-                "hooks": ["content/after_save"]
+                "api_version": 1,
+                "entrypoint": "plugin.wasm"
             });
             write_scaffold_file(
                 &dir.join("manifest.json"),
@@ -295,12 +286,11 @@ fn scaffold_plugin(dir: &Path, slug: &str, lang: &str) -> Result<(), String> {
         }
         "as" => {
             let manifest = serde_json::json!({
-                "manifest_schema": 3,
-                "plugin_id": slug,
+                "id": slug,
                 "name": slug,
                 "version": "0.1.0",
-                "entrypoint": "plugin.wasm",
-                "hooks": ["content/after_save"]
+                "api_version": 1,
+                "entrypoint": "plugin.wasm"
             });
             write_scaffold_file(
                 &dir.join("manifest.json"),
@@ -468,7 +458,10 @@ fn collect_pack_files(
         let meta = std::fs::symlink_metadata(&path)
             .map_err(|e| format!("Failed to stat '{}': {e}", path.display()))?;
         if meta.file_type().is_symlink() {
-            return Err(format!("Symlink not allowed in package: {}", path.display()));
+            return Err(format!(
+                "Symlink not allowed in package: {}",
+                path.display()
+            ));
         }
         let name = entry.file_name();
         let name_str = name.to_string_lossy();
@@ -494,170 +487,4 @@ fn collect_pack_files(
         }
     }
     Ok(())
-}
-
-#[derive(Debug, Deserialize)]
-struct RemoteLogItem {
-    id: i64,
-    correlation_id: String,
-    level: String,
-    message: String,
-    created_at: String,
-}
-
-#[derive(Debug, Deserialize)]
-struct RemoteLogsResponse {
-    items: Vec<RemoteLogItem>,
-}
-
-pub fn run_logs_subcommand(args: &[OsString]) -> i32 {
-    let id = args
-        .first()
-        .and_then(|s| s.to_str())
-        .filter(|s| !s.starts_with('-'))
-        .unwrap_or("");
-    if id.is_empty() {
-        eprintln!(
-            "Usage: opendash logs <plugin-id> [--owner plugin|theme] [--follow] [--limit <n>] [--url <url>] [--token <token>] [--json]"
-        );
-        return 1;
-    }
-
-    let owner_str = flag_value(args, "--owner").unwrap_or_else(|| "plugin".to_string());
-    let owner_kind = match owner_str.as_str() {
-        "plugin" => opendash_core::hooks::ExtensionOwnerKind::Plugin,
-        "theme" => opendash_core::hooks::ExtensionOwnerKind::Theme,
-        _ => {
-            eprintln!("Error: --owner must be 'plugin' or 'theme'.");
-            return 1;
-        }
-    };
-    let follow = has_flag(args, "--follow");
-    let as_json = has_flag(args, "--json");
-    let limit = match flag_value(args, "--limit") {
-        Some(raw) => match raw.parse::<i64>() {
-            Ok(n) if (1..=100).contains(&n) => n,
-            _ => {
-                eprintln!("Error: --limit must be an integer between 1 and 100.");
-                return 1;
-            }
-        },
-        None => 50,
-    };
-    let url = flag_value(args, "--url");
-    let token = flag_value(args, "--token");
-
-    let rt = match tokio::runtime::Builder::new_current_thread()
-        .enable_all()
-        .build()
-    {
-        Ok(rt) => rt,
-        Err(e) => {
-            eprintln!("Error: failed to start runtime: {e}");
-            return 1;
-        }
-    };
-
-    rt.block_on(async move {
-        let mut last_id: i64 = 0;
-        loop {
-            let batch = if let Some(base_url) = url.as_deref() {
-                fetch_remote_logs(base_url, id, owner_str.as_str(), limit, token.as_deref()).await
-            } else {
-                fetch_local_logs(owner_kind, id, limit).await
-            };
-
-            let mut items = match batch {
-                Ok(v) => v,
-                Err(err) => {
-                    eprintln!("Error: {err}");
-                    return 1;
-                }
-            };
-            items.reverse();
-            for item in items {
-                if item.id <= last_id {
-                    continue;
-                }
-                last_id = item.id;
-                if as_json {
-                    println!(
-                        "{}",
-                        serde_json::json!({
-                            "id": item.id,
-                            "correlation_id": item.correlation_id,
-                            "level": item.level,
-                            "message": item.message,
-                            "created_at": item.created_at,
-                        })
-                    );
-                } else {
-                    println!(
-                        "[{}] [{}] ({}) {}",
-                        item.created_at, item.level, item.correlation_id, item.message
-                    );
-                }
-            }
-
-            if !follow {
-                return 0;
-            }
-            tokio::time::sleep(std::time::Duration::from_millis(1000)).await;
-        }
-    })
-}
-
-async fn fetch_local_logs(
-    owner_kind: opendash_core::hooks::ExtensionOwnerKind,
-    id: &str,
-    limit: i64,
-) -> Result<Vec<RemoteLogItem>, String> {
-    let paths = SitePaths::from_env().map_err(|e| e.to_string())?;
-    let db = init_db(paths.db_path()).await.map_err(|e| e.to_string())?;
-    let rows = list_owner_logs(&db, owner_kind, id, limit)
-        .await
-        .map_err(|e| e.1)?;
-    Ok(rows
-        .into_iter()
-        .map(|r| RemoteLogItem {
-            id: r.id,
-            correlation_id: r.correlation_id,
-            level: r.level,
-            message: r.message,
-            created_at: r.created_at,
-        })
-        .collect())
-}
-
-async fn fetch_remote_logs(
-    base_url: &str,
-    id: &str,
-    owner: &str,
-    limit: i64,
-    token: Option<&str>,
-) -> Result<Vec<RemoteLogItem>, String> {
-    let base = base_url.trim_end_matches('/');
-    let endpoint = if owner == "theme" {
-        format!("{base}/api/admin/themes/active/functions/logs?limit={limit}")
-    } else {
-        format!("{base}/api/admin/plugins/{id}/logs?limit={limit}")
-    };
-    let client = reqwest::Client::new();
-    let mut req = client.get(&endpoint);
-    if let Some(tok) = token {
-        req = req.bearer_auth(tok);
-    }
-    let resp = req
-        .send()
-        .await
-        .map_err(|e| format!("HTTP request failed: {e}"))?;
-    let status = resp.status();
-    if !status.is_success() {
-        return Err(format!("Server returned HTTP {status} for {endpoint}"));
-    }
-    let parsed: RemoteLogsResponse = resp
-        .json()
-        .await
-        .map_err(|e| format!("Invalid JSON response: {e}"))?;
-    Ok(parsed.items)
 }

@@ -44,4 +44,5 @@ Run the SDK unit tests (covers all 19 host operations, `-2` readback, v1/v2 enve
 
 ```powershell
 cargo test --manifest-path cms/Cargo.toml -p opendash-plugin-sdk --locked
+cargo package --manifest-path cms/Cargo.toml -p opendash-plugin-sdk --allow-dirty --no-verify
 ```

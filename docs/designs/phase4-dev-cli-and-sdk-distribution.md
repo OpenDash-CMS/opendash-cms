@@ -1,6 +1,6 @@
 # Phase 4: Dev CLI Subcommands, JS Offline Test Harness & SDK Distribution
 
-- **Status:** Approved
+- **Status:** Implemented
 - **Author:** Orion / Elephant
 - **Approved By:** Owner
 - **Approval Evidence:** Owner chat approval (`duyệt`, 2026-11-29) after Goldfish Round 1 resolution

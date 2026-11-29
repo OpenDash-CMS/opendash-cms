@@ -8,6 +8,7 @@ mod builtin_themes;
 mod cache;
 mod cli;
 mod cli_dev;
+mod cli_logs;
 mod config;
 mod contact;
 mod content_render;

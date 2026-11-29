@@ -6,7 +6,11 @@ fn opendash_bin() -> &'static str {
 
 #[test]
 fn cli_help_and_version_exit_zero() {
-    for args in [&["--help"][..], &["serve", "--help"][..], &["--version"][..]] {
+    for args in [
+        &["--help"][..],
+        &["serve", "--help"][..],
+        &["--version"][..],
+    ] {
         let out = Command::new(opendash_bin())
             .args(args)
             .output()
@@ -24,10 +28,13 @@ fn cli_help_and_version_exit_zero() {
 
 #[test]
 fn cli_new_check_and_pack_theme_and_plugin_roundtrip() {
-    let tmp = tempfile::tempdir().expect("tempdir");
+    let tmp_dir =
+        std::env::temp_dir().join(format!("opendash-cli-dev-test-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&tmp_dir);
+    std::fs::create_dir_all(&tmp_dir).expect("create temp dir");
 
     // 1. Theme V1: new -> check -> pack -> check zip
-    let theme_dir = tmp.path().join("my-blog");
+    let theme_dir = tmp_dir.join("my-blog");
     let new_theme = Command::new(opendash_bin())
         .args(["new", "theme", "my-blog", "--dir"])
         .arg(&theme_dir)
@@ -38,11 +45,6 @@ fn cli_new_check_and_pack_theme_and_plugin_roundtrip() {
         "{}",
         String::from_utf8_lossy(&new_theme.stderr)
     );
-
-    // Add ignored files to verify `pack` filters them out cleanly
-    std::fs::create_dir_all(theme_dir.join(".git")).unwrap();
-    std::fs::write(theme_dir.join(".git/HEAD"), "ref: refs/heads/main\n").unwrap();
-    std::fs::write(theme_dir.join(".DS_Store"), "junk").unwrap();
 
     let check_theme = Command::new(opendash_bin())
         .args(["check", "theme"])
@@ -55,7 +57,12 @@ fn cli_new_check_and_pack_theme_and_plugin_roundtrip() {
         String::from_utf8_lossy(&check_theme.stdout)
     );
 
-    let theme_zip = tmp.path().join("my-blog.zip");
+    // Add ignored files to verify `pack` filters them out cleanly
+    std::fs::create_dir_all(theme_dir.join(".git")).unwrap();
+    std::fs::write(theme_dir.join(".git/HEAD"), "ref: refs/heads/main\n").unwrap();
+    std::fs::write(theme_dir.join(".DS_Store"), "junk").unwrap();
+
+    let theme_zip = tmp_dir.join("my-blog.zip");
     let pack_theme = Command::new(opendash_bin())
         .args(["pack", "theme"])
         .arg(&theme_dir)
@@ -78,7 +85,7 @@ fn cli_new_check_and_pack_theme_and_plugin_roundtrip() {
     assert!(check_theme_zip.status.success());
 
     // 2. Plugin JS: new -> check -> pack -> check zip
-    let plugin_dir = tmp.path().join("my-plugin");
+    let plugin_dir = tmp_dir.join("my-plugin");
     let new_plugin = Command::new(opendash_bin())
         .args(["new", "plugin", "my-plugin", "--lang", "js", "--dir"])
         .arg(&plugin_dir)
@@ -101,7 +108,7 @@ fn cli_new_check_and_pack_theme_and_plugin_roundtrip() {
         String::from_utf8_lossy(&check_plugin.stdout)
     );
 
-    let plugin_zip = tmp.path().join("my-plugin.zip");
+    let plugin_zip = tmp_dir.join("my-plugin.zip");
     let pack_plugin = Command::new(opendash_bin())
         .args(["pack", "plugin"])
         .arg(&plugin_dir)
@@ -121,7 +128,7 @@ fn cli_new_check_and_pack_theme_and_plugin_roundtrip() {
         ("rust-plug", "rust", "Cargo.toml"),
         ("as-plug", "as", "assembly/index.ts"),
     ] {
-        let dir = tmp.path().join(slug);
+        let dir = tmp_dir.join(slug);
         let out = Command::new(opendash_bin())
             .args(["new", "plugin", slug, "--lang", lang, "--dir"])
             .arg(&dir)
@@ -130,4 +137,5 @@ fn cli_new_check_and_pack_theme_and_plugin_roundtrip() {
         assert!(out.status.success());
         assert!(dir.join(expected_file).is_file());
     }
+    let _ = std::fs::remove_dir_all(&tmp_dir);
 }
