@@ -97,6 +97,7 @@ pub(super) const OD_BOOTSTRAP_JS: &str = r#"
   const _filters = Object.create(null);
   const _actions = Object.create(null);
   const _routes = Object.create(null);
+  const _crons = Object.create(null);
 
   function _invoke(opObj) {
     const raw = _rawHostCall(JSON.stringify(opObj));
@@ -367,6 +368,10 @@ pub(super) const OD_BOOTSTRAP_JS: &str = r#"
     }),
     escapeHtml: _escapeHtml,
     escapeAttr: _escapeAttr,
+    onCron(jobId, fn) {
+      _ensureReg("onCron", jobId, fn);
+      _crons[jobId] = fn;
+    },
   });
 
   Object.defineProperty(globalThis, "od", {
@@ -376,9 +381,21 @@ pub(super) const OD_BOOTSTRAP_JS: &str = r#"
     configurable: false,
   });
 
-  return function __od_dispatch(env) {
+  return async function __od_dispatch(env) {
     const kind = env && typeof env === "object" ? env.kind : null;
     const event = env && typeof env === "object" ? env.event : null;
+
+    if (kind === "cron") {
+      const jobId = typeof event === "string" && event.startsWith("cron:")
+        ? event.slice("cron:".length)
+        : String(event || "");
+      const fn = _crons[jobId] || (_hooks["cron:" + jobId] && _hooks["cron:" + jobId][0]);
+      if (!fn) {
+        return { ok: false, error_type: "invalid_output", error: "Không tìm thấy JS cron handler '" + jobId + "'." };
+      }
+      const res = await fn(env);
+      return { ok: true, value: res === undefined ? { ok: true } : res };
+    }
 
     if (kind === "action") {
       const actionId = typeof event === "string" && event.startsWith("action:")
@@ -388,7 +405,7 @@ pub(super) const OD_BOOTSTRAP_JS: &str = r#"
       if (!fn) {
         return { ok: false, error_type: "invalid_output", error: "Không tìm thấy JS action handler '" + actionId + "'." };
       }
-      const res = fn(env);
+      const res = await fn(env);
       return { ok: true, value: res === undefined ? {} : res };
     }
 
@@ -400,7 +417,7 @@ pub(super) const OD_BOOTSTRAP_JS: &str = r#"
       if (!fn) {
         return { ok: false, error_type: "invalid_output", error: "Không tìm thấy JS route handler '" + routeId + "'." };
       }
-      const res = fn(env);
+      const res = await fn(env);
       return { ok: true, value: res === undefined ? null : res };
     }
 
@@ -411,7 +428,7 @@ pub(super) const OD_BOOTSTRAP_JS: &str = r#"
       }
       let out = null;
       for (let i = 0; i < list.length; i++) {
-        const res = list[i](env);
+        const res = await list[i](env);
         if (res !== undefined) {
           out = res;
         }
@@ -426,7 +443,7 @@ pub(super) const OD_BOOTSTRAP_JS: &str = r#"
       }
       let out = {};
       for (let i = 0; i < list.length; i++) {
-        const res = list[i](env);
+        const res = await list[i](env);
         if (res !== undefined) {
           out = res;
         }
@@ -443,7 +460,7 @@ pub(super) const OD_BOOTSTRAP_JS: &str = r#"
     }
     let out = event === "content/before_save" ? { decision: "allow" } : { ok: true };
     for (let i = 0; i < hookList.length; i++) {
-      const res = hookList[i](env);
+      const res = await hookList[i](env);
       if (res !== undefined) {
         out = res;
         if (event === "content/before_save" && res && typeof res === "object" && res.decision === "veto") {

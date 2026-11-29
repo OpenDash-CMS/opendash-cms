@@ -187,6 +187,7 @@ impl ThemeManifest {
             editor_panels: Vec::new(),
             text_domain: self.text_domain.clone(),
             settings_schema: func.settings_schema.clone(),
+            cron: Vec::new(),
         })
     }
 

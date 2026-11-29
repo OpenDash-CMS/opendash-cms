@@ -190,6 +190,7 @@ impl PluginManifest {
             || !self.routes.is_empty()
             || !self.filters.is_empty()
             || !self.settings_schema.is_empty()
+            || !self.cron.is_empty()
             || self.permissions.content_read_all_public
             || self.permissions.taxonomy_read
             || self.permissions.media_read
@@ -212,6 +213,7 @@ impl PluginManifest {
             );
         }
         validate_min_host_version(self.min_host_version.as_deref())?;
+        crate::plugin::validate_cron_decls(&self.cron)?;
         if uses_lifecycle_v011
             && !self
                 .min_host_version

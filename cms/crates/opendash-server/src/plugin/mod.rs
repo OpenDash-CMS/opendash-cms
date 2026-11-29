@@ -1,3 +1,4 @@
+pub mod cron;
 pub mod egress;
 pub mod host_ops;
 pub mod js_runtime;
