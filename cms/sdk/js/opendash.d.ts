@@ -243,6 +243,7 @@ export interface OdRoutePayload {
 export interface OdRouteResponse {
   status?: number;
   content_type?: "text/html" | "application/json" | "text/plain";
+  layout?: "standalone" | "theme";
   body?: string;
   json?: unknown;
   title?: string;

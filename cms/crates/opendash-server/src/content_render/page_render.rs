@@ -169,6 +169,8 @@ pub struct EntryView {
     pub url: Option<String>,
     #[serde(default)]
     pub parent: Option<EntryParentView>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub author: Option<EntryAuthorView>,
     #[serde(default)]
     pub menu_order: i32,
     pub created_at: String,

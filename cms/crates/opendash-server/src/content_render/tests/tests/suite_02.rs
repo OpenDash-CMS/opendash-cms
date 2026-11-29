@@ -27,6 +27,7 @@ fn build_public_theme_context_includes_all_strict_base_keys() {
         related_entries: &[],
         recent_posts: &[],
         taxonomy: None,
+        taxonomies: None,
         term: None,
         content_type: None,
         entry: None,

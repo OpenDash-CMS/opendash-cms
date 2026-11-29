@@ -1967,7 +1967,7 @@ async fn c4_upgrade_0040_to_0041_keeps_published_routes_site_choices_and_history
     // and Spec A2 S01 adds 0063 (`Theme V1 clean-slate` + `idx_content_entries_pub_order`);
     // and ACF Content Structure adds 0061 (`content_field_groups.domain/location_rules_json`, `custom_options_pages`, term meta);
     // the 0040→0041 permalink preservation assertions above must still hold.
-    assert_eq!(migration_version, 63);
+    assert_eq!(migration_version, 64);
     let defaults: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM provider_rewrite_defaults")
         .fetch_one(&db)
         .await

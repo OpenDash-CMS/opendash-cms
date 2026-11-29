@@ -130,16 +130,41 @@ pub(in crate::storage) fn row_to_record(row: OverrideRow) -> ApiResult<TemplateO
     })
 }
 
+pub(in crate::storage) async fn active_theme_scope_in_conn(
+    conn: &mut SqliteConnection,
+) -> ApiResult<String> {
+    if let Some(dev) = crate::dev_mode::DevOverlayConfig::global()
+        && let Some(id) = dev.dev_theme_id()
+    {
+        return Ok(id.to_owned());
+    }
+    let tid: Option<String> = sqlx::query_scalar(
+        "SELECT r.theme_id
+           FROM theme_active_selection a
+           JOIN theme_revisions r ON r.revision_id = a.revision_id
+          WHERE a.id = 1",
+    )
+    .fetch_optional(&mut *conn)
+    .await?;
+    Ok(tid.unwrap_or_default())
+}
+
 pub(in crate::storage) async fn get_typed_override_on_connection(
     conn: &mut SqliteConnection,
     canonical_key: &str,
 ) -> ApiResult<Option<TemplateOverrideRecord>> {
+    let scope = active_theme_scope_in_conn(conn).await?;
     let row: Option<OverrideRow> = sqlx::query_as(
         "SELECT id, target_kind, canonical_target_key, target_json, ast_json, version,
                 base_theme_id, base_revision_digest, updated_at
-           FROM template_overrides WHERE canonical_target_key = ?",
+           FROM template_overrides
+          WHERE canonical_target_key = ? AND base_theme_scope IN (?, '')
+          ORDER BY CASE WHEN base_theme_scope = ? THEN 0 ELSE 1 END
+          LIMIT 1",
     )
     .bind(canonical_key)
+    .bind(&scope)
+    .bind(&scope)
     .fetch_optional(&mut *conn)
     .await?;
     row.map(row_to_record).transpose()
@@ -255,9 +280,30 @@ pub async fn save_typed_override(
     )
     .fetch_optional(&mut *tx)
     .await?;
-    let (base_theme_id, base_revision_digest) = active.unwrap_or((None, None));
+    let scope = active_theme_scope_in_conn(&mut tx).await?;
+    let (base_theme_id, base_revision_digest) = if scope.is_empty() {
+        active.unwrap_or((None, None))
+    } else {
+        (
+            Some(scope.clone()),
+            active.and_then(|(_, d)| d),
+        )
+    };
+    let existing_is_same_scope = if let Some(ref row) = existing {
+        let row_scope: Option<String> = sqlx::query_scalar(
+            "SELECT base_theme_scope FROM template_overrides WHERE id = ?",
+        )
+        .bind(row.id)
+        .fetch_optional(&mut *tx)
+        .await?;
+        row_scope.as_deref() == Some(scope.as_str())
+    } else {
+        false
+    };
 
-    if let Some(ref row) = existing {
+    if let Some(ref row) = existing
+        && existing_is_same_scope
+    {
         let affected = sqlx::query(
             "UPDATE template_overrides SET ast_json = ?, target_json = ?, version = version + 1,
                    base_theme_id = COALESCE(base_theme_id, ?),
@@ -282,12 +328,13 @@ pub async fn save_typed_override(
     } else {
         sqlx::query(
             "INSERT INTO template_overrides (
-                target_kind, canonical_target_key, target_json, ast_json,
+                target_kind, canonical_target_key, base_theme_scope, target_json, ast_json,
                 base_theme_id, base_revision_digest, version
-             ) VALUES (?, ?, ?, ?, ?, ?, 1)",
+             ) VALUES (?, ?, ?, ?, ?, ?, ?, 1)",
         )
         .bind(template_kind_str(target.kind))
         .bind(&key)
+        .bind(&scope)
         .bind(&target_json)
         .bind(&ast_json)
         .bind(base_theme_id.as_deref())

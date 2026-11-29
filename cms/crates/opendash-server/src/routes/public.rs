@@ -129,11 +129,23 @@ pub async fn public_page(
     RawQuery(raw): RawQuery,
 ) -> ApiResult<Response> {
     let default_locale = settings::get_default_locale_code(&db).await?;
+    let preview_theme = match resolve_preview_theme_for_request(
+        &db,
+        themes_root.as_ref().map(|Extension(r)| r.0.as_path()),
+        &headers,
+        raw.as_deref(),
+    )
+    .await
+    {
+        Ok(t) => t,
+        Err(resp) => return Ok(resp),
+    };
     let services = PublicRenderServices {
         hooks,
         render_cache,
         origin_host: extract_origin_host(&headers),
         csp_policy,
+        preview_theme,
     };
     let peer_key = peer_rate_limit_key(peer.as_ref());
     match render_home_for_locale(
@@ -151,6 +163,81 @@ pub async fn public_page(
         Ok(resp) => Ok(resp),
         Err(err) => maybe_dev_error_overlay(err),
     }
+}
+
+pub(crate) async fn resolve_preview_theme_for_request(
+    db: &SqlitePool,
+    themes_root: Option<&std::path::Path>,
+    headers: &HeaderMap,
+    raw_query: Option<&str>,
+) -> Result<Option<crate::storage::theme::ActiveTheme>, Response> {
+    let preview_id = raw_query.and_then(|q| {
+        url::form_urlencoded::parse(q.as_bytes())
+            .find(|(k, _)| k == "preview_theme")
+            .map(|(_, v)| v.into_owned())
+    });
+    let Some(rev_id) = preview_id else {
+        return Ok(None);
+    };
+    if let Err(ApiError(status, msg)) = crate::auth::require_admin(headers, db).await {
+        let mut resp = (status, msg).into_response();
+        resp.headers_mut().insert(
+            header::CACHE_CONTROL,
+            axum::http::HeaderValue::from_static("no-store"),
+        );
+        return Err(resp);
+    }
+    let Some(root) = themes_root else {
+        let mut resp = axum::http::StatusCode::NOT_FOUND.into_response();
+        resp.headers_mut().insert(
+            header::CACHE_CONTROL,
+            axum::http::HeaderValue::from_static("no-store"),
+        );
+        return Err(resp);
+    };
+    match crate::storage::overrides::load_preview_theme_by_revision(db, root, &rev_id).await {
+        Ok(Some(theme)) => Ok(Some(theme)),
+        _ => {
+            let mut resp = axum::http::StatusCode::NOT_FOUND.into_response();
+            resp.headers_mut().insert(
+                header::CACHE_CONTROL,
+                axum::http::HeaderValue::from_static("no-store"),
+            );
+            Err(resp)
+        }
+    }
+}
+
+pub(crate) fn apply_preview_theme_response_headers(
+    mut response: Response,
+    services: Option<&crate::routes::public_content::PublicRenderServices>,
+) -> Response {
+    if services.is_some_and(|s| s.preview_theme.is_some()) {
+        response.headers_mut().insert(
+            header::CACHE_CONTROL,
+            axum::http::HeaderValue::from_static("no-store, private"),
+        );
+        response.headers_mut().insert(
+            header::HeaderName::from_static("x-robots-tag"),
+            axum::http::HeaderValue::from_static("noindex, nofollow"),
+        );
+    }
+    response
+}
+
+pub(crate) fn append_preview_theme_query(location: String, raw_query: Option<&str>) -> String {
+    let Some(preview_val) = raw_query.and_then(|q| {
+        url::form_urlencoded::parse(q.as_bytes())
+            .find(|(k, _)| k == "preview_theme")
+            .map(|(_, v)| v.into_owned())
+    }) else {
+        return location;
+    };
+    let sep = if location.contains('?') { '&' } else { '?' };
+    let encoded: String = url::form_urlencoded::Serializer::new(String::new())
+        .append_pair("preview_theme", &preview_val)
+        .finish();
+    format!("{location}{sep}{encoded}")
 }
 
 pub(crate) fn maybe_dev_error_overlay(err: ApiError) -> ApiResult<Response> {

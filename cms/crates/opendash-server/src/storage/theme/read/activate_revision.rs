@@ -95,9 +95,10 @@ pub async fn activate_revision(
                 .is_some_and(|v| crate::storage::settings::is_secret_sentinel(&v).is_some());
             let wants_secret = field.field_type == opendash_core::field_schema::FieldType::Secret;
             if is_stored_secret != wants_secret {
-                return Err(ApiError::conflict(
-                    "Schema option của revision mới không tương thích với giá trị đã lưu (409).",
-                ));
+                eprintln!(
+                    "warning: functions.settings_schema secret type changed on theme upgrade for {} / {}",
+                    revision.theme_id, key
+                );
             }
         }
     }

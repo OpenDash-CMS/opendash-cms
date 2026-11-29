@@ -1,20 +1,18 @@
 use super::*;
+use opendash_core::field_schema::FieldType;
 
 pub(super) fn plain_text_from_field(
     definition: &opendash_core::field_schema::FieldSpec,
     value: &Value,
 ) -> Option<String> {
     let raw = match (definition.field_type, value) {
-        (
-            opendash_core::field_schema::FieldType::Text
-            | opendash_core::field_schema::FieldType::Textarea
-            | opendash_core::field_schema::FieldType::Richtext,
-            Value::String(s),
-        ) => s.as_str(),
+        (FieldType::Text | FieldType::Textarea | FieldType::Richtext, Value::String(s)) => {
+            s.as_str()
+        }
         _ => return None,
     };
     let clean = match definition.field_type {
-        opendash_core::field_schema::FieldType::Richtext => {
+        FieldType::Richtext => {
             let text = if opendash_core::builder_blocks::contains_blocks(raw) {
                 opendash_core::builder_blocks::extract_visible_text(raw)
             } else {
@@ -22,8 +20,7 @@ pub(super) fn plain_text_from_field(
             };
             text.split_whitespace().collect::<Vec<_>>().join(" ")
         }
-        opendash_core::field_schema::FieldType::Text
-        | opendash_core::field_schema::FieldType::Textarea => {
+        FieldType::Text | FieldType::Textarea => {
             raw.split_whitespace().collect::<Vec<_>>().join(" ")
         }
         _ => String::new(),
@@ -359,6 +356,10 @@ pub(super) fn build_entry_view_with_defs(
         slug: record.slug.clone(),
         url,
         parent: None,
+        author: build_entry_author_view(
+            record.author_user_id,
+            record.author_username.as_deref(),
+        ),
         menu_order: record.menu_order,
         created_at: record.created_at.clone(),
         updated_at: record.updated_at.clone(),
@@ -376,8 +377,7 @@ pub(super) fn build_entry_view_with_defs(
         primary_category,
         ext: BTreeMap::new(),
         theme_ext: BTreeMap::new(),
-        snippet_segments: Vec::new(),
-        type_label: String::new(),
+        ..EntryView::default()
     }
 }
 

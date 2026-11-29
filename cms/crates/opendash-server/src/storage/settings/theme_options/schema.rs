@@ -239,11 +239,18 @@ pub(in crate::storage::settings) async fn latest_revision_manifest_in_conn(
     Ok(latest)
 }
 
+#[derive(Debug, Clone, serde::Serialize)]
+pub struct ThemeOptionCompatWarning {
+    pub key: String,
+    pub scope: String,
+    pub reason: String,
+}
+
 pub async fn check_theme_options_compatibility(
     db: &SqlitePool,
     theme_id: &str,
     new_manifest_json: &str,
-) -> ApiResult<()> {
+) -> ApiResult<Vec<ThemeOptionCompatWarning>> {
     let new_specs = parse_theme_options_schema(new_manifest_json).map_err(ApiError::bad_request)?;
     let new_map: BTreeMap<&str, &FieldSpec> = new_specs
         .iter()
@@ -265,17 +272,26 @@ pub async fn check_theme_options_compatibility(
     .fetch_all(db)
     .await?;
 
-    for (key, value_json) in saved_rows.into_iter().chain(locale_rows) {
+    let mut warnings = Vec::new();
+    let tagged_rows = saved_rows
+        .into_iter()
+        .map(|(k, v)| ("global", k, v))
+        .chain(locale_rows.into_iter().map(|(k, v)| ("locale", k, v)));
+
+    for (scope, key, value_json) in tagged_rows {
         let Some(&spec) = new_map.get(key.as_str()) else {
             // Option removed in new revision: retained as dormant data.
             continue;
         };
         let Ok(saved_val) = serde_json::from_str::<serde_json::Value>(&value_json) else {
-            return Err(ApiError::conflict(
-                "Dữ liệu theme option đã lưu không tương thích với revision mới.",
-            ));
+            warnings.push(ThemeOptionCompatWarning {
+                key,
+                scope: scope.to_string(),
+                reason: "Dữ liệu theme option đã lưu không hợp lệ với revision mới; dùng giá trị mặc định khi render.".to_string(),
+            });
+            continue;
         };
-        let single_map = BTreeMap::from([(key, saved_val.clone())]);
+        let single_map = BTreeMap::from([(key.clone(), saved_val.clone())]);
         if validate_field_values(
             std::slice::from_ref(spec),
             FieldContext::Options,
@@ -285,12 +301,42 @@ pub async fn check_theme_options_compatibility(
         .is_err()
             || validate_url_or_link_spec_strict(spec, &saved_val).is_err()
         {
-            return Err(ApiError::conflict(
-                "Schema option của revision mới không tương thích với giá trị đã lưu (409).",
-            ));
+            warnings.push(ThemeOptionCompatWarning {
+                key,
+                scope: scope.to_string(),
+                reason: "Schema option của revision mới khác với giá trị đã lưu; giữ dữ liệu cũ và fallback về default khi render.".to_string(),
+            });
         }
     }
-    Ok(())
+
+    if let Ok(manifest) = serde_json::from_str::<opendash_core::theme::ThemeManifest>(new_manifest_json)
+        && let Some(func) = manifest.functions
+    {
+        let fn_rows: Vec<(String, String)> = sqlx::query_as(
+            "SELECT option_key, value_json FROM theme_option_values WHERE owner_kind = 'theme_functions' AND owner_id = ?",
+        )
+        .bind(theme_id)
+        .fetch_all(db)
+        .await?;
+        for (key, value_json) in fn_rows {
+            let Some(field) = func.settings_schema.iter().find(|f| f.key == key) else {
+                continue;
+            };
+            let is_stored_secret = serde_json::from_str::<serde_json::Value>(&value_json)
+                .ok()
+                .is_some_and(|v| crate::storage::settings::is_secret_sentinel(&v).is_some());
+            let wants_secret = field.field_type == opendash_core::field_schema::FieldType::Secret;
+            if is_stored_secret != wants_secret {
+                warnings.push(ThemeOptionCompatWarning {
+                    key,
+                    scope: "theme_functions".to_string(),
+                    reason: "Kiểu secret của functions.settings_schema thay đổi; giữ dữ liệu cũ và fallback về default khi chạy.".to_string(),
+                });
+            }
+        }
+    }
+
+    Ok(warnings)
 }
 
 pub(in crate::storage::settings) fn api_error_to_unprocessable(err: ApiError) -> ApiError {

@@ -1,0 +1,221 @@
+use super::*;
+use crate::content_render::{self, PaginationView, PublicThemeContextInput, SearchView, SiteContext};
+use crate::seo::{self, SeoView};
+use crate::storage::{overrides, settings, theme as theme_storage};
+use opendash_core::theme::{EnqueueCondition, resolve_enqueued_assets};
+use std::path::Path;
+
+#[allow(clippy::too_many_arguments)]
+pub(super) async fn render_extension_html_document(
+    db: &SqlitePool,
+    themes_root: Option<&Path>,
+    body_fragment: &str,
+    safe_title: &str,
+    render_trusted_html: bool,
+    use_theme_layout: bool,
+) -> Result<String, Response> {
+    let (_locale_code, bcp47, dir) = settings::get_locale_bcp47_and_dir(db, None)
+        .await
+        .unwrap_or_else(|_| ("vi".into(), "vi".into(), "ltr".into()));
+    let seo_view = SeoView::for_noindex_page_with_dir(&bcp47, &dir, safe_title);
+
+    if !use_theme_layout {
+        let doc = content_render::compose_document_with_seo_with_assets(
+            None,
+            body_fragment,
+            None,
+            &seo_view,
+            &["od-route-extension"],
+            &ResolvedEnqueuedAssets::default(),
+            render_trusted_html,
+        )
+        .map_err(|_| {
+            json_error_response(
+                StatusCode::BAD_GATEWAY,
+                "invalid_html_output",
+                "Không thể dựng tài liệu HTML cho route mở rộng.",
+            )
+        })?;
+        return Ok(doc.replace(content_render::HEAD_END_MARKER, ""));
+    }
+
+    let active = match themes_root {
+        Some(root) => theme_storage::load_active_theme(db, root)
+            .await
+            .map_err(|_| {
+                json_error_response(
+                    StatusCode::BAD_GATEWAY,
+                    "invalid_html_output",
+                    "Không thể nạp theme đang kích hoạt cho route mở rộng.",
+                )
+            })?,
+        None => None,
+    };
+
+    let site = settings::get_general_for_locale(db, None)
+        .await
+        .map_err(|_| {
+            json_error_response(
+                StatusCode::BAD_GATEWAY,
+                "invalid_html_output",
+                "Không thể nạp cấu hình site cho route mở rộng.",
+            )
+        })?;
+    let pub_settings = settings::get_public(db).await.map_err(|_| {
+        json_error_response(
+            StatusCode::BAD_GATEWAY,
+            "invalid_html_output",
+            "Không thể nạp cấu hình công khai cho route mở rộng.",
+        )
+    })?;
+    let mut budget = overrides::PublicCompositionBudget::default();
+    let (site_opts, opts) = settings::get_active_public_theme_options_for_locale_with_nonces(
+        db,
+        None,
+        Some(&mut budget.render_budget.richtext_nonces),
+    )
+    .await
+    .unwrap_or_default();
+    let (resolved_locale, _, _) = settings::get_locale_bcp47_and_dir(db, None)
+        .await
+        .unwrap_or_else(|_| ("vi".into(), "vi".into(), "ltr".into()));
+    let custom_opts = crate::storage::options_pages::load_active_custom_options_public(
+        db,
+        Some(&resolved_locale),
+        false,
+        Some(&mut budget.render_budget.richtext_nonces),
+    )
+    .await
+    .unwrap_or_default();
+
+    let site_origin = pub_settings
+        .public_origin
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .unwrap_or("");
+    let site_ctx = SiteContext {
+        title: &site.site_title,
+        tagline: &site.tagline,
+        timezone: &site.timezone,
+        origin: site_origin,
+        current_year: content_render::current_year_in_timezone(&site.timezone),
+    };
+    let fmt_cfg = crate::template_sec::RenderFormattingConfig {
+        timezone: site.timezone.clone(),
+        ..Default::default()
+    };
+    let locale_ctx = crate::storage::seo::build_theme_locale_context(
+        db,
+        Some(&resolved_locale),
+        crate::storage::seo::ThemeLocaleTarget::None,
+    )
+    .await
+    .map_err(|_| {
+        json_error_response(
+            StatusCode::BAD_GATEWAY,
+            "invalid_html_output",
+            "Không thể nạp ngữ cảnh ngôn ngữ cho route mở rộng.",
+        )
+    })?;
+    let search = SearchView::inactive_for_locale_ctx(&locale_ctx);
+    budget.set_locale_context(active.as_ref(), &resolved_locale, locale_ctx);
+    budget.render_budget.locale = resolved_locale.clone();
+    budget.render_budget.page_title = Some(safe_title.to_owned());
+
+    let menus = crate::storage::menu::resolve_active_slot_menus_for_path(
+        db,
+        None,
+        Some(&resolved_locale),
+    )
+    .await
+    .unwrap_or_default();
+    let theme_assets = BTreeMap::new();
+    let pagination = PaginationView::empty();
+    let theme_context = content_render::build_public_theme_context(PublicThemeContextInput {
+        site: &site_ctx,
+        site_options: &site_opts,
+        options: &opts,
+        custom_options: &custom_opts,
+        theme_assets: &theme_assets,
+        menus: &menus,
+        route_kind: "extension",
+        route_path: None,
+        breadcrumbs: &[],
+        pagination: &pagination,
+        archive_url: None,
+        previous_url: None,
+        next_url: None,
+        entries: &[],
+        related_entries: &[],
+        recent_posts: &[],
+        taxonomy: None,
+        taxonomies: None,
+        term: None,
+        content_type: None,
+        entry: None,
+        search: &search,
+    })
+    .map_err(|_| {
+        json_error_response(
+            StatusCode::BAD_GATEWAY,
+            "invalid_html_output",
+            "Không thể dựng ngữ cảnh theme cho route mở rộng.",
+        )
+    })?;
+
+    let cache = crate::page::BlockTemplateCache::global();
+    let precompiled_shell = overrides::PrecompiledPublicShell::default();
+    let (header_html, footer_html, _shell_has_form) =
+        overrides::resolve_and_render_header_footer_with_template_data_for_locale(
+            db,
+            active.as_ref(),
+            &theme_context,
+            &precompiled_shell,
+            None,
+            &fmt_cfg,
+            None,
+            &mut budget,
+            cache,
+        )
+        .await
+        .map_err(|_| {
+            json_error_response(
+                StatusCode::BAD_GATEWAY,
+                "invalid_html_output",
+                "Không thể render header/footer của theme cho route mở rộng.",
+            )
+        })?;
+
+    let enqueued = active.as_ref().map_or_else(ResolvedEnqueuedAssets::default, |a| {
+        resolve_enqueued_assets(&a.manifest, &a.revision_digest, EnqueueCondition::All)
+    });
+    let wrapped_body = format!(r#"<main class="od-extension-page">{body_fragment}</main>"#);
+    let doc = content_render::compose_document_with_seo_with_assets(
+        header_html.as_deref(),
+        &wrapped_body,
+        footer_html.as_deref(),
+        &seo_view,
+        &["od-route-extension", "od-route-extension-theme-layout"],
+        &enqueued,
+        render_trusted_html || active.is_some(),
+    )
+    .and_then(|html| {
+        let html = html.replace(content_render::HEAD_END_MARKER, "");
+        let html = content_render::finalize_document_icons(html, &budget.render_budget.icon_nonces)?;
+        let html = content_render::finalize_document_images(html, &budget.render_budget.image_nonces)?;
+        let html = content_render::finalize_document_richtext(
+            html,
+            &budget.render_budget.richtext_nonces,
+        )?;
+        content_render::finalize_document_blocks_js(html, budget.render_budget.needs_blocks_js)
+    })
+    .map_err(|_| {
+        json_error_response(
+            StatusCode::BAD_GATEWAY,
+            "invalid_html_output",
+            "Không thể hoàn thiện tài liệu HTML theo layout theme.",
+        )
+    })?;
+    Ok(doc)
+}

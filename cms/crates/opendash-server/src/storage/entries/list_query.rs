@@ -109,6 +109,8 @@ pub(in crate::storage) struct FullEntryDbRow {
     pub(in crate::storage) menu_order: i32,
     pub(in crate::storage) locale: String,
     pub(in crate::storage) translation_group_id: String,
+    pub(in crate::storage) author_user_id: Option<i64>,
+    pub(in crate::storage) author_username: Option<String>,
 }
 
 pub(crate) async fn count_entries_filtered_in_tx(

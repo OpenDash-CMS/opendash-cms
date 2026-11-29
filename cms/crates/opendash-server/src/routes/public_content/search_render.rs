@@ -47,9 +47,13 @@ pub(crate) async fn render_search_response_for_locale(
         ));
     }
 
-    let active = match themes_root {
-        Some(Extension(root)) => theme_storage::load_active_theme(db, &root.0).await?,
-        None => None,
+    let active = if let Some(preview) = services.and_then(|s| s.preview_theme.clone()) {
+        Some(preview)
+    } else {
+        match themes_root {
+            Some(Extension(root)) => theme_storage::load_active_theme(db, &root.0).await?,
+            None => None,
+        }
     };
     let site = settings::get_general_for_locale(db, Some(locale)).await?;
     let pub_settings = settings::get_public(db).await?;
@@ -299,12 +303,17 @@ pub(crate) async fn render_search_response_for_locale(
         body.has_active_contact_form || shell_has_form,
         csp_policy,
     );
-    response
-        .headers_mut()
-        .insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
-    response.headers_mut().insert(
-        header::HeaderName::from_static("x-robots-tag"),
-        HeaderValue::from_static("noindex, follow"),
-    );
+    response = crate::routes::public::apply_preview_theme_response_headers(response, services);
+    if !response.headers().contains_key(header::CACHE_CONTROL) {
+        response
+            .headers_mut()
+            .insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
+    }
+    if !response.headers().contains_key("x-robots-tag") {
+        response.headers_mut().insert(
+            header::HeaderName::from_static("x-robots-tag"),
+            HeaderValue::from_static("noindex, follow"),
+        );
+    }
     Ok(response)
 }

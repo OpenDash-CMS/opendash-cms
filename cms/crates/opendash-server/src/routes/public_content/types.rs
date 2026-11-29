@@ -49,6 +49,7 @@ pub(crate) struct PublicRenderServices {
     pub render_cache: Arc<crate::cache::ExtensionRenderCache>,
     pub origin_host: String,
     pub csp_policy: crate::routes::public::PublicCspPolicy,
+    pub preview_theme: Option<crate::storage::theme::ActiveTheme>,
 }
 
 pub(super) struct PublicRouteContext<'a> {
@@ -227,10 +228,19 @@ pub(super) async fn render_resolved_public_template_html_with_surface(
     let exclude_post_id = (route_ctx.entry_type_key == Some("post"))
         .then_some(route_ctx.entry_id)
         .flatten();
+    let recent_limit = active
+        .and_then(|t| t.manifest.recent_posts_limit)
+        .unwrap_or(6)
+        .clamp(1, 24);
     let recent_posts = if inspection.uses_recent_posts {
-        public_content::query_recent_posts(db, exclude_post_id, locale, 6).await?
+        public_content::query_recent_posts(db, exclude_post_id, locale, recent_limit).await?
     } else {
         Vec::new()
+    };
+    let taxonomies = if inspection.uses_taxonomies {
+        Some(public_content::query_public_taxonomies(db, locale).await?)
+    } else {
+        None
     };
     let theme_assets = active
         .map(theme_storage::ActiveTheme::asset_url_map)
@@ -253,6 +263,7 @@ pub(super) async fn render_resolved_public_template_html_with_surface(
         related_entries: &related_entries,
         recent_posts: &recent_posts,
         taxonomy: route_ctx.taxonomy,
+        taxonomies: taxonomies.as_ref(),
         term: route_ctx.term,
         content_type: route_ctx.content_type,
         entry: route_ctx.entry,

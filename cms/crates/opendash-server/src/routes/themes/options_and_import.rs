@@ -81,26 +81,28 @@ pub async fn theme_activate(
 
     match input.revision_id {
         revision_id if !revision_id.trim().is_empty() => {
-            let outcome = if let Some(slug) = revision_id.strip_prefix("folder:") {
+            let (option_warnings, outcome) = if let Some(slug) = revision_id.strip_prefix("folder:") {
                 let (pkg, _, _) = theme::read_folder_theme_package(&themes_root.0, slug)?;
-                crate::storage::settings::check_theme_options_compatibility(
+                let warnings = crate::storage::settings::check_theme_options_compatibility(
                     &db,
                     &pkg.manifest.theme_id,
                     &pkg.manifest_json,
                 )
                 .await?;
-                theme::activate_folder_theme(&db, &themes_root.0, slug, Some(version)).await?
+                let outcome = theme::activate_folder_theme(&db, &themes_root.0, slug, Some(version)).await?;
+                (warnings, outcome)
             } else {
                 let rev = find_revision_by_id(&db, &revision_id)
                     .await?
                     .ok_or_else(|| ApiError::not_found("Revision theme chưa được cài đặt."))?;
-                crate::storage::settings::check_theme_options_compatibility(
+                let warnings = crate::storage::settings::check_theme_options_compatibility(
                     &db,
                     &rev.theme_id,
                     &rev.manifest_json,
                 )
                 .await?;
-                theme::activate_revision(&db, &themes_root.0, &revision_id, Some(version)).await?
+                let outcome = theme::activate_revision(&db, &themes_root.0, &revision_id, Some(version)).await?;
+                (warnings, outcome)
             };
             match outcome {
                 RevisionActivationOutcome::Activated(selection) => {
@@ -153,7 +155,17 @@ pub async fn theme_activate(
                     let _ = crate::l10n::CatalogRegistry::global()
                         .reload_site_with_active_packages(&db, coordinator.paths())
                         .await;
-                    Ok((headers(Some(selection.version)), Json(selection)).into_response())
+                    let sel_ver = selection.version;
+                    let mut body = serde_json::to_value(&selection).map_err(|_| {
+                        ApiError::internal("Không thể tuần tự hóa kết quả kích hoạt theme.")
+                    })?;
+                    if let Some(obj) = body.as_object_mut() {
+                        obj.insert(
+                            "option_warnings".to_string(),
+                            serde_json::to_value(&option_warnings).unwrap_or(serde_json::json!([])),
+                        );
+                    }
+                    Ok((headers(Some(sel_ver)), Json(body)).into_response())
                 }
                 RevisionActivationOutcome::NotFound => {
                     Err(ApiError::not_found("Revision theme chưa được cài đặt."))

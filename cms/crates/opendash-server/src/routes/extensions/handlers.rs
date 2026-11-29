@@ -108,6 +108,7 @@ pub(super) fn principal_for_role(role: Role) -> ExecutionPrincipal {
 
 pub(super) async fn format_route_output(
     db: &SqlitePool,
+    themes_root: Option<&std::path::Path>,
     output: Value,
     render_trusted_html: bool,
     allow_html_document: bool,
@@ -227,38 +228,36 @@ pub(super) async fn format_route_output(
                 .and_then(Value::as_str)
                 .unwrap_or("OpenDash");
             let safe_title = opendash_core::hooks::sanitize_plain_text(raw_title, 160);
-            let (_locale_code, bcp47, dir) = settings::get_locale_bcp47_and_dir(db, None)
-                .await
-                .unwrap_or_else(|_| ("vi".into(), "vi".into(), "ltr".into()));
-            let seo_view = SeoView::for_noindex_page_with_dir(&bcp47, &dir, &safe_title);
-            let composed = match content_render::compose_document_with_seo_with_assets(
-                None,
-                &normalized_body.body_fragment,
-                None,
-                &seo_view,
-                &["od-route-extension"],
-                &ResolvedEnqueuedAssets::default(),
-                render_trusted_html,
-            ) {
-                Ok(doc) => {
-                    let doc = doc.replace(content_render::HEAD_END_MARKER, "");
-                    if doc.len() <= MAX_EXTENSION_ROUTE_RESPONSE_BYTES {
-                        doc
-                    } else {
-                        return json_error_response(
-                            StatusCode::BAD_GATEWAY,
-                            "invalid_html_output",
-                            "Không thể dựng tài liệu HTML cho route mở rộng.",
-                        );
-                    }
-                }
-                Err(_) => {
+            let use_theme_layout = match obj.get("layout").and_then(Value::as_str) {
+                None | Some("standalone") => false,
+                Some("theme") => true,
+                Some(_) => {
                     return json_error_response(
                         StatusCode::BAD_GATEWAY,
-                        "invalid_html_output",
-                        "Không thể dựng tài liệu HTML cho route mở rộng.",
+                        "invalid_layout",
+                        "Giá trị layout cho route HTML chỉ hỗ trợ \"standalone\" hoặc \"theme\".",
                     );
                 }
+            };
+            let composed = match theme_layout::render_extension_html_document(
+                db,
+                themes_root,
+                &normalized_body.body_fragment,
+                &safe_title,
+                render_trusted_html,
+                use_theme_layout,
+            )
+            .await
+            {
+                Ok(doc) if doc.len() <= MAX_EXTENSION_ROUTE_RESPONSE_BYTES => doc,
+                Ok(_) => {
+                    return json_error_response(
+                        StatusCode::BAD_GATEWAY,
+                        "response_too_large",
+                        "Tài liệu HTML từ route mở rộng vượt quá giới hạn 1 MiB.",
+                    );
+                }
+                Err(err_resp) => return err_resp,
             };
             let mut resp = crate::routes::public::rendered_layout_with_csp_policy(
                 composed,
@@ -291,6 +290,7 @@ pub(super) fn normalized_subpath(subpath: Option<&str>) -> String {
 
 pub(super) async fn handle_public_get_inner(
     db: SqlitePool,
+    themes_root: Option<Extension<ThemeStoreRoot>>,
     hooks: Arc<HookDispatcher>,
     csp_policy: crate::routes::public::PublicCspPolicy,
     pkg: String,
@@ -338,7 +338,15 @@ pub(super) async fn handle_public_get_inner(
         )
         .await
     {
-        Ok(exec) => Ok(format_route_output(&db, exec.output, exec.render_trusted_html, true, &csp_policy).await),
+        Ok(exec) => Ok(format_route_output(
+            &db,
+            themes_root.as_ref().map(|Extension(r)| r.0.as_path()),
+            exec.output,
+            exec.render_trusted_html,
+            true,
+            &csp_policy,
+        )
+        .await),
         Err((st, err_resp)) => Ok((st, no_store_nosniff_headers(), Json(err_resp)).into_response()),
     }
 }
@@ -347,24 +355,27 @@ pub async fn extension_public_get_root(
     State(db): State<SqlitePool>,
     State(hooks): State<Arc<HookDispatcher>>,
     State(csp_policy): State<crate::routes::public::PublicCspPolicy>,
+    themes_root: Option<Extension<ThemeStoreRoot>>,
     Path(pkg): Path<String>,
     OriginalUri(uri): OriginalUri,
 ) -> ApiResult<Response> {
-    handle_public_get_inner(db, hooks, csp_policy, pkg, None, uri).await
+    handle_public_get_inner(db, themes_root, hooks, csp_policy, pkg, None, uri).await
 }
 
 pub async fn extension_public_get(
     State(db): State<SqlitePool>,
     State(hooks): State<Arc<HookDispatcher>>,
     State(csp_policy): State<crate::routes::public::PublicCspPolicy>,
+    themes_root: Option<Extension<ThemeStoreRoot>>,
     Path((pkg, subpath)): Path<(String, String)>,
     OriginalUri(uri): OriginalUri,
 ) -> ApiResult<Response> {
-    handle_public_get_inner(db, hooks, csp_policy, pkg, Some(subpath), uri).await
+    handle_public_get_inner(db, themes_root, hooks, csp_policy, pkg, Some(subpath), uri).await
 }
 
 pub(super) async fn handle_api_get_inner(
     db: SqlitePool,
+    themes_root: Option<Extension<ThemeStoreRoot>>,
     hooks: Arc<HookDispatcher>,
     csp_policy: crate::routes::public::PublicCspPolicy,
     headers: HeaderMap,
@@ -424,7 +435,15 @@ pub(super) async fn handle_api_get_inner(
         )
         .await
     {
-        Ok(exec) => Ok(format_route_output(&db, exec.output, exec.render_trusted_html, true, &csp_policy).await),
+        Ok(exec) => Ok(format_route_output(
+            &db,
+            themes_root.as_ref().map(|Extension(r)| r.0.as_path()),
+            exec.output,
+            exec.render_trusted_html,
+            true,
+            &csp_policy,
+        )
+        .await),
         Err((st, err_resp)) => Ok((st, no_store_nosniff_headers(), Json(err_resp)).into_response()),
     }
 }
@@ -433,22 +452,24 @@ pub async fn extension_api_get_root(
     State(db): State<SqlitePool>,
     State(hooks): State<Arc<HookDispatcher>>,
     State(csp_policy): State<crate::routes::public::PublicCspPolicy>,
+    themes_root: Option<Extension<ThemeStoreRoot>>,
     headers: HeaderMap,
     Path(pkg): Path<String>,
     OriginalUri(uri): OriginalUri,
 ) -> ApiResult<Response> {
-    handle_api_get_inner(db, hooks, csp_policy, headers, pkg, None, uri).await
+    handle_api_get_inner(db, themes_root, hooks, csp_policy, headers, pkg, None, uri).await
 }
 
 pub async fn extension_api_get(
     State(db): State<SqlitePool>,
     State(hooks): State<Arc<HookDispatcher>>,
     State(csp_policy): State<crate::routes::public::PublicCspPolicy>,
+    themes_root: Option<Extension<ThemeStoreRoot>>,
     headers: HeaderMap,
     Path((pkg, subpath)): Path<(String, String)>,
     OriginalUri(uri): OriginalUri,
 ) -> ApiResult<Response> {
-    handle_api_get_inner(db, hooks, csp_policy, headers, pkg, Some(subpath), uri).await
+    handle_api_get_inner(db, themes_root, hooks, csp_policy, headers, pkg, Some(subpath), uri).await
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -534,7 +555,7 @@ pub(super) async fn execute_api_post_after_auth(
             if exec.committed.is_some() {
                 hooks.enqueue_plugin_action_hooks(principal, exec.committed.as_ref(), lease);
             }
-            Ok(format_route_output(&db, exec.output, exec.render_trusted_html, false, &csp_policy).await)
+            Ok(format_route_output(&db, None, exec.output, exec.render_trusted_html, false, &csp_policy).await)
         }
         Err((st, err_resp)) => Ok((st, no_store_nosniff_headers(), Json(err_resp)).into_response()),
     }

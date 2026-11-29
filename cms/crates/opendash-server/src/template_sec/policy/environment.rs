@@ -419,6 +419,7 @@ pub fn validate_and_compile_csec_composition_with_context(
             max_part_depth: 0,
             uses_related_entries: true,
             uses_recent_posts: true,
+            uses_taxonomies: true,
         });
     }
     if root_source.len() > MAX_RENDERED_HTML_BYTES
@@ -508,5 +509,6 @@ pub fn validate_and_compile_csec_composition_with_context(
         max_part_depth,
         uses_related_entries: usage.uses_related_entries,
         uses_recent_posts: usage.uses_recent_posts,
+        uses_taxonomies: usage.uses_taxonomies,
     })
 }

@@ -260,6 +260,7 @@ pub(in crate::storage) fn build_placeholder_preview_theme_context(
         related_entries: &sample_entries[..0],
         recent_posts: &sample_entries[..0],
         taxonomy: taxonomy_value.as_ref(),
+        taxonomies: None,
         term: placeholder_term.as_ref(),
         content_type: ct_value.as_ref(),
         entry: placeholder_entry.as_ref(),

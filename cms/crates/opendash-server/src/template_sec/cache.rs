@@ -28,6 +28,7 @@ pub struct CompiledCsecComposition {
     pub max_part_depth: usize,
     pub uses_related_entries: bool,
     pub uses_recent_posts: bool,
+    pub uses_taxonomies: bool,
 }
 
 impl CompiledCsecComposition {

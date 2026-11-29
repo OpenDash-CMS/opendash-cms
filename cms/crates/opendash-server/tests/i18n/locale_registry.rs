@@ -1481,7 +1481,7 @@ async fn locale_registry_single_locale_rename_overlays_and_theme_options_e2e() {
     assert_eq!(en_opts_body["version"], 2);
     assert_eq!(en_opts_body["values"]["cta_url"], "/en/contact");
 
-    // Upgrade to v2 where cta_url becomes 'number' -> check_theme_options_compatibility rejects 409!
+    // Upgrade to v2 where cta_url becomes 'number' -> graceful upgrade returns 200 with option_warnings
     let zip_v2 = build_theme_zip(
         "theme-s01",
         "2.0.0",
@@ -1505,18 +1505,22 @@ async fn locale_registry_single_locale_rename_overlays_and_theme_options_e2e() {
         .as_str()
         .unwrap()
         .to_owned();
-    assert_eq!(
-        client
-            .put(format!("{origin}/api/admin/themes/active"))
-            .header(header::COOKIE, &admin_cookie)
-            .header("X-CSRF-Token", &admin_csrf)
-            .header(header::IF_MATCH, &active_theme_etag)
-            .json(&json!({ "revision_id": rev_v2 }))
-            .send()
-            .await
-            .unwrap()
-            .status(),
-        StatusCode::CONFLICT
+    let act_v2 = client
+        .put(format!("{origin}/api/admin/themes/active"))
+        .header(header::COOKIE, &admin_cookie)
+        .header("X-CSRF-Token", &admin_csrf)
+        .header(header::IF_MATCH, &active_theme_etag)
+        .json(&json!({ "revision_id": rev_v2 }))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(act_v2.status(), StatusCode::OK);
+    let act_v2_json: Value = act_v2.json().await.unwrap();
+    assert!(
+        act_v2_json["option_warnings"]
+            .as_array()
+            .is_some_and(|arr| arr.iter().any(|w| w["key"] == "cta_url" && w["scope"] == "locale")),
+        "expected option_warnings for locale cta_url, got: {act_v2_json}"
     );
 
     // 6. MAX_SITE_LOCALES = 20 cap -> 20th succeeds, 21st returns 422

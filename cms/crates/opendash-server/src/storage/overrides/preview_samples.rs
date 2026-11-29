@@ -184,6 +184,7 @@ pub(in crate::storage) fn build_placeholder_preview_entry(type_key: &str) -> Ent
         slug: "preview".to_owned(),
         url: Some("/".to_owned()),
         parent: None,
+        author: None,
         menu_order: 0,
         created_at: String::new(),
         updated_at: String::new(),

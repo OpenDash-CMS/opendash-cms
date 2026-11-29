@@ -37,15 +37,27 @@ pub async fn resolve_template_2axis(
 }
 
 pub async fn list_overrides(db: &SqlitePool) -> ApiResult<Vec<TemplateOverrideRecord>> {
+    let mut conn = db.acquire().await?;
+    let scope = active_theme_scope_in_conn(&mut conn).await?;
     let rows: Vec<OverrideRow> = sqlx::query_as(
         "SELECT id, target_kind, canonical_target_key, target_json, ast_json, version,
                 base_theme_id, base_revision_digest, updated_at
            FROM template_overrides
-          ORDER BY canonical_target_key ASC",
+          WHERE base_theme_scope IN (?, '')
+          ORDER BY canonical_target_key ASC, CASE WHEN base_theme_scope = ? THEN 0 ELSE 1 END",
     )
-    .fetch_all(db)
+    .bind(&scope)
+    .bind(&scope)
+    .fetch_all(&mut *conn)
     .await?;
-    rows.into_iter().map(row_to_record).collect()
+    let mut seen = std::collections::BTreeSet::new();
+    let mut out = Vec::new();
+    for row in rows {
+        if seen.insert(row.2.clone()) {
+            out.push(row_to_record(row)?);
+        }
+    }
+    Ok(out)
 }
 
 pub(in crate::storage) async fn validate_typed_target_in_tx(

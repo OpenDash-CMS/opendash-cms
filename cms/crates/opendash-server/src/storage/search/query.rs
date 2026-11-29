@@ -65,6 +65,8 @@ struct SearchEntryDbRow {
     type_label: String,
     locale: String,
     translation_group_id: String,
+    author_user_id: Option<i64>,
+    author_username: Option<String>,
     slug: String,
     title: String,
     values_json: String,
@@ -216,9 +218,11 @@ pub async fn query_public_search_in_conn(
                 e.publication_status, e.version, e.created_at, e.updated_at, e.published_at,
                 e.page_layout_key, e.custom_template_key, e.content_mode,
                 e.primary_category_term_id, e.parent_id, e.menu_order,
+                e.author_user_id, u.username AS author_username,
                 bm25(entry_search_fts, 10.0, 5.0, 1.0, 3.0) AS rank_score
            FROM entry_search_fts
            JOIN content_entries e ON e.id = entry_search_fts.rowid
+           LEFT JOIN users u ON u.id = e.author_user_id
            JOIN content_types t ON t.key = e.content_type_key
            JOIN site_locales sl ON sl.code = e.locale
           WHERE entry_search_fts MATCH ?1
@@ -366,6 +370,8 @@ async fn hydrate_search_hits_in_conn(
             created_at: row.created_at,
             updated_at: row.updated_at,
             published_at: row.published_at,
+            author_user_id: row.author_user_id,
+            author_username: row.author_username,
             translations: Vec::new(),
         };
 

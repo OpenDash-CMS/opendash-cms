@@ -124,13 +124,14 @@ pub async fn create_for_actor(
     let group_id = crate::storage::settings::generate_translation_group_id("eg");
     let result = sqlx::query(
         "INSERT INTO content_entries
-            (content_type_key,locale,translation_group_id,slug,title,values_json,publication_status,content_mode)
-         VALUES('pattern', ?, ?, ?, ?, '{}', 'draft', 'builder')",
+            (content_type_key,locale,translation_group_id,slug,title,values_json,publication_status,content_mode,author_user_id)
+         VALUES('pattern', ?, ?, ?, ?, '{}', 'draft', 'builder', ?)",
     )
     .bind(&default_locale)
     .bind(&group_id)
     .bind(&input.slug)
     .bind(&input.title)
+    .bind(actor.map(|a| a.user.id))
     .execute(&mut *tx)
     .await;
     let id = match result {

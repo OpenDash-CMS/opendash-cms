@@ -477,7 +477,7 @@ async fn m5_s04_t01_theme_options_rbac_cas_acl_compat_and_ssr() {
         200
     );
 
-    // 8. Incompatible option type on Theme A v2.0.0 -> 409 Conflict when activating
+    // 8. Incompatible option type on Theme A v2.0.0 -> graceful upgrade with option_warnings (200 OK)
     let manifest_a_bad = br#"{
         "manifest_version": 1,
         "theme_id": "theme-alpha",
@@ -511,18 +511,35 @@ async fn m5_s04_t01_theme_options_rbac_cas_acl_compat_and_ssr() {
         .unwrap()
         .to_string();
 
+    let act_bad = client
+        .put(format!("{}/api/admin/themes/active", srv.base_url))
+        .header(reqwest::header::COOKIE, &admin_cookie)
+        .header("x-csrf-token", &admin_csrf)
+        .header("If-Match", "\"v4\"")
+        .json(&serde_json::json!({ "revision_id": rev_a_bad }))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(act_bad.status(), 200);
+    let act_bad_json: Value = act_bad.json().await.unwrap();
+    let warnings = act_bad_json["option_warnings"].as_array().unwrap();
+    assert!(
+        warnings.iter().any(|w| w["key"] == "banner_text"),
+        "expected option_warnings for banner_text, got: {act_bad_json}"
+    );
+    // Reactivate Theme A v1.0.0 (rev_a) so step 9 logo_ref test runs against the v1 schema
     assert_eq!(
         client
             .put(format!("{}/api/admin/themes/active", srv.base_url))
             .header(reqwest::header::COOKIE, &admin_cookie)
             .header("x-csrf-token", &admin_csrf)
-            .header("If-Match", "\"v4\"")
-            .json(&serde_json::json!({ "revision_id": rev_a_bad }))
+            .header("If-Match", "\"v5\"")
+            .json(&serde_json::json!({ "revision_id": rev_a }))
             .send()
             .await
             .unwrap()
             .status(),
-        409
+        200
     );
 
     // 9. Clear image_ref -> media ACL immediately revoked (404)
