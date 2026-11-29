@@ -261,6 +261,41 @@ pub fn spawn_dev_watcher(
                         }
                     }
 
+                    if let Ok(folder_plugins) =
+                        crate::storage::plugin::list_enabled_folder_plugins(&db).await
+                    {
+                        for (plugin_id, slug, _ver) in folder_plugins {
+                            if dev.has_dev_plugin(&plugin_id) {
+                                continue;
+                            }
+                            let fp = crate::storage::plugin::folder_plugin_digest(
+                                &paths.plugins_dir(),
+                                &slug,
+                            )
+                            .unwrap_or_default();
+                            let key = format!("folder_plugin:{slug}");
+                            if last_hashes.get(&key) != Some(&fp) {
+                                if !last_hashes.contains_key(&key) {
+                                    last_hashes.insert(key, fp);
+                                } else if coordinator.admit_mutation().is_ok() {
+                                    last_hashes.insert(key, fp);
+                                    if crate::storage::plugin::activate_folder_plugin(
+                                        &db,
+                                        &paths.plugins_dir(),
+                                        &slug,
+                                        true,
+                                    )
+                                    .await
+                                    .is_ok()
+                                    {
+                                        plugins.invalidate_cache().await;
+                                        plugin_changed = true;
+                                    }
+                                }
+                            }
+                        }
+                    }
+
                     if theme_changed || plugin_changed {
                         plugins.invalidate_active_theme_cache().await;
                         crate::page::BlockTemplateCache::global().clear();

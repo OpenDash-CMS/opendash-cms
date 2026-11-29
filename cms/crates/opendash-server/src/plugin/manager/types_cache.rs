@@ -99,6 +99,10 @@ pub struct PluginSummary {
     pub revision_generation: i64,
     #[serde(default)]
     pub cas_version: i64,
+    #[serde(default)]
+    pub source_kind: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub folder_slug: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize)]

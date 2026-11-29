@@ -68,14 +68,13 @@ impl PluginManager {
                     && let Some(params) =
                         opendash_core::plugin::match_route_path(&route.path, subpath)
                 {
-                    if let Some(digest) = &revision_digest
-                        && let Err(err) = plugin_storage::verify_plugin_revision_durability(
-                            &self.plugins_root,
-                            digest,
-                        )
-                    {
-                        return Err((StatusCode::CONFLICT, err));
-                    }
+                    let wasm_blob = crate::plugin::manager::folder_exec::resolve_plugin_executable(
+                        &self.plugins_root,
+                        wasm_blob,
+                        &manifest_json,
+                        revision_digest.as_deref(),
+                    )
+                    .map_err(|err| (StatusCode::CONFLICT, err))?;
                     let runtime_kind = ExtensionRuntimeKind::from_entrypoint(&manifest.entrypoint);
                     return Ok(Some(ResolvedExtensionRoute {
                         owner: RuntimeOwner::plugin(manifest.id.clone()),
