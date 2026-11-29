@@ -36,4 +36,3 @@ export function formatUtcToSiteLocal(
     return '';
   }
 }
-
