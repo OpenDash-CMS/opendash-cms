@@ -709,3 +709,20 @@ test('preview fits narrow viewports without enlarging desktop and refuses off-si
   assert.equal(previewHelpers.sameSitePreviewHref('//evil.test/page', 'https://example.test'), null);
   assert.equal(previewHelpers.sameSitePreviewHref('/page', 'https://example.test')?.pathname, '/page');
 });
+
+const { outputFiles: [{ text: menuDropCode }] } = await build({
+  entryPoints: [fileURLToPath(new URL('../src/studio/StudioMenuDragDrop.tsx', import.meta.url))],
+  bundle: true, write: false, platform: 'node', format: 'esm', target: 'es2022',
+});
+const { dropMenuSubtree } = await import('data:text/javascript;base64,' + Buffer.from(menuDropCode).toString('base64'));
+test('menu drag moves the whole subtree and rejects dropping into its own child', () => {
+  const menu = [
+    { localKey: 'parent', parentLocalKey: null },
+    { localKey: 'child', parentLocalKey: 'parent' },
+    { localKey: 'grandchild', parentLocalKey: 'child' },
+    { localKey: 'sibling', parentLocalKey: null },
+  ];
+  assert.deepEqual(dropMenuSubtree(menu, 'parent', 'sibling').map(item => item.localKey), ['sibling', 'parent', 'child', 'grandchild']);
+  assert.deepEqual(dropMenuSubtree(menu, 'parent', 'child'), menu);
+  assert.deepEqual(menu.map(item => item.localKey), ['parent', 'child', 'grandchild', 'sibling']);
+});

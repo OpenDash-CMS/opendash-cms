@@ -1,8 +1,10 @@
+import { useRegisteredStudioMenuSave } from './useStudioMenuSave.ts';
+import { useStudioMenuDragDrop } from './StudioMenuDragDrop.tsx';
 import { useAdminConfirm } from '../components/AdminConfirmProvider.tsx';
 import { __, _x, useI18n } from '../i18n/index.tsx';
 import React, { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import { ApiClientError } from '../api/client.ts';
-import { listContentEntries, listContentTypes } from '../api/content.ts';
+import { useStudioEntrySearch } from './useStudioEntrySearch.ts';
 import {
   createMenu,
   deleteMenu,
@@ -41,12 +43,6 @@ interface Props {
   onMessage: (msg: string, failed?: boolean) => void;
 }
 
-interface EntryOption {
-  id: number;
-  title: string;
-  content_type_key: string;
-}
-
 interface DraftItem {
   localKey: string;
   id: number | null;
@@ -58,7 +54,6 @@ interface DraftItem {
   external_url: string;
 }
 
-const ENTRY_PAGE_SIZE = 50;
 const INPUT_CLASS =
   'h-8 w-full rounded-md border border-zinc-300 bg-white px-2.5 text-xs text-zinc-900 ' +
   'focus-visible:outline-2 focus-visible:outline-sky-600 disabled:bg-zinc-100';
@@ -189,8 +184,9 @@ export const StudioMenuManager: React.FC<Props> = ({
   // Lazy-loaded published entries & taxonomy terms
   const [refsLoaded, setRefsLoaded] = useState(false);
   const [refsLoading, setRefsLoading] = useState(false);
-  const [entries, setEntries] = useState<EntryOption[]>([]);
-  const [entryNextOffsets, setEntryNextOffsets] = useState<Record<string, number>>({});
+  const [entrySearch, setEntrySearch] = useState('');
+  const entryResult = useStudioEntrySearch(editingMenuId !== null, entrySearch);
+  const entries = entryResult.entries.map(row => ({ ...row, content_type_key: row.type_key }));
   const [terms, setTerms] = useState<TaxonomyTerm[]>([]);
   const [taxonomyDefs, setTaxonomyDefs] = useState<TaxonomyDefinition[]>([]);
 
@@ -202,10 +198,7 @@ export const StudioMenuManager: React.FC<Props> = ({
     if (refsLoaded || refsLoading) return;
     setRefsLoading(true);
     try {
-      const [definitions, contentTypes] = await Promise.all([
-        listTaxonomyDefinitions(),
-        listContentTypes(),
-      ]);
+      const definitions = await listTaxonomyDefinitions();
       const publicDefs = definitions.filter(
         def => def.public && def.provider_status === 'active' && def.declaration_state === 'declared',
       );
@@ -214,25 +207,8 @@ export const StudioMenuManager: React.FC<Props> = ({
         const pages = await Promise.all(publicDefs.slice(idx, idx + 8).map(d => listAllTaxonomyTerms(d.key)));
         for (const p of pages) availableTerms.push(...p);
       }
-      const typeKeys = [...new Set(['post', 'page', ...contentTypes.map(ct => ct.descriptor.key)])];
-      const contentPages = await Promise.all(
-        typeKeys.map(async key => ({ key, rows: await listContentEntries(key, ENTRY_PAGE_SIZE, 0) })),
-      );
-      const cursors: Record<string, number> = {};
-      const entryOpts: EntryOption[] = [];
-      for (const { key, rows } of contentPages) {
-        if (rows.length === ENTRY_PAGE_SIZE) cursors[key] = ENTRY_PAGE_SIZE;
-        for (const row of rows) {
-          if (row.publication_status === 'published') {
-            entryOpts.push({ id: row.id, title: row.title, content_type_key: key });
-          }
-        }
-      }
       setTaxonomyDefs(definitions);
       setTerms(availableTerms);
-      setEntries(entryOpts);
-      setEntryNextOffsets(cursors);
-      if (entryOpts.length > 0 && addEntryId === null) setAddEntryId(entryOpts[0].id);
       if (availableTerms.length > 0 && addTermId === null) setAddTermId(availableTerms[0].id);
       setRefsLoaded(true);
     } catch (reason) {
@@ -241,40 +217,6 @@ export const StudioMenuManager: React.FC<Props> = ({
       setRefsLoading(false);
     }
   }, [refsLoaded, refsLoading, addEntryId, addTermId, onApiError]);
-
-  const loadMoreEntries = async () => {
-    const pending = Object.entries(entryNextOffsets);
-    if (!pending.length || refsLoading) return;
-    setRefsLoading(true);
-    try {
-      const pages = await Promise.all(
-        pending.map(async ([key, offset]) => ({ key, offset, rows: await listContentEntries(key, ENTRY_PAGE_SIZE, offset) })),
-      );
-      setEntries(prev => {
-        const byId = new Map(prev.map(o => [o.id, o]));
-        for (const { key, rows } of pages) {
-          for (const r of rows) {
-            if (r.publication_status === 'published') {
-              byId.set(r.id, { id: r.id, title: r.title, content_type_key: key });
-            }
-          }
-        }
-        return [...byId.values()];
-      });
-      setEntryNextOffsets(prev => {
-        const next = { ...prev };
-        for (const { key, offset, rows } of pages) {
-          if (rows.length < ENTRY_PAGE_SIZE) delete next[key];
-          else next[key] = offset + ENTRY_PAGE_SIZE;
-        }
-        return next;
-      });
-    } catch (reason) {
-      onApiError(reason, __("Cannot load more posts or pages."));
-    } finally {
-      setRefsLoading(false);
-    }
-  };
 
   const openMenu = async (menuId: number) => {
     setLocalError('');
@@ -357,10 +299,10 @@ export const StudioMenuManager: React.FC<Props> = ({
   };
 
   const handleSaveMenu = async () => {
-    if (!loadedMenu || !csrfToken || busy) return;
+    if (!loadedMenu || !csrfToken || busy) return false;
     if (!titleDraft.trim()) {
       setLocalError(__("Menu title cannot be empty."));
-      return;
+      return false;
     }
     setBusy(true);
     setLocalError('');
@@ -382,6 +324,7 @@ export const StudioMenuManager: React.FC<Props> = ({
       setLocalNotice(__("Menu saved and preview updated."));
       await onMenusMutated();
       onMessage(__("Saved menu \"{{title}}\".", { title: updated.menu.title }));
+      return true;
     } catch (reason) {
       if (reason instanceof ApiClientError && reason.status === 412) {
         setLocalError(__("Menu changed in another session (412). The current draft is retained."));
@@ -389,6 +332,7 @@ export const StudioMenuManager: React.FC<Props> = ({
         setLocalError(reason instanceof Error ? reason.message : __("Cannot save menu."));
       }
       onApiError(reason, __("Cannot save menu."));
+      return false;
     } finally {
       setBusy(false);
     }
@@ -511,6 +455,13 @@ export const StudioMenuManager: React.FC<Props> = ({
     if (expandedItemKey === victim.localKey) setExpandedItemKey(null);
   };
 
+  useRegisteredStudioMenuSave(async () => {
+    if (!menuDirty) return true;
+    if (showCreateForm) { setLocalError(__('Create the menu before saving its locations.')); return false; }
+    return handleSaveMenu();
+  });
+  const dragProps = useStudioMenuDragDrop(itemsDraft, setItemsDraft, busy || disabled);
+
   // Level 2: Editing a specific menu inline in Studio sidebar
   if (editingMenuId !== null && loadedMenu) {
     return (
@@ -615,6 +566,8 @@ export const StudioMenuManager: React.FC<Props> = ({
 
                 {addTab === 'entry' && (
                   <div className="space-y-1.5">
+                    <input type="search" aria-label={__('Search menu content')} value={entrySearch} onChange={event => setEntrySearch(event.target.value)} placeholder={__('Search published content…')} className={INPUT_CLASS} />
+                    {entryResult.error && <p role="alert">{__('Could not search content.')}</p>}
                     <select
                       aria-label={__("Select a page or post")}
                       className={INPUT_CLASS}
@@ -622,6 +575,7 @@ export const StudioMenuManager: React.FC<Props> = ({
                       disabled={refsLoading}
                       onChange={e => setAddEntryId(e.target.value ? Number(e.target.value) : null)}
                     >
+                      <option value="">{entryResult.loading ? __("Loading…") : __("Select content…")}</option>
                       {entries.length === 0 && <option value="">{refsLoading ? __("Loading…") : __("(No published entries)")}</option>}
                       {entries.map(entry => (
                         <option key={entry.id} value={entry.id}>
@@ -629,16 +583,7 @@ export const StudioMenuManager: React.FC<Props> = ({
                         </option>
                       ))}
                     </select>
-                    {Object.keys(entryNextOffsets).length > 0 && (
-                      <button
-                        type="button"
-                        disabled={refsLoading}
-                        onClick={() => void loadMoreEntries()}
-                        className="text-[11px] font-medium text-sky-700 hover:underline"
-                      >
-                        {refsLoading ? __("Loading more…") : __("Load more posts/pages…")}
-                      </button>
-                    )}
+
                   </div>
                 )}
 
@@ -701,7 +646,7 @@ export const StudioMenuManager: React.FC<Props> = ({
                     && item.parentLocalKey !== itemsDraft[idx - 1].localKey;
                   return (
                     <div
-                      key={item.localKey}
+                      key={item.localKey} {...dragProps(item.localKey)}
                       style={{ marginLeft: `${Math.min(depth, 5) * 12}px` }}
                       className="rounded-lg border border-zinc-200 bg-white shadow-2xs"
                     >
@@ -849,15 +794,7 @@ export const StudioMenuManager: React.FC<Props> = ({
         </div>
 
         <div className="border-t border-zinc-200 bg-zinc-50 px-3 py-2.5">
-          <button
-            type="button"
-            disabled={!csrfToken || busy || disabled}
-            data-testid="studio-menu-save-btn"
-            onClick={() => void handleSaveMenu()}
-            className="flex w-full items-center justify-center gap-1.5 rounded-md bg-sky-600 px-3 py-1.5 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-sky-700 disabled:opacity-45"
-          >
-            {busy ? __("Saving menu…") : (menuDirty ? __("Save menu structure *") : __("Save menu structure"))}
-          </button>
+
         </div>
       </div>
     );

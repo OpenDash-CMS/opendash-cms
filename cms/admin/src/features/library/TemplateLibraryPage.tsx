@@ -29,6 +29,8 @@ export function TemplateLibraryPage({ user, csrfToken, themeRevision, onNavigate
   const [overrides, setOverrides] = useState<TypedTemplateOverride[]>([]);
   const [loading, setLoading] = useState(false);
   const [applying, setApplying] = useState<string | null>(null);
+  const [search, setSearch] = useState('');
+  const matches = (text: string) => text.toLocaleLowerCase().includes(search.trim().toLocaleLowerCase());
   const [notice, setNotice] = useState('');
   const [activeTab, setActiveTab] = useState<LibraryTabId>('patterns');
   const requestSeq = useRef(0);
@@ -78,7 +80,7 @@ export function TemplateLibraryPage({ user, csrfToken, themeRevision, onNavigate
     if (!user || user.role !== 'admin' || !csrfToken || applying) return;
     const seq = requestSeq.current;
     const key = item.canonical_target_key;
-    if (!(await confirmActionMessage(__("Reset site template “{{value1}}” to the next theme/core source? The current AST will be deleted and cannot be recovered.", { value1: key })))) return;
+    if (!(await confirmActionMessage(__("Reset site template “{{value1}}” to the next theme/core source? The customized layout will be removed and cannot be recovered.", { value1: key })))) return;
     setApplying(key);
     try {
       const result = await resetTemplateOverride(item.id, item.version, csrfToken);
@@ -101,6 +103,7 @@ export function TemplateLibraryPage({ user, csrfToken, themeRevision, onNavigate
         <p className="mt-1 text-sm text-slate-600">{__("Shared site patterns and template roles of the active theme.")}</p></div>
       <button type="button" className="btn-secondary" disabled={loading || !!applying} onClick={refresh}>{__("Reload library")}</button>
     </header>
+    <input type="search" aria-label={__('Search template library')} placeholder={__('Search templates and patterns…')} value={search} onChange={event => setSearch(event.target.value)} className="w-full rounded border p-2" />
     {loading && <p role="status">{__("Loading library…")}</p>}
     {notice && <p role="status" className="text-sm text-slate-700">{notice}</p>}
     {catalog && <>
@@ -125,7 +128,7 @@ export function TemplateLibraryPage({ user, csrfToken, themeRevision, onNavigate
           <h3 className="font-semibold">{__("Synced patterns ({{count}})", { count: patterns.length })}</h3>
           <p className="text-sm text-slate-600">{__("Add a Reusable Pattern block from Visual Builder and choose a pattern. Editing the original updates every reference.")}</p>
           <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-            {patterns.map(item => <article key={item.id} className="min-w-0 rounded-lg border border-slate-200 p-3">
+            {patterns.filter(item => matches(item.title)).map(item => <article key={item.id} className="min-w-0 rounded-lg border border-slate-200 p-3">
               <h4 className="break-words font-medium">{item.title}</h4>
               <p className="mt-1 break-words text-xs text-slate-500">
                 {__("#{{id}} · {{slug}} · {{count}} content references", { id: item.id, slug: item.slug, count: item.referencing_count })}
@@ -148,10 +151,10 @@ export function TemplateLibraryPage({ user, csrfToken, themeRevision, onNavigate
             {__("Theme: {{theme}} · {{state}}", { theme: catalog.active_theme_id ?? _x("None", "feature.library"), state: catalog.theme_state })}
           </p>
           <div className="space-y-2.5">
-            {catalog.theme_templates.map(item => <article key={item.role} className="flex min-w-0 flex-wrap items-center justify-between gap-3 rounded-lg border border-slate-200 p-3">
+            {catalog.theme_templates.filter(item => matches(item.role)).map(item => <article key={item.role} className="flex min-w-0 flex-wrap items-center justify-between gap-3 rounded-lg border border-slate-200 p-3">
               <div className="min-w-0"><strong>{item.role}</strong>
                 <p className="break-all text-xs text-slate-500">
-                  {__("Revision: {{id}} · {{digest}}", { id: item.revision_id, digest: item.revision_digest.slice(0, 12) })}
+                  {__("From the active theme")}
                 </p>
                 {item.reason && <p className="text-xs text-amber-800">{item.reason}</p>}
               </div>
@@ -164,7 +167,7 @@ export function TemplateLibraryPage({ user, csrfToken, themeRevision, onNavigate
               </button>
             </article>)}
           </div>
-          {!catalog.theme_templates.length && <p className="text-sm text-slate-600">{__("The theme does not provide valid local role templates. The Pattern CPT is stored separately and preserved.")}</p>}
+          {!catalog.theme_templates.length && <p className="text-sm text-slate-600">{__("This theme does not provide templates for this library. Your saved patterns are preserved.")}</p>}
         </section>
       </AdminTabPanel>
       <AdminTabPanel
@@ -174,16 +177,16 @@ export function TemplateLibraryPage({ user, csrfToken, themeRevision, onNavigate
       >
         <section className="space-y-3" aria-label={__("Site template overrides")}>
           <h3 className="font-semibold">{__("Site template overrides ({{count}})", { count: overrides.length })}</h3>
-          <p className="text-sm text-slate-600">{__("Site-owned AST takes precedence over a theme template for the same target. Resetting that target reveals the next theme/core source without affecting other templates.")}</p>
+          <p className="text-sm text-slate-600">{__("Your customized layouts replace the theme defaults. Reset a layout to return to the theme design without changing other layouts.")}</p>
           <div className="space-y-2.5">
-            {overrides.map(item => <article key={item.id} className="flex min-w-0 flex-wrap items-center justify-between gap-3 rounded-lg border border-slate-200 p-3">
+            {overrides.filter(item => matches(item.canonical_target_key)).map(item => <article key={item.id} className="flex min-w-0 flex-wrap items-center justify-between gap-3 rounded-lg border border-slate-200 p-3">
               <div className="min-w-0">
                 <strong className="break-all">{item.canonical_target_key}</strong>
                 <p className="text-xs text-slate-600">
                   {__("Version v{{version}} · {{source}}", { version: item.version, source: item.effective_source?.label ?? __("Site override") })}
                 </p>
                 <p className="break-all text-xs text-slate-500">
-                  {__("Original theme: {{theme}} · {{digest}}", { theme: item.base_theme_id ?? 'Core', digest: item.base_revision_digest?.slice(0, 12) ?? __("No revision") })}
+                  {__("Original theme: {{theme}}", { theme: item.base_theme_id ?? __("Default") })}
                 </p>
               </div>
               <button type="button" className="btn-secondary" disabled={!!applying || loading} onClick={() => void resetSiteOverride(item)}>
@@ -191,7 +194,7 @@ export function TemplateLibraryPage({ user, csrfToken, themeRevision, onNavigate
               </button>
             </article>)}
           </div>
-          {!overrides.length && <p className="text-sm text-slate-600">{__("No site-owned override; the resolver uses active theme/core in candidate order.")}</p>}
+          {!overrides.length && <p className="text-sm text-slate-600">{__("No customized layouts. The website uses its theme defaults.")}</p>}
         </section>
       </AdminTabPanel>
     </>}

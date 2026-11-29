@@ -1,3 +1,4 @@
+import { slugFromTitle } from '../editor/singleEditHelpers.ts';
 import { useAdminConfirm } from '../../components/AdminConfirmProvider.tsx';
 import { __, _x, useI18n } from '../../i18n/index.tsx';
 import { useEffect, useRef, useState } from 'react';
@@ -92,7 +93,7 @@ export function PatternsPage({ route, user, csrfToken, onApiError, onNavigateHas
       setCurrent(saved);
       markDirty(false);
       setNotice(__("Pattern saved. Its layout will be updated wherever it is referenced."));
-      if (!current) onNavigateHash(`#/patterns/${saved.id}/edit`);
+      if (!current) onNavigateHash(`#/studio/entry/pattern/${saved.id}`);
     } catch (cause) {
       if (seq !== seqRef.current) return;
       setNotice(cause instanceof ApiClientError && cause.status === 412
@@ -155,14 +156,14 @@ export function PatternsPage({ route, user, csrfToken, onApiError, onNavigateHas
     </>}
     {(isNew || isEdit) && <form className="grid max-w-2xl gap-4" onSubmit={event => { event.preventDefault(); void save(); }}>
       <label className="grid gap-1 text-sm font-medium">{__("Pattern title")}<input aria-label={__("Pattern title")} className="w-full" maxLength={200} value={title}
-          onChange={event => { setTitle(event.target.value); markDirty(true); }} required disabled={!canWrite} />
+          onChange={event => { setTitle(event.target.value); if (isNew) { const base = slugFromTitle(event.target.value); setSlug(/^[a-z]/.test(base) ? base : `pattern-${base}`); } markDirty(true); }} required disabled={!canWrite} />
       </label>
-      <label className="grid gap-1 text-sm font-medium">{__("Private slug")}<input aria-label={__("Pattern slug")} className="w-full" maxLength={64} value={slug}
+      {!isNew && <label className="grid gap-1 text-sm font-medium">{__("Private slug")}<input aria-label={__("Pattern slug")} className="w-full" maxLength={64} value={slug}
           onChange={event => { setSlug(event.target.value); markDirty(true); }} required disabled={!canWrite} />
-      </label>
+      </label>}
       {current && <p className="text-sm text-slate-600">{__("Pattern #{{id}} · version v{{version}} · {{count}} entries using this pattern · no public URL", { id: current.id, version: current.version, count: current.referencing_count })}</p>}
       <div className="flex flex-wrap gap-2">
-        {canWrite && <button type="submit" disabled={saving || (isEdit && !dirty)}>{saving ? __("Saving…") : __("Save pattern")}</button>}
+        {canWrite && <button type="submit" disabled={saving || (isEdit && !dirty)}>{saving ? __("Saving…") : isNew ? __("Create & open in Studio") : __("Save pattern")}</button>}
         {current && canWrite && <button type="button" className="btn-secondary"
           onClick={() => onNavigateHash(`#/studio/entry/pattern/${current.id}`)}>{__("Open pattern builder")}</button>}
         {current && canWrite && <button type="button" className="btn-danger" disabled={saving || dirty}

@@ -59,6 +59,7 @@ export interface StudioMode1ControllerParams {
   appearanceOptionsPages: OptionsPageMenuItem[];
   mode1Dirty: boolean;
   menuDirty: boolean;
+  saveMenu: () => Promise<boolean>;
   localeDraftBlocked: boolean;
   hydratedPreviewLocale: string | null;
   effectivePreviewLocale: string;
@@ -214,7 +215,6 @@ export function useStudioMode1Controller(p: StudioMode1ControllerParams) {
           : undefined;
 
   const handleSaveMode1 = async () => {
-    if (p.menuDirty) { p.setStatus(__("Save the menu changes in the menu editor first."), true); return; }
     if (
       !p.active || !p.user || !p.csrfToken || p.loading || p.savingRef.current || !p.mode1Dirty
       || p.localeDraftBlocked || !p.hydratedPreviewLocale || p.hydratedPreviewLocale !== p.effectivePreviewLocale
@@ -259,6 +259,10 @@ export function useStudioMode1Controller(p: StudioMode1ControllerParams) {
     p.setConflict(false);
     const savedNames: string[] = [];
     try {
+      if (p.menuDirty) {
+        if (!(await p.saveMenu())) { p.setStatus(__('Menu changes could not be saved. Other changes are retained.'), true); return; }
+        savedNames.push(__('Menu structure'));
+      }
       if (p.generalDirty && p.generalSaved && p.generalDraft) {
         const res = await saveGeneralSettings(p.generalDraft, p.generalSaved.version, p.csrfToken, p.effectivePreviewLocale || undefined);
         p.setGeneralSaved(res);
