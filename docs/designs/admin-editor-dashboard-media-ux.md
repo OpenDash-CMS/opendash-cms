@@ -1,6 +1,6 @@
 # Nâng cấp Trải nghiệm Biên tập, Dashboard & Thư viện Media (Gói 2)
 
-* **Status:** Approved
+* **Status:** Verified
 * **Approved By:** Owner
 * **Approval Evidence:** Owner approved all 4 Admin UX specs in chat on 2026-11-28 ("đồng ý triển khai toàn bộ")
 * **Author:** Orion / Elephant
@@ -223,3 +223,7 @@
 - Metadata Media dùng `UPDATE ... RETURNING` để phản hồi đúng phiên bản vừa ghi. Khi `412`, UI giữ nội dung đang nhập và tải lại phiên bản trước khi người dùng lưu lại. Bulk Media tái sử dụng tombstone/pin/delete jobs.
 - Empty Trash kiểm tra Reading Settings và pending plugin confirmation dưới cùng writer reservation với purge; ghi nhận mục bị bảo vệ vào `skipped`, không tự xác nhận thay plugin.
 - Các đường đi mới được liệt kê trong [Writer Inventory](../contracts/M8_WRITER_INVENTORY.md). Bộ kiểm chứng riêng: `cms/scripts/editor_dashboard_media_ux_e2e.py`, kèm regressions Rust cho media metadata, hydration body và bảo vệ purge.
+
+## Closure (2026-11-30)
+
+Owner chốt merge trong chat (“chốt”); [PR #640](https://github.com/thientran2359/opendash-cms/pull/640) đã merge tại `9c59a103`. [Biên bản kiểm chứng](../verification/2026-11-30-admin-editor-dashboard-media-ux.md) ghi đầy đủ Tầng 1, E2E và gỡ blocker plugin. Không chạy Tầng 2 release trong gói này.

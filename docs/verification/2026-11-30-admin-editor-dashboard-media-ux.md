@@ -4,7 +4,7 @@
 - Branch: `feat/admin-editor-dashboard-media-ux`; baseline `origin/main@3156b972f33a58176823dd969ca2336b55b5d775` (đối chiếu lại remote ngày 2026-11-30, không có thay đổi).
 - Checkpoints: S01 `a18a7286`, S02 `9caab4fb`, S03 `b3ff787c`, S04 `3350bbc1`, S05 `a71b0c82`; các sửa cuối được gom trong commit chứa biên bản này.
 - Môi trường: macOS 15.8.2, Rust 1.99.1, Node 24.22.3. Các gate Python dùng `/Users/thientran/.local/bin/python3.13`; E2E dùng venv Playwright riêng.
-- Trạng thái: kiểm chứng trước merge; Feature PR [#640](https://github.com/thientran2359/opendash-cms/pull/640), chưa được Owner chốt merge. Spec/catalog giữ `Approved`; blocker plugin đã gỡ theo kết quả cuối biên bản.
+- Trạng thái cuối: **Verified**, Owner đã chốt; Feature PR [#640](https://github.com/thientran2359/opendash-cms/pull/640) đã merge (`9c59a103`). Các phần kiểm chứng bên dưới giữ lịch sử trước merge.
 
 ## Phạm vi hoàn tất
 
@@ -76,3 +76,7 @@ Lượt chuyển helper đầu tiên gặp compile error `HeaderValue: TryFrom<&
 Log cục bộ: `/private/tmp/package2-plugin-fixed.log`, `/private/tmp/package2-plugin-parallel-fixed.log`, `/private/tmp/package2-remaining-domains.log`. Kết quả lỗi cũ ở trên được giữ làm lịch sử điều tra; không tuyên bố lượt workspace ban đầu đã pass.
 
 Kết luận sau sửa test: blocker đã gỡ; các targets của lượt workspace ban đầu đã được hoàn tất bằng kết quả theo domain (796 unique Rust tests đạt, 1 ignored, cộng các lượt kiểm tra lặp lại có phạm vi). Không chạy lại toàn bộ workspace sau sửa chỉ ở test fixture. Admin/E2E 14/14 từ lượt trước vẫn là bằng chứng của cùng code production; không chạy lại E2E cho thay đổi test-only. Chờ Owner chốt merge và required CI/governance của repository.
+
+## Owner chốt và merge
+
+Owner chốt trong chat ngày 2026-11-30 (“chốt”). PR #640 merge vào main tại `9c59a1036774ee5afff28d29cf6f6b9583e0367c`. Head cuối `65f5e12a` chỉ xóa một dòng trắng EOF sau head kiểm chứng `54e45f43`; Admin typecheck và diff --check toàn feature PASS. Main không tiến lên trước merge; không có xung đột. Main `protected=false`, rules branch trả mảng rỗng và không có check-runs; không bypass gate. Catalog/spec được đóng Verified.
