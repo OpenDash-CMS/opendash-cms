@@ -8,7 +8,7 @@
  */
 
 export type ExecutionPrincipal = "admin" | "editor" | "public" | "system";
-export type EnvelopeKind = "hook" | "filter" | "action" | "manual" | "route";
+export type EnvelopeKind = "hook" | "filter" | "action" | "manual" | "route" | "cron";
 
 export interface OdEnvelope<TPayload = Record<string, unknown>> {
   envelope_version: 2;
@@ -267,7 +267,12 @@ export interface OpenDashHostApi {
 
   addRoute(
     routeId: string,
-    handler: (env: OdEnvelope<OdRoutePayload>) => OdRouteResponse
+    handler: (env: OdEnvelope<OdRoutePayload>) => OdRouteResponse | Promise<OdRouteResponse>
+  ): void;
+
+  onCron<TPayload = Record<string, unknown>>(
+    jobId: string,
+    handler: (env: OdEnvelope<TPayload>) => unknown | Promise<unknown>
   ): void;
 
   readonly kv: {
