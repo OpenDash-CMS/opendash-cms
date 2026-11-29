@@ -1,3 +1,4 @@
+import { useRowUids } from '../../components/useRowUids.ts';
 import { __, useI18n } from '../../i18n/index.tsx';
 import { formatMediaDate } from '../media/library/format.ts';
 import { useEffect, useState } from 'react';
@@ -22,6 +23,7 @@ import { ConfirmDialog } from '../../components/ConfirmDialog.tsx';
 type ContactTabId = 'forms' | 'inbox';
 
 interface Props {
+  onDirtyChange?: (dirty: boolean) => void;
   csrfToken: string | null;
   initialTab?: ContactTabId;
   onApiError: (error: unknown) => void;
@@ -35,8 +37,9 @@ function defaultFields(): ContactFormField[] {
   ];
 }
 
-export function ContactPanel({ csrfToken, initialTab = 'forms', onApiError }: Props) {
+export function ContactPanel({ csrfToken, initialTab = 'forms', onDirtyChange, onApiError }: Props) {
   const { __, _x } = useI18n();
+  const [optionBuffers, setOptionBuffers] = useState<Record<string, string>>({});
   const [forms, setForms] = useState<ContactFormRecord[]>([]);
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [slug, setSlug] = useState(() => __("contact"));
@@ -54,6 +57,11 @@ export function ContactPanel({ csrfToken, initialTab = 'forms', onApiError }: Pr
   const [confirmDeleteFormOpen, setConfirmDeleteFormOpen] = useState(false);
   const [confirmDeleteSubId, setConfirmDeleteSubId] = useState<number | null>(null);
 
+  const fieldUids = useRowUids(fields);
+  const formDirty = Boolean(selectedId ? (() => { const saved = forms.find(f => f.id === selectedId); return saved && (slug !== saved.slug || title !== saved.title || status !== saved.status || JSON.stringify(fields) !== JSON.stringify(saved.schema.fields) || replyToField !== (saved.schema.reply_to_field ?? '')); })() : slug !== __('contact') || title !== __('Contact') || status !== 'active' || replyToField !== 'email' || JSON.stringify(fields) !== JSON.stringify(defaultFields()));
+  useEffect(() => { onDirtyChange?.(formDirty); }, [formDirty, onDirtyChange]);
+  useEffect(() => () => onDirtyChange?.(false), [onDirtyChange]);
+
   const reportError = (err: unknown, fallback: string) => {
     setErrorMessage(err instanceof Error ? err.message : fallback);
     onApiError(err);
@@ -64,6 +72,7 @@ export function ContactPanel({ csrfToken, initialTab = 'forms', onApiError }: Pr
   }, [initialTab]);
 
   const selectForm = (form: ContactFormRecord | null) => {
+    setOptionBuffers({});
     setErrorMessage('');
     if (!form) {
       setSelectedId(null);
@@ -78,7 +87,7 @@ export function ContactPanel({ csrfToken, initialTab = 'forms', onApiError }: Pr
     setSlug(form.slug);
     setTitle(form.title);
     setStatus(form.status);
-    setFields(form.schema.fields);
+    setFields(form.schema.fields); setOptionBuffers({});
     setReplyToField(form.schema.reply_to_field ?? '');
   };
 
@@ -232,7 +241,7 @@ export function ContactPanel({ csrfToken, initialTab = 'forms', onApiError }: Pr
         id="contact-panel-forms"
         labelledBy="contact-tab-forms"
       >
-        <div className="max-w-3xl space-y-4 rounded-lg border border-slate-200 bg-white p-4">
+        <div className="max-w-3xl space-y-4 rounded-lg border border-zinc-200 bg-white p-4">
           <div className="flex flex-wrap gap-2">
             {forms.map((f) => (
               <button
@@ -240,7 +249,7 @@ export function ContactPanel({ csrfToken, initialTab = 'forms', onApiError }: Pr
                 type="button"
                 onClick={() => selectForm(f)}
                 className={`rounded px-2.5 py-1 text-xs font-medium ${
-                  selectedId === f.id ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                  selectedId === f.id ? 'bg-zinc-900 text-white' : 'bg-zinc-100 text-zinc-700 hover:bg-zinc-200'
                 }`}
               >
                 {f.title} (#{f.id})
@@ -250,47 +259,47 @@ export function ContactPanel({ csrfToken, initialTab = 'forms', onApiError }: Pr
 
           <form onSubmit={handleSaveForm} className="space-y-3">
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <label className="block text-xs font-medium text-slate-700">{__("Slug")}<input
+              <label className="block text-xs font-medium text-zinc-700">{__("Slug")}<input
                   type="text"
                   value={slug}
                   onChange={(e) => setSlug(e.target.value)}
-                  className="mt-1 w-full rounded border border-slate-300 px-2.5 py-1.5 text-sm"
+                  className="mt-1 w-full rounded border border-zinc-300 px-2.5 py-1.5 text-sm"
                   required
                 />
               </label>
-              <label className="block text-xs font-medium text-slate-700">{__("Title")}<input
+              <label className="block text-xs font-medium text-zinc-700">{__("Title")}<input
                   type="text"
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
-                  className="mt-1 w-full rounded border border-slate-300 px-2.5 py-1.5 text-sm"
+                  className="mt-1 w-full rounded border border-zinc-300 px-2.5 py-1.5 text-sm"
                   required
                 />
               </label>
             </div>
 
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <label className="block text-xs font-medium text-slate-700">{__("Status")}<select
+              <label className="block text-xs font-medium text-zinc-700">{__("Status")}<select
                   value={status}
                   onChange={(e) => setStatus(e.target.value as 'active' | 'disabled')}
-                  className="mt-1 w-full rounded border border-slate-300 px-2.5 py-1.5 text-sm"
+                  className="mt-1 w-full rounded border border-zinc-300 px-2.5 py-1.5 text-sm"
                 >
                   <option value="active">{_x("Active", "feature.contact")}</option>
                   <option value="disabled">{_x("Disabled", "feature.contact")}</option>
                 </select>
               </label>
-              <label className="block text-xs font-medium text-slate-700">{__("Reply-To field (optional)")}<input
+              <label className="block text-xs font-medium text-zinc-700">{__("Reply-To field (optional)")}<input
                   type="text"
                   value={replyToField}
                   onChange={(e) => setReplyToField(e.target.value)}
                   placeholder="email"
-                  className="mt-1 w-full rounded border border-slate-300 px-2.5 py-1.5 text-sm"
+                  className="mt-1 w-full rounded border border-zinc-300 px-2.5 py-1.5 text-sm"
                 />
               </label>
             </div>
 
             <div className="space-y-2">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-medium text-slate-700">{__("Fields ({{count}}/20)", { count: fields.length })}</span>
+                <span className="text-xs font-medium text-zinc-700">{__("Fields ({{count}}/20)", { count: fields.length })}</span>
                 <button
                   type="button"
                   onClick={handleAddField}
@@ -298,7 +307,7 @@ export function ContactPanel({ csrfToken, initialTab = 'forms', onApiError }: Pr
                   className="text-xs font-medium text-indigo-600 hover:underline disabled:opacity-50"
                 >{_x("+ Add field", "feature.contact")}</button>
               </div>
-              <div className="hidden grid-cols-12 items-center gap-2 px-2 text-[11px] font-semibold uppercase tracking-wide text-slate-500 sm:grid">
+              <div className="hidden grid-cols-12 items-center gap-2 px-2 text-[11px] font-semibold uppercase tracking-wide text-zinc-500 sm:grid">
                 <span className="col-span-3">{__("Key")}</span>
                 <span className="col-span-4">{__("Label")}</span>
                 <span className="col-span-3">{__("Type")}</span>
@@ -306,7 +315,7 @@ export function ContactPanel({ csrfToken, initialTab = 'forms', onApiError }: Pr
                 <span className="col-span-1 text-right sr-only">{__("Remove")}</span>
               </div>
               {fields.map((f, idx) => (
-                <div key={idx} className="grid grid-cols-1 items-center gap-2 rounded border border-slate-100 bg-slate-50 p-2 sm:grid-cols-12">
+                <div key={idx} className="grid grid-cols-1 items-center gap-2 rounded border border-zinc-100 bg-zinc-50 p-2 sm:grid-cols-12">
                   <input
                     type="text"
                     value={f.key}
@@ -316,7 +325,7 @@ export function ContactPanel({ csrfToken, initialTab = 'forms', onApiError }: Pr
                       next[idx] = { ...f, key: e.target.value };
                       setFields(next);
                     }}
-                    className="w-full min-w-0 rounded border border-slate-300 bg-white px-2 py-1 text-xs sm:col-span-3"
+                    className="w-full min-w-0 rounded border border-zinc-300 bg-white px-2 py-1 text-xs sm:col-span-3"
                   />
                   <input
                     type="text"
@@ -327,7 +336,7 @@ export function ContactPanel({ csrfToken, initialTab = 'forms', onApiError }: Pr
                       next[idx] = { ...f, label: e.target.value };
                       setFields(next);
                     }}
-                    className="w-full min-w-0 rounded border border-slate-300 bg-white px-2 py-1 text-xs sm:col-span-4"
+                    className="w-full min-w-0 rounded border border-zinc-300 bg-white px-2 py-1 text-xs sm:col-span-4"
                   />
                   <select
                     value={f.kind}
@@ -342,7 +351,7 @@ export function ContactPanel({ csrfToken, initialTab = 'forms', onApiError }: Pr
                       };
                       setFields(next);
                     }}
-                    className="w-full min-w-0 rounded border border-slate-300 bg-white px-1.5 py-1 text-xs sm:col-span-3"
+                    className="w-full min-w-0 rounded border border-zinc-300 bg-white px-1.5 py-1 text-xs sm:col-span-3"
                   >
                     <option value="text">{_x("Text", "feature.contact")}</option>
                     <option value="email">{__("Email")}</option>
@@ -351,7 +360,7 @@ export function ContactPanel({ csrfToken, initialTab = 'forms', onApiError }: Pr
                     <option value="checkbox">{__("Checkbox")}</option>
                   </select>
                   <div className="flex items-center justify-between gap-2 sm:col-span-2 sm:grid sm:grid-cols-2">
-                    <label className="flex items-center gap-1.5 text-xs text-slate-700 sm:justify-center" title={__("Required")}>
+                    <label className="flex items-center gap-1.5 text-xs text-zinc-700 sm:justify-center" title={__("Required")}>
                       <input
                         type="checkbox"
                         checked={f.required}
@@ -378,9 +387,10 @@ export function ContactPanel({ csrfToken, initialTab = 'forms', onApiError }: Pr
                   {f.kind === 'select' && (
                     <input
                       type="text"
-                      value={(f.options ?? []).join(', ')}
+                      value={optionBuffers[fieldUids[idx]] ?? (f.options ?? []).join(', ')}
                       aria-label={__("Field options {{value1}}", { value1: idx + 1 })}
                       onChange={(e) => {
+                        setOptionBuffers(prev => ({ ...prev, [fieldUids[idx]]: e.target.value }));
                         const next = [...fields];
                         next[idx] = {
                           ...f,
@@ -389,7 +399,7 @@ export function ContactPanel({ csrfToken, initialTab = 'forms', onApiError }: Pr
                         setFields(next);
                       }}
                       placeholder={__("Option 1, Option 2")}
-                      className="col-span-12 rounded border border-slate-300 px-2 py-1 text-xs"
+                      className="col-span-12 rounded border border-zinc-300 px-2 py-1 text-xs"
                     />
                   )}
                 </div>
@@ -400,7 +410,7 @@ export function ContactPanel({ csrfToken, initialTab = 'forms', onApiError }: Pr
               <button
                 type="submit"
                 disabled={busy}
-                className="rounded bg-slate-900 px-3 py-1.5 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-50"
+                className="rounded bg-zinc-900 px-3 py-1.5 text-sm font-medium text-white hover:bg-zinc-800 disabled:opacity-50"
               >
                 {selectedId == null ? __("Create form") : __("Save form")}
               </button>
@@ -422,18 +432,18 @@ export function ContactPanel({ csrfToken, initialTab = 'forms', onApiError }: Pr
         id="contact-panel-inbox"
         labelledBy="contact-tab-inbox"
       >
-        <div className="max-w-3xl space-y-3 rounded-lg border border-slate-200 bg-white p-4">
-          <h3 className="text-sm font-semibold text-slate-900">{__("Contact inbox ({{count}})", { count: submissions.length })}</h3>
+        <div className="max-w-3xl space-y-3 rounded-lg border border-zinc-200 bg-white p-4">
+          <h3 className="text-sm font-semibold text-zinc-900">{__("Contact inbox ({{count}})", { count: submissions.length })}</h3>
           {submissions.length === 0 ? (
-            <p className="text-sm text-slate-500">{__("No contact messages yet.")}</p>
+            <p className="text-sm text-zinc-500">{__("No contact messages yet.")}</p>
           ) : (
-            <ul className="list-none divide-y divide-slate-100 pl-0">
+            <ul className="list-none divide-y divide-zinc-100 pl-0">
               {submissions.map((sub) => (
                 <li key={sub.id} className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
                   <button
                     type="button"
                     onClick={() => handleOpenSubmission(sub.id)}
-                    className="text-left font-medium text-slate-800 hover:underline"
+                    className="text-left font-medium text-zinc-800 hover:underline"
                   >{__("Message #{{id}} · Form #{{formId}} (v{{version}}) · {{date}}", { id: sub.id, formId: sub.form_id, version: sub.form_version, date: formatMediaDate(sub.created_at) })}
                   </button>
                   <button
@@ -448,25 +458,25 @@ export function ContactPanel({ csrfToken, initialTab = 'forms', onApiError }: Pr
           )}
 
           {selectedSub && (
-            <div className="mt-4 rounded border border-slate-200 bg-slate-50 p-3 text-sm">
+            <div className="mt-4 rounded border border-zinc-200 bg-zinc-50 p-3 text-sm">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <strong className="text-slate-900">{__("Message details #{{id}}", { id: selectedSub.id })}</strong>
-                <span className="text-xs text-slate-500">{__("Email delivery status: {{state}}", { state: selectedSub.notification_state })}</span>
+                <strong className="text-zinc-900">{__("Message details #{{id}}", { id: selectedSub.id })}</strong>
+                <span className="text-xs text-zinc-500">{__("Email delivery status: {{state}}", { state: selectedSub.notification_state })}</span>
               </div>
               <dl className="mt-2 space-y-1.5">
                 {selectedSub.schema_snapshot.fields.map((field) => (
                   <div key={field.key} className="grid grid-cols-1 gap-1 sm:grid-cols-3 sm:gap-2">
-                    <dt className="font-medium text-slate-700">{field.label}</dt>
-                    <dd className="whitespace-pre-wrap break-words text-slate-900 sm:col-span-2">
+                    <dt className="font-medium text-zinc-700">{field.label}</dt>
+                    <dd className="whitespace-pre-wrap break-words text-zinc-900 sm:col-span-2">
                       {String(selectedSub.values[field.key] ?? '')}
                     </dd>
                   </div>
                 ))}
               </dl>
               {selectedSub.notification_attempts.length > 0 && (
-                <div className="mt-3 border-t border-slate-200 pt-2">
-                  <p className="text-xs font-semibold text-slate-700">{__("SMTP notification history")}</p>
-                  <ul className="mt-1 list-none space-y-1 pl-0 text-xs text-slate-600">
+                <div className="mt-3 border-t border-zinc-200 pt-2">
+                  <p className="text-xs font-semibold text-zinc-700">{__("SMTP notification history")}</p>
+                  <ul className="mt-1 list-none space-y-1 pl-0 text-xs text-zinc-600">
                     {selectedSub.notification_attempts.map((att) => (
                       <li key={att.id}>
                         {__("Attempt #{{attempt}}: {{state}}", { attempt: att.attempt_number, state: att.state })}
@@ -505,7 +515,7 @@ export function ContactPanel({ csrfToken, initialTab = 'forms', onApiError }: Pr
                               setBusy(false);
                             }
                           }}
-                          className="rounded border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-100 disabled:opacity-50"
+                          className="rounded border border-zinc-300 bg-white px-2.5 py-1 text-xs font-medium text-zinc-700 hover:bg-zinc-100 disabled:opacity-50"
                         >{__("Resend SMTP notification")}</button>
                       </div>
                     );

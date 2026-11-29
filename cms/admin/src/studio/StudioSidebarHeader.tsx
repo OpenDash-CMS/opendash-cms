@@ -97,7 +97,7 @@ export const StudioSidebarHeader: React.FC<Props> = ({
           )}
         </div>
         <p className="mt-0.5 truncate text-[11px] leading-tight text-zinc-500">
-          {__("Appearance customization")}{badge ? ` · ${badge}` : ''}
+          {mode === 'entry' ? __("Content editor") : __("Appearance customization")}{badge ? ` · ${badge}` : ''}
         </p>
       </div>
 

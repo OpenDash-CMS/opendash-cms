@@ -46,6 +46,7 @@ interface Props {
   menuSlotsDirty: boolean;
   menusList: MenuRecord[];
   onMenuSlotChange: (slot: string, menuId: number | null) => void;
+  onMenuDirtyChange?: (dirty: boolean) => void;
   onMenusMutated: () => Promise<void> | void;
   readingDraft: ReadingSettingsDraft | null;
   readingDirty: boolean;
@@ -133,6 +134,7 @@ export const StudioCustomizerNav: React.FC<Props> = ({
   menusList,
   onMenuSlotChange,
   onMenusMutated,
+  onMenuDirtyChange,
   readingDraft,
   readingDirty,
   readingSettings,
@@ -328,7 +330,7 @@ export const StudioCustomizerNav: React.FC<Props> = ({
 
   if (panel === 'menus') {
     return (
-      <StudioMenuManager
+      <StudioMenuManager onMenuDirtyChange={onMenuDirtyChange}
         activeThemeId={activeThemeId}
         menuSlots={menuSlots}
         menuSlotsDraft={menuSlotsDraft}

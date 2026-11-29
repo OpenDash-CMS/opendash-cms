@@ -42,7 +42,8 @@ export function parseEntryTableHash(hash: string): TaxonomyTableQuery {
   if (category) query.category_id = category;
   if (tag) query.tag_id = tag;
   if (p.has('taxonomy_key')) query.taxonomy_key = p.get('taxonomy_key') ?? '';
-  if (p.has('term_id')) query.term_id = Number(p.get('term_id'));
+  const termId = Number(p.get('term_id'));
+  if (Number.isSafeInteger(termId) && termId > 0) query.term_id = termId;
   if (p.get('include_descendants') === 'true') query.include_descendants = true;
   const month = p.get('updated_month');
   if (month && /^\d{4}-(0[1-9]|1[0-2])$/.test(month) && month.slice(0, 4) !== '0000') {

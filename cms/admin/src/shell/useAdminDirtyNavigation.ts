@@ -3,7 +3,6 @@ import { __ } from '../i18n/index.tsx';
 import { ConfirmDialog } from '../components/ConfirmDialog.tsx';
 import { editorDraftStore } from '../features/editor/EditorDraftStore.ts';
 import type { ParsedRoute } from './AdminShell.tsx';
-
 export type AdminDirtyKey =
   | 'content'
   | 'posts'
@@ -21,7 +20,6 @@ export type AdminDirtyKey =
   | 'users'
   | 'profile'
   | 'plugins';
-
 const EMPTY_DIRTY: Record<AdminDirtyKey, boolean> = {
   content: false,
   posts: false,
@@ -40,17 +38,14 @@ const EMPTY_DIRTY: Record<AdminDirtyKey, boolean> = {
   profile: false,
   plugins: false,
 };
-
 export interface LeaveEvaluation {
   message: string;
   onApproved: () => void;
 }
-
 interface PendingAction {
   message: string;
   onConfirm: () => void;
 }
-
 export interface DirtyNavigationDeps {
   editorIdentity: (route: ParsedRoute, hash: string) => string | null;
   studioIdentity: (route: ParsedRoute) => string | null;
@@ -61,19 +56,16 @@ export interface DirtyNavigationDeps {
   onDiscardReading: (siteId: string, userId: number) => void;
   onDiscardTools: (siteId: string, userId: number) => void;
 }
-
 export function useAdminDirtyNavigation(deps: DirtyNavigationDeps) {
   const [dirtyMap, setDirtyMap] = useState<Record<AdminDirtyKey, boolean>>(EMPTY_DIRTY);
   const dirtyRef = useRef<Record<AdminDirtyKey, boolean>>({ ...EMPTY_DIRTY });
   const [pendingAction, setPendingAction] = useState<PendingAction | null>(null);
   const depsRef = useRef(deps);
   depsRef.current = deps;
-
   const markDirty = useCallback((key: AdminDirtyKey, value: boolean) => {
     dirtyRef.current[key] = value;
     setDirtyMap((prev) => (prev[key] === value ? prev : { ...prev, [key]: value }));
   }, []);
-
   const setters = useMemo(
     () => ({
       content: (v: boolean) => markDirty('content', v),
@@ -95,22 +87,18 @@ export function useAdminDirtyNavigation(deps: DirtyNavigationDeps) {
     }),
     [markDirty],
   );
-
   const clearAllDirty = useCallback(() => {
     dirtyRef.current = { ...EMPTY_DIRTY };
     setDirtyMap({ ...EMPTY_DIRTY });
   }, []);
-
   const hasAnyDirtyFlag = useMemo(
     () => Object.entries(dirtyMap).some(([k, v]) => k !== 'studioTemplate' && v),
     [dirtyMap],
   );
-
   const checkAnyDirtySync = useCallback((): boolean => {
     if (editorDraftStore.hasAnyDirty()) return true;
     return Object.values(dirtyRef.current).some(Boolean);
   }, []);
-
   const evaluateRouteLeave = useCallback(
     (current: ParsedRoute, acceptedHash: string, next: ParsedRoute, destination: string): LeaveEvaluation | null => {
       const userId = depsRef.current.getUserId();
@@ -134,7 +122,7 @@ export function useAdminDirtyNavigation(deps: DirtyNavigationDeps) {
         Boolean(current.studioTemplateKey) &&
         current.studioTemplateKey !== next.studioTemplateKey &&
         d.studioTemplate;
-      const leavingStudio = switchingStudioTarget && d.studio;
+      const leavingStudio = d.studio && (switchingStudioTarget || (current.view === 'studio' && current.studioPanel === 'menus' && current.studioPanel !== next.studioPanel));
       const leavingPattern = current.view === 'patterns' && current.rawHash !== destination && d.patterns;
       const leavingSchema =
         ((current.view === 'content-structure' &&
@@ -157,13 +145,11 @@ export function useAdminDirtyNavigation(deps: DirtyNavigationDeps) {
       const leavingUsers = current.view === 'users' && d.users;
       const leavingProfile = current.view === 'profile' && d.profile;
       const leavingPlugins = current.view === 'plugins' && d.plugins;
-
       const hasDirty =
         leavingDirtyEditor || leavingQuickEditList || leavingStudio || switchingStudioTemplate ||
         leavingTerm || leavingPattern || leavingSchema || leavingPermalinks || leavingReading ||
         leavingSettings || leavingTools || leavingContact || leavingUsers || leavingProfile || leavingPlugins;
       if (!hasDirty) return null;
-
       const message = switchingStudioTemplate
         ? __("The current template has unsaved changes. Discard them and switch targets?")
         : leavingStudio
@@ -173,7 +159,6 @@ export function useAdminDirtyNavigation(deps: DirtyNavigationDeps) {
             : leavingSchema || leavingPattern || leavingPermalinks || leavingReading || leavingSettings || leavingTools || leavingContact || leavingUsers || leavingProfile || leavingPlugins
               ? __("There are unsaved changes. Leaving may discard your draft. Continue?")
               : __("There are unsaved changes. Leave this screen? The draft will be kept for this session.");
-
       const onApproved = () => {
         if (leavingStudio) {
           depsRef.current.onDiscardStudio();
@@ -192,6 +177,8 @@ export function useAdminDirtyNavigation(deps: DirtyNavigationDeps) {
           depsRef.current.onDiscardTools(siteId, userId);
           markDirty('tools', false);
         }
+        if (leavingQuickEditList) { markDirty('posts', false); markDirty('pages', false); markDirty('content', false); }
+        if (switchingStudioTemplate) markDirty('studioTemplate', false);
         if (leavingSchema) markDirty('schema', false);
         if (leavingTerm) markDirty('term', false);
         if (leavingPattern) markDirty('patterns', false);
@@ -205,15 +192,12 @@ export function useAdminDirtyNavigation(deps: DirtyNavigationDeps) {
     },
     [markDirty],
   );
-
   const requestLeaveConfirmation = useCallback((message: string, onConfirm: () => void) => {
     setPendingAction({ message, onConfirm });
   }, []);
-
   const clearPendingLeave = useCallback(() => {
     setPendingAction(null);
   }, []);
-
   const dirtyLeaveDialogNode = React.createElement(ConfirmDialog, {
     open: pendingAction !== null,
     testId: 'unsaved-leave-dialog',
@@ -229,7 +213,6 @@ export function useAdminDirtyNavigation(deps: DirtyNavigationDeps) {
       action?.onConfirm();
     },
   });
-
   return {
     dirtyMap,
     dirtyRef,

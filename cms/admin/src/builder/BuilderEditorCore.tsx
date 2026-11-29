@@ -1,3 +1,4 @@
+import { useAdminConfirm } from '../components/AdminConfirmProvider.tsx';
 import { useI18n } from '../i18n/index.tsx';
 import { useEffect, useRef, useState } from 'react';
 import * as builderApi from '../api/builder.ts';
@@ -113,6 +114,7 @@ export function BuilderEditorCore({
   onMessage,
   onApiError,
 }: BuilderEditorCoreProps) {
+  const confirmActionMessage = useAdminConfirm();
   const { __, _x } = useI18n();
   const [expandedIds, setExpandedIds] = useState<Set<string>>(new Set());
   const [mediaTargetParentId, setMediaTargetParentId] = useState<string | null | undefined>(undefined);
@@ -263,7 +265,7 @@ export function BuilderEditorCore({
     if (!applyUpdate(next, id)) onMessage?.(__("Copied properties are invalid for this node."), true);
   };
 
-  const remove = (id: string) => {
+  const remove = async (id: string) => {
     if (disabled) return;
     if (hasLockedAncestor(draft, id, blockSchemas)) {
       onMessage?.(__("Cannot delete a node inside an inactive container."), true);
@@ -286,7 +288,7 @@ export function BuilderEditorCore({
     const prompt = lockedCount
       ? __("This node contains {{count}} unresolved block(s). Permanently delete it from this Builder?", { count: lockedCount })
       : __("Delete this node and all its children?");
-    if (!window.confirm(prompt)) return;
+    if (!(await confirmActionMessage(prompt))) return;
     applyUpdate(next, entry.parentId, id);
   };
 

@@ -1,3 +1,4 @@
+import { useAdminConfirm } from '../../components/AdminConfirmProvider.tsx';
 import { formatNumber } from '../../i18n/format.ts';
 import { __, _x, useI18n } from '../../i18n/index.tsx';
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
@@ -58,6 +59,7 @@ interface Props {
   csrfToken: string | null;
   routeHash: string;
   localeState?: AdminLocaleState;
+  onDirtyChange?: (dirty: boolean) => void;
   onNavigateHash: (hash: string) => void;
   onApiError: (error: unknown, fallback: string) => void;
 }
@@ -78,8 +80,9 @@ function rootHash(typeKey: string): string {
 
 export function EntryListPage({
   typeKey, user, siteInstanceId, authGeneration, csrfToken, routeHash,
-  localeState = EMPTY_ADMIN_LOCALE_STATE, onNavigateHash, onApiError,
+  localeState = EMPTY_ADMIN_LOCALE_STATE, onNavigateHash, onApiError, onDirtyChange,
 }: Props) {
+  const confirmActionMessage = useAdminConfirm();
   useI18n();
   const base = rootHash(typeKey);
   const filters = useMemo(() => parseEntryTableHash(routeHash), [routeHash]);
@@ -161,12 +164,12 @@ export function EntryListPage({
   const providerColumns = !isTrashView && providerState?.accountScope === accountScope
     ? providerState.config.columns : [];
 
-  const updateFilter = (patch: Partial<TaxonomyTableQuery>, resetPage = true) => {
+  const updateFilter = async (patch: Partial<TaxonomyTableQuery>, resetPage = true) => {
     if (bulkBusyRef.current) return;
     if (quickEditRowId !== null && quickEditDirtyRef.current) {
-      if (!window.confirm(__("Discard unsaved Quick Edit changes?"))) return;
+      if (!(await confirmActionMessage(__("Discard unsaved Quick Edit changes?")))) return;
       editorDraftStore.deleteQuickEdit(typeKey, quickEditRowId);
-      quickEditDirtyRef.current = false;
+      quickEditDirtyRef.current = false; onDirtyChange?.(false);
       setQuickEditRowId(null);
     }
     const next = { ...filters, ...patch };
@@ -212,7 +215,7 @@ export function EntryListPage({
     setBulkTaxTermIds([]);
     setPendingProviderConfirmation(null);
     setQuickEditRowId(null);
-    quickEditDirtyRef.current = false;
+    quickEditDirtyRef.current = false; onDirtyChange?.(false);
     setQuickEditNotice('');
   }, [scope]);
 
@@ -468,7 +471,7 @@ export function EntryListPage({
         captured.length,
         check.locale,
       );
-      if (!window.confirm(confirmPrompt)) return;
+      if (!(await confirmActionMessage(confirmPrompt))) return;
     }
 
     const startingScope = scope;
@@ -577,7 +580,7 @@ export function EntryListPage({
   const performProviderAction = async (column: ProviderColumn, row: EntryTableRow) => {
     if (providerBusyRef.current || bulkBusyRef.current || !csrfToken || !column.action_id ||
       column.owner_kind !== 'plugin') return;
-    if (!window.confirm(__("Run action {{value1}} for {{value2}} (#{{value3}})? This action may change data.", { value1: column.label, value2: row.title, value3: row.id }))) return;
+    if (!(await confirmActionMessage(__("Run action {{value1}} for {{value2}} (#{{value3}})? This action may change data.", { value1: column.label, value2: row.title, value3: row.id })))) return;
     const startingScope = scope;
     providerBusyRef.current = true;
     setProviderBusy(true);
@@ -628,7 +631,7 @@ export function EntryListPage({
   };
   const trashSingleRow = async (row: EntryTableRow) => {
     if (bulkBusyRef.current || !csrfToken || row.capabilities?.trash === false) return;
-    if (!window.confirm(__("Move \"{{value1}}\" (#{{value2}}) to Trash? You can restore it later from Trash.", { value1: row.title, value2: row.id }))) return;
+    if (!(await confirmActionMessage(__("Move \"{{value1}}\" (#{{value2}}) to Trash? You can restore it later from Trash.", { value1: row.title, value2: row.id })))) return;
     const startingScope = scope;
     bulkBusyRef.current = true;
     setBulkBusy(true);
@@ -659,7 +662,7 @@ export function EntryListPage({
     const needsPublicConfirm = Boolean(row.capabilities?.immediate_public_restore);
     if (
       needsPublicConfirm &&
-      !window.confirm(__("Restore \"{{value1}}\" (#{{value2}})? This content type uses immediate publication and will become public immediately.", { value1: row.title, value2: row.id }))
+      !(await confirmActionMessage(__("Restore \"{{value1}}\" (#{{value2}})? This content type uses immediate publication and will become public immediately.", { value1: row.title, value2: row.id })))
     ) {
       return;
     }
@@ -687,7 +690,7 @@ export function EntryListPage({
 
   const purgeSingleRow = async (row: EntryTableRow) => {
     if (bulkBusyRef.current || !csrfToken || user.role !== 'admin' || row.capabilities?.purge === false) return;
-    if (!window.confirm(_x("Permanently delete \"{{value1}}\" (#{{value2}})? This cannot be undone.", "entry_lifecycle.confirm_purge_row", { value1: row.title, value2: row.id }))) return;
+    if (!(await confirmActionMessage(_x("Permanently delete \"{{value1}}\" (#{{value2}})? This cannot be undone.", "entry_lifecycle.confirm_purge_row", { value1: row.title, value2: row.id })))) return;
     const startingScope = scope;
     bulkBusyRef.current = true;
     setBulkBusy(true);
@@ -1344,12 +1347,12 @@ export function EntryListPage({
                 size="sm"
                 variant="secondary"
                 data-testid="quick-edit-cancel-btn"
-                onClick={() => {
-                  if (quickEditDirtyRef.current && !window.confirm(__("Discard unsaved Quick Edit changes?"))) {
+                onClick={async () => {
+                  if (quickEditDirtyRef.current && !(await confirmActionMessage(__("Discard unsaved Quick Edit changes?")))) {
                     return;
                   }
                   editorDraftStore.deleteQuickEdit(typeKey, quickEditRowId);
-                  quickEditDirtyRef.current = false;
+                  quickEditDirtyRef.current = false; onDirtyChange?.(false);
                   setQuickEditRowId(null);
                 }}
               >
@@ -1570,22 +1573,22 @@ export function EntryListPage({
                               className="font-medium text-zinc-700 hover:text-od-accent hover:underline disabled:opacity-50"
                               disabled={bulkBusy}
                               aria-expanded={isQuickEditing}
-                              onClick={() => {
+                              onClick={async () => {
                                 if (quickEditRowId === row.id) {
-                                  if (quickEditDirtyRef.current && !window.confirm(__("Discard unsaved Quick Edit changes?"))) {
+                                  if (quickEditDirtyRef.current && !(await confirmActionMessage(__("Discard unsaved Quick Edit changes?")))) {
                                     return;
                                   }
                                   editorDraftStore.deleteQuickEdit(typeKey, row.id);
-                                  quickEditDirtyRef.current = false;
+                                  quickEditDirtyRef.current = false; onDirtyChange?.(false);
                                   setQuickEditRowId(null);
                                   return;
                                 }
                                 if (quickEditRowId !== null && quickEditDirtyRef.current) {
-                                  if (!window.confirm(__("Discard unsaved Quick Edit changes?"))) {
+                                  if (!(await confirmActionMessage(__("Discard unsaved Quick Edit changes?")))) {
                                     return;
                                   }
                                   editorDraftStore.deleteQuickEdit(typeKey, quickEditRowId);
-                                  quickEditDirtyRef.current = false;
+                                  quickEditDirtyRef.current = false; onDirtyChange?.(false);
                                 }
                                 setQuickEditNotice('');
                                 setQuickEditRowId(row.id);
@@ -1695,7 +1698,7 @@ export function EntryListPage({
                       trashHref={`${base}?status=trash`}
                       onSaved={updated => {
                         setQuickEditRowId(null);
-                        quickEditDirtyRef.current = false;
+                        quickEditDirtyRef.current = false; onDirtyChange?.(false);
                         setQuickEditNotice(
                           __("Saved Quick Edit changes for #{{value1}}.", { value1: updated.id }),
                         );
@@ -1703,7 +1706,7 @@ export function EntryListPage({
                       }}
                       onCancel={() => {
                         setQuickEditRowId(null);
-                        quickEditDirtyRef.current = false;
+                        quickEditDirtyRef.current = false; onDirtyChange?.(false);
                       }}
                       onRefreshServerRow={async () => {
                         const fresh = await queryContentEntryTable(typeKey, filters);
@@ -1719,7 +1722,7 @@ export function EntryListPage({
                       onNavigateHash={onNavigateHash}
                       onApiError={onApiError}
                       onDirtyChange={dirty => {
-                        quickEditDirtyRef.current = dirty;
+                        quickEditDirtyRef.current = dirty; onDirtyChange?.(dirty);
                       }}
                     />
                   </td>

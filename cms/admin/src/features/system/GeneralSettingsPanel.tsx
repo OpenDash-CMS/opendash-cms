@@ -1,3 +1,4 @@
+import { useAdminConfirm } from '../../components/AdminConfirmProvider.tsx';
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import {
   getPublicSiteSettings,
@@ -73,6 +74,7 @@ export function GeneralSettingsPanel({
   localeState = EMPTY_ADMIN_LOCALE_STATE,
   onLocalesChanged,
 }: Props) {
+  const confirmActionMessage = useAdminConfirm();
   const { __, _x, bootstrap, refreshBootstrap, uiLocale } = useI18n();
   // The AdminShell callback is recreated by the parent on render. Keep the
   // loader stable so an unrelated parent update never reloads and erases a draft.
@@ -223,9 +225,9 @@ export function GeneralSettingsPanel({
         <LocaleTabs
           localeState={localeState}
           activeLocale={effectiveLocale ?? defaultLocaleCode}
-          onSelectLocale={(code) => {
+          onSelectLocale={async (code) => {
             if (saving || code === (effectiveLocale ?? defaultLocaleCode)) return;
-            if (dirty && !window.confirm(__("Switch language and discard unsaved changes in this tab?"))) return;
+            if (dirty && !(await confirmActionMessage(__("Switch language and discard unsaved changes in this tab?")))) return;
             setActiveLocale(code);
           }}
           testId="general-locale-tabs"
@@ -235,7 +237,7 @@ export function GeneralSettingsPanel({
         {notice && <AdminAlert tone="success">{__("Website settings saved.")}</AdminAlert>}
         {stale && <p className="text-sm text-zinc-700">{__("To continue with the latest version, select Reload after copying any unsaved content if necessary.")}</p>}
         {!loading && (!draft || !saved || !catalog) && (
-          <AdminButton variant="primary" onClick={() => void load()}>
+          <AdminButton variant="primary" onClick={async () => { if (!dirty || await confirmActionMessage(__("Discard unsaved changes and reload?"))) await load(); }}>
             {_x("Retry", "general.retry")}
           </AdminButton>
         )}
@@ -320,7 +322,7 @@ export function GeneralSettingsPanel({
               >
                 {saving ? __("Saving…") : __("Save settings")}
               </AdminButton>
-              <AdminButton variant="secondary" disabled={saving} onClick={() => void load()}>
+              <AdminButton variant="secondary" disabled={saving} onClick={async () => { if (!dirty || await confirmActionMessage(__("Discard unsaved changes and reload?"))) await load(); }}>
                 {__("Reload from server")}
               </AdminButton>
               {dirty && <span className="text-xs font-medium text-amber-800" role="status">{__("Unsaved changes")}</span>}
@@ -356,6 +358,7 @@ function PublicSiteSettingsSection({
   onLocalesChanged,
   onDirtyChange,
 }: Props & { onDirtyChange?: (dirty: boolean) => void }) {
+  const confirmActionMessage = useAdminConfirm();
   const { __ } = useI18n();
   const contentLanguageLocked = localeState.multilingualEnabled || localeState.hasStoredSecondaryLocales;
   const onApiErrorRef = useRef(onApiError);
@@ -460,7 +463,7 @@ function PublicSiteSettingsSection({
       {error && <AdminAlert tone="error">{error}</AdminAlert>}
       {notice && <AdminAlert tone="success">{__("Public settings saved.")}</AdminAlert>}
       {!loading && (!draft || !saved) && (
-        <AdminButton variant="primary" onClick={() => void load()}>
+        <AdminButton variant="primary" onClick={async () => { if (!dirty || await confirmActionMessage(__("Discard unsaved changes and reload?"))) await load(); }}>
           {__("Retry loading public settings")}
         </AdminButton>
       )}
@@ -518,7 +521,7 @@ function PublicSiteSettingsSection({
             >
               {saving ? __("Saving…") : __("Save public settings")}
             </AdminButton>
-            <AdminButton variant="secondary" disabled={saving} onClick={() => void load()}>
+            <AdminButton variant="secondary" disabled={saving} onClick={async () => { if (!dirty || await confirmActionMessage(__("Discard unsaved changes and reload?"))) await load(); }}>
               {__("Reload public settings")}
             </AdminButton>
             {dirty && <span className="text-xs font-medium text-amber-800" role="status">{__("Unsaved changes")}</span>}

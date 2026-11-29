@@ -1,3 +1,5 @@
+import { useAdminConfirm } from '../components/AdminConfirmProvider.tsx';
+import { AdminAlert } from '../components/AdminPrimitives.tsx';
 import { useI18n } from '../i18n/index.tsx';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import * as api from '../api/index.ts';
@@ -94,6 +96,7 @@ export const StudioWorkspace: React.FC<Props> = ({
   onApiError,
   onSavedSettingsOrTheme,
 }) => {
+  const confirmActionMessage = useAdminConfirm();
   const { __ } = useI18n();
   const isMode2 = route.view === 'studio-entry';
   const entryTypeKey = isMode2 ? (route.typeKey ?? '') : '';
@@ -328,8 +331,9 @@ export const StudioWorkspace: React.FC<Props> = ({
     globalOptionsSaved && globalOptionsDraft &&
     !sameJson(globalOptionsSaved.values, globalOptionsDraft),
   );
+  const [menuDirty, setMenuDirty] = useState(false);
   const mode1Dirty =
-    generalDirty || readingDirty || menuSlotsDirty || globalOptionsDirty
+    generalDirty || readingDirty || menuSlotsDirty || menuDirty || globalOptionsDirty
     || optionsState.themeDirty || optionsState.anyOptionsPagesDirty || templateDirty;
   const entryDirty = Boolean(entryVersion !== null && !sameJson(entryDoc, entrySavedDoc));
   const totalDirty = isMode2 ? entryDirty : mode1Dirty;
@@ -858,7 +862,7 @@ export const StudioWorkspace: React.FC<Props> = ({
     activeThemeId,
     activeThemeName,
     appearanceOptionsPages,
-    mode1Dirty,
+    mode1Dirty, menuDirty,
     localeDraftBlocked,
     hydratedPreviewLocale,
     effectivePreviewLocale,
@@ -912,7 +916,7 @@ export const StudioWorkspace: React.FC<Props> = ({
 
   const handleResetTemplate = async () => {
     if (!active || !csrfToken || savingRef.current || localeDraftBlocked || !selectedTarget?.override_id || !templateSavedVersion) return;
-    if (!window.confirm(__("Reset template \"{{label}}\" to the theme/core default?", { label: selectedTarget.label }))) return;
+    if (!(await confirmActionMessage(__("Reset template \"{{label}}\" to the theme/core default?", { label: selectedTarget.label })))) return;
     savingRef.current = true;
     setSaving(true);
     try {
@@ -1034,13 +1038,13 @@ export const StudioWorkspace: React.FC<Props> = ({
     if (isMode2) setEntrySelectedNodeId(id);
     else if (panel === 'templates' && templateEditingEnabled) setTemplateSelectedNodeId(id);
   };
-  const handleReloadConflict = () => {
+  const handleReloadConflict = async () => {
     if (isMode2) {
       handleReloadMode2();
       return;
     }
     if (loading || savingRef.current) return;
-    if (mode1Dirty && !window.confirm(__("Reloading from the server discards unsaved Studio changes. Continue?"))) {
+    if (mode1Dirty && !(await confirmActionMessage(__("Reloading from the server discards unsaved Studio changes. Continue?")))) {
       return;
     }
     setLocaleDraftConflict(null);
@@ -1124,12 +1128,12 @@ export const StudioWorkspace: React.FC<Props> = ({
                 className="h-7 rounded border border-zinc-300 bg-white px-2 text-xs text-zinc-900"
                 value={effectivePreviewLocale}
                 disabled={saving || loading || localeDraftBlocked}
-                onChange={e => {
+                onChange={async e => {
                   const next = e.target.value;
                   if (next === effectivePreviewLocale) return;
                   const hasTransient = mode1Dirty;
                   if (hasTransient) {
-                    if (!window.confirm(__("There are unsaved changes in the current language. Discard them to switch preview locale?"))) {
+                    if (!(await confirmActionMessage(__("There are unsaved changes in the current language. Discard them to switch preview locale?")))) {
                       return;
                     }
                     setGeneralDraft(generalSaved ? { site_title: generalSaved.site_title, tagline: generalSaved.tagline, timezone: generalSaved.timezone } : null);
@@ -1156,6 +1160,7 @@ export const StudioWorkspace: React.FC<Props> = ({
               </select>
             </div>
           )}
+          {notice && !error && !conflict && !localeDraftBlocked && !entryTrashedBlocked && <AdminAlert tone="success">{notice}</AdminAlert>}
           {(error || conflict || localeDraftBlocked || entryTrashedBlocked) && (
             <div
               role="alert"
@@ -1231,7 +1236,7 @@ export const StudioWorkspace: React.FC<Props> = ({
               />
             </div>
           ) : (
-            <StudioCustomizerNav
+            <StudioCustomizerNav onMenuDirtyChange={setMenuDirty}
               builderView={builderView}
               onBuilderViewChange={setBuilderView}
               addTargetParentId={addTargetParentId}

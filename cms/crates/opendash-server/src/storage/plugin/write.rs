@@ -1,5 +1,4 @@
 use super::*;
-
 pub(in crate::storage) fn map_cnt_err(err: crate::error::ApiError) -> PluginStorageError {
     if err.0 == axum::http::StatusCode::CONFLICT {
         PluginStorageError::Conflict(err.1.into_owned())
@@ -9,7 +8,6 @@ pub(in crate::storage) fn map_cnt_err(err: crate::error::ApiError) -> PluginStor
         PluginStorageError::Internal(err.1.into_owned())
     }
 }
-
 pub(in crate::storage) fn canonical_blocks_json(
     owner_id: &str,
     blocks: &[(BlockSchema, String)],
@@ -50,7 +48,6 @@ pub(in crate::storage) fn canonical_blocks_json(
         .map(Some)
         .map_err(|e| PluginStorageError::Internal(format!("Không serialize được blocks.json: {e}")))
 }
-
 impl std::fmt::Display for PluginStorageError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
@@ -63,11 +60,9 @@ impl std::fmt::Display for PluginStorageError {
         }
     }
 }
-
 pub fn compute_plugin_revision_digest(manifest_json: &str, wasm_bytes: &[u8]) -> String {
     compute_plugin_revision_digest_with_extensions(manifest_json, wasm_bytes, None)
 }
-
 /// A v2 admin declaration is part of the immutable installed revision, even
 /// though the Wasm ABI's parsed PluginManifest intentionally does not expose
 /// this UI-only data. Changing only declarations must conflict with an already
@@ -79,7 +74,6 @@ pub fn compute_plugin_revision_digest_with_extensions(
 ) -> String {
     compute_plugin_revision_digest_with_blocks_json(manifest_json, wasm_bytes, extensions, None)
 }
-
 pub(in crate::storage) fn compute_plugin_revision_digest_with_blocks_json(
     manifest_json: &str,
     wasm_bytes: &[u8],
@@ -94,7 +88,6 @@ pub(in crate::storage) fn compute_plugin_revision_digest_with_blocks_json(
         None,
     )
 }
-
 pub(in crate::storage) fn compute_plugin_revision_digest_with_l10n(
     manifest_json: &str,
     wasm_bytes: &[u8],
@@ -131,7 +124,6 @@ pub(in crate::storage) fn compute_plugin_revision_digest_with_l10n(
         .map(|b| format!("{b:02x}"))
         .collect()
 }
-
 pub fn ensure_plugins_layout_and_quarantine_stale(plugins_root: &Path) -> Result<usize, String> {
     let staging = plugins_root.join(".staging");
     let revisions = plugins_root.join("revisions");
@@ -157,7 +149,6 @@ pub fn ensure_plugins_layout_and_quarantine_stale(plugins_root: &Path) -> Result
     }
     Ok(cleaned)
 }
-
 pub(in crate::storage) fn manifest_entrypoint_filename(
     manifest_json: &str,
 ) -> Result<&'static str, String> {
@@ -169,7 +160,6 @@ pub(in crate::storage) fn manifest_entrypoint_filename(
         Some(_) => Err("Entrypoint revision plugin không được hỗ trợ.".to_string()),
     }
 }
-
 pub fn verify_plugin_revision_durability(
     plugins_root: &Path,
     revision_digest: &str,
@@ -246,7 +236,6 @@ pub fn verify_plugin_revision_durability(
     }
     Ok(())
 }
-
 pub(crate) fn write_durable_file(path: &Path, bytes: &[u8]) -> Result<(), String> {
     let mut file = fs::File::create(path)
         .map_err(|e| format!("Không thể tạo file plugin {}: {e}", path.display()))?;
@@ -256,7 +245,6 @@ pub(crate) fn write_durable_file(path: &Path, bytes: &[u8]) -> Result<(), String
         .map_err(|e| format!("Không thể sync_all file plugin {}: {e}", path.display()))?;
     Ok(())
 }
-
 pub fn stage_and_publish_plugin_revision(
     plugins_root: &Path,
     run_uuid: &str,
@@ -273,7 +261,6 @@ pub fn stage_and_publish_plugin_revision(
         None,
     )
 }
-
 pub fn stage_and_publish_plugin_revision_with_extensions(
     plugins_root: &Path,
     run_uuid: &str,
@@ -292,7 +279,6 @@ pub fn stage_and_publish_plugin_revision_with_extensions(
         None,
     )
 }
-
 pub(in crate::storage) fn stage_and_publish_plugin_revision_with_blocks(
     plugins_root: &Path,
     run_uuid: &str,
@@ -313,7 +299,6 @@ pub(in crate::storage) fn stage_and_publish_plugin_revision_with_blocks(
         &BTreeMap::new(),
     )
 }
-
 #[allow(clippy::too_many_arguments)]
 pub(in crate::storage) fn stage_and_publish_plugin_revision_with_l10n(
     plugins_root: &Path,

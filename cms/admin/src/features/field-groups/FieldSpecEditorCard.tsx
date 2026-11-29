@@ -1,3 +1,4 @@
+import { useRowUids } from '../../components/useRowUids.ts';
 import React, { useState } from 'react';
 import type {
   FieldAcl,
@@ -18,7 +19,7 @@ import {
   moveArrayItem,
   parseSelectOptions,
   serializeSelectOptions,
-  snakeKeyFromLabel,
+  snakeKeyFromLabel, uniqueFieldKey,
 } from './fieldBuilderHelpers.ts';
 
 type FieldTab = 'general' | 'validation' | 'presentation' | 'conditions';
@@ -68,7 +69,7 @@ export const FieldSpecEditorCard: React.FC<FieldSpecEditorCardProps> = ({
   useI18n();
   const [expanded, setExpanded] = useState(index === 0 && depth === 0);
   const [tab, setTab] = useState<FieldTab>('general');
-  const [keyManuallyEdited, setKeyManuallyEdited] = useState(Boolean(field.key && field.key !== 'new_field'));
+  const [keyManuallyEdited, setKeyManuallyEdited] = useState(Boolean(field.key && !/^new_field(?:_\d+)?$/.test(field.key)));
   const [optionsText, setOptionsText] = useState(() => serializeSelectOptions(field.options));
   const [liveStatus, setLiveStatus] = useState('');
 
@@ -83,6 +84,7 @@ export const FieldSpecEditorCard: React.FC<FieldSpecEditorCardProps> = ({
     update({ acl: { min_view_role: 'editor', min_edit_role: 'editor', public_exposure: 'public', ...field.acl, ...patch } });
 
   const subfields = field.fields ?? [];
+  const rowUids = useRowUids(subfields);
   const candidateConditions = Array.from(
     new Map([...rootFields, ...siblings].filter(s => s.key !== field.key).map(s => [s.key, s])).values(),
   );
@@ -164,7 +166,7 @@ export const FieldSpecEditorCard: React.FC<FieldSpecEditorCardProps> = ({
                     onChange={e => {
                       const label = e.target.value;
                       if (!keyManuallyEdited && label.trim()) {
-                        update({ label, key: snakeKeyFromLabel(label) });
+                        update({ label, key: uniqueFieldKey(snakeKeyFromLabel(label), siblings.filter(sibling => sibling !== field)) });
                       } else {
                         update({ label });
                       }
@@ -187,6 +189,8 @@ export const FieldSpecEditorCard: React.FC<FieldSpecEditorCardProps> = ({
                         key: field.key,
                         label: field.label,
                         width: field.width,
+                        required: nextUiOnly ? undefined : field.required,
+                        instructions: field.instructions, placeholder: field.placeholder, conditions: field.conditions,
                         ...(nextUiOnly
                           ? {}
                           : {
@@ -401,7 +405,7 @@ export const FieldSpecEditorCard: React.FC<FieldSpecEditorCardProps> = ({
                   <div className="space-y-2">
                     {subfields.map((sub, subIdx) => (
                       <FieldSpecEditorCard
-                        key={`subfield-${subIdx}`}
+                        key={rowUids[subIdx]}
                         field={sub}
                         index={subIdx}
                         total={subfields.length}
@@ -416,7 +420,7 @@ export const FieldSpecEditorCard: React.FC<FieldSpecEditorCardProps> = ({
                         onMove={d => update({ fields: moveArrayItem(subfields, subIdx, subIdx + d) })}
                         onDuplicate={() => {
                           const clone = structuredClone(sub);
-                          clone.key = `${sub.key}_copy`.slice(0, 64);
+                          clone.key = uniqueFieldKey(`${sub.key}_copy`, subfields);
                           update({ fields: [...subfields, clone] });
                         }}
                         onRemove={() => update({ fields: subfields.filter((_, i) => i !== subIdx) })}
@@ -534,11 +538,7 @@ export const FieldSpecEditorCard: React.FC<FieldSpecEditorCardProps> = ({
                         onChange={e => update({ show_in_list: e.target.checked })} />
                       <span>{__("Show in list column")}</span>
                     </label>
-                    <label className="inline-flex items-center gap-1.5">
-                      <input type="checkbox" checked={Boolean(field.responsive)} disabled={disabled}
-                        onChange={e => update({ responsive: e.target.checked })} />
-                      <span>{__("Responsive")}</span>
-                    </label>
+
                     <label className="inline-flex items-center gap-1.5">
                       <input type="checkbox" checked={Boolean(field.translatable)}
                         disabled={disabled || domain !== 'options_page' || depth > 0}

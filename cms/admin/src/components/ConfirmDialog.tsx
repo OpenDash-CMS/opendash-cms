@@ -3,6 +3,8 @@ import { AdminButton } from './AdminPrimitives.tsx';
 import { useI18n } from '../i18n/index.tsx';
 
 export interface ConfirmDialogProps {
+  children?: React.ReactNode;
+  confirmDisabled?: boolean;
   open: boolean;
   title: string;
   description: string;
@@ -16,6 +18,7 @@ export interface ConfirmDialogProps {
 }
 
 export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
+  children, confirmDisabled = false,
   open,
   title,
   description,
@@ -73,6 +76,7 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
           <p id={descId} className="text-sm text-zinc-600">
             {description}
           </p>
+          {children}
           <div className="flex flex-wrap justify-end gap-2">
             <AdminButton
               ref={cancelRef}
@@ -89,6 +93,7 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
               type="button"
               variant={tone === 'danger' ? 'danger' : 'primary'}
               size="md"
+              disabled={confirmDisabled}
               loading={busy}
               onClick={onConfirm}
               data-testid={testId ? `${testId}-confirm` : undefined}

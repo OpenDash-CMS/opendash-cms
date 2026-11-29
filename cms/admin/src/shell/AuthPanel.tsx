@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useI18n } from '../i18n/index.tsx';
 import { AdminButton } from '../components/AdminPrimitives.tsx';
 import { ToastBanner } from '../components/ToastBanner.tsx';
@@ -8,6 +8,7 @@ import { isPlainLeftClick } from './router.ts';
 
 interface AuthPanelProps {
   user: AuthUser | null;
+  setupRequired?: boolean;
   authUsername: string;
   authPassword: string;
   statusMessage: string;
@@ -33,7 +34,7 @@ const AUTH_INPUT_CLASS =
 
 export const AuthPanel: React.FC<AuthPanelProps> = ({
   user,
-  authUsername,
+  setupRequired = false, authUsername,
   authPassword,
   statusMessage,
   isError,
@@ -51,6 +52,7 @@ export const AuthPanel: React.FC<AuthPanelProps> = ({
   onNavigateHash,
 }) => {
   const { __ } = useI18n();
+  const [showPassword, setShowPassword] = useState(false);
   return (
     <div id="auth-bar">
       {!user ? (
@@ -62,6 +64,7 @@ export const AuthPanel: React.FC<AuthPanelProps> = ({
             onLogin();
           }}
         >
+          <label htmlFor="auth-username">{__("Username")}</label>
           <TextInput
             id="auth-username"
             className={AUTH_INPUT_CLASS}
@@ -71,9 +74,10 @@ export const AuthPanel: React.FC<AuthPanelProps> = ({
             onValueChange={onUsernameChange}
             disabled={isProcessing}
           />
+          <label htmlFor="auth-password">{__("Password")}</label>
           <TextInput
             id="auth-password"
-            type="password"
+            type={showPassword ? 'text' : 'password'}
             className={AUTH_INPUT_CLASS}
             placeholder={__("Password")}
             autoComplete="current-password"
@@ -81,6 +85,7 @@ export const AuthPanel: React.FC<AuthPanelProps> = ({
             onValueChange={onPasswordChange}
             disabled={isProcessing}
           />
+          <button type="button" aria-pressed={showPassword} onClick={() => setShowPassword(v => !v)}>{showPassword ? __("Hide password") : __("Show password")}</button>
           <div className="mt-1 flex flex-col gap-2">
             <AdminButton
               type="submit"
@@ -91,7 +96,7 @@ export const AuthPanel: React.FC<AuthPanelProps> = ({
             >
               {__("Sign in")}
             </AdminButton>
-            <AdminButton
+            {setupRequired && <AdminButton
               type="button"
               id="auth-setup"
               variant="secondary"
@@ -100,7 +105,7 @@ export const AuthPanel: React.FC<AuthPanelProps> = ({
               disabled={isProcessing}
             >
               {__("Set up admin (first time)")}
-            </AdminButton>
+            </AdminButton>}
           </div>
         </form>
       ) : (

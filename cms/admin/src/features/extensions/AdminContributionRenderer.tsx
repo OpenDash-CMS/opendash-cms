@@ -54,13 +54,13 @@ export function AdminColumnCell({
   return (
     <span className="inline-flex max-w-xs flex-wrap items-center gap-2" data-provider-column={column.key}>
       {column.format === 'badge' ?
-        <span className="rounded-full border border-slate-300 px-2 py-0.5 text-xs text-slate-700">{label}</span>
+        <span className="rounded-full border border-zinc-300 px-2 py-0.5 text-xs text-zinc-700">{label}</span>
         : safeLink ?
           <a className="break-all text-sky-700 underline" href={safeLink}
             target="_blank" rel="noopener noreferrer">{label}</a>
-          : <span className="break-words text-slate-700">{column.format === 'link' && raw ? __("Invalid path") : label}</span>}
+          : <span className="break-words text-zinc-700">{column.format === 'link' && raw ? __("Invalid path") : label}</span>}
       {column.owner_kind === 'plugin' && column.action_id && <button type="button"
-        className="rounded border border-slate-300 px-2 py-1 text-xs text-slate-700 hover:bg-slate-100"
+        className="rounded border border-zinc-300 px-2 py-1 text-xs text-zinc-700 hover:bg-zinc-100"
         disabled={busy} onClick={() => onRun(column, row)}
         aria-label={__("Run {{value1}} for item #{{value2}}", { value1: column.label, value2: row.id })}>{__("Run")}</button>}
     </span>

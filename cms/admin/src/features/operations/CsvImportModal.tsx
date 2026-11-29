@@ -1,3 +1,4 @@
+import { ModalDialog } from '../../components/ModalDialog.tsx';
 import React from 'react';
 import { useI18n } from '../../i18n/index.tsx';
 import { AdminAlert, AdminBadge, AdminButton } from '../../components/AdminPrimitives.tsx';
@@ -130,18 +131,7 @@ export function CsvImportModal({
   }, [busyMode, onClose]);
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-zinc-950/40 p-4"
-      role="dialog"
-      aria-modal="true"
-      aria-label={__('Import Redirects from CSV')}
-      data-testid="csv-import-modal"
-      onMouseDown={(event) => {
-        if (event.target === event.currentTarget && busyMode === null) {
-          onClose();
-        }
-      }}
-    >
+    <ModalDialog testId="redirect-csv-import-modal" title={__("Import redirects CSV")} busy={busyMode !== null} onClose={onClose}>
       <div className="flex max-h-[90vh] w-full max-w-3xl flex-col rounded-xl border border-zinc-200 bg-white p-5 shadow-xl">
         <div className="mb-4 flex items-center justify-between gap-2">
           <h2 className="text-base font-semibold text-zinc-900">
@@ -290,6 +280,6 @@ export function CsvImportModal({
           </AdminButton>
         </div>
       </div>
-    </div>
+    </ModalDialog>
   );
 }

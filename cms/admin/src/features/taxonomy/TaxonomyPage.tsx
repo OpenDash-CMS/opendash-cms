@@ -1,3 +1,4 @@
+import { useAdminConfirm } from '../../components/AdminConfirmProvider.tsx';
 import { formatNumber } from '../../i18n/format.ts';
 import { getEffectiveBcp47, __, _x, useI18n } from '../../i18n/index.tsx';
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -71,6 +72,7 @@ export function TaxonomyPage({
   onDirtyChange,
   onNavigateHash,
 }: TaxonomyPageProps) {
+  const confirmActionMessage = useAdminConfirm();
   useI18n();
   const [terms, setTerms] = useState<TaxonomyTerm[]>([]);
   const [definition, setDefinition] = useState<TaxonomyDefinition | null>(null);
@@ -132,7 +134,7 @@ export function TaxonomyPage({
 
   const remove = async (term: TaxonomyTerm) => {
     if (!admin || !csrfToken || busy) return;
-    if (!window.confirm(__("Permanently delete term \"{{value1}}\" (#{{value2}}) in taxonomy {{value3}}? Content associations or child terms will block deletion.", { value1: term.name, value2: term.id, value3: kind }))) return;
+    if (!(await confirmActionMessage(__("Permanently delete term \"{{value1}}\" (#{{value2}}) in taxonomy {{value3}}? Content associations or child terms will block deletion.", { value1: term.name, value2: term.id, value3: kind })))) return;
     setBusy(true); setError(''); setNotice('');
     try {
       await deleteTaxonomyTerm(term.id, term.version, csrfToken);

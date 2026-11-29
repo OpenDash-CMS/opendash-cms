@@ -1,3 +1,4 @@
+import { useAdminConfirm } from '../../components/AdminConfirmProvider.tsx';
 import { __, useI18n } from '../../i18n/index.tsx';
 import React, { useEffect, useState } from 'react';
 import {
@@ -18,6 +19,7 @@ interface ReconcilePanelProps {
 }
 
 export const ReconcilePanel: React.FC<ReconcilePanelProps> = ({ csrfToken, onApiError }) => {
+  const confirmActionMessage = useAdminConfirm();
   const { __ } = useI18n();
   const [diagnostics, setDiagnostics] = useState<OperationsDiagnostics | null>(null);
   const [plan, setPlan] = useState<ReconcilePlan | null>(null);
@@ -63,7 +65,7 @@ export const ReconcilePanel: React.FC<ReconcilePanelProps> = ({ csrfToken, onApi
 
   const handleApply = async () => {
     if (!csrfToken || !plan) return;
-    if (!window.confirm(__("Confirm moving {{value1}} orphaned files to quarantine?", { value1: plan.orphan_candidates.length }))) {
+    if (!(await confirmActionMessage(__("Confirm moving {{value1}} orphaned files to quarantine?", { value1: plan.orphan_candidates.length })))) {
       return;
     }
     setBusy(true);
@@ -83,7 +85,7 @@ export const ReconcilePanel: React.FC<ReconcilePanelProps> = ({ csrfToken, onApi
 
   const handlePurge = async () => {
     if (!csrfToken) return;
-    if (!window.confirm(__("Confirm permanently deleting quarantine directories and orphaned secrets older than 7 days?"))) {
+    if (!(await confirmActionMessage(__("Confirm permanently deleting quarantine directories and orphaned secrets older than 7 days?")))) {
       return;
     }
     setBusy(true);

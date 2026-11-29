@@ -1,3 +1,5 @@
+import { AdminConfirmProvider } from './components/AdminConfirmProvider.tsx';
+import { useAdminDirtyNavigation } from './shell/useAdminDirtyNavigation.ts';
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { I18nProvider, __, _x, useI18n } from './i18n/index.tsx';
 import { getAdminI18nBootstrap } from './api/auth.ts';
@@ -77,7 +79,7 @@ function studioIdentity(route: ParsedRoute): string | null {
 }
 
 export const App: React.FC = () => (
-  <I18nProvider loadBootstrap={getAdminI18nBootstrap}><AppContent /></I18nProvider>
+  <I18nProvider loadBootstrap={getAdminI18nBootstrap}><AdminConfirmProvider><AppContent /></AdminConfirmProvider></I18nProvider>
 );
 
 const AppContent: React.FC = () => {
@@ -99,35 +101,19 @@ const AppContent: React.FC = () => {
   const siteInstanceIdRef = useRef(siteInstanceId);
   siteInstanceIdRef.current = siteInstanceId;
   const [authGeneration, setAuthGeneration] = useState<number>(1);
-  const [contentDirty, setContentDirty] = useState(false);
-  const [schemaDirty, setSchemaDirty] = useState(false);
-  const schemaDirtyRef = useRef(false);
-  const markSchemaDirty = useCallback((value: boolean) => { schemaDirtyRef.current = value; setSchemaDirty(value); }, []);
-  const [permalinkDirty, setPermalinkDirty] = useState(false);
-  const permalinkDirtyRef = useRef(false);
-  const markPermalinkDirty = useCallback((value: boolean) => { permalinkDirtyRef.current = value; setPermalinkDirty(value); }, []);
-  const [readingDirty, setReadingDirty] = useState(false);
-  const readingDirtyRef = useRef(false);
-  const markReadingDirty = useCallback((value: boolean) => { readingDirtyRef.current = value; setReadingDirty(value); }, []);
-  const [settingsDirty, setSettingsDirty] = useState(false);
-  const settingsDirtyRef = useRef(false);
-  const markSettingsDirty = useCallback((value: boolean) => { settingsDirtyRef.current = value; setSettingsDirty(value); }, []);
-  const [toolsDirty, setToolsDirty] = useState(false);
-  const toolsDirtyRef = useRef(false);
-  const markToolsDirty = useCallback((value: boolean) => { toolsDirtyRef.current = value; setToolsDirty(value); }, []);
-  const [studioDirty, setStudioDirty] = useState(false);
-  const studioDirtyRef = useRef(false);
-  const markStudioDirty = useCallback((value: boolean) => { studioDirtyRef.current = value; setStudioDirty(value); }, []);
-  const studioTemplateDirtyRef = useRef(false);
-  const markStudioTemplateDirty = useCallback((value: boolean) => { studioTemplateDirtyRef.current = value; }, []);
-  const [postsDirty, setPostsDirty] = useState(false);
-  const [pagesDirty, setPagesDirty] = useState(false);
-  const [patternsDirty, setPatternsDirty] = useState(false);
-  const patternsDirtyRef = useRef(false);
-  const markPatternsDirty = (value: boolean) => { patternsDirtyRef.current = value; setPatternsDirty(value); };
-  const [termDirty, setTermDirty] = useState(false);
-  const termDirtyRef = useRef(false);
-  const markTermDirty = (next: boolean) => { termDirtyRef.current = next; setTermDirty(next); };
+  const dirtyNavigation = useAdminDirtyNavigation({
+    editorIdentity, studioIdentity,
+    getSiteInstanceId: () => siteInstanceIdRef.current,
+    getUserId: () => userRef.current?.id ?? null,
+    onDiscardStudio: () => { lastStudioRouteRef.current = null; setStudioResetEpoch(v => v + 1); },
+    onDiscardPermalink: discardPermalinkDraft,
+    onDiscardReading: discardReadingDraft,
+    onDiscardTools: discardRedirectsDraft,
+  });
+  const { setters, evaluateRouteLeave, requestLeaveConfirmation, checkAnyDirtySync, clearAllDirty } = dirtyNavigation;
+  const { content: setContentDirty, schema: markSchemaDirty, permalink: markPermalinkDirty, reading: markReadingDirty,
+    settings: markSettingsDirty, tools: markToolsDirty, studio: markStudioDirty, studioTemplate: markStudioTemplateDirty,
+    posts: setPostsDirty, pages: setPagesDirty, patterns: markPatternsDirty, term: markTermDirty } = setters;
   const [contentRevision, setContentRevision] = useState(0);
   const acceptedHashRef = useRef(window.location.hash || '#/dashboard');
   const historyIndexRef = useRef(0);
@@ -165,6 +151,7 @@ const AppContent: React.FC = () => {
   const [builderReset, setBuilderReset] = useState(0);
   const [studioResetEpoch, setStudioResetEpoch] = useState(0);
   const [themeRevision, setThemeRevision] = useState(0);
+  const [setupRequired, setSetupRequired] = useState(false);
   const [devMode, setDevMode] = useState(false);
   const [devTheme, setDevTheme] = useState<string | null>(null);
   const [devPlugins, setDevPlugins] = useState<string[]>([]);
@@ -244,61 +231,17 @@ const AppContent: React.FC = () => {
   };
 
   const mayLeave = (destination: string): boolean => {
-    if (!userRef.current || acceptedHashRef.current === destination) return true;
-    const current = routeRef.current;
-    const next = parseAdminRoute(destination, window.location.pathname);
-    const currentEditor = editorIdentity(current, acceptedHashRef.current);
-    const nextEditor = editorIdentity(next, destination);
-    const leavingDirtyEditor = currentEditor !== null && currentEditor !== nextEditor &&
-      editorDraftStore.hasDirtyKey(currentEditor);
-    const switchingStudioTarget = (current.view === 'studio' || current.view === 'studio-entry')
-      && studioIdentity(current) !== studioIdentity(next);
-    const switchingStudioTemplate = current.view === 'studio' && next.view === 'studio'
-      && Boolean(current.studioTemplateKey) && current.studioTemplateKey !== next.studioTemplateKey
-      && studioTemplateDirtyRef.current;
-    const leavingStudio = switchingStudioTarget && studioDirtyRef.current;
-    const leavingPattern = current.view === 'patterns' && current.rawHash !== destination && patternsDirtyRef.current;
-    const leavingSchema = current.view === 'content-structure' && current.sub === 'content-types'
-      && schemaDirtyRef.current && acceptedHashRef.current !== destination;
-    const leavingPermalinks = current.view === 'settings' && current.sub === 'permalinks'
-      && acceptedHashRef.current !== destination && permalinkDirtyRef.current;
-    const leavingReading = current.view === 'settings' && current.sub === 'reading'
-      && acceptedHashRef.current !== destination && readingDirtyRef.current;
-    const leavingSettings = current.view === 'settings' && (current.sub === 'general' || current.sub === 'seo')
-      && acceptedHashRef.current !== destination && settingsDirtyRef.current;
-    const leavingTools = current.view === 'tools' && (current.sub === 'redirects' || current.sub === '404-log')
-      && acceptedHashRef.current !== destination && toolsDirtyRef.current;
-    const leavingTerm = current.view === 'taxonomy' && current.taxonomyMode !== 'list'
-      && termDirtyRef.current && acceptedHashRef.current !== destination;
-    const hasDirty = leavingDirtyEditor || leavingStudio || switchingStudioTemplate || leavingTerm || leavingPattern || leavingSchema || leavingPermalinks || leavingReading || leavingSettings || leavingTools;
-    if (!hasDirty) return true;
-    const approved = window.confirm(switchingStudioTemplate
-        ? __("The current template has unsaved changes. Discard them and switch targets?")
-      : leavingStudio
-          ? __("Studio customization has unsaved changes. Discard changes and exit?")
-        : leavingTerm
-          ? __("Taxonomy has unsaved changes. Leaving will discard your draft. Continue?")
-          : leavingSchema || leavingPattern || leavingPermalinks || leavingReading || leavingSettings || leavingTools
-            ? __("There are unsaved changes. Leaving may discard your draft. Continue?")
-            : __("There are unsaved changes. Leave this screen? The draft will be kept for this session."));
-    if (approved && leavingStudio) {
-      lastStudioRouteRef.current = null;
-      setStudioResetEpoch(value => value + 1);
-      markStudioDirty(false);
-    }
-    if (approved && leavingPermalinks && userRef.current) {
-      discardPermalinkDraft(siteInstanceIdRef.current, userRef.current.id);
-      markPermalinkDirty(false);
-    }
-    if (approved && leavingReading && userRef.current) {
-      discardReadingDraft(siteInstanceIdRef.current, userRef.current.id);
-      markReadingDirty(false);
-    }
-    if (approved && leavingTools && userRef.current) {
-      discardRedirectsDraft(siteInstanceIdRef.current, userRef.current.id);
-      markToolsDirty(false);
-    }
-    return approved;
+    const evaluation = evaluateRouteLeave(routeRef.current, acceptedHashRef.current,
+      parseAdminRoute(destination, window.location.pathname), destination);
+    if (!evaluation) return true;
+    requestLeaveConfirmation(evaluation.message, () => {
+      evaluation.onApproved();
+      historyIndexRef.current += 1;
+      window.history.pushState({ ...(window.history.state ?? {}), [HISTORY_INDEX]: historyIndexRef.current }, '',
+        window.location.pathname + window.location.search + destination);
+      applyAcceptedRoute(destination);
+    });
+    return false;
   };
 
   useEffect(() => {
@@ -362,13 +305,13 @@ const AppContent: React.FC = () => {
 
   useEffect(() => {
     const guard = (event: BeforeUnloadEvent) => {
-      if (!editorDraftStore.hasAnyDirty() && !(studioDirtyRef.current || contentDirty || schemaDirty || permalinkDirtyRef.current || readingDirtyRef.current || settingsDirtyRef.current || toolsDirtyRef.current || postsDirty || pagesDirty || termDirtyRef.current || patternsDirtyRef.current)) return;
+      if (!checkAnyDirtySync()) return;
       event.preventDefault();
       event.returnValue = '';
     };
     window.addEventListener('beforeunload', guard);
     return () => window.removeEventListener('beforeunload', guard);
-  }, [contentDirty, schemaDirty, permalinkDirty, readingDirty, settingsDirty, toolsDirty, postsDirty, pagesDirty, termDirty, patternsDirty]);
+  }, [checkAnyDirtySync]);
 
   const navigateHash = (hash: string) => {
     if (!userRef.current) return;
@@ -420,6 +363,7 @@ const AppContent: React.FC = () => {
     const controller = new AbortController();
     void getHealth(controller.signal)
       .then(health => {
+        setSetupRequired(Boolean(health.setup_required));
         setDevMode(Boolean(health.dev_mode));
         setDevTheme(health.dev_theme ?? null);
         setDevPlugins(health.dev_plugins ?? []);
@@ -542,14 +486,20 @@ const AppContent: React.FC = () => {
   };
 
   const handleLogout = async () => {
-    if ((editorDraftStore.hasAnyDirty() || contentDirty || schemaDirty || permalinkDirtyRef.current || readingDirtyRef.current || toolsDirtyRef.current || studioDirty || postsDirty || pagesDirty || termDirtyRef.current || patternsDirtyRef.current) && !window.confirm(__("There are unsaved changes. Signing out will discard the current draft. Continue?"))) {
+    if (checkAnyDirtySync()) {
+      requestLeaveConfirmation(__("There are unsaved changes. Signing out will discard the current draft. Continue?"),
+        () => { void performLogout(); });
       return;
     }
+    await performLogout();
+  };
+  const performLogout = async () => {
     setIsProcessing(true);
     try {
       await api.logout(csrfToken);
       authSessionEpochRef.current += 1;
       editorDraftStore.clear();
+      clearAllDirty();
       clearPermalinkDrafts();
       clearReadingDrafts();
       clearRedirectsDrafts();
@@ -631,7 +581,9 @@ const AppContent: React.FC = () => {
   };
 
   return (
-    <AdminShell
+    <>
+    {dirtyNavigation.dirtyLeaveDialogNode}
+    <AdminShell setupRequired={setupRequired}
       user={user}
       authUsername={authUsername}
       authPassword={authPassword}
@@ -656,7 +608,7 @@ const AppContent: React.FC = () => {
       ]))}
       onNavigateHash={navigateHash}
       dashboardContent={<DashboardPage onApiError={handleApiError} />}
-      hasUnsavedChanges={contentDirty || schemaDirty || permalinkDirty || readingDirty || settingsDirty || toolsDirty || studioDirty || postsDirty || pagesDirty || termDirty || patternsDirty}
+      hasUnsavedChanges={dirtyNavigation.hasAnyDirtyFlag}
       devMode={devMode}
       devTheme={devTheme}
       devPlugins={devPlugins}
@@ -764,7 +716,7 @@ const AppContent: React.FC = () => {
         ) : null
       }
       profileContent={
-        <UserProfilePanel
+        <UserProfilePanel onDirtyChange={setters.profile}
           csrfToken={csrfToken}
           onApiError={handleApiError}
           onProfileUpdated={prof => {
@@ -787,7 +739,7 @@ const AppContent: React.FC = () => {
       settingsContent={route.sub === 'general'
         ? <GeneralSettingsPanel key={`general:${requestEpoch}`} csrfToken={csrfToken} localeState={localeState} onLocalesChanged={scopedLocaleRefresh} onDirtyChange={markSettingsDirty} onApiError={(error) => scopedTaxonomyApiError(error, __("Site settings failed."))} />
         : route.sub === 'multilingual'
-          ? <MultilingualSettingsPage key={`multilingual:${requestEpoch}`} csrfToken={csrfToken} localeState={localeState} onLocalesChanged={scopedLocaleRefresh} onApiError={(error) => scopedTaxonomyApiError(error, __("Site settings failed."))} />
+          ? <MultilingualSettingsPage onDirtyChange={markSettingsDirty} key={`multilingual:${requestEpoch}`} csrfToken={csrfToken} localeState={localeState} onLocalesChanged={scopedLocaleRefresh} onApiError={(error) => scopedTaxonomyApiError(error, __("Site settings failed."))} />
         : route.sub === 'permalinks'
           ? <PermalinkSettingsPage key={`${siteInstanceId}:${user?.id ?? 'guest'}`}
               user={user} siteInstanceId={siteInstanceId} csrfToken={csrfToken}
@@ -801,16 +753,16 @@ const AppContent: React.FC = () => {
         : route.sub === 'seo'
           ? <SeoPanel csrfToken={csrfToken} localeState={localeState} onDirtyChange={markSettingsDirty} onApiError={(error) => handleApiError(error, __("Homepage SEO failed."))} />
           : route.sub === 'smtp'
-            ? <SmtpSettingsPanel csrfToken={csrfToken} onApiError={(error) => handleApiError(error, __("SMTP settings failed."))} />
+            ? <SmtpSettingsPanel onDirtyChange={markSettingsDirty} csrfToken={csrfToken} onApiError={(error) => handleApiError(error, __("SMTP settings failed."))} />
             : null}
       contactContent={
-        <ContactPanel
+        <ContactPanel onDirtyChange={setters.contact}
           csrfToken={csrfToken}
           initialTab={route.view === 'contact' && route.sub === 'inbox' ? 'inbox' : 'forms'}
           onApiError={(error) => handleApiError(error, __("Contact form management failed."))}
         />
       }
-      usersContent={accountContextRole === 'admin' && <UsersPanel
+      usersContent={accountContextRole === 'admin' && <UsersPanel onDirtyChange={setters.users}
         key={accountContextId ?? 'anonymous'}
         mode={route.view === 'users' && route.sub === 'new' ? 'new' : 'list'}
         csrfToken={csrfToken}
@@ -818,7 +770,7 @@ const AppContent: React.FC = () => {
         onApiError={handleApiError}
         onOwnAccountChanged={handleOwnAccountChanged}
       />}
-      pluginsContent={<PluginsPanel
+      pluginsContent={<PluginsPanel onDirtyChange={setters.plugins}
         mode={route.view === 'plugins' && route.sub === 'install' ? 'install' : 'list'}
         plugins={plugins}
         devPlugins={devPlugins}
@@ -872,5 +824,6 @@ const AppContent: React.FC = () => {
             localeState={localeState}
             onApiError={scopedTaxonomyApiError} onDirtyChange={markTermDirty} onNavigateHash={navigateHash} />}
     />
+    </>
   );
 };

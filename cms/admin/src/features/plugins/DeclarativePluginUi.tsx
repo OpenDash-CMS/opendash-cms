@@ -1,7 +1,7 @@
 import { __, useI18n } from '../../i18n/index.tsx';
 import React, { useEffect, useRef, useState } from 'react';
 import { ApiClientError } from '../../api/client.ts';
-import { AdminAlert, AdminButton } from '../../components/AdminPrimitives.tsx';
+import { AdminAlert, AdminButton, AdminTabs } from '../../components/AdminPrimitives.tsx';
 import { getPluginUiSchema, invokePluginAction } from '../../api/plugins.ts';
 import type { PluginLifecycleConfirmation as PluginLifecycleConfirmationDto } from '../../types.ts';
 import {
@@ -266,26 +266,9 @@ export const DeclarativePluginUi: React.FC<DeclarativePluginUiProps> = ({
         {__("Declarative UI ({{pluginId}})", { pluginId: schema.plugin_id })}
       </h3>
       {schema.screens.length > 1 && (
-        <div className="flex flex-wrap gap-2 border-b border-zinc-200 pb-2.5">
-          {schema.screens.map(scr => {
-            const isActive = scr.id === activeScreen.id;
-            return (
-              <button
-                key={scr.id}
-                type="button"
-                aria-pressed={isActive}
-                onClick={() => setActiveScreenId(scr.id)}
-                className={`inline-flex h-8 items-center rounded-md px-3 text-xs font-medium transition-colors ${
-                  isActive
-                    ? 'bg-zinc-900 text-white'
-                    : 'border border-zinc-300 bg-white text-zinc-700 hover:bg-zinc-50'
-                }`}
-              >
-                {scr.title}
-              </button>
-            );
-          })}
-        </div>
+        <AdminTabs tabs={schema.screens.map(scr => ({ id: scr.id, label: scr.title }))}
+          activeId={activeScreen.id} onChange={setActiveScreenId} ariaLabel={__("Plugin screens")}
+          idPrefix={`plugin-${pluginId}`} />
       )}
       <div className="space-y-3">{activeScreen.nodes.map(node => renderNode(node, 'default'))}</div>
       {pendingConfirmation && (

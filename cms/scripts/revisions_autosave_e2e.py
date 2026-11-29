@@ -30,21 +30,13 @@ def digest(path: pathlib.Path) -> str:
 
 
 def accept_next_confirm(page: Page, expected_substring: str | None = None):
-    seen: list[str] = []
-
-    def on_dialog(dialog):
-        seen.append(dialog.message)
-        dialog.accept()
-
-    page.once("dialog", on_dialog)
-
-    def verify() -> None:
-        assert len(seen) == 1, f"Expected 1 confirm dialog, got {seen}"
-        if expected_substring:
-            assert expected_substring.lower() in seen[0].lower(), seen[0]
-
+    def verify():
+        from e2e_helpers import confirm_dialog
+        # Route changes use the persistent shell confirmation host.
+        page.locator('dialog[open]').wait_for(state='visible', timeout=15000)
+        test_id = "unsaved-leave-dialog" if page.get_by_test_id("unsaved-leave-dialog").count() else "confirm-dialog"
+        return confirm_dialog(page, test_id, expected_substring)
     return verify
-
 
 def builder_doc(heading: str, extra_copy: str | None = None) -> dict:
     children = [

@@ -1,23 +1,19 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ConfirmDialog, type ConfirmDialogProps } from './ConfirmDialog.tsx';
-
 export type ConfirmDialogOptions = Omit<
   ConfirmDialogProps,
   'open' | 'busy' | 'onCancel' | 'onConfirm'
 >;
-
 interface ActiveConfirmState {
   options: ConfirmDialogOptions;
   busy: boolean;
 }
-
 export function useConfirmDialog() {
   const [state, setState] = useState<ActiveConfirmState | null>(null);
   const resolveRef = useRef<((confirmed: boolean) => void) | null>(null);
   const rejectRef = useRef<((reason?: unknown) => void) | null>(null);
   const actionRef = useRef<(() => Promise<void> | void) | null>(null);
   const mountedRef = useRef(true);
-
   useEffect(() => {
     mountedRef.current = true;
     return () => {
@@ -29,7 +25,6 @@ export function useConfirmDialog() {
       if (pending) pending(false);
     };
   }, []);
-
   const settleCancel = useCallback(() => {
     actionRef.current = null;
     rejectRef.current = null;
@@ -38,7 +33,6 @@ export function useConfirmDialog() {
     if (mountedRef.current) setState(null);
     if (pending) pending(false);
   }, []);
-
   const confirm = useCallback((options: ConfirmDialogOptions): Promise<boolean> => {
     if (resolveRef.current) {
       actionRef.current = null;
@@ -53,7 +47,6 @@ export function useConfirmDialog() {
       setState({ options, busy: false });
     });
   }, []);
-
   const confirmAction = useCallback(
     (options: ConfirmDialogOptions, action: () => Promise<void> | void): Promise<boolean> => {
       if (resolveRef.current) {
@@ -71,7 +64,6 @@ export function useConfirmDialog() {
     },
     [],
   );
-
   const handleConfirm = useCallback(async () => {
     const action = actionRef.current;
     const resolve = resolveRef.current;
@@ -100,7 +92,6 @@ export function useConfirmDialog() {
       else resolve?.(false);
     }
   }, []);
-
   const confirmDialogNode = React.createElement(ConfirmDialog, {
     open: state !== null,
     title: state?.options.title ?? '',
@@ -113,6 +104,5 @@ export function useConfirmDialog() {
     onCancel: settleCancel,
     onConfirm: () => void handleConfirm(),
   });
-
   return { confirm, confirmAction, confirmDialogNode };
 }

@@ -1,3 +1,4 @@
+import { useAdminConfirm } from '../../components/AdminConfirmProvider.tsx';
 import { __, useI18n } from '../../i18n/index.tsx';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -85,6 +86,7 @@ export const SingleEditWorkspace: React.FC<SingleEditWorkspaceProps> = ({
   onDirtyChange,
   onNavigateHash,
 }) => {
+  const confirmActionMessage = useAdminConfirm();
   useI18n();
   const siteTimezone = useSiteTimezone();
   const defaultLocaleCode = localeState.defaultLocale?.code ?? '';
@@ -242,6 +244,8 @@ export const SingleEditWorkspace: React.FC<SingleEditWorkspaceProps> = ({
 
   const applyPayload = (payload: EditorDraftPayload) => {
     setTitle(payload.title);
+    setCustomCreatedAt(payload.custom_created_at ?? null);
+    setCustomUpdatedAt(payload.custom_updated_at ?? null);
     setSlug(payload.slug);
     setPublicationStatus(payload.publication_status);
     setValues(payload.values);
@@ -733,7 +737,7 @@ export const SingleEditWorkspace: React.FC<SingleEditWorkspaceProps> = ({
         (res.entry as typeof res.entry & { custom_template_key?: string | null }).custom_template_key ?? null;
       const savedSelection = typeKey === 'page' ? pageLayoutKey : customTemplateKey;
       const saved: EditorDraftPayload = {
-        ...snapshot,
+        ...snapshot, custom_created_at: null, custom_updated_at: null,
         id: res.entry.id, version: res.entry.version, title: res.entry.title, slug: res.entry.slug,
         slug_touched: true, locale: res.entry.locale, publication_status: res.entry.publication_status,
         content_mode: res.entry.content_mode,
@@ -1010,7 +1014,7 @@ export const SingleEditWorkspace: React.FC<SingleEditWorkspaceProps> = ({
   const handleDelete = async () => {
     const version = baselineRef.current?.version;
     if (entryId === null || version === null || version === undefined || !csrfToken || saving) return;
-    if (!window.confirm(__("Move this entry to Trash? You can restore it later from Trash."))) return;
+    if (!(await confirmActionMessage(__("Move this entry to Trash? You can restore it later from Trash.")))) return;
     revisions.abortAndClearInflight();
     setSaving(true);
     try {
@@ -1133,12 +1137,10 @@ export const SingleEditWorkspace: React.FC<SingleEditWorkspaceProps> = ({
         createdAt={customCreatedAt ?? entryTimestamps?.createdAt ?? null}
         updatedAt={customUpdatedAt ?? entryTimestamps?.updatedAt ?? null}
         onCreatedAtChange={val => {
-          setCustomCreatedAt(val);
-          setDirty(true);
+          setCustomCreatedAt(val); persistDraftPatch({ custom_created_at: val });
         }}
         onUpdatedAtChange={val => {
-          setCustomUpdatedAt(val);
-          setDirty(true);
+          setCustomUpdatedAt(val); persistDraftPatch({ custom_updated_at: val });
         }}
         revisionsControlNode={
           mode === 'edit' && entryId !== null && !isPattern ? (

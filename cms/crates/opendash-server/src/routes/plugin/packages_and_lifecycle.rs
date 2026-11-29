@@ -297,12 +297,7 @@ pub async fn plugin_delete(
     require_admin_with_csrf(&headers, &db).await?;
     let plugins_root = coordinator.paths().site_root().join("plugins");
     let secrets_dir = coordinator.paths().secrets_dir();
-    let folder_slug: Option<String> =
-        sqlx::query_scalar("SELECT provenance_json FROM plugins WHERE id = ?")
-            .bind(&id)
-            .fetch_optional(&db)
-            .await?
-            .and_then(|p: String| crate::storage::plugin::parse_folder_provenance(&p));
+    let folder_slug = crate::storage::plugin::folder_slug_for_plugin(&db, &id).await?;
     let expected_cas = parse_required_cas_if_match(&headers)?;
     let res = crate::storage::plugin::uninstall_plugin(
         &db,

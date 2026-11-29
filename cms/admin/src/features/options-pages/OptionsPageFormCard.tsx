@@ -7,7 +7,6 @@ import { AdminAlert, AdminButton } from '../../components/AdminPrimitives.tsx';
 import { CORE_ICON_NAMES } from '../../fields/icons.ts';
 import { __ } from '../../i18n/index.tsx';
 import type { FieldRole } from '../content/types.ts';
-
 export interface PageFormState {
   page_key: string;
   title: string;
@@ -18,10 +17,8 @@ export interface PageFormState {
   menu_position: number;
   min_edit_role: FieldRole;
 }
-
 const INPUT_CLASS =
   'mt-1 h-9 w-full rounded-md border border-zinc-300 bg-white px-2.5 text-sm text-zinc-900 focus-visible:outline-2 focus-visible:outline-od-accent disabled:opacity-50';
-
 export function emptyOptionsPageForm(): PageFormState {
   return {
     page_key: '',
@@ -34,7 +31,6 @@ export function emptyOptionsPageForm(): PageFormState {
     min_edit_role: 'admin',
   };
 }
-
 export function optionsPageFormFromDef(def: CustomOptionsPageDefinition): PageFormState {
   return {
     page_key: def.page_key,
@@ -47,7 +43,6 @@ export function optionsPageFormFromDef(def: CustomOptionsPageDefinition): PageFo
     min_edit_role: def.min_edit_role,
   };
 }
-
 export function optionsPageKeyFromTitle(title: string): string {
   const cleaned = title
     .replace(/[\u0111\u0110]/g, 'd')
@@ -60,7 +55,6 @@ export function optionsPageKeyFromTitle(title: string): string {
   if (!cleaned) return 'options_page';
   return /^[a-z]/.test(cleaned) ? cleaned : `page_${cleaned}`.slice(0, 64);
 }
-
 interface OptionsPageFormCardProps {
   isNew: boolean;
   activeDef: CustomOptionsPageDefinition | null;
@@ -77,7 +71,6 @@ interface OptionsPageFormCardProps {
   onSubmit: (event: FormEvent<HTMLFormElement>) => void;
   onClose: () => void;
 }
-
 export const OptionsPageFormCard: React.FC<OptionsPageFormCardProps> = ({
   isNew,
   activeDef,
@@ -102,7 +95,6 @@ export const OptionsPageFormCard: React.FC<OptionsPageFormCardProps> = ({
     <h3 className="text-base font-semibold text-zinc-950">
       {isNew ? __("Create options page") : __("Configure {{value1}}", { value1: activeDef?.page_key ?? '' })}
     </h3>
-
     <div className="grid gap-3 sm:grid-cols-2">
       <label htmlFor="opt-page-title" className="block text-xs font-medium text-zinc-700">
         <span>{__("Page title *")}</span>
@@ -125,7 +117,6 @@ export const OptionsPageFormCard: React.FC<OptionsPageFormCardProps> = ({
           }}
         />
       </label>
-
       <label htmlFor="opt-page-key" className="block text-xs font-medium text-zinc-700">
         <span>{__("Page key *")}</span>
         <input
@@ -147,7 +138,6 @@ export const OptionsPageFormCard: React.FC<OptionsPageFormCardProps> = ({
         />
       </label>
     </div>
-
     <div className="grid gap-3 sm:grid-cols-2">
       <label htmlFor="opt-menu-label" className="block text-xs font-medium text-zinc-700">
         <span>{__("Sidebar menu label *")}</span>
@@ -162,7 +152,6 @@ export const OptionsPageFormCard: React.FC<OptionsPageFormCardProps> = ({
           onChange={e => onChangeForm(prev => ({ ...prev, menu_label: e.target.value }))}
         />
       </label>
-
       <label htmlFor="opt-parent-menu" className="block text-xs font-medium text-zinc-700">
         <span>{__("Parent menu group")}</span>
         <select
@@ -185,7 +174,6 @@ export const OptionsPageFormCard: React.FC<OptionsPageFormCardProps> = ({
         )}
       </label>
     </div>
-
     <div className="grid gap-3 sm:grid-cols-3">
       <label htmlFor="opt-min-role" className="block text-xs font-medium text-zinc-700">
         <span>{__("Minimum edit role")}</span>
@@ -200,7 +188,6 @@ export const OptionsPageFormCard: React.FC<OptionsPageFormCardProps> = ({
           <option value="editor">{__("Editor & Admin")}</option>
         </select>
       </label>
-
       <label htmlFor="opt-menu-icon" className="block text-xs font-medium text-zinc-700">
         <span>{__("Menu icon")}</span>
         <select
@@ -216,7 +203,6 @@ export const OptionsPageFormCard: React.FC<OptionsPageFormCardProps> = ({
           ))}
         </select>
       </label>
-
       <label htmlFor="opt-menu-pos" className="block text-xs font-medium text-zinc-700">
         <span>{__("Menu position")}</span>
         <input
@@ -241,7 +227,6 @@ export const OptionsPageFormCard: React.FC<OptionsPageFormCardProps> = ({
         />
       </label>
     </div>
-
     <label htmlFor="opt-description" className="block text-xs font-medium text-zinc-700">
       <span>{__("Description")}</span>
       <textarea
@@ -254,13 +239,11 @@ export const OptionsPageFormCard: React.FC<OptionsPageFormCardProps> = ({
         onChange={e => onChangeForm(prev => ({ ...prev, description: e.target.value }))}
       />
     </label>
-
     {activeDef && activeDef.owner.kind !== 'user' && (
       <AdminAlert tone="warning">
         {__("This options page is provider-managed. Only its assigned field group values can be edited.")}
       </AdminAlert>
     )}
-
     <div className="flex flex-wrap gap-2">
       <AdminButton
         type="submit"

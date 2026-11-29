@@ -1,3 +1,4 @@
+import { useRowUids } from '../../components/useRowUids.ts';
 import React, { useEffect, useState } from 'react';
 import { ApiClientError } from '../../api/client.ts';
 import { createFieldGroup, updateFieldGroup } from '../../api/content.ts';
@@ -98,6 +99,7 @@ export const FieldGroupEditorPage: React.FC<FieldGroupEditorPageProps> = ({
     [seed?.group_id, seed?.version, duplicateSource?.group_id, initialFields],
   );
 
+  const rowUids = useRowUids(fields);
   const dirty =
     !isReadOnlyProvider &&
     JSON.stringify({ title, localKey, description, active, location, presentation, fields }) !== initialSerialized;
@@ -298,7 +300,7 @@ export const FieldGroupEditorPage: React.FC<FieldGroupEditorPageProps> = ({
         <div className="space-y-2.5">
           {fields.map((spec, idx) => (
             <FieldSpecEditorCard
-              key={`field-${idx}`}
+              key={rowUids[idx]}
               field={spec}
               index={idx}
               total={fields.length}

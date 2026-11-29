@@ -1,6 +1,7 @@
 pub mod admin_extensions;
 pub mod api_tokens;
 pub mod auth;
+pub mod auth_bootstrap;
 pub mod backup;
 pub mod blueprint;
 pub mod builder;

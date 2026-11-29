@@ -1,4 +1,6 @@
-import React, { useState } from 'react';
+import { useSiteTimezone } from '../../fields/useSiteTimezone.ts';
+import { formatDateTimeForSiteTz, parseSiteTzToUtcIso } from '../../fields/helpers.ts';
+import React, { useState, useEffect } from 'react';
 import { __, _x } from '../../i18n/index.tsx';
 import { formatDateTime } from '../../i18n/format.ts';
 
@@ -41,19 +43,6 @@ function formatTimestamp(raw?: string | null): string {
   });
 }
 
-function toDatetimeLocalValue(raw?: string | null): string {
-  const parsed = parseUtcTimestamp(raw) ?? new Date();
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return `${parsed.getFullYear()}-${pad(parsed.getMonth() + 1)}-${pad(parsed.getDate())}T${pad(parsed.getHours())}:${pad(parsed.getMinutes())}`;
-}
-
-function fromDatetimeLocalValue(localVal: string): string | null {
-  if (!localVal) return null;
-  const parsed = new Date(localVal);
-  if (Number.isNaN(parsed.getTime())) return null;
-  return parsed.toISOString().slice(0, 19).replace('T', ' ');
-}
-
 export const PublishBoxPanel: React.FC<PublishBoxPanelProps> = ({
   entryId,
   publicationStatus,
@@ -73,6 +62,11 @@ export const PublishBoxPanel: React.FC<PublishBoxPanelProps> = ({
   saving,
   dirty,
 }) => {
+  const siteTimezone = useSiteTimezone();
+  const [statusChanged, setStatusChanged] = useState(false);
+  useEffect(() => { if (!dirty) setStatusChanged(false); }, [dirty, entryId]);
+  const toDatetimeLocalValue = (raw?: string | null) => formatDateTimeForSiteTz(parseUtcTimestamp(raw)?.toISOString() ?? new Date().toISOString(), siteTimezone);
+  const fromDatetimeLocalValue = (raw: string) => parseSiteTzToUtcIso(raw, siteTimezone);
   const [editingStatus, setEditingStatus] = useState(false);
   const [editingCreatedAt, setEditingCreatedAt] = useState(false);
   const [editingUpdatedAt, setEditingUpdatedAt] = useState(false);
@@ -130,7 +124,7 @@ export const PublishBoxPanel: React.FC<PublishBoxPanelProps> = ({
               aria-label={__("Publication status")}
               className="h-8 flex-1 rounded-md border border-zinc-300 bg-white px-2 text-xs text-zinc-900 focus-visible:outline-2 focus-visible:outline-od-accent"
               value={publicationStatus}
-              onChange={e => onPublicationStatusChange(e.target.value as 'draft' | 'published')}
+              onChange={e => { setStatusChanged(true); onPublicationStatusChange(e.target.value as 'draft' | 'published'); }}
             >
               <option value="draft">{__("Draft")}</option>
               <option value="published">{__("Published")}</option>
@@ -266,7 +260,7 @@ export const PublishBoxPanel: React.FC<PublishBoxPanelProps> = ({
           onClick={() =>
             onSave(
               isDraftPublish
-                ? publicationStatus === 'draft' && !editingStatus
+                ? publicationStatus === 'draft' && !statusChanged
                   ? 'published'
                   : publicationStatus
                 : undefined,
@@ -279,7 +273,7 @@ export const PublishBoxPanel: React.FC<PublishBoxPanelProps> = ({
             : isDraftPublish
               ? publicationStatus === 'published'
                 ? __("Update")
-                : __("Publish post")
+                : statusChanged ? __("Save draft") : __("Publish post")
               : entryId === null
                 ? __("Create new")
                 : __("Update")}

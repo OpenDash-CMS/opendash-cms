@@ -1,8 +1,6 @@
 //! Curated, static SVG paths for theme and declarative block UI icons,
 //! plus strict geometry-only sanitization for theme-provided `icons/*.svg`.
-
 use serde::{Deserialize, Serialize};
-
 pub const CORE_ICONS: &[(&str, &str)] = &[
     (
         "arrow-left",
@@ -167,14 +165,12 @@ pub const CORE_ICONS: &[(&str, &str)] = &[
         r#"<path d="M12 3v12m-5-5 5 5 5-5M4 17v4h16v-4"/>"#,
     ),
 ];
-
 pub fn lookup_core_icon_paths(name: &str) -> Option<&'static str> {
     CORE_ICONS
         .iter()
         .find(|(key, _)| *key == name)
         .map(|(_, paths)| *paths)
 }
-
 pub fn valid_icon_class_attr(class: &str) -> bool {
     !class.trim().is_empty()
         && class == class.trim()
@@ -185,7 +181,6 @@ pub fn valid_icon_class_attr(class: &str) -> bool {
                 || matches!(b, b' ' | b'_' | b'.' | b':' | b'/' | b'[' | b']' | b'-')
         })
 }
-
 pub fn render_core_icon_svg(name: &str, class: Option<&str>) -> Option<String> {
     let paths = lookup_core_icon_paths(name)?;
     let class = class.unwrap_or("od-icon inline-block w-5 h-5 align-middle");
@@ -193,14 +188,12 @@ pub fn render_core_icon_svg(name: &str, class: Option<&str>) -> Option<String> {
         "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\" class=\"{class}\">{paths}</svg>"
     ))
 }
-
 pub fn render_core_icon_symbol(name: &str) -> Option<String> {
     let paths = lookup_core_icon_paths(name)?;
     Some(format!(
         "<symbol id=\"od-sym-{name}\" viewBox=\"0 0 24 24\">{paths}</symbol>"
     ))
 }
-
 pub fn render_core_icon_use(name: &str, class: Option<&str>) -> Option<String> {
     lookup_core_icon_paths(name)?;
     let class = class.unwrap_or("od-icon inline-block w-5 h-5 align-middle");
@@ -208,17 +201,14 @@ pub fn render_core_icon_use(name: &str, class: Option<&str>) -> Option<String> {
         "<svg viewBox=\"0 0 24 24\" class=\"{class}\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><use href=\"#od-sym-{name}\"/></svg>"
     ))
 }
-
 pub const MAX_CUSTOM_THEME_ICONS: usize = 256;
 pub const MAX_CUSTOM_ICON_SVG_BYTES: usize = 32 * 1024;
-
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct CustomThemeIcon {
     pub name: String,
     pub view_box: String,
     pub inner_svg: String,
 }
-
 pub fn valid_custom_icon_name(raw: &str) -> bool {
     !raw.is_empty()
         && raw.len() <= 64

@@ -39,6 +39,7 @@ export interface UnifiedFieldFormProps {
   context: FieldContext;
   values: Record<string, unknown>;
   onChange: (next: Record<string, unknown>) => void;
+  labelPlacement?: 'top' | 'left';
   layoutMode?: 'grid' | 'sidebar';
   viewport?: FieldViewport;
   siteTimezone?: string;
@@ -123,6 +124,7 @@ export const UnifiedFieldForm: React.FC<UnifiedFieldFormProps> = ({
   context,
   values,
   onChange,
+  labelPlacement = 'top',
   layoutMode = 'grid',
   viewport = 'desktop',
   siteTimezone = 'UTC',
@@ -139,7 +141,7 @@ export const UnifiedFieldForm: React.FC<UnifiedFieldFormProps> = ({
 }) => {
   const { __ } = useI18n();
   const idPrefix = useId();
-  const [activeTabKey, setActiveTabKey] = useState<string>('');
+  const [activeTabKey, setActiveTabKey] = useState<Record<string, string>>({});
   const [openAccordions, setOpenAccordions] = useState<Record<string, boolean>>({});
   const effectiveRootSpecs = rootSpecs ?? fields;
   const effectiveRootValues = rootValues ?? values;
@@ -429,7 +431,7 @@ export const UnifiedFieldForm: React.FC<UnifiedFieldFormProps> = ({
       return (
         <div
           key={field.key}
-          className={`${spanClass} space-y-1`.trim()}
+          className={`${spanClass} space-y-1 ${labelPlacement === 'left' ? 'od-label-left' : ''}`.trim()}
           data-field-key={fullKey}
           data-testid={`unified-field-${fullKey}`}
         >
@@ -512,7 +514,7 @@ export const UnifiedFieldForm: React.FC<UnifiedFieldFormProps> = ({
 
     const firstPlacement = tabSections[0]?.tab.placement ?? 'top';
     const resolvedActiveTab =
-      tabSections.find(s => s.tab.key === activeTabKey)?.tab.key ?? tabSections[0]?.tab.key ?? '';
+      tabSections.find(s => s.tab.key === activeTabKey[fieldPathPrefix])?.tab.key ?? tabSections[0]?.tab.key ?? '';
 
     return (
       <div className="space-y-4">
@@ -521,7 +523,7 @@ export const UnifiedFieldForm: React.FC<UnifiedFieldFormProps> = ({
           <FieldTabLayout
             tabs={tabSections}
             activeKey={resolvedActiveTab}
-            onSelect={setActiveTabKey}
+            onSelect={key => setActiveTabKey(prev => ({ ...prev, [fieldPathPrefix]: key }))}
             idPrefix={`${idPrefix}-${fieldPathPrefix || 'root'}`}
             placement={layoutMode === 'sidebar' ? 'top' : firstPlacement}
             renderBody={section => renderItemList(section.items)}
@@ -534,6 +536,6 @@ export const UnifiedFieldForm: React.FC<UnifiedFieldFormProps> = ({
   return useMemo(
     () => scopeRenderer(fields, values, onChange, disabled, ''),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [fields, values, layoutMode, viewport, siteTimezone, csrfToken, contextTypeKey, locale, disabled, readOnlyKeys, fieldErrors, savedValues, rootSpecs, rootValues, activeTabKey, openAccordions],
+    [fields, values, layoutMode, viewport, siteTimezone, csrfToken, contextTypeKey, locale, disabled, readOnlyKeys, fieldErrors, savedValues, rootSpecs, rootValues, activeTabKey, openAccordions, labelPlacement],
   );
 };

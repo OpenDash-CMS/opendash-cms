@@ -301,6 +301,7 @@ export async function requestJson<T>(url: string, options: ApiRequestOptions): P
 }
 
 export interface HealthResponse {
+  setup_required?: boolean;
   status: string;
   database: string;
   scaffold: boolean;

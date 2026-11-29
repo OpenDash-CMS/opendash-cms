@@ -324,3 +324,40 @@ describe('locationRulesEvaluator.ts DNF parity with Rust', () => {
     assert.equal(builderHelpers.serializeSelectOptions(parsed), 'red|Red\nblue|Blue|star');
   });
 });
+
+const editorHelpersUrl = transpileTsFile(path.resolve(__dirname, '../src/features/editor/singleEditHelpers.ts'), 'editor-helpers');
+const menuMovesUrl = transpileTsFile(path.resolve(__dirname, '../src/studio/StudioMenuMoveHelpers.ts'), 'menu-moves');
+const draftStoreUrl = transpileTsFile(path.resolve(__dirname, '../src/features/editor/EditorDraftStore.ts'), 'draft-store');
+const { slugFromTitle } = await import(editorHelpersUrl);
+const { moveMenuSubtree, canMoveMenuSubtree } = await import(menuMovesUrl);
+const { diffEditorPayload } = await import(draftStoreUrl);
+
+describe('Admin safety regressions', () => {
+  it('preserves Vietnamese d and produces stable leading-digit slugs', () => {
+    assert.equal(slugFromTitle('Đánh giá 2026'), 'danh-gia-2026');
+    assert.equal(slugFromTitle('2026 Roadmap'), 'item-2026-roadmap');
+    assert.equal(slugFromTitle('2026 Roadmap'), slugFromTitle('2026 Roadmap'));
+    assert.equal(builderHelpers.snakeKeyFromLabel('Đánh giá'), 'danh_gia');
+  });
+  it('moves a complete sibling subtree without orphaning nested items', () => {
+    const rows = [
+      { localKey: 'a', parentLocalKey: null }, { localKey: 'aa', parentLocalKey: 'a' },
+      { localKey: 'aaa', parentLocalKey: 'aa' }, { localKey: 'b', parentLocalKey: null },
+      { localKey: 'bb', parentLocalKey: 'b' },
+    ];
+    const moved = moveMenuSubtree(rows, 0, 1);
+    assert.deepEqual(moved.map(row => row.localKey), ['b', 'bb', 'a', 'aa', 'aaa']);
+    assert.deepEqual(moved.map(row => row.parentLocalKey), [null, 'b', null, 'a', 'aa']);
+    assert.deepEqual(moveMenuSubtree(moved, 2, -1), rows);
+    assert.equal(canMoveMenuSubtree(rows, 1, -1), false);
+  });
+  it('tracks timestamp-only drafts and allocates unique maximum-length field keys', () => {
+    const baseline = { values: {}, cleared_fields: [] };
+    assert.deepEqual(diffEditorPayload(baseline, { ...baseline, custom_updated_at: '2026-01-01 12:00:00' }), ['custom_updated_at']);
+    const key = 'x'.repeat(64);
+    const copy = builderHelpers.uniqueFieldKey(key, [{ key }]);
+    assert.equal(copy.length, 64);
+    assert.notEqual(copy, key);
+    assert.notEqual(builderHelpers.uniqueFieldKey(key, [{ key }, { key: copy }]), copy);
+  });
+});

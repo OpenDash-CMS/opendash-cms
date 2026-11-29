@@ -1,4 +1,6 @@
 import { formatNumber } from '../../i18n/format.ts';
+import { validateImageUpload } from './library/fileValidation.ts';
+import { formatMediaBytes } from './library/format.ts';
 import { __, useI18n } from '../../i18n/index.tsx';
 import React, { useEffect, useRef, useState } from 'react';
 import { listMedia, mediaThumbnailUrl, uploadMedia, uploadVideo, MediaAsset, MediaKind } from '../../api/media.ts';
@@ -102,6 +104,7 @@ export const MediaPicker: React.FC<MediaPickerProps> = ({
           if (file.size === 0 || file.size > 8 * 1024 * 1024) {
             throw new Error(__("Image files must be between 1 byte and 8 MiB."));
           }
+          await validateImageUpload(file);
           uploaded.push(await uploadMedia(file, csrfToken));
         }
       }
@@ -125,6 +128,7 @@ export const MediaPicker: React.FC<MediaPickerProps> = ({
 
   const toggle = (id: string) => {
     if (mode === 'browse') return;
+    if (!picked.includes(id) && picked.length >= effectiveMaxItems) { setNotice(__("Maximum selection reached ({{count}}).", { count: effectiveMaxItems })); return; }
     if (mode === 'image') {
       setPicked(previous => previous[0] === id ? [] : [id]);
     } else {
@@ -141,7 +145,7 @@ export const MediaPicker: React.FC<MediaPickerProps> = ({
     }
     if (event.key !== 'Tab') return;
     const focusable = Array.from(
-      dialogRef.current?.querySelectorAll<HTMLElement>('button:not(:disabled), input:not(:disabled)') ?? [],
+      dialogRef.current?.querySelectorAll<HTMLElement>('button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), a[href], [tabindex="0"]') ?? [],
     ).filter(el => el.getClientRects().length > 0);
     if (!focusable.length) return;
     const first = focusable[0];
@@ -156,8 +160,8 @@ export const MediaPicker: React.FC<MediaPickerProps> = ({
   };
 
   const filtered = assets.filter(asset =>
-    asset.filename.toLocaleLowerCase().includes(search.toLocaleLowerCase())
-    || asset.id.includes(search.toLowerCase()),
+    asset.filename.toLocaleLowerCase().includes(search.trim().toLocaleLowerCase())
+    || asset.id.includes(search.trim().toLowerCase()),
   );
 
   return (
@@ -271,7 +275,7 @@ export const MediaPicker: React.FC<MediaPickerProps> = ({
                     )}
                     <span className="truncate text-xs font-semibold text-zinc-900">{asset.filename}</span>
                     <small className="text-[11px] text-zinc-500">
-                      {asset.kind === 'video' ? 'Video MP4' : `${asset.width} × ${asset.height}`} · {formatNumber(asset.byte_size / 1024, { maximumFractionDigits: 0 })} KiB
+                      {asset.kind === 'video' ? 'Video MP4' : `${asset.width} × ${asset.height}`} · {formatMediaBytes(asset.byte_size)}
                     </small>
                     {mode !== 'browse' && (
                       <strong className={`text-xs ${selected ? 'text-od-accent' : 'text-zinc-700'}`}>

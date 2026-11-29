@@ -206,8 +206,9 @@ def run(binary: pathlib.Path, artifacts: pathlib.Path, checks: list[str]) -> dic
                     checks.append("cuj3_pure_accordion_and_modifier_click")
 
                     # CUJ 5: Content structure canonical routes, aliases, and Vietnamese l10n.
-                    page.once("dialog", lambda d: d.accept())
                     nav.locator('a[href="#/dashboard"]').click()
+                    from e2e_helpers import confirm_dialog
+                    confirm_dialog(page, "unsaved-leave-dialog")
                     expect(page).to_have_url(base + "/admin/#/dashboard", timeout=15000)
 
                     nav.locator('button[data-menu-id="schema"]').click()

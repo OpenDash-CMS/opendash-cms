@@ -1,3 +1,4 @@
+import { useAdminConfirm } from '../components/AdminConfirmProvider.tsx';
 import { __, _x, useI18n } from '../i18n/index.tsx';
 import React, { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import { ApiClientError } from '../api/client.ts';
@@ -96,8 +97,6 @@ function draftFromMenu(data: MenuWithItems): DraftItem[] {
   }));
 }
 
-function normalizeHierarchy(items: DraftItem[]): DraftItem[] {
-  const indexByKey = new Map<string, number>();
 function computeDepthMap(items: DraftItem[]): Map<string, number> {
   const parentMap = new Map<string, string | null>();
   for (const item of items) parentMap.set(item.localKey, item.parentLocalKey);
@@ -163,6 +162,7 @@ export const StudioMenuManager: React.FC<Props> = ({
   onApiError,
   onMessage,
 }) => {
+  const confirmActionMessage = useAdminConfirm();
   const { __, _x } = useI18n();
   // Level 1 (list & slots) vs Level 2 (editing specific menu)
   const [editingMenuId, setEditingMenuId] = useState<number | null>(null);
@@ -365,7 +365,7 @@ export const StudioMenuManager: React.FC<Props> = ({
     setLocalError('');
     setLocalNotice('');
     try {
-      const cleaned = normalizeHierarchy(itemsDraft);
+      const cleaned = normalizeMenuHierarchy(itemsDraft);
       const updated = await updateMenu(
         loadedMenu.menu.id,
         titleDraft.trim(),
@@ -395,7 +395,7 @@ export const StudioMenuManager: React.FC<Props> = ({
 
   const handleDeleteMenu = async () => {
     if (!loadedMenu || !csrfToken || busy) return;
-    if (!window.confirm(__("Delete menu \"{{title}}\" ({{key}})?", { title: loadedMenu.menu.title, key: loadedMenu.menu.menu_key }))) return;
+    if (!(await confirmActionMessage(__("Delete menu \"{{title}}\" ({{key}})?", { title: loadedMenu.menu.title, key: loadedMenu.menu.menu_key })))) return;
     setBusy(true);
     setLocalError('');
     setLocalNotice('');
@@ -519,8 +519,8 @@ export const StudioMenuManager: React.FC<Props> = ({
             type="button"
             disabled={busy}
             data-testid="studio-menu-back"
-            onClick={() => {
-              if (menuDirty && !window.confirm(__("The menu has unsaved changes. Return to the menu list and discard the draft?"))) {
+            onClick={async () => {
+              if (menuDirty && !(await confirmActionMessage(__("The menu has unsaved changes. Return to the menu list and discard the draft?")))) {
                 return;
               }
               setEditingMenuId(null);

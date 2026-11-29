@@ -1,3 +1,4 @@
+import { useAdminConfirm } from '../../components/AdminConfirmProvider.tsx';
 import { __, useI18n } from '../../i18n/index.tsx';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ApiClientError } from '../../api/client.ts';
@@ -61,6 +62,7 @@ export const ThemeOptionsForm: React.FC<Props> = ({
   reloadToken = 0,
 }) => {
   const { __ } = useI18n();
+  const confirmActionMessage = useAdminConfirm();
   const defaultLocaleCode = localeState.defaultLocale?.code ?? '';
   const [tabLocale, setTabLocale] = useState<string>(defaultLocaleCode);
   useEffect(() => {
@@ -88,6 +90,7 @@ export const ThemeOptionsForm: React.FC<Props> = ({
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
+  const onApiErrorRef = useRef(onApiError); onApiErrorRef.current = onApiError;
   const onValuesChangeRef = useRef(onValuesChange);
   onValuesChangeRef.current = onValuesChange;
   const externalValuesRef = useRef(externalValues);
@@ -117,7 +120,7 @@ export const ThemeOptionsForm: React.FC<Props> = ({
           return;
         }
         setError(cause instanceof Error ? cause.message : __("Could not load theme options."));
-        onApiError(cause, __("Could not load theme options."));
+        onApiErrorRef.current(cause, __("Could not load theme options."));
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -125,7 +128,7 @@ export const ThemeOptionsForm: React.FC<Props> = ({
     return () => {
       active = false;
     };
-  }, [themeId, reloadToken, onApiError, effectiveLocale]);
+  }, [themeId, reloadToken, effectiveLocale]);
 
   useEffect(() => {
     if (!snapshot || !externalValues) return;
@@ -236,7 +239,7 @@ export const ThemeOptionsForm: React.FC<Props> = ({
           <LocaleTabs
             localeState={localeState}
             activeLocale={effectiveLocale ?? defaultLocaleCode}
-            onSelectLocale={setTabLocale}
+            onSelectLocale={async locale => { if (sameOwnerOptionValues(draft, snapshot.values) || await confirmActionMessage(__("Switch language and discard unsaved changes in this tab?"))) setTabLocale(locale); }}
             testId="theme-options-locale-tabs"
           />
         ) : undefined

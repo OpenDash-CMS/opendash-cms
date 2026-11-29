@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type MutableRefObject } from 'react';
+import { useRef, useCallback, useEffect, useState, type MutableRefObject } from 'react';
 import { __ } from '../../i18n/index.tsx';
 import * as api from '../../api/index.ts';
 import type * as builderApi from '../../api/builder.ts';
@@ -215,7 +215,10 @@ export function useStudioMode2Revisions(options: UseStudioMode2RevisionsOptions)
   ]);
 
   const hasNewerLocalDraft = Boolean(serverAutosave && entryHasRetainedDraft);
-  const bannerPendingDecision = Boolean(serverAutosave && !hasNewerLocalDraft);
+  const recoveryRevision = useRef(entryDocRevision);
+  const recoveryAutosave = useRef(serverAutosave);
+  if (recoveryAutosave.current !== serverAutosave) { recoveryAutosave.current = serverAutosave; recoveryRevision.current = entryDocRevision; }
+  const bannerPendingDecision = Boolean(serverAutosave && !hasNewerLocalDraft && entryDocRevision === recoveryRevision.current);
 
   const buildPayload = useCallback(() => {
     if (entryVersion === null) return null;

@@ -1,3 +1,4 @@
+import { useAdminConfirm } from '../../components/AdminConfirmProvider.tsx';
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { useI18n, __, _x } from '../../i18n/index.tsx';
 import { ApiClientError, type PermalinkConflictItem } from '../../api/client.ts';
@@ -93,6 +94,7 @@ function errorText(reason: unknown): string {
 
 export function PermalinkSettingsPage({ user, siteInstanceId, csrfToken, onApiError, onDirtyChange }: Props) {
   const { __, _x } = useI18n();
+  const confirmActionMessage = useAdminConfirm();
   const actorId = user?.id ?? null;
   const key = actorId === null ? null : `${siteInstanceId}:${actorId}`;
   const onApiErrorRef = useRef(onApiError);
@@ -240,7 +242,8 @@ export function PermalinkSettingsPage({ user, siteInstanceId, csrfToken, onApiEr
     setNotice(__("Unsaved changes discarded; using the current server settings."));
   }
 
-  function discardStaleAndReload() {
+  async function discardStaleAndReload() {
+    if (dirty && !await confirmActionMessage(__("Discard unsaved changes and reload?"))) return;
     if (!key || loadInFlightRef.current || saving) return;
     // Discard synchronously. The form disappears before the async GET begins,
     // so a later result cannot erase a newer edit typed during the request.
@@ -357,7 +360,7 @@ export function PermalinkSettingsPage({ user, siteInstanceId, csrfToken, onApiEr
         <AdminAlert tone="warning" className="space-y-2">
           <p>{__("Server settings are newer than the version you started editing. Your form is retained and Save is temporarily disabled to prevent overwriting.")}</p>
           <div className="flex flex-wrap gap-2">
-            <AdminButton variant="secondary" size="sm" disabled={loading || saving} onClick={() => void load()}>
+            <AdminButton variant="secondary" size="sm" disabled={loading || saving} onClick={async () => { if (!dirty || await confirmActionMessage(__("Discard unsaved changes and reload?"))) await load(); }}>
               {__("Check latest version")}
             </AdminButton>
             <AdminButton variant="secondary" size="sm" disabled={loading || saving} onClick={discardStaleAndReload}>
@@ -367,7 +370,7 @@ export function PermalinkSettingsPage({ user, siteInstanceId, csrfToken, onApiEr
         </AdminAlert>
       )}
       {!loading && (!saved || !draft) && (
-        <AdminButton variant="primary" onClick={() => void load()}>{__("Try reloading")}</AdminButton>
+        <AdminButton variant="primary" onClick={async () => { if (!dirty || await confirmActionMessage(__("Discard unsaved changes and reload?"))) await load(); }}>{__("Try reloading")}</AdminButton>
       )}
       {saved && draft && (
         <form onSubmit={event => void save(event)} className="space-y-6">
@@ -535,7 +538,7 @@ export function PermalinkSettingsPage({ user, siteInstanceId, csrfToken, onApiEr
             <AdminButton type="submit" variant="primary" disabled={!csrfToken || !dirty || stale || saving || loading}>
               {saving ? __("Saving…") : __("Save permalinks")}
             </AdminButton>
-            <AdminButton variant="secondary" disabled={!dirty || stale || saving} onClick={resetDraft}>
+            <AdminButton variant="secondary" disabled={!dirty || stale || saving} onClick={async () => { if (await confirmActionMessage(__("Discard unsaved changes and reload?"))) resetDraft(); }}>
               {__("Discard changes")}
             </AdminButton>
             <span className="text-xs text-zinc-500">{dirty ? __("Version {{version}} · Unsaved", { version: saved.version }) : __("Version {{version}} · Synced", { version: saved.version })}</span>

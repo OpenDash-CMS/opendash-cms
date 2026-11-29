@@ -1,3 +1,4 @@
+import { useAdminConfirm } from '../../components/AdminConfirmProvider.tsx';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ApiClientError } from '../../api/client.ts';
 import { patchEntryMetadata } from '../../api/content.ts';
@@ -127,6 +128,7 @@ export function QuickEditForm({
   onApiError,
   onDirtyChange,
 }: QuickEditFormProps) {
+  const confirmActionMessage = useAdminConfirm();
   useI18n();
   const titleInputRef = useRef<HTMLInputElement | null>(null);
   const supportsDraftPublish = Boolean(row.capabilities?.publish || row.capabilities?.unpublish);
@@ -420,7 +422,7 @@ export function QuickEditForm({
               value2: originalMeta.title,
               value3: formatNumber(payload.taxonomy.term_ids.length),
             });
-      if (!window.confirm(prompt)) return;
+      if (!(await confirmActionMessage(prompt))) return;
     }
 
     setSaving(true);
@@ -530,8 +532,8 @@ export function QuickEditForm({
     setErrorMessage('');
   };
 
-  const handleCancelClick = () => {
-    if (isDirty && !window.confirm(__("Discard unsaved Quick Edit changes?"))) return;
+  const handleCancelClick = async () => {
+    if (isDirty && !(await confirmActionMessage(__("Discard unsaved Quick Edit changes?")))) return;
     editorDraftStore.deleteQuickEdit(typeKey, row.id);
     onDirtyChange(false);
     onCancel();

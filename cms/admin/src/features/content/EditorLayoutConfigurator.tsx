@@ -49,6 +49,7 @@ export const EditorLayoutConfigurator: React.FC<EditorLayoutConfiguratorProps> =
   onDirtyChange,
 }) => {
   useI18n();
+  const [loadError, setLoadError] = useState('');
   const [snapshot, setSnapshot] = useState<EditorLayoutSnapshot | null>(null);
   const [effectiveCfg, setEffectiveCfg] = useState<EffectiveEditorConfigProjection | null>(null);
   const [layout, setLayout] = useState<EditorLayoutConfigV1 | null>(null);
@@ -70,6 +71,7 @@ export const EditorLayoutConfigurator: React.FC<EditorLayoutConfiguratorProps> =
   }, [dirty, onDirtyChange]);
 
   const load = async () => {
+    setLoadError('');
     try {
       const [data, eff] = await Promise.all([
         getEditorLayout(typeKey),
@@ -79,6 +81,7 @@ export const EditorLayoutConfigurator: React.FC<EditorLayoutConfiguratorProps> =
       setLayout(structuredClone(data.layout));
       setEffectiveCfg(eff);
     } catch (err) {
+      setLoadError(__("Could not load editor layout configuration."));
       onApiError(err, __("Could not load editor layout configuration."));
     }
   };
@@ -93,6 +96,7 @@ export const EditorLayoutConfigurator: React.FC<EditorLayoutConfiguratorProps> =
     onVersionChangeRef.current?.(snapshot?.version ?? null);
   }, [snapshot?.version]);
 
+  if (loadError) return <AdminAlert tone="error">{loadError}<AdminButton onClick={() => void load()}>{__("Retry")}</AdminButton></AdminAlert>;
   if (!snapshot || !layout) {
     return <p className="text-sm text-zinc-600">{__("Loading editor layout configuration...")}</p>;
   }

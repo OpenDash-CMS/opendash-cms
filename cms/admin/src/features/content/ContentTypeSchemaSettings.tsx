@@ -1,3 +1,4 @@
+import { useAdminConfirm } from '../../components/AdminConfirmProvider.tsx';
 import { __, _x, useI18n } from '../../i18n/index.tsx';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
@@ -157,6 +158,7 @@ export const ContentTypeSchemaSettings: React.FC<ContentTypeSchemaSettingsProps>
   onContentTypesChanged,
   onDirtyChange,
 }) => {
+  const confirmActionMessage = useAdminConfirm();
   useI18n();
   const createScope = scopeKey(siteInstanceId, user, '__new_cpt__');
   const latestCreateScopeRef = useRef(createScope);
@@ -232,14 +234,14 @@ export const ContentTypeSchemaSettings: React.FC<ContentTypeSchemaSettingsProps>
       ? previous : { scope: createScope, dirty });
   }, [createScope]);
 
-  const toggleCreateForm = () => {
+  const toggleCreateForm = async () => {
     if (!showCreateForm) {
       setCreateNoticeState(null);
       createFormEpochRef.current += 1;
       setCreateOpenState({ scope: createScope, open: true });
       return;
     }
-    if (createDirty && !window.confirm(__("Discard the unsaved new content type form?"))) return;
+    if (createDirty && !(await confirmActionMessage(__("Discard the unsaved new content type form?")))) return;
     createFormEpochRef.current += 1;
     // Explicit close/discard is destructive; a 401 unmount deliberately does
     // not call this handler so same-account reauthentication can restore.
@@ -338,9 +340,7 @@ export const ContentTypeSchemaSettings: React.FC<ContentTypeSchemaSettingsProps>
   const handlePurgeRetainedRow = async (row: EntryTableRow) => {
     if (!csrfToken || !activeKey || retainedTrashBusyId !== null) return;
     if (
-      !window.confirm(
-        _x("Permanently delete \"{{value1}}\" (#{{value2}})? This cannot be undone.", "entry_lifecycle.confirm_purge_row", { value1: row.title, value2: row.id }),
-      )
+      !(await confirmActionMessage(_x("Permanently delete \"{{value1}}\" (#{{value2}})? This cannot be undone.", "entry_lifecycle.confirm_purge_row", { value1: row.title, value2: row.id })))
     ) {
       return;
     }
@@ -530,9 +530,7 @@ export const ContentTypeSchemaSettings: React.FC<ContentTypeSchemaSettingsProps>
     event.preventDefault();
     if (!activeType || !taxonomyLoaded || !canEditTaxonomies || isPattern || taxonomyBusy
       || savingSettings || !csrfToken || taxonomyLoaded.stale || !taxonomyChanged) return;
-    if (settingsChanged && !window.confirm(
-      __("Saving taxonomies reloads the CPT version. Unsaved general configuration changes may be discarded. Continue?"),
-    )) return;
+    if (settingsChanged && !(await confirmActionMessage(__("Saving taxonomies reloads the CPT version. Unsaved general configuration changes may be discarded. Continue?")))) return;
     const initialScope = selectedScope;
     const initialType = activeKey;
     const chosen = [...taxonomyDraft];
@@ -578,9 +576,7 @@ export const ContentTypeSchemaSettings: React.FC<ContentTypeSchemaSettingsProps>
 
   const rebaseTaxonomyDraft = async () => {
     if (!taxonomyLoaded || !activeKey || taxonomyBusy || savingSettings) return;
-    if (settingsChanged && !window.confirm(
-      __("Reviewing taxonomies reloads the latest CPT version and discards unsaved general configuration. Continue?"),
-    )) return;
+    if (settingsChanged && !(await confirmActionMessage(__("Reviewing taxonomies reloads the latest CPT version and discards unsaved general configuration. Continue?")))) return;
     const startingScope = selectedScope;
     const startingType = activeKey;
     const previousSelection = [...taxonomyDraft];
@@ -636,7 +632,8 @@ export const ContentTypeSchemaSettings: React.FC<ContentTypeSchemaSettingsProps>
     }
   };
 
-  const discardTaxonomyDraft = () => {
+  const discardTaxonomyDraft = async () => {
+    if (!await confirmActionMessage(__("Discard unsaved changes?"))) return;
     if (!taxonomyLoaded || taxonomyBusy) return;
     if (selectedScope) taxonomyDraftMemory.delete(selectedScope);
     // Force a server reload rather than reverting to a potentially stale
@@ -874,9 +871,7 @@ export const ContentTypeSchemaSettings: React.FC<ContentTypeSchemaSettingsProps>
         ...(changed.publication && newSettings.publication !== prev.publication ? ['publication'] : []),
         ...(changed.supports && !sameKeys(newSettings.supports, prev.supports) ? ['supports'] : []),
       ];
-      if (conflicts.length && !window.confirm(
-        __("The server also changed {{value1}}. Keep your current values when reviewing the latest CPT?", { value1: conflicts.join(', ') }),
-      )) return;
+      if (conflicts.length && !(await confirmActionMessage(__("The server also changed {{value1}}. Keep your current values when reviewing the latest CPT?", { value1: conflicts.join(', ') })))) return;
       const mergedSettings: ContentTypeSettings = {
         ...newSettings,
         public: changed.public ? saved.settings.public : newSettings.public,

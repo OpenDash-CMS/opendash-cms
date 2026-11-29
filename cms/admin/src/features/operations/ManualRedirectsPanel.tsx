@@ -1,3 +1,4 @@
+import { useAdminConfirm } from '../../components/AdminConfirmProvider.tsx';
 import React from 'react';
 import type { AuthUser } from '../../types.ts';
 import { useI18n } from '../../i18n/index.tsx';
@@ -44,6 +45,7 @@ export function ManualRedirectsPanel({
   onDirtyChange,
   onApiError,
 }: ManualRedirectsPanelProps) {
+  const confirmActionMessage = useAdminConfirm();
   const { __, _x } = useI18n();
   const [data, setData] = React.useState<RedirectListPage | null>(null);
   const [page, setPage] = React.useState(1);
@@ -82,7 +84,7 @@ export function ManualRedirectsPanel({
       if (next && next.dirty) {
         setRedirectsDraft(siteInstanceId, user.id, next);
       } else {
-        discardRedirectsDraft(siteInstanceId, user.id);
+        discardRedirectsDraft(siteInstanceId, user.id, 'redirects');
       }
     },
     [siteInstanceId, user],
@@ -248,7 +250,7 @@ export function ManualRedirectsPanel({
 
   const handleDelete = async (item: ManualRedirectItem) => {
     if (!csrfToken) return;
-    if (!window.confirm(__("Delete manual redirect '{{source}}'?", { source: item.source_path }))) return;
+    if (!(await confirmActionMessage(__("Delete manual redirect '{{source}}'?", { source: item.source_path })))) return;
     setBusy(true);
     try {
       await deleteManualRedirect(item.id, csrfToken);
@@ -522,7 +524,7 @@ export function ManualRedirectsPanel({
             });
           }}
           onKeepDraft={() => {
-            persistDraft({ ...draft, staleConflict: true, dirty: true });
+            persistDraft({ ...draft, staleConflict: false, dirty: true });
           }}
           onError={(err) => {
             setFormError(err instanceof Error ? err.message : __('Could not load the latest redirect rule.'));

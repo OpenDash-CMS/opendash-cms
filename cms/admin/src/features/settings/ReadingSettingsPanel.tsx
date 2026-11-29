@@ -1,3 +1,4 @@
+import { useAdminConfirm } from '../../components/AdminConfirmProvider.tsx';
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { useI18n, __, _x } from '../../i18n/index.tsx';
 import { ApiClientError } from '../../api/client.ts';
@@ -84,6 +85,7 @@ export function ReadingSettingsPanel({
   onDirtyChange,
 }: Props) {
   const { __, _x } = useI18n();
+  const confirmActionMessage = useAdminConfirm();
   const actorId = user?.id ?? null;
   const defaultLocaleCode = localeState.defaultLocale?.code ?? '';
   const [activeLocale, setActiveLocale] = useState<string>(defaultLocaleCode);
@@ -323,8 +325,8 @@ export function ReadingSettingsPanel({
         </AdminButton>
         <AdminButton variant="secondary" disabled={saving} onClick={() => void load()}>{__("Refresh status (keep draft)")}</AdminButton>
         {dirty && <AdminButton variant="ghost" size="sm" disabled={saving}
-          onClick={() => {
-            if (!window.confirm(__("Discard unsaved selections and restore the server settings currently displayed?"))) return;
+          onClick={async () => {
+            if (!(await confirmActionMessage(__("Discard unsaved selections and restore the server settings currently displayed?")))) return;
             if (draftKey) pendingDrafts.delete(draftKey);
             setDraft(snapshot(saved));
             setBaseVersion(saved.version);

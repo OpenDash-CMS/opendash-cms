@@ -476,3 +476,5 @@
     background: rgba(9, 9, 11, 0.5);
   }
 }
+
+.od-label-left > div > label:first-child { display: grid; grid-template-columns: minmax(8rem, 30%) 1fr; align-items: center; gap: .75rem; }
