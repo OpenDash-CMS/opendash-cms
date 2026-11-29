@@ -17,10 +17,12 @@ import {
   type SampleGroup,
   type ThemeFunctionLogItem,
   type ThemeFunctionsSettingsSnapshot,
+  type ThemeOptionCompatWarning,
   type ThemesSummary,
 } from '../../api/themes.ts';
 import { AdminAlert, AdminBadge, AdminButton } from '../../components/AdminPrimitives.tsx';
 import { UploadFileButton } from '../../components/UploadFileButton.tsx';
+import { ThemeRevisionActions } from './ThemeRevisionActions.tsx';
 import {
   buildOwnerOptionsSubmitPayload,
   OwnerOptionsForm,
@@ -58,6 +60,7 @@ export const ThemesPanel: React.FC<Props> = ({
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const [optionWarnings, setOptionWarnings] = useState<ThemeOptionCompatWarning[]>([]);
   const [fnSettings, setFnSettings] = useState<ThemeFunctionsSettingsSnapshot | null>(null);
   const [fnDraft, setFnDraft] = useState<Record<string, unknown>>({});
   const [fnSaving, setFnSaving] = useState(false);
@@ -195,7 +198,8 @@ export const ThemesPanel: React.FC<Props> = ({
     try {
       // Revision activation returns ThemeSelection, not the legacy ThemeList.
       // Always read the complete projection after the mutation.
-      await activateThemeRevision(revisionId, data.selection.version, csrfToken);
+      const sel = await activateThemeRevision(revisionId, data.selection.version, csrfToken);
+      setOptionWarnings(sel.option_warnings ?? []);
       const reloaded = await refresh();
       if (reloaded) setSelectedRevisionId(null);
       setImportPlan(null);
@@ -275,6 +279,12 @@ export const ThemesPanel: React.FC<Props> = ({
         </div>
       )}
       {notice && <AdminAlert tone="success">{notice}</AdminAlert>}
+      {optionWarnings.length > 0 && (
+        <AdminAlert tone="warning">
+          {__("Theme option warnings:")}{' '}
+          {optionWarnings.map(w => `${w.key} (${w.scope}): ${w.reason}`).join('; ')}
+        </AdminAlert>
+      )}
       {error && <AdminAlert tone="error">{error}</AdminAlert>}
       {mode === 'list' && <>
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-200 pb-2.5">
@@ -309,17 +319,36 @@ export const ThemesPanel: React.FC<Props> = ({
                       }`}>
                       <div className="flex items-start justify-between gap-2">
                         <div className="break-all font-semibold text-zinc-950">{revision.theme_id}</div>
-                        {isActive && <AdminBadge tone="success">{_x("Active", "feature.themes")}</AdminBadge>}
+                        <div className="flex items-center gap-1.5">
+                          {revision.source_kind === 'folder' && <AdminBadge tone="neutral">{__("Folder")}</AdminBadge>}
+                          {isActive && <AdminBadge tone="success">{_x("Active", "feature.themes")}</AdminBadge>}
+                        </div>
                       </div>
                       <p className="break-all font-mono text-xs text-zinc-500">
-                        {__("Version {{version}} · SHA {{sha}}…", { version: revision.version, sha: revision.revision_digest.slice(0, 12) })}
+                        {__("Version {{version}} · SHA {{sha}}…", { version: revision.display_version ?? revision.version, sha: revision.revision_digest.slice(0, 12) })}
                       </p>
-                      {!isActive && (
+                      {revision.load_error && <AdminAlert tone="error">{revision.load_error}</AdminAlert>}
+                      {!isActive && !revision.load_error && (
                         <label className="inline-flex cursor-pointer items-center gap-2 text-sm text-zinc-700">
                           <input type="radio" name="selected-theme-revision" value={revision.revision_id}
                             checked={isSelected}
                             onChange={() => setSelectedRevisionId(revision.revision_id)} disabled={busy || loading} />{__("Select a revision to activate")}</label>
                       )}
+                      <ThemeRevisionActions
+                        revision={revision}
+                        isActive={isActive}
+                        isDevTheme={devTheme === revision.theme_id}
+                        selectionVersion={data.selection.version}
+                        csrfToken={csrfToken}
+                        busy={busy}
+                        onDeleted={() => {
+                          setNotice(__("Deleted theme revision."));
+                          void refresh();
+                        }}
+                        onError={(cause) => {
+                          setError(cause instanceof Error ? cause.message : __("Could not delete the theme revision."));
+                        }}
+                      />
                     </li>
                   );
                 })}

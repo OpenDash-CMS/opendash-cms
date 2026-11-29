@@ -1,8 +1,10 @@
 mod backup;
+mod diagnostics;
 mod restore_and_maintenance;
 mod types;
 
 pub use backup::*;
+pub use diagnostics::*;
 pub use restore_and_maintenance::*;
 pub use types::*;
 

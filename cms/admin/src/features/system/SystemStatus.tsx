@@ -1,18 +1,34 @@
 import { useEffect, useState } from 'react';
 import { useI18n } from '../../i18n/index.tsx';
 import { getHealth, type HealthResponse } from '../../api/client.ts';
-import { AdminAlert, AdminBadge } from '../../components/AdminPrimitives.tsx';
+import {
+  clearSystemCache,
+  getSystemDiagnostics,
+  type SystemDiagnostics,
+} from '../../api/operations.ts';
+import { AdminAlert, AdminBadge, AdminButton } from '../../components/AdminPrimitives.tsx';
 
-export function SystemStatus() {
+interface SystemStatusProps {
+  csrfToken?: string | null;
+}
+
+export function SystemStatus({ csrfToken = null }: SystemStatusProps) {
   const { __ } = useI18n();
   const [health, setHealth] = useState<HealthResponse | null>(null);
+  const [diagnostics, setDiagnostics] = useState<SystemDiagnostics | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [cacheNotice, setCacheNotice] = useState<string | null>(null);
+  const [clearing, setClearing] = useState(false);
 
   useEffect(() => {
     const controller = new AbortController();
-    getHealth(controller.signal)
-      .then((result) => {
+    Promise.all([
+      getHealth(controller.signal),
+      getSystemDiagnostics(controller.signal).catch(() => null),
+    ])
+      .then(([result, diag]) => {
         setHealth(result);
+        setDiagnostics(diag);
         setError(null);
       })
       .catch((reason: unknown) => {
@@ -22,6 +38,21 @@ export function SystemStatus() {
       });
     return () => controller.abort();
   }, []);
+
+  const handleClearCache = async () => {
+    if (!csrfToken || clearing) return;
+    setClearing(true);
+    setCacheNotice(null);
+    try {
+      const res = await clearSystemCache(csrfToken);
+      setDiagnostics(prev => (prev ? { ...prev, cache_epoch: res.cache_epoch } : prev));
+      setCacheNotice(__("Cleared caches (epoch {{epoch}}).", { epoch: res.cache_epoch }));
+    } catch (reason: unknown) {
+      setError(reason instanceof Error ? reason.message : String(reason));
+    } finally {
+      setClearing(false);
+    }
+  };
 
   return (
     <section className="space-y-4" aria-labelledby="system-status-heading">
@@ -42,6 +73,58 @@ export function SystemStatus() {
         <AdminAlert tone="error">{__("Unable to connect: {{error}}", { error })}</AdminAlert>
       ) : (
         <p role="status" className="text-sm text-zinc-500">{__("Checking /api/health…")}</p>
+      )}
+
+      {diagnostics && (
+        <div className="space-y-3 rounded-xl border border-zinc-200 bg-white p-4 text-sm" data-testid="system-diagnostics">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <AdminBadge tone={diagnostics.dev_mode ? 'warning' : 'neutral'}>
+                {diagnostics.dev_mode ? __("Dev mode") : __("Production mode")}
+              </AdminBadge>
+              {diagnostics.safe_mode && <AdminBadge tone="danger">{__("Safe mode")}</AdminBadge>}
+              <span className="font-mono text-xs text-zinc-500">
+                {__("Cache epoch: {{epoch}}", { epoch: diagnostics.cache_epoch })}
+              </span>
+            </div>
+            <AdminButton
+              variant="secondary"
+              size="sm"
+              disabled={!csrfToken || clearing}
+              onClick={() => void handleClearCache()}
+              data-testid="system-cache-clear"
+            >
+              {clearing ? __("Clearing…") : __("Clear caches")}
+            </AdminButton>
+          </div>
+          {cacheNotice && <AdminAlert tone="success">{cacheNotice}</AdminAlert>}
+          <div className="grid gap-3 text-xs text-zinc-700 sm:grid-cols-2">
+            <div>
+              <strong>{__("Dev theme:")}</strong>{' '}
+              <span className="font-mono">{diagnostics.dev_theme ?? __("None")}</span>
+            </div>
+            <div>
+              <strong>{__("Dev plugins:")}</strong>{' '}
+              <span className="font-mono">
+                {diagnostics.dev_plugins.length > 0 ? diagnostics.dev_plugins.join(', ') : __("None")}
+              </span>
+            </div>
+            <div>
+              <strong>{__("Active theme assets:")}</strong>{' '}
+              <span>
+                {__("{{styles}} style(s), {{scripts}} script(s), Tailwind: {{tailwind}}", {
+                  styles: diagnostics.active_theme_assets.styles.length,
+                  scripts: diagnostics.active_theme_assets.scripts.length,
+                  tailwind: diagnostics.active_theme_assets.core_tailwind ? 'on' : 'off',
+                })}
+              </span>
+            </div>
+            <div>
+              <strong>{__("Hook subscriptions:")}</strong>{' '}
+              <span>{diagnostics.hook_subscriptions.length}</span>
+            </div>
+          </div>
+        </div>
       )}
     </section>
   );

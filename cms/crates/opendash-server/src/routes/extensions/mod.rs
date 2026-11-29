@@ -168,7 +168,15 @@ async fn execute_public_post(
                     crate::routes::public::PublicCspPolicy::from_portable(&cfg.portable)
                 })
                 .unwrap_or_default();
-            Ok(format_route_output(&db, None, exec.output, exec.render_trusted_html, false, &csp_policy).await)
+            Ok(format_route_output(
+                &db,
+                None,
+                exec.output,
+                exec.render_trusted_html,
+                false,
+                &csp_policy,
+            )
+            .await)
         }
         Err((st, err_resp)) => Ok((st, no_store_nosniff_headers(), Json(err_resp)).into_response()),
     }

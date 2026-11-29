@@ -173,8 +173,7 @@ impl MockHost {
                     };
                     self.entries.insert((type_key, next_id), created);
                 }
-                return serde_json::to_vec(&json!({ "ok": true }))
-                    .map_err(|e| e.to_string());
+                return serde_json::to_vec(&json!({ "ok": true })).map_err(|e| e.to_string());
             }
             MockOpRequest::ContentDelete {
                 type_key,

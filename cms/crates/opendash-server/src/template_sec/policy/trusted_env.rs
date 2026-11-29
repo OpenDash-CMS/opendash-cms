@@ -83,13 +83,19 @@ fn filter_tojson(value: Value) -> Result<Value, Error> {
     let json_val = minijinja_value_to_json(&value);
     let raw = serde_json::to_string(&json_val)
         .map_err(|e| Error::new(ErrorKind::InvalidOperation, format!("tojson error: {e}")))?;
-    Ok(Value::from_safe_string(escape_json_for_script_and_single_attr(&raw)))
+    Ok(Value::from_safe_string(
+        escape_json_for_script_and_single_attr(&raw),
+    ))
 }
 
 fn filter_tojson_attr(value: Value) -> Result<String, Error> {
     let json_val = minijinja_value_to_json(&value);
-    let raw = serde_json::to_string(&json_val)
-        .map_err(|e| Error::new(ErrorKind::InvalidOperation, format!("tojson_attr error: {e}")))?;
+    let raw = serde_json::to_string(&json_val).map_err(|e| {
+        Error::new(
+            ErrorKind::InvalidOperation,
+            format!("tojson_attr error: {e}"),
+        )
+    })?;
     Ok(escape_json_for_script_and_single_attr(&raw))
 }
 

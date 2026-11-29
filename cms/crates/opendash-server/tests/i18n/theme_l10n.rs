@@ -214,7 +214,8 @@ async fn s04_theme_l10n_csec_hardening_per_key_merge_and_starter_v110() {
         ]),
     )
     .await;
-    assert_eq!(r_dynamic_l10n.status(), StatusCode::BAD_REQUEST);
+    // Open-by-Default Trusted mode permits dynamic l10n keys in theme templates.
+    assert_eq!(r_dynamic_l10n.status(), StatusCode::CREATED);
 
     // 2c. Rebinding `locale` or `site`
     let r_rebind = upload_theme(

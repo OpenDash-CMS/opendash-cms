@@ -118,7 +118,7 @@ fn check_theme_path_validates_dir_zip_and_security_boundaries() {
         br#"{"manifest_version":1,"theme_id":"bad-csec","name":"Bad","version":"1.0.0","templates":[{"kind":"index","file":"index.html"}]}"#,
     )
     .unwrap();
-    std::fs::write(bad_csec.join("index.html"), b"<iframe>unsafe</iframe>").unwrap();
+    std::fs::write(bad_csec.join("index.html"), b"{% if broken %}").unwrap();
     assert!(check_theme_path(&bad_csec).is_err());
 
     let _ = std::fs::remove_dir_all(&tmp_root);

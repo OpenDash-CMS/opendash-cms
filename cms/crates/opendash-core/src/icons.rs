@@ -252,7 +252,11 @@ fn valid_view_box(raw: &str) -> Option<String> {
         .split(|c: char| c.is_ascii_whitespace() || c == ',')
         .filter(|s| !s.is_empty())
         .collect();
-    if parts.len() != 4 || parts.iter().any(|p| p.parse::<f64>().ok().is_none_or(|n| !n.is_finite())) {
+    if parts.len() != 4
+        || parts
+            .iter()
+            .any(|p| p.parse::<f64>().ok().is_none_or(|n| !n.is_finite()))
+    {
         return None;
     }
     Some(parts.join(" "))
@@ -307,7 +311,10 @@ fn safe_svg_attr_value(val: &str) -> bool {
         && val.len() <= 8192
 }
 
-fn parse_svg_attrs(raw: &str, allow_view_box: bool) -> Result<(Option<String>, String), &'static str> {
+fn parse_svg_attrs(
+    raw: &str,
+    allow_view_box: bool,
+) -> Result<(Option<String>, String), &'static str> {
     let bytes = raw.as_bytes();
     let mut i = 0;
     let mut view_box = None;
@@ -358,12 +365,22 @@ fn parse_svg_attrs(raw: &str, allow_view_box: bool) -> Result<(Option<String>, S
         if allow_view_box
             && matches!(
                 attr_name.to_ascii_lowercase().as_str(),
-                "xmlns" | "width" | "height" | "fill" | "stroke" | "stroke-width" | "stroke-linecap" | "stroke-linejoin" | "aria-hidden" | "class"
+                "xmlns"
+                    | "width"
+                    | "height"
+                    | "fill"
+                    | "stroke"
+                    | "stroke-width"
+                    | "stroke-linecap"
+                    | "stroke-linejoin"
+                    | "aria-hidden"
+                    | "class"
             )
         {
             continue;
         }
-        let canon = canonical_svg_attr(attr_name).ok_or("Custom SVG icon uses disallowed attribute")?;
+        let canon =
+            canonical_svg_attr(attr_name).ok_or("Custom SVG icon uses disallowed attribute")?;
         out.push(' ');
         out.push_str(canon);
         out.push_str("=\"");
@@ -373,7 +390,10 @@ fn parse_svg_attrs(raw: &str, allow_view_box: bool) -> Result<(Option<String>, S
     Ok((view_box, out))
 }
 
-pub fn sanitize_custom_svg_icon(name: &str, raw_svg: &str) -> Result<CustomThemeIcon, &'static str> {
+pub fn sanitize_custom_svg_icon(
+    name: &str,
+    raw_svg: &str,
+) -> Result<CustomThemeIcon, &'static str> {
     if !valid_custom_icon_name(name) {
         return Err("Custom SVG icon filename must be valid kebab-case");
     }
@@ -381,7 +401,19 @@ pub fn sanitize_custom_svg_icon(name: &str, raw_svg: &str) -> Result<CustomTheme
         return Err("Custom SVG icon is empty or exceeds 32 KiB");
     }
     let lower = raw_svg.to_ascii_lowercase();
-    for forbidden in ["<script", "<foreignobject", "<style", "<animate", "<set", "<!doctype", "<!entity", "<![cdata[", "javascript:", "vbscript:", "xlink:href"] {
+    for forbidden in [
+        "<script",
+        "<foreignobject",
+        "<style",
+        "<animate",
+        "<set",
+        "<!doctype",
+        "<!entity",
+        "<![cdata[",
+        "javascript:",
+        "vbscript:",
+        "xlink:href",
+    ] {
         if lower.contains(forbidden) {
             return Err("Custom SVG icon contains forbidden markup or script");
         }
@@ -415,7 +447,11 @@ pub fn sanitize_custom_svg_icon(name: &str, raw_svg: &str) -> Result<CustomTheme
         if !after_open[gt_idx + 1..].trim().is_empty() {
             return Err("Custom SVG icon has trailing content after </svg>");
         }
-        return Ok(CustomThemeIcon { name: name.to_string(), view_box, inner_svg: String::new() });
+        return Ok(CustomThemeIcon {
+            name: name.to_string(),
+            view_box,
+            inner_svg: String::new(),
+        });
     }
     let body_and_close = &after_open[gt_idx + 1..];
     let Some(close_idx) = body_and_close.rfind("</svg>") else {
@@ -484,7 +520,11 @@ pub fn sanitize_custom_svg_icon(name: &str, raw_svg: &str) -> Result<CustomTheme
     if !open_stack.is_empty() {
         return Err("Custom SVG icon has unclosed SVG element");
     }
-    Ok(CustomThemeIcon { name: name.to_string(), view_box, inner_svg })
+    Ok(CustomThemeIcon {
+        name: name.to_string(),
+        view_box,
+        inner_svg,
+    })
 }
 
 #[cfg(test)]
@@ -561,7 +601,10 @@ mod tests {
         assert_eq!(ok.view_box, "0 0 32 32");
         assert!(ok.inner_svg.contains("<path d=\"M2 2 L30 30\""));
         assert!(sanitize_custom_svg_icon("bad", "<svg><script>alert(1)</script></svg>").is_err());
-        assert!(sanitize_custom_svg_icon("bad", "<svg><path d=\"M0 0\" onclick=\"alert(1)\"/></svg>").is_err());
+        assert!(
+            sanitize_custom_svg_icon("bad", "<svg><path d=\"M0 0\" onclick=\"alert(1)\"/></svg>")
+                .is_err()
+        );
         assert!(sanitize_custom_svg_icon("Bad_Name", "<svg><path d=\"M0 0\"/></svg>").is_err());
     }
 }

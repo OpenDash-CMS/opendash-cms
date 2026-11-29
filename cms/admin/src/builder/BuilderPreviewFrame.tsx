@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import * as api from '../api/index.ts';
 import { type BuilderDocument, type BuilderViewport, VIEWPORT_WIDTHS, locate } from './document.ts';
 import { applyPreviewMediaRewrites, collectPrivateMediaPaths } from './previewMediaRewrite.ts';
+import { appendCollectedPreviewScripts, collectAndStripPreviewScripts } from './previewScriptBridge.ts';
 
 const MEDIA_PREVIEW_LIMIT = 64;
 const MEDIA_PREVIEW_BYTES_LIMIT = 48 * 1024 * 1024;
@@ -218,9 +219,8 @@ export async function preparePreviewMarkup(
   options: PreparePreviewOptions = {},
 ): Promise<{ html: string; skipped: number }> {
   const parsed = new DOMParser().parseFromString(html, 'text/html');
-
-  // Defense-in-depth: strip any script tags and untrusted meta directives first.
-  parsed.querySelectorAll('script').forEach(node => node.remove());
+  const resolvedOrigin = options.origin ?? (typeof window !== 'undefined' ? window.location.origin : '');
+  const collectedScripts = await collectAndStripPreviewScripts(parsed, resolvedOrigin);
   parsed.querySelectorAll('meta').forEach(node => {
     const httpEquiv = (node.getAttribute('http-equiv') ?? '').toLowerCase();
     const name = (node.getAttribute('name') ?? '').toLowerCase();
@@ -267,7 +267,6 @@ export async function preparePreviewMarkup(
   }
 
   // Rewrite root-relative `/theme/...` & `/media/...` URLs (including srcset) and inline private media.
-  const resolvedOrigin = options.origin ?? (typeof window !== 'undefined' ? window.location.origin : '');
   applyPreviewMediaRewrites(parsed, scopedStyles, replacements, resolvedOrigin);
 
   let head = parsed.querySelector('head');
@@ -283,7 +282,10 @@ export async function preparePreviewMarkup(
 
   const originSource = resolvedOrigin ? ` ${resolvedOrigin}` : '';
   const interactive = Boolean(options.interactive);
-  const scriptSrcDirective = interactive ? `'sha256-${BRIDGE_SCRIPT_SHA256}'` : `'none'`;
+  const scriptTokens: string[] = [];
+  if (interactive) scriptTokens.push(`'sha256-${BRIDGE_SCRIPT_SHA256}'`);
+  scriptTokens.push(...collectedScripts.scriptSrcTokens);
+  const scriptSrcDirective = scriptTokens.length > 0 ? scriptTokens.join(' ') : `'none'`;
   const cspContent =
     `default-src 'none'; ` +
     `style-src 'unsafe-inline'${originSource}; ` +
@@ -351,6 +353,8 @@ export async function preparePreviewMarkup(
     bridgeEl.textContent = BRIDGE_SCRIPT;
     body.appendChild(bridgeEl);
   }
+
+  appendCollectedPreviewScripts(parsed, body, collectedScripts);
 
   return { html: '<!doctype html>' + parsed.documentElement.outerHTML, skipped };
 }

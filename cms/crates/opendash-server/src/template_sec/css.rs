@@ -36,11 +36,7 @@ fn find_css_url_close(bytes: &[u8], start: usize) -> Option<usize> {
 }
 
 fn safe_relative_css_url(css_rel_path: &str, url_ref: &str) -> bool {
-    let path_only = url_ref
-        .split(['?', '#'])
-        .next()
-        .unwrap_or("")
-        .trim();
+    let path_only = url_ref.split(['?', '#']).next().unwrap_or("").trim();
     if path_only.is_empty() || path_only.starts_with('/') {
         return false;
     }
@@ -108,7 +104,8 @@ pub fn validate_safe_css_for_path_and_trust(
         {
             return Err("CSS url(...) chứa giao thức nguy hiểm.");
         }
-        let is_safe_root_or_remote = ((inner.starts_with("/theme/") || inner.starts_with("/media/"))
+        let is_safe_root_or_remote = ((inner.starts_with("/theme/")
+            || inner.starts_with("/media/"))
             && !inner.contains(".."))
             || (allow_remote_https
                 && (inner_lower.starts_with("https://")
@@ -360,7 +357,13 @@ pub(super) fn validate_html_and_css_context(
             && !(allow_trusted_theme_markup
                 && (matches!(
                     tag_name.as_str(),
-                    "script" | "svg" | "foreignobject" | "math" | "iframe" | "noscript" | "template"
+                    "script"
+                        | "svg"
+                        | "foreignobject"
+                        | "math"
+                        | "iframe"
+                        | "noscript"
+                        | "template"
                 ) || (depths.svg == 0
                     && depths.math == 0
                     && matches!(

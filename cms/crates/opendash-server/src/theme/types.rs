@@ -318,12 +318,16 @@ pub(crate) fn validate_theme_files(
     let effective_asset_set: BTreeSet<&str> = effective_assets.iter().map(String::as_str).collect();
     for s in &manifest.styles {
         if !effective_asset_set.contains(s.src.as_str()) {
-            return Err(V2ZipError::BadRequest("Style enqueue trỏ tới asset không tồn tại trong gói."));
+            return Err(V2ZipError::BadRequest(
+                "Style enqueue trỏ tới asset không tồn tại trong gói.",
+            ));
         }
     }
     for s in &manifest.scripts {
         if !effective_asset_set.contains(s.src.as_str()) {
-            return Err(V2ZipError::BadRequest("Script enqueue trỏ tới asset không tồn tại trong gói."));
+            return Err(V2ZipError::BadRequest(
+                "Script enqueue trỏ tới asset không tồn tại trong gói.",
+            ));
         }
     }
     let mut icon_count = 0usize;
@@ -341,7 +345,9 @@ pub(crate) fn validate_theme_files(
         } else if let Some(icon_file) = path.strip_prefix("icons/") {
             icon_count += 1;
             if icon_count > opendash_core::icons::MAX_CUSTOM_THEME_ICONS {
-                return Err(V2ZipError::BadRequest("Theme v1 vượt quá giới hạn 256 custom icons."));
+                return Err(V2ZipError::BadRequest(
+                    "Theme v1 vượt quá giới hạn 256 custom icons.",
+                ));
             }
             let icon_name = icon_file.strip_suffix(".svg").unwrap_or("");
             let raw_svg = std::str::from_utf8(raw)

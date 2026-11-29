@@ -239,8 +239,7 @@ impl CompiledCsecComposition {
                             "od_part() max depth exceeded",
                         ));
                     }
-                    let exp =
-                        part_expansions.fetch_add(1, std::sync::atomic::Ordering::SeqCst) + 1;
+                    let exp = part_expansions.fetch_add(1, std::sync::atomic::Ordering::SeqCst) + 1;
                     if exp > MAX_COMPOSITION_EXPANSIONS {
                         part_depth.fetch_sub(1, std::sync::atomic::Ordering::SeqCst);
                         return Err(minijinja::Error::new(
@@ -256,16 +255,71 @@ impl CompiledCsecComposition {
                     }
                     let tpl_res = state.env().get_template(tpl_name).and_then(|t| {
                         let ctx = if merged.is_empty() {
-                            state.lookup("site").map(|_| Value::from_iter(
-                                ["site", "menus", "options", "site_options", "theme_options", "custom_options", "theme_assets", "route", "locale", "t", "entry", "entries", "pagination", "breadcrumbs", "taxonomy", "search", "related_entries", "recent_posts", "taxonomies", "previous_url", "next_url", "archive_url", "content_type"]
-                                    .into_iter()
-                                    .filter_map(|k| state.lookup(k).map(|v| (k.to_string(), v)))
-                            )).unwrap_or_else(|| Value::from(BTreeMap::<String, Value>::new()))
+                            state
+                                .lookup("site")
+                                .map(|_| {
+                                    Value::from_iter(
+                                        [
+                                            "site",
+                                            "menus",
+                                            "options",
+                                            "site_options",
+                                            "theme_options",
+                                            "custom_options",
+                                            "theme_assets",
+                                            "route",
+                                            "locale",
+                                            "t",
+                                            "entry",
+                                            "entries",
+                                            "pagination",
+                                            "breadcrumbs",
+                                            "taxonomy",
+                                            "search",
+                                            "related_entries",
+                                            "recent_posts",
+                                            "taxonomies",
+                                            "previous_url",
+                                            "next_url",
+                                            "archive_url",
+                                            "content_type",
+                                        ]
+                                        .into_iter()
+                                        .filter_map(|k| {
+                                            state.lookup(k).map(|v| (k.to_string(), v))
+                                        }),
+                                    )
+                                })
+                                .unwrap_or_else(|| Value::from(BTreeMap::<String, Value>::new()))
                         } else {
-                            let mut base: BTreeMap<String, Value> = ["site", "menus", "options", "site_options", "theme_options", "custom_options", "theme_assets", "route", "locale", "t", "entry", "entries", "pagination", "breadcrumbs", "taxonomy", "search", "related_entries", "recent_posts", "taxonomies", "previous_url", "next_url", "archive_url", "content_type"]
-                                .into_iter()
-                                .filter_map(|k| state.lookup(k).map(|v| (k.to_string(), v)))
-                                .collect();
+                            let mut base: BTreeMap<String, Value> = [
+                                "site",
+                                "menus",
+                                "options",
+                                "site_options",
+                                "theme_options",
+                                "custom_options",
+                                "theme_assets",
+                                "route",
+                                "locale",
+                                "t",
+                                "entry",
+                                "entries",
+                                "pagination",
+                                "breadcrumbs",
+                                "taxonomy",
+                                "search",
+                                "related_entries",
+                                "recent_posts",
+                                "taxonomies",
+                                "previous_url",
+                                "next_url",
+                                "archive_url",
+                                "content_type",
+                            ]
+                            .into_iter()
+                            .filter_map(|k| state.lookup(k).map(|v| (k.to_string(), v)))
+                            .collect();
                             base.extend(merged);
                             Value::from(base)
                         };
@@ -309,14 +363,22 @@ impl CompiledCsecComposition {
             } else {
                 1
             };
-            if self.content_kind == CsecContentKind::Entry && (calls != 1 || shell.matches(&nonce).count() != 1) {
+            if self.content_kind == CsecContentKind::Entry
+                && (calls != 1 || shell.matches(&nonce).count() != 1)
+            {
                 return Err("Nonce nội dung của theme không xuất hiện đúng một lần.");
             }
             if shell.matches(&nonce).count() > 1 {
                 return Err("Nonce nội dung của theme xuất hiện nhiều hơn một lần.");
             }
             let content = sanitized_content_html.unwrap_or("");
-            let final_len = shell.len() - if shell.contains(&nonce) { nonce.len() } else { 0 } + content.len();
+            let final_len = shell.len()
+                - if shell.contains(&nonce) {
+                    nonce.len()
+                } else {
+                    0
+                }
+                + content.len();
             if final_len > MAX_RENDERED_HTML_BYTES {
                 return Err("HTML sau khi chèn nội dung vượt quá giới hạn 512 KiB.");
             }

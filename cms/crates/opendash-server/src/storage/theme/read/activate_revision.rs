@@ -522,7 +522,8 @@ pub(in crate::storage) async fn load_active_theme_in_conn(
         if let Some(icon_file) = rel_path.strip_prefix("icons/")
             && let Some(icon_name) = icon_file.strip_suffix(".svg")
             && let Ok(raw_svg) = std::fs::read_to_string(rev_dir.join(rel_path))
-            && let Ok(sanitized) = opendash_core::icons::sanitize_custom_svg_icon(icon_name, &raw_svg)
+            && let Ok(sanitized) =
+                opendash_core::icons::sanitize_custom_svg_icon(icon_name, &raw_svg)
         {
             custom_icons.insert(sanitized.name.clone(), sanitized);
         }

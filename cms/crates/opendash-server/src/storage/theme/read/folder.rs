@@ -39,8 +39,8 @@ pub fn read_folder_theme_package(
     let theme_dir = themes_root.join(slug);
     crate::secrets::ensure_no_reparse_or_symlink(&theme_dir)
         .map_err(|_| ApiError::bad_request("Thư mục theme chứa symlink không hợp lệ."))?;
-    let files = crate::theme::load_theme_files_from_dir(&theme_dir)
-        .map_err(ApiError::bad_request)?;
+    let files =
+        crate::theme::load_theme_files_from_dir(&theme_dir).map_err(ApiError::bad_request)?;
     let pkg = crate::theme::validate_theme_files(files.clone()).map_err(|e| match e {
         crate::package::V2ZipError::BadRequest(msg)
         | crate::package::V2ZipError::PayloadTooLarge(msg) => ApiError::bad_request(msg),

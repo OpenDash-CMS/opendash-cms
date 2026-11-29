@@ -561,11 +561,15 @@ async fn s03_template_blocks_loops_xss_preview_and_public_routes_e2e() {
             })),
         )
         .await;
-    assert_eq!(arch_prev.status(), StatusCode::OK);
-    let arch_prev_html = arch_prev.json::<Value>().await.unwrap()["html"]
-        .as_str()
-        .unwrap()
-        .to_owned();
+    let arch_prev_status = arch_prev.status();
+    let arch_prev_text = arch_prev.text().await.unwrap();
+    assert_eq!(
+        arch_prev_status,
+        StatusCode::OK,
+        "preview failed: {arch_prev_text}"
+    );
+    let arch_prev_val: Value = serde_json::from_str(&arch_prev_text).unwrap();
+    let arch_prev_html = arch_prev_val["html"].as_str().unwrap().to_owned();
     assert_eq!(
         arch_prev_html.matches("data-node-id=\"li-title\"").count(),
         1

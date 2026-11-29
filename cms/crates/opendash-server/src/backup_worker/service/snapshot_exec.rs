@@ -162,8 +162,7 @@ pub(crate) async fn execute_snapshot_worker(req: &SnapshotWorkerRequest) -> ApiR
 
     for rev in &inventory.theme_revisions {
         if rev.source_format == "v1" {
-            if let Some(slug) =
-                crate::storage::theme::parse_folder_provenance(&rev.provenance_json)
+            if let Some(slug) = crate::storage::theme::parse_folder_provenance(&rev.provenance_json)
             {
                 let folder_dir = paths.themes_dir().join(&slug);
                 if !folder_dir.exists() {

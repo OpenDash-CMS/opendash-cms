@@ -524,7 +524,10 @@ pub(crate) async fn render_canonical_archive(
     )
     .await?;
     let default_csp = crate::routes::public::PublicCspPolicy::default();
-    let csp_policy = services.as_ref().map(|s| &s.csp_policy).unwrap_or(&default_csp);
+    let csp_policy = services
+        .as_ref()
+        .map(|s| &s.csp_policy)
+        .unwrap_or(&default_csp);
     Ok(crate::routes::public::apply_preview_theme_response_headers(
         crate::routes::public::rendered_layout_with_csp_policy(
             content_render::finalize_document_blocks_js(

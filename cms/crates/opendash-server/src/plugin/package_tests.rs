@@ -80,9 +80,9 @@ fn zip_rejects_missing_pair_case_collisions_reserved_and_unsafe_templates() {
     assert!(PluginPackage::from_zip(&make_zip(&wrong_owner, false), engine.engine()).is_err());
 
     let mut unsafe_html = pair("notice");
-    // S02 permits static trusted scripts in Declarative Blocks; iframe
-    // remains an unsafe element and must still be rejected at install.
-    unsafe_html[1].1 = b"<iframe src='/'></iframe>".to_vec();
+    // S02 permits static trusted HTML/scripts in Declarative Blocks; malformed
+    // MiniJinja templates must still be rejected at install.
+    unsafe_html[1].1 = b"{% if broken %}".to_vec();
     assert!(PluginPackage::from_zip(&make_zip(&unsafe_html, false), engine.engine()).is_err());
 
     let mut traversal = pair("notice");
@@ -257,7 +257,7 @@ fn check_plugin_path_validates_dir_zip_and_security_boundaries() {
     .unwrap();
     std::fs::write(
         unsafe_block_dir.join("blocks/notice/render.html"),
-        b"<iframe src='/'></iframe>",
+        b"{% if broken %}",
     )
     .unwrap();
     assert!(check_plugin_path(&unsafe_block_dir).is_err());

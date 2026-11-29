@@ -1519,7 +1519,9 @@ async fn locale_registry_single_locale_rename_overlays_and_theme_options_e2e() {
     assert!(
         act_v2_json["option_warnings"]
             .as_array()
-            .is_some_and(|arr| arr.iter().any(|w| w["key"] == "cta_url" && w["scope"] == "locale")),
+            .is_some_and(|arr| arr
+                .iter()
+                .any(|w| w["key"] == "cta_url" && w["scope"] == "locale")),
         "expected option_warnings for locale cta_url, got: {act_v2_json}"
     );
 

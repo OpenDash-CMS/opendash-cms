@@ -30,11 +30,13 @@ pub(crate) fn theme_entry_cap_and_allowlist(rel_path: &str) -> Result<usize, &'s
             .map(|(_, ext)| ext.to_ascii_lowercase())
             .unwrap_or_default();
         return match ext.as_str() {
-            "css" | "js" | "mjs" | "json" | "map" => Ok(crate::package::V2_MAX_THEME_ASSET_TEXT_BYTES),
+            "css" | "js" | "mjs" | "json" | "map" => {
+                Ok(crate::package::V2_MAX_THEME_ASSET_TEXT_BYTES)
+            }
             "txt" => Ok(V2_MAX_TEXT_BYTES),
             "svg" | "webmanifest" => Ok(MAX_ACTIVE_ASSET_BYTES),
-            "png" | "jpg" | "jpeg" | "webp" | "gif" | "avif" | "ico" | "woff2" | "woff"
-            | "ttf" | "otf" => Ok(V2_MAX_RASTER_BYTES),
+            "png" | "jpg" | "jpeg" | "webp" | "gif" | "avif" | "ico" | "woff2" | "woff" | "ttf"
+            | "otf" => Ok(V2_MAX_RASTER_BYTES),
             "mp4" | "webm" => Ok(V2_MAX_RASTER_BYTES * 2),
             _ => Err("Định dạng assets theme v1 không được cho phép."),
         };

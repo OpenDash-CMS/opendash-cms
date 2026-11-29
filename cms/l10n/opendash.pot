@@ -22036,3 +22036,105 @@ msgstr ""
 
 msgid "This options page is currently inactive and cannot be edited or live-previewed."
 msgstr ""
+
+msgid "Could not load plugin logs."
+msgstr ""
+
+msgid "Could not uninstall the plugin."
+msgstr ""
+
+msgid "Could not delete the theme."
+msgstr ""
+
+msgid "Could not delete the theme revision."
+msgstr ""
+
+msgid "Could not load system diagnostics."
+msgstr ""
+
+msgid "Could not clear system caches."
+msgstr ""
+
+msgid "Could not load builder icons."
+msgstr ""
+
+msgid "Cleared caches (epoch {{epoch}})."
+msgstr ""
+
+msgid "Dev mode"
+msgstr ""
+
+msgid "Production mode"
+msgstr ""
+
+msgid "Safe mode"
+msgstr ""
+
+msgid "Cache epoch: {{epoch}}"
+msgstr ""
+
+msgid "Clearing…"
+msgstr ""
+
+msgid "Clear caches"
+msgstr ""
+
+msgid "Dev theme:"
+msgstr ""
+
+msgid "Dev plugins:"
+msgstr ""
+
+msgid "Active theme assets:"
+msgstr ""
+
+msgid "{{styles}} style(s), {{scripts}} script(s), Tailwind: {{tailwind}}"
+msgstr ""
+
+msgid "Hook subscriptions:"
+msgstr ""
+
+msgid "Plugin execution logs"
+msgstr ""
+
+msgid "Select plugin for logs"
+msgstr ""
+
+msgid "No plugins installed."
+msgstr ""
+
+msgid "Loading plugin logs…"
+msgstr ""
+
+msgid "No log entries recorded for this plugin yet."
+msgstr ""
+
+msgid "Logs"
+msgstr ""
+
+msgid "Uninstall plugin?"
+msgstr ""
+
+msgid "Uninstall {{name}} ({{id}})? Entries and media will be preserved."
+msgstr ""
+
+msgid "Also delete folder on disk"
+msgstr ""
+
+msgid "Delete theme revision?"
+msgstr ""
+
+msgid "Delete {{theme}} ({{version}})? Entries and media will be preserved."
+msgstr ""
+
+msgid "Theme option warnings:"
+msgstr ""
+
+msgid "Folder"
+msgstr ""
+
+msgid "Deleted theme revision."
+msgstr ""
+
+msgid "Hint:"
+msgstr ""

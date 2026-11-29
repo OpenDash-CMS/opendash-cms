@@ -66,6 +66,7 @@ pub(in crate::storage) const FILTERED_ENTRIES_CTE_AND_FROM: &str =
  )";
 
 pub(in crate::storage) const FILTERED_ENTRIES_WHERE: &str = "FROM content_entries e
+   LEFT JOIN users u ON u.id = e.author_user_id
    JOIN content_types t ON t.key = e.content_type_key
   WHERE e.content_type_key = ?
     AND e.trashed_at IS NULL

@@ -81,7 +81,8 @@ pub async fn theme_activate(
 
     match input.revision_id {
         revision_id if !revision_id.trim().is_empty() => {
-            let (option_warnings, outcome) = if let Some(slug) = revision_id.strip_prefix("folder:") {
+            let (option_warnings, outcome) = if let Some(slug) = revision_id.strip_prefix("folder:")
+            {
                 let (pkg, _, _) = theme::read_folder_theme_package(&themes_root.0, slug)?;
                 let warnings = crate::storage::settings::check_theme_options_compatibility(
                     &db,
@@ -89,7 +90,8 @@ pub async fn theme_activate(
                     &pkg.manifest_json,
                 )
                 .await?;
-                let outcome = theme::activate_folder_theme(&db, &themes_root.0, slug, Some(version)).await?;
+                let outcome =
+                    theme::activate_folder_theme(&db, &themes_root.0, slug, Some(version)).await?;
                 (warnings, outcome)
             } else {
                 let rev = find_revision_by_id(&db, &revision_id)
@@ -101,7 +103,9 @@ pub async fn theme_activate(
                     &rev.manifest_json,
                 )
                 .await?;
-                let outcome = theme::activate_revision(&db, &themes_root.0, &revision_id, Some(version)).await?;
+                let outcome =
+                    theme::activate_revision(&db, &themes_root.0, &revision_id, Some(version))
+                        .await?;
                 (warnings, outcome)
             };
             match outcome {

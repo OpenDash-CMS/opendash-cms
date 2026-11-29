@@ -423,7 +423,12 @@ pub async fn verify_restored_db_references(db_path: &Path, site_root: &Path) -> 
             ));
         }
         if let Some(slug) = crate::storage::theme::parse_folder_provenance(&tr.provenance_json) {
-            if !site_root.join("themes").join(slug).join("theme.json").is_file() {
+            if !site_root
+                .join("themes")
+                .join(slug)
+                .join("theme.json")
+                .is_file()
+            {
                 return Err(ApiError::bad_request(
                     "Bản sao khôi phục thiếu folder theme được tham chiếu trong DB.",
                 ));

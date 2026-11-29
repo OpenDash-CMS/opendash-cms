@@ -657,3 +657,39 @@ test('S03-S04 repeater insert clones field.default and BRIDGE_SCRIPT reveals pop
   listeners.get('message')({ source: parentWin, data: { nonce: 'n1', type: 'od-highlight', selectedId: null, scroll: false } });
   assert.equal(popHost.hasAttribute('data-od-popup-preview-open'), false); assert.equal(dlg.hasAttribute('open'), false);
 });
+
+test('S05 previewScriptBridge allows trusted theme/inline scripts with SHA-256 and strips untrusted/nonce', async () => {
+  const { outputFiles: [{ text: bridgeModCode }] } = await build({
+    entryPoints: [fileURLToPath(new URL('../src/builder/previewScriptBridge.ts', import.meta.url))],
+    bundle: true, write: false, platform: 'node', format: 'esm', target: 'es2022',
+  });
+  const { collectAndStripPreviewScripts } = await import(
+    `data:text/javascript;base64,${Buffer.from(bridgeModCode).toString('base64')}`
+  );
+  const makeNode = (src, text, nonce) => {
+    const attrs = new Map();
+    if (src !== null) attrs.set('src', src);
+    if (nonce) attrs.set('nonce', nonce);
+    let removed = false;
+    return {
+      getAttribute: (k) => attrs.get(k) ?? null,
+      removeAttribute: (k) => { attrs.delete(k); },
+      remove: () => { removed = true; },
+      get textContent() { return text; },
+      get _removed() { return removed; },
+      get _hasNonce() { return attrs.has('nonce'); },
+    };
+  };
+  const sTheme = makeNode('/theme/abc/app.js', '', 'leak');
+  const sEvil = makeNode('https://evil.example/x.js', '', 'leak');
+  const sInline = makeNode(null, 'console.log(1);', 'leak');
+  const fakeDoc = { querySelectorAll: () => [sTheme, sEvil, sInline] };
+  const res = await collectAndStripPreviewScripts(fakeDoc, 'http://127.0.0.1:3000');
+  assert.deepEqual(res.externalUrls, ['http://127.0.0.1:3000/theme/abc/app.js']);
+  assert.equal(res.inlineScripts.length, 1);
+  assert.equal(sTheme._hasNonce, false);
+  assert.equal(sInline._hasNonce, false);
+  assert.ok(res.scriptSrcTokens.some(t => t.startsWith("'sha256-")));
+  assert.ok(res.scriptSrcTokens.includes('http://127.0.0.1:3000/theme/abc/app.js'));
+  assert.equal(res.scriptSrcTokens.some(t => t.includes('evil.example')), false);
+});

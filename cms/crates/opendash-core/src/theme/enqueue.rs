@@ -356,8 +356,11 @@ pub fn resolve_enqueued_assets(
         include_core_tailwind: manifest.core_tailwind,
         ..ResolvedEnqueuedAssets::default()
     };
-    let is_folder_digest =
-        revision_digest.starts_with("folder-") && revision_digest.len() > 8 && revision_digest.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_');
+    let is_folder_digest = revision_digest.starts_with("folder-")
+        && revision_digest.len() > 8
+        && revision_digest
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_');
     let hex_part = revision_digest
         .strip_prefix("dev-")
         .unwrap_or(revision_digest);

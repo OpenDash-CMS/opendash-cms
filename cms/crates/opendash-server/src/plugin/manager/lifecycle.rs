@@ -167,21 +167,20 @@ impl PluginManager {
                 match parsed.to_runtime_manifest() {
                     None => None,
                     Some(runtime_manifest) => {
-                        let (rev_dir, marker_ok) = if let Some(slug) =
-                            snap.revision_id.strip_prefix("folder:")
-                        {
-                            (self.themes_root.join(slug), true)
-                        } else {
-                            let d = self
-                                .themes_root
-                                .join("revisions")
-                                .join(&snap.revision_digest);
-                            let marker = d.join(".complete");
-                            let ok = std::fs::read_to_string(&marker)
-                                .ok()
-                                .is_some_and(|s| s.trim() == snap.revision_digest);
-                            (d, ok)
-                        };
+                        let (rev_dir, marker_ok) =
+                            if let Some(slug) = snap.revision_id.strip_prefix("folder:") {
+                                (self.themes_root.join(slug), true)
+                            } else {
+                                let d = self
+                                    .themes_root
+                                    .join("revisions")
+                                    .join(&snap.revision_digest);
+                                let marker = d.join(".complete");
+                                let ok = std::fs::read_to_string(&marker)
+                                    .ok()
+                                    .is_some_and(|s| s.trim() == snap.revision_digest);
+                                (d, ok)
+                            };
                         let func_path = rev_dir.join("functions.js");
                         let no_symlink = crate::secrets::ensure_no_reparse_or_symlink(&rev_dir)
                             .is_ok()

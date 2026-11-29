@@ -1313,5 +1313,8 @@ async fn s01_theme_js_starter_filter_entry_view_word_count() {
         html.contains("<p class=\"starter-word-count\">4</p>"),
         "expected entry.theme_ext.word_count=4 in HTML: {html}"
     );
-    assert!(html.contains("starter-banner"), "missing starter banner: {html}");
+    assert!(
+        html.contains("starter-banner"),
+        "missing starter banner: {html}"
+    );
 }

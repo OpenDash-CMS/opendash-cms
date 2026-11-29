@@ -1,5 +1,6 @@
 import { useI18n } from '../i18n/index.tsx';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { getBuilderIcons } from '../api/builder.ts';
 import type { BlockCatalogItemDto, BlockCategory, BlockSchema } from '../types.ts';
 import {
   type BuilderContextTarget,
@@ -59,6 +60,21 @@ export function StudioBlockCatalog({
 }: StudioBlockCatalogProps) {
   const { __, _x } = useI18n();
   const [query, setQuery] = useState('');
+  const [iconMap, setIconMap] = useState<Map<string, string>>(() => new Map());
+
+  useEffect(() => {
+    const controller = new AbortController();
+    void getBuilderIcons(controller.signal)
+      .then(res => {
+        const next = new Map<string, string>();
+        for (const item of res.icons) {
+          next.set(item.name, item.svg);
+        }
+        setIconMap(next);
+      })
+      .catch(() => {});
+    return () => controller.abort();
+  }, []);
 
   const isTemplateMode = Boolean(
     contextTarget && contextTarget.kind !== 'entry_body' && contextTarget.kind !== 'pattern',
@@ -231,6 +247,7 @@ export function StudioBlockCatalog({
               {items.map(item => {
                 const blocked = insertionReason(item.schema);
                 const symbol = SYMBOL_BY_CATEGORY[item.schema.category];
+                const customSvg = item.schema.icon ? iconMap.get(item.schema.icon) : undefined;
                 const presets = item.schema.presets ?? [];
                 return (
                   <div key={item.block_id} className={presets.length > 0 ? 'col-span-2 space-y-1.5' : ''}>
@@ -242,9 +259,17 @@ export function StudioBlockCatalog({
                       data-block-id={item.block_id}
                       className="flex w-full min-w-0 flex-col items-start gap-1 rounded-lg border border-slate-200 bg-white p-2.5 text-left hover:border-sky-300 hover:bg-sky-50 focus-visible:outline-2 focus-visible:outline-sky-600 disabled:cursor-not-allowed disabled:opacity-50"
                     >
-                      <span className="rounded-md bg-sky-50 px-2 py-1 text-lg font-semibold text-sky-700" aria-hidden="true">
-                        {symbol}
-                      </span>
+                      {customSvg ? (
+                        <span
+                          className="flex h-7 w-7 items-center justify-center rounded-md bg-sky-50 text-sky-700 [&>svg]:h-4 [&>svg]:w-4"
+                          aria-hidden="true"
+                          dangerouslySetInnerHTML={{ __html: customSvg }}
+                        />
+                      ) : (
+                        <span className="rounded-md bg-sky-50 px-2 py-1 text-lg font-semibold text-sky-700" aria-hidden="true">
+                          {symbol}
+                        </span>
+                      )}
                       <span className="break-words text-xs font-semibold text-slate-800">{item.schema.title}</span>
                       <span className="break-words text-[11px] text-slate-500">{blocked ?? item.block_id}</span>
                     </button>

@@ -259,11 +259,8 @@ pub(super) async fn format_route_output(
                 }
                 Err(err_resp) => return err_resp,
             };
-            let mut resp = crate::routes::public::rendered_layout_with_csp_policy(
-                composed,
-                false,
-                csp_policy,
-            );
+            let mut resp =
+                crate::routes::public::rendered_layout_with_csp_policy(composed, false, csp_policy);
             *resp.status_mut() = status;
             resp.headers_mut()
                 .insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
@@ -469,7 +466,17 @@ pub async fn extension_api_get(
     Path((pkg, subpath)): Path<(String, String)>,
     OriginalUri(uri): OriginalUri,
 ) -> ApiResult<Response> {
-    handle_api_get_inner(db, themes_root, hooks, csp_policy, headers, pkg, Some(subpath), uri).await
+    handle_api_get_inner(
+        db,
+        themes_root,
+        hooks,
+        csp_policy,
+        headers,
+        pkg,
+        Some(subpath),
+        uri,
+    )
+    .await
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -555,7 +562,15 @@ pub(super) async fn execute_api_post_after_auth(
             if exec.committed.is_some() {
                 hooks.enqueue_plugin_action_hooks(principal, exec.committed.as_ref(), lease);
             }
-            Ok(format_route_output(&db, None, exec.output, exec.render_trusted_html, false, &csp_policy).await)
+            Ok(format_route_output(
+                &db,
+                None,
+                exec.output,
+                exec.render_trusted_html,
+                false,
+                &csp_policy,
+            )
+            .await)
         }
         Err((st, err_resp)) => Ok((st, no_store_nosniff_headers(), Json(err_resp)).into_response()),
     }
@@ -588,5 +603,16 @@ pub async fn extension_api_post(
     body: Bytes,
 ) -> ApiResult<Response> {
     let actor = require_session_with_csrf(&headers, &db).await?;
-    execute_api_post_after_auth(db, hooks, csp_policy, actor, pkg, Some(subpath), uri, body, lease).await
+    execute_api_post_after_auth(
+        db,
+        hooks,
+        csp_policy,
+        actor,
+        pkg,
+        Some(subpath),
+        uri,
+        body,
+        lease,
+    )
+    .await
 }

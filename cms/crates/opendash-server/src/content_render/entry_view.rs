@@ -356,10 +356,7 @@ pub(super) fn build_entry_view_with_defs(
         slug: record.slug.clone(),
         url,
         parent: None,
-        author: build_entry_author_view(
-            record.author_user_id,
-            record.author_username.as_deref(),
-        ),
+        author: build_entry_author_view(record.author_user_id, record.author_username.as_deref()),
         menu_order: record.menu_order,
         created_at: record.created_at.clone(),
         updated_at: record.updated_at.clone(),

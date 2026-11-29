@@ -22055,3 +22055,105 @@ msgstr "Giao diện: {{id}}"
 
 msgid "This options page is currently inactive and cannot be edited or live-previewed."
 msgstr "Trang tùy chọn này hiện không hoạt động nên không thể chỉnh sửa hoặc xem trước trực tiếp."
+
+msgid "Could not load plugin logs."
+msgstr "Không thể tải nhật ký plugin."
+
+msgid "Could not uninstall the plugin."
+msgstr "Không thể gỡ cài đặt plugin."
+
+msgid "Could not delete the theme."
+msgstr "Không thể xóa giao diện."
+
+msgid "Could not delete the theme revision."
+msgstr "Không thể xóa phiên bản giao diện."
+
+msgid "Could not load system diagnostics."
+msgstr "Không thể tải chẩn đoán hệ thống."
+
+msgid "Could not clear system caches."
+msgstr "Không thể xóa bộ nhớ đệm hệ thống."
+
+msgid "Could not load builder icons."
+msgstr "Không thể tải biểu tượng trình dựng."
+
+msgid "Cleared caches (epoch {{epoch}})."
+msgstr "Đã xóa bộ nhớ đệm (epoch {{epoch}})."
+
+msgid "Dev mode"
+msgstr "Chế độ Dev"
+
+msgid "Production mode"
+msgstr "Chế độ Production"
+
+msgid "Safe mode"
+msgstr "Chế độ an toàn"
+
+msgid "Cache epoch: {{epoch}}"
+msgstr "Cache epoch: {{epoch}}"
+
+msgid "Clearing…"
+msgstr "Đang xóa…"
+
+msgid "Clear caches"
+msgstr "Xóa bộ nhớ đệm"
+
+msgid "Dev theme:"
+msgstr "Theme Dev:"
+
+msgid "Dev plugins:"
+msgstr "Plugin Dev:"
+
+msgid "Active theme assets:"
+msgstr "Tài nguyên theme đang bật:"
+
+msgid "{{styles}} style(s), {{scripts}} script(s), Tailwind: {{tailwind}}"
+msgstr "{{styles}} style, {{scripts}} script, Tailwind: {{tailwind}}"
+
+msgid "Hook subscriptions:"
+msgstr "Hook đang đăng ký:"
+
+msgid "Plugin execution logs"
+msgstr "Nhật ký thực thi plugin"
+
+msgid "Select plugin for logs"
+msgstr "Chọn plugin để xem nhật ký"
+
+msgid "No plugins installed."
+msgstr "Chưa có plugin nào được cài đặt."
+
+msgid "Loading plugin logs…"
+msgstr "Đang tải nhật ký plugin…"
+
+msgid "No log entries recorded for this plugin yet."
+msgstr "Chưa có nhật ký nào cho plugin này."
+
+msgid "Logs"
+msgstr "Nhật ký"
+
+msgid "Uninstall plugin?"
+msgstr "Gỡ cài đặt plugin?"
+
+msgid "Uninstall {{name}} ({{id}})? Entries and media will be preserved."
+msgstr "Gỡ cài đặt {{name}} ({{id}})? Bài viết và media vẫn được giữ nguyên."
+
+msgid "Also delete folder on disk"
+msgstr "Xóa luôn thư mục trên đĩa"
+
+msgid "Delete theme revision?"
+msgstr "Xóa phiên bản giao diện?"
+
+msgid "Delete {{theme}} ({{version}})? Entries and media will be preserved."
+msgstr "Xóa {{theme}} ({{version}})? Bài viết và media vẫn được giữ nguyên."
+
+msgid "Theme option warnings:"
+msgstr "Cảnh báo tùy chọn giao diện:"
+
+msgid "Folder"
+msgstr "Thư mục"
+
+msgid "Deleted theme revision."
+msgstr "Đã xóa phiên bản giao diện."
+
+msgid "Hint:"
+msgstr "Gợi ý:"

@@ -142,7 +142,8 @@ async fn resolve_merged_public_options_with_overrides_in_conn_with_options(
                     saved_global_map.get(&spec.key).cloned()
                 };
                 if let Some(v) = maybe_val {
-                    let secret_mismatch = crate::storage::settings::is_secret_sentinel(&v).is_some()
+                    let secret_mismatch = crate::storage::settings::is_secret_sentinel(&v)
+                        .is_some()
                         != (spec.field_type == opendash_core::field_schema::FieldType::Secret);
                     let single_map = BTreeMap::from([(spec.key.clone(), v.clone())]);
                     let schema_valid = !secret_mismatch

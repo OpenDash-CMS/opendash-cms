@@ -208,7 +208,9 @@ pub fn l10n_translate_with_options(
         .to_owned())
 }
 
-pub fn l10n_translate_batch(items: &[crate::types::L10nBatchItem]) -> Result<Vec<String>, SdkError> {
+pub fn l10n_translate_batch(
+    items: &[crate::types::L10nBatchItem],
+) -> Result<Vec<String>, SdkError> {
     let resp = call_host(&json!({
         "op": "l10n_translate_batch",
         "items": items,

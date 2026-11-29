@@ -238,9 +238,9 @@ pub(crate) fn validate_stmt_with_icons_ext(
         Stmt::Include(inc) => validate_expr(&inc.name),
         Stmt::Import(imp) => validate_expr(&imp.expr),
         Stmt::FromImport(fi) => validate_expr(&fi.expr),
-        Stmt::AutoEscape(_)
-        | Stmt::FilterBlock(_)
-        | Stmt::Do(_) => Err("Template sử dụng câu lệnh MiniJinja bị C-SEC cấm."),
+        Stmt::AutoEscape(_) | Stmt::FilterBlock(_) | Stmt::Do(_) => {
+            Err("Template sử dụng câu lệnh MiniJinja bị C-SEC cấm.")
+        }
     }
 }
 

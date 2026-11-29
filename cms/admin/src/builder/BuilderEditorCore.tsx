@@ -44,6 +44,9 @@ import { PatternLibraryModal } from './PatternLibraryModal.tsx';
 import { MediaPicker } from '../features/media/MediaPicker.tsx';
 import { StudioBlockTree, type StudioMenuRequest } from '../studio/StudioBlockTree.tsx';
 import { StudioBlockCatalog } from '../studio/StudioBlockCatalog.tsx';
+import { DiagnosticsBanner } from './DiagnosticsBanner.tsx';
+import type { BuilderDiagnostic } from '../api/builder.ts';
+import type { TemplateDiagnostic } from '../api/client.ts';
 
 export type StudioBuilderView = 'tree' | 'properties' | 'add';
 
@@ -70,7 +73,8 @@ export interface BuilderEditorCoreProps {
   locale?: string | null;
   siteTimezone?: string;
   requiresContentSlot?: boolean;
-  diagnostics?: Array<{ node_id: string; code: string; message?: string }>;
+  diagnostics?: BuilderDiagnostic[];
+  templateDiagnostic?: TemplateDiagnostic | null;
   hadFreeformWrap?: boolean;
   hadRecovery?: boolean;
   disabled?: boolean;
@@ -102,6 +106,7 @@ export function BuilderEditorCore({
   siteTimezone,
   requiresContentSlot = false,
   diagnostics = [],
+  templateDiagnostic = null,
   hadFreeformWrap = false,
   hadRecovery = false,
   disabled = false,
@@ -412,20 +417,7 @@ export function BuilderEditorCore({
         </div>
       )}
 
-      {diagnostics.length > 0 && (
-        <div role="status" className="rounded-lg border border-amber-200 bg-amber-50 p-2.5 text-xs text-amber-900" data-testid="studio-diagnostics-banner">
-          <strong>{__("Block diagnostics:")}</strong>
-          <ul className="mt-1 list-disc space-y-0.5 pl-4">
-            {diagnostics.map((d, idx) => (
-              <li key={`${d.node_id}-${idx}`} data-diagnostic-code={d.code}>
-                {d.node_id}: {d.code === 'search_results_outside_search_route'
-                  ? __("Search Results blocks only display items on the search route.")
-                  : (d.message ?? d.code)}
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
+      <DiagnosticsBanner diagnostics={diagnostics} templateDiagnostic={templateDiagnostic} />
 
       {builderView === 'tree' && (
         <StudioBlockTree

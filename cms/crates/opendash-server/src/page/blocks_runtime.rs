@@ -386,10 +386,7 @@ pub(super) fn render_native_runtime(
                     }))
                 }
                 None => {
-                    diagnostics.push(BuilderDiagnostic::basic(
-                        node.id.clone(),
-                        "pattern_missing",
-                    ));
+                    diagnostics.push(BuilderDiagnostic::basic(node.id.clone(), "pattern_missing"));
                     let html = is_preview.then(|| {
                         let l10n = crate::content_render::core_l10n(&budget.locale);
                         format!(

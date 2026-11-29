@@ -183,7 +183,6 @@ pub(in crate::storage) async fn query_entries_filtered(
     // all user-controlled values remain bound params.
     let statement = format!(
         "{FILTERED_ENTRIES_CTE_AND_FROM}
-         LEFT JOIN users u ON u.id = e.author_user_id
          SELECT e.id, e.content_type_key, e.slug, e.title, e.values_json, e.publication_status,
                 e.version, e.created_at, e.updated_at, e.published_at,
                 e.page_layout_key, e.custom_template_key, e.content_mode,

@@ -8,3 +8,5 @@ mod folder;
 pub use folder::*;
 mod list;
 pub use list::*;
+mod delete;
+pub use delete::*;

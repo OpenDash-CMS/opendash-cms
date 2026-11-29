@@ -375,9 +375,9 @@ pub fn valid_theme_asset_path(value: &str) -> bool {
     while let Some(component) = components.next() {
         if components.peek().is_some() {
             if component.is_empty()
-                || !component.bytes().all(|c| {
-                    c.is_ascii_alphanumeric() || matches!(c, b'-' | b'_')
-                })
+                || !component
+                    .bytes()
+                    .all(|c| c.is_ascii_alphanumeric() || matches!(c, b'-' | b'_'))
             {
                 return false;
             }
@@ -385,9 +385,9 @@ pub fn valid_theme_asset_path(value: &str) -> bool {
             if component.is_empty()
                 || component.starts_with('.')
                 || component.contains("..")
-                || !component.bytes().all(|c| {
-                    c.is_ascii_alphanumeric() || matches!(c, b'-' | b'_' | b'.')
-                })
+                || !component
+                    .bytes()
+                    .all(|c| c.is_ascii_alphanumeric() || matches!(c, b'-' | b'_' | b'.'))
             {
                 return false;
             }

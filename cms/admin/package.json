@@ -11,6 +11,7 @@
     "test:media-preview": "node ./scripts/test-responsive-media-preview.mjs",
     "test:nav": "node ./scripts/test-admin-navigation.mjs",
     "test:public-blocks": "node ./scripts/test-public-blocks-js.mjs",
+    "test:studio-ux": "node --test ./scripts/test-studio-ux.mjs",
     "typecheck": "tsc --noEmit",
     "dev": "vite",
     "preview": "vite preview"

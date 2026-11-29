@@ -86,7 +86,13 @@ pub(in crate::storage) fn compute_plugin_revision_digest_with_blocks_json(
     extensions: Option<&opendash_core::admin_extensions::AdminExtensions>,
     blocks_json: Option<&str>,
 ) -> String {
-    compute_plugin_revision_digest_with_l10n(manifest_json, wasm_bytes, extensions, blocks_json, None)
+    compute_plugin_revision_digest_with_l10n(
+        manifest_json,
+        wasm_bytes,
+        extensions,
+        blocks_json,
+        None,
+    )
 }
 
 pub(in crate::storage) fn compute_plugin_revision_digest_with_l10n(
@@ -258,7 +264,14 @@ pub fn stage_and_publish_plugin_revision(
     manifest_json: &str,
     wasm_bytes: &[u8],
 ) -> Result<(), String> {
-    stage_and_publish_plugin_revision_with_extensions(plugins_root, run_uuid, revision_digest, manifest_json, wasm_bytes, None)
+    stage_and_publish_plugin_revision_with_extensions(
+        plugins_root,
+        run_uuid,
+        revision_digest,
+        manifest_json,
+        wasm_bytes,
+        None,
+    )
 }
 
 pub fn stage_and_publish_plugin_revision_with_extensions(
@@ -269,7 +282,15 @@ pub fn stage_and_publish_plugin_revision_with_extensions(
     wasm_bytes: &[u8],
     extensions: Option<&opendash_core::admin_extensions::AdminExtensions>,
 ) -> Result<(), String> {
-    stage_and_publish_plugin_revision_with_blocks(plugins_root, run_uuid, revision_digest, manifest_json, wasm_bytes, extensions, None)
+    stage_and_publish_plugin_revision_with_blocks(
+        plugins_root,
+        run_uuid,
+        revision_digest,
+        manifest_json,
+        wasm_bytes,
+        extensions,
+        None,
+    )
 }
 
 pub(in crate::storage) fn stage_and_publish_plugin_revision_with_blocks(
@@ -281,7 +302,16 @@ pub(in crate::storage) fn stage_and_publish_plugin_revision_with_blocks(
     extensions: Option<&opendash_core::admin_extensions::AdminExtensions>,
     blocks_json: Option<&str>,
 ) -> Result<(), String> {
-    stage_and_publish_plugin_revision_with_l10n(plugins_root, run_uuid, revision_digest, manifest_json, wasm_bytes, extensions, blocks_json, &BTreeMap::new())
+    stage_and_publish_plugin_revision_with_l10n(
+        plugins_root,
+        run_uuid,
+        revision_digest,
+        manifest_json,
+        wasm_bytes,
+        extensions,
+        blocks_json,
+        &BTreeMap::new(),
+    )
 }
 
 #[allow(clippy::too_many_arguments)]

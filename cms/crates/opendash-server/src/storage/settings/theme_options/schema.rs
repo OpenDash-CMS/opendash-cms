@@ -309,7 +309,8 @@ pub async fn check_theme_options_compatibility(
         }
     }
 
-    if let Ok(manifest) = serde_json::from_str::<opendash_core::theme::ThemeManifest>(new_manifest_json)
+    if let Ok(manifest) =
+        serde_json::from_str::<opendash_core::theme::ThemeManifest>(new_manifest_json)
         && let Some(func) = manifest.functions
     {
         let fn_rows: Vec<(String, String)> = sqlx::query_as(

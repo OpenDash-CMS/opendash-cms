@@ -403,10 +403,7 @@ pub(in crate::storage) async fn capture_active_theme_in_conn(
         Some(slug) => revision.version == format!("{}@folder:{slug}", manifest.version),
         None => revision.version == manifest.version,
     };
-    if manifest.validate().is_err()
-        || manifest.theme_id != revision.theme_id
-        || !version_matches
-    {
+    if manifest.validate().is_err() || manifest.theme_id != revision.theme_id || !version_matches {
         return Ok(None);
     }
     let rev_dir = resolve_revision_source(

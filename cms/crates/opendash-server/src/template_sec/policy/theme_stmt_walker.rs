@@ -130,9 +130,7 @@ pub(crate) fn walk_theme_stmt_with_url_scopes(
                             }
                     )
             }) {
-                return Err(
-                    "C-SEC cấm nội suy Jinja ở comment, DOCTYPE hoặc biên thẻ HTML.",
-                );
+                return Err("C-SEC cấm nội suy Jinja ở comment, DOCTYPE hoặc biên thẻ HTML.");
             }
             let has_non_tag = states
                 .iter()

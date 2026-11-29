@@ -55,7 +55,12 @@ impl TemplateDiagnostic {
         }
     }
 
-    pub fn with_location(mut self, line: Option<usize>, column: Option<usize>, source: Option<&str>) -> Self {
+    pub fn with_location(
+        mut self,
+        line: Option<usize>,
+        column: Option<usize>,
+        source: Option<&str>,
+    ) -> Self {
         self.line = line;
         self.column = column;
         if let (Some(l), Some(src)) = (line, source) {

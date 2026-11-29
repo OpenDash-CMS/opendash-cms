@@ -166,4 +166,3 @@ mod tests {
         assert_eq!(cat.get_with_context(None, "Hello"), Some("Xin chao"));
     }
 }
-

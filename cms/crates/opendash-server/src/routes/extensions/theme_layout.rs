@@ -1,5 +1,7 @@
 use super::*;
-use crate::content_render::{self, PaginationView, PublicThemeContextInput, SearchView, SiteContext};
+use crate::content_render::{
+    self, PaginationView, PublicThemeContextInput, SearchView, SiteContext,
+};
 use crate::seo::{self, SeoView};
 use crate::storage::{overrides, settings, theme as theme_storage};
 use opendash_core::theme::{EnqueueCondition, resolve_enqueued_assets};
@@ -123,13 +125,10 @@ pub(super) async fn render_extension_html_document(
     budget.render_budget.locale = resolved_locale.clone();
     budget.render_budget.page_title = Some(safe_title.to_owned());
 
-    let menus = crate::storage::menu::resolve_active_slot_menus_for_path(
-        db,
-        None,
-        Some(&resolved_locale),
-    )
-    .await
-    .unwrap_or_default();
+    let menus =
+        crate::storage::menu::resolve_active_slot_menus_for_path(db, None, Some(&resolved_locale))
+            .await
+            .unwrap_or_default();
     let theme_assets = BTreeMap::new();
     let pagination = PaginationView::empty();
     let theme_context = content_render::build_public_theme_context(PublicThemeContextInput {
@@ -187,9 +186,11 @@ pub(super) async fn render_extension_html_document(
             )
         })?;
 
-    let enqueued = active.as_ref().map_or_else(ResolvedEnqueuedAssets::default, |a| {
-        resolve_enqueued_assets(&a.manifest, &a.revision_digest, EnqueueCondition::All)
-    });
+    let enqueued = active
+        .as_ref()
+        .map_or_else(ResolvedEnqueuedAssets::default, |a| {
+            resolve_enqueued_assets(&a.manifest, &a.revision_digest, EnqueueCondition::All)
+        });
     let wrapped_body = format!(r#"<main class="od-extension-page">{body_fragment}</main>"#);
     let doc = content_render::compose_document_with_seo_with_assets(
         header_html.as_deref(),
@@ -202,8 +203,10 @@ pub(super) async fn render_extension_html_document(
     )
     .and_then(|html| {
         let html = html.replace(content_render::HEAD_END_MARKER, "");
-        let html = content_render::finalize_document_icons(html, &budget.render_budget.icon_nonces)?;
-        let html = content_render::finalize_document_images(html, &budget.render_budget.image_nonces)?;
+        let html =
+            content_render::finalize_document_icons(html, &budget.render_budget.icon_nonces)?;
+        let html =
+            content_render::finalize_document_images(html, &budget.render_budget.image_nonces)?;
         let html = content_render::finalize_document_richtext(
             html,
             &budget.render_budget.richtext_nonces,

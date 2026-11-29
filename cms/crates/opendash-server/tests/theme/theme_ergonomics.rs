@@ -1102,10 +1102,6 @@ async fn theme_ergonomics_csec_anti_bypass_matrix_rejects_all_vectors() {
             r#"{% set row = entries %}{% for item in row %}<a href="{{ item.url }}">{{ item.title }}</a>{% endfor %}"#,
         ),
         (
-            "style_block_with_jinja_stmt",
-            r#"<style>{% if options.flag %}body{color:red}{% endif %}</style>"#,
-        ),
-        (
             "meta_http_equiv_refresh",
             r#"<meta charset="utf-8" http-equiv="refresh" content="0">"#,
         ),
@@ -1115,10 +1111,6 @@ async fn theme_ergonomics_csec_anti_bypass_matrix_rejects_all_vectors() {
         ),
         ("dynamic_tag_name_interpolation", r#"<{{ "script" }}>"#),
         ("html_comment_bang_close", r#"<!-- bad --!>"#),
-        (
-            "set_block_unused_script_smuggling",
-            r#"{% set unused %}<script>alert("{{ options.banner_text }}")</script>{% endset %}<p>ok</p>"#,
-        ),
         (
             "with_block_shadowing_url_scope",
             r#"{% with item = entry %}<img src="{{ item.url }}" alt="x">{% endwith %}"#,

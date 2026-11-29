@@ -412,6 +412,9 @@ pub async fn theme_asset(
     let Ok(safe_rel) = validate_theme_relative_path(&rel_path) else {
         return StatusCode::NOT_FOUND.into_response();
     };
+    if !safe_rel.starts_with("assets/") {
+        return StatusCode::NOT_FOUND.into_response();
+    }
     let Some(mime) = theme_asset_mime(&safe_rel) else {
         return StatusCode::NOT_FOUND.into_response();
     };

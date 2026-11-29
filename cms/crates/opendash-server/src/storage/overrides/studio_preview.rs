@@ -284,18 +284,14 @@ pub async fn save_typed_override(
     let (base_theme_id, base_revision_digest) = if scope.is_empty() {
         active.unwrap_or((None, None))
     } else {
-        (
-            Some(scope.clone()),
-            active.and_then(|(_, d)| d),
-        )
+        (Some(scope.clone()), active.and_then(|(_, d)| d))
     };
     let existing_is_same_scope = if let Some(ref row) = existing {
-        let row_scope: Option<String> = sqlx::query_scalar(
-            "SELECT base_theme_scope FROM template_overrides WHERE id = ?",
-        )
-        .bind(row.id)
-        .fetch_optional(&mut *tx)
-        .await?;
+        let row_scope: Option<String> =
+            sqlx::query_scalar("SELECT base_theme_scope FROM template_overrides WHERE id = ?")
+                .bind(row.id)
+                .fetch_optional(&mut *tx)
+                .await?;
         row_scope.as_deref() == Some(scope.as_str())
     } else {
         false
