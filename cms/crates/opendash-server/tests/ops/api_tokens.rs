@@ -45,17 +45,18 @@ async fn start_server(trusted_origin: Option<&str>) -> ServerGuard {
 
     let mut cmd = Command::new(env!("CARGO_BIN_EXE_opendash"));
     cmd.env("OPENDASH_SITE_ROOT", &root)
-        .env("OPENDASH_BIND", format!("127.0.0.1:{port}"))
+        .env("OPENDASH_HOST", "127.0.0.1")
+        .env("OPENDASH_PORT", port.to_string())
         .stdout(Stdio::null())
         .stderr(Stdio::null());
     if let Some(to) = trusted_origin {
-        cmd.env("OPENDASH_TRUSTED_ORIGIN", to);
+        cmd.env("OPENDASH_PUBLIC_ORIGIN", to);
     }
     let child = cmd.spawn().unwrap();
 
     let client = Client::new();
     for _ in 0..80 {
-        if let Ok(resp) = client.get(format!("{origin}/health")).send().await {
+        if let Ok(resp) = client.get(format!("{origin}/api/health")).send().await {
             if resp.status().is_success() {
                 break;
             }
@@ -73,7 +74,7 @@ async fn start_server(trusted_origin: Option<&str>) -> ServerGuard {
 #[tokio::test]
 async fn bearer_api_tokens_crud_precedence_and_origin_exemption() {
     let srv = start_server(Some("https://cms.example.test")).await;
-    let client = Client::builder().cookie_store(false).build().unwrap();
+    let client = Client::new();
 
     // 1. Setup initial admin (send Origin matching trusted_origin).
     let setup = client

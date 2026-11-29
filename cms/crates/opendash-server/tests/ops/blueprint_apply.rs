@@ -45,7 +45,7 @@ async fn start_server() -> ServerGuard {
 
     // Create a minimal folder theme for blueprint activation.
     let theme_dir = root.join("themes").join("bp-theme");
-    fs::create_dir_all(theme_dir.join("templates")).unwrap();
+    fs::create_dir_all(&theme_dir).unwrap();
     fs::write(
         theme_dir.join("theme.json"),
         serde_json::to_string_pretty(&json!({
@@ -57,27 +57,29 @@ async fn start_server() -> ServerGuard {
                 "colors": { "primary": "#111111" }
             },
             "templates": [
-                { "key": "index", "title": "Index", "file": "templates/index.html" },
-                { "key": "single", "title": "Single", "file": "templates/single.html" }
+                { "kind": "index", "file": "index.html" },
+                { "kind": "page", "file": "index.html" },
+                { "kind": "single", "file": "single.html" }
             ]
         }))
         .unwrap(),
     )
     .unwrap();
     fs::write(
-        theme_dir.join("templates/index.html"),
-        "<!doctype html><html><body><h1>{{ site.title }}</h1></body></html>",
+        theme_dir.join("index.html"),
+        "<main><h1>{{ site.title }}</h1>{{ od_content() }}</main>",
     )
     .unwrap();
     fs::write(
-        theme_dir.join("templates/single.html"),
-        "<!doctype html><html><body><h1>{{ entry.title }}</h1></body></html>",
+        theme_dir.join("single.html"),
+        "<main><article><h1>{{ entry.title }}</h1>{{ od_content() }}</article></main>",
     )
     .unwrap();
 
     let child = Command::new(env!("CARGO_BIN_EXE_opendash"))
         .env("OPENDASH_SITE_ROOT", &root)
-        .env("OPENDASH_BIND", format!("127.0.0.1:{port}"))
+        .env("OPENDASH_HOST", "127.0.0.1")
+        .env("OPENDASH_PORT", port.to_string())
         .stdout(Stdio::null())
         .stderr(Stdio::null())
         .spawn()
@@ -85,7 +87,7 @@ async fn start_server() -> ServerGuard {
 
     let client = Client::new();
     for _ in 0..80 {
-        if let Ok(resp) = client.get(format!("{origin}/health")).send().await {
+        if let Ok(resp) = client.get(format!("{origin}/api/health")).send().await {
             if resp.status().is_success() {
                 break;
             }
@@ -103,7 +105,7 @@ async fn start_server() -> ServerGuard {
 #[tokio::test]
 async fn blueprint_apply_dry_run_upsert_and_validation_422() {
     let srv = start_server().await;
-    let client = Client::builder().cookie_store(false).build().unwrap();
+    let client = Client::new();
 
     let setup = client
         .post(format!("{}/auth/setup", srv.origin))
@@ -167,7 +169,10 @@ async fn blueprint_apply_dry_run_upsert_and_validation_422() {
 
     // 1. Dry-run succeeds without mutating DB.
     let dry = client
-        .post(format!("{}/api/admin/blueprint/apply?dry_run=true", srv.origin))
+        .post(format!(
+            "{}/api/admin/blueprint/apply?dry_run=true",
+            srv.origin
+        ))
         .header(header::AUTHORIZATION, format!("Bearer {pat}"))
         .json(&blueprint)
         .send()
@@ -184,7 +189,9 @@ async fn blueprint_apply_dry_run_upsert_and_validation_422() {
         .send()
         .await
         .unwrap();
-    assert_eq!(apply.status(), StatusCode::OK);
+    let apply_status = apply.status();
+    let apply_body = apply.text().await.unwrap();
+    assert_eq!(apply_status, StatusCode::OK, "apply_body={apply_body}");
 
     // 3. Public homepage renders title + overridden CSS variable.
     let home_html = client

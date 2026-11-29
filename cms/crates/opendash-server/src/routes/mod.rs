@@ -28,3 +28,10 @@ pub mod smtp;
 pub mod taxonomy;
 pub mod themes;
 pub mod users;
+
+pub fn merged_extension_routers() -> axum::Router<crate::app::AppState> {
+    l10n::router()
+        .merge(auth_tokens::router())
+        .merge(operations::ai_docs_router())
+        .merge(operations::blueprint_router())
+}

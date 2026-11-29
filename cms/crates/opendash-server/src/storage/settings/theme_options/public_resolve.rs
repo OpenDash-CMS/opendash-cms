@@ -102,7 +102,7 @@ async fn resolve_merged_public_options_with_overrides_in_conn_with_options(
             .await?;
     let mut global_raw = global_site_option_defaults();
     for (k, v_json) in global_rows {
-        if global_raw.contains_key(&k)
+        if (global_raw.contains_key(&k) || k == "_design_tokens_override")
             && let Ok(v) = serde_json::from_str::<serde_json::Value>(&v_json)
         {
             global_raw.insert(k, v);
@@ -283,6 +283,9 @@ async fn resolve_merged_public_options_with_overrides_in_conn_with_options(
         crate::field_hydrate::HydrationVisibility::OptionsPublicOnly,
     )
     .map_err(ApiError::internal)?;
+    if let Some(tokens_ov) = global_raw.get("_design_tokens_override") {
+        site_options.insert("_design_tokens_override".to_string(), tokens_ov.clone());
+    }
 
     let has_field_groups =
         crate::storage::content::table_exists_in_tx(conn, "content_field_groups").await?;

@@ -10,6 +10,8 @@ mod backup_restore_e2e;
 mod blueprint_apply;
 #[path = "ops/macos_jetsam_stress.rs"]
 mod macos_jetsam_stress;
+#[path = "ops/mcp_stdio.rs"]
+mod mcp_stdio;
 #[path = "ops/media_delete_quarantine.rs"]
 mod media_delete_quarantine;
 #[path = "ops/media_reconcile.rs"]

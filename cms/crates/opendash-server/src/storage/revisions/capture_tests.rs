@@ -60,6 +60,7 @@ async fn insert_test_user(db: &SqlitePool, username: &str, role: Role) -> Sessio
         },
         csrf_token: "csrf".to_owned(),
         token_hash: "tok".to_owned(),
+        auth_method: crate::auth::AuthMethod::CookieSession,
     }
 }
 

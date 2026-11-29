@@ -1,0 +1,91 @@
+use std::{
+    fs,
+    io::{BufRead, BufReader, Write},
+    process::{Command, Stdio},
+    time::{SystemTime, UNIX_EPOCH},
+};
+
+use serde_json::{Value, json};
+
+#[test]
+fn mcp_stdio_initialize_resources_and_local_tools() {
+    let nanos = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap()
+        .as_nanos();
+    let raw_root =
+        std::env::temp_dir().join(format!("opendash-mcp-test-{}-{nanos}", std::process::id()));
+    fs::create_dir_all(&raw_root).unwrap();
+    let site_root = fs::canonicalize(&raw_root).unwrap();
+
+    let mut child = Command::new(env!("CARGO_BIN_EXE_opendash"))
+        .arg("mcp")
+        .env("OPENDASH_SITE_ROOT", &site_root)
+        .env_remove("OPENDASH_TOKEN")
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .unwrap();
+
+    let mut stdin = child.stdin.take().unwrap();
+    let stdout = child.stdout.take().unwrap();
+    let mut reader = BufReader::new(stdout);
+
+    let requests = [
+        json!({ "jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {} }),
+        json!({ "jsonrpc": "2.0", "method": "notifications/initialized" }),
+        json!({ "jsonrpc": "2.0", "id": 2, "method": "tools/list" }),
+        json!({ "jsonrpc": "2.0", "id": 3, "method": "resources/list" }),
+        json!({ "jsonrpc": "2.0", "id": 4, "method": "resources/read", "params": { "uri": "opendash://docs/ai" } }),
+        json!({ "jsonrpc": "2.0", "id": 5, "method": "tools/call", "params": { "name": "schema_get", "arguments": { "kind": "blueprint" } } }),
+        json!({ "jsonrpc": "2.0", "id": 6, "method": "tools/call", "params": { "name": "theme_scaffold", "arguments": { "slug": "mcp-demo", "name": "MCP Demo" } } }),
+        json!({ "jsonrpc": "2.0", "id": 7, "method": "tools/call", "params": { "name": "theme_check", "arguments": { "path": site_root.join("themes/mcp-demo").to_string_lossy() } } }),
+        json!({ "jsonrpc": "2.0", "id": 8, "method": "tools/call", "params": { "name": "site_info", "arguments": {} } }),
+    ];
+
+    for req in &requests {
+        writeln!(stdin, "{}", serde_json::to_string(req).unwrap()).unwrap();
+    }
+    stdin.flush().unwrap();
+    drop(stdin);
+
+    let mut responses = Vec::new();
+    let mut line = String::new();
+    while reader.read_line(&mut line).unwrap() > 0 {
+        let parsed: Value = serde_json::from_str(line.trim()).unwrap();
+        responses.push(parsed);
+        line.clear();
+    }
+
+    let status = child.wait().unwrap();
+    assert!(status.success());
+    assert_eq!(responses.len(), 8); // 8 requests with id (notification produces no line)
+
+    assert_eq!(responses[0]["result"]["protocolVersion"], "2024-11-05");
+    assert_eq!(responses[1]["result"]["tools"].as_array().unwrap().len(), 9);
+    assert_eq!(
+        responses[2]["result"]["resources"]
+            .as_array()
+            .unwrap()
+            .len(),
+        5
+    );
+    assert!(
+        responses[3]["result"]["contents"][0]["text"]
+            .as_str()
+            .unwrap()
+            .contains("OpenDash CMS")
+    );
+    assert!(
+        responses[4]["result"]["content"][0]["text"]
+            .as_str()
+            .unwrap()
+            .contains("blueprint_version")
+    );
+    assert_eq!(responses[5]["result"]["isError"], false);
+    assert_eq!(responses[6]["result"]["isError"], false);
+    assert_eq!(responses[7]["result"]["isError"], true); // site_info without OPENDASH_TOKEN
+
+    let _ = fs::remove_dir_all(&site_root);
+}

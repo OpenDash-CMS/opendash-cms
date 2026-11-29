@@ -38,10 +38,7 @@ async fn get_ai_docs(
     let _admin = require_admin(&headers, &db).await?;
     Ok((
         StatusCode::OK,
-        [(
-            header::CONTENT_TYPE,
-            "text/markdown; charset=utf-8",
-        )],
+        [(header::CONTENT_TYPE, "text/markdown; charset=utf-8")],
         ai_docs_markdown(),
     ))
 }

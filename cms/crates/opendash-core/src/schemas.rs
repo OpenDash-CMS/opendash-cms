@@ -121,7 +121,7 @@ pub fn ai_docs_markdown() -> &'static str {
 - Bearer requests do NOT require `x-csrf-token` or browser `Origin` headers.
 
 ## 2. Folder-Based Themes (`themes/<slug>/`)
-- Minimum files: `theme.json` (`manifest_version: 1`), `templates/index.html`, `templates/single.html`.
+- Minimum files: `theme.json` (`manifest_version: 1`), `index.html`, `single.html`.
 - Templates use MiniJinja (`{% extends %}`, `{% include %}`, `{% macro %}`, `{{ ... | tojson }}`).
 - Declare `design_tokens` (`colors`, `fonts`, `radii`, `spacing`, `shadows`) in `theme.json`; OpenDash compiles them to `<style id="od-theme-tokens">:root { --od-<group>-<key>: ...; }</style>`.
 - Validate locally: `opendash --check-theme themes/<slug>`.

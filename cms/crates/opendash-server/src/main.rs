@@ -21,6 +21,7 @@ mod i18n_redirects;
 #[cfg(test)]
 mod i18n_revisions;
 mod l10n;
+mod mcp;
 mod media;
 mod media_lifecycle;
 mod media_video;

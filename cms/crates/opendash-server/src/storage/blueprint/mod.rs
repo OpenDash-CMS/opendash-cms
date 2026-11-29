@@ -50,12 +50,13 @@ pub async fn apply_blueprint(
     if let Some(slug) = &folder_slug_to_activate {
         let manifest_path = themes_root.join(slug).join("theme.json");
         if !manifest_path.is_file() {
-            return Err(BlueprintApplyError::Validation(vec![
-                BlueprintFieldError {
-                    path: "theme.activate".into(),
-                    message: format!("Theme folder '{slug}' not found at {}", manifest_path.display()),
-                },
-            ]));
+            return Err(BlueprintApplyError::Validation(vec![BlueprintFieldError {
+                path: "theme.activate".into(),
+                message: format!(
+                    "Theme folder '{slug}' not found at {}",
+                    manifest_path.display()
+                ),
+            }]));
         }
     }
 
@@ -124,12 +125,10 @@ pub async fn apply_blueprint(
                 warnings.push(format!("Theme activation outcome: {other:?}"));
             }
             Err(err) => {
-                return Err(BlueprintApplyError::Validation(vec![
-                    BlueprintFieldError {
-                        path: "theme.activate".into(),
-                        message: err.1.to_string(),
-                    },
-                ]));
+                return Err(BlueprintApplyError::Validation(vec![BlueprintFieldError {
+                    path: "theme.activate".into(),
+                    message: err.1.to_string(),
+                }]));
             }
         }
     }
@@ -168,11 +167,10 @@ pub async fn apply_blueprint(
             .await?;
         }
         if let Some(opts) = &theme.options {
-            let active_theme_id: Option<String> = sqlx::query_scalar(
-                "SELECT theme_id FROM theme_active_selection WHERE id = 1",
-            )
-            .fetch_optional(&mut *tx)
-            .await?;
+            let active_theme_id: Option<String> =
+                sqlx::query_scalar("SELECT theme_id FROM theme_active_selection WHERE id = 1")
+                    .fetch_optional(&mut *tx)
+                    .await?;
             if let Some(tid) = active_theme_id {
                 for (k, v) in opts {
                     let vj = serde_json::to_string(v)
@@ -285,7 +283,7 @@ pub async fn apply_blueprint(
         let content_mode = if entry.builder_blocks.is_some() {
             "builder"
         } else {
-            "fields"
+            "editor"
         };
         let tg = format!("bp-{}-{}", entry.content_type, entry.slug);
         let pub_at = if status == "published" {
@@ -321,13 +319,10 @@ pub async fn apply_blueprint(
             eid
         } else {
             let _ = pub_at;
-            sqlx::query_scalar(
+            let new_id: i64 = sqlx::query_scalar(
                 "INSERT INTO content_entries
-                    (content_type_key, locale, translation_group_id, slug, title, values_json, publication_status, content_mode, published_at)
-                 VALUES (
-                    ?, ?, ?, ?, ?, ?, ?, ?,
-                    CASE WHEN ? = 'published' THEN strftime('%Y-%m-%dT%H:%M:%fZ', 'now') ELSE NULL END
-                 )
+                    (content_type_key, locale, translation_group_id, slug, title, values_json, publication_status, content_mode)
+                 VALUES (?, ?, ?, ?, ?, ?, 'draft', ?)
                  RETURNING id",
             )
             .bind(&entry.content_type)
@@ -336,11 +331,21 @@ pub async fn apply_blueprint(
             .bind(&entry.slug)
             .bind(&entry.title)
             .bind(&fields_json)
-            .bind(status)
             .bind(content_mode)
-            .bind(status)
             .fetch_one(&mut *tx)
-            .await?
+            .await?;
+            if status == "published" {
+                sqlx::query(
+                    "UPDATE content_entries
+                     SET publication_status = 'published',
+                         published_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+                     WHERE id = ?",
+                )
+                .bind(new_id)
+                .execute(&mut *tx)
+                .await?;
+            }
+            new_id
         };
 
         if let Some(blocks) = &entry.builder_blocks {
@@ -392,11 +397,10 @@ pub async fn apply_blueprint(
         }
 
         if let Some(slot) = &menu.slot {
-            let active_theme_id: Option<String> = sqlx::query_scalar(
-                "SELECT theme_id FROM theme_active_selection WHERE id = 1",
-            )
-            .fetch_optional(&mut *tx)
-            .await?;
+            let active_theme_id: Option<String> =
+                sqlx::query_scalar("SELECT theme_id FROM theme_active_selection WHERE id = 1")
+                    .fetch_optional(&mut *tx)
+                    .await?;
             if let Some(tid) = active_theme_id {
                 sqlx::query(
                     "INSERT INTO site_menu_slot_assignments (theme_id, locale, slot_key, menu_id)
@@ -434,12 +438,10 @@ pub async fn apply_blueprint(
             .execute(&mut *tx)
             .await?;
         } else {
-            return Err(BlueprintApplyError::Validation(vec![
-                BlueprintFieldError {
-                    path: "reading.home_page_slug".into(),
-                    message: format!("Page with slug '{home_slug}' not found."),
-                },
-            ]));
+            return Err(BlueprintApplyError::Validation(vec![BlueprintFieldError {
+                path: "reading.home_page_slug".into(),
+                message: format!("Page with slug '{home_slug}' not found."),
+            }]));
         }
     }
 

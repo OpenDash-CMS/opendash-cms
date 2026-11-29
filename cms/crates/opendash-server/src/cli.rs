@@ -32,6 +32,7 @@ pub fn try_run_subcommand(args: &[OsString]) -> Option<i32> {
         "schema" => Some(run_schema_subcommand(&args[1..])),
         "docs" => Some(run_docs_subcommand(&args[1..])),
         "blueprint" => Some(run_blueprint_subcommand(&args[1..])),
+        "mcp" => Some(crate::mcp::run_mcp_stdio()),
         _ => None,
     }
 }
@@ -71,7 +72,11 @@ fn run_blueprint_subcommand(args: &[OsString]) -> i32 {
         );
         return 1;
     }
-    let Some(file_path) = args.get(1).and_then(|s| s.to_str()).filter(|s| !s.starts_with('-')) else {
+    let Some(file_path) = args
+        .get(1)
+        .and_then(|s| s.to_str())
+        .filter(|s| !s.starts_with('-'))
+    else {
         eprintln!("Error: blueprint JSON file path is required.");
         return 1;
     };
@@ -97,7 +102,10 @@ fn run_blueprint_subcommand(args: &[OsString]) -> i32 {
     let url = flag_value(args, "--url").or_else(|| std::env::var("OPENDASH_URL").ok());
     let token = flag_value(args, "--token").or_else(|| std::env::var("OPENDASH_TOKEN").ok());
 
-    let rt = match tokio::runtime::Builder::new_current_thread().enable_all().build() {
+    let rt = match tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()
+    {
         Ok(rt) => rt,
         Err(err) => {
             eprintln!("Runtime init failed: {err}");
@@ -159,7 +167,10 @@ fn run_blueprint_subcommand(args: &[OsString]) -> i32 {
         .await
         {
             Ok(report) => {
-                println!("{}", serde_json::to_string_pretty(&report).unwrap_or_default());
+                println!(
+                    "{}",
+                    serde_json::to_string_pretty(&report).unwrap_or_default()
+                );
                 0
             }
             Err(err) => {

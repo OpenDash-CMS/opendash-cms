@@ -66,6 +66,7 @@ fn theme_manifest() -> ThemeManifest {
         core_tailwind: true,
         recent_posts_limit: None,
         functions: None,
+        design_tokens: None,
     }
 }
 
