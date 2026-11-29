@@ -84,3 +84,5 @@ pub async fn check_db_ready(db: &SqlitePool) -> Result<(), sqlx::Error> {
     Ok(())
 }
 pub mod contact;
+
+pub mod media_pin_views;

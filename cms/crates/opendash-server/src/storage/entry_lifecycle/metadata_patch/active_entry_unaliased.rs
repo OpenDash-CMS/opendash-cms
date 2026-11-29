@@ -297,6 +297,9 @@ impl MetadataPatch {
             || self.publication_status.is_some()
             || self.published_at.is_some()
             || self.taxonomy.is_some()
+            || !self.taxonomies.is_empty()
+            || !self.parent_id.is_omitted()
+            || self.menu_order.is_some()
     }
 }
 

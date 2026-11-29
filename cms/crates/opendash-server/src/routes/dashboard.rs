@@ -14,8 +14,8 @@ pub async fn dashboard_get(
     headers: HeaderMap,
 ) -> ApiResult<Response> {
     // Editors intentionally see the same built-in entries as Admins per ADR-0004.
-    require_session(&headers, &db).await?;
-    let counts = dashboard::get_counts(&db).await?;
+    let actor = require_session(&headers, &db).await?;
+    let counts = dashboard::get_dashboard(&db, actor.user.role == crate::auth::Role::Admin).await?;
     Ok(([(header::CACHE_CONTROL, "no-store")], Json(counts)).into_response())
 }
 

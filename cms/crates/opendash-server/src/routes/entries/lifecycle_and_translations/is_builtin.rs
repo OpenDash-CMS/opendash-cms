@@ -175,10 +175,7 @@ pub fn parse_table_query(raw: Option<&str>) -> ApiResult<entry_table::EntryTable
             _ => return Err(ApiError::bad_request("Tham số bảng nội dung không hợp lệ.")),
         }
     }
-    if filter.taxonomy_key.is_some() != filter.term_id.is_some()
-        || (filter.taxonomy_key.is_some()
-            && (filter.category_id.is_some() || filter.tag_id.is_some()))
-    {
+    if filter.taxonomy_key.is_some() != filter.term_id.is_some() {
         return Err(ApiError::bad_request(
             "taxonomy_key/term_id thiếu cặp hoặc trộn aliases.",
         ));

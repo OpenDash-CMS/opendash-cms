@@ -32,13 +32,15 @@ pub struct MediaPagination {
     limit: Option<i64>,
     offset: Option<i64>,
     kind: Option<String>,
+    q: Option<String>,
+    sort: Option<String>,
 }
 
 pub async fn media_list(
     State(db): State<SqlitePool>,
     headers: HeaderMap,
     Query(pagination): Query<MediaPagination>,
-) -> ApiResult<Json<Vec<MediaAsset>>> {
+) -> ApiResult<Response> {
     require_session(&headers, &db).await?;
     let limit = pagination.limit.unwrap_or(50);
     let offset = pagination.offset.unwrap_or(0);
@@ -53,9 +55,20 @@ pub async fn media_list(
         Some("video") => Some("video"),
         Some(_) => return Err(ApiError::bad_request("Bộ lọc loại media không hợp lệ.")),
     };
-    Ok(Json(
-        media_storage::list_filtered(&db, kind, limit, offset).await?,
-    ))
+    let q = pagination.q.as_deref().unwrap_or("").trim();
+    let sort = pagination.sort.as_deref().unwrap_or("newest");
+    if q.chars().count() > 200 || !matches!(sort, "newest" | "oldest" | "largest" | "name") {
+        return Err(ApiError::bad_request("Invalid media search."));
+    }
+    let (items, total) = media_storage::search(&db, kind, q, sort, limit, offset).await?;
+    Ok((
+        [
+            ("x-total-count", total.to_string()),
+            ("cache-control", "private, no-store".into()),
+        ],
+        Json(items),
+    )
+        .into_response())
 }
 
 pub(super) fn display_filename(headers: &HeaderMap, extension: &str) -> String {

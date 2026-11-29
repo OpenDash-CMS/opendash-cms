@@ -353,6 +353,15 @@ pub struct MetadataPatch {
     pub published_at: Option<PublishedAtPatch>,
     #[serde(default, deserialize_with = "deserialize_non_null_option")]
     pub taxonomy: Option<MetadataTaxonomyPatch>,
+    #[serde(default)]
+    pub taxonomies: Vec<MetadataTaxonomyPatch>,
+    #[serde(
+        default,
+        deserialize_with = "opendash_core::content::deserialize_patch_field"
+    )]
+    pub parent_id: opendash_core::content::PatchField<i64>,
+    #[serde(default, deserialize_with = "deserialize_non_null_option")]
+    pub menu_order: Option<i32>,
 }
 
 /// Strictly parses ASCII `YYYY-MM-DDTHH:mm:ss` (mandatory seconds, no suffix/fraction),

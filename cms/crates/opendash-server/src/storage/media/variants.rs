@@ -78,6 +78,7 @@ pub fn build_details_from_parts(
         webp_srcset,
         fallback_srcset,
         etag,
+        pins: Vec::new(),
     }
 }
 
@@ -131,7 +132,11 @@ pub async fn find_details(
     } else {
         Vec::new()
     };
-    Ok(Some(build_details_from_parts(asset, &rows, admin_urls)))
+    let mut details = build_details_from_parts(asset, &rows, admin_urls);
+    if admin_urls {
+        details.pins = crate::storage::media_pin_views::media_pin_views(db, media_id).await?;
+    }
+    Ok(Some(details))
 }
 
 #[allow(dead_code)]
@@ -154,7 +159,7 @@ pub async fn find_many_details_for_ids(
     let mut assets = Vec::new();
     for chunk in unique.chunks(VARIANT_SQL_CHUNK) {
         let mut qb: QueryBuilder<Sqlite> = QueryBuilder::new(
-            "SELECT id, COALESCE(content_sha256, id) AS content_sha256, kind, filename, mime_type,
+            "SELECT id, COALESCE(content_sha256, id) AS content_sha256, kind, filename, title, alt_text, metadata_version, mime_type,
                     extension, byte_size, width, height, thumb_width, thumb_height, duration_ms,
                     video_codec, audio_codec, lifecycle_state, generation, version,
                     variants_ready_version, created_at, COALESCE(updated_at, created_at) AS updated_at
@@ -251,7 +256,7 @@ pub async fn list_images_for_regenerate(
     force: bool,
 ) -> ApiResult<Vec<MediaAsset>> {
     let mut qb: QueryBuilder<Sqlite> = QueryBuilder::new(
-        "SELECT id, COALESCE(content_sha256, id) AS content_sha256, kind, filename, mime_type,
+        "SELECT id, COALESCE(content_sha256, id) AS content_sha256, kind, filename, title, alt_text, metadata_version, mime_type,
                 extension, byte_size, width, height, thumb_width, thumb_height, duration_ms,
                 video_codec, audio_codec, lifecycle_state, generation, version,
                 variants_ready_version, created_at, COALESCE(updated_at, created_at) AS updated_at

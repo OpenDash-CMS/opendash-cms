@@ -7,3 +7,6 @@ mod upload_and_read;
 pub use regenerate::*;
 pub use replace::*;
 pub use upload_and_read::*;
+
+mod metadata;
+pub use metadata::*;

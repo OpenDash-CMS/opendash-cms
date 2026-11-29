@@ -1,5 +1,6 @@
 mod app;
 mod app_origin;
+mod app_setup;
 mod auth;
 mod backup;
 mod backup_archive;
