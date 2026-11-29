@@ -287,7 +287,7 @@ export const UnifiedFieldForm: React.FC<UnifiedFieldFormProps> = ({
               />
             );
           case 'richtext':
-            return <RichTextControl field={field} value={effectiveVal} disabled={isFieldDisabled} onChange={emitValue} />;
+            return <RichTextControl csrfToken={csrfToken} field={field} value={effectiveVal} disabled={isFieldDisabled} onChange={emitValue} />;
           case 'media':
             return (
               <MediaControl

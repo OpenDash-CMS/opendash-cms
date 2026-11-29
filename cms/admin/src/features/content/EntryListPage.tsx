@@ -36,7 +36,9 @@ import {
   type BulkActionSpec,
   type BulkResultItem,
 } from './bulkEntryActions.ts';
-import { QuickEditForm } from './QuickEditForm.tsx';
+import { QuickEditModal } from './QuickEditModal.tsx';
+import { EntrySiteDate } from './EntrySiteDate.tsx';
+import { EntryExtraActions } from './EntryExtraActions.tsx';
 import {
   buildHierarchicalDisplayRows,
   EntryListColumnCell,
@@ -130,6 +132,8 @@ export function EntryListPage({
     confirmation: PluginLifecycleConfirmationDto;
   } | null>(null);
   const [searchInput, setSearchInput] = useState(filters.q ?? '');
+  const searchTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => { if (searchTimer.current) clearTimeout(searchTimer.current); }, []);
   const [taxonomyChoice, setTaxonomyChoice] = useState(filters.taxonomy_key ?? '');
   const [selected, setSelected] = useState<Set<number>>(() => new Set());
   const [bulkBusy, setBulkBusy] = useState(false);
@@ -451,7 +455,7 @@ export function EntryListPage({
     if (!csrfToken || bulkBusyRef.current || !targetRows.length) return;
     if ((spec.kind === 'published' || spec.kind === 'draft') && !supportsDraftPublish) return;
     if (spec.kind === 'purge' && user.role !== 'admin') return;
-    const check = validateBulkSelection(targetRows);
+    const check = validateBulkSelection(targetRows, spec.kind === 'trash' || spec.kind === 'purge');
     if (!check.ok) {
       setBulkBlockMessage(check.message);
       return;
@@ -735,24 +739,18 @@ export function EntryListPage({
                 if (kind === 'category') {
                   updateFilter({
                     category_id: term.id,
-                    taxonomy_key: undefined,
-                    term_id: undefined,
                     include_descendants: false,
                   });
                 } else if (kind === 'tag') {
                   updateFilter({
                     tag_id: term.id,
-                    taxonomy_key: undefined,
-                    term_id: undefined,
-                    include_descendants: Boolean(filters.category_id && filters.include_descendants),
+                    include_descendants: Boolean((filters.category_id || filters.taxonomy_key) && filters.include_descendants),
                   });
                 } else {
                   setTaxonomyChoice(kind);
                   updateFilter({
                     taxonomy_key: kind,
                     term_id: term.id,
-                    category_id: undefined,
-                    tag_id: undefined,
                     include_descendants: false,
                   });
                 }
@@ -868,7 +866,7 @@ export function EntryListPage({
               <span>{__("Search title or slug")}</span>
               <input id={`entry-table-search-${typeKey}`} type="search" className={`${control} w-full`}
                 value={searchInput} maxLength={200} disabled={bulkBusy}
-                onChange={event => setSearchInput(event.target.value)}
+                onChange={event => { const q = event.target.value; setSearchInput(q); if (searchTimer.current) clearTimeout(searchTimer.current); searchTimer.current = setTimeout(() => { void updateFilter({ q: q.trim() || undefined }); }, 300); }}
                 placeholder={__("Enter keywords…")} />
             </label>
             <AdminButton type="submit" variant="secondary" disabled={bulkBusy}>{__("Search")}</AdminButton>
@@ -906,7 +904,6 @@ export function EntryListPage({
               onFocus={() => loadFilterOptions('category')}
               onChange={event => updateFilter({
                 category_id: event.target.value ? Number(event.target.value) : undefined,
-                taxonomy_key: undefined, term_id: undefined,
                 include_descendants: false,
               })}>
               <option value="">{_x("All categories", "feature.content")}</option>
@@ -923,10 +920,9 @@ export function EntryListPage({
               value={filters.tag_id ?? ''} disabled={bulkBusy}
               onFocus={() => loadFilterOptions('tag')}
               onChange={event => updateFilter({ tag_id: event.target.value ? Number(event.target.value) : undefined,
-                taxonomy_key: undefined, term_id: undefined,
                 // A tag is an AND filter, not a reset of the selected category
                 // subtree. Preserve descendants only when a category is active.
-                include_descendants: Boolean(filters.category_id && filters.include_descendants) })}>
+                include_descendants: Boolean((filters.category_id || filters.taxonomy_key) && filters.include_descendants) })}>
               <option value="">{_x("All tags", "feature.content")}</option>
               {filters.tag_id && !terms.byKind.tag?.some(term => term.id === filters.tag_id) &&
                 <option value={filters.tag_id}>{selectedOptionLabel('tag', filters.tag_id)}</option>}
@@ -942,7 +938,7 @@ export function EntryListPage({
               onChange={event => {
                 setTaxonomyChoice(event.target.value);
                 updateFilter({ taxonomy_key: undefined,
-                  term_id: undefined, category_id: undefined, tag_id: undefined, include_descendants: false });
+                  term_id: undefined, include_descendants: false });
               }}>
               <option value="">{__("All taxonomies")}</option>
               {customDefinitions.map(def => <option key={def.key} value={def.key}>{def.label}</option>)}
@@ -1305,6 +1301,7 @@ export function EntryListPage({
       })()}
 
       {providerNotice && <AdminAlert tone="info" data-testid="provider-action-result">{providerNotice}</AdminAlert>}
+      <EntryExtraActions typeKey={typeKey} csrfToken={csrfToken} isAdmin={user.role === 'admin'} trash={isTrashView} locale={filters.locale} rows={currentRows} onChanged={() => setRetry(value => value + 1)} onError={onApiError} />
       {quickEditNotice && <AdminAlert tone="success" data-testid="quick-edit-saved-notice">{quickEditNotice}</AdminAlert>}
       {!isTrashView && quickEditRowId !== null && !currentRows.some(r => r.id === quickEditRowId) && (() => {
         const detachedDraft = editorDraftStore.getQuickEdit(typeKey, quickEditRowId);
@@ -1677,15 +1674,13 @@ export function EntryListPage({
                     onRun={(col, entry) => void performProviderAction(col, entry)} />
                 </td>)}
                 <td className="whitespace-nowrap px-3 py-2.5 text-xs tabular-nums text-zinc-600">
-                  {isTrashView
-                    ? (row.trashed_at ? `${row.trashed_at.slice(0, 16).replace('T', ' ')} UTC` : '—')
-                    : `${row.updated_at.slice(0, 16).replace('T', ' ')} UTC`}
+                  <EntrySiteDate value={isTrashView ? row.trashed_at : row.updated_at} />
                 </td>
               </tr>
               {isQuickEditing && (
                 <tr data-testid={`quick-edit-row-${row.id}`} className="bg-zinc-50/70">
                   <td colSpan={totalCols} className="p-3">
-                    <QuickEditForm
+                    <QuickEditModal
                       typeKey={typeKey}
                       row={row}
                       schemaToken={data?.schema_token ?? ''}

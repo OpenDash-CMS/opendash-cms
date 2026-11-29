@@ -9,6 +9,8 @@ import type { EffectiveEditorConfigWithSettings } from '../../api/content.ts';
 export type DraftStatus = 'active' | 'quarantined';
 
 export interface QuickEditOriginalMetadata {
+  parent_id?: number | null;
+  menu_order?: number;
   title: string;
   slug: string;
   publication_status: 'draft' | 'published';
@@ -32,6 +34,9 @@ export interface QuickEditDraftPatch {
   published_at_local?: string;
   timezone?: string;
   taxonomy?: QuickEditTaxonomyDraft;
+  taxonomies?: QuickEditTaxonomyDraft[];
+  parent_id?: number | null;
+  menu_order?: number;
 }
 
 /**
@@ -60,7 +65,7 @@ export function isQuickEditPatchDirty(patch: QuickEditDraftPatch): boolean {
     patch.slug !== undefined ||
     patch.publication_status !== undefined ||
     patch.published_at_local !== undefined ||
-    patch.taxonomy !== undefined
+    patch.taxonomy !== undefined || patch.taxonomies !== undefined || patch.parent_id !== undefined || patch.menu_order !== undefined
   );
 }
 

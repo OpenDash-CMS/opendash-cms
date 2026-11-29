@@ -37,10 +37,16 @@ function serializeChildNodes(node: Node, insideBlock: boolean): string {
   if (node.nodeType !== Node.ELEMENT_NODE) return '';
   const el = node as HTMLElement;
   const tag = el.tagName.toLowerCase();
-  if (tag === 'br') return '<br>';
-  if (tag === 'script' || tag === 'style') return '';
+  if (tag === 'br' || tag === 'hr') return `<${tag}>`;
+  if (tag === 'img') {
+    const source = el.getAttribute('src') ?? '';
+    const match = source.match(/^\/(?:api\/admin\/)?media\/([a-f0-9]{64})(?:\/(?:file|thumbnail))?$/);
+    if (!match || (el.hasAttribute('data-od-media-id') && el.getAttribute('data-od-media-id') !== match[1])) return '';
+    return `<img src="/media/${match[1]}/file" data-od-media-id="${match[1]}" alt="${escapeText((el.getAttribute('alt') ?? '').slice(0, 300))}">`;
+  }
+  if (['script', 'style', 'iframe', 'object', 'svg', 'math', 'template'].includes(tag)) return '';
 
-  const mapped = tag === 'b' ? 'strong' : tag === 'i' ? 'em' : tag;
+  const mapped = tag === 'b' ? 'strong' : tag === 'i' ? 'em' : tag === 'strike' ? 's' : tag;
   const isBlockTag = mapped === 'p' || mapped === 'blockquote' || mapped === 'ul' || mapped === 'ol' || mapped === 'li';
   const inner = Array.from(el.childNodes)
     .map(child => serializeChildNodes(child, insideBlock || isBlockTag))
@@ -56,7 +62,7 @@ function serializeChildNodes(node: Node, insideBlock: boolean): string {
     if (!isSafeLinkHref(href)) return inner;
     return `<a href="${escapeText(href.trim())}" rel="noopener noreferrer">${inner}</a>`;
   }
-  if (['strong', 'em', 'u', 'p', 'ul', 'ol', 'li', 'blockquote'].includes(mapped)) {
+  if (['strong', 'em', 'u', 'p', 'ul', 'ol', 'li', 'blockquote', 'h2', 'h3', 'h4', 's', 'del', 'code', 'pre', 'table', 'thead', 'tbody', 'tr', 'th', 'td'].includes(mapped)) {
     if ((mapped === 'p' || mapped === 'blockquote') && !inner.trim()) return '';
     return `<${mapped}>${inner}</${mapped}>`;
   }
@@ -79,7 +85,7 @@ export function serializeCleanRichHtml(root: HTMLElement): string {
     }
     if (child.nodeType !== Node.ELEMENT_NODE) continue;
     const tag = (child as HTMLElement).tagName.toLowerCase();
-    if (['p', 'div', 'ul', 'ol', 'blockquote'].includes(tag)) {
+    if (['p', 'div', 'ul', 'ol', 'blockquote', 'h2', 'h3', 'h4', 'pre', 'table', 'hr'].includes(tag)) {
       flushInline();
       const serialized = serializeChildNodes(child, false);
       if (serialized) parts.push(serialized);
@@ -89,6 +95,13 @@ export function serializeCleanRichHtml(root: HTMLElement): string {
   }
   flushInline();
   return parts.join('');
+}
+
+export function sanitizeRichHtmlForVisual(value: string): string {
+  const root = document.createElement('div');
+  const parsed = new DOMParser().parseFromString(value, 'text/html');
+  root.append(...Array.from(parsed.body.childNodes));
+  return serializeCleanRichHtml(root).replaceAll('src="/media/', 'src="/api/admin/media/');
 }
 
 export function stripRichHtmlToPreview(html: string): string {
@@ -128,7 +141,7 @@ export function StudioRichTextLightbox({
     const el = editorRef.current;
     if (!el) return;
     if (window.document.activeElement !== el) {
-      el.innerHTML = value || '<p></p>';
+      el.innerHTML = sanitizeRichHtmlForVisual(value) || '<p></p>';
     }
   }, [open, mode, value]);
 

@@ -1,3 +1,4 @@
+import { EntrySeoPanel } from './EntrySeoPanel.tsx';
 import { __, _x, useI18n } from '../../i18n/index.tsx';
 import React, { useState } from 'react';
 import type {
@@ -18,6 +19,7 @@ export interface PanelRegionRendererProps {
   slug: string;
   publicationStatus: 'draft' | 'published';
   customPath: string;
+  seoCanonical?: string;
   seoTitle: string;
   seoDescription: string;
   seoOgImageId: string;
@@ -61,7 +63,7 @@ export interface PanelRegionRendererProps {
   onPickMedia: (fieldKey: string, kind: 'image' | 'gallery') => void;
   onFieldClear: (key: string) => void;
   onCustomPathChange: (path: string) => void;
-  onSeoChange: (patch: { title?: string; description?: string; og_image_id?: string; noindex?: boolean }) => void;
+  onSeoChange: (patch: { title?: string; description?: string; og_image_id?: string; canonical_url?: string; noindex?: boolean }) => void;
   onRunAction: (pluginId: string, actionId: string, panelId: string) => void;
   onSave: (intent?: 'draft' | 'published') => void;
   onDelete?: () => void;
@@ -84,7 +86,7 @@ export const PanelRegionRenderer: React.FC<PanelRegionRendererProps> = ({
   slug,
   publicationStatus,
   customPath,
-  seoTitle,
+  seoCanonical = '', seoTitle,
   seoDescription,
   seoOgImageId,
   seoNoindex,
@@ -354,45 +356,7 @@ export const PanelRegionRenderer: React.FC<PanelRegionRendererProps> = ({
             <p className="text-xs text-slate-500">{__("Excerpt field is not enabled.")}</p>
           );
         case 'seo':
-          return (
-            <div className="space-y-3">
-              <label className="block text-xs font-medium text-slate-700">
-                {__("SEO title")}
-                <input
-                  type="text"
-                  className="mt-1 w-full rounded border border-slate-300 px-2.5 py-1.5 text-sm"
-                  value={seoTitle}
-                  onChange={e => onSeoChange({ title: e.target.value })}
-                />
-              </label>
-              <label className="block text-xs font-medium text-slate-700">
-                {__("SEO description")}
-                <textarea
-                  rows={2}
-                  className="mt-1 w-full rounded border border-slate-300 px-2.5 py-1.5 text-sm"
-                  value={seoDescription}
-                  onChange={e => onSeoChange({ description: e.target.value })}
-                />
-              </label>
-              <label className="block text-xs font-medium text-slate-700">
-                {__("OG image ID")}
-                <input
-                  type="text"
-                  className="mt-1 w-full rounded border border-slate-300 px-2.5 py-1.5 text-sm"
-                  value={seoOgImageId}
-                  onChange={e => onSeoChange({ og_image_id: e.target.value })}
-                />
-              </label>
-              <label className="inline-flex items-center gap-2 text-xs text-slate-700">
-                <input
-                  type="checkbox"
-                  checked={seoNoindex}
-                  onChange={e => onSeoChange({ noindex: e.target.checked })}
-                />
-                {__("Prevent indexing (noindex)")}
-              </label>
-            </div>
-          );
+          return <EntrySeoPanel title={seoTitle} description={seoDescription} image={seoOgImageId} canonical={seoCanonical} noindex={seoNoindex} csrfToken={csrfToken} onChange={onSeoChange} onError={onApiError} />;
         case 'publish_box':
           return (
             <PublishBoxPanel

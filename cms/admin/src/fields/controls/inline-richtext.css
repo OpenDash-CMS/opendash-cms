@@ -1,0 +1,10 @@
+[data-testid="inline-richtext-editor"] [contenteditable] h2 { font-size: 1.5rem; font-weight: 700; margin: 1rem 0 .5rem; }
+[data-testid="inline-richtext-editor"] [contenteditable] h3 { font-size: 1.25rem; font-weight: 700; margin: .8rem 0 .4rem; }
+[data-testid="inline-richtext-editor"] [contenteditable] h4 { font-size: 1.1rem; font-weight: 600; margin: .6rem 0 .3rem; }
+[data-testid="inline-richtext-editor"] [contenteditable] p { margin: .5rem 0; }
+[data-testid="inline-richtext-editor"] [contenteditable] ul { list-style: disc; padding-left: 1.5rem; }
+[data-testid="inline-richtext-editor"] [contenteditable] ol { list-style: decimal; padding-left: 1.5rem; }
+[data-testid="inline-richtext-editor"] [contenteditable] blockquote { border-left: 3px solid #d4d4d8; padding-left: 1rem; color: #52525b; }
+[data-testid="inline-richtext-editor"] [contenteditable] pre { white-space: pre-wrap; background: #f4f4f5; padding: .75rem; }
+[data-testid="inline-richtext-editor"] [contenteditable] code { font-family: monospace; background: #f4f4f5; }
+[data-testid="inline-richtext-editor"] [contenteditable] a { text-decoration: underline; color: var(--od-accent, #2563eb); }
