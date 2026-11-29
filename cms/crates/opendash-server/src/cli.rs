@@ -31,6 +31,7 @@ pub fn try_run_subcommand(args: &[OsString]) -> Option<i32> {
         "token" => Some(run_token_subcommand(&args[1..])),
         "schema" => Some(run_schema_subcommand(&args[1..])),
         "docs" => Some(run_docs_subcommand(&args[1..])),
+        "blueprint" => Some(run_blueprint_subcommand(&args[1..])),
         _ => None,
     }
 }
@@ -60,6 +61,113 @@ fn run_docs_subcommand(args: &[OsString]) -> i32 {
     }
     print!("{}", opendash_core::schemas::ai_docs_markdown());
     0
+}
+
+fn run_blueprint_subcommand(args: &[OsString]) -> i32 {
+    let sub = args.first().and_then(|s| s.to_str()).unwrap_or("");
+    if sub != "apply" {
+        eprintln!(
+            "Usage: opendash blueprint apply <file.json> [--dry-run] [--mode upsert|create_only] [--url <url>] [--token <token>] [--json]"
+        );
+        return 1;
+    }
+    let Some(file_path) = args.get(1).and_then(|s| s.to_str()).filter(|s| !s.starts_with('-')) else {
+        eprintln!("Error: blueprint JSON file path is required.");
+        return 1;
+    };
+    let raw = match std::fs::read_to_string(file_path) {
+        Ok(s) => s,
+        Err(err) => {
+            eprintln!("Failed to read {file_path}: {err}");
+            return 1;
+        }
+    };
+    let blueprint: opendash_core::blueprint::SiteBlueprintV1 = match serde_json::from_str(&raw) {
+        Ok(b) => b,
+        Err(err) => {
+            eprintln!("Invalid blueprint JSON: {err}");
+            return 1;
+        }
+    };
+    let dry_run = has_flag(args, "--dry-run");
+    let mode = match flag_value(args, "--mode").as_deref() {
+        Some("create_only") => opendash_core::blueprint::BlueprintApplyMode::CreateOnly,
+        _ => opendash_core::blueprint::BlueprintApplyMode::Upsert,
+    };
+    let url = flag_value(args, "--url").or_else(|| std::env::var("OPENDASH_URL").ok());
+    let token = flag_value(args, "--token").or_else(|| std::env::var("OPENDASH_TOKEN").ok());
+
+    let rt = match tokio::runtime::Builder::new_current_thread().enable_all().build() {
+        Ok(rt) => rt,
+        Err(err) => {
+            eprintln!("Runtime init failed: {err}");
+            return 1;
+        }
+    };
+
+    rt.block_on(async move {
+        if let (Some(base_url), Some(pat)) = (url, token) {
+            let mode_str = match mode {
+                opendash_core::blueprint::BlueprintApplyMode::Upsert => "upsert",
+                opendash_core::blueprint::BlueprintApplyMode::CreateOnly => "create_only",
+            };
+            let endpoint = format!(
+                "{}/api/admin/blueprint/apply?dry_run={dry_run}&mode={mode_str}",
+                base_url.trim_end_matches('/')
+            );
+            let resp = reqwest::Client::new()
+                .post(&endpoint)
+                .bearer_auth(&pat)
+                .json(&blueprint)
+                .send()
+                .await;
+            return match resp {
+                Ok(r) => {
+                    let ok = r.status().is_success();
+                    let body = r.text().await.unwrap_or_default();
+                    println!("{body}");
+                    if ok { 0 } else { 1 }
+                }
+                Err(err) => {
+                    eprintln!("HTTP error: {err}");
+                    1
+                }
+            };
+        }
+
+        let paths = match SitePaths::from_env() {
+            Ok(p) => p,
+            Err(err) => {
+                eprintln!("SitePaths error: {err}");
+                return 1;
+            }
+        };
+        let db = match init_db(paths.db_path()).await {
+            Ok(pool) => pool,
+            Err(err) => {
+                eprintln!("Database init failed: {err}");
+                return 1;
+            }
+        };
+        match crate::storage::blueprint::apply_blueprint(
+            &db,
+            &paths.themes_dir(),
+            &blueprint,
+            mode,
+            dry_run,
+        )
+        .await
+        {
+            Ok(report) => {
+                println!("{}", serde_json::to_string_pretty(&report).unwrap_or_default());
+                0
+            }
+            Err(err) => {
+                eprintln!("Blueprint apply failed: {err:?}");
+                1
+            }
+        }
+    })
 }
 
 fn run_token_subcommand(args: &[OsString]) -> i32 {

@@ -1,6 +1,7 @@
 pub mod admin_extensions;
 pub mod backup;
 pub mod block_schema;
+pub mod blueprint;
 pub mod builder;
 pub mod builder_blocks;
 pub mod contact;

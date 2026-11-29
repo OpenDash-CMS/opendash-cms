@@ -6,6 +6,8 @@ mod backup_admin_jobs;
 mod backup_codec;
 #[path = "ops/backup_restore_e2e.rs"]
 mod backup_restore_e2e;
+#[path = "ops/blueprint_apply.rs"]
+mod blueprint_apply;
 #[path = "ops/macos_jetsam_stress.rs"]
 mod macos_jetsam_stress;
 #[path = "ops/media_delete_quarantine.rs"]

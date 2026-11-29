@@ -328,6 +328,7 @@ pub fn build_router_with_telemetry(
         .merge(crate::routes::l10n::router())
         .merge(crate::routes::auth_tokens::router())
         .merge(crate::routes::operations::ai_docs_router())
+        .merge(crate::routes::operations::blueprint_router())
         .route("/api/admin/settings/timezones", get(timezones_get))
         .route(
             "/api/admin/settings/permalinks",
