@@ -1,6 +1,6 @@
 # Open-by-Default Theme Engine, Folder Themes, Structured Diagnostics & P0 DX Fixes (Phase 1)
 
-- **Status:** Approved
+- **Status:** Implemented
 - **Author:** Orion / Elephant
 - **Approved By:** Owner
 - **Approval Evidence:** Owner chat approval 2026-11-28 ("duyệt phase 1")
