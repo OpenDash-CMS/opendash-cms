@@ -4,7 +4,7 @@
 
 `cms/sdk/` contains the official AssemblyScript guest SDK for OpenDash CMS plugins targeting the Wasmi host ABI v1.1 (`opendash_v1`), `PluginEnvelopeV2`, and all 19 Host Ops defined in [PLUGIN_ABI.md](../../docs/contracts/PLUGIN_ABI.md). All v1 helpers (`getInput`, `setOutput`, `hostCall`, `kvGet`, `kvSet`, `httpRequest`, `escapeJsonString`, `stringifyValue`) remain backwards-compatible so legacy v1 plugins such as [`sample-plugin`](../examples/plugins/sample-plugin/README.md) compile and run unchanged.
 
-`cms/sdk/` does not have its own `package.json`; AssemblyScript (`assemblyscript = "=0.27.34"`) and `assemblyscript-json` (`1.1.0`) are pinned in [`../examples/plugins/sample-plugin/package.json`](../examples/plugins/sample-plugin/package.json). (Rust-authored plugins use the sibling workspace crate [`opendash-plugin-sdk`](../crates/opendash-plugin-sdk/src/abi.rs) implementing the same `opendash_v1` wire protocol.)
+`cms/sdk/` does not have its own `package.json`; for standalone npm distribution, TypeScript definitions (`opendash.d.ts`), the offline Node.js test harness (`createTestHost`), and `@opendash/sdk/as/opendash`, see [`cms/packages/opendash-sdk/`](../packages/opendash-sdk/README.md). AssemblyScript (`assemblyscript = "=0.27.34"`) and `assemblyscript-json` (`1.1.0`) are pinned in [`../examples/plugins/sample-plugin/package.json`](../examples/plugins/sample-plugin/package.json). (Rust-authored plugins use the sibling workspace crate [`opendash-plugin-sdk`](../crates/opendash-plugin-sdk/src/abi.rs) implementing the same `opendash_v1` wire protocol.)
 
 ## Interface
 
