@@ -47,6 +47,7 @@ export const DEFAULT_PRESENTATION: FieldGroupPresentation = {
 
 export function snakeKeyFromLabel(raw: string): string {
   const clean = raw
+    .replace(/[\u0111\u0110]/g, 'd')
     .toLowerCase()
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
@@ -60,8 +61,8 @@ export function uniqueFieldKey(baseKey: string, siblings: readonly FieldSpec[]):
   const existing = new Set(siblings.map(f => f.key));
   if (!existing.has(baseKey)) return baseKey;
   let idx = 2;
-  while (existing.has(`${baseKey}_${idx}`)) idx += 1;
-  return `${baseKey}_${idx}`.slice(0, 64);
+  while (existing.has(`${baseKey.slice(0, 64 - String(idx).length - 1)}_${idx}`)) idx += 1;
+  return `${baseKey.slice(0, 64 - String(idx).length - 1)}_${idx}`;
 }
 
 export function createBlankFieldSpec(

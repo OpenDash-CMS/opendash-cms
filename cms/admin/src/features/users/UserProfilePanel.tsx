@@ -12,6 +12,7 @@ import {
 type ProfileTabId = 'account' | 'password';
 
 interface UserProfilePanelProps {
+  onDirtyChange?: (dirty: boolean) => void;
   csrfToken: string | null;
   onApiError: (error: unknown, fallback: string) => void;
   onProfileUpdated?: (profile: UserProfile) => void;
@@ -23,10 +24,11 @@ const INPUT_CLASS =
 
 export const UserProfilePanel: React.FC<UserProfilePanelProps> = ({
   csrfToken,
-  onApiError,
+  onDirtyChange, onApiError,
   onProfileUpdated,
 }) => {
   const { __ } = useI18n();
+  const [retry, setRetry] = useState(0);
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [username, setUsername] = useState('');
   const [currentPassword, setCurrentPassword] = useState('');
@@ -36,6 +38,10 @@ export const UserProfilePanel: React.FC<UserProfilePanelProps> = ({
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<ProfileTabId>('account');
 
+  const formDirty = Boolean(profile && (username !== profile.username || currentPassword || newPassword));
+  useEffect(() => { onDirtyChange?.(formDirty); }, [formDirty, onDirtyChange]);
+  useEffect(() => () => onDirtyChange?.(false), [onDirtyChange]);
+
   useEffect(() => {
     let active = true;
     getProfile()
@@ -44,11 +50,11 @@ export const UserProfilePanel: React.FC<UserProfilePanelProps> = ({
         setProfile(data);
         setUsername(data.username);
       })
-      .catch(err => onApiError(err, __("Could not load your profile.")));
+      .catch(err => { if (active) setErrorMsg(__("Could not load your profile.")); onApiError(err, __("Could not load your profile.")); });
     return () => {
       active = false;
     };
-  }, [onApiError]);
+  }, [retry]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -90,6 +96,7 @@ export const UserProfilePanel: React.FC<UserProfilePanelProps> = ({
     }
   };
 
+  if (!profile && errorMsg) return <AdminAlert tone="error">{errorMsg}<AdminButton onClick={() => { setErrorMsg(null); setRetry(v => v + 1); }}>{__("Retry")}</AdminButton></AdminAlert>;
   if (!profile) {
     return <p className="text-sm text-zinc-500">{__("Loading profile...")}</p>;
   }

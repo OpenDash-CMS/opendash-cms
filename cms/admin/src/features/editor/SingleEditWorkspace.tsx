@@ -1,3 +1,4 @@
+import { useAdminConfirm } from '../../components/AdminConfirmProvider.tsx';
 import { __, useI18n } from '../../i18n/index.tsx';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -23,6 +24,7 @@ import { EMPTY_ADMIN_LOCALE_STATE, type AdminLocaleState } from '../../api/local
 import type { AuthUser, PluginLifecycleConfirmation as PluginLifecycleConfirmationDto } from '../../types.ts';
 import type { ContentEntryRecord, ContentFieldValue, TranslationLinkSummary } from '../content/types.ts';
 import { editorDraftStore, diffEditorPayload, type EditorDraftPayload } from './EditorDraftStore.ts';
+import { slugFromTitle } from './singleEditHelpers.ts';
 import { PanelRegionRenderer } from './PanelRegionRenderer.tsx';
 import { SingleEditBuilderPromptDialog } from './SingleEditBuilderPromptDialog.tsx';
 import { SingleEditTranslationsPanel } from './SingleEditTranslationsPanel.tsx';
@@ -68,17 +70,6 @@ interface SingleEditWorkspaceProps {
   onNavigateHash: (hash: string) => void;
 }
 
-function slugFromTitle(title: string): string {
-  const s = title
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '')
-    .slice(0, 64);
-  return s && /^[a-z]/.test(s) ? s : `item-${Date.now().toString(36).slice(-4)}`;
-}
-
 export const SingleEditWorkspace: React.FC<SingleEditWorkspaceProps> = ({
   typeKey,
   mode,
@@ -95,6 +86,7 @@ export const SingleEditWorkspace: React.FC<SingleEditWorkspaceProps> = ({
   onDirtyChange,
   onNavigateHash,
 }) => {
+  const confirmActionMessage = useAdminConfirm();
   useI18n();
   const siteTimezone = useSiteTimezone();
   const defaultLocaleCode = localeState.defaultLocale?.code ?? '';
@@ -151,6 +143,7 @@ export const SingleEditWorkspace: React.FC<SingleEditWorkspaceProps> = ({
   const [saving, setSaving] = useState(false);
   const saveInFlightRef = useRef(false);
   const [dirty, setDirty] = useState(false);
+  const [listDirty, setListDirty] = useState(false);
   const [editRevision, setEditRevision] = useState(0);
   const [hasLocalRestoredDraft, setHasLocalRestoredDraft] = useState(false);
   const [statusNote, setStatusNote] = useState<string | null>(null);
@@ -251,6 +244,8 @@ export const SingleEditWorkspace: React.FC<SingleEditWorkspaceProps> = ({
 
   const applyPayload = (payload: EditorDraftPayload) => {
     setTitle(payload.title);
+    setCustomCreatedAt(payload.custom_created_at ?? null);
+    setCustomUpdatedAt(payload.custom_updated_at ?? null);
     setSlug(payload.slug);
     setPublicationStatus(payload.publication_status);
     setValues(payload.values);
@@ -351,8 +346,12 @@ export const SingleEditWorkspace: React.FC<SingleEditWorkspaceProps> = ({
   });
 
   useEffect(() => {
-    onDirtyChange(dirty);
-  }, [dirty, onDirtyChange]);
+    if (mode !== 'list') setListDirty(false);
+  }, [mode, typeKey]);
+
+  useEffect(() => {
+    onDirtyChange(mode === 'list' ? listDirty : dirty);
+  }, [mode, listDirty, dirty, onDirtyChange]);
 
   useEffect(() => {
     setConfirmedPublicLink(null);
@@ -738,7 +737,7 @@ export const SingleEditWorkspace: React.FC<SingleEditWorkspaceProps> = ({
         (res.entry as typeof res.entry & { custom_template_key?: string | null }).custom_template_key ?? null;
       const savedSelection = typeKey === 'page' ? pageLayoutKey : customTemplateKey;
       const saved: EditorDraftPayload = {
-        ...snapshot,
+        ...snapshot, custom_created_at: null, custom_updated_at: null,
         id: res.entry.id, version: res.entry.version, title: res.entry.title, slug: res.entry.slug,
         slug_touched: true, locale: res.entry.locale, publication_status: res.entry.publication_status,
         content_mode: res.entry.content_mode,
@@ -789,6 +788,9 @@ export const SingleEditWorkspace: React.FC<SingleEditWorkspaceProps> = ({
             ? res.entry.publication_status : draftRef.current.publication_status,
           content_mode: draftRef.current.content_mode === snapshot.content_mode
             ? saved.content_mode : draftRef.current.content_mode };
+        remaining.custom_created_at = draftRef.current.custom_created_at !== snapshot.custom_created_at ? draftRef.current.custom_created_at : null;
+        remaining.custom_updated_at = draftRef.current.custom_updated_at !== snapshot.custom_updated_at ? draftRef.current.custom_updated_at : null;
+        setCustomCreatedAt(remaining.custom_created_at ?? null); setCustomUpdatedAt(remaining.custom_updated_at ?? null);
         draftRef.current = remaining;
         const changed = diffEditorPayload(saved, remaining);
         const newKey = editorDraftStore.makeDraftKey(typeKey, res.entry.id);
@@ -891,7 +893,7 @@ export const SingleEditWorkspace: React.FC<SingleEditWorkspaceProps> = ({
     if (!isActive || !user) return null;
     return <EntryListPage typeKey={typeKey} user={user} siteInstanceId={siteInstanceId}
       authGeneration={authGeneration} csrfToken={csrfToken} routeHash={routeHash ?? listHashPrefix}
-      localeState={localeState} onApiError={onApiError} onNavigateHash={onNavigateHash} />;
+      localeState={localeState} onApiError={onApiError} onDirtyChange={setListDirty} onNavigateHash={onNavigateHash} />;
   }
 
   if (!config) {
@@ -1015,7 +1017,7 @@ export const SingleEditWorkspace: React.FC<SingleEditWorkspaceProps> = ({
   const handleDelete = async () => {
     const version = baselineRef.current?.version;
     if (entryId === null || version === null || version === undefined || !csrfToken || saving) return;
-    if (!window.confirm(__("Move this entry to Trash? You can restore it later from Trash."))) return;
+    if (!(await confirmActionMessage(__("Move this entry to Trash? You can restore it later from Trash.")))) return;
     revisions.abortAndClearInflight();
     setSaving(true);
     try {
@@ -1138,12 +1140,10 @@ export const SingleEditWorkspace: React.FC<SingleEditWorkspaceProps> = ({
         createdAt={customCreatedAt ?? entryTimestamps?.createdAt ?? null}
         updatedAt={customUpdatedAt ?? entryTimestamps?.updatedAt ?? null}
         onCreatedAtChange={val => {
-          setCustomCreatedAt(val);
-          setDirty(true);
+          setCustomCreatedAt(val); persistDraftPatch({ custom_created_at: val });
         }}
         onUpdatedAtChange={val => {
-          setCustomUpdatedAt(val);
-          setDirty(true);
+          setCustomUpdatedAt(val); persistDraftPatch({ custom_updated_at: val });
         }}
         revisionsControlNode={
           mode === 'edit' && entryId !== null && !isPattern ? (

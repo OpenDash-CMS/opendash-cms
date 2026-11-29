@@ -1,3 +1,5 @@
+import { evaluateConditions } from '../../fields/conditions.ts';
+import { useAdminConfirm } from '../../components/AdminConfirmProvider.tsx';
 import React, { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { ApiClientError } from '../../api/client.ts';
 import type { AdminLocaleState } from '../../api/locales.ts';
@@ -59,6 +61,7 @@ export const CustomOptionsPageView: React.FC<CustomOptionsPageViewProps> = ({
   onDirtyChange,
   onNavigateHash,
 }) => {
+  const confirmActionMessage = useAdminConfirm();
   const siteTimezone = useSiteTimezone();
   const [selectedLocale, setSelectedLocale] = useState<string>(localeState.defaultLocale?.code ?? '');
   const [snapshot, setSnapshot] = useState<OptionsPageValuesSnapshot | null>(null);
@@ -201,6 +204,11 @@ export const CustomOptionsPageView: React.FC<CustomOptionsPageViewProps> = ({
       return;
     }
 
+    const missing = snapshot.groups.flatMap(group => group.fields).find(spec =>
+      spec.required && evaluateConditions(spec.conditions, snapshot.groups.flatMap(group => group.fields), draft, snapshot.groups.flatMap(group => group.fields), draft) && !isUiOnlyFieldType(spec.type) && !new Set(snapshot.groups.flatMap(group => group.read_only_keys)).has(spec.key)
+      && (snapshot.is_default_locale || spec.translatable)
+      && (draft[spec.key] == null || draft[spec.key] === '' || (Array.isArray(draft[spec.key]) && !(draft[spec.key] as unknown[]).length)));
+    if (missing) { setError(__("{{field}} is required.", { field: missing.label })); return; }
     setSaving(true);
     setError('');
     setNotice('');
@@ -296,9 +304,9 @@ export const CustomOptionsPageView: React.FC<CustomOptionsPageViewProps> = ({
       <LocaleTabs
         localeState={localeState}
         activeLocale={activeLocale}
-        onSelectLocale={nextLoc => {
+        onSelectLocale={async nextLoc => {
           if (nextLoc === activeLocale) return;
-          if (dirty && !window.confirm(__("Switch language and discard unsaved changes in this tab?"))) return;
+          if (dirty && !(await confirmActionMessage(__("Switch language and discard unsaved changes in this tab?")))) return;
           setSelectedLocale(nextLoc);
         }}
         testId="options-page-locale-tabs"
@@ -373,7 +381,7 @@ export const CustomOptionsPageView: React.FC<CustomOptionsPageViewProps> = ({
                       <UnifiedFieldForm
                         fields={grp.fields}
                         context="options"
-                        layoutMode={grp.presentation.label_placement === 'left' ? 'grid' : 'grid'}
+                        layoutMode="grid" labelPlacement={grp.presentation.label_placement}
                         values={draft}
                         savedValues={baseline}
                         readOnlyKeys={readOnly}

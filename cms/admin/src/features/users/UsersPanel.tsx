@@ -1,3 +1,4 @@
+import { useAdminConfirm } from '../../components/AdminConfirmProvider.tsx';
 import { __, _x, useI18n } from '../../i18n/index.tsx';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
@@ -10,6 +11,7 @@ import { ApiTokensPanel } from './ApiTokensPanel.tsx';
 
 interface UsersPanelProps {
   mode?: 'list' | 'new';
+  onDirtyChange?: (dirty: boolean) => void;
   csrfToken: string | null;
   currentUserId: number | null;
   onApiError: (error: unknown, fallback: string) => void;
@@ -22,8 +24,9 @@ const fieldClass =
   'focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-od-accent disabled:opacity-50';
 
 export const UsersPanel: React.FC<UsersPanelProps> = ({
-  mode = 'list', csrfToken, currentUserId, onApiError, onOwnAccountChanged,
+  mode = 'list', csrfToken, currentUserId, onDirtyChange, onApiError, onOwnAccountChanged,
 }) => {
+  const confirmActionMessage = useAdminConfirm();
   const { __, _x, _n } = useI18n();
   const [users, setUsers] = useState<UserSummary[]>([]);
   const [total, setTotal] = useState(0);
@@ -43,6 +46,10 @@ export const UsersPanel: React.FC<UsersPanelProps> = ({
   const refreshSeq = useRef(0);
   const editInputRef = useRef<HTMLInputElement>(null);
   const resetInputRef = useRef<HTMLInputElement>(null);
+
+  const formDirty = Boolean(newUsername || newPassword || newRole !== 'editor' || (editing && (editUsername !== editing.username || editRole !== editing.role)) || resetPassword);
+  useEffect(() => { onDirtyChange?.(formDirty); }, [formDirty, onDirtyChange]);
+  useEffect(() => () => onDirtyChange?.(false), [onDirtyChange]);
 
   const refresh = useCallback(async () => {
     if (!csrfToken || currentUserId === null) return;
@@ -143,11 +150,11 @@ export const UsersPanel: React.FC<UsersPanelProps> = ({
     }, __("Could not update the account."));
   };
 
-  const handleReset = (event: React.FormEvent) => {
+  const handleReset = async (event: React.FormEvent) => {
     event.preventDefault();
     if (!csrfToken || !resetting) return;
     const target = resetting;
-    if (!window.confirm(__("Reset the password and revoke all sessions for {{username}}?", { username: target.username }))) return;
+    if (!(await confirmActionMessage(__("Reset the password and revoke all sessions for {{username}}?", { username: target.username })))) return;
     void runMutation(async () => {
       await resetUserPassword(target.id, target.version, resetPassword, csrfToken);
       setResetting(null);
@@ -161,8 +168,8 @@ export const UsersPanel: React.FC<UsersPanelProps> = ({
     }, __("Could not reset the password."));
   };
 
-  const handleDelete = (user: UserSummary) => {
-    if (!csrfToken || !window.confirm(__("Permanently delete account {{username}}?", { username: user.username }))) return;
+  const handleDelete = async (user: UserSummary) => {
+    if (!csrfToken || !(await confirmActionMessage(__("Permanently delete account {{username}}?", { username: user.username })))) return;
     void runMutation(async () => {
       await removeUser(user.id, user.version, csrfToken);
       setEditing(null);

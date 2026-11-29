@@ -79,7 +79,7 @@ export const TermPickerGroupBody: React.FC<TermPickerGroupBodyProps> = ({
         />
       )}
 
-      {(effectiveStyle === 'tags' || (!group.hierarchical && pickedInGroup.length > 0)) &&
+      {(effectiveStyle === 'tags' || effectiveStyle === 'select' || !group.hierarchical) &&
         pickedInGroup.length > 0 && (
           <div className="flex flex-wrap gap-1.5" data-testid={`picked-chips-${group.kind}`}>
             {pickedInGroup.map(({ term }) => (

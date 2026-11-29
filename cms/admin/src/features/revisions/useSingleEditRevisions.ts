@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type MutableRefObject } from 'react';
+import { useRef, useCallback, useEffect, useState, type MutableRefObject } from 'react';
 import { __ } from '../../i18n/index.tsx';
 import { ApiClientError } from '../../api/client.ts';
 import {
@@ -242,7 +242,10 @@ export function useSingleEditRevisions(
   ]);
 
   const hasNewerLocalDraft = Boolean(serverAutosave && hasLocalRestoredDraft);
-  const bannerPendingDecision = Boolean(serverAutosave && !hasNewerLocalDraft);
+  const recoveryRevision = useRef(editRevision);
+  const recoveryAutosave = useRef(serverAutosave);
+  if (recoveryAutosave.current !== serverAutosave) { recoveryAutosave.current = serverAutosave; recoveryRevision.current = editRevision; }
+  const bannerPendingDecision = Boolean(serverAutosave && !hasNewerLocalDraft && editRevision === recoveryRevision.current);
 
   const buildPayload = useCallback((): Omit<
     AutosaveUpsertInput,

@@ -1,3 +1,4 @@
+import { useAdminConfirm } from '../components/AdminConfirmProvider.tsx';
 import { __, _x, useI18n } from '../i18n/index.tsx';
 import React, { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import { ApiClientError } from '../api/client.ts';
@@ -20,6 +21,11 @@ import {
   type TaxonomyTerm,
 } from '../api/taxonomy.ts';
 import { AdminAlert, AdminBadge } from '../components/AdminPrimitives.tsx';
+import {
+  canMoveMenuSubtree,
+  moveMenuSubtree,
+  normalizeMenuHierarchy,
+} from './StudioMenuMoveHelpers.ts';
 
 interface Props {
   activeThemeId: string | null;
@@ -30,6 +36,7 @@ interface Props {
   csrfToken: string | null;
   disabled?: boolean;
   onMenusMutated: () => Promise<void> | void;
+  onMenuDirtyChange?: (dirty: boolean) => void;
   onApiError: (error: unknown, fallback: string) => void;
   onMessage: (msg: string, failed?: boolean) => void;
 }
@@ -90,19 +97,6 @@ function draftFromMenu(data: MenuWithItems): DraftItem[] {
   }));
 }
 
-function normalizeHierarchy(items: DraftItem[]): DraftItem[] {
-  const indexByKey = new Map<string, number>();
-  items.forEach((it, idx) => indexByKey.set(it.localKey, idx));
-  return items.map((item, idx) => {
-    if (!item.parentLocalKey) return item;
-    const pIdx = indexByKey.get(item.parentLocalKey);
-    if (pIdx === undefined || pIdx >= idx) {
-      return { ...item, parentLocalKey: null };
-    }
-    return item;
-  });
-}
-
 function computeDepthMap(items: DraftItem[]): Map<string, number> {
   const parentMap = new Map<string, string | null>();
   for (const item of items) parentMap.set(item.localKey, item.parentLocalKey);
@@ -122,7 +116,7 @@ function computeDepthMap(items: DraftItem[]): Map<string, number> {
 }
 
 function buildItemInputs(drafts: DraftItem[]): MenuItemInput[] {
-  const normalized = normalizeHierarchy(drafts);
+  const normalized = normalizeMenuHierarchy(drafts);
   const posByParent = new Map<string, number>();
   const existingIdByLocal = new Map<string, number>();
   for (const item of normalized) {
@@ -164,9 +158,11 @@ export const StudioMenuManager: React.FC<Props> = ({
   csrfToken,
   disabled = false,
   onMenusMutated,
+  onMenuDirtyChange,
   onApiError,
   onMessage,
 }) => {
+  const confirmActionMessage = useAdminConfirm();
   const { __, _x } = useI18n();
   // Level 1 (list & slots) vs Level 2 (editing specific menu)
   const [editingMenuId, setEditingMenuId] = useState<number | null>(null);
@@ -314,9 +310,15 @@ export const StudioMenuManager: React.FC<Props> = ({
 
   const depthMap = useMemo(() => computeDepthMap(itemsDraft), [itemsDraft]);
   const menuDirty = useMemo(() => {
+    if (showCreateForm && (newTitle.trim() || newKey.trim())) return true;
     if (!loadedMenu) return false;
     return JSON.stringify({ title: titleDraft, items: itemsDraft }) !== savedItemsSnapshot;
-  }, [loadedMenu, titleDraft, itemsDraft, savedItemsSnapshot]);
+  }, [loadedMenu, titleDraft, itemsDraft, savedItemsSnapshot, showCreateForm, newTitle, newKey]);
+
+  useEffect(() => {
+    onMenuDirtyChange?.(menuDirty);
+    return () => onMenuDirtyChange?.(false);
+  }, [menuDirty, onMenuDirtyChange]);
 
   const handleCreateMenu = async (event: FormEvent) => {
     event.preventDefault();
@@ -364,7 +366,7 @@ export const StudioMenuManager: React.FC<Props> = ({
     setLocalError('');
     setLocalNotice('');
     try {
-      const cleaned = normalizeHierarchy(itemsDraft);
+      const cleaned = normalizeMenuHierarchy(itemsDraft);
       const updated = await updateMenu(
         loadedMenu.menu.id,
         titleDraft.trim(),
@@ -394,7 +396,7 @@ export const StudioMenuManager: React.FC<Props> = ({
 
   const handleDeleteMenu = async () => {
     if (!loadedMenu || !csrfToken || busy) return;
-    if (!window.confirm(__("Delete menu \"{{title}}\" ({{key}})?", { title: loadedMenu.menu.title, key: loadedMenu.menu.menu_key }))) return;
+    if (!(await confirmActionMessage(__("Delete menu \"{{title}}\" ({{key}})?", { title: loadedMenu.menu.title, key: loadedMenu.menu.menu_key })))) return;
     setBusy(true);
     setLocalError('');
     setLocalNotice('');
@@ -477,11 +479,7 @@ export const StudioMenuManager: React.FC<Props> = ({
   };
 
   const moveItem = (index: number, delta: -1 | 1) => {
-    const target = index + delta;
-    if (target < 0 || target >= itemsDraft.length) return;
-    const next = [...itemsDraft];
-    [next[index], next[target]] = [next[target], next[index]];
-    setItemsDraft(normalizeHierarchy(next));
+    setItemsDraft(moveMenuSubtree(itemsDraft, index, delta));
   };
 
   const indentItem = (index: number) => {
@@ -492,7 +490,7 @@ export const StudioMenuManager: React.FC<Props> = ({
     if (prevDepth >= 7) return;
     const next = [...itemsDraft];
     next[index] = { ...current, parentLocalKey: prev.localKey };
-    setItemsDraft(normalizeHierarchy(next));
+    setItemsDraft(normalizeMenuHierarchy(next));
   };
 
   const outdentItem = (index: number) => {
@@ -501,7 +499,7 @@ export const StudioMenuManager: React.FC<Props> = ({
     const parent = itemsDraft.find(i => i.localKey === current.parentLocalKey);
     const next = [...itemsDraft];
     next[index] = { ...current, parentLocalKey: parent?.parentLocalKey ?? null };
-    setItemsDraft(normalizeHierarchy(next));
+    setItemsDraft(normalizeMenuHierarchy(next));
   };
 
   const removeItem = (index: number) => {
@@ -509,7 +507,7 @@ export const StudioMenuManager: React.FC<Props> = ({
     const next = itemsDraft
       .filter((_, idx) => idx !== index)
       .map(item => (item.parentLocalKey === victim.localKey ? { ...item, parentLocalKey: victim.parentLocalKey } : item));
-    setItemsDraft(normalizeHierarchy(next));
+    setItemsDraft(normalizeMenuHierarchy(next));
     if (expandedItemKey === victim.localKey) setExpandedItemKey(null);
   };
 
@@ -522,8 +520,8 @@ export const StudioMenuManager: React.FC<Props> = ({
             type="button"
             disabled={busy}
             data-testid="studio-menu-back"
-            onClick={() => {
-              if (menuDirty && !window.confirm(__("The menu has unsaved changes. Return to the menu list and discard the draft?"))) {
+            onClick={async () => {
+              if (menuDirty && !(await confirmActionMessage(__("The menu has unsaved changes. Return to the menu list and discard the draft?")))) {
                 return;
               }
               setEditingMenuId(null);
@@ -722,8 +720,8 @@ export const StudioMenuManager: React.FC<Props> = ({
                           </span>
                         </button>
                         <div className="flex shrink-0 items-center gap-0.5">
-                          <button type="button" title={__("Up")} className={MINI_BTN_CLASS} disabled={busy || idx === 0} onClick={() => moveItem(idx, -1)}>↑</button>
-                          <button type="button" title={__("Down")} className={MINI_BTN_CLASS} disabled={busy || idx === itemsDraft.length - 1} onClick={() => moveItem(idx, 1)}>↓</button>
+                          <button type="button" title={__("Up")} className={MINI_BTN_CLASS} disabled={busy || !canMoveMenuSubtree(itemsDraft, idx, -1)} onClick={() => moveItem(idx, -1)}>↑</button>
+                          <button type="button" title={__("Down")} className={MINI_BTN_CLASS} disabled={busy || !canMoveMenuSubtree(itemsDraft, idx, 1)} onClick={() => moveItem(idx, 1)}>↓</button>
                           <button type="button" title={__("Outdent")} className={MINI_BTN_CLASS} disabled={busy || !item.parentLocalKey} onClick={() => outdentItem(idx)}>←</button>
                           <button type="button" title={__("Indent as child")} className={MINI_BTN_CLASS} disabled={busy || !canIndent} onClick={() => indentItem(idx)}>→</button>
                           <button type="button" title={__("Delete item")} className={MINI_BTN_CLASS + ' text-rose-700 hover:bg-rose-50'} disabled={busy} onClick={() => removeItem(idx)}>×</button>

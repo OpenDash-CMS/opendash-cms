@@ -1,3 +1,4 @@
+import { useAdminConfirm } from '../../components/AdminConfirmProvider.tsx';
 import React from 'react';
 import type { AuthUser } from '../../types.ts';
 import { useI18n } from '../../i18n/index.tsx';
@@ -43,6 +44,7 @@ export function NotFoundLogPanel({
   onDirtyChange,
   onApiError,
 }: NotFoundLogPanelProps) {
+  const confirmActionMessage = useAdminConfirm();
   const { __, _x } = useI18n();
   const [data, setData] = React.useState<NotFoundLogPage | null>(null);
   const [page, setPage] = React.useState(1);
@@ -76,14 +78,14 @@ export function NotFoundLogPanel({
     };
   }, [clearOpen]);
 
-  const restored = user ? getRedirectsDraft(siteInstanceId, user.id) : undefined;
+  const restored = user ? getRedirectsDraft(siteInstanceId, user.id, '404-log') : undefined;
   const restoredFor404 =
     restored && restored.modalMode === 'from_404' ? restored : undefined;
   const [draft, setDraft] = React.useState<RedirectsDraftRecord | null>(restoredFor404 ?? null);
 
   React.useEffect(() => {
     if (!user) return;
-    const saved = getRedirectsDraft(siteInstanceId, user.id);
+    const saved = getRedirectsDraft(siteInstanceId, user.id, '404-log');
     if (saved && saved.modalMode === 'from_404') {
       setDraft(saved);
     } else if (!saved) {
@@ -100,9 +102,9 @@ export function NotFoundLogPanel({
       setDraft(next);
       if (!user) return;
       if (next && next.dirty) {
-        setRedirectsDraft(siteInstanceId, user.id, next);
+        setRedirectsDraft(siteInstanceId, user.id, next, '404-log');
       } else {
-        discardRedirectsDraft(siteInstanceId, user.id);
+        discardRedirectsDraft(siteInstanceId, user.id, '404-log');
       }
     },
     [siteInstanceId, user],
@@ -181,7 +183,7 @@ export function NotFoundLogPanel({
 
   const handleDeleteOne = async (item: NotFoundLogItem) => {
     if (!csrfToken) return;
-    if (!window.confirm(__("Delete 404 log entry '{{path}}'?", { path: item.path }))) return;
+    if (!(await confirmActionMessage(__("Delete 404 log entry '{{path}}'?", { path: item.path })))) return;
     setBusy(true);
     try {
       await deleteNotFoundLog(item.id, csrfToken);
@@ -196,7 +198,7 @@ export function NotFoundLogPanel({
 
   const handleBulkDelete = async () => {
     if (!csrfToken || selectedIds.length === 0) return;
-    if (!window.confirm(__('Delete {{count}} selected 404 log entry(s)?', { count: selectedIds.length }))) return;
+    if (!(await confirmActionMessage(__('Delete {{count}} selected 404 log entry(s)?', { count: selectedIds.length })))) return;
     setBusy(true);
     try {
       const res = await bulkDeleteNotFoundLogs(selectedIds, csrfToken);
@@ -216,7 +218,7 @@ export function NotFoundLogPanel({
       olderThanDays === null
         ? __('Delete all recorded 404 log entries?')
         : __('Flush pending telemetry and delete 404 logs older than 30 days?');
-    if (!window.confirm(confirmMsg)) return;
+    if (!(await confirmActionMessage(confirmMsg))) return;
     setBusy(true);
     try {
       const res = await clearNotFoundLogs(olderThanDays, csrfToken);

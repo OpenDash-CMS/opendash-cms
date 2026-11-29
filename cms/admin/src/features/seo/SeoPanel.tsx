@@ -1,3 +1,4 @@
+import { useAdminConfirm } from '../../components/AdminConfirmProvider.tsx';
 import { __, useI18n } from '../../i18n/index.tsx';
 import React, { useEffect, useState } from 'react';
 import { ApiClientError } from '../../api/client.ts';
@@ -24,6 +25,7 @@ export function SeoPanel({
   onDirtyChange,
   localeState = EMPTY_ADMIN_LOCALE_STATE,
 }: SeoPanelProps) {
+  const confirmActionMessage = useAdminConfirm();
   const { __ } = useI18n();
   const defaultLocaleCode = localeState.defaultLocale?.code ?? '';
   const [activeLocale, setActiveLocale] = useState<string>(defaultLocaleCode);
@@ -154,15 +156,15 @@ export function SeoPanel({
             data-testid="seo-redirects-link"
             className="inline-flex h-8 items-center rounded-md border border-zinc-300 bg-white px-2.5 text-xs font-medium text-zinc-800 no-underline hover:bg-zinc-50"
           >{__("Redirects & 404")}</a>
-          <AdminButton variant="secondary" size="sm" disabled={loading || saving} onClick={load}>{__("Reload")}</AdminButton>
+          <AdminButton variant="secondary" size="sm" disabled={loading || saving} onClick={async () => { if (!dirty || await confirmActionMessage(__("Discard unsaved changes and reload?"))) await load(); }}>{__("Reload")}</AdminButton>
         </div>
       </div>
       <LocaleTabs
         localeState={localeState}
         activeLocale={effectiveLocale ?? defaultLocaleCode}
-        onSelectLocale={(code) => {
+        onSelectLocale={async (code) => {
           if (code === (effectiveLocale ?? defaultLocaleCode) || saving) return;
-          if (dirty && !window.confirm(__("Switch language and discard unsaved changes in this tab?"))) return;
+          if (dirty && !(await confirmActionMessage(__("Switch language and discard unsaved changes in this tab?")))) return;
           setActiveLocale(code);
         }}
         testId="seo-locale-tabs"

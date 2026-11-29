@@ -147,19 +147,19 @@ export const LocationRulesBuilder: React.FC<LocationRulesBuilderProps> = ({
       case 'page_layout': {
         const list = layouts?.page_layouts ?? [];
         return (
-          <input type="text" list={`page-layouts-${orIdx}-${andIdx}`} aria-label={__("Rule value")}
+          <><input type="text" list={`page-layouts-${orIdx}-${andIdx}`} aria-label={__("Rule value")}
             className={`${CONTROL} font-mono`} value={rule.value} disabled={disabled}
             onChange={e => setValue(e.target.value)}
-            placeholder={list[0]?.key ?? 'landing'} />
+            placeholder={list[0]?.key ?? 'landing'} /><datalist id={`page-layouts-${orIdx}-${andIdx}`}>{list.map(item => <option key={item.key} value={item.key} />)}</datalist></>
         );
       }
       case 'custom_template': {
         const list = layouts?.custom_templates ?? [];
         return (
-          <input type="text" list={`custom-templates-${orIdx}-${andIdx}`} aria-label={__("Rule value")}
+          <><input type="text" list={`custom-templates-${orIdx}-${andIdx}`} aria-label={__("Rule value")}
             className={`${CONTROL} font-mono`} value={rule.value} disabled={disabled}
             onChange={e => setValue(e.target.value)}
-            placeholder={list[0]?.custom_key ?? 'article_wide'} />
+            placeholder={list[0]?.custom_key ?? 'article_wide'} /><datalist id={`custom-templates-${orIdx}-${andIdx}`}>{list.map(item => <option key={item.custom_key} value={item.custom_key} />)}</datalist></>
         );
       }
       case 'options_page':

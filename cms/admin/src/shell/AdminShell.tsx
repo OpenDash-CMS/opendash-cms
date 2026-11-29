@@ -32,6 +32,7 @@ import {
 
 interface AdminShellProps {
   user: AuthUser | null;
+  setupRequired?: boolean;
   authUsername: string;
   authPassword: string;
   statusMessage: string;
@@ -78,7 +79,7 @@ interface AdminShellProps {
 }
 
 export const AdminShell: React.FC<AdminShellProps> = ({
-  user, authUsername, authPassword, statusMessage, isError, statusErrorCode, onDismissStatus, isProcessing,
+  user, setupRequired, authUsername, authPassword, statusMessage, isError, statusErrorCode, onDismissStatus, isProcessing,
   onUsernameChange, onPasswordChange, onSetup, onLogin, onLogout,
   route, routeForbidden, cptTypes, cptTaxonomies, optionsPages = [], onNavigateHash, hasUnsavedChanges,
   devMode = false, devTheme = null, devPlugins = [], devSyncing = false, onSyncDevManifest,
@@ -267,7 +268,7 @@ export const AdminShell: React.FC<AdminShellProps> = ({
             <div className="mt-4 text-xs font-semibold uppercase tracking-widest text-od-accent">OpenDash CMS</div>
             <h1 className="mt-1.5 text-2xl font-bold tracking-tight text-zinc-950">{__("Admin sign in")}</h1>
             <p className="mb-6 mt-1.5 text-sm text-zinc-600">{__("Manage website content and design in one workspace.")}</p>
-            <AuthPanel
+            <AuthPanel setupRequired={setupRequired}
               user={user} authUsername={authUsername} authPassword={authPassword}
               statusMessage={statusMessage} isError={isError} statusErrorCode={statusErrorCode} onDismissStatus={onDismissStatus} isProcessing={isProcessing}
               onUsernameChange={onUsernameChange} onPasswordChange={onPasswordChange}
@@ -461,7 +462,7 @@ export const AdminShell: React.FC<AdminShellProps> = ({
                 </div>
               )}
               {hasUnsavedChanges && <span className="od-unsaved-label" role="status">{__("● Unsaved changes")}</span>}
-              {user && <AuthPanel
+              {user && <AuthPanel setupRequired={setupRequired}
                 user={user} authUsername={authUsername} authPassword={authPassword}
                 statusMessage={statusMessage} isError={isError} statusErrorCode={statusErrorCode} onDismissStatus={onDismissStatus} isProcessing={isProcessing}
                 onUsernameChange={onUsernameChange} onPasswordChange={onPasswordChange}
@@ -544,8 +545,8 @@ export const AdminShell: React.FC<AdminShellProps> = ({
                 {user?.role === 'admin' && route.view === 'contact' && <div className="od-admin-card min-w-0">{contactContent}</div>}
                 {user && route.view === 'taxonomy' && <div className="od-admin-card min-w-0 max-w-full">{taxonomyContent}</div>}
                 {user?.role === 'admin' && route.view === 'themes' && (route.sub === 'themes' || route.sub === 'install') && <div className="od-admin-card min-w-0">{themesContent}</div>}
-                {user?.role === 'admin' && route.view === 'themes' && route.sub === 'library' && <div className="od-legacy-scope">{libraryContent}</div>}
-                {user?.role === 'admin' && route.view === 'patterns' && <div className="od-legacy-scope">{patternsContent}</div>}
+                {user?.role === 'admin' && route.view === 'themes' && route.sub === 'library' && <div className="od-legacy-scope min-w-0">{libraryContent}</div>}
+                {user?.role === 'admin' && route.view === 'patterns' && <div className="od-legacy-scope min-w-0">{patternsContent}</div>}
 
                 <section className={user && route.view === 'cpt' ? `od-editor-panel${cptLegacy}` : 'hidden'} aria-label={__("Custom content")} aria-hidden={!user || route.view !== 'cpt'}>
                   <div id="content-main">{contentContent}</div>

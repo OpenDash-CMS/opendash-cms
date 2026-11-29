@@ -3,6 +3,8 @@ import { AdminButton } from './AdminPrimitives.tsx';
 import { useI18n } from '../i18n/index.tsx';
 
 export interface ConfirmDialogProps {
+  children?: React.ReactNode;
+  confirmDisabled?: boolean;
   open: boolean;
   title: string;
   description: string;
@@ -16,6 +18,7 @@ export interface ConfirmDialogProps {
 }
 
 export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
+  children, confirmDisabled = false,
   open,
   title,
   description,
@@ -23,7 +26,7 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
   cancelLabel,
   tone = 'danger',
   busy = false,
-  testId,
+  testId = 'confirm-dialog',
   onCancel,
   onConfirm,
 }) => {
@@ -60,10 +63,11 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
       }}
       onMouseDown={event => {
         if (event.target === dialogRef.current && !busy) {
-          onCancel();
+          const rect = event.currentTarget.getBoundingClientRect();
+          if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) onCancel();
         }
       }}
-      className="fixed inset-0 m-auto w-[min(28rem,calc(100vw-2rem))] rounded-xl border border-zinc-200 bg-white p-5 text-zinc-900 shadow-xl overscroll-contain backdrop:bg-zinc-950/50 backdrop:overscroll-contain"
+      className="od-modal-dialog fixed inset-0 m-auto w-[min(28rem,calc(100vw-2rem))] rounded-xl border border-zinc-200 bg-white p-5 text-zinc-900 shadow-xl"
     >
       {open && (
         <div className="space-y-4">
@@ -73,6 +77,7 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
           <p id={descId} className="text-sm text-zinc-600">
             {description}
           </p>
+          {children}
           <div className="flex flex-wrap justify-end gap-2">
             <AdminButton
               ref={cancelRef}
@@ -81,6 +86,7 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
               size="md"
               disabled={busy}
               onClick={onCancel}
+              data-testid={testId ? `${testId}-cancel` : undefined}
             >
               {cancelLabel ?? __("Cancel")}
             </AdminButton>
@@ -88,7 +94,8 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
               type="button"
               variant={tone === 'danger' ? 'danger' : 'primary'}
               size="md"
-              disabled={busy}
+              disabled={confirmDisabled}
+              loading={busy}
               onClick={onConfirm}
               data-testid={testId ? `${testId}-confirm` : undefined}
             >

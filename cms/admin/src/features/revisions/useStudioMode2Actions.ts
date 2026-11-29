@@ -1,3 +1,4 @@
+import { useAdminConfirm } from '../../components/AdminConfirmProvider.tsx';
 import { useCallback, type MutableRefObject } from 'react';
 import { __ } from '../../i18n/index.tsx';
 import * as api from '../../api/index.ts';
@@ -98,6 +99,7 @@ interface RestoredSnapshotPayload {
 }
 
 export function useStudioMode2Actions(options: UseStudioMode2ActionsOptions) {
+  const confirmActionMessage = useAdminConfirm();
   const {
     active,
     isMode2,
@@ -284,9 +286,7 @@ export function useStudioMode2Actions(options: UseStudioMode2ActionsOptions) {
     if (!isMode2 || !entryTypeKey || entryId === null) return;
     if (
       entryDirty &&
-      !window.confirm(
-        __("Reloading the server version discards the current page builder draft. Continue?"),
-      )
+      !(await confirmActionMessage(__("Reloading the server version discards the current page builder draft. Continue?")))
     ) {
       return;
     }
@@ -342,9 +342,7 @@ export function useStudioMode2Actions(options: UseStudioMode2ActionsOptions) {
       return;
     }
     if (
-      !window.confirm(
-        __("Studio customization has unsaved changes. Discard changes and exit?"),
-      )
+      !(await confirmActionMessage(__("Studio customization has unsaved changes. Discard changes and exit?")))
     ) {
       return;
     }

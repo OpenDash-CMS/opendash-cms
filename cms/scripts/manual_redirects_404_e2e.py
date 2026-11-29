@@ -226,13 +226,15 @@ def run(binary: pathlib.Path, artifacts: pathlib.Path, checks: list[str]) -> dic
                     assert one_click_code == 301 and one_click_hdrs.get("location") == "/live-page"
 
                     page.locator("tr", has_text="/missing-e2e-2").locator('input[type="checkbox"]').check()
-                    page.once("dialog", lambda d: d.accept())
                     page.get_by_test_id("not-found-bulk-delete-btn").click()
+                    from e2e_helpers import confirm_dialog
+                    confirm_dialog(page)
                     expect(page.locator("tr", has_text="/missing-e2e-2")).to_have_count(0, timeout=15000)
 
                     page.get_by_test_id("not-found-clear-btn").click()
-                    page.once("dialog", lambda d: d.accept())
-                    page.get_by_role("button", name="Clear all 404 logs").click()
+                    page.get_by_role("menuitem", name="Clear all 404 logs").click()
+                    from e2e_helpers import confirm_dialog
+                    confirm_dialog(page)
                     expect(page.locator("tr", has_text="/missing-e2e-3")).to_have_count(0, timeout=15000)
                     checks.append("cuj3_404_telemetry_one_click_bulk_delete_and_clear")
 

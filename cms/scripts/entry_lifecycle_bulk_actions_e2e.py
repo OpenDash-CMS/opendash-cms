@@ -27,24 +27,14 @@ def sha(path: pathlib.Path) -> str:
 
 
 def accept_once(page, accept: bool = True, expected_substr: str | None = None):
-    dialogs: list[tuple[str, str]] = []
-
-    def handler(dialog):
-        dialogs.append((dialog.type, dialog.message))
-        dialog.accept() if accept else dialog.dismiss()
-
-    page.once("dialog", handler)
-
     def verify():
-        assert len(dialogs) == 1, f"expected 1 dialog, got {dialogs}"
-        if expected_substr is not None:
-            assert expected_substr.lower() in dialogs[0][1].lower(), (
-                f"expected {expected_substr!r} in dialog {dialogs[0][1]!r}"
-            )
-        return dialogs[0][1]
-
+        from e2e_helpers import confirm_dialog, cancel_dialog
+        page.locator('dialog[open]').wait_for(state='visible', timeout=15000)
+        test_id = "unsaved-leave-dialog" if page.get_by_test_id("unsaved-leave-dialog").count() else "confirm-dialog"
+        if accept:
+            return confirm_dialog(page, test_id, expected_substr)
+        cancel_dialog(page, test_id)
     return verify
-
 
 def ui_login(page, base: str, username: str, password: str) -> None:
     page.goto(f"{base}/admin/", wait_until="domcontentloaded")
@@ -124,7 +114,6 @@ def run(binary: pathlib.Path, artifact_dir: pathlib.Path) -> None:
                                 "publication": "draft_publish",
                                 "supports": ["editor"],
                             },
-                            "fields": [{"key": "summary", "label": "Summary", "type": "text"}],
                         },
                         csrf,
                         expected=201,
@@ -153,11 +142,18 @@ def run(binary: pathlib.Path, artifact_dir: pathlib.Path) -> None:
                                 "publication": "immediate",
                                 "supports": ["editor"],
                             },
-                            "fields": [{"key": "sku", "label": "SKU", "type": "text"}],
                         },
                         csrf,
                         expected=201,
                     )
+
+                    # Field declarations live in standalone groups after the Clean-Slate cutover.
+                    for type_key, field_key, label in [("article", "summary", "Summary"), ("catalog", "sku", "SKU")]:
+                        api_json(ctx, "POST", base, "/api/admin/content-field-groups", {
+                            "local_key": f"{type_key}_fields", "title": f"{type_key} fields",
+                            "location": [[{"param": "content_type", "op": "eq", "value": type_key}]],
+                            "fields": [{"key": field_key, "label": label, "type": "text"}],
+                        }, csrf, expected=201)
 
                     # Terms in vi.
                     cat_vi = api_json(

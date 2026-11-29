@@ -121,3 +121,40 @@ def make_png(seed=42, width=2, height=2):
         + chunk(b"IDAT", zlib.compress(pixels))
         + chunk(b"IEND", b"")
     )
+
+
+def confirm_dialog(page, test_id="confirm-dialog", expected_substring=None):
+    """Accept the mounted React confirmation after triggering an in-page action."""
+    from playwright.sync_api import expect
+    dialog = page.get_by_test_id(test_id)
+    expect(dialog).to_be_visible(timeout=15000)
+    message = dialog.inner_text()
+    if expected_substring:
+        assert expected_substring.lower() in message.lower(), message
+    dialog.get_by_test_id(f"{test_id}-confirm").click()
+    expect(dialog).to_be_hidden(timeout=15000)
+    return message
+
+
+def cancel_dialog(page, test_id="confirm-dialog"):
+    """Cancel without mutating the draft or leaving the current screen."""
+    from playwright.sync_api import expect
+    dialog = page.get_by_test_id(test_id)
+    expect(dialog).to_be_visible(timeout=15000)
+    dialog.get_by_test_id(f"{test_id}-cancel").click()
+    expect(dialog).to_be_hidden(timeout=15000)
+
+
+def create_content_type_fixture(ctx, base, csrf, definition):
+    """Declare CPT fields through the current standalone field-group API."""
+    definition = dict(definition)
+    fields = definition.pop("fields", [])
+    created = api_json(ctx, "POST", base, "/api/admin/content-types", definition, csrf, expected=201)
+    if fields:
+        type_key = definition["key"]
+        api_json(ctx, "POST", base, "/api/admin/content-field-groups", {
+            "local_key": f"{type_key}_fields", "title": f"{definition['label']} fields",
+            "location": [[{"param": "content_type", "op": "eq", "value": type_key}]],
+            "fields": fields,
+        }, csrf, expected=201)
+    return created

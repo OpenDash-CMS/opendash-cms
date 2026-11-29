@@ -1,3 +1,4 @@
+import { useAdminConfirm } from '../../components/AdminConfirmProvider.tsx';
 import { __, _x, useI18n } from '../../i18n/index.tsx';
 import React, { useEffect, useRef, useState } from 'react';
 import type { PluginSettingsSnapshot, PluginSummary } from '../../types.ts';
@@ -12,7 +13,6 @@ import {
   AdminTabPanel,
   AdminTabs,
 } from '../../components/AdminPrimitives.tsx';
-
 type PluginsTabId = 'installed' | 'settings' | 'run' | 'logs';
 import {
   buildOwnerOptionsSubmitPayload,
@@ -20,7 +20,6 @@ import {
 } from '../shared/OwnerOptionsForm.tsx';
 import { DeclarativePluginUi } from './DeclarativePluginUi.tsx';
 import { PluginLogsTab } from './PluginLogsTab.tsx';
-
 interface PluginsPanelProps {
   mode?: 'list' | 'install';
   plugins: PluginSummary[];
@@ -35,10 +34,10 @@ interface PluginsPanelProps {
   onEnablePlugin: (id: string) => void;
   onPluginInputChange: (json: string) => void;
   onRunPlugin: () => void;
+  onDirtyChange?: (dirty: boolean) => void;
   csrfToken?: string | null;
   onUnauthorized?: () => void;
 }
-
 function permissionDetails(plugin: PluginSummary): string[] {
   const permissions = plugin.permissions;
   return [
@@ -60,11 +59,9 @@ function permissionDetails(plugin: PluginSummary): string[] {
     ...(permissions?.email ? ['Email'] : []),
   ];
 }
-
 function readableError(error: unknown): string {
   return error instanceof Error ? error.message : _x("Could not load plugins.", "api.plugins");
 }
-
 /**
  * Scope M3-S28 + Plugin S02: keep App-owned lifecycle/run mutations intact while
  * hosting owner-isolated plugin settings (`GET/PUT /api/admin/plugins/{id}/settings`)
@@ -85,8 +82,9 @@ export const PluginsPanel: React.FC<PluginsPanelProps> = ({
   onPluginInputChange,
   onRunPlugin,
   csrfToken,
-  onUnauthorized,
+  onUnauthorized, onDirtyChange,
 }) => {
+  const confirmActionMessage = useAdminConfirm();
   const { __, _x } = useI18n();
   const [visiblePlugins, setVisiblePlugins] = useState<PluginSummary[]>(plugins);
   const [loading, setLoading] = useState(true);
@@ -105,12 +103,14 @@ export const PluginsPanel: React.FC<PluginsPanelProps> = ({
   const [settingsError, setSettingsError] = useState('');
   const [settingsReloadTick, setSettingsReloadTick] = useState(0);
   const [activeTab, setActiveTab] = useState<PluginsTabId>('installed');
+  const formDirty = Boolean(settingsSnapshot && JSON.stringify(settingsDraft) !== JSON.stringify(settingsSnapshot.values));
+  useEffect(() => { onDirtyChange?.(formDirty); }, [formDirty, onDirtyChange]);
+  useEffect(() => () => onDirtyChange?.(false), [onDirtyChange]);
   const latestRequest = useRef(0);
   const pendingRef = useRef(false);
   const mounted = useRef(true);
   const onUnauthorizedRef = useRef(onUnauthorized);
   onUnauthorizedRef.current = onUnauthorized;
-
   useEffect(() => {
     mounted.current = true;
     const controller = new AbortController();
@@ -134,7 +134,6 @@ export const PluginsPanel: React.FC<PluginsPanelProps> = ({
       latestRequest.current += 1;
     };
   }, []);
-
   // App's existing callbacks own mutation requests, global status and 401 logout.
   useEffect(() => {
     setVisiblePlugins(plugins);
@@ -218,33 +217,34 @@ export const PluginsPanel: React.FC<PluginsPanelProps> = ({
     }
   };
 
-  const upload = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.currentTarget.files?.[0];
+  const upload = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const input = event.currentTarget;
+    const file = input.files?.[0];
     if (!file || pendingRef.current || isProcessing) return;
     if (!file.name.toLowerCase().endsWith('.zip')) {
       setNotice(__("Only plugin .zip files are accepted."));
-      event.currentTarget.value = '';
+      input.value = '';
       return;
     }
     if (file.size > 5 * 1024 * 1024) {
       setNotice(__("The plugin package exceeds the 5 MiB upload limit."));
-      event.currentTarget.value = '';
+      input.value = '';
       return;
     }
     // The install endpoint is replace-and-enable, not a dry-run. Warn before
     // submitting whenever an existing plugin might be replaced.
     if (visiblePlugins.length > 0 &&
-        !window.confirm(__("Installing a ZIP automatically enables the plugin. If its ID matches an installed plugin, the current version will be REPLACED and RE-ENABLED. Continue?"))) {
-      event.currentTarget.value = '';
+        !(await confirmActionMessage(__("Installing a ZIP automatically enables the plugin. If its ID matches an installed plugin, the current version will be REPLACED and RE-ENABLED. Continue?")))) {
+      input.value = '';
       return;
     }
     void invoke(__("Installing the plugin ZIP..."), () => onPluginUpload(event));
   };
 
-  const enable = (plugin: PluginSummary) => {
+  const enable = async (plugin: PluginSummary) => {
     const grants = permissionDetails(plugin);
     const permissionText = grants.length > 0 ? grants.join('\n') : __("No SQLite or HTTP permissions declared.");
-    if (!window.confirm(__("Enable plugin {{name}} ({{id}})?\n\nManifest permissions:\n{{permissions}}", { name: plugin.name, id: plugin.id, permissions: permissionText }))) return;
+    if (!(await confirmActionMessage(__("Enable plugin {{name}} ({{id}})?\n\nManifest permissions:\n{{permissions}}", { name: plugin.name, id: plugin.id, permissions: permissionText })))) return;
     void invoke(__("Enabling {{name}}...", { name: plugin.name }), () => onEnablePlugin(plugin.id));
   };
 

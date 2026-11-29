@@ -202,7 +202,7 @@ export function TailwindGapControl({
             step={1}
             value={twIndex >= 0 ? twIndex : 0}
             disabled={disabled}
-            aria-label={`${label} (Tailwind)`}
+            aria-label={`${label ?? __("Gap")} (Tailwind)`}
             onChange={e => {
               const step = TW_GAP_STEPS[Number(e.target.value)];
               if (step !== undefined) onChange(step * 4);

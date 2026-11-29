@@ -65,6 +65,8 @@ export function isQuickEditPatchDirty(patch: QuickEditDraftPatch): boolean {
 }
 
 export interface EditorDraftPayload {
+  custom_created_at?: string | null;
+  custom_updated_at?: string | null;
   id: number | null;
   version: number | null;
   title: string;
@@ -118,6 +120,8 @@ export function diffEditorPayload(
     'title',
     'slug',
     'publication_status',
+    'custom_created_at',
+    'custom_updated_at',
     'content_mode',
     'term_ids',
     'primary_category_term_id',
@@ -351,6 +355,8 @@ export class EditorDraftStore {
       title: savedDirty.has('title') ? saved.payload.title : fresh.title,
       slug: savedDirty.has('slug') ? saved.payload.slug : fresh.slug,
       slug_touched: saved.payload.slug_touched ?? fresh.slug_touched,
+      custom_created_at: saved.payload.custom_created_at,
+      custom_updated_at: saved.payload.custom_updated_at,
       publication_status: savedDirty.has('publication_status')
         ? saved.payload.publication_status : fresh.publication_status,
       // Switching back to Editor remains authorized after Builder is disabled;

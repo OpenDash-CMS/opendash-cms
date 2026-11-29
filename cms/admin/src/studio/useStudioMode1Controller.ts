@@ -58,6 +58,7 @@ export interface StudioMode1ControllerParams {
   activeThemeName: string | null;
   appearanceOptionsPages: OptionsPageMenuItem[];
   mode1Dirty: boolean;
+  menuDirty: boolean;
   localeDraftBlocked: boolean;
   hydratedPreviewLocale: string | null;
   effectivePreviewLocale: string;
@@ -213,6 +214,7 @@ export function useStudioMode1Controller(p: StudioMode1ControllerParams) {
           : undefined;
 
   const handleSaveMode1 = async () => {
+    if (p.menuDirty) { p.setStatus(__("Save the menu changes in the menu editor first."), true); return; }
     if (
       !p.active || !p.user || !p.csrfToken || p.loading || p.savingRef.current || !p.mode1Dirty
       || p.localeDraftBlocked || !p.hydratedPreviewLocale || p.hydratedPreviewLocale !== p.effectivePreviewLocale

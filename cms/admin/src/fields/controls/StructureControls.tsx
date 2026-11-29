@@ -1,3 +1,4 @@
+import { useRowUids } from '../../components/useRowUids.ts';
 import React, { useState } from 'react';
 import { AdminButton } from '../../components/AdminPrimitives.tsx';
 import { useI18n } from '../../i18n/index.tsx';
@@ -95,11 +96,12 @@ export const RepeaterControl: React.FC<{
           : {},
       )
     : [];
+  const rowUids = useRowUids(rows);
   const subFields = field.fields ?? [];
   const maxItems = Math.max(1, Math.min(contextMaxItems, field.max_items ?? contextMaxItems));
   const minItems = Math.max(0, field.min_items ?? 0);
   const layout = field.layout ?? 'accordion';
-  const [collapsed, setCollapsed] = useState<Record<number, boolean>>({});
+  const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
 
   const addRow = () => {
     if (rows.length >= maxItems) return;
@@ -156,7 +158,7 @@ export const RepeaterControl: React.FC<{
         <div className="overflow-x-auto rounded-lg border border-zinc-200 bg-white">
           <div className="divide-y divide-zinc-200">
             {rows.map((row, idx) => (
-              <div key={idx} className="flex flex-col gap-2 p-2.5 md:flex-row md:items-start">
+              <div key={rowUids[idx]} className="flex flex-col gap-2 p-2.5 md:flex-row md:items-start">
                 <div className="flex shrink-0 items-center gap-1 pt-1 text-[11px] font-semibold text-zinc-500 md:w-10">
                   #{idx + 1}
                 </div>
@@ -205,11 +207,11 @@ export const RepeaterControl: React.FC<{
       ) : (
         <div className="space-y-2">
           {rows.map((row, idx) => {
-            const isCollapsed = layout === 'accordion' && Boolean(collapsed[idx]);
+            const isCollapsed = layout === 'accordion' && Boolean(collapsed[rowUids[idx]]);
             const summary = resolveRowSummary(row, field, idx);
             return (
               <div
-                key={idx}
+                key={rowUids[idx]}
                 className="rounded-lg border border-zinc-200 bg-white"
                 data-testid={`field-repeater-row-${field.key}-${idx}`}
               >
@@ -218,7 +220,7 @@ export const RepeaterControl: React.FC<{
                     <button
                       type="button"
                       aria-expanded={!isCollapsed}
-                      onClick={() => setCollapsed(prev => ({ ...prev, [idx]: !isCollapsed }))}
+                      onClick={() => setCollapsed(prev => ({ ...prev, [rowUids[idx]]: !isCollapsed }))}
                       className="flex min-w-0 flex-1 items-center gap-1.5 text-left text-xs font-semibold text-zinc-800"
                     >
                       <span className="font-mono text-zinc-500">{isCollapsed ? '▸' : '▾'}</span>

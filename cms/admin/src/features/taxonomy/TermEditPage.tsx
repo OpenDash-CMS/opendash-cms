@@ -1,3 +1,4 @@
+import { useAdminConfirm } from '../../components/AdminConfirmProvider.tsx';
 import { __, _x, useI18n } from '../../i18n/index.tsx';
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { ApiClientError } from '../../api/client.ts';
@@ -45,6 +46,7 @@ export function TermEditPage({
   localeState = EMPTY_ADMIN_LOCALE_STATE, embedded = false,
   onApiError, onDirtyChange, onNavigateHash, onSaved, onCancelEdit,
 }: TermEditProps) {
+  const confirmActionMessage = useAdminConfirm();
   useI18n();
   const scope = termScope(siteInstanceId, user, kind, mode, termId);
   const mountedRef = useRef(true);
@@ -135,7 +137,7 @@ export function TermEditPage({
     setLoading(true); setNotFound(false); setError(''); setNotice(''); setConflict(recoveredRef.current?.conflict ?? false);
     const remembered = recoveredRef.current;
     setCurrent(null); setLatest(null);
-    setForm(remembered?.form ?? blank()); setBaseline(remembered?.baseline ?? blank());
+    setForm(remembered?.form ?? blank()); setSortOrderText(String((remembered?.form ?? blank()).sortOrder)); setBaseline(remembered?.baseline ?? blank());
     setVersion(remembered?.version ?? null); setDefinition(null); setAllTerms([]); setEditorConfig(null);
     setValues(remembered?.values ?? {}); setValuesBaseline(remembered?.valuesBaseline ?? {});
     setSeo(remembered?.seo ?? defaultTermSeo()); setSeoBaseline(remembered?.seoBaseline ?? defaultTermSeo());
@@ -169,7 +171,7 @@ export function TermEditPage({
         if (saved) {
           const next = fromTerm(saved);
           setCurrent(saved); setVersion(remembered?.version ?? saved.version);
-          setBaseline(remembered?.baseline ?? next); setForm(remembered?.form ?? next);
+          setBaseline(remembered?.baseline ?? next); setForm(remembered?.form ?? next); setSortOrderText(String((remembered?.form ?? next).sortOrder));
           setManualSlug(remembered?.manualSlug ?? true);
           if (remembered && (saved.version !== remembered.version || config.schema_token !== remembered.schemaToken)) {
             setConflict(true); setLatest(null);
@@ -208,12 +210,12 @@ export function TermEditPage({
     } finally { if (mountedRef.current) setBusy(false); }
   };
 
-  const continueWithLatest = () => {
+  const continueWithLatest = async () => {
     if (!latest || latest.kind !== kind) return;
     const currentServer = fromTerm(latest);
     const changed = (Object.keys(form) as Array<keyof FormValues>).filter(f => form[f] !== baseline[f]);
     const overlaps = changed.filter(f => currentServer[f] !== baseline[f]);
-    if (overlaps.length && !window.confirm(__("Server version changed {{value1}}. Keep edited input and continue with v{{value2}}?", { value1: overlaps.join(', '), value2: latest.version }))) return;
+    if (overlaps.length && !(await confirmActionMessage(__("Server version changed {{value1}}. Keep edited input and continue with v{{value2}}?", { value1: overlaps.join(', '), value2: latest.version })))) return;
     const merged: FormValues = { ...currentServer };
     for (const f of changed) Object.assign(merged, { [f]: form[f] });
     setCurrent(latest); setVersion(latest.version); setBaseline(currentServer); setForm(merged);
@@ -222,8 +224,8 @@ export function TermEditPage({
     recoveredRef.current = null;
   };
 
-  const discardAndBack = () => {
-    if (dirty && !window.confirm(__("Discard unsaved taxonomy input and return to list?"))) return;
+  const discardAndBack = async () => {
+    if (dirty && !(await confirmActionMessage(__("Discard unsaved taxonomy input and return to list?")))) return;
     if (scope) termDrafts.delete(scope);
     recoveredRef.current = null;
     if (embedded && onCancelRef.current) { onCancelRef.current(); return; }
@@ -266,7 +268,7 @@ export function TermEditPage({
         if (!mountedRef.current) return;
         if (embedded && mode === 'new') {
           const reset = blank();
-          setCurrent(null); setVersion(null); setBaseline(reset); setForm(reset); setManualSlug(false);
+          setCurrent(null); setVersion(null); setBaseline(reset); setForm(reset); setSortOrderText(String(reset.sortOrder)); setManualSlug(false);
           const freshDefaults = cloneValues(editorConfig?.values ?? {});
           setValues(cloneValues(freshDefaults)); setValuesBaseline(cloneValues(freshDefaults));
           setSeo(defaultTermSeo()); setSeoBaseline(defaultTermSeo());
@@ -360,8 +362,8 @@ export function TermEditPage({
           </label>
           <label className="flex flex-col gap-1 text-sm font-medium text-zinc-800" htmlFor="term-sort-order">
             <span>{__("Sort order")}</span>
-            <input id="term-sort-order" type="number" className={fieldClass} disabled={busy || !canEditCore}
-              value={sortOrderText === '' ? '' : String(form.sortOrder) === sortOrderText ? sortOrderText : String(form.sortOrder)}
+            <input id="term-sort-order" type="text" inputMode="numeric" className={fieldClass} disabled={busy || !canEditCore}
+              value={sortOrderText}
               onChange={e => {
                 const raw = e.target.value;
                 setSortOrderText(raw);
@@ -452,7 +454,7 @@ export function TermEditPage({
 
         <div className="flex flex-wrap gap-2.5 pt-1">
           <AdminButton type="submit" variant="primary" size="md"
-            disabled={busy || conflict || !csrfToken || (mode === 'new' && (!canCreate || providerUnavailable))}>
+            disabled={busy || conflict || !csrfToken || !dirty || (!canEditCore && !editorConfig?.groups.some(group => group.fields.some(field => !group.read_only_keys.includes(field.key)))) || (mode === 'new' && (!canCreate || providerUnavailable))}>
             {busy ? __("Saving...") : mode === 'new' ? __("Create new") : __("Save changes")}
           </AdminButton>
           {(!embedded || mode === 'edit' || dirty) && (

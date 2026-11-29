@@ -1,3 +1,4 @@
+import { useAdminConfirm } from '../../components/AdminConfirmProvider.tsx';
 import { getEffectiveBcp47, __, useI18n } from '../../i18n/index.tsx';
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { listContentTypes } from '../../api/content.ts';
@@ -23,6 +24,7 @@ import {
 import { TaxonomySettingsPanel } from './TaxonomySettingsPanel.tsx';
 
 export function TaxonomyDefinitionsPage({ user, siteInstanceId, csrfToken, onApiError, onDirtyChange, onNavigateHash, onDefinitionsChanged }: Props) {
+  const confirmActionMessage = useAdminConfirm();
   useI18n();
   const scope = draftScope(siteInstanceId, user);
   const mountedRef = useRef(true);
@@ -190,9 +192,9 @@ export function TaxonomyDefinitionsPage({ user, siteInstanceId, csrfToken, onApi
     return () => controller.abort();
   }, [typeKey, user?.id, user?.role]);
 
-  const choose = (next: string) => {
+  const choose = async (next: string) => {
     if (next === activeKey) return;
-    if (configDirty && !window.confirm(__("Discard changes to the current definition and switch to another item?"))) return;
+    if (configDirty && !(await confirmActionMessage(__("Discard changes to the current definition and switch to another item?")))) return;
     recoveredRef.current = null;
     const definition = definitions.find(item => item.key === next);
     setActiveKey(next);
@@ -212,9 +214,7 @@ export function TaxonomyDefinitionsPage({ user, siteInstanceId, csrfToken, onApi
         .filter(field => field !== 'key' && !(latest.owner.kind === 'core' && field === 'hierarchical') &&
           JSON.stringify(form[field]) !== JSON.stringify(baseline[field]));
       const overlaps = changed.filter(field => JSON.stringify(server[field]) !== JSON.stringify(baseline[field]));
-      if (overlaps.length && !window.confirm(
-        __("The server also changed {{value1}}. Keep current values and try saving against the latest version?", { value1: overlaps.join(', ') }),
-      )) return;
+      if (overlaps.length && !(await confirmActionMessage(__("The server also changed {{value1}}. Keep current values and try saving against the latest version?", { value1: overlaps.join(', ') })))) return;
       const next = { ...server };
       for (const field of changed) {
         Object.assign(next, { [field]: form[field] });
@@ -329,7 +329,7 @@ export function TaxonomyDefinitionsPage({ user, siteInstanceId, csrfToken, onApi
 
   const remove = async () => {
     if (!active || !canDelete || !csrfToken || busy) return;
-    if (!window.confirm(__("Delete taxonomy {{value1}} ({{value2}})? Existing terms, associations and active providers will block deletion.", { value1: active.label, value2: active.key }))) return;
+    if (!(await confirmActionMessage(__("Delete taxonomy {{value1}} ({{value2}})? Existing terms, associations and active providers will block deletion.", { value1: active.label, value2: active.key })))) return;
     setBusy(true); setError(''); setNotice('');
     try {
       await deleteTaxonomyDefinition(active.key, active.version, csrfToken);
@@ -411,8 +411,8 @@ export function TaxonomyDefinitionsPage({ user, siteInstanceId, csrfToken, onApi
         <h2 className="mt-1 text-2xl font-bold">{__("Taxonomy")}</h2>
         <p className="text-sm text-slate-600">{__("Create grouping types, manage terms and select applicable content types.")}</p>
       </div>
-      <button className={buttonClass} type="button" disabled={busy || loading} onClick={() => {
-        if (dirty && !window.confirm(__("Discard unsaved changes and reload?"))) return;
+      <button className={buttonClass} type="button" disabled={busy || loading} onClick={async () => {
+        if (dirty && !(await confirmActionMessage(__("Discard unsaved changes and reload?")))) return;
         const requestEpoch = ++eligibilityRequestEpochRef.current;
         if (scope) definitionDrafts.delete(scope);
         recoveredRef.current = null;
@@ -482,8 +482,8 @@ export function TaxonomyDefinitionsPage({ user, siteInstanceId, csrfToken, onApi
               </div>
               <div className="flex gap-1.5">
                 <AdminButton variant="secondary" size="sm" disabled={busy} onClick={() => choose(item.key)}>{__("Configuration")}</AdminButton>
-                <AdminButton variant="secondary" size="sm" disabled={busy} onClick={() => {
-                  if (dirty && !window.confirm(__("There are unsaved changes. Leave this page?"))) return;
+                <AdminButton variant="secondary" size="sm" disabled={busy} onClick={async () => {
+                  if (dirty && !(await confirmActionMessage(__("There are unsaved changes. Leave this page?")))) return;
                   onNavigateHash(termsHash(item.key));
                 }}>{__("Term")}</AdminButton>
               </div>
@@ -539,8 +539,8 @@ export function TaxonomyDefinitionsPage({ user, siteInstanceId, csrfToken, onApi
         <label className="flex flex-col gap-1 text-xs font-medium text-zinc-700">
           <span>{__("Content type")}</span>
           <select className="h-9 w-full max-w-md rounded-md border border-zinc-300 bg-white px-2.5 text-sm text-zinc-900 disabled:opacity-50" value={typeKey} disabled={busy || eligibilityLoading || loading}
-            onChange={event => {
-              if (eligibleDirty && !window.confirm(__("Discard unsaved taxonomy changes?"))) return;
+            onChange={async event => {
+              if (eligibleDirty && !(await confirmActionMessage(__("Discard unsaved taxonomy changes?")))) return;
               recoveredRef.current = null;
               setTypeKey(event.target.value); setError('');
             }}>

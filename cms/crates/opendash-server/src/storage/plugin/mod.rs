@@ -13,3 +13,6 @@ pub use write::*;
 #[cfg(test)]
 #[path = "tests/s03_revision_tests.rs"]
 mod s03_revision_tests;
+
+mod folder_provenance;
+pub use folder_provenance::folder_slug_for_plugin;

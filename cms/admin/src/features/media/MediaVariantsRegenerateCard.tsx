@@ -1,3 +1,4 @@
+import { useAdminConfirm } from '../../components/AdminConfirmProvider.tsx';
 import React, { useEffect, useRef, useState } from 'react';
 import { ApiClientError } from '../../api/client.ts';
 import {
@@ -26,6 +27,7 @@ export const MediaVariantsRegenerateCard: React.FC<MediaVariantsRegenerateCardPr
   onCompleted,
   compact = false,
 }) => {
+  const confirmActionMessage = useAdminConfirm();
   const { __ } = useI18n();
   const [status, setStatus] = useState<MediaVariantsStatus | null>(null);
   const [running, setRunning] = useState(false);
@@ -88,7 +90,7 @@ export const MediaVariantsRegenerateCard: React.FC<MediaVariantsRegenerateCardPr
 
   const runRegenerate = async (force: boolean) => {
     if (!csrfToken || running) return;
-    if (force && !window.confirm(__("Force regenerate responsive variants for all existing images? This re-encodes every active image in batches."))) {
+    if (force && !(await confirmActionMessage(__("Force regenerate responsive variants for all existing images? This re-encodes every active image in batches.")))) {
       return;
     }
 

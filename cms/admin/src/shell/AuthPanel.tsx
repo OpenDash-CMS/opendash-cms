@@ -1,12 +1,14 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useI18n } from '../i18n/index.tsx';
 import { AdminButton } from '../components/AdminPrimitives.tsx';
+import { ToastBanner } from '../components/ToastBanner.tsx';
 import { TextInput } from '../components/FormPrimitives.tsx';
 import { AuthUser } from '../types.ts';
 import { isPlainLeftClick } from './router.ts';
 
 interface AuthPanelProps {
   user: AuthUser | null;
+  setupRequired?: boolean;
   authUsername: string;
   authPassword: string;
   statusMessage: string;
@@ -32,7 +34,7 @@ const AUTH_INPUT_CLASS =
 
 export const AuthPanel: React.FC<AuthPanelProps> = ({
   user,
-  authUsername,
+  setupRequired = false, authUsername,
   authPassword,
   statusMessage,
   isError,
@@ -50,6 +52,7 @@ export const AuthPanel: React.FC<AuthPanelProps> = ({
   onNavigateHash,
 }) => {
   const { __ } = useI18n();
+  const [showPassword, setShowPassword] = useState(false);
   return (
     <div id="auth-bar">
       {!user ? (
@@ -61,6 +64,7 @@ export const AuthPanel: React.FC<AuthPanelProps> = ({
             onLogin();
           }}
         >
+          <label htmlFor="auth-username">{__("Username")}</label>
           <TextInput
             id="auth-username"
             className={AUTH_INPUT_CLASS}
@@ -70,9 +74,10 @@ export const AuthPanel: React.FC<AuthPanelProps> = ({
             onValueChange={onUsernameChange}
             disabled={isProcessing}
           />
+          <label htmlFor="auth-password">{__("Password")}</label>
           <TextInput
             id="auth-password"
-            type="password"
+            type={showPassword ? 'text' : 'password'}
             className={AUTH_INPUT_CLASS}
             placeholder={__("Password")}
             autoComplete="current-password"
@@ -80,6 +85,7 @@ export const AuthPanel: React.FC<AuthPanelProps> = ({
             onValueChange={onPasswordChange}
             disabled={isProcessing}
           />
+          <button type="button" aria-pressed={showPassword} onClick={() => setShowPassword(v => !v)}>{showPassword ? __("Hide password") : __("Show password")}</button>
           <div className="mt-1 flex flex-col gap-2">
             <AdminButton
               type="submit"
@@ -90,7 +96,7 @@ export const AuthPanel: React.FC<AuthPanelProps> = ({
             >
               {__("Sign in")}
             </AdminButton>
-            <AdminButton
+            {setupRequired && <AdminButton
               type="button"
               id="auth-setup"
               variant="secondary"
@@ -99,7 +105,7 @@ export const AuthPanel: React.FC<AuthPanelProps> = ({
               disabled={isProcessing}
             >
               {__("Set up admin (first time)")}
-            </AdminButton>
+            </AdminButton>}
           </div>
         </form>
       ) : (
@@ -136,45 +142,30 @@ export const AuthPanel: React.FC<AuthPanelProps> = ({
         </div>
       )}
       {statusMessage ? (
-        <div
+        <ToastBanner
           id="status"
-          role={isError ? 'alert' : 'status'}
-          className={
-            isError
-              ? 'error mt-3 flex flex-wrap items-center justify-between gap-2 rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700'
-              : 'success mt-3 text-xs text-zinc-500'
+          message={statusMessage}
+          tone={isError ? 'error' : 'success'}
+          floating={Boolean(user)}
+          autoHideMs={isError ? null : 5000}
+          onDismiss={onDismissStatus}
+          action={
+            isError && user?.role === 'admin' && statusErrorCode?.startsWith('media.') ? (
+              <a
+                href="#/tools/media-reconcile"
+                onClick={event => {
+                  if (onNavigateHash && isPlainLeftClick(event)) {
+                    event.preventDefault();
+                    onNavigateHash('#/tools/media-reconcile');
+                  }
+                }}
+                className="underline hover:text-rose-900"
+              >
+                {__("Media reconciliation")}
+              </a>
+            ) : undefined
           }
-        >
-          <span className="min-w-0 break-words">{statusMessage}</span>
-          {isError && (
-            <span className="flex shrink-0 items-center gap-2">
-              {user?.role === 'admin' && statusErrorCode?.startsWith('media.') && (
-                <a
-                  href="#/tools/media-reconcile"
-                  onClick={event => {
-                    if (onNavigateHash && isPlainLeftClick(event)) {
-                      event.preventDefault();
-                      onNavigateHash('#/tools/media-reconcile');
-                    }
-                  }}
-                  className="underline hover:text-rose-900"
-                >
-                  {__("Media reconciliation")}
-                </a>
-              )}
-              {onDismissStatus && (
-                <button
-                  type="button"
-                  onClick={onDismissStatus}
-                  aria-label={__("Dismiss status message")}
-                  className="inline-flex h-5 w-5 items-center justify-center rounded text-rose-600 hover:bg-rose-100"
-                >
-                  ×
-                </button>
-              )}
-            </span>
-          )}
-        </div>
+        />
       ) : (
         <p id="status" role="status" className="sr-only" />
       )}

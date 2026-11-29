@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { ConfirmDialog } from '../../components/ConfirmDialog.tsx';
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { ApiClientError, type PermalinkConflictItem } from '../../api/client.ts';
 import {
   createLocale, deleteLocale, listLocales, listOrphanedLocales, purgeOrphanedLocale,
@@ -19,6 +20,7 @@ type MultilingualTabId = 'languages' | 'orphans' | 'packs';
 import { useI18n, __, _x, getEffectiveBcp47 } from '../../i18n/index.tsx';
 
 interface Props {
+  onDirtyChange?: (dirty: boolean) => void;
   csrfToken: string | null;
   localeState: AdminLocaleState;
   onLocalesChanged: () => Promise<void>;
@@ -34,26 +36,7 @@ function messageFor(error: unknown) {
   return error instanceof Error ? error.message : _x("Unable to connect to the server.", "multilingual.error");
 }
 
-function ConfirmDialog({ testId, title, busy, onCancel, children }: {
-  testId: string; title: string; busy: boolean; onCancel: () => void; children: ReactNode;
-}) {
-  const ref = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
-    const dialog = ref.current;
-    dialog?.showModal();
-    return () => { if (dialog?.open) dialog.close(); };
-  }, []);
-  return (
-    <dialog ref={ref} data-testid={testId} aria-labelledby="locale-confirm-title"
-      className="m-auto max-w-md rounded-lg border border-zinc-200 bg-white p-5 shadow-xl backdrop:bg-black/40"
-      onCancel={(event) => { event.preventDefault(); if (!busy) onCancel(); }}>
-      <h3 id="locale-confirm-title" className="mb-3 text-base font-semibold">{title}</h3>
-      {children}
-    </dialog>
-  );
-}
-
-export function MultilingualSettingsPage({ csrfToken, localeState, onLocalesChanged, onApiError }: Props) {
+export function MultilingualSettingsPage({ csrfToken, localeState, onLocalesChanged, onDirtyChange, onApiError }: Props) {
   const { __, _x } = useI18n();
   const [snap, setSnap] = useState<SiteLocalesSnapshot | null>(null);
   const [orphans, setOrphans] = useState<Orphans | null>(null);
@@ -77,6 +60,11 @@ export function MultilingualSettingsPage({ csrfToken, localeState, onLocalesChan
   onLocalesChangedRef.current = onLocalesChanged;
   const mutationRef = useRef(false);
   const mountedRef = useRef(false);
+
+  const [packsDirty, setPacksDirty] = useState(false);
+  const formDirty = Boolean((showAdd && (newCode || newLabel)) || edit || packsDirty);
+  useEffect(() => { onDirtyChange?.(formDirty); }, [formDirty, onDirtyChange]);
+  useEffect(() => () => onDirtyChange?.(false), [onDirtyChange]);
 
   const loadOrphans = useCallback(async (signal?: AbortSignal) => {
     const data = await listOrphanedLocales(signal);
@@ -443,10 +431,10 @@ export function MultilingualSettingsPage({ csrfToken, localeState, onLocalesChan
         labelledBy="multilingual-tab-packs"
         className="space-y-4"
       >
-        <LanguagePacksPanel csrfToken={csrfToken} onApiError={onApiError} />
+        <LanguagePacksPanel onDirtyChange={setPacksDirty} csrfToken={csrfToken} onApiError={onApiError} />
       </AdminTabPanel>
       {modal && (
-        <ConfirmDialog testId={modal.kind === 'disable' ? 'disable-multilingual-modal' : modal.kind === 'delete' ? 'delete-locale-modal' : 'purge-orphan-modal'}
+        <ConfirmDialog open description="" confirmLabel={modal.kind === 'disable' ? __("Disable") : modal.kind === 'delete' ? __("Delete") : __("Purge permanently")} onConfirm={() => void confirmModal()} confirmDisabled={blocked || (modal.kind === 'purge' && confirmCode.trim().toLowerCase() !== modal.code)} testId={modal.kind === 'disable' ? 'disable-multilingual-modal' : modal.kind === 'delete' ? 'delete-locale-modal' : 'purge-orphan-modal'}
           title={modal.kind === 'disable' ? __("Disable multilingual support?") : modal.kind === 'delete' ? __("Delete content language?") : __("Permanently purge retained data?")}
           busy={busy} onCancel={closeModal}>
           <div className="space-y-3">
@@ -458,13 +446,7 @@ export function MultilingualSettingsPage({ csrfToken, localeState, onLocalesChan
             {modal.kind === 'purge' && <label className="flex flex-col gap-1 text-sm">{__("Type {{code}} to confirm.", { code: modal.code })}
               <input className={FIELD} data-testid="purge-confirm-input" autoComplete="off" disabled={busy} value={confirmCode} onChange={(event) => setConfirmCode(event.target.value)} />
             </label>}
-            <div className="flex flex-wrap justify-end gap-2">
-              <AdminButton autoFocus disabled={busy} data-testid={modal.kind === 'disable' ? 'cancel-disable-multilingual' : modal.kind === 'delete' ? 'cancel-delete-locale' : 'cancel-purge-orphan'} onClick={closeModal}>{_x("Cancel", "multilingual.cancel")}</AdminButton>
-              <AdminButton variant="danger" disabled={blocked || (modal.kind === 'purge' && confirmCode.trim().toLowerCase() !== modal.code)}
-                data-testid={modal.kind === 'disable' ? 'confirm-disable-multilingual' : modal.kind === 'delete' ? 'confirm-delete-locale' : 'purge-confirm-submit'} onClick={confirmModal}>
-                {modal.kind === 'disable' ? __("Disable") : modal.kind === 'delete' ? __("Delete") : __("Purge permanently")}
-              </AdminButton>
-            </div>
+
           </div>
         </ConfirmDialog>
       )}

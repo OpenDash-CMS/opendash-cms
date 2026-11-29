@@ -11,11 +11,12 @@ import {
 import { AdminAlert, AdminButton } from '../../components/AdminPrimitives.tsx';
 
 interface Props {
+  onDirtyChange?: (dirty: boolean) => void;
   csrfToken: string | null;
   onApiError: (error: unknown) => void;
 }
 
-export function SmtpSettingsPanel({ csrfToken, onApiError }: Props) {
+export function SmtpSettingsPanel({ csrfToken, onDirtyChange, onApiError }: Props) {
   const { __ } = useI18n();
   const [settings, setSettings] = useState<SmtpSettingsPublic | null>(null);
   const [enabled, setEnabled] = useState(false);
@@ -30,6 +31,10 @@ export function SmtpSettingsPanel({ csrfToken, onApiError }: Props) {
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState('');
   const [errorMessage, setErrorMessage] = useState('');
+
+  const formDirty = Boolean(settings && (enabled !== settings.enabled || host !== settings.host || portInput !== String(settings.port) || tlsMode !== settings.tls_mode || username !== settings.username || fromAddress !== settings.from_address || recipientAddress !== settings.recipient_address || passwordMode !== 'keep' || passwordValue));
+  useEffect(() => { onDirtyChange?.(formDirty); }, [formDirty, onDirtyChange]);
+  useEffect(() => () => onDirtyChange?.(false), [onDirtyChange]);
 
   const reportError = (err: unknown, fallback: string) => {
     setErrorMessage(err instanceof Error ? err.message : fallback);

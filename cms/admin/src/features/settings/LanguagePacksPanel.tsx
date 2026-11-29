@@ -12,6 +12,7 @@ import { UploadFileButton } from '../../components/UploadFileButton.tsx';
 import { useI18n } from '../../i18n/index.tsx';
 
 interface Props {
+  onDirtyChange?: (dirty: boolean) => void;
   csrfToken: string | null;
   onApiError: (error: unknown) => void;
 }
@@ -28,7 +29,7 @@ function bytesToBase64(bytes: Uint8Array): string {
   return btoa(binary);
 }
 
-export function LanguagePacksPanel({ csrfToken, onApiError }: Props) {
+export function LanguagePacksPanel({ csrfToken, onApiError, onDirtyChange }: Props) {
   const { __, _x } = useI18n();
   const [domains, setDomains] = useState<LanguageDomainSummary[]>([]);
   const [loading, setLoading] = useState(true);
@@ -95,6 +96,8 @@ export function LanguagePacksPanel({ csrfToken, onApiError }: Props) {
     }
   };
 
+  useEffect(() => { onDirtyChange?.(Boolean(file || locale)); }, [file, locale, onDirtyChange]);
+  useEffect(() => () => onDirtyChange?.(false), [onDirtyChange]);
   const [deleteTarget, setDeleteTarget] = useState<{ scope: L10nPackScope; domain: string; locale: string } | null>(null);
 
   const handleDelete = async (scope: L10nPackScope, domain: string, packLocale: string) => {

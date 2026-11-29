@@ -1,10 +1,8 @@
 use super::*;
-
 impl ExtensionRouteRateLimiter {
     pub fn new() -> Self {
         Self::default()
     }
-
     pub fn check_and_record(&self, key: &str) -> Result<(), u64> {
         let now = Instant::now();
         let mut guard = self.buckets.lock().unwrap_or_else(|e| e.into_inner());
@@ -47,7 +45,6 @@ impl ExtensionRouteRateLimiter {
         Ok(())
     }
 }
-
 pub(super) fn parse_query_map(raw_query: Option<&str>) -> BTreeMap<String, String> {
     let mut map = BTreeMap::new();
     let Some(q) = raw_query else {
@@ -61,7 +58,6 @@ pub(super) fn parse_query_map(raw_query: Option<&str>) -> BTreeMap<String, Strin
     }
     map
 }
-
 pub(super) fn extract_signature_headers(headers: &HeaderMap) -> BTreeMap<String, String> {
     let mut out = BTreeMap::new();
     for (name, val) in headers {
@@ -79,7 +75,6 @@ pub(super) fn extract_signature_headers(headers: &HeaderMap) -> BTreeMap<String,
     }
     out
 }
-
 pub(super) fn no_store_nosniff_headers() -> HeaderMap {
     let mut h = HeaderMap::new();
     h.insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
@@ -89,7 +84,6 @@ pub(super) fn no_store_nosniff_headers() -> HeaderMap {
     );
     h
 }
-
 pub(super) fn json_error_response(status: StatusCode, code: &str, message: &str) -> Response {
     (
         status,
@@ -98,14 +92,12 @@ pub(super) fn json_error_response(status: StatusCode, code: &str, message: &str)
     )
         .into_response()
 }
-
 pub(super) fn principal_for_role(role: Role) -> ExecutionPrincipal {
     match role {
         Role::Admin => ExecutionPrincipal::Admin,
         Role::Editor => ExecutionPrincipal::Editor,
     }
 }
-
 pub(super) async fn format_route_output(
     db: &SqlitePool,
     themes_root: Option<&std::path::Path>,
@@ -130,7 +122,6 @@ pub(super) async fn format_route_output(
         );
         return (StatusCode::OK, headers, bytes).into_response();
     };
-
     let status_u16 = obj
         .get("status")
         .and_then(Value::as_u64)
@@ -138,7 +129,6 @@ pub(super) async fn format_route_output(
         .filter(|&code| (200..=599).contains(&code))
         .unwrap_or(200);
     let status = StatusCode::from_u16(status_u16).unwrap_or(StatusCode::OK);
-
     let has_json = obj.contains_key("json");
     let content_type = obj
         .get("content_type")
@@ -150,7 +140,6 @@ pub(super) async fn format_route_output(
         } else {
             "application/json"
         });
-
     match content_type {
         "application/json" => {
             let body_val = obj.get("json").cloned().unwrap_or(output);
@@ -277,14 +266,12 @@ pub(super) async fn format_route_output(
         ),
     }
 }
-
 pub(super) fn normalized_subpath(subpath: Option<&str>) -> String {
     match subpath {
         Some(s) if !s.trim_matches('/').is_empty() => format!("/{}", s.trim_matches('/')),
         _ => "/".to_owned(),
     }
 }
-
 pub(super) async fn handle_public_get_inner(
     db: SqlitePool,
     themes_root: Option<Extension<ThemeStoreRoot>>,
@@ -347,7 +334,6 @@ pub(super) async fn handle_public_get_inner(
         Err((st, err_resp)) => Ok((st, no_store_nosniff_headers(), Json(err_resp)).into_response()),
     }
 }
-
 pub async fn extension_public_get_root(
     State(db): State<SqlitePool>,
     State(hooks): State<Arc<HookDispatcher>>,
@@ -358,7 +344,6 @@ pub async fn extension_public_get_root(
 ) -> ApiResult<Response> {
     handle_public_get_inner(db, themes_root, hooks, csp_policy, pkg, None, uri).await
 }
-
 pub async fn extension_public_get(
     State(db): State<SqlitePool>,
     State(hooks): State<Arc<HookDispatcher>>,
@@ -369,7 +354,6 @@ pub async fn extension_public_get(
 ) -> ApiResult<Response> {
     handle_public_get_inner(db, themes_root, hooks, csp_policy, pkg, Some(subpath), uri).await
 }
-
 pub(super) async fn handle_api_get_inner(
     db: SqlitePool,
     themes_root: Option<Extension<ThemeStoreRoot>>,
@@ -444,7 +428,6 @@ pub(super) async fn handle_api_get_inner(
         Err((st, err_resp)) => Ok((st, no_store_nosniff_headers(), Json(err_resp)).into_response()),
     }
 }
-
 pub async fn extension_api_get_root(
     State(db): State<SqlitePool>,
     State(hooks): State<Arc<HookDispatcher>>,
@@ -456,7 +439,6 @@ pub async fn extension_api_get_root(
 ) -> ApiResult<Response> {
     handle_api_get_inner(db, themes_root, hooks, csp_policy, headers, pkg, None, uri).await
 }
-
 pub async fn extension_api_get(
     State(db): State<SqlitePool>,
     State(hooks): State<Arc<HookDispatcher>>,

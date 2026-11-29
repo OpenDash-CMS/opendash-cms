@@ -1,5 +1,4 @@
 use super::*;
-
 impl PluginManager {
     #[allow(dead_code)]
     pub async fn filter_public_content_payload_for_plugin(
@@ -16,7 +15,6 @@ impl PluginManager {
         .await;
     }
 }
-
 impl PluginManager {
     pub async fn filter_public_content_payload_for_owner(
         &self,

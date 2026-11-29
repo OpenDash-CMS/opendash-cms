@@ -21,27 +21,29 @@ export interface RedirectsDraftRecord {
 // Module-level RAM draft store (no localStorage/sessionStorage per OpenDash security rule).
 const draftStore = new Map<string, RedirectsDraftRecord>();
 
-export function redirectsDraftKey(siteInstanceId: string, userId: number): string {
-  return `${siteInstanceId}:${userId}`;
+export function redirectsDraftKey(siteInstanceId: string, userId: number, namespace = 'redirects'): string {
+  return `${siteInstanceId}:${userId}:${namespace}`;
 }
 
 export function getRedirectsDraft(
   siteInstanceId: string,
-  userId: number,
+  userId: number, namespace = 'redirects',
 ): RedirectsDraftRecord | undefined {
-  return draftStore.get(redirectsDraftKey(siteInstanceId, userId));
+  return draftStore.get(redirectsDraftKey(siteInstanceId, userId, namespace));
 }
 
 export function setRedirectsDraft(
   siteInstanceId: string,
   userId: number,
-  draft: RedirectsDraftRecord,
+  draft: RedirectsDraftRecord, namespace = 'redirects',
 ): void {
-  draftStore.set(redirectsDraftKey(siteInstanceId, userId), draft);
+  draftStore.set(redirectsDraftKey(siteInstanceId, userId, namespace), draft);
 }
 
-export function discardRedirectsDraft(siteInstanceId: string, userId: number): void {
-  draftStore.delete(redirectsDraftKey(siteInstanceId, userId));
+export function discardRedirectsDraft(siteInstanceId: string, userId: number, namespace?: string): void {
+  for (const key of draftStore.keys()) {
+    if (namespace ? key === redirectsDraftKey(siteInstanceId, userId, namespace) : key.startsWith(`${siteInstanceId}:${userId}:`)) draftStore.delete(key);
+  }
 }
 
 export function clearRedirectsDrafts(): void {

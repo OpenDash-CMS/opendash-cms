@@ -1,3 +1,4 @@
+import { useAdminConfirm } from '../../components/AdminConfirmProvider.tsx';
 import { __, _x, useI18n } from '../../i18n/index.tsx';
 import { useEffect, useRef, useState } from 'react';
 import { ApiClientError } from '../../api/client.ts';
@@ -26,6 +27,7 @@ function affectedEntries(error: unknown): patterns.PatternDeleteConflict | null 
 }
 
 export function PatternsPage({ route, user, csrfToken, onApiError, onNavigateHash, onDirtyChange }: Props) {
+  const confirmActionMessage = useAdminConfirm();
   const { __, _x } = useI18n();
   const [items, setItems] = useState<patterns.PatternRecord[]>([]);
   const [current, setCurrent] = useState<patterns.PatternRecord | null>(null);
@@ -103,7 +105,7 @@ export function PatternsPage({ route, user, csrfToken, onApiError, onNavigateHas
   const remove = async () => {
     if (!current || !csrfToken || !canWrite || saving || dirty) return;
     const target = current;
-    if (!window.confirm(__("Delete pattern “{{value1}}” (#{{value2}})? This cannot be undone.", { value1: target.title, value2: target.id }))) return;
+    if (!(await confirmActionMessage(__("Delete pattern “{{value1}}” (#{{value2}})? This cannot be undone.", { value1: target.title, value2: target.id })))) return;
     const seq = seqRef.current;
     setSaving(true);
     try {
@@ -115,7 +117,7 @@ export function PatternsPage({ route, user, csrfToken, onApiError, onNavigateHas
         const rows = conflict.referencing_entries.map(item =>
           `#${item.id} · ${item.type_key} · ${item.title}`).join('\n');
         const warning = __("The pattern is referenced by {{value1}} entries.\n{{value2}}\n\nForce delete? These pages will skip the missing pattern block.", { value1: conflict.referencing_count, value2: rows });
-        if (!window.confirm(warning)) {
+        if (!(await confirmActionMessage(warning))) {
           if (seq === seqRef.current) setNotice(__("Keep the pattern in use."));
           return;
         }

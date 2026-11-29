@@ -16,6 +16,7 @@ from urllib.parse import quote
 
 from playwright.sync_api import Page, expect, sync_playwright
 from e2e_helpers import (
+    create_content_type_fixture,
     admin_login,
     api_json,
     launch_server,
@@ -30,48 +31,25 @@ def digest(path: pathlib.Path) -> str:
 
 
 def accept_next_confirm(page: Page, expected_substring: str | None = None):
-    seen: list[str] = []
-
-    def on_dialog(dialog):
-        seen.append(dialog.message)
-        dialog.accept()
-
-    page.once("dialog", on_dialog)
-
-    def verify() -> None:
-        assert len(seen) == 1, f"Expected 1 confirm dialog, got {seen}"
-        if expected_substring:
-            assert expected_substring.lower() in seen[0].lower(), seen[0]
-
+    def verify():
+        from e2e_helpers import confirm_dialog
+        # Route changes use the persistent shell confirmation host.
+        page.locator('dialog[open]').wait_for(state='visible', timeout=15000)
+        test_id = "unsaved-leave-dialog" if page.get_by_test_id("unsaved-leave-dialog").count() else "confirm-dialog"
+        return confirm_dialog(page, test_id, expected_substring)
     return verify
 
-
 def builder_doc(heading: str, extra_copy: str | None = None) -> dict:
-    children = [
-        {
-            "id": "hd-1",
-            "type": "core/heading",
-            "props": {"level": 2, "text": heading},
-        }
-    ]
+    children = [{"id": "hd-1", "block_id": "core/heading", "props": {"level": "h2", "text": heading}}]
     if extra_copy:
-        children.append(
-            {"id": "p-1", "type": "core/text", "props": {"text": extra_copy}}
-        )
-    return {
-        "schema_version": 1,
-        "sections": [
-            {
-                "id": "sec-1",
-                "children": [
-                    {
-                        "id": "row-1",
-                        "children": [{"id": "col-1", "children": children}],
-                    }
-                ],
-            }
-        ],
-    }
+        children.append({"id": "p-1", "block_id": "core/text", "props": {"content": f"<p>{extra_copy}</p>"}})
+    return {"schema_version": 1, "blocks": [{
+        "id": "sec-1", "block_id": "core/section", "props": {}, "children": [{
+            "id": "row-1", "block_id": "core/row", "props": {}, "children": [{
+                "id": "col-1", "block_id": "core/column", "props": {}, "children": children,
+            }],
+        }],
+    }]}
 
 
 def schema_token(ctx, base: str, type_key: str) -> str:
@@ -396,11 +374,11 @@ def run(binary: pathlib.Path, artifacts: pathlib.Path, checks: list[str]) -> dic
                     page.get_by_test_id("revision-restore-btn").click()
                     expect(modal).to_be_hidden( timeout=15000)
 
-                    # Dirty Studio via "Add block" -> "Empty section", leave via hash (`mayLeave`)
+                    # Insert a Section using its stable block ID, then exercise dirty hash navigation.
                     page.get_by_test_id("studio-mode2-sidebar").get_by_role(
                         "button", name=re.compile(r"Add block")
                     ).click()
-                    page.get_by_role("button", name=re.compile(r"Empty section")).click()
+                    page.locator('button[data-block-id="core/section"]').click()
                     expect(page.get_by_test_id("studio-dirty-badge")).to_be_visible(timeout=10000)
                     verify_leave = accept_next_confirm(page)
                     page.evaluate("window.location.hash = '#/posts'")
@@ -423,12 +401,7 @@ def run(binary: pathlib.Path, artifacts: pathlib.Path, checks: list[str]) -> dic
                     # ------------------------------------------------------------------
                     # CUJ 3: Pattern Editor 403 & 3-Axis Field ACL Isolation
                     # ------------------------------------------------------------------
-                    api_json(
-                        ctx,
-                        "POST",
-                        base,
-                        "/api/admin/content-types",
-                        {
+                    create_content_type_fixture(ctx, base, csrf, {
                             "key": "secret_doc",
                             "label": "Secret Docs",
                             "fields": [
@@ -450,10 +423,7 @@ def run(binary: pathlib.Path, artifacts: pathlib.Path, checks: list[str]) -> dic
                                 "publication": "draft_publish",
                                 "supports": ["editor"],
                             },
-                        },
-                        csrf,
-                        expected=201,
-                    )
+                        })
                     sdoc = create_composite(
                         ctx,
                         base,
@@ -670,12 +640,7 @@ def run(binary: pathlib.Path, artifacts: pathlib.Path, checks: list[str]) -> dic
                     # CUJ 5: Missing Media 409 Confirm & Sanitize, Zero Media Pins
                     # ------------------------------------------------------------------
                     img = upload_png(ctx, base, csrf, "rev-cover.png", seed=77)
-                    api_json(
-                        ctx,
-                        "POST",
-                        base,
-                        "/api/admin/content-types",
-                        {
+                    create_content_type_fixture(ctx, base, csrf, {
                             "key": "story",
                             "label": "Stories",
                             "fields": [
@@ -688,10 +653,7 @@ def run(binary: pathlib.Path, artifacts: pathlib.Path, checks: list[str]) -> dic
                                 "publication": "draft_publish",
                                 "supports": ["editor"],
                             },
-                        },
-                        csrf,
-                        expected=201,
-                    )
+                        })
                     story = create_composite(
                         ctx,
                         base,

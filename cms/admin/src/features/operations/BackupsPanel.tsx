@@ -49,6 +49,8 @@ export function BackupsPanel({ csrfToken, onApiError }: BackupsPanelProps) {
       setData(res);
       const running = res.jobs.find((j) => j.state === 'queued' || j.state === 'running') ?? null;
       setActiveJob(running);
+      const failed = res.jobs.find(j => j.state === 'failed');
+      if (failed) setErrorMessage(failed.error_message ?? __("Backup job failed."));
     } catch (error) {
       reportError(error, __("Could not load backups."));
     }
@@ -80,11 +82,11 @@ export function BackupsPanel({ csrfToken, onApiError }: BackupsPanelProps) {
     e.preventDefault();
     setNotice(null);
     if (!csrfToken) {
-      setNotice(__("Missing session CSRF token."));
+      setErrorMessage(__("Missing session CSRF token."));
       return;
     }
     if (passphrase !== confirmPassphrase) {
-      setNotice(__("The confirmation password does not match."));
+      setErrorMessage(__("The confirmation password does not match."));
       return;
     }
     setBusy(true);
@@ -131,6 +133,7 @@ export function BackupsPanel({ csrfToken, onApiError }: BackupsPanelProps) {
     setErrorMessage(null);
     try {
       await deleteBackupArtifact(csrfToken, id);
+      setDeleteTarget(null);
       setNotice(__("Deleted backup package {{value1}}…", { value1: id.slice(0, 12) }));
       await refresh();
     } catch (error) {
@@ -258,7 +261,6 @@ export function BackupsPanel({ csrfToken, onApiError }: BackupsPanelProps) {
         onConfirm={() => {
           if (!deleteTarget) return;
           const targetId = deleteTarget.id;
-          setDeleteTarget(null);
           void handleDeleteArtifact(targetId);
         }}
       />

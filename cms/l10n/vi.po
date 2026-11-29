@@ -22157,3 +22157,147 @@ msgstr "Đã xóa phiên bản giao diện."
 
 msgid "Hint:"
 msgstr "Gợi ý:"
+
+msgid "API Tokens"
+msgstr "Token API"
+
+msgid "Admin API Tokens"
+msgstr "Token API quản trị"
+
+msgid "Agents using \"{{name}}\" will immediately lose access."
+msgstr "Các agent đang dùng \"{{name}}\" sẽ mất quyền truy cập ngay lập tức."
+
+msgid "Backup job failed."
+msgstr "Tác vụ sao lưu thất bại."
+
+msgid "Confirm"
+msgstr "Xác nhận"
+
+msgid "Confirm action"
+msgstr "Xác nhận thao tác"
+
+msgid "Confirm delete"
+msgstr "Xác nhận xóa"
+
+msgid "Content editor"
+msgstr "Trình biên tập nội dung"
+
+msgid "Copy"
+msgstr "Sao chép"
+
+msgid "Could not create API token."
+msgstr "Không thể tạo token API."
+
+msgid "Could not load API tokens."
+msgstr "Không thể tải token API."
+
+msgid "Could not load plugin widgets."
+msgstr "Không thể tải tiện ích plugin."
+
+msgid "Could not load widget data."
+msgstr "Không thể tải dữ liệu tiện ích."
+
+msgid "Could not revoke API token."
+msgstr "Không thể thu hồi token API."
+
+msgid "Could not run widget action."
+msgstr "Không thể thực hiện thao tác tiện ích."
+
+msgid "Create token"
+msgstr "Tạo token"
+
+msgid "Disabled"
+msgstr "Đã tắt"
+
+msgid "Discard"
+msgstr "Bỏ thay đổi"
+
+msgid "Discard unsaved changes?"
+msgstr "Bỏ các thay đổi chưa lưu?"
+
+msgid "Dismiss notification"
+msgstr "Đóng thông báo"
+
+msgid "Expires (days)"
+msgstr "Hết hạn (ngày)"
+
+msgid "Hide password"
+msgstr "Ẩn mật khẩu"
+
+msgid "Import redirects CSV"
+msgstr "Nhập chuyển hướng từ CSV"
+
+msgid "Last used"
+msgstr "Lần dùng cuối"
+
+msgid "Leave page"
+msgstr "Rời trang"
+
+msgid "Maximum selection reached ({{count}})."
+msgstr "Đã chọn tối đa {{count}} mục."
+
+msgid "Name"
+msgstr "Tên"
+
+msgid "Never"
+msgstr "Chưa bao giờ"
+
+msgid "No API tokens yet."
+msgstr "Chưa có token API."
+
+msgid "None"
+msgstr "Không có"
+
+msgid "Plain RichText editing is locked to protect visual Builder blocks."
+msgstr "Chế độ văn bản định dạng bị khóa để bảo vệ các khối Builder trực quan."
+
+msgid "Plugin Widgets"
+msgstr "Tiện ích plugin"
+
+msgid "Plugin screens"
+msgstr "Màn hình plugin"
+
+msgid "Prefix"
+msgstr "Tiền tố"
+
+msgid "Retry"
+msgstr "Thử lại"
+
+msgid "Revoke"
+msgstr "Thu hồi"
+
+msgid "Revoke API token?"
+msgstr "Thu hồi token API?"
+
+msgid "Revoked"
+msgstr "Đã thu hồi"
+
+msgid "Save draft"
+msgstr "Lưu nháp"
+
+msgid "Save the menu changes in the menu editor first."
+msgstr "Hãy lưu thay đổi menu trong trình sửa menu trước."
+
+msgid "Show password"
+msgstr "Hiện mật khẩu"
+
+msgid "Stay"
+msgstr "Ở lại"
+
+msgid "Template"
+msgstr "Mẫu"
+
+msgid "Token created. Copy it now — it will not be shown again:"
+msgstr "Đã tạo token. Hãy sao chép ngay — token sẽ không được hiển thị lại:"
+
+msgid "Token name"
+msgstr "Tên token"
+
+msgid "Use Bearer tokens for AI agents, MCP servers, and automation scripts."
+msgstr "Dùng Bearer token cho agent AI, máy chủ MCP và script tự động hóa."
+
+msgid "Use Edit with Builder above so structured blocks are not stripped."
+msgstr "Dùng nút Sửa bằng Builder ở trên để tránh mất cấu trúc các khối."
+
+msgid "{{field}} is required."
+msgstr "Trường {{field}} là bắt buộc."

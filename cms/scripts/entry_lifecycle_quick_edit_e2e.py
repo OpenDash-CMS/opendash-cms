@@ -26,19 +26,14 @@ def sha(path: pathlib.Path) -> str:
 
 
 def accept_once(page, accept: bool = True):
-    dialogs = []
-
-    def handler(dialog):
-        dialogs.append((dialog.type, dialog.message))
-        dialog.accept() if accept else dialog.dismiss()
-
-    page.once("dialog", handler)
-
     def verify():
-        assert len(dialogs) == 1, f"expected 1 dialog, got {dialogs}"
-
+        from e2e_helpers import confirm_dialog, cancel_dialog
+        page.locator('dialog[open]').wait_for(state='visible', timeout=15000)
+        test_id = "unsaved-leave-dialog" if page.get_by_test_id("unsaved-leave-dialog").count() else "confirm-dialog"
+        if accept:
+            return confirm_dialog(page, test_id, None)
+        cancel_dialog(page, test_id)
     return verify
-
 
 def run(binary: pathlib.Path, artifact_dir: pathlib.Path) -> None:
     artifact_dir.mkdir(parents=True, exist_ok=True)

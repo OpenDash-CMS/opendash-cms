@@ -1,4 +1,5 @@
 import React from 'react';
+const CONTROL = 'min-w-0 w-full rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 focus-visible:outline-2 focus-visible:outline-od-accent disabled:opacity-50';
 
 // Bare controlled input for compact auth/user forms; TextField adds a labeled group.
 interface TextInputProps extends Omit<React.InputHTMLAttributes<HTMLInputElement>, 'onChange' | 'value'> {
@@ -7,7 +8,7 @@ interface TextInputProps extends Omit<React.InputHTMLAttributes<HTMLInputElement
 }
 
 export const TextInput: React.FC<TextInputProps> = ({ onValueChange, ...props }) => (
-  <input {...props} onChange={event => onValueChange(event.target.value)} />
+  <input {...props} className={`${CONTROL} ${props.className ?? ''}`} onChange={event => onValueChange(event.target.value)} />
 );
 
 interface FormGroupProps {
@@ -15,7 +16,7 @@ interface FormGroupProps {
 }
 
 export const FormGroup: React.FC<FormGroupProps> = ({ children }) => (
-  <div className="form-group">{children}</div>
+  <div className="form-group flex min-w-0 flex-col gap-1.5 text-sm text-zinc-800">{children}</div>
 );
 
 interface ZipUploadFieldProps {
@@ -39,6 +40,7 @@ export const ZipUploadField: React.FC<ZipUploadFieldProps> = ({
     </label>
     <input
       id={id}
+      className={CONTROL}
       type="file"
       accept=".zip"
       onChange={onChange}
@@ -68,7 +70,7 @@ export const SelectField: React.FC<SelectFieldProps> = ({
 }) => (
   <FormGroup>
     <label htmlFor={id}>{label}</label>
-    <select
+    <select className={CONTROL}
       id={id}
       aria-label={ariaLabel}
       value={value}
@@ -137,7 +139,7 @@ export const TextAreaField: React.FC<TextAreaFieldProps> = ({
 }) => (
   <FormGroup>
     <label htmlFor={id}>{label}</label>
-    <textarea
+    <textarea className={CONTROL}
       id={id}
       rows={rows}
       value={value}

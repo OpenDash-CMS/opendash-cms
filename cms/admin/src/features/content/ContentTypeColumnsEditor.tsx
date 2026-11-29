@@ -1,3 +1,4 @@
+import { useRowUids } from '../../components/useRowUids.ts';
 import React, { useState } from 'react';
 import type { ContentListColumn, ContentListColumnKind } from '../../api/content.ts';
 import type { TaxonomyDefinition } from '../../api/taxonomy.ts';
@@ -28,6 +29,7 @@ export const ContentTypeColumnsEditor: React.FC<ContentTypeColumnsEditorProps> =
   useI18n();
   const [liveStatus, setLiveStatus] = useState('');
 
+  const rowUids = useRowUids(columns);
   const addColumn = () => {
     if (columns.length >= MAX_COLUMNS) return;
     onChange([...columns, { kind: 'field', key: '', label: null }]);
@@ -83,7 +85,7 @@ export const ContentTypeColumnsEditor: React.FC<ContentTypeColumnsEditorProps> =
         <ul className="space-y-2">
           {columns.map((col, idx) => (
             <li
-              key={`${idx}-${col.kind}`}
+              key={rowUids[idx]}
               className="grid grid-cols-1 gap-2 rounded-md border border-zinc-200 bg-white p-2.5 sm:grid-cols-[140px_1fr_1fr_auto]"
             >
               <select

@@ -1,3 +1,4 @@
+import { useAdminConfirm } from '../../components/AdminConfirmProvider.tsx';
 import { __, _x, useI18n } from '../../i18n/index.tsx';
 import { useEffect, useRef, useState } from 'react';
 import type { AuthUser } from '../../types.ts';
@@ -21,6 +22,7 @@ interface Props {
 }
 
 export function TemplateLibraryPage({ user, csrfToken, themeRevision, onNavigateHash, onApiError, onApplied }: Props) {
+  const confirmActionMessage = useAdminConfirm();
   useI18n();
   const [catalog, setCatalog] = useState<LocalTemplateLibrary | null>(null);
   const [patterns, setPatterns] = useState<PatternRecord[]>([]);
@@ -76,7 +78,7 @@ export function TemplateLibraryPage({ user, csrfToken, themeRevision, onNavigate
     if (!user || user.role !== 'admin' || !csrfToken || applying) return;
     const seq = requestSeq.current;
     const key = item.canonical_target_key;
-    if (!window.confirm(__("Reset site template “{{value1}}” to the next theme/core source? The current AST will be deleted and cannot be recovered.", { value1: key }))) return;
+    if (!(await confirmActionMessage(__("Reset site template “{{value1}}” to the next theme/core source? The current AST will be deleted and cannot be recovered.", { value1: key })))) return;
     setApplying(key);
     try {
       const result = await resetTemplateOverride(item.id, item.version, csrfToken);
