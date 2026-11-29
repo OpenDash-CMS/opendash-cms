@@ -22,7 +22,7 @@
 | Admin nav / fields / media-preview / Studio | PASS: 6 / 13 / 4 / 16 tests |
 | Public blocks runtime | PASS: 5 suites, gồm rebind không tích lũy global listeners |
 | Native binary build | PASS; binary debug, không phải release |
-| Rust `run-tests.py --changed` | Đang chạy khi lập checkpoint; chưa báo toàn lượt PASS |
+| Rust `run-tests.py --changed` | FAIL: 461 passed / 1 failed / 1 ignored; test contract projection theme chưa cập nhật |
 | Chrome feature E2E | FAIL; xem blocker bên dưới |
 | `git diff --check` | PASS |
 
@@ -45,3 +45,7 @@ Lượt kế tiếp `/private/tmp/package3-e2e-final` vẫn tái hiện lỗi mo
 Các hành trình chạy sau modal (live edit/save shortcut, resize/viewport, menu drag/shared save và Mode 1 Browse) chưa được xác nhận trọn bộ. Script: `cms/scripts/studio_ux_polish_e2e.py`; artifact cục bộ `/private/tmp/package3-e2e-final/{failure.png,failure.txt,partial-summary.json}`, cùng log `/private/tmp/package3-e2e-*.log`. Log/artifact thô là tệp tạm, biên bản này giữ kết luận bền.
 
 [Drift report](../../.agents/research/2026-11-30-studio-themes-patterns-ux-polish-drift-report.md) ghi rõ blocker CUJ-3.
+
+## Kết quả Rust cuối
+
+`run-tests.py --changed`: core 181/181, server unit theo domain 164/164, builder integration 24/24 đạt. Theme integration 92 đạt / 1 lỗi / 1 ignored. Lỗi `revision_discovery::native_v3_revision_projection_and_activation_guards_survive_restart` tại `tests/theme/revision_discovery.rs`: allowlist trường kỳ vọng cũ chỉ có bảy trường, projection thực có thêm bốn trường đã duyệt `name`, `description`, `screenshot_url`, `created_at`. Assertion không phát hiện `manifest_json`, path hoặc provenance bị lộ; cần cập nhật contract expectation theo spec mới nhưng giữ kiểm tra không lộ trường nhạy cảm. Chưa sửa/chạy lại sau cổng dừng. Tổng 461 tests đạt, không tuyên bố toàn bộ Tầng 1 đạt.
