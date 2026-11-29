@@ -134,3 +134,29 @@ fn strips_richtext_to_plain_cleanly() {
         "&lt;script&gt;"
     );
 }
+
+#[test]
+fn normalizes_internal_images_and_extracts_only_sanitized_refs() {
+    let id = "a".repeat(64);
+    for path in [format!("/media/{id}"), format!("/media/{id}/thumbnail"), format!("/api/admin/media/{id}/file")] {
+        let raw = format!(r#"<img src="{path}" alt="A &amp; B" onerror="evil()">"#);
+        let clean = format!(r#"<img src="/media/{id}/file" data-od-media-id="{id}" alt="A &amp; B">"#);
+        assert_eq!(sanitize_richtext(&raw).unwrap(), clean);
+        assert_eq!(sanitize_richtext(&clean).unwrap(), clean);
+        assert_eq!(extract_richtext_media_ids_with_limits(&raw, 65536, 32768).unwrap(), std::collections::BTreeSet::from([id.clone()]));
+    }
+    for raw in [format!(r#"<img src="https://evil.test/{id}">"#), format!(r#"<img src="/media/{id}/file" data-od-media-id="{}">"#, "b".repeat(64)), format!(r#"<img src="/media/{id}/file" src="/media/{id}/file">"#)] {
+        assert_eq!(sanitize_richtext(&raw).unwrap(), "");
+    }
+}
+
+#[test]
+fn preserves_editor_structures_without_attributes() {
+    let raw = "<h2 class='x'>Title</h2><h3>Sub</h3><h4>Small</h4><s>x</s><del>y</del><pre><code>a &lt; b</code></pre><hr><table><thead><tr><th scope='col'>A</th></tr></thead><tbody><tr><td style='color:red'>B</td></tr></tbody></table>";
+    let clean = sanitize_richtext(raw).unwrap();
+    assert!(clean.contains("<h2>Title</h2>"));
+    assert!(clean.contains("<pre><code>a &lt; b</code></pre><hr><table>"));
+    assert!(!clean.contains("style="));
+    assert_eq!(sanitize_richtext(&clean).unwrap(), clean);
+    assert_eq!(strip_richtext_to_plain("<table><tr><td>A</td><td>B</td></tr></table><pre>C</pre>"), "A B C");
+}

@@ -278,7 +278,7 @@ pub(in crate::storage) async fn build_preview_template_data_in_tx(
         entry_body_html = if has_builder {
             input.entry_body_html
         } else {
-            render_entry_body_fragment(&record.values, schema_eff)
+            render_entry_body_fragment(&record.values, schema_eff, true)
         };
         if input.surface.uses_related_entries {
             let limit = input.surface.related_limit.max(4);

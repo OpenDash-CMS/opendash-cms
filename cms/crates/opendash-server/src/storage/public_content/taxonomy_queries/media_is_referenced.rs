@@ -417,7 +417,6 @@ pub async fn media_is_referenced(db: &SqlitePool, id: &str) -> ApiResult<bool> {
                     &eval_ctx,
                 )
                 .into_iter()
-                .filter(|spec| spec.key != "body")
                 .cloned()
                 .collect();
             let collected =

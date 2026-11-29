@@ -202,6 +202,7 @@ pub fn hydrate_field_value_with_richtext(
                 return Ok(Value::String(String::new()));
             }
             let clean = sanitize_richtext(text)?;
+            let clean = if ctx.is_preview { clean.replace("src=\"/media/", "src=\"/api/admin/media/") } else { clean };
             if clean.is_empty() {
                 return Ok(Value::String(String::new()));
             }

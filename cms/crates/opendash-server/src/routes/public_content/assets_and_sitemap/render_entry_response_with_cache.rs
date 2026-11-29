@@ -165,7 +165,7 @@ pub(crate) async fn render_entry_response_with_cache(
             },
         );
     let classic_body_fragment = if entry_body.is_none() {
-        content_render::render_entry_body_fragment(&entry.values, &effective_schema)
+        content_render::render_entry_body_fragment(&entry.values, &effective_schema, false)
     } else {
         None
     };
