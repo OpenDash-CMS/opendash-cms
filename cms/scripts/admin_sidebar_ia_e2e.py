@@ -34,6 +34,17 @@ def run(binary: pathlib.Path, artifacts: pathlib.Path, checks: list[str]) -> dic
                     page = ctx.new_page()
                     page.on("pageerror", lambda err: errors.append(str(err)))
 
+                    health = api_json(ctx, "GET", base, "/api/health")
+                    assert health["setup_required"] is True and "version" not in health, health
+                    page.goto(base + "/admin/", wait_until="domcontentloaded")
+                    expect(page.locator("#auth-setup")).to_be_visible()
+                    expect(page.get_by_label("Username", exact=True)).to_be_visible()
+                    page.get_by_label("Password", exact=True).fill("visible-test")
+                    page.get_by_role("button", name="Show password", exact=True).click()
+                    expect(page.locator("#auth-password")).to_have_attribute("type", "text")
+                    page.get_by_role("button", name="Hide password", exact=True).click()
+                    expect(page.locator("#auth-password")).to_have_attribute("type", "password")
+                    checks.append("admin_ux_setup_health_and_accessible_auth")
                     admin_pw = "Sidebar-Admin-Pass-12345!"
                     editor_pw = "Sidebar-Editor-Pass-12345!"
                     api_json(
@@ -44,6 +55,10 @@ def run(binary: pathlib.Path, artifacts: pathlib.Path, checks: list[str]) -> dic
                         {"username": "ia_admin", "password": admin_pw},
                         expected=201,
                     )
+                    health = api_json(ctx, "GET", base, "/api/health")
+                    assert health["setup_required"] is False and "version" not in health, health
+                    page.reload(wait_until="domcontentloaded")
+                    expect(page.locator("#auth-setup")).to_have_count(0)
                     csrf = admin_login(ctx, base, "ia_admin", admin_pw, cms_locale="en")
                     api_json(
                         ctx,
@@ -79,8 +94,9 @@ def run(binary: pathlib.Path, artifacts: pathlib.Path, checks: list[str]) -> dic
                         expected=200,
                     )
 
-                    # Login through UI so AdminShell mounts authenticated session cleanly.
+                    # Reload after API login: hash-only navigation keeps the existing guest App mounted.
                     page.goto(base + "/admin/#/dashboard", wait_until="domcontentloaded")
+                    page.reload(wait_until="domcontentloaded")
                     expect(page.get_by_test_id("admin-layout")).to_be_visible(timeout=20000)
 
                     nav = page.locator("#admin-navigation nav")

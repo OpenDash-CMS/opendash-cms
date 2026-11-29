@@ -134,7 +134,6 @@ export const PluginsPanel: React.FC<PluginsPanelProps> = ({
       latestRequest.current += 1;
     };
   }, []);
-
   // App's existing callbacks own mutation requests, global status and 401 logout.
   useEffect(() => {
     setVisiblePlugins(plugins);

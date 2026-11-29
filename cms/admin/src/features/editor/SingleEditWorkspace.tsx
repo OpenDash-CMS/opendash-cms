@@ -788,6 +788,9 @@ export const SingleEditWorkspace: React.FC<SingleEditWorkspaceProps> = ({
             ? res.entry.publication_status : draftRef.current.publication_status,
           content_mode: draftRef.current.content_mode === snapshot.content_mode
             ? saved.content_mode : draftRef.current.content_mode };
+        remaining.custom_created_at = draftRef.current.custom_created_at !== snapshot.custom_created_at ? draftRef.current.custom_created_at : null;
+        remaining.custom_updated_at = draftRef.current.custom_updated_at !== snapshot.custom_updated_at ? draftRef.current.custom_updated_at : null;
+        setCustomCreatedAt(remaining.custom_created_at ?? null); setCustomUpdatedAt(remaining.custom_updated_at ?? null);
         draftRef.current = remaining;
         const changed = diffEditorPayload(saved, remaining);
         const newKey = editorDraftStore.makeDraftKey(typeKey, res.entry.id);

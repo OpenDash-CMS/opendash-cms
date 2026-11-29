@@ -131,7 +131,7 @@ export function CsvImportModal({
   }, [busyMode, onClose]);
 
   return (
-    <ModalDialog testId="redirect-csv-import-modal" title={__("Import redirects CSV")} busy={busyMode !== null} onClose={onClose}>
+    <ModalDialog testId="csv-import-modal" title={__("Import redirects CSV")} busy={busyMode !== null} onClose={onClose}>
       <div className="flex max-h-[90vh] w-full max-w-3xl flex-col rounded-xl border border-zinc-200 bg-white p-5 shadow-xl">
         <div className="mb-4 flex items-center justify-between gap-2">
           <h2 className="text-base font-semibold text-zinc-900">

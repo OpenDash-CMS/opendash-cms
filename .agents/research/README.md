@@ -36,3 +36,5 @@ Lưu các ghi chú nghiên cứu đang mở, tài liệu vận hành CoS còn d�
 - [EGM Builder Pilot (2026-11-20)](egm-builder-pilot-2026-11-20/README.md)
 
 > Các tài liệu nghiên cứu G1/G2 và POC trước EGM (2026-11-11 – 2026-11-18) đã được dọn về Git history.
+
+- [Admin UX Gói 1 Drift Report (2026-11-29)](2026-11-29-admin-ux-safety-bugfixes-drift-report.md) — 3 Major về kiểm chứng (Rust/E2E) còn mở; dừng Circuit Breaker.

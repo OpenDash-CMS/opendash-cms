@@ -47,7 +47,7 @@ export const UsersPanel: React.FC<UsersPanelProps> = ({
   const editInputRef = useRef<HTMLInputElement>(null);
   const resetInputRef = useRef<HTMLInputElement>(null);
 
-  const formDirty = Boolean(newUsername || newPassword || (editing && (editUsername !== editing.username || editRole !== editing.role)) || resetPassword);
+  const formDirty = Boolean(newUsername || newPassword || newRole !== 'editor' || (editing && (editUsername !== editing.username || editRole !== editing.role)) || resetPassword);
   useEffect(() => { onDirtyChange?.(formDirty); }, [formDirty, onDirtyChange]);
   useEffect(() => () => onDirtyChange?.(false), [onDirtyChange]);
 

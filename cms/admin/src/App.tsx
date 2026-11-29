@@ -427,6 +427,7 @@ const AppContent: React.FC = () => {
     setIsProcessing(true);
     try {
       await api.setupAdmin(authUsername, authPassword);
+      setSetupRequired(false);
       setStatus(() => __("Administrator created. Please sign in."), false);
     } catch (err) {
       handleApiError(err, __("Administrator setup failed."));

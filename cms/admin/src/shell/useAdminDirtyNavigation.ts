@@ -3,23 +3,7 @@ import { __ } from '../i18n/index.tsx';
 import { ConfirmDialog } from '../components/ConfirmDialog.tsx';
 import { editorDraftStore } from '../features/editor/EditorDraftStore.ts';
 import type { ParsedRoute } from './AdminShell.tsx';
-export type AdminDirtyKey =
-  | 'content'
-  | 'posts'
-  | 'pages'
-  | 'schema'
-  | 'permalink'
-  | 'reading'
-  | 'settings'
-  | 'tools'
-  | 'studio'
-  | 'studioTemplate'
-  | 'patterns'
-  | 'term'
-  | 'contact'
-  | 'users'
-  | 'profile'
-  | 'plugins';
+export type AdminDirtyKey = 'content' | 'posts' | 'pages' | 'schema' | 'permalink' | 'reading' | 'settings' | 'tools' | 'studio' | 'studioTemplate' | 'patterns' | 'term' | 'contact' | 'users' | 'profile' | 'plugins';
 const EMPTY_DIRTY: Record<AdminDirtyKey, boolean> = {
   content: false,
   posts: false,

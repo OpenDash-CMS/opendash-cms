@@ -114,7 +114,6 @@ def run(binary: pathlib.Path, artifact_dir: pathlib.Path) -> None:
                                 "publication": "draft_publish",
                                 "supports": ["editor"],
                             },
-                            "fields": [{"key": "summary", "label": "Summary", "type": "text"}],
                         },
                         csrf,
                         expected=201,
@@ -143,11 +142,18 @@ def run(binary: pathlib.Path, artifact_dir: pathlib.Path) -> None:
                                 "publication": "immediate",
                                 "supports": ["editor"],
                             },
-                            "fields": [{"key": "sku", "label": "SKU", "type": "text"}],
                         },
                         csrf,
                         expected=201,
                     )
+
+                    # Field declarations live in standalone groups after the Clean-Slate cutover.
+                    for type_key, field_key, label in [("article", "summary", "Summary"), ("catalog", "sku", "SKU")]:
+                        api_json(ctx, "POST", base, "/api/admin/content-field-groups", {
+                            "local_key": f"{type_key}_fields", "title": f"{type_key} fields",
+                            "location": [[{"param": "content_type", "op": "eq", "value": type_key}]],
+                            "fields": [{"key": field_key, "label": label, "type": "text"}],
+                        }, csrf, expected=201)
 
                     # Terms in vi.
                     cat_vi = api_json(

@@ -31,10 +31,11 @@ function parseUtcTimestamp(raw?: string | null): Date | null {
   return Number.isNaN(parsed.getTime()) ? null : parsed;
 }
 
-function formatTimestamp(raw?: string | null): string {
+function formatTimestamp(raw: string | null | undefined, timeZone: string): string {
   const parsed = parseUtcTimestamp(raw);
   if (!parsed) return raw || __("On save");
   return formatDateTime(parsed, {
+    timeZone: timeZone || 'UTC',
     day: '2-digit',
     month: '2-digit',
     year: 'numeric',
@@ -66,7 +67,7 @@ export const PublishBoxPanel: React.FC<PublishBoxPanelProps> = ({
   const [statusChanged, setStatusChanged] = useState(false);
   useEffect(() => { if (!dirty) setStatusChanged(false); }, [dirty, entryId]);
   const toDatetimeLocalValue = (raw?: string | null) => formatDateTimeForSiteTz(parseUtcTimestamp(raw)?.toISOString() ?? new Date().toISOString(), siteTimezone);
-  const fromDatetimeLocalValue = (raw: string) => parseSiteTzToUtcIso(raw, siteTimezone);
+  const fromDatetimeLocalValue = (raw: string) => parseSiteTzToUtcIso(raw, siteTimezone) || null;
   const [editingStatus, setEditingStatus] = useState(false);
   const [editingCreatedAt, setEditingCreatedAt] = useState(false);
   const [editingUpdatedAt, setEditingUpdatedAt] = useState(false);
@@ -154,7 +155,7 @@ export const PublishBoxPanel: React.FC<PublishBoxPanelProps> = ({
             <span>
               {__("Created:")}{' '}
               <strong className="font-medium text-zinc-800">
-                {formatTimestamp(createdAt)}
+                {formatTimestamp(createdAt, siteTimezone)}
               </strong>
             </span>
             {onCreatedAtChange && (
@@ -193,7 +194,7 @@ export const PublishBoxPanel: React.FC<PublishBoxPanelProps> = ({
               <span>
                 {__("Updated:")}{' '}
                 <strong className="font-medium text-zinc-800">
-                  {formatTimestamp(updatedAt)}
+                  {formatTimestamp(updatedAt, siteTimezone)}
                 </strong>
               </span>
               {onUpdatedAtChange && (

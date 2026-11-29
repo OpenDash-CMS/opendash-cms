@@ -11,8 +11,6 @@ export type DraftStatus = 'active' | 'quarantined';
 export interface QuickEditOriginalMetadata {
   title: string;
   slug: string;
-  custom_created_at?: string | null;
-  custom_updated_at?: string | null;
   publication_status: 'draft' | 'published';
   published_at: string | null;
   published_at_local: string;

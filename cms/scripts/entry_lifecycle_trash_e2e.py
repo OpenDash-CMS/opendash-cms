@@ -183,7 +183,6 @@ def run(binary: pathlib.Path, artifacts: pathlib.Path) -> dict:
                     api_json(ctx, "POST", base, "/api/admin/content-types", {
                         "key": "catalog",
                         "label": "Catalog",
-                        "fields": [],
                         "settings": {"public": True, "has_archive": False, "publication": "immediate", "supports": ["editor"]},
                     }, csrf, expected=201)
                     cat_entry = api_json(ctx, "POST", base, "/api/admin/content-types/catalog/entries",
@@ -193,7 +192,6 @@ def run(binary: pathlib.Path, artifacts: pathlib.Path) -> dict:
                     api_json(ctx, "POST", base, "/api/admin/content-types", {
                         "key": "legacy_cpt",
                         "label": "Legacy CPT",
-                        "fields": [],
                         "settings": {"public": False, "has_archive": False, "publication": "draft_publish", "supports": ["editor"]},
                     }, csrf, expected=201)
                     legacy_entry = api_json(ctx, "POST", base, "/api/admin/content-types/legacy_cpt/entries",

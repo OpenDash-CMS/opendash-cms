@@ -63,7 +63,8 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
       }}
       onMouseDown={event => {
         if (event.target === dialogRef.current && !busy) {
-          onCancel();
+          const rect = event.currentTarget.getBoundingClientRect();
+          if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) onCancel();
         }
       }}
       className="od-modal-dialog fixed inset-0 m-auto w-[min(28rem,calc(100vw-2rem))] rounded-xl border border-zinc-200 bg-white p-5 text-zinc-900 shadow-xl"

@@ -143,3 +143,18 @@ def cancel_dialog(page, test_id="confirm-dialog"):
     expect(dialog).to_be_visible(timeout=15000)
     dialog.get_by_test_id(f"{test_id}-cancel").click()
     expect(dialog).to_be_hidden(timeout=15000)
+
+
+def create_content_type_fixture(ctx, base, csrf, definition):
+    """Declare CPT fields through the current standalone field-group API."""
+    definition = dict(definition)
+    fields = definition.pop("fields", [])
+    created = api_json(ctx, "POST", base, "/api/admin/content-types", definition, csrf, expected=201)
+    if fields:
+        type_key = definition["key"]
+        api_json(ctx, "POST", base, "/api/admin/content-field-groups", {
+            "local_key": f"{type_key}_fields", "title": f"{definition['label']} fields",
+            "location": [[{"param": "content_type", "op": "eq", "value": type_key}]],
+            "fields": fields,
+        }, csrf, expected=201)
+    return created

@@ -5,8 +5,8 @@
 * **Approval Evidence:** Owner approved all 4 Admin UX specs in chat on 2026-11-28 ("đồng ý triển khai toàn bộ")
 * **Author:** Orion / Elephant
 * **Date:** 2026-11-28
-* **Baseline:** `main@4bd2427`
-* **Migrations:** Không có (0 SQL migration; giữ nguyên `sqlite_schema` tại `244–245 / 256`)
+* **Baseline:** `main@4bd2427` (approved design); implementation rebased onto `origin/main@dd718d18` on 2026-11-29.
+* **Migrations:** Không có (0 SQL migration; giữ nguyên schema của baseline triển khai, bao gồm migrations `0065` và `0066` đã có trên `main`).
 * **Worktree / Branch:** `feat/admin-ux-safety-bugfixes` (Lộ trình tuần tự: **Gói 1** → Gói 2 → Gói 3 → Gói 4)
 * **Goldfish Review:** 3-agent Goldfish (egm-design, egm-codebase-details, egm-implementation-readiness) · 2026-11-28 · main@4bd2427 · all Blockers/Majors resolved
 
@@ -208,3 +208,11 @@ Qua rà soát toàn bộ mã nguồn `cms/admin/src/` và `cms/crates/opendash-s
   git diff --check
   ```
 - **Playwright E2E:** Chạy đầy đủ 7 bộ E2E (`admin_sidebar_ia_e2e.py`, `revisions_autosave_e2e.py`, `manual_redirects_404_e2e.py`, `entry_lifecycle_bulk_actions_e2e.py`, `entry_lifecycle_quick_edit_e2e.py`, `entry_lifecycle_trash_e2e.py`, `acf_content_structure_e2e.py`) trên Chrome thực tế và thực hiện `/egm-drift-report`.
+
+## Implementation Mapping (2026-11-29)
+
+- `AdminConfirmProvider.tsx` là host bền vững cho dialog dùng chung; các panel và Entry List gọi `useAdminConfirm()` bất đồng bộ, trên nền `useConfirmDialog`. Vai trò dự kiến của `useEntryListConfirms.ts` được gom vào host này; không cần helper riêng theo màn hình.
+- `useRowUids.ts` giữ định danh React ở bộ nhớ UI; không ghi `uid` vào schema hay nội dung được lưu.
+- `ModalDialog.tsx` dùng native `<dialog className="od-modal-dialog">` cho Redirect/CSV, quản lý focus, Escape và backdrop; `ConfirmDialog` dùng chung cho Multilingual và giữ phần nhập mã xác nhận purge.
+- Khi tiếp nhận `dd718d18`, kiểm tra chuẩn phát hiện SQL trong route plugin và bốn file Rust vượt LOC. PR chỉ chuyển truy vấn provenance sang `storage/plugin/folder_provenance.rs` và bỏ dòng trống dư; không đổi hành vi plugin.
+- Giữ trạng thái catalog `Approved` đến cổng Owner chốt merge (Bước 7). Gói 2 và Gói 4 triển khai sau khi Gói 1 merge phải đặt migration `0067` / `0068`, đồng thời đối chiếu Dashboard widgets và plugin uninstall đã có trên `main`.

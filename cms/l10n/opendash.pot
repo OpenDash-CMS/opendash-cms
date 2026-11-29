@@ -22138,3 +22138,150 @@ msgstr ""
 
 msgid "Hint:"
 msgstr ""
+
+msgid "API Tokens"
+msgstr ""
+
+msgid "Admin API Tokens"
+msgstr ""
+
+msgid "Agents using \"{{name}}\" will immediately lose access."
+msgstr ""
+
+msgid "Backup job failed."
+msgstr ""
+
+msgid "Confirm"
+msgstr ""
+
+msgid "Confirm action"
+msgstr ""
+
+msgid "Confirm delete"
+msgstr ""
+
+msgid "Content editor"
+msgstr ""
+
+msgid "Copy"
+msgstr ""
+
+msgid "Could not create API token."
+msgstr ""
+
+msgid "Could not load API tokens."
+msgstr ""
+
+msgid "Could not load plugin widgets."
+msgstr ""
+
+msgid "Could not load widget data."
+msgstr ""
+
+msgid "Could not revoke API token."
+msgstr ""
+
+msgid "Could not run widget action."
+msgstr ""
+
+msgid "Create token"
+msgstr ""
+
+msgid "Disabled"
+msgstr ""
+
+msgid "Discard"
+msgstr ""
+
+msgid "Discard unsaved changes?"
+msgstr ""
+
+msgid "Dismiss notification"
+msgstr ""
+
+msgid "Expires (days)"
+msgstr ""
+
+msgid "Hide password"
+msgstr ""
+
+msgid "Import redirects CSV"
+msgstr ""
+
+msgid "Last used"
+msgstr ""
+
+msgid "Leave page"
+msgstr ""
+
+msgid "Maximum selection reached ({{count}})."
+msgstr ""
+
+msgid "Name"
+msgstr ""
+
+msgid "Never"
+msgstr ""
+
+msgid "No API tokens yet."
+msgstr ""
+
+msgid "None"
+msgstr ""
+
+msgid "Plain RichText editing is locked to protect visual Builder blocks."
+msgstr ""
+
+msgid "Plugin Widgets"
+msgstr ""
+
+msgid "Plugin screens"
+msgstr ""
+
+msgid "Prefix"
+msgstr ""
+
+msgid "Retry"
+msgstr ""
+
+msgid "Revoke"
+msgstr ""
+
+msgid "Revoke API token?"
+msgstr ""
+
+msgid "Revoked"
+msgstr ""
+
+msgid "Save draft"
+msgstr ""
+
+msgid "Save the menu changes in the menu editor first."
+msgstr ""
+
+msgid "Show password"
+msgstr ""
+
+msgid "Stay"
+msgstr ""
+
+msgid "Template"
+msgstr ""
+
+msgid "Token created. Copy it now — it will not be shown again:"
+msgstr ""
+
+msgid "Token name"
+msgstr ""
+
+msgid "Upload a Theme v1 ZIP package. Activating a theme does not change blocks, fields or data saved in the builder."
+msgstr ""
+
+msgid "Use Bearer tokens for AI agents, MCP servers, and automation scripts."
+msgstr ""
+
+msgid "Use Edit with Builder above so structured blocks are not stripped."
+msgstr ""
+
+msgid "{{field}} is required."
+msgstr ""

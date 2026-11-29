@@ -268,7 +268,7 @@ export function TermEditPage({
         if (!mountedRef.current) return;
         if (embedded && mode === 'new') {
           const reset = blank();
-          setCurrent(null); setVersion(null); setBaseline(reset); setForm(reset); setManualSlug(false);
+          setCurrent(null); setVersion(null); setBaseline(reset); setForm(reset); setSortOrderText(String(reset.sortOrder)); setManualSlug(false);
           const freshDefaults = cloneValues(editorConfig?.values ?? {});
           setValues(cloneValues(freshDefaults)); setValuesBaseline(cloneValues(freshDefaults));
           setSeo(defaultTermSeo()); setSeoBaseline(defaultTermSeo());

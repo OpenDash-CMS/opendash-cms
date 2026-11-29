@@ -310,9 +310,10 @@ export const StudioMenuManager: React.FC<Props> = ({
 
   const depthMap = useMemo(() => computeDepthMap(itemsDraft), [itemsDraft]);
   const menuDirty = useMemo(() => {
+    if (showCreateForm && (newTitle.trim() || newKey.trim())) return true;
     if (!loadedMenu) return false;
     return JSON.stringify({ title: titleDraft, items: itemsDraft }) !== savedItemsSnapshot;
-  }, [loadedMenu, titleDraft, itemsDraft, savedItemsSnapshot]);
+  }, [loadedMenu, titleDraft, itemsDraft, savedItemsSnapshot, showCreateForm, newTitle, newKey]);
 
   useEffect(() => {
     onMenuDirtyChange?.(menuDirty);

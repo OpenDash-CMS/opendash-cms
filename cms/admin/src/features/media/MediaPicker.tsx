@@ -128,7 +128,7 @@ export const MediaPicker: React.FC<MediaPickerProps> = ({
 
   const toggle = (id: string) => {
     if (mode === 'browse') return;
-    if (!picked.includes(id) && picked.length >= effectiveMaxItems) { setNotice(__("Maximum selection reached ({{count}}).", { count: effectiveMaxItems })); return; }
+    if (mode !== 'image' && !picked.includes(id) && picked.length >= effectiveMaxItems) { setNotice(__("Maximum selection reached ({{count}}).", { count: effectiveMaxItems })); return; }
     if (mode === 'image') {
       setPicked(previous => previous[0] === id ? [] : [id]);
     } else {

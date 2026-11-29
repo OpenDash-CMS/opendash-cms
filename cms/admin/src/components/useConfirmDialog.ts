@@ -1,13 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ConfirmDialog, type ConfirmDialogProps } from './ConfirmDialog.tsx';
-export type ConfirmDialogOptions = Omit<
-  ConfirmDialogProps,
-  'open' | 'busy' | 'onCancel' | 'onConfirm'
->;
-interface ActiveConfirmState {
-  options: ConfirmDialogOptions;
-  busy: boolean;
-}
+export type ConfirmDialogOptions = Omit<ConfirmDialogProps, 'open' | 'busy' | 'onCancel' | 'onConfirm'>;
+interface ActiveConfirmState { options: ConfirmDialogOptions; busy: boolean; }
 export function useConfirmDialog() {
   const [state, setState] = useState<ActiveConfirmState | null>(null);
   const resolveRef = useRef<((confirmed: boolean) => void) | null>(null);
@@ -18,8 +12,7 @@ export function useConfirmDialog() {
     mountedRef.current = true;
     return () => {
       mountedRef.current = false;
-      actionRef.current = null;
-      rejectRef.current = null;
+      actionRef.current = null; rejectRef.current = null;
       const pending = resolveRef.current;
       resolveRef.current = null;
       if (pending) pending(false);
@@ -35,8 +28,7 @@ export function useConfirmDialog() {
   }, []);
   const confirm = useCallback((options: ConfirmDialogOptions): Promise<boolean> => {
     if (resolveRef.current) {
-      actionRef.current = null;
-      rejectRef.current = null;
+      actionRef.current = null; rejectRef.current = null;
       resolveRef.current(false);
       resolveRef.current = null;
     }

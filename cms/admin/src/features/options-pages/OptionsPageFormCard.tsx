@@ -88,8 +88,7 @@ export const OptionsPageFormCard: React.FC<OptionsPageFormCardProps> = ({
   onClose,
 }) => (
   <form
-    onSubmit={onSubmit}
-    className="space-y-4 rounded-xl border border-zinc-200 bg-white p-5"
+    onSubmit={onSubmit} className="space-y-4 rounded-xl border border-zinc-200 bg-white p-5"
     data-testid="options-page-form"
   >
     <h3 className="text-base font-semibold text-zinc-950">
@@ -99,13 +98,9 @@ export const OptionsPageFormCard: React.FC<OptionsPageFormCardProps> = ({
       <label htmlFor="opt-page-title" className="block text-xs font-medium text-zinc-700">
         <span>{__("Page title *")}</span>
         <input
-          id="opt-page-title"
-          type="text"
+          id="opt-page-title" type="text"
           required
-          maxLength={100}
-          disabled={!canEditForm || busy}
-          className={INPUT_CLASS}
-          value={form.title}
+          maxLength={100} disabled={!canEditForm || busy} className={INPUT_CLASS} value={form.title}
           onChange={e => {
             const title = e.target.value;
             onChangeForm(prev => ({
@@ -120,17 +115,11 @@ export const OptionsPageFormCard: React.FC<OptionsPageFormCardProps> = ({
       <label htmlFor="opt-page-key" className="block text-xs font-medium text-zinc-700">
         <span>{__("Page key *")}</span>
         <input
-          id="opt-page-key"
-          type="text"
+          id="opt-page-key" type="text"
           required
-          maxLength={64}
-          pattern="[a-z][a-z0-9_]*"
-          autoCapitalize="none"
-          autoCorrect="off"
-          spellCheck={false}
-          disabled={!isNew || !canEditForm || busy}
-          className={`${INPUT_CLASS} font-mono text-xs`}
-          value={form.page_key}
+          maxLength={64} pattern="[a-z][a-z0-9_]*"
+          autoCapitalize="none" autoCorrect="off"
+          spellCheck={false} disabled={!isNew || !canEditForm || busy} className={`${INPUT_CLASS} font-mono text-xs`} value={form.page_key}
           onChange={e => {
             onManualKeyChange(true);
             onChangeForm(prev => ({ ...prev, page_key: e.target.value }));
@@ -142,23 +131,17 @@ export const OptionsPageFormCard: React.FC<OptionsPageFormCardProps> = ({
       <label htmlFor="opt-menu-label" className="block text-xs font-medium text-zinc-700">
         <span>{__("Sidebar menu label *")}</span>
         <input
-          id="opt-menu-label"
-          type="text"
+          id="opt-menu-label" type="text"
           required
-          maxLength={100}
-          disabled={!canEditForm || busy}
-          className={INPUT_CLASS}
-          value={form.menu_label}
+          maxLength={100} disabled={!canEditForm || busy} className={INPUT_CLASS} value={form.menu_label}
           onChange={e => onChangeForm(prev => ({ ...prev, menu_label: e.target.value }))}
         />
       </label>
       <label htmlFor="opt-parent-menu" className="block text-xs font-medium text-zinc-700">
         <span>{__("Parent menu group")}</span>
         <select
-          id="opt-parent-menu"
-          disabled={!canEditForm || busy}
-          className={INPUT_CLASS}
-          value={form.parent_menu}
+          id="opt-parent-menu" disabled={!canEditForm || busy}
+          className={INPUT_CLASS} value={form.parent_menu}
           onChange={e => onChangeForm(prev => ({ ...prev, parent_menu: e.target.value as OptionsPageParentMenu }))}
         >
           <option value="settings">{__("System -> Settings")}</option>
@@ -178,10 +161,8 @@ export const OptionsPageFormCard: React.FC<OptionsPageFormCardProps> = ({
       <label htmlFor="opt-min-role" className="block text-xs font-medium text-zinc-700">
         <span>{__("Minimum edit role")}</span>
         <select
-          id="opt-min-role"
-          disabled={!canEditForm || busy}
-          className={INPUT_CLASS}
-          value={form.min_edit_role}
+          id="opt-min-role" disabled={!canEditForm || busy}
+          className={INPUT_CLASS} value={form.min_edit_role}
           onChange={e => onChangeForm(prev => ({ ...prev, min_edit_role: e.target.value as FieldRole }))}
         >
           <option value="admin">{__("Admin only")}</option>
@@ -191,11 +172,8 @@ export const OptionsPageFormCard: React.FC<OptionsPageFormCardProps> = ({
       <label htmlFor="opt-menu-icon" className="block text-xs font-medium text-zinc-700">
         <span>{__("Menu icon")}</span>
         <select
-          id="opt-menu-icon"
-          disabled={!canEditForm || busy}
-          className={INPUT_CLASS}
-          value={form.menu_icon}
-          onChange={e => onChangeForm(prev => ({ ...prev, menu_icon: e.target.value }))}
+          id="opt-menu-icon" disabled={!canEditForm || busy}
+          className={INPUT_CLASS} value={form.menu_icon} onChange={e => onChangeForm(prev => ({ ...prev, menu_icon: e.target.value }))}
         >
           <option value="">{__("Default")}</option>
           {CORE_ICON_NAMES.map(icon => (
@@ -206,13 +184,8 @@ export const OptionsPageFormCard: React.FC<OptionsPageFormCardProps> = ({
       <label htmlFor="opt-menu-pos" className="block text-xs font-medium text-zinc-700">
         <span>{__("Menu position")}</span>
         <input
-          id="opt-menu-pos"
-          type="number"
-          min={0}
-          max={1000}
-          disabled={!canEditForm || busy}
-          className={INPUT_CLASS}
-          value={menuPosText}
+          id="opt-menu-pos" type="number"
+          min={0} max={1000} disabled={!canEditForm || busy} className={INPUT_CLASS} value={menuPosText}
           onChange={e => {
             const raw = e.target.value;
             onMenuPosTextChange(raw);
@@ -230,13 +203,10 @@ export const OptionsPageFormCard: React.FC<OptionsPageFormCardProps> = ({
     <label htmlFor="opt-description" className="block text-xs font-medium text-zinc-700">
       <span>{__("Description")}</span>
       <textarea
-        id="opt-description"
-        rows={2}
-        maxLength={400}
-        disabled={!canEditForm || busy}
+        id="opt-description" rows={2}
+        maxLength={400} disabled={!canEditForm || busy}
         className="mt-1 w-full rounded-md border border-zinc-300 bg-white px-2.5 py-1.5 text-sm text-zinc-900 focus-visible:outline-2 focus-visible:outline-od-accent disabled:opacity-50"
-        value={form.description}
-        onChange={e => onChangeForm(prev => ({ ...prev, description: e.target.value }))}
+        value={form.description} onChange={e => onChangeForm(prev => ({ ...prev, description: e.target.value }))}
       />
     </label>
     {activeDef && activeDef.owner.kind !== 'user' && (
@@ -246,18 +216,14 @@ export const OptionsPageFormCard: React.FC<OptionsPageFormCardProps> = ({
     )}
     <div className="flex flex-wrap gap-2">
       <AdminButton
-        type="submit"
-        variant="primary"
-        loading={busy}
-        disabled={!canEditForm || !csrfToken || (!isNew && !dirty)}
+        type="submit" variant="primary"
+        loading={busy} disabled={!canEditForm || !csrfToken || (!isNew && !dirty)}
       >
         {busy ? __("Saving…") : __("Save options page")}
       </AdminButton>
       <AdminButton
-        type="button"
-        variant="secondary"
-        disabled={busy}
-        onClick={onClose}
+        type="button" variant="secondary"
+        disabled={busy} onClick={onClose}
       >
         {__("Close")}
       </AdminButton>
