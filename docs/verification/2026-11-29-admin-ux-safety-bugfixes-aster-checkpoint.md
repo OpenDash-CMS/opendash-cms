@@ -63,3 +63,13 @@ Raw logs/receipts ban đầu ở `/tmp/aster-admin-ux-e2e/`; hai suite chạy l�
 ## Bàn giao tiếp theo
 
 Owner duyệt hướng merge của Feature PR #639. Sau khi được chốt mới thực hiện Bước 7: sync main lần cuối nếu cần, xác nhận conflict/checks, merge, cập nhật catalog/evidence/index và dọn worktree/target. Không merge trong lượt tiếp tục kiểm chứng này.
+
+## Bước 7 — Owner chốt và kiểm chứng tích hợp cuối
+
+- Owner chốt trong chat ngày 2026-11-29: "duyệt merge".
+- Sync một lần từ `origin/main@ed6bc275` (Phase 4); merge không conflict, source tích hợp `1614d01f`.
+- Chạy lại đầy đủ Tầng 1 trên source tích hợp: standards/self-test, plans/self-test, agent artifacts, rustfmt, Admin build, nav/fields/media/Studio tests, i18n/gettext và diff check đều PASS.
+- `run-tests.py --changed`: **787 passed / 0 failed / 1 ignored**, 13 suites, 460.6s.
+- Chạy mới toàn bộ **7/7 Chrome E2E PASS** trên binary tích hợp Phase 4. Receipts/logs ở `/tmp/aster-final-merge-e2e/`; Rust log `/tmp/aster-final-merge-rust.log`.
+- GitHub tại thời điểm chốt: main `protected=false`, active branch rules `[]`, không có required status checks; ba workflow ở trạng thái `disabled_manually`. Không đổi ruleset, không bật/tắt workflow, không dùng admin bypass. Bằng chứng kiểm chứng local được ghi công khai trên PR.
+- Commit bằng chứng sau `1614d01f` chỉ đổi tài liệu, không đổi source `cms/` đã kiểm chứng.
