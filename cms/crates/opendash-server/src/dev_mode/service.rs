@@ -97,8 +97,10 @@ impl DevOverlayConfig {
         Ok(Self {
             dev_theme,
             dev_plugins,
+            dev_enabled: true,
             recovery,
             last_fingerprints: Mutex::new(BTreeMap::new()),
+            last_error: Mutex::new(None),
         })
     }
 

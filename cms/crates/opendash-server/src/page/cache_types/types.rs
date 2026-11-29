@@ -15,10 +15,32 @@ pub(crate) use serde::Serialize;
 
 pub use crate::template_sec::RenderBudget;
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Default, Serialize)]
 pub struct BuilderDiagnostic {
     pub node_id: String,
     pub code: &'static str,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub file: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub line: Option<usize>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub column: Option<usize>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub message: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub hint: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub snippet: Option<String>,
+}
+
+impl BuilderDiagnostic {
+    pub fn basic(node_id: String, code: &'static str) -> Self {
+        Self {
+            node_id,
+            code,
+            ..Self::default()
+        }
+    }
 }
 
 #[derive(Debug, Serialize)]

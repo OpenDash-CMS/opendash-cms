@@ -135,7 +135,7 @@ pub async fn studio_preview(
     }
     let input: StudioPreviewRequest = serde_json::from_slice(&body)
         .map_err(|_| ApiError::bad_request("Invalid studio preview JSON."))?;
-    let rendered = overrides::preview_studio_with_cache_and_locale(
+    let rendered = match overrides::preview_studio_with_cache_and_locale(
         &db,
         &themes_root.0,
         &actor,
@@ -148,7 +148,33 @@ pub async fn studio_preview(
         input.preview_locale.as_deref(),
         &block_template_cache,
     )
-    .await?;
+    .await
+    {
+        Ok(r) => r,
+        Err(ApiError(StatusCode::UNPROCESSABLE_ENTITY, msg)) => {
+            let diag = opendash_core::theme::TemplateDiagnostic::new(
+                input
+                    .target
+                    .canonical_key()
+                    .unwrap_or_else(|_| "template".to_owned()),
+                "template_diagnostic",
+                msg.as_ref(),
+            );
+            let mut resp = (
+                StatusCode::UNPROCESSABLE_ENTITY,
+                Json(serde_json::json!({
+                    "code": "template_diagnostic",
+                    "error": msg,
+                    "diagnostic": diag,
+                })),
+            )
+                .into_response();
+            resp.extensions_mut()
+                .insert(crate::i18n::PrelocalizedErrorResponse);
+            return Ok(resp);
+        }
+        Err(other) => return Err(other),
+    };
     let mut response_headers = headers(None);
     response_headers.insert(
         header::X_CONTENT_TYPE_OPTIONS,
@@ -321,10 +347,13 @@ pub(crate) async fn find_revision_by_digest(
 
 pub async fn theme_list(
     State(db): State<SqlitePool>,
+    Extension(themes_root): Extension<ThemeStoreRoot>,
     request_headers: HeaderMap,
 ) -> ApiResult<Response> {
     require_admin(&request_headers, &db).await?;
-    Ok(response(theme::list(&db).await?))
+    Ok(response(
+        theme::list_with_folders(&db, Some(&themes_root.0)).await?,
+    ))
 }
 
 /// Editors can discover the current theme's available design choices without
@@ -410,6 +439,42 @@ pub async fn theme_asset(
                     HeaderValue::from_static("nosniff"),
                 ),
                 (header::CACHE_CONTROL, HeaderValue::from_static("no-store")),
+            ],
+            bytes,
+        )
+            .into_response();
+        if mime == "image/svg+xml" {
+            response.headers_mut().insert(
+                header::CONTENT_SECURITY_POLICY,
+                HeaderValue::from_static("default-src 'none'; style-src 'unsafe-inline'; sandbox"),
+            );
+        }
+        return response;
+    }
+
+    if let Some(rest) = revision_digest.strip_prefix("folder-")
+        && let Some((slug, hex12)) = rest.rsplit_once('-')
+        && hex12.len() == 12
+        && hex12.bytes().all(|b| b.is_ascii_hexdigit())
+        && crate::storage::theme::valid_folder_slug(slug)
+        && opendash_core::theme::valid_theme_asset_path(&safe_rel)
+    {
+        let folder_root = themes_root.0.join(slug);
+        let Ok(resolved) = crate::dev_mode::safe_resolve_under_root(&folder_root, &safe_rel) else {
+            return StatusCode::NOT_FOUND.into_response();
+        };
+        let Ok(bytes) = std::fs::read(&resolved) else {
+            return StatusCode::NOT_FOUND.into_response();
+        };
+        let mut response = (
+            StatusCode::OK,
+            [
+                (header::CONTENT_TYPE, HeaderValue::from_static(mime)),
+                (
+                    header::X_CONTENT_TYPE_OPTIONS,
+                    HeaderValue::from_static("nosniff"),
+                ),
+                (header::CACHE_CONTROL, HeaderValue::from_static("no-cache")),
             ],
             bytes,
         )

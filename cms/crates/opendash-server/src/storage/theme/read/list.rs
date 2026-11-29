@@ -2,8 +2,13 @@ use super::*;
 
 /// Source block ID is never overwritten or silently translated. NULL active
 pub async fn list(db: &SqlitePool) -> ApiResult<ThemeList> {
-    // All fields (including revision visibility and CAS selection) are one read
-    // snapshot. A concurrent activate/install cannot interleave two GET fields.
+    list_with_folders(db, None).await
+}
+
+pub async fn list_with_folders(
+    db: &SqlitePool,
+    themes_root: Option<&Path>,
+) -> ApiResult<ThemeList> {
     let mut tx = db.begin().await?;
     let (revision_id, theme_id, version, source_format): (
         Option<String>,
@@ -27,26 +32,66 @@ pub async fn list(db: &SqlitePool) -> ApiResult<ThemeList> {
             .map(ThemeSourceFormat::from_db)
             .transpose()?,
     };
-    let raw_revisions: Vec<(String, String, String, String, String)> = sqlx::query_as(
-        "SELECT revision_id, theme_id, version, revision_digest, source_format
+    let raw_revisions: Vec<(String, String, String, String, String, String)> = sqlx::query_as(
+        "SELECT revision_id, theme_id, version, revision_digest, source_format, provenance_json
          FROM theme_revisions ORDER BY theme_id ASC, version ASC, revision_id ASC",
     )
     .fetch_all(&mut *tx)
     .await?;
-    let revisions = raw_revisions
-        .into_iter()
-        .map(
-            |(revision_id, theme_id, version, revision_digest, source_format)| {
-                Ok(ThemeRevisionSummary {
-                    revision_id,
-                    theme_id,
-                    version,
-                    revision_digest,
-                    source_format: ThemeSourceFormat::from_db(&source_format)?,
-                })
-            },
-        )
-        .collect::<ApiResult<Vec<_>>>()?;
+    let scanned = themes_root.map(scan_folder_themes).unwrap_or_default();
+    let mut seen_rev_ids = std::collections::BTreeSet::new();
+    let mut revisions = Vec::with_capacity(raw_revisions.len() + scanned.len());
+    for (revision_id, theme_id, version, revision_digest, source_format, provenance_json) in
+        raw_revisions
+    {
+        let folder_slug = parse_folder_provenance(&provenance_json);
+        let source_kind = if folder_slug.is_some() {
+            "folder"
+        } else {
+            "zip"
+        };
+        let display_version = if let Some(slug) = folder_slug.as_deref() {
+            version
+                .strip_suffix(&format!("@folder:{slug}"))
+                .unwrap_or(&version)
+                .to_owned()
+        } else {
+            version.clone()
+        };
+        let load_error = folder_slug.as_deref().and_then(|slug| {
+            scanned
+                .iter()
+                .find(|s| s.slug == slug)
+                .and_then(|s| s.load_error.clone())
+        });
+        seen_rev_ids.insert(revision_id.clone());
+        revisions.push(ThemeRevisionSummary {
+            revision_id,
+            theme_id,
+            version,
+            display_version,
+            revision_digest,
+            source_format: ThemeSourceFormat::from_db(&source_format)?,
+            source_kind,
+            folder_slug,
+            load_error,
+        });
+    }
+    for folder in scanned {
+        if seen_rev_ids.insert(folder.revision_id.clone()) {
+            revisions.push(ThemeRevisionSummary {
+                revision_id: folder.revision_id,
+                theme_id: folder.theme_id,
+                version: format!("{}@folder:{}", folder.display_version, folder.slug),
+                display_version: folder.display_version,
+                revision_digest: folder.revision_digest,
+                source_format: ThemeSourceFormat::V1,
+                source_kind: "folder",
+                folder_slug: Some(folder.slug),
+                load_error: folder.load_error,
+            });
+        }
+    }
     Ok(ThemeList {
         version,
         revisions,

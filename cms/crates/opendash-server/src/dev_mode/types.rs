@@ -82,8 +82,10 @@ pub struct DevPluginSnapshot {
 pub struct DevOverlayConfig {
     pub(super) dev_theme: Option<DevThemeOverlay>,
     pub(super) dev_plugins: Vec<DevPluginOverlay>,
+    pub(super) dev_enabled: bool,
     pub(super) recovery: RecoveryState,
     pub(super) last_fingerprints: Mutex<BTreeMap<String, String>>,
+    pub(super) last_error: Mutex<Option<opendash_core::theme::TemplateDiagnostic>>,
 }
 
 pub(super) fn compute_dev_fingerprint(entries: &BTreeMap<String, (u64, u128)>) -> String {

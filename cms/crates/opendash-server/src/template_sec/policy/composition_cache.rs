@@ -47,7 +47,15 @@ impl ThemeCompositionCache {
             )
             .map(Arc::new)
         };
-        if revision_digest.len() != 64 || !revision_digest.bytes().all(|b| b.is_ascii_hexdigit()) {
+        let is_folder_digest = revision_digest.starts_with("folder-")
+            && revision_digest.len() > 8
+            && revision_digest
+                .bytes()
+                .all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_');
+        if !is_folder_digest
+            && (revision_digest.len() != 64
+                || !revision_digest.bytes().all(|b| b.is_ascii_hexdigit()))
+        {
             return compile();
         }
         let key = ThemeCompositionCacheKey {

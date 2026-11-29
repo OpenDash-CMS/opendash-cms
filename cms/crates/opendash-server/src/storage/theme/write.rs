@@ -77,6 +77,16 @@ pub fn verify_revision_durability(
     themes_root: &Path,
     revision: &ThemeRevisionRecord,
 ) -> RevisionDurabilityStatus {
+    if let Some(slug) = parse_folder_provenance(&revision.provenance_json) {
+        let dir = themes_root.join(slug);
+        if !dir.is_dir() {
+            return RevisionDurabilityStatus::MissingDirectory;
+        }
+        if !dir.join("theme.json").is_file() {
+            return RevisionDurabilityStatus::MissingFile("theme.json".to_owned());
+        }
+        return RevisionDurabilityStatus::Valid;
+    }
     let rev_dir = themes_root
         .join("revisions")
         .join(&revision.revision_digest);

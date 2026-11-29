@@ -24,6 +24,7 @@ pub struct BackupThemeRevisionItem {
     pub theme_id: String,
     pub revision_digest: String,
     pub source_format: String,
+    pub provenance_json: String,
 }
 
 #[derive(Debug, Clone)]
@@ -161,7 +162,7 @@ pub async fn collect_backup_inventory(db: &SqlitePool) -> ApiResult<BackupInvent
     }
 
     let theme_rows = sqlx::query(
-        "SELECT theme_id, revision_digest, source_format FROM theme_revisions ORDER BY theme_id ASC, revision_digest ASC",
+        "SELECT theme_id, revision_digest, source_format, provenance_json FROM theme_revisions ORDER BY theme_id ASC, revision_digest ASC",
     )
     .fetch_all(db)
     .await?;
@@ -171,6 +172,7 @@ pub async fn collect_backup_inventory(db: &SqlitePool) -> ApiResult<BackupInvent
             theme_id: row.try_get("theme_id")?,
             revision_digest: row.try_get("revision_digest")?,
             source_format: row.try_get("source_format")?,
+            provenance_json: row.try_get("provenance_json")?,
         });
     }
 

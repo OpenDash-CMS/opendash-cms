@@ -59,10 +59,10 @@ pub(in crate::storage) async fn render_preview_part(
                     trusted.insert(child, rendered.html);
                     diagnostics.append(&mut rendered.diagnostics);
                 } else {
-                    diagnostics.push(page::BuilderDiagnostic {
-                        node_id: child.clone(),
-                        code: "template_part_unavailable",
-                    });
+                    diagnostics.push(page::BuilderDiagnostic::basic(
+                        child.clone(),
+                        "template_part_unavailable",
+                    ));
                     trusted.insert(child, String::new());
                 }
             }

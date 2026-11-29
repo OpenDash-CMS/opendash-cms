@@ -221,6 +221,7 @@ pub fn build_router_with_telemetry(
             "/api/admin/builder/icons",
             get(crate::routes::builder::builder_icons),
         )
+        .route("/api/dev/events", get(crate::dev_mode::dev_events_sse))
         .route("/api/admin/library", get(crate::routes::themes::local_library_list))
         .route(
             "/api/admin/patterns",

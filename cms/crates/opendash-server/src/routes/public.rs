@@ -136,7 +136,7 @@ pub async fn public_page(
         csp_policy,
     };
     let peer_key = peer_rate_limit_key(peer.as_ref());
-    render_home_for_locale(
+    match render_home_for_locale(
         &db,
         themes_root,
         &default_locale,
@@ -147,6 +147,26 @@ pub async fn public_page(
         &peer_key,
     )
     .await
+    {
+        Ok(resp) => Ok(resp),
+        Err(err) => maybe_dev_error_overlay(err),
+    }
+}
+
+pub(crate) fn maybe_dev_error_overlay(err: ApiError) -> ApiResult<Response> {
+    if let Some(dev) = crate::dev_mode::DevOverlayConfig::global()
+        && dev.is_dev_enabled()
+    {
+        let diag = dev.last_error().unwrap_or_else(|| {
+            opendash_core::theme::TemplateDiagnostic::new(
+                "theme",
+                "dev_render_error",
+                err.1.to_string(),
+            )
+        });
+        return Ok(crate::dev_mode::render_dev_error_overlay_html(&diag));
+    }
+    Err(err)
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]

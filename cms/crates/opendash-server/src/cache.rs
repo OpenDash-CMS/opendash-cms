@@ -152,6 +152,12 @@ impl ExtensionRenderCache {
         guard.order.push_back(key);
     }
 
+    pub fn clear(&self) {
+        let mut guard = self.inner.lock().unwrap_or_else(|e| e.into_inner());
+        guard.entries.clear();
+        guard.order.clear();
+    }
+
     #[cfg(test)]
     pub fn len(&self) -> usize {
         self.inner

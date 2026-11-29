@@ -81,17 +81,28 @@ pub async fn theme_activate(
 
     match input.revision_id {
         revision_id if !revision_id.trim().is_empty() => {
-            let rev = find_revision_by_id(&db, &revision_id)
-                .await?
-                .ok_or_else(|| ApiError::not_found("Revision theme chưa được cài đặt."))?;
-            crate::storage::settings::check_theme_options_compatibility(
-                &db,
-                &rev.theme_id,
-                &rev.manifest_json,
-            )
-            .await?;
-            match theme::activate_revision(&db, &themes_root.0, &revision_id, Some(version)).await?
-            {
+            let outcome = if let Some(slug) = revision_id.strip_prefix("folder:") {
+                let (pkg, _, _) = theme::read_folder_theme_package(&themes_root.0, slug)?;
+                crate::storage::settings::check_theme_options_compatibility(
+                    &db,
+                    &pkg.manifest.theme_id,
+                    &pkg.manifest_json,
+                )
+                .await?;
+                theme::activate_folder_theme(&db, &themes_root.0, slug, Some(version)).await?
+            } else {
+                let rev = find_revision_by_id(&db, &revision_id)
+                    .await?
+                    .ok_or_else(|| ApiError::not_found("Revision theme chưa được cài đặt."))?;
+                crate::storage::settings::check_theme_options_compatibility(
+                    &db,
+                    &rev.theme_id,
+                    &rev.manifest_json,
+                )
+                .await?;
+                theme::activate_revision(&db, &themes_root.0, &revision_id, Some(version)).await?
+            };
+            match outcome {
                 RevisionActivationOutcome::Activated(selection) => {
                     *content_registry.write().await =
                         crate::storage::content::load_content_type_catalog(&db).await?;
