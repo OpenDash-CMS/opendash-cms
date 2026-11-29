@@ -81,3 +81,10 @@ PR #639: merge `9606d7d965a2e7e52658f766bde45e642897c8c8`, reviewed head `72b4ce
 ## CodeGraph docs index
 
 `node cms/scripts/codegraph-index-docs.mjs` PASS sau cập nhật catalog: 66/66 nguồn canonical đã nạp. Dùng engine macOS x64 `@astudioplus/codegraph-mcp@0.21.0` qua `CODEGRAPH_ENGINE_PATH` trong thư mục công cụ tạm; không thêm dependency dự án hoặc đổi cài đặt CodeGraph global. Log: `/tmp/aster-closure-doc-index.log`.
+
+## Cleanup receipt và giới hạn host
+
+- Đã xóa `cms/target` của feature; không xóa target của checkout gốc.
+- Đã xóa branch `feat/admin-ux-safety-bugfixes` trên local và origin sau khi xác minh remote vẫn đúng reviewed head.
+- App từ chối archive worktree với lỗi `The task's primary checkout cannot be removed.`; chuyển chat sang checkout gốc qua `attach_worktree` cũng bị từ chối (`Choose a registered linked Git worktree.`). Công cụ handoff không cho chat tự di chuyển chính nó.
+- Giữ thư mục worktree ở detached HEAD của main để bảo toàn checkout đang được host bảo vệ. Cần chuyển chat khỏi checkout này trước khi xóa nốt thư mục worktree. Không ghi nhận worktree là đã được xóa.
