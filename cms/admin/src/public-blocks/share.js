@@ -19,7 +19,7 @@ function legacyCopy(text, restoreEl) {
   return ok;
 }
 
-export function initShare() {
+export function initShare(signal) {
   qsa(document, "[data-od-share-href][data-od-share-path]").forEach((a) => {
     const tpl = ga(a, "data-od-share-href") || "";
     let p = ga(a, "data-od-share-path") || "/";
@@ -58,5 +58,5 @@ export function initShare() {
     } else {
       show(legacyCopy(url, btn));
     }
-  });
+  }, { signal });
 }

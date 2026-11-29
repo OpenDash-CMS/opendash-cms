@@ -1,3 +1,4 @@
+import { useAdminConfirm } from '../components/AdminConfirmProvider.tsx';
 import React, { useEffect, useState } from 'react';
 import { UnifiedFieldForm } from '../fields/UnifiedFieldForm.tsx';
 import { __ } from '../i18n/index.tsx';
@@ -54,6 +55,7 @@ export const BuilderInspector: React.FC<BuilderInspectorProps> = ({
   onDelete,
   onApiError,
 }) => {
+  const confirmActionMessage = useAdminConfirm();
   const item = locate(document, selectedId);
   const node = item?.node;
   const [nameInput, setNameInput] = useState('');
@@ -157,7 +159,7 @@ export const BuilderInspector: React.FC<BuilderInspectorProps> = ({
               <button
                 type="button"
                 data-testid="studio-list-loop-toggle"
-                onClick={() => onToggleListLoopItem(node.id, !isCustomListLoop)}
+                onClick={async () => { if (!isCustomListLoop || await confirmActionMessage(__("Revert to default cards and discard the customized card layout?"))) onToggleListLoopItem(node.id, !isCustomListLoop); }}
                 className="w-full rounded border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-800 hover:bg-slate-100"
               >
                 {isCustomListLoop ? __("Revert to default cards") : __("Customize each card (Add Loop Item)")}

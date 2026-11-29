@@ -5,190 +5,12 @@ import { type BuilderDocument, type BuilderViewport, VIEWPORT_WIDTHS, locate } f
 import { applyPreviewMediaRewrites, collectPrivateMediaPaths } from './previewMediaRewrite.ts';
 import { appendCollectedPreviewScripts, collectAndStripPreviewScripts } from './previewScriptBridge.ts';
 
+import { BRIDGE_SCRIPT, BRIDGE_SCRIPT_SHA256 } from './previewFrameBridge.ts';
+import { usePreviewScale } from './previewFrameHelpers.ts';
+
 const MEDIA_PREVIEW_LIMIT = 64;
 const MEDIA_PREVIEW_BYTES_LIMIT = 48 * 1024 * 1024;
 
-const BRIDGE_SCRIPT = [
-  '(function(){',
-  'var mNonce=document.querySelector(\'meta[name="od-studio-nonce"]\');',
-  'var nonce=mNonce?mNonce.getAttribute("content")||"":"";',
-  'if(!nonce)return;',
-  'function restoreScroll(){',
-  'var ms=document.querySelector(\'meta[name="od-studio-scroll"]\');',
-  'if(!ms)return;',
-  'var parts=(ms.getAttribute("content")||"").split(",");',
-  'var sx=parseInt(parts[0]||"0",10);var sy=parseInt(parts[1]||"0",10);',
-  'if(isFinite(sx)&&isFinite(sy)&&(sx>0||sy>0))window.scrollTo(sx,sy);',
-  '}',
-  'function applyAttr(attr,id,doScroll){',
-  'var prev=document.querySelectorAll("[data-od-editable=\\"1\\"]["+attr+"]");',
-  'for(var i=0;i<prev.length;i++)prev[i].removeAttribute(attr);',
-  'if(attr==="data-od-selected"){',
-  'var popHosts=document.querySelectorAll("[data-od-popup-host]");',
-  'for(var ph=0;ph<popHosts.length;ph++){',
-  'popHosts[ph].removeAttribute("data-od-popup-preview-open");',
-  'var pch=popHosts[ph].children||[];',
-  'for(var pc=0;pc<pch.length;pc++){if(pch[pc].tagName==="DIALOG")pch[pc].removeAttribute("open");}',
-  '}',
-  '}',
-  'if(!id)return;',
-  'var nodes=document.querySelectorAll("[data-od-editable=\\"1\\"][data-node-id]");',
-  'for(var j=0;j<nodes.length;j++){',
-  'if(nodes[j].getAttribute("data-node-id")===id){',
-  'nodes[j].setAttribute(attr,"1");',
-  'if(attr==="data-od-selected"){',
-  'var anc=nodes[j];',
-  'while(anc){',
-  'if(anc.tagName==="DETAILS")anc.open=true;',
-  'if(anc.hasAttribute&&anc.hasAttribute("data-od-popup-host")){',
-  'anc.setAttribute("data-od-popup-preview-open","1");',
-  'var dch=anc.children||[];',
-  'for(var dc=0;dc<dch.length;dc++){if(dch[dc].tagName==="DIALOG")dch[dc].setAttribute("open","");}',
-  '}',
-  'if(anc.getAttribute&&anc.getAttribute("role")==="tabpanel"){',
-  'var tr=anc.closest("[data-od-tabs-root]");',
-  'if(tr){',
-  'var pIdx=anc.getAttribute("data-od-panel-index");',
-  'var ps=tr.querySelectorAll("[role=\\"tabpanel\\"]");',
-  'for(var pi=0;pi<ps.length;pi++){',
-  'if(ps[pi].closest("[data-od-tabs-root]")!==tr)continue;',
-  'if(ps[pi]===anc){ps[pi].removeAttribute("hidden");ps[pi].setAttribute("tabindex","0");}',
-  'else{ps[pi].setAttribute("hidden","until-found");ps[pi].removeAttribute("tabindex");}',
-  '}',
-  'var ts=tr.querySelectorAll("[role=\\"tab\\"]");',
-  'for(var ti=0;ti<ts.length;ti++){',
-  'if(ts[ti].closest("[data-od-tabs-root]")!==tr)continue;',
-  'var hit=ts[ti].getAttribute("data-od-tab-index")===pIdx;',
-  'ts[ti].setAttribute("aria-selected",hit?"true":"false");',
-  'ts[ti].setAttribute("tabindex",hit?"0":"-1");',
-  '}',
-  '}',
-  '}',
-  'if(anc.hasAttribute&&anc.hasAttribute("data-od-slide-index")){',
-  'var sr=anc.closest("[data-od-slider-root]");',
-  'if(sr){',
-  'var trks=sr.querySelectorAll(".od-slider-track");',
-  'for(var si=0;si<trks.length;si++){',
-  'if(trks[si].closest("[data-od-slider-root]")===sr&&trks[si].scrollTo){',
-  'var dx=anc.getBoundingClientRect().left-trks[si].getBoundingClientRect().left;',
-  'trks[si].scrollTo({left:(trks[si].scrollLeft||0)+dx,behavior:"auto"});',
-  'break;',
-  '}',
-  '}',
-  '}',
-  '}',
-  'anc=anc.parentElement;',
-  '}',
-  '}',
-  'if(doScroll&&nodes[j].scrollIntoView){nodes[j].scrollIntoView({block:"nearest",behavior:"smooth"});}',
-  'break;',
-  '}',
-  '}',
-  '}',
-  'restoreScroll();',
-  'window.addEventListener("load",restoreScroll,{once:true});',
-  'var mSel=document.querySelector(\'meta[name="od-studio-selected"]\');',
-  'if(mSel){var initId=mSel.getAttribute("content");if(initId)applyAttr("data-od-selected",initId,false);}',
-  'var gearHosts=document.querySelectorAll("[data-od-editable=\\"1\\"][data-node-id]");',
-  'var replaced={IMG:1,HR:1,BR:1,INPUT:1,VIDEO:1,AUDIO:1,IFRAME:1,EMBED:1,SOURCE:1};',
-  'for(var g=0;g<gearHosts.length;g++){',
-  'var host=gearHosts[g];var kind=host.getAttribute("data-od-kind");',
-  'if((kind!=="section"&&kind!=="container"&&kind!=="block")||replaced[host.tagName])continue;',
-  'var nodeId=host.getAttribute("data-node-id");if(!nodeId)continue;',
-  'var gear=document.createElement("button");',
-  'gear.type="button";gear.className="od-canvas-gear";',
-  'gear.setAttribute("data-od-gear",nodeId);',
-  'var gearKind=kind==="section"?"section":kind==="container"?"container":"block";',
-  'var labelMeta=document.querySelector(\'meta[name="od-studio-gear-\'+gearKind+\'"]\');',
-  'var titleMeta=document.querySelector(\'meta[name="od-studio-gear-title"]\');',
-  'gear.setAttribute("aria-label",labelMeta?labelMeta.getAttribute("content")||"":"Block actions");',
-  'gear.setAttribute("title",titleMeta?titleMeta.getAttribute("content")||"":"Block actions");',
-  'var icon=document.createElementNS("http://www.w3.org/2000/svg","svg");',
-  'icon.setAttribute("viewBox","0 0 24 24");',
-  'icon.setAttribute("width","16");icon.setAttribute("height","16");',
-  'icon.setAttribute("fill","none");icon.setAttribute("stroke","currentColor");',
-  'icon.setAttribute("stroke-width","1.8");icon.setAttribute("aria-hidden","true");',
-  'var outline=document.createElementNS("http://www.w3.org/2000/svg","path");',
-  'outline.setAttribute("d","M10 2h4l.5 2.3 1.8.8 2-1.3 2.8 2.8-1.3 2 .8 1.8L23 10v4l-2.4.5-.8 1.8 1.3 2-2.8 2.8-2-1.3-1.8.8L14 23h-4l-.5-2.4-1.8-.8-2 1.3-2.8-2.8 1.3-2-.8-1.8L1 14v-4l2.4-.5.8-1.8-1.3-2 2.8-2.8 2 1.3 1.8-.8L10 2Z");',
-  'var circle=document.createElementNS("http://www.w3.org/2000/svg","circle");',
-  'circle.setAttribute("cx","12");circle.setAttribute("cy","12");circle.setAttribute("r","3");',
-  'icon.appendChild(outline);icon.appendChild(circle);gear.appendChild(icon);host.appendChild(gear);',
-  '}',
-  'document.addEventListener("mouseover",function(e){',
-  'if(e.target&&e.target.closest&&e.target.closest("[data-od-loop-clone=\\"1\\"]")){applyAttr("data-od-hover",null,false);e.preventDefault();e.stopPropagation();return;}',
-  'var t=e.target&&e.target.closest?e.target.closest("[data-od-editable=\\"1\\"][data-node-id]"):null;',
-  'var id=t?t.getAttribute("data-node-id"):null;',
-  'applyAttr("data-od-hover",id,false);',
-  'window.parent.postMessage({type:"od-studio-hover",nonce:nonce,nodeId:id,kind:t?(t.getAttribute("data-od-kind")||""):null},"*");',
-  '},true);',
-  'document.addEventListener("mouseout",function(e){',
-  'var rel=e.relatedTarget&&e.relatedTarget.closest?e.relatedTarget.closest("[data-od-editable=\\"1\\"][data-node-id]"):null;',
-  'if(!rel){',
-  'applyAttr("data-od-hover",null,false);',
-  'window.parent.postMessage({type:"od-studio-hover",nonce:nonce,nodeId:null,kind:null},"*");',
-  '}',
-  '},true);',
-  'document.addEventListener("click",function(e){',
-  'if(e.target&&e.target.closest&&e.target.closest("[data-od-loop-clone=\\"1\\"]")){e.preventDefault();e.stopPropagation();return;}',
-  'var gear=e.target&&e.target.closest?e.target.closest("[data-od-gear]"):null;',
-  'if(gear){',
-  'e.preventDefault();e.stopPropagation();',
-  'var gearId=gear.getAttribute("data-od-gear");',
-  'if(gearId){',
-  'applyAttr("data-od-selected",gearId,false);',
-  'var gr=gear.getBoundingClientRect();',
-  'window.parent.postMessage({type:"od-studio-menu",nonce:nonce,nodeId:gearId,mode:"toggle",rect:{left:Math.round(gr.right),top:Math.round(gr.top)}},"*");',
-  '}',
-  'return;',
-  '}',
-  'var el=e.target&&e.target.closest?e.target.closest("[data-od-editable=\\"1\\"][data-node-id]"):null;',
-  'var ctl=e.target&&e.target.closest?e.target.closest("a,button,input,select,textarea,form"):null;',
-  'if(el||ctl){e.preventDefault();e.stopPropagation();}',
-  'if(!el)return;',
-  'var nodeId=el.getAttribute("data-node-id");',
-  'if(!nodeId)return;',
-  'applyAttr("data-od-selected",nodeId,false);',
-  'window.parent.postMessage({type:"od-studio-pick",nonce:nonce,nodeId:nodeId,kind:el.getAttribute("data-od-kind")||""},"*");',
-  '},true);',
-  'document.addEventListener("dblclick",function(e){',
-  'if(e.target&&e.target.closest&&e.target.closest("[data-od-loop-clone=\\"1\\"]")){e.preventDefault();e.stopPropagation();return;}',
-  'if(e.target&&e.target.closest&&e.target.closest("[data-od-gear]"))return;',
-  'var el=e.target&&e.target.closest?e.target.closest("[data-od-editable=\\"1\\"][data-node-id]"):null;',
-  'if(!el)return;',
-  'e.preventDefault();e.stopPropagation();',
-  'var nodeId=el.getAttribute("data-node-id");if(!nodeId)return;',
-  'applyAttr("data-od-selected",nodeId,false);',
-  'window.parent.postMessage({type:"od-studio-edit",nonce:nonce,nodeId:nodeId},"*");',
-  '},true);',
-  'document.addEventListener("contextmenu",function(e){',
-  'if(e.target&&e.target.closest&&e.target.closest("[data-od-loop-clone=\\"1\\"]")){e.preventDefault();e.stopPropagation();return;}',
-  'var gear=e.target&&e.target.closest?e.target.closest("[data-od-gear]"):null;',
-  'var el=gear?null:(e.target&&e.target.closest?e.target.closest("[data-od-editable=\\"1\\"][data-node-id]"):null);',
-  'var nodeId=gear?gear.getAttribute("data-od-gear"):(el?el.getAttribute("data-node-id"):null);',
-  'if(!nodeId)return;',
-  'e.preventDefault();e.stopPropagation();',
-  'applyAttr("data-od-selected",nodeId,false);',
-  'window.parent.postMessage({type:"od-studio-menu",nonce:nonce,nodeId:nodeId,mode:"open",rect:{left:Math.round(e.clientX||0),top:Math.round(e.clientY||0)}},"*");',
-  '},true);',
-  'document.addEventListener("submit",function(e){e.preventDefault();e.stopPropagation();},true);',
-  'var st=null;',
-  'window.addEventListener("scroll",function(){',
-  'if(st)clearTimeout(st);',
-  'st=setTimeout(function(){',
-  'window.parent.postMessage({type:"od-studio-scroll",nonce:nonce,x:Math.max(0,Math.round(window.scrollX||0)),y:Math.max(0,Math.round(window.scrollY||0))},"*");',
-  '},80);',
-  '},{passive:true});',
-  'window.addEventListener("message",function(e){',
-  'if(e.source!==window.parent||!e.data||typeof e.data!=="object"||e.data.nonce!==nonce)return;',
-  'if(e.data.type==="od-highlight"){',
-  'var sid=typeof e.data.selectedId==="string"?e.data.selectedId:null;',
-  'applyAttr("data-od-selected",sid,Boolean(e.data.scroll));',
-  '}',
-  '});',
-  '})();',
-].join('\n');
-
-const BRIDGE_SCRIPT_SHA256 = 'xkulfBtUD9iLFvar2bugpXczFEECiZ0ADmmbUPb6IKQ=';
 
 function generateStudioNonce(): string {
   const bytes = new Uint8Array(16);
@@ -221,6 +43,12 @@ export async function preparePreviewMarkup(
   const parsed = new DOMParser().parseFromString(html, 'text/html');
   const resolvedOrigin = options.origin ?? (typeof window !== 'undefined' ? window.location.origin : '');
   const collectedScripts = await collectAndStripPreviewScripts(parsed, resolvedOrigin);
+  if (options.interactive) {
+    const runtime = `${resolvedOrigin}/assets/opendash-blocks.js`;
+    if (!collectedScripts.externalUrls.some(url => url.split('?')[0] === runtime)) {
+      collectedScripts.externalUrls.push(runtime); collectedScripts.scriptSrcTokens.push(runtime);
+    }
+  }
   parsed.querySelectorAll('meta').forEach(node => {
     const httpEquiv = (node.getAttribute('http-equiv') ?? '').toLowerCase();
     const name = (node.getAttribute('name') ?? '').toLowerCase();
@@ -280,6 +108,7 @@ export async function preparePreviewMarkup(
     parsed.documentElement.appendChild(body);
   }
 
+  head.querySelectorAll('style,link[rel="stylesheet"]').forEach(node => node.setAttribute('data-od-preview-style', '1'));
   const originSource = resolvedOrigin ? ` ${resolvedOrigin}` : '';
   const interactive = Boolean(options.interactive);
   const scriptTokens: string[] = [];
@@ -373,6 +202,8 @@ export interface BuilderPreviewFrameProps {
   title?: string;
   className?: string;
   frameClassName?: string;
+  browseLinks?: boolean;
+  onNavigateHref?: (href: string) => void;
   onPrepared?: (stats: { skipped: number }) => void;
 }
 
@@ -391,10 +222,18 @@ export function BuilderPreviewFrame({
   className = '',
   frameClassName = '!h-[650px] !border-0',
   onPrepared,
+  browseLinks = false,
+  onNavigateHref,
 }: BuilderPreviewFrameProps) {
   const { __ } = useI18n();
   const [preparedHtml, setPreparedHtml] = useState<string>('');
-  const [preparedSeq, setPreparedSeq] = useState<number>(0);
+  const readyRef = useRef(false);
+  const loadedModeRef = useRef<boolean | null>(null);
+  const pendingSwapRef = useRef<string | null>(null);
+  const navigateRef = useRef(onNavigateHref); navigateRef.current = onNavigateHref;
+  const browseRef = useRef(browseLinks); browseRef.current = browseLinks;
+  const viewportRef = useRef<HTMLDivElement>(null);
+  const scale = usePreviewScale(viewportRef, VIEWPORT_WIDTHS[viewport], viewport !== 'desktop');
   const [preparing, setPreparing] = useState<boolean>(false);
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
   const nonceRef = useRef<string>(generateStudioNonce());
@@ -426,7 +265,8 @@ export function BuilderPreviewFrame({
       return;
     }
     const controller = new AbortController();
-    const nextNonce = generateStudioNonce();
+    const changingMode = loadedModeRef.current !== interactive;
+    const nextNonce = changingMode ? generateStudioNonce() : nonceRef.current;
     setPreparing(true);
     void preparePreviewMarkup(html, controller.signal, {
       interactive,
@@ -437,8 +277,18 @@ export function BuilderPreviewFrame({
       .then(result => {
         if (controller.signal.aborted || seq !== seqRef.current) return;
         nonceRef.current = nextNonce;
-        setPreparedHtml(result.html);
-        setPreparedSeq(v => v + 1);
+        if (!interactive || changingMode || !iframeRef.current) {
+          loadedModeRef.current = interactive;
+          readyRef.current = false;
+          pendingSwapRef.current = null;
+          setPreparedHtml(result.html);
+        } else {
+          pendingSwapRef.current = result.html;
+          if (readyRef.current) {
+            iframeRef.current.contentWindow?.postMessage({ type: 'od-studio-swap', nonce: nextNonce, html: result.html, selectedId: selectedIdRef.current }, '*');
+            pendingSwapRef.current = null;
+          }
+        }
         onPreparedRef.current?.({ skipped: result.skipped });
       })
       .catch(cause => {
@@ -463,6 +313,13 @@ export function BuilderPreviewFrame({
       const data = event.data as Record<string, unknown>;
       if (data.nonce !== nonceRef.current) return;
 
+      if (data.type === 'od-studio-shortcut' && ['save', 'duplicate', 'delete'].includes(String(data.action))) {
+        const key = data.action === 'save' ? 's' : data.action === 'duplicate' ? 'd' : 'Delete';
+        window.dispatchEvent(new KeyboardEvent('keydown', { key, ctrlKey: key !== 'Delete', cancelable: true })); return;
+      }
+      if (data.type === 'od-studio-navigate-href'  && browseRef.current && typeof data.href === 'string') {
+        navigateRef.current?.(data.href); return;
+      }
       if (data.type === 'od-studio-scroll') {
         const x = typeof data.x === 'number' && Number.isFinite(data.x) ? Math.max(0, Math.round(data.x)) : 0;
         const y = typeof data.y === 'number' && Number.isFinite(data.y) ? Math.max(0, Math.round(data.y)) : 0;
@@ -499,9 +356,10 @@ export function BuilderPreviewFrame({
         const frameRect = iframeRef.current?.getBoundingClientRect();
         const rectObj = data.rect && typeof data.rect === 'object' ? (data.rect as Record<string, unknown>) : null;
         if (frameRect && rectObj && typeof rectObj.left === 'number' && typeof rectObj.top === 'number') {
+          const ratio = iframeRef.current?.clientWidth ? frameRect.width / iframeRef.current.clientWidth : 1;
           anchor = {
-            x: Math.round(frameRect.left + rectObj.left),
-            y: Math.round(frameRect.top + rectObj.top),
+            x: Math.round(frameRect.left + rectObj.left * ratio),
+            y: Math.round(frameRect.top + rectObj.top * ratio),
           };
         }
         onOpenNodeMenuRef.current?.(nodeId, mode, anchor);
@@ -548,10 +406,13 @@ export function BuilderPreviewFrame({
     sendHighlight();
   }, [interactive, selectedId, preparedHtml]);
 
+  const sendBrowse = () => iframeRef.current?.contentWindow?.postMessage({ type: 'od-studio-browse', nonce: nonceRef.current, enabled: browseLinks }, '*');
+  useEffect(sendBrowse, [browseLinks, interactive]);
   const width = VIEWPORT_WIDTHS[viewport];
 
   return (
     <div
+      ref={viewportRef}
       className={`overflow-auto ${className}`.trim()}
       data-testid="builder-preview-viewport"
       data-viewport={viewport}
@@ -560,19 +421,31 @@ export function BuilderPreviewFrame({
     >
       {preparedHtml ? (
         <iframe
-          key={`${interactive ? 'interactive' : 'static'}-${preparedSeq}`}
+          key={interactive ? 'interactive' : 'static'}
           ref={iframeRef}
           id="canvas"
           title={title ?? __("Builder preview (opaque sandbox)")}
           sandbox={interactive ? 'allow-scripts' : ''}
           referrerPolicy="no-referrer"
-          onLoad={sendHighlight}
+          onLoad={() => {
+            readyRef.current = true;
+            const pending = pendingSwapRef.current;
+            if (interactive && pending) {
+              iframeRef.current?.contentWindow?.postMessage({ type: 'od-studio-swap', nonce: nonceRef.current, html: pending, selectedId: selectedIdRef.current }, '*');
+              pendingSwapRef.current = null;
+            }
+            sendHighlight(); sendBrowse();
+          }}
           className={`mx-auto bg-white shadow-xs ${frameClassName}`.trim()}
           style={{
             width: viewport === 'desktop' ? '100%' : width,
             minWidth: viewport === 'desktop' ? undefined : width,
             maxWidth: 'none',
             display: 'block',
+            transform: scale < 1 ? `scale(${scale})` : undefined,
+            transformOrigin: 'top left',
+            marginInline: scale < 1 ? 0 : undefined,
+            height: scale < 1 ? `${100 / scale}%` : undefined,
           }}
           srcDoc={preparedHtml}
         />

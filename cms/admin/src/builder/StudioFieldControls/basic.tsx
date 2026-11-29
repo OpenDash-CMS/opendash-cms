@@ -164,7 +164,7 @@ export function TailwindGapControl({
         </div>
         <div className="flex items-center gap-1.5">
           <span className="font-mono text-[11px] text-zinc-500">
-            {unitMode === 'tw' && matchedStep !== null ? `gap-${matchedStep} (${value}px)` : `${value}px`}
+            {unitMode === 'tw' && matchedStep !== null ? `${value}px` : `${value}px`}
           </span>
           <div className="inline-flex rounded border border-zinc-200 bg-zinc-100/80 p-0.5">
             {(['tw', 'px'] as const).map(mode => (
@@ -186,7 +186,7 @@ export function TailwindGapControl({
                 className={'rounded px-1.5 py-0.5 text-[10px] font-semibold transition-colors ' +
                   (unitMode === mode ? 'bg-sky-600 text-white' : 'text-zinc-600 hover:text-zinc-900')}
               >
-                {mode === 'tw' ? 'TW' : 'px'}
+                {mode === 'tw' ? __('Presets') : __('Custom px')}
               </button>
             ))}
           </div>
@@ -221,7 +221,7 @@ export function TailwindGapControl({
           >
             {TW_GAP_STEPS.map(step => (
               <option key={step} value={String(step)}>
-                {step} ({step * 4}px)
+                {({ 0: __('None'), 1: 'XS', 2: 'S', 4: 'M', 6: 'L', 8: 'XL' } as Record<number, string>)[step] ?? `${step * 4}px`}
               </option>
             ))}
           </select>
@@ -242,7 +242,7 @@ export function TailwindGapControl({
             }}
             className="h-7 w-24 rounded-md border border-zinc-300 bg-white px-2 font-mono text-xs text-zinc-900 tabular-nums focus-visible:outline-2 focus-visible:outline-sky-600"
           />
-          <span className="text-[11px] text-zinc-500">{__("px (custom, outside Tailwind scale)")}</span>
+          <span className="text-[11px] text-zinc-500">{__("Custom px")}</span>
         </div>
       )}
     </div>

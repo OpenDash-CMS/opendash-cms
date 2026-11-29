@@ -1,3 +1,5 @@
+import { useStudioBrowseLinks } from './useStudioBrowseLinks.ts';
+import { StudioThemeColorsProvider } from './StudioThemeColors.tsx';
 import { useAdminConfirm } from '../components/AdminConfirmProvider.tsx';
 import { AdminAlert } from '../components/AdminPrimitives.tsx';
 import { useI18n } from '../i18n/index.tsx';
@@ -1006,6 +1008,14 @@ export const StudioWorkspace: React.FC<Props> = ({
     }
   };
 
+  const browseHref = useStudioBrowseLinks({ onNavigateHash, onMessage: message => setStatus(message), scope: `${entryTypeKey}:${entryId}:${selectedTargetKey}:${effectivePreviewLocale}` });
+  const saveShortcutRef = useRef<() => void>(() => {});
+  saveShortcutRef.current = () => { if (active && !saving && !loading && !localeDraftBlocked && csrfToken) { if (isMode2) void handleSaveMode2(); else void handleSaveMode1(); } };
+  useEffect(() => {
+    const listener = (event: KeyboardEvent) => { if (active && (event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 's') { event.preventDefault(); saveShortcutRef.current(); } };
+    window.addEventListener('keydown', listener); return () => window.removeEventListener('keydown', listener);
+  }, [active]);
+
   const canSaveMode2 =
     !entryTrashedBlocked &&
     (entryDirty ||
@@ -1062,6 +1072,7 @@ export const StudioWorkspace: React.FC<Props> = ({
   const templateCanShowPattern = Boolean(panel === 'templates' && selectedTarget && templateEditingEnabled);
 
   return (
+    <StudioThemeColorsProvider snapshot={optionsState.themeSnapshot} values={optionsState.themeDraft}>
     <div className="flex h-full min-h-0 w-full flex-col bg-zinc-100 text-zinc-900" data-testid="studio-workspace">
       <StudioMobileViewTabs mobilePane={mobilePane} onMobilePaneChange={setMobilePane} />
       <div className="flex min-h-0 flex-1 flex-col md:flex-row">
@@ -1332,7 +1343,7 @@ export const StudioWorkspace: React.FC<Props> = ({
           />
         </aside>
 
-        <StudioPreviewPane
+        <StudioPreviewPane onNavigateHref={href => void browseHref(href)}
           active={active}
           mobilePane={mobilePane}
           viewport={viewport}
@@ -1358,5 +1369,6 @@ export const StudioWorkspace: React.FC<Props> = ({
         />
       </div>
     </div>
+    </StudioThemeColorsProvider>
   );
 };

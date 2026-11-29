@@ -103,7 +103,8 @@ const catalog = [
 ].map(toCatalogItem);
 
 const frameSource = await readFile(new URL('../src/builder/BuilderPreviewFrame.tsx', import.meta.url), 'utf8');
-const bridgeLiteral = frameSource.match(/const BRIDGE_SCRIPT = (\[[\s\S]*?\])\.join\('\\n'\);/);
+const bridgeSource = await readFile(new URL('../src/builder/previewFrameBridge.ts', import.meta.url), 'utf8');
+const bridgeLiteral = bridgeSource.match(/const BRIDGE_SCRIPT = (\[[\s\S]*?\])\.join\('\\n'\);/);
 assert.ok(bridgeLiteral, 'BRIDGE_SCRIPT array must remain statically extractable');
 const { code: bridgeEvaluator } = await transform(
   "globalThis.bridgeScript = " + bridgeLiteral[1] + ".join('\\n');",
@@ -124,7 +125,7 @@ function makeDoc(colChildren = [{ id: 't1', block_id: 'core/text', props: { cont
 }
 
 test('iframe script SHA-256 matches CSP and its DOM creation never uses innerHTML', () => {
-  const shaLiteral = frameSource.match(/const BRIDGE_SCRIPT_SHA256 = '([^']+)'/);
+  const shaLiteral = bridgeSource.match(/const BRIDGE_SCRIPT_SHA256 = '([^']+)'/);
   assert.ok(shaLiteral, 'CSP hash must be present');
   assert.equal(createHash('sha256').update(bridgeScript, 'utf8').digest('base64'), shaLiteral[1]);
   assert.doesNotMatch(bridgeScript, /\binnerHTML\b|\binsertAdjacentHTML\b/);
@@ -145,6 +146,7 @@ test('canvas bridge mounts gears on section/container/block and auto-opens enclo
         this.setAttribute('data-od-kind', kind);
       }
     }
+    querySelector(selector) { return selector === '.od-canvas-gear' ? this.children.find(child => child.className === 'od-canvas-gear') ?? null : null; }
     getAttribute(key) { return this.attributes.get(key) ?? null; }
     setAttribute(key, value) { this.attributes.set(key, String(value)); }
     removeAttribute(key) { this.attributes.delete(key); }
@@ -692,4 +694,18 @@ test('S05 previewScriptBridge allows trusted theme/inline scripts with SHA-256 a
   assert.ok(res.scriptSrcTokens.some(t => t.startsWith("'sha256-")));
   assert.ok(res.scriptSrcTokens.includes('http://127.0.0.1:3000/theme/abc/app.js'));
   assert.equal(res.scriptSrcTokens.some(t => t.includes('evil.example')), false);
+});
+
+const { outputFiles: [{ text: previewHelperCode }] } = await build({
+  entryPoints: [fileURLToPath(new URL('../src/builder/previewFrameHelpers.ts', import.meta.url))],
+  bundle: true, write: false, platform: 'node', format: 'esm', target: 'es2022',
+});
+const previewHelpers = await import('data:text/javascript;base64,' + Buffer.from(previewHelperCode).toString('base64'));
+test('preview fits narrow viewports without enlarging desktop and refuses off-site navigation', () => {
+  assert.equal(previewHelpers.previewScale(390, 834), 390 / 834);
+  assert.equal(previewHelpers.previewScale(1200, 834), 1);
+  assert.equal(previewHelpers.previewScale(0, 834), 1);
+  assert.equal(previewHelpers.sameSitePreviewHref('javascript:alert(1)', 'https://example.test'), null);
+  assert.equal(previewHelpers.sameSitePreviewHref('//evil.test/page', 'https://example.test'), null);
+  assert.equal(previewHelpers.sameSitePreviewHref('/page', 'https://example.test')?.pathname, '/page');
 });

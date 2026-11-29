@@ -2,7 +2,7 @@ import { direct, focusNoScroll, ga, qs, qsa, ra, sa, supportsCss } from "./dom.j
 
 const R_ATTR = "data-od-slider-root";
 
-function setupSlider(root, reduced) {
+function setupSlider(root, reduced, signal) {
   const track = direct(root, ".od-slider-track", R_ATTR)[0];
   if (!track) return;
   const slides = qsa(track, "[data-od-slide-index]").filter((s) => s.parentElement === track);
@@ -160,16 +160,17 @@ function setupSlider(root, reduced) {
     root.addEventListener("focusout", () =>
       setTimeout(() => !root.contains(document.activeElement) && startAuto(), 0)
     );
-    document.addEventListener("visibilitychange", () => (document.hidden ? stopAuto() : startAuto()));
+    document.addEventListener("visibilitychange", () => (document.hidden ? stopAuto() : startAuto()), { signal });
     startAuto();
   }
+  signal?.addEventListener("abort", () => { stopAuto(); clearTimeout(scrollT); }, { once: true });
   syncUi(0);
 }
 
-export function initSliders() {
+export function initSliders(signal) {
   let reduced = false;
   try {
     reduced = !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
   } catch {}
-  qsa(document, `[${R_ATTR}]`).forEach((r) => setupSlider(r, reduced));
+  qsa(document, `[${R_ATTR}]`).forEach((r) => setupSlider(r, reduced, signal));
 }

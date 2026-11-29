@@ -292,6 +292,18 @@ export function BuilderEditorCore({
     applyUpdate(next, entry.parentId, id);
   };
 
+  const shortcutRef = useRef({ disabled, selectedId, duplicate, remove });
+  shortcutRef.current = { disabled, selectedId, duplicate, remove };
+  useEffect(() => {
+    const listener = (event: KeyboardEvent) => {
+      const state = shortcutRef.current;
+      if (state.disabled || !state.selectedId || (event.target instanceof HTMLElement && event.target.closest('input,textarea,select,[contenteditable="true"],[role="dialog"]'))) return;
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'd') { event.preventDefault(); state.duplicate(state.selectedId); }
+      else if (event.key === 'Delete' || event.key === 'Backspace') { event.preventDefault(); void state.remove(state.selectedId); }
+    };
+    window.addEventListener('keydown', listener); return () => window.removeEventListener('keydown', listener);
+  }, []);
+
   const insertThemePattern = (sourceDocument: BuilderDocument, title: string, appendAtEnd = false): boolean => {
     if (!csrfToken || disabled) return false;
     if (sourceDocument.schema_version !== 1 || !Array.isArray(sourceDocument.blocks) || sourceDocument.blocks.length === 0) {

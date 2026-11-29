@@ -193,3 +193,5 @@
 - Baseline thực thi `origin/main@642f71f5` sau Gói 2. Các trường metadata đã tồn tại trên manifest; mở rộng validation và projection, không tạo kiểu trùng.
 - Tái sử dụng handler/storage xóa revision hiện hữu (trước đây chưa đăng ký route), gắn route có cả theme/revision và kiểm ownership trong writer. Xóa revision giữ options/secrets/content của website.
 - Theo chỉ thị repo, viết regression tests cùng slice nhưng chỉ chạy test/build khi hoàn tất S04; giữa S01–S03 chỉ Tầng 0. Spec giữ Approved đến Owner chốt merge.
+
+- Preview bridge được tách vào `previewFrameBridge.ts` để giữ component dưới trần LOC; hash vẫn kiểm chứng bằng test Studio. `__odBlocksInit` trước đây là boolean, nay là hàm rebind có AbortController dọn listener/timer cũ; preview chỉ nạp đúng public blocks runtime đã tin cậy để block mới chèn hoạt động mà không reload iframe.

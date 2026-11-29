@@ -1,7 +1,6 @@
 import { __, _x, useI18n } from '../../i18n/index.tsx';
 import { useId, useState } from 'react';
-import { queryContentEntryTable } from '../../api/content.ts';
-import type { EntryTableRow } from '../../features/content/types.ts';
+import { useStudioEntrySearch } from '../../studio/useStudioEntrySearch.ts';
 import type { LinkValue } from '../../fields/types.ts';
 import { StudioRichTextLightbox, stripRichHtmlToPreview } from '../StudioRichTextLightbox.tsx';
 import { ToggleSwitchControl } from './basic.tsx';
@@ -23,23 +22,9 @@ export function LinkControl({
   const autoId = useId();
   const inputId = id ?? autoId;
   const [showInternal, setShowInternal] = useState(false);
-  const [entries, setEntries] = useState<EntryTableRow[]>([]);
-  const [loadingEntries, setLoadingEntries] = useState(false);
-
-  const toggleInternal = () => {
-    const nextOpen = !showInternal;
-    setShowInternal(nextOpen);
-    if (nextOpen && entries.length === 0 && !loadingEntries) {
-      setLoadingEntries(true);
-      void Promise.all([
-        queryContentEntryTable('page', { status: 'published', limit: 25 }).catch(() => null),
-        queryContentEntryTable('post', { status: 'published', limit: 25 }).catch(() => null),
-      ]).then(([pagesRes, postsRes]) => {
-        const merged = [...(pagesRes?.items ?? []), ...(postsRes?.items ?? [])];
-        setEntries(merged);
-      }).finally(() => setLoadingEntries(false));
-    }
-  };
+  const [search, setSearch] = useState('');
+  const { entries, loading: loadingEntries, error: searchError } = useStudioEntrySearch(showInternal, search);
+  const toggleInternal = () => setShowInternal(value => !value);
 
   return (
     <div className="space-y-2">
@@ -68,6 +53,8 @@ export function LinkControl({
         className={STUDIO_INPUT_CLASS}
       />
 
+      {showInternal && <input type="search" aria-label={__("Search published content")} placeholder={__("Search pages, posts and custom content…")} value={search} onChange={event => setSearch(event.target.value)} className={STUDIO_INPUT_CLASS} />}
+      {showInternal && searchError && <p role="alert">{__("Could not load content. Try another search.")}</p>}
       {showInternal && (
         <select
           aria-label={__("Choose a published page or post")}
