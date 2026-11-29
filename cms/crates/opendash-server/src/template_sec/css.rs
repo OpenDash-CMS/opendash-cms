@@ -1,7 +1,77 @@
 use super::*;
 
-/// Validates a CSS stylesheet (both `<style>` blocks and `/theme/*.css` files).
+/// Validates a CSS stylesheet in strict/untrusted context (blocks remote `https://` exfiltration).
 pub fn validate_safe_css(css: &str) -> Result<(), &'static str> {
+    validate_safe_css_for_path_and_trust(css, None, false)
+}
+
+pub fn validate_safe_css_for_path(
+    css: &str,
+    css_rel_path: Option<&str>,
+) -> Result<(), &'static str> {
+    validate_safe_css_for_path_and_trust(css, css_rel_path, true)
+}
+
+fn find_css_url_close(bytes: &[u8], start: usize) -> Option<usize> {
+    let mut i = start;
+    let mut quote: Option<u8> = None;
+    while i < bytes.len() {
+        let b = bytes[i];
+        if let Some(q) = quote {
+            if b == b'\\' && i + 1 < bytes.len() {
+                i += 2;
+                continue;
+            }
+            if b == q {
+                quote = None;
+            }
+        } else if b == b'"' || b == b'\'' {
+            quote = Some(b);
+        } else if b == b')' {
+            return Some(i);
+        }
+        i += 1;
+    }
+    None
+}
+
+fn safe_relative_css_url(css_rel_path: &str, url_ref: &str) -> bool {
+    let path_only = url_ref
+        .split(['?', '#'])
+        .next()
+        .unwrap_or("")
+        .trim();
+    if path_only.is_empty() || path_only.starts_with('/') {
+        return false;
+    }
+    let mut stack: Vec<&str> = css_rel_path
+        .rsplit_once('/')
+        .map(|(dir, _)| dir.split('/').filter(|s| !s.is_empty()).collect())
+        .unwrap_or_default();
+    for seg in path_only.split('/') {
+        match seg {
+            "" | "." => {}
+            ".." => {
+                if stack.pop().is_none() {
+                    return false;
+                }
+            }
+            other => {
+                if other.contains('\\') || other.contains('\0') {
+                    return false;
+                }
+                stack.push(other);
+            }
+        }
+    }
+    !stack.is_empty()
+}
+
+pub fn validate_safe_css_for_path_and_trust(
+    css: &str,
+    css_rel_path: Option<&str>,
+    allow_remote_https: bool,
+) -> Result<(), &'static str> {
     let lower = css.to_ascii_lowercase();
     if lower.contains("</style")
         || lower.contains("@import")
@@ -12,13 +82,14 @@ pub fn validate_safe_css(css: &str) -> Result<(), &'static str> {
         return Err("CSS vi phạm chính sách C-SEC (chứa @import/expression/binding/breakout).");
     }
 
+    let bytes = css.as_bytes();
     let mut idx = 0;
     while let Some(pos) = lower[idx..].find("url(") {
         let start = idx + pos + 4;
-        let Some(end_rel) = lower[start..].find(')') else {
+        let Some(end_abs) = find_css_url_close(bytes, start) else {
             return Err("CSS url(...) không hợp lệ.");
         };
-        let raw_inner = css[start..start + end_rel].trim();
+        let raw_inner = css[start..end_abs].trim();
         let inner = raw_inner
             .strip_prefix('"')
             .and_then(|s| s.strip_suffix('"'))
@@ -29,10 +100,28 @@ pub fn validate_safe_css(css: &str) -> Result<(), &'static str> {
             })
             .unwrap_or(raw_inner)
             .trim();
-        if !(inner.starts_with("/theme/") || inner.starts_with("/media/")) || inner.contains("..") {
-            return Err("CSS url(...) chỉ được phép trỏ tới /theme/... hoặc /media/....");
+        let inner_lower = inner.to_ascii_lowercase();
+        if inner_lower.starts_with("javascript:")
+            || inner_lower.starts_with("vbscript:")
+            || inner_lower.starts_with("data:text/")
+            || inner_lower.starts_with("data:application/javascript")
+        {
+            return Err("CSS url(...) chứa giao thức nguy hiểm.");
         }
-        idx = start + end_rel + 1;
+        let is_safe_root_or_remote = ((inner.starts_with("/theme/") || inner.starts_with("/media/"))
+            && !inner.contains(".."))
+            || (allow_remote_https
+                && (inner_lower.starts_with("https://")
+                    || inner_lower.starts_with("data:image/")
+                    || inner_lower.starts_with("data:font/")));
+        let is_safe_rel = css_rel_path.is_some_and(|rel| {
+            (inner.starts_with("./") || inner.starts_with("../"))
+                && safe_relative_css_url(rel, inner)
+        });
+        if !is_safe_root_or_remote && !is_safe_rel {
+            return Err("CSS url(...) không hợp lệ hoặc vượt khỏi gốc theme.");
+        }
+        idx = end_abs + 1;
     }
     Ok(())
 }
@@ -105,7 +194,11 @@ pub(super) fn finalize_theme_attr(
         }
     }
     if attr_name == "style" && *attr_expr_count == 0 {
-        validate_safe_css(attr_static_buf)?;
+        validate_safe_css_for_path_and_trust(
+            attr_static_buf,
+            None,
+            opts.allow_trusted_theme_markup,
+        )?;
     }
     if matches!(attr_name.as_str(), "srcset" | "ping") && *attr_expr_count == 0 {
         let decoded = decode_html_entities_for_url(attr_static_buf);
@@ -137,7 +230,7 @@ pub(super) fn finalize_theme_attr(
             return Err("URL động trong thuộc tính chỉ được phép là biểu thức {{ ... }} đơn.");
         }
         if attr_name == "action" {
-            if opts.allow_search_form && tag_name == "form" {
+            if (opts.allow_search_form || opts.allow_trusted_theme_markup) && tag_name == "form" {
                 if *attr_expr_count == 0 {
                     validate_safe_form_action(attr_static_buf)?;
                 }
@@ -265,10 +358,21 @@ pub(super) fn validate_html_and_css_context(
             && is_search_form_tag(&tag_name);
         if FORBIDDEN_TAGS.contains(&tag_name.as_str())
             && !(allow_trusted_theme_markup
-                && matches!(
+                && (matches!(
                     tag_name.as_str(),
-                    "script" | "svg" | "foreignobject" | "math"
-                ))
+                    "script" | "svg" | "foreignobject" | "math" | "iframe" | "noscript" | "template"
+                ) || (depths.svg == 0
+                    && depths.math == 0
+                    && matches!(
+                        tag_name.as_str(),
+                        "form"
+                            | "input"
+                            | "textarea"
+                            | "select"
+                            | "option"
+                            | "optgroup"
+                            | "fieldset"
+                    ))))
             && !allowed_search_form
             && !(tag_name == "title"
                 && !is_close
@@ -330,10 +434,13 @@ pub(super) fn validate_html_and_css_context(
         if tag_name == "style" {
             let (close_start, next_i) = find_rawtext_or_rcdata_end(src, k + 1, "style")?;
             let css_body = &src[k + 1..close_start];
-            if !post_render && (css_body.contains("{{") || css_body.contains("{%")) {
+            let has_jinja = css_body.contains("{{") || css_body.contains("{%");
+            if !post_render && !allow_trusted_theme_markup && has_jinja {
                 return Err("C-SEC cấm nội suy {{ ... }} bên trong <style>.");
             }
-            validate_safe_css(css_body)?;
+            if post_render || !has_jinja {
+                validate_safe_css_for_path_and_trust(css_body, None, allow_trusted_theme_markup)?;
+            }
             i = next_i;
             continue;
         }
@@ -351,7 +458,10 @@ pub(super) fn validate_html_and_css_context(
             if js_body.contains("<!--") || js_body.contains("<![CDATA[") {
                 return Err("C-SEC cam HTML escaped state va SVG CDATA trong <script>.");
             }
-            if !post_render && (js_body.contains("{{") || js_body.contains("{%")) {
+            if !post_render
+                && !allow_trusted_theme_markup
+                && (js_body.contains("{{") || js_body.contains("{%"))
+            {
                 return Err("C-SEC cấm nội suy Jinja bên trong <script>.");
             }
             i = next_i;

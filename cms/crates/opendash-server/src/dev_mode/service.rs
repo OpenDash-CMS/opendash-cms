@@ -464,7 +464,7 @@ pub fn read_dev_theme_asset_from_root(
         String::from_utf8(manifest_bytes).map_err(|_| "theme.json không hợp lệ.".to_owned())?;
     let manifest: ThemeManifest =
         serde_json::from_str(&manifest_json).map_err(|_| "theme.json không hợp lệ.".to_owned())?;
-    if !manifest.assets.iter().any(|a| a == &safe_rel) {
+    if !manifest.assets.is_empty() && !manifest.assets.iter().any(|a| a == &safe_rel) {
         return Err("Asset chưa được khai báo trong theme.json.".to_owned());
     }
     let cap = crate::theme::theme_entry_cap_and_allowlist(&safe_rel).map_err(str::to_owned)?;
@@ -472,7 +472,8 @@ pub fn read_dev_theme_asset_from_root(
     if safe_rel.ends_with(".css") {
         let css = std::str::from_utf8(&bytes)
             .map_err(|_| "Theme CSS phải là UTF-8 hợp lệ.".to_owned())?;
-        crate::template_sec::validate_safe_css(css).map_err(str::to_owned)?;
+        crate::template_sec::validate_safe_css_for_path(css, Some(&safe_rel))
+            .map_err(str::to_owned)?;
     } else if safe_rel.ends_with(".js") || safe_rel.ends_with(".mjs") || safe_rel.ends_with(".svg")
     {
         std::str::from_utf8(&bytes).map_err(|_| "Theme JS/SVG phải là UTF-8 hợp lệ.".to_owned())?;

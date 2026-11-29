@@ -54,8 +54,10 @@ fn checkbox_and_radio_layouts_and_option_caps() {
 #[test]
 fn icon_requires_valid_core_icon_key() {
     let mut ic = FieldSpec::new(FieldType::Icon, "ic", "Icon");
-    ic.default = Some(Value::String("nonexistent-icon".to_owned()));
+    ic.default = Some(Value::String("Bad_Icon!".to_owned()));
     assert!(validate_field_specs(std::slice::from_ref(&ic), FieldContext::Content).is_err());
+    ic.default = Some(Value::String("brand-mark".to_owned()));
+    assert!(validate_field_specs(std::slice::from_ref(&ic), FieldContext::Content).is_ok());
     ic.default = Some(Value::String("star".to_owned()));
     assert!(validate_field_specs(&[ic], FieldContext::Content).is_ok());
 }

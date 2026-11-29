@@ -446,6 +446,8 @@ pub(in crate::storage) async fn load_active_theme_in_conn(
             parts: snap.parts,
             page_layouts: snap.page_layouts,
             l10n_catalogs: snap.l10n_catalogs,
+            effective_assets: snap.effective_assets,
+            custom_icons: snap.custom_icons,
         }));
     }
     let mut templates = BTreeMap::new();
@@ -497,6 +499,26 @@ pub(in crate::storage) async fn load_active_theme_in_conn(
             }
         }
     }
+    let effective_assets: Vec<String> = if manifest.assets.is_empty() {
+        revision
+            .file_digests
+            .keys()
+            .filter(|k| k.starts_with("assets/") && opendash_core::theme::valid_theme_asset_path(k))
+            .cloned()
+            .collect()
+    } else {
+        manifest.assets.clone()
+    };
+    let mut custom_icons = BTreeMap::new();
+    for rel_path in revision.file_digests.keys() {
+        if let Some(icon_file) = rel_path.strip_prefix("icons/")
+            && let Some(icon_name) = icon_file.strip_suffix(".svg")
+            && let Ok(raw_svg) = std::fs::read_to_string(rev_dir.join(rel_path))
+            && let Ok(sanitized) = opendash_core::icons::sanitize_custom_svg_icon(icon_name, &raw_svg)
+        {
+            custom_icons.insert(sanitized.name.clone(), sanitized);
+        }
+    }
     Ok(Some(ActiveTheme {
         revision_id: revision.revision_id,
         revision_digest: revision.revision_digest,
@@ -505,5 +527,7 @@ pub(in crate::storage) async fn load_active_theme_in_conn(
         parts,
         page_layouts,
         l10n_catalogs,
+        effective_assets,
+        custom_icons,
     }))
 }

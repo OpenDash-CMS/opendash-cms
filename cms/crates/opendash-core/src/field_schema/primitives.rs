@@ -151,8 +151,8 @@ pub(super) fn validate_option_list(
             if !allow_icons {
                 return Err("Kiểu field này không hỗ trợ icon trên từng option.");
             }
-            if lookup_core_icon_paths(icon).is_none() {
-                return Err("Tên icon option không nằm trong danh mục CORE_ICONS.");
+            if !crate::icons::valid_custom_icon_name(icon) {
+                return Err("Tên icon option phải là kebab-case hợp lệ (1..=64 ký tự).");
             }
         }
         if require_css_safe && !valid_css_select_value(&opt.value) {

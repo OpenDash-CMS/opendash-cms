@@ -385,12 +385,14 @@ pub fn compose_document_with_seo_with_policy(
         head.push_str(&serialize_json_ld_safe(block));
         head.push_str("</script>");
     }
-    head.push_str("<link rel=\"stylesheet\" href=\"/assets/opendash-tailwind.css\">");
+    let mut seen_urls: BTreeSet<String> = enqueued.head_style_urls.iter().cloned().collect();
+    if enqueued.include_core_tailwind {
+        head.push_str("<link rel=\"stylesheet\" href=\"/assets/opendash-tailwind.css\">");
+        seen_urls.insert("/assets/opendash-tailwind.css".to_owned());
+    }
     for style in &enqueued.head_styles {
         head.push_str(style);
     }
-    let mut seen_urls: BTreeSet<String> = enqueued.head_style_urls.iter().cloned().collect();
-    seen_urls.insert("/assets/opendash-tailwind.css".to_owned());
     for style in styles {
         if let Some(href) = stylesheet_url_from_tag(&style) {
             if !seen_urls.insert(href) {

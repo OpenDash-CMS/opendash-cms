@@ -21,6 +21,24 @@ pub(crate) fn theme_entry_cap_and_allowlist(rel_path: &str) -> Result<usize, &'s
         }
         return Err("Đường dẫn blocks/<slug>/ của theme v1 không hợp lệ.");
     }
+    if rel_path.starts_with("assets/") {
+        if !valid_theme_asset_path(rel_path) {
+            return Err("Đường dẫn assets theme v1 không đúng schema D01.");
+        }
+        let ext = name
+            .rsplit_once('.')
+            .map(|(_, ext)| ext.to_ascii_lowercase())
+            .unwrap_or_default();
+        return match ext.as_str() {
+            "css" | "js" | "mjs" | "json" | "map" => Ok(crate::package::V2_MAX_THEME_ASSET_TEXT_BYTES),
+            "txt" => Ok(V2_MAX_TEXT_BYTES),
+            "svg" | "webmanifest" => Ok(MAX_ACTIVE_ASSET_BYTES),
+            "png" | "jpg" | "jpeg" | "webp" | "gif" | "avif" | "ico" | "woff2" | "woff"
+            | "ttf" | "otf" => Ok(V2_MAX_RASTER_BYTES),
+            "mp4" | "webm" => Ok(V2_MAX_RASTER_BYTES * 2),
+            _ => Err("Định dạng assets theme v1 không được cho phép."),
+        };
+    }
     if !parent.is_empty()
         && parent.split('/').any(|segment| {
             segment.is_empty()
@@ -41,23 +59,22 @@ pub(crate) fn theme_entry_cap_and_allowlist(rel_path: &str) -> Result<usize, &'s
     if !safe_file_name || name.starts_with('.') || name.contains("..") {
         return Err("Tên file theme v1 không hợp lệ.");
     }
+    if parent == "icons" && name.ends_with(".svg") {
+        let stem = name.strip_suffix(".svg").unwrap_or("");
+        if opendash_core::icons::valid_custom_icon_name(stem) {
+            return Ok(opendash_core::icons::MAX_CUSTOM_ICON_SVG_BYTES);
+        }
+        return Err("Tên file icon SVG không hợp lệ.");
+    }
+    let top_dir = parent.split('/').next().unwrap_or("");
     match parent {
         "" | "template-part" | "page-layouts" if is_html => Ok(V2_MAX_TEXT_BYTES),
+        _ if matches!(top_dir, "partials" | "layouts" | "macros" | "template-part") && is_html => {
+            Ok(V2_MAX_TEXT_BYTES)
+        }
         "patterns" if is_json => Ok(V2_MAX_TEXT_BYTES),
         "languages" if is_l10n => Ok(1024 * 1024),
-        _ if rel_path.starts_with("assets/") => {
-            if !valid_theme_asset_path(rel_path) {
-                return Err("Đường dẫn assets theme v1 không đúng schema D01.");
-            }
-            let ext = name.rsplit_once('.').map(|(_, ext)| ext).unwrap_or("");
-            match ext {
-                "css" | "txt" => Ok(V2_MAX_TEXT_BYTES),
-                "js" | "mjs" | "svg" => Ok(MAX_ACTIVE_ASSET_BYTES),
-                "png" | "jpg" | "jpeg" | "webp" | "gif" | "woff2" => Ok(V2_MAX_RASTER_BYTES),
-                _ => Err("Định dạng assets theme v1 không được cho phép."),
-            }
-        }
-        _ => Err("Gói theme v1 chứa file ngoài root hoặc bốn thư mục được phép."),
+        _ => Err("Gói theme v1 chứa file ngoài root hoặc các thư mục được phép."),
     }
 }
 

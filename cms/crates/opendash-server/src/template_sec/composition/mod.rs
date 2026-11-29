@@ -2,11 +2,11 @@ use super::*;
 
 pub const ICON_NONCE_PREFIX: &str = "OD_ICON_";
 
-pub const TEMPLATE_RECURSION_LIMIT: usize = 16;
+pub const TEMPLATE_RECURSION_LIMIT: usize = 64;
 
-pub(crate) const MAX_COMPOSITION_PART_DEPTH: usize = 3;
+pub(crate) const MAX_COMPOSITION_PART_DEPTH: usize = 8;
 
-pub(crate) const MAX_COMPOSITION_EXPANSIONS: usize = 32;
+pub(crate) const MAX_COMPOSITION_EXPANSIONS: usize = 128;
 
 pub(crate) const MAX_THEME_CACHE_ENTRIES: usize = 256;
 
@@ -21,7 +21,7 @@ pub const MAX_RICHTEXT_NONCES_PER_REQUEST: usize = 128;
 
 pub const MAX_RICHTEXT_NONCE_REPEATS: usize = 16;
 
-pub const MAX_HOOKS_PER_REQUEST: usize = 32;
+pub const MAX_HOOKS_PER_REQUEST: usize = 64;
 
 pub const MAX_HOOK_ARGS_JSON_BYTES: usize = 16 * 1024;
 
@@ -33,8 +33,8 @@ pub fn valid_hook_slot_name(slot: &str) -> bool {
             .all(|b| matches!(b, b'a'..=b'z' | b'0'..=b'9' | b'_' | b'-'))
 }
 
-// Per-node fuel cap within the shared 10,000 request RenderBudget.
-pub const MAX_BLOCK_FUEL_PER_NODE: u64 = 2_000;
+// Per-node fuel cap within the shared request RenderBudget.
+pub const MAX_BLOCK_FUEL_PER_NODE: u64 = 20_000;
 
 #[derive(Debug, Clone)]
 pub(crate) enum CompositionCall {

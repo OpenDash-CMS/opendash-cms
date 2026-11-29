@@ -163,7 +163,7 @@ mod tests {
             .get(&(L10nScope::Plugin, "seo".to_owned(), "vi".to_owned()))
             .expect("compiled mo");
         let cat = opendash_core::l10n::parse_mo(mo_bytes).expect("parse mo");
-        assert_eq!(cat.gettext(None, "Hello"), Some("Xin chao"));
+        assert_eq!(cat.get_with_context(None, "Hello"), Some("Xin chao"));
     }
 }
 

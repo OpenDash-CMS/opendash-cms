@@ -3,7 +3,7 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 use crate::{
     content::valid_content_type_key,
     field_schema::{FieldContext, validate_field_specs},
-    icons::lookup_core_icon_paths,
+    icons::valid_custom_icon_name,
     id::{valid_kebab_segment_with_limit, valid_namespaced_block_id, valid_snake_key},
     registry::{DeclarationState, ProviderStatus, RegistryCatalog},
 };
@@ -256,9 +256,9 @@ pub(super) fn validate_block_schema(
             return Err("Tiêu đề preset phải không rỗng và <= 80 ký tự.");
         }
         if let Some(icon) = &preset.icon
-            && lookup_core_icon_paths(icon).is_none()
+            && !valid_custom_icon_name(icon)
         {
-            return Err("Icon preset phải thuộc danh mục CORE_ICONS hợp lệ.");
+            return Err("Icon preset phải là kebab-case hợp lệ.");
         }
         schema.validate_values(&preset.props, None)?;
         let mut preset_nodes = 0_usize;

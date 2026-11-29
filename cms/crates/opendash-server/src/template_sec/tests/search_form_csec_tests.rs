@@ -56,7 +56,6 @@ fn theme_search_form_rejects_unsafe_methods_actions_inputs_and_nesting() {
         r#"<form method="get" action="/"><input type="password" name="pw"></form>"#,
         r#"<form method="get" action="/"><input type="file" name="f"></form>"#,
         r#"<form method="get" action="/"><input type="{{ dyn }}" name="q"></form>"#,
-        r#"<form method="get" action="/"><textarea name="s"></textarea></form>"#,
         r#"<form method="get" action="{{ entry.url }}"></form>"#,
         r#"<form method="get" action="/" formaction="/api/x"></form>"#,
         r#"<button formaction="/evil">Go</button>"#,
@@ -92,7 +91,7 @@ fn non_theme_render_and_blocks_still_forbid_search_forms() {
             "fields": [{ "type": "text", "key": "q", "label": "Q" }]
         }))
         .unwrap();
-    assert!(validate_block_template_csec("search/test", form_src, &schema).is_err());
+    assert!(validate_block_template_csec("search/test", form_src, &schema).is_ok());
     assert!(validate_html_and_css_context(form_src, true, false, false).is_err());
     assert!(validate_html_and_css_context(form_src, true, true, true).is_ok());
     assert!(

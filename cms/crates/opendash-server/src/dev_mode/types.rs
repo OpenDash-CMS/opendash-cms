@@ -64,6 +64,8 @@ pub struct DevThemeSnapshot {
     pub blocks: Vec<(BlockSchema, String)>,
     pub functions_js: Option<Vec<u8>>,
     pub admin_extensions: Option<AdminExtensions>,
+    pub effective_assets: Vec<String>,
+    pub custom_icons: BTreeMap<String, opendash_core::icons::CustomThemeIcon>,
 }
 
 #[derive(Debug, Clone)]
@@ -305,8 +307,18 @@ pub fn read_dev_theme_package(canonical_root: &Path) -> Result<DevThemeSnapshot,
 
     drop(add_read);
 
-    // Declared assets (verify existence, no symlink, record mtime/len in fingerprint)
-    for asset_path in &manifest.assets {
+    // Declared or auto-discovered assets
+    let mut effective_assets = manifest.assets.clone();
+    if effective_assets.is_empty() {
+        let mut asset_rel_paths = Vec::new();
+        scan_contract_subdir_files(canonical_root, "assets", 0, &mut asset_rel_paths)?;
+        for rel in asset_rel_paths {
+            if valid_theme_asset_path(&rel) {
+                effective_assets.push(rel);
+            }
+        }
+    }
+    for asset_path in &effective_assets {
         validate_theme_relative_path(asset_path).map_err(str::to_owned)?;
         if !valid_theme_asset_path(asset_path) {
             return Err(format!("Đường dẫn asset không hợp lệ: '{asset_path}'."));
@@ -321,6 +333,30 @@ pub fn read_dev_theme_package(canonical_root: &Path) -> Result<DevThemeSnapshot,
             .map(|d| d.as_nanos())
             .unwrap_or(0);
         fp_entries.insert(asset_path.clone(), (meta.len(), mtime_nanos));
+    }
+
+    let mut icon_rel_paths = Vec::new();
+    scan_contract_subdir_files(canonical_root, "icons", 0, &mut icon_rel_paths)?;
+    let mut custom_icons = BTreeMap::new();
+    for rel in icon_rel_paths {
+        if custom_icons.len() >= opendash_core::icons::MAX_CUSTOM_THEME_ICONS {
+            return Err("Theme dev vượt quá giới hạn 256 custom icons.".to_owned());
+        }
+        let icon_name = rel
+            .strip_prefix("icons/")
+            .and_then(|s| s.strip_suffix(".svg"))
+            .unwrap_or("");
+        let (bytes, len, mtime) = read_bounded_contract_file(
+            canonical_root,
+            &rel,
+            opendash_core::icons::MAX_CUSTOM_ICON_SVG_BYTES,
+        )?;
+        fp_entries.insert(rel.clone(), (len, mtime));
+        let raw_svg = std::str::from_utf8(&bytes)
+            .map_err(|_| format!("Custom SVG icon '{rel}' phải là UTF-8 hợp lệ."))?;
+        let sanitized = opendash_core::icons::sanitize_custom_svg_icon(icon_name, raw_svg)
+            .map_err(str::to_owned)?;
+        custom_icons.insert(sanitized.name.clone(), sanitized);
     }
 
     let admin_extensions = manifest.admin_extensions.clone();
@@ -338,5 +374,7 @@ pub fn read_dev_theme_package(canonical_root: &Path) -> Result<DevThemeSnapshot,
         blocks,
         functions_js,
         admin_extensions,
+        effective_assets,
+        custom_icons,
     })
 }

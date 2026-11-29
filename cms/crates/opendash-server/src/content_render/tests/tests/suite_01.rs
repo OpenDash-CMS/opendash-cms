@@ -33,6 +33,7 @@ fn trusted_document_deduplicates_enqueued_styles_and_preserves_head_scripts() {
         footer_scripts: vec![
             "<script src=\"/theme/digest/assets/app.js\" defer></script>".to_owned(),
         ],
+        ..ResolvedEnqueuedAssets::default()
     };
     let html = compose_document_with_seo_with_assets(
         Some("<header>Header</header>"),

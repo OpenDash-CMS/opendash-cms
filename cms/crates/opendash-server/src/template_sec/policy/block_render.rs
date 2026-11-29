@@ -142,7 +142,7 @@ pub fn compile_block_template_base_env(
     block_id: &str,
     template_source: &str,
 ) -> Result<std::sync::Arc<Environment<'static>>, &'static str> {
-    let mut env = restricted_environment_core();
+    let mut env = trusted_environment_core();
     env.add_template_owned(block_id.to_owned(), template_source.to_owned())
         .map_err(|_| "Không thể biên dịch template block.")?;
     Ok(std::sync::Arc::new(env))
@@ -172,7 +172,7 @@ pub fn render_block_csec_compiled(
         return Err("Số lượng khối RichText vượt giới hạn 128/request.");
     }
     let fuel_cap = if inputs.loop_context.is_some() {
-        500
+        5_000
     } else {
         MAX_BLOCK_FUEL_PER_NODE
     };

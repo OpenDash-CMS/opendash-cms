@@ -26,7 +26,7 @@ use super::{
 };
 
 pub const IMAGE_NONCE_PREFIX: &str = "OD_IMAGE_";
-pub const MAX_IMAGES_PER_REQUEST: usize = 128;
+pub const MAX_IMAGES_PER_REQUEST: usize = 512;
 pub const MEDIA_PROVENANCE_KEY: &str = "__od_media_provenance";
 
 pub fn media_provenance_token() -> &'static str {
@@ -265,14 +265,13 @@ fn validate_od_image_param_expr<'a>(
         };
     }
     let Expr::Const(c) = expr else {
-        return Err(
-            "od_image() tham số thuộc tính (sizes/class/loading/decoding/fetchpriority) phải là string literal.",
-        );
+        validate_expr(expr)?;
+        return Ok(None);
     };
     let s = c
         .value
         .as_str()
-        .ok_or("od_image() tham số thuộc tính phải là string literal.")?;
+        .ok_or("od_image() tham số thuộc tính phải là chuỗi.")?;
     let ok = match slot {
         0 => valid_image_sizes_attr(s),
         1 => s.is_empty() || valid_icon_class_attr(s),

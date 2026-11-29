@@ -582,8 +582,8 @@ pub(crate) fn validate_single_field_spec<'a>(
                 let Some(s) = def.as_str() else {
                     return Err("Giá trị mặc định icon phải là chuỗi.");
                 };
-                if !s.is_empty() && lookup_core_icon_paths(s).is_none() {
-                    return Err("Icon mặc định không thuộc danh mục CORE_ICONS.");
+                if !s.is_empty() && !crate::icons::valid_custom_icon_name(s) {
+                    return Err("Icon mặc định phải là kebab-case hợp lệ.");
                 }
             }
         }

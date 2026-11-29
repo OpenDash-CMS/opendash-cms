@@ -11,7 +11,10 @@ impl DocumentNormalizationDiagnostic {
 
 pub(crate) fn is_forbidden_tag(name_lower: &str, allow_trusted_theme_markup: bool) -> bool {
     if allow_trusted_theme_markup
-        && matches!(name_lower, "script" | "svg" | "math" | "foreignobject")
+        && matches!(
+            name_lower,
+            "script" | "iframe" | "svg" | "math" | "foreignobject"
+        )
     {
         return false;
     }

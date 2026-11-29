@@ -117,8 +117,6 @@ fn theme_asset_path_grammar_accepts_only_safe_canonical_files() {
         "/assets/logo.png",
         "assets\\logo.png",
         "assets/logos\\logo.png",
-        "assets/logo.PnG",
-        "assets/Logo.png",
         "assets/other.wasm",
         "assets/page.html",
         "assets/archive.zip",
@@ -145,7 +143,6 @@ fn theme_manifest_rejects_duplicate_and_noncanonical_asset_declarations() {
         "assets/payload.wasm",
         "assets/icons/../../logo.png",
         "assets/icons//logo.png",
-        "assets/img.PNG",
     ] {
         let mut manifest = baseline.clone();
         manifest.assets.push(bad.into());

@@ -1,18 +1,25 @@
 use super::*;
 
-pub const MAX_RENDERED_HTML_BYTES: usize = 512 * 1024;
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum TemplateTrustMode {
+    #[default]
+    Trusted,
+    Untrusted,
+}
+
+pub const MAX_RENDERED_HTML_BYTES: usize = 2 * 1024 * 1024;
 
 /// Mirrors `document::MAX_PUBLIC_DOCUMENT_BYTES` without coupling `template_sec.rs`
 /// to `crate::document` (some integration tests include `template_sec.rs` standalone).
 pub const MAX_ICON_DOCUMENT_BYTES: usize = 4 * 1024 * 1024;
 
-pub const MAX_UNIQUE_ICONS_PER_REQUEST: usize = 64;
+pub const MAX_UNIQUE_ICONS_PER_REQUEST: usize = 256;
 
-pub const MAX_ICON_USAGES_PER_REQUEST: usize = 256;
+pub const MAX_ICON_USAGES_PER_REQUEST: usize = 512;
 
 pub const MAX_ICONS_PER_REQUEST: usize = MAX_ICON_USAGES_PER_REQUEST;
 
-pub const TEMPLATE_FUEL_LIMIT: u64 = 10_000;
+pub const TEMPLATE_FUEL_LIMIT: u64 = 200_000;
 
 /// Host formatting configuration supplied per request or preview to C-SEC helpers.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -283,6 +290,8 @@ impl ThemeUrlPolicy {
 
     pub(crate) fn allows_declared_asset(&self, path: &str) -> bool {
         self.declared_assets.contains(path)
+            || (self.declared_assets.is_empty()
+                && opendash_core::theme::valid_theme_asset_path(path))
     }
 
     pub(crate) fn entry_fields_fingerprint(&self) -> String {

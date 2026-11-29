@@ -165,7 +165,7 @@ impl CompiledCsecComposition {
         } else {
             self.source.clone()
         };
-        let mut env = restricted_environment_with_config(fmt_cfg);
+        let mut env = trusted_environment_with_config(fmt_cfg);
         let local = std::sync::Arc::new(std::sync::Mutex::new(LocalIconBatch::default()));
         let local_images = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
         let local_hooks = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
@@ -185,9 +185,93 @@ impl CompiledCsecComposition {
             &overflowed,
         );
         install_hook_function(&mut env, &budget.hook_nonces, &local_hooks);
+        let content_calls = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
+        if self.uses_loader_mode {
+            install_trusted_loader(&mut env, self.theme_files.clone());
+            let nonce_val = nonce.clone();
+            let content_kind = self.content_kind;
+            let content_calls_clone = content_calls.clone();
+            env.add_function("od_content", move || -> Result<String, minijinja::Error> {
+                if content_kind == CsecContentKind::NonEntry {
+                    return Err(minijinja::Error::new(
+                        minijinja::ErrorKind::InvalidOperation,
+                        "od_content() is not allowed in this template",
+                    ));
+                }
+                let prev = content_calls_clone.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+                if prev >= 1 {
+                    return Err(minijinja::Error::new(
+                        minijinja::ErrorKind::InvalidOperation,
+                        "od_content() may only be called once",
+                    ));
+                }
+                Ok(nonce_val.clone().unwrap_or_default())
+            });
+            let part_files = self.part_files.clone();
+            let part_depth = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
+            let part_expansions = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
+            env.add_function(
+                "od_part",
+                move |state: &minijinja::State,
+                      key: &str,
+                      kwargs: minijinja::value::Kwargs|
+                      -> Result<Value, minijinja::Error> {
+                    let tpl_name = part_files.get(key).ok_or_else(|| {
+                        minijinja::Error::new(
+                            minijinja::ErrorKind::TemplateNotFound,
+                            format!("Unknown template part: {key}"),
+                        )
+                    })?;
+                    let cur_depth =
+                        part_depth.fetch_add(1, std::sync::atomic::Ordering::SeqCst) + 1;
+                    if cur_depth > MAX_COMPOSITION_PART_DEPTH {
+                        part_depth.fetch_sub(1, std::sync::atomic::Ordering::SeqCst);
+                        return Err(minijinja::Error::new(
+                            minijinja::ErrorKind::InvalidOperation,
+                            "od_part() max depth exceeded",
+                        ));
+                    }
+                    let exp =
+                        part_expansions.fetch_add(1, std::sync::atomic::Ordering::SeqCst) + 1;
+                    if exp > MAX_COMPOSITION_EXPANSIONS {
+                        part_depth.fetch_sub(1, std::sync::atomic::Ordering::SeqCst);
+                        return Err(minijinja::Error::new(
+                            minijinja::ErrorKind::InvalidOperation,
+                            "od_part() max expansions exceeded",
+                        ));
+                    }
+                    let mut merged = BTreeMap::new();
+                    for arg_key in kwargs.args() {
+                        if let Ok(val) = kwargs.get::<Value>(arg_key) {
+                            merged.insert(arg_key.to_string(), val);
+                        }
+                    }
+                    let tpl_res = state.env().get_template(tpl_name).and_then(|t| {
+                        let ctx = if merged.is_empty() {
+                            state.lookup("site").map(|_| Value::from_iter(
+                                ["site", "menus", "options", "site_options", "theme_options", "custom_options", "theme_assets", "route", "locale", "t", "entry", "entries", "pagination", "breadcrumbs", "taxonomy", "search", "related_entries", "recent_posts", "taxonomies", "previous_url", "next_url", "archive_url", "content_type"]
+                                    .into_iter()
+                                    .filter_map(|k| state.lookup(k).map(|v| (k.to_string(), v)))
+                            )).unwrap_or_else(|| Value::from(BTreeMap::<String, Value>::new()))
+                        } else {
+                            let mut base: BTreeMap<String, Value> = ["site", "menus", "options", "site_options", "theme_options", "custom_options", "theme_assets", "route", "locale", "t", "entry", "entries", "pagination", "breadcrumbs", "taxonomy", "search", "related_entries", "recent_posts", "taxonomies", "previous_url", "next_url", "archive_url", "content_type"]
+                                .into_iter()
+                                .filter_map(|k| state.lookup(k).map(|v| (k.to_string(), v)))
+                                .collect();
+                            base.extend(merged);
+                            Value::from(base)
+                        };
+                        t.render(ctx)
+                    });
+                    part_depth.fetch_sub(1, std::sync::atomic::Ordering::SeqCst);
+                    tpl_res.map(Value::from_safe_string)
+                },
+            );
+        } else {
+            env.add_template(&self.name, &source)
+                .map_err(|_| "Không thể biên dịch theme composition.")?;
+        }
         env.set_fuel(Some(budget.fuel_remaining));
-        env.add_template(&self.name, &source)
-            .map_err(|_| "Không thể biên dịch theme composition.")?;
         let captured = env
             .get_template(&self.name)
             .map_err(|_| "Không tìm thấy theme composition.")?
@@ -212,15 +296,27 @@ impl CompiledCsecComposition {
         }
         validate_html_and_css_context(&shell, true, true, true)?;
         let out = if let Some(nonce) = nonce {
-            if shell.matches(&nonce).count() != 1 {
+            let calls = if self.uses_loader_mode {
+                content_calls.load(std::sync::atomic::Ordering::SeqCst)
+            } else {
+                1
+            };
+            if self.content_kind == CsecContentKind::Entry && (calls != 1 || shell.matches(&nonce).count() != 1) {
                 return Err("Nonce nội dung của theme không xuất hiện đúng một lần.");
             }
+            if shell.matches(&nonce).count() > 1 {
+                return Err("Nonce nội dung của theme xuất hiện nhiều hơn một lần.");
+            }
             let content = sanitized_content_html.unwrap_or("");
-            let final_len = shell.len() - nonce.len() + content.len();
+            let final_len = shell.len() - if shell.contains(&nonce) { nonce.len() } else { 0 } + content.len();
             if final_len > MAX_RENDERED_HTML_BYTES {
                 return Err("HTML sau khi chèn nội dung vượt quá giới hạn 512 KiB.");
             }
-            shell.replacen(&nonce, content, 1)
+            if shell.contains(&nonce) {
+                shell.replacen(&nonce, content, 1)
+            } else {
+                shell.to_owned()
+            }
         } else {
             shell.to_owned()
         };

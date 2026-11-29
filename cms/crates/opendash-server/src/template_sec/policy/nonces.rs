@@ -94,7 +94,15 @@ impl IconNonceTable {
             entries,
             meta: BTreeMap::new(),
             unique_names: BTreeSet::new(),
+            custom_icons: BTreeMap::new(),
         }
+    }
+
+    pub fn set_custom_icons(
+        &mut self,
+        icons: BTreeMap<String, opendash_core::icons::CustomThemeIcon>,
+    ) {
+        self.custom_icons = icons;
     }
 
     pub fn is_empty(&self) -> bool {
@@ -105,6 +113,7 @@ impl IconNonceTable {
         self.entries.extend(batch.table.entries);
         self.meta.extend(batch.table.meta);
         self.unique_names.extend(batch.table.unique_names);
+        self.custom_icons.extend(batch.table.custom_icons);
     }
 
     pub fn register_icon(
@@ -125,14 +134,31 @@ impl IconNonceTable {
         class: Option<&str>,
         html_bytes_used: &mut usize,
     ) -> Result<String, &'static str> {
-        let inline_svg = opendash_core::icons::render_core_icon_svg(name, class)
-            .ok_or("od_icon: tên icon hoặc class không hợp lệ")?;
-        let sym_len = opendash_core::icons::render_core_icon_symbol(name)
-            .ok_or("od_icon: tên icon hoặc class không hợp lệ")?
-            .len();
-        let use_svg_len = opendash_core::icons::render_core_icon_use(name, class)
-            .ok_or("od_icon: tên icon hoặc class không hợp lệ")?
-            .len();
+        let (inline_svg, sym_len, use_svg_len) = if let Some(custom) = self.custom_icons.get(name) {
+            let cls = class.unwrap_or("od-icon inline-block w-5 h-5 align-middle");
+            if !opendash_core::icons::valid_icon_class_attr(cls) {
+                return Err("od_icon: tên icon hoặc class không hợp lệ");
+            }
+            let inline = format!(
+                "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"{}\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\" class=\"{cls}\">{}</svg>",
+                custom.view_box, custom.inner_svg
+            );
+            let sym_l = opendash_core::icons::render_custom_icon_symbol(custom).len();
+            let use_l = opendash_core::icons::render_custom_icon_use(custom, class)
+                .ok_or("od_icon: tên icon hoặc class không hợp lệ")?
+                .len();
+            (inline, sym_l, use_l)
+        } else {
+            let inline = opendash_core::icons::render_core_icon_svg(name, class)
+                .ok_or("od_icon: tên icon hoặc class không hợp lệ")?;
+            let sym_l = opendash_core::icons::render_core_icon_symbol(name)
+                .ok_or("od_icon: tên icon hoặc class không hợp lệ")?
+                .len();
+            let use_l = opendash_core::icons::render_core_icon_use(name, class)
+                .ok_or("od_icon: tên icon hoặc class không hợp lệ")?
+                .len();
+            (inline, sym_l, use_l)
+        };
 
         let seen_before = base_unique.contains(name) || self.unique_names.contains(name);
         let new_uniques_in_self = self.unique_names.difference(base_unique).count();
@@ -185,8 +211,11 @@ impl IconNonceTable {
         for (nonce, inline_svg) in &self.entries {
             if let Some((name, class)) = self.meta.get(nonce)
                 && counts.get(name.as_str()).copied().unwrap_or(0) >= 2
-                && let Some(use_svg) =
-                    opendash_core::icons::render_core_icon_use(name, class.as_deref())
+                && let Some(use_svg) = self
+                    .custom_icons
+                    .get(name.as_str())
+                    .and_then(|c| opendash_core::icons::render_custom_icon_use(c, class.as_deref()))
+                    .or_else(|| opendash_core::icons::render_core_icon_use(name, class.as_deref()))
             {
                 sprite_names.insert(name.as_str());
                 resolved.push((nonce.clone(), use_svg));
@@ -208,7 +237,9 @@ impl IconNonceTable {
         if !sprite_names.is_empty() {
             let mut defs = String::new();
             for name in sprite_names {
-                if let Some(sym) = opendash_core::icons::render_core_icon_symbol(name) {
+                if let Some(custom) = self.custom_icons.get(name) {
+                    defs.push_str(&opendash_core::icons::render_custom_icon_symbol(custom));
+                } else if let Some(sym) = opendash_core::icons::render_core_icon_symbol(name) {
                     defs.push_str(&sym);
                 }
             }

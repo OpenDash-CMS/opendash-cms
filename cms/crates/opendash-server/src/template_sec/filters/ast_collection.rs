@@ -197,15 +197,49 @@ pub(crate) fn validate_stmt_with_icons_ext(
             }
             Ok(())
         }
+        Stmt::Macro(m) => {
+            for child in &m.body {
+                validate_stmt_with_icons_ext(
+                    child,
+                    allow_od_icon,
+                    allow_dynamic_icon,
+                    in_set_block,
+                )?;
+            }
+            Ok(())
+        }
+        Stmt::CallBlock(cb) => {
+            validate_expr(&cb.call.expr)?;
+            for arg in &cb.call.args {
+                validate_call_arg(arg)?;
+            }
+            for child in &cb.macro_decl.body {
+                validate_stmt_with_icons_ext(
+                    child,
+                    allow_od_icon,
+                    allow_dynamic_icon,
+                    in_set_block,
+                )?;
+            }
+            Ok(())
+        }
+        Stmt::Block(b) => {
+            for child in &b.body {
+                validate_stmt_with_icons_ext(
+                    child,
+                    allow_od_icon,
+                    allow_dynamic_icon,
+                    in_set_block,
+                )?;
+            }
+            Ok(())
+        }
+        Stmt::Extends(e) => validate_expr(&e.name),
+        Stmt::Include(inc) => validate_expr(&inc.name),
+        Stmt::Import(imp) => validate_expr(&imp.expr),
+        Stmt::FromImport(fi) => validate_expr(&fi.expr),
         Stmt::AutoEscape(_)
         | Stmt::FilterBlock(_)
-        | Stmt::Macro(_)
-        | Stmt::CallBlock(_)
-        | Stmt::Import(_)
-        | Stmt::FromImport(_)
-        | Stmt::Extends(_)
-        | Stmt::Include(_)
-        | Stmt::Block(_)
         | Stmt::Do(_) => Err("Template sử dụng câu lệnh MiniJinja bị C-SEC cấm."),
     }
 }

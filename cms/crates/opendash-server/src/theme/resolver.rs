@@ -356,13 +356,23 @@ pub fn theme_asset_mime(rel_path: &str) -> Option<&'static str> {
         .map(|(_, e)| e.to_ascii_lowercase())?;
     match ext.as_str() {
         "css" => Some("text/css; charset=utf-8"),
+        "txt" => Some("text/plain; charset=utf-8"),
         "js" | "mjs" => Some("text/javascript; charset=utf-8"),
+        "json" | "map" => Some("application/json; charset=utf-8"),
+        "webmanifest" => Some("application/manifest+json; charset=utf-8"),
         "svg" => Some("image/svg+xml"),
         "png" => Some("image/png"),
         "jpg" | "jpeg" => Some("image/jpeg"),
         "webp" => Some("image/webp"),
         "gif" => Some("image/gif"),
+        "avif" => Some("image/avif"),
+        "ico" => Some("image/x-icon"),
+        "mp4" => Some("video/mp4"),
+        "webm" => Some("video/webm"),
         "woff2" => Some("font/woff2"),
+        "woff" => Some("font/woff"),
+        "ttf" => Some("font/ttf"),
+        "otf" => Some("font/otf"),
         _ => None,
     }
 }

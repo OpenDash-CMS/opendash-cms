@@ -29,7 +29,7 @@ pub(crate) fn walk_block_ast_stmt(
             Ok((next_states, scopes))
         }
         Stmt::EmitExpr(e) => {
-            reject_style_control_flow(&states)?;
+            reject_style_control_flow_ext(&states, !walk_ctx.forbid_trusted_markup)?;
             if matches!(&e.expr, Expr::Var(v) if v.id == "children_html") {
                 if !walk_ctx.supports_children {
                     return Err(
@@ -275,7 +275,7 @@ pub(crate) fn walk_block_ast_stmt(
             Ok((updated_states, scopes))
         }
         Stmt::IfCond(cond) => {
-            reject_style_control_flow(&states)?;
+            reject_style_control_flow_ext(&states, !walk_ctx.forbid_trusted_markup)?;
             check_block_expr_restrictions(&cond.expr, &scopes, policy)?;
             let entry_depths: BTreeSet<HtmlDepths> =
                 states.iter().map(ThemeHtmlState::depths).collect();
@@ -307,7 +307,7 @@ pub(crate) fn walk_block_ast_stmt(
             ))
         }
         Stmt::ForLoop(loop_stmt) => {
-            reject_style_control_flow(&states)?;
+            reject_style_control_flow_ext(&states, !walk_ctx.forbid_trusted_markup)?;
             validate_expr(&loop_stmt.target)?;
             check_block_expr_restrictions(&loop_stmt.iter, &scopes, policy)?;
             if let Some(cond) = &loop_stmt.filter_expr {
@@ -398,7 +398,7 @@ pub(crate) fn walk_block_ast_stmt(
             Ok((combined_states, combined_scopes))
         }
         Stmt::Set(s) => {
-            reject_style_control_flow(&states)?;
+            reject_style_control_flow_ext(&states, !walk_ctx.forbid_trusted_markup)?;
             validate_expr(&s.target)?;
             check_block_expr_restrictions(&s.expr, &scopes, policy)?;
             if block_expr_touches_sensitive(&s.expr, &scopes, policy) {
@@ -415,7 +415,7 @@ pub(crate) fn walk_block_ast_stmt(
             Ok((states, scopes))
         }
         Stmt::SetBlock(sb) => {
-            reject_style_control_flow(&states)?;
+            reject_style_control_flow_ext(&states, !walk_ctx.forbid_trusted_markup)?;
             reject_icons_in_set_block(&sb.body)?;
             if sb.filter.is_some() {
                 return Err("C-SEC cấm modifier filter trong khối set.");
@@ -460,7 +460,7 @@ pub(crate) fn walk_block_ast_stmt(
             Ok((states, scopes))
         }
         Stmt::WithBlock(w) => {
-            reject_style_control_flow(&states)?;
+            reject_style_control_flow_ext(&states, !walk_ctx.forbid_trusted_markup)?;
             let mut frame = BTreeMap::new();
             for (k, v) in &w.assignments {
                 validate_expr(k)?;
@@ -528,14 +528,10 @@ pub fn validate_block_template_csec_with_children(
         .map_err(|_| "Cú pháp MiniJinja của template block không hợp lệ.")?;
     validate_stmt_with_icons_ext(&ast, true, true, false)?;
 
-    let is_loop_item_block = schema
-        .allowed_contexts
-        .as_deref()
-        .is_some_and(|tokens| tokens.iter().any(|t| t == "loop_item"));
     let mut walk_ctx = BlockWalkContext {
         supports_children,
-        forbid_od_hook: is_loop_item_block,
-        forbid_trusted_markup: is_loop_item_block,
+        forbid_od_hook: false,
+        forbid_trusted_markup: false,
         ..BlockWalkContext::default()
     };
     let (final_states, _) = walk_block_ast_stmt(

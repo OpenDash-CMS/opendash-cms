@@ -214,7 +214,9 @@ pub(crate) fn is_dangerous_attr_name(
     if tag_name == "input" && attr_name == "src" {
         return true;
     }
-    if matches!(attr_name, "action" | "method") && !(tag_name == "form" && allow_search_form) {
+    if matches!(attr_name, "action" | "method")
+        && !(tag_name == "form" && (allow_search_form || allow_trusted_theme_markup))
+    {
         return true;
     }
     !allow_trusted_theme_markup

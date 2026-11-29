@@ -1,5 +1,7 @@
-//! Curated, static SVG paths for theme and declarative block UI icons.
-//! Only these server-owned paths may become inline SVG in a public document.
+//! Curated, static SVG paths for theme and declarative block UI icons,
+//! plus strict geometry-only sanitization for theme-provided `icons/*.svg`.
+
+use serde::{Deserialize, Serialize};
 
 pub const CORE_ICONS: &[(&str, &str)] = &[
     (
@@ -207,6 +209,284 @@ pub fn render_core_icon_use(name: &str, class: Option<&str>) -> Option<String> {
     ))
 }
 
+pub const MAX_CUSTOM_THEME_ICONS: usize = 256;
+pub const MAX_CUSTOM_ICON_SVG_BYTES: usize = 32 * 1024;
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CustomThemeIcon {
+    pub name: String,
+    pub view_box: String,
+    pub inner_svg: String,
+}
+
+pub fn valid_custom_icon_name(raw: &str) -> bool {
+    !raw.is_empty()
+        && raw.len() <= 64
+        && !raw.starts_with('-')
+        && !raw.ends_with('-')
+        && !raw.contains("--")
+        && raw
+            .bytes()
+            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-')
+}
+
+pub fn render_custom_icon_symbol(icon: &CustomThemeIcon) -> String {
+    format!(
+        "<symbol id=\"od-sym-{}\" viewBox=\"{}\">{}</symbol>",
+        icon.name, icon.view_box, icon.inner_svg
+    )
+}
+
+pub fn render_custom_icon_use(icon: &CustomThemeIcon, class: Option<&str>) -> Option<String> {
+    let class = class.unwrap_or("od-icon inline-block w-5 h-5 align-middle");
+    valid_icon_class_attr(class).then(|| {
+        format!(
+            "<svg viewBox=\"{}\" class=\"{class}\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><use href=\"#od-sym-{}\"/></svg>",
+            icon.view_box, icon.name
+        )
+    })
+}
+
+fn valid_view_box(raw: &str) -> Option<String> {
+    let parts: Vec<&str> = raw
+        .split(|c: char| c.is_ascii_whitespace() || c == ',')
+        .filter(|s| !s.is_empty())
+        .collect();
+    if parts.len() != 4 || parts.iter().any(|p| p.parse::<f64>().ok().is_none_or(|n| !n.is_finite())) {
+        return None;
+    }
+    Some(parts.join(" "))
+}
+
+fn allowed_svg_geom_tag(tag: &str) -> bool {
+    matches!(
+        tag,
+        "path" | "circle" | "rect" | "line" | "polyline" | "polygon" | "ellipse" | "g"
+    )
+}
+
+fn canonical_svg_attr(attr: &str) -> Option<&'static str> {
+    match attr.to_ascii_lowercase().as_str() {
+        "d" => Some("d"),
+        "cx" => Some("cx"),
+        "cy" => Some("cy"),
+        "r" => Some("r"),
+        "rx" => Some("rx"),
+        "ry" => Some("ry"),
+        "x" => Some("x"),
+        "y" => Some("y"),
+        "x1" => Some("x1"),
+        "y1" => Some("y1"),
+        "x2" => Some("x2"),
+        "y2" => Some("y2"),
+        "width" => Some("width"),
+        "height" => Some("height"),
+        "points" => Some("points"),
+        "fill" => Some("fill"),
+        "stroke" => Some("stroke"),
+        "stroke-width" => Some("stroke-width"),
+        "stroke-linecap" => Some("stroke-linecap"),
+        "stroke-linejoin" => Some("stroke-linejoin"),
+        "opacity" => Some("opacity"),
+        "transform" => Some("transform"),
+        "fill-rule" => Some("fill-rule"),
+        "clip-rule" => Some("clip-rule"),
+        _ => None,
+    }
+}
+
+fn safe_svg_attr_value(val: &str) -> bool {
+    let lower = val.to_ascii_lowercase();
+    !val.contains('<')
+        && !val.contains('>')
+        && !val.contains('"')
+        && !lower.contains("javascript:")
+        && !lower.contains("vbscript:")
+        && !lower.contains("expression(")
+        && !lower.contains("url(")
+        && val.len() <= 8192
+}
+
+fn parse_svg_attrs(raw: &str, allow_view_box: bool) -> Result<(Option<String>, String), &'static str> {
+    let bytes = raw.as_bytes();
+    let mut i = 0;
+    let mut view_box = None;
+    let mut out = String::new();
+    while i < bytes.len() {
+        while i < bytes.len() && bytes[i].is_ascii_whitespace() {
+            i += 1;
+        }
+        if i >= bytes.len() {
+            break;
+        }
+        let name_start = i;
+        while i < bytes.len() && !bytes[i].is_ascii_whitespace() && bytes[i] != b'=' {
+            i += 1;
+        }
+        let attr_name = &raw[name_start..i];
+        while i < bytes.len() && bytes[i].is_ascii_whitespace() {
+            i += 1;
+        }
+        if i >= bytes.len() || bytes[i] != b'=' {
+            return Err("Custom SVG icon attribute missing '='");
+        }
+        i += 1;
+        while i < bytes.len() && bytes[i].is_ascii_whitespace() {
+            i += 1;
+        }
+        if i >= bytes.len() || (bytes[i] != b'"' && bytes[i] != b'\'') {
+            return Err("Custom SVG icon attribute must be quoted");
+        }
+        let quote = bytes[i];
+        i += 1;
+        let val_start = i;
+        while i < bytes.len() && bytes[i] != quote {
+            i += 1;
+        }
+        if i >= bytes.len() {
+            return Err("Custom SVG icon has unterminated attribute quote");
+        }
+        let val = &raw[val_start..i];
+        i += 1;
+        if !safe_svg_attr_value(val) {
+            return Err("Custom SVG icon attribute value rejected");
+        }
+        if allow_view_box && attr_name.eq_ignore_ascii_case("viewbox") {
+            view_box = Some(valid_view_box(val).ok_or("Custom SVG icon has invalid viewBox")?);
+            continue;
+        }
+        if allow_view_box
+            && matches!(
+                attr_name.to_ascii_lowercase().as_str(),
+                "xmlns" | "width" | "height" | "fill" | "stroke" | "stroke-width" | "stroke-linecap" | "stroke-linejoin" | "aria-hidden" | "class"
+            )
+        {
+            continue;
+        }
+        let canon = canonical_svg_attr(attr_name).ok_or("Custom SVG icon uses disallowed attribute")?;
+        out.push(' ');
+        out.push_str(canon);
+        out.push_str("=\"");
+        out.push_str(val);
+        out.push('"');
+    }
+    Ok((view_box, out))
+}
+
+pub fn sanitize_custom_svg_icon(name: &str, raw_svg: &str) -> Result<CustomThemeIcon, &'static str> {
+    if !valid_custom_icon_name(name) {
+        return Err("Custom SVG icon filename must be valid kebab-case");
+    }
+    if raw_svg.len() > MAX_CUSTOM_ICON_SVG_BYTES || raw_svg.trim().is_empty() {
+        return Err("Custom SVG icon is empty or exceeds 32 KiB");
+    }
+    let lower = raw_svg.to_ascii_lowercase();
+    for forbidden in ["<script", "<foreignobject", "<style", "<animate", "<set", "<!doctype", "<!entity", "<![cdata[", "javascript:", "vbscript:", "xlink:href"] {
+        if lower.contains(forbidden) {
+            return Err("Custom SVG icon contains forbidden markup or script");
+        }
+    }
+    let mut rest = raw_svg.trim();
+    loop {
+        if let Some(after) = rest.strip_prefix("<?") {
+            let Some(end) = after.find("?>") else {
+                return Err("Custom SVG icon has unterminated XML declaration");
+            };
+            rest = after[end + 2..].trim_start();
+        } else if let Some(after) = rest.strip_prefix("<!--") {
+            let Some(end) = after.find("-->") else {
+                return Err("Custom SVG icon has unterminated comment");
+            };
+            rest = after[end + 3..].trim_start();
+        } else {
+            break;
+        }
+    }
+    let Some(after_open) = rest.strip_prefix("<svg") else {
+        return Err("Custom SVG icon must have root <svg> element");
+    };
+    let Some(gt_idx) = after_open.find('>') else {
+        return Err("Custom SVG icon root <svg> tag is malformed");
+    };
+    let root_attr_raw = after_open[..gt_idx].trim_end_matches('/').trim();
+    let (parsed_vb, _) = parse_svg_attrs(root_attr_raw, true)?;
+    let view_box = parsed_vb.unwrap_or_else(|| "0 0 24 24".to_string());
+    if after_open[..gt_idx].trim_end().ends_with('/') {
+        if !after_open[gt_idx + 1..].trim().is_empty() {
+            return Err("Custom SVG icon has trailing content after </svg>");
+        }
+        return Ok(CustomThemeIcon { name: name.to_string(), view_box, inner_svg: String::new() });
+    }
+    let body_and_close = &after_open[gt_idx + 1..];
+    let Some(close_idx) = body_and_close.rfind("</svg>") else {
+        return Err("Custom SVG icon missing closing </svg>");
+    };
+    if !body_and_close[close_idx + 6..].trim().is_empty() {
+        return Err("Custom SVG icon has trailing content after </svg>");
+    }
+    let mut inner_raw = body_and_close[..close_idx].trim();
+    let mut inner_svg = String::new();
+    let mut open_stack: Vec<&str> = Vec::new();
+    while !inner_raw.is_empty() {
+        if let Some(after_comment) = inner_raw.strip_prefix("<!--") {
+            let Some(end) = after_comment.find("-->") else {
+                return Err("Custom SVG icon has unterminated comment");
+            };
+            inner_raw = after_comment[end + 3..].trim_start();
+            continue;
+        }
+        let Some(after_lt) = inner_raw.strip_prefix('<') else {
+            return Err("Custom SVG icon may only contain geometry elements");
+        };
+        let Some(end) = after_lt.find('>') else {
+            return Err("Custom SVG icon contains malformed element");
+        };
+        let tag_body = after_lt[..end].trim();
+        inner_raw = after_lt[end + 1..].trim_start();
+        if let Some(closing) = tag_body.strip_prefix('/') {
+            let tag = closing.trim().to_ascii_lowercase();
+            if open_stack.pop() != Some(tag.as_str()) {
+                return Err("Custom SVG icon has mismatched closing tag");
+            }
+            inner_svg.push_str(&format!("</{tag}>"));
+            continue;
+        }
+        let self_closing = tag_body.ends_with('/');
+        let tag_body = tag_body.trim_end_matches('/').trim();
+        let (tag_name, attrs_raw) = match tag_body.find(|c: char| c.is_ascii_whitespace()) {
+            Some(idx) => (&tag_body[..idx], tag_body[idx..].trim()),
+            None => (tag_body, ""),
+        };
+        let tag_lower = tag_name.to_ascii_lowercase();
+        if !allowed_svg_geom_tag(&tag_lower) {
+            return Err("Custom SVG icon uses disallowed SVG element");
+        }
+        let (_, sanitized_attrs) = parse_svg_attrs(attrs_raw, false)?;
+        inner_svg.push('<');
+        inner_svg.push_str(&tag_lower);
+        inner_svg.push_str(&sanitized_attrs);
+        if self_closing {
+            inner_svg.push_str("/>");
+        } else {
+            inner_svg.push('>');
+            open_stack.push(match tag_lower.as_str() {
+                "path" => "path",
+                "circle" => "circle",
+                "rect" => "rect",
+                "line" => "line",
+                "polyline" => "polyline",
+                "polygon" => "polygon",
+                "ellipse" => "ellipse",
+                _ => "g",
+            });
+        }
+    }
+    if !open_stack.is_empty() {
+        return Err("Custom SVG icon has unclosed SVG element");
+    }
+    Ok(CustomThemeIcon { name: name.to_string(), view_box, inner_svg })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -272,5 +552,16 @@ mod tests {
         assert!(render_core_icon_symbol("missing").is_none());
         assert!(render_core_icon_use("missing", None).is_none());
         assert!(render_core_icon_use("star", Some("bad\"onclick")).is_none());
+    }
+
+    #[test]
+    fn custom_svg_icon_sanitizer_accepts_geometry_and_rejects_scripts() {
+        let sample = "<?xml version=\"1.0\"?><svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 32 32\"><g fill=\"none\"><path d=\"M2 2 L30 30\" stroke=\"currentColor\" stroke-width=\"2\"/></g></svg>";
+        let ok = sanitize_custom_svg_icon("brand-mark", sample).unwrap();
+        assert_eq!(ok.view_box, "0 0 32 32");
+        assert!(ok.inner_svg.contains("<path d=\"M2 2 L30 30\""));
+        assert!(sanitize_custom_svg_icon("bad", "<svg><script>alert(1)</script></svg>").is_err());
+        assert!(sanitize_custom_svg_icon("bad", "<svg><path d=\"M0 0\" onclick=\"alert(1)\"/></svg>").is_err());
+        assert!(sanitize_custom_svg_icon("Bad_Name", "<svg><path d=\"M0 0\"/></svg>").is_err());
     }
 }

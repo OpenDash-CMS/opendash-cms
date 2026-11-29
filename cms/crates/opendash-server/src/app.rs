@@ -217,6 +217,10 @@ pub fn build_router_with_telemetry(
         .route("/auth/logout", post(auth_logout))
         .route("/api/admin/dashboard", get(dashboard_get))
         .route("/api/admin/builder/blocks", get(block_schemas))
+        .route(
+            "/api/admin/builder/icons",
+            get(crate::routes::builder::builder_icons),
+        )
         .route("/api/admin/library", get(crate::routes::themes::local_library_list))
         .route(
             "/api/admin/patterns",

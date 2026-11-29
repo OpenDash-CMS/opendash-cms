@@ -264,8 +264,8 @@ pub(crate) fn validate_non_responsive_value(
                 if req {
                     return Err("Trường icon bắt buộc chưa chọn biểu tượng.");
                 }
-            } else if lookup_core_icon_paths(s).is_none() {
-                return Err("Tên icon không hợp lệ trong CORE_ICONS.");
+            } else if !crate::icons::valid_custom_icon_name(s) {
+                return Err("Tên icon không hợp lệ.");
             }
         }
         FieldType::Date => {

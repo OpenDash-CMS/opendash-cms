@@ -24,6 +24,35 @@ use crate::{
     storage::{builder as builder_storage, page::load_unified_block_catalog_in_conn},
 };
 
+pub async fn builder_icons(
+    State(db): State<SqlitePool>,
+    themes_root: Option<Extension<crate::routes::themes::ThemeStoreRoot>>,
+    headers: HeaderMap,
+) -> ApiResult<Response> {
+    let _session = require_session(&headers, &db).await?;
+    let core_icons: Vec<&'static str> = opendash_core::icons::CORE_ICONS
+        .iter()
+        .map(|(name, _)| *name)
+        .collect();
+    let theme_icons: Vec<opendash_core::icons::CustomThemeIcon> = match themes_root {
+        Some(Extension(root)) => crate::storage::theme::load_active_theme(&db, &root.0)
+            .await?
+            .map(|t| t.custom_icons.into_values().collect())
+            .unwrap_or_default(),
+        None => Vec::new(),
+    };
+    let mut resp = Json(serde_json::json!({
+        "core_icons": core_icons,
+        "theme_icons": theme_icons,
+    }))
+    .into_response();
+    resp.headers_mut().insert(
+        header::CACHE_CONTROL,
+        HeaderValue::from_static("no-store"),
+    );
+    Ok(resp)
+}
+
 pub async fn builder() -> Response {
     match AdminAssets::get("index.html") {
         Some(file) => (

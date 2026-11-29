@@ -66,6 +66,24 @@ pub(crate) const ALLOWED_FILTERS: &[&str] = &[
     "map",
 ];
 
+pub(crate) const TRUSTED_EXTRA_FILTERS: &[&str] = &[
+    "tojson",
+    "tojson_attr",
+    "split",
+    "slice",
+    "urlencode",
+    "striptags",
+    "safe",
+    "dictsort",
+    "groupby",
+    "sum",
+    "min",
+    "max",
+    "items",
+    "indent",
+    "wordcount",
+];
+
 pub(crate) const UNARY_ALLOWED_TESTS: &[&str] = &[
     "defined",
     "undefined",

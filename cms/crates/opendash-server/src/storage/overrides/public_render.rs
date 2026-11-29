@@ -44,6 +44,13 @@ impl PublicCompositionBudget {
         locale_code: &str,
         locale_ctx: serde_json::Value,
     ) {
+        if let Some(theme) = active
+            && !theme.custom_icons.is_empty()
+        {
+            self.render_budget
+                .icon_nonces
+                .set_custom_icons(theme.custom_icons.clone());
+        }
         self.set_locale_context_with_registry(
             active,
             Some(crate::l10n::CatalogRegistry::global()),
