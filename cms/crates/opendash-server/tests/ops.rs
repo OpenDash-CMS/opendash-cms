@@ -8,6 +8,8 @@ mod backup_codec;
 mod backup_restore_e2e;
 #[path = "ops/blueprint_apply.rs"]
 mod blueprint_apply;
+#[path = "ops/cli_dev_test.rs"]
+mod cli_dev_test;
 #[path = "ops/macos_jetsam_stress.rs"]
 mod macos_jetsam_stress;
 #[path = "ops/mcp_stdio.rs"]

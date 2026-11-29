@@ -7,6 +7,7 @@ mod backup_worker;
 mod builtin_themes;
 mod cache;
 mod cli;
+mod cli_dev;
 mod config;
 mod contact;
 mod content_render;
@@ -189,6 +190,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     if let Some(code) = cli::try_run_subcommand(&args) {
         std::process::exit(code);
     }
+    let args = if args.first().and_then(|s| s.to_str()) == Some("serve") {
+        args[1..].to_vec()
+    } else {
+        args
+    };
 
     if args.iter().any(|a| a == "--check-config") {
         let paths = paths::SitePaths::from_env()?;
