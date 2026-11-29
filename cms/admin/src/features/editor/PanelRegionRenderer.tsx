@@ -269,7 +269,21 @@ export const PanelRegionRenderer: React.FC<PanelRegionRendererProps> = ({
                   )}
                 </div>
               )}
-              {renderSlice(['body'])}
+              {hasOdBlocks ? (
+                <div
+                  data-testid="body-builder-locked-notice"
+                  className="rounded-lg border border-sky-200 bg-sky-50/70 px-3 py-2.5 text-xs text-sky-950"
+                >
+                  <p className="font-medium">
+                    {__("Plain RichText editing is locked to protect visual Builder blocks.")}
+                  </p>
+                  <p className="mt-1 text-sky-900">
+                    {__("Use Edit with Builder above so structured blocks are not stripped.")}
+                  </p>
+                </div>
+              ) : (
+                renderSlice(['body'])
+              )}
             </div>
           );
         }

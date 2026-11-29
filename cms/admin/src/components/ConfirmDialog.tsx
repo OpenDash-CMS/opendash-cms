@@ -23,7 +23,7 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
   cancelLabel,
   tone = 'danger',
   busy = false,
-  testId,
+  testId = 'confirm-dialog',
   onCancel,
   onConfirm,
 }) => {
@@ -63,7 +63,7 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
           onCancel();
         }
       }}
-      className="fixed inset-0 m-auto w-[min(28rem,calc(100vw-2rem))] rounded-xl border border-zinc-200 bg-white p-5 text-zinc-900 shadow-xl overscroll-contain backdrop:bg-zinc-950/50 backdrop:overscroll-contain"
+      className="od-modal-dialog fixed inset-0 m-auto w-[min(28rem,calc(100vw-2rem))] rounded-xl border border-zinc-200 bg-white p-5 text-zinc-900 shadow-xl"
     >
       {open && (
         <div className="space-y-4">
@@ -81,6 +81,7 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
               size="md"
               disabled={busy}
               onClick={onCancel}
+              data-testid={testId ? `${testId}-cancel` : undefined}
             >
               {cancelLabel ?? __("Cancel")}
             </AdminButton>
@@ -88,7 +89,7 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
               type="button"
               variant={tone === 'danger' ? 'danger' : 'primary'}
               size="md"
-              disabled={busy}
+              loading={busy}
               onClick={onConfirm}
               data-testid={testId ? `${testId}-confirm` : undefined}
             >

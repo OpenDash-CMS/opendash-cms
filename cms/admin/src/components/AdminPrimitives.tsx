@@ -6,6 +6,7 @@ export type AdminButtonSize = 'sm' | 'md';
 export interface AdminButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: AdminButtonVariant;
   size?: AdminButtonSize;
+  loading?: boolean;
 }
 
 const BUTTON_BASE =
@@ -26,13 +27,23 @@ const BUTTON_SIZES: Record<AdminButtonSize, string> = {
 };
 
 export const AdminButton = React.forwardRef<HTMLButtonElement, AdminButtonProps>(
-  ({ variant = 'secondary', size = 'md', type = 'button', className = '', ...props }, ref) => (
+  ({ variant = 'secondary', size = 'md', loading = false, type = 'button', disabled, className = '', children, ...props }, ref) => (
     <button
       ref={ref}
       type={type}
+      disabled={Boolean(disabled || loading)}
+      aria-busy={loading || undefined}
       className={`${BUTTON_BASE} ${BUTTON_VARIANTS[variant]} ${BUTTON_SIZES[size]} ${className}`.trim()}
       {...props}
-    />
+    >
+      {loading && (
+        <span
+          className="inline-block h-3.5 w-3.5 shrink-0 animate-spin rounded-full border-2 border-current border-r-transparent"
+          aria-hidden="true"
+        />
+      )}
+      {children}
+    </button>
   ),
 );
 AdminButton.displayName = 'AdminButton';

@@ -167,7 +167,7 @@
 }
 
 #status.success {
-  color: var(--color-od-muted);
+  color: #065f46;
 }
 
 #builder-main {
@@ -398,8 +398,7 @@
     background: none; border: 0; border-radius: 0; padding: 0; margin: 0;
     box-shadow: none;
   }
-  .od-topbar #status { margin: 0; font-size: 11px; max-width: 260px; }
-  .od-topbar #status:not(.error) { display: none; }
+  .od-topbar #status { margin: 0; font-size: 12px; }
   .od-unsaved-label {
     display: inline-flex; align-items: center; white-space: nowrap; gap: 4px;
     border: 1px solid #fcd34d; border-radius: 999px;

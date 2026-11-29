@@ -23,6 +23,7 @@ import { EMPTY_ADMIN_LOCALE_STATE, type AdminLocaleState } from '../../api/local
 import type { AuthUser, PluginLifecycleConfirmation as PluginLifecycleConfirmationDto } from '../../types.ts';
 import type { ContentEntryRecord, ContentFieldValue, TranslationLinkSummary } from '../content/types.ts';
 import { editorDraftStore, diffEditorPayload, type EditorDraftPayload } from './EditorDraftStore.ts';
+import { slugFromTitle } from './singleEditHelpers.ts';
 import { PanelRegionRenderer } from './PanelRegionRenderer.tsx';
 import { SingleEditBuilderPromptDialog } from './SingleEditBuilderPromptDialog.tsx';
 import { SingleEditTranslationsPanel } from './SingleEditTranslationsPanel.tsx';
@@ -66,17 +67,6 @@ interface SingleEditWorkspaceProps {
   onApiError: (error: unknown, fallback: string) => void;
   onDirtyChange: (dirty: boolean) => void;
   onNavigateHash: (hash: string) => void;
-}
-
-function slugFromTitle(title: string): string {
-  const s = title
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '')
-    .slice(0, 64);
-  return s && /^[a-z]/.test(s) ? s : `item-${Date.now().toString(36).slice(-4)}`;
 }
 
 export const SingleEditWorkspace: React.FC<SingleEditWorkspaceProps> = ({
@@ -151,6 +141,7 @@ export const SingleEditWorkspace: React.FC<SingleEditWorkspaceProps> = ({
   const [saving, setSaving] = useState(false);
   const saveInFlightRef = useRef(false);
   const [dirty, setDirty] = useState(false);
+  const [listDirty, setListDirty] = useState(false);
   const [editRevision, setEditRevision] = useState(0);
   const [hasLocalRestoredDraft, setHasLocalRestoredDraft] = useState(false);
   const [statusNote, setStatusNote] = useState<string | null>(null);
@@ -351,8 +342,12 @@ export const SingleEditWorkspace: React.FC<SingleEditWorkspaceProps> = ({
   });
 
   useEffect(() => {
-    onDirtyChange(dirty);
-  }, [dirty, onDirtyChange]);
+    if (mode !== 'list') setListDirty(false);
+  }, [mode, typeKey]);
+
+  useEffect(() => {
+    onDirtyChange(mode === 'list' ? listDirty : dirty);
+  }, [mode, listDirty, dirty, onDirtyChange]);
 
   useEffect(() => {
     setConfirmedPublicLink(null);
@@ -891,7 +886,7 @@ export const SingleEditWorkspace: React.FC<SingleEditWorkspaceProps> = ({
     if (!isActive || !user) return null;
     return <EntryListPage typeKey={typeKey} user={user} siteInstanceId={siteInstanceId}
       authGeneration={authGeneration} csrfToken={csrfToken} routeHash={routeHash ?? listHashPrefix}
-      localeState={localeState} onApiError={onApiError} onNavigateHash={onNavigateHash} />;
+      localeState={localeState} onApiError={onApiError} onDirtyChange={setListDirty} onNavigateHash={onNavigateHash} />;
   }
 
   if (!config) {

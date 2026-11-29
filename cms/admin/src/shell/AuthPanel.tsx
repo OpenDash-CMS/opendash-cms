@@ -1,6 +1,7 @@
 import React from 'react';
 import { useI18n } from '../i18n/index.tsx';
 import { AdminButton } from '../components/AdminPrimitives.tsx';
+import { ToastBanner } from '../components/ToastBanner.tsx';
 import { TextInput } from '../components/FormPrimitives.tsx';
 import { AuthUser } from '../types.ts';
 import { isPlainLeftClick } from './router.ts';
@@ -136,45 +137,30 @@ export const AuthPanel: React.FC<AuthPanelProps> = ({
         </div>
       )}
       {statusMessage ? (
-        <div
+        <ToastBanner
           id="status"
-          role={isError ? 'alert' : 'status'}
-          className={
-            isError
-              ? 'error mt-3 flex flex-wrap items-center justify-between gap-2 rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700'
-              : 'success mt-3 text-xs text-zinc-500'
+          message={statusMessage}
+          tone={isError ? 'error' : 'success'}
+          floating={Boolean(user)}
+          autoHideMs={isError ? null : 5000}
+          onDismiss={onDismissStatus}
+          action={
+            isError && user?.role === 'admin' && statusErrorCode?.startsWith('media.') ? (
+              <a
+                href="#/tools/media-reconcile"
+                onClick={event => {
+                  if (onNavigateHash && isPlainLeftClick(event)) {
+                    event.preventDefault();
+                    onNavigateHash('#/tools/media-reconcile');
+                  }
+                }}
+                className="underline hover:text-rose-900"
+              >
+                {__("Media reconciliation")}
+              </a>
+            ) : undefined
           }
-        >
-          <span className="min-w-0 break-words">{statusMessage}</span>
-          {isError && (
-            <span className="flex shrink-0 items-center gap-2">
-              {user?.role === 'admin' && statusErrorCode?.startsWith('media.') && (
-                <a
-                  href="#/tools/media-reconcile"
-                  onClick={event => {
-                    if (onNavigateHash && isPlainLeftClick(event)) {
-                      event.preventDefault();
-                      onNavigateHash('#/tools/media-reconcile');
-                    }
-                  }}
-                  className="underline hover:text-rose-900"
-                >
-                  {__("Media reconciliation")}
-                </a>
-              )}
-              {onDismissStatus && (
-                <button
-                  type="button"
-                  onClick={onDismissStatus}
-                  aria-label={__("Dismiss status message")}
-                  className="inline-flex h-5 w-5 items-center justify-center rounded text-rose-600 hover:bg-rose-100"
-                >
-                  ×
-                </button>
-              )}
-            </span>
-          )}
-        </div>
+        />
       ) : (
         <p id="status" role="status" className="sr-only" />
       )}

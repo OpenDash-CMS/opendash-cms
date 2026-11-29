@@ -1,0 +1,246 @@
+import React, { useCallback, useMemo, useRef, useState } from 'react';
+import { __ } from '../i18n/index.tsx';
+import { ConfirmDialog } from '../components/ConfirmDialog.tsx';
+import { editorDraftStore } from '../features/editor/EditorDraftStore.ts';
+import type { ParsedRoute } from './AdminShell.tsx';
+
+export type AdminDirtyKey =
+  | 'content'
+  | 'posts'
+  | 'pages'
+  | 'schema'
+  | 'permalink'
+  | 'reading'
+  | 'settings'
+  | 'tools'
+  | 'studio'
+  | 'studioTemplate'
+  | 'patterns'
+  | 'term'
+  | 'contact'
+  | 'users'
+  | 'profile'
+  | 'plugins';
+
+const EMPTY_DIRTY: Record<AdminDirtyKey, boolean> = {
+  content: false,
+  posts: false,
+  pages: false,
+  schema: false,
+  permalink: false,
+  reading: false,
+  settings: false,
+  tools: false,
+  studio: false,
+  studioTemplate: false,
+  patterns: false,
+  term: false,
+  contact: false,
+  users: false,
+  profile: false,
+  plugins: false,
+};
+
+export interface LeaveEvaluation {
+  message: string;
+  onApproved: () => void;
+}
+
+interface PendingAction {
+  message: string;
+  onConfirm: () => void;
+}
+
+export interface DirtyNavigationDeps {
+  editorIdentity: (route: ParsedRoute, hash: string) => string | null;
+  studioIdentity: (route: ParsedRoute) => string | null;
+  getSiteInstanceId: () => string;
+  getUserId: () => number | null;
+  onDiscardStudio: () => void;
+  onDiscardPermalink: (siteId: string, userId: number) => void;
+  onDiscardReading: (siteId: string, userId: number) => void;
+  onDiscardTools: (siteId: string, userId: number) => void;
+}
+
+export function useAdminDirtyNavigation(deps: DirtyNavigationDeps) {
+  const [dirtyMap, setDirtyMap] = useState<Record<AdminDirtyKey, boolean>>(EMPTY_DIRTY);
+  const dirtyRef = useRef<Record<AdminDirtyKey, boolean>>({ ...EMPTY_DIRTY });
+  const [pendingAction, setPendingAction] = useState<PendingAction | null>(null);
+  const depsRef = useRef(deps);
+  depsRef.current = deps;
+
+  const markDirty = useCallback((key: AdminDirtyKey, value: boolean) => {
+    dirtyRef.current[key] = value;
+    setDirtyMap((prev) => (prev[key] === value ? prev : { ...prev, [key]: value }));
+  }, []);
+
+  const setters = useMemo(
+    () => ({
+      content: (v: boolean) => markDirty('content', v),
+      posts: (v: boolean) => markDirty('posts', v),
+      pages: (v: boolean) => markDirty('pages', v),
+      schema: (v: boolean) => markDirty('schema', v),
+      permalink: (v: boolean) => markDirty('permalink', v),
+      reading: (v: boolean) => markDirty('reading', v),
+      settings: (v: boolean) => markDirty('settings', v),
+      tools: (v: boolean) => markDirty('tools', v),
+      studio: (v: boolean) => markDirty('studio', v),
+      studioTemplate: (v: boolean) => markDirty('studioTemplate', v),
+      patterns: (v: boolean) => markDirty('patterns', v),
+      term: (v: boolean) => markDirty('term', v),
+      contact: (v: boolean) => markDirty('contact', v),
+      users: (v: boolean) => markDirty('users', v),
+      profile: (v: boolean) => markDirty('profile', v),
+      plugins: (v: boolean) => markDirty('plugins', v),
+    }),
+    [markDirty],
+  );
+
+  const clearAllDirty = useCallback(() => {
+    dirtyRef.current = { ...EMPTY_DIRTY };
+    setDirtyMap({ ...EMPTY_DIRTY });
+  }, []);
+
+  const hasAnyDirtyFlag = useMemo(
+    () => Object.entries(dirtyMap).some(([k, v]) => k !== 'studioTemplate' && v),
+    [dirtyMap],
+  );
+
+  const checkAnyDirtySync = useCallback((): boolean => {
+    if (editorDraftStore.hasAnyDirty()) return true;
+    return Object.values(dirtyRef.current).some(Boolean);
+  }, []);
+
+  const evaluateRouteLeave = useCallback(
+    (current: ParsedRoute, acceptedHash: string, next: ParsedRoute, destination: string): LeaveEvaluation | null => {
+      const userId = depsRef.current.getUserId();
+      if (userId === null || acceptedHash === destination) return null;
+      const d = dirtyRef.current;
+      const siteId = depsRef.current.getSiteInstanceId();
+      const currentEditor = depsRef.current.editorIdentity(current, acceptedHash);
+      const nextEditor = depsRef.current.editorIdentity(next, destination);
+      const leavingDirtyEditor =
+        currentEditor !== null && currentEditor !== nextEditor && editorDraftStore.hasDirtyKey(currentEditor);
+      const leavingQuickEditList =
+        (current.view === 'posts' && current.sub === 'list' && d.posts) ||
+        (current.view === 'pages' && current.sub === 'list' && d.pages) ||
+        (current.view === 'cpt' && current.sub === 'list' && d.content);
+      const switchingStudioTarget =
+        (current.view === 'studio' || current.view === 'studio-entry') &&
+        depsRef.current.studioIdentity(current) !== depsRef.current.studioIdentity(next);
+      const switchingStudioTemplate =
+        current.view === 'studio' &&
+        next.view === 'studio' &&
+        Boolean(current.studioTemplateKey) &&
+        current.studioTemplateKey !== next.studioTemplateKey &&
+        d.studioTemplate;
+      const leavingStudio = switchingStudioTarget && d.studio;
+      const leavingPattern = current.view === 'patterns' && current.rawHash !== destination && d.patterns;
+      const leavingSchema =
+        ((current.view === 'content-structure' &&
+          (current.sub === 'content-types' || current.sub === 'field-groups' || current.sub === 'options-pages')) ||
+          (current.view === 'settings' && current.sub === 'content-types') ||
+          current.view === 'options-page') &&
+        d.schema;
+      const leavingPermalinks = current.view === 'settings' && current.sub === 'permalinks' && d.permalink;
+      const leavingReading = current.view === 'settings' && current.sub === 'reading' && d.reading;
+      const leavingSettings =
+        current.view === 'settings' &&
+        (current.sub === 'general' || current.sub === 'seo' || current.sub === 'multilingual' || current.sub === 'smtp') &&
+        d.settings;
+      const leavingTools =
+        current.view === 'tools' && (current.sub === 'redirects' || current.sub === '404-log') && d.tools;
+      const leavingTerm =
+        (current.view === 'taxonomy' || (current.view === 'content-structure' && current.sub === 'taxonomies')) &&
+        d.term;
+      const leavingContact = current.view === 'contact' && d.contact;
+      const leavingUsers = current.view === 'users' && d.users;
+      const leavingProfile = current.view === 'profile' && d.profile;
+      const leavingPlugins = current.view === 'plugins' && d.plugins;
+
+      const hasDirty =
+        leavingDirtyEditor || leavingQuickEditList || leavingStudio || switchingStudioTemplate ||
+        leavingTerm || leavingPattern || leavingSchema || leavingPermalinks || leavingReading ||
+        leavingSettings || leavingTools || leavingContact || leavingUsers || leavingProfile || leavingPlugins;
+      if (!hasDirty) return null;
+
+      const message = switchingStudioTemplate
+        ? __("The current template has unsaved changes. Discard them and switch targets?")
+        : leavingStudio
+          ? __("Studio customization has unsaved changes. Discard changes and exit?")
+          : leavingTerm
+            ? __("Taxonomy has unsaved changes. Leaving will discard your draft. Continue?")
+            : leavingSchema || leavingPattern || leavingPermalinks || leavingReading || leavingSettings || leavingTools || leavingContact || leavingUsers || leavingProfile || leavingPlugins
+              ? __("There are unsaved changes. Leaving may discard your draft. Continue?")
+              : __("There are unsaved changes. Leave this screen? The draft will be kept for this session.");
+
+      const onApproved = () => {
+        if (leavingStudio) {
+          depsRef.current.onDiscardStudio();
+          markDirty('studio', false);
+          markDirty('studioTemplate', false);
+        }
+        if (leavingPermalinks) {
+          depsRef.current.onDiscardPermalink(siteId, userId);
+          markDirty('permalink', false);
+        }
+        if (leavingReading) {
+          depsRef.current.onDiscardReading(siteId, userId);
+          markDirty('reading', false);
+        }
+        if (leavingTools) {
+          depsRef.current.onDiscardTools(siteId, userId);
+          markDirty('tools', false);
+        }
+        if (leavingSchema) markDirty('schema', false);
+        if (leavingTerm) markDirty('term', false);
+        if (leavingPattern) markDirty('patterns', false);
+        if (leavingSettings) markDirty('settings', false);
+        if (leavingContact) markDirty('contact', false);
+        if (leavingUsers) markDirty('users', false);
+        if (leavingProfile) markDirty('profile', false);
+        if (leavingPlugins) markDirty('plugins', false);
+      };
+      return { message, onApproved };
+    },
+    [markDirty],
+  );
+
+  const requestLeaveConfirmation = useCallback((message: string, onConfirm: () => void) => {
+    setPendingAction({ message, onConfirm });
+  }, []);
+
+  const clearPendingLeave = useCallback(() => {
+    setPendingAction(null);
+  }, []);
+
+  const dirtyLeaveDialogNode = React.createElement(ConfirmDialog, {
+    open: pendingAction !== null,
+    testId: 'unsaved-leave-dialog',
+    title: __("Unsaved changes"),
+    description: pendingAction?.message ?? '',
+    confirmLabel: __("Leave page"),
+    cancelLabel: __("Stay"),
+    tone: 'danger',
+    onCancel: clearPendingLeave,
+    onConfirm: () => {
+      const action = pendingAction;
+      setPendingAction(null);
+      action?.onConfirm();
+    },
+  });
+
+  return {
+    dirtyMap,
+    dirtyRef,
+    markDirty,
+    setters,
+    clearAllDirty,
+    hasAnyDirtyFlag,
+    checkAnyDirtySync,
+    evaluateRouteLeave,
+    requestLeaveConfirmation,
+    clearPendingLeave,
+    dirtyLeaveDialogNode,
+  };
+}
