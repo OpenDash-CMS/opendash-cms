@@ -17,5 +17,6 @@ pub mod redirects;
 pub mod registry;
 pub mod revisions;
 pub mod richtext;
+pub mod schemas;
 pub mod search;
 pub mod theme;

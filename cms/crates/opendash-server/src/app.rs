@@ -327,6 +327,7 @@ pub fn build_router_with_telemetry(
         .route("/api/admin/locales/{code}/set-default", post(locales_set_default).layer(DefaultBodyLimit::max(4096)))
         .merge(crate::routes::l10n::router())
         .merge(crate::routes::auth_tokens::router())
+        .merge(crate::routes::operations::ai_docs_router())
         .route("/api/admin/settings/timezones", get(timezones_get))
         .route(
             "/api/admin/settings/permalinks",

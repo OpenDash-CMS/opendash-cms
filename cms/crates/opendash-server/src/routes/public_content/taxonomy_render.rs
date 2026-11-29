@@ -307,7 +307,12 @@ pub(crate) async fn render_canonical_taxonomy(
     )
     .await?;
     let tax_class = format!("od-tax-{}", schema.key);
-    let enqueued = enqueued_for_route(active_theme.as_ref(), EnqueueCondition::Taxonomy);
+    let mut enqueued = enqueued_for_route(active_theme.as_ref(), EnqueueCondition::Taxonomy);
+    crate::routes::public_content::apply_design_tokens_override(
+        &mut enqueued,
+        active_theme.as_ref(),
+        &site_opts,
+    );
     let canonical_query =
         crate::cache::canonicalize_public_query(raw_query, QueryScope::TaxonomyArchive(kind));
     let composed = content_render::compose_document_with_seo_with_assets(

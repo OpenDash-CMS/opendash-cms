@@ -24,13 +24,42 @@ fn has_flag(args: &[OsString], flag: &str) -> bool {
     args.iter().any(|a| a == flag)
 }
 
-/// Dispatches Phase 2 subcommands (`token ...`). Returns `Some(exit_code)` when handled.
+/// Dispatches Phase 2 subcommands (`token ...`, `schema ...`, `docs ...`). Returns `Some(exit_code)` when handled.
 pub fn try_run_subcommand(args: &[OsString]) -> Option<i32> {
     let first = args.first()?.to_str()?;
     match first {
         "token" => Some(run_token_subcommand(&args[1..])),
+        "schema" => Some(run_schema_subcommand(&args[1..])),
+        "docs" => Some(run_docs_subcommand(&args[1..])),
         _ => None,
     }
+}
+
+fn run_schema_subcommand(args: &[OsString]) -> i32 {
+    let kind = args.first().and_then(|s| s.to_str()).unwrap_or("");
+    let Some(schema) = opendash_core::schemas::schema_json_for_kind(kind) else {
+        eprintln!("Usage: opendash schema <theme|block|plugin|blueprint>");
+        return 1;
+    };
+    match serde_json::to_string_pretty(&schema) {
+        Ok(out) => {
+            println!("{out}");
+            0
+        }
+        Err(err) => {
+            eprintln!("Schema serialization failed: {err}");
+            1
+        }
+    }
+}
+
+fn run_docs_subcommand(args: &[OsString]) -> i32 {
+    if !has_flag(args, "--ai") {
+        eprintln!("Usage: opendash docs --ai");
+        return 1;
+    }
+    print!("{}", opendash_core::schemas::ai_docs_markdown());
+    0
 }
 
 fn run_token_subcommand(args: &[OsString]) -> i32 {
