@@ -1,6 +1,6 @@
 # Nâng cấp An toàn Dữ liệu, Phản hồi Trạng thái & Vá lỗi UX Toàn diện Admin CMS (Gói 1)
 
-* **Status:** Approved
+* **Status:** Verified
 * **Approved By:** Owner
 * **Approval Evidence:** Owner approved all 4 Admin UX specs in chat on 2026-11-28 ("đồng ý triển khai toàn bộ")
 * **Author:** Orion / Elephant
@@ -149,10 +149,10 @@ Qua rà soát toàn bộ mã nguồn `cms/admin/src/` và `cms/crates/opendash-s
 - **Dependencies:** Baseline `main@4bd2427`.
 - **File Ownership:** `ConfirmDialog.tsx`, `useConfirmDialog.ts`, `ToastBanner.tsx`, `AdminPrimitives.tsx`, `styles.css`, `useAdminDirtyNavigation.ts`, `AdminShell.tsx`, `AuthPanel.tsx`, `App.tsx`, `StudioWorkspace.tsx`, `StudioMenuManager.tsx`, `StudioMenuMoveHelpers.ts`, `PanelRegionRenderer.tsx`, `SingleEditWorkspace.tsx`, `singleEditHelpers.ts`, `FieldGroupsWorkspace.tsx`, `FieldGroupEditorPage.tsx`, `OptionsPagesListPage.tsx`, `OptionsPageFormCard.tsx`, `CustomOptionsPageView.tsx`, `TaxonomyDefinitionsPage.tsx`, `TaxonomyPage.tsx`, `EntryListPage.tsx`, `QuickEditForm.tsx`, `MultilingualSettingsPage.tsx`, `LanguagePacksPanel.tsx`, `SmtpSettingsPanel.tsx`, `ContactPanel.tsx`, `UsersPanel.tsx`, `UserProfilePanel.tsx`, `PluginsPanel.tsx`, `useAdminPlugins.ts`, `ThemeOptionsForm.tsx`, `GeneralSettingsPanel.tsx`, `SeoPanel.tsx`, `PermalinkSettingsPage.tsx`, `ContentTypeSchemaSettings.tsx`.
 - **Acceptance Criteria:**
-  - [ ] Trường `body` chứa `<!-- od:... -->` khóa nút `Open Text Editor` và hiển thị CTA `Edit with Builder`.
-  - [ ] Cả `AdminShell`/`AuthPanel` và `StudioWorkspace` đều hiển thị thông báo thành công (`ToastBanner` / inline alert); xóa quy tắc CSS ẩn `#status:not(.error)`.
-  - [ ] Mọi màn hình được nối `onDirtyChange` từ `App.tsx` đồng bộ cả ở component con (`npm --prefix cms/admin run typecheck` PASS ngay cuối `S01`); `useAdminDirtyNavigation` điều phối an toàn `navigateHash`, `popstate` và `handleLogout`, dọn sạch dirty flags khi rời có xác nhận.
-  - [ ] `ConfirmDialog` có `od-modal-dialog`, `testId-cancel`, `busy`; `AdminButton` có `loading`; Studio Template giữ hoặc hỏi trước khi trắng doc; `StudioMenuManager` nối `menuDirty` và dùng `moveSubtree`; `ThemeOptionsForm` & Reload/Discard có xác nhận khi dirty.
+  - [x] Trường `body` chứa `<!-- od:... -->` khóa nút `Open Text Editor` và hiển thị CTA `Edit with Builder`.
+  - [x] Cả `AdminShell`/`AuthPanel` và `StudioWorkspace` đều hiển thị thông báo thành công (`ToastBanner` / inline alert); xóa quy tắc CSS ẩn `#status:not(.error)`.
+  - [x] Mọi màn hình được nối `onDirtyChange` từ `App.tsx` đồng bộ cả ở component con (`npm --prefix cms/admin run typecheck` PASS ngay cuối `S01`); `useAdminDirtyNavigation` điều phối an toàn `navigateHash`, `popstate` và `handleLogout`, dọn sạch dirty flags khi rời có xác nhận.
+  - [x] `ConfirmDialog` có `od-modal-dialog`, `testId-cancel`, `busy`; `AdminButton` có `loading`; Studio Template giữ hoặc hỏi trước khi trắng doc; `StudioMenuManager` nối `menuDirty` và dùng `moveSubtree`; `ThemeOptionsForm` & Reload/Discard có xác nhận khi dirty.
 - **Rollback:** `git revert` commit `S01` trên `feat/admin-ux-safety-bugfixes`.
 
 ### Slice S02: Vá Lỗi Nhập liệu, Trạng thái, React Key & Logic Nghiệp vụ
@@ -160,10 +160,10 @@ Qua rà soát toàn bộ mã nguồn `cms/admin/src/` và `cms/crates/opendash-s
 - **Dependencies:** `S01`.
 - **File Ownership:** `ContactPanel.tsx`, `singleEditHelpers.ts`, `SingleEditWorkspace.tsx`, `PublishBoxPanel.tsx`, `EditorDraftStore.ts`, `useSingleEditRevisions.ts`, `useStudioMode2Revisions.ts`, `useEntryAutosave.ts`, `FieldGroupEditorPage.tsx`, `FieldSpecEditorCard.tsx`, `LocationRulesBuilder.tsx`, `fieldBuilderHelpers.ts`, `UnifiedFieldForm.tsx`, `StructureControls.tsx`, `ContentTypeColumnsEditor.tsx`, `EditorLayoutConfigurator.tsx`, `EntryListColumns.tsx`, `TermPickerGroupBody.tsx`, `TermEditPage.tsx`, `CustomOptionsPageView.tsx`, `OptionsPageFormCard.tsx`, `RedirectFormModal.tsx`, `ManualRedirectsPanel.tsx`, `NotFoundLogPanel.tsx`, `redirectsDraftStore.ts`, `BackupsPanel.tsx`, `UserProfilePanel.tsx`, `StudioSidebarHeader.tsx`, `StudioFieldControls/basic.tsx`, `MediaPicker.tsx`.
 - **Acceptance Criteria:**
-  - [ ] Contact Form `select` không nuốt dấu phẩy; `slugFromTitle` và `snakeKeyFromLabel` chuyển `đ/Đ → d` và xử lý sạch tiêu đề bắt đầu bằng số.
-  - [ ] `PublishBoxPanel` giữ đúng hành vi Draft sau khi đổi từ `Published → Draft`; `customCreatedAt`/`customUpdatedAt` nằm trong `EditorDraftStore` theo `siteTimezone`.
-  - [ ] Bỏ qua banner Autosave Recovery không làm ngưng autosave ở phiên tiếp theo.
-  - [ ] Field Group Editor, Repeater và ContentTypeColumns dùng `uid` keys ổn định; sửa đủ các lỗi `FieldSpecEditorCard`, `LocationRulesBuilder` `<datalist>`, `UnifiedFieldForm` tab scope, `TermPickerGroupBody` chips, `TermEditPage` số âm & Editor save button, `RedirectFormModal` 412 `Keep draft`, `BackupsPanel` job error/tone/`busy` delete, `UserProfilePanel`/`EditorLayoutConfigurator` error + Retry, `CustomOptionsPageView` `label_placement === 'left'`, `MediaPicker` validation/trim/Tab-trap/max-items feedback.
+  - [x] Contact Form `select` không nuốt dấu phẩy; `slugFromTitle` và `snakeKeyFromLabel` chuyển `đ/Đ → d` và xử lý sạch tiêu đề bắt đầu bằng số.
+  - [x] `PublishBoxPanel` giữ đúng hành vi Draft sau khi đổi từ `Published → Draft`; `customCreatedAt`/`customUpdatedAt` nằm trong `EditorDraftStore` theo `siteTimezone`.
+  - [x] Bỏ qua banner Autosave Recovery không làm ngưng autosave ở phiên tiếp theo.
+  - [x] Field Group Editor, Repeater và ContentTypeColumns dùng `uid` keys ổn định; sửa đủ các lỗi `FieldSpecEditorCard`, `LocationRulesBuilder` `<datalist>`, `UnifiedFieldForm` tab scope, `TermPickerGroupBody` chips, `TermEditPage` số âm & Editor save button, `RedirectFormModal` 412 `Keep draft`, `BackupsPanel` job error/tone/`busy` delete, `UserProfilePanel`/`EditorLayoutConfigurator` error + Retry, `CustomOptionsPageView` `label_placement === 'left'`, `MediaPicker` validation/trim/Tab-trap/max-items feedback.
 - **Rollback:** `git revert` commit `S02` trên `feat/admin-ux-safety-bugfixes`.
 
 ### Slice S03: Backend `/api/health`, Chuẩn hóa Design System & Di trú 100% `ConfirmDialog` (+ E2E Sync)
@@ -171,9 +171,9 @@ Qua rà soát toàn bộ mã nguồn `cms/admin/src/` và `cms/crates/opendash-s
 - **Dependencies:** `S01`, `S02`.
 - **File Ownership:** `storage/auth_bootstrap.rs`, `storage/mod.rs`, `routes/health.rs`, `api/client.ts`, `FormPrimitives.tsx`, `LocaleTabs.tsx`, `AdminContributionRenderer.tsx`, `DeclarativePluginUi.tsx`, `AuthPanel.tsx`, `RedirectFormModal.tsx`, `CsvImportModal.tsx`, `useEntryListConfirms.ts`, và toàn bộ 25 file gọi `window.confirm` (`App.tsx`, `BuilderEditorCore.tsx`, `ContentTypeSchemaSettings.tsx`, `EntryListPage.tsx`, `QuickEditForm.tsx`, `SingleEditWorkspace.tsx`, `TemplateLibraryPage.tsx`, `MediaVariantsRegenerateCard.tsx`, `ManualRedirectsPanel.tsx`, `NotFoundLogPanel.tsx`, `ReconcilePanel.tsx`, `CustomOptionsPageView.tsx`, `OptionsPagesListPage.tsx`, `PatternsPage.tsx`, `PluginsPanel.tsx`, `useStudioMode2Actions.ts`, `SeoPanel.tsx`, `ReadingSettingsPanel.tsx`, `GeneralSettingsPanel.tsx`, `TaxonomyDefinitionsPage.tsx`, `TaxonomyPage.tsx`, `TermEditPage.tsx`, `UsersPanel.tsx`, `StudioMenuManager.tsx`, `StudioWorkspace.tsx`) + `MultilingualSettingsPage.tsx`, cùng `cms/scripts/{e2e_helpers,admin_sidebar_ia_e2e,revisions_autosave_e2e,manual_redirects_404_e2e,entry_lifecycle_bulk_actions_e2e,entry_lifecycle_quick_edit_e2e,entry_lifecycle_trash_e2e,acf_content_structure_e2e}.py`.
 - **Acceptance Criteria:**
-  - [ ] `GET /api/health` trả thêm `setup_required` (không trả `version`); `AuthPanel` ẩn nút setup lần đầu khi `!setup_required`, có `<label>` và toggle mật khẩu.
-  - [ ] `FormPrimitives` hiển thị chuẩn kể cả ngoài `.od-legacy-scope`; `LocaleTabs` và `DeclarativePluginUi` đạt arrow-key `tablist`; `ContactPanel` và `AdminContributionRenderer` thống nhất màu `zinc/od-accent`.
-  - [ ] `0` lệnh `window.confirm` còn lại trong `cms/admin/src/` (trừ `beforeunload`); `RedirectFormModal` & `CsvImportModal` dùng `<dialog className="od-modal-dialog">` với `max-h-[90vh] overflow-y-auto`; toàn bộ 7 script Playwright E2E cập nhật và PASS.
+  - [x] `GET /api/health` trả thêm `setup_required` (không trả `version`); `AuthPanel` ẩn nút setup lần đầu khi `!setup_required`, có `<label>` và toggle mật khẩu.
+  - [x] `FormPrimitives` hiển thị chuẩn kể cả ngoài `.od-legacy-scope`; `LocaleTabs` và `DeclarativePluginUi` đạt arrow-key `tablist`; `ContactPanel` và `AdminContributionRenderer` thống nhất màu `zinc/od-accent`.
+  - [x] `0` lệnh `window.confirm` còn lại trong `cms/admin/src/` (trừ `beforeunload`); `RedirectFormModal` & `CsvImportModal` dùng `<dialog className="od-modal-dialog">` với `max-h-[90vh] overflow-y-auto`; toàn bộ 7 script Playwright E2E cập nhật và PASS.
 - **Rollback:** `git revert` commit `S03` trên `feat/admin-ux-safety-bugfixes`.
 
 ### Slice S04: Cập nhật Gettext, Kiểm chứng Tầng 1 & Drift Audit
@@ -181,8 +181,8 @@ Qua rà soát toàn bộ mã nguồn `cms/admin/src/` và `cms/crates/opendash-s
 - **Dependencies:** `S03`.
 - **File Ownership:** `cms/l10n/opendash.pot`, `cms/l10n/vi.po`, `docs/designs/SITEMAP.md`.
 - **Acceptance Criteria:**
-  - [ ] `node cms/scripts/check-i18n.mjs` và `--l10n-compile` đạt `0` khóa thiếu.
-  - [ ] Toàn bộ kiểm chứng Tầng 1 và Drift Audit đạt `0 Blocker / 0 Major`.
+  - [x] `node cms/scripts/check-i18n.mjs` và `--l10n-compile` đạt `0` khóa thiếu.
+  - [x] Toàn bộ kiểm chứng Tầng 1 và Drift Audit đạt `0 Blocker / 0 Major`.
 - **Rollback:** `git revert` commit `S04` trên `feat/admin-ux-safety-bugfixes`.
 
 ---
@@ -216,3 +216,7 @@ Qua rà soát toàn bộ mã nguồn `cms/admin/src/` và `cms/crates/opendash-s
 - `ModalDialog.tsx` dùng native `<dialog className="od-modal-dialog">` cho Redirect/CSV, quản lý focus, Escape và backdrop; `ConfirmDialog` dùng chung cho Multilingual và giữ phần nhập mã xác nhận purge.
 - Khi tiếp nhận `dd718d18`, kiểm tra chuẩn phát hiện SQL trong route plugin và bốn file Rust vượt LOC. PR chỉ chuyển truy vấn provenance sang `storage/plugin/folder_provenance.rs` và bỏ dòng trống dư; không đổi hành vi plugin.
 - Giữ trạng thái catalog `Approved` đến cổng Owner chốt merge (Bước 7). Gói 2 và Gói 4 triển khai sau khi Gói 1 merge phải đặt migration `0067` / `0068`, đồng thời đối chiếu Dashboard widgets và plugin uninstall đã có trên `main`.
+
+## Closure Evidence
+
+Owner chốt merge trong chat ngày 2026-11-29 ("duyệt merge"). PR #639 đã merge tại `9606d7d965a2e7e52658f766bde45e642897c8c8`. [Biên bản kiểm chứng](../verification/2026-11-29-admin-ux-safety-bugfixes-aster-checkpoint.md) ghi Tầng 1 đầy đủ (787 Rust passed, 1 legacy ignored), 7/7 Chrome E2E và drift sau Implemented: 0 Blocker / 0 Major.

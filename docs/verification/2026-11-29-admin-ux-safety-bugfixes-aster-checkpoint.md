@@ -1,6 +1,6 @@
 # Gói 1 Admin UX — Aster checkpoint, 2026-11-29
 
-**Status:** PASS trên feature branch — Tầng 1 và 7/7 Chrome E2E; chờ Owner duyệt merge ở Bước 7.
+**Status:** VERIFIED trên main — PR #639 đã merge tại `9606d7d9`; Tầng 1 và 7/7 Chrome E2E PASS.
 
 Owner đã cho phép tiếp tục sau Circuit Breaker trong chat ngày 2026-11-29 ("tiếp tục đi").
 
@@ -31,7 +31,7 @@ Owner đã cho phép tiếp tục sau Circuit Breaker trong chat ngày 2026-11-2
 | `test:fields` | 13/13 PASS, gồm slug Việt/leading digit, menu subtree và timestamp dirty/unique key regressions |
 | `test:media-preview` | 4/4 PASS |
 | `test-studio-ux.mjs` | 14/14 PASS |
-| `run-tests.py --changed` | PASS sau tiếp tục: 785 passed / 0 failed / 1 ignored, 13 suites; toàn workspace |
+| `run-tests.py --changed` | PASS tích hợp cuối: 787 passed / 0 failed / 1 ignored, 13 suites; toàn workspace |
 | `git diff --check` | PASS |
 
 ## Chrome E2E — kết quả mới nhất theo từng suite: 7/7 PASS
@@ -57,12 +57,12 @@ Raw logs/receipts ban đầu ở `/tmp/aster-admin-ux-e2e/`; hai suite chạy l�
 - Lượt Cargo chẩn đoán trực tiếp đã bộc lộ `/var` symlink và làm nhiều fixture khác lỗi do không qua canonical TMPDIR của runner; không dùng lượt đó làm bằng chứng Tầng 1. Lượt chuẩn cuối dùng `run-tests.py --changed`, canonical TMPDIR và 4 test threads, PASS toàn workspace. Không khẳng định symlink là nguyên nhân duy nhất của timeout lịch sử.
 - Một test ignored vẫn yêu cầu binary legacy `OPENDASH_STARTER_V100_BIN`; không bỏ qua thêm test nào để đạt PASS.
 - [Drift report](../../.agents/research/2026-11-29-admin-ux-safety-bugfixes-drift-report.md): 0 Blocker / 0 Major còn mở sau tiếp tục.
-- `SITEMAP.md` giữ `Approved`; chưa làm Bước 7, chưa xóa branch/worktree/target.
+- Bước 7 đã được Owner chốt; catalog chuyển Implemented → drift checkpoint → Verified sau khi merge. Dọn feature worktree/target sau khi đẩy closure metadata.
 - Gói 2–4 chưa triển khai. Sau khi Gói 1 merge, Gói 2 / Gói 4 cần dùng migration `0067` / `0068` và đối chiếu Dashboard widgets / plugin uninstall đã có trên main.
 
 ## Bàn giao tiếp theo
 
-Owner duyệt hướng merge của Feature PR #639. Sau khi được chốt mới thực hiện Bước 7: sync main lần cuối nếu cần, xác nhận conflict/checks, merge, cập nhật catalog/evidence/index và dọn worktree/target. Không merge trong lượt tiếp tục kiểm chứng này.
+Gói 1 đã merge. Gói 2/Gói 4 đã chỉnh số migration dự phòng 0067/0068 và ghi baseline Dashboard widgets/plugin uninstall hiện hữu; chưa viết code cho Gói 2–4.
 
 ## Bước 7 — Owner chốt và kiểm chứng tích hợp cuối
 
@@ -73,3 +73,11 @@ Owner duyệt hướng merge của Feature PR #639. Sau khi được chốt mớ
 - Chạy mới toàn bộ **7/7 Chrome E2E PASS** trên binary tích hợp Phase 4. Receipts/logs ở `/tmp/aster-final-merge-e2e/`; Rust log `/tmp/aster-final-merge-rust.log`.
 - GitHub tại thời điểm chốt: main `protected=false`, active branch rules `[]`, không có required status checks; ba workflow ở trạng thái `disabled_manually`. Không đổi ruleset, không bật/tắt workflow, không dùng admin bypass. Bằng chứng kiểm chứng local được ghi công khai trên PR.
 - Commit bằng chứng sau `1614d01f` chỉ đổi tài liệu, không đổi source `cms/` đã kiểm chứng.
+
+## Merge receipt
+
+PR #639: merge `9606d7d965a2e7e52658f766bde45e642897c8c8`, reviewed head `72b4ce8088e4f34c483029d524f89cff8fb9bebe`. Main source `cms/` khớp snapshot đã kiểm chứng; chỉ bổ sung closure metadata sau merge. Không bypass rule/CI.
+
+## CodeGraph docs index
+
+`node cms/scripts/codegraph-index-docs.mjs` PASS sau cập nhật catalog: 66/66 nguồn canonical đã nạp. Dùng engine macOS x64 `@astudioplus/codegraph-mcp@0.21.0` qua `CODEGRAPH_ENGINE_PATH` trong thư mục công cụ tạm; không thêm dependency dự án hoặc đổi cài đặt CodeGraph global. Log: `/tmp/aster-closure-doc-index.log`.

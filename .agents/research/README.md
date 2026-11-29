@@ -37,4 +37,4 @@ Lưu các ghi chú nghiên cứu đang mở, tài liệu vận hành CoS còn d�
 
 > Các tài liệu nghiên cứu G1/G2 và POC trước EGM (2026-11-11 – 2026-11-18) đã được dọn về Git history.
 
-- [Admin UX Gói 1 Drift Report (2026-11-29)](2026-11-29-admin-ux-safety-bugfixes-drift-report.md) — 0 Blocker / 0 Major còn mở sau Owner cho phép tiếp tục; chờ chốt merge.
+- [Admin UX Gói 1 Drift Report (2026-11-29)](2026-11-29-admin-ux-safety-bugfixes-drift-report.md) — 0 Blocker / 0 Major; đã kiểm tra lại sau Implemented và đóng Verified tại PR #639 (`9606d7d9`).

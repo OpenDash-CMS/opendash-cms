@@ -6,7 +6,7 @@
 * **Author:** Orion / Elephant
 * **Date:** 2026-11-28
 * **Baseline:** `main@4bd2427` (Triển khai tuần tự **sau Gói 1, 2 & 3**: Gói 1 → Gói 2 → Gói 3 → **Gói 4**)
-* **Migrations:** Đặt trước số `0066_contact_submission_triage.sql` (`ALTER TABLE contact_submissions ADD COLUMN ...`, **+0** `sqlite_schema` objects, giữ tổng schema `<= 247 / 256`)
+* **Migrations:** Đặt trước số `0068_contact_submission_triage.sql` (`ALTER TABLE contact_submissions ADD COLUMN ...`, **+0** `sqlite_schema` objects, giữ tổng schema `<= 247 / 256`)
 * **Worktree / Branch:** `feat/admin-ops-contact-settings-plugins-ux`
 * **Goldfish Review:** 3-agent Goldfish (egm-design, egm-codebase-details, egm-implementation-readiness) · 2026-11-28 · main@4bd2427 · all Blockers/Majors resolved
 
@@ -67,7 +67,7 @@
 
 ## Technical Plan (Architecture)
 
-1. **Migration `0066_contact_submission_triage.sql` (`+0` `sqlite_schema` objects):**
+1. **Migration `0068_contact_submission_triage.sql` (`+0` `sqlite_schema` objects):**
    ```sql
    ALTER TABLE contact_submissions
      ADD COLUMN triage_status TEXT NOT NULL DEFAULT 'unread'
@@ -118,7 +118,7 @@
 ## Non-Functional Requirements
 
 - **An toàn CSV Export:** Toàn bộ ô text trong Contact CSV & 404 CSV đi qua `escape_csv_formula_cell`, giới hạn `10_000` dòng, `Cache-Control: private, no-store`, bắt buộc `Role::Admin`.
-- **SQLite Budget & Writer Inventory:** Migration `0066` bổ sung `+0` `sqlite_schema` objects (`<= 247 / 256`); cập nhật đầy đủ [`M8_WRITER_INVENTORY.md`](../contracts/M8_WRITER_INVENTORY.md).
+- **SQLite Budget & Writer Inventory:** Migration `0068` bổ sung `+0` `sqlite_schema` objects (`<= 247 / 256`); cập nhật đầy đủ [`M8_WRITER_INVENTORY.md`](../contracts/M8_WRITER_INVENTORY.md).
 - **Giới hạn LOC:** Bảo toàn `storage/auth.rs` (`598/600`), `storage/contact.rs` (`557/600`), `storage/plugin/write.rs` (`550/600`), `OptionsPagesListPage.tsx` (`600/600`), `FieldSpecEditorCard.tsx` (`566/600`), `TaxonomyDefinitionsPage.tsx` (`580/600`), `ContactPanel.tsx` (`551/600`), `PluginsPanel.tsx` (`524/600`).
 
 ---
@@ -129,7 +129,7 @@
 
 | File | Action | LOC / Cap | Summary |
 | --- | --- | --- | --- |
-| `cms/migrations/0066_contact_submission_triage.sql` | Create | `<= 20` | Thêm `triage_status` kèm `CHECK` vào `contact_submissions` (`+0` `sqlite_schema` objects). |
+| `cms/migrations/0068_contact_submission_triage.sql` | Create | `<= 20` | Thêm `triage_status` kèm `CHECK` vào `contact_submissions` (`+0` `sqlite_schema` objects). |
 | `cms/crates/opendash-server/src/storage/{contact_triage.rs,auth_users_query.rs,plugin/uninstall.rs}` | Create | `<= 250` each | Tách logic truy vấn Contact triage/CSV, Users q/role/created_at, và Plugin uninstall khỏi các file sát ngưỡng 600 LOC. |
 | `cms/crates/opendash-server/src/routes/{contact.rs,smtp.rs,users.rs,redirects/*,operations/{backup.rs,types.rs},plugin/packages_and_lifecycle.rs}` & `storage/{dashboard.rs,restore.rs}` & `plugin/manager/lifecycle.rs` | Modify | Under caps | Contact triage/bulk/CSV; 404 CSV export; SMTP raw `Bytes` `test_recipient`; Users filter; Restore `artifact_id` + `DownloadLeaseGuard`; `app_version` trên recovery status; `DELETE /api/admin/plugins/{id}`. |
 | `cms/crates/opendash-server/src/app.rs` & `docs/contracts/M8_WRITER_INVENTORY.md` | Modify | `<= 883` | Đăng ký route mới kèm `DefaultBodyLimit` và cập nhật Writer Inventory. |
@@ -144,12 +144,12 @@
 
 ---
 
-### Slice S01: Backend Migration `0066`, Contact Triage/CSV, 404 CSV, Users Filter & SMTP Test
+### Slice S01: Backend Migration `0068`, Contact Triage/CSV, 404 CSV, Users Filter & SMTP Test
 
 - **Dependencies:** Gói 1, Gói 2 & Gói 3 đã merge vào `main`.
-- **File Ownership:** `cms/migrations/0066_contact_submission_triage.sql`, `cms/crates/opendash-server/src/{app.rs,routes/{contact.rs,smtp.rs,users.rs,redirects/*},storage/{contact_triage.rs,dashboard.rs,auth_users_query.rs}}`, `docs/contracts/M8_WRITER_INVENTORY.md`.
+- **File Ownership:** `cms/migrations/0068_contact_submission_triage.sql`, `cms/crates/opendash-server/src/{app.rs,routes/{contact.rs,smtp.rs,users.rs,redirects/*},storage/{contact_triage.rs,dashboard.rs,auth_users_query.rs}}`, `docs/contracts/M8_WRITER_INVENTORY.md`.
 - **Acceptance Criteria:**
-  - [ ] Migration `0066` chạy sạch (`+0` `sqlite_schema` objects, giữ `CHECK` hợp lệ).
+  - [ ] Migration `0068` chạy sạch (`+0` `sqlite_schema` objects, giữ `CHECK` hợp lệ).
   - [ ] Contact Inbox API hỗ trợ `q`, `triage_status`, `X-Total-Count`, `PATCH`, `bulk`, và `export.csv` chống formula injection; `storage/dashboard.rs` chỉ đếm `unread`.
   - [ ] 404 `export.csv` chạy phía server an toàn; `GET /api/admin/users` hỗ trợ `q`, `role`, `created_at`; SMTP test đọc `Bytes` tương thích cả body rỗng lẫn `test_recipient`.
 - **Rollback:** `git revert` commit `S01` trên `feat/admin-ops-contact-settings-plugins-ux`.
@@ -208,3 +208,9 @@
   git diff --check
   ```
 - **Playwright E2E:** Chạy `python3 cms/scripts/admin_ops_ux_e2e.py` trên Chrome thực tế (kiểm Contact Inbox lọc/triage/CSV, Permalinks live preview, Restore từ `artifact_id`, Reconcile missing files list, Users filter & modal, Plugin uninstall bảo toàn dữ liệu CPT/entry) và thực hiện `/egm-drift-report`.
+
+## Baseline reconciliation sau Gói 1 (2026-11-29)
+
+- Đổi số migration dự phòng theo chỉ thị Owner vì main đã dùng `0065` và `0066` cho Phase 2/3.
+- `deletePlugin` trong `api/plugins.ts`, `PluginsPanel.tsx`, route DELETE và `storage/plugin/uninstall.rs` đã tồn tại. Các mục tạo mới uninstall trong kế hoạch được hiểu là rà soát/sửa module hiện hữu để đạt đầy đủ acceptance, không tạo API hay implementation song song.
+- Đo lại các con số schema/LOC baseline trước khi triển khai; các số liệu baseline cũ không phải bằng chứng runtime của main mới. Chưa triển khai Gói này trong PR #639.

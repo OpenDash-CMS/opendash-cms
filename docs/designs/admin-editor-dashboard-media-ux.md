@@ -6,7 +6,7 @@
 * **Author:** Orion / Elephant
 * **Date:** 2026-11-28
 * **Baseline:** `main@4bd2427` (Triển khai tuần tự **sau Gói 1**: Gói 1 → **Gói 2** → Gói 3 → Gói 4)
-* **Migrations:** Đặt trước số `0065_media_metadata_alt_title.sql` (`ALTER TABLE media_assets ADD COLUMN ...`, **+0** `sqlite_schema` objects, nhường `0064_entry_author.sql` cho `docs/designs/open-theme-engine-and-p0-dx.md`, giữ tổng schema `<= 247 / 256`)
+* **Migrations:** Đặt trước số `0067_media_metadata_alt_title.sql` (`ALTER TABLE media_assets ADD COLUMN ...`, **+0** `sqlite_schema` objects, nhường `0064_entry_author.sql` cho `docs/designs/open-theme-engine-and-p0-dx.md`, giữ tổng schema `<= 247 / 256`)
 * **Worktree / Branch:** `feat/admin-editor-dashboard-media-ux`
 * **Goldfish Review:** 3-agent Goldfish (egm-design, egm-codebase-details, egm-implementation-readiness) · 2026-11-28 · main@4bd2427 · all Blockers/Majors resolved
 
@@ -75,7 +75,7 @@
    - Cập nhật `collect_media_ids` và `collect_public_media_ids` trong `cms/crates/opendash-core/src/field_schema/spec/validate_field_value.rs` để trích xuất media ID từ `FieldType::Richtext` (kể cả trong `Group` và `Repeater`).
    - Gỡ bỏ ngoại lệ `key == "body"` tại `field_media_refs.rs#L27` (khi `!contains_blocks(raw)`) và tại `media_is_referenced.rs#L420`; chỉ chấp nhận `media_assets.kind == 'image'` cho RichText `<img>` refs (`field_media_refs.rs#L50` đối với khóa RichText); đảm bảo bài `draft`/`trashed` luôn trả `false` ở `media_is_referenced`.
    - Truyền cờ `is_preview: bool` vào `render_entry_body_fragment` (`content_render/entry_body.rs`) và RichText hydration: khi `is_preview == true` đổi `src="/media/<id>/file"` thành `src="/api/admin/media/<id>/file"` để `BuilderPreviewFrame.tsx` inline được ảnh bài nháp trong Studio; khi `is_preview == false` giữ `/media/<id>/file`.
-3. **Migration `0065_media_metadata_alt_title.sql` (`+0` `sqlite_schema` objects):**
+3. **Migration `0067_media_metadata_alt_title.sql` (`+0` `sqlite_schema` objects):**
    ```sql
    ALTER TABLE media_assets ADD COLUMN title TEXT NOT NULL DEFAULT '';
    ALTER TABLE media_assets ADD COLUMN alt_text TEXT NOT NULL DEFAULT '';
@@ -110,7 +110,7 @@
 ## Non-Functional Requirements
 
 - **Bảo mật XSS & Media ACL:** 100% RichText HTML đi qua `sanitize_richtext`; ảnh trong bài `draft`/`trashed` tuyệt đối không qua `media_is_referenced`.
-- **Hiệu năng & Ngân sách DB:** Migration `0065` bổ sung `+0` `sqlite_schema` objects (`<= 247 / 256`); `media_pin_views.rs` truy vấn có giới hạn theo bảng ref thay vì full scan `values_json`.
+- **Hiệu năng & Ngân sách DB:** Migration `0067` bổ sung `+0` `sqlite_schema` objects (`<= 247 / 256`); `media_pin_views.rs` truy vấn có giới hạn theo bảng ref thay vì full scan `values_json`.
 - **Giới hạn LOC:** Tách module gọn theo đúng trần `loc-baseline.json` và `<= 600` LOC.
 
 ---
@@ -121,7 +121,7 @@
 
 | File | Action | LOC / Cap | Summary |
 | --- | --- | --- | --- |
-| `cms/migrations/0065_media_metadata_alt_title.sql` | Create | `<= 20` | Thêm `title`, `alt_text`, `metadata_version` vào `media_assets` (`+0` `sqlite_schema` objects). |
+| `cms/migrations/0067_media_metadata_alt_title.sql` | Create | `<= 20` | Thêm `title`, `alt_text`, `metadata_version` vào `media_assets` (`+0` `sqlite_schema` objects). |
 | `cms/crates/opendash-core/src/richtext/{entities.rs,sanitizer.rs,tests/tests.rs}` & `field_schema/spec/validate_field_value.rs` | Modify | `<= 450` / `<= 682` | Mở rộng allowlist (`h2..h4, s, del, code, pre, hr, table..., img` nội bộ), `extract_richtext_media_ids_with_limits`, `collect_media_ids`/`collect_public_media_ids` cho `FieldType::Richtext`. |
 | `cms/crates/opendash-server/src/storage/entries/body_and_refs/field_media_refs.rs`, `storage/public_content/taxonomy_queries/media_is_referenced.rs`, `content_render/entry_body.rs` | Modify | `<= 150` / `<= 520` / `<= 90` | Bỏ qua `body` skip khi `!contains_blocks`, chỉ nhận `kind == 'image'` cho RichText, thread `is_preview` cho ảnh draft. |
 | `cms/crates/opendash-server/src/storage/media/{types.rs,queries.rs,variants.rs,replace_jobs.rs}` & `storage/media_pin_views.rs` | Modify / Create | `<= 350` each / `<= 220` | Cập nhật `MediaAsset` (`title, alt_text, metadata_version`); `q`, `sort`, `X-Total-Count`; tạo `media_pin_views.rs` cho `MediaAssetDetails.pins`. |
@@ -149,12 +149,12 @@
   - [ ] Bài `draft`/`trashed` ghim xóa ảnh nhưng `media_is_referenced` trả `false`; `is_preview = true` đổi `/media/<id>/file` → `/api/admin/media/<id>/file` để ảnh draft hiển thị trong Studio preview.
 - **Rollback:** `git revert` commit `S01` trên `feat/admin-editor-dashboard-media-ux`.
 
-### Slice S02: Backend Migration `0065` & Admin APIs (Media, Dashboard, `entry-table`, Duplicate, Empty Trash)
+### Slice S02: Backend Migration `0067` & Admin APIs (Media, Dashboard, `entry-table`, Duplicate, Empty Trash)
 
 - **Dependencies:** `S01`.
-- **File Ownership:** `cms/migrations/0065_media_metadata_alt_title.sql`, `cms/crates/opendash-server/src/{app.rs,app_setup.rs}`, `routes/{dashboard.rs,media/*,entries/lifecycle_and_translations/*}`, `storage/{dashboard.rs,media/*,media_pin_views.rs,entry_table/*}`, `docs/contracts/M8_WRITER_INVENTORY.md`.
+- **File Ownership:** `cms/migrations/0067_media_metadata_alt_title.sql`, `cms/crates/opendash-server/src/{app.rs,app_setup.rs}`, `routes/{dashboard.rs,media/*,entries/lifecycle_and_translations/*}`, `storage/{dashboard.rs,media/*,media_pin_views.rs,entry_table/*}`, `docs/contracts/M8_WRITER_INVENTORY.md`.
 - **Acceptance Criteria:**
-  - [ ] Migration `0065` thêm `title`, `alt_text`, `metadata_version` (`+0` `sqlite_schema` objects); cập nhật mọi `SELECT` của `MediaAsset`; `PATCH /api/admin/media/{id}` chỉ tăng `metadata_version` không làm hỏng `media_variants`; `POST /api/admin/media/bulk-delete` kiểm tra CAS từng mục.
+  - [ ] Migration `0067` thêm `title`, `alt_text`, `metadata_version` (`+0` `sqlite_schema` objects); cập nhật mọi `SELECT` của `MediaAsset`; `PATCH /api/admin/media/{id}` chỉ tăng `metadata_version` không làm hỏng `media_variants`; `POST /api/admin/media/bulk-delete` kiểm tra CAS từng mục.
   - [ ] `GET /api/admin/media` trả `q`, `sort`, `X-Total-Count`; `GET /api/admin/media/{id}` trả `pins` giàu dữ liệu qua `media_pin_views.rs` không chạm `media_refs.rs`.
   - [ ] `GET /api/admin/dashboard` chỉ trả `recent_contact_count`/`recent_404_count` cho `Role::Admin`.
   - [ ] `entry-table` (`parse_table_query`) cho phép kết hợp `category_id`/`tag_id` + `(taxonomy_key, term_id)`; `duplicate` & `trash/empty` tuân thủ đầy đủ guards (`pattern`, `immediate`, `X-Confirm-Purge`, `parent_id`, hooks, `AdmittedMutation`).
@@ -207,3 +207,9 @@
   git diff --check
   ```
 - **Playwright E2E:** Chạy `python3 cms/scripts/editor_dashboard_media_ux_e2e.py` trên Chrome thực tế (kiểm Inline RichText + ảnh draft/published ACL, Duplicate/Empty Trash, Media search/`title`/`alt_text`/bulk-delete) và thực hiện `/egm-drift-report`.
+
+## Baseline reconciliation sau Gói 1 (2026-11-29)
+
+- Đổi số migration dự phòng theo chỉ thị Owner vì main đã dùng `0065` và `0066` cho Phase 2/3.
+- `features/dashboard/DashboardWidgetsSection.tsx` đã hiển thị plugin widgets từ Phase 3. Gói 2 mở rộng UX thống kê/recent entries và tái sử dụng widget host hiện hữu; không tạo host plugin widgets thứ hai.
+- Đo lại các con số schema/LOC baseline trước khi triển khai; các số liệu baseline cũ không phải bằng chứng runtime của main mới. Chưa triển khai Gói này trong PR #639.
