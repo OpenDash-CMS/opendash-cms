@@ -1,5 +1,7 @@
 mod entities;
+mod media;
 mod sanitizer;
+pub use media::extract_richtext_media_ids_with_limits;
 
 pub use entities::*;
 pub use sanitizer::*;

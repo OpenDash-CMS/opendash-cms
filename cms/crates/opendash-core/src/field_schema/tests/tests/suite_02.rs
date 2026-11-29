@@ -358,8 +358,8 @@ fn core_entry_body_accepts_large_plain_text_and_blocks() {
     vals.insert("body".to_owned(), Value::String(big_plain));
     assert!(validate_field_values(&specs, FieldContext::Content, &vals, None).is_ok());
 
-    // Too huge (> 200k chars) rejected
-    let too_big = "a".repeat(200_005);
+    // Classic body is bounded at 200 KiB of UTF-8, independent of character count.
+    let too_big = "a".repeat(200 * 1024 + 1);
     vals.insert("body".to_owned(), Value::String(too_big));
     assert!(validate_field_values(&specs, FieldContext::Content, &vals, None).is_err());
 

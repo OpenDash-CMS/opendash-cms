@@ -24,6 +24,9 @@ use reqwest::{Client, StatusCode, header};
 use serde_json::{Value, json};
 use zip::{CompressionMethod, ZipWriter, write::SimpleFileOptions};
 
+#[path = "render_hooks_timeout.rs"]
+mod timeout_checks;
+
 struct TempDir {
     path: PathBuf,
 }
@@ -345,40 +348,6 @@ async fn s02_render_hooks_trust_seo_protection_cache_invalidation_and_safe_mode(
     let b_txt = resp.text().await.unwrap();
     assert_eq!(b_st, StatusCode::CREATED, "install plugin B: {b_txt}");
 
-    // 3. Install Timeout/Fail-Open Plugin C
-    let plugin_c_manifest = json!({
-        "id": "timeout-render-plugin",
-        "version": "1.0.0",
-        "api_version": 1,
-        "manifest_schema": 3,
-        "min_host_version": "0.1.0",
-        "name": "Timeout Render Plugin",
-        "entrypoint": "plugin.js",
-        "filters": ["filter:render/slot"]
-    });
-    let plugin_c_js = r#"
-        od.addFilter("filter:render/slot", (env) => {
-            if (env.payload.slot === "timeout_slot") {
-                while (true) {}
-            }
-            return { html: "" };
-        });
-    "#;
-    let resp = client
-        .post(format!("{base_url}/api/admin/plugins"))
-        .header("Cookie", &cookie)
-        .header("Origin", &base_url)
-        .header("X-CSRF-Token", &csrf)
-        .header("Content-Type", "application/zip")
-        .body(build_zip(&[
-            ("manifest.json", plugin_c_manifest.to_string().as_bytes()),
-            ("plugin.js", plugin_c_js.as_bytes()),
-        ]))
-        .send()
-        .await
-        .unwrap();
-    assert_eq!(resp.status(), StatusCode::CREATED, "install plugin C");
-
     // 4. Install & Activate Theme with functions.js subscribing to all 3 render filters
     let theme_manifest = json!({
         "manifest_version": 1,
@@ -675,6 +644,9 @@ async fn s02_render_hooks_trust_seo_protection_cache_invalidation_and_safe_mode(
         nf_token_a, nf_token_b,
         "404 responses must collapse onto shared not_found cache key"
     );
+
+    // Verify fail-open only after success/cache assertions: an exhausted phase may skip footer.
+    timeout_checks::assert_timeout_fail_open(&client, &base_url, &cookie, &csrf).await;
 
     // 9. Safe Mode: zero hook execution + OD_HOOK_* nonces stripped cleanly!
     drop(server);

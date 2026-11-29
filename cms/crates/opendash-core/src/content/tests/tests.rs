@@ -542,13 +542,13 @@ fn patch_field_distinguishes_omitted_clear_and_set() {
 }
 
 #[test]
-fn richtext_allows_384kib_when_containing_blocks_and_keeps_200k_for_plain() {
+fn richtext_allows_384kib_blocks_and_200kib_classic_body_bytes() {
     let field = crate::field_schema::FieldSpec::new(
         crate::field_schema::FieldType::Richtext,
         "body",
         "Nội dung",
     );
-    let plain_over_200k = "a".repeat(200_001);
+    let plain_over_200k = "a".repeat(200 * 1024 + 1);
     assert!(!valid_field_value(&field, &json!(plain_over_200k)));
 
     let block_250k = format!(

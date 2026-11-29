@@ -4,6 +4,7 @@ import React, { useEffect, useState } from 'react';
 import { ApiClientError } from '../../api/client.ts';
 import { getDashboard, type DashboardCounts } from '../../api/dashboard.ts';
 import { AdminAlert, AdminButton } from '../../components/AdminPrimitives.tsx';
+import { DashboardWidgets } from './DashboardWidgets.tsx';
 import { DashboardWidgetsSection } from './DashboardWidgetsSection.tsx';
 
 interface DashboardPageProps {
@@ -78,7 +79,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onApiError }) => {
 
       <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-busy={loading}>
         {metrics.map(metric => (
-          <article
+          <a href={`#/${metric.kind === 'post' ? 'posts' : 'pages'}?status=${metric.status}`}
             key={metric.kind + '-' + metric.status}
             className="min-w-0 rounded-xl border border-zinc-200 bg-white p-4"
             data-dashboard-metric={metric.kind + '-' + metric.status}
@@ -89,9 +90,10 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onApiError }) => {
                 : counts ? formatNumber(counts[metric.kind][metric.status])
                   : <span aria-label={__("No data available")}>—</span>}
             </p>
-          </article>
+          </a>
         ))}
       </div>
+      {counts && <DashboardWidgets counts={counts} />}
       <DashboardWidgetsSection retryVersion={retryVersion} />
     </section>
   );

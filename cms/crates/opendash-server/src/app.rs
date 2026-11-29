@@ -1,8 +1,7 @@
 use axum::{
     Extension, Router,
-    extract::{DefaultBodyLimit, Request},
-    http::header,
-    middleware::{self, Next},
+    extract::DefaultBodyLimit,
+    middleware,
     routing::{delete, get, patch, post, put},
 };
 use opendash_core::builder::MAX_BUILDER_JSON_BYTES;
@@ -33,9 +32,10 @@ use crate::{
         },
         import::{import_dry_run, import_execute},
         media::{
-            media_delete, media_get, media_list, media_original, media_replace, media_thumbnail,
-            media_upload, media_variant as admin_media_variant, media_variants_regenerate,
-            media_variants_status, media_video_upload,
+            media_bulk_delete, media_delete, media_get, media_list, media_metadata_patch,
+            media_original, media_replace, media_thumbnail, media_upload,
+            media_variant as admin_media_variant, media_variants_regenerate, media_variants_status,
+            media_video_upload,
         },
         menu::{
             MAX_MENU_JSON_BYTES, menu_slots_get, menu_slots_put, menus_create, menus_delete,
@@ -126,7 +126,6 @@ pub fn build_router_with_telemetry(
         secret_store.clone(),
         state.recovery.clone(),
     );
-    let recovery_for_mw = state.recovery.clone();
     let trusted_host = state.runtime_config.trusted_host();
     let trusted_origin = state.runtime_config.trusted_origin_normalized();
     let trusted_is_https = state.runtime_config.trusted_origin_is_https();
@@ -734,7 +733,11 @@ pub fn build_router_with_telemetry(
             "/api/admin/media/variants/regenerate",
             post(media_variants_regenerate).layer(DefaultBodyLimit::max(4096)),
         )
-        .route("/api/admin/media/{id}", get(media_get).delete(media_delete))
+        .route("/api/admin/content-types/{type_key}/entries/{id}/duplicate", post(crate::routes::entries::entry_duplicate).layer(DefaultBodyLimit::max(4096)))
+        .route("/api/admin/content-types/{type_key}/trash/empty", post(crate::routes::entries::entry_empty_trash).layer(DefaultBodyLimit::max(4096)))
+        .route("/api/admin/site-context", get(crate::routes::dashboard::site_context_get))
+        .route("/api/admin/media/bulk-delete", post(media_bulk_delete).layer(DefaultBodyLimit::max(16 * 1024)))
+        .route("/api/admin/media/{id}", get(media_get).delete(media_delete).patch(media_metadata_patch).layer(DefaultBodyLimit::max(4096)))
         .route(
             "/api/admin/media/{id}/file",
             get(media_original)
@@ -857,20 +860,10 @@ pub fn build_router_with_telemetry(
         crate::i18n::localize_error_response,
     ))
     .fallback(crate::routes::seo::public_fallback)
-    .layer(middleware::from_fn(move |request: Request, next: Next| {
-        let recovery = recovery_for_mw.clone();
-        let path = request.uri().path().to_string();
-        async move {
-            let mut resp = next.run(request).await;
-            if recovery.is_safe_mode() && !path.starts_with("/api/admin/") {
-                resp.headers_mut().insert(
-                    header::HeaderName::from_static("x-robots-tag"),
-                    header::HeaderValue::from_static("noindex, nofollow"),
-                );
-            }
-            resp
-        }
-    }));
+    .layer(middleware::from_fn_with_state(
+        state.clone(),
+        crate::app_setup::safe_mode_robots,
+    ));
     let router = router_without_telemetry
         .layer(Extension(telemetry_buf))
         .layer(Extension(ThemeStoreRoot(themes_root)));

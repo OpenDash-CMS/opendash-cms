@@ -216,6 +216,20 @@ pub(crate) fn collect_media_recursive(
             continue;
         };
         match spec.field_type {
+            FieldType::Richtext => {
+                if let Some(raw) = val.as_str() {
+                    let (max_in, max_out) = if spec.key == "body" {
+                        (200 * 1024, 200 * 1024)
+                    } else {
+                        (65_536, 32_768)
+                    };
+                    if let Ok(ids) = crate::richtext::extract_richtext_media_ids_with_limits(
+                        raw, max_in, max_out,
+                    ) {
+                        out.image_ids.extend(ids);
+                    }
+                }
+            }
             FieldType::Media => {
                 if let Some(id) = val.as_str()
                     && valid_sha256_media_id(id)
@@ -292,6 +306,20 @@ pub(crate) fn collect_public_media_recursive(
             continue;
         };
         match spec.field_type {
+            FieldType::Richtext => {
+                if let Some(raw) = val.as_str() {
+                    let (max_in, max_out) = if spec.key == "body" {
+                        (200 * 1024, 200 * 1024)
+                    } else {
+                        (65_536, 32_768)
+                    };
+                    if let Ok(ids) = crate::richtext::extract_richtext_media_ids_with_limits(
+                        raw, max_in, max_out,
+                    ) {
+                        out.image_ids.extend(ids);
+                    }
+                }
+            }
             FieldType::Media => {
                 if let Some(id) = val.as_str()
                     && valid_sha256_media_id(id)

@@ -215,25 +215,37 @@ pub(in crate::storage) async fn commit_metadata_patch_inner(
         .map(|(id, _)| *id)
         .collect();
 
-    let final_term_ids: Vec<i64> = match &patch.taxonomy {
-        Some(delta) if plan.hook_modified_terms => {
-            validate_hook_adjusted_terms_in_conn(
-                &mut tx,
-                type_key,
-                entry_id,
-                &row.locale,
-                &delta.key,
-                &plan.candidate_term_ids,
-            )
-            .await?
+    let (final_parent, final_order, hierarchy_changed) =
+        resolve_quick_edit_hierarchy(&mut tx, type_key, entry_id, &row.locale, &effective, patch)
+            .await?;
+    let final_term_ids: Vec<i64> = if !patch.taxonomies.is_empty() {
+        if plan.hook_modified_terms {
+            return Err(ApiError::unprocessable(
+                "metadata_hook_scope_conflict: Multi-taxonomy hook changes require Single Edit.",
+            ));
         }
-        Some(delta) => {
-            let (merged, _) =
-                resolve_taxonomy_delta_in_conn(&mut tx, type_key, entry_id, &row.locale, delta)
-                    .await?;
-            merged
+        resolve_quick_edit_terms(&mut tx, type_key, entry_id, &row.locale, patch).await?
+    } else {
+        match &patch.taxonomy {
+            Some(delta) if plan.hook_modified_terms => {
+                validate_hook_adjusted_terms_in_conn(
+                    &mut tx,
+                    type_key,
+                    entry_id,
+                    &row.locale,
+                    &delta.key,
+                    &plan.candidate_term_ids,
+                )
+                .await?
+            }
+            Some(delta) => {
+                let (merged, _) =
+                    resolve_taxonomy_delta_in_conn(&mut tx, type_key, entry_id, &row.locale, delta)
+                        .await?;
+                merged
+            }
+            None => current_all_terms.iter().copied().collect(),
         }
-        None => current_all_terms.iter().copied().collect(),
     };
     let final_all_terms: std::collections::BTreeSet<i64> = final_term_ids.iter().copied().collect();
 
@@ -256,6 +268,7 @@ pub(in crate::storage) async fn commit_metadata_patch_inner(
         && !published_at_changed
         && !terms_changed
         && !primary_changed
+        && !hierarchy_changed
     {
         return Err(ApiError::unprocessable(
             "metadata_no_change: Không có thay đổi nào so với dữ liệu hiện tại.",
@@ -283,7 +296,7 @@ pub(in crate::storage) async fn commit_metadata_patch_inner(
                     WHEN ? = 'published' THEN COALESCE(published_at, datetime('now'))
                     ELSE published_at
                 END,
-                primary_category_term_id = ?,
+                primary_category_term_id = ?, parent_id = ?, menu_order = ?,
                 version = version + 1,
                 updated_at = datetime('now')
           WHERE content_type_key = ? AND id = ? AND version = ? AND trashed_at IS NULL",
@@ -295,6 +308,8 @@ pub(in crate::storage) async fn commit_metadata_patch_inner(
     .bind(explicit_published_at_utc.as_deref())
     .bind(&final_status)
     .bind(final_primary_category)
+    .bind(final_parent)
+    .bind(final_order)
     .bind(type_key)
     .bind(entry_id)
     .bind(expected_version)

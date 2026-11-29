@@ -266,6 +266,10 @@ export async function requestBlob(url: string, options: ApiRequestOptions): Prom
 }
 
 export async function requestJson<T>(url: string, options: ApiRequestOptions): Promise<T> {
+  return (await requestJsonWithHeaders<T>(url, options)).data;
+}
+
+export async function requestJsonWithHeaders<T>(url: string, options: ApiRequestOptions): Promise<{ data: T; headers: Headers }> {
   const res = await fetch(url, {
     method: options.method ?? 'GET',
     credentials: 'same-origin',
@@ -294,7 +298,7 @@ export async function requestJson<T>(url: string, options: ApiRequestOptions): P
   }
 
   try {
-    return JSON.parse(text) as T;
+    return { data: JSON.parse(text) as T, headers: res.headers };
   } catch {
     throw new ApiClientError(res.status, __("The server response is not valid JSON."));
   }

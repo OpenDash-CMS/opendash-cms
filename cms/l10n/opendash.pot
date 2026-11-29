@@ -22285,3 +22285,247 @@ msgstr ""
 
 msgid "{{field}} is required."
 msgstr ""
+
+#: admin/src/features/dashboard/DashboardWidgets.tsx
+msgid "404 pages (7 days)"
+msgstr ""
+
+#: admin/src/features/content/QuickEditForm.tsx
+msgid "Add taxonomy change"
+msgstr ""
+
+#: admin/src/features/media/MediaDetailsPanel.tsx
+msgid "Alt text"
+msgstr ""
+
+#: admin/src/fields/controls/InlineRichTextEditor.tsx
+msgid "Apply"
+msgstr ""
+
+#: admin/src/fields/controls/InlineRichTextEditor.tsx
+msgid "Bold"
+msgstr ""
+
+#: admin/src/features/editor/EntrySeoPanel.tsx
+msgid "Canonical URL"
+msgstr ""
+
+#: admin/src/features/editor/EntrySeoPanel.tsx
+msgid "Choose social image"
+msgstr ""
+
+#: admin/src/fields/controls/InlineRichTextEditor.tsx
+msgid "Columns"
+msgstr ""
+
+#: admin/src/features/dashboard/DashboardWidgets.tsx
+msgid "Contact submissions (7 days)"
+msgstr ""
+
+#: admin/src/features/media/MediaDetailsPanel.tsx
+msgid "Copy URL"
+msgstr ""
+
+#: admin/src/features/content/EntryExtraActions.tsx
+msgid "Could not complete action."
+msgstr ""
+
+#: admin/src/features/media/MediaDetailsPanel.tsx
+msgid "Could not copy URL."
+msgstr ""
+
+#: admin/src/features/content/EntryExtraActions.tsx
+msgid "Could not duplicate entry."
+msgstr ""
+
+#: admin/src/features/content/EntryExtraActions.tsx
+msgid "Could not empty trash."
+msgstr ""
+
+#: admin/src/fields/controls/InlineRichTextEditor.tsx
+msgid "Could not load media."
+msgstr ""
+
+#: admin/src/api/media.ts
+msgid "Could not save media metadata."
+msgstr ""
+
+#: admin/src/features/media/MediaDetailsPanel.tsx
+msgid "Could not save metadata."
+msgstr ""
+
+#: admin/src/features/media/MediaLibraryPage.tsx
+msgid "Delete selected media permanently?"
+msgstr ""
+
+#: admin/src/features/content/EntryExtraActions.tsx
+msgid "Deleted {{count}} entries; {{skipped}} retained."
+msgstr ""
+
+#: admin/src/features/media/MediaLibraryPage.tsx
+msgid "Deleted {{count}} files; {{blocked}} were retained."
+msgstr ""
+
+#: admin/src/features/content/EntryExtraActions.tsx
+msgid "Duplicate this entry? Immediate content will be publicly visible."
+msgstr ""
+
+#: admin/src/features/content/EntryExtraActions.tsx
+msgid "Empty Trash"
+msgstr ""
+
+#: admin/src/features/content/EntryExtraActions.tsx
+msgid "Entry duplicated."
+msgstr ""
+
+#: admin/src/fields/controls/InlineRichTextEditor.tsx
+msgid "Horizontal rule"
+msgstr ""
+
+#: admin/src/fields/controls/InlineRichTextEditor.tsx
+msgid "Inline code"
+msgstr ""
+
+#: admin/src/fields/controls/InlineRichTextEditor.tsx
+msgid "Insert table"
+msgstr ""
+
+#: admin/src/fields/controls/InlineRichTextEditor.tsx
+msgid "Italic"
+msgstr ""
+
+#: admin/src/fields/controls/InlineRichTextEditor.tsx
+msgid "Link URL"
+msgstr ""
+
+#: admin/src/features/dashboard/DashboardWidgets.tsx
+msgid "New page"
+msgstr ""
+
+#: admin/src/features/dashboard/DashboardWidgets.tsx
+msgid "New post"
+msgstr ""
+
+#: admin/src/features/dashboard/DashboardWidgets.tsx
+msgid "Open Studio"
+msgstr ""
+
+#: admin/src/features/content/QuickEditForm.tsx
+msgid "Parent ID"
+msgstr ""
+
+#: admin/src/features/content/EntryExtraActions.tsx
+msgid "Permanently empty this trash? Protected items will be retained."
+msgstr ""
+
+#: admin/src/features/dashboard/DashboardWidgets.tsx
+msgid "Quick actions"
+msgstr ""
+
+#: admin/src/features/dashboard/DashboardWidgets.tsx
+msgid "Recent entries"
+msgstr ""
+
+#: admin/src/fields/controls/InlineRichTextEditor.tsx
+msgid "Redo"
+msgstr ""
+
+#: admin/src/fields/controls/InlineRichTextEditor.tsx
+msgid "Rows"
+msgstr ""
+
+#: admin/src/features/media/MediaDetailsPanel.tsx
+msgid "Save metadata"
+msgstr ""
+
+#: admin/src/features/media/MediaDetailsPanel.tsx
+msgid "Saved media metadata."
+msgstr ""
+
+#: admin/src/features/media/MediaLibraryPage.tsx
+msgid "Search media"
+msgstr ""
+
+#: admin/src/features/media/MediaLibraryPage.tsx
+msgid "Search media…"
+msgstr ""
+
+#: admin/src/features/editor/EntrySeoPanel.tsx
+msgid "Search result preview"
+msgstr ""
+
+#: admin/src/features/media/MediaLibraryPage.tsx
+msgid "Select {{name}}"
+msgstr ""
+
+#: admin/src/features/media/MediaLibraryPage.tsx
+msgid "Sort"
+msgstr ""
+
+#: admin/src/fields/controls/InlineRichTextEditor.tsx
+msgid "Strikethrough"
+msgstr ""
+
+#: admin/src/fields/controls/InlineRichTextEditor.tsx
+msgid "Table"
+msgstr ""
+
+#: admin/src/features/content/QuickEditForm.tsx
+msgid "Taxonomy changes (optional)"
+msgstr ""
+
+#: admin/src/features/media/MediaDetailsPanel.tsx
+msgid "Technical details"
+msgstr ""
+
+#: admin/src/features/media/MediaDetailsPanel.tsx
+msgid "URL copied."
+msgstr ""
+
+#: admin/src/fields/controls/InlineRichTextEditor.tsx
+msgid "Underline"
+msgstr ""
+
+#: admin/src/features/media/MediaDetailsPanel.tsx
+msgid "Used in"
+msgstr ""
+
+#: admin/src/shell/AdminShell.tsx
+msgid "View site ↗"
+msgstr ""
+
+#: admin/src/fields/controls/InlineRichTextEditor.tsx
+msgid "Words"
+msgstr ""
+
+#: admin/src/features/media/MediaLibraryPage.tsx
+msgid "files"
+msgstr ""
+
+#: admin/src/api/dashboard.ts
+msgid "Could not load site context."
+msgstr ""
+
+#: admin/src/features/media/MediaPicker.tsx
+msgid "Largest"
+msgstr ""
+
+#: admin/src/features/media/MediaDetailsPanel.tsx
+msgid "Metadata changed. Your draft is retained; review it before saving again."
+msgstr ""
+
+#: admin/src/features/media/MediaPicker.tsx
+msgid "Newest"
+msgstr ""
+
+#: admin/src/features/media/MediaPicker.tsx
+msgid "Oldest"
+msgstr ""
+
+#: admin/src/features/content/QuickEditForm.tsx
+msgid "Replace the staged taxonomy selections? Unselected terms in those taxonomies will be removed."
+msgstr ""
+
+#: admin/src/features/media/MediaPicker.tsx
+msgid "Sort media"
+msgstr ""

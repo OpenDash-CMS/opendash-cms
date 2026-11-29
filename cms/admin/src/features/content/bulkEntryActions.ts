@@ -74,13 +74,14 @@ export function captureBulkRows(rows: EntryTableRow[]): BulkCapturedRow[] {
 /** Validates current-page selection bounds (1..=100) and single-locale scope. */
 export function validateBulkSelection(
   rows: EntryTableRow[],
+  allowMultipleLocales = false,
 ): { ok: true; locale: string } | { ok: false; message: string } {
   if (!rows.length) {
     return { ok: false, message: __("Select at least one item on the current page first.") };
   }
   const bounded = rows.slice(0, MAX_BULK_ITEMS);
   const locales = new Set(bounded.map(row => row.locale ?? ''));
-  if (locales.size > 1) {
+  if (locales.size > 1 && !allowMultipleLocales) {
     return { ok: false, message: __("Selected entries span multiple languages. Filter by a single language or select rows from one language before running a bulk action.") };
   }
   return { ok: true, locale: bounded[0]?.locale ?? '' };

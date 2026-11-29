@@ -14,8 +14,8 @@ pub async fn dashboard_get(
     headers: HeaderMap,
 ) -> ApiResult<Response> {
     // Editors intentionally see the same built-in entries as Admins per ADR-0004.
-    require_session(&headers, &db).await?;
-    let counts = dashboard::get_counts(&db).await?;
+    let actor = require_session(&headers, &db).await?;
+    let counts = dashboard::get_dashboard(&db, actor.user.role == crate::auth::Role::Admin).await?;
     Ok(([(header::CACHE_CONTROL, "no-store")], Json(counts)).into_response())
 }
 
@@ -29,6 +29,20 @@ pub async fn dashboard_widgets_get(
     Ok((
         [(header::CACHE_CONTROL, "no-store")],
         Json(serde_json::json!({ "items": items })),
+    )
+        .into_response())
+}
+
+/// Session-readable site presentation context; general settings remain Admin-only.
+pub async fn site_context_get(
+    State(db): State<SqlitePool>,
+    headers: HeaderMap,
+) -> ApiResult<Response> {
+    require_session(&headers, &db).await?;
+    let settings = crate::storage::settings::get_general(&db).await?;
+    Ok((
+        [(header::CACHE_CONTROL, "private, no-store")],
+        Json(serde_json::json!({"site_title": settings.site_title, "timezone": settings.timezone})),
     )
         .into_response())
 }

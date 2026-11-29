@@ -182,12 +182,13 @@ export const MediaVariantsRegenerateCard: React.FC<MediaVariantsRegenerateCardPr
   const trackedActiveRunId = activeRunId ?? status?.active_run_id ?? null;
 
   return (
-    <section
+    <details open={running || (status?.pending_images ?? 0) > 0}
       className={compact
         ? 'rounded-xl border border-zinc-200 bg-white p-3.5 space-y-3'
         : 'rounded-xl border border-zinc-200 bg-white p-4 space-y-3'}
       aria-label={__("Responsive image variant regeneration")}
     >
+      <summary>{__("Responsive image variants")}</summary>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h3 className="text-sm font-semibold text-zinc-950">{__("Responsive image variants")}</h3>
@@ -253,6 +254,6 @@ export const MediaVariantsRegenerateCard: React.FC<MediaVariantsRegenerateCardPr
       )}
       {notice && <AdminAlert tone="success">{notice}</AdminAlert>}
       {error && <AdminAlert tone="error">{error}</AdminAlert>}
-    </section>
+    </details>
   );
 };

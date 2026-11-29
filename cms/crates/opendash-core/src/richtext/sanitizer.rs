@@ -102,6 +102,11 @@ pub(super) fn is_plain_break_tag(tag: &str) -> bool {
             | "h5"
             | "h6"
             | "hr"
+            | "table"
+            | "tr"
+            | "th"
+            | "td"
+            | "pre"
     )
 }
 
@@ -122,6 +127,20 @@ pub(super) fn push_escaped_text(out: &mut String, text: &str) {
 pub(super) fn allowlist_open_tag(tag: &str) -> Option<&'static str> {
     match tag {
         "p" => Some("p"),
+        "h2" => Some("h2"),
+        "h3" => Some("h3"),
+        "h4" => Some("h4"),
+        "s" => Some("s"),
+        "del" => Some("del"),
+        "code" => Some("code"),
+        "pre" => Some("pre"),
+        "table" => Some("table"),
+        "thead" => Some("thead"),
+        "tbody" => Some("tbody"),
+        "tr" => Some("tr"),
+        "th" => Some("th"),
+        "td" => Some("td"),
+
         "strong" => Some("strong"),
         "b" => Some("b"),
         "em" => Some("em"),

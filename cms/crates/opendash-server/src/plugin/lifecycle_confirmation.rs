@@ -124,6 +124,20 @@ pub struct NewPendingConfirmation {
 }
 
 impl LifecycleConfirmationStore {
+    /// Conservative bulk-purge guard. Poisoned stores block deletion.
+    pub fn has_pending_entry(&self, type_key: &str, entry_id: i64) -> bool {
+        self.entries
+            .lock()
+            .map(|entries| {
+                entries.values().any(|item| {
+                    item.command.type_key == type_key
+                        && item.command.entry_id == entry_id
+                        && Instant::now() < item.expires_at_instant
+                })
+            })
+            .unwrap_or(true)
+    }
+
     pub fn new() -> Self {
         Self::default()
     }
@@ -292,6 +306,33 @@ mod tests {
             title: "Target Post".into(),
             slug: "target-post".into(),
         }
+    }
+
+    #[test]
+    fn pending_entry_blocks_bulk_purge_only_until_consumed() {
+        let store = LifecycleConfirmationStore::new();
+        assert!(!store.has_pending_entry("post", 42));
+        let first = store
+            .insert(0, sample_input(1, "sess-a", "plug", "purge_it", 0))
+            .unwrap();
+        assert!(store.has_pending_entry("post", 42));
+        assert!(!store.has_pending_entry("page", 42));
+        assert!(!store.has_pending_entry("post", 43));
+        assert!(
+            store
+                .consume(
+                    &first.confirmation_id,
+                    "site-1",
+                    "sess-a",
+                    1,
+                    "plug",
+                    "purge_it",
+                    0
+                )
+                .unwrap()
+                .is_some()
+        );
+        assert!(!store.has_pending_entry("post", 42));
     }
 
     #[test]

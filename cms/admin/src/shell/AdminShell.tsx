@@ -1,3 +1,4 @@
+import { getSiteContext as getGeneralSettings } from '../api/dashboard.ts';
 import React, { useEffect, useState } from 'react';
 import { useI18n } from '../i18n/index.tsx';
 import type { AuthUser } from '../types.ts';
@@ -222,9 +223,11 @@ export const AdminShell: React.FC<AdminShellProps> = ({
     search: __("Search index"),
     install: __("Install"), profile: __("My profile"),
   };
+  const [siteTitle, setSiteTitle] = useState('OpenDash');
+  useEffect(() => { let active = true; if (user) void getGeneralSettings().then(settings => { if (active) setSiteTitle(settings.site_title); }).catch(() => {}); return () => { active = false; }; }, [user?.id]);
   const pageTitle = routeForbidden
     ? __("403 Access denied")
-    : activeChild?.label ?? (route.sub === 'edit' ? _x("Edit", "shell.edit") : subLabels[route.sub]) ?? activeParent?.label ?? _x("Dashboard", "shell.dashboard");
+    : activeChild?.label ?? (route.sub === 'edit' ? `${activeParent?.label ?? ''} · ${_x("Edit", "shell.edit")} #${route.entryId ?? ''}` : subLabels[route.sub]) ?? activeParent?.label ?? _x("Dashboard", "shell.dashboard");
   const documentSection = user ? pageTitle : __("Admin sign in");
   useEffect(() => { setSection(documentSection); }, [documentSection, setSection]);
   const breadcrumbParts = [
@@ -291,13 +294,13 @@ export const AdminShell: React.FC<AdminShellProps> = ({
       <div className={user && !isStudioView ? 'od-layout' : 'hidden'} data-testid="admin-layout" aria-hidden={!user || isStudioView}>
         {mobileOpen && <button type="button" className="od-drawer-overlay" aria-label={__("Close menu")} onClick={() => setMobileOpen(false)} />}
         <aside id="admin-navigation" className={'od-sidebar ' + (mobileOpen ? 'od-sidebar-open' : '')} aria-label={__("Admin navigation")}>
-          <div className="od-brand flex items-center gap-2.5 px-4 py-3.5">
+          <a href="#/dashboard" className="od-brand flex items-center gap-2.5 px-4 py-3.5">
             <div className="od-logo" aria-hidden="true">O</div>
             <div className="min-w-0">
-              <div className="text-sm font-bold tracking-tight text-zinc-950">OpenDash</div>
+              <div className="text-sm font-bold tracking-tight text-zinc-950">{siteTitle}</div>
               <div className="text-[11px] text-zinc-500">{__("Content Management")}</div>
             </div>
-          </div>
+          </a>
           <nav className="od-nav overflow-y-auto px-2.5 py-3" aria-label={__("Admin sections")}>
             <div className="flex flex-col gap-0.5">
               {menuGroups.map(group => <div key={group.id} className="od-nav-group" data-nav-group={group.id}>
@@ -436,7 +439,7 @@ export const AdminShell: React.FC<AdminShellProps> = ({
                 <p className="text-[11px] font-medium text-zinc-500" data-testid="breadcrumb">
                   {breadcrumb}
                 </p>
-                <h1 className="truncate text-lg font-semibold tracking-tight text-zinc-950">{pageTitle}</h1>
+                <h1 className="truncate text-lg font-semibold tracking-tight text-zinc-950">{pageTitle}</h1><a href="/" target="_blank" rel="noopener noreferrer" className="shrink-0 text-sm">{__("View site ↗")}</a>
               </div>
             </div>
             <div className="od-topbar-actions flex flex-wrap items-center gap-2.5">

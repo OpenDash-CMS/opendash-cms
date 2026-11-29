@@ -1,9 +1,10 @@
+import { ApiClientError } from '../../api/client.ts';
 import { formatNumber } from '../../i18n/format.ts';
 import { validateImageUpload } from './library/fileValidation.ts';
 import { formatMediaBytes } from './library/format.ts';
 import { __, useI18n } from '../../i18n/index.tsx';
 import React, { useEffect, useRef, useState } from 'react';
-import { listMedia, mediaThumbnailUrl, uploadMedia, uploadVideo, MediaAsset, MediaKind } from '../../api/media.ts';
+import { searchMedia, mediaThumbnailUrl, uploadMedia, uploadVideo, MediaAsset, MediaKind } from '../../api/media.ts';
 import { AdminAlert, AdminButton } from '../../components/AdminPrimitives.tsx';
 import { UploadFileButton } from '../../components/UploadFileButton.tsx';
 
@@ -33,6 +34,11 @@ export const MediaPicker: React.FC<MediaPickerProps> = ({
   const [filter, setFilter] = useState<'all' | MediaKind>(acceptKind === 'any' ? 'all' : acceptKind);
   const [offset, setOffset] = useState(0);
   const [search, setSearch] = useState('');
+  const [query, setQuery] = useState('');
+  const [sort, setSort] = useState('newest');
+  const [total, setTotal] = useState(0);
+  const [refreshVersion, setRefreshVersion] = useState(0);
+  useEffect(() => { const timer = window.setTimeout(() => { setQuery(search.trim()); setOffset(0); }, 250); return () => window.clearTimeout(timer); }, [search]);
   const [busy, setBusy] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -52,8 +58,8 @@ export const MediaPicker: React.FC<MediaPickerProps> = ({
   useEffect(() => {
     let active = true;
     setLoading(true);
-    listMedia(PAGE_SIZE, offset, queryKind)
-      .then(list => { if (active) setAssets(list); })
+    searchMedia(PAGE_SIZE, offset, queryKind, query, sort)
+      .then(result => { if (active) { setAssets(result.items); setTotal(result.total); } })
       .catch(cause => {
         if (active) {
           setError(cause instanceof Error ? cause.message : __("Could not load the library."));
@@ -62,21 +68,11 @@ export const MediaPicker: React.FC<MediaPickerProps> = ({
       })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
-  }, [offset, queryKind]);
+  }, [offset, queryKind, query, sort, refreshVersion]);
 
-  const refresh = async () => {
-    try {
-      const list = await listMedia(PAGE_SIZE, offset, queryKind);
-      setAssets(list);
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : __("Could not load the library."));
-      onError(cause, __("Could not load the media library."));
-    }
-  };
+  const refresh = () => setRefreshVersion(previous => previous + 1);
 
-  const upload = async (event: React.ChangeEvent<HTMLInputElement>) => {
-    const files = Array.from(event.target.files ?? []);
-    event.target.value = '';
+  const uploadFiles = async (files: File[]) => {
     if (!csrfToken || files.length === 0 || busy) return;
     setBusy(true);
     setError('');
@@ -84,6 +80,7 @@ export const MediaPicker: React.FC<MediaPickerProps> = ({
     const uploaded: MediaAsset[] = [];
     try {
       for (const file of files) {
+        try {
         const isVideo = file.type === 'video/mp4' || file.name.toLowerCase().endsWith('.mp4');
         if (isVideo) {
           if (!acceptsVideo) throw new Error(__("This field accepts images only."));
@@ -107,11 +104,11 @@ export const MediaPicker: React.FC<MediaPickerProps> = ({
           await validateImageUpload(file);
           uploaded.push(await uploadMedia(file, csrfToken));
         }
+        } catch (cause) { setError(cause instanceof Error ? cause.message : __('Upload failed.')); onError(cause, __('Could not upload media.')); if (cause instanceof ApiClientError && cause.status === 401) break; }
       }
       setOffset(0);
       if (acceptKind === 'any') setFilter('all');
-      const refreshed = await listMedia(PAGE_SIZE, 0, acceptKind === 'any' ? undefined : queryKind);
-      setAssets(refreshed);
+      refresh();
       setNotice(__("Uploaded {{value1}} media files.", { value1: uploaded.length }));
       if (mode === 'image' && uploaded.length === 1) setPicked([uploaded[0].id]);
       if (mode === 'gallery') {
@@ -125,6 +122,8 @@ export const MediaPicker: React.FC<MediaPickerProps> = ({
       setBusy(false);
     }
   };
+
+  const upload = (event: React.ChangeEvent<HTMLInputElement>) => { const files = Array.from(event.target.files ?? []); event.target.value = ''; void uploadFiles(files); };
 
   const toggle = (id: string) => {
     if (mode === 'browse') return;
@@ -159,15 +158,14 @@ export const MediaPicker: React.FC<MediaPickerProps> = ({
     }
   };
 
-  const filtered = assets.filter(asset =>
-    asset.filename.toLocaleLowerCase().includes(search.trim().toLocaleLowerCase())
-    || asset.id.includes(search.trim().toLowerCase()),
-  );
+  const filtered = assets;
 
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/55 p-3 sm:p-6"
       role="presentation"
+      onDragOver={event => event.preventDefault()}
+      onDrop={event => { event.preventDefault(); if (!busy) void uploadFiles(Array.from(event.dataTransfer.files)); }}
       onMouseDown={event => {
         if (event.target === event.currentTarget && !busy) onClose();
       }}
@@ -243,6 +241,7 @@ export const MediaPicker: React.FC<MediaPickerProps> = ({
           {error && <AdminAlert tone="error">{error}</AdminAlert>}
           {notice && <AdminAlert tone="success">{notice}</AdminAlert>}
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4" role="list" aria-label={__("Media in the library")}>
+            <label>{__('Sort')} <select aria-label={__('Sort media')} value={sort} onChange={event => { setSort(event.target.value); setOffset(0); }}><option value="newest">{__('Newest')}</option><option value="oldest">{__('Oldest')}</option><option value="largest">{__('Largest')}</option><option value="name">{__('Name')}</option></select></label>
             {filtered.map(asset => {
               const selected = picked.includes(asset.id);
               return (
@@ -303,7 +302,7 @@ export const MediaPicker: React.FC<MediaPickerProps> = ({
             <span className="px-1 text-xs font-medium text-zinc-600">
               {__("Page {{page}}", { page: offset / PAGE_SIZE + 1 })}
             </span>
-            <AdminButton variant="secondary" size="sm" disabled={busy || loading || assets.length < PAGE_SIZE} onClick={() => setOffset(previous => previous + PAGE_SIZE)}>
+            <AdminButton variant="secondary" size="sm" disabled={busy || loading || offset + assets.length >= total} onClick={() => setOffset(previous => previous + PAGE_SIZE)}>
               {__("Next")}
             </AdminButton>
             <AdminButton variant="secondary" size="sm" disabled={busy || loading} onClick={refresh}>

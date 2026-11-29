@@ -1,0 +1,3 @@
+ALTER TABLE media_assets ADD COLUMN title TEXT NOT NULL DEFAULT '';
+ALTER TABLE media_assets ADD COLUMN alt_text TEXT NOT NULL DEFAULT '';
+ALTER TABLE media_assets ADD COLUMN metadata_version INTEGER NOT NULL DEFAULT 1;

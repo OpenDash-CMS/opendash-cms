@@ -1,5 +1,5 @@
 import { __, _x } from '../i18n/index.tsx';
-import { ApiClientError, requestJson } from './client.ts';
+import { ApiClientError, requestJson, requestJsonWithHeaders } from './client.ts';
 
 export type MediaKind = 'image' | 'video';
 export type MediaVariantSpec = 'thumbnail' | 'medium' | 'large' | 'full';
@@ -19,6 +19,9 @@ export interface MediaAsset {
   content_sha256: string;
   kind: MediaKind;
   filename: string;
+  title: string;
+  alt_text: string;
+  metadata_version: number;
   mime_type: 'image/jpeg' | 'image/png' | 'image/webp' | 'video/mp4';
   extension: 'jpg' | 'png' | 'webp' | 'mp4';
   byte_size: number;
@@ -42,6 +45,7 @@ export interface MediaAssetDetails extends MediaAsset {
   webp_srcset: string | null;
   fallback_srcset: string | null;
   etag: string;
+  pins: { source_kind: string; entity_id: string; label: string; admin_hash: string }[];
 }
 
 export interface MediaVariantsStatus {
@@ -254,4 +258,17 @@ export function uploadVideo(file: File, csrfToken: string): Promise<MediaAsset> 
     defaultErrorMessage: __("Could not upload the MP4 video."),
     oversizeErrorMessage: _x("The video exceeds 100 MiB.", "api.media"),
   });
+}
+
+export async function searchMedia(limit: number, offset: number, kind: MediaKind | undefined, q: string, sort = 'newest') {
+  const params = new URLSearchParams({ limit: String(limit), offset: String(offset), q, sort });
+  if (kind) params.set('kind', kind);
+  const result = await requestJsonWithHeaders<MediaAsset[]>(`/api/admin/media?${params}`, { defaultErrorMessage: __('Could not load the media library.') });
+  return { items: result.data, total: Number(result.headers.get('X-Total-Count') ?? result.data.length) };
+}
+export function updateMediaMetadata(asset: MediaAsset, title: string, alt_text: string, csrfToken: string) {
+  return requestJson<MediaAsset>(`/api/admin/media/${asset.id}`, { method: 'PATCH', csrfToken, contentType: 'application/json', ifMatch: `"mv${asset.metadata_version}"`, body: JSON.stringify({ title, alt_text }), defaultErrorMessage: __('Could not save media metadata.') });
+}
+export function bulkDeleteMedia(items: MediaAsset[], csrfToken: string) {
+  return requestJson<{ deleted: string[]; pinned: { id: string }[]; conflicts: string[]; errors: string[] }>('/api/admin/media/bulk-delete', { method: 'POST', csrfToken, contentType: 'application/json', body: JSON.stringify({ items: items.map(item => ({ id: item.id, expected_generation: item.generation, expected_version: item.version })) }), defaultErrorMessage: __('Could not delete media.') });
 }

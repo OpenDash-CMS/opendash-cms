@@ -9,6 +9,10 @@ export interface PublicationCounts {
 export interface DashboardCounts {
   post: PublicationCounts;
   page: PublicationCounts;
+  cpt_counts: Record<string, PublicationCounts>;
+  recent_entries: { id: number; content_type_key: string; title: string; publication_status: string; locale: string; updated_at: string }[];
+  recent_contact_count: number | null;
+  recent_404_count: number | null;
 }
 
 export function getDashboard(signal?: AbortSignal): Promise<DashboardCounts> {
@@ -37,4 +41,8 @@ export function getDashboardWidgets(
     signal,
     defaultErrorMessage: __('Could not load plugin widgets.'),
   });
+}
+
+export function getSiteContext(signal?: AbortSignal): Promise<{ site_title: string; timezone: string }> {
+  return requestJson('/api/admin/site-context', { signal, defaultErrorMessage: __('Could not load site context.') });
 }

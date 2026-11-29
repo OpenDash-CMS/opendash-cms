@@ -17,6 +17,7 @@ pub fn sanitize_entry_body_richtext(raw: &str) -> Result<String, &'static str> {
 pub fn render_entry_body_fragment(
     values: &BTreeMap<String, Value>,
     effective_schema: &EffectiveContentSchema,
+    is_preview: bool,
 ) -> Option<String> {
     use opendash_core::field_schema::FieldType;
 
@@ -36,5 +37,12 @@ pub fn render_entry_body_fragment(
     }
     sanitize_entry_body_richtext(raw)
         .ok()
+        .map(|clean| {
+            if is_preview {
+                clean.replace("src=\"/media/", "src=\"/api/admin/media/")
+            } else {
+                clean
+            }
+        })
         .filter(|clean| !clean.trim().is_empty())
 }

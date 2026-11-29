@@ -250,8 +250,15 @@ pub fn sanitize_richtext_with_limits(
                 continue;
             }
 
-            if tag_name == "br" {
-                out.push_str("<br>");
+            if tag_name == "img" {
+                if let Some(html) = super::media::sanitize_image(&attrs) {
+                    out.push_str(&html);
+                }
+                continue;
+            }
+
+            if matches!(tag_name.as_str(), "br" | "hr") {
+                out.push_str(if tag_name == "br" { "<br>" } else { "<hr>" });
                 continue;
             }
 

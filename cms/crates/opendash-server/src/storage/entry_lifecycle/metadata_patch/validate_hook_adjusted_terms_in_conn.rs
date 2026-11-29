@@ -212,23 +212,28 @@ pub(in crate::storage) async fn prepare_metadata_patch_inner(
         None => None,
     };
 
-    let candidate_term_ids = match &patch.taxonomy {
-        Some(delta) => {
-            let (merged, _) =
-                resolve_taxonomy_delta_in_conn(&mut tx, type_key, entry_id, &row.locale, delta)
-                    .await?;
-            merged
-        }
-        None => {
-            sqlx::query_scalar(
-                "SELECT term_id FROM entry_terms WHERE entry_id = ? ORDER BY term_id ASC",
-            )
-            .bind(entry_id)
-            .fetch_all(&mut *tx)
-            .await?
+    let candidate_term_ids = if !patch.taxonomies.is_empty() {
+        resolve_quick_edit_terms(&mut tx, type_key, entry_id, &row.locale, patch).await?
+    } else {
+        match &patch.taxonomy {
+            Some(delta) => {
+                let (merged, _) =
+                    resolve_taxonomy_delta_in_conn(&mut tx, type_key, entry_id, &row.locale, delta)
+                        .await?;
+                merged
+            }
+            None => {
+                sqlx::query_scalar(
+                    "SELECT term_id FROM entry_terms WHERE entry_id = ? ORDER BY term_id ASC",
+                )
+                .bind(entry_id)
+                .fetch_all(&mut *tx)
+                .await?
+            }
         }
     };
-
+    resolve_quick_edit_hierarchy(&mut tx, type_key, entry_id, &row.locale, &effective, patch)
+        .await?;
     let candidate_values: BTreeMap<String, Value> = serde_json::from_str(&row.values_json)
         .map_err(|_| ApiError::internal("Dữ liệu custom fields không hợp lệ."))?;
     tx.commit().await?;

@@ -170,6 +170,9 @@ export interface MetadataPatch {
   publication_status?: 'draft' | 'published';
   published_at?: PublishedAtPatch;
   taxonomy?: MetadataTaxonomyPatch;
+  taxonomies?: MetadataTaxonomyPatch[];
+  parent_id?: number | null;
+  menu_order?: number;
 }
 
 export interface MetadataPatchResponse extends EntryTableRow {

@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { ApiClientError } from '../../api/client.ts';
 import { ConfirmDialog } from '../../components/ConfirmDialog.tsx';
 import {
-  deleteMedia,
+  deleteMedia, updateMediaMetadata,
   formatMediaIfMatch,
   getMedia,
   MediaDeleteConflictError,
@@ -42,6 +42,10 @@ export const MediaDetailsPanel: React.FC<MediaDetailsPanelProps> = ({
   const [details, setDetails] = useState<MediaAssetDetails | null>(null);
   const [loadingDetails, setLoadingDetails] = useState(true);
   const [detailsError, setDetailsError] = useState('');
+  const [title, setTitle] = useState('');
+  const [alt, setAlt] = useState('');
+  const [metadataBusy, setMetadataBusy] = useState(false);
+  const [metadataNotice, setMetadataNotice] = useState('');
   const [replacing, setReplacing] = useState(false);
   const [replaceError, setReplaceError] = useState('');
   const [deleting, setDeleting] = useState(false);
@@ -59,7 +63,7 @@ export const MediaDetailsPanel: React.FC<MediaDetailsPanelProps> = ({
     setDeleteDiagnostics(null);
     getMedia(selected.id)
       .then(loaded => {
-        if (active) setDetails(loaded);
+        if (active) { setDetails(loaded); setTitle(loaded.title); setAlt(loaded.alt_text); setMetadataNotice(''); }
       })
       .catch(cause => {
         if (!active) return;
@@ -78,7 +82,7 @@ export const MediaDetailsPanel: React.FC<MediaDetailsPanelProps> = ({
   const currentEtag = details && details.id === selected.id
     ? details.etag
     : formatMediaIfMatch(active.generation, active.version);
-  const actionDisabled = busy || replacing || deleting;
+  const actionDisabled = busy || replacing || deleting || metadataBusy;
 
   const handleReplaceSelect = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.currentTarget.files?.[0];
@@ -176,7 +180,14 @@ export const MediaDetailsPanel: React.FC<MediaDetailsPanelProps> = ({
           />
         )}
       </div>
-      <dl>
+      <div className="space-y-2"><label>{__('Title')}<input value={title} maxLength={200} disabled={actionDisabled} onChange={event => setTitle(event.target.value)} /></label><label>{__('Alt text')}<textarea value={alt} maxLength={300} disabled={actionDisabled} onChange={event => setAlt(event.target.value)} /></label><button type="button" className="od-media-primary mr-2" disabled={!csrfToken || actionDisabled || loadingDetails} onClick={async () => {
+        if (!csrfToken) return; setMetadataBusy(true); setMetadataNotice('');
+        try { const updated = await updateMediaMetadata(active, title, alt, csrfToken); setDetails(previous => previous ? { ...previous, ...updated } : previous); setMetadataNotice(__('Saved media metadata.')); onRefreshRequested(); }
+        catch (cause) { if (cause instanceof ApiClientError && cause.status === 412) { try { const fresh = await getMedia(active.id); setDetails(fresh); setMetadataNotice(__('Metadata changed. Your draft is retained; review it before saving again.')); } catch (reloadError) { onApiError(reloadError, __('Could not load media details.')); } } else { setMetadataNotice(cause instanceof Error ? cause.message : __('Could not save metadata.')); onApiError(cause, __('Could not save metadata.')); } }
+        finally { setMetadataBusy(false); }
+      }}>{__('Save metadata')}</button>{metadataNotice && <p role="status">{metadataNotice}</p>}<button type="button" className="od-media-secondary" onClick={() => { void navigator.clipboard.writeText(`${location.origin}/media/${active.id}/file`).then(() => setMetadataNotice(__('URL copied.'))).catch(() => setMetadataNotice(__('Could not copy URL.'))); }}>{__('Copy URL')}</button></div>
+      {details && details.pins?.length > 0 && <section><h4>{__('Used in')}</h4><ul>{details.pins.map((pin, index) => <li key={`${pin.source_kind}:${pin.entity_id}:${index}`}><a href={pin.admin_hash}>{pin.label || pin.entity_id}</a> <small>{pin.source_kind}</small></li>)}</ul></section>}
+      <details><summary>{__('Technical details')}</summary><dl>
         <dt>{__("Filename")}</dt><dd className="od-media-break">{active.filename}</dd>
         <dt>{__("Format")}</dt><dd>{active.extension.toUpperCase()} · {active.mime_type}</dd>
         <dt>{__("Dimensions")}</dt><dd>{active.width} × {active.height} px</dd>
@@ -194,13 +205,13 @@ export const MediaDetailsPanel: React.FC<MediaDetailsPanelProps> = ({
             <dt>{__("Updated")}</dt><dd>{formatMediaDate(active.updated_at)}</dd>
           </>
         )}
-      </dl>
+      </dl></details>
       <a href={originalHref} target="_blank" rel="noopener noreferrer" className="od-media-original-link">
         {__("Open original file in a new tab")}
       </a>
 
       {active.kind === 'image' && (
-        <section className="od-media-variants" aria-label={__("Responsive variants")}>
+        <details className="od-media-variants"><summary>{__("Responsive variants")}</summary>
           <div className="od-media-variants-head">
             <h4>{__("Responsive variants")}</h4>
             <span className={`od-media-badge ${active.variants_ready_version >= active.version ? 'od-media-badge-ready' : ''}`}>
@@ -244,7 +255,7 @@ export const MediaDetailsPanel: React.FC<MediaDetailsPanelProps> = ({
               )}
             </details>
           )}
-        </section>
+        </details>
       )}
 
       {isAdmin && (

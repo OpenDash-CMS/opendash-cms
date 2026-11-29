@@ -1,6 +1,11 @@
 use super::*;
 
 impl PluginManager {
+    pub fn has_pending_lifecycle_entry(&self, type_key: &str, entry_id: i64) -> bool {
+        self.confirmation_store
+            .has_pending_entry(type_key, entry_id)
+    }
+
     /// Resolves a host-owned single-use lifecycle confirmation (`confirm` or `cancel`)
     /// without ever re-invoking guest Wasm or accepting replacement targets.
     #[allow(clippy::too_many_arguments)]

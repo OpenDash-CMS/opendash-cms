@@ -201,7 +201,23 @@ pub fn hydrate_field_value_with_richtext(
             if text.trim().is_empty() {
                 return Ok(Value::String(String::new()));
             }
-            let clean = sanitize_richtext(text)?;
+            let clean = if spec.key == "body"
+                && key_prefix.is_none()
+                && matches!(visibility, HydrationVisibility::ContentPublic { .. })
+            {
+                opendash_core::richtext::sanitize_richtext_with_limits(
+                    text,
+                    200 * 1024,
+                    200 * 1024,
+                )?
+            } else {
+                sanitize_richtext(text)?
+            };
+            let clean = if ctx.is_preview {
+                clean.replace("src=\"/media/", "src=\"/api/admin/media/")
+            } else {
+                clean
+            };
             if clean.is_empty() {
                 return Ok(Value::String(String::new()));
             }
@@ -404,3 +420,6 @@ pub fn hydrate_field_values_with_richtext(
 #[cfg(test)]
 #[path = "../field_hydrate_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+mod package2_tests;

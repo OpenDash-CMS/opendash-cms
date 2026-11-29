@@ -11,7 +11,7 @@ use crate::{
 
 pub async fn find(db: &SqlitePool, id: &str) -> ApiResult<Option<MediaAsset>> {
     Ok(sqlx::query_as::<_, MediaAsset>(
-        "SELECT id, COALESCE(content_sha256, id) AS content_sha256, kind, filename, mime_type,
+        "SELECT id, COALESCE(content_sha256, id) AS content_sha256, kind, filename, title, alt_text, metadata_version, mime_type,
                 extension, byte_size, width, height, thumb_width, thumb_height, duration_ms,
                 video_codec, audio_codec, lifecycle_state, generation, version,
                 variants_ready_version, created_at, COALESCE(updated_at, created_at) AS updated_at
@@ -25,7 +25,7 @@ pub async fn find(db: &SqlitePool, id: &str) -> ApiResult<Option<MediaAsset>> {
 #[allow(dead_code)]
 pub async fn find_any_state(db: &SqlitePool, id: &str) -> ApiResult<Option<MediaAsset>> {
     Ok(sqlx::query_as::<_, MediaAsset>(
-        "SELECT id, COALESCE(content_sha256, id) AS content_sha256, kind, filename, mime_type,
+        "SELECT id, COALESCE(content_sha256, id) AS content_sha256, kind, filename, title, alt_text, metadata_version, mime_type,
                 extension, byte_size, width, height, thumb_width, thumb_height, duration_ms,
                 video_codec, audio_codec, lifecycle_state, generation, version,
                 variants_ready_version, created_at, COALESCE(updated_at, created_at) AS updated_at
@@ -49,7 +49,7 @@ pub async fn list_filtered(
 ) -> ApiResult<Vec<MediaAsset>> {
     if let Some(kind) = kind {
         Ok(sqlx::query_as::<_, MediaAsset>(
-            "SELECT id, COALESCE(content_sha256, id) AS content_sha256, kind, filename, mime_type,
+            "SELECT id, COALESCE(content_sha256, id) AS content_sha256, kind, filename, title, alt_text, metadata_version, mime_type,
                     extension, byte_size, width, height, thumb_width, thumb_height, duration_ms,
                     video_codec, audio_codec, lifecycle_state, generation, version,
                     variants_ready_version, created_at, COALESCE(updated_at, created_at) AS updated_at
@@ -64,7 +64,7 @@ pub async fn list_filtered(
         .await?)
     } else {
         Ok(sqlx::query_as::<_, MediaAsset>(
-            "SELECT id, COALESCE(content_sha256, id) AS content_sha256, kind, filename, mime_type,
+            "SELECT id, COALESCE(content_sha256, id) AS content_sha256, kind, filename, title, alt_text, metadata_version, mime_type,
                     extension, byte_size, width, height, thumb_width, thumb_height, duration_ms,
                     video_codec, audio_codec, lifecycle_state, generation, version,
                     variants_ready_version, created_at, COALESCE(updated_at, created_at) AS updated_at
@@ -182,7 +182,7 @@ pub async fn allocate_or_save_with_variants(
     let mut tx = db.begin_with("BEGIN IMMEDIATE").await?;
 
     if let Some(existing) = sqlx::query_as::<_, MediaAsset>(
-        "SELECT id, COALESCE(content_sha256, id) AS content_sha256, kind, filename, mime_type,
+        "SELECT id, COALESCE(content_sha256, id) AS content_sha256, kind, filename, title, alt_text, metadata_version, mime_type,
                 extension, byte_size, width, height, thumb_width, thumb_height, duration_ms,
                 video_codec, audio_codec, lifecycle_state, generation, version,
                 variants_ready_version, created_at, COALESCE(updated_at, created_at) AS updated_at

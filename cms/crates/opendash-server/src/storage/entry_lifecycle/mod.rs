@@ -11,3 +11,9 @@ pub use validation_and_fences::*;
 #[cfg(test)]
 #[path = "tests/tests/mod.rs"]
 mod tests;
+
+mod empty_trash;
+pub use empty_trash::*;
+
+mod quick_edit;
+use quick_edit::*;

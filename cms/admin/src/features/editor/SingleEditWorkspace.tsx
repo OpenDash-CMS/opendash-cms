@@ -1,3 +1,4 @@
+import { EntrySaveBar } from './EntrySaveBar.tsx';
 import { useAdminConfirm } from '../../components/AdminConfirmProvider.tsx';
 import { __, useI18n } from '../../i18n/index.tsx';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -1035,12 +1036,11 @@ export const SingleEditWorkspace: React.FC<SingleEditWorkspaceProps> = ({
     }
   };
 
-  const entryBuilderHash = entryId !== null
-    ? `#/studio/entry/${encodeURIComponent(typeKey)}/${entryId}`
-    : '';
+  const entryBuilderHash = entryId !== null ? `#/studio/entry/${encodeURIComponent(typeKey)}/${entryId}` : '';
 
   return (
     <div className="space-y-3">
+      <EntrySaveBar saving={saving} dirty={dirty} onSave={() => void handleSave(draftRef.current?.publication_status)} />
       {trashedBlockedReason && (
         <div
           className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-950"
@@ -1120,7 +1120,7 @@ export const SingleEditWorkspace: React.FC<SingleEditWorkspaceProps> = ({
         slug={slug}
         publicationStatus={publicationStatus}
         customPath={customPath}
-        seoTitle={seoTitle}
+        seoCanonical={draftRef.current?.seo?.canonical_url ?? ''} seoTitle={seoTitle}
         seoDescription={seoDescription}
         seoOgImageId={seoOgImageId}
         seoNoindex={seoNoindex}

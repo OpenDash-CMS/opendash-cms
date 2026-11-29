@@ -169,7 +169,7 @@ pub async fn begin_replace_job_tx1(
 
     let mut tx = db.begin_with("BEGIN IMMEDIATE").await?;
     let current = sqlx::query_as::<_, MediaAsset>(
-        "SELECT id, COALESCE(content_sha256, id) AS content_sha256, kind, filename, mime_type,
+        "SELECT id, COALESCE(content_sha256, id) AS content_sha256, kind, filename, title, alt_text, metadata_version, mime_type,
                 extension, byte_size, width, height, thumb_width, thumb_height, duration_ms,
                 video_codec, audio_codec, lifecycle_state, generation, version,
                 variants_ready_version, created_at, COALESCE(updated_at, created_at) AS updated_at

@@ -1,14 +1,16 @@
+import { ApiClientError } from '../../api/client.ts';
 import { formatNumber } from '../../i18n/format.ts';
 import { __, useI18n } from '../../i18n/index.tsx';
 import React, { useEffect, useRef, useState } from 'react';
 import type { AuthUser } from '../../types.ts';
 import {
-  listMedia,
+  searchMedia, bulkDeleteMedia,
   mediaThumbnailUrl,
   uploadMedia,
   uploadVideo,
 } from '../../api/media.ts';
 import type { MediaAsset, MediaAssetDetails, MediaKind } from '../../api/media.ts';
+import { useAdminConfirm } from '../../components/AdminConfirmProvider.tsx';
 import { MediaDetailsPanel } from './MediaDetailsPanel.tsx';
 import { MediaVariantsRegenerateCard } from './MediaVariantsRegenerateCard.tsx';
 import { MediaUploadValidationError, validateImageUpload, validateVideoUpload } from './library/fileValidation.ts';
@@ -25,12 +27,18 @@ const PAGE_SIZE = 36;
 
 export const MediaLibraryPage: React.FC<MediaLibraryPageProps> = ({ user, csrfToken, onApiError }) => {
   const { __ } = useI18n();
+  const confirm = useAdminConfirm();
   const [assets, setAssets] = useState<MediaAsset[]>([]);
   const [offset, setOffset] = useState(0);
   const [kindFilter, setKindFilter] = useState<'all' | MediaKind>('all');
   const [refreshVersion, setRefreshVersion] = useState(0);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [search, setSearch] = useState('');
+  const [query, setQuery] = useState('');
+  const [sort, setSort] = useState('newest');
+  const [total, setTotal] = useState(0);
+  const [checked, setChecked] = useState<string[]>([]);
+  useEffect(() => { const timer = window.setTimeout(() => { setQuery(search.trim()); setOffset(0); }, 250); return () => window.clearTimeout(timer); }, [search]);
   const [loading, setLoading] = useState(true);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState('');
@@ -64,9 +72,9 @@ export const MediaLibraryPage: React.FC<MediaLibraryPageProps> = ({ user, csrfTo
       setAssets([]);
       setSelectedId(null);
     }
-    listMedia(PAGE_SIZE, offset, kindFilter === 'all' ? undefined : kindFilter)
-      .then(items => {
-        if (active) setAssets(items);
+    searchMedia(PAGE_SIZE, offset, kindFilter === 'all' ? undefined : kindFilter, query, sort)
+      .then(result => {
+        if (active) { setAssets(result.items); setTotal(result.total); setChecked([]); }
       })
       .catch(cause => {
         if (!active) return;
@@ -77,7 +85,7 @@ export const MediaLibraryPage: React.FC<MediaLibraryPageProps> = ({ user, csrfTo
         if (active) setLoading(false);
       });
     return () => { active = false; };
-  }, [user?.id, offset, refreshVersion, kindFilter]);
+  }, [user?.id, offset, refreshVersion, kindFilter, query, sort]);
 
   const refresh = () => setRefreshVersion(previous => previous + 1);
 
@@ -131,7 +139,8 @@ export const MediaLibraryPage: React.FC<MediaLibraryPageProps> = ({ user, csrfTo
           if (!(cause instanceof MediaUploadValidationError)) {
             errorHandler.current(cause, __("Could not upload the media file."));
           }
-          return;
+          if (cause instanceof ApiClientError && cause.status === 401) break;
+          continue;
         }
       }
       setNotice(__("Uploaded {{value1}} files. The library has been updated.", { value1: completed }));
@@ -149,15 +158,14 @@ export const MediaLibraryPage: React.FC<MediaLibraryPageProps> = ({ user, csrfTo
     return <section className="od-media-library" aria-label={__("Media library")}><p>{__("Sign in to view the media library.")}</p></section>;
   }
 
-  const query = search.trim().toLocaleLowerCase();
-  const visibleAssets = assets.filter(asset =>
-    asset.filename.toLocaleLowerCase().includes(query) || asset.id.includes(query),
-  );
+  const visibleAssets = assets;
   const selected = assets.find(asset => asset.id === selectedId) ?? null;
-  const hasNext = assets.length === PAGE_SIZE;
+  const hasNext = offset + assets.length < total;
 
   return (
-    <div className="od-media-library" aria-labelledby="od-media-title">
+    <div className="od-media-library" aria-labelledby="od-media-title" onDragOver={event => { event.preventDefault(); }} onDrop={event => {
+      event.preventDefault(); if (fileUploadRef.current && event.dataTransfer.files.length) { fileUploadRef.current.files = event.dataTransfer.files; void onUploadFiles({ currentTarget: fileUploadRef.current } as React.ChangeEvent<HTMLInputElement>); }
+    }}>
       <div className="od-media-heading">
         <div>
           <h2 id="od-media-title">{__("Media library")}</h2>
@@ -210,15 +218,23 @@ export const MediaLibraryPage: React.FC<MediaLibraryPageProps> = ({ user, csrfTo
         <div className="flex min-w-[220px] flex-1 items-center gap-2 sm:max-w-sm">
           <input
             type="search"
-            aria-label={__("Search files on this page")}
+            aria-label={__("Search media")}
             value={search}
             onChange={event => setSearch(event.target.value)}
-            placeholder={__("Search {{value1}} files on page {{value2}}...", { value1: assets.length, value2: offset / PAGE_SIZE + 1 })}
+            placeholder={__("Search media…")}
             className="h-9 w-full min-w-0 rounded-md border border-zinc-300 bg-white px-3 text-sm text-zinc-900 placeholder:text-zinc-400 focus-visible:outline-2 focus-visible:outline-od-accent"
           />
         </div>
       </section>
 
+      {checked.length > 0 && user.role === 'admin' && <button type="button" disabled={uploading || !csrfToken || checked.length > 50} onClick={async () => {
+        if (!csrfToken || !(await confirm(__('Delete selected media permanently?')))) return;
+        setUploading(true);
+        try { const result = await bulkDeleteMedia(assets.filter(asset => checked.includes(asset.id)), csrfToken); setNotice(__('Deleted {{count}} files; {{blocked}} were retained.', { count: result.deleted.length, blocked: result.pinned.length + result.conflicts.length + result.errors.length })); setChecked([]); refresh(); }
+        catch (cause) { errorHandler.current(cause, __('Could not delete media.')); }
+        finally { setUploading(false); }
+      }}>{__('Delete selected')} ({checked.length}/50)</button>}
+      <div className="flex flex-wrap items-center gap-3"><label>{__('Sort')} <select value={sort} onChange={event => { setSort(event.target.value); setOffset(0); }}>{[['newest', __('Newest')], ['oldest', __('Oldest')], ['largest', __('Largest')], ['name', __('Name')]].map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label><span>{total} {__('files')}</span></div>
       {user?.role === 'admin' && csrfToken && (
         <div className="mb-3.5">
           <MediaVariantsRegenerateCard
@@ -244,6 +260,7 @@ export const MediaLibraryPage: React.FC<MediaLibraryPageProps> = ({ user, csrfTo
             <ul className="od-media-grid" aria-label={__("Files loaded on this page")}>
               {visibleAssets.map(asset => (
                 <li key={asset.id}>
+                  {user.role === 'admin' && <label className="flex items-center gap-2"><input type="checkbox" aria-label={__('Select {{name}}', { name: asset.filename })} checked={checked.includes(asset.id)} onChange={event => setChecked(previous => event.target.checked ? [...previous, asset.id] : previous.filter(id => id !== asset.id))} />{__('Select')}</label>}
                   <button type="button" className={'od-media-card ' + (selectedId === asset.id ? 'od-media-card-selected' : '')}
                     onClick={() => setSelectedId(asset.id)} aria-pressed={selectedId === asset.id}
                     aria-label={__("View {{value1}} details: {{value2}}", { value1: asset.kind === 'video' ? 'video' : __("image"), value2: asset.filename })} disabled={uploading}>
@@ -272,7 +289,8 @@ export const MediaLibraryPage: React.FC<MediaLibraryPageProps> = ({ user, csrfTo
           </nav>
         </section>
 
-        <aside className="od-media-details" aria-label={__("File details")}>
+        <aside className={`od-media-details ${selected ? 'od-media-details-open' : ''}`} aria-label={__("File details")}>
+          {selected && <button type="button" className="od-media-close-details" onClick={() => setSelectedId(null)}>{__("Close")}</button>}
           {selected ? (
             <MediaDetailsPanel
               selected={selected}

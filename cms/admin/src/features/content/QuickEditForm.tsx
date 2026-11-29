@@ -1,8 +1,9 @@
+import { formatUtcToSiteLocal } from './quickEditDates.ts';
 import { useAdminConfirm } from '../../components/AdminConfirmProvider.tsx';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ApiClientError } from '../../api/client.ts';
 import { patchEntryMetadata } from '../../api/content.ts';
-import { getGeneralSettings } from '../../api/settings.ts';
+import { getSiteContext as getGeneralSettings } from '../../api/dashboard.ts';
 import {
   listAllTaxonomyTerms,
   type TaxonomyDefinition,
@@ -42,50 +43,14 @@ export interface QuickEditFormProps {
   onNavigateHash: (hash: string) => void;
   onApiError: (error: unknown, fallback: string) => void;
   onDirtyChange: (dirty: boolean) => void;
+  onBusyChange?: (busy: boolean) => void;
 }
 
 const inputClass =
   'h-9 w-full min-w-0 rounded-md border border-zinc-300 bg-white px-2.5 text-sm text-zinc-900 ' +
   'focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-od-accent disabled:bg-zinc-100 disabled:opacity-60';
 
-/** Formats SQLite canonical UTC `"YYYY-MM-DD HH:MM:SS"` into `YYYY-MM-DDTHH:mm:ss` in `timeZone`. */
-export function formatUtcToSiteLocal(
-  utcSql: string | null | undefined,
-  timeZone: string,
-): string {
-  if (!utcSql) return '';
-  const trimmed = utcSql.trim();
-  if (!trimmed) return '';
-  const iso = trimmed.includes('T')
-    ? (trimmed.endsWith('Z') ? trimmed : `${trimmed}Z`)
-    : `${trimmed.replace(' ', 'T')}Z`;
-  const parsed = new Date(iso);
-  if (Number.isNaN(parsed.getTime())) return '';
-  try {
-    const parts = new Intl.DateTimeFormat('en-CA', {
-      timeZone,
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit',
-      hour: '2-digit',
-      minute: '2-digit',
-      second: '2-digit',
-      hourCycle: 'h23',
-    }).formatToParts(parsed);
-    const get = (type: string) => parts.find(p => p.type === type)?.value ?? '';
-    const y = get('year');
-    const m = get('month');
-    const d = get('day');
-    const rawH = get('hour');
-    const h = rawH === '24' ? '00' : rawH;
-    const min = get('minute');
-    const sec = get('second');
-    if (!y || !m || !d || !h || !min || !sec) return '';
-    return `${y}-${m}-${d}T${h}:${min}:${sec}`;
-  } catch {
-    return '';
-  }
-}
+export { formatUtcToSiteLocal } from './quickEditDates.ts';
 
 function isTrashedError(cause: unknown): boolean {
   return (
@@ -126,7 +91,7 @@ export function QuickEditForm({
   onRefreshServerRow,
   onNavigateHash,
   onApiError,
-  onDirtyChange,
+  onDirtyChange, onBusyChange,
 }: QuickEditFormProps) {
   const confirmActionMessage = useAdminConfirm();
   useI18n();
@@ -163,7 +128,7 @@ export function QuickEditForm({
       published_at_local: '',
       timezone: '',
       term_ids: [...row.term_ids],
-      locale: row.locale ?? '',
+      locale: row.locale ?? '', parent_id: row.parent_id ?? null, menu_order: row.menu_order ?? 0,
     };
   });
 
@@ -199,11 +164,15 @@ export function QuickEditForm({
   const [selectedTermIds, setSelectedTermIds] = useState<number[]>(
     () => initialDraft.restored?.patch.taxonomy?.term_ids ?? [],
   );
+  const [stagedTaxonomies, setStagedTaxonomies] = useState<NonNullable<QuickEditDraftPatch['taxonomies']>>(initialDraft.restored?.patch.taxonomies ?? []);
+  const [parentId, setParentId] = useState<number | null>(initialDraft.restored?.patch.parent_id !== undefined ? initialDraft.restored.patch.parent_id : (originalMeta.parent_id !== undefined ? originalMeta.parent_id : row.parent_id ?? null));
+  const [menuOrder, setMenuOrder] = useState(initialDraft.restored?.patch.menu_order ?? originalMeta.menu_order ?? row.menu_order ?? 0);
   const [termCatalogByKind, setTermCatalogByKind] = useState<Record<string, TaxonomyTerm[]>>({});
   const [termCatalogLoading, setTermCatalogLoading] = useState<boolean>(false);
   const [termCatalogError, setTermCatalogError] = useState<string>('');
 
   const [saving, setSaving] = useState<boolean>(false);
+  useEffect(() => { onBusyChange?.(saving); }, [saving, onBusyChange]);
   const [errorMessage, setErrorMessage] = useState<string>('');
   const [hookScopeConflict, setHookScopeConflict] = useState<boolean>(false);
   const [restoredNotice, setRestoredNotice] = useState<boolean>(
@@ -287,6 +256,9 @@ export function QuickEditForm({
 
   const currentDraftPatch = useMemo<QuickEditDraftPatch>(() => {
     const patch: QuickEditDraftPatch = {};
+    if (parentId !== (originalMeta.parent_id ?? null)) patch.parent_id = parentId;
+    if (menuOrder !== (originalMeta.menu_order ?? 0)) patch.menu_order = menuOrder;
+    if (stagedTaxonomies.length) patch.taxonomies = stagedTaxonomies;
     if (title.trim() !== originalMeta.title) patch.title = title;
     if (slug.trim() !== originalMeta.slug) patch.slug = slug;
     if (supportsDraftPublish && status !== originalMeta.publication_status) {
@@ -317,7 +289,7 @@ export function QuickEditForm({
     taxonomyKey,
     taxonomyOp,
     selectedTermIds,
-    originalMeta,
+    originalMeta, parentId, menuOrder, stagedTaxonomies,
   ]);
 
   const isDirty = isQuickEditPatchDirty(currentDraftPatch);
@@ -366,6 +338,9 @@ export function QuickEditForm({
       expected_schema_token: activeSchemaToken,
     };
     let hasField = false;
+    if (currentDraftPatch.parent_id !== undefined) { payload.parent_id = parentId; hasField = true; }
+    if (currentDraftPatch.menu_order !== undefined) { payload.menu_order = menuOrder; hasField = true; }
+    if (stagedTaxonomies.length) { payload.taxonomies = stagedTaxonomies.filter(delta => delta.key !== taxonomyKey); hasField = true; }
     if (title.trim() !== originalMeta.title) {
       payload.title = title.trim();
       hasField = true;
@@ -384,7 +359,7 @@ export function QuickEditForm({
       publishedAtLocal.trim() !== originalMeta.published_at_local
     ) {
       payload.published_at = {
-        local_datetime: publishedAtLocal.trim(),
+        local_datetime: publishedAtLocal.trim().length === 16 ? `${publishedAtLocal.trim()}:00` : publishedAtLocal.trim(),
         timezone: siteTimezone || originalMeta.timezone,
       };
       hasField = true;
@@ -425,6 +400,7 @@ export function QuickEditForm({
       if (!(await confirmActionMessage(prompt))) return;
     }
 
+    if (payload.taxonomies?.some(delta => delta.operation === 'replace') && !(await confirmActionMessage(__('Replace the staged taxonomy selections? Unselected terms in those taxonomies will be removed.')))) return;
     setSaving(true);
     try {
       const updated = await patchEntryMetadata(
@@ -452,6 +428,8 @@ export function QuickEditForm({
         }
         const sr = refreshed.row;
         const diffs: ConflictDiff[] = [];
+        if ((sr.parent_id ?? null) !== (originalMeta.parent_id ?? null)) diffs.push({ field: __('Parent ID'), server: String(sr.parent_id ?? '—'), yours: String(parentId ?? '—') });
+        if ((sr.menu_order ?? 0) !== (originalMeta.menu_order ?? 0)) diffs.push({ field: __('Menu order'), server: String(sr.menu_order ?? 0), yours: String(menuOrder) });
         if (sr.title !== originalMeta.title) {
           diffs.push({ field: __("Title"), server: sr.title, yours: title });
         }
@@ -518,13 +496,15 @@ export function QuickEditForm({
       published_at_local: serverLocal,
       timezone: tz,
       term_ids: [...sr.term_ids],
-      locale: sr.locale ?? originalMeta.locale,
+      locale: sr.locale ?? originalMeta.locale, parent_id: sr.parent_id ?? null, menu_order: sr.menu_order ?? 0,
     };
     // Preserve user's dirty inputs while adopting fresh untouched server fields + version/schema.
     if (title.trim() === originalMeta.title) setTitle(sr.title);
     if (slug.trim() === originalMeta.slug) setSlug(sr.slug);
     if (status === originalMeta.publication_status) setStatus(sr.publication_status);
     if (publishedAtLocal.trim() === originalMeta.published_at_local) setPublishedAtLocal(serverLocal);
+    if (parentId === (originalMeta.parent_id ?? null)) setParentId(sr.parent_id ?? null);
+    if (menuOrder === (originalMeta.menu_order ?? 0)) setMenuOrder(sr.menu_order ?? 0);
     setOriginalMeta(nextOriginal);
     setBaseVersion(sr.version);
     setActiveSchemaToken(conflictState.serverSchemaToken);
@@ -543,7 +523,7 @@ export function QuickEditForm({
   const recoverableSummary = JSON.stringify(
     {
       title,
-      slug,
+      slug, parent_id: parentId, menu_order: menuOrder, taxonomies: stagedTaxonomies,
       publication_status: supportsDraftPublish ? status : undefined,
       published_at_local: publishedAtLocal || undefined,
       timezone: siteTimezone || undefined,
@@ -668,6 +648,8 @@ export function QuickEditForm({
       )}
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <label>{__('Parent ID')}<input type="number" min="1" value={parentId ?? ''} disabled={saving || trashedBlocked} onChange={event => setParentId(event.target.value ? Number(event.target.value) : null)} /></label>
+        <label>{__('Menu order')}<input type="number" step="1" value={menuOrder} disabled={saving || trashedBlocked} onChange={event => setMenuOrder(Number(event.target.value))} /></label>
         <label className="flex flex-col gap-1 text-xs font-medium text-zinc-700">
           <span>{__("Title")}</span>
           <input
@@ -718,7 +700,8 @@ export function QuickEditForm({
             })}
           </span>
           <input
-            type="text"
+            type="datetime-local"
+            step="1"
             data-testid="quick-edit-published-at"
             className={`${inputClass} font-mono`}
             placeholder="YYYY-MM-DDTHH:mm:ss"
@@ -747,7 +730,7 @@ export function QuickEditForm({
       {taxonomies.length > 0 && (
         <fieldset className="space-y-2 rounded-md border border-zinc-200 bg-white p-3">
           <legend className="px-1 text-xs font-semibold text-zinc-700">
-            {__("Single taxonomy update (optional)")}
+            {__("Taxonomy changes (optional)")}
           </legend>
           <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
             <label className="flex flex-col gap-1 text-xs font-medium text-zinc-700">
@@ -789,6 +772,8 @@ export function QuickEditForm({
             )}
           </div>
 
+          {taxonomyKey && <button type="button" disabled={saving || trashedBlocked} onClick={() => { setStagedTaxonomies(previous => [...previous.filter(delta => delta.key !== taxonomyKey), { key: taxonomyKey, operation: taxonomyOp, term_ids: selectedTermIds }]); setTaxonomyKey(''); setSelectedTermIds([]); }}>{__('Add taxonomy change')}</button>}
+          {stagedTaxonomies.map(delta => <p key={delta.key}>{delta.key}: {delta.operation} ({delta.term_ids.length}) <button type="button" onClick={() => setStagedTaxonomies(previous => previous.filter(item => item.key !== delta.key))}>{__('Remove')}</button></p>)}
           {taxonomyKey && (
             <div className="space-y-1.5">
               <p className="text-xs font-medium text-zinc-600">
