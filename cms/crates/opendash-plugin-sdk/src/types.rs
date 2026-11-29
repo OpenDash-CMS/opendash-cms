@@ -110,6 +110,7 @@ pub struct HttpResponse {
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[allow(deprecated)]
 pub struct ContentSaveInput {
     pub type_key: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -122,6 +123,7 @@ pub struct ContentSaveInput {
     pub title: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub slug: Option<String>,
+    #[deprecated(note = "Ignored by server in Phase 1; use publication endpoints instead")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub status: Option<String>,
     #[serde(default)]
@@ -194,18 +196,59 @@ pub struct TaxonomyTerm {
     pub parent_id: Option<i64>,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct MediaVariantView {
+    pub spec: String,
+    pub format: String,
+    pub width: i64,
+    pub height: i64,
+    pub byte_size: i64,
+    pub url: String,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct MediaAsset {
     pub id: String,
     pub filename: String,
     pub mime_type: String,
+    #[serde(default)]
+    pub kind: String,
+    #[serde(default)]
+    pub version: i64,
+    #[serde(default)]
+    pub generation: i64,
+    #[serde(default)]
+    pub content_sha256: String,
     pub url: String,
+    #[serde(default)]
+    pub thumbnail_url: Option<String>,
     #[serde(default)]
     pub width: Option<i64>,
     #[serde(default)]
     pub height: Option<i64>,
     #[serde(default)]
     pub alt: Option<String>,
+    #[serde(default)]
+    pub variants: Vec<MediaVariantView>,
+    #[serde(default)]
+    pub webp_srcset: Option<String>,
+    #[serde(default)]
+    pub fallback_srcset: Option<String>,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct L10nBatchItem {
+    pub msgid: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub msgid_plural: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub count: Option<i64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub context: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub text_domain: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub locale: Option<String>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]

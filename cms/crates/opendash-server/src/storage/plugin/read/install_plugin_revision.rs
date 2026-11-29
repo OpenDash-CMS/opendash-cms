@@ -9,6 +9,30 @@ pub async fn install_plugin_revision(
     extensions: Option<&opendash_core::admin_extensions::AdminExtensions>,
     blocks: &[(BlockSchema, String)],
 ) -> Result<i64, PluginStorageError> {
+    install_plugin_revision_with_l10n(
+        db_pool,
+        plugins_root,
+        manifest,
+        manifest_json,
+        wasm_bytes,
+        extensions,
+        blocks,
+        &BTreeMap::new(),
+    )
+    .await
+}
+
+#[allow(clippy::too_many_arguments)]
+pub async fn install_plugin_revision_with_l10n(
+    db_pool: &SqlitePool,
+    plugins_root: &Path,
+    manifest: &PluginManifest,
+    manifest_json: &str,
+    wasm_bytes: &[u8],
+    extensions: Option<&opendash_core::admin_extensions::AdminExtensions>,
+    blocks: &[(BlockSchema, String)],
+    l10n_files: &BTreeMap<String, Vec<u8>>,
+) -> Result<i64, PluginStorageError> {
     let blocks_json = canonical_blocks_json(&manifest.id, blocks)?;
     // Fail combined-cap checks before publishing a durable ZIP revision.
     crate::storage::admin_extensions::require_capacity(db_pool, "plugin", &manifest.id, extensions)
@@ -20,11 +44,12 @@ pub async fn install_plugin_revision(
                 PluginStorageError::Internal(e.1.into_owned())
             }
         })?;
-    let revision_digest = compute_plugin_revision_digest_with_blocks_json(
+    let revision_digest = compute_plugin_revision_digest_with_l10n(
         manifest_json,
         wasm_bytes,
         extensions,
         blocks_json.as_deref(),
+        (!l10n_files.is_empty()).then_some(l10n_files),
     );
     let run_uuid = crate::auth::generate_random_token();
 
@@ -66,7 +91,7 @@ pub async fn install_plugin_revision(
         }
     }
 
-    stage_and_publish_plugin_revision_with_blocks(
+    stage_and_publish_plugin_revision_with_l10n(
         plugins_root,
         &run_uuid,
         &revision_digest,
@@ -74,6 +99,7 @@ pub async fn install_plugin_revision(
         wasm_bytes,
         extensions,
         blocks_json.as_deref(),
+        l10n_files,
     )
     .map_err(PluginStorageError::Internal)?;
 

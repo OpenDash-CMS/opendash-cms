@@ -181,6 +181,25 @@ pub(crate) async fn execute_snapshot_worker(req: &SnapshotWorkerRequest) -> ApiR
         }
     }
 
+    for rev in &inventory.plugin_revisions {
+        let rev_dir = paths
+            .plugins_dir()
+            .join("revisions")
+            .join(&rev.revision_digest);
+        if !rev_dir.exists() {
+            return Err(ApiError::conflict(format!(
+                "Thiếu thư mục plugin revision {}.",
+                rev.revision_digest
+            )));
+        }
+        collect_dir_files_recursive(
+            &rev_dir,
+            &format!("plugins/revisions/{}", rev.revision_digest),
+            BackupFileKind::PluginPackageFile,
+            &mut planned,
+        )?;
+    }
+
     for sref in &inventory.secret_refs {
         let json_path = paths.smtp_secrets_dir().join(format!("{sref}.json"));
         let bin_path = paths.smtp_secrets_dir().join(format!("{sref}.bin"));

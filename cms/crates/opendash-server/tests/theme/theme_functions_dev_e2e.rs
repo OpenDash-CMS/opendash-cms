@@ -1197,3 +1197,121 @@ async fn s04_dev_mode_live_edit_guards_sync_backup_and_examples_cli() {
     let summary: Value = serde_json::from_str(bkp_done["summary_json"].as_str().unwrap()).unwrap();
     assert_eq!(summary["dev_mode_active"], json!(true));
 }
+
+#[tokio::test]
+async fn s01_theme_js_starter_filter_entry_view_word_count() {
+    let tmp = TempDir::new("s01_theme_js_starter");
+    let port = free_port();
+    let base_url = format!("http://127.0.0.1:{port}");
+    let _server = spawn_server_with_args(&tmp.path, port, &[]).await;
+    let client = Client::new();
+    let (admin_cookie, admin_csrf) = setup_and_login(&client, &base_url).await;
+
+    let starter_dir = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .parent()
+        .unwrap()
+        .parent()
+        .unwrap()
+        .join("examples/themes/theme-js-starter");
+    let theme_json = fs::read(starter_dir.join("theme.json")).unwrap();
+    let index_html = fs::read(starter_dir.join("index.html")).unwrap();
+    let single_html = fs::read(starter_dir.join("single.html")).unwrap();
+    let style_css = fs::read(starter_dir.join("assets/style.css")).unwrap();
+    let functions_js = fs::read(starter_dir.join("functions.js")).unwrap();
+    let zip = build_zip(&[
+        ("theme.json", &theme_json),
+        ("index.html", &index_html),
+        ("single.html", &single_html),
+        ("assets/style.css", &style_css),
+        ("functions.js", &functions_js),
+    ]);
+
+    let install_resp = client
+        .post(format!("{base_url}/api/admin/themes"))
+        .header("Origin", &base_url)
+        .header(header::COOKIE, &admin_cookie)
+        .header("X-CSRF-Token", &admin_csrf)
+        .header(header::CONTENT_TYPE, "application/zip")
+        .body(zip)
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(install_resp.status(), StatusCode::CREATED);
+    let rev_id = install_resp.json::<Value>().await.unwrap()["revision_id"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+
+    let themes_list: Value = client
+        .get(format!("{base_url}/api/admin/themes"))
+        .header(header::COOKIE, &admin_cookie)
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    let sel_ver = themes_list["selection"]["version"].as_i64().unwrap();
+    let act_resp = client
+        .put(format!("{base_url}/api/admin/themes/active"))
+        .header("Origin", &base_url)
+        .header(header::COOKIE, &admin_cookie)
+        .header("X-CSRF-Token", &admin_csrf)
+        .header(header::IF_MATCH, format!("\"v{sel_ver}\""))
+        .json(&json!({ "revision_id": rev_id }))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(act_resp.status(), StatusCode::OK);
+
+    let create_post = client
+        .post(format!("{base_url}/api/admin/content-types/post/entries"))
+        .header("Origin", &base_url)
+        .header(header::COOKIE, &admin_cookie)
+        .header("X-CSRF-Token", &admin_csrf)
+        .json(&json!({
+            "title": "Hello OpenDash JS Starter",
+            "slug": "js-starter-post",
+            "values": { "body": "<p>Starter body</p>" }
+        }))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(create_post.status(), StatusCode::CREATED);
+    let post_json: Value = create_post.json().await.unwrap();
+    let post_id = post_json["id"].as_i64().unwrap();
+    let post_ver = post_json["version"].as_i64().unwrap();
+
+    let pub_post = client
+        .post(format!(
+            "{base_url}/api/admin/content-types/post/entries/{post_id}/publication"
+        ))
+        .header("Origin", &base_url)
+        .header(header::COOKIE, &admin_cookie)
+        .header("X-CSRF-Token", &admin_csrf)
+        .header(header::IF_MATCH, format!("\"v{post_ver}\""))
+        .json(&json!({ "status": "published" }))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(pub_post.status(), StatusCode::OK);
+
+    let rendered = client
+        .get(format!("{base_url}/js-starter-post"))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(rendered.status(), StatusCode::OK);
+    let csp = rendered.headers()[header::CONTENT_SECURITY_POLICY]
+        .to_str()
+        .unwrap()
+        .to_owned();
+    assert!(csp.contains("font-src 'self' data: https:"), "csp={csp}");
+    assert!(csp.contains("connect-src 'self'"), "csp={csp}");
+    let html = rendered.text().await.unwrap();
+    assert!(
+        html.contains("<p class=\"starter-word-count\">4</p>"),
+        "expected entry.theme_ext.word_count=4 in HTML: {html}"
+    );
+    assert!(html.contains("starter-banner"), "missing starter banner: {html}");
+}

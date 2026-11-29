@@ -176,18 +176,48 @@ pub fn l10n_translate(
     context: Option<&str>,
     text_domain: Option<&str>,
 ) -> Result<String, SdkError> {
+    l10n_translate_with_options(msgid, None, None, context, text_domain, None)
+}
+
+pub fn l10n_translate_with_options(
+    msgid: &str,
+    msgid_plural: Option<&str>,
+    count: Option<i64>,
+    context: Option<&str>,
+    text_domain: Option<&str>,
+    locale: Option<&str>,
+) -> Result<String, SdkError> {
     let resp = call_host(&json!({
         "op": "l10n_translate",
         "msgid": msgid,
+        "msgid_plural": msgid_plural,
+        "count": count,
         "context": context,
         "text_domain": text_domain,
+        "locale": locale,
     }))?;
     let obj = extract_data_obj(resp)?;
+    let fallback = match (msgid_plural, count) {
+        (Some(p), Some(n)) if n != 1 => p,
+        _ => msgid,
+    };
     Ok(obj
         .get("text")
         .and_then(Value::as_str)
-        .unwrap_or(msgid)
+        .unwrap_or(fallback)
         .to_owned())
+}
+
+pub fn l10n_translate_batch(items: &[crate::types::L10nBatchItem]) -> Result<Vec<String>, SdkError> {
+    let resp = call_host(&json!({
+        "op": "l10n_translate_batch",
+        "items": items,
+    }))?;
+    let mut obj = extract_data_obj(resp)?;
+    let texts = obj
+        .remove("texts")
+        .ok_or_else(|| SdkError::UnexpectedResponse("missing `data.texts`".into()))?;
+    serde_json::from_value(texts).map_err(|e| SdkError::UnexpectedResponse(e.to_string()))
 }
 
 pub fn content_trash_get(

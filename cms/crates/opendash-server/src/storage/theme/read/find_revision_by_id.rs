@@ -291,6 +291,20 @@ pub async fn get_active_selection(db: &SqlitePool) -> ApiResult<ActiveThemeSelec
     })
 }
 
+pub async fn get_active_theme_l10n_source(
+    db: &SqlitePool,
+) -> ApiResult<Option<(String, String, String)>> {
+    let row: Option<(String, String, String)> = sqlx::query_as(
+        "SELECT r.revision_digest, r.provenance_json, r.manifest_json
+         FROM theme_active_selection a
+         JOIN theme_revisions r ON r.revision_id = a.revision_id
+         WHERE a.id = 1",
+    )
+    .fetch_optional(db)
+    .await?;
+    Ok(row)
+}
+
 pub async fn list_packages(db: &SqlitePool) -> ApiResult<Vec<ThemePackageRecord>> {
     let rows: Vec<(String, String, String, String)> = sqlx::query_as(
         "SELECT theme_id, display_name, source_format, created_at

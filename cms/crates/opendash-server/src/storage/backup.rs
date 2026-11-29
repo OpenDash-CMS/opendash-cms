@@ -27,10 +27,16 @@ pub struct BackupThemeRevisionItem {
 }
 
 #[derive(Debug, Clone)]
+pub struct BackupPluginRevisionItem {
+    pub revision_digest: String,
+}
+
+#[derive(Debug, Clone)]
 pub struct BackupInventory {
     pub media: Vec<BackupMediaItem>,
     pub quarantine_job_ids: Vec<String>,
     pub theme_revisions: Vec<BackupThemeRevisionItem>,
+    pub plugin_revisions: Vec<BackupPluginRevisionItem>,
     pub secret_refs: HashSet<String>,
     pub extension_secret_refs: Vec<ExtensionSecretInventoryItem>,
 }
@@ -168,6 +174,22 @@ pub async fn collect_backup_inventory(db: &SqlitePool) -> ApiResult<BackupInvent
         });
     }
 
+    let plugin_rows = sqlx::query(
+        "SELECT DISTINCT r.revision_digest
+         FROM plugin_revisions r
+         JOIN plugins p ON p.id = r.plugin_id
+         WHERE r.revision_digest IS NOT NULL AND length(r.revision_digest) = 64
+         ORDER BY r.revision_digest ASC",
+    )
+    .fetch_all(db)
+    .await?;
+    let mut plugin_revisions = Vec::with_capacity(plugin_rows.len());
+    for row in plugin_rows {
+        plugin_revisions.push(BackupPluginRevisionItem {
+            revision_digest: row.try_get("revision_digest")?,
+        });
+    }
+
     let secret_refs = collect_referenced_secret_refs(db).await?;
     let extension_secret_refs = collect_referenced_extension_secret_refs(db).await?;
 
@@ -175,6 +197,7 @@ pub async fn collect_backup_inventory(db: &SqlitePool) -> ApiResult<BackupInvent
         media,
         quarantine_job_ids,
         theme_revisions,
+        plugin_revisions,
         secret_refs,
         extension_secret_refs,
     })

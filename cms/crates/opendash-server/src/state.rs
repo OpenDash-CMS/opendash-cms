@@ -85,3 +85,9 @@ impl axum::extract::FromRef<AppState>
         state.content_registry.clone()
     }
 }
+
+impl axum::extract::FromRef<AppState> for crate::routes::public::PublicCspPolicy {
+    fn from_ref(state: &AppState) -> Self {
+        Self::from_portable(&state.runtime_config.portable)
+    }
+}

@@ -112,6 +112,7 @@ pub async fn public_fallback(
     State(db): State<SqlitePool>,
     State(hooks): State<Arc<HookDispatcher>>,
     State(render_cache): State<Arc<ExtensionRenderCache>>,
+    State(csp_policy): State<crate::routes::public::PublicCspPolicy>,
     themes_root: Option<Extension<ThemeStoreRoot>>,
     telemetry: Option<Extension<Arc<RedirectTelemetryBuffer>>>,
     search_limiter: Option<Extension<crate::routes::search::SearchRateLimiter>>,
@@ -127,6 +128,7 @@ pub async fn public_fallback(
         hooks,
         render_cache,
         origin_host: extract_origin_host(&headers),
+        csp_policy,
     };
     let path = uri.path();
     if !path.starts_with('/') || path.contains("//") || path.contains('\\') {

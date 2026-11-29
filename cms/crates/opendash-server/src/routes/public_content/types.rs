@@ -48,6 +48,7 @@ pub(crate) struct PublicRenderServices {
     pub hooks: Arc<crate::hooks::HookDispatcher>,
     pub render_cache: Arc<crate::cache::ExtensionRenderCache>,
     pub origin_host: String,
+    pub csp_policy: crate::routes::public::PublicCspPolicy,
 }
 
 pub(super) struct PublicRouteContext<'a> {

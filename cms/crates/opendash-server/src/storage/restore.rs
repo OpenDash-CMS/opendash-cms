@@ -433,5 +433,17 @@ pub async fn verify_restored_db_references(db_path: &Path, site_root: &Path) -> 
         }
     }
 
+    for pr in &inventory.plugin_revisions {
+        let rev_dir = site_root
+            .join("plugins")
+            .join("revisions")
+            .join(&pr.revision_digest);
+        if !rev_dir.join(".complete").is_file() {
+            return Err(ApiError::bad_request(
+                "Bản sao khôi phục thiếu .complete của plugin revision.",
+            ));
+        }
+    }
+
     Ok(())
 }

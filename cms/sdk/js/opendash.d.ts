@@ -90,8 +90,6 @@ export interface OdTaxonomyTerm {
   slug: string;
   name: string;
   parent_id: number | null;
-  description?: string;
-  sort_order?: number;
 }
 
 export interface OdMediaVariantView {
@@ -281,8 +279,12 @@ export interface OpenDashHostApi {
   readonly content: {
     get(typeKey: string, entryId: number, locale?: string): { entry: OdEntryRecord | null };
     list(params: OdContentListParams): { items: OdEntryRecord[]; total: number };
+    list(
+      typeKey: string,
+      opts?: { locale?: string; limit?: number; offset?: number; published_only?: boolean }
+    ): { items: OdEntryRecord[]; total: number };
     save(params: OdContentSaveParams): void;
-    delete(params: OdContentDeleteParams): { staged: boolean; entry_id: number };
+    delete(params: OdContentDeleteParams): { staged: boolean; operation: "trash"; entry_id: number };
     trashGet(typeKey: string, entryId: number, locale?: string): { entry: Record<string, unknown> | null };
     trashList(
       params:
@@ -330,9 +332,27 @@ export interface OpenDashHostApi {
   };
 
   readonly i18n: {
-    __(msgid: string, domain?: string): string;
-    _x(msgid: string, context: string, domain?: string): string;
-    _n(singular: string, plural: string, count: number, domain?: string): string;
+    __(msgid: string, domain?: string, locale?: string): string;
+    _x(msgid: string, context: string, domain?: string, locale?: string): string;
+    _n(singular: string, plural: string, count: number, domain?: string, locale?: string): string;
+    _nx(
+      singular: string,
+      plural: string,
+      count: number,
+      context: string,
+      domain?: string,
+      locale?: string
+    ): string;
+    batch(
+      items: Array<{
+        msgid: string;
+        msgid_plural?: string;
+        count?: number;
+        context?: string;
+        text_domain?: string;
+        locale?: string;
+      }>
+    ): string[];
   };
 
   escapeHtml(text: string): string;

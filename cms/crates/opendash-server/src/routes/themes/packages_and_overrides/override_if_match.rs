@@ -114,6 +114,7 @@ pub async fn studio_targets(
 pub async fn studio_preview(
     State(db): State<SqlitePool>,
     State(block_template_cache): State<Arc<crate::page::BlockTemplateCache>>,
+    State(csp_policy): State<crate::routes::public::PublicCspPolicy>,
     Extension(themes_root): Extension<ThemeStoreRoot>,
     request_headers: HeaderMap,
     body: Bytes,
@@ -153,9 +154,10 @@ pub async fn studio_preview(
         header::X_CONTENT_TYPE_OPTIONS,
         HeaderValue::from_static("nosniff"),
     );
-    let layout_response = crate::routes::public::rendered_layout_with_form_csp(
+    let layout_response = crate::routes::public::rendered_layout_with_csp_policy(
         rendered.html.clone(),
         rendered.has_active_contact_form,
+        &csp_policy,
     );
     for name in [header::CONTENT_SECURITY_POLICY, header::REFERRER_POLICY] {
         if let Some(value) = layout_response.headers().get(&name) {

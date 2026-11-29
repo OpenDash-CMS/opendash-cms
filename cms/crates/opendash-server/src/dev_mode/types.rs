@@ -60,6 +60,7 @@ pub struct DevThemeSnapshot {
     pub parts: BTreeMap<String, String>,
     pub page_layouts: BTreeMap<String, String>,
     pub l10n_catalogs: BTreeMap<String, std::sync::Arc<opendash_core::l10n::Catalog>>,
+    pub l10n_files: BTreeMap<String, Vec<u8>>,
     pub blocks: Vec<(BlockSchema, String)>,
     pub functions_js: Option<Vec<u8>>,
     pub admin_extensions: Option<AdminExtensions>,
@@ -72,6 +73,7 @@ pub struct DevPluginSnapshot {
     pub admin_extensions: Option<AdminExtensions>,
     pub code_bytes: Vec<u8>,
     pub blocks: Vec<(BlockSchema, String)>,
+    pub l10n_files: BTreeMap<String, Vec<u8>>,
     pub revision_digest: String,
 }
 
@@ -270,6 +272,7 @@ pub fn read_dev_theme_package(canonical_root: &Path) -> Result<DevThemeSnapshot,
     let mut lang_rel_paths = Vec::new();
     scan_contract_subdir_files(canonical_root, "languages", 0, &mut lang_rel_paths)?;
     let mut l10n_catalogs = BTreeMap::new();
+    let mut l10n_files = BTreeMap::new();
     let domain = manifest
         .text_domain
         .as_deref()
@@ -278,6 +281,7 @@ pub fn read_dev_theme_package(canonical_root: &Path) -> Result<DevThemeSnapshot,
         validate_theme_relative_path(&rel).map_err(str::to_owned)?;
         let cap = crate::theme::theme_entry_cap_and_allowlist(&rel).map_err(str::to_owned)?;
         let bytes = add_read(&rel, cap)?;
+        l10n_files.insert(rel.clone(), bytes.clone());
         if let Some(stem) = rel
             .strip_prefix("languages/")
             .and_then(|r| r.strip_suffix(".mo"))
@@ -330,6 +334,7 @@ pub fn read_dev_theme_package(canonical_root: &Path) -> Result<DevThemeSnapshot,
         parts,
         page_layouts,
         l10n_catalogs,
+        l10n_files,
         blocks,
         functions_js,
         admin_extensions,

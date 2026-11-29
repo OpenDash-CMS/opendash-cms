@@ -128,6 +128,7 @@ pub(in crate::storage) fn strip_document_default_props(
 pub struct EntryBuilderOpen {
     pub entry_id: i64,
     pub type_key: String,
+    pub locale: String,
     pub content_mode: ContentMode,
     pub version: i64,
     pub updated_at: String,

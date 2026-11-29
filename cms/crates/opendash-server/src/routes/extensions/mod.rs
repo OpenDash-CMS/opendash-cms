@@ -161,7 +161,13 @@ async fn execute_public_post(
         .await
     {
         Ok(exec) => {
-            Ok(format_route_output(&db, exec.output, exec.render_trusted_html, false).await)
+            let csp_policy = runtime_cfg
+                .as_ref()
+                .map(|Extension(cfg)| {
+                    crate::routes::public::PublicCspPolicy::from_portable(&cfg.portable)
+                })
+                .unwrap_or_default();
+            Ok(format_route_output(&db, exec.output, exec.render_trusted_html, false, &csp_policy).await)
         }
         Err((st, err_resp)) => Ok((st, no_store_nosniff_headers(), Json(err_resp)).into_response()),
     }

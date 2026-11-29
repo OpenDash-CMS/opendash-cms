@@ -111,6 +111,7 @@ pub(super) async fn format_route_output(
     output: Value,
     render_trusted_html: bool,
     allow_html_document: bool,
+    csp_policy: &crate::routes::public::PublicCspPolicy,
 ) -> Response {
     let Some(obj) = output.as_object() else {
         let bytes = serde_json::to_vec(&output).unwrap_or_else(|_| b"null".to_vec());
@@ -259,7 +260,11 @@ pub(super) async fn format_route_output(
                     );
                 }
             };
-            let mut resp = crate::routes::public::rendered_layout_with_form_csp(composed, false);
+            let mut resp = crate::routes::public::rendered_layout_with_csp_policy(
+                composed,
+                false,
+                csp_policy,
+            );
             *resp.status_mut() = status;
             resp.headers_mut()
                 .insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
@@ -287,6 +292,7 @@ pub(super) fn normalized_subpath(subpath: Option<&str>) -> String {
 pub(super) async fn handle_public_get_inner(
     db: SqlitePool,
     hooks: Arc<HookDispatcher>,
+    csp_policy: crate::routes::public::PublicCspPolicy,
     pkg: String,
     subpath: Option<String>,
     uri: axum::http::Uri,
@@ -332,7 +338,7 @@ pub(super) async fn handle_public_get_inner(
         )
         .await
     {
-        Ok(exec) => Ok(format_route_output(&db, exec.output, exec.render_trusted_html, true).await),
+        Ok(exec) => Ok(format_route_output(&db, exec.output, exec.render_trusted_html, true, &csp_policy).await),
         Err((st, err_resp)) => Ok((st, no_store_nosniff_headers(), Json(err_resp)).into_response()),
     }
 }
@@ -340,24 +346,27 @@ pub(super) async fn handle_public_get_inner(
 pub async fn extension_public_get_root(
     State(db): State<SqlitePool>,
     State(hooks): State<Arc<HookDispatcher>>,
+    State(csp_policy): State<crate::routes::public::PublicCspPolicy>,
     Path(pkg): Path<String>,
     OriginalUri(uri): OriginalUri,
 ) -> ApiResult<Response> {
-    handle_public_get_inner(db, hooks, pkg, None, uri).await
+    handle_public_get_inner(db, hooks, csp_policy, pkg, None, uri).await
 }
 
 pub async fn extension_public_get(
     State(db): State<SqlitePool>,
     State(hooks): State<Arc<HookDispatcher>>,
+    State(csp_policy): State<crate::routes::public::PublicCspPolicy>,
     Path((pkg, subpath)): Path<(String, String)>,
     OriginalUri(uri): OriginalUri,
 ) -> ApiResult<Response> {
-    handle_public_get_inner(db, hooks, pkg, Some(subpath), uri).await
+    handle_public_get_inner(db, hooks, csp_policy, pkg, Some(subpath), uri).await
 }
 
 pub(super) async fn handle_api_get_inner(
     db: SqlitePool,
     hooks: Arc<HookDispatcher>,
+    csp_policy: crate::routes::public::PublicCspPolicy,
     headers: HeaderMap,
     pkg: String,
     subpath: Option<String>,
@@ -415,7 +424,7 @@ pub(super) async fn handle_api_get_inner(
         )
         .await
     {
-        Ok(exec) => Ok(format_route_output(&db, exec.output, exec.render_trusted_html, true).await),
+        Ok(exec) => Ok(format_route_output(&db, exec.output, exec.render_trusted_html, true, &csp_policy).await),
         Err((st, err_resp)) => Ok((st, no_store_nosniff_headers(), Json(err_resp)).into_response()),
     }
 }
@@ -423,27 +432,30 @@ pub(super) async fn handle_api_get_inner(
 pub async fn extension_api_get_root(
     State(db): State<SqlitePool>,
     State(hooks): State<Arc<HookDispatcher>>,
+    State(csp_policy): State<crate::routes::public::PublicCspPolicy>,
     headers: HeaderMap,
     Path(pkg): Path<String>,
     OriginalUri(uri): OriginalUri,
 ) -> ApiResult<Response> {
-    handle_api_get_inner(db, hooks, headers, pkg, None, uri).await
+    handle_api_get_inner(db, hooks, csp_policy, headers, pkg, None, uri).await
 }
 
 pub async fn extension_api_get(
     State(db): State<SqlitePool>,
     State(hooks): State<Arc<HookDispatcher>>,
+    State(csp_policy): State<crate::routes::public::PublicCspPolicy>,
     headers: HeaderMap,
     Path((pkg, subpath)): Path<(String, String)>,
     OriginalUri(uri): OriginalUri,
 ) -> ApiResult<Response> {
-    handle_api_get_inner(db, hooks, headers, pkg, Some(subpath), uri).await
+    handle_api_get_inner(db, hooks, csp_policy, headers, pkg, Some(subpath), uri).await
 }
 
 #[allow(clippy::too_many_arguments)]
 pub(super) async fn execute_api_post_after_auth(
     db: SqlitePool,
     hooks: Arc<HookDispatcher>,
+    csp_policy: crate::routes::public::PublicCspPolicy,
     actor: crate::auth::SessionContext,
     pkg: String,
     subpath: Option<String>,
@@ -522,34 +534,38 @@ pub(super) async fn execute_api_post_after_auth(
             if exec.committed.is_some() {
                 hooks.enqueue_plugin_action_hooks(principal, exec.committed.as_ref(), lease);
             }
-            Ok(format_route_output(&db, exec.output, exec.render_trusted_html, false).await)
+            Ok(format_route_output(&db, exec.output, exec.render_trusted_html, false, &csp_policy).await)
         }
         Err((st, err_resp)) => Ok((st, no_store_nosniff_headers(), Json(err_resp)).into_response()),
     }
 }
 
+#[allow(clippy::too_many_arguments)]
 pub async fn extension_api_post_root(
     crate::operations::AdmittedMutation(lease): crate::operations::AdmittedMutation,
     State(db): State<SqlitePool>,
     State(hooks): State<Arc<HookDispatcher>>,
+    State(csp_policy): State<crate::routes::public::PublicCspPolicy>,
     headers: HeaderMap,
     Path(pkg): Path<String>,
     OriginalUri(uri): OriginalUri,
     body: Bytes,
 ) -> ApiResult<Response> {
     let actor = require_session_with_csrf(&headers, &db).await?;
-    execute_api_post_after_auth(db, hooks, actor, pkg, None, uri, body, lease).await
+    execute_api_post_after_auth(db, hooks, csp_policy, actor, pkg, None, uri, body, lease).await
 }
 
+#[allow(clippy::too_many_arguments)]
 pub async fn extension_api_post(
     crate::operations::AdmittedMutation(lease): crate::operations::AdmittedMutation,
     State(db): State<SqlitePool>,
     State(hooks): State<Arc<HookDispatcher>>,
+    State(csp_policy): State<crate::routes::public::PublicCspPolicy>,
     headers: HeaderMap,
     Path((pkg, subpath)): Path<(String, String)>,
     OriginalUri(uri): OriginalUri,
     body: Bytes,
 ) -> ApiResult<Response> {
     let actor = require_session_with_csrf(&headers, &db).await?;
-    execute_api_post_after_auth(db, hooks, actor, pkg, Some(subpath), uri, body, lease).await
+    execute_api_post_after_auth(db, hooks, csp_policy, actor, pkg, Some(subpath), uri, body, lease).await
 }

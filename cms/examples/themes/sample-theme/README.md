@@ -22,7 +22,7 @@ Package layout:
       <span class="sample-badge">{{ seo_ext.badge | default("") }}</span>
     {% endif %}
     ```
-- **Offline Validator:** `opendash --check-theme` invokes `[cms/crates/opendash-server/src/theme.rs:check_theme_path]` via `[cms/crates/opendash-server/src/main.rs:run_check_cli_flag]`.
+- **Offline Validator:** `opendash --check-theme` invokes `[cms/crates/opendash-server/src/theme/:check_theme_path]` via `[cms/crates/opendash-server/src/main.rs:run_check_cli_flag]`.
 
 ## Invariants
 
@@ -36,7 +36,7 @@ Package layout:
 
 ## Verification
 
-Validate the theme directory offline (`[cms/crates/opendash-server/src/theme.rs:check_theme_path]`, also covered by `cms/crates/opendash-server/tests/theme_ergonomics_test.rs`):
+Validate the theme directory offline (`[cms/crates/opendash-server/src/theme/:check_theme_path]`, also covered by `cms/crates/opendash-server/tests/theme/theme_ergonomics.rs`):
 
 ```bash
 ./cms/target/release/opendash --check-theme cms/examples/themes/sample-theme

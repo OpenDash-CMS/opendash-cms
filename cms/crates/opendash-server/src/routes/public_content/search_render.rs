@@ -292,9 +292,12 @@ pub(crate) async fn render_search_response_for_locale(
         html,
         body.needs_blocks_js || budget.render_budget.needs_blocks_js,
     )?;
-    let mut response = crate::routes::public::rendered_layout_with_form_csp(
+    let default_csp = crate::routes::public::PublicCspPolicy::default();
+    let csp_policy = services.map(|s| &s.csp_policy).unwrap_or(&default_csp);
+    let mut response = crate::routes::public::rendered_layout_with_csp_policy(
         html,
         body.has_active_contact_form || shell_has_form,
+        csp_policy,
     );
     response
         .headers_mut()

@@ -244,6 +244,41 @@ impl DevOverlayConfig {
         }
         out
     }
+
+    pub fn collect_dev_l10n_mo_overlays(
+        &self,
+    ) -> BTreeMap<(crate::l10n::L10nScope, String, String), Vec<u8>> {
+        let mut out = BTreeMap::new();
+        if self.recovery.is_safe_mode() {
+            return out;
+        }
+        if let Ok(Some(theme_snap)) = self.load_dev_theme() {
+            let domain = theme_snap
+                .manifest
+                .text_domain
+                .as_deref()
+                .unwrap_or(&theme_snap.manifest.theme_id);
+            out.extend(crate::plugin::package_l10n::compile_l10n_files_to_mo_map(
+                crate::l10n::L10nScope::Theme,
+                Some(domain),
+                &theme_snap.l10n_files,
+            ));
+        }
+        let engine = wasmi::Engine::default();
+        for plugin_snap in self.load_all_dev_plugins_best_effort(&engine) {
+            let domain = plugin_snap
+                .manifest
+                .text_domain
+                .as_deref()
+                .unwrap_or(&plugin_snap.manifest.id);
+            out.extend(crate::plugin::package_l10n::compile_l10n_files_to_mo_map(
+                crate::l10n::L10nScope::Plugin,
+                Some(domain),
+                &plugin_snap.l10n_files,
+            ));
+        }
+        out
+    }
 }
 
 pub(super) fn validate_dev_root_dir(dir: &Path) -> Result<PathBuf, String> {
@@ -500,6 +535,20 @@ pub fn read_dev_plugin_package(
     let blocks =
         crate::theme::collect_package_blocks(&block_files, &manifest.id).map_err(str::to_owned)?;
 
+    let mut lang_rel_paths = Vec::new();
+    scan_contract_subdir_files(canonical_root, "languages", 0, &mut lang_rel_paths)?;
+    let mut raw_l10n = BTreeMap::new();
+    for rel in lang_rel_paths {
+        validate_theme_relative_path(&rel).map_err(str::to_owned)?;
+        let cap = crate::plugin::package::plugin_entry_max_bytes(&rel)
+            .ok_or_else(|| format!("Tệp languages plugin không được hỗ trợ: '{rel}'."))?;
+        let (bytes, len, mtime) = read_bounded_contract_file(canonical_root, &rel, cap)?;
+        fp_entries.insert(rel.clone(), (len, mtime));
+        raw_l10n.insert(rel, bytes);
+    }
+    let l10n_files = crate::plugin::package_l10n::validate_and_collect_plugin_l10n(&raw_l10n)
+        .map_err(str::to_owned)?;
+
     let revision_digest = compute_dev_fingerprint(&fp_entries);
     Ok(DevPluginSnapshot {
         manifest,
@@ -507,6 +556,7 @@ pub fn read_dev_plugin_package(
         admin_extensions,
         code_bytes,
         blocks,
+        l10n_files,
         revision_digest,
     })
 }
