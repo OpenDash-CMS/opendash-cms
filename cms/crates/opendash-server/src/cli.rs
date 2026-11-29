@@ -24,10 +24,19 @@ fn has_flag(args: &[OsString], flag: &str) -> bool {
     args.iter().any(|a| a == flag)
 }
 
-/// Dispatches Phase 2 subcommands (`token ...`, `schema ...`, `docs ...`). Returns `Some(exit_code)` when handled.
+/// Dispatches CLI subcommands (`--help`, `--version`, `check`, `new`, `pack`, `logs`, `token`, `schema`, `docs`, `blueprint`, `mcp`). Returns `Some(exit_code)` when handled.
 pub fn try_run_subcommand(args: &[OsString]) -> Option<i32> {
+    if args.iter().any(crate::cli_dev::is_help_flag) {
+        return Some(crate::cli_dev::print_help());
+    }
     let first = args.first()?.to_str()?;
     match first {
+        "help" => Some(crate::cli_dev::print_help()),
+        "--version" | "-V" => Some(crate::cli_dev::print_version()),
+        "check" => Some(crate::cli_dev::run_check_subcommand(&args[1..])),
+        "new" => Some(crate::cli_dev::run_new_subcommand(&args[1..])),
+        "pack" => Some(crate::cli_dev::run_pack_subcommand(&args[1..])),
+        "logs" => Some(crate::cli_logs::run_logs_subcommand(&args[1..])),
         "token" => Some(run_token_subcommand(&args[1..])),
         "schema" => Some(run_schema_subcommand(&args[1..])),
         "docs" => Some(run_docs_subcommand(&args[1..])),
