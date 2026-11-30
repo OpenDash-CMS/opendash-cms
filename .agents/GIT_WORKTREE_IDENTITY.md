@@ -19,6 +19,12 @@ và [agents.yaml](agents.yaml).
 
 ## Quy trình cho **mỗi** agent (chạy ngay trong worktree của mình)
 
+> **Cách nhanh (khuyên dùng):** Dùng [`cms/scripts/worktree.py`](../cms/scripts/worktree.py) để tạo worktree anh em (`../worktrees/<agent>-<slug>`) từ `origin/main`, tự bật `extensions.worktreeConfig` và gắn `config --worktree user.name`:
+> ```bash
+> python3 cms/scripts/worktree.py create <slug> --agent <Agent>
+> ```
+> Các bước thủ công bên dưới dùng để đối chiếu hoặc khi cần cấu hình/kiểm tra lại bằng tay.
+
 1. Xác minh `pwd` (hoặc `Get-Location` trên PowerShell), `git status
    --short --branch`, `git rev-parse --show-toplevel`,
    `git rev-parse --git-common-dir`, `git worktree list` và
