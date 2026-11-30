@@ -149,9 +149,9 @@
 - **Dependencies:** Gói 1, Gói 2 & Gói 3 đã merge vào `main`.
 - **File Ownership:** `cms/migrations/0068_contact_submission_triage.sql`, `cms/crates/opendash-server/src/{app.rs,routes/{contact.rs,smtp.rs,users.rs,redirects/*},storage/{contact_triage.rs,dashboard.rs,auth_users_query.rs}}`, `docs/contracts/M8_WRITER_INVENTORY.md`.
 - **Acceptance Criteria:**
-  - [ ] Migration `0068` chạy sạch (`+0` `sqlite_schema` objects, giữ `CHECK` hợp lệ).
-  - [ ] Contact Inbox API hỗ trợ `q`, `triage_status`, `X-Total-Count`, `PATCH`, `bulk`, và `export.csv` chống formula injection; `storage/dashboard.rs` chỉ đếm `unread`.
-  - [ ] 404 `export.csv` chạy phía server an toàn; `GET /api/admin/users` hỗ trợ `q`, `role`, `created_at`; SMTP test đọc `Bytes` tương thích cả body rỗng lẫn `test_recipient`.
+  - [x] Migration `0068` chạy sạch (`+0` `sqlite_schema` objects, giữ `CHECK` hợp lệ).
+  - [x] Contact Inbox API hỗ trợ `q`, `triage_status`, `X-Total-Count`, `PATCH`, `bulk`, và `export.csv` chống formula injection; `storage/dashboard.rs` chỉ đếm `unread`.
+  - [x] 404 `export.csv` chạy phía server an toàn; `GET /api/admin/users` hỗ trợ `q`, `role`, `created_at`; SMTP test đọc `Bytes` tương thích cả body rỗng lẫn `test_recipient`.
 - **Rollback:** `git revert` commit `S01` trên `feat/admin-ops-contact-settings-plugins-ux`.
 
 ### Slice S02: Backend Restore từ Server Artifact (`DownloadLeaseGuard`) & Gỡ Cài đặt Plugin Bảo toàn Dữ liệu
@@ -159,8 +159,8 @@
 - **Dependencies:** `S01`.
 - **File Ownership:** `cms/crates/opendash-server/src/{app.rs,routes/operations/{backup.rs,types.rs},routes/plugin/packages_and_lifecycle.rs,storage/{restore.rs,plugin/uninstall.rs},plugin/manager/lifecycle.rs}`, `docs/contracts/M8_WRITER_INVENTORY.md`.
 - **Acceptance Criteria:**
-  - [ ] `POST /api/admin/operations/restores` hỗ trợ `upload_id` XOR `artifact_id`, giữ `DownloadLeaseGuard` trong worker (không giữ `MutationLease` 300s) và bảo toàn file backup gốc; `RecoveryStatusResponse` trả `app_version`.
-  - [ ] `DELETE /api/admin/plugins/{id}` chỉ cho gỡ khi đã tắt và ngoài `--dev-plugin`, kiểm tra `If-Match`, xóa bảng plugin (`owner_kind = 'plugin'`), chuyển toàn bộ bảng owner-neutral về `'provider_inactive'`/`'inactive'` đúng `CHECK`, đồng bộ ACL/builder/search/cache, dọn đĩa và bảo toàn 100% nội dung người dùng.
+  - [x] `POST /api/admin/operations/restores` hỗ trợ `upload_id` XOR `artifact_id`, giữ `DownloadLeaseGuard` trong worker (không giữ `MutationLease` 300s) và bảo toàn file backup gốc; `RecoveryStatusResponse` trả `app_version`.
+  - [x] `DELETE /api/admin/plugins/{id}` chỉ cho gỡ khi đã tắt và ngoài `--dev-plugin`, kiểm tra `If-Match`, xóa bảng plugin (`owner_kind = 'plugin'`), chuyển toàn bộ bảng owner-neutral về `'provider_inactive'`/`'inactive'` đúng `CHECK`, đồng bộ ACL/builder/search/cache, dọn đĩa và bảo toàn 100% nội dung người dùng.
 - **Rollback:** `git revert` commit `S02` trên `feat/admin-ops-contact-settings-plugins-ux`.
 
 ### Slice S03: Giao diện Hộp thư Liên hệ, Form Builder & SMTP
@@ -168,8 +168,8 @@
 - **Dependencies:** `S01`.
 - **File Ownership:** `cms/admin/src/api/{contact,smtp}.ts`, `cms/admin/src/features/contact/{ContactPanel.tsx,ContactInboxPanel.tsx,SmtpSettingsPanel.tsx}`.
 - **Acceptance Criteria:**
-  - [ ] Contact Inbox phân trang qua `X-Total-Count`, tìm kiếm, lọc trạng thái/form, client `PATCH` tự đánh dấu đã đọc khi mở, thao tác hàng loạt, `mailto:` và xuất CSV.
-  - [ ] SMTP cho phép `Lưu & gửi thử`, `test_recipient`, gợi ý port `587/465`, nút Retry khi lỗi tải.
+  - [x] Contact Inbox phân trang qua `X-Total-Count`, tìm kiếm, lọc trạng thái/form, client `PATCH` tự đánh dấu đã đọc khi mở, thao tác hàng loạt, `mailto:` và xuất CSV.
+  - [x] SMTP cho phép `Lưu & gửi thử`, `test_recipient`, gợi ý port `587/465`, nút Retry khi lỗi tải.
 - **Rollback:** `git revert` commit `S03` trên `feat/admin-ops-contact-settings-plugins-ux`.
 
 ### Slice S04: Cài đặt Website, Permalinks, Đa ngôn ngữ & Cấu trúc Nội dung
@@ -177,8 +177,8 @@
 - **Dependencies:** `S01`.
 - **File Ownership:** `api/{taxonomy,locales,content}.ts`, `features/{system/GeneralSettingsPanel.tsx,settings/{PermalinkSettingsPage,ReadingSettingsPanel,MultilingualSettingsPage,LanguagePacksPanel}.tsx,seo/SeoPanel.tsx,field-groups/{FieldSpecEditorCard,FieldChoicesEditor,FieldAdvancedSettings,LocationRulesBuilder,FieldGroupEditorPage}.tsx,content/{ContentTypeColumnsEditor,ContentTypeForm,ContentTypeDeleteModal}.tsx,options-pages/{OptionsPagesListPage,OptionsPageFormCard}.tsx,taxonomy/{TaxonomyDefinitionsPage,TaxonomyPage,TermSeoFields}.tsx}`.
 - **Acceptance Criteria:**
-  - [ ] Permalink có URL preview live, cảnh báo SEO, 3-way base, khóa control khi `saving`; Multilingual chọn ngôn ngữ chuẩn, 1-click Khôi phục mồ côi, `refreshBootstrap()`.
-  - [ ] Field Groups bảng option rows, LocationRule search pickers, đủ FieldSpec controls qua `FieldAdvancedSettings`; `ContentTypeColumnsEditor` dùng dropdown trường thực; `ContentTypeForm` auto-key; `ContentTypeDeleteModal` hiện số lượng bài; `TaxonomyPage` có `View archive` & bulk delete.
+  - [x] Permalink có URL preview live, cảnh báo SEO, 3-way base, khóa control khi `saving`; Multilingual chọn ngôn ngữ chuẩn, 1-click Khôi phục mồ côi, `refreshBootstrap()`.
+  - [x] Field Groups bảng option rows, LocationRule search pickers, đủ FieldSpec controls qua `FieldAdvancedSettings`; `ContentTypeColumnsEditor` dùng dropdown trường thực; `ContentTypeForm` auto-key; `ContentTypeDeleteModal` hiện số lượng bài; `TaxonomyPage` có `View archive` & bulk delete.
 - **Rollback:** `git revert` commit `S04` trên `feat/admin-ops-contact-settings-plugins-ux`.
 
 ### Slice S05: Vận hành, Người dùng, Gỡ Plugin, L10n, Kiểm chứng Tầng 1 & Drift Audit
@@ -186,8 +186,8 @@
 - **Dependencies:** `S02`, `S03`, `S04`.
 - **File Ownership:** `api/{users,operations,plugins}.ts`, `features/operations/{BackupsPanel,RestorePanel,ReconcilePanel,SearchIndexToolsPanel,ManualRedirectsPanel,NotFoundLogPanel}.tsx`, `features/system/SystemStatus.tsx`, `features/users/{UsersPanel,UserProfilePanel,UserAccountModals}.tsx`, `features/plugins/{PluginsPanel,DeclarativePluginUi,declarativeSchema}.ts*`, `cms/scripts/admin_ops_ux_e2e.py`, `cms/l10n/{opendash.pot,vi.po}`, `docs/designs/SITEMAP.md`.
 - **Acceptance Criteria:**
-  - [ ] Restore chọn backup trên server; Reconcile liệt kê tệp thiếu; 404 Log xuất CSV phía server; System Health hiện `app_version` & Retry; Users search/filter & modal `<dialog>`; Plugins tách Workspace vs Developer JSON, hoàn thiện `DeclarativePluginUi` (`table/list/tabs/number`) và gỡ cài đặt an toàn.
-  - [ ] Toàn bộ kiểm chứng Tầng 1, `admin_ops_ux_e2e.py` và Drift Audit PASS.
+  - [x] Restore chọn backup trên server; Reconcile liệt kê tệp thiếu; 404 Log xuất CSV phía server; System Health hiện `app_version` & Retry; Users search/filter & modal `<dialog>`; Plugins tách Workspace vs Developer JSON, hoàn thiện `DeclarativePluginUi` (`table/list/tabs/number`) và gỡ cài đặt an toàn.
+  - [x] Toàn bộ kiểm chứng Tầng 1, `admin_ops_ux_e2e.py` và Drift Audit PASS.
 - **Rollback:** `git revert` commit `S05` trên `feat/admin-ops-contact-settings-plugins-ux`.
 
 ---
@@ -217,8 +217,10 @@
 
 ## Implementation reconciliation (2026-11-30)
 
-S01–S05 are implemented on `feat/admin-ops-contact-settings-plugins-ux` after Gói3 PR#641. [Verification checkpoint](../verification/2026-11-30-admin-ops-contact-settings-plugins-ux.md) and [scoped drift report](../../.agents/research/2026-11-30-admin-ops-contact-settings-plugins-ux-drift-report.md) retain actual receipts and remaining limits; final Rust/Chrome verification is in progress, not Verified.
+S01–S05 are implemented on `feat/admin-ops-contact-settings-plugins-ux` after Gói3 PR#641. [Verification checkpoint](../verification/2026-11-30-admin-ops-contact-settings-plugins-ux.md) and [scoped drift report](../../.agents/research/2026-11-30-admin-ops-contact-settings-plugins-ux-drift-report.md) retain actual receipts and remaining limits; Tier1 PASS (808 Rust passed /1 ignored, final affected Ops rerun34/34, Node41 tests, Chrome19/19); implementation checkpoint946c33cb. Awaiting Owner Step7 merge approval; not promoted to Verified.
 
 Restore creation was extracted to `routes/operations/restore_create.rs` to keep feature modules bounded, retaining the public route API. Contact CSV uses `storage/contact_export.rs` plus a thin HTTP stream adapter instead of loading all10,000 messages into the inbox projection. Plugin filesystem lifecycle serialization covers ZIP publication, folder activation and uninstall cleanup. User-entered options and references survive uninstall; runtime secrets are removed as specified. Folder source removal remains explicitly opt-in through the existing `delete_files` API. Current plugin installation does not persist ZIP archives in `plugins/archives/`.
 
 Taxonomy list `public_url` comes from canonical server paths; optional Admin-only CPT `entry_count` uses the same all-entry predicate as deletion, including Trash/orphan locales. Declared provider resources become inactive through the existing base APIs; previously withdrawn declarations stay withdrawn. Inherited Theme/Plugin preview prefixes that cannot be known from the DTO are identified as unresolved; custom BCP47 tags remain accepted alongside suggested language choices.
+
+Final runtime reconciliation: SMTP conflict recovery recognizes existing409 plus412 responses; Reconcile accepts the actual64hex `.json` secret format alongside legacy formats, preserving referenced-secret and grace-period checks. System diagnostics reads the shared AppState recovery status because DX routes are mounted after the legacy Extension layer. These fixes retain API/security contracts.
