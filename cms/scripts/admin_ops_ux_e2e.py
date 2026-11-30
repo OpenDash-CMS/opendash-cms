@@ -2,11 +2,14 @@
 """Gói 4 acceptance in Chrome against a disposable native site."""
 from __future__ import annotations
 import argparse
+import csv
+import io
 import json
 import pathlib
 import sqlite3
 import tempfile
 from playwright.sync_api import expect, sync_playwright
+from admin_ops_ux_journeys import seed_plugin, extra_http, settings_and_users, restore_from_artifact, plugin_workspace_and_uninstall, missing_files_and_health, smtp_save_before_test
 from e2e_helpers import admin_login, api_json, launch_server, stop_server
 
 
@@ -15,6 +18,7 @@ def run(binary, artifacts):
     checks = {}
     with tempfile.TemporaryDirectory(prefix="opendash-admin-ops-") as directory:
         root = pathlib.Path(directory)
+        seed_plugin(root)
         process, base = launch_server(binary, root)
         try:
             with sync_playwright() as playwright:
@@ -22,7 +26,7 @@ def run(binary, artifacts):
                 ctx = browser.new_context(viewport={"width": 1440, "height": 1000})
                 api_json(ctx, "POST", base, "/auth/setup", {"username": "admin", "password": "Admin-Ops-Password-123!"}, expected=201)
                 csrf = admin_login(ctx, base, "admin", "Admin-Ops-Password-123!", cms_locale="en")
-                form = api_json(ctx, "POST", base, "/api/admin/contact/forms", {"slug": "ops-contact", "title": "Ops Contact", "status": "active", "schema": {"version": 1, "fields": [{"key": "message", "label": "Message", "kind": "textarea", "required": True}], "reply_to_field": None}}, csrf, expected=201)
+                form = api_json(ctx, "POST", base, "/api/admin/contact/forms", {"slug": "ops-contact", "title": "=Ops Contact", "status": "active", "schema": {"version": 1, "fields": [{"key": "message", "label": "Message", "kind": "textarea", "required": True}], "reply_to_field": None}}, csrf, expected=201)
                 with sqlite3.connect(root / "database/opendash.sqlite") as db:
                     for i in range(55):
                         db.execute("INSERT INTO contact_submissions(form_id,form_version,schema_snapshot_json,values_json,reply_to_email) VALUES (?,1,?,?,?)", (form["id"], json.dumps(form["schema"]), json.dumps({"message": "=SUM(1,2)" if i == 0 else f"Message {i}"}), "reply@example.com"))
@@ -37,6 +41,8 @@ def run(binary, artifacts):
                 export = ctx.request.get(base + "/api/admin/contact/submissions/export.csv")
                 assert export.status == 200 and "private, no-store" in export.headers["cache-control"]
                 assert len(export.text().splitlines()) == 56
+                exported_rows=list(csv.reader(io.StringIO(export.text().lstrip("\ufeff"))))
+                assert exported_rows[1][1]=="\'=Ops Contact", exported_rows[1]
                 checks["contact_count_triage_and_whole_export"] = "PASS"
                 term = api_json(ctx, "POST", base, "/api/admin/taxonomy/terms", {"kind":"category","name":"Ops Archive","slug":"ops-archive","parent_id":None}, csrf, expected=201)
                 terms = api_json(ctx, "GET", base, "/api/admin/taxonomy/terms?kind=category")
@@ -44,6 +50,7 @@ def run(binary, artifacts):
                 assert listed["public_url"].startswith("/")
                 assert ctx.request.get(base + listed["public_url"]).status == 200
                 checks["canonical_term_archive_url"] = "PASS"
+                user, entry = extra_http(ctx, base, csrf, root, checks)
                 page = ctx.new_page()
                 errors = []
                 page.on("pageerror", lambda e: errors.append(str(e)))
@@ -55,10 +62,18 @@ def run(binary, artifacts):
                 expect(page.get_by_test_id("contact-reply-link")).to_have_attribute("href", "mailto:reply@example.com")
                 checks["inbox_search_read_reply"] = "PASS"
                 page.screenshot(path=str(artifacts / "inbox.png"), full_page=True)
+                smtp_save_before_test(page, ctx, base, checks)
+                settings_and_users(page, base, checks, artifacts)
+                plugin_workspace_and_uninstall(ctx, page, base, csrf, root, entry, checks, artifacts)
+                restore_from_artifact(ctx, page, base, csrf, checks, artifacts)
+                missing_files_and_health(ctx, page, base, csrf, root, checks, artifacts)
                 assert not errors, errors
                 checks["zero_javascript_page_errors"] = "PASS"
                 (artifacts / "summary.json").write_text(json.dumps(checks, ensure_ascii=False, indent=2))
                 browser.close()
+        except Exception:
+            (artifacts / "partial-summary.json").write_text(json.dumps(checks, ensure_ascii=False, indent=2))
+            raise
         finally:
             stop_server(process)
     print(json.dumps(checks, ensure_ascii=False, indent=2))

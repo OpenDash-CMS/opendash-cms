@@ -22707,3 +22707,671 @@ msgstr "Bản xem trước này sử dụng bố cục gốc của giao diện �
 
 msgid "Theme layout"
 msgstr "Bố cục giao diện"
+
+#: cms/admin/src/api/contact.ts
+msgid "Could not update the contact message."
+msgstr "Không thể cập nhật tin nhắn liên hệ."
+
+#: cms/admin/src/api/contact.ts
+msgid "Could not update the contact inbox."
+msgstr "Không thể cập nhật hộp thư liên hệ."
+
+#: cms/admin/src/api/contact.ts
+msgid "Could not export the contact inbox."
+msgstr "Không thể xuất hộp thư liên hệ."
+
+#: cms/admin/src/api/redirects.ts
+msgid "Could not export 404 logs CSV."
+msgstr "Không thể xuất nhật ký 404 ra CSV."
+
+#: cms/admin/src/features/contact/ContactInboxPanel.tsx
+msgid "Unread"
+msgstr "Chưa đọc"
+
+#: cms/admin/src/features/contact/ContactInboxPanel.tsx
+msgid "Read"
+msgstr "Đã đọc"
+
+#: cms/admin/src/features/contact/ContactInboxPanel.tsx
+msgid "Spam"
+msgstr "Thư rác"
+
+#: cms/admin/src/features/contact/ContactInboxPanel.tsx
+msgid "Search messages"
+msgstr "Tìm kiếm tin nhắn"
+
+#: cms/admin/src/features/contact/ContactInboxPanel.tsx
+msgid "Message status"
+msgstr "Trạng thái tin nhắn"
+
+#: cms/admin/src/features/contact/ContactInboxPanel.tsx
+msgid "All statuses"
+msgstr "Tất cả trạng thái"
+
+#: cms/admin/src/features/contact/ContactInboxPanel.tsx
+msgid "Form"
+msgstr "Biểu mẫu"
+
+#: cms/admin/src/features/contact/ContactInboxPanel.tsx
+msgid "Contact form filter"
+msgstr "Lọc biểu mẫu liên hệ"
+
+#: cms/admin/src/features/contact/ContactInboxPanel.tsx
+msgid "All forms"
+msgstr "Tất cả biểu mẫu"
+
+#: cms/admin/src/features/contact/ContactInboxPanel.tsx
+msgid "Bulk action"
+msgstr "Thao tác hàng loạt"
+
+#: cms/admin/src/features/contact/ContactInboxPanel.tsx
+msgid "Select all messages on this page"
+msgstr "Chọn tất cả tin nhắn trên trang này"
+
+#: cms/admin/src/features/contact/ContactInboxPanel.tsx
+msgid "Select message {{id}}"
+msgstr "Chọn tin nhắn {{id}}"
+
+#: cms/admin/src/features/contact/ContactInboxPanel.tsx
+msgid "Reply by email"
+msgstr "Trả lời qua email"
+
+#: cms/admin/src/features/contact/ContactInboxPanel.tsx
+msgid "Delete selected messages?"
+msgstr "Xóa các tin nhắn đã chọn?"
+
+#: cms/admin/src/features/contact/ContactInboxPanel.tsx
+msgid "Selected contact messages will be permanently deleted."
+msgstr "Các tin nhắn liên hệ đã chọn sẽ bị xóa vĩnh viễn."
+
+#: cms/admin/src/features/contact/ContactPanel.tsx
+msgid "Move up"
+msgstr "Di chuyển lên"
+
+#: cms/admin/src/features/contact/ContactPanel.tsx
+msgid "Move down"
+msgstr "Di chuyển xuống"
+
+#: cms/admin/src/features/contact/SmtpSettingsPanel.tsx
+msgid "Test recipient (optional)"
+msgstr "Email nhận thử (không bắt buộc)"
+
+#: cms/admin/src/features/contact/SmtpSettingsPanel.tsx
+msgid "Save & send test"
+msgstr "Lưu và gửi thử"
+
+#: cms/admin/src/features/content/ContentTypeColumnsEditor.tsx
+msgid "Could not load available fields."
+msgstr "Không thể tải các trường có thể chọn."
+
+#: cms/admin/src/features/content/ContentTypeColumnsEditor.tsx
+msgid "Choose a field"
+msgstr "Chọn một trường"
+
+#: cms/admin/src/features/content/ContentTypeColumnsEditor.tsx
+msgid "Unavailable field"
+msgstr "Trường không khả dụng"
+
+#: cms/admin/src/features/content/ContentTypeEntryBlockers.tsx
+msgid "Could not load entry count."
+msgstr "Không thể tải số lượng bài viết."
+
+#: cms/admin/src/features/content/ContentTypeEntryBlockers.tsx
+msgid "Loading entry count…"
+msgstr "Đang tải số lượng bài viết…"
+
+#: cms/admin/src/features/content/ContentTypeEntryBlockers.tsx
+msgid "Entries blocking deletion: {{count}} (including Trash)."
+msgstr "Số bài viết đang chặn xóa: {{count}} (bao gồm Thùng rác)."
+
+#: cms/admin/src/features/content/ContentTypeEntryBlockers.tsx
+msgid "Manage entries and Trash"
+msgstr "Quản lý bài viết và Thùng rác"
+
+#: cms/admin/src/features/dashboard/DashboardWidgets.tsx
+msgid "Unread contact messages"
+msgstr "Tin nhắn liên hệ chưa đọc"
+
+#: cms/admin/src/features/field-groups/FieldAdvancedSettings.tsx
+msgid "Maximum bytes"
+msgstr "Số byte tối đa"
+
+#: cms/admin/src/features/field-groups/FieldAdvancedSettings.tsx
+msgid "Step"
+msgstr "Bước"
+
+#: cms/admin/src/features/field-groups/FieldAdvancedSettings.tsx
+msgid "Minimum items"
+msgstr "Số mục tối thiểu"
+
+#: cms/admin/src/features/field-groups/FieldAdvancedSettings.tsx
+msgid "Maximum items"
+msgstr "Số mục tối đa"
+
+#: cms/admin/src/features/field-groups/FieldAdvancedSettings.tsx
+msgid "Earliest date"
+msgstr "Ngày sớm nhất"
+
+#: cms/admin/src/features/field-groups/FieldAdvancedSettings.tsx
+msgid "Latest date"
+msgstr "Ngày muộn nhất"
+
+#: cms/admin/src/features/field-groups/FieldAdvancedSettings.tsx
+msgid "Suffix"
+msgstr "Hậu tố"
+
+#: cms/admin/src/features/field-groups/FieldAdvancedSettings.tsx
+msgid "Media kind"
+msgstr "Loại tài nguyên"
+
+#: cms/admin/src/features/field-groups/FieldAdvancedSettings.tsx
+msgid "Any"
+msgstr "Bất kỳ"
+
+#: cms/admin/src/features/field-groups/FieldAdvancedSettings.tsx
+msgid "Vertical"
+msgstr "Dọc"
+
+#: cms/admin/src/features/field-groups/FieldAdvancedSettings.tsx
+msgid "Horizontal"
+msgstr "Ngang"
+
+#: cms/admin/src/features/field-groups/FieldAdvancedSettings.tsx
+msgid "Buttons"
+msgstr "Các nút"
+
+#: cms/admin/src/features/field-groups/FieldAdvancedSettings.tsx
+msgid "Accordion"
+msgstr "Khối thu gọn"
+
+#: cms/admin/src/features/field-groups/FieldAdvancedSettings.tsx
+msgid "Block"
+msgstr "Khối"
+
+#: cms/admin/src/features/field-groups/FieldAdvancedSettings.tsx
+msgid "Add item button label"
+msgstr "Nhãn nút thêm mục"
+
+#: cms/admin/src/features/field-groups/FieldAdvancedSettings.tsx
+msgid "Item label field"
+msgstr "Trường làm nhãn mục"
+
+#: cms/admin/src/features/field-groups/FieldAdvancedSettings.tsx
+msgid "Choice display"
+msgstr "Cách hiển thị lựa chọn"
+
+#: cms/admin/src/features/field-groups/FieldAdvancedSettings.tsx
+msgid "Unit"
+msgstr "Đơn vị"
+
+#: cms/admin/src/features/field-groups/FieldAdvancedSettings.tsx
+msgid "Spacing property"
+msgstr "Thuộc tính khoảng cách"
+
+#: cms/admin/src/features/field-groups/FieldAdvancedSettings.tsx
+msgid "Allow transparency"
+msgstr "Cho phép độ trong suốt"
+
+#: cms/admin/src/features/field-groups/FieldAdvancedSettings.tsx
+msgid "Tab placement"
+msgstr "Vị trí thẻ"
+
+#: cms/admin/src/features/field-groups/FieldAdvancedSettings.tsx
+msgid "Open by default"
+msgstr "Mở theo mặc định"
+
+#: cms/admin/src/features/field-groups/FieldAdvancedSettings.tsx
+msgid "Allow multiple open sections"
+msgstr "Cho phép mở nhiều phần"
+
+#: cms/admin/src/features/field-groups/FieldAdvancedSettings.tsx
+msgid "End accordion section"
+msgstr "Kết thúc phần thu gọn"
+
+#: cms/admin/src/features/field-groups/FieldChoicesEditor.tsx
+msgid "Choices"
+msgstr "Các lựa chọn"
+
+#: cms/admin/src/features/field-groups/FieldChoicesEditor.tsx
+msgid "Icon"
+msgstr "Biểu tượng"
+
+#: cms/admin/src/features/field-groups/FieldChoicesEditor.tsx
+msgid "Move choice up"
+msgstr "Di chuyển lựa chọn lên"
+
+#: cms/admin/src/features/field-groups/FieldChoicesEditor.tsx
+msgid "Move choice down"
+msgstr "Di chuyển lựa chọn xuống"
+
+#: cms/admin/src/features/field-groups/FieldChoicesEditor.tsx
+msgid "Remove choice"
+msgstr "Xóa lựa chọn"
+
+#: cms/admin/src/features/field-groups/FieldChoicesEditor.tsx
+msgid "Add choice"
+msgstr "Thêm lựa chọn"
+
+#: cms/admin/src/features/field-groups/LocationRulesBuilder.tsx
+msgid "Taxonomy Term Screen"
+msgstr "Màn hình thuật ngữ phân loại"
+
+#: cms/admin/src/features/field-groups/LocationRulesBuilder.tsx
+msgid "Content Type"
+msgstr "Loại nội dung"
+
+#: cms/admin/src/features/field-groups/LocationRulesBuilder.tsx
+msgid "Page Layout"
+msgstr "Bố cục trang"
+
+#: cms/admin/src/features/field-groups/LocationRulesBuilder.tsx
+msgid "Custom Template"
+msgstr "Mẫu tùy chỉnh"
+
+#: cms/admin/src/features/field-groups/LocationRulesBuilder.tsx
+msgid "Special Page"
+msgstr "Trang đặc biệt"
+
+#: cms/admin/src/features/field-groups/LocationRulesBuilder.tsx
+msgid "Entry Has Term"
+msgstr "Bài viết có thuật ngữ"
+
+#: cms/admin/src/features/field-groups/LocationRulesBuilder.tsx
+msgid "Entry ID"
+msgstr "ID bài viết"
+
+#: cms/admin/src/features/field-groups/LocationRulesBuilder.tsx
+msgid "User Role"
+msgstr "Vai trò người dùng"
+
+#: cms/admin/src/features/field-groups/LocationRulesBuilder.tsx
+msgid "Could not load rule targets."
+msgstr "Không thể tải đối tượng của quy tắc."
+
+#: cms/admin/src/features/field-groups/LocationRulesBuilder.tsx
+msgid "Site settings"
+msgstr "Cài đặt website"
+
+#: cms/admin/src/features/field-groups/LocationValuePicker.tsx
+msgid "Search rule targets"
+msgstr "Tìm đối tượng của quy tắc"
+
+#: cms/admin/src/features/field-groups/LocationValuePicker.tsx
+msgid "Choose a target"
+msgstr "Chọn đối tượng"
+
+#: cms/admin/src/features/field-groups/LocationValuePicker.tsx
+msgid "Search entries"
+msgstr "Tìm bài viết"
+
+#: cms/admin/src/features/operations/BackupsPanel.tsx
+msgid "Loading backups…"
+msgstr "Đang tải bản sao lưu…"
+
+#: cms/admin/src/features/operations/ReconcilePanel.tsx
+msgid "Loading storage diagnostics…"
+msgstr "Đang tải chẩn đoán lưu trữ…"
+
+#: cms/admin/src/features/operations/ReconcilePanel.tsx
+msgid "Missing original media files"
+msgstr "Tệp media gốc bị thiếu"
+
+#: cms/admin/src/features/operations/ReconcilePanel.tsx
+msgid "Media ID"
+msgstr "Mã tệp media"
+
+#: cms/admin/src/features/operations/ReconcilePanel.tsx
+msgid "State"
+msgstr "Trạng thái"
+
+#: cms/admin/src/features/operations/RestorePanel.tsx
+msgid "Select a server backup to restore."
+msgstr "Chọn bản sao lưu trên máy chủ để phục hồi."
+
+#: cms/admin/src/features/operations/RestorePanel.tsx
+msgid "Restore this backup into a separate directory? The current site and the original backup will be retained."
+msgstr "Phục hồi bản sao lưu này vào thư mục riêng? Website hiện tại và bản sao lưu gốc sẽ được giữ nguyên."
+
+#: cms/admin/src/features/operations/RestorePanel.tsx
+msgid "Choose a server backup or upload a package"
+msgstr "Chọn bản sao lưu trên máy chủ hoặc tải lên gói"
+
+#: cms/admin/src/features/operations/RestorePanel.tsx
+msgid "Loading backups and recovery status…"
+msgstr "Đang tải bản sao lưu và trạng thái phục hồi…"
+
+#: cms/admin/src/features/operations/RestorePanel.tsx
+msgid "Restored files ready: {{count}}"
+msgstr "Số tệp đã phục hồi sẵn sàng: {{count}}"
+
+#: cms/admin/src/features/operations/RestorePanel.tsx
+msgid "Backup source"
+msgstr "Nguồn bản sao lưu"
+
+#: cms/admin/src/features/operations/RestorePanel.tsx
+msgid "Server backup"
+msgstr "Bản sao lưu trên máy chủ"
+
+#: cms/admin/src/features/operations/RestorePanel.tsx
+msgid "Upload file"
+msgstr "Tải tệp lên"
+
+#: cms/admin/src/features/operations/RestorePanel.tsx
+msgid "Choose a server backup"
+msgstr "Chọn bản sao lưu trên máy chủ"
+
+#: cms/admin/src/features/operations/RestorePanel.tsx
+msgid "Select a backup"
+msgstr "Chọn bản sao lưu"
+
+#: cms/admin/src/features/operations/RestorePanel.tsx
+msgid "No server backups available. Create a backup or upload a file."
+msgstr "Chưa có bản sao lưu trên máy chủ. Hãy tạo bản sao lưu hoặc tải lên tệp."
+
+#: cms/admin/src/features/operations/RestorePanel.tsx
+msgid "Restore backup"
+msgstr "Phục hồi bản sao lưu"
+
+#: cms/admin/src/features/operations/SearchIndexToolsPanel.tsx
+msgid "Loading search index status…"
+msgstr "Đang tải trạng thái chỉ mục tìm kiếm…"
+
+#: cms/admin/src/features/plugins/DeclarativePluginUi.tsx
+msgid "Loading workspace…"
+msgstr "Đang tải không gian làm việc…"
+
+#: cms/admin/src/features/plugins/DeclarativePluginUi.tsx
+msgid "This plugin does not provide a workspace."
+msgstr "Plugin này không cung cấp không gian làm việc."
+
+#: cms/admin/src/features/plugins/DeclarativePluginUi.tsx
+msgid "The plugin action failed."
+msgstr "Thao tác plugin thất bại."
+
+#: cms/admin/src/features/plugins/DeclarativePluginUi.tsx
+msgid "Action completed."
+msgstr "Đã hoàn tất thao tác."
+
+#: cms/admin/src/features/plugins/DeclarativePluginUi.tsx
+msgid "Action cancelled."
+msgstr "Đã hủy thao tác."
+
+#: cms/admin/src/features/plugins/PluginsPanel.tsx
+msgid "This ZIP may install a new plugin or update an installed plugin with the same ID. The installed plugin will be enabled automatically. Continue?"
+msgstr "Tệp ZIP này có thể cài plugin mới hoặc cập nhật plugin đã cài có cùng ID. Plugin sau khi cài sẽ được bật tự động. Tiếp tục?"
+
+#: cms/admin/src/features/plugins/PluginsPanel.tsx
+msgid "A new plugin is enabled after validation. If the same ID is already installed, the ZIP updates its active revision and enables it again."
+msgstr "Plugin mới được bật sau khi kiểm tra hợp lệ. Nếu đã cài cùng ID, tệp ZIP sẽ cập nhật phiên bản đang hoạt động và bật lại plugin."
+
+#: cms/admin/src/features/plugins/PluginsPanel.tsx
+msgid "Workspace"
+msgstr "Không gian làm việc"
+
+#: cms/admin/src/features/plugins/PluginsPanel.tsx
+msgid "Developer Console (JSON)"
+msgstr "Bảng điều khiển lập trình viên (JSON)"
+
+#: cms/admin/src/features/plugins/PluginsPanel.tsx
+msgid "Plugin workspace"
+msgstr "Không gian làm việc của plugin"
+
+#: cms/admin/src/features/plugins/PluginsPanel.tsx
+msgid "Select a plugin"
+msgstr "Chọn plugin"
+
+#: cms/admin/src/features/plugins/PluginsPanel.tsx
+msgid "Select an enabled plugin to open its workspace."
+msgstr "Chọn plugin đang bật để mở không gian làm việc."
+
+#: cms/admin/src/features/plugins/PluginsPanel.tsx
+msgid "Uninstall {{name}} ({{id}})? Entries, media and saved plugin options will be preserved."
+msgstr "Gỡ cài đặt {{name}} ({{id}})? Bài viết, tài nguyên và các tùy chọn plugin đã lưu sẽ được giữ lại."
+
+#: cms/admin/src/features/plugins/PluginsPanel.tsx
+msgid "Uninstall"
+msgstr "Gỡ cài đặt"
+
+#: cms/admin/src/features/plugins/PluginsPanel.tsx
+msgid "Reload the plugin list before uninstalling."
+msgstr "Tải lại danh sách plugin trước khi gỡ cài đặt."
+
+#: cms/admin/src/features/plugins/declarativeSchema.ts
+msgid "Columns and options must be string arrays."
+msgstr "Cột và lựa chọn phải là các mảng chuỗi."
+
+#: cms/admin/src/features/plugins/declarativeSchema.ts
+msgid "Invalid data action."
+msgstr "Thao tác dữ liệu không hợp lệ."
+
+#: cms/admin/src/features/plugins/declarativeSchema.ts
+msgid "Invalid node children."
+msgstr "Các nút con không hợp lệ."
+
+#: cms/admin/src/features/plugins/declarativeSchema.ts
+msgid "Data must contain at most 100 rows of text, finite numbers, booleans or null."
+msgstr "Dữ liệu chỉ được có tối đa 100 dòng gồm văn bản, số hữu hạn, giá trị logic hoặc null."
+
+#: cms/admin/src/features/plugins/declarativeSchema.ts
+msgid "The action must return rows or items."
+msgstr "Thao tác phải trả về rows hoặc items."
+
+#: cms/admin/src/features/plugins/declarativeSchema.ts
+msgid "Invalid data total."
+msgstr "Tổng số bản ghi không hợp lệ."
+
+#: cms/admin/src/features/plugins/declarativeSchema.ts
+msgid "Numeric values must be finite."
+msgstr "Giá trị số phải hữu hạn."
+
+#: cms/admin/src/features/seo/HomeIndexingWarning.tsx
+msgid "Website indexing is enabled, but homepage SEO still has noindex enabled."
+msgstr "Website đã cho phép lập chỉ mục, nhưng SEO trang chủ vẫn bật noindex."
+
+#: cms/admin/src/features/seo/HomeIndexingWarning.tsx
+msgid "Review homepage SEO"
+msgstr "Kiểm tra SEO trang chủ"
+
+#: cms/admin/src/features/seo/HomeSearchPreview.tsx
+msgid "Illustrative preview. Search engines may display a different title or description."
+msgstr "Bản xem trước chỉ để minh họa. Công cụ tìm kiếm có thể hiển thị tiêu đề hoặc mô tả khác."
+
+#: cms/admin/src/features/seo/SeoPanel.tsx
+msgid "Related settings"
+msgstr "Cài đặt liên quan"
+
+#: cms/admin/src/features/settings/LanguagePacksPanel.tsx
+msgid "Package"
+msgstr "Gói"
+
+#: cms/admin/src/features/settings/LanguageSelector.tsx
+msgid "Choose a language"
+msgstr "Chọn ngôn ngữ"
+
+#: cms/admin/src/features/settings/MultilingualSettingsPage.tsx
+msgid "Content language restored."
+msgstr "Đã khôi phục ngôn ngữ nội dung."
+
+#: cms/admin/src/features/settings/MultilingualSettingsPage.tsx
+msgid "Restore language"
+msgstr "Khôi phục ngôn ngữ"
+
+#: cms/admin/src/features/settings/PermalinkBaseChoice.tsx
+msgid "URL base mode"
+msgstr "Chế độ đường dẫn cơ sở"
+
+#: cms/admin/src/features/settings/PermalinkBaseChoice.tsx
+msgid "Inherit"
+msgstr "Kế thừa"
+
+#: cms/admin/src/features/settings/PermalinkDraftPreview.tsx
+msgid "URL preview (unsaved example)"
+msgstr "Xem trước URL (ví dụ chưa lưu)"
+
+#: cms/admin/src/features/settings/PermalinkDraftPreview.tsx
+msgid "Illustrative path only. The server validates conflicts when saving."
+msgstr "Đường dẫn chỉ để minh họa. Máy chủ kiểm tra xung đột khi lưu."
+
+#: cms/admin/src/features/settings/PermalinkSettingsPage.tsx
+msgid "Changing public URLs can affect search rankings and existing links. Review redirects after saving."
+msgstr "Thay đổi URL công khai có thể ảnh hưởng đến thứ hạng tìm kiếm và liên kết hiện có. Hãy kiểm tra chuyển hướng sau khi lưu."
+
+#: cms/admin/src/features/settings/ReadingSettingsPanel.tsx
+msgid "Edit page in Studio"
+msgstr "Chỉnh sửa trang trong Studio"
+
+#: cms/admin/src/features/settings/ReadingSettingsPanel.tsx
+msgid "Search published pages"
+msgstr "Tìm trang đã xuất bản"
+
+#: cms/admin/src/features/system/GeneralSettingsPanel.tsx
+msgid "Site identity in Studio"
+msgstr "Nhận diện website trong Studio"
+
+#: cms/admin/src/features/system/SystemStatus.tsx
+msgid "Application version: {{version}}"
+msgstr "Phiên bản ứng dụng: {{version}}"
+
+#: cms/admin/src/features/taxonomy/TaxonomyPage.tsx
+msgid "Permanently delete {{count}} selected terms? Content associations or child terms will block deletion. Processing stops at the first blocked term."
+msgstr "Xóa vĩnh viễn {{count}} thuật ngữ đã chọn? Liên kết với nội dung hoặc thuật ngữ con sẽ chặn xóa. Thao tác dừng khi gặp thuật ngữ đầu tiên không thể xóa."
+
+#: cms/admin/src/features/taxonomy/TaxonomyPage.tsx
+msgid "Deleted {{count}} terms."
+msgstr "Đã xóa {{count}} thuật ngữ."
+
+#: cms/admin/src/features/taxonomy/TaxonomyPage.tsx
+msgid "Deleted {{count}} terms before stopping. Remaining terms are still selected."
+msgstr "Đã xóa {{count}} thuật ngữ trước khi dừng. Các thuật ngữ còn lại vẫn được chọn."
+
+#: cms/admin/src/features/taxonomy/TaxonomyPage.tsx
+msgid "Select this page"
+msgstr "Chọn trang này"
+
+#: cms/admin/src/features/taxonomy/TaxonomyPage.tsx
+msgid "View archive"
+msgstr "Xem trang lưu trữ"
+
+#: cms/admin/src/features/taxonomy/TermSeoFields.tsx
+msgid "Social sharing image"
+msgstr "Ảnh chia sẻ trên mạng xã hội"
+
+#: cms/admin/src/features/taxonomy/TermSeoFields.tsx
+msgid "Social sharing image selected"
+msgstr "Đã chọn ảnh chia sẻ trên mạng xã hội"
+
+#: cms/admin/src/features/taxonomy/TermSeoFields.tsx
+msgid "No image selected"
+msgstr "Chưa chọn ảnh"
+
+#: cms/admin/src/features/users/UserProfilePanel.tsx
+msgid "Passwords do not match."
+msgstr "Mật khẩu không khớp."
+
+#: cms/admin/src/features/users/UserProfilePanel.tsx
+msgid "Created"
+msgstr "Ngày tạo"
+
+#: cms/admin/src/features/users/UsersPanel.tsx
+msgid "Latest account loaded. Your changes are retained; review before saving."
+msgstr "Đã tải tài khoản mới nhất. Các thay đổi của bạn được giữ lại; hãy xem lại trước khi lưu."
+
+#: cms/admin/src/features/users/UsersPanel.tsx
+msgid "Could not load the latest account."
+msgstr "Không thể tải tài khoản mới nhất."
+
+#: cms/admin/src/features/users/UsersPanel.tsx
+msgid "Search accounts"
+msgstr "Tìm kiếm tài khoản"
+
+#: cms/admin/src/features/users/UsersPanel.tsx
+msgid "All roles"
+msgstr "Tất cả vai trò"
+
+#: cms/admin/src/features/operations/NotFoundExportButton.tsx
+msgid "Exporting…"
+msgstr "Đang xuất…"
+
+#: cms/admin/src/features/operations/NotFoundExportButton.tsx
+msgid "Export CSV (up to 10,000 rows)"
+msgstr "Xuất CSV (tối đa 10.000 dòng)"
+
+#: cms/admin/src/features/operations/RestoreJobResult.tsx
+msgid "Queued"
+msgstr "Đang chờ"
+
+#: cms/admin/src/features/operations/RestoreJobResult.tsx
+msgid "Restoring backup…"
+msgstr "Đang phục hồi bản sao lưu…"
+
+#: cms/admin/src/features/operations/RestoreJobResult.tsx
+msgid "Restore completed"
+msgstr "Đã hoàn tất phục hồi"
+
+#: cms/admin/src/features/operations/RestoreJobResult.tsx
+msgid "Cancelled"
+msgstr "Đã hủy"
+
+#: cms/admin/src/features/operations/RestoreJobResult.tsx
+msgid "Interrupted"
+msgstr "Bị gián đoạn"
+
+#: cms/admin/src/features/operations/RestoreJobResult.tsx
+msgid "Job: {{id}}"
+msgstr "Tác vụ: {{id}}"
+
+#: cms/admin/src/features/operations/RestoreJobResult.tsx
+msgid "The server is decrypting and rebuilding the site. Keep the backup until the restore finishes."
+msgstr "Máy chủ đang giải mã và dựng lại website. Hãy giữ bản sao lưu cho đến khi phục hồi hoàn tất."
+
+#: cms/admin/src/features/operations/RestoreJobResult.tsx
+msgid "Restored site directory: {{path}}"
+msgstr "Thư mục website đã phục hồi: {{path}}"
+
+#: cms/admin/src/features/operations/RestoreJobResult.tsx
+msgid "Restored files: {{count}}"
+msgstr "Số tệp đã phục hồi: {{count}}"
+
+#: cms/admin/src/features/operations/RestoreJobResult.tsx
+msgid "Start OpenDash using the restored site directory, then sign in there and unlock safe mode. The current site has not been replaced."
+msgstr "Khởi động OpenDash bằng thư mục website đã phục hồi, sau đó đăng nhập tại đó và mở khóa chế độ an toàn. Website hiện tại chưa bị thay thế."
+
+#: cms/admin/src/features/plugins/InstalledPluginCard.tsx
+msgid "Selected workspace"
+msgstr "Không gian làm việc đã chọn"
+
+#: cms/admin/src/features/plugins/InstalledPluginCard.tsx
+msgid "Open workspace"
+msgstr "Mở không gian làm việc"
+
+#: cms/admin/src/features/plugins/PluginDataNode.tsx
+msgid "Could not load plugin data."
+msgstr "Không thể tải dữ liệu plugin."
+
+#: cms/admin/src/features/plugins/PluginDataNode.tsx
+msgid "Load data"
+msgstr "Tải dữ liệu"
+
+#: cms/admin/src/features/plugins/PluginDataNode.tsx
+msgid "No records found."
+msgstr "Không tìm thấy bản ghi."
+
+#: cms/admin/src/features/plugins/PluginUiControls.tsx
+msgid "Enter a finite number."
+msgstr "Nhập một số hữu hạn."
+
+#: cms/admin/src/features/users/UserAccountModals.tsx
+msgid "Review latest account and keep changes"
+msgstr "Xem tài khoản mới nhất và giữ thay đổi"
+
+#: cms/admin/src/features/users/UserPasswordFields.tsx
+msgid "Confirm new password"
+msgstr "Xác nhận mật khẩu mới"
+
+#: cms/admin/src/features/users/UserPasswordFields.tsx
+msgid "Show passwords"
+msgstr "Hiện mật khẩu"
+
+#: cms/admin/src/features/users/userAccountHelpers.ts
+msgid "The account no longer exists. Your input is retained for copying."
+msgstr "Tài khoản không còn tồn tại. Thông tin bạn nhập được giữ lại để sao chép."

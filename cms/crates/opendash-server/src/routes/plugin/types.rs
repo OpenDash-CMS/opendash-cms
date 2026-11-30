@@ -84,6 +84,10 @@ pub struct UiScreen {
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct UiNode {
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub rows: Vec<std::collections::BTreeMap<String, serde_json::Value>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub data_action: Option<String>,
     pub kind: String,
     pub id: String,
     #[serde(default)]

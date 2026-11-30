@@ -1,3 +1,6 @@
+import { useOperationsSearch } from './useOperationsSearch.ts';
+import { useOperationsLoader } from './useOperationsLoader.ts';
+import { formatMediaDate } from '../media/library/format.ts';
 import { useAdminConfirm } from '../../components/AdminConfirmProvider.tsx';
 import React from 'react';
 import type { AuthUser } from '../../types.ts';
@@ -50,6 +53,8 @@ export function ManualRedirectsPanel({
   const [data, setData] = React.useState<RedirectListPage | null>(null);
   const [page, setPage] = React.useState(1);
   const [q, setQ] = React.useState('');
+  const query = useOperationsSearch(q);
+  const [loading, loadRequest] = useOperationsLoader<RedirectListPage>(onApiError);
   const [statusFilter, setStatusFilter] = React.useState<'301' | '302' | ''>('');
   const [stateFilter, setStateFilter] = React.useState<'' | 'enabled' | 'disabled' | 'shadowed'>('');
   const [notice, setNotice] = React.useState<string | null>(null);
@@ -90,24 +95,11 @@ export function ManualRedirectsPanel({
     [siteInstanceId, user],
   );
 
-  const onApiErrorRef = React.useRef(onApiError);
-  onApiErrorRef.current = onApiError;
-
-  const loadList = React.useCallback(async () => {
-    try {
-      const res = await listManualRedirects({
-        page,
-        per_page: 50,
-        q,
-        status: statusFilter,
-        enabled: stateFilter === 'enabled' ? 'true' : stateFilter === 'disabled' ? 'false' : '',
-        shadowed: stateFilter === 'shadowed' ? 'true' : '',
-      });
-      setData(res);
-    } catch (err) {
-      onApiErrorRef.current(err);
-    }
-  }, [page, q, stateFilter, statusFilter]);
+  const loadList = React.useCallback(() => loadRequest(() => listManualRedirects({
+    page, per_page: 50, q: query, status: statusFilter,
+    enabled: stateFilter === 'enabled' ? 'true' : stateFilter === 'disabled' ? 'false' : '',
+    shadowed: stateFilter === 'shadowed' ? 'true' : '',
+  }), setData), [page, query, stateFilter, statusFilter, loadRequest]);
 
   React.useEffect(() => {
     if (initialTab === 'redirects') {
@@ -346,6 +338,7 @@ export function ManualRedirectsPanel({
         </div>
       </div>
 
+      {loading && <p role="status" className="text-sm text-zinc-500">{__("Loading…")}</p>}
       <div className="overflow-x-auto rounded-lg border border-zinc-200 bg-white">
         <table className="w-full border-collapse text-left text-sm">
           <thead className="border-b border-zinc-200 bg-zinc-50 text-xs font-medium text-zinc-600">
@@ -363,7 +356,7 @@ export function ManualRedirectsPanel({
             {!data || data.items.length === 0 ? (
               <tr>
                 <td colSpan={7} className="px-3 py-6 text-center text-sm text-zinc-500">
-                  {__('No manual redirects found.')}
+                  {loading ? __('Loading…') : __('No manual redirects found.')}
                 </td>
               </tr>
             ) : (
@@ -392,7 +385,7 @@ export function ManualRedirectsPanel({
                     </AdminBadge>
                   </td>
                   <td className="px-3 py-2.5 text-xs text-zinc-700">{item.hit_count}</td>
-                  <td className="px-3 py-2.5 text-xs text-zinc-500">{item.last_hit_at ?? '—'}</td>
+                  <td className="px-3 py-2.5 text-xs text-zinc-500">{item.last_hit_at ? formatMediaDate(item.last_hit_at) : '—'}</td>
                   <td className="px-3 py-2.5 text-right">
                     <div className="inline-flex items-center gap-1.5">
                       <AdminButton

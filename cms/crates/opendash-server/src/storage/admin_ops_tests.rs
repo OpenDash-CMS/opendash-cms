@@ -73,3 +73,63 @@ async fn content_type_blocker_count_includes_trashed_entries() {
         .unwrap();
     assert_eq!(post.entry_count, Some(1));
 }
+
+#[tokio::test]
+async fn smtp_test_override_changes_delivery_only_not_saved_recipient() {
+    use crate::smtp::{MailRequest, SmtpSender, SmtpService, SmtpTransportError};
+    #[derive(Default)]
+    struct Recorder(std::sync::Mutex<Vec<String>>);
+    impl SmtpSender for Recorder {
+        fn send_mail<'a>(
+            &'a self,
+            req: &'a MailRequest,
+        ) -> std::pin::Pin<
+            Box<dyn std::future::Future<Output = Result<(), SmtpTransportError>> + Send + 'a>,
+        > {
+            Box::pin(async move {
+                self.0.lock().unwrap().push(req.to.to_string());
+                Ok(())
+            })
+        }
+    }
+    let db = sqlx::sqlite::SqlitePoolOptions::new()
+        .max_connections(1)
+        .connect("sqlite::memory:")
+        .await
+        .unwrap();
+    crate::storage::MIGRATOR.run(&db).await.unwrap();
+    sqlx::query("UPDATE site_smtp_settings SET host='smtp.example.com',from_address='sender@example.com',recipient_address='saved@example.com' WHERE id=1").execute(&db).await.unwrap();
+    let recorder = std::sync::Arc::new(Recorder::default());
+    let root = std::env::temp_dir().join(format!(
+        "smtp-override-{}",
+        crate::auth::generate_random_token()
+    ));
+    let service = SmtpService::with_sender(
+        db.clone(),
+        crate::secrets::SecretStore::new(root),
+        recorder.clone(),
+    );
+    service
+        .send_test_email_to(Some("override@example.com"))
+        .await
+        .unwrap();
+    service.send_test_email().await.unwrap();
+    assert_eq!(
+        *recorder.0.lock().unwrap(),
+        vec!["override@example.com", "saved@example.com"]
+    );
+    assert!(
+        service
+            .send_test_email_to(Some("a@b.com\r\nBcc: evil@example.com"))
+            .await
+            .is_err()
+    );
+    assert_eq!(recorder.0.lock().unwrap().len(), 2);
+    assert_eq!(
+        super::smtp::get_smtp_settings(&db)
+            .await
+            .unwrap()
+            .recipient_address,
+        "saved@example.com"
+    );
+}

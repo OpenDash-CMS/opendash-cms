@@ -1,0 +1,224 @@
+"""Gói 4 isolated-site acceptance fixtures and additional journeys."""
+import csv
+import io
+import json
+import pathlib
+import sqlite3
+import time
+from playwright.sync_api import expect
+from e2e_helpers import api_json, confirm_dialog
+
+PLUGIN = "admin-ops-fixture"
+
+
+def seed_plugin(root):
+    folder = root / "plugins" / PLUGIN
+    folder.mkdir(parents=True)
+    manifest = {"id": PLUGIN, "version": "1.0.0", "api_version": 1, "manifest_schema": 3, "min_host_version": "0.1.0", "name": "Admin Ops Fixture", "entrypoint": "plugin.js", "permissions": {"sqlite": ["kv_read", "kv_write"]},
+                "actions": [{"id": "save_quantity", "title": "Save quantity", "required_role": "admin", "capabilities": ["kv_write"]}, {"id": "list_items", "title": "Load records", "required_role": "admin", "capabilities": []}],
+                "settings_schema": [{"key": "note", "label": "User note", "type": "text"}],
+                "declarations": {"content_types": [{"key": "ops_record", "label": "Ops Records"}], "field_groups": [{"local_key": "record_fields", "title": "Record Fields", "target_types": ["ops_record"], "fields": [{"key": "note", "label": "Note", "type": "text"}]}]}}
+    (folder / "manifest.json").write_text(json.dumps(manifest))
+    (folder / "plugin.js").write_text('od.addAction("save_quantity", p => ({quantity:p.quantity,quantity_type:typeof p.quantity}));\nod.addAction("list_items", p => ({items:[{title:"First record",count:7},{title:"Second record",count:9}].slice(p.offset||0,(p.offset||0)+(p.limit||20)),total:2}));\n')
+
+
+def wait_job(ctx, base, job):
+    deadline = time.monotonic() + 120
+    while time.monotonic() < deadline:
+        current = api_json(ctx, "GET", base, "/api/admin/operations/jobs/" + job["id"])
+        if current["state"] in ["succeeded", "failed", "cancelled"]:
+            assert current["state"] == "succeeded", current
+            return current
+        time.sleep(0.2)
+    raise AssertionError("Operation did not finish: " + job["id"])
+
+
+def extra_http(ctx, base, csrf, root, checks):
+    user = api_json(ctx, "POST", base, "/api/admin/users", {"username":"ops_editor","password":"Ops-Editor-Password-123!","role":"editor"}, csrf, expected=201)
+    users = api_json(ctx, "GET", base, "/api/admin/users?q=ops_&role=editor")
+    assert users["total"] == 1 and users["items"][0]["created_at"]
+    assert ctx.request.get(base + "/api/admin/users?role=bogus").status == 400
+    checks["users_server_filters_and_created_at"] = "PASS"
+    api_json(ctx, "POST", base, f"/api/admin/plugins/{PLUGIN}/enable", {}, csrf)
+    settings = api_json(ctx, "GET", base, f"/api/admin/plugins/{PLUGIN}/settings")
+    api_json(ctx, "PUT", base, f"/api/admin/plugins/{PLUGIN}/settings", {"values":{"note":"Keep user settings"}}, csrf, {"If-Match":f'"v{settings["version"]}"'})
+    # Store a real plugin-provided entry. Schema checks and user values remain authoritative.
+    entry = api_json(ctx, "POST", base, "/api/admin/content-types/ops_record/entries", {"title":"Keep user entry","slug":"keep-user-entry","values":{"note":"Keep entered content"}}, csrf, expected=201)
+    with sqlite3.connect(root / "database/opendash.sqlite") as db:
+        for i in range(60):
+            db.execute("INSERT INTO not_found_logs(path,last_referrer) VALUES (?,?)", (f"/ops-missing-{i}", "=SUM(1,2)"))
+    export = ctx.request.get(base + "/api/admin/redirects/404-log/export.csv?q=ops-missing")
+    assert export.status == 200 and "private, no-store" in export.headers["cache-control"]
+    rows = list(csv.reader(io.StringIO(export.text().lstrip("\ufeff"))))
+    assert len(rows) == 61 and rows[1][4] == "'=SUM(1,2)", rows[:2]
+    checks["whole_404_csv_formula_protection"] = "PASS"
+    return user, entry
+
+
+def settings_and_users(page, base, checks, artifacts):
+    page.goto(base + "/admin/#/settings/permalinks")
+    preset = page.locator("#permalink-post-preset")
+    expect(preset).to_be_visible()
+    old_preset = preset.input_value()
+    preset.select_option("custom")
+    custom = page.locator("#permalink-post-custom")
+    old = custom.input_value()
+    custom.fill("/ops/%postname%")
+    expect(page.get_by_test_id("permalink-live-preview")).to_contain_text("/ops/sample-post")
+    custom.fill(old)
+    if old_preset != "custom":
+        preset.select_option(old_preset)
+    checks["permalink_live_preview"] = "PASS"
+    page.goto(base + "/admin/#/users")
+    page.get_by_label("Search accounts").fill("ops_editor")
+    page.get_by_role("button", name="Edit account ops_editor", exact=True).first.click()
+    dialog = page.get_by_test_id("user-edit-dialog")
+    expect(dialog).to_be_visible()
+    expect(dialog).to_have_class(__import__('re').compile("od-modal-dialog"))
+    dialog.get_by_role("button", name="Cancel", exact=True).click()
+    expect(dialog).not_to_be_visible()
+    page.get_by_role("button", name="Change password for ops_editor", exact=True).first.click()
+    expect(page.get_by_test_id("user-reset-dialog")).to_be_visible()
+    page.get_by_test_id("user-reset-dialog").get_by_role("button", name="Cancel", exact=True).click()
+    checks["user_filters_and_native_dialogs"] = "PASS"
+    page.screenshot(path=str(artifacts / "users.png"), full_page=True)
+
+
+def restore_from_artifact(ctx, page, base, csrf, checks, artifacts):
+    secret = "Admin-Ops-Backup-Passphrase-123!"
+    backup = api_json(ctx, "POST", base, "/api/admin/operations/backups", {"passphrase":secret,"confirm_passphrase":secret,"request_id":"b"*64}, csrf, expected=202)
+    wait_job(ctx, base, backup)
+    page.goto(base + "/admin/#/tools/restore")
+    page.get_by_role("tab", name="Restore & safe mode", exact=True).click()
+    picker = page.get_by_test_id("restore-server-artifact")
+    expect(picker).to_be_visible()
+    picker.select_option(backup["id"])
+    page.get_by_label("Decryption passphrase", exact=True).fill(secret)
+    page.get_by_role("button", name="Restore backup", exact=True).click()
+    with page.expect_response(lambda r: r.url.endswith("/api/admin/operations/restores") and r.request.method == "POST") as pending:
+        confirm_dialog(page)
+    response = pending.value
+    assert response.status == 202, response.text()
+    payload = response.request.post_data_json
+    assert payload["artifact_id"] == backup["id"] and "upload_id" not in payload
+    result = wait_job(ctx, base, response.json())
+    metadata = json.loads(result["summary_json"])
+    assert metadata["artifact_id"] == backup["id"] and metadata["upload_id"] is None
+    assert ctx.request.head(base + f'/api/admin/operations/backups/{backup["id"]}/file').status == 200
+    checks["server_artifact_restore_preserves_original"] = "PASS"
+    recovery = api_json(ctx, "GET", base, "/api/admin/operations/recovery/status")
+    assert recovery["app_version"] and isinstance(recovery["safe_mode"], bool)
+    checks["admin_recovery_version"] = "PASS"
+    page.screenshot(path=str(artifacts / "restore.png"), full_page=True)
+
+
+def plugin_workspace_and_uninstall(ctx, page, base, csrf, root, entry, checks, artifacts):
+    schema = {"schema_version":1,"plugin_id":PLUGIN,"screens":[{"id":"main","title":"Operations","nodes":[
+        {"kind":"form","id":"quantity-form","action_id":"save_quantity","children":[{"kind":"field","id":"quantity","label":"Quantity","field_type":"number"},{"kind":"button","id":"save-quantity","label":"Save quantity","action_id":"save_quantity"}]},
+        {"kind":"tabs","id":"views","label":"Views","children":[{"kind":"list","id":"summary","label":"Summary","columns":["title"],"rows":[{"title":"Static record"}]},{"kind":"table","id":"records","label":"Records","columns":["title","count"],"data_action":"list_items","page_size":1}]}]}]}
+    # Exercise the renderer's extended schema contract with a controlled producer;
+    # both actions below still execute against the real native plugin worker.
+    page.route(f"**/api/admin/plugins/{PLUGIN}/ui-schema", lambda route: route.fulfill(status=200,json=schema))
+    page.goto(base + "/admin/#/plugins")
+    page.get_by_role("tab", name="Workspace", exact=True).click()
+    page.get_by_label("Plugin workspace", exact=True).select_option(PLUGIN)
+    page.get_by_role("spinbutton", name="Quantity", exact=True).fill("7")
+    with page.expect_response(lambda r: r.url.endswith("/actions/save_quantity") and r.request.method=="POST") as pending:
+        page.get_by_role("button", name="Save quantity", exact=True).click()
+    result = pending.value
+    assert result.status == 200, result.text()
+    assert result.request.post_data_json["quantity"] == 7
+    assert result.json()["data"]["quantity_type"] == "number"
+    expect(page.get_by_text("Static record", exact=True)).to_be_visible()
+    page.get_by_role("tab", name="Records", exact=True).click()
+    expect(page.get_by_text("Static record", exact=True)).not_to_be_visible()
+    page.get_by_role("button", name="Load data", exact=True).click()
+    expect(page.get_by_role("cell",name="First record",exact=True)).to_be_visible()
+    page.get_by_role("button", name="Next", exact=True).click()
+    expect(page.get_by_role("cell",name="Second record",exact=True)).to_be_visible()
+    checks["plugin_workspace_typed_number_tabs_list_table_data_action"] = "PASS"
+    page.screenshot(path=str(artifacts / "plugin-workspace.png"),full_page=True)
+    disabled = api_json(ctx,"POST",base,f"/api/admin/plugins/{PLUGIN}/disable",{},csrf)
+    stale = ctx.request.delete(base + f"/api/admin/plugins/{PLUGIN}",headers={"Origin":base,"X-CSRF-Token":csrf,"If-Match":f'"v{disabled["cas_version"]+1}"'})
+    assert stale.status == 412
+    page.reload()
+    page.get_by_test_id(f"plugin-delete-btn-{PLUGIN}").click()
+    with page.expect_response(lambda r: r.url.endswith(f"/api/admin/plugins/{PLUGIN}") and r.request.method=="DELETE") as pending:
+        confirm_dialog(page,"confirm-delete-plugin")
+    assert pending.value.status == 204
+    with sqlite3.connect(root / "database/opendash.sqlite") as db:
+        saved = db.execute("SELECT values_json FROM content_entries WHERE id=?",(entry["id"],)).fetchone()
+        option = db.execute("SELECT value_json FROM theme_option_values WHERE owner_kind='plugin' AND owner_id=? AND option_key='note'",(PLUGIN,)).fetchone()
+        status = db.execute("SELECT provider_status FROM content_types WHERE key='ops_record'").fetchone()
+        assert saved and json.loads(saved[0])["note"] == "Keep entered content"
+        assert option and json.loads(option[0]) == "Keep user settings"
+        assert status[0] == "provider_inactive"
+    checks["plugin_uninstall_preserves_content_options_and_inactivates_provider"] = "PASS"
+    page.unroute(f"**/api/admin/plugins/{PLUGIN}/ui-schema")
+
+
+def missing_files_and_health(ctx, page, base, csrf, root, checks, artifacts):
+    from e2e_helpers import make_png
+    response=ctx.request.post(base+"/api/admin/media",headers={"Origin":base,"X-CSRF-Token":csrf,"Content-Type":"image/png","X-File-Name":"missing.png"},data=make_png(73))
+    assert response.status==201,response.text()
+    asset=response.json()
+    path=root/"uploads"/"media"/asset["id"][:2]/(asset["id"]+"."+asset["extension"])
+    data=path.read_bytes()
+    try:
+        path.unlink()
+        page.goto(base+"/admin/#/tools/media-reconcile")
+        page.get_by_role("button",name="Scan & plan",exact=True).click()
+        expect(page.get_by_test_id("reconcile-missing-files")).to_contain_text(asset["id"])
+        checks["reconcile_lists_actual_missing_files"]="PASS"
+        page.screenshot(path=str(artifacts/"missing-files.png"),full_page=True)
+    finally:
+        path.write_bytes(data)
+    attempts=[0]
+    def fail_once(route):
+        attempts[0]+=1
+        if attempts[0]==1:route.fulfill(status=503,json={"error":"Temporarily unavailable"})
+        else:route.continue_()
+    page.route("**/api/admin/operations/recovery/status",fail_once)
+    page.goto(base+"/admin/#/tools/health")
+    expect(page.get_by_test_id("system-status-retry")).to_be_enabled()
+    # Wait until the first error has rendered before retrying the real endpoint.
+    expect(page.get_by_role("alert")).to_be_visible()
+    page.get_by_test_id("system-status-retry").click()
+    expect(page.get_by_test_id("system-app-version")).to_be_visible()
+    assert attempts[0]>=2
+    checks["system_version_and_retry"]="PASS"
+    page.unroute("**/api/admin/operations/recovery/status")
+
+
+def smtp_save_before_test(page, ctx, base, checks):
+    calls=[]
+    def fake_delivery(route):
+        calls.append(route.request.post_data_json)
+        route.fulfill(status=200,json={"ok":True})
+    page.route("**/api/admin/settings/smtp/test",fake_delivery)
+    page.goto(base+"/admin/#/settings/smtp")
+    page.get_by_label("Enable SMTP email notifications",exact=True).check()
+    page.get_by_label("SMTP host",exact=True).fill("smtp.example.com")
+    page.get_by_label("Sender address (From)",exact=True).fill("sender@example.com")
+    page.get_by_label("Recipient address",exact=True).fill("saved@example.com")
+    page.get_by_label("Test recipient (optional)",exact=True).fill("override@example.com")
+    with page.expect_response(lambda r:r.url.endswith("/settings/smtp/test") and r.request.method=="POST"):
+        page.get_by_role("button",name="Save & send test",exact=True).click()
+    saved=api_json(ctx,"GET",base,"/api/admin/settings/smtp")
+    assert saved["recipient_address"]=="saved@example.com" and saved["host"]=="smtp.example.com"
+    assert calls==[{"test_recipient":"override@example.com"}]
+    page.get_by_label("TLS mode",exact=True).select_option("implicit_tls")
+    expect(page.get_by_label("Port",exact=True)).to_have_value("465")
+    page.get_by_label("TLS mode",exact=True).select_option("starttls")
+    expect(page.get_by_label("Port",exact=True)).to_have_value("587")
+    def stale_save(route):route.fulfill(status=412,json={"error":"Stale SMTP settings"})
+    page.route("**/api/admin/settings/smtp",stale_save)
+    page.get_by_label("SMTP host",exact=True).fill("edited.example.com")
+    page.get_by_role("button",name="Save & send test",exact=True).click()
+    expect(page.get_by_role("alert")).to_be_visible()
+    expect(page.get_by_label("SMTP host",exact=True)).to_have_value("edited.example.com")
+    assert len(calls)==1,"Test must not run after failed save"
+    page.get_by_label("SMTP host",exact=True).fill("smtp.example.com")
+    page.unroute("**/api/admin/settings/smtp",stale_save)
+    page.unroute("**/api/admin/settings/smtp/test",fake_delivery)
+    checks["smtp_save_before_test_override_auto_port_and_412_draft"]="PASS"

@@ -8,6 +8,7 @@ export interface UserSummary {
   username: string;
   role: UserRole;
   version: number;
+  created_at: string;
 }
 export interface UserPage {
   items: UserSummary[];
@@ -47,8 +48,12 @@ export async function logout(csrfToken: string | null): Promise<void> {
   });
 }
 
-export function listUsers(limit: number, offset: number): Promise<UserPage> {
-  return requestJson<UserPage>('/api/admin/users?limit=' + limit + '&offset=' + offset, {
+export function listUsers(limit: number, offset: number, filters: { q?: string; role?: UserRole | ''; signal?: AbortSignal } = {}): Promise<UserPage> {
+  const query = new URLSearchParams({ limit: String(limit), offset: String(offset) });
+  if (filters.q?.trim()) query.set('q', filters.q.trim());
+  if (filters.role) query.set('role', filters.role);
+  return requestJson<UserPage>(`/api/admin/users?${query}`, {
+    signal: filters.signal,
     defaultErrorMessage: _x("Could not load users.", "api.auth"),
   });
 }

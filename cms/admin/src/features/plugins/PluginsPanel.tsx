@@ -8,16 +8,19 @@ import { ZipUploadField } from '../../components/FormPrimitives.tsx';
 import { ConfirmDialog } from '../../components/ConfirmDialog.tsx';
 import {
   AdminAlert,
-  AdminBadge,
   AdminButton,
   AdminTabPanel,
   AdminTabs,
 } from '../../components/AdminPrimitives.tsx';
-type PluginsTabId = 'installed' | 'settings' | 'run' | 'logs';
+const ignoreUnauthorized = () => {};
+type PluginsTabId = 'installed' | 'settings' | 'workspace' | 'run' | 'logs';
 import {
   buildOwnerOptionsSubmitPayload,
   OwnerOptionsForm,
 } from '../shared/OwnerOptionsForm.tsx';
+import { InstalledPluginCard } from './InstalledPluginCard.tsx';
+import { PluginDeveloperConsole } from './PluginDeveloperConsole.tsx';
+import { permissionDetails } from './pluginPermissions.ts';
 import { DeclarativePluginUi } from './DeclarativePluginUi.tsx';
 import { PluginLogsTab } from './PluginLogsTab.tsx';
 interface PluginsPanelProps {
@@ -37,27 +40,6 @@ interface PluginsPanelProps {
   onDirtyChange?: (dirty: boolean) => void;
   csrfToken?: string | null;
   onUnauthorized?: () => void;
-}
-function permissionDetails(plugin: PluginSummary): string[] {
-  const permissions = plugin.permissions;
-  return [
-    ...(permissions?.sqlite ?? []).map(value => 'SQLite: ' + value),
-    ...(permissions?.http ?? []).map(value => 'HTTP: ' + value),
-    ...(permissions?.content_read ?? []).map(value => __("Read content: {{value1}}", { value1: value })),
-    ...(permissions?.content_write ?? []).map(value => __("Write content: {{value1}}", { value1: value })),
-    ...(permissions?.content_delete ?? []).map(value => __("Move content to Trash (recoverable): {{value1}}", { value1: value })),
-    ...(permissions?.content_trash_read ?? []).map(value => __("Read Trash metadata: {{value1}}", { value1: value })),
-    ...(permissions?.content_restore ?? []).map(value => __("Restore from Trash: {{value1}}", { value1: value })),
-    ...(permissions?.content_purge ?? []).map(value => __("Permanently delete from Trash (Admin, irreversible): {{value1}}", { value1: value })),
-    ...(permissions?.hooks ?? []).map(value => 'Hook: ' + value),
-    ...(permissions?.filters ?? []).map(value => 'Filter: ' + value),
-    ...(permissions?.routes ?? []).map(value => 'Route: ' + value),
-    ...(permissions?.actions ?? []).map(value => 'Action: ' + value),
-    ...(permissions?.env ?? []).map(value => 'Env: ' + value),
-    ...(permissions?.admin_extensions ? ['Admin extensions'] : []),
-    ...(permissions?.cron ? ['Cron'] : []),
-    ...(permissions?.email ? ['Email'] : []),
-  ];
 }
 function readableError(error: unknown): string {
   return error instanceof Error ? error.message : _x("Could not load plugins.", "api.plugins");
@@ -103,7 +85,9 @@ export const PluginsPanel: React.FC<PluginsPanelProps> = ({
   const [settingsError, setSettingsError] = useState('');
   const [settingsReloadTick, setSettingsReloadTick] = useState(0);
   const [activeTab, setActiveTab] = useState<PluginsTabId>('installed');
-  const formDirty = Boolean(settingsSnapshot && JSON.stringify(settingsDraft) !== JSON.stringify(settingsSnapshot.values));
+  const settingsCache = useRef(new Map<string, { snapshot: PluginSettingsSnapshot; draft: Record<string, unknown> }>());
+  const currentSettingsDirty = Boolean(settingsSnapshot && JSON.stringify(settingsDraft) !== JSON.stringify(settingsSnapshot.values));
+  const formDirty = currentSettingsDirty || [...settingsCache.current.values()].some(cached => JSON.stringify(cached.draft) !== JSON.stringify(cached.snapshot.values));
   useEffect(() => { onDirtyChange?.(formDirty); }, [formDirty, onDirtyChange]);
   useEffect(() => () => onDirtyChange?.(false), [onDirtyChange]);
   const latestRequest = useRef(0);
@@ -125,6 +109,7 @@ export const PluginsPanel: React.FC<PluginsPanelProps> = ({
       })
       .catch(error => {
         if (controller.signal.aborted || !mounted.current || latestRequest.current !== current) return;
+        if (error instanceof ApiClientError && error.status === 401) onUnauthorizedRef.current?.();
         setLoadError(readableError(error));
         setLoading(false);
       });
@@ -139,9 +124,7 @@ export const PluginsPanel: React.FC<PluginsPanelProps> = ({
     setVisiblePlugins(plugins);
   }, [plugins]);
 
-  const settingsTargetPlugin = visiblePlugins.find(
-    plugin => plugin.id === (settingsPluginId || selectedPluginId),
-  );
+  const settingsTargetPlugin = visiblePlugins.find(plugin => plugin.id === (settingsPluginId || selectedPluginId)) ?? visiblePlugins[0];
   const effectiveSettingsPluginId = settingsTargetPlugin?.id ?? '';
 
   useEffect(() => {
@@ -153,6 +136,11 @@ export const PluginsPanel: React.FC<PluginsPanelProps> = ({
       setSettingsLoading(false);
       return;
     }
+    const cached = settingsCache.current.get(effectiveSettingsPluginId);
+    if (cached && settingsReloadTick === 0) {
+      setSettingsSnapshot(cached.snapshot); setSettingsDraft(cached.draft); setSettingsLoading(false);
+      setSettingsError(''); setSettingsNotice(''); return;
+    }
     const controller = new AbortController();
     let active = true;
     setSettingsLoading(true);
@@ -163,6 +151,7 @@ export const PluginsPanel: React.FC<PluginsPanelProps> = ({
         if (!active) return;
         setSettingsSnapshot(snapshot);
         setSettingsDraft(snapshot.values);
+        settingsCache.current.set(snapshot.plugin_id, { snapshot, draft: snapshot.values });
       })
       .catch(cause => {
         if (!active || controller.signal.aborted) return;
@@ -231,10 +220,9 @@ export const PluginsPanel: React.FC<PluginsPanelProps> = ({
       input.value = '';
       return;
     }
-    // The install endpoint is replace-and-enable, not a dry-run. Warn before
-    // submitting whenever an existing plugin might be replaced.
+    // The ZIP ID is only known after validation; describe both possible outcomes.
     if (visiblePlugins.length > 0 &&
-        !(await confirmActionMessage(__("Installing a ZIP automatically enables the plugin. If its ID matches an installed plugin, the current version will be REPLACED and RE-ENABLED. Continue?")))) {
+        !(await confirmActionMessage(__("This ZIP may install a new plugin or update an installed plugin with the same ID. The installed plugin will be enabled automatically. Continue?")))) {
       input.value = '';
       return;
     }
@@ -265,6 +253,7 @@ export const PluginsPanel: React.FC<PluginsPanelProps> = ({
         settingsSnapshot.version,
         csrfToken,
       );
+      settingsCache.current.set(saved.plugin_id, { snapshot: saved, draft: saved.values });
       setSettingsSnapshot(saved);
       setSettingsDraft(saved.values);
       setSettingsNotice(__("Plugin settings saved."));
@@ -295,9 +284,8 @@ export const PluginsPanel: React.FC<PluginsPanelProps> = ({
     setSettingsError(cause instanceof Error ? cause.message : fallback);
   };
 
-  const busy = isProcessing || Boolean(pendingAction);
+  const busy = isProcessing || deleting || Boolean(pendingAction);
   const selected = visiblePlugins.find(plugin => plugin.id === selectedPluginId);
-  const canRun = Boolean(selected?.enabled) && !busy;
 
   return (
     <div id="plugin-management-section" className="min-w-0 space-y-5">
@@ -328,7 +316,7 @@ export const PluginsPanel: React.FC<PluginsPanelProps> = ({
         <h3 id="plugin-upload-heading" className="mb-2 text-sm font-semibold text-zinc-950">{_x("Install plugin", "feature.plugins")}</h3>
         <ZipUploadField id="plugin-zip" label={__("Select plugin ZIP (up to 5 MiB)")} onChange={upload}
           disabled={busy || loading || Boolean(loadError)} />
-        <p className="mt-2.5 text-xs leading-5 text-amber-800">{__("Uploading a ZIP automatically enables the plugin. If the ID already exists, the package is replaced and the plugin re-enabled. Check its permissions before enabling a disabled plugin.")}</p>
+        <p className="mt-2.5 text-xs leading-5 text-amber-800">{__("A new plugin is enabled after validation. If the same ID is already installed, the ZIP updates its active revision and enables it again.")}</p>
       </section>}
 
       {pendingAction && <AdminAlert tone="info" aria-live="polite">{pendingAction}</AdminAlert>}
@@ -339,7 +327,8 @@ export const PluginsPanel: React.FC<PluginsPanelProps> = ({
           tabs={[
             { id: 'installed', label: _x("Installed plugins", "plugins.tab_installed"), badge: visiblePlugins.length },
             { id: 'settings', label: __("Plugin settings") },
-            { id: 'run', label: __("Test execution") },
+            { id: 'workspace', label: __("Workspace") },
+            { id: 'run', label: __("Developer Console (JSON)") },
             { id: 'logs', label: __("Logs") },
           ]}
           activeId={activeTab}
@@ -370,92 +359,12 @@ export const PluginsPanel: React.FC<PluginsPanelProps> = ({
           <p className="rounded-xl border border-dashed border-zinc-300 p-5 text-sm text-zinc-500">{__("No plugins yet. Select a ZIP package to install.")}</p>
         )}
         <div className="grid min-w-0 grid-cols-1 gap-3 xl:grid-cols-2">
-          {visiblePlugins.map(plugin => {
-            const grants = permissionDetails(plugin);
-            const isSettingsOpen = effectiveSettingsPluginId === plugin.id;
-            return (
-              <article key={plugin.id} className="min-w-0 rounded-xl border border-zinc-200 bg-white p-4" data-plugin-id={plugin.id}>
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div className="min-w-0 flex-1">
-                    <h4 className="break-words text-sm font-semibold text-zinc-950">{plugin.name}</h4>
-                    <p className="mt-0.5 break-all text-xs text-zinc-500">{plugin.id} · v{plugin.version}{plugin.source_kind === 'folder' ? ' · folder' : ''}</p>
-                  </div>
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    {devPlugins.includes(plugin.id) && (
-                      <AdminBadge tone="warning">{__("DEV MODE")}</AdminBadge>
-                    )}
-                    <AdminBadge tone={plugin.enabled ? 'success' : 'neutral'}>
-                      {plugin.enabled ? __("Enabled") : _x("Disabled", "multilingual.inactive")}
-                    </AdminBadge>
-                  </div>
-                </div>
-                {plugin.description && <p className="mt-2.5 break-words text-sm text-zinc-600">{plugin.description}</p>}
-                <div className="mt-3 rounded-lg border border-zinc-100 bg-zinc-50 p-3">
-                  <h5 className="text-[11px] font-semibold uppercase tracking-wider text-zinc-500">{__("Manifest permissions")}</h5>
-                  {grants.length === 0
-                    ? <p className="mt-1 text-xs text-zinc-500">{__("No SQLite or HTTP permissions required.")}</p>
-                    : <ul className="mt-1.5 space-y-1 text-xs text-zinc-700">
-                        {grants.map((grant, index) => <li key={index} className="break-all">{grant}</li>)}
-                      </ul>}
-                </div>
-                {plugin.last_error && (
-                  <AdminAlert tone="error" role="status" className="mt-3 break-words text-xs">{__("Last error:")}{' '}{plugin.last_error}
-                  </AdminAlert>
-                )}
-                <div className="mt-3.5 flex flex-wrap gap-2">
-                  {plugin.enabled
-                    ? <AdminButton variant="secondary" size="sm" disabled={busy} onClick={() => disable(plugin)}
-                        aria-label={__("Disable plugin {{name}}", { name: plugin.name })}>{__("Disable")}</AdminButton>
-                    : <AdminButton variant="secondary" size="sm" disabled={busy} onClick={() => enable(plugin)}
-                        aria-label={__("Enable plugin {{name}}", { name: plugin.name })}>{__("Enable / Retry")}</AdminButton>}
-                  <AdminButton
-                    variant={isSettingsOpen ? 'primary' : 'secondary'}
-                    size="sm"
-                    disabled={busy}
-                    onClick={() => {
-                      setSettingsPluginId(plugin.id);
-                      setActiveTab('settings');
-                    }}
-                    aria-pressed={isSettingsOpen}
-                    aria-label={__("Plugin settings: {{name}}", { name: plugin.name })}
-                  >
-                    {isSettingsOpen ? __("Configuring") : __("Settings")}
-                  </AdminButton>
-                  <AdminButton variant={selectedPluginId === plugin.id ? 'primary' : 'secondary'} size="sm" disabled={busy || !plugin.enabled}
-                    onClick={() => {
-                      setSettingsPluginId(plugin.id);
-                      onSelectPlugin(plugin.id);
-                    }}
-                    aria-pressed={selectedPluginId === plugin.id}>
-                    {selectedPluginId === plugin.id ? __("Selected to run") : __("Select to run")}
-                  </AdminButton>
-                  <AdminButton
-                    variant="secondary"
-                    size="sm"
-                    disabled={busy}
-                    onClick={() => {
-                      setLogsPluginId(plugin.id);
-                      setActiveTab('logs');
-                    }}
-                    data-testid={`plugin-logs-btn-${plugin.id}`}
-                  >
-                    {__("Logs")}
-                  </AdminButton>
-                  {!plugin.enabled && !devPlugins.includes(plugin.id) && (
-                    <AdminButton
-                      variant="secondary"
-                      size="sm"
-                      disabled={busy || !csrfToken}
-                      onClick={() => setDeleteTarget(plugin)}
-                      data-testid={`plugin-delete-btn-${plugin.id}`}
-                    >
-                      {__("Delete")}
-                    </AdminButton>
-                  )}
-                </div>
-              </article>
-            );
-          })}
+          {visiblePlugins.map(plugin => <InstalledPluginCard key={plugin.id} plugin={plugin} dev={devPlugins.includes(plugin.id)}
+            settingsOpen={effectiveSettingsPluginId === plugin.id} selected={selectedPluginId === plugin.id} busy={busy} canDelete={Boolean(csrfToken)}
+            onEnable={() => void enable(plugin)} onDisable={() => disable(plugin)}
+            onSettings={() => { setSettingsReloadTick(0); setSettingsPluginId(plugin.id); setActiveTab('settings'); }}
+            onWorkspace={() => { onSelectPlugin(plugin.id); setActiveTab('workspace'); }}
+            onLogs={() => { setLogsPluginId(plugin.id); setActiveTab('logs'); }} onDelete={() => setDeleteTarget(plugin)} />)}
         </div>
       </section>
         </AdminTabPanel>
@@ -465,6 +374,13 @@ export const PluginsPanel: React.FC<PluginsPanelProps> = ({
           id="plugins-panel-settings"
           labelledBy="plugins-tab-settings"
         >
+      <label className="mb-3 flex max-w-2xl flex-col gap-1 text-xs font-medium">
+        <span>{__("Plugin settings")}</span>
+        <select className="h-9 rounded border border-zinc-300 px-2" value={effectiveSettingsPluginId}
+          disabled={settingsSaving || busy} onChange={e => { setSettingsReloadTick(0); setSettingsPluginId(e.target.value); }}>
+          {visiblePlugins.map(plugin => <option key={plugin.id} value={plugin.id}>{plugin.name} ({plugin.id})</option>)}
+        </select>
+      </label>
       {settingsTargetPlugin ? (
         <section className="min-w-0 max-w-2xl space-y-3" aria-labelledby="plugin-settings-heading">
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -473,7 +389,7 @@ export const PluginsPanel: React.FC<PluginsPanelProps> = ({
             <AdminButton
               variant="secondary"
               size="sm"
-              disabled={settingsLoading || settingsSaving}
+              disabled={settingsLoading || settingsSaving || currentSettingsDirty}
               onClick={() => setSettingsReloadTick(n => n + 1)}
             >{__("Reload from server")}</AdminButton>
           </div>
@@ -502,6 +418,7 @@ export const PluginsPanel: React.FC<PluginsPanelProps> = ({
               submitLabel={settingsSaving ? __("Saving…") : __("Save settings")}
               testId="plugin-settings-form"
               onChange={(next) => {
+                settingsCache.current.set(settingsSnapshot.plugin_id, { snapshot: settingsSnapshot, draft: next });
                 setSettingsDraft(next);
                 setSettingsNotice('');
                 setSettingsError('');
@@ -518,42 +435,27 @@ export const PluginsPanel: React.FC<PluginsPanelProps> = ({
       )}
         </AdminTabPanel>
 
+        <AdminTabPanel active={activeTab === 'workspace'} id="plugins-panel-workspace" labelledBy="plugins-tab-workspace">
+          <label className="flex max-w-2xl flex-col gap-1 text-xs font-medium">
+            <span>{__("Plugin workspace")}</span>
+            <select className="h-9 rounded border border-zinc-300 px-2" value={selected?.id ?? ''} disabled={busy} onChange={e => onSelectPlugin(e.target.value)}>
+              <option value="">{__("Select a plugin")}</option>
+              {visiblePlugins.filter(plugin => plugin.enabled).map(plugin => <option key={plugin.id} value={plugin.id}>{plugin.name}</option>)}
+            </select>
+          </label>
+          {selected?.enabled ? <DeclarativePluginUi key={selected.id} pluginId={selected.id} csrfToken={csrfToken ?? null}
+            onUnauthorized={onUnauthorized ?? ignoreUnauthorized} /> : <p className="mt-3 text-sm text-zinc-500">{__("Select an enabled plugin to open its workspace.")}</p>}
+        </AdminTabPanel>
+
         <AdminTabPanel
           active={activeTab === 'run'}
           id="plugins-panel-run"
           labelledBy="plugins-tab-run"
           className="space-y-4"
         >
-      <section className="min-w-0 max-w-2xl space-y-3" aria-labelledby="plugin-run-heading">
-        <h3 id="plugin-run-heading" className="text-sm font-semibold text-zinc-950">{__("Test plugin execution")}</h3>
-        {selected
-          ? <p className="break-all text-xs text-zinc-600">{__("Selected plugin:")}{' '}<strong className="text-zinc-900">{selected.name}</strong> ({selected.id})</p>
-          : <p className="text-xs text-zinc-500">{__("No plugin selected to run.")}</p>}
-        {selected && !selected.enabled && (
-          <p role="status" className="text-xs text-amber-800">{__("The plugin is disabled. You can re-enable it after reviewing its permissions.")}</p>
-        )}
-        <label htmlFor="plugin-input-json" className="flex flex-col gap-1 text-xs font-medium text-zinc-700">
-          <span>{__("JSON payload")}</span>
-          <textarea id="plugin-input-json" rows={4} className="w-full min-w-0 rounded-md border border-zinc-300 bg-white p-2.5 font-mono text-xs text-zinc-900"
-            value={pluginInputJson} onChange={event => onPluginInputChange(event.target.value)}
-            disabled={busy} placeholder={__("{\"text\": \"Sample data\"}")} />
-        </label>
-        <AdminButton id="btn-run-plugin" variant="primary" onClick={() => void invoke(__("Running plugin..."), onRunPlugin)}
-          disabled={!canRun}>{__("Run plugin")}</AdminButton>
-        {pluginRunOutput && (
-          <div>
-            <p className="mb-1.5 text-xs font-semibold text-zinc-700">{__("Result")}</p>
-            <pre id="plugin-output" className="max-h-48 max-w-full overflow-auto whitespace-pre-wrap break-all rounded-lg border border-zinc-200 bg-zinc-50 p-3 text-xs text-zinc-800">{pluginRunOutput}</pre>
-          </div>
-        )}
-      </section>
-      {selected && selected.enabled && (
-        <DeclarativePluginUi
-          pluginId={selected.id}
-          csrfToken={csrfToken ?? null}
-          onUnauthorized={onUnauthorized ?? (() => {})}
-        />
-      )}
+          <PluginDeveloperConsole plugins={visiblePlugins} selected={selected} onSelect={onSelectPlugin}
+            input={pluginInputJson} output={pluginRunOutput} busy={busy} onInputChange={onPluginInputChange}
+            onRun={() => void invoke(__("Running plugin..."), onRunPlugin)} />
         </AdminTabPanel>
 
         <AdminTabPanel
@@ -571,24 +473,27 @@ export const PluginsPanel: React.FC<PluginsPanelProps> = ({
       <ConfirmDialog
         open={Boolean(deleteTarget)}
         title={__("Uninstall plugin?")}
-        description={__("Uninstall {{name}} ({{id}})? Entries and media will be preserved.", {
+        description={__("Uninstall {{name}} ({{id}})? Entries, media and saved plugin options will be preserved.", {
           name: deleteTarget?.name ?? '',
           id: deleteTarget?.id ?? '',
         })}
-        confirmLabel={__("Delete")}
+        confirmLabel={__("Uninstall")}
         tone="danger"
         busy={deleting}
         testId="confirm-delete-plugin"
         onCancel={() => setDeleteTarget(null)}
         onConfirm={() => {
           if (!deleteTarget || !csrfToken || deleting) return;
+          if (!Number.isSafeInteger(deleteTarget.cas_version) || !deleteTarget.cas_version) { setNotice(__("Reload the plugin list before uninstalling.")); return; }
           setDeleting(true);
-          void deletePlugin(deleteTarget.id, deleteTarget.cas_version ?? 1, csrfToken)
+          void deletePlugin(deleteTarget.id, deleteTarget.cas_version, csrfToken)
             .then(() => {
+              settingsCache.current.delete(deleteTarget.id);
               setVisiblePlugins(prev => prev.filter(p => p.id !== deleteTarget.id));
               setDeleteTarget(null);
             })
             .catch(err => {
+              if (err instanceof ApiClientError && err.status === 401) onUnauthorized?.();
               setDeleteTarget(null);
               setNotice(readableError(err));
             })

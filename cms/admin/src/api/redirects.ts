@@ -230,3 +230,11 @@ export async function clearNotFoundLogs(
     defaultErrorMessage: __('Could not clear 404 logs.'),
   });
 }
+
+export function exportNotFoundLogsCsv(q = ''): Promise<Blob> {
+  const query = new URLSearchParams();
+  if (q.trim()) query.set('q', q.trim());
+  return requestBlob(`/api/admin/redirects/404-log/export.csv${query.size ? `?${query}` : ''}`, {
+    defaultErrorMessage: __('Could not export 404 logs CSV.'),
+  });
+}

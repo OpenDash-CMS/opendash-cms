@@ -1,3 +1,4 @@
+import { formatMediaDate } from '../media/library/format.ts';
 import React, { useEffect, useState } from 'react';
 import { useI18n } from '../../i18n/index.tsx';
 import { ApiClientError } from '../../api/client.ts';
@@ -38,6 +39,7 @@ export const SearchIndexToolsPanel: React.FC<SearchIndexToolsPanelProps> = ({
       if (err instanceof ApiClientError && err.status === 403) {
         setErrorBanner(__("Admin permission is required for search index tools."));
       } else {
+        setErrorBanner(err instanceof Error ? err.message : __("Could not load search index status."));
         onApiError(err);
       }
     } finally {
@@ -108,7 +110,7 @@ export const SearchIndexToolsPanel: React.FC<SearchIndexToolsPanelProps> = ({
             <AdminButton
               variant="primary"
               size="sm"
-              disabled={reindexing || !csrfToken || Boolean(status?.maintenance_active)}
+              disabled={loading || !status || reindexing || !csrfToken || Boolean(status?.maintenance_active)}
               onClick={() => { void handleReindex(); }}
               data-testid="search-index-rebuild-btn"
             >
@@ -117,6 +119,7 @@ export const SearchIndexToolsPanel: React.FC<SearchIndexToolsPanelProps> = ({
           </div>
         </div>
 
+        {loading && <p role="status" className="mt-3 text-sm text-zinc-500">{__("Loading search index status…")}</p>}
         {notice && (
           <div className="mt-4" role="status" data-testid="search-index-notice">
             <AdminAlert tone="success">{notice}</AdminAlert>
@@ -176,7 +179,7 @@ export const SearchIndexToolsPanel: React.FC<SearchIndexToolsPanelProps> = ({
             </div>
             {status.last_job.finished_at && (
               <p className="text-xs text-zinc-500">
-                {__("Finished at: {{time}}", { time: status.last_job.finished_at })}
+                {__("Finished at: {{time}}", { time: formatMediaDate(status.last_job.finished_at) })}
               </p>
             )}
             {status.last_job.error_message && (

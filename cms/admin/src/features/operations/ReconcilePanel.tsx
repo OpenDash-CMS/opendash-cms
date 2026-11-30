@@ -23,6 +23,7 @@ export const ReconcilePanel: React.FC<ReconcilePanelProps> = ({ csrfToken, onApi
   const { __ } = useI18n();
   const [diagnostics, setDiagnostics] = useState<OperationsDiagnostics | null>(null);
   const [plan, setPlan] = useState<ReconcilePlan | null>(null);
+  const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -33,13 +34,14 @@ export const ReconcilePanel: React.FC<ReconcilePanelProps> = ({ csrfToken, onApi
   };
 
   const loadDiagnostics = async () => {
+    setLoading(true);
     try {
       setErrorMessage(null);
       const data = await getOperationsDiagnostics();
       setDiagnostics(data);
     } catch (err) {
       reportError(err, __("Could not load storage diagnostics."));
-    }
+    } finally { setLoading(false); }
   };
 
   useEffect(() => {
@@ -126,6 +128,8 @@ export const ReconcilePanel: React.FC<ReconcilePanelProps> = ({ csrfToken, onApi
             <AdminButton variant="danger" size="sm" disabled={busy || !csrfToken} onClick={handlePurge}>{__("Purge quarantine (≥ 7 days)")}</AdminButton>
           </div>
         </div>
+        {loading && <p role="status" className="text-sm text-zinc-500">{__("Loading storage diagnostics…")}</p>}
+        {!loading && !diagnostics && <AdminButton size="sm" onClick={() => void loadDiagnostics()}>{__("Retry")}</AdminButton>}
         {errorMessage && <AdminAlert tone="error">{errorMessage}</AdminAlert>}
 
         {notice && <AdminAlert tone="success">{notice}</AdminAlert>}
@@ -169,6 +173,14 @@ export const ReconcilePanel: React.FC<ReconcilePanelProps> = ({ csrfToken, onApi
                 recent: plan.recent_orphans_under_grace,
               })}
             </AdminAlert>
+            {plan.missing_canonical_files.length > 0 && <div className="overflow-x-auto rounded-xl border border-amber-200 bg-white" data-testid="reconcile-missing-files">
+              <h3 className="px-3 py-2 text-sm font-semibold">{__("Missing original media files")}</h3>
+              <table className="w-full text-left text-xs"><thead className="bg-zinc-50"><tr>
+                <th className="px-3 py-2">{__("Media ID")}</th><th className="px-3 py-2">{__("Logical path")}</th><th className="px-3 py-2">{__("State")}</th>
+              </tr></thead><tbody>{plan.missing_canonical_files.map(item => <tr key={`${item.media_id}:${item.logical_key}`} className="border-t border-zinc-100">
+                <td className="break-all px-3 py-2 font-mono">{item.media_id}</td><td className="break-all px-3 py-2 font-mono">{item.logical_key}</td><td className="px-3 py-2">{item.lifecycle_state}</td>
+              </tr>)}</tbody></table>
+            </div>}
             {plan.orphan_candidates.length > 0 && (
               <div className="overflow-x-auto rounded-xl border border-zinc-200 bg-white">
                 <table className="w-full border-collapse text-left text-xs">

@@ -22691,3 +22691,671 @@ msgstr ""
 
 msgid "Theme layout"
 msgstr ""
+
+#: cms/admin/src/api/contact.ts
+msgid "Could not update the contact message."
+msgstr ""
+
+#: cms/admin/src/api/contact.ts
+msgid "Could not update the contact inbox."
+msgstr ""
+
+#: cms/admin/src/api/contact.ts
+msgid "Could not export the contact inbox."
+msgstr ""
+
+#: cms/admin/src/api/redirects.ts
+msgid "Could not export 404 logs CSV."
+msgstr ""
+
+#: cms/admin/src/features/contact/ContactInboxPanel.tsx
+msgid "Unread"
+msgstr ""
+
+#: cms/admin/src/features/contact/ContactInboxPanel.tsx
+msgid "Read"
+msgstr ""
+
+#: cms/admin/src/features/contact/ContactInboxPanel.tsx
+msgid "Spam"
+msgstr ""
+
+#: cms/admin/src/features/contact/ContactInboxPanel.tsx
+msgid "Search messages"
+msgstr ""
+
+#: cms/admin/src/features/contact/ContactInboxPanel.tsx
+msgid "Message status"
+msgstr ""
+
+#: cms/admin/src/features/contact/ContactInboxPanel.tsx
+msgid "All statuses"
+msgstr ""
+
+#: cms/admin/src/features/contact/ContactInboxPanel.tsx
+msgid "Form"
+msgstr ""
+
+#: cms/admin/src/features/contact/ContactInboxPanel.tsx
+msgid "Contact form filter"
+msgstr ""
+
+#: cms/admin/src/features/contact/ContactInboxPanel.tsx
+msgid "All forms"
+msgstr ""
+
+#: cms/admin/src/features/contact/ContactInboxPanel.tsx
+msgid "Bulk action"
+msgstr ""
+
+#: cms/admin/src/features/contact/ContactInboxPanel.tsx
+msgid "Select all messages on this page"
+msgstr ""
+
+#: cms/admin/src/features/contact/ContactInboxPanel.tsx
+msgid "Select message {{id}}"
+msgstr ""
+
+#: cms/admin/src/features/contact/ContactInboxPanel.tsx
+msgid "Reply by email"
+msgstr ""
+
+#: cms/admin/src/features/contact/ContactInboxPanel.tsx
+msgid "Delete selected messages?"
+msgstr ""
+
+#: cms/admin/src/features/contact/ContactInboxPanel.tsx
+msgid "Selected contact messages will be permanently deleted."
+msgstr ""
+
+#: cms/admin/src/features/contact/ContactPanel.tsx
+msgid "Move up"
+msgstr ""
+
+#: cms/admin/src/features/contact/ContactPanel.tsx
+msgid "Move down"
+msgstr ""
+
+#: cms/admin/src/features/contact/SmtpSettingsPanel.tsx
+msgid "Test recipient (optional)"
+msgstr ""
+
+#: cms/admin/src/features/contact/SmtpSettingsPanel.tsx
+msgid "Save & send test"
+msgstr ""
+
+#: cms/admin/src/features/content/ContentTypeColumnsEditor.tsx
+msgid "Could not load available fields."
+msgstr ""
+
+#: cms/admin/src/features/content/ContentTypeColumnsEditor.tsx
+msgid "Choose a field"
+msgstr ""
+
+#: cms/admin/src/features/content/ContentTypeColumnsEditor.tsx
+msgid "Unavailable field"
+msgstr ""
+
+#: cms/admin/src/features/content/ContentTypeEntryBlockers.tsx
+msgid "Could not load entry count."
+msgstr ""
+
+#: cms/admin/src/features/content/ContentTypeEntryBlockers.tsx
+msgid "Loading entry count…"
+msgstr ""
+
+#: cms/admin/src/features/content/ContentTypeEntryBlockers.tsx
+msgid "Entries blocking deletion: {{count}} (including Trash)."
+msgstr ""
+
+#: cms/admin/src/features/content/ContentTypeEntryBlockers.tsx
+msgid "Manage entries and Trash"
+msgstr ""
+
+#: cms/admin/src/features/dashboard/DashboardWidgets.tsx
+msgid "Unread contact messages"
+msgstr ""
+
+#: cms/admin/src/features/field-groups/FieldAdvancedSettings.tsx
+msgid "Maximum bytes"
+msgstr ""
+
+#: cms/admin/src/features/field-groups/FieldAdvancedSettings.tsx
+msgid "Step"
+msgstr ""
+
+#: cms/admin/src/features/field-groups/FieldAdvancedSettings.tsx
+msgid "Minimum items"
+msgstr ""
+
+#: cms/admin/src/features/field-groups/FieldAdvancedSettings.tsx
+msgid "Maximum items"
+msgstr ""
+
+#: cms/admin/src/features/field-groups/FieldAdvancedSettings.tsx
+msgid "Earliest date"
+msgstr ""
+
+#: cms/admin/src/features/field-groups/FieldAdvancedSettings.tsx
+msgid "Latest date"
+msgstr ""
+
+#: cms/admin/src/features/field-groups/FieldAdvancedSettings.tsx
+msgid "Suffix"
+msgstr ""
+
+#: cms/admin/src/features/field-groups/FieldAdvancedSettings.tsx
+msgid "Media kind"
+msgstr ""
+
+#: cms/admin/src/features/field-groups/FieldAdvancedSettings.tsx
+msgid "Any"
+msgstr ""
+
+#: cms/admin/src/features/field-groups/FieldAdvancedSettings.tsx
+msgid "Vertical"
+msgstr ""
+
+#: cms/admin/src/features/field-groups/FieldAdvancedSettings.tsx
+msgid "Horizontal"
+msgstr ""
+
+#: cms/admin/src/features/field-groups/FieldAdvancedSettings.tsx
+msgid "Buttons"
+msgstr ""
+
+#: cms/admin/src/features/field-groups/FieldAdvancedSettings.tsx
+msgid "Accordion"
+msgstr ""
+
+#: cms/admin/src/features/field-groups/FieldAdvancedSettings.tsx
+msgid "Block"
+msgstr ""
+
+#: cms/admin/src/features/field-groups/FieldAdvancedSettings.tsx
+msgid "Add item button label"
+msgstr ""
+
+#: cms/admin/src/features/field-groups/FieldAdvancedSettings.tsx
+msgid "Item label field"
+msgstr ""
+
+#: cms/admin/src/features/field-groups/FieldAdvancedSettings.tsx
+msgid "Choice display"
+msgstr ""
+
+#: cms/admin/src/features/field-groups/FieldAdvancedSettings.tsx
+msgid "Unit"
+msgstr ""
+
+#: cms/admin/src/features/field-groups/FieldAdvancedSettings.tsx
+msgid "Spacing property"
+msgstr ""
+
+#: cms/admin/src/features/field-groups/FieldAdvancedSettings.tsx
+msgid "Allow transparency"
+msgstr ""
+
+#: cms/admin/src/features/field-groups/FieldAdvancedSettings.tsx
+msgid "Tab placement"
+msgstr ""
+
+#: cms/admin/src/features/field-groups/FieldAdvancedSettings.tsx
+msgid "Open by default"
+msgstr ""
+
+#: cms/admin/src/features/field-groups/FieldAdvancedSettings.tsx
+msgid "Allow multiple open sections"
+msgstr ""
+
+#: cms/admin/src/features/field-groups/FieldAdvancedSettings.tsx
+msgid "End accordion section"
+msgstr ""
+
+#: cms/admin/src/features/field-groups/FieldChoicesEditor.tsx
+msgid "Choices"
+msgstr ""
+
+#: cms/admin/src/features/field-groups/FieldChoicesEditor.tsx
+msgid "Icon"
+msgstr ""
+
+#: cms/admin/src/features/field-groups/FieldChoicesEditor.tsx
+msgid "Move choice up"
+msgstr ""
+
+#: cms/admin/src/features/field-groups/FieldChoicesEditor.tsx
+msgid "Move choice down"
+msgstr ""
+
+#: cms/admin/src/features/field-groups/FieldChoicesEditor.tsx
+msgid "Remove choice"
+msgstr ""
+
+#: cms/admin/src/features/field-groups/FieldChoicesEditor.tsx
+msgid "Add choice"
+msgstr ""
+
+#: cms/admin/src/features/field-groups/LocationRulesBuilder.tsx
+msgid "Taxonomy Term Screen"
+msgstr ""
+
+#: cms/admin/src/features/field-groups/LocationRulesBuilder.tsx
+msgid "Content Type"
+msgstr ""
+
+#: cms/admin/src/features/field-groups/LocationRulesBuilder.tsx
+msgid "Page Layout"
+msgstr ""
+
+#: cms/admin/src/features/field-groups/LocationRulesBuilder.tsx
+msgid "Custom Template"
+msgstr ""
+
+#: cms/admin/src/features/field-groups/LocationRulesBuilder.tsx
+msgid "Special Page"
+msgstr ""
+
+#: cms/admin/src/features/field-groups/LocationRulesBuilder.tsx
+msgid "Entry Has Term"
+msgstr ""
+
+#: cms/admin/src/features/field-groups/LocationRulesBuilder.tsx
+msgid "Entry ID"
+msgstr ""
+
+#: cms/admin/src/features/field-groups/LocationRulesBuilder.tsx
+msgid "User Role"
+msgstr ""
+
+#: cms/admin/src/features/field-groups/LocationRulesBuilder.tsx
+msgid "Could not load rule targets."
+msgstr ""
+
+#: cms/admin/src/features/field-groups/LocationRulesBuilder.tsx
+msgid "Site settings"
+msgstr ""
+
+#: cms/admin/src/features/field-groups/LocationValuePicker.tsx
+msgid "Search rule targets"
+msgstr ""
+
+#: cms/admin/src/features/field-groups/LocationValuePicker.tsx
+msgid "Choose a target"
+msgstr ""
+
+#: cms/admin/src/features/field-groups/LocationValuePicker.tsx
+msgid "Search entries"
+msgstr ""
+
+#: cms/admin/src/features/operations/BackupsPanel.tsx
+msgid "Loading backups…"
+msgstr ""
+
+#: cms/admin/src/features/operations/ReconcilePanel.tsx
+msgid "Loading storage diagnostics…"
+msgstr ""
+
+#: cms/admin/src/features/operations/ReconcilePanel.tsx
+msgid "Missing original media files"
+msgstr ""
+
+#: cms/admin/src/features/operations/ReconcilePanel.tsx
+msgid "Media ID"
+msgstr ""
+
+#: cms/admin/src/features/operations/ReconcilePanel.tsx
+msgid "State"
+msgstr ""
+
+#: cms/admin/src/features/operations/RestorePanel.tsx
+msgid "Select a server backup to restore."
+msgstr ""
+
+#: cms/admin/src/features/operations/RestorePanel.tsx
+msgid "Restore this backup into a separate directory? The current site and the original backup will be retained."
+msgstr ""
+
+#: cms/admin/src/features/operations/RestorePanel.tsx
+msgid "Choose a server backup or upload a package"
+msgstr ""
+
+#: cms/admin/src/features/operations/RestorePanel.tsx
+msgid "Loading backups and recovery status…"
+msgstr ""
+
+#: cms/admin/src/features/operations/RestorePanel.tsx
+msgid "Restored files ready: {{count}}"
+msgstr ""
+
+#: cms/admin/src/features/operations/RestorePanel.tsx
+msgid "Backup source"
+msgstr ""
+
+#: cms/admin/src/features/operations/RestorePanel.tsx
+msgid "Server backup"
+msgstr ""
+
+#: cms/admin/src/features/operations/RestorePanel.tsx
+msgid "Upload file"
+msgstr ""
+
+#: cms/admin/src/features/operations/RestorePanel.tsx
+msgid "Choose a server backup"
+msgstr ""
+
+#: cms/admin/src/features/operations/RestorePanel.tsx
+msgid "Select a backup"
+msgstr ""
+
+#: cms/admin/src/features/operations/RestorePanel.tsx
+msgid "No server backups available. Create a backup or upload a file."
+msgstr ""
+
+#: cms/admin/src/features/operations/RestorePanel.tsx
+msgid "Restore backup"
+msgstr ""
+
+#: cms/admin/src/features/operations/SearchIndexToolsPanel.tsx
+msgid "Loading search index status…"
+msgstr ""
+
+#: cms/admin/src/features/plugins/DeclarativePluginUi.tsx
+msgid "Loading workspace…"
+msgstr ""
+
+#: cms/admin/src/features/plugins/DeclarativePluginUi.tsx
+msgid "This plugin does not provide a workspace."
+msgstr ""
+
+#: cms/admin/src/features/plugins/DeclarativePluginUi.tsx
+msgid "The plugin action failed."
+msgstr ""
+
+#: cms/admin/src/features/plugins/DeclarativePluginUi.tsx
+msgid "Action completed."
+msgstr ""
+
+#: cms/admin/src/features/plugins/DeclarativePluginUi.tsx
+msgid "Action cancelled."
+msgstr ""
+
+#: cms/admin/src/features/plugins/PluginsPanel.tsx
+msgid "This ZIP may install a new plugin or update an installed plugin with the same ID. The installed plugin will be enabled automatically. Continue?"
+msgstr ""
+
+#: cms/admin/src/features/plugins/PluginsPanel.tsx
+msgid "A new plugin is enabled after validation. If the same ID is already installed, the ZIP updates its active revision and enables it again."
+msgstr ""
+
+#: cms/admin/src/features/plugins/PluginsPanel.tsx
+msgid "Workspace"
+msgstr ""
+
+#: cms/admin/src/features/plugins/PluginsPanel.tsx
+msgid "Developer Console (JSON)"
+msgstr ""
+
+#: cms/admin/src/features/plugins/PluginsPanel.tsx
+msgid "Plugin workspace"
+msgstr ""
+
+#: cms/admin/src/features/plugins/PluginsPanel.tsx
+msgid "Select a plugin"
+msgstr ""
+
+#: cms/admin/src/features/plugins/PluginsPanel.tsx
+msgid "Select an enabled plugin to open its workspace."
+msgstr ""
+
+#: cms/admin/src/features/plugins/PluginsPanel.tsx
+msgid "Uninstall {{name}} ({{id}})? Entries, media and saved plugin options will be preserved."
+msgstr ""
+
+#: cms/admin/src/features/plugins/PluginsPanel.tsx
+msgid "Uninstall"
+msgstr ""
+
+#: cms/admin/src/features/plugins/PluginsPanel.tsx
+msgid "Reload the plugin list before uninstalling."
+msgstr ""
+
+#: cms/admin/src/features/plugins/declarativeSchema.ts
+msgid "Columns and options must be string arrays."
+msgstr ""
+
+#: cms/admin/src/features/plugins/declarativeSchema.ts
+msgid "Invalid data action."
+msgstr ""
+
+#: cms/admin/src/features/plugins/declarativeSchema.ts
+msgid "Invalid node children."
+msgstr ""
+
+#: cms/admin/src/features/plugins/declarativeSchema.ts
+msgid "Data must contain at most 100 rows of text, finite numbers, booleans or null."
+msgstr ""
+
+#: cms/admin/src/features/plugins/declarativeSchema.ts
+msgid "The action must return rows or items."
+msgstr ""
+
+#: cms/admin/src/features/plugins/declarativeSchema.ts
+msgid "Invalid data total."
+msgstr ""
+
+#: cms/admin/src/features/plugins/declarativeSchema.ts
+msgid "Numeric values must be finite."
+msgstr ""
+
+#: cms/admin/src/features/seo/HomeIndexingWarning.tsx
+msgid "Website indexing is enabled, but homepage SEO still has noindex enabled."
+msgstr ""
+
+#: cms/admin/src/features/seo/HomeIndexingWarning.tsx
+msgid "Review homepage SEO"
+msgstr ""
+
+#: cms/admin/src/features/seo/HomeSearchPreview.tsx
+msgid "Illustrative preview. Search engines may display a different title or description."
+msgstr ""
+
+#: cms/admin/src/features/seo/SeoPanel.tsx
+msgid "Related settings"
+msgstr ""
+
+#: cms/admin/src/features/settings/LanguagePacksPanel.tsx
+msgid "Package"
+msgstr ""
+
+#: cms/admin/src/features/settings/LanguageSelector.tsx
+msgid "Choose a language"
+msgstr ""
+
+#: cms/admin/src/features/settings/MultilingualSettingsPage.tsx
+msgid "Content language restored."
+msgstr ""
+
+#: cms/admin/src/features/settings/MultilingualSettingsPage.tsx
+msgid "Restore language"
+msgstr ""
+
+#: cms/admin/src/features/settings/PermalinkBaseChoice.tsx
+msgid "URL base mode"
+msgstr ""
+
+#: cms/admin/src/features/settings/PermalinkBaseChoice.tsx
+msgid "Inherit"
+msgstr ""
+
+#: cms/admin/src/features/settings/PermalinkDraftPreview.tsx
+msgid "URL preview (unsaved example)"
+msgstr ""
+
+#: cms/admin/src/features/settings/PermalinkDraftPreview.tsx
+msgid "Illustrative path only. The server validates conflicts when saving."
+msgstr ""
+
+#: cms/admin/src/features/settings/PermalinkSettingsPage.tsx
+msgid "Changing public URLs can affect search rankings and existing links. Review redirects after saving."
+msgstr ""
+
+#: cms/admin/src/features/settings/ReadingSettingsPanel.tsx
+msgid "Edit page in Studio"
+msgstr ""
+
+#: cms/admin/src/features/settings/ReadingSettingsPanel.tsx
+msgid "Search published pages"
+msgstr ""
+
+#: cms/admin/src/features/system/GeneralSettingsPanel.tsx
+msgid "Site identity in Studio"
+msgstr ""
+
+#: cms/admin/src/features/system/SystemStatus.tsx
+msgid "Application version: {{version}}"
+msgstr ""
+
+#: cms/admin/src/features/taxonomy/TaxonomyPage.tsx
+msgid "Permanently delete {{count}} selected terms? Content associations or child terms will block deletion. Processing stops at the first blocked term."
+msgstr ""
+
+#: cms/admin/src/features/taxonomy/TaxonomyPage.tsx
+msgid "Deleted {{count}} terms."
+msgstr ""
+
+#: cms/admin/src/features/taxonomy/TaxonomyPage.tsx
+msgid "Deleted {{count}} terms before stopping. Remaining terms are still selected."
+msgstr ""
+
+#: cms/admin/src/features/taxonomy/TaxonomyPage.tsx
+msgid "Select this page"
+msgstr ""
+
+#: cms/admin/src/features/taxonomy/TaxonomyPage.tsx
+msgid "View archive"
+msgstr ""
+
+#: cms/admin/src/features/taxonomy/TermSeoFields.tsx
+msgid "Social sharing image"
+msgstr ""
+
+#: cms/admin/src/features/taxonomy/TermSeoFields.tsx
+msgid "Social sharing image selected"
+msgstr ""
+
+#: cms/admin/src/features/taxonomy/TermSeoFields.tsx
+msgid "No image selected"
+msgstr ""
+
+#: cms/admin/src/features/users/UserProfilePanel.tsx
+msgid "Passwords do not match."
+msgstr ""
+
+#: cms/admin/src/features/users/UserProfilePanel.tsx
+msgid "Created"
+msgstr ""
+
+#: cms/admin/src/features/users/UsersPanel.tsx
+msgid "Latest account loaded. Your changes are retained; review before saving."
+msgstr ""
+
+#: cms/admin/src/features/users/UsersPanel.tsx
+msgid "Could not load the latest account."
+msgstr ""
+
+#: cms/admin/src/features/users/UsersPanel.tsx
+msgid "Search accounts"
+msgstr ""
+
+#: cms/admin/src/features/users/UsersPanel.tsx
+msgid "All roles"
+msgstr ""
+
+#: cms/admin/src/features/operations/NotFoundExportButton.tsx
+msgid "Exporting…"
+msgstr ""
+
+#: cms/admin/src/features/operations/NotFoundExportButton.tsx
+msgid "Export CSV (up to 10,000 rows)"
+msgstr ""
+
+#: cms/admin/src/features/operations/RestoreJobResult.tsx
+msgid "Queued"
+msgstr ""
+
+#: cms/admin/src/features/operations/RestoreJobResult.tsx
+msgid "Restoring backup…"
+msgstr ""
+
+#: cms/admin/src/features/operations/RestoreJobResult.tsx
+msgid "Restore completed"
+msgstr ""
+
+#: cms/admin/src/features/operations/RestoreJobResult.tsx
+msgid "Cancelled"
+msgstr ""
+
+#: cms/admin/src/features/operations/RestoreJobResult.tsx
+msgid "Interrupted"
+msgstr ""
+
+#: cms/admin/src/features/operations/RestoreJobResult.tsx
+msgid "Job: {{id}}"
+msgstr ""
+
+#: cms/admin/src/features/operations/RestoreJobResult.tsx
+msgid "The server is decrypting and rebuilding the site. Keep the backup until the restore finishes."
+msgstr ""
+
+#: cms/admin/src/features/operations/RestoreJobResult.tsx
+msgid "Restored site directory: {{path}}"
+msgstr ""
+
+#: cms/admin/src/features/operations/RestoreJobResult.tsx
+msgid "Restored files: {{count}}"
+msgstr ""
+
+#: cms/admin/src/features/operations/RestoreJobResult.tsx
+msgid "Start OpenDash using the restored site directory, then sign in there and unlock safe mode. The current site has not been replaced."
+msgstr ""
+
+#: cms/admin/src/features/plugins/InstalledPluginCard.tsx
+msgid "Selected workspace"
+msgstr ""
+
+#: cms/admin/src/features/plugins/InstalledPluginCard.tsx
+msgid "Open workspace"
+msgstr ""
+
+#: cms/admin/src/features/plugins/PluginDataNode.tsx
+msgid "Could not load plugin data."
+msgstr ""
+
+#: cms/admin/src/features/plugins/PluginDataNode.tsx
+msgid "Load data"
+msgstr ""
+
+#: cms/admin/src/features/plugins/PluginDataNode.tsx
+msgid "No records found."
+msgstr ""
+
+#: cms/admin/src/features/plugins/PluginUiControls.tsx
+msgid "Enter a finite number."
+msgstr ""
+
+#: cms/admin/src/features/users/UserAccountModals.tsx
+msgid "Review latest account and keep changes"
+msgstr ""
+
+#: cms/admin/src/features/users/UserPasswordFields.tsx
+msgid "Confirm new password"
+msgstr ""
+
+#: cms/admin/src/features/users/UserPasswordFields.tsx
+msgid "Show passwords"
+msgstr ""
+
+#: cms/admin/src/features/users/userAccountHelpers.ts
+msgid "The account no longer exists. Your input is retained for copying."
+msgstr ""

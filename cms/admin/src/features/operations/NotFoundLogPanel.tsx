@@ -1,3 +1,7 @@
+import { NotFoundExportButton } from './NotFoundExportButton.tsx';
+import { useOperationsSearch } from './useOperationsSearch.ts';
+import { useOperationsLoader } from './useOperationsLoader.ts';
+import { formatMediaDate } from '../media/library/format.ts';
 import { useAdminConfirm } from '../../components/AdminConfirmProvider.tsx';
 import React from 'react';
 import type { AuthUser } from '../../types.ts';
@@ -49,6 +53,8 @@ export function NotFoundLogPanel({
   const [data, setData] = React.useState<NotFoundLogPage | null>(null);
   const [page, setPage] = React.useState(1);
   const [q, setQ] = React.useState('');
+  const query = useOperationsSearch(q);
+  const [loading, loadRequest] = useOperationsLoader<NotFoundLogPage>(onApiError);
   const [sort, setSort] = React.useState<NotFoundSort>('hits_desc');
   const [selectedIds, setSelectedIds] = React.useState<number[]>([]);
   const [clearOpen, setClearOpen] = React.useState(false);
@@ -110,18 +116,10 @@ export function NotFoundLogPanel({
     [siteInstanceId, user],
   );
 
-  const onApiErrorRef = React.useRef(onApiError);
-  onApiErrorRef.current = onApiError;
-
-  const loadLogs = React.useCallback(async () => {
-    try {
-      const res = await listNotFoundLogs({ page, per_page: 50, q, sort });
-      setData(res);
-      setSelectedIds([]);
-    } catch (err) {
-      onApiErrorRef.current(err);
-    }
-  }, [page, q, sort]);
+  const loadLogs = React.useCallback(() => loadRequest(
+    () => listNotFoundLogs({ page, per_page: 50, q: query, sort }),
+    res => { setData(res); setSelectedIds([]); },
+  ), [page, query, sort, loadRequest]);
 
   React.useEffect(() => {
     if (initialTab === 'not-found') {
@@ -282,6 +280,7 @@ export function NotFoundLogPanel({
         </div>
 
         <div className="relative flex flex-wrap items-center gap-2">
+          <NotFoundExportButton query={q} onApiError={onApiError} />
           <AdminButton
             variant="secondary"
             size="sm"
@@ -345,6 +344,7 @@ export function NotFoundLogPanel({
         </div>
       </div>
 
+      {loading && <p role="status" className="text-sm text-zinc-500">{__("Loading…")}</p>}
       <div className="overflow-x-auto rounded-lg border border-zinc-200 bg-white">
         <table className="w-full border-collapse text-left text-sm">
           <thead className="border-b border-zinc-200 bg-zinc-50 text-xs font-medium text-zinc-600">
@@ -372,7 +372,7 @@ export function NotFoundLogPanel({
             {!data || data.items.length === 0 ? (
               <tr>
                 <td colSpan={7} className="px-3 py-6 text-center text-sm text-zinc-500">
-                  {__('No 404 logs recorded yet.')}
+                  {loading ? __('Loading…') : __('No 404 logs recorded yet.')}
                 </td>
               </tr>
             ) : (
@@ -392,8 +392,8 @@ export function NotFoundLogPanel({
                   </td>
                   <td className="px-3 py-2.5 font-mono text-xs text-zinc-900">{item.path}</td>
                   <td className="px-3 py-2.5 text-xs font-medium text-zinc-800">{item.hit_count}</td>
-                  <td className="px-3 py-2.5 text-xs text-zinc-600">{item.last_seen_at}</td>
-                  <td className="px-3 py-2.5 text-xs text-zinc-500">{item.first_seen_at}</td>
+                  <td className="px-3 py-2.5 text-xs text-zinc-600">{formatMediaDate(item.last_seen_at)}</td>
+                  <td className="px-3 py-2.5 text-xs text-zinc-500">{formatMediaDate(item.first_seen_at)}</td>
                   <td className="max-w-xs truncate px-3 py-2.5 text-xs text-zinc-500">
                     {[item.last_referrer, item.last_user_agent].filter(Boolean).join(' · ') || '—'}
                   </td>

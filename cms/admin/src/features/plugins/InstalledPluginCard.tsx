@@ -1,0 +1,44 @@
+import React from 'react';
+import type { PluginSummary } from '../../types.ts';
+import { AdminAlert, AdminBadge, AdminButton } from '../../components/AdminPrimitives.tsx';
+import { __, _x, useI18n } from '../../i18n/index.tsx';
+import { permissionDetails } from './pluginPermissions.ts';
+
+export const InstalledPluginCard: React.FC<{
+  plugin: PluginSummary; dev: boolean; settingsOpen: boolean; selected: boolean; busy: boolean; canDelete: boolean;
+  onEnable: () => void; onDisable: () => void; onSettings: () => void; onWorkspace: () => void; onLogs: () => void; onDelete: () => void;
+}> = ({ plugin, dev, settingsOpen, selected, busy, canDelete, onEnable, onDisable, onSettings, onWorkspace, onLogs, onDelete }) => {
+  useI18n();
+  const grants = permissionDetails(plugin);
+  return <article className="min-w-0 rounded-xl border border-zinc-200 bg-white p-4" data-plugin-id={plugin.id}>
+    <div className="flex flex-wrap items-start justify-between gap-3">
+      <div className="min-w-0 flex-1">
+        <h4 className="break-words text-sm font-semibold text-zinc-950">{plugin.name}</h4>
+        <p className="mt-0.5 break-all text-xs text-zinc-500">{plugin.id} · v{plugin.version}{plugin.source_kind === 'folder' ? ' · folder' : ''}</p>
+      </div>
+      <div className="flex flex-wrap items-center gap-1.5">
+        {dev && <AdminBadge tone="warning">{__("DEV MODE")}</AdminBadge>}
+        <AdminBadge tone={plugin.enabled ? 'success' : 'neutral'}>{plugin.enabled ? __("Enabled") : _x("Disabled", "multilingual.inactive")}</AdminBadge>
+      </div>
+    </div>
+    {plugin.description && <p className="mt-2.5 break-words text-sm text-zinc-600">{plugin.description}</p>}
+    <div className="mt-3 rounded-lg border border-zinc-100 bg-zinc-50 p-3">
+      <h5 className="text-[11px] font-semibold uppercase tracking-wider text-zinc-500">{__("Manifest permissions")}</h5>
+      {grants.length === 0 ? <p className="mt-1 text-xs text-zinc-500">{__("No SQLite or HTTP permissions required.")}</p>
+        : <ul className="mt-1.5 space-y-1 text-xs text-zinc-700">{grants.map((grant, index) => <li key={index} className="break-all">{grant}</li>)}</ul>}
+    </div>
+    {plugin.last_error && <AdminAlert tone="error" role="status" className="mt-3 break-words text-xs">{__("Last error:")}{' '}{plugin.last_error}</AdminAlert>}
+    <div className="mt-3.5 flex flex-wrap gap-2">
+      {plugin.enabled
+        ? <AdminButton variant="secondary" size="sm" disabled={busy} onClick={onDisable} aria-label={__("Disable plugin {{name}}", { name: plugin.name })}>{__("Disable")}</AdminButton>
+        : <AdminButton variant="secondary" size="sm" disabled={busy} onClick={onEnable} aria-label={__("Enable plugin {{name}}", { name: plugin.name })}>{__("Enable / Retry")}</AdminButton>}
+      <AdminButton variant={settingsOpen ? 'primary' : 'secondary'} size="sm" disabled={busy} onClick={onSettings}
+        aria-pressed={settingsOpen} aria-label={__("Plugin settings: {{name}}", { name: plugin.name })}>{settingsOpen ? __("Configuring") : __("Settings")}</AdminButton>
+      <AdminButton variant={selected ? 'primary' : 'secondary'} size="sm" disabled={busy || !plugin.enabled} onClick={onWorkspace}
+        aria-pressed={selected}>{selected ? __("Selected workspace") : __("Open workspace")}</AdminButton>
+      <AdminButton variant="secondary" size="sm" disabled={busy} onClick={onLogs} data-testid={`plugin-logs-btn-${plugin.id}`}>{__("Logs")}</AdminButton>
+      {!plugin.enabled && !dev && <AdminButton variant="secondary" size="sm" disabled={busy || !canDelete} onClick={onDelete}
+        data-testid={`plugin-delete-btn-${plugin.id}`}>{__("Uninstall")}</AdminButton>}
+    </div>
+  </article>;
+};

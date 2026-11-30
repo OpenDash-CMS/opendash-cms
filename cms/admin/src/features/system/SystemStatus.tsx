@@ -3,7 +3,7 @@ import { useI18n } from '../../i18n/index.tsx';
 import { getHealth, type HealthResponse } from '../../api/client.ts';
 import {
   clearSystemCache,
-  getSystemDiagnostics,
+  getSystemDiagnostics, getRecoveryStatus, type RecoveryStatus,
   type SystemDiagnostics,
 } from '../../api/operations.ts';
 import { AdminAlert, AdminBadge, AdminButton } from '../../components/AdminPrimitives.tsx';
@@ -16,17 +16,25 @@ export function SystemStatus({ csrfToken = null }: SystemStatusProps) {
   const { __ } = useI18n();
   const [health, setHealth] = useState<HealthResponse | null>(null);
   const [diagnostics, setDiagnostics] = useState<SystemDiagnostics | null>(null);
+  const [recovery, setRecovery] = useState<RecoveryStatus | null>(null);
+  const [revision, setRevision] = useState(0);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [cacheNotice, setCacheNotice] = useState<string | null>(null);
   const [clearing, setClearing] = useState(false);
 
   useEffect(() => {
     const controller = new AbortController();
+    setLoading(true);
+    setError(null);
     Promise.all([
       getHealth(controller.signal),
-      getSystemDiagnostics(controller.signal).catch(() => null),
+      getSystemDiagnostics(controller.signal),
+      getRecoveryStatus(controller.signal),
     ])
-      .then(([result, diag]) => {
+      .then(([result, diag, recoveryStatus]) => {
+        if (controller.signal.aborted) return;
+        setRecovery(recoveryStatus);
         setHealth(result);
         setDiagnostics(diag);
         setError(null);
@@ -35,9 +43,9 @@ export function SystemStatus({ csrfToken = null }: SystemStatusProps) {
         if (!controller.signal.aborted) {
           setError(reason instanceof Error ? reason.message : String(reason));
         }
-      });
+      }).finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
-  }, []);
+  }, [revision]);
 
   const handleClearCache = async () => {
     if (!csrfToken || clearing) return;
@@ -62,6 +70,12 @@ export function SystemStatus({ csrfToken = null }: SystemStatusProps) {
         </h2>
         <p className="mt-0.5 text-sm text-zinc-600">{__("Check the HTTP backend and SQLite database connection.")}</p>
       </div>
+      <AdminButton variant="secondary" size="sm" disabled={loading} onClick={() => setRevision(value => value + 1)} data-testid="system-status-retry">{__("Retry")}</AdminButton>
+      {error && <AdminAlert tone="error">{__("Unable to connect: {{error}}", { error })}</AdminAlert>}
+      {recovery && <div className="flex flex-wrap items-center gap-3 text-sm" data-testid="system-app-version">
+        <span>{__("Application version: {{version}}", { version: recovery.app_version })}</span>
+        <AdminBadge tone={recovery.safe_mode ? 'warning' : 'success'}>{recovery.safe_mode ? __("Safe mode") : __("Normal operation")}</AdminBadge>
+      </div>}
       {health ? (
         <div className="flex flex-wrap items-center gap-3 rounded-xl border border-zinc-200 bg-zinc-50 px-4 py-3 text-sm">
           <AdminBadge tone="success">{__("Operational")}</AdminBadge>
@@ -69,11 +83,9 @@ export function SystemStatus({ csrfToken = null }: SystemStatusProps) {
             {__("HTTP: {{status}} / SQLite: {{database}}", { status: health.status, database: health.database })}
           </span>
         </div>
-      ) : error ? (
-        <AdminAlert tone="error">{__("Unable to connect: {{error}}", { error })}</AdminAlert>
-      ) : (
+      ) : loading ? (
         <p role="status" className="text-sm text-zinc-500">{__("Checking /api/health…")}</p>
-      )}
+      ) : null}
 
       {diagnostics && (
         <div className="space-y-3 rounded-xl border border-zinc-200 bg-white p-4 text-sm" data-testid="system-diagnostics">

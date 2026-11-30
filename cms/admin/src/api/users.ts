@@ -7,6 +7,7 @@ export interface UserProfile {
   username: string;
   role: Role;
   version: number;
+  created_at?: string;
 }
 
 export interface UpdateProfileInput {

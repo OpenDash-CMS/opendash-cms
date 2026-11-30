@@ -81,3 +81,5 @@ python -m unittest cms/scripts/test_dev_launcher.py
 ```
 
 - [`studio_ux_polish_e2e.py`](studio_ux_polish_e2e.py) — Package 3 Chrome acceptance: stable opaque preview swaps/CSP/scroll, runtime rebind, sidebar/viewport, one-step patterns/two sources, combined menu save/drag, theme metadata, revision guards and dry-run items. Disposable site only.
+
+- [`admin_ops_ux_e2e.py`](admin_ops_ux_e2e.py): Gói 4 Chrome acceptance on a disposable native site (`--binary`, `--artifact-dir`), using [`admin_ops_ux_journeys.py`](admin_ops_ux_journeys.py) fixtures and journeys.

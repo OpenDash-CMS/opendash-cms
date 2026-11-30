@@ -7,6 +7,9 @@ import {
 } from '../../api/auth.ts';
 import { ApiClientError } from '../../api/client.ts';
 import { AdminAlert, AdminBadge, AdminButton } from '../../components/AdminPrimitives.tsx';
+import { UserAccountModals } from './UserAccountModals.tsx';
+import { UserPasswordFields } from './UserPasswordFields.tsx';
+import { loadUserForReview, userCreatedAt } from './userAccountHelpers.ts';
 import { ApiTokensPanel } from './ApiTokensPanel.tsx';
 
 interface UsersPanelProps {
@@ -31,44 +34,45 @@ export const UsersPanel: React.FC<UsersPanelProps> = ({
   const [users, setUsers] = useState<UserSummary[]>([]);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(0);
+  const [search, setSearch] = useState('');
+  const [role, setRole] = useState<UserRole | ''>('');
+  const [filters, setFilters] = useState<{ q: string; role: UserRole | '' }>({ q: '', role: '' });
+  const pendingFilters = search.trim() !== filters.q || role !== filters.role;
+  useEffect(() => {
+    const timer = window.setTimeout(() => { setFilters({ q: search.trim(), role }); setPage(0); }, 300);
+    return () => window.clearTimeout(timer);
+  }, [search, role]);
   const [loading, setLoading] = useState(false);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
   const [newUsername, setNewUsername] = useState('');
   const [newPassword, setNewPassword] = useState('');
+  const [newConfirmation, setNewConfirmation] = useState('');
   const [newRole, setNewRole] = useState<UserRole>('editor');
   const [editing, setEditing] = useState<UserSummary | null>(null);
   const [editUsername, setEditUsername] = useState('');
   const [editRole, setEditRole] = useState<UserRole>('editor');
   const [resetting, setResetting] = useState<UserSummary | null>(null);
   const [resetPassword, setResetPassword] = useState('');
+  const [resetConfirmation, setResetConfirmation] = useState('');
+  const [conflict, setConflict] = useState(false);
   const refreshSeq = useRef(0);
-  const editInputRef = useRef<HTMLInputElement>(null);
-  const resetInputRef = useRef<HTMLInputElement>(null);
 
-  const formDirty = Boolean(newUsername || newPassword || newRole !== 'editor' || (editing && (editUsername !== editing.username || editRole !== editing.role)) || resetPassword);
+  const formDirty = Boolean(newUsername || newPassword || newConfirmation || newRole !== 'editor' || (editing && (editUsername !== editing.username || editRole !== editing.role)) || resetPassword || resetConfirmation);
   useEffect(() => { onDirtyChange?.(formDirty); }, [formDirty, onDirtyChange]);
   useEffect(() => () => onDirtyChange?.(false), [onDirtyChange]);
 
-  const refresh = useCallback(async () => {
+  const refresh = useCallback(async (signal?: AbortSignal) => {
     if (!csrfToken || currentUserId === null) return;
     const sequence = ++refreshSeq.current;
     setLoading(true);
     try {
-      const result = await listUsers(PAGE_SIZE, page * PAGE_SIZE);
+      const result = await listUsers(PAGE_SIZE, page * PAGE_SIZE, { ...filters, signal });
       if (sequence !== refreshSeq.current) return;
       setUsers(result.items);
       setTotal(result.total);
-      // A 412 retry must use the latest version without losing form inputs.
-      setEditing(previous => {
-        if (!previous) return previous;
-        return result.items.find(person => person.id === previous.id) ?? previous;
-      });
-      setResetting(previous => {
-        if (!previous) return previous;
-        return result.items.find(person => person.id === previous.id) ?? previous;
-      });
+      if (page > 0 && page * PAGE_SIZE >= result.total) setPage(Math.max(0, Math.ceil(result.total / PAGE_SIZE) - 1));
       setError('');
     } catch (err) {
       if (sequence !== refreshSeq.current) return;
@@ -79,30 +83,26 @@ export const UsersPanel: React.FC<UsersPanelProps> = ({
     } finally {
       if (sequence === refreshSeq.current) setLoading(false);
     }
-  }, [csrfToken, currentUserId, page, onApiError]);
+  }, [csrfToken, currentUserId, page, filters, onApiError]);
 
   useEffect(() => {
     if (mode !== 'list') return;
-    void refresh();
-    return () => { refreshSeq.current += 1; };
+    const controller = new AbortController();
+    void refresh(controller.signal);
+    return () => { controller.abort(); refreshSeq.current += 1; };
   }, [mode, refresh]);
-
-  useEffect(() => {
-    if (editing) editInputRef.current?.focus();
-  }, [editing?.id]);
-
-  useEffect(() => {
-    if (resetting) resetInputRef.current?.focus();
-  }, [resetting?.id]);
 
   const runMutation = async (action: () => Promise<void>, fallback: string) => {
     if (busy || !csrfToken) return;
     setBusy(true);
+    refreshSeq.current += 1;
+    setLoading(false);
     setError('');
     setNotice('');
     try {
       await action();
     } catch (err) {
+      if (err instanceof ApiClientError && err.status === 412) setConflict(true);
       // Keep all form fields open and unchanged after 401/409/412/503.
       setError(err instanceof Error ? err.message : fallback);
       if (err instanceof ApiClientError && err.status === 401) onApiError(err, fallback);
@@ -112,6 +112,8 @@ export const UsersPanel: React.FC<UsersPanelProps> = ({
   };
 
   const openEdit = (user: UserSummary) => {
+    setConflict(false);
+    setNotice('');
     setEditing(user);
     setEditUsername(user.username);
     setEditRole(user.role);
@@ -122,10 +124,12 @@ export const UsersPanel: React.FC<UsersPanelProps> = ({
   const handleCreate = (event: React.FormEvent) => {
     event.preventDefault();
     if (!csrfToken) return;
+    if (newPassword !== newConfirmation) { setError(__("Passwords do not match.")); return; }
     void runMutation(async () => {
       const user = await createUser(newUsername, newPassword, newRole, csrfToken);
       setNewUsername('');
       setNewPassword('');
+      setNewConfirmation('');
       setNewRole('editor');
       setNotice(__("Created account {{username}}.", { username: user.username }));
       if (page === 0) await refresh();
@@ -135,10 +139,10 @@ export const UsersPanel: React.FC<UsersPanelProps> = ({
 
   const handleSave = (event: React.FormEvent) => {
     event.preventDefault();
-    if (!csrfToken || !editing) return;
+    if (!csrfToken || !editing || conflict) return;
     const target = editing;
     void runMutation(async () => {
-      const changes = { username: editUsername, role: editRole };
+      const changes = { ...(editUsername !== target.username ? { username: editUsername } : {}), ...(editRole !== target.role ? { role: editRole } : {}) };
       const changed = await updateUser(target.id, target.version, changes, csrfToken);
       setEditing(null);
       if (target.id === currentUserId && changed.version !== target.version) {
@@ -152,13 +156,15 @@ export const UsersPanel: React.FC<UsersPanelProps> = ({
 
   const handleReset = async (event: React.FormEvent) => {
     event.preventDefault();
-    if (!csrfToken || !resetting) return;
+    if (!csrfToken || !resetting || busy || conflict) return;
+    if (resetPassword !== resetConfirmation) { setError(__("Passwords do not match.")); return; }
     const target = resetting;
     if (!(await confirmActionMessage(__("Reset the password and revoke all sessions for {{username}}?", { username: target.username })))) return;
     void runMutation(async () => {
       await resetUserPassword(target.id, target.version, resetPassword, csrfToken);
       setResetting(null);
       setResetPassword('');
+      setResetConfirmation('');
       if (target.id === currentUserId) {
         onOwnAccountChanged();
         return;
@@ -184,20 +190,35 @@ export const UsersPanel: React.FC<UsersPanelProps> = ({
     }, __("Could not delete the account."));
   };
 
+  const reviewAccount = () => {
+    const target = editing ?? resetting;
+    if (!target) return;
+    void runMutation(async () => {
+      const latest = await loadUserForReview(target.id);
+      if (editing) {
+        if (editUsername === target.username) setEditUsername(latest.username);
+        if (editRole === target.role) setEditRole(latest.role);
+        setEditing(latest);
+      } else setResetting(latest);
+      setConflict(false);
+      setNotice(__("Latest account loaded. Your changes are retained; review before saving."));
+    }, __("Could not load the latest account."));
+  };
+
   const userActions = (person: UserSummary) => (
     <div className="flex flex-wrap items-center gap-1.5">
-      <AdminButton variant="secondary" size="sm" disabled={busy} aria-label={__("Edit account {{username}}", { username: person.username })} onClick={() => openEdit(person)}>{_x("Edit", "multilingual.edit")}
+      <AdminButton variant="secondary" size="sm" disabled={busy || loading || pendingFilters || !csrfToken} aria-label={__("Edit account {{username}}", { username: person.username })} onClick={() => openEdit(person)}>{_x("Edit", "multilingual.edit")}
       </AdminButton>
-      <AdminButton variant="secondary" size="sm" disabled={busy} aria-label={__("Change password for {{username}}", { username: person.username })} onClick={() => { setResetting(person); setResetPassword(''); setEditing(null); setError(''); }}>{__("Change password")}
+      <AdminButton variant="secondary" size="sm" disabled={busy || loading || pendingFilters || !csrfToken} aria-label={__("Change password for {{username}}", { username: person.username })} onClick={() => { setResetting(person); setResetPassword(''); setResetConfirmation(''); setConflict(false); setEditing(null); setError(''); setNotice(''); }}>{__("Change password")}
       </AdminButton>
-      <AdminButton variant="danger" size="sm" disabled={busy} aria-label={__("Delete account {{username}}", { username: person.username })} onClick={() => handleDelete(person)}>{__("Delete")}
+      <AdminButton variant="danger" size="sm" disabled={busy || loading || pendingFilters || !csrfToken} aria-label={__("Delete account {{username}}", { username: person.username })} onClick={() => handleDelete(person)}>{__("Delete")}
       </AdminButton>
     </div>
   );
 
   return (
     <div className="w-full min-w-0 space-y-5">
-      {error && (
+      {error && !editing && !resetting && (
         <AdminAlert tone="error" className="flex flex-wrap items-center gap-2">
           <span>{error}</span>
           <AdminButton variant="ghost" size="sm" onClick={() => void refresh()}>{__("Reload")}</AdminButton>
@@ -212,13 +233,26 @@ export const UsersPanel: React.FC<UsersPanelProps> = ({
         </div>
         <div className="flex items-center gap-2.5">
           <span className="text-xs font-medium text-zinc-500">{loading ? __("Loading...") : _n("{{count}} account", "{{count}} accounts", total)}</span>
-          <AdminButton variant="secondary" size="sm" disabled={loading || busy} onClick={() => void refresh()}>{__("Refresh")}</AdminButton>
+          <AdminButton variant="secondary" size="sm" disabled={loading || busy || pendingFilters} onClick={() => void refresh()}>{__("Refresh")}</AdminButton>
         </div>
       </div>
-      <div className="od-users-table w-full min-w-0 max-w-full overflow-x-auto rounded-xl border border-zinc-200 bg-white">
-        <table className="w-full min-w-[520px] text-left text-sm">
+      <div className="flex flex-wrap gap-3">
+        <label className="flex min-w-0 flex-1 flex-col gap-1 text-xs font-medium text-zinc-700">
+          <span>{__("Search accounts")}</span>
+          <input type="search" className={fieldClass} maxLength={100} value={search} disabled={busy}
+            onChange={event => { refreshSeq.current++; setSearch(event.target.value); }} />
+        </label>
+        <label className="flex flex-col gap-1 text-xs font-medium text-zinc-700"><span>{__("Role")}</span>
+          <select className={fieldClass} value={role} disabled={busy}
+            onChange={event => { refreshSeq.current++; setRole(event.target.value as UserRole | ''); }}>
+            <option value="">{__("All roles")}</option><option value="admin">{__("Administrator")}</option><option value="editor">{__("Editor")}</option>
+          </select>
+        </label>
+      </div>
+      <div aria-busy={loading || pendingFilters} className="od-users-table w-full min-w-0 max-w-full overflow-x-auto rounded-xl border border-zinc-200 bg-white">
+        <table className="w-full min-w-[640px] text-left text-sm">
           <thead className="border-b border-zinc-200 bg-zinc-50 text-xs font-semibold uppercase tracking-wider text-zinc-600">
-            <tr><th className="px-3 py-2.5">{__("Account")}</th><th className="px-3 py-2.5">{__("Role")}</th><th className="px-3 py-2.5">{__("Version")}</th><th className="px-3 py-2.5">{__("Actions")}</th></tr>
+            <tr><th className="px-3 py-2.5">{__("Account")}</th><th className="px-3 py-2.5">{__("Role")}</th><th className="px-3 py-2.5">{__("Version")}</th><th className="px-3 py-2.5">{__("Created")}</th><th className="px-3 py-2.5">{__("Actions")}</th></tr>
           </thead>
           <tbody className="divide-y divide-zinc-100">
             {users.map(person => <tr key={person.id} className="hover:bg-zinc-50/70">
@@ -232,9 +266,10 @@ export const UsersPanel: React.FC<UsersPanelProps> = ({
                 </AdminBadge>
               </td>
               <td className="px-3 py-2.5 text-xs tabular-nums text-zinc-500">v{person.version}</td>
+              <td className="px-3 py-2.5 text-xs tabular-nums text-zinc-500">{userCreatedAt(person.created_at)}</td>
               <td className="px-3 py-2.5">{userActions(person)}</td>
             </tr>)}
-            {!loading && users.length === 0 && <tr><td colSpan={4} className="p-6 text-center text-sm text-zinc-500">{__("No accounts on this page.")}</td></tr>}
+            {!loading && users.length === 0 && <tr><td colSpan={5} className="p-6 text-center text-sm text-zinc-500">{__("No accounts on this page.")}</td></tr>}
           </tbody>
         </table>
       </div>
@@ -249,6 +284,7 @@ export const UsersPanel: React.FC<UsersPanelProps> = ({
               <AdminBadge tone="neutral">v{person.version}</AdminBadge>
             </div>
             <p className="text-xs text-zinc-600">{person.role === 'admin' ? __("Administrator") : __("Editor")}</p>
+            <p className="text-xs text-zinc-500">{__("Created")}: {userCreatedAt(person.created_at)}</p>
             {userActions(person)}
           </article>
         ))}
@@ -257,28 +293,24 @@ export const UsersPanel: React.FC<UsersPanelProps> = ({
       <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-zinc-600">
         <span className="tabular-nums">{__("Page")}{' '}{page + 1} / {Math.max(1, Math.ceil(total / PAGE_SIZE))}</span>
         <div className="flex gap-2">
-          <AdminButton variant="secondary" size="sm" disabled={page === 0 || loading || busy} onClick={() => setPage(p => p - 1)}>{__("Previous")}</AdminButton>
-          <AdminButton variant="secondary" size="sm" disabled={(page + 1) * PAGE_SIZE >= total || loading || busy} onClick={() => setPage(p => p + 1)}>{__("Next")}</AdminButton>
+          <AdminButton variant="secondary" size="sm" disabled={page === 0 || loading || busy || pendingFilters} onClick={() => setPage(p => p - 1)}>{__("Previous")}</AdminButton>
+          <AdminButton variant="secondary" size="sm" disabled={(page + 1) * PAGE_SIZE >= total || loading || busy || pendingFilters} onClick={() => setPage(p => p + 1)}>{__("Next")}</AdminButton>
         </div>
       </div>
-      {editing && <form className="max-w-xl space-y-3.5 rounded-xl border border-blue-200 bg-blue-50/40 p-4" onSubmit={handleSave}>
-        <h3 className="text-sm font-semibold text-zinc-950">{_x("Edit", "multilingual.edit")}{' '}{editing.username} (v{editing.version})</h3>
-        <label className="flex flex-col gap-1 text-xs font-medium text-zinc-700"><span>{__("Username")}</span><input ref={editInputRef} className={fieldClass} autoComplete="off" required minLength={3} maxLength={32} value={editUsername} onChange={e => setEditUsername(e.target.value)} disabled={busy}/></label>
-        <label className="flex flex-col gap-1 text-xs font-medium text-zinc-700"><span>{__("Role")}</span><select className={fieldClass} value={editRole} onChange={e => setEditRole(e.target.value as UserRole)} disabled={busy}><option value="admin">{__("Admin")}</option><option value="editor">{__("Editor")}</option></select></label>
-        <div className="flex gap-2"><AdminButton type="submit" variant="primary" size="sm" disabled={busy}>{__("Save changes")}</AdminButton><AdminButton variant="secondary" size="sm" onClick={() => setEditing(null)} disabled={busy}>{_x("Cancel", "multilingual.cancel")}</AdminButton></div>
-      </form>}
-      {resetting && <form className="max-w-xl space-y-3.5 rounded-xl border border-amber-200 bg-amber-50/40 p-4" onSubmit={handleReset}>
-        <h3 className="text-sm font-semibold text-zinc-950">{__("Reset password:")}{' '}{resetting.username}</h3>
-        <label className="flex flex-col gap-1 text-xs font-medium text-zinc-700"><span>{__("New password")}</span><input ref={resetInputRef} type="password" className={fieldClass} required minLength={8} maxLength={128} autoComplete="new-password" value={resetPassword} onChange={e => setResetPassword(e.target.value)} disabled={busy}/></label>
-        <div className="flex gap-2"><AdminButton type="submit" variant="primary" size="sm" disabled={busy}>{__("Reset password")}</AdminButton><AdminButton variant="secondary" size="sm" onClick={() => setResetting(null)} disabled={busy}>{_x("Cancel", "multilingual.cancel")}</AdminButton></div>
-      </form>}
+      <UserAccountModals editing={editing} resetting={resetting} busy={busy} csrfToken={csrfToken}
+        error={error} notice={notice} conflict={conflict} editUsername={editUsername} editRole={editRole}
+        resetPassword={resetPassword} resetConfirmation={resetConfirmation}
+        onUsername={setEditUsername} onRole={setEditRole} onPassword={setResetPassword} onConfirmation={setResetConfirmation}
+        onSave={handleSave} onReset={handleReset} onReview={reviewAccount}
+        onClose={() => { setEditing(null); setResetting(null); setResetPassword(''); setResetConfirmation(''); setError(''); setConflict(false); }} />
       <ApiTokensPanel csrfToken={csrfToken} onApiError={onApiError} />
       </>}
       {mode === 'new' && <form className="max-w-2xl space-y-4 rounded-xl border border-zinc-200 bg-white p-5" onSubmit={handleCreate}>
         <h3 className="text-base font-semibold text-zinc-950">{__("Add account")}</h3>
         <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-3">
           <label className="flex flex-col gap-1 text-xs font-medium text-zinc-700"><span>{__("Username")}</span><input className={fieldClass} required minLength={3} maxLength={32} autoComplete="off" value={newUsername} onChange={e => setNewUsername(e.target.value)} disabled={busy}/></label>
-          <label className="flex flex-col gap-1 text-xs font-medium text-zinc-700"><span>{__("Password")}</span><input type="password" className={fieldClass} required minLength={8} maxLength={128} autoComplete="new-password" value={newPassword} onChange={e => setNewPassword(e.target.value)} disabled={busy}/></label>
+          <UserPasswordFields password={newPassword} confirmation={newConfirmation} passwordLabel={__("Password")}
+            onPassword={setNewPassword} onConfirmation={setNewConfirmation} disabled={busy} />
           <label className="flex flex-col gap-1 text-xs font-medium text-zinc-700"><span>{__("Role")}</span><select className={fieldClass} value={newRole} onChange={e => setNewRole(e.target.value as UserRole)} disabled={busy}><option value="editor">{__("Editor")}</option><option value="admin">{__("Admin")}</option></select></label>
         </div>
         <AdminButton type="submit" variant="primary" disabled={busy || !csrfToken}>{__("Create account")}</AdminButton>

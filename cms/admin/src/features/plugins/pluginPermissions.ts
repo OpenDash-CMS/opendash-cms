@@ -1,0 +1,24 @@
+import type { PluginSummary } from '../../types.ts';
+import { __ } from '../../i18n/index.tsx';
+
+export function permissionDetails(plugin: PluginSummary): string[] {
+  const permissions = plugin.permissions;
+  return [
+    ...(permissions?.sqlite ?? []).map(value => 'SQLite: ' + value),
+    ...(permissions?.http ?? []).map(value => 'HTTP: ' + value),
+    ...(permissions?.content_read ?? []).map(value => __("Read content: {{value1}}", { value1: value })),
+    ...(permissions?.content_write ?? []).map(value => __("Write content: {{value1}}", { value1: value })),
+    ...(permissions?.content_delete ?? []).map(value => __("Move content to Trash (recoverable): {{value1}}", { value1: value })),
+    ...(permissions?.content_trash_read ?? []).map(value => __("Read Trash metadata: {{value1}}", { value1: value })),
+    ...(permissions?.content_restore ?? []).map(value => __("Restore from Trash: {{value1}}", { value1: value })),
+    ...(permissions?.content_purge ?? []).map(value => __("Permanently delete from Trash (Admin, irreversible): {{value1}}", { value1: value })),
+    ...(permissions?.hooks ?? []).map(value => 'Hook: ' + value),
+    ...(permissions?.filters ?? []).map(value => 'Filter: ' + value),
+    ...(permissions?.routes ?? []).map(value => 'Route: ' + value),
+    ...(permissions?.actions ?? []).map(value => 'Action: ' + value),
+    ...(permissions?.env ?? []).map(value => 'Env: ' + value),
+    ...(permissions?.admin_extensions ? ['Admin extensions'] : []),
+    ...(permissions?.cron ? ['Cron'] : []),
+    ...(permissions?.email ? ['Email'] : []),
+  ];
+}

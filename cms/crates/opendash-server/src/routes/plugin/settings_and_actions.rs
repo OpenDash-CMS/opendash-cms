@@ -237,6 +237,26 @@ pub(super) fn validate_ui_node(
             return Err("Label không được chứa HTML/JS.");
         }
     }
+    if !node.rows.is_empty() || node.data_action.is_some() {
+        if !matches!(node.kind.as_str(), "table" | "list") {
+            return Err("Data belongs only to table/list nodes.");
+        }
+        if node.rows.len() > 100
+            || node
+                .rows
+                .iter()
+                .any(|r| r.len() > 100 || r.values().any(|v| v.is_object() || v.is_array()))
+        {
+            return Err("Data rows must contain at most 100 flat scalar records.");
+        }
+        if node
+            .data_action
+            .as_ref()
+            .is_some_and(|action| !allowed_actions.contains(action))
+        {
+            return Err("Unknown data action.");
+        }
+    }
     match node.kind.as_str() {
         "form" | "tabs" => {}
         "table" | "list" => {
@@ -329,6 +349,8 @@ pub async fn plugin_ui_schema(
             continue;
         }
         nodes.push(UiNode {
+            rows: vec![],
+            data_action: None,
             kind: "form".into(),
             id: format!("form-{}", action.id),
             label: Some(if action.title.is_empty() {
@@ -343,6 +365,8 @@ pub async fn plugin_ui_schema(
             options: vec![],
             children: vec![
                 UiNode {
+                    rows: vec![],
+                    data_action: None,
                     kind: "field".into(),
                     id: "payload".into(),
                     label: Some("Dữ liệu".into()),
@@ -354,6 +378,8 @@ pub async fn plugin_ui_schema(
                     children: vec![],
                 },
                 UiNode {
+                    rows: vec![],
+                    data_action: None,
                     kind: "button".into(),
                     id: format!("submit-{}", action.id),
                     label: Some("Thực thi".into()),

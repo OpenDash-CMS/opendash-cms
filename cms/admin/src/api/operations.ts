@@ -213,7 +213,6 @@ export function getBackupDownloadUrl(id: string): string {
   return `/api/admin/operations/backups/${encodeURIComponent(id)}/file`;
 }
 
-
 export interface RestoreUploadResult {
   upload_id: string;
   size_bytes: number;
@@ -221,6 +220,7 @@ export interface RestoreUploadResult {
 }
 
 export interface RecoveryStatus {
+  app_version: string;
   safe_mode: boolean;
   smtp_enabled: boolean;
   ready_marker: {
@@ -257,7 +257,7 @@ export function uploadRestoreArchive(
 
 export function createRestoreJob(
   csrfToken: string,
-  input: { upload_id: string; passphrase: string; request_id: string; reason?: string },
+  input: ({ upload_id: string; artifact_id?: never } | { artifact_id: string; upload_id?: never }) & { passphrase: string; request_id: string; reason?: string },
 ): Promise<OperationJob> {
   return requestJson<OperationJob>('/api/admin/operations/restores', {
     method: 'POST',
@@ -268,8 +268,9 @@ export function createRestoreJob(
   });
 }
 
-export function getRecoveryStatus(): Promise<RecoveryStatus> {
+export function getRecoveryStatus(signal?: AbortSignal): Promise<RecoveryStatus> {
   return requestJson<RecoveryStatus>('/api/admin/operations/recovery/status', {
+    signal,
     method: 'GET',
     defaultErrorMessage: __("Could not load safe mode status."),
   });
