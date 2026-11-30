@@ -19,7 +19,7 @@ def seed_plugin(root):
                 "settings_schema": [{"key": "note", "label": "User note", "type": "text"}, {"key":"secondary","label":"Secondary note","type":"text","default":"Original secondary"}],
                 "declarations": {"content_types": [{"key": "ops_record", "label": "Ops Records"}], "field_groups": [{"local_key": "record_fields", "title": "Record Fields", "target_types": ["ops_record"], "fields": [{"key": "note", "label": "Note", "type": "text"}]}]}}
     (folder / "manifest.json").write_text(json.dumps(manifest))
-    (folder / "plugin.js").write_text('od.addAction("save_quantity", p => ({quantity:p.quantity,quantity_type:typeof p.quantity}));\nod.addAction("list_items", p => ({items:[{title:"First record",count:7},{title:"Second record",count:9}].slice(p.offset||0,(p.offset||0)+(p.limit||20)),total:2}));\n')
+    (folder / "plugin.js").write_text('od.addAction("save_quantity", e => ({quantity:e.payload.quantity,quantity_type:typeof e.payload.quantity}));\nod.addAction("list_items", e => ({items:[{title:"First record",count:7},{title:"Second record",count:9}].slice(e.payload.offset||0,(e.payload.offset||0)+(e.payload.limit||20)),total:2}));\n')
 
 
 def wait_job(ctx, base, job):

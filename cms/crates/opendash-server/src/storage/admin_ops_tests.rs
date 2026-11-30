@@ -42,7 +42,7 @@ async fn triage_filters_bulk_and_user_literal_search() {
         .unwrap();
     assert_eq!(page.total, 1);
     assert_eq!(page.items[0].username, "a_percent");
-    assert!(!page.items[0].created_at.is_empty());
+    assert!(page.items[0].created_at.contains('T') && page.items[0].created_at.ends_with('Z'));
     assert!(
         inbox::list(&db, None, None, Some("invalid"), 20, 0)
             .await
@@ -63,7 +63,7 @@ async fn content_type_blocker_count_includes_trashed_entries() {
         .await
         .unwrap();
     crate::storage::MIGRATOR.run(&db).await.unwrap();
-    sqlx::query("INSERT INTO content_entries(content_type_key,locale,translation_group_id,slug,title,values_json,trashed_at) VALUES ('post',(SELECT code FROM site_locales WHERE is_default=1),'count-test','count-test','Count test','{}',datetime('now'))").execute(&db).await.unwrap();
+    sqlx::query("INSERT INTO content_entries(content_type_key,locale,translation_group_id,slug,title,values_json,publication_status,trashed_at) VALUES ('post',(SELECT code FROM site_locales WHERE is_default=1),'count-test','count-test','Count test','{}','draft',datetime('now'))").execute(&db).await.unwrap();
     let types = crate::storage::content::list_content_types_with_meta(&db)
         .await
         .unwrap();
@@ -131,5 +131,50 @@ async fn smtp_test_override_changes_delivery_only_not_saved_recipient() {
             .unwrap()
             .recipient_address,
         "saved@example.com"
+    );
+}
+
+#[tokio::test]
+async fn triage_migration_preserves_rows_defaults_and_schema_object_count() {
+    let db = sqlx::sqlite::SqlitePoolOptions::new()
+        .max_connections(1)
+        .connect("sqlite::memory:")
+        .await
+        .unwrap();
+    sqlx::query("CREATE TABLE contact_submissions(id INTEGER PRIMARY KEY)")
+        .execute(&db)
+        .await
+        .unwrap();
+    sqlx::query("INSERT INTO contact_submissions(id) VALUES (1)")
+        .execute(&db)
+        .await
+        .unwrap();
+    let before: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM sqlite_schema")
+        .fetch_one(&db)
+        .await
+        .unwrap();
+    sqlx::raw_sql(include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../migrations/0068_contact_submission_triage.sql"
+    )))
+    .execute(&db)
+    .await
+    .unwrap();
+    let after: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM sqlite_schema")
+        .fetch_one(&db)
+        .await
+        .unwrap();
+    assert_eq!(before, after);
+    let status: String =
+        sqlx::query_scalar("SELECT triage_status FROM contact_submissions WHERE id=1")
+            .fetch_one(&db)
+            .await
+            .unwrap();
+    assert_eq!(status, "unread");
+    assert!(
+        sqlx::query("UPDATE contact_submissions SET triage_status='invalid' WHERE id=1")
+            .execute(&db)
+            .await
+            .is_err()
     );
 }

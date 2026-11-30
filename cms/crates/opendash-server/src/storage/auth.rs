@@ -188,7 +188,7 @@ async fn load_target(
     version: i64,
 ) -> ApiResult<UserSummary> {
     let row: Option<UserRow> =
-        sqlx::query_as("SELECT id, username, role, version, created_at FROM users WHERE id = ?")
+        sqlx::query_as("SELECT id, username, role, version, strftime('%Y-%m-%dT%H:%M:%SZ', created_at, 'unixepoch') AS created_at FROM users WHERE id = ?")
             .bind(id)
             .fetch_optional(&mut **tx)
             .await
@@ -238,10 +238,12 @@ pub async fn create_user(
         id: result.last_insert_rowid(),
         username: username.to_string(),
         role,
-        created_at: sqlx::query_scalar("SELECT created_at FROM users WHERE id=?")
-            .bind(result.last_insert_rowid())
-            .fetch_one(&mut *tx)
-            .await?,
+        created_at: sqlx::query_scalar(
+            "SELECT strftime('%Y-%m-%dT%H:%M:%SZ',created_at,'unixepoch') FROM users WHERE id=?",
+        )
+        .bind(result.last_insert_rowid())
+        .fetch_one(&mut *tx)
+        .await?,
         version: 1,
     };
     tx.commit().await.map_err(mutation_error)?;
@@ -450,7 +452,7 @@ pub async fn delete_session_by_token_hash(
 
 pub async fn get_profile(db: &SqlitePool, user_id: i64) -> ApiResult<UserSummary> {
     let row: Option<UserRow> =
-        sqlx::query_as("SELECT id, username, role, version, created_at FROM users WHERE id = ?")
+        sqlx::query_as("SELECT id, username, role, version, strftime('%Y-%m-%dT%H:%M:%SZ', created_at, 'unixepoch') AS created_at FROM users WHERE id = ?")
             .bind(user_id)
             .fetch_optional(db)
             .await?;
