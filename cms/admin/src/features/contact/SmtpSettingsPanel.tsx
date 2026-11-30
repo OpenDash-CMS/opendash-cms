@@ -28,6 +28,7 @@ export function SmtpSettingsPanel({ csrfToken, onDirtyChange, onApiError }: Prop
   const [recipientAddress, setRecipientAddress] = useState('');
   const [passwordMode, setPasswordMode] = useState<PasswordUpdateMode>('keep');
   const [passwordValue, setPasswordValue] = useState('');
+  const [testRecipient,setTestRecipient]=useState('');
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState('');
   const [errorMessage, setErrorMessage] = useState('');
@@ -54,20 +55,11 @@ export function SmtpSettingsPanel({ csrfToken, onDirtyChange, onApiError }: Prop
     setPasswordValue('');
   };
 
-  useEffect(() => {
-    void (async () => {
-      try {
-        setErrorMessage('');
-        const data = await getSmtpSettings();
-        applySettings(data);
-      } catch (err) {
-        reportError(err, __("Could not load SMTP settings."));
-      }
-    })();
-  }, []);
+  const load=async()=>{try{setErrorMessage('');applySettings(await getSmtpSettings());}catch(err){reportError(err,__('Could not load SMTP settings.'));}};
+  useEffect(()=>{void load();},[]);
 
-  const handleSave = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleSave = async (e?: React.FormEvent, sendTest=false) => {
+    e?.preventDefault();
     if (!settings) return;
     const parsedPort = Number(portInput.trim());
     if (!Number.isInteger(parsedPort) || parsedPort < 1 || parsedPort > 65535) {
@@ -92,23 +84,10 @@ export function SmtpSettingsPanel({ csrfToken, onDirtyChange, onApiError }: Prop
             : { mode: passwordMode },
       });
       applySettings(updated);
-      setNotice(__("SMTP settings saved."));
+      if(sendTest){await testSmtpSettings(csrfToken,testRecipient);setNotice(__("SMTP test email sent successfully."));}
+      else setNotice(__("SMTP settings saved."));
     } catch (err) {
       reportError(err, __("Could not save SMTP settings."));
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const handleTest = async () => {
-    setBusy(true);
-    setNotice('');
-    setErrorMessage('');
-    try {
-      await testSmtpSettings(csrfToken);
-      setNotice(__("SMTP test email sent successfully."));
-    } catch (err) {
-      reportError(err, __("Could not send SMTP test email."));
     } finally {
       setBusy(false);
     }
@@ -128,10 +107,11 @@ export function SmtpSettingsPanel({ csrfToken, onDirtyChange, onApiError }: Prop
         >{__("Contact forms & inbox")}</a>
       </div>
 
-      {errorMessage && <AdminAlert tone="error" className="mt-3 max-w-2xl">{errorMessage}</AdminAlert>}
+      {errorMessage && <AdminAlert tone="error" className="mt-3 max-w-2xl">{errorMessage}<AdminButton onClick={()=>void load()} disabled={busy}>{__("Retry")}</AdminButton></AdminAlert>}
       {notice && <AdminAlert tone="success" className="mt-3 max-w-2xl">{notice}</AdminAlert>}
 
-      <form onSubmit={handleSave} className="mt-4 max-w-2xl space-y-4 rounded-xl border border-zinc-200 bg-white p-5">
+      <form onSubmit={e=>void handleSave(e)} className="mt-4 max-w-2xl space-y-4 rounded-xl border border-zinc-200 bg-white p-5">
+        <fieldset disabled={busy} className="contents">
         <label className="flex items-center gap-2 text-sm font-medium text-zinc-800">
           <input
             type="checkbox"
@@ -168,7 +148,7 @@ export function SmtpSettingsPanel({ csrfToken, onDirtyChange, onApiError }: Prop
             <span>{__("TLS mode")}</span>
             <select
               value={tlsMode}
-              onChange={(e) => setTlsMode(e.target.value as TlsMode)}
+              onChange={(e) => {const mode=e.target.value as TlsMode;setTlsMode(mode);if(portInput==='587'||portInput==='465')setPortInput(mode==='starttls'?'587':'465');}}
               className="h-9 w-full rounded-md border border-zinc-300 bg-white px-2.5 text-sm text-zinc-900"
             >
               <option value="starttls">{__("Required STARTTLS (port 587)")}</option>
@@ -238,10 +218,12 @@ export function SmtpSettingsPanel({ csrfToken, onDirtyChange, onApiError }: Prop
           </label>
         </div>
 
+        <label className="block text-sm">{__("Test recipient (optional)")}<input type="email" value={testRecipient} onChange={e=>setTestRecipient(e.target.value)} className="od-input block" /></label>
         <div className="flex flex-wrap items-center gap-2 pt-2">
           <AdminButton type="submit" variant="primary" disabled={busy || !settings}>{__("Save SMTP settings")}</AdminButton>
-          <AdminButton variant="secondary" disabled={busy || !settings?.enabled} onClick={handleTest}>{__("Send test email")}</AdminButton>
+          <AdminButton variant="secondary" disabled={busy || !settings || !enabled} onClick={()=>void handleSave(undefined,true)}>{__("Save & send test")}</AdminButton>
         </div>
+        </fieldset>
       </form>
     </section>
   );

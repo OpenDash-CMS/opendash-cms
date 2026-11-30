@@ -1,5 +1,5 @@
 import { __ } from '../i18n/index.tsx';
-import { requestJson } from './client.ts';
+import { requestJson, requestJsonWithHeaders, requestBlob } from './client.ts';
 import type { NotificationAttemptPublic } from './smtp.ts';
 
 export type ContactFieldKind = 'text' | 'email' | 'textarea' | 'select' | 'checkbox';
@@ -36,7 +36,9 @@ export interface ContactFormUpsertInput {
   schema: ContactFormSchema;
 }
 
+export type ContactTriage = 'unread'|'read'|'spam';
 export interface ContactSubmissionSummary {
+  form_name: string; reply_to_email: string|null; preview_text:string; triage_status:ContactTriage;
   id: number;
   form_id: number;
   form_version: number;
@@ -45,6 +47,7 @@ export interface ContactSubmissionSummary {
 }
 
 export interface ContactSubmissionDetail {
+  triage_status:ContactTriage;
   id: number;
   form_id: number;
   form_version: number;
@@ -129,3 +132,10 @@ export function deleteContactSubmission(csrfToken: string | null, id: number): P
     defaultErrorMessage: __("Could not delete the contact message."),
   });
 }
+
+export interface InboxFilter {q?:string;triage_status?:string;form_id?:string;offset?:number;limit?:number;}
+function inboxQuery(filter:InboxFilter):string { const q=new URLSearchParams();for(const [k,v] of Object.entries(filter))if(v!==undefined&&v!=='')q.set(k,String(v));return q.toString(); }
+export async function getContactInbox(filter:InboxFilter,signal?:AbortSignal) { const {data,headers}=await requestJsonWithHeaders<ContactSubmissionSummary[]>(`/api/admin/contact/submissions?${inboxQuery(filter)}`,{signal,defaultErrorMessage:__('Could not load the contact inbox.')});return {items:data,total:Number(headers.get('X-Total-Count')??data.length)}; }
+export function triageContact(csrfToken:string|null,id:number,status:ContactTriage) {return requestJson(`/api/admin/contact/submissions/${id}`,{method:'PATCH',csrfToken,contentType:'application/json',body:JSON.stringify({triage_status:status}),defaultErrorMessage:__('Could not update the contact message.')});}
+export function bulkContact(csrfToken:string|null,ids:number[],action:ContactTriage|'delete') {return requestJson<{updated_count:number;deleted_count:number}>('/api/admin/contact/submissions/bulk',{method:'POST',csrfToken,contentType:'application/json',body:JSON.stringify({ids,action}),defaultErrorMessage:__('Could not update the contact inbox.')});}
+export function exportContactInbox(filter:InboxFilter) {return requestBlob(`/api/admin/contact/submissions/export.csv?${inboxQuery(filter)}`,{defaultErrorMessage:__('Could not export the contact inbox.')});}
