@@ -162,7 +162,7 @@ async fn setup_and_login_admin(client: &Client, base_url: &str) -> (String, Stri
 }
 
 #[tokio::test]
-async fn m6_s01_t01_plugin_revisions_durability_cas_and_quarantine() {
+async fn current_plugin_package_durability_cas_and_integrity_survive_restart() {
     let dir = TempDir::new("m6_s01_t01");
     let plugins_dir = dir.path.join("plugins");
     let orphan_staging = plugins_dir.join(".staging").join("crashed-run-orphan");
@@ -172,10 +172,10 @@ async fn m6_s01_t01_plugin_revisions_durability_cas_and_quarantine() {
     let port1 = free_port();
     let mut server = spawn_server(&dir.path, port1).await;
     assert!(
-        !orphan_staging.exists(),
-        "stale .staging/* must be quarantined on startup"
+        orphan_staging.exists(),
+        "unknown staging files must be preserved for reconciliation"
     );
-    assert!(plugins_dir.join("revisions").is_dir());
+    assert!(!plugins_dir.join("revisions").exists());
 
     let client = Client::new();
     let (cookie, csrf) = setup_and_login_admin(&client, &server.base_url).await;
@@ -252,119 +252,99 @@ async fn m6_s01_t01_plugin_revisions_durability_cas_and_quarantine() {
         .unwrap();
     assert_eq!(resp.status(), 201);
     let summary: Value = resp.json().await.unwrap();
-    assert_eq!(summary["enabled"], true);
+    assert_eq!(summary["enabled"], false);
     assert_eq!(summary["revision_generation"], 1);
     assert_eq!(summary["cas_version"], 1);
-    assert!(summary["active_revision_id"].as_i64().is_some());
-
-    // Verify A-DURABILITY revision directory & .complete marker
-    let rev_entries: Vec<_> = fs::read_dir(plugins_dir.join("revisions"))
-        .unwrap()
-        .filter_map(|e| e.ok())
-        .collect();
-    assert_eq!(rev_entries.len(), 1);
-    let rev_dir = rev_entries[0].path();
-    assert!(rev_dir.join(".complete").is_file());
-    assert!(rev_dir.join("manifest.json").is_file());
-    assert!(rev_dir.join("plugin.wasm").is_file());
-
-    // 3. Idempotent re-install of exact same bytes succeeds (201)
-    let resp = client
+    assert_eq!(
+        summary["active_revision_id"], 1,
+        "legacy pointer projects the current generation"
+    );
+    let package_dir = plugins_dir.join("rev-plugin");
+    assert!(package_dir.join("manifest.json").is_file());
+    assert!(package_dir.join("plugin.wasm").is_file());
+    assert!(!package_dir.join(".complete").exists());
+    let duplicate = client
         .post(format!("{}/api/admin/plugins", server.base_url))
-        .header("Origin", &server.base_url)
         .header("Cookie", &cookie)
+        .header("Origin", &server.base_url)
         .header("X-CSRF-Token", &csrf)
+        .header("Content-Type", "application/zip")
+        .body(valid_zip.clone())
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(duplicate.status(), 409, "install cannot silently update");
+    let updated = client
+        .put(format!(
+            "{}/api/admin/plugins/rev-plugin/package",
+            server.base_url
+        ))
+        .header("Cookie", &cookie)
+        .header("Origin", &server.base_url)
+        .header("X-CSRF-Token", &csrf)
+        .header("If-Match", "\"pkg-1\"")
+        .header("Content-Type", "application/zip")
+        .body(valid_zip.clone())
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(updated.status(), 200);
+    let updated: Value = updated.json().await.unwrap();
+    assert_eq!(updated["install_generation"], 2);
+    let stale = client
+        .put(format!(
+            "{}/api/admin/plugins/rev-plugin/package",
+            server.base_url
+        ))
+        .header("Cookie", &cookie)
+        .header("Origin", &server.base_url)
+        .header("X-CSRF-Token", &csrf)
+        .header("If-Match", "\"pkg-1\"")
         .header("Content-Type", "application/zip")
         .body(valid_zip)
         .send()
         .await
         .unwrap();
-    assert_eq!(resp.status(), 201);
-    let summary2: Value = resp.json().await.unwrap();
-    assert_eq!(
-        summary2["active_revision_id"],
-        summary["active_revision_id"]
-    );
-    assert_eq!(summary2["revision_generation"], 2);
-    assert_eq!(summary2["cas_version"], 2);
-
-    // 4. Same (id, version) with different bytes -> 409 Conflict
-    let wasm_b = minimal_plugin_wasm(1);
-    let conflict_zip = build_plugin_zip(&valid_manifest, &wasm_b);
-    let resp = client
-        .post(format!("{}/api/admin/plugins", server.base_url))
-        .header("Origin", &server.base_url)
-        .header("Cookie", &cookie)
-        .header("X-CSRF-Token", &csrf)
-        .header("Content-Type", "application/zip")
-        .body(conflict_zip)
-        .send()
-        .await
-        .unwrap();
-    assert_eq!(resp.status(), 409);
-
-    // 5. CAS If-Match on disable/enable: stale 412, valid 200
-    let resp = client
-        .post(format!(
-            "{}/api/admin/plugins/rev-plugin/disable",
-            server.base_url
-        ))
-        .header("Origin", &server.base_url)
-        .header("Cookie", &cookie)
-        .header("X-CSRF-Token", &csrf)
-        .header("If-Match", "1")
-        .send()
-        .await
-        .unwrap();
-    assert_eq!(resp.status(), 412);
-
-    let resp = client
-        .post(format!(
-            "{}/api/admin/plugins/rev-plugin/disable",
-            server.base_url
-        ))
-        .header("Origin", &server.base_url)
-        .header("Cookie", &cookie)
-        .header("X-CSRF-Token", &csrf)
-        .header("If-Match", "2")
-        .send()
-        .await
-        .unwrap();
-    assert_eq!(resp.status(), 200);
-    let dis_json: Value = resp.json().await.unwrap();
-    assert_eq!(dis_json["cas_version"], 3);
-
-    let resp = client
-        .post(format!(
-            "{}/api/admin/plugins/rev-plugin/enable",
-            server.base_url
-        ))
-        .header("Origin", &server.base_url)
-        .header("Cookie", &cookie)
-        .header("X-CSRF-Token", &csrf)
-        .header("If-Match", "3")
-        .send()
-        .await
-        .unwrap();
-    assert_eq!(resp.status(), 200);
-
-    // 6. Corrupt .complete marker on disk -> run fails closed (409 corrupt_revision)
-    fs::remove_file(rev_dir.join(".complete")).unwrap();
-    let resp = client
+    assert_eq!(stale.status(), 412);
+    for (action, version, status) in [
+        ("enable", 1, 412),
+        ("enable", 2, 200),
+        ("disable", 2, 412),
+        ("disable", 3, 200),
+        ("enable", 4, 200),
+    ] {
+        let response = client
+            .post(format!(
+                "{}/api/admin/plugins/rev-plugin/{action}",
+                server.base_url
+            ))
+            .header("Cookie", &cookie)
+            .header("Origin", &server.base_url)
+            .header("X-CSRF-Token", &csrf)
+            .header("If-Match", version.to_string())
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(response.status(), status, "{action}/{version}");
+    }
+    fs::remove_file(package_dir.join("plugin.wasm")).unwrap();
+    let response = client
         .post(format!(
             "{}/api/admin/plugins/rev-plugin/run",
             server.base_url
         ))
-        .header("Origin", &server.base_url)
         .header("Cookie", &cookie)
+        .header("Origin", &server.base_url)
         .header("X-CSRF-Token", &csrf)
         .json(&json!({}))
         .send()
         .await
         .unwrap();
-    assert_eq!(resp.status(), 409);
-    let run_err: Value = resp.json().await.unwrap();
-    assert_eq!(run_err["code"], "corrupt_revision");
+    assert_eq!(
+        response.status(),
+        409,
+        "missing current files must fail closed"
+    );
 
     // Restart server and confirm revision metadata persists
     drop(server);
@@ -414,7 +394,7 @@ async fn m6_s01_t01_plugin_revisions_durability_cas_and_quarantine() {
         .unwrap();
     assert_eq!(list.len(), 1);
     assert_eq!(list[0]["id"], "rev-plugin");
-    assert_eq!(list[0]["cas_version"], 4);
-    assert_eq!(list[0]["revision_generation"], 4);
+    assert_eq!(list[0]["cas_version"], 5);
+    assert_eq!(list[0]["revision_generation"], 5);
     let _ = csrf2;
 }

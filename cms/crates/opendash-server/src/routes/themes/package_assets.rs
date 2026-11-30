@@ -126,9 +126,10 @@ async fn serve(
             .into_response());
     }
     let bytes = std::fs::read(file).map_err(crate::package_fs::io_error)?;
-    Ok((
+    let mut response = (
         [
             (header::CONTENT_TYPE, mime),
+            (header::X_CONTENT_TYPE_OPTIONS, "nosniff"),
             (
                 header::CACHE_CONTROL,
                 if digest.is_some() || alias.is_some() {
@@ -141,5 +142,14 @@ async fn serve(
         ],
         bytes,
     )
-        .into_response())
+        .into_response();
+    if mime == "image/svg+xml" {
+        response.headers_mut().insert(
+            header::CONTENT_SECURITY_POLICY,
+            axum::http::HeaderValue::from_static(
+                "default-src 'none'; style-src 'unsafe-inline'; sandbox",
+            ),
+        );
+    }
+    Ok(response)
 }

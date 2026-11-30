@@ -8,6 +8,7 @@ pub struct PluginDeleteResult {
     pub deleted: bool,
     pub plugin_id: String,
     pub deleted_revisions: i64,
+    pub cleanup_pending: bool,
 }
 
 pub async fn uninstall_plugin(
@@ -52,12 +53,16 @@ pub async fn uninstall_plugin_with_files(
         let p = crate::storage::package_installations::find(db, "plugin", plugin_id)
             .await?
             .ok_or_else(|| ApiError::not_found("Plugin not installed"))?;
-        crate::storage::package_installations::delete(
+        let cleanup_pending = crate::storage::package_installations::delete_with_preconditions(
             db,
             plugins_root,
             "plugin",
             plugin_id,
-            p.install_generation,
+            crate::storage::package_installations::DeletePreconditions {
+                generation: p.install_generation,
+                plugin_cas: Some(expected_cas),
+                selection_version: None,
+            },
             delete_files,
         )
         .await?;
@@ -65,6 +70,7 @@ pub async fn uninstall_plugin_with_files(
             deleted: true,
             plugin_id: plugin_id.into(),
             deleted_revisions: 0,
+            cleanup_pending,
         });
     }
     let _package_guard = super::plugin_package_guard().lock().await;
@@ -192,5 +198,6 @@ pub async fn uninstall_plugin_with_files(
         deleted: true,
         plugin_id: plugin_id.to_owned(),
         deleted_revisions,
+        cleanup_pending: false,
     })
 }

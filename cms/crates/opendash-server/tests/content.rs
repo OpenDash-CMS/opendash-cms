@@ -10,6 +10,8 @@ mod admin_view_url_preview;
 mod composite_save_and_profile;
 #[path = "content/cpt_publication_policy.rs"]
 mod cpt_publication_policy;
+#[path = "support/current_packages.rs"]
+mod current_packages;
 #[path = "content/editor_panel_layout.rs"]
 mod editor_panel_layout;
 #[path = "content/entry_table.rs"]

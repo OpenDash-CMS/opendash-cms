@@ -78,3 +78,19 @@ pub(crate) async fn get_entry_for_host(
     tx.commit().await?;
     Ok(entry)
 }
+
+pub(in crate::storage) fn map_cnt_err(err: crate::error::ApiError) -> PluginStorageError {
+    if err.0 == axum::http::StatusCode::CONFLICT {
+        PluginStorageError::Conflict(err.1.into_owned())
+    } else if err.0 == axum::http::StatusCode::BAD_REQUEST {
+        PluginStorageError::BadRequest(err.1.into_owned())
+    } else if err.0 == axum::http::StatusCode::PRECONDITION_FAILED {
+        PluginStorageError::PreconditionFailed(err.1.into_owned())
+    } else if err.0 == axum::http::StatusCode::PRECONDITION_REQUIRED {
+        PluginStorageError::PreconditionRequired(err.1.into_owned())
+    } else if err.0 == axum::http::StatusCode::NOT_FOUND {
+        PluginStorageError::NotFound(err.1.into_owned())
+    } else {
+        PluginStorageError::Internal(err.1.into_owned())
+    }
+}

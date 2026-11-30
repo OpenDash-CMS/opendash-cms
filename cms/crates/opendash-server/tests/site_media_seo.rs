@@ -2,6 +2,8 @@
 mod contact_form_ui;
 #[path = "site_media_seo/contact_forms.rs"]
 mod contact_forms;
+#[path = "support/current_packages.rs"]
+mod current_packages;
 #[path = "site_media_seo/manual_redirects_404/mod.rs"]
 mod manual_redirects_404;
 #[path = "site_media_seo/menus.rs"]

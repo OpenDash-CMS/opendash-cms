@@ -201,3 +201,20 @@ pub async fn begin_legacy_delete(root: &Path, id: &str) -> ApiResult<()> {
     db.close().await;
     Ok(())
 }
+
+pub async fn plugin_cas(db: &sqlx::SqlitePool, id: &str) -> ApiResult<i64> {
+    Ok(
+        sqlx::query_scalar("SELECT cas_version FROM plugins WHERE id=?")
+            .bind(id)
+            .fetch_one(db)
+            .await?,
+    )
+}
+pub async fn retained_plugin_kv(db: &sqlx::SqlitePool, id: &str) -> ApiResult<String> {
+    Ok(sqlx::query_scalar(
+        "SELECT value_json FROM plugin_kv WHERE plugin_id=? AND key='customer-state'",
+    )
+    .bind(id)
+    .fetch_one(db)
+    .await?)
+}

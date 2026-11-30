@@ -1,3 +1,4 @@
+use crate::current_packages as current;
 use std::{
     fs,
     io::Write,
@@ -244,6 +245,7 @@ async fn m6_s03_t01_before_save_veto_and_after_save_isolation() {
     let status = r.status();
     let body = r.text().await.unwrap();
     assert_eq!(status, 201, "install veto-unpriv failed: {body}");
+    current::enable(&client, &base_url, &cookie, &csrf, "veto-unpriv").await;
 
     let post_ok = client
         .post(format!("{base_url}/api/admin/content-types/post/entries"))
@@ -282,6 +284,7 @@ async fn m6_s03_t01_before_save_veto_and_after_save_isolation() {
         .await
         .unwrap();
     assert_eq!(r2.status(), 201);
+    current::enable(&client, &base_url, &cookie, &csrf, "veto-post").await;
 
     let vetoed_create = client
         .post(format!("{base_url}/api/admin/content-types/post/entries"))
@@ -316,7 +319,7 @@ async fn m6_s03_t01_before_save_veto_and_after_save_isolation() {
         .header("Cookie", &cookie)
         .header("Origin", &base_url)
         .header("x-csrf-token", &csrf)
-        .header("if-match", "1")
+        .header("if-match", "2")
         .send()
         .await
         .unwrap();
@@ -346,6 +349,7 @@ async fn m6_s03_t01_before_save_veto_and_after_save_isolation() {
         .await
         .unwrap();
     assert_eq!(r3.status(), 201);
+    current::enable(&client, &base_url, &cookie, &csrf, "kv-tamper").await;
 
     let tamper_create = client
         .post(format!("{base_url}/api/admin/content-types/post/entries"))
@@ -364,7 +368,7 @@ async fn m6_s03_t01_before_save_veto_and_after_save_isolation() {
         .header("Cookie", &cookie)
         .header("Origin", &base_url)
         .header("x-csrf-token", &csrf)
-        .header("if-match", "1")
+        .header("if-match", "2")
         .send()
         .await
         .unwrap();
@@ -395,6 +399,7 @@ async fn m6_s03_t01_before_save_veto_and_after_save_isolation() {
         .await
         .unwrap();
 
+    current::enable(&client, &base_url, &cookie, &csrf, "allow-post").await;
     let after_trap_manifest = json!({
         "id": "after-trap",
         "version": "1.0.0",
@@ -416,6 +421,7 @@ async fn m6_s03_t01_before_save_veto_and_after_save_isolation() {
         .await
         .unwrap();
 
+    current::enable(&client, &base_url, &cookie, &csrf, "after-trap").await;
     let allowed_create = client
         .post(format!("{base_url}/api/admin/content-types/post/entries"))
         .header("Cookie", &cookie)

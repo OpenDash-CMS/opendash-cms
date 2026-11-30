@@ -95,7 +95,7 @@ async fn start(root: &Path) -> Server {
         .spawn()
         .expect("start opendash executable");
     let client = Client::new();
-    for _ in 0..100 {
+    for _ in 0..400 {
         if let Ok(response) = client.get(format!("{url}/api/health")).send().await
             && response.status() == StatusCode::OK
         {

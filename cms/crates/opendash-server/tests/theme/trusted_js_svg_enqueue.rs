@@ -1,6 +1,7 @@
 //! S02 regression: trusted Theme v3 markup and ordered, conditional asset
 //! delivery. All HTTP requests use a fresh site root and a random port.
 
+use crate::current_packages as current;
 use std::{
     fs,
     io::Write,
@@ -219,7 +220,7 @@ async fn admin_login(http: &Client, site: &Site) -> Admin {
         .next()
         .unwrap()
         .to_owned();
-    let csrf = login.json::<Value>().await.unwrap()["csrf_token"]
+    let csrf = login.json::<Value>().await.map(current::normalize).unwrap()["csrf_token"]
         .as_str()
         .unwrap()
         .to_owned();
@@ -322,8 +323,9 @@ async fn http_renders_trusted_theme_with_conditional_enqueues_and_untrusted_body
         .send()
         .await
         .unwrap()
-        .json()
+        .json::<Value>()
         .await
+        .map(current::normalize)
         .unwrap();
     let ver = themes["selection"]["version"].as_i64().unwrap();
     let activate = http
@@ -331,8 +333,11 @@ async fn http_renders_trusted_theme_with_conditional_enqueues_and_untrusted_body
         .header(header::COOKIE, &admin.cookie)
         .header(header::ORIGIN, &site.base)
         .header("X-CSRF-Token", &admin.csrf)
-        .header(header::IF_MATCH, format!("\"v{ver}\""))
-        .json(&json!({"revision_id":rev_id}))
+        .header(
+            header::IF_MATCH,
+            current::selection_match(&(format!("\"v{ver}\""))),
+        )
+        .json(&json!({"theme_id": current::theme_id(&(rev_id))}))
         .send()
         .await
         .unwrap();

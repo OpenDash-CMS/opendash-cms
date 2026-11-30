@@ -57,6 +57,14 @@ pub async fn backup(
         copied.push(item.clone());
     }
     let p = data_dir.join("main.sqlite");
+    std::fs::File::open(&p)
+        .and_then(|f| f.sync_all())
+        .map_err(io_error)?;
+    crate::package_fs::sync_dir(&data_dir)?;
+    crate::package_fs::sync_dir(destination)?;
+    if let Some(parent) = destination.parent() {
+        crate::package_fs::sync_dir(parent)?;
+    }
     copied.push(FileEntry {
         key: "db/main.sqlite".into(),
         sha256: hash_file(&p)?,

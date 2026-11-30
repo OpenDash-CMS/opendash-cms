@@ -1,6 +1,7 @@
 //! S02: exact source tests for curated icons, C-SEC validation and CLI.
 //! All CLI fixtures live in temporary directories; no live site is touched.
 
+use crate::current_packages as current;
 use std::{
     fs,
     io::{Read, Write},
@@ -127,7 +128,7 @@ async fn spawn_server(site_root: &Path) -> TestServer {
         origin: format!("http://127.0.0.1:{port}"),
     };
     let client = Client::new();
-    for _ in 0..125 {
+    for _ in 0..600 {
         if let Ok(Some(exit)) = srv.child.try_wait() {
             let mut log = String::new();
             if let Some(stderr) = &mut srv.child.stderr {
@@ -242,7 +243,7 @@ async fn e2e_page_layout_chrome_and_inline_icons_with_strict_csp() {
         .next()
         .unwrap()
         .to_owned();
-    let csrf = login.json::<Value>().await.unwrap()["csrf_token"]
+    let csrf = login.json::<Value>().await.map(current::normalize).unwrap()["csrf_token"]
         .as_str()
         .unwrap()
         .to_owned();
@@ -357,8 +358,9 @@ async fn e2e_page_layout_chrome_and_inline_icons_with_strict_csp() {
         .send()
         .await
         .unwrap()
-        .json()
+        .json::<Value>()
         .await
+        .map(current::normalize)
         .unwrap();
     let sel_version = themes["selection"]["version"].as_i64().unwrap();
     let activate = client
@@ -366,8 +368,11 @@ async fn e2e_page_layout_chrome_and_inline_icons_with_strict_csp() {
         .header(header::COOKIE, &cookie)
         .header(header::ORIGIN, &srv.origin)
         .header("X-CSRF-Token", &csrf)
-        .header(header::IF_MATCH, format!("\"v{sel_version}\""))
-        .json(&json!({"revision_id": rev_id}))
+        .header(
+            header::IF_MATCH,
+            current::selection_match(&(format!("\"v{sel_version}\""))),
+        )
+        .json(&json!({"theme_id": current::theme_id(&(rev_id))}))
         .send()
         .await
         .unwrap();

@@ -1,6 +1,7 @@
 #[path = "../../src/plugin/egress.rs"]
 mod egress;
 
+use crate::current_packages as current;
 use std::{
     collections::BTreeMap,
     fs,
@@ -208,6 +209,7 @@ async fn m6_s07_t01_adversarial_isolation_ssrf_trap_disable_and_zero_late_writes
         .await
         .unwrap();
     assert_eq!(r.status().as_u16(), 201);
+    current::enable(&client, &base_url, &cookie, &csrf, "trap-kv-plugin").await;
 
     // Run trapping plugin -> fails cleanly, server stays up
     let run_trap = client
@@ -253,6 +255,7 @@ async fn m6_s07_t01_adversarial_isolation_ssrf_trap_disable_and_zero_late_writes
         .await
         .unwrap();
     assert_eq!(r_loop.status().as_u16(), 201);
+    current::enable(&client, &base_url, &cookie, &csrf, "fuel-loop-plugin").await;
 
     let run_loop = client
         .post(format!("{base_url}/api/admin/plugins/fuel-loop-plugin/run"))

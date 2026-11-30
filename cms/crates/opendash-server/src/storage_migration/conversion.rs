@@ -80,7 +80,10 @@ pub async fn migrate(
                 "Source database changed during interrupted copy",
             ));
         }
-        for c in all_copies(plan) {
+        let copy_count = all_copies(plan).count();
+        let mut verified_bytes = 0u64;
+        eprintln!("storage migration: copying {copy_count} files ({copy_bytes} bytes)");
+        for (index, c) in all_copies(plan).enumerate() {
             validate_key(&c.source)?;
             validate_key(&c.target)?;
             let dst = paths.site_root().join(&c.target);
@@ -90,6 +93,16 @@ pub async fn migrate(
                 write_private(&path, &run)?;
             }
             copy_verified(&paths.site_root().join(&c.source), &dst, &c.sha256, c.size)?;
+            verified_bytes += c.size;
+            if (index + 1) % 100 == 0 || index + 1 == copy_count {
+                eprintln!(
+                    "storage migration: verified {}/{} files, {}/{} bytes",
+                    index + 1,
+                    copy_count,
+                    verified_bytes,
+                    copy_bytes
+                );
+            }
             failpoint("after_copy")?;
         }
         for c in all_copies(plan) {

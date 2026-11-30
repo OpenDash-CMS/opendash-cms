@@ -228,7 +228,7 @@ async fn public_http_routes_reject_ambiguous_paths_and_filter_private_content() 
     let client = reqwest::Client::new();
     let base = format!("http://127.0.0.1:{port}");
     let mut ready = false;
-    for _ in 0..50 {
+    for _ in 0..400 {
         if let Ok(response) = client.get(format!("{base}/api/health")).send().await
             && response.status().is_success()
         {

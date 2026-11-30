@@ -197,6 +197,7 @@ pub(crate) fn is_valid_theme_stylesheet_href(raw_val: &str) -> bool {
     let Some((digest, rel_path)) = rest.split_once('/') else {
         return false;
     };
+    let digest = digest.strip_prefix("fallback-").unwrap_or(digest);
     digest.len() == 64
         && digest
             .bytes()

@@ -50,6 +50,34 @@ async fn warmed_theme_functions_fail_closed_after_template_corruption() {
     )
     .unwrap();
     assert!(manager.ensure_active_theme_cache().await.unwrap().is_none());
+    let fallback = crate::storage::theme::load_active_theme(&db, &root.join("themes"))
+        .await
+        .unwrap()
+        .unwrap();
+    assert!(fallback.revision_id.starts_with("fallback:"));
+    let (_, options) =
+        crate::storage::settings::get_render_public_theme_options_for_locale_with_nonces(
+            &db,
+            Some(&fallback),
+            None,
+            None,
+        )
+        .await
+        .unwrap();
+    assert!(
+        options
+            .get("header_cta_url")
+            .and_then(|v| v.as_str())
+            .is_some_and(|v| !v.is_empty())
+    );
+    assert_eq!(
+        crate::storage::theme::get_active_selection(&db)
+            .await
+            .unwrap()
+            .theme_id
+            .as_deref(),
+        Some("theme-js-starter")
+    );
     db.close().await;
     std::fs::remove_dir_all(root).unwrap();
 }

@@ -20,7 +20,6 @@ pub async fn install_plugin_revision(
     )
     .await
 }
-
 #[allow(clippy::too_many_arguments)]
 pub async fn install_plugin_revision_with_l10n(
     db_pool: &SqlitePool,
@@ -49,7 +48,7 @@ pub async fn install_plugin_revision_with_l10n(
             &pkg,
         )
         .await
-        .map_err(|e| PluginStorageError::Internal(e.1.into_owned()));
+        .map_err(crate::storage::plugin::map_cnt_err);
     }
     let _package_guard = crate::storage::plugin::plugin_package_guard().lock().await;
     let blocks_json = canonical_blocks_json(&manifest.id, blocks)?;
@@ -71,7 +70,6 @@ pub async fn install_plugin_revision_with_l10n(
         (!l10n_files.is_empty()).then_some(l10n_files),
     );
     let run_uuid = crate::auth::generate_random_token();
-
     // Check version collision before staging on disk
     let existing_by_version: Option<(i64, String)> = sqlx::query_as(
         "SELECT id, revision_digest FROM runtime_plugin_revisions WHERE plugin_id = ? AND version = ?",
@@ -81,7 +79,6 @@ pub async fn install_plugin_revision_with_l10n(
     .fetch_optional(db_pool)
     .await
     .map_err(|e| PluginStorageError::Internal(format!("Lỗi truy vấn plugin_revisions: {e}")))?;
-
     if let Some((_, existing_digest)) = &existing_by_version {
         if existing_digest != &revision_digest {
             return Err(PluginStorageError::Conflict(format!(
@@ -352,6 +349,7 @@ pub async fn set_plugin_enabled_cas(
     id: &str,
     enabled: bool,
     expected_cas_version: Option<i64>,
+    plugins_root: &Path,
 ) -> Result<i64, PluginStorageError> {
     let _package_guard = crate::package_fs::gate().write().await;
     let mut tx = db_pool
@@ -388,6 +386,8 @@ pub async fn set_plugin_enabled_cas(
         .await
         .map_err(|e| PluginStorageError::Internal(e.to_string()))?;
     if format == 2 {
+        crate::package_fs::require_no_pending_transaction(plugins_root, "plugin", id)
+            .map_err(crate::storage::plugin::map_cnt_err)?;
         sqlx::query("UPDATE installed_packages SET install_generation=install_generation+1,last_transaction_id=?,updated_at=datetime('now') WHERE kind='plugin' AND package_id=? AND availability='ready'").bind(crate::auth::generate_random_token()).bind(id).execute(&mut *tx).await.map_err(|e|PluginStorageError::Internal(e.to_string()))?;
         sqlx::query("UPDATE plugins SET revision_generation=(SELECT install_generation-1 FROM installed_packages WHERE kind='plugin' AND package_id=?),active_revision_id=(SELECT install_generation FROM installed_packages WHERE kind='plugin' AND package_id=?) WHERE id=?").bind(id).bind(id).bind(id).execute(&mut *tx).await.map_err(|e|PluginStorageError::Internal(e.to_string()))?;
     }

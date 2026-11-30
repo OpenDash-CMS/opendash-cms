@@ -40,6 +40,7 @@ pub(super) async fn assert_timeout_fail_open(
         .await
         .unwrap();
     assert_eq!(resp.status(), StatusCode::CREATED, "install plugin C");
+    current::enable(&client, &base_url, &cookie, &csrf, "timeout-render-plugin").await;
 
     // Repeated failures must remain valid public pages, without leaking slot nonces.
     // Do not require late subscribers: fail-open may exhaust the entire phase budget.

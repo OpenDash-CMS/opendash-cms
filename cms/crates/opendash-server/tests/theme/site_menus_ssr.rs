@@ -1,3 +1,4 @@
+use crate::current_packages as current;
 use std::{
     fs,
     io::{Read, Write},
@@ -136,7 +137,11 @@ async fn site_menus_ssr_slug_update_draft_hide_and_theme_switch_restart() {
         .map(|s| s.split(';').next().unwrap_or(s).to_string())
         .collect::<Vec<_>>()
         .join("; ");
-    let csrf = login_res.json::<Value>().await.unwrap()["csrf_token"]
+    let csrf = login_res
+        .json::<Value>()
+        .await
+        .map(current::normalize)
+        .unwrap()["csrf_token"]
         .as_str()
         .unwrap()
         .to_string();
@@ -159,7 +164,7 @@ async fn site_menus_ssr_slug_update_draft_hide_and_theme_switch_restart() {
             .unwrap();
         assert_eq!(r.status(), 201);
         rev_ids.push(
-            r.json::<Value>().await.unwrap()["revision_id"]
+            r.json::<Value>().await.map(current::normalize).unwrap()["revision_id"]
                 .as_str()
                 .unwrap()
                 .to_string(),
@@ -170,8 +175,11 @@ async fn site_menus_ssr_slug_update_draft_hide_and_theme_switch_restart() {
         .header("Cookie", &cookie)
         .header("Origin", &origin)
         .header("X-CSRF-Token", &csrf)
-        .header("If-Match", "\"v1\"")
-        .json(&json!({ "revision_id": rev_ids[0] }))
+        .header(
+            "If-Match",
+            current::selection_etag(&client, &srv.base_url, &cookie).await,
+        )
+        .json(&json!({ "theme_id": current::theme_id(&(rev_ids[0]))}))
         .send()
         .await
         .unwrap();
@@ -288,7 +296,11 @@ async fn site_menus_ssr_slug_update_draft_hide_and_theme_switch_restart() {
         .map(|s| s.split(';').next().unwrap_or(s).to_string())
         .collect::<Vec<_>>()
         .join("; ");
-    let csrf2 = login2.json::<Value>().await.unwrap()["csrf_token"]
+    let csrf2 = login2
+        .json::<Value>()
+        .await
+        .map(current::normalize)
+        .unwrap()["csrf_token"]
         .as_str()
         .unwrap()
         .to_string();
@@ -342,8 +354,11 @@ async fn site_menus_ssr_slug_update_draft_hide_and_theme_switch_restart() {
             .header("Cookie", &cookie2)
             .header("Origin", &srv2.base_url)
             .header("X-CSRF-Token", &csrf2)
-            .header("If-Match", format!("\"v{ver}\""))
-            .json(&json!({ "revision_id": rev }))
+            .header(
+                "If-Match",
+                current::selection_etag(&client, &srv2.base_url, &cookie2).await,
+            )
+            .json(&json!({ "theme_id": current::theme_id(&(rev))}))
             .send()
             .await
             .unwrap();

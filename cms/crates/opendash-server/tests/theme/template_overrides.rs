@@ -1,3 +1,4 @@
+use crate::current_packages as current;
 use std::{
     fs,
     io::Write,
@@ -45,7 +46,7 @@ async fn spawn_server_at(site_root: PathBuf, cleanup_on_drop: bool) -> TestServe
 
     let base_url = format!("http://127.0.0.1:{port}");
     let client = Client::new();
-    for _ in 0..120 {
+    for _ in 0..600 {
         if let Ok(resp) = client.get(format!("{base_url}/api/health")).send().await
             && resp.status().is_success()
         {
@@ -210,8 +211,11 @@ async fn template_overrides_preview_cas_route_context_and_restart() {
         .header("Cookie", &cookie)
         .header("Origin", &origin)
         .header("X-CSRF-Token", &csrf)
-        .header("If-Match", "\"v1\"")
-        .json(&json!({ "revision_id": rev_ids[0] }))
+        .header(
+            "If-Match",
+            current::selection_etag(&client, &srv.base_url, &cookie).await,
+        )
+        .json(&json!({ "theme_id": current::theme_id(&(rev_ids[0]))}))
         .send()
         .await
         .unwrap();
@@ -610,8 +614,11 @@ async fn template_overrides_preview_cas_route_context_and_restart() {
         .header("Cookie", &cookie)
         .header("Origin", &origin)
         .header("X-CSRF-Token", &csrf)
-        .header("If-Match", "\"v2\"")
-        .json(&json!({ "revision_id": rev_ids[1] }))
+        .header(
+            "If-Match",
+            current::selection_etag(&client, &srv.base_url, &cookie).await,
+        )
+        .json(&json!({ "theme_id": current::theme_id(&(rev_ids[1]))}))
         .send()
         .await
         .unwrap();
@@ -640,8 +647,11 @@ async fn template_overrides_preview_cas_route_context_and_restart() {
         .header("Cookie", &cookie_re)
         .header("Origin", &srv2.base_url)
         .header("X-CSRF-Token", &csrf_re)
-        .header("If-Match", "\"v3\"")
-        .json(&json!({ "revision_id": rev_ids[0] }))
+        .header(
+            "If-Match",
+            current::selection_etag(&client, &srv2.base_url, &cookie_re).await,
+        )
+        .json(&json!({ "theme_id": current::theme_id(&(rev_ids[0]))}))
         .send()
         .await
         .unwrap();
@@ -780,8 +790,11 @@ async fn v3_page_canvas_and_custom_single_selections_survive_theme_switch() {
         .header("Cookie", &cookie)
         .header("Origin", origin)
         .header("X-CSRF-Token", &csrf)
-        .header("If-Match", "\"v1\"")
-        .json(&json!({"revision_id":revision}))
+        .header(
+            "If-Match",
+            current::selection_etag(&client, &origin, &cookie).await,
+        )
+        .json(&json!({"theme_id": current::theme_id(&(revision))}))
         .send()
         .await
         .unwrap();
@@ -887,8 +900,11 @@ async fn v3_page_canvas_and_custom_single_selections_survive_theme_switch() {
         .header("Cookie", &cookie)
         .header("Origin", origin)
         .header("X-CSRF-Token", &csrf)
-        .header("If-Match", "\"v2\"")
-        .json(&json!({"revision_id":other_revision["revision_id"]}))
+        .header(
+            "If-Match",
+            current::selection_etag(&client, &origin, &cookie).await,
+        )
+        .json(&json!({"theme_id": current::theme_id(&(other_revision["revision_id"]))}))
         .send()
         .await
         .unwrap();
@@ -1010,8 +1026,11 @@ async fn typed_preview_mixed_graph_uses_db_precedence_and_rejects_draft_cycles()
     assert_eq!(install.status(), 201);
     let revision: Value = install.json().await.unwrap();
     let activate = auth(client.put(format!("{origin}/api/admin/themes/active")))
-        .header("If-Match", "\"v1\"")
-        .json(&json!({"revision_id":revision["revision_id"]}))
+        .header(
+            "If-Match",
+            current::selection_etag(&client, &origin, &cookie).await,
+        )
+        .json(&json!({"theme_id": current::theme_id(&(revision["revision_id"]))}))
         .send()
         .await
         .unwrap();

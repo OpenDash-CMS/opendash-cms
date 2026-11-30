@@ -1,3 +1,4 @@
+use crate::current_packages as current;
 use std::{
     collections::BTreeMap,
     fs,
@@ -203,7 +204,7 @@ impl AdminSession {
             .await
             .unwrap();
         assert_eq!(res.status(), StatusCode::CREATED);
-        res.json::<Value>().await.unwrap()["id"]
+        res.json::<Value>().await.map(current::normalize).unwrap()["id"]
             .as_str()
             .unwrap()
             .to_owned()
@@ -220,7 +221,9 @@ impl AdminSession {
             )
             .await;
         assert_eq!(res.status(), StatusCode::CREATED);
-        res.json::<Value>().await.unwrap()["id"].as_i64().unwrap()
+        res.json::<Value>().await.map(current::normalize).unwrap()["id"]
+            .as_i64()
+            .unwrap()
     }
 
     pub(super) async fn create_pattern(&self, title: &str, slug: &str) -> i64 {
@@ -233,17 +236,19 @@ impl AdminSession {
             )
             .await;
         assert_eq!(res.status(), StatusCode::CREATED);
-        res.json::<Value>().await.unwrap()["id"].as_i64().unwrap()
+        res.json::<Value>().await.map(current::normalize).unwrap()["id"]
+            .as_i64()
+            .unwrap()
     }
 
-    pub(super) async fn activate_theme(&self, revision_id: &str, ver: i64) {
-        let etag = format!("\"v{ver}\"");
+    pub(super) async fn activate_theme(&self, revision_id: &str, _ver: i64) {
+        let etag = current::selection_etag(&self.http, &self.site.2, &self.cookie).await;
         assert_eq!(
             self.send_json(
                 Method::PUT,
                 "/api/admin/themes/active",
                 Some(&etag),
-                Some(&json!({ "revision_id": revision_id }))
+                Some(&json!({ "theme_id":current::theme_id(revision_id) }))
             )
             .await
             .status(),
@@ -406,7 +411,11 @@ async fn studio_unified_ast_http_e2e_containers_accordion_card_and_pre_v1_reject
         .send_json(Method::GET, "/api/admin/builder/blocks", None, None)
         .await;
     assert_eq!(cat_res.status(), StatusCode::OK);
-    let items = cat_res.json::<Value>().await.unwrap()["items"]
+    let items = cat_res
+        .json::<Value>()
+        .await
+        .map(current::normalize)
+        .unwrap()["items"]
         .as_array()
         .unwrap()
         .clone();
@@ -479,7 +488,7 @@ async fn studio_unified_ast_http_e2e_containers_accordion_card_and_pre_v1_reject
         )
         .await;
     assert_eq!(prev.status(), StatusCode::OK);
-    let prev_html = prev.json::<Value>().await.unwrap()["html"]
+    let prev_html = prev.json::<Value>().await.map(current::normalize).unwrap()["html"]
         .as_str()
         .unwrap()
         .to_owned();

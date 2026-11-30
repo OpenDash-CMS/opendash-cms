@@ -30,6 +30,7 @@ pub struct PackageView {
     pub install_generation: i64,
     pub content_digest: Option<String>,
     pub registered: bool,
+    pub cleanup_pending: bool,
     pub name: String,
     pub description: Option<String>,
     pub screenshot_url: Option<String>,
@@ -37,6 +38,17 @@ pub struct PackageView {
 }
 pub fn view(p: packages::InstalledPackage, root: &Path) -> PackageView {
     let id_key = opendash_core::package_storage::id_key(&p.package_id);
+    let cleanup_pending = opendash_core::backup::is_valid_sha256_hex(&p.last_transaction_id)
+        && root
+            .join(".staging")
+            .join(&p.last_transaction_id)
+            .join("journal.json")
+            .is_file();
+    let package_href = if p.kind == "theme" {
+        format!("/api/admin/themes/package/{id_key}")
+    } else {
+        format!("/api/admin/plugins/{}/package", p.package_id)
+    };
     let manifest: serde_json::Value = serde_json::from_str(&p.manifest_json).unwrap_or_default();
     let base = root.join(p.folder_slug.as_deref().unwrap_or(""));
     let mut availability = p.availability;
@@ -78,6 +90,7 @@ pub fn view(p: packages::InstalledPackage, root: &Path) -> PackageView {
         install_generation: p.install_generation,
         content_digest: p.content_digest,
         registered: true,
+        cleanup_pending,
         name: manifest
             .get("name")
             .and_then(|v| v.as_str())
@@ -88,7 +101,7 @@ pub fn view(p: packages::InstalledPackage, root: &Path) -> PackageView {
             .and_then(|v| v.as_str())
             .map(str::to_owned),
         screenshot_url,
-        hrefs: serde_json::json!({"package":format!("/api/admin/themes/package/{id_key}")}),
+        hrefs: serde_json::json!({"package":package_href}),
     }
 }
 pub fn retired() -> Response {
@@ -141,7 +154,7 @@ pub async fn update_theme(
     )?;
     let p = packages::publish(&db, &root.0, &draft, &pkg.files, Some(expected)).await?;
     manager.invalidate_active_theme_cache().await;
-    Ok(Json(view(p, &root.0)).into_response())
+    Ok((super::headers(None), Json(view(p, &root.0))).into_response())
 }
 pub async fn delete_theme(
     AdmittedMutation(_lease): AdmittedMutation,
@@ -153,18 +166,26 @@ pub async fn delete_theme(
 ) -> ApiResult<Response> {
     require_admin_with_csrf(&headers, &db).await?;
     let id = opendash_core::package_storage::decode_id_key(&key).map_err(ApiError::bad_request)?;
-    let selected = crate::storage::theme::get_active_selection(&db).await?;
     let version = headers
         .get("x-theme-selection-version")
         .and_then(|v| v.to_str().ok())
         .and_then(|s| s.parse().ok())
         .or(query.selection_version)
         .ok_or_else(|| ApiError::precondition_required("Theme selection version required"))?;
-    if selected.version != version {
-        return Err(ApiError::precondition_failed("Theme selection changed"));
-    }
-    packages::delete(&db, &root.0, "theme", &id, generation(&headers)?, true).await?;
-    Ok(Json(serde_json::json!({"deleted":true,"package_id":id,"data_preserved":true,"cleanup_pending":false})).into_response())
+    let cleanup_pending = packages::delete_with_preconditions(
+        &db,
+        &root.0,
+        "theme",
+        &id,
+        packages::DeletePreconditions {
+            generation: generation(&headers)?,
+            selection_version: Some(version),
+            plugin_cas: None,
+        },
+        true,
+    )
+    .await?;
+    Ok(Json(serde_json::json!({"deleted":true,"package_id":id,"data_preserved":true,"cleanup_pending":cleanup_pending})).into_response())
 }
 pub async fn unregister_theme(
     AdmittedMutation(_lease): AdmittedMutation,
@@ -175,7 +196,24 @@ pub async fn unregister_theme(
 ) -> ApiResult<Response> {
     require_admin_with_csrf(&headers, &db).await?;
     let id = opendash_core::package_storage::decode_id_key(&key).map_err(ApiError::bad_request)?;
-    packages::delete(&db, &root.0, "theme", &id, generation(&headers)?, false).await?;
+    let version = headers
+        .get("x-theme-selection-version")
+        .and_then(|v| v.to_str().ok())
+        .and_then(|s| s.parse().ok())
+        .ok_or_else(|| ApiError::precondition_required("Theme selection version required"))?;
+    packages::delete_with_preconditions(
+        &db,
+        &root.0,
+        "theme",
+        &id,
+        packages::DeletePreconditions {
+            generation: generation(&headers)?,
+            selection_version: Some(version),
+            plugin_cas: None,
+        },
+        false,
+    )
+    .await?;
     Ok(
         Json(serde_json::json!({"unregistered":true,"files_preserved":true,"data_preserved":true}))
             .into_response(),
@@ -228,7 +266,11 @@ pub async fn update_plugin(
     )
     .await?;
     manager.invalidate_cache().await;
-    Ok(Json(view(p, &coordinator.paths().plugins_dir())).into_response())
+    Ok((
+        super::headers(None),
+        Json(view(p, &coordinator.paths().plugins_dir())),
+    )
+        .into_response())
 }
 #[derive(Deserialize, Default)]
 pub struct DeletePluginQuery {
@@ -250,7 +292,7 @@ pub async fn delete_plugin(
         .and_then(|v| v.to_str().ok())
         .and_then(|s| s.trim_matches('"').parse().ok())
         .ok_or_else(|| ApiError::precondition_required("Plugin CAS required"))?;
-    crate::storage::plugin::uninstall_plugin_with_files(
+    let result = crate::storage::plugin::uninstall_plugin_with_files(
         &db,
         &coordinator.paths().plugins_dir(),
         &coordinator.paths().secrets_dir(),
@@ -260,11 +302,74 @@ pub async fn delete_plugin(
     )
     .await?;
     manager.invalidate_cache().await;
-    Ok(
-        Json(serde_json::json!({"deleted":true,"package_id":id,"data_preserved":true}))
-            .into_response(),
-    )
+    let mut response=Json(if query.delete_files==Some(false) {
+        serde_json::json!({"unregistered":true,"package_id":id,"files_preserved":true,"data_preserved":true,"cleanup_pending":result.cleanup_pending})
+    } else {serde_json::json!({"deleted":true,"package_id":id,"data_preserved":true,"cleanup_pending":result.cleanup_pending})}).into_response();
+    if query.delete_files == Some(false) {
+        response
+            .headers_mut()
+            .insert("deprecation", axum::http::HeaderValue::from_static("true"));
+    }
+    Ok(response)
 }
+pub async fn unregister_plugin(
+    lease: AdmittedMutation,
+    db: State<sqlx::SqlitePool>,
+    coordinator: State<Arc<SiteCoordinator>>,
+    manager: State<Arc<PluginManager>>,
+    id: RoutePath<String>,
+    headers: HeaderMap,
+) -> ApiResult<Response> {
+    require_admin_with_csrf(&headers, &db.0).await?;
+    let mut response = delete_plugin(
+        lease,
+        db,
+        coordinator,
+        manager,
+        id,
+        Query(DeletePluginQuery {
+            delete_files: Some(false),
+        }),
+        headers,
+    )
+    .await?;
+    response.headers_mut().remove("deprecation");
+    Ok(response)
+}
+
+pub async fn extend_plugin_view(
+    db: &sqlx::SqlitePool,
+    root: &Path,
+    summary: &crate::plugin::PluginSummary,
+) -> ApiResult<serde_json::Value> {
+    let mut value = serde_json::to_value(summary)?;
+    if !storage_layout::is_calendar(db).await? {
+        return Ok(value);
+    }
+    let current = packages::find(db, "plugin", &summary.id)
+        .await?
+        .filter(|p| p.availability != "removed");
+    let metadata = if let Some(p) = current {
+        serde_json::to_value(view(p, root))?
+    } else {
+        let folder = crate::storage::plugin::scan_folder_plugins(root)
+            .into_iter()
+            .find(|p| {
+                p.manifest
+                    .as_ref()
+                    .map_or(p.slug == summary.id, |m| m.id == summary.id)
+            });
+        let (slug, ready) = folder
+            .map(|f| (Some(f.slug), f.manifest.is_some()))
+            .unwrap_or((None, false));
+        serde_json::json!({"package_id":summary.id,"id_key":opendash_core::package_storage::id_key(&summary.id),"kind":"plugin","folder_slug":slug,"version":summary.version,"source_origin":"folder","availability":if ready {"ready"}else{"invalid"},"error_code":if ready {None}else{Some("manifest_invalid")},"install_generation":0,"content_digest":null,"registered":false,"cleanup_pending":false,"hrefs":if ready {serde_json::json!({"enable":format!("/api/admin/plugins/{}/enable",summary.id)})}else{serde_json::json!({})}})
+    };
+    for (key, val) in metadata.as_object().into_iter().flatten() {
+        value[key] = val.clone();
+    }
+    Ok(value)
+}
+
 pub async fn current_theme_list(db: &sqlx::SqlitePool, root: &Path) -> ApiResult<Response> {
     let current = packages::list(db, "theme").await?;
     let mut items: Vec<_> = current.into_iter().map(|p| view(p, root)).collect();
@@ -285,6 +390,7 @@ pub async fn current_theme_list(db: &sqlx::SqlitePool, root: &Path) -> ApiResult
                 install_generation: 0,
                 content_digest: Some(folder.revision_digest),
                 registered: false,
+                cleanup_pending: false,
                 name: manifest.name,
                 description: manifest.description,
                 screenshot_url: None,
@@ -295,5 +401,5 @@ pub async fn current_theme_list(db: &sqlx::SqlitePool, root: &Path) -> ApiResult
         }
     }
     let selected = crate::storage::theme::get_active_selection(db).await?;
-    Ok(Json(serde_json::json!({"items":items,"active":{"theme_id":selected.theme_id,"selection_version":selected.version},"storage_format":2})).into_response())
+    Ok((super::headers(Some(selected.version)),Json(serde_json::json!({"items":items,"active":{"theme_id":selected.theme_id,"selection_version":selected.version},"storage_format":2}))).into_response())
 }

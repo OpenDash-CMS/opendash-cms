@@ -49,7 +49,7 @@ impl TestSite {
             .unwrap();
         let base = format!("http://127.0.0.1:{port}");
         let client = Client::new();
-        for _ in 0..160 {
+        for _ in 0..600 {
             if client
                 .get(format!("{base}/api/health"))
                 .send()

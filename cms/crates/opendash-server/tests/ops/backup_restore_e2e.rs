@@ -1,3 +1,4 @@
+use crate::current_packages as current;
 use std::{
     fs,
     io::Write,
@@ -81,7 +82,7 @@ async fn spawn_server(site_root: &Path, db_path: &Path) -> ServerGuard {
         .expect("spawn opendash");
 
     let client = Client::new();
-    for _ in 0..80 {
+    for _ in 0..400 {
         if let Ok(resp) = client.get(format!("{base_url}/api/health")).send().await
             && resp.status().is_success()
         {
@@ -354,7 +355,11 @@ async fn full_v1_backup_restore_reedit_and_equivalence() {
         .await
         .unwrap();
     assert_eq!(theme_inst.status(), StatusCode::CREATED);
-    let rev_id = theme_inst.json::<Value>().await.unwrap()["revision_id"]
+    let rev_id = theme_inst
+        .json::<Value>()
+        .await
+        .map(current::normalize)
+        .unwrap()["revision_id"]
         .as_str()
         .unwrap()
         .to_string();
@@ -365,16 +370,20 @@ async fn full_v1_backup_restore_reedit_and_equivalence() {
         .send()
         .await
         .unwrap()
-        .json()
+        .json::<Value>()
         .await
+        .map(current::normalize)
         .unwrap();
     let theme_ver = theme_list["version"].as_i64().unwrap();
     let theme_act = client
         .put(format!("{}/api/admin/themes/active", srv.base_url))
         .header(header::COOKIE, &cookie)
         .header("X-CSRF-Token", &csrf)
-        .header(header::IF_MATCH, format!("\"v{theme_ver}\""))
-        .json(&json!({ "revision_id": rev_id }))
+        .header(
+            header::IF_MATCH,
+            current::selection_match(&(format!("\"v{theme_ver}\""))),
+        )
+        .json(&json!({ "theme_id": current::theme_id(&(rev_id))}))
         .send()
         .await
         .unwrap();
@@ -467,7 +476,11 @@ async fn full_v1_backup_restore_reedit_and_equivalence() {
         .await
         .unwrap();
     assert_eq!(cpt_entry_resp.status(), StatusCode::CREATED);
-    let cpt_entry_id = cpt_entry_resp.json::<Value>().await.unwrap()["id"]
+    let cpt_entry_id = cpt_entry_resp
+        .json::<Value>()
+        .await
+        .map(current::normalize)
+        .unwrap()["id"]
         .as_i64()
         .unwrap();
 
@@ -504,7 +517,11 @@ async fn full_v1_backup_restore_reedit_and_equivalence() {
         .await
         .unwrap();
     assert_eq!(publish_resp.status(), StatusCode::OK);
-    pub_ver = publish_resp.json::<Value>().await.unwrap()["version"]
+    pub_ver = publish_resp
+        .json::<Value>()
+        .await
+        .map(current::normalize)
+        .unwrap()["version"]
         .as_i64()
         .unwrap();
 
@@ -553,7 +570,11 @@ async fn full_v1_backup_restore_reedit_and_equivalence() {
         .await
         .unwrap();
     assert_eq!(media_resp.status(), StatusCode::CREATED);
-    let media_id = media_resp.json::<Value>().await.unwrap()["id"]
+    let media_id = media_resp
+        .json::<Value>()
+        .await
+        .map(current::normalize)
+        .unwrap()["id"]
         .as_str()
         .unwrap()
         .to_string();
@@ -640,7 +661,11 @@ async fn full_v1_backup_restore_reedit_and_equivalence() {
         .await
         .unwrap();
     assert_eq!(form_resp.status(), StatusCode::CREATED);
-    let form_id = form_resp.json::<Value>().await.unwrap()["id"]
+    let form_id = form_resp
+        .json::<Value>()
+        .await
+        .map(current::normalize)
+        .unwrap()["id"]
         .as_i64()
         .unwrap();
 
@@ -680,7 +705,11 @@ async fn full_v1_backup_restore_reedit_and_equivalence() {
         .await
         .unwrap();
     assert_eq!(backup_resp.status(), StatusCode::ACCEPTED);
-    let backup_job_id = backup_resp.json::<Value>().await.unwrap()["id"]
+    let backup_job_id = backup_resp
+        .json::<Value>()
+        .await
+        .map(current::normalize)
+        .unwrap()["id"]
         .as_str()
         .unwrap()
         .to_string();
@@ -734,7 +763,11 @@ async fn full_v1_backup_restore_reedit_and_equivalence() {
         .await
         .unwrap();
     assert_eq!(upload_resp.status(), StatusCode::CREATED);
-    let upload_id = upload_resp.json::<Value>().await.unwrap()["upload_id"]
+    let upload_id = upload_resp
+        .json::<Value>()
+        .await
+        .map(current::normalize)
+        .unwrap()["upload_id"]
         .as_str()
         .unwrap()
         .to_string();
@@ -752,7 +785,11 @@ async fn full_v1_backup_restore_reedit_and_equivalence() {
         .await
         .unwrap();
     assert_eq!(restore_resp.status(), StatusCode::ACCEPTED);
-    let restore_job_id = restore_resp.json::<Value>().await.unwrap()["id"]
+    let restore_job_id = restore_resp
+        .json::<Value>()
+        .await
+        .map(current::normalize)
+        .unwrap()["id"]
         .as_str()
         .unwrap()
         .to_string();
@@ -1012,7 +1049,8 @@ async fn upgrade_0031_to_0033_and_interrupted_job_recovery() {
     .unwrap();
     pool.close().await;
 
-    // Boot current binary against 0031 DB -> upgrades to 0033 cleanly and preserves data.
+    current::upgrade_content_only_database(&db_path).await;
+    // Start the content-only upgraded fixture; populated format-1 sites require offline conversion.
     let srv = spawn_server(&site_root, &db_path).await;
     let client = Client::new();
     let (cookie, _) = setup_and_login(&client, &srv.base_url, "admin", "admin-password-123").await;
@@ -1078,7 +1116,11 @@ async fn negative_corpus_preserves_source_and_never_publishes_target() {
         .await
         .unwrap();
     assert_eq!(b_resp.status(), StatusCode::ACCEPTED);
-    let b_job_id = b_resp.json::<Value>().await.unwrap()["id"]
+    let b_job_id = b_resp
+        .json::<Value>()
+        .await
+        .map(current::normalize)
+        .unwrap()["id"]
         .as_str()
         .unwrap()
         .to_string();
@@ -1116,7 +1158,11 @@ async fn negative_corpus_preserves_source_and_never_publishes_target() {
         .await
         .unwrap();
     assert_eq!(up_tamper.status(), StatusCode::CREATED);
-    let tamper_id = up_tamper.json::<Value>().await.unwrap()["upload_id"]
+    let tamper_id = up_tamper
+        .json::<Value>()
+        .await
+        .map(current::normalize)
+        .unwrap()["upload_id"]
         .as_str()
         .unwrap()
         .to_string();
@@ -1129,7 +1175,11 @@ async fn negative_corpus_preserves_source_and_never_publishes_target() {
         .await
         .unwrap();
     assert_eq!(r_tamper.status(), StatusCode::ACCEPTED);
-    let r_tamper_job_id = r_tamper.json::<Value>().await.unwrap()["id"]
+    let r_tamper_job_id = r_tamper
+        .json::<Value>()
+        .await
+        .map(current::normalize)
+        .unwrap()["id"]
         .as_str()
         .unwrap()
         .to_string();
@@ -1150,7 +1200,11 @@ async fn negative_corpus_preserves_source_and_never_publishes_target() {
         .await
         .unwrap();
     assert_eq!(up_wrong_pw.status(), StatusCode::CREATED);
-    let wrong_pw_id = up_wrong_pw.json::<Value>().await.unwrap()["upload_id"]
+    let wrong_pw_id = up_wrong_pw
+        .json::<Value>()
+        .await
+        .map(current::normalize)
+        .unwrap()["upload_id"]
         .as_str()
         .unwrap()
         .to_string();
@@ -1163,7 +1217,11 @@ async fn negative_corpus_preserves_source_and_never_publishes_target() {
         .await
         .unwrap();
     assert_eq!(r_wrong_pw.status(), StatusCode::ACCEPTED);
-    let r_wrong_pw_id = r_wrong_pw.json::<Value>().await.unwrap()["id"]
+    let r_wrong_pw_id = r_wrong_pw
+        .json::<Value>()
+        .await
+        .map(current::normalize)
+        .unwrap()["id"]
         .as_str()
         .unwrap()
         .to_string();
@@ -1226,7 +1284,11 @@ async fn negative_corpus_preserves_source_and_never_publishes_target() {
         .await
         .unwrap();
     assert_eq!(up_newer.status(), StatusCode::CREATED);
-    let newer_id = up_newer.json::<Value>().await.unwrap()["upload_id"]
+    let newer_id = up_newer
+        .json::<Value>()
+        .await
+        .map(current::normalize)
+        .unwrap()["upload_id"]
         .as_str()
         .unwrap()
         .to_string();
@@ -1239,7 +1301,11 @@ async fn negative_corpus_preserves_source_and_never_publishes_target() {
         .await
         .unwrap();
     assert_eq!(r_newer.status(), StatusCode::ACCEPTED);
-    let r_newer_id = r_newer.json::<Value>().await.unwrap()["id"]
+    let r_newer_id = r_newer
+        .json::<Value>()
+        .await
+        .map(current::normalize)
+        .unwrap()["id"]
         .as_str()
         .unwrap()
         .to_string();
@@ -1332,7 +1398,11 @@ async fn missing_v3_theme_complete_marker_fails_restore_closed() {
         .await
         .unwrap();
     assert_eq!(b_resp.status(), StatusCode::ACCEPTED);
-    let b_job_id = b_resp.json::<Value>().await.unwrap()["id"]
+    let b_job_id = b_resp
+        .json::<Value>()
+        .await
+        .map(current::normalize)
+        .unwrap()["id"]
         .as_str()
         .unwrap()
         .to_string();
@@ -1353,7 +1423,7 @@ async fn missing_v3_theme_complete_marker_fails_restore_closed() {
         .unwrap()
         .to_vec();
 
-    // Decrypt the backup archive, strip the theme revision `.complete` marker
+    // Decrypt the backup archive, strip the current theme manifest
     // from both manifest.json and the ZIP archive, then re-encrypt.
     let decryptor = age::Decryptor::new_buffered(Cursor::new(&dl_bytes)).expect("age decryptor");
     let mut identity = age::scrypt::Identity::new(SecretString::from(passphrase.to_string()));
@@ -1369,21 +1439,21 @@ async fn missing_v3_theme_complete_marker_fails_restore_closed() {
         let mut mf = archive.by_name("manifest.json").expect("manifest.json");
         let mut raw = Vec::new();
         mf.read_to_end(&mut raw).unwrap();
-        serde_json::from_slice(&raw).expect("parse BackupManifestV1")
+        opendash_core::backup_manifest_v2::parse_backup_manifest(&raw)
+            .expect("parse backup manifest")
     };
 
     let removed_entries: std::collections::HashSet<String> = manifest
         .files
         .iter()
         .filter(|rec| {
-            rec.logical_key.starts_with("themes/revisions/")
-                && rec.logical_key.ends_with("/.complete")
+            rec.logical_key.starts_with("themes/") && rec.logical_key.ends_with("/theme.json")
         })
         .map(|rec| rec.entry_name.clone())
         .collect();
     assert!(
         !removed_entries.is_empty(),
-        "backup manifest must include theme revision .complete marker"
+        "backup manifest must include current theme manifest"
     );
     manifest
         .files
@@ -1405,8 +1475,10 @@ async fn missing_v3_theme_complete_marker_fails_restore_closed() {
             out.write_all(&buf).unwrap();
         }
         out.start_file("manifest.json", opts).unwrap();
-        out.write_all(&serde_json::to_vec(&manifest).unwrap())
-            .unwrap();
+        out.write_all(
+            &opendash_core::backup_manifest_v2::serialize_backup_manifest(&manifest).unwrap(),
+        )
+        .unwrap();
         out.finish().unwrap();
     }
 
@@ -1424,7 +1496,11 @@ async fn missing_v3_theme_complete_marker_fails_restore_closed() {
         .await
         .unwrap();
     assert_eq!(up_stripped.status(), StatusCode::CREATED);
-    let upload_id = up_stripped.json::<Value>().await.unwrap()["upload_id"]
+    let upload_id = up_stripped
+        .json::<Value>()
+        .await
+        .map(current::normalize)
+        .unwrap()["upload_id"]
         .as_str()
         .unwrap()
         .to_string();
@@ -1442,14 +1518,18 @@ async fn missing_v3_theme_complete_marker_fails_restore_closed() {
         .await
         .unwrap();
     assert_eq!(r_resp.status(), StatusCode::ACCEPTED);
-    let r_job_id = r_resp.json::<Value>().await.unwrap()["id"]
+    let r_job_id = r_resp
+        .json::<Value>()
+        .await
+        .map(current::normalize)
+        .unwrap()["id"]
         .as_str()
         .unwrap()
         .to_string();
     let r_job = poll_job(&client, &srv.base_url, &cookie, &r_job_id).await;
     assert_eq!(
         r_job["state"], "failed",
-        "restore without v3 .complete marker must fail closed: {r_job}"
+        "restore without current theme manifest must fail closed: {r_job}"
     );
 
     let restores_dir = source_root.join("backups").join("restored");

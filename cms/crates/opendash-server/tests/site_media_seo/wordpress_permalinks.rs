@@ -2,6 +2,7 @@
 //! Each test starts an isolated binary/site on an ephemeral loopback port.
 //! The existing S01/S02 storage tests cover lower-level claim and hook logic;
 //! these tests exercise the actual Admin/public HTTP contract.
+use crate::current_packages as current;
 use std::{
     fs,
     io::Write,
@@ -745,6 +746,14 @@ async fn auto_unique_slug_reserved_roots_noncomposite_conflict_and_post_id() {
         "{:?}",
         installed.text().await.ok()
     );
+    current::enable(
+        &http,
+        &site.base,
+        &admin.cookie,
+        &admin.csrf,
+        "wp-strict-permalink",
+    )
+    .await;
     let action = http
         .post(format!(
             "{}/api/admin/plugins/wp-strict-permalink/actions/repeat-save",

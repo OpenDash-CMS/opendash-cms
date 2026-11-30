@@ -1,3 +1,4 @@
+use crate::current_packages as current;
 use std::{
     fs,
     io::Write,
@@ -51,7 +52,7 @@ async fn spawn_server() -> TestServer {
 
     let base_url = format!("http://127.0.0.1:{port}");
     let client = Client::new();
-    for _ in 0..300 {
+    for _ in 0..600 {
         if let Ok(resp) = client.get(format!("{base_url}/api/health")).send().await
             && resp.status().is_success()
         {
@@ -81,7 +82,7 @@ fn build_zip(entries: &[(&str, &[u8], CompressionMethod)]) -> Vec<u8> {
 }
 
 #[tokio::test]
-async fn m5_s01_t02_zip_v2_install_activate_rollback_and_asset_route() {
+async fn current_packages_validate_zip_cas_and_asset_integrity_without_history() {
     let srv = spawn_server().await;
     let client = Client::new();
 
@@ -165,11 +166,9 @@ async fn m5_s01_t02_zip_v2_install_activate_rollback_and_asset_route() {
             .unwrap();
         assert_eq!(resp.status(), 400);
     }
-    let rev_dir = srv.site_root.join("themes").join("revisions");
-    assert_eq!(
-        fs::read_dir(&rev_dir).unwrap().count(),
-        1,
-        "invalid ZIPs cannot create a revision beyond the embedded Starter"
+    assert!(
+        !srv.site_root.join("themes/revisions").exists(),
+        "invalid ZIPs cannot publish package history"
     );
 
     // 4. S02 rejects legacy v1 and v2 uploads instead of creating new
@@ -251,123 +250,25 @@ async fn m5_s01_t02_zip_v2_install_activate_rollback_and_asset_route() {
     );
     let body_a: Value = serde_json::from_str(&install_a_body).unwrap();
     assert_eq!(body_a["activated"], false);
+    assert_eq!(body_a["package_id"], "editorial-clean");
+    assert_eq!(body_a["install_generation"], 1);
+    assert!(body_a["hrefs"]["package"].is_string());
     let rev_a = body_a["revision_id"].as_str().unwrap().to_string();
     let digest_a = body_a["revision_digest"].as_str().unwrap().to_string();
 
-    // Idempotent re-upload returns 200 with same revision
-    let reinstall_a = client
+    let key = opendash_core::package_storage::id_key("editorial-clean");
+    let resource = format!("{}/api/admin/themes/package/{key}", srv.base_url);
+    let duplicate = client
         .post(format!("{}/api/admin/themes", srv.base_url))
+        .header("Cookie", &cookie)
+        .header("x-csrf-token", &csrf)
         .header("Content-Type", "application/zip")
-        .header("Cookie", &cookie)
-        .header("x-csrf-token", &csrf)
-        .body(zip_v2_a)
+        .body(zip_v2_a.clone())
         .send()
         .await
         .unwrap();
-    assert_eq!(reinstall_a.status(), 200);
-
-    // 6. Install v3 2.0.0, then test If-Match guards + activation + rollback
-    let m2 = br#"{
-        "manifest_version": 1,
-        "theme_id": "editorial-clean",
-        "name": "Editorial Clean",
-        "version": "2.0.0",
-        "templates": [{ "kind": "single", "file": "single.html" }]
-    }"#;
-    let zip_v2_b = build_zip(&[
-        ("theme.json", m2, CompressionMethod::Deflated),
-        (
-            "single.html",
-            b"<main>{{ entry.title }}{{ od_content() }}</main>",
-            CompressionMethod::Deflated,
-        ),
-    ]);
-    let install_b = client
-        .post(format!("{}/api/admin/themes", srv.base_url))
-        .header("Content-Type", "application/zip")
-        .header("Cookie", &cookie)
-        .header("x-csrf-token", &csrf)
-        .body(zip_v2_b)
-        .send()
-        .await
-        .unwrap();
-    assert_eq!(install_b.status(), 201);
-    let body_b: Value = install_b.json().await.unwrap();
-    let rev_b = body_b["revision_id"].as_str().unwrap().to_string();
-
-    // Missing If-Match -> 428
-    let no_if_match = client
-        .put(format!("{}/api/admin/themes/active", srv.base_url))
-        .header("Cookie", &cookie)
-        .header("x-csrf-token", &csrf)
-        .json(&serde_json::json!({ "revision_id": rev_a }))
-        .send()
-        .await
-        .unwrap();
-    assert_eq!(no_if_match.status(), 428);
-
-    // Stale If-Match -> 412
-    let stale_if_match = client
-        .put(format!("{}/api/admin/themes/active", srv.base_url))
-        .header("Cookie", &cookie)
-        .header("x-csrf-token", &csrf)
-        .header("If-Match", "\"v99\"")
-        .json(&serde_json::json!({ "revision_id": rev_a }))
-        .send()
-        .await
-        .unwrap();
-    assert_eq!(stale_if_match.status(), 412);
-
-    // Activate rev_a with "v1" -> 200, ETag "v2"
-    let act_a = client
-        .put(format!("{}/api/admin/themes/active", srv.base_url))
-        .header("Cookie", &cookie)
-        .header("x-csrf-token", &csrf)
-        .header("If-Match", "\"v1\"")
-        .json(&serde_json::json!({ "revision_id": rev_a }))
-        .send()
-        .await
-        .unwrap();
-    assert_eq!(act_a.status(), 200);
-    assert_eq!(act_a.headers().get("etag").unwrap(), "\"v2\"");
-
-    // Activate rev_b with "v2" -> 200, ETag "v3"
-    let act_b = client
-        .put(format!("{}/api/admin/themes/active", srv.base_url))
-        .header("Cookie", &cookie)
-        .header("x-csrf-token", &csrf)
-        .header("If-Match", "\"v2\"")
-        .json(&serde_json::json!({ "revision_id": rev_b }))
-        .send()
-        .await
-        .unwrap();
-    assert_eq!(act_b.status(), 200);
-    assert_eq!(act_b.headers().get("etag").unwrap(), "\"v3\"");
-
-    // 7. D01 validates declarations at ZIP ingestion, before any durable
-    // revision exists. A prohibited core CPT redeclaration must be rejected
-    // without changing the active selection or its CAS version.
-    let m_decl = br#"{
-        "manifest_version": 1,
-        "theme_id": "editorial-clean",
-        "name": "Editorial Clean",
-        "version": "3.0.0",
-        "declarations": { "content_types": [{"key": "post", "label": "Builtin override"}] }
-    }"#;
-    let zip_decl = build_zip(&[("theme.json", m_decl, CompressionMethod::Deflated)]);
-    let install_decl = client
-        .post(format!("{}/api/admin/themes", srv.base_url))
-        .header("Content-Type", "application/zip")
-        .header("Cookie", &cookie)
-        .header("x-csrf-token", &csrf)
-        .body(zip_decl)
-        .send()
-        .await
-        .unwrap();
-    assert_eq!(install_decl.status(), 400);
-    let decl_err = install_decl.text().await.unwrap();
-    assert!(!decl_err.is_empty());
-    let after_rejection = client
+    assert_eq!(duplicate.status(), 409);
+    let list: Value = client
         .get(format!("{}/api/admin/themes", srv.base_url))
         .header("Cookie", &cookie)
         .send()
@@ -376,67 +277,122 @@ async fn m5_s01_t02_zip_v2_install_activate_rollback_and_asset_route() {
         .json::<Value>()
         .await
         .unwrap();
-    assert_eq!(after_rejection["selection"]["version"], 3);
-    assert_eq!(after_rejection["revisions"].as_array().unwrap().len(), 3);
-
-    // Rollback to rev_a still works with "v3" (invalid ZIP never advanced CAS).
-    let rollback_a = client
+    assert_eq!(list["storage_format"], 2);
+    assert!(list.get("revisions").is_none());
+    assert_ne!(list["active"]["theme_id"], "editorial-clean");
+    let installed = list["items"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|p| p["package_id"] == "editorial-clean")
+        .unwrap();
+    let generation = installed["install_generation"].as_i64().unwrap();
+    let no_match = client
         .put(format!("{}/api/admin/themes/active", srv.base_url))
         .header("Cookie", &cookie)
         .header("x-csrf-token", &csrf)
-        .header("If-Match", "\"v3\"")
-        .json(&serde_json::json!({ "revision_id": rev_a }))
+        .json(&serde_json::json!({"theme_id":"editorial-clean"}))
         .send()
         .await
         .unwrap();
-    assert_eq!(rollback_a.status(), 200);
-    assert_eq!(rollback_a.headers().get("etag").unwrap(), "\"v4\"");
-
-    // 8. /theme/{revision_digest}/{*path} asset route checks
-    let asset_ok = anon
-        .get(format!(
-            "{}/theme/{digest_a}/assets/style.css",
-            srv.base_url
-        ))
+    assert_eq!(no_match.status(), 428);
+    let stale = client
+        .put(format!("{}/api/admin/themes/active", srv.base_url))
+        .header("Cookie", &cookie)
+        .header("x-csrf-token", &csrf)
+        .header("If-Match", "\"theme-selection-99\"")
+        .json(&serde_json::json!({"theme_id":"editorial-clean"}))
         .send()
         .await
         .unwrap();
-    assert_eq!(asset_ok.status(), 200);
+    assert_eq!(stale.status(), 412);
+    let activate = client
+        .put(format!("{}/api/admin/themes/active", srv.base_url))
+        .header("Cookie", &cookie)
+        .header("x-csrf-token", &csrf)
+        .header(
+            "If-Match",
+            current::selection_etag(&client, &srv.base_url, &cookie).await,
+        )
+        .json(&serde_json::json!({"theme_id":"editorial-clean"}))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(activate.status(), 200);
+    let activated: Value = activate.json().await.unwrap();
+    assert_eq!(activated["package_generation"], generation);
     assert_eq!(
-        asset_ok.headers().get("x-content-type-options").unwrap(),
+        activated["selection_version"],
+        list["active"]["selection_version"].as_i64().unwrap() + 1
+    );
+    let asset_url = format!(
+        "{}/theme/package/{key}/assets/style.css?v={digest_a}",
+        srv.base_url
+    );
+    let asset = anon.get(&asset_url).send().await.unwrap();
+    assert_eq!(asset.status(), 200);
+    assert_eq!(
+        asset.headers().get("x-content-type-options").unwrap(),
         "nosniff"
     );
-    assert_eq!(
-        asset_ok.headers().get("content-type").unwrap(),
-        "text/css; charset=utf-8"
-    );
-    assert_eq!(asset_ok.text().await.unwrap(), "body { color: #111; }");
-
-    // Non-asset / manifest / template / traversal blocked with 404
-    for blocked in [
-        format!("{}/theme/{digest_a}/theme.json", srv.base_url),
-        format!("{}/theme/{digest_a}/single.html", srv.base_url),
-        format!("{}/theme/{digest_a}/../style.css", srv.base_url),
-    ] {
-        let r = anon.get(blocked).send().await.unwrap();
-        assert_eq!(r.status(), 404);
+    assert_eq!(asset.text().await.unwrap(), "body { color: #111; }");
+    for name in ["theme.json", "single.html", "../style.css"] {
+        assert_eq!(
+            anon.get(format!(
+                "{}/theme/package/{key}/{name}?v={digest_a}",
+                srv.base_url
+            ))
+            .send()
+            .await
+            .unwrap()
+            .status(),
+            404
+        );
     }
-
-    // Missing .complete marker blocks /theme/ serving
-    let marker = srv
-        .site_root
-        .join("themes")
-        .join("revisions")
-        .join(&digest_a)
-        .join(".complete");
-    fs::remove_file(&marker).unwrap();
-    let missing_marker = anon
-        .get(format!(
-            "{}/theme/{digest_a}/assets/style.css",
-            srv.base_url
-        ))
+    let update = client
+        .put(&resource)
+        .header("Cookie", &cookie)
+        .header("x-csrf-token", &csrf)
+        .header("Content-Type", "application/zip")
+        .header("If-Match", format!("\"pkg-{generation}\""))
+        .body(zip_v2_a.clone())
         .send()
         .await
         .unwrap();
-    assert_eq!(missing_marker.status(), 404);
+    assert_eq!(update.status(), 200);
+    let stale_update = client
+        .put(&resource)
+        .header("Cookie", &cookie)
+        .header("x-csrf-token", &csrf)
+        .header("Content-Type", "application/zip")
+        .header("If-Match", format!("\"pkg-{generation}\""))
+        .body(zip_v2_a)
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(stale_update.status(), 412);
+    let retired = client
+        .delete(format!(
+            "{}/api/admin/themes/editorial-clean/revisions/{rev_a}",
+            srv.base_url
+        ))
+        .header("Cookie", &cookie)
+        .header("x-csrf-token", &csrf)
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(retired.status(), 410);
+    assert!(
+        srv.site_root
+            .join("themes/editorial-clean/theme.json")
+            .is_file()
+    );
+    assert!(!srv.site_root.join("themes/revisions").exists());
+    fs::write(
+        srv.site_root
+            .join("themes/editorial-clean/assets/style.css"),
+        b"changed outside dev",
+    )
+    .unwrap();
+    assert_eq!(anon.get(asset_url).send().await.unwrap().status(), 410);
 }

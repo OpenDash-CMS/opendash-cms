@@ -11,6 +11,7 @@
 //!   denied when `render_cache: "none"`), fail-open on timeout/loop-limit without caching failures,
 //!   and Safe Mode nonce clearing with zero hook execution.
 
+use crate::current_packages as current;
 use std::{
     fs,
     io::Write,
@@ -282,6 +283,7 @@ async fn s02_render_hooks_trust_seo_protection_cache_invalidation_and_safe_mode(
         .await
         .unwrap();
     assert_eq!(resp.status(), StatusCode::CREATED, "install plugin A");
+    current::enable(&client, &base_url, &cookie, &csrf, "trusted-render-plugin").await;
 
     // 2. Install Opt-out Untrusted Plugin B (render_trusted_html: false, render_cache: none)
     let plugin_b_manifest = json!({
@@ -347,6 +349,14 @@ async fn s02_render_hooks_trust_seo_protection_cache_invalidation_and_safe_mode(
     let b_st = resp.status();
     let b_txt = resp.text().await.unwrap();
     assert_eq!(b_st, StatusCode::CREATED, "install plugin B: {b_txt}");
+    current::enable(
+        &client,
+        &base_url,
+        &cookie,
+        &csrf,
+        "untrusted-render-plugin",
+    )
+    .await;
 
     // 4. Install & Activate Theme with functions.js subscribing to all 3 render filters
     let theme_manifest = json!({
@@ -468,8 +478,11 @@ async fn s02_render_hooks_trust_seo_protection_cache_invalidation_and_safe_mode(
         .header("Cookie", &cookie)
         .header("Origin", &base_url)
         .header("X-CSRF-Token", &csrf)
-        .header("If-Match", &etag)
-        .json(&json!({ "revision_id": theme_rev }))
+        .header(
+            "If-Match",
+            current::selection_etag(&client, &base_url, &cookie).await,
+        )
+        .json(&json!({ "theme_id": current::theme_id(&(theme_rev))}))
         .send()
         .await
         .unwrap();
@@ -490,7 +503,11 @@ async fn s02_render_hooks_trust_seo_protection_cache_invalidation_and_safe_mode(
         .await
         .unwrap();
     assert_eq!(create_main_post.status(), StatusCode::CREATED);
-    let main_post_id = create_main_post.json::<Value>().await.unwrap()["id"]
+    let main_post_id = create_main_post
+        .json::<Value>()
+        .await
+        .map(current::normalize)
+        .unwrap()["id"]
         .as_i64()
         .unwrap();
     let pub_main = client

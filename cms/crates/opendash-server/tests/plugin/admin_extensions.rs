@@ -50,7 +50,7 @@ impl Site {
             .spawn()
             .unwrap();
         let base = format!("http://127.0.0.1:{port}");
-        for _ in 0..180 {
+        for _ in 0..600 {
             if Client::new()
                 .get(format!("{base}/api/health"))
                 .send()

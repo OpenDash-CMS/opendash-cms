@@ -56,7 +56,7 @@ pub async fn stage_and_commit_revision(
             .and_then(|p| p.folder_slug.clone())
             .unwrap_or_else(|| opendash_core::package_storage::package_slug(theme_id));
         let draft = crate::storage::package_installations::theme_draft(&pkg, &slug, "zip")?;
-        let current = crate::storage::package_installations::publish(
+        let current = crate::storage::package_installations::publish_install(
             db,
             themes_root,
             &draft,

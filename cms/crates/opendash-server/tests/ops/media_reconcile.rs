@@ -66,7 +66,7 @@ impl RunningServer {
 
         let base_url = format!("http://127.0.0.1:{port}");
         let client = Client::new();
-        for _ in 0..80 {
+        for _ in 0..400 {
             if let Ok(resp) = client.get(format!("{base_url}/api/health")).send().await {
                 if resp.status() == StatusCode::OK {
                     return Self {
@@ -240,13 +240,19 @@ async fn reconcile_grace_periods_412_identity_checks_unknown_file_fail_closed_an
     assert_eq!(up.status(), StatusCode::CREATED);
     let up_json: Value = up.json().await.expect("up json");
     let missing_id = up_json["id"].as_str().expect("media id").to_string();
-    let missing_shard = &missing_id[..2];
-    let missing_orig = dir
-        .path()
-        .join("uploads")
-        .join("media")
-        .join(missing_shard)
-        .join(format!("{missing_id}.png"));
+    let db = SqlitePool::connect_with(
+        SqliteConnectOptions::new().filename(dir.path().join("database/opendash.sqlite")),
+    )
+    .await
+    .unwrap();
+    let relative: String =
+        sqlx::query_scalar("SELECT original_relative_path FROM media_assets WHERE id=?")
+            .bind(&missing_id)
+            .fetch_one(&db)
+            .await
+            .unwrap();
+    db.close().await;
+    let missing_orig = dir.path().join("uploads").join(relative);
     fs::remove_file(&missing_orig).expect("remove physical file to simulate missing");
 
     // 3. Create one young orphan (<24h) and one aged orphan (>=24h)

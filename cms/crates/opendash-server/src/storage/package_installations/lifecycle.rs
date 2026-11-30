@@ -10,15 +10,38 @@ pub async fn publish(
     files: &BTreeMap<String, Vec<u8>>,
     expected: Option<i64>,
 ) -> ApiResult<InstalledPackage> {
+    publish_checked(db, root, draft, files, expected, false).await
+}
+pub async fn publish_install(
+    db: &SqlitePool,
+    root: &Path,
+    draft: &PackageDraft,
+    files: &BTreeMap<String, Vec<u8>>,
+    expected: Option<i64>,
+) -> ApiResult<InstalledPackage> {
+    publish_checked(db, root, draft, files, expected, true).await
+}
+async fn publish_checked(
+    db: &SqlitePool,
+    root: &Path,
+    draft: &PackageDraft,
+    files: &BTreeMap<String, Vec<u8>>,
+    expected: Option<i64>,
+    install_only: bool,
+) -> ApiResult<InstalledPackage> {
     let _guard = crate::package_fs::gate().write().await;
+    crate::package_fs::require_no_pending_transaction(root, &draft.kind, &draft.package_id)?;
     let old = find(db, &draft.kind, &draft.package_id).await?;
+    if install_only && old.as_ref().is_some_and(|p| p.availability != "removed") {
+        return Err(ApiError::conflict("package_already_installed"));
+    }
     if old.as_ref().is_some_and(|p| {
         p.availability != "removed" && p.folder_slug.as_deref() != Some(&draft.folder_slug)
     }) {
         return Err(ApiError::conflict("Package folder identity changed"));
     }
     let generation = old.as_ref().map_or(0, |p| p.install_generation);
-    if expected.is_some_and(|v| v != generation) {
+    if expected.unwrap_or(0) != generation {
         return Err(ApiError::precondition_failed("Package generation changed"));
     }
     let operation = if generation == 0 || old.as_ref().is_some_and(|p| p.availability == "removed")
@@ -129,7 +152,7 @@ pub async fn register(
         let provenance =
             serde_json::json!({"source":"folder","folder_slug":draft.folder_slug}).to_string();
         sqlx::query("INSERT INTO plugins(id,version,name,description,manifest_json,wasm_blob,enabled,active_revision_id,revision_generation,cas_version,provenance_json) VALUES(?,?,?,?,?,X'',0,?,?,1,?) ON CONFLICT(id) DO UPDATE SET version=excluded.version,name=excluded.name,description=excluded.description,manifest_json=excluded.manifest_json,wasm_blob=X'',active_revision_id=excluded.active_revision_id,revision_generation=excluded.revision_generation,cas_version=plugins.cas_version+1,provenance_json=excluded.provenance_json,last_error=NULL,updated_at=datetime('now')")
-            .bind(&manifest.id).bind(&manifest.version).bind(&manifest.name).bind(&manifest.description).bind(&draft.manifest_json).bind(p.install_generation).bind(p.install_generation).bind(provenance).execute(&mut *conn).await?;
+            .bind(&manifest.id).bind(&manifest.version).bind(&manifest.name).bind(&manifest.description).bind(serde_json::to_string(&manifest)?).bind(p.install_generation).bind(p.install_generation).bind(provenance).execute(&mut *conn).await?;
         let enabled: i64 = sqlx::query_scalar("SELECT enabled FROM plugins WHERE id=?")
             .bind(&manifest.id)
             .fetch_one(&mut *conn)
@@ -200,6 +223,7 @@ pub fn theme_draft(
     slug: &str,
     origin: &str,
 ) -> ApiResult<PackageDraft> {
+    crate::theme::parse_theme_declarations(&pkg.manifest_json).map_err(ApiError::bad_request)?;
     let (digest, files) = crate::storage::theme::compute_canonical_file_map_digest(&pkg.files);
     let blocks = crate::theme::collect_package_blocks(&pkg.files, &pkg.manifest.theme_id)
         .map_err(ApiError::bad_request)?;
@@ -312,6 +336,12 @@ pub fn plugin_draft(
         content_digest: digest,
     })
 }
+#[derive(Default)]
+pub struct DeletePreconditions {
+    pub generation: i64,
+    pub plugin_cas: Option<i64>,
+    pub selection_version: Option<i64>,
+}
 pub async fn delete(
     db: &SqlitePool,
     root: &Path,
@@ -319,8 +349,31 @@ pub async fn delete(
     id: &str,
     expected: i64,
     delete_files: bool,
-) -> ApiResult<()> {
+) -> ApiResult<bool> {
+    delete_with_preconditions(
+        db,
+        root,
+        kind,
+        id,
+        DeletePreconditions {
+            generation: expected,
+            ..Default::default()
+        },
+        delete_files,
+    )
+    .await
+}
+pub async fn delete_with_preconditions(
+    db: &SqlitePool,
+    root: &Path,
+    kind: &str,
+    id: &str,
+    conditions: DeletePreconditions,
+    delete_files: bool,
+) -> ApiResult<bool> {
+    let expected = conditions.generation;
     let _guard = crate::package_fs::gate().write().await;
+    crate::package_fs::require_no_pending_transaction(root, kind, id)?;
     let p = find(db, kind, id)
         .await?
         .ok_or_else(|| ApiError::not_found("Package not installed"))?;
@@ -346,6 +399,15 @@ pub async fn delete(
     let result: ApiResult<()> = async {
         let mut conn = db.begin_with("BEGIN IMMEDIATE").await?;
         if kind == "theme" {
+            if let Some(expected) = conditions.selection_version {
+                let version: i64 =
+                    sqlx::query_scalar("SELECT version FROM theme_active_selection WHERE id=1")
+                        .fetch_one(&mut *conn)
+                        .await?;
+                if version != expected {
+                    return Err(ApiError::precondition_failed("Theme selection changed"));
+                }
+            }
             let selected: Option<String> =
                 sqlx::query_scalar("SELECT theme_id FROM runtime_theme_selection WHERE id=1")
                     .fetch_optional(&mut *conn)
@@ -355,6 +417,16 @@ pub async fn delete(
                 return Err(ApiError::conflict("Switch themes before deletion"));
             }
         } else {
+            if let Some(expected) = conditions.plugin_cas {
+                let version: Option<i64> =
+                    sqlx::query_scalar("SELECT cas_version FROM plugins WHERE id=?")
+                        .bind(id)
+                        .fetch_optional(&mut *conn)
+                        .await?;
+                if version != Some(expected) {
+                    return Err(ApiError::precondition_failed("Plugin state changed"));
+                }
+            }
             let enabled: Option<i64> = sqlx::query_scalar("SELECT enabled FROM plugins WHERE id=?")
                 .bind(id)
                 .fetch_optional(&mut *conn)
@@ -397,11 +469,15 @@ pub async fn delete(
         journal.rollback()?;
         return Err(e);
     }
-    if let Err(e) = journal.finish() {
-        eprintln!("Package deletion cleanup pending: {}", e.1);
-    }
+    let cleanup_pending = match journal.finish() {
+        Ok(()) => false,
+        Err(e) => {
+            eprintln!("Package deletion cleanup pending: {}", e.1);
+            true
+        }
+    };
     crate::cache::SiteCacheEpoch::global().bump();
-    Ok(())
+    Ok(cleanup_pending)
 }
 
 pub async fn install_current_plugin(
@@ -417,7 +493,7 @@ pub async fn install_current_plugin(
     let files = plugin_files(pkg)?;
     let draft = plugin_draft(pkg, &slug, "zip", &files)?;
     Ok(
-        publish(db, root, &draft, &files, old.map(|p| p.install_generation))
+        publish_install(db, root, &draft, &files, old.map(|p| p.install_generation))
             .await?
             .install_generation,
     )

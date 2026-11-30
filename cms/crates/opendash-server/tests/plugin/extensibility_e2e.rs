@@ -1,3 +1,4 @@
+use crate::current_packages as current;
 use std::{
     fs,
     io::{Read, Write},
@@ -175,6 +176,16 @@ async fn install_plugin(
     let status = resp.status();
     let text = resp.text().await.unwrap();
     assert_eq!(status, StatusCode::CREATED, "install failed: {text}");
+    if status == StatusCode::CREATED {
+        current::enable(
+            client,
+            base_url,
+            cookie,
+            csrf,
+            manifest["id"].as_str().unwrap(),
+        )
+        .await;
+    }
 }
 
 async fn open_readonly_db(site_root: &Path) -> SqlitePool {
@@ -1607,8 +1618,11 @@ async fn cuj3_projections_json_ld_escape_monotonic_noindex_and_zero_wasm_public_
         .header("Cookie", &cookie)
         .header("Origin", &base_url)
         .header("X-CSRF-Token", &csrf)
-        .header("If-Match", "\"v1\"")
-        .json(&json!({ "revision_id": rev["revision_id"] }))
+        .header(
+            "If-Match",
+            current::selection_etag(&client, &base_url, &cookie).await,
+        )
+        .json(&json!({ "theme_id": current::theme_id(&(rev["revision_id"]))}))
         .send()
         .await
         .unwrap();

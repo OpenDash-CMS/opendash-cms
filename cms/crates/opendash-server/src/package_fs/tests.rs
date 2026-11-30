@@ -16,6 +16,7 @@ fn uncommitted_publish_restores_old_tree_but_committed_delete_is_not_resurrected
         b"new"
     );
     journal.rollback().unwrap();
+    journal.rollback().unwrap();
     assert_eq!(
         std::fs::read(root.join("demo/manifest.json")).unwrap(),
         b"old"
@@ -72,5 +73,24 @@ fn tombstone_reinstall_does_not_own_a_preserved_folder() {
         std::fs::read(root.join("demo/owner.txt")).unwrap(),
         b"preserved"
     );
+    std::fs::remove_dir_all(root).unwrap();
+}
+
+#[test]
+fn rollback_preserves_unexpected_manual_files_and_retains_recovery_journal() {
+    let root = std::env::temp_dir().join(format!(
+        "od-journal-owner-{}",
+        crate::auth::generate_random_token()
+    ));
+    let files = BTreeMap::from([("manifest.json".into(), b"new".to_vec())]);
+    let journal = prepare(&root, "plugin", "demo", "demo", 0, "install", Some(&files)).unwrap();
+    journal.publish().unwrap();
+    std::fs::write(root.join("demo/owner.txt"), b"manual").unwrap();
+    assert!(journal.rollback().is_err());
+    assert_eq!(
+        std::fs::read(root.join("demo/owner.txt")).unwrap(),
+        b"manual"
+    );
+    assert!(journal.journal_path().exists());
     std::fs::remove_dir_all(root).unwrap();
 }

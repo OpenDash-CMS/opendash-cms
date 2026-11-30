@@ -1,13 +1,4 @@
 use super::*;
-pub(in crate::storage) fn map_cnt_err(err: crate::error::ApiError) -> PluginStorageError {
-    if err.0 == axum::http::StatusCode::CONFLICT {
-        PluginStorageError::Conflict(err.1.into_owned())
-    } else if err.0 == axum::http::StatusCode::BAD_REQUEST {
-        PluginStorageError::BadRequest(err.1.into_owned())
-    } else {
-        PluginStorageError::Internal(err.1.into_owned())
-    }
-}
 pub(in crate::storage) fn canonical_blocks_json(
     owner_id: &str,
     blocks: &[(BlockSchema, String)],

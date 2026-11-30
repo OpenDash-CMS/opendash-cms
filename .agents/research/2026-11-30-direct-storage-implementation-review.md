@@ -19,3 +19,11 @@ A fresh-context, read-only whole-branch reviewer reported 11 Important findings,
 Minor deferred: plugin list computes its filesystem root from environment instead of coordinator configuration. Normal CLI/server roots agree; custom embedded routers may report incorrect availability.
 
 Reviewer declined to claim measured power-loss/platform durability, measured concurrency, native/Chrome/encrypted-archive results, or verification of subsequent fixes. Those claims depend on the author's actual final verification evidence, not this review. No second reviewer or fabricated convergence is recorded.
+
+Author's subsequent native integration checks additionally found and fixed:
+
+- Current plugin installation wrapped every storage failure as Internal; it now preserves BadRequest/Conflict through the existing mapper. The taxonomy rejection test supplied the failing HTTP500 evidence.
+- Folder plugins kept validated host-local `admin_extensions` in the descriptor, but execution consumers require the core ABI projection. The `plugins` row and runtime read view now expose the parsed core manifest; the descriptor and package file keep the full validated metadata. The folder action test supplied the failing `corrupt_manifest` evidence.
+- Document normalization stripped current theme CSS URLs because of their digest query. It now accepts the exact shared current URL contract and CSS suffix, retaining the existing rejection of other query/fragment forms. A native public-page test supplied the missing CSS evidence; a document normalization regression covers allow/deny cases.
+
+These are author fixes and test evidence, not an additional independent review.

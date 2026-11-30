@@ -1,3 +1,4 @@
+use crate::current_packages as current;
 use std::{
     fs,
     io::Write,
@@ -202,6 +203,7 @@ async fn m6_s06_t01_declarative_ui_schema_rbac_csrf_and_forged_action() {
     let install_status = install_res.status().as_u16();
     let install_body = install_res.text().await.unwrap();
     assert_eq!(install_status, 201, "install failed: {install_body}");
+    current::enable(&client, &base_url, &admin_cookie, &csrf, "ui-plugin").await;
 
     // 3. Unauthenticated ui-schema -> 401
     let anon_res = client

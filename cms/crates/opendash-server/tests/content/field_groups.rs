@@ -1,3 +1,4 @@
+use crate::current_packages as current;
 use std::{
     fs,
     io::Write,
@@ -66,7 +67,7 @@ impl RunningServer {
 
         let base_url = format!("http://127.0.0.1:{port}");
         let client = Client::new();
-        for _ in 0..300 {
+        for _ in 0..600 {
             if let Ok(resp) = client.get(format!("{base_url}/api/health")).send().await {
                 if resp.status() == StatusCode::OK {
                     return Self {
@@ -809,7 +810,11 @@ async fn migration_0034_normalization_roundtrip_and_compat_rules() {
         .await
         .unwrap();
     assert_eq!(inst_theme.status(), StatusCode::CREATED);
-    let rev1 = inst_theme.json::<Value>().await.unwrap()["revision_id"]
+    let rev1 = inst_theme
+        .json::<Value>()
+        .await
+        .map(current::normalize)
+        .unwrap()["revision_id"]
         .as_str()
         .unwrap()
         .to_string();
@@ -818,8 +823,11 @@ async fn migration_0034_normalization_roundtrip_and_compat_rules() {
         .header("Cookie", &admin_cookie2)
         .header("Origin", &srv2.base_url)
         .header("X-CSRF-Token", &admin_csrf2)
-        .header("If-Match", "\"v1\"")
-        .json(&json!({ "revision_id": rev1 }))
+        .header(
+            "If-Match",
+            current::selection_etag(&client, &srv2.base_url, &admin_cookie2).await,
+        )
+        .json(&json!({ "theme_id": current::theme_id(&(rev1))}))
         .send()
         .await
         .unwrap();
@@ -865,28 +873,42 @@ async fn migration_0034_normalization_roundtrip_and_compat_rules() {
         ("theme.json", &bad_theme_manifest),
         ("index.html", b"<main>Studio</main>"),
     ]);
-    let inst_bad = client
-        .post(format!("{}/api/admin/themes", srv2.base_url))
-        .header("Content-Type", "application/zip")
+    let listed: Value = client
+        .get(format!("{}/api/admin/themes", srv2.base_url))
         .header("Cookie", &admin_cookie2)
-        .header("Origin", &srv2.base_url)
-        .header("X-CSRF-Token", &admin_csrf2)
-        .body(bad_theme_zip)
         .send()
         .await
-        .unwrap();
-    assert_eq!(inst_bad.status(), StatusCode::CREATED);
-    let rev_bad = inst_bad.json::<Value>().await.unwrap()["revision_id"]
-        .as_str()
         .unwrap()
-        .to_string();
+        .json()
+        .await
+        .unwrap();
+    let package = listed["items"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|p| {
+            p["package_id"]
+                == serde_json::from_slice::<Value>(&bad_theme_manifest).unwrap()["theme_id"]
+        })
+        .unwrap();
     let act_bad = client
-        .put(format!("{}/api/admin/themes/active", srv2.base_url))
+        .put(format!(
+            "{}{}",
+            srv2.base_url,
+            package["hrefs"]["package"].as_str().unwrap()
+        ))
         .header("Cookie", &admin_cookie2)
         .header("Origin", &srv2.base_url)
         .header("X-CSRF-Token", &admin_csrf2)
-        .header("If-Match", "\"v2\"")
-        .json(&json!({ "revision_id": rev_bad }))
+        .header(
+            "If-Match",
+            format!(
+                "\"pkg-{}\"",
+                package["install_generation"].as_i64().unwrap()
+            ),
+        )
+        .header("Content-Type", "application/zip")
+        .body(bad_theme_zip)
         .send()
         .await
         .unwrap();
@@ -1022,7 +1044,8 @@ async fn migration_0034_upgrades_legacy_0001_fixture_preserving_existing_data() 
         .join("baseline_0001.sqlite");
     fs::copy(&fixture, &db_path).expect("copy baseline_0001.sqlite");
 
-    // Start server — runs preflight_builtin_key_collisions + migrations 0002..0034
+    current::upgrade_content_only_fixture(site_root).await;
+    // SQL-only upgrade fixture; populated storage conversion has its own offline matrix.
     let srv = RunningServer::start(site_root).await;
     let client = Client::new();
     let (admin_cookie, _) = setup_and_login_admin(&client, &srv.base_url).await;

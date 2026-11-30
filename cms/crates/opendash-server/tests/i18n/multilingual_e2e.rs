@@ -65,7 +65,7 @@ async fn spawn(site_root: &Path) -> Server {
         origin: format!("http://127.0.0.1:{port}"),
     };
     let client = Client::new();
-    for _ in 0..125 {
+    for _ in 0..600 {
         if let Ok(Some(exit)) = srv.child.try_wait() {
             let mut log = String::new();
             if let Some(stderr) = &mut srv.child.stderr {

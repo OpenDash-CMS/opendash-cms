@@ -10,6 +10,9 @@ use std::{
     sync::OnceLock,
 };
 
+mod fs_ops;
+pub(crate) use fs_ops::{remove_dir_all, remove_file, rename};
+
 #[cfg(test)]
 mod tests;
 
@@ -43,21 +46,62 @@ pub fn sync_dir(path: &Path) -> ApiResult<()> {
     }
     Ok(())
 }
+pub fn nearest_existing_directory(path: &Path) -> ApiResult<PathBuf> {
+    let mut parent = path;
+    while !parent.exists() {
+        parent = parent
+            .parent()
+            .ok_or_else(|| io_error("Missing directory ancestor"))?;
+    }
+    Ok(parent.to_path_buf())
+}
+pub fn sync_directory_chain(dir: &Path, stop: &Path) -> ApiResult<()> {
+    if !dir.starts_with(stop) {
+        return Err(io_error("Invalid sync boundary"));
+    }
+    let mut path = dir;
+    loop {
+        sync_dir(path)?;
+        if path == stop {
+            break;
+        }
+        path = path
+            .parent()
+            .ok_or_else(|| io_error("Missing sync parent"))?;
+    }
+    Ok(())
+}
 pub fn write_json<T: Serialize>(path: &Path, value: &T) -> ApiResult<()> {
+    write_json_inner(path, value, None)
+}
+fn write_json_inner<T: Serialize>(
+    path: &Path,
+    value: &T,
+    owned_temp: Option<PathBuf>,
+) -> ApiResult<()> {
     let bytes = serde_json::to_vec(value)?;
     if bytes.len() > 8 * 1024 * 1024 {
         return Err(io_error("Journal exceeds size bound"));
     }
     let parent = path.parent().ok_or_else(|| io_error("Missing parent"))?;
+    let durable_parent = nearest_existing_directory(parent)?;
     crate::secrets::ensure_private_directory_tree(parent)?;
-    let temp = parent.join(format!(".write-{}", crate::auth::generate_random_token()));
+    let temp = if let Some(temp) = owned_temp {
+        crate::secrets::ensure_no_reparse_or_symlink(&temp)?;
+        if temp.exists() {
+            remove_file(&temp).map_err(io_error)?;
+        }
+        temp
+    } else {
+        parent.join(format!(".write-{}", crate::auth::generate_random_token()))
+    };
     let mut f = crate::secrets::create_private_file(&temp)?;
     f.write_all(&bytes)
         .and_then(|_| f.sync_all())
         .map_err(io_error)?;
     drop(f);
-    fs::rename(&temp, path).map_err(io_error)?;
-    sync_dir(parent)
+    rename(&temp, path).map_err(io_error)?;
+    sync_directory_chain(parent, &durable_parent)
 }
 pub fn read_json<T: serde::de::DeserializeOwned>(path: &Path) -> ApiResult<T> {
     crate::secrets::ensure_no_reparse_or_symlink(path)?;
@@ -79,6 +123,10 @@ pub struct PackageJournal {
     pub next_generation: i64,
     pub operation: String,
     pub phase: String,
+    #[serde(default)]
+    pub had_target: bool,
+    #[serde(default)]
+    pub file_digests: BTreeMap<String, String>,
     #[serde(skip)]
     pub root: PathBuf,
 }
@@ -88,6 +136,14 @@ impl PackageJournal {
     }
     fn journal_path(&self) -> PathBuf {
         self.dir().join("journal.json")
+    }
+    fn write(&self) -> ApiResult<()> {
+        self.validate()?;
+        write_json_inner(
+            &self.journal_path(),
+            self,
+            Some(self.dir().join("journal.tmp")),
+        )
     }
     fn validate(&self) -> ApiResult<()> {
         if self.version != 1
@@ -124,20 +180,20 @@ impl PackageJournal {
                     ));
                 }
                 crate::secrets::ensure_no_reparse_or_symlink(&target)?;
-                fs::rename(&target, &held).map_err(io_error)?;
+                rename(&target, &held).map_err(io_error)?;
                 sync_dir(&self.root)?;
                 sync_dir(&self.dir())?;
             }
             if matches!(self.operation.as_str(), "install" | "update")
                 && self.dir().join("new").exists()
             {
-                fs::rename(self.dir().join("new"), &target).map_err(io_error)?;
+                rename(self.dir().join("new"), &target).map_err(io_error)?;
                 sync_dir(&self.root)?;
             }
         }
         let mut next = self.clone();
         next.phase = "new_installed".into();
-        write_json(&self.journal_path(), &next)
+        next.write()
     }
     pub fn rollback(&self) -> ApiResult<()> {
         self.validate()?;
@@ -146,26 +202,98 @@ impl PackageJournal {
         if held.exists() {
             if target.exists() {
                 crate::secrets::ensure_no_reparse_or_symlink(&target)?;
-                fs::remove_dir_all(&target).map_err(io_error)?;
+                self.verify_new_target(&target)?;
+                remove_dir_all(&target).map_err(io_error)?;
             }
-            fs::rename(&held, &target).map_err(io_error)?;
-        } else if matches!(self.operation.as_str(), "install" | "update")
+            rename(&held, &target).map_err(io_error)?;
+        } else if !self.had_target
+            && matches!(self.operation.as_str(), "install" | "update")
             && target.exists()
             && !self.dir().join("new").exists()
         {
-            fs::remove_dir_all(&target).map_err(io_error)?;
+            self.verify_new_target(&target)?;
+            remove_dir_all(&target).map_err(io_error)?;
         }
+        sync_dir(&self.root)?;
         self.finish()
+    }
+    fn verify_new_target(&self, target: &Path) -> ApiResult<()> {
+        use sha2::Digest;
+        let actual: BTreeMap<_, _> = read_all_files(target)?
+            .into_iter()
+            .map(|(name, bytes)| (name, format!("{:x}", Sha256::digest(bytes))))
+            .collect();
+        if self.file_digests.is_empty() || actual != self.file_digests {
+            return Err(ApiError::conflict(
+                "Package target changed outside this transaction; recovery requires reconciliation",
+            ));
+        }
+        Ok(())
     }
     pub fn finish(&self) -> ApiResult<()> {
         self.validate()?;
         if self.dir().exists() {
             crate::secrets::ensure_no_reparse_or_symlink(&self.dir())?;
-            fs::remove_dir_all(self.dir()).map_err(io_error)?;
+            for entry in fs::read_dir(self.dir()).map_err(io_error)? {
+                let entry = entry.map_err(io_error)?;
+                crate::secrets::ensure_no_reparse_or_symlink(&entry.path())?;
+                if !matches!(
+                    entry.file_name().to_str(),
+                    Some("old" | "new" | "journal.json" | "journal.tmp")
+                ) {
+                    return Err(ApiError::conflict(
+                        "Unknown package transaction file; cleanup requires reconciliation",
+                    ));
+                }
+            }
+            // Keep the commit/recovery witness until every payload is gone.
+            for name in ["old", "new"] {
+                let path = self.dir().join(name);
+                if path.exists() {
+                    remove_dir_all(path).map_err(io_error)?;
+                }
+            }
+            for name in ["journal.tmp", "journal.json"] {
+                let path = self.dir().join(name);
+                if path.exists() {
+                    remove_file(path).map_err(io_error)?;
+                }
+            }
+            fs::remove_dir(self.dir()).map_err(io_error)?;
+        }
+        if self.root.join(".staging").is_dir() {
+            sync_dir(&self.root.join(".staging"))?;
         }
         sync_dir(&self.root)
     }
 }
+pub fn require_no_pending_transaction(root: &Path, kind: &str, id: &str) -> ApiResult<()> {
+    let staging = root.join(".staging");
+    if !staging.exists() {
+        return Ok(());
+    }
+    crate::secrets::ensure_no_reparse_or_symlink(&staging)?;
+    for entry in fs::read_dir(staging).map_err(io_error)? {
+        let path = entry.map_err(io_error)?.path();
+        crate::secrets::ensure_no_reparse_or_symlink(&path)?;
+        let journal = path.join("journal.json");
+        if !journal.is_file() {
+            continue;
+        }
+        let pending: PackageJournal = read_json(&journal)?;
+        pending.validate()?;
+        if pending.root != root || pending.kind != kind {
+            return Err(ApiError::conflict("Package journal identity changed"));
+        }
+        if pending.package_id == id {
+            return Err(ApiError::conflict(
+                "Package recovery/cleanup is pending; reconcile and restart before another mutation",
+            ));
+        }
+    }
+    Ok(())
+}
+
 pub fn prepare(
     root: &Path,
     kind: &str,
@@ -187,11 +315,20 @@ pub fn prepare(
             .ok_or_else(|| io_error("Generation overflow"))?,
         operation: operation.into(),
         phase: "prepared".into(),
+        had_target: fs::symlink_metadata(root.join(slug)).is_ok(),
+        file_digests: files
+            .map(|files| {
+                files
+                    .iter()
+                    .map(|(name, bytes)| (name.clone(), format!("{:x}", Sha256::digest(bytes))))
+                    .collect()
+            })
+            .unwrap_or_default(),
         root: root.into(),
     };
     fs::create_dir_all(root).map_err(io_error)?;
     journal.validate()?;
-    if operation == "install" && root.join(slug).exists() {
+    if operation == "install" && journal.had_target {
         return Err(ApiError::conflict(
             "Unregistered destination already exists",
         ));
@@ -214,11 +351,13 @@ pub fn prepare(
             f.write_all(bytes)
                 .and_then(|_| f.sync_all())
                 .map_err(io_error)?;
-            sync_dir(parent)?;
+            sync_directory_chain(parent, &new)?;
         }
         sync_dir(&new)?;
     }
-    write_json(&journal.journal_path(), &journal)?;
+    journal.write()?;
+    sync_dir(&root.join(".staging"))?;
+    sync_dir(root)?;
     Ok(journal)
 }
 pub async fn recover(db: &sqlx::SqlitePool, root: &Path) -> ApiResult<()> {
@@ -259,7 +398,7 @@ pub async fn recover(db: &sqlx::SqlitePool, root: &Path) -> ApiResult<()> {
     Ok(())
 }
 
-pub fn read_files(root: &Path) -> ApiResult<BTreeMap<String, Vec<u8>>> {
+fn read_all_files(root: &Path) -> ApiResult<BTreeMap<String, Vec<u8>>> {
     fn walk(
         root: &Path,
         dir: &Path,
@@ -283,9 +422,6 @@ pub fn read_files(root: &Path) -> ApiResult<BTreeMap<String, Vec<u8>>> {
                     .to_str()
                     .ok_or_else(|| io_error("Non UTF-8 package path"))?
                     .replace('\\', "/");
-                if rel == ".complete" {
-                    continue;
-                }
                 opendash_core::backup::validate_safe_relative_key(&rel).map_err(io_error)?;
                 *total += meta.len() as usize;
                 if *total > 64 * 1024 * 1024 || out.len() >= 1024 {
@@ -301,4 +437,10 @@ pub fn read_files(root: &Path) -> ApiResult<BTreeMap<String, Vec<u8>>> {
     let mut out = BTreeMap::new();
     walk(root, root, &mut out, &mut 0)?;
     Ok(out)
+}
+
+pub fn read_files(root: &Path) -> ApiResult<BTreeMap<String, Vec<u8>>> {
+    let mut files = read_all_files(root)?;
+    files.remove(".complete");
+    Ok(files)
 }

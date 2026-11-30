@@ -75,6 +75,7 @@ pub fn copy_verified(source: &Path, target: &Path, expected: &str, size: u64) ->
     let parent = target
         .parent()
         .ok_or_else(|| io_error("Missing destination parent"))?;
+    let durable_parent = crate::package_fs::nearest_existing_directory(parent)?;
     crate::secrets::ensure_private_directory_tree(parent)?;
     let temp = copy_temp_path(target, expected)?;
     crate::secrets::ensure_no_reparse_or_symlink(&temp)?;
@@ -97,8 +98,8 @@ pub fn copy_verified(source: &Path, target: &Path, expected: &str, size: u64) ->
         if hash_file(&temp)? != expected {
             return Err(ApiError::conflict("Copy verification failed"));
         }
-        fs::rename(&temp, target).map_err(io_error)?;
-        sync_dir(parent)
+        crate::package_fs::rename(&temp, target).map_err(io_error)?;
+        crate::package_fs::sync_directory_chain(parent, &durable_parent)
     })();
     if result.is_err() {
         let _ = fs::remove_file(temp);

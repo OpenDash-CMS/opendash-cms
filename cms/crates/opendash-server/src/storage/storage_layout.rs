@@ -13,16 +13,24 @@ pub async fn is_calendar(db: &SqlitePool) -> ApiResult<bool> {
         .await?;
     Ok(format == 2)
 }
+#[derive(sqlx::FromRow)]
+struct StoredMediaLocation {
+    #[sqlx(default)]
+    original_relative_path: Option<String>,
+    #[sqlx(default)]
+    thumbnail_relative_path: Option<String>,
+}
 pub async fn location(conn: &mut SqliteConnection, id: &str) -> ApiResult<Option<MediaLocation>> {
-    let row: Option<(Option<String>, Option<String>)> = sqlx::query_as(
-        "SELECT original_relative_path,thumbnail_relative_path FROM media_assets WHERE id=?",
-    )
-    .bind(id)
-    .fetch_optional(conn)
-    .await?;
-    row.and_then(|(path, thumb)| path.map(|p| (p, thumb)))
-        .map(|(path, thumb)| MediaLocation::new(path, thumb).map_err(ApiError::internal))
-        .transpose()
+    let row: Option<StoredMediaLocation> = sqlx::query_as("SELECT * FROM media_assets WHERE id=?")
+        .bind(id)
+        .fetch_optional(conn)
+        .await?;
+    row.and_then(|r| {
+        r.original_relative_path
+            .map(|path| (path, r.thumbnail_relative_path))
+    })
+    .map(|(path, thumb)| MediaLocation::new(path, thumb).map_err(ApiError::internal))
+    .transpose()
 }
 pub async fn set_location(
     conn: &mut SqliteConnection,

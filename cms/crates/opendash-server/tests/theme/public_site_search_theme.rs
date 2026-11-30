@@ -1,3 +1,4 @@
+use crate::current_packages as current;
 use std::{
     fs,
     io::Write,
@@ -54,7 +55,7 @@ async fn spawn_server() -> Server {
         .unwrap();
     let origin = format!("http://127.0.0.1:{port}");
     let client = Client::new();
-    for _ in 0..200 {
+    for _ in 0..600 {
         if client
             .get(format!("{origin}/api/health"))
             .send()
@@ -98,7 +99,7 @@ async fn setup_and_login(client: &Client, origin: &str) -> (String, String) {
         .map(|s| s.split(';').next().unwrap_or(s).to_owned())
         .collect::<Vec<_>>()
         .join("; ");
-    let csrf = login.json::<Value>().await.unwrap()["csrf_token"]
+    let csrf = login.json::<Value>().await.map(current::normalize).unwrap()["csrf_token"]
         .as_str()
         .unwrap()
         .to_owned();

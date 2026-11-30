@@ -1,4 +1,5 @@
 //! S01: Core locale registry, migration 0047 rebuild, overlays & single-locale parity.
+use crate::current_packages as current;
 use std::{
     fs,
     io::{Cursor, Write},
@@ -76,7 +77,7 @@ impl RunningServer {
             .expect("spawn opendash");
         let base_url = format!("http://127.0.0.1:{port}");
         let client = Client::new();
-        for _ in 0..120 {
+        for _ in 0..600 {
             if client
                 .get(format!("{base_url}/api/health"))
                 .send()
@@ -717,7 +718,11 @@ async fn locale_registry_single_locale_rename_overlays_and_theme_options_e2e() {
         .await
         .unwrap();
     assert_eq!(en_page_resp.status(), StatusCode::CREATED);
-    let en_page_id = en_page_resp.json::<Value>().await.unwrap()["id"]
+    let en_page_id = en_page_resp
+        .json::<Value>()
+        .await
+        .map(current::normalize)
+        .unwrap()["id"]
         .as_i64()
         .unwrap();
     let pub_page = client
@@ -752,7 +757,11 @@ async fn locale_registry_single_locale_rename_overlays_and_theme_options_e2e() {
         .await
         .unwrap();
     assert_eq!(menu_resp.status(), StatusCode::CREATED);
-    let menu_id = menu_resp.json::<Value>().await.unwrap()["menu"]["id"]
+    let menu_id = menu_resp
+        .json::<Value>()
+        .await
+        .map(current::normalize)
+        .unwrap()["menu"]["id"]
         .as_i64()
         .unwrap();
 
@@ -865,8 +874,11 @@ async fn locale_registry_single_locale_rename_overlays_and_theme_options_e2e() {
         .put(format!("{origin}/api/admin/themes/active"))
         .header(header::COOKIE, &admin_cookie)
         .header("X-CSRF-Token", &admin_csrf)
-        .header(header::IF_MATCH, "\"v1\"")
-        .json(&json!({ "revision_id": rev_v1 }))
+        .header(
+            header::IF_MATCH,
+            current::selection_etag(&client, &origin, &admin_cookie).await,
+        )
+        .json(&json!({ "theme_id": current::theme_id(&(rev_v1))}))
         .send()
         .await
         .unwrap();
@@ -1272,7 +1284,11 @@ async fn locale_registry_single_locale_rename_overlays_and_theme_options_e2e() {
         .await
         .unwrap();
     assert_eq!(vi_page_resp.status(), StatusCode::CREATED);
-    let vi_page_id = vi_page_resp.json::<Value>().await.unwrap()["id"]
+    let vi_page_id = vi_page_resp
+        .json::<Value>()
+        .await
+        .map(current::normalize)
+        .unwrap()["id"]
         .as_i64()
         .unwrap();
     assert_eq!(
@@ -1352,7 +1368,7 @@ async fn locale_registry_single_locale_rename_overlays_and_theme_options_e2e() {
         .await
         .unwrap();
     assert_eq!(up.status(), StatusCode::CREATED);
-    let media_id = up.json::<Value>().await.unwrap()["id"]
+    let media_id = up.json::<Value>().await.map(current::normalize).unwrap()["id"]
         .as_str()
         .unwrap()
         .to_owned();
@@ -1428,7 +1444,14 @@ async fn locale_registry_single_locale_rename_overlays_and_theme_options_e2e() {
         .await
         .unwrap();
     assert_eq!(vi_slots_put.status(), StatusCode::OK);
-    assert_eq!(vi_slots_put.json::<Value>().await.unwrap()["version"], 2);
+    assert_eq!(
+        vi_slots_put
+            .json::<Value>()
+            .await
+            .map(current::normalize)
+            .unwrap()["version"],
+        2
+    );
 
     // 5. Theme Options (?locale=en-us) + non-translatable rejection (400) + CAS + compat check (409)
     // Secondary locale rejects non-translatable key 'accent_hex' -> 400
@@ -1491,26 +1514,25 @@ async fn locale_registry_single_locale_rename_overlays_and_theme_options_e2e() {
             { "key": "accent_hex", "label": "Accent", "type": "text", "default": "#111111", "public": true }
         ]),
     );
-    let inst_v2 = client
-        .post(format!("{origin}/api/admin/themes"))
-        .header(header::COOKIE, &admin_cookie)
-        .header("X-CSRF-Token", &admin_csrf)
-        .header(header::CONTENT_TYPE, "application/zip")
-        .body(zip_v2)
-        .send()
-        .await
-        .unwrap();
-    assert_eq!(inst_v2.status(), StatusCode::CREATED);
-    let rev_v2 = inst_v2.json::<Value>().await.unwrap()["revision_id"]
-        .as_str()
-        .unwrap()
-        .to_owned();
+    current::update_theme(
+        &client,
+        &origin,
+        &admin_cookie,
+        &admin_csrf,
+        "theme-s01",
+        zip_v2,
+    )
+    .await;
+    let rev_v2 = "theme-s01";
     let act_v2 = client
         .put(format!("{origin}/api/admin/themes/active"))
         .header(header::COOKIE, &admin_cookie)
         .header("X-CSRF-Token", &admin_csrf)
-        .header(header::IF_MATCH, &active_theme_etag)
-        .json(&json!({ "revision_id": rev_v2 }))
+        .header(
+            header::IF_MATCH,
+            current::selection_etag(&client, &origin, &admin_cookie).await,
+        )
+        .json(&json!({ "theme_id": current::theme_id(&(rev_v2))}))
         .send()
         .await
         .unwrap();

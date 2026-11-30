@@ -77,8 +77,9 @@ def package_zip(kind, version='1.0.0', changed=False):
 
 
 def package_lifecycle_checks(ctx, base, csrf, root):
-    def request(method, path, expected=200, data=None, match=None, binary=False):
+    def request(method, path, expected=200, data=None, match=None, binary=False, extra_headers=None):
         headers = {'Origin': base, 'X-CSRF-Token': csrf}
+        headers.update(extra_headers or {})
         if match is not None:
             headers['If-Match'] = match
         if data is not None:
@@ -121,6 +122,17 @@ def package_lifecycle_checks(ctx, base, csrf, root):
     assert not folder.exists()
     request('POST', '/api/admin/themes', expected=201, data=package_zip('theme', '1.1.0'), binary=True)
     assert theme('theme-js-starter')['install_generation'] > current['install_generation']
+    installed = theme('theme-js-starter')
+    version = themes()['active']['selection_version']
+    endpoint = target + '/unregister'
+    request('POST', endpoint, expected=428, match=f'"pkg-{installed["install_generation"]}"')
+    request('POST', endpoint, expected=412, match=f'"pkg-{installed["install_generation"]}"', extra_headers={'X-Theme-Selection-Version': str(version - 1)})
+    result = request('POST', endpoint, match=f'"pkg-{installed["install_generation"]}"', extra_headers={'X-Theme-Selection-Version': str(version)}).json()
+    assert result['unregistered'] and result['files_preserved'] and folder.is_dir()
+    assert not theme('theme-js-starter')['registered']
+    activate('theme-js-starter')
+    assert theme('theme-js-starter')['install_generation'] > installed['install_generation']
+    activate('opendash-starter')
     plugins = request('GET', '/api/admin/plugins').json()
     plugin = next(p for p in plugins if p['id'] == 'plugin-js-example')
     request('DELETE', '/api/admin/plugins/plugin-js-example', expected=409, match=f'"{plugin["cas_version"]}"')
@@ -134,7 +146,16 @@ def package_lifecycle_checks(ctx, base, csrf, root):
     plugin = next(p for p in request('GET', '/api/admin/plugins').json() if p['id'] == 'plugin-js-example')
     assert not plugin['enabled']
     request('PUT', '/api/admin/plugins/plugin-js-example/package', data=package_zip('plugin', '1.1.0'), match=f'"pkg-{plugin["install_generation"]}"', binary=True)
-    request('POST', '/api/admin/plugins/plugin-js-example/enable')
+    plugin = next(p for p in request('GET', '/api/admin/plugins').json() if p['id'] == 'plugin-js-example')
+    folder = root / 'plugins' / plugin['folder_slug']
+    result = request('POST', '/api/admin/plugins/plugin-js-example/unregister', match=f'"{plugin["cas_version"]}"').json()
+    assert result['unregistered'] and result['files_preserved'] and folder.is_dir()
+    discovered = next(p for p in request('GET', '/api/admin/plugins').json() if p['id'] == 'plugin-js-example')
+    assert not discovered['registered'] and discovered['install_generation'] == 0
+    enabled = request('POST', '/api/admin/plugins/plugin-js-example/enable').json()
+    assert enabled['enabled'] and enabled['install_generation'] > plugin['install_generation']
+    listed = next(p for p in request('GET', '/api/admin/plugins').json() if p['id'] == 'plugin-js-example')
+    assert enabled['cas_version'] == listed['cas_version']
     request('GET', '/p/plugin-js-example/status')
 
 

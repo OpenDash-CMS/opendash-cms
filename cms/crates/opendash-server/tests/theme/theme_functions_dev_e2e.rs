@@ -7,6 +7,7 @@
 //!    declarative block, `functions.js`, `plugin.js`, `.env` / symlink blocking, `POST /api/admin/dev/sync`,
 //!    clean backup snapshot with `dev_mode_active: true`, and `--check-theme`/`--check-plugin` on examples.
 
+use crate::current_packages as current;
 use std::{
     fs,
     io::Write,
@@ -289,7 +290,11 @@ od.addAction("editor_ping", () => {
         .await
         .unwrap();
     assert_eq!(install_theme.status(), StatusCode::CREATED);
-    let rev_id = install_theme.json::<Value>().await.unwrap()["revision_id"]
+    let rev_id = install_theme
+        .json::<Value>()
+        .await
+        .map(current::normalize)
+        .unwrap()["revision_id"]
         .as_str()
         .unwrap()
         .to_owned();
@@ -300,8 +305,9 @@ od.addAction("editor_ping", () => {
         .send()
         .await
         .unwrap()
-        .json()
+        .json::<Value>()
         .await
+        .map(current::normalize)
         .unwrap();
     let sel_ver = themes_list["selection"]["version"].as_i64().unwrap();
     let act = client
@@ -309,8 +315,11 @@ od.addAction("editor_ping", () => {
         .header("Origin", &base_url)
         .header(header::COOKIE, &admin_cookie)
         .header("X-CSRF-Token", &admin_csrf)
-        .header(header::IF_MATCH, format!("\"v{sel_ver}\""))
-        .json(&json!({ "revision_id": rev_id }))
+        .header(
+            header::IF_MATCH,
+            current::selection_match(&(format!("\"v{sel_ver}\""))),
+        )
+        .json(&json!({ "theme_id": current::theme_id(&(rev_id))}))
         .send()
         .await
         .unwrap();
@@ -527,7 +536,11 @@ od.addAction("editor_ping", () => {
         .await
         .unwrap();
     assert_eq!(create_bkp.status(), StatusCode::ACCEPTED);
-    let bkp_job_id = create_bkp.json::<Value>().await.unwrap()["id"]
+    let bkp_job_id = create_bkp
+        .json::<Value>()
+        .await
+        .map(current::normalize)
+        .unwrap()["id"]
         .as_str()
         .unwrap()
         .to_owned();
@@ -565,7 +578,11 @@ od.addAction("editor_ping", () => {
         .await
         .unwrap();
     assert_eq!(up_restore.status(), StatusCode::CREATED);
-    let upload_id = up_restore.json::<Value>().await.unwrap()["upload_id"]
+    let upload_id = up_restore
+        .json::<Value>()
+        .await
+        .map(current::normalize)
+        .unwrap()["upload_id"]
         .as_str()
         .unwrap()
         .to_owned();
@@ -584,7 +601,11 @@ od.addAction("editor_ping", () => {
         .await
         .unwrap();
     assert_eq!(start_restore.status(), StatusCode::ACCEPTED);
-    let rst_job_id = start_restore.json::<Value>().await.unwrap()["id"]
+    let rst_job_id = start_restore
+        .json::<Value>()
+        .await
+        .map(current::normalize)
+        .unwrap()["id"]
         .as_str()
         .unwrap()
         .to_owned();
@@ -1030,7 +1051,11 @@ async fn s04_dev_mode_live_edit_guards_sync_backup_and_examples_cli() {
         save_builder.status(),
         save_builder.text().await.unwrap()
     );
-    let page_ver_after_builder = save_builder.json::<Value>().await.unwrap()["version"]
+    let page_ver_after_builder = save_builder
+        .json::<Value>()
+        .await
+        .map(current::normalize)
+        .unwrap()["version"]
         .as_i64()
         .unwrap();
 
@@ -1184,7 +1209,11 @@ async fn s04_dev_mode_live_edit_guards_sync_backup_and_examples_cli() {
         .await
         .unwrap();
     assert_eq!(bkp_resp.status(), StatusCode::ACCEPTED);
-    let bkp_id = bkp_resp.json::<Value>().await.unwrap()["id"]
+    let bkp_id = bkp_resp
+        .json::<Value>()
+        .await
+        .map(current::normalize)
+        .unwrap()["id"]
         .as_str()
         .unwrap()
         .to_owned();
@@ -1237,7 +1266,11 @@ async fn s01_theme_js_starter_filter_entry_view_word_count() {
         .await
         .unwrap();
     assert_eq!(install_resp.status(), StatusCode::CREATED);
-    let rev_id = install_resp.json::<Value>().await.unwrap()["revision_id"]
+    let rev_id = install_resp
+        .json::<Value>()
+        .await
+        .map(current::normalize)
+        .unwrap()["revision_id"]
         .as_str()
         .unwrap()
         .to_owned();
@@ -1248,8 +1281,9 @@ async fn s01_theme_js_starter_filter_entry_view_word_count() {
         .send()
         .await
         .unwrap()
-        .json()
+        .json::<Value>()
         .await
+        .map(current::normalize)
         .unwrap();
     let sel_ver = themes_list["selection"]["version"].as_i64().unwrap();
     let act_resp = client
@@ -1257,8 +1291,11 @@ async fn s01_theme_js_starter_filter_entry_view_word_count() {
         .header("Origin", &base_url)
         .header(header::COOKIE, &admin_cookie)
         .header("X-CSRF-Token", &admin_csrf)
-        .header(header::IF_MATCH, format!("\"v{sel_ver}\""))
-        .json(&json!({ "revision_id": rev_id }))
+        .header(
+            header::IF_MATCH,
+            current::selection_match(&(format!("\"v{sel_ver}\""))),
+        )
+        .json(&json!({ "theme_id": current::theme_id(&(rev_id))}))
         .send()
         .await
         .unwrap();

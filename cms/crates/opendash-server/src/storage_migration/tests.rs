@@ -344,8 +344,16 @@ async fn activation_and_plugin_state_changes_wait_for_package_publication() {
         .await
     });
     let db = pool.clone();
+    let plugins_root = site.paths.plugins_dir();
     let mut disable = tokio::spawn(async move {
-        crate::storage::plugin::set_plugin_enabled_cas(&db, "plugin-js-example", false, None).await
+        crate::storage::plugin::set_plugin_enabled_cas(
+            &db,
+            "plugin-js-example",
+            false,
+            None,
+            &plugins_root,
+        )
+        .await
     });
     assert!(
         tokio::time::timeout(std::time::Duration::from_millis(100), &mut activate)
@@ -440,3 +448,8 @@ async fn raw_safety_backup_precedes_real_pre69_pending_delete_recovery() {
     assert!(!prepared.media.iter().any(|m| m.id == id));
     assert_eq!(prepared.source_schema, 68);
 }
+
+#[path = "archive_tests.rs"]
+mod archive_tests;
+#[path = "package_lifecycle_tests.rs"]
+mod package_lifecycle_tests;

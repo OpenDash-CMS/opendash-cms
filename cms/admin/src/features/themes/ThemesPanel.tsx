@@ -221,14 +221,14 @@ export const ThemesPanel: React.FC<Props> = ({
       setImportOutcome(null);
       setAckPublic(false);
       onActivated();
-      if (reloaded) setNotice(__("Activated the selected revision. Content, menus and saved options were retained."));
-      else setError(__("Activation was requested but server status could not be refreshed. The selected revision is retained."));
+      if (reloaded) setNotice(__("Activated the selected theme. Content, menus and saved options were retained."));
+      else setError(__("Activation was requested but server status could not be refreshed. The selected theme is retained."));
     } catch (cause) {
       const stale = cause instanceof ApiClientError && cause.status === 412;
       setError(stale
-        ? __("The theme changed in another tab (412). The selected revision is retained. Reload to see the latest version before retrying.")
-        : cause instanceof Error ? cause.message : __("Could not activate the revision."));
-      onErrorRef.current(cause, __("Could not activate the revision."));
+        ? __("The theme changed in another tab (412). The selected theme is retained. Reload to see the latest version before retrying.")
+        : cause instanceof Error ? cause.message : __("Could not activate the theme."));
+      onErrorRef.current(cause, __("Could not activate the theme."));
     } finally {
       setBusy(false);
     }
@@ -310,7 +310,6 @@ export const ThemesPanel: React.FC<Props> = ({
           <p className="text-xs text-zinc-600" data-testid="active-theme">
             {__("Active theme:")}{' '}
             <strong className="font-semibold text-zinc-900">{data.selection.source_format === 'v1' ? data.selection.theme_id : __("No theme")}</strong>{' '}
-            {__("· Selected version {{version}}", { version: data.selection.version })}
           </p>
         )}
       </div>
@@ -366,7 +365,7 @@ export const ThemesPanel: React.FC<Props> = ({
                           void refresh();
                         }}
                         onError={(cause) => {
-                          setError(cause instanceof Error ? cause.message : __("Could not delete the theme revision."));
+                          setError(cause instanceof Error ? cause.message : __("Could not delete the theme."));
                         }}
                       />
                     </li>

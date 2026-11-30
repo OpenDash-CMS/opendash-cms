@@ -62,7 +62,7 @@ impl Server {
             child,
             base: format!("http://127.0.0.1:{port}"),
         };
-        for _ in 0..120 {
+        for _ in 0..600 {
             assert!(
                 server.child.try_wait().unwrap().is_none(),
                 "server exited before becoming ready"

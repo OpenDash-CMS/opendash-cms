@@ -1,3 +1,4 @@
+use crate::current_packages as current;
 use std::{
     collections::BTreeMap,
     fs,
@@ -336,6 +337,7 @@ async fn m6_s08_t01_plugin_zip_e2e_content_builder_egress_disable_restart_and_sn
         install_suite.text().await
     );
 
+    current::enable(&client, &base_url, &admin_cookie, &admin_csrf, "e2e-suite").await;
     // 3. Verify CPT + fields, Declarative UI schema, and host_call + scoped egress action as Editor
     let (editor_cookie, editor_csrf) =
         login_user(&client, &base_url, "editor1", "EditorPassword123!").await;
@@ -422,6 +424,7 @@ async fn m6_s08_t01_plugin_zip_e2e_content_builder_egress_disable_restart_and_sn
         .await
         .unwrap();
     assert_eq!(install_veto.status().as_u16(), 201);
+    current::enable(&client, &base_url, &admin_cookie, &admin_csrf, "veto-guard").await;
 
     // Attempt entry create -> vetoed (422)
     let vetoed_entry = client

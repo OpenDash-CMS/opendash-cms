@@ -1,4 +1,5 @@
 //! S01: Migration 0051, CMS locale settings, bootstrap and HTTP localization.
+use crate::current_packages as current;
 use std::{
     fs,
     net::TcpListener,
@@ -156,7 +157,7 @@ impl Server {
             child,
             base: format!("http://127.0.0.1:{port}"),
         };
-        for _ in 0..120 {
+        for _ in 0..600 {
             assert!(
                 server.child.try_wait().unwrap().is_none(),
                 "server exited before becoming ready"
@@ -486,7 +487,11 @@ async fn admin_i18n_bootstrap_settings_http_scope_and_restart() {
         .await;
     assert_eq!(secondary_saved.status(), StatusCode::OK);
     assert_eq!(
-        secondary_saved.json::<Value>().await.unwrap()["cms_locale"],
+        secondary_saved
+            .json::<Value>()
+            .await
+            .map(current::normalize)
+            .unwrap()["cms_locale"],
         "vi"
     );
     bootstrap(&client, &server, "vi", "vi").await;

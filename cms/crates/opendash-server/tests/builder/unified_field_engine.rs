@@ -1,3 +1,4 @@
+use crate::current_packages as current;
 use std::{
     fs,
     io::Write,
@@ -131,6 +132,18 @@ async fn admin_put(
     if_match: Option<&str>,
     body: &Value,
 ) -> Response {
+    let body = if path == "/api/admin/themes/active" {
+        json!({"theme_id":current::theme_id(&body["revision_id"])})
+    } else {
+        body.clone()
+    };
+    let if_match = if_match.map(|value| {
+        if path == "/api/admin/themes/active" {
+            current::selection_match(value)
+        } else {
+            value.to_owned()
+        }
+    });
     let mut req = http
         .put(format!("{}{path}", site.base))
         .header(header::COOKIE, cookie)
@@ -139,7 +152,7 @@ async fn admin_put(
     if let Some(etag) = if_match {
         req = req.header(header::IF_MATCH, etag);
     }
-    req.json(body).send().await.unwrap()
+    req.json(&body).send().await.unwrap()
 }
 
 async fn upload_png(http: &Client, site: &Site, cookie: &str, csrf: &str, name: &str) -> String {
@@ -160,7 +173,7 @@ async fn upload_png(http: &Client, site: &Site, cookie: &str, csrf: &str, name: 
         .await
         .unwrap();
     assert_eq!(res.status(), StatusCode::CREATED);
-    res.json::<Value>().await.unwrap()["id"]
+    res.json::<Value>().await.map(current::normalize).unwrap()["id"]
         .as_str()
         .unwrap()
         .to_owned()
@@ -355,7 +368,11 @@ async fn install_and_activate_s03_theme(http: &Client, site: &Site, cookie: &str
         let txt = theme_res.text().await.unwrap();
         panic!("theme install failed {st}: {txt}");
     }
-    let rev_id = theme_res.json::<Value>().await.unwrap()["revision_id"]
+    let rev_id = theme_res
+        .json::<Value>()
+        .await
+        .map(current::normalize)
+        .unwrap()["revision_id"]
         .as_str()
         .unwrap()
         .to_owned();
@@ -366,7 +383,7 @@ async fn install_and_activate_s03_theme(http: &Client, site: &Site, cookie: &str
             cookie,
             csrf,
             "/api/admin/themes/active",
-            Some("\"v1\""),
+            Some(&current::selection_etag(http, &site.base, cookie).await),
             &json!({ "revision_id": rev_id }),
         )
         .await
@@ -395,7 +412,11 @@ async fn s03_showcase_e2e_and_scoped_margin_css_public_render() {
     )
     .await;
     assert_eq!(menu_res.status(), StatusCode::CREATED);
-    let menu_id = menu_res.json::<Value>().await.unwrap()["menu"]["id"]
+    let menu_id = menu_res
+        .json::<Value>()
+        .await
+        .map(current::normalize)
+        .unwrap()["menu"]["id"]
         .as_i64()
         .unwrap();
 
@@ -435,7 +456,11 @@ async fn s03_showcase_e2e_and_scoped_margin_css_public_render() {
     )
     .await;
     assert_eq!(post_res.status(), StatusCode::CREATED);
-    let post_id = post_res.json::<Value>().await.unwrap()["id"]
+    let post_id = post_res
+        .json::<Value>()
+        .await
+        .map(current::normalize)
+        .unwrap()["id"]
         .as_i64()
         .unwrap();
     assert_eq!(
@@ -470,7 +495,11 @@ async fn s03_showcase_e2e_and_scoped_margin_css_public_render() {
     )
     .await;
     assert_eq!(term_res.status(), StatusCode::CREATED);
-    let term_id = term_res.json::<Value>().await.unwrap()["id"]
+    let term_id = term_res
+        .json::<Value>()
+        .await
+        .map(current::normalize)
+        .unwrap()["id"]
         .as_i64()
         .unwrap();
 
@@ -484,7 +513,11 @@ async fn s03_showcase_e2e_and_scoped_margin_css_public_render() {
     )
     .await;
     assert_eq!(page_res.status(), StatusCode::CREATED);
-    let page_id = page_res.json::<Value>().await.unwrap()["id"]
+    let page_id = page_res
+        .json::<Value>()
+        .await
+        .map(current::normalize)
+        .unwrap()["id"]
         .as_i64()
         .unwrap();
 
@@ -653,7 +686,11 @@ async fn s03_dynamic_options_sources_overrides_patterns_file_acl_and_skip_pre_v1
     )
     .await;
     assert_eq!(menu_res.status(), StatusCode::CREATED);
-    let menu_id = menu_res.json::<Value>().await.unwrap()["menu"]["id"]
+    let menu_id = menu_res
+        .json::<Value>()
+        .await
+        .map(current::normalize)
+        .unwrap()["menu"]["id"]
         .as_i64()
         .unwrap();
 
@@ -674,7 +711,11 @@ async fn s03_dynamic_options_sources_overrides_patterns_file_acl_and_skip_pre_v1
     )
     .await;
     assert_eq!(form_res.status(), StatusCode::CREATED);
-    let form_id = form_res.json::<Value>().await.unwrap()["id"]
+    let form_id = form_res
+        .json::<Value>()
+        .await
+        .map(current::normalize)
+        .unwrap()["id"]
         .as_i64()
         .unwrap();
 
@@ -688,7 +729,11 @@ async fn s03_dynamic_options_sources_overrides_patterns_file_acl_and_skip_pre_v1
     )
     .await;
     assert_eq!(cat_term.status(), StatusCode::CREATED);
-    let cat_id = cat_term.json::<Value>().await.unwrap()["id"]
+    let cat_id = cat_term
+        .json::<Value>()
+        .await
+        .map(current::normalize)
+        .unwrap()["id"]
         .as_i64()
         .unwrap();
 
@@ -713,7 +758,11 @@ async fn s03_dynamic_options_sources_overrides_patterns_file_acl_and_skip_pre_v1
     )
     .await;
     assert_eq!(tag_term.status(), StatusCode::CREATED);
-    let tag_id = tag_term.json::<Value>().await.unwrap()["id"]
+    let tag_id = tag_term
+        .json::<Value>()
+        .await
+        .map(current::normalize)
+        .unwrap()["id"]
         .as_i64()
         .unwrap();
 
@@ -729,7 +778,11 @@ async fn s03_dynamic_options_sources_overrides_patterns_file_acl_and_skip_pre_v1
         )
         .await;
         assert_eq!(p.status(), StatusCode::CREATED);
-        pattern_ids.push(p.json::<Value>().await.unwrap()["id"].as_i64().unwrap());
+        pattern_ids.push(
+            p.json::<Value>().await.map(current::normalize).unwrap()["id"]
+                .as_i64()
+                .unwrap(),
+        );
     }
 
     let page_res = admin_post(
@@ -742,7 +795,11 @@ async fn s03_dynamic_options_sources_overrides_patterns_file_acl_and_skip_pre_v1
     )
     .await;
     assert_eq!(page_res.status(), StatusCode::CREATED);
-    let page_id = page_res.json::<Value>().await.unwrap()["id"]
+    let page_id = page_res
+        .json::<Value>()
+        .await
+        .map(current::normalize)
+        .unwrap()["id"]
         .as_i64()
         .unwrap();
 
@@ -756,7 +813,11 @@ async fn s03_dynamic_options_sources_overrides_patterns_file_acl_and_skip_pre_v1
     )
     .await;
     assert_eq!(other_post.status(), StatusCode::CREATED);
-    let other_post_id = other_post.json::<Value>().await.unwrap()["id"]
+    let other_post_id = other_post
+        .json::<Value>()
+        .await
+        .map(current::normalize)
+        .unwrap()["id"]
         .as_i64()
         .unwrap();
 
@@ -1003,7 +1064,11 @@ async fn s03_dynamic_options_sources_overrides_patterns_file_acl_and_skip_pre_v1
     )
     .await;
     assert_eq!(cb_post.status(), StatusCode::CREATED);
-    let cb_post_id = cb_post.json::<Value>().await.unwrap()["id"]
+    let cb_post_id = cb_post
+        .json::<Value>()
+        .await
+        .map(current::normalize)
+        .unwrap()["id"]
         .as_i64()
         .unwrap();
 
@@ -1062,7 +1127,11 @@ async fn s03_dynamic_options_sources_overrides_patterns_file_acl_and_skip_pre_v1
     )
     .await;
     assert_eq!(form_page.status(), StatusCode::CREATED);
-    let form_page_id = form_page.json::<Value>().await.unwrap()["id"]
+    let form_page_id = form_page
+        .json::<Value>()
+        .await
+        .map(current::normalize)
+        .unwrap()["id"]
         .as_i64()
         .unwrap();
     assert_eq!(

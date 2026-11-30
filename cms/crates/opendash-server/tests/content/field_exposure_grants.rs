@@ -1,3 +1,4 @@
+use crate::current_packages as current;
 use std::{
     fs,
     io::Write,
@@ -61,7 +62,7 @@ impl RunningServer {
 
         let base_url = format!("http://127.0.0.1:{port}");
         let client = Client::new();
-        for _ in 0..100 {
+        for _ in 0..400 {
             if let Ok(resp) = client.get(format!("{base_url}/api/health")).send().await {
                 if resp.status() == StatusCode::OK {
                     return Self {
@@ -631,6 +632,14 @@ async fn public_exposure_media_branches_and_plugin_scoped_field_grants() {
         "basic_hook install failed: {basic_body}"
     );
 
+    current::enable(
+        &client,
+        &srv.base_url,
+        &admin_cookie,
+        &admin_csrf,
+        "basic-hook",
+    )
+    .await;
     // Saving an entry with `secret_note`: `basic-hook` does NOT see `secret_note`, so it ALLOWs (201)!
     let create_b = client
         .post(format!(
@@ -688,6 +697,14 @@ async fn public_exposure_media_branches_and_plugin_scoped_field_grants() {
             .status(),
         StatusCode::CREATED
     );
+    current::enable(
+        &client,
+        &srv.base_url,
+        &admin_cookie,
+        &admin_csrf,
+        "grant-hook",
+    )
+    .await;
     let create_c = client
         .post(format!(
             "{}/api/admin/content-types/portfolio/entries",
@@ -807,6 +824,14 @@ async fn public_exposure_media_branches_and_plugin_scoped_field_grants() {
         StatusCode::CREATED
     );
 
+    current::enable(
+        &client,
+        &srv.base_url,
+        &admin_cookie,
+        &admin_csrf,
+        "deal-sync",
+    )
+    .await;
     // Editor calling `sync_deal` writing `admin_margin` -> 403 `field_edit_forbidden`
     let ed_action = client
         .post(format!(

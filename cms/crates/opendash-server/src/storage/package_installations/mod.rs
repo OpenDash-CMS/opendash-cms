@@ -70,6 +70,11 @@ pub async fn save_in_tx(
             .bind(&draft.package_id)
             .fetch_optional(&mut *conn)
             .await?;
+    if previous.as_ref().is_some_and(|p| {
+        p.availability != "removed" && p.folder_slug.as_deref() != Some(draft.folder_slug.as_str())
+    }) {
+        return Err(ApiError::conflict("Package folder identity changed"));
+    }
     let current = previous.as_ref().map_or(0, |p| p.install_generation);
     if expected.unwrap_or(0) != current {
         return Err(ApiError::precondition_failed("Package generation changed"));

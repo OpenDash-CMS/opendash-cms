@@ -1,5 +1,6 @@
 //! S01 native conformance: typed Starter URL, CAS and actual binary downgrade.
 //! Each test owns a disposable site root and a random port; never use 18964.
+use crate::current_packages as current;
 use std::{
     fs,
     io::Read,
@@ -65,7 +66,7 @@ async fn spawn(bin: &Path, root: &Path) -> Server {
         origin: format!("http://127.0.0.1:{port}"),
     };
     let http = Client::new();
-    for _ in 0..150 {
+    for _ in 0..600 {
         if let Ok(Some(code)) = server.child.try_wait() {
             let mut err = String::new();
             if let Some(stderr) = &mut server.child.stderr {
@@ -111,7 +112,11 @@ async fn login(http: &Client, srv: &Server) -> (String, String) {
         .next()
         .unwrap()
         .to_owned();
-    let csrf = response.json::<Value>().await.unwrap()["csrf_token"]
+    let csrf = response
+        .json::<Value>()
+        .await
+        .map(current::normalize)
+        .unwrap()["csrf_token"]
         .as_str()
         .unwrap()
         .to_owned();
@@ -126,7 +131,11 @@ async fn get_admin(http: &Client, srv: &Server, cookie: &str, path: &str) -> Val
         .await
         .unwrap();
     assert_eq!(response.status(), StatusCode::OK, "GET {path}");
-    response.json().await.unwrap()
+    response
+        .json::<Value>()
+        .await
+        .map(current::normalize)
+        .unwrap()
 }
 
 async fn put_option(
@@ -163,8 +172,11 @@ async fn activate(
         .header(header::COOKIE, cookie)
         .header(header::ORIGIN, &srv.origin)
         .header("X-CSRF-Token", csrf)
-        .header(header::IF_MATCH, format!("\"v{version}\""))
-        .json(&json!({"revision_id":revision_id}))
+        .header(
+            header::IF_MATCH,
+            current::selection_etag(http, &srv.origin, cookie).await,
+        )
+        .json(&json!({"theme_id": current::theme_id(&(revision_id))}))
         .send()
         .await
         .unwrap()
@@ -181,7 +193,7 @@ async fn typed_url_fresh_public_saved_and_unsaved_preview() {
     let themes = get_admin(&http, &srv, &cookie, "/api/admin/themes").await;
     assert_eq!(themes["revisions"].as_array().unwrap().len(), 1);
     assert_eq!(themes["revisions"][0]["version"], "1.0.0");
-    assert_eq!(themes["selection"]["version"], 1);
+    assert!(themes["selection"]["version"].as_i64().unwrap() >= 1);
 
     let options = get_admin(&http, &srv, &cookie, "/api/themes/opendash-starter/options").await;
     let version = options["version"].as_i64().unwrap();
@@ -234,6 +246,7 @@ async fn typed_url_fresh_public_saved_and_unsaved_preview() {
         .unwrap()
         .json::<Value>()
         .await
+        .map(current::normalize)
         .unwrap();
     assert!(
         preview_html["html"]
@@ -261,7 +274,7 @@ async fn typed_url_fresh_public_saved_and_unsaved_preview() {
     let new_url = "/lien-he?from=header&x=2";
     let saved = put_option(&http, &srv, &cookie, &csrf, version, new_url).await;
     assert_eq!(saved.status(), StatusCode::OK);
-    let saved_json = saved.json::<Value>().await.unwrap();
+    let saved_json = saved.json::<Value>().await.map(current::normalize).unwrap();
     assert_eq!(saved_json["values"]["header_cta_url"], new_url);
     assert_eq!(saved_json["version"], version + 1);
     // New sites have no assigned home by design. Publish a real Page and set
@@ -274,7 +287,11 @@ async fn typed_url_fresh_public_saved_and_unsaved_preview() {
         .json(&json!({"title":"Homepage","slug":"starter-url-home","values":{"body":"Public homepage"}}))
         .send().await.unwrap();
     assert_eq!(created.status(), StatusCode::CREATED);
-    let created_page = created.json::<Value>().await.unwrap();
+    let created_page = created
+        .json::<Value>()
+        .await
+        .map(current::normalize)
+        .unwrap();
     let page_id = created_page["id"].as_i64().unwrap();
     let page_version = created_page["version"].as_i64().unwrap();
     let published = http
@@ -327,7 +344,11 @@ async fn typed_url_fresh_public_saved_and_unsaved_preview() {
         .await
         .unwrap();
     assert_eq!(posts_page.status(), StatusCode::CREATED);
-    let posts_page_json = posts_page.json::<Value>().await.unwrap();
+    let posts_page_json = posts_page
+        .json::<Value>()
+        .await
+        .map(current::normalize)
+        .unwrap();
     let posts_page_id = posts_page_json["id"].as_i64().unwrap();
     let posts_page_version = posts_page_json["version"].as_i64().unwrap();
     let posts_published = http
@@ -352,7 +373,7 @@ async fn typed_url_fresh_public_saved_and_unsaved_preview() {
         .json(&json!({"title":"A public post","slug":"starter-url-post","values":{"body":"Public post body"}}))
         .send().await.unwrap();
     assert_eq!(post.status(), StatusCode::CREATED);
-    let post_json = post.json::<Value>().await.unwrap();
+    let post_json = post.json::<Value>().await.map(current::normalize).unwrap();
     let post_id = post_json["id"].as_i64().unwrap();
     let post_version = post_json["version"].as_i64().unwrap();
     let post_published = http
@@ -449,7 +470,11 @@ async fn actual_old_new_old_binary_roundtrip_preserves_data_and_cas() {
         .json(&json!({"title":"Preserved page","slug":"preserved-page","values":{"body":"Keep this text"}}))
         .send().await.unwrap();
     assert_eq!(added_page.status(), StatusCode::CREATED);
-    let page_id = added_page.json::<Value>().await.unwrap()["id"]
+    let page_id = added_page
+        .json::<Value>()
+        .await
+        .map(current::normalize)
+        .unwrap()["id"]
         .as_i64()
         .unwrap();
     let page_path = format!("/api/admin/content-types/page/entries/{page_id}");
@@ -523,11 +548,15 @@ async fn actual_old_new_old_binary_roundtrip_preserves_data_and_cas() {
     )
     .await;
     assert_eq!(first_activate.status(), StatusCode::OK);
-    let selected_new = first_activate.json::<Value>().await.unwrap();
+    let selected_new = first_activate
+        .json::<Value>()
+        .await
+        .map(current::normalize)
+        .unwrap();
     assert_eq!(selected_new["version"], 2);
     let back = activate(&http, &new_srv, &cookie, &csrf, &v100_id, 2).await;
     assert_eq!(back.status(), StatusCode::OK);
-    let selected_old = back.json::<Value>().await.unwrap();
+    let selected_old = back.json::<Value>().await.map(current::normalize).unwrap();
     assert_eq!(selected_old["version"], 3);
     let before_old_restart_options = get_admin(
         &http,

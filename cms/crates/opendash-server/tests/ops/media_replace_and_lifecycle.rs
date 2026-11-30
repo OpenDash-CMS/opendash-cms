@@ -105,6 +105,28 @@ impl Drop for TempSite {
     }
 }
 
+async fn media_paths(root: &Path, id: &str) -> (String, Option<String>, Vec<String>) {
+    let pool = SqlitePool::connect_with(
+        SqliteConnectOptions::new().filename(root.join("database/opendash.sqlite")),
+    )
+    .await
+    .unwrap();
+    let (original, thumbnail): (String, Option<String>) = sqlx::query_as(
+        "SELECT original_relative_path,thumbnail_relative_path FROM media_assets WHERE id=?",
+    )
+    .bind(id)
+    .fetch_one(&pool)
+    .await
+    .unwrap();
+    let variants = sqlx::query_scalar("SELECT relative_path FROM media_variants WHERE media_id=?")
+        .bind(id)
+        .fetch_all(&pool)
+        .await
+        .unwrap();
+    pool.close().await;
+    (original, thumbnail, variants)
+}
+
 fn noisy_image(w: u32, h: u32, fmt: ImageFormat, seed: u64) -> Vec<u8> {
     let mut rgb = RgbImage::new(w, h);
     let mut st = 0x9e37_79b9_7f4a_7c15u64 ^ seed;
@@ -460,26 +482,21 @@ async fn replace_media_rbac_cas_kind_image_and_video_preserve_id() {
     assert_eq!(det["generation"], 2);
     assert_eq!(det["variants_ready_version"], 2);
 
-    let shard = &img_id[..2];
-    assert!(
-        srv.root
-            .join(format!("uploads/media/{shard}/{img_id}.webp"))
-            .is_file()
-    );
+    let (original, thumbnail, variants) = media_paths(&srv.root, &img_id).await;
+    assert!(original.ends_with(".webp") && !original.starts_with("media/"));
+    assert!(srv.root.join("uploads").join(&original).is_file());
     assert!(
         !srv.root
-            .join(format!("uploads/media/{shard}/{img_id}.png"))
+            .join("uploads")
+            .join(original.trim_end_matches(".webp").to_owned() + ".png")
             .exists()
     );
+    assert!(thumbnail.is_some());
+    assert!(!variants.is_empty());
     assert!(
-        srv.root
-            .join(format!("uploads/variants/{shard}/{img_id}/v2"))
-            .is_dir()
-    );
-    assert!(
-        !srv.root
-            .join(format!("uploads/variants/{shard}/{img_id}/v1"))
-            .exists()
+        variants
+            .iter()
+            .all(|p| !p.starts_with("variants/") && srv.root.join("uploads").join(p).is_file())
     );
 
     // Valid MP4 -> MP4 replace updates ETag + If-Range
@@ -567,6 +584,8 @@ async fn replace_crash_recovery_reconcile_200_plus_backup_restore_and_regenerate
     assert_eq!(pin.status(), StatusCode::OK);
 
     // 1. Delete removes uploads/variants/{shard}/{id}
+    let (deleted_original, deleted_thumb, deleted_variants) =
+        media_paths(&srv.root, &m_del_id).await;
     let del_res = client
         .delete(format!("{}/api/admin/media/{m_del_id}", srv.base_url))
         .header(header::COOKIE, &a_cookie)
@@ -576,11 +595,12 @@ async fn replace_crash_recovery_reconcile_200_plus_backup_restore_and_regenerate
         .await
         .unwrap();
     assert_eq!(del_res.status(), StatusCode::OK);
-    assert!(
-        !srv.root
-            .join(format!("uploads/variants/{}/{m_del_id}", &m_del_id[..2]))
-            .exists()
-    );
+    for path in std::iter::once(deleted_original)
+        .chain(deleted_thumb)
+        .chain(deleted_variants)
+    {
+        assert!(!srv.root.join("uploads").join(path).exists());
+    }
 
     // 2. Simulate crash in 'promoting_new', seed >200 quarantine dirs + active replace quarantine + aged variant orphan
     srv.stop();
@@ -592,36 +612,27 @@ async fn replace_crash_recovery_reconcile_200_plus_backup_restore_and_regenerate
     let crash_job = format!("{:064x}", 0x9999u64);
     let q_crash = srv.root.join("uploads/.quarantine").join(&crash_job);
     fs::create_dir_all(&q_crash).unwrap();
-    let cs = &m_crash_id[..2];
+    let (crash_original, crash_thumb, _) = media_paths(&srv.root, &m_crash_id).await;
+    let crash_new = crash_original.trim_end_matches(".png").to_owned() + ".webp";
+    let crash_variant = crash_original.trim_end_matches(".png").to_owned() + "-medium.webp";
     fs::rename(
-        srv.root
-            .join(format!("uploads/media/{cs}/{m_crash_id}.png")),
+        srv.root.join("uploads").join(&crash_original),
         q_crash.join(format!("{m_crash_id}.png")),
     )
     .unwrap();
     fs::rename(
-        srv.root
-            .join(format!("uploads/media/{cs}/{m_crash_id}.thumb.png")),
+        srv.root.join("uploads").join(crash_thumb.as_ref().unwrap()),
         q_crash.join(format!("{m_crash_id}.thumb.png")),
     )
     .unwrap();
     fs::write(
-        srv.root
-            .join(format!("uploads/media/{cs}/{m_crash_id}.webp")),
+        srv.root.join("uploads").join(&crash_new),
         noisy_image(820, 420, ImageFormat::WebP, 99),
     )
     .unwrap();
-    fs::create_dir_all(
-        srv.root
-            .join(format!("uploads/variants/{cs}/{m_crash_id}/v2")),
-    )
-    .unwrap();
-    fs::write(
-        srv.root
-            .join(format!("uploads/variants/{cs}/{m_crash_id}/v2/medium.webp")),
-        b"partial",
-    )
-    .unwrap();
+    fs::write(srv.root.join("uploads").join(&crash_variant), b"partial").unwrap();
+    fs::write(q_crash.join("calendar-variants.json"), b"[]").unwrap();
+    let crash_variants=json!([{"spec":"medium","format":"webp","width":820,"height":420,"byte_size":7,"relative_path":crash_variant,"sha256":"0".repeat(64),"staged_rel_path":"medium.webp"}]).to_string();
     sqlx::query(
         "INSERT INTO media_replace_jobs (
             job_id, media_id, expected_generation, expected_version, new_version,
@@ -629,14 +640,15 @@ async fn replace_crash_recovery_reconcile_200_plus_backup_restore_and_regenerate
             new_extension, new_byte_size, new_width, new_height, new_thumb_width, new_thumb_height,
             new_variants_json, old_canonical_rel_path, old_thumb_rel_path,
             staging_rel_dir, quarantine_rel_dir, phase
-         ) VALUES (?, ?, 1, 1, 2, ?, ?, 'image', 'c.webp', 'image/webp', 'webp', 100, 820, 420, 320, 164, '[]', ?, ?, ?, ?, 'promoting_new')",
+         ) VALUES (?, ?, 1, 1, 2, ?, ?, 'image', 'c.webp', 'image/webp', 'webp', 100, 820, 420, 320, 164, ?, ?, ?, ?, ?, 'promoting_new')",
     )
     .bind(&crash_job)
     .bind(&m_crash_id)
     .bind(&m_crash_id)
     .bind(&m_crash_id)
-    .bind(format!("media/{cs}/{m_crash_id}.png"))
-    .bind(format!("media/{cs}/{m_crash_id}.thumb.png"))
+    .bind(&crash_variants)
+    .bind(&crash_original)
+    .bind(&crash_thumb)
     .bind(format!(".staging/replace-{crash_job}"))
     .bind(format!(".quarantine/{crash_job}"))
     .execute(&pool)
@@ -678,7 +690,8 @@ async fn replace_crash_recovery_reconcile_200_plus_backup_restore_and_regenerate
     // Corrupt m_fail disk file so batch regenerate advances cursor past failed_ids
     fs::write(
         srv.root
-            .join(format!("uploads/media/{}/{m_fail_id}.png", &m_fail_id[..2])),
+            .join("uploads")
+            .join(media_paths(&srv.root, &m_fail_id).await.0),
         b"corrupted-not-png",
     )
     .unwrap();
@@ -687,21 +700,9 @@ async fn replace_crash_recovery_reconcile_200_plus_backup_restore_and_regenerate
     // 3. Restart -> startup recovery rolls back crash_job before serving
     srv.restart().await;
     let (a_cookie, a_csrf) = login(&client, &srv.base_url, "admin", "AdminPassword123!").await;
-    assert!(
-        srv.root
-            .join(format!("uploads/media/{cs}/{m_crash_id}.png"))
-            .is_file()
-    );
-    assert!(
-        !srv.root
-            .join(format!("uploads/media/{cs}/{m_crash_id}.webp"))
-            .exists()
-    );
-    assert!(
-        !srv.root
-            .join(format!("uploads/variants/{cs}/{m_crash_id}/v2"))
-            .exists()
-    );
+    assert!(srv.root.join("uploads").join(&crash_original).is_file());
+    assert!(!srv.root.join("uploads").join(&crash_new).exists());
+    assert!(!srv.root.join("uploads").join(&crash_variant).exists());
 
     // 4. Reconcile plan/apply classifies Variant orphan and quarantines without breaking >200 jobs
     let plan: Value = client
@@ -886,7 +887,9 @@ async fn replace_crash_recovery_reconcile_200_plus_backup_restore_and_regenerate
             .unwrap()
             .read_to_string(&mut manifest_raw)
             .unwrap();
-        let manifest: BackupManifestV1 = serde_json::from_str(&manifest_raw).unwrap();
+        let manifest: BackupManifestV1 =
+            opendash_core::backup_manifest_v2::parse_backup_manifest(manifest_raw.as_bytes())
+                .unwrap();
         assert!(
             !manifest
                 .files
@@ -936,7 +939,7 @@ async fn replace_crash_recovery_reconcile_200_plus_backup_restore_and_regenerate
     .await
     .unwrap();
     let ready_count: i64 =
-        sqlx::query_scalar("SELECT COUNT(*) , original_relative_path, thumbnail_relative_path FROM media_assets WHERE variants_ready_version > 0")
+        sqlx::query_scalar("SELECT COUNT(*) FROM media_assets WHERE variants_ready_version > 0")
             .fetch_one(&rst_pool)
             .await
             .unwrap();

@@ -1,3 +1,4 @@
+use crate::current_packages as current;
 use std::{
     fs,
     io::Write,
@@ -206,7 +207,11 @@ async fn studio_s02_rbac_transient_preview_and_annotation_scoping() {
         .await
         .unwrap();
     assert_eq!(theme_res.status(), StatusCode::CREATED);
-    let revision_id = theme_res.json::<Value>().await.unwrap()["revision_id"]
+    let revision_id = theme_res
+        .json::<Value>()
+        .await
+        .map(current::normalize)
+        .unwrap()["revision_id"]
         .as_str()
         .unwrap()
         .to_owned();
@@ -216,8 +221,11 @@ async fn studio_s02_rbac_transient_preview_and_annotation_scoping() {
         .header(header::COOKIE, &admin_cookie)
         .header(header::ORIGIN, &site.base)
         .header("X-CSRF-Token", &admin_csrf)
-        .header(header::IF_MATCH, "\"v1\"")
-        .json(&json!({ "revision_id": revision_id }))
+        .header(
+            header::IF_MATCH,
+            current::selection_etag(&http, &site.base, &admin_cookie).await,
+        )
+        .json(&json!({ "theme_id": current::theme_id(&(revision_id))}))
         .send()
         .await
         .unwrap();
@@ -274,7 +282,11 @@ async fn studio_s02_rbac_transient_preview_and_annotation_scoping() {
         .await
         .unwrap();
     assert_eq!(media_res.status(), StatusCode::CREATED);
-    let media_id = media_res.json::<Value>().await.unwrap()["id"]
+    let media_id = media_res
+        .json::<Value>()
+        .await
+        .map(current::normalize)
+        .unwrap()["id"]
         .as_str()
         .unwrap()
         .to_owned();
@@ -403,7 +415,11 @@ async fn studio_s02_rbac_transient_preview_and_annotation_scoping() {
         .await
         .unwrap();
     assert_eq!(page_res.status(), StatusCode::CREATED);
-    let page_id = page_res.json::<Value>().await.unwrap()["id"]
+    let page_id = page_res
+        .json::<Value>()
+        .await
+        .map(current::normalize)
+        .unwrap()["id"]
         .as_i64()
         .unwrap();
 
@@ -435,7 +451,11 @@ async fn studio_s02_rbac_transient_preview_and_annotation_scoping() {
         .await
         .unwrap();
     assert_eq!(pat_create.status(), StatusCode::CREATED);
-    let pat_id = pat_create.json::<Value>().await.unwrap()["id"]
+    let pat_id = pat_create
+        .json::<Value>()
+        .await
+        .map(current::normalize)
+        .unwrap()["id"]
         .as_i64()
         .unwrap();
 
@@ -514,7 +534,11 @@ async fn studio_s02_rbac_transient_preview_and_annotation_scoping() {
         .await
         .unwrap();
     assert_eq!(mode2_prev.status(), StatusCode::OK);
-    let mode2_html = mode2_prev.json::<Value>().await.unwrap()["html"]
+    let mode2_html = mode2_prev
+        .json::<Value>()
+        .await
+        .map(current::normalize)
+        .unwrap()["html"]
         .as_str()
         .unwrap()
         .to_owned();
@@ -592,7 +616,11 @@ async fn studio_s02_rbac_transient_preview_and_annotation_scoping() {
         .await
         .unwrap();
     assert_eq!(mode1_annotated.status(), StatusCode::OK);
-    let mode1_html = mode1_annotated.json::<Value>().await.unwrap()["html"]
+    let mode1_html = mode1_annotated
+        .json::<Value>()
+        .await
+        .map(current::normalize)
+        .unwrap()["html"]
         .as_str()
         .unwrap()
         .to_owned();

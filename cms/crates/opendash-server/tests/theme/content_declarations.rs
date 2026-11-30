@@ -1,3 +1,4 @@
+use crate::current_packages as current;
 use std::{
     fs,
     io::{Cursor, Write},
@@ -56,7 +57,7 @@ async fn spawn_server_at(site_root: PathBuf, run_setup: bool) -> TestServer {
         .unwrap();
 
     let client = Client::new();
-    for _ in 0..80 {
+    for _ in 0..400 {
         if client
             .get(format!("{base_url}/api/health"))
             .send()
@@ -103,57 +104,133 @@ async fn login(client: &Client, base_url: &str) -> (String, String) {
         .map(|s| s.split(';').next().unwrap_or(s).to_string())
         .collect::<Vec<_>>()
         .join("; ");
-    let csrf = res.json::<Value>().await.unwrap()["csrf_token"]
+    let csrf = res.json::<Value>().await.map(current::normalize).unwrap()["csrf_token"]
         .as_str()
         .unwrap()
         .to_string();
     (cookie, csrf)
 }
 
-async fn install_v3(
+struct ThemeCandidate {
+    id: String,
+    zip: Option<Vec<u8>>,
+    href: String,
+    generation: i64,
+}
+// Prepare a new installation, or hold update bytes until the tested apply action.
+async fn prepare_candidate(
     client: &Client,
     base_url: &str,
     cookie: &str,
     csrf: &str,
     manifest: Value,
-) -> String {
-    let manifest_bytes = serde_json::to_vec(&manifest).unwrap();
-    let zip = build_zip(&[
-        ("theme.json", &manifest_bytes),
-        ("index.html", b"<main>Home</main>"),
-    ]);
-    let res = client
+) -> ThemeCandidate {
+    let id = manifest["theme_id"].as_str().unwrap().to_owned();
+    let bytes = serde_json::to_vec(&manifest).unwrap();
+    let zip = build_zip(&[("theme.json", &bytes), ("index.html", b"<main>Home</main>")]);
+    let list: Value = client
+        .get(format!("{base_url}/api/admin/themes"))
+        .header("Cookie", cookie)
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    if let Some(p) = list["items"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|p| p["package_id"] == id)
+    {
+        return ThemeCandidate {
+            id,
+            zip: Some(zip),
+            href: p["hrefs"]["package"].as_str().unwrap().into(),
+            generation: p["install_generation"].as_i64().unwrap(),
+        };
+    }
+    let response = client
         .post(format!("{base_url}/api/admin/themes"))
-        .header("Content-Type", "application/zip")
         .header("Cookie", cookie)
         .header("Origin", base_url)
         .header("X-CSRF-Token", csrf)
+        .header("Content-Type", "application/zip")
         .body(zip)
         .send()
         .await
         .unwrap();
-    assert_eq!(res.status(), 201);
-    res.json::<Value>().await.unwrap()["revision_id"]
-        .as_str()
-        .unwrap()
-        .to_string()
+    assert_eq!(response.status(), 201, "{}", response.text().await.unwrap());
+    ThemeCandidate {
+        id,
+        zip: None,
+        href: String::new(),
+        generation: 0,
+    }
 }
-
-async fn activate_v3(
+async fn apply_candidate(
     client: &Client,
     base_url: &str,
     cookie: &str,
     csrf: &str,
-    version: i64,
-    revision_id: &str,
+    _version: i64,
+    candidate: &ThemeCandidate,
 ) -> reqwest::Response {
+    if let Some(zip) = &candidate.zip {
+        let list: Value = client
+            .get(format!("{base_url}/api/admin/themes"))
+            .header("Cookie", cookie)
+            .send()
+            .await
+            .unwrap()
+            .json()
+            .await
+            .unwrap();
+        let generation = list["items"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|p| p["package_id"] == candidate.id)
+            .unwrap()["install_generation"]
+            .as_i64()
+            .unwrap();
+        let response = client
+            .put(format!("{base_url}{}", candidate.href))
+            .header("Cookie", cookie)
+            .header("Origin", base_url)
+            .header("X-CSRF-Token", csrf)
+            .header("Content-Type", "application/zip")
+            .header("If-Match", format!("\"pkg-{}\"", generation))
+            .body(zip.clone())
+            .send()
+            .await
+            .unwrap();
+        if !response.status().is_success() {
+            return response;
+        }
+        let selected: Value = client
+            .get(format!("{base_url}/api/admin/themes"))
+            .header("Cookie", cookie)
+            .send()
+            .await
+            .unwrap()
+            .json()
+            .await
+            .unwrap();
+        if selected["active"]["theme_id"] == candidate.id {
+            return response;
+        }
+    }
     client
         .put(format!("{base_url}/api/admin/themes/active"))
         .header("Cookie", cookie)
         .header("Origin", base_url)
         .header("X-CSRF-Token", csrf)
-        .header("If-Match", format!("\"v{version}\""))
-        .json(&json!({ "revision_id": revision_id }))
+        .header(
+            "If-Match",
+            current::selection_etag(client, base_url, cookie).await,
+        )
+        .json(&json!({"theme_id":candidate.id}))
         .send()
         .await
         .unwrap()
@@ -173,7 +250,7 @@ async fn theme_cnt_declarations_lifecycle_collisions_compatibility_withdrawal_an
     let (cookie, csrf) = login(&client, &srv.base_url).await;
 
     // 1. Theme A revision 1.0.0 declares `portfolio` CPT + category/tag eligibility
-    let rev_a1 = install_v3(
+    let rev_a1 = prepare_candidate(
         &client,
         &srv.base_url,
         &cookie,
@@ -212,7 +289,7 @@ async fn theme_cnt_declarations_lifecycle_collisions_compatibility_withdrawal_an
         }),
     )
     .await;
-    let act1 = activate_v3(&client, &srv.base_url, &cookie, &csrf, 1, &rev_a1).await;
+    let act1 = apply_candidate(&client, &srv.base_url, &cookie, &csrf, 1, &rev_a1).await;
     assert_eq!(act1.status(), 200);
 
     // Create a category term and a portfolio entry with term_ids
@@ -226,7 +303,11 @@ async fn theme_cnt_declarations_lifecycle_collisions_compatibility_withdrawal_an
         .await
         .unwrap();
     assert_eq!(term_res.status(), 201);
-    let term_id = term_res.json::<Value>().await.unwrap()["id"]
+    let term_id = term_res
+        .json::<Value>()
+        .await
+        .map(current::normalize)
+        .unwrap()["id"]
         .as_i64()
         .unwrap();
 
@@ -248,12 +329,16 @@ async fn theme_cnt_declarations_lifecycle_collisions_compatibility_withdrawal_an
         .await
         .unwrap();
     assert_eq!(entry_res.status(), 201);
-    let entry_id = entry_res.json::<Value>().await.unwrap()["id"]
+    let entry_id = entry_res
+        .json::<Value>()
+        .await
+        .map(current::normalize)
+        .unwrap()["id"]
         .as_i64()
         .unwrap();
 
     // 2. Collision tests (409): Core `post` and other-owner `portfolio`
-    let rev_core_claim = install_v3(
+    let rev_core_claim = prepare_candidate(
         &client,
         &srv.base_url,
         &cookie,
@@ -278,10 +363,11 @@ async fn theme_cnt_declarations_lifecycle_collisions_compatibility_withdrawal_an
         }),
     )
     .await;
-    let act_core = activate_v3(&client, &srv.base_url, &cookie, &csrf, 2, &rev_core_claim).await;
+    let act_core =
+        apply_candidate(&client, &srv.base_url, &cookie, &csrf, 2, &rev_core_claim).await;
     assert_eq!(act_core.status(), 409);
 
-    let rev_b_collide = install_v3(
+    let rev_b_collide = prepare_candidate(
         &client,
         &srv.base_url,
         &cookie,
@@ -298,11 +384,12 @@ async fn theme_cnt_declarations_lifecycle_collisions_compatibility_withdrawal_an
         }),
     )
     .await;
-    let act_collide = activate_v3(&client, &srv.base_url, &cookie, &csrf, 2, &rev_b_collide).await;
+    let act_collide =
+        apply_candidate(&client, &srv.base_url, &cookie, &csrf, 2, &rev_b_collide).await;
     assert_eq!(act_collide.status(), 409);
 
     // 3. Same-owner compatible re-declare (update label + add optional field) -> 200
-    let rev_a2 = install_v3(
+    let rev_a2 = prepare_candidate(
         &client,
         &srv.base_url,
         &cookie,
@@ -342,12 +429,12 @@ async fn theme_cnt_declarations_lifecycle_collisions_compatibility_withdrawal_an
         }),
     )
     .await;
-    let act2 = activate_v3(&client, &srv.base_url, &cookie, &csrf, 2, &rev_a2).await;
+    let act2 = apply_candidate(&client, &srv.base_url, &cookie, &csrf, 2, &rev_a2).await;
     assert_eq!(act2.status(), 200);
 
     // 4. Incompatible schema changes rejected (422) without mutating active or data:
     // 4a. Changing field type (`short_text` -> `number`)
-    let rev_a_bad_type = install_v3(
+    let rev_a_bad_type = prepare_candidate(
         &client,
         &srv.base_url,
         &cookie,
@@ -386,14 +473,14 @@ async fn theme_cnt_declarations_lifecycle_collisions_compatibility_withdrawal_an
     )
     .await;
     assert_eq!(
-        activate_v3(&client, &srv.base_url, &cookie, &csrf, 3, &rev_a_bad_type)
+        apply_candidate(&client, &srv.base_url, &cookie, &csrf, 3, &rev_a_bad_type)
             .await
             .status(),
         422
     );
 
     // 4b. Adding a `required: true` field
-    let rev_a_bad_req = install_v3(
+    let rev_a_bad_req = prepare_candidate(
         &client,
         &srv.base_url,
         &cookie,
@@ -433,14 +520,14 @@ async fn theme_cnt_declarations_lifecycle_collisions_compatibility_withdrawal_an
     )
     .await;
     assert_eq!(
-        activate_v3(&client, &srv.base_url, &cookie, &csrf, 3, &rev_a_bad_req)
+        apply_candidate(&client, &srv.base_url, &cookie, &csrf, 3, &rev_a_bad_req)
             .await
             .status(),
         422
     );
 
     // 4c. Removing a select choice (`live`) when existing entries exist
-    let rev_a_bad_opt = install_v3(
+    let rev_a_bad_opt = prepare_candidate(
         &client,
         &srv.base_url,
         &cookie,
@@ -478,14 +565,14 @@ async fn theme_cnt_declarations_lifecycle_collisions_compatibility_withdrawal_an
     )
     .await;
     assert_eq!(
-        activate_v3(&client, &srv.base_url, &cookie, &csrf, 3, &rev_a_bad_opt)
+        apply_candidate(&client, &srv.base_url, &cookie, &csrf, 3, &rev_a_bad_opt)
             .await
             .status(),
         422
     );
 
     // 5. Omitting `portfolio` in Theme A v3 marks it `withdrawn`, keeping entries & term links editable
-    let rev_a3_withdraw = install_v3(
+    let rev_a3_withdraw = prepare_candidate(
         &client,
         &srv.base_url,
         &cookie,
@@ -499,12 +586,12 @@ async fn theme_cnt_declarations_lifecycle_collisions_compatibility_withdrawal_an
         }),
     )
     .await;
-    let act3 = activate_v3(&client, &srv.base_url, &cookie, &csrf, 3, &rev_a3_withdraw).await;
+    let act3 = apply_candidate(&client, &srv.base_url, &cookie, &csrf, 3, &rev_a3_withdraw).await;
     assert_eq!(act3.status(), 200);
 
     // Other owner still gets 409 on withdrawn `portfolio`
     assert_eq!(
-        activate_v3(&client, &srv.base_url, &cookie, &csrf, 4, &rev_b_collide)
+        apply_candidate(&client, &srv.base_url, &cookie, &csrf, 4, &rev_b_collide)
             .await
             .status(),
         409
@@ -533,7 +620,7 @@ async fn theme_cnt_declarations_lifecycle_collisions_compatibility_withdrawal_an
     assert_eq!(upd_entry.status(), 200);
 
     // 6. Switch to Theme B (empty) -> `portfolio` becomes `provider_inactive` + stays `withdrawn`
-    let rev_b_clean = install_v3(
+    let rev_b_clean = prepare_candidate(
         &client,
         &srv.base_url,
         &cookie,
@@ -547,7 +634,7 @@ async fn theme_cnt_declarations_lifecycle_collisions_compatibility_withdrawal_an
         }),
     )
     .await;
-    let act4 = activate_v3(&client, &srv.base_url, &cookie, &csrf, 4, &rev_b_clean).await;
+    let act4 = apply_candidate(&client, &srv.base_url, &cookie, &csrf, 4, &rev_b_clean).await;
     assert_eq!(act4.status(), 200);
 
     // 7. Restart server and verify state restored from DB

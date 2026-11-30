@@ -1,6 +1,7 @@
 //! C4 #378: real Wasmi integration tests on isolated plugin-declared content.
 //! This is intentionally RED before C4 manifest support lands.
 
+use crate::current_packages as current;
 use reqwest::{Client, Response, StatusCode};
 use serde_json::{Value, json};
 use sqlx::sqlite::{SqliteConnectOptions, SqlitePoolOptions};
@@ -100,7 +101,7 @@ async fn expect_json(response: Response, status: StatusCode) -> Value {
     let actual = response.status();
     let body = response.text().await.unwrap();
     assert_eq!(actual, status, "response: {body}");
-    serde_json::from_str(&body).unwrap()
+    current::normalize(serde_json::from_str(&body).unwrap())
 }
 
 async fn auth(client: &Client, base: &str) -> (String, String) {
@@ -297,9 +298,35 @@ async fn install(
     manifest: Value,
     wasm: Vec<u8>,
 ) -> Value {
+    let id = manifest["id"].as_str().unwrap();
+    let packages: Value = client
+        .get(format!("{base}/api/admin/plugins"))
+        .header("Cookie", cookie)
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    let old = packages.as_array().unwrap().iter().find(|p| p["id"] == id);
+    let (request, expected) = if let Some(old) = old {
+        (
+            client
+                .put(format!("{base}/api/admin/plugins/{id}/package"))
+                .header(
+                    "If-Match",
+                    format!("\"pkg-{}\"", old["revision_generation"].as_i64().unwrap()),
+                ),
+            StatusCode::OK,
+        )
+    } else {
+        (
+            client.post(format!("{base}/api/admin/plugins")),
+            StatusCode::CREATED,
+        )
+    };
     expect_json(
-        client
-            .post(format!("{base}/api/admin/plugins"))
+        request
             .header("Cookie", cookie)
             .header("Origin", base)
             .header("x-csrf-token", csrf)
@@ -308,9 +335,28 @@ async fn install(
             .send()
             .await
             .unwrap(),
-        StatusCode::CREATED,
+        expected,
     )
-    .await
+    .await;
+    if old.is_none_or(|p| p["enabled"] != true) {
+        current::enable(client, base, cookie, csrf, id).await;
+    }
+    let packages: Value = client
+        .get(format!("{base}/api/admin/plugins"))
+        .header("Cookie", cookie)
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    packages
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|p| p["id"] == id)
+        .unwrap()
+        .clone()
 }
 
 async fn toggle(
@@ -820,7 +866,7 @@ async fn c4_wasmi_content_save_provider_generation_fence_and_cas() {
         &base,
         &cookie,
         &csrf,
-        writer_manifest("1.1.0", None),
+        writer_manifest("1.1.0", Some(&mock_origin)),
         wasm_host_calls(&[update(99)]),
     )
     .await;
@@ -841,7 +887,7 @@ async fn c4_wasmi_content_save_provider_generation_fence_and_cas() {
         &base,
         &cookie,
         &csrf,
-        writer_manifest("1.2.0", None),
+        writer_manifest("1.2.0", Some(&mock_origin)),
         wasm_host_calls(&[update(1)]),
     )
     .await;
@@ -1072,8 +1118,11 @@ async fn c4_theme_declarations_switch_preserves_terms_entries_and_rewrite() {
             .header("Cookie", cookie)
             .header("Origin", base)
             .header("X-CSRF-Token", csrf)
-            .header("If-Match", format!("\"v{current_version}\""))
-            .json(&json!({"revision_id":revision_id}))
+            .header(
+                "If-Match",
+                current::selection_match(&(format!("\"v{current_version}\""))),
+            )
+            .json(&json!({"theme_id": current::theme_id(&(revision_id))}))
             .send()
             .await
             .unwrap();
@@ -1868,6 +1917,7 @@ async fn c4_upgrade_0040_to_0041_keeps_published_routes_site_choices_and_history
     .unwrap();
     drop(db);
 
+    current::upgrade_content_only_fixture(&site.0).await;
     let port = vacant_port();
     let _server = serve(&site.0, port).await;
     let base = format!("http://127.0.0.1:{port}");

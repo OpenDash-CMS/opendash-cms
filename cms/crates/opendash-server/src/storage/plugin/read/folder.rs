@@ -121,8 +121,14 @@ pub async fn activate_folder_plugin(
         .map_err(|e| e.1.to_string())?
     {
         let result: crate::error::ApiResult<i64> = async {
+            let registration = crate::package_fs::gate().write().await;
             let pkg = read_folder_plugin_package(plugins_root, slug)
                 .map_err(crate::error::ApiError::bad_request)?;
+            crate::package_fs::require_no_pending_transaction(
+                plugins_root,
+                "plugin",
+                &pkg.manifest.id,
+            )?;
             let files = crate::package_fs::read_files(&plugins_root.join(slug))?;
             let draft =
                 crate::storage::package_installations::plugin_draft(&pkg, slug, "folder", &files)?;
@@ -136,8 +142,9 @@ pub async fn activate_folder_plugin(
                 &crate::auth::generate_random_token(),
             )
             .await?;
+            drop(registration);
             if enable {
-                super::set_plugin_enabled_cas(db_pool, &pkg.manifest.id, true, None)
+                super::set_plugin_enabled_cas(db_pool, &pkg.manifest.id, true, None, plugins_root)
                     .await
                     .map_err(|e| crate::error::ApiError::conflict(e.to_string()))?;
             }

@@ -394,3 +394,30 @@ fn document_normalizer_gates_picture_source_and_admin_media_preview_urls() {
         "unexpected_void_close_tag"
     );
 }
+
+#[test]
+fn current_package_stylesheet_survives_document_normalization_without_query_bypasses() {
+    let key = opendash_core::package_storage::id_key("editorial");
+    let digest = "a".repeat(64);
+    let url = format!("/theme/package/{key}/assets/style.css?v={digest}");
+    let html = format!("<header><link rel=\"stylesheet\" href=\"{url}\"></header>");
+    let parts = normalize_public_document(&html).unwrap();
+    assert_eq!(parts.authorized_styles.len(), 1);
+    assert!(parts.authorized_styles[0].contains(&url));
+    for bad in [
+        format!("{url}&extra=1"),
+        format!("{url}#fragment"),
+        url.replace(".css?", ".js?"),
+        url.replace(&digest, "short"),
+        format!("//evil.example/style.css?v={digest}"),
+    ] {
+        let html = format!("<link rel=\"stylesheet\" href=\"{bad}\">");
+        assert!(
+            normalize_public_document(&html)
+                .unwrap()
+                .authorized_styles
+                .is_empty(),
+            "{bad}"
+        );
+    }
+}

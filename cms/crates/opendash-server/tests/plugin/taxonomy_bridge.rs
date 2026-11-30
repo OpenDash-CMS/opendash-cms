@@ -1,3 +1,4 @@
+use crate::current_packages as current;
 use std::{
     fs,
     io::Write,
@@ -240,6 +241,7 @@ async fn m6_s02_t02_plugin_taxonomy_eligibility_and_draft_isolation() {
         .await
         .unwrap();
     assert_eq!(r_install.status(), 201);
+    current::enable(&client, &base_url, &cookie, &csrf, "directory").await;
 
     let elig_rows: Vec<Value> = client
         .get(format!("{base_url}/api/admin/taxonomy/eligibility/listing"))
@@ -347,7 +349,7 @@ async fn m6_s02_t02_plugin_taxonomy_eligibility_and_draft_isolation() {
         .header("Cookie", &cookie)
         .header("Origin", &base_url)
         .header("x-csrf-token", &csrf)
-        .header("if-match", "1")
+        .header("if-match", "2")
         .send()
         .await
         .unwrap();
@@ -469,8 +471,26 @@ async fn m6_s02_t02_plugin_taxonomy_eligibility_and_draft_isolation() {
         }
     })
     .to_string();
+    let packages: Value = client
+        .get(format!("{base_url}/api/admin/plugins"))
+        .header("Cookie", &cookie)
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    let generation = packages
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|p| p["id"] == "directory")
+        .unwrap()["revision_generation"]
+        .as_i64()
+        .unwrap();
     let r_up = client
-        .post(format!("{base_url}/api/admin/plugins"))
+        .put(format!("{base_url}/api/admin/plugins/directory/package"))
+        .header("if-match", format!("\"pkg-{generation}\""))
         .header("Cookie", &cookie)
         .header("Origin", &base_url)
         .header("content-type", "application/zip")
@@ -479,8 +499,22 @@ async fn m6_s02_t02_plugin_taxonomy_eligibility_and_draft_isolation() {
         .send()
         .await
         .unwrap();
-    assert_eq!(r_up.status(), 201);
-    let cas_after_up = r_up.json::<Value>().await.unwrap()["cas_version"]
+    assert_eq!(r_up.status(), 200);
+    let packages: Value = client
+        .get(format!("{base_url}/api/admin/plugins"))
+        .header("Cookie", &cookie)
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    let cas_after_up = packages
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|p| p["id"] == "directory")
+        .unwrap()["cas_version"]
         .as_i64()
         .unwrap();
 

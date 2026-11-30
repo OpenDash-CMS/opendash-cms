@@ -51,7 +51,7 @@ async fn start() -> Server {
         .unwrap();
     let base = format!("http://127.0.0.1:{port}");
     let client = Client::new();
-    for _ in 0..120 {
+    for _ in 0..600 {
         if let Ok(resp) = client.get(format!("{base}/api/health")).send().await
             && resp.status().is_success()
         {

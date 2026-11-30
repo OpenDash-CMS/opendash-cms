@@ -384,9 +384,14 @@ impl PluginManager {
         id: &str,
         expected_cas_version: Option<i64>,
     ) -> Result<i64, plugin_storage::PluginStorageError> {
-        let cas =
-            plugin_storage::set_plugin_enabled_cas(&self.db_pool, id, false, expected_cas_version)
-                .await?;
+        let cas = plugin_storage::set_plugin_enabled_cas(
+            &self.db_pool,
+            id,
+            false,
+            expected_cas_version,
+            &self.plugins_root,
+        )
+        .await?;
         self.invalidate_cache().await;
         Ok(cas)
     }
@@ -398,9 +403,14 @@ impl PluginManager {
         id: &str,
         expected_cas_version: Option<i64>,
     ) -> Result<i64, plugin_storage::PluginStorageError> {
-        let cas =
-            plugin_storage::set_plugin_enabled_cas(&self.db_pool, id, true, expected_cas_version)
-                .await?;
+        let cas = plugin_storage::set_plugin_enabled_cas(
+            &self.db_pool,
+            id,
+            true,
+            expected_cas_version,
+            &self.plugins_root,
+        )
+        .await?;
         self.invalidate_cache().await;
         Ok(cas)
     }

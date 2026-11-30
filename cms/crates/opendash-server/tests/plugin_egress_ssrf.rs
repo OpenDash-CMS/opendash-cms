@@ -1,3 +1,5 @@
+#[path = "support/current_packages.rs"]
+mod current_packages;
 #[path = "../src/plugin/egress.rs"]
 mod egress;
 

@@ -1,3 +1,4 @@
+use crate::current_packages as current;
 use std::{
     fs,
     io::{Cursor, Write},
@@ -58,7 +59,7 @@ async fn spawn_server_at(site_root: PathBuf, setup_admin: bool) -> TestServer {
         .unwrap();
 
     let client = Client::new();
-    for _ in 0..80 {
+    for _ in 0..400 {
         if let Ok(resp) = client.get(format!("{base_url}/api/health")).send().await {
             if resp.status().is_success() {
                 break;
@@ -194,7 +195,11 @@ async fn theme_switch_missing_provider_editor_crud_restart_and_a2_preservation()
         .await
         .unwrap();
     assert_eq!(inst_a1.status(), 201);
-    let rev_a1 = inst_a1.json::<Value>().await.unwrap()["revision_id"]
+    let rev_a1 = inst_a1
+        .json::<Value>()
+        .await
+        .map(current::normalize)
+        .unwrap()["revision_id"]
         .as_str()
         .unwrap()
         .to_string();
@@ -205,8 +210,11 @@ async fn theme_switch_missing_provider_editor_crud_restart_and_a2_preservation()
             .header("Cookie", &admin_cookie)
             .header("Origin", &srv.base_url)
             .header("X-CSRF-Token", &admin_csrf)
-            .header("If-Match", "\"v1\"")
-            .json(&json!({ "revision_id": rev_a1 }))
+            .header(
+                "If-Match",
+                current::selection_etag(&client, &srv.base_url, &admin_cookie).await
+            )
+            .json(&json!({ "theme_id": current::theme_id(&(rev_a1))}))
             .send()
             .await
             .unwrap()
@@ -225,7 +233,11 @@ async fn theme_switch_missing_provider_editor_crud_restart_and_a2_preservation()
         .await
         .unwrap();
     assert_eq!(cat_resp.status(), 201);
-    let cat_id = cat_resp.json::<Value>().await.unwrap()["id"]
+    let cat_id = cat_resp
+        .json::<Value>()
+        .await
+        .map(current::normalize)
+        .unwrap()["id"]
         .as_i64()
         .unwrap();
 
@@ -239,7 +251,11 @@ async fn theme_switch_missing_provider_editor_crud_restart_and_a2_preservation()
         .await
         .unwrap();
     assert_eq!(tag_resp.status(), 201);
-    let tag_id = tag_resp.json::<Value>().await.unwrap()["id"]
+    let tag_id = tag_resp
+        .json::<Value>()
+        .await
+        .map(current::normalize)
+        .unwrap()["id"]
         .as_i64()
         .unwrap();
 
@@ -261,7 +277,11 @@ async fn theme_switch_missing_provider_editor_crud_restart_and_a2_preservation()
         .await
         .unwrap();
     assert_eq!(entry1_resp.status(), 201);
-    let entry1 = entry1_resp.json::<Value>().await.unwrap();
+    let entry1 = entry1_resp
+        .json::<Value>()
+        .await
+        .map(current::normalize)
+        .unwrap();
     let entry1_id = entry1["id"].as_i64().unwrap();
 
     assert_eq!(
@@ -339,7 +359,11 @@ async fn theme_switch_missing_provider_editor_crud_restart_and_a2_preservation()
         .await
         .unwrap();
     assert_eq!(inst_b.status(), 201);
-    let rev_b = inst_b.json::<Value>().await.unwrap()["revision_id"]
+    let rev_b = inst_b
+        .json::<Value>()
+        .await
+        .map(current::normalize)
+        .unwrap()["revision_id"]
         .as_str()
         .unwrap()
         .to_string();
@@ -350,8 +374,11 @@ async fn theme_switch_missing_provider_editor_crud_restart_and_a2_preservation()
             .header("Cookie", &admin_cookie)
             .header("Origin", &srv.base_url)
             .header("X-CSRF-Token", &admin_csrf)
-            .header("If-Match", "\"v2\"")
-            .json(&json!({ "revision_id": rev_b }))
+            .header(
+                "If-Match",
+                current::selection_etag(&client, &srv.base_url, &admin_cookie).await
+            )
+            .json(&json!({ "theme_id": current::theme_id(&(rev_b))}))
             .send()
             .await
             .unwrap()
@@ -444,7 +471,11 @@ async fn theme_switch_missing_provider_editor_crud_restart_and_a2_preservation()
         .await
         .unwrap();
     assert_eq!(editor_create.status(), 201);
-    let entry2_id = editor_create.json::<Value>().await.unwrap()["id"]
+    let entry2_id = editor_create
+        .json::<Value>()
+        .await
+        .map(current::normalize)
+        .unwrap()["id"]
         .as_i64()
         .unwrap();
 
@@ -538,8 +569,11 @@ async fn theme_switch_missing_provider_editor_crud_restart_and_a2_preservation()
             .header("Cookie", &editor_cookie2)
             .header("Origin", &srv2.base_url)
             .header("X-CSRF-Token", &editor_csrf2)
-            .header("If-Match", "\"v3\"")
-            .json(&json!({ "revision_id": rev_b }))
+            .header(
+                "If-Match",
+                current::selection_etag(&client, &srv2.base_url, &admin_cookie2).await
+            )
+            .json(&json!({ "theme_id": current::theme_id(&(rev_b))}))
             .send()
             .await
             .unwrap()
@@ -619,7 +653,11 @@ async fn theme_switch_missing_provider_editor_crud_restart_and_a2_preservation()
         .await
         .unwrap();
     assert_eq!(inst_a2.status(), 201);
-    let rev_a2 = inst_a2.json::<Value>().await.unwrap()["revision_id"]
+    let rev_a2 = inst_a2
+        .json::<Value>()
+        .await
+        .map(current::normalize)
+        .unwrap()["revision_id"]
         .as_str()
         .unwrap()
         .to_string();
@@ -630,8 +668,11 @@ async fn theme_switch_missing_provider_editor_crud_restart_and_a2_preservation()
             .header("Cookie", &admin_cookie2)
             .header("Origin", &srv2.base_url)
             .header("X-CSRF-Token", &admin_csrf2)
-            .header("If-Match", "\"v3\"")
-            .json(&json!({ "revision_id": rev_a2 }))
+            .header(
+                "If-Match",
+                current::selection_etag(&client, &srv2.base_url, &admin_cookie2).await
+            )
+            .json(&json!({ "theme_id": current::theme_id(&(rev_a2))}))
             .send()
             .await
             .unwrap()

@@ -554,16 +554,33 @@ async fn responsive_variants_srcset_head_304_and_acl() {
 
     // 1600w JPEG: medium + large + no thumbnail.{jpg,png} on disk
     let lg_id = large_jpg["id"].as_str().unwrap();
-    let var_dir = srv
-        .site_root
-        .join("uploads/variants")
-        .join(&lg_id[..2])
-        .join(lg_id)
-        .join("v1");
-    assert!(!var_dir.join("thumbnail.jpg").exists());
-    assert!(!var_dir.join("thumbnail.png").exists());
-    assert!(var_dir.join("medium.jpg").is_file());
-    assert!(var_dir.join("large.jpg").is_file());
+    let db = SqlitePool::connect_with(
+        sqlx::sqlite::SqliteConnectOptions::new()
+            .filename(srv.site_root.join("database/opendash.sqlite")),
+    )
+    .await
+    .unwrap();
+    let paths: Vec<(String, String, String)> =
+        sqlx::query_as("SELECT spec,format,relative_path FROM media_variants WHERE media_id=?")
+            .bind(lg_id)
+            .fetch_all(&db)
+            .await
+            .unwrap();
+    db.close().await;
+    for spec in ["medium", "large"] {
+        let (_, _, path) = paths
+            .iter()
+            .find(|(s, f, _)| s == spec && f == "jpeg")
+            .unwrap();
+        assert!(
+            !path.starts_with("variants/") && srv.site_root.join("uploads").join(path).is_file()
+        );
+    }
+    assert!(
+        !paths
+            .iter()
+            .any(|(s, f, _)| s == "thumbnail" && matches!(f.as_str(), "jpeg" | "png"))
+    );
 
     // 1600w WebP source: medium.webp + large.webp, fallback_srcset is null, no full.webp
     let wp_id = large_webp["id"].as_str().unwrap();

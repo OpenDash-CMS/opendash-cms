@@ -1,3 +1,4 @@
+use crate::current_packages as current;
 use std::{
     fs,
     io::Write,
@@ -295,6 +296,14 @@ async fn m6_s03_t02_host_actions_rbac_fencing_and_leases() {
         .await
         .unwrap();
     assert_eq!(r.status(), 201);
+    current::enable(
+        &client,
+        &base_url,
+        &admin_cookie,
+        &admin_csrf,
+        "unknown-op-plugin",
+    )
+    .await;
 
     let act_unknown = client
         .post(format!(
@@ -336,6 +345,14 @@ async fn m6_s03_t02_host_actions_rbac_fencing_and_leases() {
         .await
         .unwrap();
     assert_eq!(r.status(), 201);
+    current::enable(
+        &client,
+        &base_url,
+        &admin_cookie,
+        &admin_csrf,
+        "loopback-admin",
+    )
+    .await;
     let act_loop = client
         .post(format!(
             "{base_url}/api/admin/plugins/loopback-admin/actions/call-admin"
@@ -400,6 +417,7 @@ async fn m6_s03_t02_host_actions_rbac_fencing_and_leases() {
         .await
         .unwrap();
     assert_eq!(r.status(), 201);
+    current::enable(&client, &base_url, &admin_cookie, &admin_csrf, "mixed-rt").await;
     let act_mix = client
         .post(format!(
             "{base_url}/api/admin/plugins/mixed-rt/actions/save-post"
@@ -443,6 +461,14 @@ async fn m6_s03_t02_host_actions_rbac_fencing_and_leases() {
         .await
         .unwrap();
     assert_eq!(r.status(), 201);
+    current::enable(
+        &client,
+        &base_url,
+        &admin_cookie,
+        &admin_csrf,
+        "content-action-plugin",
+    )
+    .await;
 
     // Editor cannot invoke admin-only-save -> 403
     let editor_denied = client
@@ -535,6 +561,14 @@ async fn m6_s03_t02_host_actions_rbac_fencing_and_leases() {
         .await
         .unwrap();
     assert_eq!(r.status(), 201);
+    current::enable(
+        &client,
+        &base_url,
+        &admin_cookie,
+        &admin_csrf,
+        "slow-fenced-plugin",
+    )
+    .await;
 
     let client_bg = client.clone();
     let url_bg = format!("{base_url}/api/admin/plugins/slow-fenced-plugin/actions/sync-kv");
@@ -586,11 +620,14 @@ async fn m6_s03_t02_host_actions_rbac_fencing_and_leases() {
         .header("Cookie", &admin_cookie)
         .header("Origin", &base_url)
         .header("x-csrf-token", &admin_csrf)
-        .header("if-match", "1")
+        .header("if-match", "2")
         .send()
         .await
         .unwrap();
     assert_eq!(dis.status(), 200);
+    let disabled_cas = dis.json::<Value>().await.unwrap()["cas_version"]
+        .as_i64()
+        .unwrap();
 
     let _ = tx_pause.send(());
     let inflight_resp = inflight.await.unwrap();
@@ -621,7 +658,7 @@ async fn m6_s03_t02_host_actions_rbac_fencing_and_leases() {
         .header("Cookie", &admin_cookie)
         .header("Origin", &base_url)
         .header("x-csrf-token", &admin_csrf)
-        .header("if-match", "2")
+        .header("if-match", disabled_cas.to_string())
         .send()
         .await
         .unwrap();

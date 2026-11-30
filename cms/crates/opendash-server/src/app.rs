@@ -492,6 +492,7 @@ pub fn build_router_with_telemetry(
         )
         .route("/api/admin/themes/package/{key}",put(crate::routes::themes::package_lifecycle::update_theme).delete(crate::routes::themes::package_lifecycle::delete_theme).layer(DefaultBodyLimit::max(V2_MAX_ZIP_BYTES)))
         .route("/api/admin/themes/package/{key}/unregister",post(crate::routes::themes::package_lifecycle::unregister_theme))
+        .route("/api/admin/plugins/{id}/unregister",post(crate::routes::themes::package_lifecycle::unregister_plugin))
         .route("/api/admin/plugins/{id}/package",put(crate::routes::themes::package_lifecycle::update_plugin).layer(DefaultBodyLimit::max(MAX_PLUGIN_ZIP_BYTES)))
         .route("/api/admin/themes/{theme_id}/revisions/{revision_id}", axum::routing::delete(crate::routes::themes::theme_revision_delete))
         .route("/api/admin/themes/active/layouts", get(crate::routes::themes::active_layouts))

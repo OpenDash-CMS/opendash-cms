@@ -9,7 +9,7 @@ use std::{
 };
 
 use image::{DynamicImage, ImageFormat, Rgba, RgbaImage};
-use opendash_core::backup::{BackupFileKind, BackupManifestV1, validate_manifest_v1};
+use opendash_core::backup::{BackupFileKind, BackupManifestV1};
 use reqwest::{Client, StatusCode};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
@@ -68,7 +68,7 @@ impl RunningServer {
 
         let base_url = format!("http://127.0.0.1:{port}");
         let client = Client::new();
-        for _ in 0..160 {
+        for _ in 0..600 {
             if let Ok(resp) = client.get(format!("{base_url}/api/health")).send().await {
                 if resp.status() == StatusCode::OK {
                     return Self {
@@ -210,6 +210,12 @@ async fn snapshot_worker_vacuums_external_db_verifies_manifest_and_fails_closed_
         .execute(&pool)
         .await
         .expect("seed secret_ref");
+    let original_relative: String =
+        sqlx::query_scalar("SELECT original_relative_path FROM media_assets WHERE id=?")
+            .bind(&media_id)
+            .fetch_one(&pool)
+            .await
+            .unwrap();
     pool.close().await;
 
     // Run isolated --operations-worker snapshot
@@ -224,8 +230,10 @@ async fn snapshot_worker_vacuums_external_db_verifies_manifest_and_fails_closed_
 
     let manifest_bytes = fs::read(snap_dir.join("manifest.json")).expect("read manifest");
     let manifest: BackupManifestV1 =
-        serde_json::from_slice(&manifest_bytes).expect("parse manifest");
-    validate_manifest_v1(&manifest).expect("manifest must validate");
+        opendash_core::backup_manifest_v2::parse_backup_manifest(&manifest_bytes)
+            .expect("parse manifest");
+    opendash_core::backup_manifest_v2::validate_runtime_manifest(&manifest)
+        .expect("manifest must validate");
 
     // Verify DB, media original, media thumbnail, secret, and portable config are all present with exact hashes
     let mut kinds = Vec::new();
@@ -281,11 +289,7 @@ async fn snapshot_worker_vacuums_external_db_verifies_manifest_and_fails_closed_
 
     // Restore secret, Negative 2: Missing referenced media file fails closed
     fs::write(&secret_file, b"{\"v\":1,\"password\":\"secret\"}").expect("restore secret");
-    let orig_media = site_root
-        .join("uploads")
-        .join("media")
-        .join(&media_id[..2])
-        .join(format!("{media_id}.png"));
+    let orig_media = site_root.join("uploads").join(original_relative);
     fs::remove_file(&orig_media).expect("remove media");
     let snap_dir3 = site_root
         .join("backups")

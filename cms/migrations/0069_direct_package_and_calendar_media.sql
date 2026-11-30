@@ -52,7 +52,7 @@ CREATE VIEW runtime_plugin_revisions AS
  SELECT r.id,r.plugin_id,r.version,r.revision_digest,r.manifest_schema,r.manifest_json,r.created_at,r.blocks_json,r.provenance_json FROM plugin_revisions r WHERE (SELECT format FROM site_storage_layout WHERE id=1)=1
  UNION ALL
  SELECT p.install_generation AS id,p.package_id AS plugin_id,p.display_version AS version,
- p.content_digest AS revision_digest,COALESCE(json_extract(p.manifest_json,'$.manifest_schema'),1) AS manifest_schema,p.manifest_json,p.created_at,p.blocks_json,
+ p.content_digest AS revision_digest,COALESCE(json_extract(p.manifest_json,'$.manifest_schema'),1) AS manifest_schema,json_remove(p.manifest_json,'$.admin_extensions') AS manifest_json,p.created_at,p.blocks_json,
  json_object('source','folder','folder_slug',p.folder_slug) AS provenance_json
  FROM installed_packages p WHERE kind='plugin' AND availability!='removed'
  AND (SELECT format FROM site_storage_layout WHERE id=1)=2;

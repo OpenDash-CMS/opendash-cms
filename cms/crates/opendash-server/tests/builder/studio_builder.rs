@@ -1,3 +1,4 @@
+use crate::current_packages as current;
 use std::{
     fs,
     io::Write,
@@ -145,7 +146,7 @@ async fn upload_png(
         .await
         .unwrap();
     assert_eq!(res.status(), StatusCode::CREATED);
-    res.json::<Value>().await.unwrap()["id"]
+    res.json::<Value>().await.map(current::normalize).unwrap()["id"]
         .as_str()
         .unwrap()
         .to_owned()
@@ -541,6 +542,7 @@ async fn studio_s04_plugin_writer_ref_sync_and_one_hop_pattern_acl() {
         .await
         .unwrap();
     assert_eq!(inst.status(), StatusCode::CREATED);
+    current::enable(&http, &site.base, &cookie, &csrf, "studio-s04-writer").await;
     let run = http
         .post(format!(
             "{}/api/admin/plugins/studio-s04-writer/actions/save_block_page",
@@ -642,6 +644,7 @@ async fn studio_s04_plugin_writer_ref_sync_and_one_hop_pattern_acl() {
         .unwrap()
         .json::<Value>()
         .await
+        .map(current::normalize)
         .unwrap();
     let host_id = host_page["entry"]["id"].as_i64().unwrap();
     let host_v = host_page["entry"]["version"].as_i64().unwrap();
@@ -679,7 +682,11 @@ async fn studio_s04_plugin_writer_ref_sync_and_one_hop_pattern_acl() {
         .await
         .unwrap();
     assert_eq!(host_save.status(), StatusCode::OK);
-    let host_v2 = host_save.json::<Value>().await.unwrap()["version"]
+    let host_v2 = host_save
+        .json::<Value>()
+        .await
+        .map(current::normalize)
+        .unwrap()["version"]
         .as_i64()
         .unwrap();
 
@@ -769,7 +776,7 @@ async fn studio_s04_rbac_xss_and_preview_csp_hardening() {
         .await
         .unwrap();
     assert_eq!(inst.status(), StatusCode::CREATED);
-    let rev_id = inst.json::<Value>().await.unwrap()["revision_id"]
+    let rev_id = inst.json::<Value>().await.map(current::normalize).unwrap()["revision_id"]
         .as_str()
         .unwrap()
         .to_owned();
@@ -779,8 +786,9 @@ async fn studio_s04_rbac_xss_and_preview_csp_hardening() {
         .send()
         .await
         .unwrap()
-        .json()
+        .json::<Value>()
         .await
+        .map(current::normalize)
         .unwrap();
     let tv = tlist["version"].as_i64().unwrap();
     let act = http
@@ -788,8 +796,11 @@ async fn studio_s04_rbac_xss_and_preview_csp_hardening() {
         .header(header::COOKIE, &admin_cookie)
         .header(header::ORIGIN, &site.base)
         .header("X-CSRF-Token", &admin_csrf)
-        .header(header::IF_MATCH, format!("\"v{tv}\""))
-        .json(&json!({ "revision_id": rev_id }))
+        .header(
+            header::IF_MATCH,
+            current::selection_match(&(format!("\"v{tv}\""))),
+        )
+        .json(&json!({ "theme_id": current::theme_id(&(rev_id))}))
         .send()
         .await
         .unwrap();
@@ -966,7 +977,11 @@ async fn studio_s04_rbac_xss_and_preview_csp_hardening() {
         .unwrap()
         .to_owned();
     assert!(m2_csp.contains("script-src 'self' 'unsafe-inline'"));
-    let m2_html = m2_prev.json::<Value>().await.unwrap()["html"]
+    let m2_html = m2_prev
+        .json::<Value>()
+        .await
+        .map(current::normalize)
+        .unwrap()["html"]
         .as_str()
         .unwrap()
         .to_owned();
@@ -1017,7 +1032,11 @@ async fn studio_s04_rbac_xss_and_preview_csp_hardening() {
         .unwrap()
         .to_owned();
     assert!(m1_csp.contains("script-src 'self' 'unsafe-inline'"));
-    let m1_html = m1_prev.json::<Value>().await.unwrap()["html"]
+    let m1_html = m1_prev
+        .json::<Value>()
+        .await
+        .map(current::normalize)
+        .unwrap()["html"]
         .as_str()
         .unwrap()
         .to_owned();

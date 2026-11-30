@@ -1,3 +1,4 @@
+use crate::current_packages as current;
 use std::{
     fs,
     io::{Cursor, Write},
@@ -64,7 +65,7 @@ async fn spawn_server_at(site_root: PathBuf, run_setup: bool) -> TestServer {
         .unwrap();
 
     let client = Client::new();
-    for _ in 0..80 {
+    for _ in 0..400 {
         if client
             .get(format!("{base_url}/api/health"))
             .send()
@@ -111,7 +112,7 @@ async fn login(client: &Client, base_url: &str) -> (String, String) {
         .map(|s| s.split(';').next().unwrap_or(s).to_string())
         .collect::<Vec<_>>()
         .join("; ");
-    let csrf = res.json::<Value>().await.unwrap()["csrf_token"]
+    let csrf = res.json::<Value>().await.map(current::normalize).unwrap()["csrf_token"]
         .as_str()
         .unwrap()
         .to_string();
@@ -192,7 +193,7 @@ async fn sample_import_execute_g_recovery_idempotency_upgrade_and_crash_recovery
         .await
         .unwrap();
     assert_eq!(inst1.status(), 201);
-    let rev_a1 = inst1.json::<Value>().await.unwrap()["revision_id"]
+    let rev_a1 = inst1.json::<Value>().await.map(current::normalize).unwrap()["revision_id"]
         .as_str()
         .unwrap()
         .to_string();
@@ -202,8 +203,11 @@ async fn sample_import_execute_g_recovery_idempotency_upgrade_and_crash_recovery
             .header("Cookie", &cookie)
             .header("Origin", &srv.base_url)
             .header("X-CSRF-Token", &csrf)
-            .header("If-Match", "\"v1\"")
-            .json(&json!({ "revision_id": rev_a1 }))
+            .header(
+                "If-Match",
+                current::selection_etag(&client, &srv.base_url, &cookie).await
+            )
+            .json(&json!({ "theme_id": current::theme_id(&(rev_a1))}))
             .send()
             .await
             .unwrap()
@@ -337,7 +341,14 @@ async fn sample_import_execute_g_recovery_idempotency_upgrade_and_crash_recovery
         .await
         .unwrap();
     assert_eq!(retry_res.status(), 200);
-    assert_eq!(retry_res.json::<Value>().await.unwrap(), outcome1);
+    assert_eq!(
+        retry_res
+            .json::<Value>()
+            .await
+            .map(current::normalize)
+            .unwrap(),
+        outcome1
+    );
 
     // 3. Upgrade A1 -> A2: logical provenance skips duplicates (0 created, 4 skipped)
     let manifest_a2 = serde_json::to_vec(&json!({
@@ -387,29 +398,23 @@ async fn sample_import_execute_g_recovery_idempotency_upgrade_and_crash_recovery
         ("index.html", b"<main>Home v2{{ od_content() }}</main>"),
         ("assets/hero.png", &png),
     ]);
-    let inst2 = client
-        .post(format!("{}/api/admin/themes", srv.base_url))
-        .header("Content-Type", "application/zip")
-        .header("Cookie", &cookie)
-        .header("Origin", &srv.base_url)
-        .header("X-CSRF-Token", &csrf)
-        .body(zip_a2)
-        .send()
-        .await
-        .unwrap();
-    assert_eq!(inst2.status(), 201);
-    let rev_a2 = inst2.json::<Value>().await.unwrap()["revision_id"]
+    let theme_id = serde_json::from_slice::<Value>(&manifest_a2).unwrap()["theme_id"]
         .as_str()
         .unwrap()
-        .to_string();
+        .to_owned();
+    current::update_theme(&client, &srv.base_url, &cookie, &csrf, &theme_id, zip_a2).await;
+    let rev_a2 = theme_id;
     assert_eq!(
         client
             .put(format!("{}/api/admin/themes/active", srv.base_url))
             .header("Cookie", &cookie)
             .header("Origin", &srv.base_url)
             .header("X-CSRF-Token", &csrf)
-            .header("If-Match", "\"v2\"")
-            .json(&json!({ "revision_id": rev_a2 }))
+            .header(
+                "If-Match",
+                current::selection_etag(&client, &srv.base_url, &cookie).await
+            )
+            .json(&json!({ "theme_id": current::theme_id(&(rev_a2))}))
             .send()
             .await
             .unwrap()

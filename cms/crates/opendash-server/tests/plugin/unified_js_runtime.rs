@@ -8,6 +8,7 @@
 //! - Monotonic theme fencing (`A -> B -> A` cleanup & `selection_version`)
 //! - Safe Mode blocks JS/Wasm execution while `PUT /api/admin/themes/active` succeeds
 
+use crate::current_packages as current;
 use std::{
     fs,
     io::Write,
@@ -416,6 +417,7 @@ async fn s01_unified_js_runtime_theme_and_plugin_e2e_isolation_seo_limits_and_sa
         "install JS plugin failed: {text}"
     );
 
+    current::enable(&client, &base_url, &cookie, &csrf, "shared-id").await;
     // 2. Install & Activate Theme v3 with SAME ID ("shared-id") and NO explicit permissions
     let theme_a_manifest = json!({
         "manifest_version": 1,
@@ -522,8 +524,11 @@ async fn s01_unified_js_runtime_theme_and_plugin_e2e_isolation_seo_limits_and_sa
         .header("Cookie", &cookie)
         .header("Origin", &base_url)
         .header("X-CSRF-Token", &csrf)
-        .header("If-Match", &etag)
-        .json(&json!({ "revision_id": theme_a_rev }))
+        .header(
+            "If-Match",
+            current::selection_etag(&client, &base_url, &cookie).await,
+        )
+        .json(&json!({ "theme_id": current::theme_id(&(theme_a_rev))}))
         .send()
         .await
         .unwrap();
@@ -745,6 +750,7 @@ async fn s01_unified_js_runtime_theme_and_plugin_e2e_isolation_seo_limits_and_sa
             .await
             .unwrap();
         assert_eq!(r.status(), StatusCode::CREATED, "install {pid} failed");
+        current::enable(&client, &base_url, &cookie, &csrf, pid).await;
 
         let started = Instant::now();
         let run_resp = client
@@ -815,7 +821,11 @@ async fn s01_unified_js_runtime_theme_and_plugin_e2e_isolation_seo_limits_and_sa
         .await
         .unwrap();
     assert_eq!(install_b.status(), StatusCode::CREATED);
-    let theme_b_rev = install_b.json::<Value>().await.unwrap()["revision_id"]
+    let theme_b_rev = install_b
+        .json::<Value>()
+        .await
+        .map(current::normalize)
+        .unwrap()["revision_id"]
         .as_str()
         .unwrap()
         .to_owned();
@@ -831,8 +841,11 @@ async fn s01_unified_js_runtime_theme_and_plugin_e2e_isolation_seo_limits_and_sa
         .header("Cookie", &cookie)
         .header("Origin", &base_url)
         .header("X-CSRF-Token", &csrf)
-        .header("If-Match", &etag_after_a)
-        .json(&json!({ "revision_id": theme_b_rev }))
+        .header(
+            "If-Match",
+            current::selection_etag(&client, &base_url, &cookie).await,
+        )
+        .json(&json!({ "theme_id": current::theme_id(&(theme_b_rev))}))
         .send()
         .await
         .unwrap();
@@ -885,8 +898,11 @@ async fn s01_unified_js_runtime_theme_and_plugin_e2e_isolation_seo_limits_and_sa
         .header("Cookie", &cookie)
         .header("Origin", &base_url)
         .header("X-CSRF-Token", &csrf)
-        .header("If-Match", &etag_after_b)
-        .json(&json!({ "revision_id": theme_a_rev }))
+        .header(
+            "If-Match",
+            current::selection_etag(&client, &base_url, &cookie).await,
+        )
+        .json(&json!({ "theme_id": current::theme_id(&(theme_a_rev))}))
         .send()
         .await
         .unwrap();
@@ -973,8 +989,11 @@ async fn s01_unified_js_runtime_theme_and_plugin_e2e_isolation_seo_limits_and_sa
         .header("Cookie", &safe_cookie)
         .header("Origin", &safe_base)
         .header("X-CSRF-Token", &safe_csrf)
-        .header("If-Match", &etag_after_a2)
-        .json(&json!({ "revision_id": theme_b_rev }))
+        .header(
+            "If-Match",
+            current::selection_etag(&client, &safe_base, &safe_cookie).await,
+        )
+        .json(&json!({ "theme_id": current::theme_id(&(theme_b_rev))}))
         .send()
         .await
         .unwrap();
