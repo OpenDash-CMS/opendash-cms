@@ -93,7 +93,7 @@ def run(binary, artifacts):
                 expect(page.get_by_text('Theme installed, but activation failed. The installed version is retained; retry activation or choose it from Installed themes.', exact=True)).to_be_visible()
                 assert any(item['version'] == '1.0.2' for item in api_json(ctx, 'GET', base, '/api/admin/themes')['revisions'])
                 page.unroute('**/api/admin/themes/active')
-                checks['install_success_activation_failure_is_visible'] = 'PASS' 
+                checks['install_success_activation_failure_is_visible'] = 'PASS'
 
                 page.goto(base + "/admin/#/patterns/new")
                 page.get_by_role("textbox", name="Pattern title", exact=True).fill("Studio quick pattern")
@@ -135,7 +135,7 @@ def run(binary, artifacts):
                 checks["block_runtime_rebind"] = "PASS"
                 page.locator('button[role="treeitem"][data-node-id="studio-section"]').dblclick()
                 page.get_by_text('Block attributes & visibility', exact=True).click()
-                page.get_by_role('textbox', name='Custom label', exact=True).fill('Updated section')
+                page.get_by_role('textbox', name='HTML anchor ID', exact=True).fill('studio-updated')
                 expect(frame.locator("body")).to_contain_text("Long preview line 99")
                 assert frame.evaluate("window.__studioIdentity") == "same-window"
                 assert page.evaluate("window.__studioFrame===document.querySelector('iframe#canvas')")
@@ -177,7 +177,7 @@ def run(binary, artifacts):
                 mode1_frame = page.locator('iframe#canvas').element_handle().content_frame()
                 mode1_frame.locator('a[href="/"]').first.click()
                 expect(page).to_have_url(__import__('re').compile(r'studio/templates/index'))
-                checks['mode1_browse_stays_in_studio'] = 'PASS' 
+                checks['mode1_browse_stays_in_studio'] = 'PASS'
                 assert not errors, errors
                 checks["zero_javascript_page_errors"] = "PASS"
                 page.screenshot(path=str(artifacts / "studio-desktop.png"))

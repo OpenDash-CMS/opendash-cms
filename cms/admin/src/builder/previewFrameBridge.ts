@@ -174,7 +174,7 @@ export const BRIDGE_SCRIPT = [
   'var remove=!editing&&(e.key==="Delete"||e.key==="Backspace");',
   'if(save||duplicate||remove){e.preventDefault();window.parent.postMessage({type:"od-studio-shortcut",nonce:nonce,action:save?"save":duplicate?"duplicate":"delete"},"*");}',
   '},true);',
-  'var st=null;', 
+  'var st=null;',
   'window.addEventListener("scroll",function(){',
   'if(st)clearTimeout(st);',
   'st=setTimeout(function(){',

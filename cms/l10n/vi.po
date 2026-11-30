@@ -22701,3 +22701,9 @@ msgstr "Tải lên gói giao diện ZIP. Nội dung website và các tùy chọn
 
 msgid "Your customized layouts replace the theme defaults. Reset a layout to return to the theme design without changing other layouts."
 msgstr "Bố cục tùy chỉnh thay thế bố cục mặc định của giao diện. Đặt lại một bố cục để trở về thiết kế giao diện mà không đổi các bố cục khác."
+
+msgid "This preview uses the original layout from the active theme."
+msgstr "Bản xem trước này sử dụng bố cục gốc của giao diện đang dùng."
+
+msgid "Theme layout"
+msgstr "Bố cục giao diện"

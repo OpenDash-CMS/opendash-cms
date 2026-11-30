@@ -41,4 +41,4 @@ Lưu các ghi chú nghiên cứu đang mở, tài liệu vận hành CoS còn d�
 
 - [Admin UX Gói 2 Drift Report (2026-11-30)](2026-11-30-admin-editor-dashboard-media-ux-drift-report.md) — đối chiếu phạm vi thiết kế đã duyệt sau các sửa lỗi review.
 
-- [Studio, Themes & Patterns UX Gói 3 Drift Report (2026-11-30)](2026-11-30-studio-themes-patterns-ux-polish-drift-report.md) — scoped review sau S01–S04; còn Major ở tab Pattern Library trong E2E, chưa đủ gate merge.
+- [Studio, Themes & Patterns UX Gói 3 Drift Report (2026-11-30)](2026-11-30-studio-themes-patterns-ux-polish-drift-report.md) — scoped review sau S01–S04; Major ở Pattern Library đã đóng sau lượt E2E sạch 15/15; xem biên bản kiểm chứng.

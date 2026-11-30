@@ -22685,3 +22685,9 @@ msgstr ""
 
 msgid "Your customized layouts replace the theme defaults. Reset a layout to return to the theme design without changing other layouts."
 msgstr ""
+
+msgid "This preview uses the original layout from the active theme."
+msgstr ""
+
+msgid "Theme layout"
+msgstr ""

@@ -439,7 +439,7 @@ export const StudioCustomizerNav: React.FC<Props> = ({
             <div className="space-y-3 rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-xs text-amber-950" data-testid="studio-template-override-warning">
               <p className="font-semibold">
                 {selectedTarget.has_theme_source
-                  ? __("This target uses the original C-SEC HTML template from the active theme.")
+                  ? __("This preview uses the original layout from the active theme.")
                   : __("This target has no page builder override in the database (using the default fallback).")}
               </p>
               <p className="leading-relaxed">
