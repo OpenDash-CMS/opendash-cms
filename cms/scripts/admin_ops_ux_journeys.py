@@ -16,7 +16,7 @@ def seed_plugin(root):
     folder.mkdir(parents=True)
     manifest = {"id": PLUGIN, "version": "1.0.0", "api_version": 1, "manifest_schema": 3, "min_host_version": "0.1.0", "name": "Admin Ops Fixture", "entrypoint": "plugin.js", "permissions": {"sqlite": ["kv_read", "kv_write"]},
                 "actions": [{"id": "save_quantity", "title": "Save quantity", "required_role": "admin", "capabilities": ["kv_write"]}, {"id": "list_items", "title": "Load records", "required_role": "admin", "capabilities": []}],
-                "settings_schema": [{"key": "note", "label": "User note", "type": "text"}],
+                "settings_schema": [{"key": "note", "label": "User note", "type": "text"}, {"key":"secondary","label":"Secondary note","type":"text","default":"Original secondary"}],
                 "declarations": {"content_types": [{"key": "ops_record", "label": "Ops Records"}], "field_groups": [{"local_key": "record_fields", "title": "Record Fields", "target_types": ["ops_record"], "fields": [{"key": "note", "label": "Note", "type": "text"}]}]}}
     (folder / "manifest.json").write_text(json.dumps(manifest))
     (folder / "plugin.js").write_text('od.addAction("save_quantity", p => ({quantity:p.quantity,quantity_type:typeof p.quantity}));\nod.addAction("list_items", p => ({items:[{title:"First record",count:7},{title:"Second record",count:9}].slice(p.offset||0,(p.offset||0)+(p.limit||20)),total:2}));\n')
@@ -120,6 +120,18 @@ def plugin_workspace_and_uninstall(ctx, page, base, csrf, root, entry, checks, a
     # both actions below still execute against the real native plugin worker.
     page.route(f"**/api/admin/plugins/{PLUGIN}/ui-schema", lambda route: route.fulfill(status=200,json=schema))
     page.goto(base + "/admin/#/plugins")
+    page.get_by_role("button",name="Plugin settings: Admin Ops Fixture",exact=True).click()
+    page.get_by_label("User note",exact=True).fill("Edited plugin note")
+    current=api_json(ctx,"GET",base,f"/api/admin/plugins/{PLUGIN}/settings")
+    api_json(ctx,"PUT",base,f"/api/admin/plugins/{PLUGIN}/settings",{"values":{"note":"Concurrent note","secondary":"Concurrent untouched"}},csrf,{"If-Match":f'"v{current["version"]}"'})
+    page.get_by_test_id("plugin-settings-form").get_by_role("button",name="Save settings",exact=True).click()
+    expect(page.get_by_role("alert")).to_contain_text("412")
+    page.get_by_role("button",name="Review latest settings and keep changes",exact=True).click()
+    expect(page.get_by_label("User note",exact=True)).to_have_value("Edited plugin note")
+    expect(page.get_by_label("Secondary note",exact=True)).to_have_value("Concurrent untouched")
+    page.get_by_test_id("plugin-settings-form").get_by_role("button",name="Save settings",exact=True).click()
+    expect(page.get_by_text("Plugin settings saved.",exact=True)).to_be_visible()
+    checks["plugin_settings_412_rebase_retains_dirty_values"]="PASS"
     page.get_by_role("tab", name="Workspace", exact=True).click()
     page.get_by_label("Plugin workspace", exact=True).select_option(PLUGIN)
     page.get_by_role("spinbutton", name="Quantity", exact=True).fill("7")
@@ -151,7 +163,7 @@ def plugin_workspace_and_uninstall(ctx, page, base, csrf, root, entry, checks, a
         option = db.execute("SELECT value_json FROM theme_option_values WHERE owner_kind='plugin' AND owner_id=? AND option_key='note'",(PLUGIN,)).fetchone()
         status = db.execute("SELECT provider_status FROM content_types WHERE key='ops_record'").fetchone()
         assert saved and json.loads(saved[0])["note"] == "Keep entered content"
-        assert option and json.loads(option[0]) == "Keep user settings"
+        assert option and json.loads(option[0]) == "Edited plugin note"
         assert status[0] == "provider_inactive"
     checks["plugin_uninstall_preserves_content_options_and_inactivates_provider"] = "PASS"
     page.unroute(f"**/api/admin/plugins/{PLUGIN}/ui-schema")
@@ -211,14 +223,42 @@ def smtp_save_before_test(page, ctx, base, checks):
     expect(page.get_by_label("Port",exact=True)).to_have_value("465")
     page.get_by_label("TLS mode",exact=True).select_option("starttls")
     expect(page.get_by_label("Port",exact=True)).to_have_value("587")
-    def stale_save(route):route.fulfill(status=412,json={"error":"Stale SMTP settings"})
-    page.route("**/api/admin/settings/smtp",stale_save)
+    current=api_json(ctx,"GET",base,"/api/admin/settings/smtp")
+    concurrent={k:current[k] for k in ["enabled","host","port","tls_mode","username","from_address","recipient_address"]}
+    concurrent["username"]="concurrent-user";concurrent["password_update"]={"mode":"keep"}
+    csrf=api_json(ctx,"GET",base,"/auth/me")["csrf_token"]
+    api_json(ctx,"PUT",base,"/api/admin/settings/smtp",concurrent,csrf,{"If-Match":f'"v{current["version"]}"'})
     page.get_by_label("SMTP host",exact=True).fill("edited.example.com")
+    page.get_by_role("combobox").filter(has=page.locator('option[value="replace"]')).select_option("replace")
+    page.get_by_label("New password",exact=True).fill("Replacement-SMTP-Secret-123!")
     page.get_by_role("button",name="Save & send test",exact=True).click()
     expect(page.get_by_role("alert")).to_be_visible()
     expect(page.get_by_label("SMTP host",exact=True)).to_have_value("edited.example.com")
     assert len(calls)==1,"Test must not run after failed save"
-    page.get_by_label("SMTP host",exact=True).fill("smtp.example.com")
-    page.unroute("**/api/admin/settings/smtp",stale_save)
+    page.get_by_role("button",name="Review latest settings and keep changes",exact=True).click()
+    expect(page.get_by_label("Username",exact=True)).to_have_value("concurrent-user")
+    expect(page.get_by_label("SMTP host",exact=True)).to_have_value("edited.example.com")
+    expect(page.get_by_label("New password",exact=True)).to_have_value("Replacement-SMTP-Secret-123!")
+    page.get_by_role("button",name="Save SMTP settings",exact=True).click()
+    expect(page.get_by_text("SMTP settings saved.",exact=True)).to_be_visible()
     page.unroute("**/api/admin/settings/smtp/test",fake_delivery)
     checks["smtp_save_before_test_override_auto_port_and_412_draft"]="PASS"
+
+
+def custom_language_tags(page, ctx, base, checks):
+    page.goto(base+"/admin/#/settings/multilingual")
+    enabled=page.get_by_test_id("multilingual-enabled-checkbox")
+    expect(enabled).to_be_enabled()
+    if not enabled.is_checked():enabled.click()
+    expect(enabled).to_be_checked()
+    page.get_by_test_id("add-locale-btn").click()
+    page.get_by_test_id("new-locale-code").fill("fr-CA")
+    page.get_by_test_id("add-locale-form").get_by_role("button",name="Add language",exact=True).click()
+    expect(page.get_by_test_id("locale-row-fr-ca")).to_be_visible()
+    snap=api_json(ctx,"GET",base,"/api/admin/locales")
+    assert any(item["code"]=="fr-ca" for item in snap["items"])
+    # The same suggestion control must accept unlisted language-pack tags.
+    page.get_by_role("tab",name="Language packs",exact=True).click()
+    locale=page.get_by_test_id("l10n-pack-locale")
+    old=locale.input_value();locale.fill("ca");expect(locale).to_have_value("ca");locale.fill(old)
+    checks["custom_bcp47_locale_and_pack_selection"]="PASS"

@@ -1,3 +1,4 @@
+import { previewContentTypeBase } from './permalinkDraftPreviewModel.ts';
 import { useEffect, useState } from 'react';
 import { getPublicSiteSettings, type PermalinkSettingsDraft } from '../../api/settings.ts';
 import type { OwnedContentTypeWithSettings } from '../../api/content.ts';
@@ -17,13 +18,11 @@ export function PermalinkDraftPreview({ draft, types, taxonomies, onApiError }: 
       .catch(reason => { if (active) onApiError?.(reason); });
     return () => { active = false; };
   }, []);
-  const examples = [{ key: 'post', label: __("Post URLs"), path: draft.post_structure.replaceAll('%postname%', 'sample-post').replaceAll('%post_id%', '123').replaceAll('%category%', 'news') }];
+  const examples: Array<{key:string;label:string;path:string|null}> = [{ key: 'post', label: __("Post URLs"), path: draft.post_structure.replaceAll('%postname%', 'sample-post').replaceAll('%post_id%', '123').replaceAll('%category%', 'news') }];
   for (const type of types) {
     const key = type.descriptor.key;
-    const override = draft.content_type_bases[key];
-    const inherited = type.rewrite_base ?? type.descriptor.rewrite_base ?? key;
-    const base = Object.prototype.hasOwnProperty.call(draft.content_type_bases, key) ? override ?? key : inherited;
-    examples.push({ key: `cpt-${key}`, label: type.descriptor.label, path: `/${base}/sample-entry` });
+    const base=previewContentTypeBase(key,type.owner.kind,draft.content_type_bases);
+    examples.push({key:`cpt-${key}`,label:type.descriptor.label,path:base===null?null:`/${base}/sample-entry`});
   }
   for (const taxonomy of taxonomies) {
     const override = draft.taxonomy_bases[taxonomy.key];
@@ -32,7 +31,7 @@ export function PermalinkDraftPreview({ draft, types, taxonomies, onApiError }: 
   }
   return <div className="space-y-2 rounded-xl border border-zinc-200 p-4" data-testid="permalink-live-preview" aria-live="polite">
     <h3 className="text-sm font-semibold">{__("URL preview (unsaved example)")}</h3>
-    {examples.map(example => <p key={example.key} className="break-all text-sm"><span className="mr-2 font-medium">{example.label}:</span><code>{origin}{example.path}</code></p>)}
+    {examples.map(example => <p key={example.key} className="break-all text-sm"><span className="mr-2 font-medium">{example.label}:</span><code>{example.path===null?__("Provider default (resolved by the server when saved)"):`${origin}${example.path}`}</code></p>)}
     <p className="text-xs text-zinc-500">{__("Illustrative path only. The server validates conflicts when saving.")}</p>
   </div>;
 }

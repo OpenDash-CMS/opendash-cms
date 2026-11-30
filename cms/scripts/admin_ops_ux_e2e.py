@@ -9,7 +9,7 @@ import pathlib
 import sqlite3
 import tempfile
 from playwright.sync_api import expect, sync_playwright
-from admin_ops_ux_journeys import seed_plugin, extra_http, settings_and_users, restore_from_artifact, plugin_workspace_and_uninstall, missing_files_and_health, smtp_save_before_test
+from admin_ops_ux_journeys import seed_plugin, extra_http, settings_and_users, restore_from_artifact, plugin_workspace_and_uninstall, missing_files_and_health, smtp_save_before_test, custom_language_tags
 from e2e_helpers import admin_login, api_json, launch_server, stop_server
 
 
@@ -56,12 +56,17 @@ def run(binary, artifacts):
                 page.on("pageerror", lambda e: errors.append(str(e)))
                 page.goto(base + "/admin/#/contact/inbox")
                 expect(page.get_by_test_id("contact-inbox-total")).to_contain_text("55")
-                page.get_by_label("Search messages").fill("Message 54")
+                page.get_by_label("Search messages").fill("Message 53")
                 expect(page.get_by_test_id("contact-inbox-total")).to_contain_text("1")
-                page.get_by_test_id("contact-open-message").first.click()
+                with page.expect_response(lambda r: "/api/admin/contact/submissions/" in r.url and r.request.method=="PATCH") as read_mark:
+                    page.get_by_test_id("contact-open-message").first.click()
+                assert read_mark.value.status==200
+                opened_id=int(read_mark.value.url.rsplit("/",1)[1])
+                assert api_json(ctx,"GET",base,f"/api/admin/contact/submissions/{opened_id}")["triage_status"]=="read"
                 expect(page.get_by_test_id("contact-reply-link")).to_have_attribute("href", "mailto:reply@example.com")
                 checks["inbox_search_read_reply"] = "PASS"
                 page.screenshot(path=str(artifacts / "inbox.png"), full_page=True)
+                custom_language_tags(page, ctx, base, checks)
                 smtp_save_before_test(page, ctx, base, checks)
                 settings_and_users(page, base, checks, artifacts)
                 plugin_workspace_and_uninstall(ctx, page, base, csrf, root, entry, checks, artifacts)

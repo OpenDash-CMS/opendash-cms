@@ -23359,3 +23359,19 @@ msgstr ""
 #: cms/admin/src/features/users/userAccountHelpers.ts
 msgid "The account no longer exists. Your input is retained for copying."
 msgstr ""
+
+#: cms/admin/src/features/shared/settingsDraft.ts
+msgid "Latest settings loaded. Review your changes before saving."
+msgstr ""
+
+#: cms/admin/src/features/shared/settingsDraft.ts
+msgid "Review latest settings and keep changes"
+msgstr ""
+
+#: cms/admin/src/features/shared/settingsDraft.ts
+msgid "Choose a suggestion or enter another BCP47 tag."
+msgstr ""
+
+#: cms/admin/src/features/shared/settingsDraft.ts
+msgid "Provider default (resolved by the server when saved)"
+msgstr ""

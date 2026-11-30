@@ -14,9 +14,12 @@ export function LanguageSelector({ value, onChange, disabled, testId, excluded =
 }) {
   const { __, uiLocale, bootstrap } = useI18n();
   const codes = Array.from(new Set([...STANDARD_CODES, ...bootstrap.available_locales.map(item => item.code), ...(value ? [value] : [])]));
-  return <select className="h-9 rounded-md border border-zinc-300 bg-white px-2.5 text-sm text-zinc-900" required
-    value={value} disabled={disabled} data-testid={testId} onChange={event => onChange(event.target.value, languageName(event.target.value, uiLocale))}>
-    <option value="">{__("Choose a language")}</option>
-    {codes.filter(code => !excluded.includes(code) || code === value).map(code => <option key={code} value={code}>{languageName(code, uiLocale)} ({code})</option>)}
-  </select>;
+  const id=`${testId}-choices`;
+  return <span className="flex flex-col gap-1">
+    <input className="h-9 rounded-md border border-zinc-300 bg-white px-2.5 text-sm text-zinc-900" required maxLength={35}
+      list={id} value={value} disabled={disabled} data-testid={testId} placeholder={__("Choose a language")}
+      onChange={event=>onChange(event.target.value,languageName(event.target.value,uiLocale))}/>
+    <datalist id={id}>{codes.filter(code=>!excluded.includes(code)||code===value).map(code=><option key={code} value={code}>{languageName(code,uiLocale)}</option>)}</datalist>
+    <span className="text-xs font-normal text-zinc-500">{__('Choose a suggestion or enter another BCP47 tag.')}</span>
+  </span>;
 }

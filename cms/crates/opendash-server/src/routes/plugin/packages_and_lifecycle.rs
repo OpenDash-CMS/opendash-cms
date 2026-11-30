@@ -297,22 +297,16 @@ pub async fn plugin_delete(
     require_admin_with_csrf(&headers, &db).await?;
     let plugins_root = coordinator.paths().site_root().join("plugins");
     let secrets_dir = coordinator.paths().secrets_dir();
-    let folder_slug = crate::storage::plugin::folder_slug_for_plugin(&db, &id).await?;
     let expected_cas = parse_required_cas_if_match(&headers)?;
-    crate::storage::plugin::uninstall_plugin(&db, &plugins_root, &secrets_dir, &id, expected_cas)
-        .await?;
-    if query.delete_files
-        && let Some(slug) = folder_slug
-        && crate::storage::plugin::valid_folder_slug(&slug)
-    {
-        let dir = plugins_root.join(&slug);
-        if let Ok(meta) = std::fs::symlink_metadata(&dir)
-            && meta.is_dir()
-            && !meta.file_type().is_symlink()
-        {
-            let _ = std::fs::remove_dir_all(&dir);
-        }
-    }
+    crate::storage::plugin::uninstall_plugin_with_files(
+        &db,
+        &plugins_root,
+        &secrets_dir,
+        &id,
+        expected_cas,
+        query.delete_files,
+    )
+    .await?;
     plugins.invalidate_cache().await;
     *content_registry.write().await =
         crate::storage::content::load_content_type_catalog(&db).await?;

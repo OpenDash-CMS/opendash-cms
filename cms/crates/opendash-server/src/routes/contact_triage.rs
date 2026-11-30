@@ -3,12 +3,12 @@ use crate::{
     auth::{require_admin, require_admin_with_csrf},
     error::{ApiError, ApiResult},
     operations::AdmittedMutation,
-    routes::{contact::SubmissionListQuery, settings::no_store_headers},
+    routes::settings::no_store_headers,
     storage::contact_triage as store,
 };
 use axum::{
     Json,
-    extract::{Path, Query, State},
+    extract::{Path, State},
     http::{HeaderMap, header},
     response::{IntoResponse, Response},
 };
@@ -66,45 +66,6 @@ pub(crate) fn csv_response(name: &'static str, csv: String) -> Response {
         csv,
     )
         .into_response()
-}
-pub async fn export(
-    State(db): State<SqlitePool>,
-    headers: HeaderMap,
-    Query(q): Query<SubmissionListQuery>,
-) -> ApiResult<Response> {
-    require_admin(&headers, &db).await?;
-    let (rows, _) = store::list(
-        &db,
-        q.form_id,
-        q.q.as_deref(),
-        q.triage_status.as_deref(),
-        10_000,
-        0,
-    )
-    .await?;
-    let mut csv = String::from("\u{FEFF}id,form,reply_to,message,status,created_at\r\n");
-    for r in rows {
-        let cols = [
-            r.id.to_string(),
-            r.form_name,
-            r.reply_to_email.unwrap_or_default(),
-            r.values_json,
-            r.triage_status,
-            r.created_at,
-        ];
-        csv.push_str(
-            &cols
-                .iter()
-                .map(|s| opendash_core::redirects::escape_csv_formula_cell(s))
-                .collect::<Vec<_>>()
-                .join(","),
-        );
-        csv.push_str("\r\n");
-    }
-    Ok(csv_response(
-        "attachment; filename=\"contact-submissions.csv\"",
-        csv,
-    ))
 }
 pub(crate) fn count_header(count: i64) -> ApiResult<axum::http::HeaderValue> {
     count

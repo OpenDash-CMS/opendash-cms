@@ -126,7 +126,7 @@ async fn smtp_test_override_changes_delivery_only_not_saved_recipient() {
     );
     assert_eq!(recorder.0.lock().unwrap().len(), 2);
     assert_eq!(
-        super::smtp::get_smtp_settings(&db)
+        crate::storage::smtp::get_smtp_settings(&db)
             .await
             .unwrap()
             .recipient_address,

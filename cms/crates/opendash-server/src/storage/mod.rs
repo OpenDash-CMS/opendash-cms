@@ -89,3 +89,5 @@ pub mod media_pin_views;
 
 pub mod auth_users_query;
 pub mod contact_triage;
+
+pub mod contact_export;

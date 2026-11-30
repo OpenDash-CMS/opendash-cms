@@ -23375,3 +23375,19 @@ msgstr "Hiện mật khẩu"
 #: cms/admin/src/features/users/userAccountHelpers.ts
 msgid "The account no longer exists. Your input is retained for copying."
 msgstr "Tài khoản không còn tồn tại. Thông tin bạn nhập được giữ lại để sao chép."
+
+#: cms/admin/src/features/shared/settingsDraft.ts
+msgid "Latest settings loaded. Review your changes before saving."
+msgstr "Đã tải cài đặt mới nhất. Hãy xem lại thay đổi trước khi lưu."
+
+#: cms/admin/src/features/shared/settingsDraft.ts
+msgid "Review latest settings and keep changes"
+msgstr "Xem cài đặt mới nhất và giữ thay đổi"
+
+#: cms/admin/src/features/shared/settingsDraft.ts
+msgid "Choose a suggestion or enter another BCP47 tag."
+msgstr "Chọn một gợi ý hoặc nhập mã BCP47 khác."
+
+#: cms/admin/src/features/shared/settingsDraft.ts
+msgid "Provider default (resolved by the server when saved)"
+msgstr "Mặc định của nhà cung cấp (server xác định khi lưu)"

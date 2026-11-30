@@ -17,6 +17,27 @@ pub async fn uninstall_plugin(
     plugin_id: &str,
     expected_cas: i64,
 ) -> ApiResult<PluginDeleteResult> {
+    uninstall_plugin_with_files(
+        db,
+        plugins_root,
+        secrets_dir,
+        plugin_id,
+        expected_cas,
+        false,
+    )
+    .await
+}
+
+pub async fn uninstall_plugin_with_files(
+    db: &SqlitePool,
+    plugins_root: &Path,
+    secrets_dir: &Path,
+    plugin_id: &str,
+    expected_cas: i64,
+    delete_files: bool,
+) -> ApiResult<PluginDeleteResult> {
+    let _package_guard = super::plugin_package_guard().lock().await;
+    let folder_slug = super::folder_slug_for_plugin(db, plugin_id).await?;
     if crate::dev_mode::DevOverlayConfig::global().is_some_and(|dev| dev.has_dev_plugin(plugin_id))
     {
         return Err(ApiError::conflict(
@@ -121,6 +142,18 @@ pub async fn uninstall_plugin(
         }
     }
     let _ = std::fs::remove_dir_all(secrets_dir.join("plugins").join(plugin_id));
+    if delete_files
+        && let Some(slug) = folder_slug
+        && super::valid_folder_slug(&slug)
+    {
+        let dir = plugins_root.join(slug);
+        if let Ok(meta) = std::fs::symlink_metadata(&dir)
+            && meta.is_dir()
+            && !meta.file_type().is_symlink()
+        {
+            let _ = std::fs::remove_dir_all(dir);
+        }
+    }
     crate::cache::SiteCacheEpoch::global().bump();
 
     Ok(PluginDeleteResult {

@@ -42,3 +42,5 @@ pub fn merged_extension_routers() -> axum::Router<crate::app::AppState> {
 }
 
 pub mod contact_triage;
+
+pub mod contact_export;

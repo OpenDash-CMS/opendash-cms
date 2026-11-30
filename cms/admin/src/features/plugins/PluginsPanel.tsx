@@ -1,3 +1,4 @@
+import { rebaseSettingsDraft } from '../shared/settingsDraft.ts';
 import { useAdminConfirm } from '../../components/AdminConfirmProvider.tsx';
 import { __, _x, useI18n } from '../../i18n/index.tsx';
 import React, { useEffect, useRef, useState } from 'react';
@@ -240,6 +241,18 @@ export const PluginsPanel: React.FC<PluginsPanelProps> = ({
     void invoke(__("Disabling {{name}}...", { name: plugin.name }), () => onDisablePlugin(plugin.id));
   };
 
+  const reviewLatestSettings=async()=>{
+    if(!settingsSnapshot||settingsSaving)return;
+    setSettingsSaving(true);
+    try {
+      const latest=await getPluginSettings(settingsSnapshot.plugin_id);
+      const draft=rebaseSettingsDraft(settingsSnapshot.values,settingsDraft,latest.values);
+      settingsCache.current.set(latest.plugin_id,{snapshot:latest,draft});
+      setSettingsSnapshot(latest);setSettingsDraft(draft);setSettingsError('');setSettingsNotice(__('Latest settings loaded. Review your changes before saving.'));
+    }catch(cause){if(cause instanceof ApiClientError&&cause.status===401)onUnauthorized?.();setSettingsError(readableError(cause));}
+    finally{setSettingsSaving(false);}
+  };
+
   const handleSaveSettings = async () => {
     if (!settingsSnapshot || !csrfToken || settingsSaving) return;
     setSettingsSaving(true);
@@ -284,7 +297,7 @@ export const PluginsPanel: React.FC<PluginsPanelProps> = ({
     setSettingsError(cause instanceof Error ? cause.message : fallback);
   };
 
-  const busy = isProcessing || deleting || Boolean(pendingAction);
+  const busy = isProcessing || deleting || Boolean(pendingAction) || settingsSaving;
   const selected = visiblePlugins.find(plugin => plugin.id === selectedPluginId);
 
   return (
@@ -392,6 +405,7 @@ export const PluginsPanel: React.FC<PluginsPanelProps> = ({
               disabled={settingsLoading || settingsSaving || currentSettingsDirty}
               onClick={() => setSettingsReloadTick(n => n + 1)}
             >{__("Reload from server")}</AdminButton>
+            {currentSettingsDirty&&<AdminButton disabled={settingsLoading||settingsSaving} onClick={()=>void reviewLatestSettings()}>{__("Review latest settings and keep changes")}</AdminButton>}
           </div>
           {settingsLoading && (
             <p role="status" className="text-sm text-zinc-600">{__("Loading plugin settings…")}</p>

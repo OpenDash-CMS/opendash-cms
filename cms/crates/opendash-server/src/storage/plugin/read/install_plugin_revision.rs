@@ -33,6 +33,7 @@ pub async fn install_plugin_revision_with_l10n(
     blocks: &[(BlockSchema, String)],
     l10n_files: &BTreeMap<String, Vec<u8>>,
 ) -> Result<i64, PluginStorageError> {
+    let _package_guard = crate::storage::plugin::plugin_package_guard().lock().await;
     let blocks_json = canonical_blocks_json(&manifest.id, blocks)?;
     // Fail combined-cap checks before publishing a durable ZIP revision.
     crate::storage::admin_extensions::require_capacity(db_pool, "plugin", &manifest.id, extensions)

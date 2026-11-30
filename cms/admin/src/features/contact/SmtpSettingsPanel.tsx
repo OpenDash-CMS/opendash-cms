@@ -1,3 +1,5 @@
+import { ApiClientError } from '../../api/client.ts';
+import { rebaseSettingsDraft } from '../shared/settingsDraft.ts';
 import { __, useI18n } from '../../i18n/index.tsx';
 import { useEffect, useState } from 'react';
 import {
@@ -31,6 +33,7 @@ export function SmtpSettingsPanel({ csrfToken, onDirtyChange, onApiError }: Prop
   const [testRecipient,setTestRecipient]=useState('');
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState('');
+  const [conflict,setConflict]=useState(false);
   const [errorMessage, setErrorMessage] = useState('');
 
   const formDirty = Boolean(settings && (enabled !== settings.enabled || host !== settings.host || portInput !== String(settings.port) || tlsMode !== settings.tls_mode || username !== settings.username || fromAddress !== settings.from_address || recipientAddress !== settings.recipient_address || passwordMode !== 'keep' || passwordValue));
@@ -57,6 +60,18 @@ export function SmtpSettingsPanel({ csrfToken, onDirtyChange, onApiError }: Prop
 
   const load=async()=>{try{setErrorMessage('');applySettings(await getSmtpSettings());}catch(err){reportError(err,__('Could not load SMTP settings.'));}};
   useEffect(()=>{void load();},[]);
+
+  const reviewLatest=async()=>{
+    if(!settings)return;
+    setBusy(true);
+    try {
+      const latest=await getSmtpSettings();
+      const editable=(v:SmtpSettingsPublic)=>({enabled:v.enabled,host:v.host,portInput:String(v.port),tlsMode:v.tls_mode,username:v.username,fromAddress:v.from_address,recipientAddress:v.recipient_address});
+      const merged=rebaseSettingsDraft(editable(settings),{enabled,host,portInput,tlsMode,username,fromAddress,recipientAddress},editable(latest));
+      setEnabled(merged.enabled);setHost(merged.host);setPortInput(merged.portInput);setTlsMode(merged.tlsMode);setUsername(merged.username);setFromAddress(merged.fromAddress);setRecipientAddress(merged.recipientAddress);
+      setSettings(latest);setConflict(false);setErrorMessage('');setNotice(__('Latest settings loaded. Review your changes before saving.'));
+    } catch(err){reportError(err,__('Could not load SMTP settings.'));}finally{setBusy(false);}
+  };
 
   const handleSave = async (e?: React.FormEvent, sendTest=false) => {
     e?.preventDefault();
@@ -87,6 +102,7 @@ export function SmtpSettingsPanel({ csrfToken, onDirtyChange, onApiError }: Prop
       if(sendTest){await testSmtpSettings(csrfToken,testRecipient);setNotice(__("SMTP test email sent successfully."));}
       else setNotice(__("SMTP settings saved."));
     } catch (err) {
+      setConflict(err instanceof ApiClientError && err.status===412);
       reportError(err, __("Could not save SMTP settings."));
     } finally {
       setBusy(false);
@@ -107,11 +123,11 @@ export function SmtpSettingsPanel({ csrfToken, onDirtyChange, onApiError }: Prop
         >{__("Contact forms & inbox")}</a>
       </div>
 
-      {errorMessage && <AdminAlert tone="error" className="mt-3 max-w-2xl">{errorMessage}<AdminButton onClick={()=>void load()} disabled={busy}>{__("Retry")}</AdminButton></AdminAlert>}
+      {errorMessage && <AdminAlert tone="error" className="mt-3 max-w-2xl">{errorMessage}{!settings&&<AdminButton onClick={()=>void load()} disabled={busy}>{__("Retry")}</AdminButton>}{conflict&&<AdminButton onClick={()=>void reviewLatest()} disabled={busy}>{__("Review latest settings and keep changes")}</AdminButton>}</AdminAlert>}
       {notice && <AdminAlert tone="success" className="mt-3 max-w-2xl">{notice}</AdminAlert>}
 
       <form onSubmit={e=>void handleSave(e)} className="mt-4 max-w-2xl space-y-4 rounded-xl border border-zinc-200 bg-white p-5">
-        <fieldset disabled={busy} className="contents">
+        <fieldset disabled={busy || !settings} className="contents">
         <label className="flex items-center gap-2 text-sm font-medium text-zinc-800">
           <input
             type="checkbox"
