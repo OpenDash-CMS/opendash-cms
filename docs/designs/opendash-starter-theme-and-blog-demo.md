@@ -9,7 +9,7 @@
 - **Approved By:** Owner
 - **Approval Evidence:** Owner chat confirmation on 2026-11-30: “mình thấy oke rồi”; same message directs retirement of the old demo and inspection of the main live preview before implementation. Direction is approved; the requested documentation/audit happens first. Merge retains its separate final gate under [the seven-step workflow](../../AGENTS.md).
 - **Goldfish Review:** Initial scoped fresh-context implementation-readiness/design review + bounded fix confirmation, 2026-11-30, baseline `fc4ac133`; 2 Major + 1 Nit resolved. [Initial report](../research/2026-11-30-opendash-starter-spec-review.md). Retirement/live-main addendum received scoped confirmation in the [audit report](../research/2026-11-30-demo-retirement-and-live-main-audit.md).
-- **Verification:** [Executed feature acceptance](../verification/opendash-starter-theme-and-blog-demo.md); merge remains Owner-gated.
+- **Verification:** [Executed feature acceptance](../verification/opendash-starter-theme-and-blog-demo.md); Owner approved merge on 2026-11-30; merged in [PR #645](https://github.com/thientran2359/opendash-cms/pull/645) at `8d076ac04e5d3c5a1ff8c5752f55eff4555ed27b`.
 - **Feature lane after approval:** `feat/opendash-starter-theme-and-blog-demo`, one feature worktree and one PR.
 - **SQL migrations:** None reserved or required. No new dependency, API endpoint, core field type, plugin ABI or schema change.
 - **Design source:** [Stitch project](https://stitch.google.com/projects/15442330291275010182?pli=1) and [four-screen analysis with export hashes](../research/2026-11-30-opendash-starter-stitch-analysis.md).

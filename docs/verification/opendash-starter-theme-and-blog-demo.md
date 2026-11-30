@@ -1,7 +1,7 @@
 # OpenDash Starter Theme — feature acceptance
 
 - Date: 2026-11-30; implementer: Aster.
-- Status: Implemented on `feat/opendash-starter-theme-and-blog-demo`; Owner merge gate remains open.
+- Status: Implemented; Owner approved merge on 2026-11-30. [PR #645](https://github.com/thientran2359/opendash-cms/pull/645) merged into `main` at `8d076ac04e5d3c5a1ff8c5752f55eff4555ed27b`.
 - Implementation baseline: `origin/main@a8b1119b7581ffa5321436d00a22f5f35c0fe870`. Final fetch found main unchanged; no merge/sync change was needed.
 - Checkpoints: S01 `ad1e6b0b`, S02 `f7de2710`, S03 `f0fc9d37`, S04 `24f4a999`; final S05 code and evidence are part of this Feature PR.
 - Execution identity: acceptance JSON records `24f4a999` plus `source_dirty: true` because S05 was tested before its commit. This is feature-worktree evidence, not an exact-main or release certification.
@@ -44,7 +44,7 @@ The stdlib runner stages writes through existing APIs, refuses existing/symlink 
 
 ## Reproducibility
 
-The two original fresh roots are retained locally under `runtime/starter-blog/acceptance-d` and `acceptance-e`. Their current inspections read actual entries/values/status/taxonomy relationships, saved Builder documents, menus/slots, typed theme options, contact schema and downloaded media bytes. Site-local entry/term/media IDs are normalized; timestamps/passwords are excluded. Unknown contact-form references fail rather than normalizing into the expected form.
+The two original fresh roots were created under `runtime/starter-blog/acceptance-d` and `acceptance-e` and retained through acceptance; feature-worktree cleanup removes those disposable roots. Their recorded inspections read actual entries/values/status/taxonomy relationships, saved Builder documents, menus/slots, typed theme options, contact schema and downloaded media bytes. Site-local entry/term/media IDs are normalized; timestamps/passwords are excluded. Unknown contact-form references fail rather than normalizing into the expected form.
 
 - Counts: 24 published posts, two draft posts, three published pages, six categories, ten tags, twelve media.
 - Fixture hash: `5004b7173486cf3368259fc356436daea64dccb92b8f089742e1c57324d56030`.
@@ -61,4 +61,5 @@ Acceptance JSONs retain source SHA/dirty state, binary hash/version, platform/ma
 - Original local illustrations replace Stitch remote imagery with unclear redistribution provenance; missing capture text was restored from its export. Prototype counters/forms/claims were replaced by actual CMS behavior or omitted as specified.
 - Introduction/template saves are tested through real APIs. The browser opens the actual Studio document and exercises options/pickers, but this suite does not claim end-to-end clicking of every Studio Save control.
 - NOT RUN: Tier 2 release-profile workspace batch, external legacy-binary compatibility scenario (ignored by existing test), Windows/Linux browser runs, and a second full-workspace run after the scoped parity correction. Browser baselines are macOS/Chrome-specific.
-- No deployment, live-main update/restart, updater/tunnel change, root-site reset, merge or worktree cleanup is claimed. [Live-main](../operations/live-main-demo.md) remains Owner-managed; the merge decision is the final Owner gate.
+- Merge review confirmed head `f0153ecfb420c11a55b84bbac1c8ee2ed3694588`, unchanged base, no conflict and no remaining P0/P1 findings. All three GitHub workflows were disabled manually; main had no branch rules or required checks. CI is not claimed green; local acceptance evidence above remains the verification scope.
+- No deployment, live-main update/restart, updater/tunnel change or live-data cutover was performed. [Live-main](../operations/live-main-demo.md) remains Owner-managed. Merge closure removes the completed feature worktree/branch and its build output; the prepared replacement site outside that worktree is preserved.
