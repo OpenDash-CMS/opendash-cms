@@ -65,3 +65,13 @@ Artifact tạm: `/private/tmp/package3-theme-contract-fixed.log`, `/private/tmp/
 ## Verified merge closure
 
 [PR #641](https://github.com/thientran2359/opendash-cms/pull/641) merged on 2026-11-30 at `602de24cbe2bd950d986679e80dce0f031d5a00f`, with head precondition `370b9d8e9f802aabe48c2abb97e6d8b96d197ccc`, following Owner’s explicit authorization. Status: **Verified**. Historical failures above are resolved by the final verification section; no open verification blocker remains. Docs indexing still requires the unavailable CodeGraph engine; no dependency was installed.
+
+## CodeGraph indexing retry (2026-11-30)
+
+Owner requested another attempt after closure. The retry confirmed a tooling mismatch: the scripts default to the legacy npm engine path and select a Linux binary on macOS, while this machine has the separate CodeGraph 1.6.2 CLI. The installed CLI does not expose the legacy `codegraph_index_markdown` tool.
+
+Downloaded the pinned `@astudioplus/codegraph-mcp@0.21.0` package into a temporary directory and used its official engine fetcher, which verified the macOS x64 binary checksum. Kept the existing CLI installation unchanged. The compatible engine is cached locally at `~/.cache/opendash-codegraph/0.21.0/codegraph-server-darwin-x64`; SHA-256 `f6a0af8cdf8d8d5ee30a60a728b32659ccd1e4619bc7c9b14963698cdf519e16`.
+
+Running `codegraph-index-docs.mjs` with an explicit `CODEGRAPH_ENGINE_PATH` succeeded (exit 0): **66/66 canonical documents, 1,798 chunks, 0 failures**. All listed sources exist. Raw local log: `/private/tmp/opendash-codegraph-retry/index-docs.log`. This resolves the indexing limitation recorded above for this run; the script still needs the explicit engine override on this machine. No CMS code, dependencies, or previously verified test results changed.
+
+Post-index readback: `codegraph-query.mjs docs "studio-themes-patterns-ux-polish Verified"` with the cached engine exited 0 and returned the indexed Gói 3 source among its results. Parsed JSON assertions passed. Query artifacts: `/private/tmp/opendash-codegraph-retry/query-docs.{json,stderr}`.
