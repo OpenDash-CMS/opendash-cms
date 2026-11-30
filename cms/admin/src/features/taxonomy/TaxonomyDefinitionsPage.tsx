@@ -1,3 +1,4 @@
+import { TaxonomyIdentityFields } from './TaxonomyIdentityFields.tsx';
 import { useAdminConfirm } from '../../components/AdminConfirmProvider.tsx';
 import { getEffectiveBcp47, __, useI18n } from '../../i18n/index.tsx';
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
@@ -19,7 +20,7 @@ import {
 import {
   type TaxonomyDefsTabId, type Props, type FormValues, type DefinitionsDraft,
   definitionDrafts, draftScope, keysEqual, getConfiguredTaxonomies, selectedKeys, blank, fromDefinition,
-  settingsFromForm, fieldClass, buttonClass, failure, termsHash,
+  settingsFromForm, buttonClass, failure, termsHash,
 } from './taxonomyDefinitionsHelpers.ts';
 import { TaxonomySettingsPanel } from './TaxonomySettingsPanel.tsx';
 
@@ -493,15 +494,8 @@ export function TaxonomyDefinitionsPage({ user, siteInstanceId, csrfToken, onApi
         <div className="min-w-0 space-y-4">
           {(isNew || active || missingDefinition) && <form onSubmit={event => void saveDefinition(event)} className="space-y-4 rounded-xl border border-zinc-200 bg-white p-4">
             <h3 className="text-sm font-semibold text-zinc-950">{isNew ? __("Create definition") : __("Edit {{value1}}", { value1: active?.key ?? activeKey })}</h3>
-            <label className="block text-xs font-medium text-zinc-700">{__("Key *")}
-              <input className={fieldClass} value={form.key} maxLength={64} required disabled={!isNew || busy || !canEdit}
-                onChange={event => setForm(previous => ({ ...previous, key: event.target.value }))}/>
-              <span className="mt-1 block text-xs font-normal text-zinc-500">{__("Use lowercase letters, digits and underscores; the key cannot change after creation.")}</span>
-            </label>
-            <label className="block text-xs font-medium text-zinc-700">{__("Display name *")}
-              <input className={fieldClass} value={form.label} maxLength={100} required disabled={busy || !canEdit}
-                onChange={event => setForm(previous => ({ ...previous, label: event.target.value }))}/>
-            </label>
+            <TaxonomyIdentityFields key={activeKey} form={form} isNew={isNew} disabled={busy || !canEdit}
+              onChange={patch => setForm(previous => ({ ...previous, ...patch }))} />
             <label className="flex items-center gap-2 text-sm text-zinc-800"><input type="checkbox" checked={form.hierarchical}
               disabled={busy || !canEdit || active?.owner.kind === 'core'} onChange={event => setForm(previous => ({ ...previous, hierarchical: event.target.checked }))}/>
               {__("Allow parent/child hierarchy (up to 8 levels)")}</label>

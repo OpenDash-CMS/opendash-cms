@@ -53,7 +53,7 @@ impl NotFoundSort {
     }
 }
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, sqlx::FromRow)]
 pub struct NotFoundLogItem {
     pub id: i64,
     pub path: String,
@@ -253,4 +253,16 @@ pub async fn clear_not_found_logs(
         clear_not_found_logs_with_preflush_in_tx(&mut tx, older_than_days, pending_batch).await?;
     tx.commit().await?;
     Ok(deleted)
+}
+
+/// Bounded whole-filter export, independent of the UI page size.
+pub async fn export_not_found_logs(
+    db: &SqlitePool,
+    q: Option<&str>,
+) -> RedirectStorageResult<Vec<NotFoundLogItem>> {
+    if q.is_some_and(|s| s.chars().count() > 256) {
+        return Err(RedirectStorageError::InvalidFilter);
+    }
+    let q = q.map(escape_like_pattern);
+    Ok(sqlx::query_as("SELECT id,path,hit_count,first_seen_at,last_seen_at,last_referrer,last_user_agent FROM not_found_logs WHERE (?1 IS NULL OR path LIKE ?1 ESCAPE '\\' OR COALESCE(last_referrer,'') LIKE ?1 ESCAPE '\\') ORDER BY id DESC LIMIT 10000").bind(q).fetch_all(db).await?)
 }

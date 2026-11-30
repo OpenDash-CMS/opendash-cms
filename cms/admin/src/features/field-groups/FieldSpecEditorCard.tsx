@@ -11,14 +11,14 @@ import type {
 } from '../../fields/types.ts';
 import type { FieldGroupDomain, LocationRuleGroups } from '../content/types.ts';
 import { __, useI18n } from '../../i18n/index.tsx';
+import { FieldAdvancedSettings } from './FieldAdvancedSettings.tsx';
+import { FieldChoicesEditor } from './FieldChoicesEditor.tsx';
 import { FieldConditionalLogicEditor } from './FieldConditionalLogicEditor.tsx';
 import {
   createBlankFieldSpec,
   DATA_FIELD_TYPES,
   locationHasEntryTaxonomy,
   moveArrayItem,
-  parseSelectOptions,
-  serializeSelectOptions,
   snakeKeyFromLabel, uniqueFieldKey,
 } from './fieldBuilderHelpers.ts';
 
@@ -70,7 +70,6 @@ export const FieldSpecEditorCard: React.FC<FieldSpecEditorCardProps> = ({
   const [expanded, setExpanded] = useState(index === 0 && depth === 0);
   const [tab, setTab] = useState<FieldTab>('general');
   const [keyManuallyEdited, setKeyManuallyEdited] = useState(Boolean(field.key && !/^new_field(?:_\d+)?$/.test(field.key)));
-  const [optionsText, setOptionsText] = useState(() => serializeSelectOptions(field.options));
   const [liveStatus, setLiveStatus] = useState('');
 
   const isUiOnly = field.type === 'tab' || field.type === 'accordion' || field.type === 'message';
@@ -200,9 +199,6 @@ export const FieldSpecEditorCard: React.FC<FieldSpecEditorCardProps> = ({
                                 : {}),
                             }),
                       });
-                      if (nextType === 'select' || nextType === 'checkbox' || nextType === 'radio_buttons') {
-                        setOptionsText(serializeSelectOptions(fresh.options));
-                      }
                     }}>
                     {DATA_FIELD_TYPES.map(ft => (
                       <option key={ft.type} value={ft.type}>{ft.group}: {ft.label} ({ft.type})</option>
@@ -253,15 +249,7 @@ export const FieldSpecEditorCard: React.FC<FieldSpecEditorCardProps> = ({
 
               {hasOptions && (
                 <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-                  <label className="flex flex-col gap-1 text-xs font-medium text-zinc-700">
-                    <span>{__("Choices (value|Label or value|Label|icon per line)")}</span>
-                    <textarea rows={3} className="w-full rounded border border-zinc-300 bg-white p-2 font-mono text-xs"
-                      value={optionsText} disabled={disabled}
-                      onChange={e => {
-                        setOptionsText(e.target.value);
-                        update({ options: parseSelectOptions(e.target.value) });
-                      }} />
-                  </label>
+                  <FieldChoicesEditor options={field.options ?? []} disabled={disabled} onChange={options => update({ options })} />
                   <div className="space-y-2">
                     <label className="flex flex-col gap-1 text-xs font-medium text-zinc-700">
                       <span>{__("Dynamic options source")}</span>
@@ -383,6 +371,8 @@ export const FieldSpecEditorCard: React.FC<FieldSpecEditorCardProps> = ({
                 </div>
               )}
 
+              <FieldAdvancedSettings field={field} section="general" disabled={disabled} onChange={update} />
+
               {isContainer && depth < 4 && (
                 <div className="space-y-2 rounded border border-zinc-200 bg-white p-2.5">
                   <div className="flex items-center justify-between gap-2">
@@ -433,33 +423,7 @@ export const FieldSpecEditorCard: React.FC<FieldSpecEditorCardProps> = ({
           )}
 
           {tab === 'validation' && !isUiOnly && (
-            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-4">
-              <label className="flex items-center gap-2 text-xs font-medium text-zinc-800 sm:col-span-4">
-                <input type="checkbox" checked={Boolean(field.required)} disabled={disabled}
-                  onChange={e => update({ required: e.target.checked })} />
-                <span>{__("Required")}</span>
-              </label>
-              <label className="flex flex-col gap-1 text-xs font-medium text-zinc-700">
-                <span>{__("Min chars")}</span>
-                <input type="number" className={INPUT_CLASS} value={field.min_chars ?? ''} disabled={disabled}
-                  onChange={e => update({ min_chars: e.target.value ? Number(e.target.value) : undefined })} />
-              </label>
-              <label className="flex flex-col gap-1 text-xs font-medium text-zinc-700">
-                <span>{__("Max chars")}</span>
-                <input type="number" className={INPUT_CLASS} value={field.max_chars ?? ''} disabled={disabled}
-                  onChange={e => update({ max_chars: e.target.value ? Number(e.target.value) : undefined })} />
-              </label>
-              <label className="flex flex-col gap-1 text-xs font-medium text-zinc-700">
-                <span>{__("Min value")}</span>
-                <input type="number" className={INPUT_CLASS} value={field.min ?? ''} disabled={disabled}
-                  onChange={e => update({ min: e.target.value ? Number(e.target.value) : undefined })} />
-              </label>
-              <label className="flex flex-col gap-1 text-xs font-medium text-zinc-700">
-                <span>{__("Max value")}</span>
-                <input type="number" className={INPUT_CLASS} value={field.max ?? ''} disabled={disabled}
-                  onChange={e => update({ max: e.target.value ? Number(e.target.value) : undefined })} />
-              </label>
-            </div>
+            <FieldAdvancedSettings field={field} section="validation" disabled={disabled} onChange={update} />
           )}
 
           {tab === 'validation' && isUiOnly && (

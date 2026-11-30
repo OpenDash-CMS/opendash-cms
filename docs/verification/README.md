@@ -51,3 +51,5 @@ Không suy ra trạng thái `verified` từ tài liệu chuyển đến hoặc b
 - [Admin UX Gói 2 — kiểm chứng Feature PR (2026-11-30)](2026-11-30-admin-editor-dashboard-media-ux.md) — S01–S05 và sửa cuối; Verified sau Owner chốt merge PR #640 (`9c59a103`).
 
 - [Gói 3 Studio/Themes/Patterns — Verified closure (2026-11-30)](2026-11-30-studio-themes-patterns-ux-polish-checkpoint.md) — S01–S04 được lưu; đã gỡ blocker, E2E 15/15 và Rust462/1ignored; Verified sau PR #641 (`602de24c`).
+
+- [Gói 4 — implementation and verification checkpoint (2026-11-30)](2026-11-30-admin-ops-contact-settings-plugins-ux.md) — S01–S05 implemented; final Rust/Chrome verification in progress.

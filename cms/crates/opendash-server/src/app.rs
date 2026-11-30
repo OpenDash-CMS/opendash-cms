@@ -199,8 +199,12 @@ pub fn build_router_with_telemetry(
         .route(
             "/api/admin/contact/submissions/{id}",
             get(crate::routes::contact::admin_get_submission)
-                .delete(crate::routes::contact::admin_delete_submission),
+                .delete(crate::routes::contact::admin_delete_submission)
+                .patch(crate::routes::contact_triage::patch).layer(DefaultBodyLimit::max(1024)),
         )
+        .route("/api/admin/contact/submissions/bulk", post(crate::routes::contact_triage::bulk).layer(DefaultBodyLimit::max(8192)))
+        .route("/api/admin/redirects/404-log/export.csv", get(crate::routes::redirects::not_found_logs::export_csv))
+        .route("/api/admin/contact/submissions/export.csv", get(crate::routes::contact_export::export))
         .route("/robots.txt", get(crate::routes::sitemap::robots_txt))
         .route("/sitemap.xml", get(crate::routes::sitemap::sitemap_index))
         .route("/sitemaps/{part}", get(crate::routes::sitemap::sitemap_part))
@@ -788,7 +792,7 @@ pub fn build_router_with_telemetry(
         )
         .route(
             "/api/admin/settings/smtp/test",
-            post(crate::routes::smtp::test_smtp_settings),
+            post(crate::routes::smtp::test_smtp_settings).layer(DefaultBodyLimit::max(4096)),
         )
         .route(
             "/api/admin/contact/submissions/{id}/notify",

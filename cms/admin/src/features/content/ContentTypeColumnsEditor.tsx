@@ -1,6 +1,7 @@
 import { useRowUids } from '../../components/useRowUids.ts';
-import React, { useState } from 'react';
-import type { ContentListColumn, ContentListColumnKind } from '../../api/content.ts';
+import React, { useEffect, useState } from 'react';
+import { getEffectiveEditorConfig, type ContentListColumn, type ContentListColumnKind } from '../../api/content.ts';
+import type { FieldSpec } from '../../fields/types.ts';
 import type { TaxonomyDefinition } from '../../api/taxonomy.ts';
 import { AdminButton } from '../../components/AdminPrimitives.tsx';
 import { __, useI18n } from '../../i18n/index.tsx';
@@ -12,6 +13,7 @@ const INPUT_CLASS =
   'h-8 w-full min-w-0 rounded-md border border-zinc-300 bg-white px-2.5 text-xs text-zinc-900 focus-visible:outline-2 focus-visible:outline-od-accent disabled:opacity-50';
 
 interface ContentTypeColumnsEditorProps {
+  typeKey: string;
   columns: ContentListColumn[];
   availableTaxonomies: TaxonomyDefinition[];
   hierarchical: boolean;
@@ -20,6 +22,7 @@ interface ContentTypeColumnsEditorProps {
 }
 
 export const ContentTypeColumnsEditor: React.FC<ContentTypeColumnsEditorProps> = ({
+  typeKey,
   columns,
   availableTaxonomies,
   hierarchical,
@@ -28,6 +31,20 @@ export const ContentTypeColumnsEditor: React.FC<ContentTypeColumnsEditorProps> =
 }) => {
   useI18n();
   const [liveStatus, setLiveStatus] = useState('');
+  const [fields, setFields] = useState<FieldSpec[]>([]);
+  const [fieldsError, setFieldsError] = useState('');
+  const [retry, setRetry] = useState(0);
+  useEffect(() => {
+    let current = true;
+    setFields([]); setFieldsError('');
+    void getEffectiveEditorConfig(typeKey).then(config => {
+      if (current) setFields(Object.values(config.effective_fields)
+        .filter(field => field.effective_status === 'active').map(field => field.definition));
+    }).catch(error => {
+      if (current) setFieldsError(error instanceof Error ? error.message : __("Could not load available fields."));
+    });
+    return () => { current = false; };
+  }, [typeKey, retry]);
 
   const rowUids = useRowUids(columns);
   const addColumn = () => {
@@ -75,6 +92,9 @@ export const ContentTypeColumnsEditor: React.FC<ContentTypeColumnsEditorProps> =
         </AdminButton>
       </div>
 
+      {fieldsError && <p role="alert" className="text-xs text-rose-700">{fieldsError}{' '}
+        <button type="button" disabled={disabled} onClick={() => setRetry(value => value + 1)}>{__("Retry")}</button>
+      </p>}
       <span className="sr-only" aria-live="polite">{liveStatus}</span>
 
       {columns.length === 0 ? (
@@ -130,16 +150,15 @@ export const ContentTypeColumnsEditor: React.FC<ContentTypeColumnsEditorProps> =
                   )}
                 </select>
               ) : col.kind === 'field' ? (
-                <input
-                  type="text"
+                <select
                   aria-label={__("Column {{value1}} field key", { value1: idx + 1 })}
-                  className={`${INPUT_CLASS} font-mono`}
-                  placeholder={__("field_key")}
-                  value={col.key}
-                  disabled={disabled}
-                  maxLength={64}
+                  className={SELECT_CLASS} value={col.key} disabled={disabled}
                   onChange={e => updateColumn(idx, { key: e.target.value })}
-                />
+                >
+                  <option value="">{__("Choose a field")}</option>
+                  {fields.map(field => <option key={field.key} value={field.key}>{field.label} ({field.key})</option>)}
+                  {col.key && !fields.some(field => field.key === col.key) && <option value={col.key}>{col.key} — {__("Unavailable field")}</option>}
+                </select>
               ) : (
                 <input
                   type="text"

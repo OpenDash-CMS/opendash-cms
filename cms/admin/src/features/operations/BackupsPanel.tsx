@@ -1,6 +1,6 @@
 import { __, useI18n } from '../../i18n/index.tsx';
 import { formatMediaBytes, formatMediaDate } from '../media/library/format.ts';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   cancelOperationJob,
   createBackup,
@@ -27,6 +27,8 @@ function generateRequestId64Hex(): string {
 
 export function BackupsPanel({ csrfToken, onApiError }: BackupsPanelProps) {
   const { __ } = useI18n();
+  const onErrorRef = useRef(onApiError); onErrorRef.current = onApiError;
+  const [loading, setLoading] = useState(true);
   const [data, setData] = useState<BackupListResponse | null>(null);
   const [passphrase, setPassphrase] = useState('');
   const [confirmPassphrase, setConfirmPassphrase] = useState('');
@@ -39,10 +41,11 @@ export function BackupsPanel({ csrfToken, onApiError }: BackupsPanelProps) {
 
   const reportError = useCallback((error: unknown, fallback: string) => {
     setErrorMessage(error instanceof Error ? error.message : fallback);
-    onApiError(error);
-  }, [onApiError]);
+    onErrorRef.current(error);
+  }, []);
 
   const refresh = useCallback(async () => {
+    setLoading(true);
     try {
       setErrorMessage(null);
       const res = await listBackups(20);
@@ -53,7 +56,7 @@ export function BackupsPanel({ csrfToken, onApiError }: BackupsPanelProps) {
       if (failed) setErrorMessage(failed.error_message ?? __("Backup job failed."));
     } catch (error) {
       reportError(error, __("Could not load backups."));
-    }
+    } finally { setLoading(false); }
   }, [reportError]);
 
   useEffect(() => {
@@ -154,7 +157,7 @@ export function BackupsPanel({ csrfToken, onApiError }: BackupsPanelProps) {
               : __("Loading backup information…")}
           </p>
         </div>
-        <AdminButton variant="secondary" size="sm" onClick={() => void refresh()} disabled={busy}>{__("Refresh")}</AdminButton>
+        <AdminButton variant="secondary" size="sm" onClick={() => void refresh()} disabled={busy || loading}>{__("Refresh")}</AdminButton>
       </div>
 
       <form onSubmit={handleCreateBackup} className="flex max-w-xl flex-col gap-3">
@@ -200,6 +203,7 @@ export function BackupsPanel({ csrfToken, onApiError }: BackupsPanelProps) {
         </div>
       </form>
 
+      {loading && <p role="status" className="text-sm text-zinc-500">{__("Loading backups…")}</p>}
       {errorMessage && <AdminAlert tone="error">{errorMessage}</AdminAlert>}
       {notice && <AdminAlert tone="info">{notice}</AdminAlert>}
 

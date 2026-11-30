@@ -84,9 +84,9 @@ export const TermSeoFields: React.FC<TermSeoFieldsProps> = ({
 
       <div className="space-y-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <label htmlFor="term-seo-og" className="text-xs font-medium text-zinc-700">
-            {__("OG image media ID")}
-          </label>
+          <span className="text-xs font-medium text-zinc-700">
+            {__("Social sharing image")}
+          </span>
           <div className="flex gap-2">
             <AdminButton
               type="button"
@@ -118,14 +118,7 @@ export const TermSeoFields: React.FC<TermSeoFieldsProps> = ({
               className="h-12 w-12 shrink-0 rounded border border-zinc-200 bg-white object-cover"
             />
           )}
-          <input
-            id="term-seo-og"
-            type="text"
-            className="h-9 min-w-0 flex-1 rounded-md border border-zinc-300 bg-white px-2.5 font-mono text-xs text-zinc-900 focus-visible:outline-2 focus-visible:outline-od-accent disabled:opacity-50"
-            value={value.og_image_id ?? ''}
-            placeholder={__("SHA-256 media ID")}
-            onChange={e => onChange({ ...value, og_image_id: e.target.value.trim() || null })}
-          />
+          <span className="text-xs text-zinc-600">{value.og_image_id ? __("Social sharing image selected") : __("No image selected")}</span>
         </div>
       </div>
 

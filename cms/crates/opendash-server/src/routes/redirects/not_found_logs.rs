@@ -170,3 +170,43 @@ pub async fn clear_not_found_logs_handler(
         Json(DeletedCountResponse { deleted }),
     ))
 }
+
+/// CSV export includes the whole filtered set up to 10,000 records.
+pub async fn export_csv(
+    State(db): State<SqlitePool>,
+    telemetry: Option<Extension<Arc<RedirectTelemetryBuffer>>>,
+    headers: HeaderMap,
+    query: Result<Query<ListNotFoundLogsQuery>, QueryRejection>,
+) -> ApiResult<axum::response::Response> {
+    require_admin(&headers, &db).await?;
+    let Query(q) = query.map_err(map_query_rejection)?;
+    if let Some(Extension(buf)) = telemetry {
+        let _ = buf.flush_now().await;
+    }
+    let rows = crate::storage::redirects::export_not_found_logs(&db, q.q.as_deref())
+        .await
+        .map_err(map_storage_error)?;
+    let mut csv = String::from("\u{FEFF}path,hits,first_seen,last_seen,referrer,user_agent\r\n");
+    for r in rows {
+        let cols = [
+            r.path,
+            r.hit_count.to_string(),
+            r.first_seen_at,
+            r.last_seen_at,
+            r.last_referrer.unwrap_or_default(),
+            r.last_user_agent.unwrap_or_default(),
+        ];
+        csv.push_str(
+            &cols
+                .iter()
+                .map(|s| opendash_core::redirects::escape_csv_formula_cell(s))
+                .collect::<Vec<_>>()
+                .join(","),
+        );
+        csv.push_str("\r\n");
+    }
+    Ok(crate::routes::contact_triage::csv_response(
+        "attachment; filename=\"not-found-log.csv\"",
+        csv,
+    ))
+}

@@ -61,10 +61,12 @@ export function updateSmtpSettings(
   });
 }
 
-export function testSmtpSettings(csrfToken: string | null): Promise<{ ok: boolean }> {
+export function testSmtpSettings(csrfToken: string | null, recipient?: string): Promise<{ ok: boolean }> {
   return requestJson<{ ok: boolean }>('/api/admin/settings/smtp/test', {
     method: 'POST',
     csrfToken,
+    contentType:'application/json',
+    body:JSON.stringify({test_recipient:recipient?.trim()||undefined}),
     defaultErrorMessage: __("Could not send the SMTP test email."),
   });
 }

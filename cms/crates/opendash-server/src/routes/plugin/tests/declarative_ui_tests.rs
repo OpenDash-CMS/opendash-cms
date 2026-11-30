@@ -12,6 +12,8 @@ fn schema_v1_enforces_quotas_forbids_secrets_and_rejects_forged_actions() {
             id: "s1".into(),
             title: "Main".into(),
             nodes: vec![UiNode {
+                rows: vec![],
+                data_action: None,
                 kind: "field".into(),
                 id: "api_key".into(),
                 label: Some("API Key".into()),
@@ -28,6 +30,8 @@ fn schema_v1_enforces_quotas_forbids_secrets_and_rejects_forged_actions() {
 
     // 2. Depth > 8 rejected
     let mut deep = UiNode {
+        rows: vec![],
+        data_action: None,
         kind: "tabs".into(),
         id: "d9".into(),
         label: None,
@@ -40,6 +44,8 @@ fn schema_v1_enforces_quotas_forbids_secrets_and_rejects_forged_actions() {
     };
     for i in (1..9).rev() {
         deep = UiNode {
+            rows: vec![],
+            data_action: None,
             kind: "tabs".into(),
             id: format!("d{i}"),
             label: None,
@@ -70,6 +76,8 @@ fn schema_v1_enforces_quotas_forbids_secrets_and_rejects_forged_actions() {
             id: "s1".into(),
             title: "Main".into(),
             nodes: vec![UiNode {
+                rows: vec![],
+                data_action: None,
                 kind: "button".into(),
                 id: "b1".into(),
                 label: Some("Hack".into()),
@@ -414,4 +422,19 @@ async fn plugin_settings_http_routes_enforce_cas_no_store_redaction_and_secret_l
     server_task.abort();
     drop(db);
     let _ = std::fs::remove_dir_all(&temp_root);
+}
+
+#[test]
+fn data_nodes_enforce_flat_rows_and_declared_actions() {
+    let mut node:UiNode=serde_json::from_value(serde_json::json!({"kind":"table","id":"rows","columns":["title","count"],"rows":[{"title":"Record","count":3}],"data_action":"read_items"})).unwrap();
+    assert!(validate_ui_node(&node, 1, &mut 0, &["read_items".into()]).is_ok());
+    assert!(validate_ui_node(&node, 1, &mut 0, &[]).is_err());
+    node.data_action = None;
+    node.rows = vec![std::collections::BTreeMap::from([(
+        "value".into(),
+        serde_json::json!({"nested":"bad"}),
+    )])];
+    assert!(validate_ui_node(&node, 1, &mut 0, &[]).is_err());
+    node.rows = vec![std::collections::BTreeMap::new(); 101];
+    assert!(validate_ui_node(&node, 1, &mut 0, &[]).is_err());
 }

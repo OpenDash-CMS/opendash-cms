@@ -17,6 +17,8 @@ import {
   type DeclarativeUiSchemaV1,
   type UiNode,
 } from './declarativeSchema.ts';
+import { PluginDataNode } from './PluginDataNode.tsx';
+import { PluginNodeTabs, PluginNumberField } from './PluginUiControls.tsx';
 import { PluginLifecycleConfirmation } from './PluginLifecycleConfirmation.tsx';
 
 interface DeclarativePluginUiProps {
@@ -33,6 +35,9 @@ export const DeclarativePluginUi: React.FC<DeclarativePluginUiProps> = ({
   onUnauthorized,
 }) => {
   const { __ } = useI18n();
+  const [reloadTick, setReloadTick] = useState(0);
+  const unauthorizedRef = useRef(onUnauthorized);
+  unauthorizedRef.current = onUnauthorized;
   const [schema, setSchema] = useState<DeclarativeUiSchemaV1 | null>(null);
   const [activeScreenId, setActiveScreenId] = useState<string>('');
   const [loadError, setLoadError] = useState<string>('');
@@ -53,35 +58,37 @@ export const DeclarativePluginUi: React.FC<DeclarativePluginUiProps> = ({
       return;
     }
     const controller = new AbortController();
+    setSchema(null);
     setLoadError('');
     setActionResult('');
     setActionError('');
     setPendingConfirmation(null);
     getPluginUiSchema(pluginId, controller.signal)
       .then(data => {
+        if (controller.signal.aborted) return;
         const validated = validateDeclarativeSchemaV1(data);
+        if (validated.plugin_id !== pluginId) throw new Error(__("Invalid schema."));
         setSchema(validated);
         setActiveScreenId(validated.screens[0]?.id ?? '');
       })
       .catch(err => {
         if (controller.signal.aborted) return;
         if (err instanceof ApiClientError && err.status === 401) {
-          onUnauthorized();
+          unauthorizedRef.current();
           setLoadError(__("Your session has expired (401). The draft is retained."));
           return;
         }
         setLoadError(err instanceof Error ? err.message : __("Could not load the declarative UI."));
       });
     return () => controller.abort();
-  }, [pluginId, onUnauthorized]);
+  }, [pluginId, reloadTick]);
 
   if (!pluginId) return null;
   if (loadError) {
-    return <AdminAlert tone="error">{loadError}</AdminAlert>;
+    return <AdminAlert tone="error">{loadError} <AdminButton type="button" variant="secondary" size="sm" onClick={() => setReloadTick(n => n + 1)}>{__("Retry")}</AdminButton></AdminAlert>;
   }
-  if (!schema || schema.screens.length === 0) {
-    return null;
-  }
+  if (!schema) return <p role="status" className="mt-3 text-sm text-zinc-500">{__("Loading workspace…")}</p>;
+  if (schema.screens.length === 0) return <p className="mt-3 text-sm text-zinc-500">{__("This plugin does not provide a workspace.")}</p>;
 
   const activeScreen =
     schema.screens.find(s => s.id === activeScreenId) ?? schema.screens[0];
@@ -113,7 +120,10 @@ export const DeclarativePluginUi: React.FC<DeclarativePluginUiProps> = ({
         csrfToken,
         controller.signal,
       );
-      setActionResult(JSON.stringify(data, null, 2));
+      if (data && typeof data === 'object' && 'success' in data && data.success === false) {
+        throw new Error('error' in data && typeof data.error === 'string' ? data.error : __("The plugin action failed."));
+      }
+      setActionResult(__("Action completed."));
     } catch (err) {
       if (err instanceof ApiClientError && err.status === 401) {
         // Keep draft in memory; never auto-resubmit after re-login.
@@ -166,12 +176,16 @@ export const DeclarativePluginUi: React.FC<DeclarativePluginUiProps> = ({
     if (node.kind === 'field') {
       const ft = node.field_type ?? 'text';
       const val = draft[node.id];
+      if (ft === 'number') return <PluginNumberField key={node.id} id={`plugin-${pluginId}-${activeScreen.id}-${node.id}`}
+        label={node.label ?? node.id} value={val} disabled={isSubmitting || !csrfToken}
+        onChange={next => { sharedDraftStore.setField(draftKey, node.id, next); setDraftTick(t => t + 1); }} />;
       if (ft === 'checkbox') {
         return (
           <CheckboxField
             key={node.id}
             id={`plugin-field-${node.id}`}
             label={node.label ?? node.id}
+            disabled={isSubmitting}
             checked={Boolean(val)}
             onChange={checked => {
               sharedDraftStore.setField(draftKey, node.id, checked);
@@ -186,6 +200,7 @@ export const DeclarativePluginUi: React.FC<DeclarativePluginUiProps> = ({
             key={node.id}
             id={`plugin-field-${node.id}`}
             label={node.label ?? node.id}
+            disabled={isSubmitting}
             value={typeof val === 'string' ? val : ''}
             onChange={next => {
               sharedDraftStore.setField(draftKey, node.id, next);
@@ -200,6 +215,7 @@ export const DeclarativePluginUi: React.FC<DeclarativePluginUiProps> = ({
             key={node.id}
             id={`plugin-field-${node.id}`}
             label={node.label ?? node.id}
+            disabled={isSubmitting}
             value={typeof val === 'string' ? val : (node.options?.[0] ?? '')}
             options={(node.options ?? []).map(opt => ({ value: opt, label: opt }))}
             onChange={event => {
@@ -229,7 +245,7 @@ export const DeclarativePluginUi: React.FC<DeclarativePluginUiProps> = ({
           key={node.id}
           variant="primary"
           size="sm"
-          disabled={isSubmitting}
+          disabled={isSubmitting || !csrfToken}
           onClick={() => {
             if (node.action_id) {
               void dispatchAction(node.action_id, formId);
@@ -240,23 +256,10 @@ export const DeclarativePluginUi: React.FC<DeclarativePluginUiProps> = ({
         </AdminButton>
       );
     }
-    if (node.kind === 'tabs') {
-      return (
-        <div key={node.id} className="flex flex-wrap gap-2 border-b border-zinc-200 pb-2">
-          {(node.children ?? []).map(child => renderNode(child, formId))}
-        </div>
-      );
-    }
-    if (node.kind === 'table' || node.kind === 'list') {
-      return (
-        <div key={node.id} className="rounded-lg border border-zinc-200 bg-zinc-50/70 p-3 text-sm">
-          {node.label && <strong className="font-semibold text-zinc-900">{node.label}</strong>}
-          {node.columns && node.columns.length > 0 && (
-            <div className="mt-1 text-xs text-zinc-600">{__("Columns:")}{' '}{node.columns.join(', ')}</div>
-          )}
-        </div>
-      );
-    }
+    if (node.kind === 'tabs') return <PluginNodeTabs key={node.id} node={node} prefix={`plugin-${pluginId}-${activeScreen.id}`}
+      render={child => renderNode(child, formId)} />;
+    if (node.kind === 'table' || node.kind === 'list') return <PluginDataNode key={`${pluginId}-${activeScreen.id}-${node.id}`}
+      node={node} pluginId={schema.plugin_id} csrfToken={csrfToken} onUnauthorized={onUnauthorized} />;
     return null;
   };
 
@@ -279,18 +282,16 @@ export const DeclarativePluginUi: React.FC<DeclarativePluginUiProps> = ({
             confirmation={pendingConfirmation.confirmation}
             csrfToken={csrfToken}
             onUnauthorized={onUnauthorized}
-            onResolved={result => {
+            onResolved={() => {
               setPendingConfirmation(null);
               setActionError('');
-              setActionResult(JSON.stringify(result, null, 2));
+              setActionResult(__("Action completed."));
             }}
             onCancelled={result => {
               setPendingConfirmation(null);
               setActionError('');
               setActionResult(
-                result
-                  ? JSON.stringify(result, null, 2)
-                  : __("Confirmation cancelled. No content was changed."),
+                result ? __("Action cancelled.") : __("Confirmation cancelled. No content was changed."),
               );
             }}
             onFailed={message => {
@@ -302,7 +303,7 @@ export const DeclarativePluginUi: React.FC<DeclarativePluginUiProps> = ({
       )}
       {actionError && <AdminAlert tone="error">{actionError}</AdminAlert>}
       {actionResult && (
-        <pre className="overflow-x-auto rounded-lg bg-zinc-900 p-3 text-xs text-zinc-100">{actionResult}</pre>
+        <AdminAlert tone="success">{actionResult}</AdminAlert>
       )}
     </section>
   );

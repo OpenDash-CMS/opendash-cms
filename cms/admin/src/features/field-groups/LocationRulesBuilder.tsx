@@ -12,6 +12,7 @@ import type {
 } from '../content/types.ts';
 import { AdminBadge } from '../../components/AdminPrimitives.tsx';
 import { __, useI18n } from '../../i18n/index.tsx';
+import { LocationChoicePicker, LocationRecordPicker } from './LocationValuePicker.tsx';
 import { inferDomainFromLocation } from './fieldBuilderHelpers.ts';
 
 const CONTROL =
@@ -21,6 +22,7 @@ interface LocationRulesBuilderProps {
   location: LocationRuleGroups;
   disabled?: boolean;
   onChange: (next: LocationRuleGroups) => void;
+  onApiError?: (cause: unknown, fallback: string) => void;
 }
 
 function defaultRuleForDomain(domain: FieldGroupDomain): LocationRule {
@@ -31,19 +33,19 @@ function defaultRuleForDomain(domain: FieldGroupDomain): LocationRule {
 
 function allowedParamsForDomain(domain: FieldGroupDomain): Array<{ param: LocationParam; label: string }> {
   if (domain === 'term') {
-    return [{ param: 'taxonomy_term', label: 'Taxonomy Term Screen' }];
+    return [{ param: 'taxonomy_term', label: __("Taxonomy Term Screen") }];
   }
   if (domain === 'options_page') {
-    return [{ param: 'options_page', label: 'Options Page' }];
+    return [{ param: 'options_page', label: __("Options Page") }];
   }
   return [
-    { param: 'content_type', label: 'Content Type' },
-    { param: 'page_layout', label: 'Page Layout' },
-    { param: 'custom_template', label: 'Custom Template' },
-    { param: 'special_page', label: 'Special Page' },
-    { param: 'entry_taxonomy', label: 'Entry Has Term' },
-    { param: 'entry_id', label: 'Entry ID' },
-    { param: 'user_role', label: 'User Role' },
+    { param: 'content_type', label: __("Content Type") },
+    { param: 'page_layout', label: __("Page Layout") },
+    { param: 'custom_template', label: __("Custom Template") },
+    { param: 'special_page', label: __("Special Page") },
+    { param: 'entry_taxonomy', label: __("Entry Has Term") },
+    { param: 'entry_id', label: __("Entry ID") },
+    { param: 'user_role', label: __("User Role") },
   ];
 }
 
@@ -51,6 +53,7 @@ export const LocationRulesBuilder: React.FC<LocationRulesBuilderProps> = ({
   location,
   disabled = false,
   onChange,
+  onApiError,
 }) => {
   useI18n();
   const domain = inferDomainFromLocation(location);
@@ -58,16 +61,25 @@ export const LocationRulesBuilder: React.FC<LocationRulesBuilderProps> = ({
   const [taxonomies, setTaxonomies] = useState<TaxonomyDefinition[]>([]);
   const [layouts, setLayouts] = useState<ThemeLayoutCatalog | null>(null);
   const [themeIds, setThemeIds] = useState<string[]>([]);
+  const [loadError, setLoadError] = useState('');
+  const [retry, setRetry] = useState(0);
   const [optionsPages, setOptionsPages] = useState<CustomOptionsPageDefinition[]>([]);
 
   useEffect(() => {
     let alive = true;
+    setLoadError('');
+    const failed = (cause: unknown) => {
+      if (!alive) return;
+      const fallback = __("Could not load rule targets.");
+      setLoadError(fallback);
+      onApiError?.(cause, fallback);
+    };
     void Promise.all([
-      listContentTypes().catch(() => []),
-      listTaxonomyDefinitions().catch(() => []),
-      getActiveThemeLayouts().catch(() => null),
-      getThemes().catch(() => null),
-      listOptionsPages().catch(() => []),
+      listContentTypes().catch(cause => { failed(cause); return []; }),
+      listTaxonomyDefinitions().catch(cause => { failed(cause); return []; }),
+      getActiveThemeLayouts().catch(cause => { failed(cause); return null; }),
+      getThemes().catch(cause => { failed(cause); return null; }),
+      listOptionsPages().catch(cause => { failed(cause); return []; }),
     ]).then(([cts, taxes, themeLayoutSnap, themesSnap, optPages]) => {
       if (!alive) return;
       setContentTypes(cts.filter(ct => ct.descriptor.key !== 'pattern' && ct.descriptor.key !== 'section'));
@@ -80,7 +92,7 @@ export const LocationRulesBuilder: React.FC<LocationRulesBuilderProps> = ({
       }
     });
     return () => { alive = false; };
-  }, []);
+  }, [retry]);
 
   const switchDomain = (nextDomain: FieldGroupDomain) => {
     if (nextDomain === domain) return;
@@ -101,33 +113,15 @@ export const LocationRulesBuilder: React.FC<LocationRulesBuilderProps> = ({
 
     switch (rule.param) {
       case 'content_type':
-        return (
-          <select aria-label={__("Rule value")} className={CONTROL} value={rule.value} disabled={disabled}
-            onChange={e => setValue(e.target.value)}>
-            {rule.op === 'eq' && <option value="all">{__("All content types (all)")}</option>}
-            {contentTypes.map(ct => (
-              <option key={ct.descriptor.key} value={ct.descriptor.key}>
-                {ct.descriptor.label} ({ct.descriptor.key})
-              </option>
-            ))}
-            {rule.value && rule.value !== 'all' && !contentTypes.some(ct => ct.descriptor.key === rule.value) && (
-              <option value={rule.value}>{rule.value}</option>
-            )}
-          </select>
-        );
+        return <LocationChoicePicker value={rule.value} disabled={disabled} onChange={setValue} choices={[
+          ...(rule.op === 'eq' ? [{ value: 'all', label: __("All content types (all)") }] : []),
+          ...contentTypes.map(ct => ({ value: ct.descriptor.key, label: `${ct.descriptor.label} (${ct.descriptor.key})` })),
+        ]} />;
       case 'taxonomy_term':
-        return (
-          <select aria-label={__("Rule value")} className={CONTROL} value={rule.value} disabled={disabled}
-            onChange={e => setValue(e.target.value)}>
-            {rule.op === 'eq' && <option value="all">{__("All taxonomies (all)")}</option>}
-            {taxonomies.map(tax => (
-              <option key={tax.key} value={tax.key}>{tax.label} ({tax.key})</option>
-            ))}
-            {rule.value && rule.value !== 'all' && !taxonomies.some(t => t.key === rule.value) && (
-              <option value={rule.value}>{rule.value}</option>
-            )}
-          </select>
-        );
+        return <LocationChoicePicker value={rule.value} disabled={disabled} onChange={setValue} choices={[
+          ...(rule.op === 'eq' ? [{ value: 'all', label: __("All taxonomies (all)") }] : []),
+          ...taxonomies.map(tax => ({ value: tax.key, label: `${tax.label} (${tax.key})` })),
+        ]} />;
       case 'special_page':
         return (
           <select aria-label={__("Rule value")} className={CONTROL} value={rule.value} disabled={disabled}
@@ -144,65 +138,22 @@ export const LocationRulesBuilder: React.FC<LocationRulesBuilderProps> = ({
             <option value="editor">{__("Editor (editor)")}</option>
           </select>
         );
-      case 'page_layout': {
-        const list = layouts?.page_layouts ?? [];
-        return (
-          <><input type="text" list={`page-layouts-${orIdx}-${andIdx}`} aria-label={__("Rule value")}
-            className={`${CONTROL} font-mono`} value={rule.value} disabled={disabled}
-            onChange={e => setValue(e.target.value)}
-            placeholder={list[0]?.key ?? 'landing'} /><datalist id={`page-layouts-${orIdx}-${andIdx}`}>{list.map(item => <option key={item.key} value={item.key} />)}</datalist></>
-        );
-      }
-      case 'custom_template': {
-        const list = layouts?.custom_templates ?? [];
-        return (
-          <><input type="text" list={`custom-templates-${orIdx}-${andIdx}`} aria-label={__("Rule value")}
-            className={`${CONTROL} font-mono`} value={rule.value} disabled={disabled}
-            onChange={e => setValue(e.target.value)}
-            placeholder={list[0]?.custom_key ?? 'article_wide'} /><datalist id={`custom-templates-${orIdx}-${andIdx}`}>{list.map(item => <option key={item.custom_key} value={item.custom_key} />)}</datalist></>
-        );
-      }
+      case 'page_layout':
+        return <LocationChoicePicker value={rule.value} disabled={disabled} onChange={setValue}
+          choices={(layouts?.page_layouts ?? []).map(item => ({ value: item.key, label: item.key }))} />;
+      case 'custom_template':
+        return <LocationChoicePicker value={rule.value} disabled={disabled} onChange={setValue}
+          choices={(layouts?.custom_templates ?? []).map(item => ({ value: item.custom_key, label: item.custom_key }))} />;
       case 'options_page':
-        return (
-          <div className="space-y-1">
-            <input type="text" aria-label={__("Options page target")} className={`${CONTROL} font-mono`}
-              value={rule.value} disabled={disabled}
-              placeholder="site_global / theme:<id> / custom:<key>"
-              onChange={e => setValue(e.target.value)} />
-            {(themeIds.length > 0 || optionsPages.length > 0) && (
-              <div className="flex flex-wrap gap-1 text-[10px]">
-                <button type="button" disabled={disabled} onClick={() => setValue('site_global')}
-                  className="rounded border border-zinc-200 bg-white px-1.5 py-0.5 text-zinc-600 hover:bg-zinc-50">
-                  site_global
-                </button>
-                {themeIds.slice(0, 3).map(tid => (
-                  <button key={tid} type="button" disabled={disabled} onClick={() => setValue(`theme:${tid}`)}
-                    className="rounded border border-zinc-200 bg-white px-1.5 py-0.5 text-zinc-600 hover:bg-zinc-50">
-                    theme:{tid}
-                  </button>
-                ))}
-                {optionsPages.slice(0, 4).map(op => (
-                  <button key={op.page_key} type="button" disabled={disabled} onClick={() => setValue(`custom:${op.page_key}`)}
-                    className="rounded border border-zinc-200 bg-white px-1.5 py-0.5 text-zinc-600 hover:bg-zinc-50">
-                    custom:{op.page_key}
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
-        );
+        return <LocationChoicePicker value={rule.value} disabled={disabled} onChange={setValue} choices={[
+          { value: 'site_global', label: __("Site settings") },
+          ...themeIds.map(id => ({ value: `theme:${id}`, label: `theme:${id}` })),
+          ...optionsPages.map(page => ({ value: `custom:${page.page_key}`, label: `${page.title} (${page.page_key})` })),
+        ]} />;
       case 'entry_taxonomy':
-        return (
-          <input type="text" aria-label={__("Rule value")} className={`${CONTROL} font-mono`}
-            value={rule.value} disabled={disabled} placeholder="category:1"
-            onChange={e => setValue(e.target.value)} />
-        );
       case 'entry_id':
-        return (
-          <input type="number" min={1} aria-label={__("Rule value")} className={CONTROL}
-            value={rule.value} disabled={disabled} placeholder="123"
-            onChange={e => setValue(e.target.value)} />
-        );
+        return <LocationRecordPicker kind={rule.param} value={rule.value} disabled={disabled} contentTypes={contentTypes}
+          taxonomies={taxonomies} onChange={setValue} onApiError={onApiError} />;
     }
   };
 
@@ -241,6 +192,8 @@ export const LocationRulesBuilder: React.FC<LocationRulesBuilderProps> = ({
         {__("Every rule within a group uses AND; multiple groups use OR. Rules inside a group cannot mix Content, Term, and Options Page targets.")}
       </p>
 
+      {loadError && <div role="alert" className="text-xs text-rose-700">{loadError} <button type="button" disabled={disabled}
+        onClick={() => setRetry(n => n + 1)}>{__("Retry")}</button></div>}
       <div className="space-y-2.5">
         {location.map((branch, orIdx) => (
           <div key={orIdx} className="space-y-2 rounded-md border border-zinc-200 bg-zinc-50/70 p-2.5">
@@ -270,8 +223,7 @@ export const LocationRulesBuilder: React.FC<LocationRulesBuilderProps> = ({
                           : param === 'options_page' ? 'site_global'
                             : param === 'special_page' ? 'homepage'
                               : param === 'user_role' ? 'admin'
-                                : param === 'entry_taxonomy' ? 'category:1'
-                                  : param === 'entry_id' ? '1' : '';
+                                : '';
                     updateBranch(
                       orIdx,
                       branch.map((r, i) => (i === andIdx ? { param, op: 'eq', value: defaultVal } : r)),

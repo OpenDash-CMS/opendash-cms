@@ -1,3 +1,4 @@
+import { LanguageSelector, languageDirection } from './LanguageSelector.tsx';
 import { ConfirmDialog } from '../../components/ConfirmDialog.tsx';
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { ApiClientError, type PermalinkConflictItem } from '../../api/client.ts';
@@ -37,7 +38,7 @@ function messageFor(error: unknown) {
 }
 
 export function MultilingualSettingsPage({ csrfToken, localeState, onLocalesChanged, onDirtyChange, onApiError }: Props) {
-  const { __, _x } = useI18n();
+  const { __, _x, refreshBootstrap } = useI18n();
   const [snap, setSnap] = useState<SiteLocalesSnapshot | null>(null);
   const [orphans, setOrphans] = useState<Orphans | null>(null);
   const [loading, setLoading] = useState(true);
@@ -122,6 +123,7 @@ export function MultilingualSettingsPage({ csrfToken, localeState, onLocalesChan
     setNotice(null);
     try {
       await run(snap.version, csrfToken);
+      await refreshBootstrap();
       // Even if the user navigated away, the committed mutation must refresh
       // the parent locale state for the originating authenticated session.
       if (!mountedRef.current) { await refreshParent(); return; }
@@ -368,7 +370,7 @@ export function MultilingualSettingsPage({ csrfToken, localeState, onLocalesChan
               <h4 className="text-sm font-semibold">{__("Add language")}</h4>
               <div className="grid gap-3 sm:grid-cols-3">
                 <label className="flex flex-col gap-1 text-xs">{__("BCP47 code")}
-                  <input className={FIELD} data-testid="new-locale-code" required maxLength={35} disabled={busy} value={newCode} onChange={(event) => setNewCode(event.target.value)} />
+                  <LanguageSelector testId="new-locale-code" disabled={busy} value={newCode} excluded={snap?.items.map(item => item.code)} onChange={(code, label) => { setNewCode(code); setNewLabel(label); setNewDirection(languageDirection(code)); }} />
                 </label>
                 <label className="flex flex-col gap-1 text-xs">{__("Display name")}
                   <input className={FIELD} data-testid="new-locale-label" required maxLength={80} disabled={busy} value={newLabel} onChange={(event) => setNewLabel(event.target.value)} />
@@ -415,7 +417,11 @@ export function MultilingualSettingsPage({ csrfToken, localeState, onLocalesChan
                       <td className={CELL}>{formatCount(item.counts.settings)}</td><td className={CELL}>{formatCount(item.counts.menu_slots)}</td>
                       <td className={CELL}>{formatCount(item.counts.routes)}</td><td className={CELL}>{formatCount(item.counts.projections)}</td>
                       <td className={CELL}>{formatCount(item.counts.media_seo_refs)}</td><td className={CELL}>{formatCount(item.counts.total)}</td>
-                      <td className={CELL}><AdminButton variant="danger" size="sm" data-testid={'purge-orphan-' + item.code}
+                      <td className={CELL}><AdminButton size="sm" data-testid={'restore-orphan-' + item.code}
+                        disabled={!enabled || blocked || !!edit || showAdd || (snap?.items.length ?? 0) >= (snap?.max_locales ?? 20)} onClick={() => void mutate(async (version, token) => {
+                          setSnap(await createLocale({ code: item.code, label: item.label, direction: languageDirection(item.bcp47_tag) }, version, token));
+                          setNotice(__("Content language restored."));
+                        })}>{__("Restore language")}</AdminButton> <AdminButton variant="danger" size="sm" data-testid={'purge-orphan-' + item.code}
                         disabled={blocked || !!edit || showAdd} onClick={() => openModal({ kind: 'purge', code: item.code })}>{__("Purge permanently")}</AdminButton></td>
                     </tr>
                   ))}

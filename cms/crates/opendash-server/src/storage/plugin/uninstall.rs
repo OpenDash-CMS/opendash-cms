@@ -17,6 +17,27 @@ pub async fn uninstall_plugin(
     plugin_id: &str,
     expected_cas: i64,
 ) -> ApiResult<PluginDeleteResult> {
+    uninstall_plugin_with_files(
+        db,
+        plugins_root,
+        secrets_dir,
+        plugin_id,
+        expected_cas,
+        false,
+    )
+    .await
+}
+
+pub async fn uninstall_plugin_with_files(
+    db: &SqlitePool,
+    plugins_root: &Path,
+    secrets_dir: &Path,
+    plugin_id: &str,
+    expected_cas: i64,
+    delete_files: bool,
+) -> ApiResult<PluginDeleteResult> {
+    let _package_guard = super::plugin_package_guard().lock().await;
+    let folder_slug = super::folder_slug_for_plugin(db, plugin_id).await?;
     if crate::dev_mode::DevOverlayConfig::global().is_some_and(|dev| dev.has_dev_plugin(plugin_id))
     {
         return Err(ApiError::conflict(
@@ -24,28 +45,27 @@ pub async fn uninstall_plugin(
         ));
     }
 
-    let mut conn = db.acquire().await?;
-    sqlx::query("BEGIN IMMEDIATE").execute(&mut *conn).await?;
+    let mut conn = db.begin_with("BEGIN IMMEDIATE").await?;
 
     let row = sqlx::query("SELECT enabled, cas_version FROM plugins WHERE id = ?")
         .bind(plugin_id)
         .fetch_optional(&mut *conn)
         .await?;
     let Some(row) = row else {
-        let _ = sqlx::query("ROLLBACK").execute(&mut *conn).await;
+        let _ = conn.rollback().await;
         return Err(ApiError::not_found("Plugin không tồn tại."));
     };
 
     let enabled: i64 = row.get("enabled");
     let cas_version: i64 = row.get("cas_version");
     if cas_version != expected_cas {
-        let _ = sqlx::query("ROLLBACK").execute(&mut *conn).await;
+        let _ = conn.rollback().await;
         return Err(ApiError::precondition_failed(
             "Phiên bản trạng thái plugin đã thay đổi (412). Tải lại trước khi gỡ cài đặt.",
         ));
     }
     if enabled != 0 {
-        let _ = sqlx::query("ROLLBACK").execute(&mut *conn).await;
+        let _ = conn.rollback().await;
         return Err(ApiError::conflict(
             "Hãy vô hiệu hóa plugin trước khi gỡ cài đặt.",
         ));
@@ -74,16 +94,7 @@ pub async fn uninstall_plugin(
         .await?;
 
         super::write::delete_plugin_owned_rows_in_tx(&mut conn, plugin_id).await?;
-        for sql in [
-            "DELETE FROM owner_template_selections WHERE owner_kind = 'plugin' AND owner_id = ?",
-            "DELETE FROM theme_option_media_refs WHERE owner_kind = 'plugin' AND owner_id = ?",
-            "DELETE FROM theme_option_locale_values WHERE owner_kind = 'plugin' AND owner_id = ?",
-            "DELETE FROM theme_option_locale_versions WHERE owner_kind = 'plugin' AND owner_id = ?",
-            "DELETE FROM theme_option_values WHERE owner_kind = 'plugin' AND owner_id = ?",
-            "DELETE FROM theme_option_versions WHERE owner_kind = 'plugin' AND owner_id = ?",
-        ] {
-            sqlx::query(sql).bind(plugin_id).execute(&mut *conn).await?;
-        }
+        // User-entered options, versions and references survive uninstall.
 
         sqlx::query("UPDATE plugins SET active_revision_id = NULL WHERE id = ?")
             .bind(plugin_id)
@@ -100,21 +111,21 @@ pub async fn uninstall_plugin(
 
         crate::storage::page::resync_plugin_block_acls_in_tx(&mut conn).await?;
         crate::storage::search::sync_builder_entries_in_conn(&mut conn).await?;
+        crate::storage::permalinks::sync_claims_in_tx(&mut conn).await?;
         Ok(rev_del.rows_affected() as i64)
     }
     .await;
 
     let deleted_revisions = match tx_res {
         Ok(count) => {
-            sqlx::query("COMMIT").execute(&mut *conn).await?;
+            conn.commit().await?;
             count
         }
         Err(err) => {
-            let _ = sqlx::query("ROLLBACK").execute(&mut *conn).await;
+            let _ = conn.rollback().await;
             return Err(err);
         }
     };
-    drop(conn);
 
     for digest in digests {
         if digest.len() != 64 || !digest.bytes().all(|b| b.is_ascii_hexdigit()) {
@@ -131,6 +142,18 @@ pub async fn uninstall_plugin(
         }
     }
     let _ = std::fs::remove_dir_all(secrets_dir.join("plugins").join(plugin_id));
+    if delete_files
+        && let Some(slug) = folder_slug
+        && super::valid_folder_slug(&slug)
+    {
+        let dir = plugins_root.join(slug);
+        if let Ok(meta) = std::fs::symlink_metadata(&dir)
+            && meta.is_dir()
+            && !meta.file_type().is_symlink()
+        {
+            let _ = std::fs::remove_dir_all(dir);
+        }
+    }
     crate::cache::SiteCacheEpoch::global().bump();
 
     Ok(PluginDeleteResult {

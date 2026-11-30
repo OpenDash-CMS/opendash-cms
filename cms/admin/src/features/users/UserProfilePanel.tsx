@@ -1,4 +1,6 @@
 import { __, useI18n } from '../../i18n/index.tsx';
+import { UserPasswordFields } from './UserPasswordFields.tsx';
+import { userCreatedAt } from './userAccountHelpers.ts';
 import React, { useEffect, useState } from 'react';
 import { getProfile, updateProfile, type UserProfile } from '../../api/users.ts';
 import {
@@ -33,12 +35,13 @@ export const UserProfilePanel: React.FC<UserProfilePanelProps> = ({
   const [username, setUsername] = useState('');
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
+  const [confirmation, setConfirmation] = useState('');
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<ProfileTabId>('account');
 
-  const formDirty = Boolean(profile && (username !== profile.username || currentPassword || newPassword));
+  const formDirty = Boolean(profile && (username !== profile.username || currentPassword || newPassword || confirmation));
   useEffect(() => { onDirtyChange?.(formDirty); }, [formDirty, onDirtyChange]);
   useEffect(() => () => onDirtyChange?.(false), [onDirtyChange]);
 
@@ -50,7 +53,7 @@ export const UserProfilePanel: React.FC<UserProfilePanelProps> = ({
         setProfile(data);
         setUsername(data.username);
       })
-      .catch(err => { if (active) setErrorMsg(__("Could not load your profile.")); onApiError(err, __("Could not load your profile.")); });
+      .catch(err => { if (active) { setErrorMsg(__("Could not load your profile.")); onApiError(err, __("Could not load your profile.")); } });
     return () => {
       active = false;
     };
@@ -58,7 +61,8 @@ export const UserProfilePanel: React.FC<UserProfilePanelProps> = ({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!profile || !csrfToken) return;
+    if (!profile || !csrfToken || saving) return;
+    if (newPassword !== confirmation) { setErrorMsg(__("Passwords do not match.")); return; }
     setSaving(true);
     setMessage(null);
     setErrorMsg(null);
@@ -85,6 +89,7 @@ export const UserProfilePanel: React.FC<UserProfilePanelProps> = ({
       setUsername(updated.username);
       setCurrentPassword('');
       setNewPassword('');
+      setConfirmation('');
       setMessage(__("Your profile has been updated."));
       onProfileUpdated?.(updated);
     } catch (err) {
@@ -107,6 +112,7 @@ export const UserProfilePanel: React.FC<UserProfilePanelProps> = ({
         <div>
           <h2 className="text-base font-semibold text-zinc-950">{__("My profile")}</h2>
           <p className="mt-0.5 text-xs text-zinc-500">{__("Version v")}{profile.version}</p>
+          {profile.created_at && <p className="text-xs text-zinc-500">{__("Created")}: {userCreatedAt(profile.created_at)}</p>}
         </div>
         <AdminBadge tone={profile.role === 'admin' ? 'success' : 'neutral'} className="uppercase">
           {profile.role}
@@ -125,7 +131,7 @@ export const UserProfilePanel: React.FC<UserProfilePanelProps> = ({
             {
               id: 'password',
               label: __("Password"),
-              dirty: Boolean(currentPassword || newPassword),
+              dirty: Boolean(currentPassword || newPassword || confirmation),
             },
           ]}
           activeId={activeTab}
@@ -146,6 +152,9 @@ export const UserProfilePanel: React.FC<UserProfilePanelProps> = ({
               type="text"
               className={INPUT_CLASS}
               value={username}
+              disabled={saving}
+              minLength={3}
+              maxLength={32}
               onChange={e => setUsername(e.target.value)}
               required
             />
@@ -161,26 +170,9 @@ export const UserProfilePanel: React.FC<UserProfilePanelProps> = ({
             <h3 className="text-sm font-semibold text-zinc-900">{__("Change password (optional)")}</h3>
             <p className="mt-0.5 text-xs text-zinc-500">{__("Your current password is required when changing your password.")}</p>
           </div>
-          <label className="flex flex-col gap-1 text-sm font-medium text-zinc-800">
-            <span>{__("Current password")}</span>
-            <input
-              type="password"
-              className={INPUT_CLASS}
-              value={currentPassword}
-              onChange={e => setCurrentPassword(e.target.value)}
-              autoComplete="current-password"
-            />
-          </label>
-          <label className="flex flex-col gap-1 text-sm font-medium text-zinc-800">
-            <span>{__("New password")}</span>
-            <input
-              type="password"
-              className={INPUT_CLASS}
-              value={newPassword}
-              onChange={e => setNewPassword(e.target.value)}
-              autoComplete="new-password"
-            />
-          </label>
+          <UserPasswordFields password={newPassword} confirmation={confirmation} required={false}
+            onPassword={setNewPassword} onConfirmation={setConfirmation} disabled={saving}
+            currentPassword={currentPassword} onCurrentPassword={setCurrentPassword} />
         </AdminTabPanel>
         <AdminButton type="submit" variant="primary" disabled={saving || !csrfToken}>
           {saving ? __("Saving...") : __("Save profile")}

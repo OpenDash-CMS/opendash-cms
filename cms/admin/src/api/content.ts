@@ -82,6 +82,7 @@ export type ContentTypeDefinitionWithSettings = ContentTypeDefinition & {
 };
 
 export type OwnedContentTypeWithSettings = Omit<OwnedContentType, 'descriptor'> & {
+  entry_count?:number;
   descriptor: ContentTypeDefinitionWithSettings;
   taxonomies?: string[];
   rewrite_base?: string | null;

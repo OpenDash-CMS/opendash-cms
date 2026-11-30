@@ -16,3 +16,11 @@ mod s03_revision_tests;
 
 mod folder_provenance;
 pub use folder_provenance::folder_slug_for_plugin;
+
+#[cfg(test)]
+mod uninstall_tests;
+
+pub(crate) fn plugin_package_guard() -> &'static tokio::sync::Mutex<()> {
+    static GUARD: std::sync::OnceLock<tokio::sync::Mutex<()>> = std::sync::OnceLock::new();
+    GUARD.get_or_init(|| tokio::sync::Mutex::new(()))
+}

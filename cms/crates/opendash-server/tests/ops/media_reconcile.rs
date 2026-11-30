@@ -444,9 +444,9 @@ async fn reconcile_grace_periods_412_identity_checks_unknown_file_fail_closed_an
 
     let secrets_dir = dir.path().join("database").join("secrets").join("smtp");
     fs::create_dir_all(&secrets_dir).expect("create secrets dir");
-    let ref_path = secrets_dir.join(format!("{ref_secret}.bin"));
+    let ref_path = secrets_dir.join(format!("{ref_secret}.json"));
     let young_sec_path = secrets_dir.join(format!("{young_secret}.bin"));
-    let aged_sec_path = secrets_dir.join(format!("{aged_secret}.bin"));
+    let aged_sec_path = secrets_dir.join(format!("{aged_secret}.json"));
     fs::write(&ref_path, b"SECRET_PAYLOAD_DO_NOT_LEAK").expect("write ref secret");
     fs::write(&young_sec_path, b"YOUNG_ORPHAN_SECRET").expect("write young secret");
     fs::write(&aged_sec_path, b"AGED_ORPHAN_SECRET").expect("write aged secret");

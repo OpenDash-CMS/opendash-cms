@@ -74,7 +74,13 @@ pub async fn get_dashboard(db: &SqlitePool, is_admin: bool) -> ApiResult<Dashboa
         .map(|(key, draft, published)| (key, PublicationCounts { draft, published }))
         .collect();
     if is_admin {
-        counts.recent_contact_count = Some(sqlx::query_scalar("SELECT COUNT(*) FROM contact_submissions WHERE created_at >= datetime('now', '-7 days')").fetch_one(db).await?);
+        counts.recent_contact_count = Some(
+            sqlx::query_scalar(
+                "SELECT COUNT(*) FROM contact_submissions WHERE triage_status = 'unread'",
+            )
+            .fetch_one(db)
+            .await?,
+        );
         counts.recent_404_count = Some(sqlx::query_scalar("SELECT COUNT(*) FROM not_found_logs WHERE last_seen_at >= strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-7 days')").fetch_one(db).await?);
     }
     Ok(counts)

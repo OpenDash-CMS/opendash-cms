@@ -8,6 +8,7 @@ use crate::{
 
 #[derive(Debug, Clone, Serialize)]
 pub struct UserSummary {
+    pub created_at: String,
     pub id: i64,
     pub username: String,
     pub role: Role,
@@ -20,16 +21,17 @@ pub struct UsersPage {
     pub total: i64,
 }
 
-type UserRow = (i64, String, String, i64);
+type UserRow = (i64, String, String, i64, String);
 
 fn summary(row: UserRow) -> ApiResult<UserSummary> {
-    let (id, username, role, version) = row;
+    let (id, username, role, version, created_at) = row;
     Ok(UserSummary {
         id,
         username,
         role: Role::from_str(&role)
             .ok_or_else(|| ApiError::internal("Vai trò người dùng không hợp lệ."))?,
         version,
+        created_at,
     })
 }
 
@@ -186,7 +188,7 @@ async fn load_target(
     version: i64,
 ) -> ApiResult<UserSummary> {
     let row: Option<UserRow> =
-        sqlx::query_as("SELECT id, username, role, version FROM users WHERE id = ?")
+        sqlx::query_as("SELECT id, username, role, version, strftime('%Y-%m-%dT%H:%M:%SZ', created_at, 'unixepoch') AS created_at FROM users WHERE id = ?")
             .bind(id)
             .fetch_optional(&mut **tx)
             .await
@@ -214,22 +216,7 @@ async fn require_another_admin(tx: &mut Transaction<'_, Sqlite>) -> ApiResult<()
 }
 
 pub async fn list_users(db: &SqlitePool, limit: i64, offset: i64) -> ApiResult<UsersPage> {
-    let mut tx = db.begin().await?;
-    let total: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM users")
-        .fetch_one(&mut *tx)
-        .await?;
-    let rows: Vec<UserRow> = sqlx::query_as(
-        "SELECT id, username, role, version FROM users ORDER BY id ASC LIMIT ? OFFSET ?",
-    )
-    .bind(limit)
-    .bind(offset)
-    .fetch_all(&mut *tx)
-    .await?;
-    tx.commit().await?;
-    Ok(UsersPage {
-        items: rows.into_iter().map(summary).collect::<ApiResult<_>>()?,
-        total,
-    })
+    super::auth_users_query::list(db, None, None, limit, offset).await
 }
 
 pub async fn create_user(
@@ -251,6 +238,12 @@ pub async fn create_user(
         id: result.last_insert_rowid(),
         username: username.to_string(),
         role,
+        created_at: sqlx::query_scalar(
+            "SELECT strftime('%Y-%m-%dT%H:%M:%SZ',created_at,'unixepoch') FROM users WHERE id=?",
+        )
+        .bind(result.last_insert_rowid())
+        .fetch_one(&mut *tx)
+        .await?,
         version: 1,
     };
     tx.commit().await.map_err(mutation_error)?;
@@ -290,6 +283,7 @@ pub async fn patch_user(
         username: username.to_string(),
         role,
         version: expected + 1,
+        created_at: target.created_at,
     })
 }
 
@@ -457,12 +451,12 @@ pub async fn delete_session_by_token_hash(
 }
 
 pub async fn get_profile(db: &SqlitePool, user_id: i64) -> ApiResult<UserSummary> {
-    let row: Option<(i64, String, String, i64)> =
-        sqlx::query_as("SELECT id, username, role, version FROM users WHERE id = ?")
+    let row: Option<UserRow> =
+        sqlx::query_as("SELECT id, username, role, version, strftime('%Y-%m-%dT%H:%M:%SZ', created_at, 'unixepoch') AS created_at FROM users WHERE id = ?")
             .bind(user_id)
             .fetch_optional(db)
             .await?;
-    let Some((id, username, role, version)) = row else {
+    let Some((id, username, role, version, created_at)) = row else {
         return Err(ApiError::not_found("Không tìm thấy tài khoản."));
     };
     Ok(UserSummary {
@@ -471,6 +465,7 @@ pub async fn get_profile(db: &SqlitePool, user_id: i64) -> ApiResult<UserSummary
         role: Role::from_str(&role)
             .ok_or_else(|| ApiError::internal("Vai trò tài khoản không hợp lệ."))?,
         version,
+        created_at,
     })
 }
 
@@ -550,6 +545,7 @@ pub async fn update_own_profile(
         id: target.id,
         username: username.to_owned(),
         role: target.role,
+        created_at: target.created_at,
         version: expected_version + 1,
     })
 }

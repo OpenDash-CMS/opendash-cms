@@ -87,8 +87,8 @@ export async function deletePlugin(
   id: string,
   casVersion: number,
   csrfToken: string,
-): Promise<{ deleted: boolean; plugin_id: string; deleted_revisions: number }> {
-  return requestJson(`/api/admin/plugins/${encodeURIComponent(id)}`, {
+): Promise<void> {
+  await requestText(`/api/admin/plugins/${encodeURIComponent(id)}`, {
     method: 'DELETE',
     csrfToken,
     ifMatchVersion: casVersion,

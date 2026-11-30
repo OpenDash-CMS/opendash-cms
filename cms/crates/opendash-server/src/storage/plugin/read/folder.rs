@@ -116,6 +116,7 @@ pub async fn activate_folder_plugin(
     slug: &str,
     enable: bool,
 ) -> Result<i64, String> {
+    let _package_guard = crate::storage::plugin::plugin_package_guard().lock().await;
     let pkg = read_folder_plugin_package(plugins_root, slug)?;
     let manifest_json = serde_json::to_string(&pkg.manifest).map_err(|e| e.to_string())?;
     let provenance_json = serde_json::json!({

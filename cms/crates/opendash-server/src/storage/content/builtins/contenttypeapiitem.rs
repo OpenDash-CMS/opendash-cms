@@ -2,6 +2,8 @@ use super::*;
 
 #[derive(Debug, Clone, Serialize)]
 pub struct ContentTypeApiItem {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub entry_count: Option<i64>,
     #[serde(flatten)]
     pub base: OwnedDescriptor<ContentTypeDefinition>,
     pub version: i64,
@@ -23,7 +25,13 @@ pub(super) async fn build_content_type_api_item_in_tx(
         .get(&effective.base.descriptor.key)
         .cloned()
         .flatten();
+    let entry_count =
+        sqlx::query_scalar("SELECT COUNT(*) FROM content_entries WHERE content_type_key=?")
+            .bind(&effective.base.descriptor.key)
+            .fetch_one(&mut *conn)
+            .await?;
     Ok(ContentTypeApiItem {
+        entry_count: Some(entry_count),
         base: effective.base,
         version: effective.base_version,
         schema_token: effective.schema_token,

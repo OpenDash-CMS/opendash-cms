@@ -57,7 +57,7 @@ export function snakeKeyFromLabel(raw: string): string {
   return clean && /^[a-z]/.test(clean) ? clean : `field_${clean || 'item'}`.slice(0, 64);
 }
 
-export function uniqueFieldKey(baseKey: string, siblings: readonly FieldSpec[]): string {
+export function uniqueFieldKey(baseKey: string, siblings: readonly Pick<FieldSpec, 'key'>[]): string {
   const existing = new Set(siblings.map(f => f.key));
   if (!existing.has(baseKey)) return baseKey;
   let idx = 2;

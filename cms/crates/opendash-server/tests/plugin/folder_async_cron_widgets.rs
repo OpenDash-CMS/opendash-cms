@@ -301,6 +301,6 @@ async fn folder_plugin_async_cron_and_dashboard_widget_lifecycle() {
         .send()
         .await
         .unwrap();
-    assert_eq!(del.status(), StatusCode::OK);
+    assert_eq!(del.status(), StatusCode::NO_CONTENT);
     assert!(!srv.root.join("plugins").join("hello-phase3").exists());
 }
