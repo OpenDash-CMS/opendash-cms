@@ -78,7 +78,7 @@
    - Các endpoint Contact mới (đăng ký kèm `DefaultBodyLimit::max(...)` trong `app.rs`):
      - `PATCH /api/admin/contact/submissions/{id}` (`DefaultBodyLimit::max(1024)`, `require_admin_with_csrf`, `AdmittedMutation`): body `#[serde(deny_unknown_fields)] { triage_status: 'unread'|'read'|'spam' }`, trả `200 OK` `{ id, triage_status }`. Khi UI mở chi tiết một tin `unread`, frontend chủ động gọi `PATCH` đánh dấu `'read'`.
      - `POST /api/admin/contact/submissions/bulk` (`DefaultBodyLimit::max(8192)`, `require_admin_with_csrf`, `AdmittedMutation`): body `#[serde(deny_unknown_fields)] { ids: Vec<i64> (1..=100), action: 'read'|'unread'|'spam'|'delete' }`, trả `200 OK` `{ updated_count, deleted_count }`.
-     - `GET /api/admin/contact/submissions/export.csv` (`require_admin`): giới hạn tối đa `10_000` dòng, header `Content-Type: text/csv; charset=utf-8`, `Content-Disposition: attachment; filename="contact-submissions.csv"`, `Cache-Control: private, no-store`, dùng `opendash_core::redirects::csv::escape_csv_formula_cell` cho mọi ô văn bản.
+     - `GET /api/admin/contact/submissions/export.csv` (`require_admin`): giới hạn tối đa `10_000` dòng, header `Content-Type: text/csv; charset=utf-8`, `Content-Disposition: attachment; filename="contact-submissions.csv"`, `Cache-Control: private, no-store`, dùng `opendash_core::redirects::escape_csv_formula_cell` cho mọi ô văn bản.
    - Cập nhật `storage/dashboard.rs` (đã mở rộng ở Gói 2) đếm `recent_contact_count` chỉ tính các dòng `triage_status = 'unread'`.
 2. **404 CSV Export, SMTP Test, Users Query & App Version (`routes/{redirects,smtp,users,operations}/`):**
    - `GET /api/admin/redirects/404-log/export.csv` (`require_admin`, tối đa `10_000` dòng, `Cache-Control: private, no-store`, dùng `escape_csv_formula_cell`) thay cho xuất client bị cắt 50 dòng ở `NotFoundLogPanel.tsx`.
@@ -214,3 +214,11 @@
 - Đổi số migration dự phòng theo chỉ thị Owner vì main đã dùng `0065` và `0066` cho Phase 2/3.
 - `deletePlugin` trong `api/plugins.ts`, `PluginsPanel.tsx`, route DELETE và `storage/plugin/uninstall.rs` đã tồn tại. Các mục tạo mới uninstall trong kế hoạch được hiểu là rà soát/sửa module hiện hữu để đạt đầy đủ acceptance, không tạo API hay implementation song song.
 - Đo lại các con số schema/LOC baseline trước khi triển khai; các số liệu baseline cũ không phải bằng chứng runtime của main mới. Chưa triển khai Gói này trong PR #639.
+
+## Implementation reconciliation (2026-11-30)
+
+S01–S05 are implemented on `feat/admin-ops-contact-settings-plugins-ux` after Gói3 PR#641. [Verification checkpoint](../verification/2026-11-30-admin-ops-contact-settings-plugins-ux.md) and [scoped drift report](../../.agents/research/2026-11-30-admin-ops-contact-settings-plugins-ux-drift-report.md) retain actual receipts and remaining limits; final Rust/Chrome verification is in progress, not Verified.
+
+Restore creation was extracted to `routes/operations/restore_create.rs` to keep feature modules bounded, retaining the public route API. Contact CSV uses `storage/contact_export.rs` plus a thin HTTP stream adapter instead of loading all10,000 messages into the inbox projection. Plugin filesystem lifecycle serialization covers ZIP publication, folder activation and uninstall cleanup. User-entered options and references survive uninstall; runtime secrets are removed as specified. Folder source removal remains explicitly opt-in through the existing `delete_files` API. Current plugin installation does not persist ZIP archives in `plugins/archives/`.
+
+Taxonomy list `public_url` comes from canonical server paths; optional Admin-only CPT `entry_count` uses the same all-entry predicate as deletion, including Trash/orphan locales. Declared provider resources become inactive through the existing base APIs; previously withdrawn declarations stay withdrawn. Inherited Theme/Plugin preview prefixes that cannot be known from the DTO are identified as unresolved; custom BCP47 tags remain accepted alongside suggested language choices.

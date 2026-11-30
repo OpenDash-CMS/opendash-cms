@@ -28,6 +28,10 @@ def run(binary, artifacts):
                 csrf = admin_login(ctx, base, "admin", "Admin-Ops-Password-123!", cms_locale="en")
                 form = api_json(ctx, "POST", base, "/api/admin/contact/forms", {"slug": "ops-contact", "title": "=Ops Contact", "status": "active", "schema": {"version": 1, "fields": [{"key": "message", "label": "Message", "kind": "textarea", "required": True}], "reply_to_field": None}}, csrf, expected=201)
                 with sqlite3.connect(root / "database/opendash.sqlite") as db:
+                    objects=db.execute("SELECT COUNT(*) FROM sqlite_schema WHERE name NOT LIKE 'sqlite_%'").fetchone()[0]
+                    assert objects<=256, objects
+                    (artifacts/"site-metadata.json").write_text(json.dumps({"schema_objects":objects,"migration":68}))
+                    checks["schema_object_budget"]="PASS"
                     for i in range(55):
                         db.execute("INSERT INTO contact_submissions(form_id,form_version,schema_snapshot_json,values_json,reply_to_email) VALUES (?,1,?,?,?)", (form["id"], json.dumps(form["schema"]), json.dumps({"message": "=SUM(1,2)" if i == 0 else f"Message {i}"}), "reply@example.com"))
                 response = ctx.request.get(base + "/api/admin/contact/submissions?limit=20")

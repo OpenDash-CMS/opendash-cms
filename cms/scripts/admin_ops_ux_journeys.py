@@ -39,6 +39,15 @@ def extra_http(ctx, base, csrf, root, checks):
     assert users["total"] == 1 and users["items"][0]["created_at"]
     assert ctx.request.get(base + "/api/admin/users?role=bogus").status == 400
     checks["users_server_filters_and_created_at"] = "PASS"
+    editor=ctx.browser.new_context()
+    login=api_json(editor,"POST",base,"/auth/login",{"username":"ops_editor","password":"Ops-Editor-Password-123!"})
+    for path in ["/api/admin/contact/submissions/export.csv","/api/admin/redirects/404-log/export.csv","/api/admin/users","/api/admin/operations/recovery/status"]:
+        assert editor.request.get(base+path).status==403,path
+    denied=editor.request.post(base+"/api/admin/contact/submissions/bulk",headers={"Origin":base,"X-CSRF-Token":login["csrf_token"]},data={"ids":[1],"action":"read"})
+    assert denied.status==403
+    editor.close()
+    checks["editor_cannot_access_admin_exports_or_mutations"]="PASS"
+
     api_json(ctx, "POST", base, f"/api/admin/plugins/{PLUGIN}/enable", {}, csrf)
     settings = api_json(ctx, "GET", base, f"/api/admin/plugins/{PLUGIN}/settings")
     api_json(ctx, "PUT", base, f"/api/admin/plugins/{PLUGIN}/settings", {"values":{"note":"Keep user settings"}}, csrf, {"If-Match":f'"v{settings["version"]}"'})
