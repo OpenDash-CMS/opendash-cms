@@ -52,4 +52,4 @@ Không suy ra trạng thái `verified` từ tài liệu chuyển đến hoặc b
 
 - [Gói 3 Studio/Themes/Patterns — Verified closure (2026-11-30)](2026-11-30-studio-themes-patterns-ux-polish-checkpoint.md) — S01–S04 được lưu; đã gỡ blocker, E2E 15/15 và Rust462/1ignored; Verified sau PR #641 (`602de24c`).
 
-- [Gói 4 — implementation and verification checkpoint (2026-11-30)](2026-11-30-admin-ops-contact-settings-plugins-ux.md) — S01–S05 implemented; final Rust/Chrome verification in progress.
+- [Gói 4 — Verified closure (2026-11-30)](2026-11-30-admin-ops-contact-settings-plugins-ux.md) — Verified sau PR #642 (`cf952dc4`); Rust 808 passed / 1 ignored, Node 41, Chrome 19/19. Tầng 2 chưa chạy; E2E SMTP dùng phản hồi kiểm soát và renderer plugin dùng schema kiểm soát; xem giới hạn trong biên bản.

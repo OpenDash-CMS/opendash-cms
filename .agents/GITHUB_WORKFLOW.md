@@ -2,7 +2,9 @@
 
 > **Cập nhật chuẩn vận hành (Owner Directive 2026-11-27):**
 > - **Ngừng giao Harbor/Forge & bỏ Issue lẻ theo Slice:** Không mở Issue lẻ từng Slice và không dispatch qua CoS cho `Harbor`/`Forge` nữa ([ADR-0010](../docs/decisions/ADR-0010-agent-project-and-merge-authority.md)).
-> - **1 Feature = 1 Worktree = 1 Branch `feat/<slug>` = 1 PR vào `main`:** Thay thế quy định cũ về `agent/<name>` bắt buộc cho mọi task khi phát triển tính năng. Các Slice `S01..Sn` chỉ commit checkpoint trên `feat/<slug>`, giữa các Slice chỉ chạy Tầng 0 (`python3 cms/scripts/run-tests.py --check`), **chỉ build & chạy Tầng 1 (`python3 cms/scripts/run-tests.py --changed`) + drift-check 1 lần sau khi code xong toàn bộ tính năng**.
+> - **1 Feature = 1 Worktree = 1 Branch `feat/<slug>` = 1 PR vào `main`:** Thay thế quy định cũ về `agent/<name>` bắt buộc cho mọi task khi phát triển tính năng. Các Slice `S01..Sn` chỉ commit checkpoint trên `feat/<slug>`, giữa các Slice chỉ chạy Tầng 0 (`python3 cms/scripts/run-tests.py --check`), **gom build & chạy Tầng 1 (`python3 cms/scripts/run-tests.py --changed`) + drift-check vào một đợt sau khi code xong toàn bộ tính năng**.
+> - **Chạy lại có phạm vi:** Sau sửa lỗi hoặc sync `main` làm thay đổi mã đã kiểm chứng, chạy lại phần bị ảnh hưởng, ghi SHA/phạm vi/kết quả; không lặp các bộ đã đạt khi không có thay đổi liên quan. Áp dụng quy tắc đầy đủ tại [`AGENTS.md`](../AGENTS.md).
+> - **Phạm vi Tầng 2:** `run-tests.py --group all --release` chỉ chạy Rust workspace tests ở profile release; Admin/E2E được chọn và ghi kết quả riêng theo phạm vi nghiệm thu, không tự phát hành ứng dụng. Theo [`AGENTS.md`](../AGENTS.md), không thêm Tầng 2 vào mỗi Feature PR.
 > - **Owner chốt trước merge & Dọn dẹp ngay sau merge:** Agent báo cáo tự nhiên kèm Feature PR (Bước 6); chỉ merge sau khi Owner chốt ở Bước 7, rồi sync `main`, cập nhật [`docs/designs/SITEMAP.md`](../docs/designs/SITEMAP.md), xóa branch `feat/<slug>`, xóa worktree và dọn `cms/target`.
 > - Các quy định về `agent/<name>`, GitHub Project #3 và `prepare-github-issue.py` bên dưới được giữ làm **tài liệu tham chiếu lịch sử** (trước `2026-11-27`).
 

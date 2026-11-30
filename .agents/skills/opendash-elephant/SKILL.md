@@ -54,7 +54,7 @@ Mọi mục `### Verification Plan` trong `docs/designs/<feature>.md` và mọi 
 python3 cms/scripts/run-tests.py --check
 # (+ `npm --prefix cms/admin run typecheck` nếu sửa cms/admin/)
 
-# Tầng 1 (chạy 1 lần duy nhất khi code xong toàn bộ tính năng, trước Bước 6 báo cáo Owner):
+# Tầng 1 (gom một đợt khi code xong toàn bộ tính năng, trước Bước 6 báo cáo Owner):
 python3 cms/scripts/check-standards.py
 python3 cms/scripts/check-standards.py --self-test
 python3 cms/scripts/check-plans.py
@@ -67,6 +67,8 @@ git diff --check
 # Tầng 2 (theo đợt gom 3–5 tính năng, trước release hoặc khi Owner yêu cầu):
 # python3 cms/scripts/run-tests.py --group all --release
 ```
+
+Quy tắc chạy lại có phạm vi sau sửa lỗi/sync `main` và phạm vi Tầng 2 theo [`AGENTS.md`](../../../AGENTS.md). Giữa các Slice vẫn chỉ Tầng 0; `--group all --release` chỉ chạy Rust tests, không tự chạy Admin/E2E hay phát hành ứng dụng.
 
 ## 4. Vòng đời 7 Bước, Provenance & Drift Report
 

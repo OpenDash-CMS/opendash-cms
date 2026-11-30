@@ -61,7 +61,7 @@
 3. **CUJ-3 (Phục hồi từ Server Artifact & Kiểm tra Tệp Thiếu):**
    - *Given* máy chủ có sẵn bản backup `.odbackup.age`. *When* Admin mở `Phục hồi`, chọn bản backup trực tiếp từ danh sách server, nhập passphrase và xác nhận. *Then* tác vụ giữ `DownloadLeaseGuard` an toàn suốt tiến trình worker để không bị xóa giữa chừng, không xóa file backup gốc và báo cáo tiến độ rõ ràng.
 4. **CUJ-4 (Quản lý Users & Gỡ cài đặt Plugin bảo toàn dữ liệu):**
-   - *Given* Admin tắt một plugin và bấm `Gỡ cài đặt` (`ConfirmDialog` kèm `If-Match`). *When* xác nhận. *Then* xóa sạch mã nguồn gói/KV/projections/logs/secrets của plugin, đồng thời chuyển các khai báo owner-neutral sang trạng thái `'provider_inactive'`/`'inactive'` hợp lệ theo SQLite `CHECK`, giữ nguyên 100% bài viết và dữ liệu người dùng.
+   - *Given* Admin tắt một plugin và bấm `Gỡ cài đặt` (`ConfirmDialog` kèm `If-Match`). *When* xác nhận. *Then* xóa KV/projections/logs/secrets và các revision không còn được dùng của plugin; thư mục mã nguồn folder chỉ bị xóa khi chọn rõ `delete_files=true` (gỡ thông thường giữ thư mục nguồn), đồng thời chuyển các khai báo owner-neutral sang trạng thái `'provider_inactive'`/`'inactive'` hợp lệ theo SQLite `CHECK`, giữ nguyên 100% bài viết và dữ liệu người dùng.
 
 ---
 
@@ -160,7 +160,7 @@
 - **File Ownership:** `cms/crates/opendash-server/src/{app.rs,routes/operations/{backup.rs,types.rs},routes/plugin/packages_and_lifecycle.rs,storage/{restore.rs,plugin/uninstall.rs},plugin/manager/lifecycle.rs}`, `docs/contracts/M8_WRITER_INVENTORY.md`.
 - **Acceptance Criteria:**
   - [x] `POST /api/admin/operations/restores` hỗ trợ `upload_id` XOR `artifact_id`, giữ `DownloadLeaseGuard` trong worker (không giữ `MutationLease` 300s) và bảo toàn file backup gốc; `RecoveryStatusResponse` trả `app_version`.
-  - [x] `DELETE /api/admin/plugins/{id}` chỉ cho gỡ khi đã tắt và ngoài `--dev-plugin`, kiểm tra `If-Match`, xóa bảng plugin (`owner_kind = 'plugin'`), chuyển toàn bộ bảng owner-neutral về `'provider_inactive'`/`'inactive'` đúng `CHECK`, đồng bộ ACL/builder/search/cache, dọn đĩa và bảo toàn 100% nội dung người dùng.
+  - [x] `DELETE /api/admin/plugins/{id}` chỉ cho gỡ khi đã tắt và ngoài `--dev-plugin`, kiểm tra `If-Match`, xóa bảng plugin (`owner_kind = 'plugin'`), chuyển toàn bộ bảng owner-neutral về `'provider_inactive'`/`'inactive'` đúng `CHECK`, đồng bộ ACL/builder/search/cache, dọn dữ liệu runtime/revision không còn được dùng; chỉ xóa thư mục nguồn folder khi `delete_files=true`, và bảo toàn 100% nội dung người dùng.
 - **Rollback:** `git revert` commit `S02` trên `feat/admin-ops-contact-settings-plugins-ux`.
 
 ### Slice S03: Giao diện Hộp thư Liên hệ, Form Builder & SMTP
@@ -194,15 +194,17 @@
 
 ### Verification Plan
 
+Áp dụng quy tắc [chạy lại có phạm vi và nghiệm thu Tầng 2](../../AGENTS.md): giữ Tầng 0 giữa các Slice, chỉ kiểm chứng lại phần bị ảnh hưởng sau sửa lỗi/sync `main`. `Verified` ở đây là nghiệm thu Tầng 1/tính năng, không xác nhận đã chạy Tầng 2, gửi SMTP ra ngoài hay luồng plugin tự sinh schema nâng cao. E2E SMTP dùng phản hồi kiểm soát; renderer plugin dùng schema kiểm soát, action chạy bằng native worker; xem [biên bản](../verification/2026-11-30-admin-ops-contact-settings-plugins-ux.md).
+
 - **Tầng 0 (giữa `S01`–`S04`):** `python3 cms/scripts/run-tests.py --check && npm --prefix cms/admin run typecheck`
-- **Tầng 1 (1 lần sau `S05`):**
+- **Tầng 1 (một đợt sau `S05`):**
   ```bash
   python3 cms/scripts/check-standards.py && python3 cms/scripts/check-standards.py --self-test
   python3 cms/scripts/check-plans.py && python3 cms/scripts/check-plans.py --self-test
   python3 .agents/scripts/check-agent-artifacts.py
   cargo fmt --manifest-path cms/Cargo.toml --all --check
   npm --prefix cms/admin run build
-  node cms/scripts/check-i18n.mjs
+  node cms/scripts/check-i18n.mjs --strict
   npm --prefix cms/admin run test:nav && npm --prefix cms/admin run test:fields && npm --prefix cms/admin run test:media-preview
   python3 cms/scripts/run-tests.py --changed
   git diff --check

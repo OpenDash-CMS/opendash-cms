@@ -20,11 +20,12 @@ Thư mục này là nơi lưu trữ các đặc tả thiết kế kỹ thuật (
 3. **Bước 5 — Triển khai trọn gói trên Feature Worktree (`feat/<slug>`) & Test cuối tính năng:**
    - **Không tạo Issue lẻ theo Slice và không mở PR cho từng Slice.** Agent triển khai tuần tự toàn bộ `S01..Sn` trên 1 worktree riêng (`feat/<slug>`).
    - Giữa các Slice trung gian (`S01..S(n-1)`): **chỉ chạy Tầng 0** (`python3 cms/scripts/run-tests.py --check`, thêm `npm --prefix cms/admin run typecheck` nếu sửa Admin) và `git commit` checkpoint — **không build binary, không chạy test**.
-   - **Sau khi code xong toàn bộ tính năng:** chạy **1 lần duy nhất** Tầng 1 (`python3 cms/scripts/check-standards.py`, `python3 cms/scripts/check-plans.py`, `cargo fmt --check`, `npm run build` nếu sửa Admin, `python3 cms/scripts/run-tests.py --changed`, script E2E của tính năng) và 1 lượt kiểm tra drift gọn (`/egm-drift-report` ngay trên `feat/<slug>`).
+   - **Sau khi code xong toàn bộ tính năng:** gom vào **một đợt** Tầng 1 (`python3 cms/scripts/check-standards.py`, `python3 cms/scripts/check-plans.py`, `cargo fmt --check`, `npm run build` nếu sửa Admin, `python3 cms/scripts/run-tests.py --changed`, script E2E của tính năng) và 1 lượt kiểm tra drift gọn (`/egm-drift-report` ngay trên `feat/<slug>`).
+   - **Sau sửa lỗi hoặc sync `main`:** Sau sửa lỗi hoặc sync `main` làm thay đổi mã đã kiểm chứng, chạy lại phần bị ảnh hưởng, ghi SHA/phạm vi/kết quả; không lặp các bộ đã đạt khi không có thay đổi liên quan. Áp dụng quy tắc đầy đủ tại [`AGENTS.md`](../../AGENTS.md).
 4. **Bước 6–7 — Báo cáo Tự nhiên, Chốt Merge & Dọn Worktree:**
    - Agent báo cáo bằng **ngôn ngữ tự nhiên** trong chat: các tính năng đã làm xong, mức độ hoàn thiện, kết quả test thực chạy và link 1 Feature PR duy nhất.
    - Khi chủ dự án chốt đồng ý: sync `origin/main` 1 lần cuối (nếu cần), merge PR vào `main`, ghi bằng chứng vào [`docs/verification/`](../verification/README.md) (khi chạy nghiệm thu đầy đủ), cập nhật [`SITEMAP.md`](SITEMAP.md) (`Implemented` → `**Verified**`), gắn `> Superseded by docs/designs/<feature>.md` ở hợp đồng cũ nếu có, chạy `node cms/scripts/codegraph-index-docs.mjs`, rồi **xóa branch + xóa worktree + dọn `cms/target`**.
-   - Bộ test nặng Tầng 2 (`run-tests.py --group all --release`) chỉ chạy theo đợt sau 3–5 tính năng hoặc trước release.
+   - Bộ test nặng Tầng 2 (`run-tests.py --group all --release`) chỉ chạy theo đợt sau 3–5 tính năng hoặc trước release / khi Owner yêu cầu. Lệnh này chỉ chạy Rust workspace tests ở profile release; Admin/E2E được chọn và ghi kết quả riêng theo phạm vi nghiệm thu, không tự phát hành ứng dụng. Theo [`AGENTS.md`](../../AGENTS.md), không thêm Tầng 2 vào mỗi Feature PR.
 5. **Đối chiếu Chống trôi Tài liệu (`/egm-drift-report`):**
    - Thực hiện gọn ngay cuối Bước 5 trên `feat/<slug>` (shift-left) trước khi báo cáo ở Bước 6, và rà tổng hợp trước mỗi đợt release.
 

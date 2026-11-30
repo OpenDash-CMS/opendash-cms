@@ -14,7 +14,7 @@ OpenDash áp dụng **quy trình 7 bước EGM Tinh gọn (Feature Worktree + Te
 5. **Triển khai trọn gói trên Feature Worktree (`feat/<slug>`):**
    - Agent code tuần tự từng Slice theo kế hoạch trên nhánh/worktree riêng `feat/<slug>`.
    - **Tầng 0 giữa các Slice trung gian (`S01..S(n-1)`):** **KHÔNG build binary, KHÔNG chạy test, KHÔNG mở PR lẻ** — chỉ chạy `python cms/scripts/run-tests.py --check` (và `npm --prefix cms/admin run typecheck` nếu sửa Admin) rồi `git commit` checkpoint.
-   - **Chỉ build & chạy test 1 lần duy nhất sau khi code xong toàn bộ tính năng:** chạy Tầng 1 (`check-standards.py`, `check-plans.py`, `rustfmt --check`, `npm run build` nếu sửa Admin, `run-tests.py --changed`, E2E của tính năng) kèm 1 lượt kiểm tra drift gọn (`/egm-drift-report`) ngay trên `feat/<slug>` trước khi mở 1 Feature PR duy nhất.
+   - **Gom build & chạy test vào một đợt sau khi code xong toàn bộ tính năng:** chạy Tầng 1 (`check-standards.py`, `check-plans.py`, `rustfmt --check`, `npm run build` nếu sửa Admin, `run-tests.py --changed`, E2E của tính năng) kèm 1 lượt kiểm tra drift gọn (`/egm-drift-report`) ngay trên `feat/<slug>` trước khi mở 1 Feature PR duy nhất.
 6. **Báo cáo bằng ngôn ngữ tự nhiên (Agent):** Trình bày rõ ràng trong chat: **các tính năng/hạng mục đã làm xong, kết quả test thực chạy đạt mức nào, giới hạn còn lại (nếu có) và link Feature PR**.
 7. **Chốt, Merge & Dọn Worktree (Owner duyệt → Agent thực hiện):**
    - Kéo `origin/main` vào `feat/<slug>` 1 lần cuối (nếu `main` đã tiến lên), xác nhận không conflict & test xanh → merge **1 Feature PR duy nhất** vào `main`.
@@ -64,7 +64,7 @@ OpenDash áp dụng **quy trình 7 bước EGM Tinh gọn (Feature Worktree + Te
 python3 cms/scripts/run-tests.py --check
 # (+ `npm --prefix cms/admin run typecheck` nếu sửa Admin)
 
-# Tầng 1 (1 lần duy nhất khi code xong toàn bộ tính năng, trước Bước 6):
+# Tầng 1 (một đợt khi code xong toàn bộ tính năng, trước Bước 6):
 python3 cms/scripts/check-standards.py && python3 cms/scripts/check-standards.py --self-test
 python3 cms/scripts/check-plans.py && python3 cms/scripts/check-plans.py --self-test
 python3 .agents/scripts/check-agent-artifacts.py
@@ -77,6 +77,8 @@ git diff --check
 # python3 cms/scripts/run-tests.py --group all --release
 ```
 
+- **Chạy lại có phạm vi:** Gom build/test vào một đợt cuối tính năng; giữa các Slice vẫn chỉ chạy Tầng 0. Sau khi sửa lỗi hoặc sync `main` làm thay đổi mã được kiểm chứng, chạy lại build/check/test bị ảnh hưởng và ghi rõ SHA, phạm vi, kết quả mới; chỉ chạy lại toàn bộ Tầng 1 khi thay đổi chạm phần dùng chung hoặc chưa xác định được phạm vi ảnh hưởng. Không lặp lại các bộ đã đạt nếu không có thay đổi liên quan, lỗi hoặc nghi vấn chưa giải quyết.
+- **Phạm vi Tầng 2:** Lệnh `run-tests.py --group all --release` chỉ chạy toàn bộ Rust workspace tests ở profile release; không tự chạy Admin tests, Chrome E2E hoặc phát hành/triển khai ứng dụng. Đợt nghiệm thu tổng hợp ghi riêng SHA, Rust, các kiểm tra Admin và E2E được chọn theo phạm vi thay đổi, cùng các mục `NOT RUN`; giữ lịch Tầng 2 theo đợt, không thêm vào mỗi Feature PR.
 - Không báo đã build/test nếu chưa chạy thật; phân biệt rõ `Approved` / `Implemented` / `Verified`.
 - Ưu tiên CodeGraph (`codegraph_explore` / `node cms/scripts/codegraph-query.mjs`) trước khi sửa code, rồi đọc file thật để xác minh; chạy `node cms/scripts/codegraph-index-docs.mjs` khi cập nhật tài liệu chính.
 - Dùng đường dẫn Markdown tương đối; giữ nguyên Git author identity ([`.agents/GIT_WORKTREE_IDENTITY.md`](.agents/GIT_WORKTREE_IDENTITY.md)); không commit secrets, dữ liệu runtime hoặc SQLite; không kích hoạt lại hồ sơ G0–G5 trong [`docs/archive/`](docs/archive/README.md).
