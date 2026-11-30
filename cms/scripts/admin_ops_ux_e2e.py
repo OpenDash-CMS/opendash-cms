@@ -2,15 +2,29 @@
 """Gói 4 acceptance in Chrome against a disposable native site."""
 from __future__ import annotations
 import argparse
+from contextlib import contextmanager
 import csv
 import io
 import json
 import pathlib
 import sqlite3
 import tempfile
+import traceback
 from playwright.sync_api import expect, sync_playwright
 from admin_ops_ux_journeys import seed_plugin, extra_http, settings_and_users, restore_from_artifact, plugin_workspace_and_uninstall, missing_files_and_health, smtp_save_before_test, custom_language_tags
 from e2e_helpers import admin_login, api_json, launch_server, stop_server
+
+
+@contextmanager
+def capture_failure(page, artifacts):
+    try:
+        yield
+    except Exception:
+        traceback.print_exc()
+        (artifacts / "failure-url.txt").write_text(page.url)
+        (artifacts / "failure-dom.txt").write_text(page.locator("body").inner_text())
+        page.screenshot(path=str(artifacts / "failure.png"), full_page=True)
+        raise
 
 
 def run(binary, artifacts):
@@ -58,27 +72,28 @@ def run(binary, artifacts):
                 page = ctx.new_page()
                 errors = []
                 page.on("pageerror", lambda e: errors.append(str(e)))
-                page.goto(base + "/admin/#/contact/inbox")
-                expect(page.get_by_test_id("contact-inbox-total")).to_contain_text("55")
-                page.get_by_label("Search messages").fill("Message 53")
-                expect(page.get_by_test_id("contact-inbox-total")).to_contain_text("1")
-                with page.expect_response(lambda r: "/api/admin/contact/submissions/" in r.url and r.request.method=="PATCH") as read_mark:
-                    page.get_by_test_id("contact-open-message").first.click()
-                assert read_mark.value.status==200
-                opened_id=int(read_mark.value.url.rsplit("/",1)[1])
-                assert api_json(ctx,"GET",base,f"/api/admin/contact/submissions/{opened_id}")["triage_status"]=="read"
-                expect(page.get_by_test_id("contact-reply-link")).to_have_attribute("href", "mailto:reply@example.com")
-                checks["inbox_search_read_reply"] = "PASS"
-                page.screenshot(path=str(artifacts / "inbox.png"), full_page=True)
-                custom_language_tags(page, ctx, base, checks)
-                smtp_save_before_test(page, ctx, base, checks)
-                settings_and_users(page, base, checks, artifacts)
-                plugin_workspace_and_uninstall(ctx, page, base, csrf, root, entry, checks, artifacts)
-                restore_from_artifact(ctx, page, base, csrf, checks, artifacts)
-                missing_files_and_health(ctx, page, base, csrf, root, checks, artifacts)
-                assert not errors, errors
-                checks["zero_javascript_page_errors"] = "PASS"
-                (artifacts / "summary.json").write_text(json.dumps(checks, ensure_ascii=False, indent=2))
+                with capture_failure(page, artifacts):
+                    page.goto(base + "/admin/#/contact/inbox")
+                    expect(page.get_by_test_id("contact-inbox-total")).to_contain_text("55")
+                    page.get_by_label("Search messages").fill("Message 53")
+                    expect(page.get_by_test_id("contact-inbox-total")).to_contain_text("1")
+                    with page.expect_response(lambda r: "/api/admin/contact/submissions/" in r.url and r.request.method=="PATCH") as read_mark:
+                        page.get_by_test_id("contact-open-message").first.click()
+                    assert read_mark.value.status==200
+                    opened_id=int(read_mark.value.url.rsplit("/",1)[1])
+                    assert api_json(ctx,"GET",base,f"/api/admin/contact/submissions/{opened_id}")["triage_status"]=="read"
+                    expect(page.get_by_test_id("contact-reply-link")).to_have_attribute("href", "mailto:reply@example.com")
+                    checks["inbox_search_read_reply"] = "PASS"
+                    page.screenshot(path=str(artifacts / "inbox.png"), full_page=True)
+                    custom_language_tags(page, ctx, base, checks)
+                    smtp_save_before_test(page, ctx, base, checks)
+                    settings_and_users(page, base, checks, artifacts)
+                    plugin_workspace_and_uninstall(ctx, page, base, csrf, root, entry, checks, artifacts)
+                    restore_from_artifact(ctx, page, base, csrf, checks, artifacts)
+                    missing_files_and_health(ctx, page, base, csrf, root, checks, artifacts)
+                    assert not errors, errors
+                    checks["zero_javascript_page_errors"] = "PASS"
+                    (artifacts / "summary.json").write_text(json.dumps(checks, ensure_ascii=False, indent=2))
                 browser.close()
         except Exception:
             (artifacts / "partial-summary.json").write_text(json.dumps(checks, ensure_ascii=False, indent=2))

@@ -4,7 +4,6 @@ use axum::{Extension, http::HeaderValue, response::Response};
 pub async fn system_diagnostics(
     State(state): State<AppState>,
     Extension(themes_root): Extension<crate::routes::themes::ThemeStoreRoot>,
-    Extension(recovery): Extension<crate::config::RecoveryState>,
     headers: HeaderMap,
 ) -> ApiResult<Response> {
     require_admin(&headers, &state.db).await?;
@@ -15,7 +14,7 @@ pub async fn system_diagnostics(
         .as_ref()
         .and_then(|d| d.dev_theme_id().map(str::to_owned));
     let dev_plugins = dev.as_ref().map(|d| d.dev_plugin_ids()).unwrap_or_default();
-    let safe_mode = recovery.is_safe_mode();
+    let safe_mode = state.recovery.is_safe_mode();
     let cache_epoch = crate::cache::SiteCacheEpoch::global().current();
 
     let mut hook_subscriptions = Vec::new();

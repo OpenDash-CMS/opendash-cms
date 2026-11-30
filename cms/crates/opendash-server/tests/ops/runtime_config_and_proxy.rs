@@ -280,4 +280,16 @@ async fn local_loopback_mode_omits_secure_cookie_and_reports_clean_health() {
         .and_then(|v| v.to_str().ok())
         .expect("set-cookie");
     assert!(!set_cookie.contains("; Secure"));
+    let cookie = set_cookie.split(';').next().unwrap();
+    let diagnostics = client
+        .get(format!("{}/api/admin/system/diagnostics", srv.base_url))
+        .header(reqwest::header::COOKIE, cookie)
+        .send()
+        .await
+        .expect("native system diagnostics uses shared recovery state");
+    assert_eq!(diagnostics.status(), StatusCode::OK);
+    assert_eq!(
+        diagnostics.json::<Value>().await.unwrap()["safe_mode"],
+        false
+    );
 }

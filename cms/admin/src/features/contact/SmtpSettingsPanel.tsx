@@ -102,7 +102,7 @@ export function SmtpSettingsPanel({ csrfToken, onDirtyChange, onApiError }: Prop
       if(sendTest){await testSmtpSettings(csrfToken,testRecipient);setNotice(__("SMTP test email sent successfully."));}
       else setNotice(__("SMTP settings saved."));
     } catch (err) {
-      setConflict(err instanceof ApiClientError && err.status===412);
+      setConflict(err instanceof ApiClientError && (err.status===409 || err.status===412));
       reportError(err, __("Could not save SMTP settings."));
     } finally {
       setBusy(false);

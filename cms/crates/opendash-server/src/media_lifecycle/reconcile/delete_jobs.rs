@@ -223,7 +223,8 @@ pub(crate) fn parse_canonical_media_filename(shard: &str, name: &str) -> Option<
 
 pub(crate) fn parse_secret_filename(name: &str) -> Option<String> {
     let stem = name
-        .strip_suffix(".bin")
+        .strip_suffix(".json")
+        .or_else(|| name.strip_suffix(".bin"))
         .or_else(|| name.strip_suffix(".enc"))
         .unwrap_or(name);
     if is_64hex(stem) {

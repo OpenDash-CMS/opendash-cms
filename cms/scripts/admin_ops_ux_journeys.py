@@ -142,7 +142,7 @@ def plugin_workspace_and_uninstall(ctx, page, base, csrf, root, entry, checks, a
     expect(page.get_by_text("Plugin settings saved.",exact=True)).to_be_visible()
     checks["plugin_settings_412_rebase_retains_dirty_values"]="PASS"
     page.get_by_role("tab", name="Workspace", exact=True).click()
-    page.get_by_label("Plugin workspace", exact=True).select_option(PLUGIN)
+    page.get_by_role("combobox").filter(has=page.locator(f'option[value="{PLUGIN}"]')).select_option(PLUGIN)
     page.get_by_role("spinbutton", name="Quantity", exact=True).fill("7")
     with page.expect_response(lambda r: r.url.endswith("/actions/save_quantity") and r.request.method=="POST") as pending:
         page.get_by_role("button", name="Save quantity", exact=True).click()
@@ -218,6 +218,8 @@ def smtp_save_before_test(page, ctx, base, checks):
         route.fulfill(status=200,json={"ok":True})
     page.route("**/api/admin/settings/smtp/test",fake_delivery)
     page.goto(base+"/admin/#/settings/smtp")
+    # The preceding journey intentionally leaves an upload draft. Honor the guard.
+    page.get_by_role("button",name="Leave page",exact=True).click()
     page.get_by_label("Enable SMTP email notifications",exact=True).check()
     page.get_by_label("SMTP host",exact=True).fill("smtp.example.com")
     page.get_by_label("Sender address (From)",exact=True).fill("sender@example.com")
@@ -228,9 +230,9 @@ def smtp_save_before_test(page, ctx, base, checks):
     saved=api_json(ctx,"GET",base,"/api/admin/settings/smtp")
     assert saved["recipient_address"]=="saved@example.com" and saved["host"]=="smtp.example.com"
     assert calls==[{"test_recipient":"override@example.com"}]
-    page.get_by_label("TLS mode",exact=True).select_option("implicit_tls")
+    page.get_by_role("combobox").filter(has=page.locator('option[value="implicit_tls"]')).select_option("implicit_tls")
     expect(page.get_by_label("Port",exact=True)).to_have_value("465")
-    page.get_by_label("TLS mode",exact=True).select_option("starttls")
+    page.get_by_role("combobox").filter(has=page.locator('option[value="implicit_tls"]')).select_option("starttls")
     expect(page.get_by_label("Port",exact=True)).to_have_value("587")
     current=api_json(ctx,"GET",base,"/api/admin/settings/smtp")
     concurrent={k:current[k] for k in ["enabled","host","port","tls_mode","username","from_address","recipient_address"]}
@@ -240,7 +242,9 @@ def smtp_save_before_test(page, ctx, base, checks):
     page.get_by_label("SMTP host",exact=True).fill("edited.example.com")
     page.get_by_role("combobox").filter(has=page.locator('option[value="replace"]')).select_option("replace")
     page.get_by_label("New password",exact=True).fill("Replacement-SMTP-Secret-123!")
-    page.get_by_role("button",name="Save & send test",exact=True).click()
+    with page.expect_response(lambda r:r.url.endswith("/settings/smtp") and r.request.method=="PUT") as conflict_response:
+        page.get_by_role("button",name="Save & send test",exact=True).click()
+    assert conflict_response.value.status==409
     expect(page.get_by_role("alert").first).to_be_visible()
     expect(page.get_by_label("SMTP host",exact=True)).to_have_value("edited.example.com")
     assert len(calls)==1,"Test must not run after failed save"
@@ -251,7 +255,7 @@ def smtp_save_before_test(page, ctx, base, checks):
     page.get_by_role("button",name="Save SMTP settings",exact=True).click()
     expect(page.get_by_text("SMTP settings saved.",exact=True)).to_be_visible()
     page.unroute("**/api/admin/settings/smtp/test",fake_delivery)
-    checks["smtp_save_before_test_override_auto_port_and_412_draft"]="PASS"
+    checks["smtp_save_before_test_override_auto_port_and_conflict_draft"]="PASS"
 
 
 def custom_language_tags(page, ctx, base, checks):
@@ -269,5 +273,5 @@ def custom_language_tags(page, ctx, base, checks):
     # The same suggestion control must accept unlisted language-pack tags.
     page.get_by_role("tab",name="Language packs",exact=True).click()
     locale=page.get_by_test_id("l10n-pack-locale")
-    old=locale.input_value();locale.fill("ca");expect(locale).to_have_value("ca");locale.fill(old)
+    locale.fill("ca");expect(locale).to_have_value("ca")
     checks["custom_bcp47_locale_and_pack_selection"]="PASS"
