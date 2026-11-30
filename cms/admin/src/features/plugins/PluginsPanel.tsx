@@ -221,9 +221,9 @@ export const PluginsPanel: React.FC<PluginsPanelProps> = ({
       input.value = '';
       return;
     }
-    // The ZIP ID is only known after validation; describe both possible outcomes.
+    // Existing packages use the separate Update action.
     if (visiblePlugins.length > 0 &&
-        !(await confirmActionMessage(__("This ZIP may install a new plugin or update an installed plugin with the same ID. The installed plugin will be enabled automatically. Continue?")))) {
+        !(await confirmActionMessage(__("Install this plugin? It will stay disabled until you enable it. Use Update for an installed plugin.")))) {
       input.value = '';
       return;
     }
@@ -307,7 +307,7 @@ export const PluginsPanel: React.FC<PluginsPanelProps> = ({
           <h2 className="text-base font-semibold text-zinc-950">{mode === 'install' ? _x("Install plugin", "feature.plugins") : __("Manage plugins")}</h2>
           <p className="mt-0.5 text-sm text-zinc-600">
             {mode === 'install'
-              ? __("Install a plugin ZIP package. The installed package is automatically enabled after validation.")
+              ? __("Install a plugin ZIP package, then enable it when you are ready.")
               : __("Review permissions, configure settings and enable or disable plugins running in the Wasmi sandbox.")}
           </p>
         </div>
@@ -329,7 +329,7 @@ export const PluginsPanel: React.FC<PluginsPanelProps> = ({
         <h3 id="plugin-upload-heading" className="mb-2 text-sm font-semibold text-zinc-950">{_x("Install plugin", "feature.plugins")}</h3>
         <ZipUploadField id="plugin-zip" label={__("Select plugin ZIP (up to 5 MiB)")} onChange={upload}
           disabled={busy || loading || Boolean(loadError)} />
-        <p className="mt-2.5 text-xs leading-5 text-amber-800">{__("A new plugin is enabled after validation. If the same ID is already installed, the ZIP updates its active revision and enables it again.")}</p>
+        <p className="mt-2.5 text-xs leading-5 text-amber-800">{__("New plugins stay disabled after installation. Use Update to replace an installed package while keeping its enabled state.")}</p>
       </section>}
 
       {pendingAction && <AdminAlert tone="info" aria-live="polite">{pendingAction}</AdminAlert>}
@@ -372,7 +372,7 @@ export const PluginsPanel: React.FC<PluginsPanelProps> = ({
           <p className="rounded-xl border border-dashed border-zinc-300 p-5 text-sm text-zinc-500">{__("No plugins yet. Select a ZIP package to install.")}</p>
         )}
         <div className="grid min-w-0 grid-cols-1 gap-3 xl:grid-cols-2">
-          {visiblePlugins.map(plugin => <InstalledPluginCard key={plugin.id} plugin={plugin} dev={devPlugins.includes(plugin.id)}
+          {visiblePlugins.map(plugin => <InstalledPluginCard key={plugin.id} csrfToken={csrfToken} onUpdated={() => void refresh()} onError={error => setNotice(readableError(error))} plugin={plugin} dev={devPlugins.includes(plugin.id)}
             settingsOpen={effectiveSettingsPluginId === plugin.id} selected={selectedPluginId === plugin.id} busy={busy} canDelete={Boolean(csrfToken)}
             onEnable={() => void enable(plugin)} onDisable={() => disable(plugin)}
             onSettings={() => { setSettingsReloadTick(0); setSettingsPluginId(plugin.id); setActiveTab('settings'); }}
@@ -491,7 +491,7 @@ export const PluginsPanel: React.FC<PluginsPanelProps> = ({
           name: deleteTarget?.name ?? '',
           id: deleteTarget?.id ?? '',
         })}
-        confirmLabel={__("Uninstall")}
+        confirmLabel={__("Delete")}
         tone="danger"
         busy={deleting}
         testId="confirm-delete-plugin"

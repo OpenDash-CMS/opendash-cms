@@ -1,5 +1,7 @@
 # M5 Theme & Templates — selected contracts and blocked sub-contracts
 
+> Storage format 2: [Direct folders and calendar media](../designs/direct-package-and-calendar-media-storage.md) replaces live theme/plugin revision directories and hash-sharded media with one current package descriptor and explicit media paths. Legacy schema/struct names may remain as read adapters; they do not provide a format-2 package history. Guest ABI, content entry revisions and media access rules are unchanged. Follow the [offline migration runbook](../operations/storage-layout-migration.md) for existing sites.
+
 > [!NOTE]
 > **Trạng thái hiện hành (2026-11-21):** **Implemented** (migrations `0015`, `0017`–`0021`; xem [`docs/designs/SITEMAP.md`](../designs/SITEMAP.md)). Header `NOT_STARTED / NOT_RUN` bên dưới là snapshot lịch sử lúc chốt G2.
 > **Điểm đã được mở rộng/thay thế:** Quy tắc URL công khai & 404 khi đổi slug (Mục 2) và giới hạn taxonomy `category`/`tag` (Mục 5) đã được mở rộng bởi [`M7_SITE_FEATURES.md`](M7_SITE_FEATURES.md) (`0027`) và [`CONTENT_FOUNDATION_2026_11.md`](CONTENT_FOUNDATION_2026_11.md) (`0039`–`0041`, 301 redirect, custom taxonomy và provider `rewrite_base`).

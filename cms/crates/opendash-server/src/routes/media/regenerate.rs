@@ -200,6 +200,8 @@ pub async fn media_variants_regenerate(
             batch_skipped_concurrent += 1;
             continue;
         };
+        let located_store = store.for_asset(&asset)?;
+        let store = &located_store;
         let orig_res = store
             .read_with_lease(&read_lease, &asset.id, &asset.extension, false)
             .await;
@@ -256,7 +258,11 @@ pub async fn media_variants_regenerate(
         let mut written_paths: Vec<PathBuf> = Vec::new();
         let mut write_failed = false;
         for v in &generated {
-            let Ok(dst) = store.variant_path(&asset.id, asset.version, v.spec, v.format) else {
+            let Ok(dst) =
+                store
+                    .for_asset(&asset)?
+                    .variant_path(&asset.id, asset.version, v.spec, v.format)
+            else {
                 write_failed = true;
                 break;
             };

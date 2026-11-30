@@ -25,6 +25,7 @@ const engine = process.env.CODEGRAPH_ENGINE_PATH || join(
 const baseSources = [
   'docs/README.md',
   'docs/operations/live-main-demo.md',
+  'docs/operations/storage-layout-migration.md',
   'docs/designs/README.md',
   'docs/designs/SITEMAP.md',
   'docs/product/PRODUCT_REQUIREMENTS.md',

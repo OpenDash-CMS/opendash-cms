@@ -50,7 +50,7 @@ export const ThemesPanel: React.FC<Props> = ({
 }) => {
   const { __, _x } = useI18n();
   const [data, setData] = useState<ThemesSummary | null>(null);
-  const [installAndActivate, setInstallAndActivate] = useState(true);
+  const [installAndActivate, setInstallAndActivate] = useState(false);
   const [busy, setBusy] = useState(false);
   // The chosen revision is an explicit Admin draft, not the active selection.
   // Keep it untouched on stale 412 and permission failures.
@@ -221,14 +221,14 @@ export const ThemesPanel: React.FC<Props> = ({
       setImportOutcome(null);
       setAckPublic(false);
       onActivated();
-      if (reloaded) setNotice(__("Activated the selected revision. Content, menus and saved options were retained."));
-      else setError(__("Activation was requested but server status could not be refreshed. The selected revision is retained."));
+      if (reloaded) setNotice(__("Activated the selected theme. Content, menus and saved options were retained."));
+      else setError(__("Activation was requested but server status could not be refreshed. The selected theme is retained."));
     } catch (cause) {
       const stale = cause instanceof ApiClientError && cause.status === 412;
       setError(stale
-        ? __("The theme changed in another tab (412). The selected revision is retained. Reload to see the latest version before retrying.")
-        : cause instanceof Error ? cause.message : __("Could not activate the revision."));
-      onErrorRef.current(cause, __("Could not activate the revision."));
+        ? __("The theme changed in another tab (412). The selected theme is retained. Reload to see the latest version before retrying.")
+        : cause instanceof Error ? cause.message : __("Could not activate the theme."));
+      onErrorRef.current(cause, __("Could not activate the theme."));
     } finally {
       setBusy(false);
     }
@@ -305,12 +305,11 @@ export const ThemesPanel: React.FC<Props> = ({
       {mode === 'install' && selectedRevisionId && data?.revisions.some(rev => rev.revision_id === selectedRevisionId) && <AdminButton disabled={busy || loading} onClick={() => void activateRevision()}>{__('Activate installed theme')}</AdminButton>}
       {mode === 'list' && <>
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-200 pb-2.5">
-        <h3 className="text-base font-semibold text-zinc-900">{__("Installed ({{count}} v1 revisions)", { count: v1Revisions.length })}</h3>
+        <h3 className="text-base font-semibold text-zinc-900">{__("Themes")}</h3>
         {!loading && data && (
           <p className="text-xs text-zinc-600" data-testid="active-theme">
             {__("Active theme:")}{' '}
             <strong className="font-semibold text-zinc-900">{data.selection.source_format === 'v1' ? data.selection.theme_id : __("No theme")}</strong>{' '}
-            {__("· Selected version {{version}}", { version: data.selection.version })}
           </p>
         )}
       </div>
@@ -319,8 +318,8 @@ export const ThemesPanel: React.FC<Props> = ({
         <>
           {v1Revisions.length === 0 && <p className="text-sm text-zinc-500">{__("No themes yet. Install a ZIP to get started.")}</p>}
           {v1Revisions.length > 0 && (
-            <section className="space-y-3" aria-label={__("Theme v1 revisions")} data-testid="theme-v1-revisions">
-              <h4 className="text-sm font-semibold text-zinc-700">{__("Installed v1 revisions ({{count}})", { count: v1Revisions.length })}</h4>
+            <section className="space-y-3" aria-label={__("Themes")} data-testid="theme-v1-revisions">
+              <h4 className="text-sm font-semibold text-zinc-700">{__("Themes")}</h4>
               <ul className="grid min-w-0 list-none grid-cols-1 gap-3 pl-0 sm:grid-cols-2">
                 {v1Revisions.map(revision => {
                   const isActive = data.selection.revision_id === revision.revision_id;
@@ -352,7 +351,7 @@ export const ThemesPanel: React.FC<Props> = ({
                         <label className="inline-flex cursor-pointer items-center gap-2 text-sm text-zinc-700">
                           <input type="radio" name="selected-theme-revision" value={revision.revision_id}
                             checked={isSelected}
-                            onChange={() => setSelectedRevisionId(revision.revision_id)} disabled={busy || loading} />{__("Select a revision to activate")}</label>
+                            onChange={() => setSelectedRevisionId(revision.revision_id)} disabled={busy || loading} />{__("Select")}</label>
                       )}
                       <ThemeRevisionActions
                         revision={revision}
@@ -362,11 +361,11 @@ export const ThemesPanel: React.FC<Props> = ({
                         csrfToken={csrfToken}
                         busy={busy}
                         onDeleted={() => {
-                          setNotice(__("Deleted theme revision."));
+                          setNotice('');
                           void refresh();
                         }}
                         onError={(cause) => {
-                          setError(cause instanceof Error ? cause.message : __("Could not delete the theme revision."));
+                          setError(cause instanceof Error ? cause.message : __("Could not delete the theme."));
                         }}
                       />
                     </li>
@@ -375,8 +374,8 @@ export const ThemesPanel: React.FC<Props> = ({
               </ul>
               <div className="flex flex-wrap items-center gap-3">
                 <AdminButton variant="primary" size="md" onClick={() => void activateRevision()}
-                  disabled={!csrfToken || busy || loading || !selectedRevisionId || !v1Revisions.some(rev => rev.revision_id === selectedRevisionId && data.selection.revision_id !== rev.revision_id)}>{__("Activate selected revision")}</AdminButton>
-                <p className="text-xs text-zinc-500">{__("Installing a ZIP does not activate it automatically. The active revision comes from the version selected on the server.")}</p>
+                  disabled={!csrfToken || busy || loading || !selectedRevisionId || !v1Revisions.some(rev => rev.revision_id === selectedRevisionId && data.selection.revision_id !== rev.revision_id)}>{__("Activate")}</AdminButton>
+                <p className="text-xs text-zinc-500">{__("Installing a ZIP does not activate it automatically.")}</p>
               </div>
             </section>
           )}

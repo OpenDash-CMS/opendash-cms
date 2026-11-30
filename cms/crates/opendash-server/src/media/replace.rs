@@ -136,9 +136,12 @@ async fn rename_with_parent(src: &Path, dst: &Path, err_msg: &'static str) -> Ap
 
 /// Restores quarantined files back to live paths and removes partial `new_version` files.
 /// Leaves `v{old_ver}/` untouched because variant swap never moves it into `.quarantine/`.
-pub async fn rollback_replace_disk(store: &MediaStore, job: &MediaReplaceJob) {
+pub async fn rollback_replace_disk(store: &MediaStore, job: &MediaReplaceJob) -> ApiResult<()> {
+    if opendash_core::package_storage::validate_calendar_path(&job.old_canonical_rel_path).is_ok() {
+        return super::calendar::rollback_calendar_disk(store, job).await;
+    }
     if !valid_media_id(&job.media_id) {
-        return;
+        return Err(ApiError::bad_request("Invalid media ID"));
     }
     let uploads = store.uploads_root();
     let shard = &job.media_id[..2];
@@ -192,6 +195,7 @@ pub async fn rollback_replace_disk(store: &MediaStore, job: &MediaReplaceJob) {
         let _ = fs::remove_dir(&quarantine_dir).await;
     }
     remove_dir_best_effort(&uploads.join(&job.staging_rel_dir)).await;
+    Ok(())
 }
 
 pub async fn execute_replace_swap_and_commit(
@@ -212,6 +216,8 @@ pub(super) async fn execute_replace_swap_and_commit_inner(
     mut staged: StagedReplacePayload,
     force_tx2_error: bool,
 ) -> ApiResult<MediaAssetDetails> {
+    let located_store = store.for_asset(current)?;
+    let store = &located_store;
     if !store
         .wait_for_no_active_readers_before_swap(&current.id, Duration::from_millis(500))
         .await
@@ -231,7 +237,7 @@ pub(super) async fn execute_replace_swap_and_commit_inner(
         .ok_or_else(|| ApiError::internal("Thư mục staging replace không hợp lệ."))?
         .to_path_buf();
 
-    let (input, queued_variants, video_stage_file) = match &staged.content {
+    let (mut input, mut queued_variants, video_stage_file) = match &staged.content {
         StagedReplaceContent::Image {
             decoded,
             filename,
@@ -306,6 +312,17 @@ pub(super) async fn execute_replace_swap_and_commit_inner(
         ),
     };
 
+    if store.location.is_some() {
+        for v in &mut queued_variants {
+            v.relative_path = store.stored_variant_relative_path(
+                &current.id,
+                input.expected_version + 1,
+                v.spec,
+                v.format,
+            )?;
+        }
+        input.new_variants_json = serde_json::to_string(&queued_variants)?;
+    }
     let job = media_storage::begin_replace_job_tx1(db, &input).await?;
     let _ = staged.stage_guard.disarm();
 
@@ -322,6 +339,7 @@ pub(super) async fn execute_replace_swap_and_commit_inner(
     let shard = &job.media_id[..2];
     let quarantine_dir = store.quarantine_job_dir(&job.job_id);
 
+    super::calendar::hold_calendar_variants(db, store, &job).await?;
     // Critical section: flat disk swap with 0 SQLite I/O while `replacing = true`.
     let swap_res: ApiResult<()> = async {
         let old_ext = old_extension_from_rel_path(&job.old_canonical_rel_path)
@@ -361,8 +379,17 @@ pub(super) async fn execute_replace_swap_and_commit_inner(
                 "Không thể thay thế ảnh thumbnail.",
             )
             .await?;
+            if store.location.is_some() {
+                super::calendar::promote_calendar_variants(
+                    store,
+                    &job,
+                    &stage_dir,
+                    &queued_variants,
+                )
+                .await?;
+            }
             let staged_var_dir = stage_dir.join(format!("v{}", job.new_version));
-            if fs::try_exists(&staged_var_dir).await.unwrap_or(false) {
+            if store.location.is_none() && fs::try_exists(&staged_var_dir).await.unwrap_or(false) {
                 let dst_var_dir = uploads.join(format!(
                     "variants/{shard}/{}/v{}",
                     job.media_id, job.new_version
@@ -401,7 +428,7 @@ pub(super) async fn execute_replace_swap_and_commit_inner(
     };
 
     if let Err(err) = tx2_res {
-        rollback_replace_disk(store, &job).await;
+        rollback_replace_disk(store, &job).await?;
         drop(replace_guard);
         let _ = media_storage::mark_replace_job_rolled_back(db, &job.job_id, &err.1).await;
         return Err(err);
@@ -442,7 +469,7 @@ pub async fn recover_pending_replace_jobs_on_startup(
                 .await?;
             }
             MediaReplacePhase::MovingOld | MediaReplacePhase::PromotingNew => {
-                rollback_replace_disk(store, &job).await;
+                rollback_replace_disk(store, &job).await?;
                 media_storage::mark_replace_job_rolled_back(
                     db,
                     &job.job_id,

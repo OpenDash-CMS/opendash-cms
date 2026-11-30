@@ -113,7 +113,7 @@ od.onCron("sync_tick", async (env) => {
     .unwrap();
 
     let origin = format!("http://127.0.0.1:{port}");
-    let child = Command::new(env!("CARGO_BIN_EXE_opendash"))
+    let mut child = Command::new(env!("CARGO_BIN_EXE_opendash"))
         .env("OPENDASH_SITE_ROOT", &root)
         .env("OPENDASH_HOST", "127.0.0.1")
         .env("OPENDASH_PORT", port.to_string())
@@ -123,7 +123,16 @@ od.onCron("sync_tick", async (env) => {
         .unwrap();
 
     let client = Client::new();
-    for _ in 0..80 {
+    let deadline = std::time::Instant::now() + Duration::from_secs(30);
+    loop {
+        assert!(
+            child.try_wait().unwrap().is_none(),
+            "folder server exited before health"
+        );
+        assert!(
+            std::time::Instant::now() < deadline,
+            "folder server health timeout"
+        );
         if let Ok(resp) = client.get(format!("{origin}/api/health")).send().await
             && resp.status().is_success()
         {
@@ -301,6 +310,7 @@ async fn folder_plugin_async_cron_and_dashboard_widget_lifecycle() {
         .send()
         .await
         .unwrap();
-    assert_eq!(del.status(), StatusCode::NO_CONTENT);
+    assert_eq!(del.status(), StatusCode::OK);
+    assert_eq!(del.json::<Value>().await.unwrap()["data_preserved"], true);
     assert!(!srv.root.join("plugins").join("hello-phase3").exists());
 }

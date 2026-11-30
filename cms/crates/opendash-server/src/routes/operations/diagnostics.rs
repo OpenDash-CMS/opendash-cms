@@ -136,7 +136,7 @@ pub fn mount_dx_routes(router: axum::Router<AppState>) -> axum::Router<AppState>
         )
         .route(
             "/api/admin/plugins/{id}",
-            delete(crate::routes::plugin::plugin_delete),
+            delete(crate::routes::themes::package_lifecycle::delete_plugin),
         )
         .route(
             "/api/admin/themes/{theme_id}",

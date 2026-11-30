@@ -1,3 +1,4 @@
+use crate::current_packages as current;
 use std::{
     fs,
     io::Write as _,
@@ -106,7 +107,7 @@ async fn setup_and_login_admin(http: &Client, site: &Site) -> Admin {
         .map(|s| s.split(';').next().unwrap_or(s).to_owned())
         .collect::<Vec<_>>()
         .join("; ");
-    let csrf = login.json::<Value>().await.unwrap()["csrf_token"]
+    let csrf = login.json::<Value>().await.map(current::normalize).unwrap()["csrf_token"]
         .as_str()
         .unwrap()
         .to_owned();
@@ -153,7 +154,7 @@ async fn admin_json(
     let status = resp.status();
     let text = resp.text().await.unwrap();
     assert_eq!(status, expected, "{path} -> HTTP {status}: {text}");
-    serde_json::from_str(&text).unwrap()
+    current::normalize(serde_json::from_str(&text).unwrap())
 }
 
 async fn upload_theme_zip(
@@ -533,7 +534,7 @@ async fn theme_ergonomics_cuj_all_helpers_rich_context_zero_n_plus_1_and_withdra
     // 2. Upload & activate independent Theme v3 fixture declaring `portfolio`
     let up = upload_theme_zip(&http, &site, &admin, build_ergo_theme_zip("1.0.0", true)).await;
     assert_eq!(up.status(), StatusCode::CREATED);
-    let rev1 = up.json::<Value>().await.unwrap()["revision_id"]
+    let rev1 = up.json::<Value>().await.map(current::normalize).unwrap()["revision_id"]
         .as_str()
         .unwrap()
         .to_owned();
@@ -555,8 +556,8 @@ async fn theme_ergonomics_cuj_all_helpers_rich_context_zero_n_plus_1_and_withdra
         &admin,
         Method::PUT,
         "/api/admin/themes/active",
-        Some(&format!("\"v{sel_ver}\"")),
-        Some(json!({ "revision_id": rev1 })),
+        Some(&format!("\"theme-selection-{sel_ver}\"")),
+        Some(json!({ "theme_id": current::theme_id(&(rev1))})),
         StatusCode::OK,
     )
     .await;
@@ -881,7 +882,10 @@ async fn theme_ergonomics_cuj_all_helpers_rich_context_zero_n_plus_1_and_withdra
     assert!(home_decoded.contains("od-route-home"));
     assert!(home_decoded.contains("data-origin=\"https://demo.example.com\""));
     assert!(home_decoded.contains("data-tz=\"Asia/Ho_Chi_Minh\""));
-    assert!(home_decoded.contains("<link rel=\"stylesheet\" href=\"/theme/"));
+    assert!(
+        home_decoded.contains("<link rel=\"stylesheet\" href=\"/theme/"),
+        "{home_decoded}"
+    );
     assert!(home_decoded.contains("/assets/logo.png"));
     assert!(home_decoded.contains("data-opt>Hello Ergonomics</p>"));
 
@@ -996,12 +1000,16 @@ async fn theme_ergonomics_cuj_all_helpers_rich_context_zero_n_plus_1_and_withdra
     );
 
     // 6. Withdraw `portfolio` CPT and confirm archive/single do not return 500
-    let up2 = upload_theme_zip(&http, &site, &admin, build_ergo_theme_zip("2.0.0", false)).await;
-    assert_eq!(up2.status(), StatusCode::CREATED);
-    let rev2 = up2.json::<Value>().await.unwrap()["revision_id"]
-        .as_str()
-        .unwrap()
-        .to_owned();
+    current::update_theme(
+        &http,
+        &site.base,
+        &admin.cookie,
+        &admin.csrf,
+        "theme-ergo-v3",
+        build_ergo_theme_zip("2.0.0", false),
+    )
+    .await;
+    let rev2 = "theme-ergo-v3";
     let themes_state2 = admin_json(
         &http,
         &site,
@@ -1020,8 +1028,8 @@ async fn theme_ergonomics_cuj_all_helpers_rich_context_zero_n_plus_1_and_withdra
         &admin,
         Method::PUT,
         "/api/admin/themes/active",
-        Some(&format!("\"v{sel_ver2}\"")),
-        Some(json!({ "revision_id": rev2 })),
+        Some(&format!("\"theme-selection-{sel_ver2}\"")),
+        Some(json!({ "theme_id": current::theme_id(&(rev2))})),
         StatusCode::OK,
     )
     .await;
@@ -1181,6 +1189,7 @@ async fn theme_ergonomics_csec_anti_bypass_matrix_rejects_all_vectors() {
         let mut manifest: serde_json::Value =
             serde_json::from_str(&base_manifest).expect("valid base_manifest json");
         manifest["version"] = json!(version);
+        manifest["theme_id"] = json!(format!("bypass-{name}").replace('_', "-"));
         let manifest_bytes = manifest.to_string();
         let zip = build_zip_from_entries(&[
             ("theme.json", manifest_bytes.as_bytes()),
@@ -1189,7 +1198,7 @@ async fn theme_ergonomics_csec_anti_bypass_matrix_rejects_all_vectors() {
         ]);
         let up = upload_theme_zip(&http, &site, &admin, zip).await;
         assert_eq!(up.status(), StatusCode::CREATED, "upload valid AST {name}");
-        let rev = up.json::<Value>().await.unwrap()["revision_id"]
+        let rev = up.json::<Value>().await.map(current::normalize).unwrap()["revision_id"]
             .as_str()
             .unwrap()
             .to_owned();
@@ -1211,8 +1220,8 @@ async fn theme_ergonomics_csec_anti_bypass_matrix_rejects_all_vectors() {
             &admin,
             Method::PUT,
             "/api/admin/themes/active",
-            Some(&format!("\"v{ver}\"")),
-            Some(json!({ "revision_id": rev })),
+            Some(&format!("\"theme-selection-{ver}\"")),
+            Some(json!({ "theme_id": current::theme_id(&(rev))})),
             StatusCode::OK,
         )
         .await;

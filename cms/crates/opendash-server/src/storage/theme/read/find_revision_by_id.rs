@@ -7,7 +7,7 @@ pub async fn find_revision_by_id(
     let row: Option<RevisionRow> = sqlx::query_as(
         "SELECT revision_id, theme_id, version, revision_digest, source_format,
                 manifest_json, file_digests_json, provenance_json, created_at
-         FROM theme_revisions
+         FROM runtime_theme_revisions
          WHERE revision_id = ?",
     )
     .bind(revision_id)
@@ -23,7 +23,7 @@ pub(in crate::storage) async fn find_revision_by_digest(
     let row: Option<RevisionRow> = sqlx::query_as(
         "SELECT revision_id, theme_id, version, revision_digest, source_format,
                 manifest_json, file_digests_json, provenance_json, created_at
-         FROM theme_revisions
+         FROM runtime_theme_revisions
          WHERE revision_digest = ?",
     )
     .bind(digest)
@@ -47,6 +47,29 @@ pub async fn stage_and_commit_revision(
     provenance_json: &str,
     files: &BTreeMap<String, Vec<u8>>,
 ) -> ApiResult<RevisionInstallOutcome> {
+    if crate::storage::storage_layout::is_calendar(db).await? {
+        let pkg = crate::theme::validate_theme_files(files.clone())
+            .map_err(|_| ApiError::bad_request("Invalid theme package"))?;
+        let existing = crate::storage::package_installations::find(db, "theme", theme_id).await?;
+        let slug = existing
+            .as_ref()
+            .and_then(|p| p.folder_slug.clone())
+            .unwrap_or_else(|| opendash_core::package_storage::package_slug(theme_id));
+        let draft = crate::storage::package_installations::theme_draft(&pkg, &slug, "zip")?;
+        let current = crate::storage::package_installations::publish_install(
+            db,
+            themes_root,
+            &draft,
+            files,
+            existing.map(|p| p.install_generation),
+        )
+        .await?;
+        let id = format!("current:{}:{}", theme_id, current.install_generation);
+        let record = find_revision_by_id(db, &id)
+            .await?
+            .ok_or_else(|| ApiError::internal("Missing current theme"))?;
+        return Ok(RevisionInstallOutcome::Installed(record));
+    }
     let _files_guard = super::revision_files_guard().await;
     // A direct storage caller cannot bypass the ZIP manifest allowlist,
     // C-SEC composition or declared asset checks before writing to disk.
@@ -129,7 +152,7 @@ pub async fn stage_and_commit_revision(
             }
         }
         let version_conflict: Option<String> = sqlx::query_scalar(
-            "SELECT revision_digest FROM theme_revisions WHERE theme_id = ? AND version = ?",
+            "SELECT revision_digest FROM runtime_theme_revisions WHERE theme_id = ? AND version = ?",
         )
         .bind(theme_id)
         .bind(version)
@@ -212,7 +235,7 @@ pub async fn stage_and_commit_revision(
             ));
         }
         let conflict: Option<String> = sqlx::query_scalar(
-            "SELECT revision_digest FROM theme_revisions WHERE theme_id = ? AND version = ?",
+            "SELECT revision_digest FROM runtime_theme_revisions WHERE theme_id = ? AND version = ?",
         )
         .bind(theme_id)
         .bind(version)
@@ -273,8 +296,8 @@ pub async fn stage_and_commit_revision(
 pub async fn get_active_selection(db: &SqlitePool) -> ApiResult<ActiveThemeSelection> {
     let row: (Option<String>, Option<String>, i64, Option<String>) = sqlx::query_as(
         "SELECT a.revision_id, r.theme_id, a.version, r.source_format
-             FROM theme_active_selection a
-             LEFT JOIN theme_revisions r ON r.revision_id = a.revision_id
+             FROM runtime_theme_selection a
+             LEFT JOIN runtime_theme_revisions r ON r.revision_id = a.revision_id
              WHERE a.id = 1",
     )
     .fetch_one(db)
@@ -297,8 +320,8 @@ pub async fn get_active_theme_l10n_source(
 ) -> ApiResult<Option<(String, String, String)>> {
     let row: Option<(String, String, String)> = sqlx::query_as(
         "SELECT r.revision_digest, r.provenance_json, r.manifest_json
-         FROM theme_active_selection a
-         JOIN theme_revisions r ON r.revision_id = a.revision_id
+         FROM runtime_theme_selection a
+         JOIN runtime_theme_revisions r ON r.revision_id = a.revision_id
          WHERE a.id = 1",
     )
     .fetch_optional(db)
@@ -333,7 +356,7 @@ pub async fn list_revisions(
     let rows: Vec<RevisionRow> = sqlx::query_as(
         "SELECT revision_id, theme_id, version, revision_digest, source_format,
                 manifest_json, file_digests_json, provenance_json, created_at
-         FROM theme_revisions
+         FROM runtime_theme_revisions
          WHERE theme_id = ?
          ORDER BY created_at ASC, revision_id ASC",
     )

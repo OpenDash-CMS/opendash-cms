@@ -1,3 +1,4 @@
+use crate::current_packages as current;
 use std::{
     fs,
     io::{Cursor, Write},
@@ -52,7 +53,7 @@ async fn spawn_server() -> TestServer {
 
     let base_url = format!("http://127.0.0.1:{port}");
     let client = Client::new();
-    for _ in 0..80 {
+    for _ in 0..400 {
         if let Ok(resp) = client.get(format!("{base_url}/api/health")).send().await
             && resp.status().is_success()
         {
@@ -132,7 +133,7 @@ async fn upload_media(
         .await
         .unwrap();
     assert_eq!(resp.status(), StatusCode::CREATED);
-    resp.json::<Value>().await.unwrap()["id"]
+    resp.json::<Value>().await.map(current::normalize).unwrap()["id"]
         .as_str()
         .unwrap()
         .to_owned()
@@ -172,7 +173,11 @@ async fn seed_builder_homepage(client: &Client, base_url: &str, cookie: &str, cs
         .await
         .unwrap();
     assert_eq!(created.status(), StatusCode::CREATED);
-    let page_id = created.json::<Value>().await.unwrap()["entry"]["id"]
+    let page_id = created
+        .json::<Value>()
+        .await
+        .map(current::normalize)
+        .unwrap()["entry"]["id"]
         .as_i64()
         .unwrap();
 
@@ -436,8 +441,11 @@ async fn m5_s04_t02_unified_options_richtext_icon_recursive_urls_studio_and_l10n
         .header(header::COOKIE, &cookie)
         .header(header::ORIGIN, &srv.base_url)
         .header("X-CSRF-Token", &csrf)
-        .header(header::IF_MATCH, "\"v1\"")
-        .json(&json!({ "revision_id": rev_s02 }))
+        .header(
+            header::IF_MATCH,
+            current::selection_etag(&client, &srv.base_url, &cookie).await,
+        )
+        .json(&json!({ "theme_id": current::theme_id(&(rev_s02))}))
         .send()
         .await
         .unwrap();
@@ -571,7 +579,9 @@ async fn m5_s04_t02_unified_options_richtext_icon_recursive_urls_studio_and_l10n
         .await
         .unwrap();
     assert_eq!(tr_en.status(), StatusCode::CREATED);
-    let en_page_id = tr_en.json::<Value>().await.unwrap()["id"].as_i64().unwrap();
+    let en_page_id = tr_en.json::<Value>().await.map(current::normalize).unwrap()["id"]
+        .as_i64()
+        .unwrap();
     let pub_en = client
         .post(format!(
             "{}/api/admin/content-types/page/entries/{en_page_id}/publication",
@@ -728,7 +738,11 @@ async fn m5_s04_t02_unified_options_richtext_icon_recursive_urls_studio_and_l10n
         .await
         .unwrap();
     assert_eq!(inst_blank.status(), StatusCode::CREATED);
-    let rev_blank = inst_blank.json::<Value>().await.unwrap()["revision_id"]
+    let rev_blank = inst_blank
+        .json::<Value>()
+        .await
+        .map(current::normalize)
+        .unwrap()["revision_id"]
         .as_str()
         .unwrap()
         .to_owned();
@@ -739,8 +753,11 @@ async fn m5_s04_t02_unified_options_richtext_icon_recursive_urls_studio_and_l10n
             .header(header::COOKIE, &cookie)
             .header(header::ORIGIN, &srv.base_url)
             .header("X-CSRF-Token", &csrf)
-            .header(header::IF_MATCH, "\"v2\"")
-            .json(&json!({ "revision_id": rev_blank }))
+            .header(
+                header::IF_MATCH,
+                current::selection_etag(&client, &srv.base_url, &cookie).await
+            )
+            .json(&json!({ "theme_id": current::theme_id(&(rev_blank))}))
             .send()
             .await
             .unwrap()
@@ -774,8 +791,11 @@ async fn m5_s04_t02_unified_options_richtext_icon_recursive_urls_studio_and_l10n
             .header(header::COOKIE, &cookie)
             .header(header::ORIGIN, &srv.base_url)
             .header("X-CSRF-Token", &csrf)
-            .header(header::IF_MATCH, "\"v3\"")
-            .json(&json!({ "revision_id": rev_s02 }))
+            .header(
+                header::IF_MATCH,
+                current::selection_etag(&client, &srv.base_url, &cookie).await
+            )
+            .json(&json!({ "theme_id": current::theme_id(&(rev_s02))}))
             .send()
             .await
             .unwrap()

@@ -12,6 +12,7 @@
 //!     never leaks `Cookie`/`Authorization`, commits KV
 //!   - Rejects `Session | Admin` routes on `/api/public/p/` with 403
 
+use crate::current_packages as current;
 use std::{
     fs,
     io::Write,
@@ -451,6 +452,14 @@ async fn s03_scoped_custom_routes_public_session_admin_webhook_ssrf_and_ratelimi
         "install route-plugin failed: {txt}"
     );
 
+    current::enable(
+        &client,
+        &base_url,
+        &admin_cookie,
+        &admin_csrf,
+        "route-plugin",
+    )
+    .await;
     // 2. Install untrusted route plugin (render_trusted_html: false)
     let untrusted_manifest = json!({
         "id": "untrusted-route",
@@ -492,6 +501,14 @@ async fn s03_scoped_custom_routes_public_session_admin_webhook_ssrf_and_ratelimi
         .await
         .unwrap();
     assert_eq!(install_p2.status(), StatusCode::CREATED);
+    current::enable(
+        &client,
+        &base_url,
+        &admin_cookie,
+        &admin_csrf,
+        "untrusted-route",
+    )
+    .await;
 
     // 3. Install & activate Theme with a custom route (/p/route-theme/banner) and explicit render_trusted_html: false opt-out
     let theme_manifest = json!({
@@ -537,7 +554,11 @@ async fn s03_scoped_custom_routes_public_session_admin_webhook_ssrf_and_ratelimi
         .await
         .unwrap();
     assert_eq!(install_t.status(), StatusCode::CREATED);
-    let theme_rev = install_t.json::<Value>().await.unwrap()["revision_id"]
+    let theme_rev = install_t
+        .json::<Value>()
+        .await
+        .map(current::normalize)
+        .unwrap()["revision_id"]
         .as_str()
         .unwrap()
         .to_owned();
@@ -559,8 +580,11 @@ async fn s03_scoped_custom_routes_public_session_admin_webhook_ssrf_and_ratelimi
         .header("Cookie", &admin_cookie)
         .header("Origin", &base_url)
         .header("X-CSRF-Token", &admin_csrf)
-        .header("If-Match", &etag)
-        .json(&json!({ "revision_id": theme_rev }))
+        .header(
+            "If-Match",
+            current::selection_etag(&client, &base_url, &admin_cookie).await,
+        )
+        .json(&json!({ "theme_id": current::theme_id(&(theme_rev))}))
         .send()
         .await
         .unwrap();

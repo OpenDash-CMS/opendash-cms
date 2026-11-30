@@ -181,8 +181,8 @@ pub(in crate::storage) async fn check_options_page_group_collisions_in_conn(
     if let Some(theme_id) = page_ref.strip_prefix("theme:") {
         let raw_manifest: Option<String> = sqlx::query_scalar(
             "SELECT r.manifest_json
-               FROM theme_revisions r
-               JOIN theme_active_selection a ON a.revision_id = r.revision_id AND a.id = 1
+               FROM runtime_theme_revisions r
+               JOIN runtime_theme_selection a ON a.revision_id = r.revision_id AND a.id = 1
               WHERE r.theme_id = ?",
         )
         .bind(theme_id)

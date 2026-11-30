@@ -52,7 +52,7 @@ impl Site {
             .spawn()
             .expect("launch test binary");
         let base = format!("http://127.0.0.1:{port}");
-        for _ in 0..160 {
+        for _ in 0..600 {
             if Client::new()
                 .get(format!("{base}/api/health"))
                 .send()

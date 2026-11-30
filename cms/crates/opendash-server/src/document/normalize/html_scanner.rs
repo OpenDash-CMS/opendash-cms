@@ -184,6 +184,14 @@ pub(crate) fn is_authorized_stylesheet_link(attrs: &[(String, String)]) -> bool 
     {
         return false;
     }
+    if opendash_core::package_storage::valid_current_theme_asset_url(&decoded_href)
+        && decoded_href
+            .split('?')
+            .next()
+            .is_some_and(|path| path.ends_with(".css"))
+    {
+        return true;
+    }
     if decoded_href.contains(['?', '#', '\\']) {
         return false;
     }

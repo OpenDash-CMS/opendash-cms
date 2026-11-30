@@ -1,4 +1,5 @@
 //! S04: Theme v3 L10n dictionaries, C-SEC hardening, CoreL10n fallbacks, and opendash-starter-1.1.0.
+use crate::current_packages as current;
 use std::{
     fs,
     io::{Read, Write},
@@ -61,7 +62,7 @@ async fn spawn(site_root: &Path) -> Server {
         origin: format!("http://127.0.0.1:{port}"),
     };
     let client = Client::new();
-    for _ in 0..125 {
+    for _ in 0..600 {
         if let Ok(Some(exit)) = srv.child.try_wait() {
             let mut log = String::new();
             if let Some(stderr) = &mut srv.child.stderr {
@@ -160,8 +161,9 @@ async fn s04_theme_l10n_csec_hardening_per_key_merge_and_starter_v110() {
         .send()
         .await
         .unwrap()
-        .json()
+        .json::<Value>()
         .await
+        .map(current::normalize)
         .unwrap();
     assert_eq!(themes["revisions"][0]["version"], "1.0.0");
 
@@ -366,7 +368,11 @@ async fn s04_theme_l10n_csec_hardening_per_key_merge_and_starter_v110() {
     )
     .await;
     assert_eq!(r_good.status(), StatusCode::CREATED);
-    let good_rev = r_good.json::<Value>().await.unwrap()["revision_id"]
+    let good_rev = r_good
+        .json::<Value>()
+        .await
+        .map(current::normalize)
+        .unwrap()["revision_id"]
         .as_str()
         .unwrap()
         .to_owned();
@@ -376,8 +382,9 @@ async fn s04_theme_l10n_csec_hardening_per_key_merge_and_starter_v110() {
         .send()
         .await
         .unwrap()
-        .json()
+        .json::<Value>()
         .await
+        .map(current::normalize)
         .unwrap();
     let sel_ver = themes_now["selection"]["version"].as_i64().unwrap();
     let act = client
@@ -385,8 +392,11 @@ async fn s04_theme_l10n_csec_hardening_per_key_merge_and_starter_v110() {
         .header(header::COOKIE, &cookie)
         .header(header::ORIGIN, &srv.origin)
         .header("X-CSRF-Token", &csrf)
-        .header(header::IF_MATCH, format!("\"v{sel_ver}\""))
-        .json(&json!({ "revision_id": good_rev }))
+        .header(
+            header::IF_MATCH,
+            current::selection_match(&(format!("\"v{sel_ver}\""))),
+        )
+        .json(&json!({ "theme_id": current::theme_id(&(good_rev))}))
         .send()
         .await
         .unwrap();

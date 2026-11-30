@@ -100,6 +100,10 @@ export interface PluginLifecycleConfirmation {
 }
 
 export interface PluginSummary {
+  install_generation?: number;
+  availability?: 'ready' | 'missing' | 'invalid';
+  error_code?: string | null;
+
   id: string;
   version: string;
   name: string;

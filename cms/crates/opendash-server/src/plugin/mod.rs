@@ -31,3 +31,5 @@ pub use runtime::{PluginError, PluginRuntime};
 
 #[cfg(test)]
 mod review_regressions;
+
+mod package_stored;

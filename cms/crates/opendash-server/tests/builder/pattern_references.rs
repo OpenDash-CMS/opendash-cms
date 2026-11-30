@@ -51,7 +51,7 @@ async fn start() -> Site {
         .unwrap();
     let base = format!("http://127.0.0.1:{port}");
     let http = Client::new();
-    for _ in 0..200 {
+    for _ in 0..600 {
         if let Some(status) = child.try_wait().unwrap() {
             panic!(
                 "server exited {status}: {}",

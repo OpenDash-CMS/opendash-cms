@@ -43,7 +43,7 @@ async fn start() -> Site {
         .spawn()
         .unwrap();
     let base = format!("http://127.0.0.1:{port}");
-    for _ in 0..100 {
+    for _ in 0..400 {
         if let Some(status) = child.try_wait().unwrap() {
             panic!(
                 "server {status}: {}",

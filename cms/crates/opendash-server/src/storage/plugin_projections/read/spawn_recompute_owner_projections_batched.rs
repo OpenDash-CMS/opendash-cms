@@ -204,9 +204,9 @@ pub async fn batch_load_entry_projections_in_conn(
             AND e.publication_status = 'published'
            LEFT JOIN plugins p
              ON pep.owner_kind = 'plugin' AND p.id = pep.plugin_id AND p.enabled = 1
-           LEFT JOIN theme_active_selection tas
+           LEFT JOIN runtime_theme_selection tas
              ON pep.owner_kind = 'theme' AND tas.id = 1
-           LEFT JOIN theme_revisions tr
+           LEFT JOIN runtime_theme_revisions tr
              ON pep.owner_kind = 'theme' AND tr.revision_id = tas.revision_id AND tr.theme_id = pep.plugin_id
           WHERE p.id IS NOT NULL OR tr.revision_id IS NOT NULL
           ORDER BY pep.entry_id ASC,

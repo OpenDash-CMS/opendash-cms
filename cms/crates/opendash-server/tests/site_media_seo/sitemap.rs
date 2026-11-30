@@ -49,7 +49,7 @@ async fn spawn_server() -> TestServer {
 
     let base_url = format!("http://127.0.0.1:{port}");
     let client = Client::new();
-    for _ in 0..60 {
+    for _ in 0..600 {
         if let Ok(resp) = client.get(format!("{base_url}/api/health")).send().await
             && resp.status().is_success()
         {

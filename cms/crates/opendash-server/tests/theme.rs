@@ -2,6 +2,8 @@
 mod chrome_cache_icons;
 #[path = "theme/content_declarations.rs"]
 mod content_declarations;
+#[path = "support/current_packages.rs"]
+mod current_packages;
 #[path = "theme/package_install.rs"]
 mod package_install;
 #[path = "theme/public_context.rs"]

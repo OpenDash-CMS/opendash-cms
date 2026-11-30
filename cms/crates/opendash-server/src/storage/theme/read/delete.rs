@@ -19,8 +19,8 @@ async fn check_active_and_cas_in_tx(
 ) -> ApiResult<()> {
     let active_row = sqlx::query(
         "SELECT a.revision_id, a.version, r.theme_id
-           FROM theme_active_selection a
-           LEFT JOIN theme_revisions r ON r.revision_id = a.revision_id
+           FROM runtime_theme_selection a
+           LEFT JOIN runtime_theme_revisions r ON r.revision_id = a.revision_id
           WHERE a.id = 1",
     )
     .fetch_optional(&mut *conn)
@@ -103,12 +103,13 @@ async fn post_commit_cleanup_files(
         if digest.len() != 64 || !digest.bytes().all(|b| b.is_ascii_hexdigit()) {
             continue;
         }
-        let still_used: Option<i64> =
-            sqlx::query_scalar("SELECT 1 FROM theme_revisions WHERE revision_digest = ? LIMIT 1")
-                .bind(&digest)
-                .fetch_optional(db)
-                .await
-                .unwrap_or(Some(1));
+        let still_used: Option<i64> = sqlx::query_scalar(
+            "SELECT 1 FROM runtime_theme_revisions WHERE revision_digest = ? LIMIT 1",
+        )
+        .bind(&digest)
+        .fetch_optional(db)
+        .await
+        .unwrap_or(Some(1));
         if still_used.is_none() {
             let _ = std::fs::remove_dir_all(themes_root.join("revisions").join(&digest));
         }
@@ -128,6 +129,29 @@ pub async fn delete_theme_or_folder(
     expected_version: i64,
     delete_files: bool,
 ) -> ApiResult<ThemeDeleteResult> {
+    if crate::storage::storage_layout::is_calendar(db).await? {
+        let selection = super::get_active_selection(db).await?;
+        if selection.version != expected_version {
+            return Err(ApiError::precondition_failed("Theme selection changed"));
+        }
+        let p = crate::storage::package_installations::find(db, "theme", target_id)
+            .await?
+            .ok_or_else(|| ApiError::not_found("Theme not installed"))?;
+        crate::storage::package_installations::delete(
+            db,
+            themes_root,
+            "theme",
+            target_id,
+            p.install_generation,
+            delete_files,
+        )
+        .await?;
+        return Ok(ThemeDeleteResult {
+            deleted: true,
+            theme_id: Some(target_id.into()),
+            deleted_revisions: vec![],
+        });
+    }
     if target_id == "opendash-starter" {
         return Err(ApiError::conflict(
             "Không thể xóa theme mặc định opendash-starter.",
@@ -180,7 +204,7 @@ pub async fn delete_theme_or_folder(
     sqlx::query("BEGIN IMMEDIATE").execute(&mut *conn).await?;
 
     let revs: Vec<(String, String, String)> = sqlx::query_as(
-        "SELECT revision_id, revision_digest, provenance_json FROM theme_revisions WHERE theme_id = ?",
+        "SELECT revision_id, revision_digest, provenance_json FROM runtime_theme_revisions WHERE theme_id = ?",
     )
     .bind(target_id)
     .fetch_all(&mut *conn)
@@ -276,7 +300,7 @@ pub async fn delete_theme_revision(
     sqlx::query("BEGIN IMMEDIATE").execute(&mut *conn).await?;
 
     let row = sqlx::query(
-        "SELECT theme_id, revision_digest, provenance_json FROM theme_revisions WHERE revision_id = ?",
+        "SELECT theme_id, revision_digest, provenance_json FROM runtime_theme_revisions WHERE revision_id = ?",
     )
     .bind(revision_id)
     .fetch_optional(&mut *conn)
@@ -318,7 +342,7 @@ pub async fn delete_theme_revision(
             .execute(&mut *conn)
             .await?;
         let remaining: i64 =
-            sqlx::query_scalar("SELECT COUNT(*) FROM theme_revisions WHERE theme_id = ?")
+            sqlx::query_scalar("SELECT COUNT(*) FROM runtime_theme_revisions WHERE theme_id = ?")
                 .bind(&theme_id)
                 .fetch_one(&mut *conn)
                 .await?;

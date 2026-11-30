@@ -1,5 +1,6 @@
 pub mod admin_extensions;
 pub mod backup;
+pub mod backup_manifest_v2;
 pub mod block_schema;
 pub mod blueprint;
 pub mod builder;
@@ -13,6 +14,7 @@ pub mod icons;
 pub mod id;
 pub mod l10n;
 pub mod media;
+pub mod package_storage;
 pub mod plugin;
 pub mod redirects;
 pub mod registry;

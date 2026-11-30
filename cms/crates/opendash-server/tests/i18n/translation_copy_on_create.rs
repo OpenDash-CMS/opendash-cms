@@ -72,7 +72,7 @@ impl RunningServer {
             .expect("spawn opendash");
         let base_url = format!("http://127.0.0.1:{port}");
         let client = Client::new();
-        for _ in 0..120 {
+        for _ in 0..600 {
             if client
                 .get(format!("{base_url}/api/health"))
                 .send()

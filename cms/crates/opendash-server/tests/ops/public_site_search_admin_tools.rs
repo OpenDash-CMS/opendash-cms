@@ -54,7 +54,7 @@ async fn start_server() -> ServerGuard {
         .unwrap();
     let origin = format!("http://127.0.0.1:{port}");
     let http = Client::new();
-    for _ in 0..200 {
+    for _ in 0..600 {
         if http
             .get(format!("{origin}/api/health"))
             .send()

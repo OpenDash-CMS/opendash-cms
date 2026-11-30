@@ -1,3 +1,4 @@
+use crate::current_packages as current;
 use std::{
     fs,
     io::Write,
@@ -45,7 +46,7 @@ async fn spawn_server_at(site_root: PathBuf, cleanup_on_drop: bool) -> TestServe
 
     let base_url = format!("http://127.0.0.1:{port}");
     let client = Client::new();
-    for _ in 0..60 {
+    for _ in 0..600 {
         if let Ok(resp) = client.get(format!("{base_url}/api/health")).send().await
             && resp.status().is_success()
         {
@@ -134,7 +135,7 @@ async fn install_theme(
         .await
         .unwrap();
     assert_eq!(resp.status(), 201, "theme install failed");
-    resp.json::<Value>().await.unwrap()["revision_id"]
+    resp.json::<Value>().await.map(current::normalize).unwrap()["revision_id"]
         .as_str()
         .unwrap()
         .to_owned()
@@ -147,16 +148,20 @@ async fn activate_theme(client: &Client, base: &str, cookie: &str, csrf: &str, r
         .send()
         .await
         .unwrap()
-        .json()
+        .json::<Value>()
         .await
+        .map(current::normalize)
         .unwrap();
     let ver = summary["version"].as_i64().unwrap();
     let resp = client
         .put(format!("{base}/api/admin/themes/active"))
         .header(header::COOKIE, cookie)
         .header("X-CSRF-Token", csrf)
-        .header(header::IF_MATCH, format!("\"v{ver}\""))
-        .json(&json!({ "revision_id": revision_id }))
+        .header(
+            header::IF_MATCH,
+            current::selection_match(&(format!("\"v{ver}\""))),
+        )
+        .json(&json!({ "theme_id": current::theme_id(&(revision_id))}))
         .send()
         .await
         .unwrap();

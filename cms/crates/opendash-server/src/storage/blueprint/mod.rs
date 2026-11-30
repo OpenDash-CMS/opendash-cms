@@ -115,7 +115,7 @@ pub async fn apply_blueprint(
     // Activate folder theme outside the write transaction (uses its own BEGIN IMMEDIATE).
     if let Some(slug) = &folder_slug_to_activate {
         let current_ver: Option<i64> =
-            sqlx::query_scalar("SELECT version FROM theme_active_selection WHERE id = 1")
+            sqlx::query_scalar("SELECT version FROM runtime_theme_selection WHERE id = 1")
                 .fetch_optional(db)
                 .await?;
         let ver = current_ver.unwrap_or(1);
@@ -168,7 +168,7 @@ pub async fn apply_blueprint(
         }
         if let Some(opts) = &theme.options {
             let active_theme_id: Option<String> =
-                sqlx::query_scalar("SELECT theme_id FROM theme_active_selection WHERE id = 1")
+                sqlx::query_scalar("SELECT theme_id FROM runtime_theme_selection WHERE id = 1")
                     .fetch_optional(&mut *tx)
                     .await?;
             if let Some(tid) = active_theme_id {
@@ -398,7 +398,7 @@ pub async fn apply_blueprint(
 
         if let Some(slot) = &menu.slot {
             let active_theme_id: Option<String> =
-                sqlx::query_scalar("SELECT theme_id FROM theme_active_selection WHERE id = 1")
+                sqlx::query_scalar("SELECT theme_id FROM runtime_theme_selection WHERE id = 1")
                     .fetch_optional(&mut *tx)
                     .await?;
             if let Some(tid) = active_theme_id {

@@ -86,8 +86,9 @@ pub(crate) async fn render_entry_response_with_cache(
     let site = settings::get_general_for_locale(&db, Some(&entry_locale)).await?;
     let pub_settings = settings::get_public(&db).await?;
     let mut richtext_nonces = crate::template_sec::RichTextNonceTable::default();
-    let (site_opts, theme_opts) = settings::get_active_public_theme_options_for_locale_with_nonces(
+    let (site_opts, theme_opts) = settings::get_render_public_theme_options_for_locale_with_nonces(
         &db,
+        active.as_ref(),
         Some(&entry_locale),
         Some(&mut richtext_nonces),
     )
@@ -380,7 +381,9 @@ pub(crate) async fn media_response(
         return Err(ApiError::not_found("Ảnh công khai không tồn tại."));
     }
     if !thumbnail && asset.kind == "video" {
-        let path = store.canonical_path(id, &asset.extension)?;
+        let path = store
+            .for_asset(&asset)?
+            .canonical_path(id, &asset.extension)?;
         return crate::media::stream_authorized_video(
             method, headers, &asset, &path, read_lease, false,
         )

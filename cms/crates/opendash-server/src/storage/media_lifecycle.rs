@@ -197,11 +197,20 @@ pub async fn tombstone_media_in_tx(
 
     let job_id = crate::auth::generate_random_token();
     let shard = &media_id[..2];
-    let original_rel_path = format!("media/{shard}/{media_id}.{extension}");
+    let location = crate::storage::storage_layout::location(conn, media_id).await?;
+    let original_rel_path = location
+        .as_ref()
+        .map(|p| p.original_relative_path.clone())
+        .unwrap_or_else(|| format!("media/{shard}/{media_id}.{extension}"));
     let quarantine_original_rel_path = format!(".quarantine/{job_id}/{media_id}.{extension}");
     let (thumbnail_rel_path, quarantine_thumbnail_rel_path) = if kind == "image" {
         (
-            Some(format!("media/{shard}/{media_id}.thumb.png")),
+            Some(
+                location
+                    .as_ref()
+                    .and_then(|p| p.thumbnail_relative_path.clone())
+                    .unwrap_or_else(|| format!("media/{shard}/{media_id}.thumb.png")),
+            ),
             Some(format!(".quarantine/{job_id}/{media_id}.thumb.png")),
         )
     } else {

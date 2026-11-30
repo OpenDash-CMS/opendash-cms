@@ -140,8 +140,8 @@ pub async fn get_menu_slots_for_locale(
             .await?;
     let active: Option<(String, String)> = sqlx::query_as(
         "SELECT r.theme_id, r.manifest_json
-           FROM theme_active_selection a
-           JOIN theme_revisions r ON r.revision_id = a.revision_id
+           FROM runtime_theme_selection a
+           JOIN runtime_theme_revisions r ON r.revision_id = a.revision_id
           WHERE a.id = 1",
     )
     .fetch_optional(&mut *tx)
@@ -154,7 +154,7 @@ pub async fn get_menu_slots_for_locale(
     } else {
         let rev_manifest: Option<String> = sqlx::query_scalar(
             "SELECT manifest_json
-               FROM theme_revisions
+               FROM runtime_theme_revisions
               WHERE theme_id = ?
               ORDER BY revision_id DESC
               LIMIT 1",
@@ -198,7 +198,7 @@ pub async fn put_menu_slots_for_locale(
             crate::storage::settings::resolve_requested_locale_in_conn(&mut conn, requested_locale)
                 .await?;
         let theme_exists: Option<i64> =
-            sqlx::query_scalar("SELECT 1 FROM theme_revisions WHERE theme_id = ? LIMIT 1")
+            sqlx::query_scalar("SELECT 1 FROM runtime_theme_revisions WHERE theme_id = ? LIMIT 1")
                 .bind(theme_id)
                 .fetch_optional(&mut *conn)
                 .await?;
@@ -208,8 +208,8 @@ pub async fn put_menu_slots_for_locale(
 
         let active: Option<(String, String)> = sqlx::query_as(
             "SELECT r.theme_id, r.manifest_json
-               FROM theme_active_selection a
-               JOIN theme_revisions r ON r.revision_id = a.revision_id
+               FROM runtime_theme_selection a
+               JOIN runtime_theme_revisions r ON r.revision_id = a.revision_id
               WHERE a.id = 1",
         )
         .fetch_optional(&mut *conn)

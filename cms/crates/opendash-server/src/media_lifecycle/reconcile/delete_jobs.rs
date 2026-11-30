@@ -106,6 +106,19 @@ pub(crate) async fn execute_delete_job_inner(
         }
     }
 
+    let calendar_paths =
+        crate::storage::media::list_variants(db, &job.media_id, job.expected_version).await?;
+    for row in calendar_paths {
+        if opendash_core::package_storage::validate_calendar_path(&row.relative_path).is_ok() {
+            let target = media_store.uploads_root().join(&row.relative_path);
+            crate::secrets::ensure_no_reparse_or_symlink(&target)?;
+            match fs::remove_file(target).await {
+                Ok(()) => {}
+                Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+                Err(_) => return Err(ApiError::internal("Cannot clean calendar derivative")),
+            }
+        }
+    }
     crate::storage::media_lifecycle::finalize_delete_job(
         db,
         &job.job_id,

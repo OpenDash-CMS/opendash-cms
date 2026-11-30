@@ -356,6 +356,34 @@ pub fn run_pack_subcommand(args: &[OsString]) -> i32 {
     }
     files.sort_by(|a, b| a.0.cmp(&b.0));
 
+    let payload: Vec<(String, Vec<u8>)> = if kind == "plugin" {
+        let pkg = match plugin::PluginPackage::from_dir(&dir, &wasmi::Engine::default()) {
+            Ok(p) => p,
+            Err(e) => {
+                eprintln!("Plugin validation failed: {e}");
+                return 1;
+            }
+        };
+        match crate::storage::package_installations::plugin_files(&pkg) {
+            Ok(files) => files.into_iter().collect(),
+            Err(e) => {
+                eprintln!("Plugin normalization failed: {}", e.1);
+                return 1;
+            }
+        }
+    } else {
+        let mut payload = Vec::new();
+        for (name, path) in &files {
+            match std::fs::read(path) {
+                Ok(bytes) => payload.push((name.clone(), bytes)),
+                Err(e) => {
+                    eprintln!("Read failed: {e}");
+                    return 1;
+                }
+            }
+        }
+        payload
+    };
     let max_bytes = if kind == "theme" {
         MAX_THEME_PACK_BYTES
     } else {
@@ -365,14 +393,7 @@ pub fn run_pack_subcommand(args: &[OsString]) -> i32 {
     {
         let mut writer = ZipWriter::new(std::io::Cursor::new(&mut zip_bytes));
         let opts = SimpleFileOptions::default().compression_method(CompressionMethod::Deflated);
-        for (rel, abs) in &files {
-            let data = match std::fs::read(abs) {
-                Ok(d) => d,
-                Err(e) => {
-                    eprintln!("Error reading '{}': {e}", abs.display());
-                    return 1;
-                }
-            };
+        for (rel, data) in &payload {
             if let Err(e) = writer.start_file(rel, opts) {
                 eprintln!("Error writing zip entry '{rel}': {e}");
                 return 1;

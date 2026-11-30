@@ -162,7 +162,7 @@ pub async fn collect_backup_inventory(db: &SqlitePool) -> ApiResult<BackupInvent
     }
 
     let theme_rows = sqlx::query(
-        "SELECT theme_id, revision_digest, source_format, provenance_json FROM theme_revisions ORDER BY theme_id ASC, revision_digest ASC",
+        "SELECT theme_id, revision_digest, source_format, provenance_json FROM runtime_theme_revisions ORDER BY theme_id ASC, revision_digest ASC",
     )
     .fetch_all(db)
     .await?;
@@ -178,7 +178,7 @@ pub async fn collect_backup_inventory(db: &SqlitePool) -> ApiResult<BackupInvent
 
     let plugin_rows = sqlx::query(
         "SELECT DISTINCT r.revision_digest
-         FROM plugin_revisions r
+         FROM runtime_plugin_revisions r
          JOIN plugins p ON p.id = r.plugin_id
          WHERE r.revision_digest IS NOT NULL AND length(r.revision_digest) = 64
          ORDER BY r.revision_digest ASC",

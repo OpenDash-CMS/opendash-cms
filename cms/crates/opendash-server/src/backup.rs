@@ -1,10 +1,13 @@
 //! Parent-side snapshot orchestration under exclusive maintenance (M8-S03-T01).
+use opendash_core::backup_manifest_v2::{
+    parse_backup_manifest, validate_runtime_manifest as validate_manifest_v1,
+};
 
 use std::io::Write;
 use std::path::PathBuf;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
-use opendash_core::backup::{BackupManifestV1, validate_manifest_v1};
+use opendash_core::backup::BackupManifestV1;
 use sqlx::SqlitePool;
 
 use crate::auth::generate_random_token;
@@ -140,7 +143,7 @@ async fn create_snapshot_with_timeout_and_cancel(
     let manifest_bytes = tokio::fs::read(&manifest_path)
         .await
         .map_err(|_| ApiError::internal("Không đọc được manifest.json sau snapshot."))?;
-    let manifest: BackupManifestV1 = serde_json::from_slice(&manifest_bytes)
+    let manifest: BackupManifestV1 = parse_backup_manifest(&manifest_bytes)
         .map_err(|_| ApiError::internal("manifest.json không hợp lệ."))?;
     validate_manifest_v1(&manifest).map_err(ApiError::internal)?;
 

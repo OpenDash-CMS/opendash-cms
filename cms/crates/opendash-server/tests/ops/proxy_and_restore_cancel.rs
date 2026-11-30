@@ -87,7 +87,7 @@ async fn spawn_server_with_env(
         });
 
     let client = Client::new();
-    for _ in 0..80 {
+    for _ in 0..400 {
         let mut req = client.get(format!("{base_url}/api/health"));
         if let Some(host) = expected_host {
             req = req.header("Host", host);

@@ -16,8 +16,15 @@ pub async fn plan_reconcile(
 
     let mut scanned_files = 0usize;
     let uploads_root = media_store.uploads_root();
-    let (disk_media_files, quarantine_dirs) =
+    let (mut disk_media_files, quarantine_dirs) =
         scan_uploads_tree(&uploads_root, &mut scanned_files).await?;
+    let calendar = crate::storage::storage_layout::is_calendar(db).await?;
+    let calendar_paths = crate::storage::storage_layout::media_path_inventory(db).await?;
+    for file in &mut disk_media_files {
+        if let Some(id) = calendar_paths.get(&file.logical_key) {
+            file.media_id = id.clone();
+        }
+    }
     let q_ids: Vec<String> = quarantine_dirs.iter().map(|(q, _, _)| q.clone()).collect();
     let delete_jobs_by_id = find_delete_jobs_by_ids(db, &q_ids).await?;
     let replace_jobs_by_id = find_replace_jobs_by_ids(db, &q_ids).await?;
@@ -36,7 +43,16 @@ pub async fn plan_reconcile(
         known_media_ids.insert(row.id.clone());
         if row.lifecycle_state == "active" {
             let shard = &row.id[..2];
-            let orig_key = format!("media/{shard}/{}.{}", row.id, row.extension);
+            let location = if calendar {
+                let mut c = db.acquire().await?;
+                crate::storage::storage_layout::location(&mut c, &row.id).await?
+            } else {
+                None
+            };
+            let orig_key = location
+                .as_ref()
+                .map(|p| p.original_relative_path.clone())
+                .unwrap_or_else(|| format!("media/{shard}/{}.{}", row.id, row.extension));
             if !disk_keys.contains(&orig_key) {
                 missing_canonical_files.push(MissingCanonicalDiagnostic {
                     media_id: row.id.clone(),
@@ -45,7 +61,10 @@ pub async fn plan_reconcile(
                 });
             }
             if row.kind == "image" {
-                let thumb_key = format!("media/{shard}/{}.thumb.png", row.id);
+                let thumb_key = location
+                    .as_ref()
+                    .and_then(|p| p.thumbnail_relative_path.clone())
+                    .unwrap_or_else(|| format!("media/{shard}/{}.thumb.png", row.id));
                 if !disk_keys.contains(&thumb_key) {
                     missing_canonical_files.push(MissingCanonicalDiagnostic {
                         media_id: row.id.clone(),
@@ -69,9 +88,13 @@ pub async fn plan_reconcile(
         {
             continue;
         }
-        let is_expected = match f.kind {
-            ReconcileOrphanKind::Canonical => known_media_ids.contains(&f.media_id),
-            ReconcileOrphanKind::Variant => active_variant_keys.contains(&f.logical_key),
+        let is_expected = if calendar {
+            calendar_paths.contains_key(&f.logical_key)
+        } else {
+            match f.kind {
+                ReconcileOrphanKind::Canonical => known_media_ids.contains(&f.media_id),
+                ReconcileOrphanKind::Variant => active_variant_keys.contains(&f.logical_key),
+            }
         };
         if is_expected {
             continue;

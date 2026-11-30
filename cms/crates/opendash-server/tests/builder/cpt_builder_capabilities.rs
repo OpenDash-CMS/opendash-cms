@@ -1,5 +1,6 @@
 //! EGM Spec 2 S01: any opted-in CPT owns Builder AST independently of Editor
 //! values, with one entry CAS and no implicit template/other-entry mutation.
+use crate::current_packages as current;
 use std::{
     fs,
     io::Write,
@@ -829,6 +830,7 @@ async fn plugin_content_save_syncs_entry_builder_media_refs_for_block_body() {
         .await
         .unwrap();
     assert_eq!(installed.status(), StatusCode::CREATED);
+    current::enable(&http, &site.base, &cookie, &csrf, "s01-body-sync").await;
 
     let action_res = http
         .post(format!(

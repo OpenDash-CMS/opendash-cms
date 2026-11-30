@@ -292,7 +292,7 @@ impl PluginPackage {
         let mut total_actual_uncompressed = 0usize;
         let mut seen_lower = HashSet::new();
 
-        walk_plugin_dir(
+        super::package_stored::walk_plugin_dir(
             root,
             "",
             0,
@@ -340,13 +340,15 @@ impl PluginPackage {
         }
     }
 
-    fn finish_from_raw_parts(
+    pub(super) fn finish_from_raw_parts(
         manifest_text: String,
         wasm_content: Option<Vec<u8>>,
         js_content: Option<Vec<u8>>,
         extra_files: BTreeMap<String, Vec<u8>>,
         engine: &Engine,
     ) -> Result<Self, &'static str> {
+        let (manifest_text, extra_files) =
+            super::package_stored::expand_local_metadata(manifest_text, extra_files)?;
         let manifest = PluginManifest::from_json_str(&manifest_text)?;
         if wasm_content.is_some() && js_content.is_some() {
             return Err("Gói plugin không được chứa đồng thời cả plugin.wasm và plugin.js.");
@@ -412,7 +414,7 @@ impl PluginPackage {
     }
 }
 
-fn oversized_plugin_entry_err(name: &str) -> &'static str {
+pub(super) fn oversized_plugin_entry_err(name: &str) -> &'static str {
     match name {
         "manifest.json" => "manifest.json vượt quá giới hạn kích thước 64 KB.",
         "plugin.wasm" => "File plugin.wasm vượt quá giới hạn kích thước 2 MB.",
@@ -422,131 +424,6 @@ fn oversized_plugin_entry_err(name: &str) -> &'static str {
 }
 
 #[allow(clippy::too_many_arguments)]
-fn walk_plugin_dir(
-    dir: &Path,
-    rel_prefix: &str,
-    depth: usize,
-    regular_files: &mut usize,
-    total_actual_uncompressed: &mut usize,
-    seen_lower: &mut HashSet<String>,
-    manifest_content: &mut Option<String>,
-    wasm_content: &mut Option<Vec<u8>>,
-    js_content: &mut Option<Vec<u8>>,
-    block_files: &mut BTreeMap<String, Vec<u8>>,
-) -> Result<(), String> {
-    let entries = std::fs::read_dir(dir)
-        .map_err(|e| format!("Không thể đọc thư mục '{}': {e}", dir.display()))?;
-    for entry in entries {
-        let entry = entry.map_err(|e| format!("Lỗi đọc mục thư mục plugin: {e}"))?;
-        let file_name = entry.file_name();
-        let name = file_name.to_str().ok_or_else(|| {
-            "Tên file hoặc thư mục trong plugin không phải UTF-8 hợp lệ.".to_owned()
-        })?;
-        if name.starts_with('.') {
-            return Err(format!("Không cho phép entry ẩn trong plugin: {name}"));
-        }
-        let rel_path = if rel_prefix.is_empty() {
-            name.to_owned()
-        } else {
-            format!("{rel_prefix}/{name}")
-        };
-        let entry_path = entry.path();
-        let meta = std::fs::symlink_metadata(&entry_path)
-            .map_err(|e| format!("Không thể kiểm tra metadata '{rel_path}': {e}"))?;
-        let ft = meta.file_type();
-        if ft.is_symlink() {
-            return Err(format!(
-                "Không cho phép symlink bên trong plugin: {rel_path}"
-            ));
-        }
-        if ft.is_dir() {
-            if depth >= MAX_PLUGIN_DIR_DEPTH {
-                return Err(format!(
-                    "Thư mục plugin vượt quá giới hạn độ sâu tối đa ({MAX_PLUGIN_DIR_DEPTH}): {rel_path}"
-                ));
-            }
-            validate_theme_relative_path(&rel_path).map_err(str::to_owned)?;
-            if !seen_lower.insert(rel_path.to_ascii_lowercase()) {
-                return Err(format!(
-                    "Đường dẫn plugin bị trùng lặp không phân biệt hoa thường: {rel_path}"
-                ));
-            }
-            walk_plugin_dir(
-                &entry_path,
-                &rel_path,
-                depth + 1,
-                regular_files,
-                total_actual_uncompressed,
-                seen_lower,
-                manifest_content,
-                wasm_content,
-                js_content,
-                block_files,
-            )?;
-        } else if ft.is_file() {
-            let rel_path = validate_theme_relative_path(&rel_path).map_err(str::to_owned)?;
-            *regular_files += 1;
-            if *regular_files > MAX_PLUGIN_FILES {
-                return Err(format!(
-                    "Thư mục plugin chứa quá nhiều file (tối đa {MAX_PLUGIN_FILES} file)."
-                ));
-            }
-            if !seen_lower.insert(rel_path.to_ascii_lowercase()) {
-                return Err(format!(
-                    "Đường dẫn plugin bị trùng lặp không phân biệt hoa thường: {rel_path}"
-                ));
-            }
-            let max_file_limit = plugin_entry_max_bytes(&rel_path).ok_or_else(|| {
-                format!("Thư mục plugin chứa file không được hỗ trợ trong hợp đồng ABI: {rel_path}")
-            })?;
-            let remaining_total =
-                MAX_UNCOMPRESSED_TOTAL_BYTES.saturating_sub(*total_actual_uncompressed);
-            let read_cap = std::cmp::min(max_file_limit, remaining_total);
-            if meta.len() > read_cap as u64 {
-                return Err(format!(
-                    "File '{rel_path}' vượt quá giới hạn kích thước ({read_cap} bytes)."
-                ));
-            }
-            let file = std::fs::File::open(&entry_path)
-                .map_err(|e| format!("Không thể mở file '{rel_path}': {e}"))?;
-            let mut buffer = Vec::with_capacity((meta.len() as usize).min(read_cap));
-            file.take((read_cap + 1) as u64)
-                .read_to_end(&mut buffer)
-                .map_err(|e| format!("Không thể đọc file '{rel_path}': {e}"))?;
-            if buffer.len() > max_file_limit {
-                return Err(oversized_plugin_entry_err(&rel_path).to_owned());
-            }
-            *total_actual_uncompressed = total_actual_uncompressed
-                .checked_add(buffer.len())
-                .ok_or_else(|| "Tổng dung lượng plugin vượt quá giới hạn.".to_owned())?;
-            if *total_actual_uncompressed > MAX_UNCOMPRESSED_TOTAL_BYTES {
-                return Err("Tổng dung lượng plugin vượt quá giới hạn 10 MB.".to_owned());
-            }
-            match rel_path.as_str() {
-                "manifest.json" => {
-                    let text = String::from_utf8(buffer)
-                        .map_err(|_| "manifest.json không phải UTF-8 hợp lệ.".to_owned())?;
-                    *manifest_content = Some(text);
-                }
-                "plugin.wasm" => {
-                    *wasm_content = Some(buffer);
-                }
-                "plugin.js" => {
-                    *js_content = Some(buffer);
-                }
-                _ if rel_path.starts_with("blocks/") || rel_path.starts_with("languages/") => {
-                    block_files.insert(rel_path, buffer);
-                }
-                _ => {}
-            }
-        } else {
-            return Err(format!(
-                "Không cho phép entry không phải file thường trong plugin: {rel_path}"
-            ));
-        }
-    }
-    Ok(())
-}
 
 pub fn check_plugin_path(path: &Path) -> Result<PluginCheckSummary, String> {
     let mut config = wasmi::Config::default();

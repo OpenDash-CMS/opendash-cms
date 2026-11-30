@@ -358,8 +358,8 @@ pub async fn load_active_theme_manifest_in_conn(
 
     let manifest_json: Option<String> = sqlx::query_scalar(
         "SELECT r.manifest_json
-           FROM theme_active_selection a
-           JOIN theme_revisions r ON r.revision_id = a.revision_id
+           FROM runtime_theme_selection a
+           JOIN runtime_theme_revisions r ON r.revision_id = a.revision_id
           WHERE a.id = 1 AND r.source_format = 'v1'",
     )
     .fetch_optional(&mut *conn)

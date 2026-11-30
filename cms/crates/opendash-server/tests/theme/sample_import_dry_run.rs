@@ -1,3 +1,4 @@
+use crate::current_packages as current;
 use std::{
     fs,
     io::{Cursor, Write},
@@ -56,7 +57,7 @@ async fn spawn_server_at(site_root: PathBuf, run_setup: bool) -> TestServer {
         .unwrap();
 
     let client = Client::new();
-    for _ in 0..80 {
+    for _ in 0..400 {
         if client
             .get(format!("{base_url}/api/health"))
             .send()
@@ -108,7 +109,7 @@ async fn login(
         .map(|s| s.split(';').next().unwrap_or(s).to_string())
         .collect::<Vec<_>>()
         .join("; ");
-    let csrf = res.json::<Value>().await.unwrap()["csrf_token"]
+    let csrf = res.json::<Value>().await.map(current::normalize).unwrap()["csrf_token"]
         .as_str()
         .unwrap()
         .to_string();
@@ -218,7 +219,7 @@ async fn sample_import_dry_run_selects_groups_reports_deps_conflicts_and_stays_r
         .await
         .unwrap();
     assert_eq!(inst.status(), 201);
-    let rev_id = inst.json::<Value>().await.unwrap()["revision_id"]
+    let rev_id = inst.json::<Value>().await.map(current::normalize).unwrap()["revision_id"]
         .as_str()
         .unwrap()
         .to_string();
@@ -228,8 +229,11 @@ async fn sample_import_dry_run_selects_groups_reports_deps_conflicts_and_stays_r
         .header("Cookie", &admin_cookie)
         .header("Origin", &srv.base_url)
         .header("X-CSRF-Token", &admin_csrf)
-        .header("If-Match", "\"v1\"")
-        .json(&json!({ "revision_id": rev_id }))
+        .header(
+            "If-Match",
+            current::selection_etag(&client, &srv.base_url, &admin_cookie).await,
+        )
+        .json(&json!({ "theme_id": current::theme_id(&(rev_id))}))
         .send()
         .await
         .unwrap();

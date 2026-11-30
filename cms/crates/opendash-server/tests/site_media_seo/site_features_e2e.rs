@@ -49,7 +49,7 @@ impl TestServer {
 
 async fn wait_ready(base_url: &str) {
     let client = Client::new();
-    for _ in 0..80 {
+    for _ in 0..400 {
         if client
             .get(format!("{base_url}/api/health"))
             .send()

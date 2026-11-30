@@ -11,11 +11,11 @@ use crate::{
 
 pub async fn find(db: &SqlitePool, id: &str) -> ApiResult<Option<MediaAsset>> {
     Ok(sqlx::query_as::<_, MediaAsset>(
-        "SELECT id, COALESCE(content_sha256, id) AS content_sha256, kind, filename, title, alt_text, metadata_version, mime_type,
+        "SELECT *, id, COALESCE(content_sha256, id) AS content_sha256, kind, filename, title, alt_text, metadata_version, mime_type,
                 extension, byte_size, width, height, thumb_width, thumb_height, duration_ms,
                 video_codec, audio_codec, lifecycle_state, generation, version,
                 variants_ready_version, created_at, COALESCE(updated_at, created_at) AS updated_at
-         FROM media_assets WHERE id = ? AND lifecycle_state = 'active'",
+          FROM media_assets WHERE id = ? AND lifecycle_state = 'active'",
     )
     .bind(id)
     .fetch_optional(db)
@@ -25,11 +25,11 @@ pub async fn find(db: &SqlitePool, id: &str) -> ApiResult<Option<MediaAsset>> {
 #[allow(dead_code)]
 pub async fn find_any_state(db: &SqlitePool, id: &str) -> ApiResult<Option<MediaAsset>> {
     Ok(sqlx::query_as::<_, MediaAsset>(
-        "SELECT id, COALESCE(content_sha256, id) AS content_sha256, kind, filename, title, alt_text, metadata_version, mime_type,
+        "SELECT *, id, COALESCE(content_sha256, id) AS content_sha256, kind, filename, title, alt_text, metadata_version, mime_type,
                 extension, byte_size, width, height, thumb_width, thumb_height, duration_ms,
                 video_codec, audio_codec, lifecycle_state, generation, version,
                 variants_ready_version, created_at, COALESCE(updated_at, created_at) AS updated_at
-         FROM media_assets WHERE id = ?",
+          FROM media_assets WHERE id = ?",
     )
     .bind(id)
     .fetch_optional(db)
@@ -49,11 +49,11 @@ pub async fn list_filtered(
 ) -> ApiResult<Vec<MediaAsset>> {
     if let Some(kind) = kind {
         Ok(sqlx::query_as::<_, MediaAsset>(
-            "SELECT id, COALESCE(content_sha256, id) AS content_sha256, kind, filename, title, alt_text, metadata_version, mime_type,
+            "SELECT *, id, COALESCE(content_sha256, id) AS content_sha256, kind, filename, title, alt_text, metadata_version, mime_type,
                     extension, byte_size, width, height, thumb_width, thumb_height, duration_ms,
                     video_codec, audio_codec, lifecycle_state, generation, version,
                     variants_ready_version, created_at, COALESCE(updated_at, created_at) AS updated_at
-             FROM media_assets
+              FROM media_assets
              WHERE kind = ? AND lifecycle_state = 'active'
              ORDER BY created_at DESC, id DESC LIMIT ? OFFSET ?",
         )
@@ -64,11 +64,11 @@ pub async fn list_filtered(
         .await?)
     } else {
         Ok(sqlx::query_as::<_, MediaAsset>(
-            "SELECT id, COALESCE(content_sha256, id) AS content_sha256, kind, filename, title, alt_text, metadata_version, mime_type,
+            "SELECT *, id, COALESCE(content_sha256, id) AS content_sha256, kind, filename, title, alt_text, metadata_version, mime_type,
                     extension, byte_size, width, height, thumb_width, thumb_height, duration_ms,
                     video_codec, audio_codec, lifecycle_state, generation, version,
                     variants_ready_version, created_at, COALESCE(updated_at, created_at) AS updated_at
-             FROM media_assets
+              FROM media_assets
              WHERE lifecycle_state = 'active'
              ORDER BY created_at DESC, id DESC LIMIT ? OFFSET ?",
         )
@@ -182,11 +182,11 @@ pub async fn allocate_or_save_with_variants(
     let mut tx = db.begin_with("BEGIN IMMEDIATE").await?;
 
     if let Some(existing) = sqlx::query_as::<_, MediaAsset>(
-        "SELECT id, COALESCE(content_sha256, id) AS content_sha256, kind, filename, title, alt_text, metadata_version, mime_type,
+        "SELECT *, id, COALESCE(content_sha256, id) AS content_sha256, kind, filename, title, alt_text, metadata_version, mime_type,
                 extension, byte_size, width, height, thumb_width, thumb_height, duration_ms,
                 video_codec, audio_codec, lifecycle_state, generation, version,
                 variants_ready_version, created_at, COALESCE(updated_at, created_at) AS updated_at
-         FROM media_assets
+          FROM media_assets
          WHERE content_sha256 = ? AND lifecycle_state = 'active'
          LIMIT 1",
     )
@@ -238,6 +238,16 @@ pub async fn allocate_or_save_with_variants(
     let actual_id =
         allocated_id.ok_or_else(|| ApiError::internal("Không cấp phát được mã media duy nhất."))?;
 
+    let location = crate::storage::storage_layout::allocate_media_location(
+        &mut tx,
+        &store.uploads_root(),
+        &template.filename,
+        &template.kind,
+        &template.extension,
+    )
+    .await?;
+    let located_store = store.with_location(location.clone());
+    let store = &located_store;
     let promoted: Vec<PathBuf> = match decoded_image {
         Some(decoded) => {
             store
@@ -289,8 +299,11 @@ pub async fn allocate_or_save_with_variants(
         .execute(&mut *tx)
         .await?;
 
+        if let Some(location) = &location {
+            crate::storage::storage_layout::set_location(&mut tx, &actual_id, location).await?;
+        }
         for v in variants {
-            let rel = MediaStore::variant_relative_path(&actual_id, 1, v.spec, v.format)?;
+            let rel = store.stored_variant_relative_path(&actual_id, 1, v.spec, v.format)?;
             sqlx::query(
                 "INSERT INTO media_variants
                  (media_id, version, spec, format, width, height, byte_size, relative_path, sha256)

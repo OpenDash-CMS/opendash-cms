@@ -1,4 +1,7 @@
 //! Encrypted backup archive codec and bounded verifier (M8-S04-T01).
+use opendash_core::backup_manifest_v2::{
+    parse_backup_manifest, validate_runtime_manifest as validate_manifest_v1,
+};
 
 use std::collections::{HashMap, HashSet};
 use std::fs::{self, File};
@@ -8,7 +11,7 @@ use std::path::{Path, PathBuf};
 use age::secrecy::{ExposeSecret, SecretString};
 use opendash_core::backup::{
     BackupManifestV1, MAX_BACKUP_DECRYPTED_ZIP_BYTES, MAX_BACKUP_MANIFEST_BYTES,
-    MAX_BACKUP_SINGLE_FILE_BYTES, validate_manifest_v1,
+    MAX_BACKUP_SINGLE_FILE_BYTES,
 };
 use sha2::{Digest, Sha256};
 use zip::write::SimpleFileOptions;
@@ -476,7 +479,7 @@ fn decrypt_and_validate_archive_inner(
         if raw.len() > MAX_BACKUP_MANIFEST_BYTES {
             return Err(ApiError::bad_request("manifest.json vượt quá 8 MiB."));
         }
-        let parsed: BackupManifestV1 = serde_json::from_slice(&raw)
+        let parsed: BackupManifestV1 = parse_backup_manifest(&raw)
             .map_err(|_| ApiError::bad_request("manifest.json trong backup không hợp lệ."))?;
         validate_manifest_v1(&parsed).map_err(ApiError::bad_request)?;
         parsed

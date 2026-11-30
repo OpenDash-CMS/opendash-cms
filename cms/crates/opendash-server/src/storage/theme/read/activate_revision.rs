@@ -8,13 +8,14 @@ pub async fn activate_revision(
     revision_id: &str,
     expected_version: Option<i64>,
 ) -> ApiResult<RevisionActivationOutcome> {
+    let _package_guard = crate::package_fs::gate().read().await;
     let Some(version) = expected_version else {
         return Ok(RevisionActivationOutcome::MissingExpectedVersion);
     };
     let row: Option<RevisionRow> = sqlx::query_as(
         "SELECT revision_id, theme_id, version, revision_digest, source_format,
                 manifest_json, file_digests_json, provenance_json, created_at
-         FROM theme_revisions
+         FROM runtime_theme_revisions
          WHERE revision_id = ?",
     )
     .bind(revision_id)
@@ -163,9 +164,11 @@ pub async fn activate_revision(
     }
     let res = sqlx::query(
         "UPDATE theme_active_selection
-         SET revision_id = ?, version = version + 1
+         SET theme_id = CASE WHEN (SELECT format FROM site_storage_layout WHERE id=1)=2 THEN (SELECT theme_id FROM runtime_theme_revisions WHERE revision_id=?) ELSE theme_id END,
+             revision_id = CASE WHEN (SELECT format FROM site_storage_layout WHERE id=1)=1 THEN ? ELSE NULL END, version = version + 1
          WHERE id = 1 AND version = ?",
     )
+    .bind(revision_id)
     .bind(revision_id)
     .bind(version)
     .execute(&mut *conn)
@@ -212,16 +215,23 @@ pub async fn activate_revision(
 }
 
 impl ActiveTheme {
+    pub fn asset_url(&self, asset: &str) -> String {
+        if self.revision_id.starts_with("current:") {
+            format!(
+                "/theme/package/{}/{}?v={}",
+                opendash_core::package_storage::id_key(&self.manifest.theme_id),
+                asset,
+                self.revision_digest
+            )
+        } else {
+            format!("/theme/{}/{}", self.revision_digest, asset)
+        }
+    }
     pub fn asset_url_map(&self) -> BTreeMap<String, String> {
         self.manifest
             .assets
             .iter()
-            .map(|asset| {
-                (
-                    asset.clone(),
-                    format!("/theme/{}/{}", self.revision_digest, asset),
-                )
-            })
+            .map(|asset| (asset.clone(), self.asset_url(asset)))
             .collect()
     }
 
@@ -392,8 +402,8 @@ pub async fn load_active_theme_functions_snapshot(
     let row: Option<(String, String, String, i64, String, String, String)> = sqlx::query_as(
         "SELECT r.theme_id, r.revision_id, r.revision_digest, a.version,
                 r.source_format, r.manifest_json, r.file_digests_json
-           FROM theme_active_selection a
-           JOIN theme_revisions r ON r.revision_id = a.revision_id
+           FROM runtime_theme_selection a
+           JOIN runtime_theme_revisions r ON r.revision_id = a.revision_id
           WHERE a.id = 1",
     )
     .fetch_optional(db)
@@ -436,6 +446,9 @@ pub(in crate::storage) async fn load_active_theme_in_conn(
     conn: &mut sqlx::SqliteConnection,
     themes_root: &Path,
 ) -> ApiResult<Option<ActiveTheme>> {
+    let _files = crate::package_fs::gate().try_read().map_err(|_| {
+        ApiError::service_unavailable("Package update in progress; retry this read")
+    })?;
     let Some(CapturedTheme {
         manifest,
         revision,
@@ -443,6 +456,20 @@ pub(in crate::storage) async fn load_active_theme_in_conn(
         dev_overlay,
     }) = capture_active_theme_in_conn(conn, themes_root).await?
     else {
+        let format: i64 = sqlx::query_scalar("SELECT format FROM site_storage_layout WHERE id=1")
+            .fetch_one(&mut *conn)
+            .await?;
+        let selected: Option<String> =
+            sqlx::query_scalar("SELECT theme_id FROM theme_active_selection WHERE id=1")
+                .fetch_optional(&mut *conn)
+                .await?
+                .flatten();
+        if format == 2 && selected.is_some() {
+            eprintln!(
+                "Active theme unavailable; rendering built-in fallback without changing selection"
+            );
+            return super::super::fallback::fallback_theme().map(Some);
+        }
         return Ok(None);
     };
     if let Some(snap) = dev_overlay {
@@ -528,7 +555,9 @@ pub(in crate::storage) async fn load_active_theme_in_conn(
             custom_icons.insert(sanitized.name.clone(), sanitized);
         }
     }
-    let runtime_digest = if let Some(slug) = parse_folder_provenance(&revision.provenance_json) {
+    let runtime_digest = if revision.revision_id.starts_with("current:") {
+        revision.revision_digest.clone()
+    } else if let Some(slug) = parse_folder_provenance(&revision.provenance_json) {
         if let Ok((_, _, content_digest)) = read_folder_theme_package(themes_root, &slug) {
             format!("folder-{slug}-{}", &content_digest[..12])
         } else {

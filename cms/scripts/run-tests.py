@@ -159,6 +159,10 @@ GROUPS: tuple[GroupSpec, ...] = (
         description="SiteCoordinator, Maintenance Barriers, Media Reconcile, Backup, Restore & Runtime Config",
         test_patterns=("ops",),
         unit_filters=(
+            "storage_migration::",
+            "package_fs::",
+            "storage::package_installations",
+            "storage::storage_layout",
             "operations::",
             "paths::",
             "secrets::",

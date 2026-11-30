@@ -1,3 +1,4 @@
+use crate::current_packages as current;
 use std::{
     fs,
     io::Write,
@@ -279,6 +280,16 @@ async fn install_plugin(
     let status = resp.status();
     let text = resp.text().await.unwrap();
     assert_eq!(status, StatusCode::CREATED, "install failed: {text}");
+    if status == StatusCode::CREATED {
+        current::enable(
+            client,
+            base_url,
+            cookie,
+            csrf,
+            manifest["id"].as_str().unwrap(),
+        )
+        .await;
+    }
 }
 
 async fn wait_for_kv(db: &SqlitePool, plugin_id: &str, key: &str, expected: &str) {
@@ -856,8 +867,11 @@ async fn s03_projections_seo_jsonld_escape_noindex_entry_ext_and_lifecycle() {
         .header("Cookie", &cookie)
         .header("Origin", &base_url)
         .header("X-CSRF-Token", &csrf)
-        .header("If-Match", "\"v1\"")
-        .json(&json!({ "revision_id": rev["revision_id"] }))
+        .header(
+            "If-Match",
+            current::selection_etag(&client, &base_url, &cookie).await,
+        )
+        .json(&json!({ "theme_id": current::theme_id(&(rev["revision_id"]))}))
         .send()
         .await
         .unwrap();

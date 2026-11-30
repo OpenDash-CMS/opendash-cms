@@ -19,6 +19,7 @@ pub mod menu;
 pub mod operations;
 pub mod options_pages;
 pub mod overrides;
+pub mod package_installations;
 pub mod page;
 pub mod patterns;
 pub mod permalinks;
@@ -34,6 +35,8 @@ pub mod seo;
 pub mod settings;
 pub mod sitemap;
 pub mod smtp;
+pub mod storage_layout;
+pub mod storage_layout_migration;
 pub mod taxonomy;
 pub mod theme;
 
@@ -91,3 +94,8 @@ pub mod auth_users_query;
 pub mod contact_triage;
 
 pub mod contact_export;
+
+#[cfg(test)]
+pub mod storage_layout_test_support;
+
+pub mod storage_layout_audit;

@@ -1,3 +1,4 @@
+use crate::current_packages as current;
 use std::io::Write;
 
 use reqwest::{Method, StatusCode, header};
@@ -42,8 +43,9 @@ async fn theme_container_provider_toggle_revokes_nested_media_and_pattern_acl_pr
     let themes: Value = app
         .send_json(Method::GET, "/api/admin/themes", None, None)
         .await
-        .json()
+        .json::<Value>()
         .await
+        .map(current::normalize)
         .unwrap();
     let starter_rev = themes["revisions"]
         .as_array()
@@ -63,7 +65,7 @@ async fn theme_container_provider_toggle_revokes_nested_media_and_pattern_acl_pr
         .await
         .unwrap();
     assert_eq!(inst.status(), StatusCode::CREATED);
-    let wrap_rev = inst.json::<Value>().await.unwrap()["revision_id"]
+    let wrap_rev = inst.json::<Value>().await.map(current::normalize).unwrap()["revision_id"]
         .as_str()
         .unwrap()
         .to_owned();

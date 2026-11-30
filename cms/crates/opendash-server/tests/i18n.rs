@@ -1,5 +1,7 @@
 #[path = "i18n/admin_locale_settings.rs"]
 mod admin_locale_settings;
+#[path = "support/current_packages.rs"]
+mod current_packages;
 #[path = "i18n/locale_registry.rs"]
 mod locale_registry;
 #[path = "i18n/locale_routing_and_seo.rs"]

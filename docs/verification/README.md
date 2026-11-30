@@ -1,5 +1,7 @@
 # Báo cáo kiểm chứng
 
+- [Direct package/calendar storage — feature verification](2026-11-30-direct-storage.md) — isolated schema-0068 migration, crash recovery, encrypted archives and current package/media UI; final feature regression receipt.
+
 Lưu kiểm chứng có bằng chứng theo ngày hoặc milestone (`YYYY-MM-DD-<chu-de>.md`, `M1_*.md`, ...).
 
 Mỗi báo cáo ghi rõ: **môi trường**, **đường dẫn mã**, **lệnh/check đã thực hiện**, **kết quả (PASS / FAIL / NOT RUN)**, **giới hạn**, **các lỗi còn mở**. Phân biệt:

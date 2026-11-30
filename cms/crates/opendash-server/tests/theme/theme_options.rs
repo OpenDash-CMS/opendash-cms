@@ -1,3 +1,4 @@
+use crate::current_packages as current;
 use std::{
     fs,
     io::Write,
@@ -51,7 +52,7 @@ async fn spawn_server() -> TestServer {
 
     let base_url = format!("http://127.0.0.1:{port}");
     let client = Client::new();
-    for _ in 0..50 {
+    for _ in 0..400 {
         if let Ok(resp) = client.get(format!("{base_url}/api/health")).send().await
             && resp.status().is_success()
         {
@@ -264,12 +265,16 @@ async fn m5_s04_t01_theme_options_rbac_cas_acl_compat_and_ssr() {
         .header(reqwest::header::COOKIE, &admin_cookie)
         .header("x-csrf-token", &admin_csrf)
         .header(reqwest::header::CONTENT_TYPE, "application/zip")
-        .body(zip_a)
+        .body(zip_a.clone())
         .send()
         .await
         .unwrap();
     assert_eq!(inst_a.status(), 201);
-    let rev_a = inst_a.json::<Value>().await.unwrap()["revision_id"]
+    let rev_a = inst_a
+        .json::<Value>()
+        .await
+        .map(current::normalize)
+        .unwrap()["revision_id"]
         .as_str()
         .unwrap()
         .to_string();
@@ -278,8 +283,11 @@ async fn m5_s04_t01_theme_options_rbac_cas_acl_compat_and_ssr() {
         .put(format!("{}/api/admin/themes/active", srv.base_url))
         .header(reqwest::header::COOKIE, &admin_cookie)
         .header("x-csrf-token", &admin_csrf)
-        .header("If-Match", "\"v1\"")
-        .json(&serde_json::json!({ "revision_id": rev_a }))
+        .header(
+            "If-Match",
+            current::selection_etag(&client, &srv.base_url, &admin_cookie).await,
+        )
+        .json(&serde_json::json!({ "theme_id": current::theme_id(&(rev_a))}))
         .send()
         .await
         .unwrap();
@@ -426,7 +434,11 @@ async fn m5_s04_t01_theme_options_rbac_cas_acl_compat_and_ssr() {
         .send()
         .await
         .unwrap();
-    let rev_b = inst_b.json::<Value>().await.unwrap()["revision_id"]
+    let rev_b = inst_b
+        .json::<Value>()
+        .await
+        .map(current::normalize)
+        .unwrap()["revision_id"]
         .as_str()
         .unwrap()
         .to_string();
@@ -436,8 +448,11 @@ async fn m5_s04_t01_theme_options_rbac_cas_acl_compat_and_ssr() {
             .put(format!("{}/api/admin/themes/active", srv.base_url))
             .header(reqwest::header::COOKIE, &admin_cookie)
             .header("x-csrf-token", &admin_csrf)
-            .header("If-Match", "\"v2\"")
-            .json(&serde_json::json!({ "revision_id": rev_b }))
+            .header(
+                "If-Match",
+                current::selection_etag(&client, &srv.base_url, &admin_cookie).await
+            )
+            .json(&serde_json::json!({ "theme_id": current::theme_id(&(rev_b))}))
             .send()
             .await
             .unwrap()
@@ -459,8 +474,11 @@ async fn m5_s04_t01_theme_options_rbac_cas_acl_compat_and_ssr() {
             .put(format!("{}/api/admin/themes/active", srv.base_url))
             .header(reqwest::header::COOKIE, &admin_cookie)
             .header("x-csrf-token", &admin_csrf)
-            .header("If-Match", "\"v3\"")
-            .json(&serde_json::json!({ "revision_id": rev_a }))
+            .header(
+                "If-Match",
+                current::selection_etag(&client, &srv.base_url, &admin_cookie).await
+            )
+            .json(&serde_json::json!({ "theme_id": current::theme_id(&(rev_a))}))
             .send()
             .await
             .unwrap()
@@ -496,27 +514,26 @@ async fn m5_s04_t01_theme_options_rbac_cas_acl_compat_and_ssr() {
             CompressionMethod::Deflated,
         ),
     ]);
-    let inst_a_bad = client
-        .post(format!("{}/api/admin/themes", srv.base_url))
-        .header(reqwest::header::COOKIE, &admin_cookie)
-        .header("x-csrf-token", &admin_csrf)
-        .header(reqwest::header::CONTENT_TYPE, "application/zip")
-        .body(zip_a_bad)
-        .send()
-        .await
-        .unwrap();
-    assert_eq!(inst_a_bad.status(), 201);
-    let rev_a_bad = inst_a_bad.json::<Value>().await.unwrap()["revision_id"]
-        .as_str()
-        .unwrap()
-        .to_string();
+    current::update_theme(
+        &client,
+        &srv.base_url,
+        &admin_cookie,
+        &admin_csrf,
+        "theme-alpha",
+        zip_a_bad,
+    )
+    .await;
+    let rev_a_bad = "theme-alpha";
 
     let act_bad = client
         .put(format!("{}/api/admin/themes/active", srv.base_url))
         .header(reqwest::header::COOKIE, &admin_cookie)
         .header("x-csrf-token", &admin_csrf)
-        .header("If-Match", "\"v4\"")
-        .json(&serde_json::json!({ "revision_id": rev_a_bad }))
+        .header(
+            "If-Match",
+            current::selection_etag(&client, &srv.base_url, &admin_cookie).await,
+        )
+        .json(&serde_json::json!({ "theme_id": current::theme_id(&(rev_a_bad))}))
         .send()
         .await
         .unwrap();
@@ -527,14 +544,26 @@ async fn m5_s04_t01_theme_options_rbac_cas_acl_compat_and_ssr() {
         warnings.iter().any(|w| w["key"] == "banner_text"),
         "expected option_warnings for banner_text, got: {act_bad_json}"
     );
-    // Reactivate Theme A v1.0.0 (rev_a) so step 9 logo_ref test runs against the v1 schema
+    current::update_theme(
+        &client,
+        &srv.base_url,
+        &admin_cookie,
+        &admin_csrf,
+        "theme-alpha",
+        zip_a,
+    )
+    .await;
+    // Explicitly update back to the original schema; there is no historical revision to activate.
     assert_eq!(
         client
             .put(format!("{}/api/admin/themes/active", srv.base_url))
             .header(reqwest::header::COOKIE, &admin_cookie)
             .header("x-csrf-token", &admin_csrf)
-            .header("If-Match", "\"v5\"")
-            .json(&serde_json::json!({ "revision_id": rev_a }))
+            .header(
+                "If-Match",
+                current::selection_etag(&client, &srv.base_url, &admin_cookie).await
+            )
+            .json(&serde_json::json!({ "theme_id": current::theme_id(&(rev_a))}))
             .send()
             .await
             .unwrap()

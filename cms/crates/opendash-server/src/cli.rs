@@ -36,6 +36,7 @@ pub fn try_run_subcommand(args: &[OsString]) -> Option<i32> {
         "check" => Some(crate::cli_dev::run_check_subcommand(&args[1..])),
         "new" => Some(crate::cli_dev::run_new_subcommand(&args[1..])),
         "pack" => Some(crate::cli_dev::run_pack_subcommand(&args[1..])),
+        "storage" => Some(crate::cli_storage::run(&args[1..])),
         "logs" => Some(crate::cli_logs::run_logs_subcommand(&args[1..])),
         "token" => Some(run_token_subcommand(&args[1..])),
         "schema" => Some(run_schema_subcommand(&args[1..])),

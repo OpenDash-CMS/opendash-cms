@@ -90,7 +90,10 @@ pub struct ThemeStoreRoot(pub PathBuf);
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ActivateInput {
+    #[serde(default)]
     pub(super) revision_id: String,
+    #[serde(default)]
+    pub(super) theme_id: Option<String>,
 }
 
 #[derive(Serialize)]

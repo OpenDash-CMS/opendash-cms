@@ -1,4 +1,5 @@
-//! F02: sanitized theme revision discovery and explicit activation over native HTTP.
+//! Sanitized current-package discovery and explicit activation survive native restart.
+use crate::current_packages as current;
 use std::{
     fs,
     io::Write,
@@ -41,7 +42,7 @@ async fn spawn(root: &PathBuf) -> Server {
         child,
     };
     let client = Client::new();
-    for _ in 0..100 {
+    for _ in 0..400 {
         if let Ok(resp) = client.get(format!("{}/api/health", srv.base)).send().await
             && resp.status() == StatusCode::OK
         {
@@ -111,13 +112,15 @@ async fn list(client: &Client, base: &str, cookie: &str) -> Value {
         .unwrap()
         .to_string();
     let body = res.json::<Value>().await.unwrap();
-    assert_eq!(etag, format!("\"v{}\"", body["version"]));
-    assert_eq!(body["version"], body["selection"]["version"]);
+    assert_eq!(
+        etag,
+        format!("\"v{}\"", body["active"]["selection_version"])
+    );
     body
 }
 
 #[tokio::test]
-async fn native_v3_revision_projection_and_activation_guards_survive_restart() {
+async fn current_package_discovery_and_activation_guards_survive_restart() {
     let nanos = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .unwrap()
@@ -145,14 +148,11 @@ async fn native_v3_revision_projection_and_activation_guards_survive_restart() {
     );
     let (admin, csrf) = login(&client, &srv.base, "admin", "AdminPassword123!").await;
     let initial = list(&client, &srv.base, &admin).await;
-    assert!(initial.get("items").is_none());
-    assert!(initial.get("active_id").is_none());
-    assert!(initial.get("homepage_compatible").is_none());
-    assert_eq!(initial["revisions"].as_array().unwrap().len(), 1);
-    assert_eq!(initial["selection"]["theme_id"], "opendash-starter");
-    assert!(initial["selection"]["revision_id"].as_str().is_some());
-    assert_eq!(initial["selection"]["version"], 1);
-    assert!(initial["selection"].get("legacy_block_id").is_none());
+    assert_eq!(initial["storage_format"], 2);
+    assert!(initial.get("revisions").is_none());
+    assert_eq!(initial["items"].as_array().unwrap().len(), 1);
+    assert_eq!(initial["active"]["theme_id"], "opendash-starter");
+    let initial_version = initial["active"]["selection_version"].as_i64().unwrap();
 
     // Editor has no Admin revision list/activate rights.
     assert_eq!(
@@ -237,229 +237,145 @@ async fn native_v3_revision_projection_and_activation_guards_survive_restart() {
         "<article>{{ entry.title }}{{ od_content() }}</article>",
     );
     let bytes2 = mkzip("2.0.0", "<main>{{ entry.title }}{{ od_content() }}</main>");
-    let mut ids = Vec::new();
-    for (bytes, expected) in [(&bytes1, 201), (&bytes1, 200), (&bytes2, 201)] {
-        let res = client
-            .post(format!("{}/api/admin/themes", srv.base))
-            .header(header::COOKIE, &admin)
-            .header("x-csrf-token", &csrf)
-            .header(header::CONTENT_TYPE, "application/zip")
-            .body(bytes.clone())
-            .send()
-            .await
-            .unwrap();
-        assert_eq!(res.status(), expected);
-        let value = res.json::<Value>().await.unwrap();
-        assert_eq!(value["source_format"], "v1");
-        assert_eq!(value["activated"], false);
-        ids.push(value["revision_id"].as_str().unwrap().to_owned());
-    }
-    assert_eq!(ids[0], ids[1], "idempotent re-upload retains revision ID");
-    assert_ne!(ids[0], ids[2]);
-    let starter_selected = list(&client, &srv.base, &admin).await;
-    assert!(starter_selected.get("items").is_none());
-    assert!(starter_selected.get("active_id").is_none());
-    assert!(starter_selected.get("homepage_compatible").is_none());
-    assert!(
-        starter_selected["selection"]
-            .get("legacy_block_id")
-            .is_none()
-    );
-    let rows = starter_selected["revisions"].as_array().unwrap();
-    assert_eq!(
-        rows.len(),
-        3,
-        "only the embedded Starter and two installed v3 revisions can exist"
-    );
-    let keys = [
-        "name",
-        "description",
-        "screenshot_url",
-        "created_at",
-        "revision_id",
-        "theme_id",
-        "version",
-        "display_version",
-        "revision_digest",
-        "source_format",
-        "source_kind",
-    ];
-    for rev in rows {
-        assert!(rev["name"].is_string());
-        assert!(rev["created_at"].is_string());
-        assert!(rev["description"].is_null() || rev["description"].is_string());
-        if let Some(url) = rev["screenshot_url"].as_str() {
-            assert!(url.starts_with("/theme/") && !url.starts_with("//"));
-        }
-        let mut actual = rev
-            .as_object()
-            .unwrap()
-            .keys()
-            .map(String::as_str)
-            .collect::<Vec<_>>();
-        actual.sort();
-        let mut expected = keys.to_vec();
-        expected.sort();
-        assert_eq!(
-            actual, expected,
-            "no manifest/path/provenance may be exposed"
-        );
-    }
-    let f02_rows = rows
+    let installed = client
+        .post(format!("{}/api/admin/themes", srv.base))
+        .header(header::COOKIE, &admin)
+        .header("x-csrf-token", &csrf)
+        .header(header::CONTENT_TYPE, "application/zip")
+        .body(bytes1.clone())
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(installed.status(), 201);
+    let before = list(&client, &srv.base, &admin).await;
+    let package = before["items"]
+        .as_array()
+        .unwrap()
         .iter()
-        .filter(|row| row["theme_id"] == "f02-editorial")
-        .collect::<Vec<_>>();
-    assert_eq!(f02_rows.len(), 2);
-    assert_eq!(f02_rows[0]["version"], "1.0.0");
-    assert_eq!(f02_rows[1]["version"], "2.0.0");
-    assert_eq!(f02_rows[0]["source_format"], "v1");
-    assert_eq!(f02_rows[1]["source_format"], "v1");
-    assert_eq!(
-        starter_selected["selection"]["theme_id"],
-        "opendash-starter"
-    );
-
-    // v3 revision activation requires the typed revision_id; legacy IDs are rejected.
-    let denied = client
-        .put(format!("{}/api/admin/themes/active", srv.base))
-        .header(header::COOKIE, &editor)
-        .header("x-csrf-token", &editor_csrf)
-        .header(header::IF_MATCH, "\"v1\"")
-        .json(&json!({"revision_id":ids[0]}))
-        .send()
-        .await
+        .find(|p| p["package_id"] == "f02-editorial")
         .unwrap();
-    assert_eq!(denied.status(), 403);
-    assert_eq!(
-        client
-            .put(format!("{}/api/admin/themes/active", srv.base))
-            .header(header::COOKIE, &admin)
-            .header("x-csrf-token", &csrf)
-            .json(&json!({"revision_id":ids[0]}))
-            .send()
-            .await
-            .unwrap()
-            .status(),
-        428
-    );
-    assert_eq!(
-        client
-            .put(format!("{}/api/admin/themes/active", srv.base))
-            .header(header::COOKIE, &admin)
-            .header("x-csrf-token", &csrf)
-            .header(header::IF_MATCH, "\"v1\"")
-            .json(&json!({"revision_id":ids[0],"id":"f02/banner"}))
-            .send()
-            .await
-            .unwrap()
-            .status(),
-        400
-    );
-    let legacy_active = client
-        .put(format!("{}/api/admin/themes/active", srv.base))
+    assert_eq!(package["version"], "1.0.0");
+    assert!(package.get("manifest_json").is_none());
+    assert!(package.get("file_digests_json").is_none());
+    let href = package["hrefs"]["package"].as_str().unwrap();
+    let generation = package["install_generation"].as_i64().unwrap();
+    let updated = client
+        .put(format!("{}{href}", srv.base))
         .header(header::COOKIE, &admin)
         .header("x-csrf-token", &csrf)
-        .header(header::IF_MATCH, "\"v1\"")
-        .json(&json!({"id":"f02/banner"}))
+        .header(header::IF_MATCH, format!("\"pkg-{generation}\""))
+        .header(header::CONTENT_TYPE, "application/zip")
+        .body(bytes2)
         .send()
         .await
         .unwrap();
-    assert_eq!(legacy_active.status(), 400);
-    assert_eq!(list(&client, &srv.base, &admin).await["version"], 1);
-    let v3_active = client
-        .put(format!("{}/api/admin/themes/active", srv.base))
-        .header(header::COOKIE, &admin)
-        .header("x-csrf-token", &csrf)
-        .header(header::IF_MATCH, "\"v1\"")
-        .json(&json!({"revision_id":ids[0]}))
-        .send()
-        .await
-        .unwrap();
-    assert_eq!(v3_active.status(), 200);
-    let active_body = v3_active.json::<Value>().await.unwrap();
-    assert_eq!(active_body["revision_id"], ids[0]);
-    assert_eq!(active_body["source_format"], "v1");
-    let current = list(&client, &srv.base, &admin).await;
-    assert_eq!(current["selection"]["revision_id"], ids[0]);
-    assert_eq!(current["selection"]["theme_id"], "f02-editorial");
-    assert_eq!(current["selection"]["version"], 2);
-    assert!(current.get("active_id").is_none());
-    assert!(current.get("items").is_none());
-    assert!(current.get("homepage_compatible").is_none());
-    assert!(current["selection"].get("legacy_block_id").is_none());
+    assert_eq!(updated.status(), 200);
+    let rows = list(&client, &srv.base, &admin).await;
+    assert_eq!(rows["items"].as_array().unwrap().len(), 2);
+    assert!(rows.get("revisions").is_none());
     assert_eq!(
-        client
+        rows["active"], initial["active"],
+        "install/update cannot activate"
+    );
+    let etag = current::selection_etag(&client, &srv.base, &admin).await;
+    for (cookie, token, body, expected) in [
+        (
+            &editor,
+            Some(etag.as_str()),
+            json!({"theme_id":"f02-editorial"}),
+            403,
+        ),
+        (&admin, None, json!({"theme_id":"f02-editorial"}), 428),
+        (
+            &admin,
+            Some(etag.as_str()),
+            json!({"theme_id":"f02-editorial","id":"legacy"}),
+            400,
+        ),
+        (&admin, Some(etag.as_str()), json!({"id":"legacy"}), 400),
+        (
+            &admin,
+            Some(etag.as_str()),
+            json!({"theme_id":"missing"}),
+            404,
+        ),
+    ] {
+        let token_csrf = if cookie == &editor {
+            &editor_csrf
+        } else {
+            &csrf
+        };
+        let mut request = client
             .put(format!("{}/api/admin/themes/active", srv.base))
-            .header(header::COOKIE, &admin)
-            .header("x-csrf-token", &csrf)
-            .header(header::IF_MATCH, "\"v1\"")
-            .json(&json!({"revision_id":ids[2]}))
-            .send()
-            .await
+            .header(header::COOKIE, cookie)
+            .header("x-csrf-token", token_csrf)
+            .json(&body);
+        if let Some(token) = token {
+            request = request.header(header::IF_MATCH, token);
+        }
+        assert_eq!(request.send().await.unwrap().status(), expected);
+    }
+    let file = root.join("themes/f02-editorial/single.html");
+    let original = fs::read(&file).unwrap();
+    fs::write(&file, b"tampered").unwrap();
+    let invalid = list(&client, &srv.base, &admin).await;
+    assert_eq!(
+        invalid["items"]
+            .as_array()
             .unwrap()
-            .status(),
-        412
+            .iter()
+            .find(|p| p["package_id"] == "f02-editorial")
+            .unwrap()["availability"],
+        "invalid"
     );
     assert_eq!(
         client
             .put(format!("{}/api/admin/themes/active", srv.base))
             .header(header::COOKIE, &admin)
             .header("x-csrf-token", &csrf)
-            .header(header::IF_MATCH, "\"v2\"")
-            .json(&json!({"revision_id":"rev-missing"}))
-            .send()
-            .await
-            .unwrap()
-            .status(),
-        404
-    );
-
-    // Invalid on-disk revision must be visible as metadata but must not activate.
-    let digest = f02_rows[1]["revision_digest"].as_str().unwrap();
-    let marker = root
-        .join("themes")
-        .join("revisions")
-        .join(digest)
-        .join(".complete");
-    let marker_bytes = fs::read(&marker).unwrap();
-    fs::remove_file(&marker).unwrap();
-    assert_eq!(
-        client
-            .put(format!("{}/api/admin/themes/active", srv.base))
-            .header(header::COOKIE, &admin)
-            .header("x-csrf-token", &csrf)
-            .header(header::IF_MATCH, "\"v2\"")
-            .json(&json!({"revision_id":ids[2]}))
+            .header(header::IF_MATCH, &etag)
+            .json(&json!({"theme_id":"f02-editorial"}))
             .send()
             .await
             .unwrap()
             .status(),
         409
     );
+    fs::write(file, original).unwrap();
     assert_eq!(
-        list(&client, &srv.base, &admin).await["selection"]["revision_id"],
-        ids[0]
+        client
+            .put(format!("{}/api/admin/themes/active", srv.base))
+            .header(header::COOKIE, &admin)
+            .header("x-csrf-token", &csrf)
+            .header(header::IF_MATCH, &etag)
+            .json(&json!({"theme_id":"f02-editorial"}))
+            .send()
+            .await
+            .unwrap()
+            .status(),
+        200
     );
-    fs::write(marker, marker_bytes).unwrap();
-    let switched = client
-        .put(format!("{}/api/admin/themes/active", srv.base))
-        .header(header::COOKIE, &admin)
-        .header("x-csrf-token", &csrf)
-        .header(header::IF_MATCH, "\"v2\"")
-        .json(&json!({"revision_id":ids[2]}))
-        .send()
-        .await
-        .unwrap();
-    assert_eq!(switched.status(), 200);
-    assert_eq!(switched.json::<Value>().await.unwrap()["version"], 3);
-
+    assert_eq!(
+        client
+            .put(format!("{}/api/admin/themes/active", srv.base))
+            .header(header::COOKIE, &admin)
+            .header("x-csrf-token", &csrf)
+            .header(header::IF_MATCH, &etag)
+            .json(&json!({"theme_id":"opendash-starter"}))
+            .send()
+            .await
+            .unwrap()
+            .status(),
+        412
+    );
     drop(srv);
     let srv2 = spawn(&root).await;
     let (admin2, _) = login(&client, &srv2.base, "admin", "AdminPassword123!").await;
     let after = list(&client, &srv2.base, &admin2).await;
-    assert_eq!(after["selection"]["revision_id"], ids[2]);
-    assert_eq!(after["version"], 3);
-    assert_eq!(after["revisions"].as_array().unwrap().len(), 3);
+    assert_eq!(after["active"]["theme_id"], "f02-editorial");
+    assert_eq!(after["active"]["selection_version"], initial_version + 1);
+    assert_eq!(after["items"].as_array().unwrap().len(), 2);
+    assert!(!root.join("themes/revisions").exists());
     drop(srv2);
     fs::remove_dir_all(&root).unwrap();
 }

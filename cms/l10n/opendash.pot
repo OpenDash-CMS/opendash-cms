@@ -23375,3 +23375,33 @@ msgstr ""
 #: cms/admin/src/features/shared/settingsDraft.ts
 msgid "Provider default (resolved by the server when saved)"
 msgstr ""
+
+msgid "Installing a ZIP does not activate it automatically."
+msgstr ""
+
+msgid "Package files are missing."
+msgstr ""
+
+msgid "Package files changed. Upload a validated ZIP to update them."
+msgstr ""
+
+msgid "Activated the selected theme. Content, menus and saved options were retained."
+msgstr ""
+
+msgid "Activation was requested but server status could not be refreshed. The selected theme is retained."
+msgstr ""
+
+msgid "The theme changed in another tab (412). The selected theme is retained. Reload to see the latest version before retrying."
+msgstr ""
+
+msgid "Could not activate the theme."
+msgstr ""
+
+msgid "Install this plugin? It will stay disabled until you enable it. Use Update for an installed plugin."
+msgstr ""
+
+msgid "Install a plugin ZIP package, then enable it when you are ready."
+msgstr ""
+
+msgid "New plugins stay disabled after installation. Use Update to replace an installed package while keeping its enabled state."
+msgstr ""

@@ -62,6 +62,16 @@ pub async fn plugin_install(
         return Err(ApiError::bad_request("Content-Type phải là file ZIP."));
     }
 
+    if crate::storage::storage_layout::is_calendar(&db).await? {
+        let candidate = crate::plugin::PluginPackage::from_zip(&bytes, &wasmi::Engine::default())
+            .map_err(ApiError::bad_request)?;
+        if crate::storage::package_installations::find(&db, "plugin", &candidate.manifest.id)
+            .await?
+            .is_some_and(|p| p.availability != "removed")
+        {
+            return Err(ApiError::conflict("package_already_installed"));
+        }
+    }
     let summary = plugins
         .install_plugin_checked(&bytes)
         .await
@@ -74,7 +84,13 @@ pub async fn plugin_install(
     let _ = crate::l10n::CatalogRegistry::global()
         .reload_site_with_active_packages(&db, coordinator.paths())
         .await;
-    Ok((StatusCode::CREATED, Json(summary)).into_response())
+    let value = crate::routes::themes::package_lifecycle::extend_plugin_view(
+        &db,
+        &coordinator.paths().plugins_dir(),
+        &summary,
+    )
+    .await?;
+    Ok((StatusCode::CREATED, Json(value)).into_response())
 }
 
 pub async fn plugin_list(
@@ -84,6 +100,19 @@ pub async fn plugin_list(
 ) -> ApiResult<Response> {
     let _session = require_admin(&headers, &db).await?;
     let list = plugins.list_plugins().await.map_err(ApiError::internal)?;
+    if crate::storage::storage_layout::is_calendar(&db).await? {
+        let root = crate::paths::SitePaths::from_env()
+            .map_err(|_| ApiError::internal("Site root unavailable"))?
+            .plugins_dir();
+        let mut items = Vec::new();
+        for item in list {
+            items.push(
+                crate::routes::themes::package_lifecycle::extend_plugin_view(&db, &root, &item)
+                    .await?,
+            );
+        }
+        return Ok(Json(items).into_response());
+    }
     Ok(Json(list).into_response())
 }
 
@@ -166,10 +195,20 @@ pub async fn plugin_disable(
         dispatch_depth: 0,
         lease,
     });
-    Ok(
-        Json(serde_json::json!({ "message": "Đã vô hiệu hóa plugin.", "cas_version": next_cas }))
-            .into_response(),
+    let summary = plugins
+        .get_plugin(&id)
+        .await
+        .map_err(ApiError::internal)?
+        .ok_or_else(|| ApiError::not_found("Plugin not installed"))?;
+    let mut body = crate::routes::themes::package_lifecycle::extend_plugin_view(
+        &db,
+        &coordinator.paths().plugins_dir(),
+        &summary,
     )
+    .await?;
+    body["message"] = serde_json::json!("Đã vô hiệu hóa plugin.");
+    body["cas_version"] = serde_json::json!(next_cas);
+    Ok(Json(body).into_response())
 }
 
 pub async fn plugin_enable(
@@ -210,7 +249,12 @@ pub async fn plugin_enable(
                 .await
                 .map_err(ApiError::unprocessable)?;
                 plugins.invalidate_cache().await;
-                1
+                plugins
+                    .get_plugin(&id)
+                    .await
+                    .map_err(ApiError::internal)?
+                    .ok_or_else(|| ApiError::not_found("Plugin not installed"))?
+                    .cas_version
             } else {
                 return Err(ApiError::not_found("Không tìm thấy plugin."));
             }
@@ -235,10 +279,20 @@ pub async fn plugin_enable(
         dispatch_depth: 0,
         lease,
     });
-    Ok(
-        Json(serde_json::json!({ "message": "Đã kích hoạt plugin.", "cas_version": next_cas }))
-            .into_response(),
+    let summary = plugins
+        .get_plugin(&id)
+        .await
+        .map_err(ApiError::internal)?
+        .ok_or_else(|| ApiError::not_found("Plugin not installed"))?;
+    let mut body = crate::routes::themes::package_lifecycle::extend_plugin_view(
+        &db,
+        &coordinator.paths().plugins_dir(),
+        &summary,
     )
+    .await?;
+    body["message"] = serde_json::json!("Đã kích hoạt plugin.");
+    body["cas_version"] = serde_json::json!(next_cas);
+    Ok(Json(body).into_response())
 }
 
 pub(super) fn parse_optional_if_match(headers: &HeaderMap) -> ApiResult<Option<i64>> {

@@ -4,6 +4,8 @@ mod admin_extensions;
 mod content_hooks;
 #[path = "plugin/content_type_bridge.rs"]
 mod content_type_bridge;
+#[path = "support/current_packages.rs"]
+mod current_packages;
 #[path = "plugin/custom_routes.rs"]
 mod custom_routes;
 #[path = "plugin/declarative_ui.rs"]

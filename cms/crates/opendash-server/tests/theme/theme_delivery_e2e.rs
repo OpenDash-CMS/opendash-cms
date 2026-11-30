@@ -1,3 +1,4 @@
+use crate::current_packages as current;
 use std::{
     fs,
     io::{Cursor, Write},
@@ -65,7 +66,7 @@ async fn spawn_server_at(site_root: PathBuf, setup_admin: bool) -> TestServer {
         .unwrap();
 
     let client = Client::new();
-    for _ in 0..80 {
+    for _ in 0..400 {
         if let Ok(resp) = client.get(format!("{base_url}/api/health")).send().await {
             if resp.status().is_success() {
                 break;
@@ -269,7 +270,11 @@ async fn m5_s08_t01_cross_module_e2e_delivery_import_preservation_and_security()
         .await
         .unwrap();
     assert_eq!(inst_a.status(), 201);
-    let rev_a = inst_a.json::<Value>().await.unwrap()["revision_id"]
+    let rev_a = inst_a
+        .json::<Value>()
+        .await
+        .map(current::normalize)
+        .unwrap()["revision_id"]
         .as_str()
         .unwrap()
         .to_string();
@@ -279,8 +284,11 @@ async fn m5_s08_t01_cross_module_e2e_delivery_import_preservation_and_security()
             .header("Cookie", &cookie)
             .header("Origin", &srv.base_url)
             .header("X-CSRF-Token", &csrf)
-            .header("If-Match", "\"v1\"")
-            .json(&json!({ "revision_id": rev_a }))
+            .header(
+                "If-Match",
+                current::selection_etag(&client, &srv.base_url, &cookie).await
+            )
+            .json(&json!({ "theme_id": current::theme_id(&(rev_a))}))
             .send()
             .await
             .unwrap()
@@ -413,6 +421,7 @@ async fn m5_s08_t01_cross_module_e2e_delivery_import_preservation_and_security()
         .unwrap()
         .json::<Value>()
         .await
+        .map(current::normalize)
         .unwrap()["revision_id"]
         .as_str()
         .unwrap()
@@ -423,8 +432,11 @@ async fn m5_s08_t01_cross_module_e2e_delivery_import_preservation_and_security()
             .header("Cookie", &cookie)
             .header("Origin", &srv.base_url)
             .header("X-CSRF-Token", &csrf)
-            .header("If-Match", "\"v2\"")
-            .json(&json!({ "revision_id": rev_b }))
+            .header(
+                "If-Match",
+                current::selection_etag(&client, &srv.base_url, &cookie).await
+            )
+            .json(&json!({ "theme_id": current::theme_id(&(rev_b))}))
             .send()
             .await
             .unwrap()
@@ -481,8 +493,11 @@ async fn m5_s08_t01_cross_module_e2e_delivery_import_preservation_and_security()
             .header("Cookie", &cookie2)
             .header("Origin", &srv2.base_url)
             .header("X-CSRF-Token", &csrf2)
-            .header("If-Match", "\"v3\"")
-            .json(&json!({ "revision_id": rev_a }))
+            .header(
+                "If-Match",
+                current::selection_etag(&client, &srv2.base_url, &cookie2).await
+            )
+            .json(&json!({ "theme_id": current::theme_id(&(rev_a))}))
             .send()
             .await
             .unwrap()

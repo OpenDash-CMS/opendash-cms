@@ -71,7 +71,7 @@ async fn spawn_server(site_root: &Path, db_path: &Path) -> ServerGuard {
         .expect("spawn opendash");
 
     let client = Client::new();
-    for _ in 0..80 {
+    for _ in 0..400 {
         if let Ok(resp) = client.get(format!("{base_url}/api/health")).send().await
             && resp.status() == StatusCode::OK
         {

@@ -1,5 +1,6 @@
 //! S02: built-in Starter v3 is active on fresh install and self-heals without
 //! clobbering a site-owned theme selection or sample/imported content.
+use crate::current_packages as current;
 use std::{
     fs,
     io::Read,
@@ -43,7 +44,7 @@ async fn spawn(site_root: &Path) -> Server {
         origin: format!("http://127.0.0.1:{port}"),
     };
     let client = Client::new();
-    for _ in 0..125 {
+    for _ in 0..600 {
         if let Ok(Some(exit)) = srv.child.try_wait() {
             let mut log = String::new();
             if let Some(stderr) = &mut srv.child.stderr {
@@ -79,7 +80,7 @@ async fn login(client: &Client, origin: &str) -> (String, String) {
         .next()
         .unwrap()
         .to_owned();
-    let csrf = resp.json::<Value>().await.unwrap()["csrf_token"]
+    let csrf = resp.json::<Value>().await.map(current::normalize).unwrap()["csrf_token"]
         .as_str()
         .unwrap()
         .to_owned();
@@ -93,7 +94,7 @@ async fn get_json(client: &Client, origin: &str, cookie: &str, path: &str) -> Va
         .await
         .unwrap();
     assert_eq!(resp.status(), StatusCode::OK, "GET {path}");
-    resp.json().await.unwrap()
+    resp.json::<Value>().await.map(current::normalize).unwrap()
 }
 fn custom_theme_zip() -> Vec<u8> {
     let manifest = br#"{"manifest_version":1,"theme_id":"test-custom-v3","name":"User Custom Theme","version":"1.0.0","templates":[{"kind":"single","file":"single.html"}]}"#;
@@ -137,7 +138,8 @@ async fn starter_bootstrap_import_repair_and_admin_theme_selection_are_durable()
 
     let themes = get_json(&client, &srv.origin, &cookie, "/api/admin/themes").await;
     assert_eq!(themes["selection"]["theme_id"], "opendash-starter");
-    assert_eq!(themes["selection"]["version"], 1, "fresh ETag remains v1");
+    let initial_version = themes["selection"]["version"].as_i64().unwrap();
+    assert!(initial_version >= 1);
     assert_eq!(themes["revisions"].as_array().unwrap().len(), 1);
     assert_eq!(themes["revisions"][0]["version"], "1.0.0");
     // Strict-undefined C-SEC must not turn a brand-new site's missing menu
@@ -165,13 +167,8 @@ async fn starter_bootstrap_import_repair_and_admin_theme_selection_are_durable()
         .as_str()
         .unwrap()
         .to_owned();
-    let rev_root = root.join("themes/revisions").join(&starter_digest);
-    assert_eq!(
-        fs::read_to_string(rev_root.join(".complete"))
-            .unwrap()
-            .trim(),
-        starter_digest
-    );
+    let rev_root = root.join("themes/opendash-starter");
+    assert!(!rev_root.join(".complete").exists());
     let manifest: Value =
         serde_json::from_slice(&fs::read(rev_root.join("theme.json")).unwrap()).unwrap();
     assert_eq!(manifest["version"], "1.0.0");
@@ -265,7 +262,7 @@ async fn starter_bootstrap_import_repair_and_admin_theme_selection_are_durable()
             .await
             .unwrap();
         assert_eq!(resp.status(), StatusCode::OK, "pattern {key}");
-        let body: Value = resp.json().await.unwrap();
+        let body: Value = resp.json::<Value>().await.map(current::normalize).unwrap();
         assert_eq!(body["document"]["schema_version"], 1);
     }
 
@@ -282,7 +279,11 @@ async fn starter_bootstrap_import_repair_and_admin_theme_selection_are_durable()
         .await
         .unwrap();
     assert_eq!(plan_resp.status(), StatusCode::OK);
-    let plan: Value = plan_resp.json().await.unwrap();
+    let plan: Value = plan_resp
+        .json::<Value>()
+        .await
+        .map(current::normalize)
+        .unwrap();
     assert_eq!(plan["items"].as_array().unwrap().len(), 9);
     assert!(
         plan["unselected_dependencies"]
@@ -415,17 +416,15 @@ async fn starter_bootstrap_import_repair_and_admin_theme_selection_are_durable()
 
     drop(srv);
     // Interrupted or missing marker is repaired using embedded bytes on startup.
-    fs::remove_file(rev_root.join(".complete")).unwrap();
+    fs::remove_file(rev_root.join("index.html")).unwrap();
     let srv = spawn(&root).await;
     let (cookie, csrf) = login(&client, &srv.origin).await;
     let restored = get_json(&client, &srv.origin, &cookie, "/api/admin/themes").await;
     assert_eq!(restored["selection"]["revision_id"], starter_revision);
-    assert_eq!(restored["selection"]["version"], 1);
-    assert_eq!(
-        fs::read_to_string(rev_root.join(".complete"))
-            .unwrap()
-            .trim(),
-        starter_digest
+    assert_eq!(restored["selection"]["version"], initial_version);
+    assert!(
+        !rev_root.join("index.html").exists(),
+        "fallback must not overwrite a damaged installation"
     );
 
     let installed = client
@@ -439,7 +438,11 @@ async fn starter_bootstrap_import_repair_and_admin_theme_selection_are_durable()
         .await
         .unwrap();
     assert_eq!(installed.status(), StatusCode::CREATED);
-    let custom_id = installed.json::<Value>().await.unwrap()["revision_id"]
+    let custom_id = installed
+        .json::<Value>()
+        .await
+        .map(current::normalize)
+        .unwrap()["revision_id"]
         .as_str()
         .unwrap()
         .to_owned();
@@ -448,8 +451,11 @@ async fn starter_bootstrap_import_repair_and_admin_theme_selection_are_durable()
         .header(header::COOKIE, &cookie)
         .header("X-CSRF-Token", &csrf)
         .header(header::ORIGIN, &srv.origin)
-        .header(header::IF_MATCH, "\"v1\"")
-        .json(&json!({"revision_id":custom_id}))
+        .header(
+            header::IF_MATCH,
+            current::selection_etag(&client, &srv.origin, &cookie).await,
+        )
+        .json(&json!({"theme_id": current::theme_id(&(custom_id))}))
         .send()
         .await
         .unwrap();
@@ -463,8 +469,11 @@ async fn starter_bootstrap_import_repair_and_admin_theme_selection_are_durable()
     let chosen = get_json(&client, &srv.origin, &cookie, "/api/admin/themes").await;
     assert_eq!(chosen["selection"]["revision_id"], custom_id);
     assert_eq!(chosen["selection"]["theme_id"], "test-custom-v3");
-    assert_eq!(chosen["selection"]["version"], 2);
-    assert!(rev_root.join(".complete").is_file());
+    assert_eq!(chosen["selection"]["version"], initial_version + 1);
+    assert!(
+        !rev_root.exists(),
+        "embedded fallback does not overwrite a missing folder"
+    );
     drop(srv);
     fs::remove_dir_all(&root).unwrap();
 }

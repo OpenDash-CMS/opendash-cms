@@ -340,7 +340,7 @@ pub async fn list_theme_patterns(
     if let Some(active) = theme::load_active_theme(db, themes_root).await? {
         let query = q.unwrap_or("").trim().to_lowercase();
         let filter = category.unwrap_or("").trim();
-        for pattern in active.manifest.patterns {
+        for pattern in active.manifest.patterns.clone() {
             categories.insert(pattern.category.clone());
             if !filter.is_empty() && filter != "all" && filter != pattern.category {
                 continue;
@@ -364,9 +364,7 @@ pub async fn list_theme_patterns(
                 title: pattern.title,
                 category: pattern.category,
                 description: pattern.description,
-                preview_url: pattern
-                    .preview_asset
-                    .map(|file| crate::theme::theme_asset_url(&active.revision_digest, &file)),
+                preview_url: pattern.preview_asset.map(|file| active.asset_url(&file)),
             });
         }
     }
@@ -404,10 +402,15 @@ pub async fn get_theme_pattern(
             .read_dev_theme_pattern(&pattern.file)
             .map_err(|_| ApiError::not_found("Theme Pattern không khả dụng."))?
     } else {
-        let file = themes_root
-            .join("revisions")
-            .join(&active.revision_digest)
-            .join(&pattern.file);
+        let revision = theme::find_revision_by_id(db, &active.revision_id)
+            .await?
+            .ok_or_else(|| ApiError::not_found("Theme Pattern unavailable"))?;
+        let file = theme::resolve_revision_source(
+            themes_root,
+            &revision.revision_digest,
+            &revision.provenance_json,
+        )
+        .join(&pattern.file);
         std::fs::read(file).map_err(|_| ApiError::not_found("Theme Pattern không khả dụng."))?
     };
     let document = BuilderDocument::from_json(&bytes)

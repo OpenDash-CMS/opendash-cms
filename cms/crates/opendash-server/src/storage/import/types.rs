@@ -254,6 +254,8 @@ pub struct ImportExecutionOutcome {
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct StagedMediaEntry {
+    #[serde(default)]
+    pub location: Option<opendash_core::package_storage::MediaLocation>,
     pub object_key: String,
     pub media_id: String,
     pub extension: String,
@@ -287,9 +289,11 @@ pub(in crate::storage) async fn write_staged_and_promote(
     original: &[u8],
     thumbnail: &[u8],
     variants: &[crate::media::GeneratedVariant],
+    location: Option<opendash_core::package_storage::MediaLocation>,
 ) -> ApiResult<(bool, Vec<opendash_core::media::QueuedMediaVariant>)> {
     use tokio::io::AsyncWriteExt;
 
+    let store = crate::media::MediaStore::new(uploads_root.into()).with_location(location.clone());
     let mut queued = Vec::with_capacity(variants.len());
     for v in variants {
         queued.push(opendash_core::media::QueuedMediaVariant {
@@ -298,17 +302,17 @@ pub(in crate::storage) async fn write_staged_and_promote(
             width: v.width,
             height: v.height,
             byte_size: v.bytes.len() as u64,
-            relative_path: crate::media::MediaStore::variant_relative_path(
-                id, 1, v.spec, v.format,
-            )?,
+            relative_path: store.stored_variant_relative_path(id, 1, v.spec, v.format)?,
             sha256: v.sha256.clone(),
             staged_rel_path: format!("{}_{}.{}", v.spec.as_str(), id, v.format.extension()),
         });
     }
 
-    let media_dir = uploads_root.join("media").join(&id[..2]);
-    let orig_dest = media_dir.join(format!("{id}.{ext}"));
-    let thumb_dest = media_dir.join(format!("{id}.thumb.png"));
+    let orig_dest = store.canonical_path(id, ext)?;
+    let thumb_dest = store.thumbnail_path(id, ext)?;
+    let media_dir = orig_dest
+        .parent()
+        .ok_or_else(|| ApiError::internal("Missing media parent"))?;
 
     if let (Ok(orig_bytes), Ok(thumb_bytes)) = (
         tokio::fs::read(&orig_dest).await,
@@ -362,11 +366,15 @@ pub(in crate::storage) async fn write_staged_and_promote(
     }
 
     if !already && !variants.is_empty() {
-        let var_dest_dir = uploads_root
-            .join("variants")
-            .join(&id[..2])
-            .join(id)
-            .join("v1");
+        let var_dest_dir = if location.is_some() {
+            media_dir.to_path_buf()
+        } else {
+            uploads_root
+                .join("variants")
+                .join(&id[..2])
+                .join(id)
+                .join("v1")
+        };
         tokio::fs::create_dir_all(&var_dest_dir)
             .await
             .map_err(|_| ApiError::internal("Không tạo được thư mục biến thể sample."))?;

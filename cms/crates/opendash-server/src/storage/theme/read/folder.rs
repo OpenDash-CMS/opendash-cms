@@ -121,7 +121,38 @@ pub async fn activate_folder_theme(
     let Some(version) = expected_version else {
         return Ok(RevisionActivationOutcome::MissingExpectedVersion);
     };
+    let package_guard = crate::package_fs::gate().write().await;
     let (pkg, file_digests, _content_digest) = read_folder_theme_package(themes_root, slug)?;
+    if crate::storage::storage_layout::is_calendar(db).await? {
+        crate::package_fs::require_no_pending_transaction(
+            themes_root,
+            "theme",
+            &pkg.manifest.theme_id,
+        )?;
+        let draft = crate::storage::package_installations::theme_draft(&pkg, slug, "folder")?;
+        let previous =
+            crate::storage::package_installations::find(db, "theme", &pkg.manifest.theme_id)
+                .await?;
+        let current = crate::storage::package_installations::register(
+            db,
+            &draft,
+            previous.map(|p| p.install_generation),
+            &crate::auth::generate_random_token(),
+        )
+        .await?;
+        drop(package_guard);
+        return activate_revision(
+            db,
+            themes_root,
+            &format!(
+                "current:{}:{}",
+                current.package_id, current.install_generation
+            ),
+            Some(version),
+        )
+        .await;
+    }
+    drop(package_guard);
     let revision_id = format!("folder:{slug}");
     let db_version = format!("{}@folder:{slug}", pkg.manifest.version);
     let revision_digest = format!("folder-{slug}");

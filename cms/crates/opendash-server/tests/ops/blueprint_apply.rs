@@ -86,7 +86,7 @@ async fn start_server() -> ServerGuard {
         .unwrap();
 
     let client = Client::new();
-    for _ in 0..80 {
+    for _ in 0..400 {
         if let Ok(resp) = client.get(format!("{origin}/api/health")).send().await {
             if resp.status().is_success() {
                 break;

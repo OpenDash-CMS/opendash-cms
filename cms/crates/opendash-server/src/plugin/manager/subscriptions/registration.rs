@@ -28,7 +28,6 @@ impl PluginManager {
                 .await
                 .ok()
                 .flatten();
-
         for field_map_key in ["candidate_values", "values"] {
             if let Some(Value::Object(map)) = payload.get_mut(field_map_key) {
                 match (&manifest_opt, &schema_opt) {
@@ -56,7 +55,6 @@ impl PluginManager {
         }
     }
 }
-
 impl PluginManager {
     #[allow(dead_code)]
     pub async fn hook_subscriptions(&self, event: HookEvent) -> Result<Vec<String>, String> {
@@ -648,11 +646,13 @@ impl PluginManager {
             })?;
 
             let wasm_blob = crate::plugin::manager::folder_exec::resolve_plugin_executable(
+                &self.db_pool,
                 &self.plugins_root,
                 wasm_blob,
                 &manifest_json,
                 revision_digest_opt.as_deref(),
             )
+            .await
             .map_err(|err| {
                 (
                     StatusCode::CONFLICT,

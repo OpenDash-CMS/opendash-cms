@@ -130,8 +130,9 @@ pub(crate) async fn render_index_home_response_for_locale(
     let site = settings::get_general_for_locale(db, Some(locale)).await?;
     let pub_settings = settings::get_public(db).await?;
     let mut richtext_nonces = crate::template_sec::RichTextNonceTable::default();
-    let (site_opts, theme_opts) = settings::get_active_public_theme_options_for_locale_with_nonces(
+    let (site_opts, theme_opts) = settings::get_render_public_theme_options_for_locale_with_nonces(
         db,
+        active.as_ref(),
         Some(locale),
         Some(&mut richtext_nonces),
     )

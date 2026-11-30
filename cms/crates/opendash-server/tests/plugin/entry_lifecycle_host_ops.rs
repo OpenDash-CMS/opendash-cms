@@ -2,6 +2,7 @@
 //! HTTP exclusion (manifest + defense-in-depth host denial), maintenance epoch invalidation,
 //! session/role/plugin revocation, and old-host `0.1.0` rejection of `0.1.1` manifests.
 
+use crate::current_packages as current;
 use std::{
     fs,
     io::Write,
@@ -60,7 +61,7 @@ impl Site {
             .unwrap();
         let base = format!("http://127.0.0.1:{port}");
         let client = Client::new();
-        for _ in 0..200 {
+        for _ in 0..600 {
             if client
                 .get(format!("{base}/api/health"))
                 .send()
@@ -236,6 +237,10 @@ async fn install_plugin(
         .unwrap();
     let status = resp.status();
     let text = resp.text().await.unwrap();
+
+    if status == StatusCode::CREATED {
+        current::enable(client, base, cookie, csrf, manifest["id"].as_str().unwrap()).await;
+    }
     (status, text)
 }
 

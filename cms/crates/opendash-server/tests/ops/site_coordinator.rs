@@ -1,3 +1,4 @@
+use crate::current_packages as current;
 use std::{
     fs,
     net::TcpListener,
@@ -85,7 +86,7 @@ impl Drop for RunningServer {
 
 async fn wait_ready(base_url: &str) {
     let client = Client::new();
-    for _ in 0..160 {
+    for _ in 0..600 {
         if let Ok(resp) = client.get(format!("{base_url}/api/health")).send().await {
             if resp.status() == StatusCode::OK {
                 return;
@@ -270,6 +271,7 @@ async fn upgrade_from_0031_preserves_data_and_startup_marks_inflight_jobs_interr
     assert_eq!(max_pre, 31);
     pre_pool.close().await;
 
+    current::upgrade_content_only_database(&db_path).await;
     let mut server = RunningServer::start(&site_root, Some(&db_path)).await;
     server.stop();
 

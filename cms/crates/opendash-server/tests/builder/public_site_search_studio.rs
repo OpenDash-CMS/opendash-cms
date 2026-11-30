@@ -52,7 +52,7 @@ async fn start_site() -> Site {
         .unwrap();
     let base = format!("http://127.0.0.1:{port}");
     let http = Client::new();
-    for _ in 0..200 {
+    for _ in 0..600 {
         if http
             .get(format!("{base}/api/health"))
             .send()

@@ -28,6 +28,12 @@ pub async fn serve_leased_image(
         response::Response,
     };
 
+    let asset = match target {
+        LeasedImageTarget::Original(a) | LeasedImageTarget::Thumbnail(a) => a,
+        LeasedImageTarget::Variant { asset, .. } => asset,
+    };
+    let located_store = store.for_asset(asset)?;
+    let store = &located_store;
     let (mime, etag) = match target {
         LeasedImageTarget::Original(asset) => (
             asset.mime_type.as_str(),

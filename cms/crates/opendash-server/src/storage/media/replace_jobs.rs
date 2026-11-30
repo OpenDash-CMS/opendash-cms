@@ -169,11 +169,11 @@ pub async fn begin_replace_job_tx1(
 
     let mut tx = db.begin_with("BEGIN IMMEDIATE").await?;
     let current = sqlx::query_as::<_, MediaAsset>(
-        "SELECT id, COALESCE(content_sha256, id) AS content_sha256, kind, filename, title, alt_text, metadata_version, mime_type,
+        "SELECT *, id, COALESCE(content_sha256, id) AS content_sha256, kind, filename, title, alt_text, metadata_version, mime_type,
                 extension, byte_size, width, height, thumb_width, thumb_height, duration_ms,
                 video_codec, audio_codec, lifecycle_state, generation, version,
                 variants_ready_version, created_at, COALESCE(updated_at, created_at) AS updated_at
-         FROM media_assets
+          FROM media_assets
          WHERE id = ?",
     )
     .bind(&input.media_id)
@@ -225,9 +225,17 @@ pub async fn begin_replace_job_tx1(
 
     let new_version = input.expected_version + 1;
     let shard = &input.media_id[..2];
-    let old_canonical_rel_path = format!("media/{shard}/{}.{}", input.media_id, current.extension);
+    let old_canonical_rel_path = current
+        .original_relative_path
+        .clone()
+        .unwrap_or_else(|| format!("media/{shard}/{}.{}", input.media_id, current.extension));
     let old_thumb_rel_path = if current.kind == "image" {
-        Some(format!("media/{shard}/{}.thumb.png", input.media_id))
+        Some(
+            current
+                .thumbnail_relative_path
+                .clone()
+                .unwrap_or_else(|| format!("media/{shard}/{}.thumb.png", input.media_id)),
+        )
     } else {
         None
     };
@@ -329,6 +337,13 @@ pub async fn commit_replace_job_tx2(
         ));
     }
 
+    if let Some(location) = crate::storage::storage_layout::location(&mut tx, &job.media_id).await?
+    {
+        let location = location
+            .with_extension(&job.new_extension)
+            .map_err(ApiError::internal)?;
+        crate::storage::storage_layout::set_location(&mut tx, &job.media_id, &location).await?;
+    }
     sqlx::query("DELETE FROM media_variants WHERE media_id = ?")
         .bind(&job.media_id)
         .execute(&mut *tx)

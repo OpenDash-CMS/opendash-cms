@@ -10,6 +10,10 @@ pub struct MediaAsset {
     pub id: String,
     pub content_sha256: String,
     pub kind: String,
+    #[sqlx(default)]
+    pub original_relative_path: Option<String>,
+    #[sqlx(default)]
+    pub thumbnail_relative_path: Option<String>,
     pub filename: String,
     pub title: String,
     pub alt_text: String,
@@ -40,6 +44,8 @@ impl MediaAsset {
     #[cfg(test)]
     pub fn test_image_stub(id: String, filename: String) -> Self {
         Self {
+            original_relative_path: None,
+            thumbnail_relative_path: None,
             content_sha256: id.clone(),
             id,
             kind: "image".into(),

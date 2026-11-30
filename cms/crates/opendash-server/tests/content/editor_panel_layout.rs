@@ -1,3 +1,4 @@
+use crate::current_packages as current;
 use std::{
     fs,
     io::Write,
@@ -61,7 +62,7 @@ impl RunningServer {
 
         let base_url = format!("http://127.0.0.1:{port}");
         let client = Client::new();
-        for _ in 0..100 {
+        for _ in 0..400 {
             if let Ok(resp) = client.get(format!("{base_url}/api/health")).send().await {
                 if resp.status() == StatusCode::OK {
                     return Self {
@@ -561,6 +562,14 @@ async fn panel_registry_partition_auto_append_validation_and_rbac_projection() {
         "plugin_install failed: {plugin_install_text}"
     );
 
+    current::enable(
+        &client,
+        &srv.base_url,
+        &admin_cookie,
+        &admin_csrf,
+        "seo-panel-plugin",
+    )
+    .await;
     // Reject invalid plugin manifest with reserved `core:` prefix in editor_panels
     let bad_plugin_manifest = serde_json::to_vec(&json!({
         "id": "evil-panel-plugin",

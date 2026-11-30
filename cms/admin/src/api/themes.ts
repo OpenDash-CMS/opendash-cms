@@ -1,3 +1,4 @@
+import { packageKey, type CurrentPackage } from './packages.ts';
 import { __, _x } from '../i18n/index.tsx';
 import type { FieldSpec } from '../fields/types.ts';
 import type { PluginRunResult } from '../types.ts';
@@ -14,6 +15,8 @@ export interface ThemeRevisionSummary {
   revision_digest: string;
   source_format: 'v1';
   source_kind?: 'zip' | 'folder';
+  install_generation?: number;
+  availability?: string;
   display_version?: string;
   load_error?: TemplateDiagnostic | null;
 }
@@ -65,10 +68,22 @@ export interface ThemeOptionsSnapshot {
   locale?: string;
 }
 
-export function getThemes(): Promise<ThemesSummary> {
-  return requestJson('/api/admin/themes', {
+export async function getThemes(): Promise<ThemesSummary> {
+  const data = await requestJson<ThemesSummary | { items: CurrentPackage[]; active: { theme_id: string | null; selection_version: number }; storage_format: 2 }>('/api/admin/themes', {
     defaultErrorMessage: _x("Could not load themes.", "api.themes"),
   });
+  if (!('items' in data)) return data;
+  const revisions: ThemeRevisionSummary[] = data.items.map(p => ({
+    name: p.name, description: p.description, screenshot_url: p.screenshot_url, created_at: null,
+    revision_id: `current:${p.package_id}:${p.install_generation}`, theme_id: p.package_id,
+    version: p.version, display_version: p.version, revision_digest: p.content_digest ?? '',
+    source_format: 'v1', source_kind: 'folder', install_generation: p.install_generation, availability: p.availability,
+    load_error: p.availability !== 'ready' ? { code: p.error_code ?? 'files_missing', message: p.availability === 'missing' ? __('Package files are missing.') : __('Package files changed. Upload a validated ZIP to update them.') } : null,
+  }));
+  const selected = revisions.find(p => p.theme_id === data.active.theme_id);
+  return { version: data.active.selection_version, revisions, selection: {
+    revision_id: selected?.revision_id ?? null, theme_id: data.active.theme_id, version: data.active.selection_version, source_format: selected ? 'v1' : null,
+  }};
 }
 
 export function installTheme(file: File, csrfToken: string): Promise<ThemeInstallResponse> {
@@ -103,6 +118,12 @@ export function deleteThemeRevision(
   csrfToken: string,
   deleteFiles = false,
 ): Promise<ThemesSummary> {
+  if (revisionId.startsWith('current:')) {
+    const generation = Number(revisionId.split(':').slice(-1)[0]);
+    return requestJson(`/api/admin/themes/package/${packageKey(themeId)}?selection_version=${version}`, {
+      method: 'DELETE', csrfToken, ifMatch: `"pkg-${generation}"`, defaultErrorMessage: __('Could not delete the theme.'),
+    });
+  }
   const qs = deleteFiles ? '?delete_files=true' : '';
   return requestJson(`/api/admin/themes/${encodeURIComponent(themeId)}/revisions/${encodeURIComponent(revisionId)}${qs}`, {
     method: 'DELETE',
@@ -124,14 +145,12 @@ export function getActiveThemeLayouts(): Promise<ThemeLayoutCatalog> {
   });
 }
 
-export function activateThemeRevision(revisionId: string, selectionVersion: number, csrfToken: string): Promise<ThemeSelection> {
+export async function activateThemeRevision(revisionId: string, selectionVersion: number, csrfToken: string): Promise<ThemeSelection> {
+  const current = revisionId.startsWith('current:');
   return requestJson('/api/admin/themes/active', {
-    method: 'PUT',
-    csrfToken,
-    ifMatchVersion: selectionVersion,
-    contentType: 'application/json',
-    body: JSON.stringify({ revision_id: revisionId }),
-    defaultErrorMessage: __("Could not activate the theme revision."),
+    method: 'PUT', csrfToken, ifMatch: current ? `"theme-selection-${selectionVersion}"` : `"v${selectionVersion}"`,
+    contentType: 'application/json', body: JSON.stringify(current ? { theme_id: revisionId.split(':')[1] } : { revision_id: revisionId }),
+    defaultErrorMessage: __('Could not activate the theme revision.'),
   });
 }
 

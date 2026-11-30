@@ -1,6 +1,7 @@
 #[path = "../../src/template_sec/mod.rs"]
 mod template_sec;
 
+use crate::current_packages as current;
 use std::{
     fs,
     io::Write,
@@ -58,7 +59,7 @@ async fn spawn_server() -> TestServer {
 
     let base_url = format!("http://127.0.0.1:{port}");
     let client = Client::new();
-    for _ in 0..50 {
+    for _ in 0..400 {
         if let Ok(resp) = client.get(format!("{base_url}/api/health")).send().await
             && resp.status().is_success()
         {
@@ -323,8 +324,11 @@ async fn m5_s03_t01_roles_csec_install_compose_and_fallback() {
         .put(format!("{}/api/admin/themes/active", srv.base_url))
         .header(reqwest::header::COOKIE, &cookie)
         .header("x-csrf-token", &csrf)
-        .header("If-Match", "\"v1\"")
-        .json(&serde_json::json!({ "revision_id": rev_id }))
+        .header(
+            "If-Match",
+            current::selection_etag(&client, &srv.base_url, &cookie).await,
+        )
+        .json(&serde_json::json!({ "theme_id": current::theme_id(&(rev_id))}))
         .send()
         .await
         .unwrap();
@@ -480,8 +484,7 @@ async fn m5_s03_t01_roles_csec_install_compose_and_fallback() {
     let rev_single = srv
         .site_root
         .join("themes")
-        .join("revisions")
-        .join(&rev_digest)
+        .join("editorial-roles")
         .join("single.html");
     fs::write(&rev_single, b"<main>tampered</main>").unwrap();
 

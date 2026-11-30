@@ -1,6 +1,7 @@
 #[path = "acf_test_helpers.rs"]
 mod helpers;
 
+use crate::current_packages as current;
 use helpers::{RunningServer, TempDirGuard, api_json, build_zip, login, upload_media};
 use reqwest::{Client, StatusCode, header};
 use serde_json::{Value, json};
@@ -125,8 +126,8 @@ async fn cuj1_cuj3_cuj4_acf_end_to_end_api_public_seo_and_acl() {
         &format!("{}/api/admin/themes/active", srv.base),
         &admin,
         Some(&acsrf),
-        Some("\"v1\""),
-        Some(json!({ "revision_id": rev_id })),
+        Some(&current::selection_etag(&client, &srv.base, &admin).await),
+        Some(json!({ "theme_id": current::theme_id(&(rev_id))})),
     )
     .await;
     assert_eq!(t_act.status(), StatusCode::OK);
@@ -153,7 +154,9 @@ async fn cuj1_cuj3_cuj4_acf_end_to_end_api_public_seo_and_acl() {
         Some(json!({"title":"T","slug":"t","values":{}})),
     )
     .await;
-    let tmp_eid = tmp_e.json::<Value>().await.unwrap()["id"].as_i64().unwrap();
+    let tmp_eid = tmp_e.json::<Value>().await.map(current::normalize).unwrap()["id"]
+        .as_i64()
+        .unwrap();
     let del_busy = api_json(
         &client,
         reqwest::Method::DELETE,
@@ -179,7 +182,11 @@ async fn cuj1_cuj3_cuj4_acf_end_to_end_api_public_seo_and_acl() {
     )
     .await;
     assert_eq!(trash_tmp.status(), StatusCode::OK);
-    let tmp_v2 = trash_tmp.json::<Value>().await.unwrap()["version"]
+    let tmp_v2 = trash_tmp
+        .json::<Value>()
+        .await
+        .map(current::normalize)
+        .unwrap()["version"]
         .as_i64()
         .unwrap();
     let purge_tmp = client

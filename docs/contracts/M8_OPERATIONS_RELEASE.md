@@ -1,5 +1,7 @@
 # M8 Operations and Release — selected G2 contract
 
+> Storage format 2: [Direct folders and calendar media](../designs/direct-package-and-calendar-media-storage.md) replaces live theme/plugin revision directories and hash-sharded media with one current package descriptor and explicit media paths. Legacy schema/struct names may remain as read adapters; they do not provide a format-2 package history. Guest ABI, content entry revisions and media access rules are unchanged. Follow the [offline migration runbook](../operations/storage-layout-migration.md) for existing sites.
+
 > [!NOTE]
 > **Trạng thái hiện hành (2026-11-20):** **Implemented** (migrations `0032`–`0033`, danh mục writer cập nhật tại [`M8_WRITER_INVENTORY.md`](M8_WRITER_INVENTORY.md); xem [`docs/designs/SITEMAP.md`](../designs/SITEMAP.md)). Header `NOT_STARTED / NOT_RUN` bên dưới là snapshot lịch sử lúc chốt G2.
 > **Điểm lưu ý đối chiếu codebase:** Bảng `operation_jobs` (`0032`) dùng các cột `actor_user_id`, `summary_json`, `error_code`, `requested_at`. Đường dẫn kiểm tra `.complete` cho `themes/revisions/<digest>/` (`source_format == "v3"`) trong `storage/restore.rs` đã được hoàn thiện tại [`phase2-legacy-builder-theme-v3-cleanup.md`](../designs/phase2-legacy-builder-theme-v3-cleanup.md) (`Verified 2026-11-26`); các sai khác còn lại (như `storage/backup.rs` chưa gom `plugin_revisions`, đường dẫn `secrets/smtp` trong `storage/restore.rs`, và `AdmittedMutation` cho 3 route operations) tiếp tục được theo dõi riêng.

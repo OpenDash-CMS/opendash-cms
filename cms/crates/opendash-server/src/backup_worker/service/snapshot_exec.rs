@@ -68,6 +68,22 @@ pub(crate) async fn execute_snapshot_worker(req: &SnapshotWorkerRequest) -> ApiR
         .map_err(|_| ApiError::internal("Worker không mở được SQLite nguồn."))?;
 
     let inventory = collect_backup_inventory(&db).await?;
+    let calendar = crate::storage::storage_layout::is_calendar(&db).await?;
+    let mut locations = std::collections::BTreeMap::new();
+    if calendar {
+        for m in &inventory.media {
+            let mut conn = db.acquire().await?;
+            let location = crate::storage::storage_layout::location(&mut conn, &m.id)
+                .await?
+                .ok_or_else(|| ApiError::conflict("Missing calendar media location"))?;
+            locations.insert(m.id.clone(), location);
+        }
+    }
+    let plugins = if calendar {
+        crate::storage::package_installations::list(&db, "plugin").await?
+    } else {
+        vec![]
+    };
     db.close().await;
 
     let mut planned: Vec<PlannedCopy> = Vec::new();
@@ -76,8 +92,16 @@ pub(crate) async fn execute_snapshot_worker(req: &SnapshotWorkerRequest) -> ApiR
     for m in &inventory.media {
         known_media_ids.insert(m.id.clone());
         let shard = &m.id[..2];
-        let orig_rel = format!("media/{shard}/{}.{}", m.id, m.extension);
-        let orig_path = paths.uploads_dir().join(&orig_rel);
+        let relative = locations
+            .get(&m.id)
+            .map(|p| p.original_relative_path.clone())
+            .unwrap_or_else(|| format!("media/{shard}/{}.{}", m.id, m.extension));
+        let orig_rel = if calendar {
+            format!("uploads/{relative}")
+        } else {
+            relative.clone()
+        };
+        let orig_path = paths.uploads_dir().join(&relative);
         planned.push(PlannedCopy {
             kind: BackupFileKind::MediaOriginal,
             logical_key: orig_rel,
@@ -85,8 +109,16 @@ pub(crate) async fn execute_snapshot_worker(req: &SnapshotWorkerRequest) -> ApiR
             inline_bytes: None,
         });
         if m.kind == "image" {
-            let thumb_rel = format!("media/{shard}/{}.thumb.png", m.id);
-            let thumb_path = paths.uploads_dir().join(&thumb_rel);
+            let relative = locations
+                .get(&m.id)
+                .and_then(|p| p.thumbnail_relative_path.clone())
+                .unwrap_or_else(|| format!("media/{shard}/{}.thumb.png", m.id));
+            let thumb_rel = if calendar {
+                format!("uploads/{relative}")
+            } else {
+                relative.clone()
+            };
+            let thumb_path = paths.uploads_dir().join(&relative);
             planned.push(PlannedCopy {
                 kind: BackupFileKind::MediaThumbnail,
                 logical_key: thumb_rel,
@@ -118,7 +150,7 @@ pub(crate) async fn execute_snapshot_worker(req: &SnapshotWorkerRequest) -> ApiR
 
     // Include canonical unreferenced media files under quarantine/unreferenced/
     let media_root = paths.uploads_dir().join("media");
-    if media_root.exists() {
+    if !calendar && media_root.exists() {
         ensure_no_reparse_or_symlink(&media_root)?;
         let shards = fs::read_dir(&media_root)
             .map_err(|_| ApiError::conflict("Không đọc được uploads/media."))?;
@@ -173,7 +205,11 @@ pub(crate) async fn execute_snapshot_worker(req: &SnapshotWorkerRequest) -> ApiR
                 }
                 collect_dir_files_recursive(
                     &folder_dir,
-                    &format!("themes/folders/{slug}"),
+                    &if calendar {
+                        format!("themes/{slug}")
+                    } else {
+                        format!("themes/folders/{slug}")
+                    },
                     BackupFileKind::ThemePackageFile,
                     &mut planned,
                 )?;
@@ -198,25 +234,48 @@ pub(crate) async fn execute_snapshot_worker(req: &SnapshotWorkerRequest) -> ApiR
         }
     }
 
-    for rev in &inventory.plugin_revisions {
-        let rev_dir = paths
-            .plugins_dir()
-            .join("revisions")
-            .join(&rev.revision_digest);
-        if !rev_dir.exists() {
-            return Err(ApiError::conflict(format!(
-                "Thiếu thư mục plugin revision {}.",
-                rev.revision_digest
-            )));
+    if calendar {
+        for pkg in plugins {
+            let slug = pkg
+                .folder_slug
+                .ok_or_else(|| ApiError::conflict("Missing package folder"))?;
+            collect_dir_files_recursive(
+                &paths.plugins_dir().join(&slug),
+                &format!("plugins/{slug}"),
+                BackupFileKind::PluginPackageFile,
+                &mut planned,
+            )?;
         }
-        collect_dir_files_recursive(
-            &rev_dir,
-            &format!("plugins/revisions/{}", rev.revision_digest),
-            BackupFileKind::PluginPackageFile,
-            &mut planned,
-        )?;
+        collect_discovered_direct_packages(&paths, &mut planned)?;
+        let aliases = paths.site_root().join("runtime/storage-aliases.json");
+        if aliases.exists() {
+            planned.push(PlannedCopy {
+                kind: BackupFileKind::StorageMetadata,
+                logical_key: "storage/aliases.json".into(),
+                source_path: Some(aliases),
+                inline_bytes: None,
+            });
+        }
+    } else {
+        for rev in &inventory.plugin_revisions {
+            let rev_dir = paths
+                .plugins_dir()
+                .join("revisions")
+                .join(&rev.revision_digest);
+            if !rev_dir.exists() {
+                return Err(ApiError::conflict(format!(
+                    "Thiếu thư mục plugin revision {}.",
+                    rev.revision_digest
+                )));
+            }
+            collect_dir_files_recursive(
+                &rev_dir,
+                &format!("plugins/revisions/{}", rev.revision_digest),
+                BackupFileKind::PluginPackageFile,
+                &mut planned,
+            )?;
+        }
     }
-
     for sref in &inventory.secret_refs {
         let json_path = paths.smtp_secrets_dir().join(format!("{sref}.json"));
         let bin_path = paths.smtp_secrets_dir().join(format!("{sref}.bin"));
@@ -306,7 +365,12 @@ pub(crate) async fn execute_snapshot_worker(req: &SnapshotWorkerRequest) -> ApiR
     });
 
     for (idx, item) in planned.into_iter().enumerate() {
-        validate_logical_key(item.kind, &item.logical_key).map_err(ApiError::conflict)?;
+        if calendar {
+            opendash_core::backup_manifest_v2::validate_logical_key_v2(item.kind, &item.logical_key)
+        } else {
+            validate_logical_key(item.kind, &item.logical_key)
+        }
+        .map_err(ApiError::conflict)?;
         let entry_name = format_flat_entry_name(idx + 2).map_err(ApiError::conflict)?;
         let dst_path = req.snapshot_dir.join(&entry_name);
 
@@ -336,18 +400,18 @@ pub(crate) async fn execute_snapshot_worker(req: &SnapshotWorkerRequest) -> ApiR
     records.sort_by(|a, b| a.logical_key.cmp(&b.logical_key));
 
     let manifest = BackupManifestV1 {
-        format_version: BACKUP_FORMAT_VERSION,
+        format_version: if calendar { 2 } else { BACKUP_FORMAT_VERSION },
         app_version: req.app_version.clone(),
         source_sha: req.source_sha.clone(),
         schema_version,
         migration_checksums,
         created_at: req.created_at.clone(),
         files: records,
-        restore_policy_version: RESTORE_POLICY_VERSION,
+        restore_policy_version: if calendar { 2 } else { RESTORE_POLICY_VERSION },
     };
 
     validate_manifest_v1(&manifest).map_err(ApiError::conflict)?;
-    let manifest_bytes = serde_json::to_vec_pretty(&manifest)
+    let manifest_bytes = opendash_core::backup_manifest_v2::serialize_backup_manifest(&manifest)
         .map_err(|_| ApiError::internal("Không thể tuần tự hóa manifest.json."))?;
     if manifest_bytes.len() > MAX_BACKUP_MANIFEST_BYTES {
         return Err(ApiError::conflict("manifest.json vượt giới hạn 8 MiB."));
@@ -437,6 +501,45 @@ fn collect_language_packs_for_snapshot(
                 source_path: Some(path),
                 inline_bytes: None,
             });
+        }
+    }
+    Ok(())
+}
+
+/// Discovered packages have no DB row, but are still user-managed site files.
+pub(crate) fn collect_discovered_direct_packages(
+    paths: &SitePaths,
+    planned: &mut Vec<PlannedCopy>,
+) -> ApiResult<()> {
+    let known: std::collections::BTreeSet<String> = planned
+        .iter()
+        .filter_map(|p| {
+            let mut parts = p.logical_key.split('/');
+            let kind = parts.next()?;
+            let slug = parts.next()?;
+            Some(format!("{kind}/{slug}"))
+        })
+        .collect();
+    for folder in crate::storage::theme::scan_folder_themes(&paths.themes_dir()) {
+        let prefix = format!("themes/{}", folder.slug);
+        if folder.manifest.is_some() && !known.contains(&prefix) {
+            collect_dir_files_recursive(
+                &paths.themes_dir().join(&folder.slug),
+                &prefix,
+                BackupFileKind::ThemePackageFile,
+                planned,
+            )?;
+        }
+    }
+    for folder in crate::storage::plugin::scan_folder_plugins(&paths.plugins_dir()) {
+        let prefix = format!("plugins/{}", folder.slug);
+        if folder.manifest.is_some() && !known.contains(&prefix) {
+            collect_dir_files_recursive(
+                &paths.plugins_dir().join(&folder.slug),
+                &prefix,
+                BackupFileKind::PluginPackageFile,
+                planned,
+            )?;
         }
     }
     Ok(())

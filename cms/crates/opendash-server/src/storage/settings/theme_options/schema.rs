@@ -217,8 +217,8 @@ pub(in crate::storage::settings) async fn latest_revision_manifest_in_conn(
     // Prefer currently active revision if it belongs to this theme_id, else latest installed revision.
     let active: Option<String> = sqlx::query_scalar(
         "SELECT r.manifest_json
-         FROM theme_active_selection AS a
-         JOIN theme_revisions AS r ON r.revision_id = a.revision_id
+         FROM runtime_theme_selection AS a
+         JOIN runtime_theme_revisions AS r ON r.revision_id = a.revision_id
          WHERE a.id = 1 AND r.theme_id = ?",
     )
     .bind(theme_id)
@@ -228,9 +228,9 @@ pub(in crate::storage::settings) async fn latest_revision_manifest_in_conn(
         return Ok(active);
     }
     let latest: Option<String> = sqlx::query_scalar(
-        "SELECT manifest_json FROM theme_revisions
-         WHERE theme_id = ?
-         ORDER BY created_at DESC, rowid DESC
+        "SELECT r.manifest_json FROM runtime_theme_revisions r
+         WHERE r.theme_id = ?
+         ORDER BY r.created_at DESC, (SELECT t.rowid FROM theme_revisions t WHERE t.revision_id=r.revision_id) DESC, r.revision_id DESC
          LIMIT 1",
     )
     .bind(theme_id)

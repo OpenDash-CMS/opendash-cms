@@ -140,8 +140,8 @@ pub(in crate::storage) async fn active_theme_scope_in_conn(
     }
     let tid: Option<String> = sqlx::query_scalar(
         "SELECT r.theme_id
-           FROM theme_active_selection a
-           JOIN theme_revisions r ON r.revision_id = a.revision_id
+           FROM runtime_theme_selection a
+           JOIN runtime_theme_revisions r ON r.revision_id = a.revision_id
           WHERE a.id = 1",
     )
     .fetch_optional(&mut *conn)
@@ -274,8 +274,8 @@ pub async fn save_typed_override(
     let target_json = serde_json::to_string(target)?;
     let active: Option<(Option<String>, Option<String>)> = sqlx::query_as(
         "SELECT r.theme_id, r.revision_digest
-           FROM theme_active_selection a
-           LEFT JOIN theme_revisions r ON r.revision_id = a.revision_id
+           FROM runtime_theme_selection a
+           LEFT JOIN runtime_theme_revisions r ON r.revision_id = a.revision_id
           WHERE a.id = 1",
     )
     .fetch_optional(&mut *tx)

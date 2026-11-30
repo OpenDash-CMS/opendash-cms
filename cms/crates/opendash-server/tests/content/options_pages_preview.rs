@@ -1,6 +1,7 @@
 #[path = "acf_test_helpers.rs"]
 mod helpers;
 
+use crate::current_packages as current;
 use helpers::{RunningServer, TempDirGuard, api_json, build_zip, login};
 use reqwest::{Client, StatusCode};
 use serde_json::{Value, json};
@@ -120,8 +121,8 @@ async fn studio_preview_transient_options_pages_live_updates_and_fail_closes() {
         &format!("{}/api/admin/themes/active", srv.base),
         &admin,
         Some(&csrf),
-        Some("\"v1\""),
-        Some(json!({"revision_id": rev_id})),
+        Some(&current::selection_etag(&client, &srv.base, &admin).await),
+        Some(json!({"theme_id": current::theme_id(&(rev_id))})),
     )
     .await;
     assert_eq!(act.status(), StatusCode::OK);
@@ -182,7 +183,11 @@ async fn studio_preview_transient_options_pages_live_updates_and_fail_closes() {
     }))
     .await;
     assert_eq!(ok_res.status(), StatusCode::OK);
-    let ok_html = ok_res.json::<Value>().await.unwrap()["html"]
+    let ok_html = ok_res
+        .json::<Value>()
+        .await
+        .map(current::normalize)
+        .unwrap()["html"]
         .as_str()
         .unwrap()
         .to_owned();

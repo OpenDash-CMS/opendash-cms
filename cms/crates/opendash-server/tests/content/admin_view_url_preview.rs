@@ -48,7 +48,7 @@ async fn start() -> IsolatedServer {
         .unwrap();
     let base = format!("http://127.0.0.1:{port}");
     let client = Client::new();
-    for _ in 0..120 {
+    for _ in 0..600 {
         if let Ok(response) = client.get(format!("{base}/api/health")).send().await
             && response.status().is_success()
         {

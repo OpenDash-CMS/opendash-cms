@@ -91,7 +91,7 @@ export async function deletePlugin(
   await requestText(`/api/admin/plugins/${encodeURIComponent(id)}`, {
     method: 'DELETE',
     csrfToken,
-    ifMatchVersion: casVersion,
+    ifMatch: `"${casVersion}"`,
     defaultErrorMessage: __("Could not uninstall the plugin."),
   });
 }

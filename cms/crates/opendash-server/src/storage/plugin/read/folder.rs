@@ -116,6 +116,43 @@ pub async fn activate_folder_plugin(
     slug: &str,
     enable: bool,
 ) -> Result<i64, String> {
+    if crate::storage::storage_layout::is_calendar(db_pool)
+        .await
+        .map_err(|e| e.1.to_string())?
+    {
+        let result: crate::error::ApiResult<i64> = async {
+            let registration = crate::package_fs::gate().write().await;
+            let pkg = read_folder_plugin_package(plugins_root, slug)
+                .map_err(crate::error::ApiError::bad_request)?;
+            crate::package_fs::require_no_pending_transaction(
+                plugins_root,
+                "plugin",
+                &pkg.manifest.id,
+            )?;
+            let files = crate::package_fs::read_files(&plugins_root.join(slug))?;
+            let draft =
+                crate::storage::package_installations::plugin_draft(&pkg, slug, "folder", &files)?;
+            let old =
+                crate::storage::package_installations::find(db_pool, "plugin", &pkg.manifest.id)
+                    .await?;
+            let p = crate::storage::package_installations::register(
+                db_pool,
+                &draft,
+                old.map(|p| p.install_generation),
+                &crate::auth::generate_random_token(),
+            )
+            .await?;
+            drop(registration);
+            if enable {
+                super::set_plugin_enabled_cas(db_pool, &pkg.manifest.id, true, None, plugins_root)
+                    .await
+                    .map_err(|e| crate::error::ApiError::conflict(e.to_string()))?;
+            }
+            Ok(p.install_generation)
+        }
+        .await;
+        return result.map_err(|e| e.1.into_owned());
+    }
     let _package_guard = crate::storage::plugin::plugin_package_guard().lock().await;
     let pkg = read_folder_plugin_package(plugins_root, slug)?;
     let manifest_json = serde_json::to_string(&pkg.manifest).map_err(|e| e.to_string())?;

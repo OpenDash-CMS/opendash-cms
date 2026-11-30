@@ -1,3 +1,4 @@
+use crate::current_packages as current;
 use std::{
     fs,
     io::Write,
@@ -234,6 +235,7 @@ async fn m6_s02_t01_plugin_cnt_bridge_lifecycle_and_collisions() {
         resp.text().await
     );
 
+    current::enable(&client, &base_url, &cookie, &csrf, "job-board").await;
     // Verify CPT appears with owner Plugin("job-board") and active status
     let list_resp = client
         .get(format!("{base_url}/api/admin/content-types"))
@@ -284,7 +286,11 @@ async fn m6_s02_t01_plugin_cnt_bridge_lifecycle_and_collisions() {
         "theme install failed: {}",
         theme_install.status()
     );
-    let rev_id = theme_install.json::<Value>().await.unwrap()["revision_id"]
+    let rev_id = theme_install
+        .json::<Value>()
+        .await
+        .map(current::normalize)
+        .unwrap()["revision_id"]
         .as_str()
         .unwrap()
         .to_string();
@@ -293,8 +299,11 @@ async fn m6_s02_t01_plugin_cnt_bridge_lifecycle_and_collisions() {
         .header("Cookie", &cookie)
         .header("Origin", &base_url)
         .header("x-csrf-token", &csrf)
-        .header("If-Match", "\"v1\"")
-        .json(&json!({ "revision_id": rev_id }))
+        .header(
+            "If-Match",
+            current::selection_etag(&client, &base_url, &cookie).await,
+        )
+        .json(&json!({ "theme_id": current::theme_id(&(rev_id))}))
         .send()
         .await
         .unwrap();
@@ -349,7 +358,7 @@ async fn m6_s02_t01_plugin_cnt_bridge_lifecycle_and_collisions() {
         .header("Cookie", &cookie)
         .header("Origin", &base_url)
         .header("x-csrf-token", &csrf)
-        .header("if-match", "1")
+        .header("if-match", "2")
         .send()
         .await
         .unwrap();

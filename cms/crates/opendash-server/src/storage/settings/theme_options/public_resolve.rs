@@ -378,8 +378,8 @@ pub async fn get_active_merged_public_options_in_conn_for_locale_with_nonces(
     } else {
         sqlx::query_as(
             "SELECT r.theme_id, r.manifest_json
-             FROM theme_active_selection AS a
-             JOIN theme_revisions AS r ON r.revision_id = a.revision_id
+             FROM runtime_theme_selection AS a
+             JOIN runtime_theme_revisions AS r ON r.revision_id = a.revision_id
              WHERE a.id = 1 AND r.source_format = 'v1'",
         )
         .fetch_optional(&mut *conn)
@@ -460,8 +460,8 @@ pub async fn get_active_public_theme_options_for_locale(
     } else {
         sqlx::query_as::<_, (String, String)>(
             "SELECT r.theme_id, r.manifest_json
-             FROM theme_active_selection AS a
-             JOIN theme_revisions AS r ON r.revision_id = a.revision_id
+             FROM runtime_theme_selection AS a
+             JOIN runtime_theme_revisions AS r ON r.revision_id = a.revision_id
              WHERE a.id = 1 AND r.source_format = 'v1'",
         )
         .fetch_optional(&mut *conn)
@@ -535,6 +535,29 @@ pub(in crate::storage) async fn get_public_theme_options_in_conn_for_locale(
         requested_locale,
         None,
         false,
+    )
+    .await
+}
+
+/// Resolve options against the actual render snapshot, including the in-memory fallback.
+pub async fn get_render_public_theme_options_for_locale_with_nonces(
+    db: &SqlitePool,
+    rendered: Option<&crate::storage::theme::ActiveTheme>,
+    locale: Option<&str>,
+    nonces: Option<&mut crate::template_sec::RichTextNonceTable>,
+) -> ApiResult<(
+    BTreeMap<String, serde_json::Value>,
+    BTreeMap<String, serde_json::Value>,
+)> {
+    let manifest = rendered
+        .map(|theme| serde_json::to_string(&theme.manifest))
+        .transpose()?;
+    let selected = rendered
+        .zip(manifest.as_ref())
+        .map(|(theme, json)| (theme.manifest.theme_id.as_str(), json.as_str()));
+    let mut conn = db.acquire().await?;
+    resolve_merged_public_options_with_overrides_in_conn_with_nonces(
+        &mut conn, selected, None, None, false, locale, nonces,
     )
     .await
 }
