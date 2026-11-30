@@ -1,1 +1,1 @@
-<div class="ods-article-tools"></div>
+<div class="ods-article-actions">{% if options.enable_bookmarks %}<button class="ods-icon-button" type="button" data-ods-bookmark="{{ entry.url }}" aria-label="{{ __("Save in this browser", "opendash-starter-theme") }}" aria-pressed="false" hidden>♧</button>{% endif %}<button class="ods-button ods-button-secondary" type="button" data-ods-copy-link hidden>{{ __("Copy link", "opendash-starter-theme") }}</button><a class="ods-pill" href="{{ entry.url }}">{{ __("Permalink", "opendash-starter-theme") }}</a></div>
