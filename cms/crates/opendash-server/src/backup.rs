@@ -172,6 +172,8 @@ pub struct BackupSummaryMetadata {
 
 #[derive(Default)]
 pub struct BackupRuntimeRegistry {
+    // Serialize artifact deletion against validation + lease acquisition.
+    pub(crate) artifact_access: tokio::sync::RwLock<()>,
     active_cancels: std::sync::Mutex<
         std::collections::HashMap<String, std::sync::Arc<std::sync::atomic::AtomicBool>>,
     >,
@@ -587,3 +589,7 @@ pub async fn run_backup_job_background(
     }
     registry.clear_job(&job_id);
 }
+
+#[cfg(test)]
+#[path = "backup_artifact_tests.rs"]
+mod artifact_tests;

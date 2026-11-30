@@ -125,6 +125,7 @@ pub async fn get_recovery_status(
     Ok((
         StatusCode::OK,
         Json(RecoveryStatusResponse {
+            app_version: env!("CARGO_PKG_VERSION"),
             safe_mode: state.recovery.is_safe_mode(),
             smtp_enabled: smtp.enabled,
             ready_marker,

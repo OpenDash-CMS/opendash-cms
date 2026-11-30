@@ -88,6 +88,7 @@ pub async fn download_backup_file(
     if !crate::storage::operations::is_valid_job_id(&id) {
         return Err(ApiError::bad_request("Backup ID không hợp lệ."));
     }
+    let artifact_gate = state.backup_registry.artifact_access.read().await;
     let job = crate::storage::operations::get_job(&state.db, &id)
         .await?
         .ok_or_else(|| ApiError::not_found("Không tìm thấy bản sao lưu."))?;
@@ -152,6 +153,7 @@ pub async fn download_backup_file(
         .await
         .map_err(|_| ApiError::not_found("Không mở được tệp backup."))?;
 
+    drop(artifact_gate);
     let (tx, rx) = tokio::sync::mpsc::channel::<Result<axum::body::Bytes, std::io::Error>>(4);
     tokio::spawn(async move {
         use tokio::io::AsyncReadExt;
@@ -214,7 +216,8 @@ pub struct RestoreUploadResponse {
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct CreateRestoreRequest {
-    pub upload_id: String,
+    pub upload_id: Option<String>,
+    pub artifact_id: Option<String>,
     pub passphrase: String,
     pub request_id: Option<String>,
     pub reason: Option<String>,
@@ -222,7 +225,9 @@ pub struct CreateRestoreRequest {
 
 #[derive(Debug, serde::Serialize, Deserialize)]
 pub struct RestoreSummaryMetadata {
-    pub upload_id: String,
+    pub upload_id: Option<String>,
+    #[serde(default)]
+    pub artifact_id: Option<String>,
     pub request_id: String,
     pub target_root: String,
     pub schema_version: i64,
@@ -232,6 +237,7 @@ pub struct RestoreSummaryMetadata {
 
 #[derive(Debug, serde::Serialize)]
 pub struct RecoveryStatusResponse {
+    pub app_version: &'static str,
     pub safe_mode: bool,
     pub smtp_enabled: bool,
     pub ready_marker: Option<crate::restore::RestoreReadyMarker>,

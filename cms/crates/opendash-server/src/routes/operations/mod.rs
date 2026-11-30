@@ -3,6 +3,7 @@ mod backup;
 mod blueprint;
 mod diagnostics;
 mod restore_and_maintenance;
+mod restore_create;
 mod types;
 
 pub use ai_docs::router as ai_docs_router;
@@ -10,6 +11,7 @@ pub use backup::*;
 pub use blueprint::router as blueprint_router;
 pub use diagnostics::*;
 pub use restore_and_maintenance::*;
+pub use restore_create::*;
 pub use types::*;
 
 pub async fn upload_restore_archive(

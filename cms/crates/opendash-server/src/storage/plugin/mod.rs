@@ -16,3 +16,6 @@ mod s03_revision_tests;
 
 mod folder_provenance;
 pub use folder_provenance::folder_slug_for_plugin;
+
+#[cfg(test)]
+mod uninstall_tests;
