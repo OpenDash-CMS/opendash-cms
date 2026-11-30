@@ -12,6 +12,8 @@ pub struct ContentTypeApiItem {
     pub taxonomies: Vec<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub rewrite_base: Option<String>,
+    /// Active provider default, independent of the explicit site selection.
+    pub provider_rewrite_base: Option<String>,
 }
 
 pub(super) async fn build_content_type_api_item_in_tx(
@@ -25,11 +27,15 @@ pub(super) async fn build_content_type_api_item_in_tx(
         .get(&effective.base.descriptor.key)
         .cloned()
         .flatten();
-    let entry_count =
-        sqlx::query_scalar("SELECT COUNT(*) FROM content_entries WHERE content_type_key=?")
-            .bind(&effective.base.descriptor.key)
-            .fetch_one(&mut *conn)
-            .await?;
+    let (entry_count, provider_rewrite_base): (i64, Option<String>) = sqlx::query_as(
+        "SELECT (SELECT COUNT(*) FROM content_entries WHERE content_type_key=?),
+                (SELECT rewrite_base FROM provider_rewrite_defaults WHERE resource_kind='content_type'
+                 AND resource_key=? AND provider_status='active' AND declaration_state='declared')",
+    )
+    .bind(&effective.base.descriptor.key)
+    .bind(&effective.base.descriptor.key)
+    .fetch_one(&mut *conn)
+    .await?;
     Ok(ContentTypeApiItem {
         entry_count: Some(entry_count),
         base: effective.base,
@@ -37,6 +43,7 @@ pub(super) async fn build_content_type_api_item_in_tx(
         schema_token: effective.schema_token,
         taxonomies,
         rewrite_base,
+        provider_rewrite_base,
     })
 }
 

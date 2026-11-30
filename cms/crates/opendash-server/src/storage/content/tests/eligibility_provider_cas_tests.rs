@@ -184,3 +184,83 @@ async fn provider_redeclaration_advances_taxonomy_cas_once_only_when_changed() {
         .unwrap();
     assert_eq!(stale.rows_affected(), 0);
 }
+
+#[tokio::test]
+async fn cpt_api_separates_provider_rewrite_default_from_site_override() {
+    let db = SqlitePoolOptions::new()
+        .max_connections(1)
+        .connect("sqlite::memory:")
+        .await
+        .unwrap();
+    crate::storage::MIGRATOR.run(&db).await.unwrap();
+    for (key, owner, base, site_base) in [
+        ("plugin_books", "plugin", "library", "plugin-books-site"),
+        (
+            "theme_projects",
+            "theme",
+            "work/projects",
+            "theme-projects-site",
+        ),
+    ] {
+        let definition = opendash_core::content::ContentTypeDefinition {
+            key: key.into(),
+            label: key.into(),
+            singular_label: None,
+            description: None,
+            settings: Default::default(),
+        };
+        sqlx::query(
+            "INSERT INTO content_types(key,definition_json,owner_kind,owner_id) VALUES(?,?,?,?)",
+        )
+        .bind(key)
+        .bind(serde_json::to_string(&definition).unwrap())
+        .bind(owner)
+        .bind("preview_provider")
+        .execute(&db)
+        .await
+        .unwrap();
+        let mut tx = db.begin().await.unwrap();
+        crate::storage::permalinks::sync_provider_rewrite_defaults_in_tx(
+            &mut tx,
+            owner,
+            "preview_provider",
+            &[crate::storage::permalinks::ProviderRewriteDeclaration {
+                resource_kind: "content_type",
+                resource_key: key.into(),
+                rewrite_base: Some(base.into()),
+            }],
+        )
+        .await
+        .unwrap();
+        // An explicit site override must not hide the provider's read-only base.
+        crate::storage::permalinks::set_site_rewrite_override_in_tx(
+            &mut tx,
+            "content_type",
+            key,
+            &opendash_core::content::PatchField::Set(site_base.into()),
+        )
+        .await
+        .unwrap();
+        tx.commit().await.unwrap();
+
+        let items = list_content_types_with_meta(&db).await.unwrap();
+        let item = items
+            .iter()
+            .find(|item| item.base.descriptor.key == key)
+            .unwrap();
+        let json = serde_json::to_value(item).unwrap();
+        assert_eq!(json["provider_rewrite_base"], base);
+        assert_eq!(json["rewrite_base"], site_base);
+
+        for (status, declaration) in [("provider_inactive", "declared"), ("active", "withdrawn")] {
+            sqlx::query("UPDATE provider_rewrite_defaults SET provider_status=?,declaration_state=? WHERE resource_key=?")
+                .bind(status).bind(declaration).bind(key).execute(&db).await.unwrap();
+            let items = list_content_types_with_meta(&db).await.unwrap();
+            let item = items
+                .iter()
+                .find(|item| item.base.descriptor.key == key)
+                .unwrap();
+            assert!(serde_json::to_value(item).unwrap()["provider_rewrite_base"].is_null());
+        }
+    }
+}

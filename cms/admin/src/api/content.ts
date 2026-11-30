@@ -83,6 +83,8 @@ export type ContentTypeDefinitionWithSettings = ContentTypeDefinition & {
 
 export type OwnedContentTypeWithSettings = Omit<OwnedContentType, 'descriptor'> & {
   entry_count?:number;
+  /** Read-only active provider default; null means the system base. */
+  provider_rewrite_base?: string | null;
   descriptor: ContentTypeDefinitionWithSettings;
   taxonomies?: string[];
   rewrite_base?: string | null;
