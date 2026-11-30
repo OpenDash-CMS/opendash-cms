@@ -61,3 +61,7 @@ Các hành trình chạy sau modal (live edit/save shortcut, resize/viewport, me
 - Reviewer fresh-context đọc lại các sửa contract/modal/E2E: không có Important mới. Không tự nhận là GitHub approval.
 
 Artifact tạm: `/private/tmp/package3-theme-contract-fixed.log`, `/private/tmp/package3-resume-e2e-anchor/summary.json`, `/private/tmp/package3-resume-e2e-clean/summary.json`, các log `/private/tmp/package3-resume-*`. Không có blocker còn mở. Vẫn chưa chạy Tầng 2 release; giới hạn tool index docs CodeGraph thiếu engine như baseline.
+
+## Verified merge closure
+
+[PR #641](https://github.com/thientran2359/opendash-cms/pull/641) merged on 2026-11-30 at `602de24cbe2bd950d986679e80dce0f031d5a00f`, with head precondition `370b9d8e9f802aabe48c2abb97e6d8b96d197ccc`, following Owner’s explicit authorization. Status: **Verified**. Historical failures above are resolved by the final verification section; no open verification blocker remains. Docs indexing still requires the unavailable CodeGraph engine; no dependency was installed.

@@ -1,6 +1,6 @@
 # Đánh bóng OpenDash Studio, Trình quản lý Theme & Patterns (Gói 3)
 
-* **Status:** Approved
+* **Status:** Verified
 * **Approved By:** Owner
 * **Approval Evidence:** Owner approved all 4 Admin UX specs in chat on 2026-11-28 ("đồng ý triển khai toàn bộ")
 * **Author:** Orion / Elephant
@@ -198,3 +198,7 @@
 
 - Một nút Lưu chung gọi menu writer trước, rồi slot writer hiện hữu; không biến hai endpoint thành một transaction mới. Nếu menu gặp 401/412, giữ menu và slot drafts, không tiếp tục ghi các phần khác.
 - Bật Browse links trên Mode 1 tĩnh chuyển iframe sang opaque script-enabled bridge; mặc định static vẫn sandbox không script. Modal Pattern giữ tab đang chọn khi catalog theme refresh.
+
+## Merge closure (2026-11-30)
+
+Owner authorized “merge dọn gói 3 và triển khai tiếp gói 4”. [Feature PR #641](https://github.com/thientran2359/opendash-cms/pull/641) merged at `602de24cbe2bd950d986679e80dce0f031d5a00f`, verified feature head `370b9d8e`. [Verification evidence](../verification/2026-11-30-studio-themes-patterns-ux-polish-checkpoint.md): 462 unique Rust tests passed, 1 ignored; Chrome E2E 15/15; Tier-1 gates passed, no open drift blocker. Tier-2 release was not run.
