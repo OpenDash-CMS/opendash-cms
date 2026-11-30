@@ -40,3 +40,5 @@ Lưu các ghi chú nghiên cứu đang mở, tài liệu vận hành CoS còn d�
 - [Admin UX Gói 1 Drift Report (2026-11-29)](2026-11-29-admin-ux-safety-bugfixes-drift-report.md) — 0 Blocker / 0 Major; đã kiểm tra lại sau Implemented và đóng Verified tại PR #639 (`9606d7d9`).
 
 - [Admin UX Gói 2 Drift Report (2026-11-30)](2026-11-30-admin-editor-dashboard-media-ux-drift-report.md) — đối chiếu phạm vi thiết kế đã duyệt sau các sửa lỗi review.
+
+- [Studio, Themes & Patterns UX Gói 3 Drift Report (2026-11-30)](2026-11-30-studio-themes-patterns-ux-polish-drift-report.md) — scoped review sau S01–S04; Major ở Pattern Library đã đóng sau lượt E2E sạch 15/15; xem biên bản kiểm chứng.

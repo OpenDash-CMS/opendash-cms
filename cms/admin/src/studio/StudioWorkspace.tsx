@@ -1,3 +1,7 @@
+import { StudioSidebarResize, useStudioSidebarWidth } from './StudioSidebarResize.tsx';
+import { StudioMenuSaveContext, useStudioMenuSave } from './useStudioMenuSave.ts';
+import { useStudioBrowseLinks } from './useStudioBrowseLinks.ts';
+import { StudioThemeColorsProvider } from './StudioThemeColors.tsx';
 import { useAdminConfirm } from '../components/AdminConfirmProvider.tsx';
 import { AdminAlert } from '../components/AdminPrimitives.tsx';
 import { useI18n } from '../i18n/index.tsx';
@@ -331,6 +335,8 @@ export const StudioWorkspace: React.FC<Props> = ({
     globalOptionsSaved && globalOptionsDraft &&
     !sameJson(globalOptionsSaved.values, globalOptionsDraft),
   );
+  const sidebar = useStudioSidebarWidth();
+  const menuSave = useStudioMenuSave();
   const [menuDirty, setMenuDirty] = useState(false);
   const mode1Dirty =
     generalDirty || readingDirty || menuSlotsDirty || menuDirty || globalOptionsDirty
@@ -862,7 +868,7 @@ export const StudioWorkspace: React.FC<Props> = ({
     activeThemeId,
     activeThemeName,
     appearanceOptionsPages,
-    mode1Dirty, menuDirty,
+    mode1Dirty, menuDirty, saveMenu: menuSave.save,
     localeDraftBlocked,
     hydratedPreviewLocale,
     effectivePreviewLocale,
@@ -1006,6 +1012,14 @@ export const StudioWorkspace: React.FC<Props> = ({
     }
   };
 
+  const browseHref = useStudioBrowseLinks({ onNavigateHash, onMessage: message => setStatus(message), scope: `${entryTypeKey}:${entryId}:${selectedTargetKey}:${effectivePreviewLocale}` });
+  const saveShortcutRef = useRef<() => void>(() => {});
+  saveShortcutRef.current = () => { if (active && !saving && !loading && !localeDraftBlocked && csrfToken) { if (isMode2) void handleSaveMode2(); else void handleSaveMode1(); } };
+  useEffect(() => {
+    const listener = (event: KeyboardEvent) => { if (active && (event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 's') { event.preventDefault(); saveShortcutRef.current(); } };
+    window.addEventListener('keydown', listener); return () => window.removeEventListener('keydown', listener);
+  }, [active]);
+
   const canSaveMode2 =
     !entryTrashedBlocked &&
     (entryDirty ||
@@ -1062,11 +1076,13 @@ export const StudioWorkspace: React.FC<Props> = ({
   const templateCanShowPattern = Boolean(panel === 'templates' && selectedTarget && templateEditingEnabled);
 
   return (
+    <StudioMenuSaveContext.Provider value={menuSave}>
+    <StudioThemeColorsProvider snapshot={optionsState.themeSnapshot} values={optionsState.themeDraft}>
     <div className="flex h-full min-h-0 w-full flex-col bg-zinc-100 text-zinc-900" data-testid="studio-workspace">
       <StudioMobileViewTabs mobilePane={mobilePane} onMobilePaneChange={setMobilePane} />
       <div className="flex min-h-0 flex-1 flex-col md:flex-row">
-        <aside
-          className={`min-h-0 w-full shrink-0 flex-col overflow-hidden border-b border-zinc-200 bg-white md:flex md:h-full md:w-[320px] md:border-r md:border-b-0 ${mobilePane === 'controls' ? 'flex flex-1 md:flex-none' : 'hidden'}`}
+        <aside style={{ '--studio-sidebar-width': `${sidebar.width}px` } as React.CSSProperties}
+          className={`min-h-0 w-full shrink-0 flex-col overflow-hidden border-b border-zinc-200 bg-white md:flex md:h-full md:w-[var(--studio-sidebar-width)] md:border-r md:border-b-0 ${mobilePane === 'controls' ? 'flex flex-1 md:flex-none' : 'hidden'}`}
           aria-label={isMode2 ? __("Page builder content panel") : __("Studio customization panel")}
         >
           <StudioSidebarHeader
@@ -1331,8 +1347,9 @@ export const StudioWorkspace: React.FC<Props> = ({
             autosaveState={isMode2 ? mode2Revisions.autosaveState : undefined}
           />
         </aside>
+        <StudioSidebarResize width={sidebar.width} onChange={sidebar.setWidth} />
 
-        <StudioPreviewPane
+        <StudioPreviewPane onNavigateHref={href => void browseHref(href)}
           active={active}
           mobilePane={mobilePane}
           viewport={viewport}
@@ -1358,5 +1375,7 @@ export const StudioWorkspace: React.FC<Props> = ({
         />
       </div>
     </div>
+    </StudioThemeColorsProvider>
+    </StudioMenuSaveContext.Provider>
   );
 };

@@ -22529,3 +22529,165 @@ msgstr ""
 #: admin/src/features/media/MediaPicker.tsx
 msgid "Sort media"
 msgstr ""
+
+msgid "Action"
+msgstr ""
+
+msgid "Activate after installation"
+msgstr ""
+
+msgid "Activate installed theme"
+msgstr ""
+
+msgid "Browse links"
+msgstr ""
+
+msgid "Changes to a synced pattern appear everywhere it is used."
+msgstr ""
+
+msgid "Could not activate the installed theme."
+msgstr ""
+
+msgid "Could not load content. Try another search."
+msgstr ""
+
+msgid "Could not load synced patterns."
+msgstr ""
+
+msgid "Could not resolve this link. Try again."
+msgstr ""
+
+msgid "Could not search content."
+msgstr ""
+
+msgid "Create & open in Studio"
+msgstr ""
+
+msgid "Create the menu before saving its locations."
+msgstr ""
+
+msgid "Custom px"
+msgstr ""
+
+msgid "Depends on: {{items}}"
+msgstr ""
+
+msgid "Details"
+msgstr ""
+
+msgid "Fit to width"
+msgstr ""
+
+msgid "From the active theme"
+msgstr ""
+
+msgid "Insert synced pattern"
+msgstr ""
+
+msgid "Install & activate theme"
+msgstr ""
+
+msgid "Installed {{theme}} {{version}}."
+msgstr ""
+
+msgid "Installed: {{date}}"
+msgstr ""
+
+msgid "Item"
+msgstr ""
+
+msgid "Menu changes could not be saved. Other changes are retained."
+msgstr ""
+
+msgid "Menu structure"
+msgstr ""
+
+msgid "Missing dependency"
+msgstr ""
+
+msgid "No customized layouts. The website uses its theme defaults."
+msgstr ""
+
+msgid "No editable content was found for this link."
+msgstr ""
+
+msgid "No synced patterns yet."
+msgstr ""
+
+msgid "Original theme: {{theme}}"
+msgstr ""
+
+msgid "Pattern sources"
+msgstr ""
+
+msgid "Presets"
+msgstr ""
+
+msgid "Preview of {{theme}}"
+msgstr ""
+
+msgid "Reset site template “{{value1}}” to the next theme/core source? The customized layout will be removed and cannot be recovered."
+msgstr ""
+
+msgid "Resize Studio sidebar"
+msgstr ""
+
+msgid "Revert to default cards and discard the customized card layout?"
+msgstr ""
+
+msgid "Search entries…"
+msgstr ""
+
+msgid "Search menu content"
+msgstr ""
+
+msgid "Search pages, posts and custom content…"
+msgstr ""
+
+msgid "Search preview entries"
+msgstr ""
+
+msgid "Search published content"
+msgstr ""
+
+msgid "Search published content…"
+msgstr ""
+
+msgid "Search template library"
+msgstr ""
+
+msgid "Search templates and patterns…"
+msgstr ""
+
+msgid "Select content…"
+msgstr ""
+
+msgid "Synced patterns can be inserted into content entries."
+msgstr ""
+
+msgid "Theme installed and activated."
+msgstr ""
+
+msgid "Theme installed, but activation failed. The installed version is retained; retry activation or choose it from Installed themes."
+msgstr ""
+
+msgid "Theme patterns"
+msgstr ""
+
+msgid "This link is outside the website."
+msgstr ""
+
+msgid "This theme does not provide templates for this library. Your saved patterns are preserved."
+msgstr ""
+
+msgid "Upload a theme ZIP package. Your website content and saved options are preserved."
+msgstr ""
+
+msgid "Your customized layouts replace the theme defaults. Reset a layout to return to the theme design without changing other layouts."
+msgstr ""
+
+msgid "This preview uses the original layout from the active theme."
+msgstr ""
+
+msgid "Theme layout"
+msgstr ""

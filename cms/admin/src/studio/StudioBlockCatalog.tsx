@@ -1,3 +1,4 @@
+import { StudioBlockWireframe } from './StudioBlockWireframe.tsx';
 import { useI18n } from '../i18n/index.tsx';
 import { useEffect, useState } from 'react';
 import { getBuilderIcons } from '../api/builder.ts';
@@ -259,6 +260,7 @@ export function StudioBlockCatalog({
                       data-block-id={item.block_id}
                       className="flex w-full min-w-0 flex-col items-start gap-1 rounded-lg border border-slate-200 bg-white p-2.5 text-left hover:border-sky-300 hover:bg-sky-50 focus-visible:outline-2 focus-visible:outline-sky-600 disabled:cursor-not-allowed disabled:opacity-50"
                     >
+                      <StudioBlockWireframe kind={item.block_id} />
                       {customSvg ? (
                         <span
                           className="flex h-7 w-7 items-center justify-center rounded-md bg-sky-50 text-sky-700 [&>svg]:h-4 [&>svg]:w-4"

@@ -113,7 +113,8 @@
     }
   ],
   "assets": [
-    "assets/style.css"
+    "assets/style.css",
+    "assets/screenshot.png"
   ],
   "menus": [
     "primary",
@@ -281,5 +282,7 @@
         "value": "Tìm hiểu thêm"
       }
     ]
-  }
+  },
+  "description": "A clean, flexible starting point for stories, pages and visual layouts.",
+  "screenshot": "assets/screenshot.png"
 }

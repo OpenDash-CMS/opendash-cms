@@ -9,6 +9,7 @@ export interface CollectedTrustedScripts {
 function isTrustedScriptSrc(rawSrc: string, origin: string): string | null {
   const trimmed = rawSrc.trim();
   if (!trimmed) return null;
+  if (/^\/assets\/opendash-blocks\.js(?:\?[^#]*)?$/.test(trimmed)) return origin ? `${origin}${trimmed}` : trimmed;
   if (TRUSTED_PATH_PREFIXES.some(prefix => trimmed.startsWith(prefix))) {
     return origin ? `${origin}${trimmed}` : trimmed;
   }
@@ -16,7 +17,7 @@ function isTrustedScriptSrc(rawSrc: string, origin: string): string | null {
   try {
     const parsed = new URL(trimmed, origin);
     if (parsed.origin !== origin) return null;
-    if (TRUSTED_PATH_PREFIXES.some(prefix => parsed.pathname.startsWith(prefix))) {
+    if (parsed.pathname === "/assets/opendash-blocks.js" || TRUSTED_PATH_PREFIXES.some(prefix => parsed.pathname.startsWith(prefix))) {
       return parsed.toString();
     }
   } catch {

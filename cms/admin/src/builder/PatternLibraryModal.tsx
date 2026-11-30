@@ -1,3 +1,5 @@
+import { SyncedPatternsTab } from './SyncedPatternsTab.tsx';
+import { StudioBlockWireframe } from '../studio/StudioBlockWireframe.tsx';
 import { useI18n } from '../i18n/index.tsx';
 import { useEffect, useRef, useState } from 'react';
 import { getThemePattern, listThemePatterns, type ThemePatternItem } from '../api/patterns.ts';
@@ -5,6 +7,8 @@ import { AdminButton } from '../components/AdminPrimitives.tsx';
 import type { BuilderDocument } from './document.ts';
 
 interface Props {
+  allowSynced?: boolean;
+  themeRevision?: number;
   onClose: () => void;
   onInsert: (document: BuilderDocument, title: string) => boolean;
   onApiError: (error: unknown, fallback: string) => void;
@@ -12,8 +16,9 @@ interface Props {
 
 /** Theme Library is a read-only source. Only the parent's explicit insertion
  * handler is allowed to change the unsaved Builder document. */
-export function PatternLibraryModal({ onClose, onInsert, onApiError }: Props) {
+export function PatternLibraryModal({ onClose, onInsert, onApiError, allowSynced = false, themeRevision = 0 }: Props) {
   const { __ } = useI18n();
+  const [tab, setTab] = useState<'theme' | 'synced'>('theme');
   const [category, setCategory] = useState('all');
   const [search, setSearch] = useState('');
   const [query, setQuery] = useState('');
@@ -58,7 +63,7 @@ export function PatternLibraryModal({ onClose, onInsert, onApiError }: Props) {
       })
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
-  }, [category, query]);
+  }, [category, query, themeRevision]);
 
   const insert = async (item: ThemePatternItem) => {
     if (inserting) return;
@@ -115,6 +120,10 @@ export function PatternLibraryModal({ onClose, onInsert, onApiError }: Props) {
           <AdminButton variant="secondary" size="sm" aria-label={__("Close pattern library")}
             disabled={Boolean(inserting)} onClick={onClose}>{__("Close")}</AdminButton>
         </header>
+        <div className="flex gap-2 border-b px-5 py-2" role="tablist" aria-label={__('Pattern sources')}>
+          <button type="button" role="tab" aria-selected={tab === 'theme'} onClick={() => setTab('theme')}>{__('Theme patterns')}</button>
+          <button type="button" role="tab" aria-selected={tab === 'synced'} onClick={() => setTab('synced')}>{__('Synced patterns')}</button>
+        </div>
         <div className="border-b border-slate-200 p-4 sm:px-5">
           <label htmlFor="pattern-library-search" className="mb-1 block text-xs font-semibold text-slate-700">{__("Find patterns")}
           </label>
@@ -123,7 +132,10 @@ export function PatternLibraryModal({ onClose, onInsert, onApiError }: Props) {
             placeholder={__("Search by name, description or category…")}
             value={search} onChange={event => setSearch(event.target.value)} />
         </div>
-        <div className="flex min-h-0 flex-1 flex-col sm:flex-row">
+        {tab === 'synced' ? <div className="min-h-0 overflow-auto p-5"><SyncedPatternsTab query={query} canInsert={allowSynced} onApiError={onApiError} onInsert={(id, title) => {
+          const document: BuilderDocument = { schema_version: 1, blocks: [{ id: 'synced-section', block_id: 'core/section', children: [{ id: 'synced-row', block_id: 'core/row', children: [{ id: 'synced-column', block_id: 'core/column', children: [{ id: 'synced-ref', block_id: 'core/pattern-ref', props: { pattern_id: String(id) } }] }] }] }] };
+          const inserted = onInsert(document, title); if (inserted) onClose(); return inserted;
+        }} /></div> : <div className="flex min-h-0 flex-1 flex-col sm:flex-row">
           <nav aria-label={__("Pattern categories")} className="flex shrink-0 gap-1 overflow-x-auto border-b border-slate-200 p-3 sm:w-52 sm:flex-col sm:overflow-y-auto sm:border-b-0 sm:border-r">
             {categories.map(name => <button key={name} type="button"
               className={'shrink-0 rounded-lg px-3 py-2 text-left text-sm ' +
@@ -144,9 +156,7 @@ export function PatternLibraryModal({ onClose, onInsert, onApiError }: Props) {
                     {item.preview_url?.startsWith('/theme/') && !item.preview_url.startsWith('//')
                       ? <img src={item.preview_url} alt={__("Preview: {{title}}", { title: item.title })}
                           loading="lazy" className="h-40 w-full bg-slate-100 object-cover" />
-                      : <div className="flex h-40 items-center justify-center bg-slate-100 text-sm text-slate-500">
-                        {item.category}
-                      </div>}
+                      : <StudioBlockWireframe kind={item.key} />}
                     <div className="flex flex-1 flex-col gap-2 p-4">
                       <span className="text-xs font-medium uppercase tracking-wide text-sky-700">{item.category}</span>
                       <h3 className="!m-0 text-base font-semibold text-slate-900">{item.title}</h3>
@@ -160,7 +170,7 @@ export function PatternLibraryModal({ onClose, onInsert, onApiError }: Props) {
                   </article>)}
                 </div>}
           </div>
-        </div>
+        </div>}
       </div>
     </div>
   );

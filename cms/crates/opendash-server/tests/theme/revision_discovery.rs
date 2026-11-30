@@ -272,6 +272,10 @@ async fn native_v3_revision_projection_and_activation_guards_survive_restart() {
         "only the embedded Starter and two installed v3 revisions can exist"
     );
     let keys = [
+        "name",
+        "description",
+        "screenshot_url",
+        "created_at",
         "revision_id",
         "theme_id",
         "version",
@@ -281,6 +285,12 @@ async fn native_v3_revision_projection_and_activation_guards_survive_restart() {
         "source_kind",
     ];
     for rev in rows {
+        assert!(rev["name"].is_string());
+        assert!(rev["created_at"].is_string());
+        assert!(rev["description"].is_null() || rev["description"].is_string());
+        if let Some(url) = rev["screenshot_url"].as_str() {
+            assert!(url.starts_with("/theme/") && !url.starts_with("//"));
+        }
         let mut actual = rev
             .as_object()
             .unwrap()

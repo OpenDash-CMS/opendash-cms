@@ -9,7 +9,7 @@ const A_TRIG = "data-od-popup-trigger";
 const A_BACK = "data-od-popup-backdrop-close";
 const A_EXP = "aria-expanded";
 
-export function initPopups() {
+export function initPopups(signal) {
   const popups = qsa(document, P_SEL);
   if (!popups.length) return;
 
@@ -67,7 +67,7 @@ export function initPopups() {
         e.preventDefault();
         closePopup(dlg);
       }
-    });
+    }, { signal });
     dlg.addEventListener("close", () => {
       delete dlg.dataset.closing;
       qsa(dlg, "video, audio").forEach((m) => m.pause?.());
@@ -75,17 +75,17 @@ export function initPopups() {
       dlg.__odTrigger = null;
       setExp(trig, false);
       focusNoScroll(trig);
-    });
+    }, { signal });
     dlg.addEventListener("pointerdown", (e) => {
       downOut = ga(dlg, A_BACK) === "true" && outsideRect(surfRect(), e.clientX, e.clientY);
-    });
+    }, { signal });
     dlg.addEventListener("pointerup", (e) => {
       if (!downOut) return;
       downOut = false;
       if (ga(dlg, A_BACK) === "true" && outsideRect(surfRect(), e.clientX, e.clientY)) {
         closePopup(dlg);
       }
-    });
+    }, { signal });
   });
 
   qsa(document, `[${A_TRIG}], a[href]`).forEach((el) => {
@@ -124,7 +124,7 @@ export function initPopups() {
     }
     const host = cl(link, P_SEL);
     if (isOpen(host)) closePopup(host);
-  });
+  }, { signal });
 
   const onHash = () => {
     const h = window.location.hash;
@@ -133,5 +133,5 @@ export function initPopups() {
     if (dlg && ga(dlg, "data-od-popup-hash") === "true") openPopup(dlg, null);
   };
   onHash();
-  window.addEventListener("hashchange", onHash);
+  window.addEventListener("hashchange", onHash, { signal });
 }

@@ -22545,3 +22545,165 @@ msgstr "Thay thế các lựa chọn phân loại đã thêm? Những term khôn
 #: admin/src/features/media/MediaPicker.tsx
 msgid "Sort media"
 msgstr "Sắp xếp media"
+
+msgid "Action"
+msgstr "Thao tác"
+
+msgid "Activate after installation"
+msgstr "Kích hoạt sau khi cài"
+
+msgid "Activate installed theme"
+msgstr "Kích hoạt giao diện đã cài"
+
+msgid "Browse links"
+msgstr "Duyệt liên kết"
+
+msgid "Changes to a synced pattern appear everywhere it is used."
+msgstr "Thay đổi mẫu đồng bộ sẽ được áp dụng tại mọi nơi sử dụng mẫu."
+
+msgid "Could not activate the installed theme."
+msgstr "Không thể kích hoạt giao diện đã cài."
+
+msgid "Could not load content. Try another search."
+msgstr "Không thể tải nội dung. Hãy thử tìm kiếm khác."
+
+msgid "Could not load synced patterns."
+msgstr "Không thể tải mẫu đồng bộ."
+
+msgid "Could not resolve this link. Try again."
+msgstr "Không thể tìm nội dung của liên kết này. Hãy thử lại."
+
+msgid "Could not search content."
+msgstr "Không thể tìm kiếm nội dung."
+
+msgid "Create & open in Studio"
+msgstr "Tạo và mở trong Studio"
+
+msgid "Create the menu before saving its locations."
+msgstr "Hãy tạo menu trước khi lưu vị trí hiển thị."
+
+msgid "Custom px"
+msgstr "Số px tùy chỉnh"
+
+msgid "Depends on: {{items}}"
+msgstr "Phụ thuộc: {{items}}"
+
+msgid "Details"
+msgstr "Chi tiết"
+
+msgid "Fit to width"
+msgstr "Vừa chiều rộng"
+
+msgid "From the active theme"
+msgstr "Từ giao diện đang dùng"
+
+msgid "Insert synced pattern"
+msgstr "Chèn mẫu đồng bộ"
+
+msgid "Install & activate theme"
+msgstr "Cài và kích hoạt giao diện"
+
+msgid "Installed {{theme}} {{version}}."
+msgstr "Đã cài {{theme}} {{version}}."
+
+msgid "Installed: {{date}}"
+msgstr "Ngày cài: {{date}}"
+
+msgid "Item"
+msgstr "Mục"
+
+msgid "Menu changes could not be saved. Other changes are retained."
+msgstr "Không thể lưu thay đổi menu. Những thay đổi khác được giữ lại."
+
+msgid "Menu structure"
+msgstr "Cấu trúc menu"
+
+msgid "Missing dependency"
+msgstr "Thiếu thành phần phụ thuộc"
+
+msgid "No customized layouts. The website uses its theme defaults."
+msgstr "Chưa có bố cục tùy chỉnh. Website đang dùng bố cục mặc định của giao diện."
+
+msgid "No editable content was found for this link."
+msgstr "Không tìm thấy nội dung có thể sửa cho liên kết này."
+
+msgid "No synced patterns yet."
+msgstr "Chưa có mẫu đồng bộ."
+
+msgid "Original theme: {{theme}}"
+msgstr "Giao diện gốc: {{theme}}"
+
+msgid "Pattern sources"
+msgstr "Nguồn mẫu"
+
+msgid "Presets"
+msgstr "Mức có sẵn"
+
+msgid "Preview of {{theme}}"
+msgstr "Xem trước {{theme}}"
+
+msgid "Reset site template “{{value1}}” to the next theme/core source? The customized layout will be removed and cannot be recovered."
+msgstr "Đặt lại mẫu “{{value1}}” về thiết kế giao diện/mặc định? Bố cục tùy chỉnh sẽ bị xóa và không thể khôi phục."
+
+msgid "Resize Studio sidebar"
+msgstr "Đổi chiều rộng bảng điều khiển Studio"
+
+msgid "Revert to default cards and discard the customized card layout?"
+msgstr "Trở về thẻ mặc định và bỏ bố cục thẻ đã tùy chỉnh?"
+
+msgid "Search entries…"
+msgstr "Tìm bài viết…"
+
+msgid "Search menu content"
+msgstr "Tìm nội dung cho menu"
+
+msgid "Search pages, posts and custom content…"
+msgstr "Tìm trang, bài viết và nội dung tùy chỉnh…"
+
+msgid "Search preview entries"
+msgstr "Tìm bài để xem trước"
+
+msgid "Search published content"
+msgstr "Tìm nội dung đã xuất bản"
+
+msgid "Search published content…"
+msgstr "Tìm nội dung đã xuất bản…"
+
+msgid "Search template library"
+msgstr "Tìm trong thư viện mẫu"
+
+msgid "Search templates and patterns…"
+msgstr "Tìm mẫu giao diện và mẫu khối…"
+
+msgid "Select content…"
+msgstr "Chọn nội dung…"
+
+msgid "Synced patterns can be inserted into content entries."
+msgstr "Có thể chèn mẫu đồng bộ vào bài viết."
+
+msgid "Theme installed and activated."
+msgstr "Đã cài và kích hoạt giao diện."
+
+msgid "Theme installed, but activation failed. The installed version is retained; retry activation or choose it from Installed themes."
+msgstr "Đã cài giao diện nhưng chưa kích hoạt được. Phiên bản đã cài vẫn được giữ; hãy thử kích hoạt lại hoặc chọn trong Giao diện đã cài."
+
+msgid "Theme patterns"
+msgstr "Mẫu từ giao diện"
+
+msgid "This link is outside the website."
+msgstr "Liên kết này nằm ngoài website."
+
+msgid "This theme does not provide templates for this library. Your saved patterns are preserved."
+msgstr "Giao diện này không cung cấp mẫu cho thư viện. Các mẫu đã lưu của bạn vẫn được giữ lại."
+
+msgid "Upload a theme ZIP package. Your website content and saved options are preserved."
+msgstr "Tải lên gói giao diện ZIP. Nội dung website và các tùy chọn đã lưu vẫn được giữ nguyên."
+
+msgid "Your customized layouts replace the theme defaults. Reset a layout to return to the theme design without changing other layouts."
+msgstr "Bố cục tùy chỉnh thay thế bố cục mặc định của giao diện. Đặt lại một bố cục để trở về thiết kế giao diện mà không đổi các bố cục khác."
+
+msgid "This preview uses the original layout from the active theme."
+msgstr "Bản xem trước này sử dụng bố cục gốc của giao diện đang dùng."
+
+msgid "Theme layout"
+msgstr "Bố cục giao diện"

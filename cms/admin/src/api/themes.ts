@@ -1,9 +1,13 @@
 import { __, _x } from '../i18n/index.tsx';
 import type { FieldSpec } from '../fields/types.ts';
 import type { PluginRunResult } from '../types.ts';
-import { requestJson } from './client.ts';
+import { requestJson, type TemplateDiagnostic } from './client.ts';
 
 export interface ThemeRevisionSummary {
+  name: string;
+  description: string | null;
+  screenshot_url: string | null;
+  created_at: string | null;
   revision_id: string;
   theme_id: string;
   version: string;
@@ -11,7 +15,7 @@ export interface ThemeRevisionSummary {
   source_format: 'v1';
   source_kind?: 'zip' | 'folder';
   display_version?: string;
-  load_error?: string | null;
+  load_error?: TemplateDiagnostic | null;
 }
 
 export interface ThemeOptionCompatWarning {
@@ -93,13 +97,14 @@ export function deleteTheme(
 }
 
 export function deleteThemeRevision(
+  themeId: string,
   revisionId: string,
   version: number,
   csrfToken: string,
   deleteFiles = false,
-): Promise<ThemeDeleteResult> {
+): Promise<ThemesSummary> {
   const qs = deleteFiles ? '?delete_files=true' : '';
-  return requestJson(`/api/admin/themes/revisions/${encodeURIComponent(revisionId)}${qs}`, {
+  return requestJson(`/api/admin/themes/${encodeURIComponent(themeId)}/revisions/${encodeURIComponent(revisionId)}${qs}`, {
     method: 'DELETE',
     csrfToken,
     ifMatchVersion: version,

@@ -25,6 +25,10 @@ pub const STARTER_THEME_VERSION: &str = "1.0.0";
 pub fn builtin_starter_theme_files() -> BTreeMap<String, Vec<u8>> {
     BTreeMap::from([
         (
+            "assets/screenshot.png".to_owned(),
+            include_bytes!("opendash-starter/assets/screenshot.png").to_vec(),
+        ),
+        (
             "404.html".to_owned(),
             include_bytes!("opendash-starter/404.html").to_vec(),
         ),

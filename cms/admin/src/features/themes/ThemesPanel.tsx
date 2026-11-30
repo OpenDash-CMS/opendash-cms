@@ -1,3 +1,4 @@
+import { ThemeImportDryRunPreview } from './ThemeImportDryRunPreview.tsx';
 import { __, _x, useI18n } from '../../i18n/index.tsx';
 import React, { useEffect, useRef, useState } from 'react';
 import { ApiClientError } from '../../api/client.ts';
@@ -49,6 +50,7 @@ export const ThemesPanel: React.FC<Props> = ({
 }) => {
   const { __, _x } = useI18n();
   const [data, setData] = useState<ThemesSummary | null>(null);
+  const [installAndActivate, setInstallAndActivate] = useState(true);
   const [busy, setBusy] = useState(false);
   // The chosen revision is an explicit Admin draft, not the active selection.
   // Keep it untouched on stale 412 and permission failures.
@@ -172,14 +174,27 @@ export const ThemesPanel: React.FC<Props> = ({
     setBusy(true);
     setError('');
     setNotice('');
+    let activationFailed = false;
     try {
       const item = await installTheme(file, csrfToken);
       if (isV1ThemeInstall(item)) {
         setSelectedRevisionId(item.revision_id);
-        setNotice(__("Installed {{value1}} v{{value2}} (revision {{value3}}…). Not activated.", { value1: item.theme_id, value2: item.version, value3: item.revision_id.slice(0, 16) }));
+        setNotice(__("Installed {{theme}} {{version}}.", { theme: item.theme_id, version: item.version }));
+        if (installAndActivate) {
+          try {
+            const latest = await getThemes();
+            const selection = await activateThemeRevision(item.revision_id, latest.selection.version, csrfToken);
+            setOptionWarnings(selection.option_warnings ?? []); setSelectedRevisionId(null);
+            setNotice(__('Theme installed and activated.')); onActivated();
+          } catch (cause) {
+            activationFailed = true;
+            onErrorRef.current(cause, __('Could not activate the installed theme.'));
+          }
+        }
       }
       onInstalled();
       await refresh();
+      if (activationFailed) setError(__('Theme installed, but activation failed. The installed version is retained; retry activation or choose it from Installed themes.'));
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : __("Could not install the theme."));
       onErrorRef.current(cause, __("Could not install the theme."));
@@ -265,13 +280,14 @@ export const ThemesPanel: React.FC<Props> = ({
         <div className="max-w-2xl space-y-3 rounded-xl border border-dashed border-zinc-300 bg-zinc-50/70 p-4 transition-colors hover:border-od-accent/60 hover:bg-od-accent-soft/25">
           <div>
             <span className="block text-sm font-semibold text-zinc-900">{__("Install theme from ZIP")}</span>
-            <span className="mt-0.5 block text-xs text-zinc-600">{__("Theme v1 (manifest_version=1, theme.json, templates, parts and declared assets).")}</span>
+            <span className="mt-0.5 block text-xs text-zinc-600">{__("Upload a theme ZIP package. Your website content and saved options are preserved.")}</span>
           </div>
+          <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={installAndActivate} onChange={event => setInstallAndActivate(event.target.checked)} disabled={busy} />{__('Activate after installation')}</label>
           <UploadFileButton
             testId="themes-upload"
             accept=".zip,application/zip"
             disabled={!csrfToken || busy}
-            buttonLabel={__("Choose theme ZIP")}
+            buttonLabel={installAndActivate ? __("Install & activate theme") : __("Choose theme ZIP")}
             ariaLabel={__("Install theme from ZIP")}
             showFileName={false}
             onChange={upload}
@@ -286,6 +302,7 @@ export const ThemesPanel: React.FC<Props> = ({
         </AdminAlert>
       )}
       {error && <AdminAlert tone="error">{error}</AdminAlert>}
+      {mode === 'install' && selectedRevisionId && data?.revisions.some(rev => rev.revision_id === selectedRevisionId) && <AdminButton disabled={busy || loading} onClick={() => void activateRevision()}>{__('Activate installed theme')}</AdminButton>}
       {mode === 'list' && <>
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-200 pb-2.5">
         <h3 className="text-base font-semibold text-zinc-900">{__("Installed ({{count}} v1 revisions)", { count: v1Revisions.length })}</h3>
@@ -317,17 +334,20 @@ export const ThemesPanel: React.FC<Props> = ({
                             ? 'border-od-accent bg-od-accent-soft/20'
                             : 'border-zinc-200 bg-white'
                       }`}>
+                      {revision.screenshot_url?.startsWith('/theme/') && <img src={revision.screenshot_url} alt={__('Preview of {{theme}}', { theme: revision.name || revision.theme_id })} loading="lazy" className="aspect-video w-full rounded-lg bg-zinc-100 object-cover" />}
                       <div className="flex items-start justify-between gap-2">
-                        <div className="break-all font-semibold text-zinc-950">{revision.theme_id}</div>
+                        <div className="break-all font-semibold text-zinc-950">{revision.name || revision.theme_id}</div>
                         <div className="flex items-center gap-1.5">
                           {revision.source_kind === 'folder' && <AdminBadge tone="neutral">{__("Folder")}</AdminBadge>}
                           {isActive && <AdminBadge tone="success">{_x("Active", "feature.themes")}</AdminBadge>}
                         </div>
                       </div>
                       <p className="break-all font-mono text-xs text-zinc-500">
-                        {__("Version {{version}} · SHA {{sha}}…", { version: revision.display_version ?? revision.version, sha: revision.revision_digest.slice(0, 12) })}
+                        {__("Version {{version}}", { version: revision.display_version ?? revision.version })}
                       </p>
-                      {revision.load_error && <AdminAlert tone="error">{revision.load_error}</AdminAlert>}
+                      {revision.description && <p className="text-sm text-zinc-600">{revision.description}</p>}
+                      {revision.created_at && <p className="text-xs text-zinc-500">{__('Installed: {{date}}', { date: new Date(revision.created_at.replace(' ', 'T') + (revision.created_at.endsWith('Z') ? '' : 'Z')).toLocaleDateString() })}</p>}
+                      {revision.load_error && <AdminAlert tone="error">{revision.load_error.message}</AdminAlert>}
                       {!isActive && !revision.load_error && (
                         <label className="inline-flex cursor-pointer items-center gap-2 text-sm text-zinc-700">
                           <input type="radio" name="selected-theme-revision" value={revision.revision_id}
@@ -423,7 +443,8 @@ export const ThemesPanel: React.FC<Props> = ({
               </div>
               {importPlan && (
                 <div className="space-y-2 rounded-lg border border-zinc-200 bg-white p-3 text-xs text-zinc-700">
-                  <p>{__("Plan digest:")}{' '}<code className="rounded bg-zinc-100 px-1 py-0.5 font-mono">{importPlan.plan_digest.slice(0, 12)}</code> · {importPlan.items.length}{' '}{__("items")}</p>
+                  <p>{importPlan.items.length}{' '}{__("items")}</p>
+                  <ThemeImportDryRunPreview plan={importPlan} />
                   {importPlan.unselected_dependencies.length > 0 && (
                     <p className="text-amber-800">{__("Missing dependency groups:")}{' '}{importPlan.unselected_dependencies.map(d => `${d.required_group}:${d.object_key}`).join(', ')}</p>
                   )}

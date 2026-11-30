@@ -1,5 +1,6 @@
+import { StudioThemeColors } from '../../studio/StudioThemeColors.tsx';
 import { useI18n } from '../../i18n/index.tsx';
-import { useEffect, useId, useState } from 'react';
+import { useContext, useEffect, useId, useState } from 'react';
 import { mediaThumbnailUrl } from '../../api/media.ts';
 import type { MediaFieldKind } from '../../fields/types.ts';
 import { RESET_BTN_CLASS } from './shared.tsx';
@@ -14,14 +15,16 @@ export function ColorSwatchControl({
   onChange: (next: string) => void;
 }) {
   const { __, _x } = useI18n();
+  const themeColors = useContext(StudioThemeColors);
   const HEX_SWATCHES = [
+    ...themeColors,
     { value: 'transparent', title: __("Transparent (transparent)") },
     { value: '#0f172a', title: __("Dark gray (#0f172a)") },
     { value: '#ffffff', title: __("White (#ffffff)") },
     { value: '#f8fafc', title: __("Light gray (#f8fafc)") },
     { value: '#0284c7', title: __("Primary blue (#0284c7)") },
     { value: '#e11d48', title: __("Accent red (#e11d48)") },
-  ];
+  ].filter((swatch, index, all) => all.findIndex(item => item.value.toLowerCase() === swatch.value.toLowerCase()) === index);
 
   const TOKEN_SWATCHES = [
     { value: 'var(--od-token-primary)', label: _x("Primary", "builder.studio_field_controls") },
@@ -31,6 +34,9 @@ export function ColorSwatchControl({
   ];
   const autoId = useId();
   const inputId = id ?? autoId;
+  const [typedColor, setTypedColor] = useState(value);
+  const [invalidColor, setInvalidColor] = useState(false);
+  useEffect(() => { setTypedColor(value); setInvalidColor(false); }, [value]);
   const hexValue = /^#[0-9a-fA-F]{6}$/.test(value) ? value : '#0284c7';
   const [showTokens, setShowTokens] = useState(value.startsWith('var(--od-token-'));
 
@@ -92,10 +98,15 @@ export function ColorSwatchControl({
       <input
         id={inputId}
         type="text"
-        value={value}
+        value={typedColor}
         disabled={disabled}
+        aria-invalid={invalidColor}
         placeholder={__("#hex or var(--od-token-...)")}
-        onChange={e => onChange(e.target.value)}
+        onChange={e => {
+          const next = e.target.value; setTypedColor(next);
+          const valid = /^(?:|transparent|#[0-9a-f]{3}|#[0-9a-f]{6}|#[0-9a-f]{8}|var\(--od-token-[a-z0-9-]+\))$/i.test(next);
+          setInvalidColor(!valid); if (valid) onChange(next);
+        }}
         className="h-8 w-full min-w-0 rounded-md border border-zinc-300 bg-white px-2.5 font-mono text-xs text-zinc-800 focus-visible:outline-2 focus-visible:outline-sky-600"
       />
 

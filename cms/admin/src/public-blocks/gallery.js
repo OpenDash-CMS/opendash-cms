@@ -1,6 +1,6 @@
 import { closeDlg, focusNoScroll, ga, MEDIA_RE, outsideRect, qs, qsa, showModalDlg } from "./dom.js";
 
-export function initGalleries() {
+export function initGalleries(signal) {
   qsa(document, ".od-gallery").forEach((gallery) => {
     const dlg = qs(gallery, "dialog.od-lightbox-dialog");
     const trigs = qsa(gallery, "[data-od-lb-trigger]");
@@ -32,32 +32,32 @@ export function initGalleries() {
         lastTrig = t;
         showAt(i);
         showModalDlg(dlg);
-      })
+      }, { signal })
     );
 
-    qs(dlg, "[data-od-lb-prev]")?.addEventListener("click", () => showAt(idx - 1));
-    qs(dlg, "[data-od-lb-next]")?.addEventListener("click", () => showAt(idx + 1));
-    qs(dlg, "[data-od-lb-close]")?.addEventListener("click", () => closeDlg(dlg));
+    qs(dlg, "[data-od-lb-prev]")?.addEventListener("click", () => showAt(idx - 1), { signal });
+    qs(dlg, "[data-od-lb-next]")?.addEventListener("click", () => showAt(idx + 1), { signal });
+    qs(dlg, "[data-od-lb-close]")?.addEventListener("click", () => closeDlg(dlg), { signal });
 
     dlg.addEventListener("keydown", (e) => {
       if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
         e.preventDefault();
         showAt(idx + (e.key === "ArrowRight" ? 1 : -1));
       }
-    });
+    }, { signal });
 
     const boxRect = () => (qs(dlg, ".od-lightbox-content") || img || dlg).getBoundingClientRect();
     dlg.addEventListener("pointerdown", (e) => {
       downOut = e.target === dlg && outsideRect(boxRect(), e.clientX, e.clientY);
-    });
+    }, { signal });
     dlg.addEventListener("pointerup", (e) => {
       if (!downOut) return;
       downOut = false;
       if (e.target === dlg && outsideRect(boxRect(), e.clientX, e.clientY)) closeDlg(dlg);
-    });
+    }, { signal });
     dlg.addEventListener("close", () => {
       focusNoScroll(lastTrig);
       lastTrig = null;
-    });
+    }, { signal });
   });
 }

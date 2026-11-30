@@ -10,3 +10,11 @@ mod list;
 pub use list::*;
 mod delete;
 pub use delete::*;
+
+// Serializes revision publication with ref-counted file cleanup within this process.
+pub(super) async fn revision_files_guard() -> tokio::sync::MutexGuard<'static, ()> {
+    static GATE: std::sync::OnceLock<tokio::sync::Mutex<()>> = std::sync::OnceLock::new();
+    GATE.get_or_init(|| tokio::sync::Mutex::new(()))
+        .lock()
+        .await
+}

@@ -47,6 +47,7 @@ pub async fn stage_and_commit_revision(
     provenance_json: &str,
     files: &BTreeMap<String, Vec<u8>>,
 ) -> ApiResult<RevisionInstallOutcome> {
+    let _files_guard = super::revision_files_guard().await;
     // A direct storage caller cannot bypass the ZIP manifest allowlist,
     // C-SEC composition or declared asset checks before writing to disk.
     let validated = crate::theme::validate_theme_files(files.clone())

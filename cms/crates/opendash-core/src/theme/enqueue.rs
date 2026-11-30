@@ -63,7 +63,7 @@ impl ThemeManifest {
                 .map_err(|_| "Invalid theme text_domain")?;
         }
         if let Some(desc) = self.description.as_deref()
-            && (desc.len() > 4096 || desc.chars().any(char::is_control))
+            && (desc.chars().count() > 320 || desc.chars().any(char::is_control))
         {
             return Err("Invalid theme description");
         }
@@ -90,7 +90,12 @@ impl ThemeManifest {
             return Err("Invalid theme tags");
         }
         if let Some(screenshot) = self.screenshot.as_deref()
-            && !valid_theme_asset_path(screenshot)
+            && (!valid_theme_asset_path(screenshot)
+                || !self.assets.iter().any(|asset| asset == screenshot)
+                || !matches!(
+                    screenshot.rsplit_once('.').map(|(_, ext)| ext),
+                    Some("png" | "jpg" | "jpeg" | "webp")
+                ))
         {
             return Err("Invalid theme screenshot asset path");
         }

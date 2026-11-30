@@ -27,6 +27,9 @@ export const StudioSamplePickerBar: React.FC<StudioSamplePickerBarProps> = ({
   onChangePreviewTerm,
   disabled = false,
 }) => {
+  const [search, setSearch] = useState('');
+  const [query, setQuery] = useState('');
+  useEffect(() => { const timer = window.setTimeout(() => setQuery(search.trim()), 250); return () => window.clearTimeout(timer); }, [search]);
   const [entries, setEntries] = useState<EntryTableRow[]>([]);
   const [terms, setTerms] = useState<TaxonomyTerm[]>([]);
   const [loadingSamples, setLoadingSamples] = useState(false);
@@ -57,7 +60,7 @@ export const StudioSamplePickerBar: React.FC<StudioSamplePickerBarProps> = ({
       void queryContentEntryTable(
         resolvedEntryTypeKey,
         {
-          status: 'all',
+          status: 'all', q: query || undefined,
           locale: previewLocale || undefined,
           limit: 50,
           sort: 'updated_at',
@@ -101,7 +104,7 @@ export const StudioSamplePickerBar: React.FC<StudioSamplePickerBarProps> = ({
     isTaxonomyTarget,
     resolvedEntryTypeKey,
     resolvedTaxonomyKey,
-    previewLocale,
+    previewLocale, query,
   ]);
 
   if (!target || (!isEntryTarget && !isTaxonomyTarget)) return null;
@@ -111,6 +114,7 @@ export const StudioSamplePickerBar: React.FC<StudioSamplePickerBarProps> = ({
       className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-200 bg-zinc-50 px-4 py-2 text-xs"
       data-testid="studio-sample-picker-bar"
     >
+      {isEntryTarget && <input type="search" value={search} onChange={event => setSearch(event.target.value)} aria-label={__("Search preview entries")} placeholder={__("Search entries…")} className="rounded border border-zinc-300 px-2 py-1" disabled={disabled} />}
       <div className="flex min-w-0 items-center gap-2">
         <span className="shrink-0 text-[11px] font-semibold uppercase tracking-wide text-zinc-600">
           {isEntryTarget ? __("Preview entry") : __("Preview term")}

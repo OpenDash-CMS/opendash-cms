@@ -59,15 +59,16 @@ pub async fn theme_revision_delete(
     >,
     Extension(themes_root): Extension<ThemeStoreRoot>,
     headers: HeaderMap,
-    Path(revision_id): Path<String>,
+    Path((theme_id, revision_id)): Path<(String, String)>,
     Query(query): Query<DeleteThemeQuery>,
 ) -> ApiResult<Response> {
     require_admin_with_csrf(&headers, &db).await?;
     let expected_version = parse_version(&headers)?;
-    let res = theme::delete_theme_revision(
+    theme::delete_theme_revision(
         &db,
         &themes_root.0,
         &coordinator.paths().secrets_dir(),
+        Some(&theme_id),
         &revision_id,
         expected_version,
         query.delete_files,
@@ -78,5 +79,10 @@ pub async fn theme_revision_delete(
     let _ = crate::l10n::CatalogRegistry::global()
         .reload_site_with_active_packages(&db, coordinator.paths())
         .await;
-    Ok(Json(res).into_response())
+    let list = theme::list_with_folders(&db, Some(&themes_root.0)).await?;
+    Ok((
+        [(header::ETAG, format!("\"v{}\"", list.version))],
+        Json(list),
+    )
+        .into_response())
 }

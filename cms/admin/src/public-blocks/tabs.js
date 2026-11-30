@@ -51,13 +51,13 @@ function revealAncestors(target) {
   }
 }
 
-export function initTabs() {
+export function initTabs(signal) {
   document.addEventListener("click", (e) => {
     const btn = cl(e.target, TAB_SEL);
     const root = btn && cl(btn, D_ROOT);
     const idx = root && ga(btn, A_TAB_IDX);
     if (idx !== null && idx !== undefined) activateTab(root, idx, true);
-  });
+  }, { signal });
 
   document.addEventListener("keydown", (e) => {
     const btn = cl(e.target, TAB_SEL);
@@ -87,9 +87,9 @@ export function initTabs() {
       const idx = ga(tabs[next], A_TAB_IDX);
       if (idx !== null) activateTab(root, idx, true);
     }
-  });
+  }, { signal });
 
-  document.addEventListener("beforematch", (e) => e.target && revealAncestors(e.target), true);
+  document.addEventListener("beforematch", (e) => e.target && revealAncestors(e.target), { capture: true, signal });
 
   const onHash = () => {
     const h = window.location.hash;
@@ -99,5 +99,5 @@ export function initTabs() {
     }
   };
   onHash();
-  window.addEventListener("hashchange", onHash);
+  window.addEventListener("hashchange", onHash, { signal });
 }

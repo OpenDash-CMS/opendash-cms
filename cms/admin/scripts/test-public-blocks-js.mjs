@@ -12,6 +12,12 @@ const adminDir = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const repoRoot = resolve(adminDir, '../..');
 const sourcePath = join(repoRoot, 'cms/crates/opendash-server/src/builtin_themes/opendash-blocks.js');
 
+function registerListener(map, type, fn, options) {
+  if (!map.has(type)) map.set(type, []);
+  map.get(type).push(fn);
+  options?.signal?.addEventListener('abort', () => map.set(type, (map.get(type) || []).filter(listener => listener !== fn)), { once: true });
+}
+
 class MockEl {
   constructor(tag, attrs = {}, parent = null) {
     this.tagName = tag.toUpperCase();
@@ -62,7 +68,7 @@ class MockEl {
   setAttribute(k, v) { this.attributes.set(k, String(v)); if (k === 'id') this.id = String(v); if (k === 'open') this.open = true; if (k === 'class') this.classList.set = new Set(String(v).split(/\s+/).filter(Boolean)); }
   removeAttribute(k) { this.attributes.delete(k); if (k === 'open') this.open = false; }
   hasAttribute(k) { return this.attributes.has(k); }
-  addEventListener(type, fn) { if (!this.listeners.has(type)) this.listeners.set(type, []); this.listeners.get(type).push(fn); }
+  addEventListener(type, fn, options) { registerListener(this.listeners, type, fn, options); }
   dispatchEvent(ev) {
     ev.target = ev.target || this;
     if (ev.cancelable === undefined) ev.cancelable = true;
@@ -158,7 +164,7 @@ function createEnv({ allowDiscrete = true, overlay = true, reduced = false, hash
     },
     querySelectorAll: (sel) => root.querySelectorAll(sel),
     querySelector: (sel) => root.querySelector(sel),
-    addEventListener: (t, fn) => { if (!docListeners.has(t)) docListeners.set(t, []); docListeners.get(t).push(fn); },
+    addEventListener: (t, fn, options) => registerListener(docListeners, t, fn, options),
     dispatchEvent: (ev) => {
       for (const fn of docListeners.get(ev.type) || []) fn(ev);
     },
@@ -189,13 +195,14 @@ function createEnv({ allowDiscrete = true, overlay = true, reduced = false, hash
     },
     matchMedia: () => ({ matches: reduced }),
     getComputedStyle: () => ({ direction: 'ltr' }),
-    addEventListener: (t, fn) => { if (!winListeners.has(t)) winListeners.set(t, []); winListeners.get(t).push(fn); },
+    addEventListener: (t, fn, options) => registerListener(winListeners, t, fn, options),
     setTimeout,
     clearTimeout,
     setInterval,
     clearInterval,
     URL,
     Promise,
+    AbortController,
   };
   win.document = doc;
   win.window = win;
@@ -223,6 +230,7 @@ function createEnv({ allowDiscrete = true, overlay = true, reduced = false, hash
     win,
     el,
     makeEvent,
+    listenerCounts: () => [...docListeners.values(), ...winListeners.values()].map(listeners => listeners.length),
     getClipboard: () => clipboardText,
     didExecCopy: () => execCopied,
     emitDocClick: (target, extra) => {
@@ -440,7 +448,15 @@ async function runTests() {
     assert.equal(navDlg.open, false);
   }
 
-  process.stdout.write('PASS test-public-blocks-js: 4/4 suites passed (Tabs, Slider, Lightbox+Share, Popup)\n');
+  {
+    const env = createEnv({});
+    vm.runInNewContext(code, env.win);
+    assert.equal(typeof env.win.__odBlocksInit, 'function');
+    const originalCounts = env.listenerCounts();
+    env.win.__odBlocksInit(); env.win.__odBlocksInit();
+    assert.deepEqual(env.listenerCounts(), originalCounts, 'rebind must replace global listeners rather than accumulate them');
+  }
+  process.stdout.write('PASS test-public-blocks-js: 5/5 suites passed (Tabs, Slider, Lightbox+Share, Popup, Rebind)\n');
 }
 
 await runTests();

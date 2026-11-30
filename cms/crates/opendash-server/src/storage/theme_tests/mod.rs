@@ -115,3 +115,5 @@ async fn insert_override(db: &SqlitePool, target: &TemplateCandidate) -> i64 {
 
 mod suite_01;
 mod suite_02;
+
+mod studio_revision;

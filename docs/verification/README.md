@@ -49,3 +49,5 @@ Không suy ra trạng thái `verified` từ tài liệu chuyển đến hoặc b
 - [Admin UX Gói 1 — Aster checkpoint (2026-11-29)](2026-11-29-admin-ux-safety-bugfixes-aster-checkpoint.md) — Verified main tại PR #639 (`9606d7d9`): Tầng 1 PASS (787 Rust passed, 1 ignored), 7/7 Chrome E2E và drift 0 Blocker/Major.
 
 - [Admin UX Gói 2 — kiểm chứng Feature PR (2026-11-30)](2026-11-30-admin-editor-dashboard-media-ux.md) — S01–S05 và sửa cuối; Verified sau Owner chốt merge PR #640 (`9c59a103`).
+
+- [Gói 3 Studio/Themes/Patterns — checkpoint (2026-11-30)](2026-11-30-studio-themes-patterns-ux-polish-checkpoint.md) — S01–S04 được lưu; đã gỡ blocker, E2E 15/15 và Rust462/1ignored; chờ đóng Verified sau merge.

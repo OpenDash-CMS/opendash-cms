@@ -51,6 +51,7 @@ pub fn read_folder_theme_package(
 
 #[derive(Debug, Clone)]
 pub struct ScannedFolderTheme {
+    pub manifest: Option<ThemeManifest>,
     pub slug: String,
     pub revision_id: String,
     pub theme_id: String,
@@ -81,6 +82,7 @@ pub fn scan_folder_themes(themes_root: &Path) -> Vec<ScannedFolderTheme> {
         match read_folder_theme_package(themes_root, &slug) {
             Ok((pkg, _, content_digest)) => {
                 out.push(ScannedFolderTheme {
+                    manifest: Some(pkg.manifest.clone()),
                     slug: slug.clone(),
                     revision_id,
                     theme_id: pkg.manifest.theme_id,
@@ -91,6 +93,7 @@ pub fn scan_folder_themes(themes_root: &Path) -> Vec<ScannedFolderTheme> {
             }
             Err(ApiError(_, msg)) => {
                 out.push(ScannedFolderTheme {
+                    manifest: None,
                     slug: slug.clone(),
                     revision_id,
                     theme_id: slug.clone(),

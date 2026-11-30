@@ -103,7 +103,7 @@ export function SpacingBoxControl({
           {matched === null && <option value="">{currentPx}px</option>}
           {twSteps.map(step => (
             <option key={step} value={String(step)}>
-              {step} ({step * 4}px)
+              {({ 0: __('None'), 1: 'XS', 2: 'S', 4: 'M', 6: 'L', 8: 'XL' } as Record<number, string>)[step] ?? `${step * 4}px`}
             </option>
           ))}
         </select>
@@ -176,7 +176,7 @@ export function SpacingBoxControl({
                   className={'rounded px-1.5 py-0.5 text-[10px] font-semibold transition-colors ' +
                     (unitMode === u ? 'bg-sky-600 text-white' : 'text-zinc-600 hover:text-zinc-900')}
                 >
-                  {u === 'tw' ? 'TW' : 'px'}
+                  {u === 'tw' ? __('Presets') : __('Custom px')}
                 </button>
               ))}
             </div>
@@ -228,7 +228,7 @@ export function SpacingBoxControl({
       )}
 
       {mode === 'sides' && (
-        <div className="grid grid-cols-4 gap-1.5">
+        <div className="grid grid-cols-2 gap-1.5">
           {([
             { key: 'top', label: __("Top"), val: curT, apply: (v: number) => emitBox(v, curR, curB, curL) },
             { key: 'right', label: __("Right"), val: curR, apply: (v: number) => emitBox(curT, v, curB, curL) },

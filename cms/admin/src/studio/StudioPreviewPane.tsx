@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { useState } from 'react';
+import { locate, nodeTitle } from '../builder/document.ts';
 import type { TemplatePreviewEntry, TemplatePreviewTerm } from '../api/builder.ts';
 import type { StudioTargetItem } from '../api/studio.ts';
 import { BuilderPreviewFrame } from '../builder/BuilderPreviewFrame.tsx';
@@ -38,6 +39,7 @@ export const StudioMobileViewTabs: React.FC<{
 );
 
 export interface StudioPreviewPaneProps {
+  onNavigateHref: (href: string) => void;
   active: boolean;
   mobilePane: 'controls' | 'preview';
   viewport: BuilderViewport;
@@ -64,6 +66,7 @@ export interface StudioPreviewPaneProps {
 
 export const StudioPreviewPane: React.FC<StudioPreviewPaneProps> = ({
   active,
+  onNavigateHref,
   mobilePane,
   viewport,
   loading,
@@ -86,11 +89,18 @@ export const StudioPreviewPane: React.FC<StudioPreviewPaneProps> = ({
   onOpenNodeMenu,
   onApiError,
 }) => {
+  const [browseLinks, setBrowseLinks] = useState(false);
+  const [hoverId, setHoverId] = useState<string | null>(null);
+  const hovered = hoverId ? locate(activeDoc, hoverId) : null;
   const PreviewTag: 'main' | 'div' = active ? 'main' : 'div';
   return (
     <PreviewTag
       className={`min-w-0 flex-1 flex-col overflow-hidden md:flex ${mobilePane === 'preview' ? 'flex' : 'hidden'} ${viewport === 'desktop' ? 'bg-white' : 'bg-zinc-200/70'}`}
     >
+      <div className="flex items-center justify-between gap-2 border-b bg-white px-3 py-1 text-xs" data-testid="studio-preview-toolbar">
+        <span>{hovered ? nodeTitle(hovered, []) : __('Preview')}{viewport !== 'desktop' ? ` · ${__('Fit to width')}` : ''}</span>
+        <label className="flex items-center gap-2"><input type="checkbox" checked={browseLinks} onChange={event => setBrowseLinks(event.target.checked)} />{__('Browse links')}</label>
+      </div>
       {!isMode2 && panel === 'templates' && selectedTarget && (
         <StudioSamplePickerBar
           target={selectedTarget}
@@ -107,9 +117,12 @@ export const StudioPreviewPane: React.FC<StudioPreviewPaneProps> = ({
           <BuilderPreviewFrame
             html={previewHtml}
             viewport={viewport}
-            interactive={isMode2 || Boolean(panel === 'templates' && selectedTarget && templateEditingEnabled)}
+            interactive={browseLinks || isMode2 || Boolean(panel === 'templates' && selectedTarget && templateEditingEnabled)}
             selectedId={activeSelectedId}
             document={activeDoc}
+            browseLinks={browseLinks}
+            onNavigateHref={onNavigateHref}
+            onHoverNode={setHoverId}
             onSelectNode={onSelectNode}
             onEditNode={onEditNode}
             onOpenNodeMenu={onOpenNodeMenu}

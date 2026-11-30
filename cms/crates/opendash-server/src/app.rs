@@ -488,6 +488,7 @@ pub fn build_router_with_telemetry(
             "/api/admin/themes/active",
             axum::routing::put(theme_activate).layer(DefaultBodyLimit::max(4096)),
         )
+        .route("/api/admin/themes/{theme_id}/revisions/{revision_id}", axum::routing::delete(crate::routes::themes::theme_revision_delete))
         .route("/api/admin/themes/active/layouts", get(crate::routes::themes::active_layouts))
         .route(
             "/api/admin/themes/active/functions/settings",

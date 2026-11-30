@@ -20,7 +20,7 @@ export function studioTargetSourceBadge(
     return { label: __("Page builder override"), tone: 'success' };
   }
   if (item.effective_source.kind === 'active_theme') {
-    return { label: __("C-SEC theme"), tone: 'neutral' };
+    return { label: __("Theme layout"), tone: 'neutral' };
   }
   return { label: __("Core default"), tone: 'warning' };
 }
