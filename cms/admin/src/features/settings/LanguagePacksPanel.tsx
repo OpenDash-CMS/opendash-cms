@@ -1,3 +1,4 @@
+import { LanguageSelector } from './LanguageSelector.tsx';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import {
   deleteLanguagePack,
@@ -30,7 +31,7 @@ function bytesToBase64(bytes: Uint8Array): string {
 }
 
 export function LanguagePacksPanel({ csrfToken, onApiError, onDirtyChange }: Props) {
-  const { __, _x } = useI18n();
+  const { __, _x, refreshBootstrap } = useI18n();
   const [domains, setDomains] = useState<LanguageDomainSummary[]>([]);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -47,6 +48,7 @@ export function LanguagePacksPanel({ csrfToken, onApiError, onDirtyChange }: Pro
       const res = await listLanguagePacks(signal);
       if (signal?.aborted) return;
       setDomains(res.domains);
+      setSelectedTarget(previous => res.domains.some(dom => `${dom.scope}:${dom.domain}` === previous) ? previous : res.domains[0] ? `${res.domains[0].scope}:${res.domains[0].domain}` : '');
     } catch (reason) {
       if (!signal?.aborted) {
         onApiError(reason);
@@ -87,6 +89,7 @@ export function LanguagePacksPanel({ csrfToken, onApiError, onDirtyChange }: Pro
       setNotice(__("Uploaded language pack for {{domain}} ({{locale}}).", { domain: res.domain, locale: res.locale }));
       setLocale('');
       setFile(null);
+      await refreshBootstrap();
       await load();
     } catch (reason) {
       onApiError(reason);
@@ -109,6 +112,7 @@ export function LanguagePacksPanel({ csrfToken, onApiError, onDirtyChange }: Pro
     try {
       await deleteLanguagePack(scope, domain, packLocale, csrfToken);
       setNotice(__("Removed custom language pack for {{domain}} ({{locale}}).", { domain, locale: packLocale }));
+      await refreshBootstrap();
       await load();
     } catch (reason) {
       onApiError(reason);
@@ -132,7 +136,7 @@ export function LanguagePacksPanel({ csrfToken, onApiError, onDirtyChange }: Pro
 
       <form onSubmit={handleUpload} className="grid gap-3 rounded-lg border border-zinc-200 bg-zinc-50 p-4 sm:grid-cols-4 sm:items-end">
         <label className="flex flex-col gap-1 text-sm">
-          {__("Text domain")}
+          {__("Package")}
           <select
             className={FIELD}
             data-testid="l10n-pack-target"
@@ -149,15 +153,7 @@ export function LanguagePacksPanel({ csrfToken, onApiError, onDirtyChange }: Pro
         </label>
         <label className="flex flex-col gap-1 text-sm">
           {__("BCP47 code")}
-          <input
-            className={FIELD}
-            data-testid="l10n-pack-locale"
-            placeholder="fr"
-            disabled={busy}
-            value={locale}
-            onChange={(event) => setLocale(event.target.value)}
-            required
-          />
+          <LanguageSelector testId="l10n-pack-locale" value={locale} disabled={busy} onChange={code => setLocale(code)} />
         </label>
         <div className="flex flex-col gap-1 text-sm">
           <span className="font-medium text-zinc-800">{__("Translation file (.po / .mo)")}</span>
@@ -176,7 +172,7 @@ export function LanguagePacksPanel({ csrfToken, onApiError, onDirtyChange }: Pro
           <AdminButton
             type="submit"
             variant="primary"
-            disabled={busy || !csrfToken || !file || !locale.trim()}
+            disabled={busy || loading || !selectedTarget || !csrfToken || !file || !locale.trim()}
             data-testid="l10n-pack-upload-submit"
           >
             {__("Upload pack")}

@@ -1,3 +1,5 @@
+import { PermalinkDraftPreview } from './PermalinkDraftPreview.tsx';
+import { PermalinkBaseChoice } from './PermalinkBaseChoice.tsx';
 import { useAdminConfirm } from '../../components/AdminConfirmProvider.tsx';
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { useI18n, __, _x } from '../../i18n/index.tsx';
@@ -204,7 +206,7 @@ export function PermalinkSettingsPage({ user, siteInstanceId, csrfToken, onApiEr
   }, [load]);
 
   function updateDraft(next: PermalinkSettingsDraft) {
-    if (!saved || !key || loadInFlightRef.current) return;
+    if (!saved || !key || saving || loadInFlightRef.current) return;
     setDraft(next);
     setError(null);
     setConflicts([]);
@@ -280,8 +282,8 @@ export function PermalinkSettingsPage({ user, siteInstanceId, csrfToken, onApiEr
       }
       setStale(false);
       setNotice(__("Permalinks saved. Public URLs have been updated together on the server."));
-      // Refresh URL examples only after successful persistence.
-      void load();
+      // The PUT response is authoritative; keep the mounted form and notice.
+      setExamples([]);
     } catch (reason) {
       if (!mounted.current) return;
       if (reason instanceof ApiClientError && reason.status === 412) {
@@ -395,7 +397,7 @@ export function PermalinkSettingsPage({ user, siteInstanceId, csrfToken, onApiEr
           >
             <label htmlFor="permalink-post-preset" className="block text-sm font-medium text-zinc-800">{__("Post URL structure")}</label>
             <select id="permalink-post-preset" className="h-9 w-full max-w-2xl rounded-md border border-zinc-300 bg-white px-2.5 text-sm text-zinc-900"
-              value={preset} disabled={loading} onChange={event => {
+              value={preset} disabled={loading || saving} onChange={event => {
                 if (event.target.value === CUSTOM) {
                   // Selecting Custom keeps the current preset as an editable starting point.
                   setCustomMode(true);
@@ -414,13 +416,13 @@ export function PermalinkSettingsPage({ user, siteInstanceId, csrfToken, onApiEr
               <div className="space-y-2">
                 <label htmlFor="permalink-post-custom" className="block text-xs font-medium text-zinc-700">{__("Custom format")}</label>
                 <input id="permalink-post-custom" className="h-9 w-full max-w-2xl rounded-md border border-zinc-300 bg-white px-3 font-mono text-sm text-zinc-900"
-                  value={draft.post_structure} maxLength={512} disabled={loading}
+                  value={draft.post_structure} maxLength={512} disabled={loading || saving}
                   onChange={event => updateDraft({ ...draft, post_structure: event.target.value })} />
               </div>
             )}
             <div className="flex flex-wrap gap-1.5" aria-label={__("Add a token to the permalink structure")}>
               {TOKENS.map(token => (
-                <AdminButton key={token} variant="secondary" size="sm" disabled={loading}
+                <AdminButton key={token} variant="secondary" size="sm" disabled={loading || saving}
                   onClick={() => {
                     setCustomMode(true);
                     updateDraft({ ...draft, post_structure: withPostToken(draft.post_structure, token) });
@@ -451,25 +453,20 @@ export function PermalinkSettingsPage({ user, siteInstanceId, csrfToken, onApiEr
                     {available?.descriptor.label ?? keyName} <span className="font-normal text-zinc-500">({keyName})</span>
                     {!available && <span className="ml-2 text-xs text-amber-700">{__("Inactive, retaining saved settings")}</span>}
                   </label>
+                  <PermalinkBaseChoice name={`cpt-mode-${keyName}`} value={draft.content_type_bases[keyName]}
+                    present={Object.prototype.hasOwnProperty.call(draft.content_type_bases, keyName)} disabled={!available || loading || saving}
+                    onChange={value => updateBaseChoice('content_type_bases', keyName, value)} />
                   <input id={`permalink-cpt-${keyName}`} className="mt-1.5 h-9 w-full rounded-md border border-zinc-300 bg-white px-2.5 font-mono text-sm text-zinc-900"
-                    aria-label={__("CPT base {{key}}", { key: keyName })} disabled={!available || loading}
+                    aria-label={__("CPT base {{key}}", { key: keyName })} disabled={!available || loading || saving || choice !== 'custom'}
                     value={draft.content_type_bases[keyName] ?? ''}
-                    onChange={event => updateBaseChoice('content_type_bases', keyName, event.target.value || null)}
+                    onChange={event => updateBaseChoice('content_type_bases', keyName, event.target.value)}
                     placeholder={__("e.g. projects")} />
                   <p className="mt-1 text-xs text-zinc-500" data-testid={`cpt-base-mode-${keyName}`}>
                     {choice === 'inherit' ? __("Inheriting the provider default; otherwise using the system default (/{key}/{slug}).")
                       : choice === 'system' ? __("System default (/{key}/{slug}).")
                         : __("Using a custom site base.")}
                   </p>
-                  {available && <div className="mt-2.5 flex flex-wrap gap-1.5">
-                    <AdminButton variant="secondary" size="sm" disabled={loading || choice === 'system'}
-                      onClick={() => updateBaseChoice('content_type_bases', keyName, null)}
-                      aria-label={__("System default (/{key}/{slug}) for CPT {{name}}", { name: keyName })}>{__("System default (/{key}/{slug})")}</AdminButton>
-                    <AdminButton variant="secondary" size="sm" disabled={loading || choice === 'inherit'}
-                      onClick={() => updateBaseChoice('content_type_bases', keyName, undefined)}
-                      aria-label={__("Inherit default for CPT {{key}}", { key: keyName })}>{__("Inherit default")}</AdminButton>
-                  </div>}
-                  {hasPendingChange && <AdminButton variant="ghost" size="sm" disabled={loading} onClick={() => revertInactiveBase('content_type_bases', keyName)}
+                  {hasPendingChange && <AdminButton variant="ghost" size="sm" disabled={loading || saving} onClick={() => revertInactiveBase('content_type_bases', keyName)}
                     className="mt-1.5 text-od-accent">
                     {__("Discard unsaved changes for this CPT")}
                   </AdminButton>}
@@ -497,25 +494,20 @@ export function PermalinkSettingsPage({ user, siteInstanceId, csrfToken, onApiEr
                     {available?.label ?? keyName} <span className="font-normal text-zinc-500">({keyName})</span>
                     {!available && <span className="ml-2 text-xs text-amber-700">{__("Inactive, retaining saved settings")}</span>}
                   </label>
+                  <PermalinkBaseChoice name={`taxonomy-mode-${keyName}`} value={draft.taxonomy_bases[keyName]}
+                    present={Object.prototype.hasOwnProperty.call(draft.taxonomy_bases, keyName)} disabled={!available || loading || saving}
+                    onChange={value => updateBaseChoice('taxonomy_bases', keyName, value)} />
                   <input id={`permalink-taxonomy-${keyName}`} className="mt-1.5 h-9 w-full rounded-md border border-zinc-300 bg-white px-2.5 font-mono text-sm text-zinc-900"
-                    aria-label={__("Taxonomy base {{key}}", { key: keyName })} disabled={!available || loading}
+                    aria-label={__("Taxonomy base {{key}}", { key: keyName })} disabled={!available || loading || saving || choice !== 'custom'}
                     value={draft.taxonomy_bases[keyName] ?? ''}
-                    onChange={event => updateBaseChoice('taxonomy_bases', keyName, event.target.value || null)}
+                    onChange={event => updateBaseChoice('taxonomy_bases', keyName, event.target.value)}
                     placeholder={__("e.g. genres")} />
                   <p className="mt-1 text-xs text-zinc-500" data-testid={`taxonomy-base-mode-${keyName}`}>
                     {choice === 'inherit' ? __("Inheriting the provider default; otherwise using the system default (/{kind}/{slug}).")
                       : choice === 'system' ? __("System default (/{kind}/{slug}).")
                         : __("Using a custom site base.")}
                   </p>
-                  {available && <div className="mt-2.5 flex flex-wrap gap-1.5">
-                    <AdminButton variant="secondary" size="sm" disabled={loading || choice === 'system'}
-                      onClick={() => updateBaseChoice('taxonomy_bases', keyName, null)}
-                      aria-label={__("System default (/{kind}/{slug}) for taxonomy {{name}}", { name: keyName })}>{__("System default (/{kind}/{slug})")}</AdminButton>
-                    <AdminButton variant="secondary" size="sm" disabled={loading || choice === 'inherit'}
-                      onClick={() => updateBaseChoice('taxonomy_bases', keyName, undefined)}
-                      aria-label={__("Inherit default for taxonomy {{key}}", { key: keyName })}>{__("Inherit default")}</AdminButton>
-                  </div>}
-                  {hasPendingChange && <AdminButton variant="ghost" size="sm" disabled={loading} onClick={() => revertInactiveBase('taxonomy_bases', keyName)}
+                  {hasPendingChange && <AdminButton variant="ghost" size="sm" disabled={loading || saving} onClick={() => revertInactiveBase('taxonomy_bases', keyName)}
                     className="mt-1.5 text-od-accent">
                     {__("Discard unsaved changes for this taxonomy")}
                   </AdminButton>}
@@ -523,6 +515,8 @@ export function PermalinkSettingsPage({ user, siteInstanceId, csrfToken, onApiEr
               })}
             </div>
           </AdminTabPanel>
+          <PermalinkDraftPreview draft={draft} types={typeOptions} taxonomies={taxonomyOptions} onApiError={onApiError} />
+          {dirty && <AdminAlert tone="warning">{__("Changing public URLs can affect search rankings and existing links. Review redirects after saving.")} <a href="#/tools/redirects" className="underline">{__("Redirects & 404")}</a></AdminAlert>}
           <div className="rounded-xl border border-zinc-200 bg-zinc-50 p-4" data-testid="permalink-server-preview">
             <h3 className="text-xs font-semibold uppercase tracking-wider text-zinc-500">{__("Current server URLs")}</h3>
             <p className="mt-1 text-xs text-zinc-600">

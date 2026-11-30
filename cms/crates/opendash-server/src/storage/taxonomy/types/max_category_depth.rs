@@ -12,6 +12,8 @@ pub struct TermTranslationSummary {
 
 #[derive(Debug, Clone, Serialize)]
 pub struct TaxonomyTerm {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub public_url: Option<String>,
     pub id: i64,
     pub kind: String,
     pub locale: String,
@@ -64,6 +66,7 @@ pub(in crate::storage) type TermRow = (
 
 pub(in crate::storage) fn term(row: TermRow) -> TaxonomyTerm {
     TaxonomyTerm {
+        public_url: None,
         id: row.0,
         kind: row.1,
         locale: row.6,
@@ -308,11 +311,15 @@ pub(crate) async fn list_terms_for_host(
         .into_iter()
         .collect();
     let translations = batch_term_translations_in_conn(&mut tx, &group_ids).await?;
+    let term_ids = rows.iter().map(|row| row.0).collect::<Vec<_>>();
+    let public_paths =
+        crate::storage::permalinks::batch_canonical_term_paths_in_tx(&mut tx, &term_ids).await?;
     tx.commit().await?;
     let items = rows
         .into_iter()
         .map(|row| {
             let mut rec = term(row);
+            rec.public_url = public_paths.get(&rec.id).cloned();
             rec.translations = translations
                 .get(&(rec.kind.clone(), rec.translation_group_id.clone()))
                 .cloned()

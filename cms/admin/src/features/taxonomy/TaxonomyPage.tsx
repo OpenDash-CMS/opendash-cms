@@ -83,6 +83,7 @@ export function TaxonomyPage({
   const [search, setSearch] = useState('');
   const [filterLocale, setFilterLocale] = useState('all');
   const [page, setPage] = useState(0);
+  const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
   const admin = user?.role === 'admin';
   const canCreateTerms = admin || Boolean(definition?.settings?.editor_can_create_terms);
   const listHash = cptTypeKey
@@ -102,6 +103,7 @@ export function TaxonomyPage({
       ]);
       if (signal?.aborted) return;
       setTerms(received);
+      setSelectedIds(previous => new Set([...previous].filter(id => received.some(term => term.id === id))));
       setDefinition(descriptor);
       setError('');
     } catch (cause) {
@@ -116,7 +118,7 @@ export function TaxonomyPage({
   }, [kind, user?.id, user?.role, localeState.hasMultipleLocales, filterLocale]);
 
   useEffect(() => {
-    setSearch(''); setPage(0); setNotice(''); setError(''); setTerms([]);
+    setSearch(''); setPage(0); setNotice(''); setError(''); setTerms([]); setSelectedIds(new Set());
     const controller = new AbortController();
     void refresh(controller.signal);
     return () => controller.abort();
@@ -147,6 +149,34 @@ export function TaxonomyPage({
       setError(cause instanceof ApiClientError && cause.status === 412
         ? __("The item changed (412). Reload the list before deleting.")
         : cause instanceof Error ? cause.message : __("Could not delete the term."));
+      onApiError(cause, __("Could not delete the term."));
+    } finally { setBusy(false); }
+  };
+
+  const removeSelected = async () => {
+    if (!admin || !csrfToken || busy || selectedIds.size === 0) return;
+    if (!(await confirmActionMessage(__("Permanently delete {{count}} selected terms? Content associations or child terms will block deletion. Processing stops at the first blocked term.", { count: selectedIds.size })))) return;
+    setBusy(true); setError(''); setNotice('');
+    let deleted = 0;
+    try {
+      // Children first lets a selected subtree be removed, while each request
+      // keeps the server's version, reference and child-term guards intact.
+      for (const { term } of [...ordered].reverse()) {
+        if (!selectedIds.has(term.id)) continue;
+        await deleteTaxonomyTerm(term.id, term.version, csrfToken);
+        deleted++;
+        setSelectedIds(previous => { const next = new Set(previous); next.delete(term.id); return next; });
+        if (selectedTermId === term.id) onNavigateHash(listHash);
+      }
+      setNotice(__("Deleted {{count}} terms.", { count: deleted }));
+      await refresh();
+    } catch (cause) {
+      // Refresh first so an error from the mutation is not erased by refresh.
+      await refresh();
+      setError(__("Deleted {{count}} terms before stopping. Remaining terms are still selected.", { count: deleted }) + ' ' +
+        (cause instanceof ApiClientError && cause.status === 412
+          ? __("The item changed (412). Reload the list before deleting.")
+          : cause instanceof Error ? cause.message : __("Could not delete the term.")));
       onApiError(cause, __("Could not delete the term."));
     } finally { setBusy(false); }
   };
@@ -215,6 +245,20 @@ export function TaxonomyPage({
               </label>
             )}
           </div>
+          {admin && <div className="flex items-center justify-between gap-3 text-xs text-zinc-700">
+            <label className="flex items-center gap-2">
+              <input type="checkbox" disabled={loading || busy || !visible.length}
+                checked={visible.length > 0 && visible.every(({ term }) => selectedIds.has(term.id))}
+                onChange={event => setSelectedIds(previous => {
+                  const next = new Set(previous);
+                  for (const { term } of visible) { if (event.target.checked) next.add(term.id); else next.delete(term.id); }
+                  return next;
+                })} />
+              {__("Select this page")}
+            </label>
+            <AdminButton variant="danger" size="sm" disabled={loading || busy || !csrfToken || !selectedIds.size}
+              onClick={() => void removeSelected()}>{__("Delete selected ({{count}})", { count: selectedIds.size })}</AdminButton>
+          </div>}
           {loading && <p role="status" className="text-xs text-zinc-500">{__("Loading list...")}</p>}
           <div className="space-y-2" aria-busy={loading}>
             {!loading && visible.length === 0 && <p className="rounded-xl border border-zinc-200 p-4 text-sm text-zinc-500">
@@ -234,6 +278,13 @@ export function TaxonomyPage({
                 >
                   <div className="flex min-w-0 flex-wrap items-center justify-between gap-3">
                     <div className="flex min-w-0 flex-1 items-center gap-3">
+                      {admin && <input type="checkbox" disabled={busy || loading}
+                        aria-label={__("Select {{name}}", { name: term.name })} checked={selectedIds.has(term.id)}
+                        onChange={event => setSelectedIds(previous => {
+                          const next = new Set(previous);
+                          if (event.target.checked) next.add(term.id); else next.delete(term.id);
+                          return next;
+                        })} />}
                       {term.featured_image_media_id && (
                         <img
                           src={mediaThumbnailUrl(term.featured_image_media_id)}
@@ -259,10 +310,14 @@ export function TaxonomyPage({
                       </div>
                     </div>
                     <div className="flex flex-wrap gap-1.5">
+                      {term.public_url?.startsWith('/') && !term.public_url.startsWith('//') &&
+                        <a className="inline-flex items-center rounded-md border border-zinc-300 px-2.5 py-1.5 text-xs font-medium text-zinc-700"
+                          href={term.public_url} target="_blank" rel="noopener noreferrer">{__("View archive")}</a>}
+
                       <AdminButton variant={isSelected ? 'primary' : 'secondary'} size="sm" disabled={busy}
                         aria-label={__("Open editor for {{value1}}, ID {{value2}}", { value1: term.name, value2: term.id })}
                         onClick={() => onNavigateHash(editHash(term.id))}>{admin ? _x("Edit", "multilingual.edit") : __("Extensions")}</AdminButton>
-                      {admin && <AdminButton variant="danger" size="sm" disabled={busy}
+                      {admin && <AdminButton variant="danger" size="sm" disabled={busy || !csrfToken}
                         aria-label={__("Delete {{value1}}, ID {{value2}}", { value1: term.name, value2: term.id })}
                         onClick={() => void remove(term)}>{__("Delete")}</AdminButton>}
                     </div>

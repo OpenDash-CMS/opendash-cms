@@ -54,3 +54,22 @@ async fn triage_filters_bulk_and_user_literal_search() {
             .is_err()
     );
 }
+
+#[tokio::test]
+async fn content_type_blocker_count_includes_trashed_entries() {
+    let db = sqlx::sqlite::SqlitePoolOptions::new()
+        .max_connections(1)
+        .connect("sqlite::memory:")
+        .await
+        .unwrap();
+    crate::storage::MIGRATOR.run(&db).await.unwrap();
+    sqlx::query("INSERT INTO content_entries(content_type_key,locale,translation_group_id,slug,title,values_json,trashed_at) VALUES ('post',(SELECT code FROM site_locales WHERE is_default=1),'count-test','count-test','Count test','{}',datetime('now'))").execute(&db).await.unwrap();
+    let types = crate::storage::content::list_content_types_with_meta(&db)
+        .await
+        .unwrap();
+    let post = types
+        .into_iter()
+        .find(|t| t.base.descriptor.key == "post")
+        .unwrap();
+    assert_eq!(post.entry_count, Some(1));
+}

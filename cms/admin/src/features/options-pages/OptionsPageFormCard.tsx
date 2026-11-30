@@ -4,7 +4,7 @@ import type {
   OptionsPageParentMenu,
 } from '../../api/optionsPages.ts';
 import { AdminAlert, AdminButton } from '../../components/AdminPrimitives.tsx';
-import { CORE_ICON_NAMES } from '../../fields/icons.ts';
+import { IconPickerControl } from '../../fields/controls/VisualControls.tsx';
 import { __ } from '../../i18n/index.tsx';
 import type { FieldRole } from '../content/types.ts';
 export interface PageFormState {
@@ -169,18 +169,11 @@ export const OptionsPageFormCard: React.FC<OptionsPageFormCardProps> = ({
           <option value="editor">{__("Editor & Admin")}</option>
         </select>
       </label>
-      <label htmlFor="opt-menu-icon" className="block text-xs font-medium text-zinc-700">
-        <span>{__("Menu icon")}</span>
-        <select
-          id="opt-menu-icon" disabled={!canEditForm || busy}
-          className={INPUT_CLASS} value={form.menu_icon} onChange={e => onChangeForm(prev => ({ ...prev, menu_icon: e.target.value }))}
-        >
-          <option value="">{__("Default")}</option>
-          {CORE_ICON_NAMES.map(icon => (
-            <option key={icon} value={icon}>{icon}</option>
-          ))}
-        </select>
-      </label>
+      <IconPickerControl
+        field={{ key: 'options_menu_icon', type: 'icon', label: __("Menu icon") }}
+        value={form.menu_icon} disabled={!canEditForm || busy}
+        onChange={menu_icon => onChangeForm(prev => ({ ...prev, menu_icon }))}
+      />
       <label htmlFor="opt-menu-pos" className="block text-xs font-medium text-zinc-700">
         <span>{__("Menu position")}</span>
         <input

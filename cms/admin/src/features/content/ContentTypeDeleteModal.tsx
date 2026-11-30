@@ -1,3 +1,4 @@
+import { ContentTypeEntryBlockers } from './ContentTypeEntryBlockers.tsx';
 import React, { useEffect, useRef } from 'react';
 import { AdminAlert, AdminButton } from '../../components/AdminPrimitives.tsx';
 import { __, useI18n } from '../../i18n/index.tsx';
@@ -63,6 +64,8 @@ export const ContentTypeDeleteModal: React.FC<ContentTypeDeleteModalProps> = ({
             {__("Content types that still have active or trashed entries cannot be deleted until all entries are purged.")}
           </p>
         </div>
+
+        <ContentTypeEntryBlockers key={typeKey} typeKey={typeKey} />
 
         {error && <AdminAlert tone="error">{error}</AdminAlert>}
 

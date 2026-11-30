@@ -1,3 +1,4 @@
+import { HomeSearchPreview } from './HomeSearchPreview.tsx';
 import { useAdminConfirm } from '../../components/AdminConfirmProvider.tsx';
 import { __, useI18n } from '../../i18n/index.tsx';
 import React, { useEffect, useState } from 'react';
@@ -103,7 +104,7 @@ export function SeoPanel({
 
   const handleSave = async (event: React.FormEvent) => {
     event.preventDefault();
-    if (!csrfToken) return;
+    if (!csrfToken || saving || staleConflict || loading) return;
     setSaving(true);
     setStatus(null);
     setStaleConflict(false);
@@ -174,6 +175,10 @@ export function SeoPanel({
           {status}
         </AdminAlert>
       )}
+      <nav className="flex flex-wrap gap-3 text-sm text-od-accent underline" aria-label={__("Related settings")}>
+        <a href="#/settings/general">{__("General settings")}</a><a href="#/settings/reading">{__("Homepage and posts page")}</a><a href="#/studio">{__("Open Studio")}</a>
+      </nav>
+      <HomeSearchPreview title={title} description={description} canonicalUrl={canonicalUrl} noindex={noindex} locale={effectiveLocale} onApiError={onApiError} />
       <form className="max-w-2xl space-y-4" onSubmit={handleSave}>
         <label className="flex flex-col gap-1 text-sm">
           <span className="font-medium text-zinc-800">{__("SEO title (up to 120 characters)")}</span>
@@ -261,7 +266,7 @@ export function SeoPanel({
           <span>{__("Prevent search engines from indexing (noindex)")}</span>
         </label>
         <div className="pt-1">
-          <AdminButton type="submit" variant="primary" disabled={loading || saving || !csrfToken}>
+          <AdminButton type="submit" variant="primary" disabled={loading || saving || !csrfToken || staleConflict || !dirty}>
             {saving ? __("Saving…") : __("Save homepage SEO")}
           </AdminButton>
         </div>

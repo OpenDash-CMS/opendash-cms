@@ -341,6 +341,7 @@ export const FieldGroupEditorPage: React.FC<FieldGroupEditorPageProps> = ({
         location={location}
         disabled={isReadOnlyProvider || saving}
         onChange={handleLocationChange}
+        onApiError={onApiError}
       />
 
       <fieldset className="space-y-3 rounded-xl border border-zinc-200 bg-white p-4">

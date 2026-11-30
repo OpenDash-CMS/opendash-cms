@@ -107,6 +107,7 @@ export function ReadingSettingsPanel({
   const [draft, setDraft] = useState<ReadingSettingsDraft | null>(null);
   const [baseVersion, setBaseVersion] = useState<number | null>(null);
   const [choices, setChoices] = useState<PageChoice[]>([]);
+  const [search, setSearch] = useState('');
   const [pageOffset, setPageOffset] = useState(0);
   const [pageTotal, setPageTotal] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -120,6 +121,7 @@ export function ReadingSettingsPanel({
   const onDirtyRef = useRef(onDirtyChange);
   onDirtyRef.current = onDirtyChange;
   const loadSequence = useRef(0);
+  const pickerSequence = useRef(0);
 
   const dirty = Boolean(saved && draft && !sameDraft(draft, snapshot(saved)));
 
@@ -184,18 +186,42 @@ export function ReadingSettingsPanel({
     return () => { controller.abort(); loadSequence.current += 1; };
   }, [load]);
 
+  // Search updates the picker choices only; never reload or rebase the settings draft.
+  useEffect(() => {
+    if (loading) return;
+    const serial = ++pickerSequence.current;
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => {
+      setLoadingMore(true);
+      void queryContentEntryTable('page', {
+        q: search.trim(), status: 'published', locale: effectiveLocale, sort: 'title', order: 'asc', limit: 100,
+      }, controller.signal).then(page => {
+        if (controller.signal.aborted || serial !== pickerSequence.current) return;
+        setChoices(page.items.map(({ id, title }) => ({ id, title })));
+        setPageOffset(page.items.length);
+        setPageTotal(page.total);
+      }).catch(reason => {
+        if (!controller.signal.aborted) { setError(errorMessage(reason)); onErrorRef.current?.(reason); }
+      }).finally(() => { if (!controller.signal.aborted) setLoadingMore(false); });
+    }, 300);
+    return () => { window.clearTimeout(timer); controller.abort(); pickerSequence.current += 1; };
+  }, [search, effectiveLocale, loading]);
+
   async function loadMorePages() {
     if (loadingMore || pageOffset >= pageTotal) return;
+    const serial = pickerSequence.current;
     setLoadingMore(true);
     try {
       const page = await queryContentEntryTable('page', {
         status: 'published',
+        q: search.trim(),
         ...(effectiveLocale ? { locale: effectiveLocale } : {}),
         sort: 'title',
         order: 'asc',
         limit: 100,
         offset: pageOffset,
       });
+      if (serial !== pickerSequence.current) return;
       setChoices(previous => {
         const byId = new Map(previous.map(item => [item.id, item]));
         for (const item of page.items) byId.set(item.id, { id: item.id, title: item.title });
@@ -204,10 +230,9 @@ export function ReadingSettingsPanel({
       setPageOffset(pageOffset + page.items.length);
       setPageTotal(page.total);
     } catch (reason) {
-      setError(errorMessage(reason));
-      onErrorRef.current?.(reason);
+      if (serial === pickerSequence.current) { setError(errorMessage(reason)); onErrorRef.current?.(reason); }
     } finally {
-      setLoadingMore(false);
+      if (serial === pickerSequence.current) setLoadingMore(false);
     }
   }
 
@@ -277,6 +302,7 @@ export function ReadingSettingsPanel({
         {!hasSelected && selected !== null && <option value={selected}>{__("Page #{{id}} (not in the loaded list)", { id: selected })}</option>}
         {choices.map(item => <option key={item.id} value={item.id}>{item.title || _x("(Untitled)", "reading.untitled")} · #{item.id}</option>)}
       </select>
+      {selected !== null && <a className="block text-xs text-od-accent underline" href={`#/studio/entry/page/${selected}`}>{__("Edit page in Studio")}</a>}
       <p className="text-xs text-zinc-500" role="status">
         {__("Saved page status:")} <strong className="text-zinc-800">{statusLabel(status)}</strong>{savedId !== null ? __(" · ID {{id}}", { id: savedId }) : ''}
       </p>
@@ -290,6 +316,9 @@ export function ReadingSettingsPanel({
         {__("Choose a published page to display as the homepage and another page for the blog post listing. Using a page as the posts page does not delete its existing content.")}
       </p>
     </div>
+    <nav className="flex flex-wrap gap-3 text-sm text-od-accent underline" aria-label={__("Related settings")}>
+      <a href="#/studio">{__("Open Studio")}</a><a href="#/settings/general">{__("General settings")}</a><a href="#/settings/seo">{__("Homepage SEO")}</a>
+    </nav>
     <LocaleTabs
       localeState={localeState}
       activeLocale={effectiveLocale ?? defaultLocaleCode}
@@ -301,9 +330,12 @@ export function ReadingSettingsPanel({
     {notice && <AdminAlert tone="success">{notice}</AdminAlert>}
     {!loading && (!saved || !draft) && <AdminButton variant="primary" onClick={() => void load()}>{__("Reload")}</AdminButton>}
     {!loading && saved && draft && <form className="space-y-5" onSubmit={event => void handleSave(event)}>
+      <label className="flex max-w-xl flex-col gap-1 text-sm">{__("Search published pages")}
+        <input type="search" className="h-9 rounded-md border border-zinc-300 px-3" value={search} disabled={saving} maxLength={100} onChange={event => setSearch(event.target.value)} data-testid="reading-page-search" />
+      </label>
       {picker('homepage_page_id', __("Homepage"), saved.homepage_status, __("The page is displayed at /; its previous URL redirects to /."))}
       {picker('posts_page_id', _x("Posts page", "reading.posts_page"), saved.posts_page_status, __("The page keeps its own URL for the post archive; its content remains stored in the database."))}
-      {pageOffset < pageTotal && <AdminButton variant="secondary" size="sm" disabled={loadingMore} onClick={() => void loadMorePages()}>
+      {pageOffset < pageTotal && <AdminButton variant="secondary" size="sm" disabled={loadingMore || saving} onClick={() => void loadMorePages()}>
         {loadingMore ? __("Loading…") : __("Load more published pages ({{offset}}/{{total}})", { offset: pageOffset, total: pageTotal })}
       </AdminButton>}
       {stale && <AdminAlert tone="warning" className="max-w-xl space-y-2">

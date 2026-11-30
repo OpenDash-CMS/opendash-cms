@@ -22,6 +22,7 @@ export interface Props {
 }
 
 export interface FormValues {
+  keyManuallyEdited?: boolean;
   key: string;
   label: string;
   hierarchical: boolean;

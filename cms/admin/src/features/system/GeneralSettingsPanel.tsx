@@ -1,3 +1,4 @@
+import { HomeIndexingWarning } from '../seo/HomeIndexingWarning.tsx';
 import { useAdminConfirm } from '../../components/AdminConfirmProvider.tsx';
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import {
@@ -205,6 +206,9 @@ export function GeneralSettingsPanel({
           {__("The website title and tagline appear on supported public content pages. The time zone only changes how times are displayed.")}
         </p>
       </div>
+      <nav className="flex flex-wrap gap-3 text-sm text-od-accent underline" aria-label={__("Related settings")}>
+        <a href="#/studio/identity">{__("Site identity in Studio")}</a><a href="#/settings/reading">{__("Homepage and posts page")}</a><a href="#/settings/seo">{__("Homepage SEO")}</a>
+      </nav>
       <AdminTabs
         tabs={[
           { id: 'general', label: __("General settings"), dirty: dirty || stale },
@@ -359,7 +363,7 @@ function PublicSiteSettingsSection({
   onDirtyChange,
 }: Props & { onDirtyChange?: (dirty: boolean) => void }) {
   const confirmActionMessage = useAdminConfirm();
-  const { __ } = useI18n();
+  const { __, refreshBootstrap } = useI18n();
   const contentLanguageLocked = localeState.multilingualEnabled || localeState.hasStoredSecondaryLocales;
   const onApiErrorRef = useRef(onApiError);
   onApiErrorRef.current = onApiError;
@@ -437,6 +441,7 @@ function PublicSiteSettingsSection({
       setNotice('saved');
       if (!contentLanguageLocked) {
         await onLocalesChanged?.();
+        await refreshBootstrap();
       }
     } catch (reason) {
       if (reason instanceof ApiClientError && reason.status === 412) {
@@ -501,6 +506,7 @@ function PublicSiteSettingsSection({
                 : __("ASCII BCP47 code (e.g. vi, en, en-US), up to 35 bytes. Does not change the Admin language.")}
             </p>
           </div>
+          <HomeIndexingWarning indexingEnabled={draft.indexing_enabled} onApiError={onApiError} />
           <div className="flex items-start gap-2.5">
             <input
               id="od-indexing-enabled" name="indexing_enabled" type="checkbox" disabled={saving}

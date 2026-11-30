@@ -11,6 +11,8 @@ import { CoreIconSvg } from '../../components/CoreIcon.tsx';
 import { CORE_ICONS } from '../../fields/icons.ts';
 import { __, useI18n } from '../../i18n/index.tsx';
 
+import { contentStructureKey } from './contentStructureKeys.ts';
+
 const INPUT_CLASS =
   'h-9 w-full min-w-0 rounded-md border border-zinc-300 bg-white px-3 text-sm text-zinc-900 focus-visible:outline-2 focus-visible:outline-od-accent disabled:opacity-50';
 const SELECT_CLASS =
@@ -21,6 +23,7 @@ const kebabBasePattern = /^[a-z0-9](?:[a-z0-9-]{0,62}[a-z0-9])?$/;
 
 export interface ContentTypeCreationDraft {
   key: string;
+  keyManuallyEdited?: boolean;
   label: string;
   singularLabel: string;
   description: string;
@@ -230,7 +233,7 @@ export const ContentTypeForm: React.FC<ContentTypeFormProps> = ({
             value={draft.key}
             disabled={disabled}
             maxLength={64}
-            onChange={e => update({ key: e.target.value })}
+            onChange={e => update({ key: e.target.value, keyManuallyEdited: true })}
             placeholder={__("e.g. portfolio_item")}
           />
         </label>
@@ -243,7 +246,11 @@ export const ContentTypeForm: React.FC<ContentTypeFormProps> = ({
             value={draft.label}
             disabled={disabled}
             maxLength={100}
-            onChange={e => update({ label: e.target.value })}
+            onChange={e => {
+              const current = draftRef.current;
+              const automatic = !current.keyManuallyEdited && (!current.key || current.key === contentStructureKey(current.label));
+              update({ label: e.target.value, ...(automatic ? { key: contentStructureKey(e.target.value) } : {}) });
+            }}
             placeholder={__("Projects")}
           />
         </label>

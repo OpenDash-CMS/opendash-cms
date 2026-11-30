@@ -304,6 +304,7 @@ export const ContentTypeGeneralPanel: React.FC<ContentTypeGeneralPanelProps> = (
 
         {canEditSettings && (
           <ContentTypeColumnsEditor
+            typeKey={activeType.descriptor.key}
             columns={editSettings.list_columns ?? []}
             availableTaxonomies={availableTaxonomies}
             hierarchical={Boolean(editSettings.hierarchical)}

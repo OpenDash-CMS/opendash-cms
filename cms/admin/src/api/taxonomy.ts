@@ -149,6 +149,8 @@ export interface EffectiveTermEditorConfig {
 }
 
 export interface TaxonomyTerm {
+  /** Canonical archive URL resolved by the server, absent for inactive/private terms. */
+  public_url?: string | null;
   id: number;
   kind: TaxonomyKind;
   name: string;

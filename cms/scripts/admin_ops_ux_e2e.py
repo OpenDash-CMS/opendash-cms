@@ -38,6 +38,12 @@ def run(binary, artifacts):
                 assert export.status == 200 and "private, no-store" in export.headers["cache-control"]
                 assert len(export.text().splitlines()) == 56
                 checks["contact_count_triage_and_whole_export"] = "PASS"
+                term = api_json(ctx, "POST", base, "/api/admin/taxonomy/terms", {"kind":"category","name":"Ops Archive","slug":"ops-archive","parent_id":None}, csrf, expected=201)
+                terms = api_json(ctx, "GET", base, "/api/admin/taxonomy/terms?kind=category")
+                listed = next(t for t in terms["items"] if t["id"] == term["id"])
+                assert listed["public_url"].startswith("/")
+                assert ctx.request.get(base + listed["public_url"]).status == 200
+                checks["canonical_term_archive_url"] = "PASS"
                 page = ctx.new_page()
                 errors = []
                 page.on("pageerror", lambda e: errors.append(str(e)))

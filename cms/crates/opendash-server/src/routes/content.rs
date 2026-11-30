@@ -37,10 +37,14 @@ pub async fn content_type_list(
     State(db): State<SqlitePool>,
     headers: HeaderMap,
 ) -> ApiResult<Json<Vec<ContentTypeApiItem>>> {
-    require_session(&headers, &db).await?;
-    Ok(Json(
-        content_storage::list_content_types_with_meta(&db).await?,
-    ))
+    let session = require_session(&headers, &db).await?;
+    let mut items = content_storage::list_content_types_with_meta(&db).await?;
+    if session.user.role != Role::Admin {
+        for item in &mut items {
+            item.entry_count = None;
+        }
+    }
+    Ok(Json(items))
 }
 
 pub async fn content_type_create(
