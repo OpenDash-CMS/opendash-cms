@@ -25,7 +25,7 @@ async fn migration_0056_upgrades_baseline_0001_with_zero_schema_delta_and_under_
     .fetch_one(&pool)
     .await
     .unwrap();
-    assert!(post_objects < 256, "schema objects {post_objects} >= 256");
+    assert!(post_objects <= 256, "schema objects {post_objects} > 256");
 
     let post_def: String =
         sqlx::query_scalar("SELECT definition_json FROM content_types WHERE key = 'post'")

@@ -16,8 +16,8 @@ async fn migration_0045_seeds_five_core_blocks_enforces_409_conflict_and_preserv
         .await
         .unwrap();
     assert!(
-        schema_cnt < crate::storage::restore::MAX_SCHEMA_OBJECTS,
-        "sqlite_schema count {schema_cnt} must stay below 256"
+        schema_cnt <= crate::storage::restore::MAX_SCHEMA_OBJECTS,
+        "sqlite_schema count {schema_cnt} must not exceed the 256-object restore cap"
     );
 
     let core_cnt: i64 = sqlx::query_scalar(

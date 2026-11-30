@@ -162,3 +162,42 @@ pub async fn schema_object_count(db: &sqlx::SqlitePool) -> ApiResult<i64> {
         .fetch_one(db)
         .await?)
 }
+
+pub async fn convert_fixture_packages_to_legacy_folders(root: &Path) -> ApiResult<String> {
+    let db =
+        super::storage_layout::open_legacy_recovery(&root.join("database/opendash.sqlite")).await?;
+    let digest: String = sqlx::query_scalar(
+        "SELECT revision_digest FROM theme_revisions WHERE revision_id='old-starter'",
+    )
+    .fetch_one(&db)
+    .await?;
+    let theme = root.join("themes/legacy-theme");
+    std::fs::rename(root.join("themes/revisions").join(&digest), &theme).unwrap();
+    std::fs::remove_file(theme.join(".complete")).unwrap();
+    sqlx::query("UPDATE theme_revisions SET revision_digest='folder-legacy-theme',provenance_json='{\"source\":\"folder\",\"folder_slug\":\"legacy-theme\"}'").execute(&db).await?;
+    let plugin_digest: String =
+        sqlx::query_scalar("SELECT revision_digest FROM plugin_revisions LIMIT 1")
+            .fetch_one(&db)
+            .await?;
+    let plugin = root.join("plugins/legacy_plugin");
+    std::fs::rename(root.join("plugins/revisions").join(plugin_digest), &plugin).unwrap();
+    std::fs::remove_file(plugin.join(".complete")).unwrap();
+    sqlx::query("UPDATE plugins SET provenance_json='{\"source\":\"folder\",\"folder_slug\":\"legacy_plugin\"}'").execute(&db).await?;
+    sqlx::query("UPDATE plugin_revisions SET revision_digest='folder-legacy_plugin'")
+        .execute(&db)
+        .await?;
+    db.close().await;
+    Ok(format!("folder-legacy-theme-{}", &digest[..12]))
+}
+
+pub async fn begin_legacy_delete(root: &Path, id: &str) -> ApiResult<()> {
+    let db =
+        super::storage_layout::open_legacy_recovery(&root.join("database/opendash.sqlite")).await?;
+    let mut tx = db.begin_with("BEGIN IMMEDIATE").await?;
+    super::media_lifecycle::tombstone_media_in_tx(&mut tx, id, 1, 1)
+        .await
+        .unwrap();
+    tx.commit().await?;
+    db.close().await;
+    Ok(())
+}

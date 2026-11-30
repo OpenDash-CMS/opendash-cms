@@ -2,7 +2,12 @@ use super::*;
 
 #[tokio::test]
 async fn descriptor_generations_survive_delete_and_reinstall() {
-    let db = crate::storage::init_db(std::path::Path::new(":memory:"))
+    let root = std::env::temp_dir().join(format!(
+        "od-descriptor-{}",
+        crate::auth::generate_random_token()
+    ));
+    std::fs::create_dir_all(&root).unwrap();
+    let db = crate::storage::init_db(&root.join("site.sqlite"))
         .await
         .unwrap();
     let draft = PackageDraft {
@@ -51,4 +56,6 @@ async fn descriptor_generations_survive_delete_and_reinstall() {
     tx.commit().await.unwrap();
     assert!(next.install_generation > deleted.install_generation);
     assert_eq!(next.availability, "ready");
+    db.close().await;
+    std::fs::remove_dir_all(root).unwrap();
 }

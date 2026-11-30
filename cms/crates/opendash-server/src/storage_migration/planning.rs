@@ -84,6 +84,7 @@ pub async fn plan(
             .or_else(|| versions.last().copied())
             .ok_or_else(|| ApiError::conflict("No selectable theme"))?;
         let folder = crate::storage::theme::parse_folder_provenance(&chosen.provenance_json);
+        let origin = if folder.is_some() { "folder" } else { "zip" };
         let slug = folder
             .clone()
             .unwrap_or_else(|| opendash_core::package_storage::package_slug(&id));
@@ -103,7 +104,7 @@ pub async fn plan(
                 "Theme integrity mismatch: {id}"
             )));
         }
-        let draft = packages::theme_draft(&pkg, &slug, "folder")?;
+        let draft = packages::theme_draft(&pkg, &slug, origin)?;
         if selected.is_some() {
             out.selected_theme = Some(id.clone());
         }
@@ -140,6 +141,7 @@ pub async fn plan(
     }
     for plugin in &inventory.plugins {
         let folder = crate::storage::plugin::parse_folder_provenance(&plugin.provenance_json);
+        let origin = if folder.is_some() { "folder" } else { "zip" };
         let slug = folder
             .clone()
             .unwrap_or_else(|| opendash_core::package_storage::package_slug(&plugin.id));
@@ -170,7 +172,7 @@ pub async fn plan(
         if pkg.manifest.id != plugin.id {
             return Err(ApiError::conflict("Plugin identity mismatch"));
         }
-        let draft = packages::plugin_draft(&pkg, &slug, "folder", &files)?;
+        let draft = packages::plugin_draft(&pkg, &slug, origin, &files)?;
         add_package(
             paths,
             &mut out,

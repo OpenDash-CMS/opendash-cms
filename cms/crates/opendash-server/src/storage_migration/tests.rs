@@ -362,3 +362,81 @@ async fn activation_and_plugin_state_changes_wait_for_package_publication() {
     disable.await.unwrap().unwrap();
     pool.close().await;
 }
+
+#[tokio::test]
+async fn folder_packages_keep_custom_slugs_and_old_runtime_asset_aliases() {
+    let (site, _) = Site::fixture().await;
+    let alias = fixtures::convert_fixture_packages_to_legacy_folders(site.paths.site_root())
+        .await
+        .unwrap();
+    let (plan, _, mut run) = site.conversion().await;
+    assert_eq!(
+        plan.aliases.get(&alias).map(String::as_str),
+        Some("opendash-starter")
+    );
+    assert!(
+        plan.packages
+            .iter()
+            .any(|p| p.draft.folder_slug == "legacy_plugin")
+    );
+    finalize(&site.paths, &mut run).await.unwrap();
+    assert!(
+        site.paths
+            .themes_dir()
+            .join("legacy-theme/theme.json")
+            .is_file()
+    );
+    assert!(
+        site.paths
+            .plugins_dir()
+            .join("legacy_plugin/plugin.js")
+            .is_file()
+    );
+    let pool = db::open_read_only(site.paths.db_path()).await.unwrap();
+    let response = crate::routes::themes::package_assets::legacy_asset(
+        &pool,
+        &site.paths.themes_dir(),
+        &alias,
+        "assets/style.css",
+    )
+    .await
+    .unwrap();
+    assert_eq!(response.status(), axum::http::StatusCode::OK);
+    pool.close().await;
+}
+
+#[tokio::test]
+async fn recovery_rejects_lexical_parent_aliases_into_the_source_root() {
+    let (site, _) = Site::fixture().await;
+    let receipt = backup(&site.paths, &site.base.join("raw"), None)
+        .await
+        .unwrap();
+    let disguised = site.paths.site_root().join("../site/recovery");
+    assert!(recover_bundle(&receipt, &disguised).await.is_err());
+    assert!(!site.paths.site_root().join("recovery").exists());
+}
+
+#[tokio::test]
+async fn raw_safety_backup_precedes_real_pre69_pending_delete_recovery() {
+    let (site, id) = Site::fixture().await;
+    fixtures::begin_legacy_delete(site.paths.site_root(), &id)
+        .await
+        .unwrap();
+    let blocked = plan(&site.paths, &BTreeMap::new()).await.unwrap();
+    assert!(
+        blocked
+            .conflicts
+            .iter()
+            .any(|s| s.contains("recovery_required"))
+    );
+    let raw = backup(&site.paths, &site.base.join("raw"), None)
+        .await
+        .unwrap();
+    let recovered = prepare(&site.paths, &raw).await.unwrap();
+    assert_eq!(recovered["deleted_jobs"], 1);
+    verify_receipt(&raw).unwrap();
+    let prepared = plan(&site.paths, &BTreeMap::new()).await.unwrap();
+    assert!(prepared.conflicts.is_empty());
+    assert!(!prepared.media.iter().any(|m| m.id == id));
+    assert_eq!(prepared.source_schema, 68);
+}

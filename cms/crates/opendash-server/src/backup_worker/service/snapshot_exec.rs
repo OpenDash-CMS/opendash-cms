@@ -246,6 +246,7 @@ pub(crate) async fn execute_snapshot_worker(req: &SnapshotWorkerRequest) -> ApiR
                 &mut planned,
             )?;
         }
+        collect_discovered_direct_packages(&paths, &mut planned)?;
         let aliases = paths.site_root().join("runtime/storage-aliases.json");
         if aliases.exists() {
             planned.push(PlannedCopy {
@@ -500,6 +501,45 @@ fn collect_language_packs_for_snapshot(
                 source_path: Some(path),
                 inline_bytes: None,
             });
+        }
+    }
+    Ok(())
+}
+
+/// Discovered packages have no DB row, but are still user-managed site files.
+pub(crate) fn collect_discovered_direct_packages(
+    paths: &SitePaths,
+    planned: &mut Vec<PlannedCopy>,
+) -> ApiResult<()> {
+    let known: std::collections::BTreeSet<String> = planned
+        .iter()
+        .filter_map(|p| {
+            let mut parts = p.logical_key.split('/');
+            let kind = parts.next()?;
+            let slug = parts.next()?;
+            Some(format!("{kind}/{slug}"))
+        })
+        .collect();
+    for folder in crate::storage::theme::scan_folder_themes(&paths.themes_dir()) {
+        let prefix = format!("themes/{}", folder.slug);
+        if folder.manifest.is_some() && !known.contains(&prefix) {
+            collect_dir_files_recursive(
+                &paths.themes_dir().join(&folder.slug),
+                &prefix,
+                BackupFileKind::ThemePackageFile,
+                planned,
+            )?;
+        }
+    }
+    for folder in crate::storage::plugin::scan_folder_plugins(&paths.plugins_dir()) {
+        let prefix = format!("plugins/{}", folder.slug);
+        if folder.manifest.is_some() && !known.contains(&prefix) {
+            collect_dir_files_recursive(
+                &paths.plugins_dir().join(&folder.slug),
+                &prefix,
+                BackupFileKind::PluginPackageFile,
+                planned,
+            )?;
         }
     }
     Ok(())

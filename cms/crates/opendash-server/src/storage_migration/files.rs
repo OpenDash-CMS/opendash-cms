@@ -165,3 +165,19 @@ pub fn copy_temp_path(target: &Path, expected: &str) -> ApiResult<PathBuf> {
     );
     Ok(parent.join(format!(".copy-{:x}", Sha256::digest(identity.as_bytes()))))
 }
+
+/// Normalize an existing parent before overlap checks; lexical `..` is not an ownership boundary.
+pub fn canonical_destination(target: &Path) -> ApiResult<PathBuf> {
+    if target.exists() {
+        return fs::canonicalize(target).map_err(io_error);
+    }
+    let parent = target
+        .parent()
+        .filter(|p| !p.as_os_str().is_empty())
+        .unwrap_or_else(|| Path::new("."));
+    Ok(fs::canonicalize(parent).map_err(io_error)?.join(
+        target
+            .file_name()
+            .ok_or_else(|| io_error("Invalid destination"))?,
+    ))
+}

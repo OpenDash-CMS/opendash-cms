@@ -62,7 +62,7 @@ def package_zip(kind, version='1.0.0', changed=False):
     manifest = 'theme.json' if kind == 'theme' else 'manifest.json'
     with zipfile.ZipFile(out, 'w', compression=zipfile.ZIP_STORED) as archive:
         for path in sorted(directory.rglob('*')):
-            if not path.is_file() or path.name.startswith('.'):
+            if not path.is_file() or path.name.startswith('.') or (kind == 'theme' and path.name == 'README.md'):
                 continue
             name = path.relative_to(directory).as_posix()
             data = path.read_bytes()
@@ -95,7 +95,7 @@ def package_lifecycle_checks(ctx, base, csrf, root):
         request('PUT', '/api/admin/themes/active', data=json.dumps({'theme_id': theme_id}), match=f'"theme-selection-{version}"')
     request('POST', '/api/admin/themes', expected=201, data=package_zip('theme'), binary=True)
     activate('theme-js-starter')
-    assert request('GET', '/p/theme/hello').status == 200
+    assert request('GET', '/p/theme-js-starter/hello').status == 200
     original = theme('theme-js-starter')
     old_url = '/theme/package/' + original['id_key'] + '/assets/style.css?v=' + original['content_digest']
     request('GET', old_url)
@@ -110,7 +110,7 @@ def package_lifecycle_checks(ctx, base, csrf, root):
     try:
         assert themes()['active']['theme_id'] == 'theme-js-starter'
         assert theme('theme-js-starter')['availability'] == 'missing'
-        response = ctx.request.get(base + '/p/theme/hello')
+        response = ctx.request.get(base + '/p/theme-js-starter/hello')
         assert response.status in (404, 503), response.text()
         request('GET', '/')
     finally:
@@ -191,10 +191,19 @@ def main():
     parser.add_argument('--legacy-fixture', required=True, type=Path)
     parser.add_argument('--artifacts', required=True, type=Path)
     parser.add_argument('--skip-browser', action='store_true')
+    parser.add_argument('--browser-only', action='store_true')
     args = parser.parse_args()
     args.binary = args.binary.resolve()
     args.artifacts.mkdir(parents=True, exist_ok=True)
     checks = {}
+    if args.browser_only:
+        saved = json.loads((args.artifacts / 'browser-fixture.json').read_text())
+        with tempfile.TemporaryDirectory(prefix='opendash-storage-browser-') as temporary:
+            root = Path(temporary) / 'site'
+            shutil.copytree(saved['root'], root)
+            browser_checks(args.binary, root, args.artifacts, saved['plan'])
+        print('Chrome package lifecycle and media: PASS')
+        return
     with tempfile.TemporaryDirectory(prefix='opendash-direct-storage-') as temporary:
         workspace = Path(temporary)
         browser_root = None
@@ -211,6 +220,7 @@ def main():
             invoke(args.binary, root, 'finalize', '--run', plan['run_id'])
             assert_layout(root, plan)
             checks[point + '_resume_and_finalize'] = 'PASS'
+            print(point + ': PASS', flush=True)
             browser_root, browser_plan = root, plan
         work = workspace / 'rollback'
         work.mkdir()
@@ -224,6 +234,10 @@ def main():
         with sqlite3.connect(root / 'database/opendash.sqlite') as db:
             assert db.execute('SELECT max(version) FROM _sqlx_migrations').fetchone()[0] == 68
         checks['rollback_before_cutover'] = 'PASS'
+        pristine = args.artifacts / ('migrated-site-' + browser_plan['run_id'])
+        shutil.copytree(browser_root, pristine)
+        (args.artifacts / 'browser-fixture.json').write_text(json.dumps({'root': str(pristine.resolve()), 'plan': browser_plan}))
+        (args.artifacts / 'results.json').write_text(json.dumps(checks, indent=2) + '\n')
         if not args.skip_browser:
             browser_checks(args.binary, browser_root, args.artifacts, browser_plan)
             checks['chrome_admin_and_private_calendar_media'] = 'PASS'

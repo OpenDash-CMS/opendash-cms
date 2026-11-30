@@ -119,18 +119,19 @@ pub async fn prepare(paths: &SitePaths, receipt: &BackupReceipt) -> ApiResult<se
 }
 pub async fn recover_bundle(receipt: &BackupReceipt, destination: &Path) -> ApiResult<()> {
     verify_receipt(receipt)?;
+    let destination = canonical_destination(destination)?;
     if destination.exists() {
         return Err(ApiError::conflict("Recovery destination must not exist"));
     }
     if destination.starts_with(&receipt.bundle)
-        || receipt.bundle.starts_with(destination)
+        || receipt.bundle.starts_with(&destination)
         || destination.starts_with(&receipt.source_root)
     {
         return Err(ApiError::bad_request(
             "Recovery destination overlaps source/bundle",
         ));
     }
-    crate::secrets::ensure_private_directory_tree(destination)?;
+    crate::secrets::ensure_private_directory_tree(&destination)?;
     for f in &receipt.files {
         let target = if f.key == "db/main.sqlite" {
             destination.join("database/opendash.sqlite")
