@@ -20,6 +20,11 @@ Từ ngày **20/11/2026**, OpenDash áp dụng quy trình **EGM (Elephant soạn
 4. [Design Sitemap (`docs/designs/SITEMAP.md`)](designs/SITEMAP.md) — danh mục các đặc tả thiết kế EGM (`0042`–`0052`) và các hợp đồng nền tảng (`M5`–`M8`, Admin Navigation, Owner Admin Review, Content Foundation `0001`–`0041`).
 5. [Tech stack](architecture/TECH_STACK.md) và [Kiến trúc CMS](architecture/CMS_ARCHITECTURE.md) — cấu trúc workspace 3 crate (`opendash-core`, `opendash-server`, `opendash-plugin-sdk`) + React Admin.
 
+## Demo và preview vận hành
+
+- [OpenDash Starter Theme và demo blog](designs/opendash-starter-theme-and-blog-demo.md): theme độc lập và demo blog đã triển khai trên feature; [bằng chứng kiểm thử](verification/opendash-starter-theme-and-blog-demo.md), chờ Owner duyệt merge. Mã demo cũ đã được gỡ; [hướng dẫn chạy Starter](../cms/fixtures/starter-blog/README.md).
+- [Demo live theo main](operations/live-main-demo.md): source worktree, port 18766, tunnel và giới hạn đã xác minh; Owner tự cập nhật server demo. Không dùng feature worktree để chạy đè demo này.
+
 ## Cấu trúc Thư mục `docs/`
 
 | Mục đích | Vị trí | Quy ước |

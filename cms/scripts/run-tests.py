@@ -223,6 +223,9 @@ def classify_changed_file(rel: str) -> tuple[set[str], set[str], bool, bool]:
     if not path.startswith("cms/"):
         return set(), set(), False, False
 
+    if path.startswith("cms/examples/themes/opendash-starter-theme/"):
+        return {"theme", "ops"}, set(), False, False
+
     if path.endswith(".md") or path.startswith("cms/deploy/") or path.startswith("cms/examples/"):
         return set(), set(), False, False
 
@@ -235,7 +238,7 @@ def classify_changed_file(rel: str) -> tuple[set[str], set[str], bool, bool]:
     if path.startswith("cms/scripts/"):
         return set(), set(), False, False
 
-    if path.startswith("cms/fixtures/demo-website/"):
+    if path.startswith("cms/fixtures/starter-blog/"):
         return {"theme"}, set(), False, False
 
     if path.startswith("cms/fixtures/"):
@@ -900,6 +903,17 @@ class RunTestsSelfTest(unittest.TestCase):
         self.assertFalse(plan.run_core)
         self.assertTrue(plan.admin_only_note)
         self.assertEqual(build_cargo_commands(plan, release=False), [])
+
+    def test_standalone_starter_theme_and_fixture_are_mapped(self) -> None:
+        all_tests = discover_integration_tests()
+        for path, expected in [
+            ("cms/examples/themes/opendash-starter-theme/index.html", ("theme", "ops")),
+            ("cms/fixtures/starter-blog/content.json", ("theme",)),
+        ]:
+            with self.subTest(path=path):
+                plan = build_plan_from_files([path], all_tests)
+                self.assertEqual(plan.groups, expected)
+                self.assertIn("theme", plan.integration_tests)
 
     def test_theme_starter_routes_only_theme_group(self) -> None:
         all_tests = discover_integration_tests()

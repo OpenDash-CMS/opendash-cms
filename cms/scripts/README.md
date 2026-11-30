@@ -6,7 +6,7 @@
 
 ## Interface
 
-### Build, Packaging, Test Runner & Health (7)
+### Build, Packaging, Test Runner & Health
 
 | Script | Purpose & CLI Interface |
 | --- | --- |
@@ -16,7 +16,6 @@
 | [`verify-release-artifact.py`](verify-release-artifact.py) | Verifies release bundle manifest, SHA-256 checksums, secret/runtime file hygiene, static ELF linking on Linux, and `--check-config` (`verify_bundle`, `run_self_test`; accepts `<bundle_dir>` or `--self-test`). |
 | [`check-health.ps1`](check-health.ps1) | Executes a single `Invoke-RestMethod` GET check against `http://127.0.0.1:<Port>/api/health` (`[-Port 18766]`) and asserts `status == "ok"`, `database == "ready"`, `scaffold == false`. |
 | [`test_dev_launcher.py`](test_dev_launcher.py) | `unittest` suite (`DevLauncherTests`) covering site-root resolution and isolation in root `dev.py`. |
-| [`demo-website-runner.py`](demo-website-runner.py) | Isolated "Mộc Studio" demo site harness (`seed \| smoke \| capture \| all \| serve \| reset`) writing only under `runtime/demo-website/` and `screenshots/demo-website/`. |
 
 ### Standards, Documentation, i18n & CodeGraph (5)
 
@@ -50,6 +49,8 @@ Require Python Playwright and Chromium/Chrome (`--binary <path>`, plus script-sp
 
 - [`editor_dashboard_media_ux_e2e.py`](editor_dashboard_media_ux_e2e.py) — Admin UX Package 2: 14 Chrome journeys for inline RichText/media history, schema/CAS, Editor context, combined filters, multi-taxonomy, Quick Edit 412/discard, Dashboard, mobile Media, public image ACL and safe bulk deletion.
 
+Use `starter-blog-demo.py seed|inspect|serve|capture --run-name <name>` for the [Starter blog fixture](../fixtures/starter-blog/README.md). Seed creates only a fresh isolated root and never prints credentials. Run `test_starter_blog_demo.py`, `test_dev_launcher.py`, `test_starter_theme_browser.mjs` and the three `starter_blog_*e2e.py` scripts for the acceptance matrix. The [live demo](../../docs/operations/live-main-demo.md) is updated by the Owner.
+
 ## Invariants
 
 - **Site data isolation:** Benchmark and E2E scripts must use `TemporaryDirectory` (`OPENDASH_SITE_ROOT` / `OPENDASH_DB_PATH`) and ephemeral loopback ports; they must never write to root `database/`, `themes/`, `plugins/`, `uploads/`, or target a running owner server.
@@ -59,7 +60,6 @@ Require Python Playwright and Chromium/Chrome (`--binary <path>`, plus script-sp
 ## Side Effects
 
 - [`build.ps1`](build.ps1) and [`build-release-linux.sh`](build-release-linux.sh) install `node_modules` and write build artifacts into `cms/admin/dist/`, `cms/examples/plugins/sample-plugin/`, and `cms/target/`.
-- [`demo-website-runner.py`](demo-website-runner.py) creates disposable site trees under `runtime/demo-website/` and screenshots under `screenshots/demo-website/`.
 - [`make_baseline_fixture.py`](make_baseline_fixture.py) writes `cms/fixtures/baseline_0001.sqlite` when explicitly executed to regenerate the fixture.
 - [`codegraph-index-docs.mjs`](codegraph-index-docs.mjs) updates the local CodeGraph markdown index store.
 

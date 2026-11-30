@@ -375,13 +375,13 @@ mod tests {
         assert_eq!(user_id.local_key, "project_meta");
         assert_eq!(user_id.to_canonical(), "user:project_meta");
 
-        let theme_id = ScopedResourceId::parse("theme:moc-studio:hero_fields").unwrap();
+        let theme_id = ScopedResourceId::parse("theme:example-theme:hero_fields").unwrap();
         assert_eq!(
             theme_id.owner,
-            crate::registry::ResourceOwner::Theme("moc-studio".into())
+            crate::registry::ResourceOwner::Theme("example-theme".into())
         );
         assert_eq!(theme_id.local_key, "hero_fields");
-        assert_eq!(theme_id.to_canonical(), "theme:moc-studio:hero_fields");
+        assert_eq!(theme_id.to_canonical(), "theme:example-theme:hero_fields");
 
         let plugin_id = ScopedResourceId::parse("plugin:seo-pro:extra_meta").unwrap();
         assert_eq!(

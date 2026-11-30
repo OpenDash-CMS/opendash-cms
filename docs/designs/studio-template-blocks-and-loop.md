@@ -1,5 +1,7 @@
 # OpenDash Studio Clean-Slate Theme V1, `Home → Page/Index`, Template-Context Blocks, `core/loop-item` Engine & Mode 1 Preview Sample Picker (Spec A2 — Luồng A)
 
+> **Demo references retired (2026-11-30):** References to the previous demo below describe the implementation baseline of this design, not current setup instructions. Use [OpenDash Starter Theme](opendash-starter-theme-and-blog-demo.md) and the [live-main runbook](../operations/live-main-demo.md). Only the old demo workflow is superseded; this document’s other contracts and dated evidence remain unchanged.
+
 * **Author:** Elephant / Orion (Antigravity)
 * **Status:** Approved
 * **Date:** 2026-11-28 *(Rebased lên `main@097f0d3` ngày 2026-11-28)*

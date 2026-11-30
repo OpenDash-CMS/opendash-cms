@@ -4,6 +4,10 @@
 
 `cms/deploy/` provides the operator installation script, systemd unit, and Nginx TLS reverse-proxy template packaged into Linux release bundles by [`build-release-linux.sh`](../scripts/build-release-linux.sh). Together they run a single statically linked `x86_64-unknown-linux-musl` `opendash` executable on loopback behind Nginx, aligned with [`M8_OPERATIONS_RELEASE.md`](../../docs/contracts/M8_OPERATIONS_RELEASE.md).
 
+## macOS live main preview
+
+The Owner-facing service on port 18766 is described separately in the [live demo runbook](../../docs/operations/live-main-demo.md). It uses a detached main checkout, a persistent site root and a Cloudflare Quick Tunnel. The Owner manages demo-server updates; the Starter feature only documents this service. The Linux systemd deployment below does not configure that Mac service.
+
 ## Interface
 
 ### Artifacts

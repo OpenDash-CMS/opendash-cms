@@ -1,0 +1,30 @@
+{
+  "fixture_id": "opendash-starter-blog",
+  "version": 1,
+  "theme_id": "opendash-starter-theme",
+  "counts": {
+    "published_posts": 24,
+    "draft_posts": 2,
+    "published_pages": 3,
+    "categories": 6,
+    "tags": 10,
+    "media": 12
+  },
+  "sha256": {
+    "content.json": "19ed1423327c240425041fcac93bc1fd52a9b35b146f45e9b318aa848f20866e",
+    "relations.json": "3224a279c6c8da99cdd241b366f6a3070bae193b06be6c403bcb86ddb009fc47",
+    "blueprint.json": "18100eb8cf37353315f8e16c5a4fc91e85f70ea6f5f183a283502e39cf8551f7",
+    "media/avatar-editorial.webp": "8a83e6dcb563fc8f2f939501d2668410e422b09733d67257408b84bf6649ed22",
+    "media/cover-ai.webp": "45a366166a7473e6f6de6e82e80a91a8492984a7a0fd09c89a85a7739219aa3b",
+    "media/cover-css.webp": "34c010308a719db590d84045decbd71ce356f57387e6707604e8834bc7127acb",
+    "media/cover-design.webp": "b8ff708ff40ac9ffa774ad255347632b73d1f95cc8233f6a8e3e2f75688517b3",
+    "media/cover-local-first.webp": "d67d20c3f60a76b928388be9f91618422f672a2e02ab7e38bb32599b857ad747",
+    "media/cover-quiet-work.webp": "134a76f110c32a6d28e39a9a8253a1650d751e4cfcdd632215ed7c40da9696e9",
+    "media/cover-reading.webp": "b2b43ed6d08251a711bf817b938188281ae67aca5367f5416deb0d390604c8b2",
+    "media/cover-typography.webp": "dc86fec31446fd6e0efa4404cd89a227b83b03abfe23e0b285686934da4367f1",
+    "media/cover-web-vitals.webp": "e2bd9fd9e98e22d5c13efc2a5a7a9c6e5cc55fee1f17114978f97ce71153c191",
+    "media/draft-only.webp": "4d1b9fa2aab1973472d73192f3e1e470ae6b4e0bc10ccc30a7a98eb2bfa21599",
+    "media/showcase-editorial.webp": "dab72c62eb00896c679d6456e37fa2d4838bc23264ddb75679b2e11f166967cd",
+    "media/showcase-studio.webp": "53ee7e380ce87be4003619cf6c5a84a60d8acf7a3687438ce0eb870768cf906c"
+  }
+}

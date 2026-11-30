@@ -1,5 +1,7 @@
 # Tailwind-First Public Frontend, Built-in `opendash-starter` Default Theme v3, 6 Starter Patterns & 1-Click Sample Content
 
+> **Demo references retired (2026-11-30):** References to the previous demo below describe the implementation baseline of this design, not current setup instructions. Use [OpenDash Starter Theme](opendash-starter-theme-and-blog-demo.md) and the [live-main runbook](../operations/live-main-demo.md). Only the old demo workflow is superseded; this document’s other contracts and dated evidence remain unchanged.
+
 - **Author:** Orion (Elephant)
 - **Status:** Verified
 - **Date:** 2026-11-22
@@ -20,7 +22,7 @@ OpenDash đã hoàn thiện **OpenDash Studio** (`#/studio` Customizer + `#/stud
 1. **Trang công khai chưa có Tailwind CSS v4:** Trong khi giao diện quản trị (`cms/admin/`) đã dùng Tailwind CSS v4 (`tailwindcss@4.1.17`), trang công khai (`/`, `/{slug}`, `/posts`, `/category/{slug}`) và iframe xem trước của OpenDash Studio chưa được nạp stylesheet Tailwind v4. Các mẫu theme sau này và 5 Core Blocks chưa thể dùng chung hệ thống utility class và biến màu/font (`--od-token-*`).
 2. **CMS mới cài đặt chưa có Theme v3 mặc định đang active:** Bảng `theme_active_selection` khởi tạo với `revision_id = NULL` (`version = 1`), khiến một website OpenDash mới cài rơi vào nhánh `TemplateResolution::CoreFallback` thô sơ, thư viện Pattern trong Studio trống rỗng, và người dùng phải tự đóng gói/upload file ZIP mới có giao diện hoạt động.
 3. **Rule `body { max-width: 850px }` trong `content_render.rs` làm vỡ bố cục Theme v3:** Khi một bài viết hoặc trang soạn bằng Classic Editor (`ContentMode::Editor`) được render vào `{{ od_content() }}` của Theme v3 ([`routes/public_content.rs#L115-L120`](../../cms/crates/opendash-server/src/routes/public_content/mod.rs)), `normalize_public_document` trích thẻ `<style>body{...max-width:850px...}</style>` từ [`content_render.rs::DEFAULT_SINGLE`](../../cms/crates/opendash-server/src/content_render/mod.rs) và đưa lên `<head>` của trang tổng, bóp nghẹt toàn bộ `<body>` của mọi Theme v3 xuống `850px`.
-4. **Fixture `theme-moc-studio` còn chứa đường dẫn `/content/...` cũ:** Các template mẫu trong [`cms/fixtures/demo-website/theme-moc-studio/`](../../cms/fixtures/demo-website/theme-moc-studio/header.html#L57-L61) vẫn hardcode `/content/post`, `/content/page/gioi-thieu` thay vì WordPress-Style Permalinks (`/posts`, `/gioi-thieu`).
+4. **Fixture `theme-moc-studio` còn chứa đường dẫn `/content/...` cũ:** Các template mẫu trong `cms/fixtures/demo-website/theme-moc-studio/` (đã gỡ; bằng chứng lịch sử) vẫn hardcode `/content/post`, `/content/page/gioi-thieu` thay vì WordPress-Style Permalinks (`/posts`, `/gioi-thieu`).
 
 Đặc tả này thiết kế **Tailwind-First Public Frontend** (`/assets/opendash-tailwind.css` biên dịch sẵn từ `tailwindcss@4.1.17` và nhúng vào binary) cùng **Built-in Default Theme v3 `opendash-starter`** luôn được cài đặt và kích hoạt mặc định ngay khi khởi động CMS (`ensure_default_starter_theme`), đi kèm 6 Starter Patterns, 2 Theme Blocks (`opendash-starter/stats-bar`, `opendash-starter/quote-box`), 3 Page Layouts (`default`, `full-width`, `canvas`) và gói dữ liệu mẫu (`sample`) để người dùng trải nghiệm trọn vẹn toàn bộ luồng CMS ngay lập tức.
 

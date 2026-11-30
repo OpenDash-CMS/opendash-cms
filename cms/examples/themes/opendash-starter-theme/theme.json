@@ -1,0 +1,388 @@
+{
+  "manifest_version": 1,
+  "theme_id": "opendash-starter-theme",
+  "name": "OpenDash Starter Theme",
+  "version": "1.0.0",
+  "default_locale": "vi",
+  "text_domain": "opendash-starter-theme",
+  "description": "An editorial blog theme, editable demo and reference package for OpenDash CMS.",
+  "core_tailwind": true,
+  "recent_posts_limit": 6,
+  "templates": [
+    {
+      "kind": "index",
+      "file": "index.html"
+    },
+    {
+      "kind": "archive",
+      "file": "archive.html"
+    },
+    {
+      "kind": "archive",
+      "file": "archive-post.html",
+      "content_type": "post"
+    },
+    {
+      "kind": "taxonomy",
+      "file": "taxonomy.html"
+    },
+    {
+      "kind": "single",
+      "file": "single.html"
+    },
+    {
+      "kind": "single",
+      "file": "single-post.html",
+      "content_type": "post"
+    },
+    {
+      "kind": "page",
+      "file": "page.html"
+    },
+    {
+      "kind": "search",
+      "file": "search.html"
+    },
+    {
+      "kind": "not_found",
+      "file": "404.html"
+    }
+  ],
+  "parts": {
+    "header": "header.html",
+    "footer": "footer.html",
+    "post-card": "template-part/post-card.html",
+    "featured-post": "template-part/featured-post.html",
+    "pagination": "template-part/pagination.html",
+    "topic-directory": "template-part/topic-directory.html",
+    "article-tools": "template-part/article-tools.html",
+    "editorial-profile": "template-part/editorial-profile.html",
+    "contact-cta": "template-part/contact-cta.html"
+  },
+  "page_layouts": [
+    {
+      "key": "default",
+      "label": "Default",
+      "file": "page-layouts/default.html"
+    },
+    {
+      "key": "full_width",
+      "label": "Full width",
+      "file": "page-layouts/full-width.html"
+    },
+    {
+      "key": "canvas",
+      "label": "Canvas",
+      "file": "page-layouts/canvas.html",
+      "chrome": "none"
+    }
+  ],
+  "menus": [
+    "primary",
+    "footer"
+  ],
+  "options": [
+    {
+      "key": "hero_eyebrow",
+      "label": "Hero eyebrow",
+      "type": "text",
+      "public": true,
+      "translatable": true,
+      "default": "GHI CHÉP / Ý TƯỞNG / TRẢI NGHIỆM"
+    },
+    {
+      "key": "hero_title",
+      "label": "Hero title",
+      "type": "textarea",
+      "public": true,
+      "translatable": true,
+      "default": "Nền tảng Blog\nTối giản & Hiện đại."
+    },
+    {
+      "key": "hero_description",
+      "label": "Hero description",
+      "type": "textarea",
+      "public": true,
+      "translatable": true,
+      "default": "Một không gian cho kỹ thuật, thiết kế và những suy ngẫm. Đọc chậm, thử nghiệm và chia sẻ điều hữu ích."
+    },
+    {
+      "key": "hero_primary",
+      "label": "Primary hero link",
+      "type": "link",
+      "public": true,
+      "translatable": true
+    },
+    {
+      "key": "hero_secondary",
+      "label": "Secondary hero link",
+      "type": "link",
+      "public": true,
+      "translatable": true
+    },
+    {
+      "key": "posts_link",
+      "label": "All posts link",
+      "type": "link",
+      "public": true,
+      "translatable": true
+    },
+    {
+      "key": "contact_cta",
+      "label": "Contact link",
+      "type": "link",
+      "public": true,
+      "translatable": true
+    },
+    {
+      "key": "repository_link",
+      "label": "Repository link",
+      "type": "link",
+      "public": true,
+      "translatable": true
+    },
+    {
+      "key": "featured_post",
+      "label": "Featured post",
+      "type": "entry_ref",
+      "public": true,
+      "target_types": [
+        "post"
+      ],
+      "multiple": false
+    },
+    {
+      "key": "topics_page",
+      "label": "Topics page",
+      "type": "entry_ref",
+      "public": true,
+      "target_types": [
+        "page"
+      ],
+      "multiple": false
+    },
+    {
+      "key": "intro_page",
+      "label": "Introduction page",
+      "type": "entry_ref",
+      "public": true,
+      "target_types": [
+        "page"
+      ],
+      "multiple": false
+    },
+    {
+      "key": "topic_cards",
+      "label": "Curated topics",
+      "type": "repeater",
+      "public": true,
+      "max_items": 12,
+      "fields": [
+        {
+          "key": "term",
+          "label": "Category",
+          "type": "term_ref",
+          "taxonomy": "category",
+          "multiple": false
+        },
+        {
+          "key": "description",
+          "label": "Description",
+          "type": "textarea"
+        },
+        {
+          "key": "icon",
+          "label": "Icon",
+          "type": "icon",
+          "default": "book-open"
+        }
+      ],
+      "default": []
+    },
+    {
+      "key": "tag_links",
+      "label": "Tag links",
+      "type": "term_ref",
+      "public": true,
+      "taxonomy": "tag",
+      "multiple": true,
+      "max_items": 20,
+      "default": []
+    },
+    {
+      "key": "editorial_name",
+      "label": "Editorial name",
+      "type": "text",
+      "public": true,
+      "translatable": true,
+      "default": "OpenDash Team"
+    },
+    {
+      "key": "editorial_bio",
+      "label": "Editorial biography",
+      "type": "textarea",
+      "public": true,
+      "translatable": true,
+      "default": "Những ghi chép từ nhóm xây dựng OpenDash."
+    },
+    {
+      "key": "editorial_avatar",
+      "label": "Editorial avatar",
+      "type": "media",
+      "public": true,
+      "media_kind": "image"
+    },
+    {
+      "key": "social_links",
+      "label": "Social links",
+      "type": "repeater",
+      "public": true,
+      "max_items": 6,
+      "fields": [
+        {
+          "key": "label",
+          "label": "Label",
+          "type": "text"
+        },
+        {
+          "key": "icon",
+          "label": "Icon",
+          "type": "icon",
+          "default": "link"
+        },
+        {
+          "key": "link",
+          "label": "Destination",
+          "type": "link"
+        }
+      ],
+      "default": []
+    },
+    {
+      "key": "color_primary",
+      "label": "Primary color",
+      "type": "color",
+      "public": true,
+      "default": "#091426"
+    },
+    {
+      "key": "color_surface",
+      "label": "Surface color",
+      "type": "color",
+      "public": true,
+      "default": "#f7f9fb"
+    },
+    {
+      "key": "color_accent",
+      "label": "Accent color",
+      "type": "color",
+      "public": true,
+      "default": "#d5e3fc"
+    },
+    {
+      "key": "enable_bookmarks",
+      "label": "Enable local bookmarks",
+      "type": "boolean",
+      "public": true,
+      "default": true
+    },
+    {
+      "key": "enable_toc",
+      "label": "Enable table of contents",
+      "type": "boolean",
+      "public": true,
+      "default": true
+    },
+    {
+      "key": "enable_color_mode",
+      "label": "Enable color mode",
+      "type": "boolean",
+      "public": true,
+      "default": true
+    },
+    {
+      "key": "footer_text",
+      "label": "Footer text",
+      "type": "text",
+      "public": true,
+      "translatable": true,
+      "default": "OpenDash. Tối giản & tĩnh lặng."
+    }
+  ],
+  "design_tokens": {
+    "colors": {
+      "primary": "#091426",
+      "surface": "#f7f9fb",
+      "ink": "#191c1e",
+      "muted": "#45474c",
+      "accent": "#d5e3fc"
+    },
+    "fonts": {
+      "body": "OpenDash Sans, system-ui, sans-serif",
+      "heading": "OpenDash Display, system-ui, sans-serif",
+      "mono": "OpenDash Mono, OpenDash Sans, monospace"
+    },
+    "radii": {
+      "card": "0.75rem"
+    }
+  },
+  "styles": [
+    {
+      "handle": "starter",
+      "src": "assets/style.css"
+    }
+  ],
+  "scripts": [
+    {
+      "handle": "starter",
+      "src": "assets/starter.mjs",
+      "module": true,
+      "location": "footer",
+      "strategy": "defer"
+    }
+  ],
+  "patterns": [
+    {
+      "key": "blog_hero",
+      "title": "Không gian cho những ý tưởng",
+      "category": "starter",
+      "file": "patterns/blog-hero.json"
+    },
+    {
+      "key": "feature_grid",
+      "title": "Một nền tảng, nhiều cách sáng tạo",
+      "category": "starter",
+      "file": "patterns/feature-grid.json"
+    },
+    {
+      "key": "showcase_grid",
+      "title": "Những góc nhìn từ Starter",
+      "category": "starter",
+      "file": "patterns/showcase-grid.json"
+    },
+    {
+      "key": "tools_grid",
+      "title": "Công cụ dành cho người xây dựng",
+      "category": "starter",
+      "file": "patterns/tools-grid.json"
+    },
+    {
+      "key": "contact_intro",
+      "title": "Cùng trao đổi",
+      "category": "starter",
+      "file": "patterns/contact-intro.json"
+    }
+  ],
+  "screenshot": "assets/screenshot.webp",
+  "assets": [
+    "assets/style.css",
+    "assets/starter.mjs",
+    "assets/reader-tools.mjs",
+    "assets/preferences.mjs",
+    "assets/screenshot.webp",
+    "assets/fonts/inter-latin-vietnamese.woff2",
+    "assets/fonts/space-grotesk-latin-vietnamese.woff2",
+    "assets/fonts/jetbrains-mono-latin-vietnamese.woff2",
+    "assets/fonts/FONT-LICENSES.txt"
+  ]
+}

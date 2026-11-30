@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+
+<html lang="vi"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><meta content="web_standard" name="shell-type"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config = { darkMode: "class", theme: { extend: { "colors": { "on-primary-fixed": "#111c2d", "tertiary-container": "#0d0093", "on-tertiary-fixed": "#07006c", "on-surface": "#191c1e", "surface-container": "#eceef0", "on-tertiary-container": "#7f82ff", "on-primary-container": "#8590a6", "on-tertiary-fixed-variant": "#2f2ebe", "on-error": "#ffffff", "on-tertiary": "#ffffff", "secondary-container": "#d5e3fc", "surface": "#f7f9fb", "surface-tint": "#545f73", "primary-fixed-dim": "#bcc7de", "tertiary-fixed": "#e1e0ff", "outline": "#75777d", "on-primary-fixed-variant": "#3c475a", "surface-container-low": "#f2f4f6", "primary-container": "#1e293b", "on-secondary": "#ffffff", "error-container": "#ffdad6", "secondary-fixed": "#d5e3fc", "on-secondary-fixed-variant": "#3a485b", "inverse-on-surface": "#eff1f3", "primary": "#091426", "secondary": "#515f74", "surface-container-highest": "#e0e3e5", "error": "#ba1a1a", "outline-variant": "#c5c6cd", "primary-fixed": "#d8e3fb", "secondary-fixed-dim": "#b9c7df", "tertiary": "#040057", "on-surface-variant": "#45474c", "background": "#f7f9fb", "surface-variant": "#e0e3e5", "on-error-container": "#93000a", "surface-container-lowest": "#ffffff", "surface-dim": "#d8dadc", "on-secondary-fixed": "#0d1c2e", "surface-bright": "#f7f9fb", "tertiary-fixed-dim": "#c0c1ff", "inverse-surface": "#2d3133", "surface-container-high": "#e6e8ea", "inverse-primary": "#bcc7de", "on-primary": "#ffffff", "on-secondary-container": "#57657a", "on-background": "#191c1e" }, "borderRadius": { "DEFAULT": "0.125rem", "lg": "0.25rem", "xl": "0.5rem", "full": "0.75rem" }, "spacing": { "space-xs": "0.25rem", "space-sm": "0.5rem", "space-lg": "1.5rem", "gutter": "1.5rem", "space-xl": "2.5rem", "margin-desktop": "3rem", "margin-tablet": "2rem", "gutter-desktop": "2.5rem", "margin": "1.25rem", "space-3xl": "6rem", "space-2xl": "4rem", "space-md": "1rem" }, "fontFamily": { "headline-md": [ "Space Grotesk" ], "body-lg": [ "Inter" ], "headline-lg": [ "Space Grotesk" ], "body-md": [ "Inter" ], "headline-sm": [ "Space Grotesk" ], "label-sm": [ "JetBrains Mono" ], "display": [ "Space Grotesk" ], "body-sm": [ "Inter" ], "label-md": [ "JetBrains Mono" ], "headline-lg-mobile": [ "Space Grotesk" ], "display-mobile": [ "Space Grotesk" ] }, "fontSize": { "headline-md": [ "1.5rem", { "lineHeight": "1.3", "letterSpacing": "-0.01em", "fontWeight": "500" } ], "body-lg": [ "1.125rem", { "lineHeight": "1.75", "letterSpacing": "-0.01em", "fontWeight": "400" } ], "headline-lg": [ "2.25rem", { "lineHeight": "1.2", "letterSpacing": "-0.02em", "fontWeight": "600" } ], "body-md": [ "1rem", { "lineHeight": "1.65", "letterSpacing": "0", "fontWeight": "400" } ], "headline-sm": [ "1.25rem", { "lineHeight": "1.4", "letterSpacing": "-0.005em", "fontWeight": "500" } ], "label-sm": [ "0.6875rem", { "lineHeight": "1.3", "letterSpacing": "0.04em", "fontWeight": "500" } ], "display": [ "3.5rem", { "lineHeight": "1.1", "letterSpacing": "-0.03em", "fontWeight": "600" } ], "body-sm": [ "0.875rem", { "lineHeight": "1.5", "letterSpacing": "0", "fontWeight": "400" } ], "label-md": [ "0.8125rem", { "lineHeight": "1.4", "letterSpacing": "0.02em", "fontWeight": "500" } ], "headline-lg-mobile": [ "1.75rem", { "lineHeight": "1.25", "letterSpacing": "-0.015em", "fontWeight": "600" } ], "display-mobile": [ "2.25rem", { "lineHeight": "1.15", "letterSpacing": "-0.02em", "fontWeight": "600" } ] } } } };</script></head><body class="bg-surface font-body-md text-body-md text-on-surface antialiased"><header class="fixed top-0 left-0 right-0 z-50 bg-surface/80 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)]"><div class="h-16 max-w-[1140px] mx-auto px-margin md:px-margin-tablet lg:px-margin-desktop flex items-center justify-between"><div class="flex items-center gap-8"><a class="flex items-center gap-space-sm group" data-path="bai-viet" href="#"><img alt="OpenDash Logo" class="h-8 w-auto object-contain" src="https://lh3.googleusercontent.com/aida/ALJJyrBtVoLcExZMy9yHJUmRE-LwvzdNnYpddVpSO-DiNn59Bv1ivybEZBIiSKQXdsxgU7snw4hLkgydg3fV5rESJ9ygsjGHumxAsFl4Vaes3kvGPpqZHBsRZlQYV9S_ouUAcihymFq7-u1qNZSWz1hnBFcckhwk0HWwOH6qywenSDOA9RHDAA-f8uZPvjxVbSIpv4P4A6kkteNHKk9XmG4-Il6p1knjTtSCF5c_lgelNKdq0Q"/><span class="font-headline-sm text-headline-sm text-primary tracking-tight">OpenDash</span></a><nav class="hidden md:flex items-center gap-space-lg" data-active-classes="text-primary font-medium"><a class="font-body-sm text-body-sm text-on-surface-variant hover:text-on-surface transition-colors" data-path="bai-viet" href="#">Bài viết</a><a class="font-body-sm text-body-sm text-on-surface-variant hover:text-on-surface transition-colors" data-path="chu-de" href="#">Chủ đề</a><a class="font-body-sm text-body-sm text-on-surface-variant hover:text-on-surface transition-colors" data-path="du-an" href="#">Dự án</a><a class="font-body-sm text-body-sm text-on-surface-variant hover:text-on-surface transition-colors" data-path="gioi-thieu" href="#">Giới thiệu</a></nav></div><div class="flex items-center gap-space-md"><button aria-label="Tìm kiếm" class="p-space-xs text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors rounded-xl flex items-center justify-center" type="button"><span class="material-symbols-outlined text-[20px]">search</span></button><button aria-label="Đổi giao diện" class="p-space-xs text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors rounded-xl flex items-center justify-center" type="button"><span class="material-symbols-outlined text-[20px]">light_mode</span></button><div class="flex items-center pl-space-xs"><img alt="Profile" class="w-8 h-8 rounded-full object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBxlFEf8FqET_1LCW_vC-Cy8bo9onA8X7I7Vdi1cGuGGxD5-5AhuCtqSxUqJdMuuACuitsGrNR2caeuxpXE8fFplkk-Zwtc2l8-Wockcb5Idv4dfZitb9faGCJgmuuLqHHZ3cS3BNk0mjP8RkkoAwJnZuZ3FwxYebuciGIhu5vatUjC6lniaJvYh4qEa2olBqVnebJcL-wLSw_wJu6Wea9YKEdyssDpFrRj06GK_isZ"/></div></div></div></header><main class="w-full pt-16 bg-surface min-h-[calc(100vh-16rem)]"><div class="flex flex-col w-full">
+<!-- Top Category Intro & Hero Section -->
+<section class="max-w-[1140px] w-full mx-auto px-margin md:px-margin-tablet lg:px-margin-desktop py-space-xl md:py-space-2xl">
+<div class="flex flex-col md:flex-row md:items-end justify-between gap-space-lg mb-space-2xl">
+<div class="max-w-2xl">
+<div class="flex items-center gap-space-xs mb-space-sm">
+<span class="font-label-sm text-label-sm text-secondary tracking-widest uppercase bg-surface-container-high px-2 py-0.5 rounded-full">Phân loại &amp; Lưu trữ</span>
+<span class="text-outline-variant font-label-sm">/</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Tổng cộng 5 chuyên mục</span>
+</div>
+<h1 class="font-display text-display text-primary tracking-tight">Khám phá theo Chủ đề</h1>
+<p class="font-body-lg text-body-lg text-on-surface-variant mt-space-sm max-w-xl">
+          Hệ thống lưu trữ được sắp xếp kỹ lưỡng cho những người đam mê kiến trúc mã nguồn sạch, trải nghiệm thị giác tinh tế và nghệ thuật tư duy phản biện.
+        </p>
+</div>
+<!-- Realtime Topic Search Filter Input -->
+<div class="w-full md:w-80 shrink-0">
+<div class="relative bg-surface-container-lowest rounded-xl shadow-sm focus-within:shadow-md transition-shadow">
+<span class="material-symbols-outlined absolute left-space-md top-1/2 -translate-y-1/2 text-outline text-[20px] pointer-events-none">filter_list</span>
+<input class="w-full bg-transparent font-body-sm text-body-sm pl-11 pr-space-md py-space-sm text-on-surface placeholder:text-outline focus:outline-none" id="topic-search" oninput="handleSearch(this.value)" placeholder="Tìm theo chủ đề, thẻ tag..." type="text"/>
+<button class="hidden absolute right-space-sm top-1/2 -translate-y-1/2 text-outline hover:text-on-surface p-1 rounded" id="clear-search" onclick="clearSearchInput()" type="button">
+<span class="material-symbols-outlined text-[16px]">close</span>
+</button>
+</div>
+</div>
+</div>
+<!-- Featured Category Mosaic Grid -->
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-space-md" id="categories-grid">
+<!-- 1. Frontend Engineering -->
+<div class="category-card group relative bg-surface-container-lowest rounded-xl p-space-lg shadow-sm hover:shadow-md transition-all cursor-pointer overflow-hidden flex flex-col justify-between active-category" data-category="frontend" onclick="selectCategory('frontend', this)">
+<div class="absolute top-0 right-0 p-space-md opacity-10 group-hover:opacity-20 transition-opacity">
+<span class="material-symbols-outlined text-[72px] text-primary">terminal</span>
+</div>
+<div>
+<div class="flex items-center justify-between gap-space-sm mb-space-md">
+<div class="w-10 h-10 rounded-xl bg-secondary-container text-on-secondary-container flex items-center justify-center">
+<span class="material-symbols-outlined text-[22px]">code</span>
+</div>
+<span class="font-label-sm text-label-sm text-secondary bg-surface-container px-2 py-0.5 rounded-full font-medium">38 bài viết</span>
+</div>
+<h2 class="font-headline-md text-headline-sm text-primary mb-space-xs group-hover:text-primary transition-colors">Lập trình Frontend</h2>
+<p class="font-body-sm text-body-sm text-on-surface-variant line-clamp-2">Kiến trúc TypeScript quy mô lớn, trạng thái bất biến, tối ưu hóa Core Web Vitals và thiết kế hệ thống thành phần.</p>
+</div>
+<div class="pt-space-md mt-space-md flex items-center justify-between text-on-surface-variant group-hover:text-primary">
+<span class="font-label-sm text-label-sm tracking-wider uppercase">Chuyên đề trọng tâm</span>
+<span class="material-symbols-outlined text-[18px] group-hover:translate-x-1 transition-transform">arrow_forward</span>
+</div>
+</div>
+<!-- 2. UI/UX Design -->
+<div class="category-card group relative bg-surface-container-lowest rounded-xl p-space-lg shadow-sm hover:shadow-md transition-all cursor-pointer overflow-hidden flex flex-col justify-between" data-category="uiux" onclick="selectCategory('uiux', this)">
+<div class="absolute top-0 right-0 p-space-md opacity-10 group-hover:opacity-20 transition-opacity">
+<span class="material-symbols-outlined text-[72px] text-primary">brush</span>
+</div>
+<div>
+<div class="flex items-center justify-between gap-space-sm mb-space-md">
+<div class="w-10 h-10 rounded-xl bg-tertiary-fixed text-on-tertiary-fixed-variant flex items-center justify-center">
+<span class="material-symbols-outlined text-[22px]">draw</span>
+</div>
+<span class="font-label-sm text-label-sm text-secondary bg-surface-container px-2 py-0.5 rounded-full font-medium">24 bài viết</span>
+</div>
+<h2 class="font-headline-md text-headline-sm text-primary mb-space-xs group-hover:text-primary transition-colors">UI/UX Design</h2>
+<p class="font-body-sm text-body-sm text-on-surface-variant line-clamp-2">Nghệ thuật Typography tinh xảo, nhịp điệu không gian trắng, vi tương tác chuyển động và thiết lập Design Tokens bền vững.</p>
+</div>
+<div class="pt-space-md mt-space-md flex items-center justify-between text-on-surface-variant group-hover:text-primary">
+<span class="font-label-sm text-label-sm tracking-wider uppercase">Chuyên đề trọng tâm</span>
+<span class="material-symbols-outlined text-[18px] group-hover:translate-x-1 transition-transform">arrow_forward</span>
+</div>
+</div>
+<!-- 3. Product Thinking -->
+<div class="category-card group relative bg-surface-container-lowest rounded-xl p-space-lg shadow-sm hover:shadow-md transition-all cursor-pointer overflow-hidden flex flex-col justify-between" data-category="product" onclick="selectCategory('product', this)">
+<div class="absolute top-0 right-0 p-space-md opacity-10 group-hover:opacity-20 transition-opacity">
+<span class="material-symbols-outlined text-[72px] text-primary">lightbulb</span>
+</div>
+<div>
+<div class="flex items-center justify-between gap-space-sm mb-space-md">
+<div class="w-10 h-10 rounded-xl bg-primary-fixed text-on-primary-fixed-variant flex items-center justify-center">
+<span class="material-symbols-outlined text-[22px]">psychology</span>
+</div>
+<span class="font-label-sm text-label-sm text-secondary bg-surface-container px-2 py-0.5 rounded-full font-medium">19 bài viết</span>
+</div>
+<h2 class="font-headline-md text-headline-sm text-primary mb-space-xs group-hover:text-primary transition-colors">Tư duy Sản phẩm</h2>
+<p class="font-body-sm text-body-sm text-on-surface-variant line-clamp-2">Chiến lược xây dựng MVP, phương pháp tinh gọn, định lượng chỉ số Product-Market Fit và hành trình người dùng sâu sắc.</p>
+</div>
+<div class="pt-space-md mt-space-md flex items-center justify-between text-on-surface-variant group-hover:text-primary">
+<span class="font-label-sm text-label-sm tracking-wider uppercase">Chuyên đề trọng tâm</span>
+<span class="material-symbols-outlined text-[18px] group-hover:translate-x-1 transition-transform">arrow_forward</span>
+</div>
+</div>
+<!-- 4. Artificial Intelligence -->
+<div class="category-card group relative bg-surface-container-lowest rounded-xl p-space-lg shadow-sm hover:shadow-md transition-all cursor-pointer overflow-hidden flex flex-col justify-between" data-category="ai" onclick="selectCategory('ai', this)">
+<div class="absolute top-0 right-0 p-space-md opacity-10 group-hover:opacity-20 transition-opacity">
+<span class="material-symbols-outlined text-[72px] text-primary">neurology</span>
+</div>
+<div>
+<div class="flex items-center justify-between gap-space-sm mb-space-md">
+<div class="w-10 h-10 rounded-xl bg-secondary-fixed text-on-secondary-fixed-variant flex items-center justify-center">
+<span class="material-symbols-outlined text-[22px]">smart_toy</span>
+</div>
+<span class="font-label-sm text-label-sm text-secondary bg-surface-container px-2 py-0.5 rounded-full font-medium">16 bài viết</span>
+</div>
+<h2 class="font-headline-md text-headline-sm text-primary mb-space-xs group-hover:text-primary transition-colors">Trí tuệ Nhân tạo</h2>
+<p class="font-body-sm text-body-sm text-on-surface-variant line-clamp-2">Prompt Engineering cho kỹ sư, ứng dụng LLM trong quy trình sản xuất phần mềm và đạo đức thiết kế công nghệ mới.</p>
+</div>
+<div class="pt-space-md mt-space-md flex items-center justify-between text-on-surface-variant group-hover:text-primary">
+<span class="font-label-sm text-label-sm tracking-wider uppercase">Chuyên đề trọng tâm</span>
+<span class="material-symbols-outlined text-[18px] group-hover:translate-x-1 transition-transform">arrow_forward</span>
+</div>
+</div>
+<!-- 5. Life & Reading -->
+<div class="category-card group relative bg-surface-container-lowest rounded-xl p-space-lg shadow-sm hover:shadow-md transition-all cursor-pointer overflow-hidden flex flex-col justify-between sm:col-span-2 lg:col-span-2" data-category="lifestyle" onclick="selectCategory('lifestyle', this)">
+<div class="absolute top-0 right-0 p-space-md opacity-10 group-hover:opacity-20 transition-opacity">
+<span class="material-symbols-outlined text-[88px] text-primary">auto_stories</span>
+</div>
+<div class="max-w-xl">
+<div class="flex items-center justify-between gap-space-sm mb-space-md">
+<div class="w-10 h-10 rounded-xl bg-surface-container text-on-surface flex items-center justify-center">
+<span class="material-symbols-outlined text-[22px]">menu_book</span>
+</div>
+<span class="font-label-sm text-label-sm text-secondary bg-surface-container-high px-2 py-0.5 rounded-full font-medium">42 bài viết</span>
+</div>
+<h2 class="font-headline-md text-headline-sm text-primary mb-space-xs group-hover:text-primary transition-colors">Đời sống &amp; Đọc sách</h2>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Tổng kết những đầu sách triết học ứng dụng, rèn luyện tư duy chậm, kỷ luật nội tâm và phong cách sống tĩnh lặng giữa kỷ nguyên số hối hả.</p>
+</div>
+<div class="pt-space-md mt-space-md flex items-center justify-between text-on-surface-variant group-hover:text-primary">
+<span class="font-label-sm text-label-sm tracking-wider uppercase">Chiêm nghiệm &amp; Điểm sách</span>
+<span class="material-symbols-outlined text-[18px] group-hover:translate-x-1 transition-transform">arrow_forward</span>
+</div>
+</div>
+</div>
+</section>
+<!-- Tag Cloud / Pill Filtering Section -->
+<section class="w-full bg-surface-container-low py-space-xl">
+<div class="max-w-[1140px] mx-auto px-margin md:px-margin-tablet lg:px-margin-desktop">
+<div class="flex flex-col md:flex-row md:items-center justify-between gap-space-sm mb-space-md">
+<div class="flex items-center gap-space-xs">
+<span class="material-symbols-outlined text-secondary text-[20px]">tag</span>
+<h3 class="font-headline-sm text-headline-sm text-primary">Từ khóa phổ biến</h3>
+</div>
+<div class="flex items-center gap-space-xs text-secondary font-label-sm text-label-sm">
+<span>Nhấp để lọc nhanh</span>
+<span class="inline-block w-1.5 h-1.5 rounded-full bg-secondary-fixed-dim"></span>
+<button class="text-primary hover:underline font-medium" onclick="resetFilters()">Bỏ lọc tất cả</button>
+</div>
+</div>
+<!-- Cloud Tag Pills -->
+<div class="flex flex-wrap gap-2 pt-space-xs" id="tags-container">
+<button class="tag-pill active-tag px-3 py-1.5 rounded-full font-label-sm text-label-sm bg-primary text-on-primary shadow-sm transition-all" data-tag="all" onclick="filterByTag('all', this)">
+          Tất cả thẻ
+        </button>
+<button class="tag-pill px-3 py-1.5 rounded-full font-label-sm text-label-sm bg-surface-container-lowest text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-all shadow-sm" data-tag="React" onclick="filterByTag('React', this)">
+          #React
+        </button>
+<button class="tag-pill px-3 py-1.5 rounded-full font-label-sm text-label-sm bg-surface-container-lowest text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-all shadow-sm" data-tag="TailwindCSS" onclick="filterByTag('TailwindCSS', this)">
+          #TailwindCSS
+        </button>
+<button class="tag-pill px-3 py-1.5 rounded-full font-label-sm text-label-sm bg-surface-container-lowest text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-all shadow-sm" data-tag="Typography" onclick="filterByTag('Typography', this)">
+          #Typography
+        </button>
+<button class="tag-pill px-3 py-1.5 rounded-full font-label-sm text-label-sm bg-surface-container-lowest text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-all shadow-sm" data-tag="NextJS" onclick="filterByTag('NextJS', this)">
+          #NextJS
+        </button>
+<button class="tag-pill px-3 py-1.5 rounded-full font-label-sm text-label-sm bg-surface-container-lowest text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-all shadow-sm" data-tag="Productivity" onclick="filterByTag('Productivity', this)">
+          #Productivity
+        </button>
+<button class="tag-pill px-3 py-1.5 rounded-full font-label-sm text-label-sm bg-surface-container-lowest text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-all shadow-sm" data-tag="Sách hay" onclick="filterByTag('Sách hay', this)">
+          #Sách hay
+        </button>
+<button class="tag-pill px-3 py-1.5 rounded-full font-label-sm text-label-sm bg-surface-container-lowest text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-all shadow-sm" data-tag="Design Systems" onclick="filterByTag('Design Systems', this)">
+          #Design Systems
+        </button>
+<button class="tag-pill px-3 py-1.5 rounded-full font-label-sm text-label-sm bg-surface-container-lowest text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-all shadow-sm" data-tag="LLM" onclick="filterByTag('LLM', this)">
+          #LLM
+        </button>
+<button class="tag-pill px-3 py-1.5 rounded-full font-label-sm text-label-sm bg-surface-container-lowest text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-all shadow-sm" data-tag="Kỷ luật" onclick="filterByTag('Kỷ luật', this)">
+          #Kỷ luật
+        </button>
+<button class="tag-pill px-3 py-1.5 rounded-full font-label-sm text-label-sm bg-surface-container-lowest text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-all shadow-sm" data-tag="UI Architecture" onclick="filterByTag('UI Architecture', this)">
+          #UI Architecture
+        </button>
+</div>
+</div>
+</section>
+<!-- Filtered Articles Stream Section -->
+<section class="max-w-[1140px] w-full mx-auto px-margin md:px-margin-tablet lg:px-margin-desktop py-space-2xl">
+<!-- Active Filter Status Bar -->
+<div class="flex items-center justify-between mb-space-xl">
+<div class="flex items-center gap-space-sm">
+<h3 class="font-headline-md text-headline-md text-primary" id="current-filter-heading">Tất cả bài viết</h3>
+<span class="font-label-sm text-label-sm bg-surface-container px-2.5 py-0.5 rounded-full text-secondary" id="results-count">6 bài viết hiển thị</span>
+</div>
+<div class="hidden sm:flex items-center gap-space-xs font-label-sm text-label-sm text-on-surface-variant">
+<span>Sắp xếp:</span>
+<button class="font-medium text-primary hover:underline">Mới nhất</button>
+<span>·</span>
+<button class="hover:underline">Phổ biến</button>
+</div>
+</div>
+<!-- Article Grid Display -->
+<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-space-lg" id="articles-container">
+<!-- Article 1: Frontend & React -->
+<article class="article-item group bg-surface-container-lowest rounded-xl overflow-hidden shadow-sm hover:shadow-md transition-all flex flex-col justify-between" data-category="frontend" data-tags="React TailwindCSS UI Architecture" data-title="Xây dựng Micro-frontends quy mô lớn với React và Module Federation">
+<div>
+<div class="relative w-full aspect-video overflow-hidden bg-surface-container">
+<img class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" data-alt="Editorial visual of modern web code on dark display screen, glowing subtle blue and slate geometric abstractions representing component modularity and interface hierarchy, clean editorial layout, studio soft lighting" src="https://lh3.googleusercontent.com/aida-public/AB6AXuD2BpVgTJBv_31IV1mqL_q9IJN6dJeLUdS41pV2_F1ZuT0eyy30shbztkzbX3cA2Y8g2V00JcK10mqzNSqGe3Q1Jpf01_kHHCGWMBtGvS6I3mIcjiuH-UlXwDLaKf4KEpPxuI-l4ByZE-plWnEOL2Z8Obafefbb087r4Q6SBsG1xemUy4y44I-YCSlKZMILUn66M6ArQbfMOjrNVkggQFlP0HAdP4JadaNkVTbrYI2v"/>
+<span class="absolute top-3 left-3 font-label-sm text-label-sm bg-surface/90 backdrop-blur-md px-2 py-0.5 rounded-full text-primary">Lập trình Frontend</span>
+</div>
+<div class="p-space-lg">
+<div class="flex items-center gap-space-xs font-label-sm text-label-sm text-secondary mb-space-xs">
+<span class="material-symbols-outlined text-[14px]">calendar_today</span>
+<span>18 Th3, 2025</span>
+<span>•</span>
+<span class="material-symbols-outlined text-[14px]">schedule</span>
+<span>8 phút đọc</span>
+</div>
+<h4 class="font-headline-sm text-headline-sm text-primary group-hover:text-secondary transition-colors mb-space-xs">
+<a class="focus:outline-none" href="#">Xây dựng Micro-frontends quy mô lớn với React và Module Federation</a>
+</h4>
+<p class="font-body-sm text-body-sm text-on-surface-variant line-clamp-2">
+              Kinh nghiệm phân tách ứng dụng nguyên khối thành các domain độc lập mà vẫn đảm bảo tính nhất quán về Design System và bundle size tối ưu.
+            </p>
+</div>
+</div>
+<div class="px-space-lg pb-space-lg pt-0 flex flex-wrap gap-1.5">
+<span class="font-label-sm text-label-sm bg-surface-container px-2 py-0.5 rounded text-on-surface-variant">#React</span>
+<span class="font-label-sm text-label-sm bg-surface-container px-2 py-0.5 rounded text-on-surface-variant">#TailwindCSS</span>
+</div>
+</article>
+<!-- Article 2: UI/UX & Typography -->
+<article class="article-item group bg-surface-container-lowest rounded-xl overflow-hidden shadow-sm hover:shadow-md transition-all flex flex-col justify-between" data-category="uiux" data-tags="Typography Design Systems" data-title="Nhịp điệu khoảng trắng và nghệ thuật chọn kiểu chữ Editorial">
+<div>
+<div class="relative w-full aspect-video overflow-hidden bg-surface-container">
+<img class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" data-alt="Editorial artistic still life of printed typography specimens, clean Swiss-style layout grid, muted beige and charcoal paper swatches with high contrast geometric letters, minimalist architectural composition" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAZj25ZELHuBEeWwlW7amzBJoKqIR413bjkT9heKU0zztKE9XD-_DROVc_gA69YCuLHNyNs_yfJDT0ba31m9U8RPRkzePruQ9UWW0k0XcbCAQUhKoIJT5pSV5gwhPzWTBCioJtfDakYapDHaHEX8m643FE1TOnqZMacepPUyKA6V2K_nt-nlxeAXDsA-VTFo57UHY5_ApDOVbPdwmpUDboO5yTt8795QOvcb2atalqw"/>
+<span class="absolute top-3 left-3 font-label-sm text-label-sm bg-surface/90 backdrop-blur-md px-2 py-0.5 rounded-full text-primary">UI/UX Design</span>
+</div>
+<div class="p-space-lg">
+<div class="flex items-center gap-space-xs font-label-sm text-label-sm text-secondary mb-space-xs">
+<span class="material-symbols-outlined text-[14px]">calendar_today</span>
+<span>12 Th3, 2025</span>
+<span>•</span>
+<span class="material-symbols-outlined text-[14px]">schedule</span>
+<span>6 phút đọc</span>
+</div>
+<h4 class="font-headline-sm text-headline-sm text-primary group-hover:text-secondary transition-colors mb-space-xs">
+<a class="focus:outline-none" href="#">Nhịp điệu khoảng trắng và nghệ thuật chọn kiểu chữ Editorial</a>
+</h4>
+<p class="font-body-sm text-body-sm text-on-surface-variant line-clamp-2">
+              Tại sao tỷ lệ tương phản typographic và baseline grid có sức ảnh hưởng mạnh mẽ hơn bất kỳ hiệu ứng bóng đổ phức tạp nào trong trải nghiệm số.
+            </p>
+</div>
+</div>
+<div class="px-space-lg pb-space-lg pt-0 flex flex-wrap gap-1.5">
+<span class="font-label-sm text-label-sm bg-surface-container px-2 py-0.5 rounded text-on-surface-variant">#Typography</span>
+<span class="font-label-sm text-label-sm bg-surface-container px-2 py-0.5 rounded text-on-surface-variant">#Design Systems</span>
+</div>
+</article>
+<!-- Article 3: AI & NextJS -->
+<article class="article-item group bg-surface-container-lowest rounded-xl overflow-hidden shadow-sm hover:shadow-md transition-all flex flex-col justify-between" data-category="ai" data-tags="LLM NextJS React" data-title="Tích hợp Streaming AI Agents vào ứng dụng NextJS App Router">
+<div>
+<div class="relative w-full aspect-video overflow-hidden bg-surface-container">
+<img class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" data-alt="Futuristic cybernetic visualization of neural networks and algorithmic node lines flowing in clean monochrome navy and crisp white light reflections, understated tech editorial aesthetic" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCRdkovL4htALpLC_5SIm1Iqo_QSa3u7iaUf17u5CGGKKg1N7UmLHb5gTXY-B9vBsCe7F28gWc_OuEH2Ep2Ye4DZGRkWWUEJIEBpDxnTS5saxuLVcHBa7yomi_YD9PyddOtjabG7SMIf9ea5oCHSHiL87j9-3Xq_V0Jox0FTQoo2J6KkE3z6sd4p7WCoHSeHX4vv-JNZv0ccZvX7g7WzKR0CnqYGuoIBZDHXB2_xCCQ"/>
+<span class="absolute top-3 left-3 font-label-sm text-label-sm bg-surface/90 backdrop-blur-md px-2 py-0.5 rounded-full text-primary">Trí tuệ Nhân tạo</span>
+</div>
+<div class="p-space-lg">
+<div class="flex items-center gap-space-xs font-label-sm text-label-sm text-secondary mb-space-xs">
+<span class="material-symbols-outlined text-[14px]">calendar_today</span>
+<span>08 Th3, 2025</span>
+<span>•</span>
+<span class="material-symbols-outlined text-[14px]">schedule</span>
+<span>11 phút đọc</span>
+</div>
+<h4 class="font-headline-sm text-headline-sm text-primary group-hover:text-secondary transition-colors mb-space-xs">
+<a class="focus:outline-none" href="#">Tích hợp Streaming AI Agents vào ứng dụng NextJS App Router</a>
+</h4>
+<p class="font-body-sm text-body-sm text-on-surface-variant line-clamp-2">
+              Sử dụng Vercel AI SDK cùng Server-Sent Events để hiển thị phản hồi ngôn ngữ tự nhiên theo thời gian thực mà không tắc nghẽn luồng xử lý chính.
+            </p>
+</div>
+</div>
+<div class="px-space-lg pb-space-lg pt-0 flex flex-wrap gap-1.5">
+<span class="font-label-sm text-label-sm bg-surface-container px-2 py-0.5 rounded text-on-surface-variant">#LLM</span>
+<span class="font-label-sm text-label-sm bg-surface-container px-2 py-0.5 rounded text-on-surface-variant">#NextJS</span>
+</div>
+</article>
+<!-- Article 4: Product Thinking -->
+<article class="article-item group bg-surface-container-lowest rounded-xl overflow-hidden shadow-sm hover:shadow-md transition-all flex flex-col justify-between" data-category="product" data-tags="Productivity Design Systems" data-title="Tư duy sản phẩm kiểu tối giản: Loại bỏ tính năng để tăng trưởng">
+<div>
+<div class="relative w-full aspect-video overflow-hidden bg-surface-container">
+<img class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" data-alt="Editorial photograph of a minimalist architectural workspace desk, frosted glass partition, notebook with clean diagrams, warm afternoon ray of sunlight, quiet cerebral atmosphere" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDh3xPbA9YTYYU_27hAY4De7MeXeSbblLtPfrz9jEdaptFAc7qzF-J8DZw-EGg-3vPELHfB9vZGHy0EVf8TA9QbAK7dttBhQA-M6dMEFHWNC1-G_5vpq9jV9HdWA6_Gla_xkK-A-q8syQa67ucoezZ1BaXld6WPadxDNXHUwOMJde4DnEbWHd5KzJ4vLFdKUmVQqxusZ9MgfbkkgmVz-GVsvjsPVeusOcoc_a0Ow7_h"/>
+<span class="absolute top-3 left-3 font-label-sm text-label-sm bg-surface/90 backdrop-blur-md px-2 py-0.5 rounded-full text-primary">Tư duy Sản phẩm</span>
+</div>
+<div class="p-space-lg">
+<div class="flex items-center gap-space-xs font-label-sm text-label-sm text-secondary mb-space-xs">
+<span class="material-symbols-outlined text-[14px]">calendar_today</span>
+<span>28 Th2, 2025</span>
+<span>•</span>
+<span class="material-symbols-outlined text-[14px]">schedule</span>
+<span>7 phút đọc</span>
+</div>
+<h4 class="font-headline-sm text-headline-sm text-primary group-hover:text-secondary transition-colors mb-space-xs">
+<a class="focus:outline-none" href="#">Tư duy sản phẩm kiểu tối giản: Loại bỏ tính năng để tăng trưởng</a>
+</h4>
+<p class="font-body-sm text-body-sm text-on-surface-variant line-clamp-2">
+              Làm thế nào việc can đảm cắt giảm 40% tính năng thừa thãi lại trực tiếp thúc đẩy retention rate và cải thiện cảm nhận sản phẩm của người dùng cốt lõi.
+            </p>
+</div>
+</div>
+<div class="px-space-lg pb-space-lg pt-0 flex flex-wrap gap-1.5">
+<span class="font-label-sm text-label-sm bg-surface-container px-2 py-0.5 rounded text-on-surface-variant">#Productivity</span>
+</div>
+</article>
+<!-- Article 5: Life & Reading -->
+<article class="article-item group bg-surface-container-lowest rounded-xl overflow-hidden shadow-sm hover:shadow-md transition-all flex flex-col justify-between" data-category="lifestyle" data-tags="Sách hay Kỷ luật" data-title="Đọc lại 'Khắc Kỷ Từ Zeno Đến Marcus Aurelius' giữa thời đại thông tin rác">
+<div>
+<div class="relative w-full aspect-video overflow-hidden bg-surface-container">
+<img class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" data-alt="Editorial still life of hardcover philosophy books stacked beside a ceramic tea cup on a natural oak wooden table, soft shadows, warm natural morning light, contemplative mood" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBQSErLQFczAvDuoWHaDc4Akgbl_0F-uYqF-VRfcL1XGZVMBTxrLyi9Wexw35-k7IRO-Kv8v8Q2tiXH4pnEjX_QQpbO1Is4-Lk4HaS4BuYSP80yqt9kvliqxOWTFs3yTvC2nF89TpJXLGF3Cu0pEXxb8UKZUmNspn8GKgLSRR4MuWFeCVUOXcKBmEuhModaeqsOU25YL9U5BV5mRs_-x1vcz7hvgSnS3tz3rXuthJwK"/>
+<span class="absolute top-3 left-3 font-label-sm text-label-sm bg-surface/90 backdrop-blur-md px-2 py-0.5 rounded-full text-primary">Đời sống &amp; Đọc sách</span>
+</div>
+<div class="p-space-lg">
+<div class="flex items-center gap-space-xs font-label-sm text-label-sm text-secondary mb-space-xs">
+<span class="material-symbols-outlined text-[14px]">calendar_today</span>
+<span>15 Th2, 2025</span>
+<span>•</span>
+<span class="material-symbols-outlined text-[14px]">schedule</span>
+<span>9 phút đọc</span>
+</div>
+<h4 class="font-headline-sm text-headline-sm text-primary group-hover:text-secondary transition-colors mb-space-xs">
+<a class="focus:outline-none" href="#">Đọc lại 'Khắc Kỷ Từ Zeno Đến Marcus Aurelius' giữa thời đại thông tin rác</a>
+</h4>
+<p class="font-body-sm text-body-sm text-on-surface-variant line-clamp-2">
+              Những bài học vượt thời gian về ranh giới kiểm soát nội tâm, khả năng duy trì sự tập trung sâu sắc và tĩnh lặng trước những biến số khách quan.
+            </p>
+</div>
+</div>
+<div class="px-space-lg pb-space-lg pt-0 flex flex-wrap gap-1.5">
+<span class="font-label-sm text-label-sm bg-surface-container px-2 py-0.5 rounded text-on-surface-variant">#Sách hay</span>
+<span class="font-label-sm text-label-sm bg-surface-container px-2 py-0.5 rounded text-on-surface-variant">#Kỷ luật</span>
+</div>
+</article>
+<!-- Article 6: Frontend & Architecture -->
+<article class="article-item group bg-surface-container-lowest rounded-xl overflow-hidden shadow-sm hover:shadow-md transition-all flex flex-col justify-between" data-category="frontend" data-tags="TailwindCSS NextJS UI Architecture" data-title="Quản trị Tokens màu sắc và Typography đa tầng với Tailwind CSS">
+<div>
+<div class="relative w-full aspect-video overflow-hidden bg-surface-container">
+<img class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" data-alt="Editorial minimal design concept showing color palette chips and clean technical typography charts neatly arranged on stone surface, soft contrast, studio lighting" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBX8d8gBKWNlKJXmN67HFDFbcuZ3-kHjBWzEsDKN5tQTmyvTRSyTCclQg3R0E-Rvt5Ti9akOHIqiVTW01RlshqXfdYVKhXidCTq_mr6O_ybhFGR8n3FEZWzbiqb2zGoKFqHkBEZHYbb8ysSsjbluCZzFoJwK_t8e8S_N2RfmJWfGQ0KkeUgc_bi5SqHKsagudSLtaQXYy1UmQ49Ogy94hpRfFGV0VEwVhAQ2jgvZgLo"/>
+<span class="absolute top-3 left-3 font-label-sm text-label-sm bg-surface/90 backdrop-blur-md px-2 py-0.5 rounded-full text-primary">Lập trình Frontend</span>
+</div>
+<div class="p-space-lg">
+<div class="flex items-center gap-space-xs font-label-sm text-label-sm text-secondary mb-space-xs">
+<span class="material-symbols-outlined text-[14px]">calendar_today</span>
+<span>02 Th2, 2025</span>
+<span>•</span>
+<span class="material-symbols-outlined text-[14px]">schedule</span>
+<span>5 phút đọc</span>
+</div>
+<h4 class="font-headline-sm text-headline-sm text-primary group-hover:text-secondary transition-colors mb-space-xs">
+<a class="focus:outline-none" href="#">Quản trị Tokens màu sắc và Typography đa tầng với Tailwind CSS</a>
+</h4>
+<p class="font-body-sm text-body-sm text-on-surface-variant line-clamp-2">
+              Xây dựng giải pháp theme động hỗ trợ đa chế độ tương phản mà không phụ thuộc vào các thư viện bên thứ ba nặng nề.
+            </p>
+</div>
+</div>
+<div class="px-space-lg pb-space-lg pt-0 flex flex-wrap gap-1.5">
+<span class="font-label-sm text-label-sm bg-surface-container px-2 py-0.5 rounded text-on-surface-variant">#TailwindCSS</span>
+<span class="font-label-sm text-label-sm bg-surface-container px-2 py-0.5 rounded text-on-surface-variant">#UI Architecture</span>
+</div>
+</article>
+</div>
+<!-- Empty State View -->
+<div class="hidden py-space-3xl flex-col items-center justify-center text-center bg-surface-container-lowest rounded-xl shadow-sm" id="empty-state">
+<div class="w-16 h-16 rounded-full bg-surface-container flex items-center justify-center text-outline mb-space-md">
+<span class="material-symbols-outlined text-[32px]">manage_search</span>
+</div>
+<h3 class="font-headline-sm text-headline-sm text-primary mb-space-xs">Không tìm thấy bài viết phù hợp</h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant max-w-sm mb-space-lg">
+        Thử thay đổi từ khóa tìm kiếm hoặc chọn lại danh mục chủ đề để tiếp tục khám phá.
+      </p>
+<button class="bg-primary text-on-primary font-body-sm text-body-sm px-space-md py-space-sm rounded-xl hover:bg-primary-container transition-colors" onclick="resetFilters()">
+        Hiển thị lại tất cả bài viết
+      </button>
+</div>
+<!-- Pagination & Reader Footer Indicator -->
+<div class="mt-space-2xl pt-space-lg flex flex-col sm:flex-row items-center justify-between gap-space-md bg-surface-container-low p-space-md rounded-xl">
+<div class="flex items-center gap-space-xs text-on-surface-variant font-label-sm text-label-sm">
+<span class="material-symbols-outlined text-[16px] text-secondary">feed</span>
+<span>Hệ thống lưu trữ OpenDash cập nhật liên tục vào thứ Tư hàng tuần</span>
+</div>
+<div class="flex items-center gap-space-xs">
+<button class="px-space-md py-1.5 rounded-lg bg-surface-container-lowest text-on-surface hover:bg-surface-container font-label-sm text-label-sm shadow-sm transition-colors disabled:opacity-50" disabled="">
+          Trang trước
+        </button>
+<span class="px-2 font-label-sm text-label-sm text-primary font-semibold">1 / 1</span>
+<button class="px-space-md py-1.5 rounded-lg bg-surface-container-lowest text-on-surface hover:bg-surface-container font-label-sm text-label-sm shadow-sm transition-colors disabled:opacity-50" disabled="">
+          Trang sau
+        </button>
+</div>
+</div>
+</section>
+<!-- Interactive Filtering Logic -->
+<script>
+    let activeCategory = 'all';
+    let activeTag = 'all';
+    let searchQuery = '';
+
+    const categoryNames = {
+      'all': 'Tất cả bài viết',
+      'frontend': 'Lập trình Frontend',
+      'uiux': 'UI/UX Design',
+      'product': 'Tư duy Sản phẩm',
+      'ai': 'Trí tuệ Nhân tạo',
+      'lifestyle': 'Đời sống & Đọc sách'
+    };
+
+    function selectCategory(categoryKey, el) {
+      if (activeCategory === categoryKey) {
+        activeCategory = 'all';
+        el.classList.remove('ring-2', 'ring-primary');
+      } else {
+        activeCategory = categoryKey;
+        document.querySelectorAll('.category-card').forEach(card => card.classList.remove('ring-2', 'ring-primary'));
+        el.classList.add('ring-2', 'ring-primary');
+      }
+      applyFilters();
+    }
+
+    function filterByTag(tagValue, el) {
+      activeTag = tagValue;
+      document.querySelectorAll('.tag-pill').forEach(btn => {
+        btn.classList.remove('bg-primary', 'text-on-primary');
+        btn.classList.add('bg-surface-container-lowest', 'text-on-surface-variant');
+      });
+      el.classList.remove('bg-surface-container-lowest', 'text-on-surface-variant');
+      el.classList.add('bg-primary', 'text-on-primary');
+      applyFilters();
+    }
+
+    function handleSearch(val) {
+      searchQuery = val.trim().toLowerCase();
+      const clearBtn = document.getElementById('clear-search');
+      if (searchQuery.length > 0) {
+        clearBtn.classList.remove('hidden');
+      } else {
+        clearBtn.classList.add('hidden');
+      }
+      applyFilters();
+    }
+
+    function clearSearchInput() {
+      const input = document.getElementById('topic-search');
+      input.value = '';
+      searchQuery = '';
+      document.getElementById('clear-search').classList.add('hidden');
+      applyFilters();
+    }
+
+    function resetFilters() {
+      activeCategory = 'all';
+      activeTag = 'all';
+      searchQuery = '';
+      document.getElementById('topic-search').value = '';
+      document.getElementById('clear-search').classList.add('hidden');
+
+      document.querySelectorAll('.category-card').forEach(card => card.classList.remove('ring-2', 'ring-primary'));
+      
+      const allTagBtn = document.querySelector('[data-tag="all"]');
+      if (allTagBtn) {
+        filterByTag('all', allTagBtn);
+      } else {
+        applyFilters();
+      }
+    }
+
+    function applyFilters() {
+      const articles = document.querySelectorAll('.article-item');
+      let visibleCount = 0;
+
+      articles.forEach(article => {
+        const itemCategory = article.dataset.category || '';
+        const itemTags = (article.dataset.tags || '').toLowerCase();
+        const itemTitle = (article.dataset.title || '').toLowerCase();
+
+        const matchesCat = (activeCategory === 'all') || (itemCategory === activeCategory);
+        const matchesTag = (activeTag === 'all') || itemTags.includes(activeTag.toLowerCase());
+        const matchesSearch = !searchQuery || 
+          itemTitle.includes(searchQuery) || 
+          itemTags.includes(searchQuery) ||
+          itemCategory.includes(searchQuery);
+
+        if (matchesCat && matchesTag && matchesSearch) {
+          article.classList.remove('hidden');
+          visibleCount++;
+        } else {
+          article.classList.add('hidden');
+        }
+      });
+
+      const heading = document.getElementById('current-filter-heading');
+      if (activeCategory !== 'all') {
+        heading.textContent = categoryNames[activeCategory] || 'Chủ đề đã chọn';
+      } else if (activeTag !== 'all') {
+        heading.textContent = `Thẻ: #${activeTag}`;
+      } else if (searchQuery) {
+        heading.textContent = `Tìm kiếm: "${searchQuery}"`;
+      } else {
+        heading.textContent = 'Tất cả bài viết';
+      }
+
+      document.getElementById('results-count').textContent = `${visibleCount} bài viết hiển thị`;
+
+      const emptyState = document.getElementById('empty-state');
+      if (visibleCount === 0) {
+        emptyState.classList.remove('hidden');
+        emptyState.classList.add('flex');
+      } else {
+        emptyState.classList.add('hidden');
+        emptyState.classList.remove('flex');
+      }
+    }
+  </script>
+</div></main><footer class="w-full bg-surface-container-low shadow-[0_-1px_6px_rgba(0,0,0,0.02)]"><div class="max-w-[1140px] mx-auto px-margin md:px-margin-tablet lg:px-margin-desktop py-space-2xl flex flex-col gap-space-xl"><div class="flex flex-col md:flex-row md:items-center justify-between gap-space-lg"><div class="max-w-md"><h3 class="font-headline-sm text-headline-sm text-primary">Bản tin OpenDash</h3><p class="font-body-sm text-body-sm text-on-surface-variant mt-space-xs">Những suy ngẫm về kỹ thuật, thiết kế giao diện và góc nhìn công nghệ mỗi tuần.</p></div><div class="flex items-center gap-space-xs max-w-sm w-full"><input class="w-full bg-surface-container-lowest font-body-sm text-body-sm px-space-md py-space-sm rounded-xl text-on-surface placeholder:text-outline focus:outline-none ring-1 ring-outline-variant focus:ring-primary transition-all" placeholder="nhap-email@domain.com" type="email"/><button class="bg-primary text-on-primary font-body-sm text-body-sm px-space-md py-space-sm rounded-xl hover:bg-primary-container transition-colors shrink-0" type="button">Đăng ký</button></div></div><div class="flex flex-col sm:flex-row items-center justify-between gap-space-md pt-space-lg"><div class="flex items-center gap-space-lg"><a class="font-label-md text-label-md text-on-surface-variant hover:text-on-surface transition-colors flex items-center gap-space-xs" href="#"><span class="material-symbols-outlined text-[16px]">terminal</span>GitHub</a><a class="font-label-md text-label-md text-on-surface-variant hover:text-on-surface transition-colors flex items-center gap-space-xs" href="#"><span class="material-symbols-outlined text-[16px]">alternate_email</span>X</a><a class="font-label-md text-label-md text-on-surface-variant hover:text-on-surface transition-colors flex items-center gap-space-xs" href="#"><span class="material-symbols-outlined text-[16px]">work</span>LinkedIn</a><a class="font-label-md text-label-md text-on-surface-variant hover:text-on-surface transition-colors flex items-center gap-space-xs" href="#"><span class="material-symbols-outlined text-[16px]">rss_feed</span>RSS</a></div><div class="font-label-sm text-label-sm text-on-surface-variant">© 2025 OpenDash. Tối giản &amp; tĩnh lặng.</div></div></div></footer></body></html>

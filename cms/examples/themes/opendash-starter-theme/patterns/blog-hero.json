@@ -1,0 +1,63 @@
+{
+  "schema_version": 1,
+  "blocks": [
+    {
+      "id": "reference-8",
+      "block_id": "core/section",
+      "children": [
+        {
+          "id": "reference-7",
+          "block_id": "core/row",
+          "props": {
+            "columns": 2,
+            "layout_mode": "equal"
+          },
+          "children": [
+            {
+              "id": "reference-5",
+              "block_id": "core/column",
+              "children": [
+                {
+                  "id": "reference-1",
+                  "block_id": "core/heading",
+                  "props": {
+                    "text": "Không gian cho những ý tưởng.",
+                    "level": "h2"
+                  }
+                },
+                {
+                  "id": "reference-2",
+                  "block_id": "core/text",
+                  "props": {
+                    "content": "<p>Tạo blog và website của riêng bạn với OpenDash Starter Theme. Nội dung thuộc về bạn, giao diện luôn có thể thay đổi.</p>"
+                  }
+                }
+              ]
+            },
+            {
+              "id": "reference-6",
+              "block_id": "core/column",
+              "children": [
+                {
+                  "id": "reference-3",
+                  "block_id": "core/heading",
+                  "props": {
+                    "text": "Từ ý tưởng đến trang web",
+                    "level": "h2"
+                  }
+                },
+                {
+                  "id": "reference-4",
+                  "block_id": "core/text",
+                  "props": {
+                    "content": "<p>Theme Format V1 · Visual Builder · SQLite. Một ví dụ có thể chỉnh sửa, kiểm thử và phát triển tiếp.</p>"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

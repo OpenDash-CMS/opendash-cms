@@ -1,5 +1,7 @@
 # Đợt Kiểm chứng Tầng 2 (`--release`) trên `main@3553f20` — 5 Tính năng Đã Merge (`#627`–`#631`, 2026-11-28)
 
+> **Historical evidence:** Demo paths/commands in this dated report remain evidence for the stated SHA. The old demo is now retired; use the [Starter spec](../designs/opendash-starter-theme-and-blog-demo.md) for future runs. Results below have not been rerun or relabeled by this documentation change.
+
 - **Commit mã nguồn được kiểm chứng (`main@3553f20`):** `3553f200a20a1c6b1e8ac08f634fb6760bc04403` (kiểm chứng tại worktree cô lập gắn SHA bất biến `3553f20`; đóng PR tài liệu trên nền `origin/main@097f0d3`)
 - **Phạm vi 5 Đặc tả được chốt `Verified`:**
   1. **Responsive Media & Replace Media (`#627` `4bfbeaedb6c6db445306a9ff51961ffae5891dd7`):** [`docs/designs/responsive-media-and-replace.md`](../designs/responsive-media-and-replace.md) · Drift report: [`.agents/research/2026-11-27-responsive-media-drift-report.md`](../../.agents/research/2026-11-27-responsive-media-drift-report.md) (`0 Blocker / 0 Major / 0 Minor / 0 Open Nit` sau 2 vòng Goldfish)
@@ -92,5 +94,5 @@ Mỗi kịch bản khởi chạy một tiến trình cô lập từ chính binar
 1. **Môi trường & CodeGraph index:** Xác minh trực tiếp trên macOS `x86_64` với worktree cô lập tại `3553f20`; `node cms/scripts/codegraph-index-docs.mjs` trên máy host chưa chạy được do thiếu gói `@astudioplus/codegraph-mcp@0.21.0` / `CODEGRAPH_ENGINE_PATH`.
 2. **Nợ cập nhật test fixture E2E/demo trên `main` hiện tại (`097f0d3`):**
    - [`cms/scripts/revisions_autosave_e2e.py`](../../cms/scripts/revisions_autosave_e2e.py) cần một PR dọn fixture riêng để chuyển 2 điểm tạo CPT `secret_doc` (`L430–L456`) / `story` (`L677–L694`) sang `POST /api/admin/content-field-groups` (theo Clean-Slate V1 của PR `#631`) và chuyển cấu trúc `builder_doc` (`"sections"` → `"blocks"` theo Spec A1 của PR `#632`).
-   - [`cms/scripts/demo-website-runner.py`](../../cms/scripts/demo-website-runner.py) cũng còn tham chiếu `"fields"` / `"sections"` cần đồng bộ cùng đợt hoặc trước khi chạy demo/E2E trên nền Spec A1/A2.
+   - `cms/scripts/demo-website-runner.py` (đã gỡ; bằng chứng lịch sử) cũng còn tham chiếu `"fields"` / `"sections"` cần đồng bộ cùng đợt hoặc trước khi chạy demo/E2E trên nền Spec A1/A2.
 3. **Phạm vi PR `#632` (`Spec A1`):** Spec A1 ([`studio-unified-recursive-ast.md`](../designs/studio-unified-recursive-ast.md)) merge vào `origin/main@097f0d3` trong lúc đợt Tầng 2 trên `3553f20` đang chạy, nên giữ nguyên trạng thái `Implemented` trong `SITEMAP.md` chờ đợt kiểm chứng Tầng 2 kế tiếp cùng Spec A2.

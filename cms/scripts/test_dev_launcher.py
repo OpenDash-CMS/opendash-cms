@@ -37,16 +37,15 @@ class DevLauncherTests(unittest.TestCase):
     def test_demo_site_seeded_once_and_reused_without_reset(self):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
-            site = root / "runtime" / "demo-website" / "dev-local"
+            site = root / "runtime" / "starter-blog" / "dev-local"
             runner = dev.DevRunner(root, site, 19077, False, queue.Queue(), False, seed_demo=True)
 
             def simulate_seed(args, cwd):
                 self.assertEqual(cwd.resolve(), root.resolve())
-                self.assertEqual(args[args.index("--public-origin") + 1], "http://127.0.0.1:19077")
-                stage = root / "runtime" / "demo-website" / args[args.index("--run-name") + 1]
+                stage = root / "runtime" / "starter-blog" / args[args.index("--run-name") + 1]
                 (stage / "database").mkdir(parents=True)
                 (stage / "database" / "opendash.sqlite").write_bytes(b"demo-db")
-                (stage / "seed-meta.json").write_text("{}", encoding="utf-8")
+                (stage / "seed-meta.json").write_text('{"fixture_id":"opendash-starter-blog","fixture_version":1,"state":"complete"}', encoding="utf-8")
 
             with patch.object(runner, "execute", side_effect=simulate_seed) as seed:
                 runner.ensure_demo_site()
@@ -58,7 +57,7 @@ class DevLauncherTests(unittest.TestCase):
     def test_demo_site_never_overwrites_existing_partial_data(self):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
-            site = root / "runtime" / "demo-website" / "dev-local"
+            site = root / "runtime" / "starter-blog" / "dev-local"
             site.mkdir(parents=True)
             original = site / "private.txt"
             original.write_text("preserve", encoding="utf-8")
@@ -69,14 +68,14 @@ class DevLauncherTests(unittest.TestCase):
                 seed.assert_not_called()
             self.assertEqual(original.read_text(encoding="utf-8"), "preserve")
 
-    def test_failed_demo_seed_only_removes_own_staging(self):
+    def test_failed_demo_seed_preserves_partial_root(self):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
-            site = root / "runtime" / "demo-website" / "dev-local"
+            site = root / "runtime" / "starter-blog" / "dev-local"
             runner = dev.DevRunner(root, site, 19077, False, queue.Queue(), False, seed_demo=True)
 
             def fail_seed(args, _cwd):
-                stage = root / "runtime" / "demo-website" / args[args.index("--run-name") + 1]
+                stage = root / "runtime" / "starter-blog" / args[args.index("--run-name") + 1]
                 stage.mkdir(parents=True)
                 (stage / "broken.txt").write_text("partial", encoding="utf-8")
                 raise RuntimeError("seed failed")
@@ -84,7 +83,7 @@ class DevLauncherTests(unittest.TestCase):
             with patch.object(runner, "execute", side_effect=fail_seed):
                 with self.assertRaisesRegex(RuntimeError, "seed failed"):
                     runner.ensure_demo_site()
-            self.assertFalse(site.exists())
+            self.assertEqual((site / "broken.txt").read_text(), "partial")
             self.assertEqual(len(list(site.parent.glob(".dev-init-*"))), 0)
 
     def test_refuses_to_kill_unidentified_port_owner(self):
@@ -94,7 +93,7 @@ class DevLauncherTests(unittest.TestCase):
             patch.object(dev, "stop_port_owner") as stopper,
         ):
             with self.assertRaisesRegex(RuntimeError, "Không tự động dừng"):
-                dev.take_over_port(18766, lambda _: None)
+                dev.take_over_port(19077, lambda _: None)
             stopper.assert_not_called()
 
     def test_refuses_unhealthy_opendash_port_owner(self):
@@ -105,7 +104,7 @@ class DevLauncherTests(unittest.TestCase):
             patch.object(dev, "stop_port_owner") as stopper,
         ):
             with self.assertRaises(RuntimeError):
-                dev.take_over_port(18766, lambda _: None)
+                dev.take_over_port(19077, lambda _: None)
             stopper.assert_not_called()
 
     def test_refuses_to_kill_opendash_from_another_worktree(self):
@@ -116,7 +115,7 @@ class DevLauncherTests(unittest.TestCase):
         ):
             expected = ROOT / "cms" / "target" / "debug" / "opendash.exe"
             with self.assertRaisesRegex(RuntimeError, "Không tự động dừng"):
-                dev.take_over_port(18766, lambda _: None, expected)
+                dev.take_over_port(19077, lambda _: None, expected)
             checker.assert_called_once_with(1234, expected)
             stopper.assert_not_called()
 
@@ -128,7 +127,7 @@ class DevLauncherTests(unittest.TestCase):
             patch.object(dev, "stop_port_owner") as stopper,
         ):
             with self.assertRaisesRegex(RuntimeError, "vừa thay đổi"):
-                dev.take_over_port(18766, lambda _: None)
+                dev.take_over_port(19077, lambda _: None)
             stopper.assert_not_called()
 
     def test_stops_only_confirmed_opendash(self):
@@ -138,8 +137,31 @@ class DevLauncherTests(unittest.TestCase):
             patch.object(dev, "health", return_value=True),
             patch.object(dev, "stop_port_owner") as stopper,
         ):
-            dev.take_over_port(18766, lambda _: None)
+            dev.take_over_port(19077, lambda _: None)
             stopper.assert_called_once_with(1234)
+
+    def test_only_default_demo_mounts_the_source_theme(self):
+        from unittest.mock import Mock
+        for default_demo in [True, False]:
+            runner = dev.DevRunner(ROOT, ROOT, 19077, False, queue.Queue(), False, seed_demo=default_demo)
+            process = Mock()
+            process.poll.return_value = None
+            with patch.object(runner, 'spawn', return_value=process) as spawn, patch.object(dev, 'health', return_value=True), patch.object(Path, 'is_file', return_value=True), patch.object(dev.threading.Thread, 'start'):
+                runner.launch_server()
+                args = spawn.call_args.args[0]
+                self.assertEqual('--dev-theme' in args, default_demo)
+
+    def test_reserved_live_port_is_rejected_before_lookup_or_build(self):
+        with patch.object(dev, "port_owner") as owner, patch.object(dev, "stop_port_owner") as stopper:
+            with self.assertRaisesRegex(RuntimeError, "live-main"):
+                dev.take_over_port(18766, lambda _: None)
+            owner.assert_not_called()
+            stopper.assert_not_called()
+        runner = dev.DevRunner(ROOT, ROOT, 18766, False, queue.Queue(), False)
+        with patch.object(runner, "run") as run:
+            with self.assertRaisesRegex(RuntimeError, "live-main"):
+                runner.start()
+            run.assert_not_called()
 
     def test_source_snapshot_notices_edits(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -153,7 +175,7 @@ class DevLauncherTests(unittest.TestCase):
 
     def test_stop_signals_controller(self):
         with patch.object(dev, "stop_process_tree") as stopper:
-            runner = dev.DevRunner(ROOT, ROOT, 18766, True, queue.Queue(), False)
+            runner = dev.DevRunner(ROOT, ROOT, 19077, True, queue.Queue(), False)
             runner.stop()
             self.assertTrue(runner.stop_event.is_set())
             stopper.assert_called_once_with(None)

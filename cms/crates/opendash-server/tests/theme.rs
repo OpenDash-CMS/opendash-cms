@@ -22,6 +22,8 @@ mod sample_import_execute;
 mod security_fallback;
 #[path = "theme/site_menus_ssr.rs"]
 mod site_menus_ssr;
+#[path = "theme/starter_blog.rs"]
+mod starter_blog;
 #[path = "theme/starter_theme.rs"]
 mod starter_theme;
 #[path = "theme/starter_typed_urls.rs"]

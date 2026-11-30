@@ -1,5 +1,7 @@
 # Đợt Kiểm chứng Tầng 2 (`--release`) Luồng OpenDash Studio & UI/UX trên `main@4bd2427` — 5 Tính năng Đã Merge (`#632`, `#634`–`#637`, 2026-11-28)
 
+> **Historical evidence:** Demo paths/commands in this dated report remain evidence for the stated SHA. The old demo is now retired; use the [Starter spec](../designs/opendash-starter-theme-and-blog-demo.md) for future runs. Results below have not been rerun or relabeled by this documentation change.
+
 - **Commit mã nguồn được kiểm chứng (`main@4bd2427`):** `4bd2427e63d937c3ae33e5887feb135ac0e5a7e7` (môi trường sạch trên `main@4bd2427`; nhánh tài liệu `docs/tier2-verify-studio-batch` chỉ cập nhật biên bản & `SITEMAP.md`)
 - **Phạm vi 5 Đặc tả được chốt `Verified`:**
   1. **Spec A1 — OpenDash Studio Unified Recursive AST V1 (`#632` `097f0d33f59d871a2dc48cce1d8ce825bc4b503c`):** [`docs/designs/studio-unified-recursive-ast.md`](../designs/studio-unified-recursive-ast.md)

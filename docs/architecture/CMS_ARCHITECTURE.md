@@ -85,7 +85,7 @@ opendash-cms/
 │   │   └── opendash-server/src/            # Server binary: routes/ (23 files), storage/ (32 module files + 2 test files), plugin/, tests/
 │   ├── admin/src/                          # React + TS + Vite + Tailwind CSS (api/, shell/, studio/, builder/, i18n/, features/)
 │   ├── migrations/                         # 51 migrations SQLite (0001–0052, bỏ qua số 0016)
-│   ├── fixtures/                           # baseline_0001.sqlite, admin-review/, demo-website/, m7/, m8/
+│   ├── fixtures/                           # baseline_0001.sqlite, admin-review/, m7/, m8/, starter-blog/
 │   ├── sdk/                                # AssemblyScript Plugin SDK (sdk/as/opendash.ts)
 │   ├── examples/                           # Plugin/Theme mẫu (sample-plugin, rust-seo-plugin, sample-theme-v3)
 │   ├── deploy/                             # Cấu hình systemd & nginx mẫu cho Linux VPS
