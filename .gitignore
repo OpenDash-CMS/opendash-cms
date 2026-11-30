@@ -65,7 +65,9 @@ __pycache__/
 *.py[cod]
 .pytest_cache/
 
-/cms/examples/plugins/sample-plugin/node_modules/
-/cms/examples/plugins/sample-plugin/build/
-/cms/examples/plugins/rust-seo-plugin/target/
+# Theme and plugin build artifacts under cms/examples/
+/cms/examples/**/node_modules/
+/cms/examples/**/target/
+/cms/examples/**/build/
+/cms/examples/**/dist/
 /cms/examples/plugins/rust-seo-plugin/Cargo.lock
