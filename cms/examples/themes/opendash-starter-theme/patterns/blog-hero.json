@@ -1,0 +1,41 @@
+{
+  "schema_version": 1,
+  "blocks": [
+    {
+      "id": "starter-5",
+      "block_id": "core/section",
+      "children": [
+        {
+          "id": "starter-4",
+          "block_id": "core/row",
+          "props": {
+            "columns": 1
+          },
+          "children": [
+            {
+              "id": "starter-3",
+              "block_id": "core/column",
+              "children": [
+                {
+                  "id": "starter-1",
+                  "block_id": "core/heading",
+                  "props": {
+                    "text": "Không gian cho những ý tưởng",
+                    "level": "h2"
+                  }
+                },
+                {
+                  "id": "starter-2",
+                  "block_id": "core/text",
+                  "props": {
+                    "content": "<p>Đọc chậm, thử nghiệm và chia sẻ điều hữu ích.</p>"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

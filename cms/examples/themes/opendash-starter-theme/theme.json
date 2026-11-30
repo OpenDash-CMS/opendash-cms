@@ -341,7 +341,38 @@
       "strategy": "defer"
     }
   ],
-  "patterns": [],
+  "patterns": [
+    {
+      "key": "blog-hero",
+      "title": "Không gian cho những ý tưởng",
+      "category": "starter",
+      "file": "patterns/blog-hero.json"
+    },
+    {
+      "key": "feature-grid",
+      "title": "Một nền tảng, nhiều cách sáng tạo",
+      "category": "starter",
+      "file": "patterns/feature-grid.json"
+    },
+    {
+      "key": "showcase-grid",
+      "title": "Những góc nhìn từ Starter",
+      "category": "starter",
+      "file": "patterns/showcase-grid.json"
+    },
+    {
+      "key": "tools-grid",
+      "title": "Công cụ dành cho người xây dựng",
+      "category": "starter",
+      "file": "patterns/tools-grid.json"
+    },
+    {
+      "key": "contact-intro",
+      "title": "Cùng trao đổi",
+      "category": "starter",
+      "file": "patterns/contact-intro.json"
+    }
+  ],
   "screenshot": "assets/screenshot.webp",
   "assets": [
     "assets/style.css",

@@ -1,0 +1,8 @@
+{
+  "blueprint_version": 1,
+  "site": {
+    "title": "OpenDash",
+    "tagline": "Tối giản trong thiết kế. Sâu sắc trong nội dung.",
+    "timezone": "Asia/Ho_Chi_Minh"
+  }
+}

@@ -1,0 +1,41 @@
+{
+  "schema_version": 1,
+  "blocks": [
+    {
+      "id": "starter-15",
+      "block_id": "core/section",
+      "children": [
+        {
+          "id": "starter-14",
+          "block_id": "core/row",
+          "props": {
+            "columns": 1
+          },
+          "children": [
+            {
+              "id": "starter-13",
+              "block_id": "core/column",
+              "children": [
+                {
+                  "id": "starter-11",
+                  "block_id": "core/heading",
+                  "props": {
+                    "text": "Những góc nhìn từ Starter",
+                    "level": "h2"
+                  }
+                },
+                {
+                  "id": "starter-12",
+                  "block_id": "core/text",
+                  "props": {
+                    "content": "<p>Một hệ thống nội dung cho nhiều trải nghiệm biên tập.</p>"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

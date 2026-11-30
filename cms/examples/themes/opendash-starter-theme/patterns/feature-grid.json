@@ -1,0 +1,41 @@
+{
+  "schema_version": 1,
+  "blocks": [
+    {
+      "id": "starter-10",
+      "block_id": "core/section",
+      "children": [
+        {
+          "id": "starter-9",
+          "block_id": "core/row",
+          "props": {
+            "columns": 1
+          },
+          "children": [
+            {
+              "id": "starter-8",
+              "block_id": "core/column",
+              "children": [
+                {
+                  "id": "starter-6",
+                  "block_id": "core/heading",
+                  "props": {
+                    "text": "Một nền tảng, nhiều cách sáng tạo",
+                    "level": "h2"
+                  }
+                },
+                {
+                  "id": "starter-7",
+                  "block_id": "core/text",
+                  "props": {
+                    "content": "<p>Blog, nội dung có cấu trúc, bố cục trực quan và theme độc lập.</p>"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

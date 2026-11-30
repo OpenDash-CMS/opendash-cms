@@ -1,0 +1,571 @@
+{
+  "posts": [
+    {
+      "slug": "thiet-ke-blog-toi-gian",
+      "title": "Thiết kế một blog tối giản: khoảng trống cũng là nội dung",
+      "excerpt": "Thiết kế một blog tối giản: khoảng trống cũng là nội dung. Một góc nhìn thực tế từ thiết kế, công nghệ và cuộc sống.",
+      "body": "<p>Thiết kế một blog tối giản: khoảng trống cũng là nội dung. Đây là ghi chép từ quá trình xây dựng và thử nghiệm OpenDash, nơi mỗi lựa chọn đều bắt đầu bằng một nhu cầu thực tế.</p><h2>Bắt đầu từ điều đơn giản</h2><p>Quan sát cách người đọc tìm, hiểu và sử dụng thông tin. Một hệ thống tốt giúp nội dung được duy trì qua nhiều lần thay đổi giao diện.</p><h3>Một thử nghiệm nhỏ</h3><p>Thay đổi từng yếu tố, ghi nhận kết quả và giữ lại những gì có ích.</p><h2>Điều cần ghi nhớ</h2><ul><li>Giữ nội dung rõ ràng.</li><li>Kiểm tra trên màn hình nhỏ.</li><li>Đo kết quả thay vì đoán.</li></ul><h2>Khoảng trống và nhịp điệu</h2><p>Khoảng trống giúp mắt nghỉ và cho mỗi đoạn văn một vị trí rõ ràng.</p><blockquote>Đơn giản là kết quả của những lựa chọn có chủ đích.</blockquote><h2>Khoảng trống và nhịp điệu</h2><p>Cùng một tiêu đề có thể xuất hiện nhiều lần mà mục lục vẫn dẫn đúng phần.</p><pre><code>const message = \"Xin chào OpenDash\";\nconsole.log(message);</code></pre><h3>Bảng kiểm trước khi xuất bản</h3><table><thead><tr><th>Yếu tố</th><th>Cách kiểm tra</th></tr></thead><tbody><tr><td>Chữ</td><td>Đọc ở 320px và 1440px</td></tr><tr><td>Liên kết</td><td>Thử bằng bàn phím</td></tr></tbody></table><p><a href=\"https://example.org/\">Liên kết minh họa</a> và văn bản tiếng Việt: ă â đ ê ô ơ ư ắ ằ ẵ ặ ế ề ễ ệ ớ ờ ỡ ợ ứ ừ ữ ự.</p><h2>Ghi chép 1</h2><p>Nội dung cần có nhịp điệu, khoảng thở và cấu trúc. Hãy kiểm tra trải nghiệm đọc với người dùng thực tế, lưu lại điều đã học và tiếp tục cải thiện từng bước nhỏ.</p><h2>Ghi chép 1</h2><p>Nội dung cần có nhịp điệu, khoảng thở và cấu trúc. Hãy kiểm tra trải nghiệm đọc với người dùng thực tế, lưu lại điều đã học và tiếp tục cải thiện từng bước nhỏ.</p><h2>Ghi chép 1</h2><p>Nội dung cần có nhịp điệu, khoảng thở và cấu trúc. Hãy kiểm tra trải nghiệm đọc với người dùng thực tế, lưu lại điều đã học và tiếp tục cải thiện từng bước nhỏ.</p><h2>Ghi chép 2</h2><p>Nội dung cần có nhịp điệu, khoảng thở và cấu trúc. Hãy kiểm tra trải nghiệm đọc với người dùng thực tế, lưu lại điều đã học và tiếp tục cải thiện từng bước nhỏ.</p><h2>Ghi chép 2</h2><p>Nội dung cần có nhịp điệu, khoảng thở và cấu trúc. Hãy kiểm tra trải nghiệm đọc với người dùng thực tế, lưu lại điều đã học và tiếp tục cải thiện từng bước nhỏ.</p><h2>Ghi chép 2</h2><p>Nội dung cần có nhịp điệu, khoảng thở và cấu trúc. Hãy kiểm tra trải nghiệm đọc với người dùng thực tế, lưu lại điều đã học và tiếp tục cải thiện từng bước nhỏ.</p><h2>Ghi chép 3</h2><p>Nội dung cần có nhịp điệu, khoảng thở và cấu trúc. Hãy kiểm tra trải nghiệm đọc với người dùng thực tế, lưu lại điều đã học và tiếp tục cải thiện từng bước nhỏ.</p><h2>Ghi chép 3</h2><p>Nội dung cần có nhịp điệu, khoảng thở và cấu trúc. Hãy kiểm tra trải nghiệm đọc với người dùng thực tế, lưu lại điều đã học và tiếp tục cải thiện từng bước nhỏ.</p><h2>Ghi chép 3</h2><p>Nội dung cần có nhịp điệu, khoảng thở và cấu trúc. Hãy kiểm tra trải nghiệm đọc với người dùng thực tế, lưu lại điều đã học và tiếp tục cải thiện từng bước nhỏ.</p><h2>Ghi chép 4</h2><p>Nội dung cần có nhịp điệu, khoảng thở và cấu trúc. Hãy kiểm tra trải nghiệm đọc với người dùng thực tế, lưu lại điều đã học và tiếp tục cải thiện từng bước nhỏ.</p><h2>Ghi chép 4</h2><p>Nội dung cần có nhịp điệu, khoảng thở và cấu trúc. Hãy kiểm tra trải nghiệm đọc với người dùng thực tế, lưu lại điều đã học và tiếp tục cải thiện từng bước nhỏ.</p><h2>Ghi chép 4</h2><p>Nội dung cần có nhịp điệu, khoảng thở và cấu trúc. Hãy kiểm tra trải nghiệm đọc với người dùng thực tế, lưu lại điều đã học và tiếp tục cải thiện từng bước nhỏ.</p>",
+      "category": "thiet-ke",
+      "tags": [
+        "web",
+        "ui-ux"
+      ],
+      "cover": "cover-design",
+      "status": "published"
+    },
+    {
+      "slug": "core-web-vitals",
+      "title": "Core Web Vitals: bắt đầu từ trải nghiệm thật",
+      "excerpt": "Core Web Vitals: bắt đầu từ trải nghiệm thật. Một góc nhìn thực tế từ thiết kế, công nghệ và cuộc sống.",
+      "body": "<p>Core Web Vitals: bắt đầu từ trải nghiệm thật. Đây là ghi chép từ quá trình xây dựng và thử nghiệm OpenDash, nơi mỗi lựa chọn đều bắt đầu bằng một nhu cầu thực tế.</p><h2>Bắt đầu từ điều đơn giản</h2><p>Quan sát cách người đọc tìm, hiểu và sử dụng thông tin. Một hệ thống tốt giúp nội dung được duy trì qua nhiều lần thay đổi giao diện.</p><h3>Một thử nghiệm nhỏ</h3><p>Thay đổi từng yếu tố, ghi nhận kết quả và giữ lại những gì có ích.</p><h2>Điều cần ghi nhớ</h2><ul><li>Giữ nội dung rõ ràng.</li><li>Kiểm tra trên màn hình nhỏ.</li><li>Đo kết quả thay vì đoán.</li></ul>",
+      "category": "cong-nghe",
+      "tags": [
+        "css",
+        "rust"
+      ],
+      "cover": "cover-web-vitals",
+      "status": "published"
+    },
+    {
+      "slug": "typography-tieng-viet",
+      "title": "Typography tiếng Việt trên màn hình nhỏ",
+      "excerpt": "Typography tiếng Việt trên màn hình nhỏ. Một góc nhìn thực tế từ thiết kế, công nghệ và cuộc sống.",
+      "body": "<p>Typography tiếng Việt trên màn hình nhỏ. Đây là ghi chép từ quá trình xây dựng và thử nghiệm OpenDash, nơi mỗi lựa chọn đều bắt đầu bằng một nhu cầu thực tế.</p><h2>Bắt đầu từ điều đơn giản</h2><p>Quan sát cách người đọc tìm, hiểu và sử dụng thông tin. Một hệ thống tốt giúp nội dung được duy trì qua nhiều lần thay đổi giao diện.</p><h3>Một thử nghiệm nhỏ</h3><p>Thay đổi từng yếu tố, ghi nhận kết quả và giữ lại những gì có ích.</p><h2>Điều cần ghi nhớ</h2><ul><li>Giữ nội dung rõ ràng.</li><li>Kiểm tra trên màn hình nhỏ.</li><li>Đo kết quả thay vì đoán.</li></ul>",
+      "category": "phat-trien-ca-nhan",
+      "tags": [
+        "ui-ux",
+        "sqlite"
+      ],
+      "cover": "cover-typography",
+      "status": "published"
+    },
+    {
+      "slug": "buoi-sang-yen-tinh",
+      "title": "Một buổi sáng không có thông báo",
+      "excerpt": "Một buổi sáng không có thông báo. Một góc nhìn thực tế từ thiết kế, công nghệ và cuộc sống.",
+      "body": "<p>Một buổi sáng không có thông báo. Đây là ghi chép từ quá trình xây dựng và thử nghiệm OpenDash, nơi mỗi lựa chọn đều bắt đầu bằng một nhu cầu thực tế.</p><h2>Bắt đầu từ điều đơn giản</h2><p>Quan sát cách người đọc tìm, hiểu và sử dụng thông tin. Một hệ thống tốt giúp nội dung được duy trì qua nhiều lần thay đổi giao diện.</p><h3>Một thử nghiệm nhỏ</h3><p>Thay đổi từng yếu tố, ghi nhận kết quả và giữ lại những gì có ích.</p><h2>Điều cần ghi nhớ</h2><ul><li>Giữ nội dung rõ ràng.</li><li>Kiểm tra trên màn hình nhỏ.</li><li>Đo kết quả thay vì đoán.</li></ul>",
+      "category": "doi-song",
+      "tags": [
+        "rust",
+        "ai"
+      ],
+      "cover": "cover-quiet-work",
+      "status": "published"
+    },
+    {
+      "slug": "ai-trong-sang-tao",
+      "title": "AI trong quy trình sáng tạo: giữ lại quyền lựa chọn",
+      "excerpt": "AI trong quy trình sáng tạo: giữ lại quyền lựa chọn. Một góc nhìn thực tế từ thiết kế, công nghệ và cuộc sống.",
+      "body": "<p>AI trong quy trình sáng tạo: giữ lại quyền lựa chọn. Đây là ghi chép từ quá trình xây dựng và thử nghiệm OpenDash, nơi mỗi lựa chọn đều bắt đầu bằng một nhu cầu thực tế.</p><h2>Bắt đầu từ điều đơn giản</h2><p>Quan sát cách người đọc tìm, hiểu và sử dụng thông tin. Một hệ thống tốt giúp nội dung được duy trì qua nhiều lần thay đổi giao diện.</p><h3>Một thử nghiệm nhỏ</h3><p>Thay đổi từng yếu tố, ghi nhận kết quả và giữ lại những gì có ích.</p><h2>Điều cần ghi nhớ</h2><ul><li>Giữ nội dung rõ ràng.</li><li>Kiểm tra trên màn hình nhỏ.</li><li>Đo kết quả thay vì đoán.</li></ul>",
+      "category": "cam-hung",
+      "tags": [
+        "sqlite",
+        "doc-sach"
+      ],
+      "cover": "cover-ai",
+      "status": "published"
+    },
+    {
+      "slug": "local-first",
+      "title": "Local-first và giá trị của quyền sở hữu dữ liệu",
+      "excerpt": "Local-first và giá trị của quyền sở hữu dữ liệu. Một góc nhìn thực tế từ thiết kế, công nghệ và cuộc sống.",
+      "body": "<p>Local-first và giá trị của quyền sở hữu dữ liệu. Đây là ghi chép từ quá trình xây dựng và thử nghiệm OpenDash, nơi mỗi lựa chọn đều bắt đầu bằng một nhu cầu thực tế.</p><h2>Bắt đầu từ điều đơn giản</h2><p>Quan sát cách người đọc tìm, hiểu và sử dụng thông tin. Một hệ thống tốt giúp nội dung được duy trì qua nhiều lần thay đổi giao diện.</p><h3>Một thử nghiệm nhỏ</h3><p>Thay đổi từng yếu tố, ghi nhận kết quả và giữ lại những gì có ích.</p><h2>Điều cần ghi nhớ</h2><ul><li>Giữ nội dung rõ ràng.</li><li>Kiểm tra trên màn hình nhỏ.</li><li>Đo kết quả thay vì đoán.</li></ul>",
+      "category": "thiet-ke",
+      "tags": [
+        "ai",
+        "toi-gian"
+      ],
+      "cover": "cover-local-first",
+      "status": "published"
+    },
+    {
+      "slug": "doc-cham",
+      "title": "Đọc chậm trong một thế giới vội",
+      "excerpt": "Đọc chậm trong một thế giới vội. Một góc nhìn thực tế từ thiết kế, công nghệ và cuộc sống.",
+      "body": "<p>Đọc chậm trong một thế giới vội. Đây là ghi chép từ quá trình xây dựng và thử nghiệm OpenDash, nơi mỗi lựa chọn đều bắt đầu bằng một nhu cầu thực tế.</p><h2>Bắt đầu từ điều đơn giản</h2><p>Quan sát cách người đọc tìm, hiểu và sử dụng thông tin. Một hệ thống tốt giúp nội dung được duy trì qua nhiều lần thay đổi giao diện.</p><h3>Một thử nghiệm nhỏ</h3><p>Thay đổi từng yếu tố, ghi nhận kết quả và giữ lại những gì có ích.</p><h2>Điều cần ghi nhớ</h2><ul><li>Giữ nội dung rõ ràng.</li><li>Kiểm tra trên màn hình nhỏ.</li><li>Đo kết quả thay vì đoán.</li></ul>",
+      "category": "cong-nghe",
+      "tags": [
+        "doc-sach",
+        "hieu-nang"
+      ],
+      "cover": "cover-reading",
+      "status": "published"
+    },
+    {
+      "slug": "css-grid",
+      "title": "CSS Grid: bố cục rõ ràng từ những nguyên tắc nhỏ",
+      "excerpt": "CSS Grid: bố cục rõ ràng từ những nguyên tắc nhỏ. Một góc nhìn thực tế từ thiết kế, công nghệ và cuộc sống.",
+      "body": "<p>CSS Grid: bố cục rõ ràng từ những nguyên tắc nhỏ. Đây là ghi chép từ quá trình xây dựng và thử nghiệm OpenDash, nơi mỗi lựa chọn đều bắt đầu bằng một nhu cầu thực tế.</p><h2>Bắt đầu từ điều đơn giản</h2><p>Quan sát cách người đọc tìm, hiểu và sử dụng thông tin. Một hệ thống tốt giúp nội dung được duy trì qua nhiều lần thay đổi giao diện.</p><h3>Một thử nghiệm nhỏ</h3><p>Thay đổi từng yếu tố, ghi nhận kết quả và giữ lại những gì có ích.</p><h2>Điều cần ghi nhớ</h2><ul><li>Giữ nội dung rõ ràng.</li><li>Kiểm tra trên màn hình nhỏ.</li><li>Đo kết quả thay vì đoán.</li></ul>",
+      "category": "phat-trien-ca-nhan",
+      "tags": [
+        "toi-gian",
+        "ghi-chep"
+      ],
+      "cover": "cover-css",
+      "status": "published"
+    },
+    {
+      "slug": "he-thong-thiet-ke",
+      "title": "Từ bản phác thảo đến hệ thống thiết kế",
+      "excerpt": "Từ bản phác thảo đến hệ thống thiết kế. Một góc nhìn thực tế từ thiết kế, công nghệ và cuộc sống.",
+      "body": "<p>Từ bản phác thảo đến hệ thống thiết kế. Đây là ghi chép từ quá trình xây dựng và thử nghiệm OpenDash, nơi mỗi lựa chọn đều bắt đầu bằng một nhu cầu thực tế.</p><h2>Bắt đầu từ điều đơn giản</h2><p>Quan sát cách người đọc tìm, hiểu và sử dụng thông tin. Một hệ thống tốt giúp nội dung được duy trì qua nhiều lần thay đổi giao diện.</p><h3>Một thử nghiệm nhỏ</h3><p>Thay đổi từng yếu tố, ghi nhận kết quả và giữ lại những gì có ích.</p><h2>Điều cần ghi nhớ</h2><ul><li>Giữ nội dung rõ ràng.</li><li>Kiểm tra trên màn hình nhỏ.</li><li>Đo kết quả thay vì đoán.</li></ul>",
+      "category": "doi-song",
+      "tags": [
+        "hieu-nang",
+        "web"
+      ],
+      "cover": "cover-design",
+      "status": "published"
+    },
+    {
+      "slug": "sqlite-website-nho",
+      "title": "SQLite cho một website nhỏ",
+      "excerpt": "SQLite cho một website nhỏ. Một góc nhìn thực tế từ thiết kế, công nghệ và cuộc sống.",
+      "body": "<p>SQLite cho một website nhỏ. Đây là ghi chép từ quá trình xây dựng và thử nghiệm OpenDash, nơi mỗi lựa chọn đều bắt đầu bằng một nhu cầu thực tế.</p><h2>Bắt đầu từ điều đơn giản</h2><p>Quan sát cách người đọc tìm, hiểu và sử dụng thông tin. Một hệ thống tốt giúp nội dung được duy trì qua nhiều lần thay đổi giao diện.</p><h3>Một thử nghiệm nhỏ</h3><p>Thay đổi từng yếu tố, ghi nhận kết quả và giữ lại những gì có ích.</p><h2>Điều cần ghi nhớ</h2><ul><li>Giữ nội dung rõ ràng.</li><li>Kiểm tra trên màn hình nhỏ.</li><li>Đo kết quả thay vì đoán.</li></ul>",
+      "category": "cam-hung",
+      "tags": [
+        "ghi-chep",
+        "css"
+      ],
+      "cover": "cover-web-vitals",
+      "status": "published"
+    },
+    {
+      "slug": "ghi-chep-de-hieu",
+      "title": "Ghi chép để hiểu điều mình đang học",
+      "excerpt": "Ghi chép để hiểu điều mình đang học. Một góc nhìn thực tế từ thiết kế, công nghệ và cuộc sống.",
+      "body": "<p>Ghi chép để hiểu điều mình đang học. Đây là ghi chép từ quá trình xây dựng và thử nghiệm OpenDash, nơi mỗi lựa chọn đều bắt đầu bằng một nhu cầu thực tế.</p><h2>Bắt đầu từ điều đơn giản</h2><p>Quan sát cách người đọc tìm, hiểu và sử dụng thông tin. Một hệ thống tốt giúp nội dung được duy trì qua nhiều lần thay đổi giao diện.</p><h3>Một thử nghiệm nhỏ</h3><p>Thay đổi từng yếu tố, ghi nhận kết quả và giữ lại những gì có ích.</p><h2>Điều cần ghi nhớ</h2><ul><li>Giữ nội dung rõ ràng.</li><li>Kiểm tra trên màn hình nhỏ.</li><li>Đo kết quả thay vì đoán.</li></ul>",
+      "category": "thiet-ke",
+      "tags": [
+        "web",
+        "ui-ux"
+      ],
+      "cover": "cover-typography",
+      "status": "published"
+    },
+    {
+      "slug": "goc-lam-viec",
+      "title": "Một góc làm việc vừa đủ",
+      "excerpt": "Một góc làm việc vừa đủ. Một góc nhìn thực tế từ thiết kế, công nghệ và cuộc sống.",
+      "body": "<p>Một góc làm việc vừa đủ. Đây là ghi chép từ quá trình xây dựng và thử nghiệm OpenDash, nơi mỗi lựa chọn đều bắt đầu bằng một nhu cầu thực tế.</p><h2>Bắt đầu từ điều đơn giản</h2><p>Quan sát cách người đọc tìm, hiểu và sử dụng thông tin. Một hệ thống tốt giúp nội dung được duy trì qua nhiều lần thay đổi giao diện.</p><h3>Một thử nghiệm nhỏ</h3><p>Thay đổi từng yếu tố, ghi nhận kết quả và giữ lại những gì có ích.</p><h2>Điều cần ghi nhớ</h2><ul><li>Giữ nội dung rõ ràng.</li><li>Kiểm tra trên màn hình nhỏ.</li><li>Đo kết quả thay vì đoán.</li></ul>",
+      "category": "cong-nghe",
+      "tags": [
+        "css",
+        "rust"
+      ],
+      "cover": "cover-quiet-work",
+      "status": "published"
+    },
+    {
+      "slug": "dat-cau-hoi",
+      "title": "Đặt câu hỏi trước khi chọn công cụ",
+      "excerpt": "Đặt câu hỏi trước khi chọn công cụ. Một góc nhìn thực tế từ thiết kế, công nghệ và cuộc sống.",
+      "body": "<p>Đặt câu hỏi trước khi chọn công cụ. Đây là ghi chép từ quá trình xây dựng và thử nghiệm OpenDash, nơi mỗi lựa chọn đều bắt đầu bằng một nhu cầu thực tế.</p><h2>Bắt đầu từ điều đơn giản</h2><p>Quan sát cách người đọc tìm, hiểu và sử dụng thông tin. Một hệ thống tốt giúp nội dung được duy trì qua nhiều lần thay đổi giao diện.</p><h3>Một thử nghiệm nhỏ</h3><p>Thay đổi từng yếu tố, ghi nhận kết quả và giữ lại những gì có ích.</p><h2>Điều cần ghi nhớ</h2><ul><li>Giữ nội dung rõ ràng.</li><li>Kiểm tra trên màn hình nhỏ.</li><li>Đo kết quả thay vì đoán.</li></ul>",
+      "category": "phat-trien-ca-nhan",
+      "tags": [
+        "ui-ux",
+        "sqlite"
+      ],
+      "cover": "cover-ai",
+      "status": "published"
+    },
+    {
+      "slug": "rust-trang-thai",
+      "title": "Rust và cách nghĩ về trạng thái",
+      "excerpt": "Rust và cách nghĩ về trạng thái. Một góc nhìn thực tế từ thiết kế, công nghệ và cuộc sống.",
+      "body": "<p>Rust và cách nghĩ về trạng thái. Đây là ghi chép từ quá trình xây dựng và thử nghiệm OpenDash, nơi mỗi lựa chọn đều bắt đầu bằng một nhu cầu thực tế.</p><h2>Bắt đầu từ điều đơn giản</h2><p>Quan sát cách người đọc tìm, hiểu và sử dụng thông tin. Một hệ thống tốt giúp nội dung được duy trì qua nhiều lần thay đổi giao diện.</p><h3>Một thử nghiệm nhỏ</h3><p>Thay đổi từng yếu tố, ghi nhận kết quả và giữ lại những gì có ích.</p><h2>Điều cần ghi nhớ</h2><ul><li>Giữ nội dung rõ ràng.</li><li>Kiểm tra trên màn hình nhỏ.</li><li>Đo kết quả thay vì đoán.</li></ul>",
+      "category": "doi-song",
+      "tags": [
+        "rust",
+        "ai"
+      ],
+      "cover": "cover-local-first",
+      "status": "published"
+    },
+    {
+      "slug": "viet-moi-ngay",
+      "title": "Thói quen viết mỗi ngày",
+      "excerpt": "Thói quen viết mỗi ngày. Một góc nhìn thực tế từ thiết kế, công nghệ và cuộc sống.",
+      "body": "<p>Thói quen viết mỗi ngày. Đây là ghi chép từ quá trình xây dựng và thử nghiệm OpenDash, nơi mỗi lựa chọn đều bắt đầu bằng một nhu cầu thực tế.</p><h2>Bắt đầu từ điều đơn giản</h2><p>Quan sát cách người đọc tìm, hiểu và sử dụng thông tin. Một hệ thống tốt giúp nội dung được duy trì qua nhiều lần thay đổi giao diện.</p><h3>Một thử nghiệm nhỏ</h3><p>Thay đổi từng yếu tố, ghi nhận kết quả và giữ lại những gì có ích.</p><h2>Điều cần ghi nhớ</h2><ul><li>Giữ nội dung rõ ràng.</li><li>Kiểm tra trên màn hình nhỏ.</li><li>Đo kết quả thay vì đoán.</li></ul>",
+      "category": "cam-hung",
+      "tags": [
+        "sqlite",
+        "doc-sach"
+      ],
+      "cover": "cover-reading",
+      "status": "published"
+    },
+    {
+      "slug": "mau-va-tuong-phan",
+      "title": "Màu sắc và độ tương phản trong giao diện",
+      "excerpt": "Màu sắc và độ tương phản trong giao diện. Một góc nhìn thực tế từ thiết kế, công nghệ và cuộc sống.",
+      "body": "<p>Màu sắc và độ tương phản trong giao diện. Đây là ghi chép từ quá trình xây dựng và thử nghiệm OpenDash, nơi mỗi lựa chọn đều bắt đầu bằng một nhu cầu thực tế.</p><h2>Bắt đầu từ điều đơn giản</h2><p>Quan sát cách người đọc tìm, hiểu và sử dụng thông tin. Một hệ thống tốt giúp nội dung được duy trì qua nhiều lần thay đổi giao diện.</p><h3>Một thử nghiệm nhỏ</h3><p>Thay đổi từng yếu tố, ghi nhận kết quả và giữ lại những gì có ích.</p><h2>Điều cần ghi nhớ</h2><ul><li>Giữ nội dung rõ ràng.</li><li>Kiểm tra trên màn hình nhỏ.</li><li>Đo kết quả thay vì đoán.</li></ul>",
+      "category": "thiet-ke",
+      "tags": [
+        "ai",
+        "toi-gian"
+      ],
+      "cover": "cover-css",
+      "status": "published"
+    },
+    {
+      "slug": "dieu-huong-noi-dung",
+      "title": "Thiết kế điều hướng cho nội dung dài",
+      "excerpt": "Thiết kế điều hướng cho nội dung dài. Một góc nhìn thực tế từ thiết kế, công nghệ và cuộc sống.",
+      "body": "<p>Thiết kế điều hướng cho nội dung dài. Đây là ghi chép từ quá trình xây dựng và thử nghiệm OpenDash, nơi mỗi lựa chọn đều bắt đầu bằng một nhu cầu thực tế.</p><h2>Bắt đầu từ điều đơn giản</h2><p>Quan sát cách người đọc tìm, hiểu và sử dụng thông tin. Một hệ thống tốt giúp nội dung được duy trì qua nhiều lần thay đổi giao diện.</p><h3>Một thử nghiệm nhỏ</h3><p>Thay đổi từng yếu tố, ghi nhận kết quả và giữ lại những gì có ích.</p><h2>Điều cần ghi nhớ</h2><ul><li>Giữ nội dung rõ ràng.</li><li>Kiểm tra trên màn hình nhỏ.</li><li>Đo kết quả thay vì đoán.</li></ul>",
+      "category": "cong-nghe",
+      "tags": [
+        "doc-sach",
+        "hieu-nang"
+      ],
+      "cover": "cover-design",
+      "status": "published"
+    },
+    {
+      "slug": "web-khong-javascript",
+      "title": "Khi website hoạt động không cần JavaScript",
+      "excerpt": "Khi website hoạt động không cần JavaScript. Một góc nhìn thực tế từ thiết kế, công nghệ và cuộc sống.",
+      "body": "<p>Khi website hoạt động không cần JavaScript. Đây là ghi chép từ quá trình xây dựng và thử nghiệm OpenDash, nơi mỗi lựa chọn đều bắt đầu bằng một nhu cầu thực tế.</p><h2>Bắt đầu từ điều đơn giản</h2><p>Quan sát cách người đọc tìm, hiểu và sử dụng thông tin. Một hệ thống tốt giúp nội dung được duy trì qua nhiều lần thay đổi giao diện.</p><h3>Một thử nghiệm nhỏ</h3><p>Thay đổi từng yếu tố, ghi nhận kết quả và giữ lại những gì có ích.</p><h2>Điều cần ghi nhớ</h2><ul><li>Giữ nội dung rõ ràng.</li><li>Kiểm tra trên màn hình nhỏ.</li><li>Đo kết quả thay vì đoán.</li></ul>",
+      "category": "phat-trien-ca-nhan",
+      "tags": [
+        "toi-gian",
+        "ghi-chep"
+      ],
+      "cover": "cover-web-vitals",
+      "status": "published"
+    },
+    {
+      "slug": "bai-viet-chua-xong",
+      "title": "Học từ một bài viết chưa hoàn thành",
+      "excerpt": "Học từ một bài viết chưa hoàn thành. Một góc nhìn thực tế từ thiết kế, công nghệ và cuộc sống.",
+      "body": "<p>Học từ một bài viết chưa hoàn thành. Đây là ghi chép từ quá trình xây dựng và thử nghiệm OpenDash, nơi mỗi lựa chọn đều bắt đầu bằng một nhu cầu thực tế.</p><h2>Bắt đầu từ điều đơn giản</h2><p>Quan sát cách người đọc tìm, hiểu và sử dụng thông tin. Một hệ thống tốt giúp nội dung được duy trì qua nhiều lần thay đổi giao diện.</p><h3>Một thử nghiệm nhỏ</h3><p>Thay đổi từng yếu tố, ghi nhận kết quả và giữ lại những gì có ích.</p><h2>Điều cần ghi nhớ</h2><ul><li>Giữ nội dung rõ ràng.</li><li>Kiểm tra trên màn hình nhỏ.</li><li>Đo kết quả thay vì đoán.</li></ul>",
+      "category": "doi-song",
+      "tags": [
+        "hieu-nang",
+        "web"
+      ],
+      "cover": "cover-typography",
+      "status": "published"
+    },
+    {
+      "slug": "nhip-dieu-chu",
+      "title": "Một bộ chữ, nhiều nhịp điệu",
+      "excerpt": "Một bộ chữ, nhiều nhịp điệu. Một góc nhìn thực tế từ thiết kế, công nghệ và cuộc sống.",
+      "body": "<p>Một bộ chữ, nhiều nhịp điệu. Đây là ghi chép từ quá trình xây dựng và thử nghiệm OpenDash, nơi mỗi lựa chọn đều bắt đầu bằng một nhu cầu thực tế.</p><h2>Bắt đầu từ điều đơn giản</h2><p>Quan sát cách người đọc tìm, hiểu và sử dụng thông tin. Một hệ thống tốt giúp nội dung được duy trì qua nhiều lần thay đổi giao diện.</p><h3>Một thử nghiệm nhỏ</h3><p>Thay đổi từng yếu tố, ghi nhận kết quả và giữ lại những gì có ích.</p><h2>Điều cần ghi nhớ</h2><ul><li>Giữ nội dung rõ ràng.</li><li>Kiểm tra trên màn hình nhỏ.</li><li>Đo kết quả thay vì đoán.</li></ul>",
+      "category": "cam-hung",
+      "tags": [
+        "ghi-chep",
+        "css"
+      ],
+      "cover": "cover-quiet-work",
+      "status": "published"
+    },
+    {
+      "slug": "hinh-anh-nhe",
+      "title": "Hình ảnh nhẹ hơn, trang đọc nhanh hơn",
+      "excerpt": "Hình ảnh nhẹ hơn, trang đọc nhanh hơn. Một góc nhìn thực tế từ thiết kế, công nghệ và cuộc sống.",
+      "body": "<p>Hình ảnh nhẹ hơn, trang đọc nhanh hơn. Đây là ghi chép từ quá trình xây dựng và thử nghiệm OpenDash, nơi mỗi lựa chọn đều bắt đầu bằng một nhu cầu thực tế.</p><h2>Bắt đầu từ điều đơn giản</h2><p>Quan sát cách người đọc tìm, hiểu và sử dụng thông tin. Một hệ thống tốt giúp nội dung được duy trì qua nhiều lần thay đổi giao diện.</p><h3>Một thử nghiệm nhỏ</h3><p>Thay đổi từng yếu tố, ghi nhận kết quả và giữ lại những gì có ích.</p><h2>Điều cần ghi nhớ</h2><ul><li>Giữ nội dung rõ ràng.</li><li>Kiểm tra trên màn hình nhỏ.</li><li>Đo kết quả thay vì đoán.</li></ul>",
+      "category": "thiet-ke",
+      "tags": [
+        "web",
+        "ui-ux"
+      ],
+      "cover": "cover-ai",
+      "status": "published"
+    },
+    {
+      "slug": "tim-kiem-tieng-viet",
+      "title": "Tìm kiếm tiếng Việt với dấu đầy đủ",
+      "excerpt": "Tìm kiếm tiếng Việt với dấu đầy đủ. Một góc nhìn thực tế từ thiết kế, công nghệ và cuộc sống.",
+      "body": "<p>Tìm kiếm tiếng Việt với dấu đầy đủ. Đây là ghi chép từ quá trình xây dựng và thử nghiệm OpenDash, nơi mỗi lựa chọn đều bắt đầu bằng một nhu cầu thực tế.</p><h2>Bắt đầu từ điều đơn giản</h2><p>Quan sát cách người đọc tìm, hiểu và sử dụng thông tin. Một hệ thống tốt giúp nội dung được duy trì qua nhiều lần thay đổi giao diện.</p><h3>Một thử nghiệm nhỏ</h3><p>Thay đổi từng yếu tố, ghi nhận kết quả và giữ lại những gì có ích.</p><h2>Điều cần ghi nhớ</h2><ul><li>Giữ nội dung rõ ràng.</li><li>Kiểm tra trên màn hình nhỏ.</li><li>Đo kết quả thay vì đoán.</li></ul>",
+      "category": "cong-nghe",
+      "tags": [
+        "css",
+        "rust"
+      ],
+      "cover": "cover-local-first",
+      "status": "published"
+    },
+    {
+      "slug": "thu-vien-y-tuong",
+      "title": "Cấu trúc dữ liệu cho một thư viện ý tưởng",
+      "excerpt": "Cấu trúc dữ liệu cho một thư viện ý tưởng. Một góc nhìn thực tế từ thiết kế, công nghệ và cuộc sống.",
+      "body": "<p>Cấu trúc dữ liệu cho một thư viện ý tưởng. Đây là ghi chép từ quá trình xây dựng và thử nghiệm OpenDash, nơi mỗi lựa chọn đều bắt đầu bằng một nhu cầu thực tế.</p><h2>Bắt đầu từ điều đơn giản</h2><p>Quan sát cách người đọc tìm, hiểu và sử dụng thông tin. Một hệ thống tốt giúp nội dung được duy trì qua nhiều lần thay đổi giao diện.</p><h3>Một thử nghiệm nhỏ</h3><p>Thay đổi từng yếu tố, ghi nhận kết quả và giữ lại những gì có ích.</p><h2>Điều cần ghi nhớ</h2><ul><li>Giữ nội dung rõ ràng.</li><li>Kiểm tra trên màn hình nhỏ.</li><li>Đo kết quả thay vì đoán.</li></ul>",
+      "category": "phat-trien-ca-nhan",
+      "tags": [
+        "ui-ux",
+        "sqlite"
+      ],
+      "cover": null,
+      "status": "published"
+    },
+    {
+      "slug": "nhin-lai",
+      "title": "Nhìn lại trước khi bắt đầu điều mới",
+      "excerpt": "Nhìn lại trước khi bắt đầu điều mới. Một góc nhìn thực tế từ thiết kế, công nghệ và cuộc sống.",
+      "body": "<p>Nhìn lại trước khi bắt đầu điều mới. Đây là ghi chép từ quá trình xây dựng và thử nghiệm OpenDash, nơi mỗi lựa chọn đều bắt đầu bằng một nhu cầu thực tế.</p><h2>Bắt đầu từ điều đơn giản</h2><p>Quan sát cách người đọc tìm, hiểu và sử dụng thông tin. Một hệ thống tốt giúp nội dung được duy trì qua nhiều lần thay đổi giao diện.</p><h3>Một thử nghiệm nhỏ</h3><p>Thay đổi từng yếu tố, ghi nhận kết quả và giữ lại những gì có ích.</p><h2>Điều cần ghi nhớ</h2><ul><li>Giữ nội dung rõ ràng.</li><li>Kiểm tra trên màn hình nhỏ.</li><li>Đo kết quả thay vì đoán.</li></ul>",
+      "category": "doi-song",
+      "tags": [
+        "rust",
+        "ai"
+      ],
+      "cover": "cover-css",
+      "status": "published"
+    },
+    {
+      "slug": "ban-nhap-1",
+      "title": "Bản nháp chưa công bố 1",
+      "excerpt": "Nội dung riêng chưa xuất bản.",
+      "body": "<p>STARTER_PRIVATE_DRAFT_SENTINEL</p>",
+      "category": "cam-hung",
+      "tags": [],
+      "cover": "draft-only",
+      "status": "draft"
+    },
+    {
+      "slug": "ban-nhap-2",
+      "title": "Bản nháp chưa công bố 2",
+      "excerpt": "Nội dung riêng chưa xuất bản.",
+      "body": "<p>STARTER_PRIVATE_DRAFT_SENTINEL</p>",
+      "category": "cam-hung",
+      "tags": [],
+      "cover": "draft-only",
+      "status": "draft"
+    }
+  ],
+  "pages": [
+    {
+      "slug": "chu-de",
+      "title": "Khám phá theo chủ đề",
+      "blocks": []
+    },
+    {
+      "slug": "gioi-thieu",
+      "title": "Xây dựng một không gian số của riêng bạn.",
+      "blocks": [
+        {
+          "id": "starter-30",
+          "block_id": "core/section",
+          "children": [
+            {
+              "id": "starter-29",
+              "block_id": "core/row",
+              "props": {
+                "columns": 1
+              },
+              "children": [
+                {
+                  "id": "starter-28",
+                  "block_id": "core/column",
+                  "children": [
+                    {
+                      "id": "starter-26",
+                      "block_id": "core/heading",
+                      "props": {
+                        "text": "OpenDash Starter Theme",
+                        "level": "h2"
+                      }
+                    },
+                    {
+                      "id": "starter-27",
+                      "block_id": "core/text",
+                      "props": {
+                        "content": "<p>Một theme blog biên tập dành cho OpenDash CMS. Đây là nơi thử nghiệm tính năng mới và là ví dụ có thể chỉnh sửa bằng Visual Builder.</p>"
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "starter-5",
+          "block_id": "core/section",
+          "children": [
+            {
+              "id": "starter-4",
+              "block_id": "core/row",
+              "props": {
+                "columns": 1
+              },
+              "children": [
+                {
+                  "id": "starter-3",
+                  "block_id": "core/column",
+                  "children": [
+                    {
+                      "id": "starter-1",
+                      "block_id": "core/heading",
+                      "props": {
+                        "text": "Không gian cho những ý tưởng",
+                        "level": "h2"
+                      }
+                    },
+                    {
+                      "id": "starter-2",
+                      "block_id": "core/text",
+                      "props": {
+                        "content": "<p>Đọc chậm, thử nghiệm và chia sẻ điều hữu ích.</p>"
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "starter-10",
+          "block_id": "core/section",
+          "children": [
+            {
+              "id": "starter-9",
+              "block_id": "core/row",
+              "props": {
+                "columns": 1
+              },
+              "children": [
+                {
+                  "id": "starter-8",
+                  "block_id": "core/column",
+                  "children": [
+                    {
+                      "id": "starter-6",
+                      "block_id": "core/heading",
+                      "props": {
+                        "text": "Một nền tảng, nhiều cách sáng tạo",
+                        "level": "h2"
+                      }
+                    },
+                    {
+                      "id": "starter-7",
+                      "block_id": "core/text",
+                      "props": {
+                        "content": "<p>Blog, nội dung có cấu trúc, bố cục trực quan và theme độc lập.</p>"
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "starter-15",
+          "block_id": "core/section",
+          "children": [
+            {
+              "id": "starter-14",
+              "block_id": "core/row",
+              "props": {
+                "columns": 1
+              },
+              "children": [
+                {
+                  "id": "starter-13",
+                  "block_id": "core/column",
+                  "children": [
+                    {
+                      "id": "starter-11",
+                      "block_id": "core/heading",
+                      "props": {
+                        "text": "Những góc nhìn từ Starter",
+                        "level": "h2"
+                      }
+                    },
+                    {
+                      "id": "starter-12",
+                      "block_id": "core/text",
+                      "props": {
+                        "content": "<p>Một hệ thống nội dung cho nhiều trải nghiệm biên tập.</p>"
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "starter-20",
+          "block_id": "core/section",
+          "children": [
+            {
+              "id": "starter-19",
+              "block_id": "core/row",
+              "props": {
+                "columns": 1
+              },
+              "children": [
+                {
+                  "id": "starter-18",
+                  "block_id": "core/column",
+                  "children": [
+                    {
+                      "id": "starter-16",
+                      "block_id": "core/heading",
+                      "props": {
+                        "text": "Công cụ dành cho người xây dựng",
+                        "level": "h2"
+                      }
+                    },
+                    {
+                      "id": "starter-17",
+                      "block_id": "core/text",
+                      "props": {
+                        "content": "<p>Visual Builder, Theme Options và API nội dung của OpenDash.</p>"
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "lien-he",
+      "title": "Cùng bắt đầu một cuộc trò chuyện.",
+      "blocks": [
+        {
+          "id": "starter-35",
+          "block_id": "core/section",
+          "children": [
+            {
+              "id": "starter-34",
+              "block_id": "core/row",
+              "props": {
+                "columns": 1
+              },
+              "children": [
+                {
+                  "id": "starter-33",
+                  "block_id": "core/column",
+                  "children": [
+                    {
+                      "id": "starter-31",
+                      "block_id": "core/heading",
+                      "props": {
+                        "text": "Liên hệ nhóm OpenDash",
+                        "level": "h2"
+                      }
+                    },
+                    {
+                      "id": "starter-32",
+                      "block_id": "core/text",
+                      "props": {
+                        "content": "<p>Biểu mẫu demo lưu nội dung vào CMS. Gửi email đang tắt trong bộ dữ liệu này.</p>"
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,41 @@
+{
+  "schema_version": 1,
+  "blocks": [
+    {
+      "id": "starter-20",
+      "block_id": "core/section",
+      "children": [
+        {
+          "id": "starter-19",
+          "block_id": "core/row",
+          "props": {
+            "columns": 1
+          },
+          "children": [
+            {
+              "id": "starter-18",
+              "block_id": "core/column",
+              "children": [
+                {
+                  "id": "starter-16",
+                  "block_id": "core/heading",
+                  "props": {
+                    "text": "Công cụ dành cho người xây dựng",
+                    "level": "h2"
+                  }
+                },
+                {
+                  "id": "starter-17",
+                  "block_id": "core/text",
+                  "props": {
+                    "content": "<p>Visual Builder, Theme Options và API nội dung của OpenDash.</p>"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
