@@ -3,6 +3,8 @@ use super::*;
 impl ValidatedVideo {
     pub fn metadata(&self, filename: String) -> MediaAsset {
         MediaAsset {
+            original_relative_path: None,
+            thumbnail_relative_path: None,
             id: self.id.clone(),
             content_sha256: self.id.clone(),
             kind: "video".to_string(),

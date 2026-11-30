@@ -150,7 +150,9 @@ pub(crate) async fn scan_uploads_tree(
         let path = entry.path();
         let meta = check_no_symlink_and_count(&path, scanned_files).await?;
 
-        if name == "media" && meta.is_dir() {
+        if name.len() == 4 && name.bytes().all(|b| b.is_ascii_digit()) && meta.is_dir() {
+            scan_calendar_year(uploads_root, &name, scanned_files, &mut media_files).await?;
+        } else if name == "media" && meta.is_dir() {
             let mut shards = fs::read_dir(&path)
                 .await
                 .map_err(|_| ApiError::conflict("Không thể đọc uploads/media."))?;
@@ -322,4 +324,52 @@ pub(crate) fn compute_plan_digest(
         );
     }
     hex_encode(&hasher.finalize())
+}
+
+async fn scan_calendar_year(
+    root: &Path,
+    year: &str,
+    scanned: &mut usize,
+    out: &mut Vec<ScannedFile>,
+) -> ApiResult<()> {
+    let mut months = fs::read_dir(root.join(year))
+        .await
+        .map_err(|_| ApiError::conflict("Cannot read calendar year"))?;
+    while let Some(month) = months
+        .next_entry()
+        .await
+        .map_err(|_| ApiError::conflict("Cannot read calendar month"))?
+    {
+        let m = month.file_name().to_string_lossy().to_string();
+        let meta = check_no_symlink_and_count(&month.path(), scanned).await?;
+        if !meta.is_dir() {
+            return Err(ApiError::conflict("Invalid calendar month"));
+        }
+        let mut files = fs::read_dir(month.path())
+            .await
+            .map_err(|_| ApiError::conflict("Cannot read calendar directory"))?;
+        while let Some(file) = files
+            .next_entry()
+            .await
+            .map_err(|_| ApiError::conflict("Cannot read media file"))?
+        {
+            let relative = format!("{year}/{m}/{}", file.file_name().to_string_lossy());
+            opendash_core::package_storage::validate_calendar_path(&relative)
+                .map_err(ApiError::conflict)?;
+            let path = file.path();
+            let meta = check_no_symlink_and_count(&path, scanned).await?;
+            if !meta.is_file() {
+                return Err(ApiError::conflict("Unexpected calendar media object"));
+            }
+            out.push(ScannedFile {
+                logical_key: relative.clone(),
+                abs_path: path,
+                media_id: format!("{:x}", Sha256::digest(relative.as_bytes())),
+                kind: ReconcileOrphanKind::Canonical,
+                size_bytes: meta.len(),
+                modified_unix_secs: modified_unix_secs(&meta)?,
+            });
+        }
+    }
+    Ok(())
 }

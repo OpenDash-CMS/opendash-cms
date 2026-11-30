@@ -33,6 +33,40 @@ pub async fn install_plugin_revision_with_l10n(
     blocks: &[(BlockSchema, String)],
     l10n_files: &BTreeMap<String, Vec<u8>>,
 ) -> Result<i64, PluginStorageError> {
+    if crate::storage::storage_layout::is_calendar(db_pool)
+        .await
+        .map_err(|e| PluginStorageError::Internal(e.1.into_owned()))?
+    {
+        let pkg = crate::plugin::PluginPackage {
+            manifest: manifest.clone(),
+            admin_extensions: extensions.cloned(),
+            wasm_bytes: wasm_bytes.to_vec(),
+            blocks: blocks.to_vec(),
+            l10n_files: l10n_files.clone(),
+        };
+        let result: crate::error::ApiResult<i64> = async {
+            let old = crate::storage::package_installations::find(db_pool, "plugin", &manifest.id)
+                .await?;
+            let slug = old
+                .as_ref()
+                .and_then(|p| p.folder_slug.clone())
+                .unwrap_or_else(|| opendash_core::package_storage::package_slug(&manifest.id));
+            let files = crate::storage::package_installations::plugin_files(&pkg)?;
+            let draft =
+                crate::storage::package_installations::plugin_draft(&pkg, &slug, "zip", &files)?;
+            let p = crate::storage::package_installations::publish(
+                db_pool,
+                plugins_root,
+                &draft,
+                &files,
+                old.map(|p| p.install_generation),
+            )
+            .await?;
+            Ok(p.install_generation)
+        }
+        .await;
+        return result.map_err(|e| PluginStorageError::Internal(e.1.into_owned()));
+    }
     let _package_guard = crate::storage::plugin::plugin_package_guard().lock().await;
     let blocks_json = canonical_blocks_json(&manifest.id, blocks)?;
     // Fail combined-cap checks before publishing a durable ZIP revision.
@@ -56,7 +90,7 @@ pub async fn install_plugin_revision_with_l10n(
 
     // Check version collision before staging on disk
     let existing_by_version: Option<(i64, String)> = sqlx::query_as(
-        "SELECT id, revision_digest FROM plugin_revisions WHERE plugin_id = ? AND version = ?",
+        "SELECT id, revision_digest FROM runtime_plugin_revisions WHERE plugin_id = ? AND version = ?",
     )
     .bind(&manifest.id)
     .bind(&manifest.version)
@@ -136,7 +170,7 @@ pub async fn install_plugin_revision_with_l10n(
     .map_err(|e| PluginStorageError::Internal(format!("Lỗi lưu plugin vào database: {e}")))?;
 
     let existing_rev: Option<(i64, String)> = sqlx::query_as(
-        "SELECT id, revision_digest FROM plugin_revisions WHERE plugin_id = ? AND version = ?",
+        "SELECT id, revision_digest FROM runtime_plugin_revisions WHERE plugin_id = ? AND version = ?",
     )
     .bind(&manifest.id)
     .bind(&manifest.version)
@@ -364,6 +398,14 @@ pub async fn set_plugin_enabled_cas(
         }
     }
 
+    let format: i64 = sqlx::query_scalar("SELECT format FROM site_storage_layout WHERE id=1")
+        .fetch_one(&mut *tx)
+        .await
+        .map_err(|e| PluginStorageError::Internal(e.to_string()))?;
+    if format == 2 {
+        sqlx::query("UPDATE installed_packages SET install_generation=install_generation+1,last_transaction_id=?,updated_at=datetime('now') WHERE kind='plugin' AND package_id=? AND availability='ready'").bind(crate::auth::generate_random_token()).bind(id).execute(&mut *tx).await.map_err(|e|PluginStorageError::Internal(e.to_string()))?;
+        sqlx::query("UPDATE plugins SET revision_generation=(SELECT install_generation-1 FROM installed_packages WHERE kind='plugin' AND package_id=?),active_revision_id=(SELECT install_generation FROM installed_packages WHERE kind='plugin' AND package_id=?) WHERE id=?").bind(id).bind(id).bind(id).execute(&mut *tx).await.map_err(|e|PluginStorageError::Internal(e.to_string()))?;
+    }
     let flag: i64 = if enabled { 1 } else { 0 };
     sqlx::query(
         "UPDATE plugins SET enabled = ?, last_error = CASE WHEN ? = 1 THEN NULL ELSE last_error END, revision_generation = revision_generation + 1, cas_version = cas_version + 1, updated_at = datetime('now') WHERE id = ?",
@@ -432,7 +474,7 @@ pub async fn load_plugin_executable_with_generation(
     let row_opt = sqlx::query(
         "SELECT p.wasm_blob, p.manifest_json, p.enabled, p.revision_generation, r.revision_digest
          FROM plugins p
-         LEFT JOIN plugin_revisions r ON r.id = p.active_revision_id
+         LEFT JOIN runtime_plugin_revisions r ON r.plugin_id = p.id AND (r.id = p.active_revision_id OR (SELECT format FROM site_storage_layout WHERE id=1)=2)
          WHERE p.id = ?",
     )
     .bind(id)
@@ -481,7 +523,7 @@ pub async fn verify_active_theme_fence_in_tx(
     expected_selection_version: i64,
 ) -> Result<bool, sqlx::Error> {
     let row_opt: Option<(Option<String>, i64)> =
-        sqlx::query_as("SELECT revision_id, version FROM theme_active_selection WHERE id = 1")
+        sqlx::query_as("SELECT revision_id, version FROM runtime_theme_selection WHERE id = 1")
             .fetch_optional(conn)
             .await?;
     if let Some(dev_theme_id) = expected_revision_id.strip_prefix("dev:") {
@@ -504,7 +546,7 @@ pub async fn list_enabled_plugin_revision_digests(
     let rows = sqlx::query(
         "SELECT p.id, p.manifest_json, COALESCE(r.revision_digest, '') AS revision_digest
          FROM plugins p
-         LEFT JOIN plugin_revisions r ON r.id = p.active_revision_id
+         LEFT JOIN runtime_plugin_revisions r ON r.plugin_id = p.id AND (r.id = p.active_revision_id OR (SELECT format FROM site_storage_layout WHERE id=1)=2)
          WHERE p.enabled = 1
          ORDER BY p.id",
     )

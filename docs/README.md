@@ -44,3 +44,5 @@ python cms/scripts/check-plans.py
 python cms/scripts/check-plans.py --self-test
 git diff --check
 ```
+
+- [Storage layout migration](operations/storage-layout-migration.md): offline conversion, verified recovery bundles and rollback for direct package folders/calendar media.

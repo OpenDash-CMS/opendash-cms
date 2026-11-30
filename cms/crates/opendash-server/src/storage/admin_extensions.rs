@@ -70,8 +70,8 @@ async fn active_in_conn(conn: &mut SqliteConnection) -> ApiResult<Vec<Registered
                 CASE WHEN a.owner_kind='plugin' THEN p.revision_generation ELSE s.version END generation
          FROM admin_extensions a
          LEFT JOIN plugins p ON a.owner_kind='plugin' AND p.id=a.owner_id
-         LEFT JOIN theme_active_selection s ON s.id=1
-         LEFT JOIN theme_revisions r ON r.revision_id=s.revision_id
+         LEFT JOIN runtime_theme_selection s ON s.id=1
+         LEFT JOIN runtime_theme_revisions r ON r.revision_id=s.revision_id
          WHERE a.provider_status='active'
            AND ((a.owner_kind='plugin' AND p.enabled=1 AND p.last_error IS NULL)
              OR (a.owner_kind='theme' AND r.theme_id=a.owner_id AND r.source_format='v1'))
@@ -258,8 +258,8 @@ pub async fn effective_list(
                 let manifest_opt = if reg.owner_kind == "theme" {
                     let raw: Option<String> = sqlx::query_scalar(
                         "SELECT r.manifest_json
-                           FROM theme_active_selection a
-                           JOIN theme_revisions r ON r.revision_id = a.revision_id
+                           FROM runtime_theme_selection a
+                           JOIN runtime_theme_revisions r ON r.revision_id = a.revision_id
                           WHERE a.id = 1 AND r.theme_id = ?",
                     )
                     .bind(&reg.owner_id)

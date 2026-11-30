@@ -1,3 +1,4 @@
+import { PackageUpdateButton } from '../shared/PackageUpdateButton.tsx';
 import React, { useState } from 'react';
 import { useI18n } from '../../i18n/index.tsx';
 import {
@@ -53,6 +54,7 @@ export const ThemeRevisionActions: React.FC<ThemeRevisionActionsProps> = ({
 
   return (
     <div className="flex flex-wrap items-center gap-2 pt-1">
+      {revision.install_generation !== undefined && <PackageUpdateButton kind="theme" id={revision.theme_id} generation={revision.install_generation} csrfToken={csrfToken} disabled={busy || isDevTheme} onUpdated={() => onDeleted(revision.revision_id)} onError={onError} />}
       {!isActive && revision.theme_id !== 'opendash-starter' && !isDevTheme && (
         <AdminButton
           variant="secondary"
@@ -64,7 +66,7 @@ export const ThemeRevisionActions: React.FC<ThemeRevisionActionsProps> = ({
           {__("Delete")}
         </AdminButton>
       )}
-      {revision.source_kind === 'folder' && !isActive && (
+      {revision.install_generation === undefined && revision.source_kind === 'folder' && !isActive && (
         <label className="inline-flex items-center gap-1 text-xs text-zinc-600">
           <input
             type="checkbox"
@@ -76,7 +78,7 @@ export const ThemeRevisionActions: React.FC<ThemeRevisionActionsProps> = ({
       )}
       <ConfirmDialog
         open={confirmOpen}
-        title={__("Delete theme revision?")}
+        title={__("Delete")}
         description={__("Delete {{theme}} ({{version}})? Entries and media will be preserved.", {
           theme: revision.theme_id,
           version: revision.display_version ?? revision.version,

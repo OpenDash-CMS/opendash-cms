@@ -119,21 +119,22 @@ pub(crate) fn run_archive_worker_from_stdio() -> i32 {
             return 1;
         }
     };
-    let manifest: BackupManifestV1 = match serde_json::from_slice(&manifest_bytes) {
-        Ok(m) => m,
-        Err(_) => {
-            done.store(true, Ordering::SeqCst);
-            let resp = ArchiveWorkerResponse {
-                ok: false,
-                archive_path: None,
-                archive_size: None,
-                archive_sha256: None,
-                error: Some("manifest_parse_failed".to_string()),
-            };
-            let _ = serde_json::to_writer(io::stdout(), &resp);
-            return 1;
-        }
-    };
+    let manifest: BackupManifestV1 =
+        match opendash_core::backup_manifest_v2::parse_backup_manifest(&manifest_bytes) {
+            Ok(m) => m,
+            Err(_) => {
+                done.store(true, Ordering::SeqCst);
+                let resp = ArchiveWorkerResponse {
+                    ok: false,
+                    archive_path: None,
+                    archive_size: None,
+                    archive_sha256: None,
+                    error: Some("manifest_parse_failed".to_string()),
+                };
+                let _ = serde_json::to_writer(io::stdout(), &resp);
+                return 1;
+            }
+        };
     let receipt = crate::backup::SnapshotReceipt {
         job_id: "worker".to_string(),
         snapshot_dir: req.snapshot_dir,

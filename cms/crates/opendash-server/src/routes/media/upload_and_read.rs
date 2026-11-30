@@ -273,7 +273,9 @@ async fn image_response(
         return Err(ApiError::not_found("Video không có thumbnail."));
     }
     if !thumb && asset.kind == "video" {
-        let path = store.canonical_path(id, &asset.extension)?;
+        let path = store
+            .for_asset(&asset)?
+            .canonical_path(id, &asset.extension)?;
         return crate::media::stream_authorized_video(
             method, headers, &asset, &path, read_lease, true,
         )

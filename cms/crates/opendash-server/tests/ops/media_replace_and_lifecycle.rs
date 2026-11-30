@@ -936,7 +936,7 @@ async fn replace_crash_recovery_reconcile_200_plus_backup_restore_and_regenerate
     .await
     .unwrap();
     let ready_count: i64 =
-        sqlx::query_scalar("SELECT COUNT(*) FROM media_assets WHERE variants_ready_version > 0")
+        sqlx::query_scalar("SELECT COUNT(*) , original_relative_path, thumbnail_relative_path FROM media_assets WHERE variants_ready_version > 0")
             .fetch_one(&rst_pool)
             .await
             .unwrap();

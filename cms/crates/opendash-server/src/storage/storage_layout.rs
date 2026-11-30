@@ -4,6 +4,10 @@ use opendash_core::package_storage::MediaLocation;
 use sqlx::{SqliteConnection, SqlitePool};
 
 pub async fn is_calendar(db: &SqlitePool) -> ApiResult<bool> {
+    let has_layout:bool=sqlx::query_scalar("SELECT EXISTS(SELECT 1 FROM sqlite_schema WHERE type='table' AND name='site_storage_layout')").fetch_one(db).await?;
+    if !has_layout {
+        return Ok(false);
+    }
     let format: i64 = sqlx::query_scalar("SELECT format FROM site_storage_layout WHERE id=1")
         .fetch_one(db)
         .await?;
@@ -11,7 +15,7 @@ pub async fn is_calendar(db: &SqlitePool) -> ApiResult<bool> {
 }
 pub async fn location(conn: &mut SqliteConnection, id: &str) -> ApiResult<Option<MediaLocation>> {
     let row: Option<(Option<String>, Option<String>)> = sqlx::query_as(
-        "SELECT original_relative_path,thumbnail_relative_path FROM media_assets WHERE id=?",
+        "SELECT original_relative_path,thumbnail_relative_path FROM runtime_media_assets WHERE id=?",
     )
     .bind(id)
     .fetch_optional(conn)
@@ -109,6 +113,14 @@ pub async fn open_read_only(path: &std::path::Path) -> ApiResult<SqlitePool> {
         .await?)
 }
 pub async fn inventory(db: &SqlitePool) -> ApiResult<LayoutInventory> {
+    let count: i64 = sqlx::query_scalar("SELECT count(*) FROM media_assets")
+        .fetch_one(db)
+        .await?;
+    if count > 10000 {
+        return Err(ApiError::conflict(
+            "Offline inventory exceeds 10000 media assets",
+        ));
+    }
     let schema: i64 =
         sqlx::query_scalar("SELECT MAX(version) FROM _sqlx_migrations WHERE success=1")
             .fetch_one(db)
@@ -154,3 +166,102 @@ pub async fn inventory(db: &SqlitePool) -> ApiResult<LayoutInventory> {
         variants,
     })
 }
+
+pub async fn allocate_media_location(
+    conn: &mut SqliteConnection,
+    uploads: &std::path::Path,
+    filename: &str,
+    kind: &str,
+    extension: &str,
+) -> ApiResult<Option<MediaLocation>> {
+    let format: i64 = sqlx::query_scalar("SELECT format FROM site_storage_layout WHERE id=1")
+        .fetch_one(&mut *conn)
+        .await?;
+    if format != 2 {
+        return Ok(None);
+    }
+    let tz: Option<String> =
+        sqlx::query_scalar("SELECT timezone FROM site_general_settings WHERE id=1")
+            .fetch_optional(&mut *conn)
+            .await?;
+    let timezone = jiff::tz::TimeZone::get(tz.as_deref().unwrap_or("UTC"))
+        .map_err(|e| ApiError::internal(e.to_string()))?;
+    let date = jiff::Timestamp::now().to_zoned_datetime(timezone);
+    let month = format!("{:04}/{:02}", date.year(), date.month());
+    let stem = opendash_core::package_storage::readable_stem(
+        filename,
+        if kind == "video" { "video" } else { "image" },
+    );
+    for _ in 0..32 {
+        let token = crate::auth::generate_random_token();
+        let base = format!("{month}/{stem}-{}", &token[..8]);
+        let original = format!("{base}.{extension}");
+        let exists:bool=sqlx::query_scalar("SELECT EXISTS(SELECT 1 FROM media_assets WHERE lower(original_relative_path) LIKE lower(?))").bind(format!("{base}.%")).fetch_one(&mut *conn).await?;
+        if exists {
+            continue;
+        }
+        let parent = uploads.join(&month);
+        let basename = base.rsplit('/').next().unwrap_or("");
+        crate::secrets::ensure_no_reparse_or_symlink(&parent)?;
+        let collision = match std::fs::read_dir(&parent) {
+            Ok(files) => files.filter_map(Result::ok).any(|f| {
+                let n = f.file_name().to_string_lossy().to_ascii_lowercase();
+                n.starts_with(&format!("{basename}.")) || n.starts_with(&format!("{basename}-"))
+            }),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => false,
+            Err(e) => return Err(ApiError::internal(e.to_string())),
+        };
+        if collision {
+            continue;
+        }
+        return Ok(Some(
+            MediaLocation::new(
+                original,
+                if kind == "image" {
+                    Some(format!("{base}-thumbnail.png"))
+                } else {
+                    None
+                },
+            )
+            .map_err(ApiError::internal)?,
+        ));
+    }
+    Err(ApiError::conflict(
+        "Could not allocate a unique media filename",
+    ))
+}
+
+pub async fn media_path_inventory(
+    db: &SqlitePool,
+) -> ApiResult<std::collections::BTreeMap<String, String>> {
+    let rows:Vec<(String,String)>=sqlx::query_as("SELECT id,original_relative_path FROM media_assets WHERE original_relative_path IS NOT NULL UNION ALL SELECT id,thumbnail_relative_path FROM media_assets WHERE thumbnail_relative_path IS NOT NULL UNION ALL SELECT media_id,relative_path FROM media_variants LIMIT 100001").fetch_all(db).await?;
+    if rows.len() > 100000 {
+        return Err(ApiError::conflict(
+            "Media path inventory exceeds 100000 files",
+        ));
+    }
+    Ok(rows.into_iter().map(|(id, path)| (path, id)).collect())
+}
+
+pub async fn open_legacy_recovery(path: &std::path::Path) -> ApiResult<SqlitePool> {
+    use sqlx::sqlite::{SqliteConnectOptions, SqlitePoolOptions};
+    let pool = SqlitePoolOptions::new()
+        .max_connections(1)
+        .connect_with(
+            SqliteConnectOptions::new()
+                .filename(path)
+                .create_if_missing(false)
+                .foreign_keys(true),
+        )
+        .await?;
+    let schema: i64 =
+        sqlx::query_scalar("SELECT max(version) FROM _sqlx_migrations WHERE success=1")
+            .fetch_one(&pool)
+            .await?;
+    if schema < 69 {
+        sqlx::raw_sql("CREATE TEMP VIEW runtime_media_assets AS SELECT *,NULL AS original_relative_path,NULL AS thumbnail_relative_path FROM media_assets; CREATE TEMP VIEW runtime_theme_revisions AS SELECT * FROM theme_revisions; CREATE TEMP VIEW runtime_plugin_revisions AS SELECT * FROM plugin_revisions; CREATE TEMP VIEW runtime_theme_selection AS SELECT *,NULL AS theme_id FROM theme_active_selection;").execute(&pool).await?;
+    }
+    Ok(pool)
+}
+
+pub use super::storage_layout_migration::*;

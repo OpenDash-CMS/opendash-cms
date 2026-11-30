@@ -135,6 +135,7 @@ pub enum BackupFileKind {
     QuarantineObject,
     PortableConfig,
     LanguagePack,
+    StorageMetadata,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -369,14 +370,21 @@ pub fn validate_logical_key(kind: BackupFileKind, key: &str) -> Result<(), &'sta
             }
             Ok(())
         }
+        BackupFileKind::StorageMetadata => Err("Storage metadata is only valid in V2"),
     }
 }
 
 pub fn validate_manifest_v1(manifest: &BackupManifestV1) -> Result<(), &'static str> {
-    if manifest.format_version != BACKUP_FORMAT_VERSION {
+    validate_manifest_for_version(manifest, 1)
+}
+pub(crate) fn validate_manifest_for_version(
+    manifest: &BackupManifestV1,
+    version: u32,
+) -> Result<(), &'static str> {
+    if manifest.format_version != version {
         return Err("format_version không được hỗ trợ.");
     }
-    if manifest.restore_policy_version != RESTORE_POLICY_VERSION {
+    if manifest.restore_policy_version != version {
         return Err("restore_policy_version không được hỗ trợ.");
     }
     if manifest.files.len() > MAX_BACKUP_PAYLOADS {
@@ -399,7 +407,11 @@ pub fn validate_manifest_v1(manifest: &BackupManifestV1) -> Result<(), &'static 
         if !is_valid_sha256_hex(&rec.sha256) {
             return Err("sha256 trong manifest không hợp lệ.");
         }
-        validate_logical_key(rec.kind, &rec.logical_key)?;
+        if version == 2 {
+            crate::backup_manifest_v2::validate_logical_key_v2(rec.kind, &rec.logical_key)?;
+        } else {
+            validate_logical_key(rec.kind, &rec.logical_key)?;
+        }
         if let Some(prev) = prev_key {
             if rec.logical_key.as_str() <= prev {
                 return Err("files trong manifest phải được sắp xếp tăng dần và không trùng.");

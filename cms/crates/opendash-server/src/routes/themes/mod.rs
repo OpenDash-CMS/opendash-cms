@@ -11,3 +11,6 @@ pub use types::*;
 #[cfg(test)]
 #[path = "tests/tests.rs"]
 mod tests;
+
+pub mod package_assets;
+pub mod package_lifecycle;

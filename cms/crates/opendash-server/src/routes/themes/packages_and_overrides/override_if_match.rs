@@ -351,6 +351,9 @@ pub async fn theme_list(
     request_headers: HeaderMap,
 ) -> ApiResult<Response> {
     require_admin(&request_headers, &db).await?;
+    if crate::storage::storage_layout::is_calendar(&db).await? {
+        return super::super::package_lifecycle::current_theme_list(&db, &themes_root.0).await;
+    }
     Ok(response(
         theme::list_with_folders(&db, Some(&themes_root.0)).await?,
     ))
@@ -409,6 +412,23 @@ pub async fn theme_asset(
     Extension(themes_root): Extension<ThemeStoreRoot>,
     Path((revision_digest, rel_path)): Path<(String, String)>,
 ) -> Response {
+    if crate::storage::storage_layout::is_calendar(&db)
+        .await
+        .unwrap_or(false)
+    {
+        return match super::super::package_assets::legacy_asset(
+            &db,
+            &themes_root.0,
+            &revision_digest,
+            &rel_path,
+        )
+        .await
+        {
+            Ok(r) => r,
+            Err(e) => e.into_response(),
+        };
+    }
+
     let Ok(safe_rel) = validate_theme_relative_path(&rel_path) else {
         return StatusCode::NOT_FOUND.into_response();
     };

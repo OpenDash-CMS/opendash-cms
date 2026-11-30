@@ -201,7 +201,7 @@ pub(in crate::storage) async fn compute_schema_token_in_tx(
 
     let active_theme_revision_id: Option<String> =
         if table_exists_in_tx(conn, "theme_active_selection").await? {
-            sqlx::query_scalar("SELECT revision_id FROM theme_active_selection WHERE id = 1")
+            sqlx::query_scalar("SELECT revision_id FROM runtime_theme_selection WHERE id = 1")
                 .fetch_optional(&mut *conn)
                 .await?
                 .flatten()

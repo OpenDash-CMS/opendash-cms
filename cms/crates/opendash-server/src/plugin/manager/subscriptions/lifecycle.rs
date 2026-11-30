@@ -69,11 +69,13 @@ impl PluginManager {
                         opendash_core::plugin::match_route_path(&route.path, subpath)
                 {
                     let wasm_blob = crate::plugin::manager::folder_exec::resolve_plugin_executable(
+                        &self.db_pool,
                         &self.plugins_root,
                         wasm_blob,
                         &manifest_json,
                         revision_digest.as_deref(),
                     )
+                    .await
                     .map_err(|err| (StatusCode::CONFLICT, err))?;
                     let runtime_kind = ExtensionRuntimeKind::from_entrypoint(&manifest.entrypoint);
                     return Ok(Some(ResolvedExtensionRoute {

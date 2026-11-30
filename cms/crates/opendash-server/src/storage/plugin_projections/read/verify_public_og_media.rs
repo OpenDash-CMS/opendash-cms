@@ -164,8 +164,8 @@ pub(in crate::storage) async fn write_entry_projections_in_tx(
                     if rev_id.starts_with("dev:") {
                         let cur_theme: Option<String> = sqlx::query_scalar(
                             "SELECT r.theme_id
-                               FROM theme_active_selection a
-                               JOIN theme_revisions r ON r.revision_id = a.revision_id
+                               FROM runtime_theme_selection a
+                               JOIN runtime_theme_revisions r ON r.revision_id = a.revision_id
                               WHERE a.id = 1",
                         )
                         .fetch_optional(&mut *tx)
@@ -182,8 +182,8 @@ pub(in crate::storage) async fn write_entry_projections_in_tx(
                 } else {
                     let cur_theme: Option<String> = sqlx::query_scalar(
                         "SELECT r.theme_id
-                           FROM theme_active_selection a
-                           JOIN theme_revisions r ON r.revision_id = a.revision_id
+                           FROM runtime_theme_selection a
+                           JOIN runtime_theme_revisions r ON r.revision_id = a.revision_id
                           WHERE a.id = 1",
                     )
                     .fetch_optional(&mut *tx)
@@ -264,8 +264,8 @@ pub(in crate::storage) async fn write_entry_projections_in_tx(
                     if rev_id.starts_with("dev:") {
                         let cur_theme: Option<String> = sqlx::query_scalar(
                             "SELECT r.theme_id
-                               FROM theme_active_selection a
-                               JOIN theme_revisions r ON r.revision_id = a.revision_id
+                               FROM runtime_theme_selection a
+                               JOIN runtime_theme_revisions r ON r.revision_id = a.revision_id
                               WHERE a.id = 1",
                         )
                         .fetch_optional(&mut *tx)

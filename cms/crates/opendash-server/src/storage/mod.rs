@@ -36,6 +36,7 @@ pub mod settings;
 pub mod sitemap;
 pub mod smtp;
 pub mod storage_layout;
+pub mod storage_layout_migration;
 pub mod taxonomy;
 pub mod theme;
 
@@ -93,3 +94,6 @@ pub mod auth_users_query;
 pub mod contact_triage;
 
 pub mod contact_export;
+
+#[cfg(test)]
+pub mod storage_layout_test_support;

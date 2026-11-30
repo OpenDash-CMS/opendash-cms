@@ -167,20 +167,32 @@ impl PluginManager {
                 match parsed.to_runtime_manifest() {
                     None => None,
                     Some(runtime_manifest) => {
-                        let (rev_dir, marker_ok) =
-                            if let Some(slug) = snap.revision_id.strip_prefix("folder:") {
-                                (self.themes_root.join(slug), true)
-                            } else {
-                                let d = self
-                                    .themes_root
-                                    .join("revisions")
-                                    .join(&snap.revision_digest);
-                                let marker = d.join(".complete");
-                                let ok = std::fs::read_to_string(&marker)
-                                    .ok()
-                                    .is_some_and(|s| s.trim() == snap.revision_digest);
-                                (d, ok)
-                            };
+                        let (rev_dir, marker_ok) = if snap.revision_id.starts_with("current:") {
+                            let descriptor = crate::storage::package_installations::find(
+                                &self.db_pool,
+                                "theme",
+                                &snap.theme_id,
+                            )
+                            .await
+                            .map_err(|e| e.1.to_string())?
+                            .ok_or("Current theme descriptor missing")?;
+                            let dir = self
+                                .themes_root
+                                .join(descriptor.folder_slug.ok_or("Theme folder missing")?);
+                            (dir, descriptor.availability == "ready")
+                        } else if let Some(slug) = snap.revision_id.strip_prefix("folder:") {
+                            (self.themes_root.join(slug), true)
+                        } else {
+                            let d = self
+                                .themes_root
+                                .join("revisions")
+                                .join(&snap.revision_digest);
+                            let marker = d.join(".complete");
+                            let ok = std::fs::read_to_string(&marker)
+                                .ok()
+                                .is_some_and(|s| s.trim() == snap.revision_digest);
+                            (d, ok)
+                        };
                         let func_path = rev_dir.join("functions.js");
                         let no_symlink = crate::secrets::ensure_no_reparse_or_symlink(&rev_dir)
                             .is_ok()
@@ -259,11 +271,13 @@ impl PluginManager {
             match (
                 PluginManifest::from_json_str(&row.manifest_json),
                 super::folder_exec::resolve_plugin_executable(
+                    &self.db_pool,
                     &self.plugins_root,
                     row.wasm_blob,
                     &row.manifest_json,
                     row.revision_digest.as_deref(),
-                ),
+                )
+                .await,
             ) {
                 (Ok(manifest), Ok(exec_bytes)) if manifest.id == row.id => {
                     built.insert(

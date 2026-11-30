@@ -167,8 +167,8 @@ pub async fn resolve_active_slot_menus_for_path_in_conn(
 ) -> ApiResult<BTreeMap<String, MenuViewModel>> {
     let active_theme_id: Option<String> = sqlx::query_scalar(
         "SELECT r.theme_id
-           FROM theme_active_selection a
-           JOIN theme_revisions r ON r.revision_id = a.revision_id
+           FROM runtime_theme_selection a
+           JOIN runtime_theme_revisions r ON r.revision_id = a.revision_id
           WHERE a.id = 1",
     )
     .fetch_optional(&mut *conn)

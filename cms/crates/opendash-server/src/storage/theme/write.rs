@@ -85,6 +85,13 @@ pub fn verify_revision_durability(
         if !dir.join("theme.json").is_file() {
             return RevisionDurabilityStatus::MissingFile("theme.json".to_owned());
         }
+        if revision.revision_id.starts_with("current:") {
+            for (rel, expected) in &revision.file_digests {
+                if crate::package_fs::hash_file(&dir.join(rel)).ok().as_ref() != Some(expected) {
+                    return RevisionDurabilityStatus::DigestMismatch(rel.clone());
+                }
+            }
+        }
         return RevisionDurabilityStatus::Valid;
     }
     let rev_dir = themes_root

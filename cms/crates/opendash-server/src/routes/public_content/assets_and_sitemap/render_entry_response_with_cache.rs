@@ -380,7 +380,9 @@ pub(crate) async fn media_response(
         return Err(ApiError::not_found("Ảnh công khai không tồn tại."));
     }
     if !thumbnail && asset.kind == "video" {
-        let path = store.canonical_path(id, &asset.extension)?;
+        let path = store
+            .for_asset(&asset)?
+            .canonical_path(id, &asset.extension)?;
         return crate::media::stream_authorized_video(
             method, headers, &asset, &path, read_lease, false,
         )

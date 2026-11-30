@@ -145,8 +145,8 @@ pub async fn media_is_referenced(db: &SqlitePool, id: &str) -> ApiResult<bool> {
     let theme_option_candidates: Vec<(String, String)> = sqlx::query_as(
         "SELECT tom.option_key, r.manifest_json
            FROM theme_option_media_refs AS tom
-           JOIN theme_revisions AS r ON r.theme_id = tom.owner_id
-           JOIN theme_active_selection AS a ON a.revision_id = r.revision_id AND a.id = 1
+           JOIN runtime_theme_revisions AS r ON r.theme_id = tom.owner_id
+           JOIN runtime_theme_selection AS a ON a.revision_id = r.revision_id AND a.id = 1
            LEFT JOIN site_locales AS sl ON sl.code = tom.locale AND tom.locale != ''
           WHERE tom.owner_kind = 'theme'
             AND tom.media_id = ?
@@ -198,8 +198,8 @@ pub async fn media_is_referenced(db: &SqlitePool, id: &str) -> ApiResult<bool> {
     if !options_page_candidates.is_empty() {
         let mut conn = db.acquire().await?;
         let active_theme_id: Option<String> = sqlx::query_scalar(
-            "SELECT r.theme_id FROM theme_active_selection a
-               JOIN theme_revisions r ON r.revision_id = a.revision_id
+            "SELECT r.theme_id FROM runtime_theme_selection a
+               JOIN runtime_theme_revisions r ON r.revision_id = a.revision_id
               WHERE a.id = 1 AND r.source_format = 'v1'",
         )
         .fetch_optional(&mut *conn)

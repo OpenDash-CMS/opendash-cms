@@ -17,8 +17,8 @@ pub async fn list_with_folders(
         Option<String>,
     ) = sqlx::query_as(
         "SELECT a.revision_id, r.theme_id, a.version, r.source_format
-         FROM theme_active_selection a
-         LEFT JOIN theme_revisions r ON r.revision_id = a.revision_id
+         FROM runtime_theme_selection a
+         LEFT JOIN runtime_theme_revisions r ON r.revision_id = a.revision_id
          WHERE a.id = 1",
     )
     .fetch_one(&mut *tx)
@@ -34,7 +34,7 @@ pub async fn list_with_folders(
     };
     let raw_revisions: Vec<(String, String, String, String, String, String, String, String)> = sqlx::query_as(
         "SELECT revision_id, theme_id, version, revision_digest, source_format, provenance_json, manifest_json, created_at
-         FROM theme_revisions ORDER BY theme_id ASC, version ASC, revision_id ASC",
+         FROM runtime_theme_revisions ORDER BY theme_id ASC, version ASC, revision_id ASC",
     )
     .fetch_all(&mut *tx)
     .await?;

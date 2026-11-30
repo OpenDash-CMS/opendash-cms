@@ -78,15 +78,28 @@ fn sha256_file(path: &Path) -> ApiResult<String> {
     Ok(hex_lower(&hasher.finalize()))
 }
 
-fn resolve_logical_dest(stage_root: &Path, record: &BackupFileRecord) -> ApiResult<PathBuf> {
-    validate_logical_key(record.kind, &record.logical_key).map_err(ApiError::bad_request)?;
+fn resolve_logical_dest(
+    stage_root: &Path,
+    record: &BackupFileRecord,
+    format: u32,
+) -> ApiResult<PathBuf> {
+    if format == 2 {
+        opendash_core::backup_manifest_v2::validate_logical_key_v2(record.kind, &record.logical_key)
+    } else {
+        validate_logical_key(record.kind, &record.logical_key)
+    }
+    .map_err(ApiError::bad_request)?;
     let segments: Vec<&str> = record.logical_key.split('/').collect();
 
     match record.kind {
         BackupFileKind::Db => Ok(stage_root.join("database").join("opendash.sqlite")),
         BackupFileKind::PortableConfig => Ok(stage_root.join("config").join("site.json")),
         BackupFileKind::MediaOriginal | BackupFileKind::MediaThumbnail => {
-            let mut p = stage_root.join("uploads");
+            let mut p = if format == 2 {
+                stage_root.to_path_buf()
+            } else {
+                stage_root.join("uploads")
+            };
             for seg in segments {
                 p.push(seg);
             }
@@ -134,6 +147,7 @@ fn resolve_logical_dest(stage_root: &Path, record: &BackupFileRecord) -> ApiResu
             }
             Ok(p)
         }
+        BackupFileKind::StorageMetadata => Ok(stage_root.join("runtime/storage-aliases.json")),
         BackupFileKind::LanguagePack => {
             let mut p = stage_root.to_path_buf();
             for seg in segments {
@@ -179,7 +193,8 @@ pub async fn restore_to_new_root(
 
     for record in &validated.manifest.files {
         let src_path = validated.payload_dir.join(&record.entry_name);
-        let dest_path = resolve_logical_dest(&stage_root, record)?;
+        let dest_path =
+            resolve_logical_dest(&stage_root, record, validated.manifest.format_version)?;
         if let Some(parent) = dest_path.parent() {
             if record.kind == BackupFileKind::ExtensionSecret {
                 let db_dir = stage_root.join("database");
@@ -296,6 +311,7 @@ pub async fn restore_to_new_root(
     let stage_db_path = stage_root.join("database").join("opendash.sqlite");
     let final_schema_version =
         crate::storage::restore::validate_and_rebase_copy(&stage_db_path).await?;
+    crate::storage_migration::convert_restored_root(&staged_paths).await?;
     crate::storage::restore::verify_restored_db_references(&stage_db_path, &stage_root).await?;
 
     if policy.failpoint == Some(RestoreFailpoint::AfterDbSanitize) {

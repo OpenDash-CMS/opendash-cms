@@ -220,10 +220,11 @@ pub async fn validate_restored_db_read_only(db_path: &Path) -> ApiResult<i64> {
     .fetch_optional(&mut conn)
     .await?;
     if has_theme_source_format.is_some() {
-        let non_v1_count: i64 =
-            sqlx::query_scalar("SELECT COUNT(*) FROM theme_revisions WHERE source_format != 'v1'")
-                .fetch_one(&mut conn)
-                .await?;
+        let non_v1_count: i64 = sqlx::query_scalar(
+            "SELECT COUNT(*) FROM runtime_theme_revisions WHERE source_format != 'v1'",
+        )
+        .fetch_one(&mut conn)
+        .await?;
         if non_v1_count > 0 {
             return Err(ApiError::bad_request(
                 "Bản sao khôi phục chứa theme revision tiền-V1 không được hỗ trợ.",
@@ -375,14 +376,44 @@ pub async fn verify_restored_db_references(db_path: &Path, site_root: &Path) -> 
         .await?;
 
     let inventory = crate::storage::backup::collect_backup_inventory(&pool).await?;
+    let calendar = crate::storage::storage_layout::is_calendar(&pool).await?;
+    let mut locations = std::collections::BTreeMap::new();
+    if calendar {
+        for m in &inventory.media {
+            let mut c = pool.acquire().await?;
+            let loc = crate::storage::storage_layout::location(&mut c, &m.id)
+                .await?
+                .ok_or_else(|| ApiError::bad_request("Missing restored media location"))?;
+            locations.insert(m.id.clone(), loc);
+        }
+        for kind in ["theme", "plugin"] {
+            for pkg in crate::storage::package_installations::list(&pool, kind).await? {
+                let root = site_root.join(format!("{kind}s")).join(
+                    pkg.folder_slug
+                        .ok_or_else(|| ApiError::bad_request("Missing restored package slug"))?,
+                );
+                let hashes: std::collections::BTreeMap<String, String> =
+                    serde_json::from_str(&pkg.file_digests_json)?;
+                for (rel, hash) in hashes {
+                    opendash_core::backup::validate_safe_relative_key(&rel)
+                        .map_err(ApiError::bad_request)?;
+                    if crate::package_fs::hash_file(&root.join(rel))? != hash {
+                        return Err(ApiError::bad_request("Restored package integrity mismatch"));
+                    }
+                }
+            }
+        }
+    }
     pool.close().await;
 
     for m in &inventory.media {
-        let orig = site_root
-            .join("uploads")
-            .join("media")
-            .join(&m.id[..2])
-            .join(format!("{}.{}", m.id, m.extension));
+        let orig = match locations.get(&m.id) {
+            Some(loc) => site_root.join("uploads").join(&loc.original_relative_path),
+            None => site_root
+                .join("uploads/media")
+                .join(&m.id[..2])
+                .join(format!("{}.{}", m.id, m.extension)),
+        };
         if !orig.is_file() {
             return Err(ApiError::bad_request(
                 "Bản sao khôi phục thiếu tệp media gốc được tham chiếu trong DB.",
@@ -446,7 +477,7 @@ pub async fn verify_restored_db_references(db_path: &Path, site_root: &Path) -> 
         }
     }
 
-    for pr in &inventory.plugin_revisions {
+    for pr in inventory.plugin_revisions.iter().filter(|_| !calendar) {
         let rev_dir = site_root
             .join("plugins")
             .join("revisions")

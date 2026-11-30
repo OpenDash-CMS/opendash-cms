@@ -135,6 +135,7 @@ pub fn build_router_with_telemetry(
         .route("/media/{id}/file", get(media_file))
         .route("/media/{id}/thumbnail", get(media_thumb))
         .route("/media/{id}/variant/{spec_ext}", get(media_variant))
+        .route("/theme/package/{key}/{*path}", get(crate::routes::themes::package_assets::current_asset))
         .route("/theme/{revision_digest}/{*path}", get(theme_asset))
         .route("/api/health", get(crate::routes::health::status))
         .route("/api/i18n/admin", get(crate::routes::settings::admin_i18n_bootstrap))
@@ -492,6 +493,10 @@ pub fn build_router_with_telemetry(
             "/api/admin/themes/active",
             axum::routing::put(theme_activate).layer(DefaultBodyLimit::max(4096)),
         )
+        .route("/api/admin/themes/package/{key}",put(crate::routes::themes::package_lifecycle::update_theme).delete(crate::routes::themes::package_lifecycle::delete_theme).layer(DefaultBodyLimit::max(V2_MAX_ZIP_BYTES)))
+        .route("/api/admin/themes/package/{key}/unregister",post(crate::routes::themes::package_lifecycle::unregister_theme))
+        .route("/api/admin/plugins/{id}/package",put(crate::routes::themes::package_lifecycle::update_plugin).layer(DefaultBodyLimit::max(MAX_PLUGIN_ZIP_BYTES)))
+        .route("/api/admin/plugins/{id}",axum::routing::delete(crate::routes::themes::package_lifecycle::delete_plugin))
         .route("/api/admin/themes/{theme_id}/revisions/{revision_id}", axum::routing::delete(crate::routes::themes::theme_revision_delete))
         .route("/api/admin/themes/active/layouts", get(crate::routes::themes::active_layouts))
         .route(

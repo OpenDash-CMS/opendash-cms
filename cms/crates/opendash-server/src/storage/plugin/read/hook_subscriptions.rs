@@ -26,7 +26,7 @@ pub async fn load_all_enabled_plugins_for_cache(
     let rows = sqlx::query(
         "SELECT p.id, p.wasm_blob, p.manifest_json, p.revision_generation, r.revision_digest
          FROM plugins p
-         LEFT JOIN plugin_revisions r ON r.id = p.active_revision_id
+         LEFT JOIN runtime_plugin_revisions r ON r.plugin_id = p.id AND (r.id = p.active_revision_id OR (SELECT format FROM site_storage_layout WHERE id=1)=2)
          WHERE p.enabled = 1
          ORDER BY p.id COLLATE BINARY ASC",
     )

@@ -10,6 +10,10 @@ pub struct MediaAsset {
     pub id: String,
     pub content_sha256: String,
     pub kind: String,
+    #[sqlx(default)]
+    pub original_relative_path: Option<String>,
+    #[sqlx(default)]
+    pub thumbnail_relative_path: Option<String>,
     pub filename: String,
     pub title: String,
     pub alt_text: String,

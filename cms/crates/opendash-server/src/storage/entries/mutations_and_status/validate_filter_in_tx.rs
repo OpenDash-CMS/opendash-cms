@@ -242,8 +242,8 @@ pub(in crate::storage) async fn resolve_entry_template_patches_in_tx(
         return Ok(next);
     }
     let manifest_json: Option<String> = sqlx::query_scalar(
-        "SELECT r.manifest_json FROM theme_active_selection s
-           JOIN theme_revisions r ON r.revision_id = s.revision_id
+        "SELECT r.manifest_json FROM runtime_theme_selection s
+           JOIN runtime_theme_revisions r ON r.revision_id = s.revision_id
           WHERE s.id = 1 AND r.source_format = 'v1'",
     )
     .fetch_optional(&mut **tx)

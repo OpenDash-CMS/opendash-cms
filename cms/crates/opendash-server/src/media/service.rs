@@ -5,6 +5,8 @@ use super::*;
 impl DecodedMedia {
     pub fn metadata(&self, filename: String) -> MediaAsset {
         MediaAsset {
+            original_relative_path: None,
+            thumbnail_relative_path: None,
             kind: "image".to_string(),
             duration_ms: None,
             video_codec: None,
@@ -118,6 +120,7 @@ impl MediaStore {
     pub fn new(root: PathBuf) -> Self {
         Self {
             root: root.join("media"),
+            location: None,
             read_gate: Arc::new(MediaReadGate::default()),
         }
     }
@@ -174,7 +177,7 @@ impl MediaStore {
     ) -> ApiResult<PathBuf> {
         Ok(self
             .uploads_root()
-            .join(Self::variant_relative_path(id, version, spec, format)?))
+            .join(self.stored_variant_relative_path(id, version, spec, format)?))
     }
 
     pub(super) fn path(&self, id: &str, extension: &str, thumbnail: bool) -> ApiResult<PathBuf> {
@@ -185,6 +188,22 @@ impl MediaStore {
         };
         if !valid_media_id(id) || !allowed_ext {
             return Err(ApiError::bad_request("Mã ảnh không hợp lệ."));
+        }
+        if let Some(location) = &self.location {
+            let relative = if thumbnail {
+                location
+                    .thumbnail_relative_path
+                    .clone()
+                    .ok_or_else(|| ApiError::not_found("No thumbnail"))?
+            } else {
+                location
+                    .with_extension(extension)
+                    .map_err(ApiError::internal)?
+                    .original_relative_path
+            };
+            let path = self.uploads_root().join(relative);
+            crate::secrets::ensure_no_reparse_or_symlink(&path)?;
+            return Ok(path);
         }
         let file = if thumbnail {
             format!("{id}.thumb.png")

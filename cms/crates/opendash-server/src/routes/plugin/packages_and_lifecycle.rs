@@ -62,6 +62,16 @@ pub async fn plugin_install(
         return Err(ApiError::bad_request("Content-Type phải là file ZIP."));
     }
 
+    if crate::storage::storage_layout::is_calendar(&db).await? {
+        let candidate = crate::plugin::PluginPackage::from_zip(&bytes, &wasmi::Engine::default())
+            .map_err(ApiError::bad_request)?;
+        if crate::storage::package_installations::find(&db, "plugin", &candidate.manifest.id)
+            .await?
+            .is_some_and(|p| p.availability != "removed")
+        {
+            return Err(ApiError::conflict("package_already_installed"));
+        }
+    }
     let summary = plugins
         .install_plugin_checked(&bytes)
         .await
@@ -84,6 +94,26 @@ pub async fn plugin_list(
 ) -> ApiResult<Response> {
     let _session = require_admin(&headers, &db).await?;
     let list = plugins.list_plugins().await.map_err(ApiError::internal)?;
+    if crate::storage::storage_layout::is_calendar(&db).await? {
+        let root = crate::paths::SitePaths::from_env()
+            .map_err(|_| ApiError::internal("Site root unavailable"))?
+            .plugins_dir();
+        let mut items = Vec::new();
+        for item in list {
+            let mut value = serde_json::to_value(&item)?;
+            if let Some(p) =
+                crate::storage::package_installations::find(&db, "plugin", &item.id).await?
+            {
+                let metadata =
+                    serde_json::to_value(crate::routes::themes::package_lifecycle::view(p, &root))?;
+                for (key, val) in metadata.as_object().into_iter().flatten() {
+                    value[key] = val.clone();
+                }
+            }
+            items.push(value);
+        }
+        return Ok(Json(items).into_response());
+    }
     Ok(Json(list).into_response())
 }
 

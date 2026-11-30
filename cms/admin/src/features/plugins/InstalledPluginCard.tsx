@@ -1,3 +1,4 @@
+import { PackageUpdateButton } from '../shared/PackageUpdateButton.tsx';
 import React from 'react';
 import type { PluginSummary } from '../../types.ts';
 import { AdminAlert, AdminBadge, AdminButton } from '../../components/AdminPrimitives.tsx';
@@ -6,8 +7,9 @@ import { permissionDetails } from './pluginPermissions.ts';
 
 export const InstalledPluginCard: React.FC<{
   plugin: PluginSummary; dev: boolean; settingsOpen: boolean; selected: boolean; busy: boolean; canDelete: boolean;
+  csrfToken?: string | null; onUpdated?: () => void; onError?: (error: unknown) => void;
   onEnable: () => void; onDisable: () => void; onSettings: () => void; onWorkspace: () => void; onLogs: () => void; onDelete: () => void;
-}> = ({ plugin, dev, settingsOpen, selected, busy, canDelete, onEnable, onDisable, onSettings, onWorkspace, onLogs, onDelete }) => {
+}> = ({ plugin, dev, settingsOpen, selected, busy, canDelete, csrfToken, onUpdated, onError, onEnable, onDisable, onSettings, onWorkspace, onLogs, onDelete }) => {
   useI18n();
   const grants = permissionDetails(plugin);
   const installed = Number.isSafeInteger(plugin.cas_version) && (plugin.cas_version ?? 0) > 0;
@@ -30,16 +32,17 @@ export const InstalledPluginCard: React.FC<{
     </div>
     {plugin.last_error && <AdminAlert tone="error" role="status" className="mt-3 break-words text-xs">{__("Last error:")}{' '}{plugin.last_error}</AdminAlert>}
     <div className="mt-3.5 flex flex-wrap gap-2">
+      {plugin.install_generation !== undefined && <PackageUpdateButton kind="plugin" id={plugin.id} generation={plugin.install_generation} csrfToken={csrfToken ?? null} disabled={busy || dev} onUpdated={onUpdated ?? (() => {})} onError={onError ?? (() => {})} />}
       {plugin.enabled
         ? <AdminButton variant="secondary" size="sm" disabled={busy} onClick={onDisable} aria-label={__("Disable plugin {{name}}", { name: plugin.name })}>{__("Disable")}</AdminButton>
-        : <AdminButton variant="secondary" size="sm" disabled={busy} onClick={onEnable} aria-label={__("Enable plugin {{name}}", { name: plugin.name })}>{__("Enable / Retry")}</AdminButton>}
+        : <AdminButton variant="secondary" size="sm" disabled={busy || plugin.availability === 'missing' || plugin.availability === 'invalid'} onClick={onEnable} aria-label={__("Enable plugin {{name}}", { name: plugin.name })}>{__("Enable / Retry")}</AdminButton>}
       <AdminButton variant={settingsOpen ? 'primary' : 'secondary'} size="sm" disabled={busy} onClick={onSettings}
         aria-pressed={settingsOpen} aria-label={__("Plugin settings: {{name}}", { name: plugin.name })}>{settingsOpen ? __("Configuring") : __("Settings")}</AdminButton>
       <AdminButton variant={selected ? 'primary' : 'secondary'} size="sm" disabled={busy || !plugin.enabled} onClick={onWorkspace}
         aria-pressed={selected}>{selected ? __("Selected workspace") : __("Open workspace")}</AdminButton>
       <AdminButton variant="secondary" size="sm" disabled={busy} onClick={onLogs} data-testid={`plugin-logs-btn-${plugin.id}`}>{__("Logs")}</AdminButton>
       {installed && !plugin.enabled && !dev && <AdminButton variant="secondary" size="sm" disabled={busy || !canDelete} onClick={onDelete}
-        data-testid={`plugin-delete-btn-${plugin.id}`}>{__("Uninstall")}</AdminButton>}
+        data-testid={`plugin-delete-btn-${plugin.id}`}>{__("Delete")}</AdminButton>}
     </div>
   </article>;
 };

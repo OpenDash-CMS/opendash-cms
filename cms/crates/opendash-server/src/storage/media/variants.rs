@@ -163,7 +163,7 @@ pub async fn find_many_details_for_ids(
                     extension, byte_size, width, height, thumb_width, thumb_height, duration_ms,
                     video_codec, audio_codec, lifecycle_state, generation, version,
                     variants_ready_version, created_at, COALESCE(updated_at, created_at) AS updated_at
-             FROM media_assets
+             , original_relative_path, thumbnail_relative_path FROM runtime_media_assets
              WHERE lifecycle_state = 'active' AND id IN (",
         );
         let mut separated = qb.separated(", ");
@@ -260,7 +260,7 @@ pub async fn list_images_for_regenerate(
                 extension, byte_size, width, height, thumb_width, thumb_height, duration_ms,
                 video_codec, audio_codec, lifecycle_state, generation, version,
                 variants_ready_version, created_at, COALESCE(updated_at, created_at) AS updated_at
-         FROM media_assets
+         , original_relative_path, thumbnail_relative_path FROM runtime_media_assets
          WHERE kind = 'image' AND lifecycle_state = 'active'",
     );
     if !force {
@@ -324,8 +324,16 @@ pub async fn commit_regenerated_variants_cas(
         .execute(&mut *tx)
         .await?;
 
+    let location = crate::storage::storage_layout::location(&mut tx, media_id).await?;
     for v in variants {
-        let rel = MediaStore::variant_relative_path(media_id, expected_version, v.spec, v.format)?;
+        let rel = match &location {
+            Some(loc) => loc
+                .variant(v.spec.as_str(), v.format.extension())
+                .map_err(ApiError::internal)?,
+            None => {
+                MediaStore::variant_relative_path(media_id, expected_version, v.spec, v.format)?
+            }
+        };
         sqlx::query(
             "INSERT INTO media_variants
              (media_id, version, spec, format, width, height, byte_size, relative_path, sha256)

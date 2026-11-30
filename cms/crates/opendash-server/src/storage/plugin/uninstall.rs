@@ -36,6 +36,37 @@ pub async fn uninstall_plugin_with_files(
     expected_cas: i64,
     delete_files: bool,
 ) -> ApiResult<PluginDeleteResult> {
+    if crate::storage::storage_layout::is_calendar(db).await? {
+        let row: Option<(i64, i64)> =
+            sqlx::query_as("SELECT enabled,cas_version FROM plugins WHERE id=?")
+                .bind(plugin_id)
+                .fetch_optional(db)
+                .await?;
+        let (enabled, cas) = row.ok_or_else(|| ApiError::not_found("Plugin not installed"))?;
+        if cas != expected_cas {
+            return Err(ApiError::precondition_failed("Plugin state changed"));
+        }
+        if enabled != 0 {
+            return Err(ApiError::conflict("Disable plugin before deletion"));
+        }
+        let p = crate::storage::package_installations::find(db, "plugin", plugin_id)
+            .await?
+            .ok_or_else(|| ApiError::not_found("Plugin not installed"))?;
+        crate::storage::package_installations::delete(
+            db,
+            plugins_root,
+            "plugin",
+            plugin_id,
+            p.install_generation,
+            delete_files,
+        )
+        .await?;
+        return Ok(PluginDeleteResult {
+            deleted: true,
+            plugin_id: plugin_id.into(),
+            deleted_revisions: 0,
+        });
+    }
     let _package_guard = super::plugin_package_guard().lock().await;
     let folder_slug = super::folder_slug_for_plugin(db, plugin_id).await?;
     if crate::dev_mode::DevOverlayConfig::global().is_some_and(|dev| dev.has_dev_plugin(plugin_id))
@@ -72,7 +103,7 @@ pub async fn uninstall_plugin_with_files(
     }
 
     let digests: Vec<String> = sqlx::query_scalar(
-        "SELECT DISTINCT revision_digest FROM plugin_revisions WHERE plugin_id = ?",
+        "SELECT DISTINCT revision_digest FROM runtime_plugin_revisions WHERE plugin_id = ?",
     )
     .bind(plugin_id)
     .fetch_all(&mut *conn)
@@ -131,12 +162,13 @@ pub async fn uninstall_plugin_with_files(
         if digest.len() != 64 || !digest.bytes().all(|b| b.is_ascii_hexdigit()) {
             continue;
         }
-        let still_used: Option<i64> =
-            sqlx::query_scalar("SELECT 1 FROM plugin_revisions WHERE revision_digest = ? LIMIT 1")
-                .bind(&digest)
-                .fetch_optional(db)
-                .await
-                .unwrap_or(Some(1));
+        let still_used: Option<i64> = sqlx::query_scalar(
+            "SELECT 1 FROM runtime_plugin_revisions WHERE revision_digest = ? LIMIT 1",
+        )
+        .bind(&digest)
+        .fetch_optional(db)
+        .await
+        .unwrap_or(Some(1));
         if still_used.is_none() {
             let _ = std::fs::remove_dir_all(plugins_root.join("revisions").join(&digest));
         }

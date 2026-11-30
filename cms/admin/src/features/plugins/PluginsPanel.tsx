@@ -372,7 +372,7 @@ export const PluginsPanel: React.FC<PluginsPanelProps> = ({
           <p className="rounded-xl border border-dashed border-zinc-300 p-5 text-sm text-zinc-500">{__("No plugins yet. Select a ZIP package to install.")}</p>
         )}
         <div className="grid min-w-0 grid-cols-1 gap-3 xl:grid-cols-2">
-          {visiblePlugins.map(plugin => <InstalledPluginCard key={plugin.id} plugin={plugin} dev={devPlugins.includes(plugin.id)}
+          {visiblePlugins.map(plugin => <InstalledPluginCard key={plugin.id} csrfToken={csrfToken} onUpdated={() => void refresh()} onError={error => setNotice(readableError(error))} plugin={plugin} dev={devPlugins.includes(plugin.id)}
             settingsOpen={effectiveSettingsPluginId === plugin.id} selected={selectedPluginId === plugin.id} busy={busy} canDelete={Boolean(csrfToken)}
             onEnable={() => void enable(plugin)} onDisable={() => disable(plugin)}
             onSettings={() => { setSettingsReloadTick(0); setSettingsPluginId(plugin.id); setActiveTab('settings'); }}
@@ -491,7 +491,7 @@ export const PluginsPanel: React.FC<PluginsPanelProps> = ({
           name: deleteTarget?.name ?? '',
           id: deleteTarget?.id ?? '',
         })}
-        confirmLabel={__("Uninstall")}
+        confirmLabel={__("Delete")}
         tone="danger"
         busy={deleting}
         testId="confirm-delete-plugin"

@@ -63,6 +63,9 @@ pub async fn theme_revision_delete(
     Query(query): Query<DeleteThemeQuery>,
 ) -> ApiResult<Response> {
     require_admin_with_csrf(&headers, &db).await?;
+    if crate::storage::storage_layout::is_calendar(&db).await? {
+        return Ok(super::package_lifecycle::retired());
+    }
     let expected_version = parse_version(&headers)?;
     theme::delete_theme_revision(
         &db,

@@ -1,0 +1,377 @@
+//! Registry commits paired with the journaled filesystem transaction.
+use super::*;
+use opendash_core::registry::ProviderStatus;
+use std::{collections::BTreeMap, path::Path};
+
+pub async fn publish(
+    db: &SqlitePool,
+    root: &Path,
+    draft: &PackageDraft,
+    files: &BTreeMap<String, Vec<u8>>,
+    expected: Option<i64>,
+) -> ApiResult<InstalledPackage> {
+    let _guard = crate::package_fs::gate().write().await;
+    let old = find(db, &draft.kind, &draft.package_id).await?;
+    let generation = old.as_ref().map_or(0, |p| p.install_generation);
+    if expected.is_some_and(|v| v != generation) {
+        return Err(ApiError::precondition_failed("Package generation changed"));
+    }
+    let operation = if generation == 0 || old.as_ref().is_some_and(|p| p.availability == "removed")
+    {
+        "install"
+    } else {
+        "update"
+    };
+    let journal = crate::package_fs::prepare(
+        root,
+        &draft.kind,
+        &draft.package_id,
+        &draft.folder_slug,
+        generation,
+        operation,
+        Some(files),
+    )?;
+    if let Err(e) = journal.publish() {
+        let _ = journal.rollback();
+        return Err(e);
+    }
+    let result = register(db, draft, Some(generation), &journal.transaction_id).await;
+    match result {
+        Ok(p) => {
+            if let Err(e) = journal.finish() {
+                eprintln!("Package cleanup pending: {}", e.1);
+            }
+            crate::cache::SiteCacheEpoch::global().bump();
+            Ok(p)
+        }
+        Err(e) => {
+            journal.rollback()?;
+            Err(e)
+        }
+    }
+}
+
+pub async fn register(
+    db: &SqlitePool,
+    draft: &PackageDraft,
+    expected: Option<i64>,
+    tx_id: &str,
+) -> ApiResult<InstalledPackage> {
+    let mut conn = db.begin_with("BEGIN IMMEDIATE").await?;
+    let p = save_in_tx(&mut conn, draft, expected, tx_id).await?;
+    if draft.kind == "theme" {
+        let manifest: opendash_core::theme::ThemeManifest =
+            serde_json::from_str(&draft.manifest_json)?;
+        manifest.validate().map_err(ApiError::bad_request)?;
+        sqlx::query("INSERT INTO theme_packages(theme_id,display_name,source_format) VALUES(?,?,'v1') ON CONFLICT(theme_id) DO UPDATE SET display_name=excluded.display_name").bind(&p.package_id).bind(&manifest.name).execute(&mut *conn).await?;
+        let selected: Option<String> =
+            sqlx::query_scalar("SELECT theme_id FROM theme_active_selection WHERE id=1")
+                .fetch_optional(&mut *conn)
+                .await?
+                .flatten();
+        if selected.as_deref() == Some(p.package_id.as_str()) {
+            let decls = crate::theme::parse_theme_declarations(&draft.manifest_json)
+                .map_err(ApiError::bad_request)?;
+            crate::storage::content::sync_theme_declarations_in_tx(
+                &mut conn,
+                &p.package_id,
+                &decls,
+            )
+            .await?;
+            let stored: BTreeMap<String, crate::storage::plugin::StoredBlock> =
+                serde_json::from_str(&draft.blocks_json)?;
+            let blocks: Vec<_> = stored
+                .into_values()
+                .map(|b| (b.schema, b.template))
+                .collect();
+            crate::storage::page::sync_owner_blocks_in_tx(
+                &mut conn,
+                "theme",
+                &p.package_id,
+                ProviderStatus::Active,
+                &draft.content_digest,
+                &blocks,
+            )
+            .await?;
+            let actions: Vec<_> = manifest
+                .functions
+                .as_ref()
+                .map(|f| f.actions.iter().map(|a| a.id.clone()).collect())
+                .unwrap_or_default();
+            crate::storage::admin_extensions::require_capacity_in_conn(
+                &mut conn,
+                "theme",
+                &p.package_id,
+                manifest.admin_extensions.as_ref(),
+            )
+            .await?;
+            crate::storage::admin_extensions::sync_owner_in_conn(
+                &mut conn,
+                "theme",
+                &p.package_id,
+                manifest.admin_extensions.as_ref(),
+                "active",
+                &actions,
+            )
+            .await?;
+            sqlx::query("UPDATE theme_active_selection SET version=version+1 WHERE id=1")
+                .execute(&mut *conn)
+                .await?;
+        }
+    } else {
+        let manifest = opendash_core::plugin::PluginManifest::from_json_str(&draft.manifest_json)
+            .map_err(ApiError::bad_request)?;
+        let provenance =
+            serde_json::json!({"source":"folder","folder_slug":draft.folder_slug}).to_string();
+        sqlx::query("INSERT INTO plugins(id,version,name,description,manifest_json,wasm_blob,enabled,active_revision_id,revision_generation,cas_version,provenance_json) VALUES(?,?,?,?,?,X'',0,?,?,1,?) ON CONFLICT(id) DO UPDATE SET version=excluded.version,name=excluded.name,description=excluded.description,manifest_json=excluded.manifest_json,wasm_blob=X'',active_revision_id=excluded.active_revision_id,revision_generation=excluded.revision_generation,cas_version=plugins.cas_version+1,provenance_json=excluded.provenance_json,last_error=NULL,updated_at=datetime('now')")
+            .bind(&manifest.id).bind(&manifest.version).bind(&manifest.name).bind(&manifest.description).bind(&draft.manifest_json).bind(p.install_generation).bind(p.install_generation).bind(provenance).execute(&mut *conn).await?;
+        let enabled: i64 = sqlx::query_scalar("SELECT enabled FROM plugins WHERE id=?")
+            .bind(&manifest.id)
+            .fetch_one(&mut *conn)
+            .await?;
+        crate::storage::content::sync_plugin_cnt_declarations_in_tx(
+            &mut conn,
+            &manifest.id,
+            &manifest.declarations,
+        )
+        .await?;
+        let extension: Option<opendash_core::admin_extensions::AdminExtensions> =
+            serde_json::from_str::<serde_json::Value>(&draft.manifest_json)?
+                .get("admin_extensions")
+                .cloned()
+                .map(serde_json::from_value)
+                .transpose()?;
+        let actions: Vec<_> = manifest.actions.iter().map(|a| a.id.clone()).collect();
+        crate::storage::admin_extensions::require_capacity_in_conn(
+            &mut conn,
+            "plugin",
+            &manifest.id,
+            extension.as_ref(),
+        )
+        .await?;
+        crate::storage::admin_extensions::sync_owner_in_conn(
+            &mut conn,
+            "plugin",
+            &manifest.id,
+            extension.as_ref(),
+            if enabled == 1 { "active" } else { "inactive" },
+            &actions,
+        )
+        .await?;
+        let stored: BTreeMap<String, crate::storage::plugin::StoredBlock> =
+            serde_json::from_str(&draft.blocks_json)?;
+        let blocks: Vec<_> = stored
+            .into_values()
+            .map(|b| (b.schema, b.template))
+            .collect();
+        crate::storage::page::sync_owner_blocks_in_tx(
+            &mut conn,
+            "plugin",
+            &manifest.id,
+            if enabled == 1 {
+                ProviderStatus::Active
+            } else {
+                ProviderStatus::ProviderInactive
+            },
+            &draft.content_digest,
+            &blocks,
+        )
+        .await?;
+        crate::storage::content::set_plugin_cnt_provider_status_in_tx(
+            &mut conn,
+            &manifest.id,
+            enabled == 1,
+        )
+        .await?;
+    }
+    crate::storage::page::resync_plugin_block_acls_in_tx(&mut conn).await?;
+    crate::storage::search::sync_builder_entries_in_conn(&mut conn).await?;
+    conn.commit().await?;
+    Ok(p)
+}
+
+pub fn theme_draft(
+    pkg: &crate::theme::ThemePackage,
+    slug: &str,
+    origin: &str,
+) -> ApiResult<PackageDraft> {
+    let (digest, files) = crate::storage::theme::compute_canonical_file_map_digest(&pkg.files);
+    let blocks = crate::theme::collect_package_blocks(&pkg.files, &pkg.manifest.theme_id)
+        .map_err(ApiError::bad_request)?;
+    let stored: BTreeMap<_, _> = blocks
+        .into_iter()
+        .map(|(schema, template)| {
+            (
+                schema
+                    .id
+                    .rsplit('/')
+                    .next()
+                    .unwrap_or(&schema.id)
+                    .to_owned(),
+                crate::storage::plugin::StoredBlock { schema, template },
+            )
+        })
+        .collect();
+    Ok(PackageDraft {
+        kind: "theme".into(),
+        package_id: pkg.manifest.theme_id.clone(),
+        folder_slug: slug.into(),
+        display_version: pkg.manifest.version.clone(),
+        source_origin: origin.into(),
+        manifest_json: pkg.manifest_json.clone(),
+        file_digests_json: serde_json::to_string(&files)?,
+        blocks_json: serde_json::to_string(&stored)?,
+        content_digest: digest,
+    })
+}
+pub fn plugin_files(pkg: &crate::plugin::PluginPackage) -> ApiResult<BTreeMap<String, Vec<u8>>> {
+    let mut files = BTreeMap::new();
+    let mut manifest = serde_json::to_value(&pkg.manifest)?;
+    if let Some(ext) = &pkg.admin_extensions {
+        manifest["admin_extensions"] = serde_json::to_value(ext)?;
+    }
+    files.insert("manifest.json".into(), serde_json::to_vec(&manifest)?);
+    files.insert(pkg.manifest.entrypoint.clone(), pkg.wasm_bytes.clone());
+    if let Some(ext) = &pkg.admin_extensions {
+        files.insert("admin-extensions.json".into(), serde_json::to_vec(ext)?);
+    }
+    let blocks: BTreeMap<_, _> = pkg
+        .blocks
+        .iter()
+        .map(|(schema, template)| {
+            (
+                schema
+                    .id
+                    .rsplit('/')
+                    .next()
+                    .unwrap_or(&schema.id)
+                    .to_owned(),
+                crate::storage::plugin::StoredBlock {
+                    schema: schema.clone(),
+                    template: template.clone(),
+                },
+            )
+        })
+        .collect();
+    files.insert("blocks.json".into(), serde_json::to_vec(&blocks)?);
+    files.extend(pkg.l10n_files.clone());
+    Ok(files)
+}
+pub fn plugin_draft(
+    pkg: &crate::plugin::PluginPackage,
+    slug: &str,
+    origin: &str,
+    files: &BTreeMap<String, Vec<u8>>,
+) -> ApiResult<PackageDraft> {
+    let (digest, hashes) = crate::storage::theme::compute_canonical_file_map_digest(files);
+    let manifest_json = String::from_utf8(
+        files
+            .get("manifest.json")
+            .ok_or_else(|| ApiError::bad_request("Missing manifest"))?
+            .clone(),
+    )
+    .map_err(|_| ApiError::bad_request("Invalid manifest UTF-8"))?;
+    Ok(PackageDraft {
+        kind: "plugin".into(),
+        package_id: pkg.manifest.id.clone(),
+        folder_slug: slug.into(),
+        display_version: pkg.manifest.version.clone(),
+        source_origin: origin.into(),
+        manifest_json,
+        file_digests_json: serde_json::to_string(&hashes)?,
+        blocks_json: String::from_utf8(plugin_files(pkg)?["blocks.json"].clone())
+            .map_err(|_| ApiError::bad_request("Invalid block metadata"))?,
+        content_digest: digest,
+    })
+}
+pub async fn delete(
+    db: &SqlitePool,
+    root: &Path,
+    kind: &str,
+    id: &str,
+    expected: i64,
+    delete_files: bool,
+) -> ApiResult<()> {
+    let _guard = crate::package_fs::gate().write().await;
+    let p = find(db, kind, id)
+        .await?
+        .ok_or_else(|| ApiError::not_found("Package not installed"))?;
+    if p.install_generation != expected {
+        return Err(ApiError::precondition_failed("Package generation changed"));
+    }
+    if kind == "theme" && id == crate::builtin_themes::STARTER_THEME_ID {
+        return Err(ApiError::conflict("Fallback theme is protected"));
+    }
+    let slug = p
+        .folder_slug
+        .as_deref()
+        .ok_or_else(|| ApiError::not_found("Package not installed"))?;
+    let journal = crate::package_fs::prepare(
+        root,
+        kind,
+        id,
+        slug,
+        expected,
+        if delete_files { "delete" } else { "unregister" },
+        None,
+    )?;
+    let result: ApiResult<()> = async {
+        let mut conn = db.begin_with("BEGIN IMMEDIATE").await?;
+        if kind == "theme" {
+            let selected: Option<String> =
+                sqlx::query_scalar("SELECT theme_id FROM runtime_theme_selection WHERE id=1")
+                    .fetch_optional(&mut *conn)
+                    .await?
+                    .flatten();
+            if selected.as_deref() == Some(id) {
+                return Err(ApiError::conflict("Switch themes before deletion"));
+            }
+        } else {
+            let enabled: Option<i64> = sqlx::query_scalar("SELECT enabled FROM plugins WHERE id=?")
+                .bind(id)
+                .fetch_optional(&mut *conn)
+                .await?;
+            if enabled == Some(1) {
+                return Err(ApiError::conflict("Disable plugin before deletion"));
+            }
+        }
+        journal.publish()?;
+        remove_in_tx(&mut conn, kind, id, expected, &journal.transaction_id).await?;
+        crate::storage::admin_extensions::set_owner_status_in_conn(&mut conn, kind, id, false)
+            .await?;
+        crate::storage::page::set_owner_block_status_in_tx(
+            &mut conn,
+            kind,
+            id,
+            ProviderStatus::ProviderInactive,
+        )
+        .await?;
+        sqlx::query("DELETE FROM plugin_entry_projections WHERE owner_kind=? AND plugin_id=?")
+            .bind(kind)
+            .bind(id)
+            .execute(&mut *conn)
+            .await?;
+        if kind == "plugin" {
+            crate::storage::content::set_plugin_cnt_provider_status_in_tx(&mut conn, id, false)
+                .await?;
+            sqlx::query("DELETE FROM plugins WHERE id=?")
+                .bind(id)
+                .execute(&mut *conn)
+                .await?;
+        }
+        crate::storage::page::resync_plugin_block_acls_in_tx(&mut conn).await?;
+        crate::storage::search::sync_builder_entries_in_conn(&mut conn).await?;
+        conn.commit().await?;
+        Ok(())
+    }
+    .await;
+    if let Err(e) = result {
+        journal.rollback()?;
+        return Err(e);
+    }
+    if let Err(e) = journal.finish() {
+        eprintln!("Package deletion cleanup pending: {}", e.1);
+    }
+    crate::cache::SiteCacheEpoch::global().bump();
+    Ok(())
+}

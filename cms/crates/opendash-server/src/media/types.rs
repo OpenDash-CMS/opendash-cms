@@ -86,5 +86,6 @@ pub struct MediaReplaceGateGuard {
 #[derive(Debug, Clone)]
 pub struct MediaStore {
     pub(super) root: PathBuf,
+    pub(super) location: Option<opendash_core::package_storage::MediaLocation>,
     pub(super) read_gate: Arc<MediaReadGate>,
 }

@@ -272,7 +272,14 @@ impl CatalogRegistry {
         {
             for (_plugin_id, domain, digest) in plugins {
                 if !digest.is_empty() {
-                    let lang_dir = if let Some(slug) = digest.strip_prefix("folder-") {
+                    let installed =
+                        crate::storage::package_installations::find(db, "plugin", &_plugin_id)
+                            .await
+                            .ok()
+                            .flatten();
+                    let lang_dir = if let Some(slug) = installed.and_then(|p| p.folder_slug) {
+                        paths.plugins_dir().join(slug).join("languages")
+                    } else if let Some(slug) = digest.strip_prefix("folder-") {
                         paths.plugins_dir().join(slug).join("languages")
                     } else {
                         paths

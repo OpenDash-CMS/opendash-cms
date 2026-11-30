@@ -156,6 +156,38 @@ pub async fn ensure_default_starter_theme(
         STARTER_THEME_ID, STARTER_THEME_NAME, STARTER_THEME_VERSION, builtin_starter_theme_files,
     };
 
+    if crate::storage::storage_layout::is_calendar(db).await? {
+        if let Some(current) =
+            crate::storage::package_installations::find(db, "theme", STARTER_THEME_ID).await?
+        {
+            let id = format!(
+                "current:{}:{}",
+                STARTER_THEME_ID, current.install_generation
+            );
+            return find_revision_by_id(db, &id)
+                .await?
+                .ok_or_else(|| ApiError::internal("Fallback theme metadata unavailable"));
+        }
+        let files = builtin_starter_theme_files();
+        let pkg = crate::theme::validate_theme_files(files.clone())
+            .map_err(|_| ApiError::internal("Invalid built-in Starter"))?;
+        let draft =
+            crate::storage::package_installations::theme_draft(&pkg, STARTER_THEME_ID, "builtin")?;
+        let current =
+            crate::storage::package_installations::publish(db, themes_root, &draft, &files, None)
+                .await?;
+        let id = format!(
+            "current:{}:{}",
+            STARTER_THEME_ID, current.install_generation
+        );
+        let selection = get_active_selection(db).await?;
+        if selection.revision_id.is_none() {
+            activate_revision(db, themes_root, &id, Some(selection.version)).await?;
+        }
+        return find_revision_by_id(db, &id)
+            .await?
+            .ok_or_else(|| ApiError::internal("Fallback theme unavailable"));
+    }
     let files = builtin_starter_theme_files();
     let pkg = crate::theme::validate_theme_files(files.clone()).map_err(|error| {
         eprintln!("Built-in Starter Theme validation: {error:?}");
@@ -167,7 +199,7 @@ pub async fn ensure_default_starter_theme(
     // Cleanly replace any mismatched opendash-starter revisions with differing digests
     // without triggering 409 version conflicts or FK ON DELETE RESTRICT failures.
     let stale_rev_ids: Vec<String> = sqlx::query_scalar(
-        "SELECT revision_id FROM theme_revisions
+        "SELECT revision_id FROM runtime_theme_revisions
           WHERE theme_id = ? AND source_format = 'v1' AND revision_digest != ?
             AND revision_id NOT LIKE 'folder:%'",
     )
@@ -180,7 +212,7 @@ pub async fn ensure_default_starter_theme(
         sqlx::query("BEGIN IMMEDIATE").execute(&mut *conn).await?;
         let res: ApiResult<()> = async {
             let active_rev: Option<String> =
-                sqlx::query_scalar("SELECT revision_id FROM theme_active_selection WHERE id = 1")
+                sqlx::query_scalar("SELECT revision_id FROM runtime_theme_selection WHERE id = 1")
                     .fetch_optional(&mut *conn)
                     .await?
                     .flatten();
@@ -383,8 +415,8 @@ pub(in crate::storage) async fn capture_active_theme_in_conn(
     let row: Option<RevisionRow> = sqlx::query_as(
         "SELECT r.revision_id, r.theme_id, r.version, r.revision_digest, r.source_format,
                 r.manifest_json, r.file_digests_json, r.provenance_json, r.created_at
-           FROM theme_active_selection a
-           JOIN theme_revisions r ON r.revision_id = a.revision_id
+           FROM runtime_theme_selection a
+           JOIN runtime_theme_revisions r ON r.revision_id = a.revision_id
           WHERE a.id = 1",
     )
     .fetch_optional(&mut *conn)

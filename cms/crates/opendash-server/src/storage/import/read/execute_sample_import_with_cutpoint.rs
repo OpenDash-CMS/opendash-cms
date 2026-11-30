@@ -167,7 +167,7 @@ pub async fn execute_sample_import_with_cutpoint(
 
     let tx_res: ApiResult<ImportExecutionOutcome> = async {
         let cur_sel_ver: i64 =
-            sqlx::query_scalar("SELECT version FROM theme_active_selection WHERE id = 1")
+            sqlx::query_scalar("SELECT version FROM runtime_theme_selection WHERE id = 1")
                 .fetch_one(&mut *conn)
                 .await?;
         let cur_opt_ver: i64 = sqlx::query_scalar(

@@ -10,6 +10,7 @@ mod cache;
 mod cli;
 mod cli_dev;
 mod cli_logs;
+mod cli_storage;
 mod config;
 mod contact;
 mod content_render;
@@ -31,6 +32,7 @@ mod media_video;
 mod operations;
 mod operations_worker_process;
 mod package;
+mod package_fs;
 mod page;
 mod paths;
 mod plugin;
@@ -44,6 +46,7 @@ mod seo;
 mod smtp;
 mod state;
 mod storage;
+mod storage_migration;
 mod template_sec;
 mod theme;
 
@@ -322,6 +325,9 @@ async fn async_main(args: Vec<OsString>) -> Result<(), Box<dyn std::error::Error
     let paths = paths::SitePaths::from_env()?;
     let coordinator = Arc::new(operations::SiteCoordinator::acquire(paths)?);
     let paths = coordinator.paths().clone();
+    let fresh_site = storage_migration::check_startup(&paths)
+        .await
+        .map_err(|e| e.1.to_string())?;
     let runtime_cfg =
         config::RuntimeConfigV1::load(&paths).map_err(|e| format!("{}: {}", e.0, e.1))?;
     let has_dev_flags =
@@ -350,6 +356,17 @@ async fn async_main(args: Vec<OsString>) -> Result<(), Box<dyn std::error::Error
         dev_mode::DevOverlayConfig::init_global(Arc::new(dev_cfg));
     }
     let db = storage::init_db(paths.db_path()).await?;
+    if fresh_site {
+        storage::storage_layout::initialize_new_layout(&db)
+            .await
+            .map_err(|e| e.1.to_string())?;
+    }
+    package_fs::recover(&db, &paths.themes_dir())
+        .await
+        .map_err(|e| e.1.to_string())?;
+    package_fs::recover(&db, &paths.plugins_dir())
+        .await
+        .map_err(|e| e.1.to_string())?;
     storage::operations::mark_interrupted_on_startup(&db)
         .await
         .map_err(|e| format!("{}: {}", e.0, e.1))?;
@@ -376,7 +393,12 @@ async fn async_main(args: Vec<OsString>) -> Result<(), Box<dyn std::error::Error
         .await
         .map_err(|e| format!("{}: {}", e.0, e.1))?;
     media_store.cleanup_staging().await;
-    let _ = storage::plugin::ensure_plugins_layout_and_quarantine_stale(&paths.plugins_dir());
+    if !storage::storage_layout::is_calendar(&db)
+        .await
+        .map_err(|e| e.1.to_string())?
+    {
+        let _ = storage::plugin::ensure_plugins_layout_and_quarantine_stale(&paths.plugins_dir());
+    }
 
     let allow_loopback = env::var("OPENDASH_PLUGIN_ALLOW_LOOPBACK")
         .map(|v| v == "1" || v == "true")

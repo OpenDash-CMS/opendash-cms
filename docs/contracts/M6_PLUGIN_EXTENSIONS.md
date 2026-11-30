@@ -1,5 +1,7 @@
 # M6 Plugin Extensions — Selected Contracts (G2 AGREED)
 
+> Storage format 2: [Direct folders and calendar media](../designs/direct-package-and-calendar-media-storage.md) replaces live theme/plugin revision directories and hash-sharded media with one current package descriptor and explicit media paths. Legacy schema/struct names may remain as read adapters; they do not provide a format-2 package history. Guest ABI, content entry revisions and media access rules are unchanged. Follow the [offline migration runbook](../operations/storage-layout-migration.md) for existing sites.
+
 > [!NOTE]
 > **Trạng thái hiện hành (2026-11-20):** **Implemented** (migrations `0022`–`0024`, `0036`, `0041`; xem [`docs/designs/SITEMAP.md`](../designs/SITEMAP.md) và [`PLUGIN_ABI.md`](PLUGIN_ABI.md)). Header `NOT_STARTED / NOT_RUN` bên dưới là snapshot lịch sử lúc chốt G2.
 > **Điểm cập nhật đối chiếu codebase:** Bảng `plugins` (`0022`) dùng tên cột `active_revision_id` và `cas_version`; giới hạn `category`/`tag` (`D08`) đã được mở rộng sang custom taxonomy & provider `rewrite_base` trong [`CONTENT_FOUNDATION_2026_11.md`](CONTENT_FOUNDATION_2026_11.md); quyền private field trong hooks dùng `ScopedFieldGrant` từ [`ADMIN_NAVIGATION_AND_SINGLE_EDIT.md`](ADMIN_NAVIGATION_AND_SINGLE_EDIT.md).
