@@ -497,6 +497,15 @@ async fn sample_import_execute_g_recovery_idempotency_upgrade_and_crash_recovery
         .await
         .unwrap();
 
+    let shared_relative: String =
+        sqlx::query_scalar("SELECT original_relative_path FROM media_assets WHERE id = ?")
+            .bind(&media_id)
+            .fetch_one(&pool)
+            .await
+            .unwrap();
+    let shared_path = site_root.join("uploads").join(shared_relative);
+    let shared_bytes = fs::read(&shared_path).unwrap();
+
     // Simulate orphaned Phase 2 `files_verified` run sharing `media_id` (`already_existed: true`) + a non-shared file (`already_existed: false`),
     // then verify server startup recovery quarantines it, deletes only the non-shared file, and preserves `media_id`.
     let orphan_id = "deadbeefcafebabe00112233445566778899aabbccddeeff0011223344556677";
@@ -575,12 +584,7 @@ async fn sample_import_execute_g_recovery_idempotency_upgrade_and_crash_recovery
     assert!(!staging_dir.exists(), "staging dir should be deleted");
 
     // Pre-existing shared hero.png MUST still exist on disk
-    let shared_path = site_root
-        .join("uploads")
-        .join("media")
-        .join(&media_id[..2])
-        .join(format!("{media_id}.png"));
-    assert!(shared_path.exists());
+    assert_eq!(fs::read(&shared_path).unwrap(), shared_bytes);
 
     pool2.close().await;
     let _ = fs::remove_dir_all(&site_root);

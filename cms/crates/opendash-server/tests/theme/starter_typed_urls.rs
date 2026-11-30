@@ -416,7 +416,10 @@ async fn typed_url_fresh_public_saved_and_unsaved_preview() {
     let srv = spawn(binary, &root.0).await;
     let (cookie, _) = login(&http, &srv).await;
     let restarted = get_admin(&http, &srv, &cookie, "/api/admin/themes").await;
-    assert_eq!(restarted["selection"]["version"], 1);
+    assert_eq!(
+        restarted["selection"], themes["selection"],
+        "restart must preserve selected identity and CAS"
+    );
     assert_eq!(restarted["revisions"].as_array().unwrap().len(), 1);
     drop(srv);
 }

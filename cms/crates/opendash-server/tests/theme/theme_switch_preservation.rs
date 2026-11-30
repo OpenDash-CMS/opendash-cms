@@ -642,25 +642,18 @@ async fn theme_switch_missing_provider_editor_crud_restart_and_a2_preservation()
         ),
         ("archive.html", b"<main>Alpha v2 Archive</main>"),
     ]);
-    let inst_a2 = client
-        .post(format!("{}/api/admin/themes", srv2.base_url))
-        .header("Content-Type", "application/zip")
-        .header("Cookie", &admin_cookie2)
-        .header("Origin", &srv2.base_url)
-        .header("X-CSRF-Token", &admin_csrf2)
-        .body(zip_a2)
-        .send()
-        .await
-        .unwrap();
-    assert_eq!(inst_a2.status(), 201);
-    let rev_a2 = inst_a2
-        .json::<Value>()
-        .await
-        .map(current::normalize)
-        .unwrap()["revision_id"]
-        .as_str()
-        .unwrap()
-        .to_string();
+    let updated = current::update_theme(
+        &client,
+        &srv2.base_url,
+        &admin_cookie2,
+        &admin_csrf2,
+        "theme-a",
+        zip_a2,
+    )
+    .await;
+    assert_eq!(updated["package_id"], "theme-a");
+    assert_eq!(updated["version"], "2.0.0");
+    let rev_a2 = "theme-a";
 
     assert_eq!(
         client
