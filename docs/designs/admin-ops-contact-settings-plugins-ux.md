@@ -226,3 +226,27 @@ Restore creation was extracted to `routes/operations/restore_create.rs` to keep 
 Taxonomy list `public_url` comes from canonical server paths; optional Admin-only CPT `entry_count` uses the same all-entry predicate as deletion, including Trash/orphan locales. Declared provider resources become inactive through the existing base APIs; previously withdrawn declarations stay withdrawn. Inherited Theme/Plugin preview prefixes that cannot be known from the DTO are identified as unresolved; custom BCP47 tags remain accepted alongside suggested language choices.
 
 Final runtime reconciliation: SMTP conflict recovery recognizes existing409 plus412 responses; Reconcile accepts the actual64hex `.json` secret format alongside legacy formats, preserving referenced-secret and grace-period checks. System diagnostics reads the shared AppState recovery status because DX routes are mounted after the legacy Extension layer. These fixes retain API/security contracts.
+
+## Follow-up hai điểm UX còn lại (2026-11-30)
+
+- **Approved By:** Owner
+- **Approval Evidence:** Owner yêu cầu trong chat ngày 2026-11-30: “xử lý nốt hai điểm UX còn lại của gói 4”, giữ nguyên chủ trương tiết kiệm build/test.
+- **Goldfish Review:** Một lượt review độc lập có phạm vi (`package4_followups_review`, 2026-11-30); đã sửa selector E2E, không còn finding triển khai bắt buộc.
+- **Phạm vi:** Preview CPT kế thừa đúng mặc định Theme/Plugin; ẩn Uninstall khi plugin chưa có bản ghi cài đặt (`cas_version` thiếu/không nguyên dương). Không đổi DB schema, Plugin ABI, quyền gỡ hoặc định tuyến công khai.
+- **Nguyên nhân và hướng sửa:** DTO CPT hiện chỉ có site `rewrite_base`. Bổ sung trường chỉ đọc `provider_rewrite_base` (mặc định đang active/declared, `null` khi dùng system), độc lập với site override, trong cùng lượt đọc metadata hiện hữu. Preview ưu tiên Custom → System (null tường minh) → Inherit từ trường mới; DTO cũ thiếu trường vẫn dùng thông báo chưa xác định. Nút Uninstall chỉ xuất hiện khi có CAS nguyên dương; giữ guard trước DELETE.
+
+### Slice S06: Đóng hai Minor UX
+
+- **Dependencies:** Gói 4 đã merge tại PR #642; tài liệu đã đồng bộ tại PR #643.
+- **File Ownership:** `cms/crates/opendash-server/src/storage/content/{builtins/contenttypeapiitem.rs,tests/eligibility_provider_cas_tests.rs}`, `cms/admin/src/{api/content.ts,features/settings/{permalinkDraftPreviewModel.ts,PermalinkDraftPreview.tsx},features/plugins/InstalledPluginCard.tsx}`, `cms/admin/scripts/test-package4-ux-followups.mjs`, `cms/scripts/package4_ux_followups_e2e.py`, spec/SITEMAP/drift/verification liên quan.
+- **Acceptance Criteria:**
+  - [x] API phân biệt provider default và site override, không dùng default đã inactive/withdrawn.
+  - [x] Inherit/Custom/System preview đúng, kể cả chuyển khỏi override đã lưu; chưa lưu không đổi URL công khai.
+  - [x] Folder chưa cài không có nút Uninstall; sau Enable rồi Disable, nút xuất hiện và luồng gỡ hợp lệ vẫn hoạt động.
+- **Rollback:** Revert Feature PR follow-up; không có migration hay chuyển đổi dữ liệu.
+
+### Verification Plan — S06
+
+Viết regression trước phần sửa; gom thực chạy ở cuối S06 theo chỉ đạo Owner. Chạy một đợt standards + self-test, plans + self-test, agent artifacts, Rust format, Admin build/i18n strict, Node regression, `run-tests.py --changed --base fc4ac133` và Chrome E2E riêng cho hai lỗi. Chỉ build native binary một lần để chạy E2E; chỉ chạy lại phần bị ảnh hưởng khi có lỗi. Đối chiếu drift với hai Minor cũ; cập nhật CodeGraph khi chốt tài liệu. Không chạy Tầng 2.
+
+S06 implemented tại `9d669e9f`; [biên bản kiểm chứng](../verification/2026-11-30-package4-ux-followups.md): 279 Rust tests đạt qua các lượt có phạm vi, Node 5/5, Chrome 7/7. Hai Minor cũ đã được xử lý trên feature; đang chờ Owner chốt merge Bước 7. Không chạy Tầng 2.
