@@ -1,6 +1,6 @@
 # Direct package/calendar storage — feature verification
 
-**State:** Tầng 1 completed locally; pending Feature PR review and Owner merge approval.
+**State:** Tầng 1 completed locally. The Owner approved [PR #648](https://github.com/thientran2359/opendash-cms/pull/648), merged at `5a69fa23965c82fac37a4bddb5265e46a56b7467` with an identical tree to the reviewed head.
 
 **Code:** `feat/direct-site-storage@f2f46e3d51124cce43144fdd38e821d1dd60fe5f`, based on `cfde2e81967839e213636d1d83526a790e6510cb`. Production code is unchanged after that SHA; final test-fixture corrections are committed as `42d3dce25e1d9187e1d3ae1ebbf2baf322cfaab2`. All verification uses isolated roots and dynamic ports on macOS Intel (`Darwin x86_64`), Rust `1.99.1` and Node `v24.22.3`. No live migration, deployment or merge is included.
 
