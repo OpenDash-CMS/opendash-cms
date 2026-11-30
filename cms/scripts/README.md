@@ -16,6 +16,7 @@
 | [`verify-release-artifact.py`](verify-release-artifact.py) | Verifies release bundle manifest, SHA-256 checksums, secret/runtime file hygiene, static ELF linking on Linux, and `--check-config` (`verify_bundle`, `run_self_test`; accepts `<bundle_dir>` or `--self-test`). |
 | [`check-health.ps1`](check-health.ps1) | Executes a single `Invoke-RestMethod` GET check against `http://127.0.0.1:<Port>/api/health` (`[-Port 18766]`) and asserts `status == "ok"`, `database == "ready"`, `scaffold == false`. |
 | [`test_dev_launcher.py`](test_dev_launcher.py) | `unittest` suite (`DevLauncherTests`) covering site-root resolution and isolation in root `dev.py`. |
+| [`worktree.py`](worktree.py) | Shared-`main` Git worktree helper (`create <slug> --agent <Agent>`, `list`, `remove <target> [--delete-branch]`, `--self-test`): creates sibling worktrees under `../worktrees/<agent>-<slug>` from `origin/main`, sets `--worktree user.name`, and cleans `cms/target` on removal. |
 
 ### Standards, Documentation, i18n & CodeGraph (5)
 
@@ -78,6 +79,7 @@ python cms/scripts/run-tests.py --list
 node cms/scripts/check-i18n.mjs --strict
 node cms/scripts/codegraph-index-docs.mjs --list-sources
 python -m unittest cms/scripts/test_dev_launcher.py
+python cms/scripts/worktree.py --self-test
 ```
 
 - [`studio_ux_polish_e2e.py`](studio_ux_polish_e2e.py) — Package 3 Chrome acceptance: stable opaque preview swaps/CSP/scroll, runtime rebind, sidebar/viewport, one-step patterns/two sources, combined menu save/drag, theme metadata, revision guards and dry-run items. Disposable site only.

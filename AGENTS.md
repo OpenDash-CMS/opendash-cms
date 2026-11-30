@@ -34,6 +34,13 @@ OpenDash áp dụng **quy trình 7 bước EGM Tinh gọn (Feature Worktree + Te
 - **Ngừng giao Harbor/Forge & bỏ Issue lẻ (`Owner Directive 2026-11-27`):** Ngừng giao Slice cho **Harbor** và **Forge** (`atlas-task-dispatch`, `github-task-pickup`, CoS dispatch và tạo GitHub Issue lẻ theo từng Slice chuyển sang trạng thái standby/lưu trữ). Agent làm việc trực tiếp với Owner (`Orion`/`Nova`/`Atlas`/`Aster`) tự chủ thực hiện trọn vẹn quy trình 7 bước trên worktree `feat/<slug>`.
 - **Quy tắc chạy nhiều Feature song song (Parallel Lanes):**
   - `1 Feature = 1 Worktree = 1 Branch (feat/<slug>) = 1 PR`.
+  - **Mô hình 1 thư mục gốc `main` dùng chung (`Owner Directive 2026-11-30`):**
+    - Tất cả agent trên cùng một máy dùng chung **1 thư mục repo gốc duy nhất**, luôn giữ sạch ở `main` cho Demo site (`dev.py` / [`docs/operations/live-main-demo.md`](docs/operations/live-main-demo.md)). **Cấm agent sửa code hoặc `git checkout`/`git switch` trực tiếp trong thư mục `main`.**
+    - Tạo worktree ở thư mục anh em bên ngoài (`../worktrees/<agent>-<slug>`) từ `origin/main` bằng:
+      `python3 cms/scripts/worktree.py create <slug> --agent <Agent>`
+    - Khi chạy server/E2E trong worktree: luôn dùng cổng động/riêng và site root tạm, không đụng cổng hay `database/`/`runtime/` của demo site ở `main`.
+    - Sau khi merge ở Bước 7, dọn ngay bằng:
+      `python3 cms/scripts/worktree.py remove <slug> --agent <Agent> --delete-branch`
   - **Đặt trước số migration** ngay tại Bước 2 để các nhánh không trùng số khi merge.
   - **Đóng băng đồng bộ giữa chừng:** trong lúc đang code S01–Sn không kéo `origin/main` liên tục (tránh mất cache compile Rust); chỉ sync `origin/main` **1 lần** ở cuối Bước 5 / Bước 7.
   - Giới hạn tối đa **2–3 worktree active/máy** và dọn worktree + `cms/target` ngay sau khi merge ở Bước 7.
