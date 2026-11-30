@@ -134,7 +134,7 @@ def plugin_workspace_and_uninstall(ctx, page, base, csrf, root, entry, checks, a
     current=api_json(ctx,"GET",base,f"/api/admin/plugins/{PLUGIN}/settings")
     api_json(ctx,"PUT",base,f"/api/admin/plugins/{PLUGIN}/settings",{"values":{"note":"Concurrent note","secondary":"Concurrent untouched"}},csrf,{"If-Match":f'"v{current["version"]}"'})
     page.get_by_test_id("plugin-settings-form").get_by_role("button",name="Save settings",exact=True).click()
-    expect(page.get_by_role("alert")).to_contain_text("412")
+    expect(page.get_by_test_id("plugin-settings-form").get_by_role("alert")).to_contain_text("412")
     page.get_by_role("button",name="Review latest settings and keep changes",exact=True).click()
     expect(page.get_by_label("User note",exact=True)).to_have_value("Edited plugin note")
     expect(page.get_by_label("Secondary note",exact=True)).to_have_value("Concurrent untouched")
@@ -203,7 +203,7 @@ def missing_files_and_health(ctx, page, base, csrf, root, checks, artifacts):
     page.goto(base+"/admin/#/tools/health")
     expect(page.get_by_test_id("system-status-retry")).to_be_enabled()
     # Wait until the first error has rendered before retrying the real endpoint.
-    expect(page.get_by_role("alert")).to_be_visible()
+    expect(page.get_by_role("alert").first).to_be_visible()
     page.get_by_test_id("system-status-retry").click()
     expect(page.get_by_test_id("system-app-version")).to_be_visible()
     assert attempts[0]>=2
@@ -241,7 +241,7 @@ def smtp_save_before_test(page, ctx, base, checks):
     page.get_by_role("combobox").filter(has=page.locator('option[value="replace"]')).select_option("replace")
     page.get_by_label("New password",exact=True).fill("Replacement-SMTP-Secret-123!")
     page.get_by_role("button",name="Save & send test",exact=True).click()
-    expect(page.get_by_role("alert")).to_be_visible()
+    expect(page.get_by_role("alert").first).to_be_visible()
     expect(page.get_by_label("SMTP host",exact=True)).to_have_value("edited.example.com")
     assert len(calls)==1,"Test must not run after failed save"
     page.get_by_role("button",name="Review latest settings and keep changes",exact=True).click()
