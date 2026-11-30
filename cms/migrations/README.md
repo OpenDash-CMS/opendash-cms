@@ -2,7 +2,7 @@
 
 ## Overview
 
-`cms/migrations/` holds the forward-only SQLite schema history for OpenDash CMS: **65** `.sql` files numbered `0001` through `0066` (with `0016` skipped — no `0016_*.sql` file exists). All migrations are embedded directly into the `opendash-server` executable via `crate::storage::MIGRATOR` (`sqlx::migrate!("../../migrations")`) in [`storage/mod.rs:init_db`](../crates/opendash-server/src/storage/mod.rs) and applied automatically on startup.
+`cms/migrations/` holds the forward-only SQLite schema history for OpenDash CMS: **68** `.sql` files numbered `0001` through `0069` (with `0016` skipped — no `0016_*.sql` file exists). All migrations are embedded directly into the `opendash-server` executable via `crate::storage::MIGRATOR` (`sqlx::migrate!("../../migrations")`) in [`storage/mod.rs:init_db`](../crates/opendash-server/src/storage/mod.rs) and applied automatically on startup.
 
 | Group / Milestone | Migrations | Primary Tables & Schema Objects |
 | --- | --- | --- |
@@ -66,3 +66,7 @@ Run from the repository root:
 cargo test --manifest-path cms/Cargo.toml --workspace --release --locked
 cargo test --manifest-path cms/Cargo.toml --locked -p opendash-server --test content migration_0056_upgrades_baseline_0001
 ```
+
+## Reserved/direct storage transition (`0069`)
+
+`0069_direct_package_and_calendar_media.sql` adds current package descriptors, generation tombstones, explicit media locations and a storage-format singleton. It performs no filesystem migration. Three read-only runtime views adapt current snapshots without retaining package history. Existing sites require the offline migration commands; fresh sites initialize calendar format. See [spec](../../docs/designs/direct-package-and-calendar-media-storage.md).

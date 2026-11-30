@@ -19,6 +19,7 @@ pub mod menu;
 pub mod operations;
 pub mod options_pages;
 pub mod overrides;
+pub mod package_installations;
 pub mod page;
 pub mod patterns;
 pub mod permalinks;
@@ -34,6 +35,7 @@ pub mod seo;
 pub mod settings;
 pub mod sitemap;
 pub mod smtp;
+pub mod storage_layout;
 pub mod taxonomy;
 pub mod theme;
 

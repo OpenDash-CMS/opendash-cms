@@ -1,0 +1,156 @@
+//! Storage format state and explicit original/thumbnail locations.
+use crate::error::{ApiError, ApiResult};
+use opendash_core::package_storage::MediaLocation;
+use sqlx::{SqliteConnection, SqlitePool};
+
+pub async fn is_calendar(db: &SqlitePool) -> ApiResult<bool> {
+    let format: i64 = sqlx::query_scalar("SELECT format FROM site_storage_layout WHERE id=1")
+        .fetch_one(db)
+        .await?;
+    Ok(format == 2)
+}
+pub async fn location(conn: &mut SqliteConnection, id: &str) -> ApiResult<Option<MediaLocation>> {
+    let row: Option<(Option<String>, Option<String>)> = sqlx::query_as(
+        "SELECT original_relative_path,thumbnail_relative_path FROM media_assets WHERE id=?",
+    )
+    .bind(id)
+    .fetch_optional(conn)
+    .await?;
+    row.and_then(|(path, thumb)| path.map(|p| (p, thumb)))
+        .map(|(path, thumb)| MediaLocation::new(path, thumb).map_err(ApiError::internal))
+        .transpose()
+}
+pub async fn set_location(
+    conn: &mut SqliteConnection,
+    id: &str,
+    location: &MediaLocation,
+) -> ApiResult<()> {
+    MediaLocation::new(
+        location.original_relative_path.clone(),
+        location.thumbnail_relative_path.clone(),
+    )
+    .map_err(ApiError::bad_request)?;
+    sqlx::query(
+        "UPDATE media_assets SET original_relative_path=?,thumbnail_relative_path=? WHERE id=?",
+    )
+    .bind(&location.original_relative_path)
+    .bind(&location.thumbnail_relative_path)
+    .bind(id)
+    .execute(conn)
+    .await?;
+    Ok(())
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize, sqlx::FromRow)]
+pub struct InventoryMedia {
+    pub id: String,
+    pub filename: String,
+    pub kind: String,
+    pub extension: String,
+    pub created_at: String,
+    pub lifecycle_state: String,
+    pub version: i64,
+    pub original_relative_path: Option<String>,
+    pub thumbnail_relative_path: Option<String>,
+}
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize, sqlx::FromRow)]
+pub struct InventoryTheme {
+    pub revision_id: String,
+    pub theme_id: String,
+    pub version: String,
+    pub revision_digest: String,
+    pub manifest_json: String,
+    pub file_digests_json: String,
+    pub provenance_json: String,
+    pub created_at: String,
+}
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize, sqlx::FromRow)]
+pub struct InventoryPlugin {
+    pub id: String,
+    pub version: String,
+    pub manifest_json: String,
+    pub enabled: i64,
+    pub revision_generation: i64,
+    pub revision_digest: Option<String>,
+    pub provenance_json: String,
+    pub blocks_json: Option<String>,
+}
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize, sqlx::FromRow)]
+pub struct InventoryVariant {
+    pub media_id: String,
+    pub version: i64,
+    pub spec: String,
+    pub format: String,
+    pub relative_path: String,
+    pub sha256: String,
+}
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+pub struct LayoutInventory {
+    pub schema: i64,
+    pub format: i64,
+    pub pending_jobs: i64,
+    pub selected_revision: Option<String>,
+    pub selected_theme: Option<String>,
+    pub themes: Vec<InventoryTheme>,
+    pub plugins: Vec<InventoryPlugin>,
+    pub media: Vec<InventoryMedia>,
+    pub variants: Vec<InventoryVariant>,
+}
+pub async fn open_read_only(path: &std::path::Path) -> ApiResult<SqlitePool> {
+    use sqlx::sqlite::{SqliteConnectOptions, SqlitePoolOptions};
+    Ok(SqlitePoolOptions::new()
+        .max_connections(1)
+        .connect_with(
+            SqliteConnectOptions::new()
+                .filename(path)
+                .create_if_missing(false)
+                .read_only(true),
+        )
+        .await?)
+}
+pub async fn inventory(db: &SqlitePool) -> ApiResult<LayoutInventory> {
+    let schema: i64 =
+        sqlx::query_scalar("SELECT MAX(version) FROM _sqlx_migrations WHERE success=1")
+            .fetch_one(db)
+            .await?;
+    let format = if schema >= 69 {
+        sqlx::query_scalar("SELECT format FROM site_storage_layout WHERE id=1")
+            .fetch_one(db)
+            .await?
+    } else {
+        1
+    };
+    let pending_jobs:i64=sqlx::query_scalar("SELECT (SELECT count(*) FROM media_replace_jobs WHERE phase IN ('staged','moving_old','promoting_new'))+(SELECT count(*) FROM media_delete_jobs WHERE phase IN ('tombstoned','moving'))+(SELECT count(*) FROM import_runs WHERE state IN ('staged','files_verified'))").fetch_one(db).await?;
+    let selected_revision: Option<String> =
+        sqlx::query_scalar("SELECT revision_id FROM theme_active_selection WHERE id=1")
+            .fetch_optional(db)
+            .await?
+            .flatten();
+    let themes=sqlx::query_as("SELECT revision_id,theme_id,version,revision_digest,manifest_json,file_digests_json,provenance_json,created_at FROM theme_revisions ORDER BY theme_id,created_at,revision_id").fetch_all(db).await?;
+    let plugins=sqlx::query_as("SELECT p.id,p.version,p.manifest_json,p.enabled,p.revision_generation,r.revision_digest,p.provenance_json,r.blocks_json FROM plugins p LEFT JOIN plugin_revisions r ON r.id=p.active_revision_id ORDER BY p.id").fetch_all(db).await?;
+    let media = if schema >= 69 {
+        sqlx::query_as("SELECT id,filename,kind,extension,created_at,lifecycle_state,version,original_relative_path,thumbnail_relative_path FROM media_assets ORDER BY id").fetch_all(db).await?
+    } else {
+        sqlx::query_as("SELECT id,filename,kind,extension,created_at,lifecycle_state,version,NULL AS original_relative_path,NULL AS thumbnail_relative_path FROM media_assets ORDER BY id").fetch_all(db).await?
+    };
+    let variants=sqlx::query_as("SELECT media_id,version,spec,format,relative_path,sha256 FROM media_variants ORDER BY media_id,version,spec,format").fetch_all(db).await?;
+    let selected_theme = if schema >= 69 {
+        sqlx::query_scalar("SELECT theme_id FROM theme_active_selection WHERE id=1")
+            .fetch_optional(db)
+            .await?
+            .flatten()
+    } else {
+        None
+    };
+    Ok(LayoutInventory {
+        schema,
+        format,
+        pending_jobs,
+        selected_revision,
+        selected_theme,
+        themes,
+        plugins,
+        media,
+        variants,
+    })
+}

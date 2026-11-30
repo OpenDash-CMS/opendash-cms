@@ -13,6 +13,7 @@ pub mod icons;
 pub mod id;
 pub mod l10n;
 pub mod media;
+pub mod package_storage;
 pub mod plugin;
 pub mod redirects;
 pub mod registry;

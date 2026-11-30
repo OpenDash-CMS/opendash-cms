@@ -2,9 +2,9 @@
 
 - **Author:** Orion / Elephant
 - **Date:** 2026-11-30
-- **Status:** Proposed
-- **Approved By:** Owner — product direction only; detailed specification awaits review.
-- **Approval Evidence:** Owner in this chat, 2026-11-30: “ok, chốt phương án này, bạn soạn spec giúp mình, nhớ có kế hoạch chuyển dữ liệu hiện tại sang cấu trúc mới nhé”. This authorizes drafting, not implementation, live data migration or merge.
+- **Status:** Approved
+- **Approved By:** Owner
+- **Approval Evidence:** Owner in this chat, 2026-11-30: “ok, mình duyệt spec này, bạn triển khai giúp mình, nhớ kiểm thử kỹ phần chuyển dữ liệu cũ sang cấu trúc mới nhé”. Authorizes implementation and isolated verification, not live migration or merge.
 - **Goldfish Review:** Two scoped rounds completed, design critic + implementation readiness, 2026-11-30 against baseline `cfde2e819`. Findings and repairs: [review record](../../.agents/research/2026-11-30-direct-storage-goldfish.md). Final raw-backup CLI repair was author-checked after Round 2; no third independent review. No implementation verification is implied.
 - **Baseline:** `origin/main@cfde2e819`, schema through `0068`.
 - **Migration reservation:** `0069_direct_package_and_calendar_media.sql`; reserved by this document and its SITEMAP entry. Do not create SQL while drafting. Recheck other feature reservations before implementation; do not renumber an already applied migration.
@@ -173,7 +173,7 @@ Existing revision-specific Admin API requests after cutover return `410 package_
 
 `0069` is additive: two new STRICT WITHOUT ROWID tables (`installed_packages`, `site_storage_layout`), added media path columns/index and selected theme ID column. `site_storage_layout` is a singleton storing format `1|2`, migration run ID, phase, durable manifest location/hash and last error. New layout is format 2. Existing databases start format 1; empty new sites initialize format 2 only after direct Starter/bootstrap setup succeeds.
 
-The plan expects +4 schema objects: two WITHOUT ROWID tables, the package slug UNIQUE index and media path index, or 251 total from the measured 247. SQLx migration-ledger overhead and actual SQLite results must be counted in verification; do not raise the 256 cap. Legacy schema shells stay empty after finalization; no destructive migration/drop is needed in this feature.
+The plan expects +4 schema objects: two WITHOUT ROWID tables, the package slug UNIQUE index and media path index, or 251 total from the measured 247. Three read-only compatibility views (`runtime_theme_revisions`, `runtime_plugin_revisions`, `runtime_theme_selection`) add three more objects, for 254 total. They project only current descriptors in format 2 and expose legacy rows only in format 1; they do not retain history or accept writes. Existing internal snapshot struct names may remain for compatibility, but all new-layout writers target current descriptors. SQLx migration-ledger overhead and actual SQLite results must be counted in verification; do not raise the 256 cap. Legacy schema shells stay empty after finalization; no destructive migration/drop is needed in this feature.
 
 Runtime package journals live under each package root's `.staging/` with private durable JSON manifests, so ordinary install/delete needs no extra DB table. The current descriptor records its last transaction ID for commit/recovery discrimination. Migration uses `runtime/storage-migration/` with an append-only per-item progress log plus atomically replaced manifest/checkpoint; SQLite stores its run identity and phase. Manifests store relative paths, sizes, hashes and metadata, never secret values. A complete candidate manifest is flushed before any file mutation. Journal garbage collection may delete only committed/unreferenced entries after verification.
 
