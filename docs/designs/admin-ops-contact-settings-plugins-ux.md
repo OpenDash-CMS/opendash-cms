@@ -249,4 +249,4 @@ Final runtime reconciliation: SMTP conflict recovery recognizes existing409 plus
 
 Viết regression trước phần sửa; gom thực chạy ở cuối S06 theo chỉ đạo Owner. Chạy một đợt standards + self-test, plans + self-test, agent artifacts, Rust format, Admin build/i18n strict, Node regression, `run-tests.py --changed --base fc4ac133` và Chrome E2E riêng cho hai lỗi. Chỉ build native binary một lần để chạy E2E; chỉ chạy lại phần bị ảnh hưởng khi có lỗi. Đối chiếu drift với hai Minor cũ; cập nhật CodeGraph khi chốt tài liệu. Không chạy Tầng 2.
 
-S06 implemented tại `9d669e9f`; [biên bản kiểm chứng](../verification/2026-11-30-package4-ux-followups.md): 279 Rust tests đạt qua các lượt có phạm vi, Node 5/5, Chrome 7/7. Hai Minor cũ đã được xử lý trên feature; đang chờ Owner chốt merge Bước 7. Không chạy Tầng 2.
+S06 implemented tại `9d669e9f`; [biên bản kiểm chứng](../verification/2026-11-30-package4-ux-followups.md): 279 Rust tests đạt qua các lượt có phạm vi, Node 5/5, Chrome 7/7. Hai Minor cũ đã được xử lý; Owner chốt và merge [PR #644](https://github.com/thientran2359/opendash-cms/pull/644) tại `9a6e2d9f`, S06 **Verified**. Không chạy Tầng 2.

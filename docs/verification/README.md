@@ -54,4 +54,4 @@ Không suy ra trạng thái `verified` từ tài liệu chuyển đến hoặc b
 
 - [Gói 4 — Verified closure (2026-11-30)](2026-11-30-admin-ops-contact-settings-plugins-ux.md) — Verified sau PR #642 (`cf952dc4`); Rust 808 passed / 1 ignored, Node 41, Chrome 19/19. Tầng 2 chưa chạy; E2E SMTP dùng phản hồi kiểm soát và renderer plugin dùng schema kiểm soát; xem giới hạn trong biên bản.
 
-- [Gói 4 S06 — hai UX follow-up (2026-11-30)](2026-11-30-package4-ux-followups.md) — implemented `9d669e9f`, 279 Rust tests qua các lượt có phạm vi, Node 5/5, Chrome 7/7; chờ Owner chốt merge, chưa chạy Tầng 2.
+- [Gói 4 S06 — hai UX follow-up (2026-11-30)](2026-11-30-package4-ux-followups.md) — implemented `9d669e9f`, 279 Rust tests qua các lượt có phạm vi, Node 5/5, Chrome 7/7; Verified sau [PR #644](https://github.com/thientran2359/opendash-cms/pull/644) (`9a6e2d9f`), chưa chạy Tầng 2.

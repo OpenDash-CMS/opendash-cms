@@ -3,7 +3,7 @@
 - Date: 2026-11-30; agent: Aster; macOS Intel.
 - Source: `9d669e9f` on `feat/package4-ux-followups`, baseline `fc4ac133`.
 - Spec/Owner authorization: [S06 follow-up](../designs/admin-ops-contact-settings-plugins-ux.md#follow-up-hai-điểm-ux-còn-lại-2026-11-30), explicit request to fix the two remaining UX points while retaining the build/test budget.
-- Status: Implemented and feature acceptance PASS; awaiting Owner Step 7 merge. Gói 4's prior Verified status refers to PR #642.
+- Status: **Verified** — Owner chốt trong chat ngày 2026-11-30; [PR #644](https://github.com/thientran2359/opendash-cms/pull/644) merged at `9a6e2d9f3d95c1687e9af654866a4d9ca72b2988`. Gói 4 và follow-up S06 đã nghiệm thu.
 
 ## Behavior and drift
 
@@ -29,3 +29,11 @@ Scoped drift against the two historical Minor findings: both resolved in this fe
 - Tier 2/full release workspace and unrelated Chrome suites: NOT RUN. No application source changed after the successful runs.
 
 Local temporary receipts: `/private/tmp/package4-ux-{rust,cpt-regression,content-integration,native-build,e2e,negative-control}.log`, `/private/tmp/package4-ux-followups-e2e/`, `/private/tmp/package4-ux-docs-index.log`. Durable conclusions are retained here; raw artifacts are temporary.
+
+## Verified merge closure
+
+Owner explicitly authorized merge and cleanup on 2026-11-30. Reviewed PR head `fa163ee3f25e97ca4723b1ecb8804b2af00fdf8e`; main remained `fc4ac133`, so no code sync or conflict entered the tested source. Merge used the expected-head SHA precondition. The merged `cms/` tree matches tested implementation `9d669e9f`; build/test were not repeated.
+
+Live gate check before merge: main `protected=false`, branch rules returned an empty list, head checks empty; no active required CI applied. No rules/workflows changed, no bypass used, and local results are not labeled CI PASS. Tier 2 remains NOT RUN.
+
+The primary checkout has unrelated uncommitted Starter design work; it is preserved without stash/reset. Closure is performed from this feature worktree, which is removed with its branch/build target after the docs update.

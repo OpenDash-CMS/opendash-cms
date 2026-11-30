@@ -5,4 +5,4 @@
 
 ## S06 follow-up (2026-11-30)
 
-Hai Minor ở snapshot PR #642 bên trên đã được xử lý trong feature source `9d669e9f`: read-only provider base tách khỏi site override và điều kiện CAS nguyên dương cho Uninstall. [Biên bản kiểm chứng](../../docs/verification/2026-11-30-package4-ux-followups.md): native/Node/Chrome PASS; đang chờ Owner chốt merge follow-up. Đây là scoped reconciliation sau review độc lập, không phải một lượt Goldfish toàn bộ Gói 4 mới.
+Hai Minor ở snapshot PR #642 bên trên đã được xử lý trong feature source `9d669e9f`: read-only provider base tách khỏi site override và điều kiện CAS nguyên dương cho Uninstall. [Biên bản kiểm chứng](../../docs/verification/2026-11-30-package4-ux-followups.md): native/Node/Chrome PASS; Owner đã chốt, follow-up Verified sau [PR #644](https://github.com/thientran2359/opendash-cms/pull/644) (`9a6e2d9f`). Đây là scoped reconciliation sau review độc lập, không phải một lượt Goldfish toàn bộ Gói 4 mới.
