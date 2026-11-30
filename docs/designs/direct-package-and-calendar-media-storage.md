@@ -585,3 +585,7 @@ The E2E driver must accept explicit isolated site root, binary and dynamic port;
 Run one focused EGM drift pass before the feature PR; update docs indexing after documentation changes. Tầng 2 remains a release-batch activity, not a mandatory extra pass here. Tests and live conversion are **NOT RUN** during spec drafting.
 
 *Drafted with EGM; approved product direction captured separately from detailed specification approval.*
+
+## Implementation evidence
+
+Feature code is committed on `feat/direct-site-storage`. The [verification record](../verification/2026-11-30-direct-storage.md) lists actual checks, migration/archive receipts, retained data and platform limits. The [focused drift report](../../.agents/research/2026-11-30_DRIFT_REPORT.md) records private-format choices, compatibility aliases and conservative embedded-path handling. These are as-built author notes for Owner review, not additional approval or a claim that the live site was migrated. The spec remains Approved pending the feature's review/merge gate.

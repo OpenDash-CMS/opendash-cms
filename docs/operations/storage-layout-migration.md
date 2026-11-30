@@ -74,3 +74,9 @@ Offline inventory is bounded to 10,000 media assets / 100,000 files, and journal
 The plan audits database text and selected theme text files for legacy local paths. Existing ID-based `/media/<id>/...` URLs stay unchanged. Recorded old theme digests, including folder runtime digests, remain guarded byte-checked aliases. Unsupported theme digests and direct `/uploads/...` paths are reported with the exact URL and source location and block conversion. Correct those references on the legacy site, then create a fresh plan and prepared backup. The converter does not rewrite opaque HTML/JSON/SQL strings automatically.
 
 Finalization distinguishes DB-owned legacy files from merely inventoried files. Unknown files under old revision, shard or variant trees remain untouched and block cleanup until explicitly reconciled. A file added or changed while a run is interrupted blocks resume/rollback unless it is a temporary copy durably owned by that run.
+
+## Package cleanup and unregister
+
+If a mutation reports `cleanup_pending`, release file locks and restart to retry journal recovery. A pending package journal blocks another update/delete/enable transition of that package; do not remove the journal to bypass that guard. Unexpected entries in its transaction directory are preserved and require explicit reconciliation with a full backup available.
+
+Unregister is distinct from deleting files. Advanced clients use `POST /api/admin/themes/package/<id_key>/unregister` with package If-Match and `X-Theme-Selection-Version`, or `POST /api/admin/plugins/<id>/unregister` with plugin CAS If-Match. The package must be inactive/disabled. Its folder and owner data remain; selecting/enabling that discovered folder registers a new monotonic generation. Legacy `DELETE ...?delete_files=false` reports a deprecation header. Normal Delete removes the package folder while retaining owner data.

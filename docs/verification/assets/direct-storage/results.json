@@ -1,0 +1,115 @@
+{
+  "production_source_sha": "f2f46e3d51124cce43144fdd38e821d1dd60fe5f",
+  "test_fixture_sha": "42d3dce25e1d9187e1d3ae1ebbf2baf322cfaab2",
+  "environment": {
+    "os": "Darwin x86_64",
+    "rust": "1.99.1",
+    "node": "v24.22.3"
+  },
+  "rust_targets": [
+    {
+      "passed": 186,
+      "failed": 0,
+      "ignored": 0,
+      "seconds": 0.02,
+      "target": "core"
+    },
+    {
+      "passed": 6,
+      "failed": 0,
+      "ignored": 0,
+      "seconds": 0.0,
+      "target": "plugin_sdk"
+    },
+    {
+      "passed": 379,
+      "failed": 0,
+      "ignored": 0,
+      "seconds": 308.73,
+      "target": "server"
+    },
+    {
+      "passed": 24,
+      "failed": 0,
+      "ignored": 0,
+      "seconds": 46.85,
+      "target": "builder"
+    },
+    {
+      "passed": 54,
+      "failed": 0,
+      "ignored": 0,
+      "seconds": 94.29,
+      "target": "content"
+    },
+    {
+      "passed": 19,
+      "failed": 0,
+      "ignored": 0,
+      "seconds": 37.86,
+      "target": "i18n"
+    },
+    {
+      "passed": 34,
+      "failed": 0,
+      "ignored": 0,
+      "seconds": 83.99,
+      "target": "ops"
+    },
+    {
+      "passed": 28,
+      "failed": 0,
+      "ignored": 0,
+      "seconds": 67.95,
+      "target": "plugin"
+    },
+    {
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0,
+      "seconds": 0.06,
+      "target": "plugin_egress_ssrf"
+    },
+    {
+      "passed": 22,
+      "failed": 0,
+      "ignored": 0,
+      "seconds": 49.95,
+      "target": "site_media_seo"
+    },
+    {
+      "target": "theme",
+      "passed": 96,
+      "failed": 0,
+      "ignored": 1,
+      "seconds": 81.06
+    }
+  ],
+  "totals": {
+    "passed": 849,
+    "failed": 0,
+    "ignored": 1
+  },
+  "rerun_reason": "Initial changed workspace run: theme 93 passed/3 failed/1 ignored. Three legacy test assumptions corrected; only test files changed; full theme rerun passed. Other green groups retained.",
+  "cli_chrome": {
+    "after_copy_resume_and_finalize": "PASS",
+    "after_db_commit_resume_and_finalize": "PASS",
+    "during_cleanup_resume_and_finalize": "PASS",
+    "rollback_before_cutover": "PASS",
+    "chrome_admin_and_private_calendar_media": "PASS"
+  },
+  "codegraph_document_sources": 70,
+  "log_sha256": {
+    "changed-tests-final.log": "a0db5d5972a2e2459f7ea626c869d2eec6ec03cfc784594bd6354316616b82a0",
+    "theme-final-fixed.log": "9ffa30465f11e98bd505fa063d5a47d420f32450f5ccb76877bb4317266662f3",
+    "e2e-final.log": "5d19c6462d6c2def1e282f7a20c756c061cbe8d12faa5e426126cb75ff3e4d82",
+    "docs-index-final.log": "a2c8217d80c4400f2bfd36584d15c6c6f9cb08deb4dd0f647801766d8451572c",
+    "doctests-final.log": "1adb237a55814d55d2a48fc7685a158ea0321035b435fa5cc580a1dab337f3c0"
+  },
+  "doc_tests": {
+    "result": "PASS",
+    "core": 0,
+    "plugin_sdk": 0
+  },
+  "codegraph_readback": "PASS"
+}
