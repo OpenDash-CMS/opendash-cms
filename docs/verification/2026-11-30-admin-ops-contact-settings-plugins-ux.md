@@ -3,7 +3,7 @@
 - Date: 2026-11-30; agent: Aster; platform: macOS Intel.
 - Spec: [admin-ops-contact-settings-plugins-ux.md](../designs/admin-ops-contact-settings-plugins-ux.md), Owner Approved.
 - Branch: `feat/admin-ops-contact-settings-plugins-ux`; baseline `91a0aa97`.
-- Implementation checkpoint: `946c33cb`; **Implemented, Tier1 and feature acceptance PASS**. Not merged or promoted to Verified.
+- Implementation checkpoint: `946c33cb`; **Verified** — Tier1 and feature acceptance PASS; Owner chốt and [PR#642](https://github.com/thientran2359/opendash-cms/pull/642) merged at `cf952dc403032f4d951947d88ad6a63d04b172be`.
 
 ## Implemented scope
 
@@ -28,7 +28,7 @@ The final Chrome run checks: schema budget (177 objects at migration68); Contact
 
 SMTP delivery alone uses a controlled successful test response: this proves save ordering and recipient override, not external delivery. The existing native SMTP integration suite passed in the full Rust run. Plugin renderer acceptance supplies extended schema through a controlled producer, with actions executed by the real native worker. Screenshots of Inbox, Users, Plugin Workspace, Restore and Reconcile were generated; Workspace/Restore/Reconcile were visually inspected.
 
-CodeGraph canonical docs indexing PASS for66 sources with the compatible0.21.0 Darwin engine; no new source-code index was initialized. Final targeted spec/SITEMAP refresh PASS after the verification update. Scoped drift has no open Blocker/Major and the two documented Minor limits below. Main remained at baseline on the final sync; no conflict or merge occurred.
+CodeGraph canonical docs indexing PASS for66 sources with the compatible0.21.0 Darwin engine; no new source-code index was initialized. Final targeted spec/SITEMAP refresh PASS after the verification update. Scoped drift has no open Blocker/Major and the two documented Minor limits below. Main remained at baseline on the final sync; no conflict occurred; merge provenance is recorded below.
 
 ## Independent review and remediation
 
@@ -49,6 +49,8 @@ Fresh-context reviewer `package4_review` read `91a0aa97..b80afca0` without modif
 - Tier2 release tests have not been run.
 - Native plugin UI-schema generation retains its existing automatic action forms. Renderer table/list/tabs/number acceptance uses a controlled schema producer; its actions still execute in the real native plugin worker. No new plugin manifest format was introduced.
 - Existing folder source removal remains opt-in through `delete_files=true`; ordinary uninstall preserves that compatibility behavior. Minor deferred: a filesystem-discovered folder without an installed DB record (`cas_version=0`) still offers Uninstall, then asks to reload. No data mutation occurs.
-- No main merge is authorized for Gói4 until Owner chốt at Step7; feature branch/worktree remain for review.
+- Owner chốt in chat on2026-11-30. Merge used expected head `45d78ccd3ae021ee49f11bfd38085e40be2a5579`; main remained `91a0aa97`, so no new code or conflict entered the verified snapshot. Merge tree matches that tested head.
+- At merge, ruleset26833341 was already disabled and legacy protection returned404; CMS/Governance workflows were `disabled_manually`, with no checks on the head. No active required CI applied. No workflow/ruleset was changed and no admin bypass was used; local results are not reported as CI PASS.
+- Feature branch/worktree and its build target are removed after confirmed merge; other worktrees are preserved.
 
 Local logs/artifacts: `/private/tmp/package4-rust-tests.log`, `/private/tmp/package4-ops-final.log`, `/private/tmp/package4-final-admin.log`, `/private/tmp/package4-e2e-verified.log`, `/private/tmp/package4-e2e-verified/`. Raw logs are temporary; this document retains the durable conclusions.
