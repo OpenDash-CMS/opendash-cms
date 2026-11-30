@@ -1,0 +1,35 @@
+{
+  "project_id": "15442330291275010182",
+  "captured": "2026-11-30",
+  "screens": [
+    {
+      "name": "projects/15442330291275010182/screens/15a49ef1de2f4d488e2a88192d3f687a",
+      "title": "Trang chủ & Bài viết - OpenDash",
+      "html_sha256": "9c0fab26ebfc30fe36cdba7c90162ca0736e7ed8ae0b95e5ae8ba7d1387cb92e",
+      "reference_image": "home.jpg"
+    },
+    {
+      "name": "projects/15442330291275010182/screens/cfe767810840437681c457b7ebea7eb6",
+      "title": "Chủ đề & Thẻ - OpenDash",
+      "html_sha256": "947ae60b871fc20ee848f347ae1f993c6d326a964765f746c84c9bb6ad0caf39",
+      "reference_image": "topics.png"
+    },
+    {
+      "name": "projects/15442330291275010182/screens/6263b86de291402cad165d0a6179b10b",
+      "title": "Chi tiết bài viết - OpenDash",
+      "html_sha256": "d02a1f2cd4f973434cc1d3afee9d66d3c556db42265cbc97a8eb7c7ac2596de3",
+      "reference_image": "post.jpg"
+    },
+    {
+      "name": "projects/15442330291275010182/screens/74c3675828ab405a890b5d7acaee9c43",
+      "title": "Giới thiệu tác giả - OpenDash",
+      "html_sha256": "4e26888f303033fdf721e385c1b34df19bc63a2ab6b244e771113a2ff6242e30",
+      "reference_image": "about.jpg"
+    }
+  ],
+  "deviations": [
+    "Local original editorial illustrations replace generated remote imagery with unverified redistribution provenance.",
+    "Incomplete screenshot text restored from exported HTML.",
+    "Fake counts/forms/product claims removed according to the approved spec."
+  ]
+}

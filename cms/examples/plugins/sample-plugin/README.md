@@ -2,7 +2,7 @@
 
 ## Overview
 
-Legacy v1 AssemblyScript transformer plugin example (`id: "sample-plugin"`, `version: "1.0.0"`, `api_version: 1`) built on the [AssemblyScript SDK](../../../sdk/README.md) (`cms/sdk/as/opendash.ts`) and [Plugin ABI](../../../../docs/contracts/PLUGIN_ABI.md). It transforms an input `text` payload to uppercase, persists an invocation counter in plugin-scoped SQLite KV, and packages a ready-to-upload `sample-plugin.zip` consumed by [demo-website-runner.py](../../../scripts/demo-website-runner.py) and `cms/crates/opendash-server/tests/plugin/extensibility_e2e.rs`.
+Legacy v1 AssemblyScript transformer plugin example (`id: "sample-plugin"`, `version: "1.0.0"`, `api_version: 1`) built on the [AssemblyScript SDK](../../../sdk/README.md) and [Plugin ABI](../../../../docs/contracts/PLUGIN_ABI.md). It transforms input text to uppercase, persists an invocation counter in plugin-scoped SQLite KV and packages `sample-plugin.zip` for the plugin integration suite.
 
 Package layout:
 - [package.json](package.json): Pinned AssemblyScript toolchain (`assemblyscript = 0.27.34`, `assemblyscript-json = 1.1.0`) and `asbuild` / `build` scripts.

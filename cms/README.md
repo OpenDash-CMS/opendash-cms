@@ -39,7 +39,9 @@
 - `examples/plugins/rust-seo-plugin`: [`./examples/plugins/rust-seo-plugin/README.md`](./examples/plugins/rust-seo-plugin/README.md) — Standalone Rust WASM plugin example (`manifest_schema: 3`) with `MockHost` tests.
 - `examples/plugins/sample-plugin`: [`./examples/plugins/sample-plugin/README.md`](./examples/plugins/sample-plugin/README.md) — Legacy v1 AssemblyScript transformer plugin example (`manifest_schema: 1`).
 - `examples/themes/sample-theme`: [`./examples/themes/sample-theme/README.md`](./examples/themes/sample-theme/README.md) — Minimal Theme Format V1 (`manifest_version: 1`) reference package.
-- `fixtures/`: [`./fixtures/README.md`](./fixtures/README.md) — Baseline SQLite upgrade fixture (`baseline_0001.sqlite`), `admin-review/` manifests, [`./fixtures/demo-website/README.md`](./fixtures/demo-website/README.md), [`./fixtures/m7/README.md`](./fixtures/m7/README.md), and [`./fixtures/m8/README.md`](./fixtures/m8/README.md).
+- `fixtures/`: [`./fixtures/README.md`](./fixtures/README.md) — Baseline SQLite upgrade fixture (`baseline_0001.sqlite`), `admin-review/` manifests, [`./fixtures/m7/README.md`](./fixtures/m7/README.md), and [`./fixtures/m8/README.md`](./fixtures/m8/README.md).
+
+**Reference demo:** [OpenDash Starter Theme and blog demo](../docs/designs/opendash-starter-theme-and-blog-demo.md) is approved and awaiting implementation. The prior demo is retired; source fixture removal and launcher cutover are part of that feature. For the running main preview, use the [live demo runbook](../docs/operations/live-main-demo.md).
 
 ## Global Invariants
 

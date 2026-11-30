@@ -1,0 +1,1 @@
+<main id="main-content" class="ods-main ods-container" data-ods-root><h1>{{ term.name|default(taxonomy.name)|default(site.title) }}</h1><div class="ods-post-grid">{% for post in entries %}{{ od_part("post-card", entry=post) }}{% else %}<p>{{ __("No content yet.", "opendash-starter-theme") }}</p>{% endfor %}</div>{{ od_part("pagination") }}</main>

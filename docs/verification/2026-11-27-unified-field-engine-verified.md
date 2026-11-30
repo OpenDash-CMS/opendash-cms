@@ -1,5 +1,7 @@
 # Unified Field Engine — Hệ kiểu Trường Thống nhất, Hydrator, C-SEC & `<UnifiedFieldForm>` (Đợt 1) — EGM Closure Verification (2026-11-27)
 
+> **Historical evidence:** Demo paths/commands in this dated report remain evidence for the stated SHA. The old demo is now retired; use the [Starter spec](../designs/opendash-starter-theme-and-blog-demo.md) for future runs. Results below have not been rerun or relabeled by this documentation change.
+
 - **Design Spec:** [`docs/designs/unified-field-engine.md`](../designs/unified-field-engine.md) (Owner Approved; Đợt 1 — Slices S01–S04)
 - **Drift Report:** [`.agents/research/2026-11-27-unified-field-engine-drift-report.md`](../../.agents/research/2026-11-27-unified-field-engine-drift-report.md) — 4 vòng Goldfish `egm-codebase-details` độc lập (`19663c41` → `df358887` → `88f15a54` → `4a70055c`) → **`PASS — Ready for Verified`** (`0 Blocker / 0 Major / 0 Minor / 1 Nit`)
 - **Verified Code Commits on `main`:** `PR #622` (`ecbea04`, S01–S04 + Drift R1), `PR #623` (`0c8f1b7`, Drift R2 remediation), `PR #624` (`46226b5`, Drift R3 remediation; release & CLI run on `46226b5` trước commit tài liệu quy trình `d5ece6b`)

@@ -1,0 +1,77 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: vi\n"
+
+msgid "About this site"
+msgstr "Giới thiệu"
+
+msgid "All"
+msgstr "Tất cả"
+
+msgid "Back home"
+msgstr "Về trang chủ"
+
+msgid "Change color mode"
+msgstr "Đổi giao diện"
+
+msgid "Content types"
+msgstr "Loại nội dung"
+
+msgid "Discover"
+msgstr "Khám phá"
+
+msgid "Enter keywords to search published content."
+msgstr "Nhập từ khóa để tìm nội dung đã xuất bản."
+
+msgid "Footer navigation"
+msgstr "Điều hướng chân trang"
+
+msgid "Menu"
+msgstr "Menu"
+
+msgid "Mobile navigation"
+msgstr "Điều hướng di động"
+
+msgid "Next"
+msgstr "Tiếp theo"
+
+msgid "No content yet."
+msgstr "Chưa có nội dung."
+
+msgid "No matching results."
+msgstr "Không có kết quả phù hợp."
+
+msgid "Page not found"
+msgstr "Không tìm thấy trang"
+
+msgid "Pagination"
+msgstr "Phân trang"
+
+msgid "Previous"
+msgstr "Trang trước"
+
+msgid "Primary navigation"
+msgstr "Điều hướng chính"
+
+msgid "Results"
+msgstr "Kết quả"
+
+msgid "Save in this browser"
+msgstr "Lưu trên trình duyệt này"
+
+msgid "Search"
+msgstr "Tìm kiếm"
+
+msgid "Search published content"
+msgstr "Tìm nội dung đã xuất bản"
+
+msgid "Skip to content"
+msgstr "Đến nội dung"
+
+msgid "This page is unavailable. Try searching or return home."
+msgstr "Trang này không khả dụng. Hãy tìm kiếm hoặc trở về trang chủ."
+
+msgid "min read"
+msgstr "phút đọc"
+

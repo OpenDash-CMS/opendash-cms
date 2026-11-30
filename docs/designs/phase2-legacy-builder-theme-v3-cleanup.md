@@ -1,5 +1,7 @@
 # Phase 2 Legacy Retirement: Studio Pattern Cutover, M3–M5 Route Removal, Theme v3 Enforcement & PRD Sync
 
+> **Demo references retired (2026-11-30):** References to the previous demo below describe the implementation baseline of this design, not current setup instructions. Use [OpenDash Starter Theme](opendash-starter-theme-and-blog-demo.md) and the [live-main runbook](../operations/live-main-demo.md). Only the old demo workflow is superseded; this document’s other contracts and dated evidence remain unchanged.
+
 * **Author:** Nova
 * **Status:** Verified
 * **Date:** 2026-11-25

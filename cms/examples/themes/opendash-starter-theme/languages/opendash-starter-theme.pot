@@ -1,0 +1,77 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: vi\n"
+
+msgid "About this site"
+msgstr ""
+
+msgid "All"
+msgstr ""
+
+msgid "Back home"
+msgstr ""
+
+msgid "Change color mode"
+msgstr ""
+
+msgid "Content types"
+msgstr ""
+
+msgid "Discover"
+msgstr ""
+
+msgid "Enter keywords to search published content."
+msgstr ""
+
+msgid "Footer navigation"
+msgstr ""
+
+msgid "Menu"
+msgstr ""
+
+msgid "Mobile navigation"
+msgstr ""
+
+msgid "Next"
+msgstr ""
+
+msgid "No content yet."
+msgstr ""
+
+msgid "No matching results."
+msgstr ""
+
+msgid "Page not found"
+msgstr ""
+
+msgid "Pagination"
+msgstr ""
+
+msgid "Previous"
+msgstr ""
+
+msgid "Primary navigation"
+msgstr ""
+
+msgid "Results"
+msgstr ""
+
+msgid "Save in this browser"
+msgstr ""
+
+msgid "Search"
+msgstr ""
+
+msgid "Search published content"
+msgstr ""
+
+msgid "Skip to content"
+msgstr ""
+
+msgid "This page is unavailable. Try searching or return home."
+msgstr ""
+
+msgid "min read"
+msgstr ""
+

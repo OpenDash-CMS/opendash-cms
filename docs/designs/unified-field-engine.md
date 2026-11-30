@@ -1,5 +1,7 @@
 # Unified Field Engine — Hệ kiểu Trường Thống nhất, Hydrator, C-SEC & `<UnifiedFieldForm>` (Đợt 1)
 
+> **Demo references retired (2026-11-30):** References to the previous demo below describe the implementation baseline of this design, not current setup instructions. Use [OpenDash Starter Theme](opendash-starter-theme-and-blog-demo.md) and the [live-main runbook](../operations/live-main-demo.md). Only the old demo workflow is superseded; this document’s other contracts and dated evidence remain unchanged.
+
 * **Author:** Orion (Elephant / Antigravity)
 * **Status:** Approved
 * **Date:** 2026-11-26

@@ -1,5 +1,7 @@
 # Đặc tả Thiết kế EGM — Bản địa hóa Giao diện Admin (`cms_locale`), Tách biệt Cài đặt Đa ngôn ngữ & Công cụ Dọn Dữ liệu Mồ côi
 
+> **Demo references retired (2026-11-30):** References to the previous demo below describe the implementation baseline of this design, not current setup instructions. Use [OpenDash Starter Theme](opendash-starter-theme-and-blog-demo.md) and the [live-main runbook](../operations/live-main-demo.md). Only the old demo workflow is superseded; this document’s other contracts and dated evidence remain unchanged.
+
 - **Status:** Approved
 - **Approved By:** Owner
 - **Approval Evidence:** Owner confirmed "Duyệt Spec" on 2026-11-25 (authorizing PRD V1 scope expansion for Admin UI & API L10n + Settings Multilingual per ADR-0010)

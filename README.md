@@ -26,15 +26,17 @@ Quá trình thiết kế và kiểm chứng tuân theo quy trình **EGM (Elephan
 
 ## Chạy OpenDash Dev (Windows và macOS)
 
-Tại thư mục gốc repository, chạy:
+Theme/demo tham chiếu đang chuyển sang **OpenDash Starter Theme** theo [spec đã duyệt](docs/designs/opendash-starter-theme-and-blog-demo.md). Bộ demo trước đã ngừng dùng làm hướng dẫn chuẩn; Starter mới chưa được triển khai nên chưa có lệnh seed mới để chạy.
+
+Trong thời gian chuyển đổi, chạy với một site root riêng đã chọn:
 
 ```sh
-python dev.py
+python dev.py --site-root /duong/dan/site-rieng --port 18767
 ```
 
-Yêu cầu Python 3.10+ có Tkinter (hoặc `--headless`), Node.js 22+ và Rust/Cargo trong `PATH`.
-- Mặc định site data demo (**Mộc Studio**, tài khoản `admin_moc` / `MocStudioDemo#2026!`) được tạo tại `runtime/demo-website/dev-local/` (bỏ qua bởi `.gitignore`).
-- Dùng `python dev.py --no-demo` để chạy với dữ liệu tại root; `python dev.py --site-root /duong/dan` để chọn site riêng; `--port 18766` để đổi cổng; `--no-watch` để tắt auto-rebuild.
+Yêu cầu Python 3.10+ có Tkinter (hoặc `--headless`), Node.js 22+ và Rust/Cargo trong `PATH`. `--site-root` không tự nhập demo; `--no-watch` tắt auto-rebuild. `--no-demo` dùng dữ liệu tại root repository và chỉ nên dùng khi đó là site bạn chủ động chọn. Không chạy launcher phát triển chiếm cổng demo live `18766`.
+
+**Demo live theo `main`:** xem [runbook và kết quả kiểm tra](docs/operations/live-main-demo.md). Đây là service riêng trên máy Mac, tách khỏi feature worktree; **Owner tự cập nhật server demo**. Agent chỉ ghi nhận thông tin vận hành, không quản lý việc cập nhật live-main.
 
 ## Build Release trên Windows & Linux
 

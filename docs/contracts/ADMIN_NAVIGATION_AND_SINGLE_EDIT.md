@@ -127,7 +127,7 @@ ALTER TABLE content_types
 
 -- 2. Bảng lưu định nghĩa nhóm custom fields (mở rộng cho post, page, và mọi CPT).
 CREATE TABLE IF NOT EXISTS content_field_groups (
-    group_id        TEXT PRIMARY KEY NOT NULL COLLATE BINARY, -- Canonical ScopedResourceId: 'user:project_meta', 'theme:moc-studio:hero_fields', 'plugin:seo-pro:extra'
+    group_id        TEXT PRIMARY KEY NOT NULL COLLATE BINARY, -- Canonical ScopedResourceId: 'user:project_meta', 'theme:opendash-starter-theme:hero_fields', 'plugin:seo-pro:extra'
     owner_kind      TEXT NOT NULL CHECK (owner_kind IN ('user', 'theme', 'plugin')),
     owner_id        TEXT,                                     -- NULL khi owner_kind = 'user'; PackageId khi 'theme' hoặc 'plugin'
     local_key       TEXT NOT NULL CHECK (length(local_key) BETWEEN 1 AND 64),

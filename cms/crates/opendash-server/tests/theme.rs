@@ -44,3 +44,5 @@ mod theme_switch_preservation;
 mod trusted_js_svg_enqueue;
 #[path = "theme/unified_theme_options.rs"]
 mod unified_theme_options;
+#[path = "theme/starter_blog.rs"]
+mod starter_blog;
