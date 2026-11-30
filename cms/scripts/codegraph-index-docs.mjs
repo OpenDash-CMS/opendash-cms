@@ -24,6 +24,7 @@ const engine = process.env.CODEGRAPH_ENGINE_PATH || join(
 // Do not index .agents/ drafts, historical proposal threads or retired skills.
 const baseSources = [
   'docs/README.md',
+  'docs/operations/live-main-demo.md',
   'docs/designs/README.md',
   'docs/designs/SITEMAP.md',
   'docs/product/PRODUCT_REQUIREMENTS.md',

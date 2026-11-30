@@ -33,11 +33,12 @@ if sys.platform == "win32":
 
 
 ROOT = Path(__file__).resolve().parent
-DEMO_SITE_ROOT = ROOT / "runtime" / "demo-website" / "dev-local"
+DEMO_SITE_ROOT = ROOT / "runtime" / "starter-blog" / "dev-local"
 WATCH_PATHS = (
     "cms/admin/src", "cms/admin/index.html", "cms/admin/vite.config.ts",
     "cms/admin/package.json", "cms/admin/package-lock.json",
     "cms/crates", "cms/migrations", "cms/Cargo.toml", "cms/Cargo.lock",
+    "cms/examples/themes/opendash-starter-theme", "cms/fixtures/starter-blog",
 )
 
 
@@ -160,6 +161,8 @@ def stop_port_owner(pid: int) -> None:
 
 
 def take_over_port(port: int, log, expected_executable: Path | None = None) -> None:
+    if port == 18766:
+        raise RuntimeError("Port 18766 dành riêng cho live-main do Owner quản lý.")
     owner = port_owner(port)
     if owner is None:
         return
@@ -232,6 +235,8 @@ class DevRunner:
         self.stop_active()
 
     def start(self) -> None:
+        if self.port == 18766:
+            raise RuntimeError("Port 18766 dành riêng cho live-main do Owner quản lý.")
         self.worker = threading.Thread(target=self.run, daemon=True)
         self.worker.start()
 
@@ -289,53 +294,36 @@ class DevRunner:
         """Seed the isolated dev demo once, without replacing an existing site."""
         if not self.seed_demo:
             return
+        import json
         meta = self.site_root / "seed-meta.json"
         database = self.site_root / "database" / "opendash.sqlite"
+        if self.site_root.is_symlink() or any(p.is_symlink() for p in self.site_root.parents):
+            raise RuntimeError("Không dùng site demo qua symlink.")
         if self.site_root.exists():
-            if not meta.is_file() or not database.is_file():
-                raise RuntimeError(
-                    f"Site demo {self.site_root} đã tồn tại nhưng thiếu seed-meta.json "
-                    "hoặc database/opendash.sqlite. Không tự xóa/ghi đè; hãy "
-                    "kiểm tra hoặc sao lưu site này trước khi khởi tạo lại."
-                )
-            self.emit("log", f"Dùng lại dữ liệu demo hiện có: {self.site_root}")
+            try:
+                receipt = json.loads(meta.read_text(encoding="utf-8"))
+                valid = (receipt.get("fixture_id") == "opendash-starter-blog"
+                         and receipt.get("fixture_version") == 1
+                         and receipt.get("state") == "complete" and database.is_file())
+            except (OSError, ValueError):
+                valid = False
+            if not valid:
+                raise RuntimeError("Demo chưa hoàn tất hoặc không đúng fixture. Không tự xóa/ghi đè; kiểm tra dữ liệu trước.")
+            self.emit("log", f"Dùng lại dữ liệu Starter đã chỉnh sửa: {self.site_root}")
             return
-
+        expected = self.root / "runtime" / "starter-blog" / "dev-local"
+        if self.site_root.absolute() != expected.absolute():
+            raise RuntimeError("Chỉ tự seed Starter tại runtime/starter-blog/dev-local.")
         binary = self.root / "cms" / "target" / "debug" / (
             "opendash.exe" if sys.platform == "win32" else "opendash"
         )
-        stage_name = f".dev-init-{os.getpid()}-{uuid.uuid4().hex[:12]}"
-        stage_root = self.root / "runtime" / "demo-website" / stage_name
-        self.emit("status", "Đang tạo dữ liệu demo Mộc Studio (lần đầu)...")
-        try:
-            self.execute(
-                [
-                    sys.executable,
-                    str(self.root / "cms" / "scripts" / "demo-website-runner.py"),
-                    "seed", "--run-name", stage_name,
-                    "--binary", str(binary),
-                    "--public-origin", f"http://127.0.0.1:{self.port}",
-                ],
-                self.root,
-            )
-            if not (stage_root / "seed-meta.json").is_file() or not (
-                stage_root / "database" / "opendash.sqlite"
-            ).is_file():
-                raise RuntimeError("Demo seed thiếu metadata hoặc SQLite.")
-            if self.site_root.exists():
-                raise RuntimeError(
-                    f"Site demo {self.site_root} xuất hiện trong lúc seed; "
-                    "không ghi đè dữ liệu của tiến trình khác."
-                )
-            stage_root.rename(self.site_root)
-            self.emit("log", f"Đã tạo dữ liệu demo: {self.site_root}")
-        finally:
-            # The staging directory is unique to this invocation. Never remove
-            # the destination, including on interrupted or failed seeding.
-            if stage_root.exists() and stage_root.parent.resolve() == (
-                self.root / "runtime" / "demo-website"
-            ).resolve():
-                shutil.rmtree(stage_root)
+        self.emit("status", "Đang tạo OpenDash Starter Blog (lần đầu)...")
+        self.execute([sys.executable, str(self.root / "cms/scripts/starter-blog-demo.py"),
+                      "seed", "--run-name", "dev-local", "--binary", str(binary)], self.root)
+        # Failed stages are deliberately preserved with a private partial receipt.
+        if not meta.is_file() or not database.is_file():
+            raise RuntimeError("Starter seed thiếu metadata hoặc SQLite.")
+        self.emit("log", f"Đã tạo Starter demo: {self.site_root}")
 
     def launch_server(self) -> None:
         if self.stop_event.is_set():
@@ -425,7 +413,7 @@ class DevRunner:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="OpenDash desktop dev launcher (Windows/macOS)")
-    parser.add_argument("--port", type=int, default=int(os.environ.get("OPENDASH_PORT", "18766")))
+    parser.add_argument("--port", type=int, default=int(os.environ.get("OPENDASH_PORT", "18767")))
     parser.add_argument("--site-root", type=Path, default=None, help="Site data riêng; không tự seed demo")
     parser.add_argument("--no-demo", action="store_true", help="Dùng site data tại root repository như trước")
     parser.add_argument("--no-watch", action="store_true", help="Không tự build lại khi file thay đổi")
@@ -434,6 +422,8 @@ def main() -> int:
     args = parser.parse_args()
     if not 1 <= args.port <= 65535:
         parser.error("Port phải trong khoảng 1..65535.")
+    if args.port == 18766:
+        parser.error("Port 18766 dành riêng cho live-main do Owner quản lý.")
     site_root, seed_demo = resolve_site_config(args.site_root, args.no_demo, os.environ)
     messages: queue.Queue = queue.Queue()
     runner = DevRunner(ROOT, site_root, args.port, not args.no_watch, messages,

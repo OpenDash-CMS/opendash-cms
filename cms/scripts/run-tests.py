@@ -223,6 +223,9 @@ def classify_changed_file(rel: str) -> tuple[set[str], set[str], bool, bool]:
     if not path.startswith("cms/"):
         return set(), set(), False, False
 
+    if path.startswith("cms/examples/themes/opendash-starter-theme/"):
+        return {"theme", "ops"}, set(), False, False
+
     if path.endswith(".md") or path.startswith("cms/deploy/") or path.startswith("cms/examples/"):
         return set(), set(), False, False
 
@@ -235,7 +238,7 @@ def classify_changed_file(rel: str) -> tuple[set[str], set[str], bool, bool]:
     if path.startswith("cms/scripts/"):
         return set(), set(), False, False
 
-    if path.startswith("cms/fixtures/demo-website/"):
+    if path.startswith("cms/fixtures/starter-blog/"):
         return {"theme"}, set(), False, False
 
     if path.startswith("cms/fixtures/"):

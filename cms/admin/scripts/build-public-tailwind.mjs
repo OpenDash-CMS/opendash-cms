@@ -16,7 +16,7 @@ const target = join(repoRoot, 'cms/crates/opendash-server/src/builtin_themes/ope
 const scanRoots = [
   'cms/crates/opendash-server/src/builtin_blocks',
   'cms/crates/opendash-server/src/builtin_themes/opendash-starter',
-  'cms/fixtures/demo-website',
+  'cms/examples/themes/opendash-starter-theme',
 ];
 const rustDirs = [
   'cms/crates/opendash-server/src/content_render',
