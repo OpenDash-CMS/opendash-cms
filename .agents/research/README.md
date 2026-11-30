@@ -43,4 +43,4 @@ Lưu các ghi chú nghiên cứu đang mở, tài liệu vận hành CoS còn d�
 
 - [Studio, Themes & Patterns UX Gói 3 Drift Report (2026-11-30)](2026-11-30-studio-themes-patterns-ux-polish-drift-report.md) — scoped review sau S01–S04; Major ở Pattern Library đã đóng sau lượt E2E sạch 15/15; xem biên bản kiểm chứng.
 
-- [Gói 4 scoped drift report (2026-11-30)](2026-11-30-admin-ops-contact-settings-plugins-ux-drift-report.md) — no open design Blocker/Major after remediation; two Minor limitations recorded, final runtime verification pending.
+- [Gói 4 scoped drift report (2026-11-30)](2026-11-30-admin-ops-contact-settings-plugins-ux-drift-report.md) — no open design Blocker/Major after remediation; two Minor limitations recorded; final runtime verification completed (Chrome 19/19), Verified after PR #642 (`cf952dc4`). Tier 2 not run; SMTP/plugin schema acceptance limits are recorded in the verification report.

@@ -9,8 +9,8 @@ Từ ngày **20/11/2026**, OpenDash áp dụng quy trình **EGM (Elephant soạn
 1. **Nạp ngữ cảnh dự án (`Elephant`):** Đọc skill [`.agents/skills/opendash-elephant/SKILL.md`](../.agents/skills/opendash-elephant/SKILL.md) cùng các tài liệu nền tảng trong `product/`, `architecture/` và `contracts/`.
 2. **Khám phá & Soạn thảo Spec (`/egm-brainstorm` → `/egm-draft`):** Soạn đặc tả thiết kế kỹ thuật (gồm kiến trúc + `## Detailed Implementation Plan`) tại [`docs/designs/<feature>.md`](designs/README.md) và đăng ký vào [`docs/designs/SITEMAP.md`](designs/SITEMAP.md).
 3. **Review Độc lập bằng Goldfish (`/egm-review` / `/egm-review-loop` + `/egm-resolve`):** Các subagent Goldfish trong ngữ cảnh mới kiểm tra spec đối chiếu với code thật trong `cms/` và các hợp đồng trong `contracts/` trước khi chủ dự án duyệt.
-4. **Triển khai & Kiểm chứng (`Implement & Verify`):** Viết code theo `## Detailed Implementation Plan`, chạy `check-standards.py`, `check-plans.py`, `cargo test` và lưu bằng chứng vào [`docs/verification/`](verification/README.md).
-5. **Kiểm tra Độ lệch Định kỳ (`/egm-drift-report`):** Đối chiếu tài liệu trong `docs/` với codebase thật trong `cms/`.
+4. **Triển khai & Kiểm chứng (`Implement & Verify`):** Theo [quy trình 7 bước hiện hành](designs/README.md): giữa các Slice chỉ chạy Tầng 0; gom build/test Tầng 1 và drift-check ở cuối tính năng, trước khi Owner chốt merge. Sau sửa lỗi hoặc sync `main`, kiểm chứng lại phần bị ảnh hưởng; lưu SHA, kết quả và giới hạn vào [`docs/verification/`](verification/README.md). Tầng 2 chạy theo đợt; `--group all --release` chỉ chạy Rust tests, Admin/E2E được ghi riêng theo phạm vi nghiệm thu.
+5. **Kiểm tra Độ lệch (`/egm-drift-report`):** Đối chiếu tài liệu với code thật ngay cuối Bước 5 trên feature worktree; rà tổng hợp trước đợt release. Các bước tóm tắt ở đây không thay thế hai cổng Owner duyệt thiết kế và chốt merge trong quy trình 7 bước.
 
 ## Nguồn Quyết định và Thứ tự Ưu tiên
 

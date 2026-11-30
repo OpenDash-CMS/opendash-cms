@@ -173,7 +173,7 @@
 ### Verification Plan
 
 - **Tầng 0 (giữa `S01`–`S03`):** `python3 cms/scripts/run-tests.py --check && npm --prefix cms/admin run typecheck`
-- **Tầng 1 (1 lần sau `S04`):**
+- **Tầng 1 (một đợt sau `S04`):**
   ```bash
   python3 cms/scripts/check-standards.py && python3 cms/scripts/check-standards.py --self-test
   python3 cms/scripts/check-plans.py && python3 cms/scripts/check-plans.py --self-test
