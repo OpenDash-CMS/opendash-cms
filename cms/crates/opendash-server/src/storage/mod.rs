@@ -97,3 +97,5 @@ pub mod contact_export;
 
 #[cfg(test)]
 pub mod storage_layout_test_support;
+
+pub mod storage_layout_audit;

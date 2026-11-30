@@ -159,11 +159,11 @@ pub async fn find_many_details_for_ids(
     let mut assets = Vec::new();
     for chunk in unique.chunks(VARIANT_SQL_CHUNK) {
         let mut qb: QueryBuilder<Sqlite> = QueryBuilder::new(
-            "SELECT id, COALESCE(content_sha256, id) AS content_sha256, kind, filename, title, alt_text, metadata_version, mime_type,
+            "SELECT *, id, COALESCE(content_sha256, id) AS content_sha256, kind, filename, title, alt_text, metadata_version, mime_type,
                     extension, byte_size, width, height, thumb_width, thumb_height, duration_ms,
                     video_codec, audio_codec, lifecycle_state, generation, version,
                     variants_ready_version, created_at, COALESCE(updated_at, created_at) AS updated_at
-             , original_relative_path, thumbnail_relative_path FROM runtime_media_assets
+              FROM media_assets
              WHERE lifecycle_state = 'active' AND id IN (",
         );
         let mut separated = qb.separated(", ");
@@ -256,11 +256,11 @@ pub async fn list_images_for_regenerate(
     force: bool,
 ) -> ApiResult<Vec<MediaAsset>> {
     let mut qb: QueryBuilder<Sqlite> = QueryBuilder::new(
-        "SELECT id, COALESCE(content_sha256, id) AS content_sha256, kind, filename, title, alt_text, metadata_version, mime_type,
+        "SELECT *, id, COALESCE(content_sha256, id) AS content_sha256, kind, filename, title, alt_text, metadata_version, mime_type,
                 extension, byte_size, width, height, thumb_width, thumb_height, duration_ms,
                 video_codec, audio_codec, lifecycle_state, generation, version,
                 variants_ready_version, created_at, COALESCE(updated_at, created_at) AS updated_at
-         , original_relative_path, thumbnail_relative_path FROM runtime_media_assets
+          FROM media_assets
          WHERE kind = 'image' AND lifecycle_state = 'active'",
     );
     if !force {

@@ -143,7 +143,15 @@ impl PluginManager {
                 }
             };
         }
-        {
+        let calendar = crate::storage::storage_layout::is_calendar(&self.db_pool)
+            .await
+            .map_err(|e| e.1.to_string())?;
+        let _package_guard = if calendar {
+            Some(crate::package_fs::gate().read().await)
+        } else {
+            None
+        };
+        if !calendar {
             let guard = self.active_theme_cache.read().await;
             if let Some(ref cached) = *guard {
                 return Ok(cached.clone());
@@ -176,6 +184,15 @@ impl PluginManager {
                             .await
                             .map_err(|e| e.1.to_string())?
                             .ok_or("Current theme descriptor missing")?;
+                            if crate::storage::package_installations::verify_current_files(
+                                &descriptor,
+                                &self.themes_root,
+                            )
+                            .is_err()
+                            {
+                                *self.active_theme_cache.write().await = None;
+                                return Ok(None);
+                            }
                             let dir = self
                                 .themes_root
                                 .join(descriptor.folder_slug.ok_or("Theme folder missing")?);

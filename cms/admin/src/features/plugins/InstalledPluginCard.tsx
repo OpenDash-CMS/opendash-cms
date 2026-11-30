@@ -26,6 +26,7 @@ export const InstalledPluginCard: React.FC<{
     </div>
     {plugin.description && <p className="mt-2.5 break-words text-sm text-zinc-600">{plugin.description}</p>}
     <div className="mt-3 rounded-lg border border-zinc-100 bg-zinc-50 p-3">
+      {(plugin.availability === 'missing' || plugin.availability === 'invalid') && <p role="status" className="mt-2 text-sm text-amber-700">{plugin.availability === 'missing' ? __('Package files are missing.') : __('Package files changed. Upload a validated ZIP to update them.')}</p>}
       <h5 className="text-[11px] font-semibold uppercase tracking-wider text-zinc-500">{__("Manifest permissions")}</h5>
       {grants.length === 0 ? <p className="mt-1 text-xs text-zinc-500">{__("No SQLite or HTTP permissions required.")}</p>
         : <ul className="mt-1.5 space-y-1 text-xs text-zinc-700">{grants.map((grant, index) => <li key={index} className="break-all">{grant}</li>)}</ul>}

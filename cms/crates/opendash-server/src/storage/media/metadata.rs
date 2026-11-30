@@ -32,7 +32,7 @@ pub async fn search(
     let mut tx = db.begin().await?;
     let total: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM media_assets WHERE lifecycle_state = 'active' AND (? IS NULL OR kind = ?) AND (? = '' OR instr(lower(filename || ' ' || title || ' ' || alt_text), lower(?)) > 0)").bind(kind).bind(kind).bind(q).bind(q).fetch_one(&mut *tx).await?;
     let mut query: QueryBuilder<Sqlite> = QueryBuilder::new(
-        "SELECT id, COALESCE(content_sha256, id) AS content_sha256, kind, filename, title, alt_text, metadata_version, mime_type, extension, byte_size, width, height, thumb_width, thumb_height, duration_ms, video_codec, audio_codec, lifecycle_state, generation, version, variants_ready_version, created_at, COALESCE(updated_at, created_at) AS updated_at , original_relative_path, thumbnail_relative_path FROM runtime_media_assets WHERE lifecycle_state = 'active'",
+        "SELECT *, id, COALESCE(content_sha256, id) AS content_sha256, kind, filename, title, alt_text, metadata_version, mime_type, extension, byte_size, width, height, thumb_width, thumb_height, duration_ms, video_codec, audio_codec, lifecycle_state, generation, version, variants_ready_version, created_at, COALESCE(updated_at, created_at) AS updated_at  FROM media_assets WHERE lifecycle_state = 'active'",
     );
     if let Some(kind) = kind {
         query.push(" AND kind = ").push_bind(kind);

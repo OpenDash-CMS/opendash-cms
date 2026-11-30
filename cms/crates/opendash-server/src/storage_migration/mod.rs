@@ -1,4 +1,6 @@
 //! Offline layout conversion; all SQL is delegated to storage::storage_layout.
+mod capacity;
+use capacity::require_capacity;
 mod conversion;
 mod files;
 mod planning;
@@ -52,6 +54,10 @@ pub struct PackageMove {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct MigrationPlan {
+    #[serde(default)]
+    pub retired_files: Vec<String>,
+    #[serde(default)]
+    pub embedded_paths: Vec<LegacyPathAudit>,
     pub version: u32,
     pub run_id: String,
     pub source_root: PathBuf,
@@ -148,3 +154,10 @@ pub fn write_aliases(paths: &SitePaths, plan: &MigrationPlan) -> ApiResult<()> {
 
 #[cfg(test)]
 mod tests;
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct LegacyPathAudit {
+    pub location: String,
+    pub url: String,
+}

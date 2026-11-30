@@ -23375,3 +23375,12 @@ msgstr ""
 #: cms/admin/src/features/shared/settingsDraft.ts
 msgid "Provider default (resolved by the server when saved)"
 msgstr ""
+
+msgid "Installing a ZIP does not activate it automatically."
+msgstr ""
+
+msgid "Package files are missing."
+msgstr ""
+
+msgid "Package files changed. Upload a validated ZIP to update them."
+msgstr ""

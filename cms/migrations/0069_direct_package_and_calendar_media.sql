@@ -56,5 +56,3 @@ CREATE VIEW runtime_plugin_revisions AS
  json_object('source','folder','folder_slug',p.folder_slug) AS provenance_json
  FROM installed_packages p WHERE kind='plugin' AND availability!='removed'
  AND (SELECT format FROM site_storage_layout WHERE id=1)=2;
-
-CREATE VIEW runtime_media_assets AS SELECT * FROM media_assets;

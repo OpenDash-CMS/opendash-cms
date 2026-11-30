@@ -180,6 +180,12 @@ pub(crate) fn is_valid_theme_stylesheet_href(raw_val: &str) -> bool {
         return false;
     }
     let decoded = decode_html_entities_for_url(raw_val);
+    if opendash_core::package_storage::valid_current_theme_asset_url(&decoded) {
+        return decoded
+            .split('?')
+            .next()
+            .is_some_and(|p| p.ends_with(".css"));
+    }
     if decoded.chars().any(|c| c.is_whitespace() || c.is_control())
         || decoded.contains(['?', '#', '\\'])
     {

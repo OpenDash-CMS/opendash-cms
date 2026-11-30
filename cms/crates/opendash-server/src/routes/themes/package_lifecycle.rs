@@ -200,7 +200,10 @@ pub async fn update_plugin(
     let old = packages::find(&db, "plugin", &id)
         .await?
         .ok_or_else(|| ApiError::not_found("Plugin not installed"))?;
-    let before: serde_json::Value = serde_json::from_str(&old.manifest_json)?;
+    let before = serde_json::to_value(
+        opendash_core::plugin::PluginManifest::from_json_str(&old.manifest_json)
+            .map_err(ApiError::bad_request)?,
+    )?;
     let after = serde_json::to_value(&pkg.manifest)?;
     if before.get("permissions") != after.get("permissions") {
         return Err(ApiError::conflict(

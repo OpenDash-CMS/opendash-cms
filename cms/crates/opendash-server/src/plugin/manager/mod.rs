@@ -14,3 +14,6 @@ pub use runtime_exec::*;
 pub use staged_commit::*;
 pub use subscriptions::*;
 pub use types_cache::*;
+
+#[cfg(test)]
+mod current_storage_tests;

@@ -118,7 +118,7 @@ impl PackageJournal {
         let held = self.dir().join("old");
         if self.operation != "unregister" {
             if target.exists() && !held.exists() {
-                if self.expected_generation == 0 {
+                if self.operation == "install" {
                     return Err(ApiError::conflict(
                         "Destination package folder already exists",
                     ));
@@ -191,7 +191,7 @@ pub fn prepare(
     };
     fs::create_dir_all(root).map_err(io_error)?;
     journal.validate()?;
-    if expected == 0 && root.join(slug).exists() {
+    if operation == "install" && root.join(slug).exists() {
         return Err(ApiError::conflict(
             "Unregistered destination already exists",
         ));

@@ -15,7 +15,7 @@ pub async fn is_calendar(db: &SqlitePool) -> ApiResult<bool> {
 }
 pub async fn location(conn: &mut SqliteConnection, id: &str) -> ApiResult<Option<MediaLocation>> {
     let row: Option<(Option<String>, Option<String>)> = sqlx::query_as(
-        "SELECT original_relative_path,thumbnail_relative_path FROM runtime_media_assets WHERE id=?",
+        "SELECT original_relative_path,thumbnail_relative_path FROM media_assets WHERE id=?",
     )
     .bind(id)
     .fetch_optional(conn)
@@ -259,7 +259,7 @@ pub async fn open_legacy_recovery(path: &std::path::Path) -> ApiResult<SqlitePoo
             .fetch_one(&pool)
             .await?;
     if schema < 69 {
-        sqlx::raw_sql("CREATE TEMP VIEW runtime_media_assets AS SELECT *,NULL AS original_relative_path,NULL AS thumbnail_relative_path FROM media_assets; CREATE TEMP VIEW runtime_theme_revisions AS SELECT * FROM theme_revisions; CREATE TEMP VIEW runtime_plugin_revisions AS SELECT * FROM plugin_revisions; CREATE TEMP VIEW runtime_theme_selection AS SELECT *,NULL AS theme_id FROM theme_active_selection;").execute(&pool).await?;
+        sqlx::raw_sql("CREATE TEMP VIEW runtime_theme_revisions AS SELECT * FROM theme_revisions; CREATE TEMP VIEW runtime_plugin_revisions AS SELECT * FROM plugin_revisions; CREATE TEMP VIEW runtime_theme_selection AS SELECT *,NULL AS theme_id FROM theme_active_selection;").execute(&pool).await?;
     }
     Ok(pool)
 }

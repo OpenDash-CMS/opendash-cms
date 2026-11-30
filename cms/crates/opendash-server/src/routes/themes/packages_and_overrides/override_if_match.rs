@@ -412,9 +412,10 @@ pub async fn theme_asset(
     Extension(themes_root): Extension<ThemeStoreRoot>,
     Path((revision_digest, rel_path)): Path<(String, String)>,
 ) -> Response {
-    if crate::storage::storage_layout::is_calendar(&db)
-        .await
-        .unwrap_or(false)
+    if !revision_digest.starts_with("dev-")
+        && crate::storage::storage_layout::is_calendar(&db)
+            .await
+            .unwrap_or(false)
     {
         return match super::super::package_assets::legacy_asset(
             &db,

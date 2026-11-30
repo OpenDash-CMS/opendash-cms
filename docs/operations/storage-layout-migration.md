@@ -67,4 +67,10 @@ Verify the recovered root before using the matching old binary. Replacing only t
 
 Downloadable backups use strict version-1 or version-2 manifests with the same bounded encrypted transport. Version 2 records direct folders and calendar originals/thumbnails; regenerable variants may be rebuilt. Supported old archives are converted inside an isolated restore root before READY and remain in recovery Safe Mode. A missing required payload is an error, not a reason to drop data.
 
-Offline inventory is bounded to 10,000 media assets / 100,000 files, and journals retain the existing 8 MiB JSON read limit. Regular encrypted archives retain the existing count/size/schema caps. Check reported limits and disk space before proceeding; a larger library needs a separately designed streaming-plan extension rather than bypassing limits.
+Offline inventory is bounded to 10,000 media assets / 100,000 files, and journals retain the existing 8 MiB JSON read limit. Regular encrypted archives retain the existing count/size/schema caps. The CLI checks destination free space before backup/copy (including a 64 MiB reserve), and rejects journals larger than 8 MiB before publishing them. Check reported limits and disk space before proceeding; a larger library needs a separately designed streaming-plan extension rather than bypassing limits.
+
+## Embedded paths and unknown files
+
+The plan audits database text and selected theme text files for legacy local paths. Existing ID-based `/media/<id>/...` URLs stay unchanged. Recorded old theme digests, including folder runtime digests, remain guarded byte-checked aliases. Unsupported theme digests and direct `/uploads/...` paths are reported with the exact URL and source location and block conversion. Correct those references on the legacy site, then create a fresh plan and prepared backup. The converter does not rewrite opaque HTML/JSON/SQL strings automatically.
+
+Finalization distinguishes DB-owned legacy files from merely inventoried files. Unknown files under old revision, shard or variant trees remain untouched and block cleanup until explicitly reconciled. A file added or changed while a run is interrupted blocks resume/rollback unless it is a temporary copy durably owned by that run.

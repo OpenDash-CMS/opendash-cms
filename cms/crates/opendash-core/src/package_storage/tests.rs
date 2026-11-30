@@ -44,6 +44,8 @@ fn derivative_paths_are_siblings_and_keep_the_asset_base() {
 #[test]
 fn package_identity_never_becomes_a_nested_path() {
     assert_eq!(package_slug("vendor/contact-form"), "vendor-contact-form");
+    assert!(valid_package_slug("legacy_plugin"));
+    assert!(!valid_package_slug("con"));
     assert!(!valid_package_slug("revisions"));
     assert!(!valid_package_slug("CON"));
     assert!(!valid_package_slug("../plugin"));
@@ -55,4 +57,26 @@ fn package_identity_never_becomes_a_nested_path() {
         decode_id_key(&id_key("vendor-contact-form")).unwrap(),
         "vendor-contact-form"
     );
+}
+
+#[test]
+fn current_asset_urls_accept_only_encoded_package_identity_safe_paths_and_exact_digest() {
+    let key = id_key("sample-theme");
+    let digest = "a".repeat(64);
+    assert!(valid_current_theme_asset_url(&format!(
+        "/theme/package/{key}/assets/style.css?v={digest}"
+    )));
+    for path in [
+        "../theme.json",
+        "assets/../../private",
+        "assets/x.css?extra=1",
+        "assets/x.css#fragment",
+    ] {
+        assert!(!valid_current_theme_asset_url(&format!(
+            "/theme/package/{key}/{path}?v={digest}"
+        )));
+    }
+    assert!(!valid_current_theme_asset_url(&format!(
+        "/theme/package/{key}/assets/x.css?v={digest}&other=1"
+    )));
 }

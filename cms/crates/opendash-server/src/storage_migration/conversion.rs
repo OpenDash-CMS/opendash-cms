@@ -66,6 +66,11 @@ pub async fn migrate(
         return Err(ApiError::conflict("Run was rolled back; create a new plan"));
     }
     if run.phase == "copying" {
+        let copy_bytes = all_copies(plan).try_fold(0u64, |sum, c| {
+            sum.checked_add(c.size)
+                .ok_or_else(|| io_error("Migration size overflow"))
+        })?;
+        require_capacity(paths.site_root(), copy_bytes)?;
         assert_source_files(paths, &run)?;
         let source = db::open_read_only(paths.db_path()).await?;
         let unchanged = db::snapshot_digest(&source).await? == plan.source_db_digest;
@@ -178,14 +183,7 @@ pub async fn finalize(paths: &SitePaths, run: &mut MigrationRun) -> ApiResult<()
     verify(paths, run).await?;
     let targets: std::collections::BTreeSet<_> =
         all_copies(&run.plan).map(|c| c.target.as_str()).collect();
-    for f in &run.plan.source_files {
-        if f.key.starts_with("uploads/media/") && !all_copies(&run.plan).any(|c| c.source == f.key)
-        {
-            return Err(ApiError::conflict(
-                "Unknown legacy media file must be reconciled before cleanup",
-            ));
-        }
-    }
+    require_owned_cleanup(&run.plan)?;
     for f in &run.plan.source_files {
         let retired = f.key.starts_with("themes/revisions/")
             || f.key.starts_with("plugins/revisions/")
@@ -324,6 +322,9 @@ pub async fn convert_restored_root(paths: &SitePaths) -> ApiResult<()> {
     let calendar = db::is_calendar(&pool).await?;
     pool.close().await;
     if calendar {
+        let pool = db::open_legacy_recovery(paths.db_path()).await?;
+        db::detach_restored_run(&pool).await?;
+        pool.close().await;
         return Ok(());
     }
     let plan = plan(paths, &BTreeMap::new()).await?;
@@ -348,6 +349,7 @@ pub async fn convert_restored_root(paths: &SitePaths) -> ApiResult<()> {
     db::finish_layout(&pool, &plan.run_id).await?;
     db::detach_restored_run(&pool).await?;
     pool.close().await;
+    require_owned_cleanup(&plan)?;
     for f in &plan.source_files {
         if f.key.starts_with("themes/revisions/")
             || f.key.starts_with("plugins/revisions/")
@@ -379,14 +381,45 @@ fn assert_source_files(paths: &SitePaths, run: &MigrationRun) -> ApiResult<()> {
         .iter()
         .map(|f| f.key.as_str())
         .collect();
+    let owned_temps: std::collections::BTreeSet<_> = all_copies(&run.plan)
+        .filter(|c| run.copied.contains(&c.target))
+        .map(|c| {
+            copy_temp_path(Path::new(&c.target), &c.sha256)
+                .map(|p| p.to_string_lossy().replace('\\', "/"))
+        })
+        .collect::<ApiResult<_>>()?;
     let files: Vec<_> = scan_site(paths)?
         .into_iter()
-        .filter(|f| originals.contains(f.key.as_str()) || !run.copied.contains(&f.key))
+        .filter(|f| {
+            originals.contains(f.key.as_str())
+                || (!run.copied.contains(&f.key) && !owned_temps.contains(&f.key))
+        })
         .collect();
     if digest_json(&files)? != digest_json(&run.plan.source_files)? {
         return Err(ApiError::conflict(
             "Source files changed during interrupted migration",
         ));
+    }
+    Ok(())
+}
+
+fn require_owned_cleanup(plan: &MigrationPlan) -> ApiResult<()> {
+    for f in &plan.source_files {
+        if [
+            "themes/revisions/",
+            "plugins/revisions/",
+            "uploads/media/",
+            "uploads/variants/",
+        ]
+        .iter()
+        .any(|p| f.key.starts_with(p))
+            && !plan.retired_files.contains(&f.key)
+        {
+            return Err(ApiError::conflict(format!(
+                "Unknown legacy file requires explicit reconciliation before cleanup: {}",
+                f.key
+            )));
+        }
     }
     Ok(())
 }

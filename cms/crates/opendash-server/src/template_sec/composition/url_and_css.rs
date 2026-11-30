@@ -40,7 +40,8 @@ pub fn validate_safe_scoped_block_css(css: &str, is_preview: bool) -> Result<(),
             .unwrap_or(raw_inner)
             .trim();
         let allowed_theme =
-            inner.starts_with("/theme/") && !inner.contains("..") && !inner.contains('?');
+            (inner.starts_with("/theme/") && !inner.contains("..") && !inner.contains('?'))
+                || opendash_core::package_storage::valid_current_theme_asset_url(inner);
         let allowed_media = (inner.starts_with("/media/")
             || (is_preview && inner.starts_with("/api/admin/media/")))
             && opendash_core::media::valid_media_render_url(inner, is_preview);

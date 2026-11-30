@@ -24,7 +24,22 @@ pub async fn recover_orphaned_import_runs(
                             .bind(&entry.media_id)
                             .fetch_one(db)
                             .await?;
-                    if refs == 0 && entry.media_id.len() >= 2 {
+                    if refs == 0 && entry.location.is_some() {
+                        let location = entry.location.as_ref().unwrap();
+                        opendash_core::package_storage::MediaLocation::new(
+                            location.original_relative_path.clone(),
+                            location.thumbnail_relative_path.clone(),
+                        )
+                        .map_err(ApiError::internal)?;
+                        let mut paths = vec![location.original_relative_path.clone()];
+                        paths.extend(location.thumbnail_relative_path.clone());
+                        paths.extend(entry.variants.iter().map(|v| v.relative_path.clone()));
+                        for path in paths {
+                            opendash_core::package_storage::validate_calendar_path(&path)
+                                .map_err(ApiError::internal)?;
+                            let _ = tokio::fs::remove_file(uploads_root.join(path)).await;
+                        }
+                    } else if refs == 0 && entry.media_id.len() >= 2 {
                         let dir = uploads_root.join("media").join(&entry.media_id[..2]);
                         let _ = tokio::fs::remove_file(
                             dir.join(format!("{}.{}", entry.media_id, entry.extension)),

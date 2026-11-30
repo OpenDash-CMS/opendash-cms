@@ -5,7 +5,11 @@ use serde::{Deserialize, Serialize};
 mod tests;
 
 pub fn valid_package_slug(slug: &str) -> bool {
-    crate::id::valid_kebab_segment_with_limit(slug, 64)
+    !slug.is_empty()
+        && slug.len() <= 64
+        && slug
+            .bytes()
+            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || matches!(b, b'-' | b'_'))
         && !matches!(slug, "revisions" | "archives")
         && crate::backup::validate_safe_relative_key(slug).is_ok()
 }
@@ -153,4 +157,24 @@ impl MediaLocation {
             self.thumbnail_relative_path.clone(),
         )
     }
+}
+
+/// Exact local package URL emitted by the renderer, including its immutable digest.
+pub fn valid_current_theme_asset_url(url: &str) -> bool {
+    let Some(rest) = url.strip_prefix("/theme/package/") else {
+        return false;
+    };
+    let Some((key, path)) = rest.split_once('/') else {
+        return false;
+    };
+    let Some((path, query)) = path.split_once('?') else {
+        return false;
+    };
+    let Some(digest) = query.strip_prefix("v=") else {
+        return false;
+    };
+    decode_id_key(key).is_ok()
+        && crate::theme::valid_theme_asset_path(path)
+        && crate::backup::validate_safe_relative_key(path).is_ok()
+        && crate::backup::is_valid_sha256_hex(digest)
 }

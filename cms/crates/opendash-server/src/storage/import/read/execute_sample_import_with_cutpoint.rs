@@ -110,7 +110,11 @@ pub async fn execute_sample_import_with_cutpoint(
     // Phase 2: files_verified
     let mut media_entries = Vec::new();
     let mut media_id_by_object = HashMap::<String, String>::new();
-    let rev_dir = themes_root.join("revisions").join(&rev.revision_digest);
+    let rev_dir = crate::storage::theme::resolve_revision_source(
+        themes_root,
+        &rev.revision_digest,
+        &rev.provenance_json,
+    );
 
     for item in &plan.items {
         if item.resource_kind == SampleGroup::Media && item.action == PlanAction::Create {

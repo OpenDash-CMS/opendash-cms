@@ -1,5 +1,4 @@
 use super::*;
-
 pub async fn install_plugin_revision(
     db_pool: &SqlitePool,
     plugins_root: &Path,
@@ -44,28 +43,13 @@ pub async fn install_plugin_revision_with_l10n(
             blocks: blocks.to_vec(),
             l10n_files: l10n_files.clone(),
         };
-        let result: crate::error::ApiResult<i64> = async {
-            let old = crate::storage::package_installations::find(db_pool, "plugin", &manifest.id)
-                .await?;
-            let slug = old
-                .as_ref()
-                .and_then(|p| p.folder_slug.clone())
-                .unwrap_or_else(|| opendash_core::package_storage::package_slug(&manifest.id));
-            let files = crate::storage::package_installations::plugin_files(&pkg)?;
-            let draft =
-                crate::storage::package_installations::plugin_draft(&pkg, &slug, "zip", &files)?;
-            let p = crate::storage::package_installations::publish(
-                db_pool,
-                plugins_root,
-                &draft,
-                &files,
-                old.map(|p| p.install_generation),
-            )
-            .await?;
-            Ok(p.install_generation)
-        }
-        .await;
-        return result.map_err(|e| PluginStorageError::Internal(e.1.into_owned()));
+        return crate::storage::package_installations::install_current_plugin(
+            db_pool,
+            plugins_root,
+            &pkg,
+        )
+        .await
+        .map_err(|e| PluginStorageError::Internal(e.1.into_owned()));
     }
     let _package_guard = crate::storage::plugin::plugin_package_guard().lock().await;
     let blocks_json = canonical_blocks_json(&manifest.id, blocks)?;
@@ -369,6 +353,7 @@ pub async fn set_plugin_enabled_cas(
     enabled: bool,
     expected_cas_version: Option<i64>,
 ) -> Result<i64, PluginStorageError> {
+    let _package_guard = crate::package_fs::gate().write().await;
     let mut tx = db_pool
         .begin()
         .await

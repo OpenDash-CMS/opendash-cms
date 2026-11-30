@@ -56,6 +56,88 @@ def assert_layout(root, plan):
         assert not (root / path).exists(), path
 
 
+def package_zip(kind, version='1.0.0', changed=False):
+    directory = Path(__file__).resolve().parents[1] / 'examples' / ("themes/theme-js-starter" if kind == 'theme' else "plugins/plugin-js-example")
+    out = io.BytesIO()
+    manifest = 'theme.json' if kind == 'theme' else 'manifest.json'
+    with zipfile.ZipFile(out, 'w', compression=zipfile.ZIP_STORED) as archive:
+        for path in sorted(directory.rglob('*')):
+            if not path.is_file() or path.name.startswith('.'):
+                continue
+            name = path.relative_to(directory).as_posix()
+            data = path.read_bytes()
+            if name == manifest:
+                value = json.loads(data)
+                value['version'] = version
+                data = json.dumps(value).encode()
+            if changed and name == 'assets/style.css':
+                data += b'\n/* updated storage fixture */\n'
+            archive.writestr(name, data)
+    return out.getvalue()
+
+
+def package_lifecycle_checks(ctx, base, csrf, root):
+    def request(method, path, expected=200, data=None, match=None, binary=False):
+        headers = {'Origin': base, 'X-CSRF-Token': csrf}
+        if match is not None:
+            headers['If-Match'] = match
+        if data is not None:
+            headers['Content-Type'] = 'application/zip' if binary else 'application/json'
+        response = ctx.request.fetch(base + path, method=method, headers=headers, data=data)
+        assert response.status == expected, (method, path, response.status, response.text())
+        return response
+    def themes():
+        return request('GET', '/api/admin/themes').json()
+    def theme(theme_id):
+        return next(p for p in themes()['items'] if p['package_id'] == theme_id)
+    def activate(theme_id):
+        version = themes()['active']['selection_version']
+        request('PUT', '/api/admin/themes/active', data=json.dumps({'theme_id': theme_id}), match=f'"theme-selection-{version}"')
+    request('POST', '/api/admin/themes', expected=201, data=package_zip('theme'), binary=True)
+    activate('theme-js-starter')
+    assert request('GET', '/p/theme/hello').status == 200
+    original = theme('theme-js-starter')
+    old_url = '/theme/package/' + original['id_key'] + '/assets/style.css?v=' + original['content_digest']
+    request('GET', old_url)
+    target = '/api/admin/themes/package/' + original['id_key']
+    request('PUT', target, data=package_zip('theme', '1.1.0', True), match=f'"pkg-{original["install_generation"]}"', binary=True)
+    request('PUT', target, expected=412, data=package_zip('theme', '1.1.0', True), match=f'"pkg-{original["install_generation"]}"', binary=True)
+    request('GET', old_url, expected=410)
+    current = theme('theme-js-starter')
+    folder = root / 'themes' / current['folder_slug']
+    held = root / 'held-theme'
+    folder.rename(held)
+    try:
+        assert themes()['active']['theme_id'] == 'theme-js-starter'
+        assert theme('theme-js-starter')['availability'] == 'missing'
+        response = ctx.request.get(base + '/p/theme/hello')
+        assert response.status in (404, 503), response.text()
+        request('GET', '/')
+    finally:
+        held.rename(folder)
+    activate('opendash-starter')
+    version = themes()['active']['selection_version']
+    request('DELETE', target + '?selection_version=' + str(version), match=f'"pkg-{current["install_generation"]}"')
+    assert not folder.exists()
+    request('POST', '/api/admin/themes', expected=201, data=package_zip('theme', '1.1.0'), binary=True)
+    assert theme('theme-js-starter')['install_generation'] > current['install_generation']
+    plugins = request('GET', '/api/admin/plugins').json()
+    plugin = next(p for p in plugins if p['id'] == 'plugin-js-example')
+    request('DELETE', '/api/admin/plugins/plugin-js-example', expected=409, match=f'"{plugin["cas_version"]}"')
+    request('POST', '/api/admin/plugins/plugin-js-example/disable')
+    plugin = next(p for p in request('GET', '/api/admin/plugins').json() if p['id'] == 'plugin-js-example')
+    request('DELETE', '/api/admin/plugins/plugin-js-example', match=f'"{plugin["cas_version"]}"')
+    with sqlite3.connect(root / 'database/opendash.sqlite') as db:
+        assert db.execute("SELECT value_json FROM plugin_kv WHERE key='customer-state'").fetchone()[0] == '{"retained":true}'
+    assert (root / 'database/secrets/plugins/plugin-js-example/retained.json').read_bytes() == b'retained encrypted secret fixture'
+    request('POST', '/api/admin/plugins', expected=201, data=package_zip('plugin'), binary=True)
+    plugin = next(p for p in request('GET', '/api/admin/plugins').json() if p['id'] == 'plugin-js-example')
+    assert not plugin['enabled']
+    request('PUT', '/api/admin/plugins/plugin-js-example/package', data=package_zip('plugin', '1.1.0'), match=f'"pkg-{plugin["install_generation"]}"', binary=True)
+    request('POST', '/api/admin/plugins/plugin-js-example/enable')
+    request('GET', '/p/plugin-js-example/status')
+
+
 def browser_checks(binary, root, artifacts, plan):
     from playwright.sync_api import sync_playwright, expect
     proc, base = launch_server(binary, root)
@@ -64,7 +146,6 @@ def browser_checks(binary, root, artifacts, plan):
         with sync_playwright() as pw:
             browser = pw.chromium.launch(channel='chrome', headless=True)
             ctx = browser.new_context(viewport={'width': 1440, 'height': 1000})
-            api_json(ctx, 'POST', base, '/auth/setup', {'username': 'admin', 'password': 'Storage-Migration-Test-123!'}, expected=201)
             csrf = admin_login(ctx, base, 'admin', 'Storage-Migration-Test-123!', cms_locale='en')
             themes = api_json(ctx, 'GET', base, '/api/admin/themes')
             assert themes['storage_format'] == 2
@@ -88,6 +169,7 @@ def browser_checks(binary, root, artifacts, plan):
                 path, thumb = db.execute('SELECT original_relative_path,thumbnail_relative_path FROM media_assets WHERE id=?', (item['id'],)).fetchone()
                 assert len(Path(path).parts) == 3 and thumb.endswith('-thumbnail.png')
                 assert Path(path).parent == Path(thumb).parent
+            package_lifecycle_checks(ctx, base, csrf, root)
             page = ctx.new_page()
             page.on('pageerror', lambda e: errors.append(str(e)))
             page.goto(base + '/admin/#/themes')

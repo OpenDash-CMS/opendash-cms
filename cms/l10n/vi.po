@@ -23391,3 +23391,12 @@ msgstr "Chọn một gợi ý hoặc nhập mã BCP47 khác."
 #: cms/admin/src/features/shared/settingsDraft.ts
 msgid "Provider default (resolved by the server when saved)"
 msgstr "Mặc định của nhà cung cấp (server xác định khi lưu)"
+
+msgid "Installing a ZIP does not activate it automatically."
+msgstr "Cài ZIP không tự động kích hoạt theme."
+
+msgid "Package files are missing."
+msgstr "Thiếu tệp của gói."
+
+msgid "Package files changed. Upload a validated ZIP to update them."
+msgstr "Tệp của gói đã thay đổi. Hãy tải lên ZIP hợp lệ để cập nhật."

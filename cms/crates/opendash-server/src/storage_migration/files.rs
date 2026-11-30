@@ -76,7 +76,11 @@ pub fn copy_verified(source: &Path, target: &Path, expected: &str, size: u64) ->
         .parent()
         .ok_or_else(|| io_error("Missing destination parent"))?;
     crate::secrets::ensure_private_directory_tree(parent)?;
-    let temp = parent.join(format!(".copy-{}", crate::auth::generate_random_token()));
+    let temp = copy_temp_path(target, expected)?;
+    crate::secrets::ensure_no_reparse_or_symlink(&temp)?;
+    if temp.exists() {
+        fs::remove_file(&temp).map_err(io_error)?;
+    }
     let result: ApiResult<()> = (|| {
         let mut src = File::open(source).map_err(io_error)?;
         let mut dst = crate::secrets::create_private_file(&temp)?;
@@ -145,4 +149,19 @@ pub fn ensure_external_destination(paths: &SitePaths, target: &Path) -> ApiResul
         return Err(ApiError::bad_request("Destination is the source site"));
     }
     Ok(())
+}
+
+pub fn copy_temp_path(target: &Path, expected: &str) -> ApiResult<PathBuf> {
+    use sha2::{Digest, Sha256};
+    let parent = target
+        .parent()
+        .ok_or_else(|| io_error("Missing copy parent"))?;
+    let identity = format!(
+        "{}:{expected}",
+        target
+            .file_name()
+            .ok_or_else(|| io_error("Missing copy filename"))?
+            .to_string_lossy()
+    );
+    Ok(parent.join(format!(".copy-{:x}", Sha256::digest(identity.as_bytes()))))
 }

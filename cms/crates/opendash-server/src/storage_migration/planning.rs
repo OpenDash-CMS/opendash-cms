@@ -19,12 +19,14 @@ pub async fn plan(
     }
     let mut out = MigrationPlan {
         version: 1,
+        embedded_paths: crate::storage::storage_layout_audit::legacy_url_inventory(&conn).await?,
         run_id: crate::auth::generate_random_token(),
         source_root: paths.site_root().into(),
         source_db: paths.db_path().into(),
         source_schema: inventory.schema,
         source_db_digest: db::snapshot_digest(&conn).await?,
         source_files: scan_site(paths)?,
+        retired_files: vec![],
         packages: vec![],
         media: vec![],
         selected_theme: None,
@@ -33,6 +35,8 @@ pub async fn plan(
         conflicts: vec![],
         created_at: jiff::Timestamp::now().to_string(),
     };
+    out.retired_files =
+        crate::storage::storage_layout_audit::legacy_owned_paths(&conn, &out.source_files).await?;
     if inventory.pending_jobs > 0 {
         out.conflicts.push(
             "recovery_required: create raw safety backup and run storage prepare, then re-plan"
@@ -105,6 +109,21 @@ pub async fn plan(
         }
         out.aliases
             .insert(chosen.revision_digest.clone(), id.clone());
+        if chosen.revision_digest.starts_with("folder-") {
+            out.aliases.insert(
+                format!("folder-{slug}-{}", &draft.content_digest[..12]),
+                id.clone(),
+            );
+        }
+        for (name, bytes) in &files {
+            if let Ok(text) = std::str::from_utf8(bytes) {
+                crate::storage::storage_layout_audit::audit_text(
+                    &format!("{source}/{name}"),
+                    text,
+                    &mut out.embedded_paths,
+                )?;
+            }
+        }
         add_package(
             paths,
             &mut out,
@@ -134,12 +153,23 @@ pub async fn plan(
             })
             .ok_or_else(|| ApiError::conflict(format!("Missing plugin source: {}", plugin.id)))?;
         let dir = paths.site_root().join(&source);
-        let pkg = crate::plugin::PluginPackage::from_dir(&dir, &wasmi::Engine::default())
-            .map_err(ApiError::conflict)?;
+        if let Some(digest) = plugin
+            .revision_digest
+            .as_deref()
+            .filter(|d| opendash_core::backup::is_valid_sha256_hex(d))
+        {
+            crate::storage::plugin::verify_plugin_revision_durability(&paths.plugins_dir(), digest)
+                .map_err(ApiError::conflict)?;
+        }
+        let files = package_fs::read_files(&dir)?;
+        let pkg = crate::plugin::PluginPackage::from_stored_files(
+            files.clone(),
+            &wasmi::Engine::default(),
+        )
+        .map_err(ApiError::conflict)?;
         if pkg.manifest.id != plugin.id {
             return Err(ApiError::conflict("Plugin identity mismatch"));
         }
-        let files = package_fs::read_files(&dir)?;
         let draft = packages::plugin_draft(&pkg, &slug, "folder", &files)?;
         add_package(
             paths,
@@ -311,6 +341,23 @@ pub async fn plan(
             location: loc,
             copies,
         });
+    }
+    for embedded in &out.embedded_paths {
+        let path = embedded
+            .url
+            .split(['?', '#'])
+            .next()
+            .unwrap_or(&embedded.url);
+        if let Some(theme) = path.strip_prefix("/theme/") {
+            let digest = theme.split('/').next().unwrap_or("");
+            if digest == "package" || out.aliases.contains_key(digest) {
+                continue;
+            }
+        }
+        out.conflicts.push(format!(
+            "Embedded legacy path requires explicit content mapping before migration: {} at {}",
+            embedded.url, embedded.location
+        ));
     }
     Ok(out)
 }

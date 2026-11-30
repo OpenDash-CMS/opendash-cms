@@ -8,6 +8,7 @@ pub async fn activate_revision(
     revision_id: &str,
     expected_version: Option<i64>,
 ) -> ApiResult<RevisionActivationOutcome> {
+    let _package_guard = crate::package_fs::gate().read().await;
     let Some(version) = expected_version else {
         return Ok(RevisionActivationOutcome::MissingExpectedVersion);
     };
@@ -214,16 +215,23 @@ pub async fn activate_revision(
 }
 
 impl ActiveTheme {
+    pub fn asset_url(&self, asset: &str) -> String {
+        if self.revision_id.starts_with("current:") {
+            format!(
+                "/theme/package/{}/{}?v={}",
+                opendash_core::package_storage::id_key(&self.manifest.theme_id),
+                asset,
+                self.revision_digest
+            )
+        } else {
+            format!("/theme/{}/{}", self.revision_digest, asset)
+        }
+    }
     pub fn asset_url_map(&self) -> BTreeMap<String, String> {
         self.manifest
             .assets
             .iter()
-            .map(|asset| {
-                (
-                    asset.clone(),
-                    format!("/theme/{}/{}", self.revision_digest, asset),
-                )
-            })
+            .map(|asset| (asset.clone(), self.asset_url(asset)))
             .collect()
     }
 
@@ -438,7 +446,9 @@ pub(in crate::storage) async fn load_active_theme_in_conn(
     conn: &mut sqlx::SqliteConnection,
     themes_root: &Path,
 ) -> ApiResult<Option<ActiveTheme>> {
-    let _files = crate::package_fs::gate().read().await;
+    let _files = crate::package_fs::gate().try_read().map_err(|_| {
+        ApiError::service_unavailable("Package update in progress; retry this read")
+    })?;
     let Some(CapturedTheme {
         manifest,
         revision,

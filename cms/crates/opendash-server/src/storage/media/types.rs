@@ -44,6 +44,8 @@ impl MediaAsset {
     #[cfg(test)]
     pub fn test_image_stub(id: String, filename: String) -> Self {
         Self {
+            original_relative_path: None,
+            thumbnail_relative_path: None,
             content_sha256: id.clone(),
             id,
             kind: "image".into(),

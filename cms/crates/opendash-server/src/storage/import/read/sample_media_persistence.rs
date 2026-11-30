@@ -17,6 +17,7 @@ pub(super) async fn stage_and_dedup_sample_media(
     .fetch_optional(db)
     .await?;
 
+    let mut location = None;
     let (actual_id, already_existed, queued_variants) = if let Some((eid, _eext)) = existing_by_sha
     {
         (eid, true, Vec::new())
@@ -47,6 +48,15 @@ pub(super) async fn stage_and_dedup_sample_media(
         let allocated = chosen.ok_or_else(|| {
             ApiError::internal("Không cấp phát được mã media duy nhất cho sample.")
         })?;
+        let mut tx = db.begin_with("BEGIN IMMEDIATE").await?;
+        location = crate::storage::storage_layout::allocate_media_location(
+            &mut tx,
+            uploads_root,
+            safe_rel,
+            "image",
+            decoded.extension,
+        )
+        .await?;
         let (already, qv) = write_staged_and_promote(
             uploads_root,
             run_id,
@@ -55,8 +65,10 @@ pub(super) async fn stage_and_dedup_sample_media(
             &decoded.original,
             &decoded.thumbnail,
             &decoded.variants,
+            location.clone(),
         )
         .await?;
+        tx.commit().await?;
         (allocated, already, qv)
     };
 
@@ -67,6 +79,7 @@ pub(super) async fn stage_and_dedup_sample_media(
         .to_string();
     let asset = decoded.metadata(filename);
     Ok(StagedMediaEntry {
+        location,
         object_key: object_key.to_string(),
         media_id: actual_id,
         extension: asset.extension,
@@ -116,6 +129,12 @@ pub(super) async fn persist_imported_media_entries_in_tx(
         .execute(&mut *conn)
         .await?;
 
+        if let Some(location) = &m.location {
+            let current = crate::storage::storage_layout::location(conn, &m.media_id).await?;
+            if current.is_none() {
+                crate::storage::storage_layout::set_location(conn, &m.media_id, location).await?;
+            }
+        }
         if !m.already_existed {
             for v in &m.variants {
                 sqlx::query(
@@ -161,4 +180,52 @@ pub(super) async fn persist_imported_media_entries_in_tx(
         });
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod calendar_tests {
+    use super::*;
+    #[tokio::test]
+    async fn sample_media_uses_calendar_paths_and_orphan_recovery_removes_only_its_files() {
+        let root = std::env::temp_dir().join(format!(
+            "od-calendar-sample-{}",
+            crate::auth::generate_random_token()
+        ));
+        std::fs::create_dir_all(&root).unwrap();
+        let pool = crate::storage::init_db(&root.join("site.sqlite"))
+            .await
+            .unwrap();
+        crate::storage::storage_layout::initialize_new_layout(&pool)
+            .await
+            .unwrap();
+        let mut png = std::io::Cursor::new(Vec::new());
+        image::DynamicImage::new_rgb8(8, 4)
+            .write_to(&mut png, image::ImageFormat::Png)
+            .unwrap();
+        let decoded = crate::media::decode_image(png.into_inner(), "image/png").unwrap();
+        let uploads = root.join("uploads");
+        let entry = stage_and_dedup_sample_media(
+            &pool,
+            &uploads,
+            "sample-test",
+            "photo",
+            "sample/Phòng khách.png",
+            decoded,
+        )
+        .await
+        .unwrap();
+        let loc = entry.location.as_ref().unwrap();
+        assert!(uploads.join(&loc.original_relative_path).is_file());
+        assert!(!uploads.join("media").exists());
+        for v in &entry.variants {
+            assert!(uploads.join(&v.relative_path).is_file());
+        }
+        sqlx::query("INSERT INTO import_runs(run_id,theme_id,sample_key,revision_id,plan_digest,state,media_manifest_json)VALUES('sample-test','demo','sample','current:demo:1','aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa','files_verified',?)").bind(serde_json::to_string(&vec![entry.clone()]).unwrap()).execute(&pool).await.unwrap();
+        crate::storage::import::recover_orphaned_import_runs(&pool, &uploads)
+            .await
+            .unwrap();
+        assert!(!uploads.join(&loc.original_relative_path).exists());
+        pool.close().await;
+        std::fs::remove_dir_all(root).unwrap();
+    }
 }

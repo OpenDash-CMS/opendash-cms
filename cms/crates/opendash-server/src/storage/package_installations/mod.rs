@@ -71,7 +71,7 @@ pub async fn save_in_tx(
             .fetch_optional(&mut *conn)
             .await?;
     let current = previous.as_ref().map_or(0, |p| p.install_generation);
-    if expected.is_some_and(|e| e != current) {
+    if expected.unwrap_or(0) != current {
         return Err(ApiError::precondition_failed("Package generation changed"));
     }
     let next = current

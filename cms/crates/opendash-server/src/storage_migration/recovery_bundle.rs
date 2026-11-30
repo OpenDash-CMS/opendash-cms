@@ -28,6 +28,14 @@ pub async fn backup(
             ));
         }
     }
+    let payload_size = files.iter().try_fold(
+        std::fs::metadata(paths.db_path()).map_err(io_error)?.len(),
+        |sum, f| {
+            sum.checked_add(f.size)
+                .ok_or_else(|| io_error("Backup size overflow"))
+        },
+    )?;
+    require_capacity(destination, payload_size.saturating_mul(2))?;
     crate::secrets::ensure_private_directory_tree(destination)?;
     let data_dir = destination.join("db");
     crate::secrets::ensure_private_directory_tree(&data_dir)?;

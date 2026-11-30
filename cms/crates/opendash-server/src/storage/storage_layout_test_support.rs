@@ -34,6 +34,14 @@ pub async fn legacy_site(root: &Path) -> ApiResult<String> {
         .run(&db)
         .await
         .map_err(|e| crate::error::ApiError::internal(e.to_string()))?;
+    let password = crate::auth::hash_password("Storage-Migration-Test-123!").unwrap();
+    sqlx::query("INSERT INTO users(username,password_hash,role)VALUES('admin',?,'admin')")
+        .bind(password)
+        .execute(&db)
+        .await?;
+    sqlx::query("UPDATE bootstrap SET initialized=1 WHERE id=1")
+        .execute(&db)
+        .await?;
     let files = crate::builtin_themes::builtin_starter_theme_files();
     let (digest, hashes) = super::theme::compute_canonical_file_map_digest(&files);
     let manifest = String::from_utf8(files["theme.json"].clone()).unwrap();
@@ -62,9 +70,14 @@ pub async fn legacy_site(root: &Path) -> ApiResult<String> {
             "plugin.js".to_string(),
             include_bytes!("../../../../examples/plugins/plugin-js-example/plugin.js").to_vec(),
         ),
-        ("blocks.json".to_string(), b"{}".to_vec()),
     ]);
-    let (plugin_digest, _) = super::theme::compute_canonical_file_map_digest(&plugin_files);
+    let plugin_digest = super::plugin::compute_plugin_revision_digest_with_l10n(
+        manifest,
+        &plugin_files["plugin.js"],
+        None,
+        None,
+        None,
+    );
     let plugin_dir = root.join("plugins/revisions").join(&plugin_digest);
     std::fs::create_dir_all(&plugin_dir).unwrap();
     for (n, b) in &plugin_files {
@@ -97,6 +110,9 @@ pub async fn legacy_site(root: &Path) -> ApiResult<String> {
         let path = crate::media::MediaStore::variant_relative_path(&id, 1, v.spec, v.format)?;
         sqlx::query("INSERT INTO media_variants(media_id,version,spec,format,width,height,byte_size,relative_path,sha256)VALUES(?,1,?,?,?,?,?,?,?)").bind(&id).bind(v.spec.as_str()).bind(v.format.as_str()).bind(v.width as i64).bind(v.height as i64).bind(v.bytes.len()as i64).bind(path).bind(&v.sha256).execute(&db).await?;
     }
+    sqlx::query("INSERT INTO content_entries(id,content_type_key,locale,translation_group_id,slug,title,values_json,publication_status)VALUES(901,'post',(SELECT code FROM site_locales WHERE is_default=1),'migration-draft','private-draft','Bản nháp giữ nguyên','{\"body\":\"<p>Private draft</p>\"}','draft')").execute(&db).await?;
+    sqlx::query("INSERT INTO entry_revisions(entry_id,content_type_key,revision_number,content_hash,source,title,slug,values_json,entry_version)VALUES(901,'post',1,?,'create','Bản nháp giữ nguyên','private-draft','{\"body\":\"<p>Private draft</p>\"}',1)").bind("a".repeat(64)).execute(&db).await?;
+    sqlx::query("INSERT INTO theme_option_values(theme_id,owner_kind,owner_id,option_key,value_json)VALUES('opendash-starter','theme','opendash-starter','retained-brand','\"Custom brand\"')").execute(&db).await?;
     let secret = root.join("database/secrets/plugins/plugin-js-example/retained.json");
     std::fs::create_dir_all(secret.parent().unwrap()).unwrap();
     std::fs::write(secret, b"retained encrypted secret fixture").unwrap();
@@ -135,4 +151,14 @@ pub async fn history_count(db: &sqlx::SqlitePool) -> ApiResult<i64> {
     )
     .fetch_one(db)
     .await?)
+}
+
+pub async fn retained_content(db: &sqlx::SqlitePool) -> ApiResult<(String, String, String, i64)> {
+    Ok(sqlx::query_as("SELECT e.title,e.publication_status,v.value_json,(SELECT count(*) FROM entry_revisions WHERE entry_id=901) FROM content_entries e JOIN theme_option_values v ON v.option_key='retained-brand' WHERE e.id=901").fetch_one(db).await?)
+}
+
+pub async fn schema_object_count(db: &sqlx::SqlitePool) -> ApiResult<i64> {
+    Ok(sqlx::query_scalar("SELECT count(*) FROM sqlite_schema")
+        .fetch_one(db)
+        .await?)
 }

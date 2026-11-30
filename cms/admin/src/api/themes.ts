@@ -78,7 +78,7 @@ export async function getThemes(): Promise<ThemesSummary> {
     revision_id: `current:${p.package_id}:${p.install_generation}`, theme_id: p.package_id,
     version: p.version, display_version: p.version, revision_digest: p.content_digest ?? '',
     source_format: 'v1', source_kind: 'folder', install_generation: p.install_generation, availability: p.availability,
-    load_error: p.availability !== 'ready' ? { code: p.error_code ?? 'files_missing', message: p.availability } : null,
+    load_error: p.availability !== 'ready' ? { code: p.error_code ?? 'files_missing', message: p.availability === 'missing' ? __('Package files are missing.') : __('Package files changed. Upload a validated ZIP to update them.') } : null,
   }));
   const selected = revisions.find(p => p.theme_id === data.active.theme_id);
   return { version: data.active.selection_version, revisions, selection: {

@@ -56,3 +56,21 @@ fn reinstall_after_tombstone_rolls_back_even_without_an_old_tree() {
     assert!(!root.join("demo").exists());
     std::fs::remove_dir_all(root).unwrap();
 }
+
+#[test]
+fn tombstone_reinstall_does_not_own_a_preserved_folder() {
+    let root = std::env::temp_dir().join(format!(
+        "od-unowned-{}",
+        crate::auth::generate_random_token()
+    ));
+    std::fs::create_dir_all(root.join("demo")).unwrap();
+    std::fs::write(root.join("demo/owner.txt"), b"preserved").unwrap();
+    let files = BTreeMap::from([("manifest.json".into(), b"replacement".to_vec())]);
+    let attempt = prepare(&root, "plugin", "demo", "demo", 9, "install", Some(&files));
+    assert!(attempt.is_err());
+    assert_eq!(
+        std::fs::read(root.join("demo/owner.txt")).unwrap(),
+        b"preserved"
+    );
+    std::fs::remove_dir_all(root).unwrap();
+}

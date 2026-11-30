@@ -12,6 +12,11 @@ pub async fn publish(
 ) -> ApiResult<InstalledPackage> {
     let _guard = crate::package_fs::gate().write().await;
     let old = find(db, &draft.kind, &draft.package_id).await?;
+    if old.as_ref().is_some_and(|p| {
+        p.availability != "removed" && p.folder_slug.as_deref() != Some(&draft.folder_slug)
+    }) {
+        return Err(ApiError::conflict("Package folder identity changed"));
+    }
     let generation = old.as_ref().map_or(0, |p| p.install_generation);
     if expected.is_some_and(|v| v != generation) {
         return Err(ApiError::precondition_failed("Package generation changed"));
@@ -232,9 +237,6 @@ pub fn plugin_files(pkg: &crate::plugin::PluginPackage) -> ApiResult<BTreeMap<St
     }
     files.insert("manifest.json".into(), serde_json::to_vec(&manifest)?);
     files.insert(pkg.manifest.entrypoint.clone(), pkg.wasm_bytes.clone());
-    if let Some(ext) = &pkg.admin_extensions {
-        files.insert("admin-extensions.json".into(), serde_json::to_vec(ext)?);
-    }
     let blocks: BTreeMap<_, _> = pkg
         .blocks
         .iter()
@@ -253,7 +255,16 @@ pub fn plugin_files(pkg: &crate::plugin::PluginPackage) -> ApiResult<BTreeMap<St
             )
         })
         .collect();
-    files.insert("blocks.json".into(), serde_json::to_vec(&blocks)?);
+    for (slug, block) in &blocks {
+        files.insert(
+            format!("blocks/{slug}/block.json"),
+            serde_json::to_vec(&block.schema)?,
+        );
+        files.insert(
+            format!("blocks/{slug}/render.html"),
+            block.template.as_bytes().to_vec(),
+        );
+    }
     files.extend(pkg.l10n_files.clone());
     Ok(files)
 }
@@ -279,8 +290,25 @@ pub fn plugin_draft(
         source_origin: origin.into(),
         manifest_json,
         file_digests_json: serde_json::to_string(&hashes)?,
-        blocks_json: String::from_utf8(plugin_files(pkg)?["blocks.json"].clone())
-            .map_err(|_| ApiError::bad_request("Invalid block metadata"))?,
+        blocks_json: serde_json::to_string(
+            &pkg.blocks
+                .iter()
+                .map(|(schema, template)| {
+                    (
+                        schema
+                            .id
+                            .rsplit('/')
+                            .next()
+                            .unwrap_or(&schema.id)
+                            .to_owned(),
+                        crate::storage::plugin::StoredBlock {
+                            schema: schema.clone(),
+                            template: template.clone(),
+                        },
+                    )
+                })
+                .collect::<BTreeMap<_, _>>(),
+        )?,
         content_digest: digest,
     })
 }
@@ -373,5 +401,46 @@ pub async fn delete(
         eprintln!("Package deletion cleanup pending: {}", e.1);
     }
     crate::cache::SiteCacheEpoch::global().bump();
+    Ok(())
+}
+
+pub async fn install_current_plugin(
+    db: &SqlitePool,
+    root: &Path,
+    pkg: &crate::plugin::PluginPackage,
+) -> ApiResult<i64> {
+    let old = find(db, "plugin", &pkg.manifest.id).await?;
+    let slug = old
+        .as_ref()
+        .and_then(|p| p.folder_slug.clone())
+        .unwrap_or_else(|| opendash_core::package_storage::package_slug(&pkg.manifest.id));
+    let files = plugin_files(pkg)?;
+    let draft = plugin_draft(pkg, &slug, "zip", &files)?;
+    Ok(
+        publish(db, root, &draft, &files, old.map(|p| p.install_generation))
+            .await?
+            .install_generation,
+    )
+}
+
+/// Caller holds the package read gate when using the result for execution.
+pub fn verify_current_files(p: &InstalledPackage, root: &Path) -> ApiResult<()> {
+    if p.availability != "ready" {
+        return Err(ApiError::conflict("Package unavailable"));
+    }
+    let slug = p
+        .folder_slug
+        .as_deref()
+        .ok_or_else(|| ApiError::conflict("Package folder missing"))?;
+    if !opendash_core::package_storage::valid_package_slug(slug) {
+        return Err(ApiError::conflict("Invalid package folder"));
+    }
+    let hashes: BTreeMap<String, String> = serde_json::from_str(&p.file_digests_json)?;
+    for (path, hash) in hashes {
+        opendash_core::backup::validate_safe_relative_key(&path).map_err(ApiError::conflict)?;
+        if crate::package_fs::hash_file(&root.join(slug).join(path))? != hash {
+            return Err(ApiError::conflict("Package integrity changed"));
+        }
+    }
     Ok(())
 }
