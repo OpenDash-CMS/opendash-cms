@@ -1,5 +1,6 @@
 use axum::{
     Extension, Json,
+    body::Bytes,
     extract::{Path, State, rejection::JsonRejection},
     http::{HeaderMap, StatusCode},
     response::{IntoResponse, Response},
@@ -170,14 +171,33 @@ pub async fn put_smtp_settings(
     }
 }
 
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct TestRecipient {
+    test_recipient: Option<String>,
+}
+
 pub async fn test_smtp_settings(
     crate::operations::AdmittedMutation(_lease): crate::operations::AdmittedMutation,
     State(db): State<SqlitePool>,
     Extension(smtp_service): Extension<SmtpService>,
     headers: HeaderMap,
+    bytes: Bytes,
 ) -> ApiResult<Response> {
     require_admin_with_csrf(&headers, &db).await?;
-    smtp_service.send_test_email().await?;
+    let recipient = if bytes.is_empty() {
+        None
+    } else {
+        serde_json::from_slice::<TestRecipient>(&bytes)
+            .map_err(|_| ApiError::bad_request("Invalid SMTP test request."))?
+            .test_recipient
+    };
+    if let Some(r) = recipient.as_deref() {
+        validate_mailbox(r, "test_recipient")?;
+    }
+    smtp_service
+        .send_test_email_to(recipient.as_deref())
+        .await?;
     Ok((
         no_store_headers(None),
         Json(serde_json::json!({ "ok": true })),

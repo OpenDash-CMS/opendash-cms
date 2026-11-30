@@ -42,6 +42,8 @@ fn default_active_status() -> String {
 
 #[derive(Debug, Deserialize)]
 pub struct SubmissionListQuery {
+    pub q: Option<String>,
+    pub triage_status: Option<String>,
     pub form_id: Option<i64>,
     pub limit: Option<i64>,
     pub offset: Option<i64>,
@@ -139,8 +141,21 @@ pub async fn admin_list_submissions(
             "limit phải trong 1..=100 và offset >= 0.",
         ));
     }
-    let list = store::list_submissions(&db, query.form_id, limit, offset).await?;
-    Ok((no_store_headers(None), Json(list)).into_response())
+    let (list, total) = crate::storage::contact_triage::list(
+        &db,
+        query.form_id,
+        query.q.as_deref(),
+        query.triage_status.as_deref(),
+        limit,
+        offset,
+    )
+    .await?;
+    let mut response_headers = no_store_headers(None);
+    response_headers.insert(
+        "X-Total-Count",
+        crate::routes::contact_triage::count_header(total)?,
+    );
+    Ok((response_headers, Json(list)).into_response())
 }
 
 pub async fn admin_get_submission(

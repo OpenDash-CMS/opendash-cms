@@ -71,6 +71,7 @@ pub struct ContactSubmissionSummary {
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ContactSubmissionDetail {
+    pub triage_status: String,
     pub id: i64,
     pub form_id: i64,
     pub form_version: i64,
@@ -84,6 +85,7 @@ pub struct ContactSubmissionDetail {
 
 #[derive(Debug, sqlx::FromRow)]
 struct ContactSubmissionRow {
+    triage_status: String,
     id: i64,
     form_id: i64,
     form_version: i64,
@@ -102,6 +104,7 @@ impl TryFrom<ContactSubmissionRow> for ContactSubmissionDetail {
         let values: BTreeMap<String, serde_json::Value> = serde_json::from_str(&row.values_json)
             .map_err(|e| ApiError::internal(format!("Dữ liệu submission lỗi: {e}")))?;
         Ok(Self {
+            triage_status: row.triage_status,
             id: row.id,
             form_id: row.form_id,
             form_version: row.form_version,
@@ -339,7 +342,7 @@ pub async fn list_submissions(
 
 pub async fn get_submission(db: &SqlitePool, id: i64) -> ApiResult<ContactSubmissionDetail> {
     let row: Option<ContactSubmissionRow> = sqlx::query_as(
-        "SELECT id, form_id, form_version, schema_snapshot_json, values_json,
+        "SELECT triage_status, id, form_id, form_version, schema_snapshot_json, values_json,
                 reply_to_email, notification_state, created_at
            FROM contact_submissions
           WHERE id = ?1",

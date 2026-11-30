@@ -367,6 +367,10 @@ impl SmtpService {
     }
 
     pub async fn send_test_email(&self) -> ApiResult<()> {
+        self.send_test_email_to(None).await
+    }
+
+    pub async fn send_test_email_to(&self, recipient: Option<&str>) -> ApiResult<()> {
         if self.recovery.is_safe_mode() {
             return Err(ApiError::service_unavailable(
                 "Hệ thống đang ở safe mode sau khi khôi phục; SMTP đang bị tắt.",
@@ -375,7 +379,10 @@ impl SmtpService {
         let settings = smtp_store::get_smtp_settings(&self.db).await?;
         let host = validate_smtp_host(&settings.host)?;
         let from = validate_mailbox(&settings.from_address, "from_address")?;
-        let to = validate_mailbox(&settings.recipient_address, "recipient_address")?;
+        let to = validate_mailbox(
+            recipient.unwrap_or(&settings.recipient_address),
+            "recipient_address",
+        )?;
         let password = match settings.secret_ref.as_deref() {
             Some(r) => Some(self.secrets.read_smtp_secret(r)?),
             None => None,

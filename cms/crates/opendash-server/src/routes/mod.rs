@@ -40,3 +40,5 @@ pub fn merged_extension_routers() -> axum::Router<crate::app::AppState> {
             axum::routing::get(dashboard::dashboard_widgets_get),
         )
 }
+
+pub mod contact_triage;

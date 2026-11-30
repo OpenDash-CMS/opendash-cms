@@ -1,0 +1,56 @@
+//! Regression: filtered triage must preserve exact counts and reject partial bulk deletion.
+use crate::storage::{auth_users_query, contact_triage as inbox};
+
+#[tokio::test]
+async fn triage_filters_bulk_and_user_literal_search() {
+    let db = sqlx::sqlite::SqlitePoolOptions::new()
+        .max_connections(1)
+        .connect("sqlite::memory:")
+        .await
+        .unwrap();
+    crate::storage::MIGRATOR.run(&db).await.unwrap();
+    sqlx::query("INSERT INTO contact_forms (id,slug,title,status,schema_json,version) VALUES (1,'contact','Contact','active','{}',1)").execute(&db).await.unwrap();
+    for (id, val) in [(1, "=SUM(1,2)"), (2, "other")] {
+        sqlx::query("INSERT INTO contact_submissions (id,form_id,form_version,schema_snapshot_json,values_json,notification_state) VALUES (?,1,1,'{}',?,'pending')").bind(id).bind(serde_json::json!({"message":val}).to_string()).execute(&db).await.unwrap();
+    }
+    let (rows, total) = inbox::list(&db, None, Some("SUM"), Some("unread"), 20, 0)
+        .await
+        .unwrap();
+    assert_eq!(total, 1);
+    assert_eq!(rows[0].id, 1);
+    assert_eq!(rows[0].form_name, "Contact");
+    assert_eq!(
+        inbox::bulk(&db, &[1], "read").await.unwrap().updated_count,
+        1
+    );
+    assert_eq!(
+        inbox::list(&db, None, None, Some("unread"), 20, 0)
+            .await
+            .unwrap()
+            .1,
+        1
+    );
+    assert!(inbox::bulk(&db, &[1, 1], "delete").await.is_err());
+    assert!(inbox::bulk(&db, &[1, 999], "delete").await.is_err());
+    assert_eq!(
+        inbox::list(&db, None, None, None, 20, 0).await.unwrap().1,
+        2
+    );
+    sqlx::query("INSERT INTO users(username,password_hash,role) VALUES ('a_percent','x','editor'),('another','x','admin')").execute(&db).await.unwrap();
+    let page = auth_users_query::list(&db, Some("_"), None, 50, 0)
+        .await
+        .unwrap();
+    assert_eq!(page.total, 1);
+    assert_eq!(page.items[0].username, "a_percent");
+    assert!(!page.items[0].created_at.is_empty());
+    assert!(
+        inbox::list(&db, None, None, Some("invalid"), 20, 0)
+            .await
+            .is_err()
+    );
+    assert!(
+        auth_users_query::list(&db, None, Some("invalid"), 50, 0)
+            .await
+            .is_err()
+    );
+}

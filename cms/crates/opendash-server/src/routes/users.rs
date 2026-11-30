@@ -26,6 +26,8 @@ pub fn max_users_json_bytes() -> usize {
 
 #[derive(Default, Deserialize)]
 pub struct UserPagination {
+    q: Option<String>,
+    role: Option<String>,
     limit: Option<i64>,
     offset: Option<i64>,
 }
@@ -116,7 +118,14 @@ pub async fn user_list(
     if !(1..=100).contains(&limit) || offset < 0 {
         return Err(ApiError::bad_request("Phân trang không hợp lệ."));
     }
-    let page = users::list_users(&db, limit, offset).await?;
+    let page = crate::storage::auth_users_query::list(
+        &db,
+        pagination.q.as_deref(),
+        pagination.role.as_deref(),
+        limit,
+        offset,
+    )
+    .await?;
     Ok(([(header::CACHE_CONTROL, "no-store")], Json(page)).into_response())
 }
 
