@@ -21,7 +21,7 @@ export function PermalinkDraftPreview({ draft, types, taxonomies, onApiError }: 
   const examples: Array<{key:string;label:string;path:string|null}> = [{ key: 'post', label: __("Post URLs"), path: draft.post_structure.replaceAll('%postname%', 'sample-post').replaceAll('%post_id%', '123').replaceAll('%category%', 'news') }];
   for (const type of types) {
     const key = type.descriptor.key;
-    const base=previewContentTypeBase(key,type.owner.kind,draft.content_type_bases);
+    const base=previewContentTypeBase(key,type.owner.kind,draft.content_type_bases,type.provider_rewrite_base);
     examples.push({key:`cpt-${key}`,label:type.descriptor.label,path:base===null?null:`/${base}/sample-entry`});
   }
   for (const taxonomy of taxonomies) {

@@ -10,6 +10,7 @@ export const InstalledPluginCard: React.FC<{
 }> = ({ plugin, dev, settingsOpen, selected, busy, canDelete, onEnable, onDisable, onSettings, onWorkspace, onLogs, onDelete }) => {
   useI18n();
   const grants = permissionDetails(plugin);
+  const installed = Number.isSafeInteger(plugin.cas_version) && (plugin.cas_version ?? 0) > 0;
   return <article className="min-w-0 rounded-xl border border-zinc-200 bg-white p-4" data-plugin-id={plugin.id}>
     <div className="flex flex-wrap items-start justify-between gap-3">
       <div className="min-w-0 flex-1">
@@ -37,7 +38,7 @@ export const InstalledPluginCard: React.FC<{
       <AdminButton variant={selected ? 'primary' : 'secondary'} size="sm" disabled={busy || !plugin.enabled} onClick={onWorkspace}
         aria-pressed={selected}>{selected ? __("Selected workspace") : __("Open workspace")}</AdminButton>
       <AdminButton variant="secondary" size="sm" disabled={busy} onClick={onLogs} data-testid={`plugin-logs-btn-${plugin.id}`}>{__("Logs")}</AdminButton>
-      {!plugin.enabled && !dev && <AdminButton variant="secondary" size="sm" disabled={busy || !canDelete} onClick={onDelete}
+      {installed && !plugin.enabled && !dev && <AdminButton variant="secondary" size="sm" disabled={busy || !canDelete} onClick={onDelete}
         data-testid={`plugin-delete-btn-${plugin.id}`}>{__("Uninstall")}</AdminButton>}
     </div>
   </article>;
