@@ -33,7 +33,7 @@ export function initReader(root, signal, announce) {
     });
   }
   root.querySelectorAll('[data-ods-copy-link]').forEach(button => {
-    const canonical = document.querySelector('link[rel="canonical"]')?.href;
+    const canonical = document.querySelector('link[rel="canonical"]')?.href || root.querySelector('[data-ods-permalink]')?.href;
     if (!canonical) return;
     const url = new URL(canonical);
     if (url.origin !== location.origin || url.search || /\/(api|admin)\//.test(url.pathname)) return;

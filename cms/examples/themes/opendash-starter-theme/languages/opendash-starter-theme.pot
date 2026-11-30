@@ -1,7 +1,12 @@
 msgid ""
 msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
-"Language: vi\n"
+
+msgid "A question, an idea or a useful story — let us know."
+msgstr ""
+
+msgid "A space to think, build and share."
+msgstr ""
 
 msgid "About this site"
 msgstr ""
@@ -12,19 +17,52 @@ msgstr ""
 msgid "Back home"
 msgstr ""
 
+msgid "Breadcrumb"
+msgstr ""
+
 msgid "Change color mode"
 msgstr ""
 
 msgid "Content types"
 msgstr ""
 
+msgid "Copy link"
+msgstr ""
+
 msgid "Discover"
+msgstr ""
+
+msgid "Editorial team"
 msgstr ""
 
 msgid "Enter keywords to search published content."
 msgstr ""
 
+msgid "Explore the collection"
+msgstr ""
+
+msgid "Explore topic"
+msgstr ""
+
+msgid "Featured story"
+msgstr ""
+
+msgid "Find a topic"
+msgstr ""
+
+msgid "Follow your curiosity, one topic at a time."
+msgstr ""
+
 msgid "Footer navigation"
+msgstr ""
+
+msgid "Have something to share?"
+msgstr ""
+
+msgid "Home"
+msgstr ""
+
+msgid "Latest stories"
 msgstr ""
 
 msgid "Menu"
@@ -42,16 +80,34 @@ msgstr ""
 msgid "No matching results."
 msgstr ""
 
+msgid "No matching topics."
+msgstr ""
+
+msgid "On this page"
+msgstr ""
+
 msgid "Page not found"
 msgstr ""
 
 msgid "Pagination"
 msgstr ""
 
+msgid "Permalink"
+msgstr ""
+
+msgid "Popular tags"
+msgstr ""
+
 msgid "Previous"
 msgstr ""
 
 msgid "Primary navigation"
+msgstr ""
+
+msgid "Read story"
+msgstr ""
+
+msgid "Related stories"
 msgstr ""
 
 msgid "Results"
@@ -69,7 +125,13 @@ msgstr ""
 msgid "Skip to content"
 msgstr ""
 
+msgid "Stories"
+msgstr ""
+
 msgid "This page is unavailable. Try searching or return home."
+msgstr ""
+
+msgid "Type a topic name"
 msgstr ""
 
 msgid "min read"

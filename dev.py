@@ -297,7 +297,8 @@ class DevRunner:
         import json
         meta = self.site_root / "seed-meta.json"
         database = self.site_root / "database" / "opendash.sqlite"
-        if self.site_root.is_symlink() or any(p.is_symlink() for p in self.site_root.parents):
+        if (self.site_root.is_symlink() or any(p.is_symlink() for p in self.site_root.parents)
+                or any((self.site_root / part).is_symlink() for part in ["seed-meta.json", "database", "database/opendash.sqlite", "themes", "plugins", "uploads"])):
             raise RuntimeError("Không dùng site demo qua symlink.")
         if self.site_root.exists():
             try:
@@ -335,7 +336,11 @@ class DevRunner:
         exe = self.root / "cms" / "target" / "debug" / ("opendash.exe" if sys.platform == "win32" else "opendash")
         if not exe.is_file():
             raise RuntimeError(f"Không tìm thấy binary vừa build: {exe}")
-        process = self.spawn([str(exe)], self.root, env)
+        args = [str(exe)]
+        if self.seed_demo:
+            env["OPENDASH_PUBLIC_ORIGIN"] = f"http://127.0.0.1:{self.port}"
+            args += ["--dev-theme", str(self.root / "cms/examples/themes/opendash-starter-theme")]
+        process = self.spawn(args, self.root, env)
         with self.lock:
             self.server = process
             self.active = process

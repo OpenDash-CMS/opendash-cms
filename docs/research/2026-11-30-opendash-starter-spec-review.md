@@ -26,3 +26,7 @@
 ## Approval boundary
 
 At the time of this initial review the document was **Proposed**. The Owner subsequently approved the direction and requested demo retirement plus a live-main audit; the spec now records that approval and a separate addendum review. The review confirms the bounded proposal's consistency with the current code; it does not approve the proposed identity, scope differences from Stitch or the demo launcher cutover on the Owner's behalf.
+
+## Implementation-baseline correction (2026-11-30)
+
+Native validation on `origin/main@a8b1119b` exposed a gap in initial G1: runtime keyword support does not mean the strict composition validator accepts those arguments. The implemented spec now uses literal context-only part calls and typed inline loop fragments, without enabling loader mode or changing core C-SEC. Directory documentation is consolidated in README because root ASSETS/DESIGN files are outside V1; ZIP packaging excludes README using the supported fixture helper. These are explicit implementation adjustments, not claims that the original proposal matched the validator. See the final verification and scoped drift report.

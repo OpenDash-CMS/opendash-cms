@@ -3,6 +3,12 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Language: vi\n"
 
+msgid "A question, an idea or a useful story — let us know."
+msgstr "Một câu hỏi, ý tưởng hay câu chuyện hữu ích — hãy chia sẻ cùng chúng tôi."
+
+msgid "A space to think, build and share."
+msgstr "Một không gian để nghĩ, làm và chia sẻ."
+
 msgid "About this site"
 msgstr "Giới thiệu"
 
@@ -12,20 +18,53 @@ msgstr "Tất cả"
 msgid "Back home"
 msgstr "Về trang chủ"
 
+msgid "Breadcrumb"
+msgstr "Đường dẫn"
+
 msgid "Change color mode"
 msgstr "Đổi giao diện"
 
 msgid "Content types"
 msgstr "Loại nội dung"
 
+msgid "Copy link"
+msgstr "Sao chép liên kết"
+
 msgid "Discover"
 msgstr "Khám phá"
+
+msgid "Editorial team"
+msgstr "Nhóm biên tập"
 
 msgid "Enter keywords to search published content."
 msgstr "Nhập từ khóa để tìm nội dung đã xuất bản."
 
+msgid "Explore the collection"
+msgstr "KHÔNG GIAN TRI THỨC"
+
+msgid "Explore topic"
+msgstr "Khám phá chủ đề"
+
+msgid "Featured story"
+msgstr "Bài viết nổi bật"
+
+msgid "Find a topic"
+msgstr "Tìm chủ đề"
+
+msgid "Follow your curiosity, one topic at a time."
+msgstr "Theo đuổi sự tò mò của bạn, bắt đầu từ một chủ đề."
+
 msgid "Footer navigation"
 msgstr "Điều hướng chân trang"
+
+msgid "Have something to share?"
+msgstr "Bạn có điều muốn chia sẻ?"
+
+msgid "Home"
+msgstr "Trang chủ"
+
+msgid "Latest stories"
+msgstr "Bài viết mới nhất"
 
 msgid "Menu"
 msgstr "Menu"
@@ -42,17 +81,35 @@ msgstr "Chưa có nội dung."
 msgid "No matching results."
 msgstr "Không có kết quả phù hợp."
 
+msgid "No matching topics."
+msgstr "Không có chủ đề phù hợp."
+
+msgid "On this page"
+msgstr "Trong bài viết này"
+
 msgid "Page not found"
 msgstr "Không tìm thấy trang"
 
 msgid "Pagination"
 msgstr "Phân trang"
 
+msgid "Permalink"
+msgstr "Liên kết bài viết"
+
+msgid "Popular tags"
+msgstr "Các thẻ phổ biến"
+
 msgid "Previous"
 msgstr "Trang trước"
 
 msgid "Primary navigation"
 msgstr "Điều hướng chính"
+
+msgid "Read story"
+msgstr "Đọc bài viết"
+
+msgid "Related stories"
+msgstr "Có thể bạn cũng thích"
 
 msgid "Results"
 msgstr "Kết quả"
@@ -69,8 +126,14 @@ msgstr "Tìm nội dung đã xuất bản"
 msgid "Skip to content"
 msgstr "Đến nội dung"
 
+msgid "Stories"
+msgstr "Bài viết"
+
 msgid "This page is unavailable. Try searching or return home."
 msgstr "Trang này không khả dụng. Hãy tìm kiếm hoặc trở về trang chủ."
+
+msgid "Type a topic name"
+msgstr "Nhập tên chủ đề"
 
 msgid "min read"
 msgstr "phút đọc"

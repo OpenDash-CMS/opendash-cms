@@ -22,7 +22,7 @@ Từ ngày **20/11/2026**, OpenDash áp dụng quy trình **EGM (Elephant soạn
 
 ## Demo và preview vận hành
 
-- [OpenDash Starter Theme và demo blog](designs/opendash-starter-theme-and-blog-demo.md): hướng demo tham chiếu đã duyệt, chưa triển khai. Demo cũ đã ngừng dùng làm hướng dẫn chuẩn.
+- [OpenDash Starter Theme và demo blog](designs/opendash-starter-theme-and-blog-demo.md): theme độc lập và demo blog đã triển khai trên feature; [bằng chứng kiểm thử](verification/opendash-starter-theme-and-blog-demo.md), chờ Owner duyệt merge. Mã demo cũ đã được gỡ; [hướng dẫn chạy Starter](../cms/fixtures/starter-blog/README.md).
 - [Demo live theo main](operations/live-main-demo.md): source worktree, port 18766, tunnel và giới hạn đã xác minh; Owner tự cập nhật server demo. Không dùng feature worktree để chạy đè demo này.
 
 ## Cấu trúc Thư mục `docs/`

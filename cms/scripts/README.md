@@ -49,7 +49,7 @@ Require Python Playwright and Chromium/Chrome (`--binary <path>`, plus script-sp
 
 - [`editor_dashboard_media_ux_e2e.py`](editor_dashboard_media_ux_e2e.py) — Admin UX Package 2: 14 Chrome journeys for inline RichText/media history, schema/CAS, Editor context, combined filters, multi-taxonomy, Quick Edit 412/discard, Dashboard, mobile Media, public image ACL and safe bulk deletion.
 
-The previous demo runner is retired and will be removed with the approved [Starter demo implementation](../../docs/designs/opendash-starter-theme-and-blog-demo.md). Do not use it for new demo sites. The replacement commands remain planned until the feature is implemented. The persistent main preview is described in the [live demo runbook](../../docs/operations/live-main-demo.md).
+Use `starter-blog-demo.py seed|inspect|serve|capture --run-name <name>` for the [Starter blog fixture](../fixtures/starter-blog/README.md). Seed creates only a fresh isolated root and never prints credentials. Run `test_starter_blog_demo.py`, `test_dev_launcher.py`, `test_starter_theme_browser.mjs` and the three `starter_blog_*e2e.py` scripts for the acceptance matrix. The [live demo](../../docs/operations/live-main-demo.md) is updated by the Owner.
 
 ## Invariants
 

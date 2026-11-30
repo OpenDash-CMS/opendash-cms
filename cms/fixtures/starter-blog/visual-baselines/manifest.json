@@ -1,0 +1,60 @@
+{
+  "environment": {
+    "browser": "158.0.8127.37",
+    "os": "Darwin",
+    "machine": "x86_64",
+    "fixture_sha256": "5004b7173486cf3368259fc356436daea64dccb92b8f089742e1c57324d56030",
+    "threshold": 0.2,
+    "max_difference": 0.01
+  },
+  "images": {
+    "home-desktop.png": {
+      "width": 1440,
+      "height": 1000,
+      "sha256": "a09444b18954335637f7e59cd7d0efbc506c5a3b7b0f38b04e51c4a6f82f6b3e",
+      "route_key": "home"
+    },
+    "topics-desktop.png": {
+      "width": 1440,
+      "height": 1000,
+      "sha256": "b2c4fac8625ee5f64eb7246a62befa8bf7764987fc895b9c92f5bf32d8e1b026",
+      "route_key": "chu-de"
+    },
+    "post-desktop.png": {
+      "width": 1440,
+      "height": 1000,
+      "sha256": "d5d6140481059b42b83a456206a274cd069ea1183e9009b3d28403c7e6557a2a",
+      "route_key": "thiet-ke-blog-toi-gian"
+    },
+    "about-desktop.png": {
+      "width": 1440,
+      "height": 1000,
+      "sha256": "070794923249f202525c07d9a486c10c7b703ed7628827d5451cb0d141b2f2d1",
+      "route_key": "gioi-thieu"
+    },
+    "home-mobile.png": {
+      "width": 390,
+      "height": 844,
+      "sha256": "8e423cb5c643b9f414fe4bf71656a99eb69a980d9e5e841fe2e43cf8d91d7865",
+      "route_key": "home"
+    },
+    "topics-mobile.png": {
+      "width": 390,
+      "height": 844,
+      "sha256": "009e18e9aeb106aa080e25f6f7ba39b8054e8f8f640ba8b70929a7c939996d65",
+      "route_key": "chu-de"
+    },
+    "post-mobile.png": {
+      "width": 390,
+      "height": 844,
+      "sha256": "0ef54ffa6641bbfc207de89d127171590ec20efe0ac3c3b5894b30e012a76da7",
+      "route_key": "thiet-ke-blog-toi-gian"
+    },
+    "about-mobile.png": {
+      "width": 390,
+      "height": 844,
+      "sha256": "84dd6754ad172b85eb77725fa374505055a787d0dcd8d9567aa39fef2859fa73",
+      "route_key": "gioi-thieu"
+    }
+  }
+}

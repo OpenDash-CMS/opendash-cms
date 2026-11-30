@@ -140,6 +140,17 @@ class DevLauncherTests(unittest.TestCase):
             dev.take_over_port(19077, lambda _: None)
             stopper.assert_called_once_with(1234)
 
+    def test_only_default_demo_mounts_the_source_theme(self):
+        from unittest.mock import Mock
+        for default_demo in [True, False]:
+            runner = dev.DevRunner(ROOT, ROOT, 19077, False, queue.Queue(), False, seed_demo=default_demo)
+            process = Mock()
+            process.poll.return_value = None
+            with patch.object(runner, 'spawn', return_value=process) as spawn, patch.object(dev, 'health', return_value=True), patch.object(Path, 'is_file', return_value=True), patch.object(dev.threading.Thread, 'start'):
+                runner.launch_server()
+                args = spawn.call_args.args[0]
+                self.assertEqual('--dev-theme' in args, default_demo)
+
     def test_reserved_live_port_is_rejected_before_lookup_or_build(self):
         with patch.object(dev, "port_owner") as owner, patch.object(dev, "stop_port_owner") as stopper:
             with self.assertRaisesRegex(RuntimeError, "live-main"):

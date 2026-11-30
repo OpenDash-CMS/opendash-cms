@@ -11,7 +11,8 @@
         "ui-ux"
       ],
       "cover": "cover-design",
-      "status": "published"
+      "status": "published",
+      "extra_categories": []
     },
     {
       "slug": "core-web-vitals",
@@ -24,7 +25,10 @@
         "rust"
       ],
       "cover": "cover-web-vitals",
-      "status": "published"
+      "status": "published",
+      "extra_categories": [
+        "thiet-ke"
+      ]
     },
     {
       "slug": "typography-tieng-viet",
@@ -37,7 +41,10 @@
         "sqlite"
       ],
       "cover": "cover-typography",
-      "status": "published"
+      "status": "published",
+      "extra_categories": [
+        "thiet-ke"
+      ]
     },
     {
       "slug": "buoi-sang-yen-tinh",
@@ -50,7 +57,10 @@
         "ai"
       ],
       "cover": "cover-quiet-work",
-      "status": "published"
+      "status": "published",
+      "extra_categories": [
+        "thiet-ke"
+      ]
     },
     {
       "slug": "ai-trong-sang-tao",
@@ -63,7 +73,10 @@
         "doc-sach"
       ],
       "cover": "cover-ai",
-      "status": "published"
+      "status": "published",
+      "extra_categories": [
+        "thiet-ke"
+      ]
     },
     {
       "slug": "local-first",
@@ -76,7 +89,8 @@
         "toi-gian"
       ],
       "cover": "cover-local-first",
-      "status": "published"
+      "status": "published",
+      "extra_categories": []
     },
     {
       "slug": "doc-cham",
@@ -89,7 +103,10 @@
         "hieu-nang"
       ],
       "cover": "cover-reading",
-      "status": "published"
+      "status": "published",
+      "extra_categories": [
+        "thiet-ke"
+      ]
     },
     {
       "slug": "css-grid",
@@ -98,11 +115,13 @@
       "body": "<p>CSS Grid: bố cục rõ ràng từ những nguyên tắc nhỏ. Đây là ghi chép từ quá trình xây dựng và thử nghiệm OpenDash, nơi mỗi lựa chọn đều bắt đầu bằng một nhu cầu thực tế.</p><h2>Bắt đầu từ điều đơn giản</h2><p>Quan sát cách người đọc tìm, hiểu và sử dụng thông tin. Một hệ thống tốt giúp nội dung được duy trì qua nhiều lần thay đổi giao diện.</p><h3>Một thử nghiệm nhỏ</h3><p>Thay đổi từng yếu tố, ghi nhận kết quả và giữ lại những gì có ích.</p><h2>Điều cần ghi nhớ</h2><ul><li>Giữ nội dung rõ ràng.</li><li>Kiểm tra trên màn hình nhỏ.</li><li>Đo kết quả thay vì đoán.</li></ul>",
       "category": "phat-trien-ca-nhan",
       "tags": [
-        "toi-gian",
-        "ghi-chep"
+        "toi-gian"
       ],
       "cover": "cover-css",
-      "status": "published"
+      "status": "published",
+      "extra_categories": [
+        "thiet-ke"
+      ]
     },
     {
       "slug": "he-thong-thiet-ke",
@@ -115,7 +134,10 @@
         "web"
       ],
       "cover": "cover-design",
-      "status": "published"
+      "status": "published",
+      "extra_categories": [
+        "thiet-ke"
+      ]
     },
     {
       "slug": "sqlite-website-nho",
@@ -124,11 +146,13 @@
       "body": "<p>SQLite cho một website nhỏ. Đây là ghi chép từ quá trình xây dựng và thử nghiệm OpenDash, nơi mỗi lựa chọn đều bắt đầu bằng một nhu cầu thực tế.</p><h2>Bắt đầu từ điều đơn giản</h2><p>Quan sát cách người đọc tìm, hiểu và sử dụng thông tin. Một hệ thống tốt giúp nội dung được duy trì qua nhiều lần thay đổi giao diện.</p><h3>Một thử nghiệm nhỏ</h3><p>Thay đổi từng yếu tố, ghi nhận kết quả và giữ lại những gì có ích.</p><h2>Điều cần ghi nhớ</h2><ul><li>Giữ nội dung rõ ràng.</li><li>Kiểm tra trên màn hình nhỏ.</li><li>Đo kết quả thay vì đoán.</li></ul>",
       "category": "cam-hung",
       "tags": [
-        "ghi-chep",
         "css"
       ],
       "cover": "cover-web-vitals",
-      "status": "published"
+      "status": "published",
+      "extra_categories": [
+        "thiet-ke"
+      ]
     },
     {
       "slug": "ghi-chep-de-hieu",
@@ -141,7 +165,8 @@
         "ui-ux"
       ],
       "cover": "cover-typography",
-      "status": "published"
+      "status": "published",
+      "extra_categories": []
     },
     {
       "slug": "goc-lam-viec",
@@ -154,7 +179,10 @@
         "rust"
       ],
       "cover": "cover-quiet-work",
-      "status": "published"
+      "status": "published",
+      "extra_categories": [
+        "thiet-ke"
+      ]
     },
     {
       "slug": "dat-cau-hoi",
@@ -167,7 +195,10 @@
         "sqlite"
       ],
       "cover": "cover-ai",
-      "status": "published"
+      "status": "published",
+      "extra_categories": [
+        "thiet-ke"
+      ]
     },
     {
       "slug": "rust-trang-thai",
@@ -180,7 +211,10 @@
         "ai"
       ],
       "cover": "cover-local-first",
-      "status": "published"
+      "status": "published",
+      "extra_categories": [
+        "thiet-ke"
+      ]
     },
     {
       "slug": "viet-moi-ngay",
@@ -193,7 +227,10 @@
         "doc-sach"
       ],
       "cover": "cover-reading",
-      "status": "published"
+      "status": "published",
+      "extra_categories": [
+        "thiet-ke"
+      ]
     },
     {
       "slug": "mau-va-tuong-phan",
@@ -206,7 +243,8 @@
         "toi-gian"
       ],
       "cover": "cover-css",
-      "status": "published"
+      "status": "published",
+      "extra_categories": []
     },
     {
       "slug": "dieu-huong-noi-dung",
@@ -219,7 +257,10 @@
         "hieu-nang"
       ],
       "cover": "cover-design",
-      "status": "published"
+      "status": "published",
+      "extra_categories": [
+        "thiet-ke"
+      ]
     },
     {
       "slug": "web-khong-javascript",
@@ -228,11 +269,13 @@
       "body": "<p>Khi website hoạt động không cần JavaScript. Đây là ghi chép từ quá trình xây dựng và thử nghiệm OpenDash, nơi mỗi lựa chọn đều bắt đầu bằng một nhu cầu thực tế.</p><h2>Bắt đầu từ điều đơn giản</h2><p>Quan sát cách người đọc tìm, hiểu và sử dụng thông tin. Một hệ thống tốt giúp nội dung được duy trì qua nhiều lần thay đổi giao diện.</p><h3>Một thử nghiệm nhỏ</h3><p>Thay đổi từng yếu tố, ghi nhận kết quả và giữ lại những gì có ích.</p><h2>Điều cần ghi nhớ</h2><ul><li>Giữ nội dung rõ ràng.</li><li>Kiểm tra trên màn hình nhỏ.</li><li>Đo kết quả thay vì đoán.</li></ul>",
       "category": "phat-trien-ca-nhan",
       "tags": [
-        "toi-gian",
-        "ghi-chep"
+        "toi-gian"
       ],
       "cover": "cover-web-vitals",
-      "status": "published"
+      "status": "published",
+      "extra_categories": [
+        "thiet-ke"
+      ]
     },
     {
       "slug": "bai-viet-chua-xong",
@@ -245,7 +288,10 @@
         "web"
       ],
       "cover": "cover-typography",
-      "status": "published"
+      "status": "published",
+      "extra_categories": [
+        "thiet-ke"
+      ]
     },
     {
       "slug": "nhip-dieu-chu",
@@ -254,11 +300,13 @@
       "body": "<p>Một bộ chữ, nhiều nhịp điệu. Đây là ghi chép từ quá trình xây dựng và thử nghiệm OpenDash, nơi mỗi lựa chọn đều bắt đầu bằng một nhu cầu thực tế.</p><h2>Bắt đầu từ điều đơn giản</h2><p>Quan sát cách người đọc tìm, hiểu và sử dụng thông tin. Một hệ thống tốt giúp nội dung được duy trì qua nhiều lần thay đổi giao diện.</p><h3>Một thử nghiệm nhỏ</h3><p>Thay đổi từng yếu tố, ghi nhận kết quả và giữ lại những gì có ích.</p><h2>Điều cần ghi nhớ</h2><ul><li>Giữ nội dung rõ ràng.</li><li>Kiểm tra trên màn hình nhỏ.</li><li>Đo kết quả thay vì đoán.</li></ul>",
       "category": "cam-hung",
       "tags": [
-        "ghi-chep",
         "css"
       ],
       "cover": "cover-quiet-work",
-      "status": "published"
+      "status": "published",
+      "extra_categories": [
+        "thiet-ke"
+      ]
     },
     {
       "slug": "hinh-anh-nhe",
@@ -271,7 +319,8 @@
         "ui-ux"
       ],
       "cover": "cover-ai",
-      "status": "published"
+      "status": "published",
+      "extra_categories": []
     },
     {
       "slug": "tim-kiem-tieng-viet",
@@ -284,7 +333,8 @@
         "rust"
       ],
       "cover": "cover-local-first",
-      "status": "published"
+      "status": "published",
+      "extra_categories": []
     },
     {
       "slug": "thu-vien-y-tuong",
@@ -297,20 +347,19 @@
         "sqlite"
       ],
       "cover": null,
-      "status": "published"
+      "status": "published",
+      "extra_categories": []
     },
     {
       "slug": "nhin-lai",
       "title": "Nhìn lại trước khi bắt đầu điều mới",
       "excerpt": "Nhìn lại trước khi bắt đầu điều mới. Một góc nhìn thực tế từ thiết kế, công nghệ và cuộc sống.",
       "body": "<p>Nhìn lại trước khi bắt đầu điều mới. Đây là ghi chép từ quá trình xây dựng và thử nghiệm OpenDash, nơi mỗi lựa chọn đều bắt đầu bằng một nhu cầu thực tế.</p><h2>Bắt đầu từ điều đơn giản</h2><p>Quan sát cách người đọc tìm, hiểu và sử dụng thông tin. Một hệ thống tốt giúp nội dung được duy trì qua nhiều lần thay đổi giao diện.</p><h3>Một thử nghiệm nhỏ</h3><p>Thay đổi từng yếu tố, ghi nhận kết quả và giữ lại những gì có ích.</p><h2>Điều cần ghi nhớ</h2><ul><li>Giữ nội dung rõ ràng.</li><li>Kiểm tra trên màn hình nhỏ.</li><li>Đo kết quả thay vì đoán.</li></ul>",
-      "category": "doi-song",
-      "tags": [
-        "rust",
-        "ai"
-      ],
+      "category": null,
+      "tags": [],
       "cover": "cover-css",
-      "status": "published"
+      "status": "published",
+      "extra_categories": []
     },
     {
       "slug": "ban-nhap-1",
@@ -320,7 +369,8 @@
       "category": "cam-hung",
       "tags": [],
       "cover": "draft-only",
-      "status": "draft"
+      "status": "draft",
+      "extra_categories": []
     },
     {
       "slug": "ban-nhap-2",
@@ -330,47 +380,125 @@
       "category": "cam-hung",
       "tags": [],
       "cover": "draft-only",
-      "status": "draft"
+      "status": "draft",
+      "extra_categories": []
     }
   ],
   "pages": [
     {
       "slug": "chu-de",
       "title": "Khám phá theo chủ đề",
-      "blocks": []
+      "blocks": [
+        {
+          "id": "reference-78",
+          "block_id": "core/section",
+          "children": [
+            {
+              "id": "reference-77",
+              "block_id": "core/row",
+              "props": {
+                "columns": 1,
+                "layout_mode": "equal"
+              },
+              "children": [
+                {
+                  "id": "reference-76",
+                  "block_id": "core/column",
+                  "children": [
+                    {
+                      "id": "reference-73",
+                      "block_id": "core/heading",
+                      "props": {
+                        "text": "Tiếp tục đọc",
+                        "level": "h2"
+                      }
+                    },
+                    {
+                      "id": "reference-74",
+                      "block_id": "core/list",
+                      "props": {
+                        "type_key": "post",
+                        "page_size": 3,
+                        "layout": "grid",
+                        "columns": {
+                          "desktop": 3,
+                          "tablet": 2,
+                          "mobile": 1
+                        }
+                      }
+                    },
+                    {
+                      "id": "reference-75",
+                      "block_id": "core/button",
+                      "props": {
+                        "cta": {
+                          "url": "/",
+                          "label": "Tất cả bài viết"
+                        }
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
     },
     {
       "slug": "gioi-thieu",
       "title": "Xây dựng một không gian số của riêng bạn.",
       "blocks": [
         {
-          "id": "starter-30",
+          "id": "reference-8",
           "block_id": "core/section",
           "children": [
             {
-              "id": "starter-29",
+              "id": "reference-7",
               "block_id": "core/row",
               "props": {
-                "columns": 1
+                "columns": 2,
+                "layout_mode": "equal"
               },
               "children": [
                 {
-                  "id": "starter-28",
+                  "id": "reference-5",
                   "block_id": "core/column",
                   "children": [
                     {
-                      "id": "starter-26",
+                      "id": "reference-1",
                       "block_id": "core/heading",
                       "props": {
-                        "text": "OpenDash Starter Theme",
+                        "text": "Không gian cho những ý tưởng.",
                         "level": "h2"
                       }
                     },
                     {
-                      "id": "starter-27",
+                      "id": "reference-2",
                       "block_id": "core/text",
                       "props": {
-                        "content": "<p>Một theme blog biên tập dành cho OpenDash CMS. Đây là nơi thử nghiệm tính năng mới và là ví dụ có thể chỉnh sửa bằng Visual Builder.</p>"
+                        "content": "<p>Tạo blog và website của riêng bạn với OpenDash Starter Theme. Nội dung thuộc về bạn, giao diện luôn có thể thay đổi.</p>"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "id": "reference-6",
+                  "block_id": "core/column",
+                  "children": [
+                    {
+                      "id": "reference-3",
+                      "block_id": "core/heading",
+                      "props": {
+                        "text": "Từ ý tưởng đến trang web",
+                        "level": "h2"
+                      }
+                    },
+                    {
+                      "id": "reference-4",
+                      "block_id": "core/text",
+                      "props": {
+                        "content": "<p>Theme Format V1 · Visual Builder · SQLite. Một ví dụ có thể chỉnh sửa, kiểm thử và phát triển tiếp.</p>"
                       }
                     }
                   ]
@@ -380,34 +508,126 @@
           ]
         },
         {
-          "id": "starter-5",
+          "id": "reference-26",
           "block_id": "core/section",
           "children": [
             {
-              "id": "starter-4",
+              "id": "reference-12",
               "block_id": "core/row",
               "props": {
-                "columns": 1
+                "columns": 1,
+                "layout_mode": "equal"
               },
               "children": [
                 {
-                  "id": "starter-3",
+                  "id": "reference-11",
                   "block_id": "core/column",
                   "children": [
                     {
-                      "id": "starter-1",
+                      "id": "reference-9",
                       "block_id": "core/heading",
                       "props": {
-                        "text": "Không gian cho những ý tưởng",
+                        "text": "Một nền tảng, nhiều khả năng",
                         "level": "h2"
                       }
                     },
                     {
-                      "id": "starter-2",
+                      "id": "reference-10",
                       "block_id": "core/text",
                       "props": {
-                        "content": "<p>Đọc chậm, thử nghiệm và chia sẻ điều hữu ích.</p>"
+                        "content": "<p>Những phần cơ bản cho một website nội dung.</p>"
                       }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "reference-25",
+              "block_id": "core/row",
+              "props": {
+                "columns": 3,
+                "layout_mode": "equal"
+              },
+              "children": [
+                {
+                  "id": "reference-22",
+                  "block_id": "core/column",
+                  "children": [
+                    {
+                      "id": "reference-15",
+                      "block_id": "core/card",
+                      "children": [
+                        {
+                          "id": "reference-13",
+                          "block_id": "core/heading",
+                          "props": {
+                            "text": "Nội dung có cấu trúc",
+                            "level": "h2"
+                          }
+                        },
+                        {
+                          "id": "reference-14",
+                          "block_id": "core/text",
+                          "props": {
+                            "content": "<p>Bài viết, trang, CPT và trường dữ liệu dùng chung một hệ thống.</p>"
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "reference-23",
+                  "block_id": "core/column",
+                  "children": [
+                    {
+                      "id": "reference-18",
+                      "block_id": "core/card",
+                      "children": [
+                        {
+                          "id": "reference-16",
+                          "block_id": "core/heading",
+                          "props": {
+                            "text": "Bố cục trực quan",
+                            "level": "h2"
+                          }
+                        },
+                        {
+                          "id": "reference-17",
+                          "block_id": "core/text",
+                          "props": {
+                            "content": "<p>Sắp xếp Section, Row, Column và Element trong Studio.</p>"
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "reference-24",
+                  "block_id": "core/column",
+                  "children": [
+                    {
+                      "id": "reference-21",
+                      "block_id": "core/card",
+                      "children": [
+                        {
+                          "id": "reference-19",
+                          "block_id": "core/heading",
+                          "props": {
+                            "text": "Giao diện độc lập",
+                            "level": "h2"
+                          }
+                        },
+                        {
+                          "id": "reference-20",
+                          "block_id": "core/text",
+                          "props": {
+                            "content": "<p>Đổi theme mà vẫn giữ nội dung và dữ liệu của website.</p>"
+                          }
+                        }
+                      ]
                     }
                   ]
                 }
@@ -416,34 +636,294 @@
           ]
         },
         {
-          "id": "starter-10",
+          "id": "reference-49",
           "block_id": "core/section",
           "children": [
             {
-              "id": "starter-9",
+              "id": "reference-30",
               "block_id": "core/row",
               "props": {
-                "columns": 1
+                "columns": 1,
+                "layout_mode": "equal"
               },
               "children": [
                 {
-                  "id": "starter-8",
+                  "id": "reference-29",
                   "block_id": "core/column",
                   "children": [
                     {
-                      "id": "starter-6",
+                      "id": "reference-27",
                       "block_id": "core/heading",
                       "props": {
-                        "text": "Một nền tảng, nhiều cách sáng tạo",
+                        "text": "Một theme, nhiều góc nhìn",
                         "level": "h2"
                       }
                     },
                     {
-                      "id": "starter-7",
+                      "id": "reference-28",
                       "block_id": "core/text",
                       "props": {
-                        "content": "<p>Blog, nội dung có cấu trúc, bố cục trực quan và theme độc lập.</p>"
+                        "content": "<p>Bốn bề mặt dùng chung nội dung và hệ thống thiết kế.</p>"
                       }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "reference-39",
+              "block_id": "core/row",
+              "props": {
+                "columns": 2,
+                "layout_mode": "equal"
+              },
+              "children": [
+                {
+                  "id": "reference-37",
+                  "block_id": "core/column",
+                  "children": [
+                    {
+                      "id": "reference-33",
+                      "block_id": "core/card",
+                      "children": [
+                        {
+                          "id": "reference-31",
+                          "block_id": "core/heading",
+                          "props": {
+                            "text": "Blog biên tập",
+                            "level": "h2"
+                          }
+                        },
+                        {
+                          "id": "reference-32",
+                          "block_id": "core/text",
+                          "props": {
+                            "content": "<p>Bài nổi bật, danh sách bài viết và phân trang của CMS.</p>"
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "reference-38",
+                  "block_id": "core/column",
+                  "children": [
+                    {
+                      "id": "reference-36",
+                      "block_id": "core/card",
+                      "children": [
+                        {
+                          "id": "reference-34",
+                          "block_id": "core/heading",
+                          "props": {
+                            "text": "Khám phá chủ đề",
+                            "level": "h2"
+                          }
+                        },
+                        {
+                          "id": "reference-35",
+                          "block_id": "core/text",
+                          "props": {
+                            "content": "<p>Phân loại và thẻ dẫn tới trang lưu trữ chuẩn.</p>"
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "reference-48",
+              "block_id": "core/row",
+              "props": {
+                "columns": 2,
+                "layout_mode": "equal"
+              },
+              "children": [
+                {
+                  "id": "reference-46",
+                  "block_id": "core/column",
+                  "children": [
+                    {
+                      "id": "reference-42",
+                      "block_id": "core/card",
+                      "children": [
+                        {
+                          "id": "reference-40",
+                          "block_id": "core/heading",
+                          "props": {
+                            "text": "Trải nghiệm đọc",
+                            "level": "h2"
+                          }
+                        },
+                        {
+                          "id": "reference-41",
+                          "block_id": "core/text",
+                          "props": {
+                            "content": "<p>Mục lục, mã nguồn, hình ảnh và công cụ lưu trên trình duyệt.</p>"
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "reference-47",
+                  "block_id": "core/column",
+                  "children": [
+                    {
+                      "id": "reference-45",
+                      "block_id": "core/card",
+                      "children": [
+                        {
+                          "id": "reference-43",
+                          "block_id": "core/heading",
+                          "props": {
+                            "text": "Giới thiệu có thể sửa",
+                            "level": "h2"
+                          }
+                        },
+                        {
+                          "id": "reference-44",
+                          "block_id": "core/text",
+                          "props": {
+                            "content": "<p>Bố cục native có thể chỉnh trực tiếp trong Visual Builder.</p>"
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "meta": {
+            "html_id": "du-an"
+          }
+        },
+        {
+          "id": "reference-67",
+          "block_id": "core/section",
+          "children": [
+            {
+              "id": "reference-53",
+              "block_id": "core/row",
+              "props": {
+                "columns": 1,
+                "layout_mode": "equal"
+              },
+              "children": [
+                {
+                  "id": "reference-52",
+                  "block_id": "core/column",
+                  "children": [
+                    {
+                      "id": "reference-50",
+                      "block_id": "core/heading",
+                      "props": {
+                        "text": "Công cụ để tiếp tục xây dựng",
+                        "level": "h2"
+                      }
+                    },
+                    {
+                      "id": "reference-51",
+                      "block_id": "core/text",
+                      "props": {
+                        "content": "<p>Dùng Starter làm nền cho lần thử nghiệm tiếp theo.</p>"
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "reference-66",
+              "block_id": "core/row",
+              "props": {
+                "columns": 3,
+                "layout_mode": "equal"
+              },
+              "children": [
+                {
+                  "id": "reference-63",
+                  "block_id": "core/column",
+                  "children": [
+                    {
+                      "id": "reference-56",
+                      "block_id": "core/card",
+                      "children": [
+                        {
+                          "id": "reference-54",
+                          "block_id": "core/heading",
+                          "props": {
+                            "text": "Agent + Stitch",
+                            "level": "h2"
+                          }
+                        },
+                        {
+                          "id": "reference-55",
+                          "block_id": "core/text",
+                          "props": {
+                            "content": "<p>Thiết kế được chuyển thành một gói theme có hợp đồng rõ ràng.</p>"
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "reference-64",
+                  "block_id": "core/column",
+                  "children": [
+                    {
+                      "id": "reference-59",
+                      "block_id": "core/card",
+                      "children": [
+                        {
+                          "id": "reference-57",
+                          "block_id": "core/heading",
+                          "props": {
+                            "text": "Theme Options",
+                            "level": "h2"
+                          }
+                        },
+                        {
+                          "id": "reference-58",
+                          "block_id": "core/text",
+                          "props": {
+                            "content": "<p>Chọn bài nổi bật, chủ đề, menu và thông tin biên tập.</p>"
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "reference-65",
+                  "block_id": "core/column",
+                  "children": [
+                    {
+                      "id": "reference-62",
+                      "block_id": "core/card",
+                      "children": [
+                        {
+                          "id": "reference-60",
+                          "block_id": "core/heading",
+                          "props": {
+                            "text": "Kiểm thử lâu dài",
+                            "level": "h2"
+                          }
+                        },
+                        {
+                          "id": "reference-61",
+                          "block_id": "core/text",
+                          "props": {
+                            "content": "<p>Bộ dữ liệu cố định cho hồi quy nội dung, giao diện và vận hành.</p>"
+                          }
+                        }
+                      ]
                     }
                   ]
                 }
@@ -452,69 +932,34 @@
           ]
         },
         {
-          "id": "starter-15",
+          "id": "reference-72",
           "block_id": "core/section",
           "children": [
             {
-              "id": "starter-14",
+              "id": "reference-71",
               "block_id": "core/row",
               "props": {
-                "columns": 1
+                "columns": 1,
+                "layout_mode": "equal"
               },
               "children": [
                 {
-                  "id": "starter-13",
+                  "id": "reference-70",
                   "block_id": "core/column",
                   "children": [
                     {
-                      "id": "starter-11",
+                      "id": "reference-68",
                       "block_id": "core/heading",
                       "props": {
-                        "text": "Những góc nhìn từ Starter",
+                        "text": "Bạn đang có một ý tưởng?",
                         "level": "h2"
                       }
                     },
                     {
-                      "id": "starter-12",
+                      "id": "reference-69",
                       "block_id": "core/text",
                       "props": {
-                        "content": "<p>Một hệ thống nội dung cho nhiều trải nghiệm biên tập.</p>"
-                      }
-                    }
-                  ]
-                }
-              ]
-            }
-          ]
-        },
-        {
-          "id": "starter-20",
-          "block_id": "core/section",
-          "children": [
-            {
-              "id": "starter-19",
-              "block_id": "core/row",
-              "props": {
-                "columns": 1
-              },
-              "children": [
-                {
-                  "id": "starter-18",
-                  "block_id": "core/column",
-                  "children": [
-                    {
-                      "id": "starter-16",
-                      "block_id": "core/heading",
-                      "props": {
-                        "text": "Công cụ dành cho người xây dựng",
-                        "level": "h2"
-                      }
-                    },
-                    {
-                      "id": "starter-17",
-                      "block_id": "core/text",
-                      "props": {
-                        "content": "<p>Visual Builder, Theme Options và API nội dung của OpenDash.</p>"
+                        "content": "<p>Bắt đầu từ một bản nháp nhỏ, kiểm tra với người đọc và tiếp tục hoàn thiện.</p>"
                       }
                     }
                   ]

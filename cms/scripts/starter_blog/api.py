@@ -54,7 +54,7 @@ class API:
 
     def update(self, path, value):
         _, headers = self.request('GET',path)
-        return self.json('PUT',path,value,headers={'If-Match':headers.get('ETag',headers.get('Etag',''))})
+        return self.json('PUT',path,value,headers={'If-Match':next(v for k,v in headers.items() if k.lower()=='etag')})
 
 
 def free_port():
@@ -71,7 +71,7 @@ def running_server(binary, site, port=0):
     binary = Path(binary).resolve(strict=True)
     site = Path(site).resolve()
     env = {k:v for k,v in os.environ.items() if not k.startswith('OPENDASH_')}
-    env.update(OPENDASH_SITE_ROOT=str(site), OPENDASH_DB_PATH=str(site/'database/opendash.sqlite'), OPENDASH_PORT=str(port))
+    env.update(OPENDASH_SITE_ROOT=str(site), OPENDASH_DB_PATH=str(site/'database/opendash.sqlite'), OPENDASH_PORT=str(port), OPENDASH_PUBLIC_ORIGIN=f'http://127.0.0.1:{port}')
     log_path = site / 'server.log'
     fd = os.open(log_path, os.O_WRONLY | os.O_CREAT | os.O_APPEND, 0o600)
     with os.fdopen(fd,'ab') as log:
@@ -83,7 +83,7 @@ def running_server(binary, site, port=0):
                 if proc.poll() is not None:
                     raise RuntimeError('Isolated server exited; inspect its private server.log')
                 try:
-                    api.json('GET','/health')
+                    api.json('GET','/api/health')
                     break
                 except (URLError, RuntimeError):
                     time.sleep(.1)

@@ -6,7 +6,7 @@ import zipfile
 from urllib.parse import urlsplit
 from . import FIXTURE, FIXTURE_ID, THEME, THEME_ID
 from .api import running_server
-from .fixtures import load_fixture
+from .fixtures import load_fixture, inspect_live
 from .receipts import fresh_root, write_receipt, public_receipt
 
 
@@ -14,7 +14,7 @@ def package_theme():
     output = io.BytesIO()
     with zipfile.ZipFile(output,'w',zipfile.ZIP_DEFLATED) as archive:
         for path in sorted(THEME.rglob('*')):
-            if path.is_file():
+            if path.is_file() and path.name != 'README.md':
                 archive.write(path,path.relative_to(THEME).as_posix())
     return output.getvalue()
 
@@ -61,16 +61,20 @@ def seed(binary, name):
             api.json('POST','/api/admin/blueprint/apply?mode=create_only',fixture['blueprint'])
             api.update('/api/admin/settings/general',{'site_title':'OpenDash','tagline':fixture['blueprint']['site']['tagline'],'timezone':'Asia/Ho_Chi_Minh','cms_locale':'vi'})
             api.update('/api/admin/settings/public',{'public_origin':None,'content_language':'vi','indexing_enabled':False})
+            post_type = next(x for x in api.json('GET','/api/admin/content-types') if x['descriptor']['key']=='post')
+            descriptor = copy.deepcopy(post_type['descriptor'])
+            if 'excerpt' not in descriptor['settings']['supports']:
+                descriptor['settings']['supports'].append('excerpt')
+                api.json('PUT','/api/admin/content-types/post',descriptor,headers={'If-Match':f'"v{post_type["version"]}"'})
             stage('media')
             media = {}
             for path in sorted((FIXTURE/'media').glob('*.webp')):
                 asset = api.json('POST','/api/admin/media',path.read_bytes(),content_type='image/webp',headers={'X-File-Name':path.name})
-                api.json('PATCH',f'/api/admin/media/{asset["id"]}',{'title':path.stem.replace('-',' ').title(),'alt_text':'Minh họa không gian làm việc OpenDash'},headers={'If-Match':'"mv1"'})
+                api.json('PATCH',f'/api/admin/media/{asset["id"]}',{'title':path.stem.replace('-',' ').title(),'alt_text':'Minh họa không gian làm việc OpenDash'},headers={'If-Match':f'"mv{asset["metadata_version"]}"'})
                 media[path.stem] = asset['id']
             receipt['media'] = media
             stage('theme-install')
             revision = api.json('POST','/api/admin/themes',package_theme(),content_type='application/zip')
-            api.update('/api/admin/themes/active',{'revision_id':revision['revision_id']}) if False else None
             _, headers = api.request('GET','/api/admin/themes')
             etag = next(v for k,v in headers.items() if k.lower()=='etag')
             api.json('PUT','/api/admin/themes/active',{'revision_id':revision['revision_id']},headers={'If-Match':etag})
@@ -87,10 +91,13 @@ def seed(binary, name):
             stage('posts')
             entries = {}
             for source in fixture['content']['posts']:
-                values = {'body':source['body'],'excerpt':source['excerpt']}
+                body = source['body']
+                if source['slug']=='thiet-ke-blog-toi-gian':
+                    body += '<h2>Thư viện minh họa</h2>' + ''.join(f'<figure><img src="/media/{media[key]}/file" data-od-media-id="{media[key]}" alt="Không gian làm việc OpenDash"><figcaption>Minh họa {index+1}</figcaption></figure>' for index,key in enumerate(['showcase-editorial','showcase-studio']))
+                values = {'body':body,'excerpt':source['excerpt']}
                 if source['cover']:
                     values['featured_image'] = media[source['cover']]
-                entry = create_entry(api,'post',source,values,[terms[x]['id'] for x in [source['category'],*source['tags']]])
+                entry = create_entry(api,'post',source,values,[terms[x]['id'] for x in dict.fromkeys([source['category'],*source.get('extra_categories',[]),*source['tags']]) if x])
                 if source['status']=='published':
                     entry = published(api,'post',entry)
                 entries[source['slug']] = entry
@@ -102,22 +109,31 @@ def seed(binary, name):
             for source in fixture['content']['pages']:
                 entry = create_entry(api,'page',source,{'body':''})
                 blocks = copy.deepcopy(source['blocks'])
+                if source['slug']=='gioi-thieu':
+                    showcase = next(x for x in blocks if x.get('meta',{}).get('html_id')=='du-an')
+                    cards = [c['children'][0] for row in showcase['children'][1:] for c in row['children']]
+                    for index,card in enumerate(cards):
+                        card['children'].insert(0,{'id':f'showcase-image-{index}','block_id':'core/image','props':{'image':media[['showcase-editorial','showcase-studio','cover-reading','cover-design'][index]],'alt':'OpenDash Starter showcase'}})
                 if source['slug']=='lien-he':
                     blocks[0]['children'][0]['children'][0]['children'].append({'id':'starter-contact-form','block_id':'core/contact-form','props':{'form_id':str(form['id']),'submit_label':'Gửi lời nhắn'}})
                 if blocks:
-                    entry = api.json('PUT',f'/api/admin/entries/page/{entry["id"]}/builder',{'schema_version':1,'blocks':blocks},headers={'If-Match':f'"v{entry["version"]}"'})
-                    if 'entry' in entry:
-                        entry = entry['entry']
+                    api.json('PUT',f'/api/admin/entries/page/{entry["id"]}/builder',{'schema_version':1,'blocks':blocks},headers={'If-Match':f'"v{entry["version"]}"'})
                     entry = api.json('GET',entry_path('page',entry))
                 entries[source['slug']] = published(api,'page',entry)
+            for kind in ['post','page']:
+                table = api.json('GET',f'/api/admin/content-types/{kind}/entry-table?limit=100')
+                urls = {x['id']:x['public_url'] for x in table['items']}
+                for entry in entries.values():
+                    if entry['content_type_key']==kind:
+                        entry['public_url']=urls[entry['id']]
             receipt['entries'] = entries
             stage('menus-and-options')
             menus = {}
             for slot in ['primary','footer']:
                 result = api.json('POST','/api/admin/menus',{'menu_key':f'starter_{slot}','title':f'Starter {slot}'})
                 menu = result['menu']
-                items = [{'client_key':'home','position':0,'label':'Bài viết','target_kind':'external','external_url':'/'}]
-                for pos,slug in enumerate(['chu-de','gioi-thieu','lien-he'],1):
+                items = []
+                for pos,slug in enumerate(['chu-de','gioi-thieu','lien-he']):
                     items.append({'client_key':slug,'position':pos,'label':{'chu-de':'Chủ đề','gioi-thieu':'Giới thiệu','lien-he':'Liên hệ'}[slug],'target_kind':'entry','target_entry_id':entries[slug]['id']})
                 api.json('PUT',f'/api/admin/menus/{menu["id"]}',{'title':menu['title'],'items':items},headers={'If-Match':f'"v{menu["version"]}"'})
                 menus[slot] = menu['id']
@@ -142,6 +158,7 @@ def seed(binary, name):
                     routes[slug] = urlsplit(url).path
             receipt['routes'] = routes
             receipt['menus'] = menus
+            receipt['inspection'] = inspect_live(api,receipt)
             receipt['state'] = 'complete'
             stage('complete')
         return site, public_receipt(receipt)

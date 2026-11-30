@@ -8,6 +8,7 @@ import time
 from starter_blog import ROOT
 from starter_blog.api import running_server
 from starter_blog.capture import capture
+from starter_blog.fixtures import inspect_live
 from starter_blog.receipts import site_path, load_receipt, public_receipt
 from starter_blog.seed import seed
 
@@ -28,7 +29,11 @@ def main():
             print(json.dumps(result,ensure_ascii=False,indent=2))
             print(f'Private credentials: {site / "seed-meta.json"}',file=sys.stderr)
         elif args.command=='inspect':
-            print(json.dumps(public_receipt(load_receipt(site)),ensure_ascii=False,indent=2))
+            receipt = load_receipt(site)
+            with running_server(args.binary,site) as api:
+                api.login(**receipt['credentials']['admin'])
+                result = {**public_receipt(receipt),'inspection':inspect_live(api,receipt)}
+            print(json.dumps(result,ensure_ascii=False,indent=2))
         elif args.command=='capture':
             print(capture(args.binary,site))
         else:

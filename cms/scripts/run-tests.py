@@ -904,6 +904,17 @@ class RunTestsSelfTest(unittest.TestCase):
         self.assertTrue(plan.admin_only_note)
         self.assertEqual(build_cargo_commands(plan, release=False), [])
 
+    def test_standalone_starter_theme_and_fixture_are_mapped(self) -> None:
+        all_tests = discover_integration_tests()
+        for path, expected in [
+            ("cms/examples/themes/opendash-starter-theme/index.html", ("theme", "ops")),
+            ("cms/fixtures/starter-blog/content.json", ("theme",)),
+        ]:
+            with self.subTest(path=path):
+                plan = build_plan_from_files([path], all_tests)
+                self.assertEqual(plan.groups, expected)
+                self.assertIn("theme", plan.integration_tests)
+
     def test_theme_starter_routes_only_theme_group(self) -> None:
         all_tests = discover_integration_tests()
         plan = build_plan_from_files(

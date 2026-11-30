@@ -2,33 +2,34 @@
   "schema_version": 1,
   "blocks": [
     {
-      "id": "starter-25",
+      "id": "reference-72",
       "block_id": "core/section",
       "children": [
         {
-          "id": "starter-24",
+          "id": "reference-71",
           "block_id": "core/row",
           "props": {
-            "columns": 1
+            "columns": 1,
+            "layout_mode": "equal"
           },
           "children": [
             {
-              "id": "starter-23",
+              "id": "reference-70",
               "block_id": "core/column",
               "children": [
                 {
-                  "id": "starter-21",
+                  "id": "reference-68",
                   "block_id": "core/heading",
                   "props": {
-                    "text": "Cùng trao đổi",
+                    "text": "Bạn đang có một ý tưởng?",
                     "level": "h2"
                   }
                 },
                 {
-                  "id": "starter-22",
+                  "id": "reference-69",
                   "block_id": "core/text",
                   "props": {
-                    "content": "<p>Gửi câu hỏi và ý tưởng của bạn qua biểu mẫu liên hệ.</p>"
+                    "content": "<p>Bắt đầu từ một bản nháp nhỏ, kiểm tra với người đọc và tiếp tục hoàn thiện.</p>"
                   }
                 }
               ]

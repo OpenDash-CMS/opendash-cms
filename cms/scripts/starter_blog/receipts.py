@@ -41,7 +41,8 @@ def write_receipt(site, value):
 
 
 def load_receipt(site):
-    check_components(Path(site) / 'seed-meta.json')
+    for member in ['seed-meta.json','database/opendash.sqlite','themes','plugins','uploads']:
+        check_components(Path(site) / member)
     data = json.loads((Path(site) / 'seed-meta.json').read_text())
     if data.get('fixture_id') != FIXTURE_ID or data.get('fixture_version') != 1 or data.get('state') != 'complete':
         raise ValueError('Not a completed Starter fixture; preserve partial data and choose a new run name')
@@ -51,4 +52,4 @@ def load_receipt(site):
 
 
 def public_receipt(data):
-    return {key: data[key] for key in ['fixture_id','fixture_version','state','stage','semantic_sha256','counts','routes'] if key in data}
+    return {key: data[key] for key in ['fixture_id','fixture_version','state','stage','semantic_sha256','counts','routes','inspection'] if key in data}

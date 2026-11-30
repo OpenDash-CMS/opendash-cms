@@ -2,7 +2,7 @@
 
 ## Overview
 
-Deterministic, synthetic, and baseline fixtures supporting migration upgrade tests, Admin extension integration checks, M7 media/SMTP verification, M8 backup/restore E2E suites, and isolated feature scenarios. The approved [Starter blog demo](../../docs/designs/opendash-starter-theme-and-blog-demo.md) will become the reference demo after implementation. None of these fixtures contain production credentials, personal data, or third-party proprietary media.
+Deterministic, synthetic, and baseline fixtures supporting migration upgrade tests, Admin extension integration checks, M7 media/SMTP verification, M8 backup/restore E2E suites, and isolated feature scenarios. The approved [Starter blog demo](../../docs/designs/opendash-starter-theme-and-blog-demo.md) is the reference demo. None of these fixtures contain production credentials, personal data, or third-party proprietary media.
 
 Directory index:
 - `baseline_0001.sqlite` (`24576` bytes): Pre-M1.1 baseline SQLite database (`git` origin `1fba9ac`) containing legacy `theme_blocks` and `home_page` tables; managed by [make_baseline_fixture.py](../scripts/make_baseline_fixture.py) and consumed by Rust upgrade integration tests ([field_groups.rs](../crates/opendash-server/tests/content/field_groups.rs) and [unified_field_content_cutover.rs](../crates/opendash-server/tests/content/unified_field_content_cutover.rs)).
@@ -10,7 +10,7 @@ Directory index:
 - [m7](./m7/README.md): Synthetic MP4 (`video-avc-aac.mp4`) and localhost TLS test keypair (`smtp-test-cert.pem`, `smtp-test-key.pem`) for M7 media/SMTP E2E tests.
 - [m8](./m8/README.md): Schema fingerprint baseline ([schema_fingerprints.json](./m8/schema_fingerprints.json)) and OPS-01 restore contract/negative-corpus definitions for M8 E2E harnesses.
 
-The old `demo-website/` source is retired and scheduled for removal in the Starter cutover. Do not use it to create new sites. Starter fixture paths and commands in the spec describe planned files, not an already shipped runner.
+Use [starter-blog](starter-blog/README.md) for new demos. Source assets, corpus checksums, screen inventory and coverage are versioned separately from runtime data. The retired demo source and runner have been removed.
 
 ## Interface
 

@@ -93,7 +93,7 @@
     {
       "key": "hero_title",
       "label": "Hero title",
-      "type": "text",
+      "type": "textarea",
       "public": true,
       "translatable": true,
       "default": "Nền tảng Blog\nTối giản & Hiện đại."
@@ -320,7 +320,7 @@
     "fonts": {
       "body": "OpenDash Sans, system-ui, sans-serif",
       "heading": "OpenDash Display, system-ui, sans-serif",
-      "mono": "OpenDash Mono, monospace"
+      "mono": "OpenDash Mono, OpenDash Sans, monospace"
     },
     "radii": {
       "card": "0.75rem"
@@ -343,31 +343,31 @@
   ],
   "patterns": [
     {
-      "key": "blog-hero",
+      "key": "blog_hero",
       "title": "Không gian cho những ý tưởng",
       "category": "starter",
       "file": "patterns/blog-hero.json"
     },
     {
-      "key": "feature-grid",
+      "key": "feature_grid",
       "title": "Một nền tảng, nhiều cách sáng tạo",
       "category": "starter",
       "file": "patterns/feature-grid.json"
     },
     {
-      "key": "showcase-grid",
+      "key": "showcase_grid",
       "title": "Những góc nhìn từ Starter",
       "category": "starter",
       "file": "patterns/showcase-grid.json"
     },
     {
-      "key": "tools-grid",
+      "key": "tools_grid",
       "title": "Công cụ dành cho người xây dựng",
       "category": "starter",
       "file": "patterns/tools-grid.json"
     },
     {
-      "key": "contact-intro",
+      "key": "contact_intro",
       "title": "Cùng trao đổi",
       "category": "starter",
       "file": "patterns/contact-intro.json"

@@ -26,13 +26,15 @@ Quá trình thiết kế và kiểm chứng tuân theo quy trình **EGM (Elephan
 
 ## Chạy OpenDash Dev (Windows và macOS)
 
-Theme/demo tham chiếu đang chuyển sang **OpenDash Starter Theme** theo [spec đã duyệt](docs/designs/opendash-starter-theme-and-blog-demo.md). Bộ demo trước đã ngừng dùng làm hướng dẫn chuẩn; Starter mới chưa được triển khai nên chưa có lệnh seed mới để chạy.
-
-Trong thời gian chuyển đổi, chạy với một site root riêng đã chọn:
+**OpenDash Starter Theme + demo blog** là bộ tham chiếu để thử nghiệm tính năng mới. Launcher tạo site riêng tại `runtime/starter-blog/dev-local` trong lần chạy đầu và giữ nguyên dữ liệu đã chỉnh sửa ở những lần sau.
 
 ```sh
+python dev.py --port 18767
+# Hoặc chạy một site tự chọn, không seed demo:
 python dev.py --site-root /duong/dan/site-rieng --port 18767
 ```
+
+Xem [theme](cms/examples/themes/opendash-starter-theme/README.md), [corpus và lệnh demo](cms/fixtures/starter-blog/README.md) cùng [ma trận kiểm thử](cms/fixtures/starter-blog/coverage.md). Seed thất bại được giữ lại để chẩn đoán; launcher không tự xóa hay ghi đè site chưa hoàn tất.
 
 Yêu cầu Python 3.10+ có Tkinter (hoặc `--headless`), Node.js 22+ và Rust/Cargo trong `PATH`. `--site-root` không tự nhập demo; `--no-watch` tắt auto-rebuild. `--no-demo` dùng dữ liệu tại root repository và chỉ nên dùng khi đó là site bạn chủ động chọn. Không chạy launcher phát triển chiếm cổng demo live `18766`.
 
