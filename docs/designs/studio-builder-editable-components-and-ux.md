@@ -1,6 +1,6 @@
 # Studio Builder: Editable Template Components and Reliable Editing
 
-- **Status:** Approved
+- **Status:** Verified
 - **Author:** thientran2359 / Codex (Elephant)
 - **Date:** 2026-12-01
 - **Baseline SHA:** b20dab9b3ca04bb6b0ad721ef322913a3a3f2ed0
@@ -12,12 +12,13 @@
 - **Dependencies:** No new runtime dependency and no Plugin ABI change.
 - **Related Design:** [Full HTML templates and main regions](studio-editable-theme-parts-and-full-documents.md).
 - **Evidence:** [Browser audit, F01–F14](../research/2026-12-01-studio-builder-browser-audit.md).
+- **Implementation Verification:** [S01–S08 acceptance](../verification/2026-12-01-studio-builder-editable-components.md), source `f1384553f`; verified on the feature branch, pending Owner merge approval.
 
 ## Overview
 
 Studio must expose the layout that is actually rendered. A Header, Hero, article layout or repeated Post Card must not appear editable while its visible structure remains hidden in one HTML string. The theme continues to own each complete HTML document. Studio edits its main region or a named shared part and saves an override under that exact theme identity.
 
-This feature converts the shipped starters' visible compositions into authored block trees, adds explicit shared-part editing, and makes selection, validation, preview and Save agree about the current document. It also addresses every navigation, loading, field, accessibility and interaction issue in the audit. This document proposes the complete solution; it does not claim that the work is implemented.
+This feature converts the shipped starters' visible compositions into authored block trees, adds explicit shared-part editing, and makes selection, validation, preview and Save agree about the current document. It also addresses every navigation, loading, field, accessibility and interaction issue in the audit. S01–S08 are implemented and verified within the scope and limits in the linked acceptance report. Merge and live-demo deployment remain separate Owner gates.
 
 ## The Problem
 
@@ -29,7 +30,7 @@ The browser audit found working native block editing but incomplete access to vi
 - Errors and unsaved notices survive successful Undo and target changes.
 - Template titles are clipped; inheritance, active targets, defaults and interaction modes are hard to understand.
 
-Current owning code, relative to the repository:
+Baseline investigation paths, relative to the repository:
 
 | Evidence | Current source |
 | --- | --- |

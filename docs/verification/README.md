@@ -1,5 +1,7 @@
 # Báo cáo kiểm chứng
 
+- [Studio editable components — S01–S08 acceptance](2026-12-01-studio-builder-editable-components.md) — native Hero/Post Card interiors, Header/Footer and Single/Index/Archive, saved and local-draft theme A/B/A; source `f1384553f`, verified on the feature branch pending merge.
+
 - [Studio full-document templates — feature acceptance](2026-12-01-studio-full-document-templates.md) — actual five-target Studio editing, A/B/A isolation, full-document contract and two-theme visual receipts; Verified after [PR #651](https://github.com/thientran2359/opendash-cms/pull/651) (`f2f3309e8`).
 
 - [Readable public asset URLs](2026-12-01-readable-public-asset-urls.md) — exact public paths, compatibility aliases, Chrome imports, and filename visibility.
