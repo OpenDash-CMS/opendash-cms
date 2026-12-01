@@ -5,19 +5,41 @@
   "category": "template",
   "icon": "image",
   "render": "native",
-  "allowed_contexts": ["taxonomy"],
+  "allowed_contexts": [
+    "taxonomy",
+    "part_listing",
+    "part_taxonomy"
+  ],
   "fields": [
     {
       "type": "select",
       "key": "aspect_ratio",
       "label": "Tỉ lệ khung ảnh",
       "options": [
-        { "value": "auto", "label": "Tự nhiên" },
-        { "value": "16_9", "label": "16:9" },
-        { "value": "4_3", "label": "4:3" },
-        { "value": "3_2", "label": "3:2" },
-        { "value": "1_1", "label": "1:1" },
-        { "value": "4_5", "label": "4:5" }
+        {
+          "value": "auto",
+          "label": "Tự nhiên"
+        },
+        {
+          "value": "16_9",
+          "label": "16:9"
+        },
+        {
+          "value": "4_3",
+          "label": "4:3"
+        },
+        {
+          "value": "3_2",
+          "label": "3:2"
+        },
+        {
+          "value": "1_1",
+          "label": "1:1"
+        },
+        {
+          "value": "4_5",
+          "label": "4:5"
+        }
       ],
       "default": "16_9"
     },
@@ -26,8 +48,14 @@
       "key": "object_fit",
       "label": "Kiểu phủ ảnh",
       "options": [
-        { "value": "cover", "label": "Lấp đầy (Cover)" },
-        { "value": "contain", "label": "Vừa khung (Contain)" }
+        {
+          "value": "cover",
+          "label": "Lấp đầy (Cover)"
+        },
+        {
+          "value": "contain",
+          "label": "Vừa khung (Contain)"
+        }
       ],
       "default": "cover"
     },
@@ -36,12 +64,30 @@
       "key": "radius",
       "label": "Bo góc",
       "options": [
-        { "value": "none", "label": "Không" },
-        { "value": "sm", "label": "Nhỏ" },
-        { "value": "md", "label": "Vừa" },
-        { "value": "lg", "label": "Lớn" },
-        { "value": "xl", "label": "Rất lớn" },
-        { "value": "full", "label": "Tròn (Full)" }
+        {
+          "value": "none",
+          "label": "Không"
+        },
+        {
+          "value": "sm",
+          "label": "Nhỏ"
+        },
+        {
+          "value": "md",
+          "label": "Vừa"
+        },
+        {
+          "value": "lg",
+          "label": "Lớn"
+        },
+        {
+          "value": "xl",
+          "label": "Rất lớn"
+        },
+        {
+          "value": "full",
+          "label": "Tròn (Full)"
+        }
       ],
       "default": "lg"
     },

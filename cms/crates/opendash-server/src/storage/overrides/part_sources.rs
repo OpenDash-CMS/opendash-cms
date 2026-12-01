@@ -23,7 +23,7 @@ pub(in crate::storage) fn theme_part_document(
     crate::theme::parse_theme_block_part(
         source,
         schemas,
-        &crate::theme::builder_context_for_target(target),
+        &crate::theme::builder_context_for_manifest(target, Some(&active.manifest)),
     )
     .map(Some)
     .map_err(|e| ApiError::bad_request(e.to_string()))

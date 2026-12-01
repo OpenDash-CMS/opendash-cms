@@ -1,5 +1,5 @@
 mod source_graph;
-use source_graph::*;
+pub(crate) use source_graph::*;
 mod source_validation;
 pub(crate) use source_validation::*;
 mod source_cache;

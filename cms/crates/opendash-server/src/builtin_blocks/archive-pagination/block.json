@@ -8,7 +8,10 @@
   "allowed_contexts": [
     "archive",
     "taxonomy",
-    "index"
+    "index",
+    "part_listing",
+    "part_taxonomy",
+    "part_search"
   ],
   "fields": [
     {

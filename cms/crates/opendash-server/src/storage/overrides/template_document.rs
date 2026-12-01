@@ -16,6 +16,8 @@ pub struct TemplateDocumentResponse {
     pub revision_digest: Option<String>,
     pub source_token: String,
     pub diagnostics: Vec<String>,
+    pub edit_policy: opendash_core::builder::TemplateEditPolicy,
+    pub part_editor: Option<opendash_core::theme::ThemePartEditor>,
 }
 
 fn hex_digest(bytes: &[u8]) -> String {
@@ -127,7 +129,10 @@ pub(in crate::storage) async fn template_document_in_tx(
         Some(row.document.clone())
     } else if let Some(source) = source {
         let schemas = crate::storage::page::load_unified_block_catalog_in_conn(&mut **tx).await?;
-        let ctx = crate::theme::builder_context_for_target(target);
+        let ctx = crate::theme::builder_context_for_manifest(
+            target,
+            active.as_ref().map(|a| &a.manifest),
+        );
         if target.kind == TemplateCandidateKind::Part {
             if active.as_ref().is_some_and(|a| {
                 crate::theme::is_builder_part(a, target.part_key.as_deref().unwrap_or(""))
@@ -156,6 +161,9 @@ pub(in crate::storage) async fn template_document_in_tx(
         diagnostics.push("No declared full theme root; core fallback is read-only.".into());
         None
     };
+    let dependencies =
+        dependency_fingerprint(tx, active.as_ref(), document.as_ref(), source, target).await?;
+    let token = hex_digest(serde_json::to_string(&(3, token, dependencies))?.as_bytes());
     let effective_source = if let Some(r) = &row {
         TemplateResolution::DbOverride(r.clone()).effective_source()
     } else if source.is_some() {
@@ -181,6 +189,16 @@ pub(in crate::storage) async fn template_document_in_tx(
         revision_digest: active.as_ref().map(|a| a.revision_digest.clone()),
         source_token: token,
         diagnostics,
+        edit_policy: edit_policy(target, active.as_ref()),
+        part_editor: active
+            .as_ref()
+            .and_then(|a| {
+                target
+                    .part_key
+                    .as_ref()
+                    .and_then(|k| a.manifest.part_editor.get(k))
+            })
+            .cloned(),
     })
 }
 
@@ -242,6 +260,7 @@ pub async fn save_typed_override_fenced(
     }
     let active = theme::load_active_theme_in_conn(&mut *tx, themes_root).await?;
     validate_effective_part_graph_in_tx(&mut tx, target, document, active.as_ref()).await?;
+    validate_effective_roles_in_tx(&mut tx, target, document, active.as_ref()).await?;
     let mut saved = save_typed_override_in_tx(&mut tx, target, document, expected_version).await?;
     saved.source_token = Some(
         template_document_in_tx(&mut tx, themes_root, target)

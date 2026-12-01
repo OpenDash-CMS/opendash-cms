@@ -5,15 +5,27 @@
   "category": "template",
   "icon": "folder",
   "render": "native",
-  "allowed_contexts": ["archive", "taxonomy", "index"],
+  "allowed_contexts": [
+    "archive",
+    "taxonomy",
+    "index",
+    "part_listing",
+    "part_taxonomy"
+  ],
   "fields": [
     {
       "type": "select",
       "key": "tag",
       "label": "Thẻ tiêu đề",
       "options": [
-        { "value": "h1", "label": "H1" },
-        { "value": "h2", "label": "H2" }
+        {
+          "value": "h1",
+          "label": "H1"
+        },
+        {
+          "value": "h2",
+          "label": "H2"
+        }
       ],
       "default": "h1"
     },
@@ -34,10 +46,22 @@
       "key": "size",
       "label": "Cỡ chữ",
       "options": [
-        { "value": "xl", "label": "XL" },
-        { "value": "2xl", "label": "2XL" },
-        { "value": "3xl", "label": "3XL" },
-        { "value": "4xl", "label": "4XL" }
+        {
+          "value": "xl",
+          "label": "XL"
+        },
+        {
+          "value": "2xl",
+          "label": "2XL"
+        },
+        {
+          "value": "3xl",
+          "label": "3XL"
+        },
+        {
+          "value": "4xl",
+          "label": "4XL"
+        }
       ],
       "default": "3xl",
       "responsive": true
@@ -47,9 +71,18 @@
       "key": "align",
       "label": "Căn lề",
       "options": [
-        { "value": "left", "label": "Trái" },
-        { "value": "center", "label": "Giữa" },
-        { "value": "right", "label": "Phải" }
+        {
+          "value": "left",
+          "label": "Trái"
+        },
+        {
+          "value": "center",
+          "label": "Giữa"
+        },
+        {
+          "value": "right",
+          "label": "Phải"
+        }
       ],
       "default": "left",
       "responsive": true

@@ -1,12 +1,12 @@
 # Studio Builder: Editable Template Components and Reliable Editing
 
-- **Status:** Draft
+- **Status:** Approved
 - **Author:** thientran2359 / Codex (Elephant)
 - **Date:** 2026-12-01
 - **Baseline SHA:** b20dab9b3ca04bb6b0ad721ef322913a3a3f2ed0
 - **Owner Request:** Draft an EGM design addressing browser-audit F01–F14, prioritizing real template layouts and Hero/Post Card interiors, block correctness, Save state and Builder UX.
-- **Approved By:** Pending Owner design approval.
-- **Approval Evidence:** Drafting is authorized by the Owner request above; implementation is not yet approved.
+- **Approved By:** Owner.
+- **Approval Evidence:** Owner chat 2026-12-01: “Duyệt spec nhé, bạn triển khai trọn gói 8 slice luôn”, requiring browser Hero/Post Card save/reload/public and theme A/B/A acceptance.
 - **Goldfish Review:** Two review rounds completed: 5 distinct Major issues repaired (one shared finding); focused round 2 reports no remaining Blocker/Major. One inventory wording Nit was corrected. [Review and resolution record](reviews/studio-builder-editable-components/goldfish_review_report.md).
 - **Migrations:** None. Reuse theme-scoped template_overrides and the version-2 layout envelope; no SQL migration number is required.
 - **Dependencies:** No new runtime dependency and no Plugin ABI change.

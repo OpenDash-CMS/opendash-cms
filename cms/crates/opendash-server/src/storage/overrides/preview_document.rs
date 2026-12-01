@@ -42,7 +42,8 @@ pub(in crate::storage) async fn render_preview_document_in_tx(
         })
     });
     let catalog = inputs.state.unified_block_schemas()?;
-    let target_context = crate::theme::builder_context_for_target(target);
+    let target_context =
+        crate::theme::builder_context_for_manifest(target, inputs.active.map(|a| &a.manifest));
     let mut shell = None;
     let default = if target.kind == TemplateCandidateKind::Part {
         match (inputs.active, raw) {

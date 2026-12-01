@@ -101,3 +101,64 @@ mod tests {
         assert!(validate_default_source_graph(&parts, &[vec!["leaf".into(); 33]]).is_err());
     }
 }
+
+pub(crate) fn caller_tokens(context: &BuilderContextTarget) -> Vec<String> {
+    if let BuilderContextTarget::Part { caller_tokens, .. } = context {
+        return caller_tokens.clone();
+    }
+    let mut tokens = Vec::new();
+    for token in [
+        "single",
+        "single_custom",
+        "singular",
+        "page",
+        "page_layout",
+        "archive",
+        "index",
+        "taxonomy",
+        "search",
+        "not_found",
+        "template",
+    ] {
+        if context.matches_token(token) {
+            tokens.push(token.into());
+        }
+    }
+    if let BuilderContextTarget::Template {
+        content_type,
+        taxonomy,
+        ..
+    } = context
+    {
+        for (prefix, key) in [
+            ("single", content_type),
+            ("archive", content_type),
+            ("taxonomy", taxonomy),
+        ] {
+            if let Some(key) = key {
+                let token = format!("{prefix}:{key}");
+                if context.matches_token(&token) {
+                    tokens.push(token);
+                }
+            }
+        }
+    }
+    tokens
+}
+pub(crate) fn validate_part_role_edge(
+    manifest: &opendash_core::theme::ThemeManifest,
+    parent_role: &str,
+    key: &str,
+) -> Result<String, String> {
+    let role = manifest
+        .part_editor
+        .get(key)
+        .map(|p| p.data_context.as_str())
+        .unwrap_or("site");
+    if role != "site" && role != parent_role {
+        return Err(format!(
+            "Part {key} requires {role} data, unavailable in {parent_role} context."
+        ));
+    }
+    Ok(role.into())
+}

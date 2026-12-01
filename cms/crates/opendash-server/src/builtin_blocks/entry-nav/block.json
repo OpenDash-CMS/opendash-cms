@@ -5,7 +5,12 @@
   "category": "template",
   "icon": "arrow-left",
   "render": "native",
-  "allowed_contexts": ["single", "single_custom", "singular"],
+  "allowed_contexts": [
+    "single",
+    "single_custom",
+    "singular",
+    "part_entry"
+  ],
   "fields": [
     {
       "type": "boolean",
@@ -36,8 +41,14 @@
       "key": "style",
       "label": "Kiểu hiển thị",
       "options": [
-        { "value": "cards", "label": "Thẻ (Cards)" },
-        { "value": "minimal", "label": "Tối giản" }
+        {
+          "value": "cards",
+          "label": "Thẻ (Cards)"
+        },
+        {
+          "value": "minimal",
+          "label": "Tối giản"
+        }
       ],
       "default": "cards"
     }

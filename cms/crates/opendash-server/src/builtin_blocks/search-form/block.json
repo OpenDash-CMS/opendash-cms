@@ -56,5 +56,8 @@
         }
       ]
     }
+  ],
+  "allowed_contexts": [
+    "part_search"
   ]
 }

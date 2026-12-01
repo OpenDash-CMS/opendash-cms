@@ -5,16 +5,30 @@
   "category": "template",
   "icon": "info",
   "render": "native",
-  "allowed_contexts": ["archive", "taxonomy"],
+  "allowed_contexts": [
+    "archive",
+    "taxonomy",
+    "part_listing",
+    "part_taxonomy"
+  ],
   "fields": [
     {
       "type": "select",
       "key": "font_size",
       "label": "Cỡ chữ",
       "options": [
-        { "value": "sm", "label": "Nhỏ" },
-        { "value": "base", "label": "Chuẩn" },
-        { "value": "lg", "label": "Lớn" }
+        {
+          "value": "sm",
+          "label": "Nhỏ"
+        },
+        {
+          "value": "base",
+          "label": "Chuẩn"
+        },
+        {
+          "value": "lg",
+          "label": "Lớn"
+        }
       ],
       "default": "base",
       "responsive": true
@@ -24,9 +38,18 @@
       "key": "align",
       "label": "Căn lề",
       "options": [
-        { "value": "left", "label": "Trái" },
-        { "value": "center", "label": "Giữa" },
-        { "value": "right", "label": "Phải" }
+        {
+          "value": "left",
+          "label": "Trái"
+        },
+        {
+          "value": "center",
+          "label": "Giữa"
+        },
+        {
+          "value": "right",
+          "label": "Phải"
+        }
       ],
       "default": "left",
       "responsive": true
