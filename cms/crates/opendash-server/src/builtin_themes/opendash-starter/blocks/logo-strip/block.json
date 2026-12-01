@@ -22,10 +22,26 @@
       "button_label": "Thêm logo",
       "item_label_field": "name",
       "default": [
-        { "name": "Acme Corp", "image": "", "url": "" },
-        { "name": "Northstar", "image": "", "url": "" },
-        { "name": "Vanguard Lab", "image": "", "url": "" },
-        { "name": "OpenStack VN", "image": "", "url": "" }
+        {
+          "name": "Acme Corp",
+          "image": "",
+          "url": ""
+        },
+        {
+          "name": "Northstar",
+          "image": "",
+          "url": ""
+        },
+        {
+          "name": "Vanguard Lab",
+          "image": "",
+          "url": ""
+        },
+        {
+          "name": "OpenStack VN",
+          "image": "",
+          "url": ""
+        }
       ],
       "fields": [
         {
@@ -63,10 +79,22 @@
       "responsive": true,
       "css_var": "--od-cols",
       "options": [
-        { "value": "3", "label": "3 cột" },
-        { "value": "4", "label": "4 cột" },
-        { "value": "5", "label": "5 cột" },
-        { "value": "6", "label": "6 cột" }
+        {
+          "value": "3",
+          "label": "3 cột"
+        },
+        {
+          "value": "4",
+          "label": "4 cột"
+        },
+        {
+          "value": "5",
+          "label": "5 cột"
+        },
+        {
+          "value": "6",
+          "label": "6 cột"
+        }
       ],
       "default": "4"
     },
@@ -77,7 +105,12 @@
       "property": "padding",
       "unit": "px",
       "responsive": true,
-      "default": { "top": 20, "right": 16, "bottom": 20, "left": 16 }
+      "default": {
+        "top": 20,
+        "right": 16,
+        "bottom": 20,
+        "left": 16
+      }
     }
   ]
 }

@@ -167,78 +167,35 @@ pub(crate) fn validate_theme_files(
     for (key, path) in &manifest.parts {
         let source = required_theme_utf8(&files, path)?;
         declared.insert(path.clone());
-        parts.insert(key.clone(), source.to_string());
+        parts.insert(key.clone(), source.to_owned());
     }
-
-    use crate::template_sec::{
-        CsecContentKind, validate_and_compile_csec_composition_with_context,
-        validate_and_compile_csec_composition_with_theme_urls,
-    };
-    if let Some(td) = manifest.text_domain.as_deref() {
-        opendash_core::l10n::validate_extension_text_domain(td).map_err(V2ZipError::BadRequest)?;
-    }
-
+    let mut templates = BTreeMap::new();
     for declaration in &manifest.templates {
         let source = required_theme_utf8(&files, &declaration.file)?;
         declared.insert(declaration.file.clone());
-        let canonical_key = declaration
-            .canonical_key()
-            .map_err(V2ZipError::BadRequest)?;
-        let mut tpl_policy = url_policy.clone();
-        if let Some(cpt) = cpt_scope_for_target_key(&manifest, &canonical_key) {
-            tpl_policy =
-                tpl_policy.with_cpt_entry_fields(&declared_fields_for_cpt(&declarations, cpt));
-        }
-        let is_taxonomy = declaration.kind == TemplateCandidateKind::Taxonomy;
-        if is_taxonomy {
-            let tax_scope = declaration
-                .taxonomy
-                .as_deref()
-                .or_else(|| taxonomy_scope_for_target_key(&canonical_key));
-            tpl_policy = tpl_policy
-                .with_taxonomy_term_fields(&declared_fields_for_taxonomy(&declarations, tax_scope));
-        }
-        let kind = match declaration.kind {
-            TemplateCandidateKind::Page
-            | TemplateCandidateKind::PageLayout
-            | TemplateCandidateKind::Single
-            | TemplateCandidateKind::SingleCustom
-            | TemplateCandidateKind::Singular => CsecContentKind::Entry,
-            TemplateCandidateKind::Index => CsecContentKind::Index,
-            _ => CsecContentKind::NonEntry,
-        };
-        validate_and_compile_csec_composition_with_context(
-            &declaration.file,
-            source,
-            &parts,
-            kind,
-            &tpl_policy,
-            is_taxonomy,
-        )
-        .map_err(V2ZipError::BadRequest)?;
+        templates.insert(
+            declaration
+                .canonical_key()
+                .map_err(V2ZipError::BadRequest)?,
+            source.to_owned(),
+        );
     }
+    let mut layouts = BTreeMap::new();
     for layout in &manifest.page_layouts {
         let source = required_theme_utf8(&files, &layout.file)?;
         declared.insert(layout.file.clone());
-        validate_and_compile_csec_composition_with_theme_urls(
-            &layout.file,
-            source,
-            &parts,
-            CsecContentKind::Entry,
-            &url_policy,
-        )
-        .map_err(V2ZipError::BadRequest)?;
+        layouts.insert(layout.key.clone(), source.to_owned());
     }
-    for (key, source) in &parts {
-        validate_and_compile_csec_composition_with_theme_urls(
-            key,
-            source,
-            &parts,
-            CsecContentKind::NonEntry,
-            &url_policy,
-        )
-        .map_err(V2ZipError::BadRequest)?;
-    }
+    validate_theme_source_maps(
+        &manifest,
+        &templates,
+        &parts,
+        &layouts,
+        &blocks,
+        &url_policy,
+        &declarations,
+    )
+    .map_err(V2ZipError::SourceDiagnostic)?;
 
     let mut lang_files_count = 0usize;
     let mut seen_lower_lang_paths = BTreeSet::new();

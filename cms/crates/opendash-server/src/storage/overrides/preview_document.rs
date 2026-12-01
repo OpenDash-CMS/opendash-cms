@@ -1,0 +1,214 @@
+//! Shared full-document preview; the editor can replace only the selected AST surface.
+use super::*;
+
+pub(in crate::storage) struct PreviewDocumentInputs<'a> {
+    pub active: Option<&'a ActiveTheme>,
+    pub state: &'a mut BuilderRenderContext,
+    pub theme_context: &'a serde_json::Value,
+    pub route: Option<(&'a str, &'a str)>,
+    pub locale: &'a str,
+    pub cache: &'a page::BlockTemplateCache,
+    pub policy: &'a template_sec::ThemeUrlPolicy,
+    pub formatting: &'a template_sec::RenderFormattingConfig,
+    pub search: Option<page::BuilderSearchData<'a>>,
+    pub data: Option<&'a content_render::TemplateRenderData<'a>>,
+}
+
+#[allow(clippy::too_many_arguments)]
+pub(in crate::storage) async fn render_preview_document_in_tx(
+    tx: &mut Transaction<'_, Sqlite>,
+    target: &TemplateCandidate,
+    source: Option<(&str, &str)>,
+    draft: Option<&BuilderDocument>,
+    slot: Option<&str>,
+    inputs: PreviewDocumentInputs<'_>,
+    budget: &mut PreviewCompositionBudget,
+    scope: RenderAnnotationScope,
+) -> ApiResult<RenderedLayout> {
+    let key = target.canonical_key().map_err(ApiError::bad_request)?;
+    let raw = source.map(|(_, html)| html).or_else(|| {
+        inputs.active.and_then(|a| {
+            if target.kind == TemplateCandidateKind::Part {
+                a.parts
+                    .get(target.part_key.as_deref().unwrap_or(""))
+                    .map(String::as_str)
+            } else if target.kind == TemplateCandidateKind::PageLayout {
+                a.page_layouts
+                    .get(target.layout_key.as_deref().unwrap_or(""))
+                    .map(String::as_str)
+            } else {
+                a.templates.get(&key).map(String::as_str)
+            }
+        })
+    });
+    let catalog = inputs.state.unified_block_schemas()?;
+    let target_context = crate::theme::builder_context_for_target(target);
+    let mut shell = None;
+    let default = if target.kind == TemplateCandidateKind::Part {
+        match (inputs.active, raw) {
+            (Some(active), Some(raw))
+                if crate::theme::is_builder_part(
+                    active,
+                    target.part_key.as_deref().unwrap_or(""),
+                ) =>
+            {
+                Some(
+                    crate::theme::parse_theme_block_part(raw, &catalog, &target_context)
+                        .map_err(|e| ApiError::bad_request(e.to_string()))?,
+                )
+            }
+            _ => None,
+        }
+    } else if let Some(raw) = raw {
+        let parsed = crate::theme::parse_layout_region(raw, &catalog, &target_context)
+            .map_err(|e| ApiError::bad_request(e.to_string()))?;
+        shell = Some(parsed.compiled_source);
+        Some(parsed.document)
+    } else {
+        None
+    };
+    let saved = get_typed_override_on_connection(tx, &key).await?;
+    // A saved generic layout cannot supply an absent family root. The core
+    // fallback remains read-only even when the selected scope retains rows.
+    let document = if target.kind != TemplateCandidateKind::Part && raw.is_none() {
+        None
+    } else {
+        draft
+            .or_else(|| saved.as_ref().map(|r| &r.document))
+            .or(default.as_ref())
+    };
+    let mut rendered = if let Some(doc) = document {
+        collect_effective_docs_and_hydrate_state_in_tx(
+            tx,
+            inputs.state,
+            &[doc],
+            inputs.active,
+            true,
+        )
+        .await?;
+        let graph = preview_part_graph(tx, target, doc, inputs.active, budget).await?;
+        let context = PreviewRenderContext {
+            state: inputs.state,
+            graph: &graph,
+            theme_context: inputs.theme_context,
+            route: inputs.route,
+            render_locale: inputs.locale,
+            cache: inputs.cache,
+            url_policy: inputs.policy,
+            fmt_cfg: inputs.formatting,
+            search: inputs.search,
+            template_data: inputs.data,
+        };
+        render_preview_builder(
+            tx,
+            doc,
+            slot,
+            &context,
+            budget,
+            scope,
+            if target.kind == TemplateCandidateKind::Part {
+                "part"
+            } else {
+                "main"
+            },
+        )
+        .await?
+    } else if target.kind == TemplateCandidateKind::Part {
+        render_preview_named_part_in_tx(
+            tx,
+            target.part_key.as_deref().unwrap_or(""),
+            inputs.state,
+            inputs.active,
+            inputs.theme_context,
+            inputs.route,
+            inputs.locale,
+            inputs.data,
+            budget,
+            inputs.cache,
+        )
+        .await?
+        .unwrap_or(RenderedLayout {
+            html: String::new(),
+            diagnostics: Vec::new(),
+            has_active_contact_form: false,
+            needs_blocks_js: false,
+            used_entry_content: false,
+            has_popup: false,
+        })
+    } else {
+        return Ok(RenderedLayout {
+            html: content_render::fallback_document_for_preview(
+                "entry",
+                slot.unwrap_or(""),
+                Some("No compatible full theme root. This core fallback is read-only."),
+            )?,
+            diagnostics: Vec::new(),
+            has_active_contact_form: false,
+            needs_blocks_js: false,
+            used_entry_content: false,
+            has_popup: false,
+        });
+    };
+    if target.kind == TemplateCandidateKind::Part {
+        rendered.html = preview_part_envelope(&rendered.html);
+        return Ok(rendered);
+    }
+    let raw_shell = shell
+        .ok_or_else(|| ApiError::bad_request("Template layout requires a declared full root."))?;
+    let prepared =
+        crate::document::prepare_full_document_source(&raw_shell).map_err(ApiError::bad_request)?;
+    let prepared = prepared.replace(
+        "{{ od_content() }}",
+        "{{ od_part(\"opendash-main-region\") }}",
+    );
+    let keys = template_sec::preview_csec_part_keys_with_theme_urls(&key, &prepared, inputs.policy)
+        .map_err(ApiError::bad_request)?;
+    let mut trusted = BTreeMap::from([("opendash-main-region".to_owned(), rendered.html.clone())]);
+    for part_key in keys {
+        if part_key == "opendash-main-region" {
+            continue;
+        }
+        if let Some(mut part) = render_preview_named_part_in_tx(
+            tx,
+            &part_key,
+            inputs.state,
+            inputs.active,
+            inputs.theme_context,
+            inputs.route,
+            inputs.locale,
+            inputs.data,
+            budget,
+            inputs.cache,
+        )
+        .await?
+        {
+            rendered.has_active_contact_form |= part.has_active_contact_form;
+            rendered.needs_blocks_js |= part.needs_blocks_js;
+            rendered.diagnostics.append(&mut part.diagnostics);
+            trusted.insert(part_key, part.html);
+        } else {
+            trusted.insert(part_key, String::new());
+        }
+    }
+    rendered.html = template_sec::render_preview_csec_fragment_with_theme_urls_and_config(
+        &key,
+        &prepared,
+        template_sec::json_to_safe_value(inputs.theme_context),
+        &BTreeMap::new(),
+        &trusted,
+        budget,
+        inputs.policy,
+        inputs.formatting,
+    )
+    .map_err(ApiError::bad_request)?;
+    Ok(rendered)
+}
+
+fn preview_part_envelope(part: &str) -> String {
+    format!(
+        "<!doctype html><html><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">{}{}</head><body>{part}{}</body></html>",
+        crate::document::FULL_HEAD_MARKER,
+        "",
+        crate::document::FULL_FOOTER_MARKER
+    )
+}

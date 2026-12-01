@@ -110,7 +110,7 @@ fn custom_theme_zip() -> Vec<u8> {
             .unwrap();
         writer.finish().unwrap();
     }
-    bytes
+    current::current_theme_fixture_zip(bytes)
 }
 
 #[tokio::test]
@@ -141,7 +141,7 @@ async fn starter_bootstrap_import_repair_and_admin_theme_selection_are_durable()
     let initial_version = themes["selection"]["version"].as_i64().unwrap();
     assert!(initial_version >= 1);
     assert_eq!(themes["revisions"].as_array().unwrap().len(), 1);
-    assert_eq!(themes["revisions"][0]["version"], "1.0.0");
+    assert_eq!(themes["revisions"][0]["version"], "1.1.0");
     // Strict-undefined C-SEC must not turn a brand-new site's missing menu
     // assignments or unpublished content into a public HTTP 500.
     let blank_home = client.get(format!("{}/", srv.origin)).send().await.unwrap();
@@ -171,7 +171,7 @@ async fn starter_bootstrap_import_repair_and_admin_theme_selection_are_durable()
     assert!(!rev_root.join(".complete").exists());
     let manifest: Value =
         serde_json::from_slice(&fs::read(rev_root.join("theme.json")).unwrap()).unwrap();
-    assert_eq!(manifest["version"], "1.0.0");
+    assert_eq!(manifest["version"], "1.1.0");
     assert_eq!(
         manifest["options"]
             .as_array()
@@ -344,6 +344,7 @@ async fn starter_bootstrap_import_repair_and_admin_theme_selection_are_durable()
         .unwrap()
         .json()
         .await
+        .map(current::normalize)
         .unwrap();
     let mkt_id = mkt_created["id"].as_i64().unwrap();
     let mkt_doc = json!({

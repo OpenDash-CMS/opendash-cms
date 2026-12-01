@@ -144,7 +144,7 @@ async fn login_as(
         .map(|s| s.split(';').next().unwrap_or(s).to_owned())
         .collect::<Vec<_>>()
         .join("; ");
-    let body: Value = login.json().await.unwrap();
+    let body: Value = login.json().await.map(current::normalize).unwrap();
     let csrf = body["csrf_token"].as_str().unwrap().to_owned();
     (cookie, csrf)
 }
@@ -160,7 +160,7 @@ fn build_zip(files: &[(&str, &[u8])]) -> Vec<u8> {
         }
         zip.finish().unwrap();
     }
-    cursor.into_inner()
+    current::current_theme_fixture_zip(cursor.into_inner())
 }
 
 async fn wait_job_terminal(client: &Client, base_url: &str, cookie: &str, job_id: &str) -> Value {
@@ -173,7 +173,7 @@ async fn wait_job_terminal(client: &Client, base_url: &str, cookie: &str, job_id
             .await
             .unwrap();
         assert_eq!(resp.status(), StatusCode::OK);
-        let job: Value = resp.json().await.unwrap();
+        let job: Value = resp.json().await.map(current::normalize).unwrap();
         let state = job["state"].as_str().unwrap_or("");
         if matches!(state, "succeeded" | "failed" | "cancelled" | "interrupted") {
             return job;
@@ -220,7 +220,7 @@ async fn s04_theme_functions_secrets_actions_logs_and_extension_secret_backup_re
         .await
         .unwrap();
     assert_eq!(initial_fn.status(), StatusCode::OK);
-    let initial_json: Value = initial_fn.json().await.unwrap();
+    let initial_json: Value = initial_fn.json().await.map(current::normalize).unwrap();
     assert_eq!(initial_json["has_functions"], json!(false));
 
     // Install & activate Theme v3 with functions.js, secret setting, and admin/editor actions
@@ -384,7 +384,7 @@ od.addAction("editor_ping", () => {
     assert_eq!(get_fn.status(), StatusCode::OK);
     assert_eq!(get_fn.headers()[header::CACHE_CONTROL], "no-store");
     assert_eq!(get_fn.headers()[header::ETAG], "\"v1\"");
-    let fn_json: Value = get_fn.json().await.unwrap();
+    let fn_json: Value = get_fn.json().await.map(current::normalize).unwrap();
     assert_eq!(fn_json["has_functions"], json!(true));
     assert_eq!(
         fn_json["values"]["api_token"],
@@ -465,7 +465,7 @@ od.addAction("editor_ping", () => {
         .await
         .unwrap();
     assert_eq!(editor_ok.status(), StatusCode::OK);
-    let editor_body: Value = editor_ok.json().await.unwrap();
+    let editor_body: Value = editor_ok.json().await.map(current::normalize).unwrap();
     assert_eq!(editor_body["data"]["pong"], json!("editor"));
 
     let admin_action = client
@@ -480,7 +480,7 @@ od.addAction("editor_ping", () => {
         .await
         .unwrap();
     assert_eq!(admin_action.status(), StatusCode::OK);
-    let admin_action_body: Value = admin_action.json().await.unwrap();
+    let admin_action_body: Value = admin_action.json().await.map(current::normalize).unwrap();
     assert_eq!(admin_action_body["success"], json!(true));
     assert_eq!(admin_action_body["data"]["matches"], json!(true));
     assert_eq!(admin_action_body["data"]["label"], json!("prod-banner"));
@@ -509,7 +509,7 @@ od.addAction("editor_ping", () => {
         .unwrap();
     assert_eq!(logs_resp.status(), StatusCode::OK);
     assert_eq!(logs_resp.headers()[header::CACHE_CONTROL], "no-store");
-    let logs_json: Value = logs_resp.json().await.unwrap();
+    let logs_json: Value = logs_resp.json().await.map(current::normalize).unwrap();
     assert_eq!(logs_json["theme_id"], json!("s04-secret-theme"));
     let items = logs_json["items"].as_array().unwrap();
     assert!(
@@ -674,7 +674,7 @@ od.addAction("editor_ping", () => {
         .await
         .unwrap();
     assert_eq!(clear_sec.status(), StatusCode::OK);
-    let cleared_json: Value = clear_sec.json().await.unwrap();
+    let cleared_json: Value = clear_sec.json().await.map(current::normalize).unwrap();
     assert_eq!(
         cleared_json["values"]["api_token"],
         json!({ "configured": false })
@@ -791,12 +791,16 @@ async fn s04_dev_mode_live_edit_guards_sync_backup_and_examples_cli() {
     .unwrap();
     fs::write(
         dev_theme_dir.join("index.html"),
-        "<main><h1>INDEX-V1</h1>{{ od_hook(\"hero_banner\") }}</main>",
+        current::full_template_fixture(
+            "<main><h1>INDEX-V1</h1>{{ od_hook(\"hero_banner\") }}</main>",
+            false,
+            false,
+        ),
     )
     .unwrap();
     fs::write(
         dev_theme_dir.join("page.html"),
-        "<article><h1>PAGE-V1 {{ entry.title }}</h1><p class=\"opt\">{{ options.dev_tagline }}</p>{{ od_hook(\"hero_banner\") }}<div>{{ od_content() }}</div></article>",
+        current::full_template_fixture("<article><h1>PAGE-V1 {{ entry.title }}</h1><p class=\"opt\">{{ options.dev_tagline }}</p>{{ od_hook(\"hero_banner\") }}<div>{{ od_content() }}</div></article>",true,false),
     )
     .unwrap();
     fs::write(
@@ -928,6 +932,7 @@ async fn s04_dev_mode_live_edit_guards_sync_backup_and_examples_cli() {
         .unwrap()
         .json()
         .await
+        .map(current::normalize)
         .unwrap();
     assert_eq!(health["dev_mode"], json!(true));
     assert_eq!(health["dev_theme"], json!("dev-live-theme"));
@@ -946,7 +951,7 @@ async fn s04_dev_mode_live_edit_guards_sync_backup_and_examples_cli() {
         .await
         .unwrap();
     assert_eq!(sync_resp.status(), StatusCode::OK);
-    let sync_json: Value = sync_resp.json().await.unwrap();
+    let sync_json: Value = sync_resp.json().await.map(current::normalize).unwrap();
     assert_eq!(sync_json["synced_theme"], json!("dev-live-theme"));
     assert_eq!(sync_json["synced_plugins"], json!(["dev-live-plugin"]));
 
@@ -960,7 +965,7 @@ async fn s04_dev_mode_live_edit_guards_sync_backup_and_examples_cli() {
         .await
         .unwrap();
     assert_eq!(dev_pat_resp.status(), StatusCode::OK);
-    let dev_pat_json: Value = dev_pat_resp.json().await.unwrap();
+    let dev_pat_json: Value = dev_pat_resp.json().await.map(current::normalize).unwrap();
     assert_eq!(dev_pat_json["key"], json!("dev_hero"));
 
     let dev_opts_resp = client
@@ -970,7 +975,7 @@ async fn s04_dev_mode_live_edit_guards_sync_backup_and_examples_cli() {
         .await
         .unwrap();
     assert_eq!(dev_opts_resp.status(), StatusCode::OK);
-    let dev_opts_json: Value = dev_opts_resp.json().await.unwrap();
+    let dev_opts_json: Value = dev_opts_resp.json().await.map(current::normalize).unwrap();
     assert_eq!(
         dev_opts_json["values"]["dev_tagline"],
         json!("DevOptDefault")
@@ -1009,7 +1014,7 @@ async fn s04_dev_mode_live_edit_guards_sync_backup_and_examples_cli() {
         .await
         .unwrap();
     assert_eq!(create_page.status(), StatusCode::CREATED);
-    let page_json: Value = create_page.json().await.unwrap();
+    let page_json: Value = create_page.json().await.map(current::normalize).unwrap();
     let page_id = page_json["id"].as_i64().unwrap();
     let page_ver = page_json["version"].as_i64().unwrap();
 
@@ -1078,7 +1083,12 @@ async fn s04_dev_mode_live_edit_guards_sync_backup_and_examples_cli() {
         .get(format!("{base_url}/dev-page"))
         .send()
         .await
-        .unwrap()
+        .unwrap_or_else(|error| {
+            panic!(
+                "initial public render failed: {error}; server log: {}",
+                fs::read_to_string(&_server.log_path).unwrap_or_default()
+            )
+        })
         .text()
         .await
         .unwrap();
@@ -1127,7 +1137,7 @@ async fn s04_dev_mode_live_edit_guards_sync_backup_and_examples_cli() {
     tokio::time::sleep(Duration::from_millis(25)).await;
     fs::write(
         dev_theme_dir.join("page.html"),
-        "<article><h1>PAGE-V2-HOT {{ entry.title }}</h1>{{ od_hook(\"hero_banner\") }}<div>{{ od_content() }}</div></article>",
+        current::full_template_fixture("<article><h1>PAGE-V2-HOT {{ entry.title }}</h1>{{ od_hook(\"hero_banner\") }}<div>{{ od_content() }}</div></article>",true,false),
     )
     .unwrap();
     fs::write(
@@ -1247,12 +1257,18 @@ async fn s01_theme_js_starter_filter_entry_view_word_count() {
     let single_html = fs::read(starter_dir.join("single.html")).unwrap();
     let style_css = fs::read(starter_dir.join("assets/style.css")).unwrap();
     let functions_js = fs::read(starter_dir.join("functions.js")).unwrap();
+    let hero_banner = fs::read(starter_dir.join("template-part/hero-banner.html")).unwrap();
+    let site_heading = fs::read(starter_dir.join("template-part/site-heading.html")).unwrap();
+    let word_count = fs::read(starter_dir.join("template-part/word-count.html")).unwrap();
     let zip = build_zip(&[
         ("theme.json", &theme_json),
         ("index.html", &index_html),
         ("single.html", &single_html),
         ("assets/style.css", &style_css),
         ("functions.js", &functions_js),
+        ("template-part/hero-banner.html", &hero_banner),
+        ("template-part/site-heading.html", &site_heading),
+        ("template-part/word-count.html", &word_count),
     ]);
 
     let install_resp = client
@@ -1315,7 +1331,7 @@ async fn s01_theme_js_starter_filter_entry_view_word_count() {
         .await
         .unwrap();
     assert_eq!(create_post.status(), StatusCode::CREATED);
-    let post_json: Value = create_post.json().await.unwrap();
+    let post_json: Value = create_post.json().await.map(current::normalize).unwrap();
     let post_id = post_json["id"].as_i64().unwrap();
     let post_ver = post_json["version"].as_i64().unwrap();
 

@@ -19,3 +19,7 @@ mod od_image_csec_tests;
 mod suite_01;
 mod suite_02;
 mod suite_03;
+
+mod part_block_context_tests;
+
+mod graph_boundaries;

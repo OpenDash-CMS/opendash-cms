@@ -286,9 +286,10 @@ pub async fn validate_block_dynamic_options_in_tx(
                     } else {
                         let canonical = format!("part:{val}");
                         let exists: i64 = sqlx::query_scalar(
-                            "SELECT EXISTS(SELECT 1 FROM template_overrides WHERE target_kind = 'part' AND canonical_target_key = ?)",
+                            "SELECT EXISTS(SELECT 1 FROM template_overrides WHERE target_kind = 'part' AND canonical_target_key = ? AND base_theme_scope = ? AND base_theme_scope <> '' AND json_extract(ast_json, '$.template_layout_version') = 2)",
                         )
                         .bind(canonical)
+                        .bind(crate::storage::overrides::active_theme_scope_in_conn(&mut *conn).await?)
                         .fetch_one(&mut *conn)
                         .await?;
                         exists != 0

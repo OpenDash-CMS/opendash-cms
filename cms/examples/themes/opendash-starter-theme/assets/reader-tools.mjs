@@ -38,6 +38,7 @@ export function initReader(root, signal, announce) {
     const url = new URL(canonical);
     if (url.origin !== location.origin || url.search || /\/(api|admin)\//.test(url.pathname)) return;
     button.hidden = false;
+    button.removeAttribute('aria-disabled');
     button.addEventListener('click', () => copy(url.href, () => { announce('Đường dẫn bài viết: ' + url.href); }, announce), {signal});
   });
 }

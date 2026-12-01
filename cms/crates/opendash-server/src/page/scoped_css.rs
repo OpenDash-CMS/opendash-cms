@@ -38,14 +38,10 @@ fn collect_visibility_rec(
         };
         if let Some(vis) = node.meta.as_ref().and_then(|m| m.visibility.as_ref()) {
             let push_vis = |target: &mut String| {
-                if let Some(lid) = active_loop_id {
-                    let node_scope = loop_node_scope(scope, Some(lid), &node.id);
-                    target.push_str(&format!(
-                        "[data-od-node-scope=\"{node_scope}\"]{{display:none !important;}}"
-                    ));
-                } else {
-                    push_visibility_rule(target, &node.id);
-                }
+                let node_scope = loop_node_scope(scope, active_loop_id, &node.id);
+                target.push_str(&format!(
+                    "[data-od-node-scope=\"{node_scope}\"]{{display:none !important;}}"
+                ));
             };
             if vis.hide_desktop {
                 push_vis(vis_desktop);

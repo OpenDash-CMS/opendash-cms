@@ -125,7 +125,7 @@ fn build_zip(files: &[(&str, &[u8])]) -> Vec<u8> {
         zip.write_all(content).unwrap();
     }
     zip.finish().unwrap();
-    buf
+    current::current_theme_fixture_zip(buf)
 }
 
 async fn upload_theme(
@@ -165,7 +165,7 @@ async fn s04_theme_l10n_csec_hardening_per_key_merge_and_starter_v110() {
         .await
         .map(current::normalize)
         .unwrap();
-    assert_eq!(themes["revisions"][0]["version"], "1.0.0");
+    assert_eq!(themes["revisions"][0]["version"], "1.1.0");
 
     let home_single = client.get(format!("{}/", srv.origin)).send().await.unwrap();
     assert_eq!(home_single.status(), StatusCode::OK);

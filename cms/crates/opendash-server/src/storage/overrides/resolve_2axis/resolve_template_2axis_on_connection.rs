@@ -9,8 +9,10 @@ pub(in crate::storage) async fn resolve_template_2axis_on_connection(
 ) -> ApiResult<TemplateResolution> {
     for candidate in candidates {
         let key = candidate.canonical_key().map_err(ApiError::bad_request)?;
-        if let Some(record) = get_typed_override_on_connection(conn, &key).await? {
-            return Ok(TemplateResolution::DbOverride(record));
+        if candidate.kind == TemplateCandidateKind::Part {
+            if let Some(record) = get_typed_override_on_connection(conn, &key).await? {
+                return Ok(TemplateResolution::DbOverride(record));
+            }
         }
         if let Some(html) = theme_source_for_candidate(candidate, &key, templates, parts, layouts) {
             return Ok(TemplateResolution::ActiveTheme {
@@ -37,16 +39,22 @@ pub async fn resolve_template_2axis(
 }
 
 pub async fn list_overrides(db: &SqlitePool) -> ApiResult<Vec<TemplateOverrideRecord>> {
-    let mut conn = db.acquire().await?;
-    let scope = active_theme_scope_in_conn(&mut conn).await?;
+    let mut tx = db.begin().await?;
+    let rows = list_overrides_in_conn(&mut tx).await?;
+    tx.commit().await?;
+    Ok(rows)
+}
+pub(in crate::storage) async fn list_overrides_in_conn(
+    conn: &mut SqliteConnection,
+) -> ApiResult<Vec<TemplateOverrideRecord>> {
+    let scope = active_theme_scope_in_conn(conn).await?;
     let rows: Vec<OverrideRow> = sqlx::query_as(
         "SELECT id, target_kind, canonical_target_key, target_json, ast_json, version,
                 base_theme_id, base_revision_digest, updated_at
            FROM template_overrides
-          WHERE base_theme_scope IN (?, '')
-          ORDER BY canonical_target_key ASC, CASE WHEN base_theme_scope = ? THEN 0 ELSE 1 END",
+          WHERE base_theme_scope = ? AND base_theme_scope <> ''
+          ORDER BY canonical_target_key ASC",
     )
-    .bind(&scope)
     .bind(&scope)
     .fetch_all(&mut *conn)
     .await?;
@@ -54,7 +62,9 @@ pub async fn list_overrides(db: &SqlitePool) -> ApiResult<Vec<TemplateOverrideRe
     let mut out = Vec::new();
     for row in rows {
         if seen.insert(row.2.clone()) {
-            out.push(row_to_record(row)?);
+            if let Ok(record) = row_to_record(row) {
+                out.push(record);
+            }
         }
     }
     Ok(out)
@@ -170,68 +180,6 @@ pub(in crate::storage) async fn validate_part_graph_in_tx(
     Ok(())
 }
 
-pub async fn reset_typed_override(
-    db: &SqlitePool,
-    override_id: i64,
-    expected_version: Option<i64>,
-    candidates: &[TemplateCandidate],
-    templates: Option<&BTreeMap<String, String>>,
-    parts: Option<&BTreeMap<String, String>>,
-    layouts: Option<&BTreeMap<String, String>>,
-) -> ApiResult<ResetTemplateOutcome> {
-    let expected_version = expected_version
-        .ok_or_else(|| ApiError::precondition_required("If-Match required for reset."))?;
-    let mut tx = db.begin().await?;
-    let row: Option<OverrideRow> = sqlx::query_as(
-        "SELECT id, target_kind, canonical_target_key, target_json, ast_json, version,
-                base_theme_id, base_revision_digest, updated_at
-           FROM template_overrides WHERE id = ?",
-    )
-    .bind(override_id)
-    .fetch_optional(&mut *tx)
-    .await?;
-    let existing = row
-        .map(row_to_record)
-        .transpose()?
-        .ok_or_else(|| ApiError::not_found("Template override not found."))?;
-    if existing.version != expected_version {
-        return Err(ApiError::precondition_failed(
-            "Template override changed before reset.",
-        ));
-    }
-    if candidates
-        .first()
-        .and_then(|candidate| candidate.canonical_key().ok())
-        .as_deref()
-        != Some(existing.canonical_target_key.as_str())
-    {
-        return Err(ApiError::bad_request(
-            "Reset candidate chain must begin with target.",
-        ));
-    }
-    let affected = sqlx::query("DELETE FROM template_overrides WHERE id = ? AND version = ?")
-        .bind(override_id)
-        .bind(expected_version)
-        .execute(&mut *tx)
-        .await?
-        .rows_affected();
-    if affected != 1 {
-        return Err(ApiError::precondition_failed(
-            "Template override changed concurrently.",
-        ));
-    }
-    let next = resolve_template_2axis_on_connection(&mut tx, candidates, templates, parts, layouts)
-        .await?
-        .effective_source();
-    tx.commit().await?;
-    crate::cache::SiteCacheEpoch::global().bump();
-    Ok(ResetTemplateOutcome {
-        reset_id: existing.id,
-        canonical_target_key: existing.canonical_target_key,
-        next_effective_source: next,
-    })
-}
-
 pub(in crate::storage) async fn preview_part_graph_from_edges(
     tx: &mut Transaction<'_, Sqlite>,
     root_key: &str,
@@ -273,7 +221,11 @@ pub(in crate::storage) async fn preview_part_graph_from_edges(
                     .await?;
                     PreviewPartSource::Builder(row.document)
                 } else if let Some(source) = active.and_then(|a| a.parts.get(&part_key)).cloned() {
-                    PreviewPartSource::Theme(source)
+                    if let Some(document) = theme_part_document(active, &target, &schemas)? {
+                        PreviewPartSource::Builder(document)
+                    } else {
+                        PreviewPartSource::Theme(source)
+                    }
                 } else {
                     PreviewPartSource::Missing
                 };
@@ -371,12 +323,13 @@ pub(in crate::storage) async fn render_preview_builder(
 ) -> ApiResult<RenderedLayout> {
     let mut parts = BTreeMap::new();
     let mut diagnostics = Vec::new();
+    let (mut child_forms, mut child_popup, mut child_content) = (false, false, false);
     let schemas = ctx.state.unified_block_schemas()?;
     for key in document_parts_and_slot_count_with_schemas(document, &schemas)?.0 {
-        if parts.contains_key(&key) {
-            continue;
-        }
         if let Some(mut part) = Box::pin(render_preview_part(tx, &key, ctx, budget)).await? {
+            child_forms |= part.has_active_contact_form;
+            child_popup |= part.has_popup;
+            child_content |= part.used_entry_content;
             diagnostics.append(&mut part.diagnostics);
             parts.insert(key, part.html);
         }
@@ -404,6 +357,7 @@ pub(in crate::storage) async fn render_preview_builder(
             parts: &parts,
             search: ctx.search,
             template_data: ctx.template_data,
+            fmt_cfg: Some(ctx.fmt_cfg),
         }),
         &empty_patterns,
         false,
@@ -413,6 +367,9 @@ pub(in crate::storage) async fn render_preview_builder(
         ctx.cache,
     )?;
     budget.sync_from_render_budget(&rb);
+    rendered.has_active_contact_form |= child_forms;
+    rendered.has_popup |= child_popup;
+    rendered.used_entry_content |= child_content;
     rendered.diagnostics.append(&mut diagnostics);
     Ok(rendered)
 }
@@ -460,27 +417,21 @@ pub(in crate::storage) async fn render_public_part(
     let Some(source) = active.parts.get(key) else {
         return Ok(None);
     };
-    let part_url_policy = ctx.url_policy.without_cpt_entry_fields();
-    let compiled = template_sec::ThemeCompositionCache::global()
-        .get_or_compile(
-            &active.revision_digest,
-            &canonical,
-            source,
-            &active.parts,
-            template_sec::CsecContentKind::NonEntry,
-            &part_url_policy,
-        )
-        .map_err(ApiError::internal)?;
-    if depth + compiled.max_part_depth > 3 {
-        return Err(ApiError::internal("Template part depth exceeds 3."));
+    let schemas = ctx.state.unified_block_schemas()?;
+    if let Some(document) = theme_part_document(ctx.active, &target, &schemas)? {
+        let mut next = stack.to_vec();
+        next.push(canonical);
+        let scope = part_scope_prefix(key, budget.expansions);
+        return Ok(Some(
+            Box::pin(render_public_builder(
+                tx, &document, None, depth, &next, ctx, budget, &scope,
+            ))
+            .await?,
+        ));
     }
-    let html = budget.render_theme_with_config(&compiled, ctx.theme_context, None, ctx.fmt_cfg)?;
-    Ok(Some(RenderedLayout {
-        html,
-        diagnostics: Vec::new(),
-        has_active_contact_form: false,
-        needs_blocks_js: budget.render_budget.needs_blocks_js,
-        used_entry_content: compiled.has_entry_content(),
-        has_popup: false,
-    }))
+    Box::pin(render_public_theme_segment(
+        tx, key, source, depth, stack, ctx, budget, None,
+    ))
+    .await
+    .map(Some)
 }

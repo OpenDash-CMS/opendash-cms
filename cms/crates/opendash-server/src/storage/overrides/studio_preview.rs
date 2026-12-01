@@ -31,6 +31,8 @@ pub struct TemplateOverrideRecord {
     #[serde(skip_serializing)]
     pub base_revision_id: Option<String>,
     pub updated_at: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub source_token: Option<String>,
 }
 
 #[derive(Debug, Clone)]
@@ -99,8 +101,7 @@ pub(in crate::storage) fn row_to_record(row: OverrideRow) -> ApiResult<TemplateO
             "Template override target và canonical key không khớp.",
         ));
     }
-    let document = BuilderDocument::from_json(row.4.as_bytes())
-        .map_err(|_| ApiError::internal("Template override AST trong DB không hợp lệ."))?;
+    let document = decode_layout_payload(&row.4, layout_region(&target))?;
     let role = match target.kind {
         TemplateCandidateKind::Page | TemplateCandidateKind::PageLayout => "page",
         TemplateCandidateKind::Single
@@ -127,6 +128,7 @@ pub(in crate::storage) fn row_to_record(row: OverrideRow) -> ApiResult<TemplateO
         base_revision_digest: row.7.clone(),
         base_revision_id: row.7,
         updated_at: row.8,
+        source_token: None,
     })
 }
 
@@ -149,25 +151,48 @@ pub(in crate::storage) async fn active_theme_scope_in_conn(
     Ok(tid.unwrap_or_default())
 }
 
+pub(in crate::storage) fn row_for_replacement(
+    mut row: OverrideRow,
+) -> ApiResult<TemplateOverrideRecord> {
+    let target: TemplateCandidate = serde_json::from_str(&row.3)?;
+    let document = decode_layout_for_retention(&row.4).unwrap_or_else(|_| BuilderDocument::empty());
+    row.4 = encode_layout_payload(&document, layout_region(&target))?;
+    row_to_record(row)
+}
+
+pub(in crate::storage) async fn get_raw_override_on_connection(
+    conn: &mut SqliteConnection,
+    canonical_key: &str,
+) -> ApiResult<Option<OverrideRow>> {
+    let scope = active_theme_scope_in_conn(conn).await?;
+    if scope.is_empty() {
+        return Ok(None);
+    }
+    Ok(sqlx::query_as("SELECT id,target_kind,canonical_target_key,target_json,ast_json,version,base_theme_id,base_revision_digest,updated_at FROM template_overrides WHERE canonical_target_key=? AND base_theme_scope=?")
+       .bind(canonical_key).bind(scope).fetch_optional(&mut *conn).await?)
+}
+
 pub(in crate::storage) async fn get_typed_override_on_connection(
     conn: &mut SqliteConnection,
     canonical_key: &str,
 ) -> ApiResult<Option<TemplateOverrideRecord>> {
     let scope = active_theme_scope_in_conn(conn).await?;
+    if scope.is_empty() {
+        return Ok(None);
+    }
     let row: Option<OverrideRow> = sqlx::query_as(
         "SELECT id, target_kind, canonical_target_key, target_json, ast_json, version,
                 base_theme_id, base_revision_digest, updated_at
            FROM template_overrides
-          WHERE canonical_target_key = ? AND base_theme_scope IN (?, '')
-          ORDER BY CASE WHEN base_theme_scope = ? THEN 0 ELSE 1 END
+          WHERE canonical_target_key = ? AND base_theme_scope = ?
           LIMIT 1",
     )
     .bind(canonical_key)
     .bind(&scope)
-    .bind(&scope)
     .fetch_optional(&mut *conn)
     .await?;
-    row.map(row_to_record).transpose()
+    // Old raw ASTs remain in storage for diagnostics/retention only.
+    Ok(row.and_then(|row| row_to_record(row).ok()))
 }
 
 pub async fn get_typed_override(
@@ -175,8 +200,10 @@ pub async fn get_typed_override(
     target: &TemplateCandidate,
 ) -> ApiResult<Option<TemplateOverrideRecord>> {
     let key = target.canonical_key().map_err(ApiError::bad_request)?;
-    let mut conn = db.acquire().await?;
-    get_typed_override_on_connection(&mut conn, &key).await
+    let mut tx = db.begin().await?;
+    let row = get_typed_override_on_connection(&mut tx, &key).await?;
+    tx.commit().await?;
+    Ok(row)
 }
 
 pub(in crate::storage) fn theme_source_for_candidate<'a>(
@@ -201,150 +228,6 @@ pub(in crate::storage) fn theme_source_for_candidate<'a>(
             .and_then(|map| map.get(target_key))
             .map(String::as_str),
     }
-}
-
-pub(in crate::storage) async fn refresh_override_media_refs_in_tx(
-    tx: &mut Transaction<'_, Sqlite>,
-    override_id: i64,
-    document: &BuilderDocument,
-) -> ApiResult<()> {
-    let refs = builder::resolve_document_media_refs_in_conn(&mut **tx, document).await?;
-    sqlx::query("DELETE FROM template_override_media_refs WHERE override_id = ?")
-        .bind(override_id)
-        .execute(&mut **tx)
-        .await?;
-    for (role, ids) in [
-        ("image", refs.image_ids),
-        ("video", refs.video_ids),
-        ("poster", refs.poster_image_ids),
-    ] {
-        for media_id in ids {
-            sqlx::query(
-                "INSERT INTO template_override_media_refs (override_id, media_id, ref_role)
-                 VALUES (?, ?, ?)",
-            )
-            .bind(override_id)
-            .bind(media_id)
-            .bind(role)
-            .execute(&mut **tx)
-            .await?;
-        }
-    }
-    Ok(())
-}
-
-/// Creates without an ETag, or updates only the exact typed target at If-Match
-/// version. The AST, provenance and media projections commit atomically.
-pub async fn save_typed_override(
-    db: &SqlitePool,
-    target: &TemplateCandidate,
-    document: &BuilderDocument,
-    expected_version: Option<i64>,
-) -> ApiResult<TemplateOverrideRecord> {
-    let key = target.canonical_key().map_err(ApiError::bad_request)?;
-    check_preview_images(db, document).await?;
-    let mut tx = db.begin().await?;
-    let existing = get_typed_override_on_connection(&mut tx, &key).await?;
-    match (existing.as_ref(), expected_version) {
-        (Some(_), None) => {
-            return Err(ApiError::precondition_required(
-                "If-Match required for existing override.",
-            ));
-        }
-        (Some(row), Some(version)) if row.version != version => {
-            return Err(ApiError::precondition_failed("Template override changed."));
-        }
-        (None, Some(_)) => {
-            return Err(ApiError::precondition_failed(
-                "Template override no longer exists.",
-            ));
-        }
-        _ => {}
-    }
-    let state = validate_typed_document_in_tx(
-        &mut tx,
-        target,
-        document,
-        existing.as_ref().map(|row| &row.document),
-    )
-    .await?;
-    validate_part_graph_in_tx(&mut tx, target, document).await?;
-
-    let ast_json = normalize_template_ast_json(&state, document)?;
-    let target_json = serde_json::to_string(target)?;
-    let active: Option<(Option<String>, Option<String>)> = sqlx::query_as(
-        "SELECT r.theme_id, r.revision_digest
-           FROM runtime_theme_selection a
-           LEFT JOIN runtime_theme_revisions r ON r.revision_id = a.revision_id
-          WHERE a.id = 1",
-    )
-    .fetch_optional(&mut *tx)
-    .await?;
-    let scope = active_theme_scope_in_conn(&mut tx).await?;
-    let (base_theme_id, base_revision_digest) = if scope.is_empty() {
-        active.unwrap_or((None, None))
-    } else {
-        (Some(scope.clone()), active.and_then(|(_, d)| d))
-    };
-    let existing_is_same_scope = if let Some(ref row) = existing {
-        let row_scope: Option<String> =
-            sqlx::query_scalar("SELECT base_theme_scope FROM template_overrides WHERE id = ?")
-                .bind(row.id)
-                .fetch_optional(&mut *tx)
-                .await?;
-        row_scope.as_deref() == Some(scope.as_str())
-    } else {
-        false
-    };
-
-    if let Some(ref row) = existing
-        && existing_is_same_scope
-    {
-        let affected = sqlx::query(
-            "UPDATE template_overrides SET ast_json = ?, target_json = ?, version = version + 1,
-                   base_theme_id = COALESCE(base_theme_id, ?),
-                   base_revision_digest = COALESCE(base_revision_digest, ?),
-                   updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
-              WHERE id = ? AND version = ?",
-        )
-        .bind(&ast_json)
-        .bind(&target_json)
-        .bind(base_theme_id.as_deref())
-        .bind(base_revision_digest.as_deref())
-        .bind(row.id)
-        .bind(row.version)
-        .execute(&mut *tx)
-        .await?
-        .rows_affected();
-        if affected != 1 {
-            return Err(ApiError::precondition_failed(
-                "Template override changed concurrently.",
-            ));
-        }
-    } else {
-        sqlx::query(
-            "INSERT INTO template_overrides (
-                target_kind, canonical_target_key, base_theme_scope, target_json, ast_json,
-                base_theme_id, base_revision_digest, version
-             ) VALUES (?, ?, ?, ?, ?, ?, ?, 1)",
-        )
-        .bind(template_kind_str(target.kind))
-        .bind(&key)
-        .bind(&scope)
-        .bind(&target_json)
-        .bind(&ast_json)
-        .bind(base_theme_id.as_deref())
-        .bind(base_revision_digest.as_deref())
-        .execute(&mut *tx)
-        .await?;
-    }
-    let saved = get_typed_override_on_connection(&mut tx, &key)
-        .await?
-        .ok_or_else(|| ApiError::internal("Template override not readable after save."))?;
-    refresh_override_media_refs_in_tx(&mut tx, saved.id, document).await?;
-    tx.commit().await?;
-    crate::cache::SiteCacheEpoch::global().bump();
-    Ok(saved)
 }
 
 #[derive(Debug, Deserialize)]
@@ -506,6 +389,7 @@ pub struct StudioTargetItem {
     pub effective_source: EffectiveSourceDescriptor,
     pub entry_content_rule: EntryContentRule,
     pub has_theme_source: bool,
+    pub editor_kind: &'static str,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -549,6 +433,18 @@ pub(in crate::storage) fn push_studio_target_item(
         TemplateResolution::CoreFallback.effective_source()
     };
     let entry_content_rule = entry_content_rule_for_target(target.kind);
+    let editor_kind = if existing.is_some()
+        || target.kind != TemplateCandidateKind::Part
+        || active.is_some_and(|a| {
+            target
+                .part_key
+                .as_deref()
+                .is_some_and(|k| crate::theme::is_builder_part(a, k))
+        }) {
+        "builder"
+    } else {
+        "html"
+    };
     items.push(StudioTargetItem {
         canonical_target_key: key,
         label,
@@ -559,6 +455,7 @@ pub(in crate::storage) fn push_studio_target_item(
         effective_source,
         entry_content_rule,
         has_theme_source,
+        editor_kind,
     });
     Ok(())
 }

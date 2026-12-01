@@ -147,7 +147,7 @@ fn build_zip(files: &[(&str, &[u8])]) -> Vec<u8> {
         }
         zip.finish().unwrap();
     }
-    buf
+    current::current_theme_fixture_zip(buf)
 }
 
 fn run_cli_check(flag: &str, path: &Path) -> (bool, String) {
@@ -231,7 +231,11 @@ fn s01_cli_check_theme_and_plugin_static_js_validation() {
         }
     });
     fs::write(theme_dir.join("theme.json"), theme_manifest.to_string()).unwrap();
-    fs::write(theme_dir.join("index.html"), "<main>ok</main>").unwrap();
+    fs::write(
+        theme_dir.join("index.html"),
+        current::full_template_fixture("<main>ok</main>", false, false),
+    )
+    .unwrap();
     fs::write(
         theme_dir.join("functions.js"),
         "throw new Error('must_not_execute_during_check');\nod.on('theme/after_activate', () => ({}));",

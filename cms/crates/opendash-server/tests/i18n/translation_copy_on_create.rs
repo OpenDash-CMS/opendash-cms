@@ -1167,6 +1167,16 @@ async fn s03_studio_preview_locale_and_binding_list_isolation() {
     .await
     .unwrap();
 
+    crate::template_fixture::select_with_root(
+        &c,
+        &srv.base_url,
+        &cookie,
+        &csrf,
+        "locale-slug-roots",
+        json!({"kind":"single","content_type":"post","selector_slug":"shared-post"}),
+    )
+    .await;
+
     // Studio preview for selector_slug="shared-post" with preview_locale="en"
     let single_doc = json!({
         "schema_version": 1,
@@ -1246,11 +1256,6 @@ async fn s03_studio_preview_locale_and_binding_list_isolation() {
                                 "type_key": "post",
                                 "page_size": 10
                             }
-                        },
-                        {
-                            "id": "slot1",
-                            "block_id": "core/entry-content",
-                            "props": {}
                         }
                     ]
                 }]

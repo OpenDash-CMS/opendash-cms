@@ -6,6 +6,11 @@ export function initialize(root = document) {
   const controller = new AbortController(); active.set(root, controller);
   const announce = text => { const status = document.querySelector('[data-ods-status]'); if (status) status.textContent = text; };
   initPreferences(root, controller.signal, announce);
+  // The native entry-content node owns the article body in editable templates.
+  // Bind the existing reader hook before TOC and code-copy initialization.
+  root.querySelectorAll('.ods-article-layout .od-entry-content').forEach(article => {
+    article.dataset.odsArticleContent = '';
+  });
   initReader(root, controller.signal, announce);
   root.querySelectorAll('[data-ods-directory-input]').forEach(input => {
     input.hidden = false; input.closest('label').hidden = false;

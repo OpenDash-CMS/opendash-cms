@@ -426,3 +426,66 @@ fn loop_item_validation_enforces_limits_allowlist_html_id_and_projection() {
     assert!(list_proj.needs_excerpt);
     assert!(!list_proj.needs_cover);
 }
+
+#[test]
+fn section_semantic_landmarks_require_matching_root_part() {
+    let catalog = active_test_catalog();
+    let part = |key: &str| BuilderContextTarget::Template {
+        kind: TemplateCandidateKind::Part,
+        content_type: None,
+        taxonomy: None,
+        part_key: Some(key.into()),
+    };
+    for tag in ["header", "footer"] {
+        let document = BuilderDocument {
+            schema_version: 1,
+            blocks: vec![node(
+                "landmark",
+                "core/section",
+                json!({"tag": tag}),
+                vec![],
+            )],
+        };
+        document
+            .validate_for_save(&catalog, &part(tag), None)
+            .unwrap();
+        assert!(
+            document
+                .validate_for_save(&catalog, &part("other"), None)
+                .is_err()
+        );
+        assert!(
+            document
+                .validate_for_save(&catalog, &BuilderContextTarget::ThemePattern, None)
+                .is_err()
+        );
+        let nested = BuilderDocument {
+            schema_version: 1,
+            blocks: vec![node(
+                "outer",
+                "core/stack",
+                json!({}),
+                document.blocks.clone(),
+            )],
+        };
+        assert!(
+            nested
+                .validate_for_save(&catalog, &part(tag), None)
+                .is_err()
+        );
+    }
+    let invalid = BuilderDocument {
+        schema_version: 1,
+        blocks: vec![node(
+            "landmark",
+            "core/section",
+            json!({"tag": "main"}),
+            vec![],
+        )],
+    };
+    assert!(
+        invalid
+            .validate_for_save(&catalog, &part("header"), None)
+            .is_err()
+    );
+}

@@ -144,7 +144,7 @@ fn build_studio_theme_v3_zip() -> Vec<u8> {
             .unwrap();
         zip.finish().unwrap();
     }
-    buf
+    current::current_theme_fixture_zip(buf)
 }
 
 #[tokio::test]
@@ -252,7 +252,7 @@ async fn studio_s02_rbac_transient_preview_and_annotation_scoping() {
         .iter()
         .find(|i| i["canonical_target_key"] == "page")
         .unwrap();
-    assert_eq!(page_item["entry_content_rule"], "optional_max_one");
+    assert_eq!(page_item["entry_content_rule"], "required_or_entry_block");
     let single_item = items
         .iter()
         .find(|i| i["canonical_target_key"] == "single:type:post")
@@ -336,8 +336,14 @@ async fn studio_s02_rbac_transient_preview_and_annotation_scoping() {
         .send()
         .await
         .unwrap();
-    assert_eq!(studio_prev.status(), StatusCode::OK);
-    let studio_prev_body: Value = studio_prev.json().await.unwrap();
+    let preview_status = studio_prev.status();
+    let preview_text = studio_prev.text().await.unwrap();
+    assert_eq!(
+        preview_status,
+        StatusCode::OK,
+        "Studio preview failed: {preview_text}"
+    );
+    let studio_prev_body: Value = serde_json::from_str(&preview_text).unwrap();
     let studio_html = studio_prev_body["html"].as_str().unwrap();
     assert!(
         studio_html.contains("data-theme-header=\"1\""),
@@ -533,7 +539,13 @@ async fn studio_s02_rbac_transient_preview_and_annotation_scoping() {
         .send()
         .await
         .unwrap();
-    assert_eq!(mode2_prev.status(), StatusCode::OK);
+    if mode2_prev.status() != StatusCode::OK {
+        panic!(
+            "mode2_prev failed {}: {}",
+            mode2_prev.status(),
+            mode2_prev.text().await.unwrap()
+        );
+    }
     let mode2_html = mode2_prev
         .json::<Value>()
         .await
@@ -625,7 +637,7 @@ async fn studio_s02_rbac_transient_preview_and_annotation_scoping() {
         .unwrap()
         .to_owned();
     assert!(mode1_html.contains(
-        "data-node-id=\"tpl-slot\" data-block-id=\"core/entry-content\" data-od-node-scope=\"ov-tpl-slot\" data-od-editable=\"1\" data-od-kind=\"block\">"
+        "data-node-id=\"tpl-slot\" data-block-id=\"core/entry-content\" data-od-node-scope=\"main-tpl-slot\" data-od-editable=\"1\" data-od-kind=\"block\">"
     ));
     // Inner entry nodes inside content_slot must NOT carry data-od-editable in Mode 1 template preview
     assert!(mode1_html.contains(

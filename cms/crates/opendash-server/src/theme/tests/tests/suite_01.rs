@@ -9,31 +9,29 @@ fn parses_v3_theme_templates_parts_layouts_and_pattern_document() {
         {"kind": "index", "file": "index.html"},
         {"kind": "page", "file": "page.html"}
       ],
-      "parts": {"header": "header.html"},
+      "parts": {"header": "template-part/header.html"},
       "page_layouts": [{"key":"canvas", "label":"Canvas", "file":"page-layouts/canvas.html"}],
       "patterns": [{"key":"hero", "title":"Hero", "category":"banner", "file":"patterns/hero.json", "preview_asset":"assets/hero.png"}],
       "assets": ["assets/hero.png"]
     }"#;
+    let index = full_theme_root("<main>Index</main>", false);
+    let page = full_theme_root(
+        "<main>{{ od_part(\"header\") }}{{ od_content() }}</main>",
+        true,
+    );
+    let canvas = full_theme_root("<main>{{ od_content() }}</main>", true);
     let zip = build_zip(&[
         ("theme.json", manifest, CompressionMethod::Stored),
+        ("index.html", index.as_bytes(), CompressionMethod::Stored),
+        ("page.html", page.as_bytes(), CompressionMethod::Stored),
         (
-            "index.html",
-            b"<main>{{ od_content() }}</main>",
-            CompressionMethod::Stored,
-        ),
-        (
-            "page.html",
-            b"<main>{{ od_part(\"header\") }}{{ od_content() }}</main>",
-            CompressionMethod::Stored,
-        ),
-        (
-            "header.html",
+            "template-part/header.html",
             b"<header>Header</header>",
             CompressionMethod::Stored,
         ),
         (
             "page-layouts/canvas.html",
-            b"<main>{{ od_content() }}</main>",
+            canvas.as_bytes(),
             CompressionMethod::Stored,
         ),
         (
@@ -333,6 +331,7 @@ fn rejects_v3_undeclared_templates_and_unsafe_archive_paths() {
       "manifest_version":1, "theme_id":"sample-theme", "name":"Sample", "version":"1.0.0",
       "templates":[{"kind":"index", "file":"index.html"}]
     }"#;
+    let index = full_theme_root("<main>Static</main>", false);
     for unwanted in [
         "unlisted.html",
         "../escape.html",
@@ -342,11 +341,7 @@ fn rejects_v3_undeclared_templates_and_unsafe_archive_paths() {
     ] {
         let zip = build_zip(&[
             ("theme.json", manifest, CompressionMethod::Stored),
-            (
-                "index.html",
-                b"<main>Static</main>",
-                CompressionMethod::Stored,
-            ),
+            ("index.html", index.as_bytes(), CompressionMethod::Stored),
             (unwanted, b"should be rejected", CompressionMethod::Stored),
         ]);
         assert!(
@@ -370,12 +365,19 @@ fn rejects_v3_untrusted_template_and_pattern_content() {
     ] {
         let zip = build_zip(&[
             ("theme.json", manifest, CompressionMethod::Stored),
-            ("page.html", template, CompressionMethod::Stored),
+            (
+                "page.html",
+                full_theme_root(std::str::from_utf8(template).unwrap(), true).as_bytes(),
+                CompressionMethod::Stored,
+            ),
         ]);
-        assert!(matches!(
-            parse_theme_zip(&zip),
-            Err(V2ZipError::BadRequest(_))
-        ));
+        assert!(
+            matches!(
+                parse_theme_zip(&zip),
+                Err(V2ZipError::BadRequest(_) | V2ZipError::SourceDiagnostic(_))
+            ),
+            "unsafe template must fail after current-contract source construction"
+        );
     }
 
     let manifest_with_pattern = br#"{

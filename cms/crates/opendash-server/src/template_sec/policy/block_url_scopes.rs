@@ -14,13 +14,21 @@ impl BlockSchemaTemplateContext {
         schema: &opendash_core::block_schema::BlockSchema,
         supports_children: bool,
     ) -> Self {
-        let policy = ThemeUrlPolicy::from_option_specs(&[], BTreeSet::new());
+        // Identically named typed custom controls describe their theme-option
+        // source too. Options-only capability flags never enter block.json.
+        let mut option_specs = schema.fields.clone();
+        for field in &mut option_specs {
+            field.public = !field.is_ui_only();
+        }
+        let policy = ThemeUrlPolicy::from_option_specs(&[], BTreeSet::new())
+            .with_extra_site_and_theme_options(&[], &option_specs);
         let mut root = BTreeMap::new();
         for field in &schema.fields {
             if let Some(node) = field_template_node_from_spec(field) {
                 root.insert(field.key.clone(), Some(UrlSourceKind::FieldNode(node)));
             }
         }
+        extend_part_block_scopes(&mut root, schema);
         let parent_ctx_node = FieldTemplateNode::Group(BTreeMap::from([
             ("parent_id".to_owned(), FieldTemplateNode::Scalar),
             ("parent_block_id".to_owned(), FieldTemplateNode::Scalar),
@@ -272,7 +280,13 @@ pub(crate) fn block_expr_touches_sensitive(
                     .iter()
                     .any(|arg| block_call_arg_touches_sensitive(arg, scopes, policy))
         }
-        Expr::Call(_) => true,
+        Expr::Call(call) => {
+            validate_l10n_call(call).is_err()
+                || call
+                    .args
+                    .iter()
+                    .any(|arg| block_call_arg_touches_sensitive(arg, scopes, policy))
+        }
     }
 }
 
@@ -481,6 +495,10 @@ pub(crate) fn is_valid_block_url_expr(
     scopes: &UrlScopeStack,
     policy: &ThemeUrlPolicy,
 ) -> bool {
+    if slot == UrlAttrSlot::FormAction {
+        return extract_attr_chain(expr)
+            .is_some_and(|(root, attrs)| root == "locale" && attrs.as_slice() == ["search_url"]);
+    }
     match classify_block_sensitive_expr(expr, scopes, policy) {
         Some(BlockSensitiveKind::HrefUrl) => {
             matches!(slot, UrlAttrSlot::AnchorHref | UrlAttrSlot::Cite)

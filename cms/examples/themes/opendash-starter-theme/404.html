@@ -1,1 +1,49 @@
-<main id="main-content" class="ods-main ods-container ods-empty" data-ods-root><p class="ods-eyebrow">404</p><h1>{{ __("Page not found", "opendash-starter-theme") }}</h1><p>{{ __("This page is unavailable. Try searching or return home.", "opendash-starter-theme") }}</p><a class="ods-button" href="{{ locale.home_url }}">{{ __("Back home", "opendash-starter-theme") }}</a><a href="{{ locale.search_url }}">{{ __("Search", "opendash-starter-theme") }}</a></main>
+<!doctype html>
+<html lang="{{ locale.language_tag }}" dir="{{ locale.direction }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+{{ od_head() }}
+<style>:root{--ods-primary:{{ options.color_primary }};--ods-base-surface:{{ options.color_surface }};--ods-accent:{{ options.color_accent }}}</style>
+</head>
+<body>
+{{ od_part("header") }}
+<main id="main-content" class="ods-main ods-container ods-empty" data-ods-root>
+<!-- od:layout {"key":"main"} -->
+<!-- od:core/section {"id":"section-not-found-0","props":{"tag":"section","content_width":"full"},"meta":{"class_name":"od-route-section"}} -->
+<!-- od:core/row {"id":"row-not-found-0-row","props":{"columns":1,"gap":0},"meta":{"class_name":"od-template-row"}} -->
+<!-- od:core/column {"id":"column-not-found-0-column","props":{"span":12}} -->
+<!-- od:core/template-part {"id":"element-not-found-0","props":{"part_key":"not-found-0"}} /-->
+<!-- /od:core/column -->
+<!-- /od:core/row -->
+<!-- /od:core/section -->
+<!-- od:core/section {"id":"section-not-found-1","props":{"tag":"section","content_width":"full"},"meta":{"class_name":"od-route-section"}} -->
+<!-- od:core/row {"id":"row-not-found-1-row","props":{"columns":1,"gap":0},"meta":{"class_name":"od-template-row"}} -->
+<!-- od:core/column {"id":"column-not-found-1-column","props":{"span":12}} -->
+<!-- od:core/template-part {"id":"element-not-found-1","props":{"part_key":"not-found-1"}} /-->
+<!-- /od:core/column -->
+<!-- /od:core/row -->
+<!-- /od:core/section -->
+<!-- od:core/section {"id":"section-not-found-2","props":{"tag":"section","content_width":"full"},"meta":{"class_name":"od-route-section"}} -->
+<!-- od:core/row {"id":"row-not-found-2-row","props":{"columns":1,"gap":0},"meta":{"class_name":"od-template-row"}} -->
+<!-- od:core/column {"id":"column-not-found-2-column","props":{"span":12}} -->
+<!-- od:core/template-part {"id":"element-not-found-2","props":{"part_key":"not-found-2"}} /-->
+<!-- /od:core/column -->
+<!-- /od:core/row -->
+<!-- /od:core/section -->
+<!-- od:core/section {"id":"section-not-found-actions","props":{"content_width":"full"},"meta":{"class_name":"od-route-section"}} -->
+<!-- od:core/row {"id":"row-not-found-actions","props":{"columns":2,"gap":0,"v_align":"center"},"meta":{"class_name":"od-not-found-actions"}} -->
+<!-- od:core/column {"id":"column-not-found-home","props":{"span":12}} -->
+<!-- od:core/template-part {"id":"element-not-found-3","props":{"part_key":"not-found-3"}} /-->
+<!-- /od:core/column -->
+<!-- od:core/column {"id":"column-not-found-search","props":{"span":12}} -->
+<!-- od:core/template-part {"id":"element-not-found-4","props":{"part_key":"not-found-4"}} /-->
+<!-- /od:core/column -->
+<!-- /od:core/row -->
+<!-- /od:core/section -->
+<!-- /od:layout -->
+</main>
+{{ od_part("footer") }}
+{{ od_footer() }}
+</body>
+</html>

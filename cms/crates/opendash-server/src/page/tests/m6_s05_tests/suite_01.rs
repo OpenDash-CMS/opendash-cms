@@ -212,6 +212,7 @@ fn preview_annotation_scope_isolates_public_pattern_parts_and_slots() {
         "<section data-node-id=\"hdr-sec\"><p>Header</p></section>".into(),
     );
     let ctx = BuilderTemplateContext {
+        fmt_cfg: None,
         content_html: Some("<main><p data-node-id=\"entry-inner\">Entry</p></main>"),
         parts: &parts,
         search: None,

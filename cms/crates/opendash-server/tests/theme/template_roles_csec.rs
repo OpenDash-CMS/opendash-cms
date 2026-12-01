@@ -229,7 +229,7 @@ async fn m5_s03_t01_roles_csec_install_compose_and_fallback() {
         .collect::<Vec<_>>()
         .join("; ");
 
-    let login_json: Value = login_resp.json().await.unwrap();
+    let login_json: Value = login_resp.json().await.map(current::normalize).unwrap();
     let csrf = login_json["csrf_token"].as_str().unwrap().to_string();
 
     // 2. Reject v2 theme violating C-SEC at install time
@@ -311,12 +311,12 @@ async fn m5_s03_t01_roles_csec_install_compose_and_fallback() {
         .header(reqwest::header::COOKIE, &cookie)
         .header("x-csrf-token", &csrf)
         .header(reqwest::header::CONTENT_TYPE, "application/zip")
-        .body(good_zip)
+        .body(current::current_theme_fixture_zip(good_zip))
         .send()
         .await
         .unwrap();
     assert_eq!(install_resp.status(), 201);
-    let installed: Value = install_resp.json().await.unwrap();
+    let installed: Value = install_resp.json().await.map(current::normalize).unwrap();
     let rev_id = installed["revision_id"].as_str().unwrap().to_string();
     let rev_digest = installed["revision_digest"].as_str().unwrap().to_string();
 
@@ -354,7 +354,7 @@ async fn m5_s03_t01_roles_csec_install_compose_and_fallback() {
         .await
         .unwrap();
     assert_eq!(create_entry.status(), 201);
-    let entry_json: Value = create_entry.json().await.unwrap();
+    let entry_json: Value = create_entry.json().await.map(current::normalize).unwrap();
     let entry_id = entry_json["id"].as_i64().unwrap();
     let entry_ver = entry_json["version"].as_i64().unwrap();
 
@@ -406,7 +406,7 @@ async fn m5_s03_t01_roles_csec_install_compose_and_fallback() {
     let shared = client.put(format!("{}/api/admin/template-overrides", srv.base_url))
         .header("Cookie", &cookie).header("Origin", &srv.base_url)
         .header("X-CSRF-Token", &csrf)
-        .json(&serde_json::json!({
+        .json(&current::template_save_input(&client,&srv.base_url,&cookie,serde_json::json!({
             "target":{"kind":"page"},
             "document":{"schema_version":1,"blocks":[{"id":"shared-sec","block_id":"core/section","children":[
                 {"id":"shared-row","block_id":"core/row","children":[{"id":"shared-col","block_id":"core/column","children":[
@@ -414,7 +414,7 @@ async fn m5_s03_t01_roles_csec_install_compose_and_fallback() {
                     {"id":"shared-slot","block_id":"core/entry-content","props":{}}
                 ]}]}
             ]}]}
-        })).send().await.unwrap();
+        })).await).send().await.unwrap();
     assert_eq!(shared.status(), 201);
 
     let public_before = client
@@ -497,4 +497,40 @@ async fn m5_s03_t01_roles_csec_install_compose_and_fallback() {
     let fallback_body = fallback_single.text().await.unwrap();
     assert!(fallback_body.contains("Hello Roles"), "{fallback_body}");
     assert!(!fallback_body.contains("tampered"), "{fallback_body}");
+    let missing = client
+        .get(format!("{}/missing-after-corruption", srv.base_url))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(missing.status(), 404);
+    let snapshot = current::template_document(&client, &srv.base_url, &cookie, "single").await;
+    assert_eq!(snapshot["active_theme_id"], "editorial-roles");
+    assert_eq!(snapshot["effective_source"]["kind"], "core_fallback");
+    assert_eq!(snapshot["editable"], false);
+    let blocked = client
+        .put(format!("{}/api/admin/template-overrides", srv.base_url))
+        .header("Cookie", &cookie)
+        .header("Origin", &srv.base_url)
+        .header("X-CSRF-Token", &csrf)
+        .json(
+            &serde_json::json!({"target":{"kind":"single"},"document":updated,
+            "source_token":snapshot["source_token"],"region_key":"main"}),
+        )
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(blocked.status(), 400);
+    for kind in ["single", "page"] {
+        let preview = client
+            .post(format!("{}/api/admin/studio/preview", srv.base_url))
+            .header("Cookie", &cookie)
+            .header("Origin", &srv.base_url)
+            .header("X-CSRF-Token", &csrf)
+            .json(&serde_json::json!({"target":{"kind":kind}}))
+            .send()
+            .await
+            .unwrap();
+        let status = preview.status();
+        assert_eq!(status, 200, "{}", preview.text().await.unwrap());
+    }
 }

@@ -79,7 +79,7 @@ fn build_zip(entries: &[(&str, &[u8])]) -> Vec<u8> {
         }
         zw.finish().unwrap();
     }
-    buf
+    current::current_theme_home_fixture_zip(buf)
 }
 
 fn tiny_png(seed: u8) -> Vec<u8> {
@@ -110,7 +110,7 @@ async fn login(
         .map(|s| s.split(';').next().unwrap_or(s).to_string())
         .collect::<Vec<_>>()
         .join("; ");
-    let json: Value = resp.json().await.unwrap();
+    let json: Value = resp.json().await.map(current::normalize).unwrap();
     let csrf = json["csrf_token"].as_str().unwrap().to_string();
     (cookie, csrf)
 }

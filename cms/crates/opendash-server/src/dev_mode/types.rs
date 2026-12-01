@@ -20,7 +20,7 @@ pub(super) use opendash_core::{
     backup::PortableRuntimeConfigV1,
     block_schema::BlockSchema,
     plugin::PluginManifest,
-    theme::{TemplateCandidateKind, ThemeManifest, valid_theme_asset_path},
+    theme::{ThemeManifest, valid_theme_asset_path},
 };
 
 pub(super) use sha2::{Digest, Sha256};
@@ -109,6 +109,25 @@ pub(super) fn compute_dev_fingerprint(entries: &BTreeMap<String, (u64, u128)>) -
 }
 
 pub fn read_dev_theme_package(canonical_root: &Path) -> Result<DevThemeSnapshot, String> {
+    // Live reload can enter the full source compiler from a deeply nested HTTP
+    // render future. Keep its bounded parsing stack separate from Tokio workers,
+    // as the offline theme-check command does for the same compiler.
+    std::thread::scope(|scope| {
+        std::thread::Builder::new()
+            .name("opendash-dev-theme-parse".into())
+            .stack_size(8 * 1024 * 1024)
+            .spawn_scoped(scope, || {
+                read_dev_theme_package_on_parser_stack(canonical_root)
+            })
+            .map_err(|e| format!("Cannot start dev theme parser: {e}"))?
+            .join()
+            .map_err(|_| "Dev theme parser terminated unexpectedly.".to_owned())?
+    })
+}
+
+fn read_dev_theme_package_on_parser_stack(
+    canonical_root: &Path,
+) -> Result<DevThemeSnapshot, String> {
     let mut fp_entries: BTreeMap<String, (u64, u128)> = BTreeMap::new();
     let mut decoded_total = 0usize;
     let mut file_count = 0usize;
@@ -182,9 +201,6 @@ pub fn read_dev_theme_package(canonical_root: &Path) -> Result<DevThemeSnapshot,
     }
 
     // Templates
-    use crate::template_sec::{
-        CsecContentKind, validate_and_compile_csec_composition_with_theme_urls,
-    };
     let mut templates = BTreeMap::new();
     for decl in &manifest.templates {
         validate_theme_relative_path(&decl.file).map_err(str::to_owned)?;
@@ -192,30 +208,6 @@ pub fn read_dev_theme_package(canonical_root: &Path) -> Result<DevThemeSnapshot,
         let bytes = add_read(&decl.file, cap)?;
         let src = String::from_utf8(bytes)
             .map_err(|_| format!("Template '{}' không phải UTF-8 hợp lệ.", decl.file))?;
-        let canonical_key = decl.canonical_key().map_err(str::to_owned)?;
-        let cpt_policy;
-        let tpl_policy = match crate::theme::cpt_scope_for_target_key(&manifest, &canonical_key) {
-            Some(cpt) => {
-                cpt_policy = url_policy.with_cpt_entry_fields(
-                    &crate::theme::declared_fields_for_cpt(&declarations, cpt),
-                );
-                &cpt_policy
-            }
-            None => &url_policy,
-        };
-        let kind = match decl.kind {
-            TemplateCandidateKind::Page
-            | TemplateCandidateKind::PageLayout
-            | TemplateCandidateKind::Single
-            | TemplateCandidateKind::SingleCustom
-            | TemplateCandidateKind::Singular => CsecContentKind::Entry,
-            TemplateCandidateKind::Index => CsecContentKind::Index,
-            _ => CsecContentKind::NonEntry,
-        };
-        validate_and_compile_csec_composition_with_theme_urls(
-            &decl.file, &src, &parts, kind, tpl_policy,
-        )
-        .map_err(str::to_owned)?;
         let key = decl.canonical_key().map_err(str::to_owned)?;
         templates.insert(key, src);
     }
@@ -229,26 +221,7 @@ pub fn read_dev_theme_package(canonical_root: &Path) -> Result<DevThemeSnapshot,
         let bytes = add_read(&layout.file, cap)?;
         let src = String::from_utf8(bytes)
             .map_err(|_| format!("Page layout '{}' không phải UTF-8 hợp lệ.", layout.file))?;
-        validate_and_compile_csec_composition_with_theme_urls(
-            &layout.file,
-            &src,
-            &parts,
-            CsecContentKind::Entry,
-            &url_policy,
-        )
-        .map_err(str::to_owned)?;
         page_layouts.insert(layout.key.clone(), src);
-    }
-
-    for (key, src) in &parts {
-        validate_and_compile_csec_composition_with_theme_urls(
-            key,
-            src,
-            &parts,
-            CsecContentKind::NonEntry,
-            &url_policy,
-        )
-        .map_err(str::to_owned)?;
     }
 
     // Patterns (fingerprint + sanity check)
@@ -271,6 +244,15 @@ pub fn read_dev_theme_package(canonical_root: &Path) -> Result<DevThemeSnapshot,
     }
     let blocks = crate::theme::collect_package_blocks(&block_files, &manifest.theme_id)
         .map_err(str::to_owned)?;
+    crate::theme::validate_theme_source_maps(
+        &manifest,
+        &templates,
+        &parts,
+        &page_layouts,
+        &blocks,
+        &url_policy,
+        &declarations,
+    )?;
 
     // Languages under languages/*.{pot,po,mo}
     let mut lang_rel_paths = Vec::new();

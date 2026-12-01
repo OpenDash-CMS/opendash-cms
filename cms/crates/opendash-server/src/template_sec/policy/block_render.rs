@@ -120,6 +120,15 @@ pub struct LoopBlockContext<'a> {
     pub entry: &'a serde_json::Value,
     pub loop_index: usize,
     pub loop_count: usize,
+    pub is_first_page: bool,
+}
+
+/// Public, read-only request data projected for declarative theme components.
+/// No server state or private option map crosses this boundary.
+pub struct PartBlockContext {
+    pub site: serde_json::Value,
+    pub locale: serde_json::Value,
+    pub search: serde_json::Value,
 }
 
 pub struct BlockRenderInputs<'a> {
@@ -134,6 +143,7 @@ pub struct BlockRenderInputs<'a> {
     pub is_preview: bool,
     pub fmt_cfg: &'a RenderFormattingConfig,
     pub loop_context: Option<LoopBlockContext<'a>>,
+    pub part_context: Option<PartBlockContext>,
 }
 
 /// Pre-compiles a block template once into a reusable `Environment<'static>`
@@ -215,6 +225,16 @@ pub fn render_block_csec_compiled(
     ctx_map.insert("site_options".to_owned(), site_options_value);
     ctx_map.insert("menus".to_owned(), menus_value);
     ctx_map.insert("od_is_preview".to_owned(), Value::from(inputs.is_preview));
+    if let Some(part) = inputs.part_context {
+        for (key, value) in [
+            ("site", part.site),
+            ("locale", part.locale),
+            ("search", part.search),
+        ] {
+            ctx_map.insert(key.to_owned(), json_to_safe_value(&value));
+        }
+    }
+
     if let Some(ch) = inputs.children_html {
         ctx_map.insert("children_html".to_owned(), Value::from(ch));
     }
@@ -231,6 +251,10 @@ pub fn render_block_csec_compiled(
         ctx_map.insert("entry".to_owned(), json_to_safe_value(lc.entry));
         ctx_map.insert("loop_index".to_owned(), Value::from(lc.loop_index as u64));
         ctx_map.insert("loop_count".to_owned(), Value::from(lc.loop_count as u64));
+        ctx_map.insert(
+            "loop_is_first_page".to_owned(),
+            Value::from(lc.is_first_page),
+        );
     }
 
     let mut env = (**base_env).clone();
@@ -276,7 +300,7 @@ pub fn render_block_csec_compiled(
     if shell.len() > MAX_RENDERED_HTML_BYTES {
         return Err("HTML render của block vượt quá giới hạn 512 KiB.");
     }
-    validate_html_and_css_context(shell, true, true, false)?;
+    validate_html_and_css_context(shell, true, true, true)?;
 
     let out = match inputs.local_richtext_nonces {
         Some(rt) if !rt.is_empty() => rt.substitute_into_document(shell.to_owned())?,

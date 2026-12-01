@@ -157,7 +157,7 @@ fn build_zip(files: &[(&str, &[u8])]) -> Vec<u8> {
         }
         zip.finish().unwrap();
     }
-    buf
+    current::current_theme_fixture_zip(buf)
 }
 
 fn run_cli_check(flag: &str, path: &Path) -> (bool, String) {

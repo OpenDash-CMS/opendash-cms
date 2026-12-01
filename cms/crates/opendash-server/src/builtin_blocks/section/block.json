@@ -10,6 +10,17 @@
   "allowed_children": ["*", "!core/section"],
   "fields": [
     {
+      "type": "select",
+      "key": "tag",
+      "label": "Thẻ ngữ nghĩa",
+      "options": [
+        { "value": "section", "label": "Section" },
+        { "value": "header", "label": "Header" },
+        { "value": "footer", "label": "Footer" }
+      ],
+      "default": "section"
+    },
+    {
       "type": "radio_buttons",
       "key": "content_width",
       "label": "Độ rộng nội dung",

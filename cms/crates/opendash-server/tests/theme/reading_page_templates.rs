@@ -1,5 +1,6 @@
 //! S03: native public Reading Settings, publication guards and route authority.
 //! Every test owns a disposable site root and an ephemeral loopback port.
+use crate::current_packages as current;
 use std::{
     fs,
     net::TcpListener,
@@ -98,7 +99,7 @@ async fn admin(client: &Client, site: &Site) -> (String, String) {
         .map(|h| h.split(';').next().unwrap().to_owned())
         .collect::<Vec<_>>()
         .join("; ");
-    let body: Value = login.json().await.unwrap();
+    let body: Value = login.json().await.map(current::normalize).unwrap();
     (cookie, body["csrf_token"].as_str().unwrap().to_owned())
 }
 
@@ -214,7 +215,7 @@ async fn home_and_posts_page_use_distinct_templates_and_preserve_deleted_ids() {
         .to_str()
         .unwrap()
         .to_owned();
-    let public_json: Value = public.json().await.unwrap();
+    let public_json: Value = public.json().await.map(current::normalize).unwrap();
     let update = client
         .put(format!("{}/api/admin/settings/public", site.base))
         .header(header::COOKIE, &cookie)

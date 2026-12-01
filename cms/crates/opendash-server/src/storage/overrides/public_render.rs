@@ -331,36 +331,3 @@ pub async fn render_resolved_public_builder_with_template_data_for_locale(
     tx.commit().await?;
     Ok(rendered)
 }
-
-#[allow(clippy::too_many_arguments)]
-pub(in crate::storage) fn render_csec_template_for_preview_with_policy(
-    target_key: &str,
-    html: &str,
-    active: Option<&ActiveTheme>,
-    url_policy: &template_sec::ThemeUrlPolicy,
-    theme_context: &serde_json::Value,
-    slot_html: Option<&str>,
-    budget: &mut PublicCompositionBudget,
-    fmt_cfg: &template_sec::RenderFormattingConfig,
-) -> ApiResult<String> {
-    let kind = csec_content_kind_for_target_key(target_key);
-    let empty_parts = BTreeMap::new();
-    let parts = active.map(|v| &v.parts).unwrap_or(&empty_parts);
-    let composition = if let Some(active) = active {
-        template_sec::ThemeCompositionCache::global().get_or_compile(
-            &active.revision_digest,
-            target_key,
-            html,
-            parts,
-            kind,
-            url_policy,
-        )
-    } else {
-        template_sec::validate_and_compile_csec_composition_with_theme_urls(
-            target_key, html, parts, kind, url_policy,
-        )
-        .map(Arc::new)
-    }
-    .map_err(ApiError::bad_request)?;
-    budget.render_theme_with_config(&composition, theme_context, slot_html, fmt_cfg)
-}

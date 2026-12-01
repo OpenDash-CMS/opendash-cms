@@ -20,6 +20,38 @@ pub(super) fn render_search_form_block(
     locale: &str,
 ) -> String {
     let l10n = core_l10n(locale);
+    let label_raw = node
+        .props
+        .get("label")
+        .and_then(Value::as_str)
+        .unwrap_or("")
+        .trim();
+    let label = if node.props.get("label_source").and_then(Value::as_str) == Some("theme") {
+        context
+            .and_then(|ctx| ctx.fmt_cfg)
+            .and_then(|cfg| {
+                cfg.l10n_domain
+                    .as_ref()
+                    .and_then(|domain| cfg.l10n_catalogs.get(domain))
+            })
+            .map_or(label_raw, |catalog| catalog.get(label_raw))
+    } else {
+        label_raw
+    };
+    let input_id = format!("od-search-{}", node.id);
+    let (label_html, input_id_attr) = if label.is_empty() {
+        (String::new(), String::new())
+    } else {
+        (
+            format!(
+                "<label for=\"{}\">{}</label>",
+                escape_html(&input_id),
+                escape_html(label)
+            ),
+            format!(" id=\"{}\"", escape_html(&input_id)),
+        )
+    };
+
     let search_view = context.and_then(|ctx| ctx.search.as_ref()).map(|s| s.view);
     let placeholder = node
         .props
@@ -28,11 +60,21 @@ pub(super) fn render_search_form_block(
         .map(str::trim)
         .filter(|s| !s.is_empty())
         .unwrap_or(l10n.search_placeholder.as_ref());
+    let default_submit_label = context
+        .and_then(|context| context.fmt_cfg)
+        .and_then(|config| {
+            config
+                .l10n_domain
+                .as_ref()
+                .and_then(|domain| config.l10n_catalogs.get(domain))
+        })
+        .and_then(|catalog| catalog.get_with_context(None, "Search"))
+        .unwrap_or(l10n.search_submit.as_ref());
     let submit_raw = node
         .props
         .get("submit_label")
         .and_then(Value::as_str)
-        .unwrap_or("Tìm kiếm")
+        .unwrap_or(default_submit_label)
         .trim();
     let submit_label = if submit_raw.is_empty() {
         l10n.search_submit.as_ref()
@@ -66,10 +108,14 @@ pub(super) fn render_search_form_block(
 
     if is_preview {
         let mut html = format!(
-            r#"<div class="od-search-form od-search-preview"><input type="search" disabled value="{}" placeholder="{}" aria-label="{}">"#,
+            r#"{label_html}<div class="od-search-form od-search-preview"><input{input_id_attr} type="search" disabled value="{}" placeholder="{}" aria-label="{}">"#,
             escape_html(query),
             escape_html(placeholder),
-            escape_html(&l10n.search_title),
+            escape_html(if label.is_empty() {
+                &l10n.search_title
+            } else {
+                label
+            }),
         );
         if show_type_filter {
             html.push_str(&format!(
@@ -97,11 +143,15 @@ pub(super) fn render_search_form_block(
     }
 
     let mut html = format!(
-        r#"<search class="od-search-box"><form method="get" action="{}" class="od-search-form" role="search"><input type="search" name="s" value="{}" placeholder="{}" aria-label="{}" maxlength="200" autocorrect="off" autocapitalize="none" spellcheck="false">"#,
+        r#"<search class="od-search-box">{label_html}<form method="get" action="{}" class="od-search-form" role="search"><input{input_id_attr} type="search" name="s" value="{}" placeholder="{}" aria-label="{}" maxlength="200" autocorrect="off" autocapitalize="none" spellcheck="false">"#,
         escape_html(action_url),
         escape_html(query),
         escape_html(placeholder),
-        escape_html(&l10n.search_title),
+        escape_html(if label.is_empty() {
+            &l10n.search_title
+        } else {
+            label
+        }),
     );
     let mut emitted_select = false;
     if show_type_filter
@@ -158,12 +208,30 @@ pub(super) fn render_search_results_block(
         .get("show_excerpt")
         .and_then(Value::as_bool)
         .unwrap_or(true);
-    let empty_message = node
+    let empty_raw = node
         .props
         .get("empty_message")
         .and_then(Value::as_str)
         .map(str::trim)
         .unwrap_or("");
+    let theme_empty = node
+        .props
+        .get("empty_message_source")
+        .and_then(Value::as_str)
+        == Some("theme");
+    let empty_message = if theme_empty && !empty_raw.is_empty() {
+        context
+            .and_then(|context| context.fmt_cfg)
+            .and_then(|config| {
+                config
+                    .l10n_domain
+                    .as_ref()
+                    .and_then(|domain| config.l10n_catalogs.get(domain))
+            })
+            .map_or(empty_raw, |catalog| catalog.get(empty_raw))
+    } else {
+        empty_raw
+    };
     let Some(search_ctx) = context
         .and_then(|ctx| ctx.search)
         .filter(|s| s.view.is_search_route)
@@ -189,7 +257,7 @@ pub(super) fn render_search_results_block(
     let l10n = core_l10n(locale);
     let view = search_ctx.view;
     if !view.has_query {
-        let prompt = if empty_message.is_empty() {
+        let prompt = if empty_message.is_empty() || theme_empty {
             l10n.search_empty_prompt.as_ref()
         } else {
             empty_message
@@ -291,25 +359,190 @@ pub(super) fn render_search_results_block(
             r#"<nav class="od-search-pagination" aria-label="{}">"#,
             escape_html(page_nav_label),
         ));
-        if let Some(prev) = pagination.previous_url.as_deref() {
-            let href = if is_preview { "#" } else { prev };
-            html.push_str(&format!(
-                r#"<a href="{}">{}</a>"#,
-                escape_html(href),
-                escape_html(&l10n.list_prev),
+        if node.props.get("pagination_style").and_then(Value::as_str) == Some("numbers") {
+            let (previous, next) = super::archive_pagination_plain::theme_labels(
+                context.and_then(|context| context.fmt_cfg),
+                &l10n.previous_page,
+                &l10n.next_page,
+            );
+            html.push_str(&super::archive_pagination_plain::render_plain_pagination(
+                pagination, true, &previous, &next,
             ));
-        }
-        if let Some(next) = pagination.next_url.as_deref() {
-            let href = if is_preview { "#" } else { next };
-            html.push_str(&format!(
-                r#"<a href="{}">{}</a>"#,
-                escape_html(href),
-                escape_html(&l10n.list_next),
-            ));
+        } else {
+            if let Some(prev) = pagination.previous_url.as_deref() {
+                let href = if is_preview { "#" } else { prev };
+                html.push_str(&format!(
+                    r#"<a href="{}" rel="prev">{}</a>"#,
+                    escape_html(href),
+                    escape_html(&l10n.list_prev),
+                ));
+            }
+            if let Some(next) = pagination.next_url.as_deref() {
+                let href = if is_preview { "#" } else { next };
+                html.push_str(&format!(
+                    r#"<a href="{}" rel="next">{}</a>"#,
+                    escape_html(href),
+                    escape_html(&l10n.list_next),
+                ));
+            }
         }
         html.push_str("</nav>");
     }
 
     html.push_str("</div>");
     Some(html)
+}
+
+#[cfg(test)]
+mod label_tests {
+    use super::*;
+
+    #[test]
+    fn missing_submit_label_uses_locale_and_theme_catalog_but_custom_text_wins() {
+        use opendash_core::l10n::{Catalog, CatalogEntry};
+        let state = BuilderRenderContext::default();
+        let mut node: BlockNode = serde_json::from_value(serde_json::json!({
+            "id": "form", "block_id": "core/search-form", "props": {}
+        }))
+        .unwrap();
+        assert!(
+            render_search_form_block(&state, &node, None, false, "en").contains(">Search</button>")
+        );
+        assert!(
+            render_search_form_block(&state, &node, None, false, "vi")
+                .contains(">Tìm kiếm</button>")
+        );
+        let mut config = crate::template_sec::RenderFormattingConfig::default();
+        config.l10n_domain = Some("fixture".into());
+        config.l10n_catalogs.insert(
+            "fixture".into(),
+            std::sync::Arc::new(Catalog::from_parts(
+                Default::default(),
+                [(
+                    (None, "Search".into()),
+                    CatalogEntry {
+                        msgid_plural: None,
+                        translations: vec!["<Find>".into()],
+                    },
+                )]
+                .into(),
+            )),
+        );
+        let parts = Default::default();
+        let context = BuilderTemplateContext {
+            content_html: None,
+            fmt_cfg: Some(&config),
+            parts: &parts,
+            search: None,
+            template_data: None,
+        };
+        assert!(
+            render_search_form_block(&state, &node, Some(&context), false, "en")
+                .contains(">&lt;Find&gt;</button>")
+        );
+        node.props
+            .insert("submit_label".into(), Value::String("<Custom>".into()));
+        assert!(
+            render_search_form_block(&state, &node, Some(&context), false, "en")
+                .contains(">&lt;Custom&gt;</button>")
+        );
+    }
+
+    #[test]
+    fn empty_results_theme_message_is_translated_and_escaped_without_changing_prompt() {
+        use opendash_core::l10n::{Catalog, CatalogEntry};
+        let mut config = crate::template_sec::RenderFormattingConfig::default();
+        config.l10n_domain = Some("fixture".into());
+        config.l10n_catalogs.insert(
+            "fixture".into(),
+            std::sync::Arc::new(Catalog::from_parts(
+                Default::default(),
+                [(
+                    (None, "Empty".into()),
+                    CatalogEntry {
+                        msgid_plural: None,
+                        translations: vec!["<Nothing>".into()],
+                    },
+                )]
+                .into(),
+            )),
+        );
+        let mut view = SearchView::inactive("/");
+        view.is_search_route = true;
+        view.has_query = true;
+        let parts = Default::default();
+        let pagination = PaginationView::empty();
+        let context = BuilderTemplateContext {
+            content_html: None,
+            fmt_cfg: Some(&config),
+            parts: &parts,
+            search: Some(BuilderSearchData {
+                view: &view,
+                entries: &[],
+                pagination: &pagination,
+            }),
+            template_data: None,
+        };
+        let mut node: BlockNode = serde_json::from_value(serde_json::json!({
+            "id": "results", "block_id": "core/search-results", "props": {
+                "empty_message": "Empty", "empty_message_source": "theme"
+            }
+        }))
+        .unwrap();
+        let html = render_search_results_block(&node, Some(&context), false, "vi", &mut Vec::new())
+            .unwrap();
+        assert!(html.contains(">&lt;Nothing&gt;</p>"));
+        node.props.insert(
+            "empty_message_source".into(),
+            Value::String("custom".into()),
+        );
+        let custom =
+            render_search_results_block(&node, Some(&context), false, "vi", &mut Vec::new())
+                .unwrap();
+        assert!(custom.contains(">Empty</p>"));
+        node.props
+            .insert("empty_message_source".into(), Value::String("theme".into()));
+        let no_query = SearchView {
+            has_query: false,
+            ..view.clone()
+        };
+        let prompt_context = BuilderTemplateContext {
+            search: Some(BuilderSearchData {
+                view: &no_query,
+                entries: &[],
+                pagination: &pagination,
+            }),
+            ..context
+        };
+        let prompt =
+            render_search_results_block(&node, Some(&prompt_context), false, "vi", &mut Vec::new())
+                .unwrap();
+        assert!(prompt.contains(core_l10n("vi").search_empty_prompt.as_ref()));
+        assert!(!prompt.contains("Nothing"));
+    }
+
+    #[test]
+    fn optional_search_label_preserves_default_and_escapes_associated_text() {
+        let state = BuilderRenderContext::default();
+        let mut node: BlockNode = serde_json::from_value(serde_json::json!({
+            "id": "form", "block_id": "core/search-form", "props": {}
+        }))
+        .unwrap();
+        let default = render_search_form_block(&state, &node, None, false, "vi");
+        assert!(!default.contains("<label"));
+        assert!(!default.contains(" id="));
+        assert!(default.contains("method=\"get\" action=\"/\""));
+        node.props.insert(
+            "label".into(),
+            Value::String("Find <published> & safe".into()),
+        );
+        let html = render_search_form_block(&state, &node, None, false, "vi");
+        assert!(
+            html.contains(
+                "<label for=\"od-search-form\">Find &lt;published&gt; &amp; safe</label>"
+            )
+        );
+        assert!(html.contains("id=\"od-search-form\""));
+        assert!(!html.contains("<published>"));
+    }
 }

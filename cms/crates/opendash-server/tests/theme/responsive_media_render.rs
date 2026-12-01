@@ -1,3 +1,4 @@
+use crate::current_packages as current;
 #[path = "responsive_media_helpers.rs"]
 mod helpers;
 
@@ -9,14 +10,18 @@ use reqwest::{Client, Method, StatusCode, header, redirect::Policy};
 use serde_json::{Value, json};
 
 async fn fetch_ok_text(client: &Client, url: String, cookie: Option<&str>) -> String {
-    let mut req = client.get(url);
+    let mut req = client.get(&url);
     if let Some(c) = cookie {
         req = req.header(header::COOKIE, c);
     }
     let res = req.send().await.unwrap();
     let status = res.status();
     let text = res.text().await.unwrap();
-    assert_eq!(status, StatusCode::OK, "unexpected status {status}: {text}");
+    assert_eq!(
+        status,
+        StatusCode::OK,
+        "unexpected status {status} at {url}: {text}"
+    );
     text
 }
 
@@ -39,7 +44,11 @@ async fn responsive_picture_builder_seo_preview_and_replace_version_bump_end_to_
         .await
         .unwrap();
     assert_eq!(up_img.status(), StatusCode::CREATED);
-    let image = up_img.json::<Value>().await.unwrap();
+    let image = up_img
+        .json::<Value>()
+        .await
+        .map(current::normalize)
+        .unwrap();
     let original = image["original_relative_path"].as_str().unwrap();
     let thumbnail = image["thumbnail_relative_path"].as_str().unwrap();
     let image_base = original.strip_suffix(".jpg").unwrap();

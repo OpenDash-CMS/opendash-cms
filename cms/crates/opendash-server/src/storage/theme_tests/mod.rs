@@ -93,6 +93,12 @@ fn one_part(part_key: &str) -> BuilderDocument {
 }
 
 async fn insert_override(db: &SqlitePool, target: &TemplateCandidate) -> i64 {
+    crate::storage::overrides::ensure_fixture_namespace(db).await;
+    let mut conn = db.acquire().await.unwrap();
+    let scope = crate::storage::overrides::active_theme_scope_in_conn(&mut conn)
+        .await
+        .unwrap();
+    drop(conn);
     let kind = serde_json::to_value(target.kind)
         .unwrap()
         .as_str()
@@ -100,13 +106,20 @@ async fn insert_override(db: &SqlitePool, target: &TemplateCandidate) -> i64 {
         .to_string();
     let res = sqlx::query(
         "INSERT INTO template_overrides
-         (target_kind,canonical_target_key,target_json,ast_json,version)
-         VALUES (?,?,?,?,1)",
+         (target_kind,canonical_target_key,base_theme_scope,target_json,ast_json,version)
+         VALUES (?,?,?,?,?,1)",
     )
     .bind(kind)
     .bind(target.canonical_key().unwrap())
+    .bind(scope)
     .bind(serde_json::to_string(target).unwrap())
-    .bind(serde_json::to_string(&BuilderDocument::empty()).unwrap())
+    .bind(
+        crate::storage::overrides::encode_layout_payload(
+            &BuilderDocument::empty(),
+            crate::storage::overrides::layout_region(target),
+        )
+        .unwrap(),
+    )
     .execute(db)
     .await
     .unwrap();
@@ -117,3 +130,5 @@ mod suite_01;
 mod suite_02;
 
 mod studio_revision;
+
+mod layout_documents;

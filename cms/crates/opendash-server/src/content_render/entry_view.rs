@@ -285,6 +285,7 @@ pub(super) fn build_entry_view_with_defs(
             key: definition.key.clone(),
             label: definition.label.clone(),
             field_type: definition.field_type.as_str(),
+            is_entry_content: is_entry_content_field(&definition.key, definition.field_type),
             text,
             media,
             gallery,

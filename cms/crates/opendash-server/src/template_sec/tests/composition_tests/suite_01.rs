@@ -300,6 +300,7 @@ fn declarative_block_icon_renders_once_and_rejects_attribute_spoofing() {
         "test-icon",
         source,
         BlockRenderInputs {
+            part_context: None,
             hydrated_props: &props,
             local_richtext_nonces: None,
             merged_options: None,

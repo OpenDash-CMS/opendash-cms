@@ -1,11 +1,47 @@
-<section class="starter-shell">
-  {{ od_hook("hero_banner") }}
-  <main class="starter-list">
-    <h1>{{ site.title }}</h1>
-    {% for item in entries %}
-      <article class="starter-card">
-        <h2><a href="{{ item.url }}">{{ item.title }}</a></h2>
-      </article>
-    {% endfor %}
-  </main>
-</section>
+<!doctype html>
+<html lang="{{ locale.language_tag }}" dir="{{ locale.direction }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+{{ od_head() }}
+</head>
+<body>
+<main class="starter-shell">
+<!-- od:layout {"key":"main"} -->
+<!-- od:core/section {"id":"section-theme-hook","props":{"tag":"section","content_width":"full"},"meta":{"class_name":"od-route-section"}} -->
+<!-- od:core/row {"id":"row-theme-hook-row","props":{"columns":1,"gap":0},"meta":{"class_name":"od-template-row"}} -->
+<!-- od:core/column {"id":"column-theme-hook-column","props":{"span":12}} -->
+<!-- od:core/template-part {"id":"element-hero-banner","props":{"part_key":"hero-banner"}} /-->
+<!-- /od:core/column -->
+<!-- /od:core/row -->
+<!-- /od:core/section -->
+<!-- od:core/section {"id":"section-site-heading","props":{"tag":"section","content_width":"full"},"meta":{"class_name":"od-route-section"}} -->
+<!-- od:core/row {"id":"row-site-heading-row","props":{"columns":1,"gap":0},"meta":{"class_name":"od-template-row"}} -->
+<!-- od:core/column {"id":"column-site-heading-column","props":{"span":12}} -->
+<!-- od:core/template-part {"id":"element-site-heading","props":{"part_key":"site-heading"}} /-->
+<!-- /od:core/column -->
+<!-- /od:core/row -->
+<!-- /od:core/section -->
+<!-- od:core/section {"id":"section-post-list","props":{"tag":"section","content_width":"full"},"meta":{"class_name":"od-route-section"}} -->
+<!-- od:core/row {"id":"row-post-list-row","props":{"columns":1,"gap":0},"meta":{"class_name":"od-template-row"}} -->
+<!-- od:core/column {"id":"column-post-list-column","props":{"span":12}} -->
+<!-- od:core/archive-loop {"id":"element-post-list"} -->
+<!-- od:core/loop-item {"id":"element-post-item"} -->
+<!-- od:core/entry-title {"id":"element-post-title","props":{"tag":"h2","link_to_entry":true}} /-->
+<!-- /od:core/loop-item -->
+<!-- /od:core/archive-loop -->
+<!-- /od:core/column -->
+<!-- /od:core/row -->
+<!-- /od:core/section -->
+<!-- od:core/section {"id":"section-post-pagination","props":{"tag":"section","content_width":"full"},"meta":{"class_name":"od-route-section"}} -->
+<!-- od:core/row {"id":"row-post-pagination-row","props":{"columns":1,"gap":0},"meta":{"class_name":"od-template-row"}} -->
+<!-- od:core/column {"id":"column-post-pagination-column","props":{"span":12}} -->
+<!-- od:core/archive-pagination {"id":"element-pagination"} /-->
+<!-- /od:core/column -->
+<!-- /od:core/row -->
+<!-- /od:core/section -->
+<!-- /od:layout -->
+</main>
+{{ od_footer() }}
+</body>
+</html>

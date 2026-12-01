@@ -23409,3 +23409,33 @@ msgstr ""
 
 msgid "New plugins stay disabled after installation. Use Update to replace an installed package while keeping its enabled state."
 msgstr ""
+
+msgid "Could not load the effective template document."
+msgstr ""
+
+msgid "Site customization"
+msgstr ""
+
+msgid "Theme HTML"
+msgstr ""
+
+msgid "Theme default · Editable"
+msgstr ""
+
+msgid "Loading template document…"
+msgstr ""
+
+msgid "This source has no editable Builder document."
+msgstr ""
+
+msgid "Edit this theme's source files or use its theme options to change this layout."
+msgstr ""
+
+msgid "Replace with a new Builder layout"
+msgstr ""
+
+msgid "Replace this HTML part with a new Builder layout? Saving replaces its theme markup for this site."
+msgstr ""
+
+msgid "Entry templates require exactly one Entry Content block."
+msgstr ""

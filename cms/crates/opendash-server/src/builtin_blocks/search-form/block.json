@@ -32,6 +32,29 @@
       "key": "preserve_type_filter",
       "label": "Giữ bộ lọc loại đang chọn",
       "default": false
+    },
+    {
+      "type": "text",
+      "key": "label",
+      "label": "Visible label",
+      "default": "",
+      "max_chars": 120
+    },
+    {
+      "type": "select",
+      "key": "label_source",
+      "label": "Label source",
+      "default": "custom",
+      "options": [
+        {
+          "value": "custom",
+          "label": "Custom"
+        },
+        {
+          "value": "theme",
+          "label": "Theme translation"
+        }
+      ]
     }
   ]
 }

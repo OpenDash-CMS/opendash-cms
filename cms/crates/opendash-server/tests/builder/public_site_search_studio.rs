@@ -1,3 +1,4 @@
+use crate::current_packages as current;
 use std::{
     fs,
     net::TcpListener,
@@ -139,7 +140,6 @@ async fn studio_search_target_blocks_diagnostics_and_public_override() {
                     "block_id": "core/column",
                     "props": {},
                     "children": [
-                        { "id": "slot1", "block_id": "core/entry-content", "props": {} },
                         { "id": "sf1", "block_id": "core/search-form", "props": { "placeholder": "Find...", "submit_label": "Go", "show_type_filter": true, "preserve_type_filter": false } },
                         { "id": "sr1", "block_id": "core/search-results", "props": { "show_facets": true, "show_excerpt": true, "empty_message": "" } }
                     ]
@@ -182,8 +182,14 @@ async fn studio_search_target_blocks_diagnostics_and_public_override() {
         .send()
         .await
         .unwrap();
-    assert_eq!(home_preview.status(), StatusCode::OK);
-    let home_json: Value = home_preview.json().await.unwrap();
+    let preview_status = home_preview.status();
+    let preview_body = home_preview.text().await.unwrap();
+    assert_eq!(
+        preview_status,
+        StatusCode::OK,
+        "home preview failed: {preview_body}"
+    );
+    let home_json: Value = serde_json::from_str(&preview_body).unwrap();
     assert!(
         home_json["diagnostics"]
             .as_array()
@@ -212,7 +218,13 @@ async fn studio_search_target_blocks_diagnostics_and_public_override() {
         .send()
         .await
         .unwrap();
-    assert_eq!(search_preview.status(), StatusCode::OK);
+    if search_preview.status() != StatusCode::OK {
+        panic!(
+            "search_preview failed {}: {}",
+            search_preview.status(),
+            search_preview.text().await.unwrap()
+        );
+    }
     let search_json: Value = search_preview.json().await.unwrap();
     assert_eq!(search_json["diagnostics"].as_array().unwrap().len(), 0);
     let sp_html = search_json["html"].as_str().unwrap();
@@ -225,10 +237,18 @@ async fn studio_search_target_blocks_diagnostics_and_public_override() {
         .header(header::COOKIE, &cookie)
         .header(header::ORIGIN, &site.base)
         .header("X-CSRF-Token", &csrf)
-        .json(&json!({
-            "target": { "kind": "search" },
-            "document": search_doc
-        }))
+        .json(
+            &current::template_save_input(
+                &http,
+                &site.base,
+                &cookie,
+                json!({
+                    "target": { "kind": "search" },
+                    "document": search_doc
+                }),
+            )
+            .await,
+        )
         .send()
         .await
         .unwrap();

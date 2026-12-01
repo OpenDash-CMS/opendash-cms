@@ -152,7 +152,7 @@ fn build_zip(files: &[(&str, &[u8])]) -> Vec<u8> {
         }
         zip.finish().unwrap();
     }
-    buf
+    current::current_theme_fixture_zip(buf)
 }
 
 fn run_cli_check(flag: &str, path: &Path) -> (bool, String) {
@@ -195,7 +195,7 @@ fn s02_csec_od_hook_validation_in_cli_check_theme() {
     // Valid body invocations (with and without args object)
     fs::write(
         theme_dir.join("index.html"),
-        r#"<main>{{ od_hook("hero_slot") }}{{ od_hook("promo_card-1", {"variant": "compact"}) }}</main>"#,
+        current::full_template_fixture(r#"<main>{{ od_hook("hero_slot") }}{{ od_hook("promo_card-1", {"variant": "compact"}) }}</main>"#, false, false),
     )
     .unwrap();
     let (ok, out) = run_cli_check("--check-theme", &theme_dir);
@@ -221,7 +221,11 @@ fn s02_csec_od_hook_validation_in_cli_check_theme() {
         ),
     ];
     for (label, tpl) in invalid_templates {
-        fs::write(theme_dir.join("index.html"), tpl).unwrap();
+        fs::write(
+            theme_dir.join("index.html"),
+            current::full_template_fixture(tpl, false, false),
+        )
+        .unwrap();
         let (ok, out) = run_cli_check("--check-theme", &theme_dir);
         assert!(
             !ok,

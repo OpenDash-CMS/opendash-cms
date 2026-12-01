@@ -23,6 +23,20 @@ pub fn selection_match(value: impl AsRef<[u8]>) -> String {
     }
 }
 pub fn normalize(mut value: Value) -> Value {
+    if value["kind"] == "theme"
+        && value["package_id"].is_string()
+        && value["install_generation"].is_i64()
+    {
+        value["revision_id"] = json!(format!(
+            "current:{}:{}",
+            value["package_id"].as_str().unwrap(),
+            value["install_generation"].as_i64().unwrap()
+        ));
+        value["theme_id"] = value["package_id"].clone();
+        value["revision_digest"] = value["content_digest"].clone();
+        value["source_format"] = json!("v1");
+        return value;
+    }
     if value["storage_format"] != 2 || !value["active"].is_object() {
         return value;
     }
@@ -144,4 +158,219 @@ pub async fn update_theme(
     let body = response.text().await.unwrap();
     assert_eq!(status, 200, "{body}");
     serde_json::from_str(&body).unwrap()
+}
+
+/// Construct an explicit full-root fixture. Callers choose the semantic family
+/// and shared chrome; production never converts fragments or inserts parts.
+pub fn full_template_fixture(body: &str, entry: bool, shared_parts: bool) -> String {
+    assert!(
+        !body.to_ascii_lowercase().contains("<!doctype"),
+        "pass body source to this fixture constructor"
+    );
+    let document:opendash_core::builder::BuilderDocument=serde_json::from_value(if entry {
+        json!({"schema_version":1,"blocks":[{"id":"fixture-section","block_id":"core/section","children":[{"id":"fixture-row","block_id":"core/row","children":[{"id":"fixture-column","block_id":"core/column","children":[{"id":"fixture-content","block_id":"core/entry-content","props":{"prose_style":"none"}}]}]}]}]})
+    }else{json!({"schema_version":1,"blocks":[]})}).unwrap();
+    let blocks =
+        opendash_core::builder_blocks::serialize_builder_document_to_blocks(&document).unwrap();
+    let region = format!("<!-- od:layout {{\"key\":\"main\"}} -->{blocks}<!-- /od:layout -->");
+    // Root fixtures explicitly put the editable region directly under main.
+    // Remove one historic consumer; extra consumers remain to test rejection.
+    let body = body.replacen("{{ od_content() }}", "", 1);
+    let mut body = if let Some(end) = body.rfind("</main>") {
+        format!("{}{region}{}", &body[..end], &body[end..])
+    } else {
+        format!("<main>{body}{region}</main>")
+    };
+    if shared_parts {
+        body = format!("{{{{ od_part(\"header\") }}}}{body}{{{{ od_part(\"footer\") }}}}");
+    }
+    format!(
+        "<!doctype html><html><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">{{{{ od_head() }}}}</head><body>{body}{{{{ od_footer() }}}}</body></html>"
+    )
+}
+
+/// Explicit source construction for positive historical package fixtures only.
+/// Negative malformed-source tests must continue using their raw ZIP builder.
+pub fn current_theme_fixture_entries(
+    mut entries: Vec<(String, Vec<u8>)>,
+) -> Vec<(String, Vec<u8>)> {
+    let Some(index) = entries.iter().position(|(path, _)| path == "theme.json") else {
+        return entries;
+    };
+    let Ok(mut manifest) = serde_json::from_slice::<Value>(&entries[index].1) else {
+        return entries;
+    };
+    if manifest["manifest_version"] != 1 {
+        return entries;
+    }
+    for key in ["header", "footer"] {
+        let old = format!("{key}.html");
+        if manifest["parts"][key].as_str() == Some(&old) {
+            let new = format!("template-part/{key}.html");
+            manifest["parts"][key] = json!(new);
+            for (path, _) in &mut entries {
+                if path == &old {
+                    *path = new.clone();
+                }
+            }
+        }
+    }
+    let mut roots = Vec::new();
+    if let Some(declarations) = manifest["templates"].as_array() {
+        for declaration in declarations {
+            if let Some(path) = declaration["file"].as_str() {
+                roots.push((
+                    path.to_owned(),
+                    matches!(
+                        declaration["kind"].as_str(),
+                        Some("single" | "single_custom" | "singular" | "page" | "page_layout")
+                    ),
+                    true,
+                ));
+            }
+        }
+    }
+    if let Some(layouts) = manifest["page_layouts"].as_array() {
+        for layout in layouts {
+            if let Some(path) = layout["file"].as_str() {
+                roots.push((path.to_owned(), true, layout["chrome"] != "none"));
+            }
+        }
+    }
+    for (path, entry, chrome) in roots {
+        let Some((_, bytes)) = entries.iter_mut().find(|(name, _)| name == &path) else {
+            continue;
+        };
+        let Ok(body) = std::str::from_utf8(bytes) else {
+            continue;
+        };
+        if body.to_ascii_lowercase().contains("<!doctype") {
+            continue;
+        }
+        let mut source = full_template_fixture(body, entry, false);
+        if chrome {
+            for key in ["header", "footer"] {
+                if manifest["parts"][key].is_string()
+                    && !body.contains(&format!("od_part(\"{key}\")"))
+                    && !body.contains(&format!("od_part('{key}')"))
+                {
+                    if key == "header" {
+                        source = source
+                            .replace("<body>", &format!("<body>{{{{ od_part(\"{key}\") }}}}"));
+                    } else {
+                        source = source.replace(
+                            "{{ od_footer() }}",
+                            &format!("{{{{ od_part(\"{key}\") }}}}{{{{ od_footer() }}}}"),
+                        );
+                    }
+                }
+            }
+        }
+        *bytes = source.into_bytes();
+    }
+    entries[index].1 = serde_json::to_vec(&manifest).unwrap();
+    entries
+}
+
+pub async fn template_document(
+    http: &reqwest::Client,
+    base: &str,
+    cookie: &str,
+    key: &str,
+) -> Value {
+    let response = http
+        .get(format!("{base}/api/admin/studio/template-document"))
+        .query(&[("target", key)])
+        .header("Cookie", cookie)
+        .send()
+        .await
+        .unwrap();
+    let status = response.status();
+    let body = response.text().await.unwrap();
+    assert_eq!(status, 200, "{body}");
+    serde_json::from_str(&body).unwrap()
+}
+pub async fn template_save_input(
+    http: &reqwest::Client,
+    base: &str,
+    cookie: &str,
+    mut input: Value,
+) -> Value {
+    let target: opendash_core::theme::TemplateCandidate =
+        serde_json::from_value(input["target"].clone()).unwrap();
+    let snapshot = template_document(http, base, cookie, &target.canonical_key().unwrap()).await;
+    input["source_token"] = snapshot["source_token"].clone();
+    input["region_key"] = snapshot["region_key"].clone();
+    input
+}
+
+/// Positive package fixtures assembled with ZipWriter can opt into the same
+/// current source constructor without duplicating archive plumbing.
+pub fn current_theme_fixture_zip(bytes: Vec<u8>) -> Vec<u8> {
+    rewrite_current_fixture_zip(bytes, false)
+}
+/// Fixtures that assign a static front Page must explicitly declare its Page
+/// root; Index is listing-only and cannot act as the Page family fallback.
+pub fn current_theme_home_fixture_zip(bytes: Vec<u8>) -> Vec<u8> {
+    rewrite_current_fixture_zip(bytes, true)
+}
+fn rewrite_current_fixture_zip(bytes: Vec<u8>, static_front_page: bool) -> Vec<u8> {
+    use std::io::{Cursor, Read, Write};
+    let mut archive = zip::ZipArchive::new(Cursor::new(bytes)).unwrap();
+    let mut entries = Vec::new();
+    let mut methods = Vec::new();
+    for index in 0..archive.len() {
+        let mut file = archive.by_index(index).unwrap();
+        let name = file.name().unwrap().into_owned();
+        let mut data = Vec::new();
+        file.read_to_end(&mut data).unwrap();
+        methods.push(file.compression());
+        entries.push((name, data));
+    }
+    if static_front_page {
+        if let Some(index) = entries.iter().position(|(path, _)| path == "theme.json") {
+            if let Ok(mut manifest) = serde_json::from_slice::<Value>(&entries[index].1) {
+                if manifest["manifest_version"] == 1 {
+                    if let Some(templates) = manifest["templates"].as_array_mut() {
+                        if !templates.iter().any(|item| item["kind"] == "page") {
+                            if let Some(index_path) = templates
+                                .iter()
+                                .find(|item| item["kind"] == "index")
+                                .and_then(|item| item["file"].as_str())
+                                .map(str::to_owned)
+                            {
+                                if let Some(body) = entries
+                                    .iter()
+                                    .find(|(path, _)| path == &index_path)
+                                    .map(|(_, bytes)| bytes.clone())
+                                {
+                                    templates
+                                        .push(json!({"kind":"page","file":"fixture-page.html"}));
+                                    entries.push(("fixture-page.html".into(), body));
+                                    methods.push(zip::CompressionMethod::Deflated);
+                                }
+                            }
+                        }
+                    }
+                    entries[index].1 = serde_json::to_vec(&manifest).unwrap();
+                }
+            }
+        }
+    }
+    let entries = current_theme_fixture_entries(entries);
+    let mut out = Vec::new();
+    {
+        let mut writer = zip::ZipWriter::new(Cursor::new(&mut out));
+        for ((name, data), method) in entries.into_iter().zip(methods) {
+            writer
+                .start_file(
+                    name,
+                    zip::write::SimpleFileOptions::default().compression_method(method),
+                )
+                .unwrap();
+            writer.write_all(&data).unwrap();
+        }
+        writer.finish().unwrap();
+    }
+    out
 }

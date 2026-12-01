@@ -1,3 +1,4 @@
+use crate::current_packages as current;
 use std::{
     fs,
     io::Cursor,
@@ -108,7 +109,7 @@ pub(super) async fn setup_admin_and_login(client: &Client, base_url: &str) -> (S
         .filter_map(|s| s.split(';').next())
         .collect::<Vec<_>>()
         .join("; ");
-    let body: Value = res.json().await.unwrap();
+    let body: Value = res.json().await.map(current::normalize).unwrap();
     (cookie, body["csrf_token"].as_str().unwrap().to_string())
 }
 
@@ -326,7 +327,7 @@ pub(super) async fn wait_for_variants_version(
             .await
             .unwrap();
         assert_eq!(res.status(), StatusCode::OK);
-        let body: Value = res.json().await.unwrap();
+        let body: Value = res.json().await.map(current::normalize).unwrap();
         if body["version"].as_i64() == Some(expected_version)
             && body["variants_ready_version"].as_i64() == Some(expected_version)
         {

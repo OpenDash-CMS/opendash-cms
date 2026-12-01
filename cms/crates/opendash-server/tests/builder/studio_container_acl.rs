@@ -34,7 +34,7 @@ fn build_csec_wrap_theme_zip() -> Vec<u8> {
         }
         zip.finish().unwrap();
     }
-    buf
+    current::current_theme_fixture_zip(buf)
 }
 
 #[tokio::test]

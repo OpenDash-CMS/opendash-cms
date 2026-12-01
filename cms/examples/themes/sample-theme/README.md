@@ -2,11 +2,12 @@
 
 ## Overview
 
-Minimal Theme Format V1 reference package (`theme_id: "sample-theme"`, `manifest_version: 1`, `version: "1.0.0"`) illustrating [Theme Format and Template Resolver](../../../../docs/designs/theme-format-and-template-resolver.md), C-SEC helpers from [Theme Ergonomics](../../../../docs/designs/theme-ergonomics-and-csec-helpers.md), and two-step guarded consumption of write-time plugin projections (`entry.ext["rust-seo-plugin"]`) produced by [rust-seo-plugin](../../plugins/rust-seo-plugin/README.md).
+Minimal Theme Format V1 reference package (`theme_id: "sample-theme"`, `manifest_version: 1`, `version: "1.1.0"`) illustrating [full HTML roots with editable Studio regions](../../../../docs/designs/studio-editable-theme-parts-and-full-documents.md), C-SEC helpers from [Theme Ergonomics](../../../../docs/designs/theme-ergonomics-and-csec-helpers.md), and guarded write-time plugin projections (`entry.ext["rust-seo-plugin"]`) produced by [rust-seo-plugin](../../plugins/rust-seo-plugin/README.md).
 
 Package layout:
 - [theme.json](theme.json): Theme Format V1 manifest declaring templates and explicit static assets.
 - [single.html](single.html): Single-entry MiniJinja template compliant with `UndefinedBehavior::Strict` and C-SEC rules.
+- [template-part/entry-meta.html](template-part/entry-meta.html): Read-only HTML metadata and optional plugin badge, referenced by a selectable Template Part block.
 - `assets/`: Static stylesheet in [assets/app.css](assets/app.css).
 
 ## Interface
@@ -14,8 +15,8 @@ Package layout:
 - **Manifest Contract ([theme.json](theme.json)):**
   - `manifest_version: 1`, `theme_id: "sample-theme"`, `templates: [{ "kind": "single", "file": "single.html" }]`, `assets: ["assets/app.css"]`.
 - **Template Context & Helpers ([single.html](single.html)):**
-  - Consumes `site.title`, `locale` (defaulted via `locale | default({})`), `theme_assets['assets/app.css']`, `breadcrumbs`, `entry.title`, `entry.published_at | date_format("%d/%m/%Y")`, `entry.reading_time_minutes | format_number`, `related_entries`, and `{{ od_content() }}`.
-  - Reads optional plugin badge data safely under strict undefined checking:
+  - Owns the full document and `od_head()`/`od_footer()` integrations. Its `od:layout` main region uses native Breadcrumbs, Entry Title, Entry Content and Related Entries blocks. The stylesheet is enqueued by the manifest.
+  - The metadata part reads publication date/reading time and optional plugin badge data safely under strict undefined checking:
     ```jinja
     {% set seo_ext = entry.ext["rust-seo-plugin"] | default({}) %}
     {% if seo_ext.badge | default("") %}
@@ -26,9 +27,9 @@ Package layout:
 
 ## Invariants
 
-- **Explicit Asset Declaration (D01):** Only files declared in [theme.json](theme.json) (`theme.json`, `single.html`, `assets/app.css`) may appear in an uploadable theme ZIP; `README.md` must be excluded from runtime ZIP packages because D01 rejects undeclared files.
+- **Explicit Asset Declaration (D01):** Only files declared in [theme.json](theme.json) (`theme.json`, `single.html`, `template-part/entry-meta.html`, `assets/app.css`) may appear in an uploadable theme ZIP; exclude `README.md`.
 - **`UndefinedBehavior::Strict` Safety:** Optional context keys (`locale`, `entry.ext["rust-seo-plugin"]`, `seo_ext.badge`) are guarded with `| default(...)` prior to nested field access.
-- **C-SEC Compliance:** [single.html](single.html) invokes `{{ od_content() }}` exactly once and [assets/app.css](assets/app.css) contains static CSS safe under C-SEC stylesheet sanitization.
+- **C-SEC Compliance:** [single.html](single.html) has exactly one native Entry Content slot inside its editable main region; no legacy root fragment or second content consumer is used.
 
 ## Side Effects
 
@@ -45,6 +46,6 @@ Validate the theme directory offline (`[cms/crates/opendash-server/src/theme/:ch
 To test an uploadable runtime archive (excluding `README.md`):
 
 ```bash
-zip -r /tmp/sample-theme.zip theme.json single.html assets/app.css
+zip -r /tmp/sample-theme.zip theme.json single.html template-part/entry-meta.html assets/app.css
 ./cms/target/release/opendash --check-theme /tmp/sample-theme.zip
 ```

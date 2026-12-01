@@ -386,6 +386,8 @@ pub fn validate_and_compile_csec_composition_with_context(
     policy: &ThemeUrlPolicy,
     is_taxonomy_template: bool,
 ) -> Result<CompiledCsecComposition, &'static str> {
+    // Source owners resolve hybrid regions and document integrations before
+    // calling this compiler. C-SEC only compiles its supplied source/slots.
     let uses_loader_syntax = root_source.contains("{% extends")
         || root_source.contains("{% include")
         || root_source.contains("{% import")

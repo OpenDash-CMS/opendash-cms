@@ -199,7 +199,7 @@ fn build_theme_zip(theme_id: &str) -> Vec<u8> {
             .unwrap();
         zip.finish().unwrap();
     }
-    buf
+    current::current_theme_fixture_zip(buf)
 }
 
 fn encrypt_age_bytes(plaintext: &[u8], passphrase: &str) -> Vec<u8> {

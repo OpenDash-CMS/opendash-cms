@@ -1,3 +1,4 @@
+mod archive_pagination_plain;
 mod blocks_archive;
 mod blocks_chrome;
 mod blocks_entry;
@@ -21,6 +22,7 @@ mod root_wrapper;
 mod scoped_css;
 mod search_blocks;
 mod slot_table;
+mod theme_block_context;
 
 pub use budget_render::*;
 pub use cache_types::*;

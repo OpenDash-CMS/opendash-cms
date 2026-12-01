@@ -28,7 +28,11 @@ fn check_theme_path_validates_dir_zip_and_security_boundaries() {
     let valid_dir = tmp_root.join("valid-theme");
     std::fs::create_dir_all(valid_dir.join("assets")).unwrap();
     let manifest_bytes = br#"{"manifest_version":1,"theme_id":"cli-sample","name":"CLI Sample","version":"1.0.0","templates":[{"kind":"index","file":"index.html"}],"assets":["assets/main.css"],"options":[{"key":"cta","label":"CTA","type":"text","default":"Hi"}]}"#;
-    let index_bytes = b"<main><h1>{{ site.title }}</h1>{% for e in entries %}<a href=\"{{ e.url }}\">{{ e.title }}</a>{% endfor %}</main>";
+    let index_source = full_theme_root(
+        "<main><h1>{{ site.title }}</h1>{% for e in entries %}<a href=\"{{ e.url }}\">{{ e.title }}</a>{% endfor %}</main>",
+        false,
+    );
+    let index_bytes = index_source.as_bytes();
     let css_bytes = b"body { color: #111; }";
     std::fs::write(valid_dir.join("theme.json"), manifest_bytes).unwrap();
     std::fs::write(valid_dir.join("index.html"), index_bytes).unwrap();
@@ -122,4 +126,28 @@ fn check_theme_path_validates_dir_zip_and_security_boundaries() {
     assert!(check_theme_path(&bad_csec).is_err());
 
     let _ = std::fs::remove_dir_all(&tmp_root);
+}
+
+#[test]
+fn full_document_integration_preparation_precedes_neutral_csec_compilation() {
+    let source = r#"<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">{{ od_head() }}</head><body><main><!-- od:layout {"key":"main"} --><!-- /od:layout --></main>{{ od_footer() }}</body></html>"#;
+    let prepared = prepare_template_root_for_csec(source).unwrap();
+    assert!(!prepared.contains("od_head()"));
+    assert!(!prepared.contains("od:layout"));
+    let compiled = crate::template_sec::validate_and_compile_csec_composition_with_theme_urls(
+        "index.html",
+        &prepared,
+        &BTreeMap::new(),
+        crate::template_sec::CsecContentKind::Entry,
+        &crate::template_sec::ThemeUrlPolicy::default(),
+    )
+    .unwrap();
+    let rendered = compiled
+        .render(
+            crate::template_sec::json_to_safe_value(&serde_json::json!({})),
+            Some("<p>Listing layout</p>"),
+        )
+        .unwrap();
+    assert!(rendered.contains("<main><p>Listing layout</p></main>"));
+    assert!(rendered.contains(crate::document::FULL_HEAD_MARKER));
 }

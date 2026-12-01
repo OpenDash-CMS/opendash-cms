@@ -109,7 +109,13 @@ pub(crate) fn preview_composition_sites(
     {
         return Err("Theme HTML chứa marker nội bộ bị cấm.");
     }
-    composition_sites(name, source, true, policy, true)
+    // This neutral evaluator also hosts prepared complete roots. Individual
+    // package parts are forbidden from declaring documents at ingestion.
+    let full_root = source
+        .trim_start()
+        .to_ascii_lowercase()
+        .starts_with("<!doctype");
+    composition_sites(name, source, !full_root, policy, true)
 }
 
 /// Private preview bridge. Theme descendants share their parent's lexical
@@ -184,6 +190,10 @@ pub(crate) fn render_preview_csec_fragment_with_theme_urls_and_config(
     // cannot detect markup or syntax introduced by concatenation.
     validate_template_csec_with_usage_flags(name, &program, policy, true, true, true)?;
     let mut env = restricted_environment_with_config(fmt_cfg);
+    // These sources are validated trusted theme HTML. Match the ordinary theme
+    // evaluator for optional fields (for example a null Link's `.url` in an if).
+    // Source validation, autoescaping and the shared budgets remain identical.
+    env.set_undefined_behavior(UndefinedBehavior::Lenient);
     let local_icons = std::sync::Arc::new(std::sync::Mutex::new(LocalIconBatch::default()));
     let local_images = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
     let local_hooks = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
@@ -210,7 +220,9 @@ pub(crate) fn render_preview_csec_fragment_with_theme_urls_and_config(
         .get_template(name)
         .map_err(|_| "Không tìm thấy theme preview.")?
         .render_captured(context)
-        .map_err(|_| {
+        .map_err(|error| {
+            #[cfg(debug_assertions)]
+            eprintln!("Theme segment render failed [{name}]: {error}");
             if overflowed.load(std::sync::atomic::Ordering::Relaxed) {
                 budget.html_bytes_used = MAX_RENDERED_HTML_BYTES + 1;
             }
@@ -261,6 +273,21 @@ pub(crate) fn render_preview_csec_fragment_with_theme_urls_and_config(
         .unwrap_or_else(|e| e.into_inner())
         .clone();
     budget.hook_nonces.extend(hook_additions);
+    // Nonces are generated per source occurrence. Debit only fragments that
+    // actually appeared after condition evaluation, rather than subtracting
+    // one value per part key (which overcharged repeated references).
+    let opaque_bytes: usize = compiler
+        .nonces
+        .iter()
+        .filter(|(nonce, _)| shell.contains(nonce.as_str()))
+        .map(|(_, html)| html.len())
+        .sum();
+    budget.html_bytes_used = budget
+        .html_bytes_used
+        .saturating_add(out.len().saturating_sub(opaque_bytes));
+    if budget.html_bytes_used > MAX_RENDERED_HTML_BYTES {
+        return Err("HTML composition exceeds 512 KiB.");
+    }
     Ok(out)
 }
 

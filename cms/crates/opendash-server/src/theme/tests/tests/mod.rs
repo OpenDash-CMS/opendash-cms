@@ -50,3 +50,28 @@ fn minimal_theme_manifest() -> serde_json::Value {
 
 mod suite_01;
 mod suite_02;
+
+/// Explicit current-contract source construction for package test fixtures.
+/// Only the first content call becomes the region; additional consumers remain
+/// present so duplicate-slot security tests continue testing that rejection.
+fn full_theme_root(body: &str, entry: bool) -> String {
+    let document:BuilderDocument=serde_json::from_value(if entry {
+        serde_json::json!({"schema_version":1,"blocks":[{"id":"fixture-section","block_id":"core/section","children":[{"id":"fixture-row","block_id":"core/row","children":[{"id":"fixture-column","block_id":"core/column","children":[{"id":"fixture-content","block_id":"core/entry-content"}]}]}]}]})
+    } else {serde_json::json!({"schema_version":1,"blocks":[]})}).unwrap();
+    let blocks =
+        opendash_core::builder_blocks::serialize_builder_document_to_blocks(&document).unwrap();
+    let region = format!("<!-- od:layout {{\"key\":\"main\"}} -->{blocks}<!-- /od:layout -->");
+    let mut body = if body.contains("{{ od_content() }}") {
+        body.replacen("{{ od_content() }}", &region, 1)
+    } else if let Some(end) = body.rfind("</main>") {
+        format!("{}{region}{}", &body[..end], &body[end..])
+    } else {
+        format!("{body}{region}")
+    };
+    if !body.to_ascii_lowercase().contains("<main") {
+        body = format!("<main>{body}</main>");
+    }
+    format!(
+        "<!doctype html><html><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">{{{{ od_head() }}}}</head><body>{body}{{{{ od_footer() }}}}</body></html>"
+    )
+}

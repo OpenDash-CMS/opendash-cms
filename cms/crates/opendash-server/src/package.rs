@@ -25,6 +25,7 @@ pub const V2_MAX_EXPANSION_RATIO: u64 = 100;
 pub enum V2ZipError {
     PayloadTooLarge(&'static str),
     BadRequest(&'static str),
+    SourceDiagnostic(String),
 }
 
 /// Opens a ZIP archive from raw bytes after verifying the compressed size ceiling.

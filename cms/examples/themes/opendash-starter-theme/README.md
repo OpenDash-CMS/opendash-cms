@@ -1,6 +1,6 @@
 # OpenDash Starter Theme
 
-Theme Format V1 (`opendash-starter-theme` 1.0.0). The built-in fallback Starter is a different package. Installing this package never imports demo data.
+Theme Format V1 (`opendash-starter-theme` 1.1.0). The built-in Starter is a different package. Installing this package never imports demo data.
 
 From the repository root, after building `cms/target/debug/opendash` (`.exe` on Windows), validate and create the supported ZIP:
 
@@ -10,7 +10,7 @@ python3 -c "import sys; sys.path.insert(0, 'cms/scripts'); from pathlib import P
 cms/target/debug/opendash --check-theme starter.zip
 ```
 
-The helper excludes source documentation from the archive; the current generic `opendash pack theme` includes README.md although ZIP ingestion rejects that member. Folder validation permits README.md. Keep packaging through this helper until that core CLI discrepancy is fixed.
+The helper excludes source documentation from the archive. Folder validation permits README.md; runtime ZIPs contain only declared package files.
 
 Install the validated ZIP in Appearance → Themes and activate explicitly. `python dev.py` mounts the source theme on the isolated Starter site at port 18767 and preserves edited content. For a manual mount, set `OPENDASH_SITE_ROOT` and `OPENDASH_PORT` to an isolated root and a port other than 18766 before `opendash serve --dev-theme cms/examples/themes/opendash-starter-theme`.
 
@@ -38,10 +38,10 @@ Restore text missing from source captures. Replace prototype routing/counts/acti
 
 ## Rendering contracts
 
-The current strict validator accepts only literal `od_part("key")` calls. Context-only chrome, pagination, directory and article tools use these calls. Loop cards and selected-feature summaries are rendered inline with typed core URLs; their declared fragments remain reference snippets. There is no loader-mode workaround or new core function.
+Route and Page Layout files own complete HTML documents, with one native `od:layout` main region and literal `od_head()`/`od_footer()` integrations. Header/Footer live in `template-part/` as editable block sources. Main regions use native layout/query blocks and explicit Template Part references to context-only article tools. HTML parts use literal `od_part("key")` composition with typed core URLs.
 
 A selected `entry_ref` is a public summary, so its featured panel omits full-entry metadata. Draft/unresolved references fall back to the first entry on page one. Separate selections never remove an ordinary paginated card.
 
-For classic posts, `od_content()` currently supplies the core fallback wrapper as well as sanitized RichText. Editorial CSS hides its repeated title/chrome/field labels, retaining the core-rendered article body. Generic entries preserve their core field presentation.
+For classic posts, one native Entry Content block renders the sanitized body, separately from Entry Title and metadata. No duplicated fallback chrome/title/body is hidden to simulate the layout. Generic entries retain core field presentation. Studio edits the selected main region or Header/Footer source; the surrounding document stays in the theme file. Saved layouts belong to the exact theme ID.
 
 When a local site has no configured SEO origin/canonical tag, the copy tool uses the current entry's core-resolved permalink anchor. It validates same-origin HTTP(S) and strips no content into a fabricated destination. No SEO tags are added by the theme.

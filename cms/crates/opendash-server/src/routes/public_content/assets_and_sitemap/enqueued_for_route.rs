@@ -60,7 +60,7 @@ pub(crate) async fn render_not_found_response_for_locale(
         Some(preview)
     } else {
         match themes_root {
-            Some(Extension(root)) => theme_storage::load_active_theme(db, &root.0).await?,
+            Some(Extension(root)) => theme_storage::load_render_theme(db, &root.0).await?,
             None => None,
         }
     };
@@ -156,26 +156,8 @@ pub(crate) async fn render_not_found_response_for_locale(
         cache,
     )
     .await?;
-    let (header_html, footer_html, shell_has_form) =
-        if body.canvas_layout || body.theme_context.is_null() {
-            (None, None, false)
-        } else {
-            overrides::resolve_and_render_header_footer_with_template_data_for_locale(
-                db,
-                active.as_ref(),
-                &body.theme_context,
-                &body.precompiled_shell,
-                locale,
-                &fmt_cfg,
-                body.template_data
-                    .as_ref()
-                    .map(|d| d.as_render_data(&site_ctx))
-                    .as_ref(),
-                &mut budget,
-                cache,
-            )
-            .await?
-        };
+    let (header_html, footer_html, shell_has_form): (Option<String>, Option<String>, bool) =
+        (None, None, false);
     let view =
         crate::seo::SeoView::for_noindex_page_with_dir(&bcp47_tag, &dir, &l10n.not_found_title);
     let enqueued = enqueued_for_route(active.as_ref(), EnqueueCondition::NotFound);
@@ -293,7 +275,7 @@ pub(crate) async fn render_canonical_archive(
         Some(preview)
     } else {
         match themes_root {
-            Some(Extension(root)) => theme_storage::load_active_theme(&db, &root.0).await?,
+            Some(Extension(root)) => theme_storage::load_render_theme(&db, &root.0).await?,
             None => None,
         }
     };
@@ -502,25 +484,8 @@ pub(crate) async fn render_canonical_archive(
         cache,
     )
     .await?;
-    let (header, footer, shell_has_form) = if body.canvas_layout || body.theme_context.is_null() {
-        (None, None, false)
-    } else {
-        overrides::resolve_and_render_header_footer_with_template_data_for_locale(
-            &db,
-            active_v3.as_ref(),
-            &body.theme_context,
-            &body.precompiled_shell,
-            Some(&locale),
-            &fmt_cfg,
-            body.template_data
-                .as_ref()
-                .map(|d| d.as_render_data(&site_ctx))
-                .as_ref(),
-            &mut budget,
-            cache,
-        )
-        .await?
-    };
+    let (header, footer, shell_has_form): (Option<String>, Option<String>, bool) =
+        (None, None, false);
     let seo_view = seo::build_archive_seo_view_for_locale(
         &db,
         &type_key,

@@ -167,7 +167,9 @@ fn run_theme_scaffold(args: &Value) -> Value {
         ));
     }
 
-    if let Err(err) = fs::create_dir_all(root.join("assets")) {
+    if let Err(err) = fs::create_dir_all(root.join("template-part"))
+        .and_then(|_| fs::create_dir_all(root.join("assets")))
+    {
         return text_err(format!("Failed to create theme directories: {err}"));
     }
 
@@ -183,12 +185,12 @@ fn run_theme_scaffold(args: &Value) -> Value {
         },
         "templates": [
             { "kind": "index", "file": "index.html" },
-            { "kind": "page", "file": "index.html" },
+            { "kind": "page", "file": "page.html" },
             { "kind": "single", "file": "single.html" }
         ],
         "parts": {
-            "header": "header.html",
-            "footer": "footer.html"
+            "header": "template-part/header.html",
+            "footer": "template-part/footer.html"
         },
         "assets": ["assets/style.css"],
         "styles": [{ "handle": "main", "src": "assets/style.css" }]
@@ -201,18 +203,19 @@ fn run_theme_scaffold(args: &Value) -> Value {
         ),
         (
             "index.html",
-            "<main><h1>{{ site.title }}</h1>{{ od_content() }}</main>".to_string(),
+            crate::cli_dev::scaffold_root_document("index", true),
         ),
         (
             "single.html",
-            "<main><article><h1>{{ entry.title }}</h1>{{ od_content() }}</article></main>".to_string(),
+            crate::cli_dev::scaffold_root_document("single", true),
         ),
+        ("page.html", crate::cli_dev::scaffold_root_document("page", true)),
         (
-            "header.html",
+            "template-part/header.html",
             "<header><a href=\"/\">{{ site.title }}</a></header>".to_string(),
         ),
         (
-            "footer.html",
+            "template-part/footer.html",
             "<footer><p>&copy; {{ site.current_year }} {{ site.title }}</p></footer>".to_string(),
         ),
         (

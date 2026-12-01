@@ -58,7 +58,7 @@ async fn start_server() -> ServerGuard {
             },
             "templates": [
                 { "kind": "index", "file": "index.html" },
-                { "kind": "page", "file": "index.html" },
+                { "kind": "page", "file": "page.html" },
                 { "kind": "single", "file": "single.html" }
             ]
         }))
@@ -67,12 +67,30 @@ async fn start_server() -> ServerGuard {
     .unwrap();
     fs::write(
         theme_dir.join("index.html"),
-        "<main><h1>{{ site.title }}</h1>{{ od_content() }}</main>",
+        crate::current_packages::full_template_fixture(
+            "<main><h1>{{ site.title }}</h1></main>",
+            false,
+            false,
+        ),
     )
     .unwrap();
     fs::write(
         theme_dir.join("single.html"),
-        "<main><article><h1>{{ entry.title }}</h1>{{ od_content() }}</article></main>",
+        crate::current_packages::full_template_fixture(
+            "<main><article><h1>{{ entry.title }}</h1></article>{{ od_content() }}</main>",
+            true,
+            false,
+        ),
+    )
+    .unwrap();
+
+    fs::write(
+        theme_dir.join("page.html"),
+        crate::current_packages::full_template_fixture(
+            "<main>{{ od_content() }}</main>",
+            true,
+            false,
+        ),
     )
     .unwrap();
 

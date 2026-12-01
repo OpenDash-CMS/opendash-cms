@@ -1,0 +1,51 @@
+{
+  "sha256": "73071aff6fe63cfc55bb083fce92f9fbb225513da254d160a17140dfcad8cd11",
+  "binary_path": "/Users/thientran/Local Sites/opendash-workspace/worktrees/aster-studio-editable-theme-parts/.superpowers/sdd/studio-editable-theme-parts-and-full-documents/final-projection-candidate",
+  "admin_bundle": "index-CiIwBvIH.js",
+  "admin_asset_mode": "RustEmbed debug filesystem",
+  "acceptance_mode": "full",
+  "artifacts_path": "final-projection-studio-artifacts",
+  "log_path": "final-projection-studio-e2e.log",
+  "status": "PASS",
+  "exit_code": 0,
+  "check_count": 11,
+  "all_checks_passed": true,
+  "runtime_hash_unchanged": true,
+  "results_path": "final-projection-studio-artifacts/results.json",
+  "results_sha256": "10867a72941a9d3b7f13cf31060ce2024a64e79a7551772cb2eb3a5bde23f7a1",
+  "log_sha256": "a114d2f8f92d800da4b011b6a810354514924f40fffaaed43ecbeb28bf4389bf",
+  "dirty_preview_png_count": 5,
+  "dirty_preview_pngs": [
+    {
+      "path": "final-projection-studio-artifacts/studio-ui-archive-dirty-preview.png",
+      "sha256": "f321f2d705c4a6d224710c767d0e68dcff88121a44661539b6279d56cc535613",
+      "width": 1440,
+      "height": 1000
+    },
+    {
+      "path": "final-projection-studio-artifacts/studio-ui-index-dirty-preview.png",
+      "sha256": "307333377e55d715a5cf3ae1f4bfea54e53a1259a490d7a26a3a55cbd84e6928",
+      "width": 1440,
+      "height": 1000
+    },
+    {
+      "path": "final-projection-studio-artifacts/studio-ui-part-footer-dirty-preview.png",
+      "sha256": "d321a707cd9cf823c36e13736850711131a7ea9514592094e9734f9f4bd8e868",
+      "width": 1440,
+      "height": 1000
+    },
+    {
+      "path": "final-projection-studio-artifacts/studio-ui-part-header-dirty-preview.png",
+      "sha256": "9885d57842b0987c95bfd108d22a6763ec6b8915f49f9884455ad09fc8230679",
+      "width": 1440,
+      "height": 1000
+    },
+    {
+      "path": "final-projection-studio-artifacts/studio-ui-single-dirty-preview.png",
+      "sha256": "d1625ca5626f86800ed5a3b083a7e17a5d119e98c64daa25b618e9e50e6fd0ae",
+      "width": 1440,
+      "height": 1000
+    }
+  ],
+  "screenshot_count": 10
+}

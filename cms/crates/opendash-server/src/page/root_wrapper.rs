@@ -265,7 +265,7 @@ pub fn apply_single_root_wrapper(
     is_preview: bool,
 ) -> String {
     if rendered.trim().is_empty() {
-        if !is_preview {
+        if !is_preview || attrs.kind.is_none() {
             return String::new();
         }
         let mut classes = vec!["od-block-empty-preview".to_owned()];

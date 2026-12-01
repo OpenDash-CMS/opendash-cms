@@ -74,6 +74,7 @@ pub(in crate::storage) async fn render_entry_builder_preview_with_budget(
         resolve_patterns_in_tx_with_budget(tx, state, document, true, budget, cache).await?;
     let parts = BTreeMap::new();
     let context = shared_preview.then_some(page::BuilderTemplateContext {
+        fmt_cfg: None,
         content_html: None,
         parts: &parts,
         search: None,

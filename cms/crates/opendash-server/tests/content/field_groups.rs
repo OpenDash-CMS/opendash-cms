@@ -105,7 +105,7 @@ fn build_zip(entries: &[(&str, &[u8])]) -> Vec<u8> {
         }
         zw.finish().unwrap();
     }
-    buf
+    crate::current_packages::current_theme_fixture_zip(buf)
 }
 
 async fn setup_and_login_admin(client: &Client, base: &str) -> (String, String) {

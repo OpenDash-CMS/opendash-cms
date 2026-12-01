@@ -48,7 +48,7 @@ fn build_zip(entries: &[(&str, &[u8])]) -> Vec<u8> {
         }
         zip.finish().unwrap();
     }
-    buf.into_inner()
+    current::current_theme_home_fixture_zip(buf.into_inner())
 }
 
 async fn spawn_server_at(site_root: PathBuf, setup_admin: bool) -> TestServer {
@@ -110,7 +110,7 @@ async fn login(client: &Client, base_url: &str) -> (String, String) {
         .map(|s| s.split(';').next().unwrap().to_string())
         .collect::<Vec<_>>()
         .join("; ");
-    let body: Value = resp.json().await.unwrap();
+    let body: Value = resp.json().await.map(current::normalize).unwrap();
     let csrf = body["csrf_token"].as_str().unwrap().to_string();
     (cookie, csrf)
 }
@@ -313,6 +313,7 @@ async fn m5_s08_t01_cross_module_e2e_delivery_import_preservation_and_security()
         .unwrap()
         .json()
         .await
+        .map(current::normalize)
         .unwrap();
     let exec_body = json!({
         "groups": ["media", "pages"],
@@ -335,6 +336,7 @@ async fn m5_s08_t01_cross_module_e2e_delivery_import_preservation_and_security()
         .unwrap()
         .json()
         .await
+        .map(current::normalize)
         .unwrap();
     assert_eq!(out1["run_id"], "e2e-run-1");
     assert_eq!(out1["created"].as_array().unwrap().len(), 2);
@@ -352,6 +354,7 @@ async fn m5_s08_t01_cross_module_e2e_delivery_import_preservation_and_security()
         .unwrap()
         .json()
         .await
+        .map(current::normalize)
         .unwrap();
     assert_eq!(out1, out2);
 
@@ -402,6 +405,7 @@ async fn m5_s08_t01_cross_module_e2e_delivery_import_preservation_and_security()
         .unwrap()
         .json()
         .await
+        .map(current::normalize)
         .unwrap();
     let entry_id = entry_res["id"].as_i64().unwrap();
 
@@ -476,6 +480,7 @@ async fn m5_s08_t01_cross_module_e2e_delivery_import_preservation_and_security()
         .unwrap()
         .json()
         .await
+        .map(current::normalize)
         .unwrap();
     assert!(
         entries
@@ -528,6 +533,7 @@ async fn m5_s08_t01_cross_module_e2e_delivery_import_preservation_and_security()
         .unwrap()
         .json()
         .await
+        .map(current::normalize)
         .unwrap();
     assert!(
         entries_after

@@ -31,6 +31,17 @@ pub(in crate::storage) struct SurfaceScanAcc {
 }
 
 impl SurfaceScanAcc {
+    pub(in crate::storage) fn merge_theme_source_requirements(&mut self, source: &str) {
+        let related = source.contains("related_entries");
+        self.uses_related_entries |= related;
+        self.uses_recent_posts |= source.contains("recent_posts");
+        self.uses_taxonomies |= source.contains("taxonomies");
+        if related {
+            // Match the existing HTML composition query default in public and preview.
+            self.related_limit = self.related_limit.max(6);
+        }
+    }
+
     pub(in crate::storage) fn merge_loop_projection(
         &mut self,
         other: &opendash_core::builder::LoopProjection,
@@ -149,4 +160,65 @@ pub(in crate::storage) fn inspect_document_template_requirements(
     scan_builder_nodes_template_requirements(&doc.blocks, acc);
     let lp = opendash_core::builder::inspect_loop_projection(doc);
     acc.merge_loop_projection(&lp);
+}
+
+pub(in crate::storage) async fn inspect_theme_root_in_tx(
+    tx: &mut Transaction<'_, Sqlite>,
+    target_key: &str,
+    source: &str,
+    active: Option<&ActiveTheme>,
+    url_policy: &template_sec::ThemeUrlPolicy,
+    schemas: &opendash_core::registry::RegistryCatalog<
+        opendash_core::block_schema::RegisteredBlockSchema,
+    >,
+    acc: &mut SurfaceScanAcc,
+) -> ApiResult<()> {
+    let target = target_from_key(target_key)?;
+    let parsed = crate::theme::parse_layout_region(
+        source,
+        schemas,
+        &crate::theme::builder_context_for_target(&target),
+    )
+    .map_err(|e| ApiError::bad_request(e.to_string()))?;
+    let override_row = get_typed_override_on_connection(&mut **tx, target_key).await?;
+    let doc = override_row
+        .as_ref()
+        .map(|r| &r.document)
+        .unwrap_or(&parsed.document);
+    let (_, slots, entry_blocks) = document_slot_scan_with_schemas(doc, schemas)?;
+    validate_content_slots(&target, slots, entry_blocks)?;
+    let stack = vec![target_key.to_owned()];
+    inspect_db_document_surfaces_in_tx(tx, doc, 0, &stack, active, url_policy, schemas, acc)
+        .await?;
+    // Source-only traversal removes the main boundary, whose typed slot was
+    // already inspected above, and follows only explicitly authored parts.
+    let shell = crate::document::prepare_full_document_source(&parsed.compiled_source)
+        .map_err(ApiError::bad_request)?
+        .replace("{{ od_content() }}", "");
+    for key in template_sec::preview_csec_part_keys_with_theme_urls(target_key, &shell, url_policy)
+        .map_err(ApiError::bad_request)?
+    {
+        inspect_part_slot_in_tx(tx, &key, 1, &stack, active, url_policy, schemas, acc).await?;
+    }
+    acc.merge_theme_source_requirements(&shell);
+    // Authored HTML can read arbitrary entry fields/projections through loop
+    // aliases outside the native region. Keep its conservative batch hydration,
+    // as for ordinary HTML parts, rather than relying only on native-node usage.
+    acc.loop_projection = opendash_core::builder::LoopProjection::all();
+    Ok(())
+}
+
+#[cfg(test)]
+#[test]
+fn html_collections_keep_the_same_related_limit_across_render_surfaces() {
+    let mut scan = SurfaceScanAcc::default();
+    scan.merge_theme_source_requirements(
+        "{% for entry in related_entries %}{{ entry.title }}{% endfor %}",
+    );
+    assert!(scan.uses_related_entries);
+    assert_eq!(scan.related_limit, 6);
+    scan.related_limit = 8;
+    scan.merge_theme_source_requirements("related_entries recent_posts taxonomies");
+    assert_eq!(scan.related_limit, 8);
+    assert!(scan.uses_recent_posts && scan.uses_taxonomies);
 }

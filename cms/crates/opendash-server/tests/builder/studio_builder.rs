@@ -206,7 +206,7 @@ fn build_theme_v3_zip() -> Vec<u8> {
             .unwrap();
         zip.finish().unwrap();
     }
-    buf
+    current::current_theme_fixture_zip(buf)
 }
 
 fn build_plugin_zip(entries: &[(&str, &[u8])]) -> Vec<u8> {
@@ -974,7 +974,13 @@ async fn studio_s04_rbac_xss_and_preview_csp_hardening() {
         .send()
         .await
         .unwrap();
-    assert_eq!(m2_prev.status(), StatusCode::OK);
+    if m2_prev.status() != StatusCode::OK {
+        panic!(
+            "m2_prev failed {}: {}",
+            m2_prev.status(),
+            m2_prev.text().await.unwrap()
+        );
+    }
     let m2_csp = m2_prev
         .headers()
         .get(header::CONTENT_SECURITY_POLICY)
@@ -1022,7 +1028,13 @@ async fn studio_s04_rbac_xss_and_preview_csp_hardening() {
         .send()
         .await
         .unwrap();
-    assert_eq!(m1_prev.status(), StatusCode::OK);
+    if m1_prev.status() != StatusCode::OK {
+        panic!(
+            "m1_prev failed {}: {}",
+            m1_prev.status(),
+            m1_prev.text().await.unwrap()
+        );
+    }
     assert_eq!(
         m1_prev
             .headers()

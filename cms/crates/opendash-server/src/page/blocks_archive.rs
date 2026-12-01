@@ -222,6 +222,7 @@ fn render_archive_featured_image(
 
 fn render_archive_pagination(
     node: &BlockNode,
+    formatting: Option<&crate::template_sec::RenderFormattingConfig>,
     td: Option<&TemplateRenderData<'_>>,
     locale: &str,
     is_preview: bool,
@@ -258,6 +259,24 @@ fn render_archive_pagination(
     let style = str_prop(&node.props, "style", "numbers");
     let prev_label = str_prop(&node.props, "prev_label", l10n.previous_page.as_ref());
     let next_label = str_prop(&node.props, "next_label", l10n.next_page.as_ref());
+    if str_prop(&node.props, "appearance", "outlined") == "plain" {
+        let mut classes = vec!["od-archive-pagination".to_owned()];
+        if node.props.contains_key("align") {
+            classes.extend(align_justify_classes(&node.props, "center"));
+        }
+        let (theme_previous, theme_next) =
+            super::archive_pagination_plain::theme_labels(formatting, prev_label, next_label);
+        let links = super::archive_pagination_plain::render_plain_pagination(
+            pag,
+            style == "numbers",
+            str_prop(&node.props, "prev_label", &theme_previous),
+            str_prop(&node.props, "next_label", &theme_next),
+        );
+        return Some(format!(
+            "<nav class=\"{}\" aria-label=\"Pagination\">{links}</nav>",
+            classes.join(" ")
+        ));
+    }
     let mut cls = vec![
         "od-archive-pagination".to_owned(),
         "flex".to_owned(),
@@ -335,6 +354,7 @@ fn render_archive_pagination(
 
 pub(super) fn render_archive_block(
     node: &BlockNode,
+    formatting: Option<&crate::template_sec::RenderFormattingConfig>,
     td: Option<&TemplateRenderData<'_>>,
     is_preview: bool,
     budget: &RenderBudget,
@@ -345,6 +365,7 @@ pub(super) fn render_archive_block(
         "core/archive-featured-image" => Some(render_archive_featured_image(node, td, is_preview)),
         "core/archive-pagination" => Some(render_archive_pagination(
             node,
+            formatting,
             td,
             &budget.locale,
             is_preview,

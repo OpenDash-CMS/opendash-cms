@@ -1,0 +1,113 @@
+{
+  "schema_version": 1,
+  "id": "opendash-starter-theme/header-cta",
+  "title": "Header Cta",
+  "category": "template",
+  "icon": "layout",
+  "render": "render.html",
+  "allowed_contexts": [
+    "part:header"
+  ],
+  "allowed_parents": [
+    "core/column"
+  ],
+  "fields": [
+    {
+      "type": "select",
+      "key": "enable_color_mode_source",
+      "label": "Enable Color Mode Source",
+      "options": [
+        {
+          "value": "theme",
+          "label": "Theme default"
+        },
+        {
+          "value": "custom",
+          "label": "Custom"
+        }
+      ],
+      "default": "theme"
+    },
+    {
+      "key": "enable_color_mode",
+      "label": "Enable color mode",
+      "type": "boolean",
+      "default": true
+    },
+    {
+      "type": "select",
+      "key": "intro_page_source",
+      "label": "Intro Page Source",
+      "options": [
+        {
+          "value": "theme",
+          "label": "Theme default"
+        },
+        {
+          "value": "custom",
+          "label": "Custom"
+        }
+      ],
+      "default": "theme"
+    },
+    {
+      "key": "intro_page",
+      "label": "Introduction page",
+      "type": "entry_ref",
+      "target_types": [
+        "page"
+      ],
+      "multiple": false
+    },
+    {
+      "type": "select",
+      "key": "editorial_avatar_source",
+      "label": "Editorial Avatar Source",
+      "options": [
+        {
+          "value": "theme",
+          "label": "Theme default"
+        },
+        {
+          "value": "custom",
+          "label": "Custom"
+        }
+      ],
+      "default": "theme"
+    },
+    {
+      "key": "editorial_avatar",
+      "label": "Editorial avatar",
+      "type": "media",
+      "media_kind": "image"
+    },
+    {
+      "type": "select",
+      "key": "editorial_name_source",
+      "label": "Editorial Name Source",
+      "options": [
+        {
+          "value": "theme",
+          "label": "Theme default"
+        },
+        {
+          "value": "custom",
+          "label": "Custom"
+        }
+      ],
+      "default": "theme"
+    },
+    {
+      "key": "editorial_name",
+      "label": "Editorial name",
+      "type": "text",
+      "default": "OpenDash Team"
+    },
+    {
+      "type": "color",
+      "key": "text_color",
+      "label": "Text color",
+      "css_var": "--od-part-color"
+    }
+  ]
+}

@@ -138,7 +138,18 @@ async fn local_library_catalog_is_authenticated_and_pattern_scoped() {
     // Library descriptors are read-only; private Pattern CPT documents are
     // still scoped to the separate, authenticated Pattern API.
     let templates = data["theme_templates"].as_array().unwrap();
-    assert_eq!(templates.len(), 16, "9 templates, 4 parts, 3 page layouts");
+    let manifest: Value = serde_json::from_str(include_str!(
+        "../../src/builtin_themes/opendash-starter/theme.json"
+    ))
+    .unwrap();
+    let declared = manifest["templates"].as_array().unwrap().len()
+        + manifest["parts"].as_object().unwrap().len()
+        + manifest["page_layouts"].as_array().unwrap().len();
+    assert_eq!(
+        templates.len(),
+        declared,
+        "all declared roots, parts and page layouts"
+    );
     assert!(templates.iter().all(|row| {
         row["theme_id"] == "opendash-starter"
             && row["can_apply"] == false

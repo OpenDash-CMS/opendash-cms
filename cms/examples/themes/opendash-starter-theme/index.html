@@ -1,5 +1,64 @@
+<!doctype html>
+<html lang="{{ locale.language_tag }}" dir="{{ locale.direction }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+{{ od_head() }}
+<style>:root{--ods-primary:{{ options.color_primary }};--ods-base-surface:{{ options.color_surface }};--ods-accent:{{ options.color_accent }}}</style>
+</head>
+<body>
+{{ od_part("header") }}
 <main id="main-content" class="ods-main ods-container" data-ods-root>
-{% if not previous_url %}<section class="ods-hero"><div><p class="ods-eyebrow">{{ options.hero_eyebrow }}</p><h1>{{ options.hero_title }}</h1><p>{{ options.hero_description }}</p><div class="ods-actions">{% if options.hero_primary.url %}<a class="ods-button" href="{{ options.hero_primary.url }}">{{ options.hero_primary.label }}</a>{% endif %}{% if options.hero_secondary.url %}<a class="ods-button ods-button-secondary" href="{{ options.hero_secondary.url }}">{{ options.hero_secondary.label }}</a>{% endif %}</div></div><aside class="ods-hero-note"><strong>{{ __("A space to think, build and share.", "opendash-starter-theme") }}</strong><p>{{ site.tagline }}</p></aside></section>{% endif %}
-{% if not previous_url %}{% if options.featured_post.url %}<article class="ods-featured">{% if options.featured_post.cover_url %}<a href="{{ options.featured_post.url }}" class="ods-featured-image" tabindex="-1" aria-hidden="true"><img src="{{ options.featured_post.cover_url }}" alt="" width="1200" height="800"></a>{% endif %}<div class="ods-featured-body"><span class="ods-eyebrow">{{ __("Featured story", "opendash-starter-theme") }}</span><h2><a href="{{ options.featured_post.url }}">{{ options.featured_post.title }}</a></h2><p>{{ options.featured_post.excerpt }}</p><div class="ods-actions"><a class="ods-button" href="{{ options.featured_post.url }}">{{ __("Read story", "opendash-starter-theme") }} →</a></div></div></article>{% else %}{% for post in entries[:1] %}<article class="ods-featured">{% if post.cover_url %}<a href="{{ post.url }}" class="ods-featured-image" tabindex="-1" aria-hidden="true"><img src="{{ post.cover_url }}" alt="" width="1200" height="800"></a>{% endif %}<div class="ods-featured-body"><span class="ods-eyebrow">{{ __("Featured story", "opendash-starter-theme") }}</span><h2><a href="{{ post.url }}">{{ post.title }}</a></h2><p>{{ post.excerpt }}</p><div class="ods-actions"><a class="ods-button" href="{{ post.url }}">{{ __("Read story", "opendash-starter-theme") }} →</a></div></div></article>{% endfor %}{% endif %}{% endif %}
-<section aria-labelledby="latest-heading"><div class="ods-section-heading"><h2 id="latest-heading">{{ __("Latest stories", "opendash-starter-theme") }}</h2>{% if options.posts_link.url %}<a href="{{ options.posts_link.url }}">{{ options.posts_link.label }}</a>{% endif %}</div><div class="ods-chips">{% for card in options.topic_cards %}{% if card.term.url %}<a href="{{ card.term.url }}">{{ card.term.name }}</a>{% endif %}{% endfor %}</div>
-<div class="ods-post-grid">{% for post in entries %}{% if options.featured_post.url or previous_url or not loop.first %}<article class="ods-post-card">{% if post.cover_media %}<a class="ods-card-image" href="{{ post.url }}" tabindex="-1" aria-hidden="true">{{ od_image(post.cover_media, "(min-width:1024px) 360px, (min-width:768px) 50vw, 100vw", "ods-cover", post.title) }}</a>{% elif post.cover_url %}<a class="ods-card-image" href="{{ post.url }}" tabindex="-1" aria-hidden="true"><img src="{{ post.cover_url }}" alt="" loading="lazy" width="1200" height="800"></a>{% endif %}<div class="ods-card-body"><div class="ods-meta">{% if post.published_at %}<time datetime="{{ post.published_at }}">{{ post.published_at|date_format("%d.%m.%Y") }}</time>{% endif %}<span>{{ post.reading_time_minutes }} {{ __("min read", "opendash-starter-theme") }}</span></div><h2><a href="{{ post.url }}">{{ post.title }}</a></h2><p class="ods-excerpt">{{ post.excerpt }}</p><div class="ods-card-bottom">{% if post.primary_category.url %}<a class="ods-pill" href="{{ post.primary_category.url }}">{{ post.primary_category.name }}</a>{% endif %}{% if options.enable_bookmarks %}<button class="ods-icon-button" data-ods-bookmark="{{ post.url }}" type="button" aria-label="{{ __("Save in this browser", "opendash-starter-theme") }}" aria-pressed="false" hidden>♧</button>{% endif %}</div></div></article>{% endif %}{% else %}<p>{{ __("No content yet.", "opendash-starter-theme") }}</p>{% endfor %}</div>{{ od_part("pagination") }}</section>{{ od_part("contact-cta") }}</main>
+<!-- od:layout {"key":"main"} -->
+<!-- od:core/section {"id":"section-home-hero","props":{"tag":"section","content_width":"full"},"meta":{"class_name":"od-route-section"}} -->
+<!-- od:core/row {"id":"row-home-hero-row","props":{"columns":1,"gap":0},"meta":{"class_name":"od-template-row"}} -->
+<!-- od:core/column {"id":"column-home-hero-column","props":{"span":12}} -->
+<!-- od:core/template-part {"id":"element-home-hero","props":{"part_key":"home-hero"}} /-->
+<!-- /od:core/column -->
+<!-- /od:core/row -->
+<!-- /od:core/section -->
+<!-- od:core/section {"id":"section-home-featured","props":{"tag":"section","content_width":"full"},"meta":{"class_name":"od-route-section"}} -->
+<!-- od:core/row {"id":"row-home-featured-row","props":{"columns":1,"gap":0},"meta":{"class_name":"od-template-row"}} -->
+<!-- od:core/column {"id":"column-home-featured-column","props":{"span":12}} -->
+<!-- od:core/template-part {"id":"element-home-featured","props":{"part_key":"home-featured"}} /-->
+<!-- /od:core/column -->
+<!-- /od:core/row -->
+<!-- /od:core/section -->
+<!-- od:core/section {"id":"section-latest-heading","props":{"tag":"section","content_width":"full"},"meta":{"class_name":"od-route-section"}} -->
+<!-- od:core/row {"id":"row-latest-heading-row","props":{"columns":1,"gap":0},"meta":{"class_name":"od-template-row"}} -->
+<!-- od:core/column {"id":"column-latest-heading-column","props":{"span":12}} -->
+<!-- od:core/template-part {"id":"element-home-latest-heading","props":{"part_key":"home-latest-heading"}} /-->
+<!-- /od:core/column -->
+<!-- /od:core/row -->
+<!-- /od:core/section -->
+<!-- od:core/section {"id":"section-latest-posts","props":{"tag":"section","content_width":"full"},"meta":{"class_name":"od-route-section"}} -->
+<!-- od:core/row {"id":"row-latest-posts-row","props":{"columns":1,"gap":0},"meta":{"class_name":"od-template-row"}} -->
+<!-- od:core/column {"id":"column-latest-posts-column","props":{"span":12}} -->
+<!-- od:core/archive-loop {"id":"element-latest-posts","props":{"columns":{"desktop":3,"tablet":2,"mobile":1},"gap":{"desktop":28,"tablet":28,"mobile":20}},"meta":{"class_name":"ods-post-grid"}} -->
+<!-- od:core/loop-item {"id":"element-post-card-item","props":{"surface_style":"flat","padding":{"top":0,"right":0,"bottom":0,"left":0}},"meta":{"class_name":"od-route-loop-item"}} -->
+<!-- od:opendash-starter-theme/post-card {"id":"element-post-card","props":{"skip_featured":true}} /-->
+<!-- /od:core/loop-item -->
+<!-- /od:core/archive-loop -->
+<!-- /od:core/column -->
+<!-- /od:core/row -->
+<!-- /od:core/section -->
+<!-- od:core/section {"id":"section-latest-pagination","props":{"tag":"section","content_width":"full"},"meta":{"class_name":"od-route-section"}} -->
+<!-- od:core/row {"id":"row-latest-pagination-row","props":{"columns":1,"gap":0},"meta":{"class_name":"od-template-row"}} -->
+<!-- od:core/column {"id":"column-latest-pagination-column","props":{"span":12}} -->
+<!-- od:core/archive-pagination {"id":"element-pagination","props":{"style":"numbers","appearance":"plain"},"meta":{"class_name":"ods-pagination"}} /-->
+<!-- /od:core/column -->
+<!-- /od:core/row -->
+<!-- /od:core/section -->
+<!-- od:core/section {"id":"section-home-contact","props":{"tag":"section","content_width":"full"},"meta":{"class_name":"od-route-section"}} -->
+<!-- od:core/row {"id":"row-home-contact-row","props":{"columns":1,"gap":0},"meta":{"class_name":"od-template-row"}} -->
+<!-- od:core/column {"id":"column-home-contact-column","props":{"span":12}} -->
+<!-- od:core/template-part {"id":"element-contact-cta","props":{"part_key":"contact-cta"}} /-->
+<!-- /od:core/column -->
+<!-- /od:core/row -->
+<!-- /od:core/section -->
+<!-- /od:layout -->
+</main>
+{{ od_part("footer") }}
+{{ od_footer() }}
+</body>
+</html>

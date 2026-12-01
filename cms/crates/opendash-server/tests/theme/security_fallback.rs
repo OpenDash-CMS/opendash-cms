@@ -110,7 +110,7 @@ async fn login(client: &Client, base_url: &str) -> (String, String) {
         .map(|s| s.split(';').next().unwrap().to_string())
         .collect::<Vec<_>>()
         .join("; ");
-    let body: Value = resp.json().await.unwrap();
+    let body: Value = resp.json().await.map(current::normalize).unwrap();
     let csrf = body["csrf_token"].as_str().unwrap().to_string();
     (cookie, csrf)
 }
@@ -219,7 +219,7 @@ async fn damaged_package_fallback_adversarial_csec_acl_csrf_cas_and_accessibilit
         .header("Cookie", &cookie)
         .header("Origin", &srv.base_url)
         .header("X-CSRF-Token", &csrf)
-        .body(zip_a)
+        .body(current::current_theme_home_fixture_zip(zip_a))
         .send()
         .await
         .unwrap();
@@ -268,6 +268,7 @@ async fn damaged_package_fallback_adversarial_csec_acl_csrf_cas_and_accessibilit
         .unwrap()
         .json()
         .await
+        .map(current::normalize)
         .unwrap();
     let pub_id = p_pub["id"].as_i64().unwrap();
     assert_eq!(
@@ -313,6 +314,7 @@ async fn damaged_package_fallback_adversarial_csec_acl_csrf_cas_and_accessibilit
         .unwrap()
         .json()
         .await
+        .map(current::normalize)
         .unwrap();
     let media_id = media_resp["id"].as_str().unwrap();
 

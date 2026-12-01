@@ -135,7 +135,7 @@ fn build_theme_zip(theme_id: &str, templates: &[(&str, &str)], search_html: &str
         }
         zip.finish().unwrap();
     }
-    buf
+    current::current_theme_fixture_zip(buf)
 }
 
 fn csp_header(headers: &header::HeaderMap) -> &str {
@@ -176,7 +176,7 @@ async fn starter_search_template_header_option_and_csec_theme_validation() {
         .await
         .unwrap();
     assert_eq!(create.status(), StatusCode::CREATED);
-    let created: Value = create.json().await.unwrap();
+    let created: Value = create.json().await.map(current::normalize).unwrap();
     let created_id = created["id"].as_i64().unwrap();
     let created_ver = created["version"].as_i64().unwrap();
     let pub_post = client
@@ -212,7 +212,15 @@ async fn starter_search_template_header_option_and_csec_theme_validation() {
         "noindex, follow"
     );
     let search_html = search.text().await.unwrap();
-    assert!(search_html.contains(r#"<form method="get" action="&#x2f;""#));
+    assert!(
+        search_html
+            .split("<form")
+            .skip(1)
+            .filter_map(|part| part.split('>').next())
+            .any(|attrs| attrs.contains(r#"method="get""#)
+                && (attrs.contains(r#"action="&#x2f;""#) || attrs.contains(r#"action="/""#))),
+        "search must submit GET to the locale search URL: {search_html}"
+    );
     assert!(search_html.contains("Starter Rust FTS5 Guide"));
     assert!(search_html.contains("<mark"));
 

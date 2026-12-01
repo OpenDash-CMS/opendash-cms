@@ -129,15 +129,22 @@ fn render_csec_node(
                 Some(&mut local_rt),
                 crate::field_hydrate::HydrationVisibility::All,
             )?;
-            let fmt_cfg = crate::template_sec::RenderFormattingConfig {
-                timezone: env.state.timezone.clone(),
-                ..Default::default()
-            };
+            let fmt_cfg = env
+                .context
+                .and_then(|ctx| ctx.fmt_cfg)
+                .cloned()
+                .unwrap_or_else(|| crate::template_sec::RenderFormattingConfig {
+                    timezone: env.state.timezone.clone(),
+                    ..Default::default()
+                });
             let menus_opt = (!env.state.menus.is_empty()).then_some(&env.state.menus);
             crate::template_sec::render_block_csec_compiled(
                 &compiled.block_id,
                 &compiled.base_env,
                 crate::template_sec::BlockRenderInputs {
+                    part_context: env
+                        .context
+                        .and_then(BuilderTemplateContext::part_block_context),
                     hydrated_props: &hydrated,
                     local_richtext_nonces: Some(local_rt),
                     merged_options: Some(&env.state.options),
@@ -486,13 +493,9 @@ pub(super) fn render_document(
     let root_open = if pattern_document {
         "<div class=\"od-pattern-content\" data-builder-version=\"1\">"
     } else {
-        "<main data-builder-version=\"1\">"
+        "<div data-builder-version=\"1\">"
     };
-    let root_close = if pattern_document {
-        "</div>"
-    } else {
-        "</main>"
-    };
+    let root_close = "</div>";
     let chrome_bytes = vis_css.len() + block_css.len() + root_open.len() + root_close.len();
     budget
         .charge_html_bytes(chrome_bytes)

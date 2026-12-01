@@ -5,8 +5,11 @@ pub async fn list_studio_targets(
     themes_root: &Path,
 ) -> ApiResult<StudioTargetsResponse> {
     use TemplateCandidateKind as K;
-    let active = theme::load_active_theme(db, themes_root).await?;
-    let overrides_list = list_overrides(db).await?;
+    let mut tx = db.begin().await?;
+    let active = theme::load_render_theme_in_conn(&mut tx, themes_root).await?;
+    let selected_scope = active_theme_scope_in_conn(&mut tx).await?;
+    let overrides_list = list_overrides_in_conn(&mut tx).await?;
+    tx.commit().await?;
     let overrides_map: BTreeMap<String, &TemplateOverrideRecord> = overrides_list
         .iter()
         .map(|row| (row.canonical_target_key.clone(), row))
@@ -54,6 +57,7 @@ pub async fn list_studio_targets(
         (K::Archive, "Danh sách lưu trữ (Archive)"),
         (K::Taxonomy, "Phân loại (Mặc định)"),
         (K::Search, "Trang tìm kiếm (Search)"),
+        (K::NotFound, "Trang không tìm thấy (404)"),
         (K::Index, "Index dự phòng (Index)"),
     ] {
         push_studio_target_item(
@@ -142,25 +146,26 @@ pub async fn list_studio_targets(
             )?;
         }
         for tpl in &theme.manifest.templates {
-            if tpl.kind == K::SingleCustom
-                && let Some(ck) = &tpl.custom_key
-            {
-                let mut target = candidate(K::SingleCustom);
-                target.custom_key = Some(ck.clone());
-                let label = tpl
-                    .label
-                    .clone()
-                    .unwrap_or_else(|| format!("Mẫu tùy chỉnh: {ck}"));
-                push_studio_target_item(
-                    &mut items,
-                    &mut seen,
-                    &overrides_map,
-                    active.as_ref(),
-                    target,
-                    label,
-                    "custom_templates",
-                )?;
-            }
+            // Declared slug-specific roots must be addressable before their
+            // first save, just like generic and custom roots.
+            let target = tpl.candidate();
+            let key = tpl.canonical_key().map_err(ApiError::bad_request)?;
+            let label = tpl.label.clone().unwrap_or(key);
+            let group = match tpl.kind {
+                K::SingleCustom => "custom_templates",
+                K::Single | K::Archive => "content_types",
+                K::Taxonomy => "taxonomies",
+                _ => "core",
+            };
+            push_studio_target_item(
+                &mut items,
+                &mut seen,
+                &overrides_map,
+                active.as_ref(),
+                target,
+                label,
+                group,
+            )?;
         }
     }
 
@@ -177,7 +182,7 @@ pub async fn list_studio_targets(
     }
 
     Ok(StudioTargetsResponse {
-        active_theme_id: active.as_ref().map(|a| a.manifest.theme_id.clone()),
+        active_theme_id: (!selected_scope.is_empty()).then_some(selected_scope),
         active_theme_name: active.as_ref().map(|a| a.manifest.name.clone()),
         items,
     })

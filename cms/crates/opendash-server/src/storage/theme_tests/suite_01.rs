@@ -191,7 +191,7 @@ async fn pre_0042_legacy_theme_rows_list_cleanly_without_http_500() {
 }
 
 #[tokio::test]
-async fn two_axis_specific_theme_beats_generic_db_and_same_candidate_db_wins() {
+async fn two_axis_selects_declared_root_before_matching_region_override() {
     let tmp = TempDirGuard::new("resolver");
     let db = init_db(&tmp.path().join("site.sqlite")).await.unwrap();
     let ctx = PublicTemplateContext::Single {
@@ -213,7 +213,6 @@ async fn two_axis_specific_theme_beats_generic_db_and_same_candidate_db_wins() {
             "single:type:project",
             "single",
             "singular",
-            "index",
         ]
     );
     let generic = target(Kind::Single);
@@ -237,16 +236,25 @@ async fn two_axis_specific_theme_beats_generic_db_and_same_candidate_db_wins() {
         .await
         .unwrap()
     {
-        TemplateResolution::DbOverride(row) => {
-            assert_eq!(row.id, id);
-            assert_eq!(row.canonical_target_key, "single:type:project");
+        TemplateResolution::ActiveTheme { target_key, .. } => {
+            assert_eq!(target_key, "single:type:project");
+            assert_eq!(
+                get_typed_override(&db, &specific)
+                    .await
+                    .unwrap()
+                    .unwrap()
+                    .id,
+                id
+            );
         }
-        other => panic!("Expected exact DB source, got {other:?}"),
+        other => panic!(
+            "Expected declared full root with a separately resolved layout override, got {other:?}"
+        ),
     }
     assert!(sqlx::query(
-        "INSERT INTO template_overrides (target_kind, canonical_target_key, target_json, ast_json)
-         VALUES ('single','single:type:project','{}','{}')"
-    ).execute(&db).await.is_err());
+        "INSERT INTO template_overrides (target_kind, canonical_target_key, base_theme_scope, target_json, ast_json)
+         SELECT target_kind, canonical_target_key, base_theme_scope, target_json, ast_json FROM template_overrides WHERE id=?"
+    ).bind(id).execute(&db).await.is_err());
     db.close().await;
 }
 
@@ -260,7 +268,7 @@ async fn candidate_order_covers_layout_page_taxonomy_not_found_and_parts() {
         page.iter()
             .map(|c| c.canonical_key().unwrap())
             .collect::<Vec<_>>(),
-        ["page_layout:canvas", "page", "index"]
+        ["page_layout:canvas", "page"]
     );
     let idx = build_candidates(&PublicTemplateContext::Index).unwrap();
     assert_eq!(
@@ -295,7 +303,7 @@ async fn candidate_order_covers_layout_page_taxonomy_not_found_and_parts() {
             .iter()
             .map(|c| c.canonical_key().unwrap())
             .collect::<Vec<_>>(),
-        ["not_found", "index"]
+        ["not_found"]
     );
     let search = build_candidates(&PublicTemplateContext::Search).unwrap();
     assert_eq!(
@@ -303,7 +311,7 @@ async fn candidate_order_covers_layout_page_taxonomy_not_found_and_parts() {
             .iter()
             .map(|c| c.canonical_key().unwrap())
             .collect::<Vec<_>>(),
-        ["search", "index"]
+        ["search"]
     );
     let tmp = TempDirGuard::new("parts");
     let db = init_db(&tmp.path().join("site.sqlite")).await.unwrap();

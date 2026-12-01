@@ -75,7 +75,6 @@ pub fn build_candidates(context: &PublicTemplateContext) -> ApiResult<Vec<Templa
                 result.push(layout);
             }
             result.push(candidate(K::Page));
-            result.push(candidate(K::Index));
         }
         PublicTemplateContext::Single {
             content_type,
@@ -101,7 +100,6 @@ pub fn build_candidates(context: &PublicTemplateContext) -> ApiResult<Vec<Templa
             result.push(typed);
             result.push(candidate(K::Single));
             result.push(candidate(K::Singular));
-            result.push(candidate(K::Index));
         }
         PublicTemplateContext::Archive { content_type } => {
             let mut typed = candidate(K::Archive);
@@ -132,11 +130,9 @@ pub fn build_candidates(context: &PublicTemplateContext) -> ApiResult<Vec<Templa
         }
         PublicTemplateContext::NotFound => {
             result.push(candidate(K::NotFound));
-            result.push(candidate(K::Index));
         }
         PublicTemplateContext::Search => {
             result.push(candidate(K::Search));
-            result.push(candidate(K::Index));
         }
         PublicTemplateContext::Index => {
             result.push(candidate(K::Index));
@@ -240,9 +236,12 @@ pub(in crate::storage) async fn build_reset_candidate_chain_for_locale_in_conn(
             candidates.push(candidate(K::Archive));
             candidates.push(candidate(K::Index));
         }
-        K::NotFound => candidates.push(candidate(K::Index)),
-        K::Search => candidates.push(candidate(K::Index)),
+        K::NotFound | K::Search => {}
         K::Index | K::Part => {}
+    }
+    let listing = matches!(target.kind, K::Index | K::Archive | K::Taxonomy);
+    if !listing {
+        candidates.retain(|c| c.kind != K::Index);
     }
     let mut seen = std::collections::BTreeSet::new();
     candidates.retain(|candidate| match candidate.canonical_key() {
@@ -327,7 +326,18 @@ fn collect_parts_and_slots_rec(
                 );
             }
         }
-        collect_parts_and_slots_rec(&node.children, schemas, parts, slots, entry_blocks);
+        if node.block_id == "core/loop-item" {
+            let (mut inner_slots, mut inner_entry_blocks) = (0, 0);
+            collect_parts_and_slots_rec(
+                &node.children,
+                schemas,
+                parts,
+                &mut inner_slots,
+                &mut inner_entry_blocks,
+            );
+        } else {
+            collect_parts_and_slots_rec(&node.children, schemas, parts, slots, entry_blocks);
+        }
     }
 }
 
@@ -363,12 +373,10 @@ pub(in crate::storage) fn document_parts_and_slot_count_with_schemas(
 pub(in crate::storage) fn validate_content_slots(
     target: &TemplateCandidate,
     entry_content_count: usize,
-    entry_context_block_count: usize,
+    _entry_context_block_count: usize,
 ) -> ApiResult<()> {
     let valid = match entry_content_rule_for_target(target.kind) {
-        EntryContentRule::RequiredOrEntryBlock => {
-            entry_content_count <= 1 && (entry_content_count == 1 || entry_context_block_count >= 1)
-        }
+        EntryContentRule::RequiredOrEntryBlock => entry_content_count == 1,
         EntryContentRule::OptionalMaxOne => entry_content_count <= 1,
         EntryContentRule::Forbidden => entry_content_count == 0,
     };

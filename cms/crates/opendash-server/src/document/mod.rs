@@ -1,3 +1,5 @@
+mod full_document;
+pub use full_document::*;
 mod head_and_seo;
 mod normalize;
 mod types;

@@ -120,7 +120,11 @@ pub async fn collect_pins_in_tx(
     for row in override_rows {
         let id: i64 = row.try_get("id")?;
         let ast_json: String = row.try_get("ast_json")?;
-        if parse_json_and_check_pin(&ast_json, media_id, "template_overrides")? {
+        let retention_json = crate::storage::overrides::decode_layout_for_retention(&ast_json)
+            .ok()
+            .and_then(|doc| serde_json::to_string(&doc).ok())
+            .unwrap_or(ast_json);
+        if parse_json_and_check_pin(&retention_json, media_id, "template_overrides")? {
             push_pin(&mut summary, "template_override", id.to_string());
             pinned_overrides.insert(id);
         }

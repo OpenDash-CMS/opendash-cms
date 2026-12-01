@@ -1,0 +1,10 @@
+{% set seo_ext = entry.ext["rust-seo-plugin"] | default({}) %}
+{% if seo_ext.badge | default("") %}
+<span class="sample-badge">{{ seo_ext.badge | default("") }}</span>
+{% endif %}
+<div class="sample-meta">
+  {% if entry.published_at %}
+  <time datetime="{{ entry.published_at }}">{{ entry.published_at | date_format("%d/%m/%Y") }}</time>
+  {% endif %}
+  <span>{{ entry.reading_time_minutes | format_number }} phút đọc</span>
+</div>

@@ -377,7 +377,7 @@ pub async fn resync_plugin_block_acls_in_tx(conn: &mut SqliteConnection) -> ApiR
                     Ok(doc) => active_document_refs(&doc, &catalog),
                     Err(err) => {
                         eprintln!(
-                            "[opendash] error: fail-closed ACL revoke for entry {entry_id} ({type_key}) invalid Builder AST: {err}"
+                            "[opendash] error: fail-closed ACL revoke for entry {entry_id} ({type_key}) invalid Builder AST: {err:?}"
                         );
                         ExtractedBlockRefs::default()
                     }
@@ -433,11 +433,11 @@ pub async fn resync_plugin_block_acls_in_tx(conn: &mut SqliteConnection) -> ApiR
             .fetch_all(&mut *conn)
             .await?;
     for (override_id, ast_json) in overrides {
-        let refs = match BuilderDocument::from_json(ast_json.as_bytes()) {
+        let refs = match crate::storage::overrides::decode_layout_for_retention(&ast_json) {
             Ok(doc) => active_document_refs(&doc, &catalog),
             Err(err) => {
                 eprintln!(
-                    "[opendash] error: fail-closed ACL revoke for template_override {override_id} invalid Builder AST: {err}"
+                    "[opendash] error: fail-closed ACL revoke for template_override {override_id} invalid Builder AST: {err:?}"
                 );
                 ExtractedBlockRefs::default()
             }

@@ -9,7 +9,7 @@ async fn concurrent_installs_and_delete_witnesses_preserve_unregistered_files_an
     let pool = crate::storage::init_db(site.paths.db_path()).await.unwrap();
     let files=BTreeMap::from([
         ("theme.json".into(),br#"{"manifest_version":1,"theme_id":"cas-theme","name":"CAS Theme","version":"1.0.0","templates":[{"kind":"index","file":"index.html"}]}"#.to_vec()),
-        ("index.html".into(),b"<main>CAS theme</main>".to_vec()),
+        ("index.html".into(),br#"<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">{{ od_head() }}</head><body><main>CAS theme<!-- od:layout {"key":"main"} --><!-- /od:layout --></main>{{ od_footer() }}</body></html>"#.to_vec()),
     ]);
     let pkg = crate::theme::validate_theme_files(files.clone()).unwrap();
     let draft = packages::theme_draft(&pkg, "cas-theme", "zip").unwrap();

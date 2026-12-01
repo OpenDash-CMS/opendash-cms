@@ -41,7 +41,7 @@ fn build_zip(entries: &[(&str, &[u8])]) -> Vec<u8> {
         }
         zip.finish().unwrap();
     }
-    buf.into_inner()
+    current::current_theme_fixture_zip(buf.into_inner())
 }
 
 async fn spawn_server_at(site_root: PathBuf, run_setup: bool) -> TestServer {
@@ -136,6 +136,7 @@ async fn prepare_candidate(
         .unwrap()
         .json()
         .await
+        .map(current::normalize)
         .unwrap();
     if let Some(p) = list["items"]
         .as_array()
@@ -185,6 +186,7 @@ async fn apply_candidate(
             .unwrap()
             .json()
             .await
+            .map(current::normalize)
             .unwrap();
         let generation = list["items"]
             .as_array()
@@ -216,6 +218,7 @@ async fn apply_candidate(
             .unwrap()
             .json()
             .await
+            .map(current::normalize)
             .unwrap();
         if selected["active"]["theme_id"] == candidate.id {
             return response;

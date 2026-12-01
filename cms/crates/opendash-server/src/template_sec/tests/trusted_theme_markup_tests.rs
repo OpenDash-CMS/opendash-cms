@@ -99,6 +99,7 @@ fn block_template_allows_static_js_svg_but_rejects_dynamic_handlers_and_scripts(
         "trusted/markup",
         source,
         BlockRenderInputs {
+            part_context: None,
             hydrated_props: &props,
             local_richtext_nonces: None,
             merged_options: None,

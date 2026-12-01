@@ -222,6 +222,7 @@ fn block_csec_blocks_html5_comment_smuggling_duplicate_attrs_entity_urls_and_ric
         "core/test-card",
         good_tpl,
         BlockRenderInputs {
+            part_context: None,
             hydrated_props: &hydrated_props,
             local_richtext_nonces: Some(local_rt),
             merged_options: None,
@@ -349,6 +350,7 @@ fn block_csec_supports_nested_group_icon_link_spacing_and_dynamic_menus() {
         "core/showcase-test",
         tpl,
         BlockRenderInputs {
+            part_context: None,
             hydrated_props: &hydrated_props,
             local_richtext_nonces: None,
             merged_options: None,
@@ -475,6 +477,7 @@ fn container_block_csec_enforces_safe_body_nesting_balanced_if_and_budget() {
         "demo/box",
         &base_env,
         BlockRenderInputs {
+            part_context: None,
             hydrated_props: &hydrated_props,
             local_richtext_nonces: None,
             merged_options: None,

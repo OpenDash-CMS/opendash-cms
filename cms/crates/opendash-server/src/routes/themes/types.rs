@@ -49,6 +49,10 @@ pub(super) use crate::{
 pub struct TemplateOverrideSaveInput {
     pub(super) target: TemplateCandidate,
     pub(super) document: opendash_core::builder::BuilderDocument,
+    #[serde(default)]
+    pub(super) source_token: Option<String>,
+    #[serde(default)]
+    pub(super) region_key: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -121,4 +125,11 @@ pub struct ThemeFunctionsSettingsResponse {
 pub struct ThemeFunctionsLogsQuery {
     #[serde(default)]
     pub limit: Option<i64>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct TemplateOverrideResetInput {
+    #[serde(default)]
+    pub(super) source_token: Option<String>,
 }

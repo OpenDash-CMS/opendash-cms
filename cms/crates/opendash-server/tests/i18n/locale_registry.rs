@@ -180,7 +180,7 @@ fn build_theme_zip(id: &str, version: &str, options: Value) -> Vec<u8> {
             .unwrap();
         zip.finish().unwrap();
     }
-    buf
+    current::current_theme_fixture_zip(buf)
 }
 
 fn etag_version(resp: &reqwest::Response) -> String {

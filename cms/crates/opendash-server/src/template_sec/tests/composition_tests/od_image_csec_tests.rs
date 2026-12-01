@@ -40,6 +40,7 @@ fn od_image_enforces_csec_provenance_nonce_boundaries_and_attributes() {
         "demo/img",
         valid_tpl,
         BlockRenderInputs {
+            part_context: None,
             hydrated_props: &props,
             local_richtext_nonces: None,
             merged_options: None,
@@ -90,6 +91,7 @@ fn od_image_enforces_csec_provenance_nonce_boundaries_and_attributes() {
             "demo/img",
             valid_tpl,
             BlockRenderInputs {
+                part_context: None,
                 hydrated_props: &props,
                 local_richtext_nonces: None,
                 merged_options: None,

@@ -192,7 +192,7 @@ async fn typed_url_fresh_public_saved_and_unsaved_preview() {
     let (cookie, csrf) = login(&http, &srv).await;
     let themes = get_admin(&http, &srv, &cookie, "/api/admin/themes").await;
     assert_eq!(themes["revisions"].as_array().unwrap().len(), 1);
-    assert_eq!(themes["revisions"][0]["version"], "1.0.0");
+    assert_eq!(themes["revisions"][0]["version"], "1.1.0");
     assert!(themes["selection"]["version"].as_i64().unwrap() >= 1);
 
     let options = get_admin(&http, &srv, &cookie, "/api/themes/opendash-starter/options").await;
@@ -448,7 +448,7 @@ async fn actual_old_new_old_binary_roundtrip_preserves_data_and_cas() {
         .as_str()
         .unwrap()
         .to_owned();
-    assert_eq!(original_themes["revisions"][0]["version"], "1.0.0");
+    assert_eq!(original_themes["revisions"][0]["version"], "1.1.0");
     let option_before = get_admin(
         &http,
         &old_srv,

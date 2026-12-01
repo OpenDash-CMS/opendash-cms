@@ -45,6 +45,7 @@ pub fn read_folder_theme_package(
     let pkg = crate::theme::validate_theme_files(files.clone()).map_err(|e| match e {
         crate::package::V2ZipError::BadRequest(msg)
         | crate::package::V2ZipError::PayloadTooLarge(msg) => ApiError::bad_request(msg),
+        crate::package::V2ZipError::SourceDiagnostic(msg) => ApiError::bad_request(msg),
     })?;
     let (content_digest, file_digests) = compute_canonical_file_map_digest(&files);
     Ok((pkg, file_digests, content_digest))

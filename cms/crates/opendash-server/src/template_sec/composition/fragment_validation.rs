@@ -236,7 +236,10 @@ pub(crate) fn parse_attributes(
 pub(crate) fn is_forbidden_block_shadow_name(id: &str) -> bool {
     matches!(
         id,
-        "options"
+        "site"
+            | "locale"
+            | "search"
+            | "options"
             | "site_options"
             | "theme_options"
             | "custom_options"
@@ -255,6 +258,6 @@ pub(crate) const BLOCK_HTML_STEP_OPTIONS: HtmlStepOptions = HtmlStepOptions {
     is_part: false,
     is_full_doctype_doc: false,
     allow_trusted_theme_markup: true,
-    allow_search_form: false,
+    allow_search_form: true,
     forbid_style_tag: true,
 };

@@ -18,15 +18,19 @@ use std::collections::BTreeMap;
 
 pub const STARTER_THEME_ID: &str = "opendash-starter";
 pub const STARTER_THEME_NAME: &str = "OpenDash Starter";
-pub const STARTER_THEME_VERSION: &str = "1.0.0";
+pub const STARTER_THEME_VERSION: &str = "1.1.0";
 
 /// Immutable embedded Starter V1 theme resources, validated using the same
 /// boundary as uploaded packages before publishing an on-disk revision.
 pub fn builtin_starter_theme_files() -> BTreeMap<String, Vec<u8>> {
     BTreeMap::from([
         (
-            "assets/screenshot.png".to_owned(),
-            include_bytes!("opendash-starter/assets/screenshot.png").to_vec(),
+            "blocks/archive-intro/block.json".to_owned(),
+            include_bytes!("opendash-starter/blocks/archive-intro/block.json").to_vec(),
+        ),
+        (
+            "blocks/archive-intro/render.html".to_owned(),
+            include_bytes!("opendash-starter/blocks/archive-intro/render.html").to_vec(),
         ),
         (
             "404.html".to_owned(),
@@ -41,6 +45,10 @@ pub fn builtin_starter_theme_files() -> BTreeMap<String, Vec<u8>> {
             include_bytes!("opendash-starter/archive.html").to_vec(),
         ),
         (
+            "assets/screenshot.png".to_owned(),
+            include_bytes!("opendash-starter/assets/screenshot.png").to_vec(),
+        ),
+        (
             "assets/style.css".to_owned(),
             include_bytes!("opendash-starter/assets/style.css").to_vec(),
         ),
@@ -51,6 +59,62 @@ pub fn builtin_starter_theme_files() -> BTreeMap<String, Vec<u8>> {
         (
             "blocks/feature-list/render.html".to_owned(),
             include_bytes!("opendash-starter/blocks/feature-list/render.html").to_vec(),
+        ),
+        (
+            "blocks/footer-brand/block.json".to_owned(),
+            include_bytes!("opendash-starter/blocks/footer-brand/block.json").to_vec(),
+        ),
+        (
+            "blocks/footer-brand/render.html".to_owned(),
+            include_bytes!("opendash-starter/blocks/footer-brand/render.html").to_vec(),
+        ),
+        (
+            "blocks/footer-navigation/block.json".to_owned(),
+            include_bytes!("opendash-starter/blocks/footer-navigation/block.json").to_vec(),
+        ),
+        (
+            "blocks/footer-navigation/render.html".to_owned(),
+            include_bytes!("opendash-starter/blocks/footer-navigation/render.html").to_vec(),
+        ),
+        (
+            "blocks/header-brand/block.json".to_owned(),
+            include_bytes!("opendash-starter/blocks/header-brand/block.json").to_vec(),
+        ),
+        (
+            "blocks/header-brand/render.html".to_owned(),
+            include_bytes!("opendash-starter/blocks/header-brand/render.html").to_vec(),
+        ),
+        (
+            "blocks/header-cta/block.json".to_owned(),
+            include_bytes!("opendash-starter/blocks/header-cta/block.json").to_vec(),
+        ),
+        (
+            "blocks/header-cta/render.html".to_owned(),
+            include_bytes!("opendash-starter/blocks/header-cta/render.html").to_vec(),
+        ),
+        (
+            "blocks/header-language/block.json".to_owned(),
+            include_bytes!("opendash-starter/blocks/header-language/block.json").to_vec(),
+        ),
+        (
+            "blocks/header-language/render.html".to_owned(),
+            include_bytes!("opendash-starter/blocks/header-language/render.html").to_vec(),
+        ),
+        (
+            "blocks/header-navigation/block.json".to_owned(),
+            include_bytes!("opendash-starter/blocks/header-navigation/block.json").to_vec(),
+        ),
+        (
+            "blocks/header-navigation/render.html".to_owned(),
+            include_bytes!("opendash-starter/blocks/header-navigation/render.html").to_vec(),
+        ),
+        (
+            "blocks/header-search/block.json".to_owned(),
+            include_bytes!("opendash-starter/blocks/header-search/block.json").to_vec(),
+        ),
+        (
+            "blocks/header-search/render.html".to_owned(),
+            include_bytes!("opendash-starter/blocks/header-search/render.html").to_vec(),
         ),
         (
             "blocks/icon-box/block.json".to_owned(),
@@ -67,6 +131,14 @@ pub fn builtin_starter_theme_files() -> BTreeMap<String, Vec<u8>> {
         (
             "blocks/logo-strip/render.html".to_owned(),
             include_bytes!("opendash-starter/blocks/logo-strip/render.html").to_vec(),
+        ),
+        (
+            "blocks/post-card/block.json".to_owned(),
+            include_bytes!("opendash-starter/blocks/post-card/block.json").to_vec(),
+        ),
+        (
+            "blocks/post-card/render.html".to_owned(),
+            include_bytes!("opendash-starter/blocks/post-card/render.html").to_vec(),
         ),
         (
             "blocks/quote-box/block.json".to_owned(),
@@ -93,31 +165,16 @@ pub fn builtin_starter_theme_files() -> BTreeMap<String, Vec<u8>> {
             include_bytes!("opendash-starter/blocks/testimonial/render.html").to_vec(),
         ),
         (
-            "footer.html".to_owned(),
-            include_bytes!("opendash-starter/footer.html").to_vec(),
-        ),
-        (
-            "header.html".to_owned(),
-            include_bytes!("opendash-starter/header.html").to_vec(),
-        ),
-        (
             "index.html".to_owned(),
             include_bytes!("opendash-starter/index.html").to_vec(),
-        ),
-        (
-            "languages/opendash-starter.pot".to_owned(),
-            include_bytes!("opendash-starter/languages/opendash-starter.pot").to_vec(),
         ),
         (
             "languages/opendash-starter-vi.po".to_owned(),
             include_bytes!("opendash-starter/languages/opendash-starter-vi.po").to_vec(),
         ),
         (
-            "languages/opendash-starter-vi.mo".to_owned(),
-            opendash_core::l10n::compile_po_to_mo(include_str!(
-                "opendash-starter/languages/opendash-starter-vi.po"
-            ))
-            .expect("valid starter vi.po"),
+            "languages/opendash-starter.pot".to_owned(),
+            include_bytes!("opendash-starter/languages/opendash-starter.pot").to_vec(),
         ),
         (
             "page-layouts/canvas.html".to_owned(),
@@ -176,16 +233,79 @@ pub fn builtin_starter_theme_files() -> BTreeMap<String, Vec<u8>> {
             include_bytes!("opendash-starter/taxonomy.html").to_vec(),
         ),
         (
+            "template-part/footer.html".to_owned(),
+            include_bytes!("opendash-starter/template-part/footer.html").to_vec(),
+        ),
+        (
+            "template-part/header.html".to_owned(),
+            include_bytes!("opendash-starter/template-part/header.html").to_vec(),
+        ),
+        (
+            "template-part/home-heading.html".to_owned(),
+            include_bytes!("opendash-starter/template-part/home-heading.html").to_vec(),
+        ),
+        (
             "template-part/language-switcher.html".to_owned(),
             include_bytes!("opendash-starter/template-part/language-switcher.html").to_vec(),
+        ),
+        (
+            "template-part/not-found-0.html".to_owned(),
+            include_bytes!("opendash-starter/template-part/not-found-0.html").to_vec(),
+        ),
+        (
+            "template-part/not-found-1.html".to_owned(),
+            include_bytes!("opendash-starter/template-part/not-found-1.html").to_vec(),
+        ),
+        (
+            "template-part/not-found-2.html".to_owned(),
+            include_bytes!("opendash-starter/template-part/not-found-2.html").to_vec(),
+        ),
+        (
+            "template-part/not-found-3.html".to_owned(),
+            include_bytes!("opendash-starter/template-part/not-found-3.html").to_vec(),
+        ),
+        (
+            "template-part/page-fields.html".to_owned(),
+            include_bytes!("opendash-starter/template-part/page-fields.html").to_vec(),
         ),
         (
             "template-part/post-card.html".to_owned(),
             include_bytes!("opendash-starter/template-part/post-card.html").to_vec(),
         ),
         (
+            "template-part/taxonomy-eyebrow.html".to_owned(),
+            include_bytes!("opendash-starter/template-part/taxonomy-eyebrow.html").to_vec(),
+        ),
+        (
+            "template-part/search-heading.html".to_owned(),
+            include_bytes!("opendash-starter/template-part/search-heading.html").to_vec(),
+        ),
+        (
+            "template-part/single-fields.html".to_owned(),
+            include_bytes!("opendash-starter/template-part/single-fields.html").to_vec(),
+        ),
+        (
+            "template-part/single-navigation.html".to_owned(),
+            include_bytes!("opendash-starter/template-part/single-navigation.html").to_vec(),
+        ),
+        (
+            "template-part/single-post-fields.html".to_owned(),
+            include_bytes!("opendash-starter/template-part/single-post-fields.html").to_vec(),
+        ),
+        (
+            "template-part/single-post-navigation.html".to_owned(),
+            include_bytes!("opendash-starter/template-part/single-post-navigation.html").to_vec(),
+        ),
+        (
             "theme.json".to_owned(),
             include_bytes!("opendash-starter/theme.json").to_vec(),
+        ),
+        (
+            "languages/opendash-starter-vi.mo".to_owned(),
+            opendash_core::l10n::compile_po_to_mo(include_str!(
+                "opendash-starter/languages/opendash-starter-vi.po"
+            ))
+            .expect("valid starter vi.po"),
         ),
     ])
 }

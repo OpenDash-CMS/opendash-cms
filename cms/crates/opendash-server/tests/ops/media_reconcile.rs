@@ -60,7 +60,9 @@ impl RunningServer {
             .env("OPENDASH_SITE_ROOT", site_root)
             .env("OPENDASH_PORT", port.to_string())
             .stdout(Stdio::null())
-            .stderr(Stdio::null())
+            .stderr(Stdio::from(
+                fs::File::create(site_root.join("native-startup.log")).unwrap(),
+            ))
             .spawn()
             .expect("spawn opendash server");
 
@@ -78,7 +80,10 @@ impl RunningServer {
             }
             tokio::time::sleep(Duration::from_millis(50)).await;
         }
-        panic!("server failed to become ready at {base_url}");
+        panic!(
+            "server failed to become ready at {base_url}: {}",
+            fs::read_to_string(site_root.join("native-startup.log")).unwrap_or_default()
+        );
     }
 
     fn stop(&mut self) {

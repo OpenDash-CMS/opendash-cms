@@ -22,9 +22,21 @@
       "button_label": "Thêm tính năng",
       "item_label_field": "title",
       "default": [
-        { "title": "Hiệu năng cao", "description": "Biên dịch native Rust phản hồi nhanh và ổn định.", "icon": "check-circle" },
-        { "title": "Chủ động dữ liệu", "description": "Một tệp SQLite duy nhất dễ sao lưu và phục hồi.", "icon": "check-circle" },
-        { "title": "An toàn mặc định", "description": "Cơ chế kiểm soát CSP và tách sandbox cho plugin.", "icon": "check-circle" }
+        {
+          "title": "Hiệu năng cao",
+          "description": "Biên dịch native Rust phản hồi nhanh và ổn định.",
+          "icon": "check-circle"
+        },
+        {
+          "title": "Chủ động dữ liệu",
+          "description": "Một tệp SQLite duy nhất dễ sao lưu và phục hồi.",
+          "icon": "check-circle"
+        },
+        {
+          "title": "An toàn mặc định",
+          "description": "Cơ chế kiểm soát CSP và tách sandbox cho plugin.",
+          "icon": "check-circle"
+        }
       ],
       "fields": [
         {
@@ -58,8 +70,14 @@
       "responsive": true,
       "css_var": "--od-cols",
       "options": [
-        { "value": "1", "label": "1 cột" },
-        { "value": "2", "label": "2 cột" }
+        {
+          "value": "1",
+          "label": "1 cột"
+        },
+        {
+          "value": "2",
+          "label": "2 cột"
+        }
       ],
       "default": "1"
     },
@@ -74,9 +92,18 @@
       "key": "icon_color",
       "label": "Màu biểu tượng",
       "options": [
-        { "value": "primary", "label": "Chủ đạo" },
-        { "value": "emerald", "label": "Xanh lá" },
-        { "value": "neutral", "label": "Trung tính" }
+        {
+          "value": "primary",
+          "label": "Chủ đạo"
+        },
+        {
+          "value": "emerald",
+          "label": "Xanh lá"
+        },
+        {
+          "value": "neutral",
+          "label": "Trung tính"
+        }
       ],
       "default": "primary"
     },
@@ -87,7 +114,12 @@
       "property": "padding",
       "unit": "px",
       "responsive": true,
-      "default": { "top": 16, "right": 16, "bottom": 16, "left": 16 }
+      "default": {
+        "top": 16,
+        "right": 16,
+        "bottom": 16,
+        "left": 16
+      }
     }
   ]
 }

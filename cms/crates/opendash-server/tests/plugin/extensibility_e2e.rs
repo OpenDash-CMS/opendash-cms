@@ -711,7 +711,7 @@ fn build_shop_theme_zip() -> Vec<u8> {
         zip.write_all(archive.as_bytes()).unwrap();
         zip.finish().unwrap();
     }
-    cursor.into_inner()
+    current::current_theme_fixture_zip(cursor.into_inner())
 }
 
 #[tokio::test]

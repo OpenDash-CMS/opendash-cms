@@ -327,6 +327,130 @@ fn renders_node_meta_attributes_visibility_and_omits_synthetic_wrappers() {
     assert!(
         rendered
             .html
-            .contains("[data-node-id=\"el-hero\"]{display:none !important;}")
+            .contains("[data-od-node-scope=\"entry-el-hero\"]{display:none !important;}")
     );
+}
+
+#[test]
+fn entry_builder_chunk_embeds_as_div_inside_the_only_document_main() {
+    let state = BuilderRenderContext {
+        declared_blocks: crate::storage::page::embedded_core_block_defs().clone(),
+        ..Default::default()
+    };
+    let mut heading = node(
+        "entry-heading",
+        "core/heading",
+        json!({"text":"Entry body"}),
+        vec![],
+    );
+    heading.meta = Some(opendash_core::builder::NodeMeta {
+        visibility: Some(opendash_core::builder::NodeVisibility {
+            hide_tablet: true,
+            ..Default::default()
+        }),
+        ..Default::default()
+    });
+    let document = doc_in_section("entry-section", "entry-row", "entry-column", vec![heading]);
+    let chunk = render_builder_resolved(&state, &document, false).unwrap();
+    assert!(chunk.html.contains("<div data-builder-version=\"1\">"));
+    assert!(
+        !chunk.html.contains("<main"),
+        "entry content cannot own another main landmark"
+    );
+    let root = format!(
+        "<!doctype html><html><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">{}</head><body><main class=\"route-main\">{}</main>{}</body></html>",
+        crate::document::FULL_HEAD_MARKER,
+        chunk.html,
+        crate::document::FULL_FOOTER_MARKER,
+    );
+    let complete = crate::document::finalize_full_document(
+        &root,
+        "<title>Entry</title>",
+        "",
+        "en",
+        "ltr",
+        &[],
+        crate::document::DocumentNormalizeOptions::default(),
+    )
+    .unwrap();
+    assert_eq!(complete.matches("<main").count(), 1);
+    assert_eq!(complete.matches("</main>").count(), 1);
+    assert!(complete.contains("Entry body"));
+    assert!(
+        chunk
+            .html
+            .contains("[data-od-node-scope=\"entry-entry-heading\"]{display:none !important;}")
+    );
+}
+
+#[test]
+fn hidden_header_title_does_not_hide_same_id_in_main_or_footer() {
+    let state = BuilderRenderContext {
+        declared_blocks: crate::storage::page::embedded_core_block_defs().clone(),
+        ..Default::default()
+    };
+    let title = node(
+        "title",
+        "core/heading",
+        json!({"text":"Shared node ID"}),
+        vec![],
+    );
+    let mut hidden = title.clone();
+    hidden.meta = Some(opendash_core::builder::NodeMeta {
+        visibility: Some(opendash_core::builder::NodeVisibility {
+            hide_desktop: true,
+            ..Default::default()
+        }),
+        ..Default::default()
+    });
+    let header = BuilderDocument {
+        schema_version: 1,
+        blocks: vec![hidden],
+    };
+    let normal = BuilderDocument {
+        schema_version: 1,
+        blocks: vec![title],
+    };
+    let header_css = super::super::scoped_css::builder_visibility_css(&header, "hdr");
+    assert!(header_css.contains("[data-od-node-scope=\"hdr-title\"]{display:none !important;}"));
+    assert!(
+        !header_css.contains("[data-node-id="),
+        "visibility must never use an unscoped ID selector"
+    );
+    let selectors: Vec<_> = header_css
+        .split("[data-od-node-scope=\"")
+        .skip(1)
+        .map(|piece| piece.split('"').next().unwrap())
+        .collect();
+    let cache = BlockTemplateCache::new();
+    for (scope, document, hidden_here) in [
+        ("hdr", &header, true),
+        ("main", &normal, false),
+        ("ftr", &normal, false),
+    ] {
+        let rendered = render_builder_with_budget(
+            &state,
+            document,
+            false,
+            &BTreeMap::new(),
+            &BTreeMap::new(),
+            None,
+            &BTreeMap::new(),
+            false,
+            RenderAnnotationScope::None,
+            scope,
+            &mut RenderBudget::new(),
+            &cache,
+        )
+        .unwrap();
+        let matched = selectors.iter().any(|selector| {
+            rendered
+                .html
+                .contains(&format!("data-od-node-scope=\"{selector}\""))
+        });
+        assert_eq!(
+            matched, hidden_here,
+            "Header hide rule must match only its own rendered region: {scope}"
+        );
+    }
 }

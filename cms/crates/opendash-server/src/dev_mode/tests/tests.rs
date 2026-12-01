@@ -50,3 +50,20 @@ fn safe_resolve_rejects_hidden_env_node_modules_and_symlinks() {
 
     let _ = fs::remove_dir_all(&root);
 }
+
+#[test]
+fn full_theme_live_edit_validation_is_independent_of_caller_stack() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../examples/themes/theme-js-starter")
+        .canonicalize()
+        .unwrap();
+    let snapshot = std::thread::Builder::new()
+        .stack_size(256 * 1024)
+        .spawn(move || read_dev_theme_package(&root))
+        .unwrap()
+        .join()
+        .unwrap()
+        .unwrap();
+    assert_eq!(snapshot.manifest.theme_id, "theme-js-starter");
+    assert!(snapshot.templates["single"].contains("od:layout"));
+}

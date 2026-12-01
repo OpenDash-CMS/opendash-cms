@@ -47,7 +47,7 @@ pub(crate) async fn render_index_home_response_for_locale(
         Some(preview)
     } else {
         match themes_root {
-            Some(Extension(root)) => theme_storage::load_active_theme(db, &root.0).await?,
+            Some(Extension(root)) => theme_storage::load_render_theme(db, &root.0).await?,
             None => None,
         }
     };
@@ -237,25 +237,8 @@ pub(crate) async fn render_index_home_response_for_locale(
         cache,
     )
     .await?;
-    let (header, footer, shell_has_form) = if body.canvas_layout || body.theme_context.is_null() {
-        (None, None, false)
-    } else {
-        overrides::resolve_and_render_header_footer_with_template_data_for_locale(
-            db,
-            active.as_ref(),
-            &body.theme_context,
-            &body.precompiled_shell,
-            Some(locale),
-            &fmt_cfg,
-            body.template_data
-                .as_ref()
-                .map(|d| d.as_render_data(&site_ctx))
-                .as_ref(),
-            &mut budget,
-            cache,
-        )
-        .await?
-    };
+    let (header, footer, shell_has_form): (Option<String>, Option<String>, bool) =
+        (None, None, false);
     let allow_alternates =
         query.page == 1 && query.filters == crate::public_context::PublicFilters::default();
     let allow_custom_canonical = query.page == 1;

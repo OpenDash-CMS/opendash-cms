@@ -1,5 +1,9 @@
+mod fallback_document;
+pub(crate) use fallback_document::*;
 mod date_format;
 mod document_compose;
+mod document_integrations;
+use document_integrations::*;
 mod entry_author;
 mod entry_body;
 mod entry_view;

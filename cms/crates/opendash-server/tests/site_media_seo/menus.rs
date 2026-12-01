@@ -115,7 +115,7 @@ fn build_theme_zip(id: &str, slots: &[&str]) -> Vec<u8> {
             .unwrap();
         zip.finish().unwrap();
     }
-    buf
+    current::current_theme_fixture_zip(buf)
 }
 
 async fn install_theme(

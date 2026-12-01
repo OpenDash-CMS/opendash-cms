@@ -1,0 +1,92 @@
+{
+  "status": "PASS",
+  "candidate_binary_sha256": "73071aff6fe63cfc55bb083fce92f9fbb225513da254d160a17140dfcad8cd11",
+  "source_freeze_verified": true,
+  "public_index_archive_desktop": {
+    "cases": 4,
+    "pixel_geometry_pass": 12,
+    "recorded_failures": 0
+  },
+  "separate_single_desktop_ssr_and_states": {
+    "cases": 12,
+    "pixel_geometry_pass": 28,
+    "intentional_classic_main": 2,
+    "baseline_unavailable_cases": 2,
+    "recorded_failures": 0
+  },
+  "public_studio_ssr_proofs": {
+    "opendash-starter/public-preview/desktop": {
+      "related_counts": null,
+      "regions": {
+        "header": true,
+        "footer": true,
+        "main": true
+      }
+    },
+    "opendash-starter-theme/public-preview/desktop": {
+      "related_counts": {
+        "expected": 6,
+        "public": 6,
+        "preview": 6
+      },
+      "regions": {
+        "header": true,
+        "footer": true,
+        "main": true
+      }
+    }
+  },
+  "offline_theme_checks": {
+    "passed": 4,
+    "failed": 0,
+    "sample_entry_meta_declared": true
+  },
+  "provenance": {
+    "candidate_binary_sha256": "73071aff6fe63cfc55bb083fce92f9fbb225513da254d160a17140dfcad8cd11",
+    "baseline_binary_sha256": "2f21330c16bc1b20537b74f42d163ed31ecc3e9474a655de9da57b7fd15009cd",
+    "packages": {
+      "opendash-starter": {
+        "candidate": "c8852a4c2ba5cd43b18e37aedfabded58b8fd25cbe797612404e96e40baf600b",
+        "baseline": "5a8553de320b100d17331c9d73a536fe796ed7a064e384e463e1ff3bc24cc1e3"
+      },
+      "opendash-starter-theme": {
+        "candidate": "8c93285779459a9ab8ad7a8d29fa812cc7f6daa9d082a4d02a10e851ed7ac305",
+        "baseline": "955484136c85272f61753b7b958753e6e7a5212878a2d7730747380dd4046d74"
+      }
+    }
+  },
+  "historical_144_receipt": {
+    "path": "/Users/thientran/Local Sites/opendash-workspace/worktrees/aster-studio-editable-theme-parts/.superpowers/sdd/studio-editable-theme-parts-and-full-documents/visual-artifacts/fixed-final/paired-visual-results.json",
+    "status": "PASS",
+    "candidate_binary_sha256": "d518fb2706dc7a82160e4cc09d6dc13fd2e686999c35f58bef2cf616797fe74d",
+    "overwritten": false
+  },
+  "historical_source_comparison": {
+    "opendash-starter": {
+      "historical_aggregate_digest_matches": true,
+      "files_modified_after_historical_receipt": [],
+      "runtime_files_modified_after_historical_receipt": []
+    },
+    "opendash-starter-theme": {
+      "historical_aggregate_digest_matches": false,
+      "files_modified_after_historical_receipt": [
+        "README.md"
+      ],
+      "runtime_files_modified_after_historical_receipt": []
+    }
+  },
+  "thresholds": {
+    "maximum_pixel_difference_ratio": 0.005,
+    "channel_tolerance": 3,
+    "geometry_tolerance_css_px": 0.5
+  },
+  "limitations": [
+    "Studio comparison is SSR; existing policy strips arbitrary theme JavaScript.",
+    "Separate SSR run retains two editorial baseline-unavailable cases (old HTTP500/new HTTP200) and two intentional classic-content main deltas.",
+    "Editorial aggregate source digest includes the README documentation update; current runtime package files have no post-historical modification."
+  ],
+  "failures": {
+    "public_index_archive_desktop": [],
+    "separate_desktop_ssr_and_states": []
+  }
+}

@@ -47,11 +47,13 @@ pub(in crate::storage) async fn build_entry_preview_context_in_tx(
     )
     .await?;
     let terms = terms_map.remove(&record.id).unwrap_or_default();
+    let entry_url =
+        crate::storage::seo::resolve_public_entry_path_in_tx(&mut **tx, record.id).await?;
     let view = public_content::hydrate_single_entry_view_in_conn(
         &mut **tx,
         record,
         effective_schema,
-        None,
+        entry_url,
         &terms,
         &eligible,
         actor_role,
@@ -155,7 +157,7 @@ pub async fn preview_typed_override_with_cache_and_locale(
         Some(&effective_locale),
     )
     .await?;
-    let active = theme::load_active_theme_in_conn(&mut tx, themes_root).await?;
+    let active = theme::load_render_theme_in_conn(&mut tx, themes_root).await?;
     let mut budget = PreviewCompositionBudget::new();
     budget.locale = effective_locale.clone();
     let url_policy =

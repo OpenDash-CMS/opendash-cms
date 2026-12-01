@@ -101,14 +101,6 @@ pub(super) fn escape_html(value: &str) -> String {
     out
 }
 
-pub(super) fn push_visibility_rule(target: &mut String, id: &str) {
-    if valid_package_id(id) {
-        target.push_str(&format!(
-            "main[data-builder-version=\"1\"] [data-node-id=\"{id}\"],.od-pattern-content[data-builder-version=\"1\"] [data-node-id=\"{id}\"]{{display:none !important;}}"
-        ));
-    }
-}
-
 /// Query-free renderer: storage has already resolved lists, forms, and patterns
 /// against the same SQLite snapshot.
 pub fn render_builder_resolved(

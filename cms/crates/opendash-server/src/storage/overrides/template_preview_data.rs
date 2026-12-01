@@ -65,6 +65,18 @@ pub(in crate::storage) struct OwnedPreviewTemplateData {
 }
 
 impl OwnedPreviewTemplateData {
+    /// HTML parts and native blocks consume the same authorized query snapshot.
+    /// The initial entry context is built before surface-driven collections load.
+    pub fn sync_html_collections(&self, context: &mut serde_json::Value) -> ApiResult<()> {
+        if let Some(context) = context.as_object_mut() {
+            context.insert(
+                "related_entries".to_owned(),
+                serde_json::to_value(&self.related_entries)?,
+            );
+        }
+        Ok(())
+    }
+
     pub fn as_render_data<'a>(&'a self, site: &'a SiteContext<'a>) -> TemplateRenderData<'a> {
         TemplateRenderData {
             site,
@@ -125,26 +137,10 @@ pub(in crate::storage) async fn inspect_preview_surfaces_in_tx(
                 .await?;
             }
             TemplateResolution::ActiveTheme { target_key, html } => {
-                let empty_parts = BTreeMap::new();
-                let parts = active.map(|v| &v.parts).unwrap_or(&empty_parts);
-                let kind = super::csec_content_kind_for_target_key(target_key);
-                let compiled = if let Some(act) = active {
-                    template_sec::ThemeCompositionCache::global().get_or_compile(
-                        &act.revision_digest,
-                        target_key,
-                        html,
-                        parts,
-                        kind,
-                        url_policy,
-                    )
-                } else {
-                    template_sec::validate_and_compile_csec_composition_with_theme_urls(
-                        target_key, html, parts, kind, url_policy,
-                    )
-                    .map(Arc::new)
-                }
-                .map_err(ApiError::internal)?;
-                acc.merge_theme_compiled(&compiled);
+                inspect_theme_root_in_tx(
+                    tx, target_key, html, active, url_policy, &schemas, &mut acc,
+                )
+                .await?;
             }
             TemplateResolution::CoreFallback => {
                 acc.loop_projection = opendash_core::builder::LoopProjection::all();
@@ -154,7 +150,10 @@ pub(in crate::storage) async fn inspect_preview_surfaces_in_tx(
         acc.loop_projection = opendash_core::builder::LoopProjection::all();
     }
 
-    if target.kind != TemplateCandidateKind::Part && !is_canvas {
+    if target.kind != TemplateCandidateKind::Part
+        && !is_canvas
+        && !matches!(resolution, Some(TemplateResolution::ActiveTheme { .. }))
+    {
         inspect_part_slot_in_tx(
             tx, "header", 1, &stack, active, url_policy, &schemas, &mut acc,
         )
@@ -282,7 +281,7 @@ pub(in crate::storage) async fn build_preview_template_data_in_tx(
         };
         if input.surface.uses_related_entries {
             let limit = input.surface.related_limit.max(4);
-            let mut rel = public_content::query_related_entries_in_tx(
+            let rel = public_content::query_related_entries_in_tx(
                 tx,
                 record.id,
                 &record.content_type_key,
@@ -291,9 +290,6 @@ pub(in crate::storage) async fn build_preview_template_data_in_tx(
                 &input.surface.loop_projection,
             )
             .await?;
-            if rel.is_empty() {
-                rel = build_preview_related_stubs(limit, input.locale);
-            }
             related_entries = rel;
         }
         if input.surface.uses_adjacent_global {

@@ -140,6 +140,11 @@ fn gap_classes_and_fallback(
 }
 
 fn render_section(node: &BlockNode, fields: &[FieldSpec], child_nonce: &str) -> String {
+    let tag = match str_prop(&node.props, "tag", "section") {
+        "header" => "header",
+        "footer" => "footer",
+        _ => "section",
+    };
     let width_cls = match str_prop(&node.props, "content_width", "boxed") {
         "full" => "max-w-none",
         "wide" => "max-w-screen-2xl mx-auto",
@@ -194,7 +199,7 @@ fn render_section(node: &BlockNode, fields: &[FieldSpec], child_nonce: &str) -> 
         ""
     };
     format!(
-        "<section class=\"{}\"{mar_attr} style=\"min-height:var(--od-sec-min-h,0px);background-color:var(--od-sec-bg,transparent);background-image:var(--od-sec-bg-img,none);background-size:cover;background-position:var(--od-sec-fx,50%) var(--od-sec-fy,50%);\">{overlay_html}<div class=\"{}\"{pad_attr}>{child_nonce}</div></section>",
+        "<{tag} class=\"{}\"{mar_attr} style=\"min-height:var(--od-sec-min-h,0px);background-color:var(--od-sec-bg,transparent);background-image:var(--od-sec-bg-img,none);background-size:cover;background-position:var(--od-sec-fx,50%) var(--od-sec-fy,50%);\">{overlay_html}<div class=\"{}\"{pad_attr}>{child_nonce}</div></{tag}>",
         outer_cls.join(" "),
         inner_cls.join(" "),
     )
@@ -266,7 +271,7 @@ fn render_row(node: &BlockNode, fields: &[FieldSpec], child_nonce: &str) -> Stri
     grid_cls.extend(pad_tw);
 
     let style_attr = gap_fb
-        .map(|px| format!(" style=\"gap:{px}px;\""))
+        .map(|px| format!(" style=\"gap:var(--od-row-gap,{px}px);\""))
         .unwrap_or_default();
     let pad_attr = if pad_fb {
         " data-od-spacing=\"padding\""
@@ -526,5 +531,42 @@ pub(super) fn render_native_container(
         )
         .map(Some),
         _ => Ok(None),
+    }
+}
+
+#[cfg(test)]
+mod responsive_gap_tests {
+    use super::*;
+
+    #[test]
+    fn off_scale_row_gap_preserves_all_responsive_values() {
+        let schema: Value =
+            serde_json::from_str(include_str!("../builtin_blocks/row/block.json")).unwrap();
+        let fields: Vec<FieldSpec> = serde_json::from_value(schema["fields"].clone()).unwrap();
+        let node: BlockNode = serde_json::from_value(serde_json::json!({
+            "id": "row", "block_id": "core/row", "props": {
+                "gap": {"desktop": 32, "tablet": 20, "mobile": 14}
+            }
+        }))
+        .unwrap();
+        assert!(render_row(&node, &fields, "child").contains("gap:var(--od-row-gap,32px)"));
+        let (mut desktop, mut tablet, mut mobile) = (String::new(), String::new(), String::new());
+        super::super::scoped_css::collect_scoped_css_for_fields(
+            &fields,
+            &node.props,
+            None,
+            "row",
+            false,
+            &Default::default(),
+            &mut desktop,
+            &mut tablet,
+            &mut mobile,
+            &mut String::new(),
+            &mut String::new(),
+            &mut String::new(),
+        );
+        assert!(desktop.contains("--od-row-gap:32px"));
+        assert!(tablet.contains("--od-row-gap:20px"));
+        assert!(mobile.contains("--od-row-gap:14px"));
     }
 }

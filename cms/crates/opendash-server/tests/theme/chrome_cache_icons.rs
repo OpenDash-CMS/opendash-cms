@@ -27,17 +27,23 @@ fn temp_theme_dir() -> std::path::PathBuf {
 }
 
 fn write_theme(path: &Path, icon: &str) {
-    fs::write(path.join("theme.json"), r#"{"manifest_version":1,"theme_id":"safe-icons-test","name":"Safe Icons","version":"1.0.0","parts":{"header":"header.html"},"templates":[{"kind":"page","file":"page.html"}]}"#).unwrap();
-    fs::write(
-        path.join("header.html"),
-        "<header>{{ od_icon('arrow-right') }}</header>",
-    )
-    .unwrap();
-    fs::write(
-        path.join("page.html"),
-        format!("<main>{icon}{{{{ od_content() }}}}</main>"),
-    )
-    .unwrap();
+    let manifest=br#"{"manifest_version":1,"theme_id":"safe-icons-test","name":"Safe Icons","version":"1.0.0","parts":{"header":"header.html"},"templates":[{"kind":"page","file":"page.html"}]}"#;
+    let entries = current::current_theme_fixture_entries(vec![
+        ("theme.json".into(), manifest.to_vec()),
+        (
+            "header.html".into(),
+            b"<header>{{ od_icon('arrow-right') }}</header>".to_vec(),
+        ),
+        (
+            "page.html".into(),
+            format!("<main>{icon}{{{{ od_content() }}}}</main>").into_bytes(),
+        ),
+    ]);
+    for (name, data) in entries {
+        let target = path.join(name);
+        fs::create_dir_all(target.parent().unwrap()).unwrap();
+        fs::write(target, data).unwrap();
+    }
 }
 
 fn check_theme(path: &Path) -> (bool, String) {
@@ -211,7 +217,7 @@ fn icons_theme_zip() -> Vec<u8> {
         }
         writer.finish().unwrap();
     }
-    bytes
+    current::current_theme_fixture_zip(bytes)
 }
 
 #[tokio::test]
@@ -259,6 +265,7 @@ async fn e2e_page_layout_chrome_and_inline_icons_with_strict_csp() {
         .unwrap()
         .json()
         .await
+        .map(current::normalize)
         .unwrap();
     let schema_token = editor_cfg["schema_token"].as_str().unwrap().to_owned();
 
@@ -389,6 +396,7 @@ async fn e2e_page_layout_chrome_and_inline_icons_with_strict_csp() {
         .unwrap()
         .json()
         .await
+        .map(current::normalize)
         .unwrap();
     let schema_token2 = editor_cfg2["schema_token"].as_str().unwrap().to_owned();
 
@@ -417,7 +425,7 @@ async fn e2e_page_layout_chrome_and_inline_icons_with_strict_csp() {
         .await
         .unwrap();
     assert_eq!(icon_page.status(), StatusCode::CREATED);
-    let icon_entry: Value = icon_page.json().await.unwrap();
+    let icon_entry: Value = icon_page.json().await.map(current::normalize).unwrap();
     let icon_obj = icon_entry.get("entry").unwrap_or(&icon_entry);
     let icon_id = icon_obj["id"].as_i64().unwrap();
     let icon_ver = icon_obj["version"].as_i64().unwrap();

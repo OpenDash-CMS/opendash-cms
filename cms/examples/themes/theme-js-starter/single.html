@@ -1,10 +1,37 @@
-<article class="starter-single">
-  {{ od_hook("hero_banner", { "slug": entry.slug }) }}
-  <header>
-    <h1>{{ entry.title }}</h1>
-    {% if entry.theme_ext.word_count | default(0) > 0 %}
-      <p class="starter-word-count">{{ entry.theme_ext.word_count }}</p>
-    {% endif %}
-  </header>
-  <div class="starter-body">{{ od_content() }}</div>
-</article>
+<!doctype html>
+<html lang="{{ locale.language_tag }}" dir="{{ locale.direction }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+{{ od_head() }}
+</head>
+<body>
+<main class="starter-single">
+<!-- od:layout {"key":"main"} -->
+<!-- od:core/section {"id":"section-theme-hook","props":{"tag":"section","content_width":"full"},"meta":{"class_name":"od-route-section"}} -->
+<!-- od:core/row {"id":"row-theme-hook-row","props":{"columns":1,"gap":0},"meta":{"class_name":"od-template-row"}} -->
+<!-- od:core/column {"id":"column-theme-hook-column","props":{"span":12}} -->
+<!-- od:core/template-part {"id":"element-hero-banner","props":{"part_key":"hero-banner"}} /-->
+<!-- /od:core/column -->
+<!-- /od:core/row -->
+<!-- /od:core/section -->
+<!-- od:core/section {"id":"section-entry-heading","props":{"tag":"section","content_width":"full"},"meta":{"class_name":"od-route-section"}} -->
+<!-- od:core/row {"id":"row-entry-heading-row","props":{"columns":1,"gap":0},"meta":{"class_name":"od-template-row"}} -->
+<!-- od:core/column {"id":"column-entry-heading-column","props":{"span":12}} -->
+<!-- od:core/entry-title {"id":"element-entry-title","props":{"tag":"h1","size":"4xl"},"meta":{"class_name":"od-route-title"}} /-->
+<!-- od:core/template-part {"id":"element-word-count","props":{"part_key":"word-count"}} /-->
+<!-- /od:core/column -->
+<!-- /od:core/row -->
+<!-- /od:core/section -->
+<!-- od:core/section {"id":"section-entry-content","props":{"tag":"section","content_width":"full"},"meta":{"class_name":"od-route-section"}} -->
+<!-- od:core/row {"id":"row-entry-content-row","props":{"columns":1,"gap":0},"meta":{"class_name":"od-template-row"}} -->
+<!-- od:core/column {"id":"column-entry-content-column","props":{"span":12}} -->
+<!-- od:core/entry-content {"id":"element-entry-content","props":{"prose_style":"none"},"meta":{"class_name":"od-route-content starter-body"}} /-->
+<!-- /od:core/column -->
+<!-- /od:core/row -->
+<!-- /od:core/section -->
+<!-- /od:layout -->
+</main>
+{{ od_footer() }}
+</body>
+</html>
