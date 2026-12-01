@@ -107,6 +107,7 @@ pub fn validate_safe_css_for_path_and_trust(
         let is_safe_root_or_remote = ((inner.starts_with("/theme/")
             || inner.starts_with("/media/"))
             && !inner.contains(".."))
+            || opendash_core::package_storage::parse_readable_theme_asset_path(inner).is_some()
             || (allow_remote_https
                 && (inner_lower.starts_with("https://")
                     || inner_lower.starts_with("data:image/")

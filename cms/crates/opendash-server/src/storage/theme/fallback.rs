@@ -38,6 +38,7 @@ pub(super) fn fallback_theme() -> ApiResult<ActiveTheme> {
     Ok(ActiveTheme {
         revision_id: "fallback:opendash-starter".into(),
         revision_digest: format!("fallback-{digest}"),
+        registered_folder_slug: None,
         manifest: pkg.manifest,
         templates,
         parts,

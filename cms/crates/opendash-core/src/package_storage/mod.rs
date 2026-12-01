@@ -159,7 +159,23 @@ impl MediaLocation {
     }
 }
 
-/// Exact local package URL emitted by the renderer, including its immutable digest.
+/// A readable theme asset URL uses the registered folder and an allowed asset file path.
+pub fn parse_readable_theme_asset_path(path: &str) -> Option<(&str, &str)> {
+    let (slug, asset) = path.strip_prefix("/themes/")?.split_once('/')?;
+    (valid_package_slug(slug) && valid_readable_theme_asset_key(asset)).then_some((slug, asset))
+}
+
+pub fn readable_theme_asset_url(slug: &str, asset: &str) -> Option<String> {
+    (valid_package_slug(slug) && valid_readable_theme_asset_key(asset))
+        .then(|| format!("/themes/{slug}/{asset}"))
+}
+
+fn valid_readable_theme_asset_key(asset: &str) -> bool {
+    crate::theme::valid_theme_asset_path(asset)
+        && crate::backup::validate_safe_relative_key(asset).is_ok()
+}
+
+/// Exact local package URL emitted by earlier renderers, including its immutable digest.
 pub fn valid_current_theme_asset_url(url: &str) -> bool {
     let Some(rest) = url.strip_prefix("/theme/package/") else {
         return false;

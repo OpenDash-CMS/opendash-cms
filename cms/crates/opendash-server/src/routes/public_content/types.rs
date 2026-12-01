@@ -17,9 +17,7 @@ pub(super) use axum::{
 
 pub(super) use opendash_core::content::{ContentTypeDefinition, FieldRole};
 
-pub(super) use opendash_core::theme::{
-    EnqueueCondition, ResolvedEnqueuedAssets, resolve_enqueued_assets,
-};
+pub(super) use opendash_core::theme::{EnqueueCondition, ResolvedEnqueuedAssets};
 
 pub(super) use sqlx::SqlitePool;
 

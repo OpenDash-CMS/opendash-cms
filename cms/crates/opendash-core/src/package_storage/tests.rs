@@ -80,3 +80,24 @@ fn current_asset_urls_accept_only_encoded_package_identity_safe_paths_and_exact_
         "/theme/package/{key}/assets/x.css?v={digest}&other=1"
     )));
 }
+
+#[test]
+fn readable_theme_asset_urls_match_registered_slug_and_asset_file_paths() {
+    assert_eq!(
+        parse_readable_theme_asset_path("/themes/registered_folder/assets/subdir/init.mjs"),
+        Some(("registered_folder", "assets/subdir/init.mjs"))
+    );
+    for raw in [
+        "/themes/revisions/assets/style.css",
+        "/themes/sample/assets/",
+        "/themes/sample/assets/theme.html",
+        "/themes/sample/assets/subdir/../style.css",
+        "/themes/sample/assets/subdir%2fstyle.css",
+        "/themes/sample/assets/subdir%5cstyle.css",
+        "/themes/sample/theme.json",
+        "/themes/sample/assets/style.css?v=old",
+        "/themes/sample/assets/style.css#fragment",
+    ] {
+        assert_eq!(parse_readable_theme_asset_path(raw), None, "{raw}");
+    }
+}

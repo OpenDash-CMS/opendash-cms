@@ -1,3 +1,4 @@
+import { isThemeAssetPath } from '../../api/themeAssetUrl.ts';
 import { ThemeImportDryRunPreview } from './ThemeImportDryRunPreview.tsx';
 import { __, _x, useI18n } from '../../i18n/index.tsx';
 import React, { useEffect, useRef, useState } from 'react';
@@ -333,7 +334,7 @@ export const ThemesPanel: React.FC<Props> = ({
                             ? 'border-od-accent bg-od-accent-soft/20'
                             : 'border-zinc-200 bg-white'
                       }`}>
-                      {revision.screenshot_url?.startsWith('/theme/') && <img src={revision.screenshot_url} alt={__('Preview of {{theme}}', { theme: revision.name || revision.theme_id })} loading="lazy" className="aspect-video w-full rounded-lg bg-zinc-100 object-cover" />}
+                      {isThemeAssetPath(revision.screenshot_url) && <img src={revision.screenshot_url} alt={__('Preview of {{theme}}', { theme: revision.name || revision.theme_id })} loading="lazy" className="aspect-video w-full rounded-lg bg-zinc-100 object-cover" />}
                       <div className="flex items-start justify-between gap-2">
                         <div className="break-all font-semibold text-zinc-950">{revision.name || revision.theme_id}</div>
                         <div className="flex items-center gap-1.5">

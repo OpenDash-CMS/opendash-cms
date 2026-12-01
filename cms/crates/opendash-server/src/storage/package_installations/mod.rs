@@ -48,6 +48,18 @@ pub async fn find(db: &SqlitePool, kind: &str, id: &str) -> ApiResult<Option<Ins
             .await?,
     )
 }
+pub async fn find_by_folder_slug(
+    db: &SqlitePool,
+    kind: &str,
+    slug: &str,
+) -> ApiResult<Option<InstalledPackage>> {
+    Ok(sqlx::query_as("SELECT * FROM installed_packages WHERE kind=? AND folder_slug=?")
+        .bind(kind)
+        .bind(slug)
+        .fetch_optional(db)
+        .await?)
+}
+
 pub async fn list(db: &SqlitePool, kind: &str) -> ApiResult<Vec<InstalledPackage>> {
     Ok(sqlx::query_as("SELECT * FROM installed_packages WHERE kind=? AND availability!='removed' ORDER BY package_id").bind(kind).fetch_all(db).await?)
 }

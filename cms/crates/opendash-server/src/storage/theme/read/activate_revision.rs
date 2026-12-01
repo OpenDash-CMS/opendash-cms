@@ -216,6 +216,11 @@ pub async fn activate_revision(
 
 impl ActiveTheme {
     pub fn asset_url(&self, asset: &str) -> String {
+        if let Some(url) = self.registered_folder_slug.as_deref().and_then(|slug| {
+            opendash_core::package_storage::readable_theme_asset_url(slug, asset)
+        }) {
+            return url;
+        }
         if self.revision_id.starts_with("current:") {
             format!(
                 "/theme/package/{}/{}?v={}",
@@ -227,6 +232,15 @@ impl ActiveTheme {
             format!("/theme/{}/{}", self.revision_digest, asset)
         }
     }
+    pub fn enqueued_assets(
+        &self,
+        route: opendash_core::theme::EnqueueCondition,
+    ) -> opendash_core::theme::ResolvedEnqueuedAssets {
+        opendash_core::theme::resolve_enqueued_assets_with_url(
+            &self.manifest, &self.revision_digest, route, |asset| self.asset_url(asset),
+        )
+    }
+
     pub fn asset_url_map(&self) -> BTreeMap<String, String> {
         self.manifest
             .assets
@@ -476,6 +490,7 @@ pub(in crate::storage) async fn load_active_theme_in_conn(
         return Ok(Some(ActiveTheme {
             revision_id: revision.revision_id,
             revision_digest: snap.revision_digest,
+            registered_folder_slug: None,
             manifest: snap.manifest,
             templates: snap.templates,
             parts: snap.parts,
@@ -567,6 +582,7 @@ pub(in crate::storage) async fn load_active_theme_in_conn(
         revision.revision_digest.clone()
     };
     Ok(Some(ActiveTheme {
+        registered_folder_slug: revision.registered_folder_slug(),
         revision_id: revision.revision_id,
         revision_digest: runtime_digest,
         manifest,

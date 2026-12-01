@@ -14,7 +14,8 @@ pub fn parse_folder_provenance(provenance_json: &str) -> Option<String> {
         return None;
     }
     let slug = val.get("folder_slug").and_then(|v| v.as_str())?;
-    valid_folder_slug(slug).then(|| slug.to_owned())
+    (valid_folder_slug(slug) || opendash_core::package_storage::valid_package_slug(slug))
+        .then(|| slug.to_owned())
 }
 
 pub fn resolve_revision_source(

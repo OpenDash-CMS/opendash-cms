@@ -18,7 +18,7 @@ pub(super) use opendash_core::{
     registry::{DeclarationState, ProviderStatus},
     theme::{
         EnqueueCondition, PageLayoutChrome, ResolvedEnqueuedAssets, TemplateCandidate,
-        TemplateCandidateKind, resolve_enqueued_assets,
+        TemplateCandidateKind,
     },
 };
 

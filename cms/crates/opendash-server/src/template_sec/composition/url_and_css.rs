@@ -41,7 +41,8 @@ pub fn validate_safe_scoped_block_css(css: &str, is_preview: bool) -> Result<(),
             .trim();
         let allowed_theme =
             (inner.starts_with("/theme/") && !inner.contains("..") && !inner.contains('?'))
-                || opendash_core::package_storage::valid_current_theme_asset_url(inner);
+                || opendash_core::package_storage::valid_current_theme_asset_url(inner)
+                || opendash_core::package_storage::parse_readable_theme_asset_path(inner).is_some();
         let allowed_media = (inner.starts_with("/media/")
             || (is_preview && inner.starts_with("/api/admin/media/")))
             && opendash_core::media::valid_media_render_url(inner, is_preview);
@@ -76,6 +77,11 @@ pub fn validate_safe_url(raw: &str) -> Result<(), &'static str> {
     {
         return Err("URL trong template không hợp lệ.");
     }
+    if trimmed.starts_with("/themes/") {
+        return opendash_core::package_storage::parse_readable_theme_asset_path(trimmed)
+            .map(|_| ())
+            .ok_or("URL asset của theme không hợp lệ.");
+    }
     if trimmed.starts_with('/') {
         if trimmed.starts_with("//")
             || trimmed == "/.."
@@ -104,6 +110,9 @@ pub fn validate_safe_href_url(raw: &str) -> Result<(), &'static str> {
         return Err("URL href chứa ký tự điều khiển bị cấm.");
     }
     let trimmed = raw.trim();
+    if trimmed.starts_with("/themes/") {
+        return validate_safe_url(raw);
+    }
     if validate_safe_url(raw).is_ok() || opendash_core::field_schema::valid_safe_url(trimmed) {
         Ok(())
     } else {

@@ -31,7 +31,7 @@ export interface PreparePreviewOptions {
  * - Resolves authenticated private `/api/admin/media/{id}/file` images as data URLs
  *   (because opaque origins do not transmit SameSite session cookies).
  * - Strips any scripts/CSP tags from parsed HTML as defense-in-depth.
- * - Rewrites `/theme/...`, `/media/...` and the built-in public Tailwind asset to explicit `origin` URLs so CSS,
+ * - Rewrites public theme and media URLs and the built-in Tailwind asset to explicit `origin` URLs so CSS,
  *   fonts, and media load cleanly in `sandbox="allow-scripts"` (without allow-same-origin).
  * - Prepends a static SHA-256 script-src CSP and injects the nonced canvas bridge.
  */
@@ -94,7 +94,7 @@ export async function preparePreviewMarkup(
     replacements.set(path, dataUrl);
   }
 
-  // Rewrite root-relative `/theme/...` & `/media/...` URLs (including srcset) and inline private media.
+  // Rewrite root-relative theme and media URLs (including srcset) and inline private media.
   applyPreviewMediaRewrites(parsed, scopedStyles, replacements, resolvedOrigin);
 
   let head = parsed.querySelector('head');

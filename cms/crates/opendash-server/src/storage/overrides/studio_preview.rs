@@ -423,7 +423,7 @@ pub(in crate::storage) fn preview_enqueued_styles(
     let Some(active) = active else {
         return ResolvedEnqueuedAssets::default();
     };
-    let mut resolved = resolve_enqueued_assets(&active.manifest, &active.revision_digest, route);
+    let mut resolved = active.enqueued_assets(route);
     resolved.head_scripts.clear();
     resolved.footer_scripts.clear();
     resolved

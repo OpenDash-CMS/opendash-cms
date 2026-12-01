@@ -72,10 +72,13 @@ pub fn view(p: packages::InstalledPackage, root: &Path) -> PackageView {
     let screenshot_url = manifest
         .get("screenshot")
         .and_then(|v| v.as_str())
-        .map(|s| {
-            format!(
-                "/theme/package/{id_key}/{s}?v={}",
-                p.content_digest.as_deref().unwrap_or("")
+        .and_then(|asset| {
+            if availability != "ready" {
+                return None;
+            }
+            opendash_core::package_storage::readable_theme_asset_url(
+                p.folder_slug.as_deref()?,
+                asset,
             )
         });
     PackageView {

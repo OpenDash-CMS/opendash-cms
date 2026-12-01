@@ -882,11 +882,9 @@ async fn theme_ergonomics_cuj_all_helpers_rich_context_zero_n_plus_1_and_withdra
     assert!(home_decoded.contains("od-route-home"));
     assert!(home_decoded.contains("data-origin=\"https://demo.example.com\""));
     assert!(home_decoded.contains("data-tz=\"Asia/Ho_Chi_Minh\""));
-    assert!(
-        home_decoded.contains("<link rel=\"stylesheet\" href=\"/theme/"),
-        "{home_decoded}"
-    );
-    assert!(home_decoded.contains("/assets/logo.png"));
+    let css = "/themes/theme-ergo-v3/assets/theme.css";
+    assert!(home_decoded.contains(&format!("<link rel=\"stylesheet\" href=\"{css}\"")), "{home_decoded}");
+    assert!(home_decoded.contains("/themes/theme-ergo-v3/assets/logo.png"));
     assert!(home_decoded.contains("data-opt>Hello Ergonomics</p>"));
 
     let single_html = http
@@ -1275,7 +1273,6 @@ fn cli_check_theme_validates_starter_zips_and_error_cases() {
     assert!(parsed_space["patterns"].is_array());
     assert!(parsed_space["blocks"].is_array());
     assert!(parsed_space["assets"].is_array());
-
     // 2. `--check-theme=<dir>`
     let mut eq_arg = std::ffi::OsString::from("--check-theme=");
     eq_arg.push(starter_dir.as_os_str());
@@ -1283,7 +1280,6 @@ fn cli_check_theme_validates_starter_zips_and_error_cases() {
     assert_eq!(out_eq.status.code(), Some(0));
     let parsed_eq: Value = serde_json::from_slice(&out_eq.stdout).unwrap();
     assert_eq!(parsed_eq, parsed_space);
-
     // 3. Valid ZIP archive (both .zip and non-.zip extension)
     let nanos = SystemTime::now()
         .duration_since(UNIX_EPOCH)
@@ -1319,7 +1315,6 @@ fn cli_check_theme_validates_starter_zips_and_error_cases() {
     )
     .unwrap();
     fs::write(bad_dir.join(".secret"), b"nope").unwrap();
-
     for args in [
         vec!["--check-theme".to_owned()],
         vec!["--check-theme=".to_owned()],
