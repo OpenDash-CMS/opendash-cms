@@ -505,8 +505,9 @@ async fn template_overrides_preview_cas_route_context_and_restart() {
         .unwrap()
         .remove("effective_source");
     let mut persisted_h1 = h1_json.clone();
-    persisted_h1.as_object_mut().unwrap().remove("source_token");
-    persisted_h1.as_object_mut().unwrap().remove("own_source_token");
+    let persisted_fields = persisted_h1.as_object_mut().unwrap();
+    persisted_fields.remove("source_token");
+    persisted_fields.remove("own_source_token");
     assert_eq!(saved_row, persisted_h1);
 
     let mut single_doc = doc_with_heading("sng-title", "Single Shell Header");
@@ -543,12 +544,10 @@ async fn template_overrides_preview_cas_route_context_and_restart() {
         .unwrap();
     assert_eq!(no_entry.status(), 200);
     let no_entry_value: Value = no_entry.json().await.map(current::normalize).unwrap();
-    assert!(
-        no_entry_value["html"]
-            .as_str()
-            .unwrap()
-            .contains("data-template-preview-placeholder")
-    );
+    let auto_html = no_entry_value["html"].as_str().unwrap();
+    assert!(auto_html.contains("Second Post"));
+    assert!(!auto_html.contains("Secret Draft"));
+    assert!(!auto_html.contains("data-template-preview-placeholder"));
     let missing = preview_request()
         .json(&json!({
             "target":{"kind":"single"},
