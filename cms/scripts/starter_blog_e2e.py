@@ -89,6 +89,39 @@ def verify_theme_relative_import_after_update(api, page, theme):
     expect(page.locator('html')).to_have_attribute('data-asset-update', 'loaded')
 
 
+def verify_public_plugin_backup(api, binary, site):
+    operations = '/api/admin/operations'
+    passphrase = 'readable-assets-e2e-passphrase'
+
+    def completed(job_id):
+        deadline = time.monotonic() + 90
+        while time.monotonic() < deadline:
+            job = api.json('GET', f'{operations}/jobs/{job_id}')
+            if job['state'] not in ('queued', 'running'):
+                assert job['state'] == 'succeeded', job
+                return job
+            time.sleep(0.25)
+        raise AssertionError(f'operation did not complete: {job_id}')
+
+    backup = api.json('POST', f'{operations}/backups',
+                      {'passphrase': passphrase, 'confirm_passphrase': passphrase,
+                       'reason': 'readable asset fixture verification'}, expected=(202,))
+    completed(backup['id'])
+    payload = api.json('GET', f'{operations}/backups/{backup["id"]}/file')
+    upload = api.json('POST', f'{operations}/restore-uploads', payload,
+                      content_type='application/octet-stream', expected=(201,))
+    restored = api.json('POST', f'{operations}/restores',
+                        {'upload_id': upload['upload_id'], 'passphrase': passphrase,
+                         'reason': 'readable asset fixture restore'}, expected=(202,))
+    root = Path(json.loads(completed(restored['id'])['summary_json'])['target_root'])
+    assert root.resolve() != site.resolve() and (root / 'READY.json').is_file()
+    for slug in ('plugin-js-example', 'custom-plugin-folder'):
+        relative = Path('plugins') / slug / 'assets/value.mjs'
+        assert (root / relative).read_bytes() == (site / relative).read_bytes()
+    with running_server(binary, root) as recovered:
+        recovered.request('GET', '/plugins/plugin-js-example/assets/value.mjs', expected=(404,))
+
+
 def run(binary, artifacts):
     site = fresh(binary,'reader')
     receipt = load_receipt(site)
@@ -257,6 +290,8 @@ def run(binary, artifacts):
                     else:
                         anonymous.request('GET', '/uploads/' + relative, expected=(404,))
         checks.append('readable and legacy public paths serve identical bytes while draft images remain private')
+        verify_public_plugin_backup(api, binary, site)
+        checks.append('encrypted backup restores declared assets and recovery mode keeps them private')
         checks.append('search accents/empty, JS-disabled reading, real 404 and draft-only media exclusion')
     artifacts.mkdir(parents=True,exist_ok=True)
     (artifacts/'reader-results.json').write_text(json.dumps({'site':str(site),'checks':checks},ensure_ascii=False,indent=2))
