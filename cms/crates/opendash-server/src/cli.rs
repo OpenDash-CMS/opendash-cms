@@ -219,6 +219,24 @@ fn run_token_subcommand(args: &[OsString]) -> i32 {
         None => None,
     };
     let as_json = has_flag(args, "--json");
+    let preset = flag_value(args, "--preset");
+    let custom_scopes: Option<Vec<String>> = flag_value(args, "--scopes").map(|raw| {
+        raw.split(',')
+            .map(|s| s.trim().to_string())
+            .filter(|s| !s.is_empty())
+            .collect()
+    });
+    let resolved_scopes = match opendash_core::api_auth::resolve_requested_scopes(
+        preset.as_deref(),
+        custom_scopes.as_deref(),
+    ) {
+        Ok(s) => s,
+        Err(err) => {
+            eprintln!("Error: {err}");
+            return 1;
+        }
+    };
+    let scopes_json = opendash_core::api_auth::serialize_scopes(&resolved_scopes);
 
     let rt = match tokio::runtime::Builder::new_current_thread()
         .enable_all()
@@ -270,7 +288,18 @@ fn run_token_subcommand(args: &[OsString]) -> i32 {
 
         let id = format!("tok_{}", &generate_random_token()[..24]);
         let (token, prefix, hash) = generate_pat_secret();
-        match create_api_token(&db, &id, user_id, &name, &prefix, &hash, expires_days).await {
+        match create_api_token(
+            &db,
+            &id,
+            user_id,
+            &name,
+            &prefix,
+            &hash,
+            &scopes_json,
+            expires_days,
+        )
+        .await
+        {
             Ok(summary) => {
                 if as_json {
                     println!(

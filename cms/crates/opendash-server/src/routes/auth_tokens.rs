@@ -1,17 +1,23 @@
 use axum::{
     Json, Router,
-    extract::{DefaultBodyLimit, Path, State},
+    extract::{DefaultBodyLimit, Path, Query, State},
     http::{HeaderMap, StatusCode},
     routing::{delete, get},
 };
+use opendash_core::api_auth::{resolve_requested_scopes, serialize_scopes};
 use serde::{Deserialize, Serialize};
 use sqlx::SqlitePool;
 
 use crate::{
+    api_audit::{ApiAuditEntry, read_recent_audit_entries},
     app::AppState,
-    auth::{generate_random_token, hash_token, require_admin, require_admin_with_csrf},
+    auth::{
+        forbid_bearer_token, generate_random_token, hash_token, require_admin,
+        require_admin_with_csrf,
+    },
     error::{ApiError, ApiResult},
     operations::AdmittedMutation,
+    paths::SitePaths,
     storage::api_tokens::{
         AdminApiTokenSummary, MAX_ACTIVE_TOKENS_PER_USER, count_active_tokens_for_user,
         create_api_token, list_api_tokens, revoke_api_token,
@@ -25,6 +31,20 @@ pub struct CreateApiTokenInput {
     pub name: String,
     #[serde(default)]
     pub expires_days: Option<i64>,
+    #[serde(default)]
+    pub preset: Option<String>,
+    #[serde(default)]
+    pub scopes: Option<Vec<String>>,
+}
+
+#[derive(Debug, Deserialize, Default)]
+pub struct AuditLogQuery {
+    pub limit: Option<usize>,
+}
+
+#[derive(Debug, Serialize)]
+pub struct ApiAuditLogResponse {
+    pub items: Vec<ApiAuditEntry>,
 }
 
 #[derive(Debug, Serialize)]
@@ -56,15 +76,31 @@ pub fn router() -> Router<AppState> {
                 .layer(DefaultBodyLimit::max(4096)),
         )
         .route("/api/admin/tokens/{id}", delete(tokens_revoke))
+        .route("/api/admin/tokens/audit-logs", get(tokens_audit_logs))
 }
 
 async fn tokens_list(
     State(db): State<SqlitePool>,
     headers: HeaderMap,
 ) -> ApiResult<Json<ApiTokenListResponse>> {
-    let _admin = require_admin(&headers, &db).await?;
+    let admin = require_admin(&headers, &db).await?;
+    forbid_bearer_token(&admin)?;
     let items = list_api_tokens(&db).await?;
     Ok(Json(ApiTokenListResponse { items }))
+}
+
+async fn tokens_audit_logs(
+    State(db): State<SqlitePool>,
+    headers: HeaderMap,
+    Query(query): Query<AuditLogQuery>,
+) -> ApiResult<Json<ApiAuditLogResponse>> {
+    let admin = require_admin(&headers, &db).await?;
+    forbid_bearer_token(&admin)?;
+    let runtime_dir = SitePaths::from_env()
+        .map(|p| p.runtime_dir())
+        .unwrap_or_else(|_| std::path::PathBuf::from("runtime"));
+    let items = read_recent_audit_entries(&runtime_dir, query.limit.unwrap_or(50));
+    Ok(Json(ApiAuditLogResponse { items }))
 }
 
 async fn tokens_create(
@@ -74,6 +110,11 @@ async fn tokens_create(
     Json(input): Json<CreateApiTokenInput>,
 ) -> ApiResult<(StatusCode, Json<CreatedApiTokenResponse>)> {
     let admin = require_admin_with_csrf(&headers, &db).await?;
+    forbid_bearer_token(&admin)?;
+    let resolved_scopes =
+        resolve_requested_scopes(input.preset.as_deref(), input.scopes.as_deref())
+            .map_err(ApiError::bad_request)?;
+    let scopes_json = serialize_scopes(&resolved_scopes);
     let name = input.name.trim();
     if name.is_empty() || name.len() > 80 {
         return Err(ApiError::bad_request(
@@ -104,6 +145,7 @@ async fn tokens_create(
         name,
         &token_prefix,
         &token_hash,
+        &scopes_json,
         input.expires_days,
     )
     .await?;
@@ -120,7 +162,8 @@ async fn tokens_revoke(
     headers: HeaderMap,
     Path(id): Path<String>,
 ) -> ApiResult<StatusCode> {
-    let _admin = require_admin_with_csrf(&headers, &db).await?;
+    let admin = require_admin_with_csrf(&headers, &db).await?;
+    forbid_bearer_token(&admin)?;
     if !revoke_api_token(&db, &id).await? {
         return Err(ApiError::not_found("Không tìm thấy API token."));
     }

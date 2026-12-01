@@ -49,7 +49,7 @@ ITEM = re.compile(
     rf'\bmod\s+({IDENT})\s*(?=[;{{])|'
     rf'\b(?:pub(?:\s*\([^)]*\))?\s+)?(?:async\s+)?fn\s+({IDENT})\s*\('
 )
-CSRF_GUARD = re.compile(r'\brequire_(?:session|admin)_with_csrf\s*\(')
+CSRF_GUARD = re.compile(r'\b(?:require_(?:session|admin)_with_csrf|require_api_scope_for_mutation)\s*\(')
 BOOTSTRAP = {'crate::routes::auth::auth_login', 'crate::routes::auth::auth_setup'}
 # These policy exceptions are tied to an exact resolved handler and a verified
 # source shape. They must never be granted by a name-only match.

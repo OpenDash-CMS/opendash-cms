@@ -124,10 +124,31 @@ async fn bearer_api_tokens_crud_precedence_and_origin_exemption() {
     let pat = created_json["token"].as_str().unwrap().to_string();
     assert!(pat.starts_with("od_pat_"));
 
-    // 4. List tokens never returns token_hash or plaintext token.
+    // 4. Hard Bearer Deny-List: Bearer tokens MUST NOT access /api/admin/tokens, /users, /smtp, or /backups.
+    for denied_path in [
+        "/api/admin/tokens",
+        "/api/admin/tokens/audit-logs",
+        "/api/admin/users",
+        "/api/admin/settings/smtp",
+        "/api/admin/operations/backups",
+    ] {
+        let resp = client
+            .get(format!("{}{denied_path}", srv.origin))
+            .header(header::AUTHORIZATION, format!("Bearer {pat}"))
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(
+            resp.status(),
+            StatusCode::FORBIDDEN,
+            "expected 403 on {denied_path}"
+        );
+    }
+
+    // 4b. Cookie Admin can list tokens (never returning token_hash or plaintext) and read audit-logs.
     let list = client
         .get(format!("{}/api/admin/tokens", srv.origin))
-        .header(header::AUTHORIZATION, format!("Bearer {pat}"))
+        .header(header::COOKIE, &cookie)
         .send()
         .await
         .unwrap();
@@ -137,19 +158,72 @@ async fn bearer_api_tokens_crud_precedence_and_origin_exemption() {
     assert!(item.get("token_hash").is_none());
     assert!(item.get("token").is_none());
 
-    // 5. Bearer-only mutation works WITHOUT Origin and WITHOUT x-csrf-token even under trusted_origin.
-    let create_via_bearer = client
-        .post(format!("{}/api/admin/tokens", srv.origin))
-        .header(header::AUTHORIZATION, format!("Bearer {pat}"))
-        .json(&json!({ "name": "second-agent" }))
+    let audit = client
+        .get(format!("{}/api/admin/tokens/audit-logs", srv.origin))
+        .header(header::COOKIE, &cookie)
         .send()
         .await
         .unwrap();
-    assert_eq!(create_via_bearer.status(), StatusCode::CREATED);
+    assert_eq!(audit.status(), StatusCode::OK);
+
+    // 5. LegacyAdmin Bearer-only mutation works WITHOUT Origin and WITHOUT x-csrf-token even under trusted_origin.
+    let diag = client
+        .get(format!("{}/api/admin/operations/diagnostics", srv.origin))
+        .header(header::AUTHORIZATION, format!("Bearer {pat}"))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(diag.status(), StatusCode::OK);
+
+    let bp_dry_run = client
+        .post(format!(
+            "{}/api/admin/blueprint/apply?dry_run=true",
+            srv.origin
+        ))
+        .header(header::AUTHORIZATION, format!("Bearer {pat}"))
+        .json(&json!({ "blueprint_version": 1 }))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(bp_dry_run.status(), StatusCode::OK);
+
+    // 5b. Scoped token (safe_draft_assistant) is rejected (403) on /api/admin/* routes.
+    let scoped_created = client
+        .post(format!("{}/api/admin/tokens", srv.origin))
+        .header(header::ORIGIN, "https://cms.example.test")
+        .header(header::COOKIE, &cookie)
+        .header("x-csrf-token", &csrf)
+        .json(&json!({ "name": "scoped-agent", "preset": "safe_draft_assistant" }))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(scoped_created.status(), StatusCode::CREATED);
+    let scoped_json: Value = scoped_created.json().await.unwrap();
+    let scoped_pat = scoped_json["token"].as_str().unwrap().to_string();
+
+    let scoped_dash = client
+        .get(format!("{}/api/admin/dashboard", srv.origin))
+        .header(header::AUTHORIZATION, format!("Bearer {scoped_pat}"))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(scoped_dash.status(), StatusCode::FORBIDDEN);
+
+    let scoped_bp = client
+        .post(format!(
+            "{}/api/admin/blueprint/apply?dry_run=true",
+            srv.origin
+        ))
+        .header(header::AUTHORIZATION, format!("Bearer {scoped_pat}"))
+        .json(&json!({ "blueprint_version": 1 }))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(scoped_bp.status(), StatusCode::FORBIDDEN);
 
     // 6. Invalid Bearer MUST fail 401 even when accompanied by a valid opendash_session cookie!
     let bad_bearer_with_cookie = client
-        .get(format!("{}/api/admin/tokens", srv.origin))
+        .get(format!("{}/api/admin/operations/diagnostics", srv.origin))
         .header(
             header::AUTHORIZATION,
             format!("Bearer od_pat_{}", "0".repeat(64)),
@@ -171,17 +245,19 @@ async fn bearer_api_tokens_crud_precedence_and_origin_exemption() {
         .unwrap();
     assert_eq!(cookie_no_csrf.status(), StatusCode::FORBIDDEN);
 
-    // 8. Revoke token -> subsequent Bearer call returns 401.
+    // 8. Revoke token via Cookie+CSRF -> subsequent Bearer call returns 401.
     let revoke = client
         .delete(format!("{}/api/admin/tokens/{token_id}", srv.origin))
-        .header(header::AUTHORIZATION, format!("Bearer {pat}"))
+        .header(header::ORIGIN, "https://cms.example.test")
+        .header(header::COOKIE, &cookie)
+        .header("x-csrf-token", &csrf)
         .send()
         .await
         .unwrap();
     assert_eq!(revoke.status(), StatusCode::NO_CONTENT);
 
     let after_revoke = client
-        .get(format!("{}/api/admin/tokens", srv.origin))
+        .get(format!("{}/api/admin/operations/diagnostics", srv.origin))
         .header(header::AUTHORIZATION, format!("Bearer {pat}"))
         .send()
         .await

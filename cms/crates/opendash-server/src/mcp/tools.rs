@@ -269,7 +269,7 @@ fn run_live_http_tool(name: &str, args: &Value) -> Value {
             }
             "diagnostics_get" => {
                 client
-                    .get(format!("{base}/api/admin/system/diagnostics"))
+                    .get(format!("{base}/api/admin/operations/diagnostics"))
                     .bearer_auth(&token)
                     .send()
                     .await
@@ -300,8 +300,9 @@ fn run_live_http_tool(name: &str, args: &Value) -> Value {
                     .unwrap_or("post");
                 let limit = args.get("limit").and_then(|v| v.as_i64()).unwrap_or(20);
                 let offset = args.get("offset").and_then(|v| v.as_i64()).unwrap_or(0);
-                let mut url =
-                    format!("{base}/api/admin/entries/{ct}?limit={limit}&offset={offset}");
+                let mut url = format!(
+                    "{base}/api/admin/content-types/{ct}/entries?limit={limit}&offset={offset}"
+                );
                 if let Some(status) = args.get("status").and_then(|v| v.as_str()) {
                     url.push_str(&format!("&status={status}"));
                 }

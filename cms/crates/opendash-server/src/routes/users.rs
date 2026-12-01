@@ -11,8 +11,9 @@ use sqlx::SqlitePool;
 
 use crate::{
     auth::{
-        Role, hash_password_blocking, require_admin, require_admin_with_csrf, require_session,
-        require_session_with_csrf, validate_password, validate_username, verify_password_blocking,
+        Role, forbid_bearer_token, hash_password_blocking, require_admin, require_admin_with_csrf,
+        require_session, require_session_with_csrf, validate_password, validate_username,
+        verify_password_blocking,
     },
     error::{ApiError, ApiResult},
     storage::auth as users,
@@ -112,7 +113,8 @@ pub async fn user_list(
     headers: HeaderMap,
     Query(pagination): Query<UserPagination>,
 ) -> ApiResult<Response> {
-    require_admin(&headers, &db).await?;
+    let actor = require_admin(&headers, &db).await?;
+    forbid_bearer_token(&actor)?;
     let limit = pagination.limit.unwrap_or(50);
     let offset = pagination.offset.unwrap_or(0);
     if !(1..=100).contains(&limit) || offset < 0 {
@@ -136,6 +138,7 @@ pub async fn user_create(
     payload: Result<Json<NewUser>, JsonRejection>,
 ) -> ApiResult<Response> {
     let actor = require_admin_with_csrf(&headers, &db).await?;
+    forbid_bearer_token(&actor)?;
     let input = parse_body(payload)?;
     validate_username(&input.username).map_err(ApiError::bad_request)?;
     validate_password(&input.password).map_err(ApiError::bad_request)?;
@@ -156,6 +159,7 @@ pub async fn user_patch(
     payload: Result<Json<PatchUser>, JsonRejection>,
 ) -> ApiResult<Response> {
     let actor = require_admin_with_csrf(&headers, &db).await?;
+    forbid_bearer_token(&actor)?;
     valid_user_id(id)?;
     let version = parse_version(&headers)?;
     let input = parse_body(payload)?;
@@ -179,6 +183,7 @@ pub async fn user_reset_password(
     payload: Result<Json<PasswordReset>, JsonRejection>,
 ) -> ApiResult<Response> {
     let actor = require_admin_with_csrf(&headers, &db).await?;
+    forbid_bearer_token(&actor)?;
     valid_user_id(id)?;
     let version = parse_version(&headers)?;
     let input = parse_body(payload)?;
@@ -195,6 +200,7 @@ pub async fn user_delete(
     Path(id): Path<i64>,
 ) -> ApiResult<Response> {
     let actor = require_admin_with_csrf(&headers, &db).await?;
+    forbid_bearer_token(&actor)?;
     valid_user_id(id)?;
     let version = parse_version(&headers)?;
     users::delete_user(&db, &actor, id, version).await?;
@@ -226,6 +232,7 @@ pub async fn profile_put(
     payload: Result<Json<UpdateProfileInput>, JsonRejection>,
 ) -> ApiResult<Response> {
     let actor = require_session_with_csrf(&headers, &db).await?;
+    forbid_bearer_token(&actor)?;
     let version = parse_version(&headers)?;
     let input = parse_body(payload)?;
     if input.username.is_none() && input.new_password.is_none() {

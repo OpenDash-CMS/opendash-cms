@@ -18,7 +18,8 @@ pub async fn diagnostics(
     State(state): State<AppState>,
     headers: HeaderMap,
 ) -> ApiResult<impl IntoResponse> {
-    require_admin(&headers, &state.db).await?;
+    let admin = require_admin(&headers, &state.db).await?;
+    forbid_bearer_token(&admin)?;
     let secrets_dir = state.coordinator.paths().smtp_secrets_dir();
     let report = media_lifecycle::collect_operations_diagnostics(
         &state.db,
@@ -34,6 +35,7 @@ pub async fn reconcile_plan(
     headers: HeaderMap,
 ) -> ApiResult<impl IntoResponse> {
     let admin = require_admin_with_csrf(&headers, &state.db).await?;
+    forbid_bearer_token(&admin)?;
     let maint = state
         .coordinator
         .begin_maintenance(OperationKind::Reconcile, MAX_MAINTENANCE_DRAIN)
@@ -57,6 +59,7 @@ pub async fn reconcile_apply(
     Json(req): Json<ApplyReconcileRequest>,
 ) -> ApiResult<impl IntoResponse> {
     let admin = require_admin_with_csrf(&headers, &state.db).await?;
+    forbid_bearer_token(&admin)?;
     let maint = state
         .coordinator
         .begin_maintenance(OperationKind::Reconcile, MAX_MAINTENANCE_DRAIN)
@@ -79,6 +82,7 @@ pub async fn quarantine_purge(
     Json(req): Json<PurgeQuarantineRequest>,
 ) -> ApiResult<impl IntoResponse> {
     let admin = require_admin_with_csrf(&headers, &state.db).await?;
+    forbid_bearer_token(&admin)?;
     let maint = state
         .coordinator
         .begin_maintenance(OperationKind::Purge, MAX_MAINTENANCE_DRAIN)
@@ -102,7 +106,8 @@ pub async fn get_operation_job(
     headers: HeaderMap,
     axum::extract::Path(id): axum::extract::Path<String>,
 ) -> ApiResult<impl IntoResponse> {
-    require_admin(&headers, &state.db).await?;
+    let admin = require_admin(&headers, &state.db).await?;
+    forbid_bearer_token(&admin)?;
     if !crate::storage::operations::is_valid_job_id(&id) {
         return Err(ApiError::bad_request("JobId không hợp lệ."));
     }
@@ -116,7 +121,8 @@ pub async fn get_recovery_status(
     State(state): State<AppState>,
     headers: HeaderMap,
 ) -> ApiResult<impl IntoResponse> {
-    require_admin(&headers, &state.db).await?;
+    let admin = require_admin(&headers, &state.db).await?;
+    forbid_bearer_token(&admin)?;
     let paths = state.coordinator.paths();
     let ready_marker = crate::config::load_ready_marker(paths)?;
     let smtp = crate::storage::smtp::get_smtp_settings(&state.db).await?;
@@ -142,6 +148,7 @@ pub async fn activate_recovery(
     Json(req): Json<ActivateRecoveryRequest>,
 ) -> ApiResult<impl IntoResponse> {
     let admin = require_admin_with_csrf(&headers, &state.db).await?;
+    forbid_bearer_token(&admin)?;
     let paths = state.coordinator.paths();
     let marker = crate::config::load_ready_marker(paths)?.ok_or_else(|| {
         ApiError::precondition_failed("Không tìm thấy READY.json trong site root để kích hoạt.")

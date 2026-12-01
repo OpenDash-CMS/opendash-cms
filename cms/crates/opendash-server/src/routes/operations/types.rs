@@ -13,7 +13,7 @@ pub(super) use serde::Deserialize;
 
 pub(super) use crate::app::AppState;
 
-pub(super) use crate::auth::{require_admin, require_admin_with_csrf};
+pub(super) use crate::auth::{forbid_bearer_token, require_admin, require_admin_with_csrf};
 
 pub(super) use crate::error::{ApiError, ApiResult};
 

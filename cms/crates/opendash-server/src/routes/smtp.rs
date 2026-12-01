@@ -9,7 +9,7 @@ use serde::Deserialize;
 use sqlx::SqlitePool;
 
 use crate::{
-    auth::{require_admin, require_admin_with_csrf},
+    auth::{forbid_bearer_token, require_admin, require_admin_with_csrf},
     error::{ApiError, ApiResult},
     routes::settings::{no_store_headers, parse_if_match},
     secrets::SecretStore,
@@ -67,7 +67,8 @@ pub async fn get_smtp_settings(
     State(db): State<SqlitePool>,
     headers: HeaderMap,
 ) -> ApiResult<Response> {
-    require_admin(&headers, &db).await?;
+    let actor = require_admin(&headers, &db).await?;
+    forbid_bearer_token(&actor)?;
     let settings = smtp_store::get_smtp_settings(&db).await?;
     let ver = settings.version;
     Ok((no_store_headers(Some(ver)), Json(settings.into_public())).into_response())
@@ -80,7 +81,8 @@ pub async fn put_smtp_settings(
     headers: HeaderMap,
     payload: Result<Json<SmtpSettingsPutBody>, JsonRejection>,
 ) -> ApiResult<Response> {
-    require_admin_with_csrf(&headers, &db).await?;
+    let actor = require_admin_with_csrf(&headers, &db).await?;
+    forbid_bearer_token(&actor)?;
     let expected_version = parse_if_match(&headers)?;
     let body = parse_json(payload)?;
 
@@ -184,7 +186,8 @@ pub async fn test_smtp_settings(
     headers: HeaderMap,
     bytes: Bytes,
 ) -> ApiResult<Response> {
-    require_admin_with_csrf(&headers, &db).await?;
+    let actor = require_admin_with_csrf(&headers, &db).await?;
+    forbid_bearer_token(&actor)?;
     let recipient = if bytes.is_empty() {
         None
     } else {
@@ -213,7 +216,8 @@ pub async fn notify_submission(
     Path(id): Path<i64>,
     payload: Result<Json<NotifySubmissionBody>, JsonRejection>,
 ) -> ApiResult<Response> {
-    require_admin_with_csrf(&headers, &db).await?;
+    let actor = require_admin_with_csrf(&headers, &db).await?;
+    forbid_bearer_token(&actor)?;
     let expected_attempt_version = parse_if_match(&headers)?;
     let body = parse_json(payload)?;
 

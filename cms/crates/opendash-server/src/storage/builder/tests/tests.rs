@@ -231,6 +231,9 @@ async fn entry_builder_enforces_body_min_edit_role_and_private_exposure_media_ac
         csrf_token: "c1".into(),
         token_hash: "adm_h".into(),
         auth_method: crate::auth::AuthMethod::CookieSession,
+        token_id: None,
+        token_prefix: None,
+        bearer_scopes: None,
     };
     let editor_ctx = SessionContext {
         user: crate::auth::AuthUser {
@@ -241,6 +244,9 @@ async fn entry_builder_enforces_body_min_edit_role_and_private_exposure_media_ac
         csrf_token: "c2".into(),
         token_hash: "ed_h".into(),
         auth_method: crate::auth::AuthMethod::CookieSession,
+        token_id: None,
+        token_prefix: None,
+        bearer_scopes: None,
     };
 
     assert_eq!(

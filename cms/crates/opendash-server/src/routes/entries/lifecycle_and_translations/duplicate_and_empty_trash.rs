@@ -118,6 +118,7 @@ pub async fn entry_empty_trash(
     Json(input): Json<EmptyTrashInput>,
 ) -> ApiResult<Response> {
     let actor = crate::auth::require_admin_with_csrf(&headers, &db).await?;
+    crate::auth::forbid_bearer_token(&actor)?;
     valid_type_key(&type_key)?;
     if matches!(type_key.as_str(), "pattern" | "section") {
         return Err(ApiError::forbidden("Unsupported content type."));

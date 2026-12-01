@@ -8,6 +8,7 @@ use argon2::{
     password_hash::{PasswordHash, PasswordHasher, PasswordVerifier, SaltString, rand_core::OsRng},
 };
 use axum::http::{HeaderMap, header};
+use opendash_core::api_auth::{ApiScope, has_legacy_admin, scopes_grant};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use sqlx::SqlitePool;
@@ -73,6 +74,9 @@ pub struct SessionContext {
     pub csrf_token: String,
     pub token_hash: String,
     pub auth_method: AuthMethod,
+    pub token_id: Option<String>,
+    pub token_prefix: Option<String>,
+    pub bearer_scopes: Option<Vec<ApiScope>>,
 }
 
 #[derive(Deserialize)]
@@ -235,7 +239,10 @@ fn extract_bearer_pat(headers: &HeaderMap) -> Option<&str> {
     }
 }
 
-pub async fn require_session(headers: &HeaderMap, db: &SqlitePool) -> ApiResult<SessionContext> {
+async fn authenticate_session_or_bearer(
+    headers: &HeaderMap,
+    db: &SqlitePool,
+) -> ApiResult<SessionContext> {
     if headers.contains_key(header::AUTHORIZATION) {
         let token = extract_bearer_pat(headers)
             .ok_or_else(|| ApiError::unauthorized("API token không hợp lệ."))?;
@@ -249,6 +256,9 @@ pub async fn require_session(headers: &HeaderMap, db: &SqlitePool) -> ApiResult<
             csrf_token: String::new(),
             token_hash: loaded.token_hash,
             auth_method: AuthMethod::BearerToken,
+            token_id: Some(loaded.token_id),
+            token_prefix: Some(loaded.token_prefix),
+            bearer_scopes: Some(loaded.scopes),
         });
     }
 
@@ -257,6 +267,74 @@ pub async fn require_session(headers: &HeaderMap, db: &SqlitePool) -> ApiResult<
     let session = load_session(db, &token)
         .await?
         .ok_or_else(|| ApiError::unauthorized("Phiên đăng nhập không hợp lệ hoặc đã hết hạn."))?;
+    Ok(session)
+}
+
+pub async fn require_session(headers: &HeaderMap, db: &SqlitePool) -> ApiResult<SessionContext> {
+    let session = authenticate_session_or_bearer(headers, db).await?;
+    if session.auth_method == AuthMethod::BearerToken
+        && !session
+            .bearer_scopes
+            .as_deref()
+            .is_some_and(has_legacy_admin)
+    {
+        return Err(ApiError::forbidden(
+            "API token theo phạm vi chỉ được dùng trên /api/v1/* và /mcp.",
+        ));
+    }
+    Ok(session)
+}
+
+pub fn forbid_bearer_token(session: &SessionContext) -> ApiResult<()> {
+    if session.auth_method == AuthMethod::BearerToken {
+        return Err(ApiError::forbidden(
+            "Thao tác này không được phép dùng API token; hãy đăng nhập trực tiếp.",
+        ));
+    }
+    Ok(())
+}
+
+#[allow(dead_code)]
+pub fn require_not_safe_mode_for_bearer(
+    session: &SessionContext,
+    recovery: &crate::config::RecoveryState,
+) -> ApiResult<()> {
+    if session.auth_method == AuthMethod::BearerToken && recovery.is_safe_mode() {
+        return Err(ApiError::service_unavailable(
+            "Hệ thống đang ở chế độ Safe Mode; không cho phép ghi qua API token.",
+        ));
+    }
+    Ok(())
+}
+
+#[allow(dead_code)]
+pub async fn require_api_scope(
+    headers: &HeaderMap,
+    db: &SqlitePool,
+    required: ApiScope,
+) -> ApiResult<SessionContext> {
+    let session = authenticate_session_or_bearer(headers, db).await?;
+    if session.auth_method == AuthMethod::BearerToken {
+        let scopes = session.bearer_scopes.as_deref().unwrap_or(&[]);
+        if !scopes_grant(scopes, required) {
+            return Err(ApiError::forbidden(
+                "API token không đủ phạm vi quyền để thực hiện thao tác này.",
+            ));
+        }
+    }
+    Ok(session)
+}
+
+#[allow(dead_code)]
+pub async fn require_api_scope_for_mutation(
+    headers: &HeaderMap,
+    db: &SqlitePool,
+    recovery: &crate::config::RecoveryState,
+    required: ApiScope,
+) -> ApiResult<SessionContext> {
+    let session = require_api_scope(headers, db, required).await?;
+    require_csrf(headers, &session)?;
+    require_not_safe_mode_for_bearer(&session, recovery)?;
     Ok(session)
 }
 

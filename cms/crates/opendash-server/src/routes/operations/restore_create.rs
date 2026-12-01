@@ -6,6 +6,7 @@ pub async fn create_restore(
     Json(req): Json<CreateRestoreRequest>,
 ) -> ApiResult<impl IntoResponse> {
     let admin = require_admin_with_csrf(&headers, &state.db).await?;
+    forbid_bearer_token(&admin)?;
     let source_id = req.source_id()?.to_owned();
     if req.passphrase.is_empty() {
         return Err(ApiError::bad_request("Passphrase không được để trống."));

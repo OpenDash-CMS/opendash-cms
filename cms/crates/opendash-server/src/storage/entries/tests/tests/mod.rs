@@ -72,6 +72,9 @@ async fn s02_admin_context(db: &SqlitePool) -> SessionContext {
         token_hash: "s02-hash".to_owned(),
         csrf_token: "s02-csrf".to_owned(),
         auth_method: auth::AuthMethod::CookieSession,
+        token_id: None,
+        token_prefix: None,
+        bearer_scopes: None,
     }
 }
 

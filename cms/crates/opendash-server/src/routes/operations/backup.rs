@@ -20,6 +20,7 @@ pub async fn create_backup(
     Json(req): Json<CreateBackupRequest>,
 ) -> ApiResult<impl IntoResponse> {
     let admin = require_admin_with_csrf(&headers, &state.db).await?;
+    forbid_bearer_token(&admin)?;
     if req.passphrase != req.confirm_passphrase {
         return Err(ApiError::bad_request(
             "Mật khẩu xác nhận không khớp với mật khẩu backup.",
@@ -161,7 +162,8 @@ pub async fn cancel_operation_job(
     axum::extract::Path(id): axum::extract::Path<String>,
     req: Option<Json<CancelJobRequest>>,
 ) -> ApiResult<impl IntoResponse> {
-    require_admin_with_csrf(&headers, &state.db).await?;
+    let admin = require_admin_with_csrf(&headers, &state.db).await?;
+    forbid_bearer_token(&admin)?;
     if !crate::storage::operations::is_valid_job_id(&id) {
         return Err(ApiError::bad_request("JobId không hợp lệ."));
     }
@@ -211,7 +213,8 @@ pub async fn list_backups(
     headers: HeaderMap,
     axum::extract::Query(query): axum::extract::Query<ListBackupsQuery>,
 ) -> ApiResult<impl IntoResponse> {
-    require_admin(&headers, &state.db).await?;
+    let admin = require_admin(&headers, &state.db).await?;
+    forbid_bearer_token(&admin)?;
     let limit = query.limit.unwrap_or(20);
     if !(1..=100).contains(&limit) {
         return Err(ApiError::bad_request("Tham số limit phải từ 1 đến 100."));
@@ -284,7 +287,8 @@ pub async fn delete_backup_artifact(
     headers: HeaderMap,
     axum::extract::Path(id): axum::extract::Path<String>,
 ) -> ApiResult<impl IntoResponse> {
-    require_admin_with_csrf(&headers, &state.db).await?;
+    let admin = require_admin_with_csrf(&headers, &state.db).await?;
+    forbid_bearer_token(&admin)?;
     if !crate::storage::operations::is_valid_job_id(&id) {
         return Err(ApiError::bad_request("Backup ID không hợp lệ."));
     }

@@ -1,4 +1,5 @@
 pub mod admin_extensions;
+pub mod api_auth;
 pub mod backup;
 pub mod backup_manifest_v2;
 pub mod block_schema;

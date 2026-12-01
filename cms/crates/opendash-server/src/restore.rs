@@ -311,6 +311,7 @@ pub async fn restore_to_new_root(
     let stage_db_path = stage_root.join("database").join("opendash.sqlite");
     let final_schema_version =
         crate::storage::restore::validate_and_rebase_copy(&stage_db_path).await?;
+    crate::api_audit::clear_audit_logs(&staged_paths.runtime_dir());
     crate::storage_migration::convert_restored_root(&staged_paths).await?;
     crate::storage::restore::verify_restored_db_references(&stage_db_path, &stage_root).await?;
 

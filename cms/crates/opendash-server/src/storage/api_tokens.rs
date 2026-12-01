@@ -1,3 +1,4 @@
+use opendash_core::api_auth::{ApiScope, parse_scopes_json};
 use serde::Serialize;
 use sqlx::SqlitePool;
 
@@ -25,8 +26,10 @@ pub struct AdminApiTokenSummary {
 #[derive(Debug, Clone)]
 pub struct LoadedBearerToken {
     pub token_id: String,
+    pub token_prefix: String,
     pub user: AuthUser,
     pub token_hash: String,
+    pub scopes: Vec<ApiScope>,
 }
 
 #[derive(sqlx::FromRow)]
@@ -96,13 +99,14 @@ pub async fn create_api_token(
     name: &str,
     token_prefix: &str,
     token_hash: &str,
+    scopes_json: &str,
     expires_days: Option<i64>,
 ) -> ApiResult<AdminApiTokenSummary> {
     let expires_expr = expires_days.map(|d| format!("+{d} days"));
     sqlx::query(
-        "INSERT INTO admin_api_tokens (id, user_id, name, token_prefix, token_hash, expires_at)
+        "INSERT INTO admin_api_tokens (id, user_id, name, token_prefix, token_hash, scopes_json, expires_at)
          VALUES (
-             ?, ?, ?, ?, ?,
+             ?, ?, ?, ?, ?, ?,
              CASE WHEN ? IS NOT NULL THEN strftime('%Y-%m-%dT%H:%M:%fZ', 'now', ?) ELSE NULL END
          )",
     )
@@ -111,6 +115,7 @@ pub async fn create_api_token(
     .bind(name)
     .bind(token_prefix)
     .bind(token_hash)
+    .bind(scopes_json)
     .bind(expires_expr.as_deref())
     .bind(expires_expr.as_deref())
     .execute(db)
@@ -145,8 +150,8 @@ pub async fn load_active_bearer_token(
     db: &SqlitePool,
     token_hash: &str,
 ) -> Result<Option<LoadedBearerToken>, sqlx::Error> {
-    let row = sqlx::query_as::<_, (String, i64, String, String)>(
-        "SELECT t.id, u.id, u.username, u.role
+    let row = sqlx::query_as::<_, (String, String, String, i64, String, String)>(
+        "SELECT t.id, t.token_prefix, t.scopes_json, u.id, u.username, u.role
          FROM admin_api_tokens t
          JOIN users u ON u.id = t.user_id
          WHERE t.token_hash = ?
@@ -158,17 +163,21 @@ pub async fn load_active_bearer_token(
     .fetch_optional(db)
     .await?;
 
-    Ok(row.and_then(|(token_id, user_id, username, role_str)| {
-        Role::from_str(&role_str).map(|role| LoadedBearerToken {
-            token_id,
-            user: AuthUser {
-                id: user_id,
-                username,
-                role,
-            },
-            token_hash: token_hash.to_string(),
-        })
-    }))
+    Ok(row.and_then(
+        |(token_id, token_prefix, scopes_json, user_id, username, role_str)| {
+            Role::from_str(&role_str).map(|role| LoadedBearerToken {
+                token_id,
+                token_prefix,
+                user: AuthUser {
+                    id: user_id,
+                    username,
+                    role,
+                },
+                token_hash: token_hash.to_string(),
+                scopes: parse_scopes_json(&scopes_json),
+            })
+        },
+    ))
 }
 
 pub async fn touch_api_token_last_used(db: &SqlitePool, token_id: &str) {

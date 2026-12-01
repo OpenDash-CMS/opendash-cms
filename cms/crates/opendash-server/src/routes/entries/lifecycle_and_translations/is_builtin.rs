@@ -406,6 +406,7 @@ pub async fn entry_purge(
     Query(query): Query<PurgeEntryQuery>,
 ) -> ApiResult<Response> {
     let actor = crate::auth::require_admin_with_csrf(&headers, &db).await?;
+    crate::auth::forbid_bearer_token(&actor)?;
     let version = expected_version(&headers)?;
     valid_type_key(&type_key)?;
     let explicit_confirm = headers

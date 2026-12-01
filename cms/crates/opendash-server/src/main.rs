@@ -1,3 +1,4 @@
+mod api_audit;
 mod app;
 mod app_origin;
 mod app_setup;
