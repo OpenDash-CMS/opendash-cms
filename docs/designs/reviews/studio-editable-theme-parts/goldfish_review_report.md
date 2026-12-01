@@ -5,6 +5,10 @@
 **Target:** [Editable Starter Parts and Full Documents](../../studio-editable-theme-parts-and-full-documents.md)
 **Baseline:** `54469b669` plus the Draft document in `feat/studio-editable-theme-parts`.
 
+## Historical review of the initial proposal
+
+The initial fragment-compatible, Header/Footer-only proposal below was superseded by the Owner's full-only/editable-main direction. Its review does not approve the revised architecture.
+
 ## Scope and independence
 
 Round 1 reviewed the full 221-line draft. Two fresh-context reviewers read their bundled EGM personas/standards and selected source/contracts; neither received the parent conversation. The design critic read the feature-spec standard, PRD, Core Foundation and document/part composition source. The codebase reviewer read the readiness standard, PRD, Core Foundation, Unified Field Schema, M8 writer rules, codec/Studio/starter/renderer source. Both reported completed reviews and performed no edits, builds or tests.
@@ -48,3 +52,18 @@ Round 2 re-read the revised 233-line target, restricted to the reviewers' prior 
 ## Outcome and Limits
 
 All four reported Major findings were repaired. No Blocker was reported. No findings were contested or escalated. Owner design approval remains required by AGENTS.md step 4 before implementation. Feature behavior, visual parity, concurrency and compatibility still require the implementation verification plan.
+
+
+## Revised full-only / editable-main proposal — 2026-12-01
+
+Owner removed fragment compatibility and added Studio-editable main regions to Single, Index, Archive and other template roots. The revised spec is Draft, not implementation approval.
+
+Fresh-context design critic read the full revised 278-line target, persona, feature-spec standard, PRD and Core Foundation, and inspected resolver/composer sources. No edits, builds or tests were performed.
+
+**Round 1 Major:** Existing candidate chains allow Index to fallback for entries, search and 404. A listing-only Index AST cannot satisfy entry-slot/search/status requirements. Evidence: storage/overrides/candidates/publictemplatecontext.rs:67-142; target sections 2/5 and regression matrix.
+
+**Resolution:** PROPOSE FIX, applied. Select compatible root families before applying matching region overrides; Index is listing-only. Missing compatible roots use an embedded full family-specific document under a reserved identity. No unrelated override is applied. Missing-theme-root Studio is read-only with a diagnostic, preventing ignored writes. Include candidate owner and missing-root regressions.
+
+**Focused Round 2:** Reviewer re-read updated target lines 101, 226 and 264 and confirmed the Major resolved. No remaining Major in that scope. This is one full revision review and one focused repair review, not a second complete audit.
+
+The review also examined root/main separation, template-layout envelope preservation and media-reference retention, and read/preview/save/reset fences; no other Blocker/Major reported. Runtime, UI fidelity and test execution remain implementation work.
