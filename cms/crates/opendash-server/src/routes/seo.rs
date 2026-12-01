@@ -347,7 +347,7 @@ pub async fn public_fallback(
                 return Ok(permanent_public_redirect(resolved.canonical_path, raw));
             }
             if is_home {
-                crate::routes::public::render_home_for_locale(
+                Box::pin(crate::routes::public::render_home_for_locale(
                     &db,
                     themes_root,
                     &locale,
@@ -356,7 +356,7 @@ pub async fn public_fallback(
                     Some(&services),
                     search_limiter.as_ref().map(|Extension(l)| l),
                     &peer_key,
-                )
+                ))
                 .await
             } else {
                 render_single_entry_response_with_query(
@@ -479,7 +479,7 @@ pub async fn public_fallback(
                 validate_single_query(raw).map_err(ApiError::bad_request)?;
                 return Ok(permanent_public_redirect(resolved.canonical_path, raw));
             }
-            crate::routes::public::render_home_for_locale(
+            Box::pin(crate::routes::public::render_home_for_locale(
                 &db,
                 themes_root,
                 &locale,
@@ -488,7 +488,7 @@ pub async fn public_fallback(
                 Some(&services),
                 search_limiter.as_ref().map(|Extension(l)| l),
                 &peer_key,
-            )
+            ))
             .await
         }
     }

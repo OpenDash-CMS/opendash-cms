@@ -506,9 +506,9 @@ async fn template_overrides_preview_cas_route_context_and_restart() {
         .remove("effective_source");
     let mut persisted_h1 = h1_json.clone();
     persisted_h1.as_object_mut().unwrap().remove("source_token");
+    persisted_h1.as_object_mut().unwrap().remove("own_source_token");
     assert_eq!(saved_row, persisted_h1);
 
-    // 8. Typed Single(post) renders per published entry via core/entry-content.
     let mut single_doc = doc_with_heading("sng-title", "Single Shell Header");
     single_doc["blocks"][0]["children"][0]["children"][0]["children"]
         .as_array_mut()

@@ -1,4 +1,4 @@
-//! S04: Theme v3 L10n dictionaries, C-SEC hardening, CoreL10n fallbacks, and opendash-starter-1.1.0.
+//! S04: Theme v3 L10n dictionaries, C-SEC hardening, CoreL10n fallbacks, and opendash-starter-1.2.0.
 use crate::current_packages as current;
 use std::{
     fs,
@@ -148,13 +148,13 @@ async fn upload_theme(
 }
 
 #[tokio::test]
-async fn s04_theme_l10n_csec_hardening_per_key_merge_and_starter_v110() {
+async fn s04_theme_l10n_csec_hardening_per_key_merge_and_starter_v120() {
     let root = SiteRoot::new("l10n");
     let srv = spawn(&root.0).await;
     let client = Client::new();
     let (cookie, csrf) = setup_and_login(&client, &srv.origin).await;
 
-    // 1. Current Starter revision (with v1.1.0 L10n overlay) is active on fresh install; single-locale hides switcher & legacy fallback menus.
+    // 1. Current Starter revision (with v1.2.0 L10n overlay) is active on fresh install; single-locale hides switcher & legacy fallback menus.
     let themes: Value = client
         .get(format!("{}/api/admin/themes", srv.origin))
         .header(header::COOKIE, &cookie)
@@ -165,7 +165,7 @@ async fn s04_theme_l10n_csec_hardening_per_key_merge_and_starter_v110() {
         .await
         .map(current::normalize)
         .unwrap();
-    assert_eq!(themes["revisions"][0]["version"], "1.1.0");
+    assert_eq!(themes["revisions"][0]["version"], "1.2.0");
 
     let home_single = client.get(format!("{}/", srv.origin)).send().await.unwrap();
     assert_eq!(home_single.status(), StatusCode::OK);
@@ -278,7 +278,7 @@ async fn s04_theme_l10n_csec_hardening_per_key_merge_and_starter_v110() {
     .await;
     assert_eq!(r_l10n_url.status(), StatusCode::BAD_REQUEST);
 
-    // 3. Enable secondary locale `en` and test Starter 1.1.0 + CoreL10n + language-switcher.
+    // 3. Enable secondary locale `en` and test Starter 1.2.0 + CoreL10n + language-switcher.
     let locales_get = client
         .get(format!("{}/api/admin/locales", srv.origin))
         .header(header::COOKIE, &cookie)
@@ -327,7 +327,7 @@ async fn s04_theme_l10n_csec_hardening_per_key_merge_and_starter_v110() {
     assert!(en_home_html.contains("<html lang=\"en\" dir=\"ltr\">"));
     assert!(en_home_html.contains("No content yet."));
 
-    // /en/no-such-page 404 uses Starter 1.1.0 English dictionary & language-switcher
+    // /en/no-such-page 404 uses Starter 1.2.0 English dictionary & language-switcher
     let en_404 = client
         .get(format!("{}/en/no-such-page", srv.origin))
         .send()
