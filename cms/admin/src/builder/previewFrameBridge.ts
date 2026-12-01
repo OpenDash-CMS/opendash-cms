@@ -184,7 +184,7 @@ export const BRIDGE_SCRIPT = [
   '},{passive:true});',
   'window.addEventListener("message",function(e){',
   'if(e.source!==window.parent||!e.data||typeof e.data!=="object"||e.data.nonce!==nonce)return;',
-  "if(e.data.type===\"od-studio-browse\"){browseLinks=!!e.data.enabled;positionGears();return;}",
+  "if(e.data.type===\"od-studio-browse\"){browseLinks=!!e.data.enabled;if(browseLinks){document.documentElement.setAttribute(\"data-od-browse\",\"1\");}else{document.documentElement.removeAttribute(\"data-od-browse\");}positionGears();return;}",
   "if(e.data.type===\"od-studio-swap\"&&typeof e.data.html===\"string\"){",
   "var parsed=new DOMParser().parseFromString(e.data.html,\"text/html\");",
   "var unsafe=parsed.querySelectorAll(\"script,iframe,object,embed,base,meta[http-equiv],.od-canvas-gear\");",
@@ -207,4 +207,4 @@ export const BRIDGE_SCRIPT = [
   '})();',
 ].join('\n');
 
-export const BRIDGE_SCRIPT_SHA256 = 'tMF7tbvlazZZ6/76sSmuD5zcoT0AjZ9u9E91Hrb42Bg=';
+export const BRIDGE_SCRIPT_SHA256 = 'wJtCsXVHbc8oPplH4bcvJa7RcpAq2FCpbvtoAnsGt8Y=';
