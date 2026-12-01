@@ -113,7 +113,7 @@ pub fn validate_safe_href_url(raw: &str) -> Result<(), &'static str> {
         return Err("URL href chứa ký tự điều khiển bị cấm.");
     }
     let trimmed = raw.trim();
-    if trimmed.starts_with("/themes/") {
+    if trimmed.starts_with("/themes/") || trimmed.starts_with("/uploads/") {
         return validate_safe_url(raw);
     }
     if validate_safe_url(raw).is_ok() || opendash_core::field_schema::valid_safe_url(trimmed) {

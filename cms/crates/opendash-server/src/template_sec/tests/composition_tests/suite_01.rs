@@ -338,6 +338,7 @@ fn declarative_block_icon_renders_once_and_rejects_attribute_spoofing() {
 fn theme_url_option_validation_covers_scalar_boundaries_and_entity_bypasses() {
     for allowed in [
         "/lien-he?from=header#form",
+        "/uploads/2026/12/cover-a7f3c921-thumbnail.png",
         "https://example.test/path?q=1&x=2",
         "#form",
         "mailto:hello@example.test",
@@ -352,6 +353,7 @@ fn theme_url_option_validation_covers_scalar_boundaries_and_entity_bypasses() {
         " /a",
         "/a ",
         "/a b",
+        "/uploads/2026/99/cover-a7f3c921-thumbnail.png",
         "/a\n",
         "//evil.test",
         "/a\\b",
