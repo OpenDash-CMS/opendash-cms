@@ -10654,6 +10654,10 @@ msgstr "Không khai báo quyền SQLite hoặc HTTP."
 msgid "No SQLite or HTTP permissions required."
 msgstr "Không yêu cầu quyền SQLite hoặc HTTP."
 
+#: admin/src/features/plugins/pluginPermissions.ts:23
+msgid "Public asset: {{value1}}"
+msgstr "Tệp công khai: {{value1}}"
+
 #: admin:feature.library.templatelibrarypage.no_synced_patterns
 msgid "No synced patterns."
 msgstr "Chưa có Pattern đồng bộ."

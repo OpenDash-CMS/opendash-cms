@@ -353,6 +353,12 @@ pub async fn extend_plugin_view(
         .await?
         .filter(|p| p.availability != "removed");
     let metadata = if let Some(p) = current {
+        if let Ok((_, assets)) =
+            opendash_core::plugin::PluginManifest::from_json_with_package_assets(&p.manifest_json)
+            && !assets.is_empty()
+        {
+            value["public_assets"] = serde_json::to_value(assets)?;
+        }
         serde_json::to_value(view(p, root))?
     } else {
         let folder = crate::storage::plugin::scan_folder_plugins(root)
@@ -363,7 +369,12 @@ pub async fn extend_plugin_view(
                     .map_or(p.slug == summary.id, |m| m.id == summary.id)
             });
         let (slug, ready) = folder
-            .map(|f| (Some(f.slug), f.manifest.is_some()))
+            .map(|f| {
+                if !f.public_assets.is_empty() {
+                    value["public_assets"] = serde_json::json!(f.public_assets);
+                }
+                (Some(f.slug), f.manifest.is_some())
+            })
             .unwrap_or((None, false));
         serde_json::json!({"package_id":summary.id,"id_key":opendash_core::package_storage::id_key(&summary.id),"kind":"plugin","folder_slug":slug,"version":summary.version,"source_origin":"folder","availability":if ready {"ready"}else{"invalid"},"error_code":if ready {None}else{Some("manifest_invalid")},"install_generation":0,"content_digest":null,"registered":false,"cleanup_pending":false,"hrefs":if ready {serde_json::json!({"enable":format!("/api/admin/plugins/{}/enable",summary.id)})}else{serde_json::json!({})}})
     };

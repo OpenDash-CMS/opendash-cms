@@ -53,11 +53,13 @@ pub async fn find_by_folder_slug(
     kind: &str,
     slug: &str,
 ) -> ApiResult<Option<InstalledPackage>> {
-    Ok(sqlx::query_as("SELECT * FROM installed_packages WHERE kind=? AND folder_slug=?")
-        .bind(kind)
-        .bind(slug)
-        .fetch_optional(db)
-        .await?)
+    Ok(
+        sqlx::query_as("SELECT * FROM installed_packages WHERE kind=? AND folder_slug=?")
+            .bind(kind)
+            .bind(slug)
+            .fetch_optional(db)
+            .await?,
+    )
 }
 
 pub async fn list(db: &SqlitePool, kind: &str) -> ApiResult<Vec<InstalledPackage>> {
@@ -90,6 +92,23 @@ pub async fn save_in_tx(
     let current = previous.as_ref().map_or(0, |p| p.install_generation);
     if expected.unwrap_or(0) != current {
         return Err(ApiError::precondition_failed("Package generation changed"));
+    }
+    if draft.kind == "plugin"
+        && let Some(installed) = previous.as_ref().filter(|p| p.availability != "removed")
+    {
+        use opendash_core::plugin::PluginManifest;
+        let (_, after) = PluginManifest::from_json_with_package_assets(&draft.manifest_json)
+            .map_err(ApiError::bad_request)?;
+        if !after.is_empty() {
+            let (_, before) =
+                PluginManifest::from_json_with_package_assets(&installed.manifest_json)
+                    .map_err(ApiError::bad_request)?;
+            if after.iter().any(|path| !before.contains(path)) {
+                return Err(ApiError::conflict(
+                    "Plugin public assets expanded; uninstall and explicitly reinstall the reviewed package",
+                ));
+            }
+        }
     }
     let next = current
         .checked_add(1)

@@ -38,6 +38,24 @@ pub struct PluginCheckSummary {
     pub actions: Vec<String>,
     pub blocks: Vec<String>,
     pub settings_count: usize,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub public_assets: Vec<String>,
+}
+
+pub(crate) fn is_schema_four_manifest(json: &str) -> bool {
+    serde_json::from_str::<serde_json::Value>(json)
+        .ok()
+        .and_then(|manifest| manifest["manifest_schema"].as_u64())
+        == Some(4)
+}
+
+pub(crate) fn public_asset_max_bytes(name: &str) -> Option<usize> {
+    let mime = opendash_core::plugin::public_asset_mime(name)?;
+    Some(if mime.starts_with("text/") {
+        crate::package::V2_MAX_THEME_ASSET_TEXT_BYTES
+    } else {
+        crate::package::V2_MAX_RASTER_BYTES
+    })
 }
 
 pub(crate) fn plugin_entry_max_bytes(name: &str) -> Option<usize> {
@@ -54,7 +72,7 @@ pub(crate) fn plugin_entry_max_bytes(name: &str) -> Option<usize> {
     {
         Some(256 * 1024)
     } else {
-        None
+        public_asset_max_bytes(name)
     }
 }
 
@@ -149,6 +167,29 @@ pub fn validate_wasm_module_bytes(engine: &Engine, wasm_bytes: &[u8]) -> Result<
     Ok(())
 }
 
+fn consistent_package_paths<'a>(paths: impl IntoIterator<Item = &'a str>) -> bool {
+    let mut entries = BTreeMap::new();
+    for path in paths {
+        for prefix in path
+            .match_indices('/')
+            .map(|(end, _)| &path[..end])
+            .chain(std::iter::once(path))
+        {
+            let entry = (prefix, prefix == path);
+            match entries.entry(prefix.to_ascii_lowercase()) {
+                std::collections::btree_map::Entry::Vacant(slot) => {
+                    slot.insert(entry);
+                }
+                std::collections::btree_map::Entry::Occupied(slot) if *slot.get() != entry => {
+                    return false;
+                }
+                _ => {}
+            }
+        }
+    }
+    true
+}
+
 #[derive(Debug)]
 pub struct PluginPackage {
     pub manifest: PluginManifest,
@@ -156,6 +197,8 @@ pub struct PluginPackage {
     pub wasm_bytes: Vec<u8>,
     pub blocks: Vec<(BlockSchema, String)>,
     pub l10n_files: BTreeMap<String, Vec<u8>>,
+    pub public_assets: Vec<String>,
+    pub(crate) accepted_files: Option<BTreeMap<String, Vec<u8>>>,
 }
 
 impl PluginPackage {
@@ -170,12 +213,9 @@ impl PluginPackage {
             return Err("ZIP chứa quá nhiều entry (tối đa 256).");
         }
 
-        let mut manifest_content: Option<String> = None;
-        let mut wasm_content: Option<Vec<u8>> = None;
-        let mut js_content: Option<Vec<u8>> = None;
         let mut total_actual_uncompressed: usize = 0;
         let mut seen_lower = HashSet::new();
-        let mut block_files = BTreeMap::new();
+        let mut files = BTreeMap::new();
         let mut regular_files = 0usize;
 
         for i in 0..archive.len() {
@@ -213,7 +253,13 @@ impl PluginPackage {
             // Only contract-supported files allowed
             let max_file_limit = plugin_entry_max_bytes(&name)
                 .ok_or("ZIP chứa file không được hỗ trợ trong hợp đồng ABI v1.")?;
-            let is_block_file = name.starts_with("blocks/");
+            if name.starts_with("assets/")
+                && file
+                    .unix_mode()
+                    .is_some_and(|mode| !matches!(mode & 0o170000, 0 | 0o100000))
+            {
+                return Err("Tài nguyên plugin phải là tệp thường.");
+            }
 
             let remaining_total =
                 MAX_UNCOMPRESSED_TOTAL_BYTES.saturating_sub(total_actual_uncompressed);
@@ -245,33 +291,15 @@ impl PluginPackage {
                 return Err("Tổng dung lượng giải nén thực tế vượt quá giới hạn 10 MB.");
             }
 
-            match name.as_str() {
-                "manifest.json" => {
-                    let text = String::from_utf8(buffer)
-                        .map_err(|_| "manifest.json không phải UTF-8 hợp lệ.")?;
-                    manifest_content = Some(text);
-                }
-                "plugin.wasm" => {
-                    wasm_content = Some(buffer);
-                }
-                "plugin.js" => {
-                    js_content = Some(buffer);
-                }
-                _ if is_block_file || name.starts_with("languages/") => {
-                    block_files.insert(name, buffer);
-                }
-                _ => {
-                    // Allowed optional files like README.md
-                }
-            }
+            files.insert(name, buffer);
         }
 
-        let manifest_text = manifest_content.ok_or("ZIP thiếu file manifest.json.")?;
-        Self::finish_from_raw_parts(manifest_text, wasm_content, js_content, block_files, engine)
+        Self::finish_from_file_map(files, engine)
     }
 
     pub fn from_dir(root: &Path, engine: &Engine) -> Result<Self, String> {
-        let meta = std::fs::metadata(root).map_err(|e| {
+        crate::secrets::ensure_no_reparse_or_symlink(root).map_err(|e| e.1.into_owned())?;
+        let meta = std::fs::symlink_metadata(root).map_err(|e| {
             format!(
                 "Không thể truy cập thư mục plugin '{}': {e}",
                 root.display()
@@ -284,32 +312,16 @@ impl PluginPackage {
             ));
         }
 
-        let mut manifest_content: Option<String> = None;
-        let mut wasm_content: Option<Vec<u8>> = None;
-        let mut js_content: Option<Vec<u8>> = None;
-        let mut block_files = BTreeMap::new();
-        let mut regular_files = 0usize;
-        let mut total_actual_uncompressed = 0usize;
-        let mut seen_lower = HashSet::new();
-
+        let mut files = BTreeMap::new();
         super::package_stored::walk_plugin_dir(
             root,
             "",
             0,
-            &mut regular_files,
-            &mut total_actual_uncompressed,
-            &mut seen_lower,
-            &mut manifest_content,
-            &mut wasm_content,
-            &mut js_content,
-            &mut block_files,
+            &mut 0,
+            &mut HashSet::new(),
+            &mut files,
         )?;
-
-        let manifest_text = manifest_content
-            .ok_or_else(|| "Thư mục plugin thiếu file manifest.json.".to_owned())?;
-
-        Self::finish_from_raw_parts(manifest_text, wasm_content, js_content, block_files, engine)
-            .map_err(str::to_owned)
+        Self::finish_from_file_map(files, engine).map_err(str::to_owned)
     }
 
     pub fn from_path(path: &Path, engine: &Engine) -> Result<Self, String> {
@@ -340,16 +352,51 @@ impl PluginPackage {
         }
     }
 
-    pub(super) fn finish_from_raw_parts(
-        manifest_text: String,
-        wasm_content: Option<Vec<u8>>,
-        js_content: Option<Vec<u8>>,
-        extra_files: BTreeMap<String, Vec<u8>>,
+    pub(super) fn finish_from_file_map(
+        files: BTreeMap<String, Vec<u8>>,
         engine: &Engine,
     ) -> Result<Self, &'static str> {
+        let manifest_text = std::str::from_utf8(
+            files
+                .get("manifest.json")
+                .ok_or("Gói plugin thiếu manifest.json.")?,
+        )
+        .map_err(|_| "manifest.json không phải UTF-8 hợp lệ.")?
+        .to_owned();
+        let extra_files = files
+            .iter()
+            .filter(|(path, _)| {
+                !matches!(
+                    path.as_str(),
+                    "manifest.json" | "README.md" | "plugin.wasm" | "plugin.js"
+                ) && !path.starts_with("assets/")
+            })
+            .map(|(path, bytes)| (path.clone(), bytes.clone()))
+            .collect();
         let (manifest_text, extra_files) =
             super::package_stored::expand_local_metadata(manifest_text, extra_files)?;
-        let manifest = PluginManifest::from_json_str(&manifest_text)?;
+        let (manifest, public_assets) =
+            PluginManifest::from_json_with_package_assets(&manifest_text)?;
+        if manifest.manifest_schema == 4 {
+            if files.iter().any(|(path, bytes)| {
+                matches!(path.as_str(), "blocks.json" | "admin-extensions.json")
+                    || opendash_core::backup::validate_safe_relative_key(path).is_err()
+                    || bytes.len() > crate::package::V2_MAX_RASTER_BYTES
+            }) {
+                return Err("Gói plugin schema 4 chứa tệp không hợp lệ.");
+            }
+            if !consistent_package_paths(files.keys().map(String::as_str)) {
+                return Err("Gói plugin schema 4 chứa đường dẫn xung đột.");
+            }
+            if public_assets.iter().any(|path| !files.contains_key(path)) {
+                return Err("Gói plugin thiếu tệp được khai báo trong public_assets.");
+            }
+        } else if files.keys().any(|path| path.starts_with("assets/")) {
+            return Err("Tài nguyên plugin yêu cầu manifest_schema 4.");
+        }
+        let wasm_content = files.get("plugin.wasm").cloned();
+        let js_content = files.get("plugin.js").cloned();
+        let accepted_files = (manifest.manifest_schema == 4).then_some(files);
         if wasm_content.is_some() && js_content.is_some() {
             return Err("Gói plugin không được chứa đồng thời cả plugin.wasm và plugin.js.");
         }
@@ -410,6 +457,8 @@ impl PluginPackage {
             wasm_bytes,
             blocks,
             l10n_files,
+            public_assets,
+            accepted_files,
         })
     }
 }
@@ -461,6 +510,7 @@ pub fn check_plugin_path(path: &Path) -> Result<PluginCheckSummary, String> {
         filters,
         actions,
         blocks,
+        public_assets: pkg.public_assets,
         settings_count: pkg
             .manifest
             .settings_schema

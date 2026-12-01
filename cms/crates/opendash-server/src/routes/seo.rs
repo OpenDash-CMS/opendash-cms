@@ -113,6 +113,7 @@ pub async fn public_fallback(
     State(hooks): State<Arc<HookDispatcher>>,
     State(render_cache): State<Arc<ExtensionRenderCache>>,
     State(csp_policy): State<crate::routes::public::PublicCspPolicy>,
+    State(state): State<crate::state::AppState>,
     themes_root: Option<Extension<ThemeStoreRoot>>,
     telemetry: Option<Extension<Arc<RedirectTelemetryBuffer>>>,
     search_limiter: Option<Extension<crate::routes::search::SearchRateLimiter>>,
@@ -265,6 +266,18 @@ pub async fn public_fallback(
     }
 
     let Some(resolved) = resolved else {
+        if let Some(response) = crate::routes::plugin::public_assets::serve(
+            &db,
+            &state.coordinator.paths().plugins_dir(),
+            &state.plugin_manager,
+            path,
+            &method,
+            &headers,
+        )
+        .await?
+        {
+            return Ok(response);
+        }
         let inferred_locale =
             crate::storage::settings::enabled_secondary_locale_for_segment(&db, first_seg).await?;
         let response = missing_public_page(

@@ -10,6 +10,8 @@
 - **Migration reservation:** `0069_direct_package_and_calendar_media.sql`; reserved by this document and its SITEMAP entry. Do not create SQL while drafting. Recheck other feature reservations before implementation; do not renumber an already applied migration.
 - **Feature branch:** `feat/direct-site-storage`; one implementation PR after all slices.
 
+The subsequent [readable public URL design](readable-public-asset-urls.md) defines the canonical URLs for new public output. This document remains the storage and migration contract.
+
 ## Overview
 
 Store each installed theme/plugin in one readable folder. Store uploaded images and their derivatives together under `uploads/YYYY/MM/`, with readable names and a collision-resistant suffix. SQLite owns activation state, package identity, media identity and physical path mappings. Normal operation no longer creates package revision directories or two-character media shards.

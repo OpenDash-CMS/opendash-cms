@@ -290,3 +290,103 @@ fn check_plugin_path_validates_dir_zip_and_security_boundaries() {
 
     let _ = std::fs::remove_dir_all(&tmp_root);
 }
+
+#[test]
+fn schema_four_assets_use_the_same_exact_map_for_zip_and_folder() {
+    let engine = wasmi::Engine::default();
+    let unique = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap()
+        .as_nanos();
+    let dir = std::env::temp_dir().join(format!(
+        "opendash-plugin-public-assets-{}-{unique}",
+        std::process::id()
+    ));
+    let root = dir.as_path();
+    std::fs::create_dir_all(root.join("assets")).unwrap();
+    let wasm = wat::parse_str(
+        "(module (memory (export \"memory\") 1) (func (export \"opendash_run\") (result i32) (i32.const 0)))",
+    )
+    .unwrap();
+    let mut manifest = serde_json::json!({
+        "id": "asset-plugin",
+        "version": "1.0.0",
+        "api_version": 1,
+        "manifest_schema": 4,
+        "min_host_version": opendash_core::plugin::CURRENT_HOST_VERSION,
+        "name": "Asset Plugin",
+        "public_assets": ["assets/widget.mjs"]
+    });
+    let files = [
+        ("plugin.wasm", wasm.as_slice()),
+        ("assets/widget.mjs", b"export const value = 1;".as_slice()),
+        (
+            "assets/internal.css",
+            b"body { color: inherit; }".as_slice(),
+        ),
+    ];
+    let zip_with = |manifest: &serde_json::Value, extra: &[(&str, &[u8])]| {
+        let mut zip = ZipWriter::new(std::io::Cursor::new(Vec::new()));
+        let opts = SimpleFileOptions::default().compression_method(CompressionMethod::Stored);
+        zip.start_file("manifest.json", opts).unwrap();
+        zip.write_all(manifest.to_string().as_bytes()).unwrap();
+        for (name, bytes) in files.iter().chain(extra) {
+            zip.start_file(*name, opts).unwrap();
+            zip.write_all(bytes).unwrap();
+        }
+        zip.finish().unwrap().into_inner()
+    };
+    let zip = |manifest: &serde_json::Value| zip_with(manifest, &[]);
+    for (name, bytes) in &files {
+        std::fs::write(root.join(name), bytes).unwrap();
+    }
+    std::fs::write(root.join("manifest.json"), manifest.to_string()).unwrap();
+
+    let zipped = PluginPackage::from_zip(&zip(&manifest), &engine).unwrap();
+    let folder = PluginPackage::from_dir(root, &engine).unwrap();
+    let zipped_files = crate::storage::package_installations::plugin_files(&zipped).unwrap();
+    let folder_files = crate::storage::package_installations::plugin_files(&folder).unwrap();
+    assert_eq!(zipped_files, folder_files);
+    assert_eq!(zipped_files["assets/widget.mjs"], files[1].1);
+    assert_eq!(zipped_files["assets/internal.css"], files[2].1);
+    assert_eq!(
+        check_plugin_path(root).unwrap().public_assets,
+        ["assets/widget.mjs"]
+    );
+
+    for extra in [
+        [
+            ("assets/Foo/a.css", b"a{}".as_slice()),
+            ("assets/foo/b.css", b"b{}".as_slice()),
+        ],
+        [
+            ("assets/path.css", b"a{}".as_slice()),
+            ("assets/path.css/b.css", b"b{}".as_slice()),
+        ],
+    ] {
+        assert!(PluginPackage::from_zip(&zip_with(&manifest, &extra), &engine).is_err());
+    }
+
+    for declaration in [
+        serde_json::json!(["assets/widget.mjs", "assets/widget.mjs"]),
+        serde_json::json!(["assets/Widget.mjs"]),
+        serde_json::json!(["assets/absent.css"]),
+        serde_json::json!(["assets/image.svg"]),
+        serde_json::json!(["assets/"]),
+        serde_json::json!(["plugin.wasm"]),
+        serde_json::json!(null),
+    ] {
+        manifest["public_assets"] = declaration;
+        std::fs::write(root.join("manifest.json"), manifest.to_string()).unwrap();
+        assert!(PluginPackage::from_zip(&zip(&manifest), &engine).is_err());
+        assert!(PluginPackage::from_dir(root, &engine).is_err());
+    }
+
+    manifest["public_assets"] = serde_json::json!(["assets/widget.mjs"]);
+    manifest["manifest_schema"] = serde_json::json!(3);
+    assert!(PluginPackage::from_zip(&zip(&manifest), &engine).is_err());
+    manifest["manifest_schema"] = serde_json::json!(4);
+    manifest.as_object_mut().unwrap().remove("min_host_version");
+    assert!(PluginPackage::from_zip(&zip(&manifest), &engine).is_err());
+    std::fs::remove_dir_all(root).unwrap();
+}

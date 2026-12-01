@@ -60,7 +60,7 @@ pub(crate) fn expand_local_metadata(
 
 impl PluginPackage {
     pub(crate) fn from_stored_files(
-        mut files: BTreeMap<String, Vec<u8>>,
+        files: BTreeMap<String, Vec<u8>>,
         engine: &wasmi::Engine,
     ) -> Result<Self, &'static str> {
         if files.len() > MAX_PLUGIN_FILES
@@ -78,16 +78,7 @@ impl PluginPackage {
                 return Err("Installed plugin file exceeds bound");
             }
         }
-        let manifest = String::from_utf8(
-            files
-                .remove("manifest.json")
-                .ok_or("Installed plugin manifest missing")?,
-        )
-        .map_err(|_| "Invalid installed manifest")?;
-        let wasm = files.remove("plugin.wasm");
-        let js = files.remove("plugin.js");
-        files.remove("README.md");
-        Self::finish_from_raw_parts(manifest, wasm, js, files, engine)
+        Self::finish_from_file_map(files, engine)
     }
 }
 
@@ -95,13 +86,9 @@ pub(super) fn walk_plugin_dir(
     dir: &Path,
     rel_prefix: &str,
     depth: usize,
-    regular_files: &mut usize,
     total_actual_uncompressed: &mut usize,
     seen_lower: &mut HashSet<String>,
-    manifest_content: &mut Option<String>,
-    wasm_content: &mut Option<Vec<u8>>,
-    js_content: &mut Option<Vec<u8>>,
-    block_files: &mut BTreeMap<String, Vec<u8>>,
+    files: &mut BTreeMap<String, Vec<u8>>,
 ) -> Result<(), String> {
     let entries = std::fs::read_dir(dir)
         .map_err(|e| format!("Không thể đọc thư mục '{}': {e}", dir.display()))?;
@@ -123,6 +110,7 @@ pub(super) fn walk_plugin_dir(
         let meta = std::fs::symlink_metadata(&entry_path)
             .map_err(|e| format!("Không thể kiểm tra metadata '{rel_path}': {e}"))?;
         let ft = meta.file_type();
+        crate::secrets::ensure_no_reparse_or_symlink(&entry_path).map_err(|e| e.1.into_owned())?;
         if ft.is_symlink() {
             return Err(format!(
                 "Không cho phép symlink bên trong plugin: {rel_path}"
@@ -144,18 +132,13 @@ pub(super) fn walk_plugin_dir(
                 &entry_path,
                 &rel_path,
                 depth + 1,
-                regular_files,
                 total_actual_uncompressed,
                 seen_lower,
-                manifest_content,
-                wasm_content,
-                js_content,
-                block_files,
+                files,
             )?;
         } else if ft.is_file() {
             let rel_path = validate_theme_relative_path(&rel_path).map_err(str::to_owned)?;
-            *regular_files += 1;
-            if *regular_files > MAX_PLUGIN_FILES {
+            if files.len() >= MAX_PLUGIN_FILES {
                 return Err(format!(
                     "Thư mục plugin chứa quá nhiều file (tối đa {MAX_PLUGIN_FILES} file)."
                 ));
@@ -199,26 +182,7 @@ pub(super) fn walk_plugin_dir(
             if *total_actual_uncompressed > MAX_UNCOMPRESSED_TOTAL_BYTES {
                 return Err("Tổng dung lượng plugin vượt quá giới hạn 10 MB.".to_owned());
             }
-            match rel_path.as_str() {
-                "manifest.json" => {
-                    let text = String::from_utf8(buffer)
-                        .map_err(|_| "manifest.json không phải UTF-8 hợp lệ.".to_owned())?;
-                    *manifest_content = Some(text);
-                }
-                "plugin.wasm" => {
-                    *wasm_content = Some(buffer);
-                }
-                "plugin.js" => {
-                    *js_content = Some(buffer);
-                }
-                _ if rel_path.starts_with("blocks/")
-                    || rel_path.starts_with("languages/")
-                    || matches!(rel_path.as_str(), "blocks.json" | "admin-extensions.json") =>
-                {
-                    block_files.insert(rel_path, buffer);
-                }
-                _ => {}
-            }
+            files.insert(rel_path, buffer);
         } else {
             return Err(format!(
                 "Không cho phép entry không phải file thường trong plugin: {rel_path}"

@@ -1,5 +1,6 @@
 mod cron;
 mod packages_and_lifecycle;
+pub(crate) mod public_assets;
 mod settings_and_actions;
 mod types;
 

@@ -87,6 +87,7 @@ pub(crate) async fn execute_snapshot_worker(req: &SnapshotWorkerRequest) -> ApiR
     db.close().await;
 
     let mut planned: Vec<PlannedCopy> = Vec::new();
+    let mut plugin_file_hashes = std::collections::BTreeMap::new();
     let mut known_media_ids: HashSet<String> = HashSet::new();
 
     for m in &inventory.media {
@@ -239,14 +240,20 @@ pub(crate) async fn execute_snapshot_worker(req: &SnapshotWorkerRequest) -> ApiR
             let slug = pkg
                 .folder_slug
                 .ok_or_else(|| ApiError::conflict("Missing package folder"))?;
-            collect_dir_files_recursive(
-                &paths.plugins_dir().join(&slug),
-                &format!("plugins/{slug}"),
-                BackupFileKind::PluginPackageFile,
-                &mut planned,
-            )?;
+            if crate::plugin::package::is_schema_four_manifest(&pkg.manifest_json) {
+                let hashes: std::collections::BTreeMap<String, String> =
+                    serde_json::from_str(&pkg.file_digests_json)?;
+                plan_verified_plugin_files(&slug, hashes, &mut plugin_file_hashes, &mut planned);
+            } else {
+                collect_dir_files_recursive(
+                    &paths.plugins_dir().join(&slug),
+                    &format!("plugins/{slug}"),
+                    BackupFileKind::PluginPackageFile,
+                    &mut planned,
+                )?;
+            }
         }
-        collect_discovered_direct_packages(&paths, &mut planned)?;
+        collect_discovered_direct_packages(&paths, &mut planned, &mut plugin_file_hashes)?;
         let aliases = paths.site_root().join("runtime/storage-aliases.json");
         if aliases.exists() {
             planned.push(PlannedCopy {
@@ -374,9 +381,29 @@ pub(crate) async fn execute_snapshot_worker(req: &SnapshotWorkerRequest) -> ApiR
         let entry_name = format_flat_entry_name(idx + 2).map_err(ApiError::conflict)?;
         let dst_path = req.snapshot_dir.join(&entry_name);
 
+        let inline_bytes = if let Some(expected) = plugin_file_hashes.get(&item.logical_key) {
+            let (slug, relative) = item.logical_key["plugins/".len()..]
+                .split_once('/')
+                .ok_or_else(|| ApiError::conflict("Invalid plugin inventory key"))?;
+            let cap = crate::plugin::package::plugin_entry_max_bytes(relative)
+                .ok_or_else(|| ApiError::conflict("Unsupported plugin inventory key"))?;
+            let bytes = crate::package_fs::read_verified_package_asset(
+                &paths.plugins_dir(),
+                slug,
+                relative,
+                expected,
+                cap.min(crate::package::V2_MAX_RASTER_BYTES),
+            )
+            .ok_or_else(|| {
+                ApiError::conflict("Plugin inventory integrity changed before snapshot")
+            })?;
+            Some(bytes)
+        } else {
+            item.inline_bytes
+        };
         let (size, sha256) = if let Some(src_path) = item.source_path {
             stream_copy_and_hash(&src_path, &dst_path)?
-        } else if let Some(bytes) = item.inline_bytes {
+        } else if let Some(bytes) = inline_bytes {
             let mut dst = create_private_file(&dst_path)?;
             dst.write_all(&bytes)
                 .map_err(|_| ApiError::internal("Lỗi ghi config snapshot."))?;
@@ -510,6 +537,7 @@ fn collect_language_packs_for_snapshot(
 pub(crate) fn collect_discovered_direct_packages(
     paths: &SitePaths,
     planned: &mut Vec<PlannedCopy>,
+    verified: &mut std::collections::BTreeMap<String, String>,
 ) -> ApiResult<()> {
     let known: std::collections::BTreeSet<String> = planned
         .iter()
@@ -533,14 +561,39 @@ pub(crate) fn collect_discovered_direct_packages(
     }
     for folder in crate::storage::plugin::scan_folder_plugins(&paths.plugins_dir()) {
         let prefix = format!("plugins/{}", folder.slug);
-        if folder.manifest.is_some() && !known.contains(&prefix) {
-            collect_dir_files_recursive(
-                &paths.plugins_dir().join(&folder.slug),
-                &prefix,
-                BackupFileKind::PluginPackageFile,
-                planned,
-            )?;
+        let Some(manifest) = folder.manifest.filter(|_| !known.contains(&prefix)) else {
+            continue;
+        };
+        let dir = paths.plugins_dir().join(&folder.slug);
+        if manifest.manifest_schema == 4 {
+            let package = crate::plugin::PluginPackage::from_dir(&dir, &wasmi::Engine::default())
+                .map_err(ApiError::conflict)?;
+            let files = package
+                .accepted_files
+                .ok_or_else(|| ApiError::conflict("Package changed during backup"))?;
+            let (_, hashes) = crate::storage::theme::compute_canonical_file_map_digest(&files);
+            plan_verified_plugin_files(&folder.slug, hashes, verified, planned);
+        } else {
+            collect_dir_files_recursive(&dir, &prefix, BackupFileKind::PluginPackageFile, planned)?;
         }
     }
     Ok(())
+}
+
+fn plan_verified_plugin_files(
+    slug: &str,
+    hashes: std::collections::BTreeMap<String, String>,
+    verified: &mut std::collections::BTreeMap<String, String>,
+    planned: &mut Vec<PlannedCopy>,
+) {
+    for (path, hash) in hashes {
+        let logical_key = format!("plugins/{slug}/{path}");
+        verified.insert(logical_key.clone(), hash);
+        planned.push(PlannedCopy {
+            kind: BackupFileKind::PluginPackageFile,
+            logical_key,
+            source_path: None,
+            inline_bytes: None,
+        });
+    }
 }

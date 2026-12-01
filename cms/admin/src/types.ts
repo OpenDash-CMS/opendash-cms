@@ -111,6 +111,7 @@ export interface PluginSummary {
   enabled: boolean;
   cas_version?: number;
   permissions: PluginPermissions;
+  public_assets?: string[];
   last_error: string | null;
   installed_at: string;
   updated_at: string;

@@ -79,7 +79,7 @@ pub(crate) async fn get_entry_for_host(
     Ok(entry)
 }
 
-pub(in crate::storage) fn map_cnt_err(err: crate::error::ApiError) -> PluginStorageError {
+pub(crate) fn map_cnt_err(err: crate::error::ApiError) -> PluginStorageError {
     if err.0 == axum::http::StatusCode::CONFLICT {
         PluginStorageError::Conflict(err.1.into_owned())
     } else if err.0 == axum::http::StatusCode::BAD_REQUEST {

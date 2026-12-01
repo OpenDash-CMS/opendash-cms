@@ -62,16 +62,6 @@ pub async fn plugin_install(
         return Err(ApiError::bad_request("Content-Type phải là file ZIP."));
     }
 
-    if crate::storage::storage_layout::is_calendar(&db).await? {
-        let candidate = crate::plugin::PluginPackage::from_zip(&bytes, &wasmi::Engine::default())
-            .map_err(ApiError::bad_request)?;
-        if crate::storage::package_installations::find(&db, "plugin", &candidate.manifest.id)
-            .await?
-            .is_some_and(|p| p.availability != "removed")
-        {
-            return Err(ApiError::conflict("package_already_installed"));
-        }
-    }
     let summary = plugins
         .install_plugin_checked(&bytes)
         .await

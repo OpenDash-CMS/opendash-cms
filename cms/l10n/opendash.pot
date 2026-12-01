@@ -10657,6 +10657,10 @@ msgstr ""
 msgid "No SQLite or HTTP permissions required."
 msgstr ""
 
+#: admin/src/features/plugins/pluginPermissions.ts:23
+msgid "Public asset: {{value1}}"
+msgstr ""
+
 #: admin:feature.library.templatelibrarypage.no_synced_patterns
 msgid "No synced patterns."
 msgstr ""

@@ -254,6 +254,12 @@ pub fn theme_draft(
     })
 }
 pub fn plugin_files(pkg: &crate::plugin::PluginPackage) -> ApiResult<BTreeMap<String, Vec<u8>>> {
+    if let Some(files) = &pkg.accepted_files {
+        return Ok(files.clone());
+    }
+    if pkg.manifest.manifest_schema == 4 {
+        return Err(ApiError::bad_request("Missing validated schema 4 file map"));
+    }
     let mut files = BTreeMap::new();
     let mut manifest = serde_json::to_value(&pkg.manifest)?;
     if let Some(ext) = &pkg.admin_extensions {

@@ -91,9 +91,18 @@ pub fn match_route_path(
 
 impl PluginManifest {
     pub fn from_json_str(json_str: &str) -> Result<Self, &'static str> {
+        Self::from_json_with_package_assets(json_str).map(|(manifest, _)| manifest)
+    }
+
+    /// Parse host package metadata without adding it to the runtime manifest.
+    pub fn from_json_with_package_assets(
+        json_str: &str,
+    ) -> Result<(Self, Vec<String>), &'static str> {
         let mut raw_val: serde_json::Value =
             serde_json::from_str(json_str).map_err(|_| "JSON manifest không hợp lệ.")?;
+        let mut public_assets = Vec::new();
         if let Some(obj) = raw_val.as_object_mut() {
+            public_assets = super::public_assets::take_public_assets(obj)?;
             // Admin extensions are persisted in the owner-aware registry, not in
             // the Wasm ABI manifest. Keep Rust PluginManifest literals and ABI
             // clients backwards compatible.
@@ -142,15 +151,18 @@ impl PluginManifest {
         let manifest: Self =
             serde_json::from_value(raw_val).map_err(|_| "JSON manifest không hợp lệ.")?;
         manifest.validate()?;
-        Ok(manifest)
+        Ok((manifest, public_assets))
     }
 
     pub fn validate(&self) -> Result<(), &'static str> {
         if self.api_version != PLUGIN_ABI_VERSION {
             return Err("Chỉ hỗ trợ api_version 1.");
         }
-        if !matches!(self.manifest_schema, 1..=3) {
-            return Err("manifest_schema không được hỗ trợ (chỉ hỗ trợ 1, 2 hoặc 3).");
+        if !matches!(self.manifest_schema, 1..=4) {
+            return Err("manifest_schema không được hỗ trợ (chỉ hỗ trợ 1 đến 4).");
+        }
+        if self.manifest_schema == 4 && self.min_host_version.is_none() {
+            return Err("manifest_schema 4 yêu cầu khai báo min_host_version.");
         }
         if let Some(domain) = self.text_domain.as_deref() {
             crate::l10n::validate_extension_text_domain(domain)
