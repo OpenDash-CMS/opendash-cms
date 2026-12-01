@@ -482,8 +482,8 @@ async fn public_term_detail_keeps_legacy_urls_for_unproven_media() {
 
     let banner = FieldSpec::new(FieldType::Media, "banner", "Banner");
     let note = FieldSpec::new(FieldType::Richtext, "note", "Note");
-    let mut default_cover = FieldSpec::new(FieldType::Media, "default_cover", "Default cover");
-    default_cover.default = Some(json!(default_id));
+    let mut default_cover = FieldSpec::new(FieldType::Richtext, "default_cover", "Default cover");
+    default_cover.default = Some(json!(format!(r#"<img src="/media/{default_id}/file">"#)));
     sqlx::query(
         "INSERT INTO content_field_groups
             (group_id, owner_kind, local_key, title, fields_json, domain, location_rules_json)
@@ -540,8 +540,7 @@ async fn public_term_detail_keeps_legacy_urls_for_unproven_media() {
     assert!(note.contains(&format!(r#"src="/media/{richtext_id}/file""#)));
     assert!(note.contains(&format!(r#"src="{public_url}""#)));
     assert!(!note.contains("unlisted-note.png"));
-    assert_eq!(
-        detail.fields["default_cover"]["url"],
-        format!("/media/{default_id}/file?v=1")
-    );
+    let default_cover = detail.fields["default_cover"].as_str().unwrap();
+    assert!(default_cover.contains(&format!(r#"src="/media/{default_id}/file""#)));
+    assert!(!default_cover.contains("default-cover.png"));
 }

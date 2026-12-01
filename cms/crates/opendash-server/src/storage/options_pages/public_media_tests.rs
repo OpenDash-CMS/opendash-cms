@@ -34,9 +34,9 @@ async fn public_options_pages_use_readable_urls_only_for_public_pins() {
     let (db, stored, default) = fixture().await;
     let mut banner = FieldSpec::new(FieldType::Media, "banner", "Banner");
     banner.public = true;
-    let mut fallback = FieldSpec::new(FieldType::Media, "fallback", "Fallback");
+    let mut fallback = FieldSpec::new(FieldType::Richtext, "fallback", "Fallback");
     fallback.public = true;
-    fallback.default = Some(json!(default));
+    fallback.default = Some(json!(format!(r#"<img src="/media/{default}/file">"#)));
 
     sqlx::query(
         "INSERT INTO custom_options_pages (page_key, title, menu_title, owner_kind)
@@ -94,10 +94,9 @@ async fn public_options_pages_use_readable_urls_only_for_public_pins() {
         .unwrap();
     for result in [json!(individual), batched.get("homepage").unwrap().clone()] {
         assert_eq!(result["banner"]["url"], "/uploads/2026/12/stored-cover.png");
-        assert_eq!(
-            result["fallback"]["url"],
-            format!("/media/{default}/file?v=1")
-        );
+        let fallback = result["fallback"].as_str().unwrap();
+        assert!(fallback.contains(&format!(r#"src="/media/{default}/file""#)));
+        assert!(!fallback.contains("default-cover.png"));
     }
 }
 
@@ -107,7 +106,8 @@ async fn public_theme_options_keep_unpinned_defaults_on_legacy_urls() {
     let manifest = json!({
         "options": [
             { "key": "banner", "label": "Banner", "type": "media", "public": true },
-            { "key": "fallback", "label": "Fallback", "type": "media", "public": true, "default": default }
+            { "key": "fallback", "label": "Fallback", "type": "richtext", "public": true,
+              "default": format!(r#"<img src="/media/{default}/file">"#) }
         ]
     })
     .to_string();
@@ -153,8 +153,7 @@ async fn public_theme_options_keep_unpinned_defaults_on_legacy_urls() {
         .await
         .unwrap();
     assert_eq!(values["banner"]["url"], "/uploads/2026/12/stored-cover.png");
-    assert_eq!(
-        values["fallback"]["url"],
-        format!("/media/{default}/file?v=1")
-    );
+    let fallback = values["fallback"].as_str().unwrap();
+    assert!(fallback.contains(&format!(r#"src="/media/{default}/file""#)));
+    assert!(!fallback.contains("default-cover.png"));
 }
