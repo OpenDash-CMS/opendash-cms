@@ -96,10 +96,9 @@ async fn tokens_audit_logs(
 ) -> ApiResult<Json<ApiAuditLogResponse>> {
     let admin = require_admin(&headers, &db).await?;
     forbid_bearer_token(&admin)?;
-    let runtime_dir = SitePaths::from_env()
-        .map(|p| p.runtime_dir())
-        .unwrap_or_else(|_| std::path::PathBuf::from("runtime"));
-    let items = read_recent_audit_entries(&runtime_dir, query.limit.unwrap_or(50));
+    let items =
+        crate::storage::activity_logs::list_agent_audit_compat(&db, query.limit.unwrap_or(50))
+            .await?;
     Ok(Json(ApiAuditLogResponse { items }))
 }
 
@@ -150,6 +149,20 @@ async fn tokens_create(
     )
     .await?;
 
+    crate::activity::record_session_activity(
+        &db,
+        &admin,
+        "auth",
+        "token.create",
+        Some("token"),
+        Some(&summary.id),
+        Some(&summary.name),
+        None,
+        StatusCode::CREATED,
+        None,
+    )
+    .await;
+
     Ok((
         StatusCode::CREATED,
         Json(CreatedApiTokenResponse { summary, token }),
@@ -167,5 +180,18 @@ async fn tokens_revoke(
     if !revoke_api_token(&db, &id).await? {
         return Err(ApiError::not_found("Không tìm thấy API token."));
     }
+    crate::activity::record_session_activity(
+        &db,
+        &admin,
+        "auth",
+        "token.revoke",
+        Some("token"),
+        Some(&id),
+        None,
+        None,
+        StatusCode::NO_CONTENT,
+        None,
+    )
+    .await;
     Ok(StatusCode::NO_CONTENT)
 }

@@ -1,0 +1,228 @@
+import React, { useEffect, useState } from 'react';
+import { listActivityLogs, type ActivityLogItem } from '../../api/activity.ts';
+import { AdminBadge, AdminButton } from '../../components/AdminPrimitives.tsx';
+import { useI18n } from '../../i18n/index.tsx';
+
+interface DashboardActivityCardProps {
+  isAdmin: boolean;
+  retryVersion: number;
+  onApiError: (error: unknown, fallback: string) => void;
+}
+
+type QuickFilter = 'all' | 'user' | 'agent' | 'content' | 'auth';
+
+export function targetHrefForActivity(item: ActivityLogItem): string | null {
+  if (item.action === 'entry.delete') return null;
+  if (item.category === 'content' && item.target_type && item.target_id && /^\d+$/.test(item.target_id)) {
+    if (item.target_type === 'post') return `#/posts/${item.target_id}/edit`;
+    if (item.target_type === 'page') return `#/pages/${item.target_id}/edit`;
+    return `#/cpt/${encodeURIComponent(item.target_type)}/${item.target_id}/edit`;
+  }
+  if (item.category === 'studio') return '#/studio';
+  return null;
+}
+
+export function formatRelativeTime(iso: string, __: (msgid: string) => string): string {
+  const ts = Date.parse(iso);
+  if (Number.isNaN(ts)) return iso;
+  const diffSec = Math.max(0, Math.floor((Date.now() - ts) / 1000));
+  if (diffSec < 60) return __('Just now');
+  const diffMin = Math.floor(diffSec / 60);
+  if (diffMin < 60) return `${diffMin}m`;
+  const diffHr = Math.floor(diffMin / 60);
+  if (diffHr < 24) return `${diffHr}h`;
+  const diffDay = Math.floor(diffHr / 24);
+  return `${diffDay}d`;
+}
+
+export function describeActivityAction(
+  item: ActivityLogItem,
+  __: (msgid: string) => string,
+): string {
+  switch (item.action) {
+    case 'login':
+      return __('signed in');
+    case 'login_failed':
+      return __('failed sign-in attempt');
+    case 'logout':
+      return __('signed out');
+    case 'token.create':
+      return __('created API token');
+    case 'token.revoke':
+      return __('revoked API token');
+    case 'entry.create':
+      return __('created draft');
+    case 'entry.update':
+      return __('updated');
+    case 'entry.publish':
+      return __('published');
+    case 'entry.delete':
+      return __('deleted');
+    default:
+      return item.action;
+  }
+}
+
+export const DashboardActivityCard: React.FC<DashboardActivityCardProps> = ({
+  isAdmin,
+  retryVersion,
+  onApiError,
+}) => {
+  const { __ } = useI18n();
+  const [filter, setFilter] = useState<QuickFilter>('all');
+  const [items, setItems] = useState<ActivityLogItem[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [localRefresh, setLocalRefresh] = useState(0);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    setLoading(true);
+    const params =
+      filter === 'user' || filter === 'agent'
+        ? { limit: 10, actor_type: filter }
+        : filter === 'content' || filter === 'auth'
+          ? { limit: 10, category: filter }
+          : { limit: 10 };
+
+    void listActivityLogs(params, controller.signal)
+      .then((res) => {
+        if (!controller.signal.aborted) setItems(res.items);
+      })
+      .catch((err) => {
+        if (!controller.signal.aborted) {
+          onApiError(err, __('Could not load activity history.'));
+        }
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setLoading(false);
+      });
+    return () => controller.abort();
+  }, [filter, retryVersion, localRefresh, onApiError, __]);
+
+  const filters: { id: QuickFilter; label: string }[] = isAdmin
+    ? [
+        { id: 'all', label: __('All') },
+        { id: 'user', label: __('User') },
+        { id: 'agent', label: __('Agent') },
+        { id: 'content', label: __('Content') },
+        { id: 'auth', label: __('Access') },
+      ]
+    : [
+        { id: 'all', label: __('All') },
+        { id: 'user', label: __('User') },
+        { id: 'agent', label: __('Agent') },
+      ];
+
+  return (
+    <section
+      className="rounded-xl border border-zinc-200 bg-white p-4"
+      aria-labelledby="dashboard-activity-heading"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-2 pb-3">
+        <div>
+          <h3 id="dashboard-activity-heading" className="text-sm font-semibold text-zinc-950">
+            {__('Activity History')}
+          </h3>
+          <p className="text-xs text-zinc-500">
+            {__('Recent sign-ins, content edits, and AI Agent actions.')}
+          </p>
+        </div>
+        <div className="flex items-center gap-2">
+          <AdminButton
+            variant="secondary"
+            size="sm"
+            disabled={loading}
+            onClick={() => setLocalRefresh((v) => v + 1)}
+          >
+            {__('Refresh')}
+          </AdminButton>
+          {isAdmin && (
+            <a
+              href="#/tools/activity"
+              className="text-xs font-medium text-zinc-700 hover:text-zinc-950 hover:underline"
+            >
+              {__('View all history →')}
+            </a>
+          )}
+        </div>
+      </div>
+
+      <div className="flex flex-wrap gap-1.5 pb-3" role="tablist" aria-label={__('Filter activity')}>
+        {filters.map((f) => (
+          <button
+            key={f.id}
+            type="button"
+            role="tab"
+            aria-selected={filter === f.id}
+            onClick={() => setFilter(f.id)}
+            className={`rounded-full px-2.5 py-1 text-xs font-medium transition ${
+              filter === f.id
+                ? 'bg-zinc-900 text-white'
+                : 'bg-zinc-100 text-zinc-700 hover:bg-zinc-200'
+            }`}
+          >
+            {f.label}
+          </button>
+        ))}
+      </div>
+
+      {loading && items.length === 0 ? (
+        <p className="py-6 text-center text-xs text-zinc-500">{__('Loading…')}</p>
+      ) : items.length === 0 ? (
+        <p className="py-6 text-center text-xs text-zinc-500">{__('No activity recorded yet.')}</p>
+      ) : (
+        <ul className="divide-y divide-zinc-100">
+          {items.map((item) => {
+            const href = targetHrefForActivity(item);
+            const actorBadge =
+              item.actor_type === 'agent'
+                ? item.channel === 'mcp'
+                  ? __('Agent (MCP)')
+                  : __('Agent (API)')
+                : item.actor_type === 'anonymous'
+                  ? __('Anonymous')
+                  : __('User');
+            return (
+              <li
+                key={item.id}
+                className="flex flex-wrap items-center justify-between gap-2 py-2.5 text-xs"
+              >
+                <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+                  <AdminBadge tone={item.actor_type === 'agent' ? 'success' : 'neutral'}>
+                    {actorBadge}
+                  </AdminBadge>
+                  <span className="font-medium text-zinc-900">{item.actor_label}</span>
+                  <span className="text-zinc-600">{describeActivityAction(item, __)}</span>
+                  {item.target_title &&
+                    (href ? (
+                      <a
+                        href={href}
+                        className="truncate font-medium text-zinc-900 underline decoration-zinc-300 underline-offset-2 hover:decoration-zinc-900"
+                      >
+                        {item.target_title}
+                      </a>
+                    ) : (
+                      <span className="truncate font-medium text-zinc-800">{item.target_title}</span>
+                    ))}
+                  {item.locale && (
+                    <span className="rounded bg-zinc-100 px-1.5 py-0.5 text-[11px] text-zinc-600">
+                      {item.locale}
+                    </span>
+                  )}
+                </div>
+                <div className="flex items-center gap-2 text-zinc-500">
+                  {item.outcome !== 'ok' && (
+                    <AdminBadge tone="warning">{String(item.http_status)}</AdminBadge>
+                  )}
+                  <time dateTime={item.created_at} title={item.created_at}>
+                    {formatRelativeTime(item.created_at, __)}
+                  </time>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </section>
+  );
+};

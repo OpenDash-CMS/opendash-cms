@@ -131,7 +131,14 @@ async fn general_put(
     })?;
     let version = parse_if_match_version(&headers)?;
     let saved = save_general(&state.db, input, version).await?;
-    record_bearer_audit(&actor, "PUT", "/api/v1/settings/general", StatusCode::OK);
+    record_bearer_audit(
+        &state.db,
+        &actor,
+        "PUT",
+        "/api/v1/settings/general",
+        StatusCode::OK,
+    )
+    .await;
     Ok(Json(
         json!({ "saved": matches!(saved, crate::storage::settings::SaveOutcome::Saved(_)) }),
     ))
@@ -186,11 +193,13 @@ async fn terms_create(
     )
     .await?;
     record_bearer_audit(
+        &state.db,
         &actor,
         "POST",
         &format!("/api/v1/taxonomies/{kind}/terms"),
         StatusCode::CREATED,
-    );
+    )
+    .await;
     Ok((
         StatusCode::CREATED,
         Json(serde_json::to_value(term).unwrap_or_default()),
@@ -219,11 +228,13 @@ async fn terms_delete(
     let version = parse_if_match_version(&headers)?;
     delete_term(&state.db, &actor, id, version).await?;
     record_bearer_audit(
+        &state.db,
         &actor,
         "DELETE",
         &format!("/api/v1/taxonomies/terms/{id}"),
         StatusCode::NO_CONTENT,
-    );
+    )
+    .await;
     Ok(StatusCode::NO_CONTENT)
 }
 
@@ -256,11 +267,13 @@ async fn translation_create(
     )
     .await?;
     record_bearer_audit(
+        &state.db,
         &actor,
         "POST",
         &format!("/api/v1/content-types/{type_key}/entries/{id}/translations"),
         StatusCode::CREATED,
-    );
+    )
+    .await;
     Ok((
         StatusCode::CREATED,
         Json(serde_json::to_value(created).unwrap_or_default()),
@@ -303,11 +316,13 @@ async fn entry_duplicate(
     let created =
         entry_storage::create_entry(&state.db, &actor, &type_key, &schema, &input).await?;
     record_bearer_audit(
+        &state.db,
         &actor,
         "POST",
         &format!("/api/v1/content-types/{type_key}/entries/{id}/duplicate"),
         StatusCode::CREATED,
-    );
+    )
+    .await;
     Ok((
         StatusCode::CREATED,
         Json(serde_json::to_value(created).unwrap_or_default()),
@@ -340,11 +355,13 @@ async fn media_meta_patch(
     )
     .await?;
     record_bearer_audit(
+        &state.db,
         &actor,
         "PATCH",
         &format!("/api/v1/media/{id}"),
         StatusCode::OK,
-    );
+    )
+    .await;
     Ok(Json(serde_json::to_value(updated).unwrap_or_default()))
 }
 
@@ -385,7 +402,7 @@ async fn home_seo_put(
     })?;
     let version = parse_if_match_version(&headers)?;
     let saved = put_home_seo(&state.db, version, input).await?;
-    record_bearer_audit(&actor, "PUT", "/api/v1/seo/home", StatusCode::OK);
+    record_bearer_audit(&state.db, &actor, "PUT", "/api/v1/seo/home", StatusCode::OK).await;
     Ok(Json(serde_json::to_value(saved).unwrap_or_default()))
 }
 
@@ -437,7 +454,14 @@ async fn redirects_create(
     )
     .await
     .map_err(|e| ApiV1Error::bad_request(format!("{e:?}")))?;
-    record_bearer_audit(&actor, "POST", "/api/v1/redirects", StatusCode::CREATED);
+    record_bearer_audit(
+        &state.db,
+        &actor,
+        "POST",
+        "/api/v1/redirects",
+        StatusCode::CREATED,
+    )
+    .await;
     Ok((
         StatusCode::CREATED,
         Json(serde_json::to_value(item).unwrap_or_default()),

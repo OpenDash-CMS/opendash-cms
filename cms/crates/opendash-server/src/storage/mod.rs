@@ -1,3 +1,4 @@
+pub mod activity_logs;
 pub mod admin_extensions;
 pub mod api_tokens;
 pub mod auth;

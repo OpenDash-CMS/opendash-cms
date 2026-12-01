@@ -170,7 +170,14 @@ async fn update_general(
     };
     match save_general(&state.db, input, version).await {
         Ok(saved) => {
-            record_bearer_audit(actor, "MCP", "update_general_settings", StatusCode::OK);
+            record_bearer_audit(
+                &state.db,
+                actor,
+                "MCP",
+                "update_general_settings",
+                StatusCode::OK,
+            )
+            .await;
             ok_json(
                 json!({ "saved": matches!(saved, crate::storage::settings::SaveOutcome::Saved(_)), "site_title": args.get("site_title") }),
             )
@@ -203,7 +210,7 @@ async fn create_term_tool(
     let parent_id = args.get("parent_id").and_then(Value::as_i64);
     match create_term(&state.db, actor, kind, name, slug, parent_id).await {
         Ok(t) => {
-            record_bearer_audit(actor, "MCP", "create_term", StatusCode::OK);
+            record_bearer_audit(&state.db, actor, "MCP", "create_term", StatusCode::OK).await;
             ok_json(serde_json::to_value(t).unwrap_or_default())
         }
         Err(e) => err_text(e.1.to_string()),
@@ -229,7 +236,7 @@ async fn delete_term_tool(
     let version = args.get("version").and_then(Value::as_i64).unwrap_or(1);
     match delete_term(&state.db, actor, id, version).await {
         Ok(()) => {
-            record_bearer_audit(actor, "MCP", "delete_term", StatusCode::OK);
+            record_bearer_audit(&state.db, actor, "MCP", "delete_term", StatusCode::OK).await;
             ok_json(json!({ "deleted": true, "id": id }))
         }
         Err(e) => err_text(e.1.to_string()),
@@ -285,7 +292,14 @@ async fn create_translation_tool(
         .await
     {
         Ok(created) => {
-            record_bearer_audit(actor, "MCP", "create_translation", StatusCode::OK);
+            record_bearer_audit(
+                &state.db,
+                actor,
+                "MCP",
+                "create_translation",
+                StatusCode::OK,
+            )
+            .await;
             ok_json(serde_json::to_value(created).unwrap_or_default())
         }
         Err(e) => err_text(e.1.to_string()),
@@ -313,7 +327,14 @@ async fn update_media_meta_tool(
     let alt = args.get("alt_text").and_then(Value::as_str);
     match update_media_meta(&state.db, id, version, title, alt).await {
         Ok(updated) => {
-            record_bearer_audit(actor, "MCP", "update_media_metadata", StatusCode::OK);
+            record_bearer_audit(
+                &state.db,
+                actor,
+                "MCP",
+                "update_media_metadata",
+                StatusCode::OK,
+            )
+            .await;
             ok_json(serde_json::to_value(updated).unwrap_or_default())
         }
         Err(e) => err_text(e.1.to_string()),
@@ -356,7 +377,7 @@ async fn duplicate_entry_tool(
     };
     match entry_storage::create_entry(&state.db, actor, ct, &schema, &input).await {
         Ok(created) => {
-            record_bearer_audit(actor, "MCP", "duplicate_entry", StatusCode::OK);
+            record_bearer_audit(&state.db, actor, "MCP", "duplicate_entry", StatusCode::OK).await;
             ok_json(serde_json::to_value(created).unwrap_or_default())
         }
         Err(e) => err_text(e.1.to_string()),
@@ -403,7 +424,7 @@ async fn update_home_seo_tool(
     };
     match put_home_seo(&state.db, version, input).await {
         Ok(saved) => {
-            record_bearer_audit(actor, "MCP", "update_home_seo", StatusCode::OK);
+            record_bearer_audit(&state.db, actor, "MCP", "update_home_seo", StatusCode::OK).await;
             ok_json(serde_json::to_value(saved).unwrap_or_default())
         }
         Err(e) => err_text(e.1.to_string()),
@@ -437,7 +458,7 @@ async fn create_redirect_tool(
     let note = args.get("note").and_then(Value::as_str);
     match create_manual_redirect(&state.db, source, target, code, true, note, false, None).await {
         Ok(item) => {
-            record_bearer_audit(actor, "MCP", "create_redirect", StatusCode::OK);
+            record_bearer_audit(&state.db, actor, "MCP", "create_redirect", StatusCode::OK).await;
             ok_json(serde_json::to_value(item).unwrap_or_default())
         }
         Err(e) => err_text(format!("{e:?}")),
@@ -464,7 +485,7 @@ async fn activate_theme_tool(
     let version = args.get("version").and_then(Value::as_i64).unwrap_or(1);
     match activate_folder_theme(&state.db, themes_root, slug, Some(version)).await {
         Ok(_out) => {
-            record_bearer_audit(actor, "MCP", "activate_theme", StatusCode::OK);
+            record_bearer_audit(&state.db, actor, "MCP", "activate_theme", StatusCode::OK).await;
             ok_json(json!({ "activated": true, "slug": slug }))
         }
         Err(e) => err_text(e.1.to_string()),
@@ -509,7 +530,14 @@ async fn update_options_page_tool(
     .await
     {
         Ok(saved) => {
-            record_bearer_audit(actor, "MCP", "update_options_page_values", StatusCode::OK);
+            record_bearer_audit(
+                &state.db,
+                actor,
+                "MCP",
+                "update_options_page_values",
+                StatusCode::OK,
+            )
+            .await;
             ok_json(serde_json::to_value(saved).unwrap_or_default())
         }
         Err(e) => err_text(e.1.to_string()),
@@ -541,7 +569,7 @@ async fn triage_contact_tool(
     }
     match contact_triage::bulk(&state.db, &[id], status).await {
         Ok(_) => {
-            record_bearer_audit(actor, "MCP", "triage_contact", StatusCode::OK);
+            record_bearer_audit(&state.db, actor, "MCP", "triage_contact", StatusCode::OK).await;
             ok_json(json!({ "id": id, "triage_status": status }))
         }
         Err(e) => err_text(e.1.to_string()),

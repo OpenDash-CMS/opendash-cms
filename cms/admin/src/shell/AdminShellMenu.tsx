@@ -256,6 +256,7 @@ export function buildMenuTree(
         { label: __("Backup & restore"), hash: '#/tools/backup' },
         { label: __("Media reconciliation"), hash: '#/tools/media-reconcile' },
         { label: __("Search index"), hash: '#/tools/search' },
+        { label: __("Activity history"), hash: '#/tools/activity' },
         { label: __("System health"), hash: '#/tools/health' },
       ],
     },

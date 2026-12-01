@@ -32,8 +32,16 @@ pub async fn auth_login(
     crate::operations::AdmittedMutation(_lease): crate::operations::AdmittedMutation,
     runtime_cfg: Option<axum::Extension<crate::config::RuntimeConfigV1>>,
     State(db): State<SqlitePool>,
+    headers: HeaderMap,
     Json(input): Json<AuthInput>,
 ) -> ApiResult<Response> {
+    let client_ip = headers
+        .get("x-forwarded-for")
+        .or_else(|| headers.get("x-real-ip"))
+        .and_then(|v| v.to_str().ok())
+        .and_then(|s| s.split(',').next())
+        .map(|s| s.trim().to_string())
+        .filter(|s| !s.is_empty());
     let invalid_creds = || ApiError::unauthorized("Tên đăng nhập hoặc mật khẩu không chính xác.");
     if input.username.is_empty()
         || input.username.len() > 32
@@ -44,8 +52,28 @@ pub async fn auth_login(
     }
     let row = auth_storage::find_user_by_username(&db, &input.username).await?;
 
-    let (id, username, password_hash, role_str, version) = row.ok_or_else(invalid_creds)?;
+    let Some((id, username, password_hash, role_str, version)) = row else {
+        crate::activity::record_auth_activity(
+            &db,
+            None,
+            &input.username,
+            "login_failed",
+            StatusCode::UNAUTHORIZED,
+            client_ip,
+        )
+        .await;
+        return Err(invalid_creds());
+    };
     if !verify_password_blocking(input.password, password_hash).await? {
+        crate::activity::record_auth_activity(
+            &db,
+            Some(id),
+            &username,
+            "login_failed",
+            StatusCode::UNAUTHORIZED,
+            client_ip,
+        )
+        .await;
         return Err(invalid_creds());
     }
     let role = auth::Role::from_str(&role_str).ok_or_else(invalid_creds)?;
@@ -59,6 +87,16 @@ pub async fn auth_login(
     {
         return Err(invalid_creds());
     }
+
+    crate::activity::record_auth_activity(
+        &db,
+        Some(id),
+        &username,
+        "login",
+        StatusCode::OK,
+        client_ip,
+    )
+    .await;
 
     let secure_cookie =
         runtime_cfg.is_some_and(|axum::Extension(cfg)| cfg.trusted_origin_is_https());
@@ -97,6 +135,15 @@ pub async fn auth_logout(
         return Ok(StatusCode::NO_CONTENT.into_response());
     }
     auth::delete_session(&db, &session.token_hash).await?;
+    crate::activity::record_auth_activity(
+        &db,
+        Some(session.user.id),
+        &session.user.username,
+        "logout",
+        StatusCode::NO_CONTENT,
+        None,
+    )
+    .await;
     let secure_cookie =
         runtime_cfg.is_some_and(|axum::Extension(cfg)| cfg.trusted_origin_is_https());
     let clear_cookie = auth::clear_session_cookie_header_with_secure(secure_cookie);

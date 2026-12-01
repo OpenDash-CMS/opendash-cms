@@ -93,7 +93,14 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onApiError }) => {
           </a>
         ))}
       </div>
-      {counts && <DashboardWidgets counts={counts} />}
+      {counts && (
+        <DashboardWidgets
+          counts={counts}
+          isAdmin={counts.recent_contact_count !== null}
+          retryVersion={retryVersion}
+          onApiError={onApiError}
+        />
+      )}
       <DashboardWidgetsSection retryVersion={retryVersion} />
     </section>
   );

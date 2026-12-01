@@ -128,7 +128,14 @@ async fn theme_options_put(
     .await?
     {
         ThemeOptionsOutcome::Saved(saved) => {
-            record_bearer_audit(&actor, "PUT", "/api/v1/theme-options", StatusCode::OK);
+            record_bearer_audit(
+                &state.db,
+                &actor,
+                "PUT",
+                "/api/v1/theme-options",
+                StatusCode::OK,
+            )
+            .await;
             Ok(Json(
                 serde_json::to_value(saved).unwrap_or_else(|_| json!({})),
             ))
@@ -170,7 +177,14 @@ async fn design_tokens_put(
         .insert("_design_tokens_override".to_string(), input.tokens);
     match put_global_site_options(&state.db, version, snap.values).await? {
         GlobalSiteOptionsOutcome::Saved(saved) => {
-            record_bearer_audit(&actor, "PUT", "/api/v1/design-tokens", StatusCode::OK);
+            record_bearer_audit(
+                &state.db,
+                &actor,
+                "PUT",
+                "/api/v1/design-tokens",
+                StatusCode::OK,
+            )
+            .await;
             Ok(Json(json!({
                 "version": saved.version,
                 "tokens": saved.values.get("_design_tokens_override").cloned().unwrap_or_else(|| json!({})),
@@ -208,7 +222,14 @@ async fn template_overrides_put(
         input.region_key.as_deref(),
     )
     .await?;
-    record_bearer_audit(&actor, "PUT", "/api/v1/template-overrides", StatusCode::OK);
+    record_bearer_audit(
+        &state.db,
+        &actor,
+        "PUT",
+        "/api/v1/template-overrides",
+        StatusCode::OK,
+    )
+    .await;
     Ok(Json(
         serde_json::to_value(saved).unwrap_or_else(|_| json!({})),
     ))
@@ -232,7 +253,14 @@ async fn menus_create(
         require_api_scope_for_mutation(&headers, &state.db, &state.recovery, ApiScope::DesignWrite)
             .await?;
     let menu = create_menu_admin(&state.db, &input.menu_key, &input.title).await?;
-    record_bearer_audit(&actor, "POST", "/api/v1/menus", StatusCode::CREATED);
+    record_bearer_audit(
+        &state.db,
+        &actor,
+        "POST",
+        "/api/v1/menus",
+        StatusCode::CREATED,
+    )
+    .await;
     Ok((
         StatusCode::CREATED,
         Json(serde_json::to_value(menu).unwrap_or_else(|_| json!({}))),
@@ -251,11 +279,13 @@ async fn menus_update(
     let version = parse_if_match_version(&headers)?;
     let menu = update_menu_with_title(&state.db, id, version, &input.title, &input.items).await?;
     record_bearer_audit(
+        &state.db,
         &actor,
         "PUT",
         &format!("/api/v1/menus/{id}"),
         StatusCode::OK,
-    );
+    )
+    .await;
     Ok(Json(
         serde_json::to_value(menu).unwrap_or_else(|_| json!({})),
     ))
@@ -278,7 +308,14 @@ async fn menus_slots_put(
         &input.assignments,
     )
     .await?;
-    record_bearer_audit(&actor, "PUT", "/api/v1/menus/slots", StatusCode::OK);
+    record_bearer_audit(
+        &state.db,
+        &actor,
+        "PUT",
+        "/api/v1/menus/slots",
+        StatusCode::OK,
+    )
+    .await;
     Ok(Json(
         serde_json::to_value(snap).unwrap_or_else(|_| json!({})),
     ))
@@ -305,7 +342,14 @@ async fn reading_put(
             .await?;
     let version = parse_if_match_version(&headers)?;
     let saved = save_reading_for_locale(&state.db, None, input, version).await?;
-    record_bearer_audit(&actor, "PUT", "/api/v1/settings/reading", StatusCode::OK);
+    record_bearer_audit(
+        &state.db,
+        &actor,
+        "PUT",
+        "/api/v1/settings/reading",
+        StatusCode::OK,
+    )
+    .await;
     Ok(Json(
         serde_json::to_value(saved).unwrap_or_else(|_| json!({})),
     ))
@@ -328,11 +372,13 @@ async fn entry_seo_put(
     let saved =
         put_entry_seo_for_actor(&state.db, &type_key, id, version, input, Some(&actor)).await?;
     record_bearer_audit(
+        &state.db,
         &actor,
         "PUT",
         &format!("/api/v1/entries/{type_key}/{id}/seo"),
         StatusCode::OK,
-    );
+    )
+    .await;
     Ok(Json(
         serde_json::to_value(saved).unwrap_or_else(|_| json!({})),
     ))

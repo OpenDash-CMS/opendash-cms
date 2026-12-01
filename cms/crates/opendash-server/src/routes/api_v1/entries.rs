@@ -126,11 +126,13 @@ async fn create_entry(
         .ok_or_else(|| ApiV1Error::not_found("Content type not found."))?;
     let entry = entry_storage::create_entry(&state.db, &actor, &type_key, &schema, &input).await?;
     record_bearer_audit(
+        &state.db,
         &actor,
         "POST",
         &format!("/api/v1/content-types/{type_key}/entries"),
         StatusCode::CREATED,
-    );
+    )
+    .await;
     let etag = format!("\"v{}\"", entry.version);
     Ok((
         StatusCode::CREATED,
@@ -160,11 +162,13 @@ async fn update_entry(
         entry_storage::update_entry(&state.db, &actor, &type_key, &schema, id, version, &input)
             .await?;
     record_bearer_audit(
+        &state.db,
         &actor,
         "PUT",
         &format!("/api/v1/content-types/{type_key}/entries/{id}"),
         StatusCode::OK,
-    );
+    )
+    .await;
     let etag = format!("\"v{}\"", entry.version);
     Ok((
         [(header::ETAG, etag)],
@@ -209,11 +213,13 @@ async fn set_pub_status(
     let version = parse_if_match_version(headers)?;
     let entry = entry_storage::set_publication_status(db, type_key, id, version, status).await?;
     record_bearer_audit(
+        &db,
         &actor,
         "POST",
         &format!("/api/v1/content-types/{type_key}/entries/{id}/{status}"),
         StatusCode::OK,
-    );
+    )
+    .await;
     let etag = format!("\"v{}\"", entry.version);
     Ok((
         [(header::ETAG, etag)],
@@ -278,11 +284,13 @@ async fn run_lifecycle(
     };
     let receipt = execute_lifecycle_transition(db, &cmd, &authority).await?;
     record_bearer_audit(
+        &db,
         &actor,
         "POST",
         &format!("/api/v1/content-types/{type_key}/entries/{entry_id}/lifecycle"),
         StatusCode::OK,
-    );
+    )
+    .await;
     let ver = receipt.version_after.unwrap_or(expected_version);
     Ok((
         [(header::ETAG, format!("\"v{ver}\""))],
@@ -341,11 +349,13 @@ async fn restore_revision(
     .await
     .map_err(|e| ApiV1Error::bad_request(format!("{e:?}")))?;
     record_bearer_audit(
+        &state.db,
         &actor,
         "POST",
         &format!("/api/v1/content-types/{type_key}/entries/{id}/revisions/{rev_id}/restore"),
         StatusCode::OK,
-    );
+    )
+    .await;
     Ok(Json(
         serde_json::to_value(outcome).unwrap_or_else(|_| json!({ "restored": true })),
     ))

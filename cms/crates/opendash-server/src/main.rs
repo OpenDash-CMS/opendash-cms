@@ -1,3 +1,4 @@
+mod activity;
 mod api_audit;
 mod app;
 mod app_origin;

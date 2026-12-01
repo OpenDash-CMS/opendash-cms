@@ -146,7 +146,7 @@ async fn create_entry(
     };
     match entry_storage::create_entry(&state.db, actor, ct, &schema, &input).await {
         Ok(entry) => {
-            record_bearer_audit(actor, "MCP", "create_entry", StatusCode::OK);
+            record_bearer_audit(&state.db, actor, "MCP", "create_entry", StatusCode::OK).await;
             ok_json(serde_json::to_value(entry).unwrap_or_default())
         }
         Err(e) => err_text(e.1.to_string()),
@@ -191,7 +191,7 @@ async fn update_entry(
     };
     match entry_storage::update_entry(&state.db, actor, ct, &schema, id, version, &input).await {
         Ok(entry) => {
-            record_bearer_audit(actor, "MCP", "update_entry", StatusCode::OK);
+            record_bearer_audit(&state.db, actor, "MCP", "update_entry", StatusCode::OK).await;
             ok_json(serde_json::to_value(entry).unwrap_or_default())
         }
         Err(e) => err_text(e.1.to_string()),
@@ -230,7 +230,7 @@ async fn publish_entry(
     };
     match entry_storage::set_publication_status(&state.db, ct, id, version, status).await {
         Ok(entry) => {
-            record_bearer_audit(actor, "MCP", "publish_entry", StatusCode::OK);
+            record_bearer_audit(&state.db, actor, "MCP", "publish_entry", StatusCode::OK).await;
             ok_json(serde_json::to_value(entry).unwrap_or_default())
         }
         Err(e) => err_text(e.1.to_string()),
@@ -275,7 +275,7 @@ async fn lifecycle_entry(
     };
     match execute_lifecycle_transition(&state.db, &cmd, &authority).await {
         Ok(receipt) => {
-            record_bearer_audit(actor, "MCP", tool_name, StatusCode::OK);
+            record_bearer_audit(&state.db, actor, "MCP", tool_name, StatusCode::OK).await;
             ok_json(json!({ "id": id, "version": receipt.version_after.unwrap_or(version) }))
         }
         Err(e) => err_text(e.1.to_string()),
@@ -335,7 +335,7 @@ async fn restore_revision(
     .await
     {
         Ok(outcome) => {
-            record_bearer_audit(actor, "MCP", "restore_revision", StatusCode::OK);
+            record_bearer_audit(&state.db, actor, "MCP", "restore_revision", StatusCode::OK).await;
             ok_json(serde_json::to_value(outcome).unwrap_or_else(|_| json!({ "restored": true })))
         }
         Err(e) => err_text(format!("{e:?}")),
@@ -408,7 +408,14 @@ async fn compose_page(
         .await
     {
         Ok(saved) => {
-            record_bearer_audit(actor, "MCP", "compose_page_from_patterns", StatusCode::OK);
+            record_bearer_audit(
+                &state.db,
+                actor,
+                "MCP",
+                "compose_page_from_patterns",
+                StatusCode::OK,
+            )
+            .await;
             let out_doc = saved.document.unwrap_or_else(BuilderDocument::empty);
             ok_json(json!({ "version": saved.version, "outline": build_outline(&out_doc) }))
         }
@@ -456,7 +463,7 @@ async fn patch_page_blocks(
         .await
     {
         Ok(saved) => {
-            record_bearer_audit(actor, "MCP", "patch_page_blocks", StatusCode::OK);
+            record_bearer_audit(&state.db, actor, "MCP", "patch_page_blocks", StatusCode::OK).await;
             let out_doc = saved.document.unwrap_or_else(BuilderDocument::empty);
             ok_json(json!({ "version": saved.version, "outline": build_outline(&out_doc) }))
         }
