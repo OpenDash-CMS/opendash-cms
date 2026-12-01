@@ -1,5 +1,6 @@
-mod resources;
-mod tools;
+pub mod prompts;
+pub mod resources;
+pub mod tools;
 
 use std::io::{self, BufRead, BufWriter, Write};
 
@@ -73,7 +74,8 @@ pub fn run_mcp_stdio() -> i32 {
                     "protocolVersion": "2024-11-05",
                     "capabilities": {
                         "tools": {},
-                        "resources": {}
+                        "resources": {},
+                        "prompts": {}
                     },
                     "serverInfo": {
                         "name": "opendash-mcp",
@@ -107,6 +109,26 @@ pub fn run_mcp_stdio() -> i32 {
             "resources/read" => {
                 let uri = params.get("uri").and_then(|v| v.as_str()).unwrap_or("");
                 match resources::read_resource_json(uri) {
+                    Ok(res) => json!({ "jsonrpc": "2.0", "id": req_id, "result": res }),
+                    Err(msg) => json!({
+                        "jsonrpc": "2.0",
+                        "id": req_id,
+                        "error": { "code": -32602, "message": msg }
+                    }),
+                }
+            }
+            "prompts/list" => json!({
+                "jsonrpc": "2.0",
+                "id": req_id,
+                "result": prompts::list_prompts_json()
+            }),
+            "prompts/get" => {
+                let name = params.get("name").and_then(|v| v.as_str()).unwrap_or("");
+                let args = params
+                    .get("arguments")
+                    .cloned()
+                    .unwrap_or_else(|| json!({}));
+                match prompts::get_prompt_json(name, &args) {
                     Ok(res) => json!({ "jsonrpc": "2.0", "id": req_id, "result": res }),
                     Err(msg) => json!({
                         "jsonrpc": "2.0",
