@@ -1,6 +1,6 @@
 # Full HTML Templates with Editable Studio Layout Regions
 
-- **Status:** Approved
+- **Status:** Implemented (feature worktree; Owner merge pending)
 - **Author:** Aster
 - **Created:** 2026-12-01
 - **Baseline SHA:** `54469b669`
@@ -14,7 +14,7 @@
 
 Opening Header, Footer or a route template in Studio must load the same editable layout document that renders on the public site. The first save creates a site-owned override; opening and previewing do not write anything. Theme developers can author complete `single.html`, `archive.html`, `index.html` and other route templates, including doctype, html, head and body. These templates explicitly place shared parts.
 
-Owner direction: move Header/Footer under `template-part/`; require full-document templates with no legacy fragment rendering; make the layout inside main editable for Single, Index, Archive and other route/layout templates. The experimental project does not require old-theme compatibility. This proposal requires approval before changing the product contracts and renderer.
+Owner direction: move Header/Footer under `template-part/`; require full-document templates with no legacy fragment rendering; make the layout inside main editable for Single, Index, Archive and other route/layout templates. The experimental project does not require old-theme compatibility. Owner approved this direction before implementation; merge remains a separate Owner gate.
 
 ## The Problem and Current Evidence
 
@@ -98,7 +98,7 @@ Add parse_blocks_strict_with_schemas to the existing pure Rust codec: reject rec
 
 ### 2. One resolver for HTML and Builder part edges
 
-Separate root selection from override selection. Choose the winning full HTML root from the active theme candidate chain first; then apply only its matching main-layout override. A DB Builder document never replaces a full root or causes selection of the old shell composer. Do not let a generic override leapfrog a more specific declared root. Filter candidates by semantic family before root selection: entry (Single/SingleCustom/Singular/Page/PageLayout), listing (Index/Archive/Taxonomy), Search and NotFound. Index is listing-only and is no longer a universal fallback for entry/search/404 requests. Entry candidates require their effective main entry slot; Search requires its search-results behavior; NotFound retains 404 status and not-found layout. If no compatible active-theme root exists, choose an embedded full document/main AST for that request family, using a separate reserved fallback identity; do not apply a differently keyed theme override to it. These embedded roots use the same finalizer/graph, not another rendering mode. Native theme targets remain selectable only when backed by a declared root; missing-root Studio shows the actual fallback as read-only with a source diagnostic, rather than offering an override that public rendering would ignore. Each root has its own canonical template target; changing Single does not implicitly change a selected single-post template.
+Separate root selection from override selection. Choose the winning full HTML root from the active theme candidate chain first; then apply only its matching main-layout override. A DB Builder document never replaces a full root or causes selection of the old shell composer. Do not let a generic override leapfrog a more specific declared root. Filter candidates by semantic family before root selection: entry (Single/SingleCustom/Singular/Page/PageLayout), listing (Index/Archive/Taxonomy), Search and NotFound. Index is listing-only and is no longer a universal fallback for entry/search/404 requests. Entry candidates require their effective main entry slot; Search requires its search-results behavior; NotFound retains 404 status and not-found layout. If no compatible active-theme root exists, choose an embedded native core full document for that request family, using a separate reserved fallback identity; do not apply a differently keyed theme override to it. These read-only core roots use the same full-document finalizer; their body is produced by the native core route renderer and is not exposed as an editable theme AST. This is not a theme-fragment compatibility path. Native theme targets remain selectable only when backed by a declared root; missing-root Studio shows the actual fallback as read-only with a source diagnostic, rather than offering an override that public rendering would ignore. Each root has its own canonical template target; changing Single does not implicitly change a selected single-post template.
 
 Represent a resolved part as `SiteBuilder`, `ThemeBuilder` or `ThemeHtml`. Precedence: transient editor document for the selected part during preview → theme-scoped DB override → active theme default → existing missing-part behavior. Resolve against one captured theme/catalog/locale snapshot.
 
@@ -152,7 +152,7 @@ Display `Theme default · Editable` until first save, `Site customization` after
 
 ### 5. Complete documents owned by route templates
 
-A full template uses this conceptual structure (illustrative API, not implemented):
+A full template uses this structure (the inner block tree is abbreviated):
 
 ```html
 <!doctype html>
@@ -265,6 +265,17 @@ Full-document ownership affects every public render entry point and SEO/assets/h
 
 The slice lists above are ownership declarations. All paths under S02 without a prefix are relative to `cms/crates/opendash-server/src/`. Additional existing render dispatch files requiring S02 changes are `routes/public_content/{index_home_render.rs,search_render.rs}`, `routes/public_content/assets_and_sitemap/{render_entry_response_with_cache.rs,enqueued_for_route.rs}`, `routes/extensions/theme_layout.rs`; update each to consume typed document ownership rather than always invoke the legacy shell composer. Update `dev_mode/service.rs` and `dev_mode/types.rs` snapshot handling if declared there; follow actual compile-time ActiveTheme constructors rather than storing a second unverified representation. The implementation must enumerate any discovered additional owning file in this plan before modifying it.
 
+Implementation discovery inventory (within the same approved slices):
+
+- S01/S02 split source parsing and validation into `theme/{layout_regions,part_sources,source_cache,source_graph,source_validation}.rs`; full-root orchestration lives in `storage/overrides/{root_render,preview_document}.rs`. The core-owned read-only fallback lives in `content_render/fallback_document.rs`; `routes/content.rs` also supplies this explicit envelope for authenticated entry previews.
+- S02 preserves entry-body ownership through `content_render/{entry_body,entry_view,page_render}.rs` (`FieldView.is_entry_content` prevents rendering body twice) and locale aliases in `content_render/search_view.rs`. The mixed graph uses renderer-neutral context projection in `template_sec/policy/{environment,part_block_scopes,block_url_scopes}.rs`; optional trusted-theme Link conditions retain the existing lenient undefined behavior.
+- S03 uses `studio/studioTemplateDraft.ts` and the corresponding Admin script tests for theme/target/region/locale draft identity; route source transitions reset the iframe and sample-entry/term identities. Missing or damaged roots remain read-only, including synthetic fallback revisions sharing a selected package's theme ID. `storage/overrides/candidates/list_studio_targets.rs` enumerates all manifest-declared roots, including slug-specific roots before their first override.
+- S04 appearance work also owns `page/{archive_pagination_plain,blocks_archive,root_wrapper,loop_engine,search_blocks}.rs` and the `builtin_blocks/{search-form,search-results,archive-loop,archive-pagination}` descriptors. Optional Search labels and numbered pagination preserve starter appearance while existing block defaults retain their behavior. The built-in archive intro is a separate `blocks/archive-intro` leaf. Entry field parts omit the body field already consumed by Entry Content.
+- S02/S04 integration closure also owns `storage/theme/render_source.rs` (synthetic diagnostic fallbacks never enter theme rendering), `storage/overrides/preview_context.rs` (published preview samples keep their public canonical URL; drafts keep private preview URLs), `page/{node_renderer,render,theme_block_context}.rs` (Builder chunks use div inside the root's sole main, visibility works on that chunk, authorized cover media stays projected), and `cli_dev.rs` / `mcp/tools.rs` (newly generated themes already satisfy the full-root contract). Existing preview sandbox/CSP remains in force; theme controls use progressive server-rendered markup, while browser-only reader enhancements remain browser-only.
+- Runtime fixture updates in `tests/{theme,builder,content,i18n,ops}` explicitly construct complete roots and fetch source tokens before authorized writes; shared constructors are in `tests/support/{current_packages,template_fixture}.rs`. Negative malformed-source, ACL and stale-token cases continue exercising their original rejection boundaries. This test-only source construction is never called by production package loading.
+- S04 keeps sample-theme's guarded plugin badge/publication metadata in `template-part/entry-meta.html`, referenced from its editable main tree, and synchronizes the three example READMEs with native content slots and full-document ownership.
+- S02 source inspection in `storage/overrides/surface_inspection.rs` retains conservative batch field/projection hydration for authored root HTML, as for ordinary HTML parts; native-node field usage alone cannot describe arbitrary loop aliases outside the editable region. Existing public exposure/role/location filters remain authoritative.
+
 ### Verification Plan
 
 Design stage: inspect current source, run document link/path checks, `check-plans.py`, `git diff --check`, and rebuild the docs graph. Do not build a binary or claim feature behavior is tested.
@@ -282,6 +293,12 @@ Release Tier 2 remains separately scheduled and is not part of this design task.
 Research baseline: `54469b669`, isolated branch `feat/studio-editable-theme-parts`. No production implementation or runtime data changed. `check-plans.py` and `git diff --check` passed during drafting; final checkpoint records the document checks. No Rust/Admin/E2E tests or builds were run for this design-only change.
 
 `node cms/scripts/codegraph-index-docs.mjs` was attempted and exited 1 because the configured CodeGraph engine was not installed at the expected path. The MCP code lookup also reported the project unavailable; source research used direct current files. No installation or index creation was attempted. Docs indexing remains an environment-dependent follow-up, not completed work.
+
+## Implementation Verification Record
+
+S01–S04 are implemented in the feature worktree. Current receipts and limitations are recorded in [the feature acceptance report](../verification/2026-12-01-studio-full-document-templates.md); the scoped design/code audit is [the drift report](../verification/2026-12-01_STUDIO_FULL_DOCUMENTS_DRIFT_REPORT.md). The design-stage record above is historical and does not describe implementation testing. Global `Verified` promotion follows the Owner's merge decision.
+
+Canonical docs indexing subsequently completed successfully using the already installed compatible Darwin engine via `CODEGRAPH_ENGINE_PATH`; no installation, source-index creation or persistent configuration change was needed. This resolves the historical docs-index limitation above.
 
 ## Research References
 

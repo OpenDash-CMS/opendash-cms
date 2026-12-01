@@ -1,0 +1,99 @@
+{
+  "status": "PASS",
+  "candidate_binary_sha256": "d518fb2706dc7a82160e4cc09d6dc13fd2e686999c35f58bef2cf616797fe74d",
+  "themes": {
+    "opendash-starter": {
+      "counts": {
+        "cases": 72,
+        "pixel_and_geometry_pass": 189,
+        "intentional_classic_main": 15,
+        "matching_absence_checks": 12
+      },
+      "baseline_limits": []
+    },
+    "opendash-starter-theme": {
+      "counts": {
+        "cases": 72,
+        "pixel_and_geometry_pass": 171,
+        "intentional_classic_main": 15,
+        "matching_absence_checks": 12,
+        "baseline_unavailable_cases": 6
+      },
+      "baseline_limits": [
+        {
+          "case": "opendash-starter-theme/empty-menus/desktop",
+          "baseline_status": 500,
+          "candidate_status": 200
+        },
+        {
+          "case": "opendash-starter-theme/english-search/desktop",
+          "baseline_status": 500,
+          "candidate_status": 200
+        },
+        {
+          "case": "opendash-starter-theme/empty-menus/tablet",
+          "baseline_status": 500,
+          "candidate_status": 200
+        },
+        {
+          "case": "opendash-starter-theme/english-search/tablet",
+          "baseline_status": 500,
+          "candidate_status": 200
+        },
+        {
+          "case": "opendash-starter-theme/empty-menus/mobile",
+          "baseline_status": 500,
+          "candidate_status": 200
+        },
+        {
+          "case": "opendash-starter-theme/english-search/mobile",
+          "baseline_status": 500,
+          "candidate_status": 200
+        }
+      ]
+    }
+  },
+  "related_proofs": {
+    "opendash-starter-theme/public-preview/desktop": {
+      "expected": 6,
+      "public": 6,
+      "preview": 6
+    },
+    "opendash-starter-theme/public-preview/tablet": {
+      "expected": 6,
+      "public": 6,
+      "preview": 6
+    },
+    "opendash-starter-theme/public-preview/mobile": {
+      "expected": 6,
+      "public": 6,
+      "preview": 6
+    }
+  },
+  "thresholds": {
+    "pixel_channel_tolerance": 3,
+    "maximum_pixel_difference_ratio": 0.005,
+    "geometry_tolerance_css_px": 0.5
+  },
+  "fixed-mobile-smoke": {
+    "status": "PASS",
+    "related_proofs": {
+      "opendash-starter-theme/public-preview/mobile": {
+        "expected": 6,
+        "public": 6,
+        "preview": 6
+      }
+    }
+  },
+  "fixed-zero-related": {
+    "status": "PASS",
+    "related_proofs": {
+      "opendash-starter-theme/public-preview/desktop": {
+        "expected": 0,
+        "public": 0,
+        "preview": 0
+      }
+    }
+  },
+  "source_freeze_verified": true
+}

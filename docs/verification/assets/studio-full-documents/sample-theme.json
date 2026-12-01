@@ -1,0 +1,12 @@
+{
+  "status": "PASS",
+  "checks": [
+    "sample-theme ZIP install",
+    "published full single render",
+    "entry metadata/date retained",
+    "absent plugin projection guarded",
+    "body exactly once",
+    "main region editable"
+  ],
+  "runtime_sha256": "d518fb2706dc7a82160e4cc09d6dc13fd2e686999c35f58bef2cf616797fe74d"
+}

@@ -1,5 +1,7 @@
 # Báo cáo kiểm chứng
 
+- [Studio full-document templates — feature acceptance](2026-12-01-studio-full-document-templates.md) — actual five-target Studio editing, A/B/A isolation, full-document contract and two-theme visual receipts; Owner merge pending.
+
 - [Readable public asset URLs](2026-12-01-readable-public-asset-urls.md) — exact public paths, compatibility aliases, Chrome imports, and filename visibility.
 
 - [Direct package/calendar storage — feature verification](2026-11-30-direct-storage.md) — isolated schema-0068 migration, crash recovery, encrypted archives and current package/media UI; final feature regression receipt.

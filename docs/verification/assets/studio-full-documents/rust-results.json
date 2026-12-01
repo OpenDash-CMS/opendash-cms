@@ -1,0 +1,20 @@
+{
+  "status": "PASS",
+  "exit_code": 0,
+  "command": "RUST_TEST_THREADS=2 python3.13 cms/scripts/run-tests.py --changed",
+  "cargo_command": "cargo test --manifest-path cms/Cargo.toml --locked --workspace",
+  "totals": {
+    "passed": 905,
+    "failed": 0,
+    "ignored": 1
+  },
+  "elapsed_seconds": 1038.8,
+  "log_sha256": "7ddd2deabb18c6c88ab33b659ebab05429c1375e0f5708fcbe7dcb6618395554",
+  "log_path": ".superpowers/sdd/studio-editable-theme-parts-and-full-documents/tier1-final-workspace.log",
+  "runtime_sha256": "73071aff6fe63cfc55bb083fce92f9fbb225513da254d160a17140dfcad8cd11",
+  "ignored_cases": [
+    "test starter_typed_urls::actual_old_new_old_binary_roundtrip_preserves_data_and_cas ... ignored, requires external OPENDASH_STARTER_V100_BIN legacy binary"
+  ],
+  "source_commit": "0fa6b47e0d429f7deb494205550b3183dd6f08d4",
+  "base_commit": "54469b669ad607fe03362651cba618180eca31c2"
+}

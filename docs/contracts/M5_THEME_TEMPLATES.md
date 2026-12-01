@@ -14,6 +14,18 @@
 [Decision authority, source SHAs and G3 corrections](../decisions/ADR-0012-m5-theme-templates.md).
 This file records Atlas selections for review; it does not publish G3 or authorize Project Ready.
 
+## Current full-document and Studio layout contract (2026-12-01)
+
+[Full HTML templates with editable Studio layout regions](../designs/studio-editable-theme-parts-and-full-documents.md) supersedes fragment roots and whole-root Builder overrides. All route/Page Layout roots contain one complete HTML envelope, one UTF-8 charset/viewport pair, literal `{{ od_head() }}` in head and `{{ od_footer() }}` as the final body integration. The core inserts SEO/assets/hooks at these calls and retains author-owned document markup. Header/Footer are explicit `od_part()` calls; Canvas can omit them.
+
+Each root contains exactly one static `<!-- od:layout {"key":"main"} -->` region directly inside main, whose content is the strict schema-aware native comment-block AST. Entry roots require exactly one Entry Content slot. Listing, Search and NotFound resolve only compatible root families; Index is listing-only. A missing family uses an embedded full-document fallback, read-only in Studio. There is no fragment compatibility mode.
+
+Parts live under `template-part/`; `part_formats: {"header":"blocks","footer":"blocks"}` marks editable AST parts. Omitted formats mean HTML. One mixed HTML/Builder graph resolves transient previews, exact-theme site overrides, and theme defaults with the shared depth/expansion/byte budgets. Studio loads this effective source without a write.
+
+Overrides store a version-2 envelope (`template_layout_version`, `region_key`, `document`) in the existing table. Identity is exact nonempty `base_theme_scope = theme_id` plus canonical target; the logical prefix is `theme:<theme_id>:<target>#main|part`. Empty/global scope never falls back. Theme versions retain their theme namespace. Old AST payloads remain available for diagnostics/retention, never rendered or implicitly converted.
+
+The effective-document GET returns source identity and a token. Every save/reset requires that `source_token`; existing records also require their row If-Match. Missing token returns 428, malformed token 400, stale source/theme/row identity 412. Save/reset revalidate the captured source in the admitted transaction. Draft/cache identities include theme, target and region. Layout saves do not mutate entry values/publication state.
+
 ## 1. Package identity, revisions and selection (A)
 
 - New v2 package `theme_id` is a stable lowercase kebab identifier (1–64 characters), unrelated to display name/version. Ownership uses `ResourceOwner::Theme(theme_id)`. Full block IDs stay namespaced; never infer package ownership from their prefix.
