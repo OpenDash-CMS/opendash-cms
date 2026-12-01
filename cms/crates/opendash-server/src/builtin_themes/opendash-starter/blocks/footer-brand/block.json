@@ -32,7 +32,16 @@
       "type": "text",
       "key": "title",
       "label": "Title",
-      "default": ""
+      "default": "",
+      "conditions": [
+        [
+          {
+            "field": "title_source",
+            "op": "eq",
+            "value": "custom"
+          }
+        ]
+      ]
     },
     {
       "type": "select",
@@ -54,7 +63,16 @@
       "type": "text",
       "key": "tagline",
       "label": "Tagline",
-      "default": ""
+      "default": "",
+      "conditions": [
+        [
+          {
+            "field": "tagline_source",
+            "op": "eq",
+            "value": "custom"
+          }
+        ]
+      ]
     },
     {
       "type": "select",
@@ -74,9 +92,18 @@
     },
     {
       "key": "footer_copyright",
-      "label": "Bản quyền chân trang",
+      "label": "B\u1ea3n quy\u1ec1n ch\u00e2n trang",
       "type": "text",
-      "default": "Xây dựng trên nền tảng OpenDash CMS — Single-Binary Rust + SQLite & Tailwind CSS v4."
+      "default": "X\u00e2y d\u1ef1ng tr\u00ean n\u1ec1n t\u1ea3ng OpenDash CMS \u2014 Single-Binary Rust + SQLite & Tailwind CSS v4.",
+      "conditions": [
+        [
+          {
+            "field": "footer_copyright_source",
+            "op": "eq",
+            "value": "custom"
+          }
+        ]
+      ]
     },
     {
       "type": "color",

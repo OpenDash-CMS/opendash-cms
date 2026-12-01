@@ -1,1 +1,9 @@
-<article class="ods-post-card">{% if entry.cover_media %}<a class="ods-card-image" href="{{ entry.url }}" tabindex="-1" aria-hidden="true">{{ od_image(entry.cover_media, "(min-width:1024px) 360px, (min-width:768px) 50vw, 100vw", "ods-cover", entry.title) }}</a>{% elif entry.cover_url %}<a class="ods-card-image" href="{{ entry.url }}" tabindex="-1" aria-hidden="true"><img src="{{ entry.cover_url }}" alt="" loading="lazy" width="1200" height="800"></a>{% endif %}<div class="ods-card-body"><div class="ods-meta">{% if entry.published_at %}<time datetime="{{ entry.published_at }}">{{ entry.published_at|date_format("%d.%m.%Y") }}</time>{% endif %}<span>{{ entry.reading_time_minutes }} {{ __("min read", "opendash-starter-theme") }}</span></div><h2><a href="{{ entry.url }}">{{ entry.title }}</a></h2><p class="ods-excerpt">{{ entry.excerpt }}</p><div class="ods-card-bottom">{% if entry.primary_category.url %}<a class="ods-pill" href="{{ entry.primary_category.url }}">{{ entry.primary_category.name }}</a>{% endif %}{% if options.enable_bookmarks %}<button class="ods-icon-button" data-ods-bookmark="{{ entry.url }}" type="button" aria-label="{{ __("Save in this browser", "opendash-starter-theme") }}" aria-pressed="false" hidden>♧</button>{% endif %}</div></div></article>
+<!-- od:core/section {"id":"component-141","props":{"content_width":"full","padding":{"top":0,"right":0,"bottom":0,"left":0}},"meta":{"class_name":"od-route-section","name":"Post Card"}} -->
+<!-- od:core/row {"id":"component-140","props":{"columns":1,"gap":0},"meta":{"class_name":"od-template-row"}} -->
+<!-- od:core/column {"id":"component-139","props":{"span":12}} -->
+<!-- od:core/entry-featured-image {"id":"component-136","props":{"link_to_entry":true,"hide_if_empty":true}} /-->
+<!-- od:core/entry-title {"id":"component-137","props":{"tag":"h2","link_to_entry":true}} /-->
+<!-- od:core/entry-excerpt {"id":"component-138","props":{}} /-->
+<!-- /od:core/column -->
+<!-- /od:core/row -->
+<!-- /od:core/section -->

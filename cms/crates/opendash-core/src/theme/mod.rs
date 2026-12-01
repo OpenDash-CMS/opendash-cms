@@ -1,4 +1,6 @@
 mod declarations;
+mod part_editor;
+pub use part_editor::*;
 mod design_tokens;
 mod diagnostics;
 mod enqueue;

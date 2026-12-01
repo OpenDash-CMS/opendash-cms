@@ -56,6 +56,7 @@ interface Props {
   targets: StudioTargetItem[];
   selectedTargetKey: string | null;
   onSelectTarget: (targetKey: string | null) => void;
+  onEditPart: (nodeId: string) => void;
   templateEditingEnabled: boolean;
   templateSnapshot: StudioTemplateDocument | null;
   templateLoading: boolean;
@@ -145,6 +146,7 @@ export const StudioCustomizerNav: React.FC<Props> = ({
   targets,
   selectedTargetKey,
   onSelectTarget,
+  onEditPart,
   templateEditingEnabled,
   templateSnapshot,
   templateLoading,
@@ -424,7 +426,7 @@ export const StudioCustomizerNav: React.FC<Props> = ({
   // panel === 'templates'
   if (selectedTarget) {
     const badge = studioTargetSourceBadge(templateSnapshot
-      ? { effective_source: templateSnapshot.effective_source, editor_kind: templateSnapshot.document ? 'builder' : 'html' }
+      ? { inherited_target_key: templateSnapshot.inherited_target_key, effective_source: templateSnapshot.effective_source, editor_kind: templateSnapshot.document ? 'builder' : 'html' }
       : selectedTarget);
     const showCreateWarning = !templateEditingEnabled;
     const canReplaceHtml = templateSnapshot?.effective_source.kind === 'active_theme'
@@ -446,6 +448,7 @@ export const StudioCustomizerNav: React.FC<Props> = ({
             </span>
           </div>
 
+          {templateSnapshot?.inherited_target_key && <AdminButton size="sm" onClick={() => onSelectTarget(templateSnapshot.inherited_target_key)}>{__("Open inherited layout")}: {templateSnapshot.inherited_target_key}</AdminButton>}
           {templateSnapshot?.diagnostics.map((message, index) => (
             <AdminAlert key={index} tone="warning">{message}</AdminAlert>
           ))}
@@ -480,10 +483,13 @@ export const StudioCustomizerNav: React.FC<Props> = ({
               csrfToken={csrfToken}
               viewport={viewport}
               themeRevision={themeRevision}
-              contextTarget={contextTargetForTemplate(selectedTarget.target)}
+              contextTarget={selectedTarget.target.kind === 'part' ? { kind: 'part', part_key: selectedTarget.target.part_key, data_context: templateSnapshot?.edit_policy.data_context } : contextTargetForTemplate(selectedTarget.target)}
               contextTypeKey={contextTypeKey}
               locale={previewLocale ?? localeState?.defaultLocale?.code ?? null}
               siteTimezone={generalDraft?.timezone}
+              onEditPart={onEditPart}
+              effectiveSources={{ ...optionsState.themeDraft, title: generalDraft?.site_title, tagline: generalDraft?.tagline, site_title: generalDraft?.site_title, site_tagline: generalDraft?.tagline }}
+              editPolicy={templateSnapshot?.edit_policy}
               requiresContentSlot={selectedTarget.entry_content_rule === 'required_or_entry_block'}
               diagnostics={templateDiagnostics}
               disabled={disabled}

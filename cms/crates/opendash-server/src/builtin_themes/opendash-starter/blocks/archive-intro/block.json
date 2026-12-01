@@ -32,7 +32,16 @@
       "type": "text",
       "key": "heading",
       "label": "Heading",
-      "default": "Latest posts"
+      "default": "Latest posts",
+      "conditions": [
+        [
+          {
+            "field": "heading_source",
+            "op": "eq",
+            "value": "custom"
+          }
+        ]
+      ]
     },
     {
       "type": "select",
@@ -54,7 +63,16 @@
       "type": "text",
       "key": "eyebrow",
       "label": "Eyebrow",
-      "default": "News and insights"
+      "default": "News and insights",
+      "conditions": [
+        [
+          {
+            "field": "eyebrow_source",
+            "op": "eq",
+            "value": "custom"
+          }
+        ]
+      ]
     }
   ]
 }

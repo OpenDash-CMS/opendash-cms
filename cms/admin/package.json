@@ -14,7 +14,8 @@
     "test:studio-ux": "node --test ./scripts/test-studio-ux.mjs",
     "typecheck": "tsc --noEmit",
     "dev": "vite",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test:studio-components": "node --test ./scripts/test-studio-components.mjs ./scripts/test-studio-template-policy.mjs"
   },
   "dependencies": {
     "react": "=18.3.1",

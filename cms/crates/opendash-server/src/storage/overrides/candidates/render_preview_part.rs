@@ -9,6 +9,11 @@ pub(in crate::storage) async fn render_preview_part(
     match ctx.graph.get(key) {
         Some(PreviewPartSource::Builder(doc)) => {
             let scope = part_scope_prefix(key, budget.expansions);
+            let annotations = if budget.editable_part_key.as_deref() == Some(key) {
+                RenderAnnotationScope::TemplateAll
+            } else {
+                RenderAnnotationScope::None
+            };
             Ok(Some(
                 Box::pin(render_preview_builder(
                     tx,
@@ -16,7 +21,7 @@ pub(in crate::storage) async fn render_preview_part(
                     None,
                     ctx,
                     budget,
-                    RenderAnnotationScope::None,
+                    annotations,
                     &scope,
                 ))
                 .await?,
@@ -305,6 +310,25 @@ pub(in crate::storage) async fn resolve_preview_entry(
     } else {
         None
     };
+    let selected = if selected.is_none()
+        && matches!(
+            target.kind,
+            K::Single | K::SingleCustom | K::Singular | K::Page | K::PageLayout
+        ) {
+        let type_key = target.content_type.as_deref().unwrap_or(
+            if matches!(target.kind, K::Page | K::PageLayout) {
+                "page"
+            } else {
+                "post"
+            },
+        );
+        let id: Option<i64> = sqlx::query_scalar(
+            "SELECT id FROM content_entries WHERE content_type_key=? AND locale=? AND trashed_at IS NULL AND publication_status='published' ORDER BY COALESCE(published_at, created_at) DESC, id DESC LIMIT 1"
+        ).bind(type_key).bind(preview_locale).fetch_optional(&mut **tx).await?;
+        id.map(|id| (type_key.to_owned(), id))
+    } else {
+        selected
+    };
     let Some((type_key, id)) = selected else {
         return Ok(None);
     };
@@ -488,44 +512,15 @@ pub(in crate::storage) async fn render_preview_named_part_in_tx(
         ..candidate(TemplateCandidateKind::Part)
     };
     let canonical = part_target.canonical_key().map_err(ApiError::bad_request)?;
-    if let Some(row) = get_typed_override_on_connection(&mut **tx, &canonical).await? {
-        validate_typed_document_with_context_in_tx(
-            tx,
-            &part_target,
-            &row.document,
-            Some(&row.document),
-            true,
-            Some(render_locale),
-        )
-        .await?;
-        let graph = preview_part_graph(tx, &part_target, &row.document, active, budget).await?;
-        let ctx = PreviewRenderContext {
-            state,
-            graph: &graph,
-            theme_context,
-            route,
-            render_locale,
-            cache,
-            url_policy: &url_policy,
-            fmt_cfg: &fmt_cfg,
-            search: None,
-            template_data,
-        };
-        let scope = part_scope_prefix(key, budget.expansions);
-        let rendered = render_preview_builder(
-            tx,
-            &row.document,
-            None,
-            &ctx,
-            budget,
-            RenderAnnotationScope::None,
-            &scope,
-        )
-        .await?;
-        return Ok(Some(rendered));
-    }
+    let saved = get_typed_override_on_connection(&mut **tx, &canonical).await?;
     let schemas = state.unified_block_schemas()?;
-    if let Some(document) = theme_part_document(active, &part_target, &schemas)? {
+    let document = budget
+        .transient_part_documents
+        .get(key)
+        .cloned()
+        .or_else(|| saved.as_ref().map(|r| r.document.clone()))
+        .or(theme_part_document(active, &part_target, &schemas)?);
+    if let Some(document) = document {
         let graph = preview_part_graph(tx, &part_target, &document, active, budget).await?;
         let ctx = PreviewRenderContext {
             state,
@@ -540,17 +535,14 @@ pub(in crate::storage) async fn render_preview_named_part_in_tx(
             template_data,
         };
         let scope = part_scope_prefix(key, budget.expansions);
-        return render_preview_builder(
-            tx,
-            &document,
-            None,
-            &ctx,
-            budget,
-            RenderAnnotationScope::None,
-            &scope,
-        )
-        .await
-        .map(Some);
+        let annotations = if budget.editable_part_key.as_deref() == Some(key) {
+            RenderAnnotationScope::TemplateAll
+        } else {
+            RenderAnnotationScope::None
+        };
+        return render_preview_builder(tx, &document, None, &ctx, budget, annotations, &scope)
+            .await
+            .map(Some);
     }
     if let Some(source) = active.and_then(|a| a.parts.get(key)) {
         let edges = template_sec::preview_csec_part_keys_with_theme_urls(key, source, &url_policy)

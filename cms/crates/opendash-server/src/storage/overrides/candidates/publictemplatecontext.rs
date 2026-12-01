@@ -439,12 +439,7 @@ pub(in crate::storage) async fn validate_typed_document_with_context_in_tx(
     let state =
         builder::read_render_context_for_locale_tx(tx, requested_locale, is_preview, None).await?;
     let schemas = state.unified_block_schemas()?;
-    let ctx = BuilderContextTarget::Template {
-        kind: target.kind,
-        content_type: target.content_type.clone(),
-        taxonomy: target.taxonomy.clone(),
-        part_key: target.part_key.clone(),
-    };
+    let ctx = current_editor_context(tx, target).await?;
     document
         .validate_for_save(&schemas, &ctx, prior)
         .map_err(|e| ApiError::bad_request(e.to_string()))?;

@@ -5,7 +5,13 @@
   "category": "template",
   "icon": "tag",
   "render": "native",
-  "allowed_contexts": ["single", "single_custom", "singular", "loop_item"],
+  "allowed_contexts": [
+    "single",
+    "single_custom",
+    "singular",
+    "loop_item",
+    "part_entry"
+  ],
   "fields": [
     {
       "type": "select",
@@ -19,9 +25,18 @@
       "key": "style",
       "label": "Kiểu nhãn",
       "options": [
-        { "value": "pill", "label": "Viên (Pill)" },
-        { "value": "text", "label": "Chữ thường" },
-        { "value": "outline", "label": "Viền (Outline)" }
+        {
+          "value": "pill",
+          "label": "Viên (Pill)"
+        },
+        {
+          "value": "text",
+          "label": "Chữ thường"
+        },
+        {
+          "value": "outline",
+          "label": "Viền (Outline)"
+        }
       ],
       "default": "pill"
     },
@@ -51,9 +66,18 @@
       "key": "align",
       "label": "Căn lề",
       "options": [
-        { "value": "left", "label": "Trái" },
-        { "value": "center", "label": "Giữa" },
-        { "value": "right", "label": "Phải" }
+        {
+          "value": "left",
+          "label": "Trái"
+        },
+        {
+          "value": "center",
+          "label": "Giữa"
+        },
+        {
+          "value": "right",
+          "label": "Phải"
+        }
       ],
       "default": "left",
       "responsive": true
@@ -63,6 +87,12 @@
       "key": "hide_if_empty",
       "label": "Ẩn khi rỗng",
       "default": true
+    },
+    {
+      "type": "boolean",
+      "key": "primary_only",
+      "label": "Primary category only",
+      "default": false
     }
   ]
 }

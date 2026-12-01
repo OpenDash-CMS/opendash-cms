@@ -30,9 +30,18 @@
     },
     {
       "key": "show_header_search",
-      "label": "Hiện ô tìm kiếm ở đầu trang",
+      "label": "Hi\u1ec7n \u00f4 t\u00ecm ki\u1ebfm \u1edf \u0111\u1ea7u trang",
       "type": "boolean",
-      "default": false
+      "default": false,
+      "conditions": [
+        [
+          {
+            "field": "show_header_search_source",
+            "op": "eq",
+            "value": "custom"
+          }
+        ]
+      ]
     },
     {
       "type": "select",
@@ -54,7 +63,16 @@
       "type": "text",
       "key": "placeholder",
       "label": "Placeholder",
-      "default": ""
+      "default": "",
+      "conditions": [
+        [
+          {
+            "field": "placeholder_source",
+            "op": "eq",
+            "value": "custom"
+          }
+        ]
+      ]
     },
     {
       "type": "color",

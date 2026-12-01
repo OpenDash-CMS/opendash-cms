@@ -1,0 +1,97 @@
+{
+  "schema_version": 1,
+  "id": "opendash-starter-theme/hero-layout",
+  "title": "Hero Layout",
+  "category": "template",
+  "icon": "layout",
+  "render": "render.html",
+  "allowed_contexts": [
+    "part",
+    "part_entry"
+  ],
+  "fields": [
+    {
+      "type": "select",
+      "key": "visibility",
+      "label": "Visibility",
+      "options": [
+        {
+          "value": "always",
+          "label": "Always"
+        },
+        {
+          "value": "first_page",
+          "label": "First Page"
+        },
+        {
+          "value": "contact",
+          "label": "Contact"
+        },
+        {
+          "value": "editorial",
+          "label": "Editorial"
+        },
+        {
+          "value": "toc",
+          "label": "Toc"
+        },
+        {
+          "value": "page_topics",
+          "label": "Page Topics"
+        },
+        {
+          "value": "page_other",
+          "label": "Page Other"
+        }
+      ],
+      "default": "always"
+    },
+    {
+      "type": "range",
+      "key": "gap",
+      "label": "Gap",
+      "min": 0,
+      "max": 96,
+      "unit": "px",
+      "responsive": true,
+      "css_var": "--od-component-gap"
+    },
+    {
+      "type": "select",
+      "key": "columns",
+      "label": "Columns",
+      "options": [
+        {
+          "value": "auto",
+          "label": "Auto"
+        },
+        {
+          "value": "1",
+          "label": "1"
+        },
+        {
+          "value": "2",
+          "label": "2"
+        }
+      ],
+      "default": "auto"
+    },
+    {
+      "type": "color",
+      "key": "background",
+      "label": "Background",
+      "css_var": "--od-component-background"
+    },
+    {
+      "type": "spacing",
+      "key": "padding",
+      "label": "Padding",
+      "property": "padding",
+      "responsive": true
+    }
+  ],
+  "supports_children": true,
+  "allowed_children": [
+    "*"
+  ]
+}

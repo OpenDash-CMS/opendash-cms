@@ -55,6 +55,67 @@ async fn select(db: &SqlitePool, root: &Path, id: &str) {
     ));
 }
 
+// Concurrent fixture installs share the process package-filesystem gate. Retry
+// only its documented transient read503; CAS and semantic errors stay visible.
+async fn package_ready<T, F, Fut>(mut operation: F) -> crate::error::ApiResult<T>
+where
+    F: FnMut() -> Fut,
+    Fut: std::future::Future<Output = crate::error::ApiResult<T>>,
+{
+    for attempt in 0..20 {
+        let result = operation().await;
+        if !matches!(&result, Err(error) if error.0.as_u16() == 503) || attempt == 19 {
+            return result;
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+    }
+    unreachable!()
+}
+#[allow(clippy::too_many_arguments)]
+async fn save_when_package_ready(
+    db: &SqlitePool,
+    root: &Path,
+    target: &TemplateCandidate,
+    doc: &BuilderDocument,
+    version: Option<i64>,
+    token: &str,
+    region: Option<&str>,
+) -> crate::error::ApiResult<TemplateOverrideRecord> {
+    package_ready(|| {
+        crate::storage::overrides::save_typed_override_fenced(
+            db, root, target, doc, version, token, region,
+        )
+    })
+    .await
+}
+async fn document_when_package_ready(
+    db: &SqlitePool,
+    root: &Path,
+    target: &TemplateCandidate,
+    locale: Option<&str>,
+) -> crate::error::ApiResult<TemplateDocumentResponse> {
+    package_ready(|| crate::storage::overrides::get_template_document(db, root, target, locale))
+        .await
+}
+async fn reset_when_package_ready(
+    db: &SqlitePool,
+    root: &Path,
+    id: i64,
+    version: Option<i64>,
+    token: &str,
+) -> crate::error::ApiResult<ResetTemplateOutcome> {
+    package_ready(|| {
+        crate::storage::overrides::delete_override_fenced(db, root, id, version, token)
+    })
+    .await
+}
+async fn targets_when_package_ready(
+    db: &SqlitePool,
+    root: &Path,
+) -> crate::error::ApiResult<StudioTargetsResponse> {
+    package_ready(|| crate::storage::overrides::list_studio_targets(db, root)).await
+}
+
 #[tokio::test]
 async fn editable_documents_are_zero_write_theme_scoped_and_token_fenced() {
     let tmp = TempDirGuard::new("layout-documents");
@@ -72,19 +133,19 @@ async fn editable_documents_are_zero_write_theme_scoped_and_token_fenced() {
         .fetch_one(&db)
         .await
         .unwrap();
-    let targets = list_studio_targets(&db, &themes).await.unwrap();
+    let targets = targets_when_package_ready(&db, &themes).await.unwrap();
     let missing_404 = targets
         .items
         .iter()
         .find(|item| item.canonical_target_key == "not_found")
         .expect("404 always has a read-only fallback target");
     assert!(!missing_404.has_theme_source);
-    let missing_404 = get_template_document(&db, &themes, &missing_404.target, None)
+    let missing_404 = document_when_package_ready(&db, &themes, &missing_404.target, None)
         .await
         .unwrap();
     assert!(!missing_404.editable);
     assert_eq!(missing_404.effective_source.kind, "core_fallback");
-    let defaults = get_template_document(&db, &themes, &header, None)
+    let defaults = document_when_package_ready(&db, &themes, &header, None)
         .await
         .unwrap();
     assert!(defaults.editable);
@@ -94,7 +155,7 @@ async fn editable_documents_are_zero_write_theme_scoped_and_token_fenced() {
         "layout-alpha"
     );
     assert_eq!(
-        get_template_document(&db, &themes, &single, None)
+        document_when_package_ready(&db, &themes, &single, None)
             .await
             .unwrap()
             .region_key
@@ -106,7 +167,7 @@ async fn editable_documents_are_zero_write_theme_scoped_and_token_fenced() {
         .await
         .unwrap();
     assert_eq!(before, after);
-    let saved_a = save_typed_override_fenced(
+    let saved_a = save_when_package_ready(
         &db,
         &themes,
         &header,
@@ -119,10 +180,10 @@ async fn editable_documents_are_zero_write_theme_scoped_and_token_fenced() {
     .unwrap();
     assert_eq!(saved_a.version, 1);
     assert!(saved_a.source_token.is_some());
-    let a_main = get_template_document(&db, &themes, &single, None)
+    let a_main = document_when_package_ready(&db, &themes, &single, None)
         .await
         .unwrap();
-    save_typed_override_fenced(
+    save_when_package_ready(
         &db,
         &themes,
         &single,
@@ -134,12 +195,12 @@ async fn editable_documents_are_zero_write_theme_scoped_and_token_fenced() {
     .await
     .unwrap();
     select(&db, &themes, &b).await;
-    let defaults_b = get_template_document(&db, &themes, &header, None)
+    let defaults_b = document_when_package_ready(&db, &themes, &header, None)
         .await
         .unwrap();
     assert!(defaults_b.override_id.is_none());
     assert_eq!(
-        save_typed_override_fenced(
+        save_when_package_ready(
             &db,
             &themes,
             &header,
@@ -154,7 +215,7 @@ async fn editable_documents_are_zero_write_theme_scoped_and_token_fenced() {
         .as_u16(),
         412
     );
-    let saved_b = save_typed_override_fenced(
+    let saved_b = save_when_package_ready(
         &db,
         &themes,
         &header,
@@ -167,7 +228,7 @@ async fn editable_documents_are_zero_write_theme_scoped_and_token_fenced() {
     .unwrap();
     assert_eq!(saved_b.version, 1);
     assert_eq!(
-        delete_override_fenced(
+        reset_when_package_ready(
             &db,
             &themes,
             saved_a.id,
@@ -181,16 +242,16 @@ async fn editable_documents_are_zero_write_theme_scoped_and_token_fenced() {
         412
     );
     select(&db, &themes, &a).await;
-    let restored_a = get_template_document(&db, &themes, &header, None)
+    let restored_a = document_when_package_ready(&db, &themes, &header, None)
         .await
         .unwrap();
     assert_eq!(restored_a.override_id, Some(saved_a.id));
     assert_eq!(list_overrides(&db).await.unwrap().len(), 2);
-    delete_override_fenced(&db, &themes, saved_a.id, Some(1), &restored_a.source_token)
+    reset_when_package_ready(&db, &themes, saved_a.id, Some(1), &restored_a.source_token)
         .await
         .unwrap();
     assert!(
-        get_template_document(&db, &themes, &header, None)
+        document_when_package_ready(&db, &themes, &header, None)
             .await
             .unwrap()
             .override_id
@@ -198,25 +259,25 @@ async fn editable_documents_are_zero_write_theme_scoped_and_token_fenced() {
     );
     select(&db, &themes, &b).await;
     assert_eq!(
-        get_template_document(&db, &themes, &header, None)
+        document_when_package_ready(&db, &themes, &header, None)
             .await
             .unwrap()
             .override_id,
         Some(saved_b.id)
     );
-    let b_token = get_template_document(&db, &themes, &header, None)
+    let b_token = document_when_package_ready(&db, &themes, &header, None)
         .await
         .unwrap()
         .source_token;
     let b2 = install(&db, &themes, "layout-beta", "1.0.1").await;
     select(&db, &themes, &b2).await;
-    let updated = get_template_document(&db, &themes, &header, None)
+    let updated = document_when_package_ready(&db, &themes, &header, None)
         .await
         .unwrap();
     assert_eq!(updated.override_id, Some(saved_b.id));
     assert_ne!(updated.source_token, b_token);
     assert_eq!(
-        save_typed_override_fenced(
+        save_when_package_ready(
             &db,
             &themes,
             &header,
@@ -250,12 +311,12 @@ async fn incompatible_and_global_overrides_are_diagnostic_only() {
     }
     assert!(get_typed_override(&db, &header).await.unwrap().is_none());
     assert!(list_overrides(&db).await.unwrap().is_empty());
-    let read = get_template_document(&db, &themes, &header, None)
+    let read = document_when_package_ready(&db, &themes, &header, None)
         .await
         .unwrap();
     assert!(read.override_id.is_some());
     assert!(read.diagnostics.iter().any(|d| d.contains("incompatible")));
-    let replaced = save_typed_override_fenced(
+    let replaced = save_when_package_ready(
         &db,
         &themes,
         &header,
@@ -275,7 +336,7 @@ async fn incompatible_and_global_overrides_are_diagnostic_only() {
             .unwrap();
     assert_eq!(count, 1);
     assert_eq!(
-        save_typed_override_fenced(
+        save_when_package_ready(
             &db,
             &themes,
             &header,
@@ -291,7 +352,7 @@ async fn incompatible_and_global_overrides_are_diagnostic_only() {
         428
     );
     assert_eq!(
-        save_typed_override_fenced(
+        save_when_package_ready(
             &db,
             &themes,
             &header,
@@ -330,10 +391,10 @@ async fn corrupt_selected_starter_remains_in_selected_scope_but_cannot_edit_core
         part_key: Some("header".into()),
         ..target(Kind::Part)
     };
-    let before_damage = get_template_document(&db, &themes, &header, None)
+    let before_damage = document_when_package_ready(&db, &themes, &header, None)
         .await
         .unwrap();
-    let existing_header = save_typed_override_fenced(
+    let existing_header = save_when_package_ready(
         &db,
         &themes,
         &header,
@@ -369,7 +430,7 @@ async fn corrupt_selected_starter_remains_in_selected_scope_but_cannot_edit_core
             .is_none()
     );
     drop(conn);
-    let targets = list_studio_targets(&db, &themes).await.unwrap();
+    let targets = targets_when_package_ready(&db, &themes).await.unwrap();
     assert_eq!(targets.active_theme_id.as_deref(), Some("opendash-starter"));
     for selected in [
         target(Kind::Single),
@@ -378,7 +439,7 @@ async fn corrupt_selected_starter_remains_in_selected_scope_but_cannot_edit_core
             ..target(Kind::Part)
         },
     ] {
-        let response = get_template_document(&db, &themes, &selected, None)
+        let response = document_when_package_ready(&db, &themes, &selected, None)
             .await
             .unwrap();
         assert_eq!(
@@ -393,7 +454,7 @@ async fn corrupt_selected_starter_remains_in_selected_scope_but_cannot_edit_core
             assert_eq!(response.version, Some(existing_header.version));
             assert!(response.document.is_none());
         }
-        let error = save_typed_override_fenced(
+        let error = save_when_package_ready(
             &db,
             &themes,
             &selected,

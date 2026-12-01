@@ -1,4 +1,6 @@
 mod document;
+mod template_edit_policy;
+pub use template_edit_policy::*;
 mod types;
 mod validation;
 

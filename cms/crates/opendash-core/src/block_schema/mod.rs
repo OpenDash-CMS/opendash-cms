@@ -124,7 +124,9 @@ impl BlockSchema {
         let explicit_loop = self.allowed_contexts.as_ref().is_some_and(|tokens| {
             tokens.iter().any(|t| t == "loop_item") && !tokens.iter().any(|t| t == "!loop_item")
         });
-        explicit_loop && !self.supports_children && !has_disallowed_loop_field(&self.fields)
+        explicit_loop
+            && (!self.supports_children || self.render != "native")
+            && !has_disallowed_loop_field(&self.fields)
     }
 
     /// Re-hydrates missing prop keys using top-level `field.default` values without

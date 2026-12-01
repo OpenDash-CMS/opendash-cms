@@ -5,7 +5,16 @@
   "category": "template",
   "icon": "settings",
   "render": "native",
-  "allowed_contexts": ["single", "single_custom", "singular", "page", "page_layout", "index", "loop_item"],
+  "allowed_contexts": [
+    "single",
+    "single_custom",
+    "singular",
+    "page",
+    "page_layout",
+    "index",
+    "loop_item",
+    "part_entry"
+  ],
   "fields": [
     {
       "type": "select",
@@ -19,9 +28,18 @@
       "key": "label_mode",
       "label": "Hiển thị nhãn",
       "options": [
-        { "value": "hide", "label": "Ẩn" },
-        { "value": "inline", "label": "Cùng dòng" },
-        { "value": "stacked", "label": "Xếp dọc" }
+        {
+          "value": "hide",
+          "label": "Ẩn"
+        },
+        {
+          "value": "inline",
+          "label": "Cùng dòng"
+        },
+        {
+          "value": "stacked",
+          "label": "Xếp dọc"
+        }
       ],
       "default": "inline"
     },
@@ -36,14 +54,38 @@
       "key": "display_format",
       "label": "Định dạng hiển thị",
       "options": [
-        { "value": "auto", "label": "Tự động" },
-        { "value": "text", "label": "Văn bản" },
-        { "value": "badge", "label": "Nhãn (Badge)" },
-        { "value": "date", "label": "Ngày giờ" },
-        { "value": "number", "label": "Số" },
-        { "value": "link", "label": "Liên kết" },
-        { "value": "image", "label": "Ảnh" },
-        { "value": "gallery", "label": "Thư viện ảnh" }
+        {
+          "value": "auto",
+          "label": "Tự động"
+        },
+        {
+          "value": "text",
+          "label": "Văn bản"
+        },
+        {
+          "value": "badge",
+          "label": "Nhãn (Badge)"
+        },
+        {
+          "value": "date",
+          "label": "Ngày giờ"
+        },
+        {
+          "value": "number",
+          "label": "Số"
+        },
+        {
+          "value": "link",
+          "label": "Liên kết"
+        },
+        {
+          "value": "image",
+          "label": "Ảnh"
+        },
+        {
+          "value": "gallery",
+          "label": "Thư viện ảnh"
+        }
       ],
       "default": "auto"
     },

@@ -32,7 +32,16 @@
       "type": "text",
       "key": "summary",
       "label": "Custom summary",
-      "default": ""
+      "default": "",
+      "conditions": [
+        [
+          {
+            "field": "summary_source",
+            "op": "eq",
+            "value": "custom"
+          }
+        ]
+      ]
     },
     {
       "type": "boolean",

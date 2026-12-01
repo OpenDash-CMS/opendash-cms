@@ -629,6 +629,7 @@ const AppContent: React.FC = () => {
         optionsPages={optionsPages}
         onNavigateHash={navigateHash}
         onDirtyChange={markStudioDirty}
+        onNavigateTemplateScope={hash => { markStudioTemplateDirty(false); navigateHash(hash); }}
         onTemplateDirtyChange={markStudioTemplateDirty}
         onApiError={handleApiError}
         onSavedSettingsOrTheme={() => setThemeRevision(v => v + 1)}

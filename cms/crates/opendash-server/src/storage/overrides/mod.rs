@@ -1,5 +1,9 @@
+mod template_edit_policy;
+pub use template_edit_policy::*;
 mod override_write;
 pub use override_write::*;
+mod preview_edit_context;
+pub use preview_edit_context::*;
 mod preview_document;
 use preview_document::*;
 mod part_sources;
@@ -39,3 +43,18 @@ pub use theme_policy::*;
 mod fixture_writes;
 #[cfg(test)]
 pub(in crate::storage) use fixture_writes::*;
+
+mod featured_story;
+pub(crate) use featured_story::*;
+
+mod candidate_fence;
+use candidate_fence::*;
+
+mod preview_resolution;
+use preview_resolution::*;
+
+mod part_usage;
+use part_usage::*;
+
+mod resolution_details;
+use resolution_details::*;

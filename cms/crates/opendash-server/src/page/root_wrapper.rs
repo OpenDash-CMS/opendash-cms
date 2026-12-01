@@ -231,7 +231,7 @@ fn parse_attr_tokens(attr_slice: &str) -> Vec<(String, Option<String>)> {
 }
 
 fn build_wrapper_attr_suffix(attrs: &RootAttrs<'_>, is_preview: bool) -> String {
-    if attrs.is_loop_clone {
+    if attrs.is_loop_clone && !is_preview {
         let mut out = format!(
             " data-block-id=\"{}\" data-od-node-scope=\"{}\"",
             escape_html(attrs.block_id),
@@ -248,6 +248,15 @@ fn build_wrapper_attr_suffix(attrs: &RootAttrs<'_>, is_preview: bool) -> String 
         escape_html(attrs.block_id),
         escape_html(attrs.node_scope),
     );
+    if is_preview {
+        out.push_str(&format!(
+            " data-od-occurrence=\"{}\"",
+            escape_html(attrs.node_scope)
+        ));
+        if attrs.is_loop_clone {
+            out.push_str(" data-od-loop-clone=\"1\"");
+        }
+    }
     if is_preview && let Some(kind) = attrs.kind {
         out.push_str(&format!(
             " data-od-editable=\"1\" data-od-kind=\"{}\"",
@@ -362,6 +371,7 @@ pub fn apply_single_root_wrapper(
                 | "data-od-editable"
                 | "data-od-kind"
                 | "data-od-loop-clone"
+                | "data-od-occurrence"
         ) {
             continue;
         }

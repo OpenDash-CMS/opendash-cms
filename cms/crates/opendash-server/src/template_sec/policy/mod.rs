@@ -45,3 +45,6 @@ mod block_stmt_walker;
 pub use block_stmt_walker::*;
 mod block_render;
 pub use block_render::*;
+
+mod component_display;
+use component_display::*;

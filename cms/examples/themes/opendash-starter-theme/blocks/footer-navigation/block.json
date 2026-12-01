@@ -88,7 +88,16 @@
           "type": "link"
         }
       ],
-      "default": []
+      "default": [],
+      "conditions": [
+        [
+          {
+            "field": "social_links_source",
+            "op": "eq",
+            "value": "custom"
+          }
+        ]
+      ]
     },
     {
       "type": "select",
@@ -110,7 +119,16 @@
       "key": "footer_text",
       "label": "Footer text",
       "type": "text",
-      "default": "OpenDash. Tối giản & tĩnh lặng."
+      "default": "OpenDash. T\u1ed1i gi\u1ea3n & t\u0129nh l\u1eb7ng.",
+      "conditions": [
+        [
+          {
+            "field": "footer_text_source",
+            "op": "eq",
+            "value": "custom"
+          }
+        ]
+      ]
     },
     {
       "type": "color",

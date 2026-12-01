@@ -642,9 +642,14 @@ async fn s03_template_blocks_loops_xss_preview_and_public_routes_e2e() {
     let arch_prev_html = arch_prev_val["html"].as_str().unwrap().to_owned();
     assert_eq!(
         arch_prev_html.matches("data-node-id=\"li-title\"").count(),
-        1
+        3
     );
     assert!(arch_prev_html.matches("data-od-loop-clone=\"1\"").count() >= 2);
+    for occurrence in 0..3 {
+        assert!(arch_prev_html.contains(&format!(
+            "data-od-occurrence=\"{occurrence}-od-lt-main-li-root-li-title\""
+        )));
+    }
 
     // 8. Header part (site-brand + 0-JS menu + language-switcher) on / and core/list with core/loop-item on page
     let menu_res: Value = app

@@ -56,6 +56,8 @@ impl Default for PreviewCompositionBudget {
             loop_items_rendered: 0,
             menu_loads_used: 0,
             locale: "vi".to_owned(),
+            transient_part_documents: Default::default(),
+            editable_part_key: None,
             expansions: 0,
             stack: Vec::new(),
             icon_nonces: IconNonceTable::default(),

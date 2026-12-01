@@ -33,6 +33,8 @@ pub struct TemplateOverrideRecord {
     pub updated_at: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub source_token: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub own_source_token: Option<String>,
 }
 
 #[derive(Debug, Clone)]
@@ -129,6 +131,7 @@ pub(in crate::storage) fn row_to_record(row: OverrideRow) -> ApiResult<TemplateO
         base_revision_id: row.7,
         updated_at: row.8,
         source_token: None,
+        own_source_token: None,
     })
 }
 
@@ -390,6 +393,8 @@ pub struct StudioTargetItem {
     pub entry_content_rule: EntryContentRule,
     pub has_theme_source: bool,
     pub editor_kind: &'static str,
+    pub part_editor: Option<opendash_core::theme::ThemePartEditor>,
+    pub inherited_target_key: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -445,6 +450,14 @@ pub(in crate::storage) fn push_studio_target_item(
     } else {
         "html"
     };
+    let part_editor = active
+        .and_then(|a| {
+            target
+                .part_key
+                .as_ref()
+                .and_then(|key| a.manifest.part_editor.get(key))
+        })
+        .cloned();
     items.push(StudioTargetItem {
         canonical_target_key: key,
         label,
@@ -456,6 +469,8 @@ pub(in crate::storage) fn push_studio_target_item(
         entry_content_rule,
         has_theme_source,
         editor_kind,
+        part_editor,
+        inherited_target_key: None,
     });
     Ok(())
 }

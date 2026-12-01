@@ -348,7 +348,7 @@ fn enforces_render_native_reserved_keys_sparse_props_and_catalog_graph() {
 }
 
 #[test]
-fn loop_schema_compatibility_enforces_explicit_leaf_and_recursive_field_bans() {
+fn loop_schema_compatibility_enforces_explicit_context_and_recursive_field_bans() {
     use crate::field_schema::{FieldType, SelectOptionsSource};
 
     let cat: BlockCategory = serde_json::from_str("\"template\"").unwrap();
@@ -362,7 +362,10 @@ fn loop_schema_compatibility_enforces_explicit_leaf_and_recursive_field_bans() {
     assert!(blk.is_loop_schema_compatible());
 
     blk.supports_children = true;
+    assert!(blk.is_loop_schema_compatible());
+    blk.render = "native".into();
     assert!(!blk.is_loop_schema_compatible());
+    blk.render = "render.html".into();
     blk.supports_children = false;
 
     for forbidden in [

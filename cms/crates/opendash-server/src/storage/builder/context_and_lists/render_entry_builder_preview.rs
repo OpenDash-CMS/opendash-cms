@@ -79,6 +79,7 @@ pub(in crate::storage) async fn render_entry_builder_preview_with_budget(
         parts: &parts,
         search: None,
         template_data: None,
+        route_context: None,
     });
     let scope = if current.opened.type_key == "pattern" {
         format!("pat_{}", current.opened.entry_id)

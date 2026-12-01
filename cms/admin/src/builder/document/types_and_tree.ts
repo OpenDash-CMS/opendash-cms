@@ -61,7 +61,7 @@ export type BuilderContextTarget =
   | { kind: 'entry_body'; type_key?: string | null }
   | { kind: 'pattern' }
   | { kind: 'theme_pattern' }
-  | { kind: 'part'; part_key?: string | null }
+  | { kind: 'part'; part_key?: string | null; data_context?: string; caller_tokens?: string[] }
   | { kind: 'single'; type_key?: string | null }
   | { kind: 'single_custom'; type_key?: string | null }
   | { kind: 'singular' }

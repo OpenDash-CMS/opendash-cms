@@ -562,20 +562,20 @@ async fn studio_s02_rbac_transient_preview_and_annotation_scoping() {
     assert!(!mode2_html.contains("data-theme-page=\"1\" data-od-editable"));
     // Entry body nodes have data-od-editable="1"
     assert!(mode2_html.contains(
-        "data-node-id=\"entry-sec-1\" data-block-id=\"core/section\" data-od-node-scope=\"entry-entry-sec-1\" data-od-editable=\"1\" data-od-kind=\"section\">"
+        "data-node-id=\"entry-sec-1\" data-block-id=\"core/section\" data-od-node-scope=\"entry-entry-sec-1\" data-od-occurrence=\"entry-entry-sec-1\" data-od-editable=\"1\" data-od-kind=\"section\">"
     ));
     assert!(mode2_html.contains(
-        "data-node-id=\"entry-h1\" data-block-id=\"core/heading\" data-od-node-scope=\"entry-entry-h1\" data-od-editable=\"1\" data-od-kind=\"block\">"
+        "data-node-id=\"entry-h1\" data-block-id=\"core/heading\" data-od-node-scope=\"entry-entry-h1\" data-od-occurrence=\"entry-entry-h1\" data-od-editable=\"1\" data-od-kind=\"block\">"
     ));
     assert!(mode2_html.contains(
-        "data-node-id=\"entry-pat-ref\" data-block-id=\"core/pattern-ref\" data-od-node-scope=\"entry-entry-pat-ref\" data-od-editable=\"1\" data-od-kind=\"block\">"
+        "data-node-id=\"entry-pat-ref\" data-block-id=\"core/pattern-ref\" data-od-node-scope=\"entry-entry-pat-ref\" data-od-occurrence=\"entry-entry-pat-ref\" data-od-editable=\"1\" data-od-kind=\"block\">"
     ));
     // Inner pattern nodes are rendered without data-od-editable
     assert!(mode2_html.contains(&format!(
-        "data-node-id=\"pat-sec-1\" data-block-id=\"core/section\" data-od-node-scope=\"pat-{pat_id}-entry-pat-ref-pat-sec-1\">"
+        "data-node-id=\"pat-sec-1\" data-block-id=\"core/section\" data-od-node-scope=\"pat-{pat_id}-entry-pat-ref-pat-sec-1\" data-od-occurrence=\"pat-{pat_id}-entry-pat-ref-pat-sec-1\">"
     )));
     assert!(mode2_html.contains(&format!(
-        "data-node-id=\"pat-h1\" data-block-id=\"core/heading\" data-od-node-scope=\"pat-{pat_id}-entry-pat-ref-pat-h1\">"
+        "data-node-id=\"pat-h1\" data-block-id=\"core/heading\" data-od-node-scope=\"pat-{pat_id}-entry-pat-ref-pat-h1\" data-od-occurrence=\"pat-{pat_id}-entry-pat-ref-pat-h1\">"
     )));
 
     // 8. Save & publish page, verify Mode 1 annotated template preview isolates content_slot, and verify Public routes are clean
@@ -637,14 +637,14 @@ async fn studio_s02_rbac_transient_preview_and_annotation_scoping() {
         .unwrap()
         .to_owned();
     assert!(mode1_html.contains(
-        "data-node-id=\"tpl-slot\" data-block-id=\"core/entry-content\" data-od-node-scope=\"main-tpl-slot\" data-od-editable=\"1\" data-od-kind=\"block\">"
+        "data-node-id=\"tpl-slot\" data-block-id=\"core/entry-content\" data-od-node-scope=\"main-tpl-slot\" data-od-occurrence=\"main-tpl-slot\" data-od-editable=\"1\" data-od-kind=\"block\">"
     ));
     // Inner entry nodes inside content_slot must NOT carry data-od-editable in Mode 1 template preview
     assert!(mode1_html.contains(
-        "data-node-id=\"entry-sec-1\" data-block-id=\"core/section\" data-od-node-scope=\"entry-entry-sec-1\">"
+        "data-node-id=\"entry-sec-1\" data-block-id=\"core/section\" data-od-node-scope=\"entry-entry-sec-1\" data-od-occurrence=\"entry-entry-sec-1\">"
     ));
     assert!(mode1_html.contains(
-        "data-node-id=\"entry-h1\" data-block-id=\"core/heading\" data-od-node-scope=\"entry-entry-h1\">"
+        "data-node-id=\"entry-h1\" data-block-id=\"core/heading\" data-od-node-scope=\"entry-entry-h1\" data-od-occurrence=\"entry-entry-h1\">"
     ));
 
     // Publish page and configure Reading Homepage

@@ -30,9 +30,18 @@
     },
     {
       "key": "header_cta_label",
-      "label": "Nhãn nút đầu trang",
+      "label": "Nh\u00e3n n\u00fat \u0111\u1ea7u trang",
       "type": "text",
-      "default": "Khám phá ngay"
+      "default": "Kh\u00e1m ph\u00e1 ngay",
+      "conditions": [
+        [
+          {
+            "field": "header_cta_label_source",
+            "op": "eq",
+            "value": "custom"
+          }
+        ]
+      ]
     },
     {
       "type": "select",
@@ -52,9 +61,18 @@
     },
     {
       "key": "header_cta_url",
-      "label": "Đường dẫn nút đầu trang",
+      "label": "\u0110\u01b0\u1eddng d\u1eabn n\u00fat \u0111\u1ea7u trang",
       "type": "url",
-      "default": "/gioi-thieu"
+      "default": "/gioi-thieu",
+      "conditions": [
+        [
+          {
+            "field": "header_cta_url_source",
+            "op": "eq",
+            "value": "custom"
+          }
+        ]
+      ]
     },
     {
       "type": "color",

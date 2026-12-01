@@ -129,6 +129,9 @@ pub struct PartBlockContext {
     pub site: serde_json::Value,
     pub locale: serde_json::Value,
     pub search: serde_json::Value,
+    pub entry: serde_json::Value,
+    pub route: serde_json::Value,
+    pub featured_story: serde_json::Value,
 }
 
 pub struct BlockRenderInputs<'a> {
@@ -206,6 +209,20 @@ pub fn render_block_csec_compiled(
         }
     }
 
+    // EntryRef hydration already filters draft, trashed and cross-locale records.
+    ctx_map.insert(
+        "display".into(),
+        json_to_safe_value(&component_display_options(&merged_opts)),
+    );
+    let featured_option = merged_opts
+        .get("featured_post")
+        .filter(|value| {
+            value
+                .get("url")
+                .and_then(serde_json::Value::as_str)
+                .is_some_and(|url| !url.is_empty())
+        })
+        .cloned();
     let options_value = Value::from_pairs(
         merged_opts
             .into_iter()
@@ -225,11 +242,36 @@ pub fn render_block_csec_compiled(
     ctx_map.insert("site_options".to_owned(), site_options_value);
     ctx_map.insert("menus".to_owned(), menus_value);
     ctx_map.insert("od_is_preview".to_owned(), Value::from(inputs.is_preview));
-    if let Some(part) = inputs.part_context {
+    if let Some(mut part) = inputs.part_context {
+        if let Some(featured) = featured_option {
+            let keep_cover = part.featured_story.get("id") == featured.get("id");
+            let mut view = serde_json::json!({"id":0,"title":"","excerpt":"","url":"","cover":null,"cover_url":null});
+            if keep_cover {
+                view["cover"] = part
+                    .featured_story
+                    .get("cover")
+                    .cloned()
+                    .unwrap_or_default();
+            }
+            if let (Some(view), Some(featured)) = (view.as_object_mut(), featured.as_object()) {
+                view.extend(featured.clone());
+            }
+            if view["cover"].is_null()
+                && view["cover_url"]
+                    .as_str()
+                    .is_some_and(|url| !url.is_empty())
+            {
+                view["cover"] = serde_json::json!({"url":view["cover_url"]});
+            }
+            part.featured_story = view;
+        }
         for (key, value) in [
             ("site", part.site),
             ("locale", part.locale),
             ("search", part.search),
+            ("entry", part.entry),
+            ("route", part.route),
+            ("featured_story", part.featured_story),
         ] {
             ctx_map.insert(key.to_owned(), json_to_safe_value(&value));
         }

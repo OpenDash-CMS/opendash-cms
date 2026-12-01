@@ -32,7 +32,16 @@
       "type": "text",
       "key": "label",
       "label": "Label",
-      "default": ""
+      "default": "",
+      "conditions": [
+        [
+          {
+            "field": "label_source",
+            "op": "eq",
+            "value": "custom"
+          }
+        ]
+      ]
     },
     {
       "type": "color",

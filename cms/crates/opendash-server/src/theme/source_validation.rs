@@ -42,15 +42,19 @@ pub(crate) fn validate_theme_source_maps(
     let mut html_parts = parts.clone();
     let mut part_edges = BTreeMap::new();
     let mut root_edges = Vec::new();
+    let mut root_contexts = Vec::new();
     for (key, source) in parts {
         if manifest.part_formats.get(key) == Some(&ThemePartFormat::Blocks) {
             let target = TemplateCandidate {
                 part_key: Some(key.clone()),
                 ..TemplateCandidate::new(TemplateCandidateKind::Part)
             };
-            let document =
-                parse_theme_block_part(source, &catalog, &builder_context_for_target(&target))
-                    .map_err(|e| format!("{}:1:1: {e}", manifest.parts[key]))?;
+            let document = parse_theme_block_part(
+                source,
+                &catalog,
+                &builder_context_for_manifest(&target, Some(manifest)),
+            )
+            .map_err(|e| format!("{}:1:1: {e}", manifest.parts[key]))?;
             part_edges.insert(key.clone(), document_source_edges(&document, &catalog));
             html_parts.insert(
                 key.clone(),
@@ -117,6 +121,11 @@ pub(crate) fn validate_theme_source_maps(
             )
             .map_err(str::to_owned)?,
         );
+        root_contexts.push((
+            builder_context_for_target(&declaration.candidate()),
+            target_data_context(&declaration.candidate()),
+            edges.clone(),
+        ));
         root_edges.push(edges);
         validate_and_compile_csec_composition_with_context(
             &declaration.file,
@@ -136,8 +145,12 @@ pub(crate) fn validate_theme_source_maps(
             layout_key: Some(layout.key.clone()),
             ..TemplateCandidate::new(TemplateCandidateKind::PageLayout)
         };
-        let parsed = parse_layout_region(source, &catalog, &builder_context_for_target(&target))
-            .map_err(|e| format!("{}:{}:{}: {}", layout.file, e.line, e.column, e.message))?;
+        let parsed = parse_layout_region(
+            source,
+            &catalog,
+            &builder_context_for_manifest(&target, Some(manifest)),
+        )
+        .map_err(|e| format!("{}:{}:{}: {}", layout.file, e.line, e.column, e.message))?;
         let mut edges = document_source_edges(&parsed.document, &catalog);
         let source = prepare_template_root_for_csec(&parsed.compiled_source)
             .map_err(|e| format!("{}: {e}", layout.file))?;
@@ -149,6 +162,7 @@ pub(crate) fn validate_theme_source_maps(
             )
             .map_err(str::to_owned)?,
         );
+        root_contexts.push((builder_context_for_target(&target), "entry", edges.clone()));
         root_edges.push(edges);
         validate_and_compile_csec_composition_with_context(
             &layout.file,
@@ -172,5 +186,30 @@ pub(crate) fn validate_theme_source_maps(
         .map_err(|e| format!("{}: {e}", manifest.parts[key]))?;
     }
     validate_default_source_graph(&part_edges, &root_edges)?;
+    for (caller, role, edges) in root_contexts {
+        let mut pending = vec![(role.to_owned(), edges, 0)];
+        while let Some((parent_role, edges, depth)) = pending.pop() {
+            if depth > 3 {
+                return Err("Part context graph exceeds depth 3".into());
+            }
+            for key in edges {
+                let child_role = validate_part_role_edge(manifest, &parent_role, &key)?;
+                if manifest.part_formats.get(&key) == Some(&ThemePartFormat::Blocks) {
+                    let context = BuilderContextTarget::Part {
+                        part_key: key.clone(),
+                        data_context: child_role.clone(),
+                        caller_tokens: caller_tokens(&caller),
+                    };
+                    parse_theme_block_part(&parts[&key], &catalog, &context)
+                        .map_err(|e| format!("{}: {e}", manifest.parts[&key]))?;
+                }
+                pending.push((
+                    child_role,
+                    part_edges.get(&key).cloned().unwrap_or_default(),
+                    depth + 1,
+                ));
+            }
+        }
+    }
     Ok(())
 }

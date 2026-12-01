@@ -5,16 +5,34 @@
   "category": "template",
   "icon": "file-text",
   "render": "native",
-  "allowed_contexts": ["single", "single_custom", "singular", "page", "page_layout", "index", "loop_item"],
+  "allowed_contexts": [
+    "single",
+    "single_custom",
+    "singular",
+    "page",
+    "page_layout",
+    "index",
+    "loop_item",
+    "part_entry"
+  ],
   "fields": [
     {
       "type": "select",
       "key": "font_size",
       "label": "Cỡ chữ",
       "options": [
-        { "value": "sm", "label": "Nhỏ" },
-        { "value": "base", "label": "Chuẩn" },
-        { "value": "lg", "label": "Lớn" }
+        {
+          "value": "sm",
+          "label": "Nhỏ"
+        },
+        {
+          "value": "base",
+          "label": "Chuẩn"
+        },
+        {
+          "value": "lg",
+          "label": "Lớn"
+        }
       ],
       "default": "base",
       "responsive": true
@@ -24,9 +42,18 @@
       "key": "align",
       "label": "Căn lề",
       "options": [
-        { "value": "left", "label": "Trái" },
-        { "value": "center", "label": "Giữa" },
-        { "value": "right", "label": "Phải" }
+        {
+          "value": "left",
+          "label": "Trái"
+        },
+        {
+          "value": "center",
+          "label": "Giữa"
+        },
+        {
+          "value": "right",
+          "label": "Phải"
+        }
       ],
       "default": "left",
       "responsive": true
@@ -51,10 +78,22 @@
       "key": "max_lines",
       "label": "Giới hạn số dòng",
       "options": [
-        { "value": "none", "label": "Không giới hạn" },
-        { "value": "2", "label": "2 dòng" },
-        { "value": "3", "label": "3 dòng" },
-        { "value": "4", "label": "4 dòng" }
+        {
+          "value": "none",
+          "label": "Không giới hạn"
+        },
+        {
+          "value": "2",
+          "label": "2 dòng"
+        },
+        {
+          "value": "3",
+          "label": "3 dòng"
+        },
+        {
+          "value": "4",
+          "label": "4 dòng"
+        }
       ],
       "default": "3"
     },

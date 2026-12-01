@@ -161,11 +161,15 @@ export const DynamicSelectControl: React.FC<{
   const source = field.options_source;
   const [items, setItems] = useState<DynamicSelectOption[]>([]);
   const [loading, setLoading] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     if (!source) return;
     const controller = new AbortController();
     setLoading(true);
+    setItems([]);
+    setFailed(false);
     fetchOptionsSource(source, {
       typeKey: contextTypeKey,
       locale,
@@ -176,6 +180,7 @@ export const DynamicSelectControl: React.FC<{
       })
       .catch(err => {
         if (!controller.signal.aborted) {
+          setFailed(true);
           onApiError(err, __("Could not load dynamic options source."));
         }
       })
@@ -183,7 +188,7 @@ export const DynamicSelectControl: React.FC<{
         if (!controller.signal.aborted) setLoading(false);
       });
     return () => controller.abort();
-  }, [source, contextTypeKey, locale, onApiError]);
+  }, [source, contextTypeKey, locale, onApiError, attempt]);
 
   if (field.multiple) {
     const selected = Array.isArray(value)
@@ -200,7 +205,7 @@ export const DynamicSelectControl: React.FC<{
     return (
       <div className="space-y-1.5">
         <FieldLabelHeader label={field.label} required={field.required} />
-        {loading ? (
+        {failed ? <button type="button" onClick={() => setAttempt(value => value + 1)}>{__("Could not load options. Retry")}</button> : loading ? (
           <p className="text-xs text-zinc-500">{__("Loading…")}</p>
         ) : items.length === 0 ? (
           <p className="text-xs italic text-zinc-400">{__("No available items in this source.")}</p>
@@ -246,7 +251,7 @@ export const DynamicSelectControl: React.FC<{
         className={STUDIO_INPUT_CLASS}
       >
         <option value="">
-          {loading ? __("Loading…") : __("— Select —")}
+          {loading ? __("Loading…") : failed ? __("Could not load options") : items.length === 0 ? __("No available items in this source.") : __("— Select —")}
         </option>
         {hasSavedMissing && (
           <option value={strVal}>
@@ -259,6 +264,7 @@ export const DynamicSelectControl: React.FC<{
           </option>
         ))}
       </select>
+      {failed && <button type="button" onClick={() => setAttempt(value => value + 1)}>{__("Retry")}</button>}
     </div>
   );
 };

@@ -323,6 +323,8 @@ pub struct ThemeManifest {
     pub parts: BTreeMap<String, String>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub part_formats: BTreeMap<String, ThemePartFormat>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub part_editor: BTreeMap<String, super::ThemePartEditor>,
     #[serde(default)]
     pub page_layouts: Vec<PageLayoutDecl>,
     #[serde(default)]
