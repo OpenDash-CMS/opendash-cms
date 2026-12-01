@@ -182,6 +182,7 @@ export function buildMenuTree(
         { label: __("Site identity"), hash: '#/studio/identity' },
         { label: __("Options"), hash: '#/studio/options' },
         { label: __("Menus"), hash: '#/studio/menus' },
+        { label: __("Homepage and reading"), hash: '#/studio/reading' },
         ...(isAdmin
           ? visibleOptionsPages
               .filter(page => page.parent_menu === 'appearance' && isActiveDeclaredOptionsPage(page))

@@ -131,14 +131,14 @@ export function SpacingBoxControl({
   };
 
   return (
-    <div className="space-y-1.5" data-testid={testIdPrefix}>
+    <div className="min-w-0 max-w-full space-y-1.5" data-testid={testIdPrefix}>
       <div className="flex flex-wrap items-center justify-between gap-1.5">
         <div className="flex min-w-0 items-center gap-1.5">
           <span className="text-xs font-semibold text-zinc-800">{label}</span>
           <ResponsiveDot info={responsiveInfo} />
         </div>
-        <div className="flex flex-wrap items-center gap-1">
-          <div className="inline-flex rounded border border-zinc-200 bg-zinc-100/80 p-0.5">
+        <div className="flex min-w-0 flex-wrap items-center gap-1">
+          <div className="inline-flex max-w-full flex-wrap rounded border border-zinc-200 bg-zinc-100/80 p-0.5">
             {([
               { id: 'equal', label: __("Equal") },
               { id: 'xy', label: 'X · Y' },

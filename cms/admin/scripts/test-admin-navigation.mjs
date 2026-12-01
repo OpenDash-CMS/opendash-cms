@@ -357,6 +357,7 @@ test('buildMenuTree matches reorganized IA order, icons, groups, and clean Edito
     { label: 'Site identity', hash: '#/studio/identity' },
     { label: 'Options', hash: '#/studio/options' },
     { label: 'Menus', hash: '#/studio/menus' },
+    { label: 'Homepage and reading', hash: '#/studio/reading' },
     { label: 'OPTheme options', hash: '#/studio/options/custom/optheme_options' },
     { label: 'Editor Banner', hash: '#/studio/options/custom/editor_banner' },
     { label: 'Templates', hash: '#/studio/templates' },
