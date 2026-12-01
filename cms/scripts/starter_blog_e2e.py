@@ -75,7 +75,8 @@ def run(binary, artifacts):
         checks.append('four reference surfaces, contact, local assets, CSP and private draft exclusion')
         prefix = '/themes/opendash-starter-theme/assets/'
         expected = {prefix + name for name in
-                    ('style.css', 'starter.mjs', 'preferences.mjs', 'reader-tools.mjs')}
+                    ('style.css', 'starter.mjs', 'preferences.mjs', 'reader-tools.mjs',
+                     'fonts/inter-latin-vietnamese.woff2')}
         assert expected <= loaded, sorted(expected - loaded)
         assert any(path.startswith('/uploads/') for path in loaded), sorted(loaded)
         checks.append('Chrome loads readable stylesheet, entry module, both relative imports and public media')
