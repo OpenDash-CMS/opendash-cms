@@ -140,6 +140,11 @@ fn gap_classes_and_fallback(
 }
 
 fn render_section(node: &BlockNode, fields: &[FieldSpec], child_nonce: &str) -> String {
+    let tag = match str_prop(&node.props, "tag", "section") {
+        "header" => "header",
+        "footer" => "footer",
+        _ => "section",
+    };
     let width_cls = match str_prop(&node.props, "content_width", "boxed") {
         "full" => "max-w-none",
         "wide" => "max-w-screen-2xl mx-auto",
@@ -194,7 +199,7 @@ fn render_section(node: &BlockNode, fields: &[FieldSpec], child_nonce: &str) -> 
         ""
     };
     format!(
-        "<section class=\"{}\"{mar_attr} style=\"min-height:var(--od-sec-min-h,0px);background-color:var(--od-sec-bg,transparent);background-image:var(--od-sec-bg-img,none);background-size:cover;background-position:var(--od-sec-fx,50%) var(--od-sec-fy,50%);\">{overlay_html}<div class=\"{}\"{pad_attr}>{child_nonce}</div></section>",
+        "<{tag} class=\"{}\"{mar_attr} style=\"min-height:var(--od-sec-min-h,0px);background-color:var(--od-sec-bg,transparent);background-image:var(--od-sec-bg-img,none);background-size:cover;background-position:var(--od-sec-fx,50%) var(--od-sec-fy,50%);\">{overlay_html}<div class=\"{}\"{pad_attr}>{child_nonce}</div></{tag}>",
         outer_cls.join(" "),
         inner_cls.join(" "),
     )

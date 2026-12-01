@@ -23425,3 +23425,30 @@ msgstr "Cài gói ZIP của plugin, rồi bật khi bạn sẵn sàng."
 
 msgid "New plugins stay disabled after installation. Use Update to replace an installed package while keeping its enabled state."
 msgstr "Plugin mới vẫn tắt sau khi cài. Dùng Cập nhật để thay gói đã cài và giữ nguyên trạng thái bật/tắt."
+
+msgid "Could not load the effective template document."
+msgstr "Không thể tải bố cục mẫu đang được áp dụng."
+
+msgid "Site customization"
+msgstr "Tùy chỉnh của website"
+
+msgid "Theme HTML"
+msgstr "HTML của theme"
+
+msgid "Theme default · Editable"
+msgstr "Mặc định của theme · Có thể chỉnh sửa"
+
+msgid "Loading template document…"
+msgstr "Đang tải bố cục mẫu…"
+
+msgid "This source has no editable Builder document."
+msgstr "Nguồn này không có bố cục Builder để chỉnh sửa."
+
+msgid "Edit this theme's source files or use its theme options to change this layout."
+msgstr "Chỉnh sửa tệp nguồn hoặc dùng tùy chọn của theme để thay đổi bố cục này."
+
+msgid "Replace with a new Builder layout"
+msgstr "Thay bằng bố cục Builder mới"
+
+msgid "Replace this HTML part with a new Builder layout? Saving replaces its theme markup for this site."
+msgstr "Thay phần HTML này bằng bố cục Builder mới? Khi lưu, bố cục mới thay thế mã HTML của theme trên website này."

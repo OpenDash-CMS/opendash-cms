@@ -54,6 +54,7 @@ pub(in crate::storage) async fn render_public_builder(
             parts: &parts,
             search: ctx.search,
             template_data: ctx.template_data,
+            fmt_cfg: Some(ctx.fmt_cfg),
         }),
         &empty_patterns,
         false,
@@ -124,23 +125,48 @@ pub(in crate::storage) async fn inspect_part_slot_in_tx(
     let Some(source) = active.parts.get(key) else {
         return Ok((false, None));
     };
-    let compiled = template_sec::ThemeCompositionCache::global()
-        .get_or_compile(
-            &active.revision_digest,
-            &canonical,
-            source,
-            &active.parts,
-            template_sec::CsecContentKind::NonEntry,
+    if let Some(document) = theme_part_document(Some(active), &target, schemas)? {
+        let mut next = stack.to_vec();
+        next.push(canonical.clone());
+        Box::pin(inspect_db_document_surfaces_in_tx(
+            tx,
+            &document,
+            depth,
+            &next,
+            Some(active),
             url_policy,
-        )
-        .map_err(ApiError::internal)?;
-    if depth + compiled.max_part_depth > 3 {
-        return Err(ApiError::internal("Template part depth exceeds 3."));
+            schemas,
+            acc,
+        ))
+        .await?;
+        acc.inspected_parts.insert(canonical, None);
+        return Ok((true, None));
     }
-    acc.merge_theme_compiled(&compiled);
-    acc.inspected_parts
-        .insert(canonical, Some(compiled.clone()));
-    Ok((true, Some(compiled)))
+    let edges = template_sec::preview_csec_part_keys_with_theme_urls(key, source, url_policy)
+        .map_err(ApiError::bad_request)?;
+    let mut next = stack.to_vec();
+    next.push(canonical.clone());
+    for child in edges {
+        Box::pin(inspect_part_slot_in_tx(
+            tx,
+            &child,
+            depth + 1,
+            &next,
+            Some(active),
+            url_policy,
+            schemas,
+            acc,
+        ))
+        .await?;
+    }
+    // Query-field usage in ordinary HTML remains conservative. Its children
+    // were inspected through effective DB/theme graph boundaries above.
+    acc.loop_projection = opendash_core::builder::LoopProjection::all();
+    acc.uses_related_entries |= source.contains("related_entries");
+    acc.uses_recent_posts |= source.contains("recent_posts");
+    acc.uses_taxonomies |= source.contains("taxonomies");
+    acc.inspected_parts.insert(canonical, None);
+    Ok((true, None))
 }
 
 #[allow(clippy::too_many_arguments)]

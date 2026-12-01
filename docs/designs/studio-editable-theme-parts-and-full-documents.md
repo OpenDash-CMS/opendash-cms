@@ -1,11 +1,11 @@
 # Full HTML Templates with Editable Studio Layout Regions
 
-- **Status:** Draft
+- **Status:** Approved
 - **Author:** Aster
 - **Created:** 2026-12-01
 - **Baseline SHA:** `54469b669`
-- **Approved By:** Pending Owner design approval
-- **Approval Evidence:** Owner directed full doctype/html/head/body authoring, then explicitly removed fragment compatibility and requested editable Single/Index/Archive layouts on 2026-12-01. This revised design remains Draft for approval before implementation.
+- **Approved By:** Owner
+- **Approval Evidence:** Owner chat 2026-12-01: “Duyệt thiết kế nhé, bạn triển khai trọn gói luôn đi”, explicitly including Studio Header/Footer/Single/Index/Archive and per-theme isolation.
 - **Goldfish Review:** Revised architecture: one full independent design review plus one focused repair review; cross-context fallback Major repaired, no remaining Major reported. Prior revision also had design/codebase review. [Previous review record](reviews/studio-editable-theme-parts/goldfish_review_report.md).
 - **Migrations:** None. Reuse theme-scoped `template_overrides`; its ast_json stores an explicitly versioned template-layout envelope. No SQL migration number required.
 - **New Dependencies:** None.

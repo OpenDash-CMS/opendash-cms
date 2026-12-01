@@ -275,8 +275,7 @@ pub async fn validate_and_rebase_copy(db_path: &Path) -> ApiResult<i64> {
         .fetch_all(&mut conn)
         .await?;
     for raw in override_asts {
-        opendash_core::builder::BuilderDocument::from_json(raw.as_bytes())
-            .map_err(|err| ApiError::bad_request(err.to_string()))?;
+        crate::storage::overrides::decode_layout_for_retention(&raw)?;
     }
     let entry_docs: Vec<String> =
         sqlx::query_scalar("SELECT document_json FROM entry_builder_documents")

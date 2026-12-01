@@ -8,3 +8,17 @@
 .od-starter-quote-box blockquote,
 .od-starter-testimonial blockquote { margin: 0; }
 @media (max-width: 767px) { .builder-column { flex-basis: 100%; } }
+
+/* Native Studio wrappers preserve part geometry; native spacing/alignment classes remain active. */
+.od-template-row{min-width:0}
+.od-route-section>.od-section-inner{max-width:none}
+.od-route-content{max-width:none}
+.od-route-loop-item{background:transparent;border:0;border-radius:0;box-shadow:none;padding:0}
+.od-starter-header{--od-sec-bg:var(--od-color-surface,#fff)}
+.od-starter-footer{--od-sec-bg:var(--od-color-surface-alt,#f8fafc)}
+.od-starter-header .od-template-row[class~="md:grid-cols-3"]{display:flex;flex-wrap:wrap}
+.od-starter-header .od-part-tools-column{flex-direction:row;align-items:center;gap:12px}
+
+.od-part-custom-color,.od-part-custom-color :where(a,p,h1,h2,strong,span,small){color:var(--od-part-color)}
+
+.od-starter-pagination a{color:var(--od-color-primary,#2563eb)}

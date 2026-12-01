@@ -2,7 +2,7 @@
   "manifest_version": 1,
   "theme_id": "opendash-starter-theme",
   "name": "OpenDash Starter Theme",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "default_locale": "vi",
   "text_domain": "opendash-starter-theme",
   "description": "An editorial blog theme, editable demo and reference package for OpenDash CMS.",
@@ -49,15 +49,33 @@
     }
   ],
   "parts": {
-    "header": "header.html",
-    "footer": "footer.html",
+    "header": "template-part/header.html",
+    "footer": "template-part/footer.html",
     "post-card": "template-part/post-card.html",
     "featured-post": "template-part/featured-post.html",
     "pagination": "template-part/pagination.html",
     "topic-directory": "template-part/topic-directory.html",
     "article-tools": "template-part/article-tools.html",
     "editorial-profile": "template-part/editorial-profile.html",
-    "contact-cta": "template-part/contact-cta.html"
+    "contact-cta": "template-part/contact-cta.html",
+    "home-hero": "template-part/home-hero.html",
+    "home-featured": "template-part/home-featured.html",
+    "home-latest-heading": "template-part/home-latest-heading.html",
+    "archive-heading": "template-part/archive-heading.html",
+    "article-breadcrumb": "template-part/article-breadcrumb.html",
+    "article-meta": "template-part/article-meta.html",
+    "article-cover": "template-part/article-cover.html",
+    "article-toc": "template-part/article-toc.html",
+    "article-tags-profile": "template-part/article-tags-profile.html",
+    "article-sidebar": "template-part/article-sidebar.html",
+    "article-related": "template-part/article-related.html",
+    "page-context": "template-part/page-context.html",
+    "search-heading": "template-part/search-heading.html",
+    "not-found-0": "template-part/not-found-0.html",
+    "not-found-1": "template-part/not-found-1.html",
+    "not-found-2": "template-part/not-found-2.html",
+    "not-found-3": "template-part/not-found-3.html",
+    "not-found-4": "template-part/not-found-4.html"
   },
   "page_layouts": [
     {
@@ -384,5 +402,9 @@
     "assets/fonts/space-grotesk-latin-vietnamese.woff2",
     "assets/fonts/jetbrains-mono-latin-vietnamese.woff2",
     "assets/fonts/FONT-LICENSES.txt"
-  ]
+  ],
+  "part_formats": {
+    "header": "blocks",
+    "footer": "blocks"
+  }
 }

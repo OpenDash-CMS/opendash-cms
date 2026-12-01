@@ -27,13 +27,14 @@ fn theme_manifest() -> ThemeManifest {
             template(TemplateCandidateKind::Page, "page.html"),
         ],
         parts: BTreeMap::from([
-            ("header".into(), "header.html".into()),
-            ("footer".into(), "footer.html".into()),
+            ("header".into(), "template-part/header.html".into()),
+            ("footer".into(), "template-part/footer.html".into()),
             (
                 "breadcrumbs".into(),
                 "template-part/breadcrumbs.html".into(),
             ),
         ]),
+        part_formats: BTreeMap::new(),
         page_layouts: vec![PageLayoutDecl {
             key: "canvas".into(),
             label: "Canvas".into(),

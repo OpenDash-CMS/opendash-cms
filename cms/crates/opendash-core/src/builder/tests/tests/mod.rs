@@ -16,7 +16,9 @@ fn active_test_catalog() -> RegistryCatalog<RegisteredBlockSchema> {
             "supports_children": true,
             "allowed_parents": ["root"],
             "allowed_children": ["*", "!core/section"],
-            "fields": []
+            "fields": [{"type": "select", "key": "tag", "label": "Tag", "default": "section", "options": [
+                {"value": "section", "label": "Section"}, {"value": "header", "label": "Header"}, {"value": "footer", "label": "Footer"}
+            ]}]
         }),
         json!({
             "schema_version": 1,

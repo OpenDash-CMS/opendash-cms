@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "id": "opendash-starter/header-language",
+  "title": "Header Language",
+  "category": "template",
+  "icon": "layout",
+  "render": "render.html",
+  "allowed_contexts": [
+    "part:header"
+  ],
+  "allowed_parents": [
+    "core/column"
+  ],
+  "fields": [
+    {
+      "type": "boolean",
+      "key": "enabled",
+      "label": "Enabled",
+      "default": true
+    },
+    {
+      "type": "color",
+      "key": "text_color",
+      "label": "Text color",
+      "css_var": "--od-part-color"
+    }
+  ]
+}

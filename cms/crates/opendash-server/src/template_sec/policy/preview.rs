@@ -261,6 +261,21 @@ pub(crate) fn render_preview_csec_fragment_with_theme_urls_and_config(
         .unwrap_or_else(|e| e.into_inner())
         .clone();
     budget.hook_nonces.extend(hook_additions);
+    // Nonces are generated per source occurrence. Debit only fragments that
+    // actually appeared after condition evaluation, rather than subtracting
+    // one value per part key (which overcharged repeated references).
+    let opaque_bytes: usize = compiler
+        .nonces
+        .iter()
+        .filter(|(nonce, _)| shell.contains(nonce.as_str()))
+        .map(|(_, html)| html.len())
+        .sum();
+    budget.html_bytes_used = budget
+        .html_bytes_used
+        .saturating_add(out.len().saturating_sub(opaque_bytes));
+    if budget.html_bytes_used > MAX_RENDERED_HTML_BYTES {
+        return Err("HTML composition exceeds 512 KiB.");
+    }
     Ok(out)
 }
 

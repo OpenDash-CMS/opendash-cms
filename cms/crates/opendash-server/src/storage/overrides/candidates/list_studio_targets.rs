@@ -5,8 +5,10 @@ pub async fn list_studio_targets(
     themes_root: &Path,
 ) -> ApiResult<StudioTargetsResponse> {
     use TemplateCandidateKind as K;
-    let active = theme::load_active_theme(db, themes_root).await?;
-    let overrides_list = list_overrides(db).await?;
+    let mut tx = db.begin().await?;
+    let active = theme::load_active_theme_in_conn(&mut tx, themes_root).await?;
+    let overrides_list = list_overrides_in_conn(&mut tx).await?;
+    tx.commit().await?;
     let overrides_map: BTreeMap<String, &TemplateOverrideRecord> = overrides_list
         .iter()
         .map(|row| (row.canonical_target_key.clone(), row))

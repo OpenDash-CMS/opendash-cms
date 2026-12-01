@@ -144,6 +144,7 @@ pub fn parse_theme_zip(bytes: &[u8]) -> Result<ThemePackage, V2ZipError> {
 pub(super) fn zip_err_msg(err: V2ZipError) -> String {
     match err {
         V2ZipError::PayloadTooLarge(msg) | V2ZipError::BadRequest(msg) => msg.to_owned(),
+        V2ZipError::SourceDiagnostic(msg) => msg,
     }
 }
 

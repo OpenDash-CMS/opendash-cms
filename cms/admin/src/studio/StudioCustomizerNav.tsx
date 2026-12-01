@@ -2,7 +2,7 @@ import { __, useI18n } from '../i18n/index.tsx';
 import React from 'react';
 import type { AdminLocaleState } from '../api/locales.ts';
 import type { MenuRecord, MenuSlotsSnapshot } from '../api/menus.ts';
-import type { StudioTargetItem } from '../api/studio.ts';
+import type { StudioTargetItem, StudioTemplateDocument } from '../api/studio.ts';
 import type {
   GeneralSettingsDraft,
   GlobalSiteOptionsSnapshot,
@@ -57,6 +57,8 @@ interface Props {
   selectedTargetKey: string | null;
   onSelectTarget: (targetKey: string | null) => void;
   templateEditingEnabled: boolean;
+  templateSnapshot: StudioTemplateDocument | null;
+  templateLoading: boolean;
   onInitializeTemplateOverride: () => void;
   templateDoc: BuilderDocument;
   templateSelectedNodeId: string | null;
@@ -144,6 +146,8 @@ export const StudioCustomizerNav: React.FC<Props> = ({
   selectedTargetKey,
   onSelectTarget,
   templateEditingEnabled,
+  templateSnapshot,
+  templateLoading,
   onInitializeTemplateOverride,
   templateDoc,
   templateSelectedNodeId,
@@ -419,8 +423,12 @@ export const StudioCustomizerNav: React.FC<Props> = ({
 
   // panel === 'templates'
   if (selectedTarget) {
-    const badge = studioTargetSourceBadge(selectedTarget);
-    const showCreateWarning = !selectedTarget.override_id && !templateEditingEnabled;
+    const badge = studioTargetSourceBadge(templateSnapshot
+      ? { effective_source: templateSnapshot.effective_source, editor_kind: templateSnapshot.document ? 'builder' : 'html' }
+      : selectedTarget);
+    const showCreateWarning = !templateEditingEnabled;
+    const canReplaceHtml = templateSnapshot?.effective_source.kind === 'active_theme'
+      && templateSnapshot.region_key === null && templateSnapshot.document === null;
     const contextTypeKey = selectedTarget.target.content_type
       ?? (selectedTarget.target.kind === 'index'
         ? 'post'
@@ -432,29 +440,25 @@ export const StudioCustomizerNav: React.FC<Props> = ({
         <div className="space-y-2.5 px-1.5 py-2">
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-zinc-200 bg-zinc-50 px-3 py-2 text-xs">
             <code className="font-mono text-zinc-800">{selectedTarget.canonical_target_key}</code>
-            <AdminBadge tone={badge.tone}>{badge.label}</AdminBadge>
+            <span className="flex flex-wrap gap-1.5">
+              <AdminBadge tone={badge.tone}>{badge.label}</AdminBadge>
+              {templateDirty && <AdminBadge tone="warning">{__("Unsaved changes")}</AdminBadge>}
+            </span>
           </div>
 
-          {showCreateWarning ? (
+          {templateSnapshot?.diagnostics.map((message, index) => (
+            <AdminAlert key={index} tone="warning">{message}</AdminAlert>
+          ))}
+          {templateLoading ? (
+            <p className="p-3 text-xs text-zinc-500">{__("Loading template document…")}</p>
+          ) : showCreateWarning ? (
             <div className="space-y-3 rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-xs text-amber-950" data-testid="studio-template-override-warning">
-              <p className="font-semibold">
-                {selectedTarget.has_theme_source
-                  ? __("This preview uses the original layout from the active theme.")
-                  : __("This target has no page builder override in the database (using the default fallback).")}
-              </p>
-              <p className="leading-relaxed">
-                {__("Initializing the page builder creates a template override for {{key}}. After Save changes, this layout replaces the original theme template (reversible with Restore defaults).", { key: selectedTarget.canonical_target_key })}
-              </p>
-              <AdminButton
-                variant="primary"
-                size="sm"
-                className="w-full"
-                disabled={disabled}
-                onClick={onInitializeTemplateOverride}
-                data-testid="studio-init-template-override"
-              >
-                {__("Initialize page builder layout")}
-              </AdminButton>
+              <p className="font-semibold">{__("This source has no editable Builder document.")}</p>
+              <p>{__("Edit this theme's source files or use its theme options to change this layout.")}</p>
+              {canReplaceHtml && <AdminButton variant="primary" size="sm" className="w-full"
+                disabled={disabled} onClick={onInitializeTemplateOverride} data-testid="studio-replace-html-part">
+                {__("Replace with a new Builder layout")}
+              </AdminButton>}
             </div>
           ) : (
             <BuilderEditorCore

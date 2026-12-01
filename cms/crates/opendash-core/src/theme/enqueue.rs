@@ -113,14 +113,17 @@ impl ThemeManifest {
         }
         for (key, file) in &self.parts {
             if !valid_kebab_segment_with_limit(key, 64)
-                || match key.as_str() {
-                    "header" => file != "header.html",
-                    "footer" => file != "footer.html",
-                    _ => !valid_subdir_file(file, "template-part/", ".html"),
-                }
+                || !valid_subdir_file(file, "template-part/", ".html")
             {
                 return Err("Invalid theme part key or file");
             }
+        }
+        if self
+            .part_formats
+            .keys()
+            .any(|key| !self.parts.contains_key(key))
+        {
+            return Err("Part format must name a declared part");
         }
         let mut layout_keys = BTreeSet::new();
         for layout in &self.page_layouts {

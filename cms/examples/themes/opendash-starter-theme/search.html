@@ -1,1 +1,39 @@
-<main id="main-content" class="ods-main ods-container" data-ods-root><p class="ods-eyebrow">{{ __("Discover", "opendash-starter-theme") }}</p><h1>{{ __("Search", "opendash-starter-theme") }}</h1><form class="ods-search" method="get" action="{{ search.action_url }}" role="search"><label for="ods-query">{{ __("Search published content", "opendash-starter-theme") }}</label><div><input id="ods-query" type="search" name="s" value="{{ search.query }}" maxlength="200">{% if search.type_filter %}<input type="hidden" name="type" value="{{ search.type_filter }}">{% endif %}<button class="ods-button" type="submit">{{ __("Search", "opendash-starter-theme") }}</button></div></form>{% if search.has_query %}<p>{{ __("Results", "opendash-starter-theme") }}: {{ search.total_items }}</p>{% if search.facets %}<nav class="ods-chips" aria-label="{{ __("Content types", "opendash-starter-theme") }}"><a href="{{ search.clear_type_url }}">{{ __("All", "opendash-starter-theme") }}</a>{% for facet in search.facets %}<a href="{{ facet.url }}"{% if facet.is_active %} aria-current="page"{% endif %}>{{ facet.label }} ({{ facet.count }})</a>{% endfor %}</nav>{% endif %}<div class="ods-search-results">{% for post in entries %}<article class="ods-card"><h2><a href="{{ post.url }}">{{ post.title }}</a></h2><p>{% for seg in post.snippet_segments %}{% if seg.matched %}<mark>{{ seg.text }}</mark>{% else %}{{ seg.text }}{% endif %}{% else %}{{ post.excerpt }}{% endfor %}</p></article>{% else %}<p class="ods-empty">{{ __("No matching results.", "opendash-starter-theme") }}</p>{% endfor %}</div>{{ od_part("pagination") }}{% else %}<p>{{ __("Enter keywords to search published content.", "opendash-starter-theme") }}</p>{% endif %}</main>
+<!doctype html>
+<html lang="{{ locale.language_tag }}" dir="{{ locale.direction }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>:root{--ods-primary:{{ options.color_primary }};--ods-base-surface:{{ options.color_surface }};--ods-accent:{{ options.color_accent }}}</style>
+{{ od_head() }}
+</head>
+<body>
+{{ od_part("header") }}
+<main id="main-content" class="ods-main ods-container" data-ods-root>
+<!-- od:layout {"key":"main"} -->
+<!-- od:core/section {"id":"section-search-heading","props":{"tag":"section","content_width":"full"},"meta":{"class_name":"od-route-section"}} -->
+<!-- od:core/row {"id":"row-search-heading-row","props":{"columns":1,"gap":0},"meta":{"class_name":"od-template-row"}} -->
+<!-- od:core/column {"id":"column-search-heading-column","props":{"span":12}} -->
+<!-- od:core/template-part {"id":"element-search-heading","props":{"part_key":"search-heading"}} /-->
+<!-- /od:core/column -->
+<!-- /od:core/row -->
+<!-- /od:core/section -->
+<!-- od:core/section {"id":"section-search-form","props":{"tag":"section","content_width":"full"},"meta":{"class_name":"od-route-section"}} -->
+<!-- od:core/row {"id":"row-search-form-row","props":{"columns":1,"gap":0},"meta":{"class_name":"od-template-row"}} -->
+<!-- od:core/column {"id":"column-search-form-column","props":{"span":12}} -->
+<!-- od:core/search-form {"id":"element-search-form","props":{"preserve_type_filter":true}} /-->
+<!-- /od:core/column -->
+<!-- /od:core/row -->
+<!-- /od:core/section -->
+<!-- od:core/section {"id":"section-search-results","props":{"tag":"section","content_width":"full"},"meta":{"class_name":"od-route-section"}} -->
+<!-- od:core/row {"id":"row-search-results-row","props":{"columns":1,"gap":0},"meta":{"class_name":"od-template-row"}} -->
+<!-- od:core/column {"id":"column-search-results-column","props":{"span":12}} -->
+<!-- od:core/search-results {"id":"element-search-results"} /-->
+<!-- /od:core/column -->
+<!-- /od:core/row -->
+<!-- /od:core/section -->
+<!-- /od:layout -->
+</main>
+{{ od_part("footer") }}
+{{ od_footer() }}
+</body>
+</html>

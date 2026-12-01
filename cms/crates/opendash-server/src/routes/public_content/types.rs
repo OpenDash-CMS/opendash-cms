@@ -161,11 +161,11 @@ pub(super) async fn render_resolved_public_template_html_with_surface(
 
     if !inspection.has_shell_or_theme && matches!(&resolution, TemplateResolution::CoreFallback) {
         return Ok(ResolvedPublicHtml {
-            html: fallback_html.to_owned(),
+            html: content_render::fallback_document(route_ctx.route_kind, fallback_html, None)?,
             has_active_contact_form: false,
             needs_blocks_js: false,
             used_entry_content: true,
-            canvas_layout: false,
+            canvas_layout: true,
             theme_context: serde_json::Value::Null,
             precompiled_shell: overrides::PrecompiledPublicShell::default(),
             template_data: None,
@@ -278,35 +278,25 @@ pub(super) async fn render_resolved_public_template_html_with_surface(
     let slot_html = if matches!(&resolution, TemplateResolution::CoreFallback) {
         String::new()
     } else {
-        match crate::document::normalize_public_document_with_options(fallback_html, true) {
+        match crate::document::normalize_public_document_with_options(
+            route_ctx.entry_body_html.unwrap_or(fallback_html),
+            true,
+        ) {
             Ok(parts) => {
                 let mut fragment = parts.authorized_styles.concat();
                 fragment.push_str(&parts.body_fragment);
                 fragment
             }
-            Err(_) => {
-                // Keep the existing outer normalizer's safe diagnostic
-                // fallback rather than injecting malformed content.
-                return Ok(ResolvedPublicHtml {
-                    html: fallback_html.to_owned(),
-                    has_active_contact_form: false,
-                    needs_blocks_js: false,
-                    used_entry_content: true,
-                    canvas_layout: false,
-                    theme_context: context,
-                    precompiled_shell: inspection.precompiled_shell,
-                    template_data: Some(owned_td),
-                });
-            }
+            Err(_) => return Err(ApiError::internal("Invalid entry content document.")),
         }
     };
     match resolution {
         TemplateResolution::CoreFallback => Ok(ResolvedPublicHtml {
-            html: fallback_html.to_owned(),
+            html: content_render::fallback_document(route_ctx.route_kind, fallback_html, None)?,
             has_active_contact_form: false,
             needs_blocks_js: false,
             used_entry_content: true,
-            canvas_layout: false,
+            canvas_layout: true,
             theme_context: context,
             precompiled_shell: inspection.precompiled_shell,
             template_data: Some(owned_td),
@@ -354,52 +344,39 @@ pub(super) async fn render_resolved_public_template_html_with_surface(
             })
         }
         TemplateResolution::ActiveTheme { target_key, html } => {
-            let compiled = match inspection.precompiled_body {
-                Some(compiled) => compiled,
-                None => {
-                    use crate::template_sec::CsecContentKind;
-                    let kind = if target_key == "index" {
-                        CsecContentKind::Index
-                    } else if matches!(target_key.as_str(), "page" | "singular" | "single")
-                        || target_key.starts_with("single:")
-                        || target_key.starts_with("single_custom:")
-                        || target_key.starts_with("page_layout:")
-                    {
-                        CsecContentKind::Entry
-                    } else {
-                        CsecContentKind::NonEntry
-                    };
-                    let empty_parts = BTreeMap::new();
-                    let parts = active.map(|v| &v.parts).unwrap_or(&empty_parts);
-                    if let Some(active) = active {
-                        crate::template_sec::ThemeCompositionCache::global().get_or_compile(
-                            &active.revision_digest,
-                            &target_key,
-                            &html,
-                            parts,
-                            kind,
-                            &url_policy,
-                        )
-                    } else {
-                        crate::template_sec::validate_and_compile_csec_composition_with_theme_urls(
-                            &target_key,
-                            &html,
-                            parts,
-                            kind,
-                            &url_policy,
-                        )
-                        .map(Arc::new)
-                    }
-                    .map_err(ApiError::internal)?
-                }
-            };
-            let html =
-                budget.render_theme_with_config(&compiled, &context, Some(&slot_html), &fmt_cfg)?;
+            let empty_pages = BTreeMap::new();
+            let search_data =
+                route_ctx
+                    .search
+                    .is_search_route
+                    .then_some(crate::page::BuilderSearchData {
+                        view: route_ctx.search,
+                        entries: route_ctx.entries,
+                        pagination: route_ctx.pagination,
+                    });
+            let td_ref = owned_td.as_render_data(site_ctx);
+            let rendered = overrides::render_theme_root_with_template_data_for_locale(
+                db,
+                &target_key,
+                &html,
+                active,
+                &context,
+                route_entry,
+                locale,
+                Some(&slot_html),
+                route_ctx.list_pages.unwrap_or(&empty_pages),
+                route_ctx.route_path.unwrap_or("/"),
+                search_data,
+                Some(&td_ref),
+                budget,
+                cache,
+            )
+            .await?;
             Ok(ResolvedPublicHtml {
-                html,
-                has_active_contact_form: false,
-                needs_blocks_js: false,
-                used_entry_content: compiled.has_entry_content(),
+                html: rendered.html,
+                has_active_contact_form: rendered.has_active_contact_form,
+                needs_blocks_js: rendered.needs_blocks_js,
+                used_entry_content: rendered.used_entry_content,
                 canvas_layout: overrides::is_canvas_page_layout(
                     active,
                     target_key.strip_prefix("page_layout:"),

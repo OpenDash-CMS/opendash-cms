@@ -37,6 +37,8 @@ mod theme_url_scopes;
 pub use theme_url_scopes::*;
 mod theme_stmt_walker;
 pub use theme_stmt_walker::*;
+mod part_block_scopes;
+use part_block_scopes::extend_part_block_scopes;
 mod block_url_scopes;
 pub use block_url_scopes::*;
 mod block_stmt_walker;

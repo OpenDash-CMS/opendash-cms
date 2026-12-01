@@ -52,13 +52,24 @@ pub async fn template_overrides_list(
 pub async fn template_overrides_put(
     crate::operations::AdmittedMutation(_lease): crate::operations::AdmittedMutation,
     State(db): State<SqlitePool>,
+    Extension(themes_root): Extension<ThemeStoreRoot>,
     request_headers: HeaderMap,
     Json(input): Json<TemplateOverrideSaveInput>,
 ) -> ApiResult<Response> {
     require_admin_with_csrf(&request_headers, &db).await?;
     let expected = override_if_match(&request_headers)?;
-    let saved =
-        overrides::save_typed_override(&db, &input.target, &input.document, expected).await?;
+    let source_token =
+        super::super::template_document::require_source_token(input.source_token.as_deref())?;
+    let saved = overrides::save_typed_override_fenced(
+        &db,
+        &themes_root.0,
+        &input.target,
+        &input.document,
+        expected,
+        source_token,
+        input.region_key.as_deref(),
+    )
+    .await?;
     let status = if saved.version == 1 {
         StatusCode::CREATED
     } else {
@@ -73,26 +84,18 @@ pub async fn template_overrides_reset(
     Extension(themes_root): Extension<ThemeStoreRoot>,
     request_headers: HeaderMap,
     Path(id): Path<i64>,
+    input: Option<Json<TemplateOverrideResetInput>>,
 ) -> ApiResult<Response> {
     require_admin_with_csrf(&request_headers, &db).await?;
     let expected = override_if_match(&request_headers)?;
-    let rows = overrides::list_overrides(&db).await?;
-    let target = rows
-        .iter()
-        .find(|row| row.id == id)
-        .ok_or_else(|| ApiError::not_found("Không có template override để reset."))?;
-    let candidates = overrides::build_reset_candidate_chain(&db, &target.target).await?;
-    let active = theme::load_active_theme(&db, &themes_root.0).await?;
-    let reset = overrides::reset_typed_override(
-        &db,
-        id,
-        expected,
-        &candidates,
-        active.as_ref().map(|v| &v.templates),
-        active.as_ref().map(|v| &v.parts),
-        active.as_ref().map(|v| &v.page_layouts),
-    )
-    .await?;
+    let input = input.map(|Json(value)| value);
+    let source_token = super::super::template_document::require_source_token(
+        input
+            .as_ref()
+            .and_then(|value| value.source_token.as_deref()),
+    )?;
+    let reset =
+        overrides::delete_override_fenced(&db, &themes_root.0, id, expected, source_token).await?;
     Ok((headers(None), Json(reset)).into_response())
 }
 
@@ -314,6 +317,7 @@ pub(crate) fn map_v2_zip_error(err: V2ZipError) -> ApiError {
     match err {
         V2ZipError::PayloadTooLarge(msg) => ApiError(StatusCode::PAYLOAD_TOO_LARGE, msg.into()),
         V2ZipError::BadRequest(msg) => ApiError::bad_request(msg),
+        V2ZipError::SourceDiagnostic(msg) => ApiError::bad_request(msg),
     }
 }
 

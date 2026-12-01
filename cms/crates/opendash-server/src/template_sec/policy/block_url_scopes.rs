@@ -14,13 +14,15 @@ impl BlockSchemaTemplateContext {
         schema: &opendash_core::block_schema::BlockSchema,
         supports_children: bool,
     ) -> Self {
-        let policy = ThemeUrlPolicy::from_option_specs(&[], BTreeSet::new());
+        let policy = ThemeUrlPolicy::from_option_specs(&[], BTreeSet::new())
+            .with_extra_site_and_theme_options(&[], &schema.fields);
         let mut root = BTreeMap::new();
         for field in &schema.fields {
             if let Some(node) = field_template_node_from_spec(field) {
                 root.insert(field.key.clone(), Some(UrlSourceKind::FieldNode(node)));
             }
         }
+        extend_part_block_scopes(&mut root, schema);
         let parent_ctx_node = FieldTemplateNode::Group(BTreeMap::from([
             ("parent_id".to_owned(), FieldTemplateNode::Scalar),
             ("parent_block_id".to_owned(), FieldTemplateNode::Scalar),
@@ -481,6 +483,10 @@ pub(crate) fn is_valid_block_url_expr(
     scopes: &UrlScopeStack,
     policy: &ThemeUrlPolicy,
 ) -> bool {
+    if slot == UrlAttrSlot::FormAction {
+        return extract_attr_chain(expr)
+            .is_some_and(|(root, attrs)| root == "locale" && attrs.as_slice() == ["search_url"]);
+    }
     match classify_block_sensitive_expr(expr, scopes, policy) {
         Some(BlockSensitiveKind::HrefUrl) => {
             matches!(slot, UrlAttrSlot::AnchorHref | UrlAttrSlot::Cite)

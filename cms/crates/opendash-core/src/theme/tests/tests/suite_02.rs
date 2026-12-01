@@ -87,7 +87,7 @@ fn theme_rejects_paths_outside_their_declared_directories() {
         assert!(manifest.validate().is_err(), "template: {path}");
     }
     for (key, path) in [
-        ("header", "template-part/header.html"),
+        ("header", "header.html"),
         ("footer", "footer-other.html"),
         ("breadcrumbs", "header.html"),
         ("breadcrumbs", "template-part/../secret.html"),
@@ -204,4 +204,20 @@ fn theme_options_accept_null_and_reject_global_type_overrides() {
     ]);
     let ok_manifest: ThemeManifest = serde_json::from_value(raw).unwrap();
     assert!(ok_manifest.validate().is_ok());
+}
+
+#[test]
+fn part_format_is_explicit_and_cannot_name_an_undeclared_part() {
+    let mut manifest = theme_manifest();
+    manifest
+        .part_formats
+        .insert("header".into(), ThemePartFormat::Blocks);
+    assert!(manifest.validate().is_ok());
+    manifest
+        .part_formats
+        .insert("missing".into(), ThemePartFormat::Html);
+    assert!(manifest.validate().is_err());
+    let mut raw = serde_json::to_value(theme_manifest()).unwrap();
+    raw["part_formats"] = serde_json::json!({"header":"arbitrary"});
+    assert!(serde_json::from_value::<ThemeManifest>(raw).is_err());
 }

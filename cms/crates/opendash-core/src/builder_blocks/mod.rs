@@ -1,4 +1,6 @@
 mod parser;
+mod strict;
+pub use strict::*;
 mod parser_state;
 mod refs;
 mod tokens;

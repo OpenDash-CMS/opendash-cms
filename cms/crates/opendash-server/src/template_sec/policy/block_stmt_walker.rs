@@ -210,13 +210,16 @@ pub(crate) fn walk_block_ast_stmt(
                         "C-SEC cấm nội suy bên trong thuộc tính bảo mật hoặc sự kiện HTML.",
                     );
                 }
-                if matches!(attr_name.as_str(), "href" | "src" | "poster" | "cite") {
+                if matches!(
+                    attr_name.as_str(),
+                    "href" | "src" | "poster" | "cite" | "action"
+                ) {
                     if attr_has_static_bytes || attr_expr_count != 0 {
                         return Err(
                             "URL động trong thuộc tính chỉ được phép là biểu thức {{ ... }} đơn.",
                         );
                     }
-                    let Some(slot) = classify_theme_url_slot(&tag_name, &attr_name, false) else {
+                    let Some(slot) = classify_theme_url_slot(&tag_name, &attr_name, true) else {
                         return Err("C-SEC cấm nội suy URL động trên thuộc tính hoặc thẻ này.");
                     };
                     if let Some(prev_slot) = expected_url_slot {

@@ -20,11 +20,20 @@ pub(super) async fn render_extension_html_document(
         .await
         .unwrap_or_else(|_| ("vi".into(), "vi".into(), "ltr".into()));
     let seo_view = SeoView::for_noindex_page_with_dir(&bcp47, &dir, safe_title);
+    let embedded = |body: &str| {
+        content_render::fallback_document("extension", body, None).map_err(|_| {
+            json_error_response(
+                StatusCode::BAD_GATEWAY,
+                "invalid_html_output",
+                "Không thể dựng tài liệu HTML mở rộng.",
+            )
+        })
+    };
 
     if !use_theme_layout {
         let doc = content_render::compose_document_with_seo_with_assets(
             None,
-            body_fragment,
+            &embedded(body_fragment)?,
             None,
             &seo_view,
             &["od-route-extension"],
@@ -166,38 +175,49 @@ pub(super) async fn render_extension_html_document(
     })?;
 
     let cache = crate::page::BlockTemplateCache::global();
-    let precompiled_shell = overrides::PrecompiledPublicShell::default();
-    let (header_html, footer_html, _shell_has_form) =
-        overrides::resolve_and_render_header_footer_with_template_data_for_locale(
-            db,
-            active.as_ref(),
-            &theme_context,
-            &precompiled_shell,
-            None,
-            &fmt_cfg,
-            None,
-            &mut budget,
-            cache,
-        )
-        .await
-        .map_err(|_| {
-            json_error_response(
-                StatusCode::BAD_GATEWAY,
-                "invalid_html_output",
-                "Không thể render header/footer của theme cho route mở rộng.",
+    let wrapped_body = if let Some(active) = active.as_ref() {
+        if let Some(source) = active.templates.get("page") {
+            overrides::render_theme_root_with_template_data_for_locale(
+                db,
+                "page",
+                source,
+                Some(active),
+                &theme_context,
+                None,
+                Some(&resolved_locale),
+                Some(body_fragment),
+                &std::collections::BTreeMap::new(),
+                "/",
+                None,
+                None,
+                &mut budget,
+                cache,
             )
-        })?;
+            .await
+            .map_err(|_| {
+                json_error_response(
+                    StatusCode::BAD_GATEWAY,
+                    "invalid_html_output",
+                    "Không thể render layout đầy đủ của theme.",
+                )
+            })?
+            .html
+        } else {
+            embedded(body_fragment)?
+        }
+    } else {
+        embedded(body_fragment)?
+    };
 
     let enqueued = active
         .as_ref()
         .map_or_else(ResolvedEnqueuedAssets::default, |a| {
             a.enqueued_assets(EnqueueCondition::All)
         });
-    let wrapped_body = format!(r#"<main class="od-extension-page">{body_fragment}</main>"#);
     let doc = content_render::compose_document_with_seo_with_assets(
-        header_html.as_deref(),
+        None,
         &wrapped_body,
-        footer_html.as_deref(),
+        None,
         &seo_view,
         &["od-route-extension", "od-route-extension-theme-layout"],
         &enqueued,

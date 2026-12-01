@@ -1,0 +1,307 @@
+use super::*;
+use sha2::{Digest, Sha256};
+
+#[derive(Debug, Clone, Serialize)]
+pub struct TemplateDocumentResponse {
+    pub target: TemplateCandidate,
+    pub canonical_target_key: String,
+    pub resolved_root_key: Option<String>,
+    pub region_key: Option<String>,
+    pub effective_source: EffectiveSourceDescriptor,
+    pub editable: bool,
+    pub document: Option<BuilderDocument>,
+    pub override_id: Option<i64>,
+    pub version: Option<i64>,
+    pub active_theme_id: Option<String>,
+    pub revision_digest: Option<String>,
+    pub source_token: String,
+    pub diagnostics: Vec<String>,
+}
+
+fn hex_digest(bytes: &[u8]) -> String {
+    format!("{:x}", Sha256::digest(bytes))
+}
+fn source_token(
+    target: &str,
+    region: Option<&str>,
+    source: Option<&str>,
+    active: Option<&ActiveTheme>,
+    kind: &str,
+    row: Option<&TemplateOverrideRecord>,
+) -> String {
+    // JSON array is an unambiguous canonical versioned tuple. Absent markers
+    // remain JSON null, including the initial row identity/version.
+    let tuple = serde_json::json!([
+        2,
+        target,
+        region,
+        source.map(|s| hex_digest(s.as_bytes())),
+        active.map(|a| a.manifest.theme_id.as_str()),
+        active.map(|a| a.revision_digest.as_str()),
+        kind,
+        row.map(|r| r.id),
+        row.map(|r| r.version)
+    ]);
+    hex_digest(
+        serde_json::to_string(&tuple)
+            .expect("JSON tuple")
+            .as_bytes(),
+    )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn source_token_is_canonical_and_fences_region_and_source() {
+        let a = source_token(
+            "single",
+            Some("main"),
+            Some("root-a"),
+            None,
+            "active_theme",
+            None,
+        );
+        assert_eq!(a.len(), 64);
+        assert!(
+            a.bytes()
+                .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+        );
+        assert_ne!(
+            a,
+            source_token("single", None, Some("root-a"), None, "active_theme", None)
+        );
+        assert_ne!(
+            a,
+            source_token(
+                "single",
+                Some("main"),
+                Some("root-b"),
+                None,
+                "active_theme",
+                None
+            )
+        );
+    }
+}
+
+pub(in crate::storage) async fn template_document_in_tx(
+    tx: &mut Transaction<'_, Sqlite>,
+    themes_root: &Path,
+    target: &TemplateCandidate,
+) -> ApiResult<TemplateDocumentResponse> {
+    let key = target.canonical_key().map_err(ApiError::bad_request)?;
+    let active = theme::load_active_theme_in_conn(&mut **tx, themes_root).await?;
+    let scope = active_theme_scope_in_conn(&mut **tx).await?;
+    let active = active.filter(|a| a.manifest.theme_id == scope && !scope.is_empty());
+    let source = theme_source_for_candidate(
+        target,
+        &key,
+        active.as_ref().map(|a| &a.templates),
+        active.as_ref().map(|a| &a.parts),
+        active.as_ref().map(|a| &a.page_layouts),
+    );
+    let raw = get_raw_override_on_connection(&mut **tx, &key).await?;
+    let incompatible = raw
+        .as_ref()
+        .is_some_and(|r| row_to_record(r.clone()).is_err());
+    let identity = raw.clone().map(row_for_replacement).transpose()?;
+    let row = if source.is_some() || target.kind == TemplateCandidateKind::Part {
+        raw.and_then(|r| row_to_record(r).ok())
+    } else {
+        None
+    };
+    let kind = if incompatible {
+        "incompatible_override"
+    } else if row.is_some() {
+        "db_override"
+    } else if source.is_some() {
+        "active_theme"
+    } else {
+        "core_fallback"
+    };
+    let token = source_token(
+        &key,
+        layout_region(target),
+        source,
+        active.as_ref(),
+        kind,
+        identity.as_ref(),
+    );
+    let mut diagnostics = Vec::new();
+    if incompatible {
+        diagnostics.push("Stored template override is incompatible with layout version 2; explicit replacement or reset is required.".into());
+    }
+    let document = if let Some(row) = &row {
+        Some(row.document.clone())
+    } else if let Some(source) = source {
+        let schemas = crate::storage::page::load_unified_block_catalog_in_conn(&mut **tx).await?;
+        let ctx = crate::theme::builder_context_for_target(target);
+        if target.kind == TemplateCandidateKind::Part {
+            if active.as_ref().is_some_and(|a| {
+                crate::theme::is_builder_part(a, target.part_key.as_deref().unwrap_or(""))
+            }) {
+                match crate::theme::parse_theme_block_part(source, &schemas, &ctx) {
+                    Ok(doc) => Some(doc),
+                    Err(e) => {
+                        diagnostics.push(e.to_string());
+                        None
+                    }
+                }
+            } else {
+                diagnostics.push("Theme part has no editable block definition.".into());
+                None
+            }
+        } else {
+            match crate::theme::parse_layout_region(source, &schemas, &ctx) {
+                Ok(parsed) => Some(parsed.document),
+                Err(e) => {
+                    diagnostics.push(e.to_string());
+                    None
+                }
+            }
+        }
+    } else {
+        diagnostics.push("No declared full theme root; core fallback is read-only.".into());
+        None
+    };
+    let effective_source = if let Some(r) = &row {
+        TemplateResolution::DbOverride(r.clone()).effective_source()
+    } else if source.is_some() {
+        TemplateResolution::ActiveTheme {
+            target_key: key.clone(),
+            html: String::new(),
+        }
+        .effective_source()
+    } else {
+        TemplateResolution::CoreFallback.effective_source()
+    };
+    Ok(TemplateDocumentResponse {
+        target: target.clone(),
+        canonical_target_key: key.clone(),
+        resolved_root_key: source.map(|_| key),
+        region_key: layout_region(target).map(str::to_owned),
+        editable: document.is_some(),
+        document,
+        effective_source,
+        override_id: identity.as_ref().map(|r| r.id),
+        version: identity.as_ref().map(|r| r.version),
+        active_theme_id: active.as_ref().map(|a| a.manifest.theme_id.clone()),
+        revision_digest: active.as_ref().map(|a| a.revision_digest.clone()),
+        source_token: token,
+        diagnostics,
+    })
+}
+
+pub async fn get_template_document(
+    db: &SqlitePool,
+    themes_root: &Path,
+    target: &TemplateCandidate,
+    preview_locale: Option<&str>,
+) -> ApiResult<TemplateDocumentResponse> {
+    let mut tx = db.begin().await?;
+    settings::resolve_requested_locale_in_conn(&mut *tx, preview_locale).await?;
+    let response = template_document_in_tx(&mut tx, themes_root, target).await?;
+    tx.commit().await?;
+    Ok(response)
+}
+fn validate_token(token: &str, expected: &str) -> ApiResult<()> {
+    if token.is_empty() {
+        return Err(ApiError::precondition_required("source_token required."));
+    }
+    if token.len() != 64
+        || !token
+            .bytes()
+            .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+    {
+        return Err(ApiError::bad_request("Malformed source_token."));
+    }
+    if token != expected {
+        return Err(ApiError::precondition_failed(
+            "Template source changed; reload while keeping the local draft.",
+        ));
+    }
+    Ok(())
+}
+#[allow(clippy::too_many_arguments)]
+pub async fn save_typed_override_fenced(
+    db: &SqlitePool,
+    themes_root: &Path,
+    target: &TemplateCandidate,
+    document: &BuilderDocument,
+    expected_version: Option<i64>,
+    token: &str,
+    region_key: Option<&str>,
+) -> ApiResult<TemplateOverrideRecord> {
+    if region_key != layout_region(target) {
+        return Err(ApiError::bad_request(
+            "Target does not own the submitted region.",
+        ));
+    }
+    check_preview_images(db, document).await?;
+    let mut tx = db.begin().await?;
+    let snapshot = template_document_in_tx(&mut tx, themes_root, target).await?;
+    validate_token(token, &snapshot.source_token)?;
+    if snapshot.active_theme_id.is_none()
+        || (target.kind != TemplateCandidateKind::Part && snapshot.resolved_root_key.is_none())
+    {
+        return Err(ApiError::bad_request(
+            "Read-only core fallback cannot own a theme override.",
+        ));
+    }
+    let active = theme::load_active_theme_in_conn(&mut *tx, themes_root).await?;
+    validate_effective_part_graph_in_tx(&mut tx, target, document, active.as_ref()).await?;
+    let mut saved = save_typed_override_in_tx(&mut tx, target, document, expected_version).await?;
+    saved.source_token = Some(
+        template_document_in_tx(&mut tx, themes_root, target)
+            .await?
+            .source_token,
+    );
+    tx.commit().await?;
+    crate::cache::SiteCacheEpoch::global().bump();
+    Ok(saved)
+}
+pub async fn delete_override_fenced(
+    db: &SqlitePool,
+    themes_root: &Path,
+    id: i64,
+    expected_version: Option<i64>,
+    token: &str,
+) -> ApiResult<ResetTemplateOutcome> {
+    let version = expected_version
+        .ok_or_else(|| ApiError::precondition_required("If-Match required for reset."))?;
+    let mut tx = db.begin().await?;
+    let scope = active_theme_scope_in_conn(&mut *tx).await?;
+    let row:Option<OverrideRow>=sqlx::query_as("SELECT id,target_kind,canonical_target_key,target_json,ast_json,version,base_theme_id,base_revision_digest,updated_at FROM template_overrides WHERE id=? AND base_theme_scope=? AND base_theme_scope<>''")
+        .bind(id).bind(&scope).fetch_optional(&mut *tx).await?;
+    let row = row.map(row_for_replacement).transpose()?.ok_or_else(|| {
+        ApiError::precondition_failed("Template override does not belong to active theme.")
+    })?;
+    let before = template_document_in_tx(&mut tx, themes_root, &row.target).await?;
+    validate_token(token, &before.source_token)?;
+    if row.version != version {
+        return Err(ApiError::precondition_failed("Template override changed."));
+    }
+    let affected = sqlx::query(
+        "DELETE FROM template_overrides WHERE id=? AND version=? AND base_theme_scope=?",
+    )
+    .bind(id)
+    .bind(version)
+    .bind(&scope)
+    .execute(&mut *tx)
+    .await?
+    .rows_affected();
+    if affected != 1 {
+        return Err(ApiError::precondition_failed(
+            "Template override changed concurrently.",
+        ));
+    }
+    let next = template_document_in_tx(&mut tx, themes_root, &row.target).await?;
+    tx.commit().await?;
+    crate::cache::SiteCacheEpoch::global().bump();
+    Ok(ResetTemplateOutcome {
+        reset_id: id,
+        canonical_target_key: row.canonical_target_key,
+        next_effective_source: next.effective_source,
+    })
+}

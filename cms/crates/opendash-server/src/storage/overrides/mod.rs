@@ -1,3 +1,15 @@
+mod override_write;
+pub use override_write::*;
+mod preview_document;
+use preview_document::*;
+mod part_sources;
+pub(in crate::storage) use part_sources::*;
+mod root_render;
+pub use root_render::*;
+mod layout_payload;
+pub(crate) use layout_payload::*;
+mod template_document;
+pub use template_document::*;
 mod candidates;
 mod preview_context;
 mod preview_options;
@@ -21,3 +33,9 @@ pub use studio_preview::*;
 pub use surface_inspection::*;
 pub(in crate::storage) use template_preview_data::*;
 pub use theme_policy::*;
+
+#[cfg(test)]
+#[path = "tests/fixture_writes.rs"]
+mod fixture_writes;
+#[cfg(test)]
+pub(in crate::storage) use fixture_writes::*;

@@ -1,6 +1,5 @@
 import type { MutableRefObject } from 'react';
 import * as api from '../api/client.ts';
-import * as builderApi from '../api/builder.ts';
 import { putMenuSlots, type MenuSlotsSnapshot } from '../api/menus.ts';
 import {
   saveGeneralSettings,
@@ -87,10 +86,7 @@ export interface StudioMode1ControllerParams {
   templateDirty: boolean;
   templateDoc: BuilderDocument;
   templateSavedVersion: number | null;
-  setOverrideDocs: (updater: (prev: Record<string, builderApi.TypedTemplateOverride>) => Record<string, builderApi.TypedTemplateOverride>) => void;
-  setTemplateSavedVersion: (v: number) => void;
-  setTemplateSavedDoc: (v: BuilderDocument) => void;
-  setTemplateDoc: (v: BuilderDocument) => void;
+  saveTemplateDocument: (csrf: string) => Promise<unknown>;
   setTargets: (v: StudioTargetItem[]) => void;
   entryTitle: string;
   entryTypeKey: string;
@@ -294,16 +290,7 @@ export function useStudioMode1Controller(p: StudioMode1ControllerParams) {
       for (const name of savedPages) savedNames.push(name);
 
       if (p.templateDirty && selectedTarget) {
-        const res = await builderApi.putTemplateOverride(
-          selectedTarget.target,
-          p.templateDoc,
-          p.csrfToken,
-          p.templateSavedVersion !== null && p.templateSavedVersion > 0 ? p.templateSavedVersion : undefined,
-        );
-        p.setOverrideDocs(prev => ({ ...prev, [res.canonical_target_key]: res }));
-        p.setTemplateSavedVersion(res.version);
-        p.setTemplateSavedDoc(res.ast_json);
-        p.setTemplateDoc(res.ast_json);
+        await p.saveTemplateDocument(p.csrfToken);
         const freshTargets = await getStudioTargets();
         p.setTargets(freshTargets.items);
         savedNames.push(`Template (${selectedTarget.canonical_target_key})`);

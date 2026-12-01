@@ -268,25 +268,8 @@ pub(crate) async fn render_entry_response_with_cache(
         cache,
     )
     .await?;
-    let (header, footer, shell_has_form) = if body.canvas_layout || body.theme_context.is_null() {
-        (None, None, false)
-    } else {
-        overrides::resolve_and_render_header_footer_with_template_data_for_locale(
-            &db,
-            active.as_ref(),
-            &body.theme_context,
-            &body.precompiled_shell,
-            Some(&entry_locale),
-            &fmt_cfg,
-            body.template_data
-                .as_ref()
-                .map(|d| d.as_render_data(&site_ctx))
-                .as_ref(),
-            &mut budget,
-            cache,
-        )
-        .await?
-    };
+    let (header, footer, shell_has_form): (Option<String>, Option<String>, bool) =
+        (None, None, false);
     let seo_view = if is_home {
         seo::build_home_seo_view_for_locale(&db, Some(&entry_locale), &canonical_path_for_seo, true)
             .await?

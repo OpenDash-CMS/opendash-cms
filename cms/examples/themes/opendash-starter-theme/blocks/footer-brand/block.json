@@ -1,0 +1,111 @@
+{
+  "schema_version": 1,
+  "id": "opendash-starter-theme/footer-brand",
+  "title": "Footer Brand",
+  "category": "template",
+  "icon": "layout",
+  "render": "render.html",
+  "allowed_contexts": [
+    "part:footer"
+  ],
+  "allowed_parents": [
+    "core/column"
+  ],
+  "fields": [
+    {
+      "type": "select",
+      "key": "title_source",
+      "label": "Title Source",
+      "options": [
+        {
+          "value": "theme",
+          "label": "Theme default"
+        },
+        {
+          "value": "custom",
+          "label": "Custom"
+        }
+      ],
+      "default": "theme"
+    },
+    {
+      "type": "text",
+      "key": "title",
+      "label": "Title",
+      "default": ""
+    },
+    {
+      "type": "select",
+      "key": "tagline_source",
+      "label": "Tagline Source",
+      "options": [
+        {
+          "value": "theme",
+          "label": "Theme default"
+        },
+        {
+          "value": "custom",
+          "label": "Custom"
+        }
+      ],
+      "default": "theme"
+    },
+    {
+      "type": "text",
+      "key": "tagline",
+      "label": "Tagline",
+      "default": ""
+    },
+    {
+      "type": "select",
+      "key": "contact_cta_source",
+      "label": "Contact Cta Source",
+      "options": [
+        {
+          "value": "theme",
+          "label": "Theme default"
+        },
+        {
+          "value": "custom",
+          "label": "Custom"
+        }
+      ],
+      "default": "theme"
+    },
+    {
+      "key": "contact_cta",
+      "label": "Contact link",
+      "type": "link",
+      "public": true,
+      "translatable": true
+    },
+    {
+      "type": "color",
+      "key": "text_color",
+      "label": "Text color",
+      "css_var": "--od-part-color"
+    },
+    {
+      "type": "select",
+      "key": "contact_cta_label_source",
+      "label": "Contact label source",
+      "default": "theme",
+      "options": [
+        {
+          "value": "theme",
+          "label": "Theme default"
+        },
+        {
+          "value": "custom",
+          "label": "Custom"
+        }
+      ]
+    },
+    {
+      "type": "text",
+      "key": "contact_cta_label",
+      "label": "Custom contact label",
+      "default": ""
+    }
+  ]
+}

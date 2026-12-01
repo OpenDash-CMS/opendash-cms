@@ -150,3 +150,47 @@ pub(in crate::storage) fn inspect_document_template_requirements(
     let lp = opendash_core::builder::inspect_loop_projection(doc);
     acc.merge_loop_projection(&lp);
 }
+
+pub(in crate::storage) async fn inspect_theme_root_in_tx(
+    tx: &mut Transaction<'_, Sqlite>,
+    target_key: &str,
+    source: &str,
+    active: Option<&ActiveTheme>,
+    url_policy: &template_sec::ThemeUrlPolicy,
+    schemas: &opendash_core::registry::RegistryCatalog<
+        opendash_core::block_schema::RegisteredBlockSchema,
+    >,
+    acc: &mut SurfaceScanAcc,
+) -> ApiResult<()> {
+    let target = target_from_key(target_key)?;
+    let parsed = crate::theme::parse_layout_region(
+        source,
+        schemas,
+        &crate::theme::builder_context_for_target(&target),
+    )
+    .map_err(|e| ApiError::bad_request(e.to_string()))?;
+    let override_row = get_typed_override_on_connection(&mut **tx, target_key).await?;
+    let doc = override_row
+        .as_ref()
+        .map(|r| &r.document)
+        .unwrap_or(&parsed.document);
+    let (_, slots, entry_blocks) = document_slot_scan_with_schemas(doc, schemas)?;
+    validate_content_slots(&target, slots, entry_blocks)?;
+    let stack = vec![target_key.to_owned()];
+    inspect_db_document_surfaces_in_tx(tx, doc, 0, &stack, active, url_policy, schemas, acc)
+        .await?;
+    // Source-only traversal removes the main boundary, whose typed slot was
+    // already inspected above, and follows only explicitly authored parts.
+    let shell = crate::document::prepare_full_document_source(&parsed.compiled_source)
+        .map_err(ApiError::bad_request)?
+        .replace("{{ od_content() }}", "");
+    for key in template_sec::preview_csec_part_keys_with_theme_urls(target_key, &shell, url_policy)
+        .map_err(ApiError::bad_request)?
+    {
+        inspect_part_slot_in_tx(tx, &key, 1, &stack, active, url_policy, schemas, acc).await?;
+    }
+    acc.uses_related_entries |= shell.contains("related_entries");
+    acc.uses_recent_posts |= shell.contains("recent_posts");
+    acc.uses_taxonomies |= shell.contains("taxonomies");
+    Ok(())
+}

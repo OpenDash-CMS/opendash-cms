@@ -1,0 +1,125 @@
+{
+  "schema_version": 1,
+  "id": "opendash-starter-theme/footer-navigation",
+  "title": "Footer Navigation",
+  "category": "template",
+  "icon": "layout",
+  "render": "render.html",
+  "allowed_contexts": [
+    "part:footer"
+  ],
+  "allowed_parents": [
+    "core/column"
+  ],
+  "fields": [
+    {
+      "type": "select",
+      "key": "menu_source",
+      "label": "Menu Source",
+      "options": [
+        {
+          "value": "theme",
+          "label": "Theme default"
+        },
+        {
+          "value": "custom",
+          "label": "Custom"
+        }
+      ],
+      "default": "theme"
+    },
+    {
+      "type": "text",
+      "key": "menu_slot",
+      "label": "Menu Slot",
+      "max_chars": 64,
+      "default": "footer"
+    },
+    {
+      "type": "repeater",
+      "key": "links",
+      "label": "Links",
+      "max_items": 32,
+      "fields": [
+        {
+          "type": "link",
+          "key": "link",
+          "label": "Link"
+        }
+      ],
+      "default": []
+    },
+    {
+      "type": "select",
+      "key": "social_links_source",
+      "label": "Social Links Source",
+      "options": [
+        {
+          "value": "theme",
+          "label": "Theme default"
+        },
+        {
+          "value": "custom",
+          "label": "Custom"
+        }
+      ],
+      "default": "theme"
+    },
+    {
+      "key": "social_links",
+      "label": "Social links",
+      "type": "repeater",
+      "public": true,
+      "max_items": 6,
+      "fields": [
+        {
+          "key": "label",
+          "label": "Label",
+          "type": "text"
+        },
+        {
+          "key": "icon",
+          "label": "Icon",
+          "type": "icon",
+          "default": "link"
+        },
+        {
+          "key": "link",
+          "label": "Destination",
+          "type": "link"
+        }
+      ],
+      "default": []
+    },
+    {
+      "type": "select",
+      "key": "footer_text_source",
+      "label": "Footer Text Source",
+      "options": [
+        {
+          "value": "theme",
+          "label": "Theme default"
+        },
+        {
+          "value": "custom",
+          "label": "Custom"
+        }
+      ],
+      "default": "theme"
+    },
+    {
+      "key": "footer_text",
+      "label": "Footer text",
+      "type": "text",
+      "public": true,
+      "translatable": true,
+      "default": "OpenDash. Tối giản & tĩnh lặng."
+    },
+    {
+      "type": "color",
+      "key": "text_color",
+      "label": "Text color",
+      "css_var": "--od-part-color"
+    }
+  ]
+}

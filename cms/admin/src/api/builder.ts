@@ -88,6 +88,7 @@ export interface TypedTemplateOverride {
   base_revision_digest: string | null;
   effective_source?: TemplateEffectiveSource;
   updated_at: string;
+  source_token?: string;
 }
 
 export function getTemplateOverrides(): Promise<{ items: TypedTemplateOverride[] }> {
@@ -100,12 +101,14 @@ export function putTemplateOverride(
   target: TemplateTargetInput,
   document: BuilderDocument,
   csrfToken: string,
-  expectedVersion?: number,
-): Promise<TypedTemplateOverride> {
+  expectedVersion: number | undefined,
+  sourceToken: string,
+  regionKey: string | null,
+): Promise<TypedTemplateOverride & { source_token: string }> {
   return requestJson('/api/admin/template-overrides', {
     method: 'PUT', csrfToken, contentType: 'application/json',
     ifMatchVersion: expectedVersion,
-    body: JSON.stringify({ target, document }),
+    body: JSON.stringify({ target, document, source_token: sourceToken, region_key: regionKey }),
     defaultErrorMessage: __("Could not save the site template override."),
   });
 }
@@ -126,9 +129,10 @@ export interface TypedTemplateResetResult {
   next_effective_source: TemplateEffectiveSource;
 }
 
-export function resetTemplateOverride(id: number, version: number, csrfToken: string): Promise<TypedTemplateResetResult> {
+export function resetTemplateOverride(id: number, version: number, csrfToken: string, sourceToken: string): Promise<TypedTemplateResetResult> {
   return requestJson(`/api/admin/template-overrides/${encodeURIComponent(id)}/reset`, {
-    method: 'POST', csrfToken, ifMatchVersion: version,
+    method: 'POST', csrfToken, ifMatchVersion: version, contentType: 'application/json',
+    body: JSON.stringify({ source_token: sourceToken }),
     defaultErrorMessage: __("Could not reset the site template override."),
   });
 }

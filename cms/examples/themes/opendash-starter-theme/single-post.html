@@ -1,4 +1,53 @@
-<main id="main-content" class="ods-main ods-container" data-ods-root><header class="ods-article-head"><nav class="ods-meta" aria-label="{{ __("Breadcrumb", "opendash-starter-theme") }}"><a href="{{ locale.home_url }}">{{ __("Home", "opendash-starter-theme") }}</a>{% if entry.primary_category.url %}<span>/</span><a href="{{ entry.primary_category.url }}">{{ entry.primary_category.name }}</a>{% endif %}</nav><h1>{{ entry.title }}</h1><p class="ods-excerpt">{{ entry.excerpt }}</p><div class="ods-article-meta"><div class="ods-meta">{% if entry.author %}<span>{{ entry.author.username }}</span>{% endif %}{% if entry.published_at %}<time datetime="{{ entry.published_at }}">{{ entry.published_at|date_format("%d.%m.%Y") }}</time>{% endif %}<span>{{ entry.reading_time_minutes }} {{ __("min read", "opendash-starter-theme") }}</span></div>{{ od_part("article-tools") }}</div></header>
-{% if entry.cover_media %}<div class="ods-article-cover">{{ od_image(entry.cover_media, "(min-width:1200px) 1140px, 100vw", "ods-cover", entry.title) }}</div>{% endif %}
-<div class="ods-article-layout"><article>{% if options.enable_toc %}<nav class="ods-toc ods-toc-inline" data-ods-toc hidden aria-label="{{ __("On this page", "opendash-starter-theme") }}"><strong>{{ __("On this page", "opendash-starter-theme") }}</strong><ol></ol></nav>{% endif %}<div class="ods-prose" data-ods-article-content>{{ od_content() }}</div><div class="ods-chips">{% for tag in entry.terms.tag %}<a href="{{ tag.url }}">#{{ tag.name }}</a>{% endfor %}</div>{{ od_part("editorial-profile") }}</article>{% if options.enable_toc %}<nav class="ods-toc ods-toc-sidebar" data-ods-toc hidden aria-label="{{ __("On this page", "opendash-starter-theme") }}"><strong>{{ __("On this page", "opendash-starter-theme") }}</strong><ol></ol></nav>{% endif %}</div>
-{% if related_entries %}<section class="ods-related"><h2>{{ __("Related stories", "opendash-starter-theme") }}</h2><div class="ods-post-grid">{% for post in related_entries %}<article class="ods-post-card">{% if post.cover_media %}<a class="ods-card-image" href="{{ post.url }}" tabindex="-1" aria-hidden="true">{{ od_image(post.cover_media, "(min-width:1024px) 360px, (min-width:768px) 50vw, 100vw", "ods-cover", post.title) }}</a>{% elif post.cover_url %}<a class="ods-card-image" href="{{ post.url }}" tabindex="-1" aria-hidden="true"><img src="{{ post.cover_url }}" alt="" loading="lazy" width="1200" height="800"></a>{% endif %}<div class="ods-card-body"><div class="ods-meta">{% if post.published_at %}<time datetime="{{ post.published_at }}">{{ post.published_at|date_format("%d.%m.%Y") }}</time>{% endif %}<span>{{ post.reading_time_minutes }} {{ __("min read", "opendash-starter-theme") }}</span></div><h2><a href="{{ post.url }}">{{ post.title }}</a></h2><p class="ods-excerpt">{{ post.excerpt }}</p><div class="ods-card-bottom">{% if post.primary_category.url %}<a class="ods-pill" href="{{ post.primary_category.url }}">{{ post.primary_category.name }}</a>{% endif %}{% if options.enable_bookmarks %}<button class="ods-icon-button" data-ods-bookmark="{{ post.url }}" type="button" aria-label="{{ __("Save in this browser", "opendash-starter-theme") }}" aria-pressed="false" hidden>♧</button>{% endif %}</div></div></article>{% endfor %}</div></section>{% endif %}{{ od_part("contact-cta") }}</main>
+<!doctype html>
+<html lang="{{ locale.language_tag }}" dir="{{ locale.direction }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>:root{--ods-primary:{{ options.color_primary }};--ods-base-surface:{{ options.color_surface }};--ods-accent:{{ options.color_accent }}}</style>
+{{ od_head() }}
+</head>
+<body>
+{{ od_part("header") }}
+<main id="main-content" class="ods-main ods-container" data-ods-root>
+<!-- od:layout {"key":"main"} -->
+<!-- od:core/section {"id":"section-article-head","props":{"content_width":"full"},"meta":{"class_name":"od-route-section ods-article-head"}} -->
+<!-- od:core/row {"id":"row-article-head","props":{"columns":1,"gap":0}} -->
+<!-- od:core/column {"id":"column-article-head"} -->
+<!-- od:core/template-part {"id":"element-article-breadcrumb","props":{"part_key":"article-breadcrumb"}} /-->
+<!-- od:core/entry-title {"id":"element-entry-title","props":{"tag":"h1","size":"4xl"},"meta":{"class_name":"od-route-title"}} /-->
+<!-- od:core/template-part {"id":"element-article-meta","props":{"part_key":"article-meta"}} /-->
+<!-- /od:core/column -->
+<!-- /od:core/row -->
+<!-- /od:core/section -->
+<!-- od:core/section {"id":"section-article-cover","props":{"tag":"section","content_width":"full"},"meta":{"class_name":"od-route-section"}} -->
+<!-- od:core/row {"id":"row-article-cover-row","props":{"columns":1,"gap":0},"meta":{"class_name":"od-template-row"}} -->
+<!-- od:core/column {"id":"column-article-cover-column","props":{"span":12}} -->
+<!-- od:core/template-part {"id":"element-article-cover","props":{"part_key":"article-cover"}} /-->
+<!-- /od:core/column -->
+<!-- /od:core/row -->
+<!-- /od:core/section -->
+<!-- od:core/section {"id":"section-article-layout","props":{"content_width":"full"},"meta":{"class_name":"od-route-section"}} -->
+<!-- od:core/row {"id":"row-article-layout","props":{"columns":2,"gap":40,"v_align":"start"},"meta":{"class_name":"ods-article-layout"}} -->
+<!-- od:core/column {"id":"column-article-main","meta":{"class_name":"ods-article-main"}} -->
+<!-- od:core/template-part {"id":"element-article-toc","props":{"part_key":"article-toc"}} /-->
+<!-- od:core/entry-content {"id":"element-entry-content","props":{"prose_style":"none"},"meta":{"class_name":"ods-prose od-article-content"}} /-->
+<!-- od:core/template-part {"id":"element-article-tags-profile","props":{"part_key":"article-tags-profile"}} /-->
+<!-- /od:core/column -->
+<!-- od:core/column {"id":"column-article-aside","meta":{"class_name":"ods-article-sidebar"}} -->
+<!-- od:core/template-part {"id":"element-article-sidebar","props":{"part_key":"article-sidebar"}} /-->
+<!-- /od:core/column -->
+<!-- /od:core/row -->
+<!-- /od:core/section -->
+<!-- od:core/section {"id":"section-article-related","props":{"tag":"section","content_width":"full"},"meta":{"class_name":"od-route-section"}} -->
+<!-- od:core/row {"id":"row-article-related-row","props":{"columns":1,"gap":0},"meta":{"class_name":"od-template-row"}} -->
+<!-- od:core/column {"id":"column-article-related-column","props":{"span":12}} -->
+<!-- od:core/template-part {"id":"element-article-related","props":{"part_key":"article-related"}} /-->
+<!-- /od:core/column -->
+<!-- /od:core/row -->
+<!-- /od:core/section -->
+<!-- /od:layout -->
+</main>
+{{ od_part("footer") }}
+{{ od_footer() }}
+</body>
+</html>

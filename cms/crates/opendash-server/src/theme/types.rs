@@ -167,7 +167,25 @@ pub(crate) fn validate_theme_files(
     for (key, path) in &manifest.parts {
         let source = required_theme_utf8(&files, path)?;
         declared.insert(path.clone());
-        parts.insert(key.clone(), source.to_string());
+        if manifest.part_formats.get(key) == Some(&opendash_core::theme::ThemePartFormat::Blocks) {
+            let target = opendash_core::theme::TemplateCandidate {
+                part_key: Some(key.clone()),
+                ..opendash_core::theme::TemplateCandidate::new(TemplateCandidateKind::Part)
+            };
+            parse_theme_block_part(source, &block_catalog, &builder_context_for_target(&target))
+                .map_err(|e| V2ZipError::SourceDiagnostic(format!("{path}:1:1: {e}")))?;
+            // Block parts are asynchronous boundaries, never MiniJinja templates.
+            parts.insert(key.clone(), String::new());
+        } else {
+            if source.to_ascii_lowercase().contains("<!doctype")
+                || source.to_ascii_lowercase().contains("<html")
+            {
+                return Err(V2ZipError::BadRequest(
+                    "Parts cannot contain a full HTML document.",
+                ));
+            }
+            parts.insert(key.clone(), source.to_string());
+        }
     }
 
     use crate::template_sec::{
@@ -184,6 +202,19 @@ pub(crate) fn validate_theme_files(
         let canonical_key = declaration
             .canonical_key()
             .map_err(V2ZipError::BadRequest)?;
+        let parsed_region = parse_layout_region(
+            source,
+            &block_catalog,
+            &builder_context_for_target(&declaration.candidate()),
+        )
+        .map_err(|e| {
+            V2ZipError::SourceDiagnostic(format!(
+                "{}:{}:{}: {}",
+                declaration.file, e.line, e.column, e.message
+            ))
+        })?;
+        crate::document::validate_full_document_source(source).map_err(V2ZipError::BadRequest)?;
+        let source = parsed_region.compiled_source.as_str();
         let mut tpl_policy = url_policy.clone();
         if let Some(cpt) = cpt_scope_for_target_key(&manifest, &canonical_key) {
             tpl_policy =
@@ -220,9 +251,22 @@ pub(crate) fn validate_theme_files(
     for layout in &manifest.page_layouts {
         let source = required_theme_utf8(&files, &layout.file)?;
         declared.insert(layout.file.clone());
+        let target = opendash_core::theme::TemplateCandidate {
+            layout_key: Some(layout.key.clone()),
+            ..opendash_core::theme::TemplateCandidate::new(TemplateCandidateKind::PageLayout)
+        };
+        let parsed_region =
+            parse_layout_region(source, &block_catalog, &builder_context_for_target(&target))
+                .map_err(|e| {
+                    V2ZipError::SourceDiagnostic(format!(
+                        "{}:{}:{}: {}",
+                        layout.file, e.line, e.column, e.message
+                    ))
+                })?;
+        crate::document::validate_full_document_source(source).map_err(V2ZipError::BadRequest)?;
         validate_and_compile_csec_composition_with_theme_urls(
             &layout.file,
-            source,
+            &parsed_region.compiled_source,
             &parts,
             CsecContentKind::Entry,
             &url_policy,

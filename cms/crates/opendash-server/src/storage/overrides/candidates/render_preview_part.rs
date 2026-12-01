@@ -52,10 +52,13 @@ pub(in crate::storage) async fn render_preview_part(
             }
             let mut trusted = BTreeMap::new();
             let mut diagnostics = Vec::new();
+            let (mut child_forms, mut child_popup) = (false, false);
             for child in boundaries {
                 if let Some(mut rendered) =
                     Box::pin(render_preview_part(tx, &child, ctx, budget)).await?
                 {
+                    child_forms |= rendered.has_active_contact_form;
+                    child_popup |= rendered.has_popup;
                     trusted.insert(child, rendered.html);
                     diagnostics.append(&mut rendered.diagnostics);
                 } else {
@@ -80,10 +83,10 @@ pub(in crate::storage) async fn render_preview_part(
             Ok(Some(RenderedLayout {
                 html,
                 diagnostics,
-                has_active_contact_form: false,
+                has_active_contact_form: child_forms,
                 needs_blocks_js: budget.needs_blocks_js,
                 used_entry_content: false,
-                has_popup: false,
+                has_popup: child_popup,
             }))
         }
         _ => Ok(None),
@@ -392,30 +395,10 @@ pub async fn inspect_public_surfaces_and_precompile(
             is_canvas_target(active, &record.target)
         }
         TemplateResolution::ActiveTheme { target_key, html } => {
-            let empty_parts = BTreeMap::new();
-            let parts = active.map(|a| &a.parts).unwrap_or(&empty_parts);
-            let compiled = if let Some(active) = active {
-                template_sec::ThemeCompositionCache::global().get_or_compile(
-                    &active.revision_digest,
-                    target_key,
-                    html,
-                    parts,
-                    csec_content_kind_for_target_key(target_key),
-                    url_policy,
-                )
-            } else {
-                template_sec::validate_and_compile_csec_composition_with_theme_urls(
-                    target_key,
-                    html,
-                    parts,
-                    csec_content_kind_for_target_key(target_key),
-                    url_policy,
-                )
-                .map(Arc::new)
-            }
-            .map_err(ApiError::internal)?;
-            acc.merge_theme_compiled(&compiled);
-            precompiled_body = Some(compiled);
+            inspect_theme_root_in_tx(
+                &mut tx, target_key, html, active, url_policy, &schemas, &mut acc,
+            )
+            .await?;
             is_canvas_resolved_key(active, target_key)
         }
         TemplateResolution::CoreFallback => {
@@ -425,7 +408,7 @@ pub async fn inspect_public_surfaces_and_precompile(
     };
 
     let mut shell_part_present = false;
-    if !body_canvas_layout {
+    if !body_canvas_layout && !matches!(resolution, TemplateResolution::ActiveTheme { .. }) {
         let part_url_policy = url_policy.without_cpt_entry_fields();
         let (has_header, compiled_header) = inspect_part_slot_in_tx(
             &mut tx,
@@ -465,8 +448,10 @@ pub(in crate::storage) fn entry_content_rule_for_target(
 ) -> EntryContentRule {
     use TemplateCandidateKind as K;
     match kind {
-        K::Single | K::SingleCustom | K::Singular => EntryContentRule::RequiredOrEntryBlock,
-        K::Page | K::PageLayout | K::Index => EntryContentRule::OptionalMaxOne,
+        K::Single | K::SingleCustom | K::Singular | K::Page | K::PageLayout => {
+            EntryContentRule::RequiredOrEntryBlock
+        }
+        K::Index => EntryContentRule::Forbidden,
         K::Archive | K::Taxonomy | K::NotFound | K::Search | K::Part => EntryContentRule::Forbidden,
     }
 }
@@ -487,7 +472,16 @@ pub(in crate::storage) async fn render_preview_named_part_in_tx(
     let url_policy = active_theme_url_policy_in_conn(&mut **tx, active, None, None, None).await?;
     let fmt_cfg = template_sec::RenderFormattingConfig {
         timezone: state.timezone.clone(),
-        ..Default::default()
+        l10n_locale: Some(render_locale.to_owned()),
+        l10n_domain: active.map(|a| {
+            a.manifest
+                .text_domain
+                .clone()
+                .unwrap_or_else(|| a.manifest.theme_id.clone())
+        }),
+        l10n_catalogs: active
+            .map(|a| a.l10n_catalog_map(render_locale))
+            .unwrap_or_default(),
     };
     let part_target = TemplateCandidate {
         part_key: Some(key.to_owned()),
@@ -529,6 +523,34 @@ pub(in crate::storage) async fn render_preview_named_part_in_tx(
         )
         .await?;
         return Ok(Some(rendered));
+    }
+    let schemas = state.unified_block_schemas()?;
+    if let Some(document) = theme_part_document(active, &part_target, &schemas)? {
+        let graph = preview_part_graph(tx, &part_target, &document, active, budget).await?;
+        let ctx = PreviewRenderContext {
+            state,
+            graph: &graph,
+            theme_context,
+            route,
+            render_locale,
+            cache,
+            url_policy: &url_policy,
+            fmt_cfg: &fmt_cfg,
+            search: None,
+            template_data,
+        };
+        let scope = part_scope_prefix(key, budget.expansions);
+        return render_preview_builder(
+            tx,
+            &document,
+            None,
+            &ctx,
+            budget,
+            RenderAnnotationScope::None,
+            &scope,
+        )
+        .await
+        .map(Some);
     }
     if let Some(source) = active.and_then(|a| a.parts.get(key)) {
         let edges = template_sec::preview_csec_part_keys_with_theme_urls(key, source, &url_policy)

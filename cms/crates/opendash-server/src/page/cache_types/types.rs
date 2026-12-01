@@ -61,9 +61,28 @@ pub struct RenderedLayout {
 /// active theme parts. Ordinary page Builder calls have no template context.
 pub struct BuilderTemplateContext<'a> {
     pub content_html: Option<&'a str>,
+    pub fmt_cfg: Option<&'a crate::template_sec::RenderFormattingConfig>,
     pub parts: &'a std::collections::BTreeMap<String, String>,
     pub search: Option<BuilderSearchData<'a>>,
     pub template_data: Option<&'a crate::content_render::TemplateRenderData<'a>>,
+}
+
+impl BuilderTemplateContext<'_> {
+    pub(crate) fn part_block_context(&self) -> Option<crate::template_sec::PartBlockContext<'_>> {
+        let data = self.template_data?;
+        Some(crate::template_sec::PartBlockContext {
+            site: data.site,
+            locale: data.locale,
+            search_query: self
+                .search
+                .as_ref()
+                .map_or("", |search| search.view.query.as_str()),
+            search_active: self
+                .search
+                .as_ref()
+                .is_some_and(|search| search.view.has_query),
+        })
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]

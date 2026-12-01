@@ -125,26 +125,10 @@ pub(in crate::storage) async fn inspect_preview_surfaces_in_tx(
                 .await?;
             }
             TemplateResolution::ActiveTheme { target_key, html } => {
-                let empty_parts = BTreeMap::new();
-                let parts = active.map(|v| &v.parts).unwrap_or(&empty_parts);
-                let kind = super::csec_content_kind_for_target_key(target_key);
-                let compiled = if let Some(act) = active {
-                    template_sec::ThemeCompositionCache::global().get_or_compile(
-                        &act.revision_digest,
-                        target_key,
-                        html,
-                        parts,
-                        kind,
-                        url_policy,
-                    )
-                } else {
-                    template_sec::validate_and_compile_csec_composition_with_theme_urls(
-                        target_key, html, parts, kind, url_policy,
-                    )
-                    .map(Arc::new)
-                }
-                .map_err(ApiError::internal)?;
-                acc.merge_theme_compiled(&compiled);
+                inspect_theme_root_in_tx(
+                    tx, target_key, html, active, url_policy, &schemas, &mut acc,
+                )
+                .await?;
             }
             TemplateResolution::CoreFallback => {
                 acc.loop_projection = opendash_core::builder::LoopProjection::all();
@@ -154,7 +138,10 @@ pub(in crate::storage) async fn inspect_preview_surfaces_in_tx(
         acc.loop_projection = opendash_core::builder::LoopProjection::all();
     }
 
-    if target.kind != TemplateCandidateKind::Part && !is_canvas {
+    if target.kind != TemplateCandidateKind::Part
+        && !is_canvas
+        && !matches!(resolution, Some(TemplateResolution::ActiveTheme { .. }))
+    {
         inspect_part_slot_in_tx(
             tx, "header", 1, &stack, active, url_policy, &schemas, &mut acc,
         )

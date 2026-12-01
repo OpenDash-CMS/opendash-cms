@@ -290,6 +290,15 @@ pub struct PageLayoutDecl {
     pub chrome: PageLayoutChrome,
 }
 
+/// Explicit source language for a reusable theme part.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ThemePartFormat {
+    #[default]
+    Html,
+    Blocks,
+}
+
 pub const THEME_MANIFEST_VERSION: u8 = 1;
 
 fn default_core_tailwind() -> bool {
@@ -312,6 +321,8 @@ pub struct ThemeManifest {
     pub templates: Vec<ThemeTemplateDecl>,
     #[serde(default)]
     pub parts: BTreeMap<String, String>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub part_formats: BTreeMap<String, ThemePartFormat>,
     #[serde(default)]
     pub page_layouts: Vec<PageLayoutDecl>,
     #[serde(default)]

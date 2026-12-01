@@ -41,6 +41,7 @@ fn render_loop_csec_leaf(
     is_preview: bool,
     cache: &super::BlockTemplateCache,
     budget: &mut RenderBudget,
+    context: Option<&BuilderTemplateContext<'_>>,
 ) -> ApiResult<String> {
     if !def.schema.schema.is_loop_schema_compatible() {
         return Ok(String::new());
@@ -64,15 +65,19 @@ fn render_loop_csec_leaf(
                 Some(&mut local_rt),
                 crate::field_hydrate::HydrationVisibility::All,
             )?;
-            let fmt_cfg = crate::template_sec::RenderFormattingConfig {
-                timezone: state.timezone.clone(),
-                ..Default::default()
-            };
+            let fmt_cfg = context
+                .and_then(|ctx| ctx.fmt_cfg)
+                .cloned()
+                .unwrap_or_else(|| crate::template_sec::RenderFormattingConfig {
+                    timezone: state.timezone.clone(),
+                    ..Default::default()
+                });
             let menus_opt = (!state.menus.is_empty()).then_some(&state.menus);
             crate::template_sec::render_block_csec_compiled(
                 &compiled.block_id,
                 &compiled.base_env,
                 BlockRenderInputs {
+                    part_context: context.and_then(BuilderTemplateContext::part_block_context),
                     hydrated_props: &hydrated,
                     local_richtext_nonces: Some(local_rt),
                     merged_options: Some(&state.options),
@@ -87,6 +92,10 @@ fn render_loop_csec_leaf(
                         entry: entry_json,
                         loop_index,
                         loop_count,
+                        is_first_page: context
+                            .and_then(|ctx| ctx.template_data)
+                            .and_then(|data| data.pagination)
+                            .is_none_or(|p| p.page <= 1),
                     }),
                 },
                 budget,
@@ -243,6 +252,7 @@ fn render_loop_subtree_node(
     } else {
         Some(render_loop_csec_leaf(
             node, def, state, entry, entry_json, loop_index, loop_count, is_preview, cache, budget,
+            context,
         )?)
     };
 
@@ -299,7 +309,7 @@ fn render_loop_item_iterations(
         budget.loop_items_rendered += 1;
 
         let is_clone = idx > 0;
-        let entry_json = serde_json::to_value(entry).unwrap_or(Value::Null);
+        let entry_json = super::theme_block_context::loop_entry_value(entry);
         let mut children_html = String::new();
         for child in &loop_item.children {
             children_html.push_str(&render_loop_subtree_node(

@@ -276,10 +276,9 @@ pub fn build_router_with_telemetry(
             post(crate::routes::themes::template_overrides_reset)
                 .layer(DefaultBodyLimit::max(4096)),
         )
-        .route(
-            "/api/admin/studio/targets",
-            get(crate::routes::themes::studio_targets),
-        )
+
+
+        .merge(crate::routes::themes::studio_document_routes())
         .route(
             "/api/admin/studio/preview",
             post(crate::routes::themes::studio_preview).layer(DefaultBodyLimit::max(

@@ -1,58 +1,47 @@
 <!doctype html>
-{% set current_locale = locale | default({}) %}
-<html lang="{{ current_locale.code | default('vi') }}">
+<html lang="{{ locale.language_tag }}" dir="{{ locale.direction }}">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{{ entry.title }} | {{ site.title }}</title>
-  <link rel="stylesheet" href="{{ theme_assets['assets/app.css'] }}">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+{{ od_head() }}
 </head>
 <body>
-  <main class="sample-container">
-    <nav class="sample-breadcrumbs" aria-label="Breadcrumb">
-      {% for crumb in breadcrumbs %}
-        {% if crumb.url and not crumb.is_current %}
-          <a href="{{ crumb.url }}">{{ crumb.name }}</a>
-        {% else %}
-          <span>{{ crumb.name }}</span>
-        {% endif %}
-      {% endfor %}
-    </nav>
-
-    <article>
-      <header class="sample-header">
-        {% set seo_ext = entry.ext["rust-seo-plugin"] | default({}) %}
-        {% if seo_ext.badge | default("") %}
-          <span class="sample-badge">{{ seo_ext.badge | default("") }}</span>
-        {% endif %}
-        <h1>{{ entry.title }}</h1>
-        <div class="sample-meta">
-          {% if entry.published_at %}
-            <time datetime="{{ entry.published_at }}">{{ entry.published_at | date_format("%d/%m/%Y") }}</time>
-          {% endif %}
-          <span>{{ entry.reading_time_minutes | format_number }} phút đọc</span>
-        </div>
-      </header>
-
-      <div class="sample-body">{{ od_content() }}</div>
-    </article>
-
-    {% if related_entries | length > 0 %}
-      <aside class="sample-related">
-        <h2>Bài viết liên quan</h2>
-        <ul>
-          {% for rel in related_entries %}
-            <li>
-              {% if rel.url %}
-                <a href="{{ rel.url }}">{{ rel.title }}</a>
-              {% else %}
-                <span>{{ rel.title }}</span>
-              {% endif %}
-            </li>
-          {% endfor %}
-        </ul>
-      </aside>
-    {% endif %}
-  </main>
+<main class="sample-container">
+<!-- od:layout {"key":"main"} -->
+<!-- od:core/section {"id":"section-breadcrumbs","props":{"tag":"section","content_width":"full"},"meta":{"class_name":"od-route-section"}} -->
+<!-- od:core/row {"id":"row-breadcrumbs-row","props":{"columns":1,"gap":0},"meta":{"class_name":"od-template-row"}} -->
+<!-- od:core/column {"id":"column-breadcrumbs-column","props":{"span":12}} -->
+<!-- od:core/breadcrumbs {"id":"element-breadcrumbs"} /-->
+<!-- /od:core/column -->
+<!-- /od:core/row -->
+<!-- /od:core/section -->
+<!-- od:core/section {"id":"section-entry-heading","props":{"tag":"section","content_width":"full"},"meta":{"class_name":"od-route-section"}} -->
+<!-- od:core/row {"id":"row-entry-heading-row","props":{"columns":1,"gap":0},"meta":{"class_name":"od-template-row"}} -->
+<!-- od:core/column {"id":"column-entry-heading-column","props":{"span":12}} -->
+<!-- od:core/entry-title {"id":"element-entry-title","props":{"tag":"h1","size":"4xl"},"meta":{"class_name":"od-route-title"}} /-->
+<!-- /od:core/column -->
+<!-- /od:core/row -->
+<!-- /od:core/section -->
+<!-- od:core/section {"id":"section-entry-content","props":{"tag":"section","content_width":"full"},"meta":{"class_name":"od-route-section"}} -->
+<!-- od:core/row {"id":"row-entry-content-row","props":{"columns":1,"gap":0},"meta":{"class_name":"od-template-row"}} -->
+<!-- od:core/column {"id":"column-entry-content-column","props":{"span":12}} -->
+<!-- od:core/entry-content {"id":"element-entry-content","props":{"prose_style":"none"},"meta":{"class_name":"od-route-content"}} /-->
+<!-- /od:core/column -->
+<!-- /od:core/row -->
+<!-- /od:core/section -->
+<!-- od:core/section {"id":"section-related-entries","props":{"tag":"section","content_width":"full"},"meta":{"class_name":"od-route-section"}} -->
+<!-- od:core/row {"id":"row-related-entries-row","props":{"columns":1,"gap":0},"meta":{"class_name":"od-template-row"}} -->
+<!-- od:core/column {"id":"column-related-entries-column","props":{"span":12}} -->
+<!-- od:core/entry-related {"id":"element-related-entries","props":{"heading":"Bài viết liên quan"}} -->
+<!-- od:core/loop-item {"id":"element-related-item"} -->
+<!-- od:core/entry-title {"id":"element-related-title","props":{"tag":"h2","link_to_entry":true}} /-->
+<!-- /od:core/loop-item -->
+<!-- /od:core/entry-related -->
+<!-- /od:core/column -->
+<!-- /od:core/row -->
+<!-- /od:core/section -->
+<!-- /od:layout -->
+</main>
+{{ od_footer() }}
 </body>
 </html>

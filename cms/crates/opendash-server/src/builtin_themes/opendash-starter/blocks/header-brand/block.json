@@ -1,0 +1,113 @@
+{
+  "schema_version": 1,
+  "id": "opendash-starter/header-brand",
+  "title": "Header Brand",
+  "category": "template",
+  "icon": "layout",
+  "render": "render.html",
+  "allowed_contexts": [
+    "part:header"
+  ],
+  "allowed_parents": [
+    "core/column"
+  ],
+  "fields": [
+    {
+      "type": "select",
+      "key": "title_source",
+      "label": "Title Source",
+      "options": [
+        {
+          "value": "theme",
+          "label": "Theme default"
+        },
+        {
+          "value": "custom",
+          "label": "Custom"
+        }
+      ],
+      "default": "theme"
+    },
+    {
+      "type": "text",
+      "key": "title",
+      "label": "Title",
+      "default": ""
+    },
+    {
+      "type": "select",
+      "key": "tagline_source",
+      "label": "Tagline Source",
+      "options": [
+        {
+          "value": "theme",
+          "label": "Theme default"
+        },
+        {
+          "value": "custom",
+          "label": "Custom"
+        }
+      ],
+      "default": "theme"
+    },
+    {
+      "type": "text",
+      "key": "tagline",
+      "label": "Tagline",
+      "default": ""
+    },
+    {
+      "type": "select",
+      "key": "header_badge_source",
+      "label": "Header Badge Source",
+      "options": [
+        {
+          "value": "theme",
+          "label": "Theme default"
+        },
+        {
+          "value": "custom",
+          "label": "Custom"
+        }
+      ],
+      "default": "theme"
+    },
+    {
+      "key": "header_badge",
+      "label": "Nhãn đầu trang",
+      "type": "text",
+      "default": "OPENDASH STARTER",
+      "public": true,
+      "translatable": true
+    },
+    {
+      "type": "select",
+      "key": "show_tagline_source",
+      "label": "Show Tagline Source",
+      "options": [
+        {
+          "value": "theme",
+          "label": "Theme default"
+        },
+        {
+          "value": "custom",
+          "label": "Custom"
+        }
+      ],
+      "default": "theme"
+    },
+    {
+      "key": "show_tagline",
+      "label": "Hiện tagline",
+      "type": "boolean",
+      "default": true,
+      "public": true
+    },
+    {
+      "type": "color",
+      "key": "text_color",
+      "label": "Text color",
+      "css_var": "--od-part-color"
+    }
+  ]
+}

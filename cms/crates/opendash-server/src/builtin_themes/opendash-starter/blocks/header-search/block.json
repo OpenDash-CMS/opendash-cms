@@ -1,0 +1,67 @@
+{
+  "schema_version": 1,
+  "id": "opendash-starter/header-search",
+  "title": "Header Search",
+  "category": "template",
+  "icon": "layout",
+  "render": "render.html",
+  "allowed_contexts": [
+    "part:header"
+  ],
+  "allowed_parents": [
+    "core/column"
+  ],
+  "fields": [
+    {
+      "type": "select",
+      "key": "show_header_search_source",
+      "label": "Show Header Search Source",
+      "options": [
+        {
+          "value": "theme",
+          "label": "Theme default"
+        },
+        {
+          "value": "custom",
+          "label": "Custom"
+        }
+      ],
+      "default": "theme"
+    },
+    {
+      "key": "show_header_search",
+      "label": "Hiện ô tìm kiếm ở đầu trang",
+      "type": "boolean",
+      "default": false,
+      "public": true
+    },
+    {
+      "type": "select",
+      "key": "placeholder_source",
+      "label": "Placeholder Source",
+      "options": [
+        {
+          "value": "theme",
+          "label": "Theme default"
+        },
+        {
+          "value": "custom",
+          "label": "Custom"
+        }
+      ],
+      "default": "theme"
+    },
+    {
+      "type": "text",
+      "key": "placeholder",
+      "label": "Placeholder",
+      "default": ""
+    },
+    {
+      "type": "color",
+      "key": "text_color",
+      "label": "Text color",
+      "css_var": "--od-part-color"
+    }
+  ]
+}

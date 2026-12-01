@@ -14,13 +14,13 @@ export const STUDIO_TARGET_GROUP_ORDER: StudioTargetGroup[] = [
 ];
 
 export function studioTargetSourceBadge(
-  item: StudioTargetItem,
+  item: Pick<StudioTargetItem, 'effective_source'> & { editor_kind?: 'builder' | 'html' },
 ): { label: string; tone: 'success' | 'neutral' | 'warning' } {
   if (item.effective_source.kind === 'db_override') {
-    return { label: __("Page builder override"), tone: 'success' };
+    return { label: __("Site customization"), tone: 'success' };
   }
   if (item.effective_source.kind === 'active_theme') {
-    return { label: __("Theme layout"), tone: 'neutral' };
+    return { label: (item.editor_kind === 'html' ? __("Theme HTML") : __("Theme default · Editable")), tone: 'neutral' };
   }
   return { label: __("Core default"), tone: 'warning' };
 }

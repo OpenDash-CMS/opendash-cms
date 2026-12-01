@@ -1,0 +1,90 @@
+{
+  "schema_version": 1,
+  "id": "opendash-starter/footer-brand",
+  "title": "Footer Brand",
+  "category": "template",
+  "icon": "layout",
+  "render": "render.html",
+  "allowed_contexts": [
+    "part:footer"
+  ],
+  "allowed_parents": [
+    "core/column"
+  ],
+  "fields": [
+    {
+      "type": "select",
+      "key": "title_source",
+      "label": "Title Source",
+      "options": [
+        {
+          "value": "theme",
+          "label": "Theme default"
+        },
+        {
+          "value": "custom",
+          "label": "Custom"
+        }
+      ],
+      "default": "theme"
+    },
+    {
+      "type": "text",
+      "key": "title",
+      "label": "Title",
+      "default": ""
+    },
+    {
+      "type": "select",
+      "key": "tagline_source",
+      "label": "Tagline Source",
+      "options": [
+        {
+          "value": "theme",
+          "label": "Theme default"
+        },
+        {
+          "value": "custom",
+          "label": "Custom"
+        }
+      ],
+      "default": "theme"
+    },
+    {
+      "type": "text",
+      "key": "tagline",
+      "label": "Tagline",
+      "default": ""
+    },
+    {
+      "type": "select",
+      "key": "footer_copyright_source",
+      "label": "Footer Copyright Source",
+      "options": [
+        {
+          "value": "theme",
+          "label": "Theme default"
+        },
+        {
+          "value": "custom",
+          "label": "Custom"
+        }
+      ],
+      "default": "theme"
+    },
+    {
+      "key": "footer_copyright",
+      "label": "Bản quyền chân trang",
+      "type": "text",
+      "default": "Xây dựng trên nền tảng OpenDash CMS — Single-Binary Rust + SQLite & Tailwind CSS v4.",
+      "public": true,
+      "translatable": true
+    },
+    {
+      "type": "color",
+      "key": "text_color",
+      "label": "Text color",
+      "css_var": "--od-part-color"
+    }
+  ]
+}

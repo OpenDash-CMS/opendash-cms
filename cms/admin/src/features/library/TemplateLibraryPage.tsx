@@ -1,3 +1,4 @@
+import { getStudioTemplateDocument } from '../../api/studio.ts';
 import { useAdminConfirm } from '../../components/AdminConfirmProvider.tsx';
 import { __, _x, useI18n } from '../../i18n/index.tsx';
 import { useEffect, useRef, useState } from 'react';
@@ -83,7 +84,13 @@ export function TemplateLibraryPage({ user, csrfToken, themeRevision, onNavigate
     if (!(await confirmActionMessage(__("Reset site template “{{value1}}” to the next theme/core source? The customized layout will be removed and cannot be recovered.", { value1: key })))) return;
     setApplying(key);
     try {
-      const result = await resetTemplateOverride(item.id, item.version, csrfToken);
+      const snapshot = await getStudioTemplateDocument(key, '');
+      if (seq !== requestSeq.current) return;
+      if (snapshot.override_id !== item.id || snapshot.version !== item.version) {
+        setNotice(__("Conflict 412: the server version changed; reset canceled. Reopen and compare."));
+        return;
+      }
+      const result = await resetTemplateOverride(item.id, item.version, csrfToken, snapshot.source_token);
       if (seq !== requestSeq.current) return;
       setNotice(__("Reset {{value1}}. Effective source: {{value2}}.", { value1: result.canonical_target_key, value2: result.next_effective_source.label }));
       setOverrides(rows => rows.filter(row => row.id !== item.id));

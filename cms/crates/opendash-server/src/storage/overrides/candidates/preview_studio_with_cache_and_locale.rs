@@ -58,7 +58,17 @@ pub async fn preview_studio_with_cache_and_locale(
     state.timezone = general.timezone.clone();
     let fmt_cfg = template_sec::RenderFormattingConfig {
         timezone: state.timezone.clone(),
-        ..Default::default()
+        l10n_locale: Some(effective_locale.clone()),
+        l10n_domain: active.as_ref().map(|a| {
+            a.manifest
+                .text_domain
+                .clone()
+                .unwrap_or_else(|| a.manifest.theme_id.clone())
+        }),
+        l10n_catalogs: active
+            .as_ref()
+            .map(|a| a.l10n_catalog_map(&effective_locale))
+            .unwrap_or_default(),
     };
     let site = SiteContext {
         title: &general.site_title,
@@ -372,166 +382,49 @@ pub async fn preview_studio_with_cache_and_locale(
     let td = owned_td.as_render_data(&site);
     populate_template_entry_schemas_in_conn(&mut tx, &mut state, Some(&td)).await?;
 
-    let main_html = match main_plan {
-        PreviewMainPlan::DraftDoc(doc) => {
-            let graph =
-                preview_part_graph(&mut tx, target, doc, active.as_ref(), &mut preview_budget)
-                    .await?;
-            let ctx = PreviewRenderContext {
-                state: &state,
-                graph: &graph,
-                theme_context: &theme_context,
-                route,
-                render_locale: &effective_locale,
-                cache,
-                url_policy: &url_policy,
-                fmt_cfg: &fmt_cfg,
-                search: preview_search,
-                template_data: Some(&td),
-            };
-            let mut rendered = render_preview_builder(
-                &mut tx,
-                doc,
-                Some(&slot_fragment),
-                &ctx,
-                &mut preview_budget,
-                scope,
-                &main_scope,
-            )
-            .await?;
-            diagnostics.append(&mut rendered.diagnostics);
-            has_active_contact_form |= rendered.has_active_contact_form;
-            rendered.html
+    let (source, draft) = match &main_plan {
+        PreviewMainPlan::DraftDoc(doc) => (None, Some(*doc)),
+        PreviewMainPlan::Resolved(TemplateResolution::DbOverride(record)) => {
+            (None, Some(&record.document))
         }
-        PreviewMainPlan::Resolved(resolved) => match resolved {
-            TemplateResolution::DbOverride(record) => {
-                let graph = preview_part_graph(
-                    &mut tx,
-                    &record.target,
-                    &record.document,
-                    active.as_ref(),
-                    &mut preview_budget,
-                )
-                .await?;
-                let ctx = PreviewRenderContext {
-                    state: &state,
-                    graph: &graph,
-                    theme_context: &theme_context,
-                    route,
-                    render_locale: &effective_locale,
-                    cache,
-                    url_policy: &url_policy,
-                    fmt_cfg: &fmt_cfg,
-                    search: preview_search,
-                    template_data: Some(&td),
-                };
-                let slot = if target.kind == K::Part {
-                    None
-                } else {
-                    Some(slot_fragment.as_str())
-                };
-                let mut rendered = render_preview_builder(
-                    &mut tx,
-                    &record.document,
-                    slot,
-                    &ctx,
-                    &mut preview_budget,
-                    scope,
-                    &main_scope,
-                )
-                .await?;
-                diagnostics.append(&mut rendered.diagnostics);
-                has_active_contact_form |= rendered.has_active_contact_form;
-                rendered.html
-            }
-            TemplateResolution::ActiveTheme { target_key, html } => {
-                let slot = if target.kind == K::Part {
-                    None
-                } else {
-                    Some(slot_fragment.as_str())
-                };
-                let tpl_url_policy = active_theme_url_policy_in_conn(
-                    &mut tx,
-                    active.as_ref(),
-                    Some(&target_key),
-                    entry.as_ref().map(|(_, eff)| eff),
-                    None,
-                )
-                .await?;
-                let out = render_csec_template_for_preview_with_policy(
-                    &target_key,
-                    &html,
-                    active.as_ref(),
-                    &tpl_url_policy,
-                    &theme_context,
-                    slot,
-                    &mut public_budget,
-                    &fmt_cfg,
-                )?;
-                preview_budget.sync_from_render_budget(&public_budget.render_budget);
-                out
-            }
-            TemplateResolution::CoreFallback => {
-                if target.kind == K::Part {
-                    String::new()
-                } else {
-                    format!(
-                        "<main><h1>{}</h1><p>{}</p>{}</main>",
-                        super::escape_preview_text(&general.site_title),
-                        super::escape_preview_text(&general.tagline),
-                        slot_fragment
-                    )
-                }
-            }
+        PreviewMainPlan::Resolved(TemplateResolution::ActiveTheme { target_key, html }) => {
+            (Some((target_key.as_str(), html.as_str())), None)
+        }
+        PreviewMainPlan::Resolved(TemplateResolution::CoreFallback) => (None, None),
+    };
+    let rendered = render_preview_document_in_tx(
+        &mut tx,
+        target,
+        source,
+        draft,
+        Some(&slot_fragment),
+        PreviewDocumentInputs {
+            active: active.as_ref(),
+            state: &mut state,
+            theme_context: &theme_context,
+            route,
+            locale: &effective_locale,
+            cache,
+            policy: &url_policy,
+            formatting: &fmt_cfg,
+            search: preview_search,
+            data: Some(&td),
         },
-    };
-
-    let (header_html, footer_html) = if target.kind != K::Part && !canvas_layout {
-        let hdr = render_preview_named_part_in_tx(
-            &mut tx,
-            "header",
-            &state,
-            active.as_ref(),
-            &theme_context,
-            route,
-            &effective_locale,
-            Some(&td),
-            &mut preview_budget,
-            cache,
-        )
-        .await?;
-        let ftr = render_preview_named_part_in_tx(
-            &mut tx,
-            "footer",
-            &state,
-            active.as_ref(),
-            &theme_context,
-            route,
-            &effective_locale,
-            Some(&td),
-            &mut preview_budget,
-            cache,
-        )
-        .await?;
-        if let Some(ref h) = hdr {
-            has_active_contact_form |= h.has_active_contact_form;
-        }
-        if let Some(ref f) = ftr {
-            has_active_contact_form |= f.has_active_contact_form;
-        }
-        (hdr.map(|r| r.html), ftr.map(|r| r.html))
-    } else {
-        (None, None)
-    };
-
+        &mut preview_budget,
+        scope,
+    )
+    .await?;
+    diagnostics.extend(rendered.diagnostics);
+    has_active_contact_form |= rendered.has_active_contact_form;
+    let main_html = rendered.html;
     let (_, bcp47_tag, dir) =
         settings::get_locale_bcp47_and_dir_in_conn(&mut *tx, Some(&effective_locale)).await?;
     let seo = crate::seo::SeoView::for_noindex_page_with_dir(&bcp47_tag, &dir, &general.site_title);
     let enqueued = preview_enqueued_styles(active.as_ref(), preview_condition(target.kind));
     let full_html = content_render::compose_document_with_seo_with_policy(
-        header_html.as_deref(),
+        None,
         &main_html,
-        footer_html.as_deref(),
+        None,
         &seo,
         &[],
         &enqueued,

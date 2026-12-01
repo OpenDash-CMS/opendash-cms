@@ -1,0 +1,70 @@
+{
+  "schema_version": 1,
+  "id": "opendash-starter/header-cta",
+  "title": "Header Cta",
+  "category": "template",
+  "icon": "layout",
+  "render": "render.html",
+  "allowed_contexts": [
+    "part:header"
+  ],
+  "allowed_parents": [
+    "core/column"
+  ],
+  "fields": [
+    {
+      "type": "select",
+      "key": "header_cta_label_source",
+      "label": "Header Cta Label Source",
+      "options": [
+        {
+          "value": "theme",
+          "label": "Theme default"
+        },
+        {
+          "value": "custom",
+          "label": "Custom"
+        }
+      ],
+      "default": "theme"
+    },
+    {
+      "key": "header_cta_label",
+      "label": "Nhãn nút đầu trang",
+      "type": "text",
+      "default": "Khám phá ngay",
+      "public": true,
+      "translatable": true
+    },
+    {
+      "type": "select",
+      "key": "header_cta_url_source",
+      "label": "Header Cta Url Source",
+      "options": [
+        {
+          "value": "theme",
+          "label": "Theme default"
+        },
+        {
+          "value": "custom",
+          "label": "Custom"
+        }
+      ],
+      "default": "theme"
+    },
+    {
+      "key": "header_cta_url",
+      "label": "Đường dẫn nút đầu trang",
+      "type": "url",
+      "default": "/gioi-thieu",
+      "public": true,
+      "translatable": true
+    },
+    {
+      "type": "color",
+      "key": "text_color",
+      "label": "Text color",
+      "css_var": "--od-part-color"
+    }
+  ]
+}

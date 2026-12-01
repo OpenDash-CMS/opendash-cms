@@ -22,7 +22,7 @@ import { getStudioTargets, postStudioPreview, type StudioTargetItem, type Transi
 import { BuilderEditorCore, type StudioBuilderView } from '../builder/BuilderEditorCore.tsx';
 import { DiagnosticsBanner } from '../builder/DiagnosticsBanner.tsx';
 import {
-  EMPTY_DOCUMENT, createStarterTemplateDocument, locate, visibleNodesInTree,
+  EMPTY_DOCUMENT, locate, visibleNodesInTree,
   type BuilderDocument, type BuilderViewport, type StudioBuilderClipboard,
 } from '../builder/document.ts';
 import { StudioMode2RevisionsOverlay } from '../features/revisions/StudioMode2RevisionsOverlay.tsx';
@@ -36,6 +36,7 @@ import { StudioSidebarHeader } from './StudioSidebarHeader.tsx';
 import { StudioSidebarFooter } from './StudioSidebarFooter.tsx';
 import type { StudioMenuRequest } from './StudioBlockTree.tsx';
 import { buildStudioHash } from './studioOptionsSections.ts';
+import { useStudioTemplateDocument } from './useStudioTemplateDocument.ts';
 import { useStudioMode1Controller } from './useStudioMode1Controller.ts';
 import { useStudioOptionsState } from './useStudioOptionsState.ts';
 
@@ -194,12 +195,6 @@ export const StudioWorkspace: React.FC<Props> = ({
     onApiError,
   });
 
-  const [overrideDocs, setOverrideDocs] = useState<Record<string, builderApi.TypedTemplateOverride>>({});
-  const [templateEditingEnabled, setTemplateEditingEnabled] = useState(false);
-  const [templateSavedVersion, setTemplateSavedVersion] = useState<number | null>(null);
-  const [templateSavedDoc, setTemplateSavedDoc] = useState<BuilderDocument>(EMPTY_DOCUMENT);
-  const [templateDoc, setTemplateDoc] = useState<BuilderDocument>(EMPTY_DOCUMENT);
-  const [templateSelectedNodeId, setTemplateSelectedNodeId] = useState<string | null>(null);
   const [templateDiagnostics, setTemplateDiagnostics] = useState<builderApi.BuilderDiagnostic[]>([]);
   const [templatePreviewDiagnostic, setTemplatePreviewDiagnostic] = useState<TemplateDiagnostic | null>(null);
 
@@ -288,11 +283,9 @@ export const StudioWorkspace: React.FC<Props> = ({
     setGlobalOptionsSaved(null);
     setGlobalOptionsDraft(null);
     optionsState.resetAll();
-    setTemplateEditingEnabled(false);
+    templateDocument.clear();
     setPreviewEntry(null);
     setPreviewTerm(null);
-    setTemplateDoc(EMPTY_DOCUMENT);
-    setTemplateSavedDoc(EMPTY_DOCUMENT);
     setEntryDoc(EMPTY_DOCUMENT);
     setEntrySavedDoc(EMPTY_DOCUMENT);
     setEntryVersion(null);
@@ -324,13 +317,19 @@ export const StudioWorkspace: React.FC<Props> = ({
   const selectedTarget = selectedTargetKey
     ? targets.find(item => item.canonical_target_key === selectedTargetKey) ?? null
     : null;
-  const templateDirty = Boolean(
-    selectedTarget &&
-    templateEditingEnabled && (
-      selectedTarget.override_id === null ||
-      !sameJson(templateDoc, templateSavedDoc)
-    ),
-  );
+  const templateDocument = useStudioTemplateDocument({
+    enabled: active && !isMode2 && !localeDraftBlocked,
+    authenticated: Boolean(user && csrfToken),
+    owner: { site: siteInstanceId, user: user?.id ?? null, role: user?.role ?? null, reset: resetToken },
+    theme: activeThemeId, target: selectedTargetKey,
+    region: selectedTarget?.target.kind === 'part' ? null : 'main',
+    locale: effectivePreviewLocale, revision: themeRevision, reload: mode1ReloadSeq,
+    onError: onApiError,
+  });
+  const { document: templateDoc, selected: templateSelectedNodeId, editing: templateEditingEnabled,
+    dirty: templateDirty, setDocument: setTemplateDoc, setSelected: setTemplateSelectedNodeId } = templateDocument;
+  const templateSavedVersion = templateDocument.snapshot?.version ?? null;
+  useEffect(() => { resetHistory(); }, [activeThemeId, selectedTargetKey, effectivePreviewLocale]);
   const globalOptionsDirty = Boolean(
     globalOptionsSaved && globalOptionsDraft &&
     !sameJson(globalOptionsSaved.values, globalOptionsDraft),
@@ -382,52 +381,11 @@ export const StudioWorkspace: React.FC<Props> = ({
       if (nextTarget !== selectedTargetKey) {
         setSelectedTargetKey(nextTarget);
         setTemplateDiagnostics([]);
-        if (mode1LoadedRef.current) {
-          hydrateTemplateTarget(nextTarget, targets, overrideDocs);
-        }
       }
     }
   }, [isMode2, active, route.studioPanel, route.studioOptionsRoute, route.studioTemplateKey]);
 
-  const hydrateTemplateTarget = (
-    targetKey: string | null,
-    items: StudioTargetItem[],
-    overridesByKey: Record<string, builderApi.TypedTemplateOverride>,
-  ) => {
-    setBuilderView('tree');
-    setAddTargetParentId(null);
-    setMenuRequest(null);
-    resetHistory();
-    if (!targetKey) {
-      setTemplateEditingEnabled(false);
-      setTemplateSavedVersion(null);
-      setTemplateSavedDoc(EMPTY_DOCUMENT);
-      setTemplateDoc(EMPTY_DOCUMENT);
-      setTemplateSelectedNodeId(null);
-      return;
-    }
-    const existing = overridesByKey[targetKey];
-    if (existing) {
-      setTemplateEditingEnabled(true);
-      setTemplateSavedVersion(existing.version);
-      setTemplateSavedDoc(existing.ast_json);
-      setTemplateDoc(existing.ast_json);
-      setTemplateSelectedNodeId(visibleNodesInTree(existing.ast_json)[0]?.node.id ?? null);
-    } else {
-      const targetInfo = items.find(t => t.canonical_target_key === targetKey);
-      const starter = createStarterTemplateDocument({
-        includeContentSlot:
-          targetInfo?.entry_content_rule === 'required_or_entry_block'
-          || targetInfo?.target.kind === 'page'
-          || targetInfo?.target.kind === 'page_layout',
-      });
-      setTemplateEditingEnabled(false);
-      setTemplateSavedVersion(null);
-      setTemplateSavedDoc(starter);
-      setTemplateDoc(starter);
-      setTemplateSelectedNodeId(visibleNodesInTree(starter)[0]?.node.id ?? null);
-    }
-  };
+  useEffect(() => { mode1LoadedRef.current = false; }, [themeRevision]);
 
   // Load Mode 1 or Mode 2 initial state
   useEffect(() => {
@@ -476,7 +434,6 @@ export const StudioWorkspace: React.FC<Props> = ({
           offset: 0,
           locale: effectivePreviewLocale || undefined,
         }),
-        builderApi.getTemplateOverrides(),
         listMenus(100, 0),
         listPatterns().catch(() => ({ items: [] as PatternRecord[], total: 0, limit: 50, offset: 0 })),
         getGlobalSiteOptions(),
@@ -487,7 +444,6 @@ export const StudioWorkspace: React.FC<Props> = ({
           tzRes,
           readingRes,
           pagesRes,
-          overridesRes,
           menusRes,
           patRes,
           globalOptsRes,
@@ -502,16 +458,12 @@ export const StudioWorkspace: React.FC<Props> = ({
             slotsRes = await getMenuSlots(targetsRes.active_theme_id, undefined, effectivePreviewLocale || undefined).catch(() => null);
             if (!alive || seq !== loadSeqRef.current || authorityRef.current !== reqAuthority) return;
           }
-          const byKey: Record<string, builderApi.TypedTemplateOverride> = {};
-          for (const row of overridesRes.items) byKey[row.canonical_target_key] = row;
-
           const forceReload = mode1ForceReloadRef.current;
           mode1ForceReloadRef.current = false;
 
           setActiveThemeId(targetsRes.active_theme_id);
           setActiveThemeName(targetsRes.active_theme_name);
           setTargets(targetsRes.items);
-          setOverrideDocs(byKey);
 
           setGeneralSaved(generalRes);
           setGeneralDraft(prev => (!forceReload && generalDirty && prev ? prev : {
@@ -542,10 +494,6 @@ export const StudioWorkspace: React.FC<Props> = ({
           setPatterns(patRes.items);
           setPatternsLoaded(true);
 
-          if (!mode1LoadedRef.current || forceReload || !templateDirty) {
-            const initialKey = route.studioTemplateKey ?? selectedTargetKey;
-            hydrateTemplateTarget(initialKey, targetsRes.items, byKey);
-          }
           mode1LoadedRef.current = true;
           setHydratedPreviewLocale(effectivePreviewLocale);
           setLocaleReloadPending(false);
@@ -896,10 +844,7 @@ export const StudioWorkspace: React.FC<Props> = ({
     templateDirty,
     templateDoc,
     templateSavedVersion,
-    setOverrideDocs,
-    setTemplateSavedVersion,
-    setTemplateSavedDoc,
-    setTemplateDoc,
+    saveTemplateDocument: templateDocument.save,
     setTargets,
     entryTitle,
     entryTypeKey,
@@ -921,19 +866,16 @@ export const StudioWorkspace: React.FC<Props> = ({
   } = mode1Controller;
 
   const handleResetTemplate = async () => {
-    if (!active || !csrfToken || savingRef.current || localeDraftBlocked || !selectedTarget?.override_id || !templateSavedVersion) return;
+    if (!active || !csrfToken || savingRef.current || localeDraftBlocked || !selectedTarget || !templateDocument.snapshot?.override_id || !templateSavedVersion) return;
     if (!(await confirmActionMessage(__("Reset template \"{{label}}\" to the theme/core default?", { label: selectedTarget.label })))) return;
     savingRef.current = true;
     setSaving(true);
     try {
-      const res = await builderApi.resetTemplateOverride(selectedTarget.override_id, templateSavedVersion, csrfToken);
+      const snapshot = templateDocument.snapshot!;
+      const res = await builderApi.resetTemplateOverride(snapshot.override_id!, templateSavedVersion, csrfToken, snapshot.source_token);
       const freshTargets = await getStudioTargets();
-      const freshOverrides = await builderApi.getTemplateOverrides();
-      const byKey: Record<string, builderApi.TypedTemplateOverride> = {};
-      for (const row of freshOverrides.items) byKey[row.canonical_target_key] = row;
       setTargets(freshTargets.items);
-      setOverrideDocs(byKey);
-      hydrateTemplateTarget(selectedTarget.canonical_target_key, freshTargets.items, byKey);
+      templateDocument.reload();
       setClipboard(null);
       onSavedSettingsOrTheme?.();
       setStatus(__("Template reset. Current source: {{label}}", { label: res.next_effective_source.label }));
@@ -1065,6 +1007,7 @@ export const StudioWorkspace: React.FC<Props> = ({
     setLocaleReloadPending(true);
     setLoading(true);
     optionsState.resetAll();
+    templateDocument.reload();
     mode1ForceReloadRef.current = true;
     mode1LoadedRef.current = false;
     setConflict(false);
@@ -1072,7 +1015,7 @@ export const StudioWorkspace: React.FC<Props> = ({
   };
   const canResetStudio = isMode2
     ? false
-    : Boolean(panel === 'templates' && selectedTarget?.override_id && (templateSavedVersion ?? 0) > 0);
+    : Boolean(panel === 'templates' && templateDocument.snapshot?.override_id && (templateSavedVersion ?? 0) > 0);
   const templateCanShowPattern = Boolean(panel === 'templates' && selectedTarget && templateEditingEnabled);
 
   return (
@@ -1302,9 +1245,12 @@ export const StudioWorkspace: React.FC<Props> = ({
               selectedTargetKey={selectedTargetKey}
               onSelectTarget={handleSelectTarget}
               templateEditingEnabled={templateEditingEnabled}
-              onInitializeTemplateOverride={() => {
-                setTemplateEditingEnabled(true);
-                setStatus(__("Initialized the page builder for \"{{label}}\". Not yet saved to the database.", { label: selectedTarget?.label ?? "" }));
+              templateSnapshot={templateDocument.snapshot}
+              templateLoading={templateDocument.loading}
+              onInitializeTemplateOverride={async () => {
+                if (await confirmActionMessage(__("Replace this HTML part with a new Builder layout? Saving replaces its theme markup for this site."))) {
+                  templateDocument.replaceHtml();
+                }
               }}
               templateDoc={templateDoc}
               templateSelectedNodeId={templateSelectedNodeId}

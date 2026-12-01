@@ -114,6 +114,22 @@ impl<'a> ValidationWalk<'a> {
                 return Err(BuilderError::Invalid("Invalid Builder block_id"));
             }
             validate_node_meta(node.meta.as_ref())?;
+            if node.block_id == "core/section" {
+                let tag = node
+                    .props
+                    .get("tag")
+                    .and_then(Value::as_str)
+                    .unwrap_or("section");
+                if !matches!(tag, "section" | "header" | "footer")
+                    || (tag != "section"
+                        && (parent_id.is_some() || !self.ctx.matches_token(&format!("part:{tag}"))))
+                {
+                    return Err(BuilderError::Invalid(
+                        "Section landmark tag requires a matching root Header/Footer part",
+                    ));
+                }
+            }
+
             if (node.block_id == "core/loop-item" || loop_scope.is_some())
                 && node
                     .meta

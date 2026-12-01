@@ -31,12 +31,38 @@ export interface StudioTargetItem {
   effective_source: TemplateEffectiveSource;
   entry_content_rule: EntryContentRule;
   has_theme_source: boolean;
+  editor_kind: 'builder' | 'html';
 }
 
 export interface StudioTargetsResponse {
   active_theme_id: string | null;
   active_theme_name: string | null;
   items: StudioTargetItem[];
+}
+
+export interface StudioTemplateDocument {
+  target: TemplateTargetInput;
+  canonical_target_key: string;
+  resolved_root_key: string | null;
+  region_key: string | null;
+  effective_source: TemplateEffectiveSource;
+  editable: boolean;
+  document: BuilderDocument | null;
+  override_id: number | null;
+  version: number | null;
+  active_theme_id: string | null;
+  revision_digest: string | null;
+  source_token: string;
+  diagnostics: string[];
+}
+
+export function getStudioTemplateDocument(
+  target: string, previewLocale: string, signal?: AbortSignal,
+): Promise<StudioTemplateDocument> {
+  const query = new URLSearchParams({ target, preview_locale: previewLocale });
+  return requestJson(`/api/admin/studio/template-document?${query}`, {
+    signal, defaultErrorMessage: __("Could not load the effective template document."),
+  });
 }
 
 export interface TransientStudioOverrides {
