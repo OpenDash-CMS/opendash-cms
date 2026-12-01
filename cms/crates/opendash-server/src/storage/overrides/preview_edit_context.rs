@@ -145,7 +145,11 @@ pub(in crate::storage) async fn contextual_parent_in_tx(
     let mut current = parent.clone();
     for step in &context.part_path {
         if !matches!(step.kind.as_str(), "block_ref" | "shell_call")
-            || step.reference_id.len() != 64
+            || (step.reference_id.len() != 64
+                || !step
+                    .reference_id
+                    .bytes()
+                    .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b)))
         {
             return Err(ApiError::bad_request(
                 "Invalid component reference identity",

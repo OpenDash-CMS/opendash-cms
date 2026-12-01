@@ -32,7 +32,16 @@
       "type": "text",
       "key": "title",
       "label": "Title",
-      "default": ""
+      "default": "",
+      "conditions": [
+        [
+          {
+            "field": "title_source",
+            "op": "eq",
+            "value": "custom"
+          }
+        ]
+      ]
     },
     {
       "type": "color",

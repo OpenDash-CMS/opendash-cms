@@ -60,3 +60,6 @@
 /* Authored component layouts retain package styles and expose independent nodes. */
 .od-component-layout{min-width:0}.od-component-image{width:100%;object-fit:cover;border-radius:var(--od-component-radius,0)}
 .od-editable-card>.od-entry-meta,.od-editable-card>.od-entry-title,.od-editable-card>.od-entry-excerpt,.od-editable-card>.od-stack{margin-inline:24px}
+
+.od-component-columns-1{display:grid;grid-template-columns:minmax(0,1fr)}.od-component-columns-2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.od-component-fit-contain img{object-fit:contain}.od-component-fit-cover img{object-fit:cover}
+@media(max-width:767px){.od-component-columns-2{grid-template-columns:minmax(0,1fr)}}

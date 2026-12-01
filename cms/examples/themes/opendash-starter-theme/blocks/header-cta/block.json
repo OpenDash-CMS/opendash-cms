@@ -32,7 +32,16 @@
       "key": "enable_color_mode",
       "label": "Enable color mode",
       "type": "boolean",
-      "default": true
+      "default": true,
+      "conditions": [
+        [
+          {
+            "field": "enable_color_mode_source",
+            "op": "eq",
+            "value": "custom"
+          }
+        ]
+      ]
     },
     {
       "type": "select",
@@ -57,7 +66,16 @@
       "target_types": [
         "page"
       ],
-      "multiple": false
+      "multiple": false,
+      "conditions": [
+        [
+          {
+            "field": "intro_page_source",
+            "op": "eq",
+            "value": "custom"
+          }
+        ]
+      ]
     },
     {
       "type": "select",
@@ -79,7 +97,16 @@
       "key": "editorial_avatar",
       "label": "Editorial avatar",
       "type": "media",
-      "media_kind": "image"
+      "media_kind": "image",
+      "conditions": [
+        [
+          {
+            "field": "editorial_avatar_source",
+            "op": "eq",
+            "value": "custom"
+          }
+        ]
+      ]
     },
     {
       "type": "select",
@@ -101,7 +128,16 @@
       "key": "editorial_name",
       "label": "Editorial name",
       "type": "text",
-      "default": "OpenDash Team"
+      "default": "OpenDash Team",
+      "conditions": [
+        [
+          {
+            "field": "editorial_name_source",
+            "op": "eq",
+            "value": "custom"
+          }
+        ]
+      ]
     },
     {
       "type": "color",

@@ -32,7 +32,16 @@
       "type": "text",
       "key": "title",
       "label": "Title",
-      "default": ""
+      "default": "",
+      "conditions": [
+        [
+          {
+            "field": "title_source",
+            "op": "eq",
+            "value": "custom"
+          }
+        ]
+      ]
     },
     {
       "type": "select",
@@ -54,7 +63,16 @@
       "type": "text",
       "key": "tagline",
       "label": "Tagline",
-      "default": ""
+      "default": "",
+      "conditions": [
+        [
+          {
+            "field": "tagline_source",
+            "op": "eq",
+            "value": "custom"
+          }
+        ]
+      ]
     },
     {
       "type": "select",
@@ -74,9 +92,18 @@
     },
     {
       "key": "header_badge",
-      "label": "Nhãn đầu trang",
+      "label": "Nh\u00e3n \u0111\u1ea7u trang",
       "type": "text",
-      "default": "OPENDASH STARTER"
+      "default": "OPENDASH STARTER",
+      "conditions": [
+        [
+          {
+            "field": "header_badge_source",
+            "op": "eq",
+            "value": "custom"
+          }
+        ]
+      ]
     },
     {
       "type": "select",
@@ -96,9 +123,18 @@
     },
     {
       "key": "show_tagline",
-      "label": "Hiện tagline",
+      "label": "Hi\u1ec7n tagline",
       "type": "boolean",
-      "default": true
+      "default": true,
+      "conditions": [
+        [
+          {
+            "field": "show_tagline_source",
+            "op": "eq",
+            "value": "custom"
+          }
+        ]
+      ]
     },
     {
       "type": "color",

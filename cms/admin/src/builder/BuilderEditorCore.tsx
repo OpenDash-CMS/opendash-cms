@@ -1,3 +1,5 @@
+import { expandCardLayout } from './document/component_expansion.ts';
+import { insertVisualBlock } from './document/visual_insertion.ts';
 import { validateStudioTemplate } from '../studio/studioTemplatePolicy.ts';
 import type { TemplateEditPolicy } from '../api/studio.ts';
 import { useAdminConfirm } from '../components/AdminConfirmProvider.tsx';
@@ -147,6 +149,20 @@ export function BuilderEditorCore({
     return () => { alive = false; window.removeEventListener('focus', refresh); };
   }, [themeRevision, csrfToken]);
 
+  useEffect(() => {
+    const current = locate(draft, selectedId);
+    if (!current) return;
+    setExpandedIds(previous => {
+      const expanded = new Set(previous);
+      for (let i = 1; i < current.path.length; i++) {
+        const ancestor = allNodes(draft).find(entry => JSON.stringify(entry.path) === JSON.stringify(current.path.slice(0, i)));
+        if (ancestor) expanded.add(ancestor.node.id);
+      }
+      return expanded;
+    });
+    if (builderView === 'tree') requestAnimationFrame(() => window.document.querySelector(`[data-testid="studio-tree-node-${selectedId}"]`)?.scrollIntoView({ block: 'nearest' }));
+  }, [selectedId, builderView]);
+
   const applyUpdate = (next: BuilderDocument | null, nextSelected?: string | null, removedId?: string): boolean => {
     if (!next) return false;
     if (!preservesAnchors(draft, next, removedId, blockSchemas)) {
@@ -214,10 +230,7 @@ export function BuilderEditorCore({
   const handleInsertBlock = (parentId: string | null, blockId: string, presetKey?: string) => {
     if (disabled) return;
     const schema = findActiveCatalogItem(blockSchemas, blockId)?.schema;
-    const result = insertBlock(draft, blockId, parentId, undefined, blockSchemas, {
-      contextTarget,
-      presetKey,
-    });
+    const result = insertVisualBlock(draft, blockId, parentId, blockSchemas, contextTarget, presetKey);
     if (!result) {
       onMessage?.(__("Cannot add this block at the selected location."), true);
       return;
@@ -432,6 +445,7 @@ export function BuilderEditorCore({
         </div>
       )}
 
+      {selectedLoc && <nav aria-label={__('Selected block path')} className="flex flex-wrap gap-1 text-[11px] text-zinc-600">{allNodes(draft).filter(entry => entry.path.length <= selectedLoc.path.length && entry.path.every((value, index) => value === selectedLoc.path[index])).map(entry => <button type="button" key={entry.node.id} onClick={() => onSelect(entry.node.id)}>{nodeTitle(entry, blockSchemas)} /</button>)}</nav>}
       {(hadFreeformWrap || hadRecovery) && (
         <div role="status" className="rounded-lg border border-sky-200 bg-sky-50 p-2.5 text-xs text-sky-900" data-testid="studio-block-notice">
           {hadFreeformWrap && <p>{__("Previous plain-text content was automatically wrapped as a Builder block for editing.")}</p>}
@@ -439,6 +453,11 @@ export function BuilderEditorCore({
         </div>
       )}
 
+      {selectedLoc?.node.block_id.endsWith('/post-card') && <button type="button" className="rounded border p-2 text-xs" disabled={disabled} onClick={() => {
+        const result = expandCardLayout(draft, selectedLoc.node.id, blockSchemas);
+        if ('document' in result && result.document) finishInsert(result.document, result.selectedId, true);
+        else onMessage?.('reason' in result ? result.reason : __('Cannot expand this card.'), true);
+      }}>{__('Expand into editable Card')}</button>}
       <DiagnosticsBanner diagnostics={diagnostics} templateDiagnostic={templateDiagnostic} />
 
       {builderView === 'tree' && (

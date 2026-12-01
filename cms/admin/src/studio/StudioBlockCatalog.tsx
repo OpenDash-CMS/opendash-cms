@@ -1,3 +1,4 @@
+import { insertVisualBlock } from '../builder/document/visual_insertion.ts';
 import { StudioBlockWireframe } from './StudioBlockWireframe.tsx';
 import { useI18n } from '../i18n/index.tsx';
 import { useEffect, useState } from 'react';
@@ -13,12 +14,10 @@ import {
   MAX_BUILDER_NODES,
   MAX_BUILDER_PATTERN_INSTANCES,
   allNodes,
-  canInsertBlockAt,
   canParentAcceptChild,
   countBlocksByType,
   findActiveCatalogItem,
   hasLockedAncestor,
-  insertBlock,
   isInsideLoopItem,
   isLockedNode,
   isLoopSchemaCompatible,
@@ -123,7 +122,7 @@ export function StudioBlockCatalog({
   const libraryLimit = nodeCount >= MAX_BUILDER_NODES || docBytes >= MAX_BUILDER_BYTES;
 
   const insertionReason = (schema: BlockSchema, presetKey?: string): string | null => {
-    if (!canInsertBlockAt(document, schema, parentId, blockSchemas, contextTarget, presetKey)) {
+    if (!insertVisualBlock(document, schema.id, parentId, blockSchemas, contextTarget, presetKey)) {
       if (schema.id === 'core/entry-content' && countBlocksByType(document, 'core/entry-content') >= MAX_BUILDER_CONTENT_SLOTS) {
         return __("Limit of one entry content block");
       }
@@ -138,10 +137,7 @@ export function StudioBlockCatalog({
       }
       return nodeCount >= MAX_BUILDER_NODES ? __("512-node limit") : __("Cannot add at this location");
     }
-    const simulated = insertBlock(document, schema.id, parentId, undefined, blockSchemas, {
-      contextTarget,
-      presetKey,
-    });
+    const simulated = insertVisualBlock(document, schema.id, parentId, blockSchemas, contextTarget, presetKey);
     if (!simulated) return __("Cannot add at this location");
     if (!withinBuilderLimits(simulated.document)) {
       return allNodes(simulated.document).length > MAX_BUILDER_NODES ? __("512-node limit") : __("256 KiB limit");
@@ -168,7 +164,7 @@ export function StudioBlockCatalog({
       item.status === 'active'
       && item.declaration_state === 'declared'
       && matchesContextTarget(catalogContext, item.schema.allowed_contexts)
-      && canParentAcceptChild(parentSchema, item.schema, parentId)
+      && (canParentAcceptChild(parentSchema, item.schema, parentId) || Boolean(insertVisualBlock(document, item.block_id, parentId, blockSchemas, contextTarget)))
       && (!insideLoop || isLoopSchemaCompatible(item.schema))
       && matchesQuery(item),
   );

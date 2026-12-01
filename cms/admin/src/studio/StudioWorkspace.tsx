@@ -1,3 +1,4 @@
+import { setOptionsSourceScope } from '../fields/optionsSource.ts';
 import { StudioSidebarResize, useStudioSidebarWidth } from './StudioSidebarResize.tsx';
 import { StudioMenuSaveContext, useStudioMenuSave } from './useStudioMenuSave.ts';
 import { useStudioBrowseLinks } from './useStudioBrowseLinks.ts';
@@ -317,6 +318,7 @@ export const StudioWorkspace: React.FC<Props> = ({
     menuSlotsSaved && menuSlotsDraft &&
     !sameJson(buildSlotAssignmentsMap(menuSlotsSaved), menuSlotsDraft),
   );
+  setOptionsSourceScope(JSON.stringify([siteInstanceId, user?.id, authGeneration, activeThemeId, themeRevision]));
   const selectedTarget = selectedTargetKey
     ? targets.find(item => item.canonical_target_key === selectedTargetKey) ?? null
     : null;

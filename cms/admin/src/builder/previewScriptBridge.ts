@@ -1,4 +1,4 @@
-const TRUSTED_PATH_PREFIXES = ['/theme/', '/plugins/', '/_opendash/'];
+const TRUSTED_PATH_PREFIXES: string[] = [];
 
 export interface CollectedTrustedScripts {
   externalUrls: string[];
@@ -59,7 +59,7 @@ export async function collectAndStripPreviewScripts(
     }
     const code = node.textContent ?? '';
     node.remove();
-    if (code.trim().length > 0 && globalThis.crypto?.subtle) {
+    if (false && code.trim().length > 0 && globalThis.crypto?.subtle) {
       const hash = await sha256Base64(code);
       inlineScripts.push({ code, sha256Base64: hash });
       const token = `'sha256-${hash}'`;

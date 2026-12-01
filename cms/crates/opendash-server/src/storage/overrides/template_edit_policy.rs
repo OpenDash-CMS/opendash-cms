@@ -237,12 +237,18 @@ pub(in crate::storage) async fn dependency_fingerprint(
                 .as_ref()
                 .map(|r| r.document.clone())
                 .or(theme_part_document(active, &target, &schemas)?);
-            dependencies.insert(key, saved.map(|r| (r.id, r.version)));
+            dependencies.insert(key.clone(), saved.map(|r| (r.id, r.version)));
             if let Some(doc) = doc {
                 pending.push((
                     document_parts_and_slot_count_with_schemas(&doc, &schemas)?.0,
                     depth + 1,
                 ));
+            } else if let Some(source) = active.and_then(|a| a.parts.get(&key)) {
+                let policy = active_theme_url_policy(active)?;
+                let children =
+                    template_sec::preview_csec_part_keys_with_theme_urls(&key, source, &policy)
+                        .map_err(ApiError::bad_request)?;
+                pending.push((children, depth + 1));
             }
         }
     }

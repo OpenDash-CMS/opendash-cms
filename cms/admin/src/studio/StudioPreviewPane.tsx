@@ -99,8 +99,9 @@ export const StudioPreviewPane: React.FC<StudioPreviewPaneProps> = ({
     >
       <div className="flex items-center justify-between gap-2 border-b bg-white px-3 py-1 text-xs" data-testid="studio-preview-toolbar">
         <span>{hovered ? nodeTitle(hovered, []) : __('Preview')}{viewport !== 'desktop' ? ` · ${__('Fit to width')}` : ''}</span>
-        <label className="flex items-center gap-2"><input type="checkbox" checked={browseLinks} onChange={event => setBrowseLinks(event.target.checked)} />{__('Browse links')}</label>
+        <label className="flex items-center gap-2"><input type="checkbox" checked={browseLinks} onChange={event => setBrowseLinks(event.target.checked)} />{__('Interaction mode')}</label>
       </div>
+      {browseLinks && <p className="border-b bg-sky-50 px-3 py-2 text-xs text-sky-900">{__('Test native menus and block interactions. Theme scripts run on the public page; form submission is disabled here.')}</p>}
       {!isMode2 && panel === 'templates' && selectedTarget && (
         <StudioSamplePickerBar
           target={selectedTarget}
