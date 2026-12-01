@@ -4,9 +4,9 @@ import { __ } from '../i18n/index.tsx';
 
 interface Params {
   identity: string; target: string | null; locale: string; dirty: boolean;
-  snapshot: StudioTemplateDocument | null;
-  save: () => Promise<unknown>; discard: () => void;
-  navigate: (target: string | null) => void;
+  snapshot: StudioTemplateDocument | null; canSave: boolean;
+  save: () => Promise<unknown>;
+  navigate: (target: string | null, preserveSample: boolean) => void;
   onError: (error: unknown, fallback: string) => void;
 }
 interface Scope { target: string; context: TemplatePreviewContext | null }
@@ -22,7 +22,7 @@ export function useStudioTemplateScope(p: Params) {
     else void Promise.resolve(action()).catch(error => p.onError(error, __('Could not open this layout.')));
   };
   const navigate = (target: string | null) => guard(() => {
-    setStack([]); setContext(null); p.navigate(target);
+    setStack([]); setContext(null); p.navigate(target, false);
   });
   const open = (reference: PartReference) => guard(async () => {
     if (!p.target || stack.length >= 3) return;
@@ -34,18 +34,18 @@ export function useStudioTemplateScope(p: Params) {
     setStack(previous => [...previous, { target: p.target!, context }]);
     setContext({ parent_target_key: context?.parent_target_key ?? p.target,
       part_path: [...(context?.part_path ?? []), { kind: actual.kind, reference_id: actual.reference_id }] });
-    p.navigate(actual.target_key);
+    p.navigate(actual.target_key, true);
   });
   const back = () => guard(() => {
     const previous = stack.at(-1);
     if (!previous) return;
-    setStack(items => items.slice(0, -1)); setContext(previous.context); p.navigate(previous.target);
+    setStack(items => items.slice(0, -1)); setContext(previous.context); p.navigate(previous.target, true);
   });
-  const resolve = async (choice: 'save' | 'discard') => {
+  const resolve = async (choice: 'save' | 'keep') => {
     if (!pending || busy) return;
     setBusy(true);
     try {
-      if (choice === 'save') await p.save(); else p.discard();
+      if (choice === 'save') await p.save();
       await pending(); setPending(null);
     } catch (error) { p.onError(error, __('Changes are retained. Could not leave this layout.')); }
     finally { setBusy(false); }
@@ -53,10 +53,10 @@ export function useStudioTemplateScope(p: Params) {
   const dialog: ReactNode = pending ? <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/40 p-4">
     <div role="dialog" aria-modal="true" aria-labelledby="studio-scope-title" className="max-w-md space-y-4 rounded-xl bg-white p-5 shadow-xl">
       <h2 id="studio-scope-title" className="font-semibold">{__('Unsaved layout changes')}</h2>
-      <p className="text-sm">{__('Save this layout before leaving, discard its changes, or stay here.')}</p>
+      <p className="text-sm">{__('Save this layout before leaving, keep its draft for later, or stay here.')}</p>
       <div className="flex flex-wrap gap-2">
-        <button type="button" disabled={busy} onClick={() => void resolve('save')}>{__('Save and continue')}</button>
-        <button type="button" disabled={busy} onClick={() => void resolve('discard')}>{__('Discard and continue')}</button>
+        <button type="button" disabled={busy || !p.canSave} onClick={() => void resolve('save')}>{__('Save and continue')}</button>
+        <button type="button" disabled={busy} onClick={() => void resolve('keep')}>{__('Keep draft and continue')}</button>
         <button type="button" disabled={busy} autoFocus onClick={() => setPending(null)}>{__('Stay here')}</button>
       </div>
     </div>

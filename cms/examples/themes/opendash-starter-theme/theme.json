@@ -490,7 +490,7 @@
     "home-hero": {
       "label": "Home Hero",
       "group": "primary",
-      "data_context": "listing",
+      "data_context": "site",
       "preview_target": "index"
     },
     "home-featured": {
@@ -502,7 +502,7 @@
     "home-latest-heading": {
       "label": "Home Latest Heading",
       "group": "advanced",
-      "data_context": "listing",
+      "data_context": "site",
       "preview_target": "index"
     },
     "archive-heading": {
@@ -568,31 +568,31 @@
     "not-found-0": {
       "label": "Not Found 0",
       "group": "advanced",
-      "data_context": "not_found",
+      "data_context": "site",
       "preview_target": "not_found"
     },
     "not-found-1": {
       "label": "Not Found 1",
       "group": "advanced",
-      "data_context": "not_found",
+      "data_context": "site",
       "preview_target": "not_found"
     },
     "not-found-2": {
       "label": "Not Found 2",
       "group": "advanced",
-      "data_context": "not_found",
+      "data_context": "site",
       "preview_target": "not_found"
     },
     "not-found-3": {
       "label": "Not Found 3",
       "group": "advanced",
-      "data_context": "not_found",
+      "data_context": "site",
       "preview_target": "not_found"
     },
     "not-found-4": {
       "label": "Not Found 4",
       "group": "advanced",
-      "data_context": "not_found",
+      "data_context": "site",
       "preview_target": "not_found"
     }
   }

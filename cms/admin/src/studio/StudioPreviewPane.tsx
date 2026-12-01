@@ -46,6 +46,9 @@ export interface StudioPreviewPaneProps {
   loading: boolean;
   previewLoading: boolean;
   previewHtml: string;
+  sampleMode?: string | null;
+  publicSource?: string | null;
+  onOpenSource?: (target: string) => void;
   isMode2: boolean;
   panel: StudioPanelId;
   selectedTarget: StudioTargetItem | null;
@@ -72,6 +75,9 @@ export const StudioPreviewPane: React.FC<StudioPreviewPaneProps> = ({
   loading,
   previewLoading,
   previewHtml,
+  sampleMode,
+  publicSource,
+  onOpenSource,
   isMode2,
   panel,
   selectedTarget,
@@ -98,13 +104,14 @@ export const StudioPreviewPane: React.FC<StudioPreviewPaneProps> = ({
       className={`min-w-0 flex-1 flex-col overflow-hidden md:flex ${mobilePane === 'preview' ? 'flex' : 'hidden'} ${viewport === 'desktop' ? 'bg-white' : 'bg-zinc-200/70'}`}
     >
       <div className="flex items-center justify-between gap-2 border-b bg-white px-3 py-1 text-xs" data-testid="studio-preview-toolbar">
-        <span>{hovered ? nodeTitle(hovered, []) : __('Preview')}{viewport !== 'desktop' ? ` · ${__('Fit to width')}` : ''}</span>
+        <span>{hovered ? nodeTitle(hovered, []) : __('Preview')}{sampleMode ? ` · ${sampleMode === 'real' ? __('Real content') : __('Sample content')}` : ''}{viewport !== 'desktop' ? ` · ${__('Fit to width')}` : ''}</span>
         <label className="flex items-center gap-2"><input type="checkbox" checked={browseLinks} onChange={event => setBrowseLinks(event.target.checked)} />{__('Interaction mode')}</label>
       </div>
+      {!isMode2 && selectedTarget?.target.kind !== 'part' && publicSource && publicSource !== selectedTarget?.canonical_target_key && <button type="button" className="border-b bg-amber-50 px-3 py-2 text-left text-xs" onClick={() => onOpenSource?.(publicSource)}>{__('The public sample uses another layout')}: {publicSource} · {__('Open layout')}</button>}
       {browseLinks && <p className="border-b bg-sky-50 px-3 py-2 text-xs text-sky-900">{__('Test native menus and block interactions. Theme scripts run on the public page; form submission is disabled here.')}</p>}
       {!isMode2 && panel === 'templates' && selectedTarget && (
         <StudioSamplePickerBar
-          target={selectedTarget}
+          target={selectedTarget.part_editor?.data_context === 'entry' ? { ...selectedTarget, target: { kind: 'single' } } : selectedTarget.part_editor?.data_context === 'taxonomy' ? { ...selectedTarget, target: { kind: 'taxonomy' } } : selectedTarget}
           previewLocale={effectivePreviewLocale}
           previewEntry={previewEntry}
           previewTerm={previewTerm}

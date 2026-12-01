@@ -56,3 +56,18 @@ for (const base of ['examples/themes/opendash-starter-theme/', 'crates/opendash-
     assert.doesNotMatch(index, /\/post-card /);
   });
 }
+
+test('visual insertion creates one Section/Row/Column and leaves existing recursive layouts unchanged', async () => {
+  const bundle = await build({ entryPoints: [fileURLToPath(new URL('../src/builder/document/visual_insertion.ts', import.meta.url))], bundle: true, write: false, platform: 'node', format: 'esm' });
+  const { insertVisualBlock } = await import('data:text/javascript;base64,' + Buffer.from(bundle.outputFiles[0].text).toString('base64'));
+  const empty = { schema_version: 1, blocks: [] };
+  const result = insertVisualBlock(empty, 'core/heading', null, catalog, { kind: 'index' });
+  assert.ok(result);
+  assert.equal(result.document.blocks[0].block_id, 'core/section');
+  const row = result.document.blocks[0].children[0];
+  assert.equal(row.block_id, 'core/row');
+  assert.equal(row.children.length, 1);
+  assert.equal(row.children[0].block_id, 'core/column');
+  assert.equal(row.children[0].children[0].id, result.id);
+  assert.equal(empty.blocks.length, 0);
+});

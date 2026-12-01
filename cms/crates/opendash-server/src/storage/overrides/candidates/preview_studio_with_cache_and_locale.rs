@@ -53,6 +53,7 @@ pub async fn preview_studio_with_cache_and_locale(
     .await?;
     state.site_options = site_options.clone();
     state.options = options.clone();
+    filter_featured_option_in_conn(&mut tx, &mut state.options, &effective_locale).await?;
     for (slot_key, view) in &menus {
         state
             .menus
@@ -502,15 +503,41 @@ pub async fn preview_studio_with_cache_and_locale(
     let full_html =
         content_render::finalize_document_richtext(full_html, &preview_budget.richtext_nonces)?;
     let resolved_sample = serde_json::json!({
-        "mode": if entry.is_some() || resolved_term.is_some() { "real" } else { "sample" },
+        "mode": if entry.is_some() || resolved_term.is_some() || !td.archive_entries.is_empty() { "real" } else { "sample" },
         "entry_id": entry.as_ref().map(|(e, _)| e.id),
         "type_key": entry.as_ref().map(|(e, _)| e.content_type_key.as_str()),
         "term_id": resolved_term.as_ref().map(|(t, _)| t.id),
         "locale": effective_locale,
     });
+    let mut public_target = data_target.clone();
+    if matches!(data_target.kind, K::Single | K::SingleCustom | K::Singular) {
+        if let Some((entry, _)) = &entry {
+            public_target = candidate(K::Single);
+            public_target.content_type = Some(entry.content_type_key.clone());
+            public_target.entry_id = Some(entry.id);
+        }
+    }
+    let public_chain = build_reset_candidate_chain_for_locale_in_conn(
+        &mut tx,
+        &public_target,
+        Some(&effective_locale),
+    )
+    .await?;
+    let public_source = resolve_template_2axis_on_connection(
+        &mut tx,
+        &public_chain,
+        active.as_ref().map(|a| &a.templates),
+        active.as_ref().map(|a| &a.parts),
+        active.as_ref().map(|a| &a.page_layouts),
+    )
+    .await?
+    .effective_source();
+    let resolution_details =
+        serde_json::json!({"editing_target_key":key,"public_sample_source":public_source});
     tx.rollback().await?;
     Ok(StudioPreviewResult {
         resolved_sample,
+        resolution_details,
         layout: RenderedLayout {
             has_active_contact_form,
             needs_blocks_js: preview_budget.needs_blocks_js,

@@ -135,8 +135,14 @@ pub(in crate::storage) async fn validate_effective_roles_in_tx(
         let mut children = document_parts_and_slot_count_with_schemas(&doc, &schemas)?.0;
         // Shell calls remain real graph edges although they are outside main.
         children.extend(
-            template_sec::preview_csec_part_keys_with_theme_urls(&key, source, &url_policy)
-                .map_err(ApiError::bad_request)?,
+            template_sec::preview_csec_part_keys_with_theme_urls(
+                &key,
+                &crate::theme::prepare_template_root_for_csec(source)
+                    .map_err(ApiError::bad_request)?
+                    .replace("{{ od_content() }}", ""),
+                &url_policy,
+            )
+            .map_err(ApiError::bad_request)?,
         );
         let mut pending = vec![(
             crate::theme::target_data_context(&root).to_owned(),

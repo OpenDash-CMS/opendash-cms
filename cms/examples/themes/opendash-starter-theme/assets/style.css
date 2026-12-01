@@ -225,3 +225,8 @@ body{margin:0;background:var(--ods-bg);color:var(--ods-ink);font:400 16px/1.65 v
 
 .od-component-columns-1{display:grid;grid-template-columns:minmax(0,1fr)}.od-component-columns-2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.od-component-fit-contain img{object-fit:contain}.od-component-fit-cover img{object-fit:cover}
 @media(max-width:767px){.od-component-columns-2{grid-template-columns:minmax(0,1fr)}}
+
+/* Native Hero Row/Column controls retain the authored 3:2 default. */
+@media(min-width:768px){.od-editable-hero-row[class~="md:grid-cols-2"]{grid-template-columns:3fr 2fr}.od-editable-hero-row[class~="grid-cols-12"]{grid-template-columns:repeat(12,minmax(0,1fr))}.od-editable-hero-row[class~="grid-cols-1"]:not([class~="md:grid-cols-2"]){grid-template-columns:minmax(0,1fr)}}
+
+.od-component-align-start{text-align:start}.od-component-align-center{text-align:center}.od-component-align-end{text-align:end}

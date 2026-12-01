@@ -13,7 +13,7 @@ export function insertVisualBlock(document: BuilderDocument, blockId: string, pa
   if (!structural.includes(blockId) && (parentId === null || parent === 'core/section' || parent === 'core/row')) {
     const wrappers = parentId === null ? structural : parent === 'core/section' ? structural.slice(1) : structural.slice(2);
     for (const wrapper of wrappers) {
-      const result = insertBlock(next, wrapper, target, undefined, catalog, { contextTarget });
+      const result = insertBlock(next, wrapper, target, undefined, catalog, { contextTarget, ...(wrapper === 'core/row' ? { propsOverride: { columns: 1 }, childrenSpecs: [{ block_id: 'core/column', props: { span: 12 } }] } : {}) });
       if (!result) return null;
       next = result.document; target = result.id;
       // Row creates its first Column by schema default; use it rather than add an extra Column.

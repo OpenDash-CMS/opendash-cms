@@ -1,3 +1,4 @@
+import type { TemplateEditPolicy } from '../api/studio.ts';
 import { useAdminConfirm } from '../components/AdminConfirmProvider.tsx';
 import React, { useEffect, useState } from 'react';
 import { UnifiedFieldForm } from '../fields/UnifiedFieldForm.tsx';
@@ -28,6 +29,8 @@ export interface BuilderInspectorProps {
   locale?: string | null;
   siteTimezone?: string;
   requiresContentSlot?: boolean;
+  editPolicy?: TemplateEditPolicy | null;
+  effectiveSources?: Record<string, unknown>;
   hideHeader?: boolean;
   hideDeleteButton?: boolean;
   onChangeProps: (id: string, nextProps: Record<string, unknown>) => void;
@@ -47,6 +50,8 @@ export const BuilderInspector: React.FC<BuilderInspectorProps> = ({
   locale,
   siteTimezone,
   requiresContentSlot = false,
+  editPolicy = null,
+  effectiveSources = {},
   hideHeader = false,
   hideDeleteButton = false,
   onChangeProps,
@@ -94,7 +99,8 @@ export const BuilderInspector: React.FC<BuilderInspectorProps> = ({
         ? schema.fields.filter(
             f => !['show_image', 'show_date', 'show_excerpt', 'show_taxonomy', 'readmore_label'].includes(f.key),
           )
-        : schema.fields)
+        : schema.fields).map(field => node.block_id === 'core/section' && field.key === 'tag' && editPolicy
+          ? { ...field, options: field.options?.filter(option => (item.parentId === null ? editPolicy.allowed_root_tags : ['section']).includes(option.value)) } : field)
     : [];
 
   const commitTextMeta = (
@@ -168,7 +174,14 @@ export const BuilderInspector: React.FC<BuilderInspectorProps> = ({
           )}
 
           {visibleFields.length > 0 ? (
-            <UnifiedFieldForm
+            <>{schema?.fields.filter(field => field.key === 'source' || field.key.endsWith('_source')).map(field => {
+        if ((node.props?.[field.key] ?? field.default) !== 'theme') return null;
+        const key = field.key === 'source' ? String(node.props?.role ?? '') : field.key.slice(0, -7);
+        const value = effectiveSources[key];
+        const text = typeof value === 'string' ? value : typeof value === 'boolean' ? String(value) : value && typeof value === 'object' ? String((value as Record<string, unknown>).label ?? (value as Record<string, unknown>).title ?? (value as Record<string, unknown>).url ?? '') : '';
+        return text ? <p key={field.key} className="rounded bg-zinc-50 p-2 text-xs text-zinc-600">{__('Theme default')}: {text}</p> : null;
+      })}
+      <UnifiedFieldForm
               fields={visibleFields}
               context="studio_block"
               layoutMode="sidebar"
@@ -180,7 +193,7 @@ export const BuilderInspector: React.FC<BuilderInspectorProps> = ({
               contextTypeKey={effectiveContextTypeKey}
               locale={locale ?? undefined}
               onApiError={onApiError ?? (() => {})}
-            />
+            /></>
           ) : (
             <p className="text-xs text-slate-500">{__("This block has no configurable fields.")}</p>
           )}

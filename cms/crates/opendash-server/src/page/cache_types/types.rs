@@ -61,6 +61,7 @@ pub struct RenderedLayout {
 /// active theme parts. Ordinary page Builder calls have no template context.
 pub struct BuilderTemplateContext<'a> {
     pub content_html: Option<&'a str>,
+    pub route_context: Option<&'a serde_json::Value>,
     pub fmt_cfg: Option<&'a crate::template_sec::RenderFormattingConfig>,
     pub parts: &'a std::collections::BTreeMap<String, String>,
     pub search: Option<BuilderSearchData<'a>>,
@@ -97,13 +98,14 @@ impl BuilderTemplateContext<'_> {
                 .unwrap_or_default(),
             route: serde_json::json!({
                 "first_page": data.pagination.is_none_or(|pagination| pagination.previous_url.is_none()),
-                "content_type_label": data.content_type.map(|kind| kind.label.as_str()).unwrap_or(""),
+                "content_type_label": self.route_context.and_then(|value| value.pointer("/content_type/label")).and_then(serde_json::Value::as_str).unwrap_or(""),
+                "archive_url": self.route_context.and_then(|value| value.get("archive_url")).and_then(serde_json::Value::as_str).unwrap_or(""),
             }),
             featured_story: data
                 .archive_entries
                 .first()
                 .map(super::super::theme_block_context::loop_entry_value)
-                .unwrap_or_default(),
+                .unwrap_or_else(|| serde_json::json!({"id":0,"title":"","excerpt":"","url":"","cover":null,"cover_url":null})),
             search: serde_json::json!({
                 "query": self.search.as_ref().map_or("", |search| search.view.query.as_str()),
                 "active": self.search.as_ref().is_some_and(|search| search.view.has_query),

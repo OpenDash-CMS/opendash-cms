@@ -242,6 +242,7 @@ pub(crate) fn is_forbidden_block_shadow_name(id: &str) -> bool {
             | "entry"
             | "route"
             | "featured_story"
+            | "display"
             | "options"
             | "site_options"
             | "theme_options"

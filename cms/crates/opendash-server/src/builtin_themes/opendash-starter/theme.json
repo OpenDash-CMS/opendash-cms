@@ -349,7 +349,7 @@
     "home-heading": {
       "label": "Home Heading",
       "group": "advanced",
-      "data_context": "listing",
+      "data_context": "site",
       "preview_target": "index"
     },
     "single-navigation": {
@@ -391,25 +391,25 @@
     "not-found-0": {
       "label": "Not Found 0",
       "group": "advanced",
-      "data_context": "not_found",
+      "data_context": "site",
       "preview_target": "not_found"
     },
     "not-found-1": {
       "label": "Not Found 1",
       "group": "advanced",
-      "data_context": "not_found",
+      "data_context": "site",
       "preview_target": "not_found"
     },
     "not-found-2": {
       "label": "Not Found 2",
       "group": "advanced",
-      "data_context": "not_found",
+      "data_context": "site",
       "preview_target": "not_found"
     },
     "not-found-3": {
       "label": "Not Found 3",
       "group": "advanced",
-      "data_context": "not_found",
+      "data_context": "site",
       "preview_target": "not_found"
     },
     "taxonomy-eyebrow": {

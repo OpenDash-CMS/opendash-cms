@@ -63,3 +63,5 @@
 
 .od-component-columns-1{display:grid;grid-template-columns:minmax(0,1fr)}.od-component-columns-2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.od-component-fit-contain img{object-fit:contain}.od-component-fit-cover img{object-fit:cover}
 @media(max-width:767px){.od-component-columns-2{grid-template-columns:minmax(0,1fr)}}
+
+.od-component-align-start{text-align:start}.od-component-align-center{text-align:center}.od-component-align-end{text-align:end}

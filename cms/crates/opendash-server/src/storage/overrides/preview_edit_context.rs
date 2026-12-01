@@ -233,6 +233,7 @@ pub struct StudioPreviewResult {
     #[serde(flatten)]
     pub layout: RenderedLayout,
     pub resolved_sample: serde_json::Value,
+    pub resolution_details: serde_json::Value,
 }
 impl std::ops::Deref for StudioPreviewResult {
     type Target = RenderedLayout;

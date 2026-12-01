@@ -210,6 +210,10 @@ pub fn render_block_csec_compiled(
     }
 
     // EntryRef hydration already filters draft, trashed and cross-locale records.
+    ctx_map.insert(
+        "display".into(),
+        json_to_safe_value(&component_display_options(&merged_opts)),
+    );
     let featured_option = merged_opts
         .get("featured_post")
         .filter(|value| {
@@ -240,7 +244,26 @@ pub fn render_block_csec_compiled(
     ctx_map.insert("od_is_preview".to_owned(), Value::from(inputs.is_preview));
     if let Some(mut part) = inputs.part_context {
         if let Some(featured) = featured_option {
-            part.featured_story = featured;
+            let keep_cover = part.featured_story.get("id") == featured.get("id");
+            let mut view = serde_json::json!({"id":0,"title":"","excerpt":"","url":"","cover":null,"cover_url":null});
+            if keep_cover {
+                view["cover"] = part
+                    .featured_story
+                    .get("cover")
+                    .cloned()
+                    .unwrap_or_default();
+            }
+            if let (Some(view), Some(featured)) = (view.as_object_mut(), featured.as_object()) {
+                view.extend(featured.clone());
+            }
+            if view["cover"].is_null()
+                && view["cover_url"]
+                    .as_str()
+                    .is_some_and(|url| !url.is_empty())
+            {
+                view["cover"] = serde_json::json!({"url":view["cover_url"]});
+            }
+            part.featured_story = view;
         }
         for (key, value) in [
             ("site", part.site),

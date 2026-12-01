@@ -217,6 +217,7 @@ fn preview_annotation_scope_isolates_public_pattern_parts_and_slots() {
         parts: &parts,
         search: None,
         template_data: None,
+        route_context: None,
     };
 
     // Public render (is_preview = false) and Scope::None emit zero data-od-editable attributes.
@@ -262,22 +263,22 @@ fn preview_annotation_scope_isolates_public_pattern_parts_and_slots() {
     )
     .unwrap();
     assert!(scoped.html.contains(
-        "data-node-id=\"sec-1\" data-block-id=\"core/section\" data-od-node-scope=\"entry-sec-1\" data-od-editable=\"1\" data-od-kind=\"section\""
+        "data-node-id=\"sec-1\" data-block-id=\"core/section\" data-od-node-scope=\"entry-sec-1\" data-od-occurrence=\"entry-sec-1\" data-od-editable=\"1\" data-od-kind=\"section\""
     ));
     assert!(scoped.html.contains(
-        "data-node-id=\"row-1\" data-block-id=\"core/row\" data-od-node-scope=\"entry-row-1\" data-od-editable=\"1\" data-od-kind=\"container\""
+        "data-node-id=\"row-1\" data-block-id=\"core/row\" data-od-node-scope=\"entry-row-1\" data-od-occurrence=\"entry-row-1\" data-od-editable=\"1\" data-od-kind=\"container\""
     ));
     assert!(scoped.html.contains(
-        "data-node-id=\"col-1\" data-block-id=\"core/column\" data-od-node-scope=\"entry-col-1\" data-od-editable=\"1\" data-od-kind=\"container\""
+        "data-node-id=\"col-1\" data-block-id=\"core/column\" data-od-node-scope=\"entry-col-1\" data-od-occurrence=\"entry-col-1\" data-od-editable=\"1\" data-od-kind=\"container\""
     ));
     assert!(scoped.html.contains(
-        "data-node-id=\"pat-1\" data-block-id=\"core/pattern-ref\" data-od-node-scope=\"entry-pat-1\" data-od-editable=\"1\" data-od-kind=\"block\""
+        "data-node-id=\"pat-1\" data-block-id=\"core/pattern-ref\" data-od-node-scope=\"entry-pat-1\" data-od-occurrence=\"entry-pat-1\" data-od-editable=\"1\" data-od-kind=\"block\""
     ));
     assert!(scoped.html.contains(
-        "data-node-id=\"psec-1\" data-block-id=\"core/section\" data-od-node-scope=\"pat_0-psec-1\">"
+        "data-node-id=\"psec-1\" data-block-id=\"core/section\" data-od-node-scope=\"pat_0-psec-1\" data-od-occurrence=\"pat_0-psec-1\">"
     ));
     assert!(scoped.html.contains(
-        "data-node-id=\"prow-1\" data-block-id=\"core/row\" data-od-node-scope=\"pat_0-prow-1\">"
+        "data-node-id=\"prow-1\" data-block-id=\"core/row\" data-od-node-scope=\"pat_0-prow-1\" data-od-occurrence=\"pat_0-prow-1\">"
     ));
     assert!(scoped.html.contains("<section data-node-id=\"hdr-sec\">"));
     assert!(scoped.html.contains("<p data-node-id=\"entry-inner\">"));

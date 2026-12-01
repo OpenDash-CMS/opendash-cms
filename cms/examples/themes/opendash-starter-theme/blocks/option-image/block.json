@@ -42,7 +42,7 @@
       "default": "theme"
     },
     {
-      "type": "image",
+      "type": "media",
       "key": "image",
       "label": "Custom image",
       "conditions": [
@@ -53,7 +53,8 @@
             "value": "custom"
           }
         ]
-      ]
+      ],
+      "media_kind": "image"
     },
     {
       "type": "text",

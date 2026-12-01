@@ -25,6 +25,7 @@ export interface HomepagePreview {
   valid?: boolean;
   validation_generation?: number;
   validation_issues?: import('./studio.ts').TemplateEditIssue[];
+  resolution_details?: { editing_target_key: string; public_sample_source: TemplateEffectiveSource };
   resolved_sample?: { mode: string; entry_id?: number | null; term_id?: number | null; locale?: string };
 }
 

@@ -79,6 +79,8 @@ export interface BuilderEditorCoreProps {
   siteTimezone?: string;
   requiresContentSlot?: boolean;
   editPolicy?: TemplateEditPolicy | null;
+  effectiveSources?: Record<string, unknown>;
+  onEditPart?: (nodeId: string) => void;
   diagnostics?: BuilderDiagnostic[];
   templateDiagnostic?: TemplateDiagnostic | null;
   hadFreeformWrap?: boolean;
@@ -112,6 +114,8 @@ export function BuilderEditorCore({
   siteTimezone,
   requiresContentSlot = false,
   editPolicy = null,
+  effectiveSources = {},
+  onEditPart,
   diagnostics = [],
   templateDiagnostic = null,
   hadFreeformWrap = false,
@@ -125,6 +129,9 @@ export function BuilderEditorCore({
   const [expandedIds, setExpandedIds] = useState<Set<string>>(new Set());
   const [mediaTargetParentId, setMediaTargetParentId] = useState<string | null | undefined>(undefined);
   const [blockSchemas, setBlockSchemas] = useState<BlockCatalogItemDto[]>([]);
+  const [catalogReady, setCatalogReady] = useState(false);
+  const [catalogFailed, setCatalogFailed] = useState(false);
+  const [catalogReload, setCatalogReload] = useState(0);
   const [showPatternLibrary, setShowPatternLibrary] = useState(false);
   const [showMediaPicker, setShowMediaPicker] = useState(false);
   const previousPatternSeqRef = useRef(openPatternSeq);
@@ -137,17 +144,18 @@ export function BuilderEditorCore({
 
   useEffect(() => {
     setBlockSchemas([]);
+    setCatalogReady(false); setCatalogFailed(false);
     if (!csrfToken) return;
     let alive = true;
     const refresh = () => {
       void builderApi.getBlockSchemas()
-        .then(items => { if (alive) setBlockSchemas(items); })
-        .catch(cause => { if (alive) onApiError(cause, __("Could not load the block catalog.")); });
+        .then(items => { if (alive) { setBlockSchemas(items); setCatalogReady(true); setCatalogFailed(false); } })
+        .catch(cause => { if (alive) { setCatalogFailed(true); onApiError(cause, __("Could not load the block catalog.")); } });
     };
     refresh();
     window.addEventListener('focus', refresh);
     return () => { alive = false; window.removeEventListener('focus', refresh); };
-  }, [themeRevision, csrfToken]);
+  }, [themeRevision, csrfToken, catalogReload]);
 
   useEffect(() => {
     const current = locate(draft, selectedId);
@@ -427,6 +435,7 @@ export function BuilderEditorCore({
     ? (selectedLoc ? nodeTitle(selectedLoc, blockSchemas) : __("Edit block"))
     : (addParentLoc ? __("Add to {{title}}", { title: nodeTitle(addParentLoc, blockSchemas) }) : _x("Add block", "builder.builder_workspace"));
 
+  if (!catalogReady) return <div role="status" className="p-3 text-xs">{catalogFailed ? <button type="button" onClick={() => setCatalogReload(value => value + 1)}>{__('Could not load blocks. Retry')}</button> : __('Loading block catalog…')}</div>;
   return (
     <div className="od-studio-builder-core space-y-3" data-testid="studio-builder-core">
       {builderView !== 'tree' && (
@@ -453,6 +462,7 @@ export function BuilderEditorCore({
         </div>
       )}
 
+      {selectedLoc?.node.block_id === 'core/template-part' && onEditPart && <button type="button" className="rounded border p-2 text-xs" disabled={disabled} onClick={() => onEditPart(selectedLoc.node.id)}>{__('Edit shared component')}</button>}
       {selectedLoc?.node.block_id.endsWith('/post-card') && <button type="button" className="rounded border p-2 text-xs" disabled={disabled} onClick={() => {
         const result = expandCardLayout(draft, selectedLoc.node.id, blockSchemas);
         if ('document' in result && result.document) finishInsert(result.document, result.selectedId, true);
@@ -503,6 +513,8 @@ export function BuilderEditorCore({
           contextTypeKey={contextTypeKey}
           locale={locale}
           siteTimezone={siteTimezone}
+          editPolicy={editPolicy}
+          effectiveSources={effectiveSources}
           requiresContentSlot={requiresContentSlot}
           hideHeader
           hideDeleteButton
@@ -523,6 +535,7 @@ export function BuilderEditorCore({
       {builderView === 'add' && (
         <StudioBlockCatalog
           document={draft}
+          editPolicy={editPolicy}
           parentId={addTargetParentId}
           blockSchemas={blockSchemas}
           contextTarget={contextTarget}

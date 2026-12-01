@@ -54,6 +54,7 @@ export interface StudioTargetItem {
   has_theme_source: boolean;
   editor_kind: 'builder' | 'html';
   part_editor?: ThemePartEditor | null;
+  inherited_target_key?: string | null;
 }
 
 export interface StudioTargetsResponse {

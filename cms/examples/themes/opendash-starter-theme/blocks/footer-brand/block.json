@@ -124,6 +124,15 @@
           "value": "custom",
           "label": "Custom"
         }
+      ],
+      "conditions": [
+        [
+          {
+            "field": "contact_cta_source",
+            "op": "eq",
+            "value": "theme"
+          }
+        ]
       ]
     },
     {
@@ -133,6 +142,11 @@
       "default": "",
       "conditions": [
         [
+          {
+            "field": "contact_cta_source",
+            "op": "eq",
+            "value": "theme"
+          },
           {
             "field": "contact_cta_label_source",
             "op": "eq",

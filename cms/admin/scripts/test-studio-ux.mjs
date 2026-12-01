@@ -132,7 +132,7 @@ test('iframe script SHA-256 matches CSP and its DOM creation never uses innerHTM
   assert.match(frameSource, /sandbox=\{interactive \? 'allow-scripts' : ''\}/);
 });
 
-test('canvas bridge mounts gears on section/container/block and auto-opens enclosing <details> on select', () => {
+test('canvas bridge portals gears outside content, selects loop clones and reveals details', () => {
   class Node {
     constructor(tag, id, kind) {
       this.tagName = tag.toUpperCase();
@@ -140,6 +140,7 @@ test('canvas bridge mounts gears on section/container/block and auto-opens enclo
       this.children = [];
       this.parentElement = null;
       this.open = false;
+      this.style = {};
       if (id) {
         this.setAttribute('data-od-editable', '1');
         this.setAttribute('data-node-id', id);
@@ -148,6 +149,7 @@ test('canvas bridge mounts gears on section/container/block and auto-opens enclo
     }
     querySelector(selector) { return selector === '.od-canvas-gear' ? this.children.find(child => child.className === 'od-canvas-gear') ?? null : null; }
     getAttribute(key) { return this.attributes.get(key) ?? null; }
+    hasAttribute(key) { return this.attributes.has(key); }
     setAttribute(key, value) { this.attributes.set(key, String(value)); }
     removeAttribute(key) { this.attributes.delete(key); }
     appendChild(node) { node.parentElement = this; this.children.push(node); return node; }
@@ -172,15 +174,17 @@ test('canvas bridge mounts gears on section/container/block and auto-opens enclo
   details.appendChild(nestedBlock);
   const cloneHost = new Node('article', null, null);
   cloneHost.setAttribute('data-od-loop-clone', '1');
-  const cloneInner = new Node('a', null, null);
+  const cloneInner = new Node('a', 'card-title', 'block');
   cloneHost.appendChild(cloneInner);
   const img = new Node('img', 'img-id', 'block');
   const video = new Node('video', 'vid-id', 'block');
-  const nodes = [section, container, details, nestedBlock, img, video];
+  const nodes = [section, container, details, nestedBlock, cloneInner, img, video];
   const listeners = new Map();
   const messages = [];
 
+  const body = new Node('body');
   const document = {
+    body,
     querySelector(selector) {
       if (selector === 'meta[name="od-studio-nonce"]') return { getAttribute: () => 'test-nonce' };
       return null;
@@ -198,10 +202,11 @@ test('canvas bridge mounts gears on section/container/block and auto-opens enclo
   const window = { parent: { postMessage: m => messages.push(m) }, addEventListener() {}, scrollTo() {}, scrollX: 0, scrollY: 0 };
   runInNewContext(bridgeScript, { document, window, setTimeout, clearTimeout });
 
-  assert.equal(section.children[0].getAttribute('data-od-gear'), 'section-id');
-  assert.equal(container.children[0].getAttribute('data-od-gear'), 'row-id');
-  assert.equal(details.children[1].getAttribute('data-od-gear'), 'acc-item-id');
-  assert.equal(nestedBlock.children[0].getAttribute('data-od-gear'), 'nested-txt-id');
+  assert.equal(section.children.length, 0);
+  assert.equal(container.children.length, 0);
+  assert.equal(details.children.length, 1);
+  assert.equal(nestedBlock.children.length, 0);
+  assert.deepEqual(body.children.map(node => node.getAttribute('data-od-gear')), ['section-id', 'row-id', 'acc-item-id', 'nested-txt-id', 'card-title']);
   assert.equal(img.children.length, 0);
   assert.equal(video.children.length, 0);
 
@@ -211,20 +216,11 @@ test('canvas bridge mounts gears on section/container/block and auto-opens enclo
   assert.equal(details.open, true);
 
   const msgBeforeClone = messages.length;
-  for (const evtName of ['mouseover', 'click', 'dblclick', 'contextmenu']) {
-    let prevented = false;
-    let stopped = false;
-    listeners.get(evtName)({
-      target: cloneInner,
-      clientX: 10,
-      clientY: 10,
-      preventDefault() { prevented = true; },
-      stopPropagation() { stopped = true; },
-    });
-    assert.equal(prevented, true, `${evtName} on loop clone must preventDefault`);
-    assert.equal(stopped, true, `${evtName} on loop clone must stopPropagation`);
-  }
-  assert.equal(messages.length, msgBeforeClone);
+  listeners.get('click')({ target: cloneInner, preventDefault() {}, stopPropagation() {} });
+  assert.equal(messages.length, msgBeforeClone + 1);
+  assert.equal(messages.at(-1).type, 'od-studio-pick');
+  assert.equal(messages.at(-1).nodeId, 'card-title');
+
 });
 
 test('insertBlock instantiates presets and recursive default_children accurately', () => {
@@ -660,7 +656,7 @@ test('S03-S04 repeater insert clones field.default and BRIDGE_SCRIPT reveals pop
   assert.equal(popHost.hasAttribute('data-od-popup-preview-open'), false); assert.equal(dlg.hasAttribute('open'), false);
 });
 
-test('S05 previewScriptBridge allows trusted theme/inline scripts with SHA-256 and strips untrusted/nonce', async () => {
+test('Studio executes only core runtime and strips theme/inline scripts and nonces', async () => {
   const { outputFiles: [{ text: bridgeModCode }] } = await build({
     entryPoints: [fileURLToPath(new URL('../src/builder/previewScriptBridge.ts', import.meta.url))],
     bundle: true, write: false, platform: 'node', format: 'esm', target: 'es2022',
@@ -687,12 +683,12 @@ test('S05 previewScriptBridge allows trusted theme/inline scripts with SHA-256 a
   const sInline = makeNode(null, 'console.log(1);', 'leak');
   const fakeDoc = { querySelectorAll: () => [sTheme, sEvil, sInline] };
   const res = await collectAndStripPreviewScripts(fakeDoc, 'http://127.0.0.1:3000');
-  assert.deepEqual(res.externalUrls, ['http://127.0.0.1:3000/theme/abc/app.js']);
-  assert.equal(res.inlineScripts.length, 1);
+  assert.deepEqual(res.externalUrls, []);
+  assert.equal(res.inlineScripts.length, 0);
   assert.equal(sTheme._hasNonce, false);
   assert.equal(sInline._hasNonce, false);
-  assert.ok(res.scriptSrcTokens.some(t => t.startsWith("'sha256-")));
-  assert.ok(res.scriptSrcTokens.includes('http://127.0.0.1:3000/theme/abc/app.js'));
+  assert.equal(res.scriptSrcTokens.length, 0);
+  assert.equal(res.scriptSrcTokens.includes('http://127.0.0.1:3000/theme/abc/app.js'), false);
   assert.equal(res.scriptSrcTokens.some(t => t.includes('evil.example')), false);
 });
 

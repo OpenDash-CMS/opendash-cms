@@ -43,3 +43,6 @@ pub use theme_policy::*;
 mod fixture_writes;
 #[cfg(test)]
 pub(in crate::storage) use fixture_writes::*;
+
+mod featured_story;
+pub(crate) use featured_story::*;

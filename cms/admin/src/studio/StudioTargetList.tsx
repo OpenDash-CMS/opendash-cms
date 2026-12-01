@@ -14,8 +14,9 @@ export const STUDIO_TARGET_GROUP_ORDER: StudioTargetGroup[] = [
 ];
 
 export function studioTargetSourceBadge(
-  item: Pick<StudioTargetItem, 'effective_source'> & { editor_kind?: 'builder' | 'html' },
+  item: Pick<StudioTargetItem, 'effective_source'> & { editor_kind?: 'builder' | 'html'; inherited_target_key?: string | null },
 ): { label: string; tone: 'success' | 'neutral' | 'warning' } {
+  if (item.inherited_target_key) return { label: __('Inherited'), tone: 'neutral' };
   if (item.effective_source.kind === 'db_override') {
     return { label: __("Customized"), tone: 'success' };
   }

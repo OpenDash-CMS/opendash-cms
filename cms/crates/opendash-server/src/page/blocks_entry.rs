@@ -256,6 +256,11 @@ pub(super) fn render_entry_meta(
 
     for key in items {
         match key {
+            "author" => {
+                if let Some(author) = entry.author.as_ref() {
+                    parts.push(format!("<span>{}</span>", escape_html(&author.username)));
+                }
+            }
             "published_date" => {
                 let raw_and_draft = if let Some(pub_ts) = entry.published_at.as_deref() {
                     Some((pub_ts, false))

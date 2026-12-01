@@ -122,6 +122,8 @@ export const StudioWorkspace: React.FC<Props> = ({
   const [saving, setSaving] = useState(false);
   const savingRef = useRef(false);
   const [previewHtml, setPreviewHtml] = useState('');
+  const [publicSource, setPublicSource] = useState<string | null>(null);
+  const [sampleMode, setSampleMode] = useState<string | null>(null);
   const [notice, setNotice] = useState('');
   const [error, setError] = useState(false);
   const [conflict, setConflict] = useState(false);
@@ -339,9 +341,9 @@ export const StudioWorkspace: React.FC<Props> = ({
     identity: JSON.stringify([siteInstanceId, user?.id, activeThemeId, effectivePreviewLocale]),
     target: selectedTargetKey, locale: effectivePreviewLocale, dirty: templateDirty,
     snapshot: templateDocument.snapshot,
-    save: () => csrfToken ? templateDocument.save(csrfToken) : Promise.reject(new Error('Authentication required')),
-    discard: templateDocument.discard,
-    navigate: target => onNavigateHash(buildStudioHash('templates', undefined, target)), onError: onApiError,
+    canSave: templateStatus.validated,
+    save: () => csrfToken && templateStatus.validated ? templateDocument.save(csrfToken) : Promise.reject(new Error(__("Wait for this layout to pass preview validation before saving."))),
+    navigate: (target, preserveSample) => { if (!preserveSample) { setPreviewEntry(null); setPreviewTerm(null); } onNavigateHash(buildStudioHash('templates', undefined, target)); }, onError: onApiError,
   });
   useEffect(() => { resetHistory(); }, [activeThemeId, selectedTargetKey, effectivePreviewLocale]);
   const globalOptionsDirty = Boolean(
@@ -750,8 +752,8 @@ export const StudioWorkspace: React.FC<Props> = ({
           preview_context: templateScope.context,
           validation_generation: seq,
           document: editingSelectedTemplate ? templateDoc : null,
-          preview_entry: ['single', 'single_custom', 'singular', 'page', 'page_layout'].includes(previewTargetCandidate.kind) ? previewEntry ?? undefined : undefined,
-          preview_term: previewTargetCandidate.kind === 'taxonomy' ? previewTerm ?? undefined : undefined,
+          preview_entry: (['single', 'single_custom', 'singular', 'page', 'page_layout'].includes(previewTargetCandidate.kind) || templateDocument.snapshot?.part_editor?.data_context === 'entry') ? previewEntry ?? undefined : undefined,
+          preview_term: (previewTargetCandidate.kind === 'taxonomy' || templateDocument.snapshot?.part_editor?.data_context === 'taxonomy') ? previewTerm ?? undefined : undefined,
           preview_annotations: editingSelectedTemplate,
           preview_locale: effectivePreviewLocale || undefined,
           transient,
@@ -763,6 +765,8 @@ export const StudioWorkspace: React.FC<Props> = ({
           if (controller.signal.aborted || seq !== previewSeqRef.current) return;
           if (res.validation_generation !== seq) return;
           templateStatus.accept(templateStatus.fingerprint, res.validation_issues ?? []);
+          setSampleMode(res.resolved_sample?.mode ?? null);
+          setPublicSource(res.resolution_details?.public_sample_source.target_key ?? null);
           if (res.valid) setPreviewHtml(res.html);
           setTemplateDiagnostics(res.diagnostics ?? []);
           setTemplatePreviewDiagnostic(null);
@@ -824,8 +828,6 @@ export const StudioWorkspace: React.FC<Props> = ({
   ]);
 
   const handleSelectTarget = (nextKey: string | null) => {
-    setPreviewEntry(null);
-    setPreviewTerm(null);
     templateScope.navigate(nextKey);
   };
 
@@ -1291,6 +1293,12 @@ export const StudioWorkspace: React.FC<Props> = ({
               onReadingChange={next => setReadingDraft(next)}
               targets={targets}
               selectedTargetKey={selectedTargetKey}
+              onEditPart={id => {
+                const key = locate(templateDoc, id)?.node.props?.part_key;
+                const reference = templateDocument.snapshot?.references.find(reference => reference.node_id === id && reference.target_key === `part:${key}`);
+                if (reference) templateScope.open(reference);
+                else setStatus(__("Save the parent template before opening a new component reference."));
+              }}
               onSelectTarget={handleSelectTarget}
               templateEditingEnabled={templateEditingEnabled}
               templateSnapshot={templateDocument.snapshot}
@@ -1315,7 +1323,7 @@ export const StudioWorkspace: React.FC<Props> = ({
           )}
           </div>
           {!isMode2 && panel === 'templates' && templateEditingEnabled && <div className="border-t px-3 py-2 text-xs" role="status" data-testid="studio-template-save-status">
-            {saving ? __("Saving…") : !templateDirty ? __("All changes saved") : templateStatus.issues.length ? __("Layout needs attention") : !templateStatus.validated ? __("Validating layout…") : __("Unsaved changes")}
+            {saving ? __("Saving…") : !templateDirty ? (templateDocument.snapshot?.effective_source.kind === 'active_theme' ? __("Using theme default") : __("All changes saved")) : templateStatus.issues.length ? __("Layout needs attention") : !templateStatus.validated ? __("Validating layout…") : __("Unsaved changes")}
             {templateStatus.issues.map((issue, index) => <button key={index} type="button" className="block text-left text-rose-700" onClick={() => { if (issue.node_id) { setTemplateSelectedNodeId(issue.node_id); setBuilderView('properties'); } }}>{issue.message_key}</button>)}
           </div>}
           <StudioSidebarFooter
@@ -1355,6 +1363,9 @@ export const StudioWorkspace: React.FC<Props> = ({
           viewport={viewport}
           loading={loading}
           previewLoading={previewLoading}
+          sampleMode={sampleMode}
+          publicSource={publicSource}
+          onOpenSource={handleSelectTarget}
           previewHtml={!isMode2 && panel === 'templates' && selectedTarget && !templateDocument.snapshot ? '' : previewHtml}
           isMode2={isMode2}
           panel={panel}

@@ -1,6 +1,6 @@
 # OpenDash Starter Theme
 
-Theme Format V1 (`opendash-starter-theme` 1.1.0). The built-in Starter is a different package. Installing this package never imports demo data.
+Theme Format V1 (`opendash-starter-theme` 1.2.0). The built-in Starter is a different package. Installing this package never imports demo data.
 
 From the repository root, after building `cms/target/debug/opendash` (`.exe` on Windows), validate and create the supported ZIP:
 

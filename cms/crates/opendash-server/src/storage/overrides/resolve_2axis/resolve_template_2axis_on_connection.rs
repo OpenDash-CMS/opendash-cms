@@ -356,6 +356,7 @@ pub(in crate::storage) async fn render_preview_builder(
         &forms,
         Some(&page::BuilderTemplateContext {
             content_html: slot,
+            route_context: Some(ctx.theme_context),
             parts: &parts,
             search: ctx.search,
             template_data: ctx.template_data,

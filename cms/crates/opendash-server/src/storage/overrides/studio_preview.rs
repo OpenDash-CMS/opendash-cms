@@ -391,6 +391,7 @@ pub struct StudioTargetItem {
     pub has_theme_source: bool,
     pub editor_kind: &'static str,
     pub part_editor: Option<opendash_core::theme::ThemePartEditor>,
+    pub inherited_target_key: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -466,6 +467,7 @@ pub(in crate::storage) fn push_studio_target_item(
         has_theme_source,
         editor_kind,
         part_editor,
+        inherited_target_key: None,
     });
     Ok(())
 }

@@ -97,8 +97,8 @@
           "label": "Ods-Pill"
         },
         {
-          "value": "",
-          "label": ""
+          "value": "text",
+          "label": "Text link"
         }
       ],
       "default": "ods-button"

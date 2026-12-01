@@ -4,6 +4,66 @@ pub(crate) fn extend_part_block_scopes(
     root: &mut BTreeMap<String, Option<UrlSourceKind>>,
     schema: &opendash_core::block_schema::BlockSchema,
 ) {
+    let mut display = BTreeMap::new();
+    for key in [
+        "hero_eyebrow",
+        "hero_title",
+        "hero_description",
+        "editorial_name",
+        "editorial_bio",
+        "enable_toc",
+        "enable_bookmarks",
+    ] {
+        display.insert(key.to_owned(), FieldTemplateNode::Scalar);
+    }
+    for key in [
+        "hero_primary",
+        "hero_secondary",
+        "contact_cta",
+        "intro_page",
+        "posts_link",
+    ] {
+        display.insert(
+            key.to_owned(),
+            FieldTemplateNode::Group(BTreeMap::from([
+                ("url".into(), FieldTemplateNode::Url),
+                ("label".into(), FieldTemplateNode::Scalar),
+                ("title".into(), FieldTemplateNode::Scalar),
+            ])),
+        );
+    }
+    display.insert("editorial_avatar".into(), FieldTemplateNode::Media);
+    display.insert(
+        "topics_page".into(),
+        FieldTemplateNode::Group(BTreeMap::from([("id".into(), FieldTemplateNode::Scalar)])),
+    );
+    display.insert(
+        "featured_post".into(),
+        FieldTemplateNode::Group(BTreeMap::from([("url".into(), FieldTemplateNode::Url)])),
+    );
+    let term = FieldTemplateNode::Group(BTreeMap::from([
+        ("url".into(), FieldTemplateNode::Url),
+        ("name".into(), FieldTemplateNode::Scalar),
+    ]));
+    display.insert(
+        "topic_cards".into(),
+        FieldTemplateNode::Repeater(BTreeMap::from([
+            ("term".into(), term),
+            ("description".into(), FieldTemplateNode::Scalar),
+            ("icon".into(), FieldTemplateNode::Icon),
+        ])),
+    );
+    display.insert(
+        "tag_links".into(),
+        FieldTemplateNode::Repeater(BTreeMap::from([
+            ("url".into(), FieldTemplateNode::Url),
+            ("name".into(), FieldTemplateNode::Scalar),
+        ])),
+    );
+    root.insert(
+        "display".into(),
+        Some(UrlSourceKind::FieldNode(FieldTemplateNode::Group(display))),
+    );
     for (name, node) in [
         (
             "site",
@@ -48,6 +108,7 @@ pub(crate) fn extend_part_block_scopes(
             BTreeMap::from([
                 ("first_page".to_owned(), FieldTemplateNode::Scalar),
                 ("content_type_label".to_owned(), FieldTemplateNode::Scalar),
+                ("archive_url".to_owned(), FieldTemplateNode::Url),
             ]),
         ))),
     );

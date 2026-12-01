@@ -1,3 +1,5 @@
+import type { TemplateEditPolicy } from '../api/studio.ts';
+import { validateStudioTemplate } from './studioTemplatePolicy.ts';
 import { insertVisualBlock } from '../builder/document/visual_insertion.ts';
 import { StudioBlockWireframe } from './StudioBlockWireframe.tsx';
 import { useI18n } from '../i18n/index.tsx';
@@ -32,6 +34,7 @@ export interface StudioBlockCatalogProps {
   parentId: string | null;
   blockSchemas: BlockCatalogItemDto[];
   contextTarget?: BuilderContextTarget | null;
+  editPolicy?: TemplateEditPolicy | null;
   disabled?: boolean;
   onInsertBlock: (parentId: string | null, blockId: string, presetKey?: string) => void;
   onOpenPatternLibrary: () => void;
@@ -53,6 +56,7 @@ export function StudioBlockCatalog({
   parentId,
   blockSchemas,
   contextTarget = null,
+  editPolicy = null,
   disabled = false,
   onInsertBlock,
   onOpenPatternLibrary,
@@ -139,6 +143,7 @@ export function StudioBlockCatalog({
     }
     const simulated = insertVisualBlock(document, schema.id, parentId, blockSchemas, contextTarget, presetKey);
     if (!simulated) return __("Cannot add at this location");
+    if (editPolicy) { const issues = validateStudioTemplate(simulated.document, editPolicy); if (issues.length) return issues[0].message_key; }
     if (!withinBuilderLimits(simulated.document)) {
       return allNodes(simulated.document).length > MAX_BUILDER_NODES ? __("512-node limit") : __("256 KiB limit");
     }

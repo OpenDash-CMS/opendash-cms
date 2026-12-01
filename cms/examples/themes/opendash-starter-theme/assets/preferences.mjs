@@ -3,7 +3,7 @@ export const COLOR_KEY = 'opendash-starter-theme:color:v1';
 // Block templates keep URLs in typed href slots. Bookmark controls read the
 // same approved card destination rather than duplicating it into data attrs.
 export function bookmarkTarget(button) {
-  return button.dataset.odsBookmark || button.closest('article')?.querySelector('h2 a[href]')?.href || '';
+  return button.dataset.odsBookmark || button.closest('article')?.querySelector('h2 a[href]')?.href || (typeof document !== 'undefined' ? document.querySelector('[data-ods-permalink]')?.href || document.querySelector('link[rel=canonical]')?.href : '') || '';
 }
 export function bookmarkPath(value, origin) {
   if (typeof value !== 'string' || !value.trim()) return null;
