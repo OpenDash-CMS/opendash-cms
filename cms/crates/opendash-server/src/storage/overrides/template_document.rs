@@ -19,6 +19,7 @@ pub struct TemplateDocumentResponse {
     pub references: Vec<PartReference>,
     pub edit_policy: opendash_core::builder::TemplateEditPolicy,
     pub part_editor: Option<opendash_core::theme::ThemePartEditor>,
+    pub inherited_target_key: Option<String>,
 }
 
 fn hex_digest(bytes: &[u8]) -> String {
@@ -166,7 +167,7 @@ pub(in crate::storage) async fn template_document_in_tx(
         dependency_fingerprint(tx, active.as_ref(), document.as_ref(), source, target).await?;
     let token = hex_digest(serde_json::to_string(&(3, token, dependencies))?.as_bytes());
     let references = template_references(target, source, document.as_ref(), active.as_ref())?;
-    let effective_source = if let Some(r) = &row {
+    let mut effective_source = if let Some(r) = &row {
         TemplateResolution::DbOverride(r.clone()).effective_source()
     } else if source.is_some() {
         TemplateResolution::ActiveTheme {
@@ -177,6 +178,27 @@ pub(in crate::storage) async fn template_document_in_tx(
     } else {
         TemplateResolution::CoreFallback.effective_source()
     };
+    let mut inherited_target_key = None;
+    if source.is_none() && target.kind != TemplateCandidateKind::Part {
+        let chain = build_reset_candidate_chain_in_conn(&mut **tx, target).await?;
+        let resolution = resolve_template_2axis_on_connection(
+            &mut **tx,
+            &chain,
+            active.as_ref().map(|a| &a.templates),
+            active.as_ref().map(|a| &a.parts),
+            active.as_ref().map(|a| &a.page_layouts),
+        )
+        .await?;
+        let winner = resolution.effective_source();
+        if winner
+            .target_key
+            .as_ref()
+            .is_some_and(|winner| winner != &key)
+        {
+            inherited_target_key = winner.target_key.clone();
+            effective_source = winner;
+        }
+    }
     Ok(TemplateDocumentResponse {
         target: target.clone(),
         canonical_target_key: key.clone(),
@@ -192,6 +214,7 @@ pub(in crate::storage) async fn template_document_in_tx(
         source_token: token,
         diagnostics,
         references,
+        inherited_target_key,
         edit_policy: edit_policy(target, active.as_ref()),
         part_editor: active
             .as_ref()

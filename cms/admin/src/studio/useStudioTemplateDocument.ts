@@ -94,6 +94,7 @@ export function useStudioTemplateDocument(p: Params) {
       const document = createStarterTemplateDocument({ includeContentSlot: false });
       return { ...draft, document, replacement: true, selected: visibleNodesInTree(document)[0]?.node.id ?? null };
     }),
+    discard: () => update(draft => ({ ...draft, document: draft.saved, replacement: false })),
     clear: () => { drafts.current.clear(); setState(null); },
     reload: () => {
       if (identity) drafts.current.delete(identity);

@@ -21,6 +21,27 @@ export type StudioTargetGroup =
 
 export type EntryContentRule = 'required_or_entry_block' | 'optional_max_one' | 'forbidden';
 
+export interface ThemePartEditor {
+  label: string; group: 'primary' | 'advanced';
+  data_context: 'site' | 'entry' | 'listing' | 'taxonomy' | 'search' | 'not_found';
+  preview_target: string | null;
+}
+export interface TemplateEditIssue {
+  code: string; node_id: string | null; field_path: string | null;
+  blocking: boolean; message_key: string; message_params: string[];
+}
+export interface TemplateEditPolicy {
+  version: number; data_context: string; entry_content_rule: EntryContentRule;
+  allowed_root_tags: string[]; max_depth: number; max_nodes: number; max_bytes: number;
+}
+export interface PartReference {
+  kind: 'block_ref' | 'shell_call'; reference_id: string; target_key: string;
+  node_id: string | null; label: string;
+}
+export interface TemplatePreviewContext {
+  parent_target_key: string;
+  part_path: Pick<PartReference, 'kind' | 'reference_id'>[];
+}
 export interface StudioTargetItem {
   canonical_target_key: string;
   label: string;
@@ -32,6 +53,7 @@ export interface StudioTargetItem {
   entry_content_rule: EntryContentRule;
   has_theme_source: boolean;
   editor_kind: 'builder' | 'html';
+  part_editor?: ThemePartEditor | null;
 }
 
 export interface StudioTargetsResponse {
@@ -54,6 +76,10 @@ export interface StudioTemplateDocument {
   revision_digest: string | null;
   source_token: string;
   diagnostics: string[];
+  references: PartReference[];
+  edit_policy: TemplateEditPolicy;
+  part_editor: ThemePartEditor | null;
+  inherited_target_key: string | null;
 }
 
 export function getStudioTemplateDocument(
@@ -81,6 +107,7 @@ export interface StudioPreviewInput {
   preview_annotations?: boolean;
   preview_locale?: string | null;
   transient?: TransientStudioOverrides | null;
+  preview_context?: TemplatePreviewContext | null;
 }
 
 export function getStudioTargets(signal?: AbortSignal): Promise<StudioTargetsResponse> {
@@ -96,6 +123,7 @@ export function postStudioPreview(
   signal?: AbortSignal,
 ): Promise<HomepagePreview> {
   const payload: Record<string, unknown> = { target: input.target };
+  if (input.preview_context) payload.preview_context = input.preview_context;
   if (input.document !== undefined) payload.document = input.document;
   if (input.preview_entry !== undefined) payload.preview_entry = input.preview_entry;
   if (input.preview_term !== undefined) payload.preview_term = input.preview_term;

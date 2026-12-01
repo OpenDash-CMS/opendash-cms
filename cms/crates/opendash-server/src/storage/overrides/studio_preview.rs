@@ -390,6 +390,7 @@ pub struct StudioTargetItem {
     pub entry_content_rule: EntryContentRule,
     pub has_theme_source: bool,
     pub editor_kind: &'static str,
+    pub part_editor: Option<opendash_core::theme::ThemePartEditor>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -445,6 +446,14 @@ pub(in crate::storage) fn push_studio_target_item(
     } else {
         "html"
     };
+    let part_editor = active
+        .and_then(|a| {
+            target
+                .part_key
+                .as_ref()
+                .and_then(|key| a.manifest.part_editor.get(key))
+        })
+        .cloned();
     items.push(StudioTargetItem {
         canonical_target_key: key,
         label,
@@ -456,6 +465,7 @@ pub(in crate::storage) fn push_studio_target_item(
         entry_content_rule,
         has_theme_source,
         editor_kind,
+        part_editor,
     });
     Ok(())
 }

@@ -446,6 +446,7 @@ export const StudioCustomizerNav: React.FC<Props> = ({
             </span>
           </div>
 
+          {templateSnapshot?.inherited_target_key && <AdminButton size="sm" onClick={() => onSelectTarget(templateSnapshot.inherited_target_key)}>{__("Open inherited layout")}: {templateSnapshot.inherited_target_key}</AdminButton>}
           {templateSnapshot?.diagnostics.map((message, index) => (
             <AdminAlert key={index} tone="warning">{message}</AdminAlert>
           ))}
@@ -480,7 +481,7 @@ export const StudioCustomizerNav: React.FC<Props> = ({
               csrfToken={csrfToken}
               viewport={viewport}
               themeRevision={themeRevision}
-              contextTarget={contextTargetForTemplate(selectedTarget.target)}
+              contextTarget={selectedTarget.target.kind === 'part' ? { kind: 'part', part_key: selectedTarget.target.part_key, data_context: templateSnapshot?.edit_policy.data_context } : contextTargetForTemplate(selectedTarget.target)}
               contextTypeKey={contextTypeKey}
               locale={previewLocale ?? localeState?.defaultLocale?.code ?? null}
               siteTimezone={generalDraft?.timezone}

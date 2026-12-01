@@ -70,6 +70,7 @@ function matchesContextToken(target: BuilderContextTarget, token: string): boole
   if (token === '*') return true;
   if (token === 'loop_item') return target.kind === 'loop_item';
   if (target.kind === 'loop_item') return false;
+  if (target.kind === 'part' && token === `part_${target.data_context}` && target.data_context !== 'site') return true;
   if (token === 'template') return TEMPLATE_CONTEXT_KINDS.has(target.kind);
   if (token === 'single') {
     return target.kind === 'single' || target.kind === 'single_custom' || target.kind === 'singular';
@@ -99,7 +100,7 @@ export function matchesContextTarget(
 ): boolean {
   if (!contextTarget) return true;
   if (!allowedContexts || allowedContexts.length === 0) return true;
-  if (allowedContexts.some(token => token.startsWith('!') && matchesContextToken(contextTarget, token.slice(1)))) {
+  if (allowedContexts.some(token => token.startsWith('!') && (matchesContextToken(contextTarget, token.slice(1)) || (contextTarget.kind === 'part' && contextTarget.caller_tokens?.includes(token.slice(1)))))) {
     return false;
   }
   const positive = allowedContexts.filter(token => !token.startsWith('!'));

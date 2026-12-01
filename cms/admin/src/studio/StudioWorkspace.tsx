@@ -36,6 +36,7 @@ import { StudioSidebarHeader } from './StudioSidebarHeader.tsx';
 import { StudioSidebarFooter } from './StudioSidebarFooter.tsx';
 import type { StudioMenuRequest } from './StudioBlockTree.tsx';
 import { buildStudioHash } from './studioOptionsSections.ts';
+import { useStudioTemplateScope } from './useStudioTemplateScope.tsx';
 import { useStudioTemplateDocument } from './useStudioTemplateDocument.ts';
 import { useStudioMode1Controller } from './useStudioMode1Controller.ts';
 import { useStudioOptionsState } from './useStudioOptionsState.ts';
@@ -329,6 +330,14 @@ export const StudioWorkspace: React.FC<Props> = ({
   const { document: templateDoc, selected: templateSelectedNodeId, editing: templateEditingEnabled,
     dirty: templateDirty, setDocument: setTemplateDoc, setSelected: setTemplateSelectedNodeId } = templateDocument;
   const templateSavedVersion = templateDocument.snapshot?.version ?? null;
+  const templateScope = useStudioTemplateScope({
+    identity: JSON.stringify([siteInstanceId, user?.id, activeThemeId, effectivePreviewLocale]),
+    target: selectedTargetKey, locale: effectivePreviewLocale, dirty: templateDirty,
+    snapshot: templateDocument.snapshot,
+    save: () => csrfToken ? templateDocument.save(csrfToken) : Promise.reject(new Error('Authentication required')),
+    discard: templateDocument.discard,
+    navigate: target => onNavigateHash(buildStudioHash('templates', undefined, target)), onError: onApiError,
+  });
   useEffect(() => { resetHistory(); }, [activeThemeId, selectedTargetKey, effectivePreviewLocale]);
   const globalOptionsDirty = Boolean(
     globalOptionsSaved && globalOptionsDraft &&
@@ -729,6 +738,7 @@ export const StudioWorkspace: React.FC<Props> = ({
       void postStudioPreview(
         {
           target: previewTargetCandidate,
+          preview_context: templateScope.context,
           document: editingSelectedTemplate ? templateDoc : null,
           preview_entry: ['single', 'single_custom', 'singular', 'page', 'page_layout'].includes(previewTargetCandidate.kind) ? previewEntry ?? undefined : undefined,
           preview_term: previewTargetCandidate.kind === 'taxonomy' ? previewTerm ?? undefined : undefined,
@@ -778,6 +788,7 @@ export const StudioWorkspace: React.FC<Props> = ({
     previewTargetCandidate,
     templateEditingEnabled,
     templateDocument.snapshot,
+    templateScope.context,
     templateDoc,
     generalDirty,
     generalDraft,
@@ -802,7 +813,7 @@ export const StudioWorkspace: React.FC<Props> = ({
   const handleSelectTarget = (nextKey: string | null) => {
     setPreviewEntry(null);
     setPreviewTerm(null);
-    onNavigateHash(buildStudioHash('templates', undefined, nextKey));
+    templateScope.navigate(nextKey);
   };
 
   const mode1Controller = useStudioMode1Controller({
@@ -1037,6 +1048,14 @@ export const StudioWorkspace: React.FC<Props> = ({
           className={`min-h-0 w-full shrink-0 flex-col overflow-hidden border-b border-zinc-200 bg-white md:flex md:h-full md:w-[var(--studio-sidebar-width)] md:border-r md:border-b-0 ${mobilePane === 'controls' ? 'flex flex-1 md:flex-none' : 'hidden'}`}
           aria-label={isMode2 ? __("Page builder content panel") : __("Studio customization panel")}
         >
+          {templateScope.dialog}
+          {!isMode2 && panel === 'templates' && templateDocument.snapshot && <div className="space-y-2 border-b p-3 text-xs" data-testid="studio-shared-scope">
+            {templateScope.parent && <button type="button" onClick={templateScope.back}>← {__("Return to template")}: {templateScope.parent}</button>}
+            {selectedTarget?.target.kind === 'part' && <p>{__("Shared component: saving updates every template that uses this part in the active theme.")}</p>}
+            {templateDocument.snapshot.references.length > 0 && <details><summary>{__("Edit shared components")}</summary>
+              <div className="flex flex-wrap gap-2 py-2">{templateDocument.snapshot.references.map(ref => <button className="rounded border px-2 py-1" type="button" key={ref.reference_id} onClick={() => templateScope.open(ref)}>{ref.label}</button>)}</div>
+            </details>}
+          </div>}
           <StudioSidebarHeader
             mode={isMode2 ? 'entry' : 'customizer'}
             title={contextTitle}
