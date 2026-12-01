@@ -430,8 +430,14 @@ async fn http_renders_trusted_theme_with_conditional_enqueues_and_untrusted_body
     );
     assert!(!page_html.contains("<svg onload=evil()>"), "{page_html}");
 
-    assert!(html.contains("/themes/trusted-html-e2e/assets/base.css"), "{html}");
-    assert!(html.contains("/themes/trusted-html-e2e/assets/init.mjs"), "{html}");
+    assert!(
+        html.contains("/themes/trusted-html-e2e/assets/base.css"),
+        "{html}"
+    );
+    assert!(
+        html.contains("/themes/trusted-html-e2e/assets/init.mjs"),
+        "{html}"
+    );
     let digest = themes["revisions"]
         .as_array()
         .unwrap()

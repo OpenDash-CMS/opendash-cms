@@ -360,7 +360,11 @@ async fn current_packages_validate_zip_cas_and_asset_integrity_without_history()
         "/themes/editorial-clean/assets/missing.css",
         "/themes/editorial-clean/assets/sub%2fstyle.css",
     ] {
-        let missing = anon.get(format!("{}{path}", srv.base_url)).send().await.unwrap();
+        let missing = anon
+            .get(format!("{}{path}", srv.base_url))
+            .send()
+            .await
+            .unwrap();
         assert_eq!(missing.status(), 404, "{path}");
         assert_eq!(missing.headers()["cache-control"], "no-store", "{path}");
     }
@@ -379,8 +383,16 @@ async fn current_packages_validate_zip_cas_and_asset_integrity_without_history()
     }
     let next_zip = build_zip(&[
         ("theme.json", m1, CompressionMethod::Deflated),
-        ("single.html", b"<article>{{ entry.title }}{{ od_content() }}</article>", CompressionMethod::Deflated),
-        ("assets/style.css", b"body { color: #222; }", CompressionMethod::Deflated),
+        (
+            "single.html",
+            b"<article>{{ entry.title }}{{ od_content() }}</article>",
+            CompressionMethod::Deflated,
+        ),
+        (
+            "assets/style.css",
+            b"body { color: #222; }",
+            CompressionMethod::Deflated,
+        ),
     ]);
     let update = client
         .put(&resource)
@@ -437,7 +449,9 @@ async fn current_packages_validate_zip_cas_and_asset_integrity_without_history()
             .is_file()
     );
     assert!(!srv.site_root.join("themes/revisions").exists());
-    let installed_asset = srv.site_root.join("themes/editorial-clean/assets/style.css");
+    let installed_asset = srv
+        .site_root
+        .join("themes/editorial-clean/assets/style.css");
     #[cfg(unix)]
     {
         let detached = srv.site_root.join("detached.css");
@@ -454,13 +468,12 @@ async fn current_packages_validate_zip_cas_and_asset_integrity_without_history()
         fs::remove_file(&installed_asset).unwrap();
         fs::rename(detached, &installed_asset).unwrap();
     }
-    fs::write(
-        installed_asset,
-        b"changed outside dev",
-    )
-    .unwrap();
+    fs::write(installed_asset, b"changed outside dev").unwrap();
     assert_eq!(anon.get(asset_url).send().await.unwrap().status(), 410);
-    assert_eq!(anon.get(updated_asset_url).send().await.unwrap().status(), 410);
+    assert_eq!(
+        anon.get(updated_asset_url).send().await.unwrap().status(),
+        410
+    );
     let changed_on_disk = anon
         .get(readable_url)
         .header("if-none-match", updated_etag)
