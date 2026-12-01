@@ -191,7 +191,7 @@ fn theme_zip(theme_id: &str, version: &str, with_declarations: bool) -> Vec<u8> 
         zip.write_all(b"<main>C4 theme</main>").unwrap();
         zip.finish().unwrap();
     }
-    cursor.into_inner()
+    current::current_theme_fixture_zip(cursor.into_inner())
 }
 
 fn wasm_output(output: &str) -> Vec<u8> {

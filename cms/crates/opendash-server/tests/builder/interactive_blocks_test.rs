@@ -307,17 +307,22 @@ async fn s02_interactive_blocks_assets_conditional_js_csp_and_popup_http_e2e() {
         StatusCode::OK,
         "no_js PUT failed: {no_js_body}"
     );
-    let prev_nojs: Value = app
+    let prev_nojs_response = app
         .send_json(
             Method::POST,
             &format!("/api/admin/entries/page/{no_js_id}/builder/preview"),
             None,
             Some(&no_js_doc),
         )
-        .await
-        .json()
-        .await
-        .unwrap();
+        .await;
+    let preview_status = prev_nojs_response.status();
+    let preview_body = prev_nojs_response.text().await.unwrap();
+    assert_eq!(
+        preview_status,
+        StatusCode::OK,
+        "entry preview failed: {preview_body}"
+    );
+    let prev_nojs: Value = serde_json::from_str(&preview_body).unwrap();
     let prev_nojs_html = prev_nojs["html"].as_str().unwrap();
     assert!(prev_nojs_html.contains("od-popup-preview-invalid"));
     assert!(!prev_nojs_html.contains("/assets/opendash-blocks.js"));

@@ -41,7 +41,7 @@ pub(crate) async fn render_canonical_taxonomy(
         Some(preview)
     } else {
         match themes_root {
-            Some(root) => theme_storage::load_active_theme(db, &root.0).await?,
+            Some(root) => theme_storage::load_render_theme(db, &root.0).await?,
             None => None,
         }
     };

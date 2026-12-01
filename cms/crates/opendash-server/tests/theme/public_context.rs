@@ -1,3 +1,4 @@
+use crate::current_packages as current;
 #[path = "../../src/public_context.rs"]
 mod public_context;
 
@@ -328,7 +329,7 @@ async fn public_http_routes_reject_ambiguous_paths_and_filter_private_content() 
         .await
         .unwrap();
     assert_eq!(settings.status(), reqwest::StatusCode::OK);
-    let settings: serde_json::Value = settings.json().await.unwrap();
+    let settings: serde_json::Value = settings.json().await.map(current::normalize).unwrap();
     let version = settings["version"].as_i64().unwrap();
     let input = serde_json::json!({
         "post_structure":settings["post_structure"],

@@ -57,8 +57,14 @@
       "key": "surface_style",
       "label": "Kiểu bề mặt",
       "options": [
-        { "value": "card", "label": "Thẻ nổi (Card)" },
-        { "value": "bordered", "label": "Có viền" }
+        {
+          "value": "card",
+          "label": "Thẻ nổi (Card)"
+        },
+        {
+          "value": "bordered",
+          "label": "Có viền"
+        }
       ],
       "default": "card"
     },
@@ -69,7 +75,12 @@
       "property": "padding",
       "unit": "px",
       "responsive": true,
-      "default": { "top": 24, "right": 24, "bottom": 24, "left": 24 }
+      "default": {
+        "top": 24,
+        "right": 24,
+        "bottom": 24,
+        "left": 24
+      }
     }
   ]
 }

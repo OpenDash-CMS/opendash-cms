@@ -417,7 +417,15 @@ pub fn sync_preview_locale_and_search(
     let Some(root) = theme_context.as_object_mut() else {
         return;
     };
-    root.insert("locale".to_owned(), locale_ctx.clone());
+    let mut locale_value = locale_ctx.clone();
+    if let Some(locale) = locale_value.as_object_mut() {
+        let tag = locale
+            .get("bcp47_tag")
+            .cloned()
+            .unwrap_or_else(|| serde_json::Value::String("vi".into()));
+        locale.insert("language_tag".to_owned(), tag);
+    }
+    root.insert("locale".to_owned(), locale_value);
     let Some(search_obj) = root
         .get_mut("search")
         .and_then(serde_json::Value::as_object_mut)

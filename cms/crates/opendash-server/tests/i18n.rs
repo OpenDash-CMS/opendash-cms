@@ -10,6 +10,8 @@ mod locale_routing_and_seo;
 mod multilingual_e2e;
 #[path = "i18n/multilingual_orphan_purge.rs"]
 mod multilingual_orphan_purge;
+#[path = "support/template_fixture.rs"]
+mod template_fixture;
 #[path = "i18n/theme_l10n.rs"]
 mod theme_l10n;
 #[path = "i18n/translation_copy_on_create.rs"]

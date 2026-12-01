@@ -60,7 +60,7 @@ pub(crate) async fn render_not_found_response_for_locale(
         Some(preview)
     } else {
         match themes_root {
-            Some(Extension(root)) => theme_storage::load_active_theme(db, &root.0).await?,
+            Some(Extension(root)) => theme_storage::load_render_theme(db, &root.0).await?,
             None => None,
         }
     };
@@ -275,7 +275,7 @@ pub(crate) async fn render_canonical_archive(
         Some(preview)
     } else {
         match themes_root {
-            Some(Extension(root)) => theme_storage::load_active_theme(&db, &root.0).await?,
+            Some(Extension(root)) => theme_storage::load_render_theme(&db, &root.0).await?,
             None => None,
         }
     };

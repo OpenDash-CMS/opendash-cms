@@ -68,6 +68,96 @@ fn integration_markers_in_script_or_comment_text_do_not_count_as_head_slot() {
 }
 
 #[test]
+fn stylesheet_deduplication_keeps_the_authenticated_preview_media_policy() {
+    let image = "<img src=\"/api/admin/media/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/file?v=2\" alt=\"Private preview\">";
+    let rendered = prepare_full_document_source(source())
+        .unwrap()
+        .replace("{{ locale.code }}", "en")
+        .replace("{{ od_content() }}", image);
+    let options = DocumentNormalizeOptions {
+        allow_trusted_theme_markup: true,
+        allow_admin_media_preview: true,
+    };
+    let html = finalize_full_document(
+        &rendered,
+        "<title>Preview</title>",
+        "",
+        "en",
+        "ltr",
+        &[],
+        options,
+    )
+    .unwrap();
+    assert!(html.contains(image));
+    assert!(
+        finalize_full_document(
+            &rendered,
+            "<title>Public</title>",
+            "",
+            "en",
+            "ltr",
+            &[],
+            DocumentNormalizeOptions {
+                allow_admin_media_preview: false,
+                ..options
+            }
+        )
+        .is_err()
+    );
+}
+
+#[test]
+fn native_fallback_retains_core_produced_json_ld_integration() {
+    let rendered = prepare_full_document_source(source())
+        .unwrap()
+        .replace("{{ locale.code }}", "en")
+        .replace("{{ od_content() }}", "<p>Body</p>");
+    let head =
+        "<title>Entry</title><script type=\"application/ld+json\">{\"@type\":\"Article\"}</script>";
+    let html = finalize_full_document(
+        &rendered,
+        head,
+        "",
+        "en",
+        "ltr",
+        &[],
+        DocumentNormalizeOptions::default(),
+    )
+    .unwrap();
+    assert!(html.contains(head));
+}
+
+#[test]
+fn stylesheet_deduplication_preserves_distinct_media_and_inert_authored_links() {
+    let print = "<link rel=\"stylesheet\" href=\"/same.css\" media=\"print\">";
+    let screen = "<link rel=\"stylesheet\" href=\"/same.css\" media=\"screen\">";
+    let alternate = "<link rel=\"alternate stylesheet\" href=\"/same.css\" title=\"Optional\">";
+    let source = source().replace(
+        "<head>",
+        &format!("<head>{print}{screen}{alternate}{print}"),
+    );
+    let rendered = prepare_full_document_source(&source)
+        .unwrap()
+        .replace("{{ locale.code }}", "en")
+        .replace("{{ od_content() }}", "<p>Body</p>");
+    let active = "<link rel=\"stylesheet\" href=\"/same.css\">";
+    let head = format!("<title>Entry</title>{active}");
+    let html = finalize_full_document(
+        &rendered,
+        &head,
+        "",
+        "en",
+        "ltr",
+        &[],
+        DocumentNormalizeOptions::default(),
+    )
+    .unwrap();
+    for link in [print, screen, alternate, active] {
+        assert_eq!(html.matches(link).count(), 1, "{html}");
+    }
+}
+
+#[test]
 fn theme_cannot_duplicate_core_seo_or_hide_conditional_integrations() {
     assert!(
         prepare_full_document_source(&source().replace("<head>", "<head><title>Duplicate</title>"))

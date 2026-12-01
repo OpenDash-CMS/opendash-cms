@@ -31,6 +31,17 @@ pub(in crate::storage) struct SurfaceScanAcc {
 }
 
 impl SurfaceScanAcc {
+    pub(in crate::storage) fn merge_theme_source_requirements(&mut self, source: &str) {
+        let related = source.contains("related_entries");
+        self.uses_related_entries |= related;
+        self.uses_recent_posts |= source.contains("recent_posts");
+        self.uses_taxonomies |= source.contains("taxonomies");
+        if related {
+            // Match the existing HTML composition query default in public and preview.
+            self.related_limit = self.related_limit.max(6);
+        }
+    }
+
     pub(in crate::storage) fn merge_loop_projection(
         &mut self,
         other: &opendash_core::builder::LoopProjection,
@@ -189,8 +200,25 @@ pub(in crate::storage) async fn inspect_theme_root_in_tx(
     {
         inspect_part_slot_in_tx(tx, &key, 1, &stack, active, url_policy, schemas, acc).await?;
     }
-    acc.uses_related_entries |= shell.contains("related_entries");
-    acc.uses_recent_posts |= shell.contains("recent_posts");
-    acc.uses_taxonomies |= shell.contains("taxonomies");
+    acc.merge_theme_source_requirements(&shell);
+    // Authored HTML can read arbitrary entry fields/projections through loop
+    // aliases outside the native region. Keep its conservative batch hydration,
+    // as for ordinary HTML parts, rather than relying only on native-node usage.
+    acc.loop_projection = opendash_core::builder::LoopProjection::all();
     Ok(())
+}
+
+#[cfg(test)]
+#[test]
+fn html_collections_keep_the_same_related_limit_across_render_surfaces() {
+    let mut scan = SurfaceScanAcc::default();
+    scan.merge_theme_source_requirements(
+        "{% for entry in related_entries %}{{ entry.title }}{% endfor %}",
+    );
+    assert!(scan.uses_related_entries);
+    assert_eq!(scan.related_limit, 6);
+    scan.related_limit = 8;
+    scan.merge_theme_source_requirements("related_entries recent_posts taxonomies");
+    assert_eq!(scan.related_limit, 8);
+    assert!(scan.uses_recent_posts && scan.uses_taxonomies);
 }

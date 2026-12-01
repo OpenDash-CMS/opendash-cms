@@ -179,11 +179,27 @@ impl AdminSession {
         if_match: Option<&str>,
         body: Option<&Value>,
     ) -> Response {
+        let body = if method == Method::PUT && path == "/api/admin/template-overrides" {
+            match body {
+                Some(value) if value.get("source_token").is_none() => Some(
+                    current::template_save_input(
+                        &self.http,
+                        &self.site.2,
+                        &self.cookie,
+                        value.clone(),
+                    )
+                    .await,
+                ),
+                value => value.cloned(),
+            }
+        } else {
+            body.cloned()
+        };
         let mut r = self.auth(method, path);
         if let Some(etag) = if_match {
             r = r.header(header::IF_MATCH, etag);
         }
-        if let Some(v) = body {
+        if let Some(v) = body.as_ref() {
             r = r.json(v);
         }
         r.send().await.unwrap()
@@ -487,8 +503,16 @@ async fn studio_unified_ast_http_e2e_containers_accordion_card_and_pre_v1_reject
             Some(&doc),
         )
         .await;
-    assert_eq!(prev.status(), StatusCode::OK);
-    let prev_html = prev.json::<Value>().await.map(current::normalize).unwrap()["html"]
+    let prev_status = prev.status();
+    let prev_body = prev.text().await.unwrap();
+    assert_eq!(
+        prev_status,
+        StatusCode::OK,
+        "entry preview failed: {prev_body}"
+    );
+    let prev_html = serde_json::from_str::<Value>(&prev_body)
+        .map(current::normalize)
+        .unwrap()["html"]
         .as_str()
         .unwrap()
         .to_owned();

@@ -32,8 +32,7 @@
       "key": "show_header_search",
       "label": "Hiện ô tìm kiếm ở đầu trang",
       "type": "boolean",
-      "default": false,
-      "public": true
+      "default": false
     },
     {
       "type": "select",

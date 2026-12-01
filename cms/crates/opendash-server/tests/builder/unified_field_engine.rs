@@ -134,6 +134,8 @@ async fn admin_put(
 ) -> Response {
     let body = if path == "/api/admin/themes/active" {
         json!({"theme_id":current::theme_id(&body["revision_id"])})
+    } else if path == "/api/admin/template-overrides" && body.get("source_token").is_none() {
+        current::template_save_input(http, &site.base, cookie, body.clone()).await
     } else {
         body.clone()
     };
@@ -349,7 +351,7 @@ fn build_s03_test_theme_zip() -> Vec<u8> {
 
         zip.finish().unwrap();
     }
-    buf
+    current::current_theme_fixture_zip(buf)
 }
 
 async fn install_and_activate_s03_theme(http: &Client, site: &Site, cookie: &str, csrf: &str) {

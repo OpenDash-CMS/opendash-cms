@@ -379,6 +379,11 @@ export const StudioWorkspace: React.FC<Props> = ({
       setOptionsRoute(route.studioOptionsRoute ?? { kind: 'index' });
       const nextTarget = route.studioTemplateKey ?? null;
       if (nextTarget !== selectedTargetKey) {
+        previewSeqRef.current += 1;
+        previewAbortRef.current?.abort();
+        setPreviewHtml('');
+        setPreviewEntry(null);
+        setPreviewTerm(null);
         setSelectedTargetKey(nextTarget);
         setTemplateDiagnostics([]);
       }
@@ -676,6 +681,7 @@ export const StudioWorkspace: React.FC<Props> = ({
     if (!active || !user || !csrfToken) return;
     if (!isMode2 && (!previewTargetCandidate || !effectivePreviewLocale || previewLocaleInvalid || ((localeReloadPending || localeBaselineMismatch) && !localeDraftConflict))) return;
     if (isMode2 && (!entryTypeKey || entryId === null || entryVersion === null || entryTrashedBlocked)) return;
+    if (!isMode2 && panel === 'templates' && selectedTarget && !templateDocument.snapshot) return;
 
     const seq = ++previewSeqRef.current;
     const delay = previewHtml ? 250 : 0;
@@ -724,8 +730,8 @@ export const StudioWorkspace: React.FC<Props> = ({
         {
           target: previewTargetCandidate,
           document: editingSelectedTemplate ? templateDoc : null,
-          preview_entry: previewEntry ?? undefined,
-          preview_term: previewTerm ?? undefined,
+          preview_entry: ['single', 'single_custom', 'singular', 'page', 'page_layout'].includes(previewTargetCandidate.kind) ? previewEntry ?? undefined : undefined,
+          preview_term: previewTargetCandidate.kind === 'taxonomy' ? previewTerm ?? undefined : undefined,
           preview_annotations: editingSelectedTemplate,
           preview_locale: effectivePreviewLocale || undefined,
           transient,
@@ -741,6 +747,7 @@ export const StudioWorkspace: React.FC<Props> = ({
         })
         .catch(cause => {
           if (controller.signal.aborted || seq !== previewSeqRef.current) return;
+          setStatus(cause instanceof Error ? cause.message : __("Cannot preview appearance customization."), true);
           if (cause instanceof api.ApiClientError && (cause.status === 412 || cause.status === 409)) {
             setConflict(true);
           } else if (cause instanceof api.ApiClientError && cause.status === 422 && cause.diagnostic) {
@@ -770,6 +777,7 @@ export const StudioWorkspace: React.FC<Props> = ({
     panel,
     previewTargetCandidate,
     templateEditingEnabled,
+    templateDocument.snapshot,
     templateDoc,
     generalDirty,
     generalDraft,
@@ -875,6 +883,7 @@ export const StudioWorkspace: React.FC<Props> = ({
       const res = await builderApi.resetTemplateOverride(snapshot.override_id!, templateSavedVersion, csrfToken, snapshot.source_token);
       const freshTargets = await getStudioTargets();
       setTargets(freshTargets.items);
+      setPreviewHtml('');
       templateDocument.reload();
       setClipboard(null);
       onSavedSettingsOrTheme?.();
@@ -1037,7 +1046,7 @@ export const StudioWorkspace: React.FC<Props> = ({
             onExit={handleExit}
             backLabel={contextBack}
             onBack={contextBack ? handleContextBack : undefined}
-            canReset={canResetStudio && builderActive}
+            canReset={canResetStudio}
             resetLabel={__("Restore theme defaults")}
             onReset={() => void handleResetTemplate()}
             conflict={conflict || localeDraftBlocked}
@@ -1295,13 +1304,15 @@ export const StudioWorkspace: React.FC<Props> = ({
         </aside>
         <StudioSidebarResize width={sidebar.width} onChange={sidebar.setWidth} />
 
-        <StudioPreviewPane onNavigateHref={href => void browseHref(href)}
+        <StudioPreviewPane
+          key={isMode2 ? `entry:${entryTypeKey}:${entryId}` : JSON.stringify([activeThemeId, panel === 'templates' ? selectedTargetKey : null, effectivePreviewLocale])}
+          onNavigateHref={href => void browseHref(href)}
           active={active}
           mobilePane={mobilePane}
           viewport={viewport}
           loading={loading}
           previewLoading={previewLoading}
-          previewHtml={previewHtml}
+          previewHtml={!isMode2 && panel === 'templates' && selectedTarget && !templateDocument.snapshot ? '' : previewHtml}
           isMode2={isMode2}
           panel={panel}
           selectedTarget={selectedTarget}

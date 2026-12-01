@@ -17,7 +17,7 @@ pub(in crate::storage) async fn wrap_entry_body_in_preview_shell_in_tx_with_budg
         .await?
         .ok_or_else(|| ApiError::not_found("Content entry not found."))?;
     entries::filter_entry_values_for_role(&mut record, schema, actor_role);
-    let active = theme::load_active_theme_in_conn(&mut **tx, themes_root).await?;
+    let active = theme::load_render_theme_in_conn(&mut **tx, themes_root).await?;
     let url_policy =
         active_theme_url_policy_in_conn(&mut **tx, active.as_ref(), None, Some(schema), None)
             .await?;
@@ -136,9 +136,7 @@ pub(in crate::storage) async fn wrap_entry_body_in_preview_shell_in_tx_with_budg
         },
     )
     .await?;
-    if let Some(obj) = theme_context.as_object_mut() {
-        obj.insert("locale".to_owned(), preview_locale_ctx.clone());
-    }
+    content_render::sync_preview_locale_and_search(&mut theme_context, &preview_locale_ctx);
     public_budget.set_locale_context(active.as_ref(), &record.locale, preview_locale_ctx);
     let route = Some((record.content_type_key.as_str(), record.slug.as_str()));
     let mut diagnostics = entry_rendered.diagnostics;
@@ -218,6 +216,7 @@ pub(in crate::storage) async fn wrap_entry_body_in_preview_shell_in_tx_with_budg
         Some(&mut preview_budget.richtext_nonces),
     )
     .await?;
+    owned_td.sync_html_collections(&mut theme_context)?;
     let td = owned_td.as_render_data(&site);
     populate_template_entry_schemas_in_conn(&mut **tx, &mut state, Some(&td)).await?;
 

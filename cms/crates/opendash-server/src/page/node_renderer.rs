@@ -490,19 +490,12 @@ pub(super) fn render_document(
 ) -> ApiResult<RenderedLayout> {
     let vis_css = builder_visibility_css(document, scope);
     let block_css = serialize_scoped_block_css(state, document, scope, is_preview)?;
-    let fragment = context.is_some();
     let root_open = if pattern_document {
         "<div class=\"od-pattern-content\" data-builder-version=\"1\">"
-    } else if fragment {
+    } else {
         "<div data-builder-version=\"1\">"
-    } else {
-        "<main data-builder-version=\"1\">"
     };
-    let root_close = if pattern_document || fragment {
-        "</div>"
-    } else {
-        "</main>"
-    };
+    let root_close = "</div>";
     let chrome_bytes = vis_css.len() + block_css.len() + root_open.len() + root_close.len();
     budget
         .charge_html_bytes(chrome_bytes)

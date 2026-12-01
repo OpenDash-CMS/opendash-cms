@@ -73,6 +73,7 @@
   },
   "parts": {
     "hero-banner": "template-part/hero-banner.html",
-    "site-heading": "template-part/site-heading.html"
+    "site-heading": "template-part/site-heading.html",
+    "word-count": "template-part/word-count.html"
   }
 }

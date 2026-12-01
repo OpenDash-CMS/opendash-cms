@@ -23436,3 +23436,6 @@ msgstr ""
 
 msgid "Replace this HTML part with a new Builder layout? Saving replaces its theme markup for this site."
 msgstr ""
+
+msgid "Entry templates require exactly one Entry Content block."
+msgstr ""

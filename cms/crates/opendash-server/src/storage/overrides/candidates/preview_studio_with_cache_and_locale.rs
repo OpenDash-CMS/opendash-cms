@@ -20,7 +20,7 @@ pub async fn preview_studio_with_cache_and_locale(
     let effective_locale =
         settings::resolve_requested_locale_in_conn(&mut *tx, preview_locale).await?;
     validate_typed_target_in_tx(&mut tx, target).await?;
-    let active = theme::load_active_theme_in_conn(&mut tx, themes_root).await?;
+    let active = theme::load_render_theme_in_conn(&mut tx, themes_root).await?;
     validate_transient_options_pages_refs_in_conn(
         &mut tx,
         active.as_ref().map(|a| a.manifest.theme_id.as_str()),
@@ -379,6 +379,7 @@ pub async fn preview_studio_with_cache_and_locale(
         Some(&mut preview_budget.richtext_nonces),
     )
     .await?;
+    owned_td.sync_html_collections(&mut theme_context)?;
     let td = owned_td.as_render_data(&site);
     populate_template_entry_schemas_in_conn(&mut tx, &mut state, Some(&td)).await?;
 

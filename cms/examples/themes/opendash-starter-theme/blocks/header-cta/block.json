@@ -32,7 +32,6 @@
       "key": "enable_color_mode",
       "label": "Enable color mode",
       "type": "boolean",
-      "public": true,
       "default": true
     },
     {
@@ -55,7 +54,6 @@
       "key": "intro_page",
       "label": "Introduction page",
       "type": "entry_ref",
-      "public": true,
       "target_types": [
         "page"
       ],
@@ -81,7 +79,6 @@
       "key": "editorial_avatar",
       "label": "Editorial avatar",
       "type": "media",
-      "public": true,
       "media_kind": "image"
     },
     {
@@ -104,8 +101,6 @@
       "key": "editorial_name",
       "label": "Editorial name",
       "type": "text",
-      "public": true,
-      "translatable": true,
       "default": "OpenDash Team"
     },
     {

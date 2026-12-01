@@ -68,9 +68,15 @@ pub(in crate::storage) async fn render_preview_document_in_tx(
         None
     };
     let saved = get_typed_override_on_connection(tx, &key).await?;
-    let document = draft
-        .or_else(|| saved.as_ref().map(|r| &r.document))
-        .or(default.as_ref());
+    // A saved generic layout cannot supply an absent family root. The core
+    // fallback remains read-only even when the selected scope retains rows.
+    let document = if target.kind != TemplateCandidateKind::Part && raw.is_none() {
+        None
+    } else {
+        draft
+            .or_else(|| saved.as_ref().map(|r| &r.document))
+            .or(default.as_ref())
+    };
     let mut rendered = if let Some(doc) = document {
         collect_effective_docs_and_hydrate_state_in_tx(
             tx,
@@ -131,7 +137,7 @@ pub(in crate::storage) async fn render_preview_document_in_tx(
         })
     } else {
         return Ok(RenderedLayout {
-            html: content_render::fallback_document(
+            html: content_render::fallback_document_for_preview(
                 "entry",
                 slot.unwrap_or(""),
                 Some("No compatible full theme root. This core fallback is read-only."),

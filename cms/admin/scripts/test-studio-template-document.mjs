@@ -7,7 +7,7 @@ const { outputFiles: [{ text }] } = await build({
   entryPoints: [fileURLToPath(new URL('../src/studio/studioTemplateDraft.ts', import.meta.url))], bundle: true, write: false,
   platform: 'node', format: 'esm', target: 'es2022',
 });
-const { templateDraftIdentity, templateDocumentDirty } = await import(`data:text/javascript;base64,${Buffer.from(text).toString('base64')}`);
+const { templateDraftIdentity, templateDocumentDirty, templateEntryContentValid } = await import(`data:text/javascript;base64,${Buffer.from(text).toString('base64')}`);
 const owner = { site: 'site-a', user: 7, role: 'admin', reset: 0 };
 test('A/B/A identities retain each exact theme and region namespace', () => {
   const a = templateDraftIdentity(owner, 'theme-a', 'single', 'main', 'en');
@@ -26,4 +26,21 @@ test('opening an unsaved theme default is clean; an explicit HTML replacement is
   assert.equal(templateDocumentDirty(document, structuredClone(document), false), false);
   assert.equal(templateDocumentDirty(document, document, true), true);
   assert.equal(templateDocumentDirty({ ...document, blocks: [{ id: 'changed' }] }, document, false), true);
+});
+
+test('Entry layouts keep exactly one body slot even when dynamic Entry blocks remain', () => {
+  const content = [{ id: 'title', block_id: 'core/entry-title' }];
+  const document = { schema_version: 1, blocks: [{ id: 'section', block_id: 'core/section', children: [
+    { id: 'row', block_id: 'core/row', children: [{ id: 'column', block_id: 'core/column', children: content }] },
+  ] }] };
+  assert.equal(templateEntryContentValid(document, 'required_or_entry_block'), false, 'title alone cannot replace the body');
+  assert.equal(templateEntryContentValid(document, 'optional_max_one'), true);
+  assert.equal(templateEntryContentValid(document, 'forbidden'), true);
+  content.push({ id: 'body', block_id: 'core/entry-content' });
+  assert.equal(templateEntryContentValid(document, 'required_or_entry_block'), true);
+  assert.equal(templateEntryContentValid(document, 'optional_max_one'), true);
+  assert.equal(templateEntryContentValid(document, 'forbidden'), false);
+  content.push({ id: 'duplicate-body', block_id: 'core/entry-content' });
+  assert.equal(templateEntryContentValid(document, 'required_or_entry_block'), false);
+  assert.equal(templateEntryContentValid(document, 'optional_max_one'), false);
 });

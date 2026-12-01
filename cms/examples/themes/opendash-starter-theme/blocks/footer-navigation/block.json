@@ -69,7 +69,6 @@
       "key": "social_links",
       "label": "Social links",
       "type": "repeater",
-      "public": true,
       "max_items": 6,
       "fields": [
         {
@@ -111,8 +110,6 @@
       "key": "footer_text",
       "label": "Footer text",
       "type": "text",
-      "public": true,
-      "translatable": true,
       "default": "OpenDash. Tối giản & tĩnh lặng."
     },
     {

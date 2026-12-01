@@ -65,6 +65,18 @@ pub(in crate::storage) struct OwnedPreviewTemplateData {
 }
 
 impl OwnedPreviewTemplateData {
+    /// HTML parts and native blocks consume the same authorized query snapshot.
+    /// The initial entry context is built before surface-driven collections load.
+    pub fn sync_html_collections(&self, context: &mut serde_json::Value) -> ApiResult<()> {
+        if let Some(context) = context.as_object_mut() {
+            context.insert(
+                "related_entries".to_owned(),
+                serde_json::to_value(&self.related_entries)?,
+            );
+        }
+        Ok(())
+    }
+
     pub fn as_render_data<'a>(&'a self, site: &'a SiteContext<'a>) -> TemplateRenderData<'a> {
         TemplateRenderData {
             site,
@@ -269,7 +281,7 @@ pub(in crate::storage) async fn build_preview_template_data_in_tx(
         };
         if input.surface.uses_related_entries {
             let limit = input.surface.related_limit.max(4);
-            let mut rel = public_content::query_related_entries_in_tx(
+            let rel = public_content::query_related_entries_in_tx(
                 tx,
                 record.id,
                 &record.content_type_key,
@@ -278,9 +290,6 @@ pub(in crate::storage) async fn build_preview_template_data_in_tx(
                 &input.surface.loop_projection,
             )
             .await?;
-            if rel.is_empty() {
-                rel = build_preview_related_stubs(limit, input.locale);
-            }
             related_entries = rel;
         }
         if input.surface.uses_adjacent_global {

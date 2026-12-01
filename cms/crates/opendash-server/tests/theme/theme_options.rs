@@ -78,7 +78,7 @@ fn build_zip(entries: &[(&str, &[u8], CompressionMethod)]) -> Vec<u8> {
         }
         zw.finish().unwrap();
     }
-    buf
+    current::current_theme_home_fixture_zip(buf)
 }
 
 fn tiny_png() -> Vec<u8> {
@@ -113,7 +113,7 @@ async fn login(
         .map(|s| s.split(';').next().unwrap_or(s).to_string())
         .collect::<Vec<_>>()
         .join("; ");
-    let json: Value = resp.json().await.unwrap();
+    let json: Value = resp.json().await.map(current::normalize).unwrap();
     let csrf = json["csrf_token"].as_str().unwrap().to_string();
     (cookie, csrf)
 }
@@ -225,7 +225,7 @@ async fn m5_s04_t01_theme_options_rbac_cas_acl_compat_and_ssr() {
         .await
         .unwrap();
     assert_eq!(upload_resp.status(), 201);
-    let media_json: Value = upload_resp.json().await.unwrap();
+    let media_json: Value = upload_resp.json().await.map(current::normalize).unwrap();
     let media_id = media_json["id"].as_str().unwrap().to_string();
 
     assert_eq!(
@@ -538,7 +538,7 @@ async fn m5_s04_t01_theme_options_rbac_cas_acl_compat_and_ssr() {
         .await
         .unwrap();
     assert_eq!(act_bad.status(), 200);
-    let act_bad_json: Value = act_bad.json().await.unwrap();
+    let act_bad_json: Value = act_bad.json().await.map(current::normalize).unwrap();
     let warnings = act_bad_json["option_warnings"].as_array().unwrap();
     assert!(
         warnings.iter().any(|w| w["key"] == "banner_text"),

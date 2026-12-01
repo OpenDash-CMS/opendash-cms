@@ -65,8 +65,31 @@ pub(crate) fn fallback_document(
     rendered_body: &str,
     diagnostic: Option<&str>,
 ) -> ApiResult<String> {
-    let parts = crate::document::normalize_public_document_with_options(rendered_body, true)
-        .map_err(|error| ApiError::internal(error.message))?;
+    fallback_document_with_media_policy(route_kind, rendered_body, diagnostic, false)
+}
+
+pub(crate) fn fallback_document_for_preview(
+    route_kind: &str,
+    rendered_body: &str,
+    diagnostic: Option<&str>,
+) -> ApiResult<String> {
+    fallback_document_with_media_policy(route_kind, rendered_body, diagnostic, true)
+}
+
+fn fallback_document_with_media_policy(
+    route_kind: &str,
+    rendered_body: &str,
+    diagnostic: Option<&str>,
+    is_preview: bool,
+) -> ApiResult<String> {
+    let parts = crate::document::normalize_document_with_policy(
+        rendered_body,
+        crate::document::DocumentNormalizeOptions {
+            allow_trusted_theme_markup: true,
+            allow_admin_media_preview: is_preview,
+        },
+    )
+    .map_err(|error| ApiError::internal(error.message))?;
     let family = match route_kind {
         "single" | "singular" | "single_custom" | "page" | "page_layout" | "entry" => "entry",
         "search" => "search",
@@ -105,4 +128,13 @@ fn escape(value: &str) -> String {
         .replace('<', "&lt;")
         .replace('>', "&gt;")
         .replace('"', "&quot;")
+}
+
+#[cfg(test)]
+#[test]
+fn native_preview_allows_private_media_without_relaxing_public_fallbacks() {
+    let body = "<p><img src=\"/api/admin/media/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/file?v=2\" alt=\"Private\"></p>";
+    assert!(fallback_document("single", body, None).is_err());
+    let preview = fallback_document_for_preview("single", body, None).unwrap();
+    assert!(preview.contains(body));
 }

@@ -41,7 +41,7 @@ fn build_zip(entries: &[(&str, &[u8])]) -> Vec<u8> {
         }
         zip.finish().unwrap();
     }
-    buf.into_inner()
+    current::current_theme_fixture_zip(buf.into_inner())
 }
 
 async fn spawn_server_at(site_root: PathBuf, setup_admin: bool) -> TestServer {
@@ -105,7 +105,7 @@ async fn login(
         .map(|s| s.split(';').next().unwrap().to_string())
         .collect::<Vec<_>>()
         .join("; ");
-    let body: Value = resp.json().await.unwrap();
+    let body: Value = resp.json().await.map(current::normalize).unwrap();
     let csrf = body["csrf_token"].as_str().unwrap().to_string();
     (cookie, csrf)
 }
@@ -305,29 +305,37 @@ async fn theme_switch_missing_provider_editor_crud_restart_and_a2_preservation()
             .header("Cookie", &admin_cookie)
             .header("Origin", &srv.base_url)
             .header("X-CSRF-Token", &admin_csrf)
-            .json(&json!({
-                "target": { "kind": "part", "part_key": "header" },
-                "document": {
-                  "schema_version": 1,
-                  "blocks": [{
-                    "id": "sec-hdr-1",
-                    "block_id": "core/section",
-                    "children": [{
-                        "id": "row-hdr-1",
-                        "block_id": "core/row",
-                        "children": [{
-                            "id": "col-hdr-1",
-                            "block_id": "core/column",
+            .json(
+                &current::template_save_input(
+                    &client,
+                    &srv.base_url,
+                    &admin_cookie,
+                    json!({
+                        "target": { "kind": "part", "part_key": "header" },
+                        "document": {
+                          "schema_version": 1,
+                          "blocks": [{
+                            "id": "sec-hdr-1",
+                            "block_id": "core/section",
                             "children": [{
-                                "id": "hdr-1",
-                                "block_id": "core/heading",
-                                "props": { "level": "h2", "text": "Preserved Site Header" }
+                                "id": "row-hdr-1",
+                                "block_id": "core/row",
+                                "children": [{
+                                    "id": "col-hdr-1",
+                                    "block_id": "core/column",
+                                    "children": [{
+                                        "id": "hdr-1",
+                                        "block_id": "core/heading",
+                                        "props": { "level": "h2", "text": "Preserved Site Header" }
+                                    }]
+                                }]
                             }]
-                        }]
-                    }]
-                  }]
-                }
-            }))
+                          }]
+                        }
+                    })
+                )
+                .await
+            )
             .send()
             .await
             .unwrap()
@@ -445,6 +453,7 @@ async fn theme_switch_missing_provider_editor_crud_restart_and_a2_preservation()
         .unwrap()
         .json()
         .await
+        .map(current::normalize)
         .unwrap();
     let portfolio_ct = cts
         .as_array()
@@ -491,6 +500,7 @@ async fn theme_switch_missing_provider_editor_crud_restart_and_a2_preservation()
         .unwrap()
         .json()
         .await
+        .map(current::normalize)
         .unwrap();
     let cur_ver = cur_entry1["version"].as_i64().unwrap();
     let editor_upd = client
@@ -511,7 +521,7 @@ async fn theme_switch_missing_provider_editor_crud_restart_and_a2_preservation()
         .await
         .unwrap();
     assert_eq!(editor_upd.status(), 200);
-    let saved_entry1: Value = editor_upd.json().await.unwrap();
+    let saved_entry1: Value = editor_upd.json().await.map(current::normalize).unwrap();
     let saved_ver = saved_entry1["version"].as_i64().unwrap();
 
     // While the provider is inactive, an explicit membership change must be
@@ -546,6 +556,7 @@ async fn theme_switch_missing_provider_editor_crud_restart_and_a2_preservation()
         .unwrap()
         .json()
         .await
+        .map(current::normalize)
         .unwrap();
     assert_eq!(after_rejection["version"], saved_ver);
     assert_eq!(after_rejection["title"], "Case Study One Updated");
@@ -682,6 +693,7 @@ async fn theme_switch_missing_provider_editor_crud_restart_and_a2_preservation()
         .unwrap()
         .json()
         .await
+        .map(current::normalize)
         .unwrap();
     let portfolio_matches: Vec<_> = cts2
         .as_array()
@@ -727,6 +739,7 @@ async fn theme_switch_missing_provider_editor_crud_restart_and_a2_preservation()
         .unwrap()
         .json()
         .await
+        .map(current::normalize)
         .unwrap();
     let items = entries_list.as_array().unwrap();
     assert_eq!(items.len(), 2);
@@ -755,6 +768,7 @@ async fn theme_switch_missing_provider_editor_crud_restart_and_a2_preservation()
         .unwrap()
         .json()
         .await
+        .map(current::normalize)
         .unwrap();
     let entry2_version = entry2_before["version"].as_i64().unwrap();
     let membership_update = client
@@ -787,6 +801,7 @@ async fn theme_switch_missing_provider_editor_crud_restart_and_a2_preservation()
         .unwrap()
         .json()
         .await
+        .map(current::normalize)
         .unwrap();
     assert_eq!(entry2_after["id"], entry2_id);
     assert_eq!(entry2_after["term_ids"], json!([cat_id]));
@@ -800,6 +815,7 @@ async fn theme_switch_missing_provider_editor_crud_restart_and_a2_preservation()
         .unwrap()
         .json()
         .await
+        .map(current::normalize)
         .unwrap();
     assert_eq!(opts["values"]["accent_color"], "#ff0000");
 
@@ -811,6 +827,7 @@ async fn theme_switch_missing_provider_editor_crud_restart_and_a2_preservation()
         .unwrap()
         .json()
         .await
+        .map(current::normalize)
         .unwrap();
     let saved_header = ovr["items"]
         .as_array()

@@ -217,6 +217,7 @@ pub async fn content_entry_preview(
         &db, &record, &effective, role, None,
     )
     .await?;
+    let raw = content_render::fallback_document_for_preview("entry", &raw, None)?;
     let (_, bcp47_tag, dir) =
         crate::storage::settings::get_locale_bcp47_and_dir(&db, Some(&entry_locale)).await?;
     let seo_view = crate::seo::SeoView::for_noindex_page_with_dir(&bcp47_tag, &dir, &entry_title);

@@ -277,7 +277,13 @@ pub(super) fn render_native_runtime(
             already_charged,
         }));
     }
-    if let Some(html) = render_archive_block(node, td, is_preview, budget) {
+    if let Some(html) = render_archive_block(
+        node,
+        context.and_then(|context| context.fmt_cfg),
+        td,
+        is_preview,
+        budget,
+    ) {
         return Ok(Some(RuntimeBlockOutput {
             html,
             already_charged: 0,

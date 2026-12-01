@@ -17,9 +17,18 @@
       "key": "icon_style",
       "label": "Kiểu khung biểu tượng",
       "options": [
-        { "value": "soft", "label": "Nền nhẹ" },
-        { "value": "solid", "label": "Nền đậm" },
-        { "value": "outline", "label": "Viền mảnh" }
+        {
+          "value": "soft",
+          "label": "Nền nhẹ"
+        },
+        {
+          "value": "solid",
+          "label": "Nền đậm"
+        },
+        {
+          "value": "outline",
+          "label": "Viền mảnh"
+        }
       ],
       "default": "soft"
     },
@@ -49,9 +58,18 @@
       "key": "surface_style",
       "label": "Kiểu bề mặt",
       "options": [
-        { "value": "card", "label": "Thẻ nổi (Card)" },
-        { "value": "bordered", "label": "Có viền" },
-        { "value": "flat", "label": "Phẳng" }
+        {
+          "value": "card",
+          "label": "Thẻ nổi (Card)"
+        },
+        {
+          "value": "bordered",
+          "label": "Có viền"
+        },
+        {
+          "value": "flat",
+          "label": "Phẳng"
+        }
       ],
       "default": "card"
     },
@@ -60,8 +78,14 @@
       "key": "align",
       "label": "Căn lề",
       "options": [
-        { "value": "left", "label": "Trái" },
-        { "value": "center", "label": "Giữa" }
+        {
+          "value": "left",
+          "label": "Trái"
+        },
+        {
+          "value": "center",
+          "label": "Giữa"
+        }
       ],
       "default": "left"
     },
@@ -72,7 +96,12 @@
       "property": "padding",
       "unit": "px",
       "responsive": true,
-      "default": { "top": 24, "right": 24, "bottom": 24, "left": 24 }
+      "default": {
+        "top": 24,
+        "right": 24,
+        "bottom": 24,
+        "left": 24
+      }
     }
   ]
 }

@@ -35,7 +35,7 @@ pub async fn builder_icons(
         .map(|(name, _)| *name)
         .collect();
     let theme_icons: Vec<opendash_core::icons::CustomThemeIcon> = match themes_root {
-        Some(Extension(root)) => crate::storage::theme::load_active_theme(&db, &root.0)
+        Some(Extension(root)) => crate::storage::theme::load_render_theme(&db, &root.0)
             .await?
             .map(|t| t.custom_icons.into_values().collect())
             .unwrap_or_default(),

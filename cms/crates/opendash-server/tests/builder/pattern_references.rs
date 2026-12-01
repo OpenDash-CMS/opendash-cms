@@ -1,5 +1,6 @@
 //! EGM S02: private Pattern CPT, transactional one-hop references and public
 //! ACL follow the referencing Page's publication, never the Pattern itself.
+use crate::current_packages as current;
 use std::{
     fs,
     net::TcpListener,
@@ -344,10 +345,18 @@ async fn pattern_references_are_synced_private_one_hop_and_cas_guarded() {
         .header(header::COOKIE, &cookie)
         .header(header::ORIGIN, &site.base)
         .header("X-CSRF-Token", &csrf)
-        .json(&json!({
-            "target": {"kind": "part", "part_key": "header"},
-            "document": ref_doc
-        }))
+        .json(
+            &current::template_save_input(
+                &http,
+                &site.base,
+                &cookie,
+                json!({
+                    "target": {"kind": "part", "part_key": "header"},
+                    "document": ref_doc
+                }),
+            )
+            .await,
+        )
         .send()
         .await
         .unwrap();

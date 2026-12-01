@@ -5,6 +5,7 @@ pub struct FieldView {
     pub key: String,
     pub label: String,
     pub field_type: &'static str,
+    pub is_entry_content: bool,
     pub text: String,
     pub media: Option<Value>,
     pub gallery: Vec<Value>,

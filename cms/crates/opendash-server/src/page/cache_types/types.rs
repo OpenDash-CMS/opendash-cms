@@ -68,19 +68,33 @@ pub struct BuilderTemplateContext<'a> {
 }
 
 impl BuilderTemplateContext<'_> {
-    pub(crate) fn part_block_context(&self) -> Option<crate::template_sec::PartBlockContext<'_>> {
+    pub(crate) fn part_block_context(&self) -> Option<crate::template_sec::PartBlockContext> {
         let data = self.template_data?;
+        let links: Vec<_> = data
+            .locale
+            .alternates
+            .iter()
+            .map(|link| {
+                serde_json::json!({
+                    "label": link.label, "code": link.bcp47_tag, "url": link.url,
+                    "current": link.is_current,
+                })
+            })
+            .collect();
         Some(crate::template_sec::PartBlockContext {
-            site: data.site,
-            locale: data.locale,
-            search_query: self
-                .search
-                .as_ref()
-                .map_or("", |search| search.view.query.as_str()),
-            search_active: self
-                .search
-                .as_ref()
-                .is_some_and(|search| search.view.has_query),
+            site: serde_json::json!({
+                "title": data.site.title, "tagline": data.site.tagline,
+                "current_year": data.site.current_year,
+            }),
+            locale: serde_json::json!({
+                "language_tag": data.locale.bcp47_tag, "direction": data.locale.direction,
+                "home_url": data.locale.home_url, "search_url": data.locale.search_url,
+                "links": links, "multilingual": data.locale.alternates.len() > 1,
+            }),
+            search: serde_json::json!({
+                "query": self.search.as_ref().map_or("", |search| search.view.query.as_str()),
+                "active": self.search.as_ref().is_some_and(|search| search.view.has_query),
+            }),
         })
     }
 }

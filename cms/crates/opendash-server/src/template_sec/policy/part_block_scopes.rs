@@ -58,6 +58,13 @@ pub(crate) fn extend_part_block_scopes(
                     ("url".to_owned(), FieldTemplateNode::Url),
                     ("cover".to_owned(), FieldTemplateNode::Media),
                     (
+                        "fields".to_owned(),
+                        FieldTemplateNode::Group(BTreeMap::from([(
+                            "summary".to_owned(),
+                            FieldTemplateNode::Scalar,
+                        )])),
+                    ),
+                    (
                         "primary_category".to_owned(),
                         FieldTemplateNode::Group(BTreeMap::from([
                             ("url".to_owned(), FieldTemplateNode::Url),

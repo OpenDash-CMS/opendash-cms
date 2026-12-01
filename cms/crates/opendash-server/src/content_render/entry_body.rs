@@ -4,6 +4,11 @@ use super::*;
 
 pub const MAX_ENTRY_BODY_RICHTEXT_BYTES: usize = 200 * 1024;
 
+/// Identify the same core-managed field consumed by Entry Content.
+pub fn is_entry_content_field(key: &str, kind: opendash_core::field_schema::FieldType) -> bool {
+    key == "body" && kind == opendash_core::field_schema::FieldType::Richtext
+}
+
 pub fn sanitize_entry_body_richtext(raw: &str) -> Result<String, &'static str> {
     opendash_core::richtext::sanitize_richtext_with_limits(
         raw,
@@ -19,11 +24,9 @@ pub fn render_entry_body_fragment(
     effective_schema: &EffectiveContentSchema,
     is_preview: bool,
 ) -> Option<String> {
-    use opendash_core::field_schema::FieldType;
-
     let body_fe = effective_schema.effective_fields.get("body")?;
     if body_fe.effective_status != EffectiveFieldStatus::Active
-        || body_fe.definition.field_type != FieldType::Richtext
+        || !is_entry_content_field(&body_fe.definition.key, body_fe.definition.field_type)
     {
         return None;
     }

@@ -249,11 +249,16 @@ pub fn finalize_full_document(
                     if dir == "rtl" { "rtl" } else { "ltr" }.into(),
                 ));
             } else if !classes.is_empty() {
-                let mut values: Vec<String> = attrs
+                let mut values = Vec::<String>::new();
+                for value in attrs
                     .iter()
                     .filter(|(k, _)| k == "class")
-                    .flat_map(|(_, v)| v.split_whitespace().map(str::to_owned))
-                    .collect();
+                    .flat_map(|(_, v)| v.split_whitespace())
+                {
+                    if !values.iter().any(|v| v == value) {
+                        values.push(value.to_owned());
+                    }
+                }
                 for class in classes.iter().flat_map(|s| s.split_whitespace()) {
                     if !values.iter().any(|v| v == class) {
                         values.push(class.into());
@@ -281,9 +286,71 @@ pub fn finalize_full_document(
     if output.len() > MAX_PUBLIC_DOCUMENT_BYTES {
         return Err("Full document exceeds size limit.");
     }
+    deduplicate_stylesheets(&mut output, options)?;
     Ok(output)
 }
 
 #[cfg(test)]
 #[path = "full_document_tests.rs"]
 mod tests;
+
+/// Keep the first equivalent stylesheet, preserving media/alternate/disabled semantics.
+fn deduplicate_stylesheets(
+    output: &mut String,
+    options: DocumentNormalizeOptions,
+) -> Result<(), &'static str> {
+    // Core integrations may include approved scripts/JSON-LD even for a native
+    // fallback whose content itself was checked under the untrusted policy.
+    let integrated_policy = DocumentNormalizeOptions {
+        allow_trusted_theme_markup: true,
+        ..options
+    };
+    let tokens = normalize::tokenize_with_policy(output, integrated_policy)
+        .map_err(|_| "Invalid integrated document.")?;
+    let mut seen = std::collections::BTreeSet::new();
+    let mut removals = Vec::new();
+    for (token, name) in tokens {
+        if name != "link" {
+            continue;
+        }
+        if let TokenKind::OpenTag { raw, attrs_raw, .. } = token {
+            let attrs = normalize::parse_attributes(attrs_raw, true)
+                .map_err(|_| "Invalid stylesheet attributes.")?;
+            let stylesheet = attrs.iter().any(|(key, value)| {
+                key == "rel"
+                    && value
+                        .split_whitespace()
+                        .any(|v| v.eq_ignore_ascii_case("stylesheet"))
+            });
+            if stylesheet && let Some((_, href)) = attrs.iter().find(|(key, _)| key == "href") {
+                let href = opendash_core::richtext::decode_html5_entities(href);
+                let mut attributes: Vec<_> = attrs
+                    .iter()
+                    .filter(|(key, _)| key != "href")
+                    .map(|(key, value)| {
+                        let value = if key == "rel" {
+                            let mut tokens: Vec<_> = value
+                                .split_whitespace()
+                                .map(str::to_ascii_lowercase)
+                                .collect();
+                            tokens.sort();
+                            tokens.join(" ")
+                        } else {
+                            opendash_core::richtext::decode_html5_entities(value)
+                        };
+                        (key.clone(), value)
+                    })
+                    .collect();
+                attributes.sort();
+                if !seen.insert((href, attributes)) {
+                    let start = raw.as_ptr() as usize - output.as_ptr() as usize;
+                    removals.push(start..start + raw.len());
+                }
+            }
+        }
+    }
+    for range in removals.into_iter().rev() {
+        output.replace_range(range, "");
+    }
+    Ok(())
+}

@@ -76,9 +76,7 @@
       "key": "header_badge",
       "label": "Nhãn đầu trang",
       "type": "text",
-      "default": "OPENDASH STARTER",
-      "public": true,
-      "translatable": true
+      "default": "OPENDASH STARTER"
     },
     {
       "type": "select",
@@ -100,8 +98,7 @@
       "key": "show_tagline",
       "label": "Hiện tagline",
       "type": "boolean",
-      "default": true,
-      "public": true
+      "default": true
     },
     {
       "type": "color",

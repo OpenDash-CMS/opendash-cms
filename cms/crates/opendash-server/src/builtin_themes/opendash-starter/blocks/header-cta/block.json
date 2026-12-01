@@ -32,9 +32,7 @@
       "key": "header_cta_label",
       "label": "Nhãn nút đầu trang",
       "type": "text",
-      "default": "Khám phá ngay",
-      "public": true,
-      "translatable": true
+      "default": "Khám phá ngay"
     },
     {
       "type": "select",
@@ -56,9 +54,7 @@
       "key": "header_cta_url",
       "label": "Đường dẫn nút đầu trang",
       "type": "url",
-      "default": "/gioi-thieu",
-      "public": true,
-      "translatable": true
+      "default": "/gioi-thieu"
     },
     {
       "type": "color",

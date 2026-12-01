@@ -76,7 +76,7 @@ fn build_theme_zip(theme_json: &str) -> Vec<u8> {
         zip.write_all(b"<main>Theme</main>").unwrap();
         zip.finish().unwrap();
     }
-    buf.into_inner()
+    current::current_theme_fixture_zip(buf.into_inner())
 }
 
 fn minimal_plugin_wasm() -> Vec<u8> {

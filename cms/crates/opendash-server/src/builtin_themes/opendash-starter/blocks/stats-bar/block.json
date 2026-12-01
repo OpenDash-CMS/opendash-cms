@@ -15,9 +15,27 @@
       "button_label": "Thêm chỉ số",
       "item_label_field": "label",
       "default": [
-        { "value": "100+", "label": "Dự án triển khai", "prefix": "", "suffix": "", "icon": "" },
-        { "value": "99%", "label": "Khách hàng hài lòng", "prefix": "", "suffix": "", "icon": "" },
-        { "value": "24/7", "label": "Hỗ trợ kỹ thuật", "prefix": "", "suffix": "", "icon": "" }
+        {
+          "value": "100+",
+          "label": "Dự án triển khai",
+          "prefix": "",
+          "suffix": "",
+          "icon": ""
+        },
+        {
+          "value": "99%",
+          "label": "Khách hàng hài lòng",
+          "prefix": "",
+          "suffix": "",
+          "icon": ""
+        },
+        {
+          "value": "24/7",
+          "label": "Hỗ trợ kỹ thuật",
+          "prefix": "",
+          "suffix": "",
+          "icon": ""
+        }
       ],
       "fields": [
         {
@@ -65,9 +83,18 @@
       "responsive": true,
       "css_var": "--od-cols",
       "options": [
-        { "value": "2", "label": "2 cột" },
-        { "value": "3", "label": "3 cột" },
-        { "value": "4", "label": "4 cột" }
+        {
+          "value": "2",
+          "label": "2 cột"
+        },
+        {
+          "value": "3",
+          "label": "3 cột"
+        },
+        {
+          "value": "4",
+          "label": "4 cột"
+        }
       ],
       "default": "3"
     },
@@ -76,9 +103,18 @@
       "key": "surface_style",
       "label": "Kiểu bề mặt",
       "options": [
-        { "value": "card", "label": "Thẻ nổi (Card)" },
-        { "value": "bordered", "label": "Có viền" },
-        { "value": "minimal", "label": "Tối giản" }
+        {
+          "value": "card",
+          "label": "Thẻ nổi (Card)"
+        },
+        {
+          "value": "bordered",
+          "label": "Có viền"
+        },
+        {
+          "value": "minimal",
+          "label": "Tối giản"
+        }
       ],
       "default": "card"
     },
@@ -87,8 +123,14 @@
       "key": "align",
       "label": "Căn lề",
       "options": [
-        { "value": "center", "label": "Giữa" },
-        { "value": "left", "label": "Trái" }
+        {
+          "value": "center",
+          "label": "Giữa"
+        },
+        {
+          "value": "left",
+          "label": "Trái"
+        }
       ],
       "default": "center"
     },
@@ -99,7 +141,12 @@
       "property": "padding",
       "unit": "px",
       "responsive": true,
-      "default": { "top": 24, "right": 24, "bottom": 24, "left": 24 }
+      "default": {
+        "top": 24,
+        "right": 24,
+        "bottom": 24,
+        "left": 24
+      }
     }
   ]
 }

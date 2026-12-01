@@ -51,7 +51,7 @@ pub(super) async fn render_extension_html_document(
     }
 
     let active = match themes_root {
-        Some(root) => theme_storage::load_active_theme(db, root)
+        Some(root) => theme_storage::load_render_theme(db, root)
             .await
             .map_err(|_| {
                 json_error_response(

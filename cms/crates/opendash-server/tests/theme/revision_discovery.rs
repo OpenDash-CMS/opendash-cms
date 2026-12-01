@@ -68,7 +68,7 @@ fn zip(entries: &[(&str, &[u8])]) -> Vec<u8> {
         }
         writer.finish().unwrap();
     }
-    out
+    current::current_theme_fixture_zip(out)
 }
 
 async fn login(client: &Client, base: &str, name: &str, pass: &str) -> (String, String) {
@@ -89,7 +89,7 @@ async fn login(client: &Client, base: &str, name: &str, pass: &str) -> (String, 
         .next()
         .unwrap()
         .to_string();
-    let csrf = res.json::<Value>().await.unwrap()["csrf_token"]
+    let csrf = res.json::<Value>().await.map(current::normalize).unwrap()["csrf_token"]
         .as_str()
         .unwrap()
         .to_string();

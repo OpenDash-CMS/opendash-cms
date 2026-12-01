@@ -19,7 +19,8 @@
     "not-found-0": "template-part/not-found-0.html",
     "not-found-1": "template-part/not-found-1.html",
     "not-found-2": "template-part/not-found-2.html",
-    "not-found-3": "template-part/not-found-3.html"
+    "not-found-3": "template-part/not-found-3.html",
+    "taxonomy-eyebrow": "template-part/taxonomy-eyebrow.html"
   },
   "templates": [
     {
@@ -64,17 +65,17 @@
   "page_layouts": [
     {
       "key": "default",
-      "label": "Mặc định (Khung chuẩn)",
+      "label": "M\u1eb7c \u0111\u1ecbnh (Khung chu\u1ea9n)",
       "file": "page-layouts/default.html"
     },
     {
       "key": "full_width",
-      "label": "Tràn viền (Full Width Builder)",
+      "label": "Tr\u00e0n vi\u1ec1n (Full Width Builder)",
       "file": "page-layouts/full-width.html"
     },
     {
       "key": "canvas",
-      "label": "Landing Page (Ẩn Header & Footer)",
+      "label": "Landing Page (\u1ea8n Header & Footer)",
       "file": "page-layouts/canvas.html",
       "chrome": "none"
     }
@@ -82,44 +83,44 @@
   "patterns": [
     {
       "key": "hero_launchpad",
-      "title": "Hero SaaS & Thanh chỉ số",
+      "title": "Hero SaaS & Thanh ch\u1ec9 s\u1ed1",
       "category": "hero",
-      "description": "Khối mở đầu nổi bật kèm CTA và ba chỉ số.",
+      "description": "Kh\u1ed1i m\u1edf \u0111\u1ea7u n\u1ed5i b\u1eadt k\u00e8m CTA v\u00e0 ba ch\u1ec9 s\u1ed1.",
       "file": "patterns/hero-launchpad.json"
     },
     {
       "key": "features_bento_grid",
-      "title": "Lưới 3 tính năng cốt lõi",
+      "title": "L\u01b0\u1edbi 3 t\u00ednh n\u0103ng c\u1ed1t l\u00f5i",
       "category": "features",
-      "description": "Bố cục ba cột giới thiệu điểm mạnh.",
+      "description": "B\u1ed1 c\u1ee5c ba c\u1ed9t gi\u1edbi thi\u1ec7u \u0111i\u1ec3m m\u1ea1nh.",
       "file": "patterns/features-bento-grid.json"
     },
     {
       "key": "about_story_split",
-      "title": "Câu chuyện thương hiệu 2 cột",
+      "title": "C\u00e2u chuy\u1ec7n th\u01b0\u01a1ng hi\u1ec7u 2 c\u1ed9t",
       "category": "content",
-      "description": "Giới thiệu và trích dẫn khách hàng.",
+      "description": "Gi\u1edbi thi\u1ec7u v\u00e0 tr\u00edch d\u1eabn kh\u00e1ch h\u00e0ng.",
       "file": "patterns/about-story-split.json"
     },
     {
       "key": "pricing_tiers",
-      "title": "Bảng giá 3 gói dịch vụ",
+      "title": "B\u1ea3ng gi\u00e1 3 g\u00f3i d\u1ecbch v\u1ee5",
       "category": "pricing",
-      "description": "So sánh các gói Starter, Pro và Enterprise.",
+      "description": "So s\u00e1nh c\u00e1c g\u00f3i Starter, Pro v\u00e0 Enterprise.",
       "file": "patterns/pricing-tiers.json"
     },
     {
       "key": "faq_accordion",
-      "title": "Câu hỏi thường gặp (FAQ)",
+      "title": "C\u00e2u h\u1ecfi th\u01b0\u1eddng g\u1eb7p (FAQ)",
       "category": "faq",
-      "description": "Các câu hỏi và phần trả lời có thể thu gọn.",
+      "description": "C\u00e1c c\u00e2u h\u1ecfi v\u00e0 ph\u1ea7n tr\u1ea3 l\u1eddi c\u00f3 th\u1ec3 thu g\u1ecdn.",
       "file": "patterns/faq-accordion.json"
     },
     {
       "key": "cta_newsletter_banner",
-      "title": "Banner kêu gọi hành động",
+      "title": "Banner k\u00eau g\u1ecdi h\u00e0nh \u0111\u1ed9ng",
       "category": "cta",
-      "description": "Mời khách hàng bắt đầu liên hệ.",
+      "description": "M\u1eddi kh\u00e1ch h\u00e0ng b\u1eaft \u0111\u1ea7u li\u00ean h\u1ec7.",
       "file": "patterns/cta-newsletter-banner.json"
     }
   ],
@@ -134,7 +135,7 @@
   "options": [
     {
       "key": "header_badge",
-      "label": "Nhãn đầu trang",
+      "label": "Nh\u00e3n \u0111\u1ea7u trang",
       "type": "text",
       "default": "OPENDASH STARTER",
       "public": true,
@@ -142,15 +143,15 @@
     },
     {
       "key": "header_cta_label",
-      "label": "Nhãn nút đầu trang",
+      "label": "Nh\u00e3n n\u00fat \u0111\u1ea7u trang",
       "type": "text",
-      "default": "Khám phá ngay",
+      "default": "Kh\u00e1m ph\u00e1 ngay",
       "public": true,
       "translatable": true
     },
     {
       "key": "header_cta_url",
-      "label": "Đường dẫn nút đầu trang",
+      "label": "\u0110\u01b0\u1eddng d\u1eabn n\u00fat \u0111\u1ea7u trang",
       "type": "url",
       "default": "/gioi-thieu",
       "public": true,
@@ -158,22 +159,22 @@
     },
     {
       "key": "footer_copyright",
-      "label": "Bản quyền chân trang",
+      "label": "B\u1ea3n quy\u1ec1n ch\u00e2n trang",
       "type": "text",
-      "default": "Xây dựng trên nền tảng OpenDash CMS — Single-Binary Rust + SQLite & Tailwind CSS v4.",
+      "default": "X\u00e2y d\u1ef1ng tr\u00ean n\u1ec1n t\u1ea3ng OpenDash CMS \u2014 Single-Binary Rust + SQLite & Tailwind CSS v4.",
       "public": true,
       "translatable": true
     },
     {
       "key": "show_tagline",
-      "label": "Hiện tagline",
+      "label": "Hi\u1ec7n tagline",
       "type": "boolean",
       "default": true,
       "public": true
     },
     {
       "key": "show_header_search",
-      "label": "Hiện ô tìm kiếm ở đầu trang",
+      "label": "Hi\u1ec7n \u00f4 t\u00ecm ki\u1ebfm \u1edf \u0111\u1ea7u trang",
       "type": "boolean",
       "default": false,
       "public": true
@@ -185,46 +186,46 @@
       {
         "object_key": "home_page",
         "slug": "trang-chu",
-        "title": "Trang chủ OpenDash",
+        "title": "Trang ch\u1ee7 OpenDash",
         "content_type": "page",
         "values": {
-          "body": "<!-- od:core/section {\"id\":\"home-sec\"} -->\n<!-- od:core/banner {\"id\":\"home-banner\"} -->\n<!-- od:core/heading {\"id\":\"home-banner-heading\",\"props\":{\"level\":\"h1\",\"size\":\"3xl\",\"text\":\"Chào mừng đến với OpenDash\"}} /-->\n<!-- od:core/text {\"id\":\"home-banner-body\"} -->\n<p>CMS Rust + SQLite, một binary duy nhất.</p>\n<!-- /od:core/text -->\n<!-- od:core/button {\"id\":\"home-banner-cta\",\"props\":{\"cta\":{\"label\":\"Khám phá OpenDash\",\"new_tab\":false,\"nofollow\":false,\"url\":\"/gioi-thieu\"}}} /-->\n<!-- /od:core/banner -->\n<!-- od:opendash-starter/stats-bar {\"id\":\"home-stats\",\"props\":{\"columns\":{\"desktop\":\"3\",\"mobile\":\"2\",\"tablet\":\"3\"},\"items\":[{\"icon\":\"\",\"label\":\"Ý tưởng\",\"prefix\":\"\",\"suffix\":\"\",\"value\":\"100+\"},{\"icon\":\"\",\"label\":\"Hiệu suất\",\"prefix\":\"\",\"suffix\":\"\",\"value\":\"99%\"},{\"icon\":\"\",\"label\":\"Đồng hành\",\"prefix\":\"\",\"suffix\":\"\",\"value\":\"24/7\"}]}} /-->\n<!-- od:core/row {\"id\":\"home-cards-row\",\"props\":{\"columns\":3,\"layout_mode\":\"equal\"}} -->\n<!-- od:core/column {\"id\":\"home-card-col-1\"} -->\n<!-- od:core/card {\"id\":\"home-card-1\"} -->\n<!-- od:core/heading {\"id\":\"home-card-1-heading\",\"props\":{\"level\":\"h3\",\"size\":\"lg\",\"text\":\"Hiệu năng\"}} /-->\n<!-- od:core/text {\"id\":\"home-card-1-body\"} -->\n<p>Backend Rust mạnh mẽ.</p>\n<!-- /od:core/text -->\n<!-- /od:core/card -->\n<!-- /od:core/column -->\n<!-- od:core/column {\"id\":\"home-card-col-2\"} -->\n<!-- od:core/card {\"id\":\"home-card-2\"} -->\n<!-- od:core/heading {\"id\":\"home-card-2-heading\",\"props\":{\"level\":\"h3\",\"size\":\"lg\",\"text\":\"Dễ dùng\"}} /-->\n<!-- od:core/text {\"id\":\"home-card-2-body\"} -->\n<p>Trình dựng trang trực quan.</p>\n<!-- /od:core/text -->\n<!-- /od:core/card -->\n<!-- /od:core/column -->\n<!-- od:core/column {\"id\":\"home-card-col-3\"} -->\n<!-- od:core/card {\"id\":\"home-card-3\"} -->\n<!-- od:core/heading {\"id\":\"home-card-3-heading\",\"props\":{\"level\":\"h3\",\"size\":\"lg\",\"text\":\"Tin cậy\"}} /-->\n<!-- od:core/text {\"id\":\"home-card-3-body\"} -->\n<p>Dữ liệu SQLite và backup chủ động.</p>\n<!-- /od:core/text -->\n<!-- /od:core/card -->\n<!-- /od:core/column -->\n<!-- /od:core/row -->\n<!-- od:opendash-starter/quote-box {\"id\":\"home-quote\",\"props\":{\"author\":\"OpenDash\",\"quote\":\"Mỗi ý tưởng đều xứng đáng có một không gian trên web.\",\"role\":\"Đội ngũ sản phẩm\"}} /-->\n<!-- od:core/accordion {\"id\":\"home-faq\",\"props\":{\"open_first\":true,\"style\":\"bordered\"}} -->\n<!-- od:core/accordion-item {\"id\":\"home-faq-item-1\",\"props\":{\"open_by_default\":true,\"title\":\"OpenDash phù hợp ai?\"}} -->\n<!-- od:core/text {\"id\":\"home-faq-item-1-body\"} -->\n<p>Nhà sáng tạo, doanh nghiệp và nhóm phát triển.</p>\n<!-- /od:core/text -->\n<!-- /od:core/accordion-item -->\n<!-- /od:core/accordion -->\n<!-- /od:core/section -->"
+          "body": "<!-- od:core/section {\"id\":\"home-sec\"} -->\n<!-- od:core/banner {\"id\":\"home-banner\"} -->\n<!-- od:core/heading {\"id\":\"home-banner-heading\",\"props\":{\"level\":\"h1\",\"size\":\"3xl\",\"text\":\"Ch\u00e0o m\u1eebng \u0111\u1ebfn v\u1edbi OpenDash\"}} /-->\n<!-- od:core/text {\"id\":\"home-banner-body\"} -->\n<p>CMS Rust + SQLite, m\u1ed9t binary duy nh\u1ea5t.</p>\n<!-- /od:core/text -->\n<!-- od:core/button {\"id\":\"home-banner-cta\",\"props\":{\"cta\":{\"label\":\"Kh\u00e1m ph\u00e1 OpenDash\",\"new_tab\":false,\"nofollow\":false,\"url\":\"/gioi-thieu\"}}} /-->\n<!-- /od:core/banner -->\n<!-- od:opendash-starter/stats-bar {\"id\":\"home-stats\",\"props\":{\"columns\":{\"desktop\":\"3\",\"mobile\":\"2\",\"tablet\":\"3\"},\"items\":[{\"icon\":\"\",\"label\":\"\u00dd t\u01b0\u1edfng\",\"prefix\":\"\",\"suffix\":\"\",\"value\":\"100+\"},{\"icon\":\"\",\"label\":\"Hi\u1ec7u su\u1ea5t\",\"prefix\":\"\",\"suffix\":\"\",\"value\":\"99%\"},{\"icon\":\"\",\"label\":\"\u0110\u1ed3ng h\u00e0nh\",\"prefix\":\"\",\"suffix\":\"\",\"value\":\"24/7\"}]}} /-->\n<!-- od:core/row {\"id\":\"home-cards-row\",\"props\":{\"columns\":3,\"layout_mode\":\"equal\"}} -->\n<!-- od:core/column {\"id\":\"home-card-col-1\"} -->\n<!-- od:core/card {\"id\":\"home-card-1\"} -->\n<!-- od:core/heading {\"id\":\"home-card-1-heading\",\"props\":{\"level\":\"h3\",\"size\":\"lg\",\"text\":\"Hi\u1ec7u n\u0103ng\"}} /-->\n<!-- od:core/text {\"id\":\"home-card-1-body\"} -->\n<p>Backend Rust m\u1ea1nh m\u1ebd.</p>\n<!-- /od:core/text -->\n<!-- /od:core/card -->\n<!-- /od:core/column -->\n<!-- od:core/column {\"id\":\"home-card-col-2\"} -->\n<!-- od:core/card {\"id\":\"home-card-2\"} -->\n<!-- od:core/heading {\"id\":\"home-card-2-heading\",\"props\":{\"level\":\"h3\",\"size\":\"lg\",\"text\":\"D\u1ec5 d\u00f9ng\"}} /-->\n<!-- od:core/text {\"id\":\"home-card-2-body\"} -->\n<p>Tr\u00ecnh d\u1ef1ng trang tr\u1ef1c quan.</p>\n<!-- /od:core/text -->\n<!-- /od:core/card -->\n<!-- /od:core/column -->\n<!-- od:core/column {\"id\":\"home-card-col-3\"} -->\n<!-- od:core/card {\"id\":\"home-card-3\"} -->\n<!-- od:core/heading {\"id\":\"home-card-3-heading\",\"props\":{\"level\":\"h3\",\"size\":\"lg\",\"text\":\"Tin c\u1eady\"}} /-->\n<!-- od:core/text {\"id\":\"home-card-3-body\"} -->\n<p>D\u1eef li\u1ec7u SQLite v\u00e0 backup ch\u1ee7 \u0111\u1ed9ng.</p>\n<!-- /od:core/text -->\n<!-- /od:core/card -->\n<!-- /od:core/column -->\n<!-- /od:core/row -->\n<!-- od:opendash-starter/quote-box {\"id\":\"home-quote\",\"props\":{\"author\":\"OpenDash\",\"quote\":\"M\u1ed7i \u00fd t\u01b0\u1edfng \u0111\u1ec1u x\u1ee9ng \u0111\u00e1ng c\u00f3 m\u1ed9t kh\u00f4ng gian tr\u00ean web.\",\"role\":\"\u0110\u1ed9i ng\u0169 s\u1ea3n ph\u1ea9m\"}} /-->\n<!-- od:core/accordion {\"id\":\"home-faq\",\"props\":{\"open_first\":true,\"style\":\"bordered\"}} -->\n<!-- od:core/accordion-item {\"id\":\"home-faq-item-1\",\"props\":{\"open_by_default\":true,\"title\":\"OpenDash ph\u00f9 h\u1ee3p ai?\"}} -->\n<!-- od:core/text {\"id\":\"home-faq-item-1-body\"} -->\n<p>Nh\u00e0 s\u00e1ng t\u1ea1o, doanh nghi\u1ec7p v\u00e0 nh\u00f3m ph\u00e1t tri\u1ec3n.</p>\n<!-- /od:core/text -->\n<!-- /od:core/accordion-item -->\n<!-- /od:core/accordion -->\n<!-- /od:core/section -->"
         }
       },
       {
         "object_key": "about_page",
         "slug": "gioi-thieu",
-        "title": "Giới thiệu OpenDash",
+        "title": "Gi\u1edbi thi\u1ec7u OpenDash",
         "content_type": "page",
         "values": {
-          "body": "<h2>Về OpenDash</h2><p>Chúng tôi giúp bạn xây dựng website bằng Rust, SQLite và Tailwind CSS.</p>"
+          "body": "<h2>V\u1ec1 OpenDash</h2><p>Ch\u00fang t\u00f4i gi\u00fap b\u1ea1n x\u00e2y d\u1ef1ng website b\u1eb1ng Rust, SQLite v\u00e0 Tailwind CSS.</p>"
         }
       },
       {
         "object_key": "contact_page",
         "slug": "lien-he",
-        "title": "Liên hệ & Hỗ trợ",
+        "title": "Li\u00ean h\u1ec7 & H\u1ed7 tr\u1ee3",
         "content_type": "page",
         "values": {
-          "body": "<h2>Liên hệ</h2><p>Hãy kết nối cùng đội ngũ OpenDash để bắt đầu dự án.</p>"
+          "body": "<h2>Li\u00ean h\u1ec7</h2><p>H\u00e3y k\u1ebft n\u1ed1i c\u00f9ng \u0111\u1ed9i ng\u0169 OpenDash \u0111\u1ec3 b\u1eaft \u0111\u1ea7u d\u1ef1 \u00e1n.</p>"
         }
       },
       {
         "object_key": "post_rust_sqlite",
         "slug": "kien-truc-single-binary-rust-sqlite",
-        "title": "Kiến trúc Single-Binary Rust + SQLite trong OpenDash",
+        "title": "Ki\u1ebfn tr\u00fac Single-Binary Rust + SQLite trong OpenDash",
         "content_type": "post",
         "values": {
-          "body": "<p>Rust và SQLite giúp triển khai CMS gọn nhẹ, hiệu năng cao và bảo toàn dữ liệu.</p>"
+          "body": "<p>Rust v\u00e0 SQLite gi\u00fap tri\u1ec3n khai CMS g\u1ecdn nh\u1eb9, hi\u1ec7u n\u0103ng cao v\u00e0 b\u1ea3o to\u00e0n d\u1eef li\u1ec7u.</p>"
         }
       },
       {
         "object_key": "post_tailwind_v3",
         "slug": "thiet-ke-giao-dien-voi-tailwind-css-va-theme-v3",
-        "title": "Thiết kế giao diện nhanh với Tailwind CSS v4 & Theme v3",
+        "title": "Thi\u1ebft k\u1ebf giao di\u1ec7n nhanh v\u1edbi Tailwind CSS v4 & Theme v3",
         "content_type": "post",
         "values": {
-          "body": "<p>Tailwind CSS v4 và Theme v3 cung cấp trải nghiệm thiết kế đáp ứng nhanh chóng.</p>"
+          "body": "<p>Tailwind CSS v4 v\u00e0 Theme v3 cung c\u1ea5p tr\u1ea3i nghi\u1ec7m thi\u1ebft k\u1ebf \u0111\u00e1p \u1ee9ng nhanh ch\u00f3ng.</p>"
         }
       }
     ],
@@ -233,25 +234,25 @@
         "object_key": "primary_menu",
         "menu_key": "primary",
         "slot_key": "primary",
-        "title": "Menu chính",
+        "title": "Menu ch\u00ednh",
         "items": [
           {
-            "label": "Trang chủ",
+            "label": "Trang ch\u1ee7",
             "target_kind": "entry",
             "target_object_key": "home_page"
           },
           {
-            "label": "Giới thiệu",
+            "label": "Gi\u1edbi thi\u1ec7u",
             "target_kind": "entry",
             "target_object_key": "about_page"
           },
           {
-            "label": "Bài viết",
+            "label": "B\u00e0i vi\u1ebft",
             "target_kind": "external",
             "url": "/posts"
           },
           {
-            "label": "Liên hệ",
+            "label": "Li\u00ean h\u1ec7",
             "target_kind": "entry",
             "target_object_key": "contact_page"
           }
@@ -261,20 +262,20 @@
         "object_key": "footer_menu",
         "menu_key": "footer",
         "slot_key": "footer",
-        "title": "Menu chân trang",
+        "title": "Menu ch\u00e2n trang",
         "items": [
           {
-            "label": "Trang chủ",
+            "label": "Trang ch\u1ee7",
             "target_kind": "entry",
             "target_object_key": "home_page"
           },
           {
-            "label": "Giới thiệu",
+            "label": "Gi\u1edbi thi\u1ec7u",
             "target_kind": "entry",
             "target_object_key": "about_page"
           },
           {
-            "label": "Liên hệ",
+            "label": "Li\u00ean h\u1ec7",
             "target_kind": "entry",
             "target_object_key": "contact_page"
           }
@@ -290,7 +291,7 @@
       {
         "object_key": "opt_cta_label",
         "option_key": "header_cta_label",
-        "value": "Tìm hiểu thêm"
+        "value": "T\u00ecm hi\u1ec3u th\u00eam"
       }
     ]
   },
@@ -299,5 +300,11 @@
   "part_formats": {
     "header": "blocks",
     "footer": "blocks"
-  }
+  },
+  "styles": [
+    {
+      "handle": "starter",
+      "src": "assets/style.css"
+    }
+  ]
 }

@@ -78,6 +78,7 @@
     {
       "type": "range",
       "key": "gap",
+      "css_var": "--od-row-gap",
       "label": "Khoảng cách cột",
       "min": 0,
       "max": 64,

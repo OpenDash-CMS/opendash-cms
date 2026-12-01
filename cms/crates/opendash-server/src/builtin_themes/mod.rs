@@ -25,6 +25,14 @@ pub const STARTER_THEME_VERSION: &str = "1.1.0";
 pub fn builtin_starter_theme_files() -> BTreeMap<String, Vec<u8>> {
     BTreeMap::from([
         (
+            "blocks/archive-intro/block.json".to_owned(),
+            include_bytes!("opendash-starter/blocks/archive-intro/block.json").to_vec(),
+        ),
+        (
+            "blocks/archive-intro/render.html".to_owned(),
+            include_bytes!("opendash-starter/blocks/archive-intro/render.html").to_vec(),
+        ),
+        (
             "404.html".to_owned(),
             include_bytes!("opendash-starter/404.html").to_vec(),
         ),
@@ -263,6 +271,10 @@ pub fn builtin_starter_theme_files() -> BTreeMap<String, Vec<u8>> {
         (
             "template-part/post-card.html".to_owned(),
             include_bytes!("opendash-starter/template-part/post-card.html").to_vec(),
+        ),
+        (
+            "template-part/taxonomy-eyebrow.html".to_owned(),
+            include_bytes!("opendash-starter/template-part/taxonomy-eyebrow.html").to_vec(),
         ),
         (
             "template-part/search-heading.html".to_owned(),

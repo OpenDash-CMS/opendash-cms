@@ -3,6 +3,9 @@
   "theme_id": "sample-theme",
   "name": "Sample Theme",
   "version": "1.1.0",
+  "parts": {
+    "entry-meta": "template-part/entry-meta.html"
+  },
   "templates": [
     {
       "kind": "single",
@@ -11,5 +14,11 @@
   ],
   "assets": [
     "assets/app.css"
+  ],
+  "styles": [
+    {
+      "handle": "sample",
+      "src": "assets/app.css"
+    }
   ]
 }

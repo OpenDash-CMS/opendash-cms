@@ -98,7 +98,7 @@ async fn login(
         .map(|s| s.split(';').next().unwrap_or(s).to_string())
         .collect::<Vec<_>>()
         .join("; ");
-    let json: Value = resp.json().await.unwrap();
+    let json: Value = resp.json().await.map(current::normalize).unwrap();
     let csrf = json["csrf_token"].as_str().unwrap().to_string();
     (cookie, csrf)
 }
@@ -114,7 +114,7 @@ fn build_theme_v3_zip(id: &str, header_html: &str, single_html: &str) -> Vec<u8>
             "name": id,
             "version": "1.0.0",
             "templates": [{ "kind": "single", "file": "single.html" }],
-            "parts": { "header": "header.html", "post-card": "template-part/post-card.html" }
+            "parts": { "header": "header.html", "post-card": "template-part/post-card.html", "public-card":"template-part/public-card.html" }
         });
         zip.start_file("theme.json", opts).unwrap();
         zip.write_all(manifest.to_string().as_bytes()).unwrap();
@@ -125,11 +125,14 @@ fn build_theme_v3_zip(id: &str, header_html: &str, single_html: &str) -> Vec<u8>
         zip.start_file("template-part/post-card.html", opts)
             .unwrap();
         zip.write_all(b"<aside>{{ entry.title }}</aside>").unwrap();
+        zip.start_file("template-part/public-card.html", opts)
+            .unwrap();
+        zip.write_all(b"<div>Default public card</div>").unwrap();
         zip.start_file("single.html", opts).unwrap();
         zip.write_all(single_html.as_bytes()).unwrap();
         zip.finish().unwrap();
     }
-    buf
+    current::current_theme_fixture_zip(buf)
 }
 
 fn doc_with_heading(node_id: &str, text: &str) -> Value {
@@ -203,7 +206,7 @@ async fn template_overrides_preview_cas_route_context_and_restart() {
             .await
             .unwrap();
         assert_eq!(res.status(), 201);
-        let j: Value = res.json().await.unwrap();
+        let j: Value = res.json().await.map(current::normalize).unwrap();
         rev_ids.push(j["revision_id"].as_str().unwrap().to_string());
     }
     let act_a = client
@@ -222,6 +225,7 @@ async fn template_overrides_preview_cas_route_context_and_restart() {
     assert!(act_a.status().is_success());
 
     // 3. Create two published posts and one draft post
+    let mut entry_ids = std::collections::BTreeMap::new();
     for (title, slug, publish) in [
         ("First Post", "first-post", true),
         ("Second Post", "second-post", true),
@@ -240,8 +244,9 @@ async fn template_overrides_preview_cas_route_context_and_restart() {
             .await
             .unwrap();
         assert_eq!(created.status(), 201);
-        let body: Value = created.json().await.unwrap();
+        let body: Value = created.json().await.map(current::normalize).unwrap();
         let id = body["id"].as_i64().unwrap();
+        entry_ids.insert(slug.to_owned(), id);
         if publish {
             let pub_res = client
                 .post(format!(
@@ -270,6 +275,7 @@ async fn template_overrides_preview_cas_route_context_and_restart() {
         .header("X-CSRF-Token", &csrf)
         .json(&json!({
             "target": {"kind": "part", "part_key": "header", "entry_id": 1},
+            "source_token":"0".repeat(64),
             "document": &header_preview_doc
         }))
         .send()
@@ -370,7 +376,7 @@ async fn template_overrides_preview_cas_route_context_and_restart() {
     assert_eq!(preview.status(), 200);
     assert_eq!(preview.headers()["cache-control"], "no-store");
     assert_eq!(preview.headers()["x-content-type-options"], "nosniff");
-    let preview_json: Value = preview.json().await.unwrap();
+    let preview_json: Value = preview.json().await.map(current::normalize).unwrap();
     assert!(
         preview_json["html"]
             .as_str()
@@ -385,6 +391,7 @@ async fn template_overrides_preview_cas_route_context_and_restart() {
         .unwrap()
         .json()
         .await
+        .map(current::normalize)
         .unwrap();
     assert_eq!(saved_before["items"].as_array().unwrap().len(), 0);
     let public_post_1 = client
@@ -406,12 +413,20 @@ async fn template_overrides_preview_cas_route_context_and_restart() {
         .header("Cookie", &cookie)
         .header("Origin", &origin)
         .header("X-CSRF-Token", &csrf)
-        .json(&json!({"target":&header_target,"document":&header_v1_doc}))
+        .json(
+            &current::template_save_input(
+                &client,
+                &srv.base_url,
+                &cookie,
+                json!({"target":&header_target,"document":&header_v1_doc}),
+            )
+            .await,
+        )
         .send()
         .await
         .unwrap();
     assert_eq!(save_h1.status(), 201);
-    let h1_json: Value = save_h1.json().await.unwrap();
+    let h1_json: Value = save_h1.json().await.map(current::normalize).unwrap();
     assert_eq!(h1_json["version"], 1);
     assert_eq!(h1_json["canonical_target_key"], "part:header");
     let header_override_id = h1_json["id"].as_i64().unwrap();
@@ -421,8 +436,16 @@ async fn template_overrides_preview_cas_route_context_and_restart() {
         .header("Cookie", &cookie)
         .header("Origin", &origin)
         .header("X-CSRF-Token", &csrf)
-        .json(&json!({"target":&header_target,
-                      "document":doc_with_heading("hdr-1", "Site Header v2")}))
+        .json(
+            &current::template_save_input(
+                &client,
+                &srv.base_url,
+                &cookie,
+                json!({"target":&header_target,
+                      "document":doc_with_heading("hdr-1", "Site Header v2")}),
+            )
+            .await,
+        )
         .send()
         .await
         .unwrap();
@@ -433,8 +456,16 @@ async fn template_overrides_preview_cas_route_context_and_restart() {
         .header("Origin", &origin)
         .header("X-CSRF-Token", &csrf)
         .header("If-Match", "\"v99\"")
-        .json(&json!({"target":&header_target,
-                      "document":doc_with_heading("hdr-1", "Site Header v2")}))
+        .json(
+            &current::template_save_input(
+                &client,
+                &srv.base_url,
+                &cookie,
+                json!({"target":&header_target,
+                      "document":doc_with_heading("hdr-1", "Site Header v2")}),
+            )
+            .await,
+        )
         .send()
         .await
         .unwrap();
@@ -448,7 +479,7 @@ async fn template_overrides_preview_cas_route_context_and_restart() {
             .unwrap();
         assert_eq!(result.status(), status);
         if status == 200 {
-            let body: Value = result.json().await.unwrap();
+            let body: Value = result.json().await.map(current::normalize).unwrap();
             assert!(
                 body["html"]
                     .as_str()
@@ -466,13 +497,16 @@ async fn template_overrides_preview_cas_route_context_and_restart() {
         .unwrap()
         .json()
         .await
+        .map(current::normalize)
         .unwrap();
     let mut saved_row = after["items"][0].clone();
     saved_row
         .as_object_mut()
         .unwrap()
         .remove("effective_source");
-    assert_eq!(saved_row, h1_json);
+    let mut persisted_h1 = h1_json.clone();
+    persisted_h1.as_object_mut().unwrap().remove("source_token");
+    assert_eq!(saved_row, persisted_h1);
 
     // 8. Typed Single(post) renders per published entry via core/entry-content.
     let mut single_doc = doc_with_heading("sng-title", "Single Shell Header");
@@ -485,14 +519,15 @@ async fn template_overrides_preview_cas_route_context_and_restart() {
         ]);
     let preview_single = preview_request()
         .json(&json!({
-            "target":{"kind":"single","content_type":"post","selector_slug":"secret-draft"},
+            "target":{"kind":"single"},
+            "preview_entry":{"type_key":"post","entry_id":entry_ids["secret-draft"]},
             "document":&single_doc
         }))
         .send()
         .await
         .unwrap();
     assert_eq!(preview_single.status(), 200);
-    let draft_value: Value = preview_single.json().await.unwrap();
+    let draft_value: Value = preview_single.json().await.map(current::normalize).unwrap();
     assert!(
         draft_value["html"]
             .as_str()
@@ -501,13 +536,13 @@ async fn template_overrides_preview_cas_route_context_and_restart() {
     );
     let no_entry = preview_request()
         .json(&json!({
-            "target":{"kind":"single","content_type":"post"},"document":&single_doc
+            "target":{"kind":"single"},"document":&single_doc
         }))
         .send()
         .await
         .unwrap();
     assert_eq!(no_entry.status(), 200);
-    let no_entry_value: Value = no_entry.json().await.unwrap();
+    let no_entry_value: Value = no_entry.json().await.map(current::normalize).unwrap();
     assert!(
         no_entry_value["html"]
             .as_str()
@@ -516,7 +551,8 @@ async fn template_overrides_preview_cas_route_context_and_restart() {
     );
     let missing = preview_request()
         .json(&json!({
-            "target":{"kind":"single","content_type":"post","selector_slug":"missing"},
+            "target":{"kind":"single"},
+            "preview_entry":{"type_key":"post","entry_id":9999999},
             "document":&single_doc
         }))
         .send()
@@ -537,7 +573,15 @@ async fn template_overrides_preview_cas_route_context_and_restart() {
             .header("Cookie", &cookie)
             .header("Origin", &origin)
             .header("X-CSRF-Token", &csrf)
-            .json(&json!({"target":{"kind":"part","part_key":key},"document":document}))
+            .json(
+                &current::template_save_input(
+                    &client,
+                    &srv.base_url,
+                    &cookie,
+                    json!({"target":{"kind":"part","part_key":key},"document":document}),
+                )
+                .await,
+            )
             .send()
             .await
             .unwrap();
@@ -555,10 +599,18 @@ async fn template_overrides_preview_cas_route_context_and_restart() {
         .header("Cookie", &cookie)
         .header("Origin", &origin)
         .header("X-CSRF-Token", &csrf)
-        .json(&json!({
-            "target":{"kind":"single","content_type":"post"},
-            "document":&single_doc
-        }))
+        .json(
+            &current::template_save_input(
+                &client,
+                &srv.base_url,
+                &cookie,
+                json!({
+                    "target":{"kind":"single"},
+                    "document":&single_doc
+                }),
+            )
+            .await,
+        )
         .send()
         .await
         .unwrap();
@@ -674,11 +726,14 @@ async fn template_overrides_preview_cas_route_context_and_restart() {
         "{}/api/admin/template-overrides/{header_override_id}/reset",
         srv2.base_url
     );
+    let reset_snapshot =
+        current::template_document(&client, &srv2.base_url, &cookie2, "part:header").await;
     let reset_without_match = client
         .post(&reset_url)
         .header("Cookie", &cookie2)
         .header("Origin", &srv2.base_url)
         .header("X-CSRF-Token", &csrf2)
+        .json(&json!({"source_token":reset_snapshot["source_token"]}))
         .send()
         .await
         .unwrap();
@@ -689,6 +744,7 @@ async fn template_overrides_preview_cas_route_context_and_restart() {
         .header("Origin", &srv2.base_url)
         .header("X-CSRF-Token", &csrf2)
         .header("If-Match", "\"v99\"")
+        .json(&json!({"source_token":reset_snapshot["source_token"]}))
         .send()
         .await
         .unwrap();
@@ -699,11 +755,12 @@ async fn template_overrides_preview_cas_route_context_and_restart() {
         .header("Origin", &srv2.base_url)
         .header("X-CSRF-Token", &csrf2)
         .header("If-Match", "\"v1\"")
+        .json(&json!({"source_token":reset_snapshot["source_token"]}))
         .send()
         .await
         .unwrap();
     assert_eq!(reset_ok.status(), 200);
-    let reset: Value = reset_ok.json().await.unwrap();
+    let reset: Value = reset_ok.json().await.map(current::normalize).unwrap();
     assert_eq!(reset["canonical_target_key"], "part:header");
     assert_eq!(reset["next_effective_source"]["kind"], "active_theme");
     assert_eq!(reset["next_effective_source"]["target_key"], "part:header");
@@ -770,6 +827,7 @@ async fn v3_page_canvas_and_custom_single_selections_survive_theme_switch() {
         }
         writer.finish().unwrap();
     }
+    let bytes = current::current_theme_fixture_zip(bytes);
     let installed = client
         .post(format!("{origin}/api/admin/themes"))
         .header("Cookie", &cookie)
@@ -807,6 +865,7 @@ async fn v3_page_canvas_and_custom_single_selections_survive_theme_switch() {
         .unwrap()
         .json()
         .await
+        .map(current::normalize)
         .unwrap();
     assert_eq!(choices["page_layouts"][0]["key"], "canvas");
     assert_eq!(choices["custom_templates"][0]["custom_key"], "feature");
@@ -826,7 +885,7 @@ async fn v3_page_canvas_and_custom_single_selections_survive_theme_switch() {
                 .await
                 .unwrap();
             assert_eq!(config.status(), 200);
-            let config: Value = config.json().await.unwrap();
+            let config: Value = config.json().await.map(current::normalize).unwrap();
             let mut body = json!({"title":"Fixture Entry","slug":slug,
                 "values":{},"publication_status":"published",
                 "expected_schema_token":config["schema_token"]});
@@ -894,7 +953,7 @@ async fn v3_page_canvas_and_custom_single_selections_survive_theme_switch() {
         .await
         .unwrap();
     assert_eq!(res.status(), 201);
-    let other_revision: Value = res.json().await.unwrap();
+    let other_revision: Value = res.json().await.map(current::normalize).unwrap();
     let act = client
         .put(format!("{origin}/api/admin/themes/active"))
         .header("Cookie", &cookie)
@@ -936,7 +995,7 @@ async fn v3_page_canvas_and_custom_single_selections_survive_theme_switch() {
             .await
             .unwrap();
         assert_eq!(loaded.status(), 200);
-        let record: Value = loaded.json().await.unwrap();
+        let record: Value = loaded.json().await.map(current::normalize).unwrap();
         assert_eq!(
             record[selection_key], selection,
             "saved key must survive switching theme"
@@ -974,7 +1033,8 @@ fn build_mixed_preview_theme_zip() -> Vec<u8> {
             "bridge":"template-part/bridge.html",
             "db-card":"template-part/db-card.html",
             "leaf":"template-part/leaf.html",
-            "lexical":"template-part/lexical.html"
+            "lexical":"template-part/lexical.html",
+            "parent":"template-part/parent.html"
         }
     });
     let mut buffer = Vec::new();
@@ -988,13 +1048,14 @@ fn build_mixed_preview_theme_zip() -> Vec<u8> {
             ("template-part/db-card.html", "<p>Theme card must lose</p>".to_owned()),
             ("template-part/leaf.html", "<b>Theme leaf</b>".to_owned()),
             ("template-part/lexical.html", "<i>{{ title }}</i>".to_owned()),
+            ("template-part/parent.html", "<p>Default parent</p>".to_owned()),
         ] {
             zip.start_file(name, opts).unwrap();
             zip.write_all(source.as_bytes()).unwrap();
         }
         zip.finish().unwrap();
     }
-    buffer
+    current::current_theme_fixture_zip(buffer)
 }
 
 #[tokio::test]
@@ -1024,7 +1085,7 @@ async fn typed_preview_mixed_graph_uses_db_precedence_and_rejects_draft_cycles()
         .await
         .unwrap();
     assert_eq!(install.status(), 201);
-    let revision: Value = install.json().await.unwrap();
+    let revision: Value = install.json().await.map(current::normalize).unwrap();
     let activate = auth(client.put(format!("{origin}/api/admin/themes/active")))
         .header(
             "If-Match",
@@ -1038,18 +1099,34 @@ async fn typed_preview_mixed_graph_uses_db_precedence_and_rejects_draft_cycles()
     let url = format!("{origin}/api/admin/template-overrides");
     let db_doc = preview_part_document(&["leaf"]);
     let saved = auth(client.put(&url))
-        .json(&json!({
-            "target":{"kind":"part","part_key":"db-card"},"document":&db_doc
-        }))
+        .json(
+            &current::template_save_input(
+                &client,
+                origin,
+                &cookie,
+                json!({
+                    "target":{"kind":"part","part_key":"db-card"},"document":&db_doc
+                }),
+            )
+            .await,
+        )
         .send()
         .await
         .unwrap();
     assert_eq!(saved.status(), 201);
     let parent = auth(client.put(&url))
-        .json(&json!({
-            "target":{"kind":"part","part_key":"parent"},
-            "document":preview_part_document(&["bridge"])
-        }))
+        .json(
+            &current::template_save_input(
+                &client,
+                origin,
+                &cookie,
+                json!({
+                    "target":{"kind":"part","part_key":"parent"},
+                    "document":preview_part_document(&["bridge"])
+                }),
+            )
+            .await,
+        )
         .send()
         .await
         .unwrap();
@@ -1060,6 +1137,7 @@ async fn typed_preview_mixed_graph_uses_db_precedence_and_rejects_draft_cycles()
         .unwrap()
         .json()
         .await
+        .map(current::normalize)
         .unwrap();
     let preview = |key: &str, document: Value| {
         auth(client.post(format!("{url}/preview")))
@@ -1070,7 +1148,7 @@ async fn typed_preview_mixed_graph_uses_db_precedence_and_rejects_draft_cycles()
         .await
         .unwrap();
     assert_eq!(response.status(), 200);
-    let value: Value = response.json().await.unwrap();
+    let value: Value = response.json().await.map(current::normalize).unwrap();
     let html = value["html"].as_str().unwrap();
     assert!(html.contains("Lexical parent"));
     assert!(html.contains("Theme leaf"));
@@ -1098,7 +1176,7 @@ async fn typed_preview_mixed_graph_uses_db_precedence_and_rejects_draft_cycles()
         .await
         .unwrap();
     assert_eq!(missing.status(), 200);
-    let missing: Value = missing.json().await.unwrap();
+    let missing: Value = missing.json().await.map(current::normalize).unwrap();
     assert!(
         missing["diagnostics"]
             .as_array()
@@ -1112,6 +1190,7 @@ async fn typed_preview_mixed_graph_uses_db_precedence_and_rejects_draft_cycles()
         .unwrap()
         .json()
         .await
+        .map(current::normalize)
         .unwrap();
     assert_eq!(before, after);
 }

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { buildHeadingIds, codeText } from '../examples/themes/opendash-starter-theme/assets/reader-tools.mjs';
-import { bookmarkPath, readBookmarks, toggleBookmark, colorPreference } from '../examples/themes/opendash-starter-theme/assets/preferences.mjs';
+import { bookmarkTarget, bookmarkPath, readBookmarks, toggleBookmark, colorPreference } from '../examples/themes/opendash-starter-theme/assets/preferences.mjs';
 
 const memory = (initial = null) => ({value:initial,getItem(){return this.value;},setItem(_key,value){this.value=value;}});
 test('TOC anchors avoid existing IDs and duplicate Vietnamese headings',()=>{
@@ -27,4 +27,12 @@ test('bookmarks persist, toggle off, deduplicate and remain bounded',()=>{
  assert.equal(toggleBookmark(store,'/new','https://site.test').saved,true);
  for(let i=0;i<110;i++)toggleBookmark(store,`/p-${i}`,'https://site.test');
  const items=readBookmarks(store,'https://site.test');assert.equal(items.length,100);assert.equal(items[0],'/p-109');assert.equal(items.at(-1),'/p-10');
+});
+
+test('declarative cards derive bookmarks from their typed title anchor',()=>{
+ const button={dataset:{odsBookmark:''},closest(){return {querySelector(){return {href:'https://site.test/posts/card'};}};}};
+ assert.equal(bookmarkTarget(button),'https://site.test/posts/card');
+ button.dataset.odsBookmark='/posts/explicit';
+ assert.equal(bookmarkTarget(button),'/posts/explicit');
+ assert.equal(bookmarkPath(bookmarkTarget({dataset:{},closest(){return null;}}),'https://site.test'),null);
 });

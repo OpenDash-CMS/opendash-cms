@@ -473,7 +473,7 @@ pub(super) fn render_loop_container_block(
             let mut grid_cls = vec!["od-archive-loop".to_owned()];
             grid_cls.extend(grid_cols_classes(&node.props, 3));
             Ok(Some(format!(
-                "<div class=\"{}\" style=\"gap:var(--od-loop-gap,24px);\">{cards}</div>",
+                "<div class=\"{}\" style=\"gap:var(--od-loop-gap,24px);grid-template-columns:repeat(var(--od-loop-cols,3),minmax(0,1fr));\">{cards}</div>",
                 grid_cls.join(" "),
             )))
         }

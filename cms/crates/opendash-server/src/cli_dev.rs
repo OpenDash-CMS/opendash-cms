@@ -200,7 +200,8 @@ fn scaffold_theme(dir: &Path, slug: &str) -> Result<(), String> {
             { "kind": "single", "file": "single.html" },
             { "kind": "not_found", "file": "404.html" }
         ],
-        "assets": ["assets/style.css"]
+        "assets": ["assets/style.css"],
+        "styles": [{"handle":"main","src":"assets/style.css"}]
     });
     write_scaffold_file(
         &dir.join("theme.json"),
@@ -209,23 +210,52 @@ fn scaffold_theme(dir: &Path, slug: &str) -> Result<(), String> {
             serde_json::to_string_pretty(&manifest).map_err(|e| e.to_string())?
         ),
     )?;
-    write_scaffold_file(
-        &dir.join("index.html"),
-        "<!doctype html>\n<html lang=\"en\">\n<head>\n  <meta charset=\"utf-8\">\n  <title>{{ site.title }}</title>\n  <link rel=\"stylesheet\" href=\"{{ theme_assets['assets/style.css'] }}\">\n</head>\n<body>\n  <main>\n    <h1>{{ site.title }}</h1>\n  </main>\n</body>\n</html>\n",
-    )?;
-    write_scaffold_file(
-        &dir.join("single.html"),
-        "<!doctype html>\n<html lang=\"en\">\n<head>\n  <meta charset=\"utf-8\">\n  <title>{{ entry.title }} — {{ site.title }}</title>\n  <link rel=\"stylesheet\" href=\"{{ theme_assets['assets/style.css'] }}\">\n</head>\n<body>\n  <article>\n    <h1>{{ entry.title }}</h1>\n    <div>{{ od_content() }}</div>\n  </article>\n</body>\n</html>\n",
-    )?;
-    write_scaffold_file(
-        &dir.join("404.html"),
-        "<!doctype html>\n<html lang=\"en\">\n<head>\n  <meta charset=\"utf-8\">\n  <title>404 — {{ site.title }}</title>\n</head>\n<body>\n  <h1>404 Not Found</h1>\n</body>\n</html>\n",
-    )?;
+    for (file, family) in [
+        ("index.html", "index"),
+        ("single.html", "single"),
+        ("404.html", "not_found"),
+    ] {
+        write_scaffold_file(&dir.join(file), &scaffold_root_document(family, false))?;
+    }
     write_scaffold_file(
         &dir.join("assets/style.css"),
         "body {\n  font-family: system-ui, sans-serif;\n  margin: 2rem auto;\n  max-width: 48rem;\n  padding: 0 1rem;\n}\n",
     )?;
     Ok(())
+}
+
+/// Fresh theme scaffolds author the same full-root/native-region contract as installed themes.
+pub(crate) fn scaffold_root_document(family: &str, parts: bool) -> String {
+    use serde_json::json;
+    let entry = matches!(family, "single" | "page");
+    let children = if entry {
+        vec![
+            json!({"id":"title","block_id":"core/entry-title"}),
+            json!({"id":"content","block_id":"core/entry-content"}),
+        ]
+    } else {
+        vec![json!({"id":"heading","block_id":"core/heading","props":{
+            "level":"h1","text":if family == "not_found" { "404 Not Found" } else { "Welcome" }
+        }})]
+    };
+    let doc: opendash_core::builder::BuilderDocument = serde_json::from_value(json!({
+        "schema_version":1,"blocks":[{"id":"section","block_id":"core/section","children":[
+            {"id":"row","block_id":"core/row","children":[
+                {"id":"column","block_id":"core/column","children":children}
+            ]}
+        ]}]
+    }))
+    .expect("static scaffold AST");
+    let blocks = opendash_core::builder_blocks::serialize_builder_document_to_blocks(&doc)
+        .expect("static scaffold blocks");
+    let (header, footer) = if parts {
+        ("{{ od_part(\"header\") }}", "{{ od_part(\"footer\") }}")
+    } else {
+        ("", "")
+    };
+    format!(
+        "<!doctype html>\n<html>\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\n{{{{ od_head() }}}}\n</head>\n<body>\n{header}\n<main>\n<!-- od:layout {{\"key\":\"main\"}} -->\n{blocks}<!-- /od:layout -->\n</main>\n{footer}\n{{{{ od_footer() }}}}\n</body>\n</html>\n"
+    )
 }
 
 fn scaffold_plugin(dir: &Path, slug: &str, lang: &str) -> Result<(), String> {

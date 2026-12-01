@@ -13,6 +13,28 @@
   ],
   "fields": [
     {
+      "type": "select",
+      "key": "summary_source",
+      "label": "Summary Source",
+      "options": [
+        {
+          "value": "theme",
+          "label": "Theme default"
+        },
+        {
+          "value": "custom",
+          "label": "Custom"
+        }
+      ],
+      "default": "theme"
+    },
+    {
+      "type": "text",
+      "key": "summary",
+      "label": "Custom summary",
+      "default": ""
+    },
+    {
       "type": "boolean",
       "key": "enabled",
       "label": "Enabled",

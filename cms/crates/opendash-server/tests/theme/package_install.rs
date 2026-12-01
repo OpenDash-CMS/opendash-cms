@@ -78,7 +78,7 @@ fn build_zip(entries: &[(&str, &[u8], CompressionMethod)]) -> Vec<u8> {
         }
         zw.finish().unwrap();
     }
-    buf
+    current::current_theme_fixture_zip(buf)
 }
 
 #[tokio::test]
@@ -118,7 +118,7 @@ async fn current_packages_validate_zip_cas_and_asset_integrity_without_history()
         .next()
         .unwrap()
         .to_string();
-    let login_json: Value = login_resp.json().await.unwrap();
+    let login_json: Value = login_resp.json().await.map(current::normalize).unwrap();
     let csrf = login_json["csrf_token"].as_str().unwrap().to_string();
 
     // 2. Unauthenticated install fails with 401
@@ -319,7 +319,7 @@ async fn current_packages_validate_zip_cas_and_asset_integrity_without_history()
         .await
         .unwrap();
     assert_eq!(activate.status(), 200);
-    let activated: Value = activate.json().await.unwrap();
+    let activated: Value = activate.json().await.map(current::normalize).unwrap();
     assert_eq!(activated["package_generation"], generation);
     assert_eq!(
         activated["selection_version"],
@@ -405,7 +405,11 @@ async fn current_packages_validate_zip_cas_and_asset_integrity_without_history()
         .await
         .unwrap();
     assert_eq!(update.status(), 200);
-    let updated = update.json::<Value>().await.unwrap();
+    let updated = update
+        .json::<Value>()
+        .await
+        .map(current::normalize)
+        .unwrap();
     let new_digest = updated["content_digest"].as_str().unwrap();
     let updated_asset_url = format!(
         "{}/theme/package/{key}/assets/style.css?v={new_digest}",

@@ -386,27 +386,8 @@ pub fn validate_and_compile_csec_composition_with_context(
     policy: &ThemeUrlPolicy,
     is_taxonomy_template: bool,
 ) -> Result<CompiledCsecComposition, &'static str> {
-    // A full root's single content boundary is its rendered main AST. Its
-    // entry-slot policy is validated on that AST, not a second shell call.
-    let prepared;
-    let full_root = root_source.to_ascii_lowercase().contains("<!doctype");
-    let kind = if full_root {
-        CsecContentKind::Entry
-    } else {
-        kind
-    };
-    let root_source = if full_root {
-        let source = if root_source.contains("od:layout") {
-            crate::theme::replace_layout_region(root_source)
-                .map_err(|_| "Invalid main layout boundary.")?
-        } else {
-            root_source.to_owned()
-        };
-        prepared = crate::document::prepare_full_document_source(&source)?;
-        prepared.as_str()
-    } else {
-        root_source
-    };
+    // Source owners resolve hybrid regions and document integrations before
+    // calling this compiler. C-SEC only compiles its supplied source/slots.
     let uses_loader_syntax = root_source.contains("{% extends")
         || root_source.contains("{% include")
         || root_source.contains("{% import")

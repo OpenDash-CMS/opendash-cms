@@ -181,12 +181,12 @@ fn builtin_starter_v1_validates_with_canvas_chrome_and_v1_options() {
 
     let files = builtin_starter_theme_files();
     let (digest, _) = compute_canonical_file_map_digest(&files);
-    assert_eq!(STARTER_THEME_VERSION, "1.0.0");
+    assert_eq!(STARTER_THEME_VERSION, "1.1.0");
     assert_eq!(digest.len(), 64);
 
     let validated = crate::theme::validate_theme_files(files)
-        .expect("Starter V1 1.0.0 must pass v3 validation");
-    assert_eq!(validated.manifest.version, "1.0.0");
+        .expect("Starter full-document package must pass validation");
+    assert_eq!(validated.manifest.version, STARTER_THEME_VERSION);
     let canvas = validated
         .manifest
         .page_layouts
@@ -204,14 +204,16 @@ fn builtin_starter_v1_validates_with_canvas_chrome_and_v1_options() {
 
 #[tokio::test]
 async fn starter_v1_cleanly_replaces_pre_v1_starter_without_conflict_or_fk_error() {
-    use crate::builtin_themes::{STARTER_THEME_ID, builtin_starter_theme_files};
+    use crate::builtin_themes::{
+        STARTER_THEME_ID, STARTER_THEME_VERSION, builtin_starter_theme_files,
+    };
     use crate::storage::theme::{
         RevisionActivationOutcome, RevisionInstallOutcome, activate_revision,
         compute_canonical_file_map_digest, ensure_default_starter_theme, get_active_selection,
         list_revisions, stage_and_commit_revision,
     };
 
-    // Part A: pre-V1 active starter with same version "1.0.0" (different digest) -> clean replace & activate V1
+    // Part A: a prior starter with the current version but a different digest is replaced cleanly.
     let tmp = TempDirGuard::new("starter-v1-replace-active");
     let db_path = tmp.path().join("database").join("opendash.sqlite");
     fs::create_dir_all(db_path.parent().unwrap()).unwrap();
@@ -234,7 +236,7 @@ async fn starter_v1_cleanly_replaces_pre_v1_starter_without_conflict_or_fk_error
         "seed-pre-v1",
         STARTER_THEME_ID,
         "OpenDash Starter Pre-V1",
-        "1.0.0",
+        STARTER_THEME_VERSION,
         &pre_pkg.manifest_json,
         r#"{"source":"builtin_starter"}"#,
         &pre_v1_files,
@@ -255,7 +257,7 @@ async fn starter_v1_cleanly_replaces_pre_v1_starter_without_conflict_or_fk_error
     let installed = ensure_default_starter_theme(&db, &themes_root)
         .await
         .expect("replacing pre-V1 active starter must not return 409 Conflict or FK error");
-    assert_eq!(installed.version, "1.0.0");
+    assert_eq!(installed.version, STARTER_THEME_VERSION);
     assert_ne!(installed.revision_digest, pre_digest);
     let after_selection = get_active_selection(&db).await.unwrap();
     assert_eq!(
@@ -268,7 +270,7 @@ async fn starter_v1_cleanly_replaces_pre_v1_starter_without_conflict_or_fk_error
         .into_iter()
         .map(|r| r.version)
         .collect();
-    assert_eq!(versions, vec!["1.0.0"]);
+    assert_eq!(versions, vec![STARTER_THEME_VERSION]);
     db.close().await;
 
     // Part B: pre-V1 inactive starter "1.1.1" when another custom theme is active -> preserves custom active selection
@@ -303,7 +305,7 @@ async fn starter_v1_cleanly_replaces_pre_v1_starter_without_conflict_or_fk_error
             "theme.json".to_owned(),
             br#"{"manifest_version":1,"theme_id":"custom-active","name":"Custom","version":"1.0.0","templates":[{"kind":"index","file":"index.html"}]}"#.to_vec(),
         ),
-        ("index.html".to_owned(), b"<main>Custom</main>".to_vec()),
+        ("index.html".to_owned(), br#"<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">{{ od_head() }}</head><body><main>Custom<!-- od:layout {"key":"main"} --><!-- /od:layout --></main>{{ od_footer() }}</body></html>"#.to_vec()),
     ]);
     let custom_pkg = crate::theme::validate_theme_files(custom_files.clone()).unwrap();
     let RevisionInstallOutcome::Installed(custom_rev) = stage_and_commit_revision(
@@ -328,7 +330,7 @@ async fn starter_v1_cleanly_replaces_pre_v1_starter_without_conflict_or_fk_error
     let installed_c = ensure_default_starter_theme(&db_c, &themes_root_c)
         .await
         .unwrap();
-    assert_eq!(installed_c.version, "1.0.0");
+    assert_eq!(installed_c.version, STARTER_THEME_VERSION);
     let sel_c = get_active_selection(&db_c).await.unwrap();
     assert_eq!(
         sel_c.revision_id.as_deref(),
@@ -340,7 +342,7 @@ async fn starter_v1_cleanly_replaces_pre_v1_starter_without_conflict_or_fk_error
         .into_iter()
         .map(|r| r.version)
         .collect();
-    assert_eq!(versions_c, vec!["1.0.0"]);
+    assert_eq!(versions_c, vec![STARTER_THEME_VERSION]);
     db_c.close().await;
 }
 

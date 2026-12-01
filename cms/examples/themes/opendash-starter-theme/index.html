@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<style>:root{--ods-primary:{{ options.color_primary }};--ods-base-surface:{{ options.color_surface }};--ods-accent:{{ options.color_accent }}}</style>
 {{ od_head() }}
+<style>:root{--ods-primary:{{ options.color_primary }};--ods-base-surface:{{ options.color_surface }};--ods-accent:{{ options.color_accent }}}</style>
 </head>
 <body>
 {{ od_part("header") }}
@@ -34,7 +34,7 @@
 <!-- od:core/section {"id":"section-latest-posts","props":{"tag":"section","content_width":"full"},"meta":{"class_name":"od-route-section"}} -->
 <!-- od:core/row {"id":"row-latest-posts-row","props":{"columns":1,"gap":0},"meta":{"class_name":"od-template-row"}} -->
 <!-- od:core/column {"id":"column-latest-posts-column","props":{"span":12}} -->
-<!-- od:core/archive-loop {"id":"element-latest-posts","props":{"columns":{"desktop":3,"tablet":2,"mobile":1},"gap":24},"meta":{"class_name":"ods-post-grid"}} -->
+<!-- od:core/archive-loop {"id":"element-latest-posts","props":{"columns":{"desktop":3,"tablet":2,"mobile":1},"gap":{"desktop":28,"tablet":28,"mobile":20}},"meta":{"class_name":"ods-post-grid"}} -->
 <!-- od:core/loop-item {"id":"element-post-card-item","props":{"surface_style":"flat","padding":{"top":0,"right":0,"bottom":0,"left":0}},"meta":{"class_name":"od-route-loop-item"}} -->
 <!-- od:opendash-starter-theme/post-card {"id":"element-post-card","props":{"skip_featured":true}} /-->
 <!-- /od:core/loop-item -->

@@ -13,10 +13,28 @@
   ],
   "fields": [
     {
-      "type": "boolean",
-      "key": "skip_featured",
-      "label": "Skip Featured",
-      "default": false
+      "type": "select",
+      "key": "appearance",
+      "label": "Card appearance",
+      "default": "index",
+      "options": [
+        {
+          "value": "index",
+          "label": "Index"
+        },
+        {
+          "value": "taxonomy",
+          "label": "Taxonomy"
+        },
+        {
+          "value": "archive",
+          "label": "Archive"
+        },
+        {
+          "value": "post",
+          "label": "Post"
+        }
+      ]
     }
   ]
 }

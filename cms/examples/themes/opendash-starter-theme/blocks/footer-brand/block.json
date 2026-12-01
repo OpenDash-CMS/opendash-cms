@@ -75,9 +75,7 @@
     {
       "key": "contact_cta",
       "label": "Contact link",
-      "type": "link",
-      "public": true,
-      "translatable": true
+      "type": "link"
     },
     {
       "type": "color",

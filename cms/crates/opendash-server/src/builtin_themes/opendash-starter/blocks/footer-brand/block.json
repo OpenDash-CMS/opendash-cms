@@ -76,9 +76,7 @@
       "key": "footer_copyright",
       "label": "Bản quyền chân trang",
       "type": "text",
-      "default": "Xây dựng trên nền tảng OpenDash CMS — Single-Binary Rust + SQLite & Tailwind CSS v4.",
-      "public": true,
-      "translatable": true
+      "default": "Xây dựng trên nền tảng OpenDash CMS — Single-Binary Rust + SQLite & Tailwind CSS v4."
     },
     {
       "type": "color",

@@ -14,7 +14,6 @@ import {
 import { getStudioTargets, type StudioTargetItem } from '../api/studio.ts';
 import {
   allNodes,
-  countBlocksByType,
   VALID_TEMPLATE_PART_KEY,
   type BuilderDocument,
 } from '../builder/document.ts';
@@ -27,6 +26,7 @@ import {
   partitionFieldSections,
   resolveStudioBackTarget,
 } from './studioOptionsSections.ts';
+import { templateEntryContentValid } from './studioTemplateDraft.ts';
 import type { StudioOptionsState } from './useStudioOptionsState.ts';
 
 function buildSlotAssignmentsMap(snapshot: MenuSlotsSnapshot): Record<string, number | null> {
@@ -225,17 +225,16 @@ export function useStudioMode1Controller(p: StudioMode1ControllerParams) {
     }
 
     if (p.templateDirty && selectedTarget) {
-      const slotCount = countBlocksByType(p.templateDoc, 'core/entry-content');
-      const hasEntryBlock = allNodes(p.templateDoc).some(n => n.node.block_id.startsWith('core/entry-'));
+      const validContentSlots = templateEntryContentValid(p.templateDoc, selectedTarget.entry_content_rule);
       if (selectedTarget.entry_content_rule === 'required_or_entry_block') {
-        if (slotCount > 1 || (slotCount === 0 && !hasEntryBlock)) {
-          p.setStatus(__("Single templates require Entry Content (max 1) or at least one Entry block."), true);
+        if (!validContentSlots) {
+          p.setStatus(__("Entry templates require exactly one Entry Content block."), true);
           return;
         }
-      } else if (selectedTarget.entry_content_rule === 'optional_max_one' && slotCount > 1) {
+      } else if (selectedTarget.entry_content_rule === 'optional_max_one' && !validContentSlots) {
         p.setStatus(__("This template allows at most one Entry Content block."), true);
         return;
-      } else if (selectedTarget.entry_content_rule === 'forbidden' && slotCount > 0) {
+      } else if (selectedTarget.entry_content_rule === 'forbidden' && !validContentSlots) {
         p.setStatus(__("This template must not contain Entry Content."), true);
         return;
       }

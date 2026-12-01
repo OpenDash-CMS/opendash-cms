@@ -46,7 +46,9 @@ pub async fn render_theme_root_with_template_data_for_locale(
     let mut tx = db.begin().await?;
     let scope = active_theme_scope_in_conn(&mut tx).await?;
     if scope != active.manifest.theme_id {
-        return Err(ApiError::precondition_failed("Active theme changed while capturing the full template."));
+        return Err(ApiError::precondition_failed(
+            "Active theme changed while capturing the full template.",
+        ));
     }
     let effective_locale = settings::resolve_requested_locale_in_conn(&mut tx, locale).await?;
     let mut state = builder::read_render_context_for_locale_tx(
@@ -94,10 +96,22 @@ pub async fn render_theme_root_with_template_data_for_locale(
         ),
         l10n_catalogs: active.l10n_catalog_map(&effective_locale),
     };
+    let locale_context = if let Some(data) = template_data {
+        serde_json::to_value(data.locale)?
+    } else {
+        crate::storage::seo::build_theme_locale_context_in_conn(
+            &mut tx,
+            Some(&effective_locale),
+            crate::storage::seo::ThemeLocaleTarget::None,
+        )
+        .await?
+    };
+    let mut effective_context = theme_context.clone();
+    content_render::sync_preview_locale_and_search(&mut effective_context, &locale_context);
     let context = PublicBuilderContext {
         state: &state,
         active: Some(active),
-        theme_context,
+        theme_context: &effective_context,
         route_entry,
         render_locale: &effective_locale,
         list_pages,

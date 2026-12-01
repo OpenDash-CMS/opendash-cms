@@ -319,7 +319,7 @@ fn build_ergo_theme_zip(version: &str, declare_portfolio: bool) -> Vec<u8> {
     let index_html =
         br#"<main data-tpl="index"><p data-opt>{{ options.banner_text }}</p>{% for e in entries %}<a href="{{ e.url }}">{{ e.title }}</a>{% endfor %}</main>"#;
 
-    build_zip_from_entries(&[
+    current::current_theme_fixture_zip(build_zip_from_entries(&[
         ("theme.json", manifest_str.as_bytes()),
         ("assets/theme.css", css),
         ("assets/logo.png", &png),
@@ -333,7 +333,7 @@ fn build_ergo_theme_zip(version: &str, declare_portfolio: bool) -> Vec<u8> {
         ("taxonomy.html", taxonomy_html),
         ("404.html", not_found_html),
         ("index.html", index_html),
-    ])
+    ]))
 }
 
 async fn create_post_composite(
@@ -533,7 +533,12 @@ async fn theme_ergonomics_cuj_all_helpers_rich_context_zero_n_plus_1_and_withdra
 
     // 2. Upload & activate independent Theme v3 fixture declaring `portfolio`
     let up = upload_theme_zip(&http, &site, &admin, build_ergo_theme_zip("1.0.0", true)).await;
-    assert_eq!(up.status(), StatusCode::CREATED);
+    assert_eq!(
+        up.status(),
+        StatusCode::CREATED,
+        "{}",
+        up.text().await.unwrap()
+    );
     let rev1 = up.json::<Value>().await.map(current::normalize).unwrap()["revision_id"]
         .as_str()
         .unwrap()
@@ -1196,8 +1201,19 @@ async fn theme_ergonomics_csec_anti_bypass_matrix_rejects_all_vectors() {
             ("assets/theme.css", b"body { color: #000; }"),
             ("index.html", tpl.as_bytes()),
         ]);
-        let up = upload_theme_zip(&http, &site, &admin, zip).await;
-        assert_eq!(up.status(), StatusCode::CREATED, "upload valid AST {name}");
+        let up = upload_theme_zip(
+            &http,
+            &site,
+            &admin,
+            current::current_theme_fixture_zip(zip),
+        )
+        .await;
+        assert_eq!(
+            up.status(),
+            StatusCode::CREATED,
+            "upload valid AST {name}: {}",
+            up.text().await.unwrap()
+        );
         let rev = up.json::<Value>().await.map(current::normalize).unwrap()["revision_id"]
             .as_str()
             .unwrap()
@@ -1299,7 +1315,16 @@ fn cli_check_theme_validates_starter_zips_and_error_cases() {
             .arg(p)
             .output()
             .unwrap();
-        assert_eq!(out.status.code(), Some(0));
+        assert_eq!(
+            out.status.code(),
+            Some(0),
+            "{}",
+            format!(
+                "stdout={} stderr={}",
+                String::from_utf8_lossy(&out.stdout),
+                String::from_utf8_lossy(&out.stderr)
+            )
+        );
         let j: Value = serde_json::from_slice(&out.stdout).unwrap();
         assert_eq!(j["ok"], true);
         assert_eq!(j["theme_id"], "theme-ergo-v3");

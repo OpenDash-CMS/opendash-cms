@@ -47,7 +47,7 @@ pub(crate) async fn render_index_home_response_for_locale(
         Some(preview)
     } else {
         match themes_root {
-            Some(Extension(root)) => theme_storage::load_active_theme(db, &root.0).await?,
+            Some(Extension(root)) => theme_storage::load_render_theme(db, &root.0).await?,
             None => None,
         }
     };

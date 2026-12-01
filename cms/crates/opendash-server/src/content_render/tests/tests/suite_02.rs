@@ -67,10 +67,10 @@ fn apply_render_hooks_injects_at_head_end_marker_despite_head_script_literal() {
     let assets = ResolvedEnqueuedAssets::default();
     let composed = compose_document_with_seo_with_assets(
         None,
-        concat!(
-            "<!doctype html><html><head>",
+        &authored_document_fixture(
             "<script>window.x = \"</head>\";</script>",
-            "</head><body><main>Body</main></body></html>"
+            "",
+            "<main>Body</main>",
         ),
         None,
         &seo,
@@ -99,5 +99,22 @@ fn apply_render_hooks_injects_at_head_end_marker_despite_head_script_literal() {
     assert!(
         script_end < hook_pos && hook_pos < real_head_end,
         "head hook must be injected AFTER inline head script and BEFORE real </head>: {final_html}"
+    );
+}
+
+#[test]
+fn full_root_locale_projection_preserves_route_urls_and_exposes_language_tag() {
+    let mut context = serde_json::json!({"search":{"query":"hello","has_query":true}});
+    let locale = serde_json::json!({"code":"en", "bcp47_tag":"en-GB", "direction":"ltr",
+        "home_url":"/en", "search_url":"/en/search", "alternates":[]});
+    sync_preview_locale_and_search(&mut context, &locale);
+    assert_eq!(context["locale"]["language_tag"], "en-GB");
+    assert_eq!(context["locale"]["home_url"], "/en");
+    assert_eq!(context["search"]["action_url"], "/en/search");
+    assert!(
+        context["search"]["clear_type_url"]
+            .as_str()
+            .unwrap()
+            .contains("hello")
     );
 }

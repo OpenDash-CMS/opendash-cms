@@ -162,9 +162,7 @@ pub(in crate::storage) async fn inspect_part_slot_in_tx(
     // Query-field usage in ordinary HTML remains conservative. Its children
     // were inspected through effective DB/theme graph boundaries above.
     acc.loop_projection = opendash_core::builder::LoopProjection::all();
-    acc.uses_related_entries |= source.contains("related_entries");
-    acc.uses_recent_posts |= source.contains("recent_posts");
-    acc.uses_taxonomies |= source.contains("taxonomies");
+    acc.merge_theme_source_requirements(source);
     acc.inspected_parts.insert(canonical, None);
     Ok((true, None))
 }

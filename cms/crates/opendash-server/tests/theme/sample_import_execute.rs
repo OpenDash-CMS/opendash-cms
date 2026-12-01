@@ -49,7 +49,7 @@ fn build_zip(entries: &[(&str, &[u8])]) -> Vec<u8> {
         }
         zip.finish().unwrap();
     }
-    buf.into_inner()
+    current::current_theme_fixture_zip(buf.into_inner())
 }
 
 async fn spawn_server_at(site_root: PathBuf, run_setup: bool) -> TestServer {
@@ -246,6 +246,7 @@ async fn sample_import_execute_g_recovery_idempotency_upgrade_and_crash_recovery
         .unwrap()
         .json()
         .await
+        .map(current::normalize)
         .unwrap();
 
     // Missing ack -> 422
@@ -317,7 +318,7 @@ async fn sample_import_execute_g_recovery_idempotency_upgrade_and_crash_recovery
         .await
         .unwrap();
     assert_eq!(exec_res.status(), 200);
-    let outcome1: Value = exec_res.json().await.unwrap();
+    let outcome1: Value = exec_res.json().await.map(current::normalize).unwrap();
     assert_eq!(outcome1["created"].as_array().unwrap().len(), 4);
 
     // Idempotent retry with same run_id returns same outcome
@@ -436,6 +437,7 @@ async fn sample_import_execute_g_recovery_idempotency_upgrade_and_crash_recovery
         .unwrap()
         .json()
         .await
+        .map(current::normalize)
         .unwrap();
     let exec_a2: Value = client
         .post(format!(
@@ -457,6 +459,7 @@ async fn sample_import_execute_g_recovery_idempotency_upgrade_and_crash_recovery
         .unwrap()
         .json()
         .await
+        .map(current::normalize)
         .unwrap();
     assert_eq!(exec_a2["created"].as_array().unwrap().len(), 0);
     assert_eq!(exec_a2["skipped"].as_array().unwrap().len(), 4);

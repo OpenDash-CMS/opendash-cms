@@ -1,3 +1,7 @@
+mod source_graph;
+use source_graph::*;
+mod source_validation;
+pub(crate) use source_validation::*;
 mod source_cache;
 use source_cache::*;
 mod layout_regions;

@@ -11,3 +11,5 @@ pub use write::*;
 mod theme_tests;
 
 mod fallback;
+mod render_source;
+pub use render_source::*;

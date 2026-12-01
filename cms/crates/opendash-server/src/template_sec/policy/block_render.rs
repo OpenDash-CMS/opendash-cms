@@ -125,11 +125,10 @@ pub struct LoopBlockContext<'a> {
 
 /// Public, read-only request data projected for declarative theme components.
 /// No server state or private option map crosses this boundary.
-pub struct PartBlockContext<'a> {
-    pub site: &'a crate::content_render::SiteContext<'a>,
-    pub locale: &'a crate::content_render::LocaleRenderContext,
-    pub search_query: &'a str,
-    pub search_active: bool,
+pub struct PartBlockContext {
+    pub site: serde_json::Value,
+    pub locale: serde_json::Value,
+    pub search: serde_json::Value,
 }
 
 pub struct BlockRenderInputs<'a> {
@@ -144,7 +143,7 @@ pub struct BlockRenderInputs<'a> {
     pub is_preview: bool,
     pub fmt_cfg: &'a RenderFormattingConfig,
     pub loop_context: Option<LoopBlockContext<'a>>,
-    pub part_context: Option<PartBlockContext<'a>>,
+    pub part_context: Option<PartBlockContext>,
 }
 
 /// Pre-compiles a block template once into a reusable `Environment<'static>`
@@ -227,34 +226,10 @@ pub fn render_block_csec_compiled(
     ctx_map.insert("menus".to_owned(), menus_value);
     ctx_map.insert("od_is_preview".to_owned(), Value::from(inputs.is_preview));
     if let Some(part) = inputs.part_context {
-        let links: Vec<_> = part
-            .locale
-            .alternates
-            .iter()
-            .map(|link| {
-                serde_json::json!({
-                    "label": link.label, "code": link.bcp47_tag, "url": link.url,
-                    "current": link.is_current,
-                })
-            })
-            .collect();
         for (key, value) in [
-            (
-                "site",
-                serde_json::json!({"title": part.site.title, "tagline": part.site.tagline, "current_year": part.site.current_year}),
-            ),
-            (
-                "locale",
-                serde_json::json!({
-                    "language_tag": part.locale.bcp47_tag, "direction": part.locale.direction,
-                    "home_url": part.locale.home_url, "search_url": part.locale.search_url,
-                    "links": links, "multilingual": part.locale.alternates.len() > 1,
-                }),
-            ),
-            (
-                "search",
-                serde_json::json!({"query": part.search_query, "active": part.search_active}),
-            ),
+            ("site", part.site),
+            ("locale", part.locale),
+            ("search", part.search),
         ] {
             ctx_map.insert(key.to_owned(), json_to_safe_value(&value));
         }

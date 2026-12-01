@@ -4,9 +4,9 @@ use super::*;
 fn public_document_injects_one_tailwind_stylesheet_without_legacy_body_width() {
     let seo = crate::seo::SeoView::for_noindex_page("vi", "Trang thử nghiệm");
     let html = compose_document_with_seo(
-        Some("<header>Header</header>"),
-        "<main class=\"od-prose\"><article>Classic Editor</article></main>",
-        Some("<footer>Footer</footer>"),
+        None,
+        &authored_document_fixture("", "", "<header>Header</header><main class=\"od-prose\"><article>Classic Editor</article></main><footer>Footer</footer>"),
+        None,
         &seo,
     )
     .unwrap();
@@ -36,17 +36,19 @@ fn trusted_document_deduplicates_enqueued_styles_and_preserves_head_scripts() {
         ..ResolvedEnqueuedAssets::default()
     };
     let html = compose_document_with_seo_with_assets(
-        Some("<header>Header</header>"),
-        concat!(
-            "<!doctype html><html><head>",
-            "<link rel=\"stylesheet\" href=\"/assets/opendash-tailwind.css\">",
-            "<link href=\"/theme/digest/assets/base.css\" rel=\"stylesheet\">",
-            "<link rel=\"stylesheet\" href=\"/theme/digest/assets/&#x62;ase.css\">",
-            "<style>.trusted{display:block}</style>",
-            "<script>if (2 < 3) { window.headReady = true; }</script>",
-            "</head><body><main>Body</main></body></html>"
+        None,
+        &authored_document_fixture(
+            "",
+            concat!(
+                "<link rel=\"stylesheet\" href=\"/assets/opendash-tailwind.css\">",
+                "<link href=\"/theme/digest/assets/base.css\" rel=\"stylesheet\">",
+                "<link rel=\"stylesheet\" href=\"/theme/digest/assets/&#x62;ase.css\">",
+                "<style>.trusted{display:block}</style>",
+                "<script>if (2 < 3) { window.headReady = true; }</script>",
+            ),
+            "<header>Header</header><main>Body</main><footer>Footer</footer>",
         ),
-        Some("<footer>Footer</footer>"),
+        None,
         &seo,
         &["od-route-home"],
         &assets,
@@ -109,7 +111,21 @@ fn escapes_untrusted_title_rich_text_and_template_tokens() {
         author_user_id: None,
         author_username: None,
     };
-    let html = render_single(&schema, &entry_view(record, &schema), None).unwrap();
+    let view = entry_view(record, &schema);
+    assert!(
+        view.field_list
+            .iter()
+            .find(|f| f.key == "body")
+            .unwrap()
+            .is_entry_content
+    );
+    assert!(
+        view.field_list
+            .iter()
+            .filter(|f| f.key != "body")
+            .all(|f| !f.is_entry_content)
+    );
+    let html = render_single(&schema, &view, None).unwrap();
     assert!(html.contains("&lt;script&gt;alert(1)&lt;&#x2f;script&gt;"));
     assert!(html.contains("&lt;img src=x onerror=alert(2)&gt;"));
     assert!(html.contains("{{ 7*7 }}"));
@@ -523,7 +539,8 @@ fn compose_document_merges_and_deduplicates_body_classes() {
     let seo = crate::seo::SeoView::for_noindex_page("vi", "Class Test");
     let html = compose_document_with_seo_with_body_classes(
         None,
-        "<!doctype html><html><head></head><body class=\"alpha od-route-home alpha\"><main>Hi</main></body></html>",
+        &authored_document_fixture("", "", "<main>Hi</main>")
+            .replace("<body>", "<body class=\"alpha od-route-home alpha\">"),
         None,
         &seo,
         &["od-route-home", "od-extra", "alpha"],

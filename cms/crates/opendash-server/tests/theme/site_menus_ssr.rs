@@ -88,7 +88,7 @@ fn build_theme_with_menu_header(id: &str, header_html: &str) -> Vec<u8> {
             "theme_id": id,
             "name": id,
             "version": "1.0.0",
-            "templates": [{ "kind": "single", "file": "single.html" }],
+            "templates": [{ "kind": "single", "file": "single.html" },{"kind":"page","file":"page.html"}],
             "parts": { "header": "header.html" },
             "menus": { "slots": ["primary"] }
         });
@@ -99,9 +99,12 @@ fn build_theme_with_menu_header(id: &str, header_html: &str) -> Vec<u8> {
         zip.start_file("single.html", opts).unwrap();
         zip.write_all(b"<article>{{ entry.title }}{{ od_content() }}</article>")
             .unwrap();
+        zip.start_file("page.html", opts).unwrap();
+        zip.write_all(b"<main>{{ entry.title }}{{ od_content() }}</main>")
+            .unwrap();
         zip.finish().unwrap();
     }
-    buf
+    current::current_theme_fixture_zip(buf)
 }
 
 #[tokio::test]
@@ -200,6 +203,7 @@ async fn site_menus_ssr_slug_update_draft_hide_and_theme_switch_restart() {
         .unwrap()
         .json()
         .await
+        .map(current::normalize)
         .unwrap();
     let p1_id = p1["id"].as_i64().unwrap();
     client
@@ -230,6 +234,7 @@ async fn site_menus_ssr_slug_update_draft_hide_and_theme_switch_restart() {
         .unwrap()
         .json()
         .await
+        .map(current::normalize)
         .unwrap();
     let p2_id = p2["id"].as_i64().unwrap();
 
@@ -311,7 +316,11 @@ async fn site_menus_ssr_slug_update_draft_hide_and_theme_switch_restart() {
         .await
         .unwrap();
     assert_eq!(settings_response.status(), 200);
-    let settings: Value = settings_response.json().await.unwrap();
+    let settings: Value = settings_response
+        .json()
+        .await
+        .map(current::normalize)
+        .unwrap();
     let settings_version = settings["version"].as_i64().unwrap();
     let sync_response = client
         .put(format!("{}/api/admin/settings/permalinks", srv2.base_url))

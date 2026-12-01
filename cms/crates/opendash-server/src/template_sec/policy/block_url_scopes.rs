@@ -14,8 +14,14 @@ impl BlockSchemaTemplateContext {
         schema: &opendash_core::block_schema::BlockSchema,
         supports_children: bool,
     ) -> Self {
+        // Identically named typed custom controls describe their theme-option
+        // source too. Options-only capability flags never enter block.json.
+        let mut option_specs = schema.fields.clone();
+        for field in &mut option_specs {
+            field.public = !field.is_ui_only();
+        }
         let policy = ThemeUrlPolicy::from_option_specs(&[], BTreeSet::new())
-            .with_extra_site_and_theme_options(&[], &schema.fields);
+            .with_extra_site_and_theme_options(&[], &option_specs);
         let mut root = BTreeMap::new();
         for field in &schema.fields {
             if let Some(node) = field_template_node_from_spec(field) {
@@ -274,7 +280,13 @@ pub(crate) fn block_expr_touches_sensitive(
                     .iter()
                     .any(|arg| block_call_arg_touches_sensitive(arg, scopes, policy))
         }
-        Expr::Call(_) => true,
+        Expr::Call(call) => {
+            validate_l10n_call(call).is_err()
+                || call
+                    .args
+                    .iter()
+                    .any(|arg| block_call_arg_touches_sensitive(arg, scopes, policy))
+        }
     }
 }
 

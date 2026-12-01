@@ -1,3 +1,5 @@
+use crate::current_packages as current;
+use std::io::Write;
 use std::{collections::BTreeMap, fs, path::Path};
 
 use opendash_core::{
@@ -160,6 +162,70 @@ fn s03_core_block_catalog_and_loop_validation() {
     );
 }
 
+// Typed product overrides need their own declared full roots; they cannot
+// replace an unrelated generic root selected by the public route.
+async fn install_product_roots(app: &AdminSession) {
+    let manifest = json!({
+        "manifest_version":1,"theme_id":"template-blocks-tests","name":"Template Blocks Tests","version":"1.0.0",
+        "parts":{"header":"template-part/header.html","footer":"template-part/footer.html"},
+        "core_tailwind":true,
+        "templates":[{"kind":"index","file":"index.html"},{"kind":"page","file":"page.html"},
+            {"kind":"single","content_type":"product","file":"single-product.html"},
+            {"kind":"archive","content_type":"product","file":"archive-product.html"}]
+    });
+    let entries = vec![
+        ("theme.json", manifest.to_string()),
+        (
+            "template-part/header.html",
+            "<header>Default Header</header>".to_owned(),
+        ),
+        (
+            "template-part/footer.html",
+            "<footer>Default Footer</footer>".to_owned(),
+        ),
+        (
+            "index.html",
+            current::full_template_fixture("<main></main>", false, true),
+        ),
+        (
+            "page.html",
+            current::full_template_fixture("<main>{{ od_content() }}</main>", true, true),
+        ),
+        (
+            "single-product.html",
+            current::full_template_fixture("<main>{{ od_content() }}</main>", true, true),
+        ),
+        (
+            "archive-product.html",
+            current::full_template_fixture("<main></main>", false, true),
+        ),
+    ];
+    let mut bytes = Vec::new();
+    {
+        let mut writer = zip::ZipWriter::new(std::io::Cursor::new(&mut bytes));
+        for (path, source) in entries {
+            writer
+                .start_file(path, zip::write::SimpleFileOptions::default())
+                .unwrap();
+            writer.write_all(source.as_bytes()).unwrap();
+        }
+        writer.finish().unwrap();
+    }
+    let response = app
+        .auth(Method::POST, "/api/admin/themes")
+        .header(reqwest::header::CONTENT_TYPE, "application/zip")
+        .body(bytes)
+        .send()
+        .await
+        .unwrap();
+    let status = response.status();
+    let body = response.text().await.unwrap();
+    assert_eq!(status, StatusCode::CREATED, "product roots fixture: {body}");
+    let installed = current::normalize(serde_json::from_str(&body).unwrap());
+    app.activate_theme(installed["revision_id"].as_str().unwrap(), 1)
+        .await;
+}
+
 #[tokio::test]
 async fn s03_template_blocks_loops_xss_preview_and_public_routes_e2e() {
     let app = AdminSession::boot().await;
@@ -181,7 +247,7 @@ async fn s03_template_blocks_loops_xss_preview_and_public_routes_e2e() {
             .iter()
             .find(|i| i["canonical_target_key"] == "page")
             .unwrap()["entry_content_rule"],
-        "optional_max_one"
+        "required_or_entry_block"
     );
 
     // 2. Mode 2 rejects template blocks
@@ -235,6 +301,7 @@ async fn s03_template_blocks_loops_xss_preview_and_public_routes_e2e() {
         .await;
     assert_eq!(ct_res.status(), StatusCode::CREATED);
     let ct_created: Value = ct_res.json().await.unwrap();
+    install_product_roots(&app).await;
     let ct_ver = ct_created["version"].as_i64().unwrap_or(1);
     assert_eq!(
         app.send_json(
@@ -312,7 +379,7 @@ async fn s03_template_blocks_loops_xss_preview_and_public_routes_e2e() {
     .unwrap();
     let draft_id = draft_prod["id"].as_i64().unwrap();
 
-    // 4. Archive forbids core/entry-content (400), while single:type:product saves without it using core/entry-* (201)
+    // 4. Archive forbids Entry Content; Single requires one body consumer alongside its dynamic Entry blocks.
     let archive_with_content = app
         .send_json(
             Method::PUT,
@@ -343,6 +410,7 @@ async fn s03_template_blocks_loops_xss_preview_and_public_routes_e2e() {
                     "children": [
                         { "id": "s-bc", "block_id": "core/breadcrumbs" },
                         { "id": "s-title", "block_id": "core/entry-title" },
+                        { "id": "s-content", "block_id": "core/entry-content" },
                         { "id": "s-img", "block_id": "core/entry-featured-image" },
                         { "id": "s-price", "block_id": "core/entry-field", "props": { "field_key": "price", "display_format": "auto" } },
                         { "id": "s-url", "block_id": "core/entry-field", "props": { "field_key": "site_url", "display_format": "link" } },
@@ -368,16 +436,18 @@ async fn s03_template_blocks_loops_xss_preview_and_public_routes_e2e() {
             }]
         }]
     });
+    let saved_single = app.send_json(
+        Method::PUT,
+        "/api/admin/template-overrides",
+        None,
+        Some(&json!({ "target": { "kind": "single", "content_type": "product" }, "document": single_doc })),
+    ).await;
+    let save_status = saved_single.status();
+    let save_body = saved_single.text().await.unwrap();
     assert_eq!(
-        app.send_json(
-            Method::PUT,
-            "/api/admin/template-overrides",
-            None,
-            Some(&json!({ "target": { "kind": "single", "content_type": "product" }, "document": single_doc })),
-        )
-        .await
-        .status(),
-        StatusCode::CREATED
+        save_status,
+        StatusCode::CREATED,
+        "Single region save failed: {save_body}"
     );
 
     // 5. Studio preview renders draft media while anonymous GET /media/{id}/file is 404
@@ -545,7 +615,7 @@ async fn s03_template_blocks_loops_xss_preview_and_public_routes_e2e() {
     assert!(arch_html.contains("San pham thu cong my nghe"));
     assert_eq!(arch_html.matches("id=\"od-sym-clock\"").count(), 1);
     assert!(arch_html.matches("href=\"#od-sym-clock\"").count() >= 3);
-    assert!(arch_html.contains("od-lt-ov-li-root-li-title"));
+    assert!(arch_html.contains("od-lt-main-li-root-li-title"));
     assert_eq!(arch_html.matches("data-node-id=\"li-title\"").count(), 1);
     assert!(!arch_html.contains("OD_RICHTEXT_"));
 

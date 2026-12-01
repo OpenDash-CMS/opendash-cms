@@ -41,7 +41,7 @@ fn build_zip(entries: &[(&str, &[u8])]) -> Vec<u8> {
         }
         zip.finish().unwrap();
     }
-    buf.into_inner()
+    current::current_theme_fixture_zip(buf.into_inner())
 }
 
 async fn spawn_server_at(site_root: PathBuf, run_setup: bool) -> TestServer {
@@ -280,6 +280,7 @@ async fn sample_import_dry_run_selects_groups_reports_deps_conflicts_and_stays_r
         .unwrap()
         .json()
         .await
+        .map(current::normalize)
         .unwrap();
     assert_eq!(
         partial_plan["unselected_dependencies"]
@@ -319,6 +320,7 @@ async fn sample_import_dry_run_selects_groups_reports_deps_conflicts_and_stays_r
         .unwrap()
         .json()
         .await
+        .map(current::normalize)
         .unwrap();
     let plan2: Value = client
         .post(format!(
@@ -334,6 +336,7 @@ async fn sample_import_dry_run_selects_groups_reports_deps_conflicts_and_stays_r
         .unwrap()
         .json()
         .await
+        .map(current::normalize)
         .unwrap();
     assert_eq!(plan1["plan_digest"], plan2["plan_digest"]);
     assert_eq!(plan1["requires_public_ack"], true);
@@ -404,6 +407,7 @@ async fn sample_import_dry_run_selects_groups_reports_deps_conflicts_and_stays_r
         .unwrap()
         .json()
         .await
+        .map(current::normalize)
         .unwrap();
 
     let items = plan3["items"].as_array().unwrap();

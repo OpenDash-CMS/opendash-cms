@@ -252,9 +252,9 @@ async fn two_axis_selects_declared_root_before_matching_region_override() {
         ),
     }
     assert!(sqlx::query(
-        "INSERT INTO template_overrides (target_kind, canonical_target_key, target_json, ast_json)
-         VALUES ('single','single:type:project','{}','{}')"
-    ).execute(&db).await.is_err());
+        "INSERT INTO template_overrides (target_kind, canonical_target_key, base_theme_scope, target_json, ast_json)
+         SELECT target_kind, canonical_target_key, base_theme_scope, target_json, ast_json FROM template_overrides WHERE id=?"
+    ).bind(id).execute(&db).await.is_err());
     db.close().await;
 }
 

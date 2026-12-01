@@ -368,10 +368,16 @@ async fn editor_page_exact_scope_acl_draft_cas_reset() {
         StatusCode::BAD_REQUEST
     );
     let result = preview(&preview_path).json(&document).send().await.unwrap();
-    assert_eq!(result.status(), StatusCode::OK);
-    assert_eq!(result.headers()["cache-control"], "no-store");
-    assert!(result.headers().contains_key("content-security-policy"));
+    let result_status = result.status();
+    let result_headers = result.headers().clone();
     let html = result.text().await.unwrap();
+    assert_eq!(
+        result_status,
+        StatusCode::OK,
+        "entry preview failed: {html}"
+    );
+    assert_eq!(result_headers["cache-control"], "no-store");
+    assert!(result_headers.contains_key("content-security-policy"));
     assert!(html.contains("Private Draft A"));
     assert!(!html.contains("Page B"));
     let after_preview = http

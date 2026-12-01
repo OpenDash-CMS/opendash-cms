@@ -57,6 +57,25 @@ mod tests {
         assert!(extract("<!-- od:layout {\"key\":\"main\"} --><!-- /od:layout -->").is_err());
     }
     #[test]
+    fn region_requires_direct_parent_and_one_complete_main() {
+        let region = "<!-- od:layout {\"key\":\"main\"} --><!-- /od:layout -->";
+        for source in [
+            format!("<main><div>{region}</div></main>"),
+            format!("<main>{region}</main><main>Second landmark</main>"),
+            format!("<main><main>{region}</main></main>"),
+            format!("<main>{region}"),
+            format!("<html><body><main>{region}</body></html>"),
+        ] {
+            assert!(extract(&source).is_err(), "{source}");
+        }
+        assert!(extract(&format!("<main><img src=\"x\"><br>{region}</main>")).is_ok());
+    }
+    #[test]
+    fn plain_less_than_text_does_not_start_a_tag_or_quote() {
+        let source = "<main><p>1 < 2 it's okay</p><p>a < b</p>< !doctype><!-- od:layout {\"key\":\"main\"} --><!-- /od:layout --></main>";
+        assert!(extract(source).is_ok());
+    }
+    #[test]
     fn rejects_conditional_nested_duplicate_and_script_markers() {
         for s in [
             "<main>{% if site.title %}<!-- od:layout {\"key\":\"main\"} --><!-- /od:layout -->{% endif %}</main>",
@@ -108,7 +127,9 @@ pub(crate) fn replace_layout_region(source: &str) -> Result<String, LayoutSource
 
 fn region_ranges(source: &str) -> Result<(Range<usize>, Range<usize>), LayoutSourceError> {
     let mut pos = 0;
-    let mut main_depth = 0usize;
+    let mut main_count = 0usize;
+    let mut main_close_count = 0usize;
+    let mut elements: Vec<String> = Vec::new();
     let mut controls = Vec::new();
     let mut opened: Option<(usize, usize)> = None;
     let mut result = None;
@@ -133,11 +154,11 @@ fn region_ranges(source: &str) -> Result<(Range<usize>, Range<usize>), LayoutSou
                 if opened.is_some() || result.is_some() {
                     return Err(error(source, pos, "Duplicate or nested layout region"));
                 }
-                if main_depth != 1 || !controls.is_empty() {
+                if elements.last().map(String::as_str) != Some("main") || !controls.is_empty() {
                     return Err(error(
                         source,
                         pos,
-                        "Layout region must be unconditionally inside main",
+                        "Layout region must be unconditionally and directly inside the sole main",
                     ));
                 }
                 let raw = comment.strip_prefix("od:layout").unwrap().trim();
@@ -154,7 +175,7 @@ fn region_ranges(source: &str) -> Result<(Range<usize>, Range<usize>), LayoutSou
                 let (start, inner) = opened
                     .take()
                     .ok_or_else(|| error(source, pos, "Unexpected layout closing marker"))?;
-                if main_depth != 1 || !controls.is_empty() {
+                if elements.last().map(String::as_str) != Some("main") || !controls.is_empty() {
                     return Err(error(
                         source,
                         pos,
@@ -212,6 +233,17 @@ fn region_ranges(source: &str) -> Result<(Range<usize>, Range<usize>), LayoutSou
             continue;
         }
         if source.as_bytes()[pos] == b'<' {
+            let next = source.as_bytes().get(pos + 1).copied();
+            let tag_start = next.is_some_and(|b| b.is_ascii_alphabetic() || b == b'!')
+                || (next == Some(b'/')
+                    && source
+                        .as_bytes()
+                        .get(pos + 2)
+                        .is_some_and(u8::is_ascii_alphabetic));
+            if !tag_start {
+                pos += 1;
+                continue;
+            }
             let mut end = pos + 1;
             let mut quote = None;
             while end < source.len() {
@@ -237,11 +269,50 @@ fn region_ranges(source: &str) -> Result<(Range<usize>, Range<usize>), LayoutSou
                 .split(|c: char| c.is_whitespace() || c == '/')
                 .next()
                 .unwrap_or("");
-            if name == "main" {
-                if closing {
-                    main_depth = main_depth.saturating_sub(1);
-                } else {
-                    main_depth += 1;
+            if closing {
+                if let Some(index) = elements.iter().rposition(|tag| tag == name) {
+                    if name == "main" {
+                        main_close_count += 1;
+                    }
+                    elements.truncate(index);
+                } else if name == "main" {
+                    return Err(error(source, pos, "Unexpected closing main tag"));
+                }
+            } else if !name.is_empty()
+                && name.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-')
+            {
+                if name == "main" {
+                    main_count += 1;
+                    if main_count > 1 {
+                        return Err(error(
+                            source,
+                            pos,
+                            "Full document requires a sole main element",
+                        ));
+                    }
+                    if tag.ends_with('/') {
+                        return Err(error(source, pos, "Main element cannot be self-closing"));
+                    }
+                }
+                let void = matches!(
+                    name,
+                    "area"
+                        | "base"
+                        | "br"
+                        | "col"
+                        | "embed"
+                        | "hr"
+                        | "img"
+                        | "input"
+                        | "link"
+                        | "meta"
+                        | "param"
+                        | "source"
+                        | "track"
+                        | "wbr"
+                );
+                if !void && !tag.ends_with('/') {
+                    elements.push(name.to_owned());
                 }
             }
             if !closing && matches!(name, "script" | "style" | "textarea" | "title") {
@@ -254,6 +325,13 @@ fn region_ranges(source: &str) -> Result<(Range<usize>, Range<usize>), LayoutSou
     }
     if let Some((start, _)) = opened {
         return Err(error(source, start, "Unclosed layout region"));
+    }
+    if main_count != 1 || main_close_count != 1 || elements.iter().any(|tag| tag == "main") {
+        return Err(error(
+            source,
+            source.len(),
+            "Full document requires exactly one complete main element",
+        ));
     }
     result.ok_or_else(|| {
         error(

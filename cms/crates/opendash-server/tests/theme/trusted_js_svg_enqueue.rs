@@ -81,7 +81,12 @@ fn test_dir() -> PathBuf {
 }
 
 fn write_fixture_theme(root: &Path) {
-    for (path, bytes) in fixtures() {
+    for (path, bytes) in current::current_theme_fixture_entries(
+        fixtures()
+            .into_iter()
+            .map(|(path, bytes)| (path.to_owned(), bytes.to_vec()))
+            .collect(),
+    ) {
         let target = root.join(path);
         fs::create_dir_all(target.parent().unwrap()).unwrap();
         fs::write(target, bytes).unwrap();
@@ -99,7 +104,7 @@ fn zip_fixture_theme() -> Vec<u8> {
         }
         zip.finish().unwrap();
     }
-    buf
+    current::current_theme_fixture_zip(buf)
 }
 
 fn check_theme(root: &Path) -> (bool, String) {
@@ -126,11 +131,11 @@ fn cli_accepts_trusted_svg_scripts_and_rejects_interpolations_or_cycles() {
     assert!(valid, "valid trusted theme: {output}");
 
     for invalid in ["<script/>"] {
-        fs::write(root.join("header.html"), invalid).unwrap();
+        fs::write(root.join("template-part/header.html"), invalid).unwrap();
         let (accepted, output) = check_theme(&root);
         assert!(!accepted, "accepted unsafe template {invalid}: {output}");
     }
-    fs::write(root.join("header.html"), HEADER).unwrap();
+    fs::write(root.join("template-part/header.html"), HEADER).unwrap();
 
     let cycle = MANIFEST.replace(
         r#""handle":"base","src":"assets/base.css","deps":["opendash-tailwind"]"#,
@@ -245,6 +250,7 @@ async fn create_published_page(
         .unwrap()
         .json()
         .await
+        .map(current::normalize)
         .unwrap();
     let resp = http
         .post(format!(

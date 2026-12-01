@@ -1,6 +1,12 @@
 export const BOOKMARK_KEY = 'opendash-starter-theme:bookmarks:v1';
 export const COLOR_KEY = 'opendash-starter-theme:color:v1';
+// Block templates keep URLs in typed href slots. Bookmark controls read the
+// same approved card destination rather than duplicating it into data attrs.
+export function bookmarkTarget(button) {
+  return button.dataset.odsBookmark || button.closest('article')?.querySelector('h2 a[href]')?.href || '';
+}
 export function bookmarkPath(value, origin) {
+  if (typeof value !== 'string' || !value.trim()) return null;
   try {
     const url = new URL(value, origin);
     if (url.origin !== origin || url.username || url.password || url.search || !/^https?:$/.test(url.protocol)) return null;
@@ -35,6 +41,7 @@ export function initPreferences(root, signal, announce) {
   apply();
   root.querySelectorAll('[data-ods-color]').forEach(button => {
     button.hidden = false;
+    button.removeAttribute('aria-disabled');
     button.addEventListener('click', () => {
       const dark = mode === 'dark' || (mode === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
       mode = dark ? 'light' : 'dark'; apply();
@@ -44,13 +51,14 @@ export function initPreferences(root, signal, announce) {
   });
   const sync = () => {
     const saved = readBookmarks(storage, location.origin);
-    root.querySelectorAll('[data-ods-bookmark]').forEach(button => button.setAttribute('aria-pressed', String(saved.includes(bookmarkPath(button.dataset.odsBookmark, location.origin)))));
+    root.querySelectorAll('[data-ods-bookmark]').forEach(button => button.setAttribute('aria-pressed', String(saved.includes(bookmarkPath(bookmarkTarget(button), location.origin)))));
   };
   sync();
   root.querySelectorAll('[data-ods-bookmark]').forEach(button => {
     button.hidden = false;
+    button.removeAttribute('aria-disabled');
     button.addEventListener('click', () => {
-      try { const result = toggleBookmark(storage, button.dataset.odsBookmark, location.origin); sync(); announce(result.saved ? 'Đã lưu trên trình duyệt này.' : 'Đã bỏ lưu trên trình duyệt này.'); }
+      try { const result = toggleBookmark(storage, bookmarkTarget(button), location.origin); sync(); announce(result.saved ? 'Đã lưu trên trình duyệt này.' : 'Đã bỏ lưu trên trình duyệt này.'); }
       catch { announce('Không lưu được bài viết. Bạn vẫn có thể tiếp tục đọc.'); }
     }, {signal});
   });

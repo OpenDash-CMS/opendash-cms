@@ -28,6 +28,7 @@ fn source_token(
     active: Option<&ActiveTheme>,
     kind: &str,
     row: Option<&TemplateOverrideRecord>,
+    scope: &str,
 ) -> String {
     // JSON array is an unambiguous canonical versioned tuple. Absent markers
     // remain JSON null, including the initial row identity/version.
@@ -36,7 +37,7 @@ fn source_token(
         target,
         region,
         source.map(|s| hex_digest(s.as_bytes())),
-        active.map(|a| a.manifest.theme_id.as_str()),
+        (!scope.is_empty()).then_some(scope),
         active.map(|a| a.revision_digest.as_str()),
         kind,
         row.map(|r| r.id),
@@ -53,34 +54,21 @@ fn source_token(
 mod tests {
     use super::*;
     #[test]
-    fn source_token_is_canonical_and_fences_region_and_source() {
-        let a = source_token(
-            "single",
-            Some("main"),
-            Some("root-a"),
-            None,
-            "active_theme",
-            None,
-        );
+    fn source_token_is_canonical_and_fences_region_source_and_unavailable_scope() {
+        let token = |region, source, scope| {
+            source_token("single", region, source, None, "active_theme", None, scope)
+        };
+        let a = token(Some("main"), Some("root-a"), "theme-a");
         assert_eq!(a.len(), 64);
         assert!(
             a.bytes()
                 .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
         );
+        assert_ne!(a, token(None, Some("root-a"), "theme-a"));
+        assert_ne!(a, token(Some("main"), Some("root-b"), "theme-a"));
         assert_ne!(
-            a,
-            source_token("single", None, Some("root-a"), None, "active_theme", None)
-        );
-        assert_ne!(
-            a,
-            source_token(
-                "single",
-                Some("main"),
-                Some("root-b"),
-                None,
-                "active_theme",
-                None
-            )
+            token(Some("main"), None, "theme-a"),
+            token(Some("main"), None, "theme-b")
         );
     }
 }
@@ -93,7 +81,8 @@ pub(in crate::storage) async fn template_document_in_tx(
     let key = target.canonical_key().map_err(ApiError::bad_request)?;
     let active = theme::load_active_theme_in_conn(&mut **tx, themes_root).await?;
     let scope = active_theme_scope_in_conn(&mut **tx).await?;
-    let active = active.filter(|a| a.manifest.theme_id == scope && !scope.is_empty());
+    let active = active
+        .filter(|a| a.manifest.theme_id == scope && !scope.is_empty() && a.is_render_source());
     let source = theme_source_for_candidate(
         target,
         &key,
@@ -106,11 +95,12 @@ pub(in crate::storage) async fn template_document_in_tx(
         .as_ref()
         .is_some_and(|r| row_to_record(r.clone()).is_err());
     let identity = raw.clone().map(row_for_replacement).transpose()?;
-    let row = if source.is_some() || target.kind == TemplateCandidateKind::Part {
-        raw.and_then(|r| row_to_record(r).ok())
-    } else {
-        None
-    };
+    let row =
+        if active.is_some() && (source.is_some() || target.kind == TemplateCandidateKind::Part) {
+            raw.and_then(|r| row_to_record(r).ok())
+        } else {
+            None
+        };
     let kind = if incompatible {
         "incompatible_override"
     } else if row.is_some() {
@@ -127,6 +117,7 @@ pub(in crate::storage) async fn template_document_in_tx(
         active.as_ref(),
         kind,
         identity.as_ref(),
+        &scope,
     );
     let mut diagnostics = Vec::new();
     if incompatible {
@@ -186,7 +177,7 @@ pub(in crate::storage) async fn template_document_in_tx(
         effective_source,
         override_id: identity.as_ref().map(|r| r.id),
         version: identity.as_ref().map(|r| r.version),
-        active_theme_id: active.as_ref().map(|a| a.manifest.theme_id.clone()),
+        active_theme_id: (!scope.is_empty()).then_some(scope),
         revision_digest: active.as_ref().map(|a| a.revision_digest.clone()),
         source_token: token,
         diagnostics,
@@ -242,7 +233,7 @@ pub async fn save_typed_override_fenced(
     let mut tx = db.begin().await?;
     let snapshot = template_document_in_tx(&mut tx, themes_root, target).await?;
     validate_token(token, &snapshot.source_token)?;
-    if snapshot.active_theme_id.is_none()
+    if snapshot.revision_digest.is_none()
         || (target.kind != TemplateCandidateKind::Part && snapshot.resolved_root_key.is_none())
     {
         return Err(ApiError::bad_request(

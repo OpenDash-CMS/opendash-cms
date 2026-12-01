@@ -72,6 +72,18 @@ async fn editable_documents_are_zero_write_theme_scoped_and_token_fenced() {
         .fetch_one(&db)
         .await
         .unwrap();
+    let targets = list_studio_targets(&db, &themes).await.unwrap();
+    let missing_404 = targets
+        .items
+        .iter()
+        .find(|item| item.canonical_target_key == "not_found")
+        .expect("404 always has a read-only fallback target");
+    assert!(!missing_404.has_theme_source);
+    let missing_404 = get_template_document(&db, &themes, &missing_404.target, None)
+        .await
+        .unwrap();
+    assert!(!missing_404.editable);
+    assert_eq!(missing_404.effective_source.kind, "core_fallback");
     let defaults = get_template_document(&db, &themes, &header, None)
         .await
         .unwrap();
@@ -294,4 +306,109 @@ async fn incompatible_and_global_overrides_are_diagnostic_only() {
         .as_u16(),
         400
     );
+}
+
+#[tokio::test]
+async fn corrupt_selected_starter_remains_in_selected_scope_but_cannot_edit_core_fallback() {
+    let tmp = TempDirGuard::new("layout-corrupt-starter");
+    let themes = tmp.path().join("themes");
+    let db = init_db(&tmp.path().join("site.sqlite")).await.unwrap();
+    crate::storage::storage_layout::initialize_new_layout(&db)
+        .await
+        .unwrap();
+    let revision = crate::storage::theme::ensure_default_starter_theme(&db, &themes)
+        .await
+        .unwrap();
+    let version = crate::storage::theme::get_active_selection(&db)
+        .await
+        .unwrap()
+        .version;
+    crate::storage::theme::activate_revision(&db, &themes, &revision.revision_id, Some(version))
+        .await
+        .unwrap();
+    let header = TemplateCandidate {
+        part_key: Some("header".into()),
+        ..target(Kind::Part)
+    };
+    let before_damage = get_template_document(&db, &themes, &header, None)
+        .await
+        .unwrap();
+    let existing_header = save_typed_override_fenced(
+        &db,
+        &themes,
+        &header,
+        &document("saved before source damage", false),
+        None,
+        &before_damage.source_token,
+        None,
+    )
+    .await
+    .unwrap();
+    let root = crate::storage::theme::resolve_revision_source(
+        &themes,
+        &revision.revision_digest,
+        &revision.provenance_json,
+    );
+    fs::write(root.join("single.html"), "damaged source").unwrap();
+    let fallback = crate::storage::theme::load_active_theme(&db, &themes)
+        .await
+        .unwrap()
+        .unwrap();
+    assert!(fallback.revision_id.starts_with("fallback:"));
+    assert!(
+        crate::storage::theme::load_render_theme(&db, &themes)
+            .await
+            .unwrap()
+            .is_none()
+    );
+    let mut conn = db.acquire().await.unwrap();
+    assert!(
+        crate::storage::theme::load_render_theme_in_conn(&mut conn, &themes)
+            .await
+            .unwrap()
+            .is_none()
+    );
+    drop(conn);
+    let targets = list_studio_targets(&db, &themes).await.unwrap();
+    assert_eq!(targets.active_theme_id.as_deref(), Some("opendash-starter"));
+    for selected in [
+        target(Kind::Single),
+        TemplateCandidate {
+            part_key: Some("header".into()),
+            ..target(Kind::Part)
+        },
+    ] {
+        let response = get_template_document(&db, &themes, &selected, None)
+            .await
+            .unwrap();
+        assert_eq!(
+            response.active_theme_id.as_deref(),
+            Some("opendash-starter")
+        );
+        assert_eq!(response.effective_source.kind, "core_fallback");
+        assert!(!response.editable);
+        assert!(response.revision_digest.is_none());
+        if selected.kind == Kind::Part {
+            assert_eq!(response.override_id, Some(existing_header.id));
+            assert_eq!(response.version, Some(existing_header.version));
+            assert!(response.document.is_none());
+        }
+        let error = save_typed_override_fenced(
+            &db,
+            &themes,
+            &selected,
+            &document("not writable", selected.kind != Kind::Part),
+            None,
+            &response.source_token,
+            (selected.kind != Kind::Part).then_some("main"),
+        )
+        .await
+        .unwrap_err();
+        assert_eq!(error.0.as_u16(), 400);
+    }
+    let count: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM template_overrides")
+        .fetch_one(&db)
+        .await
+        .unwrap();
+    assert_eq!(count, 1);
 }

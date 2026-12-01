@@ -1,4 +1,5 @@
 //! S02: Multilingual Permalinks, Public Routing, Default-Locale Swap, Media ACL & SEO/Sitemap.
+use crate::current_packages as current;
 use std::{
     fs,
     io::Cursor,
@@ -447,7 +448,7 @@ async fn s02_secondary_routing_home_chain_builder_list_pagination_and_archive_is
         .header(header::COOKIE, &cookie)
         .header("Origin", &srv.base_url)
         .header("X-CSRF-Token", &csrf)
-        .json(&json!({
+        .json(&current::template_save_input(&client, &srv.base_url, &cookie, json!({
             "target": { "kind": "page" },
             "document": {
                 "schema_version": 1,
@@ -468,7 +469,7 @@ async fn s02_secondary_routing_home_chain_builder_list_pagination_and_archive_is
                     }]
                 }]
             }
-        }))
+        })).await)
         .send()
         .await
         .unwrap();
@@ -1269,14 +1270,24 @@ async fn s02_disable_locale_hides_routes_redirects_and_media_acl_without_data_lo
         .unwrap();
     assert_eq!(hseo_put.status(), StatusCode::OK);
 
-    // Pin m_override via template_override targeting single entry_id = vi_post_id
+    crate::template_fixture::select_with_root(
+        &client,
+        &srv.base_url,
+        &cookie,
+        &csrf,
+        "locale-media-roots",
+        json!({"kind":"single","content_type":"post","selector_slug":"vi-article"}),
+    )
+    .await;
+
+    // Pin m_override through the declared slug root used only by the VI post.
     let ov_put = client
         .put(format!("{}/api/admin/template-overrides", srv.base_url))
         .header(header::COOKIE, &cookie)
         .header("Origin", &srv.base_url)
         .header("X-CSRF-Token", &csrf)
-        .json(&json!({
-            "target": { "kind": "single", "content_type": "post", "entry_id": vi_post_id },
+        .json(&current::template_save_input(&client, &srv.base_url, &cookie, json!({
+            "target": { "kind": "single", "content_type": "post", "selector_slug": "vi-article" },
             "document": {
                 "schema_version": 1,
                 "blocks": [{
@@ -1296,7 +1307,7 @@ async fn s02_disable_locale_hides_routes_redirects_and_media_acl_without_data_lo
                     }]
                 }]
             }
-        }))
+        })).await)
         .send()
         .await
         .unwrap();
