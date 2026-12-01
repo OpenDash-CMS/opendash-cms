@@ -14,6 +14,7 @@ mod blocks_runtime;
 mod budget_render;
 mod cache_types;
 mod html_helpers;
+mod loop_declarative;
 mod loop_engine;
 mod media_render;
 mod node_renderer;

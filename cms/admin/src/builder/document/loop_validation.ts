@@ -62,7 +62,7 @@ export function isLoopSchemaCompatible(schema: BlockSchema): boolean {
   }
   const contexts = schema.allowed_contexts ?? [];
   const explicitLoop = contexts.includes('loop_item') && !contexts.includes('!loop_item');
-  return explicitLoop && !schema.supports_children && !hasDisallowedLoopField(schema.fields);
+  return explicitLoop && (!schema.supports_children || schema.render !== 'native') && !hasDisallowedLoopField(schema.fields);
 }
 
 function ancestorChain(document: BuilderDocument, id: string | null | undefined): NodeLocation[] {

@@ -281,7 +281,7 @@ pub(super) fn render_entry_meta(
                     };
                     parts.push(format!(
                         "<span class=\"inline-flex items-center gap-1\">{icon}<time>{}</time>{suffix}</span>",
-                        escape_html(&date_str),
+                        escape_html(&if str_prop(&node.props, "date_format", "") == "dmy_dot" { date_str.replace('/', ".") } else { date_str }),
                     ));
                 }
             }
@@ -297,7 +297,7 @@ pub(super) fn render_entry_meta(
                     };
                     parts.push(format!(
                         "<span class=\"inline-flex items-center gap-1\">{icon}<time>{}</time></span>",
-                        escape_html(&date_str),
+                        escape_html(&if str_prop(&node.props, "date_format", "") == "dmy_dot" { date_str.replace('/', ".") } else { date_str }),
                     ));
                 }
             }

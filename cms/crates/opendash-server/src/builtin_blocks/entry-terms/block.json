@@ -87,6 +87,12 @@
       "key": "hide_if_empty",
       "label": "Ẩn khi rỗng",
       "default": true
+    },
+    {
+      "type": "boolean",
+      "key": "primary_only",
+      "label": "Primary category only",
+      "default": false
     }
   ]
 }

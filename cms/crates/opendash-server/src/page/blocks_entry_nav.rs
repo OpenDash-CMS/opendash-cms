@@ -30,7 +30,9 @@ pub(super) fn render_entry_terms(
             .clamp(1, 12),
     )
     .unwrap_or(6);
-    let terms: Vec<_> = if tax_key.is_empty() {
+    let terms: Vec<_> = if bool_prop(&node.props, "primary_only", false) {
+        entry.primary_category.iter().take(1).collect()
+    } else if tax_key.is_empty() {
         entry.all_terms.iter().take(max_items).collect()
     } else {
         entry

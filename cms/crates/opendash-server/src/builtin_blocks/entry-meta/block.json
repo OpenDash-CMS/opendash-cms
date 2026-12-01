@@ -63,6 +63,10 @@
         {
           "value": "short_month",
           "label": "Tháng viết tắt"
+        },
+        {
+          "value": "dmy_dot",
+          "label": "DD.MM.YYYY"
         }
       ],
       "default": "dmy_slash"

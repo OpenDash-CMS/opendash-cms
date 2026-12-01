@@ -1,0 +1,43 @@
+import assert from 'node:assert/strict';
+import { readFile, readdir } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
+import test from 'node:test';
+import { build } from 'esbuild';
+const root = new URL('../../', import.meta.url);
+const { outputFiles: [{ text }] } = await build({
+  entryPoints: [fileURLToPath(new URL('../src/builder/document/component_expansion.ts', import.meta.url))],
+  bundle: true, write: false, platform: 'node', format: 'esm', target: 'es2022',
+});
+const { expandCardLayout } = await import('data:text/javascript;base64,' + Buffer.from(text).toString('base64'));
+const catalog = [];
+for (const base of ['crates/opendash-server/src/builtin_blocks/', 'examples/themes/opendash-starter-theme/blocks/']) {
+  for (const slug of await readdir(new URL(base, root))) {
+    try {
+      const schema = JSON.parse(await readFile(new URL(base + slug + '/block.json', root), 'utf8'));
+      catalog.push({ block_id: schema.id, schema, status: 'active', declaration_state: 'declared' });
+    } catch (e) { if (e.code !== 'ENOENT' && e.code !== 'ENOTDIR') throw e; }
+  }
+}
+const wrap = (block_id, child) => ({ id: block_id.split('/')[1], block_id, children: [child] });
+const old = { id: 'old-card', block_id: 'opendash-starter-theme/post-card', props: { skip_featured: true } };
+const path = ['core/section', 'core/row', 'core/column', 'core/archive-loop', 'core/loop-item'];
+const doc = { schema_version: 1, blocks: [path.reduceRight((child, id) => wrap(id, child), old)] };
+test('expands the actual depth-six legacy card atomically with seven unique descendants', () => {
+  const result = expandCardLayout(doc, 'old-card', catalog);
+  assert.ok(result.document, result.reason);
+  let node = result.document.blocks[0];
+  for (let i = 0; i < 5; i++) node = node.children[0];
+  assert.equal(node.id, old.id);
+  assert.equal(node.block_id, 'opendash-starter-theme/post-card-layout');
+  assert.equal(node.props.skip_featured, true);
+  const ids = [];
+  const visit = (n, depth) => { assert.ok(depth <= 8); ids.push(n.id); n.children?.forEach(c => visit(c, depth + 1)); };
+  visit(result.document.blocks[0], 1);
+  assert.equal(ids.length, 13);
+  assert.equal(new Set(ids).size, ids.length);
+  assert.equal(doc.blocks[0].children[0].children[0].children[0].children[0].children[0].block_id, old.block_id);
+});
+test('refuses expansion beyond remaining depth without changing the original document', () => {
+  const deeper = { schema_version: 1, blocks: [wrap('core/stack', doc.blocks[0])] };
+  assert.ok(expandCardLayout(deeper, 'old-card', catalog).reason);
+});

@@ -1,0 +1,173 @@
+{
+  "schema_version": 1,
+  "id": "opendash-starter/post-card-layout",
+  "title": "Editable Post Card",
+  "category": "template",
+  "icon": "layout",
+  "render": "render.html",
+  "supports_children": true,
+  "allowed_contexts": [
+    "loop_item"
+  ],
+  "allowed_parents": [
+    "core/loop-item"
+  ],
+  "allowed_children": [
+    "*"
+  ],
+  "fields": [
+    {
+      "type": "boolean",
+      "key": "skip_featured",
+      "label": "Skip featured entry",
+      "default": false
+    },
+    {
+      "type": "select",
+      "key": "appearance",
+      "label": "Card appearance",
+      "default": "index",
+      "options": [
+        {
+          "value": "index",
+          "label": "Index"
+        },
+        {
+          "value": "taxonomy",
+          "label": "Taxonomy"
+        },
+        {
+          "value": "archive",
+          "label": "Archive"
+        },
+        {
+          "value": "post",
+          "label": "Post"
+        },
+        {
+          "value": "custom",
+          "label": "Custom"
+        }
+      ]
+    },
+    {
+      "type": "select",
+      "key": "image_position",
+      "label": "Image position",
+      "default": "top",
+      "options": [
+        {
+          "value": "top",
+          "label": "Top"
+        },
+        {
+          "value": "left",
+          "label": "Left"
+        },
+        {
+          "value": "right",
+          "label": "Right"
+        }
+      ]
+    },
+    {
+      "type": "range",
+      "key": "gap",
+      "label": "Content gap",
+      "min": 0,
+      "max": 64,
+      "default": 12,
+      "unit": "px",
+      "responsive": true,
+      "css_var": "--od-starter-card-gap"
+    },
+    {
+      "type": "range",
+      "key": "radius",
+      "label": "Corner radius",
+      "min": 0,
+      "max": 64,
+      "default": 12,
+      "unit": "px",
+      "css_var": "--od-starter-card-radius"
+    },
+    {
+      "type": "color",
+      "key": "background",
+      "label": "Background",
+      "css_var": "--od-starter-card-background"
+    },
+    {
+      "type": "spacing",
+      "key": "padding",
+      "label": "Padding",
+      "property": "padding",
+      "responsive": true,
+      "default": {
+        "top": 0,
+        "right": 0,
+        "bottom": 0,
+        "left": 0
+      }
+    }
+  ],
+  "default_children": [
+    {
+      "block_id": "core/entry-featured-image",
+      "props": {
+        "aspect_ratio": "16_9",
+        "radius": "none",
+        "link_to_entry": true,
+        "hide_if_empty": true
+      }
+    },
+    {
+      "block_id": "core/entry-meta",
+      "props": {
+        "items": [
+          "published_date",
+          "reading_time"
+        ],
+        "date_format": "dmy_dot",
+        "show_icons": false
+      }
+    },
+    {
+      "block_id": "core/entry-title",
+      "props": {
+        "tag": "h2",
+        "size": "xl",
+        "link_to_entry": true
+      }
+    },
+    {
+      "block_id": "core/entry-excerpt",
+      "props": {
+        "max_chars": 180,
+        "font_size": "sm"
+      }
+    },
+    {
+      "block_id": "core/stack",
+      "props": {
+        "direction": "row",
+        "justify": "between",
+        "align": "center",
+        "gap": 8
+      },
+      "children": [
+        {
+          "block_id": "core/entry-terms",
+          "props": {
+            "taxonomy_key": "category",
+            "primary_only": true,
+            "max_items": 1
+          }
+        },
+        {
+          "block_id": "opendash-starter/bookmark-action"
+        }
+      ]
+    }
+  ]
+}
