@@ -12,7 +12,7 @@ from playwright.sync_api import sync_playwright, expect
 from direct_storage_e2e import package_zip
 from starter_blog.capture import acceptance, browser_ready, record_browser
 from starter_blog.api import API, running_server
-from starter_blog.seed import seed
+from starter_blog.seed import package_theme, seed
 from starter_blog.receipts import load_receipt
 
 
@@ -23,29 +23,70 @@ def fresh(binary, prefix):
 def ready(page):
     browser_ready(page)
 
-def verify_plugin_relative_import(api, page):
-    entry = 'assets/widget.mjs'
-    dependency = 'assets/value.mjs'
+def public_plugin_archive(version, value, plugin_id='plugin-js-example'):
+    entry, dependency = 'assets/widget.mjs', 'assets/value.mjs'
     archive = BytesIO()
     with ZipFile(BytesIO(package_zip('plugin'))) as fixture, ZipFile(archive, 'w') as out:
         for name in fixture.namelist():
             data = fixture.read(name)
             if name == 'manifest.json':
                 manifest = json.loads(data)
-                manifest.update(manifest_schema=4, min_host_version='0.1.1', public_assets=[entry, dependency])
+                manifest.update(id=plugin_id, version=version, manifest_schema=4,
+                                min_host_version='0.1.1', public_assets=[entry, dependency])
                 data = json.dumps(manifest).encode()
             out.writestr(name, data)
-        out.writestr(entry, "import { value } from './value.mjs'; export const result = value + 1;")
-        out.writestr(dependency, "export const value = 41;")
+        out.writestr(entry, "export async function result() { return (await import('./value.mjs')).value + 1; }")
+        out.writestr(dependency, f"export const value = {value};")
+    return archive.getvalue()
+
+
+def verify_plugin_relative_import(api, page, site):
     plugin_id = 'plugin-js-example'
-    public_path = f'/plugins/{plugin_id}/{entry}'
+    public_path = f'/plugins/{plugin_id}/assets/widget.mjs'
     anonymous = API(api.base)
-    api.json('POST', '/api/admin/plugins', archive.getvalue(), content_type='application/zip')
+    api.json('POST', '/api/admin/plugins', public_plugin_archive('1.0.0', 41),
+             content_type='application/zip')
     anonymous.request('GET', public_path, expected=(404,))
     api.json('POST', f'/api/admin/plugins/{plugin_id}/enable')
     assert page.goto(api.base + '/').status == 200
-    assert page.evaluate('path => import(path).then(module => module.result)', public_path) == 42
+    run_module = 'path => import(path).then(module => module.result())'
+    assert page.evaluate(run_module, public_path) == 42
     anonymous.request('GET', f'/plugins/{plugin_id}/plugin.js', expected=(404,))
+
+    current = next(p for p in api.json('GET', '/api/admin/plugins') if p['id'] == plugin_id)
+    api.json('PUT', f'/api/admin/plugins/{plugin_id}/package', public_plugin_archive('1.0.1', 99),
+             content_type='application/zip',
+             headers={'If-Match': f'"pkg-{current["install_generation"]}"'})
+    assert page.reload().status == 200
+    assert page.evaluate(run_module, public_path) == 100
+
+    folder_id, slug = 'folder-asset-example', 'custom-plugin-folder'
+    folder = site / 'plugins' / slug
+    with ZipFile(BytesIO(public_plugin_archive('1.0.0', 8, folder_id))) as fixture:
+        for name in fixture.namelist():
+            file = folder / name
+            file.parent.mkdir(parents=True, exist_ok=True)
+            file.write_bytes(fixture.read(name))
+    folder_path = f'/plugins/{slug}/assets/widget.mjs'
+    anonymous.request('GET', folder_path, expected=(404,))
+    api.json('POST', f'/api/admin/plugins/{folder_id}/enable')
+    assert page.evaluate(run_module, folder_path) == 9
+
+
+def verify_theme_relative_import_after_update(api, page, theme):
+    archive = BytesIO()
+    with ZipFile(BytesIO(package_theme())) as fixture, ZipFile(archive, 'w') as out:
+        for name in fixture.namelist():
+            data = fixture.read(name)
+            if name == 'assets/starter.mjs':
+                data += b"\nimport('./preferences.mjs').then(m => document.documentElement.dataset.assetUpdate = m.assetUpdate);"
+            elif name == 'assets/preferences.mjs':
+                data += b"\nexport const assetUpdate = 'loaded';"
+            out.writestr(name, data)
+    api.json('PUT', theme['hrefs']['package'], archive.getvalue(), content_type='application/zip',
+             headers={'If-Match': f'"pkg-{theme["install_generation"]}"'})
+    assert page.reload().status == 200
+    expect(page.locator('html')).to_have_attribute('data-asset-update', 'loaded')
 
 
 def run(binary, artifacts):
@@ -159,8 +200,15 @@ def run(binary, artifacts):
         assert page.locator('.ods-search-results article').count()==0
         assert not errors,errors
         assert not bad,bad
-        verify_plugin_relative_import(api, page)
-        checks.append('Chrome executes the plugin asset’s relative import only after enablement')
+        verify_plugin_relative_import(api, page, site)
+        checks.append('Chrome executes relative imports for ZIP and folder plugins and reloads updated dependencies')
+        theme = next(item for item in api.json('GET', '/api/admin/themes')['items']
+                     if item['package_id'] == 'opendash-starter-theme')
+        verify_theme_relative_import_after_update(api, page, theme)
+        assert not errors, errors
+        assert not bad, bad
+        assert not page.evaluate('window.__csp || []')
+        checks.append('Chrome reloads the updated theme and executes its dynamic relative import')
         ctx.close()
         nojs = browser.new_context(java_script_enabled=False)
         plain = nojs.new_page()
