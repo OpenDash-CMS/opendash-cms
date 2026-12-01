@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "id": "opendash-starter/stats-bar",
-  "title": "Thanh chỉ số (Stats Bar)",
+  "title": "Thanh ch\u1ec9 s\u1ed1 (Stats Bar)",
   "category": "marketing",
   "icon": "arrow-up",
   "render": "render.html",
@@ -9,29 +9,29 @@
     {
       "type": "repeater",
       "key": "items",
-      "label": "Danh sách chỉ số",
+      "label": "Danh s\u00e1ch ch\u1ec9 s\u1ed1",
       "min_items": 1,
       "max_items": 6,
-      "button_label": "Thêm chỉ số",
+      "button_label": "Th\u00eam ch\u1ec9 s\u1ed1",
       "item_label_field": "label",
       "default": [
         {
           "value": "100+",
-          "label": "Dự án triển khai",
+          "label": "D\u1ef1 \u00e1n tri\u1ec3n khai",
           "prefix": "",
           "suffix": "",
           "icon": ""
         },
         {
           "value": "99%",
-          "label": "Khách hàng hài lòng",
+          "label": "Kh\u00e1ch h\u00e0ng h\u00e0i l\u00f2ng",
           "prefix": "",
           "suffix": "",
           "icon": ""
         },
         {
           "value": "24/7",
-          "label": "Hỗ trợ kỹ thuật",
+          "label": "H\u1ed7 tr\u1ee3 k\u1ef9 thu\u1eadt",
           "prefix": "",
           "suffix": "",
           "icon": ""
@@ -41,7 +41,7 @@
         {
           "type": "text",
           "key": "value",
-          "label": "Giá trị",
+          "label": "Gi\u00e1 tr\u1ecb",
           "required": true,
           "max_chars": 32,
           "default": "100+"
@@ -49,29 +49,29 @@
         {
           "type": "text",
           "key": "label",
-          "label": "Nhãn mô tả",
+          "label": "Nh\u00e3n m\u00f4 t\u1ea3",
           "required": true,
           "max_chars": 80,
-          "default": "Khách hàng"
+          "default": "Kh\u00e1ch h\u00e0ng"
         },
         {
           "type": "text",
           "key": "prefix",
-          "label": "Tiền tố",
+          "label": "Ti\u1ec1n t\u1ed1",
           "max_chars": 16,
           "default": ""
         },
         {
           "type": "text",
           "key": "suffix",
-          "label": "Hậu tố",
+          "label": "H\u1eadu t\u1ed1",
           "max_chars": 16,
           "default": ""
         },
         {
           "type": "icon",
           "key": "icon",
-          "label": "Icon (tùy chọn)",
+          "label": "Icon (t\u00f9y ch\u1ecdn)",
           "default": ""
         }
       ]
@@ -79,21 +79,21 @@
     {
       "type": "select",
       "key": "columns",
-      "label": "Số cột",
+      "label": "S\u1ed1 c\u1ed9t",
       "responsive": true,
       "css_var": "--od-cols",
       "options": [
         {
           "value": "2",
-          "label": "2 cột"
+          "label": "2 c\u1ed9t"
         },
         {
           "value": "3",
-          "label": "3 cột"
+          "label": "3 c\u1ed9t"
         },
         {
           "value": "4",
-          "label": "4 cột"
+          "label": "4 c\u1ed9t"
         }
       ],
       "default": "3"
@@ -101,19 +101,19 @@
     {
       "type": "select",
       "key": "surface_style",
-      "label": "Kiểu bề mặt",
+      "label": "Ki\u1ec3u b\u1ec1 m\u1eb7t",
       "options": [
         {
           "value": "card",
-          "label": "Thẻ nổi (Card)"
+          "label": "Th\u1ebb n\u1ed5i (Card)"
         },
         {
           "value": "bordered",
-          "label": "Có viền"
+          "label": "C\u00f3 vi\u1ec1n"
         },
         {
           "value": "minimal",
-          "label": "Tối giản"
+          "label": "T\u1ed1i gi\u1ea3n"
         }
       ],
       "default": "card"
@@ -121,15 +121,15 @@
     {
       "type": "radio_buttons",
       "key": "align",
-      "label": "Căn lề",
+      "label": "C\u0103n l\u1ec1",
       "options": [
         {
           "value": "center",
-          "label": "Giữa"
+          "label": "Gi\u1eefa"
         },
         {
           "value": "left",
-          "label": "Trái"
+          "label": "Tr\u00e1i"
         }
       ],
       "default": "center"
@@ -137,7 +137,7 @@
     {
       "type": "spacing",
       "key": "padding",
-      "label": "Đệm trong (Padding)",
+      "label": "\u0110\u1ec7m trong (Padding)",
       "property": "padding",
       "unit": "px",
       "responsive": true,

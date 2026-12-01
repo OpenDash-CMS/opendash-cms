@@ -65,6 +65,11 @@ pub fn valid_allowed_context_token(token: &str) -> bool {
             | "not_found"
             | "search"
             | "loop_item"
+            | "part_entry"
+            | "part_listing"
+            | "part_taxonomy"
+            | "part_search"
+            | "part_not_found"
     ) {
         return true;
     }

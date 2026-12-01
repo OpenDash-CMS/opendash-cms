@@ -1,1 +1,19 @@
-{% if not previous_url %}<section class="ods-hero"><div><p class="ods-eyebrow">{{ options.hero_eyebrow }}</p><h1>{{ options.hero_title }}</h1><p>{{ options.hero_description }}</p><div class="ods-actions">{% if options.hero_primary.url %}<a class="ods-button" href="{{ options.hero_primary.url }}">{{ options.hero_primary.label }}</a>{% endif %}{% if options.hero_secondary.url %}<a class="ods-button ods-button-secondary" href="{{ options.hero_secondary.url }}">{{ options.hero_secondary.label }}</a>{% endif %}</div></div><aside class="ods-hero-note"><strong>{{ __("A space to think, build and share.", "opendash-starter-theme") }}</strong><p>{{ site.tagline }}</p></aside></section>{% endif %}
+<!-- od:core/section {"id":"hero-node-13","props":{"content_width":"full","padding":{"top":0,"right":0,"bottom":0,"left":0}},"meta":{"class_name":"od-route-section","name":"Home Hero"}} -->
+<!-- od:opendash-starter-theme/hero-layout {"id":"hero-node-12","props":{"visibility":"first_page"}} -->
+<!-- od:core/row {"id":"hero-node-11","props":{"layout_mode":"equal","columns":2,"gap":{"desktop":64,"tablet":32,"mobile":24},"v_align":"center"},"meta":{"class_name":"ods-hero od-editable-hero-row"}} -->
+<!-- od:core/column {"id":"hero-node-7","props":{"span":{"desktop":7,"mobile":12}}} -->
+<!-- od:opendash-starter-theme/option-text {"id":"hero-node-4","props":{"role":"hero_eyebrow","tag":"p"},"meta":{"class_name":"ods-eyebrow"}} /-->
+<!-- od:opendash-starter-theme/option-text {"id":"hero-node-5","props":{"role":"hero_title","tag":"h1"}} /-->
+<!-- od:opendash-starter-theme/option-text {"id":"hero-node-6","props":{"role":"hero_description","tag":"p"}} /-->
+<!-- od:core/stack {"id":"hero-node-3","props":{"direction":"row","wrap":true,"gap":16},"meta":{"class_name":"ods-actions"}} -->
+<!-- od:opendash-starter-theme/option-link {"id":"hero-node-1","props":{"role":"hero_primary","appearance":"ods-button"}} /-->
+<!-- od:opendash-starter-theme/option-link {"id":"hero-node-2","props":{"role":"hero_secondary","appearance":"ods-button ods-button-secondary"}} /-->
+<!-- /od:core/stack -->
+<!-- /od:core/column -->
+<!-- od:core/column {"id":"hero-node-10","props":{"span":{"desktop":5,"mobile":12}},"meta":{"class_name":"ods-hero-note"}} -->
+<!-- od:opendash-starter-theme/option-text {"id":"hero-node-8","props":{"role":"hero_callout_title","tag":"strong"}} /-->
+<!-- od:opendash-starter-theme/option-text {"id":"hero-node-9","props":{"role":"site_tagline","tag":"p"}} /-->
+<!-- /od:core/column -->
+<!-- /od:core/row -->
+<!-- /od:opendash-starter-theme/hero-layout -->
+<!-- /od:core/section -->

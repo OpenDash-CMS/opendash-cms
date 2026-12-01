@@ -312,12 +312,17 @@ pub(crate) async fn read_render_context_for_locale_tx(
     current_path: Option<&str>,
 ) -> ApiResult<BuilderRenderContext> {
     let declared_blocks = crate::storage::page::load_declared_blocks_in_conn(&mut **tx).await?;
-    let (site_options, options) =
+    let (site_options, mut options) =
         crate::storage::settings::get_active_merged_public_options_in_conn_for_locale(
             &mut **tx,
             is_preview,
             requested_locale,
         )
+        .await?;
+    let locale =
+        crate::storage::settings::resolve_requested_locale_in_conn(&mut **tx, requested_locale)
+            .await?;
+    crate::storage::overrides::filter_featured_option_in_conn(&mut **tx, &mut options, &locale)
         .await?;
     let menus = crate::storage::menu::resolve_all_menus_for_locale_and_path_in_conn(
         &mut **tx,

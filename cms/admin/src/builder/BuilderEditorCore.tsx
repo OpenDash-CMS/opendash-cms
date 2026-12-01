@@ -1,3 +1,7 @@
+import { expandCardLayout } from './document/component_expansion.ts';
+import { insertVisualBlock } from './document/visual_insertion.ts';
+import { validateStudioTemplate } from '../studio/studioTemplatePolicy.ts';
+import type { TemplateEditPolicy } from '../api/studio.ts';
 import { useAdminConfirm } from '../components/AdminConfirmProvider.tsx';
 import { useI18n } from '../i18n/index.tsx';
 import { useEffect, useRef, useState } from 'react';
@@ -74,6 +78,9 @@ export interface BuilderEditorCoreProps {
   locale?: string | null;
   siteTimezone?: string;
   requiresContentSlot?: boolean;
+  editPolicy?: TemplateEditPolicy | null;
+  effectiveSources?: Record<string, unknown>;
+  onEditPart?: (nodeId: string) => void;
   diagnostics?: BuilderDiagnostic[];
   templateDiagnostic?: TemplateDiagnostic | null;
   hadFreeformWrap?: boolean;
@@ -106,6 +113,9 @@ export function BuilderEditorCore({
   locale = null,
   siteTimezone,
   requiresContentSlot = false,
+  editPolicy = null,
+  effectiveSources = {},
+  onEditPart,
   diagnostics = [],
   templateDiagnostic = null,
   hadFreeformWrap = false,
@@ -119,6 +129,9 @@ export function BuilderEditorCore({
   const [expandedIds, setExpandedIds] = useState<Set<string>>(new Set());
   const [mediaTargetParentId, setMediaTargetParentId] = useState<string | null | undefined>(undefined);
   const [blockSchemas, setBlockSchemas] = useState<BlockCatalogItemDto[]>([]);
+  const [catalogReady, setCatalogReady] = useState(false);
+  const [catalogFailed, setCatalogFailed] = useState(false);
+  const [catalogReload, setCatalogReload] = useState(0);
   const [showPatternLibrary, setShowPatternLibrary] = useState(false);
   const [showMediaPicker, setShowMediaPicker] = useState(false);
   const previousPatternSeqRef = useRef(openPatternSeq);
@@ -131,17 +144,32 @@ export function BuilderEditorCore({
 
   useEffect(() => {
     setBlockSchemas([]);
+    setCatalogReady(false); setCatalogFailed(false);
     if (!csrfToken) return;
     let alive = true;
     const refresh = () => {
       void builderApi.getBlockSchemas()
-        .then(items => { if (alive) setBlockSchemas(items); })
-        .catch(cause => { if (alive) onApiError(cause, __("Could not load the block catalog.")); });
+        .then(items => { if (alive) { setBlockSchemas(items); setCatalogReady(true); setCatalogFailed(false); } })
+        .catch(cause => { if (alive) { setCatalogFailed(true); onApiError(cause, __("Could not load the block catalog.")); } });
     };
     refresh();
     window.addEventListener('focus', refresh);
     return () => { alive = false; window.removeEventListener('focus', refresh); };
-  }, [themeRevision, csrfToken]);
+  }, [themeRevision, csrfToken, catalogReload]);
+
+  useEffect(() => {
+    const current = locate(draft, selectedId);
+    if (!current) return;
+    setExpandedIds(previous => {
+      const expanded = new Set(previous);
+      for (let i = 1; i < current.path.length; i++) {
+        const ancestor = allNodes(draft).find(entry => JSON.stringify(entry.path) === JSON.stringify(current.path.slice(0, i)));
+        if (ancestor) expanded.add(ancestor.node.id);
+      }
+      return expanded;
+    });
+    if (builderView === 'tree') requestAnimationFrame(() => window.document.querySelector(`[data-testid="studio-tree-node-${selectedId}"]`)?.scrollIntoView({ block: 'nearest' }));
+  }, [selectedId, builderView]);
 
   const applyUpdate = (next: BuilderDocument | null, nextSelected?: string | null, removedId?: string): boolean => {
     if (!next) return false;
@@ -156,6 +184,10 @@ export function BuilderEditorCore({
     if (!validateLoopInvariants(next, blockSchemas)) {
       onMessage?.(__("Loop limits or block allowlist prevent this action."), true);
       return false;
+    }
+    if (editPolicy) {
+      const issues = validateStudioTemplate(next, editPolicy);
+      if (issues.length) { onMessage?.(issues[0].message_key, true); return false; }
     }
     return onChangeDocument(next, nextSelected, removedId);
   };
@@ -206,10 +238,7 @@ export function BuilderEditorCore({
   const handleInsertBlock = (parentId: string | null, blockId: string, presetKey?: string) => {
     if (disabled) return;
     const schema = findActiveCatalogItem(blockSchemas, blockId)?.schema;
-    const result = insertBlock(draft, blockId, parentId, undefined, blockSchemas, {
-      contextTarget,
-      presetKey,
-    });
+    const result = insertVisualBlock(draft, blockId, parentId, blockSchemas, contextTarget, presetKey);
     if (!result) {
       onMessage?.(__("Cannot add this block at the selected location."), true);
       return;
@@ -406,6 +435,7 @@ export function BuilderEditorCore({
     ? (selectedLoc ? nodeTitle(selectedLoc, blockSchemas) : __("Edit block"))
     : (addParentLoc ? __("Add to {{title}}", { title: nodeTitle(addParentLoc, blockSchemas) }) : _x("Add block", "builder.builder_workspace"));
 
+  if (!catalogReady) return <div role="status" className="p-3 text-xs">{catalogFailed ? <button type="button" onClick={() => setCatalogReload(value => value + 1)}>{__('Could not load blocks. Retry')}</button> : __('Loading block catalog…')}</div>;
   return (
     <div className="od-studio-builder-core space-y-3" data-testid="studio-builder-core">
       {builderView !== 'tree' && (
@@ -424,6 +454,7 @@ export function BuilderEditorCore({
         </div>
       )}
 
+      {selectedLoc && <nav aria-label={__('Selected block path')} className="flex flex-wrap gap-1 text-[11px] text-zinc-600">{allNodes(draft).filter(entry => entry.path.length <= selectedLoc.path.length && entry.path.every((value, index) => value === selectedLoc.path[index])).map(entry => <button type="button" key={entry.node.id} onClick={() => onSelect(entry.node.id)}>{nodeTitle(entry, blockSchemas)} /</button>)}</nav>}
       {(hadFreeformWrap || hadRecovery) && (
         <div role="status" className="rounded-lg border border-sky-200 bg-sky-50 p-2.5 text-xs text-sky-900" data-testid="studio-block-notice">
           {hadFreeformWrap && <p>{__("Previous plain-text content was automatically wrapped as a Builder block for editing.")}</p>}
@@ -431,6 +462,12 @@ export function BuilderEditorCore({
         </div>
       )}
 
+      {selectedLoc?.node.block_id === 'core/template-part' && onEditPart && <button type="button" className="rounded border p-2 text-xs" disabled={disabled} onClick={() => onEditPart(selectedLoc.node.id)}>{__('Edit shared component')}</button>}
+      {selectedLoc?.node.block_id.endsWith('/post-card') && <button type="button" className="rounded border p-2 text-xs" disabled={disabled} onClick={() => {
+        const result = expandCardLayout(draft, selectedLoc.node.id, blockSchemas);
+        if ('document' in result && result.document) finishInsert(result.document, result.selectedId, true);
+        else onMessage?.('reason' in result ? result.reason : __('Cannot expand this card.'), true);
+      }}>{__('Expand into editable Card')}</button>}
       <DiagnosticsBanner diagnostics={diagnostics} templateDiagnostic={templateDiagnostic} />
 
       {builderView === 'tree' && (
@@ -476,6 +513,8 @@ export function BuilderEditorCore({
           contextTypeKey={contextTypeKey}
           locale={locale}
           siteTimezone={siteTimezone}
+          editPolicy={editPolicy}
+          effectiveSources={effectiveSources}
           requiresContentSlot={requiresContentSlot}
           hideHeader
           hideDeleteButton
@@ -496,6 +535,7 @@ export function BuilderEditorCore({
       {builderView === 'add' && (
         <StudioBlockCatalog
           document={draft}
+          editPolicy={editPolicy}
           parentId={addTargetParentId}
           blockSchemas={blockSchemas}
           contextTarget={contextTarget}

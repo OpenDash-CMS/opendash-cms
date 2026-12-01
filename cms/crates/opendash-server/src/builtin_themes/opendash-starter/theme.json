@@ -2,7 +2,7 @@
   "manifest_version": 1,
   "theme_id": "opendash-starter",
   "name": "OpenDash Starter",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "default_locale": "vi",
   "parts": {
     "header": "template-part/header.html",
@@ -299,12 +299,124 @@
   "screenshot": "assets/screenshot.png",
   "part_formats": {
     "header": "blocks",
-    "footer": "blocks"
+    "footer": "blocks",
+    "post-card": "blocks",
+    "language-switcher": "blocks",
+    "home-heading": "blocks",
+    "single-navigation": "blocks",
+    "single-fields": "blocks",
+    "single-post-navigation": "blocks",
+    "single-post-fields": "blocks",
+    "page-fields": "blocks",
+    "search-heading": "blocks",
+    "not-found-0": "blocks",
+    "not-found-1": "blocks",
+    "not-found-2": "blocks",
+    "not-found-3": "blocks",
+    "taxonomy-eyebrow": "blocks"
   },
   "styles": [
     {
       "handle": "starter",
       "src": "assets/style.css"
     }
-  ]
+  ],
+  "part_editor": {
+    "header": {
+      "label": "Header",
+      "group": "primary",
+      "data_context": "site",
+      "preview_target": "index"
+    },
+    "footer": {
+      "label": "Footer",
+      "group": "primary",
+      "data_context": "site",
+      "preview_target": "index"
+    },
+    "post-card": {
+      "label": "Post Card",
+      "group": "advanced",
+      "data_context": "entry",
+      "preview_target": "single"
+    },
+    "language-switcher": {
+      "label": "Language Switcher",
+      "group": "advanced",
+      "data_context": "site",
+      "preview_target": "index"
+    },
+    "home-heading": {
+      "label": "Home Heading",
+      "group": "advanced",
+      "data_context": "site",
+      "preview_target": "index"
+    },
+    "single-navigation": {
+      "label": "Single Navigation",
+      "group": "advanced",
+      "data_context": "entry",
+      "preview_target": "single"
+    },
+    "single-fields": {
+      "label": "Single Fields",
+      "group": "advanced",
+      "data_context": "entry",
+      "preview_target": "single"
+    },
+    "single-post-navigation": {
+      "label": "Single Post Navigation",
+      "group": "advanced",
+      "data_context": "entry",
+      "preview_target": "single"
+    },
+    "single-post-fields": {
+      "label": "Single Post Fields",
+      "group": "advanced",
+      "data_context": "entry",
+      "preview_target": "single"
+    },
+    "page-fields": {
+      "label": "Page Fields",
+      "group": "advanced",
+      "data_context": "entry",
+      "preview_target": "page"
+    },
+    "search-heading": {
+      "label": "Search Heading",
+      "group": "advanced",
+      "data_context": "search",
+      "preview_target": "search"
+    },
+    "not-found-0": {
+      "label": "Not Found 0",
+      "group": "advanced",
+      "data_context": "site",
+      "preview_target": "not_found"
+    },
+    "not-found-1": {
+      "label": "Not Found 1",
+      "group": "advanced",
+      "data_context": "site",
+      "preview_target": "not_found"
+    },
+    "not-found-2": {
+      "label": "Not Found 2",
+      "group": "advanced",
+      "data_context": "site",
+      "preview_target": "not_found"
+    },
+    "not-found-3": {
+      "label": "Not Found 3",
+      "group": "advanced",
+      "data_context": "site",
+      "preview_target": "not_found"
+    },
+    "taxonomy-eyebrow": {
+      "label": "Taxonomy Eyebrow",
+      "group": "advanced",
+      "data_context": "taxonomy",
+      "preview_target": "taxonomy"
+    }
+  }
 }

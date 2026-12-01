@@ -59,9 +59,11 @@ def mutation(ctx, method, base, path, payload, csrf, extra=None, expected=200):
 
 
 def save(ctx, base, csrf, source, ast, expected=201, token=None, version=None):
+    checked = mutation(ctx, 'POST', base, '/api/admin/studio/preview', {'target': source['target'], 'document': ast}, csrf)
     return mutation(ctx, 'PUT', base, '/api/admin/template-overrides', {
         'target': source['target'], 'document': ast, 'region_key': source['region_key'],
         'source_token': source['source_token'] if token is None else token,
+        'candidate_token': checked.get('candidate_token', ''),
     }, csrf, {'If-Match': f'"v{version}"'} if version else None, expected=expected)
 
 

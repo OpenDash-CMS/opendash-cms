@@ -158,6 +158,11 @@ impl<'a> ValidationWalk<'a> {
 
             match node.block_id.as_str() {
                 "core/entry-content" => {
+                    if self.ctx.matches_token("part") {
+                        return Err(BuilderError::Invalid(
+                            "Shared parts cannot contain entry content",
+                        ));
+                    }
                     self.content_slots += 1;
                     if self.content_slots > 1 {
                         return Err(BuilderError::Invalid(

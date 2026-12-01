@@ -15,6 +15,10 @@ interface CacheEntry {
 }
 
 const sourceCache = new Map<string, CacheEntry>();
+let sourceScope = '';
+export function setOptionsSourceScope(scope: string): void {
+  if (scope !== sourceScope) { sourceScope = scope; sourceCache.clear(); inflightRequests.clear(); }
+}
 const inflightRequests = new Map<string, Promise<DynamicSelectOption[]>>();
 
 function cacheKey(
@@ -22,7 +26,7 @@ function cacheKey(
   typeKey?: string | null,
   locale?: string | null,
 ): string {
-  return `${source}::${typeKey ?? ''}::${locale ?? ''}`;
+  return `${source}::${sourceScope}::${typeKey ?? ''}::${locale ?? ''}`;
 }
 
 export function invalidateOptionsSourceCache(source?: SelectOptionsSource): void {

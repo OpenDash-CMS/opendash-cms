@@ -1,0 +1,249 @@
+{
+  "schema_version": 1,
+  "id": "opendash-starter-theme/option-text",
+  "title": "Option Text",
+  "category": "template",
+  "icon": "layout",
+  "render": "render.html",
+  "allowed_contexts": [
+    "part"
+  ],
+  "fields": [
+    {
+      "type": "select",
+      "key": "role",
+      "label": "Role",
+      "options": [
+        {
+          "value": "hero_eyebrow",
+          "label": "Hero Eyebrow"
+        },
+        {
+          "value": "hero_title",
+          "label": "Hero Title"
+        },
+        {
+          "value": "hero_description",
+          "label": "Hero Description"
+        },
+        {
+          "value": "hero_callout_title",
+          "label": "Hero Callout Title"
+        },
+        {
+          "value": "site_title",
+          "label": "Site Title"
+        },
+        {
+          "value": "site_tagline",
+          "label": "Site Tagline"
+        },
+        {
+          "value": "contact_title",
+          "label": "Contact Title"
+        },
+        {
+          "value": "contact_description",
+          "label": "Contact Description"
+        },
+        {
+          "value": "editorial_title",
+          "label": "Editorial Title"
+        },
+        {
+          "value": "editorial_description",
+          "label": "Editorial Description"
+        },
+        {
+          "value": "editorial_eyebrow",
+          "label": "Editorial Eyebrow"
+        },
+        {
+          "value": "featured_badge",
+          "label": "Featured Badge"
+        },
+        {
+          "value": "featured_title",
+          "label": "Featured Title"
+        },
+        {
+          "value": "featured_excerpt",
+          "label": "Featured Excerpt"
+        },
+        {
+          "value": "latest_title",
+          "label": "Latest Title"
+        },
+        {
+          "value": "directory_eyebrow",
+          "label": "Directory Eyebrow"
+        },
+        {
+          "value": "directory_description",
+          "label": "Directory Description"
+        },
+        {
+          "value": "popular_tags",
+          "label": "Popular Tags"
+        },
+        {
+          "value": "not_found_code",
+          "label": "Not Found Code"
+        },
+        {
+          "value": "not_found_title",
+          "label": "Not Found Title"
+        },
+        {
+          "value": "not_found_description",
+          "label": "Not Found Description"
+        },
+        {
+          "value": "search_title",
+          "label": "Search Title"
+        },
+        {
+          "value": "search_eyebrow",
+          "label": "Search Eyebrow"
+        },
+        {
+          "value": "taxonomy_eyebrow",
+          "label": "Taxonomy Eyebrow"
+        },
+        {
+          "value": "related_title",
+          "label": "Related Title"
+        },
+        {
+          "value": "toc_title",
+          "label": "Toc Title"
+        }
+      ],
+      "default": "hero_eyebrow"
+    },
+    {
+      "type": "select",
+      "key": "source",
+      "label": "Source",
+      "options": [
+        {
+          "value": "theme",
+          "label": "Theme"
+        },
+        {
+          "value": "custom",
+          "label": "Custom"
+        }
+      ],
+      "default": "theme"
+    },
+    {
+      "type": "text",
+      "key": "text",
+      "label": "Custom text",
+      "default": "",
+      "conditions": [
+        [
+          {
+            "field": "source",
+            "op": "eq",
+            "value": "custom"
+          }
+        ]
+      ]
+    },
+    {
+      "type": "select",
+      "key": "tag",
+      "label": "Tag",
+      "options": [
+        {
+          "value": "p",
+          "label": "P"
+        },
+        {
+          "value": "h1",
+          "label": "H1"
+        },
+        {
+          "value": "h2",
+          "label": "H2"
+        },
+        {
+          "value": "h3",
+          "label": "H3"
+        },
+        {
+          "value": "strong",
+          "label": "Strong"
+        },
+        {
+          "value": "span",
+          "label": "Span"
+        }
+      ],
+      "default": "p"
+    },
+    {
+      "type": "select",
+      "key": "align",
+      "label": "Align",
+      "options": [
+        {
+          "value": "start",
+          "label": "Start"
+        },
+        {
+          "value": "center",
+          "label": "Center"
+        },
+        {
+          "value": "end",
+          "label": "End"
+        }
+      ],
+      "default": "start"
+    },
+    {
+      "type": "color",
+      "key": "color",
+      "label": "Text color",
+      "css_var": "--od-component-color"
+    },
+    {
+      "type": "select",
+      "key": "size_source",
+      "label": "Font size source",
+      "default": "theme",
+      "options": [
+        {
+          "value": "theme",
+          "label": "Theme"
+        },
+        {
+          "value": "custom",
+          "label": "Custom"
+        }
+      ]
+    },
+    {
+      "type": "range",
+      "key": "font_size",
+      "label": "Font size",
+      "min": 10,
+      "max": 96,
+      "unit": "px",
+      "css_var": "--od-component-size",
+      "default": 48,
+      "conditions": [
+        [
+          {
+            "field": "size_source",
+            "op": "eq",
+            "value": "custom"
+          }
+        ]
+      ]
+    }
+  ]
+}

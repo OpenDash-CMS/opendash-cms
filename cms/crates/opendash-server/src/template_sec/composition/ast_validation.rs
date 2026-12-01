@@ -31,6 +31,8 @@ pub(crate) const RESERVED_CONTEXT_VARS: &[&str] = &[
     "related_entries",
     "recent_posts",
     "route",
+    "featured_story",
+    "display",
     "locale",
     "t",
     "content_type",

@@ -181,6 +181,29 @@ pub async fn list_studio_targets(
         )?;
     }
 
+    let mut tx = db.begin().await?;
+    for item in &mut items {
+        if !item.has_theme_source && item.target.kind != K::Part {
+            let chain = build_reset_candidate_chain_in_conn(&mut tx, &item.target).await?;
+            let winner = resolve_template_2axis_on_connection(
+                &mut tx,
+                &chain,
+                active.as_ref().map(|a| &a.templates),
+                active.as_ref().map(|a| &a.parts),
+                active.as_ref().map(|a| &a.page_layouts),
+            )
+            .await?
+            .effective_source();
+            if winner
+                .target_key
+                .as_ref()
+                .is_some_and(|key| key != &item.canonical_target_key)
+            {
+                item.inherited_target_key = winner.target_key.clone();
+                item.effective_source = winner;
+            }
+        }
+    }
     Ok(StudioTargetsResponse {
         active_theme_id: (!selected_scope.is_empty()).then_some(selected_scope),
         active_theme_name: active.as_ref().map(|a| a.manifest.name.clone()),

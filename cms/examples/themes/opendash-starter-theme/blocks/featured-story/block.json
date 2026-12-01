@@ -1,0 +1,23 @@
+{
+  "schema_version": 1,
+  "id": "opendash-starter-theme/featured-story",
+  "title": "Featured Story",
+  "category": "template",
+  "icon": "layout",
+  "render": "render.html",
+  "allowed_contexts": [
+    "part_listing"
+  ],
+  "fields": [
+    {
+      "type": "boolean",
+      "key": "first_page_only",
+      "label": "First page only",
+      "default": true
+    }
+  ],
+  "supports_children": true,
+  "allowed_children": [
+    "*"
+  ]
+}

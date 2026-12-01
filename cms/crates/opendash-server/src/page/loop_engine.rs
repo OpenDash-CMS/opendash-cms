@@ -12,106 +12,23 @@ use super::{
     blocks_archive::{grid_cols_classes, node_extra_classes},
     blocks_chrome::bool_prop,
     blocks_entry::{radius_class, render_entry_block_with_context},
+    blocks_interactive::{active_child_nodes, build_children_meta, scalar_parent_props},
     blocks_layout::{NativeParentInfo, render_native_container, str_prop},
     blocks_leaf::render_native_leaf,
     cache_types::{BuilderDiagnostic, BuilderTemplateContext, ResolvedList},
     html_helpers::list_page_href,
+    loop_declarative::render_loop_csec_node,
     render::escape_html,
     root_wrapper::{RootAttrs, apply_single_root_wrapper},
     scoped_css::loop_node_scope,
+    slot_table::{HtmlSlotTable, assemble_slot_table, scan_child_nonce_in_shell},
 };
 use crate::{
     content_render::{EntryView, core_l10n},
     error::{ApiError, ApiResult},
-    storage::{
-        builder::{BuilderRenderContext, ListResults},
-        page::RegisteredBlockDef,
-    },
-    template_sec::{BlockRenderInputs, LoopBlockContext, MAX_RENDERED_HTML_BYTES, RenderBudget},
+    storage::builder::{BuilderRenderContext, ListResults},
+    template_sec::RenderBudget,
 };
-
-fn render_loop_csec_leaf(
-    node: &BlockNode,
-    def: &RegisteredBlockDef,
-    state: &BuilderRenderContext,
-    entry: &EntryView,
-    entry_json: &Value,
-    loop_index: usize,
-    loop_count: usize,
-    is_preview: bool,
-    cache: &super::BlockTemplateCache,
-    budget: &mut RenderBudget,
-    context: Option<&BuilderTemplateContext<'_>>,
-) -> ApiResult<String> {
-    if !def.schema.schema.is_loop_schema_compatible() {
-        return Ok(String::new());
-    }
-    let hydration_ctx = crate::field_hydrate::HydrationContext {
-        media: &state.hydration_media,
-        entries: &state.hydration_entries,
-        terms: &state.hydration_terms,
-        is_preview,
-        tag_media_provenance: true,
-    };
-    let defaulted = def.schema.schema.apply_field_defaults(&node.props);
-    let mut local_rt = crate::template_sec::RichTextNonceTable::default();
-    let res = cache
-        .get_or_validate(&node.block_id, &def.schema.schema, &def.template)
-        .and_then(|compiled| {
-            let hydrated = crate::field_hydrate::hydrate_field_values(
-                &def.schema.schema.fields,
-                &defaulted,
-                &hydration_ctx,
-                Some(&mut local_rt),
-                crate::field_hydrate::HydrationVisibility::All,
-            )?;
-            let fmt_cfg = context
-                .and_then(|ctx| ctx.fmt_cfg)
-                .cloned()
-                .unwrap_or_else(|| crate::template_sec::RenderFormattingConfig {
-                    timezone: state.timezone.clone(),
-                    ..Default::default()
-                });
-            let menus_opt = (!state.menus.is_empty()).then_some(&state.menus);
-            crate::template_sec::render_block_csec_compiled(
-                &compiled.block_id,
-                &compiled.base_env,
-                BlockRenderInputs {
-                    part_context: context.and_then(BuilderTemplateContext::part_block_context),
-                    hydrated_props: &hydrated,
-                    local_richtext_nonces: Some(local_rt),
-                    merged_options: Some(&state.options),
-                    site_options: Some(&state.site_options),
-                    menus: menus_opt,
-                    children_html: None,
-                    children_meta: None,
-                    parent_ctx: None,
-                    is_preview,
-                    fmt_cfg: &fmt_cfg,
-                    loop_context: Some(LoopBlockContext {
-                        entry: entry_json,
-                        loop_index,
-                        loop_count,
-                        is_first_page: context
-                            .and_then(|ctx| ctx.template_data)
-                            .and_then(|data| data.pagination)
-                            .is_none_or(|p| p.page <= 1),
-                    }),
-                },
-                budget,
-            )
-        });
-    match res {
-        Ok(html) => Ok(html),
-        Err(_) if budget.html_bytes_used > MAX_RENDERED_HTML_BYTES => Err(ApiError::bad_request(
-            "Builder template composition exceeds 512 KiB.",
-        )),
-        Err(_) => {
-            let _ = entry;
-            Ok(String::new())
-        }
-    }
-}
 
 #[allow(clippy::too_many_arguments)]
 fn render_loop_subtree_node(
@@ -131,6 +48,7 @@ fn render_loop_subtree_node(
     cache: &super::BlockTemplateCache,
     budget: &mut RenderBudget,
     context: Option<&BuilderTemplateContext<'_>>,
+    parent_ctx: Option<&Value>,
 ) -> ApiResult<String> {
     let Some(def) = state.declared_blocks.get(&node.block_id) else {
         return Ok(String::new());
@@ -140,7 +58,7 @@ fn render_loop_subtree_node(
     }
     let node_scope = loop_node_scope(scope, Some(loop_item_id), &node.id);
     let extra_classes = node_extra_classes(node);
-    let kind = if is_preview && !is_clone && allow_editable {
+    let kind = if is_preview && allow_editable {
         Some(if def.schema.schema.supports_children {
             "container"
         } else {
@@ -160,24 +78,51 @@ fn render_loop_subtree_node(
     };
 
     if def.schema.schema.supports_children {
-        if !node.block_id.starts_with("core/") {
-            return Ok(String::new());
-        }
         let nonce =
             crate::template_sec::generate_children_nonce().map_err(ApiError::bad_request)?;
-        let Some(shell) = render_native_container(
-            node,
-            &def.schema.schema.fields,
-            &[],
-            &nonce,
-            &node_scope,
-            native_parent,
-            is_preview,
-            budget,
-        )?
-        else {
-            return Ok(String::new());
+        let active = active_child_nodes(&node.children, &state.declared_blocks);
+        let shell = if def.schema.schema.render == "native" {
+            let Some(shell) = render_native_container(
+                node,
+                &def.schema.schema.fields,
+                &active,
+                &nonce,
+                &node_scope,
+                native_parent,
+                is_preview,
+                budget,
+            )?
+            else {
+                return Ok(String::new());
+            };
+            shell
+        } else {
+            let meta = build_children_meta(&active);
+            render_loop_csec_node(
+                node,
+                def,
+                state,
+                entry,
+                entry_json,
+                loop_index,
+                loop_count,
+                is_preview,
+                cache,
+                budget,
+                context,
+                Some(&nonce),
+                Some(&meta),
+                parent_ctx,
+            )?
         };
+        if shell.trim().is_empty() {
+            return Ok(String::new());
+        }
+        if !scan_child_nonce_in_shell(&shell, &nonce).map_err(ApiError::bad_request)? {
+            return Err(ApiError::bad_request(
+                "Loop container is missing its child slot",
+            ));
+        }
         let active_cnt = node
             .children
             .iter()
@@ -200,6 +145,8 @@ fn render_loop_subtree_node(
                 ..Default::default()
             }
         };
+        let defaulted = def.schema.schema.apply_field_defaults(&node.props);
+        let child_ctx = scalar_parent_props(&def.schema.schema.fields, &defaulted);
         let mut children_html = String::new();
         for child in &node.children {
             children_html.push_str(&render_loop_subtree_node(
@@ -219,9 +166,12 @@ fn render_loop_subtree_node(
                 cache,
                 budget,
                 context,
+                Some(&child_ctx),
             )?);
         }
-        let replaced = shell.replace(&nonce, &children_html);
+        let mut slots = HtmlSlotTable::new();
+        slots.insert(nonce, children_html);
+        let replaced = assemble_slot_table(&shell, &mut slots).map_err(ApiError::bad_request)?;
         let wrapped = apply_single_root_wrapper(&replaced, &attrs, is_preview);
         return Ok(wrapped);
     }
@@ -250,9 +200,9 @@ fn render_loop_subtree_node(
             budget,
         )?
     } else {
-        Some(render_loop_csec_leaf(
+        Some(render_loop_csec_node(
             node, def, state, entry, entry_json, loop_index, loop_count, is_preview, cache, budget,
-            context,
+            context, None, None, parent_ctx,
         )?)
     };
 
@@ -329,6 +279,7 @@ fn render_loop_item_iterations(
                 cache,
                 budget,
                 context,
+                None,
             )?);
         }
 
@@ -374,10 +325,18 @@ fn render_loop_item_iterations(
             node_scope: &item_scope,
             html_id: None,
             extra_classes: &item_extra,
-            kind: (is_preview && !is_clone && allow_editable).then_some("container"),
+            kind: (is_preview && allow_editable).then_some("container"),
             is_loop_clone: is_clone,
         };
         let wrapped = apply_single_root_wrapper(&article, &attrs, is_preview);
+        let wrapped = if is_preview {
+            wrapped.replace(
+                " data-od-occurrence=\"",
+                &format!(" data-od-occurrence=\"{idx}-"),
+            )
+        } else {
+            wrapped
+        };
         out.push_str(&wrapped);
     }
     Ok(out)

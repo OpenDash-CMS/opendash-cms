@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "id": "opendash-starter/icon-box",
-  "title": "Hộp Biểu Tượng (Icon Box)",
+  "title": "H\u1ed9p Bi\u1ec3u T\u01b0\u1ee3ng (Icon Box)",
   "category": "marketing",
   "icon": "sparkles",
   "render": "render.html",
@@ -9,25 +9,25 @@
     {
       "type": "icon",
       "key": "icon",
-      "label": "Biểu tượng",
+      "label": "Bi\u1ec3u t\u01b0\u1ee3ng",
       "default": "sparkles"
     },
     {
       "type": "radio_buttons",
       "key": "icon_style",
-      "label": "Kiểu khung biểu tượng",
+      "label": "Ki\u1ec3u khung bi\u1ec3u t\u01b0\u1ee3ng",
       "options": [
         {
           "value": "soft",
-          "label": "Nền nhẹ"
+          "label": "N\u1ec1n nh\u1eb9"
         },
         {
           "value": "solid",
-          "label": "Nền đậm"
+          "label": "N\u1ec1n \u0111\u1eadm"
         },
         {
           "value": "outline",
-          "label": "Viền mảnh"
+          "label": "Vi\u1ec1n m\u1ea3nh"
         }
       ],
       "default": "soft"
@@ -35,40 +35,40 @@
     {
       "type": "text",
       "key": "title",
-      "label": "Tiêu đề",
+      "label": "Ti\u00eau \u0111\u1ec1",
       "required": true,
       "max_chars": 120,
-      "default": "Tính năng nổi bật"
+      "default": "T\u00ednh n\u0103ng n\u1ed5i b\u1eadt"
     },
     {
       "type": "textarea",
       "key": "description",
-      "label": "Mô tả ngắn",
+      "label": "M\u00f4 t\u1ea3 ng\u1eafn",
       "rows": 3,
       "max_chars": 600,
-      "default": "Mô tả ngắn gọn giá trị mang lại cho khách hàng."
+      "default": "M\u00f4 t\u1ea3 ng\u1eafn g\u1ecdn gi\u00e1 tr\u1ecb mang l\u1ea1i cho kh\u00e1ch h\u00e0ng."
     },
     {
       "type": "link",
       "key": "cta",
-      "label": "Liên kết CTA (tùy chọn)"
+      "label": "Li\u00ean k\u1ebft CTA (t\u00f9y ch\u1ecdn)"
     },
     {
       "type": "select",
       "key": "surface_style",
-      "label": "Kiểu bề mặt",
+      "label": "Ki\u1ec3u b\u1ec1 m\u1eb7t",
       "options": [
         {
           "value": "card",
-          "label": "Thẻ nổi (Card)"
+          "label": "Th\u1ebb n\u1ed5i (Card)"
         },
         {
           "value": "bordered",
-          "label": "Có viền"
+          "label": "C\u00f3 vi\u1ec1n"
         },
         {
           "value": "flat",
-          "label": "Phẳng"
+          "label": "Ph\u1eb3ng"
         }
       ],
       "default": "card"
@@ -76,15 +76,15 @@
     {
       "type": "radio_buttons",
       "key": "align",
-      "label": "Căn lề",
+      "label": "C\u0103n l\u1ec1",
       "options": [
         {
           "value": "left",
-          "label": "Trái"
+          "label": "Tr\u00e1i"
         },
         {
           "value": "center",
-          "label": "Giữa"
+          "label": "Gi\u1eefa"
         }
       ],
       "default": "left"
@@ -92,7 +92,7 @@
     {
       "type": "spacing",
       "key": "padding",
-      "label": "Đệm trong (Padding)",
+      "label": "\u0110\u1ec7m trong (Padding)",
       "property": "padding",
       "unit": "px",
       "responsive": true,

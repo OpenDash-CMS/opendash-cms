@@ -40,3 +40,33 @@ pub(crate) fn prepare_template_root_for_csec(source: &str) -> Result<String, &'s
     };
     crate::document::prepare_full_document_source(&source)
 }
+
+pub fn target_data_context(target: &opendash_core::theme::TemplateCandidate) -> &'static str {
+    use opendash_core::theme::TemplateCandidateKind as K;
+    match target.kind {
+        K::Single | K::SingleCustom | K::Singular | K::Page | K::PageLayout => "entry",
+        K::Index | K::Archive => "listing",
+        K::Taxonomy => "taxonomy",
+        K::Search => "search",
+        K::NotFound => "not_found",
+        K::Part => "site",
+    }
+}
+pub fn builder_context_for_manifest(
+    target: &opendash_core::theme::TemplateCandidate,
+    manifest: Option<&opendash_core::theme::ThemeManifest>,
+) -> BuilderContextTarget {
+    if target.kind != opendash_core::theme::TemplateCandidateKind::Part {
+        return builder_context_for_target(target);
+    }
+    let key = target.part_key.clone().unwrap_or_default();
+    let role = manifest
+        .and_then(|m| m.part_editor.get(&key))
+        .map(|p| p.data_context.clone())
+        .unwrap_or_else(|| "site".into());
+    BuilderContextTarget::Part {
+        part_key: key,
+        data_context: role,
+        caller_tokens: Vec::new(),
+    }
+}

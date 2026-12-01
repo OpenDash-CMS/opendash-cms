@@ -353,7 +353,7 @@ export function StudioBlockTree({
 
         return (
           <li role="none" key={id}>
-            <div draggable={!disabled && !lockedAncestor}
+            <div data-testid={`studio-tree-node-${id}`} draggable={!disabled && !lockedAncestor}
               onDragStart={event => { event.stopPropagation(); handleDragStart(event, id); }}
               onDragOver={event => handleDragOver(event, id)}
               onDragLeave={event => {

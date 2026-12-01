@@ -181,7 +181,7 @@ fn builtin_starter_v1_validates_with_canvas_chrome_and_v1_options() {
 
     let files = builtin_starter_theme_files();
     let (digest, _) = compute_canonical_file_map_digest(&files);
-    assert_eq!(STARTER_THEME_VERSION, "1.1.0");
+    assert_eq!(STARTER_THEME_VERSION, "1.2.0");
     assert_eq!(digest.len(), 64);
 
     let validated = crate::theme::validate_theme_files(files)

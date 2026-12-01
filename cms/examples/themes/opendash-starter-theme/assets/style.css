@@ -218,3 +218,50 @@ body{margin:0;background:var(--ods-bg);color:var(--ods-ink);font:400 16px/1.65 v
 .od-page-heading{margin-bottom:0}
 
 .ods-search-page .od-search-no-results{order:2;max-width:720px;margin:32px 0;padding:64px 0}
+
+/* Authored component layouts retain package styles and expose independent nodes. */
+.od-component-layout{min-width:0}.od-component-image{width:100%;object-fit:cover;border-radius:var(--od-component-radius,0)}
+.od-editable-card>.od-entry-meta,.od-editable-card>.od-entry-title,.od-editable-card>.od-entry-excerpt,.od-editable-card>.od-stack{margin-inline:24px}
+
+.od-component-columns-1{display:grid;grid-template-columns:minmax(0,1fr)}.od-component-columns-2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.od-component-fit-contain img{object-fit:contain}.od-component-fit-cover img{object-fit:cover}
+@media(max-width:767px){.od-component-columns-2{grid-template-columns:minmax(0,1fr)}}
+
+/* Native Hero Row/Column controls retain the authored 3:2 default. */
+@media(min-width:768px){.od-editable-hero-row[class~="md:grid-cols-2"]{grid-template-columns:3fr 2fr}.od-editable-hero-row[class~="grid-cols-12"]{grid-template-columns:repeat(12,minmax(0,1fr))}.od-editable-hero-row[class~="grid-cols-1"]:not([class~="md:grid-cols-2"]){grid-template-columns:minmax(0,1fr)}}
+
+.od-component-align-start{text-align:start}.od-component-align-center{text-align:center}.od-component-align-end{text-align:end}
+
+/* Authored Card layout: image placement works independently of child content. */
+.od-editable-card{grid-template-columns:minmax(0,1fr);align-content:start;overflow:hidden}
+.od-editable-card> *{min-width:0;margin-top:0;margin-bottom:0}
+.od-editable-card.od-card-appearance-taxonomy{border:1px solid var(--od-token-border,#dce2e8)}
+.od-editable-card.od-card-appearance-archive{box-shadow:0 6px 18px rgb(0 0 0 / .08)}
+.od-editable-card.od-card-appearance-post{border-top:3px solid var(--od-token-primary,#2563eb)}
+.od-editable-card.od-card-appearance-custom{outline:1px dashed var(--od-token-border,#dce2e8);outline-offset:-1px}
+@media(min-width:640px){
+.od-editable-card.od-card-image-left:has(> .od-entry-featured-image){grid-template-columns:minmax(0,2fr) minmax(0,3fr)}
+.od-editable-card.od-card-image-right:has(> .od-entry-featured-image){grid-template-columns:minmax(0,3fr) minmax(0,2fr)}
+.od-editable-card.od-card-image-left> *{grid-column:2}
+.od-editable-card.od-card-image-right> *{grid-column:1}
+.od-editable-card.od-card-image-left> .od-entry-featured-image,.od-editable-card.od-card-image-right> .od-entry-featured-image{grid-row:1 / span var(--od-card-body-rows,1);align-self:start}
+.od-editable-card.od-card-image-left> .od-entry-featured-image{grid-column:1}
+.od-editable-card.od-card-image-right> .od-entry-featured-image{grid-column:2}
+}
+
+/* Span exactly the rendered body rows, including when children are removed. */
+.od-editable-card:has(> :nth-child(1):last-child){--od-card-body-rows:1}
+.od-editable-card:has(> :nth-child(2):last-child){--od-card-body-rows:1}
+.od-editable-card:has(> :nth-child(3):last-child){--od-card-body-rows:2}
+.od-editable-card:has(> :nth-child(4):last-child){--od-card-body-rows:3}
+.od-editable-card:has(> :nth-child(5):last-child){--od-card-body-rows:4}
+.od-editable-card:has(> :nth-child(6):last-child){--od-card-body-rows:5}
+.od-editable-card:has(> :nth-child(7):last-child){--od-card-body-rows:6}
+.od-editable-card:has(> :nth-child(8):last-child){--od-card-body-rows:7}
+.od-editable-card:has(> :nth-child(9):last-child){--od-card-body-rows:8}
+.od-editable-card:has(> :nth-child(10):last-child){--od-card-body-rows:9}
+.od-editable-card:has(> :nth-child(11):last-child){--od-card-body-rows:10}
+.od-editable-card:has(> :nth-child(12):last-child){--od-card-body-rows:11}
+.od-editable-card:has(> :nth-child(13):last-child){--od-card-body-rows:12}
+.od-editable-card:has(> :nth-child(14):last-child){--od-card-body-rows:13}
+.od-editable-card:has(> :nth-child(15):last-child){--od-card-body-rows:14}
+.od-editable-card:has(> :nth-child(16):last-child){--od-card-body-rows:15}

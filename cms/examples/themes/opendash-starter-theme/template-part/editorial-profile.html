@@ -1,1 +1,15 @@
-{% if options.editorial_name %}<aside class="ods-author ods-card">{% if options.editorial_avatar %}{{ od_image(options.editorial_avatar, "64px", "ods-avatar", options.editorial_name) }}{% endif %}<div><span class="ods-eyebrow">{{ __("Editorial team", "opendash-starter-theme") }}</span><h3>{{ options.editorial_name }}</h3><p>{{ options.editorial_bio }}</p>{% if options.intro_page.url %}<a href="{{ options.intro_page.url }}">{{ options.intro_page.title }} →</a>{% endif %}</div></aside>{% endif %}
+<!-- od:core/section {"id":"component-42","props":{"content_width":"full","padding":{"top":0,"right":0,"bottom":0,"left":0}},"meta":{"class_name":"od-route-section","name":"Editorial Profile"}} -->
+<!-- od:core/row {"id":"component-41","props":{"columns":1,"gap":0},"meta":{"class_name":"od-template-row"}} -->
+<!-- od:core/column {"id":"component-40","props":{"span":12}} -->
+<!-- od:opendash-starter-theme/hero-layout {"id":"component-39","props":{"visibility":"editorial"},"meta":{"class_name":"ods-author ods-card"}} -->
+<!-- od:opendash-starter-theme/option-image {"id":"component-33","props":{"role":"editorial_avatar"}} /-->
+<!-- od:opendash-starter-theme/hero-layout {"id":"component-38","props":{"visibility":"always"}} -->
+<!-- od:opendash-starter-theme/option-text {"id":"component-34","props":{"role":"editorial_eyebrow","tag":"span"},"meta":{"class_name":"ods-eyebrow"}} /-->
+<!-- od:opendash-starter-theme/option-text {"id":"component-35","props":{"role":"editorial_title","tag":"h3"}} /-->
+<!-- od:opendash-starter-theme/option-text {"id":"component-36","props":{"role":"editorial_description","tag":"p"}} /-->
+<!-- od:opendash-starter-theme/option-link {"id":"component-37","props":{"role":"editorial_action","appearance":"text"}} /-->
+<!-- /od:opendash-starter-theme/hero-layout -->
+<!-- /od:opendash-starter-theme/hero-layout -->
+<!-- /od:core/column -->
+<!-- /od:core/row -->
+<!-- /od:core/section -->

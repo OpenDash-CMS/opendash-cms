@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "id": "opendash-starter/quote-box",
-  "title": "Trích dẫn nổi bật",
+  "title": "Tr\u00edch d\u1eabn n\u1ed5i b\u1eadt",
   "category": "content",
   "icon": "quote",
   "render": "render.html",
@@ -9,22 +9,22 @@
     {
       "type": "textarea",
       "key": "quote",
-      "label": "Trích dẫn",
+      "label": "Tr\u00edch d\u1eabn",
       "required": true,
-      "default": "Một website tốt giúp thương hiệu kết nối với khách hàng."
+      "default": "M\u1ed9t website t\u1ed1t gi\u00fap th\u01b0\u01a1ng hi\u1ec7u k\u1ebft n\u1ed1i v\u1edbi kh\u00e1ch h\u00e0ng."
     },
     {
       "type": "text",
       "key": "author",
-      "label": "Tác giả",
+      "label": "T\u00e1c gi\u1ea3",
       "required": true,
-      "default": "Khách hàng"
+      "default": "Kh\u00e1ch h\u00e0ng"
     },
     {
       "type": "text",
       "key": "role",
-      "label": "Vai trò",
-      "default": "Đối tác"
+      "label": "Vai tr\u00f2",
+      "default": "\u0110\u1ed1i t\u00e1c"
     }
   ]
 }

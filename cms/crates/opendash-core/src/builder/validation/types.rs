@@ -64,6 +64,11 @@ pub enum BuilderContextTarget {
     Pattern,
     ThemePattern,
     LoopItem,
+    Part {
+        part_key: String,
+        data_context: String,
+        caller_tokens: Vec<String>,
+    },
     Template {
         kind: crate::theme::TemplateCandidateKind,
         content_type: Option<String>,
@@ -75,6 +80,16 @@ pub enum BuilderContextTarget {
 impl BuilderContextTarget {
     pub fn matches_token(&self, token: &str) -> bool {
         use crate::theme::TemplateCandidateKind as K;
+        if let Self::Part {
+            part_key,
+            data_context,
+            ..
+        } = self
+        {
+            return matches!(token, "*" | "template" | "part")
+                || token == format!("part:{part_key}")
+                || (data_context != "site" && token == format!("part_{data_context}"));
+        }
 
         match token {
             "*" => true,
@@ -196,7 +211,9 @@ impl BuilderContextTarget {
         let mut matched_positive = false;
         for token in tokens {
             if let Some(neg) = token.strip_prefix('!') {
-                if self.matches_token(neg) {
+                if self.matches_token(neg)
+                    || matches!(self, Self::Part { caller_tokens, .. } if caller_tokens.iter().any(|t| t == neg))
+                {
                     return false;
                 }
             } else {

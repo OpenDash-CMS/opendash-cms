@@ -125,6 +125,25 @@ impl ThemeManifest {
         {
             return Err("Part format must name a declared part");
         }
+        for (key, editor) in &self.part_editor {
+            if !self.parts.contains_key(key) {
+                return Err("Part editor must name a declared part");
+            }
+            editor.validate()?;
+            if let Some(preview) = &editor.preview_target {
+                let exists = self
+                    .templates
+                    .iter()
+                    .any(|t| t.canonical_key().ok().as_ref() == Some(preview))
+                    || self
+                        .page_layouts
+                        .iter()
+                        .any(|l| format!("page_layout:{}", l.key) == *preview);
+                if !exists {
+                    return Err("Part preview target must name a declared full root");
+                }
+            }
+        }
         let mut layout_keys = BTreeSet::new();
         for layout in &self.page_layouts {
             if !valid_snake_key(&layout.key)

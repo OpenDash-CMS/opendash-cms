@@ -15,7 +15,14 @@ pub struct TemplateDocumentResponse {
     pub active_theme_id: Option<String>,
     pub revision_digest: Option<String>,
     pub source_token: String,
+    pub own_source_token: String,
     pub diagnostics: Vec<String>,
+    pub references: Vec<PartReference>,
+    pub edit_policy: opendash_core::builder::TemplateEditPolicy,
+    pub part_editor: Option<opendash_core::theme::ThemePartEditor>,
+    pub inherited_target_key: Option<String>,
+    pub parent_usage: Option<PartUsage>,
+    pub resolution: Option<TemplateResolutionDetails>,
 }
 
 fn hex_digest(bytes: &[u8]) -> String {
@@ -127,7 +134,10 @@ pub(in crate::storage) async fn template_document_in_tx(
         Some(row.document.clone())
     } else if let Some(source) = source {
         let schemas = crate::storage::page::load_unified_block_catalog_in_conn(&mut **tx).await?;
-        let ctx = crate::theme::builder_context_for_target(target);
+        let ctx = crate::theme::builder_context_for_manifest(
+            target,
+            active.as_ref().map(|a| &a.manifest),
+        );
         if target.kind == TemplateCandidateKind::Part {
             if active.as_ref().is_some_and(|a| {
                 crate::theme::is_builder_part(a, target.part_key.as_deref().unwrap_or(""))
@@ -156,7 +166,12 @@ pub(in crate::storage) async fn template_document_in_tx(
         diagnostics.push("No declared full theme root; core fallback is read-only.".into());
         None
     };
-    let effective_source = if let Some(r) = &row {
+    let own_source_token = token.clone();
+    let dependencies =
+        dependency_fingerprint(tx, active.as_ref(), document.as_ref(), source, target).await?;
+    let token = hex_digest(serde_json::to_string(&(3, token, dependencies))?.as_bytes());
+    let references = template_references(target, source, document.as_ref(), active.as_ref())?;
+    let mut effective_source = if let Some(r) = &row {
         TemplateResolution::DbOverride(r.clone()).effective_source()
     } else if source.is_some() {
         TemplateResolution::ActiveTheme {
@@ -167,6 +182,27 @@ pub(in crate::storage) async fn template_document_in_tx(
     } else {
         TemplateResolution::CoreFallback.effective_source()
     };
+    let mut inherited_target_key = None;
+    if source.is_none() && target.kind != TemplateCandidateKind::Part {
+        let chain = build_reset_candidate_chain_in_conn(&mut **tx, target).await?;
+        let resolution = resolve_template_2axis_on_connection(
+            &mut **tx,
+            &chain,
+            active.as_ref().map(|a| &a.templates),
+            active.as_ref().map(|a| &a.parts),
+            active.as_ref().map(|a| &a.page_layouts),
+        )
+        .await?;
+        let winner = resolution.effective_source();
+        if winner
+            .target_key
+            .as_ref()
+            .is_some_and(|winner| winner != &key)
+        {
+            inherited_target_key = winner.target_key.clone();
+            effective_source = winner;
+        }
+    }
     Ok(TemplateDocumentResponse {
         target: target.clone(),
         canonical_target_key: key.clone(),
@@ -180,7 +216,22 @@ pub(in crate::storage) async fn template_document_in_tx(
         active_theme_id: (!scope.is_empty()).then_some(scope),
         revision_digest: active.as_ref().map(|a| a.revision_digest.clone()),
         source_token: token,
+        own_source_token,
         diagnostics,
+        references,
+        inherited_target_key,
+        parent_usage: None,
+        resolution: None,
+        edit_policy: edit_policy(target, active.as_ref()),
+        part_editor: active
+            .as_ref()
+            .and_then(|a| {
+                target
+                    .part_key
+                    .as_ref()
+                    .and_then(|k| a.manifest.part_editor.get(k))
+            })
+            .cloned(),
     })
 }
 
@@ -192,7 +243,16 @@ pub async fn get_template_document(
 ) -> ApiResult<TemplateDocumentResponse> {
     let mut tx = db.begin().await?;
     settings::resolve_requested_locale_in_conn(&mut *tx, preview_locale).await?;
-    let response = template_document_in_tx(&mut tx, themes_root, target).await?;
+    let mut response = template_document_in_tx(&mut tx, themes_root, target).await?;
+    response.resolution = Some(document_resolution_in_tx(&mut tx, &response).await?);
+    if target.kind == TemplateCandidateKind::Part {
+        let active = theme::load_active_theme_in_conn(&mut tx, themes_root).await?;
+        let active = active.filter(|theme| {
+            theme.is_render_source()
+                && response.active_theme_id.as_deref() == Some(theme.manifest.theme_id.as_str())
+        });
+        response.parent_usage = part_usage_in_tx(&mut tx, target, active.as_ref()).await?;
+    }
     tx.commit().await?;
     Ok(response)
 }
@@ -214,6 +274,11 @@ fn validate_token(token: &str, expected: &str) -> ApiResult<()> {
     }
     Ok(())
 }
+pub enum TemplateOverrideWriteOutcome {
+    Saved(TemplateOverrideRecord),
+    Invalid(Vec<opendash_core::builder::TemplateEditIssue>),
+}
+/// Compatibility for internal callers; HTTP uses the structured outcome below.
 #[allow(clippy::too_many_arguments)]
 pub async fn save_typed_override_fenced(
     db: &SqlitePool,
@@ -224,6 +289,38 @@ pub async fn save_typed_override_fenced(
     token: &str,
     region_key: Option<&str>,
 ) -> ApiResult<TemplateOverrideRecord> {
+    match save_typed_override_outcome_fenced(
+        db,
+        themes_root,
+        target,
+        document,
+        expected_version,
+        token,
+        region_key,
+        None,
+    )
+    .await?
+    {
+        TemplateOverrideWriteOutcome::Saved(record) => Ok(record),
+        TemplateOverrideWriteOutcome::Invalid(issues) => Err(ApiError::bad_request(
+            issues
+                .first()
+                .map(|issue| issue.message_key.clone())
+                .unwrap_or_default(),
+        )),
+    }
+}
+#[allow(clippy::too_many_arguments)]
+pub async fn save_typed_override_outcome_fenced(
+    db: &SqlitePool,
+    themes_root: &Path,
+    target: &TemplateCandidate,
+    document: &BuilderDocument,
+    expected_version: Option<i64>,
+    token: &str,
+    region_key: Option<&str>,
+    candidate_token: Option<&str>,
+) -> ApiResult<TemplateOverrideWriteOutcome> {
     if region_key != layout_region(target) {
         return Err(ApiError::bad_request(
             "Target does not own the submitted region.",
@@ -241,16 +338,47 @@ pub async fn save_typed_override_fenced(
         ));
     }
     let active = theme::load_active_theme_in_conn(&mut *tx, themes_root).await?;
-    validate_effective_part_graph_in_tx(&mut tx, target, document, active.as_ref()).await?;
+    let mut issues = document_issues_in_tx(
+        &mut tx,
+        target,
+        document,
+        snapshot.document.as_ref(),
+        active.as_ref(),
+    )
+    .await?;
+    if issues.is_empty() {
+        for result in [
+            validate_effective_part_graph_in_tx(&mut tx, target, document, active.as_ref()).await,
+            validate_effective_roles_in_tx(&mut tx, target, document, active.as_ref()).await,
+        ] {
+            match result {
+                Ok(()) => {}
+                Err(ApiError(axum::http::StatusCode::BAD_REQUEST, message)) => {
+                    issues.push(opendash_core::builder::TemplateEditIssue::blocking(
+                        "template_part_graph_invalid",
+                        None,
+                        message.to_string(),
+                    ))
+                }
+                Err(error) => return Err(error),
+            }
+        }
+    }
+    if !issues.is_empty() {
+        return Ok(TemplateOverrideWriteOutcome::Invalid(issues));
+    }
+    if let Some(receipt) = candidate_token {
+        let expected =
+            candidate_fence_in_tx(&mut tx, active.as_ref(), target, document, &snapshot).await?;
+        validate_token(receipt, &expected)?;
+    }
     let mut saved = save_typed_override_in_tx(&mut tx, target, document, expected_version).await?;
-    saved.source_token = Some(
-        template_document_in_tx(&mut tx, themes_root, target)
-            .await?
-            .source_token,
-    );
+    let saved_snapshot = template_document_in_tx(&mut tx, themes_root, target).await?;
+    saved.source_token = Some(saved_snapshot.source_token);
+    saved.own_source_token = Some(saved_snapshot.own_source_token);
     tx.commit().await?;
     crate::cache::SiteCacheEpoch::global().bump();
-    Ok(saved)
+    Ok(TemplateOverrideWriteOutcome::Saved(saved))
 }
 pub async fn delete_override_fenced(
     db: &SqlitePool,

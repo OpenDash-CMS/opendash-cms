@@ -203,7 +203,7 @@ export const UnifiedFieldForm: React.FC<UnifiedFieldFormProps> = ({
       const errMsg = fieldErrors?.[fullKey] ?? fieldErrors?.[field.key];
 
       const isResp = Boolean(field.responsive && context === 'studio_block');
-      let effectiveVal = rawValue;
+      let effectiveVal = rawValue ?? (context === 'studio_block' ? field.default : undefined);
       let responsiveInfo: ResponsiveDotInfo | undefined;
       if (isResp) {
         const resolved = resolveResponsiveValue(rawValue, viewport, field.default);

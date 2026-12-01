@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "id": "opendash-starter/testimonial",
-  "title": "Đánh giá khách hàng (Testimonial)",
+  "title": "\u0110\u00e1nh gi\u00e1 kh\u00e1ch h\u00e0ng (Testimonial)",
   "category": "marketing",
   "icon": "message-circle",
   "render": "render.html",
@@ -9,44 +9,44 @@
     {
       "type": "textarea",
       "key": "quote",
-      "label": "Nội dung đánh giá",
+      "label": "N\u1ed9i dung \u0111\u00e1nh gi\u00e1",
       "required": true,
       "rows": 4,
       "max_chars": 1200,
-      "default": "OpenDash giúp đội ngũ chúng tôi ra mắt website nhanh gấp đôi."
+      "default": "OpenDash gi\u00fap \u0111\u1ed9i ng\u0169 ch\u00fang t\u00f4i ra m\u1eaft website nhanh g\u1ea5p \u0111\u00f4i."
     },
     {
       "type": "text",
       "key": "author",
-      "label": "Tên tác giả",
+      "label": "T\u00ean t\u00e1c gi\u1ea3",
       "required": true,
       "max_chars": 120,
-      "default": "Nguyễn Minh Anh"
+      "default": "Nguy\u1ec5n Minh Anh"
     },
     {
       "type": "text",
       "key": "role",
-      "label": "Chức vụ",
+      "label": "Ch\u1ee9c v\u1ee5",
       "max_chars": 120,
-      "default": "Giám đốc sản phẩm"
+      "default": "Gi\u00e1m \u0111\u1ed1c s\u1ea3n ph\u1ea9m"
     },
     {
       "type": "text",
       "key": "company",
-      "label": "Công ty / Tổ chức",
+      "label": "C\u00f4ng ty / T\u1ed5 ch\u1ee9c",
       "max_chars": 120,
       "default": ""
     },
     {
       "type": "media",
       "key": "avatar",
-      "label": "Ảnh đại diện",
+      "label": "\u1ea2nh \u0111\u1ea1i di\u1ec7n",
       "media_kind": "image"
     },
     {
       "type": "range",
       "key": "rating",
-      "label": "Số sao (0 = ẩn)",
+      "label": "S\u1ed1 sao (0 = \u1ea9n)",
       "min": 0,
       "max": 5,
       "step": 1,
@@ -55,15 +55,15 @@
     {
       "type": "select",
       "key": "surface_style",
-      "label": "Kiểu bề mặt",
+      "label": "Ki\u1ec3u b\u1ec1 m\u1eb7t",
       "options": [
         {
           "value": "card",
-          "label": "Thẻ nổi (Card)"
+          "label": "Th\u1ebb n\u1ed5i (Card)"
         },
         {
           "value": "bordered",
-          "label": "Có viền"
+          "label": "C\u00f3 vi\u1ec1n"
         }
       ],
       "default": "card"
@@ -71,7 +71,7 @@
     {
       "type": "spacing",
       "key": "padding",
-      "label": "Đệm trong (Padding)",
+      "label": "\u0110\u1ec7m trong (Padding)",
       "property": "padding",
       "unit": "px",
       "responsive": true,

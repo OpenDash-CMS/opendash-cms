@@ -1,0 +1,364 @@
+{
+  "opendash-starter-theme": {
+    "part:header": {
+      "editable": true,
+      "valid": true,
+      "sample": "real"
+    },
+    "part:footer": {
+      "editable": true,
+      "valid": true,
+      "sample": "real"
+    },
+    "part:archive-heading": {
+      "editable": true,
+      "valid": true,
+      "sample": "real"
+    },
+    "part:article-breadcrumb": {
+      "editable": true,
+      "valid": true,
+      "sample": "real"
+    },
+    "part:article-cover": {
+      "editable": true,
+      "valid": true,
+      "sample": "real"
+    },
+    "part:article-meta": {
+      "editable": true,
+      "valid": true,
+      "sample": "real"
+    },
+    "part:article-related": {
+      "editable": true,
+      "valid": true,
+      "sample": "real"
+    },
+    "part:article-sidebar": {
+      "editable": true,
+      "valid": true,
+      "sample": "real"
+    },
+    "part:article-tags-profile": {
+      "editable": true,
+      "valid": true,
+      "sample": "real"
+    },
+    "part:article-toc": {
+      "editable": true,
+      "valid": true,
+      "sample": "real"
+    },
+    "part:article-tools": {
+      "editable": true,
+      "valid": true,
+      "sample": "real"
+    },
+    "part:contact-cta": {
+      "editable": true,
+      "valid": true,
+      "sample": "real"
+    },
+    "part:editorial-profile": {
+      "editable": true,
+      "valid": true,
+      "sample": "real"
+    },
+    "part:featured-post": {
+      "editable": true,
+      "valid": true,
+      "sample": "real"
+    },
+    "part:home-featured": {
+      "editable": true,
+      "valid": true,
+      "sample": "real"
+    },
+    "part:home-hero": {
+      "editable": true,
+      "valid": true,
+      "sample": "real"
+    },
+    "part:home-latest-heading": {
+      "editable": true,
+      "valid": true,
+      "sample": "real"
+    },
+    "part:not-found-0": {
+      "editable": true,
+      "valid": true,
+      "sample": "sample"
+    },
+    "part:not-found-1": {
+      "editable": true,
+      "valid": true,
+      "sample": "sample"
+    },
+    "part:not-found-2": {
+      "editable": true,
+      "valid": true,
+      "sample": "sample"
+    },
+    "part:not-found-3": {
+      "editable": true,
+      "valid": true,
+      "sample": "sample"
+    },
+    "part:not-found-4": {
+      "editable": true,
+      "valid": true,
+      "sample": "sample"
+    },
+    "part:page-context": {
+      "editable": true,
+      "valid": true,
+      "sample": "real"
+    },
+    "part:pagination": {
+      "editable": true,
+      "valid": true,
+      "sample": "real"
+    },
+    "part:post-card": {
+      "editable": true,
+      "valid": true,
+      "sample": "real"
+    },
+    "part:search-heading": {
+      "editable": true,
+      "valid": true,
+      "sample": "real"
+    },
+    "part:topic-directory": {
+      "editable": true,
+      "valid": true,
+      "sample": "real"
+    },
+    "page": {
+      "editable": true,
+      "valid": true,
+      "sample": "real"
+    },
+    "single": {
+      "editable": true,
+      "valid": true,
+      "sample": "real"
+    },
+    "archive": {
+      "editable": true,
+      "valid": true,
+      "sample": "real"
+    },
+    "taxonomy": {
+      "editable": true,
+      "valid": true,
+      "sample": "real"
+    },
+    "search": {
+      "editable": true,
+      "valid": true,
+      "sample": "real"
+    },
+    "not_found": {
+      "editable": true,
+      "valid": true,
+      "sample": "sample"
+    },
+    "index": {
+      "editable": true,
+      "valid": true,
+      "sample": "real"
+    },
+    "single:type:post": {
+      "editable": true,
+      "valid": true,
+      "sample": "real"
+    },
+    "archive:type:post": {
+      "editable": true,
+      "valid": true,
+      "sample": "real"
+    },
+    "taxonomy:key:category": {
+      "editable": true,
+      "valid": true,
+      "sample": "real"
+    },
+    "page_layout:default": {
+      "editable": true,
+      "valid": true,
+      "sample": "real"
+    },
+    "page_layout:full_width": {
+      "editable": true,
+      "valid": true,
+      "sample": "real"
+    },
+    "page_layout:canvas": {
+      "editable": true,
+      "valid": true,
+      "sample": "real"
+    },
+    "saved_header": {
+      "id": 1,
+      "version": 4
+    }
+  },
+  "opendash-starter": {
+    "part:header": {
+      "editable": true,
+      "valid": true,
+      "sample": "real"
+    },
+    "part:footer": {
+      "editable": true,
+      "valid": true,
+      "sample": "real"
+    },
+    "part:home-heading": {
+      "editable": true,
+      "valid": true,
+      "sample": "real"
+    },
+    "part:language-switcher": {
+      "editable": true,
+      "valid": true,
+      "sample": "real"
+    },
+    "part:not-found-0": {
+      "editable": true,
+      "valid": true,
+      "sample": "sample"
+    },
+    "part:not-found-1": {
+      "editable": true,
+      "valid": true,
+      "sample": "sample"
+    },
+    "part:not-found-2": {
+      "editable": true,
+      "valid": true,
+      "sample": "sample"
+    },
+    "part:not-found-3": {
+      "editable": true,
+      "valid": true,
+      "sample": "sample"
+    },
+    "part:page-fields": {
+      "editable": true,
+      "valid": true,
+      "sample": "real"
+    },
+    "part:post-card": {
+      "editable": true,
+      "valid": true,
+      "sample": "real"
+    },
+    "part:search-heading": {
+      "editable": true,
+      "valid": true,
+      "sample": "real"
+    },
+    "part:single-fields": {
+      "editable": true,
+      "valid": true,
+      "sample": "real"
+    },
+    "part:single-navigation": {
+      "editable": true,
+      "valid": true,
+      "sample": "real"
+    },
+    "part:single-post-fields": {
+      "editable": true,
+      "valid": true,
+      "sample": "real"
+    },
+    "part:single-post-navigation": {
+      "editable": true,
+      "valid": true,
+      "sample": "real"
+    },
+    "part:taxonomy-eyebrow": {
+      "editable": true,
+      "valid": true,
+      "sample": "real"
+    },
+    "page": {
+      "editable": true,
+      "valid": true,
+      "sample": "real"
+    },
+    "single": {
+      "editable": true,
+      "valid": true,
+      "sample": "real"
+    },
+    "archive": {
+      "editable": true,
+      "valid": true,
+      "sample": "real"
+    },
+    "taxonomy": {
+      "editable": true,
+      "valid": true,
+      "sample": "real"
+    },
+    "search": {
+      "editable": true,
+      "valid": true,
+      "sample": "real"
+    },
+    "not_found": {
+      "editable": true,
+      "valid": true,
+      "sample": "sample"
+    },
+    "index": {
+      "editable": true,
+      "valid": true,
+      "sample": "real"
+    },
+    "single:type:post": {
+      "editable": true,
+      "valid": true,
+      "sample": "real"
+    },
+    "archive:type:post": {
+      "editable": true,
+      "valid": true,
+      "sample": "real"
+    },
+    "page_layout:default": {
+      "editable": true,
+      "valid": true,
+      "sample": "real"
+    },
+    "page_layout:full_width": {
+      "editable": true,
+      "valid": true,
+      "sample": "real"
+    },
+    "page_layout:canvas": {
+      "editable": true,
+      "valid": true,
+      "sample": "real"
+    },
+    "saved_header": {
+      "id": 2,
+      "version": 4
+    }
+  },
+  "theme_A_B_A": "PASS",
+  "invalid_put_no_write": "PASS",
+  "public_page_and_taxonomy_resolution": "PASS",
+  "contextual_parent_projection": "PASS",
+  "candidate_dependency_fence": "PASS",
+  "missing_root_family": "PASS",
+  "source_and_usage_metadata": "PASS",
+  "bounded_issues": "PASS",
+  "draft_public_link": "PASS",
+  "footer_normalization_preserves_label": "PASS"
+}

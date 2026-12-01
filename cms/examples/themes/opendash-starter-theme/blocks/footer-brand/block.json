@@ -32,7 +32,16 @@
       "type": "text",
       "key": "title",
       "label": "Title",
-      "default": ""
+      "default": "",
+      "conditions": [
+        [
+          {
+            "field": "title_source",
+            "op": "eq",
+            "value": "custom"
+          }
+        ]
+      ]
     },
     {
       "type": "select",
@@ -54,7 +63,16 @@
       "type": "text",
       "key": "tagline",
       "label": "Tagline",
-      "default": ""
+      "default": "",
+      "conditions": [
+        [
+          {
+            "field": "tagline_source",
+            "op": "eq",
+            "value": "custom"
+          }
+        ]
+      ]
     },
     {
       "type": "select",
@@ -75,7 +93,16 @@
     {
       "key": "contact_cta",
       "label": "Contact link",
-      "type": "link"
+      "type": "link",
+      "conditions": [
+        [
+          {
+            "field": "contact_cta_source",
+            "op": "eq",
+            "value": "custom"
+          }
+        ]
+      ]
     },
     {
       "type": "color",
@@ -97,13 +124,36 @@
           "value": "custom",
           "label": "Custom"
         }
+      ],
+      "conditions": [
+        [
+          {
+            "field": "contact_cta_source",
+            "op": "eq",
+            "value": "theme"
+          }
+        ]
       ]
     },
     {
       "type": "text",
       "key": "contact_cta_label",
       "label": "Custom contact label",
-      "default": ""
+      "default": "",
+      "conditions": [
+        [
+          {
+            "field": "contact_cta_source",
+            "op": "eq",
+            "value": "theme"
+          },
+          {
+            "field": "contact_cta_label_source",
+            "op": "eq",
+            "value": "custom"
+          }
+        ]
+      ]
     }
   ]
 }

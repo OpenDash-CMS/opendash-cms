@@ -1,0 +1,53 @@
+{
+  "schema_version": 1,
+  "id": "opendash-starter-theme/bookmark-action",
+  "title": "Bookmark action",
+  "category": "template",
+  "icon": "bookmark",
+  "render": "render.html",
+  "allowed_contexts": [
+    "loop_item",
+    "part_entry",
+    "single",
+    "page",
+    "page_layout"
+  ],
+  "fields": [
+    {
+      "type": "select",
+      "key": "source",
+      "label": "Content source",
+      "default": "theme",
+      "options": [
+        {
+          "value": "theme",
+          "label": "Theme default"
+        },
+        {
+          "value": "custom",
+          "label": "Custom"
+        }
+      ]
+    },
+    {
+      "type": "text",
+      "key": "label",
+      "label": "Label",
+      "conditions": [
+        [
+          {
+            "field": "source",
+            "op": "eq",
+            "value": "custom"
+          }
+        ]
+      ]
+    },
+    {
+      "type": "color",
+      "key": "color",
+      "label": "Text color",
+      "css_var": "--od-starter-bookmark-color"
+    }
+  ]
+}

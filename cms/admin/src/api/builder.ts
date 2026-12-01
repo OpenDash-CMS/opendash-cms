@@ -22,6 +22,12 @@ export interface BlockDiagnostic {
 export interface HomepagePreview {
   html: string;
   diagnostics: BuilderDiagnostic[];
+  valid?: boolean;
+  validation_generation?: number;
+  candidate_token?: string;
+  validation_issues?: import('./studio.ts').TemplateEditIssue[];
+  resolution_details?: { editing_target_key: string; public_sample_source: TemplateEffectiveSource; public_sample_url?: string | null };
+  resolved_sample?: { mode: string; entry_id?: number | null; term_id?: number | null; locale?: string };
 }
 
 export interface BuilderIconItem {
@@ -104,11 +110,12 @@ export function putTemplateOverride(
   expectedVersion: number | undefined,
   sourceToken: string,
   regionKey: string | null,
-): Promise<TypedTemplateOverride & { source_token: string }> {
+  candidateToken?: string,
+): Promise<TypedTemplateOverride & { source_token: string; own_source_token: string }> {
   return requestJson('/api/admin/template-overrides', {
     method: 'PUT', csrfToken, contentType: 'application/json',
     ifMatchVersion: expectedVersion,
-    body: JSON.stringify({ target, document, source_token: sourceToken, region_key: regionKey }),
+    body: JSON.stringify({ target, document, source_token: sourceToken, region_key: regionKey, candidate_token: candidateToken }),
     defaultErrorMessage: __("Could not save the site template override."),
   });
 }

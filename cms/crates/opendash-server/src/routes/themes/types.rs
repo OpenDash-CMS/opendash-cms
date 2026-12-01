@@ -47,6 +47,8 @@ pub(super) use crate::{
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct TemplateOverrideSaveInput {
+    #[serde(default)]
+    pub(super) candidate_token: Option<String>,
     pub(super) target: TemplateCandidate,
     pub(super) document: opendash_core::builder::BuilderDocument,
     #[serde(default)]
@@ -73,6 +75,10 @@ pub const MAX_STUDIO_PREVIEW_JSON_BYTES: usize = 512 * 1024;
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct StudioPreviewRequest {
+    #[serde(default)]
+    pub(super) validation_generation: Option<u64>,
+    #[serde(default)]
+    pub(super) preview_context: Option<overrides::TemplatePreviewContext>,
     pub(super) target: TemplateCandidate,
     #[serde(default)]
     pub(super) document: Option<opendash_core::builder::BuilderDocument>,

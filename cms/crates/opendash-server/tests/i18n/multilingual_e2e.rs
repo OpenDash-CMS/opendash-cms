@@ -57,7 +57,7 @@ async fn spawn(site_root: &Path) -> Server {
         .env("OPENDASH_SITE_ROOT", site_root)
         .env("OPENDASH_PUBLIC_ORIGIN", format!("http://127.0.0.1:{port}"))
         .stdout(Stdio::null())
-        .stderr(Stdio::piped())
+        .stderr(Stdio::inherit())
         .spawn()
         .unwrap();
     let mut srv = Server {

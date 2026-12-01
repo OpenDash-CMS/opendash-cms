@@ -2,7 +2,7 @@
   "manifest_version": 1,
   "theme_id": "opendash-starter-theme",
   "name": "OpenDash Starter Theme",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "default_locale": "vi",
   "text_domain": "opendash-starter-theme",
   "description": "An editorial blog theme, editable demo and reference package for OpenDash CMS.",
@@ -106,7 +106,7 @@
       "type": "text",
       "public": true,
       "translatable": true,
-      "default": "GHI CHÉP / Ý TƯỞNG / TRẢI NGHIỆM"
+      "default": "GHI CH\u00c9P / \u00dd T\u01af\u1edeNG / TR\u1ea2I NGHI\u1ec6M"
     },
     {
       "key": "hero_title",
@@ -114,7 +114,7 @@
       "type": "textarea",
       "public": true,
       "translatable": true,
-      "default": "Nền tảng Blog\nTối giản & Hiện đại."
+      "default": "N\u1ec1n t\u1ea3ng Blog\nT\u1ed1i gi\u1ea3n & Hi\u1ec7n \u0111\u1ea1i."
     },
     {
       "key": "hero_description",
@@ -122,7 +122,7 @@
       "type": "textarea",
       "public": true,
       "translatable": true,
-      "default": "Một không gian cho kỹ thuật, thiết kế và những suy ngẫm. Đọc chậm, thử nghiệm và chia sẻ điều hữu ích."
+      "default": "M\u1ed9t kh\u00f4ng gian cho k\u1ef9 thu\u1eadt, thi\u1ebft k\u1ebf v\u00e0 nh\u1eefng suy ng\u1eabm. \u0110\u1ecdc ch\u1eadm, th\u1eed nghi\u1ec7m v\u00e0 chia s\u1ebb \u0111i\u1ec1u h\u1eefu \u00edch."
     },
     {
       "key": "hero_primary",
@@ -241,7 +241,7 @@
       "type": "textarea",
       "public": true,
       "translatable": true,
-      "default": "Những ghi chép từ nhóm xây dựng OpenDash."
+      "default": "Nh\u1eefng ghi ch\u00e9p t\u1eeb nh\u00f3m x\u00e2y d\u1ef1ng OpenDash."
     },
     {
       "key": "editorial_avatar",
@@ -324,7 +324,7 @@
       "type": "text",
       "public": true,
       "translatable": true,
-      "default": "OpenDash. Tối giản & tĩnh lặng."
+      "default": "OpenDash. T\u1ed1i gi\u1ea3n & t\u0129nh l\u1eb7ng."
     }
   ],
   "design_tokens": {
@@ -362,31 +362,31 @@
   "patterns": [
     {
       "key": "blog_hero",
-      "title": "Không gian cho những ý tưởng",
+      "title": "Kh\u00f4ng gian cho nh\u1eefng \u00fd t\u01b0\u1edfng",
       "category": "starter",
       "file": "patterns/blog-hero.json"
     },
     {
       "key": "feature_grid",
-      "title": "Một nền tảng, nhiều cách sáng tạo",
+      "title": "M\u1ed9t n\u1ec1n t\u1ea3ng, nhi\u1ec1u c\u00e1ch s\u00e1ng t\u1ea1o",
       "category": "starter",
       "file": "patterns/feature-grid.json"
     },
     {
       "key": "showcase_grid",
-      "title": "Những góc nhìn từ Starter",
+      "title": "Nh\u1eefng g\u00f3c nh\u00ecn t\u1eeb Starter",
       "category": "starter",
       "file": "patterns/showcase-grid.json"
     },
     {
       "key": "tools_grid",
-      "title": "Công cụ dành cho người xây dựng",
+      "title": "C\u00f4ng c\u1ee5 d\u00e0nh cho ng\u01b0\u1eddi x\u00e2y d\u1ef1ng",
       "category": "starter",
       "file": "patterns/tools-grid.json"
     },
     {
       "key": "contact_intro",
-      "title": "Cùng trao đổi",
+      "title": "C\u00f9ng trao \u0111\u1ed5i",
       "category": "starter",
       "file": "patterns/contact-intro.json"
     }
@@ -405,6 +405,195 @@
   ],
   "part_formats": {
     "header": "blocks",
-    "footer": "blocks"
+    "footer": "blocks",
+    "post-card": "blocks",
+    "featured-post": "blocks",
+    "pagination": "blocks",
+    "topic-directory": "blocks",
+    "article-tools": "blocks",
+    "editorial-profile": "blocks",
+    "contact-cta": "blocks",
+    "home-hero": "blocks",
+    "home-featured": "blocks",
+    "home-latest-heading": "blocks",
+    "archive-heading": "blocks",
+    "article-breadcrumb": "blocks",
+    "article-meta": "blocks",
+    "article-cover": "blocks",
+    "article-toc": "blocks",
+    "article-tags-profile": "blocks",
+    "article-sidebar": "blocks",
+    "article-related": "blocks",
+    "page-context": "blocks",
+    "search-heading": "blocks",
+    "not-found-0": "blocks",
+    "not-found-1": "blocks",
+    "not-found-2": "blocks",
+    "not-found-3": "blocks",
+    "not-found-4": "blocks"
+  },
+  "part_editor": {
+    "header": {
+      "label": "Header",
+      "group": "primary",
+      "data_context": "site",
+      "preview_target": "index"
+    },
+    "footer": {
+      "label": "Footer",
+      "group": "primary",
+      "data_context": "site",
+      "preview_target": "index"
+    },
+    "post-card": {
+      "label": "Post Card",
+      "group": "advanced",
+      "data_context": "entry",
+      "preview_target": "single"
+    },
+    "featured-post": {
+      "label": "Featured Post",
+      "group": "advanced",
+      "data_context": "entry",
+      "preview_target": "single"
+    },
+    "pagination": {
+      "label": "Pagination",
+      "group": "advanced",
+      "data_context": "listing",
+      "preview_target": "index"
+    },
+    "topic-directory": {
+      "label": "Topic Directory",
+      "group": "advanced",
+      "data_context": "site",
+      "preview_target": "index"
+    },
+    "article-tools": {
+      "label": "Article Tools",
+      "group": "advanced",
+      "data_context": "entry",
+      "preview_target": "single"
+    },
+    "editorial-profile": {
+      "label": "Editorial Profile",
+      "group": "advanced",
+      "data_context": "site",
+      "preview_target": "index"
+    },
+    "contact-cta": {
+      "label": "Contact Cta",
+      "group": "advanced",
+      "data_context": "site",
+      "preview_target": "index"
+    },
+    "home-hero": {
+      "label": "Home Hero",
+      "group": "primary",
+      "data_context": "site",
+      "preview_target": "index"
+    },
+    "home-featured": {
+      "label": "Home Featured",
+      "group": "primary",
+      "data_context": "listing",
+      "preview_target": "index"
+    },
+    "home-latest-heading": {
+      "label": "Home Latest Heading",
+      "group": "advanced",
+      "data_context": "site",
+      "preview_target": "index"
+    },
+    "archive-heading": {
+      "label": "Archive Heading",
+      "group": "advanced",
+      "data_context": "listing",
+      "preview_target": "index"
+    },
+    "article-breadcrumb": {
+      "label": "Article Breadcrumb",
+      "group": "advanced",
+      "data_context": "entry",
+      "preview_target": "single"
+    },
+    "article-meta": {
+      "label": "Article Meta",
+      "group": "advanced",
+      "data_context": "entry",
+      "preview_target": "single"
+    },
+    "article-cover": {
+      "label": "Article Cover",
+      "group": "advanced",
+      "data_context": "entry",
+      "preview_target": "single"
+    },
+    "article-toc": {
+      "label": "Article Toc",
+      "group": "advanced",
+      "data_context": "entry",
+      "preview_target": "single"
+    },
+    "article-tags-profile": {
+      "label": "Article Tags Profile",
+      "group": "advanced",
+      "data_context": "entry",
+      "preview_target": "single"
+    },
+    "article-sidebar": {
+      "label": "Article Sidebar",
+      "group": "advanced",
+      "data_context": "entry",
+      "preview_target": "single"
+    },
+    "article-related": {
+      "label": "Article Related",
+      "group": "advanced",
+      "data_context": "entry",
+      "preview_target": "single"
+    },
+    "page-context": {
+      "label": "Page Context",
+      "group": "advanced",
+      "data_context": "entry",
+      "preview_target": "page"
+    },
+    "search-heading": {
+      "label": "Search Heading",
+      "group": "advanced",
+      "data_context": "search",
+      "preview_target": "search"
+    },
+    "not-found-0": {
+      "label": "Not Found 0",
+      "group": "advanced",
+      "data_context": "site",
+      "preview_target": "not_found"
+    },
+    "not-found-1": {
+      "label": "Not Found 1",
+      "group": "advanced",
+      "data_context": "site",
+      "preview_target": "not_found"
+    },
+    "not-found-2": {
+      "label": "Not Found 2",
+      "group": "advanced",
+      "data_context": "site",
+      "preview_target": "not_found"
+    },
+    "not-found-3": {
+      "label": "Not Found 3",
+      "group": "advanced",
+      "data_context": "site",
+      "preview_target": "not_found"
+    },
+    "not-found-4": {
+      "label": "Not Found 4",
+      "group": "advanced",
+      "data_context": "site",
+      "preview_target": "not_found"
+    }
   }
 }

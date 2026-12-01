@@ -1,3 +1,4 @@
+mod component_resources;
 /// Public Tailwind v4 stylesheet is compiled at build time and embedded in the
 /// executable so public pages never depend on Node or a remote CDN.
 pub const PUBLIC_TAILWIND_CSS: &[u8] = include_bytes!("opendash-tailwind.css");
@@ -18,12 +19,12 @@ use std::collections::BTreeMap;
 
 pub const STARTER_THEME_ID: &str = "opendash-starter";
 pub const STARTER_THEME_NAME: &str = "OpenDash Starter";
-pub const STARTER_THEME_VERSION: &str = "1.1.0";
+pub const STARTER_THEME_VERSION: &str = "1.2.0";
 
 /// Immutable embedded Starter V1 theme resources, validated using the same
 /// boundary as uploaded packages before publishing an on-disk revision.
 pub fn builtin_starter_theme_files() -> BTreeMap<String, Vec<u8>> {
-    BTreeMap::from([
+    let mut files = BTreeMap::from([
         (
             "blocks/archive-intro/block.json".to_owned(),
             include_bytes!("opendash-starter/blocks/archive-intro/block.json").to_vec(),
@@ -307,5 +308,7 @@ pub fn builtin_starter_theme_files() -> BTreeMap<String, Vec<u8>> {
             ))
             .expect("valid starter vi.po"),
         ),
-    ])
+    ]);
+    component_resources::append(&mut files);
+    files
 }

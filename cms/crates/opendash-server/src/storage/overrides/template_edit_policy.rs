@@ -1,0 +1,302 @@
+//! Server-owned editor context; database access stays within storage.
+use super::*;
+use opendash_core::builder::{TemplateEditIssue, TemplateEditPolicy};
+
+pub(in crate::storage) async fn current_editor_context(
+    tx: &mut Transaction<'_, Sqlite>,
+    target: &TemplateCandidate,
+) -> ApiResult<BuilderContextTarget> {
+    if let Some(dev) = crate::dev_mode::DevOverlayConfig::global()
+        && let Ok(Some(snapshot)) = dev.load_dev_theme()
+    {
+        return Ok(crate::theme::builder_context_for_manifest(
+            target,
+            Some(&snapshot.manifest),
+        ));
+    }
+    let manifest: Option<String> = sqlx::query_scalar(
+        "SELECT r.manifest_json FROM runtime_theme_selection s JOIN runtime_theme_revisions r ON r.revision_id=s.revision_id WHERE s.id=1"
+    ).fetch_optional(&mut **tx).await?;
+    let manifest =
+        manifest.and_then(|m| serde_json::from_str::<opendash_core::theme::ThemeManifest>(&m).ok());
+    Ok(crate::theme::builder_context_for_manifest(
+        target,
+        manifest.as_ref(),
+    ))
+}
+
+pub(in crate::storage) fn edit_policy(
+    target: &TemplateCandidate,
+    active: Option<&ActiveTheme>,
+) -> TemplateEditPolicy {
+    let context = crate::theme::builder_context_for_manifest(target, active.map(|a| &a.manifest));
+    let role = match context {
+        BuilderContextTarget::Part { data_context, .. } => data_context,
+        _ => crate::theme::target_data_context(target).into(),
+    };
+    let mut policy = TemplateEditPolicy::for_target(target.kind, &role);
+    if target.kind == TemplateCandidateKind::Part
+        && let Some(key @ ("header" | "footer")) = target.part_key.as_deref()
+    {
+        policy.allowed_root_tags.push(key.into());
+    }
+    policy
+}
+
+pub(in crate::storage) async fn document_issues_in_tx(
+    tx: &mut Transaction<'_, Sqlite>,
+    target: &TemplateCandidate,
+    document: &BuilderDocument,
+    prior: Option<&BuilderDocument>,
+    active: Option<&ActiveTheme>,
+) -> ApiResult<Vec<TemplateEditIssue>> {
+    let catalog = crate::storage::page::load_unified_block_catalog_in_conn(&mut **tx).await?;
+    let ctx = current_editor_context(tx, target).await?;
+    Ok(opendash_core::builder::validate_template_edit(
+        document,
+        &edit_policy(target, active),
+        &catalog,
+        &ctx,
+        prior,
+    ))
+}
+
+/// Check the active root and every effective caller when changing a shared part.
+pub(in crate::storage) async fn validate_effective_roles_in_tx(
+    tx: &mut Transaction<'_, Sqlite>,
+    target: &TemplateCandidate,
+    document: &BuilderDocument,
+    active: Option<&ActiveTheme>,
+) -> ApiResult<()> {
+    let Some(active) = active else {
+        return Ok(());
+    };
+    let schemas = crate::storage::page::load_unified_block_catalog_in_conn(&mut **tx).await?;
+    let records = list_overrides_in_conn(&mut **tx).await?;
+    let mut overrides: BTreeMap<String, BuilderDocument> = records
+        .into_iter()
+        .map(|r| (r.canonical_target_key, r.document))
+        .collect();
+    overrides.insert(
+        target.canonical_key().map_err(ApiError::bad_request)?,
+        document.clone(),
+    );
+    let url_policy = active_theme_url_policy(Some(active))?;
+    let mut edges = BTreeMap::new();
+    let mut docs = BTreeMap::new();
+    for (key, source) in &active.parts {
+        let part_target = TemplateCandidate {
+            part_key: Some(key.clone()),
+            ..candidate(TemplateCandidateKind::Part)
+        };
+        let doc = overrides
+            .get(&format!("part:{key}"))
+            .cloned()
+            .or(theme_part_document(Some(active), &part_target, &schemas)?);
+        let children = if let Some(doc) = &doc {
+            document_parts_and_slot_count_with_schemas(doc, &schemas)?.0
+        } else {
+            template_sec::preview_csec_part_keys_with_theme_urls(key, source, &url_policy)
+                .map_err(ApiError::bad_request)?
+        };
+        edges.insert(key.clone(), children);
+        if let Some(doc) = doc {
+            docs.insert(key.clone(), doc);
+        }
+    }
+    let mut roots = Vec::new();
+    for decl in &active.manifest.templates {
+        let key = decl.canonical_key().map_err(ApiError::bad_request)?;
+        if let Some(source) = active.templates.get(&key) {
+            roots.push((decl.candidate(), source));
+        }
+    }
+    for layout in &active.manifest.page_layouts {
+        if let Some(source) = active.page_layouts.get(&layout.key) {
+            roots.push((
+                TemplateCandidate {
+                    layout_key: Some(layout.key.clone()),
+                    ..candidate(TemplateCandidateKind::PageLayout)
+                },
+                source,
+            ));
+        }
+    }
+    for (root, source) in roots {
+        let key = root.canonical_key().map_err(ApiError::bad_request)?;
+        let root_ctx = crate::theme::builder_context_for_target(&root);
+        let doc = if let Some(doc) = overrides.get(&key) {
+            doc.clone()
+        } else {
+            crate::theme::parse_layout_region(source, &schemas, &root_ctx)
+                .map_err(|e| ApiError::bad_request(e.to_string()))?
+                .document
+        };
+        let mut children = document_parts_and_slot_count_with_schemas(&doc, &schemas)?.0;
+        // Shell calls remain real graph edges although they are outside main.
+        children.extend(
+            template_sec::preview_csec_part_keys_with_theme_urls(
+                &key,
+                &crate::theme::prepare_template_root_for_csec(source)
+                    .map_err(ApiError::bad_request)?
+                    .replace("{{ od_content() }}", ""),
+                &url_policy,
+            )
+            .map_err(ApiError::bad_request)?,
+        );
+        let mut pending = vec![(
+            crate::theme::target_data_context(&root).to_owned(),
+            children,
+            0,
+        )];
+        let mut count = 0;
+        while let Some((role, children, depth)) = pending.pop() {
+            for child in children {
+                count += 1;
+                if depth >= 3 || count > 32 {
+                    return Err(ApiError::bad_request("Part context graph limit exceeded"));
+                }
+                let role = crate::theme::validate_part_role_edge(&active.manifest, &role, &child)
+                    .map_err(ApiError::bad_request)?;
+                if let Some(doc) = docs.get(&child) {
+                    let ctx = BuilderContextTarget::Part {
+                        part_key: child.clone(),
+                        data_context: role.clone(),
+                        caller_tokens: crate::theme::caller_tokens(&root_ctx),
+                    };
+                    doc.validate_for_save(&schemas, &ctx, Some(doc))
+                        .map_err(|e| ApiError::bad_request(e.to_string()))?;
+                }
+                pending.push((
+                    role,
+                    edges.get(&child).cloned().unwrap_or_default(),
+                    depth + 1,
+                ));
+            }
+        }
+    }
+    Ok(())
+}
+
+pub(in crate::storage) async fn dependency_fingerprint(
+    tx: &mut Transaction<'_, Sqlite>,
+    active: Option<&ActiveTheme>,
+    document: Option<&BuilderDocument>,
+    source: Option<&str>,
+    target: &TemplateCandidate,
+) -> ApiResult<String> {
+    use sha2::{Digest, Sha256};
+    let schemas = crate::storage::page::load_unified_block_catalog_in_conn(&mut **tx).await?;
+    let mut hash = Sha256::new();
+    hash.update(serde_json::to_vec(&schemas)?);
+    let mut initial = match document {
+        Some(doc) => document_parts_and_slot_count_with_schemas(doc, &schemas)?.0,
+        None => Vec::new(),
+    };
+    if let Some(source) = source {
+        let policy = active_theme_url_policy_for_target(
+            active,
+            Some(&target.canonical_key().map_err(ApiError::bad_request)?),
+            None,
+        )?;
+        let source = if target.kind == TemplateCandidateKind::Part {
+            if document.is_none() {
+                Some(source.to_owned())
+            } else {
+                None
+            }
+        } else {
+            Some(
+                crate::theme::prepare_template_root_for_csec(source)
+                    .map_err(ApiError::bad_request)?
+                    .replace("{{ od_content() }}", ""),
+            )
+        };
+        if let Some(source) = source {
+            initial.extend(
+                template_sec::preview_csec_part_keys_with_theme_urls(
+                    &target.canonical_key().map_err(ApiError::bad_request)?,
+                    &source,
+                    &policy,
+                )
+                .map_err(ApiError::bad_request)?,
+            );
+        }
+    }
+    let mut pending = vec![(initial, 0)];
+    let mut dependencies = BTreeMap::new();
+    let mut count = 0;
+    while let Some((keys, depth)) = pending.pop() {
+        for key in keys {
+            count += 1;
+            if count > 32 || depth >= 3 {
+                return Err(ApiError::bad_request(
+                    "Template dependency graph limit exceeded",
+                ));
+            }
+            let target = TemplateCandidate {
+                part_key: Some(key.clone()),
+                ..candidate(TemplateCandidateKind::Part)
+            };
+            let saved = get_typed_override_on_connection(&mut **tx, &format!("part:{key}")).await?;
+            let doc = saved
+                .as_ref()
+                .map(|r| r.document.clone())
+                .or(theme_part_document(active, &target, &schemas)?);
+            dependencies.insert(key.clone(), saved.map(|r| (r.id, r.version)));
+            if let Some(doc) = doc {
+                pending.push((
+                    document_parts_and_slot_count_with_schemas(&doc, &schemas)?.0,
+                    depth + 1,
+                ));
+            } else if let Some(source) = active.and_then(|a| a.parts.get(&key)) {
+                let policy = active_theme_url_policy(active)?;
+                let children =
+                    template_sec::preview_csec_part_keys_with_theme_urls(&key, source, &policy)
+                        .map_err(ApiError::bad_request)?;
+                pending.push((children, depth + 1));
+            }
+        }
+    }
+    hash.update(serde_json::to_vec(&dependencies)?);
+    Ok(format!("{:x}", hash.finalize()))
+}
+
+/// Read-only preflight for preview; persistence repeats it inside its write snapshot.
+pub async fn studio_document_issues(
+    db: &SqlitePool,
+    themes_root: &Path,
+    target: &TemplateCandidate,
+    document: &BuilderDocument,
+) -> ApiResult<Vec<TemplateEditIssue>> {
+    let mut tx = db.begin().await?;
+    let active = theme::load_render_theme_in_conn(&mut tx, themes_root).await?;
+    let prior = template_document_in_tx(&mut tx, themes_root, target).await?;
+    let mut issues = document_issues_in_tx(
+        &mut tx,
+        target,
+        document,
+        prior.document.as_ref(),
+        active.as_ref(),
+    )
+    .await?;
+    if issues.is_empty() {
+        for result in [
+            validate_effective_part_graph_in_tx(&mut tx, target, document, active.as_ref()).await,
+            validate_effective_roles_in_tx(&mut tx, target, document, active.as_ref()).await,
+        ] {
+            match result {
+                Ok(()) => {}
+                Err(ApiError(axum::http::StatusCode::BAD_REQUEST, message)) => {
+                    issues.push(TemplateEditIssue::blocking(
+                        "template_part_graph_invalid",
+                        None,
+                        message.to_string(),
+                    ))
+                }
+                Err(error) => return Err(error),
+            }
+        }
+    }
+    Ok(issues)
+}

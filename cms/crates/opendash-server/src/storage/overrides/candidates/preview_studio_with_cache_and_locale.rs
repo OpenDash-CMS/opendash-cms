@@ -12,8 +12,9 @@ pub async fn preview_studio_with_cache_and_locale(
     preview_annotations: bool,
     transient: Option<&TransientStudioOverrides>,
     preview_locale: Option<&str>,
+    preview_context: Option<&TemplatePreviewContext>,
     cache: &page::BlockTemplateCache,
-) -> ApiResult<RenderedLayout> {
+) -> ApiResult<StudioPreviewResult> {
     use TemplateCandidateKind as K;
     let key = target.canonical_key().map_err(ApiError::bad_request)?;
     let mut tx = db.begin().await?;
@@ -21,6 +22,15 @@ pub async fn preview_studio_with_cache_and_locale(
         settings::resolve_requested_locale_in_conn(&mut *tx, preview_locale).await?;
     validate_typed_target_in_tx(&mut tx, target).await?;
     let active = theme::load_render_theme_in_conn(&mut tx, themes_root).await?;
+    let contextual_parent = if let Some(context) = preview_context {
+        Some(contextual_parent_in_tx(&mut tx, target, context, active.as_ref()).await?)
+    } else {
+        None
+    };
+    let data_target = contextual_parent
+        .clone()
+        .unwrap_or(preview_data_target(target, active.as_ref())?);
+
     validate_transient_options_pages_refs_in_conn(
         &mut tx,
         active.as_ref().map(|a| a.manifest.theme_id.as_str()),
@@ -43,6 +53,7 @@ pub async fn preview_studio_with_cache_and_locale(
     .await?;
     state.site_options = site_options.clone();
     state.options = options.clone();
+    filter_featured_option_in_conn(&mut tx, &mut state.options, &effective_locale).await?;
     for (slot_key, view) in &menus {
         state
             .menus
@@ -81,7 +92,7 @@ pub async fn preview_studio_with_cache_and_locale(
     let actor_role = actor_field_role(actor);
     let entry = resolve_preview_entry(
         &mut tx,
-        target,
+        &data_target,
         preview_entry,
         active.as_ref(),
         &effective_locale,
@@ -102,7 +113,7 @@ pub async fn preview_studio_with_cache_and_locale(
     }
     let resolved_term = resolve_preview_term_in_tx(
         &mut tx,
-        target,
+        &data_target,
         preview_term,
         &effective_locale,
         Some(&mut shared_rb.richtext_nonces),
@@ -126,7 +137,7 @@ pub async fn preview_studio_with_cache_and_locale(
             &site_options,
             &options,
             &menus,
-            route_kind_for_candidate(target.kind),
+            route_kind_for_candidate(data_target.kind),
             &effective_locale,
             transient,
             Some(&mut shared_rb.richtext_nonces),
@@ -201,7 +212,7 @@ pub async fn preview_studio_with_cache_and_locale(
             )
             .await?;
         let theme_context = build_placeholder_preview_theme_context(
-            target,
+            &data_target,
             active.as_ref(),
             &site,
             &site_options,
@@ -239,6 +250,31 @@ pub async fn preview_studio_with_cache_and_locale(
         RenderAnnotationScope::None
     };
     let mut preview_budget = PreviewCompositionBudget::with_render_budget(shared_rb.clone());
+    if contextual_parent.is_some() {
+        if let Some(doc) = document {
+            let key = target
+                .part_key
+                .clone()
+                .ok_or_else(|| ApiError::bad_request("Expected shared part"))?;
+            validate_typed_document_with_context_in_tx(
+                &mut tx,
+                target,
+                doc,
+                None,
+                true,
+                Some(&effective_locale),
+            )
+            .await?;
+            validate_effective_roles_in_tx(&mut tx, target, doc, active.as_ref()).await?;
+            preview_budget
+                .transient_part_documents
+                .insert(key.clone(), doc.clone());
+            preview_budget.editable_part_key = Some(key);
+        } else {
+            preview_budget.editable_part_key = target.part_key.clone();
+        }
+    }
+
     let mut public_budget = PublicCompositionBudget::with_render_budget(shared_rb);
     let preview_locale_ctx = crate::storage::seo::build_theme_locale_context_in_conn(
         &mut tx,
@@ -248,7 +284,7 @@ pub async fn preview_studio_with_cache_and_locale(
     .await?;
     content_render::sync_preview_locale_and_search(&mut theme_context, &preview_locale_ctx);
     public_budget.set_locale_context(active.as_ref(), &effective_locale, preview_locale_ctx);
-    let preview_search_view = (target.kind == K::Search).then(|| {
+    let preview_search_view = (data_target.kind == K::Search).then(|| {
         content_render::SearchView::preview_sample(&state.locale_search_url, &effective_locale)
     });
     let preview_search_entries = if target.kind == K::Search {
@@ -316,6 +352,13 @@ pub async fn preview_studio_with_cache_and_locale(
         PreviewMainPlan::Resolved(resolved)
     };
 
+    let contextual_resolution = contextual_preview_resolution_in_tx(
+        &mut tx,
+        contextual_parent.as_ref(),
+        active.as_ref(),
+        &effective_locale,
+    )
+    .await?;
     let mut shell_part_docs = Vec::new();
     if target.kind != K::Part && !canvas_layout {
         for slot_key in ["header", "footer"] {
@@ -331,6 +374,9 @@ pub async fn preview_studio_with_cache_and_locale(
     }
     {
         let mut hydrate_roots: Vec<&BuilderDocument> = shell_part_docs.iter().collect();
+        if let Some(TemplateResolution::DbOverride(parent)) = &contextual_resolution {
+            hydrate_roots.push(&parent.document);
+        }
         match &main_plan {
             PreviewMainPlan::DraftDoc(doc) => hydrate_roots.push(doc),
             PreviewMainPlan::Resolved(TemplateResolution::DbOverride(record)) => {
@@ -348,7 +394,7 @@ pub async fn preview_studio_with_cache_and_locale(
         PreviewMainPlan::DraftDoc(d) => (Some(*d), None),
         PreviewMainPlan::Resolved(r) => (None, Some(r)),
     };
-    let surface = inspect_preview_surfaces_in_tx(
+    let mut surface = inspect_preview_surfaces_in_tx(
         &mut tx,
         target,
         draft_ref,
@@ -358,6 +404,19 @@ pub async fn preview_studio_with_cache_and_locale(
         canvas_layout,
     )
     .await?;
+    if let (Some(parent), Some(resolution)) = (&contextual_parent, &contextual_resolution) {
+        let parent_surface = inspect_preview_surfaces_in_tx(
+            &mut tx,
+            parent,
+            None,
+            Some(resolution),
+            active.as_ref(),
+            &url_policy,
+            is_canvas_target(active.as_ref(), parent),
+        )
+        .await?;
+        surface.merge_preview_surface(parent_surface);
+    }
     let real_entry_ref = entry
         .as_ref()
         .zip(built_entry.as_ref())
@@ -365,7 +424,7 @@ pub async fn preview_studio_with_cache_and_locale(
     let owned_td = build_preview_template_data_in_tx(
         &mut tx,
         BuildPreviewTemplateDataInput {
-            target,
+            target: &data_target,
             site_options: &site_options,
             menus_by_slot: menus.clone(),
             locale: &effective_locale,
@@ -395,9 +454,17 @@ pub async fn preview_studio_with_cache_and_locale(
     };
     let rendered = render_preview_document_in_tx(
         &mut tx,
-        target,
-        source,
-        draft,
+        contextual_parent.as_ref().unwrap_or(target),
+        if contextual_parent.is_some() {
+            None
+        } else {
+            source
+        },
+        if contextual_parent.is_some() {
+            None
+        } else {
+            draft
+        },
         Some(&slot_fragment),
         PreviewDocumentInputs {
             active: active.as_ref(),
@@ -412,7 +479,11 @@ pub async fn preview_studio_with_cache_and_locale(
             data: Some(&td),
         },
         &mut preview_budget,
-        scope,
+        if contextual_parent.is_some() {
+            RenderAnnotationScope::None
+        } else {
+            scope
+        },
     )
     .await?;
     diagnostics.extend(rendered.diagnostics);
@@ -449,14 +520,43 @@ pub async fn preview_studio_with_cache_and_locale(
         content_render::finalize_document_images(full_html, &preview_budget.image_nonces)?;
     let full_html =
         content_render::finalize_document_richtext(full_html, &preview_budget.richtext_nonces)?;
+    let resolved_sample = serde_json::json!({
+        "mode": if entry.is_some() || resolved_term.is_some() || !td.archive_entries.is_empty() { "real" } else { "sample" },
+        "entry_id": entry.as_ref().map(|(e, _)| e.id),
+        "type_key": entry.as_ref().map(|(e, _)| e.content_type_key.as_str()),
+        "term_id": resolved_term.as_ref().map(|(t, _)| t.id),
+        "locale": effective_locale,
+    });
+    let resolution_details = public_preview_resolution_in_tx(
+        &mut tx,
+        &data_target,
+        &key,
+        active.as_ref(),
+        entry.as_ref().map(|(entry, _)| entry),
+        resolved_term.as_ref().map(|(term, _)| term),
+        &td,
+        &effective_locale,
+    )
+    .await?;
+    let candidate_token = if let Some(document) = document {
+        let snapshot = template_document_in_tx(&mut tx, themes_root, target).await?;
+        Some(candidate_fence_in_tx(&mut tx, active.as_ref(), target, document, &snapshot).await?)
+    } else {
+        None
+    };
     tx.rollback().await?;
-    Ok(RenderedLayout {
-        has_active_contact_form,
-        needs_blocks_js: preview_budget.needs_blocks_js,
-        used_entry_content: false,
-        has_popup: false,
-        html: full_html,
-        diagnostics,
+    Ok(StudioPreviewResult {
+        resolved_sample,
+        resolution_details,
+        candidate_token,
+        layout: RenderedLayout {
+            has_active_contact_form,
+            needs_blocks_js: preview_budget.needs_blocks_js,
+            used_entry_content: false,
+            has_popup: false,
+            html: full_html,
+            diagnostics,
+        },
     })
 }
 
@@ -483,7 +583,9 @@ pub async fn preview_studio_with_cache(
         preview_annotations,
         transient,
         None,
+        None,
         cache,
     )
     .await
+    .map(|r| r.layout)
 }

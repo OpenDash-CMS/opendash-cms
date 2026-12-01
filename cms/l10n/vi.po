@@ -23497,3 +23497,82 @@ msgstr "Trợ lý Dựng Website Toàn diện"
 
 msgid "Read-only (Headless)"
 msgstr "Chỉ đọc (Headless)"
+#: admin:studio.final_verification
+msgid "A shared component changed. Your layout edits are retained."
+msgstr "Một component dùng chung đã thay đổi. Các chỉnh sửa layout của bạn vẫn được giữ."
+
+#: admin:studio.final_verification
+msgid "The template source changed. Your draft is retained; review or reload before saving."
+msgstr "Nguồn template đã thay đổi. Bản nháp vẫn được giữ; hãy kiểm tra hoặc tải lại trước khi lưu."
+
+#: admin:studio.final_verification
+msgid "Refresh component baseline and keep edits"
+msgstr "Cập nhật bản gốc component và giữ chỉnh sửa"
+
+#: admin:studio.final_verification
+msgid "Open public page"
+msgstr "Mở trang công khai"
+
+#: admin:studio.final_verification
+msgid "Wait for this layout to pass preview validation before saving."
+msgstr "Chờ layout được kiểm tra hợp lệ trong bản xem trước rồi lưu."
+
+#: admin:studio.target_filter
+msgid "Template source"
+msgstr "Nguồn template"
+
+#: admin:studio.target_filter
+msgid "All sources"
+msgstr "Tất cả nguồn"
+
+#: admin:studio.target_filter
+msgid "Editable only"
+msgstr "Chỉ hiện mục chỉnh sửa được"
+
+#: admin:studio.target_filter
+msgid "No templates match these filters."
+msgstr "Không có template khớp bộ lọc."
+
+#: admin:studio.preview_mode
+msgid "A public page is unavailable for this sample."
+msgstr "Mẫu xem trước này chưa có trang công khai."
+
+#: admin:studio.preview_mode
+msgid "Preview mode"
+msgstr "Chế độ xem trước"
+
+#: admin:studio.preview_mode
+msgid "Interaction"
+msgstr "Tương tác"
+
+#: admin:builder.footer_normalization
+msgid "This retained Footer uses a separate contact label. Move its current label into the link to edit it in one place."
+msgstr "Footer này đang dùng nhãn liên hệ riêng. Chuyển nhãn đang hiển thị vào liên kết để chỉnh tại một nơi."
+
+#: admin:builder.footer_normalization
+msgid "Use the link label and keep appearance"
+msgstr "Dùng nhãn của liên kết và giữ giao diện"
+
+#: admin:studio.shared_usage
+msgid "Used by {{count}} layouts"
+msgstr "Được dùng trong {{count}} layout"
+
+#: admin:studio.shared_usage
+msgid "Showing the first 50 uses."
+msgstr "Hiển thị 50 nơi sử dụng đầu tiên."
+
+#: admin:studio.resolution_details
+msgid "Template source details"
+msgstr "Chi tiết nguồn template"
+
+#: admin:studio.resolution_details
+msgid "Lower priority"
+msgstr "Ưu tiên thấp hơn"
+
+#: admin:studio.resolution_details
+msgid "Incompatible customization"
+msgstr "Bản tùy chỉnh không tương thích"
+
+#: admin:studio.resolution_details
+msgid "No matching source"
+msgstr "Không có nguồn khớp"

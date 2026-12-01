@@ -60,7 +60,7 @@ pub async fn template_overrides_put(
     let expected = override_if_match(&request_headers)?;
     let source_token =
         super::super::template_document::require_source_token(input.source_token.as_deref())?;
-    let saved = overrides::save_typed_override_fenced(
+    let saved = overrides::save_typed_override_outcome_fenced(
         &db,
         &themes_root.0,
         &input.target,
@@ -68,8 +68,16 @@ pub async fn template_overrides_put(
         expected,
         source_token,
         input.region_key.as_deref(),
+        Some(input.candidate_token.as_deref().unwrap_or("")),
     )
     .await?;
+    let saved = match saved {
+        overrides::TemplateOverrideWriteOutcome::Saved(record) => record,
+        overrides::TemplateOverrideWriteOutcome::Invalid(issues) => {
+            let (issues, truncated) = super::validation_issues::bounded_issues(issues);
+            return Ok((StatusCode::BAD_REQUEST, Json(serde_json::json!({"code":"template_layout_invalid","error":"Template layout is invalid.","validation_issues":issues,"truncated":truncated}))).into_response());
+        }
+    };
     let status = if saved.version == 1 {
         StatusCode::CREATED
     } else {
@@ -112,88 +120,6 @@ pub async fn studio_targets(
         HeaderValue::from_static("nosniff"),
     );
     Ok((response_headers, Json(result)).into_response())
-}
-
-pub async fn studio_preview(
-    State(db): State<SqlitePool>,
-    State(block_template_cache): State<Arc<crate::page::BlockTemplateCache>>,
-    State(csp_policy): State<crate::routes::public::PublicCspPolicy>,
-    Extension(themes_root): Extension<ThemeStoreRoot>,
-    request_headers: HeaderMap,
-    body: Bytes,
-) -> ApiResult<Response> {
-    let actor = require_admin_with_csrf(&request_headers, &db).await?;
-    let content_type = request_headers
-        .get(header::CONTENT_TYPE)
-        .and_then(|value| value.to_str().ok())
-        .and_then(|value| value.split(';').next())
-        .map(str::trim);
-    if !content_type.is_some_and(|value| value.eq_ignore_ascii_case("application/json")) {
-        return Err(ApiError::unsupported_media_type(
-            "Expected application/json.",
-        ));
-    }
-    if body.len() > MAX_STUDIO_PREVIEW_JSON_BYTES {
-        return Err(ApiError::bad_request("Studio preview exceeds 512 KiB."));
-    }
-    let input: StudioPreviewRequest = serde_json::from_slice(&body)
-        .map_err(|_| ApiError::bad_request("Invalid studio preview JSON."))?;
-    let rendered = match overrides::preview_studio_with_cache_and_locale(
-        &db,
-        &themes_root.0,
-        &actor,
-        &input.target,
-        input.document.as_ref(),
-        input.preview_entry.as_ref(),
-        input.preview_term.as_ref(),
-        input.preview_annotations,
-        input.transient.as_ref(),
-        input.preview_locale.as_deref(),
-        &block_template_cache,
-    )
-    .await
-    {
-        Ok(r) => r,
-        Err(ApiError(StatusCode::UNPROCESSABLE_ENTITY, msg)) => {
-            let diag = opendash_core::theme::TemplateDiagnostic::new(
-                input
-                    .target
-                    .canonical_key()
-                    .unwrap_or_else(|_| "template".to_owned()),
-                "template_diagnostic",
-                msg.as_ref(),
-            );
-            let mut resp = (
-                StatusCode::UNPROCESSABLE_ENTITY,
-                Json(serde_json::json!({
-                    "code": "template_diagnostic",
-                    "error": msg,
-                    "diagnostic": diag,
-                })),
-            )
-                .into_response();
-            resp.extensions_mut()
-                .insert(crate::i18n::PrelocalizedErrorResponse);
-            return Ok(resp);
-        }
-        Err(other) => return Err(other),
-    };
-    let mut response_headers = headers(None);
-    response_headers.insert(
-        header::X_CONTENT_TYPE_OPTIONS,
-        HeaderValue::from_static("nosniff"),
-    );
-    let layout_response = crate::routes::public::rendered_layout_with_csp_policy(
-        rendered.html.clone(),
-        rendered.has_active_contact_form,
-        &csp_policy,
-    );
-    for name in [header::CONTENT_SECURITY_POLICY, header::REFERRER_POLICY] {
-        if let Some(value) = layout_response.headers().get(&name) {
-            response_headers.insert(name, value.clone());
-        }
-    }
-    Ok((response_headers, Json(rendered)).into_response())
 }
 
 /// Render a shared template draft against one private read snapshot.

@@ -37,7 +37,7 @@ export function ColorSwatchControl({
   const [typedColor, setTypedColor] = useState(value);
   const [invalidColor, setInvalidColor] = useState(false);
   useEffect(() => { setTypedColor(value); setInvalidColor(false); }, [value]);
-  const hexValue = /^#[0-9a-fA-F]{6}$/.test(value) ? value : '#0284c7';
+  const hexValue = /^#[0-9a-fA-F]{6}$/.test(value) ? value : (themeColors.find(color => /^#[0-9a-fA-F]{6}$/.test(color.value))?.value ?? '#000000');
   const [showTokens, setShowTokens] = useState(value.startsWith('var(--od-token-'));
 
   return (
@@ -61,6 +61,7 @@ export function ColorSwatchControl({
         </div>
       </div>
 
+      {!value && <p className="text-[11px] text-zinc-500">{__("Inherited from the theme or parent block")}</p>}
       <div className="flex flex-wrap items-center gap-1.5">
         {HEX_SWATCHES.map(swatch => {
           const isTrans = swatch.value === 'transparent';

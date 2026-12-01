@@ -35,6 +35,7 @@ fn theme_manifest() -> ThemeManifest {
             ),
         ]),
         part_formats: BTreeMap::new(),
+        part_editor: BTreeMap::new(),
         page_layouts: vec![PageLayoutDecl {
             key: "canvas".into(),
             label: "Canvas".into(),
