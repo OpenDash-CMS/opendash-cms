@@ -272,9 +272,7 @@ async fn resolve_merged_public_options_with_overrides_in_conn_with_options(
         &media_ids,
         &terms,
         active_theme.map(|(id, _)| (id, theme_specs.as_slice())),
-        (!is_preview).then_some(OptionMediaOwners::ThemeAndSite {
-            manifest: active_theme.map(|(_, manifest)| manifest),
-        }),
+        (!is_preview).then_some(OptionMediaOwners::ThemeAndSite),
     )
     .await?;
 

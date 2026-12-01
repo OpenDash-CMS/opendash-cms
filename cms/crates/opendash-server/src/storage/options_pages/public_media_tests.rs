@@ -149,6 +149,28 @@ async fn public_theme_options_keep_unpinned_defaults_on_legacy_urls() {
     .await
     .unwrap();
 
+    // HTML rendering serializes a captured manifest, so whitespace and object
+    // order can differ from the manifest persisted at installation.
+    let mut conn = db.acquire().await.unwrap();
+    let rendered = serde_json::to_string_pretty(
+        &serde_json::from_str::<serde_json::Value>(&manifest).unwrap(),
+    )
+    .unwrap();
+    let (_, rendered_values) =
+        crate::storage::settings::get_public_theme_options_in_conn_for_locale(
+            &mut conn,
+            "t-media-public",
+            &rendered,
+            None,
+        )
+        .await
+        .unwrap();
+    assert_eq!(
+        rendered_values["banner"]["url"],
+        "/uploads/2026/12/stored-cover.png"
+    );
+    drop(conn);
+
     let (_, values) = crate::storage::settings::get_active_public_theme_options(&db)
         .await
         .unwrap();

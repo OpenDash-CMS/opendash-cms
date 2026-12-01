@@ -6,9 +6,9 @@ use sqlx::SqliteConnection;
 use crate::error::ApiResult;
 use crate::storage::fields::{HydratedMediaRow, HydratedTermRefRow};
 
-pub(in crate::storage) enum OptionMediaOwners<'a> {
+pub(in crate::storage) enum OptionMediaOwners {
     AttachedGroups,
-    ThemeAndSite { manifest: Option<&'a str> },
+    ThemeAndSite,
 }
 
 /// Owner activity and field visibility are established by the public options readers.
@@ -18,7 +18,7 @@ pub(in crate::storage) async fn load_option_media_in_conn<'a>(
     media_ids: &BTreeSet<String>,
     terms: &BTreeMap<i64, HydratedTermRefRow>,
     specs_by_owner: impl IntoIterator<Item = (&'a str, &'a [FieldSpec])>,
-    source: Option<OptionMediaOwners<'_>>,
+    source: Option<OptionMediaOwners>,
 ) -> ApiResult<BTreeMap<String, HydratedMediaRow>> {
     let mut media =
         crate::storage::fields::load_media_hydration_map_in_conn(conn, media_ids).await?;
@@ -33,7 +33,7 @@ pub(in crate::storage) async fn load_option_media_in_conn<'a>(
     if candidates.is_empty() {
         return Ok(media);
     }
-    let keys_by_owner: BTreeMap<&str, Vec<&str>> = specs_by_owner
+    let mut keys_by_owner: BTreeMap<&str, Vec<&str>> = specs_by_owner
         .into_iter()
         .map(|(owner, specs)| {
             let keys = specs
@@ -44,9 +44,32 @@ pub(in crate::storage) async fn load_option_media_in_conn<'a>(
             (owner, keys)
         })
         .collect();
-    let (owner_kind, manifest) = match source {
+    let (owner_kind, proved_revision) = match source {
         OptionMediaOwners::AttachedGroups => ("options_page", None),
-        OptionMediaOwners::ThemeAndSite { manifest } => ("theme", manifest),
+        OptionMediaOwners::ThemeAndSite => {
+            let selected: Option<(String, String, String)> = sqlx::query_as(
+                "SELECT v.theme_id, v.revision_id, v.manifest_json
+                   FROM runtime_theme_selection AS s
+                   JOIN runtime_theme_revisions AS v ON v.revision_id = s.revision_id
+                  WHERE s.id = 1 AND v.source_format = 'v1'",
+            )
+            .fetch_optional(&mut *conn)
+            .await?;
+            let mut proof = None;
+            if let Some((id, revision, manifest)) = selected
+                && let Some(keys) = keys_by_owner.get_mut(id.as_str())
+                && let Ok(fields) = crate::storage::settings::parse_theme_options_schema(&manifest)
+            {
+                let public_keys: BTreeSet<&str> = fields
+                    .iter()
+                    .filter(|field| HydrationVisibility::OptionsPublicOnly.allows(field))
+                    .map(|field| field.key.as_str())
+                    .collect();
+                keys.retain(|key| public_keys.contains(*key));
+                proof = Some(revision);
+            }
+            ("theme", proof)
+        }
     };
     let mut public_ids: BTreeSet<String> = sqlx::query_scalar(
         "SELECT r.media_id
@@ -64,7 +87,7 @@ pub(in crate::storage) async fn load_option_media_in_conn<'a>(
                   SELECT 1 FROM runtime_theme_selection AS s
                   JOIN runtime_theme_revisions AS v ON v.revision_id = s.revision_id
                   WHERE s.id = 1 AND v.source_format = 'v1'
-                    AND ((r.owner_kind = 'theme' AND v.theme_id = r.owner_id AND v.manifest_json = ?4)
+                    AND ((r.owner_kind = 'theme' AND v.theme_id = r.owner_id AND v.revision_id = ?4)
                       OR (r.owner_kind = 'options_page' AND 'theme:' || v.theme_id = r.owner_id))
               ))
           UNION
@@ -74,7 +97,7 @@ pub(in crate::storage) async fn load_option_media_in_conn<'a>(
     .bind(serde_json::to_string(&keys_by_owner)?)
     .bind(serde_json::to_string(&candidates)?)
     .bind(owner_kind)
-    .bind(manifest)
+    .bind(proved_revision)
     .fetch_all(conn)
     .await?
     .into_iter()
