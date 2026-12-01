@@ -174,6 +174,20 @@ pub(in crate::storage) async fn inspect_theme_root_in_tx(
     acc: &mut SurfaceScanAcc,
 ) -> ApiResult<()> {
     let target = target_from_key(target_key)?;
+    if target.kind == TemplateCandidateKind::Part {
+        inspect_part_slot_in_tx(
+            tx,
+            target.part_key.as_deref().unwrap_or(""),
+            0,
+            &[],
+            active,
+            url_policy,
+            schemas,
+            acc,
+        )
+        .await?;
+        return Ok(());
+    }
     let parsed = crate::theme::parse_layout_region(
         source,
         schemas,

@@ -209,7 +209,9 @@ pub(in crate::storage) async fn preview_part_graph_from_edges(
                 ));
             }
             if !graph.contains_key(&part_key) {
-                let source = if let Some(row) = get_typed_override_on_connection(tx, &key).await? {
+                let source = if let Some(doc) = budget.transient_part_documents.get(&part_key) {
+                    PreviewPartSource::Builder(doc.clone())
+                } else if let Some(row) = get_typed_override_on_connection(tx, &key).await? {
                     validate_typed_document_with_context_in_tx(
                         tx,
                         &target,

@@ -41,6 +41,11 @@ pub(in crate::storage) async fn render_preview_document_in_tx(
             }
         })
     });
+    let transient_docs: Vec<_> = budget.transient_part_documents.values().cloned().collect();
+    if !transient_docs.is_empty() {
+        let roots: Vec<_> = transient_docs.iter().collect();
+        collect_db_docs_and_hydrate_state_in_tx(tx, inputs.state, &roots, true).await?;
+    }
     let catalog = inputs.state.unified_block_schemas()?;
     let target_context =
         crate::theme::builder_context_for_manifest(target, inputs.active.map(|a| &a.manifest));
@@ -151,7 +156,8 @@ pub(in crate::storage) async fn render_preview_document_in_tx(
         });
     };
     if target.kind == TemplateCandidateKind::Part {
-        rendered.html = preview_part_envelope(&rendered.html);
+        rendered.html =
+            preview_part_envelope(&rendered.html, target.part_key.as_deref().unwrap_or(""));
         return Ok(rendered);
     }
     let raw_shell = shell
@@ -205,11 +211,30 @@ pub(in crate::storage) async fn render_preview_document_in_tx(
     Ok(rendered)
 }
 
-fn preview_part_envelope(part: &str) -> String {
+fn preview_part_envelope(part: &str, key: &str) -> String {
+    let body = match key {
+        "header" => format!("{part}<main></main>"),
+        "footer" => format!("<main></main>{part}"),
+        _ => format!("<main>{part}</main>"),
+    };
     format!(
-        "<!doctype html><html><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">{}{}</head><body>{part}{}</body></html>",
+        "<!doctype html><html><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">{}{}</head><body>{body}{}</body></html>",
         crate::document::FULL_HEAD_MARKER,
         "",
         crate::document::FULL_FOOTER_MARKER
     )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn standalone_parts_have_one_main_and_do_not_nest_landmarks() {
+        let hero = preview_part_envelope("<section>Hero</section>", "home-hero");
+        assert_eq!(hero.matches("<main>").count(), 1);
+        assert!(hero.contains("<main><section>"));
+        let header = preview_part_envelope("<header>Nav</header>", "header");
+        assert!(header.contains("<header>Nav</header><main></main>"));
+        assert_eq!(header.matches("<header>").count(), 1);
+    }
 }

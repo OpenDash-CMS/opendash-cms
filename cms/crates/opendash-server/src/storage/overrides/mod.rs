@@ -2,6 +2,8 @@ mod template_edit_policy;
 use template_edit_policy::*;
 mod override_write;
 pub use override_write::*;
+mod preview_edit_context;
+pub use preview_edit_context::*;
 mod preview_document;
 use preview_document::*;
 mod part_sources;

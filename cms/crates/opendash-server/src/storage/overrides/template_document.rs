@@ -16,6 +16,7 @@ pub struct TemplateDocumentResponse {
     pub revision_digest: Option<String>,
     pub source_token: String,
     pub diagnostics: Vec<String>,
+    pub references: Vec<PartReference>,
     pub edit_policy: opendash_core::builder::TemplateEditPolicy,
     pub part_editor: Option<opendash_core::theme::ThemePartEditor>,
 }
@@ -164,6 +165,7 @@ pub(in crate::storage) async fn template_document_in_tx(
     let dependencies =
         dependency_fingerprint(tx, active.as_ref(), document.as_ref(), source, target).await?;
     let token = hex_digest(serde_json::to_string(&(3, token, dependencies))?.as_bytes());
+    let references = template_references(target, source, document.as_ref(), active.as_ref())?;
     let effective_source = if let Some(r) = &row {
         TemplateResolution::DbOverride(r.clone()).effective_source()
     } else if source.is_some() {
@@ -189,6 +191,7 @@ pub(in crate::storage) async fn template_document_in_tx(
         revision_digest: active.as_ref().map(|a| a.revision_digest.clone()),
         source_token: token,
         diagnostics,
+        references,
         edit_policy: edit_policy(target, active.as_ref()),
         part_editor: active
             .as_ref()

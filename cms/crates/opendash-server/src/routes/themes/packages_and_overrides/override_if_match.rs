@@ -149,6 +149,7 @@ pub async fn studio_preview(
         input.preview_annotations,
         input.transient.as_ref(),
         input.preview_locale.as_deref(),
+        input.preview_context.as_ref(),
         &block_template_cache,
     )
     .await

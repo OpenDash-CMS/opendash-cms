@@ -207,6 +207,9 @@ pub struct RenderBudget {
 /// Every contiguous C-SEC segment debits the same remaining fuel.
 #[derive(Debug)]
 pub(crate) struct PreviewCompositionBudget {
+    pub transient_part_documents:
+        std::collections::BTreeMap<String, opendash_core::builder::BuilderDocument>,
+    pub editable_part_key: Option<String>,
     pub fuel_remaining: u64,
     pub html_bytes_used: usize,
     pub builder_lists_used: usize,
@@ -239,6 +242,8 @@ impl PreviewCompositionBudget {
             loop_items_rendered: rb.loop_items_rendered,
             menu_loads_used: rb.menu_loads_used,
             locale: rb.locale,
+            transient_part_documents: Default::default(),
+            editable_part_key: None,
             expansions: 0,
             stack: Vec::new(),
             icon_nonces: rb.icon_nonces,

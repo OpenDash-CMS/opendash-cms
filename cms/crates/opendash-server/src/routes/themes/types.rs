@@ -73,6 +73,8 @@ pub const MAX_STUDIO_PREVIEW_JSON_BYTES: usize = 512 * 1024;
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct StudioPreviewRequest {
+    #[serde(default)]
+    pub(super) preview_context: Option<overrides::TemplatePreviewContext>,
     pub(super) target: TemplateCandidate,
     #[serde(default)]
     pub(super) document: Option<opendash_core::builder::BuilderDocument>,
