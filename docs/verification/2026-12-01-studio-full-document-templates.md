@@ -1,7 +1,7 @@
 # Studio editable theme parts and full HTML roots — feature acceptance
 
 - Date: 2026-12-01; implementer: Aster.
-- State: implemented on `feat/studio-editable-theme-parts`; Owner merge pending.
+- State: Verified; Owner-approved [PR #651](https://github.com/thientran2359/opendash-cms/pull/651) merged at `f2f3309e88488f8f7bf687fc4f4b193c0c128901`.
 - Base: `54469b669ad607fe03362651cba618180eca31c2`.
 - Verified source commit: `0fa6b47e0d429f7deb494205550b3183dd6f08d4`; subsequent receipt/contract documentation changes do not change executable source.
 - Design: [approved S01–S04](../designs/studio-editable-theme-parts-and-full-documents.md).
@@ -104,4 +104,4 @@ Browser runners require Playwright/Pillow. Run `studio_template_regions_e2e.py -
 
 Final Studio and bounded visual reruns use frozen runtime SHA `73071aff6fe63cfc55bb083fce92f9fbb225513da254d160a17140dfcad8cd11`, Admin `index-CiIwBvIH.js`. Its hash stayed unchanged throughout acceptance. The full 144-case matrix retains its original `d518…74d` receipt. Earlier cargo relinking/test-only fixture repairs produced different binary hashes; their older diagnostic receipts are not substituted for the final run.
 
-Raw logs/visuals remain local under `.superpowers/sdd/studio-editable-theme-parts-and-full-documents/`; selected durable receipts/screenshots are attached above. Historical failed/partial runs are not presented as green invocations. Release Tier 2, deployment, demo update and merge are **NOT RUN**.
+Selected final raw logs and the complete final visual/UI evidence were archived outside Git under `backups/pr651-acceptance-20261201-185009/acceptance-evidence.tar.gz` before feature-worktree cleanup. Durable JSON receipts/screenshots remain attached above. Historical failed/partial runs are not presented as green invocations. Release Tier2 was not run. At original feature acceptance, merge/deployment were not run; Owner subsequently approved merge/cleanup/demo update, and PR #651 is now merged. Deployment uses a separate operational receipt and does not change the feature-test evidence.

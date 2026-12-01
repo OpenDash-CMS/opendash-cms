@@ -1,6 +1,6 @@
 # Full HTML Templates with Editable Studio Layout Regions
 
-- **Status:** Implemented (feature worktree; Owner merge pending)
+- **Status:** Verified
 - **Author:** Aster
 - **Created:** 2026-12-01
 - **Baseline SHA:** `54469b669`
@@ -9,6 +9,8 @@
 - **Goldfish Review:** Revised architecture: one full independent design review plus one focused repair review; cross-context fallback Major repaired, no remaining Major reported. Prior revision also had design/codebase review. [Previous review record](reviews/studio-editable-theme-parts/goldfish_review_report.md).
 - **Migrations:** None. Reuse theme-scoped `template_overrides`; its ast_json stores an explicitly versioned template-layout envelope. No SQL migration number required.
 - **New Dependencies:** None.
+- **Merge Approval:** Owner chat 2026-12-01: “Duyệt merge PR #651 nhé. Bạn merge, dọn worktree rồi cập nhật demo để mình thử trực tiếp luôn.”
+- **Merged PR:** [#651](https://github.com/thientran2359/opendash-cms/pull/651), `f2f3309e88488f8f7bf687fc4f4b193c0c128901`.
 
 ## Overview
 
@@ -296,7 +298,7 @@ Research baseline: `54469b669`, isolated branch `feat/studio-editable-theme-part
 
 ## Implementation Verification Record
 
-S01–S04 are implemented in the feature worktree. Current receipts and limitations are recorded in [the feature acceptance report](../verification/2026-12-01-studio-full-document-templates.md); the scoped design/code audit is [the drift report](../verification/2026-12-01_STUDIO_FULL_DOCUMENTS_DRIFT_REPORT.md). The design-stage record above is historical and does not describe implementation testing. Global `Verified` promotion follows the Owner's merge decision.
+S01–S04 are merged in PR #651 after Owner approval. Current receipts and limitations are recorded in [the feature acceptance report](../verification/2026-12-01-studio-full-document-templates.md); the scoped design/code audit is [the drift report](../verification/2026-12-01_STUDIO_FULL_DOCUMENTS_DRIFT_REPORT.md). The design-stage record above is historical and does not describe implementation testing. Feature status is `Verified` from the recorded complete Tier1 and browser receipts; demo deployment is a separate authorized operation.
 
 Canonical docs indexing subsequently completed successfully using the already installed compatible Darwin engine via `CODEGRAPH_ENGINE_PATH`; no installation, source-index creation or persistent configuration change was needed. This resolves the historical docs-index limitation above.
 
