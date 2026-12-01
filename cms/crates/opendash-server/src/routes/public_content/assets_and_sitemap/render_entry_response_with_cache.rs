@@ -167,6 +167,7 @@ pub(crate) async fn render_entry_response_with_cache(
         );
     let classic_body_fragment = if entry_body.is_none() {
         content_render::render_entry_body_fragment(&entry.values, &effective_schema, false)
+            .map(|clean| view.richtext_html.get("body").cloned().unwrap_or(clean))
     } else {
         None
     };
@@ -360,100 +361,4 @@ pub(crate) async fn render_entry_response_with_cache(
         ),
         services,
     ))
-}
-
-pub(crate) async fn media_response(
-    method: &Method,
-    headers: &HeaderMap,
-    db: &SqlitePool,
-    store: &MediaStore,
-    id: &str,
-    thumbnail: bool,
-) -> ApiResult<Response> {
-    if !media::valid_media_id(id) || !public_content::media_is_referenced(db, id).await? {
-        return Err(ApiError::not_found("Ảnh công khai không tồn tại."));
-    }
-    let read_lease = store.acquire_read_lease(id).await?;
-    let asset = media::find(db, id)
-        .await?
-        .ok_or_else(|| ApiError::not_found("Ảnh công khai không tồn tại."))?;
-    if thumbnail && asset.kind != "image" {
-        return Err(ApiError::not_found("Ảnh công khai không tồn tại."));
-    }
-    if !thumbnail && asset.kind == "video" {
-        let path = store
-            .for_asset(&asset)?
-            .canonical_path(id, &asset.extension)?;
-        return crate::media::stream_authorized_video(
-            method, headers, &asset, &path, read_lease, false,
-        )
-        .await;
-    }
-    let target = if thumbnail {
-        crate::media::LeasedImageTarget::Thumbnail(&asset)
-    } else {
-        crate::media::LeasedImageTarget::Original(&asset)
-    };
-    crate::media::serve_leased_image(store, &read_lease, method, headers, target, true).await
-}
-
-pub async fn media_file(
-    method: Method,
-    headers: HeaderMap,
-    State(db): State<SqlitePool>,
-    State(store): State<Arc<MediaStore>>,
-    Path(id): Path<String>,
-) -> ApiResult<Response> {
-    media_response(&method, &headers, &db, &store, &id, false).await
-}
-
-pub async fn media_thumb(
-    method: Method,
-    headers: HeaderMap,
-    State(db): State<SqlitePool>,
-    State(store): State<Arc<MediaStore>>,
-    Path(id): Path<String>,
-) -> ApiResult<Response> {
-    media_response(&method, &headers, &db, &store, &id, true).await
-}
-
-pub async fn media_variant(
-    method: Method,
-    headers: HeaderMap,
-    State(db): State<SqlitePool>,
-    State(store): State<Arc<MediaStore>>,
-    Path((id, spec_ext)): Path<(String, String)>,
-) -> ApiResult<Response> {
-    let (spec, format) = opendash_core::media::parse_variant_spec_ext(&spec_ext)
-        .ok_or_else(|| ApiError::not_found("Biến thể media công khai không tồn tại."))?;
-    if !media::valid_media_id(&id) || !public_content::media_is_referenced(&db, &id).await? {
-        return Err(ApiError::not_found(
-            "Biến thể media công khai không tồn tại.",
-        ));
-    }
-    let read_lease = store.acquire_read_lease(&id).await?;
-    let asset = media::find(&db, &id)
-        .await?
-        .ok_or_else(|| ApiError::not_found("Biến thể media công khai không tồn tại."))?;
-    if asset.kind != "image" {
-        return Err(ApiError::not_found(
-            "Biến thể media công khai không tồn tại.",
-        ));
-    }
-    media::find_variant(&db, &id, asset.version, spec, format)
-        .await?
-        .ok_or_else(|| ApiError::not_found("Biến thể media công khai không tồn tại."))?;
-    crate::media::serve_leased_image(
-        store.as_ref(),
-        &read_lease,
-        &method,
-        &headers,
-        crate::media::LeasedImageTarget::Variant {
-            asset: &asset,
-            spec,
-            format,
-        },
-        true,
-    )
-    .await
 }

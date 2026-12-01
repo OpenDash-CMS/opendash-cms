@@ -39,10 +39,12 @@ async fn responsive_picture_builder_seo_preview_and_replace_version_bump_end_to_
         .await
         .unwrap();
     assert_eq!(up_img.status(), StatusCode::CREATED);
-    let img_id = up_img.json::<Value>().await.unwrap()["id"]
-        .as_str()
-        .unwrap()
-        .to_string();
+    let image = up_img.json::<Value>().await.unwrap();
+    let original = image["original_relative_path"].as_str().unwrap();
+    let thumbnail = image["thumbnail_relative_path"].as_str().unwrap();
+    let image_base = original.strip_suffix(".jpg").unwrap();
+    let medium = format!("{image_base}-medium.webp");
+    let img_id = image["id"].as_str().unwrap().to_string();
 
     let up_vid = client
         .post(format!("{base}/api/admin/media/video"))
@@ -61,10 +63,9 @@ async fn responsive_picture_builder_seo_preview_and_replace_version_bump_end_to_
         StatusCode::CREATED,
         "video upload failed: {vid_txt}"
     );
-    let vid_id = serde_json::from_str::<Value>(&vid_txt).unwrap()["id"]
-        .as_str()
-        .unwrap()
-        .to_string();
+    let video = serde_json::from_str::<Value>(&vid_txt).unwrap();
+    let video_path = video["original_relative_path"].as_str().unwrap();
+    let vid_id = video["id"].as_str().unwrap().to_string();
 
     let v1_meta = wait_for_variants_version(&client, base, &cookie, &img_id, 1).await;
     let v1_etag = v1_meta["etag"].as_str().unwrap().to_string();
@@ -83,11 +84,20 @@ async fn responsive_picture_builder_seo_preview_and_replace_version_bump_end_to_
             "slug": "responsive-hero-post",
             "values": {
                 "featured_image": img_id,
-                "body": "<p>Post body</p>"
+                "body": format!(r#"<p>Post body</p><img src="/media/{img_id}/file" alt="RichText hero">"#)
             }
         })),
     )
     .await;
+    assert_eq!(
+        client
+            .get(format!("{base}/uploads/{original}"))
+            .send()
+            .await
+            .unwrap()
+            .status(),
+        StatusCode::NOT_FOUND
+    );
     let post_id = post_json["id"].as_i64().unwrap();
     let post_ver = post_json["version"].as_i64().unwrap();
     let seo_res = admin_json(
@@ -248,9 +258,48 @@ async fn responsive_picture_builder_seo_preview_and_replace_version_bump_end_to_
     )
     .await;
 
-    let expected_v1_pic = format!(
-        "<picture><source type=\"image/webp\" srcset=\"/media/{img_id}/variant/medium.webp?v=1 768w"
-    );
+    let mut original_etag = None;
+    for (path, legacy) in [
+        (original, "file"),
+        (thumbnail, "thumbnail"),
+        (&medium, "variant/medium.webp"),
+    ] {
+        let old = client
+            .get(format!("{base}/media/{img_id}/{legacy}"))
+            .send()
+            .await
+            .unwrap();
+        let url = format!("{base}/uploads/{path}");
+        let readable = client.get(&url).send().await.unwrap();
+        assert_eq!(old.status(), StatusCode::OK);
+        assert_eq!(readable.status(), StatusCode::OK);
+        assert_eq!(
+            readable.headers()[header::CACHE_CONTROL],
+            "public, no-cache"
+        );
+        assert_eq!(
+            readable.headers()[header::CONTENT_TYPE],
+            old.headers()[header::CONTENT_TYPE]
+        );
+        let etag = readable.headers()[header::ETAG].clone();
+        let len = readable.headers()[header::CONTENT_LENGTH].clone();
+        assert_eq!(readable.bytes().await.unwrap(), old.bytes().await.unwrap());
+        let head = client.head(&url).send().await.unwrap();
+        assert_eq!(head.status(), StatusCode::OK);
+        assert_eq!(head.headers()[header::CONTENT_LENGTH], len);
+        let cached = client
+            .get(&url)
+            .header(header::IF_NONE_MATCH, &etag)
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(cached.status(), StatusCode::NOT_MODIFIED);
+        if legacy == "file" {
+            original_etag = Some(etag);
+        }
+    }
+    let expected_v1_pic =
+        format!("<picture><source type=\"image/webp\" srcset=\"/uploads/{medium} 768w");
     let archive_html = fetch_ok_text(&client, format!("{base}/tin-tuc"), None).await;
     assert!(
         archive_html.contains(&expected_v1_pic),
@@ -269,10 +318,13 @@ async fn responsive_picture_builder_seo_preview_and_replace_version_bump_end_to_
     );
     assert!(
         post_html.contains(&format!(
-            "<meta property=\"og:image\" content=\"/media/{img_id}/file?v=1\">"
+            "<meta property=\"og:image\" content=\"/uploads/{original}\">"
         )),
         "{post_html}"
     );
+    assert!(post_html.contains(&format!(
+        r#"<img src="/uploads/{original}" data-od-media-id="{img_id}" alt="RichText hero">"#
+    )));
     assert!(!post_html.contains("OD_IMAGE_"));
 
     let home_html = fetch_ok_text(&client, format!("{base}/"), None).await;
@@ -280,12 +332,10 @@ async fn responsive_picture_builder_seo_preview_and_replace_version_bump_end_to_
         home_html.contains(&expected_v1_pic),
         "builder home missing <picture>: {home_html}"
     );
-    assert!(home_html.contains(&format!("poster=\"/media/{img_id}/file?v=1\"")));
-    assert!(home_html.contains(&format!("<video src=\"/media/{vid_id}/file?v=1\"")));
+    assert!(home_html.contains(&format!("poster=\"/uploads/{original}\"")));
+    assert!(home_html.contains(&format!("<video src=\"/uploads/{video_path}\"")));
     assert!(
-        home_html.contains(&format!(
-            "--od-sec-bg-img:url(\"/media/{img_id}/file?v=1\")"
-        )),
+        home_html.contains(&format!("--od-sec-bg-img:url(\"/uploads/{original}\")")),
         "{home_html}"
     );
     assert!(!home_html.contains("OD_IMAGE_"));
@@ -318,6 +368,13 @@ async fn responsive_picture_builder_seo_preview_and_replace_version_bump_end_to_
         .unwrap();
     assert_eq!(rep.status(), StatusCode::OK);
     wait_for_variants_version(&client, base, &cookie, &img_id, 2).await;
+    let current_original = client
+        .get(format!("{base}/uploads/{original}"))
+        .header(header::IF_NONE_MATCH, original_etag.unwrap())
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(current_original.status(), StatusCode::OK);
 
     let var_v2 = client
         .get(format!("{base}/media/{img_id}/variant/medium.webp?v=2"))
@@ -328,21 +385,19 @@ async fn responsive_picture_builder_seo_preview_and_replace_version_bump_end_to_
 
     let post_v2 = fetch_ok_text(&client, format!("{base}/responsive-hero-post"), None).await;
     assert!(
-        post_v2.contains(&format!("/media/{img_id}/variant/medium.webp?v=2 768w")),
+        post_v2.contains(&format!("/uploads/{medium} 768w")),
         "{post_v2}"
     );
     assert!(
         post_v2.contains(&format!(
-            "<meta property=\"og:image\" content=\"/media/{img_id}/file?v=2\">"
+            "<meta property=\"og:image\" content=\"/uploads/{original}\">"
         )),
         "{post_v2}"
     );
 
     let home_v2 = fetch_ok_text(&client, format!("{base}/"), None).await;
-    assert!(home_v2.contains(&format!("/media/{img_id}/variant/medium.webp?v=2 768w")));
-    assert!(home_v2.contains(&format!("poster=\"/media/{img_id}/file?v=2\"")));
-    assert!(home_v2.contains(&format!(
-        "--od-sec-bg-img:url(\"/media/{img_id}/file?v=2\")"
-    )));
+    assert!(home_v2.contains(&format!("/uploads/{medium} 768w")));
+    assert!(home_v2.contains(&format!("poster=\"/uploads/{original}\"")));
+    assert!(home_v2.contains(&format!("--od-sec-bg-img:url(\"/uploads/{original}\")")));
     assert!(!home_v2.contains(&format!("/media/{img_id}/variant/medium.webp?v=1")));
 }

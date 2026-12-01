@@ -209,6 +209,7 @@ pub async fn hydrate_list_items_in_tx(
     _type_key: &str,
     entries: &[ContentEntryRecord],
     options: ListHydrationOptions,
+    is_preview: bool,
 ) -> ApiResult<Vec<super::ListItem>> {
     if entries.is_empty() {
         return Ok(Vec::new());
@@ -278,7 +279,14 @@ pub async fn hydrate_list_items_in_tx(
                 .and_then(serde_json::Value::as_str)
                 .and_then(|mid| media_map.get(mid))
                 .filter(|media| media.kind == "image")
-                .map(|media| format!("/media/{}/file", media.id))
+                .map(|media| {
+                    let legacy = || format!("/media/{}/file", media.id);
+                    if is_preview {
+                        legacy()
+                    } else {
+                        crate::field_hydrate::readable_media_file_url(media).unwrap_or_else(legacy)
+                    }
+                })
         } else {
             None
         };

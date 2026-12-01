@@ -323,17 +323,24 @@ pub(crate) fn collect_scoped_css_for_fields(
                     continue;
                 }
                 let default_str = spec.default.as_ref().and_then(serde_json::Value::as_str);
-                if let Some(id) = values
-                    .get(&spec.key)
-                    .and_then(|v| v.as_str())
+                let saved_id = values.get(&spec.key).and_then(|v| v.as_str());
+                if let Some(id) = saved_id
                     .or(default_str)
                     .filter(|s| !s.is_empty() && valid_sha256_media_id(s))
                 {
-                    let url_path = super::media_render::versioned_media_file_url(
-                        id,
-                        hydration_media,
-                        is_preview,
-                    );
+                    let url_path = if !is_preview && saved_id.is_none() {
+                        crate::field_hydrate::legacy_media_file_url(
+                            id,
+                            hydration_media.get(id).map(|row| row.version),
+                            false,
+                        )
+                    } else {
+                        super::media_render::versioned_media_file_url(
+                            id,
+                            hydration_media,
+                            is_preview,
+                        )
+                    };
                     desktop_props.push_str(&format!("{var_name}:url(\"{url_path}\");"));
                 }
             }

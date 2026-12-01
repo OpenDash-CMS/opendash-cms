@@ -141,14 +141,21 @@ fn render_heading(node: &BlockNode) -> String {
     )
 }
 
-fn render_text(node: &BlockNode) -> String {
+fn render_text(
+    node: &BlockNode,
+    hydration_media: &BTreeMap<String, crate::storage::fields::HydratedMediaRow>,
+    is_preview: bool,
+) -> String {
     let raw = node
         .props
         .get("content")
         .and_then(Value::as_str)
         .unwrap_or("<p>Nhập nội dung văn bản...</p>");
-    let clean =
-        opendash_core::richtext::sanitize_richtext(raw).unwrap_or_else(|_| escape_html(raw));
+    let clean = opendash_core::richtext::sanitize_richtext(raw)
+        .map(|clean| {
+            crate::field_hydrate::render_richtext_media(clean, hydration_media, is_preview)
+        })
+        .unwrap_or_else(|_| escape_html(raw));
     let mut cls = vec!["od-rich-text".to_owned(), "od-prose".to_owned()];
     let (sz_resp, ds, ts, ms) = responsive_str_cascade(&node.props, "font_size", "base");
     let map_sz = |s: &str| match s {
@@ -445,7 +452,7 @@ pub(super) fn render_native_leaf(
 ) -> ApiResult<Option<String>> {
     match node.block_id.as_str() {
         "core/heading" => Ok(Some(render_heading(node))),
-        "core/text" => Ok(Some(render_text(node))),
+        "core/text" => Ok(Some(render_text(node, hydration_media, is_preview))),
         "core/image" => Ok(Some(render_image(
             node,
             hydration_media,

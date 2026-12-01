@@ -121,7 +121,7 @@ async fn upload_media(
     cookie: &str,
     csrf: &str,
     seed: u8,
-) -> String {
+) -> (String, String) {
     let resp = client
         .post(format!("{base_url}/api/admin/media"))
         .header(header::COOKIE, cookie)
@@ -133,10 +133,14 @@ async fn upload_media(
         .await
         .unwrap();
     assert_eq!(resp.status(), StatusCode::CREATED);
-    resp.json::<Value>().await.map(current::normalize).unwrap()["id"]
-        .as_str()
-        .unwrap()
-        .to_owned()
+    let upload = resp.json::<Value>().await.map(current::normalize).unwrap();
+    (
+        upload["id"].as_str().unwrap().to_owned(),
+        upload["original_relative_path"]
+            .as_str()
+            .unwrap()
+            .to_owned(),
+    )
 }
 
 async fn seed_builder_homepage(client: &Client, base_url: &str, cookie: &str, csrf: &str) -> i64 {
@@ -282,11 +286,15 @@ async fn m5_s04_t02_unified_options_richtext_icon_recursive_urls_studio_and_l10n
     }
 
     // 2. Upload 5 distinct images (initially private -> 404 publicly)
-    let site_logo_img = upload_media(&client, &srv.base_url, &cookie, &csrf, 11).await;
-    let vi_hero_img = upload_media(&client, &srv.base_url, &cookie, &csrf, 22).await;
-    let en_hero_img = upload_media(&client, &srv.base_url, &cookie, &csrf, 33).await;
-    let en_slide_img = upload_media(&client, &srv.base_url, &cookie, &csrf, 44).await;
-    let en_gal_img = upload_media(&client, &srv.base_url, &cookie, &csrf, 55).await;
+    let (site_logo_img, site_logo_path) =
+        upload_media(&client, &srv.base_url, &cookie, &csrf, 11).await;
+    let (vi_hero_img, vi_hero_path) =
+        upload_media(&client, &srv.base_url, &cookie, &csrf, 22).await;
+    let (en_hero_img, en_hero_path) =
+        upload_media(&client, &srv.base_url, &cookie, &csrf, 33).await;
+    let (en_slide_img, en_slide_path) =
+        upload_media(&client, &srv.base_url, &cookie, &csrf, 44).await;
+    let (en_gal_img, en_gal_path) = upload_media(&client, &srv.base_url, &cookie, &csrf, 55).await;
     for mid in [
         &site_logo_img,
         &vi_hero_img,
@@ -528,9 +536,9 @@ async fn m5_s04_t02_unified_options_richtext_icon_recursive_urls_studio_and_l10n
         "{vi_home_html}"
     );
     let decoded_vi = vi_home_html.replace("&#x2f;", "/").replace("&#x2F;", "/");
-    assert!(decoded_vi.contains(&format!("/media/{site_logo_img}/file")));
+    assert!(decoded_vi.contains(&format!("/uploads/{site_logo_path}")));
     assert!(decoded_vi.contains("https://facebook.com/opendash"));
-    assert!(decoded_vi.contains(&format!("/media/{vi_hero_img}/file")));
+    assert!(decoded_vi.contains(&format!("/uploads/{vi_hero_path}")));
     assert!(decoded_vi.contains("/vi-go"));
 
     // 6. Enable multilingual + create `en`, then save translatable media/gallery/group/repeater in `en`
@@ -676,9 +684,9 @@ async fn m5_s04_t02_unified_options_richtext_icon_recursive_urls_studio_and_l10n
     let decoded_en = en_home_html.replace("&#x2f;", "/").replace("&#x2F;", "/");
     assert!(decoded_en.contains("EN Go"), "{en_home_html}");
     assert!(decoded_en.contains("Slide Link"), "{en_home_html}");
-    assert!(decoded_en.contains(&format!("/media/{en_hero_img}/file")));
-    assert!(decoded_en.contains(&format!("/media/{en_slide_img}/file")));
-    assert!(decoded_en.contains(&format!("/media/{en_gal_img}/file")));
+    assert!(decoded_en.contains(&format!("/uploads/{en_hero_path}")));
+    assert!(decoded_en.contains(&format!("/uploads/{en_slide_path}")));
+    assert!(decoded_en.contains(&format!("/uploads/{en_gal_path}")));
     assert!(decoded_en.contains("<strong>Safe</strong>"));
 
     // 7. Studio Preview with transient RichText + dynamic icon + preview_locale = "en"

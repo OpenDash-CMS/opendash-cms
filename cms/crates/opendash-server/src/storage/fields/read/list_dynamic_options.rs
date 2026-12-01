@@ -277,6 +277,19 @@ pub async fn resolve_entries_by_ids_in_conn(
         .collect())
 }
 
+#[derive(sqlx::FromRow)]
+struct MediaHydrationMetadata {
+    id: String,
+    kind: String,
+    mime_type: String,
+    version: i64,
+    width: Option<i64>,
+    height: Option<i64>,
+    extension: String,
+    original_relative_path: Option<String>,
+    thumbnail_relative_path: Option<String>,
+}
+
 pub async fn load_media_hydration_map_in_conn(
     conn: &mut SqliteConnection,
     media_ids: &BTreeSet<String>,
@@ -293,8 +306,9 @@ pub async fn load_media_hydration_map_in_conn(
     }
     for chunk in ids.chunks(HYDRATE_SQL_CHUNK) {
         let raw_json = serde_json::to_string(chunk)?;
-        let rows: Vec<(String, String, String, i64, Option<i64>, Option<i64>)> = sqlx::query_as(
-            "SELECT id, kind, mime_type, version, width, height
+        let rows = sqlx::query_as::<_, MediaHydrationMetadata>(
+            "SELECT id, kind, mime_type, version, width, height,
+                    extension, original_relative_path, thumbnail_relative_path
                FROM media_assets
               WHERE lifecycle_state = 'active'
                 AND id IN (SELECT value FROM json_each(?1))",
@@ -302,22 +316,31 @@ pub async fn load_media_hydration_map_in_conn(
         .bind(&raw_json)
         .fetch_all(&mut *conn)
         .await?;
-        for (id, kind, mime_type, version, width, height) in rows {
+        for row in rows {
+            let location = row.original_relative_path.as_deref().and_then(|original| {
+                crate::storage::media::current_media_location(
+                    original,
+                    row.thumbnail_relative_path,
+                    &row.extension,
+                )
+            });
             out.insert(
-                id.clone(),
+                row.id.clone(),
                 HydratedMediaRow {
-                    id,
-                    kind,
-                    mime_type,
-                    version: version.max(1),
-                    width,
-                    height,
+                    id: row.id,
+                    kind: row.kind,
+                    mime_type: row.mime_type,
+                    version: row.version.max(1),
+                    width: row.width,
+                    height: row.height,
                     variants: Vec::new(),
+                    location,
                 },
             );
         }
-        let variant_rows: Vec<(String, String, String, i64, i64, i64)> = sqlx::query_as(
-            "SELECT v.media_id, v.spec, v.format, v.width, v.height, v.byte_size
+        let variant_rows = sqlx::query_as::<_, crate::storage::media::MediaVariantRow>(
+            "SELECT v.media_id, v.spec, v.format, v.width, v.height, v.byte_size,
+                    v.relative_path, v.version, v.sha256, v.created_at
                FROM media_variants v
                JOIN media_assets a
                  ON a.id = v.media_id AND a.version = v.version
@@ -328,20 +351,24 @@ pub async fn load_media_hydration_map_in_conn(
         .bind(&raw_json)
         .fetch_all(&mut *conn)
         .await?;
-        for (media_id, spec_raw, format_raw, vw, vh, byte_size) in variant_rows {
+        for row in variant_rows {
             let (Some(spec), Some(format)) = (
-                opendash_core::media::MediaVariantSpec::parse(&spec_raw),
-                opendash_core::media::MediaVariantFormat::parse_db(&format_raw),
+                opendash_core::media::MediaVariantSpec::parse(&row.spec),
+                opendash_core::media::MediaVariantFormat::parse_db(&row.format),
             ) else {
                 continue;
             };
-            if let Some(entry) = out.get_mut(&media_id) {
+            if let Some(entry) = out
+                .get_mut(&row.media_id)
+                .filter(|entry| entry.version == row.version)
+            {
                 entry.variants.push(HydratedMediaVariantRow {
                     spec,
                     format,
-                    width: u32::try_from(vw.max(0)).unwrap_or(0),
-                    height: u32::try_from(vh.max(0)).unwrap_or(0),
-                    byte_size: u64::try_from(byte_size.max(0)).unwrap_or(0),
+                    width: u32::try_from(row.width.max(0)).unwrap_or(0),
+                    height: u32::try_from(row.height.max(0)).unwrap_or(0),
+                    byte_size: u64::try_from(row.byte_size.max(0)).unwrap_or(0),
+                    relative_path: Some(row.relative_path),
                 });
             }
         }
@@ -479,17 +506,12 @@ pub async fn load_entry_ref_hydration_map_in_conn(
     }
 
     let cover_media_map = load_media_hydration_map_in_conn(conn, &cover_media_ids).await?;
-    let media_prefix = if is_preview {
-        "/api/admin/media"
-    } else {
-        "/media"
-    };
     for (id, type_key, title, slug, url, candidate_cover_id, excerpt, published_at) in parsed_rows {
         let cover_url = candidate_cover_id.and_then(|mid| {
             cover_media_map
                 .get(&mid)
                 .filter(|m| m.kind == "image")
-                .map(|m| format!("{media_prefix}/{}/file?v={}", m.id, m.version.max(1)))
+                .map(|m| crate::field_hydrate::media_file_url(m, is_preview))
         });
         out.insert(
             id,

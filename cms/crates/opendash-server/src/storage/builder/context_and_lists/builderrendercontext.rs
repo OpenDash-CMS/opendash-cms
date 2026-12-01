@@ -259,9 +259,14 @@ async fn resolve_lists_in_tx_for_locale_inner(
         .await?;
         let rendered = match result {
             PublishedListResult::Page(result) => {
-                let items =
-                    super::hydrate_list_items_in_tx(tx, type_key, &result.entries, hydration_opts)
-                        .await?;
+                let items = super::hydrate_list_items_in_tx(
+                    tx,
+                    type_key,
+                    &result.entries,
+                    hydration_opts,
+                    is_preview,
+                )
+                .await?;
                 let (hydrated_entries, entry_schema) = if has_loop_item {
                     let projection =
                         opendash_core::builder::inspect_loop_projection_nodes(&node.children);

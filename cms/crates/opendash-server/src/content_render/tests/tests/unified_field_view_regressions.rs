@@ -71,6 +71,7 @@ fn f03_hydrated_entry_view_renders_v1_shapes_cover_preference_and_richtext_nonce
     media_map.insert(
         media_hex.clone(),
         HydratedMediaRow {
+            location: None,
             id: media_hex.clone(),
             kind: "image".into(),
             mime_type: "image/png".into(),
@@ -83,6 +84,7 @@ fn f03_hydrated_entry_view_renders_v1_shapes_cover_preference_and_richtext_nonce
     media_map.insert(
         alt_hex.clone(),
         HydratedMediaRow {
+            location: None,
             id: alt_hex.clone(),
             kind: "image".into(),
             mime_type: "image/png".into(),
@@ -95,6 +97,7 @@ fn f03_hydrated_entry_view_renders_v1_shapes_cover_preference_and_richtext_nonce
     media_map.insert(
         doc_hex.clone(),
         HydratedMediaRow {
+            location: None,
             id: doc_hex.clone(),
             kind: "file".into(),
             mime_type: "application/pdf".into(),
@@ -446,6 +449,7 @@ fn r2_01_entry_view_strips_private_children_inside_public_group_and_repeater() {
     media_map.insert(
         pub_hex.clone(),
         HydratedMediaRow {
+            location: None,
             id: pub_hex.clone(),
             kind: "image".into(),
             mime_type: "image/png".into(),
@@ -458,6 +462,7 @@ fn r2_01_entry_view_strips_private_children_inside_public_group_and_repeater() {
     media_map.insert(
         priv_hex.clone(),
         HydratedMediaRow {
+            location: None,
             id: priv_hex.clone(),
             kind: "image".into(),
             mime_type: "image/png".into(),

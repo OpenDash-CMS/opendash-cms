@@ -171,7 +171,7 @@ pub(super) fn render_gallery(
             "lazy",
             fetchpriority,
         );
-        let full_url = versioned_media_file_url(media_id, hydration_media, false);
+        let full_url = versioned_media_file_url(media_id, hydration_media, is_preview);
         if idx == 0 {
             first_full = full_url.clone();
             first_alt = alt.to_owned();

@@ -29,13 +29,8 @@ pub async fn readable_asset(
     OriginalUri(uri): OriginalUri,
     headers: HeaderMap,
 ) -> ApiResult<Response> {
-    let not_found = || {
-        (
-            StatusCode::NOT_FOUND,
-            [(header::CACHE_CONTROL, "no-store")],
-        )
-            .into_response()
-    };
+    let not_found =
+        || (StatusCode::NOT_FOUND, [(header::CACHE_CONTROL, "no-store")]).into_response();
     let Some((slug, path)) =
         opendash_core::package_storage::parse_readable_theme_asset_path(uri.path())
     else {
@@ -44,7 +39,8 @@ pub async fn readable_asset(
     let Some(mime) = crate::theme::theme_asset_mime(path) else {
         return Ok(not_found());
     };
-    let max_bytes = crate::theme::theme_entry_cap_and_allowlist(path).map_err(ApiError::bad_request)?;
+    let max_bytes =
+        crate::theme::theme_entry_cap_and_allowlist(path).map_err(ApiError::bad_request)?;
     let _guard = crate::package_fs::gate().read().await;
     let Some(package) = packages::find_by_folder_slug(&db, "theme", slug)
         .await?

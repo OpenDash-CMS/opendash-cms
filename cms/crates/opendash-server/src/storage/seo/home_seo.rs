@@ -56,14 +56,22 @@ pub(in crate::storage) async fn project_og_image_url_versioned(
     let Some(mid) = media_id else {
         return Ok(None);
     };
-    let version: Option<i64> = sqlx::query_scalar(
-        "SELECT version FROM media_assets WHERE id = ? AND lifecycle_state = 'active'",
-    )
-    .bind(&mid)
-    .fetch_optional(db)
-    .await?;
-    let rel = match version {
-        Some(v) => format!("/media/{mid}/file?v={}", v.max(1)),
+    let asset = crate::storage::media::find(db, &mid).await?;
+    let rel = match asset {
+        Some(asset) => asset
+            .original_relative_path
+            .as_deref()
+            .and_then(|path| {
+                crate::storage::media::current_media_location(
+                    path,
+                    asset.thumbnail_relative_path,
+                    &asset.extension,
+                )
+            })
+            .and_then(|location| {
+                crate::storage::media::readable_media_url(&location.original_relative_path)
+            })
+            .unwrap_or_else(|| format!("/media/{mid}/file?v={}", asset.version.max(1))),
         None => format!("/media/{mid}/file"),
     };
     Ok(Some(absolute_public_url(pub_settings, &rel).unwrap_or(rel)))

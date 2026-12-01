@@ -23,7 +23,20 @@ pub fn valid_image_fetchpriority_attr(raw: &str) -> bool {
     matches!(raw, "" | "high" | "low" | "auto")
 }
 
+/// A calendar filename on the public media route, exactly as stored on disk.
+pub fn valid_readable_media_path(path: &str) -> bool {
+    !path.contains("..")
+        && crate::package_storage::validate_calendar_path(path).is_ok()
+        && path.rsplit_once('.').is_some_and(|(stem, extension)| {
+            !stem.rsplit('/').next().unwrap_or("").is_empty()
+                && matches!(extension, "jpg" | "png" | "webp" | "mp4")
+        })
+}
+
 pub fn valid_media_render_url(url: &str, allow_admin_preview: bool) -> bool {
+    if let Some(path) = url.strip_prefix("/uploads/") {
+        return valid_readable_media_path(path);
+    }
     if url.is_empty()
         || url.contains('\0')
         || url

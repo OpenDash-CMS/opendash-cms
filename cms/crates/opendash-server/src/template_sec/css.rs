@@ -108,6 +108,7 @@ pub fn validate_safe_css_for_path_and_trust(
             || inner.starts_with("/media/"))
             && !inner.contains(".."))
             || opendash_core::package_storage::parse_readable_theme_asset_path(inner).is_some()
+            || opendash_core::media::valid_media_render_url(inner, false)
             || (allow_remote_https
                 && (inner_lower.starts_with("https://")
                     || inner_lower.starts_with("data:image/")

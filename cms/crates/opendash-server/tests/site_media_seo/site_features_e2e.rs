@@ -438,6 +438,7 @@ async fn m7_s08_t01_deterministic_e2e_and_adversarial_corpus() {
     assert_eq!(vid_up.status(), StatusCode::CREATED);
     let vid_json: Value = vid_up.json().await.unwrap();
     assert_eq!(vid_json["id"].as_str().unwrap(), expected_sha);
+    let video_path = vid_json["original_relative_path"].as_str().unwrap();
 
     // Unreferenced video must be 404 publicly
     assert_eq!(
@@ -518,7 +519,7 @@ async fn m7_s08_t01_deterministic_e2e_and_adversarial_corpus() {
     assert!(csp.contains("media-src 'self'"), "CSP: {csp}");
     let home_html = home.text().await.unwrap();
     assert!(!home_html.contains("<script>alert(1)</script>"));
-    assert!(home_html.contains(&format!("<video src=\"/media/{expected_sha}/file?v=1\"")));
+    assert!(home_html.contains(&format!("<video src=\"/uploads/{video_path}\"")));
 
     // Range 206 + 416 + HEAD
     let r206 = client
@@ -600,5 +601,5 @@ async fn m7_s08_t01_deterministic_e2e_and_adversarial_corpus() {
         .unwrap();
     assert_eq!(after_restart.status(), StatusCode::OK);
     let after_html = after_restart.text().await.unwrap();
-    assert!(after_html.contains(&format!("<video src=\"/media/{expected_sha}/file?v=1\"")));
+    assert!(after_html.contains(&format!("<video src=\"/uploads/{video_path}\"")));
 }

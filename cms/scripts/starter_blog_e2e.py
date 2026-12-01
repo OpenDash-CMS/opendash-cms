@@ -1,10 +1,15 @@
 #!/usr/bin/env python3
 """Native Starter reader journeys on a fresh isolated fixture."""
 import argparse
+from io import BytesIO
 import json
+import sqlite3
 from pathlib import Path
 import time
+from urllib.parse import urlsplit
+from zipfile import ZipFile
 from playwright.sync_api import sync_playwright, expect
+from direct_storage_e2e import package_zip
 from starter_blog.capture import acceptance, browser_ready, record_browser
 from starter_blog.api import API, running_server
 from starter_blog.seed import seed
@@ -18,6 +23,31 @@ def fresh(binary, prefix):
 def ready(page):
     browser_ready(page)
 
+def verify_plugin_relative_import(api, page):
+    entry = 'assets/widget.mjs'
+    dependency = 'assets/value.mjs'
+    archive = BytesIO()
+    with ZipFile(BytesIO(package_zip('plugin'))) as fixture, ZipFile(archive, 'w') as out:
+        for name in fixture.namelist():
+            data = fixture.read(name)
+            if name == 'manifest.json':
+                manifest = json.loads(data)
+                manifest.update(manifest_schema=4, min_host_version='0.1.1', public_assets=[entry, dependency])
+                data = json.dumps(manifest).encode()
+            out.writestr(name, data)
+        out.writestr(entry, "import { value } from './value.mjs'; export const result = value + 1;")
+        out.writestr(dependency, "export const value = 41;")
+    plugin_id = 'plugin-js-example'
+    public_path = f'/plugins/{plugin_id}/{entry}'
+    anonymous = API(api.base)
+    api.json('POST', '/api/admin/plugins', archive.getvalue(), content_type='application/zip')
+    anonymous.request('GET', public_path, expected=(404,))
+    api.json('POST', f'/api/admin/plugins/{plugin_id}/enable')
+    assert page.goto(api.base + '/').status == 200
+    assert page.evaluate('path => import(path).then(module => module.result)', public_path) == 42
+    anonymous.request('GET', f'/plugins/{plugin_id}/plugin.js', expected=(404,))
+
+
 def run(binary, artifacts):
     site = fresh(binary,'reader')
     receipt = load_receipt(site)
@@ -28,7 +58,9 @@ def run(binary, artifacts):
         ctx = browser.new_context(viewport={'width':1440,'height':1000})
         ctx.grant_permissions(['clipboard-read','clipboard-write'],origin=api.base)
         page = ctx.new_page()
-        errors, bad = [], []
+        errors, bad, loaded = [], [], set()
+        page.on('response', lambda response: loaded.add(urlsplit(response.url).path)
+                if response.ok else None)
         page.on('pageerror', lambda error:errors.append(str(error)))
         page.on('response',lambda response:bad.append((response.status,response.url)) if response.status>=400 else None)
         page.add_init_script("document.addEventListener('securitypolicyviolation',e => (window.__csp ||= []).push(e.violatedDirective))")
@@ -41,6 +73,12 @@ def run(binary, artifacts):
             assert page.evaluate('Array.from(document.images).every(i=>i.complete && i.naturalWidth>0)')
             assert not page.evaluate('window.__csp || []')
         checks.append('four reference surfaces, contact, local assets, CSP and private draft exclusion')
+        prefix = '/themes/opendash-starter-theme/assets/'
+        expected = {prefix + name for name in
+                    ('style.css', 'starter.mjs', 'preferences.mjs', 'reader-tools.mjs')}
+        assert expected <= loaded, sorted(expected - loaded)
+        assert any(path.startswith('/uploads/') for path in loaded), sorted(loaded)
+        checks.append('Chrome loads readable stylesheet, entry module, both relative imports and public media')
         page.goto(api.base+'/')
         seen = set()
         while True:
@@ -120,6 +158,8 @@ def run(binary, artifacts):
         assert page.locator('.ods-search-results article').count()==0
         assert not errors,errors
         assert not bad,bad
+        verify_plugin_relative_import(api, page)
+        checks.append('Chrome executes the plugin asset’s relative import only after enablement')
         ctx.close()
         nojs = browser.new_context(java_script_enabled=False)
         plain = nojs.new_page()
@@ -137,10 +177,37 @@ def run(binary, artifacts):
         assert plain.goto(api.base+'/starter-does-not-exist').status==404
         nojs.close();browser.close()
         anonymous = API(api.base)
+        theme_id = 'opendash-starter-theme'
+        themes = api.json('GET', '/api/admin/themes')
+        theme = next(item for item in themes['items'] if item['package_id'] == theme_id)
+        digest = theme['content_digest']
+        rel_path = 'assets/preferences.mjs'
+        current = anonymous.json('GET', f'/themes/{theme_id}/{rel_path}')
+        assert current == anonymous.json('GET', f'/theme/{digest}/{rel_path}')
+        assert current == anonymous.json(
+            'GET', f'/theme/package/{theme_id.encode().hex()}/{rel_path}?v={digest}',
+        )
+        checks.append('both existing theme asset formats serve the same module bytes')
         draft = receipt['entries']['ban-nhap-1']
         if draft.get('public_url'):
             anonymous.request('GET',draft['public_url'],expected=(404,))
         anonymous.request('GET',f'/media/{receipt["media"]["draft-only"]}/file',expected=(404,))
+        db_path = (site / 'database/opendash.sqlite').resolve().as_uri()
+        with sqlite3.connect(db_path + '?mode=ro', uri=True) as db:
+            for name, public in [('cover-design', True), ('draft-only', False)]:
+                media_id = receipt['media'][name]
+                original, thumb = db.execute(
+                    'SELECT original_relative_path, thumbnail_relative_path FROM media_assets WHERE id = ?',
+                    (media_id,),
+                ).fetchone()
+                for relative, old_kind in ((original, 'file'), (thumb, 'thumbnail')):
+                    if public:
+                        current = anonymous.json('GET', '/uploads/' + relative)
+                        legacy = anonymous.json('GET', f'/media/{media_id}/{old_kind}')
+                        assert current == legacy == (site / 'uploads' / relative).read_bytes()
+                    else:
+                        anonymous.request('GET', '/uploads/' + relative, expected=(404,))
+        checks.append('readable and legacy public paths serve identical bytes while draft images remain private')
         checks.append('search accents/empty, JS-disabled reading, real 404 and draft-only media exclusion')
     artifacts.mkdir(parents=True,exist_ok=True)
     (artifacts/'reader-results.json').write_text(json.dumps({'site':str(site),'checks':checks},ensure_ascii=False,indent=2))

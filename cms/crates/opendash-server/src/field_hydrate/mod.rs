@@ -3,7 +3,10 @@
 
 mod media_and_links;
 
-pub(crate) use media_and_links::build_media_urls_and_srcsets;
+pub(crate) use media_and_links::{
+    build_media_urls_and_srcsets, legacy_media_file_url, media_file_url, readable_media_file_url,
+    render_richtext_media,
+};
 use media_and_links::{
     hydrate_entry_row, hydrate_link_value, hydrate_media_for_ctx, hydrate_spacing_value,
     hydrate_term_row, parse_i64_id, unwrap_responsive_desktop,
@@ -213,11 +216,7 @@ pub fn hydrate_field_value_with_richtext(
             } else {
                 sanitize_richtext(text)?
             };
-            let clean = if ctx.is_preview {
-                clean.replace("src=\"/media/", "src=\"/api/admin/media/")
-            } else {
-                clean
-            };
+            let clean = render_richtext_media(clean, ctx.media, ctx.is_preview);
             if clean.is_empty() {
                 return Ok(Value::String(String::new()));
             }

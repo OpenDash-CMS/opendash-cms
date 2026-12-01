@@ -12,6 +12,60 @@ pub enum LeasedImageTarget<'a> {
     },
 }
 
+async fn open_readable_media_file(store: &MediaStore, path: &Path) -> ApiResult<(fs::File, u64)> {
+    let root = store.uploads_root();
+    let path = path.to_owned();
+    let not_found = || ApiError::not_found("Không tìm thấy tệp media.");
+    let opened = tokio::task::spawn_blocking(move || {
+        let file = crate::package_fs::open_owned_regular_file(&root, &path)?;
+        let len = file.metadata().ok()?.len();
+        Some((file, len))
+    })
+    .await
+    .map_err(|_| not_found())?
+    .ok_or_else(not_found)?;
+    Ok((fs::File::from_std(opened.0), opened.1))
+}
+
+/// The caller holds the asset read lease while verifying and serving this descriptor.
+pub(crate) async fn serve_readable_image(
+    store: &MediaStore,
+    method: &axum::http::Method,
+    headers: &axum::http::HeaderMap,
+    target: LeasedImageTarget<'_>,
+) -> ApiResult<axum::response::Response> {
+    let asset = match target {
+        LeasedImageTarget::Original(asset)
+        | LeasedImageTarget::Thumbnail(asset)
+        | LeasedImageTarget::Variant { asset, .. } => asset,
+    };
+    let located = store.for_asset(asset)?;
+    let path = match target {
+        LeasedImageTarget::Original(asset) => located.canonical_path(&asset.id, &asset.extension),
+        LeasedImageTarget::Thumbnail(asset) => located.thumbnail_path(&asset.id, &asset.extension),
+        LeasedImageTarget::Variant {
+            asset,
+            spec,
+            format,
+        } => located.variant_path(&asset.id, asset.version, spec, format),
+    }
+    .map_err(|_| ApiError::not_found("Không tìm thấy tệp media."))?;
+    let opened = open_readable_media_file(store, &path).await?;
+    serve_image(
+        method,
+        headers,
+        target,
+        true,
+        ImageFile::Readable(opened.0, opened.1),
+    )
+    .await
+}
+
+enum ImageFile<'a> {
+    Readable(fs::File, u64),
+    Leased(&'a MediaStore, &'a MediaReadLease),
+}
+
 /// Serves an already read-leased image, thumbnail, or variant with `If-None-Match` (`304`),
 /// metadata-only `HEAD`, `no-cache` revalidation headers, and strict `sandbox` CSP.
 pub async fn serve_leased_image(
@@ -22,18 +76,35 @@ pub async fn serve_leased_image(
     target: LeasedImageTarget<'_>,
     is_public: bool,
 ) -> ApiResult<axum::response::Response> {
-    use axum::{
-        body::Body,
-        http::{Method, StatusCode, header},
-        response::Response,
-    };
-
     let asset = match target {
         LeasedImageTarget::Original(a) | LeasedImageTarget::Thumbnail(a) => a,
         LeasedImageTarget::Variant { asset, .. } => asset,
     };
     let located_store = store.for_asset(asset)?;
-    let store = &located_store;
+    serve_image(
+        method,
+        headers,
+        target,
+        is_public,
+        ImageFile::Leased(&located_store, read_lease),
+    )
+    .await
+}
+
+async fn serve_image(
+    method: &axum::http::Method,
+    headers: &axum::http::HeaderMap,
+    target: LeasedImageTarget<'_>,
+    is_public: bool,
+    source: ImageFile<'_>,
+) -> ApiResult<axum::response::Response> {
+    use axum::{
+        body::Body,
+        http::{Method, StatusCode, header},
+        response::Response,
+    };
+    use tokio::io::AsyncReadExt;
+
     let (mime, etag) = match target {
         LeasedImageTarget::Original(asset) => (
             asset.mime_type.as_str(),
@@ -96,26 +167,35 @@ pub async fn serve_leased_image(
     }
 
     if *method == Method::HEAD {
-        let len = match target {
-            LeasedImageTarget::Original(asset) => {
-                store
-                    .metadata_with_lease(read_lease, &asset.id, &asset.extension, false)
-                    .await?
-            }
-            LeasedImageTarget::Thumbnail(asset) => {
-                store
-                    .metadata_with_lease(read_lease, &asset.id, &asset.extension, true)
-                    .await?
-            }
-            LeasedImageTarget::Variant {
-                asset,
-                spec,
-                format,
-            } => {
-                store
-                    .variant_metadata_with_lease(read_lease, &asset.id, asset.version, spec, format)
-                    .await?
-            }
+        let len = match source {
+            ImageFile::Readable(_, len) => len,
+            ImageFile::Leased(store, read_lease) => match target {
+                LeasedImageTarget::Original(asset) => {
+                    store
+                        .metadata_with_lease(read_lease, &asset.id, &asset.extension, false)
+                        .await?
+                }
+                LeasedImageTarget::Thumbnail(asset) => {
+                    store
+                        .metadata_with_lease(read_lease, &asset.id, &asset.extension, true)
+                        .await?
+                }
+                LeasedImageTarget::Variant {
+                    asset,
+                    spec,
+                    format,
+                } => {
+                    store
+                        .variant_metadata_with_lease(
+                            read_lease,
+                            &asset.id,
+                            asset.version,
+                            spec,
+                            format,
+                        )
+                        .await?
+                }
+            },
         };
         return with_common_headers(
             Response::builder()
@@ -127,26 +207,35 @@ pub async fn serve_leased_image(
         .map_err(|_| ApiError::internal("Không tạo được phản hồi HEAD media."));
     }
 
-    let bytes = match target {
-        LeasedImageTarget::Original(asset) => {
-            store
-                .read_with_lease(read_lease, &asset.id, &asset.extension, false)
-                .await?
+    let bytes = match source {
+        ImageFile::Readable(mut file, _) => {
+            let mut bytes = Vec::new();
+            file.read_to_end(&mut bytes)
+                .await
+                .map_err(|_| ApiError::internal("Không đọc được file ảnh đã lưu."))?;
+            bytes
         }
-        LeasedImageTarget::Thumbnail(asset) => {
-            store
-                .read_with_lease(read_lease, &asset.id, &asset.extension, true)
-                .await?
-        }
-        LeasedImageTarget::Variant {
-            asset,
-            spec,
-            format,
-        } => {
-            store
-                .read_variant_with_lease(read_lease, &asset.id, asset.version, spec, format)
-                .await?
-        }
+        ImageFile::Leased(store, read_lease) => match target {
+            LeasedImageTarget::Original(asset) => {
+                store
+                    .read_with_lease(read_lease, &asset.id, &asset.extension, false)
+                    .await?
+            }
+            LeasedImageTarget::Thumbnail(asset) => {
+                store
+                    .read_with_lease(read_lease, &asset.id, &asset.extension, true)
+                    .await?
+            }
+            LeasedImageTarget::Variant {
+                asset,
+                spec,
+                format,
+            } => {
+                store
+                    .read_variant_with_lease(read_lease, &asset.id, asset.version, spec, format)
+                    .await?
+            }
+        },
     };
 
     with_common_headers(
@@ -208,6 +297,46 @@ pub async fn stream_authorized_video(
     read_lease: MediaReadLease,
     is_admin: bool,
 ) -> ApiResult<axum::response::Response> {
+    let file = fs::File::open(path)
+        .await
+        .map_err(|_| ApiError::not_found("Không tìm thấy file video."))?;
+    let meta = file
+        .metadata()
+        .await
+        .map_err(|_| ApiError::not_found("Không đọc được thông tin file video."))?;
+    stream_video(
+        method,
+        headers,
+        asset,
+        file,
+        meta.len(),
+        read_lease,
+        is_admin,
+    )
+    .await
+}
+
+pub(crate) async fn stream_readable_video(
+    store: &MediaStore,
+    method: &axum::http::Method,
+    headers: &axum::http::HeaderMap,
+    asset: &MediaAsset,
+    path: &Path,
+    read_lease: MediaReadLease,
+) -> ApiResult<axum::response::Response> {
+    let (file, len) = open_readable_media_file(store, path).await?;
+    stream_video(method, headers, asset, file, len, read_lease, false).await
+}
+
+async fn stream_video(
+    method: &axum::http::Method,
+    headers: &axum::http::HeaderMap,
+    asset: &MediaAsset,
+    mut file: fs::File,
+    file_size: u64,
+    read_lease: MediaReadLease,
+    is_admin: bool,
+) -> ApiResult<axum::response::Response> {
     use axum::{
         body::Body,
         http::{StatusCode, header},
@@ -215,14 +344,6 @@ pub async fn stream_authorized_video(
     };
     use tokio::io::AsyncSeekExt;
 
-    let mut file = fs::File::open(path)
-        .await
-        .map_err(|_| ApiError::not_found("Không tìm thấy file video."))?;
-    let meta = file
-        .metadata()
-        .await
-        .map_err(|_| ApiError::not_found("Không đọc được thông tin file video."))?;
-    let file_size = meta.len();
     let etag = format!("\"{}\"", asset.metadata_etag());
     let cache_control = if is_admin {
         "private, no-store"

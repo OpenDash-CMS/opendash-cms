@@ -216,9 +216,11 @@ pub async fn activate_revision(
 
 impl ActiveTheme {
     pub fn asset_url(&self, asset: &str) -> String {
-        if let Some(url) = self.registered_folder_slug.as_deref().and_then(|slug| {
-            opendash_core::package_storage::readable_theme_asset_url(slug, asset)
-        }) {
+        if let Some(url) = self
+            .registered_folder_slug
+            .as_deref()
+            .and_then(|slug| opendash_core::package_storage::readable_theme_asset_url(slug, asset))
+        {
             return url;
         }
         if self.revision_id.starts_with("current:") {
@@ -237,10 +239,12 @@ impl ActiveTheme {
         route: opendash_core::theme::EnqueueCondition,
     ) -> opendash_core::theme::ResolvedEnqueuedAssets {
         opendash_core::theme::resolve_enqueued_assets_with_url(
-            &self.manifest, &self.revision_digest, route, |asset| self.asset_url(asset),
+            &self.manifest,
+            &self.revision_digest,
+            route,
+            |asset| self.asset_url(asset),
         )
     }
-
     pub fn asset_url_map(&self) -> BTreeMap<String, String> {
         self.manifest
             .assets
