@@ -1,6 +1,6 @@
 # Studio Builder editable components — feature verification
 
-Status: **Verified on the feature branch**; awaiting Owner merge approval. Live-main/demo was not deployed.
+Status: **Verified**; merged [PR #652](https://github.com/thientran2359/opendash-cms/pull/652) at `f21deb90f21d679c300a2ab914a53d0d3294ae4c` after Owner approval on 2026-12-01. The acceptance checks below used isolated sites; the subsequent authorized demo rollout is handled by the workspace manual-update procedure.
 
 Final source/test commit `f1384553f7439564eaca35a0cb0b5457f9a9ff5c`. Production lifecycle/rendering fixes `fb1c6ce7e6bcdef73cbe386978a7d2d6c5207e59`; narrow sidebar `7bad027bdfedcff90907c09574e71eaef9f1b54f`; locale render-frame/copy repairs `be4ac72147d045864a80c820cecc272eeda2f226`. Subsequent closure changes contain documentation only. [Machine-readable checks](2026-12-01-studio-builder-checks.json).
 

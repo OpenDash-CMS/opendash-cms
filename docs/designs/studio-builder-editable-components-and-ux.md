@@ -12,13 +12,13 @@
 - **Dependencies:** No new runtime dependency and no Plugin ABI change.
 - **Related Design:** [Full HTML templates and main regions](studio-editable-theme-parts-and-full-documents.md).
 - **Evidence:** [Browser audit, F01–F14](../research/2026-12-01-studio-builder-browser-audit.md).
-- **Implementation Verification:** [S01–S08 acceptance](../verification/2026-12-01-studio-builder-editable-components.md), source `f1384553f`; verified on the feature branch, pending Owner merge approval.
+- **Implementation Verification:** [S01–S08 acceptance](../verification/2026-12-01-studio-builder-editable-components.md), source `f1384553f`; merged [PR #652](https://github.com/thientran2359/opendash-cms/pull/652) at `f21deb90f` after Owner approval.
 
 ## Overview
 
 Studio must expose the layout that is actually rendered. A Header, Hero, article layout or repeated Post Card must not appear editable while its visible structure remains hidden in one HTML string. The theme continues to own each complete HTML document. Studio edits its main region or a named shared part and saves an override under that exact theme identity.
 
-This feature converts the shipped starters' visible compositions into authored block trees, adds explicit shared-part editing, and makes selection, validation, preview and Save agree about the current document. It also addresses every navigation, loading, field, accessibility and interaction issue in the audit. S01–S08 are implemented and verified within the scope and limits in the linked acceptance report. Merge and live-demo deployment remain separate Owner gates.
+This feature converts the shipped starters' visible compositions into authored block trees, adds explicit shared-part editing, and makes selection, validation, preview and Save agree about the current document. It also addresses every navigation, loading, field, accessibility and interaction issue in the audit. S01–S08 are implemented and verified within the scope and limits in the linked acceptance report. Owner approved PR #652 merge and the manual live-demo update on 2026-12-01.
 
 ## The Problem
 
