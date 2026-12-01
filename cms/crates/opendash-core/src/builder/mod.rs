@@ -1,7 +1,9 @@
+mod agent_ops;
 mod document;
 mod types;
 mod validation;
 
+pub use agent_ops::*;
 pub use document::*;
 pub use types::*;
 pub use validation::*;
