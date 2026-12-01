@@ -1,9 +1,13 @@
 //! Persistent Custom Options Pages and attached FieldGroup values (`owner_kind = 'options_page'`).
 
 mod public;
+pub(in crate::storage) mod public_media;
 mod values;
 pub use public::*;
 pub use values::*;
+
+#[cfg(test)]
+mod public_media_tests;
 
 use opendash_core::{
     content::{

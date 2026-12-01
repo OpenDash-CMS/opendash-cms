@@ -14,6 +14,7 @@ use serde_json::Value;
 use sqlx::{SqliteConnection, SqlitePool};
 
 use super::get_options_page_in_conn;
+use super::public_media::{OptionMediaOwners, load_option_media_in_conn};
 use super::values::load_attached_options_groups_in_conn;
 use crate::error::{ApiError, ApiResult};
 use crate::storage::content::table_exists_in_tx;
@@ -298,7 +299,14 @@ pub(in crate::storage) async fn load_public_options_page_values_with_override_in
             media_ids.insert(mid.clone());
         }
     }
-    let media = crate::storage::fields::load_media_hydration_map_in_conn(conn, &media_ids).await?;
+    let media = load_option_media_in_conn(
+        conn,
+        &media_ids,
+        &terms,
+        [(page_ref, specs.as_slice())],
+        (!is_preview).then_some(OptionMediaOwners::AttachedGroups),
+    )
+    .await?;
     let ctx = crate::field_hydrate::HydrationContext {
         media: &media,
         entries: &entries,
@@ -529,11 +537,18 @@ pub(in crate::storage) async fn load_active_custom_options_public_with_overrides
         }
         map
     };
-    let media = if media_ids.is_empty() {
-        BTreeMap::new()
-    } else {
-        crate::storage::fields::load_media_hydration_map_in_conn(conn, &media_ids).await?
-    };
+    let owners = all_page_refs
+        .iter()
+        .zip(&page_keys)
+        .map(|(owner, key)| (owner.as_str(), page_specs[key].as_slice()));
+    let media = load_option_media_in_conn(
+        conn,
+        &media_ids,
+        &terms,
+        owners,
+        (!is_preview).then_some(OptionMediaOwners::AttachedGroups),
+    )
+    .await?;
     let ctx = crate::field_hydrate::HydrationContext {
         media: &media,
         entries: &entries,

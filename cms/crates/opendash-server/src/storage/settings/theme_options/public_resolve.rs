@@ -18,6 +18,7 @@ use serde::{Deserialize, Serialize};
 use sqlx::{SqliteConnection, SqlitePool};
 
 use crate::error::{ApiError, ApiResult};
+use crate::storage::options_pages::public_media::{OptionMediaOwners, load_option_media_in_conn};
 
 use super::super::locales::{get_default_locale_code_in_conn, resolve_requested_locale_in_conn};
 use super::schema::*;
@@ -266,7 +267,16 @@ async fn resolve_merged_public_options_with_overrides_in_conn_with_options(
             media_ids.insert(mid.clone());
         }
     }
-    let media = crate::storage::fields::load_media_hydration_map_in_conn(conn, &media_ids).await?;
+    let media = load_option_media_in_conn(
+        conn,
+        &media_ids,
+        &terms,
+        active_theme.map(|(id, _)| (id, theme_specs.as_slice())),
+        (!is_preview).then_some(OptionMediaOwners::ThemeAndSite {
+            manifest: active_theme.map(|(_, manifest)| manifest),
+        }),
+    )
+    .await?;
 
     let ctx = crate::field_hydrate::HydrationContext {
         media: &media,
