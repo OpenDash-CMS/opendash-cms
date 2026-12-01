@@ -5,9 +5,11 @@ import {
   revokeApiToken,
   type AdminApiTokenSummary,
 } from '../../api/auth.ts';
-import { AdminAlert, AdminBadge, AdminButton } from '../../components/AdminPrimitives.tsx';
+import { AdminBadge, AdminButton } from '../../components/AdminPrimitives.tsx';
 import { ConfirmDialog } from '../../components/ConfirmDialog.tsx';
 import { useI18n } from '../../i18n/index.tsx';
+import { ApiAuditLogPanel } from './ApiAuditLogPanel.tsx';
+import { ApiTokenConnectBox } from './ApiTokenConnectBox.tsx';
 
 interface ApiTokensPanelProps {
   csrfToken: string | null;
@@ -24,9 +26,9 @@ export const ApiTokensPanel: React.FC<ApiTokensPanelProps> = ({ csrfToken, onApi
   const [loading, setLoading] = useState(false);
   const [busy, setBusy] = useState(false);
   const [name, setName] = useState('');
+  const [preset, setPreset] = useState('safe_draft_assistant');
   const [expiresDays, setExpiresDays] = useState('30');
   const [revealedToken, setRevealedToken] = useState<string | null>(null);
-  const [copied, setCopied] = useState(false);
   const [revoking, setRevoking] = useState<AdminApiTokenSummary | null>(null);
 
   const refresh = useCallback(async () => {
@@ -51,9 +53,8 @@ export const ApiTokensPanel: React.FC<ApiTokensPanelProps> = ({ csrfToken, onApi
     const daysNum = expiresDays.trim() ? Number(expiresDays) : null;
     setBusy(true);
     setRevealedToken(null);
-    setCopied(false);
     try {
-      const created = await createApiToken(name.trim(), daysNum, csrfToken);
+      const created = await createApiToken(name.trim(), daysNum, csrfToken, { preset });
       setRevealedToken(created.token);
       setName('');
       await refresh();
@@ -78,12 +79,6 @@ export const ApiTokensPanel: React.FC<ApiTokensPanelProps> = ({ csrfToken, onApi
     }
   };
 
-  const handleCopy = async () => {
-    if (!revealedToken || !navigator.clipboard) return;
-    await navigator.clipboard.writeText(revealedToken);
-    setCopied(true);
-  };
-
   return (
     <section className="space-y-4 border-t border-zinc-200 pt-5" aria-label={__('API Tokens')}>
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -98,21 +93,7 @@ export const ApiTokensPanel: React.FC<ApiTokensPanelProps> = ({ csrfToken, onApi
         </AdminButton>
       </div>
 
-      {revealedToken && (
-        <AdminAlert tone="success" className="space-y-2">
-          <p className="font-medium">
-            {__('Token created. Copy it now — it will not be shown again:')}
-          </p>
-          <div className="flex flex-wrap items-center gap-2">
-            <code className="break-all rounded bg-white/80 px-2 py-1 text-xs font-mono text-zinc-900 border border-emerald-300">
-              {revealedToken}
-            </code>
-            <AdminButton type="button" variant="secondary" size="sm" onClick={() => void handleCopy()}>
-              {copied ? __('Copied') : __('Copy')}
-            </AdminButton>
-          </div>
-        </AdminAlert>
-      )}
+      {revealedToken && <ApiTokenConnectBox token={revealedToken} />}
 
       <form className="flex flex-wrap items-end gap-3 rounded-xl border border-zinc-200 bg-white p-4" onSubmit={handleCreate}>
         <label className="flex min-w-[200px] flex-1 flex-col gap-1 text-xs font-medium text-zinc-700">
@@ -126,6 +107,19 @@ export const ApiTokensPanel: React.FC<ApiTokensPanelProps> = ({ csrfToken, onApi
             onChange={(e) => setName(e.target.value)}
             disabled={busy}
           />
+        </label>
+        <label className="flex min-w-[180px] flex-col gap-1 text-xs font-medium text-zinc-700">
+          <span>{__('Permission preset')}</span>
+          <select
+            className={fieldClass}
+            value={preset}
+            onChange={(e) => setPreset(e.target.value)}
+            disabled={busy}
+          >
+            <option value="safe_draft_assistant">{__('Safe Draft Assistant (Recommended)')}</option>
+            <option value="full_site_builder">{__('Full Site Builder')}</option>
+            <option value="read_only">{__('Read-only (Headless)')}</option>
+          </select>
         </label>
         <label className="flex w-36 flex-col gap-1 text-xs font-medium text-zinc-700">
           <span>{__('Expires (days)')}</span>
@@ -192,6 +186,8 @@ export const ApiTokensPanel: React.FC<ApiTokensPanelProps> = ({ csrfToken, onApi
           </tbody>
         </table>
       </div>
+
+      <ApiAuditLogPanel onApiError={onApiError} />
 
       <ConfirmDialog
         open={revoking !== null}

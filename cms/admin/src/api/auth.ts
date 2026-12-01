@@ -112,16 +112,38 @@ export function listApiTokens(): Promise<{ items: AdminApiTokenSummary[] }> {
   });
 }
 
+export interface ApiAuditEntry {
+  timestamp: string;
+  token_id: string;
+  token_prefix: string;
+  method: string;
+  target: string;
+  status: number;
+  outcome: string;
+}
+
+export function listApiAuditLogs(limit = 50): Promise<{ items: ApiAuditEntry[] }> {
+  return requestJson<{ items: ApiAuditEntry[] }>(`/api/admin/tokens/audit-logs?limit=${limit}`, {
+    defaultErrorMessage: __('Could not load API audit logs.'),
+  });
+}
+
 export function createApiToken(
   name: string,
   expiresDays: number | null,
   csrfToken: string,
+  options?: { preset?: string; scopes?: string[] },
 ): Promise<CreatedApiTokenResponse> {
   return requestJson<CreatedApiTokenResponse>('/api/admin/tokens', {
     method: 'POST',
     contentType: 'application/json',
     csrfToken,
-    body: JSON.stringify({ name, expires_days: expiresDays }),
+    body: JSON.stringify({
+      name,
+      expires_days: expiresDays,
+      ...(options?.preset ? { preset: options.preset } : {}),
+      ...(options?.scopes ? { scopes: options.scopes } : {}),
+    }),
     defaultErrorMessage: __('Could not create API token.'),
   });
 }

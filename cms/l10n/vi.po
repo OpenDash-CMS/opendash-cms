@@ -23455,3 +23455,45 @@ msgstr "Thay phần HTML này bằng bố cục Builder mới? Khi lưu, bố c�
 
 msgid "Entry templates require exactly one Entry Content block."
 msgstr "Mẫu nội dung phải có đúng một khối Nội dung bài viết (Entry Content)."
+
+msgid "Could not load API audit logs."
+msgstr "Không tải được nhật ký hoạt động API."
+
+msgid "MCP HTTP (Recommended)"
+msgstr "MCP HTTP (Khuyên dùng)"
+
+msgid "Claude Desktop (stdio)"
+msgstr "Claude Desktop (stdio)"
+
+msgid "REST API (curl)"
+msgstr "REST API (curl)"
+
+msgid "Copy config"
+msgstr "Sao chép cấu hình"
+
+msgid "Recent AI & API Activity"
+msgstr "Hoạt động AI & API gần đây"
+
+msgid "Token"
+msgstr "Khóa"
+
+msgid "Method"
+msgstr "Phương thức"
+
+msgid "Target"
+msgstr "Đích"
+
+msgid "No AI or API write activity recorded yet."
+msgstr "Chưa có hoạt động ghi AI hoặc API nào."
+
+msgid "Permission preset"
+msgstr "Gói quyền"
+
+msgid "Safe Draft Assistant (Recommended)"
+msgstr "Trợ lý Nháp An toàn (Khuyên dùng)"
+
+msgid "Full Site Builder"
+msgstr "Trợ lý Dựng Website Toàn diện"
+
+msgid "Read-only (Headless)"
+msgstr "Chỉ đọc (Headless)"

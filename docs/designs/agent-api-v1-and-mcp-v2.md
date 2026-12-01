@@ -1,6 +1,6 @@
 # Agent REST API v1, Scoped Tokens, Recursive AST Ops & Built-in MCP Server v2
 
-- **Status:** Approved
+- **Status:** Implemented
 - **Approved By:** Owner
 - **Approval Evidence:** Owner chat approval ("duyệt", 2026-12-01) after Goldfish Round 1 resolution
 - **Author:** Orion / Elephant

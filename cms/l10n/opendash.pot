@@ -23439,3 +23439,45 @@ msgstr ""
 
 msgid "Entry templates require exactly one Entry Content block."
 msgstr ""
+
+msgid "Could not load API audit logs."
+msgstr ""
+
+msgid "MCP HTTP (Recommended)"
+msgstr ""
+
+msgid "Claude Desktop (stdio)"
+msgstr ""
+
+msgid "REST API (curl)"
+msgstr ""
+
+msgid "Copy config"
+msgstr ""
+
+msgid "Recent AI & API Activity"
+msgstr ""
+
+msgid "Token"
+msgstr ""
+
+msgid "Method"
+msgstr ""
+
+msgid "Target"
+msgstr ""
+
+msgid "No AI or API write activity recorded yet."
+msgstr ""
+
+msgid "Permission preset"
+msgstr ""
+
+msgid "Safe Draft Assistant (Recommended)"
+msgstr ""
+
+msgid "Full Site Builder"
+msgstr ""
+
+msgid "Read-only (Headless)"
+msgstr ""
