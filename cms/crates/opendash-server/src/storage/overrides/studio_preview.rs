@@ -33,6 +33,8 @@ pub struct TemplateOverrideRecord {
     pub updated_at: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub source_token: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub own_source_token: Option<String>,
 }
 
 #[derive(Debug, Clone)]
@@ -129,6 +131,7 @@ pub(in crate::storage) fn row_to_record(row: OverrideRow) -> ApiResult<TemplateO
         base_revision_id: row.7,
         updated_at: row.8,
         source_token: None,
+        own_source_token: None,
     })
 }
 

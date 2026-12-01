@@ -352,6 +352,13 @@ pub async fn preview_studio_with_cache_and_locale(
         PreviewMainPlan::Resolved(resolved)
     };
 
+    let contextual_resolution = contextual_preview_resolution_in_tx(
+        &mut tx,
+        contextual_parent.as_ref(),
+        active.as_ref(),
+        &effective_locale,
+    )
+    .await?;
     let mut shell_part_docs = Vec::new();
     if target.kind != K::Part && !canvas_layout {
         for slot_key in ["header", "footer"] {
@@ -367,6 +374,9 @@ pub async fn preview_studio_with_cache_and_locale(
     }
     {
         let mut hydrate_roots: Vec<&BuilderDocument> = shell_part_docs.iter().collect();
+        if let Some(TemplateResolution::DbOverride(parent)) = &contextual_resolution {
+            hydrate_roots.push(&parent.document);
+        }
         match &main_plan {
             PreviewMainPlan::DraftDoc(doc) => hydrate_roots.push(doc),
             PreviewMainPlan::Resolved(TemplateResolution::DbOverride(record)) => {
@@ -394,10 +404,18 @@ pub async fn preview_studio_with_cache_and_locale(
         canvas_layout,
     )
     .await?;
-    if contextual_parent.is_some() {
-        if let Some(doc) = document {
-            inspect_document_template_requirements(doc, &mut surface);
-        }
+    if let (Some(parent), Some(resolution)) = (&contextual_parent, &contextual_resolution) {
+        let parent_surface = inspect_preview_surfaces_in_tx(
+            &mut tx,
+            parent,
+            None,
+            Some(resolution),
+            active.as_ref(),
+            &url_policy,
+            is_canvas_target(active.as_ref(), parent),
+        )
+        .await?;
+        surface.merge_preview_surface(parent_surface);
     }
     let real_entry_ref = entry
         .as_ref()
@@ -509,35 +527,28 @@ pub async fn preview_studio_with_cache_and_locale(
         "term_id": resolved_term.as_ref().map(|(t, _)| t.id),
         "locale": effective_locale,
     });
-    let mut public_target = data_target.clone();
-    if matches!(data_target.kind, K::Single | K::SingleCustom | K::Singular) {
-        if let Some((entry, _)) = &entry {
-            public_target = candidate(K::Single);
-            public_target.content_type = Some(entry.content_type_key.clone());
-            public_target.entry_id = Some(entry.id);
-        }
-    }
-    let public_chain = build_reset_candidate_chain_for_locale_in_conn(
+    let resolution_details = public_preview_resolution_in_tx(
         &mut tx,
-        &public_target,
-        Some(&effective_locale),
+        &data_target,
+        &key,
+        active.as_ref(),
+        entry.as_ref().map(|(entry, _)| entry),
+        resolved_term.as_ref().map(|(term, _)| term),
+        &td,
+        &effective_locale,
     )
     .await?;
-    let public_source = resolve_template_2axis_on_connection(
-        &mut tx,
-        &public_chain,
-        active.as_ref().map(|a| &a.templates),
-        active.as_ref().map(|a| &a.parts),
-        active.as_ref().map(|a| &a.page_layouts),
-    )
-    .await?
-    .effective_source();
-    let resolution_details =
-        serde_json::json!({"editing_target_key":key,"public_sample_source":public_source});
+    let candidate_token = if let Some(document) = document {
+        let snapshot = template_document_in_tx(&mut tx, themes_root, target).await?;
+        Some(candidate_fence_in_tx(&mut tx, active.as_ref(), target, document, &snapshot).await?)
+    } else {
+        None
+    };
     tx.rollback().await?;
     Ok(StudioPreviewResult {
         resolved_sample,
         resolution_details,
+        candidate_token,
         layout: RenderedLayout {
             has_active_contact_form,
             needs_blocks_js: preview_budget.needs_blocks_js,

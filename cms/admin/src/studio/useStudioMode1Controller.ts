@@ -84,6 +84,8 @@ export interface StudioMode1ControllerParams {
   setGlobalOptionsDraft: (v: Record<string, unknown>) => void;
   optionsState: StudioOptionsState;
   templateDirty: boolean;
+  templateCanSave: boolean;
+  conflict: boolean;
   templateDoc: BuilderDocument;
   templateSavedVersion: number | null;
   saveTemplateDocument: (csrf: string) => Promise<unknown>;
@@ -213,6 +215,7 @@ export function useStudioMode1Controller(p: StudioMode1ControllerParams) {
   const handleSaveMode1 = async () => {
     if (
       !p.active || !p.user || !p.csrfToken || p.loading || p.savingRef.current || !p.mode1Dirty
+      || p.conflict || (p.templateDirty && !p.templateCanSave)
       || p.localeDraftBlocked || !p.hydratedPreviewLocale || p.hydratedPreviewLocale !== p.effectivePreviewLocale
     ) return;
 

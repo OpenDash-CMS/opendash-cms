@@ -14,6 +14,37 @@
       "key": "show_labels",
       "label": "Show labels",
       "default": true
+    },
+    {
+      "type": "select",
+      "key": "columns",
+      "label": "Field columns",
+      "default": "one",
+      "options": [
+        {
+          "value": "one",
+          "label": "One"
+        },
+        {
+          "value": "two",
+          "label": "Two"
+        },
+        {
+          "value": "three",
+          "label": "Three"
+        }
+      ]
+    },
+    {
+      "type": "range",
+      "key": "gap",
+      "label": "Field gap",
+      "min": 0,
+      "max": 64,
+      "default": 32,
+      "unit": "px",
+      "responsive": true,
+      "css_var": "--od-field-gap"
     }
   ]
 }

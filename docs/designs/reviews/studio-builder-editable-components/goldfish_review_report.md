@@ -33,7 +33,7 @@ Reviewed revision: 603 lines before the final inventory wording correction. Two 
 - CB-05 — Nit: inventory still grouped home-featured with featured-post despite their different data binding. PROPOSE FIX → applied after review: split the inventory into role-bound FeaturedStoryView and native active-entry rows. This is wording alignment with the already-reviewed contract, not a new architecture change.
 - Both reviewers confirmed required reads and made no edits/builds/tests. No failed/missing reviewer is treated as clean.
 
-No outstanding Blocker/Major was reported within the focused repair scope. This is one full review round followed by one focused confirmation, within the repository's two-round cap; it is not a claim of two consecutive clean full rounds or formal EGM convergence. Owner design approval is still pending.
+No outstanding Blocker/Major was reported within the focused repair scope. This is one full review round followed by one focused confirmation, within the repository's two-round cap; it is not a claim of two consecutive clean full rounds or formal EGM convergence. Owner approved the complete S01–S08 implementation in chat on 2026-12-01; provenance is recorded in the design header.
 
 ## Documentation validation
 

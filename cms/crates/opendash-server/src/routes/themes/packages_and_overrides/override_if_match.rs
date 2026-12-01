@@ -68,12 +68,15 @@ pub async fn template_overrides_put(
         expected,
         source_token,
         input.region_key.as_deref(),
+        Some(input.candidate_token.as_deref().unwrap_or("")),
     )
     .await?;
     let saved = match saved {
         overrides::TemplateOverrideWriteOutcome::Saved(record) => record,
-        overrides::TemplateOverrideWriteOutcome::Invalid(issues) => return Ok((StatusCode::BAD_REQUEST,
-            Json(serde_json::json!({"code":"template_layout_invalid","error":"Template layout is invalid.","validation_issues":issues}))).into_response()),
+        overrides::TemplateOverrideWriteOutcome::Invalid(issues) => {
+            let (issues, truncated) = super::validation_issues::bounded_issues(issues);
+            return Ok((StatusCode::BAD_REQUEST, Json(serde_json::json!({"code":"template_layout_invalid","error":"Template layout is invalid.","validation_issues":issues,"truncated":truncated}))).into_response());
+        }
     };
     let status = if saved.version == 1 {
         StatusCode::CREATED

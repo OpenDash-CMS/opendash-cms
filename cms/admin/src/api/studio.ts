@@ -64,6 +64,8 @@ export interface StudioTargetsResponse {
 }
 
 export interface StudioTemplateDocument {
+  resolution?: { requested_key: string; resolved_root_key: string | null; source_kind: string; read_only_reason: string | null; candidates: { target_key: string; reason: string }[] } | null;
+  parent_usage?: { items: string[]; total: number } | null;
   target: TemplateTargetInput;
   canonical_target_key: string;
   resolved_root_key: string | null;
@@ -76,6 +78,7 @@ export interface StudioTemplateDocument {
   active_theme_id: string | null;
   revision_digest: string | null;
   source_token: string;
+  own_source_token: string;
   diagnostics: string[];
   references: PartReference[];
   edit_policy: TemplateEditPolicy;

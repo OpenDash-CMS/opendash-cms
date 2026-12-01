@@ -301,6 +301,30 @@ pub async fn template_save_input(
     let snapshot = template_document(http, base, cookie, &target.canonical_key().unwrap()).await;
     input["source_token"] = snapshot["source_token"].clone();
     input["region_key"] = snapshot["region_key"].clone();
+    let me: Value = http
+        .get(format!("{base}/auth/me"))
+        .header("Cookie", cookie)
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    let preview: Value = http
+        .post(format!("{base}/api/admin/studio/preview"))
+        .header("Cookie", cookie)
+        .header("Origin", base)
+        .header("X-CSRF-Token", me["csrf_token"].as_str().unwrap())
+        .json(&json!({"target": input["target"], "document": input["document"]}))
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    if !preview["candidate_token"].is_null() {
+        input["candidate_token"] = preview["candidate_token"].clone();
+    }
     input
 }
 

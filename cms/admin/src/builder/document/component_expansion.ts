@@ -37,3 +37,12 @@ export function expandCardLayout(
   }
   return { document: next, selectedId: id };
 }
+
+/** Explicit local normalization preserves the label a retained Footer renders. */
+export function normalizeFooterContactProps(blockId: string, props: Record<string, unknown>): Record<string, unknown> | null {
+  if (blockId !== 'opendash-starter-theme/footer-brand' || props.contact_cta_source !== 'custom'
+    || props.contact_cta_label_source !== 'custom' || typeof props.contact_cta_label !== 'string') return null;
+  const link = props.contact_cta;
+  if (!link || typeof link !== 'object' || Array.isArray(link)) return null;
+  return { ...props, contact_cta: { ...link, label: props.contact_cta_label }, contact_cta_label_source: 'theme', contact_cta_label: '' };
+}

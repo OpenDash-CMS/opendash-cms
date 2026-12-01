@@ -31,6 +31,18 @@ pub(in crate::storage) struct SurfaceScanAcc {
 }
 
 impl SurfaceScanAcc {
+    pub(in crate::storage) fn merge_preview_surface(&mut self, other: Self) {
+        self.uses_related_entries |= other.uses_related_entries;
+        self.uses_recent_posts |= other.uses_recent_posts;
+        self.uses_taxonomies |= other.uses_taxonomies;
+        self.uses_adjacent_global |= other.uses_adjacent_global;
+        self.uses_adjacent_same_taxonomy |= other.uses_adjacent_same_taxonomy;
+        self.related_limit = self.related_limit.max(other.related_limit);
+        self.requested_menu_slots.extend(other.requested_menu_slots);
+        self.requested_menu_keys.extend(other.requested_menu_keys);
+        self.merge_loop_projection(&other.loop_projection);
+    }
+
     pub(in crate::storage) fn merge_theme_source_requirements(&mut self, source: &str) {
         let related = source.contains("related_entries");
         self.uses_related_entries |= related;

@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import { sameSitePreviewHref } from '../builder/previewFrameHelpers.ts';
+import React, { useEffect, useState } from 'react';
 import { locate, nodeTitle } from '../builder/document.ts';
 import type { TemplatePreviewEntry, TemplatePreviewTerm } from '../api/builder.ts';
 import type { StudioTargetItem } from '../api/studio.ts';
@@ -48,6 +49,8 @@ export interface StudioPreviewPaneProps {
   previewHtml: string;
   sampleMode?: string | null;
   publicSource?: string | null;
+  publicSampleUrl?: string | null;
+  previewScope: string;
   onOpenSource?: (target: string) => void;
   isMode2: boolean;
   panel: StudioPanelId;
@@ -77,6 +80,8 @@ export const StudioPreviewPane: React.FC<StudioPreviewPaneProps> = ({
   previewHtml,
   sampleMode,
   publicSource,
+  publicSampleUrl,
+  previewScope,
   onOpenSource,
   isMode2,
   panel,
@@ -96,6 +101,8 @@ export const StudioPreviewPane: React.FC<StudioPreviewPaneProps> = ({
   onApiError,
 }) => {
   const [browseLinks, setBrowseLinks] = useState(false);
+  useEffect(() => { setBrowseLinks(false); }, [previewScope]);
+  const publicUrl = publicSampleUrl ? sameSitePreviewHref(publicSampleUrl, window.location.origin) : null;
   const [hoverId, setHoverId] = useState<string | null>(null);
   const hovered = hoverId ? locate(activeDoc, hoverId) : null;
   const PreviewTag: 'main' | 'div' = active ? 'main' : 'div';
@@ -105,9 +112,14 @@ export const StudioPreviewPane: React.FC<StudioPreviewPaneProps> = ({
     >
       <div className="flex items-center justify-between gap-2 border-b bg-white px-3 py-1 text-xs" data-testid="studio-preview-toolbar">
         <span>{hovered ? nodeTitle(hovered, []) : __('Preview')}{sampleMode ? ` · ${sampleMode === 'real' ? __('Real content') : __('Sample content')}` : ''}{viewport !== 'desktop' ? ` · ${__('Fit to width')}` : ''}</span>
-        <label className="flex items-center gap-2"><input type="checkbox" checked={browseLinks} onChange={event => setBrowseLinks(event.target.checked)} />{__('Interaction mode')}</label>
+        {!publicUrl && selectedTarget && <button type="button" disabled title={__('A public page is unavailable for this sample.')}>{__('Open public page')}</button>}
+        {publicUrl && <a href={publicUrl.href} target="_blank" rel="noopener noreferrer" className="text-blue-700 underline">{__('Open public page')}</a>}
+        <div role="group" aria-label={__('Preview mode')} className="flex rounded border p-0.5">
+          <button type="button" aria-pressed={!browseLinks} className={!browseLinks ? 'rounded bg-blue-100 px-2 py-1' : 'px-2 py-1'} onClick={() => setBrowseLinks(false)}>{__('Edit')}</button>
+          <button type="button" aria-pressed={browseLinks} className={browseLinks ? 'rounded bg-blue-100 px-2 py-1' : 'px-2 py-1'} onClick={() => setBrowseLinks(true)}>{__('Interaction')}</button>
+        </div>
       </div>
-      {!isMode2 && selectedTarget?.target.kind !== 'part' && publicSource && publicSource !== selectedTarget?.canonical_target_key && <button type="button" className="border-b bg-amber-50 px-3 py-2 text-left text-xs" onClick={() => onOpenSource?.(publicSource)}>{__('The public sample uses another layout')}: {publicSource} · {__('Open layout')}</button>}
+      {!isMode2 && selectedTarget && selectedTarget.target.kind !== 'part' && publicSource && publicSource !== selectedTarget?.canonical_target_key && <button type="button" className="border-b bg-amber-50 px-3 py-2 text-left text-xs" onClick={() => onOpenSource?.(publicSource)}>{__('The public sample uses another layout')}: {publicSource} · {__('Open layout')}</button>}
       {browseLinks && <p className="border-b bg-sky-50 px-3 py-2 text-xs text-sky-900">{__('Test native menus and block interactions. Theme scripts run on the public page; form submission is disabled here.')}</p>}
       {!isMode2 && panel === 'templates' && selectedTarget && (
         <StudioSamplePickerBar

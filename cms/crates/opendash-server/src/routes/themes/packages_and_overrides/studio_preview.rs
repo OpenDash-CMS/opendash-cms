@@ -28,10 +28,11 @@ pub async fn studio_preview(
         let issues =
             overrides::studio_document_issues(&db, &themes_root.0, &input.target, document).await?;
         if !issues.is_empty() {
+            let (issues, truncated) = super::validation_issues::bounded_issues(issues);
             return Ok((
                 headers(None),
                 Json(serde_json::json!({
-                    "html":"", "diagnostics":[], "validation_issues":issues,
+                    "html":"", "diagnostics":[], "validation_issues":issues, "truncated":truncated,
                     "validation_generation":input.validation_generation, "valid":false,
                 })),
             )

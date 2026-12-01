@@ -234,6 +234,7 @@ pub struct StudioPreviewResult {
     pub layout: RenderedLayout,
     pub resolved_sample: serde_json::Value,
     pub resolution_details: serde_json::Value,
+    pub candidate_token: Option<String>,
 }
 impl std::ops::Deref for StudioPreviewResult {
     type Target = RenderedLayout;

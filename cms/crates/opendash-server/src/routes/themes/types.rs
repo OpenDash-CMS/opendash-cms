@@ -47,6 +47,8 @@ pub(super) use crate::{
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct TemplateOverrideSaveInput {
+    #[serde(default)]
+    pub(super) candidate_token: Option<String>,
     pub(super) target: TemplateCandidate,
     pub(super) document: opendash_core::builder::BuilderDocument,
     #[serde(default)]

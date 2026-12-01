@@ -8,7 +8,7 @@ const { outputFiles: [{ text }] } = await build({
   entryPoints: [fileURLToPath(new URL('../src/builder/document/component_expansion.ts', import.meta.url))],
   bundle: true, write: false, platform: 'node', format: 'esm', target: 'es2022',
 });
-const { expandCardLayout } = await import('data:text/javascript;base64,' + Buffer.from(text).toString('base64'));
+const { expandCardLayout, normalizeFooterContactProps } = await import('data:text/javascript;base64,' + Buffer.from(text).toString('base64'));
 const catalog = [];
 for (const base of ['crates/opendash-server/src/builtin_blocks/', 'examples/themes/opendash-starter-theme/blocks/']) {
   for (const slug of await readdir(new URL(base, root))) {
@@ -70,4 +70,15 @@ test('visual insertion creates one Section/Row/Column and leaves existing recurs
   assert.equal(row.children[0].block_id, 'core/column');
   assert.equal(row.children[0].children[0].id, result.id);
   assert.equal(empty.blocks.length, 0);
+});
+
+test('explicit Footer normalization keeps the rendered legacy label and typed URL without mutating the stored props', () => {
+  const props = { contact_cta_source: 'custom', contact_cta: {url:'/contact',label:'Unused typed label',target:'_self'}, contact_cta_label_source:'custom', contact_cta_label:'Currently visible label' };
+  const normalized = normalizeFooterContactProps('opendash-starter-theme/footer-brand', props);
+  assert.equal(normalized.contact_cta.label, 'Currently visible label');
+  assert.equal(normalized.contact_cta.url, '/contact');
+  assert.equal(normalized.contact_cta.target, '_self');
+  assert.equal(normalized.contact_cta_label_source, 'theme');
+  assert.equal(props.contact_cta.label, 'Unused typed label');
+  assert.equal(normalizeFooterContactProps('opendash-starter-theme/footer-brand', normalized), null);
 });

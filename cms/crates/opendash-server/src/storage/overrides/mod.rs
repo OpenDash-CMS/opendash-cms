@@ -46,3 +46,15 @@ pub(in crate::storage) use fixture_writes::*;
 
 mod featured_story;
 pub(crate) use featured_story::*;
+
+mod candidate_fence;
+use candidate_fence::*;
+
+mod preview_resolution;
+use preview_resolution::*;
+
+mod part_usage;
+use part_usage::*;
+
+mod resolution_details;
+use resolution_details::*;

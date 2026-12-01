@@ -1,3 +1,4 @@
+import { normalizeFooterContactProps } from './document/component_expansion.ts';
 import type { TemplateEditPolicy } from '../api/studio.ts';
 import { useAdminConfirm } from '../components/AdminConfirmProvider.tsx';
 import React, { useEffect, useState } from 'react';
@@ -83,6 +84,7 @@ export const BuilderInspector: React.FC<BuilderInspectorProps> = ({
     );
   }
 
+  const normalizedContact = normalizeFooterContactProps(node.block_id, node.props ?? {});
   const locked = isLockedNode(node, blockSchemas) || hasLockedAncestor(document, node.id, blockSchemas);
   const schema = findActiveCatalogItem(blockSchemas, node.block_id)?.schema;
   const deletable = canDeleteNode(document, node.id, { requiresContentSlot, blockCatalog: blockSchemas });
@@ -173,6 +175,10 @@ export const BuilderInspector: React.FC<BuilderInspectorProps> = ({
             </div>
           )}
 
+          {normalizedContact && <div role="status" className="rounded border border-amber-200 bg-amber-50 p-2 text-xs">
+            <p>{__('This retained Footer uses a separate contact label. Move its current label into the link to edit it in one place.')}</p>
+            <button type="button" className="mt-2 rounded border px-2 py-1" onClick={() => onChangeProps(node.id, normalizedContact)}>{__('Use the link label and keep appearance')}</button>
+          </div>}
           {visibleFields.length > 0 ? (
             <>{schema?.fields.filter(field => field.key === 'source' || field.key.endsWith('_source')).map(field => {
         if ((node.props?.[field.key] ?? field.default) !== 'theme') return null;

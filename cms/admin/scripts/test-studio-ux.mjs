@@ -722,3 +722,34 @@ test('menu drag moves the whole subtree and rejects dropping into its own child'
   assert.deepEqual(dropMenuSubtree(menu, 'parent', 'child'), menu);
   assert.deepEqual(menu.map(item => item.localKey), ['parent', 'child', 'grandchild', 'sibling']);
 });
+
+test('canvas pick and re-highlight retain the third rendered occurrence of one authored node', async () => {
+  const source = await readFile(new URL('../src/builder/previewFrameBridge.ts', import.meta.url), 'utf8');
+  const { code } = await transform(source, { loader: 'ts', format: 'cjs' });
+  const module = { exports: {} }; runInNewContext(code, { exports: module.exports, module });
+  const callbacks = {}, messages = [];
+  const clones = [0, 1, 2].map(index => ({
+    tagName: 'IMG', parentElement: null, attributes: { 'data-node-id': 'title', 'data-od-occurrence': 'card-' + index, 'data-od-kind': 'block' },
+    getAttribute(name) { return this.attributes[name] ?? null; },
+    setAttribute(name, value) { this.attributes[name] = value; }, removeAttribute(name) { delete this.attributes[name]; },
+    hasAttribute(name) { return name in this.attributes; },
+    closest(selector) { return selector.includes('data-od-editable') ? this : null; },
+  }));
+  const parent = { postMessage(message) { messages.push(message); } };
+  const document = {
+    querySelector(selector) { return selector.includes('od-studio-nonce') ? { getAttribute: () => 'nonce' } : null; },
+    querySelectorAll(selector) {
+      if (selector.includes('data-od-popup-host') || selector === '.od-canvas-gear') return [];
+      if (selector.includes('data-node-id')) return clones;
+      const attr = selector.includes('data-od-selected') ? 'data-od-selected' : 'data-od-hover';
+      return clones.filter(node => node.hasAttribute(attr));
+    },
+    addEventListener(name, callback) { callbacks['document-' + name] = callback; },
+  };
+  const window = { parent, addEventListener(name, callback) { callbacks['window-' + name] = callback; } };
+  runInNewContext(module.exports.BRIDGE_SCRIPT, { document, window });
+  callbacks['document-click']({ target: clones[2], preventDefault() {}, stopPropagation() {} });
+  assert.equal(messages.at(-1).occurrence, 'card-2');
+  callbacks['window-message']({ source: parent, data: { type: 'od-highlight', nonce: 'nonce', selectedId: 'title', occurrence: messages.at(-1).occurrence } });
+  assert.deepEqual(clones.map(node => node.hasAttribute('data-od-selected')), [false, false, true]);
+});

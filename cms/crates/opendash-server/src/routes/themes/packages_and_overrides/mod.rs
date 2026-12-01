@@ -7,3 +7,5 @@ pub use theme_functions_get_settings::*;
 
 mod studio_preview;
 pub use studio_preview::*;
+
+mod validation_issues;

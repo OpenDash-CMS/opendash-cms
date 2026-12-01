@@ -211,13 +211,39 @@
       "css_var": "--od-component-color"
     },
     {
+      "type": "select",
+      "key": "size_source",
+      "label": "Font size source",
+      "default": "theme",
+      "options": [
+        {
+          "value": "theme",
+          "label": "Theme"
+        },
+        {
+          "value": "custom",
+          "label": "Custom"
+        }
+      ]
+    },
+    {
       "type": "range",
       "key": "font_size",
       "label": "Font size",
       "min": 10,
       "max": 96,
       "unit": "px",
-      "css_var": "--od-component-size"
+      "css_var": "--od-component-size",
+      "default": 48,
+      "conditions": [
+        [
+          {
+            "field": "size_source",
+            "op": "eq",
+            "value": "custom"
+          }
+        ]
+      ]
     }
   ]
 }

@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { getStudioTemplateDocument, type PartReference, type StudioTemplateDocument, type TemplatePreviewContext } from '../api/studio.ts';
 import { __ } from '../i18n/index.tsx';
 
@@ -12,12 +12,16 @@ interface Params {
 interface Scope { target: string; context: TemplatePreviewContext | null }
 /** Server-issued references identify saved/default composition, never a browser-authored path. */
 export function useStudioTemplateScope(p: Params) {
+  const generation = useRef(0);
+  const owner = useRef({ identity: p.identity, target: p.target });
+  owner.current = { identity: p.identity, target: p.target };
   const [stack, setStack] = useState<Scope[]>([]);
   const [context, setContext] = useState<TemplatePreviewContext | null>(null);
   const [pending, setPending] = useState<(() => Promise<void> | void) | null>(null);
   const [busy, setBusy] = useState(false);
   useEffect(() => { setStack([]); setContext(null); setPending(null); }, [p.identity]);
   const guard = (action: () => Promise<void> | void) => {
+    generation.current++;
     if (p.dirty) setPending(() => action);
     else void Promise.resolve(action()).catch(error => p.onError(error, __('Could not open this layout.')));
   };
@@ -27,7 +31,9 @@ export function useStudioTemplateScope(p: Params) {
   const open = (reference: PartReference) => guard(async () => {
     if (!p.target || stack.length >= 3) return;
     // Save changes the source fingerprint. Re-read the reference rather than reuse its old ID.
+    const request = generation.current;
     const fresh = await getStudioTemplateDocument(p.target, p.locale);
+    if (request !== generation.current || owner.current.identity !== p.identity || owner.current.target !== p.target) return;
     const actual = fresh.references.find(ref => ref.kind === reference.kind
       && ref.target_key === reference.target_key && ref.node_id === reference.node_id);
     if (!actual) throw new Error(__('This component reference changed. Reload the template.'));

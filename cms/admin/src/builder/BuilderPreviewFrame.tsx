@@ -239,6 +239,8 @@ export function BuilderPreviewFrame({
   const nonceRef = useRef<string>(generateStudioNonce());
   const scrollRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
   const selectedIdRef = useRef<string | null>(selectedId);
+  const occurrenceRef = useRef<{ nodeId: string; occurrence: string } | null>(null);
+  if (occurrenceRef.current?.nodeId !== selectedId) occurrenceRef.current = null;
   selectedIdRef.current = selectedId;
   const documentRef = useRef<BuilderDocument | undefined>(builderDocument);
   documentRef.current = builderDocument;
@@ -285,7 +287,7 @@ export function BuilderPreviewFrame({
         } else {
           pendingSwapRef.current = result.html;
           if (readyRef.current) {
-            iframeRef.current.contentWindow?.postMessage({ type: 'od-studio-swap', nonce: nextNonce, html: result.html, selectedId: selectedIdRef.current }, '*');
+            iframeRef.current.contentWindow?.postMessage({ type: 'od-studio-swap', nonce: nextNonce, html: result.html, selectedId: selectedIdRef.current, occurrence: occurrenceRef.current?.occurrence }, '*');
             pendingSwapRef.current = null;
           }
         }
@@ -332,6 +334,7 @@ export function BuilderPreviewFrame({
         if (!nodeId) return;
         const doc = documentRef.current;
         if (doc && !locate(doc, nodeId)) return;
+        occurrenceRef.current = typeof data.occurrence === 'string' && data.occurrence.length <= 512 ? { nodeId, occurrence: data.occurrence } : null;
         lastPickedFromIframeRef.current = nodeId;
         onSelectNodeRef.current?.(nodeId);
         return;
@@ -341,6 +344,7 @@ export function BuilderPreviewFrame({
         const nodeId = typeof data.nodeId === 'string' ? data.nodeId : null;
         const doc = documentRef.current;
         if (!nodeId || !doc || !locate(doc, nodeId)) return;
+        occurrenceRef.current = typeof data.occurrence === 'string' && data.occurrence.length <= 512 ? { nodeId, occurrence: data.occurrence } : null;
         lastPickedFromIframeRef.current = nodeId;
         onEditNodeRef.current?.(nodeId);
         return;
@@ -351,6 +355,7 @@ export function BuilderPreviewFrame({
         const mode = data.mode === 'open' || data.mode === 'toggle' ? data.mode : null;
         const doc = documentRef.current;
         if (!nodeId || !mode || !doc || !locate(doc, nodeId)) return;
+        occurrenceRef.current = typeof data.occurrence === 'string' && data.occurrence.length <= 512 ? { nodeId, occurrence: data.occurrence } : null;
         lastPickedFromIframeRef.current = nodeId;
         let anchor: { x: number; y: number } | null = null;
         const frameRect = iframeRef.current?.getBoundingClientRect();
@@ -397,6 +402,7 @@ export function BuilderPreviewFrame({
         nonce: nonceRef.current,
         selectedId: selectedIdRef.current ?? null,
         scroll: shouldScroll,
+        occurrence: occurrenceRef.current?.occurrence,
       },
       '*',
     );
@@ -431,7 +437,7 @@ export function BuilderPreviewFrame({
             readyRef.current = true;
             const pending = pendingSwapRef.current;
             if (interactive && pending) {
-              iframeRef.current?.contentWindow?.postMessage({ type: 'od-studio-swap', nonce: nonceRef.current, html: pending, selectedId: selectedIdRef.current }, '*');
+              iframeRef.current?.contentWindow?.postMessage({ type: 'od-studio-swap', nonce: nonceRef.current, html: pending, selectedId: selectedIdRef.current, occurrence: occurrenceRef.current?.occurrence }, '*');
               pendingSwapRef.current = null;
             }
             sendHighlight(); sendBrowse();
