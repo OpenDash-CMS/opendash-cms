@@ -91,6 +91,19 @@ impl BuilderTemplateContext<'_> {
                 "home_url": data.locale.home_url, "search_url": data.locale.search_url,
                 "links": links, "multilingual": data.locale.alternates.len() > 1,
             }),
+            entry: data
+                .entry
+                .map(super::super::theme_block_context::loop_entry_value)
+                .unwrap_or_default(),
+            route: serde_json::json!({
+                "first_page": data.pagination.is_none_or(|pagination| pagination.previous_url.is_none()),
+                "content_type_label": data.content_type.map(|kind| kind.label.as_str()).unwrap_or(""),
+            }),
+            featured_story: data
+                .archive_entries
+                .first()
+                .map(super::super::theme_block_context::loop_entry_value)
+                .unwrap_or_default(),
             search: serde_json::json!({
                 "query": self.search.as_ref().map_or("", |search| search.view.query.as_str()),
                 "active": self.search.as_ref().is_some_and(|search| search.view.has_query),

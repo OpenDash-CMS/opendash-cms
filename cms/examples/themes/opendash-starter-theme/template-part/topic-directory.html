@@ -1,1 +1,13 @@
-<section class="ods-directory" data-ods-directory><p class="ods-eyebrow">{{ __("Explore the collection", "opendash-starter-theme") }}</p><h1>{{ entry.title }}</h1><p>{{ __("Follow your curiosity, one topic at a time.", "opendash-starter-theme") }}</p><label class="ods-directory-search" hidden>{{ __("Find a topic", "opendash-starter-theme") }}<input type="search" data-ods-directory-input hidden placeholder="{{ __("Type a topic name", "opendash-starter-theme") }}"></label><div class="ods-topic-grid">{% for card in options.topic_cards %}{% if card.term.url %}<article class="ods-topic-card" data-ods-term="{{ card.term.name }}"><span class="ods-topic-icon">{{ od_icon(card.icon.name, "ods-icon") }}</span><h2>{{ card.term.name }}</h2><p>{{ card.description }}</p><a href="{{ card.term.url }}">{{ __("Explore topic", "opendash-starter-theme") }} →</a></article>{% endif %}{% endfor %}</div><p data-ods-directory-empty hidden>{{ __("No matching topics.", "opendash-starter-theme") }}</p><h2>{{ __("Popular tags", "opendash-starter-theme") }}</h2><div class="ods-chips">{% for tag in options.tag_links %}{% if tag.url %}<a href="{{ tag.url }}">#{{ tag.name }}</a>{% endif %}{% endfor %}</div></section>
+<!-- od:core/section {"id":"component-58","props":{"content_width":"full","padding":{"top":0,"right":0,"bottom":0,"left":0}},"meta":{"class_name":"od-route-section"}} -->
+<!-- od:core/row {"id":"component-57","props":{"columns":1,"gap":0},"meta":{"class_name":"od-template-row"}} -->
+<!-- od:core/column {"id":"component-56","props":{"span":12}} -->
+<!-- od:opendash-starter-theme/hero-layout {"id":"component-55","props":{"visibility":"always"},"meta":{"class_name":"ods-directory"}} -->
+<!-- od:opendash-starter-theme/option-text {"id":"component-50","props":{"role":"directory_eyebrow","tag":"p"},"meta":{"class_name":"ods-eyebrow"}} /-->
+<!-- od:opendash-starter-theme/option-text {"id":"component-51","props":{"role":"directory_description","tag":"p"}} /-->
+<!-- od:opendash-starter-theme/topic-directory {"id":"component-52","props":{"role":"topics"}} /-->
+<!-- od:opendash-starter-theme/option-text {"id":"component-53","props":{"role":"popular_tags","tag":"h2"}} /-->
+<!-- od:opendash-starter-theme/topic-directory {"id":"component-54","props":{"role":"tags"}} /-->
+<!-- /od:opendash-starter-theme/hero-layout -->
+<!-- /od:core/column -->
+<!-- /od:core/row -->
+<!-- /od:core/section -->

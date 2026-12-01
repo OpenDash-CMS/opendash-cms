@@ -1,1 +1,7 @@
-{% if previous_url or next_url %}<nav class="ods-pagination" aria-label="{{ __("Pagination", "opendash-starter-theme") }}">{% if previous_url %}<a href="{{ previous_url }}" rel="prev">← {{ __("Previous", "opendash-starter-theme") }}</a>{% else %}<span></span>{% endif %}<ol>{% for page in pagination.pages %}<li>{% if page.is_current %}<span aria-current="page">{{ page.number }}</span>{% else %}<a href="{{ page.url }}">{{ page.number }}</a>{% endif %}</li>{% endfor %}</ol>{% if next_url %}<a href="{{ next_url }}" rel="next">{{ __("Next", "opendash-starter-theme") }} →</a>{% endif %}</nav>{% endif %}
+<!-- od:core/section {"id":"component-145","props":{"content_width":"full","padding":{"top":0,"right":0,"bottom":0,"left":0}},"meta":{"class_name":"od-route-section"}} -->
+<!-- od:core/row {"id":"component-144","props":{"columns":1,"gap":0},"meta":{"class_name":"od-template-row"}} -->
+<!-- od:core/column {"id":"component-143","props":{"span":12}} -->
+<!-- od:core/archive-pagination {"id":"component-142","props":{}} /-->
+<!-- /od:core/column -->
+<!-- /od:core/row -->
+<!-- /od:core/section -->

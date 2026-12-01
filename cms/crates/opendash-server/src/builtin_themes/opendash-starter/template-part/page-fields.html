@@ -1,1 +1,7 @@
-{% for field in entry.field_list %}{% if not field.is_entry_content|default(false) and (field.text or field.media or field.gallery or field.link) %}<section class="mt-8"><h2 class="text-xl font-semibold">{{ field.label }}</h2>{% if field.media %}{{ od_image(field.media, "(min-width: 1024px) 896px, 100vw", "max-w-full rounded-xl", field.media.alt or field.label) }}{% elif field.gallery %}<div class="grid grid-cols-2 gap-4">{% for img in field.gallery %}{{ od_image(img, "50vw", "h-auto w-full rounded-lg object-cover", img.alt or field.label) }}{% endfor %}</div>{% elif field.link %}<p><a class="text-od-primary hover:underline" href="{{ field.link.url }}">{{ field.link.label or field.link.url }}</a></p>{% elif field.field_type == "richtext" %}<div class="od-prose">{{ field.text }}</div>{% else %}<p>{{ field.text }}</p>{% endif %}</section>{% endif %}{% endfor %}
+<!-- od:core/section {"id":"component-29","props":{"content_width":"full","padding":{"top":0,"right":0,"bottom":0,"left":0}},"meta":{"class_name":"od-route-section"}} -->
+<!-- od:core/row {"id":"component-28","props":{"columns":1,"gap":0},"meta":{"class_name":"od-template-row"}} -->
+<!-- od:core/column {"id":"component-27","props":{"span":12}} -->
+<!-- od:opendash-starter/field-list {"id":"component-26","props":{}} /-->
+<!-- /od:core/column -->
+<!-- /od:core/row -->
+<!-- /od:core/section -->

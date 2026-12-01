@@ -1,0 +1,19 @@
+{
+  "schema_version": 1,
+  "id": "opendash-starter/field-list",
+  "title": "Field List",
+  "category": "template",
+  "icon": "layout",
+  "render": "render.html",
+  "allowed_contexts": [
+    "part_entry"
+  ],
+  "fields": [
+    {
+      "type": "boolean",
+      "key": "show_labels",
+      "label": "Show labels",
+      "default": true
+    }
+  ]
+}

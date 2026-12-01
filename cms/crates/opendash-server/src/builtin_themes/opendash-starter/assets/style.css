@@ -56,3 +56,7 @@
 .od-layout-wide-title{width:100%}
 
 .od-taxonomy-title{letter-spacing:normal;margin-bottom:32px}
+
+/* Authored component layouts retain package styles and expose independent nodes. */
+.od-component-layout{min-width:0}.od-component-image{width:100%;object-fit:cover;border-radius:var(--od-component-radius,0)}
+.od-editable-card>.od-entry-meta,.od-editable-card>.od-entry-title,.od-editable-card>.od-entry-excerpt,.od-editable-card>.od-stack{margin-inline:24px}

@@ -1,0 +1,107 @@
+{
+  "schema_version": 1,
+  "id": "opendash-starter/option-link",
+  "title": "Option Link",
+  "category": "template",
+  "icon": "layout",
+  "render": "render.html",
+  "allowed_contexts": [
+    "part"
+  ],
+  "fields": [
+    {
+      "type": "select",
+      "key": "role",
+      "label": "Role",
+      "options": [
+        {
+          "value": "hero_primary",
+          "label": "Hero Primary"
+        },
+        {
+          "value": "hero_secondary",
+          "label": "Hero Secondary"
+        },
+        {
+          "value": "contact_action",
+          "label": "Contact Action"
+        },
+        {
+          "value": "editorial_action",
+          "label": "Editorial Action"
+        },
+        {
+          "value": "featured_action",
+          "label": "Featured Action"
+        },
+        {
+          "value": "posts_action",
+          "label": "Posts Action"
+        },
+        {
+          "value": "home_action",
+          "label": "Home Action"
+        },
+        {
+          "value": "search_action",
+          "label": "Search Action"
+        }
+      ],
+      "default": "hero_primary"
+    },
+    {
+      "type": "select",
+      "key": "source",
+      "label": "Source",
+      "options": [
+        {
+          "value": "theme",
+          "label": "Theme"
+        },
+        {
+          "value": "custom",
+          "label": "Custom"
+        }
+      ],
+      "default": "theme"
+    },
+    {
+      "type": "link",
+      "key": "link",
+      "label": "Custom link",
+      "conditions": [
+        [
+          {
+            "field": "source",
+            "op": "eq",
+            "value": "custom"
+          }
+        ]
+      ]
+    },
+    {
+      "type": "select",
+      "key": "appearance",
+      "label": "Appearance",
+      "options": [
+        {
+          "value": "ods-button",
+          "label": "Ods-Button"
+        },
+        {
+          "value": "ods-button ods-button-secondary",
+          "label": "Ods-Button Ods-Button-Secondary"
+        },
+        {
+          "value": "ods-pill",
+          "label": "Ods-Pill"
+        },
+        {
+          "value": "",
+          "label": ""
+        }
+      ],
+      "default": "ods-button"
+    }
+  ]
+}

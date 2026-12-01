@@ -1,0 +1,33 @@
+{
+  "schema_version": 1,
+  "id": "opendash-starter-theme/topic-directory",
+  "title": "Topic Directory",
+  "category": "template",
+  "icon": "layout",
+  "render": "render.html",
+  "allowed_contexts": [
+    "part"
+  ],
+  "fields": [
+    {
+      "type": "select",
+      "key": "role",
+      "label": "Role",
+      "options": [
+        {
+          "value": "topics",
+          "label": "Topics"
+        },
+        {
+          "value": "tags",
+          "label": "Tags"
+        },
+        {
+          "value": "chips",
+          "label": "Chips"
+        }
+      ],
+      "default": "topics"
+    }
+  ]
+}

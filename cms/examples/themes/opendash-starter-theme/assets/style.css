@@ -218,3 +218,7 @@ body{margin:0;background:var(--ods-bg);color:var(--ods-ink);font:400 16px/1.65 v
 .od-page-heading{margin-bottom:0}
 
 .ods-search-page .od-search-no-results{order:2;max-width:720px;margin:32px 0;padding:64px 0}
+
+/* Authored component layouts retain package styles and expose independent nodes. */
+.od-component-layout{min-width:0}.od-component-image{width:100%;object-fit:cover;border-radius:var(--od-component-radius,0)}
+.od-editable-card>.od-entry-meta,.od-editable-card>.od-entry-title,.od-editable-card>.od-entry-excerpt,.od-editable-card>.od-stack{margin-inline:24px}

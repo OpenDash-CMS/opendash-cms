@@ -1,0 +1,1 @@
+{% if featured_story.url|default(false) and (not first_page_only or route.first_page) %}<article class="ods-featured">{{ children_html }}</article>{% endif %}
