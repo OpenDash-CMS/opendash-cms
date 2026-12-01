@@ -74,11 +74,17 @@ def seed(binary, name):
                 media[path.stem] = asset['id']
             receipt['media'] = media
             stage('theme-install')
-            revision = api.json('POST','/api/admin/themes',package_theme(),content_type='application/zip')
-            _, headers = api.request('GET','/api/admin/themes')
-            etag = next(v for k,v in headers.items() if k.lower()=='etag')
-            api.json('PUT','/api/admin/themes/active',{'revision_id':revision['revision_id']},headers={'If-Match':etag})
-            receipt['revision_id'] = revision['revision_id']
+            package = api.json('POST', '/api/admin/themes', package_theme(), content_type='application/zip')
+            themes = api.json('GET', '/api/admin/themes')
+            if themes.get('storage_format') != 2 or package.get('package_id') != THEME_ID:
+                raise ValueError('Starter demo requires the current theme package API and storage format 2')
+            selection_version = themes['active']['selection_version']
+            api.json(
+                'PUT', '/api/admin/themes/active', {'theme_id': THEME_ID},
+                headers={'If-Match': f'"theme-selection-{selection_version}"'},
+            )
+            receipt['theme_id'] = THEME_ID
+            receipt['install_generation'] = package['install_generation']
             stage('taxonomy')
             terms = {}
             for kind, key in [('category','categories'),('tag','tags')]:
