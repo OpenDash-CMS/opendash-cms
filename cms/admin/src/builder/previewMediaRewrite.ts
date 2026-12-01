@@ -1,3 +1,5 @@
+import { isThemeAssetPath } from '../api/themeAssetUrl.ts';
+
 export const PRIVATE_MEDIA_PATH =
   /^\/api\/admin\/media\/([a-zA-Z0-9_-]{1,128})\/(file|thumbnail|variant\/(?:thumbnail|medium|large|full)\.(?:jpg|png|webp))(?:\?v=[1-9][0-9]*)?$/;
 
@@ -24,7 +26,7 @@ export interface PreviewDocumentLike {
 
 export function rewriteRootRelativeUrl(raw: string | null, origin: string): string | null {
   if (!raw || !origin) return null;
-  if (raw.startsWith('/theme/') || raw.startsWith('/media/') || raw === '/assets/opendash-tailwind.css') {
+  if (raw.startsWith('/media/') || raw === '/assets/opendash-tailwind.css' || isThemeAssetPath(raw)) {
     return `${origin}${raw}`;
   }
   return null;
@@ -141,6 +143,9 @@ export function applyPreviewMediaRewrites(
         const replacement = replacements.get(path);
         return replacement ? `url("${replacement}")` : original;
       }
+      const rewritten = rewriteRootRelativeUrl(path, resolvedOrigin);
+      return rewritten ? `url("${rewritten}")` : original;
+    }).replace(/url\(\s*(["']?)(\/themes\/[^\s"')]+)\1\s*\)/g, (original, _quote: string, path: string) => {
       const rewritten = rewriteRootRelativeUrl(path, resolvedOrigin);
       return rewritten ? `url("${rewritten}")` : original;
     });

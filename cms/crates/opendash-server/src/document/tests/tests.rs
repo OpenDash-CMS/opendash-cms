@@ -421,3 +421,17 @@ fn current_package_stylesheet_survives_document_normalization_without_query_bypa
         );
     }
 }
+
+#[test]
+fn readable_theme_stylesheets_survive_document_normalization() {
+    for (url, accepted) in [
+        ("/themes/starter/assets/base.css", true),
+        ("/themes/starter/assets/base.js", false),
+        ("/themes/starter/assets/dir%2fbase.css", false),
+        ("/themes/starter/assets/base.css?v=1", false),
+    ] {
+        let html = format!(r#"<link rel="stylesheet" href="{url}">"#);
+        let parts = normalize_public_document(&html).unwrap();
+        assert_eq!(!parts.authorized_styles.is_empty(), accepted, "{url}");
+    }
+}

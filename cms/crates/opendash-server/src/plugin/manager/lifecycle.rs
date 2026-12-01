@@ -108,7 +108,11 @@ impl PluginManager {
         if let Some(dev) = crate::dev_mode::DevOverlayConfig::global()
             && dev.dev_theme_id().is_some()
         {
-            return match dev.load_dev_theme() {
+            // Disk reads and Boa syntax validation run outside the render task's stack.
+            let snapshot = tokio::task::spawn_blocking(move || dev.load_dev_theme())
+                .await
+                .map_err(|err| format!("Dev theme load task failed: {err}"))?;
+            return match snapshot {
                 Ok(Some(snap)) => {
                     let Some(runtime_manifest) = snap.manifest.to_runtime_manifest() else {
                         return Ok(None);

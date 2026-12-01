@@ -52,6 +52,8 @@ pub struct HydratedMediaVariantRow {
     pub width: u32,
     pub height: u32,
     pub byte_size: u64,
+    #[serde(default)]
+    pub relative_path: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -63,6 +65,8 @@ pub struct HydratedMediaRow {
     pub width: Option<i64>,
     pub height: Option<i64>,
     pub variants: Vec<HydratedMediaVariantRow>,
+    #[serde(default)]
+    pub location: Option<opendash_core::package_storage::MediaLocation>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

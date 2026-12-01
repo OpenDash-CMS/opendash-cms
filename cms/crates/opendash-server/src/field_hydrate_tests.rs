@@ -78,6 +78,7 @@ fn hydrates_all_option_field_shapes_with_nonces_and_public_filter() {
         (
             img_id.clone(),
             HydratedMediaRow {
+                location: None,
                 id: img_id.clone(),
                 kind: "image".into(),
                 mime_type: "image/jpeg".into(),
@@ -85,6 +86,7 @@ fn hydrates_all_option_field_shapes_with_nonces_and_public_filter() {
                 width: Some(1200),
                 height: Some(630),
                 variants: vec![crate::storage::fields::HydratedMediaVariantRow {
+                    relative_path: None,
                     spec: opendash_core::media::MediaVariantSpec::Medium,
                     format: opendash_core::media::MediaVariantFormat::Webp,
                     width: 768,
@@ -96,6 +98,7 @@ fn hydrates_all_option_field_shapes_with_nonces_and_public_filter() {
         (
             vid_id.clone(),
             HydratedMediaRow {
+                location: None,
                 id: vid_id.clone(),
                 kind: "video".into(),
                 mime_type: "video/mp4".into(),
@@ -108,6 +111,7 @@ fn hydrates_all_option_field_shapes_with_nonces_and_public_filter() {
         (
             term_img_id.clone(),
             HydratedMediaRow {
+                location: None,
                 id: term_img_id.clone(),
                 kind: "image".into(),
                 mime_type: "image/png".into(),
@@ -404,6 +408,7 @@ fn content_public_visibility_filters_nested_private_and_admin_group_repeater_chi
     let media = BTreeMap::from([(
         pub_img.clone(),
         HydratedMediaRow {
+            location: None,
             id: pub_img.clone(),
             kind: "image".into(),
             mime_type: "image/png".into(),

@@ -215,3 +215,14 @@ test('mediaThumbnailUrl, mediaOriginalUrl, and formatMediaIfMatch preserve versi
   assert.equal(mediaApi.formatMediaIfMatch(2, 5, undefined), '"gv2-v5"');
   assert.equal(mediaApi.formatMediaIfMatch(2, 5, 'gv2-v5'), '"gv2-v5"');
 });
+
+test('Builder resolves readable theme styles and assets in its opaque preview frame', () => {
+  const url = '/themes/installed-folder/assets/nested/preview.css';
+  const origin = 'https://cms.example';
+  const link = new MockEl('link', { href: url });
+  const style = { textContent: '.demo{background:url(/themes/installed-folder/assets/preview.webp)}' };
+  preview.applyPreviewMediaRewrites(new MockDoc([link]), [style], new Map(), origin);
+  assert.equal(link.getAttribute('href'), origin + url);
+  assert.equal(style.textContent, '.demo{background:url("https://cms.example/themes/installed-folder/assets/preview.webp")}');
+  assert.equal(preview.rewriteRootRelativeUrl('/themes/installed-folder/assets/dir%2fpreview.css', origin), null);
+});

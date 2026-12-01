@@ -361,6 +361,18 @@ pub fn resolve_enqueued_assets(
     revision_digest: &str,
     route_condition: EnqueueCondition,
 ) -> ResolvedEnqueuedAssets {
+    resolve_enqueued_assets_with_url(manifest, revision_digest, route_condition, |asset| {
+        format!("/theme/{revision_digest}/{asset}")
+    })
+}
+
+/// Use the host's trusted URL resolver for validated theme asset keys.
+pub fn resolve_enqueued_assets_with_url(
+    manifest: &ThemeManifest,
+    revision_digest: &str,
+    route_condition: EnqueueCondition,
+    asset_url: impl Fn(&str) -> String,
+) -> ResolvedEnqueuedAssets {
     let mut result = ResolvedEnqueuedAssets {
         include_core_tailwind: manifest.core_tailwind,
         ..ResolvedEnqueuedAssets::default()
@@ -400,7 +412,7 @@ pub fn resolve_enqueued_assets(
     );
     for index in styles.ordered(&selected_styles) {
         let style = &manifest.styles[index];
-        let url = format!("/theme/{revision_digest}/{}", style.src);
+        let url = asset_url(&style.src);
         let media = style
             .media
             .as_ref()
@@ -458,10 +470,8 @@ pub fn resolve_enqueued_assets(
         } else {
             ""
         };
-        let tag = format!(
-            "<script src=\"/theme/{revision_digest}/{}\"{type_attr}{strategy_attr}></script>",
-            script.src
-        );
+        let url = asset_url(&script.src);
+        let tag = format!("<script src=\"{url}\"{type_attr}{strategy_attr}></script>");
         if head[index] {
             result.head_scripts.push(tag);
         } else {

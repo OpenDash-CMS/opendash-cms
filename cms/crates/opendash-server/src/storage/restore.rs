@@ -393,6 +393,29 @@ pub async fn verify_restored_db_references(db_path: &Path, site_root: &Path) -> 
                 );
                 let hashes: std::collections::BTreeMap<String, String> =
                     serde_json::from_str(&pkg.file_digests_json)?;
+                if kind == "plugin"
+                    && crate::plugin::package::is_schema_four_manifest(&pkg.manifest_json)
+                {
+                    let package =
+                        crate::plugin::PluginPackage::from_dir(&root, &wasmi::Engine::default())
+                            .map_err(ApiError::bad_request)?;
+                    let files = package.accepted_files.ok_or_else(|| {
+                        ApiError::bad_request("Restored plugin manifest schema changed")
+                    })?;
+                    let (digest, verified) =
+                        crate::storage::theme::compute_canonical_file_map_digest(&files);
+                    if package.manifest.id != pkg.package_id
+                        || files.get("manifest.json").map(Vec::as_slice)
+                            != Some(pkg.manifest_json.as_bytes())
+                        || verified != hashes
+                        || pkg.content_digest.as_deref() != Some(digest.as_str())
+                    {
+                        return Err(ApiError::bad_request(
+                            "Restored plugin inventory integrity mismatch",
+                        ));
+                    }
+                    continue;
+                }
                 for (rel, hash) in hashes {
                     opendash_core::backup::validate_safe_relative_key(&rel)
                         .map_err(ApiError::bad_request)?;

@@ -430,14 +430,22 @@ async fn http_renders_trusted_theme_with_conditional_enqueues_and_untrusted_body
     );
     assert!(!page_html.contains("<svg onload=evil()>"), "{page_html}");
 
-    let digest = html
-        .split("/theme/")
-        .nth(1)
+    assert!(
+        html.contains("/themes/trusted-html-e2e/assets/base.css"),
+        "{html}"
+    );
+    assert!(
+        html.contains("/themes/trusted-html-e2e/assets/init.mjs"),
+        "{html}"
+    );
+    let digest = themes["revisions"]
+        .as_array()
         .unwrap()
-        .split('/')
-        .next()
+        .iter()
+        .find(|revision| revision["theme_id"] == "trusted-html-e2e")
+        .unwrap()["revision_digest"]
+        .as_str()
         .unwrap();
-    assert_eq!(digest.len(), 64);
     let js = http
         .get(format!("{}/theme/{digest}/assets/app.js", site.base))
         .send()

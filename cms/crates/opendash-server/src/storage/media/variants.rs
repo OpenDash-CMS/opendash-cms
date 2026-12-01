@@ -99,8 +99,8 @@ pub async fn list_variants(
     .await?)
 }
 
-pub async fn find_variant(
-    db: &SqlitePool,
+pub async fn find_variant<'a>(
+    db: impl sqlx::SqliteExecutor<'a>,
     media_id: &str,
     version: i64,
     spec: MediaVariantSpec,

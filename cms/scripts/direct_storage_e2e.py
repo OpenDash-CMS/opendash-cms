@@ -174,6 +174,16 @@ def browser_checks(binary, root, artifacts, plan):
             assert 'revisions' not in themes
             active = themes['active']['theme_id']
             current = next(p for p in themes['items'] if p['package_id'] == active)
+            aliases = json.loads((root / 'runtime/storage-aliases.json').read_text())
+            css = 'assets/style.css'
+            digest = next(digest for digest, alias in aliases.items()
+                          if alias['package_id'] == active and css in alias['files'])
+            old_css = ctx.request.get(f'{base}/theme/{digest}/{css}')
+            new_css = ctx.request.get(f'{base}/themes/{current["folder_slug"]}/{css}')
+            assert old_css.status == new_css.status == 200
+            assert old_css.body() == new_css.body() == (
+                root / 'themes' / current['folder_slug'] / css
+            ).read_bytes()
             response = ctx.request.delete(base + '/api/admin/themes/package/' + current['id_key'] + '?selection_version=' + str(themes['active']['selection_version']),
                                           headers={'Origin': base, 'X-CSRF-Token': csrf, 'If-Match': f'"pkg-{current["install_generation"]}"'})
             assert response.status == 409, response.text()

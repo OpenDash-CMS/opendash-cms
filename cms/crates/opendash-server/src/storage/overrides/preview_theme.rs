@@ -17,6 +17,7 @@ pub async fn load_preview_theme_by_revision(
     themes_root: &Path,
     revision_id: &str,
 ) -> ApiResult<Option<ActiveTheme>> {
+    let _files = crate::package_fs::gate().read().await;
     if let Some(slug) = revision_id.strip_prefix("folder:") {
         let Ok((pkg, file_digests, content_digest)) = read_folder_theme_package(themes_root, slug)
         else {
@@ -29,12 +30,21 @@ pub async fn load_preview_theme_by_revision(
             pkg.manifest,
             &dir,
             &file_digests,
+            None,
         );
     }
 
     let Some(revision) = find_revision_by_id(db, revision_id).await? else {
         return Ok(None);
     };
+    let registered_folder_slug = revision.registered_folder_slug();
+    if let Some(slug) = registered_folder_slug.as_deref()
+        && !crate::storage::package_installations::find_by_folder_slug(db, "theme", slug)
+            .await?
+            .is_some_and(|package| package.availability == "ready")
+    {
+        return Ok(None);
+    }
     if verify_revision_durability(themes_root, &revision) != RevisionDurabilityStatus::Valid {
         return Ok(None);
     }
@@ -49,7 +59,9 @@ pub async fn load_preview_theme_by_revision(
         &revision.revision_digest,
         &revision.provenance_json,
     );
-    let runtime_digest = if let Some(slug) = parse_folder_provenance(&revision.provenance_json) {
+    let runtime_digest = if registered_folder_slug.is_some() {
+        revision.revision_digest.clone()
+    } else if let Some(slug) = parse_folder_provenance(&revision.provenance_json) {
         if let Ok((_, _, content_digest)) = read_folder_theme_package(themes_root, &slug) {
             format!("folder-{slug}-{}", &content_digest[..12])
         } else {
@@ -64,6 +76,7 @@ pub async fn load_preview_theme_by_revision(
         manifest,
         &rev_dir,
         &revision.file_digests,
+        registered_folder_slug,
     )
 }
 
@@ -73,6 +86,7 @@ fn build_active_theme_from_dir(
     manifest: ThemeManifest,
     rev_dir: &Path,
     file_digests: &BTreeMap<String, String>,
+    registered_folder_slug: Option<String>,
 ) -> ApiResult<Option<ActiveTheme>> {
     let mut templates = BTreeMap::new();
     for declaration in &manifest.templates {
@@ -146,6 +160,7 @@ fn build_active_theme_from_dir(
     Ok(Some(ActiveTheme {
         revision_id,
         revision_digest,
+        registered_folder_slug,
         manifest,
         templates,
         parts,

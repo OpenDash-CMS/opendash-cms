@@ -5,7 +5,7 @@ pub(crate) fn enqueued_for_route(
     condition: EnqueueCondition,
 ) -> ResolvedEnqueuedAssets {
     active.map_or_else(ResolvedEnqueuedAssets::default, |active| {
-        resolve_enqueued_assets(&active.manifest, &active.revision_digest, condition)
+        active.enqueued_assets(condition)
     })
 }
 

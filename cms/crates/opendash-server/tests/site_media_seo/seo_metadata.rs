@@ -169,10 +169,9 @@ async fn seo_metadata_head_projection_og_media_acl_and_rbac() {
         .await
         .unwrap();
     assert_eq!(up.status(), 201);
-    let media_id = up.json::<Value>().await.unwrap()["id"]
-        .as_str()
-        .unwrap()
-        .to_string();
+    let image = up.json::<Value>().await.unwrap();
+    let image_path = image["original_relative_path"].as_str().unwrap();
+    let media_id = image["id"].as_str().unwrap().to_string();
 
     let pub_media_before = client
         .get(format!("{}/media/{media_id}/file", srv.base_url))
@@ -307,7 +306,7 @@ async fn seo_metadata_head_projection_og_media_acl_and_rbac() {
     assert!(!post_html_no_origin.contains("<link rel=\"canonical\""));
     assert!(post_html_no_origin.contains("&lt;script&gt;alert(1)&lt;/script&gt;"));
     assert!(!post_html_no_origin.contains("<script>alert(1)</script>"));
-    assert!(post_html_no_origin.contains(&format!("/media/{media_id}/file")));
+    assert!(post_html_no_origin.contains(&format!("/uploads/{image_path}")));
 
     // 7. Configure public_origin + content_language = "en-US" -> canonical uses public_origin and lang="en-US".
     let pub_settings_get: Value = client

@@ -388,10 +388,9 @@ async fn video_range_head_conditional_csp_and_public_acl() {
         .await
         .unwrap();
     assert_eq!(img_res.status(), StatusCode::CREATED);
-    let poster_id = img_res.json::<Value>().await.unwrap()["id"]
-        .as_str()
-        .unwrap()
-        .to_string();
+    let poster = img_res.json::<Value>().await.unwrap();
+    let poster_path = poster["original_relative_path"].as_str().unwrap();
+    let poster_id = poster["id"].as_str().unwrap().to_string();
 
     let (mp4_bytes, video_id) = build_valid_mp4();
     let total_len = mp4_bytes.len();
@@ -406,6 +405,8 @@ async fn video_range_head_conditional_csp_and_public_acl() {
         .await
         .unwrap();
     assert_eq!(vid_res.status(), StatusCode::CREATED);
+    let video = vid_res.json::<Value>().await.unwrap();
+    let video_path = video["original_relative_path"].as_str().unwrap();
 
     let doc_with_video = json!({
         "schema_version": 1,
@@ -516,8 +517,8 @@ async fn video_range_head_conditional_csp_and_public_acl() {
         .to_string();
     assert!(home_csp.contains("media-src 'self'"), "CSP: {home_csp}");
     let home_html = home.text().await.unwrap();
-    assert!(home_html.contains(&format!("<video src=\"/media/{video_id}/file?v=1\"")));
-    assert!(home_html.contains(&format!("poster=\"/media/{poster_id}/file?v=1\"")));
+    assert!(home_html.contains(&format!("<video src=\"/uploads/{video_path}\"")));
+    assert!(home_html.contains(&format!("poster=\"/uploads/{poster_path}\"")));
     assert!(!home_html.contains("autoplay"));
 
     // 3. Public Range, HEAD, 416, 304, If-Range

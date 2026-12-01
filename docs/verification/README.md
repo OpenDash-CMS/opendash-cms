@@ -1,5 +1,7 @@
 # Báo cáo kiểm chứng
 
+- [Readable public asset URLs](2026-12-01-readable-public-asset-urls.md) — exact public paths, compatibility aliases, Chrome imports, and filename visibility.
+
 - [Direct package/calendar storage — feature verification](2026-11-30-direct-storage.md) — isolated schema-0068 migration, crash recovery, encrypted archives and current package/media UI; final feature regression receipt.
 
 Lưu kiểm chứng có bằng chứng theo ngày hoặc milestone (`YYYY-MM-DD-<chu-de>.md`, `M1_*.md`, ...).

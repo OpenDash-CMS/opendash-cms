@@ -65,7 +65,7 @@ pub(crate) fn validate_media_element_attrs(
                             "URL preview admin media không hợp lệ.",
                         ));
                     }
-                } else if lower.starts_with("/media/")
+                } else if (lower.starts_with("/media/") || lower.starts_with("/uploads/"))
                     && !opendash_core::media::valid_media_render_url(trimmed, false)
                 {
                     return Err(DocumentNormalizationDiagnostic::new(

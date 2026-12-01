@@ -452,3 +452,95 @@ async fn persists_and_clears_term_featured_image_and_validates_asset() {
         );
     }
 }
+
+#[tokio::test]
+async fn public_term_detail_keeps_legacy_urls_for_unproven_media() {
+    use opendash_core::field_schema::{FieldSpec, FieldType};
+    use serde_json::json;
+
+    let (db, actor) = memory_fixture().await;
+    let public_id = "a".repeat(64);
+    let richtext_id = "b".repeat(64);
+    let default_id = "c".repeat(64);
+    for (id, filename) in [
+        (&public_id, "public-cover.png"),
+        (&richtext_id, "unlisted-note.png"),
+        (&default_id, "default-cover.png"),
+    ] {
+        sqlx::query(
+            "INSERT INTO media_assets (id, kind, filename, mime_type, extension, byte_size,
+                                       width, height, thumb_width, thumb_height, original_relative_path)
+             VALUES (?, 'image', ?, 'image/png', 'png', 100, 100, 100, 100, 100, ?)",
+        )
+        .bind(id)
+        .bind(filename)
+        .bind(format!("2026/12/{filename}"))
+        .execute(&db)
+        .await
+        .unwrap();
+    }
+
+    let banner = FieldSpec::new(FieldType::Media, "banner", "Banner");
+    let note = FieldSpec::new(FieldType::Richtext, "note", "Note");
+    let mut default_cover = FieldSpec::new(FieldType::Richtext, "default_cover", "Default cover");
+    default_cover.default = Some(json!(format!(r#"<img src="/media/{default_id}/file">"#)));
+    sqlx::query(
+        "INSERT INTO content_field_groups
+            (group_id, owner_kind, local_key, title, fields_json, domain, location_rules_json)
+         VALUES ('user:term_media', 'user', 'term_media', 'Term media', ?, 'term', ?)",
+    )
+    .bind(json!([banner, note, default_cover]).to_string())
+    .bind(r#"[[{"param":"taxonomy_term","op":"eq","value":"category"}]]"#)
+    .execute(&db)
+    .await
+    .unwrap();
+    sqlx::query(
+        "INSERT INTO content_field_group_targets (group_id, target_kind, target_key)
+         VALUES ('user:term_media', 'taxonomy_term', 'category')",
+    )
+    .execute(&db)
+    .await
+    .unwrap();
+    let term = create_term(&db, &actor, "category", "News", "news", None)
+        .await
+        .unwrap();
+    let note_html = format!(
+        r#"<p><img src="/media/{richtext_id}/file"><img src="/media/{public_id}/file"></p>"#
+    );
+    sqlx::query("UPDATE taxonomy_terms SET values_json = ? WHERE id = ?")
+        .bind(json!({"banner": public_id, "note": note_html}).to_string())
+        .bind(term.id)
+        .execute(&db)
+        .await
+        .unwrap();
+    sqlx::query(
+        "INSERT INTO term_field_media_refs (term_id, locale, field_key, media_id)
+         VALUES (?, 'vi', 'banner', ?)",
+    )
+    .bind(term.id)
+    .bind(&public_id)
+    .execute(&db)
+    .await
+    .unwrap();
+
+    use crate::storage::public_content::{load_public_term_detail_in_tx, media_is_referenced};
+
+    assert!(media_is_referenced(&db, &public_id).await.unwrap());
+    assert!(!media_is_referenced(&db, &richtext_id).await.unwrap());
+    assert!(!media_is_referenced(&db, &default_id).await.unwrap());
+    let mut tx = db.begin().await.unwrap();
+    let detail = load_public_term_detail_in_tx(&mut tx, term.id, false, None)
+        .await
+        .unwrap()
+        .unwrap();
+
+    let public_url = "/uploads/2026/12/public-cover.png";
+    assert_eq!(detail.fields["banner"]["url"], public_url);
+    let note = detail.fields["note"].as_str().unwrap();
+    assert!(note.contains(&format!(r#"src="/media/{richtext_id}/file""#)));
+    assert!(note.contains(&format!(r#"src="{public_url}""#)));
+    assert!(!note.contains("unlisted-note.png"));
+    let default_cover = detail.fields["default_cover"].as_str().unwrap();
+    assert!(default_cover.contains(&format!(r#"src="/media/{default_id}/file""#)));
+    assert!(!default_cover.contains("default-cover.png"));
+}

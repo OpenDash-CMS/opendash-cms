@@ -398,3 +398,201 @@ async fn current_plugin_package_durability_cas_and_integrity_survive_restart() {
     assert_eq!(list[0]["revision_generation"], 5);
     let _ = csrf2;
 }
+
+#[tokio::test]
+async fn public_plugin_assets_follow_package_state_and_manual_redirects() {
+    let dir = TempDir::new("public_plugin_assets");
+    let server = spawn_server(&dir.path, free_port()).await;
+    let client = Client::builder()
+        .redirect(reqwest::redirect::Policy::none())
+        .build()
+        .unwrap();
+    let (cookie, csrf) = setup_and_login_admin(&client, &server.base_url).await;
+    let base = &server.base_url;
+    let url = "/plugins/public-fixture/assets/widget.mjs";
+    let detail_url = format!("{base}/api/admin/plugins/public-fixture");
+    let auth = |request: reqwest::RequestBuilder| {
+        request
+            .header("Cookie", &cookie)
+            .header("Origin", base)
+            .header("X-CSRF-Token", &csrf)
+    };
+    let zip = |body: &[u8], public_assets: &[&str]| {
+        let files = [
+            (
+                "manifest.json",
+                json!({
+                    "id": "public-fixture", "version": "1.0.0",
+                    "api_version": 1, "manifest_schema": 4,
+                    "min_host_version": opendash_core::plugin::CURRENT_HOST_VERSION,
+                    "name": "Public fixture", "public_assets": public_assets,
+                })
+                .to_string()
+                .into_bytes(),
+            ),
+            ("plugin.wasm", minimal_plugin_wasm(0)),
+            ("assets/widget.mjs", body.to_vec()),
+            ("assets/other.mjs", b"export const other = true;".to_vec()),
+        ];
+        let mut zip = ZipWriter::new(std::io::Cursor::new(Vec::new()));
+        for (name, bytes) in files {
+            zip.start_file(name, SimpleFileOptions::default()).unwrap();
+            zip.write_all(&bytes).unwrap();
+        }
+        zip.finish().unwrap().into_inner()
+    };
+    let declared = ["assets/widget.mjs"];
+    let first_body = b"export const value = 1;";
+    let install = auth(client.post(format!("{base}/api/admin/plugins")))
+        .header("Content-Type", "application/zip")
+        .body(zip(first_body, &declared))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(install.status(), 201, "{}", install.text().await.unwrap());
+
+    let denied = client.get(format!("{base}{url}")).send().await.unwrap();
+    assert_eq!(denied.status(), 404);
+    assert_eq!(denied.headers()["cache-control"], "no-store");
+    crate::current_packages::enable(&client, base, &cookie, &csrf, "public-fixture").await;
+    let response = client.get(format!("{base}{url}")).send().await.unwrap();
+    assert_eq!(response.status(), 200);
+    assert_eq!(response.headers()["cache-control"], "public, no-cache");
+    assert_eq!(
+        response.headers()["content-type"],
+        "text/javascript; charset=utf-8"
+    );
+    let previous_etag = response.headers()["etag"].clone();
+    assert_eq!(response.bytes().await.unwrap().as_ref(), first_body);
+    let head = client.head(format!("{base}{url}")).send().await.unwrap();
+    assert_eq!(head.status(), 200);
+    assert_eq!(head.headers()["etag"], previous_etag);
+    assert!(head.bytes().await.unwrap().is_empty());
+    let cached = client
+        .get(format!("{base}{url}"))
+        .header("If-None-Match", &previous_etag)
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(cached.status(), 304);
+    let private = client
+        .get(format!("{base}/plugins/public-fixture/assets/other.mjs"))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(private.status(), 404);
+
+    let detail: Value = auth(client.get(&detail_url))
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    assert_eq!(detail["public_assets"], json!(declared));
+    assert_eq!(detail["public_asset_links"][0]["href"], url);
+    let update = |bytes, generation: i64| {
+        auth(client.put(format!("{detail_url}/package")))
+            .header("If-Match", format!("\"pkg-{generation}\""))
+            .header("Content-Type", "application/zip")
+            .body(bytes)
+    };
+    let generation = detail["install_generation"].as_i64().unwrap();
+    let added = update(
+        zip(first_body, &["assets/widget.mjs", "assets/other.mjs"]),
+        generation,
+    )
+    .send()
+    .await
+    .unwrap();
+    assert_eq!(added.status(), 409);
+    let updated_body = b"export const value = 2;";
+    let updated = update(zip(updated_body, &declared), generation)
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(updated.status(), 200);
+    let response = client
+        .get(format!("{base}{url}"))
+        .header("If-None-Match", &previous_etag)
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(response.status(), 200);
+    assert_ne!(response.headers()["etag"], previous_etag);
+    let current_etag = response.headers()["etag"].clone();
+    assert_eq!(response.bytes().await.unwrap().as_ref(), updated_body);
+    let asset_file = dir.path.join("plugins/public-fixture/assets/widget.mjs");
+    fs::write(&asset_file, b"modified").unwrap();
+    let invalid = client
+        .get(format!("{base}{url}"))
+        .header("If-None-Match", &current_etag)
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(invalid.status(), 404);
+    assert_eq!(invalid.headers()["cache-control"], "no-store");
+    fs::write(&asset_file, updated_body).unwrap();
+
+    let redirected = auth(client.post(format!("{base}/api/admin/redirects")))
+        .json(&json!({"source_path": url, "target_url": "/", "status_code": 302}))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(
+        redirected.status(),
+        201,
+        "{}",
+        redirected.text().await.unwrap()
+    );
+    let redirect: Value = redirected.json().await.unwrap();
+    let redirected = client.get(format!("{base}{url}")).send().await.unwrap();
+    assert_eq!(redirected.status(), 302);
+    assert_eq!(redirected.headers()["location"], "/");
+    let detail: Value = auth(client.get(&detail_url))
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    assert_eq!(
+        detail["public_asset_links"][0]["error_code"],
+        "route_conflict"
+    );
+    assert!(detail["public_asset_links"][0]["href"].is_null());
+    let redirect_id = redirect["id"].as_i64().unwrap();
+    let removed_redirect = auth(client.delete(format!("{base}/api/admin/redirects/{redirect_id}")))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(removed_redirect.status(), 204);
+
+    let disabled = auth(client.post(format!("{detail_url}/disable")))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(disabled.status(), 200);
+    let disabled: Value = disabled.json().await.unwrap();
+    let denied = client
+        .get(format!("{base}{url}"))
+        .header("If-None-Match", &current_etag)
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(denied.status(), 404);
+    let deleted = auth(client.delete(&detail_url))
+        .header(
+            "If-Match",
+            disabled["cas_version"].as_i64().unwrap().to_string(),
+        )
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(deleted.status(), 200);
+    let deleted_asset = client.get(format!("{base}{url}")).send().await.unwrap();
+    assert_eq!(deleted_asset.status(), 404);
+}
+
+#[path = "public_asset_folder.rs"]
+mod public_asset_folder;

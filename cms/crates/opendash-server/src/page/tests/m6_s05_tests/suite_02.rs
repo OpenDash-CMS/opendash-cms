@@ -8,6 +8,7 @@ fn renders_all_five_core_blocks_with_scoped_css_responsive_breakpoints_and_budge
         hydration_media: std::collections::BTreeMap::from([(
             media_id.clone(),
             crate::storage::fields::HydratedMediaRow {
+                location: None,
                 id: media_id.clone(),
                 kind: "image".into(),
                 mime_type: "image/jpeg".into(),

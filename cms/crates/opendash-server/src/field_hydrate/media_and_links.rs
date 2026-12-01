@@ -1,4 +1,65 @@
 use super::*;
+use crate::storage::media::readable_media_url;
+
+fn media_prefix(is_preview: bool) -> &'static str {
+    if is_preview {
+        "/api/admin/media"
+    } else {
+        "/media"
+    }
+}
+
+pub(crate) fn media_file_url(row: &HydratedMediaRow, is_preview: bool) -> String {
+    if !is_preview && let Some(url) = readable_media_file_url(row) {
+        return url;
+    }
+    legacy_media_file_url(&row.id, Some(row.version), is_preview)
+}
+
+pub(crate) fn legacy_media_file_url(id: &str, version: Option<i64>, is_preview: bool) -> String {
+    let prefix = media_prefix(is_preview);
+    match version {
+        Some(version) => format!("{prefix}/{id}/file?v={}", version.max(1)),
+        None => format!("{prefix}/{id}/file"),
+    }
+}
+
+pub(crate) fn readable_media_file_url(row: &HydratedMediaRow) -> Option<String> {
+    readable_media_url(&row.location.as_ref()?.original_relative_path)
+}
+
+/// Project canonical images from the sanitizer using the renderer's resolved media IDs.
+pub(crate) fn render_richtext_media(
+    clean: String,
+    media: &BTreeMap<String, HydratedMediaRow>,
+    is_preview: bool,
+) -> String {
+    if is_preview {
+        return clean.replace("<img src=\"/media/", "<img src=\"/api/admin/media/");
+    }
+    let marker = "<img src=\"/media/";
+    let mut parts = clean.split(marker);
+    let head = parts.next().unwrap_or_default();
+    if head.len() == clean.len() {
+        return clean;
+    }
+    let mut result = String::with_capacity(clean.len());
+    result.push_str(head);
+    for part in parts {
+        if let Some((id, tail)) = part.split_once("/file\"")
+            && let Some(url) = media.get(id).and_then(readable_media_file_url)
+        {
+            result.push_str("<img src=\"");
+            result.push_str(&url);
+            result.push('"');
+            result.push_str(tail);
+        } else {
+            result.push_str(marker);
+            result.push_str(part);
+        }
+    }
+    result
+}
 
 pub(crate) fn build_media_urls_and_srcsets(
     row: &HydratedMediaRow,
@@ -10,15 +71,19 @@ pub(crate) fn build_media_urls_and_srcsets(
     Option<String>,
     Option<String>,
 ) {
-    let prefix = if is_preview {
-        "/api/admin/media"
-    } else {
-        "/media"
-    };
+    let prefix = media_prefix(is_preview);
     let version = row.version.max(1);
-    let file_url = format!("{prefix}/{}/file?v={version}", row.id);
+    let file_url = media_file_url(row, is_preview);
+    let location = if is_preview {
+        None
+    } else {
+        row.location.as_ref()
+    };
     let thumbnail_url = if row.kind == "image" {
-        format!("{prefix}/{}/thumbnail?v={version}", row.id)
+        location
+            .and_then(|l| l.thumbnail_relative_path.as_deref())
+            .and_then(readable_media_url)
+            .unwrap_or_else(|| format!("{prefix}/{}/thumbnail?v={version}", row.id))
     } else {
         String::new()
     };
@@ -31,12 +96,18 @@ pub(crate) fn build_media_urls_and_srcsets(
             width: v.width,
             height: v.height,
             byte_size: v.byte_size,
-            url: format!(
-                "{prefix}/{}/variant/{}.{}?v={version}",
-                row.id,
-                v.spec.as_str(),
-                v.format.extension()
-            ),
+            url: location
+                .and_then(|l| l.variant(v.spec.as_str(), v.format.extension()).ok())
+                .filter(|path| v.relative_path.as_ref() == Some(path))
+                .and_then(|path| readable_media_url(&path))
+                .unwrap_or_else(|| {
+                    format!(
+                        "{prefix}/{}/variant/{}.{}?v={version}",
+                        row.id,
+                        v.spec.as_str(),
+                        v.format.extension()
+                    )
+                }),
         })
         .collect();
     let (webp_srcset, fallback_srcset) = if row.kind == "image" {

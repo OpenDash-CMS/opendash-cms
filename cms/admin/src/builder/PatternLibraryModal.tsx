@@ -1,3 +1,4 @@
+import { isThemeAssetPath } from '../api/themeAssetUrl.ts';
 import { SyncedPatternsTab } from './SyncedPatternsTab.tsx';
 import { StudioBlockWireframe } from '../studio/StudioBlockWireframe.tsx';
 import { useI18n } from '../i18n/index.tsx';
@@ -153,7 +154,7 @@ export function PatternLibraryModal({ onClose, onInsert, onApiError, allowSynced
                 : <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3" data-testid="pattern-library-grid">
                   {items.map(item => <article key={item.id}
                     className="flex min-w-0 flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-                    {item.preview_url?.startsWith('/theme/') && !item.preview_url.startsWith('//')
+                    {isThemeAssetPath(item.preview_url)
                       ? <img src={item.preview_url} alt={__("Preview: {{title}}", { title: item.title })}
                           loading="lazy" className="h-40 w-full bg-slate-100 object-cover" />
                       : <StudioBlockWireframe kind={item.key} />}

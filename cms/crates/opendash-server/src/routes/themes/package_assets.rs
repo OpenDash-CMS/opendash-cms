@@ -4,8 +4,8 @@ use crate::{
     storage::package_installations as packages,
 };
 use axum::{
-    extract::{Extension, Path, Query, State},
-    http::{StatusCode, header},
+    extract::{Extension, OriginalUri, Path, Query, State},
+    http::{HeaderMap, HeaderValue, StatusCode, header},
     response::{IntoResponse, Response},
 };
 use serde::Deserialize;
@@ -23,6 +23,71 @@ pub async fn current_asset(
     let id = opendash_core::package_storage::decode_id_key(&key).map_err(ApiError::bad_request)?;
     serve(&db, &root.0, &id, &path, q.v.as_deref(), None).await
 }
+pub async fn readable_asset(
+    State(db): State<sqlx::SqlitePool>,
+    Extension(root): Extension<ThemeStoreRoot>,
+    OriginalUri(uri): OriginalUri,
+    headers: HeaderMap,
+) -> ApiResult<Response> {
+    let not_found =
+        || (StatusCode::NOT_FOUND, [(header::CACHE_CONTROL, "no-store")]).into_response();
+    let Some((slug, path)) =
+        opendash_core::package_storage::parse_readable_theme_asset_path(uri.path())
+    else {
+        return Ok(not_found());
+    };
+    let Some(mime) = crate::theme::theme_asset_mime(path) else {
+        return Ok(not_found());
+    };
+    let max_bytes =
+        crate::theme::theme_entry_cap_and_allowlist(path).map_err(ApiError::bad_request)?;
+    let _guard = crate::package_fs::gate().read().await;
+    let Some(package) = packages::find_by_folder_slug(&db, "theme", slug)
+        .await?
+        .filter(|p| p.availability == "ready")
+    else {
+        return Ok(not_found());
+    };
+    let hashes: std::collections::BTreeMap<String, String> =
+        serde_json::from_str(&package.file_digests_json)?;
+    let Some(expected) = hashes.get(path) else {
+        return Ok(not_found());
+    };
+    let Some(bytes) =
+        crate::package_fs::read_verified_package_asset(&root.0, slug, path, expected, max_bytes)
+    else {
+        return Ok(not_found());
+    };
+    let etag = format!("\"{expected}\"");
+    let fresh = headers
+        .get_all(header::IF_NONE_MATCH)
+        .iter()
+        .filter_map(|value| value.to_str().ok())
+        .any(|value| crate::media::etag_matches_if_none_match(value, &etag));
+    let mut response = if fresh {
+        StatusCode::NOT_MODIFIED.into_response()
+    } else {
+        (
+            [
+                (header::CONTENT_TYPE, mime),
+                (header::X_CONTENT_TYPE_OPTIONS, "nosniff"),
+            ],
+            bytes,
+        )
+            .into_response()
+    };
+    response.headers_mut().insert(
+        header::CACHE_CONTROL,
+        HeaderValue::from_static("public, no-cache"),
+    );
+    response.headers_mut().insert(
+        header::ETAG,
+        HeaderValue::from_str(&etag).map_err(|_| ApiError::internal("Invalid theme asset ETag"))?,
+    );
+    apply_svg_csp(mime, &mut response);
+    Ok(response)
+}
+
 pub async fn legacy_asset(
     db: &sqlx::SqlitePool,
     root: &std::path::Path,
@@ -143,6 +208,11 @@ async fn serve(
         bytes,
     )
         .into_response();
+    apply_svg_csp(mime, &mut response);
+    Ok(response)
+}
+
+fn apply_svg_csp(mime: &str, response: &mut Response) {
     if mime == "image/svg+xml" {
         response.headers_mut().insert(
             header::CONTENT_SECURITY_POLICY,
@@ -151,5 +221,4 @@ async fn serve(
             ),
         );
     }
-    Ok(response)
 }

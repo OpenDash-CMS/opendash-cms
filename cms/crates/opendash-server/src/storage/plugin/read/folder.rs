@@ -15,6 +15,7 @@ pub struct DiscoveredFolderPlugin {
     pub slug: String,
     pub dir: PathBuf,
     pub manifest: Option<PluginManifest>,
+    pub public_assets: Vec<String>,
     pub load_error: Option<String>,
 }
 
@@ -96,12 +97,14 @@ pub fn scan_folder_plugins(plugins_root: &Path) -> Vec<DiscoveredFolderPlugin> {
                 slug: name,
                 dir,
                 manifest: Some(pkg.manifest),
+                public_assets: pkg.public_assets,
                 load_error: None,
             }),
             Err(err) => out.push(DiscoveredFolderPlugin {
                 slug: name,
                 dir,
                 manifest: None,
+                public_assets: Vec::new(),
                 load_error: Some(err),
             }),
         }
@@ -129,7 +132,10 @@ pub async fn activate_folder_plugin(
                 "plugin",
                 &pkg.manifest.id,
             )?;
-            let files = crate::package_fs::read_files(&plugins_root.join(slug))?;
+            let files = match &pkg.accepted_files {
+                Some(files) => files.clone(),
+                None => crate::package_fs::read_files(&plugins_root.join(slug))?,
+            };
             let draft =
                 crate::storage::package_installations::plugin_draft(&pkg, slug, "folder", &files)?;
             let old =
@@ -155,6 +161,9 @@ pub async fn activate_folder_plugin(
     }
     let _package_guard = crate::storage::plugin::plugin_package_guard().lock().await;
     let pkg = read_folder_plugin_package(plugins_root, slug)?;
+    if pkg.manifest.manifest_schema == 4 {
+        return Err("Schema 4 requires current package storage.".into());
+    }
     let manifest_json = serde_json::to_string(&pkg.manifest).map_err(|e| e.to_string())?;
     let provenance_json = serde_json::json!({
         "source": "folder",
@@ -392,6 +401,13 @@ pub fn folder_plugin_digest(plugins_root: &Path, slug: &str) -> Result<String, S
     let dir = plugins_root.join(slug);
     let manifest_bytes = fs::read(dir.join("manifest.json")).map_err(|e| e.to_string())?;
     let manifest = PluginManifest::from_json_str(&String::from_utf8_lossy(&manifest_bytes))?;
+    if manifest.manifest_schema == 4 {
+        let package = read_folder_plugin_package(plugins_root, slug)?;
+        let files = package
+            .accepted_files
+            .ok_or("Missing validated schema 4 file map")?;
+        return Ok(crate::storage::theme::compute_canonical_file_map_digest(&files).0);
+    }
     let entry_bytes = fs::read(dir.join(&manifest.entrypoint)).map_err(|e| e.to_string())?;
     let mut hasher = Sha256::new();
     hasher.update(&manifest_bytes);

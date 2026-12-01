@@ -41,6 +41,8 @@ pub async fn install_plugin_revision_with_l10n(
             wasm_bytes: wasm_bytes.to_vec(),
             blocks: blocks.to_vec(),
             l10n_files: l10n_files.clone(),
+            public_assets: Vec::new(),
+            accepted_files: None,
         };
         return crate::storage::package_installations::install_current_plugin(
             db_pool,
@@ -87,7 +89,6 @@ pub async fn install_plugin_revision_with_l10n(
             )));
         }
     }
-
     // Catch ownership conflicts before staging an immutable directory. The
     // transaction below repeats the check atomically with the registry write.
     for (schema, _) in blocks {
@@ -123,7 +124,6 @@ pub async fn install_plugin_revision_with_l10n(
         .begin()
         .await
         .map_err(|e| PluginStorageError::Internal(format!("Lỗi mở transaction plugin: {e}")))?;
-
     // Upsert plugin row first so FK plugin_revisions(plugin_id) -> plugins(id) is satisfied.
     sqlx::query(
         "INSERT INTO plugins (id, version, name, description, manifest_json, wasm_blob, enabled, last_error, revision_generation, cas_version, updated_at)

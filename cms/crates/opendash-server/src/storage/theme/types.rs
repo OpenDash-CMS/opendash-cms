@@ -306,6 +306,7 @@ pub async fn ensure_default_starter_theme(
 pub struct ActiveTheme {
     pub revision_id: String,
     pub revision_digest: String,
+    pub(in crate::storage) registered_folder_slug: Option<String>,
     pub manifest: ThemeManifest,
     pub templates: BTreeMap<String, String>,
     pub parts: BTreeMap<String, String>,
@@ -356,6 +357,16 @@ pub struct ActiveThemeFunctionsSnapshot {
     pub selection_version: i64,
     pub manifest_json: String,
     pub file_digests: BTreeMap<String, String>,
+}
+
+impl ThemeRevisionRecord {
+    pub(in crate::storage) fn registered_folder_slug(&self) -> Option<String> {
+        if !self.revision_id.starts_with("current:") {
+            return None;
+        }
+        parse_folder_provenance(&self.provenance_json)
+            .filter(|slug| opendash_core::package_storage::valid_package_slug(slug))
+    }
 }
 
 /// Capture the active manifest and verified disk revision once. Preview loads
@@ -417,7 +428,11 @@ pub(in crate::storage) async fn capture_active_theme_in_conn(
                 r.manifest_json, r.file_digests_json, r.provenance_json, r.created_at
            FROM runtime_theme_selection a
            JOIN runtime_theme_revisions r ON r.revision_id = a.revision_id
-          WHERE a.id = 1",
+          WHERE a.id = 1
+            AND (r.revision_id NOT GLOB 'current:*' OR EXISTS (
+                 SELECT 1 FROM installed_packages p
+                  WHERE p.kind = 'theme' AND p.package_id = r.theme_id AND p.availability = 'ready'
+            ))",
     )
     .fetch_optional(&mut *conn)
     .await?;

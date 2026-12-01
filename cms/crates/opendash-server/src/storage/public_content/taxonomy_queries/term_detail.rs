@@ -5,7 +5,8 @@ use opendash_core::{
         FieldRole, LocationEvalContext, evaluate_location_rules, is_restricted_to_admin_only,
     },
     field_schema::{
-        FieldSpec, FieldType, HydrationVisibility, MediaFieldKind, default_value_for_field_spec,
+        FieldSpec, FieldType, HydrationVisibility, MediaFieldKind, collect_public_media_ids,
+        default_value_for_field_spec,
     },
 };
 use serde_json::Value;
@@ -160,11 +161,43 @@ pub(in crate::storage) async fn load_public_term_detail_in_tx(
         }
         map
     };
-    let media = if media_ids.is_empty() {
+    let mut media = if media_ids.is_empty() {
         BTreeMap::new()
     } else {
         crate::storage::fields::load_media_hydration_map_in_conn(&mut **tx, &media_ids).await?
     };
+    if !is_preview && media.values().any(|row| row.location.is_some()) {
+        let stored_public_ids =
+            collect_public_media_ids(&active_specs, &stored_values, false).all_ids();
+        let mut public_ids: BTreeSet<String> = featured_image_media_id
+            .iter()
+            .chain(
+                terms
+                    .values()
+                    .filter_map(|term| term.featured_image_media_id.as_ref()),
+            )
+            .cloned()
+            .collect();
+        if !stored_public_ids.is_empty() {
+            let indexed_ids: Vec<String> = sqlx::query_scalar(
+                "SELECT DISTINCT media_id FROM term_field_media_refs WHERE term_id = ?",
+            )
+            .bind(term_id)
+            .fetch_all(&mut **tx)
+            .await?;
+            public_ids.extend(
+                indexed_ids
+                    .into_iter()
+                    .filter(|id| stored_public_ids.contains(id)),
+            );
+        }
+        // Defaults and top-level RichText can participate in hydration without a public pin.
+        for (id, row) in &mut media {
+            if !public_ids.contains(id) {
+                row.location = None;
+            }
+        }
+    }
     let ctx = crate::field_hydrate::HydrationContext {
         media: &media,
         entries: &entries,

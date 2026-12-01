@@ -128,7 +128,7 @@ async fn upload_png(
     csrf: &str,
     filename: &str,
     rgb: [u8; 3],
-) -> String {
+) -> (String, String) {
     let mut png = Vec::new();
     let image = image::RgbaImage::from_pixel(4, 4, image::Rgba([rgb[0], rgb[1], rgb[2], 255]));
     image::DynamicImage::ImageRgba8(image)
@@ -146,10 +146,14 @@ async fn upload_png(
         .await
         .unwrap();
     assert_eq!(res.status(), StatusCode::CREATED);
-    res.json::<Value>().await.map(current::normalize).unwrap()["id"]
-        .as_str()
-        .unwrap()
-        .to_owned()
+    let upload = res.json::<Value>().await.map(current::normalize).unwrap();
+    (
+        upload["id"].as_str().unwrap().to_owned(),
+        upload["original_relative_path"]
+            .as_str()
+            .unwrap()
+            .to_owned(),
+    )
 }
 
 fn build_theme_v3_zip() -> Vec<u8> {
@@ -473,8 +477,10 @@ async fn studio_s04_plugin_writer_ref_sync_and_one_hop_pattern_acl() {
     let http = Client::new();
     let (cookie, csrf) = setup_admin(&http, &site).await;
 
-    let plugin_img = upload_png(&http, &site, &cookie, &csrf, "plugin.png", [10, 90, 200]).await;
-    let pat_img = upload_png(&http, &site, &cookie, &csrf, "pattern.png", [220, 60, 40]).await;
+    let (plugin_img, _) =
+        upload_png(&http, &site, &cookie, &csrf, "plugin.png", [10, 90, 200]).await;
+    let (pat_img, pattern_path) =
+        upload_png(&http, &site, &cookie, &csrf, "pattern.png", [220, 60, 40]).await;
 
     // 1. Plugin content_save writing unified comment-block body on a draft page syncs media ACL pins.
     let block_doc: BuilderDocument = serde_json::from_value(json!({
@@ -754,7 +760,7 @@ async fn studio_s04_plugin_writer_ref_sync_and_one_hop_pattern_acl() {
         .unwrap();
     assert_eq!(host_res.status(), StatusCode::OK);
     let host_html = host_res.text().await.unwrap();
-    assert!(host_html.contains(&format!("/media/{pat_img}/file")));
+    assert!(host_html.contains(&format!("/uploads/{pattern_path}")));
     assert!(!host_html.contains("data-od-editable"));
 }
 

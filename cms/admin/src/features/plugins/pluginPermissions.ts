@@ -20,5 +20,6 @@ export function permissionDetails(plugin: PluginSummary): string[] {
     ...(permissions?.admin_extensions ? ['Admin extensions'] : []),
     ...(permissions?.cron ? ['Cron'] : []),
     ...(permissions?.email ? ['Email'] : []),
+    ...(plugin.public_assets ?? []).map(value => __("Public asset: {{value1}}", { value1: value })),
   ];
 }

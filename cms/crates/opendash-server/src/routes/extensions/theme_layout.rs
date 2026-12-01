@@ -4,7 +4,7 @@ use crate::content_render::{
 };
 use crate::seo::{self, SeoView};
 use crate::storage::{overrides, settings, theme as theme_storage};
-use opendash_core::theme::{EnqueueCondition, resolve_enqueued_assets};
+use opendash_core::theme::EnqueueCondition;
 use std::path::Path;
 
 #[allow(clippy::too_many_arguments)]
@@ -129,7 +129,9 @@ pub(super) async fn render_extension_html_document(
         crate::storage::menu::resolve_active_slot_menus_for_path(db, None, Some(&resolved_locale))
             .await
             .unwrap_or_default();
-    let theme_assets = BTreeMap::new();
+    let theme_assets = active
+        .as_ref()
+        .map_or_else(BTreeMap::new, theme_storage::ActiveTheme::asset_url_map);
     let pagination = PaginationView::empty();
     let theme_context = content_render::build_public_theme_context(PublicThemeContextInput {
         site: &site_ctx,
@@ -189,7 +191,7 @@ pub(super) async fn render_extension_html_document(
     let enqueued = active
         .as_ref()
         .map_or_else(ResolvedEnqueuedAssets::default, |a| {
-            resolve_enqueued_assets(&a.manifest, &a.revision_digest, EnqueueCondition::All)
+            a.enqueued_assets(EnqueueCondition::All)
         });
     let wrapped_body = format!(r#"<main class="od-extension-page">{body_fragment}</main>"#);
     let doc = content_render::compose_document_with_seo_with_assets(

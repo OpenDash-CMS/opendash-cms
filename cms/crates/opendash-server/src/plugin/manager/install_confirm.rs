@@ -297,21 +297,39 @@ impl PluginManager {
         let package = PluginPackage::from_zip(zip_bytes, self.runtime.engine())
             .map_err(|e| plugin_storage::PluginStorageError::BadRequest(e.to_string()))?;
 
-        let manifest_json = serde_json::to_string(&package.manifest).map_err(|e| {
-            plugin_storage::PluginStorageError::Internal(format!("Lỗi serialize manifest: {e}"))
-        })?;
+        let calendar = crate::storage::storage_layout::is_calendar(&self.db_pool)
+            .await
+            .map_err(plugin_storage::map_cnt_err)?;
+        if calendar {
+            crate::storage::package_installations::install_current_plugin(
+                &self.db_pool,
+                &self.plugins_root,
+                &package,
+            )
+            .await
+            .map_err(plugin_storage::map_cnt_err)?;
+        } else {
+            if package.manifest.manifest_schema == 4 {
+                return Err(plugin_storage::PluginStorageError::BadRequest(
+                    "Schema 4 requires current package storage.".into(),
+                ));
+            }
+            let manifest_json = serde_json::to_string(&package.manifest).map_err(|e| {
+                plugin_storage::PluginStorageError::Internal(format!("Lỗi serialize manifest: {e}"))
+            })?;
 
-        plugin_storage::install_plugin_revision_with_l10n(
-            &self.db_pool,
-            &self.plugins_root,
-            &package.manifest,
-            &manifest_json,
-            &package.wasm_bytes,
-            package.admin_extensions.as_ref(),
-            &package.blocks,
-            &package.l10n_files,
-        )
-        .await?;
+            plugin_storage::install_plugin_revision_with_l10n(
+                &self.db_pool,
+                &self.plugins_root,
+                &package.manifest,
+                &manifest_json,
+                &package.wasm_bytes,
+                package.admin_extensions.as_ref(),
+                &package.blocks,
+                &package.l10n_files,
+            )
+            .await?;
+        }
         self.invalidate_cache().await;
 
         self.get_plugin(&package.manifest.id)

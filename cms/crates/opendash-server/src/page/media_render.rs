@@ -3,21 +3,19 @@ use std::collections::BTreeMap;
 use opendash_core::media::{ResponsivePictureInput, render_responsive_picture_html};
 
 use super::escape_html;
-use crate::{field_hydrate::build_media_urls_and_srcsets, storage::fields::HydratedMediaRow};
+use crate::{
+    field_hydrate::{build_media_urls_and_srcsets, legacy_media_file_url, media_file_url},
+    storage::fields::HydratedMediaRow,
+};
 
 pub(super) fn versioned_media_file_url(
     media_id: &str,
     hydration_media: &BTreeMap<String, HydratedMediaRow>,
     is_preview: bool,
 ) -> String {
-    let prefix = if is_preview {
-        "/api/admin/media"
-    } else {
-        "/media"
-    };
     match hydration_media.get(media_id) {
-        Some(row) => format!("{prefix}/{media_id}/file?v={}", row.version.max(1)),
-        None => format!("{prefix}/{media_id}/file"),
+        Some(row) => media_file_url(row, is_preview),
+        None => legacy_media_file_url(media_id, None, is_preview),
     }
 }
 

@@ -336,6 +336,38 @@ async fn current_packages_validate_zip_cas_and_asset_integrity_without_history()
         "nosniff"
     );
     assert_eq!(asset.text().await.unwrap(), "body { color: #111; }");
+
+    let readable_url = format!("{}/themes/editorial-clean/assets/style.css", srv.base_url);
+    let current = anon.get(&readable_url).send().await.unwrap();
+    assert_eq!(current.status(), 200);
+    assert_eq!(current.headers()["cache-control"], "public, no-cache");
+    let etag = current.headers()["etag"].clone();
+    assert_eq!(current.text().await.unwrap(), "body { color: #111; }");
+    let head = anon.head(&readable_url).send().await.unwrap();
+    assert_eq!(head.status(), 200);
+    assert_eq!(head.headers()["etag"], etag);
+    assert!(head.bytes().await.unwrap().is_empty());
+    let revalidated = anon
+        .get(&readable_url)
+        .header("if-none-match", &etag)
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(revalidated.status(), 304);
+    assert_eq!(revalidated.headers()["etag"], etag);
+    for path in [
+        "/themes/unregistered/assets/style.css",
+        "/themes/editorial-clean/assets/missing.css",
+        "/themes/editorial-clean/assets/sub%2fstyle.css",
+    ] {
+        let missing = anon
+            .get(format!("{}{path}", srv.base_url))
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(missing.status(), 404, "{path}");
+        assert_eq!(missing.headers()["cache-control"], "no-store", "{path}");
+    }
     for name in ["theme.json", "single.html", "../style.css"] {
         assert_eq!(
             anon.get(format!(
@@ -349,17 +381,46 @@ async fn current_packages_validate_zip_cas_and_asset_integrity_without_history()
             404
         );
     }
+    let next_zip = build_zip(&[
+        ("theme.json", m1, CompressionMethod::Deflated),
+        (
+            "single.html",
+            b"<article>{{ entry.title }}{{ od_content() }}</article>",
+            CompressionMethod::Deflated,
+        ),
+        (
+            "assets/style.css",
+            b"body { color: #222; }",
+            CompressionMethod::Deflated,
+        ),
+    ]);
     let update = client
         .put(&resource)
         .header("Cookie", &cookie)
         .header("x-csrf-token", &csrf)
         .header("Content-Type", "application/zip")
         .header("If-Match", format!("\"pkg-{generation}\""))
-        .body(zip_v2_a.clone())
+        .body(next_zip)
         .send()
         .await
         .unwrap();
     assert_eq!(update.status(), 200);
+    let updated = update.json::<Value>().await.unwrap();
+    let new_digest = updated["content_digest"].as_str().unwrap();
+    let updated_asset_url = format!(
+        "{}/theme/package/{key}/assets/style.css?v={new_digest}",
+        srv.base_url
+    );
+    let changed = anon
+        .get(&readable_url)
+        .header("if-none-match", &etag)
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(changed.status(), 200);
+    let updated_etag = changed.headers()["etag"].clone();
+    assert_ne!(updated_etag, etag);
+    assert_eq!(changed.text().await.unwrap(), "body { color: #222; }");
     let stale_update = client
         .put(&resource)
         .header("Cookie", &cookie)
@@ -388,11 +449,37 @@ async fn current_packages_validate_zip_cas_and_asset_integrity_without_history()
             .is_file()
     );
     assert!(!srv.site_root.join("themes/revisions").exists());
-    fs::write(
-        srv.site_root
-            .join("themes/editorial-clean/assets/style.css"),
-        b"changed outside dev",
-    )
-    .unwrap();
+    let installed_asset = srv
+        .site_root
+        .join("themes/editorial-clean/assets/style.css");
+    #[cfg(unix)]
+    {
+        let detached = srv.site_root.join("detached.css");
+        fs::rename(&installed_asset, &detached).unwrap();
+        std::os::unix::fs::symlink(&detached, &installed_asset).unwrap();
+        let linked = anon
+            .get(&readable_url)
+            .header("if-none-match", &updated_etag)
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(linked.status(), 404);
+        assert_eq!(linked.headers()["cache-control"], "no-store");
+        fs::remove_file(&installed_asset).unwrap();
+        fs::rename(detached, &installed_asset).unwrap();
+    }
+    fs::write(installed_asset, b"changed outside dev").unwrap();
     assert_eq!(anon.get(asset_url).send().await.unwrap().status(), 410);
+    assert_eq!(
+        anon.get(updated_asset_url).send().await.unwrap().status(),
+        410
+    );
+    let changed_on_disk = anon
+        .get(readable_url)
+        .header("if-none-match", updated_etag)
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(changed_on_disk.status(), 404);
+    assert_eq!(changed_on_disk.headers()["cache-control"], "no-store");
 }

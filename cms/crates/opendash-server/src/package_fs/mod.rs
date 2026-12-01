@@ -10,7 +10,9 @@ use std::{
     sync::OnceLock,
 };
 
+mod asset_read;
 mod fs_ops;
+pub(crate) use asset_read::{open_owned_regular_file, read_verified_package_asset};
 pub(crate) use fs_ops::{remove_dir_all, remove_file, rename};
 
 #[cfg(test)]

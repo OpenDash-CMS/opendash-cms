@@ -43,7 +43,7 @@ use crate::{
             plugin_list, plugin_put_settings, plugin_run, plugin_ui_schema,
         },
         public::public_page,
-        public_content::{media_file, media_thumb, media_variant},
+        public_content::{media_file, media_readable, media_thumb, media_variant},
         redirects,
         settings::{
             general_get, general_put, locales_create, locales_delete, locales_get,
@@ -126,14 +126,15 @@ pub fn build_router_with_telemetry(
     let trusted_host = state.runtime_config.trusted_host();
     let trusted_origin = state.runtime_config.trusted_origin_normalized();
     let trusted_is_https = state.runtime_config.trusted_origin_is_https();
-
     let router_without_telemetry = Router::new()
         .route("/", get(public_page))
+        .route("/uploads/{year}/{month}/{filename}", get(media_readable))
         .route("/media/{id}/file", get(media_file))
         .route("/media/{id}/thumbnail", get(media_thumb))
         .route("/media/{id}/variant/{spec_ext}", get(media_variant))
         .route("/theme/package/{key}/{*path}", get(crate::routes::themes::package_assets::current_asset))
         .route("/theme/{revision_digest}/{*path}", get(theme_asset))
+        .route("/themes/{slug}/assets/{*path}", get(crate::routes::themes::package_assets::readable_asset))
         .route("/api/health", get(crate::routes::health::status))
         .route("/api/i18n/admin", get(crate::routes::settings::admin_i18n_bootstrap))
         .route("/api/i18n/admin/catalog", get(crate::routes::l10n::admin_i18n_catalog))
@@ -854,7 +855,6 @@ pub fn build_router_with_telemetry(
         ));
     let router_without_telemetry =
         crate::routes::operations::mount_dx_routes(router_without_telemetry);
-
     let router_without_telemetry = crate::app_origin::attach_host_origin_guards(
         router_without_telemetry,
         expected_host,
