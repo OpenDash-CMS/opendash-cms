@@ -36,6 +36,8 @@ import { StudioSidebarHeader } from './StudioSidebarHeader.tsx';
 import { StudioSidebarFooter } from './StudioSidebarFooter.tsx';
 import type { StudioMenuRequest } from './StudioBlockTree.tsx';
 import { buildStudioHash } from './studioOptionsSections.ts';
+import { useStudioTemplateStatus } from './useStudioTemplateStatus.ts';
+import { validateStudioTemplate } from './studioTemplatePolicy.ts';
 import { useStudioTemplateScope } from './useStudioTemplateScope.tsx';
 import { useStudioTemplateDocument } from './useStudioTemplateDocument.ts';
 import { useStudioMode1Controller } from './useStudioMode1Controller.ts';
@@ -330,6 +332,7 @@ export const StudioWorkspace: React.FC<Props> = ({
   const { document: templateDoc, selected: templateSelectedNodeId, editing: templateEditingEnabled,
     dirty: templateDirty, setDocument: setTemplateDoc, setSelected: setTemplateSelectedNodeId } = templateDocument;
   const templateSavedVersion = templateDocument.snapshot?.version ?? null;
+  const templateStatus = useStudioTemplateStatus(JSON.stringify([activeThemeId, selectedTargetKey, effectivePreviewLocale]), templateDoc, templateDocument.snapshot?.edit_policy ?? null);
   const templateScope = useStudioTemplateScope({
     identity: JSON.stringify([siteInstanceId, user?.id, activeThemeId, effectivePreviewLocale]),
     target: selectedTargetKey, locale: effectivePreviewLocale, dirty: templateDirty,
@@ -622,6 +625,10 @@ export const StudioWorkspace: React.FC<Props> = ({
     nextSelected?: string | null,
     _removedId?: string,
   ): boolean => {
+    if (!isMode2 && templateDocument.snapshot) {
+      const issues = validateStudioTemplate(nextDoc, templateDocument.snapshot.edit_policy);
+      if (issues.length) { setStatus(issues[0].message_key, true); return false; }
+    }
     undoStackRef.current = [
       ...undoStackRef.current.slice(-(MAX_UNDO_STEPS - 1)),
       { document: activeDoc, selectedId: activeSelectedId },
@@ -629,7 +636,7 @@ export const StudioWorkspace: React.FC<Props> = ({
     redoStackRef.current = [];
     setHistoryCounts({ undo: undoStackRef.current.length, redo: 0 });
     setActiveDocAndSelection(nextDoc, nextSelected);
-    setStatus(__("There are unsaved changes."));
+    setStatus('');
     return true;
   };
 
@@ -739,6 +746,7 @@ export const StudioWorkspace: React.FC<Props> = ({
         {
           target: previewTargetCandidate,
           preview_context: templateScope.context,
+          validation_generation: seq,
           document: editingSelectedTemplate ? templateDoc : null,
           preview_entry: ['single', 'single_custom', 'singular', 'page', 'page_layout'].includes(previewTargetCandidate.kind) ? previewEntry ?? undefined : undefined,
           preview_term: previewTargetCandidate.kind === 'taxonomy' ? previewTerm ?? undefined : undefined,
@@ -751,7 +759,9 @@ export const StudioWorkspace: React.FC<Props> = ({
       )
         .then(res => {
           if (controller.signal.aborted || seq !== previewSeqRef.current) return;
-          setPreviewHtml(res.html);
+          if (res.validation_generation !== seq) return;
+          templateStatus.accept(templateStatus.fingerprint, res.validation_issues ?? []);
+          if (res.valid) setPreviewHtml(res.html);
           setTemplateDiagnostics(res.diagnostics ?? []);
           setTemplatePreviewDiagnostic(null);
         })
@@ -774,6 +784,7 @@ export const StudioWorkspace: React.FC<Props> = ({
 
     return () => {
       window.clearTimeout(timer);
+      previewAbortRef.current?.abort();
     };
   }, [
     active,
@@ -863,7 +874,14 @@ export const StudioWorkspace: React.FC<Props> = ({
     templateDirty,
     templateDoc,
     templateSavedVersion,
-    saveTemplateDocument: templateDocument.save,
+    saveTemplateDocument: async token => {
+      if (!templateStatus.validated) throw new Error(__("Wait for this layout to pass preview validation before saving."));
+      try { return await templateDocument.save(token); }
+      catch (error) {
+        if (error instanceof api.ApiClientError && error.validationIssues) templateStatus.accept(templateStatus.fingerprint, error.validationIssues);
+        throw error;
+      }
+    },
     setTargets,
     entryTitle,
     entryTypeKey,
@@ -1294,6 +1312,10 @@ export const StudioWorkspace: React.FC<Props> = ({
             />
           )}
           </div>
+          {!isMode2 && panel === 'templates' && templateEditingEnabled && <div className="border-t px-3 py-2 text-xs" role="status" data-testid="studio-template-save-status">
+            {saving ? __("Saving…") : !templateDirty ? __("All changes saved") : templateStatus.issues.length ? __("Layout needs attention") : !templateStatus.validated ? __("Validating layout…") : __("Unsaved changes")}
+            {templateStatus.issues.map((issue, index) => <button key={index} type="button" className="block text-left text-rose-700" onClick={() => { if (issue.node_id) { setTemplateSelectedNodeId(issue.node_id); setBuilderView('properties'); } }}>{issue.message_key}</button>)}
+          </div>}
           <StudioSidebarFooter
             saving={saving}
             busy={loading}
@@ -1312,7 +1334,7 @@ export const StudioWorkspace: React.FC<Props> = ({
                   publicationStatus: entryPublicationStatus,
                 }
               : { mode: 'customizer' }}
-            canSave={isMode2 ? canSaveMode2 : mode1Dirty && !localeDraftBlocked}
+            canSave={isMode2 ? canSaveMode2 : mode1Dirty && !localeDraftBlocked && (!templateDirty || templateStatus.validated)}
             onSaveCustomizer={() => void handleSaveMode1()}
             onSaveEntry={intent => void handleSaveMode2(intent)}
             showPatternButton={isMode2 || templateCanShowPattern}

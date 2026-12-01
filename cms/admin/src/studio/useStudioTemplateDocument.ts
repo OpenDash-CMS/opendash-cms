@@ -106,7 +106,9 @@ export function useStudioTemplateDocument(p: Params) {
       if (!draft || draft.identity !== identityRef.current) throw new Error('Template identity changed');
       const saved = await putTemplateOverride(draft.snapshot.target, draft.document, csrf,
         draft.snapshot.version ?? undefined, draft.snapshot.source_token, draft.snapshot.region_key);
-      const next: Draft = { ...draft, document: saved.ast_json, saved: saved.ast_json, replacement: false,
+      const latest = current.current?.identity === draft.identity ? current.current : drafts.current.get(draft.identity);
+      const editedWhileSaving = latest && JSON.stringify(latest.document) !== JSON.stringify(draft.document);
+      const next: Draft = { ...(latest ?? draft), document: editedWhileSaving ? latest.document : saved.ast_json, saved: saved.ast_json, replacement: false,
         snapshot: { ...draft.snapshot, document: saved.ast_json, editable: true, override_id: saved.id,
           version: saved.version, source_token: saved.source_token,
           effective_source: saved.effective_source ?? { kind: 'db_override', label: 'Site customization', target_key: saved.canonical_target_key } } };

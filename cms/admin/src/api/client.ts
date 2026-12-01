@@ -27,6 +27,7 @@ export class ApiClientError extends Error {
   readonly missingRefs?: MissingRefsReport;
   readonly fieldErrors?: Record<string, string>;
   readonly diagnostic?: TemplateDiagnostic;
+  validationIssues?: import('./studio.ts').TemplateEditIssue[];
 
   constructor(
     status: number,
@@ -199,7 +200,7 @@ function responseError(
     // Plain text error response.
   }
   if (res.status === 413 && oversizeMessage) msg = oversizeMessage;
-  return new ApiClientError(
+  const error = new ApiClientError(
     res.status,
     msg || defaultMessage,
     conflicts,
@@ -210,6 +211,20 @@ function responseError(
     fieldErrors,
     diagnostic,
   );
+  try {
+    const envelope = JSON.parse(text);
+    if (res.status === 400 && envelope.code === 'template_layout_invalid' && Array.isArray(envelope.validation_issues)) {
+      error.validationIssues = envelope.validation_issues.slice(0, 64).filter((issue: unknown) => {
+        if (!issue || typeof issue !== 'object') return false;
+        const item = issue as Record<string, unknown>;
+        return typeof item.code === 'string' && item.code.length <= 128
+          && typeof item.message_key === 'string' && item.message_key.length <= 2048
+          && typeof item.blocking === 'boolean' && (item.node_id === null || typeof item.node_id === 'string')
+          && (item.field_path === null || typeof item.field_path === 'string') && Array.isArray(item.message_params);
+      });
+    }
+  } catch { /* Ordinary non-JSON errors retain existing handling. */ }
+  return error;
 }
 
 export async function handleResponseText(

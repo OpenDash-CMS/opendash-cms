@@ -1,3 +1,5 @@
+import { validateStudioTemplate } from '../studio/studioTemplatePolicy.ts';
+import type { TemplateEditPolicy } from '../api/studio.ts';
 import { useAdminConfirm } from '../components/AdminConfirmProvider.tsx';
 import { useI18n } from '../i18n/index.tsx';
 import { useEffect, useRef, useState } from 'react';
@@ -74,6 +76,7 @@ export interface BuilderEditorCoreProps {
   locale?: string | null;
   siteTimezone?: string;
   requiresContentSlot?: boolean;
+  editPolicy?: TemplateEditPolicy | null;
   diagnostics?: BuilderDiagnostic[];
   templateDiagnostic?: TemplateDiagnostic | null;
   hadFreeformWrap?: boolean;
@@ -106,6 +109,7 @@ export function BuilderEditorCore({
   locale = null,
   siteTimezone,
   requiresContentSlot = false,
+  editPolicy = null,
   diagnostics = [],
   templateDiagnostic = null,
   hadFreeformWrap = false,
@@ -156,6 +160,10 @@ export function BuilderEditorCore({
     if (!validateLoopInvariants(next, blockSchemas)) {
       onMessage?.(__("Loop limits or block allowlist prevent this action."), true);
       return false;
+    }
+    if (editPolicy) {
+      const issues = validateStudioTemplate(next, editPolicy);
+      if (issues.length) { onMessage?.(issues[0].message_key, true); return false; }
     }
     return onChangeDocument(next, nextSelected, removedId);
   };

@@ -60,7 +60,7 @@ pub async fn template_overrides_put(
     let expected = override_if_match(&request_headers)?;
     let source_token =
         super::super::template_document::require_source_token(input.source_token.as_deref())?;
-    let saved = overrides::save_typed_override_fenced(
+    let saved = overrides::save_typed_override_outcome_fenced(
         &db,
         &themes_root.0,
         &input.target,
@@ -70,6 +70,11 @@ pub async fn template_overrides_put(
         input.region_key.as_deref(),
     )
     .await?;
+    let saved = match saved {
+        overrides::TemplateOverrideWriteOutcome::Saved(record) => record,
+        overrides::TemplateOverrideWriteOutcome::Invalid(issues) => return Ok((StatusCode::BAD_REQUEST,
+            Json(serde_json::json!({"code":"template_layout_invalid","error":"Template layout is invalid.","validation_issues":issues}))).into_response()),
+    };
     let status = if saved.version == 1 {
         StatusCode::CREATED
     } else {
@@ -138,6 +143,20 @@ pub async fn studio_preview(
     }
     let input: StudioPreviewRequest = serde_json::from_slice(&body)
         .map_err(|_| ApiError::bad_request("Invalid studio preview JSON."))?;
+    if let Some(document) = input.document.as_ref() {
+        let issues =
+            overrides::studio_document_issues(&db, &themes_root.0, &input.target, document).await?;
+        if !issues.is_empty() {
+            return Ok((
+                headers(None),
+                Json(serde_json::json!({
+                    "html":"", "diagnostics":[], "validation_issues":issues,
+                    "validation_generation":input.validation_generation, "valid":false,
+                })),
+            )
+                .into_response());
+        }
+    }
     let rendered = match overrides::preview_studio_with_cache_and_locale(
         &db,
         &themes_root.0,
@@ -194,7 +213,11 @@ pub async fn studio_preview(
             response_headers.insert(name, value.clone());
         }
     }
-    Ok((response_headers, Json(rendered)).into_response())
+    let mut response = serde_json::to_value(rendered)?;
+    response["valid"] = serde_json::Value::Bool(true);
+    response["validation_generation"] = serde_json::json!(input.validation_generation);
+    response["validation_issues"] = serde_json::json!([]);
+    Ok((response_headers, Json(response)).into_response())
 }
 
 /// Render a shared template draft against one private read snapshot.

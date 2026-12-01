@@ -109,6 +109,26 @@ pub fn validate_template_edit(
             e.to_string(),
         ));
     }
+    fn body_aliases(nodes: &[BlockNode], issues: &mut Vec<TemplateEditIssue>) {
+        for node in nodes {
+            if node.block_id == "core/entry-field"
+                && matches!(
+                    node.props
+                        .get("field_key")
+                        .and_then(serde_json::Value::as_str),
+                    Some("body" | "content")
+                )
+            {
+                issues.push(TemplateEditIssue::blocking(
+                    "template_body_field_forbidden",
+                    Some(&node.id),
+                    "Use the Entry Content block for the entry body.",
+                ));
+            }
+            body_aliases(&node.children, issues);
+        }
+    }
+    body_aliases(&doc.blocks, &mut issues);
     let mut ids = Vec::new();
     slots(&doc.blocks, &mut ids);
     let valid = match policy.entry_content_rule.as_str() {

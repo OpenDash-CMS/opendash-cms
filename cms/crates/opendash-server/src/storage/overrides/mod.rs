@@ -1,5 +1,5 @@
 mod template_edit_policy;
-use template_edit_policy::*;
+pub use template_edit_policy::*;
 mod override_write;
 pub use override_write::*;
 mod preview_edit_context;

@@ -485,6 +485,7 @@ export const StudioCustomizerNav: React.FC<Props> = ({
               contextTypeKey={contextTypeKey}
               locale={previewLocale ?? localeState?.defaultLocale?.code ?? null}
               siteTimezone={generalDraft?.timezone}
+              editPolicy={templateSnapshot?.edit_policy}
               requiresContentSlot={selectedTarget.entry_content_rule === 'required_or_entry_block'}
               diagnostics={templateDiagnostics}
               disabled={disabled}

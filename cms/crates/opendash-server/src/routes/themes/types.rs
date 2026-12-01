@@ -74,6 +74,8 @@ pub const MAX_STUDIO_PREVIEW_JSON_BYTES: usize = 512 * 1024;
 #[serde(deny_unknown_fields)]
 pub struct StudioPreviewRequest {
     #[serde(default)]
+    pub(super) validation_generation: Option<u64>,
+    #[serde(default)]
     pub(super) preview_context: Option<overrides::TemplatePreviewContext>,
     pub(super) target: TemplateCandidate,
     #[serde(default)]

@@ -22,6 +22,10 @@ export interface BlockDiagnostic {
 export interface HomepagePreview {
   html: string;
   diagnostics: BuilderDiagnostic[];
+  valid?: boolean;
+  validation_generation?: number;
+  validation_issues?: import('./studio.ts').TemplateEditIssue[];
+  resolved_sample?: { mode: string; entry_id?: number | null; term_id?: number | null; locale?: string };
 }
 
 export interface BuilderIconItem {

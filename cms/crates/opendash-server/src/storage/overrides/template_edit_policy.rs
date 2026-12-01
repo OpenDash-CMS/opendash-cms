@@ -249,3 +249,42 @@ pub(in crate::storage) async fn dependency_fingerprint(
     hash.update(serde_json::to_vec(&dependencies)?);
     Ok(format!("{:x}", hash.finalize()))
 }
+
+/// Read-only preflight for preview; persistence repeats it inside its write snapshot.
+pub async fn studio_document_issues(
+    db: &SqlitePool,
+    themes_root: &Path,
+    target: &TemplateCandidate,
+    document: &BuilderDocument,
+) -> ApiResult<Vec<TemplateEditIssue>> {
+    let mut tx = db.begin().await?;
+    let active = theme::load_render_theme_in_conn(&mut tx, themes_root).await?;
+    let prior = template_document_in_tx(&mut tx, themes_root, target).await?;
+    let mut issues = document_issues_in_tx(
+        &mut tx,
+        target,
+        document,
+        prior.document.as_ref(),
+        active.as_ref(),
+    )
+    .await?;
+    if issues.is_empty() {
+        for result in [
+            validate_effective_part_graph_in_tx(&mut tx, target, document, active.as_ref()).await,
+            validate_effective_roles_in_tx(&mut tx, target, document, active.as_ref()).await,
+        ] {
+            match result {
+                Ok(()) => {}
+                Err(ApiError(axum::http::StatusCode::BAD_REQUEST, message)) => {
+                    issues.push(TemplateEditIssue::blocking(
+                        "template_part_graph_invalid",
+                        None,
+                        message.to_string(),
+                    ))
+                }
+                Err(error) => return Err(error),
+            }
+        }
+    }
+    Ok(issues)
+}

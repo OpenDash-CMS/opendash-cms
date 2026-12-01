@@ -108,6 +108,7 @@ export interface StudioPreviewInput {
   preview_locale?: string | null;
   transient?: TransientStudioOverrides | null;
   preview_context?: TemplatePreviewContext | null;
+  validation_generation?: number;
 }
 
 export function getStudioTargets(signal?: AbortSignal): Promise<StudioTargetsResponse> {
@@ -123,6 +124,7 @@ export function postStudioPreview(
   signal?: AbortSignal,
 ): Promise<HomepagePreview> {
   const payload: Record<string, unknown> = { target: input.target };
+  if (input.validation_generation !== undefined) payload.validation_generation = input.validation_generation;
   if (input.preview_context) payload.preview_context = input.preview_context;
   if (input.document !== undefined) payload.document = input.document;
   if (input.preview_entry !== undefined) payload.preview_entry = input.preview_entry;

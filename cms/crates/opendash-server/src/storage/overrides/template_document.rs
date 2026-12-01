@@ -258,6 +258,11 @@ fn validate_token(token: &str, expected: &str) -> ApiResult<()> {
     }
     Ok(())
 }
+pub enum TemplateOverrideWriteOutcome {
+    Saved(TemplateOverrideRecord),
+    Invalid(Vec<opendash_core::builder::TemplateEditIssue>),
+}
+/// Compatibility for internal callers; HTTP uses the structured outcome below.
 #[allow(clippy::too_many_arguments)]
 pub async fn save_typed_override_fenced(
     db: &SqlitePool,
@@ -268,6 +273,36 @@ pub async fn save_typed_override_fenced(
     token: &str,
     region_key: Option<&str>,
 ) -> ApiResult<TemplateOverrideRecord> {
+    match save_typed_override_outcome_fenced(
+        db,
+        themes_root,
+        target,
+        document,
+        expected_version,
+        token,
+        region_key,
+    )
+    .await?
+    {
+        TemplateOverrideWriteOutcome::Saved(record) => Ok(record),
+        TemplateOverrideWriteOutcome::Invalid(issues) => Err(ApiError::bad_request(
+            issues
+                .first()
+                .map(|issue| issue.message_key.clone())
+                .unwrap_or_default(),
+        )),
+    }
+}
+#[allow(clippy::too_many_arguments)]
+pub async fn save_typed_override_outcome_fenced(
+    db: &SqlitePool,
+    themes_root: &Path,
+    target: &TemplateCandidate,
+    document: &BuilderDocument,
+    expected_version: Option<i64>,
+    token: &str,
+    region_key: Option<&str>,
+) -> ApiResult<TemplateOverrideWriteOutcome> {
     if region_key != layout_region(target) {
         return Err(ApiError::bad_request(
             "Target does not own the submitted region.",
@@ -285,8 +320,35 @@ pub async fn save_typed_override_fenced(
         ));
     }
     let active = theme::load_active_theme_in_conn(&mut *tx, themes_root).await?;
-    validate_effective_part_graph_in_tx(&mut tx, target, document, active.as_ref()).await?;
-    validate_effective_roles_in_tx(&mut tx, target, document, active.as_ref()).await?;
+    let mut issues = document_issues_in_tx(
+        &mut tx,
+        target,
+        document,
+        snapshot.document.as_ref(),
+        active.as_ref(),
+    )
+    .await?;
+    if issues.is_empty() {
+        for result in [
+            validate_effective_part_graph_in_tx(&mut tx, target, document, active.as_ref()).await,
+            validate_effective_roles_in_tx(&mut tx, target, document, active.as_ref()).await,
+        ] {
+            match result {
+                Ok(()) => {}
+                Err(ApiError(axum::http::StatusCode::BAD_REQUEST, message)) => {
+                    issues.push(opendash_core::builder::TemplateEditIssue::blocking(
+                        "template_part_graph_invalid",
+                        None,
+                        message.to_string(),
+                    ))
+                }
+                Err(error) => return Err(error),
+            }
+        }
+    }
+    if !issues.is_empty() {
+        return Ok(TemplateOverrideWriteOutcome::Invalid(issues));
+    }
     let mut saved = save_typed_override_in_tx(&mut tx, target, document, expected_version).await?;
     saved.source_token = Some(
         template_document_in_tx(&mut tx, themes_root, target)
@@ -295,7 +357,7 @@ pub async fn save_typed_override_fenced(
     );
     tx.commit().await?;
     crate::cache::SiteCacheEpoch::global().bump();
-    Ok(saved)
+    Ok(TemplateOverrideWriteOutcome::Saved(saved))
 }
 pub async fn delete_override_fenced(
     db: &SqlitePool,
