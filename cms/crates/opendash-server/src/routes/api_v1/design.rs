@@ -1,66 +1,339 @@
-use axum::{Extension, Json, Router, extract::State, http::HeaderMap, routing::get};
-use opendash_core::api_auth::ApiScope;
+use std::collections::BTreeMap;
+
+use axum::{
+    Extension, Json, Router,
+    extract::{Path, State},
+    http::{HeaderMap, StatusCode},
+    routing::{get, post, put},
+};
+use opendash_core::{api_auth::ApiScope, builder::BuilderDocument, theme::TemplateCandidate};
+use serde::Deserialize;
 use serde_json::{Value, json};
 use sqlx::SqlitePool;
 
 use crate::{
     app::AppState,
-    auth::require_api_scope,
+    auth::{require_api_scope, require_api_scope_for_mutation},
+    config::RecoveryState,
+    operations::AdmittedMutation,
     routes::themes::ThemeStoreRoot,
+    seo::SeoMetadataInput,
     storage::{
-        media::list_filtered as list_media_filtered,
-        menu::list_menus,
-        settings::{get_active_public_theme_options, get_reading},
+        menu::{
+            MenuItemInput, create_menu_admin, list_menus, put_menu_slots_for_locale,
+            update_menu_with_title,
+        },
+        overrides::save_typed_override_fenced,
+        seo::put_entry_seo_for_actor,
+        settings::{
+            GlobalSiteOptionsOutcome, ReadingSettingsInput, ThemeOptionsOutcome,
+            get_active_public_theme_options, get_global_site_options, get_reading,
+            put_global_site_options, put_theme_options_for_locale, save_reading_for_locale,
+        },
     },
 };
 
-use super::ApiV1Error;
+use super::{ApiV1Error, parse_if_match_version, record_bearer_audit};
 
 pub fn router() -> Router<AppState> {
     Router::new()
-        .route("/api/v1/theme-options", get(theme_options_get))
-        .route("/api/v1/menus", get(menus_get))
-        .route("/api/v1/settings/reading", get(reading_get))
-        .route("/api/v1/media", get(media_get))
+        .route(
+            "/api/v1/theme-options",
+            get(theme_options_get).put(theme_options_put),
+        )
+        .route(
+            "/api/v1/design-tokens",
+            get(design_tokens_get).put(design_tokens_put),
+        )
+        .route("/api/v1/template-overrides", put(template_overrides_put))
+        .route("/api/v1/menus", get(menus_get).post(menus_create))
+        .route("/api/v1/menus/{id}", put(menus_update))
+        .route("/api/v1/menus/slots", put(menus_slots_put))
+        .route(
+            "/api/v1/settings/reading",
+            get(reading_get).put(reading_put),
+        )
+        .route("/api/v1/entries/{type_key}/{id}/seo", put(entry_seo_put))
+}
+
+#[derive(Deserialize)]
+struct ThemeOptionsPut {
+    theme_id: String,
+    values: BTreeMap<String, Value>,
+    #[serde(default)]
+    locale: Option<String>,
+}
+
+#[derive(Deserialize)]
+struct DesignTokensPut {
+    tokens: Value,
+}
+
+#[derive(Deserialize)]
+struct TemplateOverridePut {
+    target: TemplateCandidate,
+    document: BuilderDocument,
+    source_token: String,
+    #[serde(default)]
+    region_key: Option<String>,
+}
+
+#[derive(Deserialize)]
+struct MenuCreateInput {
+    menu_key: String,
+    title: String,
+}
+
+#[derive(Deserialize)]
+struct MenuUpdateInput {
+    title: String,
+    items: Vec<MenuItemInput>,
+}
+
+#[derive(Deserialize)]
+struct MenuSlotsPut {
+    theme_id: String,
+    #[serde(default)]
+    locale: Option<String>,
+    assignments: BTreeMap<String, Option<i64>>,
 }
 
 async fn theme_options_get(
-    State(db): State<SqlitePool>,
-    Extension(themes_root): Extension<ThemeStoreRoot>,
+    State(state): State<AppState>,
     headers: HeaderMap,
 ) -> Result<Json<Value>, ApiV1Error> {
-    require_api_scope(&headers, &db, ApiScope::SiteRead).await?;
-    let options = get_active_public_theme_options(&db).await?;
+    require_api_scope(&headers, &state.db, ApiScope::SiteRead).await?;
+    let options = get_active_public_theme_options(&state.db).await?;
     Ok(Json(
         serde_json::to_value(options).unwrap_or_else(|_| json!({})),
     ))
 }
 
-async fn menus_get(
-    State(db): State<SqlitePool>,
+async fn theme_options_put(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Json(input): Json<ThemeOptionsPut>,
+) -> Result<Json<Value>, ApiV1Error> {
+    let actor =
+        require_api_scope_for_mutation(&headers, &state.db, &state.recovery, ApiScope::DesignWrite)
+            .await?;
+    let version = parse_if_match_version(&headers)?;
+    match put_theme_options_for_locale(
+        &state.db,
+        &input.theme_id,
+        version,
+        input.values,
+        input.locale.as_deref(),
+    )
+    .await?
+    {
+        ThemeOptionsOutcome::Saved(saved) => {
+            record_bearer_audit(&actor, "PUT", "/api/v1/theme-options", StatusCode::OK);
+            Ok(Json(
+                serde_json::to_value(saved).unwrap_or_else(|_| json!({})),
+            ))
+        }
+        ThemeOptionsOutcome::Stale => Err(ApiV1Error::new(
+            StatusCode::PRECONDITION_FAILED,
+            "precondition_failed",
+            "Theme options version changed.",
+        )),
+        ThemeOptionsOutcome::NotFound => Err(ApiV1Error::not_found("Theme not found.")),
+    }
+}
+
+async fn design_tokens_get(
+    State(state): State<AppState>,
     headers: HeaderMap,
 ) -> Result<Json<Value>, ApiV1Error> {
-    require_api_scope(&headers, &db, ApiScope::SiteRead).await?;
-    let items = list_menus(&db, 50, 0).await?;
+    require_api_scope(&headers, &state.db, ApiScope::SiteRead).await?;
+    let snap = get_global_site_options(&state.db).await?;
+    let tokens = snap
+        .values
+        .get("_design_tokens_override")
+        .cloned()
+        .unwrap_or_else(|| json!({}));
+    Ok(Json(json!({ "version": snap.version, "tokens": tokens })))
+}
+
+async fn design_tokens_put(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Json(input): Json<DesignTokensPut>,
+) -> Result<Json<Value>, ApiV1Error> {
+    let actor =
+        require_api_scope_for_mutation(&headers, &state.db, &state.recovery, ApiScope::DesignWrite)
+            .await?;
+    let version = parse_if_match_version(&headers)?;
+    let mut snap = get_global_site_options(&state.db).await?;
+    snap.values
+        .insert("_design_tokens_override".to_string(), input.tokens);
+    match put_global_site_options(&state.db, version, snap.values).await? {
+        GlobalSiteOptionsOutcome::Saved(saved) => {
+            record_bearer_audit(&actor, "PUT", "/api/v1/design-tokens", StatusCode::OK);
+            Ok(Json(json!({
+                "version": saved.version,
+                "tokens": saved.values.get("_design_tokens_override").cloned().unwrap_or_else(|| json!({})),
+            })))
+        }
+        GlobalSiteOptionsOutcome::Stale => Err(ApiV1Error::new(
+            StatusCode::PRECONDITION_FAILED,
+            "precondition_failed",
+            "Design tokens version changed.",
+        )),
+    }
+}
+
+async fn template_overrides_put(
+    State(state): State<AppState>,
+    Extension(themes_root): Extension<ThemeStoreRoot>,
+    headers: HeaderMap,
+    Json(input): Json<TemplateOverridePut>,
+) -> Result<Json<Value>, ApiV1Error> {
+    let actor =
+        require_api_scope_for_mutation(&headers, &state.db, &state.recovery, ApiScope::DesignWrite)
+            .await?;
+    let expected = if headers.contains_key(axum::http::header::IF_MATCH) {
+        Some(parse_if_match_version(&headers)?)
+    } else {
+        None
+    };
+    let saved = save_typed_override_fenced(
+        &state.db,
+        &themes_root.0,
+        &input.target,
+        &input.document,
+        expected,
+        &input.source_token,
+        input.region_key.as_deref(),
+    )
+    .await?;
+    record_bearer_audit(&actor, "PUT", "/api/v1/template-overrides", StatusCode::OK);
+    Ok(Json(
+        serde_json::to_value(saved).unwrap_or_else(|_| json!({})),
+    ))
+}
+
+async fn menus_get(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+) -> Result<Json<Value>, ApiV1Error> {
+    require_api_scope(&headers, &state.db, ApiScope::SiteRead).await?;
+    let items = list_menus(&state.db, 50, 0).await?;
     Ok(Json(json!({ "items": items })))
 }
 
+async fn menus_create(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Json(input): Json<MenuCreateInput>,
+) -> Result<(StatusCode, Json<Value>), ApiV1Error> {
+    let actor =
+        require_api_scope_for_mutation(&headers, &state.db, &state.recovery, ApiScope::DesignWrite)
+            .await?;
+    let menu = create_menu_admin(&state.db, &input.menu_key, &input.title).await?;
+    record_bearer_audit(&actor, "POST", "/api/v1/menus", StatusCode::CREATED);
+    Ok((
+        StatusCode::CREATED,
+        Json(serde_json::to_value(menu).unwrap_or_else(|_| json!({}))),
+    ))
+}
+
+async fn menus_update(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<i64>,
+    Json(input): Json<MenuUpdateInput>,
+) -> Result<Json<Value>, ApiV1Error> {
+    let actor =
+        require_api_scope_for_mutation(&headers, &state.db, &state.recovery, ApiScope::DesignWrite)
+            .await?;
+    let version = parse_if_match_version(&headers)?;
+    let menu = update_menu_with_title(&state.db, id, version, &input.title, &input.items).await?;
+    record_bearer_audit(
+        &actor,
+        "PUT",
+        &format!("/api/v1/menus/{id}"),
+        StatusCode::OK,
+    );
+    Ok(Json(
+        serde_json::to_value(menu).unwrap_or_else(|_| json!({})),
+    ))
+}
+
+async fn menus_slots_put(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Json(input): Json<MenuSlotsPut>,
+) -> Result<Json<Value>, ApiV1Error> {
+    let actor =
+        require_api_scope_for_mutation(&headers, &state.db, &state.recovery, ApiScope::DesignWrite)
+            .await?;
+    let version = parse_if_match_version(&headers)?;
+    let snap = put_menu_slots_for_locale(
+        &state.db,
+        &input.theme_id,
+        input.locale.as_deref(),
+        version,
+        &input.assignments,
+    )
+    .await?;
+    record_bearer_audit(&actor, "PUT", "/api/v1/menus/slots", StatusCode::OK);
+    Ok(Json(
+        serde_json::to_value(snap).unwrap_or_else(|_| json!({})),
+    ))
+}
+
 async fn reading_get(
-    State(db): State<SqlitePool>,
+    State(state): State<AppState>,
     headers: HeaderMap,
 ) -> Result<Json<Value>, ApiV1Error> {
-    require_api_scope(&headers, &db, ApiScope::SiteRead).await?;
-    let reading = get_reading(&db).await?;
+    require_api_scope(&headers, &state.db, ApiScope::SiteRead).await?;
+    let reading = get_reading(&state.db).await?;
     Ok(Json(
         serde_json::to_value(reading).unwrap_or_else(|_| json!({})),
     ))
 }
 
-async fn media_get(
-    State(db): State<SqlitePool>,
+async fn reading_put(
+    State(state): State<AppState>,
     headers: HeaderMap,
+    Json(input): Json<ReadingSettingsInput>,
 ) -> Result<Json<Value>, ApiV1Error> {
-    require_api_scope(&headers, &db, ApiScope::ContentRead).await?;
-    let items = list_media_filtered(&db, None, 50, 0).await?;
-    Ok(Json(json!({ "items": items })))
+    let actor =
+        require_api_scope_for_mutation(&headers, &state.db, &state.recovery, ApiScope::DesignWrite)
+            .await?;
+    let version = parse_if_match_version(&headers)?;
+    let saved = save_reading_for_locale(&state.db, None, input, version).await?;
+    record_bearer_audit(&actor, "PUT", "/api/v1/settings/reading", StatusCode::OK);
+    Ok(Json(
+        serde_json::to_value(saved).unwrap_or_else(|_| json!({})),
+    ))
+}
+
+async fn entry_seo_put(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path((type_key, id)): Path<(String, i64)>,
+    Json(input): Json<SeoMetadataInput>,
+) -> Result<Json<Value>, ApiV1Error> {
+    let actor = require_api_scope_for_mutation(
+        &headers,
+        &state.db,
+        &state.recovery,
+        ApiScope::ContentWrite,
+    )
+    .await?;
+    let version = parse_if_match_version(&headers)?;
+    let saved =
+        put_entry_seo_for_actor(&state.db, &type_key, id, version, input, Some(&actor)).await?;
+    record_bearer_audit(
+        &actor,
+        "PUT",
+        &format!("/api/v1/entries/{type_key}/{id}/seo"),
+        StatusCode::OK,
+    );
+    Ok(Json(
+        serde_json::to_value(saved).unwrap_or_else(|_| json!({})),
+    ))
 }

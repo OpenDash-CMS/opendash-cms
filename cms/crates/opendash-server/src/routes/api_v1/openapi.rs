@@ -75,10 +75,38 @@ async fn openapi_spec(
             "/api/v1/entries/{type_key}/{id}/builder/preview": {
                 "post": { "summary": "Render builder preview HTML", "x-scope": "content:read" }
             },
-            "/api/v1/theme-options": { "get": { "summary": "Get theme options", "x-scope": "site:read" } },
-            "/api/v1/menus": { "get": { "summary": "List menus", "x-scope": "site:read" } },
-            "/api/v1/settings/reading": { "get": { "summary": "Get reading settings", "x-scope": "site:read" } },
-            "/api/v1/media": { "get": { "summary": "List media assets", "x-scope": "content:read" } }
+            "/api/v1/theme-options": {
+                "get": { "summary": "Get theme options", "x-scope": "site:read" },
+                "put": { "summary": "Update theme options", "x-scope": "design:write" }
+            },
+            "/api/v1/design-tokens": {
+                "get": { "summary": "Get design tokens", "x-scope": "site:read" },
+                "put": { "summary": "Update design tokens", "x-scope": "design:write" }
+            },
+            "/api/v1/template-overrides": {
+                "put": { "summary": "Save template override", "x-scope": "design:write" }
+            },
+            "/api/v1/menus": {
+                "get": { "summary": "List menus", "x-scope": "site:read" },
+                "post": { "summary": "Create menu", "x-scope": "navigation:write" }
+            },
+            "/api/v1/menus/{id}": {
+                "put": { "summary": "Update menu items", "x-scope": "navigation:write" }
+            },
+            "/api/v1/menus/slots": {
+                "put": { "summary": "Assign menu slots", "x-scope": "navigation:write" }
+            },
+            "/api/v1/settings/reading": {
+                "get": { "summary": "Get reading settings", "x-scope": "site:read" },
+                "put": { "summary": "Update reading settings", "x-scope": "settings:write" }
+            },
+            "/api/v1/entries/{type_key}/{id}/seo": {
+                "put": { "summary": "Update entry SEO metadata", "x-scope": "content:write" }
+            },
+            "/api/v1/media": {
+                "get": { "summary": "List media assets", "x-scope": "content:read" },
+                "post": { "summary": "Upload image asset (base64)", "x-scope": "media:write" }
+            }
         }
     })))
 }

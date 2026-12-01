@@ -16,6 +16,7 @@ use crate::{
 pub mod builder;
 pub mod design;
 pub mod entries;
+pub mod media;
 pub mod openapi;
 pub mod overview;
 
@@ -164,4 +165,5 @@ pub fn router() -> Router<AppState> {
         .merge(entries::router())
         .merge(builder::router())
         .merge(design::router())
+        .merge(media::router())
 }

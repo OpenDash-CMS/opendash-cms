@@ -21,6 +21,8 @@ use crate::{
 };
 
 pub mod dispatch;
+mod tools_content;
+mod tools_design;
 
 const MAX_MCP_BODY_BYTES: usize = 4 * 1024 * 1024;
 const MAX_MCP_SESSIONS: usize = 256;

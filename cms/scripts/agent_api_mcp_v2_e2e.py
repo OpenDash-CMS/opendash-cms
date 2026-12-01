@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import base64
 import http.cookiejar
 import json
 import os
@@ -19,6 +20,12 @@ import urllib.request
 
 ROOT = Path(__file__).resolve().parents[2]
 BIN = ROOT / "cms" / "target" / "debug" / "opendash"
+
+# Valid 1x1 transparent PNG
+TINY_PNG_B64 = (
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk"
+    "YAAAAAYAAjCB0C8AAAAASUVORK5CYII="
+)
 
 
 def free_port() -> int:
@@ -45,6 +52,36 @@ def http_req(
             return resp.status, dict(resp.headers), resp.read().decode("utf-8", errors="replace")
     except urllib.error.HTTPError as err:
         return err.code, dict(err.headers), err.read().decode("utf-8", errors="replace")
+
+
+def mcp_call(
+    opener: urllib.request.OpenerDirector,
+    base: str,
+    headers: dict[str, str],
+    req_id: int,
+    tool_name: str,
+    arguments: dict,
+) -> tuple[bool, dict | str]:
+    st, _, raw = http_req(
+        opener,
+        "POST",
+        f"{base}/mcp",
+        {
+            "jsonrpc": "2.0",
+            "id": req_id,
+            "method": "tools/call",
+            "params": {"name": tool_name, "arguments": arguments},
+        },
+        headers,
+    )
+    assert st == 200, f"MCP {tool_name} HTTP {st}: {raw}"
+    res = json.loads(raw)["result"]
+    is_err = bool(res.get("isError"))
+    text = res["content"][0]["text"]
+    try:
+        return is_err, json.loads(text)
+    except Exception:
+        return is_err, text
 
 
 def main() -> int:
@@ -88,7 +125,7 @@ def main() -> int:
         assert st == 200, f"login failed: {st}"
         csrf = json.loads(raw)["csrf_token"]
 
-        # Create safe_draft_assistant token
+        # Create safe_draft_assistant & full_site_builder tokens
         st, _, raw = http_req(
             opener,
             "POST",
@@ -96,60 +133,145 @@ def main() -> int:
             {"name": "e2e-safe", "preset": "safe_draft_assistant"},
             {"x-csrf-token": csrf},
         )
-        assert st == 201, f"create token failed: {st} {raw}"
-        tok_data = json.loads(raw)
-        tok_id = tok_data["id"]
-        pat = tok_data["token"]
-        bearer = {"Authorization": f"Bearer {pat}"}
+        assert st == 201, f"create safe token failed: {st} {raw}"
+        safe_tok = json.loads(raw)
+        safe_id, safe_bearer = safe_tok["id"], {"Authorization": f"Bearer {safe_tok['token']}"}
+
+        st, _, raw = http_req(
+            opener,
+            "POST",
+            f"{base}/api/admin/tokens",
+            {"name": "e2e-full", "preset": "full_site_builder"},
+            {"x-csrf-token": csrf},
+        )
+        assert st == 201, f"create full token failed: {st} {raw}"
+        full_bearer = {"Authorization": f"Bearer {json.loads(raw)['token']}"}
 
         # Hard Bearer Deny-List + /api/admin/* isolation
+        no_cookie = urllib.request.build_opener()
         for path in ["/api/admin/tokens", "/api/admin/users", "/api/admin/settings/smtp", "/api/admin/operations/backups", "/api/admin/dashboard"]:
-            st, _, _ = http_req(urllib.request.build_opener(), "GET", f"{base}{path}", headers=bearer)
+            st, _, _ = http_req(no_cookie, "GET", f"{base}{path}", headers=safe_bearer)
             assert st == 403, f"expected 403 on {path}, got {st}"
 
         # REST /api/v1/*
         for path in ["/api/v1/openapi.json", "/api/v1/site/overview", "/api/v1/blocks", "/api/v1/patterns"]:
-            st, _, _ = http_req(urllib.request.build_opener(), "GET", f"{base}{path}", headers=bearer)
+            st, _, _ = http_req(no_cookie, "GET", f"{base}{path}", headers=safe_bearer)
             assert st == 200, f"expected 200 on {path}, got {st}"
 
-        # Streamable HTTP /mcp
-        no_cookie = urllib.request.build_opener()
+        # Streamable HTTP /mcp initialize
         st, hdrs, raw = http_req(
             no_cookie,
             "POST",
             f"{base}/mcp",
             {"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {}},
-            bearer,
+            safe_bearer,
         )
         assert st == 200, f"mcp initialize failed: {st} {raw}"
         sid = hdrs.get("mcp-session-id") or hdrs.get("Mcp-Session-Id")
         assert sid, "missing Mcp-Session-Id"
+        safe_mcp = {**safe_bearer, "Mcp-Session-Id": sid}
 
         # DNS rebinding check on GET /mcp
-        st, _, _ = http_req(no_cookie, "GET", f"{base}/mcp", headers={**bearer, "Origin": "https://evil.test"})
+        st, _, _ = http_req(no_cookie, "GET", f"{base}/mcp", headers={**safe_bearer, "Origin": "https://evil.test"})
         assert st == 403, f"expected 403 on evil Origin GET /mcp, got {st}"
 
-        # Valid tools/list, resources/list, prompts/list
-        for idx, m in enumerate(["tools/list", "resources/list", "prompts/list"], 2):
-            st, _, raw = http_req(
-                no_cookie,
-                "POST",
-                f"{base}/mcp",
-                {"jsonrpc": "2.0", "id": idx, "method": m, "params": {}},
-                {**bearer, "Mcp-Session-Id": sid},
-            )
-            assert st == 200 and "result" in json.loads(raw), f"{m} failed: {st} {raw}"
+        # tools/list, resources/list, prompts/list
+        st, _, raw = http_req(no_cookie, "POST", f"{base}/mcp", {"jsonrpc": "2.0", "id": 2, "method": "tools/list", "params": {}}, safe_mcp)
+        tools = json.loads(raw)["result"]["tools"]
+        assert len(tools) >= 25, f"expected >=25 tools, got {len(tools)}"
+        for idx, m in enumerate(["resources/list", "prompts/list"], 3):
+            st, _, raw = http_req(no_cookie, "POST", f"{base}/mcp", {"jsonrpc": "2.0", "id": idx, "method": m, "params": {}}, safe_mcp)
+            assert st == 200 and "result" in json.loads(raw), f"{m} failed"
 
-        # Revoke token -> subsequent /mcp returns 401
-        st, _, _ = http_req(opener, "DELETE", f"{base}/api/admin/tokens/{tok_id}", headers={"x-csrf-token": csrf})
-        assert st == 204, f"revoke failed: {st}"
-        st, _, _ = http_req(
+        # 1. safe_draft_assistant workflow: create draft -> publish denied -> patch blocks -> preview -> revisions -> trash/restore
+        err, page = mcp_call(no_cookie, base, safe_mcp, 10, "create_entry", {
+            "content_type": "page",
+            "title": "Landing",
+            "slug": "landing",
+        })
+        assert not err and page["publication_status"] == "draft", f"create_entry failed: {page}"
+        page_id, page_ver = page["id"], page["version"]
+
+        err, pub_denied = mcp_call(no_cookie, base, safe_mcp, 11, "publish_entry", {
+            "content_type": "page", "id": page_id, "version": page_ver, "publish": True,
+        })
+        assert err, f"expected publish_entry to fail for safe_draft_assistant, got {pub_denied}"
+
+        err, patched = mcp_call(no_cookie, base, safe_mcp, 12, "patch_page_blocks", {
+            "content_type": "page",
+            "id": page_id,
+            "version": 1,
+            "ops": [{"op": "insert_block", "block": {"id": "11111111-1111-4111-8111-111111111111", "block_id": "core/heading", "props": {"text": "Hello OpenDash AI"}}}],
+        })
+        assert not err and patched["outline"], f"patch_page_blocks failed: {patched}"
+        page_ver = patched["version"]
+
+        err, preview = mcp_call(no_cookie, base, safe_mcp, 13, "preview_page", {"content_type": "page", "id": page_id})
+        assert not err and "Hello OpenDash AI" in preview["html"], f"preview_page missing text: {preview}"
+
+        err, revs = mcp_call(no_cookie, base, safe_mcp, 14, "list_revisions", {"content_type": "page", "id": page_id})
+        assert not err and len(revs.get("items", [])) >= 1, f"list_revisions empty: {revs}"
+
+        err, trashed = mcp_call(no_cookie, base, safe_mcp, 15, "trash_entry", {
+            "content_type": "page", "id": page_id, "version": page_ver,
+        })
+        assert not err, f"trash_entry failed: {trashed}"
+        err, restored = mcp_call(no_cookie, base, safe_mcp, 16, "restore_entry", {
+            "content_type": "page", "id": page_id, "version": trashed["version"],
+        })
+        assert not err, f"restore_entry failed: {restored}"
+        page_ver = restored["version"]
+
+        # Verify audit log recorded MCP writes
+        st, _, raw = http_req(opener, "GET", f"{base}/api/admin/tokens/audit-logs")
+        assert st == 200 and len(json.loads(raw)["items"]) >= 3, f"audit logs missing: {raw}"
+
+        # 2. full_site_builder workflow: publish, design tokens, menu, reading settings, SEO, media upload, CAS 412
+        st, hdrs, raw = http_req(no_cookie, "POST", f"{base}/mcp", {"jsonrpc": "2.0", "id": 20, "method": "initialize", "params": {}}, full_bearer)
+        assert st == 200
+        full_mcp = {**full_bearer, "Mcp-Session-Id": hdrs.get("mcp-session-id") or hdrs.get("Mcp-Session-Id")}
+
+        err, pub_ok = mcp_call(no_cookie, base, full_mcp, 21, "publish_entry", {
+            "content_type": "page", "id": page_id, "version": page_ver, "publish": True,
+        })
+        assert not err and pub_ok["publication_status"] == "published", f"publish_entry failed: {pub_ok}"
+        page_ver = pub_ok["version"]
+
+        err, read_res = mcp_call(no_cookie, base, full_mcp, 22, "update_reading_settings", {
+            "version": 1, "homepage_page_id": page_id,
+        })
+        assert not err and read_res.get("homepage_page_id") == page_id, f"update_reading_settings failed: {read_res}"
+
+        err, menu_res = mcp_call(no_cookie, base, full_mcp, 23, "manage_menu", {
+            "action": "create", "menu_key": "primary", "title": "Main Nav",
+        })
+        assert not err, f"manage_menu create failed: {menu_res}"
+
+        err, seo_res = mcp_call(no_cookie, base, full_mcp, 24, "update_seo", {
+            "content_type": "page", "id": page_id, "version": page_ver, "title": "Landing SEO", "description": "AI built",
+        })
+        assert not err, f"update_seo failed: {seo_res}"
+
+        assert len(base64.b64decode(TINY_PNG_B64)) > 0
+        err, media_res = mcp_call(no_cookie, base, full_mcp, 25, "upload_media", {
+            "filename": "pixel.png", "content_type": "image/png", "data_base64": TINY_PNG_B64,
+        })
+        assert not err and media_res.get("id"), f"upload_media failed: {media_res}"
+
+        # REST CAS 412 JSON error envelope
+        st, _, raw = http_req(
             no_cookie,
-            "POST",
-            f"{base}/mcp",
-            {"jsonrpc": "2.0", "id": 9, "method": "ping", "params": {}},
-            bearer,
+            "PUT",
+            f"{base}/api/v1/content-types/page/entries/{page_id}",
+            {"title": "Stale", "slug": "landing", "values": {}},
+            {**full_bearer, "If-Match": '"v999"'},
         )
+        assert st == 412 and json.loads(raw)["error"]["code"] == "precondition_failed", f"expected 412 CAS: {st} {raw}"
+
+        # Revoke safe token -> subsequent /mcp returns 401
+        st, _, _ = http_req(opener, "DELETE", f"{base}/api/admin/tokens/{safe_id}", headers={"x-csrf-token": csrf})
+        assert st == 204, f"revoke failed: {st}"
+        st, _, _ = http_req(no_cookie, "POST", f"{base}/mcp", {"jsonrpc": "2.0", "id": 99, "method": "ping", "params": {}}, safe_bearer)
         assert st == 401, f"expected 401 after revoke, got {st}"
 
         print("PASS agent_api_mcp_v2_e2e.py")

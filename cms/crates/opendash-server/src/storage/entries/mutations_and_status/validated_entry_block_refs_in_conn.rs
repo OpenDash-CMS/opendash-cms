@@ -193,14 +193,29 @@ pub(in crate::storage) async fn begin_entry_write<'a>(
     sqlx::query("UPDATE bootstrap SET initialized = initialized WHERE id = 1")
         .execute(&mut *tx)
         .await?;
-    let current: Option<(i64, String)> = sqlx::query_as(
-        "SELECT u.id, u.role FROM sessions s JOIN users u ON u.id = s.user_id
-         WHERE s.token_hash = ? AND s.expires_at > ?",
-    )
-    .bind(&actor.token_hash)
-    .bind(auth::current_time_secs())
-    .fetch_optional(&mut *tx)
-    .await?;
+    let current: Option<(i64, String)> =
+        if actor.auth_method == crate::auth::AuthMethod::BearerToken {
+            sqlx::query_as(
+                "SELECT u.id, u.role
+             FROM admin_api_tokens t
+             JOIN users u ON u.id = t.user_id
+             WHERE t.token_hash = ?
+               AND t.revoked_at IS NULL
+               AND (t.expires_at IS NULL OR t.expires_at > strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))",
+            )
+            .bind(&actor.token_hash)
+            .fetch_optional(&mut *tx)
+            .await?
+        } else {
+            sqlx::query_as(
+                "SELECT u.id, u.role FROM sessions s JOIN users u ON u.id = s.user_id
+             WHERE s.token_hash = ? AND s.expires_at > ?",
+            )
+            .bind(&actor.token_hash)
+            .bind(auth::current_time_secs())
+            .fetch_optional(&mut *tx)
+            .await?
+        };
     match current {
         Some((id, role)) if id == actor.user.id && role == actor.user.role.as_str() => Ok(tx),
         Some(_) => Err(ApiError::forbidden(

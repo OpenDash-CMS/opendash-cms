@@ -1,27 +1,68 @@
+use std::sync::Arc;
+
 use axum::{
     Json, Router,
     extract::{Path, Query, State},
-    http::HeaderMap,
-    routing::get,
+    http::{HeaderMap, StatusCode, header},
+    routing::{get, post},
 };
-use opendash_core::api_auth::ApiScope;
+use opendash_core::{api_auth::ApiScope, content::ContentEntryInput};
 use serde::Deserialize;
 use serde_json::{Value, json};
 use sqlx::SqlitePool;
 
-use crate::{app::AppState, auth::require_api_scope, storage::entries as entry_storage};
+use crate::{
+    app::AppState,
+    auth::{require_api_scope, require_api_scope_for_mutation},
+    config::RecoveryState,
+    hooks::HookDispatcher,
+    operations::AdmittedMutation,
+    storage::{
+        content::load_content_type_definition,
+        entries as entry_storage,
+        entry_lifecycle::{
+            LifecycleAuthority, LifecycleCommand, LifecycleConfirmationEvidence,
+            LifecycleOperation, LifecycleScope, execute_lifecycle_transition,
+        },
+        revisions as revision_storage,
+    },
+};
 
-use super::ApiV1Error;
+use super::{ApiV1Error, parse_if_match_version, record_bearer_audit};
 
 pub fn router() -> Router<AppState> {
     Router::new()
         .route(
             "/api/v1/content-types/{type_key}/entries",
-            get(list_entries),
+            get(list_entries).post(create_entry),
         )
         .route(
             "/api/v1/content-types/{type_key}/entries/{id}",
-            get(get_entry),
+            get(get_entry).put(update_entry),
+        )
+        .route(
+            "/api/v1/content-types/{type_key}/entries/{id}/publish",
+            post(publish_entry),
+        )
+        .route(
+            "/api/v1/content-types/{type_key}/entries/{id}/unpublish",
+            post(unpublish_entry),
+        )
+        .route(
+            "/api/v1/content-types/{type_key}/entries/{id}/trash",
+            post(trash_entry),
+        )
+        .route(
+            "/api/v1/content-types/{type_key}/entries/{id}/restore",
+            post(restore_entry),
+        )
+        .route(
+            "/api/v1/content-types/{type_key}/entries/{id}/revisions",
+            get(list_revisions),
+        )
+        .route(
+            "/api/v1/content-types/{type_key}/entries/{id}/revisions/{rev_id}/restore",
+            post(restore_revision),
         )
 }
 
@@ -32,16 +73,16 @@ struct ListQuery {
 }
 
 async fn list_entries(
-    State(db): State<SqlitePool>,
+    State(state): State<AppState>,
     headers: HeaderMap,
     Path(type_key): Path<String>,
     Query(q): Query<ListQuery>,
 ) -> Result<Json<Value>, ApiV1Error> {
-    require_api_scope(&headers, &db, ApiScope::ContentRead).await?;
+    require_api_scope(&headers, &state.db, ApiScope::ContentRead).await?;
     let limit = q.limit.unwrap_or(50).clamp(1, 100);
     let offset = q.offset.unwrap_or(0).max(0);
     let items = entry_storage::list_entries(
-        &db,
+        &state.db,
         &type_key,
         limit,
         offset,
@@ -52,15 +93,260 @@ async fn list_entries(
 }
 
 async fn get_entry(
-    State(db): State<SqlitePool>,
+    State(state): State<AppState>,
     headers: HeaderMap,
     Path((type_key, id)): Path<(String, i64)>,
-) -> Result<Json<Value>, ApiV1Error> {
-    require_api_scope(&headers, &db, ApiScope::ContentRead).await?;
-    let entry = entry_storage::get_entry(&db, &type_key, id)
+) -> Result<([(header::HeaderName, String); 1], Json<Value>), ApiV1Error> {
+    require_api_scope(&headers, &state.db, ApiScope::ContentRead).await?;
+    let entry = entry_storage::get_entry(&state.db, &type_key, id)
         .await?
         .ok_or_else(|| ApiV1Error::not_found("Entry not found."))?;
+    let etag = format!("\"v{}\"", entry.version);
+    Ok((
+        [(header::ETAG, etag)],
+        Json(serde_json::to_value(entry).unwrap_or_else(|_| json!({}))),
+    ))
+}
+
+async fn create_entry(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(type_key): Path<String>,
+    Json(input): Json<ContentEntryInput>,
+) -> Result<(StatusCode, [(header::HeaderName, String); 1], Json<Value>), ApiV1Error> {
+    let actor = require_api_scope_for_mutation(
+        &headers,
+        &state.db,
+        &state.recovery,
+        ApiScope::ContentWrite,
+    )
+    .await?;
+    let schema = load_content_type_definition(&state.db, &type_key)
+        .await?
+        .ok_or_else(|| ApiV1Error::not_found("Content type not found."))?;
+    let entry = entry_storage::create_entry(&state.db, &actor, &type_key, &schema, &input).await?;
+    record_bearer_audit(
+        &actor,
+        "POST",
+        &format!("/api/v1/content-types/{type_key}/entries"),
+        StatusCode::CREATED,
+    );
+    let etag = format!("\"v{}\"", entry.version);
+    Ok((
+        StatusCode::CREATED,
+        [(header::ETAG, etag)],
+        Json(serde_json::to_value(entry).unwrap_or_else(|_| json!({}))),
+    ))
+}
+
+async fn update_entry(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path((type_key, id)): Path<(String, i64)>,
+    Json(input): Json<ContentEntryInput>,
+) -> Result<([(header::HeaderName, String); 1], Json<Value>), ApiV1Error> {
+    let actor = require_api_scope_for_mutation(
+        &headers,
+        &state.db,
+        &state.recovery,
+        ApiScope::ContentWrite,
+    )
+    .await?;
+    let version = parse_if_match_version(&headers)?;
+    let schema = load_content_type_definition(&state.db, &type_key)
+        .await?
+        .ok_or_else(|| ApiV1Error::not_found("Content type not found."))?;
+    let entry =
+        entry_storage::update_entry(&state.db, &actor, &type_key, &schema, id, version, &input)
+            .await?;
+    record_bearer_audit(
+        &actor,
+        "PUT",
+        &format!("/api/v1/content-types/{type_key}/entries/{id}"),
+        StatusCode::OK,
+    );
+    let etag = format!("\"v{}\"", entry.version);
+    Ok((
+        [(header::ETAG, etag)],
+        Json(serde_json::to_value(entry).unwrap_or_else(|_| json!({}))),
+    ))
+}
+
+async fn publish_entry(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path((type_key, id)): Path<(String, i64)>,
+) -> Result<([(header::HeaderName, String); 1], Json<Value>), ApiV1Error> {
+    set_pub_status(
+        &state.db,
+        &state.recovery,
+        &headers,
+        &type_key,
+        id,
+        "published",
+    )
+    .await
+}
+
+async fn unpublish_entry(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path((type_key, id)): Path<(String, i64)>,
+) -> Result<([(header::HeaderName, String); 1], Json<Value>), ApiV1Error> {
+    set_pub_status(&state.db, &state.recovery, &headers, &type_key, id, "draft").await
+}
+
+async fn set_pub_status(
+    db: &SqlitePool,
+    recovery: &RecoveryState,
+    headers: &HeaderMap,
+    type_key: &str,
+    id: i64,
+    status: &str,
+) -> Result<([(header::HeaderName, String); 1], Json<Value>), ApiV1Error> {
+    let actor =
+        require_api_scope_for_mutation(headers, db, recovery, ApiScope::ContentPublish).await?;
+    let version = parse_if_match_version(headers)?;
+    let entry = entry_storage::set_publication_status(db, type_key, id, version, status).await?;
+    record_bearer_audit(
+        &actor,
+        "POST",
+        &format!("/api/v1/content-types/{type_key}/entries/{id}/{status}"),
+        StatusCode::OK,
+    );
+    let etag = format!("\"v{}\"", entry.version);
+    Ok((
+        [(header::ETAG, etag)],
+        Json(serde_json::to_value(entry).unwrap_or_else(|_| json!({}))),
+    ))
+}
+
+async fn trash_entry(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path((type_key, id)): Path<(String, i64)>,
+) -> Result<([(header::HeaderName, String); 1], Json<Value>), ApiV1Error> {
+    run_lifecycle(
+        &state.db,
+        &state.recovery,
+        &headers,
+        type_key,
+        id,
+        LifecycleOperation::Trash,
+    )
+    .await
+}
+
+async fn restore_entry(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path((type_key, id)): Path<(String, i64)>,
+) -> Result<([(header::HeaderName, String); 1], Json<Value>), ApiV1Error> {
+    run_lifecycle(
+        &state.db,
+        &state.recovery,
+        &headers,
+        type_key,
+        id,
+        LifecycleOperation::Restore,
+    )
+    .await
+}
+
+async fn run_lifecycle(
+    db: &SqlitePool,
+    recovery: &RecoveryState,
+    headers: &HeaderMap,
+    type_key: String,
+    entry_id: i64,
+    operation: LifecycleOperation,
+) -> Result<([(header::HeaderName, String); 1], Json<Value>), ApiV1Error> {
+    let actor =
+        require_api_scope_for_mutation(headers, db, recovery, ApiScope::ContentWrite).await?;
+    let expected_version = parse_if_match_version(headers)?;
+    let cmd = LifecycleCommand {
+        operation,
+        type_key: type_key.clone(),
+        entry_id,
+        expected_version,
+    };
+    let authority = LifecycleAuthority {
+        session: &actor,
+        plugin_fence: None,
+        confirmation: LifecycleConfirmationEvidence::None,
+        scope: LifecycleScope::Ordinary,
+    };
+    let receipt = execute_lifecycle_transition(db, &cmd, &authority).await?;
+    record_bearer_audit(
+        &actor,
+        "POST",
+        &format!("/api/v1/content-types/{type_key}/entries/{entry_id}/lifecycle"),
+        StatusCode::OK,
+    );
+    let ver = receipt.version_after.unwrap_or(expected_version);
+    Ok((
+        [(header::ETAG, format!("\"v{ver}\""))],
+        Json(json!({ "id": entry_id, "version": ver })),
+    ))
+}
+
+async fn list_revisions(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path((type_key, id)): Path<(String, i64)>,
+    Query(q): Query<ListQuery>,
+) -> Result<Json<Value>, ApiV1Error> {
+    let actor = require_api_scope(&headers, &state.db, ApiScope::ContentRead).await?;
+    let limit = q.limit.unwrap_or(50).clamp(1, 100);
+    let offset = q.offset.unwrap_or(0).max(0);
+    let resp =
+        revision_storage::list_entry_revisions(&state.db, &actor, &type_key, id, limit, offset)
+            .await?;
     Ok(Json(
-        serde_json::to_value(entry).unwrap_or_else(|_| json!({})),
+        serde_json::to_value(resp).unwrap_or_else(|_| json!({})),
+    ))
+}
+
+async fn restore_revision(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path((type_key, id, rev_id)): Path<(String, i64, i64)>,
+) -> Result<Json<Value>, ApiV1Error> {
+    let actor = require_api_scope_for_mutation(
+        &headers,
+        &state.db,
+        &state.recovery,
+        ApiScope::ContentWrite,
+    )
+    .await?;
+    let lease = state.coordinator.admit_mutation().map_err(|_| {
+        ApiV1Error::new(
+            StatusCode::SERVICE_UNAVAILABLE,
+            "service_unavailable",
+            "Site is draining.",
+        )
+    })?;
+    let version = parse_if_match_version(&headers)?;
+    let outcome = revision_storage::restore_entry_revision(
+        &state.db,
+        &state.hooks,
+        &actor,
+        &type_key,
+        id,
+        rev_id,
+        version,
+        false,
+        lease,
+    )
+    .await
+    .map_err(|e| ApiV1Error::bad_request(format!("{e:?}")))?;
+    record_bearer_audit(
+        &actor,
+        "POST",
+        &format!("/api/v1/content-types/{type_key}/entries/{id}/revisions/{rev_id}/restore"),
+        StatusCode::OK,
+    );
+    Ok(Json(
+        serde_json::to_value(outcome).unwrap_or_else(|_| json!({ "restored": true })),
     ))
 }
