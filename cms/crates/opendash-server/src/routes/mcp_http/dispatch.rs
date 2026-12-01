@@ -15,7 +15,7 @@ use crate::{
     },
 };
 
-use super::{tools_content, tools_design};
+use super::{tools_content, tools_design, tools_site};
 
 pub(super) fn ok_text(text: String) -> Value {
     json!({
@@ -167,6 +167,26 @@ pub fn list_http_tools_json() -> Value {
             tool("list_media", "List uploaded media assets.", json!({ "limit": { "type": "integer" } }), vec![]),
             tool("upload_media", "Upload an image asset from base64.", json!({ "filename": { "type": "string" }, "content_type": { "type": "string" }, "data_base64": { "type": "string" } }), vec!["data_base64"]),
             tool("blueprint_apply", "Apply a SiteBlueprintV1 JSON payload.", json!({ "blueprint": { "type": "object" }, "dry_run": { "type": "boolean" }, "mode": { "type": "string" } }), vec!["blueprint"]),
+            tool("update_general_settings", "Update site title, tagline, and timezone.", json!({ "version": { "type": "integer" }, "site_title": { "type": "string" }, "tagline": { "type": "string" }, "timezone": { "type": "string" } }), vec!["version", "site_title"]),
+            tool("list_locales", "List configured site locales.", json!({}), vec![]),
+            tool("list_terms", "List taxonomy terms for a kind (e.g. category, tag).", json!({ "kind": { "type": "string" } }), vec!["kind"]),
+            tool("create_term", "Create a taxonomy term.", json!({ "kind": { "type": "string" }, "name": { "type": "string" }, "slug": { "type": "string" }, "parent_id": { "type": "integer" } }), vec!["kind", "name", "slug"]),
+            tool("delete_term", "Delete a taxonomy term.", json!({ "id": { "type": "integer" }, "version": { "type": "integer" } }), vec!["id", "version"]),
+            tool("get_template_document", "Read a theme template or template-part document and source_token.", json!({ "target": { "type": "object" } }), vec!["target"]),
+            tool("create_translation", "Create a linked translation for an existing entry.", json!({ "content_type": { "type": "string" }, "id": { "type": "integer" }, "version": { "type": "integer" }, "target_locale": { "type": "string" }, "title": { "type": "string" }, "slug": { "type": "string" } }), vec!["content_type", "id", "version", "target_locale", "title", "slug"]),
+            tool("update_media_metadata", "Update media title or alt_text.", json!({ "id": { "type": "string" }, "version": { "type": "integer" }, "title": { "type": "string" }, "alt_text": { "type": "string" } }), vec!["id", "version"]),
+            tool("duplicate_entry", "Duplicate an entry as a new draft.", json!({ "content_type": { "type": "string" }, "id": { "type": "integer" } }), vec!["content_type", "id"]),
+            tool("update_home_seo", "Update homepage SEO metadata.", json!({ "version": { "type": "integer" }, "title": { "type": "string" }, "description": { "type": "string" }, "noindex": { "type": "boolean" } }), vec!["version"]),
+            tool("list_redirects", "List manual URL redirects.", json!({}), vec![]),
+            tool("create_redirect", "Create a manual 301/302 redirect.", json!({ "source_path": { "type": "string" }, "target_url": { "type": "string" }, "status_code": { "type": "integer" }, "note": { "type": "string" } }), vec!["source_path", "target_url"]),
+            tool("list_404_logs", "List recent 404 not-found logs.", json!({}), vec![]),
+            tool("list_themes", "List installed themes.", json!({}), vec![]),
+            tool("activate_theme", "Activate a folder theme by slug.", json!({ "slug": { "type": "string" }, "version": { "type": "integer" } }), vec!["slug", "version"]),
+            tool("list_options_pages", "List custom options pages.", json!({}), vec![]),
+            tool("get_options_page_values", "Get values for a custom options page.", json!({ "page_ref": { "type": "string" } }), vec!["page_ref"]),
+            tool("update_options_page_values", "Update values for a custom options page.", json!({ "page_ref": { "type": "string" }, "version": { "type": "integer" }, "values": { "type": "object" } }), vec!["page_ref", "version", "values"]),
+            tool("list_contact_submissions", "List contact form submissions.", json!({ "limit": { "type": "integer" } }), vec![]),
+            tool("triage_contact", "Update triage status of a contact submission.", json!({ "id": { "type": "integer" }, "triage_status": { "type": "string" } }), vec!["id", "triage_status"]),
             tool("docs_get", "Return OpenDash AI documentation.", json!({}), vec![]),
             tool("schema_get", "Return JSON Schema for theme, block, plugin, or blueprint.", json!({ "kind": { "type": "string" } }), vec!["kind"]),
             tool("diagnostics_get", "Get system diagnostics.", json!({}), vec![])
@@ -189,6 +209,9 @@ pub async fn call_http_tool(
         return res;
     }
     if let Some(res) = tools_design::handle(state, headers, actor, &themes_root, name, args).await {
+        return res;
+    }
+    if let Some(res) = tools_site::handle(state, headers, actor, &themes_root, name, args).await {
         return res;
     }
     match name {

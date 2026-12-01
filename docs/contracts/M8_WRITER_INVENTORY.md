@@ -73,3 +73,10 @@ Mọi truy vấn `content_entries` trong `storage/` tuân thủ ranh giới ba t
    - `storage::patterns` (Pattern là private CPT riêng, ngoài vòng đời chung), `storage::taxonomy::delete_term` (`entry_terms` reference guard), `storage::backup` & `storage::restore` (`validate_and_rebase_copy` dọn sạch `entry_autosaves` lỗi thời nhưng giữ nguyên lịch sử `entry_revisions` qua `validate_restored_db_read_only`).
 
 - Admin UX Package 3: `DELETE /api/admin/themes/{theme_id}/revisions/{revision_id}` uses `theme_revision_delete` + `require_admin_with_csrf`, `AdmittedMutation` and selection-version CAS; storage checks theme/revision ownership, blocks active/Starter/dev-theme, deletes revision before empty package, preserves user options/content/secrets and returns the latest ThemeList.
+
+## Agent REST API v1 (`/api/v1/*`) & Built-in MCP Server v2 (`/mcp`)
+
+All mutating endpoints under `cms/crates/opendash-server/src/routes/api_v1/{entries,builder,design,media,site_ops}.rs` and mutating tools under `cms/crates/opendash-server/src/routes/mcp_http/{tools_content,tools_design,tools_site}.rs` enforce:
+- `require_api_scope_for_mutation` (scoped Bearer PAT + Safe Mode guard)
+- `state.coordinator.admit_mutation()` (Maintenance / Restore drain fence)
+- `record_bearer_audit` (`runtime/api-audit.jsonl`)

@@ -320,7 +320,37 @@ fn run_live_http_tool(name: &str, args: &Value) -> Value {
                     .send()
                     .await
             }
-            _ => return text_err(format!("Unsupported HTTP tool: {name}")),
+            _ => {
+                let rpc = json!({
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "method": "tools/call",
+                    "params": { "name": name, "arguments": args }
+                });
+                let resp = client
+                    .post(format!("{base}/mcp"))
+                    .bearer_auth(&token)
+                    .json(&rpc)
+                    .send()
+                    .await;
+                return match resp {
+                    Ok(r) if r.status().is_success() => {
+                        let body = r.text().await.unwrap_or_default();
+                        if let Ok(v) = serde_json::from_str::<Value>(&body)
+                            && let Some(res) = v.get("result")
+                        {
+                            return res.clone();
+                        }
+                        text_ok(body)
+                    }
+                    Ok(r) => text_err(format!(
+                        "HTTP {}: {}",
+                        r.status(),
+                        r.text().await.unwrap_or_default()
+                    )),
+                    Err(err) => text_err(format!("HTTP request to {base} failed: {err}")),
+                };
+            }
         };
 
         match resp {

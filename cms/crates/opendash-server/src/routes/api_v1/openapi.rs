@@ -16,6 +16,56 @@ async fn openapi_spec(
     headers: HeaderMap,
 ) -> Result<Json<Value>, ApiV1Error> {
     require_api_scope(&headers, &db, ApiScope::SiteRead).await?;
+    let mut paths = serde_json::Map::new();
+    if let Value::Object(m) = json!({
+        "/api/v1/site/overview": { "get": { "summary": "Site overview", "x-scope": "site:read" } },
+        "/api/v1/blocks": { "get": { "summary": "Active block catalog", "x-scope": "site:read" } },
+        "/api/v1/patterns": { "get": { "summary": "Theme & site patterns", "x-scope": "site:read" } },
+        "/api/v1/content-types/{type_key}/entries": { "get": { "summary": "List entries", "x-scope": "content:read" }, "post": { "summary": "Create draft entry", "x-scope": "content:write" } },
+        "/api/v1/content-types/{type_key}/entries/{id}": { "get": { "summary": "Get entry", "x-scope": "content:read" }, "put": { "summary": "Update entry", "x-scope": "content:write" } },
+        "/api/v1/content-types/{type_key}/entries/{id}/publish": { "post": { "summary": "Publish entry", "x-scope": "content:publish" } },
+        "/api/v1/content-types/{type_key}/entries/{id}/unpublish": { "post": { "summary": "Unpublish entry", "x-scope": "content:publish" } },
+        "/api/v1/content-types/{type_key}/entries/{id}/trash": { "post": { "summary": "Trash entry", "x-scope": "content:write" } },
+        "/api/v1/content-types/{type_key}/entries/{id}/restore": { "post": { "summary": "Restore trashed entry", "x-scope": "content:write" } },
+        "/api/v1/content-types/{type_key}/entries/{id}/revisions": { "get": { "summary": "List entry revisions", "x-scope": "content:read" } },
+        "/api/v1/content-types/{type_key}/entries/{id}/revisions/{rev_id}/restore": { "post": { "summary": "Restore entry revision", "x-scope": "content:write" } },
+        "/api/v1/entries/{type_key}/{id}/builder/outline": { "get": { "summary": "Get compact Recursive AST outline", "x-scope": "content:read" } },
+        "/api/v1/entries/{type_key}/{id}/builder/compose": { "post": { "summary": "Compose page from theme patterns", "x-scope": "builder:write" } },
+        "/api/v1/entries/{type_key}/{id}/builder/nodes": { "patch": { "summary": "Patch builder block nodes", "x-scope": "builder:write" } },
+        "/api/v1/entries/{type_key}/{id}/builder/preview": { "post": { "summary": "Render builder preview HTML", "x-scope": "content:read" } }
+    }) {
+        paths.extend(m);
+    }
+    if let Value::Object(m) = json!({
+        "/api/v1/theme-options": { "get": { "summary": "Get theme options", "x-scope": "site:read" }, "put": { "summary": "Update theme options", "x-scope": "design:write" } },
+        "/api/v1/design-tokens": { "get": { "summary": "Get design tokens", "x-scope": "site:read" }, "put": { "summary": "Update design tokens", "x-scope": "design:write" } },
+        "/api/v1/template-overrides": { "put": { "summary": "Save template override", "x-scope": "design:write" } },
+        "/api/v1/menus": { "get": { "summary": "List menus", "x-scope": "site:read" }, "post": { "summary": "Create menu", "x-scope": "design:write" } },
+        "/api/v1/menus/{id}": { "put": { "summary": "Update menu items", "x-scope": "design:write" } },
+        "/api/v1/menus/slots": { "put": { "summary": "Assign menu slots", "x-scope": "design:write" } },
+        "/api/v1/settings/reading": { "get": { "summary": "Get reading settings", "x-scope": "site:read" }, "put": { "summary": "Update reading settings", "x-scope": "design:write" } },
+        "/api/v1/entries/{type_key}/{id}/seo": { "put": { "summary": "Update entry SEO metadata", "x-scope": "content:write" } },
+        "/api/v1/media": { "get": { "summary": "List media assets", "x-scope": "content:read" }, "post": { "summary": "Upload image asset (base64)", "x-scope": "media:write" } },
+        "/api/v1/media/{id}": { "patch": { "summary": "Update media title/alt_text", "x-scope": "media:write" } },
+        "/api/v1/settings/general": { "put": { "summary": "Update general site settings", "x-scope": "design:write" } },
+        "/api/v1/locales": { "get": { "summary": "List site locales", "x-scope": "site:read" } },
+        "/api/v1/taxonomies/{kind}/terms": { "get": { "summary": "List taxonomy terms", "x-scope": "content:read" }, "post": { "summary": "Create taxonomy term", "x-scope": "content:write" } },
+        "/api/v1/taxonomies/terms/{id}": { "delete": { "summary": "Delete taxonomy term", "x-scope": "content:write" } },
+        "/api/v1/content-types/{type_key}/entries/{id}/translations": { "post": { "summary": "Create linked entry translation", "x-scope": "content:write" } },
+        "/api/v1/content-types/{type_key}/entries/{id}/duplicate": { "post": { "summary": "Duplicate entry as draft", "x-scope": "content:write" } },
+        "/api/v1/template-document": { "post": { "summary": "Read template document and source_token", "x-scope": "site:read" } },
+        "/api/v1/seo/home": { "get": { "summary": "Get home SEO", "x-scope": "site:read" }, "put": { "summary": "Update home SEO", "x-scope": "design:write" } },
+        "/api/v1/redirects": { "get": { "summary": "List manual redirects", "x-scope": "site:read" }, "post": { "summary": "Create manual redirect", "x-scope": "design:write" } },
+        "/api/v1/redirects/404-logs": { "get": { "summary": "List 404 logs", "x-scope": "site:read" } },
+        "/api/v1/themes": { "get": { "summary": "List installed themes", "x-scope": "site:read" } },
+        "/api/v1/themes/{slug}/activate": { "post": { "summary": "Activate folder theme", "x-scope": "design:write" } },
+        "/api/v1/options-pages": { "get": { "summary": "List custom options pages", "x-scope": "site:read" } },
+        "/api/v1/options-pages/{page_ref}/values": { "get": { "summary": "Get options page values", "x-scope": "site:read" }, "put": { "summary": "Update options page values", "x-scope": "design:write" } },
+        "/api/v1/contact/submissions": { "get": { "summary": "List contact submissions", "x-scope": "site:read" } },
+        "/api/v1/contact/submissions/{id}": { "patch": { "summary": "Triage contact submission", "x-scope": "content:write" } }
+    }) {
+        paths.extend(m);
+    }
     Ok(Json(json!({
         "openapi": "3.1.0",
         "info": {
@@ -33,80 +83,6 @@ async fn openapi_spec(
             }
         },
         "security": [{ "bearerAuth": [] }],
-        "paths": {
-            "/api/v1/site/overview": { "get": { "summary": "Site overview", "x-scope": "site:read" } },
-            "/api/v1/blocks": { "get": { "summary": "Active block catalog", "x-scope": "site:read" } },
-            "/api/v1/patterns": { "get": { "summary": "Theme & site patterns", "x-scope": "site:read" } },
-            "/api/v1/content-types/{type_key}/entries": {
-                "get": { "summary": "List entries", "x-scope": "content:read" },
-                "post": { "summary": "Create draft entry", "x-scope": "content:write" }
-            },
-            "/api/v1/content-types/{type_key}/entries/{id}": {
-                "get": { "summary": "Get entry", "x-scope": "content:read" },
-                "put": { "summary": "Update entry", "x-scope": "content:write" }
-            },
-            "/api/v1/content-types/{type_key}/entries/{id}/publish": {
-                "post": { "summary": "Publish entry", "x-scope": "content:publish" }
-            },
-            "/api/v1/content-types/{type_key}/entries/{id}/unpublish": {
-                "post": { "summary": "Unpublish entry", "x-scope": "content:publish" }
-            },
-            "/api/v1/content-types/{type_key}/entries/{id}/trash": {
-                "post": { "summary": "Trash entry", "x-scope": "content:write" }
-            },
-            "/api/v1/content-types/{type_key}/entries/{id}/restore": {
-                "post": { "summary": "Restore trashed entry", "x-scope": "content:write" }
-            },
-            "/api/v1/content-types/{type_key}/entries/{id}/revisions": {
-                "get": { "summary": "List entry revisions", "x-scope": "content:read" }
-            },
-            "/api/v1/content-types/{type_key}/entries/{id}/revisions/{rev_id}/restore": {
-                "post": { "summary": "Restore entry revision", "x-scope": "content:write" }
-            },
-            "/api/v1/entries/{type_key}/{id}/builder/outline": {
-                "get": { "summary": "Get compact Recursive AST outline", "x-scope": "content:read" }
-            },
-            "/api/v1/entries/{type_key}/{id}/builder/compose": {
-                "post": { "summary": "Compose page from theme patterns", "x-scope": "builder:write" }
-            },
-            "/api/v1/entries/{type_key}/{id}/builder/nodes": {
-                "patch": { "summary": "Patch builder block nodes", "x-scope": "builder:write" }
-            },
-            "/api/v1/entries/{type_key}/{id}/builder/preview": {
-                "post": { "summary": "Render builder preview HTML", "x-scope": "content:read" }
-            },
-            "/api/v1/theme-options": {
-                "get": { "summary": "Get theme options", "x-scope": "site:read" },
-                "put": { "summary": "Update theme options", "x-scope": "design:write" }
-            },
-            "/api/v1/design-tokens": {
-                "get": { "summary": "Get design tokens", "x-scope": "site:read" },
-                "put": { "summary": "Update design tokens", "x-scope": "design:write" }
-            },
-            "/api/v1/template-overrides": {
-                "put": { "summary": "Save template override", "x-scope": "design:write" }
-            },
-            "/api/v1/menus": {
-                "get": { "summary": "List menus", "x-scope": "site:read" },
-                "post": { "summary": "Create menu", "x-scope": "navigation:write" }
-            },
-            "/api/v1/menus/{id}": {
-                "put": { "summary": "Update menu items", "x-scope": "navigation:write" }
-            },
-            "/api/v1/menus/slots": {
-                "put": { "summary": "Assign menu slots", "x-scope": "navigation:write" }
-            },
-            "/api/v1/settings/reading": {
-                "get": { "summary": "Get reading settings", "x-scope": "site:read" },
-                "put": { "summary": "Update reading settings", "x-scope": "settings:write" }
-            },
-            "/api/v1/entries/{type_key}/{id}/seo": {
-                "put": { "summary": "Update entry SEO metadata", "x-scope": "content:write" }
-            },
-            "/api/v1/media": {
-                "get": { "summary": "List media assets", "x-scope": "content:read" },
-                "post": { "summary": "Upload image asset (base64)", "x-scope": "media:write" }
-            }
-        }
+        "paths": paths
     })))
 }

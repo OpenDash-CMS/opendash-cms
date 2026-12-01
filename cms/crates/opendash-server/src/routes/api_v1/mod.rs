@@ -19,6 +19,8 @@ pub mod entries;
 pub mod media;
 pub mod openapi;
 pub mod overview;
+pub mod site_ops;
+pub mod site_ops_ext;
 
 pub struct ApiV1Error {
     pub status: StatusCode,
@@ -166,4 +168,6 @@ pub fn router() -> Router<AppState> {
         .merge(builder::router())
         .merge(design::router())
         .merge(media::router())
+        .merge(site_ops::router())
+        .merge(site_ops_ext::router())
 }

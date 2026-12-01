@@ -184,12 +184,69 @@ fn find_and_update_props(
     false
 }
 
+fn is_valid_uuid_v4(id: &str) -> bool {
+    let b = id.as_bytes();
+    if b.len() != 36 {
+        return false;
+    }
+    for (i, &ch) in b.iter().enumerate() {
+        if matches!(i, 8 | 13 | 18 | 23) {
+            if ch != b'-' {
+                return false;
+            }
+        } else if !matches!(ch, b'0'..=b'9' | b'a'..=b'f') {
+            return false;
+        }
+    }
+    b[14] == b'4' && matches!(b[19], b'8' | b'9' | b'a' | b'b')
+}
+
+fn ensure_valid_node_ids(node: &mut BlockNode, seed: &mut u64) {
+    if !is_valid_uuid_v4(&node.id) {
+        *seed = seed.wrapping_add(1);
+        let mut h: u64 = 0xcbf29ce484222325 ^ *seed;
+        for byte in node.id.as_bytes().iter().chain(node.block_id.as_bytes()) {
+            h ^= *byte as u64;
+            h = h.wrapping_mul(0x100000001b3);
+        }
+        let b = h.to_be_bytes();
+        let s = (*seed).to_be_bytes();
+        node.id = format!(
+            "{:02x}{:02x}{:02x}{:02x}-{:02x}{:02x}-4{:01x}{:02x}-{:01x}{:01x}{:02x}-{:02x}{:02x}{:02x}{:02x}{:02x}{:02x}",
+            b[0],
+            b[1],
+            b[2],
+            b[3],
+            b[4],
+            b[5],
+            b[6] & 0x0f,
+            b[7],
+            0x8 | (s[0] & 0x03),
+            s[1] & 0x0f,
+            s[2],
+            s[3],
+            s[4],
+            s[5],
+            s[6],
+            s[7],
+            b[0] ^ s[7]
+        );
+    }
+    for child in &mut node.children {
+        ensure_valid_node_ids(child, seed);
+    }
+}
+
 fn insert_into_parent(
     nodes: &mut Vec<BlockNode>,
     parent_id: Option<&str>,
     index: Option<usize>,
-    new_blocks: Vec<BlockNode>,
+    mut new_blocks: Vec<BlockNode>,
 ) -> Result<(), BuilderError> {
+    let mut seed = nodes.len() as u64 + 1;
+    for b in &mut new_blocks {
+        ensure_valid_node_ids(b, &mut seed);
+    }
     match parent_id {
         None => {
             let pos = index.unwrap_or(nodes.len()).min(nodes.len());

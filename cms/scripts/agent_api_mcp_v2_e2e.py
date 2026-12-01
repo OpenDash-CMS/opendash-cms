@@ -178,7 +178,7 @@ def main() -> int:
         # tools/list, resources/list, prompts/list
         st, _, raw = http_req(no_cookie, "POST", f"{base}/mcp", {"jsonrpc": "2.0", "id": 2, "method": "tools/list", "params": {}}, safe_mcp)
         tools = json.loads(raw)["result"]["tools"]
-        assert len(tools) >= 25, f"expected >=25 tools, got {len(tools)}"
+        assert len(tools) >= 45, f"expected >=45 tools, got {len(tools)}"
         for idx, m in enumerate(["resources/list", "prompts/list"], 3):
             st, _, raw = http_req(no_cookie, "POST", f"{base}/mcp", {"jsonrpc": "2.0", "id": idx, "method": m, "params": {}}, safe_mcp)
             assert st == 200 and "result" in json.loads(raw), f"{m} failed"
@@ -201,7 +201,7 @@ def main() -> int:
             "content_type": "page",
             "id": page_id,
             "version": 1,
-            "ops": [{"op": "insert_block", "block": {"id": "11111111-1111-4111-8111-111111111111", "block_id": "core/heading", "props": {"text": "Hello OpenDash AI"}}}],
+            "ops": [{"op": "insert_block", "block": {"id": "hero-1", "block_id": "core/heading", "props": {"text": "Hello OpenDash AI"}}}],
         })
         assert not err and patched["outline"], f"patch_page_blocks failed: {patched}"
         page_ver = patched["version"]
@@ -257,6 +257,41 @@ def main() -> int:
             "filename": "pixel.png", "content_type": "image/png", "data_base64": TINY_PNG_B64,
         })
         assert not err and media_res.get("id"), f"upload_media failed: {media_res}"
+
+        # Nhóm 1 & 2 tools E2E
+        err, gen_res = mcp_call(no_cookie, base, full_mcp, 26, "update_general_settings", {
+            "version": 1, "site_title": "AI Built Site", "tagline": "Built via MCP", "timezone": "UTC",
+        })
+        assert not err and gen_res.get("site_title") == "AI Built Site", f"update_general_settings failed: {gen_res}"
+
+        err, term_res = mcp_call(no_cookie, base, full_mcp, 27, "create_term", {
+            "kind": "category", "name": "AI News", "slug": "ai-news",
+        })
+        assert not err and term_res.get("slug") == "ai-news", f"create_term failed: {term_res}"
+
+        err, meta_res = mcp_call(no_cookie, base, full_mcp, 28, "update_media_metadata", {
+            "id": media_res["id"], "version": media_res.get("metadata_version", 1), "alt_text": "Logo",
+        })
+        assert not err and meta_res.get("alt_text") == "Logo", f"update_media_metadata failed: {meta_res}"
+
+        err, dup_res = mcp_call(no_cookie, base, full_mcp, 29, "duplicate_entry", {
+            "content_type": "page", "id": page_id,
+        })
+        assert not err and "(Copy)" in dup_res.get("title", ""), f"duplicate_entry failed: {dup_res}"
+
+        err, hseo_res = mcp_call(no_cookie, base, full_mcp, 30, "update_home_seo", {
+            "version": 1, "title": "Home AI", "description": "Home Desc",
+        })
+        assert not err and hseo_res.get("title") == "Home AI", f"update_home_seo failed: {hseo_res}"
+
+        err, redir_res = mcp_call(no_cookie, base, full_mcp, 31, "create_redirect", {
+            "source_path": "/old-ai", "target_url": "/landing", "status_code": 301,
+        })
+        assert not err and redir_res.get("source_path") == "/old-ai", f"create_redirect failed: {redir_res}"
+
+        for idx, tname in enumerate(["list_themes", "list_options_pages", "list_contact_submissions", "list_redirects"], 32):
+            err, lres = mcp_call(no_cookie, base, full_mcp, idx, tname, {})
+            assert not err, f"{tname} failed: {lres}"
 
         # REST CAS 412 JSON error envelope
         st, _, raw = http_req(
