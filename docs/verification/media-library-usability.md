@@ -4,6 +4,8 @@ Date: 2026-12-02 (Asia/Ho_Chi_Minh). Base: `3888704f0`. Branch: `feat/media-libr
 
 Verified application source: `fe891e0669c3ee6923d04fade76db27eea05751c`. Later verification-record edits are documentation-only.
 
+Merged [PR #662](https://github.com/thientran2359/opendash-cms/pull/662) as `446f5e8cd47182e0bd470bd8a65657b9c8325cff` on 2026-12-02 after Owner approval. Main had not advanced from the reviewed baseline before merge; no application source changed after acceptance. Demo rollout uses the workspace manual updater; its operational result is recorded separately at `ops/pr662-rollout-report.txt` in the parent workspace.
+
 ## Delivered behavior
 
 The Media page has one filter/search/sort toolbar, on-thumbnail Admin checkboxes, page-scoped Select all/Deselect all and count-specific Delete selected confirmation. Bulk results distinguish in-use files, concurrency conflicts and uncertain completion. The grid uses full width until a native modal details drawer opens. The duplicate heading and global variants card were removed; regeneration remains in Tools. Upload limits appear in the upload dialog. Reload and reconciliation are in More actions. Media-specific shell title is consistent with its navigation label.
@@ -67,5 +69,5 @@ Scoped comparison of [the approved design](../designs/media-library-usability.md
 
 - No full Rust workspace/release Tier 2 run; the changed-file router selected no Rust tests.
 - No Windows/Linux browser, video upload/replace, network-disconnect/401 fault injection, or artificial slow-load browser test. Initial-load editing is disabled and the previous 401/API handlers remain in place; no runtime failure-injection claim is made.
-- No demo deployment and no merge performed.
+- Pre-merge checks above did not deploy the demo. Merge completed as recorded above; demo rollout has its separate operational record.
 - `codegraph-index-docs.mjs` was attempted but could not run because the configured CodeGraph engine is unavailable. No engine was installed and no index rebuild is claimed.

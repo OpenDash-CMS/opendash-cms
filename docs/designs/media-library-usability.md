@@ -2,14 +2,15 @@
 
 **Author:** Codex / Elephant
 **Date:** 2026-12-02
-**Status:** Implemented
+**Status:** Verified
 **Approved By:** Owner (direction approved in chat)
 **Approval Evidence:** Owner: “Ok, bạn triển khai các chỉnh sửa màn Media như trên, kèm nút Chọn tất cả và Xóa mục đã chọn nhé.” on 2026-12-02. No further direction gate required; merge approval remains separate.
 **Goldfish Review:** Compact independent Design Critic plan review and final code/drift review on 2026-12-02; uncertain-deletion feedback, focus fallback and metadata draft guards addressed. Focused fixes rechecked by the reviewer with no remaining defects. Review read the plan, owning frontend and bulk-delete server code.
 
 Final code/drift review found two metadata draft-loss paths (editing during detail loading and Used in links bypassing close guards). Both were fixed and the same reviewer rechecked the focused changes with no remaining defects. No review build/tests were claimed; execution evidence is recorded separately.
 
-**Verification:** [Feature checks and browser acceptance](../verification/media-library-usability.md); [compact drift report](../research/2026-12-02-media-library-DRIFT_REPORT.md). Merge approval is pending.
+**Verification:** [Feature checks and browser acceptance](../verification/media-library-usability.md); [compact drift report](../research/2026-12-02-media-library-DRIFT_REPORT.md).
+**Merged:** [PR #662](https://github.com/thientran2359/opendash-cms/pull/662), `446f5e8cd47182e0bd470bd8a65657b9c8325cff`, after Owner approved merge and demo update in chat on 2026-12-02.
 **Baseline:** `3888704f0`
 
 ## Overview
