@@ -24,3 +24,5 @@ pub use capture::*;
 pub use read_and_diff::*;
 pub use restore::*;
 pub use types::*;
+
+mod seo_autosave;

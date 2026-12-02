@@ -177,6 +177,7 @@ pub(in crate::storage) async fn load_stored_term_values_and_seo_in_conn(
         og_image_id,
         canonical_url,
         noindex: noindex != 0,
+        robots:opendash_core::content::PatchField::Set(crate::storage::seo::term_robots_in_conn(conn,term_id).await?),
     };
     Ok((values, seo))
 }
@@ -462,7 +463,7 @@ pub(in crate::storage) async fn write_term_meta_and_seo_in_tx(
             sqlx::query(
                 "UPDATE taxonomy_terms
                     SET seo_title = NULL, seo_description = NULL, seo_og_image_id = NULL,
-                        seo_canonical_url = NULL, seo_noindex = 0
+                        seo_canonical_url = NULL, seo_noindex = 0, seo_robots_json = '{}'
                   WHERE id = ?",
             )
             .bind(term_id)
@@ -480,6 +481,7 @@ pub(in crate::storage) async fn write_term_meta_and_seo_in_tx(
                     "Editor không được chỉnh sửa SEO của term.",
                 ));
             }
+            crate::storage::seo::apply_term_robots_in_conn(conn,term_id,&seo.robots).await?;
             let seo = crate::seo::validate_seo_input(&crate::seo::SeoMetadataInput {
                 title: seo.title.clone(),
                 description: seo.description.clone(),

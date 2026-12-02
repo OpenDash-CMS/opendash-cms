@@ -141,6 +141,16 @@ pub async fn put_home_seo_for_locale(
     expected_version: i64,
     input: SeoMetadataInput,
 ) -> ApiResult<HomeSeoSnapshot> {
+    put_home_seo_for_locale_with_robots(db,requested_locale,expected_version,input,&PatchField::Omitted).await
+}
+
+pub async fn put_home_seo_for_locale_with_robots(
+    db: &SqlitePool,
+    requested_locale: Option<&str>,
+    expected_version: i64,
+    input: SeoMetadataInput,
+    robots_patch: &PatchField<opendash_core::seo::RobotsPolicy>,
+) -> ApiResult<HomeSeoSnapshot> {
     let clean = validate_seo_input(&input)?;
     let mut conn = db.acquire().await?;
     sqlx::query("BEGIN IMMEDIATE").execute(&mut *conn).await?;
@@ -206,7 +216,9 @@ pub async fn put_home_seo_for_locale(
             }
         };
 
+        let robots=apply_home_robots_in_conn(&mut conn,&resolved_locale,robots_patch).await?;
         Ok(HomeSeoSnapshot {
+            robots,
             version: new_version,
             title: clean.title,
             description: clean.description,
@@ -355,7 +367,7 @@ pub(crate) async fn apply_entry_seo_patch_in_tx(
             .bind(entry_id)
             .execute(&mut *conn)
             .await?;
-            sqlx::query("DELETE FROM entry_seo WHERE entry_id = ?")
+            sqlx::query("UPDATE entry_seo SET title=NULL,description=NULL,og_image_id=NULL,canonical_url=NULL,noindex=0 WHERE entry_id = ?")
                 .bind(entry_id)
                 .execute(&mut *conn)
                 .await?;

@@ -590,11 +590,11 @@ pub async fn put_home_seo(
     State(db): State<SqlitePool>,
     headers: HeaderMap,
     Query(query): Query<crate::storage::settings::LocaleQuery>,
-    Json(input): Json<crate::seo::SeoMetadataInput>,
+    Json(input): Json<crate::seo::HomeSeoAuthoringInput>,
 ) -> ApiResult<impl IntoResponse> {
     require_admin_with_csrf(&headers, &db).await?;
     let expected_version = parse_if_match(&headers)?;
     let snapshot =
-        seo::put_home_seo_for_locale(&db, query.locale.as_deref(), expected_version, input).await?;
+        seo::put_home_seo_for_locale_with_robots(&db, query.locale.as_deref(), expected_version, input.metadata(), &input.robots).await?;
     Ok((no_store_headers(Some(snapshot.version)), Json(snapshot)))
 }

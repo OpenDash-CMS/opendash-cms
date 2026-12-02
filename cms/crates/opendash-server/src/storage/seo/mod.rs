@@ -35,3 +35,9 @@ pub use analysis_snapshot::*;
 
 mod diagnostics;
 pub use diagnostics::*;
+
+mod home_authoring;
+pub use home_authoring::*;
+
+mod term_authoring;
+pub use term_authoring::*;

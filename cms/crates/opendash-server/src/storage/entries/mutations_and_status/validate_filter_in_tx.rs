@@ -183,6 +183,7 @@ pub struct CompositeEntrySaveResult {
     pub entry: ContentEntryRecord,
     pub custom_path: Option<String>,
     pub seo: Option<crate::seo::EntrySeoSnapshot>,
+    pub seo_authoring: opendash_core::seo::SeoAuthoring,
     pub schema_token: String,
 }
 

@@ -90,6 +90,7 @@ pub struct HomeSeoSnapshot {
     pub noindex: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub locale: Option<String>,
+    pub robots: opendash_core::seo::RobotsPolicy,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -416,4 +417,16 @@ pub fn render_sitemap_part(
         ));
     }
     Ok(out)
+}
+
+#[derive(Debug,Clone,Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct HomeSeoAuthoringInput {
+    pub title:Option<String>,pub description:Option<String>,pub og_image_id:Option<String>,pub canonical_url:Option<String>,
+    #[serde(default)]pub noindex:bool,
+    #[serde(default,deserialize_with="opendash_core::content::deserialize_patch_field")]
+    pub robots:opendash_core::content::PatchField<opendash_core::seo::RobotsPolicy>,
+}
+impl HomeSeoAuthoringInput {
+    pub fn metadata(&self)->SeoMetadataInput {SeoMetadataInput {title:self.title.clone(),description:self.description.clone(),og_image_id:self.og_image_id.clone(),canonical_url:self.canonical_url.clone(),noindex:self.noindex}}
 }

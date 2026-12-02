@@ -142,6 +142,7 @@ pub(super) fn validate_pattern_autosave_input(input: &AutosaveUpsertInput) -> Ap
         || !matches!(input.page_layout_key, PatchField::Omitted)
         || !matches!(input.custom_template_key, PatchField::Omitted)
         || !matches!(input.seo, PatchField::Omitted)
+        || !input.seo_authoring.is_omitted()
         || !matches!(input.parent_id, PatchField::Omitted)
         || !matches!(input.menu_order, PatchField::Omitted)
     {
@@ -358,21 +359,8 @@ pub(super) fn build_editor_autosave_row(
     };
     let (layout_touched, layout_val) = resolve_opt_str_patch(&input.page_layout_key);
     let (template_touched, template_val) = resolve_opt_str_patch(&input.custom_template_key);
-    let (seo_touched, seo_val) = match &input.seo {
-        PatchField::Omitted => (false, None),
-        PatchField::Clear => (true, None),
-        PatchField::Set(s) => (
-            true,
-            CanonicalRevisionSeo {
-                title: s.title.clone(),
-                description: s.description.clone(),
-                og_image_id: s.og_image_id.clone(),
-                canonical_url: s.canonical_url.clone(),
-                noindex: s.noindex,
-            }
-            .into_normalized(),
-        ),
-    };
+    let (seo_touched,seo_val)=super::seo_autosave::merge_autosave_seo(
+        live.payload.seo.as_ref(),existing.map(|e|(e.seo_touched,e.seo.as_ref())),&input.seo,&input.seo_authoring)?;
 
     let (parent_id_touched, parent_id_val) = match input.parent_id {
         PatchField::Omitted => (false, None),

@@ -319,6 +319,7 @@ pub async fn commit_composite_entry_save(
         &input.seo,
     )
     .await?;
+    let seo_authoring=crate::storage::seo::apply_authoring_patch_in_tx(&mut tx,saved_id,&input.seo_authoring).await?;
     crate::storage::seo::sync_entry_seo_media_ref_in_tx(&mut tx, saved_id).await?;
 
     if !was_ever_published {
@@ -355,6 +356,7 @@ pub async fn commit_composite_entry_save(
         entry: record,
         custom_path,
         seo,
+        seo_authoring,
         schema_token: effective.schema_token,
     })
 }
@@ -515,6 +517,8 @@ pub async fn commit_entry_translation(
         crate::storage::seo::sync_entry_seo_media_ref_in_tx(&mut tx, new_id).await?;
     }
 
+    let authoring=crate::storage::seo::authoring_in_conn(&mut tx,source_id).await?;
+    crate::storage::seo::save_authoring_in_tx(&mut tx,new_id,&authoring).await?;
     let source_values_json: Option<String> =
         sqlx::query_scalar("SELECT values_json FROM content_entries WHERE id = ?")
             .bind(source_id)

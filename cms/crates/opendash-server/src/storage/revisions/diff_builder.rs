@@ -226,6 +226,7 @@ fn build_seo_diff(
         og_image_id: None,
         canonical_url: None,
         noindex: false,
+                robots:Default::default(),focus_keywords:Vec::new(),
     });
     let t = to.cloned().unwrap_or(CanonicalRevisionSeo {
         title: None,
@@ -233,9 +234,10 @@ fn build_seo_diff(
         og_image_id: None,
         canonical_url: None,
         noindex: false,
+                robots:Default::default(),focus_keywords:Vec::new(),
     });
     let mut items = Vec::new();
-    let pairs: [(&str, &str, &str, Value, Value); 5] = [
+    let pairs: [(&str, &str, &str, Value, Value); 10] = [
         (
             "seo.title",
             "SEO Title",
@@ -271,6 +273,11 @@ fn build_seo_diff(
             f.noindex.into(),
             t.noindex.into(),
         ),
+        ("seo.focus_keywords","Focus keywords","text",serde_json::json!(f.focus_keywords),serde_json::json!(t.focus_keywords)),
+        ("seo.robots.nofollow","Nofollow","boolean",serde_json::json!(f.robots.nofollow),serde_json::json!(t.robots.nofollow)),
+        ("seo.robots.nosnippet","Nosnippet","boolean",serde_json::json!(f.robots.nosnippet),serde_json::json!(t.robots.nosnippet)),
+        ("seo.robots.max_image_preview","Image preview","text",serde_json::json!(f.robots.max_image_preview),serde_json::json!(t.robots.max_image_preview)),
+        ("seo.robots.noindex","Noindex policy","boolean",serde_json::json!(f.robots.noindex),serde_json::json!(t.robots.noindex)),
     ];
     for (key, label, ft, bv, av) in pairs {
         if bv != av {

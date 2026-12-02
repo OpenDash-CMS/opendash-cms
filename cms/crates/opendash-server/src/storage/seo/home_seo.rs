@@ -22,10 +22,12 @@ pub async fn get_home_seo_for_locale(
     .bind(&resolved_locale)
     .fetch_optional(&mut *tx)
     .await?;
+    let robots=home_robots_in_conn(&mut tx,&resolved_locale).await?;
     tx.commit().await?;
     let (version, title, description, og_image_id, canonical_url, noindex) =
         row.unwrap_or((1, None, None, None, None, 0));
     Ok(HomeSeoSnapshot {
+        robots,
         version,
         title,
         description,

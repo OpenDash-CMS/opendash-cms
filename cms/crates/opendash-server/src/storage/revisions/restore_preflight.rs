@@ -425,6 +425,7 @@ async fn validate_sanitized_candidate_in_tx(
     }
 
     if let Some(ref seo) = payload.seo {
+        opendash_core::seo::validate_authoring(&opendash_core::seo::SeoAuthoring {robots:seo.robots.clone(),focus_keywords:seo.focus_keywords.clone()}).map_err(ApiError::unprocessable).map_err(|e|map_validation_api_err(e,Some("seo")))?;
         let seo_input = canonical_seo_to_input(seo);
         crate::seo::validate_seo_input(&seo_input)
             .map_err(|e| map_validation_api_err(e, Some("seo")))?;
