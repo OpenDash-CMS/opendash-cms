@@ -64,13 +64,13 @@ impl SearchView {
         } else {
             search_url.trim()
         };
-        let is_en = locale.starts_with("en");
-        let sample_query = if is_en {
+        let is_vi = locale.starts_with("vi");
+        let sample_query = if !is_vi {
             "architecture"
         } else {
             "kiến trúc"
         };
-        let (post_label, page_label) = if is_en {
+        let (post_label, page_label) = if !is_vi {
             ("Posts", "Pages")
         } else {
             ("Bài viết", "Trang")
@@ -103,8 +103,8 @@ impl SearchView {
     }
 
     pub fn preview_sample_entries(locale: &str) -> Vec<EntryView> {
-        let is_en = locale.starts_with("en");
-        let (post_label, post_title, post_pre, post_match, post_post) = if is_en {
+        let is_vi = locale.starts_with("vi");
+        let (post_label, post_title, post_pre, post_match, post_post) = if !is_vi {
             (
                 "Post",
                 "OpenDash Search Architecture",
@@ -121,7 +121,7 @@ impl SearchView {
                 " lõi gọn nhẹ.",
             )
         };
-        let (page_label, page_title, page_pre, page_match, page_post) = if is_en {
+        let (page_label, page_title, page_pre, page_match, page_post) = if !is_vi {
             (
                 "Page",
                 "Documentation Overview",

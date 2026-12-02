@@ -15,21 +15,21 @@
       "block_id": "core/heading",
       "props": {
         "level": "h2",
-        "text": "Tiêu đề Banner nổi bật"
+        "text": "Featured Banner Title"
       }
     },
     {
       "block_id": "core/text",
       "props": {
-        "content": "<p>Giới thiệu ngắn gọn thông điệp chính và giá trị cốt lõi.</p>"
+        "content": "<p>Briefly introduce your main message and core value.</p>"
       }
     },
     {
       "block_id": "core/button",
       "props": {
         "cta": {
-          "url": "/lien-he",
-          "label": "Khám phá ngay",
+          "url": "/contact",
+          "label": "Explore Now",
           "new_tab": false,
           "nofollow": false
         }
@@ -40,33 +40,33 @@
     {
       "type": "tab",
       "key": "tab_background",
-      "label": "Nền"
+      "label": "Background"
     },
     {
       "type": "media",
       "key": "bg_image",
-      "label": "Ảnh nền",
+      "label": "Background Image",
       "media_kind": "image",
       "css_var": "--od-banner-bg"
     },
     {
       "type": "color",
       "key": "bg_color",
-      "label": "Màu nền",
+      "label": "Background Color",
       "default": "#0f172a",
       "css_var": "--od-banner-bg-color"
     },
     {
       "type": "color",
       "key": "bg_overlay",
-      "label": "Lớp phủ",
+      "label": "Overlay",
       "default": "#0f172a59",
       "css_var": "--od-banner-overlay"
     },
     {
       "type": "range",
       "key": "bg_focal_x",
-      "label": "Tâm ngang (%)",
+      "label": "Focal X (%)",
       "min": 0,
       "max": 100,
       "step": 1,
@@ -77,7 +77,7 @@
     {
       "type": "range",
       "key": "bg_focal_y",
-      "label": "Tâm dọc (%)",
+      "label": "Focal Y (%)",
       "min": 0,
       "max": 100,
       "step": 1,
@@ -88,12 +88,12 @@
     {
       "type": "tab",
       "key": "tab_layout",
-      "label": "Bố cục"
+      "label": "Layout"
     },
     {
       "type": "range",
       "key": "min_height",
-      "label": "Chiều cao tối thiểu",
+      "label": "Minimum Height",
       "min": 160,
       "max": 840,
       "step": 8,
@@ -105,19 +105,19 @@
     {
       "type": "select",
       "key": "v_align",
-      "label": "Căn dọc",
+      "label": "Vertical Align",
       "options": [
         {
           "value": "start",
-          "label": "Trên"
+          "label": "Top"
         },
         {
           "value": "center",
-          "label": "Giữa"
+          "label": "Center"
         },
         {
           "value": "end",
-          "label": "Dưới"
+          "label": "Bottom"
         }
       ],
       "default": "center"
@@ -125,19 +125,19 @@
     {
       "type": "select",
       "key": "h_align",
-      "label": "Căn ngang",
+      "label": "Horizontal Align",
       "options": [
         {
           "value": "start",
-          "label": "Trái"
+          "label": "Left"
         },
         {
           "value": "center",
-          "label": "Giữa"
+          "label": "Center"
         },
         {
           "value": "end",
-          "label": "Phải"
+          "label": "Right"
         }
       ],
       "default": "center"
@@ -145,15 +145,15 @@
     {
       "type": "radio_buttons",
       "key": "text_scheme",
-      "label": "Tông chữ",
+      "label": "Text Tone",
       "options": [
         {
           "value": "light",
-          "label": "Chữ sáng"
+          "label": "Light Text"
         },
         {
           "value": "dark",
-          "label": "Chữ tối"
+          "label": "Dark Text"
         }
       ],
       "default": "light"
@@ -161,27 +161,27 @@
     {
       "type": "select",
       "key": "radius",
-      "label": "Bo góc",
+      "label": "Border Radius",
       "options": [
         {
           "value": "none",
-          "label": "Không"
+          "label": "None"
         },
         {
           "value": "md",
-          "label": "Vừa"
+          "label": "Medium"
         },
         {
           "value": "lg",
-          "label": "Lớn"
+          "label": "Large"
         },
         {
           "value": "xl",
-          "label": "Rất lớn"
+          "label": "Extra Large"
         },
         {
           "value": "2xl",
-          "label": "Cực lớn"
+          "label": "Extra Large"
         }
       ],
       "default": "2xl"
@@ -189,7 +189,7 @@
     {
       "type": "spacing",
       "key": "padding",
-      "label": "Đệm trong (Padding)",
+      "label": "Padding",
       "property": "padding",
       "unit": "px",
       "responsive": true,

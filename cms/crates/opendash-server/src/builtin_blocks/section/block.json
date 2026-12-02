@@ -17,7 +17,7 @@
     {
       "type": "select",
       "key": "tag",
-      "label": "Thẻ ngữ nghĩa",
+      "label": "Semantic Tag",
       "options": [
         {
           "value": "section",
@@ -37,19 +37,19 @@
     {
       "type": "radio_buttons",
       "key": "content_width",
-      "label": "Độ rộng nội dung",
+      "label": "Content Width",
       "options": [
         {
           "value": "boxed",
-          "label": "Khung vừa"
+          "label": "Medium Container"
         },
         {
           "value": "wide",
-          "label": "Khung rộng"
+          "label": "Wide Container"
         },
         {
           "value": "full",
-          "label": "Tràn viền"
+          "label": "Full Width"
         }
       ],
       "default": "boxed"
@@ -57,19 +57,19 @@
     {
       "type": "radio_buttons",
       "key": "text_scheme",
-      "label": "Tông chữ",
+      "label": "Text Tone",
       "options": [
         {
           "value": "auto",
-          "label": "Tự động"
+          "label": "Auto"
         },
         {
           "value": "dark",
-          "label": "Chữ tối"
+          "label": "Dark Text"
         },
         {
           "value": "light",
-          "label": "Chữ sáng"
+          "label": "Light Text"
         }
       ],
       "default": "auto"
@@ -77,7 +77,7 @@
     {
       "type": "range",
       "key": "min_height",
-      "label": "Chiều cao tối thiểu",
+      "label": "Minimum Height",
       "min": 0,
       "max": 960,
       "step": 8,
@@ -89,34 +89,34 @@
     {
       "type": "accordion",
       "key": "bg_section",
-      "label": "Nền & Lớp phủ",
+      "label": "Background & Overlay",
       "open_by_default": false,
       "multi_expand": true
     },
     {
       "type": "color",
       "key": "bg_color",
-      "label": "Màu nền",
+      "label": "Background Color",
       "css_var": "--od-sec-bg"
     },
     {
       "type": "media",
       "key": "bg_image",
-      "label": "Ảnh nền",
+      "label": "Background Image",
       "media_kind": "image",
       "css_var": "--od-sec-bg-img"
     },
     {
       "type": "color",
       "key": "bg_overlay",
-      "label": "Lớp phủ",
+      "label": "Overlay",
       "default": "transparent",
       "css_var": "--od-sec-overlay"
     },
     {
       "type": "range",
       "key": "bg_focal_x",
-      "label": "Tâm ngang ảnh (%)",
+      "label": "Image Focal X (%)",
       "min": 0,
       "max": 100,
       "step": 1,
@@ -127,7 +127,7 @@
     {
       "type": "range",
       "key": "bg_focal_y",
-      "label": "Tâm dọc ảnh (%)",
+      "label": "Image Focal Y (%)",
       "min": 0,
       "max": 100,
       "step": 1,
@@ -138,14 +138,14 @@
     {
       "type": "accordion",
       "key": "spacing_section",
-      "label": "Khoảng cách",
+      "label": "Gap",
       "open_by_default": true,
       "multi_expand": true
     },
     {
       "type": "spacing",
       "key": "padding",
-      "label": "Đệm trong (Padding)",
+      "label": "Padding",
       "property": "padding",
       "unit": "px",
       "responsive": true
@@ -153,7 +153,7 @@
     {
       "type": "spacing",
       "key": "margin",
-      "label": "Lề ngoài (Margin)",
+      "label": "Margin",
       "property": "margin",
       "min": -128,
       "max": 256,

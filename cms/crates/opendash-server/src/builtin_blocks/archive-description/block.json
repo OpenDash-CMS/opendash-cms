@@ -15,19 +15,19 @@
     {
       "type": "select",
       "key": "font_size",
-      "label": "Cỡ chữ",
+      "label": "Font Size",
       "options": [
         {
           "value": "sm",
-          "label": "Nhỏ"
+          "label": "Small"
         },
         {
           "value": "base",
-          "label": "Chuẩn"
+          "label": "Standard"
         },
         {
           "value": "lg",
-          "label": "Lớn"
+          "label": "Large"
         }
       ],
       "default": "base",
@@ -36,19 +36,19 @@
     {
       "type": "radio_buttons",
       "key": "align",
-      "label": "Căn lề",
+      "label": "Align",
       "options": [
         {
           "value": "left",
-          "label": "Trái"
+          "label": "Left"
         },
         {
           "value": "center",
-          "label": "Giữa"
+          "label": "Center"
         },
         {
           "value": "right",
-          "label": "Phải"
+          "label": "Right"
         }
       ],
       "default": "left",
@@ -57,13 +57,13 @@
     {
       "type": "color",
       "key": "color",
-      "label": "Màu chữ",
+      "label": "Text Color",
       "css_var": "--od-ad-color"
     },
     {
       "type": "boolean",
       "key": "hide_if_empty",
-      "label": "Ẩn khi rỗng",
+      "label": "Hide When Empty",
       "default": true
     }
   ]

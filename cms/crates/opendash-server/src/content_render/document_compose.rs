@@ -138,7 +138,7 @@ pub fn apply_render_hooks_to_document(
                 out.push_str(replacement);
                 cursor = offset + nonce.len();
                 if out.len() > MAX_RENDER_HOOK_DOCUMENT_BYTES {
-                    return Err("Document chứa render hooks vượt giới hạn HTML.");
+                    return Err("Document with render hooks exceeds HTML size limit.");
                 }
             }
             out.push_str(&html[cursor..]);
@@ -163,7 +163,7 @@ pub fn apply_render_hooks_to_document(
                 .saturating_sub(HEAD_END_MARKER.len())
                 .saturating_add(injected.len());
             if new_len > MAX_RENDER_HOOK_DOCUMENT_BYTES {
-                return Err("Document chứa render hooks vượt giới hạn HTML.");
+                return Err("Document with render hooks exceeds HTML size limit.");
             }
             html.replace_range(marker_pos..marker_pos + HEAD_END_MARKER.len(), &injected);
         } else if has_head_additions && let Some(pos) = html.find("</head>") {
@@ -176,7 +176,7 @@ pub fn apply_render_hooks_to_document(
             }
             injected.push_str(head_html);
             if html.len().saturating_add(injected.len()) > MAX_RENDER_HOOK_DOCUMENT_BYTES {
-                return Err("Document chứa render hooks vượt giới hạn HTML.");
+                return Err("Document with render hooks exceeds HTML size limit.");
             }
             html.insert_str(pos, &injected);
         }
@@ -185,13 +185,13 @@ pub fn apply_render_hooks_to_document(
             && let Some(pos) = html.rfind("</body>")
         {
             if html.len().saturating_add(footer_html.len()) > MAX_RENDER_HOOK_DOCUMENT_BYTES {
-                return Err("Document chứa render hooks vượt giới hạn HTML.");
+                return Err("Document with render hooks exceeds HTML size limit.");
             }
             html.insert_str(pos, footer_html);
         }
 
         if html.len() > MAX_RENDER_HOOK_DOCUMENT_BYTES {
-            return Err("Document chứa render hooks vượt giới hạn HTML.");
+            return Err("Document with render hooks exceeds HTML size limit.");
         }
         Ok(html)
     };

@@ -15,13 +15,13 @@
       "block_id": "core/heading",
       "props": {
         "level": "h3",
-        "text": "Tiêu đề thẻ"
+        "text": "Card Title"
       }
     },
     {
       "block_id": "core/text",
       "props": {
-        "content": "<p>Mô tả ngắn gọn về tính năng hoặc dịch vụ.</p>"
+        "content": "<p>Short description of the feature or service.</p>"
       }
     }
   ],
@@ -29,29 +29,29 @@
     {
       "type": "media",
       "key": "image",
-      "label": "Ảnh thẻ",
+      "label": "Card Image",
       "media_kind": "image"
     },
     {
       "type": "select",
       "key": "media_position",
-      "label": "Vị trí ảnh",
+      "label": "Image Position",
       "options": [
         {
           "value": "top",
-          "label": "Trên"
+          "label": "Top"
         },
         {
           "value": "left",
-          "label": "Trái"
+          "label": "Left"
         },
         {
           "value": "right",
-          "label": "Phải"
+          "label": "Right"
         },
         {
           "value": "none",
-          "label": "Ẩn ảnh"
+          "label": "Hide Image"
         }
       ],
       "default": "top"
@@ -59,7 +59,7 @@
     {
       "type": "select",
       "key": "media_ratio",
-      "label": "Tỉ lệ ảnh",
+      "label": "Image Ratio",
       "options": [
         {
           "value": "16_9",
@@ -75,7 +75,7 @@
         },
         {
           "value": "auto",
-          "label": "Tự động"
+          "label": "Auto"
         }
       ],
       "default": "16_9"
@@ -83,19 +83,19 @@
     {
       "type": "select",
       "key": "surface_style",
-      "label": "Kiểu bề mặt",
+      "label": "Surface Style",
       "options": [
         {
           "value": "flat",
-          "label": "Phẳng"
+          "label": "Flat"
         },
         {
           "value": "bordered",
-          "label": "Có viền"
+          "label": "Bordered"
         },
         {
           "value": "elevated",
-          "label": "Đổ bóng"
+          "label": "Shadow"
         }
       ],
       "default": "bordered"
@@ -103,31 +103,31 @@
     {
       "type": "select",
       "key": "tone",
-      "label": "Sắc thái",
+      "label": "Tone",
       "options": [
         {
           "value": "default",
-          "label": "Mặc định"
+          "label": "Default"
         },
         {
           "value": "neutral",
-          "label": "Trung tính"
+          "label": "Neutral"
         },
         {
           "value": "brand",
-          "label": "Thương hiệu"
+          "label": "Brand"
         },
         {
           "value": "info",
-          "label": "Thông tin"
+          "label": "Info"
         },
         {
           "value": "success",
-          "label": "Thành công"
+          "label": "Success"
         },
         {
           "value": "warning",
-          "label": "Chú ý"
+          "label": "Warning"
         }
       ],
       "default": "default"
@@ -135,39 +135,39 @@
     {
       "type": "icon",
       "key": "icon",
-      "label": "Icon (tùy chọn)"
+      "label": "Icon (Optional)"
     },
     {
       "type": "color",
       "key": "bg_color",
-      "label": "Màu nền tùy chỉnh",
+      "label": "Custom Background Color",
       "default": "#ffffff",
       "css_var": "--od-card-bg"
     },
     {
       "type": "select",
       "key": "radius",
-      "label": "Bo góc",
+      "label": "Border Radius",
       "options": [
         {
           "value": "none",
-          "label": "Không"
+          "label": "None"
         },
         {
           "value": "md",
-          "label": "Vừa"
+          "label": "Medium"
         },
         {
           "value": "lg",
-          "label": "Lớn"
+          "label": "Large"
         },
         {
           "value": "xl",
-          "label": "Rất lớn"
+          "label": "Extra Large"
         },
         {
           "value": "2xl",
-          "label": "Cực lớn"
+          "label": "Extra Large"
         }
       ],
       "default": "xl"
@@ -175,7 +175,7 @@
     {
       "type": "spacing",
       "key": "padding",
-      "label": "Đệm nội dung",
+      "label": "Content Padding",
       "property": "padding",
       "unit": "px",
       "responsive": true,
@@ -189,7 +189,7 @@
     {
       "type": "link",
       "key": "card_link",
-      "label": "Liên kết toàn thẻ"
+      "label": "Link Entire Card"
     }
   ]
 }

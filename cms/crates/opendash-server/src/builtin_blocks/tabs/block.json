@@ -23,7 +23,7 @@
         {
           "block_id": "core/text",
           "props": {
-            "content": "<p>Nội dung cho Tab 1.</p>"
+            "content": "<p>Content for Tab 1.</p>"
           }
         }
       ]
@@ -37,7 +37,7 @@
         {
           "block_id": "core/text",
           "props": {
-            "content": "<p>Nội dung cho Tab 2.</p>"
+            "content": "<p>Content for Tab 2.</p>"
           }
         }
       ]
@@ -46,7 +46,7 @@
   "presets": [
     {
       "key": "underline_horizontal",
-      "title": "Gạch chân ngang",
+      "title": "Underline",
       "icon": "minus",
       "props": {
         "style": "underline"
@@ -54,7 +54,7 @@
     },
     {
       "key": "boxed_pills",
-      "title": "Nút bo tròn (Pills)",
+      "title": "Pills",
       "icon": "folder",
       "props": {
         "style": "pills"
@@ -65,19 +65,19 @@
     {
       "type": "select",
       "key": "style",
-      "label": "Kiểu thanh Tab",
+      "label": "Tab Bar Style",
       "options": [
         {
           "value": "underline",
-          "label": "Gạch chân (Underline)"
+          "label": "Underline"
         },
         {
           "value": "pills",
-          "label": "Viên thuốc (Pills)"
+          "label": "Pills"
         },
         {
           "value": "boxed",
-          "label": "Đóng khung (Boxed)"
+          "label": "Boxed"
         }
       ],
       "default": "underline"
@@ -85,7 +85,7 @@
     {
       "type": "number",
       "key": "default_tab",
-      "label": "Tab mở sẵn (từ 1)",
+      "label": "Default Active Tab (1-based)",
       "min": 1,
       "max": 20,
       "step": 1,
@@ -94,14 +94,14 @@
     {
       "type": "text",
       "key": "aria_label",
-      "label": "Nhãn trợ năng (ARIA label)",
+      "label": "ARIA Label",
       "max_chars": 120,
       "default": ""
     },
     {
       "type": "spacing",
       "key": "padding",
-      "label": "Đệm trong (Padding)",
+      "label": "Padding",
       "property": "padding",
       "unit": "px",
       "responsive": true
@@ -109,7 +109,7 @@
     {
       "type": "spacing",
       "key": "margin",
-      "label": "Lề ngoài (Margin)",
+      "label": "Margin",
       "property": "margin",
       "unit": "px",
       "min": -128,

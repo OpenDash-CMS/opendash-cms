@@ -31,6 +31,26 @@ for (const file of walk(src)) {
   }
 }
 
+const jsonTargets = [
+  ...fs.readdirSync(path.join(cms, 'crates', 'opendash-server', 'src', 'builtin_blocks'), { withFileTypes: true })
+    .filter(e => e.isDirectory())
+    .map(e => path.join(cms, 'crates', 'opendash-server', 'src', 'builtin_blocks', e.name, 'block.json'))
+    .filter(f => fs.existsSync(f)),
+  path.join(cms, 'crates', 'opendash-server', 'src', 'builtin_themes', 'opendash-starter', 'theme.json'),
+  ...fs.readdirSync(path.join(cms, 'crates', 'opendash-server', 'src', 'builtin_themes', 'opendash-starter', 'patterns'), { withFileTypes: true })
+    .filter(e => e.isFile() && e.name.endsWith('.json'))
+    .map(e => path.join(cms, 'crates', 'opendash-server', 'src', 'builtin_themes', 'opendash-starter', 'patterns', e.name)),
+];
+
+for (const file of jsonTargets) {
+  const rel = path.relative(cms, file).replace(/\\/g, '/');
+  const parsed = JSON.parse(fs.readFileSync(file, 'utf8'));
+  const normalized = JSON.stringify(parsed);
+  if (vietnameseRe.test(normalized)) {
+    failures.push(`Hardcoded Vietnamese literal in ${rel}`);
+  }
+}
+
 const potPath = path.join(cms, 'l10n', 'opendash.pot');
 const viPoPath = path.join(cms, 'l10n', 'vi.po');
 if (!fs.existsSync(potPath) || !fs.existsSync(viPoPath)) {

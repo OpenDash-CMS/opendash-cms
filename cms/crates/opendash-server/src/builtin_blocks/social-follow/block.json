@@ -9,15 +9,15 @@
     {
       "type": "text",
       "key": "heading",
-      "label": "Tiêu đề (tùy chọn)",
+      "label": "Title (Optional)",
       "max_chars": 120,
-      "placeholder": "Kết nối với chúng tôi",
+      "placeholder": "Connect With Us",
       "default": ""
     },
     {
       "type": "accordion",
       "key": "channels_section",
-      "label": "Kênh hiển thị (lấy link từ Tùy chọn giao diện)",
+      "label": "Channels (links from Theme Options)",
       "open_by_default": true,
       "multi_expand": true
     },
@@ -60,32 +60,32 @@
     {
       "type": "boolean",
       "key": "show_email",
-      "label": "Email liên hệ",
+      "label": "Contact Email",
       "default": false
     },
     {
       "type": "accordion",
       "key": "style_section",
-      "label": "Giao diện & Bố cục",
+      "label": "Appearance & Layout",
       "open_by_default": true,
       "multi_expand": true
     },
     {
       "type": "radio_buttons",
       "key": "display_style",
-      "label": "Kiểu nút",
+      "label": "Button Style",
       "options": [
         {
           "value": "pill",
-          "label": "Icon + Tên"
+          "label": "Icon + Label"
         },
         {
           "value": "icon_only",
-          "label": "Chỉ Icon"
+          "label": "Icon Only"
         },
         {
           "value": "minimal",
-          "label": "Tối giản"
+          "label": "Minimal"
         }
       ],
       "default": "pill"
@@ -93,19 +93,19 @@
     {
       "type": "radio_buttons",
       "key": "button_size",
-      "label": "Kích thước",
+      "label": "Size",
       "options": [
         {
           "value": "sm",
-          "label": "Nhỏ"
+          "label": "Small"
         },
         {
           "value": "md",
-          "label": "Vừa"
+          "label": "Medium"
         },
         {
           "value": "lg",
-          "label": "Lớn"
+          "label": "Large"
         }
       ],
       "default": "md"
@@ -113,20 +113,20 @@
     {
       "type": "radio_buttons",
       "key": "align",
-      "label": "Căn chỉnh",
+      "label": "Alignment",
       "responsive": true,
       "options": [
         {
           "value": "left",
-          "label": "Trái"
+          "label": "Left"
         },
         {
           "value": "center",
-          "label": "Giữa"
+          "label": "Center"
         },
         {
           "value": "right",
-          "label": "Phải"
+          "label": "Right"
         }
       ],
       "default": "left"
@@ -134,13 +134,13 @@
     {
       "type": "boolean",
       "key": "open_new_tab",
-      "label": "Mở liên kết ở tab mới",
+      "label": "Open Link in New Tab",
       "default": true
     },
     {
       "type": "spacing",
       "key": "padding",
-      "label": "Khoảng đệm (Padding)",
+      "label": "Padding",
       "property": "padding",
       "unit": "px",
       "responsive": true,

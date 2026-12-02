@@ -34,7 +34,7 @@
                       "id": "pricing-card-1-text",
                       "block_id": "core/text",
                       "props": {
-                        "content": "<p>Dành cho website khởi đầu và nội dung cốt lõi.</p>"
+                        "content": "<p>For starter websites and core content.</p>"
                       }
                     },
                     {
@@ -43,7 +43,7 @@
                       "props": {
                         "cta": {
                           "url": "/lien-he",
-                          "label": "Khám phá gói",
+                          "label": "Explore Plan",
                           "new_tab": false,
                           "nofollow": false
                         },
@@ -79,7 +79,7 @@
                       "id": "pricing-card-2-text",
                       "block_id": "core/text",
                       "props": {
-                        "content": "<p>Dành cho nhóm đang phát triển nhanh.</p>"
+                        "content": "<p>For fast-growing teams.</p>"
                       }
                     },
                     {
@@ -88,7 +88,7 @@
                       "props": {
                         "cta": {
                           "url": "/lien-he",
-                          "label": "Khám phá gói",
+                          "label": "Explore Plan",
                           "new_tab": false,
                           "nofollow": false
                         },
@@ -120,7 +120,7 @@
                       "id": "pricing-card-3-text",
                       "block_id": "core/text",
                       "props": {
-                        "content": "<p>Hạ tầng và hỗ trợ cho doanh nghiệp lớn.</p>"
+                        "content": "<p>Infrastructure and support for large organizations.</p>"
                       }
                     },
                     {
@@ -129,7 +129,7 @@
                       "props": {
                         "cta": {
                           "url": "/lien-he",
-                          "label": "Khám phá gói",
+                          "label": "Explore Plan",
                           "new_tab": false,
                           "nofollow": false
                         },

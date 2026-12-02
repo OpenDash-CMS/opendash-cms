@@ -19,26 +19,26 @@
     {
       "type": "select",
       "key": "field_key",
-      "label": "Khóa trường dữ liệu",
+      "label": "Field Key",
       "options_source": "context_fields",
       "allow_null": true
     },
     {
       "type": "radio_buttons",
       "key": "label_mode",
-      "label": "Hiển thị nhãn",
+      "label": "Show Label",
       "options": [
         {
           "value": "hide",
-          "label": "Ẩn"
+          "label": "Hide"
         },
         {
           "value": "inline",
-          "label": "Cùng dòng"
+          "label": "Inline"
         },
         {
           "value": "stacked",
-          "label": "Xếp dọc"
+          "label": "Vertical Stack"
         }
       ],
       "default": "inline"
@@ -46,45 +46,45 @@
     {
       "type": "text",
       "key": "custom_label",
-      "label": "Nhãn tùy chỉnh",
+      "label": "Custom Label",
       "default": ""
     },
     {
       "type": "select",
       "key": "display_format",
-      "label": "Định dạng hiển thị",
+      "label": "Display Format",
       "options": [
         {
           "value": "auto",
-          "label": "Tự động"
+          "label": "Auto"
         },
         {
           "value": "text",
-          "label": "Văn bản"
+          "label": "Text"
         },
         {
           "value": "badge",
-          "label": "Nhãn (Badge)"
+          "label": "Badge"
         },
         {
           "value": "date",
-          "label": "Ngày giờ"
+          "label": "Date & Time"
         },
         {
           "value": "number",
-          "label": "Số"
+          "label": "Numbers"
         },
         {
           "value": "link",
-          "label": "Liên kết"
+          "label": "Link"
         },
         {
           "value": "image",
-          "label": "Ảnh"
+          "label": "Image"
         },
         {
           "value": "gallery",
-          "label": "Thư viện ảnh"
+          "label": "Gallery"
         }
       ],
       "default": "auto"
@@ -92,7 +92,7 @@
     {
       "type": "boolean",
       "key": "hide_if_empty",
-      "label": "Ẩn khi rỗng",
+      "label": "Hide When Empty",
       "default": true
     }
   ]

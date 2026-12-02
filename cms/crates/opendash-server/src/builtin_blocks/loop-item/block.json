@@ -21,15 +21,15 @@
     {
       "type": "radio_buttons",
       "key": "layout",
-      "label": "Bố cục thẻ",
+      "label": "Card Layout",
       "options": [
         {
           "value": "vertical",
-          "label": "Dọc"
+          "label": "Vertical"
         },
         {
           "value": "horizontal",
-          "label": "Ngang (Ảnh trái)"
+          "label": "Horizontal (Image Left)"
         }
       ],
       "default": "vertical"
@@ -37,19 +37,19 @@
     {
       "type": "radio_buttons",
       "key": "surface_style",
-      "label": "Kiểu bề mặt",
+      "label": "Surface Style",
       "options": [
         {
           "value": "flat",
-          "label": "Phẳng"
+          "label": "Flat"
         },
         {
           "value": "bordered",
-          "label": "Có viền"
+          "label": "Bordered"
         },
         {
           "value": "elevated",
-          "label": "Đổ bóng"
+          "label": "Shadow"
         }
       ],
       "default": "bordered"
@@ -57,33 +57,33 @@
     {
       "type": "color",
       "key": "bg_color",
-      "label": "Màu nền",
+      "label": "Background Color",
       "css_var": "--od-li-bg"
     },
     {
       "type": "select",
       "key": "radius",
-      "label": "Bo góc",
+      "label": "Border Radius",
       "options": [
         {
           "value": "none",
-          "label": "Không"
+          "label": "None"
         },
         {
           "value": "sm",
-          "label": "Nhỏ"
+          "label": "Small"
         },
         {
           "value": "md",
-          "label": "Vừa"
+          "label": "Medium"
         },
         {
           "value": "lg",
-          "label": "Lớn"
+          "label": "Large"
         },
         {
           "value": "xl",
-          "label": "Rất lớn"
+          "label": "Extra Large"
         }
       ],
       "default": "lg"
@@ -91,7 +91,7 @@
     {
       "type": "spacing",
       "key": "padding",
-      "label": "Đệm trong (Padding)",
+      "label": "Padding",
       "property": "padding",
       "unit": "px",
       "responsive": true,
@@ -105,7 +105,7 @@
     {
       "type": "boolean",
       "key": "card_link_to_entry",
-      "label": "Nhấp cả thẻ để mở bài",
+      "label": "Click Entire Card to Open",
       "default": false
     }
   ]

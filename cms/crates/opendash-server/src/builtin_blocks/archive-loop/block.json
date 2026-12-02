@@ -70,7 +70,7 @@
   "presets": [
     {
       "key": "card_grid_3",
-      "title": "Lưới 3 cột tiêu chuẩn",
+      "title": "3-Column Standard Grid",
       "icon": "book-open",
       "props": {
         "columns": {
@@ -136,7 +136,7 @@
     },
     {
       "key": "card_grid_2",
-      "title": "Lưới 2 cột rộng",
+      "title": "2-Column Wide Grid",
       "icon": "bookmark",
       "props": {
         "columns": {
@@ -195,7 +195,7 @@
     },
     {
       "key": "horizontal_list",
-      "title": "Danh sách ngang (Ảnh trái)",
+      "title": "Horizontal List (Image Left)",
       "icon": "menu",
       "props": {
         "columns": {
@@ -253,7 +253,7 @@
     },
     {
       "key": "minimal_blog",
-      "title": "Blog tối giản (Không ảnh)",
+      "title": "Minimal Blog (No Image)",
       "icon": "file-text",
       "props": {
         "columns": {
@@ -307,7 +307,7 @@
     {
       "type": "range",
       "key": "columns",
-      "label": "Số cột",
+      "label": "Columns",
       "min": 1,
       "max": 4,
       "step": 1,
@@ -318,7 +318,7 @@
     {
       "type": "range",
       "key": "gap",
-      "label": "Khoảng cách cột",
+      "label": "Column Gap",
       "min": 0,
       "max": 48,
       "step": 4,
@@ -330,7 +330,7 @@
     {
       "type": "text",
       "key": "empty_message",
-      "label": "Thông báo khi trống",
+      "label": "Empty Message",
       "default": ""
     }
   ]

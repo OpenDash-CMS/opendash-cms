@@ -14,11 +14,11 @@
     {
       "type": "radio_buttons",
       "key": "direction",
-      "label": "Hướng xếp",
+      "label": "Direction",
       "options": [
         {
           "value": "column",
-          "label": "Dọc"
+          "label": "Vertical"
         },
         {
           "value": "row",
@@ -31,29 +31,29 @@
     {
       "type": "boolean",
       "key": "wrap",
-      "label": "Tự xuống dòng",
+      "label": "Wrap",
       "default": true
     },
     {
       "type": "select",
       "key": "justify",
-      "label": "Phân bổ trục chính",
+      "label": "Justify Content",
       "options": [
         {
           "value": "start",
-          "label": "Đầu"
+          "label": "Start"
         },
         {
           "value": "center",
-          "label": "Giữa"
+          "label": "Center"
         },
         {
           "value": "end",
-          "label": "Cuối"
+          "label": "End"
         },
         {
           "value": "between",
-          "label": "Giãn đều"
+          "label": "Space Between"
         }
       ],
       "default": "start"
@@ -61,23 +61,23 @@
     {
       "type": "select",
       "key": "align",
-      "label": "Căn trục phụ",
+      "label": "Cross-Axis Align",
       "options": [
         {
           "value": "stretch",
-          "label": "Kéo đều"
+          "label": "Stretch"
         },
         {
           "value": "start",
-          "label": "Đầu"
+          "label": "Start"
         },
         {
           "value": "center",
-          "label": "Giữa"
+          "label": "Center"
         },
         {
           "value": "end",
-          "label": "Cuối"
+          "label": "End"
         }
       ],
       "default": "stretch"
@@ -85,7 +85,7 @@
     {
       "type": "range",
       "key": "gap",
-      "label": "Khoảng cách",
+      "label": "Gap",
       "min": 0,
       "max": 64,
       "step": 4,
@@ -96,7 +96,7 @@
     {
       "type": "spacing",
       "key": "padding",
-      "label": "Đệm trong (Padding)",
+      "label": "Padding",
       "property": "padding",
       "unit": "px",
       "responsive": true
@@ -104,7 +104,7 @@
     {
       "type": "spacing",
       "key": "margin",
-      "label": "Lề ngoài (Margin)",
+      "label": "Margin",
       "property": "margin",
       "min": -128,
       "max": 256,

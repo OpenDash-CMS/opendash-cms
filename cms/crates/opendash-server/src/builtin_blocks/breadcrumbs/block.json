@@ -13,19 +13,19 @@
     {
       "type": "radio_buttons",
       "key": "separator",
-      "label": "Dấu phân cách",
+      "label": "Separator",
       "options": [
         {
           "value": "chevron",
-          "label": "Mũi tên (>)"
+          "label": "Chevron (>)"
         },
         {
           "value": "slash",
-          "label": "Gạch chéo (/)"
+          "label": "Slash (/)"
         },
         {
           "value": "dot",
-          "label": "Chấm tròn (•)"
+          "label": "Bullet (•)"
         }
       ],
       "default": "chevron"
@@ -33,31 +33,31 @@
     {
       "type": "boolean",
       "key": "show_home_icon",
-      "label": "Hiện icon Trang chủ",
+      "label": "Show Home Icon",
       "default": false
     },
     {
       "type": "boolean",
       "key": "hide_on_home",
-      "label": "Ẩn ở Trang chủ",
+      "label": "Hide on Home",
       "default": true
     },
     {
       "type": "radio_buttons",
       "key": "align",
-      "label": "Căn lề",
+      "label": "Align",
       "options": [
         {
           "value": "left",
-          "label": "Trái"
+          "label": "Left"
         },
         {
           "value": "center",
-          "label": "Giữa"
+          "label": "Center"
         },
         {
           "value": "right",
-          "label": "Phải"
+          "label": "Right"
         }
       ],
       "default": "left",
@@ -66,7 +66,7 @@
     {
       "type": "color",
       "key": "color",
-      "label": "Màu chữ",
+      "label": "Text Color",
       "css_var": "--od-bc-color"
     }
   ]

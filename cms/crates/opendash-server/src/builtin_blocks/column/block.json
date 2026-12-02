@@ -17,7 +17,7 @@
     {
       "type": "range",
       "key": "span",
-      "label": "Độ rộng cột (lưới 12)",
+      "label": "Column Span (12-col)",
       "min": 1,
       "max": 12,
       "step": 1,
@@ -27,23 +27,23 @@
     {
       "type": "radio_buttons",
       "key": "text_align",
-      "label": "Căn chữ",
+      "label": "Text Align",
       "options": [
         {
           "value": "start",
-          "label": "Đầu"
+          "label": "Start"
         },
         {
           "value": "center",
-          "label": "Giữa"
+          "label": "Center"
         },
         {
           "value": "end",
-          "label": "Cuối"
+          "label": "End"
         },
         {
           "value": "justify",
-          "label": "Đều"
+          "label": "Even"
         }
       ],
       "default": "start",
@@ -52,23 +52,23 @@
     {
       "type": "select",
       "key": "v_align",
-      "label": "Căn dọc",
+      "label": "Vertical Align",
       "options": [
         {
           "value": "start",
-          "label": "Trên"
+          "label": "Top"
         },
         {
           "value": "center",
-          "label": "Giữa"
+          "label": "Center"
         },
         {
           "value": "end",
-          "label": "Dưới"
+          "label": "Bottom"
         },
         {
           "value": "stretch",
-          "label": "Kéo đều"
+          "label": "Stretch"
         }
       ],
       "default": "start"
@@ -76,37 +76,37 @@
     {
       "type": "color",
       "key": "bg_color",
-      "label": "Màu nền",
+      "label": "Background Color",
       "css_var": "--od-col-bg"
     },
     {
       "type": "select",
       "key": "radius",
-      "label": "Bo góc",
+      "label": "Border Radius",
       "options": [
         {
           "value": "none",
-          "label": "Không"
+          "label": "None"
         },
         {
           "value": "sm",
-          "label": "Nhỏ"
+          "label": "Small"
         },
         {
           "value": "md",
-          "label": "Vừa"
+          "label": "Medium"
         },
         {
           "value": "lg",
-          "label": "Lớn"
+          "label": "Large"
         },
         {
           "value": "xl",
-          "label": "Rất lớn"
+          "label": "Extra Large"
         },
         {
           "value": "2xl",
-          "label": "Cực lớn"
+          "label": "Extra Large"
         }
       ],
       "default": "none"
@@ -114,13 +114,13 @@
     {
       "type": "boolean",
       "key": "sticky",
-      "label": "Ghim cuộn (Sticky)",
+      "label": "Sticky",
       "default": false
     },
     {
       "type": "spacing",
       "key": "padding",
-      "label": "Đệm trong (Padding)",
+      "label": "Padding",
       "property": "padding",
       "unit": "px",
       "responsive": true
@@ -128,7 +128,7 @@
     {
       "type": "spacing",
       "key": "margin",
-      "label": "Lề ngoài (Margin)",
+      "label": "Margin",
       "property": "margin",
       "min": -128,
       "max": 256,

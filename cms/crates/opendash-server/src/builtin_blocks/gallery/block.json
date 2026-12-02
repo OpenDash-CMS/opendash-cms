@@ -14,14 +14,14 @@
     {
       "type": "gallery",
       "key": "images",
-      "label": "Danh sách ảnh",
+      "label": "Images",
       "media_kind": "image",
       "max_items": 24
     },
     {
       "type": "textarea",
       "key": "captions",
-      "label": "Chú thích / Alt theo từng dòng",
+      "label": "Captions / Alt Text (One per Line)",
       "rows": 4,
       "max_chars": 4000,
       "default": ""
@@ -29,15 +29,15 @@
     {
       "type": "select",
       "key": "layout",
-      "label": "Kiểu bố cục",
+      "label": "Layout Style",
       "options": [
         {
           "value": "grid",
-          "label": "Lưới đều (Grid)"
+          "label": "Uniform Grid"
         },
         {
           "value": "masonry",
-          "label": "Xếp gạch (Masonry)"
+          "label": "Masonry"
         }
       ],
       "default": "grid"
@@ -45,32 +45,32 @@
     {
       "type": "select",
       "key": "columns",
-      "label": "Số cột",
+      "label": "Columns",
       "responsive": true,
       "options": [
         {
           "value": "1",
-          "label": "1 cột"
+          "label": "1 column"
         },
         {
           "value": "2",
-          "label": "2 cột"
+          "label": "2 columns"
         },
         {
           "value": "3",
-          "label": "3 cột"
+          "label": "3 columns"
         },
         {
           "value": "4",
-          "label": "4 cột"
+          "label": "4 columns"
         },
         {
           "value": "5",
-          "label": "5 cột"
+          "label": "5 columns"
         },
         {
           "value": "6",
-          "label": "6 cột"
+          "label": "6 columns"
         }
       ],
       "default": "3"
@@ -78,19 +78,19 @@
     {
       "type": "select",
       "key": "gap",
-      "label": "Khoảng cách",
+      "label": "Gap",
       "options": [
         {
           "value": "8",
-          "label": "Nhỏ (8px)"
+          "label": "Small (8px)"
         },
         {
           "value": "16",
-          "label": "Vừa (16px)"
+          "label": "Medium (16px)"
         },
         {
           "value": "24",
-          "label": "Lớn (24px)"
+          "label": "Large (24px)"
         }
       ],
       "default": "16"
@@ -98,11 +98,11 @@
     {
       "type": "select",
       "key": "aspect_ratio",
-      "label": "Tỉ lệ khung hình",
+      "label": "Aspect Ratio",
       "options": [
         {
           "value": "auto",
-          "label": "Tự động"
+          "label": "Auto"
         },
         {
           "value": "16_9",
@@ -126,27 +126,27 @@
     {
       "type": "select",
       "key": "radius",
-      "label": "Bo góc",
+      "label": "Border Radius",
       "options": [
         {
           "value": "none",
-          "label": "Không"
+          "label": "None"
         },
         {
           "value": "sm",
-          "label": "Nhỏ"
+          "label": "Small"
         },
         {
           "value": "md",
-          "label": "Vừa"
+          "label": "Medium"
         },
         {
           "value": "lg",
-          "label": "Lớn"
+          "label": "Large"
         },
         {
           "value": "xl",
-          "label": "Rất lớn"
+          "label": "Extra Large"
         }
       ],
       "default": "lg"
@@ -154,19 +154,19 @@
     {
       "type": "boolean",
       "key": "lightbox",
-      "label": "Mở phóng lớn ảnh (Lightbox)",
+      "label": "Open Lightbox",
       "default": true
     },
     {
       "type": "boolean",
       "key": "show_captions",
-      "label": "Hiện chú thích dưới ảnh",
+      "label": "Show Caption Below Image",
       "default": false
     },
     {
       "type": "spacing",
       "key": "padding",
-      "label": "Đệm trong (Padding)",
+      "label": "Padding",
       "property": "padding",
       "unit": "px",
       "responsive": true
@@ -174,7 +174,7 @@
     {
       "type": "spacing",
       "key": "margin",
-      "label": "Lề ngoài (Margin)",
+      "label": "Margin",
       "property": "margin",
       "unit": "px",
       "min": -128,

@@ -12,7 +12,7 @@
     {
       "type": "select",
       "key": "pattern_id",
-      "label": "Chọn Pattern",
+      "label": "Select Pattern",
       "options_source": "patterns",
       "required": true
     }

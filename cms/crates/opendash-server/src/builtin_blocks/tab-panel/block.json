@@ -22,7 +22,7 @@
     {
       "block_id": "core/text",
       "props": {
-        "content": "<p>Nội dung mục tab.</p>"
+        "content": "<p>Tab panel content.</p>"
       }
     }
   ],
@@ -30,20 +30,20 @@
     {
       "type": "text",
       "key": "title",
-      "label": "Tiêu đề Tab",
+      "label": "Tab Title",
       "required": true,
       "max_chars": 80,
-      "default": "Tab mới"
+      "default": "New Tab"
     },
     {
       "type": "icon",
       "key": "icon",
-      "label": "Icon (tùy chọn)"
+      "label": "Icon (Optional)"
     },
     {
       "type": "spacing",
       "key": "padding",
-      "label": "Đệm trong (Padding)",
+      "label": "Padding",
       "property": "padding",
       "unit": "px",
       "responsive": true,

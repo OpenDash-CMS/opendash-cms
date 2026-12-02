@@ -9,19 +9,19 @@
     {
       "type": "select",
       "key": "line_style",
-      "label": "Kiểu đường",
+      "label": "Line Style",
       "options": [
         {
           "value": "solid",
-          "label": "Nét liền"
+          "label": "Solid"
         },
         {
           "value": "dashed",
-          "label": "Nét đứt"
+          "label": "Dashed"
         },
         {
           "value": "dotted",
-          "label": "Chấm"
+          "label": "Dotted"
         }
       ],
       "default": "solid",
@@ -30,7 +30,7 @@
     {
       "type": "range",
       "key": "thickness",
-      "label": "Độ dày",
+      "label": "Thickness",
       "min": 1,
       "max": 8,
       "step": 1,
@@ -41,7 +41,7 @@
     {
       "type": "range",
       "key": "width_pct",
-      "label": "Chiều rộng",
+      "label": "Width",
       "min": 10,
       "max": 100,
       "step": 5,
@@ -53,19 +53,19 @@
     {
       "type": "radio_buttons",
       "key": "align",
-      "label": "Căn lề",
+      "label": "Align",
       "options": [
         {
           "value": "left",
-          "label": "Trái"
+          "label": "Left"
         },
         {
           "value": "center",
-          "label": "Giữa"
+          "label": "Center"
         },
         {
           "value": "right",
-          "label": "Phải"
+          "label": "Right"
         }
       ],
       "default": "center"
@@ -73,14 +73,14 @@
     {
       "type": "color",
       "key": "color",
-      "label": "Màu sắc",
+      "label": "Colors",
       "default": "#e4e4e7",
       "css_var": "--od-divider-c"
     },
     {
       "type": "spacing",
       "key": "margin",
-      "label": "Lề ngoài (Margin)",
+      "label": "Margin",
       "property": "margin",
       "min": -64,
       "max": 128,

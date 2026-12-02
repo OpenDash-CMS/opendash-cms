@@ -17,19 +17,19 @@
     {
       "type": "radio_buttons",
       "key": "style",
-      "label": "Kiểu phân trang",
+      "label": "Pagination Style",
       "options": [
         {
           "value": "numbers",
-          "label": "Số trang"
+          "label": "Page Numbers"
         },
         {
           "value": "prev_next",
-          "label": "Trước / Sau"
+          "label": "Previous / Next"
         },
         {
           "value": "compact",
-          "label": "Rút gọn"
+          "label": "Compact"
         }
       ],
       "default": "numbers"
@@ -37,31 +37,31 @@
     {
       "type": "text",
       "key": "prev_label",
-      "label": "Nhãn trang trước",
+      "label": "Previous Page Label",
       "default": ""
     },
     {
       "type": "text",
       "key": "next_label",
-      "label": "Nhãn trang sau",
+      "label": "Next Page Label",
       "default": ""
     },
     {
       "type": "radio_buttons",
       "key": "align",
-      "label": "Căn lề",
+      "label": "Align",
       "options": [
         {
           "value": "left",
-          "label": "Trái"
+          "label": "Left"
         },
         {
           "value": "center",
-          "label": "Giữa"
+          "label": "Center"
         },
         {
           "value": "right",
-          "label": "Phải"
+          "label": "Right"
         }
       ],
       "default": "center",

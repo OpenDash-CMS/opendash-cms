@@ -14,7 +14,7 @@
               "block_id": "core/heading",
               "props": {
                 "level": "h2",
-                "text": "Cùng xây dựng điều tuyệt vời",
+                "text": "Let us build something great together",
                 "size": "2xl"
               }
             },
@@ -22,7 +22,7 @@
               "id": "cta-body",
               "block_id": "core/text",
               "props": {
-                "content": "<p>Liên hệ để bắt đầu câu chuyện của bạn.</p>"
+                "content": "<p>Contact us to start your story.</p>"
               }
             },
             {
@@ -31,7 +31,7 @@
               "props": {
                 "cta": {
                   "url": "/lien-he",
-                  "label": "Liên hệ",
+                  "label": "Contact",
                   "new_tab": false,
                   "nofollow": false
                 }

@@ -16,7 +16,7 @@
     {
       "type": "select",
       "key": "tag",
-      "label": "Thẻ tiêu đề",
+      "label": "Heading Tag",
       "options": [
         {
           "value": "h1",
@@ -32,19 +32,19 @@
     {
       "type": "boolean",
       "key": "show_prefix",
-      "label": "Hiển thị tên phân loại tiền tố",
+      "label": "Show Taxonomy Prefix",
       "default": false
     },
     {
       "type": "boolean",
       "key": "show_total_count",
-      "label": "Hiển thị tổng số bài",
+      "label": "Show Total Count",
       "default": false
     },
     {
       "type": "select",
       "key": "size",
-      "label": "Cỡ chữ",
+      "label": "Font Size",
       "options": [
         {
           "value": "xl",
@@ -69,19 +69,19 @@
     {
       "type": "radio_buttons",
       "key": "align",
-      "label": "Căn lề",
+      "label": "Align",
       "options": [
         {
           "value": "left",
-          "label": "Trái"
+          "label": "Left"
         },
         {
           "value": "center",
-          "label": "Giữa"
+          "label": "Center"
         },
         {
           "value": "right",
-          "label": "Phải"
+          "label": "Right"
         }
       ],
       "default": "left",
@@ -90,7 +90,7 @@
     {
       "type": "color",
       "key": "color",
-      "label": "Màu chữ",
+      "label": "Text Color",
       "css_var": "--od-at-color"
     }
   ]

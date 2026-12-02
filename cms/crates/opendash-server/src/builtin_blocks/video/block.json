@@ -9,31 +9,31 @@
     {
       "type": "media",
       "key": "video",
-      "label": "Tệp Video",
+      "label": "Video File",
       "media_kind": "video"
     },
     {
       "type": "media",
       "key": "poster",
-      "label": "Ảnh bìa (Poster)",
+      "label": "Poster Image",
       "media_kind": "image"
     },
     {
       "type": "boolean",
       "key": "controls",
-      "label": "Hiện điều khiển",
+      "label": "Show Controls",
       "default": true
     },
     {
       "type": "boolean",
       "key": "muted",
-      "label": "Tắt tiếng mặc định",
+      "label": "Muted by Default",
       "default": false
     },
     {
       "type": "boolean",
       "key": "loop",
-      "label": "Lặp lại",
+      "label": "Loop",
       "default": false
     }
   ]

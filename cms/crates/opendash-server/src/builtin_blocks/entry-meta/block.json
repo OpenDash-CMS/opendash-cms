@@ -19,23 +19,23 @@
     {
       "type": "checkbox",
       "key": "items",
-      "label": "Mục hiển thị",
+      "label": "Visible Items",
       "options": [
         {
           "value": "published_date",
-          "label": "Ngày xuất bản"
+          "label": "Published Date"
         },
         {
           "value": "updated_date",
-          "label": "Ngày cập nhật"
+          "label": "Updated Date"
         },
         {
           "value": "reading_time",
-          "label": "Thời gian đọc"
+          "label": "Reading Time"
         },
         {
           "value": "primary_category",
-          "label": "Chuyên mục chính"
+          "label": "Primary Category"
         },
         {
           "value": "author",
@@ -50,7 +50,7 @@
     {
       "type": "select",
       "key": "date_format",
-      "label": "Định dạng ngày",
+      "label": "Date Format",
       "options": [
         {
           "value": "dmy_slash",
@@ -58,7 +58,7 @@
         },
         {
           "value": "mdy_long",
-          "label": "Ngày tháng năm đầy đủ"
+          "label": "Full Date"
         },
         {
           "value": "iso_date",
@@ -66,7 +66,7 @@
         },
         {
           "value": "short_month",
-          "label": "Tháng viết tắt"
+          "label": "Short Month"
         },
         {
           "value": "dmy_dot",
@@ -78,19 +78,19 @@
     {
       "type": "radio_buttons",
       "key": "separator",
-      "label": "Dấu ngăn cách",
+      "label": "Separator",
       "options": [
         {
           "value": "dot",
-          "label": "Chấm (·)"
+          "label": "Dot (·)"
         },
         {
           "value": "slash",
-          "label": "Gạch (/)"
+          "label": "Slash (/)"
         },
         {
           "value": "pipe",
-          "label": "Sọc (|)"
+          "label": "Pipe (|)"
         }
       ],
       "default": "dot"
@@ -98,25 +98,25 @@
     {
       "type": "boolean",
       "key": "show_icons",
-      "label": "Hiển thị Icon",
+      "label": "Show Icon",
       "default": true
     },
     {
       "type": "radio_buttons",
       "key": "align",
-      "label": "Căn lề",
+      "label": "Align",
       "options": [
         {
           "value": "left",
-          "label": "Trái"
+          "label": "Left"
         },
         {
           "value": "center",
-          "label": "Giữa"
+          "label": "Center"
         },
         {
           "value": "right",
-          "label": "Phải"
+          "label": "Right"
         }
       ],
       "default": "left",

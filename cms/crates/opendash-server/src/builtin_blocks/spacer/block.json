@@ -9,7 +9,7 @@
     {
       "type": "range",
       "key": "height",
-      "label": "Chiều cao",
+      "label": "Height",
       "min": 8,
       "max": 240,
       "step": 4,

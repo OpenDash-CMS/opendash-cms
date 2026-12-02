@@ -13,19 +13,19 @@
     {
       "type": "boolean",
       "key": "show_facets",
-      "label": "Hiện bộ lọc loại nội dung",
+      "label": "Show Content Type Filter",
       "default": true
     },
     {
       "type": "boolean",
       "key": "show_excerpt",
-      "label": "Hiện đoạn trích kết quả",
+      "label": "Show Result Snippets",
       "default": true
     },
     {
       "type": "text",
       "key": "empty_message",
-      "label": "Thông báo khi chưa có kết quả",
+      "label": "No Results Message",
       "max_chars": 240,
       "default": ""
     },

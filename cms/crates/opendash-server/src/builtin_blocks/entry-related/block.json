@@ -57,13 +57,13 @@
     {
       "type": "text",
       "key": "heading",
-      "label": "Tiêu đề mục",
+      "label": "Item Title",
       "default": ""
     },
     {
       "type": "range",
       "key": "limit",
-      "label": "Số bài tối đa",
+      "label": "Max Posts",
       "min": 2,
       "max": 8,
       "step": 1,
@@ -72,7 +72,7 @@
     {
       "type": "range",
       "key": "columns",
-      "label": "Số cột",
+      "label": "Columns",
       "min": 1,
       "max": 4,
       "step": 1,
@@ -82,7 +82,7 @@
     {
       "type": "range",
       "key": "gap",
-      "label": "Khoảng cách cột",
+      "label": "Column Gap",
       "min": 0,
       "max": 48,
       "step": 4,
@@ -94,7 +94,7 @@
     {
       "type": "boolean",
       "key": "hide_if_empty",
-      "label": "Ẩn khi rỗng",
+      "label": "Hide When Empty",
       "default": true
     }
   ]

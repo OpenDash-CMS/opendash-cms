@@ -57,7 +57,7 @@
   "presets": [
     {
       "key": "hero_single",
-      "title": "1 Slide toàn khung",
+      "title": "1 Full-Width Slide",
       "icon": "eye",
       "props": {
         "slides_per_view": {
@@ -72,7 +72,7 @@
     },
     {
       "key": "card_carousel_3",
-      "title": "Băng chuyền 3 thẻ",
+      "title": "3-Card Carousel",
       "icon": "arrow-right",
       "props": {
         "slides_per_view": {
@@ -90,7 +90,7 @@
     {
       "type": "select",
       "key": "slides_per_view",
-      "label": "Số slide hiển thị mỗi khung",
+      "label": "Slides Per View",
       "responsive": true,
       "options": [
         {
@@ -111,7 +111,7 @@
     {
       "type": "range",
       "key": "gap",
-      "label": "Khoảng cách giữa các slide",
+      "label": "Slide Gap",
       "min": 0,
       "max": 48,
       "step": 4,
@@ -122,26 +122,26 @@
     {
       "type": "boolean",
       "key": "show_arrows",
-      "label": "Hiện nút mũi tên",
+      "label": "Show Arrow Controls",
       "default": true
     },
     {
       "type": "boolean",
       "key": "show_dots",
-      "label": "Hiện chấm chỉ báo",
+      "label": "Show Pagination Dots",
       "default": true
     },
     {
       "type": "boolean",
       "key": "loop",
-      "label": "Cuộn vòng lặp (1 slide/khung, >= 3 slide)",
+      "label": "Infinite Loop (1 slide/view, >= 3 slides)",
       "default": true
     },
     {
       "type": "range",
       "key": "autoplay_seconds",
-      "label": "Tự động chuyển slide (giây, 0 = tắt)",
-      "instructions": "Đặt > 0 để bật tự động chuyển; tự động tạm dừng khi giảm chuyển động.",
+      "label": "Autoplay Interval (seconds, 0 = off)",
+      "instructions": "Set > 0 to enable autoplay; pauses automatically for reduced motion.",
       "min": 0,
       "max": 12,
       "step": 1,
@@ -150,14 +150,14 @@
     {
       "type": "text",
       "key": "aria_label",
-      "label": "Nhãn trợ năng (ARIA label)",
+      "label": "ARIA Label",
       "max_chars": 120,
       "default": ""
     },
     {
       "type": "spacing",
       "key": "margin",
-      "label": "Lề ngoài (Margin)",
+      "label": "Margin",
       "property": "margin",
       "unit": "px",
       "min": -128,
