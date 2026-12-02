@@ -142,7 +142,9 @@ pub(super) async fn public_preview_resolution_in_tx(
         .and_then(|_| td.entry.and_then(|view| view.url.clone()))
         .or_else(|| term.and_then(|term| term.url.clone()))
         .or(archive_url)
-        .or_else(|| (target.kind == TemplateCandidateKind::Index).then(|| "/".to_owned()));
+        .or_else(|| (target.kind == TemplateCandidateKind::Index).then(|| "/".to_owned()))
+        .or_else(|| (target.kind == TemplateCandidateKind::Part).then(|| "/".to_owned()))
+        .or_else(|| (target.kind == TemplateCandidateKind::Search).then(|| "/?s=".to_owned()));
     Ok(
         serde_json::json!({"editing_target_key":editing_key, "public_sample_source":source, "public_sample_url":url}),
     )

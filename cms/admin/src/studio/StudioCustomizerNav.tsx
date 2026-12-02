@@ -13,13 +13,13 @@ import type { TemplateTargetInput } from '../api/builder.ts';
 import { BuilderEditorCore, type StudioBuilderView } from '../builder/BuilderEditorCore.tsx';
 import type { StudioMenuRequest } from './StudioBlockTree.tsx';
 import type { BuilderContextTarget, BuilderDocument, BuilderViewport, StudioBuilderClipboard } from '../builder/document.ts';
-import { AdminAlert, AdminBadge, AdminButton } from '../components/AdminPrimitives.tsx';
+import { AdminAlert, AdminButton } from '../components/AdminPrimitives.tsx';
 import type { OptionsPageMenuItem } from '../shell/AdminShellMenu.tsx';
 import type { StudioOptionsScope, StudioPanelId } from '../shell/router.ts';
 import { StudioMenuManager } from './StudioMenuManager.tsx';
 import { StudioOptionsPanel } from './StudioOptionsPanel.tsx';
 import type { StudioOptionsState } from './useStudioOptionsState.ts';
-import { StudioTargetList, studioTargetSourceBadge } from './StudioTargetList.tsx';
+import { StudioTargetList } from './StudioTargetList.tsx';
 
 interface Props {
   panel: StudioPanelId;
@@ -425,9 +425,6 @@ export const StudioCustomizerNav: React.FC<Props> = ({
 
   // panel === 'templates'
   if (selectedTarget) {
-    const badge = studioTargetSourceBadge(templateSnapshot
-      ? { inherited_target_key: templateSnapshot.inherited_target_key, effective_source: templateSnapshot.effective_source, editor_kind: templateSnapshot.document ? 'builder' : 'html' }
-      : selectedTarget);
     const showCreateWarning = !templateEditingEnabled;
     const canReplaceHtml = templateSnapshot?.effective_source.kind === 'active_theme'
       && templateSnapshot.region_key === null && templateSnapshot.document === null;
@@ -439,15 +436,7 @@ export const StudioCustomizerNav: React.FC<Props> = ({
           : previewEntryTypeKey ?? null);
     return (
       <div className="flex min-w-0 flex-col overflow-x-hidden" data-testid="studio-panel-template-editor">
-        <div className="space-y-2.5 px-1.5 py-2">
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-zinc-200 bg-zinc-50 px-3 py-2 text-xs">
-            <code className="font-mono text-zinc-800">{selectedTarget.canonical_target_key}</code>
-            <span className="flex flex-wrap gap-1.5">
-              <AdminBadge tone={badge.tone}>{badge.label}</AdminBadge>
-              {templateDirty && <AdminBadge tone="warning">{__("Unsaved changes")}</AdminBadge>}
-            </span>
-          </div>
-
+        <div className="space-y-2 px-1.5 py-2">
           {templateSnapshot?.inherited_target_key && <AdminButton size="sm" onClick={() => onSelectTarget(templateSnapshot.inherited_target_key)}>{__("Open inherited layout")}: {templateSnapshot.inherited_target_key}</AdminButton>}
           {templateSnapshot?.diagnostics.map((message, index) => (
             <AdminAlert key={index} tone="warning">{message}</AdminAlert>

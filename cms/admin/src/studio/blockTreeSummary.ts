@@ -20,8 +20,7 @@ export function getBlockTreeSummary(node: BlockNode): string | null {
     if (typeof height === 'number' && Number.isFinite(height)) return `${height}px`;
   }
   if (node.block_id === 'core/template-part') {
-    const pk = props.part_key;
-    if (typeof pk === 'string' && pk.trim()) return pk.trim();
+    return null;
   }
   for (const key of ['text', 'label', 'title', 'content']) {
     const raw = props[key];
