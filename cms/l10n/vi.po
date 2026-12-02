@@ -23644,3 +23644,23 @@ msgstr "video"
 #: admin:features.media.library
 msgid "{{count}} selected on this page"
 msgstr "Đã chọn {{count}} tệp trên trang này"
+
+#: admin:shell.navigation
+msgid "Site Tools"
+msgstr "Công cụ website"
+
+#: admin:shell.navigation
+msgid "Utilities"
+msgstr "Tiện ích"
+
+#: admin:shell.navigation
+msgid "Content Models"
+msgstr "Mô hình nội dung"
+
+#: admin:shell.navigation
+msgid "Redirects"
+msgstr "Chuyển hướng"
+
+#: admin:shell.navigation
+msgid "404 Monitor"
+msgstr "Theo dõi lỗi 404"

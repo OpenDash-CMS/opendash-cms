@@ -25,6 +25,8 @@ OpenDash là CMS cho blog và website giới thiệu, dành cho người dùng q
 
 ## 3. Điều hướng Admin & Màn hình Single Edit
 
+> Navigation grouping below is superseded by the Owner-approved [Admin Sidebar — Site Tools and Content Models](../designs/admin-sidebar-site-tools.md) (2026-12-02): Content Models is last in Content; Site Tools contains SEO, Redirects, 404 Monitor, Utilities; Plugins belongs to System. Existing routes, permissions and edit-screen contracts remain in force.
+
 - **Điều hướng 3 nhóm có nhãn** (tham chiếu chi tiết tại [Admin Navigation & Edit Screen](ADMIN_NAVIGATION_AND_EDIT_SCREEN.md)):
   - **Nội dung:** `Tổng quan` (Dashboard), `Bài viết` (danh sách, thêm mới, chuyên mục, thẻ), `Trang`, `Thư viện media` (ảnh & video độc lập), `Liên hệ` (`#/contact`, Admin) và các CPT đang hoạt động.
   - **Giao diện:** `Theme` (Themes đã cài, Cài theme riêng), `Tùy chỉnh giao diện` (**OpenDash Studio**: Theme Options, Menus, Reading Settings, Template Visual Builder), `Menus` (lối vào trực tiếp `#/studio?panel=menus`), `Patterns` (Pattern CPT riêng tư & Thư viện mẫu cục bộ `#/appearance/library`).
