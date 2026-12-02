@@ -141,11 +141,13 @@ async fn builder_compose(
     })?;
 
     record_bearer_audit(
+        &db,
         &actor,
         "POST",
         &format!("/api/v1/entries/{type_key}/{id}/builder/compose"),
         StatusCode::OK,
-    );
+    )
+    .await;
     Ok(Json(json!({
         "version": saved.version,
         "etag": format!("\"v{}\"", saved.version),
@@ -191,11 +193,13 @@ async fn builder_patch_nodes(
     })?;
 
     record_bearer_audit(
+        &db,
         &actor,
         "PATCH",
         &format!("/api/v1/entries/{type_key}/{id}/builder/nodes"),
         StatusCode::OK,
-    );
+    )
+    .await;
     Ok(Json(json!({
         "version": saved.version,
         "etag": format!("\"v{}\"", saved.version),

@@ -86,7 +86,14 @@ async fn media_upload(
         filename_hint,
     )
     .await?;
-    record_bearer_audit(&actor, "POST", "/api/v1/media", StatusCode::CREATED);
+    record_bearer_audit(
+        &state.db,
+        &actor,
+        "POST",
+        "/api/v1/media",
+        StatusCode::CREATED,
+    )
+    .await;
     Ok((
         StatusCode::CREATED,
         Json(serde_json::to_value(asset).unwrap_or_else(|_| json!({}))),

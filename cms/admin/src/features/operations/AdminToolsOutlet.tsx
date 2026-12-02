@@ -2,6 +2,7 @@ import React from 'react';
 import { useI18n } from '../../i18n/index.tsx';
 import type { AuthUser } from '../../types.ts';
 import { SystemStatus } from '../system/SystemStatus.tsx';
+import { ActivityHistoryPage } from './ActivityHistoryPage.tsx';
 import { BackupToolsPanel } from './BackupToolsPanel.tsx';
 import { ReconcilePanel } from './ReconcilePanel.tsx';
 import { RedirectsToolsPanel } from './RedirectsToolsPanel.tsx';
@@ -68,6 +69,9 @@ export const AdminToolsOutlet: React.FC<AdminToolsOutletProps> = ({
         onApiError={(error) => onApiError(error, __("Could not rebuild search index."))}
       />
     );
+  }
+  if (sub === 'activity') {
+    return <ActivityHistoryPage onApiError={onApiError} />;
   }
   if (sub === 'health') {
     return <SystemStatus csrfToken={csrfToken} />;

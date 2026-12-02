@@ -83,7 +83,14 @@ async fn update_theme_options(
         .unwrap_or_default();
     match put_theme_options_for_locale(&state.db, theme_id, version, values, locale).await {
         Ok(ThemeOptionsOutcome::Saved(saved)) => {
-            record_bearer_audit(actor, "MCP", "update_theme_options", StatusCode::OK);
+            record_bearer_audit(
+                &state.db,
+                actor,
+                "MCP",
+                "update_theme_options",
+                StatusCode::OK,
+            )
+            .await;
             ok_json(serde_json::to_value(saved).unwrap_or_default())
         }
         Ok(ThemeOptionsOutcome::Stale) => err_text("Theme options version changed.".into()),
@@ -120,7 +127,14 @@ async fn update_design_tokens(
         .insert("_design_tokens_override".to_string(), tokens);
     match put_global_site_options(&state.db, version, snap.values).await {
         Ok(GlobalSiteOptionsOutcome::Saved(saved)) => {
-            record_bearer_audit(actor, "MCP", "update_design_tokens", StatusCode::OK);
+            record_bearer_audit(
+                &state.db,
+                actor,
+                "MCP",
+                "update_design_tokens",
+                StatusCode::OK,
+            )
+            .await;
             ok_json(
                 json!({ "version": saved.version, "tokens": saved.values.get("_design_tokens_override") }),
             )
@@ -174,7 +188,14 @@ async fn update_template_override(
     .await
     {
         Ok(saved) => {
-            record_bearer_audit(actor, "MCP", "update_template_override", StatusCode::OK);
+            record_bearer_audit(
+                &state.db,
+                actor,
+                "MCP",
+                "update_template_override",
+                StatusCode::OK,
+            )
+            .await;
             ok_json(serde_json::to_value(saved).unwrap_or_default())
         }
         Err(e) => err_text(e.1.to_string()),
@@ -242,7 +263,7 @@ async fn manage_menu(
     };
     match res {
         Ok(val) => {
-            record_bearer_audit(actor, "MCP", "manage_menu", StatusCode::OK);
+            record_bearer_audit(&state.db, actor, "MCP", "manage_menu", StatusCode::OK).await;
             ok_json(val)
         }
         Err(e) => err_text(e.1.to_string()),
@@ -271,7 +292,14 @@ async fn update_reading_settings(
     };
     match save_reading_for_locale(&state.db, None, input, version).await {
         Ok(saved) => {
-            record_bearer_audit(actor, "MCP", "update_reading_settings", StatusCode::OK);
+            record_bearer_audit(
+                &state.db,
+                actor,
+                "MCP",
+                "update_reading_settings",
+                StatusCode::OK,
+            )
+            .await;
             ok_json(serde_json::to_value(saved).unwrap_or_default())
         }
         Err(e) => err_text(e.1.to_string()),
@@ -323,7 +351,7 @@ async fn update_seo(
     };
     match put_entry_seo_for_actor(&state.db, ct, id, version, input, Some(actor)).await {
         Ok(saved) => {
-            record_bearer_audit(actor, "MCP", "update_seo", StatusCode::OK);
+            record_bearer_audit(&state.db, actor, "MCP", "update_seo", StatusCode::OK).await;
             ok_json(serde_json::to_value(saved).unwrap_or_default())
         }
         Err(e) => err_text(e.1.to_string()),
@@ -377,7 +405,7 @@ async fn upload_media(
     .await
     {
         Ok(asset) => {
-            record_bearer_audit(actor, "MCP", "upload_media", StatusCode::OK);
+            record_bearer_audit(&state.db, actor, "MCP", "upload_media", StatusCode::OK).await;
             ok_json(serde_json::to_value(asset).unwrap_or_default())
         }
         Err(e) => err_text(e.1.to_string()),
@@ -416,7 +444,7 @@ async fn blueprint_apply(
     };
     match apply_blueprint(&state.db, themes_root, &bp, mode, dry_run).await {
         Ok(report) => {
-            record_bearer_audit(actor, "MCP", "blueprint_apply", StatusCode::OK);
+            record_bearer_audit(&state.db, actor, "MCP", "blueprint_apply", StatusCode::OK).await;
             ok_json(serde_json::to_value(report).unwrap_or_default())
         }
         Err(e) => err_text(format!("{e:?}")),

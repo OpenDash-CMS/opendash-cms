@@ -221,6 +221,24 @@ pub async fn entry_create(
         dispatch_depth: 0,
         lease,
     });
+    let action = if entry.publication_status == "published" {
+        "entry.publish"
+    } else {
+        "entry.create"
+    };
+    crate::activity::record_session_activity(
+        &db,
+        &actor,
+        "content",
+        action,
+        Some(&type_key),
+        Some(&entry.id.to_string()),
+        Some(&entry.title),
+        Some(&entry.locale),
+        StatusCode::CREATED,
+        None,
+    )
+    .await;
     Ok((
         StatusCode::CREATED,
         [
@@ -394,6 +412,24 @@ pub async fn entry_update(
         dispatch_depth: 0,
         lease,
     });
+    let action = if entry.publication_status == "published" {
+        "entry.publish"
+    } else {
+        "entry.update"
+    };
+    crate::activity::record_session_activity(
+        &db,
+        &actor,
+        "content",
+        action,
+        Some(&type_key),
+        Some(&entry.id.to_string()),
+        Some(&entry.title),
+        Some(&entry.locale),
+        StatusCode::OK,
+        None,
+    )
+    .await;
     Ok(([(header::ETAG, etag(entry.version))], Json(entry)).into_response())
 }
 
@@ -409,6 +445,19 @@ pub async fn entry_delete(
     valid_type_key(&type_key)?;
     let receipt = entry_storage::delete_entry(&db, &actor, &type_key, id, version).await?;
     hooks.enqueue_entry_lifecycle_hooks(execution_principal_for_actor(&actor), &receipt, lease);
+    crate::activity::record_session_activity(
+        &db,
+        &actor,
+        "content",
+        "entry.delete",
+        Some(&type_key),
+        Some(&id.to_string()),
+        None,
+        None,
+        StatusCode::NO_CONTENT,
+        None,
+    )
+    .await;
     Ok((
         StatusCode::NO_CONTENT,
         [(header::CACHE_CONTROL, "no-store")],

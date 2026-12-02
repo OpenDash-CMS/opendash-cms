@@ -139,25 +139,74 @@ pub fn parse_if_match_version(headers: &HeaderMap) -> Result<i64, ApiV1Error> {
         .ok_or_else(|| ApiV1Error::bad_request("Invalid If-Match version."))
 }
 
-pub fn record_bearer_audit(actor: &SessionContext, method: &str, target: &str, status: StatusCode) {
+pub async fn record_bearer_audit(
+    db: &sqlx::SqlitePool,
+    actor: &SessionContext,
+    method: &str,
+    target: &str,
+    status: StatusCode,
+) {
     if actor.auth_method != AuthMethod::BearerToken {
         return;
     }
-    let runtime_dir = SitePaths::from_env()
-        .map(|p| p.runtime_dir())
-        .unwrap_or_else(|_| std::path::PathBuf::from("runtime"));
-    append_audit_entry(
-        &runtime_dir,
-        &ApiAuditEntry {
-            timestamp: format!("{}", current_time_secs()),
-            token_id: actor.token_id.clone().unwrap_or_default(),
-            token_prefix: actor.token_prefix.clone().unwrap_or_default(),
-            method: method.to_string(),
-            target: target.to_string(),
-            status: status.as_u16(),
-            outcome: if status.is_success() { "ok" } else { "error" }.to_string(),
+    let channel = if method == "MCP" { "mcp" } else { "api_v1" };
+    let category = if target.contains("entries")
+        || target.contains("entry")
+        || target.contains("translation")
+        || target.contains("term")
+        || target.contains("revision")
+    {
+        "content"
+    } else if target.contains("media") {
+        "media"
+    } else if target.contains("theme")
+        || target.contains("builder")
+        || target.contains("template")
+        || target.contains("menu")
+        || target.contains("design")
+        || target.contains("options")
+        || target.contains("compose")
+        || target.contains("patch_page")
+        || target.contains("blueprint")
+    {
+        "studio"
+    } else if target.contains("settings") || target.contains("seo") || target.contains("redirect") {
+        "settings"
+    } else {
+        "system"
+    };
+    let prefix = actor.token_prefix.as_deref().unwrap_or("token");
+    let action = if method == "MCP" {
+        format!("mcp.{target}")
+    } else {
+        format!("api.{}.{}", method.to_lowercase(), target)
+    };
+    crate::activity::record_activity(
+        db,
+        crate::storage::activity_logs::NewActivityLog {
+            actor_type: "agent".to_string(),
+            actor_user_id: Some(actor.user.id),
+            actor_label: format!("{} · {prefix}", actor.user.username),
+            token_id: actor.token_id.clone(),
+            token_prefix: actor.token_prefix.clone(),
+            channel: channel.to_string(),
+            category: category.to_string(),
+            action,
+            target_type: None,
+            target_id: Some(target.to_string()),
+            target_title: Some(target.to_string()),
+            locale: None,
+            outcome: crate::activity::outcome_from_status(status).to_string(),
+            http_status: status.as_u16() as i64,
+            ip_address: None,
+            meta_json: serde_json::to_string(&json!({
+                "method": method,
+                "target": target,
+            }))
+            .ok(),
         },
-    );
+    )
+    .await;
 }
 
 pub fn router() -> Router<AppState> {

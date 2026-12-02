@@ -87,11 +87,13 @@ async fn theme_activate(
     let version = parse_if_match_version(&headers)?;
     let _out = activate_folder_theme(&state.db, &themes_root.0, &slug, Some(version)).await?;
     record_bearer_audit(
+        &state.db,
         &actor,
         "POST",
         &format!("/api/v1/themes/{slug}/activate"),
         StatusCode::OK,
-    );
+    )
+    .await;
     Ok(Json(json!({ "activated": true, "slug": slug })))
 }
 
@@ -150,11 +152,13 @@ async fn options_values_put(
     )
     .await?;
     record_bearer_audit(
+        &state.db,
         &actor,
         "PUT",
         &format!("/api/v1/options-pages/{page_ref}/values"),
         StatusCode::OK,
-    );
+    )
+    .await;
     Ok(Json(serde_json::to_value(saved).unwrap_or_default()))
 }
 
@@ -192,11 +196,13 @@ async fn contact_triage_patch(
     contact_triage::validate_status(&input.triage_status)?;
     contact_triage::bulk(&state.db, &[id], &input.triage_status).await?;
     record_bearer_audit(
+        &state.db,
         &actor,
         "PATCH",
         &format!("/api/v1/contact/submissions/{id}"),
         StatusCode::OK,
-    );
+    )
+    .await;
     Ok(Json(
         json!({ "id": id, "triage_status": input.triage_status }),
     ))
