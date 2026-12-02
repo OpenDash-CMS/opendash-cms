@@ -2,8 +2,10 @@
 
 **Author:** Aster / Elephant
 **Date:** 2026-12-03
-**Status:** Draft
-**Implementation authorization:** None. This change is documentation only.
+**Status:** Approved
+**Approved By:** Owner
+**Approval Evidence:** Owner message on 2026-12-03: “Oke, mình duyệt spec này. Triển khai đầy đủ 5 nhóm theo spec giúp mình, kiểm thử và Goldfish review xong rồi báo lại, chưa merge nhé.” Resumed by “tiếp tục đi”.
+**Implementation authorization:** Full five-group implementation, verification and Goldfish review authorized; merge is not authorized.
 **Owner scope evidence:** Owner requested a detailed spec and Goldfish review for the five agreed groups, explicitly without implementing code, on 2026-12-03.
 **Baseline:** `origin/main@450075e880de1468c03c8014427c0f5398416034`.
 **Feature branch:** `feat/seo-editor-mcp-foundation`; one feature worktree and one eventual feature PR.
@@ -420,3 +422,7 @@ After any fix or final main sync, rerun affected checks and record SHA/scope. Ti
 - [Google robots metadata](https://developers.google.com/search/docs/crawling-indexing/robots-meta-tag) and [noindex crawl requirements](https://developers.google.com/search/docs/crawling-indexing/block-indexing) distinguish crawl control from removal guarantees.
 
 *Drafted with EGM. Owner scope approval is not implementation approval.*
+
+## Delivery lifecycle and Owner gates
+
+Owner approved implementation on 2026-12-03. Execute S01–S08 sequentially on this feature worktree. Report completed behavior, actual SHA-scoped checks, remaining limits and one Feature PR to Owner after implementation and review. Do not merge until separate Owner approval. At that later gate, sync origin/main once if needed, rerun affected verification, merge one PR, update SITEMAP and verification evidence, index docs, then remove the feature branch/worktree and its build cache.
