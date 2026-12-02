@@ -25,8 +25,10 @@ pub struct SitemapRouteList {
     pub routes: Vec<SitemapRoute>,
 }
 
+use seo_storage::EFFECTIVE_POLICY_CTES;
+
 const INDEXABLE_ROUTES_UNION: &str = r#"
-WITH indexable AS (
+indexable AS (
     SELECT 1 AS route_kind,
            COALESCE(e.id, 0) AS stable_id,
            '' AS archive_key,
@@ -48,12 +50,12 @@ WITH indexable AS (
         ON claims.target_kind = 'entry'
        AND claims.target_id = CAST(e.id AS TEXT)
        AND claims.locale = sl.code
-      LEFT JOIN entry_seo s ON s.entry_id = e.id
-      LEFT JOIN site_home_seo h ON h.locale = sl.code
+      LEFT JOIN entry_seo_effective s ON s.entry_id = e.id
+      LEFT JOIN site_home_seo_effective h ON h.locale = sl.code
      WHERE sl.enabled = 1
        AND sl.deleted_at IS NULL
        AND (sl.is_default = 1 OR (SELECT multilingual_enabled FROM site_locales_state WHERE id = 1) = 1)
-       AND COALESCE(h.noindex, 0) = 0
+       AND COALESCE(h.noindex, 0) = 0 AND COALESCE((SELECT include_in_sitemap FROM seo_profiles WHERE scope_kind='home' AND scope_key='' AND locale=sl.code), (SELECT include_in_sitemap FROM seo_profiles WHERE scope_kind='site' AND scope_key='' AND locale=sl.code),1)=1
        AND (
          reading.homepage_page_id IS NULL
          OR (
@@ -97,10 +99,10 @@ WITH indexable AS (
         ON claims.target_kind = 'entry'
        AND claims.target_id = CAST(e.id AS TEXT)
        AND claims.locale = e.locale
-      LEFT JOIN entry_seo s ON s.entry_id = e.id
+      LEFT JOIN entry_seo_effective s ON s.entry_id = e.id
      WHERE e.trashed_at IS NULL
        AND e.publication_status = 'published'
-       AND e.content_type_key != 'pattern'
+       AND e.content_type_key != 'pattern' AND COALESCE((SELECT include_in_sitemap FROM seo_profiles WHERE scope_kind='cpt_single' AND scope_key=e.content_type_key AND locale=e.locale), (SELECT include_in_sitemap FROM seo_profiles WHERE scope_kind='site' AND scope_key='' AND locale=e.locale),1)=1
        AND NOT EXISTS (
            SELECT 1 FROM site_reading_settings reading
             WHERE reading.locale = e.locale
@@ -130,7 +132,7 @@ WITH indexable AS (
        AND claims.target_id = t.key
        AND claims.locale = sl.code
      WHERE t.provider_status = 'active'
-       AND t.key != 'pattern'
+       AND t.key != 'pattern' AND NOT EXISTS(SELECT 1 FROM seo_profiles p WHERE p.locale=sl.code AND (p.scope_kind='site' OR (p.scope_kind='cpt_archive' AND p.scope_key=t.key)) AND json_extract(p.robots_json,'$.noindex')=1) AND COALESCE((SELECT include_in_sitemap FROM seo_profiles WHERE scope_kind='cpt_archive' AND scope_key=t.key AND locale=sl.code), (SELECT include_in_sitemap FROM seo_profiles WHERE scope_kind='site' AND scope_key='' AND locale=sl.code),1)=1
        AND COALESCE(json_extract(t.definition_json, '$.settings.public'), 1) = 1
        AND COALESCE(json_extract(t.definition_json, '$.settings.has_archive'), 1) = 1
        AND COALESCE(json_extract(t.definition_json, '$.settings.exclude_from_sitemap'), 0) = 0
@@ -175,7 +177,7 @@ WITH indexable AS (
      WHERE td.public = 1
        AND td.provider_status = 'active'
        AND td.declaration_state = 'declared'
-       AND tm.seo_noindex = 0
+       AND (SELECT noindex FROM taxonomy_policy WHERE id=tm.id)=0 AND COALESCE((SELECT include_in_sitemap FROM seo_profiles WHERE scope_kind='taxonomy' AND scope_key=tm.kind AND locale=tm.locale), (SELECT include_in_sitemap FROM seo_profiles WHERE scope_kind='site' AND scope_key='' AND locale=tm.locale),1)=1
        AND (
          tm.seo_canonical_url IS NULL
          OR (claims.path IS NOT NULL AND tm.seo_canonical_url = (rtrim(?1, '/') || claims.path))
@@ -221,7 +223,9 @@ pub async fn count_indexable_routes_in_tx(
     conn: &mut SqliteConnection,
     public_origin: &str,
 ) -> ApiResult<i64> {
-    let sql = format!("{INDEXABLE_ROUTES_UNION} SELECT COUNT(*) FROM indexable");
+    let sql = format!(
+        "WITH {EFFECTIVE_POLICY_CTES}, {INDEXABLE_ROUTES_UNION} SELECT COUNT(*) FROM indexable WHERE canonical_path IS NOT NULL"
+    );
     let total: i64 = sqlx::query_scalar(sqlx::AssertSqlSafe(sql))
         .bind(public_origin)
         .fetch_one(&mut *conn)
@@ -236,9 +240,10 @@ pub async fn list_indexable_routes_in_tx(
     limit: i64,
 ) -> ApiResult<SitemapRouteList> {
     let sql = format!(
-        "{INDEXABLE_ROUTES_UNION}
+        "WITH {EFFECTIVE_POLICY_CTES}, {INDEXABLE_ROUTES_UNION}
          SELECT route_kind, stable_id, archive_key, canonical_path, lastmod
            FROM indexable
+          WHERE canonical_path IS NOT NULL
           ORDER BY route_kind ASC, stable_id ASC, locale ASC
           LIMIT ?2 OFFSET ?3"
     );
@@ -272,7 +277,7 @@ pub async fn list_indexable_routes_in_tx(
 
         if has_home {
             let homes: Vec<(String, i64, String, Option<String>)> = sqlx::query_as(
-                "SELECT sl.bcp47_tag,
+                seo_storage::effective_policy_query("SELECT sl.bcp47_tag,
                         sl.is_default,
                         CASE
                           WHEN reading.homepage_page_id IS NULL THEN
@@ -291,8 +296,8 @@ pub async fn list_indexable_routes_in_tx(
                      ON claims.target_kind = 'entry'
                     AND claims.target_id = CAST(e.id AS TEXT)
                     AND claims.locale = sl.code
-                   LEFT JOIN entry_seo s ON s.entry_id = e.id
-                   LEFT JOIN site_home_seo h ON h.locale = sl.code
+                   LEFT JOIN entry_seo_effective s ON s.entry_id = e.id
+                   LEFT JOIN site_home_seo_effective h ON h.locale = sl.code
                   WHERE sl.enabled = 1
                     AND sl.deleted_at IS NULL
                     AND (sl.is_default = 1 OR (SELECT multilingual_enabled FROM site_locales_state WHERE id = 1) = 1)
@@ -310,7 +315,7 @@ pub async fn list_indexable_routes_in_tx(
                         AND COALESCE(s.noindex, 0) = 0
                       )
                     )
-                  ORDER BY sl.is_default DESC, sl.position ASC, sl.code ASC",
+                  ORDER BY sl.is_default DESC, sl.position ASC, sl.code ASC"),
             )
             .fetch_all(&mut *conn)
             .await?;
@@ -331,7 +336,7 @@ pub async fn list_indexable_routes_in_tx(
         if !entry_ids.is_empty() {
             let ids_json = serde_json::to_string(&entry_ids)?;
             let sib_rows: Vec<(i64, String, i64, String)> = sqlx::query_as(
-                "SELECT cur.id, sib_sl.bcp47_tag, sib_sl.is_default, claims.path
+                seo_storage::effective_policy_query("SELECT cur.id, sib_sl.bcp47_tag, sib_sl.is_default, claims.path
                    FROM content_entries cur
                    JOIN content_entries sib
                      ON sib.content_type_key = cur.content_type_key
@@ -342,7 +347,7 @@ pub async fn list_indexable_routes_in_tx(
                      ON claims.target_kind = 'entry'
                     AND claims.target_id = CAST(sib.id AS TEXT)
                     AND claims.locale = sib.locale
-                   LEFT JOIN entry_seo s ON s.entry_id = sib.id
+                   LEFT JOIN entry_seo_effective s ON s.entry_id = sib.id
                   WHERE cur.id IN (SELECT value FROM json_each(?1))
                     AND cur.trashed_at IS NULL
                     AND sib.trashed_at IS NULL
@@ -357,7 +362,7 @@ pub async fn list_indexable_routes_in_tx(
                     AND COALESCE(json_extract(t.definition_json, '$.settings.public'), 1) = 1
                     AND COALESCE(s.noindex, 0) = 0
                     AND (s.canonical_url IS NULL OR s.canonical_url = (rtrim(?2, '/') || claims.path))
-                  ORDER BY cur.id ASC, sib_sl.is_default DESC, sib_sl.position ASC, sib_sl.code ASC",
+                  ORDER BY cur.id ASC, sib_sl.is_default DESC, sib_sl.position ASC, sib_sl.code ASC"),
             )
             .bind(ids_json)
             .bind(public_origin)
@@ -380,7 +385,7 @@ pub async fn list_indexable_routes_in_tx(
 
         if has_archives {
             let arch_sql = format!(
-                "{INDEXABLE_ROUTES_UNION}
+                "WITH {EFFECTIVE_POLICY_CTES}, {INDEXABLE_ROUTES_UNION}
                  SELECT ix.archive_key, sl.bcp47_tag, sl.is_default, ix.canonical_path
                    FROM indexable ix
                    JOIN site_locales sl ON sl.code = ix.locale AND sl.enabled = 1 AND sl.deleted_at IS NULL AND (sl.is_default = 1 OR (SELECT multilingual_enabled FROM site_locales_state WHERE id = 1) = 1)
@@ -411,7 +416,7 @@ pub async fn list_indexable_routes_in_tx(
         if !term_ids.is_empty() {
             let ids_json = serde_json::to_string(&term_ids)?;
             let term_rows: Vec<(i64, String, i64, String)> = sqlx::query_as(
-                "SELECT cur.id, sib_sl.bcp47_tag, sib_sl.is_default, claims.path
+                seo_storage::effective_policy_query("SELECT cur.id, sib_sl.bcp47_tag, sib_sl.is_default, claims.path
                    FROM taxonomy_terms cur
                    JOIN taxonomy_terms sib
                      ON sib.kind = cur.kind
@@ -426,7 +431,7 @@ pub async fn list_indexable_routes_in_tx(
                     AND td.public = 1
                     AND td.provider_status = 'active'
                     AND td.declaration_state = 'declared'
-                    AND sib.seo_noindex = 0
+                    AND (SELECT noindex FROM taxonomy_policy WHERE id=sib.id)=0
                     AND (sib.seo_canonical_url IS NULL OR sib.seo_canonical_url = (rtrim(?2, '/') || claims.path))
                     AND EXISTS (
                       SELECT 1
@@ -462,7 +467,7 @@ pub async fn list_indexable_routes_in_tx(
                            )
                          )
                     )
-                  ORDER BY cur.id ASC, sib_sl.is_default DESC, sib_sl.position ASC, sib_sl.code ASC",
+                  ORDER BY cur.id ASC, sib_sl.is_default DESC, sib_sl.position ASC, sib_sl.code ASC"),
             )
             .bind(ids_json)
             .bind(public_origin)

@@ -151,10 +151,10 @@ pub async fn build_home_seo_view_for_locale_with_canonical(
             Option<String>,
             Option<String>,
             i64,
-        )> = sqlx::query_as(
+        )> = sqlx::query_as(crate::storage::seo::effective_policy_query(
             "SELECT title, description, og_image_id, canonical_url, noindex
-                   FROM entry_seo WHERE entry_id = ?",
-        )
+                   FROM entry_seo_effective WHERE entry_id = ?",
+        ))
         .bind(id)
         .fetch_optional(db)
         .await?;
@@ -187,6 +187,7 @@ pub async fn build_home_seo_view_for_locale_with_canonical(
         if let Some(ov) = home_proj.seo_override.take() {
             if !has_explicit_title && let Some(ov_title) = ov.title {
                 title = ov_title;
+                has_explicit_title = true;
             }
             description = description.or(ov.description);
             custom_canonical = custom_canonical.or(ov.canonical_url);
@@ -200,17 +201,57 @@ pub async fn build_home_seo_view_for_locale_with_canonical(
         }
         home_json_ld = home_proj.json_ld;
     }
+    let (resolved_locale, _, _) = settings::get_locale_bcp47_and_dir(db, locale).await?;
+    let raw_robots: Option<String> =
+        sqlx::query_scalar("SELECT robots_json FROM site_home_seo WHERE locale=?")
+            .bind(&resolved_locale)
+            .fetch_optional(db)
+            .await?;
+    let mut policies = vec![
+        raw_robots
+            .map(|raw| serde_json::from_str(&raw))
+            .transpose()?
+            .unwrap_or_default(),
+    ];
+    if let ReadingPageState::Published(id) = page_state {
+        let mut conn = db.acquire().await?;
+        policies.push(
+            crate::storage::seo::authoring_in_conn(&mut conn, id)
+                .await?
+                .robots,
+        );
+    }
+    let profile = crate::storage::seo::resolve_profile(
+        db,
+        &resolved_locale,
+        "home",
+        "",
+        &general.site_title,
+        &general.site_title,
+        &general.tagline,
+        "page",
+        1,
+        opendash_core::seo::merge_robots(&policies),
+    )
+    .await?;
+    if !has_explicit_title {
+        if let Some(value) = profile.title {
+            title = value;
+        }
+    }
+    description = description.or(profile.description);
+    noindex |= profile.robots.noindex == Some(true);
     let canonical_url = if allow_custom_canonical {
         custom_canonical.clone()
     } else {
         None
     }
     .or_else(|| absolute_public_url(&pub_settings, canonical_path));
-    let robots = if !pub_settings.indexing_enabled || noindex {
-        "noindex,nofollow".to_string()
-    } else {
-        "index,follow".to_string()
-    };
+    let robots = opendash_core::seo::render_robots(
+        &profile.robots,
+        !pub_settings.indexing_enabled || noindex,
+        !pub_settings.indexing_enabled || noindex,
+    );
 
     let mut alternates = Vec::new();
     let mut tx = db.begin().await?;
@@ -229,7 +270,7 @@ pub async fn build_home_seo_view_for_locale_with_canonical(
         )
     {
         let homes: Vec<(String, i64, String, Option<String>)> = sqlx::query_as(
-            "SELECT sl.bcp47_tag,
+            crate::storage::seo::effective_policy_query("SELECT sl.bcp47_tag,
                     sl.is_default,
                     CASE
                       WHEN reading.homepage_page_id IS NULL THEN
@@ -248,8 +289,8 @@ pub async fn build_home_seo_view_for_locale_with_canonical(
                  ON claims.target_kind = 'entry'
                 AND claims.target_id = CAST(e.id AS TEXT)
                 AND claims.locale = sl.code
-               LEFT JOIN entry_seo s ON s.entry_id = e.id
-               LEFT JOIN site_home_seo h ON h.locale = sl.code
+               LEFT JOIN entry_seo_effective s ON s.entry_id = e.id
+               LEFT JOIN site_home_seo_effective h ON h.locale = sl.code
               WHERE sl.enabled = 1
                 AND sl.deleted_at IS NULL
                 AND (sl.is_default = 1 OR (SELECT multilingual_enabled FROM site_locales_state WHERE id = 1) = 1)
@@ -267,7 +308,7 @@ pub async fn build_home_seo_view_for_locale_with_canonical(
                     AND COALESCE(s.noindex, 0) = 0
                   )
                 )
-              ORDER BY sl.is_default DESC, sl.position ASC, sl.code ASC",
+              ORDER BY sl.is_default DESC, sl.position ASC, sl.code ASC"),
         )
         .fetch_all(&mut *tx)
         .await?;

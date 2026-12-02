@@ -93,10 +93,10 @@ pub async fn build_entry_seo_view_for_locale(
         Option<String>,
         Option<String>,
         i64,
-    )> = sqlx::query_as(
+    )> = sqlx::query_as(crate::storage::seo::effective_policy_query(
         "SELECT title, description, og_image_id, canonical_url, noindex
-               FROM entry_seo WHERE entry_id = ?",
-    )
+               FROM entry_seo_effective WHERE entry_id = ?",
+    ))
     .bind(entry_id)
     .fetch_optional(db)
     .await?;
@@ -118,10 +118,34 @@ pub async fn build_entry_seo_view_for_locale(
             ),
             None => (None, None, None, None, false),
         };
+    let (type_key, values_json): (String, String) =
+        sqlx::query_as("SELECT content_type_key,values_json FROM content_entries WHERE id=?")
+            .bind(entry_id)
+            .fetch_one(db)
+            .await?;
+    let values: serde_json::Value = serde_json::from_str(&values_json).unwrap_or_default();
+    let excerpt = values.get("excerpt").and_then(|v| v.as_str()).unwrap_or("");
+    let mut authoring_conn = db.acquire().await?;
+    let authoring = authoring_in_conn(&mut authoring_conn, entry_id).await?;
+    drop(authoring_conn);
+    let profile = resolve_profile(
+        db,
+        &resolved_locale,
+        "cpt_single",
+        &type_key,
+        entry_title,
+        &general.site_title,
+        excerpt,
+        &type_key,
+        1,
+        authoring.robots,
+    )
+    .await?;
     let title = custom_title
         .or(ov_title)
+        .or(profile.title)
         .unwrap_or_else(|| format!("{entry_title} — {}", general.site_title));
-    let description = description.or(ov_description);
+    let description = description.or(ov_description).or(profile.description);
     let custom_canonical = custom_canonical.or(ov_canonical);
     let canonical_url = custom_canonical
         .clone()
@@ -144,12 +168,12 @@ pub async fn build_entry_seo_view_for_locale(
     } else {
         None
     };
-    let noindex = (entry_noindex != 0) || ov_noindex;
-    let robots = if !pub_settings.indexing_enabled || noindex {
-        "noindex,nofollow".to_string()
-    } else {
-        "index,follow".to_string()
-    };
+    let noindex = (entry_noindex != 0) || ov_noindex || profile.robots.noindex == Some(true);
+    let robots = opendash_core::seo::render_robots(
+        &profile.robots,
+        !pub_settings.indexing_enabled || noindex,
+        !pub_settings.indexing_enabled || noindex,
+    );
 
     let mut alternates = Vec::new();
     let mut tx = db.begin().await?;
@@ -158,7 +182,7 @@ pub async fn build_entry_seo_view_for_locale(
         && is_self_canonical_for_origin(custom_canonical.as_deref(), &origin, canonical_path)
     {
         let sibs: Vec<(String, i64, String, Option<String>)> = sqlx::query_as(
-            "SELECT sib_sl.bcp47_tag, sib_sl.is_default, claims.path, s.canonical_url
+            crate::storage::seo::effective_policy_query("SELECT sib_sl.bcp47_tag, sib_sl.is_default, claims.path, s.canonical_url
                FROM content_entries cur
                JOIN site_locales cur_sl ON cur_sl.code = cur.locale AND cur_sl.enabled = 1 AND cur_sl.deleted_at IS NULL AND (cur_sl.is_default = 1 OR (SELECT multilingual_enabled FROM site_locales_state WHERE id = 1) = 1)
                JOIN content_entries sib
@@ -170,7 +194,7 @@ pub async fn build_entry_seo_view_for_locale(
                  ON claims.target_kind = 'entry'
                 AND claims.target_id = CAST(sib.id AS TEXT)
                 AND claims.locale = sib.locale
-               LEFT JOIN entry_seo s ON s.entry_id = sib.id
+               LEFT JOIN entry_seo_effective s ON s.entry_id = sib.id
               WHERE cur.id = ? AND cur.locale = ?
                 AND cur.trashed_at IS NULL
                 AND cur.publication_status = 'published'
@@ -185,7 +209,7 @@ pub async fn build_entry_seo_view_for_locale(
                 AND t.provider_status = 'active'
                 AND COALESCE(json_extract(t.definition_json, '$.settings.public'), 1) = 1
                 AND COALESCE(s.noindex, 0) = 0
-              ORDER BY sib_sl.is_default DESC, sib_sl.position ASC, sib_sl.code ASC",
+              ORDER BY sib_sl.is_default DESC, sib_sl.position ASC, sib_sl.code ASC"),
         )
         .bind(entry_id)
         .bind(&resolved_locale)
