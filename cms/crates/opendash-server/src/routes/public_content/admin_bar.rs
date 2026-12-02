@@ -26,6 +26,36 @@ fn encode_hash_segment(raw: &str) -> String {
     url::form_urlencoded::byte_serialize(raw.as_bytes()).collect()
 }
 
+pub fn format_part_label(part_key: &str) -> String {
+    let raw = part_key.strip_prefix("part:").unwrap_or(part_key);
+    raw.split(['-', '_'])
+        .filter(|s| !s.is_empty())
+        .map(|word| {
+            let mut chars = word.chars();
+            match chars.next() {
+                Some(first) => format!("{}{}", first.to_uppercase(), chars.as_str()),
+                None => String::new(),
+            }
+        })
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
+pub fn build_parts_list(rendered_parts: &[String]) -> Vec<(String, String)> {
+    let mut out = Vec::new();
+    for key in rendered_parts {
+        let canonical = if key.starts_with("part:") {
+            key.clone()
+        } else {
+            format!("part:{key}")
+        };
+        if !out.iter().any(|(k, _)| k == &canonical) {
+            out.push((canonical.clone(), format_part_label(key)));
+        }
+    }
+    out
+}
+
 pub fn render_admin_bar_html(username: &str, role: &str, ctx: &PublicAdminBarContext) -> String {
     let is_admin = role == "admin";
     let mut left_items =
@@ -36,6 +66,13 @@ pub fn render_admin_bar_html(username: &str, role: &str, ctx: &PublicAdminBarCon
             escape_html(type_key),
             id
         ));
+        if is_admin {
+            left_items.push_str(&format!(
+                "<a class=\"od-ab-link\" href=\"/admin/#/studio/entry/{}/{}\">Edit in Studio</a>",
+                escape_html(type_key),
+                id
+            ));
+        }
     }
     if is_admin {
         let mut menu_links = String::new();
@@ -91,7 +128,7 @@ pub async fn maybe_inject_admin_bar(
     response: Response,
     headers: &HeaderMap,
     db: &SqlitePool,
-    ctx: PublicAdminBarContext,
+    fallback_ctx: PublicAdminBarContext,
 ) -> Response {
     if headers.get(header::COOKIE).is_none() {
         return response;
@@ -111,6 +148,11 @@ pub async fn maybe_inject_admin_bar(
     if role_str != "admin" && role_str != "editor" {
         return response;
     }
+    let ctx = response
+        .extensions()
+        .get::<PublicAdminBarContext>()
+        .cloned()
+        .unwrap_or(fallback_ctx);
 
     let (mut parts, body) = response.into_parts();
     let Ok(bytes) = to_bytes(body, 16 * 1024 * 1024).await else {
@@ -148,10 +190,25 @@ mod tests {
         assert!(admin_bar.contains("Edit Templates"));
         assert!(admin_bar.contains("/admin/#/studio/templates/single%3Atype%3Apost"));
         assert!(admin_bar.contains("/admin/#/content/post/42"));
+        assert!(admin_bar.contains("/admin/#/studio/entry/post/42"));
 
         let editor_bar = render_admin_bar_html("bob", "editor", &ctx);
         assert!(!editor_bar.contains("Edit Templates"));
+        assert!(!editor_bar.contains("/admin/#/studio/entry/post/42"));
         assert!(editor_bar.contains("/admin/#/content/post/42"));
+
+        assert_eq!(format_part_label("article-meta"), "Article Meta");
+        assert_eq!(
+            build_parts_list(&[
+                "header".to_owned(),
+                "article-meta".to_owned(),
+                "header".to_owned()
+            ]),
+            vec![
+                ("part:header".to_owned(), "Header".to_owned()),
+                ("part:article-meta".to_owned(), "Article Meta".to_owned()),
+            ]
+        );
 
         let wrapped = inject_admin_bar_into_html("<html><body><p>Hi</p></body></html>", &admin_bar);
         assert!(wrapped.contains("id=\"od-admin-bar\""));

@@ -117,6 +117,48 @@ pub(crate) async fn render_home_for_locale(
     }
 }
 
+pub async fn public_fallback_with_admin_bar(
+    State(db): State<SqlitePool>,
+    State(hooks): State<Arc<HookDispatcher>>,
+    State(render_cache): State<Arc<ExtensionRenderCache>>,
+    State(csp_policy): State<PublicCspPolicy>,
+    State(state): State<crate::state::AppState>,
+    themes_root: Option<Extension<ThemeStoreRoot>>,
+    telemetry: Option<Extension<Arc<crate::redirects::RedirectTelemetryBuffer>>>,
+    search_limiter: Option<Extension<SearchRateLimiter>>,
+    peer: Option<Extension<ConnectInfo<SocketAddr>>>,
+    headers: HeaderMap,
+    method: axum::http::Method,
+    axum::extract::OriginalUri(uri): axum::extract::OriginalUri,
+) -> ApiResult<Response> {
+    let db_ref = db.clone();
+    let headers_ref = headers.clone();
+    let resp = crate::routes::seo::public_fallback(
+        State(db),
+        State(hooks),
+        State(render_cache),
+        State(csp_policy),
+        State(state),
+        themes_root,
+        telemetry,
+        search_limiter,
+        peer,
+        headers,
+        method,
+        axum::extract::OriginalUri(uri),
+    )
+    .await?;
+    Ok(
+        crate::routes::public_content::admin_bar::maybe_inject_admin_bar(
+            resp,
+            &headers_ref,
+            &db_ref,
+            crate::routes::public_content::admin_bar::PublicAdminBarContext::default(),
+        )
+        .await,
+    )
+}
+
 pub async fn public_page(
     State(db): State<SqlitePool>,
     State(hooks): State<Arc<HookDispatcher>>,

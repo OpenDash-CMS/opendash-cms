@@ -292,6 +292,17 @@ pub(crate) async fn render_search_response_for_locale(
         csp_policy,
     );
     response = crate::routes::public::apply_preview_theme_response_headers(response, services);
+    let tpl_key = "search".to_owned();
+    response.extensions_mut().insert(
+        crate::routes::public_content::admin_bar::PublicAdminBarContext {
+            template_key: tpl_key.clone(),
+            template_label: tpl_key,
+            used_parts: crate::routes::public_content::admin_bar::build_parts_list(
+                &budget.rendered_parts,
+            ),
+            entry_edit: None,
+        },
+    );
     if !response.headers().contains_key(header::CACHE_CONTROL) {
         response
             .headers_mut()

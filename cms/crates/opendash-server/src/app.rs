@@ -865,7 +865,7 @@ pub fn build_router_with_telemetry(
         state.clone(),
         crate::i18n::localize_error_response,
     ))
-    .fallback(crate::routes::seo::public_fallback)
+    .fallback(crate::routes::public::public_fallback_with_admin_bar)
     .layer(middleware::from_fn_with_state(
         state.clone(),
         crate::app_setup::safe_mode_robots,

@@ -9,6 +9,7 @@ pub struct PublicCompositionBudget {
     pub(in crate::storage) shared_locale_code: String,
     pub(in crate::storage) shared_domain: Option<String>,
     pub(in crate::storage) shared_locale: Option<minijinja::Value>,
+    pub rendered_parts: Vec<String>,
 }
 
 impl Default for PublicCompositionBudget {
@@ -20,11 +21,19 @@ impl Default for PublicCompositionBudget {
             shared_locale_code: "en".to_owned(),
             shared_domain: None,
             shared_locale: None,
+            rendered_parts: Vec::new(),
         }
     }
 }
 
 impl PublicCompositionBudget {
+    pub fn record_rendered_part(&mut self, part_key: &str) {
+        let trimmed = part_key.trim();
+        if !trimmed.is_empty() && !self.rendered_parts.iter().any(|p| p == trimmed) {
+            self.rendered_parts.push(trimmed.to_owned());
+        }
+    }
+
     pub fn with_render_budget(render_budget: page::RenderBudget) -> Self {
         Self {
             render_budget,
@@ -33,6 +42,7 @@ impl PublicCompositionBudget {
             shared_locale_code: "en".to_owned(),
             shared_domain: None,
             shared_locale: None,
+            rendered_parts: Vec::new(),
         }
     }
 
