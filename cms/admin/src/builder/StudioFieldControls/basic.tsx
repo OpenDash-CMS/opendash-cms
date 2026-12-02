@@ -72,8 +72,27 @@ export function RangeNumberControl({
   return (
     <div className="space-y-1.5">
       <div className="flex items-center justify-between gap-2">
-        <div className="flex min-w-0 items-center gap-1.5">
-          <label htmlFor={inputId} className="text-xs font-semibold text-zinc-800">
+        <div
+          className="flex min-w-0 cursor-ew-resize select-none items-center gap-1.5"
+          title={__("Drag left/right to adjust")}
+          onPointerDown={e => {
+            if (disabled || (e.target as HTMLElement).closest('button')) return;
+            const startX = e.clientX;
+            const startVal = sliderVal;
+            const onMove = (ev: PointerEvent) => {
+              const delta = Math.round((ev.clientX - startX) / 6) * step;
+              const next = Math.min(max, Math.max(min, Number((startVal + delta).toFixed(4))));
+              onChange(next);
+            };
+            const onUp = () => {
+              window.removeEventListener('pointermove', onMove);
+              window.removeEventListener('pointerup', onUp);
+            };
+            window.addEventListener('pointermove', onMove);
+            window.addEventListener('pointerup', onUp);
+          }}
+        >
+          <label htmlFor={inputId} className="cursor-ew-resize text-xs font-semibold text-zinc-800">
             {label}
             {badge && <span className="ml-1 font-normal text-zinc-500">{badge}</span>}
           </label>
@@ -88,6 +107,25 @@ export function RangeNumberControl({
           )}
         </div>
       </div>
+      {min === 1 && max === 12 && step === 1 && (
+        <div className="grid grid-cols-12 gap-0.5 pt-0.5" role="group" aria-label={label}>
+          {Array.from({ length: 12 }, (_, idx) => idx + 1).map(col => (
+            <button
+              key={col}
+              type="button"
+              disabled={disabled}
+              onClick={() => onChange(col)}
+              className={`h-5 rounded-[3px] text-[10px] font-medium transition-colors ${
+                col <= sliderVal
+                  ? 'bg-sky-600 text-white'
+                  : 'bg-zinc-100 text-zinc-500 hover:bg-zinc-200'
+              }`}
+            >
+              {col}
+            </button>
+          ))}
+        </div>
+      )}
       <div className="flex items-center gap-2">
         <input
           type="range"

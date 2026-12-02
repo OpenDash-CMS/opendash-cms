@@ -138,6 +138,7 @@ export function ColorSwatchControl({
 
 export function MediaCardControl({
   id, label, value, acceptKind, disabled = false, onPick, onClear, testId,
+  focalPoint, onFocalPointChange,
 }: {
   id?: string;
   label: string;
@@ -147,6 +148,8 @@ export function MediaCardControl({
   onPick: () => void;
   onClear: () => void;
   testId?: string;
+  focalPoint?: { x: number; y: number };
+  onFocalPointChange?: (next: { x: number; y: number }) => void;
 }) {
   const { __, _x } = useI18n();
   const [imgBroken, setImgBroken] = useState(false);
@@ -161,12 +164,41 @@ export function MediaCardControl({
       <div className="flex items-center gap-2.5 rounded-lg border border-zinc-200 bg-zinc-50/70 p-2">
         {value ? (
           showImageThumb ? (
-            <img
-              src={mediaThumbnailUrl(value)}
-              alt=""
-              onError={() => setImgBroken(true)}
-              className="h-11 w-14 shrink-0 rounded border border-zinc-200 bg-white object-cover"
-            />
+            <div
+              className={`relative h-11 w-14 shrink-0 overflow-hidden rounded border border-zinc-200 bg-white ${onFocalPointChange ? 'cursor-crosshair' : ''}`}
+              onPointerDown={e => {
+                if (!onFocalPointChange || disabled) return;
+                const rect = e.currentTarget.getBoundingClientRect();
+                const update = (clientX: number, clientY: number) => {
+                  const x = Math.round(Math.min(100, Math.max(0, ((clientX - rect.left) / rect.width) * 100)));
+                  const y = Math.round(Math.min(100, Math.max(0, ((clientY - rect.top) / rect.height) * 100)));
+                  onFocalPointChange({ x, y });
+                };
+                update(e.clientX, e.clientY);
+                const onMove = (ev: PointerEvent) => update(ev.clientX, ev.clientY);
+                const onUp = () => {
+                  window.removeEventListener('pointermove', onMove);
+                  window.removeEventListener('pointerup', onUp);
+                };
+                window.addEventListener('pointermove', onMove);
+                window.addEventListener('pointerup', onUp);
+              }}
+            >
+              <img
+                src={mediaThumbnailUrl(value)}
+                alt=""
+                onError={() => setImgBroken(true)}
+                style={focalPoint ? { objectPosition: `${focalPoint.x}% ${focalPoint.y}%` } : undefined}
+                className="h-full w-full object-cover"
+              />
+              {focalPoint && (
+                <span
+                  aria-hidden="true"
+                  style={{ left: `${focalPoint.x}%`, top: `${focalPoint.y}%` }}
+                  className="pointer-events-none absolute h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full border border-white bg-sky-600 shadow"
+                />
+              )}
+            </div>
           ) : (
             <div className="flex h-11 w-14 shrink-0 items-center justify-center rounded border border-zinc-200 bg-zinc-200/80 text-[10px] font-semibold uppercase text-zinc-700">
               {acceptKind === 'video' ? 'MP4' : _x("Media", "builder.studio_field_controls")}
