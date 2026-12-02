@@ -70,7 +70,7 @@ export function SystemStatus({ csrfToken = null }: SystemStatusProps) {
         </h2>
         <p className="mt-0.5 text-sm text-zinc-600">{__("Check the HTTP backend and SQLite database connection.")}</p>
       </div>
-      <AdminButton variant="secondary" size="sm" disabled={loading} onClick={() => setRevision(value => value + 1)} data-testid="system-status-retry">{__("Retry")}</AdminButton>
+      <AdminButton variant="secondary" size="sm" disabled={loading} onClick={() => setRevision(value => value + 1)} data-testid="system-status-retry">{__("Refresh")}</AdminButton>
       {error && <AdminAlert tone="error">{__("Unable to connect: {{error}}", { error })}</AdminAlert>}
       {recovery && <div className="flex flex-wrap items-center gap-3 text-sm" data-testid="system-app-version">
         <span>{__("Application version: {{version}}", { version: recovery.app_version })}</span>

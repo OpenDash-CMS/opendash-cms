@@ -119,7 +119,7 @@ export const MediaLibraryPage: React.FC<MediaLibraryPageProps> = ({ user, csrfTo
     try {
       for (const [index, file] of files.entries()) {
         const video = isVideoFile(file);
-        setUploadProgress(__("Checking and uploading {{value1}} {{value2}}/{{value3}}: {{value4}}", { value1: video ? 'video' : __("image"), value2: index + 1, value3: files.length, value4: file.name }));
+        setUploadProgress(__("Checking and uploading {{value1}} {{value2}}/{{value3}}: {{value4}}", { value1: video ? __("video") : __("image"), value2: index + 1, value3: files.length, value4: file.name }));
         try {
           if (video) {
             validateVideoUpload(file);
@@ -143,7 +143,9 @@ export const MediaLibraryPage: React.FC<MediaLibraryPageProps> = ({ user, csrfTo
           continue;
         }
       }
-      setNotice(__("Uploaded {{value1}} files. The library has been updated.", { value1: completed }));
+      if (completed > 0) {
+        setNotice(__("Uploaded {{value1}} files. The library has been updated.", { value1: completed }));
+      }
     } finally {
       setUploadProgress('');
       setUploading(false);
