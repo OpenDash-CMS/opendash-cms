@@ -16,26 +16,26 @@
     {
       "type": "select",
       "key": "taxonomy_key",
-      "label": "Phân loại",
+      "label": "Taxonomy",
       "options_source": "taxonomies",
       "allow_null": true
     },
     {
       "type": "radio_buttons",
       "key": "style",
-      "label": "Kiểu nhãn",
+      "label": "Label Style",
       "options": [
         {
           "value": "pill",
-          "label": "Viên (Pill)"
+          "label": "Pill"
         },
         {
           "value": "text",
-          "label": "Chữ thường"
+          "label": "Regular Text"
         },
         {
           "value": "outline",
-          "label": "Viền (Outline)"
+          "label": "Outline"
         }
       ],
       "default": "pill"
@@ -43,13 +43,13 @@
     {
       "type": "text",
       "key": "prefix_label",
-      "label": "Nhãn tiền tố",
+      "label": "Prefix Label",
       "default": ""
     },
     {
       "type": "range",
       "key": "max_items",
-      "label": "Số mục tối đa",
+      "label": "Max Items",
       "min": 1,
       "max": 12,
       "step": 1,
@@ -58,25 +58,25 @@
     {
       "type": "boolean",
       "key": "link_to_term",
-      "label": "Liên kết tới trang phân loại",
+      "label": "Link to Term Archive",
       "default": true
     },
     {
       "type": "radio_buttons",
       "key": "align",
-      "label": "Căn lề",
+      "label": "Align",
       "options": [
         {
           "value": "left",
-          "label": "Trái"
+          "label": "Left"
         },
         {
           "value": "center",
-          "label": "Giữa"
+          "label": "Center"
         },
         {
           "value": "right",
-          "label": "Phải"
+          "label": "Right"
         }
       ],
       "default": "left",
@@ -85,7 +85,7 @@
     {
       "type": "boolean",
       "key": "hide_if_empty",
-      "label": "Ẩn khi rỗng",
+      "label": "Hide When Empty",
       "default": true
     },
     {

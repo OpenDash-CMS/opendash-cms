@@ -18,7 +18,7 @@
     {
       "type": "select",
       "key": "type_key",
-      "label": "Loại nội dung",
+      "label": "Content Type",
       "options_source": "content_types",
       "required": true,
       "default": "post"
@@ -26,14 +26,14 @@
     {
       "type": "select",
       "key": "taxonomy_key",
-      "label": "Phân loại lọc",
+      "label": "Filter Taxonomy",
       "options_source": "taxonomies",
       "allow_null": true
     },
     {
       "type": "term_ref",
       "key": "term_id",
-      "label": "Chuyên mục / Nhãn",
+      "label": "Category / Tag",
       "taxonomy_from_field": "taxonomy_key",
       "multiple": false,
       "conditions": [
@@ -48,7 +48,7 @@
     {
       "type": "boolean",
       "key": "include_descendants",
-      "label": "Gồm cả mục con",
+      "label": "Include Subterms",
       "default": false,
       "conditions": [
         [
@@ -62,15 +62,15 @@
     {
       "type": "select",
       "key": "sort",
-      "label": "Thứ tự sắp xếp",
+      "label": "Sort Order",
       "options": [
         {
           "value": "id_desc",
-          "label": "Mới nhất"
+          "label": "Newest"
         },
         {
           "value": "id_asc",
-          "label": "Cũ nhất"
+          "label": "Oldest"
         }
       ],
       "default": "id_desc"
@@ -78,7 +78,7 @@
     {
       "type": "number",
       "key": "page_size",
-      "label": "Số bài / trang",
+      "label": "Posts Per Page",
       "min": 1,
       "max": 24,
       "default": 6
@@ -86,7 +86,7 @@
     {
       "type": "number",
       "key": "offset",
-      "label": "Bỏ qua bài đầu",
+      "label": "Skip First Post",
       "min": 0,
       "max": 200,
       "default": 0
@@ -94,15 +94,15 @@
     {
       "type": "radio_buttons",
       "key": "layout",
-      "label": "Kiểu hiển thị",
+      "label": "Display Style",
       "options": [
         {
           "value": "grid",
-          "label": "Lưới"
+          "label": "Grid"
         },
         {
           "value": "list",
-          "label": "Danh sách"
+          "label": "List"
         }
       ],
       "default": "grid"
@@ -110,7 +110,7 @@
     {
       "type": "range",
       "key": "columns",
-      "label": "Số cột",
+      "label": "Columns",
       "min": 1,
       "max": 4,
       "step": 1,
@@ -129,33 +129,33 @@
     {
       "type": "boolean",
       "key": "show_image",
-      "label": "Hiện ảnh bìa",
+      "label": "Show Featured Image",
       "default": true
     },
     {
       "type": "boolean",
       "key": "show_date",
-      "label": "Hiện ngày đăng",
+      "label": "Show Published Date",
       "default": true
     },
     {
       "type": "boolean",
       "key": "show_excerpt",
-      "label": "Hiện trích đoạn",
+      "label": "Show Excerpt",
       "default": true
     },
     {
       "type": "boolean",
       "key": "show_taxonomy",
-      "label": "Hiện chuyên mục",
+      "label": "Show Categories",
       "default": true
     },
     {
       "type": "text",
       "key": "readmore_label",
-      "label": "Nhãn xem thêm",
+      "label": "Read More Label",
       "max_chars": 80,
-      "default": "Đọc tiếp"
+      "default": "Read more"
     }
   ]
 }

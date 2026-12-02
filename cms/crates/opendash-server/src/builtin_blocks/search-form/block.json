@@ -9,28 +9,28 @@
     {
       "type": "text",
       "key": "placeholder",
-      "label": "Chữ gợi ý (Placeholder)",
+      "label": "Placeholder",
       "max_chars": 120,
       "default": ""
     },
     {
       "type": "text",
       "key": "submit_label",
-      "label": "Nhãn nút tìm kiếm",
+      "label": "Search Button Label",
       "required": true,
       "max_chars": 64,
-      "default": "Tìm kiếm"
+      "default": "Search"
     },
     {
       "type": "boolean",
       "key": "show_type_filter",
-      "label": "Hiện bộ lọc loại nội dung",
+      "label": "Show Content Type Filter",
       "default": false
     },
     {
       "type": "boolean",
       "key": "preserve_type_filter",
-      "label": "Giữ bộ lọc loại đang chọn",
+      "label": "Preserve Selected Type Filter",
       "default": false
     },
     {

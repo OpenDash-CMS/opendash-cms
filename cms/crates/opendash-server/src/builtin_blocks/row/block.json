@@ -20,7 +20,7 @@
   "presets": [
     {
       "key": "col_1",
-      "title": "1 Cột",
+      "title": "1 Column",
       "props": {
         "layout_mode": "equal",
         "columns": 1
@@ -33,7 +33,7 @@
     },
     {
       "key": "col_2",
-      "title": "2 Cột đều",
+      "title": "2 Equal Columns",
       "props": {
         "layout_mode": "equal",
         "columns": 2
@@ -49,7 +49,7 @@
     },
     {
       "key": "col_3",
-      "title": "3 Cột đều",
+      "title": "3 Equal Columns",
       "props": {
         "layout_mode": "equal",
         "columns": 3
@@ -68,7 +68,7 @@
     },
     {
       "key": "grid_8_4",
-      "title": "Lưới 8 / 4 (Chính + Sidebar)",
+      "title": "8 / 4 Grid (Main + Sidebar)",
       "props": {
         "layout_mode": "grid_12"
       },
@@ -95,7 +95,7 @@
     },
     {
       "key": "grid_4_8",
-      "title": "Lưới 4 / 8 (Sidebar + Chính)",
+      "title": "4 / 8 Grid (Sidebar + Main)",
       "props": {
         "layout_mode": "grid_12"
       },
@@ -125,15 +125,15 @@
     {
       "type": "radio_buttons",
       "key": "layout_mode",
-      "label": "Chế độ chia cột",
+      "label": "Column Mode",
       "options": [
         {
           "value": "equal",
-          "label": "Chia đều"
+          "label": "Space Evenly"
         },
         {
           "value": "grid_12",
-          "label": "Lưới 12 cột"
+          "label": "12-Column Grid"
         }
       ],
       "default": "equal"
@@ -141,7 +141,7 @@
     {
       "type": "range",
       "key": "columns",
-      "label": "Số cột",
+      "label": "Columns",
       "min": 1,
       "max": 6,
       "step": 1,
@@ -161,7 +161,7 @@
       "type": "range",
       "key": "gap",
       "css_var": "--od-row-gap",
-      "label": "Khoảng cách cột",
+      "label": "Column Gap",
       "min": 0,
       "max": 64,
       "step": 4,
@@ -172,23 +172,23 @@
     {
       "type": "select",
       "key": "v_align",
-      "label": "Căn dọc",
+      "label": "Vertical Align",
       "options": [
         {
           "value": "stretch",
-          "label": "Kéo đều"
+          "label": "Stretch"
         },
         {
           "value": "start",
-          "label": "Trên"
+          "label": "Top"
         },
         {
           "value": "center",
-          "label": "Giữa"
+          "label": "Center"
         },
         {
           "value": "end",
-          "label": "Dưới"
+          "label": "Bottom"
         }
       ],
       "default": "stretch"
@@ -196,23 +196,23 @@
     {
       "type": "select",
       "key": "h_align",
-      "label": "Căn ngang",
+      "label": "Horizontal Align",
       "options": [
         {
           "value": "start",
-          "label": "Đầu"
+          "label": "Start"
         },
         {
           "value": "center",
-          "label": "Giữa"
+          "label": "Center"
         },
         {
           "value": "end",
-          "label": "Cuối"
+          "label": "End"
         },
         {
           "value": "between",
-          "label": "Giãn đều"
+          "label": "Space Between"
         }
       ],
       "default": "start"
@@ -220,13 +220,13 @@
     {
       "type": "boolean",
       "key": "reverse_mobile",
-      "label": "Đảo ngược thứ tự trên Mobile",
+      "label": "Reverse Order on Mobile",
       "default": false
     },
     {
       "type": "spacing",
       "key": "padding",
-      "label": "Đệm trong (Padding)",
+      "label": "Padding",
       "property": "padding",
       "unit": "px",
       "responsive": true
@@ -234,7 +234,7 @@
     {
       "type": "spacing",
       "key": "margin",
-      "label": "Lề ngoài (Margin)",
+      "label": "Margin",
       "property": "margin",
       "min": -128,
       "max": 256,

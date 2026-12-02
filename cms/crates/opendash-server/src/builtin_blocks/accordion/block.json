@@ -13,14 +13,14 @@
     {
       "block_id": "core/accordion-item",
       "props": {
-        "title": "Câu hỏi 1",
+        "title": "Question 1",
         "open_by_default": true
       },
       "children": [
         {
           "block_id": "core/text",
           "props": {
-            "content": "<p>Nội dung trả lời chi tiết cho mục thứ nhất.</p>"
+            "content": "<p>Detailed answer for the first item.</p>"
           }
         }
       ]
@@ -28,14 +28,14 @@
     {
       "block_id": "core/accordion-item",
       "props": {
-        "title": "Câu hỏi 2",
+        "title": "Question 2",
         "open_by_default": false
       },
       "children": [
         {
           "block_id": "core/text",
           "props": {
-            "content": "<p>Nội dung trả lời chi tiết cho mục thứ hai.</p>"
+            "content": "<p>Detailed answer for the second item.</p>"
           }
         }
       ]
@@ -45,19 +45,19 @@
     {
       "type": "select",
       "key": "style",
-      "label": "Kiểu hiển thị",
+      "label": "Display Style",
       "options": [
         {
           "value": "bordered",
-          "label": "Có viền"
+          "label": "Bordered"
         },
         {
           "value": "minimal",
-          "label": "Tối giản"
+          "label": "Minimal"
         },
         {
           "value": "separated",
-          "label": "Tách khối"
+          "label": "Split"
         }
       ],
       "default": "bordered"
@@ -65,13 +65,13 @@
     {
       "type": "boolean",
       "key": "allow_multiple",
-      "label": "Cho phép mở nhiều mục",
+      "label": "Allow Multiple Open",
       "default": false
     },
     {
       "type": "boolean",
       "key": "open_first",
-      "label": "Mở sẵn mục đầu",
+      "label": "Open First Item",
       "default": true
     }
   ]

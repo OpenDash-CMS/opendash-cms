@@ -14,11 +14,11 @@
     {
       "type": "select",
       "key": "aspect_ratio",
-      "label": "Tỉ lệ khung ảnh",
+      "label": "Image Aspect Ratio",
       "options": [
         {
           "value": "auto",
-          "label": "Tự nhiên"
+          "label": "Natural"
         },
         {
           "value": "16_9",
@@ -46,15 +46,15 @@
     {
       "type": "radio_buttons",
       "key": "object_fit",
-      "label": "Kiểu phủ ảnh",
+      "label": "Image Fit",
       "options": [
         {
           "value": "cover",
-          "label": "Lấp đầy (Cover)"
+          "label": "Cover"
         },
         {
           "value": "contain",
-          "label": "Vừa khung (Contain)"
+          "label": "Contain"
         }
       ],
       "default": "cover"
@@ -62,31 +62,31 @@
     {
       "type": "select",
       "key": "radius",
-      "label": "Bo góc",
+      "label": "Border Radius",
       "options": [
         {
           "value": "none",
-          "label": "Không"
+          "label": "None"
         },
         {
           "value": "sm",
-          "label": "Nhỏ"
+          "label": "Small"
         },
         {
           "value": "md",
-          "label": "Vừa"
+          "label": "Medium"
         },
         {
           "value": "lg",
-          "label": "Lớn"
+          "label": "Large"
         },
         {
           "value": "xl",
-          "label": "Rất lớn"
+          "label": "Extra Large"
         },
         {
           "value": "full",
-          "label": "Tròn (Full)"
+          "label": "Full Rounded"
         }
       ],
       "default": "lg"
@@ -94,7 +94,7 @@
     {
       "type": "boolean",
       "key": "hide_if_empty",
-      "label": "Ẩn khi rỗng",
+      "label": "Hide When Empty",
       "default": true
     }
   ]

@@ -13,7 +13,7 @@
     {
       "type": "radio_buttons",
       "key": "style",
-      "label": "Kiểu hiển thị",
+      "label": "Display Style",
       "options": [
         {
           "value": "dropdown",
@@ -21,11 +21,11 @@
         },
         {
           "value": "inline",
-          "label": "Ngang hàng"
+          "label": "Horizontal"
         },
         {
           "value": "pills",
-          "label": "Nút viên"
+          "label": "Pill"
         }
       ],
       "default": "dropdown"
@@ -33,15 +33,15 @@
     {
       "type": "radio_buttons",
       "key": "label_mode",
-      "label": "Nhãn ngôn ngữ",
+      "label": "Language Label",
       "options": [
         {
           "value": "code",
-          "label": "Mã (VI/EN)"
+          "label": "Code (EN/VI)"
         },
         {
           "value": "native_name",
-          "label": "Tên bản ngữ"
+          "label": "Native Name"
         }
       ],
       "default": "native_name"
@@ -49,19 +49,19 @@
     {
       "type": "radio_buttons",
       "key": "align",
-      "label": "Căn lề",
+      "label": "Align",
       "options": [
         {
           "value": "left",
-          "label": "Trái"
+          "label": "Left"
         },
         {
           "value": "center",
-          "label": "Giữa"
+          "label": "Center"
         },
         {
           "value": "right",
-          "label": "Phải"
+          "label": "Right"
         }
       ],
       "default": "right",

@@ -17,19 +17,19 @@
     {
       "type": "radio_buttons",
       "key": "prose_style",
-      "label": "Định dạng văn bản (Prose)",
+      "label": "Prose Formatting",
       "options": [
         {
           "value": "default",
-          "label": "Tiêu chuẩn"
+          "label": "Standard"
         },
         {
           "value": "wide",
-          "label": "Rộng"
+          "label": "Wide"
         },
         {
           "value": "none",
-          "label": "Không bọc"
+          "label": "No Wrap"
         }
       ],
       "default": "default"
@@ -37,7 +37,7 @@
     {
       "type": "boolean",
       "key": "fallback_to_fields",
-      "label": "Hiển thị danh sách trường nếu trống",
+      "label": "Show Field List When Empty",
       "default": false
     }
   ]

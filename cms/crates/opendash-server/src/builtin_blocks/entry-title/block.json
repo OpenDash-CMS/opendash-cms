@@ -19,7 +19,7 @@
     {
       "type": "select",
       "key": "tag",
-      "label": "Thẻ tiêu đề",
+      "label": "Heading Tag",
       "options": [
         {
           "value": "h1",
@@ -43,7 +43,7 @@
     {
       "type": "select",
       "key": "size",
-      "label": "Cỡ chữ",
+      "label": "Font Size",
       "options": [
         {
           "value": "sm",
@@ -80,19 +80,19 @@
     {
       "type": "radio_buttons",
       "key": "align",
-      "label": "Căn lề",
+      "label": "Align",
       "options": [
         {
           "value": "left",
-          "label": "Trái"
+          "label": "Left"
         },
         {
           "value": "center",
-          "label": "Giữa"
+          "label": "Center"
         },
         {
           "value": "right",
-          "label": "Phải"
+          "label": "Right"
         }
       ],
       "default": "left",
@@ -101,35 +101,35 @@
     {
       "type": "color",
       "key": "color",
-      "label": "Màu chữ",
+      "label": "Text Color",
       "css_var": "--od-et-color"
     },
     {
       "type": "boolean",
       "key": "link_to_entry",
-      "label": "Liên kết tới bài viết",
+      "label": "Link to Entry",
       "default": false
     },
     {
       "type": "select",
       "key": "max_lines",
-      "label": "Giới hạn số dòng",
+      "label": "Line Clamp",
       "options": [
         {
           "value": "none",
-          "label": "Không giới hạn"
+          "label": "Unlimited"
         },
         {
           "value": "1",
-          "label": "1 dòng"
+          "label": "1 line"
         },
         {
           "value": "2",
-          "label": "2 dòng"
+          "label": "2 lines"
         },
         {
           "value": "3",
-          "label": "3 dòng"
+          "label": "3 lines"
         }
       ],
       "default": "none"

@@ -20,21 +20,21 @@
       "block_id": "core/heading",
       "props": {
         "level": "h3",
-        "text": "Tiêu đề hộp thoại",
+        "text": "Dialog Title",
         "size": "xl"
       }
     },
     {
       "block_id": "core/text",
       "props": {
-        "content": "<p>Thêm ảnh, video, biểu mẫu hoặc liên kết điều hướng vào đây.</p>"
+        "content": "<p>Add images, videos, forms, or navigation links here.</p>"
       }
     }
   ],
   "presets": [
     {
       "key": "center_modal",
-      "title": "Modal chính giữa",
+      "title": "Centered Modal",
       "icon": "sparkles",
       "props": {
         "position": "center",
@@ -50,7 +50,7 @@
     },
     {
       "key": "left_drawer",
-      "title": "Ngăn trượt bên trái",
+      "title": "Left Drawer",
       "icon": "menu",
       "props": {
         "position": "left",
@@ -66,7 +66,7 @@
     },
     {
       "key": "right_drawer",
-      "title": "Ngăn trượt bên phải",
+      "title": "Right Drawer",
       "icon": "arrow-left",
       "props": {
         "position": "right",
@@ -85,15 +85,15 @@
     {
       "type": "accordion",
       "key": "config_section",
-      "label": "Cấu hình & Kích hoạt",
+      "label": "Configuration & Trigger",
       "open_by_default": true,
       "multi_expand": true
     },
     {
       "type": "text",
       "key": "popup_id",
-      "label": "ID kích hoạt (Popup ID)",
-      "instructions": "Đặt URL #popup-1 trên core/button, liên kết hoặc <a href=\"#popup-1\"> để mở popup này.",
+      "label": "Trigger ID (Popup ID)",
+      "instructions": "Set URL #popup-1 on a core/button, link, or <a href=\"#popup-1\"> to open this popup.",
       "required": true,
       "max_chars": 48,
       "default": "popup-1"
@@ -101,59 +101,59 @@
     {
       "type": "text",
       "key": "aria_label",
-      "label": "Nhãn trợ năng (ARIA label)",
+      "label": "ARIA Label",
       "max_chars": 120,
       "default": ""
     },
     {
       "type": "boolean",
       "key": "close_on_backdrop",
-      "label": "Đóng khi bấm nền mờ ngoài hộp thoại",
+      "label": "Close on Backdrop Click",
       "default": true
     },
     {
       "type": "boolean",
       "key": "show_close_button",
-      "label": "Hiện nút Đóng",
+      "label": "Show Close Button",
       "default": true
     },
     {
       "type": "boolean",
       "key": "open_on_hash",
-      "label": "Tự mở khi truy cập URL có #ID",
+      "label": "Auto-Open on #ID Hash",
       "default": true
     },
     {
       "type": "accordion",
       "key": "style_section",
-      "label": "Bố cục & Giao diện",
+      "label": "Layout & Appearance",
       "open_by_default": true,
       "multi_expand": true
     },
     {
       "type": "radio_buttons",
       "key": "position",
-      "label": "Vị trí mở",
+      "label": "Position",
       "options": [
         {
           "value": "center",
-          "label": "Giữa"
+          "label": "Center"
         },
         {
           "value": "left",
-          "label": "Trái"
+          "label": "Left"
         },
         {
           "value": "right",
-          "label": "Phải"
+          "label": "Right"
         },
         {
           "value": "top",
-          "label": "Trên"
+          "label": "Top"
         },
         {
           "value": "bottom",
-          "label": "Dưới"
+          "label": "Bottom"
         }
       ],
       "default": "center"
@@ -161,7 +161,7 @@
     {
       "type": "range",
       "key": "width",
-      "label": "Chiều rộng",
+      "label": "Width",
       "min": 240,
       "max": 1200,
       "step": 10,
@@ -173,29 +173,29 @@
     {
       "type": "boolean",
       "key": "full_height",
-      "label": "Chiều cao toàn màn hình",
+      "label": "Full Viewport Height",
       "default": false
     },
     {
       "type": "select",
       "key": "backdrop_style",
-      "label": "Kiểu nền mờ (Backdrop)",
+      "label": "Backdrop Style",
       "options": [
         {
           "value": "blur",
-          "label": "Mờ (Blur)"
+          "label": "Blur"
         },
         {
           "value": "dark",
-          "label": "Tối (Dark)"
+          "label": "Dark"
         },
         {
           "value": "light",
-          "label": "Sáng (Light)"
+          "label": "Light"
         },
         {
           "value": "none",
-          "label": "Trong suốt"
+          "label": "Transparent"
         }
       ],
       "default": "blur"
@@ -203,34 +203,34 @@
     {
       "type": "color",
       "key": "bg_color",
-      "label": "Màu nền hộp thoại",
+      "label": "Dialog Background Color",
       "default": "",
       "css_var": "--od-popup-bg"
     },
     {
       "type": "select",
       "key": "radius",
-      "label": "Bo góc",
+      "label": "Border Radius",
       "options": [
         {
           "value": "none",
-          "label": "Không"
+          "label": "None"
         },
         {
           "value": "md",
-          "label": "Vừa"
+          "label": "Medium"
         },
         {
           "value": "lg",
-          "label": "Lớn"
+          "label": "Large"
         },
         {
           "value": "xl",
-          "label": "Rất lớn"
+          "label": "Extra Large"
         },
         {
           "value": "2xl",
-          "label": "Cực lớn"
+          "label": "Extra Large"
         }
       ],
       "default": "xl"
@@ -238,7 +238,7 @@
     {
       "type": "spacing",
       "key": "padding",
-      "label": "Đệm trong (Padding)",
+      "label": "Padding",
       "property": "padding",
       "unit": "px",
       "responsive": true,

@@ -14,7 +14,7 @@
     {
       "type": "text",
       "key": "heading",
-      "label": "Tiêu đề (tùy chọn)",
+      "label": "Title (Optional)",
       "max_chars": 120,
       "default": ""
     },
@@ -51,31 +51,31 @@
     {
       "type": "boolean",
       "key": "show_copy_link",
-      "label": "Sao chép liên kết",
+      "label": "Copy Link",
       "default": true
     },
     {
       "type": "url",
       "key": "custom_url",
-      "label": "URL tùy chỉnh (để trống = trang hiện tại)",
+      "label": "Custom URL (empty = current page)",
       "default": ""
     },
     {
       "type": "radio_buttons",
       "key": "display_style",
-      "label": "Kiểu hiển thị",
+      "label": "Display Style",
       "options": [
         {
           "value": "pill",
-          "label": "Icon + Tên"
+          "label": "Icon + Label"
         },
         {
           "value": "icon_only",
-          "label": "Chỉ Icon"
+          "label": "Icon Only"
         },
         {
           "value": "minimal",
-          "label": "Tối giản"
+          "label": "Minimal"
         }
       ],
       "default": "pill"
@@ -83,20 +83,20 @@
     {
       "type": "radio_buttons",
       "key": "align",
-      "label": "Căn chỉnh",
+      "label": "Alignment",
       "responsive": true,
       "options": [
         {
           "value": "left",
-          "label": "Trái"
+          "label": "Left"
         },
         {
           "value": "center",
-          "label": "Giữa"
+          "label": "Center"
         },
         {
           "value": "right",
-          "label": "Phải"
+          "label": "Right"
         }
       ],
       "default": "left"
@@ -104,7 +104,7 @@
     {
       "type": "spacing",
       "key": "padding",
-      "label": "Đệm trong (Padding)",
+      "label": "Padding",
       "property": "padding",
       "unit": "px",
       "responsive": true
@@ -112,7 +112,7 @@
     {
       "type": "spacing",
       "key": "margin",
-      "label": "Lề ngoài (Margin)",
+      "label": "Margin",
       "property": "margin",
       "unit": "px",
       "min": -128,

@@ -15,39 +15,39 @@
     {
       "type": "boolean",
       "key": "same_taxonomy",
-      "label": "Cùng phân loại / chuyên mục",
+      "label": "Same Taxonomy / Category",
       "default": false
     },
     {
       "type": "boolean",
       "key": "show_thumbnail",
-      "label": "Hiển thị ảnh thu nhỏ",
+      "label": "Show Thumbnails",
       "default": true
     },
     {
       "type": "text",
       "key": "prev_label",
-      "label": "Nhãn bài trước",
+      "label": "Previous Post Label",
       "default": ""
     },
     {
       "type": "text",
       "key": "next_label",
-      "label": "Nhãn bài tiếp",
+      "label": "Next Post Label",
       "default": ""
     },
     {
       "type": "radio_buttons",
       "key": "style",
-      "label": "Kiểu hiển thị",
+      "label": "Display Style",
       "options": [
         {
           "value": "cards",
-          "label": "Thẻ (Cards)"
+          "label": "Cards"
         },
         {
           "value": "minimal",
-          "label": "Tối giản"
+          "label": "Minimal"
         }
       ],
       "default": "cards"

@@ -9,11 +9,11 @@
     {
       "type": "link",
       "key": "cta",
-      "label": "Liên kết & Nhãn nút",
+      "label": "Link & Button Label",
       "required": true,
       "default": {
-        "url": "/lien-he",
-        "label": "Xem thêm",
+        "url": "/contact",
+        "label": "Learn more",
         "new_tab": false,
         "nofollow": false
       }
@@ -21,23 +21,23 @@
     {
       "type": "select",
       "key": "variant",
-      "label": "Kiểu nút",
+      "label": "Button Style",
       "options": [
         {
           "value": "primary",
-          "label": "Chính (Primary)"
+          "label": "Primary"
         },
         {
           "value": "secondary",
-          "label": "Phụ (Secondary)"
+          "label": "Secondary"
         },
         {
           "value": "outline",
-          "label": "Viền (Outline)"
+          "label": "Outline"
         },
         {
           "value": "ghost",
-          "label": "Tối giản (Ghost)"
+          "label": "Ghost"
         }
       ],
       "default": "primary"
@@ -45,19 +45,19 @@
     {
       "type": "radio_buttons",
       "key": "size",
-      "label": "Kích thước",
+      "label": "Size",
       "options": [
         {
           "value": "sm",
-          "label": "Nhỏ"
+          "label": "Small"
         },
         {
           "value": "md",
-          "label": "Vừa"
+          "label": "Medium"
         },
         {
           "value": "lg",
-          "label": "Lớn"
+          "label": "Large"
         }
       ],
       "default": "md"
@@ -65,20 +65,20 @@
     {
       "type": "icon",
       "key": "icon",
-      "label": "Icon (tùy chọn)"
+      "label": "Icon (Optional)"
     },
     {
       "type": "radio_buttons",
       "key": "icon_pos",
-      "label": "Vị trí Icon",
+      "label": "Icon Position",
       "options": [
         {
           "value": "left",
-          "label": "Trái"
+          "label": "Left"
         },
         {
           "value": "right",
-          "label": "Phải"
+          "label": "Right"
         }
       ],
       "default": "left"
@@ -86,7 +86,7 @@
     {
       "type": "boolean",
       "key": "full_width",
-      "label": "Trải rộng 100%",
+      "label": "Full Width (100%)",
       "default": false
     }
   ]

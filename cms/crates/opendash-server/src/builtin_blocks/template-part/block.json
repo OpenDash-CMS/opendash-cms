@@ -13,7 +13,7 @@
     {
       "type": "select",
       "key": "part_key",
-      "label": "Chọn Template Part",
+      "label": "Select Template Part",
       "options_source": "template_parts",
       "required": true
     }

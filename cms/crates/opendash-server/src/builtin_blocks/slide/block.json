@@ -24,7 +24,7 @@
       "block_id": "core/heading",
       "props": {
         "level": "h3",
-        "text": "Slide mới",
+        "text": "New Slide",
         "size": "xl"
       }
     }
@@ -33,7 +33,7 @@
     {
       "type": "range",
       "key": "min_height",
-      "label": "Chiều cao tối thiểu",
+      "label": "Minimum Height",
       "min": 0,
       "max": 720,
       "step": 16,
@@ -44,7 +44,7 @@
     {
       "type": "spacing",
       "key": "padding",
-      "label": "Đệm trong (Padding)",
+      "label": "Padding",
       "property": "padding",
       "unit": "px",
       "responsive": true

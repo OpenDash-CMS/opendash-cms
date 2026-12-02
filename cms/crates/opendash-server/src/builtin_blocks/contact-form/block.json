@@ -13,29 +13,29 @@
     {
       "type": "select",
       "key": "form_id",
-      "label": "Chọn biểu mẫu",
+      "label": "Select Form",
       "options_source": "contact_forms",
       "required": true
     },
     {
       "type": "text",
       "key": "submit_label",
-      "label": "Nhãn nút gửi",
+      "label": "Submit Button Label",
       "max_chars": 80,
-      "default": "Gửi liên hệ"
+      "default": "Send Message"
     },
     {
       "type": "select",
       "key": "style",
-      "label": "Kiểu hiển thị",
+      "label": "Display Style",
       "options": [
         {
           "value": "default",
-          "label": "Mặc định"
+          "label": "Default"
         },
         {
           "value": "compact",
-          "label": "Gọn"
+          "label": "Compact"
         }
       ],
       "default": "default"

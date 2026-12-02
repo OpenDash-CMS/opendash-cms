@@ -17,7 +17,7 @@
     {
       "block_id": "core/text",
       "props": {
-        "content": "<p>Nội dung mục câu hỏi.</p>"
+        "content": "<p>Accordion item content.</p>"
       }
     }
   ],
@@ -25,15 +25,15 @@
     {
       "type": "text",
       "key": "title",
-      "label": "Tiêu đề mục",
+      "label": "Item Title",
       "required": true,
       "max_chars": 200,
-      "default": "Mục câu hỏi"
+      "default": "Accordion Item"
     },
     {
       "type": "boolean",
       "key": "open_by_default",
-      "label": "Mở sẵn mục này",
+      "label": "Open by Default",
       "default": false
     }
   ]

@@ -9,7 +9,7 @@
     {
       "type": "select",
       "key": "level",
-      "label": "Thẻ HTML",
+      "label": "HTML Tag",
       "options": [
         {
           "value": "h1",
@@ -41,15 +41,15 @@
     {
       "type": "text",
       "key": "text",
-      "label": "Nội dung tiêu đề",
+      "label": "Heading Text",
       "required": true,
       "max_chars": 512,
-      "default": "Tiêu đề"
+      "default": "Title"
     },
     {
       "type": "select",
       "key": "size",
-      "label": "Cỡ chữ",
+      "label": "Font Size",
       "options": [
         {
           "value": "xs",
@@ -90,19 +90,19 @@
     {
       "type": "radio_buttons",
       "key": "align",
-      "label": "Căn chữ",
+      "label": "Text Align",
       "options": [
         {
           "value": "left",
-          "label": "Trái"
+          "label": "Left"
         },
         {
           "value": "center",
-          "label": "Giữa"
+          "label": "Center"
         },
         {
           "value": "right",
-          "label": "Phải"
+          "label": "Right"
         }
       ],
       "default": "left",
@@ -111,25 +111,25 @@
     {
       "type": "color",
       "key": "color",
-      "label": "Màu chữ",
+      "label": "Text Color",
       "css_var": "--od-heading-color"
     },
     {
       "type": "select",
       "key": "decoration",
-      "label": "Trang trí",
+      "label": "Decorative",
       "options": [
         {
           "value": "none",
-          "label": "Không"
+          "label": "None"
         },
         {
           "value": "underline",
-          "label": "Gạch chân"
+          "label": "Underline"
         },
         {
           "value": "line_side",
-          "label": "Đường kẻ bên"
+          "label": "Side Border"
         }
       ],
       "default": "none"
@@ -137,7 +137,7 @@
     {
       "type": "link",
       "key": "link",
-      "label": "Liên kết (tùy chọn)"
+      "label": "Link (Optional)"
     }
   ]
 }
