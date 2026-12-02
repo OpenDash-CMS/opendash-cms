@@ -193,7 +193,7 @@ export const StudioCustomizerNav: React.FC<Props> = ({
     ];
 
     return (
-      <nav className="flex h-full flex-col overflow-y-auto" aria-label={__("Appearance customization navigation")} data-testid="studio-nav-root">
+      <nav className="flex flex-col" aria-label={__("Appearance customization navigation")} data-testid="studio-nav-root">
         <div className="space-y-5 p-3">
           <div>
             <p className="mb-1.5 px-2 text-[11px] font-semibold uppercase tracking-wider text-zinc-500">
@@ -252,7 +252,7 @@ export const StudioCustomizerNav: React.FC<Props> = ({
   if (panel === 'identity') {
     const legacyTz = Boolean(generalDraft && timezones.length > 0 && !timezones.includes(generalDraft.timezone));
     return (
-      <div className="flex h-full flex-col overflow-y-auto" data-testid="studio-panel-identity">
+      <div className="flex flex-col" data-testid="studio-panel-identity">
         <div className="space-y-4 p-4">
           {!generalDraft ? (
             <p className="text-xs text-zinc-500">{__("Loading website settings…")}</p>
@@ -357,7 +357,7 @@ export const StudioCustomizerNav: React.FC<Props> = ({
       readingDraft.homepage_page_id === readingDraft.posts_page_id,
     );
     return (
-      <div className="flex h-full flex-col overflow-y-auto" data-testid="studio-panel-reading">
+      <div className="flex flex-col" data-testid="studio-panel-reading">
         <div className="space-y-4 p-4">
           {!readingDraft ? (
             <p className="text-xs text-zinc-500">{__("Loading reading settings…")}</p>
@@ -438,7 +438,7 @@ export const StudioCustomizerNav: React.FC<Props> = ({
           ? 'page'
           : previewEntryTypeKey ?? null);
     return (
-      <div className="flex h-full flex-col overflow-y-auto" data-testid="studio-panel-template-editor">
+      <div className="flex min-w-0 flex-col overflow-x-hidden" data-testid="studio-panel-template-editor">
         <div className="space-y-2.5 px-1.5 py-2">
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-zinc-200 bg-zinc-50 px-3 py-2 text-xs">
             <code className="font-mono text-zinc-800">{selectedTarget.canonical_target_key}</code>

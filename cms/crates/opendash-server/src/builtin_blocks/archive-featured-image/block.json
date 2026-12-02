@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "id": "core/archive-featured-image",
-  "title": "Ảnh phân loại (Taxonomy Image)",
+  "title": "Archive Featured Image",
   "category": "template",
   "icon": "image",
   "render": "native",

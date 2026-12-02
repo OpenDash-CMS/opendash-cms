@@ -327,7 +327,7 @@ export const MediaPicker: React.FC<MediaPickerProps> = ({
               variant="primary"
               size="sm"
               onClick={() => onApply(picked)}
-              disabled={busy}
+              disabled={busy || (mode !== 'gallery' && picked.length === 0)}
             >
               {mode === 'gallery'
                 ? _n("Use {{count}} selected file", "Use {{count}} selected files", picked.length)

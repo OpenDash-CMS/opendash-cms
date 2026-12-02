@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "id": "core/entry-related",
-  "title": "Bài viết liên quan (Related Entries)",
+  "title": "Related Entries",
   "category": "template",
   "icon": "bookmark",
   "render": "native",

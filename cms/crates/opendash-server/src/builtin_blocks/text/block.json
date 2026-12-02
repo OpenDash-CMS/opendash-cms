@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "id": "core/text",
-  "title": "Văn bản (Text)",
+  "title": "Text",
   "category": "content",
   "icon": "file-text",
   "render": "native",
@@ -17,10 +17,22 @@
       "key": "font_size",
       "label": "Cỡ chữ",
       "options": [
-        { "value": "sm", "label": "Nhỏ" },
-        { "value": "base", "label": "Chuẩn" },
-        { "value": "lg", "label": "Lớn" },
-        { "value": "xl", "label": "Rất lớn" }
+        {
+          "value": "sm",
+          "label": "Nhỏ"
+        },
+        {
+          "value": "base",
+          "label": "Chuẩn"
+        },
+        {
+          "value": "lg",
+          "label": "Lớn"
+        },
+        {
+          "value": "xl",
+          "label": "Rất lớn"
+        }
       ],
       "default": "base",
       "responsive": true
@@ -30,10 +42,22 @@
       "key": "align",
       "label": "Căn chữ",
       "options": [
-        { "value": "left", "label": "Trái" },
-        { "value": "center", "label": "Giữa" },
-        { "value": "right", "label": "Phải" },
-        { "value": "justify", "label": "Đều" }
+        {
+          "value": "left",
+          "label": "Trái"
+        },
+        {
+          "value": "center",
+          "label": "Giữa"
+        },
+        {
+          "value": "right",
+          "label": "Phải"
+        },
+        {
+          "value": "justify",
+          "label": "Đều"
+        }
       ],
       "default": "left",
       "responsive": true
@@ -49,10 +73,22 @@
       "key": "max_width",
       "label": "Độ rộng tối đa",
       "options": [
-        { "value": "none", "label": "Không giới hạn" },
-        { "value": "prose", "label": "Đọc tiêu chuẩn (65ch)" },
-        { "value": "2xl", "label": "Trung bình (2XL)" },
-        { "value": "4xl", "label": "Rộng (4XL)" }
+        {
+          "value": "none",
+          "label": "Không giới hạn"
+        },
+        {
+          "value": "prose",
+          "label": "Đọc tiêu chuẩn (65ch)"
+        },
+        {
+          "value": "2xl",
+          "label": "Trung bình (2XL)"
+        },
+        {
+          "value": "4xl",
+          "label": "Rộng (4XL)"
+        }
       ],
       "default": "none"
     }

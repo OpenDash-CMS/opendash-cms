@@ -39,7 +39,7 @@ import { StudioSidebarHeader } from './StudioSidebarHeader.tsx';
 import { StudioSidebarFooter } from './StudioSidebarFooter.tsx';
 import type { StudioMenuRequest } from './StudioBlockTree.tsx';
 import { buildStudioHash } from './studioOptionsSections.ts';
-import { StudioTemplateReconcile, StudioTemplateSource } from './StudioTemplateReconcile.tsx';
+import { StudioTemplateReconcile } from './StudioTemplateReconcile.tsx';
 import { useStudioTemplateStatus } from './useStudioTemplateStatus.ts';
 import { validateStudioTemplate } from './studioTemplatePolicy.ts';
 import { useStudioTemplateScope } from './useStudioTemplateScope.tsx';
@@ -150,7 +150,7 @@ export const StudioWorkspace: React.FC<Props> = ({
   const [activeThemeName, setActiveThemeName] = useState<string | null>(null);
   const [targets, setTargets] = useState<StudioTargetItem[]>([]);
   const [selectedTargetKey, setSelectedTargetKey] = useState<string | null>(route.studioTemplateKey ?? null);
-  useEffect(() => { setBuilderView('tree'); }, [selectedTargetKey]);
+  useEffect(() => { setBuilderView('tree'); setNotice(''); setError(false); }, [selectedTargetKey, panel]);
   useEffect(() => { setPublicSource(null); setPublicSampleUrl(null); }, [activeThemeId, selectedTargetKey, effectivePreviewLocale]);
   const [previewEntry, setPreviewEntry] = useState<builderApi.TemplatePreviewEntry | null>(null);
   const [previewTerm, setPreviewTerm] = useState<builderApi.TemplatePreviewTerm | null>(null);
@@ -1192,13 +1192,9 @@ export const StudioWorkspace: React.FC<Props> = ({
             </div>
           )}
           <div className="min-h-0 flex-1 overflow-y-auto">
-          {!isMode2 && panel === 'templates' && templateDocument.snapshot && <div className="space-y-1.5 border-b border-zinc-200 bg-zinc-50/70 px-3 py-2 text-xs" data-testid="studio-shared-scope">
+          {!isMode2 && panel === 'templates' && templateDocument.snapshot && (templateScope.parent || selectedTarget?.target.kind === 'part') && <div className="space-y-1.5 border-b border-zinc-200 bg-zinc-50/70 px-3 py-2 text-xs" data-testid="studio-shared-scope">
             {templateScope.parent && <button type="button" className="font-medium text-sky-700 hover:underline" onClick={templateScope.back}>← {__("Return to template")}: {templateScope.parent}</button>}
-            {selectedTarget && <StudioTemplateSource snapshot={templateDocument.snapshot} />}
             {selectedTarget?.target.kind === 'part' && <StudioSharedUsage snapshot={templateDocument.snapshot} targets={targets} onOpen={templateScope.navigate} />}
-            {templateDocument.snapshot.references.length > 0 && <details><summary className="cursor-pointer font-medium text-zinc-700">{__("Edit shared components")}</summary>
-              <div className="flex flex-wrap gap-1.5 py-1.5">{templateDocument.snapshot.references.map(ref => <button className="rounded border border-zinc-200 bg-white px-2 py-0.5 hover:bg-zinc-100" type="button" key={ref.reference_id} onClick={() => templateScope.open(ref)}>{ref.label}</button>)}</div>
-            </details>}
           </div>}
           {!isMode2 && (templatePreviewDiagnostic || templateDiagnostics.length > 0) && (
             <div className="px-2 pt-2">

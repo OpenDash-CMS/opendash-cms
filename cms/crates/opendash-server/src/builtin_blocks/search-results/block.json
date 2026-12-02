@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "id": "core/search-results",
-  "title": "Kết quả tìm kiếm (Search Results)",
+  "title": "Search Results",
   "category": "content",
   "icon": "list",
   "render": "native",

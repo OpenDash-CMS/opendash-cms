@@ -145,7 +145,7 @@ export const StudioSamplePickerBar: React.FC<StudioSamplePickerBarProps> = ({
             <option value="">{loadingSamples ? __("Loading samples…") : __("Auto (latest)")}</option>
             {entries.map(item => (
               <option key={item.id} value={String(item.id)}>
-                {item.title} [{item.publication_status === 'draft' ? __("Draft") : __("Published")}] (#{item.id})
+                {item.title}{item.publication_status === 'draft' ? ` [${__("Draft")}]` : ''}
               </option>
             ))}
           </select>

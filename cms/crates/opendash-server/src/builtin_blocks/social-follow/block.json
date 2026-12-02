@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "id": "core/social-follow",
-  "title": "Mạng xã hội (Social Follow)",
+  "title": "Social Follow",
   "category": "marketing",
   "icon": "share-2",
   "render": "render.html",
@@ -21,13 +21,48 @@
       "open_by_default": true,
       "multi_expand": true
     },
-    { "type": "boolean", "key": "show_facebook", "label": "Facebook", "default": true },
-    { "type": "boolean", "key": "show_youtube", "label": "YouTube", "default": true },
-    { "type": "boolean", "key": "show_tiktok", "label": "TikTok", "default": true },
-    { "type": "boolean", "key": "show_instagram", "label": "Instagram", "default": true },
-    { "type": "boolean", "key": "show_x", "label": "X (Twitter)", "default": false },
-    { "type": "boolean", "key": "show_linkedin", "label": "LinkedIn", "default": false },
-    { "type": "boolean", "key": "show_email", "label": "Email liên hệ", "default": false },
+    {
+      "type": "boolean",
+      "key": "show_facebook",
+      "label": "Facebook",
+      "default": true
+    },
+    {
+      "type": "boolean",
+      "key": "show_youtube",
+      "label": "YouTube",
+      "default": true
+    },
+    {
+      "type": "boolean",
+      "key": "show_tiktok",
+      "label": "TikTok",
+      "default": true
+    },
+    {
+      "type": "boolean",
+      "key": "show_instagram",
+      "label": "Instagram",
+      "default": true
+    },
+    {
+      "type": "boolean",
+      "key": "show_x",
+      "label": "X (Twitter)",
+      "default": false
+    },
+    {
+      "type": "boolean",
+      "key": "show_linkedin",
+      "label": "LinkedIn",
+      "default": false
+    },
+    {
+      "type": "boolean",
+      "key": "show_email",
+      "label": "Email liên hệ",
+      "default": false
+    },
     {
       "type": "accordion",
       "key": "style_section",
@@ -40,9 +75,18 @@
       "key": "display_style",
       "label": "Kiểu nút",
       "options": [
-        { "value": "pill", "label": "Icon + Tên" },
-        { "value": "icon_only", "label": "Chỉ Icon" },
-        { "value": "minimal", "label": "Tối giản" }
+        {
+          "value": "pill",
+          "label": "Icon + Tên"
+        },
+        {
+          "value": "icon_only",
+          "label": "Chỉ Icon"
+        },
+        {
+          "value": "minimal",
+          "label": "Tối giản"
+        }
       ],
       "default": "pill"
     },
@@ -51,9 +95,18 @@
       "key": "button_size",
       "label": "Kích thước",
       "options": [
-        { "value": "sm", "label": "Nhỏ" },
-        { "value": "md", "label": "Vừa" },
-        { "value": "lg", "label": "Lớn" }
+        {
+          "value": "sm",
+          "label": "Nhỏ"
+        },
+        {
+          "value": "md",
+          "label": "Vừa"
+        },
+        {
+          "value": "lg",
+          "label": "Lớn"
+        }
       ],
       "default": "md"
     },
@@ -63,9 +116,18 @@
       "label": "Căn chỉnh",
       "responsive": true,
       "options": [
-        { "value": "left", "label": "Trái" },
-        { "value": "center", "label": "Giữa" },
-        { "value": "right", "label": "Phải" }
+        {
+          "value": "left",
+          "label": "Trái"
+        },
+        {
+          "value": "center",
+          "label": "Giữa"
+        },
+        {
+          "value": "right",
+          "label": "Phải"
+        }
       ],
       "default": "left"
     },
@@ -82,7 +144,12 @@
       "property": "padding",
       "unit": "px",
       "responsive": true,
-      "default": { "top": 8, "right": 0, "bottom": 8, "left": 0 }
+      "default": {
+        "top": 8,
+        "right": 0,
+        "bottom": 8,
+        "left": 0
+      }
     }
   ]
 }

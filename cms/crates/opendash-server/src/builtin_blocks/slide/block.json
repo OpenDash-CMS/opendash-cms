@@ -6,13 +6,27 @@
   "icon": "bookmark",
   "render": "native",
   "supports_children": true,
-  "allowed_parents": ["core/slider"],
-  "allowed_children": ["*", "!core/section", "!core/slide", "!core/slider"],
-  "allowed_contexts": ["*", "!loop_item"],
+  "allowed_parents": [
+    "core/slider"
+  ],
+  "allowed_children": [
+    "*",
+    "!core/section",
+    "!core/slide",
+    "!core/slider"
+  ],
+  "allowed_contexts": [
+    "*",
+    "!loop_item"
+  ],
   "default_children": [
     {
       "block_id": "core/heading",
-      "props": { "level": "h3", "text": "Slide mới", "size": "xl" }
+      "props": {
+        "level": "h3",
+        "text": "Slide mới",
+        "size": "xl"
+      }
     }
   ],
   "fields": [
