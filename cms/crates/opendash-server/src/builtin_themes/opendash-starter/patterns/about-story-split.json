@@ -26,7 +26,7 @@
                       "block_id": "core/heading",
                       "props": {
                         "level": "h3",
-                        "text": "Câu chuyện thương hiệu",
+                        "text": "Brand Story",
                         "size": "xl"
                       }
                     },
@@ -34,7 +34,7 @@
                       "id": "story-card-text",
                       "block_id": "core/text",
                       "props": {
-                        "content": "<p>Chúng tôi tạo ra công cụ cho những ý tưởng lớn.</p>"
+                        "content": "<p>We build tools for big ideas.</p>"
                       }
                     }
                   ]
@@ -49,9 +49,9 @@
                   "id": "story-quote",
                   "block_id": "opendash-starter/quote-box",
                   "props": {
-                    "quote": "Sự đơn giản là nền tảng của trải nghiệm đáng nhớ.",
-                    "author": "Đội ngũ OpenDash",
-                    "role": "Sản phẩm"
+                    "quote": "Simplicity is the foundation of memorable experiences.",
+                    "author": "OpenDash Team",
+                    "role": "Product"
                   }
                 }
               ]

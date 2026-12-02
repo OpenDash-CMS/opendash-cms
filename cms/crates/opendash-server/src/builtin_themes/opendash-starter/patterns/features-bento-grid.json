@@ -24,8 +24,8 @@
                     "icon": "sparkles",
                     "icon_style": "soft",
                     "surface_style": "bordered",
-                    "title": "Hiệu năng cao",
-                    "description": "Rust mang đến khả năng phục vụ nhanh và ổn định."
+                    "title": "Performance cao",
+                    "description": "Rust delivers fast and reliable performance."
                   }
                 }
               ]
@@ -41,8 +41,8 @@
                     "icon": "globe",
                     "icon_style": "soft",
                     "surface_style": "bordered",
-                    "title": "Thiết kế linh hoạt",
-                    "description": "Builder trực quan thích ứng mọi màn hình."
+                    "title": "Flexible Design",
+                    "description": "Visual builder that adapts to every screen."
                   }
                 }
               ]
@@ -58,8 +58,8 @@
                     "icon": "check-circle",
                     "icon_style": "soft",
                     "surface_style": "bordered",
-                    "title": "Dữ liệu chủ động",
-                    "description": "SQLite gọn nhẹ, sao lưu và khôi phục dễ dàng."
+                    "title": "Owned Data",
+                    "description": "Lightweight SQLite with easy backup and restore."
                   }
                 }
               ]

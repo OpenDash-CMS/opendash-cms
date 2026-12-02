@@ -3,7 +3,7 @@
   "theme_id": "opendash-starter-theme",
   "name": "OpenDash Starter Theme",
   "version": "1.2.0",
-  "default_locale": "vi",
+  "default_locale": "en",
   "text_domain": "opendash-starter-theme",
   "description": "An editorial blog theme, editable demo and reference package for OpenDash CMS.",
   "core_tailwind": true,
@@ -106,7 +106,7 @@
       "type": "text",
       "public": true,
       "translatable": true,
-      "default": "GHI CH\u00c9P / \u00dd T\u01af\u1edeNG / TR\u1ea2I NGHI\u1ec6M"
+      "default": "NOTES / IDEAS / EXPERIENCES"
     },
     {
       "key": "hero_title",
@@ -114,7 +114,7 @@
       "type": "textarea",
       "public": true,
       "translatable": true,
-      "default": "N\u1ec1n t\u1ea3ng Blog\nT\u1ed1i gi\u1ea3n & Hi\u1ec7n \u0111\u1ea1i."
+      "default": "Minimal & Modern\nBlog Platform."
     },
     {
       "key": "hero_description",
@@ -122,7 +122,7 @@
       "type": "textarea",
       "public": true,
       "translatable": true,
-      "default": "M\u1ed9t kh\u00f4ng gian cho k\u1ef9 thu\u1eadt, thi\u1ebft k\u1ebf v\u00e0 nh\u1eefng suy ng\u1eabm. \u0110\u1ecdc ch\u1eadm, th\u1eed nghi\u1ec7m v\u00e0 chia s\u1ebb \u0111i\u1ec1u h\u1eefu \u00edch."
+      "default": "A space for engineering, design, and reflections. Read slowly, experiment, and share what matters."
     },
     {
       "key": "hero_primary",
@@ -241,7 +241,7 @@
       "type": "textarea",
       "public": true,
       "translatable": true,
-      "default": "Nh\u1eefng ghi ch\u00e9p t\u1eeb nh\u00f3m x\u00e2y d\u1ef1ng OpenDash."
+      "default": "Notes from the team building OpenDash."
     },
     {
       "key": "editorial_avatar",
@@ -324,7 +324,7 @@
       "type": "text",
       "public": true,
       "translatable": true,
-      "default": "OpenDash. T\u1ed1i gi\u1ea3n & t\u0129nh l\u1eb7ng."
+      "default": "OpenDash. Minimal & calm."
     }
   ],
   "design_tokens": {
@@ -362,31 +362,31 @@
   "patterns": [
     {
       "key": "blog_hero",
-      "title": "Kh\u00f4ng gian cho nh\u1eefng \u00fd t\u01b0\u1edfng",
+      "title": "A space for ideas",
       "category": "starter",
       "file": "patterns/blog-hero.json"
     },
     {
       "key": "feature_grid",
-      "title": "M\u1ed9t n\u1ec1n t\u1ea3ng, nhi\u1ec1u c\u00e1ch s\u00e1ng t\u1ea1o",
+      "title": "One platform, many ways to create",
       "category": "starter",
       "file": "patterns/feature-grid.json"
     },
     {
       "key": "showcase_grid",
-      "title": "Nh\u1eefng g\u00f3c nh\u00ecn t\u1eeb Starter",
+      "title": "Perspectives from Starter",
       "category": "starter",
       "file": "patterns/showcase-grid.json"
     },
     {
       "key": "tools_grid",
-      "title": "C\u00f4ng c\u1ee5 d\u00e0nh cho ng\u01b0\u1eddi x\u00e2y d\u1ef1ng",
+      "title": "Tools for builders",
       "category": "starter",
       "file": "patterns/tools-grid.json"
     },
     {
       "key": "contact_intro",
-      "title": "C\u00f9ng trao \u0111\u1ed5i",
+      "title": "Let us talk",
       "category": "starter",
       "file": "patterns/contact-intro.json"
     }

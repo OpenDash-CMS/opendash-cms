@@ -14,7 +14,7 @@
               "block_id": "core/heading",
               "props": {
                 "level": "h1",
-                "text": "Đưa ý tưởng thành sản phẩm",
+                "text": "Turn ideas into products",
                 "size": "3xl"
               }
             },
@@ -22,7 +22,7 @@
               "id": "hero-body",
               "block_id": "core/text",
               "props": {
-                "content": "<p>Thiết kế tinh gọn, tốc độ cao và dễ quản lý.</p>"
+                "content": "<p>Streamlined design, high speed, and easy to manage.</p>"
               }
             },
             {
@@ -31,7 +31,7 @@
               "props": {
                 "cta": {
                   "url": "/lien-he",
-                  "label": "Bắt đầu ngay",
+                  "label": "Get Started",
                   "new_tab": false,
                   "nofollow": false
                 }
@@ -43,11 +43,33 @@
           "id": "hero-stats",
           "block_id": "opendash-starter/stats-bar",
           "props": {
-            "columns": { "desktop": "3", "tablet": "3", "mobile": "2" },
+            "columns": {
+              "desktop": "3",
+              "tablet": "3",
+              "mobile": "2"
+            },
             "items": [
-              { "value": "100+", "label": "Dự án", "prefix": "", "suffix": "", "icon": "" },
-              { "value": "99%", "label": "Hài lòng", "prefix": "", "suffix": "", "icon": "" },
-              { "value": "24/7", "label": "Đồng hành", "prefix": "", "suffix": "", "icon": "" }
+              {
+                "value": "100+",
+                "label": "Projects",
+                "prefix": "",
+                "suffix": "",
+                "icon": ""
+              },
+              {
+                "value": "99%",
+                "label": "Satisfaction",
+                "prefix": "",
+                "suffix": "",
+                "icon": ""
+              },
+              {
+                "value": "24/7",
+                "label": "Support",
+                "prefix": "",
+                "suffix": "",
+                "icon": ""
+              }
             ]
           }
         }
