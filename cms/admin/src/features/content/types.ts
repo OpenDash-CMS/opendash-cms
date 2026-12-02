@@ -1,3 +1,4 @@
+import type { SeoAuthoring, SeoProposalAcceptance } from "../../api/seoAuthoring.ts";
 import type { FieldAcl, FieldRole, FieldSpec, FieldType, PublicExposure } from '../../fields/types';
 
 export type { FieldAcl, FieldRole, FieldSpec, FieldType, PublicExposure };
@@ -434,10 +435,13 @@ export interface CompositeEntrySaveInput {
   } | null;
   created_at?: string;
   updated_at?: string;
+  seo_authoring?: SeoAuthoring;
+  seo_proposal_acceptance?: SeoProposalAcceptance;
 }
 
 export interface CompositeEntrySaveResult {
   entry: ContentEntryRecord;
+  seo_authoring: SeoAuthoring;
   custom_path: string | null;
   seo: {
     entry_version: number;

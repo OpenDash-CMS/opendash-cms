@@ -125,10 +125,33 @@ pub async fn build_home_seo_view_for_locale_with_canonical(
     allow_alternates: bool,
     allow_custom_canonical: bool,
 ) -> ApiResult<SeoView> {
+    build_home_seo_view_with_input(
+        db,
+        locale,
+        canonical_path,
+        allow_alternates,
+        allow_custom_canonical,
+        None,
+    )
+    .await
+}
+
+pub async fn build_home_seo_view_with_input(
+    db: &SqlitePool,
+    locale: Option<&str>,
+    canonical_path: &str,
+    allow_alternates: bool,
+    allow_custom_canonical: bool,
+    home_override: Option<crate::seo::HomeSeoSnapshot>,
+) -> ApiResult<SeoView> {
     let general = settings::get_general_for_locale(db, locale).await?;
     let pub_settings = settings::get_public(db).await?;
     let (_resolved_locale, lang, dir) = settings::get_locale_bcp47_and_dir(db, locale).await?;
-    let home = get_home_seo_for_locale(db, locale).await?;
+    let home = match home_override {
+        Some(home) => home,
+        None => get_home_seo_for_locale(db, locale).await?,
+    };
+    let home_robots = home.robots.clone();
     let mut has_explicit_title = home.title.is_some();
     let mut title = home.title.unwrap_or_else(|| {
         if general.tagline.trim().is_empty() {
@@ -202,17 +225,7 @@ pub async fn build_home_seo_view_for_locale_with_canonical(
         home_json_ld = home_proj.json_ld;
     }
     let (resolved_locale, _, _) = settings::get_locale_bcp47_and_dir(db, locale).await?;
-    let raw_robots: Option<String> =
-        sqlx::query_scalar("SELECT robots_json FROM site_home_seo WHERE locale=?")
-            .bind(&resolved_locale)
-            .fetch_optional(db)
-            .await?;
-    let mut policies = vec![
-        raw_robots
-            .map(|raw| serde_json::from_str(&raw))
-            .transpose()?
-            .unwrap_or_default(),
-    ];
+    let mut policies = vec![home_robots];
     if let ReadingPageState::Published(id) = page_state {
         let mut conn = db.acquire().await?;
         policies.push(

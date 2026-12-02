@@ -1,7 +1,9 @@
+use crate::routes::themes::ThemeStoreRoot;
 use crate::{
     error::{ApiError, ApiResult},
     storage::{seo, settings},
 };
+use axum::Extension;
 use axum::{
     extract::{Path, RawQuery, State},
     http::{StatusCode, header},
@@ -18,19 +20,22 @@ fn escape(value: &str) -> String {
 }
 pub async fn html_sitemap_default(
     State(db): State<SqlitePool>,
+    root: Option<Extension<ThemeStoreRoot>>,
     RawQuery(query): RawQuery,
 ) -> ApiResult<Response> {
-    render(&db, None, query.as_deref()).await
+    render(&db, root, None, query.as_deref()).await
 }
 pub async fn html_sitemap_locale(
     State(db): State<SqlitePool>,
     Path(locale): Path<String>,
+    root: Option<Extension<ThemeStoreRoot>>,
     RawQuery(query): RawQuery,
 ) -> ApiResult<Response> {
-    render(&db, Some(&locale), query.as_deref()).await
+    render(&db, root, Some(&locale), query.as_deref()).await
 }
 async fn render(
     db: &SqlitePool,
+    root: Option<Extension<ThemeStoreRoot>>,
     requested: Option<&str>,
     query: Option<&str>,
 ) -> ApiResult<Response> {
@@ -123,17 +128,20 @@ async fn render(
     if page > 1 {
         view.canonical_url = view.canonical_url.map(|url| format!("{url}?page={page}"));
     }
-    let html = crate::content_render::compose_document_with_seo(None, &body, None, &view)?;
+    let (html, has_form) =
+        super::html_sitemap_chrome::sitemap_document(db, root, &locale, &base, &body, &view)
+            .await?;
     if crate::cache::SiteCacheEpoch::global().current() != generation {
         return Err(ApiError::service_unavailable("sitemap_generation_changed"));
     }
-    Ok((
-        StatusCode::OK,
-        [
-            (header::CONTENT_TYPE, "text/html; charset=utf-8"),
-            (header::CACHE_CONTROL, "no-store"),
-        ],
+    let mut response = crate::routes::public::rendered_layout_with_csp_policy(
         html,
-    )
-        .into_response())
+        has_form,
+        &crate::routes::public::PublicCspPolicy::default(),
+    );
+    response.headers_mut().insert(
+        header::CACHE_CONTROL,
+        axum::http::HeaderValue::from_static("no-store"),
+    );
+    Ok(response)
 }

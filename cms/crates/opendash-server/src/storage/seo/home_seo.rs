@@ -22,7 +22,7 @@ pub async fn get_home_seo_for_locale(
     .bind(&resolved_locale)
     .fetch_optional(&mut *tx)
     .await?;
-    let robots=home_robots_in_conn(&mut tx,&resolved_locale).await?;
+    let robots = home_robots_in_conn(&mut tx, &resolved_locale).await?;
     tx.commit().await?;
     let (version, title, description, og_image_id, canonical_url, noindex) =
         row.unwrap_or((1, None, None, None, None, 0));
@@ -125,8 +125,7 @@ pub async fn build_entry_seo_view_for_locale(
             .bind(entry_id)
             .fetch_one(db)
             .await?;
-    let values: serde_json::Value = serde_json::from_str(&values_json).unwrap_or_default();
-    let excerpt = values.get("excerpt").and_then(|v| v.as_str()).unwrap_or("");
+    let excerpt = public_excerpt(db, &type_key, &values_json).await?;
     let mut authoring_conn = db.acquire().await?;
     let authoring = authoring_in_conn(&mut authoring_conn, entry_id).await?;
     drop(authoring_conn);
@@ -137,7 +136,7 @@ pub async fn build_entry_seo_view_for_locale(
         &type_key,
         entry_title,
         &general.site_title,
-        excerpt,
+        &excerpt,
         &type_key,
         1,
         authoring.robots,

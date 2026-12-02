@@ -141,7 +141,14 @@ pub async fn put_home_seo_for_locale(
     expected_version: i64,
     input: SeoMetadataInput,
 ) -> ApiResult<HomeSeoSnapshot> {
-    put_home_seo_for_locale_with_robots(db,requested_locale,expected_version,input,&PatchField::Omitted).await
+    put_home_seo_for_locale_with_robots(
+        db,
+        requested_locale,
+        expected_version,
+        input,
+        &PatchField::Omitted,
+    )
+    .await
 }
 
 pub async fn put_home_seo_for_locale_with_robots(

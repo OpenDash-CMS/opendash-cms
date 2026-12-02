@@ -114,7 +114,9 @@ pub fn list_tools_json() -> Value {
 }
 
 pub fn call_tool(name: &str, args: &Value) -> Value {
-    if super::seo_tools::SEO_TOOL_NAMES.contains(&name) {return super::seo_stdio::call(name,args);}
+    if super::seo_tools::SEO_TOOL_NAMES.contains(&name) {
+        return super::seo_stdio::call(name, args);
+    }
     match name {
         "docs_get" => text_ok(ai_docs_markdown().to_string()),
         "schema_get" => {

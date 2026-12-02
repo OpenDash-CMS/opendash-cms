@@ -99,7 +99,10 @@ pub async fn explain_sitemap_url(
     let resolved = permalinks::resolve_public_path(db, path)
         .await?
         .ok_or_else(|| ApiError::not_found("URL not found."))?;
-    if let permalinks::PublicRouteTarget::Entry { id, .. } = &resolved.target {
+    if let permalinks::PublicRouteTarget::Entry {
+        id, is_home: false, ..
+    } = &resolved.target
+    {
         let key: String =
             sqlx::query_scalar("SELECT content_type_key FROM content_entries WHERE id=?")
                 .bind(id)
@@ -110,27 +113,5 @@ pub async fn explain_sitemap_url(
             json!({"requested_url":requested,"resolved_target":resolved.target,"redirected_from":resolved.redirect.then_some(path),"canonical_url":context.route.canonical_url,"index_eligible":context.route.index_eligible,"sitemap_included":context.route.sitemap_included,"reasons":context.route.reasons,"sources":context.sources,"context_digest":context.context_digest}),
         );
     }
-    let sql = format!(
-        "WITH {}, {} SELECT sitemap_included FROM indexable WHERE canonical_path=?2 LIMIT 1",
-        super::EFFECTIVE_POLICY_CTES,
-        super::INDEXABLE_ROUTES_UNION
-    );
-    let included: Option<i64> = sqlx::query_scalar(sqlx::AssertSqlSafe(sql))
-        .bind(origin)
-        .bind(&resolved.canonical_path)
-        .fetch_optional(db)
-        .await?;
-    let index_eligible = included.is_some() && settings.indexing_enabled;
-    let reasons = if !settings.indexing_enabled {
-        vec!["site_indexing_disabled"]
-    } else if included.is_none() {
-        vec!["no_public_route"]
-    } else if included == Some(0) {
-        vec!["sitemap_scope_excluded"]
-    } else {
-        Vec::new()
-    };
-    Ok(
-        json!({"requested_url":requested,"resolved_target":resolved.target,"redirected_from":resolved.redirect.then_some(path),"canonical_url":format!("{}{}",origin.trim_end_matches('/'),resolved.canonical_path),"index_eligible":index_eligible,"sitemap_included":index_eligible && included==Some(1),"reasons":reasons,"sources":{},"context_digest":null}),
-    )
+    super::explain_public_sitemap_target(db, requested, path, &resolved).await
 }

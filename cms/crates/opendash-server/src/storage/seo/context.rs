@@ -35,6 +35,7 @@ pub struct SavedSeoContext {
     pub schema_token: String,
     pub locale: String,
     pub settings_version: i64,
+    pub own_url: Option<String>,
     pub context_digest: String,
     pub saved: EntrySeoSnapshot,
     pub seo_authoring: SeoAuthoring,
@@ -83,18 +84,37 @@ pub async fn saved_seo_context(
     let mut conn = db.acquire().await?;
     let seo_authoring = super::authoring_in_conn(&mut conn, id).await?;
     let settings_version = super::settings_version_in_conn(&mut conn).await?;
+    let extension_sources = super::extension_sources_in_conn(&mut conn, id).await?;
     let context_digest = super::context_digest_in_conn(&mut conn, id, &schema.schema_token).await?;
     let path = super::resolve_public_entry_path_in_tx(&mut conn, id).await?;
+    let is_home: bool = sqlx::query_scalar(
+        "SELECT EXISTS(SELECT 1 FROM site_reading_settings WHERE homepage_page_id=? AND locale=?)",
+    )
+    .bind(id)
+    .bind(&entry.locale)
+    .fetch_one(&mut *conn)
+    .await?;
+    let locale_active:bool=sqlx::query_scalar("SELECT EXISTS(SELECT 1 FROM site_locales WHERE code=? AND enabled=1 AND deleted_at IS NULL AND (is_default=1 OR (SELECT multilingual_enabled FROM site_locales_state WHERE id=1)=1))").bind(&entry.locale).fetch_one(&mut *conn).await?;
     drop(conn);
     let public = settings::get_public(db).await?;
-    let mut resolved = super::build_entry_seo_view_for_locale(
-        db,
-        id,
-        &entry.title,
-        Some(&entry.locale),
-        path.as_deref().unwrap_or("/"),
-    )
-    .await?;
+    let mut resolved = if is_home {
+        super::build_home_seo_view_for_locale(
+            db,
+            Some(&entry.locale),
+            path.as_deref().unwrap_or("/"),
+            false,
+        )
+        .await?
+    } else {
+        super::build_entry_seo_view_for_locale(
+            db,
+            id,
+            &entry.title,
+            Some(&entry.locale),
+            path.as_deref().unwrap_or("/"),
+        )
+        .await?
+    };
     if path.is_none() && saved.canonical_url.is_none() {
         resolved.canonical_url = None;
         resolved.og_url = None;
@@ -105,6 +125,9 @@ pub async fn saved_seo_context(
     }
     if entry.publication_status != "published" {
         reasons.push("unpublished".into());
+    }
+    if !locale_active {
+        reasons.push("locale_disabled".into());
     }
     if schema.base.status != opendash_core::registry::ProviderStatus::Active {
         reasons.push("provider_inactive".into());
@@ -131,8 +154,8 @@ pub async fn saved_seo_context(
     let profile = super::resolve_profile(
         db,
         &entry.locale,
-        "cpt_single",
-        key,
+        if is_home { "home" } else { "cpt_single" },
+        if is_home { "" } else { key },
         &entry.title,
         &general.site_title,
         "",
@@ -141,8 +164,8 @@ pub async fn saved_seo_context(
         seo_authoring.robots.clone(),
     )
     .await?;
-    let excluded =
-        !profile.include_in_sitemap || schema.base.descriptor.settings.exclude_from_sitemap;
+    let excluded = !profile.include_in_sitemap
+        || (!is_home && schema.base.descriptor.settings.exclude_from_sitemap);
     if excluded {
         reasons.push("sitemap_scope_excluded".into());
     }
@@ -153,9 +176,16 @@ pub async fn saved_seo_context(
         FieldRole::Editor
     };
     entries::filter_values_map_for_role(&mut values, &schema, role);
-    let document = if serde_json::to_vec(&values)?.len() > 512 * 1024 {
-        let mut document=SeoAnalysisDocument::default();document.coverage.partial();document
-    } else {extract_analysis_document(&values,&schema)};
+    let mut document = if serde_json::to_vec(&values)?.len() > 512 * 1024 {
+        let mut document = SeoAnalysisDocument::default();
+        document.coverage.partial();
+        document
+    } else {
+        extract_analysis_document(&values, &schema)
+    };
+    let mut media_conn = db.acquire().await?;
+    super::hydrate_analysis_media(&mut media_conn, &mut document).await?;
+    drop(media_conn);
     let projections =
         crate::storage::plugin_projections::batch_load_entry_projections(db, &[id]).await?;
     let extension = projections.get(&id).and_then(|p| p.seo_override.as_ref());
@@ -185,7 +215,10 @@ pub async fn saved_seo_context(
             if manual {
                 "manual".into()
             } else if projected {
-                "extension".into()
+                extension_sources
+                    .get(field)
+                    .cloned()
+                    .unwrap_or_else(|| "extension".into())
             } else {
                 profile_source.unwrap_or_else(|| "fallback".into())
             },
@@ -194,6 +227,9 @@ pub async fn saved_seo_context(
     if SiteCacheEpoch::global().current() != epoch {
         return Err(ApiError::conflict("SEO context changed. Refresh."));
     }
+    let own_url = path
+        .as_deref()
+        .and_then(|path| settings::absolute_public_url(&public, path));
     let route = SeoRouteDecision {
         canonical_path: path,
         canonical_url: resolved.canonical_url.clone(),
@@ -211,6 +247,7 @@ pub async fn saved_seo_context(
         schema_token: schema.schema_token,
         locale: entry.locale,
         settings_version,
+        own_url,
         context_digest,
         saved,
         seo_authoring,
@@ -225,14 +262,7 @@ pub fn analyze_context(context: &SavedSeoContext) -> SeoAnalysisResult {
         title: context.resolved.title.clone(),
         description: context.resolved.description.clone(),
         canonical_url: context.resolved.canonical_url.clone(),
-        own_url: context.route.canonical_path.as_ref().and_then(|p| {
-            context
-                .resolved
-                .canonical_url
-                .as_ref()
-                .filter(|u| u.ends_with(p))
-                .cloned()
-        }),
+        own_url: context.own_url.clone(),
         noindex: context.resolved.robots.split(',').any(|v| v == "noindex"),
         focus_keywords: context.seo_authoring.focus_keywords.clone(),
         document: context.analysis_document.clone(),

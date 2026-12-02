@@ -193,7 +193,7 @@ pub(super) async fn load_live_entry_state_in_conn(
     term_ids.sort_unstable();
     term_ids.dedup();
 
-    let authoring=crate::storage::seo::authoring_in_conn(conn,entry_id).await?;
+    let authoring = crate::storage::seo::authoring_in_conn(conn, entry_id).await?;
     let seo_row = sqlx::query(
         "SELECT title, description, og_image_id, canonical_url, noindex
            FROM entry_seo
@@ -210,7 +210,8 @@ pub(super) async fn load_live_entry_state_in_conn(
                 og_image_id: srow.try_get("og_image_id")?,
                 canonical_url: srow.try_get("canonical_url")?,
                 noindex: srow.try_get::<i64, _>("noindex")? != 0,
-                robots:authoring.robots.clone(),focus_keywords:authoring.focus_keywords.clone(),
+                robots: authoring.robots.clone(),
+                focus_keywords: authoring.focus_keywords.clone(),
             })
         })
         .transpose()?

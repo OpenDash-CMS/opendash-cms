@@ -370,7 +370,9 @@ pub fn render_sitemap_part(
                 "Chưa cấu hình public_origin để tạo sitemap.",
             )
         })?;
-    let mut out=String::from("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\" xmlns:xhtml=\"http://www.w3.org/1999/xhtml\" xmlns:image=\"http://www.google.com/schemas/sitemap-image/1.1\">\n");
+    let mut out = String::from(
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\" xmlns:xhtml=\"http://www.w3.org/1999/xhtml\" xmlns:image=\"http://www.google.com/schemas/sitemap-image/1.1\">\n",
+    );
     for route in &routes.routes {
         let path = if route.path.starts_with('/') {
             route.path.as_str()
@@ -419,14 +421,29 @@ pub fn render_sitemap_part(
     Ok(out)
 }
 
-#[derive(Debug,Clone,Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct HomeSeoAuthoringInput {
-    pub title:Option<String>,pub description:Option<String>,pub og_image_id:Option<String>,pub canonical_url:Option<String>,
-    #[serde(default)]pub noindex:bool,
-    #[serde(default,deserialize_with="opendash_core::content::deserialize_patch_field")]
-    pub robots:opendash_core::content::PatchField<opendash_core::seo::RobotsPolicy>,
+    pub title: Option<String>,
+    pub description: Option<String>,
+    pub og_image_id: Option<String>,
+    pub canonical_url: Option<String>,
+    #[serde(default)]
+    pub noindex: bool,
+    #[serde(
+        default,
+        deserialize_with = "opendash_core::content::deserialize_patch_field"
+    )]
+    pub robots: opendash_core::content::PatchField<opendash_core::seo::RobotsPolicy>,
 }
 impl HomeSeoAuthoringInput {
-    pub fn metadata(&self)->SeoMetadataInput {SeoMetadataInput {title:self.title.clone(),description:self.description.clone(),og_image_id:self.og_image_id.clone(),canonical_url:self.canonical_url.clone(),noindex:self.noindex}}
+    pub fn metadata(&self) -> SeoMetadataInput {
+        SeoMetadataInput {
+            title: self.title.clone(),
+            description: self.description.clone(),
+            og_image_id: self.og_image_id.clone(),
+            canonical_url: self.canonical_url.clone(),
+            noindex: self.noindex,
+        }
+    }
 }

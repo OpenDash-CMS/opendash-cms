@@ -18,3 +18,5 @@ pub use types::*;
 
 mod html_sitemap;
 pub use html_sitemap::*;
+
+mod html_sitemap_chrome;

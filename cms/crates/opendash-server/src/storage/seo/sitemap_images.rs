@@ -25,6 +25,13 @@ pub async fn load_sitemap_images_in_conn(
     let mut grants = BTreeMap::<(i64, i64), BTreeSet<String>>::new();
     let mut decoded = 0usize;
     for ids in entry_ids.chunks(256) {
+        let input_bytes:i64=sqlx::query_scalar("SELECT COALESCE(SUM(length(CAST(values_json AS BLOB))),0) FROM content_entries WHERE id IN (SELECT value FROM json_each(?))").bind(serde_json::to_string(ids)?).fetch_one(&mut *conn).await?;
+        // Reserve the remaining working set for parsed values, grants and URLs.
+        if input_bytes > 1024 * 1024 {
+            return Err(ApiError::service_unavailable(
+                "sitemap_plan_budget_exceeded",
+            ));
+        }
         let rows:Vec<(i64,String,Option<String>,Option<String>,String)>=sqlx::query_as("SELECT id,content_type_key,page_layout_key,custom_template_key,CASE WHEN length(CAST(values_json AS BLOB))<=524288 THEN values_json ELSE '{}' END FROM content_entries WHERE id IN (SELECT value FROM json_each(?))")
             .bind(serde_json::to_string(ids)?).fetch_all(&mut *conn).await?;
         let meta = rows
@@ -46,8 +53,13 @@ pub async fn load_sitemap_images_in_conn(
                 );
             }
         }
-        let refs:Vec<(i64,String,String)>=sqlx::query_as("SELECT entry_id,media_id,source_kind FROM entry_builder_media_refs WHERE entry_id IN (SELECT value FROM json_each(?)) UNION SELECT p.source_entry_id,r.media_id,r.source_kind FROM entry_pattern_refs p JOIN entry_builder_media_refs r ON r.entry_id=p.target_pattern_id WHERE p.source_entry_id IN (SELECT value FROM json_each(?)) AND r.source_kind='builder'")
+        let refs:Vec<(i64,String,String)>=sqlx::query_as("SELECT entry_id,media_id,source_kind FROM entry_builder_media_refs WHERE entry_id IN (SELECT value FROM json_each(?)) UNION SELECT p.source_entry_id,r.media_id,r.source_kind FROM entry_pattern_refs p JOIN entry_builder_media_refs r ON r.entry_id=p.target_pattern_id WHERE p.source_entry_id IN (SELECT value FROM json_each(?)) AND r.source_kind='builder' LIMIT 8193")
             .bind(serde_json::to_string(ids)?).bind(serde_json::to_string(ids)?).fetch_all(&mut *conn).await?;
+        if refs.len() > 8192 {
+            return Err(ApiError::service_unavailable(
+                "sitemap_plan_budget_exceeded",
+            ));
+        }
         let seo_refs:Vec<(i64,String)>=sqlx::query_as("SELECT source_id,media_id FROM seo_public_media_refs WHERE source_kind='entry_seo' AND source_id IN (SELECT value FROM json_each(?))").bind(serde_json::to_string(ids)?).fetch_all(&mut *conn).await?;
         for (id, key, _, _, raw) in rows {
             decoded += raw.len();
@@ -81,7 +93,12 @@ pub async fn load_sitemap_images_in_conn(
                 }
             }
             // SEO refs already pass the publication and media-ref authority gate.
-            public_ids.extend(seo_refs.iter().filter(|(eid,_)|*eid==id).map(|(_,mid)|mid.clone()));
+            public_ids.extend(
+                seo_refs
+                    .iter()
+                    .filter(|(eid, _)| *eid == id)
+                    .map(|(_, mid)| mid.clone()),
+            );
             grants.insert((2, id), public_ids.clone());
             grants.insert((1, id), public_ids);
         }
@@ -107,15 +124,23 @@ pub async fn load_sitemap_images_in_conn(
             }
         }
     }
+    let mut image_bytes = 0usize;
     for route in routes {
         if let Some(ids) = grants.get(&(route.cursor.route_kind, route.cursor.stable_id)) {
-            route.images = ids
-                .iter()
-                .filter_map(|id| urls.get(id).cloned())
-                .collect::<BTreeSet<_>>()
-                .into_iter()
-                .take(1000)
-                .collect();
+            let mut images = BTreeSet::new();
+            for url in ids.iter().filter_map(|id| urls.get(id)) {
+                if images.len() >= 1000 {
+                    break;
+                }
+                image_bytes += url.len() + 32;
+                if image_bytes > 4 * 1024 * 1024 {
+                    return Err(ApiError::service_unavailable(
+                        "sitemap_plan_budget_exceeded",
+                    ));
+                }
+                images.insert(url.clone());
+            }
+            route.images = images.into_iter().collect();
         }
     }
     Ok(decoded)

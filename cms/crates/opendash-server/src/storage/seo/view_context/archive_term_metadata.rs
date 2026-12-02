@@ -278,4 +278,3 @@ pub async fn build_term_seo_view_for_locale(
     }
     Ok(view)
 }
-

@@ -359,8 +359,12 @@ pub(super) fn build_editor_autosave_row(
     };
     let (layout_touched, layout_val) = resolve_opt_str_patch(&input.page_layout_key);
     let (template_touched, template_val) = resolve_opt_str_patch(&input.custom_template_key);
-    let (seo_touched,seo_val)=super::seo_autosave::merge_autosave_seo(
-        live.payload.seo.as_ref(),existing.map(|e|(e.seo_touched,e.seo.as_ref())),&input.seo,&input.seo_authoring)?;
+    let (seo_touched, seo_val) = super::seo_autosave::merge_autosave_seo(
+        live.payload.seo.as_ref(),
+        existing.map(|e| (e.seo_touched, e.seo.as_ref())),
+        &input.seo,
+        &input.seo_authoring,
+    )?;
 
     let (parent_id_touched, parent_id_val) = match input.parent_id {
         PatchField::Omitted => (false, None),

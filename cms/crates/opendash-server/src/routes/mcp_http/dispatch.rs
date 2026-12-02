@@ -201,7 +201,9 @@ pub async fn call_http_tool(
     name: &str,
     args: &Value,
 ) -> Value {
-    if let Some(result)=super::tools_seo::handle(state,headers,actor,name,args).await {return result;}
+    if let Some(result) = super::tools_seo::handle(state, headers, actor, name, args).await {
+        return result;
+    }
     let themes_root = SitePaths::from_env()
         .map(|p| p.themes_dir())
         .unwrap_or_else(|_| std::path::PathBuf::from("themes"));

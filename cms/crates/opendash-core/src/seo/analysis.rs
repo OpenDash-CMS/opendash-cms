@@ -51,6 +51,8 @@ pub struct SeoAnalysisDocument {
     pub links: Vec<SeoLink>,
     pub coverage: SeoCoverage,
     pub main_heading_known: bool,
+    #[serde(skip)]
+    pub processed_nodes: usize,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -79,6 +81,15 @@ pub struct SeoAnalysisResult {
     pub schema_version: u8,
     pub coverage: SeoCoverage,
     pub findings: Vec<SeoFinding>,
+    pub preview: SeoAnalysisPreview,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct SeoAnalysisPreview {
+    pub title: String,
+    pub description: Option<String>,
+    pub canonical_url: Option<String>,
+    pub noindex: bool,
 }
 
 pub fn analyze_seo(input: &SeoAnalysisInput) -> SeoAnalysisResult {
@@ -233,5 +244,11 @@ pub fn analyze_seo(input: &SeoAnalysisInput) -> SeoAnalysisResult {
         schema_version: 1,
         coverage: input.document.coverage.clone(),
         findings,
+        preview: SeoAnalysisPreview {
+            title: input.title.clone(),
+            description: input.description.clone(),
+            canonical_url: input.canonical_url.clone(),
+            noindex: input.noindex,
+        },
     }
 }

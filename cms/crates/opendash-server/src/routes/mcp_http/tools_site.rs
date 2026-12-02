@@ -382,7 +382,6 @@ async fn duplicate_entry_tool(
     }
 }
 
-
 async fn create_redirect_tool(
     state: &AppState,
     headers: &HeaderMap,

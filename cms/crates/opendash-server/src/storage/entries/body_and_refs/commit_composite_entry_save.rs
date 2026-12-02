@@ -34,9 +34,20 @@ pub async fn commit_composite_entry_save(
         } else {
             (None, None)
         };
-    if let Some(acceptance)=&input.seo_proposal_acceptance {
-        let id=entry_id.ok_or_else(||ApiError::unprocessable("Proposals require a saved entry."))?;
-        crate::storage::seo::accept_proposal_in_conn(&mut tx,actor,id,input.expected_version.unwrap_or(0),&effective.schema_token,acceptance,&input.seo,&input.seo_authoring).await?;
+    if let Some(acceptance) = &input.seo_proposal_acceptance {
+        let id =
+            entry_id.ok_or_else(|| ApiError::unprocessable("Proposals require a saved entry."))?;
+        crate::storage::seo::accept_proposal_in_conn(
+            &mut tx,
+            actor,
+            id,
+            input.expected_version.unwrap_or(0),
+            &effective.schema_token,
+            acceptance,
+            &input.seo,
+            &input.seo_authoring,
+        )
+        .await?;
     }
     let entry_locale = resolve_entry_write_locale_in_tx(
         &mut tx,
@@ -323,7 +334,9 @@ pub async fn commit_composite_entry_save(
         &input.seo,
     )
     .await?;
-    let seo_authoring=crate::storage::seo::apply_authoring_patch_in_tx(&mut tx,saved_id,&input.seo_authoring).await?;
+    let seo_authoring =
+        crate::storage::seo::apply_authoring_patch_in_tx(&mut tx, saved_id, &input.seo_authoring)
+            .await?;
     crate::storage::seo::sync_entry_seo_media_ref_in_tx(&mut tx, saved_id).await?;
 
     if !was_ever_published {
@@ -521,8 +534,8 @@ pub async fn commit_entry_translation(
         crate::storage::seo::sync_entry_seo_media_ref_in_tx(&mut tx, new_id).await?;
     }
 
-    let authoring=crate::storage::seo::authoring_in_conn(&mut tx,source_id).await?;
-    crate::storage::seo::save_authoring_in_tx(&mut tx,new_id,&authoring).await?;
+    let authoring = crate::storage::seo::authoring_in_conn(&mut tx, source_id).await?;
+    crate::storage::seo::save_authoring_in_tx(&mut tx, new_id, &authoring).await?;
     let source_values_json: Option<String> =
         sqlx::query_scalar("SELECT values_json FROM content_entries WHERE id = ?")
             .bind(source_id)

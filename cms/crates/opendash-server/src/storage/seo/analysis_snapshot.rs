@@ -70,7 +70,10 @@ pub async fn analyze_snapshot(
             "Analysis snapshot exceeds 512 KiB.".into(),
         ));
     }
-    let doc = extract_analysis_document(&values, &schema);
+    let mut doc = extract_analysis_document(&values, &schema);
+    let mut media_conn = db.acquire().await?;
+    super::hydrate_analysis_media(&mut media_conn, &mut doc).await?;
+    drop(media_conn);
     let saved = if let Some(id) = id {
         Some(saved_seo_context(db, actor, key, id).await?)
     } else {
@@ -110,7 +113,7 @@ pub async fn analyze_snapshot(
         key,
         entry_title,
         &general.site_title,
-        values.get("excerpt").and_then(|v| v.as_str()).unwrap_or(""),
+        &super::public_excerpt(db, key, &serde_json::to_string(&values)?).await?,
         key,
         1,
         authoring.robots.clone(),
@@ -126,7 +129,11 @@ pub async fn analyze_snapshot(
         .or_else(|| {
             saved
                 .as_ref()
-                .filter(|c| c.sources.get("title").is_some_and(|s| s == "extension"))
+                .filter(|c| {
+                    c.sources.get("title").is_some_and(|s| {
+                        s == "extension" || s.starts_with("plugin:") || s.starts_with("theme:")
+                    })
+                })
                 .map(|c| c.resolved.title.clone())
         })
         .or(profile.title)
@@ -137,9 +144,9 @@ pub async fn analyze_snapshot(
             saved
                 .as_ref()
                 .filter(|c| {
-                    c.sources
-                        .get("description")
-                        .is_some_and(|s| s == "extension")
+                    c.sources.get("description").is_some_and(|s| {
+                        s == "extension" || s.starts_with("plugin:") || s.starts_with("theme:")
+                    })
                 })
                 .and_then(|c| c.resolved.description.clone())
         })

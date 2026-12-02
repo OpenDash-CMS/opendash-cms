@@ -1,3 +1,4 @@
+import type { SeoAuthoring, SeoProposalAcceptance } from "../../api/seoAuthoring.ts";
 import type {
   ContentFieldValue,
   ContentMode,
@@ -99,6 +100,8 @@ export interface EditorDraftPayload {
     noindex?: boolean;
   } | null;
   seo_dirty?: boolean;
+  seo_authoring?: SeoAuthoring;
+  seo_proposal_acceptance?: SeoProposalAcceptance;
 }
 
 export interface EditorDraftEntry {
@@ -135,7 +138,7 @@ export function diffEditorPayload(
     'page_layout_key',
     'custom_template_key',
     'custom_path',
-    'seo',
+    'seo', 'seo_authoring', 'seo_proposal_acceptance',
   ] as const) {
     if (JSON.stringify(baseline[key]) !== JSON.stringify(draft[key])) changed.push(key);
   }
@@ -390,6 +393,8 @@ export class EditorDraftStore {
       custom_path: routeReadable && saved.payload.custom_path_dirty
         ? saved.payload.custom_path : fresh.custom_path,
       seo: seoReadable && saved.payload.seo_dirty ? saved.payload.seo : fresh.seo,
+      seo_authoring: seoReadable && savedDirty.has("seo_authoring") ? saved.payload.seo_authoring : fresh.seo_authoring,
+      seo_proposal_acceptance: seoReadable ? saved.payload.seo_proposal_acceptance : undefined,
     };
     // A term removed by the server must not survive as the draft's primary.
     if (next.primary_category_term_id !== null && !next.term_ids.includes(next.primary_category_term_id)) {

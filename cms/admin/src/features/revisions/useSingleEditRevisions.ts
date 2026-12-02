@@ -115,6 +115,7 @@ export function buildRestoredEditorPayload(
       page_layout_key: pageLayoutKey,
       custom_template_key: customTemplateKey,
       custom_path: res.custom_path ?? '',
+      seo_authoring: res.seo_authoring,
       seo: res.seo
         ? {
             title: res.seo.title,
@@ -321,6 +322,7 @@ export function useSingleEditRevisions(
       payload.seo = isEmptySeo ? null : normalizedSeo;
     }
 
+    if (canWriteSeoRef.current && diffEditorPayload(baseline,draft).includes('seo_authoring')) payload.seo_authoring=draft.seo_authoring ?? null;
     return payload;
   }, [
     baselineRef,
@@ -419,6 +421,7 @@ export function useSingleEditRevisions(
       page_layout_key: nextPageLayoutKey,
       custom_template_key: nextCustomTemplateKey,
       seo: nextSeo,
+      seo_authoring: canWriteSeoRef.current && as.seo_touched ? {robots:as.seo?.robots ?? {},focus_keywords:as.seo?.focus_keywords ?? []} : baseline.seo_authoring,
     };
 
     onApplyMergedAutosave(merged, nextSelectedThemeKey ?? null);

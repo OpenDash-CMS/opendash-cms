@@ -158,5 +158,5 @@ fn write_json_line<W: Write>(writer: &mut W, value: &Value) -> io::Result<()> {
     writer.flush()
 }
 
-pub mod seo_tools;
 mod seo_stdio;
+pub mod seo_tools;

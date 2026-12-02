@@ -29,6 +29,15 @@ use sqlx::SqlitePool;
 pub fn router() -> Router<AppState> {
     Router::new()
         .route(
+            "/api/admin/content-types/{type_key}/entries/{id}/seo",
+            get(crate::routes::seo::get_entry_seo)
+                .put(crate::routes::seo::put_entry_seo)
+                .patch(admin_patch)
+                .layer(DefaultBodyLimit::max(
+                    crate::routes::seo::MAX_SEO_JSON_BYTES,
+                )),
+        )
+        .route(
             "/api/admin/content-types/{type_key}/entries/{id}/seo/proposals",
             get(list),
         )

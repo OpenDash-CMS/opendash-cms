@@ -33,6 +33,10 @@ pub fn router() -> Router<AppState> {
             "/sitemaps/html/{locale}",
             get(crate::routes::public_content::html_sitemap_locale),
         )
+        .route(
+            "/api/admin/seo/home/preview",
+            post(home_preview).layer(DefaultBodyLimit::max(16384)),
+        )
         .route("/api/admin/seo/sitemap-diagnostics", get(diagnostics_get))
         .route("/api/admin/seo/profiles", get(profiles_get))
         .route(
@@ -277,5 +281,17 @@ async fn api_explain(
     crate::auth::require_csrf(&headers, &actor)?;
     Ok(json_response(
         seo::explain_sitemap_url(&db, &actor, &input.url).await?,
+    ))
+}
+
+async fn home_preview(
+    State(db): State<SqlitePool>,
+    headers: HeaderMap,
+    Query(q): Query<LocaleQuery>,
+    Json(input): Json<crate::seo::HomeSeoAuthoringInput>,
+) -> ApiResult<Response> {
+    require_admin_with_csrf(&headers, &db).await?;
+    Ok(json_response(
+        seo::preview_home_seo(&db, q.locale.as_deref(), &input).await?,
     ))
 }

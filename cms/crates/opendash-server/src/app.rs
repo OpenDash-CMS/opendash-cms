@@ -689,12 +689,6 @@ pub fn build_router_with_telemetry(
                 .layer(DefaultBodyLimit::max(crate::routes::seo::MAX_ROUTE_JSON_BYTES)),
         )
         .route(
-            "/api/admin/content-types/{type_key}/entries/{id}/seo",
-            get(crate::routes::seo::get_entry_seo)
-                .put(crate::routes::seo::put_entry_seo).patch(crate::routes::seo_proposals::admin_patch)
-                .layer(DefaultBodyLimit::max(crate::routes::seo::MAX_SEO_JSON_BYTES)),
-        )
-        .route(
             "/api/admin/content-types/{type_key}/entries/{id}/revisions",
             get(crate::routes::revisions::revisions_list),
         )

@@ -1,3 +1,4 @@
+import type { SeoWorkspace } from "./seoDraft.ts";
 import { EntrySeoPanel } from './EntrySeoPanel.tsx';
 import { __, _x, useI18n } from '../../i18n/index.tsx';
 import React, { useState } from 'react';
@@ -24,6 +25,7 @@ export interface PanelRegionRendererProps {
   seoDescription: string;
   seoOgImageId: string;
   seoNoindex: boolean;
+  seoWorkspace?: SeoWorkspace;
   collapsedPanels: Record<string, boolean>;
   fieldErrors: Record<string, string>;
   actionOutputs: Record<string, string>;
@@ -89,7 +91,7 @@ export const PanelRegionRenderer: React.FC<PanelRegionRendererProps> = ({
   seoCanonical = '', seoTitle,
   seoDescription,
   seoOgImageId,
-  seoNoindex,
+  seoNoindex, seoWorkspace,
   collapsedPanels,
   fieldErrors,
   actionOutputs,
@@ -356,7 +358,7 @@ export const PanelRegionRenderer: React.FC<PanelRegionRendererProps> = ({
             <p className="text-xs text-slate-500">{__("Excerpt field is not enabled.")}</p>
           );
         case 'seo':
-          return <EntrySeoPanel title={seoTitle} description={seoDescription} image={seoOgImageId} canonical={seoCanonical} noindex={seoNoindex} csrfToken={csrfToken} onChange={onSeoChange} onError={onApiError} />;
+          return <EntrySeoPanel workspace={seoWorkspace} title={seoTitle} description={seoDescription} image={seoOgImageId} canonical={seoCanonical} noindex={seoNoindex} csrfToken={csrfToken} onChange={onSeoChange} onError={onApiError} />;
         case 'publish_box':
           return (
             <PublishBoxPanel

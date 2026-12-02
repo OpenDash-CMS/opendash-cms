@@ -207,7 +207,7 @@ pub struct AutosaveUpsertInput {
     pub custom_template_key: PatchField<String>,
     #[serde(default, deserialize_with = "deserialize_patch_field")]
     pub seo: PatchField<SeoMetadataInput>,
-    #[serde(default,deserialize_with="deserialize_patch_field")]
+    #[serde(default, deserialize_with = "deserialize_patch_field")]
     pub seo_authoring: PatchField<opendash_core::seo::SeoAuthoringPatch>,
     #[serde(default, deserialize_with = "deserialize_patch_field")]
     pub parent_id: PatchField<i64>,

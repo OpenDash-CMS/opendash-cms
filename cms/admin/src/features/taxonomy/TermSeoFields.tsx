@@ -1,3 +1,4 @@
+import { RobotsFields } from "../seo/RobotsFields.tsx";
 import React, { useState } from 'react';
 import { mediaThumbnailUrl } from '../../api/media.ts';
 import type { TermSeoInput } from '../../api/taxonomy.ts';
@@ -42,6 +43,7 @@ export const TermSeoFields: React.FC<TermSeoFieldsProps> = ({
         </p>
       )}
 
+      <RobotsFields value={value.robots ?? {}} disabled={disabled || editorRestricted} onChange={robots => onChange({ ...value, robots })} />
       <div className="grid gap-3 sm:grid-cols-2">
         <label htmlFor="term-seo-title" className="block text-xs font-medium text-zinc-700">
           <span>{__("SEO title (up to 120 characters)")}</span>

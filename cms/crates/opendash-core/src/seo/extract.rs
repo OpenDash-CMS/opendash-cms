@@ -11,6 +11,10 @@ pub fn extract_analysis_document(
     schema: &EffectiveContentSchema,
 ) -> SeoAnalysisDocument {
     let mut doc = SeoAnalysisDocument::default();
+    if serde_json::to_vec(values).map_or(true, |v| v.len() > 512 * 1024) {
+        doc.coverage.partial();
+        return doc;
+    }
     for (key, field) in &schema.effective_fields {
         if field.effective_status == EffectiveFieldStatus::Active {
             if let Some(v) = values.get(key) {
@@ -22,6 +26,7 @@ pub fn extract_analysis_document(
         doc.text = doc.text.chars().take(100_000).collect();
         doc.coverage.partial();
     }
+    bound_document(&mut doc);
     doc
 }
 
@@ -50,12 +55,43 @@ fn field_value(
             if let Some(s) = value.as_str() {
                 if let Ok(v) = serde_json::from_str::<Value>(s) {
                     if v.get("blocks").is_some() {
-                        let mut nodes = 0;
+                        let mut nodes = doc.processed_nodes;
                         blocks(doc, &v, path, 0, &mut nodes);
+                        doc.processed_nodes = nodes;
                         return;
                     }
                 }
+                if crate::builder_blocks::contains_blocks(s) {
+                    let parsed = crate::builder_blocks::parse_blocks_lenient_or_recover(s);
+                    if let Ok(value) = serde_json::to_value(&parsed.document) {
+                        let mut nodes = doc.processed_nodes;
+                        blocks(doc, &value, path, 0, &mut nodes);
+                        doc.processed_nodes = nodes;
+                        if !parsed.diagnostics.is_empty() {
+                            doc.coverage.partial();
+                        }
+                        return;
+                    }
+                    doc.coverage.partial();
+                }
                 html(doc, s, path);
+            }
+        }
+        FieldType::Media | FieldType::Gallery => {
+            let ids = value
+                .as_array()
+                .map(|v| v.iter().filter_map(Value::as_str).collect::<Vec<_>>())
+                .unwrap_or_else(|| value.as_str().into_iter().collect());
+            for id in ids {
+                if doc.images.len() >= 1000 {
+                    doc.coverage.images = false;
+                    break;
+                }
+                doc.images.push(SeoImage {
+                    media_id: Some(id.into()),
+                    alt: None,
+                    path: path.into(),
+                });
             }
         }
         FieldType::Group => {
@@ -149,6 +185,38 @@ fn blocks(doc: &mut SeoAnalysisDocument, v: &Value, path: &str, depth: usize, no
                         .unwrap_or(""),
                     &p,
                 ),
+                "core/gallery" => {
+                    if let Some(images) = props.get("images").and_then(Value::as_array) {
+                        for id in images.iter().filter_map(Value::as_str) {
+                            if doc.images.len() >= 1000 {
+                                doc.coverage.images = false;
+                                break;
+                            }
+                            doc.images.push(SeoImage {
+                                media_id: Some(id.into()),
+                                alt: None,
+                                path: p.clone(),
+                            });
+                        }
+                    }
+                }
+                "core/banner" => {
+                    if let Some(id) = props
+                        .get("bg_image")
+                        .and_then(Value::as_str)
+                        .filter(|v| !v.is_empty())
+                    {
+                        if doc.images.len() < 1000 {
+                            doc.images.push(SeoImage {
+                                media_id: Some(id.into()),
+                                alt: Some(String::new()),
+                                path: p.clone(),
+                            });
+                        } else {
+                            doc.coverage.images = false;
+                        }
+                    }
+                }
                 "core/image" => {
                     if doc.images.len() < 1000 {
                         doc.images.push(SeoImage {
@@ -166,13 +234,18 @@ fn blocks(doc: &mut SeoAnalysisDocument, v: &Value, path: &str, depth: usize, no
                 }
                 "core/button" => {
                     if let Some(href) = props
-                        .get("link")
+                        .get("cta")
+                        .or_else(|| props.get("link"))
                         .and_then(|v| v.as_str().or_else(|| v.get("url").and_then(Value::as_str)))
                     {
-                        doc.links.push(SeoLink {
-                            href: href.into(),
-                            path: p.clone(),
-                        });
+                        if doc.links.len() < 1000 {
+                            doc.links.push(SeoLink {
+                                href: href.into(),
+                                path: p.clone(),
+                            });
+                        } else {
+                            doc.coverage.links = false;
+                        }
                     }
                 }
                 "core/section" | "core/row" | "core/column" | "core/stack" | "core/spacer"
@@ -253,6 +326,11 @@ pub fn html(doc: &mut SeoAnalysisDocument, input: &str, path: &str) {
             doc.coverage.partial();
             return;
         };
+        doc.processed_nodes += 1;
+        if doc.processed_nodes > 2000 {
+            doc.coverage.partial();
+            return;
+        }
         let tag = &rest[..=end];
         let name = tag
             .trim_start_matches('<')
@@ -315,5 +393,47 @@ pub fn html(doc: &mut SeoAnalysisDocument, input: &str, path: &str) {
     }
     if skip.is_empty() {
         append_text(doc, &crate::richtext::decode_html5_entities(rest));
+    }
+}
+
+/// Keep the public analysis response bounded even with long paths/attributes.
+pub fn bound_document(doc: &mut SeoAnalysisDocument) {
+    for heading in &mut doc.headings {
+        if heading.text.chars().count() > 200 {
+            heading.text = heading.text.chars().take(200).collect();
+            doc.coverage.headings = false;
+        }
+    }
+    for image in &mut doc.images {
+        if image.alt.as_ref().is_some_and(|v| v.chars().count() > 512) {
+            image.alt = image.alt.as_ref().map(|v| v.chars().take(512).collect());
+            doc.coverage.images = false;
+        }
+    }
+    doc.links.retain(|link| {
+        if link.href.len() > 2048 {
+            doc.coverage.links = false;
+            false
+        } else {
+            true
+        }
+    });
+    while serde_json::to_vec(&doc).map_or(true, |v| v.len() > 512 * 1024) {
+        doc.coverage.partial();
+        if !doc.links.is_empty() {
+            doc.links.truncate(doc.links.len() / 2);
+        } else if !doc.images.is_empty() {
+            doc.images.truncate(doc.images.len() / 2);
+        } else if !doc.headings.is_empty() {
+            doc.headings.truncate(doc.headings.len() / 2);
+        } else if !doc.text.is_empty() {
+            doc.text = doc
+                .text
+                .chars()
+                .take(doc.text.chars().count() / 2)
+                .collect();
+        } else {
+            break;
+        }
     }
 }

@@ -1,14 +1,14 @@
+mod authoring;
 mod entry_routes;
 mod home_seo;
 mod profiles;
-mod authoring;
 mod route_validation;
 mod view_context;
 
+pub use authoring::*;
 pub use entry_routes::*;
 pub use home_seo::*;
 pub use profiles::*;
-pub use authoring::*;
 pub use route_validation::*;
 pub use view_context::*;
 
@@ -49,3 +49,12 @@ pub use proposal_records::*;
 
 mod proposal_acceptance;
 pub use proposal_acceptance::*;
+
+mod analysis_media;
+pub use analysis_media::*;
+
+mod provenance;
+pub use provenance::*;
+
+mod target_diagnostics;
+pub use target_diagnostics::*;
