@@ -153,13 +153,14 @@ export function NumberControl({
   const badge = field.unit ? field.unit : undefined;
 
   return (
-    <div className="space-y-1">
-      <div className="flex items-center justify-between gap-2">
+    <div className="flex items-center justify-between gap-2">
+      <div className="flex min-w-0 items-center gap-1.5">
         <FieldLabelHeader htmlFor={id} label={field.label} required={field.required} badge={badge} />
         <ResponsiveDot info={responsiveInfo} />
       </div>
-      <AffixWrap prepend={field.prepend} append={field.append}>
-        <input
+      <div className="w-24 shrink-0">
+        <AffixWrap prepend={field.prepend} append={field.append}>
+          <input
           id={id}
           type="number"
           min={field.min}
@@ -179,7 +180,8 @@ export function NumberControl({
           }}
           className={STUDIO_INPUT_CLASS}
         />
-      </AffixWrap>
+        </AffixWrap>
+      </div>
     </div>
   );
 }

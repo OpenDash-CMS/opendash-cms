@@ -1,4 +1,5 @@
 import { useI18n } from '../i18n/index.tsx';
+import { getBlockTreeSummary, getBlockVisibilityBadge } from './blockTreeSummary.ts';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { DragEvent, KeyboardEvent, ReactNode } from 'react';
 import type { BlockCatalogItemDto } from '../types.ts';
@@ -391,6 +392,18 @@ export function StudioBlockTree({
                   className={'flex min-w-0 flex-1 items-center gap-1.5 rounded px-1 py-1 text-left text-xs font-medium focus-visible:outline-2 focus-visible:outline-sky-600 '
                     + (selectedId === id ? 'text-sky-900' : 'text-slate-700')}>
                   <span className="truncate">{label}</span>
+                  {(() => {
+                    const summary = getBlockTreeSummary(item.node);
+                    return summary && !htmlId ? (
+                      <span className="min-w-0 truncate text-[11px] font-normal text-slate-400">· {summary}</span>
+                    ) : null;
+                  })()}
+                  {(() => {
+                    const vis = getBlockVisibilityBadge(item.node);
+                    return vis ? (
+                      <span className="shrink-0 rounded bg-amber-100 px-1 py-0.5 text-[10px] font-medium text-amber-800">{vis}</span>
+                    ) : null;
+                  })()}
                   {htmlId && <span className="shrink-0 rounded bg-slate-100 px-1 py-0.5 font-mono text-[10px] font-normal text-slate-500">#{htmlId}</span>}
                 </button>
                 <button type="button" tabIndex={-1} aria-haspopup="menu" aria-expanded={openMenuId === id}

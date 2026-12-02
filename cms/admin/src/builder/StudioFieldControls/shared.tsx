@@ -80,8 +80,10 @@ export function ResponsiveDot({ info }: { info?: ResponsiveDotInfo }) {
         data-testid={info.testId}
         aria-label={tipText}
         onClick={info.onReset}
-        className="h-2 w-2 shrink-0 rounded-full bg-amber-400 ring-2 ring-amber-400/30 transition-transform hover:scale-125 focus-visible:outline-2 focus-visible:outline-amber-500"
-      />
+        className="flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-full bg-amber-400 text-[9px] font-bold leading-none text-transparent ring-2 ring-amber-400/30 transition-all hover:scale-110 hover:bg-amber-500 hover:text-white focus-visible:text-white focus-visible:outline-2 focus-visible:outline-amber-500"
+      >
+        ×
+      </button>
       <span
         role="tooltip"
         className="pointer-events-none invisible absolute left-0 top-full z-30 mt-1.5 w-max max-w-[230px] rounded-md border border-zinc-200 bg-zinc-900 px-2 py-1 text-[11px] font-normal leading-snug text-white opacity-0 shadow-lg transition-opacity group-focus-within:visible group-focus-within:opacity-100 group-hover:visible group-hover:opacity-100"

@@ -108,7 +108,10 @@ const StaticSelectControl: React.FC<{
   }
 
   const strVal = typeof value === 'string' ? value : '';
-  if (field.display === 'buttons' && options.length > 0 && options.length <= 6 && !field.allow_null) {
+  const useSegmented =
+    field.display === 'buttons' ||
+    (!field.allow_null && options.length >= 2 && options.length <= 4 && options.every(o => o.label.length <= 10));
+  if (useSegmented && options.length > 0 && options.length <= 6 && !field.allow_null) {
     return (
       <SegmentedButtonsControl
         label={field.label}
