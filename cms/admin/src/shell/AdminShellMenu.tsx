@@ -44,7 +44,7 @@ export interface SubMenuItem {
   disabled?: boolean;
 }
 
-export type NavigationGroup = 'content' | 'appearance' | 'extensions' | 'system';
+export type NavigationGroup = 'content' | 'appearance' | 'site-tools' | 'system';
 
 export interface ParentMenuItem {
   id: string;
@@ -160,6 +160,20 @@ export function buildMenuTree(
       adminOnly: true,
     },
     {
+      id: 'schema',
+      label: __("Content Models"),
+      icon: 'schema',
+      hash: '#/content-structure/content-types',
+      group: 'content',
+      adminOnly: true,
+      children: [
+        { label: __("Content types"), hash: '#/content-structure/content-types' },
+        { label: __("Taxonomies"), hash: '#/content-structure/taxonomies' },
+        { label: __("Field groups"), hash: '#/content-structure/field-groups' },
+        { label: __("Options pages"), hash: '#/content-structure/options-pages' },
+      ],
+    },
+    {
       id: 'themes',
       label: __("Themes"),
       icon: 'themes',
@@ -208,29 +222,42 @@ export function buildMenuTree(
       ],
     },
     {
-      id: 'schema',
-      label: __("Content structure"),
-      icon: 'schema',
-      hash: '#/content-structure/content-types',
-      group: 'extensions',
+      id: 'seo',
+      label: __("SEO"),
+      icon: 'search',
+      hash: '#/settings/seo',
+      group: 'site-tools',
       adminOnly: true,
-      children: [
-        { label: __("Content types"), hash: '#/content-structure/content-types' },
-        { label: __("Taxonomies"), hash: '#/content-structure/taxonomies' },
-        { label: __("Field groups"), hash: '#/content-structure/field-groups' },
-        { label: __("Options pages"), hash: '#/content-structure/options-pages' },
-      ],
     },
     {
-      id: 'plugins',
-      label: __("Plugins"),
-      icon: 'plugins',
-      hash: '#/plugins',
-      group: 'extensions',
+      id: 'redirects',
+      label: __("Redirects"),
+      icon: 'arrow-right',
+      hash: '#/tools/redirects',
+      group: 'site-tools',
+      adminOnly: true,
+    },
+    {
+      id: '404-monitor',
+      label: __("404 Monitor"),
+      icon: 'search',
+      hash: '#/tools/404-log',
+      group: 'site-tools',
+      adminOnly: true,
+    },
+    {
+      id: 'tools',
+      label: __("Utilities"),
+      icon: 'tools',
+      hash: '#/tools/activity',
+      group: 'site-tools',
       adminOnly: true,
       children: [
-        { label: _x("Installed plugins", "shell.installed_plugins"), hash: '#/plugins' },
-        { label: _x("Install plugin", "shell.install_plugin"), hash: '#/plugins/install' },
+        { label: __("Activity history"), hash: '#/tools/activity' },
+        { label: __("Backup & restore"), hash: '#/tools/backup' },
+        { label: __("Search index"), hash: '#/tools/search' },
+        { label: __("Media reconciliation"), hash: '#/tools/media-reconcile' },
+        { label: __("System health"), hash: '#/tools/health' },
       ],
     },
     {
@@ -246,19 +273,15 @@ export function buildMenuTree(
       ],
     },
     {
-      id: 'tools',
-      label: __("Tools"),
-      icon: 'tools',
-      hash: '#/tools/activity',
+      id: 'plugins',
+      label: __("Plugins"),
+      icon: 'plugins',
+      hash: '#/plugins',
       group: 'system',
       adminOnly: true,
       children: [
-        { label: __("Activity history"), hash: '#/tools/activity' },
-        { label: __("Redirects & 404"), hash: '#/tools/redirects' },
-        { label: __("Backup & restore"), hash: '#/tools/backup' },
-        { label: __("Search index"), hash: '#/tools/search' },
-        { label: __("Media reconciliation"), hash: '#/tools/media-reconcile' },
-        { label: __("System health"), hash: '#/tools/health' },
+        { label: _x("Installed plugins", "shell.installed_plugins"), hash: '#/plugins' },
+        { label: _x("Install plugin", "shell.install_plugin"), hash: '#/plugins/install' },
       ],
     },
     {
@@ -272,7 +295,6 @@ export function buildMenuTree(
         { label: __("General"), hash: '#/settings/general' },
         { label: __("Homepage & reading"), hash: '#/settings/reading' },
         { label: __("Permalinks"), hash: '#/settings/permalinks' },
-        { label: __("SEO"), hash: '#/settings/seo' },
         { label: __("Multilingual"), hash: '#/settings/multilingual', adminOnly: true },
         { label: __("Email (SMTP)"), hash: '#/settings/smtp' },
         ...(isAdmin
@@ -286,6 +308,17 @@ export function buildMenuTree(
       ],
     },
   ];
+}
+
+/** Resolve standalone Site Tools links before the generic settings/tools parent. */
+export function getSiteToolMenuId(route: ParsedRoute): string | null {
+  if (route.view === 'settings' && route.sub === 'seo') return 'seo';
+  if (route.view === 'tools') {
+    if (route.sub === 'redirects') return 'redirects';
+    if (route.sub === '404-log') return '404-monitor';
+    return 'tools';
+  }
+  return null;
 }
 
 export function NavIcon({ name }: { name: string }) {

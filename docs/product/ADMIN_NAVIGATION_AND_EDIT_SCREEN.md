@@ -8,6 +8,8 @@ Người quen WordPress có thể tìm đúng công cụ trong Admin, quản lý
 
 ## 2. Nhóm Menu Chính, Submenu và Hash Routes
 
+> Navigation grouping below is superseded by the Owner-approved [Admin Sidebar — Site Tools and Content Models](../designs/admin-sidebar-site-tools.md) (2026-12-02): Content Models is last in Content; Site Tools contains SEO, Redirects, 404 Monitor, Utilities; Plugins belongs to System. Existing routes, permissions and edit-screen contracts remain in force.
+
 Thanh điều hướng Admin (desktop sidebar thu gọn được + mobile drawer, áp dụng Pure Accordion cho mục cha có submenu và thẻ `<a href>` cho mục lá/mục con) tổ chức thành `Tổng quan` và 3 nhóm có nhãn rõ ràng, kèm lối vào **Hồ sơ của tôi** (`#/users/profile`) đặt cố định trên thanh đầu trang (`#user-info`) và chân sidebar (`.od-sidebar-bottom`) để mọi vai trò (kể cả trên mobile) truy cập trực tiếp. Bảng dùng nhãn Tiếng Việt; giao diện mặc định là English (`en`), và nhãn thay đổi theo CMS Language.
 
 | Nhóm | Menu chính | Submenu & Hash Route chính | Quyền |

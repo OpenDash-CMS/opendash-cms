@@ -57,7 +57,7 @@ const {
   isViewAllowed,
 } = await import(`data:text/javascript;base64,${Buffer.from(routerOut.text).toString('base64')}`);
 
-const { buildMenuTree } = await import(
+const { buildMenuTree, getSiteToolMenuId } = await import(
   `data:text/javascript;base64,${Buffer.from(menuOut.text).toString('base64')}`
 );
 
@@ -262,6 +262,10 @@ test('RBAC blocks editor from contact, themes install, library, content-structur
     '#/content-structure/options-pages',
     '#/users',
     '#/tools/redirects',
+    '#/tools/404-log',
+    '#/tools/activity',
+    '#/settings/seo',
+    '#/plugins',
     '#/settings/general',
   ];
   for (const hash of adminRoutes) {
@@ -334,13 +338,16 @@ test('buildMenuTree matches reorganized IA order, icons, groups, and clean Edito
       'cpt:project',
       'media',
       'contact',
+      'schema',
       'themes',
       'studio',
       'patterns',
-      'schema',
-      'plugins',
-      'users',
+      'seo',
+      'redirects',
+      '404-monitor',
       'tools',
+      'users',
+      'plugins',
       'settings',
     ],
   );
@@ -375,6 +382,15 @@ test('buildMenuTree matches reorganized IA order, icons, groups, and clean Edito
   assert.equal(contact.adminOnly, true);
 
   const schema = fullTree.find(item => item.id === 'schema');
+  assert.equal(schema.label, 'Content Models');
+  assert.equal(fullTree.filter(item => item.group === 'content').at(-1), schema);
+  assert.deepEqual(fullTree.filter(item => item.group === 'site-tools').map(item => [item.label, item.hash]), [
+    ['SEO', '#/settings/seo'],
+    ['Redirects', '#/tools/redirects'],
+    ['404 Monitor', '#/tools/404-log'],
+    ['Utilities', '#/tools/activity'],
+  ]);
+  assert.deepEqual(fullTree.filter(item => item.group === 'system').map(item => item.id), ['users', 'plugins', 'settings']);
   assert.deepEqual(schema.children, [
     { label: 'Content types', hash: '#/content-structure/content-types' },
     { label: 'Taxonomies', hash: '#/content-structure/taxonomies' },
@@ -392,7 +408,7 @@ test('buildMenuTree matches reorganized IA order, icons, groups, and clean Edito
   const tools = fullTree.find(item => item.id === 'tools');
   assert.deepEqual(
     tools.children.map(c => c.hash),
-    ['#/tools/activity', '#/tools/redirects', '#/tools/backup', '#/tools/search', '#/tools/media-reconcile', '#/tools/health'],
+    ['#/tools/activity', '#/tools/backup', '#/tools/search', '#/tools/media-reconcile', '#/tools/health'],
   );
 
   const settings = fullTree.find(item => item.id === 'settings');
@@ -402,7 +418,6 @@ test('buildMenuTree matches reorganized IA order, icons, groups, and clean Edito
       ['General', '#/settings/general'],
       ['Homepage & reading', '#/settings/reading'],
       ['Permalinks', '#/settings/permalinks'],
-      ['SEO', '#/settings/seo'],
       ['Multilingual', '#/settings/multilingual'],
       ['Email (SMTP)', '#/settings/smtp'],
     ],
@@ -419,5 +434,35 @@ test('buildMenuTree matches reorganized IA order, icons, groups, and clean Edito
   const editorBanner = editorVisible.find(item => item.id === 'options:editor_banner');
   assert.equal(editorBanner.hash, '#/options/editor_banner');
   assert.equal(editorBanner.group, 'content');
-  assert.equal(editorVisible.some(item => item.group === 'system' || item.group === 'appearance' || item.group === 'extensions'), false);
+  assert.equal(editorVisible.some(item => item.group === 'system' || item.group === 'appearance' || item.group === 'site-tools'), false);
+});
+
+
+test('Site Tools active parent follows deep links and legacy restore alias', () => {
+  for (const [hash, expected] of [
+    ['#/settings/seo', 'seo'],
+    ['#/tools/redirects', 'redirects'],
+    ['#/tools/404-log', '404-monitor'],
+    ['#/tools/activity', 'tools'],
+    ['#/tools/backup', 'tools'],
+    ['#/tools/restore', 'tools'],
+    ['#/tools/search', 'tools'],
+    ['#/tools/media-reconcile', 'tools'],
+    ['#/tools/health', 'tools'],
+    ['#/settings/general', null],
+    ['#/plugins', null],
+    ['#/content-structure/content-types', null],
+  ]) assert.equal(getSiteToolMenuId(parseAdminRoute(hash)), expected, hash);
+
+  const tree = buildMenuTree([], true, {}, [
+    { page_key: 'brand', menu_label: 'Brand', parent_menu: 'content', menu_position: 999, min_edit_role: 'admin' },
+    { page_key: 'ops', menu_label: 'Operations', parent_menu: 'system', menu_position: 1, min_edit_role: 'admin' },
+  ]);
+  assert.equal(tree.filter(item => item.group === 'content').at(-1).id, 'schema');
+  assert.equal(tree.find(item => item.id === 'options:ops').group, 'system');
+  for (const hash of ['#/settings/seo', '#/tools/redirects', '#/tools/404-log']) {
+    const active = tree.find(item => item.id === getSiteToolMenuId(parseAdminRoute(hash)));
+    assert.equal(active.hash, hash);
+    assert.equal(active.children, undefined);
+  }
 });
