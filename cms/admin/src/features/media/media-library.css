@@ -16,7 +16,7 @@
   .od-media-heading {
     display: flex;
     align-items: center;
-    justify-content: space-between;
+    justify-content: flex-end;
     flex-wrap: wrap;
     gap: 12px;
     margin-bottom: 16px;
@@ -56,8 +56,7 @@
   .od-media-success { border-color: #bbf7d0; background: #f0fdf4; color: #166534; }
   .od-media-error { border-color: #fecdd3; background: #fff1f2; color: #9f1239; }
   .od-media-content {
-    display: grid; grid-template-columns: minmax(0, 1fr) minmax(260px, 310px);
-    align-items: start; gap: 16px; min-width: 0;
+    min-width: 0;
   }
   .od-media-gallery, .od-media-details {
     min-width: 0; background: #fff; border: 1px solid var(--media-border);
@@ -69,6 +68,13 @@
     gap: 12px; list-style: none; padding: 0; margin: 0;
   }
   .od-media-grid li { min-width: 0; }
+  .od-media-tile { position: relative; }
+  .od-media-tile-check {
+    position: absolute; top: 8px; left: 8px; display: grid; place-items: center;
+    width: 30px; height: 30px; border-radius: 6px; background: #fff;
+    border: 1px solid var(--media-border); box-shadow: 0 1px 3px #0002; cursor: pointer;
+  }
+  .od-media-tile-check input { width: 18px; height: 18px; margin: 0; accent-color: var(--color-od-accent, #2563eb); }
   .od-media-card {
     display: flex; flex-direction: column; width: 100%; height: 100%;
     text-align: left; padding: 0; overflow: hidden;
@@ -157,11 +163,47 @@
   }
 }
 
-.od-media-close-details { display: none; }
-@media (max-width: 1100px) {
- .od-media-details { display: none; }
- .od-media-details.od-media-details-open { display: block; position: fixed; inset: 4rem 0 0 auto; width: min(100vw, 440px); z-index: 60; overflow-y: auto; background: white; padding: 1rem; box-shadow: -10px 0 30px #0003; }
- .od-media-close-details { display: block; margin-bottom: 1rem; }
+.od-media-close-details { margin: 0 0 1rem auto; }
+.od-media-details.od-media-details-drawer {
+  position: fixed; inset: 0 0 0 auto; margin: 0; width: min(100%, 440px); max-width: 100%;
+  height: 100dvh; max-height: 100dvh; border-radius: 0; padding: 20px; overflow-y: auto;
+  background: white; color: #18181b; border: 1px solid #d4d4d8;
+}
+.od-media-details.od-media-details-drawer[open] { display: block; }
+.od-media-details-drawer::backdrop { background: #09090b66; }
+.od-media-toolbar {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; align-items: center;
+  padding: 12px; border: 1px solid var(--media-border); border-radius: 10px; background: #fff;
+}
+.od-media-filter, .od-media-selection-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.od-media-selection-bar { padding: 12px 0; font-size: .85rem; min-height: 56px; }
+.od-media-search {
+  width: 100%; min-width: 0; height: 36px; border: 1px solid #d4d4d8; border-radius: 6px;
+  padding: 0 12px; background: #fff; color: #18181b; font-size: .85rem;
+}
+.od-media-library .od-media-sort { width: auto; max-width: 100%; min-width: 140px; height: 36px; font-size: .85rem; }
+.od-media-danger {
+  min-height: 32px; border-radius: 6px; padding: 4px 12px; border: 1px solid #be123c;
+  background: #be123c; color: white; font-size: .8rem; font-weight: 500;
+}
+.od-media-library button:disabled { opacity: .55; cursor: not-allowed; }
+.od-media-more { position: relative; }
+.od-media-more summary { cursor: pointer; list-style: none; }
+.od-media-more summary::-webkit-details-marker { display: none; }
+.od-media-more-items {
+  position: absolute; right: 0; top: calc(100% + 6px); z-index: 20; display: grid; gap: 6px;
+  min-width: 200px; padding: 8px; border-radius: 8px; border: 1px solid #d4d4d8; background: white; box-shadow: 0 4px 12px #0002;
+}
+.od-media-more-items a { text-decoration: none; }
+.od-media-more-items a[aria-disabled="true"] { opacity: .55; }
+.od-media-notice ul { list-style: disc; padding-left: 20px; margin: 0; }
+@media (max-width: 760px) {
+  .od-media-toolbar { grid-template-columns: minmax(0, 1fr) auto; }
+  .od-media-filter { grid-column: 1 / -1; }
+  .od-media-library .od-media-sort { min-width: 110px; }
+}
+@media (pointer: coarse) {
+  .od-media-tile-check { width: 44px; height: 44px; }
 }
 
 .od-media-details label { display: grid; gap: .35rem; font-size: .8rem; font-weight: 500; }

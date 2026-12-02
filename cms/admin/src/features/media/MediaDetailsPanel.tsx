@@ -26,6 +26,8 @@ export interface MediaDetailsPanelProps {
   onDeleted: (notice: string) => void;
   onRefreshRequested: () => void;
   onApiError: (error: unknown, fallback: string) => void;
+  onStateChange?: (state: { dirty: boolean; busy: boolean }) => void;
+  onNavigate?: (hash: string) => void;
 }
 
 export const MediaDetailsPanel: React.FC<MediaDetailsPanelProps> = ({
@@ -37,13 +39,15 @@ export const MediaDetailsPanel: React.FC<MediaDetailsPanelProps> = ({
   onDeleted,
   onRefreshRequested,
   onApiError,
+  onStateChange,
+  onNavigate,
 }) => {
   const { __ } = useI18n();
   const [details, setDetails] = useState<MediaAssetDetails | null>(null);
   const [loadingDetails, setLoadingDetails] = useState(true);
   const [detailsError, setDetailsError] = useState('');
-  const [title, setTitle] = useState('');
-  const [alt, setAlt] = useState('');
+  const [title, setTitle] = useState(selected.title);
+  const [alt, setAlt] = useState(selected.alt_text);
   const [metadataBusy, setMetadataBusy] = useState(false);
   const [metadataNotice, setMetadataNotice] = useState('');
   const [replacing, setReplacing] = useState(false);
@@ -82,7 +86,14 @@ export const MediaDetailsPanel: React.FC<MediaDetailsPanelProps> = ({
   const currentEtag = details && details.id === selected.id
     ? details.etag
     : formatMediaIfMatch(active.generation, active.version);
-  const actionDisabled = busy || replacing || deleting || metadataBusy;
+  const operationBusy = busy || replacing || deleting || metadataBusy;
+  const actionDisabled = operationBusy || loadingDetails;
+  useEffect(() => {
+    onStateChange?.({
+      dirty: title !== active.title || alt !== active.alt_text,
+      busy: operationBusy,
+    });
+  }, [active.title, active.alt_text, title, alt, operationBusy, onStateChange]);
 
   const handleReplaceSelect = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.currentTarget.files?.[0];
@@ -186,7 +197,10 @@ export const MediaDetailsPanel: React.FC<MediaDetailsPanelProps> = ({
         catch (cause) { if (cause instanceof ApiClientError && cause.status === 412) { try { const fresh = await getMedia(active.id); setDetails(fresh); setMetadataNotice(__('Metadata changed. Your draft is retained; review it before saving again.')); } catch (reloadError) { onApiError(reloadError, __('Could not load media details.')); } } else { setMetadataNotice(cause instanceof Error ? cause.message : __('Could not save metadata.')); onApiError(cause, __('Could not save metadata.')); } }
         finally { setMetadataBusy(false); }
       }}>{__('Save metadata')}</button>{metadataNotice && <p role="status">{metadataNotice}</p>}<button type="button" className="od-media-secondary" onClick={() => { void navigator.clipboard.writeText(`${location.origin}/media/${active.id}/file`).then(() => setMetadataNotice(__('URL copied.'))).catch(() => setMetadataNotice(__('Could not copy URL.'))); }}>{__('Copy URL')}</button></div>
-      {details && details.pins?.length > 0 && <section><h4>{__('Used in')}</h4><ul>{details.pins.map((pin, index) => <li key={`${pin.source_kind}:${pin.entity_id}:${index}`}><a href={pin.admin_hash}>{pin.label || pin.entity_id}</a> <small>{pin.source_kind}</small></li>)}</ul></section>}
+      {details && details.pins?.length > 0 && <section><h4>{__('Used in')}</h4><ul>{details.pins.map((pin, index) => <li key={`${pin.source_kind}:${pin.entity_id}:${index}`}><a href={pin.admin_hash} aria-disabled={actionDisabled} onClick={event => {
+        if (actionDisabled || onNavigate) event.preventDefault();
+        if (!actionDisabled) onNavigate?.(pin.admin_hash);
+      }}>{pin.label || pin.entity_id}</a> <small>{pin.source_kind}</small></li>)}</ul></section>}
       <details><summary>{__('Technical details')}</summary><dl>
         <dt>{__("Filename")}</dt><dd className="od-media-break">{active.filename}</dd>
         <dt>{__("Format")}</dt><dd>{active.extension.toUpperCase()} · {active.mime_type}</dd>

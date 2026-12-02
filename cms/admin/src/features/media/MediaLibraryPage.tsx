@@ -1,20 +1,19 @@
 import { ApiClientError } from '../../api/client.ts';
-import { formatNumber } from '../../i18n/format.ts';
-import { __, useI18n } from '../../i18n/index.tsx';
+import { useI18n } from '../../i18n/index.tsx';
 import React, { useEffect, useRef, useState } from 'react';
 import type { AuthUser } from '../../types.ts';
 import {
   searchMedia, bulkDeleteMedia,
-  mediaThumbnailUrl,
   uploadMedia,
   uploadVideo,
 } from '../../api/media.ts';
 import type { MediaAsset, MediaAssetDetails, MediaKind } from '../../api/media.ts';
-import { useAdminConfirm } from '../../components/AdminConfirmProvider.tsx';
-import { MediaDetailsPanel } from './MediaDetailsPanel.tsx';
-import { MediaVariantsRegenerateCard } from './MediaVariantsRegenerateCard.tsx';
+import { MediaDetailsDrawer } from './MediaDetailsDrawer.tsx';
+import { MediaLibraryToolbar, MediaLibraryMoreActions } from './MediaLibraryToolbar.tsx';
+import { MediaLibraryGrid } from './MediaLibraryGrid.tsx';
+import { ConfirmDialog } from '../../components/ConfirmDialog.tsx';
+import { captureMediaSelection, reconcileMediaSelection, mediaDeleteFailures, type MediaDeleteFailure } from './library/bulkSelection.ts';
 import { MediaUploadValidationError, validateImageUpload, validateVideoUpload } from './library/fileValidation.ts';
-import { formatMediaBytes } from './library/format.ts';
 import './media-library.css';
 
 export interface MediaLibraryPageProps {
@@ -27,7 +26,6 @@ const PAGE_SIZE = 36;
 
 export const MediaLibraryPage: React.FC<MediaLibraryPageProps> = ({ user, csrfToken, onApiError }) => {
   const { __ } = useI18n();
-  const confirm = useAdminConfirm();
   const [assets, setAssets] = useState<MediaAsset[]>([]);
   const [offset, setOffset] = useState(0);
   const [kindFilter, setKindFilter] = useState<'all' | MediaKind>('all');
@@ -38,30 +36,39 @@ export const MediaLibraryPage: React.FC<MediaLibraryPageProps> = ({ user, csrfTo
   const [sort, setSort] = useState('newest');
   const [total, setTotal] = useState(0);
   const [checked, setChecked] = useState<string[]>([]);
+  const [uploadOpen, setUploadOpen] = useState(false);
+  const [confirmItems, setConfirmItems] = useState<MediaAsset[] | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const deleteLock = useRef(false);
+  const [deleteFailures, setDeleteFailures] = useState<MediaDeleteFailure[]>([]);
   useEffect(() => { const timer = window.setTimeout(() => { setQuery(search.trim()); setOffset(0); }, 250); return () => window.clearTimeout(timer); }, [search]);
   const [loading, setLoading] = useState(true);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState('');
   const [uploadError, setUploadError] = useState('');
   const [notice, setNotice] = useState('');
+  const busy = uploading || deleting || confirmItems !== null;
   const [uploadProgress, setUploadProgress] = useState('');
   const fileUploadRef = useRef<HTMLInputElement>(null);
   const errorHandler = useRef(onApiError);
   errorHandler.current = onApiError;
-  const prevQueryRef = useRef<{ userId: number | undefined; offset: number; kindFilter: 'all' | MediaKind }>({
+  const activeUser = useRef(user?.id);
+  activeUser.current = user?.id;
+  const prevQueryRef = useRef<{ userId: number | undefined; offset: number; kindFilter: 'all' | MediaKind; query: string; sort: string }>({
     userId: user?.id,
     offset,
-    kindFilter,
+    kindFilter, query, sort,
   });
 
   useEffect(() => {
     const prev = prevQueryRef.current;
-    const queryChanged = prev.userId !== user?.id || prev.offset !== offset || prev.kindFilter !== kindFilter;
-    prevQueryRef.current = { userId: user?.id, offset, kindFilter };
+    const queryChanged = prev.userId !== user?.id || prev.offset !== offset || prev.kindFilter !== kindFilter || prev.query !== query || prev.sort !== sort;
+    prevQueryRef.current = { userId: user?.id, offset, kindFilter, query, sort };
 
     if (!user) {
       setAssets([]);
       setSelectedId(null);
+      setChecked([]); setTotal(0); setConfirmItems(null); setDeleteFailures([]);
       setLoading(false);
       return;
     }
@@ -69,12 +76,18 @@ export const MediaLibraryPage: React.FC<MediaLibraryPageProps> = ({ user, csrfTo
     setLoading(true);
     setError('');
     if (queryChanged) {
+      setChecked([]);
       setAssets([]);
       setSelectedId(null);
     }
     searchMedia(PAGE_SIZE, offset, kindFilter === 'all' ? undefined : kindFilter, query, sort)
       .then(result => {
-        if (active) { setAssets(result.items); setTotal(result.total); setChecked([]); }
+        if (active) {
+          setAssets(result.items); setTotal(result.total);
+          setChecked(previous => reconcileMediaSelection(previous, result.items));
+          setSelectedId(previous => result.items.some(item => item.id === previous) ? previous : null);
+          if (offset > 0 && offset >= result.total) setOffset(Math.max(0, Math.ceil(result.total / PAGE_SIZE) - 1) * PAGE_SIZE);
+        }
       })
       .catch(cause => {
         if (!active) return;
@@ -110,7 +123,7 @@ export const MediaLibraryPage: React.FC<MediaLibraryPageProps> = ({ user, csrfTo
   const onUploadFiles = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(event.currentTarget.files ?? []);
     event.currentTarget.value = '';
-    if (!files.length || !csrfToken || !user || uploading || loading) return;
+    if (!files.length || !csrfToken || !user || busy || loading) return;
 
     setUploading(true);
     setNotice('');
@@ -156,158 +169,102 @@ export const MediaLibraryPage: React.FC<MediaLibraryPageProps> = ({ user, csrfTo
     }
   };
 
+  const deleteSelected = async () => {
+    if (!csrfToken || user?.role !== 'admin' || !confirmItems?.length || deleteLock.current) return;
+    const snapshot = confirmItems;
+    const operationUser = user.id;
+    deleteLock.current = true; setDeleting(true); setDeleteFailures([]); setNotice('');
+    try {
+      const result = await bulkDeleteMedia(snapshot, csrfToken);
+      if (activeUser.current !== operationUser) return;
+      const failures = mediaDeleteFailures(snapshot, result);
+      setDeleteFailures(failures);
+      setChecked(failures.map(item => item.id));
+      setSelectedId(previous => previous && result.deleted.includes(previous) ? null : previous);
+      setNotice(__('Deleted {{count}} files.', { count: result.deleted.length }));
+    } catch (cause) {
+      if (activeUser.current !== operationUser) return;
+      setDeleteFailures(snapshot.map(item => ({ id: item.id, filename: item.filename, reason: 'failed' })));
+      setNotice(__('Could not confirm deletion. Reloaded the library to check file status.'));
+      errorHandler.current(cause, __('Could not delete media.'));
+    } finally {
+      deleteLock.current = false; setDeleting(false); setConfirmItems(null);
+      if (activeUser.current === operationUser) refresh();
+    }
+  };
+
   if (!user) {
     return <section className="od-media-library" aria-label={__("Media library")}><p>{__("Sign in to view the media library.")}</p></section>;
   }
 
-  const visibleAssets = assets;
   const selected = assets.find(asset => asset.id === selectedId) ?? null;
   const hasNext = offset + assets.length < total;
+  const selectedAssets = captureMediaSelection(assets, checked);
+  const canSelect = !busy && !loading && !error && search.trim() === query && assets.length > 0 && Boolean(csrfToken);
 
   return (
-    <div className="od-media-library" aria-labelledby="od-media-title" onDragOver={event => { event.preventDefault(); }} onDrop={event => {
+    <div className="od-media-library" aria-label={__("Media library")} onDragOver={event => { event.preventDefault(); }} onDrop={event => {
       event.preventDefault(); if (fileUploadRef.current && event.dataTransfer.files.length) { fileUploadRef.current.files = event.dataTransfer.files; void onUploadFiles({ currentTarget: fileUploadRef.current } as React.ChangeEvent<HTMLInputElement>); }
     }}>
       <div className="od-media-heading">
-        <div>
-          <h2 id="od-media-title">{__("Media library")}</h2>
-          <p id="od-media-upload-help">{__("JPEG/PNG/WebP images (≤ 8 MiB) and H.264/AAC MP4 videos (≤ 100 MiB). Select multiple files at once.")}</p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          {user.role === 'admin' && (
-            <a
-              href="#/tools/media-reconcile"
-              data-testid="media-reconcile-link"
-              className="od-media-secondary inline-flex items-center no-underline"
-            >{__("Media reconciliation")}</a>
-          )}
-          <button type="button" className="od-media-secondary" onClick={refresh} disabled={loading || uploading}>{__("Reload")}</button>
-          <button
-            className="od-media-upload"
-            type="button"
-            aria-describedby="od-media-upload-help"
-            onClick={() => fileUploadRef.current?.click()}
-            disabled={!csrfToken || loading || uploading}
-          >{__("+ Upload files")}</button>
-          <input
-            ref={fileUploadRef}
-            className="od-media-upload-file"
-            id="od-media-files"
-            type="file"
-            multiple
-            accept="image/jpeg,image/png,image/webp,video/mp4,.jpg,.jpeg,.png,.webp,.mp4"
-            onChange={onUploadFiles}
-            disabled={!csrfToken || loading || uploading}
-            tabIndex={-1}
-          />
-        </div>
+        <MediaLibraryMoreActions isAdmin={user.role === 'admin'} busy={busy || loading} onReload={refresh} />
+        <button className="od-media-upload" type="button" data-testid="media-upload"
+          onClick={() => setUploadOpen(true)} disabled={!csrfToken || loading || busy}>{__('+ Upload files')}</button>
+        <input ref={fileUploadRef} className="od-media-upload-file" id="od-media-files" type="file" multiple
+          accept="image/jpeg,image/png,image/webp,video/mp4,.jpg,.jpeg,.png,.webp,.mp4"
+          onChange={onUploadFiles} disabled={!csrfToken || loading || busy} tabIndex={-1} />
       </div>
-
-      <section className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-zinc-200 bg-white p-3" aria-label={__("Search and classify media")}>
-        <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={__("Filter by media type")}>
-          {(['all', 'image', 'video'] as const).map(k => (
-            <button
-              key={k}
-              type="button"
-              className={kindFilter === k ? 'od-media-primary' : 'od-media-secondary'}
-              onClick={() => { setKindFilter(k); setOffset(0); }}
-              disabled={loading || uploading}
-            >
-              {k === 'all' ? __("All") : k === 'image' ? __("Images") : __("Video")}
-            </button>
-          ))}
-        </div>
-        <div className="flex min-w-[220px] flex-1 items-center gap-2 sm:max-w-sm">
-          <input
-            type="search"
-            aria-label={__("Search media")}
-            value={search}
-            onChange={event => setSearch(event.target.value)}
-            placeholder={__("Search media…")}
-            className="h-9 w-full min-w-0 rounded-md border border-zinc-300 bg-white px-3 text-sm text-zinc-900 placeholder:text-zinc-400 focus-visible:outline-2 focus-visible:outline-od-accent"
-          />
-        </div>
-      </section>
-
-      {checked.length > 0 && user.role === 'admin' && <button type="button" disabled={uploading || !csrfToken || checked.length > 50} onClick={async () => {
-        if (!csrfToken || !(await confirm(__('Delete selected media permanently?')))) return;
-        setUploading(true);
-        try { const result = await bulkDeleteMedia(assets.filter(asset => checked.includes(asset.id)), csrfToken); setNotice(__('Deleted {{count}} files; {{blocked}} were retained.', { count: result.deleted.length, blocked: result.pinned.length + result.conflicts.length + result.errors.length })); setChecked([]); refresh(); }
-        catch (cause) { errorHandler.current(cause, __('Could not delete media.')); }
-        finally { setUploading(false); }
-      }}>{__('Delete selected')} ({checked.length}/50)</button>}
-      <div className="flex flex-wrap items-center gap-3"><label>{__('Sort')} <select value={sort} onChange={event => { setSort(event.target.value); setOffset(0); }}>{[['newest', __('Newest')], ['oldest', __('Oldest')], ['largest', __('Largest')], ['name', __('Name')]].map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label><span>{total} {__('files')}</span></div>
-      {user?.role === 'admin' && csrfToken && (
-        <div className="mb-3.5">
-          <MediaVariantsRegenerateCard
-            compact
-            csrfToken={csrfToken}
-            onApiError={(cause, fallback) => errorHandler.current(cause, fallback ?? __("Could not regenerate responsive media variants."))}
-            onCompleted={refresh}
-          />
-        </div>
-      )}
+      <ConfirmDialog open={uploadOpen} title={__('Upload files')} tone="primary"
+        description={__('JPEG/PNG/WebP images (≤ 8 MiB) and H.264/AAC MP4 videos (≤ 100 MiB). Select multiple files at once.')}
+        confirmLabel={__('Choose files')} onCancel={() => setUploadOpen(false)}
+        onConfirm={() => { setUploadOpen(false); fileUploadRef.current?.click(); }} testId="media-upload-dialog" />
+      <ConfirmDialog open={confirmItems !== null} title={__('Delete selected media?')}
+        description={__('Delete {{count}} selected files? Files still in use will be kept. Deleted files are moved to quarantine.', { count: confirmItems?.length ?? 0 })}
+        confirmLabel={deleting ? __('Deleting…') : __('Delete selected')} busy={deleting}
+        onCancel={() => setConfirmItems(null)} onConfirm={() => void deleteSelected()} testId="media-bulk-delete-dialog" />
+      <MediaLibraryToolbar kind={kindFilter} search={search} sort={sort} total={total} busy={busy} loading={loading}
+        isAdmin={user.role === 'admin'} canSelect={canSelect} allChecked={assets.length > 0 && selectedAssets.length === assets.length}
+        checkedCount={selectedAssets.length}
+        onKind={kind => { setChecked([]); setKindFilter(kind); setOffset(0); }}
+        onSearch={value => { setChecked([]); setSearch(value); }}
+        onSort={value => { setChecked([]); setSort(value); setOffset(0); }}
+        onSelectAll={() => { if (canSelect) setChecked(assets.map(asset => asset.id)); }} onClear={() => setChecked([])}
+        onDelete={() => { if (canSelect && selectedAssets.length) setConfirmItems(selectedAssets); }} />
+      {deleteFailures.length > 0 && <div className="od-media-notice od-media-error" role="alert">
+        <p>{__('Some files could not be deleted:')}</p>
+        <ul>{deleteFailures.map(item => <li key={item.id}><strong>{item.filename}</strong>: {item.reason === 'in-use'
+          ? __('This file is in use and was kept.') : item.reason === 'changed'
+          ? __('This file changed or is busy. Reload before trying again.')
+          : __('Deletion could not be confirmed. Check file status before trying again.')}</li>)}</ul>
+      </div>}
 
       {uploadProgress && <p className="od-media-notice" role="status">{uploadProgress}</p>}
       {notice && <p className="od-media-notice od-media-success" role="status">{notice}</p>}
       {uploadError && <p className="od-media-notice od-media-error" role="alert">{uploadError}</p>}
-      {error && <div className="od-media-notice od-media-error" role="alert"><p>{error}</p><button type="button" className="od-media-secondary" onClick={refresh} disabled={loading || uploading}>{__("Retry loading the list")}</button></div>}
+      {error && <div className="od-media-notice od-media-error" role="alert"><p>{error}</p><button type="button" className="od-media-secondary" onClick={refresh} disabled={loading || busy}>{__("Retry loading the list")}</button></div>}
 
       <div className="od-media-content">
         <section className="od-media-gallery" aria-label={__("Media list")}>
           {loading && assets.length === 0 && <p className="od-media-empty" role="status">{__("Loading the media library…")}</p>}
           {!loading && !error && assets.length === 0 && <p className="od-media-empty">{__("No media files on this page. Upload files or go back to the previous page.")}</p>}
-          {!loading && !error && assets.length > 0 && visibleAssets.length === 0 && <p className="od-media-empty">{__("No matching files on this page.")}</p>}
-          {!(loading && assets.length === 0) && visibleAssets.length > 0 && (
-            <ul className="od-media-grid" aria-label={__("Files loaded on this page")}>
-              {visibleAssets.map(asset => (
-                <li key={asset.id}>
-                  {user.role === 'admin' && <label className="flex items-center gap-2"><input type="checkbox" aria-label={__('Select {{name}}', { name: asset.filename })} checked={checked.includes(asset.id)} onChange={event => setChecked(previous => event.target.checked ? [...previous, asset.id] : previous.filter(id => id !== asset.id))} />{__('Select')}</label>}
-                  <button type="button" className={'od-media-card ' + (selectedId === asset.id ? 'od-media-card-selected' : '')}
-                    onClick={() => setSelectedId(asset.id)} aria-pressed={selectedId === asset.id}
-                    aria-label={__("View {{value1}} details: {{value2}}", { value1: asset.kind === 'video' ? 'video' : __("image"), value2: asset.filename })} disabled={uploading}>
-                    <span className="od-media-thumb">{asset.kind === 'video' ? (
-                      <span className="od-media-video-placeholder">▶ MP4 · {formatNumber((asset.duration_ms ?? 0) / 1000, { minimumFractionDigits: 1, maximumFractionDigits: 1 })}s</span>
-                    ) : (
-                      <img src={mediaThumbnailUrl(asset.id, asset.version)} alt=""
-                        width={asset.thumb_width ?? undefined} height={asset.thumb_height ?? undefined} loading="lazy" />
-                    )}</span>
-
-                    <span className="od-media-card-body"><strong title={asset.filename}>{asset.filename}</strong>
-                      <small>{asset.width} × {asset.height} · {formatMediaBytes(asset.byte_size)}</small></span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
+          {assets.length > 0 && <MediaLibraryGrid assets={assets} checked={checked} selectedId={selectedId}
+            isAdmin={user.role === 'admin'} disabled={busy || loading || !!error || search.trim() !== query}
+            onOpen={setSelectedId} onCheck={(id, isChecked) => { if (canSelect) setChecked(previous => isChecked ? [...new Set([...previous, id])] : previous.filter(value => value !== id)); }} />}
           <nav className="od-media-pagination" aria-label={__("Library pagination")}>
-            <button type="button" className="od-media-secondary" disabled={loading || uploading || offset === 0}
+            <button type="button" className="od-media-secondary" disabled={loading || busy || offset === 0}
               onClick={() => setOffset(previous => Math.max(0, previous - PAGE_SIZE))}>{__("← Previous page")}</button>
             <span aria-live="polite">
               {__("Page {{page}} · {{count}} files loaded", { page: offset / PAGE_SIZE + 1, count: assets.length })}
             </span>
-            <button type="button" className="od-media-secondary" disabled={loading || uploading || !!error || !hasNext}
+            <button type="button" className="od-media-secondary" disabled={loading || busy || !!error || !hasNext}
               onClick={() => setOffset(previous => previous + PAGE_SIZE)}>{__("Next page →")}</button>
           </nav>
         </section>
 
-        <aside className={`od-media-details ${selected ? 'od-media-details-open' : ''}`} aria-label={__("File details")}>
-          {selected && <button type="button" className="od-media-close-details" onClick={() => setSelectedId(null)}>{__("Close")}</button>}
-          {selected ? (
-            <MediaDetailsPanel
-              selected={selected}
-              user={user}
-              csrfToken={csrfToken}
-              busy={uploading}
-              onReplaced={handleReplaced}
-              onDeleted={handleDeleted}
-              onRefreshRequested={refresh}
-              onApiError={(cause, fallback) => errorHandler.current(cause, fallback)}
-            />
-          ) : (
-            <div className="od-media-unselected"><h3>{__("File details")}</h3><p>{__("Select a file to view its original, dimensions and details.")}</p></div>
-          )}
-        </aside>
+        {selected && <MediaDetailsDrawer key={selected.id} selected={selected} user={user} csrfToken={csrfToken}
+          busy={busy} onClose={() => setSelectedId(null)} onReplaced={handleReplaced} onDeleted={handleDeleted}
+          onRefreshRequested={refresh} onApiError={(cause, fallback) => errorHandler.current(cause, fallback)} />}
+
       </div>
     </div>
   );

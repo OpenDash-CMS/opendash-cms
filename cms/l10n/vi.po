@@ -23576,3 +23576,71 @@ msgstr "Bản tùy chỉnh không tương thích"
 #: admin:studio.resolution_details
 msgid "No matching source"
 msgstr "Không có nguồn khớp"
+
+#: admin:features.media.library
+msgid "Choose files"
+msgstr "Chọn tệp"
+
+#: admin:features.media.library
+msgid "Could not confirm deletion. Reloaded the library to check file status."
+msgstr "Chưa xác nhận được kết quả xóa. Đã tải lại thư viện để kiểm tra trạng thái tệp."
+
+#: admin:features.media.library
+msgid "Delete selected media?"
+msgstr "Xóa các tệp đã chọn?"
+
+#: admin:features.media.library
+msgid "Delete {{count}} selected files? Files still in use will be kept. Deleted files are moved to quarantine."
+msgstr "Xóa {{count}} tệp đã chọn? Các tệp đang được sử dụng sẽ được giữ lại. Tệp đã xóa được chuyển vào vùng cách ly."
+
+#: admin:features.media.library
+msgid "Deleted {{count}} files."
+msgstr "Đã xóa {{count}} tệp."
+
+#: admin:features.media.library
+msgid "Deletion could not be confirmed. Check file status before trying again."
+msgstr "Chưa xác nhận được kết quả xóa. Kiểm tra trạng thái tệp trước khi thử lại."
+
+#: admin:features.media.library
+msgid "Deselect all"
+msgstr "Bỏ chọn tất cả"
+
+#: admin:features.media.library
+msgid "Discard unsaved media details?"
+msgstr "Bỏ các thay đổi thông tin tệp chưa lưu?"
+
+#: admin:features.media.library
+msgid "Media selection"
+msgstr "Chọn tệp media"
+
+#: admin:features.media.library
+msgid "More actions"
+msgstr "Thao tác khác"
+
+#: admin:features.media.library
+msgid "Select all"
+msgstr "Chọn tất cả"
+
+#: admin:features.media.library
+msgid "Some files could not be deleted:"
+msgstr "Một số tệp chưa xóa được:"
+
+#: admin:features.media.library
+msgid "This file changed or is busy. Reload before trying again."
+msgstr "Tệp đã thay đổi hoặc đang được xử lý. Tải lại trước khi thử lại."
+
+#: admin:features.media.library
+msgid "This file is in use and was kept."
+msgstr "Tệp đang được sử dụng nên được giữ lại."
+
+#: admin:features.media.library
+msgid "Upload files"
+msgstr "Tải tệp lên"
+
+#: admin:features.media.library
+msgid "video"
+msgstr "video"
+
+#: admin:features.media.library
+msgid "{{count}} selected on this page"
+msgstr "Đã chọn {{count}} tệp trên trang này"
