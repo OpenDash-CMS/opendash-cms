@@ -24,3 +24,14 @@ pub use sitemap_parts::*;
 
 mod html_sitemap;
 pub use html_sitemap::*;
+
+mod context;
+pub use context::*;
+mod context_digest;
+pub use context_digest::*;
+
+mod analysis_snapshot;
+pub use analysis_snapshot::*;
+
+mod diagnostics;
+pub use diagnostics::*;

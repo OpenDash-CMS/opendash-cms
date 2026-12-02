@@ -226,10 +226,10 @@ pub async fn get_entry_seo(
         Option<String>,
         Option<String>,
         i64,
-    )> = sqlx::query_as(crate::storage::seo::effective_policy_query(
+    )> = sqlx::query_as(
         "SELECT title, description, og_image_id, canonical_url, noindex
-               FROM entry_seo_effective WHERE entry_id = ?",
-    ))
+               FROM entry_seo WHERE entry_id = ?",
+    )
     .bind(entry_id)
     .fetch_optional(db)
     .await?;

@@ -59,7 +59,7 @@ pub const MAX_SEO_TITLE_CHARS: usize = 120;
 pub const MAX_SEO_DESCRIPTION_CHARS: usize = 320;
 pub const MAX_CANONICAL_URL_BYTES: usize = 2048;
 
-#[derive(Debug, Clone, Deserialize, Serialize)]
+#[derive(Debug, Clone, Default, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct SeoMetadataInput {
     pub title: Option<String>,
@@ -92,13 +92,13 @@ pub struct HomeSeoSnapshot {
     pub locale: Option<String>,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct HreflangAlternate {
     pub hreflang: String,
     pub href: String,
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Serialize)]
 pub struct SeoView {
     pub lang: String,
     pub dir: String,

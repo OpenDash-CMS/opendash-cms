@@ -211,6 +211,7 @@ pub async fn record_bearer_audit(
 
 pub fn router() -> Router<AppState> {
     Router::new()
+        .merge(crate::routes::seo_authoring::api_router())
         .merge(openapi::router())
         .merge(overview::router())
         .merge(entries::router())
