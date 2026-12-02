@@ -319,7 +319,7 @@ export function StudioBlockTree({
 
   const renderLevel = (parentId: string | null): ReactNode => (
     <ul role={parentId ? 'group' : 'tree'} aria-label={parentId ? undefined : __("Page structure")}
-      className={'m-0 list-none space-y-1 p-0 ' + (parentId ? 'ml-3' : '')}>
+      className={'m-0 flex list-none flex-col gap-1.5 p-0 ' + (parentId ? 'ml-3 mt-1.5' : '')}>
       {nodes.filter(entry => entry.parentId === parentId).map(item => {
         const id = item.node.id;
         const isContainer = isContainerBlock(item.node, blockSchemas);
@@ -440,12 +440,12 @@ export function StudioBlockTree({
                   <button type="button"
                     disabled={disabled || !canInsertBlockAt(document, compoundChild.schema, id, blockSchemas, contextTarget)}
                     onClick={() => onQuickAddBlock(id, compoundChild.block_id)}
-                    className="mb-1 ml-3 mt-1 inline-flex items-center gap-1 rounded-full border border-zinc-200 bg-white px-2.5 py-1 text-left text-xs text-zinc-600 hover:border-sky-300 hover:bg-sky-50 hover:text-sky-700 disabled:opacity-50">
+                    className="mb-1 ml-3 mt-1.5 inline-flex items-center gap-1 rounded-full border border-zinc-200 bg-white px-2.5 py-1 text-left text-xs text-zinc-600 hover:border-sky-300 hover:bg-sky-50 hover:text-sky-700 disabled:opacity-50">
                     <TreeIcon name="plus" />{__("Add {{title}}", { title: compoundChild.schema.title })}
                   </button>
                 ) : (
                   <button type="button" disabled={disabled || item.depth >= MAX_BUILDER_DEPTH} onClick={() => onAdd(id)}
-                    className="mb-1 ml-3 mt-1 inline-flex items-center gap-1 rounded-full border border-zinc-200 bg-white px-2.5 py-1 text-left text-xs text-zinc-600 hover:border-sky-300 hover:bg-sky-50 hover:text-sky-700 disabled:opacity-50">
+                    className="mb-1 ml-3 mt-1.5 inline-flex items-center gap-1 rounded-full border border-zinc-200 bg-white px-2.5 py-1 text-left text-xs text-zinc-600 hover:border-sky-300 hover:bg-sky-50 hover:text-sky-700 disabled:opacity-50">
                     <TreeIcon name="plus" />{__("Add to {{container}}", { container: label })}
                   </button>
                 )}
