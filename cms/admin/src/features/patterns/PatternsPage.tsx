@@ -138,14 +138,14 @@ export function PatternsPage({ route, user, csrfToken, onApiError, onNavigateHas
     <header className="flex flex-wrap items-center justify-between gap-3">
       <div><h2 className="text-xl font-semibold">{isNew ? _x("Create pattern", "feature.patterns") : isEdit ? __("Edit pattern") : __("Patterns")}</h2>
         <p className="mt-1 text-sm text-slate-600">{__("Private patterns share builder layouts. Changes are reflected everywhere they are referenced.")}</p></div>
-      <button type="button" className="btn-secondary" onClick={() => onNavigateHash('#/patterns')}>{__("All patterns")}</button>
+      {(isEdit || isNew) && <button type="button" className="btn-secondary" onClick={() => onNavigateHash('#/patterns')}>{__("All patterns")}</button>}
     </header>
     {loading && <p role="status">{__("Loading patterns…")}</p>}
     {notice && <p role="status" className="text-sm text-slate-700">{notice}</p>}
     {!isEdit && !isNew && <>
-      {canWrite && <button type="button" onClick={() => onNavigateHash('#/patterns/new')}>{__("Add pattern")}</button>}
-      <div className="overflow-x-auto"><table className="min-w-full text-left text-sm">
-        <thead><tr><th className="p-2">{__("ID")}</th><th className="p-2">{__("Title")}</th><th className="p-2">{__("Slug")}</th><th className="p-2">{__("In use")}</th><th className="p-2">{__("Actions")}</th></tr></thead>
+      {canWrite && <button type="button" className="inline-flex h-9 items-center rounded-lg bg-od-accent px-3.5 text-sm font-medium text-white shadow-2xs transition-colors hover:bg-od-accent-hover" onClick={() => onNavigateHash('#/patterns/new')}>{__("Add pattern")}</button>}
+      <div className="overflow-x-auto rounded-xl border border-zinc-200 bg-white"><table className="min-w-full text-left text-sm">
+        <thead className="border-b border-zinc-200 bg-zinc-50 text-xs font-semibold uppercase tracking-wide text-zinc-600"><tr><th className="p-3">{__("ID")}</th><th className="p-3">{__("Title")}</th><th className="p-3">{__("Slug")}</th><th className="p-3">{__("In use")}</th><th className="p-3">{__("Actions")}</th></tr></thead>
         <tbody>{items.map(item => <tr key={item.id} className="border-t border-slate-200">
           <td className="p-2">#{item.id}</td><td className="p-2">{item.title}</td><td className="p-2">{item.slug}</td>
           <td className="p-2">{__("{{count}} entries", { count: item.referencing_count })}</td>
