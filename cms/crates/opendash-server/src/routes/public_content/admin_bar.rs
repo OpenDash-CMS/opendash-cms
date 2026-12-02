@@ -107,7 +107,8 @@ pub async fn maybe_inject_admin_bar(
     let Ok(session) = crate::auth::require_session(headers, db).await else {
         return response;
     };
-    if session.user.role != "admin" && session.user.role != "editor" {
+    let role_str = session.user.role.as_str();
+    if role_str != "admin" && role_str != "editor" {
         return response;
     }
 
@@ -118,7 +119,7 @@ pub async fn maybe_inject_admin_bar(
     let Ok(html) = String::from_utf8(bytes.to_vec()) else {
         return Response::from_parts(parts, axum::body::Body::from(bytes));
     };
-    let bar = render_admin_bar_html(&session.user.username, &session.user.role, &ctx);
+    let bar = render_admin_bar_html(&session.user.username, role_str, &ctx);
     let updated = inject_admin_bar_into_html(&html, &bar);
     parts.headers.remove(header::CONTENT_LENGTH);
     parts.headers.insert(
