@@ -11,6 +11,8 @@
 
 **Verification:** [Checks and browser acceptance](../verification/admin-sidebar-site-tools.md).
 
+> The separate Redirects/404 sidebar entries below are superseded by [Combined Redirects & 404 sidebar entry](combined-redirects-menu.md), approved by Owner on 2026-12-03. Other grouping remains in force.
+
 ## Overview
 
 Help administrators find content definitions and site operations in the agreed sidebar groups. Content Models replaces the Content structure label and appears last in Content, after Contact (and all dynamically contributed Content items). Appearance remains unchanged. Site Tools replaces Extensions and contains SEO, Redirects, 404 Monitor, Utilities in that order. System contains Users, Plugins, Settings, while contributed System options retain their grouping.
