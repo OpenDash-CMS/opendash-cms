@@ -12,6 +12,7 @@ use sqlx::{Row, SqliteConnection, SqlitePool};
 
 #[derive(Debug, Clone, Serialize)]
 pub struct SeoProposal {
+    pub schema_version: u8,
     pub id: String,
     pub entry_id: i64,
     pub base_entry_version: i64,
@@ -157,6 +158,7 @@ pub async fn load_proposal_in_conn(
     let status: String = row.try_get("status")?;
     let expired: bool = row.try_get("expired")?;
     Ok(SeoProposal {
+        schema_version: 1,
         id: row.try_get("id")?,
         entry_id: row.try_get("entry_id")?,
         base_entry_version: row.try_get("base_entry_version")?,
@@ -199,7 +201,9 @@ pub async fn list_seo_proposals(
         }
         proposals.push(p);
     }
-    Ok(json!({"items":proposals,"has_more":has_more,"context_digest":context.context_digest}))
+    Ok(
+        json!({"schema_version":1,"items":proposals,"has_more":has_more,"context_digest":context.context_digest}),
+    )
 }
 pub async fn dismiss_seo_proposal(
     db: &SqlitePool,
@@ -228,5 +232,5 @@ pub async fn dismiss_seo_proposal(
     sqlx::query("UPDATE seo_proposals SET status='dismissed',version=version+1,resolved_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=? AND version=?").bind(id).bind(expected).execute(&mut *tx).await?;
     prune_proposals(&mut tx).await?;
     tx.commit().await?;
-    Ok(json!({"id":id,"status":"dismissed","version":expected+1}))
+    Ok(json!({"schema_version":1,"id":id,"status":"dismissed","version":expected+1}))
 }

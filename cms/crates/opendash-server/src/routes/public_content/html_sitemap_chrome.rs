@@ -100,10 +100,21 @@ pub(super) async fn sitemap_document(
         .await?;
     let mut enqueued = super::enqueued_for_route(active.as_ref(), EnqueueCondition::All);
     super::apply_design_tokens_override(&mut enqueued, active.as_ref(), &site_opts);
+    let mut document = content_render::fallback_document("sitemap", body, None)?;
+    if let Some(header) = header {
+        document = document.replacen("<main", &format!("{header}<main"), 1);
+    }
+    if let Some(footer) = footer {
+        document = document.replacen(
+            crate::document::FULL_FOOTER_MARKER,
+            &format!("{footer}{}", crate::document::FULL_FOOTER_MARKER),
+            1,
+        );
+    }
     let html = content_render::compose_document_with_seo_with_assets(
-        header.as_deref(),
-        body,
-        footer.as_deref(),
+        None,
+        &document,
+        None,
         seo,
         &["od-route-sitemap"],
         &enqueued,

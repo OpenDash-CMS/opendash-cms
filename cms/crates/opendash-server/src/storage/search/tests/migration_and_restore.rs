@@ -9,7 +9,7 @@ use super::TempDirGuard;
 async fn migration_0060_fresh_and_baseline_upgrade_and_restore_validation() {
     let tmp = TempDirGuard::new("mig60");
 
-    // 1. Fresh init_db: verify version 69, <= 256 objects, FTS5 shadow tables, CHECKs & unique index.
+    // 1. Fresh init_db: verify current migration version71, <= 256 objects, FTS5 shadow tables, CHECKs & unique index.
     let fresh_db = tmp.path().join("fresh.sqlite");
     let pool = crate::storage::init_db(&fresh_db).await.unwrap();
 
@@ -18,7 +18,7 @@ async fn migration_0060_fresh_and_baseline_upgrade_and_restore_validation() {
             .fetch_one(&pool)
             .await
             .unwrap();
-    assert_eq!(max_ver, 69);
+    assert_eq!(max_ver, 71);
 
     let obj_count: i64 =
         sqlx::query_scalar("SELECT COUNT(*) FROM sqlite_schema WHERE name NOT LIKE 'sqlite_%'")

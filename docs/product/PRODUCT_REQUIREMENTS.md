@@ -58,3 +58,8 @@ OpenDash là CMS cho blog và website giới thiệu, dành cho người dùng q
 ## 7. Ngoài phạm vi bản đầu (Sau V1)
 
 Bán hàng (e-commerce), AI dựng trang từ ảnh, luồng duyệt/phê duyệt xuất bản nhiều bước (ngoài trạng thái `draft`/`published`), lịch sử, khôi phục phiên bản và tự động lưu cho Template Overrides (Studio Mode 1), `flexible_content` (bố cục đa hình dùng OpenDash Studio thay thế), repeater lồng nhiều cấp (> 1 cấp), khối đồng bộ tự động (synced propagation), lọc nâng cao cho khách truy cập, giao diện plugin JS/HTML tùy ý trong Admin (ngoài Scoped Custom Routes công khai `/p/{pkg}/*`), tác vụ định kỳ (cron), sao lưu theo lịch, tự động đồng bộ trường không dịch giữa các bản dịch, và đa ngôn ngữ theo nhiều tên miền/subdomain.
+
+
+### SEO authoring foundation
+
+The approved [five-group SEO foundation](../designs/seo-editor-mcp-foundation.md) adds locale/scoped metadata defaults, XML/image/HTML sitemaps, an Editor SEO workspace, a deterministic checklist and external-agent MCP proposals. Proposals are reviewed into the local Editor buffer and applied only through an ordinary human save. Focus keywords are private editorial data; no scores or indexing/ranking guarantees are exposed. Broader SEO analytics, schema tooling and AI services remain outside this delivery. Feature-branch verification and merge state are recorded [separately](../verification/seo-editor-mcp-foundation.md).

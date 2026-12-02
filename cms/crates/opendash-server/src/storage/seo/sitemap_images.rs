@@ -104,9 +104,11 @@ pub async fn load_sitemap_images_in_conn(
         }
     }
     if !term_ids.is_empty() {
-        let rows:Vec<(i64,Option<String>,Option<String>)>=sqlx::query_as("SELECT id,featured_image_media_id,seo_og_image_id FROM taxonomy_terms WHERE id IN (SELECT value FROM json_each(?))").bind(serde_json::to_string(&term_ids)?).fetch_all(&mut *conn).await?;
-        for (id, image, og) in rows {
-            grants.insert((4, id), image.into_iter().chain(og).collect());
+        let (terms, bytes) =
+            super::sitemap_term_images::term_sitemap_image_grants(conn, &term_ids).await?;
+        decoded += bytes;
+        for (id, ids) in terms {
+            grants.insert((4, id), ids);
         }
     }
     let ids: BTreeSet<String> = grants.values().flat_map(|v| v.iter().cloned()).collect();

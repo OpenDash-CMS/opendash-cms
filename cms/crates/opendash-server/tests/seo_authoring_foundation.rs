@@ -127,7 +127,7 @@ async fn inheritance_sparse_compatibility_revision_and_profile_cas() {
                 first["id"].as_i64().unwrap()
             ),
             Some(cleared["entry"]["version"].as_i64().unwrap()),
-            Some(json!({"expected_schema_token":site.schema("post").await})),
+            Some(json!({})),
         )
         .await;
     assert_eq!(restore["seo_authoring"]["focus_keywords"], json!([]));

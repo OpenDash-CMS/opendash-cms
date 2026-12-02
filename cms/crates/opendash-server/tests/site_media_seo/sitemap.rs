@@ -611,7 +611,20 @@ async fn dynamic_robots_and_sitemap_respect_privacy_origin_and_pagination() {
     .execute(&mut *tx)
     .await
     .unwrap();
+    // Bulk SQL fixtures must own real claims; the planner no longer counts NULL paths.
+    sqlx::query("INSERT INTO permalink_route_claims(path,target_kind,target_id,locale) SELECT '/posts/'||slug,'entry',CAST(id AS TEXT),locale FROM content_entries WHERE slug LIKE 'bulk-item-%' ON CONFLICT(path) DO NOTHING").execute(&mut *tx).await.unwrap();
     tx.commit().await.unwrap();
+    // External fixture SQL does not emit the production cache epoch. Invalidate
+    // via a real settings writer before checking a new boundary generation.
+    put_public_settings(
+        &client,
+        &srv.base_url,
+        &cookie,
+        &csrf,
+        Some("https://example.com"),
+        true,
+    )
+    .await;
 
     let idx_5000 = client
         .get(format!("{}/sitemap.xml", srv.base_url))
@@ -647,7 +660,17 @@ async fn dynamic_robots_and_sitemap_respect_privacy_origin_and_pagination() {
     .execute(&pool)
     .await
     .unwrap();
+    sqlx::query("INSERT INTO permalink_route_claims(path,target_kind,target_id,locale) SELECT '/posts/'||slug,'entry',CAST(id AS TEXT),locale FROM content_entries WHERE slug='bulk-item-4999'").execute(&pool).await.unwrap();
     pool.close().await;
+    put_public_settings(
+        &client,
+        &srv.base_url,
+        &cookie,
+        &csrf,
+        Some("https://example.com"),
+        true,
+    )
+    .await;
 
     let idx_5001 = client
         .get(format!("{}/sitemap.xml", srv.base_url))
