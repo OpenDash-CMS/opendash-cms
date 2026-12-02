@@ -68,6 +68,7 @@ export interface StudioPreviewPaneProps {
   onEditNode: (id: string) => void;
   onOpenNodeMenu: (id: string, mode: 'open' | 'toggle', anchor?: { x: number; y: number } | null) => void;
   onApiError: (error: unknown, fallback: string) => void;
+  resizing?: boolean;
 }
 
 export const StudioPreviewPane: React.FC<StudioPreviewPaneProps> = ({
@@ -99,6 +100,7 @@ export const StudioPreviewPane: React.FC<StudioPreviewPaneProps> = ({
   onEditNode,
   onOpenNodeMenu,
   onApiError,
+  resizing = false,
 }) => {
   const [browseLinks, setBrowseLinks] = useState(false);
   useEffect(() => { setBrowseLinks(false); }, [previewScope]);
@@ -108,7 +110,7 @@ export const StudioPreviewPane: React.FC<StudioPreviewPaneProps> = ({
   const PreviewTag: 'main' | 'div' = active ? 'main' : 'div';
   return (
     <PreviewTag
-      className={`min-w-0 flex-1 flex-col overflow-hidden md:flex ${mobilePane === 'preview' ? 'flex' : 'hidden'} ${viewport === 'desktop' ? 'bg-white' : 'bg-zinc-200/70'}`}
+      className={`min-w-0 flex-1 flex-col overflow-hidden md:flex ${mobilePane === 'preview' ? 'flex' : 'hidden'} ${viewport === 'desktop' ? 'bg-white' : 'bg-zinc-200/70'} ${resizing ? 'pointer-events-none select-none' : ''}`}
     >
       <div className="flex items-center justify-between gap-2 border-b bg-white px-3 py-1 text-xs" data-testid="studio-preview-toolbar">
         <span>{hovered ? nodeTitle(hovered, []) : __('Preview')}{sampleMode ? ` · ${sampleMode === 'real' ? __('Real content') : __('Sample content')}` : ''}{viewport !== 'desktop' ? ` · ${__('Fit to width')}` : ''}</span>

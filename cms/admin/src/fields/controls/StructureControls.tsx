@@ -65,8 +65,13 @@ function resolveRowSummary(
   const key = field.item_label_field;
   if (key) {
     const raw = row[key];
-    if (typeof raw === 'string' && raw.trim()) return raw.trim();
-    if (typeof raw === 'number' && Number.isFinite(raw)) return String(raw);
+    if (typeof raw === 'string' && raw.trim()) return `#${index + 1} · ${raw.trim()}`;
+    if (typeof raw === 'number' && Number.isFinite(raw)) return `#${index + 1} · ${String(raw)}`;
+  }
+  for (const val of Object.values(row)) {
+    if (typeof val === 'string' && val.trim() && !/^[0-9a-f]{64}$/i.test(val.trim())) {
+      return `#${index + 1} · ${val.trim()}`;
+    }
   }
   return `#${index + 1}`;
 }
@@ -207,7 +212,7 @@ export const RepeaterControl: React.FC<{
       ) : (
         <div className="space-y-2">
           {rows.map((row, idx) => {
-            const isCollapsed = layout === 'accordion' && Boolean(collapsed[rowUids[idx]]);
+            const isCollapsed = layout === 'accordion' && (collapsed[rowUids[idx]] ?? rows.length > 1);
             const summary = resolveRowSummary(row, field, idx);
             return (
               <div

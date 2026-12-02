@@ -147,7 +147,7 @@ export const IconPickerControl: React.FC<{
           {filtered.length === 0 ? (
             <p className="text-xs text-zinc-500">{__("No matching icon found.")}</p>
           ) : (
-            <div className="grid max-h-48 grid-cols-6 gap-1 overflow-y-auto sm:grid-cols-8">
+            <div className="grid max-h-56 grid-cols-6 gap-1 overflow-y-auto p-1">
               {filtered.map(icon => {
                 const selected = icon.name === current;
                 return (

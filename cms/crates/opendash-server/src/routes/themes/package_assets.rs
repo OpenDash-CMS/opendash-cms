@@ -85,6 +85,7 @@ pub async fn readable_asset(
         HeaderValue::from_str(&etag).map_err(|_| ApiError::internal("Invalid theme asset ETag"))?,
     );
     apply_svg_csp(mime, &mut response);
+    apply_font_cors(mime, &mut response);
     Ok(response)
 }
 
@@ -112,14 +113,16 @@ pub async fn legacy_asset(
             .ok_or_else(|| ApiError::not_found("Unknown fallback asset"))?;
         let mime = crate::theme::theme_asset_mime(path)
             .ok_or_else(|| ApiError::not_found("Unknown fallback asset type"))?;
-        return Ok((
+        let mut response = (
             [
                 (header::CONTENT_TYPE, mime),
                 (header::CACHE_CONTROL, "public, max-age=31536000, immutable"),
             ],
             bytes.clone(),
         )
-            .into_response());
+            .into_response();
+        apply_font_cors(mime, &mut response);
+        return Ok(response);
     }
     if let Some(p) = packages::list(db, "theme")
         .await?
@@ -209,6 +212,7 @@ async fn serve(
     )
         .into_response();
     apply_svg_csp(mime, &mut response);
+    apply_font_cors(mime, &mut response);
     Ok(response)
 }
 
@@ -219,6 +223,15 @@ fn apply_svg_csp(mime: &str, response: &mut Response) {
             axum::http::HeaderValue::from_static(
                 "default-src 'none'; style-src 'unsafe-inline'; sandbox",
             ),
+        );
+    }
+}
+
+fn apply_font_cors(mime: &str, response: &mut Response) {
+    if mime.starts_with("font/") {
+        response.headers_mut().insert(
+            header::ACCESS_CONTROL_ALLOW_ORIGIN,
+            axum::http::HeaderValue::from_static("*"),
         );
     }
 }

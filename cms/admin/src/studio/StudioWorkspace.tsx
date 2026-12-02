@@ -66,23 +66,10 @@ interface Props {
   onSavedSettingsOrTheme?: () => void;
 }
 
-interface HistorySnapshot {
-  document: BuilderDocument;
-  selectedId: string | null;
-}
-
+interface HistorySnapshot { document: BuilderDocument; selectedId: string | null; }
 const MAX_UNDO_STEPS = 50;
-
-function isTextInputFocused(): boolean {
-  const el = document.activeElement as HTMLElement | null;
-  if (!el) return false;
-  const tag = el.tagName;
-  return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || el.isContentEditable;
-}
-
-function sameJson(a: unknown, b: unknown): boolean {
-  return JSON.stringify(a) === JSON.stringify(b);
-}
+function isTextInputFocused(): boolean { const el = document.activeElement as HTMLElement | null; return Boolean(el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable)); }
+function sameJson(a: unknown, b: unknown): boolean { return JSON.stringify(a) === JSON.stringify(b); }
 
 function buildSlotAssignmentsMap(snapshot: MenuSlotsSnapshot): Record<string, number | null> {
   const map: Record<string, number | null> = {};
@@ -135,6 +122,7 @@ export const StudioWorkspace: React.FC<Props> = ({
   const [conflict, setConflict] = useState(false);
   const [patterns, setPatterns] = useState<PatternRecord[]>([]);
   const [patternsLoaded, setPatternsLoaded] = useState(false);
+  const [resizingSidebar, setResizingSidebar] = useState(false);
   const [builderView, setBuilderView] = useState<StudioBuilderView>('tree');
   const [addTargetParentId, setAddTargetParentId] = useState<string | null>(null);
   const [clipboard, setClipboard] = useState<StudioBuilderClipboard | null>(null);
@@ -162,6 +150,7 @@ export const StudioWorkspace: React.FC<Props> = ({
   const [activeThemeName, setActiveThemeName] = useState<string | null>(null);
   const [targets, setTargets] = useState<StudioTargetItem[]>([]);
   const [selectedTargetKey, setSelectedTargetKey] = useState<string | null>(route.studioTemplateKey ?? null);
+  useEffect(() => { setBuilderView('tree'); }, [selectedTargetKey]);
   useEffect(() => { setPublicSource(null); setPublicSampleUrl(null); }, [activeThemeId, selectedTargetKey, effectivePreviewLocale]);
   const [previewEntry, setPreviewEntry] = useState<builderApi.TemplatePreviewEntry | null>(null);
   const [previewTerm, setPreviewTerm] = useState<builderApi.TemplatePreviewTerm | null>(null);
@@ -531,7 +520,7 @@ export const StudioWorkspace: React.FC<Props> = ({
           setHydratedPreviewLocale(effectivePreviewLocale);
           setLocaleReloadPending(false);
           setConflict(false);
-          setStatus(__("Ready to customize the website and build templates."));
+          setStatus('');
         })
         .catch(cause => {
           if (alive && seq === loadSeqRef.current && authorityRef.current === reqAuthority) {
@@ -1080,14 +1069,6 @@ export const StudioWorkspace: React.FC<Props> = ({
           aria-label={isMode2 ? __("Page builder content panel") : __("Studio customization panel")}
         >
           {templateScope.dialog}
-          {!isMode2 && panel === 'templates' && templateDocument.snapshot && <div className="space-y-2 border-b p-3 text-xs" data-testid="studio-shared-scope">
-            {templateScope.parent && <button type="button" onClick={templateScope.back}>← {__("Return to template")}: {templateScope.parent}</button>}
-            {selectedTarget && <StudioTemplateSource snapshot={templateDocument.snapshot} />}
-            {selectedTarget?.target.kind === 'part' && <StudioSharedUsage snapshot={templateDocument.snapshot} targets={targets} onOpen={templateScope.navigate} />}
-            {templateDocument.snapshot.references.length > 0 && <details><summary>{__("Edit shared components")}</summary>
-              <div className="flex flex-wrap gap-2 py-2">{templateDocument.snapshot.references.map(ref => <button className="rounded border px-2 py-1" type="button" key={ref.reference_id} onClick={() => templateScope.open(ref)}>{ref.label}</button>)}</div>
-            </details>}
-          </div>}
           <StudioSidebarHeader
             mode={isMode2 ? 'entry' : 'customizer'}
             title={contextTitle}
@@ -1211,6 +1192,14 @@ export const StudioWorkspace: React.FC<Props> = ({
             </div>
           )}
           <div className="min-h-0 flex-1 overflow-y-auto">
+          {!isMode2 && panel === 'templates' && templateDocument.snapshot && <div className="space-y-1.5 border-b border-zinc-200 bg-zinc-50/70 px-3 py-2 text-xs" data-testid="studio-shared-scope">
+            {templateScope.parent && <button type="button" className="font-medium text-sky-700 hover:underline" onClick={templateScope.back}>← {__("Return to template")}: {templateScope.parent}</button>}
+            {selectedTarget && <StudioTemplateSource snapshot={templateDocument.snapshot} />}
+            {selectedTarget?.target.kind === 'part' && <StudioSharedUsage snapshot={templateDocument.snapshot} targets={targets} onOpen={templateScope.navigate} />}
+            {templateDocument.snapshot.references.length > 0 && <details><summary className="cursor-pointer font-medium text-zinc-700">{__("Edit shared components")}</summary>
+              <div className="flex flex-wrap gap-1.5 py-1.5">{templateDocument.snapshot.references.map(ref => <button className="rounded border border-zinc-200 bg-white px-2 py-0.5 hover:bg-zinc-100" type="button" key={ref.reference_id} onClick={() => templateScope.open(ref)}>{ref.label}</button>)}</div>
+            </details>}
+          </div>}
           {!isMode2 && (templatePreviewDiagnostic || templateDiagnostics.length > 0) && (
             <div className="px-2 pt-2">
               <DiagnosticsBanner
@@ -1364,9 +1353,10 @@ export const StudioWorkspace: React.FC<Props> = ({
             autosaveState={isMode2 ? mode2Revisions.autosaveState : undefined}
           />
         </aside>
-        <StudioSidebarResize width={sidebar.width} onChange={sidebar.setWidth} />
+        <StudioSidebarResize width={sidebar.width} onChange={sidebar.setWidth} onResizingChange={setResizingSidebar} />
 
         <StudioPreviewPane
+          resizing={resizingSidebar}
           key={isMode2 ? `entry:${entryTypeKey}:${entryId}` : JSON.stringify([activeThemeId, panel === 'templates' ? selectedTargetKey : null, effectivePreviewLocale])}
           onNavigateHref={href => void browseHref(href)}
           active={active}

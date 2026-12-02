@@ -669,7 +669,7 @@ export const StudioMenuManager: React.FC<Props> = ({
                           <button type="button" title={__("Down")} className={MINI_BTN_CLASS} disabled={busy || !canMoveMenuSubtree(itemsDraft, idx, 1)} onClick={() => moveItem(idx, 1)}>↓</button>
                           <button type="button" title={__("Outdent")} className={MINI_BTN_CLASS} disabled={busy || !item.parentLocalKey} onClick={() => outdentItem(idx)}>←</button>
                           <button type="button" title={__("Indent as child")} className={MINI_BTN_CLASS} disabled={busy || !canIndent} onClick={() => indentItem(idx)}>→</button>
-                          <button type="button" title={__("Delete item")} className={MINI_BTN_CLASS + ' text-rose-700 hover:bg-rose-50'} disabled={busy} onClick={() => removeItem(idx)}>×</button>
+                          <button type="button" title={__("Delete item")} className={MINI_BTN_CLASS + ' ml-1.5 border-rose-200 text-rose-700 hover:bg-rose-50'} disabled={busy} onClick={() => removeItem(idx)}>×</button>
                         </div>
                       </div>
 
