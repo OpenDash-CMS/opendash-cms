@@ -2,10 +2,12 @@
 
 **Author:** Codex / Elephant
 **Date:** 2026-12-02
-**Status:** Approved
+**Status:** Implemented
 **Approved By:** Owner
 **Approval Evidence:** Owner approved Site Tools, Utilities, separate Redirects and 404 Monitor, Plugins under System; then: “Ok, đặt Content Models cuối nhóm Content nhé. Bạn triển khai các thay đổi menu đã thống nhất đi.” (2026-12-02).
 **Goldfish Review:** Compact independent Goldfish review on 2026-12-02 against baseline cf9a1985f; no Blocker/Major. Reviewed active parent, selected hash, titles, dynamic options and existing dirty guards. All three route/title watchpoints included in implementation.
+
+**Verification:** [Checks and browser acceptance](../verification/admin-sidebar-site-tools.md).
 
 ## Overview
 
