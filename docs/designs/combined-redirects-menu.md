@@ -2,10 +2,12 @@
 
 **Author:** Codex / Elephant
 **Date:** 2026-12-03
-**Status:** Implemented
+**Status:** Verified
 **Approved By:** Owner
 **Approval Evidence:** Owner: “Mình muốn gộp Redirects và 404 Monitor lại như cũ, chứ k muốn tách ra” (2026-12-03), correcting the approved sidebar grouping.
 **Goldfish Review:** Compact independent Goldfish review on 2026-12-03 against baseline 3aad36201: no Blocker/Major. Confirmed shared active-parent selection and preserved guarded tabs; regression expectation updated for shared destination.
+
+**Merged:** [PR #665](https://github.com/thientran2359/opendash-cms/pull/665) at `e9a31cc86fa2e790312a7d26f3cfda2c82dfab80`, after Owner approved merge in chat on 2026-12-03.
 
 **Verification:** [Results and limits](../verification/combined-redirects-menu.md).
 

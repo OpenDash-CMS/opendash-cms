@@ -17,4 +17,4 @@ Spec: [Combined menu](../designs/combined-redirects-menu.md).
 
 ## Limits
 
-No backend/routes/permissions/tab bodies/header/footer changes. No migration or dependency changes. No Rust tests or Tier 2 run. No separate mobile or Editor browser run for this small menu correction (role coverage is in navigation tests). Existing translated label reused. CodeGraph indexing attempted; local engine unavailable. Not merged or deployed; separate Owner approval required for that step.
+No backend/routes/permissions/tab bodies/header/footer changes. No migration or dependency changes. No Rust tests or Tier 2 run. No separate mobile or Editor browser run for this small menu correction (role coverage is in navigation tests). Existing translated label reused. CodeGraph indexing attempted; local engine unavailable. Owner approved merge on 2026-12-03; [PR #665](https://github.com/thientran2359/opendash-cms/pull/665) merged at `e9a31cc86fa2e790312a7d26f3cfda2c82dfab80`. Demo deployment was not performed in this merge operation.
