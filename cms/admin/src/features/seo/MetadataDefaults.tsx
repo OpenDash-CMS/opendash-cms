@@ -28,7 +28,7 @@ export function MetadataDefaults({ csrfToken, onApiError, localeState = EMPTY_AD
     catch (e) { setStatus(__('Settings changed or could not be saved. Your draft has been retained.')); onApiError(e); } finally { setBusy(false); }
   }
   const options = profile.scope_kind === 'taxonomy' ? taxonomies : types;
-  return <section className="max-w-3xl space-y-4" aria-label={sitemapOnly ? __('Sitemap inclusion') : __('Metadata defaults')}>
+  return <fieldset disabled={busy}><section className="max-w-3xl space-y-4" aria-label={sitemapOnly ? __('Sitemap inclusion') : __('Metadata defaults')}>
     <h2 className="font-semibold">{sitemapOnly ? __('Sitemap inclusion') : __('Metadata defaults')}</h2>
     <p className="text-sm text-zinc-600">{__('Defaults are inherited. Existing manual metadata remains unchanged.')}</p>
     <div className="flex flex-wrap gap-3"><label>{__('Locale')}<select className="ml-2 rounded border p-2" value={profile.locale} disabled={busy} onChange={e => void select(profile.scope_kind, profile.scope_key, e.target.value)}>{localeState.allLocales.map(l => <option key={l.code} value={l.code}>{l.label}</option>)}</select></label>
@@ -46,5 +46,5 @@ export function MetadataDefaults({ csrfToken, onApiError, localeState = EMPTY_AD
     <p className="text-xs">{__('Sitemap inclusion never overrides publication, privacy, canonical or noindex restrictions.')}</p>
     {status && <p role="status">{status}</p>}
     <div className="flex gap-3"><button type="button" disabled={busy || !csrfToken || !dirty} onClick={() => void save()}>{__('Save defaults')}</button><button type="button" disabled={busy || !csrfToken} onClick={async () => { if (await confirm(__('Delete this profile and inherit defaults?'))) await save(true); }}>{__('Use inherited defaults')}</button><button type="button" disabled={busy} onClick={async () => { if (!dirty || await confirm(__('Discard unsaved changes?'))) await load(profile.locale); }}>{__('Reload')}</button></div>
-  </section>;
+  </section></fieldset>;
 }

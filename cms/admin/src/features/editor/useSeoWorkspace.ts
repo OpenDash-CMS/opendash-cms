@@ -19,7 +19,7 @@ export function useSeoWorkspace(workspace: SeoWorkspace | undefined, csrfToken: 
       if (new TextEncoder().encode(snapshot).byteLength > 512 * 1024) { setError('Analysis snapshot exceeds 512 KiB.'); return; }
       setLoading(true);
       void analyzeSeoSnapshot(typeKey, id, JSON.parse(snapshot), csrfToken, controller.signal).then(value => { if (request === generation.current) { setAnalysis(value); setError(''); } }).catch(e => { if (!controller.signal.aborted && request === generation.current) setError(e instanceof Error ? e.message : String(e)); }).finally(() => { if (request === generation.current) setLoading(false); });
-    }, 600);
+    }, 350);
     return () => { window.clearTimeout(timer); controller.abort(); };
   }, [typeKey, id, snapshot, csrfToken, refresh]);
   return { context, analysis, error, loading, refresh: () => setRefresh(value => value + 1) };

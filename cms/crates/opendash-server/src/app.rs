@@ -713,8 +713,8 @@ pub fn build_router_with_telemetry(
         )
         .route(
             "/api/admin/seo/home",
-            get(crate::routes::seo::get_home_seo)
-                .put(crate::routes::seo::put_home_seo)
+            get(crate::routes::seo_authoring::get_home_seo)
+                .put(crate::routes::seo_authoring::put_home_seo)
                 .layer(DefaultBodyLimit::max(crate::routes::seo::MAX_SEO_JSON_BYTES)),
         )
         .route(

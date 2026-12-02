@@ -28,8 +28,12 @@ pub async fn analyze_snapshot(
     {
         return Err(ApiError::bad_request("Unknown SEO analysis source."));
     }
-    if let Some(id) = id {
-        let context = saved_seo_context(db, actor, key, id).await?;
+    let saved = if let Some(id) = id {
+        Some(saved_seo_context(db, actor, key, id).await?)
+    } else {
+        None
+    };
+    if let Some(context) = saved.as_ref() {
         if input.source.as_deref() == Some("saved") {
             if input.values.is_some()
                 || input.title.is_some()
@@ -74,11 +78,6 @@ pub async fn analyze_snapshot(
     let mut media_conn = db.acquire().await?;
     super::hydrate_analysis_media(&mut media_conn, &mut doc).await?;
     drop(media_conn);
-    let saved = if let Some(id) = id {
-        Some(saved_seo_context(db, actor, key, id).await?)
-    } else {
-        None
-    };
     let entry_title = input.title.as_deref().unwrap_or("");
     let locale = input
         .locale
@@ -106,57 +105,88 @@ pub async fn analyze_snapshot(
             .unwrap_or_default(),
     )
     .map_err(ApiError::unprocessable)?;
-    let profile = super::resolve_profile(
-        db,
-        &locale,
-        "cpt_single",
-        key,
-        entry_title,
-        &general.site_title,
-        &super::public_excerpt(db, key, &serde_json::to_string(&values)?).await?,
-        key,
-        1,
-        authoring.robots.clone(),
-    )
-    .await?;
     let public = settings::get_public(db).await?;
     let own_url = saved
         .as_ref()
         .and_then(|c| c.route.canonical_path.as_ref())
-        .and_then(|p| crate::storage::settings::absolute_public_url(&public, p));
-    let title = manual
-        .title
-        .or_else(|| {
-            saved
-                .as_ref()
-                .filter(|c| {
-                    c.sources.get("title").is_some_and(|s| {
-                        s == "extension" || s.starts_with("plugin:") || s.starts_with("theme:")
-                    })
-                })
-                .map(|c| c.resolved.title.clone())
-        })
-        .or(profile.title)
-        .unwrap_or_else(|| format!("{entry_title} — {}", general.site_title));
-    let description = manual
-        .description
-        .or_else(|| {
-            saved
-                .as_ref()
-                .filter(|c| {
-                    c.sources.get("description").is_some_and(|s| {
-                        s == "extension" || s.starts_with("plugin:") || s.starts_with("theme:")
-                    })
-                })
-                .and_then(|c| c.resolved.description.clone())
-        })
-        .or(profile.description);
+        .and_then(|path| settings::absolute_public_url(&public, path));
+    let excerpt = super::public_excerpt(db, key, &serde_json::to_string(&values)?).await?;
+    let (title, description, canonical_url, noindex) = if let (Some(id), Some(context)) =
+        (id, saved.as_ref())
+    {
+        let overrides = super::EntrySeoRenderOverride {
+            metadata: manual,
+            authoring: authoring.clone(),
+            excerpt,
+        };
+        let mut conn = db.acquire().await?;
+        let home:bool=sqlx::query_scalar("SELECT EXISTS(SELECT 1 FROM site_reading_settings WHERE homepage_page_id=? AND locale=?)").bind(id).bind(&locale).fetch_one(&mut *conn).await?;
+        drop(conn);
+        let path = context.route.canonical_path.as_deref().unwrap_or("/");
+        let mut view = if home {
+            super::build_home_seo_view_with_input(
+                db,
+                Some(&locale),
+                path,
+                false,
+                true,
+                None,
+                Some(&overrides),
+            )
+            .await?
+        } else {
+            super::build_entry_seo_view_with_input(
+                db,
+                id,
+                entry_title,
+                Some(&locale),
+                path,
+                Some(&overrides),
+            )
+            .await?
+        };
+        if own_url.is_none()
+            && overrides.metadata.canonical_url.is_none()
+            && context.resolved.canonical_url.is_none()
+        {
+            view.canonical_url = None;
+        }
+        (
+            view.title,
+            view.description,
+            view.canonical_url,
+            view.robots.split(',').any(|v| v == "noindex"),
+        )
+    } else {
+        let profile = super::resolve_profile(
+            db,
+            &locale,
+            "cpt_single",
+            key,
+            entry_title,
+            &general.site_title,
+            &excerpt,
+            key,
+            1,
+            authoring.robots.clone(),
+        )
+        .await?;
+        (
+            manual
+                .title
+                .or(profile.title)
+                .unwrap_or_else(|| format!("{entry_title} — {}", general.site_title)),
+            manual.description.or(profile.description),
+            manual.canonical_url,
+            manual.noindex || profile.robots.noindex == Some(true) || !public.indexing_enabled,
+        )
+    };
     Ok(analyze_seo(&SeoAnalysisInput {
         title,
         description,
-        canonical_url: manual.canonical_url.or(own_url.clone()),
+        canonical_url,
         own_url,
-        noindex: manual.noindex || profile.robots.noindex == Some(true) || !public.indexing_enabled,
+        noindex,
         focus_keywords: authoring.focus_keywords,
         document: doc,
     }))

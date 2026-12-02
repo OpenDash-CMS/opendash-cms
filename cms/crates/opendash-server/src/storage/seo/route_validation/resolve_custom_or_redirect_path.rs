@@ -132,6 +132,7 @@ pub async fn build_home_seo_view_for_locale_with_canonical(
         allow_alternates,
         allow_custom_canonical,
         None,
+        None,
     )
     .await
 }
@@ -143,6 +144,7 @@ pub async fn build_home_seo_view_with_input(
     allow_alternates: bool,
     allow_custom_canonical: bool,
     home_override: Option<crate::seo::HomeSeoSnapshot>,
+    entry_override: Option<&crate::storage::seo::EntrySeoRenderOverride>,
 ) -> ApiResult<SeoView> {
     let general = settings::get_general_for_locale(db, locale).await?;
     let pub_settings = settings::get_public(db).await?;
@@ -181,6 +183,17 @@ pub async fn build_home_seo_view_with_input(
         .bind(id)
         .fetch_optional(db)
         .await?;
+        let entry_meta = entry_override
+            .map(|input| {
+                (
+                    input.metadata.title.clone(),
+                    input.metadata.description.clone(),
+                    input.metadata.og_image_id.clone(),
+                    input.metadata.canonical_url.clone(),
+                    i64::from(input.metadata.noindex),
+                )
+            })
+            .or(entry_meta);
         if let Some((entry_title, entry_description, entry_image, entry_canonical, entry_noindex)) =
             entry_meta
         {
@@ -228,11 +241,26 @@ pub async fn build_home_seo_view_with_input(
     let mut policies = vec![home_robots];
     if let ReadingPageState::Published(id) = page_state {
         let mut conn = db.acquire().await?;
-        policies.push(
-            crate::storage::seo::authoring_in_conn(&mut conn, id)
-                .await?
-                .robots,
-        );
+        let authoring = match entry_override {
+            Some(input) => input.authoring.clone(),
+            None => crate::storage::seo::authoring_in_conn(&mut conn, id).await?,
+        };
+        drop(conn);
+        let assigned = crate::storage::seo::resolve_profile(
+            db,
+            &resolved_locale,
+            "cpt_single",
+            "page",
+            "",
+            &general.site_title,
+            "",
+            "page",
+            1,
+            authoring.robots,
+        )
+        .await?;
+        noindex |= assigned.robots.noindex == Some(true);
+        policies.push(assigned.robots);
     }
     let profile = crate::storage::seo::resolve_profile(
         db,

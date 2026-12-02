@@ -77,6 +77,23 @@ fn field_value(
                 html(doc, s, path);
             }
         }
+        FieldType::Link => {
+            if let Ok(link) =
+                serde_json::from_value::<crate::field_schema::LinkValue>(value.clone())
+            {
+                if doc.links.len() < 1000 {
+                    doc.links.push(SeoLink {
+                        href: link.url,
+                        path: path.into(),
+                    });
+                } else {
+                    doc.coverage.links = false;
+                }
+                append_text(doc, &link.label);
+            } else if !value.is_null() {
+                doc.coverage.links = false;
+            }
+        }
         FieldType::Media | FieldType::Gallery => {
             let ids = value
                 .as_array()
@@ -435,5 +452,53 @@ pub fn bound_document(doc: &mut SeoAnalysisDocument) {
         } else {
             break;
         }
+    }
+}
+
+#[cfg(test)]
+mod extraction_contract_tests {
+    use super::*;
+    #[test]
+    fn public_nested_link_labels_and_destinations_are_analyzed_private_links_are_not() {
+        let mut link = FieldSpec::new(FieldType::Link, "cta", "CTA");
+        let mut doc = SeoAnalysisDocument::default();
+        field_value(
+            &mut doc,
+            &link,
+            &serde_json::json!({"url":"/guide","label":"Thiết kế CMS"}),
+            "/values/group/cta",
+            1,
+        );
+        assert_eq!(doc.links[0].href, "/guide");
+        assert!(doc.text.contains("Thiết kế CMS"));
+        link.acl = Some(crate::field_schema::FieldAcl::canonical(
+            FieldRole::Admin,
+            FieldRole::Admin,
+            PublicExposure::Private,
+        ));
+        field_value(
+            &mut doc,
+            &link,
+            &serde_json::json!({"url":"/secret","label":"Do not expose"}),
+            "/values/private",
+            0,
+        );
+        assert_eq!(doc.links.len(), 1);
+        assert!(!doc.text.contains("Do not expose"));
+    }
+    #[test]
+    fn supported_builder_comment_format_is_parsed_and_unknown_blocks_mark_partial() {
+        let body = FieldSpec::new(FieldType::Richtext, "body", "Body");
+        let mut doc = SeoAnalysisDocument::default();
+        let value = serde_json::json!({"schema_version":1,"blocks":[{"id":"h","block_id":"core/heading","props":{"level":"h2","text":"CMS"}},{"id":"dynamic","block_id":"plugin/dynamic","props":{}}]});
+        field_value(
+            &mut doc,
+            &body,
+            &Value::String(value.to_string()),
+            "/values/body",
+            0,
+        );
+        assert_eq!(doc.headings[0].level, 2);
+        assert!(!doc.coverage.text);
     }
 }

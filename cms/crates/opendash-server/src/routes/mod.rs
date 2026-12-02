@@ -54,3 +54,5 @@ pub mod contact_export;
 pub mod seo_authoring;
 
 pub mod seo_proposals;
+
+pub(crate) mod seo_analysis_limits;

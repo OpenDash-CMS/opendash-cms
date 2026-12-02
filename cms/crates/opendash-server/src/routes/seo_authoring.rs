@@ -206,6 +206,7 @@ async fn analyze_snapshot(
     Json(input): Json<seo::SeoAnalyzeRequest>,
 ) -> ApiResult<Response> {
     let actor = require_session_with_csrf(&headers, &db).await?;
+    super::seo_analysis_limits::check_analysis_limit(&db, &actor)?;
     Ok(json_response(
         seo::analyze_snapshot(&db, &actor, &key, Some(id), input).await?,
     ))
@@ -217,6 +218,7 @@ async fn analyze_new(
     Json(input): Json<seo::SeoAnalyzeRequest>,
 ) -> ApiResult<Response> {
     let actor = require_session_with_csrf(&headers, &db).await?;
+    super::seo_analysis_limits::check_analysis_limit(&db, &actor)?;
     Ok(json_response(
         seo::analyze_snapshot(&db, &actor, &key, None, input).await?,
     ))
@@ -239,6 +241,7 @@ async fn api_analyze(
 ) -> Result<Response, crate::routes::api_v1::ApiV1Error> {
     let actor = require_api_scope(&headers, &db, ApiScope::ContentRead).await?;
     crate::auth::require_csrf(&headers, &actor)?;
+    super::seo_analysis_limits::check_analysis_limit(&db, &actor)?;
     if input != json!({}) {
         return Err(ApiError::bad_request("Saved analysis accepts an empty object only.").into());
     }
@@ -294,4 +297,34 @@ async fn home_preview(
     Ok(json_response(
         seo::preview_home_seo(&db, q.locale.as_deref(), &input).await?,
     ))
+}
+
+pub async fn get_home_seo(
+    State(db): State<SqlitePool>,
+    headers: HeaderMap,
+    Query(query): Query<crate::storage::settings::LocaleQuery>,
+) -> ApiResult<impl IntoResponse> {
+    require_admin(&headers, &db).await?;
+    let snapshot = seo::get_home_seo_for_locale(&db, query.locale.as_deref()).await?;
+    Ok((no_store_headers(Some(snapshot.version)), Json(snapshot)))
+}
+
+pub async fn put_home_seo(
+    crate::operations::AdmittedMutation(_lease): crate::operations::AdmittedMutation,
+    State(db): State<SqlitePool>,
+    headers: HeaderMap,
+    Query(query): Query<crate::storage::settings::LocaleQuery>,
+    Json(input): Json<crate::seo::HomeSeoAuthoringInput>,
+) -> ApiResult<impl IntoResponse> {
+    require_admin_with_csrf(&headers, &db).await?;
+    let expected_version = parse_if_match(&headers)?;
+    let snapshot = seo::put_home_seo_for_locale_with_robots(
+        &db,
+        query.locale.as_deref(),
+        expected_version,
+        input.metadata(),
+        &input.robots,
+    )
+    .await?;
+    Ok((no_store_headers(Some(snapshot.version)), Json(snapshot)))
 }

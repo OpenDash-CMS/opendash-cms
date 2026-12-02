@@ -73,6 +73,9 @@ async fn call(
         "get_seo_context" | "analyze_seo" | "explain_sitemap_url"
     ) {
         require_api_scope(headers, &state.db, ApiScope::ContentRead).await?;
+        if name == "analyze_seo" {
+            crate::routes::seo_analysis_limits::check_analysis_limit(&state.db, actor)?;
+        }
         let context = seo::saved_seo_context(&state.db, actor, key, id).await?;
         return Ok(match name {
             "get_seo_context" => serde_json::to_value(context)?,

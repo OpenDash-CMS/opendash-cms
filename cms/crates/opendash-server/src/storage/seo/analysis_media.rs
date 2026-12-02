@@ -31,7 +31,7 @@ pub async fn hydrate_analysis_media(
         match metadata.get(id) {
             Some((kind, _, _)) if kind != "image" => false,
             Some((_, state, alt)) if state == "active" => {
-                if image.alt.as_ref().is_none_or(|a| a.is_empty()) {
+                if image.alt.is_none() && !alt.trim().is_empty() {
                     image.alt = Some(alt.clone());
                 }
                 true

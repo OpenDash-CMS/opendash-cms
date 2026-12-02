@@ -79,12 +79,29 @@ pub(in crate::storage) async fn project_og_image_url_versioned(
     Ok(Some(absolute_public_url(pub_settings, &rel).unwrap_or(rel)))
 }
 
+pub struct EntrySeoRenderOverride {
+    pub metadata: SeoMetadataInput,
+    pub authoring: opendash_core::seo::SeoAuthoring,
+    pub excerpt: String,
+}
+
 pub async fn build_entry_seo_view_for_locale(
     db: &SqlitePool,
     entry_id: i64,
     entry_title: &str,
     locale: Option<&str>,
     canonical_path: &str,
+) -> ApiResult<SeoView> {
+    build_entry_seo_view_with_input(db, entry_id, entry_title, locale, canonical_path, None).await
+}
+
+pub async fn build_entry_seo_view_with_input(
+    db: &SqlitePool,
+    entry_id: i64,
+    entry_title: &str,
+    locale: Option<&str>,
+    canonical_path: &str,
+    input: Option<&EntrySeoRenderOverride>,
 ) -> ApiResult<SeoView> {
     let general = settings::get_general_for_locale(db, locale).await?;
     let pub_settings = settings::get_public(db).await?;
@@ -95,15 +112,25 @@ pub async fn build_entry_seo_view_for_locale(
         Option<String>,
         Option<String>,
         i64,
-    )> = sqlx::query_as(crate::storage::seo::effective_policy_query(
+    )> = sqlx::query_as(
         "SELECT title, description, og_image_id, canonical_url, noindex
-               FROM entry_seo_effective WHERE entry_id = ?",
-    ))
+               FROM entry_seo WHERE entry_id = ?",
+    )
     .bind(entry_id)
     .fetch_optional(db)
     .await?;
     let (custom_title, description, og_image_id, custom_canonical, entry_noindex) =
-        row.unwrap_or((None, None, None, None, 0));
+        if let Some(input) = input {
+            (
+                input.metadata.title.clone(),
+                input.metadata.description.clone(),
+                input.metadata.og_image_id.clone(),
+                input.metadata.canonical_url.clone(),
+                i64::from(input.metadata.noindex),
+            )
+        } else {
+            row.unwrap_or((None, None, None, None, 0))
+        };
     let mut proj =
         crate::storage::plugin_projections::batch_load_entry_projections(db, &[entry_id])
             .await?
@@ -125,9 +152,15 @@ pub async fn build_entry_seo_view_for_locale(
             .bind(entry_id)
             .fetch_one(db)
             .await?;
-    let excerpt = public_excerpt(db, &type_key, &values_json).await?;
+    let excerpt = match input {
+        Some(input) => input.excerpt.clone(),
+        None => public_excerpt(db, &type_key, &values_json).await?,
+    };
     let mut authoring_conn = db.acquire().await?;
-    let authoring = authoring_in_conn(&mut authoring_conn, entry_id).await?;
+    let authoring = match input {
+        Some(input) => input.authoring.clone(),
+        None => authoring_in_conn(&mut authoring_conn, entry_id).await?,
+    };
     drop(authoring_conn);
     let profile = resolve_profile(
         db,

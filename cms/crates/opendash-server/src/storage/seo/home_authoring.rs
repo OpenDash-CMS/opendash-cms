@@ -83,5 +83,5 @@ pub async fn preview_home_seo(
         noindex: metadata.noindex,
         robots,
     };
-    super::build_home_seo_view_with_input(db, locale, &path, false, true, Some(home)).await
+    super::build_home_seo_view_with_input(db, locale, &path, false, true, Some(home), None).await
 }

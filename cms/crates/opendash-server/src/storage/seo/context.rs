@@ -258,7 +258,7 @@ pub async fn saved_seo_context(
     })
 }
 pub fn analyze_context(context: &SavedSeoContext) -> SeoAnalysisResult {
-    analyze_seo(&SeoAnalysisInput {
+    let mut result = analyze_seo(&SeoAnalysisInput {
         title: context.resolved.title.clone(),
         description: context.resolved.description.clone(),
         canonical_url: context.resolved.canonical_url.clone(),
@@ -266,5 +266,9 @@ pub fn analyze_context(context: &SavedSeoContext) -> SeoAnalysisResult {
         noindex: context.resolved.robots.split(',').any(|v| v == "noindex"),
         focus_keywords: context.seo_authoring.focus_keywords.clone(),
         document: context.analysis_document.clone(),
-    })
+    });
+    result.source = Some("saved".into());
+    result.entry_version = Some(context.entry_version);
+    result.context_digest = Some(context.context_digest.clone());
+    result
 }

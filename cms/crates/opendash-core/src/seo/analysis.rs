@@ -82,6 +82,12 @@ pub struct SeoAnalysisResult {
     pub coverage: SeoCoverage,
     pub findings: Vec<SeoFinding>,
     pub preview: SeoAnalysisPreview,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub source: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub entry_version: Option<i64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub context_digest: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -242,6 +248,9 @@ pub fn analyze_seo(input: &SeoAnalysisInput) -> SeoAnalysisResult {
     }
     SeoAnalysisResult {
         schema_version: 1,
+        source: None,
+        entry_version: None,
+        context_digest: None,
         coverage: input.document.coverage.clone(),
         findings,
         preview: SeoAnalysisPreview {
