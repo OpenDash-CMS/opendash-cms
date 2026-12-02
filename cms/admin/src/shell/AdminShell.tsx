@@ -339,7 +339,7 @@ export const AdminShell: React.FC<AdminShellProps> = ({
                             {item.disabled && <span className="od-nav-coming-soon">{__("Coming soon")}</span>}
                           </span>
                           {hasChildren && (
-                            <span className="text-[11px] text-zinc-400" aria-hidden="true">
+                            <span className="text-xs font-semibold text-zinc-500" aria-hidden="true">
                               {isExpanded ? '▾' : '▸'}
                             </span>
                           )}
@@ -379,7 +379,7 @@ export const AdminShell: React.FC<AdminShellProps> = ({
                                   }}
                                   aria-current={isSubActive ? 'page' : undefined}
                                   className={
-                                  'rounded-md px-2 py-1 text-xs no-underline transition-colors ' +
+                                  'flex min-h-[30px] items-center rounded-md px-2 py-1.5 text-xs no-underline transition-colors ' +
                                   (isSubActive
                                     ? 'bg-zinc-200/80 font-semibold text-zinc-950'
                                     : 'text-zinc-600 hover:bg-zinc-200/50 hover:text-zinc-950')
@@ -430,7 +430,7 @@ export const AdminShell: React.FC<AdminShellProps> = ({
         </aside>
 
         <div className="od-workspace min-w-0">
-          <header className="od-topbar flex flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
+          <header className="od-topbar flex flex-wrap items-center justify-between gap-3 px-4 py-2.5 sm:px-6">
             <div className="flex min-w-0 items-center gap-3">
               <button type="button" className="od-menu-toggle" aria-label={__("Open menu")} aria-controls="admin-navigation" aria-expanded={mobileOpen} onClick={() => setMobileOpen(!mobileOpen)}>
                 <span aria-hidden="true">☰</span>
@@ -439,7 +439,10 @@ export const AdminShell: React.FC<AdminShellProps> = ({
                 <p className="text-[11px] font-medium text-zinc-500" data-testid="breadcrumb">
                   {breadcrumb}
                 </p>
-                <h1 className="truncate text-lg font-semibold tracking-tight text-zinc-950">{pageTitle}</h1><a href="/" target="_blank" rel="noopener noreferrer" className="shrink-0 text-sm">{__("View site ↗")}</a>
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5">
+                  <h1 className="truncate text-lg font-semibold tracking-tight text-zinc-950">{pageTitle}</h1>
+                  <a href="/" target="_blank" rel="noopener noreferrer" className="inline-flex shrink-0 items-center text-xs font-medium text-od-accent hover:underline">{__("View site ↗")}</a>
+                </div>
               </div>
             </div>
             <div className="od-topbar-actions flex flex-wrap items-center gap-2.5">
