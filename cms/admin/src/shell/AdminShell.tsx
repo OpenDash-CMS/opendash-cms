@@ -135,8 +135,7 @@ export const AdminShell: React.FC<AdminShellProps> = ({
   );
 
   useEffect(() => {
-    if (!activeParentHasChildren) return;
-    setExpandedMenus(prev => (prev[activeParentId] ? prev : { ...prev, [activeParentId]: true }));
+    setExpandedMenus(activeParentHasChildren ? { [activeParentId]: true } : {});
   }, [activeParentId, activeParentHasChildren]);
 
   useEffect(() => {
@@ -163,6 +162,7 @@ export const AdminShell: React.FC<AdminShellProps> = ({
     { id: 'dashboard', label: null, match: null },
     { id: 'content', label: __("Content"), match: 'content' },
     { id: 'appearance', label: __("Appearance"), match: 'appearance' },
+    { id: 'extensions', label: __("Extensions"), match: 'extensions' },
     { id: 'system', label: __("System"), match: 'system' },
   ];
   const menuGroups = groupOrder.map(group => ({
@@ -315,35 +315,44 @@ export const AdminShell: React.FC<AdminShellProps> = ({
                   const linkClass = 'od-nav-link w-full justify-between no-underline ' + (isActiveParent ? 'od-nav-link-active' : '');
                   return (
                     <div key={item.id} className="mb-0.5">
-                      {hasChildren || item.disabled ? (
+                      {item.disabled ? (
                         <button
                           type="button"
                           className={linkClass}
                           data-menu-id={item.id}
-                          aria-expanded={hasChildren ? isExpanded : undefined}
-                          aria-controls={hasChildren ? `od-nav-sub-${item.id}` : undefined}
-                          disabled={item.disabled}
-                          title={item.disabled ? __("Unavailable — will be enabled when the feature is complete") : undefined}
-                          onClick={() => {
-                            if (item.disabled) return;
-                            if (hasChildren) {
-                              setExpandedMenus(prev => ({ ...prev, [item.id]: !isExpanded }));
-                            } else {
-                              navigate(item.hash);
-                            }
-                          }}
+                          disabled
+                          title={__("Unavailable — will be enabled when the feature is complete")}
                         >
-                          <span className="flex min-w-0 items-center gap-2">
+                          <span className="flex min-w-0 items-center gap-2"><NavIcon name={item.icon} /><span className="truncate">{item.label}</span><span className="od-nav-coming-soon">{__("Coming soon")}</span></span>
+                        </button>
+                      ) : hasChildren ? (
+                        <div className={linkClass}>
+                          <a
+                            href={item.hash}
+                            data-menu-id={item.id}
+                            aria-current={isActiveParent ? 'page' : undefined}
+                            className="flex min-w-0 flex-1 items-center gap-2 no-underline"
+                            onClick={e => {
+                              if (isPlainLeftClick(e)) {
+                                e.preventDefault();
+                                setExpandedMenus({ [item.id]: true });
+                                navigate(item.hash);
+                              }
+                            }}
+                          >
                             <NavIcon name={item.icon} />
                             <span className="truncate">{item.label}</span>
-                            {item.disabled && <span className="od-nav-coming-soon">{__("Coming soon")}</span>}
-                          </span>
-                          {hasChildren && (
-                            <span className="text-xs font-semibold text-zinc-500" aria-hidden="true">
-                              {isExpanded ? '▾' : '▸'}
-                            </span>
-                          )}
-                        </button>
+                          </a>
+                          <button
+                            type="button"
+                            aria-expanded={isExpanded}
+                            aria-controls={`od-nav-sub-${item.id}`}
+                            aria-label={__("Toggle {{label}}", { label: item.label })}
+                            className="ml-1 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded text-xs font-semibold text-zinc-500 hover:bg-zinc-200/70 hover:text-zinc-900"
+                            onClick={() => setExpandedMenus(prev => ({ ...prev, [item.id]: !isExpanded }))}>
+                            <span aria-hidden="true">{isExpanded ? '▾' : '▸'}</span>
+                          </button>
+                        </div>
                       ) : (
                         <a
                           href={item.hash}
