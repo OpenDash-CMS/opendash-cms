@@ -392,7 +392,7 @@ test('buildMenuTree matches reorganized IA order, icons, groups, and clean Edito
   const tools = fullTree.find(item => item.id === 'tools');
   assert.deepEqual(
     tools.children.map(c => c.hash),
-    ['#/tools/redirects', '#/tools/backup', '#/tools/media-reconcile', '#/tools/search', '#/tools/activity', '#/tools/health'],
+    ['#/tools/activity', '#/tools/redirects', '#/tools/backup', '#/tools/search', '#/tools/media-reconcile', '#/tools/health'],
   );
 
   const settings = fullTree.find(item => item.id === 'settings');
@@ -402,9 +402,9 @@ test('buildMenuTree matches reorganized IA order, icons, groups, and clean Edito
       ['General', '#/settings/general'],
       ['Homepage & reading', '#/settings/reading'],
       ['Permalinks', '#/settings/permalinks'],
-      ['Homepage SEO', '#/settings/seo'],
+      ['SEO', '#/settings/seo'],
       ['Multilingual', '#/settings/multilingual'],
-      ['Email notifications (SMTP)', '#/settings/smtp'],
+      ['Email (SMTP)', '#/settings/smtp'],
     ],
   );
 
@@ -419,5 +419,5 @@ test('buildMenuTree matches reorganized IA order, icons, groups, and clean Edito
   const editorBanner = editorVisible.find(item => item.id === 'options:editor_banner');
   assert.equal(editorBanner.hash, '#/options/editor_banner');
   assert.equal(editorBanner.group, 'content');
-  assert.equal(editorVisible.some(item => item.group === 'system' || item.group === 'appearance'), false);
+  assert.equal(editorVisible.some(item => item.group === 'system' || item.group === 'appearance' || item.group === 'extensions'), false);
 });

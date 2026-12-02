@@ -44,7 +44,7 @@ export interface SubMenuItem {
   disabled?: boolean;
 }
 
-export type NavigationGroup = 'content' | 'appearance' | 'system';
+export type NavigationGroup = 'content' | 'appearance' | 'extensions' | 'system';
 
 export interface ParentMenuItem {
   id: string;
@@ -212,7 +212,7 @@ export function buildMenuTree(
       label: __("Content structure"),
       icon: 'schema',
       hash: '#/content-structure/content-types',
-      group: 'system',
+      group: 'extensions',
       adminOnly: true,
       children: [
         { label: __("Content types"), hash: '#/content-structure/content-types' },
@@ -226,7 +226,7 @@ export function buildMenuTree(
       label: __("Plugins"),
       icon: 'plugins',
       hash: '#/plugins',
-      group: 'system',
+      group: 'extensions',
       adminOnly: true,
       children: [
         { label: _x("Installed plugins", "shell.installed_plugins"), hash: '#/plugins' },
@@ -249,15 +249,15 @@ export function buildMenuTree(
       id: 'tools',
       label: __("Tools"),
       icon: 'tools',
-      hash: '#/tools/redirects',
+      hash: '#/tools/activity',
       group: 'system',
       adminOnly: true,
       children: [
+        { label: __("Activity history"), hash: '#/tools/activity' },
         { label: __("Redirects & 404"), hash: '#/tools/redirects' },
         { label: __("Backup & restore"), hash: '#/tools/backup' },
-        { label: __("Media reconciliation"), hash: '#/tools/media-reconcile' },
         { label: __("Search index"), hash: '#/tools/search' },
-        { label: __("Activity history"), hash: '#/tools/activity' },
+        { label: __("Media reconciliation"), hash: '#/tools/media-reconcile' },
         { label: __("System health"), hash: '#/tools/health' },
       ],
     },
@@ -272,9 +272,9 @@ export function buildMenuTree(
         { label: __("General"), hash: '#/settings/general' },
         { label: __("Homepage & reading"), hash: '#/settings/reading' },
         { label: __("Permalinks"), hash: '#/settings/permalinks' },
-        { label: __("Homepage SEO"), hash: '#/settings/seo' },
+        { label: __("SEO"), hash: '#/settings/seo' },
         { label: __("Multilingual"), hash: '#/settings/multilingual', adminOnly: true },
-        { label: __("Email notifications (SMTP)"), hash: '#/settings/smtp' },
+        { label: __("Email (SMTP)"), hash: '#/settings/smtp' },
         ...(isAdmin
           ? visibleOptionsPages
               .filter(page => page.parent_menu === 'settings')
