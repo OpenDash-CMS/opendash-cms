@@ -84,14 +84,14 @@ export function ColorSwatchControl({
           );
         })}
 
-        <label className="relative flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-full border border-zinc-300 bg-white" title={__("Choose any color")}>
+        <label className="relative flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-full border border-zinc-300" style={{ backgroundColor: hexValue }} title={__("Choose any color")}>
           <input
             type="color"
             value={hexValue}
             disabled={disabled}
             aria-label={__("Choose color for {{label}}", { label })}
             onChange={e => onChange(e.target.value)}
-            className="h-8 w-8 cursor-pointer border-0 bg-transparent p-0"
+            className="absolute inset-0 h-full w-full cursor-pointer border-0 bg-transparent p-0 opacity-0"
           />
         </label>
       </div>
@@ -178,14 +178,9 @@ export function MediaCardControl({
           </div>
         )}
         <div className="min-w-0 flex-1">
-          <p className="truncate text-xs font-medium text-zinc-800">
+          <p className="truncate text-xs font-medium text-zinc-800" title={value || undefined}>
             {value ? __("{{kind}} selected", { kind: kindText }) : __("No {{kind}} selected", { kind: kindText.toLowerCase() })}
           </p>
-          {value && (
-            <p className="truncate font-mono text-[10px] text-zinc-400" title={value}>
-              {value}
-            </p>
-          )}
           <div className="mt-1 flex flex-wrap gap-1.5">
             <button
               id={id}

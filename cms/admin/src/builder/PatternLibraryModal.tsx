@@ -121,9 +121,15 @@ export function PatternLibraryModal({ onClose, onInsert, onApiError, allowSynced
           <AdminButton variant="secondary" size="sm" aria-label={__("Close pattern library")}
             disabled={Boolean(inserting)} onClick={onClose}>{__("Close")}</AdminButton>
         </header>
-        <div className="flex gap-2 border-b px-5 py-2" role="tablist" aria-label={__('Pattern sources')}>
-          <button type="button" role="tab" aria-selected={tab === 'theme'} onClick={() => setTab('theme')}>{__('Theme patterns')}</button>
-          <button type="button" role="tab" aria-selected={tab === 'synced'} onClick={() => setTab('synced')}>{__('Synced patterns')}</button>
+        <div className="flex gap-4 border-b border-slate-200 px-5" role="tablist" aria-label={__('Pattern sources')}>
+          <button type="button" role="tab" aria-selected={tab === 'theme'} onClick={() => setTab('theme')}
+            className={`border-b-2 py-2.5 text-sm transition-colors ${tab === 'theme' ? 'border-sky-600 font-semibold text-sky-900' : 'border-transparent text-slate-600 hover:text-slate-900'}`}>
+            {__('Theme patterns')}
+          </button>
+          <button type="button" role="tab" aria-selected={tab === 'synced'} onClick={() => setTab('synced')}
+            className={`border-b-2 py-2.5 text-sm transition-colors ${tab === 'synced' ? 'border-sky-600 font-semibold text-sky-900' : 'border-transparent text-slate-600 hover:text-slate-900'}`}>
+            {__('Synced patterns')}
+          </button>
         </div>
         <div className="border-b border-slate-200 p-4 sm:px-5">
           <label htmlFor="pattern-library-search" className="mb-1 block text-xs font-semibold text-slate-700">{__("Find patterns")}

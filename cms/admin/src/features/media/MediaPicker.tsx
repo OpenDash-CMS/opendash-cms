@@ -234,6 +234,20 @@ export const MediaPicker: React.FC<MediaPickerProps> = ({
               className="h-9 w-full rounded-md border border-zinc-300 bg-white px-3 text-sm text-zinc-900 placeholder:text-zinc-400 focus-visible:outline-2 focus-visible:outline-od-accent"
             />
           </label>
+          <label className="flex flex-col gap-1 text-xs font-medium text-zinc-700">
+            <span>{__('Sort')}</span>
+            <select
+              aria-label={__('Sort media')}
+              value={sort}
+              onChange={event => { setSort(event.target.value); setOffset(0); }}
+              className="h-9 rounded-md border border-zinc-300 bg-white px-2.5 text-sm text-zinc-900 focus-visible:outline-2 focus-visible:outline-od-accent"
+            >
+              <option value="newest">{__('Newest')}</option>
+              <option value="oldest">{__('Oldest')}</option>
+              <option value="largest">{__('Largest')}</option>
+              <option value="name">{__('Name')}</option>
+            </select>
+          </label>
           {busy && <span role="status" className="text-xs font-medium text-od-accent">{__("Uploading and creating thumbnails…")}</span>}
         </div>
 
@@ -241,7 +255,6 @@ export const MediaPicker: React.FC<MediaPickerProps> = ({
           {error && <AdminAlert tone="error">{error}</AdminAlert>}
           {notice && <AdminAlert tone="success">{notice}</AdminAlert>}
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4" role="list" aria-label={__("Media in the library")}>
-            <label>{__('Sort')} <select aria-label={__('Sort media')} value={sort} onChange={event => { setSort(event.target.value); setOffset(0); }}><option value="newest">{__('Newest')}</option><option value="oldest">{__('Oldest')}</option><option value="largest">{__('Largest')}</option><option value="name">{__('Name')}</option></select></label>
             {filtered.map(asset => {
               const selected = picked.includes(asset.id);
               return (

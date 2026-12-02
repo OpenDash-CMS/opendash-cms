@@ -403,6 +403,12 @@ pub async fn theme_asset(
                 HeaderValue::from_static("default-src 'none'; style-src 'unsafe-inline'; sandbox"),
             );
         }
+        if mime.starts_with("font/") {
+            response.headers_mut().insert(
+                header::ACCESS_CONTROL_ALLOW_ORIGIN,
+                HeaderValue::from_static("*"),
+            );
+        }
         return response;
     }
 
@@ -437,6 +443,12 @@ pub async fn theme_asset(
             response.headers_mut().insert(
                 header::CONTENT_SECURITY_POLICY,
                 HeaderValue::from_static("default-src 'none'; style-src 'unsafe-inline'; sandbox"),
+            );
+        }
+        if mime.starts_with("font/") {
+            response.headers_mut().insert(
+                header::ACCESS_CONTROL_ALLOW_ORIGIN,
+                HeaderValue::from_static("*"),
             );
         }
         return response;

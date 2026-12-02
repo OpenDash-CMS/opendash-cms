@@ -106,9 +106,9 @@ export const StudioSidebarFooter: React.FC<Props> = ({
       <div className="flex flex-wrap items-center gap-1.5">
         {canShowUndo && (
           <div className="mr-auto flex items-center gap-1">
-            <AdminButton variant="ghost" size="sm" disabled={disabled || !canUndo}
+            <AdminButton variant="ghost" size="sm" className="border border-zinc-200" disabled={disabled || !canUndo}
               onClick={onUndo} title={__("Undo (Ctrl/Cmd+Z)")} aria-label={__("Undo (Ctrl+Z)")} data-testid="studio-undo-btn">↶</AdminButton>
-            <AdminButton variant="ghost" size="sm" disabled={disabled || !canRedo}
+            <AdminButton variant="ghost" size="sm" className="border border-zinc-200" disabled={disabled || !canRedo}
               onClick={onRedo} title={__("Redo (Ctrl/Cmd+Shift+Z)")} aria-label={__("Redo (Ctrl+Shift+Z)")} data-testid="studio-redo-btn">↷</AdminButton>
           </div>
         )}

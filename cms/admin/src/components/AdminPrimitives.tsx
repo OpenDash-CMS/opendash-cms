@@ -15,7 +15,7 @@ const BUTTON_BASE =
   'disabled:pointer-events-none disabled:opacity-50';
 
 const BUTTON_VARIANTS: Record<AdminButtonVariant, string> = {
-  primary: 'bg-od-accent text-white hover:bg-od-accent-hover shadow-2xs',
+  primary: 'bg-od-accent text-white hover:bg-od-accent-hover shadow-2xs disabled:bg-zinc-200 disabled:text-zinc-600 disabled:opacity-100',
   secondary: 'border border-zinc-300 bg-white text-zinc-800 hover:bg-zinc-50 hover:border-zinc-400',
   ghost: 'bg-transparent text-zinc-700 hover:bg-zinc-100 hover:text-zinc-950',
   danger: 'border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100 hover:border-rose-300',

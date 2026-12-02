@@ -69,7 +69,10 @@ export const StudioSamplePickerBar: React.FC<StudioSamplePickerBarProps> = ({
         controller.signal,
       )
         .then(res => {
-          if (!controller.signal.aborted) setEntries(res.items);
+          if (!controller.signal.aborted) {
+            const sorted = [...res.items].sort((a, b) => Number(a.publication_status === 'draft') - Number(b.publication_status === 'draft'));
+            setEntries(sorted);
+          }
         })
         .catch(() => {
           if (!controller.signal.aborted) setEntries([]);
