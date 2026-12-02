@@ -4,6 +4,7 @@ import { useI18n } from '../i18n/index.tsx';
 import type { AuthUser } from '../types.ts';
 import type { OwnedContentTypeWithSettings } from '../api/content.ts';
 import { AuthPanel } from './AuthPanel.tsx';
+import { ActivityBellButton } from './ActivityBellButton.tsx';
 import {
   isPlainLeftClick,
   isRouteAllowed,
@@ -441,17 +442,17 @@ export const AdminShell: React.FC<AdminShellProps> = ({
         </aside>
 
         <div className="od-workspace min-w-0">
-          <header className="od-topbar flex flex-wrap items-center justify-between gap-3 px-4 py-2.5 sm:px-6">
+          <header className="od-topbar flex flex-wrap items-center justify-between gap-2 px-4 py-1.5 sm:px-6">
             <div className="flex min-w-0 items-center gap-3">
               <button type="button" className="od-menu-toggle" aria-label={__("Open menu")} aria-controls="admin-navigation" aria-expanded={mobileOpen} onClick={() => setMobileOpen(!mobileOpen)}>
                 <span aria-hidden="true">☰</span>
               </button>
               <div className="min-w-0">
-                <p className="text-[11px] font-medium text-zinc-500" data-testid="breadcrumb">
+                <p className="m-0 text-[11px] font-medium leading-tight text-zinc-500" data-testid="breadcrumb">
                   {breadcrumb}
                 </p>
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5">
-                  <h1 className="truncate text-lg font-semibold tracking-tight text-zinc-950">{pageTitle}</h1>
+                  <h1 className="m-0 truncate text-base font-semibold leading-snug tracking-tight text-zinc-950">{pageTitle}</h1>
                   <a href="/" target="_blank" rel="noopener noreferrer" className="inline-flex shrink-0 items-center text-xs font-medium text-od-accent hover:underline">{__("View site ↗")}</a>
                 </div>
               </div>
@@ -479,6 +480,7 @@ export const AdminShell: React.FC<AdminShellProps> = ({
                 </div>
               )}
               {hasUnsavedChanges && <span className="od-unsaved-label" role="status">{__("● Unsaved changes")}</span>}
+              {user && <ActivityBellButton userId={user.id} isAdmin={user.role === 'admin'} currentHash={route.rawHash} onNavigateHash={navigate} />}
               {user && <AuthPanel setupRequired={setupRequired}
                 user={user} authUsername={authUsername} authPassword={authPassword}
                 statusMessage={statusMessage} isError={isError} statusErrorCode={statusErrorCode} onDismissStatus={onDismissStatus} isProcessing={isProcessing}
@@ -511,11 +513,6 @@ export const AdminShell: React.FC<AdminShellProps> = ({
 
             {user && !routeForbidden && route.view === 'dashboard' && (
               <div className="od-dashboard space-y-6" id="dashboard-main">
-                <div className="od-welcome rounded-xl px-5 py-4 sm:px-6 sm:py-5">
-                  <div className="text-[11px] font-semibold uppercase tracking-wider text-od-accent">{_x("Dashboard", "shell.dashboard_heading")}</div>
-                  <h2 className="mt-1 text-xl font-semibold tracking-tight text-zinc-950">{__("Hello, {{username}}", { username: user.username })}</h2>
-                  <p className="mt-1 max-w-2xl text-sm text-zinc-600">{__("Choose a section from the sidebar to manage content and configure the system.")}</p>
-                </div>
                 {dashboardContent}
                 {customCptTypes.length > 0 && (
                   <section className="space-y-3" aria-labelledby="dashboard-cpt-heading" data-testid="dashboard-cpt-shortcuts">
