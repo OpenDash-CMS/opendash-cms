@@ -369,12 +369,7 @@ pub fn render_sitemap_part(
                 "Chưa cấu hình public_origin để tạo sitemap.",
             )
         })?;
-    let has_alternates = routes.routes.iter().any(|r| !r.alternates.is_empty());
-    let mut out = String::from(if has_alternates {
-        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\" xmlns:xhtml=\"http://www.w3.org/1999/xhtml\">\n"
-    } else {
-        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n"
-    });
+    let mut out=String::from("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\" xmlns:xhtml=\"http://www.w3.org/1999/xhtml\" xmlns:image=\"http://www.google.com/schemas/sitemap-image/1.1\">\n");
     for route in &routes.routes {
         let path = if route.path.starts_with('/') {
             route.path.as_str()
@@ -407,10 +402,15 @@ pub fn render_sitemap_part(
             out.push_str(&escape_xml(&alt.href));
             out.push_str("\"/>");
         }
+        for image in &route.images {
+            out.push_str("<image:image><image:loc>");
+            out.push_str(&escape_xml(image));
+            out.push_str("</image:loc></image:image>");
+        }
         out.push_str("</url>\n");
     }
     out.push_str("</urlset>\n");
-    if out.len() > SITEMAP_MAX_PART_BYTES {
+    if out.len() > 48 * 1024 * 1024 {
         return Err(crate::error::ApiError::service_unavailable(
             "Phần sitemap vượt quá giới hạn 50 MiB.",
         ));

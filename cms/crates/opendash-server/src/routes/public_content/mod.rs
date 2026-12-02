@@ -15,3 +15,6 @@ pub use pages_and_render::*;
 pub use search_render::*;
 pub use taxonomy_render::*;
 pub use types::*;
+
+mod html_sitemap;
+pub use html_sitemap::*;

@@ -14,3 +14,13 @@ pub use view_context::*;
 
 mod effective_policy;
 pub use effective_policy::*;
+
+mod route_facts;
+pub use route_facts::*;
+mod sitemap_images;
+pub use sitemap_images::*;
+mod sitemap_parts;
+pub use sitemap_parts::*;
+
+mod html_sitemap;
+pub use html_sitemap::*;
