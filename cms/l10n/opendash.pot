@@ -23549,3 +23549,23 @@ msgstr ""
 #: admin:features.media.library
 msgid "{{count}} selected on this page"
 msgstr ""
+
+#: admin:shell.navigation
+msgid "Site Tools"
+msgstr ""
+
+#: admin:shell.navigation
+msgid "Utilities"
+msgstr ""
+
+#: admin:shell.navigation
+msgid "Content Models"
+msgstr ""
+
+#: admin:shell.navigation
+msgid "Redirects"
+msgstr ""
+
+#: admin:shell.navigation
+msgid "404 Monitor"
+msgstr ""

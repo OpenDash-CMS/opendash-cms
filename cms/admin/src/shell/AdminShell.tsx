@@ -25,6 +25,7 @@ export {
 
 import {
   buildMenuTree,
+  getSiteToolMenuId,
   isActiveDeclaredOptionsPage,
   NavIcon,
   type NavigationGroup,
@@ -98,7 +99,7 @@ export const AdminShell: React.FC<AdminShellProps> = ({
     ? optionsPages.find(page => page.page_key === route.typeKey) ?? null
     : null;
   const activeParentId =
-    route.view === 'contact'
+    getSiteToolMenuId(route) ?? (route.view === 'contact'
       ? 'contact'
       : route.view === 'cpt' && route.typeKey
         ? `cpt:${route.typeKey}`
@@ -125,7 +126,7 @@ export const AdminShell: React.FC<AdminShellProps> = ({
                       ? 'schema'
                       : route.view === 'settings' && route.sub === 'contact'
                         ? 'contact'
-                        : route.view;
+                        : route.view);
   const activeParent = visibleMenu.find(m => m.id === activeParentId);
   const activeParentHasChildren = Boolean(
     activeParent?.children?.some(c => !c.adminOnly || user?.role === 'admin'),
@@ -162,7 +163,7 @@ export const AdminShell: React.FC<AdminShellProps> = ({
     { id: 'dashboard', label: null, match: null },
     { id: 'content', label: __("Content"), match: 'content' },
     { id: 'appearance', label: __("Appearance"), match: 'appearance' },
-    { id: 'extensions', label: __("Extensions"), match: 'extensions' },
+    { id: 'site-tools', label: __("Site Tools"), match: 'site-tools' },
     { id: 'system', label: __("System"), match: 'system' },
   ];
   const menuGroups = groupOrder.map(group => ({
@@ -203,7 +204,7 @@ export const AdminShell: React.FC<AdminShellProps> = ({
                 ? `#/studio/options/custom/${encodeURIComponent(route.studioOptionsRoute.pageKey)}`
                 : '#/studio/options')
               : '#/studio') :
-    route.view === 'tools' ? (route.sub === '404-log' ? '#/tools/redirects' : `#/tools/${route.sub}`) :
+    route.view === 'tools' ? `#/tools/${route.sub}` :
     route.view === 'settings'
       ? (route.sub === 'content-types' ? '#/content-structure/content-types' : `#/settings/${route.sub}`) :
     route.view === 'media' ? '#/media' :
@@ -213,13 +214,13 @@ export const AdminShell: React.FC<AdminShellProps> = ({
   const activeChild = activeParent?.children?.find(child => child.hash === selectedNavHash);
   const subLabels: Record<string, string> = {
     list: __("List"), new: __("Add new"), edit: _x("Edit", "shell.edit"), library: __("Library"),
-    general: __("General"), multilingual: __("Multilingual"), reading: __("Homepage & posts"), permalinks: __("Permalinks"), seo: __("Homepage SEO"), forms: __("Contact"), inbox: __("Contact"), contact: __("Contact"), smtp: __("Email notifications (SMTP)"),
+    general: __("General"), multilingual: __("Multilingual"), reading: __("Homepage & posts"), permalinks: __("Permalinks"), seo: __("SEO"), forms: __("Contact"), inbox: __("Contact"), contact: __("Contact"), smtp: __("Email notifications (SMTP)"),
     'content-types': __("Content types"), taxonomies: __("Taxonomies"), 'field-groups': __("Field groups"), 'options-pages': __("Options pages"), view: __("Options page"),
     themes: __("Themes"), menus: __("Menus"),
     definitions: __("Custom taxonomies"), terms: _x("Terms", "shell.terms"),
     options: __("Theme options"), health: __("System health"),
     'media-reconcile': __("Media reconciliation"), backup: __("Backup & restore"),
-    redirects: __("Redirects & 404"), '404-log': __("Redirects & 404 Log"),
+    redirects: __("Redirects"), '404-log': __("404 Monitor"),
     search: __("Search index"),
     install: __("Install"), profile: __("My profile"),
   };
