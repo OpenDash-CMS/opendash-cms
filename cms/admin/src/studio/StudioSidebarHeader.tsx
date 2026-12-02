@@ -1,10 +1,13 @@
 import { useI18n } from '../i18n/index.tsx';
 import React, { useEffect, useRef, useState } from 'react';
+import { AdminBadge, type AdminBadgeTone } from '../components/AdminPrimitives.tsx';
 
 interface Props {
   mode: 'customizer' | 'entry';
   title: string;
   badge?: string;
+  metaKey?: string;
+  sourceBadge?: { label: string; tone: AdminBadgeTone } | null;
   dirty: boolean;
   saving: boolean;
   onExit: () => void;
@@ -21,7 +24,7 @@ interface Props {
 
 /** Breathable Studio header with optional back arrow (Mode 1 sub-panels) and right-aligned exit button. */
 export const StudioSidebarHeader: React.FC<Props> = ({
-  mode, title, badge, dirty, saving, onExit, backLabel, onBack,
+  mode, title, badge, metaKey, sourceBadge, dirty, saving, onExit, backLabel, onBack,
   canReset = false, resetLabel, onReset,
   conflict = false, onReloadConflict,
   onOpenRevisions, revisionCount = null,
@@ -96,9 +99,16 @@ export const StudioSidebarHeader: React.FC<Props> = ({
             />
           )}
         </div>
-        <p className="mt-0.5 truncate text-[11px] leading-tight text-zinc-500">
-          {mode === 'entry' ? __("Content editor") : __("Appearance customization")}{badge ? ` · ${badge}` : ''}
-        </p>
+        {metaKey || sourceBadge ? (
+          <div className="mt-0.5 flex min-w-0 items-center gap-1.5">
+            {metaKey && <code className="min-w-0 truncate font-mono text-[11px] text-zinc-500">{metaKey}</code>}
+            {sourceBadge && <AdminBadge tone={sourceBadge.tone}>{sourceBadge.label}</AdminBadge>}
+          </div>
+        ) : (
+          <p className="mt-0.5 truncate text-[11px] leading-tight text-zinc-500">
+            {mode === 'entry' ? __("Content editor") : __("Appearance customization")}{badge ? ` · ${badge}` : ''}
+          </p>
+        )}
       </div>
 
       <div className="flex shrink-0 items-center gap-1.5">

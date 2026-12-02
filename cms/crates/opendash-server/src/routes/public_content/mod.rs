@@ -1,3 +1,4 @@
+pub mod admin_bar;
 mod assets_and_sitemap;
 mod index_home_render;
 mod media_delivery;

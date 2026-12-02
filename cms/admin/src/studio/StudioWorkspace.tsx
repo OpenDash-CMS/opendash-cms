@@ -1073,6 +1073,13 @@ export const StudioWorkspace: React.FC<Props> = ({
             mode={isMode2 ? 'entry' : 'customizer'}
             title={contextTitle}
             badge={contextBadge}
+            metaKey={!isMode2 && panel === 'templates' && selectedTarget ? selectedTarget.canonical_target_key : undefined}
+            sourceBadge={!isMode2 && panel === 'templates' && selectedTarget ? (() => {
+              const kind = (templateDocument.snapshot?.effective_source ?? selectedTarget.effective_source).kind;
+              if (kind === 'db_override') return { label: __("Customized"), tone: 'success' as const };
+              if (selectedTarget.inherited_target_key) return { label: __("Inherited"), tone: 'warning' as const };
+              return { label: __("Theme"), tone: 'neutral' as const };
+            })() : null}
             dirty={totalDirty}
             saving={saving}
             onExit={handleExit}
@@ -1318,10 +1325,15 @@ export const StudioWorkspace: React.FC<Props> = ({
           )}
           </div>
           {!isMode2 && templateDocument.sourceChanged && <StudioTemplateReconcile canRefresh={templateDocument.canRefreshComponentBaseline} onRefresh={() => { templateDocument.refreshComponentBaseline(); setConflict(false); setStatus(''); }} />}
-          {!isMode2 && panel === 'templates' && templateEditingEnabled && <div className="border-t px-3 py-2 text-xs" role="status" data-testid="studio-template-save-status">
-            {saving ? __("Saving…") : !templateDirty ? (templateDocument.snapshot?.effective_source.kind === 'active_theme' ? __("Using theme default") : __("All changes saved")) : templateStatus.issues.length ? __("Layout needs attention") : !templateStatus.validated ? __("Validating layout…") : __("Unsaved changes")}
-            {templateStatus.issues.map((issue, index) => <button key={index} type="button" className="block text-left text-rose-700" onClick={() => { if (issue.node_id) { setTemplateSelectedNodeId(issue.node_id); setBuilderView('properties'); } }}>{issue.message_key}</button>)}
-          </div>}
+          {!isMode2 && panel === 'templates' && templateEditingEnabled && (() => {
+            const showStatus = saving || (templateDirty && (!templateStatus.validated || templateStatus.issues.length > 0));
+            return (
+              <div className={showStatus ? 'border-t px-3 py-1.5 text-xs' : 'sr-only'} role="status" data-testid="studio-template-save-status">
+                {saving ? __("Saving…") : !templateDirty ? (templateDocument.snapshot?.effective_source.kind === 'active_theme' ? __("Using theme default") : __("All changes saved")) : templateStatus.issues.length ? __("Layout needs attention") : !templateStatus.validated ? __("Validating layout…") : __("Unsaved changes")}
+                {templateStatus.issues.map((issue, index) => <button key={index} type="button" className="block text-left text-rose-700" onClick={() => { if (issue.node_id) { setTemplateSelectedNodeId(issue.node_id); setBuilderView('properties'); } }}>{issue.message_key}</button>)}
+              </div>
+            );
+          })()}
           <StudioSidebarFooter
             saving={saving}
             busy={loading}
@@ -1346,6 +1358,7 @@ export const StudioWorkspace: React.FC<Props> = ({
             showPatternButton={isMode2 || templateCanShowPattern}
             onOpenPatternLibrary={() => setPatternRequestSeq(s => s + 1)}
             patternDisabled={!csrfToken}
+            publicSampleUrl={!isMode2 ? publicSampleUrl : null}
             autosaveState={isMode2 ? mode2Revisions.autosaveState : undefined}
           />
         </aside>

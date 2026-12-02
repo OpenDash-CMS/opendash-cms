@@ -1,0 +1,159 @@
+use axum::{
+    body::to_bytes,
+    http::{HeaderMap, HeaderValue, header},
+    response::{IntoResponse, Response},
+};
+use sqlx::SqlitePool;
+
+#[derive(Clone, Debug, Default)]
+pub struct PublicAdminBarContext {
+    pub template_key: String,
+    pub template_label: String,
+    pub used_parts: Vec<(String, String)>,
+    pub entry_edit: Option<(String, i64)>,
+}
+
+fn escape_html(input: &str) -> String {
+    input
+        .replace('&', "&amp;")
+        .replace('<', "&lt;")
+        .replace('>', "&gt;")
+        .replace('"', "&quot;")
+        .replace('\'', "&#39;")
+}
+
+fn encode_hash_segment(raw: &str) -> String {
+    url::form_urlencoded::byte_serialize(raw.as_bytes()).collect()
+}
+
+pub fn render_admin_bar_html(username: &str, role: &str, ctx: &PublicAdminBarContext) -> String {
+    let is_admin = role == "admin";
+    let mut left_items =
+        String::from("<a class=\"od-ab-link\" href=\"/admin/#/dashboard\">Dashboard</a>");
+    if let Some((type_key, id)) = &ctx.entry_edit {
+        left_items.push_str(&format!(
+            "<a class=\"od-ab-link\" href=\"/admin/#/content/{}/{}\">Edit</a>",
+            escape_html(type_key),
+            id
+        ));
+    }
+    if is_admin {
+        let mut menu_links = String::new();
+        if !ctx.template_key.is_empty() {
+            let label = if ctx.template_label.is_empty() {
+                ctx.template_key.as_str()
+            } else {
+                ctx.template_label.as_str()
+            };
+            menu_links.push_str(&format!(
+                "<a href=\"/admin/#/studio/templates/{}\"><span>{}</span><small>{}</small></a>",
+                encode_hash_segment(&ctx.template_key),
+                escape_html(label),
+                escape_html(&ctx.template_key),
+            ));
+        }
+        for (part_key, part_label) in &ctx.used_parts {
+            menu_links.push_str(&format!(
+                "<a href=\"/admin/#/studio/templates/{}\"><span>{}</span><small>{}</small></a>",
+                encode_hash_segment(part_key),
+                escape_html(part_label),
+                escape_html(part_key),
+            ));
+        }
+        menu_links.push_str(
+            "<div class=\"od-ab-sep\"></div><a href=\"/admin/#/studio\"><span>Customize Studio</span></a>",
+        );
+        left_items.push_str(&format!(
+            "<details class=\"od-ab-dd\"><summary class=\"od-ab-link\">Edit Templates &#9662;</summary><div class=\"od-ab-menu\">{menu_links}</div></details>"
+        ));
+    }
+
+    format!(
+        "<style>html{{padding-top:32px !important;}}#od-admin-bar{{position:fixed;top:0;left:0;right:0;height:32px;z-index:99999;background:#18181b;color:#f4f4f5;font:500 12px/1 system-ui,-apple-system,sans-serif;display:flex;align-items:center;justify-content:space-between;padding:0 12px;box-sizing:border-box;border-bottom:1px solid #27272a;}}#od-admin-bar a,#od-admin-bar summary{{color:#e4e4e7;text-decoration:none;cursor:pointer;list-style:none;}}#od-admin-bar summary::-webkit-details-marker{{display:none;}}.od-ab-left,.od-ab-right{{display:flex;align-items:center;gap:10px;}}.od-ab-link{{padding:4px 8px;border-radius:4px;}}.od-ab-link:hover{{background:#27272a;color:#fff;}}.od-ab-dd{{position:relative;}}.od-ab-menu{{position:absolute;top:28px;left:0;min-width:220px;background:#18181b;border:1px solid #3f3f46;border-radius:6px;padding:4px;box-shadow:0 8px 20px rgba(0,0,0,.35);display:flex;flex-direction:column;gap:2px;}}.od-ab-menu a{{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 8px;border-radius:4px;font-size:12px;}}.od-ab-menu a:hover{{background:#27272a;color:#fff;}}.od-ab-menu small{{color:#a1a1aa;font-size:10px;font-family:monospace;}}.od-ab-sep{{height:1px;background:#27272a;margin:3px 0;}}.od-ab-role{{background:#27272a;color:#a1a1aa;padding:2px 6px;border-radius:999px;font-size:10px;text-transform:uppercase;}}</style><div id=\"od-admin-bar\" role=\"navigation\" aria-label=\"Admin bar\"><div class=\"od-ab-left\"><strong style=\"color:#fff;font-size:12px;\">OpenDash</strong>{left_items}</div><div class=\"od-ab-right\"><span class=\"od-ab-role\">{}</span><a class=\"od-ab-link\" href=\"/admin/\">{}</a></div></div>",
+        escape_html(role),
+        escape_html(username),
+    )
+}
+
+pub fn inject_admin_bar_into_html(html: &str, bar_html: &str) -> String {
+    if let Some(pos) = html.to_ascii_lowercase().rfind("</body>") {
+        let mut out = String::with_capacity(html.len() + bar_html.len());
+        out.push_str(&html[..pos]);
+        out.push_str(bar_html);
+        out.push_str(&html[pos..]);
+        out
+    } else {
+        format!("{html}{bar_html}")
+    }
+}
+
+pub async fn maybe_inject_admin_bar(
+    response: Response,
+    headers: &HeaderMap,
+    db: &SqlitePool,
+    ctx: PublicAdminBarContext,
+) -> Response {
+    if headers.get(header::COOKIE).is_none() {
+        return response;
+    }
+    let is_html = response
+        .headers()
+        .get(header::CONTENT_TYPE)
+        .and_then(|v| v.to_str().ok())
+        .is_some_and(|ct| ct.contains("text/html"));
+    if !is_html {
+        return response;
+    }
+    let Ok(session) = crate::auth::require_session(headers, db).await else {
+        return response;
+    };
+    if session.user.role != "admin" && session.user.role != "editor" {
+        return response;
+    }
+
+    let (mut parts, body) = response.into_parts();
+    let Ok(bytes) = to_bytes(body, 16 * 1024 * 1024).await else {
+        return Response::from_parts(parts, axum::body::Body::empty());
+    };
+    let Ok(html) = String::from_utf8(bytes.to_vec()) else {
+        return Response::from_parts(parts, axum::body::Body::from(bytes));
+    };
+    let bar = render_admin_bar_html(&session.user.username, &session.user.role, &ctx);
+    let updated = inject_admin_bar_into_html(&html, &bar);
+    parts.headers.remove(header::CONTENT_LENGTH);
+    parts.headers.insert(
+        header::CACHE_CONTROL,
+        HeaderValue::from_static("private, no-store"),
+    );
+    parts
+        .headers
+        .insert(header::VARY, HeaderValue::from_static("Cookie"));
+    (parts, updated).into_response()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn admin_sees_templates_dropdown_and_editor_sees_edit_only() {
+        let ctx = PublicAdminBarContext {
+            template_key: "single:type:post".to_owned(),
+            template_label: "Single: Post".to_owned(),
+            used_parts: vec![("part:header".to_owned(), "Header".to_owned())],
+            entry_edit: Some(("post".to_owned(), 42)),
+        };
+        let admin_bar = render_admin_bar_html("alice", "admin", &ctx);
+        assert!(admin_bar.contains("Edit Templates"));
+        assert!(admin_bar.contains("/admin/#/studio/templates/single%3Atype%3Apost"));
+        assert!(admin_bar.contains("/admin/#/content/post/42"));
+
+        let editor_bar = render_admin_bar_html("bob", "editor", &ctx);
+        assert!(!editor_bar.contains("Edit Templates"));
+        assert!(editor_bar.contains("/admin/#/content/post/42"));
+
+        let wrapped = inject_admin_bar_into_html("<html><body><p>Hi</p></body></html>", &admin_bar);
+        assert!(wrapped.contains("id=\"od-admin-bar\""));
+        assert!(wrapped.ends_with("</body></html>"));
+    }
+}

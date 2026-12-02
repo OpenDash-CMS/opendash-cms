@@ -128,6 +128,7 @@ export const BRIDGE_SCRIPT = [
   'document.addEventListener("click",function(e){',
   "var link=e.target&&e.target.closest?e.target.closest(\"a[href]\"):null;",
   "if(browseLinks&&link){e.preventDefault();e.stopPropagation();window.parent.postMessage({type:\"od-studio-navigate-href\",nonce:nonce,href:link.getAttribute(\"href\")},\"*\");return;}",
+  'if(link){e.preventDefault();}',
   'if(browseLinks)return;',
   'var gear=e.target&&e.target.closest?e.target.closest("[data-od-gear]"):null;',
   'if(gear){',
@@ -207,4 +208,4 @@ export const BRIDGE_SCRIPT = [
   '})();',
 ].join('\n');
 
-export const BRIDGE_SCRIPT_SHA256 = 'wJtCsXVHbc8oPplH4bcvJa7RcpAq2FCpbvtoAnsGt8Y=';
+export const BRIDGE_SCRIPT_SHA256 = 'eIRJEQaCNTJOcw3sZCuMtYcVilsoC/fvF0Swlm5kWA0=';

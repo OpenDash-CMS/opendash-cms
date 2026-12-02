@@ -160,7 +160,23 @@ pub async fn public_page(
     )
     .await
     {
-        Ok(resp) => Ok(resp),
+        Ok(resp) => Ok(
+            crate::routes::public_content::admin_bar::maybe_inject_admin_bar(
+                resp,
+                &headers,
+                &db,
+                crate::routes::public_content::admin_bar::PublicAdminBarContext {
+                    template_key: "index".to_owned(),
+                    template_label: "Home / Index".to_owned(),
+                    used_parts: vec![
+                        ("part:header".to_owned(), "Header".to_owned()),
+                        ("part:footer".to_owned(), "Footer".to_owned()),
+                    ],
+                    entry_edit: None,
+                },
+            )
+            .await,
+        ),
         Err(err) => maybe_dev_error_overlay(err),
     }
 }

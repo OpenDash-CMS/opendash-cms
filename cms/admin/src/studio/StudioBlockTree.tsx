@@ -73,7 +73,7 @@ export function StudioBlockTree({
   document, selectedId, blockSchemas = [], contextTarget = null, disabled = false,
   expandedIds, onExpandedIdsChange, menuRequest, onMenuRequestHandled,
   canvasPickSeq = 0, onSelect, onEdit, onAdd, onQuickAddBlock, onMove, onDropNode,
-  onDuplicate, onCopy, onPaste, canPaste, onDelete, canDelete,
+  onDuplicate, onCopy, onPaste, canPaste, onDelete, canDelete, onOpenPatternLibrary,
 }: StudioBlockTreeProps) {
   const { __, _x } = useI18n();
   const nodes = useMemo(() => allNodes(document), [document]);
@@ -319,7 +319,7 @@ export function StudioBlockTree({
 
   const renderLevel = (parentId: string | null): ReactNode => (
     <ul role={parentId ? 'group' : 'tree'} aria-label={parentId ? undefined : __("Page structure")}
-      className={'m-0 list-none space-y-0.5 p-0 ' + (parentId ? 'ml-2.5 border-l border-slate-200 pl-1' : '')}>
+      className={'m-0 list-none space-y-1 p-0 ' + (parentId ? 'ml-3' : '')}>
       {nodes.filter(entry => entry.parentId === parentId).map(item => {
         const id = item.node.id;
         const isContainer = isContainerBlock(item.node, blockSchemas);
@@ -369,12 +369,14 @@ export function StudioBlockTree({
               }}
               className={'rounded-lg border border-transparent transition-opacity '
                 + (isCompatible ? '' : 'opacity-45 ') + dropClass
-                + (selectedId === id ? ' bg-sky-50' : ' hover:bg-slate-50')}>
+                + (selectedId === id
+                  ? ' rounded-md border border-sky-600 bg-sky-600 text-white shadow-2xs'
+                  : ' rounded-md border border-zinc-200/90 bg-zinc-50 text-zinc-800 hover:border-zinc-300 hover:bg-zinc-100')}>
               <div className="flex min-w-0 items-center gap-0.5 px-1 py-0.5">
                 {isContainer ? (
                   <button type="button" tabIndex={-1} aria-expanded={expanded} onClick={toggleCollapse}
                     aria-label={expanded ? __("Collapse {{label}}", { label }) : __("Expand {{label}}", { label })}
-                    className="rounded p-1 text-slate-500 hover:bg-slate-200 hover:text-slate-800">
+                    className={'rounded p-1 ' + (selectedId === id ? 'text-white/80 hover:bg-sky-700 hover:text-white' : 'text-slate-500 hover:bg-slate-200 hover:text-slate-800')}>
                     <TreeIcon name={expanded ? 'chevron-down' : 'chevron-right'} />
                   </button>
                 ) : <span className="w-4 shrink-0" aria-hidden="true" />}
@@ -390,7 +392,7 @@ export function StudioBlockTree({
                   onClick={() => onSelect(id)} onDoubleClick={() => { if (canEdit) onEdit(id); }}
                   onKeyDown={event => handleRowKey(event, item)} data-node-id={id}
                   className={'flex min-w-0 flex-1 items-center gap-1.5 rounded px-1 py-1 text-left text-xs font-medium focus-visible:outline-2 focus-visible:outline-sky-600 '
-                    + (selectedId === id ? 'text-sky-900' : 'text-slate-700')}>
+                    + (selectedId === id ? 'text-white' : 'text-slate-700')}>
                   <span className="truncate">{label}</span>
                   {(() => {
                     const summary = getBlockTreeSummary(item.node);
@@ -409,7 +411,8 @@ export function StudioBlockTree({
                 <button type="button" tabIndex={-1} aria-haspopup="menu" aria-expanded={openMenuId === id}
                   ref={el => { if (el) triggerRefs.current.set(id, el); else triggerRefs.current.delete(id); }}
                   aria-label={__("Open actions for {{label}}", { label })} title={__("Actions for {{label}}", { label })}
-                  className="shrink-0 rounded p-1 text-slate-400 hover:bg-slate-200 hover:text-slate-800 focus-visible:outline-2 focus-visible:outline-sky-600"
+                  className={'shrink-0 rounded p-1 focus-visible:outline-2 focus-visible:outline-sky-600 '
+                    + (selectedId === id ? 'text-white/80 hover:bg-sky-700 hover:text-white' : 'text-slate-400 hover:bg-slate-200 hover:text-slate-800')}
                   onClick={() => toggleMenu(id)}>
                   <TreeIcon name="settings" />
                 </button>
@@ -437,12 +440,12 @@ export function StudioBlockTree({
                   <button type="button"
                     disabled={disabled || !canInsertBlockAt(document, compoundChild.schema, id, blockSchemas, contextTarget)}
                     onClick={() => onQuickAddBlock(id, compoundChild.block_id)}
-                    className="mb-1 ml-3 mt-0.5 flex w-[calc(100%-0.75rem)] items-center gap-1 rounded px-2 py-1 text-left text-xs text-sky-700 hover:bg-sky-50 disabled:opacity-50">
+                    className="mb-1 ml-3 mt-1 inline-flex items-center gap-1 rounded-full border border-zinc-200 bg-white px-2.5 py-1 text-left text-xs text-zinc-600 hover:border-sky-300 hover:bg-sky-50 hover:text-sky-700 disabled:opacity-50">
                     <TreeIcon name="plus" />{__("Add {{title}}", { title: compoundChild.schema.title })}
                   </button>
                 ) : (
                   <button type="button" disabled={disabled || item.depth >= MAX_BUILDER_DEPTH} onClick={() => onAdd(id)}
-                    className="mb-1 ml-3 mt-0.5 flex w-[calc(100%-0.75rem)] items-center gap-1 rounded px-2 py-1 text-left text-xs text-sky-700 hover:bg-sky-50 disabled:opacity-50">
+                    className="mb-1 ml-3 mt-1 inline-flex items-center gap-1 rounded-full border border-zinc-200 bg-white px-2.5 py-1 text-left text-xs text-zinc-600 hover:border-sky-300 hover:bg-sky-50 hover:text-sky-700 disabled:opacity-50">
                     <TreeIcon name="plus" />{__("Add to {{container}}", { container: label })}
                   </button>
                 )}
@@ -476,15 +479,22 @@ export function StudioBlockTree({
           onDropNode(dragMask.sourceId, null, document.blocks.length);
           clearHoverExpand(); setDragMask(null); setDrop(null);
         }}
-        className={drop?.id === null && canDropAtRoot ? 'rounded-lg border-2 border-dashed border-blue-500 bg-sky-50 p-1' : ''}>
-        <button type="button" disabled={disabled} onClick={() => onAdd(null)}
-          className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-sky-200 bg-sky-50 px-3 py-2 text-sm font-semibold text-sky-700 hover:bg-sky-100 disabled:opacity-50">
-          <TreeIcon name="plus" />{_x("Add block", "studio.add_block")}
-        </button>
+        className={'mt-4 pt-1 ' + (drop?.id === null && canDropAtRoot ? 'rounded-lg border-2 border-dashed border-blue-500 bg-sky-50 p-1' : '')}>
+        <div className="flex items-center gap-1.5">
+          <button type="button" disabled={disabled} onClick={() => onAdd(null)}
+            className="flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-sky-200 bg-sky-50 px-3 py-2 text-xs font-semibold text-sky-700 hover:bg-sky-100 disabled:opacity-50">
+            <TreeIcon name="plus" />{_x("Add block", "studio.add_block")}
+          </button>
+          {onOpenPatternLibrary && (
+            <button type="button" data-testid="studio-open-pattern-library" disabled={disabled} onClick={onOpenPatternLibrary}
+              title={__("Pattern library")} aria-label={__("Pattern library")}
+              className="flex items-center justify-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-2.5 py-2 text-xs font-medium text-zinc-700 hover:bg-zinc-50 disabled:opacity-50">
+              <span aria-hidden="true">▦</span>
+              <span>{__("Patterns")}</span>
+            </button>
+          )}
+        </div>
       </div>
-      <p className="px-1 text-[10px] text-slate-400">
-        {__("Double-click to edit · Right-click for actions · Drag to reorder.")}
-      </p>
     </section>
   );
 }

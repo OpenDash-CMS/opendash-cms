@@ -454,7 +454,7 @@ export function BuilderEditorCore({
         </div>
       )}
 
-      {selectedLoc && <nav aria-label={__('Selected block path')} className="flex flex-wrap gap-1 text-[11px] text-zinc-600">{allNodes(draft).filter(entry => entry.path.length <= selectedLoc.path.length && entry.path.every((value, index) => value === selectedLoc.path[index])).map(entry => <button type="button" key={entry.node.id} onClick={() => onSelect(entry.node.id)}>{nodeTitle(entry, blockSchemas)} /</button>)}</nav>}
+      {selectedLoc && <nav aria-label={__('Selected block path')} className="flex flex-wrap gap-1 text-[11px] text-zinc-400">{allNodes(draft).filter(entry => entry.path.length <= selectedLoc.path.length && entry.path.every((value, index) => value === selectedLoc.path[index])).map(entry => <button type="button" key={entry.node.id} className="hover:text-zinc-700" onClick={() => onSelect(entry.node.id)}>{nodeTitle(entry, blockSchemas)} /</button>)}</nav>}
       {(hadFreeformWrap || hadRecovery) && (
         <div role="status" className="rounded-lg border border-sky-200 bg-sky-50 p-2.5 text-xs text-sky-900" data-testid="studio-block-notice">
           {hadFreeformWrap && <p>{__("Previous plain-text content was automatically wrapped as a Builder block for editing.")}</p>}
@@ -462,7 +462,7 @@ export function BuilderEditorCore({
         </div>
       )}
 
-      {selectedLoc?.node.block_id === 'core/template-part' && onEditPart && <button type="button" className="rounded border p-2 text-xs" disabled={disabled} onClick={() => onEditPart(selectedLoc.node.id)}>{__('Edit shared component')}</button>}
+      {selectedLoc?.node.block_id === 'core/template-part' && onEditPart && <button type="button" className="self-start rounded-md bg-sky-50 px-2.5 py-1 text-[11px] font-medium text-sky-700 hover:bg-sky-100" disabled={disabled} onClick={() => onEditPart(selectedLoc.node.id)}>{__('Edit shared component')}</button>}
       {selectedLoc?.node.block_id.endsWith('/post-card') && <button type="button" className="rounded border p-2 text-xs" disabled={disabled} onClick={() => {
         const result = expandCardLayout(draft, selectedLoc.node.id, blockSchemas);
         if ('document' in result && result.document) finishInsert(result.document, result.selectedId, true);
