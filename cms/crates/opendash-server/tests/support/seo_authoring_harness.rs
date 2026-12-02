@@ -213,3 +213,10 @@ pub fn profile(
 ) -> Value {
     json!({"scope_kind":scope,"scope_key":key,"locale":locale,"title_template":title,"description_template":null,"include_in_sitemap":include,"robots":robots})
 }
+
+pub async fn install_projection(site: &Site, id: i64, seo: Value) {
+    let pool = site.pool().await;
+    sqlx::query("INSERT OR IGNORE INTO plugins(id,version,name,manifest_json,wasm_blob,enabled) VALUES('seo-projection','1.0.0','SEO projection','{}',X'0061736d01000000',1)").execute(&pool).await.unwrap();
+    sqlx::query("INSERT INTO plugin_entry_projections(entry_id,owner_kind,plugin_id,locale,seo_json) VALUES(?,'plugin','seo-projection','vi',?) ON CONFLICT(entry_id,owner_kind,plugin_id) DO UPDATE SET seo_json=excluded.seo_json")
+        .bind(id).bind(serde_json::to_string(&seo).unwrap()).execute(&pool).await.unwrap();
+}

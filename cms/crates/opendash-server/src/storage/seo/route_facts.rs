@@ -42,8 +42,8 @@ indexable AS (
          )
        )
        AND (
-         (CASE WHEN reading.homepage_page_id IS NULL THEN h.canonical_url ELSE COALESCE(s.canonical_url, h.canonical_url) END) IS NULL
-         OR (CASE WHEN reading.homepage_page_id IS NULL THEN h.canonical_url ELSE COALESCE(s.canonical_url, h.canonical_url) END) = (
+         (h.canonical_url) IS NULL
+         OR (h.canonical_url) = (
            rtrim(?1, '/') || CASE
              WHEN reading.homepage_page_id IS NULL THEN
                CASE WHEN sl.is_default = 1 THEN '/' ELSE '/' || sl.code END
@@ -53,7 +53,7 @@ indexable AS (
              )
            END
          )
-         OR (sl.is_default = 1 AND (CASE WHEN reading.homepage_page_id IS NULL THEN h.canonical_url ELSE COALESCE(s.canonical_url, h.canonical_url) END) = rtrim(?1, '/'))
+         OR (sl.is_default = 1 AND (h.canonical_url) = rtrim(?1, '/'))
        )
 
     UNION ALL

@@ -178,7 +178,7 @@ pub async fn build_home_seo_view_with_input(
             i64,
         )> = sqlx::query_as(crate::storage::seo::effective_policy_query(
             "SELECT title, description, og_image_id, canonical_url, noindex
-                   FROM entry_seo_effective WHERE entry_id = ?",
+                   FROM entry_seo WHERE entry_id = ?",
         ))
         .bind(id)
         .fetch_optional(db)
@@ -321,7 +321,7 @@ pub async fn build_home_seo_view_with_input(
                         CASE WHEN sl.is_default = 1 THEN '/' ELSE '/' || sl.code END
                       )
                     END,
-                    CASE WHEN reading.homepage_page_id IS NULL THEN h.canonical_url ELSE COALESCE(s.canonical_url, h.canonical_url) END
+                    h.canonical_url
                FROM site_locales sl
                LEFT JOIN site_reading_settings reading ON reading.locale = sl.code
                LEFT JOIN content_entries e ON e.id = reading.homepage_page_id

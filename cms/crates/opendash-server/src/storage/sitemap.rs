@@ -125,7 +125,7 @@ pub async fn list_indexable_routes_after_in_tx(
                             CASE WHEN sl.is_default = 1 THEN '/' ELSE '/' || sl.code END
                           )
                         END,
-                        CASE WHEN reading.homepage_page_id IS NULL THEN h.canonical_url ELSE COALESCE(s.canonical_url, h.canonical_url) END
+                        h.canonical_url
                    FROM site_locales sl
                    LEFT JOIN site_reading_settings reading ON reading.locale = sl.code
                    LEFT JOIN content_entries e ON e.id = reading.homepage_page_id

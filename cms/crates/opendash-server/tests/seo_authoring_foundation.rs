@@ -194,3 +194,88 @@ async fn analysis_is_read_only_private_and_limited_per_session() {
     );
     assert_eq!(site.context("post", id).await["entry_version"], 1);
 }
+
+#[tokio::test]
+async fn snapshot_reveals_masked_projection_and_preserves_extension_restrictions() {
+    let site = Site::start().await;
+    site.set_public(true).await;
+    let created = site.create("post", "extension-snapshot").await;
+    let id = created["entry"]["id"].as_i64().unwrap();
+    site.publish("post", id, 1).await;
+    install_projection(&site,id,json!({"title":"Extension title","description":"Extension description","canonical_url":format!("{}/another-page",site.base),"noindex":true,"json_ld":[]})).await;
+    site.json(
+        Method::PUT,
+        &format!("/api/admin/content-types/post/entries/{id}/seo"),
+        Some(2),
+        Some(json!({"title":"Manual mask","noindex":false})),
+    )
+    .await;
+    let context = site.context("post", id).await;
+    let analysis=site.json(Method::POST,&format!("/api/admin/content-types/post/entries/{id}/seo/analyze"),None,Some(json!({"source":"snapshot","expected_version":3,"schema_token":context["schema_token"],"locale":context["locale"],"title":"Title extension-snapshot","values":{},"seo":{"title":null,"noindex":false}}))).await;
+    assert_eq!(analysis["preview"]["title"], "Extension title");
+    assert_eq!(
+        analysis["preview"]["canonical_url"],
+        context["resolved"]["canonical_url"]
+    );
+    assert_eq!(analysis["preview"]["noindex"], true);
+}
+
+#[tokio::test]
+async fn static_home_snapshot_public_html_and_sitemap_keep_home_manual_canonical_precedence() {
+    let site = Site::start().await;
+    site.set_public(true).await;
+    let created = site.create("page", "canonical-home").await;
+    let id = created["entry"]["id"].as_i64().unwrap();
+    site.publish("page", id, 1).await;
+    install_projection(&site,id,json!({"canonical_url":format!("{}/plugin-canonical",site.base),"noindex":false,"json_ld":[]})).await;
+    let reading = site
+        .json(Method::GET, "/api/admin/settings/reading", None, None)
+        .await;
+    site.json(
+        Method::PUT,
+        "/api/admin/settings/reading",
+        Some(reading["version"].as_i64().unwrap()),
+        Some(json!({"homepage_page_id":id,"posts_page_id":null})),
+    )
+    .await;
+    let home = site
+        .json(Method::GET, "/api/admin/seo/home", None, None)
+        .await;
+    let expected = format!("{}/home-canonical", site.base);
+    site.json(
+        Method::PUT,
+        "/api/admin/seo/home",
+        Some(home["version"].as_i64().unwrap()),
+        Some(json!({"canonical_url":expected,"noindex":false})),
+    )
+    .await;
+    let context = site.context("page", id).await;
+    assert_eq!(context["resolved"]["canonical_url"], expected);
+    let analysis=site.json(Method::POST,&format!("/api/admin/content-types/page/entries/{id}/seo/analyze"),None,Some(json!({"source":"snapshot","expected_version":context["entry_version"],"schema_token":context["schema_token"],"locale":context["locale"],"title":"Title canonical-home","values":{},"seo":{"canonical_url":null,"noindex":false}}))).await;
+    assert_eq!(analysis["preview"]["canonical_url"], expected);
+    let html = site
+        .http
+        .get(format!("{}/", site.base))
+        .send()
+        .await
+        .unwrap()
+        .text()
+        .await
+        .unwrap();
+    assert!(html.contains(&format!("rel=\"canonical\" href=\"{expected}\"")));
+    assert_eq!(context["route"]["sitemap_included"], false);
+    let xml = site
+        .http
+        .get(format!("{}/sitemaps/1.xml", site.base))
+        .send()
+        .await
+        .unwrap();
+    if xml.status() == 200 {
+        assert!(
+            !xml.text()
+                .await
+                .unwrap()
+                .contains(&format!("<loc>{}/</loc>", site.base))
+        );
+    }
+}

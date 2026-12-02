@@ -39,9 +39,12 @@ entry_seo_effective AS (
  FROM content_entries e LEFT JOIN entry_seo s ON s.entry_id=e.id
 ),
 site_home_seo_effective AS (
- SELECT sl.code AS locale,h.version,h.title,h.description,h.og_image_id,h.canonical_url,h.robots_json,
+ SELECT sl.code AS locale,h.version,h.title,h.description,h.og_image_id,COALESCE(manual.canonical_url,h.canonical_url,projected.canonical_url) AS canonical_url,h.robots_json,
  (COALESCE(h.noindex,0)=1 OR EXISTS(SELECT 1 FROM seo_profiles p WHERE p.locale=sl.code AND p.scope_kind IN ('site','home') AND json_extract(p.robots_json,'$.noindex')=1)) AS noindex
  FROM site_locales sl LEFT JOIN site_home_seo h ON h.locale=sl.code
+ LEFT JOIN site_reading_settings reading ON reading.locale=sl.code
+ LEFT JOIN entry_seo manual ON manual.entry_id=reading.homepage_page_id
+ LEFT JOIN entry_seo_effective projected ON projected.entry_id=reading.homepage_page_id
 ),
 taxonomy_policy AS (
  SELECT tm.id,
