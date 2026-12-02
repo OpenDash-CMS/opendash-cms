@@ -442,17 +442,17 @@ export const AdminShell: React.FC<AdminShellProps> = ({
         </aside>
 
         <div className="od-workspace min-w-0">
-          <header className="od-topbar flex flex-wrap items-center justify-between gap-2 px-4 py-1.5 sm:px-6">
+          <header className="od-topbar flex flex-wrap items-center justify-between gap-3 px-4 py-2.5 sm:px-6">
             <div className="flex min-w-0 items-center gap-3">
               <button type="button" className="od-menu-toggle" aria-label={__("Open menu")} aria-controls="admin-navigation" aria-expanded={mobileOpen} onClick={() => setMobileOpen(!mobileOpen)}>
                 <span aria-hidden="true">☰</span>
               </button>
               <div className="min-w-0">
-                <p className="m-0 text-[11px] font-medium leading-tight text-zinc-500" data-testid="breadcrumb">
+                <p className="m-0 text-[11px] font-medium leading-4 text-zinc-500" data-testid="breadcrumb">
                   {breadcrumb}
                 </p>
-                <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5">
-                  <h1 className="m-0 truncate text-base font-semibold leading-snug tracking-tight text-zinc-950">{pageTitle}</h1>
+                <div className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5">
+                  <h1 className="m-0 truncate text-lg font-semibold leading-6 tracking-tight text-zinc-950">{pageTitle}</h1>
                   <a href="/" target="_blank" rel="noopener noreferrer" className="inline-flex shrink-0 items-center text-xs font-medium text-od-accent hover:underline">{__("View site ↗")}</a>
                 </div>
               </div>
