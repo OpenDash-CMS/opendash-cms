@@ -227,6 +227,7 @@ export const AdminShell: React.FC<AdminShellProps> = ({
   useEffect(() => { let active = true; if (user) void getGeneralSettings().then(settings => { if (active) setSiteTitle(settings.site_title); }).catch(() => {}); return () => { active = false; }; }, [user?.id]);
   const pageTitle = routeForbidden
     ? __("403 Access denied")
+    : route.view === 'media' ? __("Media library")
     : activeChild?.label ?? (route.sub === 'edit' ? `${activeParent?.label ?? ''} · ${_x("Edit", "shell.edit")} #${route.entryId ?? ''}` : subLabels[route.sub]) ?? activeParent?.label ?? _x("Dashboard", "shell.dashboard");
   const documentSection = user ? pageTitle : __("Admin sign in");
   useEffect(() => { setSection(documentSection); }, [documentSection, setSection]);

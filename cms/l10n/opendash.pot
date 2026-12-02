@@ -23481,3 +23481,71 @@ msgstr ""
 
 msgid "Read-only (Headless)"
 msgstr ""
+
+#: admin:features.media.library
+msgid "Choose files"
+msgstr ""
+
+#: admin:features.media.library
+msgid "Could not confirm deletion. Reloaded the library to check file status."
+msgstr ""
+
+#: admin:features.media.library
+msgid "Delete selected media?"
+msgstr ""
+
+#: admin:features.media.library
+msgid "Delete {{count}} selected files? Files still in use will be kept. Deleted files are moved to quarantine."
+msgstr ""
+
+#: admin:features.media.library
+msgid "Deleted {{count}} files."
+msgstr ""
+
+#: admin:features.media.library
+msgid "Deletion could not be confirmed. Check file status before trying again."
+msgstr ""
+
+#: admin:features.media.library
+msgid "Deselect all"
+msgstr ""
+
+#: admin:features.media.library
+msgid "Discard unsaved media details?"
+msgstr ""
+
+#: admin:features.media.library
+msgid "Media selection"
+msgstr ""
+
+#: admin:features.media.library
+msgid "More actions"
+msgstr ""
+
+#: admin:features.media.library
+msgid "Select all"
+msgstr ""
+
+#: admin:features.media.library
+msgid "Some files could not be deleted:"
+msgstr ""
+
+#: admin:features.media.library
+msgid "This file changed or is busy. Reload before trying again."
+msgstr ""
+
+#: admin:features.media.library
+msgid "This file is in use and was kept."
+msgstr ""
+
+#: admin:features.media.library
+msgid "Upload files"
+msgstr ""
+
+#: admin:features.media.library
+msgid "video"
+msgstr ""
+
+#: admin:features.media.library
+msgid "{{count}} selected on this page"
+msgstr ""
