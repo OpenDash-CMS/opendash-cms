@@ -344,7 +344,6 @@ test('buildMenuTree matches reorganized IA order, icons, groups, and clean Edito
       'patterns',
       'seo',
       'redirects',
-      '404-monitor',
       'tools',
       'users',
       'plugins',
@@ -386,8 +385,7 @@ test('buildMenuTree matches reorganized IA order, icons, groups, and clean Edito
   assert.equal(fullTree.filter(item => item.group === 'content').at(-1), schema);
   assert.deepEqual(fullTree.filter(item => item.group === 'site-tools').map(item => [item.label, item.hash]), [
     ['SEO', '#/settings/seo'],
-    ['Redirects', '#/tools/redirects'],
-    ['404 Monitor', '#/tools/404-log'],
+    ['Redirects & 404', '#/tools/redirects'],
     ['Utilities', '#/tools/activity'],
   ]);
   assert.deepEqual(fullTree.filter(item => item.group === 'system').map(item => item.id), ['users', 'plugins', 'settings']);
@@ -442,7 +440,7 @@ test('Site Tools active parent follows deep links and legacy restore alias', () 
   for (const [hash, expected] of [
     ['#/settings/seo', 'seo'],
     ['#/tools/redirects', 'redirects'],
-    ['#/tools/404-log', '404-monitor'],
+    ['#/tools/404-log', 'redirects'],
     ['#/tools/activity', 'tools'],
     ['#/tools/backup', 'tools'],
     ['#/tools/restore', 'tools'],
@@ -462,7 +460,7 @@ test('Site Tools active parent follows deep links and legacy restore alias', () 
   assert.equal(tree.find(item => item.id === 'options:ops').group, 'system');
   for (const hash of ['#/settings/seo', '#/tools/redirects', '#/tools/404-log']) {
     const active = tree.find(item => item.id === getSiteToolMenuId(parseAdminRoute(hash)));
-    assert.equal(active.hash, hash);
+    assert.equal(active.hash, hash === '#/tools/404-log' ? '#/tools/redirects' : hash);
     assert.equal(active.children, undefined);
   }
 });

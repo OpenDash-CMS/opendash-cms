@@ -231,17 +231,9 @@ export function buildMenuTree(
     },
     {
       id: 'redirects',
-      label: __("Redirects"),
+      label: __("Redirects & 404"),
       icon: 'arrow-right',
       hash: '#/tools/redirects',
-      group: 'site-tools',
-      adminOnly: true,
-    },
-    {
-      id: '404-monitor',
-      label: __("404 Monitor"),
-      icon: 'search',
-      hash: '#/tools/404-log',
       group: 'site-tools',
       adminOnly: true,
     },
@@ -314,8 +306,7 @@ export function buildMenuTree(
 export function getSiteToolMenuId(route: ParsedRoute): string | null {
   if (route.view === 'settings' && route.sub === 'seo') return 'seo';
   if (route.view === 'tools') {
-    if (route.sub === 'redirects') return 'redirects';
-    if (route.sub === '404-log') return '404-monitor';
+    if (route.sub === 'redirects' || route.sub === '404-log') return 'redirects';
     return 'tools';
   }
   return null;
