@@ -242,6 +242,7 @@ pub async fn resolve_and_render_header_footer_with_template_data_for_locale(
             .await?;
     let mut part_docs = Vec::new();
     for slot_key in ["header", "footer"] {
+        budget.record_rendered_part(slot_key);
         let target = TemplateCandidate {
             part_key: Some(slot_key.to_owned()),
             ..candidate(TemplateCandidateKind::Part)
@@ -296,6 +297,7 @@ pub async fn resolve_and_render_header_footer_with_template_data_for_locale(
         context: &PublicBuilderContext<'_>,
         budget: &mut PublicCompositionBudget,
     ) -> ApiResult<Option<RenderedLayout>> {
+        budget.record_rendered_part(slot_key);
         let target = TemplateCandidate {
             part_key: Some(slot_key.to_owned()),
             ..candidate(TemplateCandidateKind::Part)

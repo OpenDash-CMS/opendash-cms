@@ -322,7 +322,7 @@ pub(crate) async fn render_canonical_taxonomy(
     .await?;
     let default_csp = crate::routes::public::PublicCspPolicy::default();
     let csp_policy = services.map(|s| &s.csp_policy).unwrap_or(&default_csp);
-    Ok(crate::routes::public::apply_preview_theme_response_headers(
+    let mut resp = crate::routes::public::apply_preview_theme_response_headers(
         crate::routes::public::rendered_layout_with_csp_policy(
             content_render::finalize_document_blocks_js(
                 content_render::finalize_document_richtext(
@@ -341,5 +341,17 @@ pub(crate) async fn render_canonical_taxonomy(
             csp_policy,
         ),
         services,
-    ))
+    );
+    let tpl_key = "taxonomy".to_owned();
+    resp.extensions_mut().insert(
+        crate::routes::public_content::admin_bar::PublicAdminBarContext {
+            template_key: tpl_key.clone(),
+            template_label: tpl_key,
+            used_parts: crate::routes::public_content::admin_bar::build_parts_list(
+                &budget.rendered_parts,
+            ),
+            entry_edit: None,
+        },
+    );
+    Ok(resp)
 }
