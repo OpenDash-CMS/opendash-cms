@@ -244,7 +244,7 @@ pub(super) fn render_search_results_block(
             let notice = if locale.starts_with("en") {
                 "Search Results block only displays items on the search route."
             } else {
-                "Khối Kết quả tìm kiếm chỉ hiển thị nội dung trên trang tìm kiếm."
+                "The Search Results block only displays content on the search page."
             };
             return Some(format!(
                 r#"<div class="od-search-results-unavailable" data-diagnostic-code="search_results_outside_search_route">{}</div>"#,
@@ -353,7 +353,7 @@ pub(super) fn render_search_results_block(
         let page_nav_label = if locale.starts_with("en") {
             "Pagination"
         } else {
-            "Phân trang"
+            "Pagination"
         };
         html.push_str(&format!(
             r#"<nav class="od-search-pagination" aria-label="{}">"#,

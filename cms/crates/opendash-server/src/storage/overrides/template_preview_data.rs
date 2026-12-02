@@ -358,7 +358,7 @@ pub(in crate::storage) async fn build_preview_template_data_in_tx(
         entry = Some(placeholder);
         entry_schema = loaded_schema;
         entry_body_html = Some(if is_vi {
-            "<div data-template-preview-placeholder><p>Nội dung bài viết mẫu dùng để xem trước bố cục trong Studio.</p></div>".to_owned()
+            "<div data-template-preview-placeholder><p>Sample post content used to preview this layout in Studio.</p></div>".to_owned()
         } else {
             "<div data-template-preview-placeholder><p>Sample entry body content rendered for Studio layout preview.</p></div>".to_owned()
         });
