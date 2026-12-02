@@ -60,7 +60,7 @@ fn render_heading(node: &BlockNode) -> String {
         .props
         .get("text")
         .and_then(Value::as_str)
-        .unwrap_or("Tiêu đề");
+        .unwrap_or("Heading");
     let mut cls = vec![
         "od-heading".to_owned(),
         "font-od-heading".to_owned(),
@@ -150,7 +150,7 @@ fn render_text(
         .props
         .get("content")
         .and_then(Value::as_str)
-        .unwrap_or("<p>Nhập nội dung văn bản...</p>");
+        .unwrap_or("<p>Enter text content...</p>");
     let clean = opendash_core::richtext::sanitize_richtext(raw)
         .map(|clean| {
             crate::field_hydrate::render_richtext_media(clean, hydration_media, is_preview)

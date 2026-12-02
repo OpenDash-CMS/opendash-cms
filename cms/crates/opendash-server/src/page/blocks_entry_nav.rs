@@ -153,10 +153,7 @@ pub(super) fn render_entry_content(
         }
     }
 
-    (
-        preview_empty_placeholder("Nội dung bài (Entry Content)", is_preview),
-        0,
-    )
+    (preview_empty_placeholder("Entry Content", is_preview), 0)
 }
 
 pub(super) fn render_entry_nav(

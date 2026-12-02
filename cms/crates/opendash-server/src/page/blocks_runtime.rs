@@ -133,7 +133,7 @@ fn render_list(
                     .get("readmore_label")
                     .and_then(Value::as_str)
                     .map(str::trim)
-                    .unwrap_or("Đọc tiếp");
+                    .unwrap_or("Read more");
 
                 out.push_str(&format!("<ul class=\"{list_cls}\">"));
                 for item in items {
@@ -330,7 +330,7 @@ pub(super) fn render_native_runtime(
                 .get("submit_label")
                 .and_then(Value::as_str)
                 .filter(|s| !s.trim().is_empty())
-                .unwrap_or("Gửi liên hệ");
+                .unwrap_or("Send Message");
             let compact = node.props.get("style").and_then(Value::as_str) == Some("compact");
             let html = match forms.get(&node.id).and_then(|opt| opt.as_ref()) {
                 Some(form) if form.status == "active" => {
