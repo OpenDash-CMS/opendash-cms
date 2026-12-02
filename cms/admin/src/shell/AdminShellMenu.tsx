@@ -182,7 +182,7 @@ export function buildMenuTree(
         { label: __("Site identity"), hash: '#/studio/identity' },
         { label: __("Options"), hash: '#/studio/options' },
         { label: __("Menus"), hash: '#/studio/menus' },
-        { label: __("Homepage and reading"), hash: '#/studio/reading' },
+        { label: __("Homepage & reading"), hash: '#/studio/reading' },
         ...(isAdmin
           ? visibleOptionsPages
               .filter(page => page.parent_menu === 'appearance' && isActiveDeclaredOptionsPage(page))
@@ -270,7 +270,7 @@ export function buildMenuTree(
       adminOnly: true,
       children: [
         { label: __("General"), hash: '#/settings/general' },
-        { label: __("Homepage & posts"), hash: '#/settings/reading' },
+        { label: __("Homepage & reading"), hash: '#/settings/reading' },
         { label: __("Permalinks"), hash: '#/settings/permalinks' },
         { label: __("Homepage SEO"), hash: '#/settings/seo' },
         { label: __("Multilingual"), hash: '#/settings/multilingual', adminOnly: true },

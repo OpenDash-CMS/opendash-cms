@@ -357,7 +357,7 @@ test('buildMenuTree matches reorganized IA order, icons, groups, and clean Edito
     { label: 'Site identity', hash: '#/studio/identity' },
     { label: 'Options', hash: '#/studio/options' },
     { label: 'Menus', hash: '#/studio/menus' },
-    { label: 'Homepage and reading', hash: '#/studio/reading' },
+    { label: 'Homepage & reading', hash: '#/studio/reading' },
     { label: 'OPTheme options', hash: '#/studio/options/custom/optheme_options' },
     { label: 'Editor Banner', hash: '#/studio/options/custom/editor_banner' },
     { label: 'Templates', hash: '#/studio/templates' },
@@ -392,7 +392,7 @@ test('buildMenuTree matches reorganized IA order, icons, groups, and clean Edito
   const tools = fullTree.find(item => item.id === 'tools');
   assert.deepEqual(
     tools.children.map(c => c.hash),
-    ['#/tools/redirects', '#/tools/backup', '#/tools/media-reconcile', '#/tools/search', '#/tools/health'],
+    ['#/tools/redirects', '#/tools/backup', '#/tools/media-reconcile', '#/tools/search', '#/tools/activity', '#/tools/health'],
   );
 
   const settings = fullTree.find(item => item.id === 'settings');
@@ -400,7 +400,7 @@ test('buildMenuTree matches reorganized IA order, icons, groups, and clean Edito
     settings.children.map(c => [c.label, c.hash]),
     [
       ['General', '#/settings/general'],
-      ['Homepage & posts', '#/settings/reading'],
+      ['Homepage & reading', '#/settings/reading'],
       ['Permalinks', '#/settings/permalinks'],
       ['Homepage SEO', '#/settings/seo'],
       ['Multilingual', '#/settings/multilingual'],

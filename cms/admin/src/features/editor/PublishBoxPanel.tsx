@@ -274,7 +274,7 @@ export const PublishBoxPanel: React.FC<PublishBoxPanelProps> = ({
             : isDraftPublish
               ? publicationStatus === 'published'
                 ? __("Update")
-                : statusChanged ? __("Save draft") : __("Publish post")
+                : statusChanged ? __("Save draft") : __("Publish")
               : entryId === null
                 ? __("Create new")
                 : __("Update")}

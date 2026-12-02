@@ -171,7 +171,7 @@ export const DashboardActivityCard: React.FC<DashboardActivityCardProps> = ({
       ) : items.length === 0 ? (
         <p className="py-6 text-center text-xs text-zinc-500">{__('No activity recorded yet.')}</p>
       ) : (
-        <ul className="divide-y divide-zinc-100">
+        <ul className="m-0 list-none divide-y divide-zinc-100 p-0">
           {items.map((item) => {
             const href = targetHrefForActivity(item);
             const actorBadge =

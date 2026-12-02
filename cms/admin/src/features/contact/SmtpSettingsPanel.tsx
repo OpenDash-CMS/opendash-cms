@@ -127,7 +127,7 @@ export function SmtpSettingsPanel({ csrfToken, onDirtyChange, onApiError }: Prop
       {notice && <AdminAlert tone="success" className="mt-3 max-w-2xl">{notice}</AdminAlert>}
 
       <form onSubmit={e=>void handleSave(e)} className="mt-4 max-w-2xl space-y-4 rounded-xl border border-zinc-200 bg-white p-5">
-        <fieldset disabled={busy || !settings} className="contents">
+        <fieldset disabled={busy || !settings} className="space-y-4">
         <label className="flex items-center gap-2 text-sm font-medium text-zinc-800">
           <input
             type="checkbox"
