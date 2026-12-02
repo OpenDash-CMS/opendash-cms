@@ -58,8 +58,8 @@ pub fn builtin_definition(key: &str) -> Option<ContentTypeDefinition> {
         });
     }
     let label = match key {
-        "post" => "Bài viết",
-        "page" => "Trang",
+        "post" => "Posts",
+        "page" => "Pages",
         _ => return None,
     };
     Some(ContentTypeDefinition {

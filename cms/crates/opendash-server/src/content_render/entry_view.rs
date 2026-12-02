@@ -493,15 +493,15 @@ fn core_specs_for_settings(
     }
     let mut out = Vec::new();
     if settings.supports(ContentSupport::Editor) || settings.supports(ContentSupport::Builder) {
-        out.push(FieldSpec::new(FieldType::Richtext, "body", "Nội dung"));
+        out.push(FieldSpec::new(FieldType::Richtext, "body", "Content"));
     }
     if settings.supports(ContentSupport::FeaturedImage) {
-        let mut fi = FieldSpec::new(FieldType::Media, "featured_image", "Ảnh đại diện");
+        let mut fi = FieldSpec::new(FieldType::Media, "featured_image", "Featured Image");
         fi.media_kind = Some(MediaFieldKind::Image);
         out.push(fi);
     }
     if settings.supports(ContentSupport::Excerpt) {
-        out.push(FieldSpec::new(FieldType::Textarea, "excerpt", "Tóm tắt"));
+        out.push(FieldSpec::new(FieldType::Textarea, "excerpt", "Excerpt"));
     }
     out
 }
