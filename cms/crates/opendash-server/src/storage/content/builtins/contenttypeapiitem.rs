@@ -120,8 +120,10 @@ pub async fn preflight_builtin_key_collisions(
                 let obj = val.as_object();
                 let key_ok = obj.and_then(|o| o.get("key")).and_then(|v| v.as_str())
                     == Some(canonical.key.as_str());
-                let label_ok = obj.and_then(|o| o.get("label")).and_then(|v| v.as_str())
-                    == Some(canonical.label.as_str());
+                let raw_label = obj.and_then(|o| o.get("label")).and_then(|v| v.as_str());
+                let label_ok = raw_label == Some(canonical.label.as_str())
+                    || (key == "post" && raw_label == Some("Bài viết"))
+                    || (key == "page" && raw_label == Some("Trang"));
                 let fields_ok = match obj.and_then(|o| o.get("fields")) {
                     None | Some(serde_json::Value::Null) => true,
                     Some(serde_json::Value::Array(arr)) => {

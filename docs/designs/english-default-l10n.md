@@ -5,7 +5,7 @@
 - **Approved By:** Owner
 - **Approval Evidence:** Owner chat directive 2026-12-02 ("làm trọn đi")
 - **Goldfish Review:** N/A (Owner fast-track localization standardization)
-- **Reserved Migration:** `0070_english_default_locale_and_labels.sql`
+- **Migrations:** `0` migrations (`cms_locale` is already `'en'` in `0051`; `site_locales` `0047` baseline is preserved for backward compatibility with existing DBs and tests)
 
 ## Goal
 
@@ -13,9 +13,8 @@ Standardize English (`en`) as the default source language across all built-in CM
 
 ## Detailed Implementation Plan
 
-### S01 — Spec, Migration `0070`, Built-in Content Labels & Locale Defaults
-- Reserve and add `cms/migrations/0070_english_default_locale_and_labels.sql` to switch fresh untouched installs (`users`, `content_entries`, `taxonomy_terms` all empty) from `vi` to `en` and update untouched `post`/`page` labels to `Posts`/`Pages`, `Content`, `Featured Image`.
-- Update Rust built-in labels (`contenttypeapiitem.rs`, `entry_view.rs`, `search_view.rs`, `search_blocks.rs`, `document_compose.rs`) to default to English.
+### S01 — Spec, Built-in Content Labels & Locale Defaults
+- Update Rust built-in labels (`contenttypeapiitem.rs`, `entry_view.rs`, `search_view.rs`, `search_blocks.rs`, `document_compose.rs`) to default to English while preserving backward-compatible `M3-S20 preflight` acceptance for legacy `"Bài viết"` / `"Trang"` rows.
 
 ### S02 — Translate All Built-in Core Blocks (`builtin_blocks/*/block.json`)
 - Translate all Vietnamese `label`, `description`, `help`, `placeholder`, `options[].label`, and `default` string values in `cms/crates/opendash-server/src/builtin_blocks/*/block.json` to English without altering schema keys.
