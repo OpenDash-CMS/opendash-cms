@@ -5,7 +5,7 @@
 **Status:** Implemented
 **Approved By:** Owner (direction approved in chat)
 **Approval Evidence:** Owner: “Ok, bạn triển khai các chỉnh sửa màn Media như trên, kèm nút Chọn tất cả và Xóa mục đã chọn nhé.” on 2026-12-02. No further direction gate required; merge approval remains separate.
-**Goldfish Review:** One compact independent Design Critic review on 2026-12-02; Major uncertain-deletion feedback and Nit focus fallback addressed. Review read the plan, owning frontend and bulk-delete server code. No second independent pass claimed.
+**Goldfish Review:** Compact independent Design Critic plan review and final code/drift review on 2026-12-02; uncertain-deletion feedback, focus fallback and metadata draft guards addressed. Focused fixes rechecked by the reviewer with no remaining defects. Review read the plan, owning frontend and bulk-delete server code.
 
 Final code/drift review found two metadata draft-loss paths (editing during detail loading and Used in links bypassing close guards). Both were fixed and the same reviewer rechecked the focused changes with no remaining defects. No review build/tests were claimed; execution evidence is recorded separately.
 

@@ -2,6 +2,8 @@
 
 Date: 2026-12-02 (Asia/Ho_Chi_Minh). Base: `3888704f0`. Branch: `feat/media-library-usability`.
 
+Verified application source: `fe891e0669c3ee6923d04fade76db27eea05751c`. Later verification-record edits are documentation-only.
+
 ## Delivered behavior
 
 The Media page has one filter/search/sort toolbar, on-thumbnail Admin checkboxes, page-scoped Select all/Deselect all and count-specific Delete selected confirmation. Bulk results distinguish in-use files, concurrency conflicts and uncertain completion. The grid uses full width until a native modal details drawer opens. The duplicate heading and global variants card were removed; regeneration remains in Tools. Upload limits appear in the upload dialog. Reload and reconciliation are in More actions. Media-specific shell title is consistent with its navigation label.
