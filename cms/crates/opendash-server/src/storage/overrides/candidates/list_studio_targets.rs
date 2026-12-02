@@ -52,13 +52,13 @@ pub async fn list_studio_targets(
     }
 
     for (kind, label) in [
-        (K::Page, "Trang mặc định (Page)"),
-        (K::Single, "Chi tiết bài viết (Single)"),
-        (K::Archive, "Danh sách lưu trữ (Archive)"),
-        (K::Taxonomy, "Phân loại (Mặc định)"),
-        (K::Search, "Trang tìm kiếm (Search)"),
-        (K::NotFound, "Trang không tìm thấy (404)"),
-        (K::Index, "Index dự phòng (Index)"),
+        (K::Page, "Default Page"),
+        (K::Single, "Single Post"),
+        (K::Archive, "Archive"),
+        (K::Taxonomy, "Taxonomy"),
+        (K::Search, "Search"),
+        (K::NotFound, "Not Found (404)"),
+        (K::Index, "Fallback Index"),
     ] {
         push_studio_target_item(
             &mut items,
@@ -89,7 +89,7 @@ pub async fn list_studio_targets(
             &overrides_map,
             active.as_ref(),
             single_target,
-            format!("Chi tiết: {}", d.label),
+            format!("Single: {}", d.label),
             "content_types",
         )?;
         if d.settings.has_archive {
@@ -101,7 +101,7 @@ pub async fn list_studio_targets(
                 &overrides_map,
                 active.as_ref(),
                 archive_target,
-                format!("Lưu trữ: {}", d.label),
+                format!("Archive: {}", d.label),
                 "content_types",
             )?;
         }
@@ -126,7 +126,7 @@ pub async fn list_studio_targets(
             &overrides_map,
             active.as_ref(),
             tax_target,
-            format!("Phân loại: {tax_label}"),
+            format!("Taxonomy: {tax_label}"),
             "taxonomies",
         )?;
     }

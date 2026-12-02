@@ -40,7 +40,7 @@ export const SpacingControl: React.FC<{
   const unit = field.unit ?? 'px';
 
   return (
-    <div data-testid={`field-spacing-${field.key}`}>
+    <div>
       <SpacingBoxControl
         label={field.label}
         propPrefix={propPrefix}

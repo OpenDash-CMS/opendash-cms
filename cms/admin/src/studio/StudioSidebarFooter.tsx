@@ -53,7 +53,7 @@ export const StudioSidebarFooter: React.FC<Props> = ({
           : ''
       : '';
   return (
-    <footer className="shrink-0 space-y-2 border-t border-zinc-200 bg-white p-3" data-testid="studio-sidebar-footer">
+    <footer className="shrink-0 space-y-1.5 border-t border-zinc-200 bg-white p-2.5" data-testid="studio-sidebar-footer">
       {showPatternButton && onOpenPatternLibrary && (
         <button
           type="button"

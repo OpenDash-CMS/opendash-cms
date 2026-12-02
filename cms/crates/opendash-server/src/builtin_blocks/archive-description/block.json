@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "id": "core/archive-description",
-  "title": "Mô tả Lưu trữ (Archive Description)",
+  "title": "Archive Description",
   "category": "template",
   "icon": "info",
   "render": "native",

@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "id": "core/archive-loop",
-  "title": "Vòng lặp Lưu trữ (Archive Loop)",
+  "title": "Archive Loop",
   "category": "template",
   "icon": "book-open",
   "render": "native",

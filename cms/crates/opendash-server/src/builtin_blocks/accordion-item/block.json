@@ -1,17 +1,24 @@
 {
   "schema_version": 1,
   "id": "core/accordion-item",
-  "title": "Mục Accordion",
+  "title": "Accordion Item",
   "category": "interactive",
   "icon": "chevron-down",
   "render": "render.html",
   "supports_children": true,
-  "allowed_parents": ["core/accordion"],
-  "allowed_children": ["*", "!core/section"],
+  "allowed_parents": [
+    "core/accordion"
+  ],
+  "allowed_children": [
+    "*",
+    "!core/section"
+  ],
   "default_children": [
     {
       "block_id": "core/text",
-      "props": { "content": "<p>Nội dung mục câu hỏi.</p>" }
+      "props": {
+        "content": "<p>Nội dung mục câu hỏi.</p>"
+      }
     }
   ],
   "fields": [

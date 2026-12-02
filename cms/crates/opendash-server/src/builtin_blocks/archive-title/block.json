@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "id": "core/archive-title",
-  "title": "Tiêu đề Lưu trữ (Archive Title)",
+  "title": "Archive Title",
   "category": "template",
   "icon": "folder",
   "render": "native",

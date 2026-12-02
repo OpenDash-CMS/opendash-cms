@@ -1,13 +1,18 @@
 {
   "schema_version": 1,
   "id": "core/column",
-  "title": "Cột (Column)",
+  "title": "Column",
   "category": "layout",
   "icon": "square",
   "render": "native",
   "supports_children": true,
-  "allowed_parents": ["core/row"],
-  "allowed_children": ["*", "!core/section"],
+  "allowed_parents": [
+    "core/row"
+  ],
+  "allowed_children": [
+    "*",
+    "!core/section"
+  ],
   "fields": [
     {
       "type": "range",
@@ -24,10 +29,22 @@
       "key": "text_align",
       "label": "Căn chữ",
       "options": [
-        { "value": "start", "label": "Đầu" },
-        { "value": "center", "label": "Giữa" },
-        { "value": "end", "label": "Cuối" },
-        { "value": "justify", "label": "Đều" }
+        {
+          "value": "start",
+          "label": "Đầu"
+        },
+        {
+          "value": "center",
+          "label": "Giữa"
+        },
+        {
+          "value": "end",
+          "label": "Cuối"
+        },
+        {
+          "value": "justify",
+          "label": "Đều"
+        }
       ],
       "default": "start",
       "responsive": true
@@ -37,10 +54,22 @@
       "key": "v_align",
       "label": "Căn dọc",
       "options": [
-        { "value": "start", "label": "Trên" },
-        { "value": "center", "label": "Giữa" },
-        { "value": "end", "label": "Dưới" },
-        { "value": "stretch", "label": "Kéo đều" }
+        {
+          "value": "start",
+          "label": "Trên"
+        },
+        {
+          "value": "center",
+          "label": "Giữa"
+        },
+        {
+          "value": "end",
+          "label": "Dưới"
+        },
+        {
+          "value": "stretch",
+          "label": "Kéo đều"
+        }
       ],
       "default": "start"
     },
@@ -55,12 +84,30 @@
       "key": "radius",
       "label": "Bo góc",
       "options": [
-        { "value": "none", "label": "Không" },
-        { "value": "sm", "label": "Nhỏ" },
-        { "value": "md", "label": "Vừa" },
-        { "value": "lg", "label": "Lớn" },
-        { "value": "xl", "label": "Rất lớn" },
-        { "value": "2xl", "label": "Cực lớn" }
+        {
+          "value": "none",
+          "label": "Không"
+        },
+        {
+          "value": "sm",
+          "label": "Nhỏ"
+        },
+        {
+          "value": "md",
+          "label": "Vừa"
+        },
+        {
+          "value": "lg",
+          "label": "Lớn"
+        },
+        {
+          "value": "xl",
+          "label": "Rất lớn"
+        },
+        {
+          "value": "2xl",
+          "label": "Cực lớn"
+        }
       ],
       "default": "none"
     },

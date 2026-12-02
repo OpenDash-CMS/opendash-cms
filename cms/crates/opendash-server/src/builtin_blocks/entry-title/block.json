@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "id": "core/entry-title",
-  "title": "Tiêu đề bài (Entry Title)",
+  "title": "Entry Title",
   "category": "template",
   "icon": "file-text",
   "render": "native",

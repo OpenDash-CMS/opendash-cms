@@ -19,7 +19,16 @@ export function useStudioTemplateScope(p: Params) {
   const [context, setContext] = useState<TemplatePreviewContext | null>(null);
   const [pending, setPending] = useState<(() => Promise<void> | void) | null>(null);
   const [busy, setBusy] = useState(false);
-  useEffect(() => { setStack([]); setContext(null); setPending(null); }, [p.identity]);
+  const expectedTargetRef = useRef<string | null>(p.target);
+  useEffect(() => { setStack([]); setContext(null); setPending(null); expectedTargetRef.current = p.target; }, [p.identity]);
+  useEffect(() => {
+    if (p.target !== expectedTargetRef.current) {
+      expectedTargetRef.current = p.target;
+      setStack([]);
+      setContext(null);
+      setPending(null);
+    }
+  }, [p.target]);
   const guard = (action: () => Promise<void> | void) => {
     generation.current++;
     if (p.dirty) setPending(() => action);
@@ -40,12 +49,13 @@ export function useStudioTemplateScope(p: Params) {
     setStack(previous => [...previous, { target: p.target!, context }]);
     setContext({ parent_target_key: context?.parent_target_key ?? p.target,
       part_path: [...(context?.part_path ?? []), { kind: actual.kind, reference_id: actual.reference_id }] });
+    expectedTargetRef.current = actual.target_key;
     p.navigate(actual.target_key, true);
   });
   const back = () => guard(() => {
     const previous = stack.at(-1);
     if (!previous) return;
-    setStack(items => items.slice(0, -1)); setContext(previous.context); p.navigate(previous.target, true);
+    setStack(items => items.slice(0, -1)); setContext(previous.context); expectedTargetRef.current = previous.target; p.navigate(previous.target, true);
   });
   const resolve = async (choice: 'save' | 'keep') => {
     if (!pending || busy) return;

@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "id": "core/entry-meta",
-  "title": "Th\u00f4ng tin b\u00e0i (Entry Meta)",
+  "title": "Entry Meta",
   "category": "template",
   "icon": "clock",
   "render": "native",
@@ -19,23 +19,23 @@
     {
       "type": "checkbox",
       "key": "items",
-      "label": "M\u1ee5c hi\u1ec3n th\u1ecb",
+      "label": "Mục hiển thị",
       "options": [
         {
           "value": "published_date",
-          "label": "Ng\u00e0y xu\u1ea5t b\u1ea3n"
+          "label": "Ngày xuất bản"
         },
         {
           "value": "updated_date",
-          "label": "Ng\u00e0y c\u1eadp nh\u1eadt"
+          "label": "Ngày cập nhật"
         },
         {
           "value": "reading_time",
-          "label": "Th\u1eddi gian \u0111\u1ecdc"
+          "label": "Thời gian đọc"
         },
         {
           "value": "primary_category",
-          "label": "Chuy\u00ean m\u1ee5c ch\u00ednh"
+          "label": "Chuyên mục chính"
         },
         {
           "value": "author",
@@ -50,7 +50,7 @@
     {
       "type": "select",
       "key": "date_format",
-      "label": "\u0110\u1ecbnh d\u1ea1ng ng\u00e0y",
+      "label": "Định dạng ngày",
       "options": [
         {
           "value": "dmy_slash",
@@ -58,7 +58,7 @@
         },
         {
           "value": "mdy_long",
-          "label": "Ng\u00e0y th\u00e1ng n\u0103m \u0111\u1ea7y \u0111\u1ee7"
+          "label": "Ngày tháng năm đầy đủ"
         },
         {
           "value": "iso_date",
@@ -66,7 +66,7 @@
         },
         {
           "value": "short_month",
-          "label": "Th\u00e1ng vi\u1ebft t\u1eaft"
+          "label": "Tháng viết tắt"
         },
         {
           "value": "dmy_dot",
@@ -78,19 +78,19 @@
     {
       "type": "radio_buttons",
       "key": "separator",
-      "label": "D\u1ea5u ng\u0103n c\u00e1ch",
+      "label": "Dấu ngăn cách",
       "options": [
         {
           "value": "dot",
-          "label": "Ch\u1ea5m (\u00b7)"
+          "label": "Chấm (·)"
         },
         {
           "value": "slash",
-          "label": "G\u1ea1ch (/)"
+          "label": "Gạch (/)"
         },
         {
           "value": "pipe",
-          "label": "S\u1ecdc (|)"
+          "label": "Sọc (|)"
         }
       ],
       "default": "dot"
@@ -98,25 +98,25 @@
     {
       "type": "boolean",
       "key": "show_icons",
-      "label": "Hi\u1ec3n th\u1ecb Icon",
+      "label": "Hiển thị Icon",
       "default": true
     },
     {
       "type": "radio_buttons",
       "key": "align",
-      "label": "C\u0103n l\u1ec1",
+      "label": "Căn lề",
       "options": [
         {
           "value": "left",
-          "label": "Tr\u00e1i"
+          "label": "Trái"
         },
         {
           "value": "center",
-          "label": "Gi\u1eefa"
+          "label": "Giữa"
         },
         {
           "value": "right",
-          "label": "Ph\u1ea3i"
+          "label": "Phải"
         }
       ],
       "default": "left",

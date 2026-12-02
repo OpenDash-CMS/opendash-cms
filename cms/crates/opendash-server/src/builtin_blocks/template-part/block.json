@@ -1,11 +1,14 @@
 {
   "schema_version": 1,
   "id": "core/template-part",
-  "title": "Thành phần mẫu (Part)",
+  "title": "Template Part",
   "category": "content",
   "icon": "file-text",
   "render": "native",
-  "allowed_contexts": ["template", "part"],
+  "allowed_contexts": [
+    "template",
+    "part"
+  ],
   "fields": [
     {
       "type": "select",

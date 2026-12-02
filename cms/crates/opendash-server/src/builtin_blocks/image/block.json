@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "id": "core/image",
-  "title": "Hình ảnh (Image)",
+  "title": "Image",
   "category": "media",
   "icon": "image",
   "render": "native",
@@ -31,11 +31,26 @@
       "key": "aspect_ratio",
       "label": "Tỉ lệ khung hình",
       "options": [
-        { "value": "auto", "label": "Tự động" },
-        { "value": "16_9", "label": "16:9" },
-        { "value": "4_3", "label": "4:3" },
-        { "value": "1_1", "label": "1:1" },
-        { "value": "3_4", "label": "3:4" }
+        {
+          "value": "auto",
+          "label": "Tự động"
+        },
+        {
+          "value": "16_9",
+          "label": "16:9"
+        },
+        {
+          "value": "4_3",
+          "label": "4:3"
+        },
+        {
+          "value": "1_1",
+          "label": "1:1"
+        },
+        {
+          "value": "3_4",
+          "label": "3:4"
+        }
       ],
       "default": "auto"
     },
@@ -44,8 +59,14 @@
       "key": "object_fit",
       "label": "Kiểu phủ ảnh",
       "options": [
-        { "value": "cover", "label": "Phủ kín (Cover)" },
-        { "value": "contain", "label": "Vừa khung (Contain)" }
+        {
+          "value": "cover",
+          "label": "Phủ kín (Cover)"
+        },
+        {
+          "value": "contain",
+          "label": "Vừa khung (Contain)"
+        }
       ],
       "default": "cover"
     },
@@ -54,13 +75,34 @@
       "key": "radius",
       "label": "Bo góc",
       "options": [
-        { "value": "none", "label": "Không" },
-        { "value": "sm", "label": "Nhỏ" },
-        { "value": "md", "label": "Vừa" },
-        { "value": "lg", "label": "Lớn" },
-        { "value": "xl", "label": "Rất lớn" },
-        { "value": "2xl", "label": "Cực lớn" },
-        { "value": "full", "label": "Tròn / Viên thuốc" }
+        {
+          "value": "none",
+          "label": "Không"
+        },
+        {
+          "value": "sm",
+          "label": "Nhỏ"
+        },
+        {
+          "value": "md",
+          "label": "Vừa"
+        },
+        {
+          "value": "lg",
+          "label": "Lớn"
+        },
+        {
+          "value": "xl",
+          "label": "Rất lớn"
+        },
+        {
+          "value": "2xl",
+          "label": "Cực lớn"
+        },
+        {
+          "value": "full",
+          "label": "Tròn / Viên thuốc"
+        }
       ],
       "default": "lg"
     },
