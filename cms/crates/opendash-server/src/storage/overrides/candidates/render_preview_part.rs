@@ -152,7 +152,7 @@ pub(in crate::storage) fn build_placeholder_preview_theme_context(
         let label = if matches!(target.kind, K::Page | K::PageLayout) {
             "Trang"
         } else {
-            "Bài viết"
+            "Posts"
         };
         Some(serde_json::json!({ "key": ct_key, "label": label }))
     } else if target.kind == K::Archive {
@@ -168,7 +168,7 @@ pub(in crate::storage) fn build_placeholder_preview_theme_context(
             "key": tax_key,
             "id": 0,
             "slug": "sample-term",
-            "name": "Chuyên mục mẫu",
+            "name": "Sample Category",
         }))
     } else {
         None
@@ -178,7 +178,7 @@ pub(in crate::storage) fn build_placeholder_preview_theme_context(
         (target.kind == K::Taxonomy).then(|| content_render::PublicTermDetailView {
             id: 0,
             kind: target.taxonomy.as_deref().unwrap_or("category").to_owned(),
-            name: "Chuyên mục mẫu".to_owned(),
+            name: "Sample Category".to_owned(),
             slug: "sample-term".to_owned(),
             description: String::new(),
             sort_order: 0,
@@ -205,7 +205,7 @@ pub(in crate::storage) fn build_placeholder_preview_theme_context(
             content_render::DEFAULT_BREADCRUMB_HOME_LABEL,
             Some(content_render::DEFAULT_BREADCRUMB_HOME_URL),
             Vec::new(),
-            "Chuyên mục mẫu",
+            "Sample Category",
             None,
         ),
         K::NotFound => content_render::not_found_breadcrumbs(
@@ -230,7 +230,7 @@ pub(in crate::storage) fn build_placeholder_preview_theme_context(
                 if matches!(target.kind, K::Page | K::PageLayout) {
                     "Trang"
                 } else {
-                    "Bài viết"
+                    "Posts"
                 },
                 archive_url.is_some(),
                 archive_url.map(str::to_owned),
@@ -238,7 +238,7 @@ pub(in crate::storage) fn build_placeholder_preview_theme_context(
                 placeholder_entry
                     .as_ref()
                     .map(|e| e.title.as_str())
-                    .unwrap_or("Nội dung xem trước"),
+                    .unwrap_or("Preview Content"),
                 placeholder_entry.as_ref().and_then(|e| e.url.clone()),
             )
         }

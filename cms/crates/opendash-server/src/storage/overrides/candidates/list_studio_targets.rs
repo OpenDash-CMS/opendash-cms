@@ -141,7 +141,7 @@ pub async fn list_studio_targets(
                 &overrides_map,
                 active.as_ref(),
                 target,
-                format!("Bố cục trang: {}", layout.label),
+                format!("Page layout: {}", layout.label),
                 "page_layouts",
             )?;
         }

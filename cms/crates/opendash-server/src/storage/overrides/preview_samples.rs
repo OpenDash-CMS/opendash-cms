@@ -180,7 +180,7 @@ pub(in crate::storage) fn build_placeholder_preview_entry(type_key: &str) -> Ent
     EntryView {
         id: 0,
         type_key: type_key.to_owned(),
-        title: "Nội dung xem trước".to_owned(),
+        title: "Preview Content".to_owned(),
         slug: "preview".to_owned(),
         url: Some("/".to_owned()),
         parent: None,
@@ -218,12 +218,12 @@ pub(in crate::storage) fn build_preview_entry_stub(
     entry.id = -(index as i64 + 1);
     entry.slug = format!("sample-item-{}", index + 1);
     entry.title = if is_vi {
-        format!("Bài viết mẫu #{}", index + 1)
+        format!("Sample Post #{}", index + 1)
     } else {
         format!("Sample post #{}", index + 1)
     };
     entry.excerpt = if is_vi {
-        "Đoạn mô tả xem trước cho thẻ bài viết trong lưới Template Studio.".to_owned()
+        "Sample excerpt preview for a post card in Template Studio.".to_owned()
     } else {
         "Preview summary text for template loop cards in Studio.".to_owned()
     };
@@ -251,7 +251,7 @@ pub(in crate::storage) fn build_preview_adjacent_stub(
         prev: Some(content_render::AdjacentEntryItem {
             id: -1,
             title: if is_vi {
-                "Bài viết trước (Mẫu)".to_owned()
+                "Previous Post (Sample)".to_owned()
             } else {
                 "Previous post (Sample)".to_owned()
             },
@@ -264,7 +264,7 @@ pub(in crate::storage) fn build_preview_adjacent_stub(
         next: Some(content_render::AdjacentEntryItem {
             id: -2,
             title: if is_vi {
-                "Bài viết kế tiếp (Mẫu)".to_owned()
+                "Next Post (Sample)".to_owned()
             } else {
                 "Next post (Sample)".to_owned()
             },
