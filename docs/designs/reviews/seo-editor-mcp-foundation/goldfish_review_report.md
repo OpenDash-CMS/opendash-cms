@@ -4,13 +4,13 @@
 
 **Baseline:** `450075e880de1468c03c8014427c0f5398416034`
 
-**Status:** Two review rounds completed. Round 2: 0 Blocker, 2 Major still open at the independent review boundary; final author repairs applied afterward, not independently re-reviewed. Draft only; no implementation approval.
+**Status:** Initial two rounds and Owner-authorized targeted follow-up completed. The final two Major findings are independently CLOSED; related namespace ownership remains CLOSED. Targeted follow-up outstanding: 0 Blocker / 0 Major / 0 Nit. Spec remains Draft; no implementation approval.
 
 ## Review setup
 
 Two fresh-context, read-only native subagents reviewed the full original target (lines 1–399). Design Critic used the EGM feature-spec standard; Implementation Readiness used the implementation-readiness standard. Both reported their required persona, standard and source/context reads complete, with no inaccessible required source. They independently checked current code. No build, runtime test, migration, browser check or production edit was performed.
 
-The review cap is two rounds under the project AGENTS.md. Round 2 is limited to these reviewers' Major findings and the affected repairs. A second round with no open Major/Blocker is reported as a bounded project review, not the generic skill's two-consecutive-clean-round convergence claim.
+The ordinary review cap is two rounds under project AGENTS.md. Round 2 was limited to these reviewers' Major findings and the affected repairs. On 2026-12-03 Owner explicitly authorized an additional targeted verification: “Oke, cho Goldfish review nốt 2 sửa đổi cuối rồi báo lại mình, chưa triển khai code nhé.” This supersedes the ordinary cap only for the requested closure work. A second round with no open Major/Blocker is reported as a bounded project review, not the generic skill's two-consecutive-clean-round convergence claim.
 
 ## Round 1 findings and repairs
 
@@ -46,11 +46,29 @@ Both reviewers used new native subagents with `fork_turns: none` and the same ro
 
 The final Draft uses `/sitemaps/html` and `/sitemaps/html/{locale}`, inside the already-reserved `sitemaps` root (`opendash-core/src/id.rs:53–86`), preserving XML/image sitemap endpoints. It removes the `/sitemap` takeover, new reserved-root change, custom startup/restore preflight and unworkable redirect-history recovery procedure. Relevant plan owners and tests were narrowed accordingly. Homepage wrapper ownership was added explicitly.
 
-These are proposed remediations, supported by author source checks, not independent closures of the two remaining Major findings. The two-round project cap is respected: no third Goldfish review was run, and this report does not claim clean-loop convergence or implementation readiness. Owner should review the final namespace choice and may request an explicit exception for a further targeted verification before implementation approval.
+At the original two-round boundary these were author remediations, not independent closures. The Owner-authorized follow-up below supplies the later closure evidence. This report does not claim generic two-clean-round convergence or independent re-audit of the full feature after the final edits.
+
+## Owner-authorized targeted follow-up on 2026-12-03
+
+Two fresh-context read-only Goldfish agents (`fork_turns: none`) checked the final repairs against documentation at `5936838a4` and the unchanged code baseline `450075e88`. Both reported all required persona/standard/context/source reads completed with no required source inaccessible. No production files, migration, runtime calls, build or tests were used.
+
+| Scope | Reviewer result | Independent evidence |
+| --- | --- | --- |
+| D1-1 homepage robots wrapper ownership | CLOSED; 0 Blocker / 0 Major / 0 Nit | F04 now owns routes/seo.rs; source homepage PUT decoder/forwarding is routes/seo.rs:588–599. Storage home_seo.rs and entry_routes.rs cover reads, validation, CAS and writes. Spec sections 3–4 define omitted-preserve/null-clear/object behavior, keep legacy five-field SeoMetadataInput and preserve existing noindex. F08 owns homepage MCP changes. |
+| I6 HTML sitemap namespace and historical redirect recovery | CLOSED | Existing core id.rs:55–86 reserves sitemaps. Explicit /sitemaps/html and /sitemaps/html/{locale} can coexist with the existing /sitemaps/{part} handler, whose parser accepts positive numeric .xml names only. F05/F07 own handlers/registration; no new reserved root or history cleanup is required. |
+| Related I1 namespace ownership | Remains CLOSED | Reusing the existing reserved root removes the need to modify core/id.rs or expand ratcheted permalink ownership. Secondary locale handling must use current enabled/nondefault/not-deleted/multilingual authority. |
+
+### Directly related clarification found and verified during follow-up
+
+The sitemap reviewer found one additional Major in the final repair text: it promised that unchanged restore invariants rejected retained reserved-root data, but the existing restore path only checks integrity, foreign keys, schema/migrations and references. Reserved-root enforcement is currently a write-time route/rewrite guard.
+
+Applied the reviewer's minimal documentation repair: section 4 explicitly preserves baseline restore behavior, makes no new semantic route-rejection promise, and prohibits deleting content or redirect history. F11 drops unnecessary permalink ownership; S03 and the sitemap verification row test existing write guards and static/numeric dispatch instead. The same reviewer then read the actual updated sections (lines181,310,335–337,404–407) and independently confirmed this Major CLOSED with 0 Blocker / 0 Major / 0 Nit. No restore feature or implementation work was added.
+
+All original findings are now independently closed within their reviewed scope. The final follow-up is a closure of the two requested repairs and their direct consistency issue, not a new full-feature runtime or readiness certification. The technical spec stays Draft until Owner approval.
 
 ## Documentation validation
 
-Initial Draft passed check-plans, its 13 self-test fixtures, agent-artifact validation and git diff --check. Documentation CodeGraph indexing was attempted but could not run because the configured CodeGraph engine is absent. The index source-list check found the expected source files. After final repairs, check-plans and its 13 self-test fixtures, agent-artifact validation, existing-path allowlist checks and diff checks passed. CodeGraph indexing remains unavailable; no engine installation or code-index initialization was attempted.
+Initial Draft passed check-plans, its 13 self-test fixtures, agent-artifact validation and git diff --check. Documentation CodeGraph indexing was attempted but could not run because the configured CodeGraph engine is absent. The index source-list check found the expected source files. After final repairs, check-plans and its 13 self-test fixtures, agent-artifact validation, existing-path allowlist checks and diff checks passed. CodeGraph indexing remains unavailable; no engine installation or code-index initialization was attempted. During this follow-up, check-plans, its 13 self-test fixtures, agent-artifact validation and diff checks passed; no CodeGraph retry was made for the already-known missing engine.
 
 ## Scope boundary
 
