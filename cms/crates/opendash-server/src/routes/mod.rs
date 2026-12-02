@@ -52,3 +52,5 @@ pub mod contact_triage;
 pub mod contact_export;
 
 pub mod seo_authoring;
+
+pub mod seo_proposals;

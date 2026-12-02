@@ -140,7 +140,7 @@ pub fn list_http_tools_json() -> Value {
             }
         })
     };
-    json!({
+    crate::mcp::seo_tools::add_seo_tools(json!({
         "tools": [
             tool("site_overview", "Get general settings, locales, reading settings, and content types.", json!({}), vec![]),
             tool("list_blocks", "List active block schemas.", json!({}), vec![]),
@@ -191,7 +191,7 @@ pub fn list_http_tools_json() -> Value {
             tool("schema_get", "Return JSON Schema for theme, block, plugin, or blueprint.", json!({ "kind": { "type": "string" } }), vec!["kind"]),
             tool("diagnostics_get", "Get system diagnostics.", json!({}), vec![])
         ]
-    })
+    }))
 }
 
 pub async fn call_http_tool(
@@ -201,6 +201,7 @@ pub async fn call_http_tool(
     name: &str,
     args: &Value,
 ) -> Value {
+    if let Some(result)=super::tools_seo::handle(state,headers,actor,name,args).await {return result;}
     let themes_root = SitePaths::from_env()
         .map(|p| p.themes_dir())
         .unwrap_or_else(|_| std::path::PathBuf::from("themes"));

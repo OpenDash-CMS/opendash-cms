@@ -221,3 +221,5 @@ pub fn router() -> Router<AppState> {
         .merge(site_ops::router())
         .merge(site_ops_ext::router())
 }
+
+mod seo_openapi;

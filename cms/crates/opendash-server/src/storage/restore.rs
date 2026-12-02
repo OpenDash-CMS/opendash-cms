@@ -269,6 +269,7 @@ pub async fn validate_and_rebase_copy(db_path: &Path) -> ApiResult<i64> {
         .run(&mut conn)
         .await
         .map_err(|_| ApiError::internal("Không chạy được migrations trên bản sao khôi phục."))?;
+    sqlx::query("UPDATE seo_proposals SET expires_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE status='pending'").execute(&mut conn).await?;
     crate::storage::page::ensure_embedded_core_blocks_in_conn(&mut conn).await?;
 
     let override_asts: Vec<String> = sqlx::query_scalar("SELECT ast_json FROM template_overrides")

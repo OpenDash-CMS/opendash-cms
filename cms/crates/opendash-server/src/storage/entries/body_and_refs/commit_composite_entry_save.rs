@@ -34,6 +34,10 @@ pub async fn commit_composite_entry_save(
         } else {
             (None, None)
         };
+    if let Some(acceptance)=&input.seo_proposal_acceptance {
+        let id=entry_id.ok_or_else(||ApiError::unprocessable("Proposals require a saved entry."))?;
+        crate::storage::seo::accept_proposal_in_conn(&mut tx,actor,id,input.expected_version.unwrap_or(0),&effective.schema_token,acceptance,&input.seo,&input.seo_authoring).await?;
+    }
     let entry_locale = resolve_entry_write_locale_in_tx(
         &mut tx,
         input.locale.as_deref(),

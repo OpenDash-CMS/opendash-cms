@@ -48,6 +48,7 @@ pub async fn load_sitemap_images_in_conn(
         }
         let refs:Vec<(i64,String,String)>=sqlx::query_as("SELECT entry_id,media_id,source_kind FROM entry_builder_media_refs WHERE entry_id IN (SELECT value FROM json_each(?)) UNION SELECT p.source_entry_id,r.media_id,r.source_kind FROM entry_pattern_refs p JOIN entry_builder_media_refs r ON r.entry_id=p.target_pattern_id WHERE p.source_entry_id IN (SELECT value FROM json_each(?)) AND r.source_kind='builder'")
             .bind(serde_json::to_string(ids)?).bind(serde_json::to_string(ids)?).fetch_all(&mut *conn).await?;
+        let seo_refs:Vec<(i64,String)>=sqlx::query_as("SELECT source_id,media_id FROM seo_public_media_refs WHERE source_kind='entry_seo' AND source_id IN (SELECT value FROM json_each(?))").bind(serde_json::to_string(ids)?).fetch_all(&mut *conn).await?;
         for (id, key, _, _, raw) in rows {
             decoded += raw.len();
             if decoded > 8 * 1024 * 1024 {
@@ -80,8 +81,7 @@ pub async fn load_sitemap_images_in_conn(
                 }
             }
             // SEO refs already pass the publication and media-ref authority gate.
-            let seo:Vec<String>=sqlx::query_scalar("SELECT media_id FROM seo_public_media_refs WHERE source_kind='entry_seo' AND source_id=?").bind(id).fetch_all(&mut *conn).await?;
-            public_ids.extend(seo);
+            public_ids.extend(seo_refs.iter().filter(|(eid,_)|*eid==id).map(|(_,mid)|mid.clone()));
             grants.insert((2, id), public_ids.clone());
             grants.insert((1, id), public_ids);
         }

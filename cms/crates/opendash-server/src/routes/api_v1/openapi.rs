@@ -66,6 +66,7 @@ async fn openapi_spec(
     }) {
         paths.extend(m);
     }
+    super::seo_openapi::add_paths(&mut paths);
     Ok(Json(json!({
         "openapi": "3.1.0",
         "info": {

@@ -691,7 +691,7 @@ pub fn build_router_with_telemetry(
         .route(
             "/api/admin/content-types/{type_key}/entries/{id}/seo",
             get(crate::routes::seo::get_entry_seo)
-                .put(crate::routes::seo::put_entry_seo)
+                .put(crate::routes::seo::put_entry_seo).patch(crate::routes::seo_proposals::admin_patch)
                 .layer(DefaultBodyLimit::max(crate::routes::seo::MAX_SEO_JSON_BYTES)),
         )
         .route(

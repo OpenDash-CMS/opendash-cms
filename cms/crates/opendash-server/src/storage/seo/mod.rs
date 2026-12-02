@@ -41,3 +41,11 @@ pub use home_authoring::*;
 
 mod term_authoring;
 pub use term_authoring::*;
+
+mod sparse_metadata;
+pub use sparse_metadata::*;
+mod proposal_records;
+pub use proposal_records::*;
+
+mod proposal_acceptance;
+pub use proposal_acceptance::*;

@@ -24,6 +24,7 @@ use sqlx::SqlitePool;
 
 pub fn router() -> Router<AppState> {
     Router::new()
+        .merge(crate::routes::seo_proposals::router())
         .route(
             "/sitemaps/html",
             get(crate::routes::public_content::html_sitemap_default),
@@ -52,6 +53,7 @@ pub fn router() -> Router<AppState> {
 }
 pub fn api_router() -> Router<AppState> {
     Router::new()
+        .merge(crate::routes::seo_proposals::api_router())
         .route("/api/v1/seo/sitemap-diagnostics", get(api_diagnostics))
         .route("/api/v1/seo/explain-url", post(api_explain))
         .route(
