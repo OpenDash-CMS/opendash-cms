@@ -2,10 +2,12 @@
 
 **Author:** Codex / Elephant
 **Date:** 2026-12-03
-**Status:** Approved
+**Status:** Implemented
 **Approved By:** Owner
 **Approval Evidence:** Owner: “Mình muốn gộp Redirects và 404 Monitor lại như cũ, chứ k muốn tách ra” (2026-12-03), correcting the approved sidebar grouping.
 **Goldfish Review:** Compact independent Goldfish review on 2026-12-03 against baseline 3aad36201: no Blocker/Major. Confirmed shared active-parent selection and preserved guarded tabs; regression expectation updated for shared destination.
+
+**Verification:** [Results and limits](../verification/combined-redirects-menu.md).
 
 ## Overview
 
