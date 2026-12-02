@@ -1,6 +1,6 @@
 ---
 name: github-pr-review-merge
-description: "Dùng khi Atlas, Aster, Nova hoặc Orion được yêu cầu review hoặc merge PR OpenDash (Design Spec EGM hoặc Feature PR feat/<slug> đủ kiểm chứng Tầng 1 và đã được Owner chốt theo quy trình 7 bước)."
+description: "Dùng khi Atlas, Aster, Nova hoặc Orion được yêu cầu review hoặc merge PR OpenDash (Design Spec EGM hoặc Feature PR trên nhánh feat/ đủ kiểm chứng Tầng 1 và đã được Owner chốt theo quy trình 7 bước)."
 ---
 
 # Review và Merge Feature PR (Chuẩn 7 Bước + ADR-0010)
@@ -8,6 +8,8 @@ description: "Dùng khi Atlas, Aster, Nova hoặc Orion được yêu cầu revi
 > Theo [ADR-0010](../../../docs/decisions/ADR-0010-agent-project-and-merge-authority.md) và `Owner Directive 2026-11-27`, quy trình chuẩn là **1 Feature = 1 Worktree (`feat/<slug>`) = 1 Feature PR** vào `main`. **Chờ Owner chốt ở Bước 7 trước khi merge Feature PR** (trừ khi Owner ủy quyền merge ngay từ đầu).
 
 Đọc [`AGENTS.md`](../../../AGENTS.md), [`.agents/skills/opendash-elephant/SKILL.md`](../opendash-elephant/SKILL.md), [Agent Operating Standard](../../AGENT_OPERATING_STANDARD.md), [GitHub workflow](../../GITHUB_WORKFLOW.md) và [agents.yaml](../../agents.yaml). Chỉ thao tác trên repo `thientran2359/opendash-cms`, đích `main`. Không đổi ruleset, không bypass required checks hoặc dùng quyền admin để vượt gate.
+
+**Owner Directive 2026-12-03:** Feature PR còn phải có bằng chứng **Implementer code → Elephant trực tiếp review → Goldfish review diff độc lập** theo [`AGENTS.md`, mục 2.1](../../../AGENTS.md#21-implementer-và-hai-lớp-review-owner-directive-2026-12-03). Review spec hoặc self-review đơn lẻ không thay thế hai lớp review này.
 
 ## Chế độ hoạt động
 
@@ -19,7 +21,7 @@ description: "Dùng khi Atlas, Aster, Nova hoặc Orion được yêu cầu revi
 1. Đọc metadata + diff của head SHA `H` và base SHA `B`, đối chiếu với Design Spec gốc (`docs/designs/<feature>.md`). Không tin lời "đã test" nếu thiếu bằng chứng hoặc CI fail.
 2. **Đối chiếu theo loại PR:**
    - **PR Design Spec (EGM):** xác minh đã qua Goldfish review (theo cỡ tính năng), giải thích tự nhiên cho Owner, đăng ký trong [`docs/designs/SITEMAP.md`](../../../docs/designs/SITEMAP.md), có `## Detailed Implementation Plan` + `### Verification Plan`, và `python3 cms/scripts/check-plans.py` PASS.
-   - **Feature PR (`feat/<slug>`):** xác minh đã code đủ các Slice trong spec, chạy **1 lần đầy đủ Tầng 1** (`check-standards.py`, `check-plans.py`, `rustfmt --check`, `npm run build` + `check-i18n.mjs --strict` nếu sửa Admin, `python3 cms/scripts/run-tests.py --changed`, E2E của tính năng) và kiểm tra drift gọn trước khi mở PR.
+   - **Feature PR (`feat/<slug>`):** xác minh đã code đủ các Slice trong spec; có verdict Elephant và Goldfish độc lập kèm baseline/head SHA, inventory đầy đủ và cách xử lý findings; chạy **1 lần đầy đủ Tầng 1** (`check-standards.py`, `check-plans.py`, `rustfmt --check`, `npm run build` + `check-i18n.mjs --strict` nếu sửa Admin, `python3 cms/scripts/run-tests.py --changed`, E2E của tính năng) và kiểm tra drift gọn trước khi mở PR.
 3. Kiểm tra CI/check-runs **tại đúng head SHA `H`**: mọi required check phải `SUCCESS` (nếu ruleset đang bật); empty/pending/failed ⇒ chưa eligible.
 4. Ghi `Self-review: <Agent> — reviewed head <SHA>` (hoặc verdict reviewer kèm file/dòng nếu review PR khác) cùng kết quả kiểm chứng thực chạy lên PR.
 
@@ -28,6 +30,7 @@ description: "Dùng khi Atlas, Aster, Nova hoặc Orion được yêu cầu revi
 Chỉ merge khi **tất cả** điều kiện sau đạt:
 - Đã có xác nhận chốt của Owner ở Bước 7 (hoặc ủy quyền tường minh cho PR đó).
 - PR open, non-draft, base `main`, không conflict (nếu `main` vừa tiến lên, sync `origin/main` vào `feat/<slug>` 1 lần cuối và chạy lại Tầng 1 nếu có merge code mới).
+- Với Feature PR, bằng chứng Elephant review và Goldfish review diff độc lập còn áp dụng cho head `H`; head đổi phải xác minh/re-review phần bị ảnh hưởng theo `AGENTS.md`, không chỉ tái dùng verdict cũ.
 - Không còn findings bắt buộc (`P0`/`P1`) hoặc drift blocker chưa xử lý.
 - Mọi kiểm chứng Tầng 1 và required CI checks đều PASS trên head SHA `H`.
 

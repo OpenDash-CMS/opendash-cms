@@ -4,12 +4,12 @@ Tài liệu kỹ thuật của OpenDash nằm tại `docs/` ở gốc workspace,
 
 ## Quy trình Thiết kế & Phát triển Chuẩn: EGM (Elephant-Goldfish Model)
 
-Từ ngày **20/11/2026**, OpenDash áp dụng quy trình **EGM (Elephant soạn spec → Goldfish review độc lập → Chủ dự án duyệt → Code & Verify → Drift Report)** thay thế hoàn toàn quy trình G0–G5 cũ:
+Từ ngày **20/11/2026**, OpenDash áp dụng quy trình **EGM (Elephant soạn spec → Goldfish review độc lập → Chủ dự án duyệt → Implementer code → Elephant review → Goldfish review diff độc lập → Verify & Drift Report)** thay thế hoàn toàn quy trình G0–G5 cũ. Luồng dưới đây đã được cập nhật theo Owner Directive **03/12/2026**:
 
 1. **Nạp ngữ cảnh dự án (`Elephant`):** Đọc skill [`.agents/skills/opendash-elephant/SKILL.md`](../.agents/skills/opendash-elephant/SKILL.md) cùng các tài liệu nền tảng trong `product/`, `architecture/` và `contracts/`.
 2. **Khám phá & Soạn thảo Spec (`/egm-brainstorm` → `/egm-draft`):** Soạn đặc tả thiết kế kỹ thuật (gồm kiến trúc + `## Detailed Implementation Plan`) tại [`docs/designs/<feature>.md`](designs/README.md) và đăng ký vào [`docs/designs/SITEMAP.md`](designs/SITEMAP.md).
 3. **Review Độc lập bằng Goldfish (`/egm-review` / `/egm-review-loop` + `/egm-resolve`):** Các subagent Goldfish trong ngữ cảnh mới kiểm tra spec đối chiếu với code thật trong `cms/` và các hợp đồng trong `contracts/` trước khi chủ dự án duyệt.
-4. **Triển khai & Kiểm chứng (`Implement & Verify`):** Theo [quy trình 7 bước hiện hành](designs/README.md): giữa các Slice chỉ chạy Tầng 0; gom build/test Tầng 1 và drift-check ở cuối tính năng, trước khi Owner chốt merge. Sau sửa lỗi hoặc sync `main`, kiểm chứng lại phần bị ảnh hưởng; lưu SHA, kết quả và giới hạn vào [`docs/verification/`](verification/README.md). Tầng 2 chạy theo đợt; `--group all --release` chỉ chạy Rust tests, Admin/E2E được ghi riêng theo phạm vi nghiệm thu.
+4. **Triển khai & Kiểm chứng (`Implement & Verify`):** Sau Owner duyệt spec, Implementer subagent code, Elephant trực tiếp review rồi Goldfish kiểm tra diff độc lập theo [`AGENTS.md`, mục 2.1](../AGENTS.md#21-implementer-và-hai-lớp-review-owner-directive-2026-12-03). Theo [quy trình 7 bước hiện hành](designs/README.md): giữa các Slice chỉ chạy Tầng 0; gom build/test Tầng 1 và drift-check ở cuối tính năng, trước khi Owner chốt merge. Sau sửa lỗi hoặc sync `main`, kiểm chứng lại phần bị ảnh hưởng; lưu SHA, kết quả và giới hạn vào [`docs/verification/`](verification/README.md). Tầng 2 chạy theo đợt; `--group all --release` chỉ chạy Rust tests, Admin/E2E được ghi riêng theo phạm vi nghiệm thu.
 5. **Kiểm tra Độ lệch (`/egm-drift-report`):** Đối chiếu tài liệu với code thật ngay cuối Bước 5 trên feature worktree; rà tổng hợp trước đợt release. Các bước tóm tắt ở đây không thay thế hai cổng Owner duyệt thiết kế và chốt merge trong quy trình 7 bước.
 
 ## Nguồn Quyết định và Thứ tự Ưu tiên

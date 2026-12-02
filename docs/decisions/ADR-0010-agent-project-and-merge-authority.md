@@ -1,5 +1,13 @@
 # ADR-0010 — Quyền điều phối và merge của các agent
 
+## Owner directive — Implementer và hai lớp review, 2026-12-03
+
+**Approval Evidence:** Owner chỉ đạo trực tiếp: “bạn bổ sung vai trò Implementer vào quy trình EGM của OpenDash nhé, sau khi mình duyệt spec thì tác nhân phụ code, bạn review lại và Goldfish kiểm tra độc lập.”
+
+Sau spec `Approved`, Elephant giao code cho **Implementer subagent**, trực tiếp review kết quả rồi giao **Goldfish khác tác giả, ngữ cảnh mới** kiểm tra diff độc lập trước Feature PR. Hợp đồng hiện hành nằm tại [`AGENTS.md`, mục 2.1](../../AGENTS.md#21-implementer-và-hai-lớp-review-owner-directive-2026-12-03), hướng dẫn thực thi tại [skill Implementer](../../.agents/skills/opendash-implementer/SKILL.md). Elephant giữ trách nhiệm nghiệm thu, PR và merge sau Owner chốt; Implementer không có quyền tự đổi spec, push, mở PR, merge hay triển khai demo.
+
+Chỉ đạo này thay phần agent chính tự code và self-review đủ để nghiệm thu trong các chỉ đạo lịch sử bên dưới; không khôi phục Harbor/Forge, không đổi registry host agent, hai cổng Owner, một Feature/worktree/PR hoặc kiểm chứng ba tầng. Bản cập nhật tài liệu quy trình này đã được Owner giao trực tiếp, không tạo Design Spec tính năng riêng.
+
 ## Owner directive — Quy trình 7 bước Feature-Worktree & Ngừng giao Harbor/Forge, 2026-11-27
 
 Chủ dự án chốt tinh gọn quy trình triển khai OpenDash theo mô hình **7 bước Feature-Worktree** (`AGENTS.md`):

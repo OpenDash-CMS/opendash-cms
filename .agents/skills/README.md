@@ -5,9 +5,12 @@ Theo **Owner Directive 2026-11-27** ([`AGENTS.md`](../../AGENTS.md), [ADR-0010](
 | Skill | Trạng thái | Vai trò chính | Mục đích |
 | --- | --- | --- | --- |
 | [`opendash-elephant`](opendash-elephant/SKILL.md) | **Active** | Elephant / Agent trực tiếp | Nạp ngữ cảnh kiến trúc, `GoldfishContext`, kiểm chứng 3 tầng và quy trình 7 bước EGM |
+| [`opendash-implementer`](opendash-implementer/SKILL.md) | **Active** | Implementer / Tác nhân phụ | Code theo spec đã duyệt, bàn giao diff cho Elephant review và Goldfish kiểm tra độc lập |
 | [`github-pr-review-merge`](github-pr-review-merge/SKILL.md) | **Active** | Coordinator / Agent trực tiếp | Review Feature PR (`feat/<slug>`), kiểm chứng Tầng 1, merge sau khi Owner chốt (Bước 7) và dọn worktree |
 | [`atlas-task-dispatch`](atlas-task-dispatch/SKILL.md) | **Standby / Retired (2026-11-27)** | Lịch sử | Trước đây giao Issue sang Forge/Harbor qua CoS adapter; chỉ dùng nếu Owner yêu cầu khôi phục |
 | [`github-task-pickup`](github-task-pickup/SKILL.md) | **Standby / Retired (2026-11-27)** | Lịch sử | Trước đây Harbor/Forge tự nhận Issue Slice từ Project #3; hiện ngừng sử dụng |
+
+Theo **Owner Directive 2026-12-03**, bước triển khai hiện hành là **Owner duyệt spec → Implementer code → Elephant review → Goldfish review diff độc lập → một Feature PR → Owner chốt merge**. Hợp đồng giao việc và review nằm tại [`AGENTS.md`, mục 2.1](../../AGENTS.md#21-implementer-và-hai-lớp-review-owner-directive-2026-12-03); đây là vai trò subagent trong OpenDash, không khôi phục Harbor/Forge và không sửa plugin EGM dùng chung.
 
 ## Các Skill EGM Đi kèm Plugin (`egm`)
 

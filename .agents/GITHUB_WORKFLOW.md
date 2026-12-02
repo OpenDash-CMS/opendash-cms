@@ -1,5 +1,7 @@
 # GitHub workflow OpenDash — Quy trình Feature Worktree
 
+> **Owner Directive 2026-12-03 — Implementer và hai lớp review:** Sau spec được Owner duyệt, Implementer subagent code trên feature worktree đã giao; Elephant trực tiếp review, rồi Goldfish khác tác giả review diff read-only trong ngữ cảnh mới. Trước mở PR phải xử lý findings, hoàn tất kiểm chứng/drift và ghi verdict của cả hai lớp cùng baseline/head SHA và inventory. Áp dụng [`AGENTS.md`, mục 2.1](../AGENTS.md#21-implementer-và-hai-lớp-review-owner-directive-2026-12-03) và [skill Implementer](skills/opendash-implementer/SKILL.md); chỉ đạo mới ưu tiên các đoạn tự code/self-review lịch sử bên dưới, giữ nguyên hai cổng Owner và không khôi phục Harbor/Forge.
+
 > **Cập nhật chuẩn vận hành (Owner Directive 2026-11-27):**
 > - **Ngừng giao Harbor/Forge & bỏ Issue lẻ theo Slice:** Không mở Issue lẻ từng Slice và không dispatch qua CoS cho `Harbor`/`Forge` nữa ([ADR-0010](../docs/decisions/ADR-0010-agent-project-and-merge-authority.md)).
 > - **1 Feature = 1 Worktree = 1 Branch `feat/<slug>` = 1 PR vào `main`:** Thay thế quy định cũ về `agent/<name>` bắt buộc cho mọi task khi phát triển tính năng. Các Slice `S01..Sn` chỉ commit checkpoint trên `feat/<slug>`, giữa các Slice chỉ chạy Tầng 0 (`python3 cms/scripts/run-tests.py --check`), **gom build & chạy Tầng 1 (`python3 cms/scripts/run-tests.py --changed`) + drift-check vào một đợt sau khi code xong toàn bộ tính năng**.

@@ -5,6 +5,8 @@ description: Nạp ngữ cảnh kiến trúc, hợp đồng lõi, ranh giới co
 
 # OpenDash Elephant Context Loader (`opendash-elephant`)
 
+Từ **Owner Directive 2026-12-03**, Elephant giao code cho [Implementer](../opendash-implementer/SKILL.md) sau khi Owner duyệt spec, trực tiếp review diff rồi gọi Goldfish độc lập theo [`AGENTS.md`, mục 2.1](../../../AGENTS.md#21-implementer-và-hai-lớp-review-owner-directive-2026-12-03). Elephant vẫn chịu trách nhiệm nghiệm thu và hai cổng Owner; review spec không thay thế review diff.
+
 Đọc skill này trước khi chạy `/egm-brainstorm`, `/egm-draft`, `/egm-review`, `/egm-review-loop`, `/egm-resolve` hoặc `/egm-drift-report` trên OpenDash CMS để nạp đầy đủ ngữ cảnh dự án và danh sách `GoldfishContext` chuẩn.
 
 ## 1. Bất biến Kiến trúc & Sản phẩm của OpenDash
@@ -73,6 +75,6 @@ Quy tắc chạy lại có phạm vi sau sửa lỗi/sync `main` và phạm vi T
 ## 4. Vòng đời 7 Bước, Provenance & Drift Report
 
 - **Chọn cỡ Goldfish & Giải thích Tự nhiên (Bước 2–4):** Tính năng nhỏ/vừa/UI chạy 1 vòng Goldfish gọn (hoặc bỏ qua nếu Owner yêu cầu); tính năng lớn / đụng lõi / DB / C-SEC / Plugin ABI chạy 1–2 vòng. Tóm tắt ngắn gọn bằng ngôn ngữ tự nhiên cho Owner (làm gì, đổi gì, không làm gì, rủi ro/đánh đổi); khi được chốt mới đặt `Status: Approved` với đủ 3 trường provenance (`**Approved By:**`, `**Approval Evidence:**`, `**Goldfish Review:**`), không còn `Open Questions` mở hay `TODO`/`TBD`. Đặt trước số SQL migration ngay Bước 2 nếu chạy nhiều tính năng song song.
-- **Chia Slice nội bộ trong Spec (không tạo Issue lẻ theo Slice):** Mỗi `### Slice S01: ...` trong `## Detailed Implementation Plan` vẫn giữ đủ `**Dependencies:**`, `**File Ownership:**`, `**Acceptance Criteria:**`, `**Rollback:**` để dẫn hướng triển khai, nhưng agent tự code tuần tự tất cả Slice trên 1 worktree `feat/<slug>` và gom vào **1 Feature PR duy nhất**.
-- **Shift-Left Drift & Báo cáo Tự nhiên (Bước 5–6):** Sau khi code xong toàn bộ tính năng và chạy Tầng 1, thực hiện kiểm tra drift gọn (`/egm-drift-report` trên `feat/<slug>`), mở 1 Feature PR rồi báo cáo cho Owner bằng ngôn ngữ tự nhiên (đã làm gì, test đạt mức nào, còn giới hạn gì).
+- **Chia Slice nội bộ trong Spec (không tạo Issue lẻ theo Slice):** Mỗi `### Slice S01: ...` trong `## Detailed Implementation Plan` vẫn giữ đủ `**Dependencies:**`, `**File Ownership:**`, `**Acceptance Criteria:**`, `**Rollback:**` để dẫn hướng triển khai, Elephant giao Implementer code tuần tự tất cả Slice trên cùng 1 worktree `feat/<slug>`, review trực tiếp rồi Goldfish review diff độc lập trước khi gom vào **1 Feature PR duy nhất**, theo [`AGENTS.md`, mục 2.1](../../../AGENTS.md#21-implementer-và-hai-lớp-review-owner-directive-2026-12-03).
+- **Shift-Left Drift & Báo cáo Tự nhiên (Bước 5–6):** Sau khi Implementer code xong toàn bộ tính năng, Elephant review và Goldfish review diff độc lập, xử lý findings và chạy Tầng 1 theo phạm vi, thực hiện kiểm tra drift gọn (`/egm-drift-report` trên `feat/<slug>`), mở 1 Feature PR rồi báo cáo cho Owner bằng ngôn ngữ tự nhiên (đã làm gì, test đạt mức nào, còn giới hạn gì).
 - **Owner chốt, Merge & Dọn Worktree (Bước 7):** Khi Owner đồng ý, sync `origin/main` 1 lần cuối (nếu cần), merge PR vào `main`, cập nhật [`docs/designs/SITEMAP.md`](../../../docs/designs/SITEMAP.md) (`Implemented` / `**Verified**` kèm link [`docs/verification/`](../../../docs/verification/README.md)), chạy `node cms/scripts/codegraph-index-docs.mjs`, rồi xóa branch + xóa worktree + dọn `cms/target`.
