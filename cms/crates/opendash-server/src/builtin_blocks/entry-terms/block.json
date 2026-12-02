@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "id": "core/entry-terms",
-  "title": "Phân loại bài (Entry Terms)",
+  "title": "Entry Terms",
   "category": "template",
   "icon": "tag",
   "render": "native",

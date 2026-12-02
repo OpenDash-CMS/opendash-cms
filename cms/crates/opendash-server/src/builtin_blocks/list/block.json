@@ -1,13 +1,19 @@
 {
   "schema_version": 1,
   "id": "core/list",
-  "title": "Danh sách bài viết",
+  "title": "List",
   "category": "content",
   "icon": "list",
   "render": "native",
-  "allowed_contexts": ["*", "!pattern", "!theme_pattern"],
+  "allowed_contexts": [
+    "*",
+    "!pattern",
+    "!theme_pattern"
+  ],
   "supports_children": true,
-  "allowed_children": ["core/loop-item"],
+  "allowed_children": [
+    "core/loop-item"
+  ],
   "fields": [
     {
       "type": "select",
@@ -30,22 +36,42 @@
       "label": "Chuyên mục / Nhãn",
       "taxonomy_from_field": "taxonomy_key",
       "multiple": false,
-      "conditions": [[{ "field": "taxonomy_key", "op": "not_empty" }]]
+      "conditions": [
+        [
+          {
+            "field": "taxonomy_key",
+            "op": "not_empty"
+          }
+        ]
+      ]
     },
     {
       "type": "boolean",
       "key": "include_descendants",
       "label": "Gồm cả mục con",
       "default": false,
-      "conditions": [[{ "field": "term_id", "op": "not_empty" }]]
+      "conditions": [
+        [
+          {
+            "field": "term_id",
+            "op": "not_empty"
+          }
+        ]
+      ]
     },
     {
       "type": "select",
       "key": "sort",
       "label": "Thứ tự sắp xếp",
       "options": [
-        { "value": "id_desc", "label": "Mới nhất" },
-        { "value": "id_asc", "label": "Cũ nhất" }
+        {
+          "value": "id_desc",
+          "label": "Mới nhất"
+        },
+        {
+          "value": "id_asc",
+          "label": "Cũ nhất"
+        }
       ],
       "default": "id_desc"
     },
@@ -70,8 +96,14 @@
       "key": "layout",
       "label": "Kiểu hiển thị",
       "options": [
-        { "value": "grid", "label": "Lưới" },
-        { "value": "list", "label": "Danh sách" }
+        {
+          "value": "grid",
+          "label": "Lưới"
+        },
+        {
+          "value": "list",
+          "label": "Danh sách"
+        }
       ],
       "default": "grid"
     },
@@ -84,7 +116,15 @@
       "step": 1,
       "default": 3,
       "responsive": true,
-      "conditions": [[{ "field": "layout", "op": "eq", "value": "grid" }]]
+      "conditions": [
+        [
+          {
+            "field": "layout",
+            "op": "eq",
+            "value": "grid"
+          }
+        ]
+      ]
     },
     {
       "type": "boolean",

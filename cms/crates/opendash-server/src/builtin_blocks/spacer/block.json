@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "id": "core/spacer",
-  "title": "Khoảng trống",
+  "title": "Spacer",
   "category": "layout",
   "icon": "move-vertical",
   "render": "native",

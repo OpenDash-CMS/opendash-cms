@@ -6,20 +6,33 @@
   "icon": "image",
   "render": "render.html",
   "supports_children": true,
-  "allowed_children": ["*", "!core/section"],
+  "allowed_children": [
+    "*",
+    "!core/section"
+  ],
   "default_children": [
     {
       "block_id": "core/heading",
-      "props": { "level": "h2", "text": "Tiêu đề Banner nổi bật" }
+      "props": {
+        "level": "h2",
+        "text": "Tiêu đề Banner nổi bật"
+      }
     },
     {
       "block_id": "core/text",
-      "props": { "content": "<p>Giới thiệu ngắn gọn thông điệp chính và giá trị cốt lõi.</p>" }
+      "props": {
+        "content": "<p>Giới thiệu ngắn gọn thông điệp chính và giá trị cốt lõi.</p>"
+      }
     },
     {
       "block_id": "core/button",
       "props": {
-        "cta": { "url": "/lien-he", "label": "Khám phá ngay", "new_tab": false, "nofollow": false }
+        "cta": {
+          "url": "/lien-he",
+          "label": "Khám phá ngay",
+          "new_tab": false,
+          "nofollow": false
+        }
       }
     }
   ],
@@ -94,9 +107,18 @@
       "key": "v_align",
       "label": "Căn dọc",
       "options": [
-        { "value": "start", "label": "Trên" },
-        { "value": "center", "label": "Giữa" },
-        { "value": "end", "label": "Dưới" }
+        {
+          "value": "start",
+          "label": "Trên"
+        },
+        {
+          "value": "center",
+          "label": "Giữa"
+        },
+        {
+          "value": "end",
+          "label": "Dưới"
+        }
       ],
       "default": "center"
     },
@@ -105,9 +127,18 @@
       "key": "h_align",
       "label": "Căn ngang",
       "options": [
-        { "value": "start", "label": "Trái" },
-        { "value": "center", "label": "Giữa" },
-        { "value": "end", "label": "Phải" }
+        {
+          "value": "start",
+          "label": "Trái"
+        },
+        {
+          "value": "center",
+          "label": "Giữa"
+        },
+        {
+          "value": "end",
+          "label": "Phải"
+        }
       ],
       "default": "center"
     },
@@ -116,8 +147,14 @@
       "key": "text_scheme",
       "label": "Tông chữ",
       "options": [
-        { "value": "light", "label": "Chữ sáng" },
-        { "value": "dark", "label": "Chữ tối" }
+        {
+          "value": "light",
+          "label": "Chữ sáng"
+        },
+        {
+          "value": "dark",
+          "label": "Chữ tối"
+        }
       ],
       "default": "light"
     },
@@ -126,11 +163,26 @@
       "key": "radius",
       "label": "Bo góc",
       "options": [
-        { "value": "none", "label": "Không" },
-        { "value": "md", "label": "Vừa" },
-        { "value": "lg", "label": "Lớn" },
-        { "value": "xl", "label": "Rất lớn" },
-        { "value": "2xl", "label": "Cực lớn" }
+        {
+          "value": "none",
+          "label": "Không"
+        },
+        {
+          "value": "md",
+          "label": "Vừa"
+        },
+        {
+          "value": "lg",
+          "label": "Lớn"
+        },
+        {
+          "value": "xl",
+          "label": "Rất lớn"
+        },
+        {
+          "value": "2xl",
+          "label": "Cực lớn"
+        }
       ],
       "default": "2xl"
     },
@@ -141,7 +193,12 @@
       "property": "padding",
       "unit": "px",
       "responsive": true,
-      "default": { "top": 48, "right": 24, "bottom": 48, "left": 24 }
+      "default": {
+        "top": 48,
+        "right": 24,
+        "bottom": 48,
+        "left": 24
+      }
     }
   ]
 }

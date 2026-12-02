@@ -1,11 +1,14 @@
 {
   "schema_version": 1,
   "id": "core/contact-form",
-  "title": "Biểu mẫu liên hệ",
+  "title": "Contact Form",
   "category": "interactive",
   "icon": "mail",
   "render": "native",
-  "allowed_contexts": ["*", "!theme_pattern"],
+  "allowed_contexts": [
+    "*",
+    "!theme_pattern"
+  ],
   "fields": [
     {
       "type": "select",
@@ -26,8 +29,14 @@
       "key": "style",
       "label": "Kiểu hiển thị",
       "options": [
-        { "value": "default", "label": "Mặc định" },
-        { "value": "compact", "label": "Gọn" }
+        {
+          "value": "default",
+          "label": "Mặc định"
+        },
+        {
+          "value": "compact",
+          "label": "Gọn"
+        }
       ],
       "default": "default"
     }

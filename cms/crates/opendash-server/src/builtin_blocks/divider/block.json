@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "id": "core/divider",
-  "title": "Đường phân cách",
+  "title": "Divider",
   "category": "layout",
   "icon": "minus",
   "render": "native",
@@ -11,9 +11,18 @@
       "key": "line_style",
       "label": "Kiểu đường",
       "options": [
-        { "value": "solid", "label": "Nét liền" },
-        { "value": "dashed", "label": "Nét đứt" },
-        { "value": "dotted", "label": "Chấm" }
+        {
+          "value": "solid",
+          "label": "Nét liền"
+        },
+        {
+          "value": "dashed",
+          "label": "Nét đứt"
+        },
+        {
+          "value": "dotted",
+          "label": "Chấm"
+        }
       ],
       "default": "solid",
       "css_var": "--od-divider-style"
@@ -46,9 +55,18 @@
       "key": "align",
       "label": "Căn lề",
       "options": [
-        { "value": "left", "label": "Trái" },
-        { "value": "center", "label": "Giữa" },
-        { "value": "right", "label": "Phải" }
+        {
+          "value": "left",
+          "label": "Trái"
+        },
+        {
+          "value": "center",
+          "label": "Giữa"
+        },
+        {
+          "value": "right",
+          "label": "Phải"
+        }
       ],
       "default": "center"
     },

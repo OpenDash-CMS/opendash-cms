@@ -1,22 +1,36 @@
 {
   "schema_version": 1,
   "id": "core/section",
-  "title": "Khung Section",
+  "title": "Section",
   "category": "layout",
   "icon": "layout",
   "render": "native",
   "supports_children": true,
-  "allowed_parents": ["root"],
-  "allowed_children": ["*", "!core/section"],
+  "allowed_parents": [
+    "root"
+  ],
+  "allowed_children": [
+    "*",
+    "!core/section"
+  ],
   "fields": [
     {
       "type": "select",
       "key": "tag",
       "label": "Thẻ ngữ nghĩa",
       "options": [
-        { "value": "section", "label": "Section" },
-        { "value": "header", "label": "Header" },
-        { "value": "footer", "label": "Footer" }
+        {
+          "value": "section",
+          "label": "Section"
+        },
+        {
+          "value": "header",
+          "label": "Header"
+        },
+        {
+          "value": "footer",
+          "label": "Footer"
+        }
       ],
       "default": "section"
     },
@@ -25,9 +39,18 @@
       "key": "content_width",
       "label": "Độ rộng nội dung",
       "options": [
-        { "value": "boxed", "label": "Khung vừa" },
-        { "value": "wide", "label": "Khung rộng" },
-        { "value": "full", "label": "Tràn viền" }
+        {
+          "value": "boxed",
+          "label": "Khung vừa"
+        },
+        {
+          "value": "wide",
+          "label": "Khung rộng"
+        },
+        {
+          "value": "full",
+          "label": "Tràn viền"
+        }
       ],
       "default": "boxed"
     },
@@ -36,9 +59,18 @@
       "key": "text_scheme",
       "label": "Tông chữ",
       "options": [
-        { "value": "auto", "label": "Tự động" },
-        { "value": "dark", "label": "Chữ tối" },
-        { "value": "light", "label": "Chữ sáng" }
+        {
+          "value": "auto",
+          "label": "Tự động"
+        },
+        {
+          "value": "dark",
+          "label": "Chữ tối"
+        },
+        {
+          "value": "light",
+          "label": "Chữ sáng"
+        }
       ],
       "default": "auto"
     },

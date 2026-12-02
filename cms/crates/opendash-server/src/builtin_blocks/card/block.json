@@ -1,20 +1,28 @@
 {
   "schema_version": 1,
   "id": "core/card",
-  "title": "Thẻ nội dung (Card)",
+  "title": "Card",
   "category": "content",
   "icon": "square",
   "render": "render.html",
   "supports_children": true,
-  "allowed_children": ["*", "!core/section"],
+  "allowed_children": [
+    "*",
+    "!core/section"
+  ],
   "default_children": [
     {
       "block_id": "core/heading",
-      "props": { "level": "h3", "text": "Tiêu đề thẻ" }
+      "props": {
+        "level": "h3",
+        "text": "Tiêu đề thẻ"
+      }
     },
     {
       "block_id": "core/text",
-      "props": { "content": "<p>Mô tả ngắn gọn về tính năng hoặc dịch vụ.</p>" }
+      "props": {
+        "content": "<p>Mô tả ngắn gọn về tính năng hoặc dịch vụ.</p>"
+      }
     }
   ],
   "fields": [
@@ -29,10 +37,22 @@
       "key": "media_position",
       "label": "Vị trí ảnh",
       "options": [
-        { "value": "top", "label": "Trên" },
-        { "value": "left", "label": "Trái" },
-        { "value": "right", "label": "Phải" },
-        { "value": "none", "label": "Ẩn ảnh" }
+        {
+          "value": "top",
+          "label": "Trên"
+        },
+        {
+          "value": "left",
+          "label": "Trái"
+        },
+        {
+          "value": "right",
+          "label": "Phải"
+        },
+        {
+          "value": "none",
+          "label": "Ẩn ảnh"
+        }
       ],
       "default": "top"
     },
@@ -41,10 +61,22 @@
       "key": "media_ratio",
       "label": "Tỉ lệ ảnh",
       "options": [
-        { "value": "16_9", "label": "16:9" },
-        { "value": "4_3", "label": "4:3" },
-        { "value": "1_1", "label": "1:1" },
-        { "value": "auto", "label": "Tự động" }
+        {
+          "value": "16_9",
+          "label": "16:9"
+        },
+        {
+          "value": "4_3",
+          "label": "4:3"
+        },
+        {
+          "value": "1_1",
+          "label": "1:1"
+        },
+        {
+          "value": "auto",
+          "label": "Tự động"
+        }
       ],
       "default": "16_9"
     },
@@ -53,9 +85,18 @@
       "key": "surface_style",
       "label": "Kiểu bề mặt",
       "options": [
-        { "value": "flat", "label": "Phẳng" },
-        { "value": "bordered", "label": "Có viền" },
-        { "value": "elevated", "label": "Đổ bóng" }
+        {
+          "value": "flat",
+          "label": "Phẳng"
+        },
+        {
+          "value": "bordered",
+          "label": "Có viền"
+        },
+        {
+          "value": "elevated",
+          "label": "Đổ bóng"
+        }
       ],
       "default": "bordered"
     },
@@ -64,12 +105,30 @@
       "key": "tone",
       "label": "Sắc thái",
       "options": [
-        { "value": "default", "label": "Mặc định" },
-        { "value": "neutral", "label": "Trung tính" },
-        { "value": "brand", "label": "Thương hiệu" },
-        { "value": "info", "label": "Thông tin" },
-        { "value": "success", "label": "Thành công" },
-        { "value": "warning", "label": "Chú ý" }
+        {
+          "value": "default",
+          "label": "Mặc định"
+        },
+        {
+          "value": "neutral",
+          "label": "Trung tính"
+        },
+        {
+          "value": "brand",
+          "label": "Thương hiệu"
+        },
+        {
+          "value": "info",
+          "label": "Thông tin"
+        },
+        {
+          "value": "success",
+          "label": "Thành công"
+        },
+        {
+          "value": "warning",
+          "label": "Chú ý"
+        }
       ],
       "default": "default"
     },
@@ -90,11 +149,26 @@
       "key": "radius",
       "label": "Bo góc",
       "options": [
-        { "value": "none", "label": "Không" },
-        { "value": "md", "label": "Vừa" },
-        { "value": "lg", "label": "Lớn" },
-        { "value": "xl", "label": "Rất lớn" },
-        { "value": "2xl", "label": "Cực lớn" }
+        {
+          "value": "none",
+          "label": "Không"
+        },
+        {
+          "value": "md",
+          "label": "Vừa"
+        },
+        {
+          "value": "lg",
+          "label": "Lớn"
+        },
+        {
+          "value": "xl",
+          "label": "Rất lớn"
+        },
+        {
+          "value": "2xl",
+          "label": "Cực lớn"
+        }
       ],
       "default": "xl"
     },
@@ -105,7 +179,12 @@
       "property": "padding",
       "unit": "px",
       "responsive": true,
-      "default": { "top": 20, "right": 20, "bottom": 20, "left": 20 }
+      "default": {
+        "top": 20,
+        "right": 20,
+        "bottom": 20,
+        "left": 20
+      }
     },
     {
       "type": "link",

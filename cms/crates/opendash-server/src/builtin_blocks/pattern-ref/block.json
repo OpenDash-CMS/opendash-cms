@@ -1,11 +1,13 @@
 {
   "schema_version": 1,
   "id": "core/pattern-ref",
-  "title": "Khối mẫu (Pattern)",
+  "title": "Synced Pattern",
   "category": "content",
   "icon": "bookmark",
   "render": "native",
-  "allowed_contexts": ["entry_body"],
+  "allowed_contexts": [
+    "entry_body"
+  ],
   "fields": [
     {
       "type": "select",

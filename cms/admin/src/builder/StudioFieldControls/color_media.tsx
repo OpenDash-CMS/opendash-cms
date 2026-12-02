@@ -62,7 +62,7 @@ export function ColorSwatchControl({
       </div>
 
       {!value && <p className="text-[11px] text-zinc-500">{__("Inherited from the theme or parent block")}</p>}
-      <div className="flex flex-wrap items-center gap-1.5">
+      <div className="grid grid-cols-5 gap-1.5">
         {HEX_SWATCHES.map(swatch => {
           const isTrans = swatch.value === 'transparent';
           const selected = value.toLowerCase() === swatch.value.toLowerCase();
@@ -178,7 +178,7 @@ export function MediaCardControl({
           </div>
         )}
         <div className="min-w-0 flex-1">
-          <p className="truncate text-xs font-medium text-zinc-800" title={value || undefined}>
+          <p className="truncate text-xs font-medium text-zinc-800" title={value && !/^[0-9a-f]{64}$/i.test(value) ? value : undefined}>
             {value ? __("{{kind}} selected", { kind: kindText }) : __("No {{kind}} selected", { kind: kindText.toLowerCase() })}
           </p>
           <div className="mt-1 flex flex-wrap gap-1.5">
