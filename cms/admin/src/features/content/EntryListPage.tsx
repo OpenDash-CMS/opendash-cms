@@ -1026,6 +1026,16 @@ export function EntryListPage({
                   {__("Bulk taxonomy")}
                 </AdminButton>
               )}
+              <EntryExtraActions
+                typeKey={typeKey}
+                csrfToken={csrfToken}
+                isAdmin={user.role === 'admin'}
+                trash={false}
+                selectedIds={selectedRows.map(r => r.id)}
+                disabled={bulkBusy}
+                onChanged={() => { setSelected(new Set()); setRetry(value => value + 1); }}
+                onError={onApiError}
+              />
               <AdminButton variant="danger" size="sm" data-testid="bulk-move-to-trash-btn"
                 disabled={bulkBusy || !csrfToken || !selectedRows.length}
                 onClick={() => void performBulk({ kind: 'trash' })}>{__("Move selected to Trash")}</AdminButton>
@@ -1302,7 +1312,9 @@ export function EntryListPage({
       })()}
 
       {providerNotice && <AdminAlert tone="info" data-testid="provider-action-result">{providerNotice}</AdminAlert>}
-      <EntryExtraActions typeKey={typeKey} csrfToken={csrfToken} isAdmin={user.role === 'admin'} trash={isTrashView} locale={filters.locale} rows={currentRows} onChanged={() => setRetry(value => value + 1)} onError={onApiError} />
+      {isTrashView && user.role === 'admin' && (
+        <EntryExtraActions typeKey={typeKey} csrfToken={csrfToken} isAdmin={true} trash={true} locale={filters.locale} selectedIds={[]} onChanged={() => setRetry(value => value + 1)} onError={onApiError} />
+      )}
       {quickEditNotice && <AdminAlert tone="success" data-testid="quick-edit-saved-notice">{quickEditNotice}</AdminAlert>}
       {!isTrashView && quickEditRowId !== null && !currentRows.some(r => r.id === quickEditRowId) && (() => {
         const detachedDraft = editorDraftStore.getQuickEdit(typeKey, quickEditRowId);
