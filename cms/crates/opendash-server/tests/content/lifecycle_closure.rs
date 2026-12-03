@@ -2,6 +2,8 @@
 //! closure, query-plan verification, backup/restore compatibility, and old-binary refusal proof.
 //! Every test owns a disposable site root and an ephemeral loopback port (never touches 18964).
 
+#[path = "../support/sitemap_ready.rs"]
+mod sitemap_ready;
 use std::{
     fs,
     net::TcpListener,
@@ -473,14 +475,7 @@ async fn s01_public_and_writer_closure_across_routes_seo_media_studio_and_query_
             .status(),
         StatusCode::OK
     );
-    let pre_sitemap = client
-        .get(format!("{}/sitemaps/1.xml", site.base))
-        .send()
-        .await
-        .unwrap()
-        .text()
-        .await
-        .unwrap();
+    let pre_sitemap = sitemap_ready::ready_part(&client, &site.base, &cookie).await;
     assert!(pre_sitemap.contains("/custom-target-url"), "{pre_sitemap}");
     assert!(pre_sitemap.contains("/en/target-post-en"), "{pre_sitemap}");
 
@@ -654,27 +649,7 @@ async fn s01_public_and_writer_closure_across_routes_seo_media_studio_and_query_
     assert!(cat_html.contains("Survivor Post"));
 
     // Sitemap excludes trashed target, keeps EN sibling and survivor; EN sibling HTML must NOT include trashed VI hreflang!
-    let sitemap_url = format!("{}/sitemaps/1.xml", site.base);
-    let mut post_sitemap = String::new();
-    for attempt in 0..3 {
-        let response = client.get(&sitemap_url).send().await.unwrap();
-        let status = response.status();
-        if status == StatusCode::SERVICE_UNAVAILABLE && attempt < 2 {
-            assert_eq!(response.headers()["retry-after"], "5");
-            let reason = response.text().await.unwrap();
-            assert!(reason.starts_with("sitemap_"), "{reason}");
-            tokio::time::sleep(Duration::from_secs(5)).await;
-            continue;
-        }
-        post_sitemap = response.text().await.unwrap();
-        assert_eq!(
-            status,
-            StatusCode::OK,
-            "{post_sitemap}; diagnostics={}",
-            fs::read_to_string(site.root.join("server.log")).unwrap_or_default()
-        );
-        break;
-    }
+    let post_sitemap = sitemap_ready::part_after_withdrawal(&client, &site.base).await;
     assert!(
         !post_sitemap.contains("/custom-target-url"),
         "{post_sitemap}"

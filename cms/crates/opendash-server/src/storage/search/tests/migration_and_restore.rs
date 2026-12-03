@@ -9,7 +9,7 @@ use super::TempDirGuard;
 async fn migration_0060_fresh_and_baseline_upgrade_and_restore_validation() {
     let tmp = TempDirGuard::new("mig60");
 
-    // 1. Fresh init_db: verify current migration version71, <= crate::storage::restore::MAX_SCHEMA_OBJECTS objects, FTS5 shadow tables, CHECKs & unique index.
+    // 1. Fresh init_db: verify current migration version72, <= crate::storage::restore::MAX_SCHEMA_OBJECTS objects, FTS5 shadow tables, CHECKs & unique index.
     let fresh_db = tmp.path().join("fresh.sqlite");
     let pool = crate::storage::init_db(&fresh_db).await.unwrap();
 

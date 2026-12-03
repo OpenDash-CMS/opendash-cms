@@ -56,7 +56,9 @@ def run(binary: pathlib.Path, artifacts: pathlib.Path, checks: list[str]) -> dic
                     expect(workspace.get_by_label("SEO title", exact=True)).to_have_value("Local manual title")
                     expect(workspace.get_by_label("SEO description", exact=True)).to_have_value("Agent description for human review")
                     checks.append("staging_preserves_unselected_local_title_and_does_not_publish")
-                    page.get_by_test_id("single-edit-move-to-trash").locator("..").locator('button[class*="bg-od-accent"]').click()
+                    with page.expect_response(lambda response: "/composite" in response.url and response.request.method == "PUT") as saved_response:
+                        page.get_by_test_id("single-edit-move-to-trash").locator("..").locator('button[class*="bg-od-accent"]').click()
+                    assert saved_response.value.status == 200
                     for _ in range(100):
                         after = api_json(ctx, "GET", base, context_path)
                         if after["entry_version"] == 2:

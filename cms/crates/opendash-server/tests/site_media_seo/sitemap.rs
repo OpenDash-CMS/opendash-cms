@@ -1,3 +1,5 @@
+#[path = "../support/sitemap_ready.rs"]
+mod sitemap_ready;
 use std::{
     fs,
     net::TcpListener,
@@ -517,11 +519,7 @@ async fn dynamic_robots_and_sitemap_respect_privacy_origin_and_pagination() {
     assert_eq!(put_ext.status(), 200);
 
     // Verify sitemap index and part 1
-    let idx_resp = client
-        .get(format!("{}/sitemap.xml", srv.base_url))
-        .send()
-        .await
-        .unwrap();
+    let idx_resp = sitemap_ready::ready_root(&client, &srv.base_url, &cookie).await;
     assert_eq!(idx_resp.status(), 200);
     assert_eq!(
         idx_resp.headers().get(header::CACHE_CONTROL).unwrap(),
@@ -584,7 +582,8 @@ async fn dynamic_robots_and_sitemap_respect_privacy_origin_and_pagination() {
     assert!(!part1_after.contains("/gioi-thieu"));
     assert!(!part1_after.contains("tin-tuc"));
 
-    // 4. Boundary pagination: 5000 routes -> 1 part; 5001 routes -> 2 parts.
+    // 4. Boundary packing: all URLs retained and each actual sparse part<=5000.
+    // Online packing can retain holes; dense ordinal IDs are not a contract.
     let db_path = srv.site_root.join("database").join("opendash.sqlite");
     let pool =
         SqlitePool::connect_with(sqlx::sqlite::SqliteConnectOptions::new().filename(&db_path))
@@ -614,36 +613,15 @@ async fn dynamic_robots_and_sitemap_respect_privacy_origin_and_pagination() {
     // Bulk SQL fixtures must own real claims; the planner no longer counts NULL paths.
     sqlx::query("INSERT INTO permalink_route_claims(path,target_kind,target_id,locale) SELECT '/posts/'||slug,'entry',CAST(id AS TEXT),locale FROM content_entries WHERE slug LIKE 'bulk-item-%' ON CONFLICT(path) DO NOTHING").execute(&mut *tx).await.unwrap();
     tx.commit().await.unwrap();
-    // External fixture SQL does not emit the production cache epoch. Invalidate
-    // via a real settings writer before checking a new boundary generation.
-    put_public_settings(
-        &client,
-        &srv.base_url,
-        &cookie,
-        &csrf,
-        Some("https://example.com"),
-        true,
-    )
-    .await;
+    // Rebuild this bulk fixture to test base packing at the exact boundary.
+    // Ordinary delta freshness/withdrawal is tested separately without rebuild.
+    sitemap_ready::rebuild(&client, &srv.base_url, &cookie, &csrf).await;
 
-    let idx_5000 = client
-        .get(format!("{}/sitemap.xml", srv.base_url))
-        .send()
-        .await
-        .unwrap()
-        .text()
-        .await
-        .unwrap();
-    assert!(idx_5000.contains("/sitemaps/1.xml"));
-    assert!(!idx_5000.contains("/sitemaps/2.xml"));
+    let parts_5000 = sitemap_ready::ready_counts(&client, &srv.base_url, &cookie).await;
     assert_eq!(
-        client
-            .get(format!("{}/sitemaps/2.xml", srv.base_url))
-            .send()
-            .await
-            .unwrap()
-            .status(),
-        404
+        parts_5000.iter().map(|p| p.1).sum::<usize>(),
+        5000,
+        "{parts_5000:?}"
     );
 
     // Insert 1 more -> 5001 routes -> 2 parts.
@@ -662,43 +640,16 @@ async fn dynamic_robots_and_sitemap_respect_privacy_origin_and_pagination() {
     .unwrap();
     sqlx::query("INSERT INTO permalink_route_claims(path,target_kind,target_id,locale) SELECT '/posts/'||slug,'entry',CAST(id AS TEXT),locale FROM content_entries WHERE slug='bulk-item-4999'").execute(&pool).await.unwrap();
     pool.close().await;
-    put_public_settings(
-        &client,
-        &srv.base_url,
-        &cookie,
-        &csrf,
-        Some("https://example.com"),
-        true,
-    )
-    .await;
+    sitemap_ready::rebuild(&client, &srv.base_url, &cookie, &csrf).await;
 
-    let idx_5001 = client
-        .get(format!("{}/sitemap.xml", srv.base_url))
-        .send()
-        .await
-        .unwrap()
-        .text()
-        .await
-        .unwrap();
-    assert!(idx_5001.contains("/sitemaps/1.xml"));
-    assert!(idx_5001.contains("/sitemaps/2.xml"));
-    assert!(!idx_5001.contains("/sitemaps/3.xml"));
-
-    let part2 = client
-        .get(format!("{}/sitemaps/2.xml", srv.base_url))
-        .send()
-        .await
-        .unwrap();
-    assert_eq!(part2.status(), 200);
-    let part2_xml = part2.text().await.unwrap();
-    assert_eq!(part2_xml.matches("<url>").count(), 1);
+    let parts_5001 = sitemap_ready::ready_counts(&client, &srv.base_url, &cookie).await;
     assert_eq!(
-        client
-            .get(format!("{}/sitemaps/3.xml", srv.base_url))
-            .send()
-            .await
-            .unwrap()
-            .status(),
-        404
+        parts_5001.iter().map(|p| p.1).sum::<usize>(),
+        5001,
+        "{parts_5001:?}"
+    );
+    assert!(
+        parts_5001.len() >= 2,
+        "5,001 URLs cannot fit a5,000-URL part"
     );
 }

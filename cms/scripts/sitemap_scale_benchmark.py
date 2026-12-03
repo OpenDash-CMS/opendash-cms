@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Native isolated sitemap qualification. A503 is a failed ready-site sample."""
 from __future__ import annotations
+import platform
 import argparse, concurrent.futures, hashlib, json, os, pathlib, shutil, sqlite3, statistics
 import re, subprocess, tempfile, threading, time, urllib.error, urllib.request, urllib.parse, xml.etree.ElementTree as ET
 from e2e_helpers import free_port, make_png
@@ -67,7 +68,7 @@ class Server:
             data = json.dumps(data).encode(); extra['Content-Type'] = 'application/json'
         req = urllib.request.Request(self.base+path, method=method, data=data, headers=extra)
         try:
-            with urllib.request.urlopen(req, timeout=5) as r:
+            with urllib.request.urlopen(req, timeout=getattr(self,"request_timeout",5)) as r:
                 return r.status, r.headers, r.read(48*1024*1024+1)
         except urllib.error.HTTPError as e:
             return e.code, e.headers, e.read()
@@ -105,6 +106,10 @@ def seed(root, count, locale_count, media):
         for i, locale in enumerate(locales[1:], 1):
             db.execute('INSERT OR IGNORE INTO site_locales(code,bcp47_tag,label,is_default,enabled,position) VALUES(?,?,?,0,1,?)', (locale, locale, locale, i))
         db.execute('UPDATE site_locales_state SET multilingual_enabled=? WHERE id=1', (locale_count>1,))
+        # Claims and configured permalink patterns must agree. Otherwise the
+        # first Editor save legitimately repairs every seeded claim, turning
+        # an ordinary-save experiment into a100k-route migration.
+        db.execute("UPDATE site_permalink_settings SET post_structure='/posts/%postname%',content_type_bases_json=? WHERE id=1",(json.dumps({'scale_news':'scale-news'}),))
         definition = json.loads(db.execute("SELECT definition_json FROM content_types WHERE key='post'").fetchone()[0])
         definition.update(key='scale_news', label='Scale News')
         db.execute("INSERT INTO content_types(key,definition_json,owner_kind,provider_status,declaration_state) VALUES(?,?,'user','active','declared')", ('scale_news', json.dumps(definition)))
@@ -112,6 +117,8 @@ def seed(root, count, locale_count, media):
         db.execute("INSERT OR IGNORE INTO content_type_taxonomy_eligibility(content_type_key,taxonomy_kind,owner_kind,owner_id,provider_status,declaration_state) SELECT 'scale_news',taxonomy_kind,owner_kind,owner_id,provider_status,declaration_state FROM content_type_taxonomy_eligibility WHERE content_type_key='post'")
         for locale in locales:
             prefix = '' if locale == default else '/'+locale
+            db.execute("INSERT OR REPLACE INTO permalink_route_claims(path,target_kind,target_id,locale) VALUES(?,'home','site',?)", (prefix or '/',locale))
+            db.execute("INSERT OR REPLACE INTO permalink_route_claims(path,target_kind,target_id,locale) VALUES(?,'archive','post',?)", (prefix+'/posts',locale))
             db.execute("INSERT OR REPLACE INTO permalink_route_claims(path,target_kind,target_id,locale) VALUES(?,'archive','scale_news',?)", (prefix+'/scale-news', locale))
         terms = []
         for locale in locales:
@@ -179,7 +186,7 @@ def run_one(args, count, locale_count):
         root = pathlib.Path(tempfile.mkdtemp(prefix=f'sitemap-{count}-', dir=args.artifact_dir)).resolve()
         (root/'.sitemap-scale-fixture.json').write_text(json.dumps(dict(kind='sitemap_scale_benchmark',entries=count,locales=locale_count)))
     server = None
-    receipt = dict(entries=count, locale_count=locale_count, status='failed', site_root=str(root))
+    receipt = dict(entries=count, locale_count=locale_count, status='failed', site_root=str(root), host=dict(platform=platform.platform(), machine=platform.machine(), logical_cpus=os.cpu_count(), load_average=os.getloadavg()))
     try:
         if args.reuse_site:
             db=sqlite3.connect(root/'database/opendash.sqlite')
@@ -231,6 +238,10 @@ def run_one(args, count, locale_count):
         assert image_count > 0, 'managed images missing'
         if locale_count > 1:
             assert alternate_count > count, ('hreflang missing', alternate_count)
+        for typ in ['post','scale_news']:
+            path=next(row[3] for row in entries if row[1]==typ)
+            response,_,_=server.request(path)
+            assert response==200,('public fixture route',typ,path,response)
         receipt.update(served_urls=len(all_paths), parts=len(parts), image_annotations=image_count, alternate_annotations=alternate_count, emitted_xml_bytes=xml_bytes)
         root_times = []; part_times = []; html_times = []
         for n in range(30):

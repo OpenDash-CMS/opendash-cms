@@ -16,6 +16,11 @@ fn warning(metric: &str, actual: i64, limit: i64) -> Option<String> {
 async fn compiled_schema_budget() {
     let mut conn = SqliteConnection::connect("sqlite::memory:").await.unwrap();
     compiled_migrator().run(&mut conn).await.unwrap();
+    let sqlite_version: String = sqlx::query_scalar("SELECT sqlite_version()")
+        .fetch_one(&mut conn)
+        .await
+        .unwrap();
+    eprintln!("NATIVE_SQLITE_VERSION={sqlite_version}");
     let (count, max_sql, total_sql) = schema_metadata_usage(&mut conn).await.unwrap();
     validate_schema_metadata_budget(count, max_sql, total_sql).unwrap();
     for (metric, actual, limit) in [

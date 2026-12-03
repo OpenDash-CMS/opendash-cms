@@ -150,3 +150,47 @@ async fn interrupted_native_bootstrap_resumes_persistent_cursor() {
     assert!(final_state["ready_count"].as_i64().unwrap() >= 5000);
     pool.close().await;
 }
+
+#[tokio::test]
+async fn writer_contention_never_enters_long_infrastructure_backoff() {
+    let site = Site::start().await;
+    site.set_public(true).await;
+    let created = site.create("post", "contention-native").await;
+    let id = created["entry"]["id"].as_i64().unwrap();
+    site.publish("post", id, 1).await;
+    site.wait_sitemap_ready().await;
+    let pool = site.pool().await;
+    let mut held = None;
+    // Capture a committed pending marker before the worker acknowledges it.
+    for n in 0..4 {
+        sqlx::query("UPDATE content_entries SET title=? WHERE id=?")
+            .bind(format!("Pending {n}"))
+            .bind(id)
+            .execute(&pool)
+            .await
+            .unwrap();
+        let tx = pool.begin_with("BEGIN IMMEDIATE").await.unwrap();
+        let pending: i64 =
+            sqlx::query_scalar("SELECT queue_count FROM sitemap_index_state WHERE id=1")
+                .fetch_one(&pool)
+                .await
+                .unwrap();
+        if pending > 0 {
+            held = Some(tx);
+            break;
+        }
+        tx.rollback().await.unwrap();
+    }
+    let held = held.expect("capture pending source under writer reservation");
+    tokio::time::sleep(Duration::from_secs(8)).await;
+    let state = site
+        .json(Method::GET, "/api/admin/seo/sitemap/status", None, None)
+        .await;
+    assert!(state["dirty_count"].as_i64().unwrap() > 0);
+    assert_eq!(state["error_codes"], json!([]));
+    held.rollback().await.unwrap();
+    tokio::time::timeout(Duration::from_secs(5), site.wait_sitemap_ready())
+        .await
+        .expect("ordinary contention must not install30/300s infrastructure backoff");
+    pool.close().await;
+}

@@ -1,4 +1,6 @@
 #![allow(dead_code)]
+#[path = "sitemap_ready.rs"]
+mod sitemap_ready;
 use reqwest::{Client, Method, Response, header};
 use serde_json::{Value, json};
 use std::{
@@ -170,20 +172,7 @@ impl Site {
     /// Positive sitemap fixtures wait for the explicitly asynchronous contract.
     /// Privacy-fence tests intentionally read before any such wait.
     pub async fn wait_sitemap_ready(&self) {
-        for _ in 0..600 {
-            let status = self
-                .json(Method::GET, "/api/admin/seo/sitemap/status", None, None)
-                .await;
-            if status["phase"] == "ready" && status["dirty_count"] == 0 {
-                assert_eq!(status["failed_count"], 0, "{status}");
-                return;
-            }
-            tokio::time::sleep(Duration::from_millis(50)).await;
-        }
-        panic!(
-            "sitemap did not settle: {}",
-            fs::read_to_string(self.root.join("server.log")).unwrap_or_default()
-        );
+        sitemap_ready::wait(&self.http, &self.base, &self.cookie).await;
     }
     pub async fn set_public(&self, indexing: bool) {
         let old = self

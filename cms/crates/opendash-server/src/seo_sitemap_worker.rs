@@ -34,6 +34,7 @@ pub fn spawn_sitemap_index_worker(
                         failures += 1;
                         d
                     } else {
+                        failures = 0;
                         1
                     };
                     tokio::select! {_=tokio::time::sleep(Duration::from_secs(delay))=>{},_=shutdown.changed()=>{}}

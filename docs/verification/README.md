@@ -67,3 +67,5 @@ Không suy ra trạng thái `verified` từ tài liệu chuyển đến hoặc b
 - [OpenDash Starter Theme — feature acceptance (2026-11-30)](opendash-starter-theme-and-blog-demo.md) — standalone theme/demo, legacy retirement, native/reader/Admin/recovery/visual evidence; Implemented, Owner merge pending.
 
 - [SEO Editor and MCP foundation (2026-12-03)](seo-editor-mcp-foundation.md) — feature-branch implementation, test and independent review evidence; no merge/deployment authorization.
+
+- [Large-site sitemap index](large-site-sitemap-index.md): PR#670 amendment; native10k/100k qualification and implementation Goldfish, no merge/deployment.

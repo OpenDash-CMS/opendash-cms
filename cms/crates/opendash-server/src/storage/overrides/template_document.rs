@@ -327,7 +327,9 @@ pub async fn save_typed_override_outcome_fenced(
         ));
     }
     check_preview_images(db, document).await?;
-    let mut tx = db.begin().await?;
+    // Reserve the writer before reading the CAS/source snapshot. Derived
+    // background commits must not invalidate a deferred write upgrade.
+    let mut tx = db.begin_with("BEGIN IMMEDIATE").await?;
     let snapshot = template_document_in_tx(&mut tx, themes_root, target).await?;
     validate_token(token, &snapshot.source_token)?;
     if snapshot.revision_digest.is_none()
@@ -389,7 +391,9 @@ pub async fn delete_override_fenced(
 ) -> ApiResult<ResetTemplateOutcome> {
     let version = expected_version
         .ok_or_else(|| ApiError::precondition_required("If-Match required for reset."))?;
-    let mut tx = db.begin().await?;
+    // Reserve the writer before reading the CAS/source snapshot. Derived
+    // background commits must not invalidate a deferred write upgrade.
+    let mut tx = db.begin_with("BEGIN IMMEDIATE").await?;
     let scope = active_theme_scope_in_conn(&mut *tx).await?;
     let row:Option<OverrideRow>=sqlx::query_as("SELECT id,target_kind,canonical_target_key,target_json,ast_json,version,base_theme_id,base_revision_digest,updated_at FROM template_overrides WHERE id=? AND base_theme_scope=? AND base_theme_scope<>''")
         .bind(id).bind(&scope).fetch_optional(&mut *tx).await?;

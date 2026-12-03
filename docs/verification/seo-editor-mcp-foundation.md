@@ -2,6 +2,10 @@
 
 Date:2026-12-03. Branch:`feat/seo-editor-mcp-foundation`. Owner authorized all five SEO groups and the reviewed1,024-object schema amendment; merge/deployment and large-backup runtime expansion are excluded. Runtime implementation is complete on the feature branch; production-source checkpoint `7d2014950` includes sitemap cache recovery; `d2b2c219f` only extends three plugin fixture startup-health deadlines. Documentation-only closure follows that source checkpoint.
 
+## Large-site follow-up (0072)
+
+The receipts below describe the original five-group baseline before0072. The approved [large-site amendment](../designs/large-site-sitemap-index.md) replaces the synchronous/persisted whole-plan cache with a transactional durable prepared index; old cache tests and old scale503 observations are historical. Current amendment evidence,384-object schema usage and final qualification limits are recorded separately in [large-site verification](large-site-sitemap-index.md), with [independent implementation review](../designs/reviews/seo-editor-mcp-foundation/large_site_sitemap_implementation_review.md). PR remains unmerged.
+
 ## Delivered scope
 
 | Group | Implemented behavior |

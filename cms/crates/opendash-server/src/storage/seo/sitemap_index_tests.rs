@@ -511,7 +511,7 @@ async fn maintenance_drains_waiting_chunk_without_late_publication() {
     assert!(started.elapsed() < Duration::from_secs(3));
     assert_eq!(f.coordinator.active_writers(), 0);
     drop(held);
-    assert!(task.await.unwrap().is_err());
+    assert!(!task.await.unwrap().unwrap());
     let (phase, error): (String, Option<String>) =
         sqlx::query_as("SELECT phase,last_error_code FROM sitemap_index_state WHERE id=1")
             .fetch_one(&f.db)
@@ -522,4 +522,52 @@ async fn maintenance_drains_waiting_chunk_without_late_publication() {
     drop(maintenance);
     f.drain().await;
     assert!(f.xml().await.contains("/posts/maintenance"));
+}
+
+#[tokio::test]
+async fn ordinary_writer_contention_yields_without_delaying_dirty_scopes() {
+    let f = Fixture::new().await;
+    let id = f.entry("writer-busy", "writer-busy", &f.locale, "{}").await;
+    f.drain().await;
+    sqlx::query("UPDATE content_entries SET title='pending source' WHERE id=?")
+        .bind(id)
+        .execute(&f.db)
+        .await
+        .unwrap();
+    let before = sitemap_index_status(&f.db).await.unwrap().dirty_count;
+    assert!(before > 0);
+    let writer_lease = f.coordinator.admit_mutation().unwrap();
+    let held = f.db.begin_with("BEGIN IMMEDIATE").await.unwrap();
+    let started = Instant::now();
+    assert!(
+        !run_sitemap_index_chunk(
+            &f.db,
+            f.coordinator.clone(),
+            RecoveryState::new(false),
+            false
+        )
+        .await
+        .unwrap()
+    );
+    assert!(started.elapsed() < Duration::from_secs(1));
+    assert_eq!(f.coordinator.active_writers(), 1);
+    let status = sitemap_index_status(&f.db).await.unwrap();
+    assert_eq!(status.dirty_count, before);
+    assert!(status.error_codes.is_empty());
+    let attempts: i64 = sqlx::query_scalar("SELECT COALESCE(MAX(attempts),0) FROM sitemap_dirty")
+        .fetch_one(&f.db)
+        .await
+        .unwrap();
+    assert_eq!(attempts, 0);
+    held.rollback().await.unwrap();
+    drop(writer_lease);
+    f.drain().await;
+    assert!(f.xml().await.contains("/posts/writer-busy"));
+    assert!(
+        sitemap_index_status(&f.db)
+            .await
+            .unwrap()
+            .error_codes
+            .is_empty()
+    );
 }

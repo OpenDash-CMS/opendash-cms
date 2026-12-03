@@ -1,8 +1,14 @@
 //! Bounded worker steps. No source writes, plugins, or long-lived writer leases.
 use super::{
-    sitemap_index::*, sitemap_index_budget::sitemap_budget_connection, sitemap_index_candidates::*,
-    sitemap_index_dependencies::prepare_dependencies, sitemap_index_enumeration::*,
-    sitemap_index_publish::*, sitemap_index_queue::*,
+    sitemap_index::*,
+    sitemap_index_budget::{
+        sitemap_budget_connection, sitemap_budget_connection_with_signal, sitemap_write_error,
+    },
+    sitemap_index_candidates::*,
+    sitemap_index_dependencies::prepare_dependencies,
+    sitemap_index_enumeration::*,
+    sitemap_index_publish::*,
+    sitemap_index_queue::*,
 };
 use crate::{
     config::RecoveryState,
@@ -12,7 +18,10 @@ use crate::{
 use sqlx::{Connection, SqlitePool};
 use std::{
     collections::{BTreeMap, BTreeSet},
-    sync::Arc,
+    sync::{
+        Arc,
+        atomic::{AtomicBool, Ordering},
+    },
     time::{Duration, Instant},
 };
 
@@ -58,14 +67,25 @@ pub async fn run_sitemap_index_chunk(
     prefer_base: bool,
 ) -> ApiResult<bool> {
     let mut failed_claim = None;
+    let cancelled = Arc::new(AtomicBool::new(false));
     let result = run_chunk_inner(
         db,
         coordinator.clone(),
         recovery.clone(),
         prefer_base,
         &mut failed_claim,
+        cancelled.clone(),
     )
     .await;
+    if result.as_ref().is_err_and(|error| {
+        cancelled.load(Ordering::SeqCst)
+            || matches!(
+                error.1.as_ref(),
+                "sitemap_writer_busy" | "sitemap_busy" | "sitemap_cancelled"
+            )
+    }) {
+        return Ok(false);
+    }
     // Inner connection, snapshot and lease have all been dropped before a
     // separate bounded receipt admission. Maintenance can refuse it entirely.
     if result.is_err() {
@@ -79,22 +99,33 @@ async fn run_chunk_inner(
     recovery: RecoveryState,
     prefer_base: bool,
     failed_claim: &mut Option<SitemapDirtyClaim>,
+    cancelled: Arc<AtomicBool>,
 ) -> ApiResult<bool> {
     if recovery.is_safe_mode() {
         return Ok(false);
     }
-    let lease = coordinator.admit_mutation()?;
+    let Ok(lease) = coordinator.admit_mutation() else {
+        return Ok(false);
+    };
     let epoch = lease.maintenance_epoch();
     let deadline = Instant::now() + Duration::from_secs(2);
     let c = coordinator.clone();
     let r = recovery.clone();
-    let mut conn =
-        sitemap_budget_connection(db, deadline, move || alive(&c, &r, epoch, deadline)).await?;
+    let mut conn = sitemap_budget_connection_with_signal(
+        db,
+        deadline,
+        move || alive(&c, &r, epoch, deadline),
+        cancelled,
+    )
+    .await?;
     let mut read = conn.begin().await?;
     let state = sitemap_index_state(&mut read).await?;
     if state.format_version < INDEX_FORMAT {
         read.commit().await?;
-        let mut tx = conn.begin_with("BEGIN IMMEDIATE").await?;
+        let mut tx = conn
+            .begin_with("BEGIN IMMEDIATE")
+            .await
+            .map_err(sitemap_write_error)?;
         reset_sitemap_index_in_conn(&mut tx).await?;
         if !alive(&coordinator, &recovery, epoch, deadline) {
             return Err(ApiError::service_unavailable("sitemap_cancelled"));
@@ -107,7 +138,10 @@ async fn run_chunk_inner(
     }
     if state.phase == "unbuilt" {
         read.commit().await?;
-        let mut tx = conn.begin_with("BEGIN IMMEDIATE").await?;
+        let mut tx = conn
+            .begin_with("BEGIN IMMEDIATE")
+            .await
+            .map_err(sitemap_write_error)?;
         let current = sitemap_index_state(&mut tx).await?;
         if current.phase == "unbuilt" && current.policy_revision == state.policy_revision {
             start_sitemap_enumeration(&mut tx, &current).await?;
@@ -132,7 +166,10 @@ async fn run_chunk_inner(
         .is_some_and(|c| c.scope_kind == "global_policy")
     {
         read.commit().await?;
-        let mut tx = conn.begin_with("BEGIN IMMEDIATE").await?;
+        let mut tx = conn
+            .begin_with("BEGIN IMMEDIATE")
+            .await
+            .map_err(sitemap_write_error)?;
         if claim_matches(&mut tx, claim.as_ref().unwrap()).await? {
             sqlx::query("UPDATE sitemap_index_state SET phase='unbuilt',policy_revision=policy_revision+1 WHERE id=1").execute(&mut *tx).await?;
             acknowledge_scope(&mut tx, claim.as_ref().unwrap()).await?;
@@ -171,7 +208,10 @@ async fn run_chunk_inner(
         }
         if keys.is_empty() {
             read.commit().await?;
-            let mut tx = conn.begin_with("BEGIN IMMEDIATE").await?;
+            let mut tx = conn
+                .begin_with("BEGIN IMMEDIATE")
+                .await
+                .map_err(sitemap_write_error)?;
             if sitemap_index_state(&mut tx).await?.policy_revision != state.policy_revision {
                 return Ok(true);
             }
@@ -240,7 +280,10 @@ async fn run_chunk_inner(
     if !alive(&coordinator, &recovery, epoch, deadline) {
         return Ok(false);
     }
-    let mut tx = conn.begin_with("BEGIN IMMEDIATE").await?;
+    let mut tx = conn
+        .begin_with("BEGIN IMMEDIATE")
+        .await
+        .map_err(sitemap_write_error)?;
     if sitemap_index_state(&mut tx).await?.policy_revision != state.policy_revision {
         return Ok(true);
     }
@@ -300,7 +343,10 @@ pub(super) async fn record_sitemap_chunk_error(
     let r = recovery.clone();
     let mut conn =
         sitemap_budget_connection(db, deadline, move || alive(&c, &r, epoch, deadline)).await?;
-    let mut tx = conn.begin_with("BEGIN IMMEDIATE").await?;
+    let mut tx = conn
+        .begin_with("BEGIN IMMEDIATE")
+        .await
+        .map_err(sitemap_write_error)?;
     if let Some(c) = claim {
         sqlx::query("UPDATE sitemap_dirty SET attempts=attempts+1,next_attempt_at=unixepoch()+CASE attempts WHEN 0 THEN 1 WHEN 1 THEN 5 WHEN 2 THEN 30 ELSE 300 END,error_code='sitemap_refresh_failed' WHERE scope_kind=? AND scope_key=? AND revision=?").bind(&c.scope_kind).bind(&c.scope_key).bind(c.revision).execute(&mut *tx).await?;
     }
