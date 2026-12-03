@@ -71,6 +71,8 @@ NOT RUN: Tier2 release workspace campaign; Windows/Linux native/browser qualific
 
 ## Final branch closure
 
+Feature PR: [#670](https://github.com/thientran2359/opendash-cms/pull/670). Initial review head `deb9b6fcf`; the follow-up adds this PR pointer only. Owner merge gate remains pending.
+
 All selected integration cases have passing receipts across the initial campaign and scoped repairs/resumptions. No unresolved test failure or Goldfish Blocker/Major remains in the delivered scope. This statement does not turn the initial failed `--changed` invocation into a successful rerun. No production source changed after `7d2014950`; `d2b2c219f` changes test startup deadlines only.
 
 Final Chrome receipt:7/7 PASS, Chrome158.0.8127.91, binary SHA256 `0df5871d67399350a87b0bd218247cfce9683e9069ebe190dac93a00b6213f7d`, no page errors; actual receipt/screenshots under ignored `cms/target/seo-verification/chrome-closure/`. This binary includes the sitemap cache fix. Final plugin resumption:4/4 PASS in35.97s (`plugin-startup-final.log`); earlier15+11 passing cases cover the remaining26 unique plugin tests. Final cache unit1/1, full sitemap4/4 and lifecycle recovery1/1 also passed.
