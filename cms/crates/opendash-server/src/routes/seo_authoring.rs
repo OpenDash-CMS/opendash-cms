@@ -186,7 +186,7 @@ async fn profile_preview(
         Default::default(),
     );
     Ok(json_response(
-        json!({"title":resolved.title,"description":resolved.description,"robots":resolved.robots}),
+        json!({"title":resolved.title,"description":resolved.description,"robots":resolved.robots,"title_truncated":resolved.title_truncated,"description_truncated":resolved.description_truncated}),
     ))
 }
 async fn context_get(

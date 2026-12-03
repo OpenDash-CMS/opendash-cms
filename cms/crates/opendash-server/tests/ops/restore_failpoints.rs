@@ -329,7 +329,7 @@ async fn m8_s05_t01_restore_rebase_fingerprint_and_failpoints() {
     build_encrypted_backup_from_db_bytes(
         &fs::read(&evil_db_path).unwrap(),
         max_schema_ver,
-        mig_checksums,
+        mig_checksums.clone(),
         passphrase,
         &evil_age,
     );
@@ -353,4 +353,67 @@ async fn m8_s05_t01_restore_rebase_fingerprint_and_failpoints() {
         "malicious extra trigger must be rejected: {evil_resp}"
     );
     assert!(!evil_target.exists());
+    assert!(
+        evil_resp["error"].as_str().unwrap().contains("fingerprint"),
+        "{evil_resp}"
+    );
+
+    // Actual production restore workers remain capped at512MiB while parsing
+    // boundary-sized metadata. Unknown schemas never become writable.
+    for count in [1024_i64, 1025] {
+        let probe_db = tmp.path().join(format!("schema-{count}.sqlite"));
+        fs::copy(&external_db_path, &probe_db).unwrap();
+        let mut conn =
+            SqliteConnection::connect_with(&SqliteConnectOptions::new().filename(&probe_db))
+                .await
+                .unwrap();
+        let current: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM sqlite_schema")
+            .fetch_one(&mut conn)
+            .await
+            .unwrap();
+        let mut ddl = String::new();
+        for n in current..count {
+            ddl.push_str(&format!("CREATE TABLE stress_{n}(id INTEGER);"));
+        }
+        sqlx::raw_sql(sqlx::AssertSqlSafe(ddl))
+            .execute(&mut conn)
+            .await
+            .unwrap();
+        conn.close().await.unwrap();
+        let archive = tmp.path().join(format!("schema-{count}.age"));
+        build_encrypted_backup_from_db_bytes(
+            &fs::read(&probe_db).unwrap(),
+            max_schema_ver,
+            mig_checksums.clone(),
+            passphrase,
+            &archive,
+        );
+        let target = site_root
+            .join("backups/restored")
+            .join(format!("{count:064x}"));
+        let started = std::time::Instant::now();
+        let (code, response) = run_worker(
+            "restore",
+            &json!({
+                "input_path":archive,"private_dir":tmp.path().join(format!("schema-private-{count}")),
+                "generated_target":target,"source_site_root":site_root,"source_db_path":external_db_path,
+                "job_id":format!("{count:064x}"),"passphrase":passphrase,"failpoint":null
+            }),
+        );
+        assert_ne!(code, 0, "unknown schema must reject: {response}");
+        let expected = if count == 1024 {
+            "fingerprint"
+        } else {
+            "1024 objects"
+        };
+        assert!(
+            response["error"].as_str().unwrap().contains(expected),
+            "{response}"
+        );
+        assert!(!target.exists());
+        eprintln!(
+            "SCHEMA_NATIVE_WORKER objects={count} elapsed_ms={} cap_mib=512 result={expected}",
+            started.elapsed().as_millis()
+        );
+    }
 }

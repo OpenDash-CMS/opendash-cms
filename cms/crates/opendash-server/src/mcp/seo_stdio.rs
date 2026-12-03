@@ -84,9 +84,12 @@ pub fn call(name: &str, args: &Value) -> Value {
             let value: Value =
                 serde_json::from_str(&text).unwrap_or_else(|_| json!({"message":text}));
             if !status.is_success() {
-                return Ok(
-                    json!({"isError":true,"content":[{"type":"text","text":value.to_string()}]}),
-                );
+                let error = value.get("error").unwrap_or(&value);
+                let message = error
+                    .get("message")
+                    .and_then(Value::as_str)
+                    .unwrap_or(&text);
+                return Err(ApiError(status, message.to_owned().into()));
             }
             let value = if name == "explain_sitemap_url" && args.get("url").is_none() {
                 json!({"route":value["route"],"context_digest":value["context_digest"]})

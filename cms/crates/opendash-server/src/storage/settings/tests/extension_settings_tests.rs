@@ -1,4 +1,5 @@
 use super::*;
+use crate::storage::restore::MAX_SCHEMA_OBJECTS;
 use opendash_core::field_schema::{FieldContext, FieldSpec, FieldType, validate_field_values};
 use sqlx::SqlitePool;
 use std::collections::BTreeMap;
@@ -122,9 +123,11 @@ async fn migration_0055_schema_delta_is_zero() {
         .fetch_one(&db)
         .await
         .unwrap();
-
     assert_eq!(after_user_objects - before_user_objects, 0);
-    assert!(total_objects <= 256, "sqlite_schema total={total_objects}");
+    assert!(
+        total_objects <= MAX_SCHEMA_OBJECTS,
+        "schema={total_objects}"
+    );
 }
 
 #[tokio::test]
@@ -181,9 +184,11 @@ async fn migration_0050_schema_delta_is_plus_two_and_under_object_limit() {
         .fetch_one(&db)
         .await
         .unwrap();
-
     assert_eq!(after_user_objects - before_user_objects, 2);
-    assert!(total_objects <= 256, "sqlite_schema total={total_objects}");
+    assert!(
+        total_objects <= MAX_SCHEMA_OBJECTS,
+        "schema={total_objects}"
+    );
 }
 
 #[tokio::test]
@@ -240,9 +245,11 @@ async fn migration_0053_schema_delta_is_zero() {
         .fetch_one(&db)
         .await
         .unwrap();
-
     assert_eq!(after_user_objects - before_user_objects, 0);
-    assert!(total_objects <= 256, "sqlite_schema total={total_objects}");
+    assert!(
+        total_objects <= MAX_SCHEMA_OBJECTS,
+        "schema={total_objects}"
+    );
 }
 
 #[tokio::test]

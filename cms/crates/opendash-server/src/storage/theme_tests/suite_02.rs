@@ -1,4 +1,5 @@
 use super::*;
+use crate::storage::restore::MAX_SCHEMA_OBJECTS;
 
 #[tokio::test]
 async fn override_atomic_cas_reset_source_and_part_cycle_and_slot_contract() {
@@ -437,8 +438,8 @@ async fn migration_0063_clean_slate_and_restore_pre_v1_rejection() {
     .await
     .unwrap();
     assert!(
-        schema_rows <= 256,
-        "sqlite_schema count {schema_rows} > 256"
+        schema_rows <= MAX_SCHEMA_OBJECTS,
+        "sqlite_schema count {schema_rows} > configured schema cap"
     );
     db.close().await;
 }

@@ -60,3 +60,6 @@ mod target_diagnostics;
 pub use target_diagnostics::*;
 
 mod sitemap_term_images;
+
+#[cfg(test)]
+mod scale_tests;

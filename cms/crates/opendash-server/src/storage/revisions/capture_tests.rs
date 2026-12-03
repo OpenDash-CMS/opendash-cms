@@ -1,3 +1,4 @@
+use crate::storage::restore::MAX_SCHEMA_OBJECTS;
 use std::fs;
 use std::path::PathBuf;
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -101,8 +102,8 @@ async fn migration_0059_schema_count_and_restore_rebase_preserves_revisions_clea
         .await
         .unwrap();
     assert!(
-        count <= 256,
-        "sqlite_schema count {count} must stay <= MAX_SCHEMA_OBJECTS (256)"
+        count <= MAX_SCHEMA_OBJECTS,
+        "sqlite_schema count {count} must stay <= MAX_SCHEMA_OBJECTS"
     );
     assert!(
         count >= 241,

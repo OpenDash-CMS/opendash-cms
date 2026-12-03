@@ -24065,3 +24065,6 @@ msgstr ""
 #: admin:seo-editor-mcp-foundation
 msgid "Primary topic in content"
 msgstr ""
+
+msgid "Expanded metadata was shortened to the title or description limit."
+msgstr ""

@@ -36,7 +36,10 @@ async fn check_migration(db: &SqlitePool, multilingual: bool, count: i64) {
     assert_eq!(settings, ("en".into(), i64::from(multilingual), 0));
     let after = schema_count(db).await;
     assert_eq!(after, count, "migration 0051 must add zero schema objects");
-    assert!(after <= 256, "schema budget exceeded: {after}");
+    assert!(
+        after <= opendash_core::backup::MAX_SCHEMA_OBJECTS,
+        "schema budget exceeded: {after}"
+    );
     let fk = sqlx::query("PRAGMA foreign_key_check")
         .fetch_all(db)
         .await

@@ -11,7 +11,7 @@ use sqlx::{Connection, Row, SqliteConnection};
 
 use crate::error::{ApiError, ApiResult};
 
-pub const MAX_SCHEMA_OBJECTS: i64 = 256;
+pub use opendash_core::backup::MAX_SCHEMA_OBJECTS;
 pub const MAX_SCHEMA_SQL_PER_OBJECT_BYTES: i64 = 256 * 1024;
 pub const MAX_SCHEMA_TOTAL_SQL_BYTES: i64 = 2 * 1024 * 1024;
 
@@ -31,6 +31,38 @@ pub struct SchemaFingerprintFixture {
 
 fn compiled_migrator() -> &'static Migrator {
     &crate::storage::MIGRATOR
+}
+
+fn validate_schema_metadata_budget(count: i64, max_sql: i64, total_sql: i64) -> ApiResult<()> {
+    if count > MAX_SCHEMA_OBJECTS
+        || max_sql > MAX_SCHEMA_SQL_PER_OBJECT_BYTES
+        || total_sql > MAX_SCHEMA_TOTAL_SQL_BYTES
+    {
+        return Err(ApiError::bad_request(format!(
+            "Metadata sqlite_schema vượt quá giới hạn an toàn ({MAX_SCHEMA_OBJECTS} objects / 256KiB / 2MiB)."
+        )));
+    }
+    Ok(())
+}
+
+async fn schema_metadata_usage(conn: &mut SqliteConnection) -> ApiResult<(i64, i64, i64)> {
+    let row = sqlx::query(
+        "SELECT COUNT(*) AS cnt, COALESCE(MAX(length(CAST(sql AS BLOB))),0) AS max_sql, \
+         COALESCE(SUM(length(CAST(sql AS BLOB))),0) AS total_sql FROM sqlite_schema",
+    )
+    .fetch_one(conn)
+    .await?;
+    Ok((
+        row.try_get("cnt")?,
+        row.try_get("max_sql")?,
+        row.try_get("total_sql")?,
+    ))
+}
+
+async fn validate_schema_metadata(conn: &mut SqliteConnection) -> ApiResult<()> {
+    // Bound metadata before full integrity/FK scans and application DDL materialization.
+    let (count, max_sql, total_sql) = schema_metadata_usage(conn).await?;
+    validate_schema_metadata_budget(count, max_sql, total_sql)
 }
 
 pub async fn build_expected_schema_objects(
@@ -73,6 +105,8 @@ pub async fn build_expected_schema_objects(
         .await
         .map_err(|_| ApiError::internal("Không chạy được compiled migrations trên memory DB."))?;
 
+    validate_schema_metadata(&mut mem).await?;
+
     let rows = sqlx::query(
         "SELECT type, name, tbl_name, COALESCE(sql, '') AS sql FROM sqlite_schema ORDER BY type, name, tbl_name",
     )
@@ -111,6 +145,8 @@ pub async fn validate_restored_db_read_only(db_path: &Path) -> ApiResult<i64> {
         .execute(&mut conn)
         .await?;
 
+    validate_schema_metadata(&mut conn).await?;
+
     let integrity: String = sqlx::query_scalar("PRAGMA integrity_check")
         .fetch_one(&mut conn)
         .await?;
@@ -124,29 +160,6 @@ pub async fn validate_restored_db_read_only(db_path: &Path) -> ApiResult<i64> {
     if !fk_rows.is_empty() {
         return Err(ApiError::bad_request(
             "SQLite backup vi phạm foreign_key_check.",
-        ));
-    }
-
-    // Bound schema metadata BEFORE materializing DDL strings.
-    let meta_row = sqlx::query(
-        r#"
-        SELECT COUNT(*) AS cnt,
-               COALESCE(MAX(COALESCE(length(CAST(sql AS BLOB)), 0)), 0) AS max_sql,
-               COALESCE(SUM(COALESCE(length(CAST(sql AS BLOB)), 0)), 0) AS total_sql
-        FROM sqlite_schema
-        "#,
-    )
-    .fetch_one(&mut conn)
-    .await?;
-    let cnt: i64 = meta_row.try_get("cnt")?;
-    let max_sql: i64 = meta_row.try_get("max_sql")?;
-    let total_sql: i64 = meta_row.try_get("total_sql")?;
-    if cnt > MAX_SCHEMA_OBJECTS
-        || max_sql > MAX_SCHEMA_SQL_PER_OBJECT_BYTES
-        || total_sql > MAX_SCHEMA_TOTAL_SQL_BYTES
-    {
-        return Err(ApiError::bad_request(
-            "Metadata sqlite_schema vượt quá giới hạn an toàn (256 objects / 256KiB / 2MiB).",
         ));
     }
 
@@ -516,3 +529,7 @@ pub async fn verify_restored_db_references(db_path: &Path, site_root: &Path) -> 
 
     Ok(())
 }
+
+#[cfg(test)]
+#[path = "restore/budget_tests.rs"]
+mod budget_tests;

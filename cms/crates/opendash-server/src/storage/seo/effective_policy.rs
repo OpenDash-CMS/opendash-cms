@@ -61,6 +61,8 @@ pub struct ResolvedProfile {
     pub description_source: Option<String>,
     pub robots: RobotsPolicy,
     pub include_in_sitemap: bool,
+    pub title_truncated: bool,
+    pub description_truncated: bool,
 }
 
 pub async fn resolve_profile(
@@ -117,14 +119,7 @@ pub fn resolve_profiles(
                 String::new()
             },
         ),
-        (
-            "page".into(),
-            if page > 1 {
-                page.to_string()
-            } else {
-                String::new()
-            },
-        ),
+        ("page".into(), page.max(1).to_string()),
     ]);
     let mut robots = vec![manual_robots];
     for kind in ["site", scope] {
@@ -134,13 +129,15 @@ pub fn resolve_profiles(
         {
             let source = format!("profile:{kind}:{}", p.scope_key);
             if let Some(template) = &p.title_template {
-                if let Ok((v, _)) = expand_template(template, kind, &values, 120) {
+                if let Ok((v, truncated)) = expand_template(template, kind, &values, 120) {
+                    out.title_truncated = truncated;
                     out.title = Some(v);
                     out.title_source = Some(source.clone());
                 }
             }
             if let Some(template) = &p.description_template {
-                if let Ok((v, _)) = expand_template(template, kind, &values, 320) {
+                if let Ok((v, truncated)) = expand_template(template, kind, &values, 320) {
+                    out.description_truncated = truncated;
                     out.description = Some(v);
                     out.description_source = Some(source);
                 }

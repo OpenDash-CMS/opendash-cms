@@ -2,20 +2,20 @@
 
 **Author:** Aster / Elephant
 **Date:** 2026-12-03
-**Status:** Approved (capacity direction only; runtime implementation not authorized)
+**Status:** Approved (S01 schema implementation authorized; S02 backup volume remains design-only)
 **Related feature:** [SEO Editor/MCP foundation](seo-editor-mcp-foundation.md)
 **Approved By:** Owner
 **Approval Evidence:** Owner restored the exact five-row1,024 /64GiB /8GiB /2GiB /100,000 proposal with “giữ theo đề xuất của bạn đi” on2026-12-03, superseding the subsequent<20GB/100MB/2GB revisions.
 **Goldfish Review:** [Independent Design Critic and Readiness review](reviews/seo-editor-mcp-foundation/backup_capacity_policy_review.md),0 remaining Blocker/Major in the restored capacity-policy scope.
-**Implementation authorization:** NOT AUTHORIZED. Owner's preceding “chưa sửa code” instruction remains in effect; this turn selects the capacity direction only. Runtime remains unchanged.
+**Implementation authorization:** Owner explicitly authorized the1,024-object schema cap and completion/testing/Goldfish of all five SEO groups on2026-12-03: “triển khai trần cấu trúc1.024 và hoàn tất5 nhóm SEO theo spec”. This supersedes the no-code restriction for S01/SEO only. S02 large-backup runtime work and merge remain unauthorized.
 
 ## Decision requested and scope
 
-Replace the previous exact-required264 proposal with a durable **1,024-object schema ceiling** while preserving the existing SQL byte limits and exact compiled-schema authentication. This is the bounded capacity direction selected by Owner for the SEO feature; code requires a subsequent implementation instruction.
+Replace the previous exact-required264 proposal with a durable **1,024-object schema ceiling** while preserving the existing SQL byte limits and exact compiled-schema authentication. This is the bounded capacity direction selected by Owner for the SEO feature; S01 code is explicitly authorized by the instruction recorded above.
 
 Separately adopt a **large-site backup capacity target**: 64 GiB complete decrypted archive, 8 GiB database, 2 GiB per other file, and 100,000 payload files. Owner selected these engineering targets for a subsequent backup-format/snapshot project; they are not current capabilities or permission to raise constants in the SEO PR. That project needs its own detailed design, Goldfish review, Owner approval and measured release evidence. Approving the schema change alone does not authorize that project or change M8's existing volume/maintenance limits.
 
-Neither decision authorizes implementation in this research turn, merge, deployment or a claim that large backups have been tested.
+S01 schema code and SEO completion are now authorized. No merge, deployment, large-backup runtime work or claim of tested large-backup support is authorized.
 
 ## Evidence and diagnosis
 
@@ -91,11 +91,11 @@ Keeping4GiB is suitable only for the current bounded small-site backup envelope;
 
 ### Slice S01: Approve and implement schema guard separately
 
-**Dependencies:** Capacity direction is Owner-approved and independently reviewed. Explicit runtime implementation instruction is still required; “chưa sửa code” remains effective.
+**Dependencies:** Capacity direction is Owner-approved and independently reviewed. The explicit S01/SEO implementation instruction is recorded above.
 
 **File Ownership:** Exact S01 allowlist (repository-relative):
 
-- Modify `cms/crates/opendash-server/src/storage/restore.rs`: count1,024 and bound-aware error text; extract one private `validate_schema_metadata_budget(count, max_sql_bytes, total_sql_bytes)` predicate used by production and tests, preserving the two byte constants. Move the production metadata query/check before integrity/FK scans. Keep full authentication before writes. Wire the test module below; do not expose a validation-bypass API.
+- Add the shared pure `MAX_SCHEMA_OBJECTS=1,024` constant to `cms/crates/opendash-core/src/backup.rs` and re-export it from server storage so integration tests use the same contract without importing a private binary module. Modify `cms/crates/opendash-server/src/storage/restore.rs`: count1,024 and bound-aware error text; extract one private `validate_schema_metadata_budget(count, max_sql_bytes, total_sql_bytes)` predicate used by production and tests, preserving the two byte constants. Move the production metadata query/check before integrity/FK scans. Keep full authentication before writes. Wire the test module below; do not expose a validation-bypass API.
 - Create `cms/crates/opendash-server/src/storage/restore/budget_tests.rs`: compiled-budget test, shared-predicate boundary tests and defensive read-only synthetic schema tests. `compiled_schema_budget` runs actual compiled migrations on a disposable in-memory SQLite connection (including internal objects in the count) and queries the same count/max/sum metrics as production. It fails at any exceeded cap and emits stable stderr `SCHEMA_BUDGET_WARNING metric=<objects|single_sql_bytes|total_sql_bytes> actual=<n> threshold=<n> limit=<n>` at75%, plus a concise usage receipt. Test the warning formatter at threshold-1/threshold/threshold+1. No source scanning or Python SQLite substitutes for the compiled engine.
 - Modify `cms/crates/opendash-server/tests/ops/restore_failpoints.rs`: extend the existing forged-schema security regression and valid current/historical schema coverage. Modify `cms/crates/opendash-server/tests/ops/macos_jetsam_stress.rs` only to add schema-resource worker stress cases using the existing native limit harness, retaining supported-platform NOT_RUN reporting.
 - Update only schema count assertions/messages to use `MAX_SCHEMA_OBJECTS` in `cms/crates/opendash-server/src/storage/revisions/capture_tests.rs`, `cms/crates/opendash-server/src/storage/page/tests/s02_block_registry_tests.rs`, `cms/crates/opendash-server/src/storage/settings/tests/extension_settings_tests.rs`, `cms/crates/opendash-server/src/storage/theme_tests/suite_02.rs`, `cms/crates/opendash-server/tests/i18n/admin_locale_settings.rs`, `cms/crates/opendash-server/tests/i18n/locale_registry.rs` and `cms/crates/opendash-server/tests/seo_authoring_foundation.rs`. Do not replace byte256KiB constants or exact expected schema-count fixtures with the resource ceiling.
@@ -109,7 +109,7 @@ Keeping4GiB is suitable only for the current bounded small-site backup envelope;
 
 ### Slice S02: Detailed large-site backup design, not runtime implementation
 
-**Dependencies:** Owner agreement with the capacity target is recorded above; complete S01 independently after its implementation instruction. New feature worktree/PR and separate implementation approval are required for the format/snapshot project.
+**Dependencies:** Owner agreement with the capacity target is recorded above; complete the now-authorized S01 independently. New feature worktree/PR and separate implementation approval are required for the format/snapshot project.
 
 **File Ownership:** A subsequent design covering `opendash-core::{backup,backup_manifest_v2}`, server `package.rs`, `backup_archive.rs`, `backup_worker/`, `backup.rs`, `restore.rs`, `storage/{backup,restore}`, operations routes, the M8 contract/writer inventory, Admin operations progress and runbooks.
 
@@ -127,4 +127,4 @@ For the later large-site project: test each boundary and boundary+1 independentl
 
 ## Goldfish review and Owner decision
 
-The previous264-only review is historical and does not approve this revision. Two independent fresh-context Goldfish reviewers completed the new review: Design Critic had0 findings; Implementation Readiness raised2 Major findings, both closed by a targeted second round. Remaining reviewed findings:0 Blocker /0 Major /0 Nit. [Review evidence and withdrawn false-positive detail](reviews/seo-editor-mcp-foundation/backup_capacity_policy_review.md). Reviewers ran no builds/tests/benchmarks. Runtime object ceiling256 and existing volume limits remain unchanged. Owner has selected this exact previously reviewed capacity direction. The intervening<20GB/100MB/2GB proposals are superseded, and their in-progress per-file review was stopped. The restored normative budgets and architecture gates match the reviewed5f4460df9 version; only selection/approval provenance changes here. Owner’s no-code instruction remains effective, so S01 awaits a runtime implementation instruction and S02 first produces a separate detailed design.
+The previous264-only review is historical and does not approve this revision. Two independent fresh-context Goldfish reviewers completed the new review: Design Critic had0 findings; Implementation Readiness raised2 Major findings, both closed by a targeted second round. Remaining reviewed findings:0 Blocker /0 Major /0 Nit. [Review evidence and withdrawn false-positive detail](reviews/seo-editor-mcp-foundation/backup_capacity_policy_review.md). Reviewers ran no builds/tests/benchmarks. Runtime object ceiling256 and existing volume limits remain unchanged. Owner has selected this exact previously reviewed capacity direction. The intervening<20GB/100MB/2GB proposals are superseded, and their in-progress per-file review was stopped. The restored normative budgets and architecture gates match the reviewed5f4460df9 version; only selection/approval provenance changes here. Owner subsequently authorized S01 schema implementation and SEO completion. S02 still first produces a separate detailed design; its runtime implementation and merge remain unauthorized.

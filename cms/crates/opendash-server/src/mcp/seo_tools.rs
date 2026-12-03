@@ -11,7 +11,7 @@ pub const SEO_TOOL_NAMES: &[&str] = &[
 pub fn seo_tools() -> Vec<Value> {
     let identity = json!({"content_type":{"type":"string"},"id":{"type":"integer","minimum":1}});
     let robots = json!({"type":["object","null"],"additionalProperties":false,"properties":{"nofollow":{"type":"boolean"},"nosnippet":{"type":"boolean"},"max_image_preview":{"enum":["none","standard","large"]}}});
-    let mut patch = json!({"type":"object","additionalProperties":false,"minProperties":1,"properties":{"title":{"type":["string","null"]},"description":{"type":["string","null"]},"canonical_url":{"type":["string","null"]},"og_image_id":{"type":["string","null"]},"noindex":{"type":"boolean"},"robots":robots,"focus_keywords":{"type":["array","null"],"maxItems":5,"items":{"type":"string","minLength":1,"maxLength":80}}}});
+    let mut patch = json!({"type":"object","additionalProperties":false,"minProperties":1,"properties":{"title":{"type":["string","null"]},"description":{"type":["string","null"]},"canonical_url":{"type":["string","null"]},"og_image_id":{"type":["string","null"]},"noindex":{"type":["boolean","null"]},"robots":robots,"focus_keywords":{"type":["array","null"],"maxItems":5,"items":{"type":"string","minLength":1,"maxLength":80}}}});
     let tool = |name: &str, description: &str, properties: Value, required: Value, read: bool| json!({"name":name,"description":description,"annotations":{"readOnlyHint":read},"inputSchema":{"type":"object","additionalProperties":false,"properties":properties,"required":required}});
     let mut proposal = identity.clone();
     proposal["base_entry_version"] = json!({"type":"integer","minimum":1});
@@ -133,6 +133,47 @@ pub fn validate_args(name: &str, args: &Value) -> crate::error::ApiResult<()> {
             axum::http::StatusCode::PAYLOAD_TOO_LARGE,
             "SEO arguments exceed 16 KiB.".into(),
         ));
+    }
+    for field in ["version", "base_entry_version"] {
+        if let Some(value) = args.get(field) {
+            if value.as_i64().is_none_or(|v| v < 1) {
+                return Err(crate::error::ApiError::bad_request(
+                    "A positive version is required.",
+                ));
+            }
+        }
+    }
+    for field in ["locale", "url"] {
+        if args.get(field).is_some_and(|v| !v.is_string()) {
+            return Err(crate::error::ApiError::bad_request(format!(
+                "{field} must be a string."
+            )));
+        }
+    }
+    if args
+        .get("allow_public_update")
+        .is_some_and(|v| !v.is_boolean())
+    {
+        return Err(crate::error::ApiError::bad_request(
+            "allow_public_update must be boolean.",
+        ));
+    }
+    let mut body = Value::Object(args.clone());
+    for key in [
+        "content_type",
+        "id",
+        "version",
+        "allow_public_update",
+        "locale",
+    ] {
+        body.as_object_mut().unwrap().remove(key);
+    }
+    if name == "propose_seo_changes" {
+        serde_json::from_value::<opendash_core::seo::SeoProposalInput>(body)
+            .map_err(|_| crate::error::ApiError::bad_request("Invalid SEO proposal."))?;
+    } else if matches!(name, "update_seo" | "update_home_seo") {
+        serde_json::from_value::<opendash_core::seo::SeoMetadataPatch>(body)
+            .map_err(|_| crate::error::ApiError::bad_request("Invalid sparse SEO patch."))?;
     }
     Ok(())
 }

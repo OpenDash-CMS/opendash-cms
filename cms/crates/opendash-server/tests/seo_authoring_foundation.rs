@@ -145,7 +145,10 @@ async fn inheritance_sparse_compatibility_revision_and_profile_cas() {
         .fetch_one(&pool)
         .await
         .unwrap();
-    assert!(count <= 256, "schema ceiling exceeded: {count}");
+    assert!(
+        count <= opendash_core::backup::MAX_SCHEMA_OBJECTS,
+        "schema ceiling exceeded: {count}"
+    );
 }
 #[tokio::test]
 async fn analysis_is_read_only_private_and_limited_per_session() {

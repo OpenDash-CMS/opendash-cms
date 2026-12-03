@@ -24160,3 +24160,6 @@ msgstr "Chủ đề chính trong mô tả"
 #: admin:seo-editor-mcp-foundation
 msgid "Primary topic in content"
 msgstr "Chủ đề chính trong nội dung"
+
+msgid "Expanded metadata was shortened to the title or description limit."
+msgstr "Metadata sau khi thay biến đã được rút gọn theo giới hạn tiêu đề hoặc mô tả."

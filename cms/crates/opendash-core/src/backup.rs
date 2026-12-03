@@ -4,6 +4,9 @@ use std::collections::HashSet;
 
 use serde::{Deserialize, Serialize};
 
+/// Resource ceiling shared by restore validation and schema-budget checks.
+pub const MAX_SCHEMA_OBJECTS: i64 = 1024;
+
 pub const BACKUP_FORMAT_VERSION: u32 = 1;
 pub const RESTORE_POLICY_VERSION: u32 = 1;
 pub const MAX_BACKUP_PAYLOADS: usize = 20_000;
