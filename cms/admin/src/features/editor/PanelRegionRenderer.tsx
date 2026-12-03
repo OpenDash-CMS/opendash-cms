@@ -32,6 +32,7 @@ export interface PanelRegionRendererProps {
   actionOutputs: Record<string, string>;
   actionBusy: Record<string, boolean>;
   entryId: number | null;
+  draftKey?: string;
   userId: number | null;
   userRole?: 'admin' | 'editor';
   termIds: number[];
@@ -97,7 +98,7 @@ export const PanelRegionRenderer: React.FC<PanelRegionRendererProps> = ({
   fieldErrors,
   actionOutputs,
   actionBusy,
-  entryId,
+  entryId, draftKey,
   userId,
   userRole = 'editor',
   termIds,
@@ -251,7 +252,7 @@ export const PanelRegionRenderer: React.FC<PanelRegionRendererProps> = ({
                 className="rounded border border-zinc-300 px-3 py-1.5 text-xs font-semibold">{__('Edit with Builder')}</button>
             </div>}
             {hasOdBlocks ? <MixedBodyEditor key={`${userId}:${config.type_key}:${entryId ?? 'new'}`}
-              scopeKey={`${userId}:${entryId ?? 'new'}`} value={typeof rawBody === 'string' ? rawBody : ''}
+              scopeKey={draftKey ?? `${config.type_key}:${entryId ?? 'new'}`} value={typeof rawBody === 'string' ? rawBody : ''}
               disabled={saving || !config.effective_fields.body?.editable} csrfToken={csrfToken}
               onChange={body => onFieldChange('body', body)}
             /> : renderSlice(['body'])}

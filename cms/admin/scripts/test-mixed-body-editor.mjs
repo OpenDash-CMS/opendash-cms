@@ -48,3 +48,17 @@ test('comment JSON cannot inject a closing boundary', () => {
 test('bounded codec rejects oversized input', () => {
   assert.throws(() => codec.parseMixedBody('a'.repeat(384 * 1024 + 1)));
 });
+
+test('pending rich text recovery is RAM-only and cleared on discard/quarantine', async () => {
+  const bundled = await build({ entryPoints: [fileURLToPath(new URL('../src/features/editor/EditorDraftStore.ts', import.meta.url))], bundle: true, write: false, platform: 'node', format: 'esm', target: 'es2022' });
+  const { EditorDraftStore } = await import('data:text/javascript;base64,' + Buffer.from(bundled.outputFiles[0].text).toString('base64'));
+  const store = new EditorDraftStore();
+  store.setPendingRichText('page:1', '{"source":"private draft"}');
+  assert.ok(store.getPendingRichText('page:1'));
+  assert.equal(store.hasAnyDirty(), true); assert.equal(store.hasDirtyKey('page:1'), true);
+  store.delete('page:1'); assert.equal(store.getPendingRichText('page:1'), null); assert.equal(store.hasAnyDirty(), false);
+  store.setPendingRichText('page:1', 'pending'); store.quarantineAll();
+  assert.equal(store.getPendingRichText('page:1'), null);
+  store.setPendingRichText('page:1', 'pending'); store.clear();
+  assert.equal(store.getPendingRichText('page:1'), null);
+});

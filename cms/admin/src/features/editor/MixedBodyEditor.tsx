@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Editor } from 'tinymce';
 import type { BlockCatalogItemDto } from '../../types.ts';
+import { editorDraftStore } from './EditorDraftStore.ts';
 import { getBlockSchemas } from '../../api/builder.ts';
 import { useI18n } from '../../i18n/index.tsx';
 import { TinyMceEditor } from '../../fields/controls/TinyMceEditor.tsx';
@@ -12,10 +13,10 @@ export function MixedBodyEditor({ value, onChange, disabled, csrfToken, scopeKey
   csrfToken: string | null; scopeKey: string;
 }) {
   const { __ } = useI18n();
-  const recoveryKey = `opendash.mixed-body.${scopeKey}`;
+  const recoveryKey = scopeKey;
   const retainedSource = (canonical: string, knownCatalog?: BlockCatalogItemDto[]): string => {
     try {
-      const saved = JSON.parse(sessionStorage.getItem(recoveryKey) ?? 'null');
+      const saved = JSON.parse(editorDraftStore.getPendingRichText(recoveryKey) ?? 'null');
       if (saved?.canonical === canonical && typeof saved.source === 'string' && Array.isArray(saved.keys) && Array.isArray(saved.edits) && new TextEncoder().encode(saved.source).length <= 384 * 1024) {
         if (!knownCatalog) return saved.source;
         const probe = projectMixedBody(saved.source, knownCatalog);
@@ -69,9 +70,9 @@ export function MixedBodyEditor({ value, onChange, disabled, csrfToken, scopeKey
   const slotKeys = () => projection?.slots.map(slot => JSON.stringify({ id: slot.block?.payload.id, path: slot.path, start: slot.start, end: slot.end, insertion: slot.insertion })) ?? [];
   const retainPending = (pendingSource?: { token: string; html: string }) => {
     const root = editor.current?.getBody(); if (!root || !projection) return;
-    // Tokens are ephemeral. Only plain slot edits and exact canonical source survive a reload.
+    // Recovery is RAM-only and shares the draft authority/clear lifecycle. No DOM tokens are retained.
     const edits = projection.slots.map(slot => pendingSource?.token === slot.token ? pendingSource.html : root.querySelector(`[data-od-slot="${slot.token}"]`)?.innerHTML ?? slot.value);
-    try { sessionStorage.setItem(recoveryKey, JSON.stringify({ source: projection.source, canonical: lastEmitted.current, keys: slotKeys(), edits })); } catch { /* Live editor remains available. */ }
+    try { editorDraftStore.setPendingRichText(recoveryKey, JSON.stringify({ source: projection.source, canonical: lastEmitted.current, keys: slotKeys(), edits })); } catch { /* Live editor remains available. */ }
   };
   const commit = () => {
     const root = editor.current?.getBody(); if (!root || !projection || disabled) return;
@@ -81,7 +82,7 @@ export function MixedBodyEditor({ value, onChange, disabled, csrfToken, scopeKey
       invalid.current = false; setError('');
       lastEmitted.current = next;
       latestChange.current(next);
-      try { sessionStorage.removeItem(recoveryKey); } catch { /* optional recovery storage */ }
+      try { editorDraftStore.deletePendingRichText(recoveryKey); } catch { /* optional recovery storage */ }
     } catch (cause) {
       invalid.current = true; setError(String(cause)); retainPending(); throw cause;
     }
@@ -100,7 +101,7 @@ export function MixedBodyEditor({ value, onChange, disabled, csrfToken, scopeKey
       onReady={instance => {
         editor.current = instance; bindProjection(projection, instance.getBody());
         try {
-          const saved = JSON.parse(sessionStorage.getItem(recoveryKey) ?? 'null');
+          const saved = JSON.parse(editorDraftStore.getPendingRichText(recoveryKey) ?? 'null');
           if (saved?.source === projection.source && saved.canonical === lastEmitted.current && JSON.stringify(saved.keys) === JSON.stringify(slotKeys()) && Array.isArray(saved.edits) && saved.edits.length === projection.slots.length) {
             saved.edits.forEach((html: unknown, i: number) => {
               if (typeof html === 'string') {
@@ -133,7 +134,7 @@ export function MixedBodyEditor({ value, onChange, disabled, csrfToken, scopeKey
     </div>}
     {error && <div role="alert" className="text-sm text-red-700">{__('The last edit could not be saved. Undo it or restore the last valid content.')}
       <button type="button" onClick={() => editor.current?.undoManager.undo()}>{__('Undo')}</button>
-      <button type="button" onClick={() => { setBase(lastEmitted.current); setRevision(n => n + 1); invalid.current = false; sourceDirty.current = false; setSourceToken(''); setError(''); try { sessionStorage.removeItem(recoveryKey); } catch { /* optional */ } }}>{__('Restore last valid content')}</button>
+      <button type="button" onClick={() => { setBase(lastEmitted.current); setRevision(n => n + 1); invalid.current = false; sourceDirty.current = false; setSourceToken(''); setError(''); try { editorDraftStore.deletePendingRichText(recoveryKey); } catch { /* optional */ } }}>{__('Restore last valid content')}</button>
     </div>}
   </div>;
 }

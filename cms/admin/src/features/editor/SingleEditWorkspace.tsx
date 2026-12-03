@@ -1275,7 +1275,7 @@ export const SingleEditWorkspace: React.FC<SingleEditWorkspaceProps> = ({
           }
         }}
         onSave={intent => void handleSave(intent)}
-        canOpenBuilder={!isPattern && Boolean(settings?.supports.includes('builder'))}
+        draftKey={draftKey} canOpenBuilder={!isPattern && Boolean(settings?.supports.includes('builder'))}
         onOpenBuilder={() => {
           if (!flushRichTextEditors()) return;
           if (isPattern || !settings?.supports.includes('builder')) {

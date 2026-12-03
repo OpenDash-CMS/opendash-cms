@@ -219,6 +219,32 @@ def run(binary, artifacts):
                 assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), "mobile overflow"
                 page.screenshot(path=str(artifacts / "editor-mobile.png"), full_page=True)
                 checks["mobile_no_horizontal_overflow"] = "PASS"
+                # Fault injection verifies the shared TinyMCE draft reaches existing RAM recovery.
+                page.set_viewport_size({"width": 1440, "height": 1000})
+                projected_editor(page)
+                marker = "Retained TinyMCE fault draft"
+                page.frame_locator("iframe.tox-edit-area__iframe").first.locator("[data-od-slot]").first.fill(marker)
+                route_pattern = f"**/api/admin/content-types/page/entries/{entry['id']}/composite"
+                for status in [412, 401]:
+                    def reject(route, code=status):
+                        route.fulfill(status=code, content_type="application/json", body=json.dumps({"error": "Injected save failure"}))
+                    page.route(route_pattern, reject)
+                    with page.expect_response(lambda response: response.url.endswith("/composite") and response.request.method == "PUT") as rejected:
+                        page.get_by_test_id("entry-save-bar").get_by_role("button", name="Save", exact=True).click()
+                    assert rejected.value.status == status
+                    page.unroute(route_pattern, reject)
+                    if status == 412:
+                        expect(page.get_by_text("Version or schema conflict (412). Your draft is retained for resolution.")).to_be_visible()
+                        assert marker in page.frame_locator("iframe.tox-edit-area__iframe").first.locator("body").inner_text()
+                    else:
+                        expect(page.get_by_label("Username", exact=True)).to_be_visible()
+                        page.get_by_label("Username", exact=True).fill("admin")
+                        page.get_by_label("Password", exact=True).fill("Tiny-Disposable-123!")
+                        page.get_by_role("button", name="Sign in", exact=True).click()
+                        projected_editor(page)
+                        assert marker in page.frame_locator("iframe.tox-edit-area__iframe").first.locator("body").inner_text()
+                    checks[f"http_{status}_draft_retained"] = "PASS"
+                assert api_json(ctx, "GET", base, entry_path)["values"]["body"] == original_body
                 assert not external, external
                 assert not errors, errors
                 checks["packaged_same_origin_assets_no_external_requests"] = "PASS"

@@ -163,6 +163,7 @@ export function diffEditorPayload(
 export class EditorDraftStore {
   private drafts = new Map<string, EditorDraftEntry>();
   private quickEditDrafts = new Map<string, QuickEditDraftEntry>();
+  private pendingRichText = new Map<string, string>();
   private sessionEpoch = 1;
   private listeners = new Set<() => void>();
 
@@ -173,12 +174,19 @@ export class EditorDraftStore {
     };
   }
 
+  getPendingRichText(draftKey: string): string | null { return this.pendingRichText.get(draftKey) ?? null; }
+  setPendingRichText(draftKey: string, value: string): void {
+    if (value.length <= 2 * 1024 * 1024) this.pendingRichText.set(draftKey, value);
+  }
+  deletePendingRichText(draftKey: string): void { this.pendingRichText.delete(draftKey); }
+
   getSessionEpoch(): number {
     return this.sessionEpoch;
   }
 
   bumpSessionEpoch(): number {
     this.sessionEpoch += 1;
+    this.pendingRichText.clear();
     for (const listener of Array.from(this.listeners)) {
       try {
         listener();
@@ -275,7 +283,7 @@ export class EditorDraftStore {
 
   hasDirtyKey(draftKey: string): boolean {
     const entry = this.drafts.get(draftKey);
-    return Boolean(entry && (entry.dirty_fields.length || entry.payload.custom_path_dirty || entry.payload.seo_dirty));
+    return this.pendingRichText.has(draftKey) || Boolean(entry && (entry.dirty_fields.length || entry.payload.custom_path_dirty || entry.payload.seo_dirty));
   }
 
   set(entry: EditorDraftEntry): void {
@@ -284,13 +292,15 @@ export class EditorDraftStore {
 
   delete(draftKey: string): void {
     this.drafts.delete(draftKey);
+    this.pendingRichText.delete(draftKey);
   }
 
   clearDraft(typeKey: string, entryId: number): void {
-    this.drafts.delete(this.makeDraftKey(typeKey, entryId));
+    this.delete(this.makeDraftKey(typeKey, entryId));
   }
 
   hasAnyDirty(): boolean {
+    if (this.pendingRichText.size) return true;
     for (const d of this.drafts.values()) {
       if (d.dirty_fields.length > 0 || d.payload.custom_path_dirty || d.payload.seo_dirty) {
         return true;

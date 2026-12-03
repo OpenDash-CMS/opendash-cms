@@ -30,4 +30,6 @@ The reviewer independently rechecked these corrections and closed the remaining
 finding. No additional broad review round or two-clean-round convergence is claimed.
 Subsequent primary hardening binds pending slot recovery to exact canonical/source
 and field addresses, bounds Unicode Text chunks by both characters and bytes, and
-compacts empty insertion regions. Runtime acceptance is recorded separately.
+compacts empty insertion regions. Pending richtext recovery uses the existing
+RAM-only EditorDraftStore lifecycle (clear/quarantine/discard); no browser storage
+is used, following the Single Edit R5 contract. Runtime acceptance is recorded separately.

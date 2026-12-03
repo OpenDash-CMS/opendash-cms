@@ -210,7 +210,9 @@ across initialization failures, 401/412, schema changes and node/entry switches.
 On extraction failure, retain live edits in a recoverable editor session, block
 saving/navigating as though a successful flush occurred, and offer Undo/retry or
 explicitly discard back to the last valid candidate; never silently save stale text.
-Do not persist ephemeral DOM tokens; recover valid canonical drafts plus ordinary
+Retain draft/source/slot recovery in RAM only via EditorDraftStore, never browser
+localStorage/sessionStorage. Session reset/quarantine clears pending richtext recovery;
+explicit discard clears it with the entry draft. Do not persist ephemeral DOM tokens; recover valid canonical drafts plus ordinary
 pending slot edits bound to the source digest/path. Invalid edits cannot be restored
 onto a different source. No automatic retry against a newer entry version.
 
