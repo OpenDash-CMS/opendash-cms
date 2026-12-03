@@ -108,6 +108,7 @@ export function TinyMceEditor(props: TinyMceEditorProps) {
     if (props.value !== canonical) {
       editor.setContent(props.projected ? props.value : sanitizeRichHtmlForVisual(props.value));
       editor.undoManager.clear(); serialized.current = editor.getContent();
+      latest.current.onReady?.(editor);
     }
     emitted.current = props.value;
   }, [props.value, props.projected]);

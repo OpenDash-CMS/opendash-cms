@@ -1,3 +1,4 @@
+import { prepareBodyForStudio } from '../features/editor/mixedBodyHtml.ts';
 import { StudioSharedUsage } from './StudioSharedUsage.tsx';
 import { useStudioHistory } from './useStudioHistory.ts';
 import { setOptionsSourceScope } from '../fields/optionsSource.ts';
@@ -544,8 +545,9 @@ export const StudioWorkspace: React.FC<Props> = ({
       builderApi.getEntryBuilder(entryTypeKey, entryId),
       getContentEntry(entryTypeKey, entryId),
       listPatterns(),
+      builderApi.getBlockSchemas(),
     ])
-      .then(([builderRes, entryRes, patSettled]) => {
+      .then(([builderRes, entryRes, patSettled, schemasRes]) => {
         if (!alive || seq !== loadSeqRef.current || authorityRef.current !== reqAuthority) return;
         if (builderRes.status === 'rejected' && isTrashedConflict(builderRes.reason)) {
           setEntryTrashedBlocked(true);
@@ -568,7 +570,10 @@ export const StudioWorkspace: React.FC<Props> = ({
         setEntryDiagnostics(opened.diagnostics ?? []);
         setEntryHadFreeformWrap(Boolean(opened.had_freeform_wrap));
         setEntryHadRecovery(Boolean(opened.had_recovery));
-        const serverDoc = opened.document ?? EMPTY_DOCUMENT;
+        if (entryRec.version !== opened.version) throw new Error('Entry changed while opening Studio. Reload to use one version.');
+        if (schemasRes.status === 'rejected') throw schemasRes.reason;
+        const serverDoc = entryTypeKey === 'pattern' ? opened.document ?? EMPTY_DOCUMENT
+          : prepareBodyForStudio(typeof entryRec.values.body === 'string' ? entryRec.values.body : '', schemasRes.value);
         setEntrySavedDoc(serverDoc);
         setEntryHadExistingDoc(opened.document !== null);
         if (!retainingEntryDraft) {
