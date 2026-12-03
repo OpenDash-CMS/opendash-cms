@@ -40,9 +40,9 @@ NOT RUN: Tier 2 release workspace campaign; Windows/Linux native/browser verific
 
 ## Schema-budget blocker
 
-A disposable native database with migration0071 has **264 sqlite_schema objects**, exceeding the unchanged256-object guard. The approved spec explicitly requires a revision at this boundary. The measured baseline is256 and the SEO delta is8. Related migration/restore tests fail on this bound; the feature cannot be reported Verified or merge-ready.
+A disposable native database with migration0071 has **264 sqlite_schema objects**, exceeding the unchanged256-object guard. The approved spec explicitly requires a revision at this boundary. The baseline256 is inferred from measured264 minus the inspected SEO delta8. Related migration/restore tests fail on this bound; the feature cannot be reported Verified or merge-ready.
 
-A [Draft amendment](../designs/seo-schema-budget-amendment.md) proposes264 objects while preserving256KiB SQL/object,2MiB total SQL and exact schema fingerprints. Runtime limits remain unchanged pending Owner approval.
+The [revised Draft amendment](../designs/seo-schema-budget-amendment.md) proposes1,024 objects with development headroom while preserving256KiB SQL/object,2MiB total SQL and exact schema fingerprints. The earlier264-only proposal is superseded. Its separate64GiB large-backup target requires another detailed design and is not part of SEO runtime changes. Owner requested research/review before code; runtime limits remain unchanged. The new disposable native probe measured264 objects,2,761 maximum SQL bytes and68,394 total SQL bytes; this is schema evidence, not a backup/restore benchmark.
 
 Chrome acceptance passed7 checks with Chrome158.0.8127.91, binarySHA256 `8c2803a889d7390f1451878ee9d86ecaffe07b39b1b5cb0c4098144a33d93672`. Rust core passed206 tests; SDK passed6 tests in the changed-workspace run before server tests reached this blocker. Final server/integration validation remains incomplete.
 

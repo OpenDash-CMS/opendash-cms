@@ -1,5 +1,7 @@
 # Schema-budget amendment Goldfish review
 
+> Historical review of the superseded264-only amendment. Owner subsequently requested capacity headroom and large-site research. This report does not review or approve the revised1,024-object/large-site proposal.
+
 Date: 2026-12-03. Target: [Draft amendment](../../seo-schema-budget-amendment.md). This is the new narrow design decision raised by the actual schema/restore blocker, separate from implementation finding closure.
 
 Fresh reviewer (`fork_turns:none`) read the Design Critic persona, Feature Spec Standard, amendment, M8 Operations metadata bounds, restore count/length/fingerprint ordering, migration0071 and measured evidence.
