@@ -11,7 +11,7 @@ pub const SEO_TOOL_NAMES: &[&str] = &[
 pub fn seo_tools() -> Vec<Value> {
     let identity = json!({"content_type":{"type":"string"},"id":{"type":"integer","minimum":1}});
     let robots = json!({"type":["object","null"],"additionalProperties":false,"properties":{"nofollow":{"type":"boolean"},"nosnippet":{"type":"boolean"},"max_image_preview":{"enum":["none","standard","large"]}}});
-    let mut patch = json!({"type":"object","additionalProperties":false,"minProperties":1,"properties":{"title":{"type":["string","null"]},"description":{"type":["string","null"]},"canonical_url":{"type":["string","null"]},"og_image_id":{"type":["string","null"]},"noindex":{"type":["boolean","null"]},"robots":robots,"focus_keywords":{"type":["array","null"],"maxItems":5,"items":{"type":"string","minLength":1,"maxLength":80}}}});
+    let mut patch = json!({"type":"object","additionalProperties":false,"minProperties":1,"properties":{"title":{"type":["string","null"]},"description":{"type":["string","null"]},"canonical_url":{"type":["string","null"]},"og_image_id":{"type":["string","null"]},"noindex":{"type":"boolean"},"robots":robots,"focus_keywords":{"type":["array","null"],"maxItems":5,"items":{"type":"string","minLength":1,"maxLength":80}}}});
     let tool = |name: &str, description: &str, properties: Value, required: Value, read: bool| json!({"name":name,"description":description,"annotations":{"readOnlyHint":read},"inputSchema":{"type":"object","additionalProperties":false,"properties":properties,"required":required}});
     let mut proposal = identity.clone();
     proposal["base_entry_version"] = json!({"type":"integer","minimum":1});

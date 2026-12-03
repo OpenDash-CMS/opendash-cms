@@ -40,6 +40,17 @@ async fn xml_html_profiles_and_privacy_share_one_decision() {
     let html = html.text().await.unwrap();
     assert!(html.contains(path));
     assert!(html.contains("noindex,follow"));
+    let lower = html.to_lowercase();
+    assert_eq!(lower.matches("<!doctype html>").count(), 1);
+    assert_eq!(lower.matches("<head>").count(), 1);
+    assert_eq!(lower.matches("<body").count(), 1);
+    assert!(lower.find("noindex,follow").unwrap() < lower.find("</head>").unwrap());
+    assert!(lower.find("</head>").unwrap() < lower.find("<body").unwrap());
+    assert!(lower.find("<body").unwrap() < lower.find("</body>").unwrap());
+    if let (Some(header), Some(footer)) = (lower.find("<header"), lower.find("<footer")) {
+        assert!(header < lower.find("<main").unwrap());
+        assert!(footer > lower.find("</main>").unwrap());
+    }
     let profiles = site
         .json(
             Method::GET,
@@ -257,4 +268,100 @@ async fn image_sitemap_only_emits_active_managed_public_images() {
                 .unwrap()
         )
     );
+}
+
+#[tokio::test]
+async fn term_images_respect_nested_public_acl_and_group_visibility() {
+    let site = Site::start().await;
+    site.set_public(true).await;
+    let created = site.create("post", "term-image-grants").await;
+    let id = created["entry"]["id"].as_i64().unwrap();
+    let locale = site.context("post", id).await["locale"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    let mut media = Vec::new();
+    for seed in 1..=4u8 {
+        let mut bytes = std::io::Cursor::new(Vec::new());
+        image::DynamicImage::ImageRgba8(image::RgbaImage::from_pixel(
+            1,
+            1,
+            image::Rgba([seed, 30, 40, 255]),
+        ))
+        .write_to(&mut bytes, image::ImageFormat::Png)
+        .unwrap();
+        let r = site
+            .http
+            .post(format!("{}/api/admin/media", site.base))
+            .header("Cookie", &site.cookie)
+            .header("X-CSRF-Token", &site.csrf)
+            .header("Content-Type", "image/png")
+            .header("X-Media-Filename", format!("term-grant-{seed}.png"))
+            .body(bytes.into_inner())
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(r.status(), 201);
+        media.push(r.json::<serde_json::Value>().await.unwrap());
+    }
+    let pool = site.pool().await;
+    let fields = json!([{"type":"group","key":"public_group","label":"Public group","public":true,"fields":[
+        {"type":"media","key":"image","label":"Image","public":true},
+        {"type":"media","key":"private_image","label":"Private","public":false}
+    ]}]);
+    let groups = [
+        (
+            "term_public",
+            fields,
+            json!([[{"param":"taxonomy_term","op":"eq","value":"category"}]]),
+            "active",
+        ),
+        (
+            "term_admin",
+            json!([{"type":"media","key":"admin_image","public":true}]),
+            json!([[{"param":"taxonomy_term","op":"eq","value":"category"},{"param":"user_role","op":"eq","value":"admin"}]]),
+            "active",
+        ),
+        (
+            "term_inactive",
+            json!([{"type":"media","key":"inactive_image","public":true}]),
+            json!([[{"param":"taxonomy_term","op":"eq","value":"category"}]]),
+            "provider_inactive",
+        ),
+    ];
+    for (key, fields, location, status) in groups {
+        let group = format!("user:{key}");
+        sqlx::query("INSERT INTO content_field_groups(group_id,owner_kind,local_key,title,fields_json,domain,location_rules_json,status) VALUES(?,'user',?,'Term image grant',?,'term',?,?)")
+            .bind(&group).bind(key).bind(fields.to_string()).bind(location.to_string()).bind(status).execute(&pool).await.unwrap();
+        sqlx::query("INSERT INTO content_field_group_targets(group_id,target_kind,target_key) VALUES(?,'taxonomy_term','category')").bind(group).execute(&pool).await.unwrap();
+    }
+    let term=sqlx::query("INSERT INTO taxonomy_terms(kind,name,slug,locale,translation_group_id,values_json) VALUES('category','Public image term','public-image-term',?,'seo-term-image',?)")
+        .bind(&locale).bind(json!({"public_group":{"image":media[0]["id"],"private_image":media[1]["id"]},"admin_image":media[2]["id"],"inactive_image":media[3]["id"]}).to_string())
+        .execute(&pool).await.unwrap().last_insert_rowid();
+    sqlx::query("INSERT INTO entry_terms(entry_id,term_id) VALUES(?,?)")
+        .bind(id)
+        .bind(term)
+        .execute(&pool)
+        .await
+        .unwrap();
+    sqlx::query("INSERT INTO permalink_route_claims(path,target_kind,target_id,locale) VALUES('/category/public-image-term','term',?,?)")
+        .bind(term.to_string()).bind(&locale).execute(&pool).await.unwrap();
+    site.publish("post", id, 1).await;
+    let r = site
+        .http
+        .get(format!("{}/sitemaps/1.xml", site.base))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(r.status(), 200);
+    let xml = r.text().await.unwrap();
+    for (index, asset) in media.iter().enumerate() {
+        let filename = asset["original_relative_path"]
+            .as_str()
+            .unwrap()
+            .rsplit('/')
+            .next()
+            .unwrap();
+        assert_eq!(xml.contains(filename), index == 0, "media{index}: {xml}");
+    }
 }

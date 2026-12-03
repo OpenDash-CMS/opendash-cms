@@ -150,6 +150,10 @@ async fn sparse_omission_null_false_and_errors_match_transports() {
             json!({"content_type":"post","id":id,"version":3,"robots":{"nofollow":null}}),
         ),
         (
+            "update_seo",
+            json!({"content_type":"post","id":id,"version":3,"noindex":null}),
+        ),
+        (
             "update_home_seo",
             json!({"version":1,"allow_public_update":true,"locale":null}),
         ),

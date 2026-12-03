@@ -59,13 +59,15 @@ async fn render(
         }
     };
     let generation = crate::cache::SiteCacheEpoch::global().current();
-    let (locale, _, _) = settings::get_locale_bcp47_and_dir(db, requested).await?;
-    if requested.is_some_and(|r| r != locale) {
-        return Err(ApiError::not_found("Locale not found."));
-    }
     let mut conn = db.acquire().await?;
     let enabled = settings::list_enabled_locales_in_conn(&mut conn).await?;
     drop(conn);
+    // Unknown locales must be a public404, before the settings lookup that
+    // assumes a registry row exists and otherwise produces a storage error.
+    if requested.is_some_and(|r| !enabled.iter().any(|l| l.code == r)) {
+        return Err(ApiError::not_found("Locale not found."));
+    }
+    let (locale, _, _) = settings::get_locale_bcp47_and_dir(db, requested).await?;
     if !enabled.iter().any(|l| l.code == locale) {
         return Err(ApiError::not_found("Locale not found."));
     }
