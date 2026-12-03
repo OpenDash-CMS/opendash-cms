@@ -83,8 +83,32 @@ pub struct SitemapPreparedPlan {
     pub settings: settings::PublicSiteSettings,
     pub parts: Vec<SitemapPreparedPart>,
 }
+async fn deadline_result<T>(
+    deadline: Instant,
+    future: impl std::future::Future<Output = ApiResult<T>>,
+) -> ApiResult<T> {
+    match tokio::time::timeout_at(deadline.into(), future).await {
+        Ok(result) if Instant::now() < deadline => result,
+        _ => Err(ApiError::service_unavailable("sitemap_busy")),
+    }
+}
 pub async fn prepared_sitemap_plan(db: &SqlitePool) -> ApiResult<Arc<SitemapPreparedPlan>> {
     let deadline = Instant::now() + Duration::from_secs(3);
+    deadline_result(deadline, plan_in_budget(db, deadline)).await
+}
+pub async fn prepared_sitemap_part(db: &SqlitePool, id: usize) -> ApiResult<String> {
+    let deadline = Instant::now() + Duration::from_secs(3);
+    deadline_result(deadline, part_in_budget(db, id, deadline)).await
+}
+pub async fn prepared_html_sitemap(
+    db: &SqlitePool,
+    locale: &str,
+    page: i64,
+) -> ApiResult<Vec<super::HtmlSitemapItem>> {
+    let deadline = Instant::now() + Duration::from_secs(3);
+    deadline_result(deadline, html_in_budget(db, locale, page, deadline)).await
+}
+async fn plan_in_budget(db: &SqlitePool, deadline: Instant) -> ApiResult<Arc<SitemapPreparedPlan>> {
     let _permits = admission(db, deadline).await?;
     let mut conn = sitemap_budget_connection(db, deadline, || true).await?;
     let mut tx = conn.begin().await?;
@@ -110,8 +134,7 @@ pub async fn prepared_sitemap_plan(db: &SqlitePool) -> ApiResult<Arc<SitemapPrep
             .collect(),
     }))
 }
-pub async fn prepared_sitemap_part(db: &SqlitePool, id: usize) -> ApiResult<String> {
-    let deadline = Instant::now() + Duration::from_secs(3);
+async fn part_in_budget(db: &SqlitePool, id: usize, deadline: Instant) -> ApiResult<String> {
     let _permits = admission(db, deadline).await?;
     let mut conn = sitemap_budget_connection(db, deadline, || true).await?;
     let mut tx = conn.begin().await?;
@@ -168,12 +191,12 @@ pub async fn prepared_sitemap_part(db: &SqlitePool, id: usize) -> ApiResult<Stri
     check_deadline(deadline)?;
     Ok(xml)
 }
-pub async fn prepared_html_sitemap(
+async fn html_in_budget(
     db: &SqlitePool,
     locale: &str,
     page: i64,
+    deadline: Instant,
 ) -> ApiResult<Vec<super::HtmlSitemapItem>> {
-    let deadline = Instant::now() + Duration::from_secs(3);
     let _permits = admission(db, deadline).await?;
     let mut conn = sitemap_budget_connection(db, deadline, || true).await?;
     let mut tx = conn.begin().await?;

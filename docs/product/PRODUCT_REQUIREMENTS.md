@@ -63,3 +63,7 @@ Bán hàng (e-commerce), AI dựng trang từ ảnh, luồng duyệt/phê duyệ
 ### SEO authoring foundation
 
 The approved [five-group SEO foundation](../designs/seo-editor-mcp-foundation.md) adds locale/scoped metadata defaults, XML/image/HTML sitemaps, an Editor SEO workspace, a deterministic checklist and external-agent MCP proposals. Proposals are reviewed into the local Editor buffer and applied only through an ordinary human save. Focus keywords are private editorial data; no scores or indexing/ranking guarantees are exposed. Broader SEO analytics, schema tooling and AI services remain outside this delivery. Feature-branch verification and merge state are recorded [separately](../verification/seo-editor-mcp-foundation.md).
+
+### Large-site sitemap freshness amendment
+
+Owner approved [persistent sitemap indexing and background refresh](../designs/large-site-sitemap-index.md) on2026-12-03. Public requests use prepared data; a source transaction immediately fences withdrawn/private/otherwise invalidated URLs and annotations. New/changed routes may be temporarily omitted until incremental refresh, and deterministic processing failures isolate only their routes with Admin diagnostics. Initial/global rebuild may temporarily return503 while durable progress advances. A prepared100k-route site is a qualification target requiring measured evidence, not an inherited capacity guarantee. Merge remains separately gated.

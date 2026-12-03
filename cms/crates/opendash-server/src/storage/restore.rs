@@ -282,6 +282,9 @@ pub async fn validate_and_rebase_copy(db_path: &Path) -> ApiResult<i64> {
         .run(&mut conn)
         .await
         .map_err(|_| ApiError::internal("Không chạy được migrations trên bản sao khôi phục."))?;
+    // Disposable restored index counters must be reset before any source
+    // reconciliation can fire their invalidation triggers.
+    crate::storage::seo::reset_sitemap_index_in_conn(&mut conn).await?;
     sqlx::query("UPDATE seo_proposals SET expires_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE status='pending'").execute(&mut conn).await?;
     crate::storage::page::ensure_embedded_core_blocks_in_conn(&mut conn).await?;
 
@@ -351,7 +354,6 @@ pub async fn validate_and_rebase_copy(db_path: &Path) -> ApiResult<i64> {
     .await?;
 
     crate::storage::search::rebuild_search_index_in_conn(&mut conn).await?;
-    crate::storage::seo::reset_sitemap_index_in_conn(&mut conn).await?;
 
     let integrity: String = sqlx::query_scalar("PRAGMA integrity_check")
         .fetch_one(&mut conn)

@@ -57,6 +57,29 @@ pub async fn run_sitemap_index_chunk(
     recovery: RecoveryState,
     prefer_base: bool,
 ) -> ApiResult<bool> {
+    let mut failed_claim = None;
+    let result = run_chunk_inner(
+        db,
+        coordinator.clone(),
+        recovery.clone(),
+        prefer_base,
+        &mut failed_claim,
+    )
+    .await;
+    // Inner connection, snapshot and lease have all been dropped before a
+    // separate bounded receipt admission. Maintenance can refuse it entirely.
+    if result.is_err() {
+        let _ = record_sitemap_chunk_error(db, coordinator, recovery, failed_claim.as_ref()).await;
+    }
+    result
+}
+async fn run_chunk_inner(
+    db: &SqlitePool,
+    coordinator: Arc<SiteCoordinator>,
+    recovery: RecoveryState,
+    prefer_base: bool,
+    failed_claim: &mut Option<SitemapDirtyClaim>,
+) -> ApiResult<bool> {
     if recovery.is_safe_mode() {
         return Ok(false);
     }
@@ -69,6 +92,16 @@ pub async fn run_sitemap_index_chunk(
         sitemap_budget_connection(db, deadline, move || alive(&c, &r, epoch, deadline)).await?;
     let mut read = conn.begin().await?;
     let state = sitemap_index_state(&mut read).await?;
+    if state.format_version < INDEX_FORMAT {
+        read.commit().await?;
+        let mut tx = conn.begin_with("BEGIN IMMEDIATE").await?;
+        reset_sitemap_index_in_conn(&mut tx).await?;
+        if !alive(&coordinator, &recovery, epoch, deadline) {
+            return Err(ApiError::service_unavailable("sitemap_cancelled"));
+        }
+        tx.commit().await?;
+        return Ok(true);
+    }
     if state.format_version != INDEX_FORMAT {
         return Err(ApiError::service_unavailable("sitemap_index_format"));
     }
@@ -82,6 +115,9 @@ pub async fn run_sitemap_index_chunk(
         if !alive(&coordinator, &recovery, epoch, deadline) {
             return Ok(false);
         }
+        sqlx::query("UPDATE sitemap_index_state SET last_error_code=NULL WHERE id=1")
+            .execute(&mut *tx)
+            .await?;
         tx.commit().await?;
         return Ok(true);
     }
@@ -90,6 +126,7 @@ pub async fn run_sitemap_index_chunk(
     } else {
         None
     };
+    *failed_claim = claim.clone();
     if claim
         .as_ref()
         .is_some_and(|c| c.scope_kind == "global_policy")
@@ -103,6 +140,9 @@ pub async fn run_sitemap_index_chunk(
         if !alive(&coordinator, &recovery, epoch, deadline) {
             return Ok(false);
         }
+        sqlx::query("UPDATE sitemap_index_state SET last_error_code=NULL WHERE id=1")
+            .execute(&mut *tx)
+            .await?;
         tx.commit().await?;
         return Ok(true);
     }
@@ -185,10 +225,6 @@ pub async fn run_sitemap_index_chunk(
                     ];
                 }
                 Err(error) => {
-                    read.rollback().await?;
-                    if let Some(c) = &claim {
-                        defer_sitemap_scope(db, c).await?;
-                    }
                     return Err(error);
                 }
             }
@@ -237,19 +273,45 @@ pub async fn run_sitemap_index_chunk(
     if !alive(&coordinator, &recovery, epoch, deadline) {
         return Ok(false);
     }
+    sqlx::query("UPDATE sitemap_index_state SET last_error_code=NULL WHERE id=1")
+        .execute(&mut *tx)
+        .await?;
     tx.commit().await?;
     drop(lease);
     Ok(true)
 }
 
-/// A short admitted infrastructure-error receipt contains no source data.
-pub async fn record_sitemap_chunk_error(db: &SqlitePool) -> ApiResult<()> {
-    let mut tx = db.begin_with("BEGIN IMMEDIATE").await?;
+/// A short, cancellable error receipt never waits on an ordinary pooled writer.
+pub(super) async fn record_sitemap_chunk_error(
+    db: &SqlitePool,
+    coordinator: Arc<SiteCoordinator>,
+    recovery: RecoveryState,
+    claim: Option<&SitemapDirtyClaim>,
+) -> ApiResult<()> {
+    if recovery.is_safe_mode() {
+        return Ok(());
+    }
+    let Ok(lease) = coordinator.admit_mutation() else {
+        return Ok(());
+    };
+    let epoch = lease.maintenance_epoch();
+    let deadline = Instant::now() + Duration::from_secs(2);
+    let c = coordinator.clone();
+    let r = recovery.clone();
+    let mut conn =
+        sitemap_budget_connection(db, deadline, move || alive(&c, &r, epoch, deadline)).await?;
+    let mut tx = conn.begin_with("BEGIN IMMEDIATE").await?;
+    if let Some(c) = claim {
+        sqlx::query("UPDATE sitemap_dirty SET attempts=attempts+1,next_attempt_at=unixepoch()+CASE attempts WHEN 0 THEN 1 WHEN 1 THEN 5 WHEN 2 THEN 30 ELSE 300 END,error_code='sitemap_refresh_failed' WHERE scope_kind=? AND scope_key=? AND revision=?").bind(&c.scope_kind).bind(&c.scope_key).bind(c.revision).execute(&mut *tx).await?;
+    }
     sqlx::query(
         "UPDATE sitemap_index_state SET last_error_code='sitemap_refresh_failed' WHERE id=1",
     )
     .execute(&mut *tx)
     .await?;
+    if !alive(&coordinator, &recovery, epoch, deadline) {
+        return Ok(());
+    }
     tx.commit().await?;
     Ok(())
 }

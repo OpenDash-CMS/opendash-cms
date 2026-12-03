@@ -167,11 +167,30 @@ impl Site {
         )
         .await
     }
+    /// Positive sitemap fixtures wait for the explicitly asynchronous contract.
+    /// Privacy-fence tests intentionally read before any such wait.
+    pub async fn wait_sitemap_ready(&self) {
+        for _ in 0..600 {
+            let status = self
+                .json(Method::GET, "/api/admin/seo/sitemap/status", None, None)
+                .await;
+            if status["phase"] == "ready" && status["dirty_count"] == 0 {
+                assert_eq!(status["failed_count"], 0, "{status}");
+                return;
+            }
+            tokio::time::sleep(Duration::from_millis(50)).await;
+        }
+        panic!(
+            "sitemap did not settle: {}",
+            fs::read_to_string(self.root.join("server.log")).unwrap_or_default()
+        );
+    }
     pub async fn set_public(&self, indexing: bool) {
         let old = self
             .json(Method::GET, "/api/admin/settings/public", None, None)
             .await;
         self.json(Method::PUT,"/api/admin/settings/public",Some(old["version"].as_i64().unwrap()),Some(json!({"public_origin":self.base,"content_language":old["content_language"],"indexing_enabled":indexing}))).await;
+        self.wait_sitemap_ready().await;
     }
     pub async fn publish(&self, key: &str, id: i64, version: i64) -> Value {
         self.json(

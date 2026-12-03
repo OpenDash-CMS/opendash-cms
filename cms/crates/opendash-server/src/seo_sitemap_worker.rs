@@ -29,12 +29,6 @@ pub fn spawn_sitemap_index_worker(
                     tokio::task::yield_now().await
                 }
                 other => {
-                    if other.is_err() && !recovery.is_safe_mode() {
-                        // A separate short admission protects even error receipts.
-                        if let Ok(_lease) = coordinator.admit_mutation() {
-                            let _ = seo::record_sitemap_chunk_error(&db).await;
-                        }
-                    }
                     let delay = if other.is_err() {
                         let d = [1, 5, 30, 300][failures.min(3)];
                         failures += 1;

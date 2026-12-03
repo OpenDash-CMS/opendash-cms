@@ -169,7 +169,7 @@ async fn actual_sql_byte_limits_precede_authentication() {
 
 #[tokio::test]
 async fn current_and_historical_schema_restore_but_tampered_objects_reject() {
-    for version in [33, 69, 71] {
+    for version in [33, 69, 72] {
         let fixture = Fixture::new();
         let mut conn = fixture.connection().await;
         let base = compiled_migrator();

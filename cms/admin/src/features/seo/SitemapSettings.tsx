@@ -21,7 +21,7 @@ export function SitemapSettings({ onApiError, csrfToken }: { onApiError: (error:
     setRebuilding(true);
     try { setStatus(await rebuildSitemapIndex(csrfToken)); } catch (error) { onApiError(error); } finally { setRebuilding(false); }
   }
-  const statusLabel = status?.failed_count || status?.phase === 'error' ? __('Needs attention') : status?.phase !== 'ready' ? __('Preparing sitemap') : status?.dirty_count ? __('Updating sitemap') : __('Sitemap is up to date');
+  const statusLabel = status?.failed_count || status?.error_codes.length || status?.phase === 'error' ? __('Needs attention') : status?.phase !== 'ready' ? __('Preparing sitemap') : status?.dirty_count ? __('Updating sitemap') : __('Sitemap is up to date');
   const [page, setPage] = useState<SitemapDiagnosticPage | null>(null); const [cursor, setCursor] = useState(''); const [locale, setLocale] = useState(''); const [type, setType] = useState(''); const [reason, setReason] = useState(''); const [busy, setBusy] = useState(false); const [config, setConfig] = useState<{ public_origin: string | null; indexing_enabled: boolean } | null>(null);
   async function load(next = '') {
     setBusy(true); const query = new URLSearchParams({ limit: '50' }); if (next) query.set('cursor', next); if (locale) query.set('locale', locale); if (type) query.set('content_type', type); if (reason) query.set('reason', reason);

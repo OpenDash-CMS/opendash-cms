@@ -79,7 +79,14 @@ pub async fn sitemap_index_status(db: &SqlitePool) -> ApiResult<SitemapIndexStat
     let last = sqlx::query_scalar("SELECT last_completed_at FROM sitemap_index_state WHERE id=1")
         .fetch_one(&mut *tx)
         .await?;
-    let errors=sqlx::query_scalar("SELECT DISTINCT error_code FROM sitemap_index_rows WHERE row_state='blocked' AND policy_revision=? AND error_code IS NOT NULL LIMIT 20").bind(s.policy_revision).fetch_all(&mut *tx).await?;
+    let mut errors=sqlx::query_scalar("SELECT DISTINCT error_code FROM sitemap_index_rows WHERE row_state='blocked' AND policy_revision=? AND error_code IS NOT NULL UNION SELECT DISTINCT error_code FROM sitemap_dirty WHERE error_code IS NOT NULL LIMIT 20").bind(s.policy_revision).fetch_all(&mut *tx).await?;
+    let infra: Option<String> =
+        sqlx::query_scalar("SELECT last_error_code FROM sitemap_index_state WHERE id=1")
+            .fetch_one(&mut *tx)
+            .await?;
+    if infra.is_some() && !errors.iter().any(|s| s == "sitemap_refresh_failed") {
+        errors.push("sitemap_refresh_failed".to_string());
+    }
     tx.commit().await?;
     Ok(SitemapIndexStatus {
         phase: s.phase,
@@ -100,18 +107,33 @@ pub async fn request_sitemap_rebuild(db: &SqlitePool) -> ApiResult<()> {
 }
 /// Only called on the isolated, authenticated restore copy, before activation.
 pub async fn reset_sitemap_index_in_conn(conn: &mut SqliteConnection) -> ApiResult<()> {
-    sqlx::query("DELETE FROM sitemap_index_dependencies")
+    // Derived counters are untrusted on an isolated restore copy too. Removing
+    // the singleton first prevents forged queue_count from breaking its delete
+    // triggers. No source writes occur before the fresh singleton is installed.
+    let old: Option<i64> =
+        sqlx::query_scalar("SELECT policy_revision FROM sitemap_index_state WHERE id=1")
+            .fetch_optional(&mut *conn)
+            .await?;
+    let policy = old
+        .and_then(|v| v.checked_add(1))
+        .filter(|v| *v > 0)
+        .unwrap_or(1);
+    sqlx::query("DELETE FROM sitemap_index_state")
         .execute(&mut *conn)
         .await?;
-    sqlx::query("DELETE FROM sitemap_index_rows")
-        .execute(&mut *conn)
+    for query in [
+        "DELETE FROM sitemap_index_dependencies",
+        "DELETE FROM sitemap_index_rows",
+        "DELETE FROM sitemap_index_parts",
+        "DELETE FROM sitemap_dirty",
+        "DELETE FROM sitemap_source_versions",
+    ] {
+        sqlx::query(query).execute(&mut *conn).await?;
+    }
+    sqlx::query("INSERT INTO sitemap_index_state(id,format_version,policy_revision) VALUES(1,?,?)")
+        .bind(INDEX_FORMAT)
+        .bind(policy)
+        .execute(conn)
         .await?;
-    sqlx::query("DELETE FROM sitemap_index_parts")
-        .execute(&mut *conn)
-        .await?;
-    sqlx::query("DELETE FROM sitemap_dirty")
-        .execute(&mut *conn)
-        .await?;
-    sqlx::query("UPDATE sitemap_index_state SET policy_revision=policy_revision+1,phase='unbuilt',enum_kind=1,enum_cursor='null',high_water='{}',last_completed_at=NULL,last_error_code=NULL WHERE id=1").execute(conn).await?;
     Ok(())
 }

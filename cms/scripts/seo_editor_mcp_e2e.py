@@ -85,6 +85,13 @@ def run(binary: pathlib.Path, artifacts: pathlib.Path, checks: list[str]) -> dic
                     checks.append("metadata_save_freezes_controls_until_response")
                     page.get_by_role("tab", name="Sitemaps", exact=True).click()
                     expect(page.get_by_role("heading", name="Sitemap diagnostics", exact=True)).to_be_visible()
+                    status_panel = page.get_by_test_id("sitemap-index-status")
+                    expect(status_panel.get_by_role("status")).to_have_text("Sitemap is up to date", timeout=20000)
+                    with page.expect_response(lambda r: "/api/admin/seo/sitemap/rebuild" in r.url and r.request.method == "POST") as rebuilt:
+                        status_panel.get_by_role("button", name="Rebuild sitemap index", exact=True).click()
+                    assert rebuilt.value.status == 202
+                    expect(status_panel.get_by_role("status")).to_have_text("Sitemap is up to date", timeout=20000)
+                    checks.append("sitemap_progress_and_guarded_rebuild_complete_in_browser")
                     page.set_viewport_size({"width": 390, "height": 844})
                     page.screenshot(path=str(artifacts / "settings-mobile.png"), full_page=True)
                     checks.append("sitemap_settings_desktop_mobile_and_public_links")

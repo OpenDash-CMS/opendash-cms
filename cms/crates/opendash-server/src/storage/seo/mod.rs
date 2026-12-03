@@ -73,5 +73,14 @@ mod sitemap_index_enumeration;
 mod sitemap_index_publish;
 mod sitemap_index_queue;
 mod sitemap_index_worker;
-pub use sitemap_index_worker::{record_sitemap_chunk_error, run_sitemap_index_chunk};
+pub use sitemap_index_worker::run_sitemap_index_chunk;
 mod sitemap_index_read;
+#[cfg(test)]
+mod sitemap_index_tests;
+
+#[cfg(test)]
+mod sitemap_index_allocation;
+mod sitemap_index_limits;
+
+#[cfg(test)]
+mod sitemap_index_capacity_tests;

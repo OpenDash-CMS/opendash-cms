@@ -64,10 +64,6 @@ pub async fn acknowledge_scope(
         .await?;
     Ok(())
 }
-pub async fn defer_sitemap_scope(db: &SqlitePool, claim: &SitemapDirtyClaim) -> ApiResult<()> {
-    sqlx::query("UPDATE sitemap_dirty SET attempts=attempts+1,next_attempt_at=unixepoch()+CASE attempts WHEN 0 THEN 1 WHEN 1 THEN 5 WHEN 2 THEN 30 ELSE 300 END,error_code='sitemap_refresh_failed' WHERE scope_kind=? AND scope_key=? AND revision=?").bind(&claim.scope_kind).bind(&claim.scope_key).bind(claim.revision).execute(db).await?;
-    Ok(())
-}
 pub async fn start_sitemap_enumeration(
     conn: &mut SqliteConnection,
     state: &SitemapIndexState,

@@ -17,6 +17,7 @@ async fn xml_html_profiles_and_privacy_share_one_decision() {
         .unwrap();
     assert_eq!(draft.status(), 200);
     let published = site.publish("post", id, 1).await;
+    site.wait_sitemap_ready().await;
     assert!(published["version"].as_i64().unwrap_or(2) >= 2);
     let context = site.context("post", id).await;
     let path = context["route"]["canonical_path"].as_str().unwrap();
@@ -162,6 +163,7 @@ async fn cold_requests_are_bounded_and_withdrawn_urls_never_reappear() {
     let created = site.create("post", "concurrent-seo").await;
     let id = created["entry"]["id"].as_i64().unwrap();
     site.publish("post", id, 1).await;
+    site.wait_sitemap_ready().await;
     let context = site.context("post", id).await;
     let path = context["route"]["canonical_path"]
         .as_str()
@@ -248,6 +250,7 @@ async fn image_sitemap_only_emits_active_managed_public_images() {
         404
     );
     site.publish("post", id, 2).await;
+    site.wait_sitemap_ready().await;
     let xml = site
         .http
         .get(format!("{}/sitemaps/1.xml", site.base))
@@ -347,6 +350,7 @@ async fn term_images_respect_nested_public_acl_and_group_visibility() {
     sqlx::query("INSERT INTO permalink_route_claims(path,target_kind,target_id,locale) VALUES('/category/public-image-term','term',?,?)")
         .bind(term.to_string()).bind(&locale).execute(&pool).await.unwrap();
     site.publish("post", id, 1).await;
+    site.wait_sitemap_ready().await;
     let r = site
         .http
         .get(format!("{}/sitemaps/1.xml", site.base))

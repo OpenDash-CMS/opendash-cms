@@ -69,6 +69,12 @@ pub async fn scoped_sitemap_queries(
     if entries.len() > 1024 || terms.len() > 1024 {
         return Err(ApiError::service_unavailable("sitemap_dependency_limit"));
     }
+    super::sitemap_index_limits::preflight_policy_sources(
+        conn,
+        &entries.iter().copied().collect::<Vec<_>>(),
+        &terms.iter().copied().collect::<Vec<_>>(),
+    )
+    .await?;
     let eids = numbers(&entries);
     let tids = numbers(&terms);
     let policy=super::EFFECTIVE_POLICY_CTES
@@ -160,6 +166,17 @@ pub async fn evaluate_sitemap_candidates(
     }
     let all_rows = rows.clone();
     rows.retain(|r| !oversized.contains(&(if r.0 == 1 { 2 } else { r.0 }, r.1)));
+    super::sitemap_index_limits::preflight_annotations(conn, &rows).await?;
+    super::sitemap_index_limits::preflight_value_nodes(conn, &rows).await?;
+    // Bound relation expansion before context/schema/image hydration, including
+    // failed/withdrawn identities that still need tombstones or retry fences.
+    let mut prepared = super::sitemap_index_dependencies::prepare_dependencies(
+        conn,
+        keys,
+        &all_rows,
+        &BTreeMap::new(),
+    )
+    .await?;
     let mut batch = hydrate_sitemap_rows(conn, origin, rows, &policy, &route_ctes).await?;
     let (_, grants) = super::sitemap_images::load_sitemap_images_with_dependencies(
         conn,
@@ -167,9 +184,27 @@ pub async fn evaluate_sitemap_candidates(
         &mut batch.routes,
     )
     .await?;
-    let mut prepared =
-        super::sitemap_index_dependencies::prepare_dependencies(conn, keys, &all_rows, &grants)
-            .await?;
+    for p in &mut prepared {
+        if let Some(source) = all_rows.iter().find(|r| {
+            r.0 == p.key.kind
+                && r.5 == p.key.locale
+                && (p.key.kind == 1
+                    || if p.key.kind == 3 {
+                        r.2 == p.key.entity_key
+                    } else {
+                        r.1 == p.key.numeric_id
+                    })
+        }) {
+            if let Some(ids) = grants.get(&(source.0, source.1)) {
+                for id in ids {
+                    p.dependencies
+                        .push((IndexScope::new("media", id.clone()), 0));
+                }
+                p.dependencies.sort();
+                p.dependencies.dedup();
+            }
+        }
+    }
     let all_scopes: Vec<_> = prepared
         .iter()
         .flat_map(|p| p.dependencies.iter().map(|(k, _)| k.clone()))
@@ -212,13 +247,20 @@ pub async fn evaluate_sitemap_candidates(
                     })
         });
         if let Some(route) = route {
-            let xml = crate::seo::render_sitemap_part(
+            let xml = match crate::seo::render_sitemap_part(
                 &settings,
                 &crate::storage::sitemap::SitemapRouteList {
                     routes: vec![route.clone()],
                     decoded_bytes: 0,
                 },
-            )?;
+            ) {
+                Ok(xml) => xml,
+                Err(error) if error.0.is_client_error() => {
+                    p.error = Some("sitemap_url_invalid".into());
+                    continue;
+                }
+                Err(error) => return Err(error),
+            };
             let start = xml
                 .find("  <url>")
                 .ok_or_else(|| ApiError::internal("Missing sitemap fragment"))?;
