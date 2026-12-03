@@ -389,7 +389,7 @@
   .od-sidebar-bottom { border-top: 1px solid var(--color-od-border); color: var(--color-od-muted); }
   .od-workspace { min-width: 0; }
   .od-topbar {
-    min-height: 56px; position: sticky; top: 0; z-index: 20;
+    min-height: 58px; position: sticky; top: 0; z-index: 20;
     border-bottom: 1px solid var(--color-od-border);
     background: rgba(255, 255, 255, .92);
     backdrop-filter: blur(8px);
@@ -421,10 +421,6 @@
     border: 1px solid #fcd34d; border-radius: 999px;
     background: #fffbeb; padding: 3px 10px; color: #92400e;
     font-size: 11px; font-weight: 600;
-  }
-  .od-welcome {
-    background: var(--color-od-surface);
-    border: 1px solid var(--color-od-border);
   }
   .od-editor-panel #builder-main { grid-template-columns: minmax(280px, 355px) minmax(0, 1fr); gap: 20px; }
   .od-editor-panel #builder-main, .od-editor-panel #content-main { min-width: 0; }
