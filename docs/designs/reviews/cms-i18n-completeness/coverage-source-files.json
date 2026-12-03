@@ -1,0 +1,3967 @@
+{
+  "baseline": "b956d3ac822b53a3fc6a8ecdef52253802649124",
+  "permission": "Exact source files for literal/gettext/error-reference coverage only. Candidate presence is not confirmed defect or permission for architecture changes; preserve authored/technical/internal/opaque values. Structural adapters are separately enumerated in ownership-contract.md.",
+  "files": [
+    {
+      "path": "cms/admin/src/App.tsx",
+      "candidate_origins": [
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/api/activity.ts",
+      "candidate_origins": [
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/api/auth.ts",
+      "candidate_origins": [
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/api/builder.ts",
+      "candidate_origins": [
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/api/client.ts",
+      "candidate_origins": [
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/api/contact.ts",
+      "candidate_origins": [
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/api/content.ts",
+      "candidate_origins": [
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/api/dashboard.ts",
+      "candidate_origins": [
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/api/locales.ts",
+      "candidate_origins": [
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/api/media.ts",
+      "candidate_origins": [
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/api/menus.ts",
+      "candidate_origins": [
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/api/operations.ts",
+      "candidate_origins": [
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/api/optionsPages.ts",
+      "candidate_origins": [
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/api/packages.ts",
+      "candidate_origins": [
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/api/patterns.ts",
+      "candidate_origins": [
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/api/plugins.ts",
+      "candidate_origins": [
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/api/redirects.ts",
+      "candidate_origins": [
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/api/revisions.ts",
+      "candidate_origins": [
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/api/sections.ts",
+      "candidate_origins": [
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/api/seo.ts",
+      "candidate_origins": [
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/api/seoAuthoring.ts",
+      "candidate_origins": [
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/api/settings.ts",
+      "candidate_origins": [
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/api/smtp.ts",
+      "candidate_origins": [
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/api/studio.ts",
+      "candidate_origins": [
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/api/taxonomy.ts",
+      "candidate_origins": [
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/api/themes.ts",
+      "candidate_origins": [
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/api/users.ts",
+      "candidate_origins": [
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/builder/BuilderEditorCore.tsx",
+      "candidate_origins": [
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/builder/BuilderInspector.tsx",
+      "candidate_origins": [
+        "admin:literal_candidates",
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/builder/BuilderPreviewFrame.tsx",
+      "candidate_origins": [
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/builder/DiagnosticsBanner.tsx",
+      "candidate_origins": [
+        "admin:dynamic_sinks",
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/builder/PatternLibraryModal.tsx",
+      "candidate_origins": [
+        "admin:dynamic_sinks",
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/builder/StudioFieldControls/basic.tsx",
+      "candidate_origins": [
+        "admin:dynamic_sinks",
+        "admin:literal_candidates",
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/builder/StudioFieldControls/color_media.tsx",
+      "candidate_origins": [
+        "admin:dynamic_sinks",
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/builder/StudioFieldControls/link_richtext.tsx",
+      "candidate_origins": [
+        "admin:dynamic_sinks",
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/builder/StudioFieldControls/shared.tsx",
+      "candidate_origins": [
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/builder/StudioFieldControls/spacing.tsx",
+      "candidate_origins": [
+        "admin:dynamic_sinks",
+        "admin:literal_candidates",
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/builder/StudioRichTextLightbox.tsx",
+      "candidate_origins": [
+        "admin:literal_candidates",
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/builder/SyncedPatternsTab.tsx",
+      "candidate_origins": [
+        "admin:dynamic_sinks",
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/builder/document/types_and_tree.ts",
+      "candidate_origins": [
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/components/AdminConfirmProvider.tsx",
+      "candidate_origins": [
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/components/AdminPrimitives.tsx",
+      "candidate_origins": [
+        "admin:dynamic_sinks"
+      ]
+    },
+    {
+      "path": "cms/admin/src/components/ConfirmDialog.tsx",
+      "candidate_origins": [
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/components/FormPrimitives.tsx",
+      "candidate_origins": [
+        "admin:dynamic_sinks"
+      ]
+    },
+    {
+      "path": "cms/admin/src/components/LocaleTabs.tsx",
+      "candidate_origins": [
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/components/ToastBanner.tsx",
+      "candidate_origins": [
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/components/UploadFileButton.tsx",
+      "candidate_origins": [
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/features/contact/ContactInboxPanel.tsx",
+      "candidate_origins": [
+        "admin:dynamic_sinks",
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/features/contact/ContactMessageDetails.tsx",
+      "candidate_origins": [
+        "admin:dynamic_sinks",
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/features/contact/ContactPanel.tsx",
+      "candidate_origins": [
+        "admin:dynamic_sinks",
+        "admin:literal_candidates",
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/features/contact/SmtpSettingsPanel.tsx",
+      "candidate_origins": [
+        "admin:literal_candidates",
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/features/content/ContentTypeColumnsEditor.tsx",
+      "candidate_origins": [
+        "admin:dynamic_sinks",
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/features/content/ContentTypeDeleteModal.tsx",
+      "candidate_origins": [
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/features/content/ContentTypeEntryBlockers.tsx",
+      "candidate_origins": [
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/features/content/ContentTypeForm.tsx",
+      "candidate_origins": [
+        "admin:dynamic_sinks",
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/features/content/ContentTypeGeneralPanel.tsx",
+      "candidate_origins": [
+        "admin:dynamic_sinks",
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/features/content/ContentTypeRetainedTrashPanel.tsx",
+      "candidate_origins": [
+        "admin:dynamic_sinks",
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/features/content/ContentTypeSchemaSettings.tsx",
+      "candidate_origins": [
+        "admin:dynamic_sinks",
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/features/content/EditorLayoutConfigurator.tsx",
+      "candidate_origins": [
+        "admin:dynamic_sinks",
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/features/content/EntryExtraActions.tsx",
+      "candidate_origins": [
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/features/content/EntryListColumns.tsx",
+      "candidate_origins": [
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/features/content/EntryListPage.tsx",
+      "candidate_origins": [
+        "admin:dynamic_sinks",
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/features/content/QuickEditForm.tsx",
+      "candidate_origins": [
+        "admin:dynamic_sinks",
+        "admin:literal_candidates",
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/features/content/QuickEditModal.tsx",
+      "candidate_origins": [
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/features/content/bulkEntryActions.ts",
+      "candidate_origins": [
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/features/dashboard/DashboardActivityCard.tsx",
+      "candidate_origins": [
+        "admin:dynamic_sinks",
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/features/dashboard/DashboardPage.tsx",
+      "candidate_origins": [
+        "admin:dynamic_sinks",
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/features/dashboard/DashboardWidgets.tsx",
+      "candidate_origins": [
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/features/dashboard/DashboardWidgetsSection.tsx",
+      "candidate_origins": [
+        "admin:dynamic_sinks",
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/features/editor/EntrySaveBar.tsx",
+      "candidate_origins": [
+        "admin:literal_candidates",
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/features/editor/EntrySeoPanel.tsx",
+      "candidate_origins": [
+        "admin:dynamic_sinks",
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/features/editor/PanelFieldSliceForm.tsx",
+      "candidate_origins": [
+        "admin:dynamic_sinks",
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/features/editor/PanelRegionRenderer.tsx",
+      "candidate_origins": [
+        "admin:dynamic_sinks",
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/features/editor/PublishBoxPanel.tsx",
+      "candidate_origins": [
+        "admin:literal_candidates",
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/features/editor/SeoProposalInbox.tsx",
+      "candidate_origins": [
+        "admin:dynamic_sinks",
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/features/editor/SingleEditBuilderPromptDialog.tsx",
+      "candidate_origins": [
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/features/editor/SingleEditTranslationModal.tsx",
+      "candidate_origins": [
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/features/editor/SingleEditTranslationsPanel.tsx",
+      "candidate_origins": [
+        "admin:dynamic_sinks",
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/features/editor/SingleEditWorkspace.tsx",
+      "candidate_origins": [
+        "admin:dynamic_sinks",
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/features/editor/useSeoWorkspace.ts",
+      "candidate_origins": [
+        "admin:literal_candidates"
+      ]
+    },
+    {
+      "path": "cms/admin/src/features/extensions/AdminContributionRenderer.tsx",
+      "candidate_origins": [
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/features/field-groups/FieldAdvancedSettings.tsx",
+      "candidate_origins": [
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/features/field-groups/FieldChoicesEditor.tsx",
+      "candidate_origins": [
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/features/field-groups/FieldConditionalLogicEditor.tsx",
+      "candidate_origins": [
+        "admin:dynamic_sinks",
+        "admin:literal_candidates",
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/features/field-groups/FieldGroupEditorPage.tsx",
+      "candidate_origins": [
+        "admin:literal_candidates",
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/features/field-groups/FieldGroupsListPage.tsx",
+      "candidate_origins": [
+        "admin:dynamic_sinks",
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/features/field-groups/FieldGroupsWorkspace.tsx",
+      "candidate_origins": [
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/features/field-groups/FieldSpecEditorCard.tsx",
+      "candidate_origins": [
+        "admin:dynamic_sinks",
+        "admin:literal_candidates",
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/features/field-groups/LocationRulesBuilder.tsx",
+      "candidate_origins": [
+        "admin:dynamic_sinks",
+        "admin:literal_candidates",
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/features/field-groups/LocationValuePicker.tsx",
+      "candidate_origins": [
+        "admin:dynamic_sinks",
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/features/field-groups/fieldBuilderHelpers.ts",
+      "candidate_origins": [
+        "admin:literal_candidates"
+      ]
+    },
+    {
+      "path": "cms/admin/src/features/library/TemplateLibraryPage.tsx",
+      "candidate_origins": [
+        "admin:dynamic_sinks",
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/features/media/MediaDetailsDrawer.tsx",
+      "candidate_origins": [
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/features/media/MediaDetailsPanel.tsx",
+      "candidate_origins": [
+        "admin:dynamic_sinks",
+        "admin:literal_candidates",
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/features/media/MediaLibraryGrid.tsx",
+      "candidate_origins": [
+        "admin:literal_candidates",
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/features/media/MediaLibraryPage.tsx",
+      "candidate_origins": [
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/features/media/MediaLibraryToolbar.tsx",
+      "candidate_origins": [
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/features/media/MediaPicker.tsx",
+      "candidate_origins": [
+        "admin:literal_candidates",
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/features/media/MediaVariantsRegenerateCard.tsx",
+      "candidate_origins": [
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/features/media/library/fileValidation.ts",
+      "candidate_origins": [
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/features/operations/ActivityHistoryPage.tsx",
+      "candidate_origins": [
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/features/operations/AdminToolsOutlet.tsx",
+      "candidate_origins": [
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/features/operations/BackupToolsPanel.tsx",
+      "candidate_origins": [
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/features/operations/BackupsPanel.tsx",
+      "candidate_origins": [
+        "admin:literal_candidates",
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/features/operations/CsvImportModal.tsx",
+      "candidate_origins": [
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/features/operations/ManualRedirectsPanel.tsx",
+      "candidate_origins": [
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/features/operations/NotFoundExportButton.tsx",
+      "candidate_origins": [
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/features/operations/NotFoundLogPanel.tsx",
+      "candidate_origins": [
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/features/operations/ReconcilePanel.tsx",
+      "candidate_origins": [
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/features/operations/RedirectFormModal.tsx",
+      "candidate_origins": [
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/features/operations/RedirectsToolsPanel.tsx",
+      "candidate_origins": [
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/features/operations/RestoreJobResult.tsx",
+      "candidate_origins": [
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/features/operations/RestorePanel.tsx",
+      "candidate_origins": [
+        "admin:literal_candidates",
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/features/operations/SearchIndexToolsPanel.tsx",
+      "candidate_origins": [
+        "admin:literal_candidates",
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/features/options-pages/CustomOptionsPageView.tsx",
+      "candidate_origins": [
+        "admin:dynamic_sinks",
+        "admin:literal_candidates",
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/features/options-pages/OptionsPageFormCard.tsx",
+      "candidate_origins": [
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/features/options-pages/OptionsPagesListPage.tsx",
+      "candidate_origins": [
+        "admin:dynamic_sinks",
+        "admin:literal_candidates",
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/features/patterns/PatternsPage.tsx",
+      "candidate_origins": [
+        "admin:dynamic_sinks",
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/features/plugins/DeclarativePluginUi.tsx",
+      "candidate_origins": [
+        "admin:dynamic_sinks",
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/features/plugins/InstalledPluginCard.tsx",
+      "candidate_origins": [
+        "admin:dynamic_sinks",
+        "admin:literal_candidates",
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/features/plugins/PluginDataNode.tsx",
+      "candidate_origins": [
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/features/plugins/PluginDeveloperConsole.tsx",
+      "candidate_origins": [
+        "admin:dynamic_sinks",
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/features/plugins/PluginLifecycleConfirmation.tsx",
+      "candidate_origins": [
+        "admin:dynamic_sinks",
+        "admin:literal_candidates",
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/features/plugins/PluginLogsTab.tsx",
+      "candidate_origins": [
+        "admin:dynamic_sinks",
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/features/plugins/PluginUiControls.tsx",
+      "candidate_origins": [
+        "admin:dynamic_sinks",
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/features/plugins/PluginsPanel.tsx",
+      "candidate_origins": [
+        "admin:dynamic_sinks",
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/features/plugins/declarativeSchema.ts",
+      "candidate_origins": [
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/features/plugins/pluginPermissions.ts",
+      "candidate_origins": [
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/features/plugins/useAdminPlugins.ts",
+      "candidate_origins": [
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/features/revisions/AutosaveRecoveryBanner.tsx",
+      "candidate_origins": [
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/features/revisions/PublishBoxRevisionsControl.tsx",
+      "candidate_origins": [
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/features/revisions/RevisionDiffView.tsx",
+      "candidate_origins": [
+        "admin:dynamic_sinks",
+        "admin:literal_candidates",
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/features/revisions/RevisionHistoryModal.tsx",
+      "candidate_origins": [
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/features/revisions/RevisionListSidebar.tsx",
+      "candidate_origins": [
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/features/revisions/RevisionMissingRefsNotice.tsx",
+      "candidate_origins": [
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/features/revisions/RevisionSnapshotView.tsx",
+      "candidate_origins": [
+        "admin:dynamic_sinks",
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/features/revisions/StudioMode2RevisionsOverlay.tsx",
+      "candidate_origins": [
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/features/revisions/types.ts",
+      "candidate_origins": [
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/features/revisions/useEntryAutosave.ts",
+      "candidate_origins": [
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/features/revisions/useSingleEditRevisions.ts",
+      "candidate_origins": [
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/features/revisions/useStudioMode2Actions.ts",
+      "candidate_origins": [
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/features/revisions/useStudioMode2Revisions.ts",
+      "candidate_origins": [
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/features/seo/HomeIndexingWarning.tsx",
+      "candidate_origins": [
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/features/seo/HomeSearchPreview.tsx",
+      "candidate_origins": [
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/features/seo/HomeSeoPanel.tsx",
+      "candidate_origins": [
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/features/seo/MetadataDefaults.tsx",
+      "candidate_origins": [
+        "admin:dynamic_sinks",
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/features/seo/RobotsFields.tsx",
+      "candidate_origins": [
+        "admin:literal_candidates",
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/features/seo/SeoPanel.tsx",
+      "candidate_origins": [
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/features/seo/SitemapSettings.tsx",
+      "candidate_origins": [
+        "admin:literal_candidates",
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/features/seo/seoLabels.ts",
+      "candidate_origins": [
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/features/settings/LanguagePacksPanel.tsx",
+      "candidate_origins": [
+        "admin:dynamic_sinks",
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/features/settings/LanguageSelector.tsx",
+      "candidate_origins": [
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/features/settings/MultilingualSettingsPage.tsx",
+      "candidate_origins": [
+        "admin:dynamic_sinks",
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/features/settings/PermalinkBaseChoice.tsx",
+      "candidate_origins": [
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/features/settings/PermalinkDraftPreview.tsx",
+      "candidate_origins": [
+        "admin:dynamic_sinks",
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/features/settings/PermalinkSettingsPage.tsx",
+      "candidate_origins": [
+        "admin:dynamic_sinks",
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/features/settings/ReadingSettingsPanel.tsx",
+      "candidate_origins": [
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/features/shared/OwnerOptionsForm.tsx",
+      "candidate_origins": [
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/features/shared/PackageUpdateButton.tsx",
+      "candidate_origins": [
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/features/system/GeneralDateTimeFields.tsx",
+      "candidate_origins": [
+        "admin:literal_candidates",
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/features/system/GeneralSettingsPanel.tsx",
+      "candidate_origins": [
+        "admin:literal_candidates",
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/features/system/SystemStatus.tsx",
+      "candidate_origins": [
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/features/taxonomy/TaxonomyDefinitionsPage.tsx",
+      "candidate_origins": [
+        "admin:dynamic_sinks",
+        "admin:literal_candidates",
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/features/taxonomy/TaxonomyIdentityFields.tsx",
+      "candidate_origins": [
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/features/taxonomy/TaxonomyPage.tsx",
+      "candidate_origins": [
+        "admin:dynamic_sinks",
+        "admin:literal_candidates",
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/features/taxonomy/TaxonomySettingsPanel.tsx",
+      "candidate_origins": [
+        "admin:dynamic_sinks",
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/features/taxonomy/TermEditPage.tsx",
+      "candidate_origins": [
+        "admin:dynamic_sinks",
+        "admin:literal_candidates",
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/features/taxonomy/TermInlineCreateModal.tsx",
+      "candidate_origins": [
+        "admin:dynamic_sinks",
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/features/taxonomy/TermMetaFieldGroups.tsx",
+      "candidate_origins": [
+        "admin:dynamic_sinks",
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/features/taxonomy/TermPicker.tsx",
+      "candidate_origins": [
+        "admin:dynamic_sinks",
+        "admin:literal_candidates",
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/features/taxonomy/TermPickerGroupBody.tsx",
+      "candidate_origins": [
+        "admin:dynamic_sinks",
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/features/taxonomy/TermSeoFields.tsx",
+      "candidate_origins": [
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/features/taxonomy/taxonomyDefinitionsHelpers.ts",
+      "candidate_origins": [
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/features/themes/ThemeImportDryRunPreview.tsx",
+      "candidate_origins": [
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/features/themes/ThemeOptionsForm.tsx",
+      "candidate_origins": [
+        "admin:dynamic_sinks",
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/features/themes/ThemeRevisionActions.tsx",
+      "candidate_origins": [
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/features/themes/ThemesPanel.tsx",
+      "candidate_origins": [
+        "admin:dynamic_sinks",
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/features/users/ApiAuditLogPanel.tsx",
+      "candidate_origins": [
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/features/users/ApiTokenConnectBox.tsx",
+      "candidate_origins": [
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/features/users/ApiTokensPanel.tsx",
+      "candidate_origins": [
+        "admin:dynamic_sinks",
+        "admin:literal_candidates",
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/features/users/UserAccountModals.tsx",
+      "candidate_origins": [
+        "admin:literal_candidates",
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/features/users/UserPasswordFields.tsx",
+      "candidate_origins": [
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/features/users/UserProfilePanel.tsx",
+      "candidate_origins": [
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/features/users/UsersPanel.tsx",
+      "candidate_origins": [
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/features/users/userAccountHelpers.ts",
+      "candidate_origins": [
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/fields/UnifiedFieldForm.tsx",
+      "candidate_origins": [
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/fields/controls/BasicControls.tsx",
+      "candidate_origins": [
+        "admin:dynamic_sinks",
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/fields/controls/ChoiceControls.tsx",
+      "candidate_origins": [
+        "admin:dynamic_sinks",
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/fields/controls/DateTimeControls.tsx",
+      "candidate_origins": [
+        "admin:dynamic_sinks",
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/fields/controls/EntryRefControl.tsx",
+      "candidate_origins": [
+        "admin:dynamic_sinks",
+        "admin:literal_candidates",
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/fields/controls/GalleryControl.tsx",
+      "candidate_origins": [
+        "admin:dynamic_sinks",
+        "admin:literal_candidates",
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/fields/controls/InlineRichTextEditor.tsx",
+      "candidate_origins": [
+        "admin:literal_candidates",
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/fields/controls/LayoutPrimitives.tsx",
+      "candidate_origins": [
+        "admin:dynamic_sinks"
+      ]
+    },
+    {
+      "path": "cms/admin/src/fields/controls/LinkControl.tsx",
+      "candidate_origins": [
+        "admin:dynamic_sinks",
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/fields/controls/MediaControl.tsx",
+      "candidate_origins": [
+        "admin:dynamic_sinks"
+      ]
+    },
+    {
+      "path": "cms/admin/src/fields/controls/RichTextControl.tsx",
+      "candidate_origins": [
+        "admin:dynamic_sinks",
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/fields/controls/SecretControl.tsx",
+      "candidate_origins": [
+        "admin:dynamic_sinks",
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/fields/controls/SpacingControl.tsx",
+      "candidate_origins": [
+        "admin:dynamic_sinks"
+      ]
+    },
+    {
+      "path": "cms/admin/src/fields/controls/StructureControls.tsx",
+      "candidate_origins": [
+        "admin:dynamic_sinks",
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/fields/controls/TermRefControl.tsx",
+      "candidate_origins": [
+        "admin:dynamic_sinks",
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/fields/controls/VisualControls.tsx",
+      "candidate_origins": [
+        "admin:dynamic_sinks",
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/fields/optionsSource.ts",
+      "candidate_origins": [
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/i18n/index.tsx",
+      "candidate_origins": [
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/shell/ActivityBellButton.tsx",
+      "candidate_origins": [
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/shell/AdminShell.tsx",
+      "candidate_origins": [
+        "admin:dynamic_sinks",
+        "admin:literal_candidates",
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/shell/AdminShellMenu.tsx",
+      "candidate_origins": [
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/shell/AuthPanel.tsx",
+      "candidate_origins": [
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/shell/useAdminDirtyNavigation.ts",
+      "candidate_origins": [
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/studio/StudioBlockCatalog.tsx",
+      "candidate_origins": [
+        "admin:dynamic_sinks",
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/studio/StudioBlockTree.tsx",
+      "candidate_origins": [
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/studio/StudioCustomizerNav.tsx",
+      "candidate_origins": [
+        "admin:dynamic_sinks",
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/studio/StudioMenuManager.tsx",
+      "candidate_origins": [
+        "admin:dynamic_sinks",
+        "admin:literal_candidates",
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/studio/StudioOptionsPanel.tsx",
+      "candidate_origins": [
+        "admin:dynamic_sinks",
+        "admin:literal_candidates",
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/studio/StudioPreviewPane.tsx",
+      "candidate_origins": [
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/studio/StudioSamplePickerBar.tsx",
+      "candidate_origins": [
+        "admin:dynamic_sinks",
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/studio/StudioSharedUsage.tsx",
+      "candidate_origins": [
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/studio/StudioSidebarFooter.tsx",
+      "candidate_origins": [
+        "admin:dynamic_sinks",
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/studio/StudioSidebarHeader.tsx",
+      "candidate_origins": [
+        "admin:dynamic_sinks",
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/studio/StudioSidebarResize.tsx",
+      "candidate_origins": [
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/studio/StudioTargetList.tsx",
+      "candidate_origins": [
+        "admin:dynamic_sinks",
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/studio/StudioTemplateReconcile.tsx",
+      "candidate_origins": [
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/studio/StudioWorkspace.tsx",
+      "candidate_origins": [
+        "admin:dynamic_sinks",
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/studio/useStudioBrowseLinks.ts",
+      "candidate_origins": [
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/studio/useStudioMode1Controller.ts",
+      "candidate_origins": [
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/studio/useStudioOptionsState.ts",
+      "candidate_origins": [
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/studio/useStudioTemplateDocument.ts",
+      "candidate_origins": [
+        "admin:literal_candidates",
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/admin/src/studio/useStudioTemplateScope.tsx",
+      "candidate_origins": [
+        "admin:translation_calls"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-core/src/admin_extensions.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-core/src/api_auth.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-core/src/backup.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-core/src/block_schema/mod.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-core/src/block_schema/validate.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-core/src/builder/document.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-core/src/builder/validation/checks.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-core/src/contact.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-core/src/content/declarations.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-core/src/content/editor_projection/types.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-core/src/content/entry_input.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-core/src/content/location_rules.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-core/src/content/options_pages.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-core/src/content/roles/declarations.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-core/src/content/roles/definitions.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-core/src/content/roles/editor_panels.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-core/src/content/roles/effective_schema.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-core/src/content/roles/panel_projection.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-core/src/content/taxonomy.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-core/src/field_schema/constants/limits.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-core/src/field_schema/constants/validate_context_caps.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-core/src/field_schema/constants/validate_non_responsive.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-core/src/field_schema/constants/validate_single_spec.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-core/src/field_schema/primitives.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-core/src/field_schema/spec/canonicalize.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-core/src/field_schema/spec/field_spec.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-core/src/field_schema/spec/global_site_options.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-core/src/field_schema/spec/validate_field_value.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-core/src/field_schema/spec/validate_specs.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-core/src/field_schema/spec/validate_values.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-core/src/i18n.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-core/src/id.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-core/src/l10n/catalog.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-core/src/l10n/mo.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-core/src/l10n/mod.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-core/src/l10n/plural.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-core/src/l10n/po.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-core/src/plugin/field_access.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-core/src/plugin/permissions.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-core/src/plugin/public_assets.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-core/src/plugin/routes_actions.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-core/src/redirects/mod.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-core/src/richtext/entities.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-core/src/search/public_url.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-core/src/search/query.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-core/src/seo/extract.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-core/src/theme/diagnostics.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-core/src/theme/manifest.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/app.rs",
+      "candidate_origins": [
+        "explicit-structural-adapter"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/app_origin.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/auth.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/backup.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/backup_archive.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/backup_worker/service/snapshot_exec.rs",
+      "candidate_origins": [
+        "english-error-candidate",
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/builtin_blocks/social-follow/render.html",
+      "candidate_origins": [
+        "extension:vietnamese_lines"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/builtin_themes/opendash-starter/blocks/feature-list/block.json",
+      "candidate_origins": [
+        "extension:json_ui_candidates",
+        "source:json_vi_values"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/builtin_themes/opendash-starter/blocks/footer-brand/block.json",
+      "candidate_origins": [
+        "extension:json_ui_candidates",
+        "source:json_vi_values"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/builtin_themes/opendash-starter/blocks/header-brand/block.json",
+      "candidate_origins": [
+        "extension:json_ui_candidates",
+        "source:json_vi_values"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/builtin_themes/opendash-starter/blocks/header-cta/block.json",
+      "candidate_origins": [
+        "extension:json_ui_candidates",
+        "source:json_vi_values"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/builtin_themes/opendash-starter/blocks/header-search/block.json",
+      "candidate_origins": [
+        "extension:json_ui_candidates",
+        "source:json_vi_values"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/builtin_themes/opendash-starter/blocks/icon-box/block.json",
+      "candidate_origins": [
+        "extension:json_ui_candidates",
+        "source:json_vi_values"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/builtin_themes/opendash-starter/blocks/logo-strip/block.json",
+      "candidate_origins": [
+        "extension:json_ui_candidates",
+        "source:json_vi_values"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/builtin_themes/opendash-starter/blocks/quote-box/block.json",
+      "candidate_origins": [
+        "extension:json_ui_candidates",
+        "source:json_vi_values"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/builtin_themes/opendash-starter/blocks/stats-bar/block.json",
+      "candidate_origins": [
+        "extension:json_ui_candidates",
+        "source:json_vi_values"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/builtin_themes/opendash-starter/blocks/testimonial/block.json",
+      "candidate_origins": [
+        "extension:json_ui_candidates",
+        "source:json_vi_values"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/cli_storage.rs",
+      "candidate_origins": [
+        "english-error-candidate"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/config.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/contact.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/content_render/date_format.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/content_render/search_view.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/dev_mode/service.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/dev_mode/types.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/document/head_and_seo.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/document/normalize/html_scanner.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/document/normalize/tokenize_and_normalize.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/document/types.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/error.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/hooks/types/definitions.rs",
+      "candidate_origins": [
+        "explicit-structural-adapter"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/hooks/types/dispatch_content.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/hooks/types/dispatch_core.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/i18n.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/i18n_redirects.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/i18n_revisions.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/l10n/extract.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/l10n/mod.rs",
+      "candidate_origins": [
+        "explicit-structural-adapter"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/l10n/registry.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/main.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/mcp/seo_stdio.rs",
+      "candidate_origins": [
+        "english-error-candidate"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/mcp/seo_tools.rs",
+      "candidate_origins": [
+        "english-error-candidate"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/media/calendar/replace.rs",
+      "candidate_origins": [
+        "english-error-candidate"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/media/delivery.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/media/read_gate.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/media/replace.rs",
+      "candidate_origins": [
+        "english-error-candidate",
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/media/service.rs",
+      "candidate_origins": [
+        "english-error-candidate",
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/media/variants.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/media_lifecycle/reconcile/delete_jobs.rs",
+      "candidate_origins": [
+        "english-error-candidate",
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/media_lifecycle/reconcile/purge_and_diagnostics.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/media_lifecycle/reconcile/reconcile_ops.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/media_lifecycle/reconcile/tree_scan.rs",
+      "candidate_origins": [
+        "english-error-candidate",
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/media_video/streaming/audio_aac.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/media_video/streaming/mp4_boxes.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/media_video/streaming/video_h264.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/operations.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/operations_worker_process.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/package.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/package_fs/mod.rs",
+      "candidate_origins": [
+        "english-error-candidate"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/page/blocks_chrome.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/page/loop_engine.rs",
+      "candidate_origins": [
+        "english-error-candidate"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/page/node_renderer.rs",
+      "candidate_origins": [
+        "english-error-candidate"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/page/render.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/page/scoped_css.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/page/search_blocks.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/page/slot_table.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/plugin/egress.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/plugin/host_ops/content_ops.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/plugin/host_ops/kv_ops.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/plugin/host_ops/policy.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/plugin/js_runtime/bootstrap_js.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/plugin/js_runtime/worker_exec.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/plugin/manager/install_confirm.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/plugin/manager/mod.rs",
+      "candidate_origins": [
+        "explicit-structural-adapter"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/plugin/manager/owner_action/actions.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/plugin/manager/runtime_exec.rs",
+      "candidate_origins": [
+        "explicit-structural-adapter"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/plugin/manager/staged_commit.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/plugin/manager/subscriptions/lifecycle.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/plugin/manager/subscriptions/registration.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/plugin/package.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/plugin/package_l10n.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/plugin/package_stored.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/plugin/runtime/store_limits/host_read.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/plugin/runtime/store_limits/runtime_exec.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/plugin/runtime/store_limits/types.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/plugin/worker.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/public_context.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/restore.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/routes/api_v1/media.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/routes/auth.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/routes/auth_tokens.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/routes/builder.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/routes/contact.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/routes/contact_triage.rs",
+      "candidate_origins": [
+        "english-error-candidate"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/routes/content.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/routes/dashboard.rs",
+      "candidate_origins": [
+        "explicit-structural-adapter"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/routes/entries/crud.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/routes/entries/lifecycle_and_translations/duplicate_and_empty_trash.rs",
+      "candidate_origins": [
+        "english-error-candidate"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/routes/entries/lifecycle_and_translations/is_builtin.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/routes/entries/provider_action.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/routes/extensions/handlers.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/routes/extensions/mod.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/routes/extensions/theme_layout.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/routes/fields.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/routes/import.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/routes/l10n.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/routes/mcp_http/tools_seo.rs",
+      "candidate_origins": [
+        "english-error-candidate"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/routes/media/metadata.rs",
+      "candidate_origins": [
+        "english-error-candidate"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/routes/media/regenerate.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/routes/media/replace.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/routes/media/upload_and_read.rs",
+      "candidate_origins": [
+        "english-error-candidate",
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/routes/menu.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/routes/operations/ai_docs.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/routes/operations/backup.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/routes/operations/blueprint.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/routes/operations/mod.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/routes/operations/restore_and_maintenance.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/routes/operations/restore_create.rs",
+      "candidate_origins": [
+        "english-error-candidate",
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/routes/operations/types.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/routes/options_pages.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/routes/patterns.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/routes/plugin/cron.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/routes/plugin/packages_and_lifecycle.rs",
+      "candidate_origins": [
+        "english-error-candidate",
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/routes/plugin/public_assets.rs",
+      "candidate_origins": [
+        "english-error-candidate"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/routes/plugin/settings_and_actions.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/routes/plugin/types.rs",
+      "candidate_origins": [
+        "explicit-structural-adapter"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/routes/public.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/routes/public_content/assets_and_sitemap/enqueued_for_route.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/routes/public_content/assets_and_sitemap/render_entry_response_with_cache.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/routes/public_content/html_sitemap.rs",
+      "candidate_origins": [
+        "english-error-candidate"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/routes/public_content/media_delivery.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/routes/public_content/pages_and_render.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/routes/public_content/search_render.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/routes/public_content/taxonomy_render.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/routes/public_content/types.rs",
+      "candidate_origins": [
+        "english-error-candidate"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/routes/redirects/csv.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/routes/redirects/mod.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/routes/revisions/autosave_handlers.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/routes/revisions/mod.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/routes/revisions/revisions_handlers.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/routes/search.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/routes/seo.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/routes/seo_authoring.rs",
+      "candidate_origins": [
+        "english-error-candidate"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/routes/seo_proposals.rs",
+      "candidate_origins": [
+        "english-error-candidate"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/routes/settings.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/routes/smtp.rs",
+      "candidate_origins": [
+        "english-error-candidate",
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/routes/taxonomy/definitions.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/routes/taxonomy/mod.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/routes/taxonomy/terms.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/routes/themes/options_and_import.rs",
+      "candidate_origins": [
+        "english-error-candidate",
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/routes/themes/package_assets.rs",
+      "candidate_origins": [
+        "english-error-candidate"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/routes/themes/package_lifecycle.rs",
+      "candidate_origins": [
+        "english-error-candidate"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/routes/themes/packages_and_overrides/override_if_match.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/routes/themes/packages_and_overrides/theme_functions_get_settings.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/routes/themes/template_document.rs",
+      "candidate_origins": [
+        "english-error-candidate"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/routes/themes/types.rs",
+      "candidate_origins": [
+        "explicit-structural-adapter"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/routes/users.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/secrets/service.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/secrets/types.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/seo.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/smtp.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/storage/admin_extensions.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/storage/api_tokens.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/storage/auth.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/storage/auth_users_query.rs",
+      "candidate_origins": [
+        "english-error-candidate"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/storage/backup.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/storage/builder/context_and_lists/builderrendercontext.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/storage/builder/mutations_and_save.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/storage/builder/patterns_and_refs.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/storage/builder/read_and_preview/entry_builder_snapshot.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/storage/contact.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/storage/contact_export.rs",
+      "candidate_origins": [
+        "english-error-candidate"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/storage/contact_triage.rs",
+      "candidate_origins": [
+        "english-error-candidate"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/storage/content/builtins/contenttypeapiitem.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/storage/content/builtins/put_site_taxonomy_eligibility.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/storage/content/builtins/sync_field_groups.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/storage/content/builtins/sync_owner_cnt_declarations_in_tx.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/storage/content/builtins/update_user_field_group.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/storage/content/field_groups.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/storage/content/taxonomy_and_editor.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/storage/content/type_catalog.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/storage/entries/body_and_refs/commit_composite_entry_save.rs",
+      "candidate_origins": [
+        "english-error-candidate",
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/storage/entries/body_and_refs/commit_entry_translation.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/storage/entries/body_and_refs/forbid_generic_pattern_write.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/storage/entries/body_and_refs/prepare_composite_entry_save.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/storage/entries/body_and_refs/schema_fenced.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/storage/entries/body_and_refs/set_publication_status.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/storage/entries/fences_and_terms.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/storage/entries/hierarchy.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/storage/entries/list_query.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/storage/entries/mutations_and_status/apply_builder_list_term_remap.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/storage/entries/mutations_and_status/validate_filter_in_tx.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/storage/entries/mutations_and_status/validated_entry_block_refs_in_conn.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/storage/entries/slug_resolution/prepare_entry_translation.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/storage/entries/slug_resolution/translationlinksummary.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/storage/entries/sync_terms.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/storage/entry_lifecycle/empty_trash.rs",
+      "candidate_origins": [
+        "english-error-candidate"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/storage/entry_lifecycle/metadata_patch/active_entry_unaliased.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/storage/entry_lifecycle/metadata_patch/validate_hook_adjusted_terms_in_conn.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/storage/entry_lifecycle/quick_edit.rs",
+      "candidate_origins": [
+        "english-error-candidate"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/storage/entry_lifecycle/types/active_entry_predicate.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/storage/entry_lifecycle/types/apply_lifecycle_in_tx.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/storage/entry_lifecycle/types/preflight_plugin_lifecycle_confirmation.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/storage/entry_lifecycle/types/restore_compatibility.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/storage/entry_lifecycle/validation_and_fences.rs",
+      "candidate_origins": [
+        "english-error-candidate",
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/storage/entry_table/read.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/storage/entry_table/types.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/storage/fields/read/list_dynamic_options.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/storage/fields/read/load_term_ref_hydration_map_in_conn.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/storage/fields/types.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/storage/fields/write.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/storage/import/read/execute_sample_import_with_cutpoint.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/storage/import/read/plan_sample_import.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/storage/import/read/sample_media_persistence.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/storage/import/read/validate_sample_manifest.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/storage/import/types.rs",
+      "candidate_origins": [
+        "english-error-candidate",
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/storage/import/write.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/storage/media/metadata.rs",
+      "candidate_origins": [
+        "english-error-candidate"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/storage/media/queries.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/storage/media/refs.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/storage/media/replace_jobs.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/storage/media/variants.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/storage/media_lifecycle.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/storage/media_refs.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/storage/menu/items_and_slots.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/storage/menu/resolve_and_write.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/storage/menu/types/max_menu_items.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/storage/menu/types/resolve_and_build_menu_view.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/storage/operations.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/storage/options_pages/mod.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/storage/options_pages/public.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/storage/options_pages/values.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/storage/overrides/candidates/preview_studio_with_cache_and_locale.rs",
+      "candidate_origins": [
+        "english-error-candidate"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/storage/overrides/candidates/publictemplatecontext.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/storage/overrides/candidates/render_preview_part.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/storage/overrides/override_write.rs",
+      "candidate_origins": [
+        "english-error-candidate"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/storage/overrides/part_sources.rs",
+      "candidate_origins": [
+        "english-error-candidate"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/storage/overrides/preview_context.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/storage/overrides/preview_document.rs",
+      "candidate_origins": [
+        "english-error-candidate"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/storage/overrides/preview_options.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/storage/overrides/preview_samples.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/storage/overrides/resolve_2axis/resolve_template_2axis_on_connection.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/storage/overrides/root_render.rs",
+      "candidate_origins": [
+        "english-error-candidate"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/storage/overrides/studio_preview.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/storage/overrides/template_edit_policy.rs",
+      "candidate_origins": [
+        "english-error-candidate"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/storage/package_installations/lifecycle.rs",
+      "candidate_origins": [
+        "english-error-candidate"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/storage/package_installations/mod.rs",
+      "candidate_origins": [
+        "english-error-candidate"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/storage/page/read.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/storage/page/types.rs",
+      "candidate_origins": [
+        "explicit-structural-adapter"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/storage/patterns.rs",
+      "candidate_origins": [
+        "english-error-candidate",
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/storage/permalinks/claims_sync.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/storage/permalinks/path_builders.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/storage/permalinks/public_resolve.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/storage/permalinks/types/max_claims.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/storage/plugin/cron.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/storage/plugin/read/folder.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/storage/plugin/read/hook_subscriptions.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/storage/plugin/read/install_plugin_revision.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/storage/plugin/uninstall.rs",
+      "candidate_origins": [
+        "english-error-candidate",
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/storage/plugin/write.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/storage/plugin_projections/write.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/storage/public_content/entry_lookup.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/storage/public_content/hydration_and_related.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/storage/public_content/taxonomy_queries/list_published.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/storage/public_content/taxonomy_queries/term_detail.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/storage/restore.rs",
+      "candidate_origins": [
+        "english-error-candidate",
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/storage/revisions/autosave.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/storage/revisions/autosave_merge.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/storage/revisions/capture.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/storage/revisions/read_and_diff.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/storage/revisions/restore.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/storage/revisions/restore_preflight.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/storage/revisions/snapshot_queries.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/storage/search/query.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/storage/seo/analysis_snapshot.rs",
+      "candidate_origins": [
+        "english-error-candidate"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/storage/seo/authoring.rs",
+      "candidate_origins": [
+        "english-error-candidate"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/storage/seo/context.rs",
+      "candidate_origins": [
+        "english-error-candidate"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/storage/seo/diagnostics.rs",
+      "candidate_origins": [
+        "english-error-candidate"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/storage/seo/entry_routes.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/storage/seo/profiles.rs",
+      "candidate_origins": [
+        "english-error-candidate"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/storage/seo/proposal_acceptance.rs",
+      "candidate_origins": [
+        "english-error-candidate"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/storage/seo/proposal_records.rs",
+      "candidate_origins": [
+        "english-error-candidate"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/storage/seo/route_validation/is_reserved_route_root.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/storage/seo/sitemap_index_candidates.rs",
+      "candidate_origins": [
+        "english-error-candidate"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/storage/seo/sparse_metadata.rs",
+      "candidate_origins": [
+        "english-error-candidate"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/storage/seo/target_diagnostics.rs",
+      "candidate_origins": [
+        "english-error-candidate"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/storage/seo/view_context/build_theme_locale_context_in_conn.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/storage/seo/view_context/resolve_public_entry_path_in_tx.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/storage/settings/extension_settings/read.rs",
+      "candidate_origins": [
+        "explicit-structural-adapter"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/storage/settings/extension_settings/write.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/storage/settings/general.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/storage/settings/locales/mutations.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/storage/settings/locales/orphans.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/storage/settings/locales/queries.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/storage/settings/public_site.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/storage/settings/reading.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/storage/settings/theme_options/public_resolve.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/storage/settings/theme_options/schema.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/storage/settings/theme_options/storage.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/storage/smtp.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/storage/storage_layout.rs",
+      "candidate_origins": [
+        "english-error-candidate"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/storage/storage_layout_audit.rs",
+      "candidate_origins": [
+        "english-error-candidate"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/storage/storage_layout_migration.rs",
+      "candidate_origins": [
+        "english-error-candidate"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/storage/taxonomy/definitions.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/storage/taxonomy/delete_term.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/storage/taxonomy/meta.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/storage/taxonomy/terms.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/storage/taxonomy/types/create_term_with_locale.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/storage/taxonomy/types/max_category_depth.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/storage/theme/read/activate_revision.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/storage/theme/read/delete.rs",
+      "candidate_origins": [
+        "english-error-candidate",
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/storage/theme/read/find_revision_by_id.rs",
+      "candidate_origins": [
+        "english-error-candidate",
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/storage/theme/read/folder.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/storage/theme/types.rs",
+      "candidate_origins": [
+        "english-error-candidate",
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/storage/theme/write.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/storage_migration/conversion.rs",
+      "candidate_origins": [
+        "english-error-candidate"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/storage_migration/files.rs",
+      "candidate_origins": [
+        "english-error-candidate"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/storage_migration/mod.rs",
+      "candidate_origins": [
+        "english-error-candidate"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/storage_migration/planning.rs",
+      "candidate_origins": [
+        "english-error-candidate"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/storage_migration/recovery_bundle.rs",
+      "candidate_origins": [
+        "english-error-candidate"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/template_sec/composition/ast_validation.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/template_sec/composition/composition_calls.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/template_sec/composition/fragment_validation.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/template_sec/composition/url_and_css.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/template_sec/css.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/template_sec/filters/ast_collection.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/template_sec/filters/scalar_filters.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/template_sec/image_nonces.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/template_sec/nonces.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/template_sec/policy/block_render.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/template_sec/policy/block_stmt_walker.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/template_sec/policy/block_url_scopes.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/template_sec/policy/composition_cache.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/template_sec/policy/environment.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/template_sec/policy/nonces.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/template_sec/policy/preview.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/template_sec/policy/theme_form_checks.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/template_sec/policy/theme_html_walker.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/template_sec/policy/theme_stmt_walker.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/template_sec/policy/theme_url_scopes.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/template_sec/policy/types.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/template_sec/theme_validator.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/theme/package.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/theme/resolver.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/crates/opendash-server/src/theme/types.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/examples/plugins/rust-seo-plugin/manifest.json",
+      "candidate_origins": [
+        "extension:json_ui_candidates",
+        "source:json_vi_values"
+      ]
+    },
+    {
+      "path": "cms/examples/plugins/rust-seo-plugin/src/lib.rs",
+      "candidate_origins": [
+        "source:rust_vi_literals"
+      ]
+    },
+    {
+      "path": "cms/examples/plugins/sample-plugin/assembly/index.ts",
+      "candidate_origins": [
+        "extension:vietnamese_lines"
+      ]
+    },
+    {
+      "path": "cms/examples/plugins/sample-plugin/manifest.json",
+      "candidate_origins": [
+        "extension:json_ui_candidates",
+        "source:json_vi_values"
+      ]
+    },
+    {
+      "path": "cms/examples/plugins/sample-plugin/scripts/bundle.js",
+      "candidate_origins": [
+        "extension:vietnamese_lines"
+      ]
+    },
+    {
+      "path": "cms/examples/themes/opendash-starter-theme/blocks/footer-navigation/block.json",
+      "candidate_origins": [
+        "source:json_vi_values"
+      ]
+    },
+    {
+      "path": "cms/examples/themes/opendash-starter-theme/patterns/blog-hero.json",
+      "candidate_origins": [
+        "source:json_vi_values"
+      ]
+    },
+    {
+      "path": "cms/examples/themes/opendash-starter-theme/patterns/contact-intro.json",
+      "candidate_origins": [
+        "source:json_vi_values"
+      ]
+    },
+    {
+      "path": "cms/examples/themes/opendash-starter-theme/patterns/feature-grid.json",
+      "candidate_origins": [
+        "source:json_vi_values"
+      ]
+    },
+    {
+      "path": "cms/examples/themes/opendash-starter-theme/patterns/showcase-grid.json",
+      "candidate_origins": [
+        "source:json_vi_values"
+      ]
+    },
+    {
+      "path": "cms/examples/themes/opendash-starter-theme/patterns/tools-grid.json",
+      "candidate_origins": [
+        "source:json_vi_values"
+      ]
+    },
+    {
+      "path": "cms/examples/themes/sample-theme/template-part/entry-meta.html",
+      "candidate_origins": [
+        "extension:vietnamese_lines"
+      ]
+    },
+    {
+      "path": "cms/migrations/0008_post_page_publication.sql",
+      "candidate_origins": [
+        "explicit-structural-adapter"
+      ]
+    },
+    {
+      "path": "cms/sdk/as/opendash.ts",
+      "candidate_origins": [
+        "extension:vietnamese_lines"
+      ]
+    }
+  ],
+  "new_paths": [
+    "cms/crates/opendash-server/src/l10n/error_policy.rs",
+    "cms/crates/opendash-server/src/l10n/metadata_sources.rs",
+    "cms/crates/opendash-server/src/l10n/references/core-descriptors-baseline.json",
+    "cms/crates/opendash-server/src/l10n/references/reference-index.json",
+    "cms/crates/opendash-server/src/l10n/references/starter-1.2.0-blocks.json",
+    "cms/crates/opendash-server/src/routes/operations/job_i18n.rs"
+  ]
+}
