@@ -40,3 +40,10 @@ Documentation checks: `check-plans.py` passed; its self-test passed13 fixtures; 
 Owner subsequently requested total backup strictly below20GB and each file at most100MB. A fresh read-only Design Critic (`backup_under20gb_goldfish`, `fork_turns:none`) reviewed the total-volume edits only: ZIP<=19,900,000,000 bytes, final encrypted artifact<20,000,000,000 bytes, decimal units,99,999,999-byte overhead reserve, throughput arithmetic and retained ZIP64/legacy compatibility gates. Result:0 Blocker /0 Major /0 Nit in that scope. No builds/tests/benchmarks.
 
 The earlier64GiB/8GiB/2GiB review result is historical. The revised100MB ordinary-file limit and whether it includes the SQLite DB are NOT covered by the targeted clean result. Owner clarification is pending; the new per-file/DB policy is not implementation-ready or approved. No runtime limits changed.
+
+
+## Owner restored the original reviewed capacity direction
+
+On2026-12-03 Owner supplied the exact original five-row table and instructed “giữ theo đề xuất của bạn đi”:1,024 objects;64GiB decrypted complete archive;8GiB DB;2GiB other file;100,000 payloads. This supersedes the intervening<20GB/100MB revision and the uncommitted2GB DB proposal. The pending media/DB reviewer was interrupted; no completed or clean result is claimed for that abandoned revision.
+
+The restored normative proposal matches commit5f4460df9, which the completed Design Critic/Readiness review above covers. No new broad review was run for this exact restoration. Approval provenance and historical-state wording are updated only. Owner selected the capacity direction; the preceding no-code instruction remains effective. Source/runtime limits are unchanged.
