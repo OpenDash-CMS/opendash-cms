@@ -23497,6 +23497,7 @@ msgstr "Trợ lý Dựng Website Toàn diện"
 
 msgid "Read-only (Headless)"
 msgstr "Chỉ đọc (Headless)"
+
 #: admin:studio.final_verification
 msgid "A shared component changed. Your layout edits are retained."
 msgstr "Một component dùng chung đã thay đổi. Các chỉnh sửa layout của bạn vẫn được giữ."

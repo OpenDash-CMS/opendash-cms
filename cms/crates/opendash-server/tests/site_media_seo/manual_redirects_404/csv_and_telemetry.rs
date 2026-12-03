@@ -261,5 +261,8 @@ async fn not_found_telemetry_resolve_bulk_delete_clear_and_schema_budget() {
         .fetch_one(&db)
         .await
         .unwrap();
-    assert!(schema_count <= 256, "schema_count={schema_count}");
+    assert!(
+        schema_count <= opendash_core::backup::MAX_SCHEMA_OBJECTS,
+        "schema_count={schema_count}"
+    );
 }

@@ -61,7 +61,22 @@ fn run_worker(mode: &str, req: &Value) -> (i32, Value) {
         stdin.write_all(b"\n").expect("write newline");
         stdin.flush().expect("flush");
         let started = std::time::Instant::now();
-        #[cfg(unix)]
+        #[cfg(target_os = "macos")]
+        let (code, stdout, stderr) = {
+            let (out, peak_bytes) = child
+                .wait_with_output_and_peak_rss()
+                .expect("wait measured worker");
+            eprintln!(
+                "OPERATIONS_WORKER_RESOURCE mode={mode} elapsed_ms={} peak_rss_bytes={peak_bytes} enforced_cap_mib=512",
+                started.elapsed().as_millis()
+            );
+            assert!(
+                peak_bytes <= 512 * 1024 * 1024,
+                "worker peak exceeded512MiB: {peak_bytes}"
+            );
+            (out.status.code().unwrap_or(-1), out.stdout, out.stderr)
+        };
+        #[cfg(all(unix, not(target_os = "macos")))]
         let (code, stdout, stderr) = {
             use std::os::unix::process::ExitStatusExt;
             let mut out = child.stdout.take().unwrap();
@@ -147,7 +162,7 @@ fn build_encrypted_backup_from_db_bytes(
 ) {
     let cfg = PortableRuntimeConfigV1::default();
     let cfg_bytes = serde_json::to_vec(&cfg).unwrap();
-    let manifest = BackupManifestV1 {
+    let mut manifest = BackupManifestV1 {
         format_version: BACKUP_FORMAT_VERSION,
         app_version: "0.1.0".to_string(),
         source_sha: "dev".to_string(),
@@ -172,6 +187,9 @@ fn build_encrypted_backup_from_db_bytes(
         ],
         restore_policy_version: RESTORE_POLICY_VERSION,
     };
+    manifest
+        .files
+        .sort_by(|a, b| a.logical_key.cmp(&b.logical_key));
     let manifest_bytes = serde_json::to_vec(&manifest).unwrap();
     let mut zip_buf = std::io::Cursor::new(Vec::new());
     {

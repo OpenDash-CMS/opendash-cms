@@ -305,9 +305,9 @@ async fn term_images_respect_nested_public_acl_and_group_visibility() {
         media.push(r.json::<serde_json::Value>().await.unwrap());
     }
     let pool = site.pool().await;
-    let fields = json!([{"type":"group","key":"public_group","label":"Public group","public":true,"fields":[
-        {"type":"media","key":"image","label":"Image","public":true},
-        {"type":"media","key":"private_image","label":"Private","public":false}
+    let fields = json!([{"type":"group","key":"public_group","label":"Public group","acl":{"public_exposure":"public"},"fields":[
+        {"type":"media","key":"image","label":"Image","acl":{"public_exposure":"public"}},
+        {"type":"media","key":"private_image","label":"Private","acl":{"public_exposure":"private"}}
     ]}]);
     let groups = [
         (
@@ -318,13 +318,13 @@ async fn term_images_respect_nested_public_acl_and_group_visibility() {
         ),
         (
             "term_admin",
-            json!([{"type":"media","key":"admin_image","public":true}]),
+            json!([{"type":"media","key":"admin_image","label":"Admin image","acl":{"public_exposure":"public"}}]),
             json!([[{"param":"taxonomy_term","op":"eq","value":"category"},{"param":"user_role","op":"eq","value":"admin"}]]),
             "active",
         ),
         (
             "term_inactive",
-            json!([{"type":"media","key":"inactive_image","public":true}]),
+            json!([{"type":"media","key":"inactive_image","label":"Inactive image","acl":{"public_exposure":"public"}}]),
             json!([[{"param":"taxonomy_term","op":"eq","value":"category"}]]),
             "provider_inactive",
         ),
@@ -353,8 +353,9 @@ async fn term_images_respect_nested_public_acl_and_group_visibility() {
         .send()
         .await
         .unwrap();
-    assert_eq!(r.status(), 200);
+    let status = r.status();
     let xml = r.text().await.unwrap();
+    assert_eq!(status, 200, "{xml}");
     for (index, asset) in media.iter().enumerate() {
         let filename = asset["original_relative_path"]
             .as_str()

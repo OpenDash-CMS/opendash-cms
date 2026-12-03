@@ -125,7 +125,8 @@ pub async fn build_home_seo_view_for_locale_with_canonical(
     allow_alternates: bool,
     allow_custom_canonical: bool,
 ) -> ApiResult<SeoView> {
-    build_home_seo_view_with_input(
+    // Keep the larger SEO resolver future off the public route stack.
+    Box::pin(build_home_seo_view_with_input(
         db,
         locale,
         canonical_path,
@@ -133,7 +134,7 @@ pub async fn build_home_seo_view_for_locale_with_canonical(
         allow_custom_canonical,
         None,
         None,
-    )
+    ))
     .await
 }
 

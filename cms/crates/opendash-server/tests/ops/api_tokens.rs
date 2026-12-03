@@ -173,7 +173,15 @@ async fn bearer_api_tokens_crud_precedence_and_origin_exemption() {
         .send()
         .await
         .unwrap();
-    assert_eq!(diag.status(), StatusCode::OK);
+    // Operations diagnostics is explicitly cookie-only (forbid_bearer_token).
+    assert_eq!(diag.status(), StatusCode::FORBIDDEN);
+    let legacy_read = client
+        .get(format!("{}/api/admin/content-types", srv.origin))
+        .header(header::AUTHORIZATION, format!("Bearer {pat}"))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(legacy_read.status(), StatusCode::OK);
 
     let bp_dry_run = client
         .post(format!(

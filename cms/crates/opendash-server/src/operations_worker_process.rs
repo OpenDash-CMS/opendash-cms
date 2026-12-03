@@ -247,6 +247,36 @@ mod macos {
             self.stdout.take()
         }
 
+        #[cfg(test)]
+        pub(crate) fn wait_with_output_and_peak_rss(mut self) -> io::Result<(Output, u64)> {
+            let mut stdout = Vec::new();
+            if let Some(mut pipe) = self.stdout.take() {
+                pipe.read_to_end(&mut stdout)?;
+            }
+            let mut raw_status = 0;
+            let mut usage: libc::rusage = unsafe { std::mem::zeroed() };
+            loop {
+                let rc = unsafe { libc::wait4(self.pid, &mut raw_status, 0, &mut usage) };
+                if rc == self.pid {
+                    break;
+                }
+                let error = io::Error::last_os_error();
+                if error.kind() != io::ErrorKind::Interrupted {
+                    return Err(error);
+                }
+            }
+            let status = ExitStatus::from_raw(raw_status);
+            self.exited = Some(status);
+            Ok((
+                Output {
+                    status,
+                    stdout,
+                    stderr: Vec::new(),
+                },
+                usage.ru_maxrss as u64,
+            ))
+        }
+
         pub(crate) fn kill(&mut self) -> io::Result<()> {
             if self.exited.is_some() {
                 return Ok(());
