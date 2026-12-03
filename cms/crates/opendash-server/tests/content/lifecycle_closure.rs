@@ -56,7 +56,9 @@ impl Site {
             .env("OPENDASH_SITE_ROOT", &root)
             .env("OPENDASH_PORT", port.to_string())
             .stdout(Stdio::null())
-            .stderr(Stdio::null())
+            .stderr(Stdio::from(
+                fs::File::create(root.join("server.log")).unwrap(),
+            ))
             .spawn()
             .unwrap();
         let base = format!("http://127.0.0.1:{port}");
@@ -665,7 +667,12 @@ async fn s01_public_and_writer_closure_across_routes_seo_media_studio_and_query_
             continue;
         }
         post_sitemap = response.text().await.unwrap();
-        assert_eq!(status, StatusCode::OK, "{post_sitemap}");
+        assert_eq!(
+            status,
+            StatusCode::OK,
+            "{post_sitemap}; diagnostics={}",
+            fs::read_to_string(site.root.join("server.log")).unwrap_or_default()
+        );
         break;
     }
     assert!(

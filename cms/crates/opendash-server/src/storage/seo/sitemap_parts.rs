@@ -25,6 +25,7 @@ pub struct SitemapPartBoundary {
 pub struct SitemapPlan {
     pub epoch: u64,
     pub settings_version: i64,
+    pub public_version: i64,
     pub origin: String,
     pub parts: Vec<SitemapPartBoundary>,
     created: Instant,
@@ -71,9 +72,48 @@ fn cached(site: &SitePlanner, epoch: u64) -> Option<Arc<SitemapPlan>> {
         .filter(|p| p.epoch == epoch && p.created.elapsed() < Duration::from_secs(1800))
         .cloned()
 }
+fn generation_changed(site: &SitePlanner, plan: &SitemapPlan, stage: &'static str) -> ApiError {
+    let mut cached = site.cached.lock().unwrap_or_else(|e| e.into_inner());
+    if cached
+        .as_ref()
+        .is_some_and(|p| std::ptr::eq(p.as_ref(), plan))
+    {
+        *cached = None;
+    }
+    // No paths, URLs, body or credentials in cache diagnostics.
+    eprintln!("sitemap_generation_changed stage={stage}");
+    unavailable("sitemap_generation_changed")
+}
+async fn current_cached(
+    db: &SqlitePool,
+    site: &SitePlanner,
+) -> ApiResult<Option<Arc<SitemapPlan>>> {
+    let epoch = SiteCacheEpoch::global().current();
+    let Some(plan) = cached(site, epoch) else {
+        return Ok(None);
+    };
+    let mut tx = db.begin().await?;
+    let public = settings::get_public_in_conn(&mut tx).await?;
+    let settings_version = super::settings_version_in_conn(&mut tx).await?;
+    tx.commit().await?;
+    if public.version != plan.public_version
+        || public.public_origin.as_deref() != Some(&plan.origin)
+        || settings_version != plan.settings_version
+        || SiteCacheEpoch::global().current() != epoch
+    {
+        let _ = generation_changed(site, &plan, "cache_key");
+        return Ok(None);
+    }
+    Ok(Some(plan))
+}
+
+#[cfg(test)]
+#[path = "sitemap_cache_tests.rs"]
+mod tests;
+
 pub async fn sitemap_plan(db: &SqlitePool) -> ApiResult<Arc<SitemapPlan>> {
     let site = site_planner(db);
-    if let Some(plan) = cached(&site, SiteCacheEpoch::global().current()) {
+    if let Some(plan) = current_cached(db, &site).await? {
         return Ok(plan);
     }
     let _waiter = site
@@ -84,7 +124,7 @@ pub async fn sitemap_plan(db: &SqlitePool) -> ApiResult<Arc<SitemapPlan>> {
         .await
         .map_err(|_| unavailable("sitemap_busy"))?
         .map_err(|_| unavailable("sitemap_busy"))?;
-    if let Some(plan) = cached(&site, SiteCacheEpoch::global().current()) {
+    if let Some(plan) = current_cached(db, &site).await? {
         return Ok(plan);
     }
     for _ in 0..2 {
@@ -112,6 +152,7 @@ async fn build_plan(db: &SqlitePool, epoch: u64) -> ApiResult<SitemapPlan> {
     let mut plan = SitemapPlan {
         epoch,
         settings_version: version,
+        public_version: settings.version,
         origin: origin.clone(),
         parts: Vec::new(),
         created: Instant::now(),
@@ -193,15 +234,16 @@ pub async fn serialize_sitemap_part(
         .map_err(|_| unavailable("sitemap_busy"))?
         .map_err(|_| unavailable("sitemap_busy"))?;
     if SiteCacheEpoch::global().current() != plan.epoch {
-        return Err(unavailable("sitemap_generation_changed"));
+        return Err(generation_changed(&site, plan, "before_serialize"));
     }
     let mut tx = db.begin().await?;
     let settings = settings::get_public_in_conn(&mut tx).await?;
-    if !settings.indexing_enabled
+    if settings.version != plan.public_version
+        || !settings.indexing_enabled
         || settings.public_origin.as_deref() != Some(&plan.origin)
         || super::settings_version_in_conn(&mut tx).await? != plan.settings_version
     {
-        return Err(unavailable("sitemap_generation_changed"));
+        return Err(generation_changed(&site, plan, "settings"));
     }
     let mut cursor = part.after.clone();
     let mut remaining = part.count;
@@ -216,7 +258,7 @@ pub async fn serialize_sitemap_part(
         )
         .await?;
         if batch.routes.is_empty() {
-            return Err(unavailable("sitemap_generation_changed"));
+            return Err(generation_changed(&site, plan, "empty_batch"));
         }
         remaining -= batch.routes.len() as i64;
         cursor = batch.routes.last().map(|r| r.cursor.clone());
@@ -234,7 +276,7 @@ pub async fn serialize_sitemap_part(
     xml.push_str("</urlset>\n");
     tx.commit().await?;
     if SiteCacheEpoch::global().current() != plan.epoch {
-        return Err(unavailable("sitemap_generation_changed"));
+        return Err(generation_changed(&site, plan, "after_serialize"));
     }
     Ok(xml)
 }
