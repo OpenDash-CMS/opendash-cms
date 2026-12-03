@@ -69,6 +69,8 @@ pub async fn preview_studio_with_cache_and_locale(
     state.timezone = general.timezone.clone();
     let fmt_cfg = template_sec::RenderFormattingConfig {
         timezone: state.timezone.clone(),
+        date_format: general.date_format.clone(),
+        time_format: general.time_format.clone(),
         l10n_locale: Some(effective_locale.clone()),
         l10n_domain: active.as_ref().map(|a| {
             a.manifest

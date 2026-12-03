@@ -22,11 +22,128 @@ pub(crate) fn filter_invalid_op(msg: &'static str) -> minijinja::Error {
     minijinja::Error::new(minijinja::ErrorKind::InvalidOperation, msg)
 }
 
+fn preset_date_string(date: jiff::civil::Date, preset: &str, locale: Option<&str>) -> String {
+    let year = date.year();
+    let month = date.month();
+    let day = date.day();
+    let is_vi = locale
+        .map(|l| {
+            let lower = l.trim().to_ascii_lowercase();
+            lower.is_empty() || lower == "vi" || lower.starts_with("vi-")
+        })
+        .unwrap_or(false);
+    match preset.trim() {
+        "dmy_dot" => format!("{day:02}.{month:02}.{year:04}"),
+        "mdy_slash" => format!("{month:02}/{day:02}/{year:04}"),
+        "iso_date" => format!("{year:04}-{month:02}-{day:02}"),
+        "mdy_long" => {
+            if is_vi {
+                let m = match month {
+                    1 => "tháng 1",
+                    2 => "tháng 2",
+                    3 => "tháng 3",
+                    4 => "tháng 4",
+                    5 => "tháng 5",
+                    6 => "tháng 6",
+                    7 => "tháng 7",
+                    8 => "tháng 8",
+                    9 => "tháng 9",
+                    10 => "tháng 10",
+                    11 => "tháng 11",
+                    12 => "tháng 12",
+                    _ => "",
+                };
+                format!("{day} {m}, {year:04}")
+            } else {
+                let m = match month {
+                    1 => "January",
+                    2 => "February",
+                    3 => "March",
+                    4 => "April",
+                    5 => "May",
+                    6 => "June",
+                    7 => "July",
+                    8 => "August",
+                    9 => "September",
+                    10 => "October",
+                    11 => "November",
+                    12 => "December",
+                    _ => "",
+                };
+                format!("{m} {day}, {year:04}")
+            }
+        }
+        "short_month" => {
+            if is_vi {
+                let m = match month {
+                    1 => "Thg 1",
+                    2 => "Thg 2",
+                    3 => "Thg 3",
+                    4 => "Thg 4",
+                    5 => "Thg 5",
+                    6 => "Thg 6",
+                    7 => "Thg 7",
+                    8 => "Thg 8",
+                    9 => "Thg 9",
+                    10 => "Thg 10",
+                    11 => "Thg 11",
+                    12 => "Thg 12",
+                    _ => "",
+                };
+                format!("{day} {m}, {year:04}")
+            } else {
+                let m = match month {
+                    1 => "Jan",
+                    2 => "Feb",
+                    3 => "Mar",
+                    4 => "Apr",
+                    5 => "May",
+                    6 => "Jun",
+                    7 => "Jul",
+                    8 => "Aug",
+                    9 => "Sep",
+                    10 => "Oct",
+                    11 => "Nov",
+                    12 => "Dec",
+                    _ => "",
+                };
+                format!("{m} {day}, {year:04}")
+            }
+        }
+        _ => format!("{day:02}/{month:02}/{year:04}"),
+    }
+}
+
+fn preset_time_string(time: jiff::civil::Time, preset: &str) -> String {
+    let hour = time.hour();
+    let minute = time.minute();
+    let second = time.second();
+    match preset.trim() {
+        "h12" => {
+            let (period, hour12) = if hour == 0 {
+                ("AM", 12)
+            } else if hour < 12 {
+                ("AM", hour)
+            } else if hour == 12 {
+                ("PM", 12)
+            } else {
+                ("PM", hour - 12)
+            };
+            format!("{hour12}:{minute:02} {period}")
+        }
+        "h24_seconds" => format!("{hour:02}:{minute:02}:{second:02}"),
+        _ => format!("{hour:02}:{minute:02}"),
+    }
+}
+
 pub(crate) fn filter_date_format(
     value: Value,
     fmt: Option<&str>,
     tz: Option<&str>,
     default_tz: &jiff::tz::TimeZone,
+    default_date_format: &str,
+    default_time_format: &str,
+    default_locale: Option<&str>,
 ) -> Result<Value, minijinja::Error> {
     if value.is_undefined() || value.is_none() {
         return Ok(Value::from(""));
@@ -44,14 +161,14 @@ pub(crate) fn filter_date_format(
     if s.is_empty() {
         return Ok(Value::from(""));
     }
-    let fmt = match fmt {
-        Some("") => return Err(filter_invalid_op("date_format format cannot be empty")),
-        Some(f) if f.len() > 64 => {
+    if let Some(f) = fmt {
+        if f.is_empty() {
+            return Err(filter_invalid_op("date_format format cannot be empty"));
+        }
+        if f.len() > 64 {
             return Err(filter_invalid_op("date_format format exceeds 64 bytes"));
         }
-        Some(f) => f,
-        None => "%d/%m/%Y",
-    };
+    }
     let target_tz = match tz {
         Some(t) => {
             if t.len() > 64 {
@@ -68,18 +185,47 @@ pub(crate) fn filter_date_format(
         None => default_tz.clone(),
     };
 
+    let preset_mode = match fmt {
+        None => Some("date"),
+        Some("datetime") => Some("datetime"),
+        Some("time") => Some("time"),
+        Some(_) => None,
+    };
+
     if s.len() == 10
         && s.is_ascii()
         && let Ok(date) = jiff::civil::Date::strptime("%Y-%m-%d", s)
     {
+        if let Some(mode) = preset_mode {
+            if mode == "time" {
+                return Ok(Value::from(""));
+            }
+            return Ok(Value::from(preset_date_string(
+                date,
+                default_date_format,
+                default_locale,
+            )));
+        }
         let dt = date.at(0, 0, 0, 0);
-        let formatted = jiff::fmt::strtime::format(fmt, dt)
+        let formatted = jiff::fmt::strtime::format(fmt.unwrap_or("%d/%m/%Y"), dt)
             .map_err(|_| filter_invalid_op("date_format invalid format for civil date"))?;
         return Ok(Value::from(formatted));
     }
     if let Ok(ts) = s.parse::<jiff::Timestamp>() {
         let zdt = ts.to_zoned_datetime(target_tz);
-        let formatted = jiff::fmt::strtime::format(fmt, &zdt)
+        if let Some(mode) = preset_mode {
+            let out = match mode {
+                "time" => preset_time_string(zdt.time(), default_time_format),
+                "datetime" => format!(
+                    "{} {}",
+                    preset_date_string(zdt.date(), default_date_format, default_locale),
+                    preset_time_string(zdt.time(), default_time_format)
+                ),
+                _ => preset_date_string(zdt.date(), default_date_format, default_locale),
+            };
+            return Ok(Value::from(out));
+        }
+        let formatted = jiff::fmt::strtime::format(fmt.unwrap_or("%d/%m/%Y"), &zdt)
             .map_err(|_| filter_invalid_op("date_format failed to format timestamp"))?;
         return Ok(Value::from(formatted));
     }
@@ -88,7 +234,19 @@ pub(crate) fn filter_date_format(
             .to_zoned_datetime(jiff::tz::TimeZone::UTC)
             .map_err(|_| filter_invalid_op("date_format failed to normalize naive datetime"))?;
         let zdt = utc_zdt.with_time_zone(target_tz);
-        let formatted = jiff::fmt::strtime::format(fmt, &zdt)
+        if let Some(mode) = preset_mode {
+            let out = match mode {
+                "time" => preset_time_string(zdt.time(), default_time_format),
+                "datetime" => format!(
+                    "{} {}",
+                    preset_date_string(zdt.date(), default_date_format, default_locale),
+                    preset_time_string(zdt.time(), default_time_format)
+                ),
+                _ => preset_date_string(zdt.date(), default_date_format, default_locale),
+            };
+            return Ok(Value::from(out));
+        }
+        let formatted = jiff::fmt::strtime::format(fmt.unwrap_or("%d/%m/%Y"), &zdt)
             .map_err(|_| filter_invalid_op("date_format failed to format datetime"))?;
         return Ok(Value::from(formatted));
     }

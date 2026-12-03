@@ -45,6 +45,8 @@ pub(in crate::storage) async fn wrap_entry_body_in_preview_shell_in_tx_with_budg
     state.timezone = general.timezone.clone();
     let fmt_cfg = template_sec::RenderFormattingConfig {
         timezone: state.timezone.clone(),
+        date_format: general.date_format.clone(),
+        time_format: general.time_format.clone(),
         l10n_locale: Some(record.locale.clone()),
         l10n_domain: active.as_ref().map(|a| {
             a.manifest

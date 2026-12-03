@@ -118,6 +118,8 @@ impl PublicCompositionBudget {
         let effective_cfg = if fmt_cfg.l10n_catalogs.is_empty() && !self.shared_l10n.is_empty() {
             owned_cfg = template_sec::RenderFormattingConfig {
                 timezone: fmt_cfg.timezone.clone(),
+                date_format: fmt_cfg.date_format.clone(),
+                time_format: fmt_cfg.time_format.clone(),
                 l10n_locale: Some(self.shared_locale_code.clone()),
                 l10n_domain: self.shared_domain.clone(),
                 l10n_catalogs: self.shared_l10n.clone(),

@@ -8,18 +8,68 @@ use opendash_core::field_schema::FieldType;
 pub enum DateFormatPreset {
     #[default]
     DmySlash,
+    DmyDot,
+    MdySlash,
     MdyLong,
     IsoDate,
     ShortMonth,
 }
 
 impl DateFormatPreset {
+    pub fn parse_opt(raw: Option<&str>) -> Option<Self> {
+        match raw.map(str::trim) {
+            None | Some("") | Some("site_default") => None,
+            Some("dmy_slash") => Some(Self::DmySlash),
+            Some("dmy_dot") => Some(Self::DmyDot),
+            Some("mdy_slash") => Some(Self::MdySlash),
+            Some("mdy_long") => Some(Self::MdyLong),
+            Some("iso_date") => Some(Self::IsoDate),
+            Some("short_month") => Some(Self::ShortMonth),
+            Some(_) => Some(Self::DmySlash),
+        }
+    }
+
     pub fn parse(raw: Option<&str>) -> Self {
-        match raw.unwrap_or("dmy_slash").trim() {
-            "mdy_long" => Self::MdyLong,
-            "iso_date" => Self::IsoDate,
-            "short_month" => Self::ShortMonth,
-            _ => Self::DmySlash,
+        Self::parse_opt(raw).unwrap_or_default()
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum TimeFormatPreset {
+    #[default]
+    H24,
+    H12,
+    H24Seconds,
+}
+
+impl TimeFormatPreset {
+    pub fn parse(raw: Option<&str>) -> Self {
+        match raw.unwrap_or("h24").trim() {
+            "h12" => Self::H12,
+            "h24_seconds" => Self::H24Seconds,
+            _ => Self::H24,
+        }
+    }
+}
+
+pub fn format_time_with_preset(time: jiff::civil::Time, preset: TimeFormatPreset) -> String {
+    let hour = time.hour();
+    let minute = time.minute();
+    let second = time.second();
+    match preset {
+        TimeFormatPreset::H24 => format!("{hour:02}:{minute:02}"),
+        TimeFormatPreset::H24Seconds => format!("{hour:02}:{minute:02}:{second:02}"),
+        TimeFormatPreset::H12 => {
+            let (period, hour12) = if hour == 0 {
+                ("AM", 12)
+            } else if hour < 12 {
+                ("AM", hour)
+            } else if hour == 12 {
+                ("PM", 12)
+            } else {
+                ("PM", hour - 12)
+            };
+            format!("{hour12}:{minute:02} {period}")
         }
     }
 }
@@ -149,6 +199,8 @@ pub fn format_date_with_preset(
     let is_vi = is_vi_locale(locale);
     Some(match preset {
         DateFormatPreset::DmySlash => format!("{day:02}/{month:02}/{year:04}"),
+        DateFormatPreset::DmyDot => format!("{day:02}.{month:02}.{year:04}"),
+        DateFormatPreset::MdySlash => format!("{month:02}/{day:02}/{year:04}"),
         DateFormatPreset::IsoDate => format!("{year:04}-{month:02}-{day:02}"),
         DateFormatPreset::MdyLong => {
             if is_vi {
@@ -174,11 +226,29 @@ pub fn format_temporal_field(
     tz_name: &str,
     locale: &str,
 ) -> String {
+    format_temporal_field_with_time(
+        field_type,
+        raw,
+        preset,
+        TimeFormatPreset::H24,
+        tz_name,
+        locale,
+    )
+}
+
+pub fn format_temporal_field_with_time(
+    field_type: FieldType,
+    raw: &str,
+    preset: DateFormatPreset,
+    time_preset: TimeFormatPreset,
+    tz_name: &str,
+    locale: &str,
+) -> String {
     match field_type {
         FieldType::Time => {
             let trimmed = raw.trim();
             if let Ok(t) = jiff::civil::Time::from_str(trimmed) {
-                return format!("{:02}:{:02}", t.hour(), t.minute());
+                return format_time_with_preset(t, time_preset);
             }
             trimmed.to_owned()
         }
@@ -187,7 +257,7 @@ pub fn format_temporal_field(
                 let d_str = format_date_with_preset(&date.to_string(), preset, tz_name, locale)
                     .unwrap_or_else(|| date.to_string());
                 if let Some(t) = time_opt {
-                    return format!("{d_str} {:02}:{:02}", t.hour(), t.minute());
+                    return format!("{d_str} {}", format_time_with_preset(t, time_preset));
                 }
                 return d_str;
             }
@@ -262,5 +332,51 @@ mod tests {
         );
         assert_eq!(format_number_locale(1234567.5, "vi"), "1.234.567,5");
         assert_eq!(format_number_locale(1234567.5, "en"), "1,234,567.5");
+    }
+
+    #[test]
+    fn formats_dmy_dot_mdy_slash_and_time_presets() {
+        let iso = "2026-12-03T14:30:05Z";
+        assert_eq!(
+            format_date_with_preset(iso, DateFormatPreset::DmyDot, "UTC", "vi").as_deref(),
+            Some("03.12.2026")
+        );
+        assert_eq!(
+            format_date_with_preset(iso, DateFormatPreset::MdySlash, "UTC", "en").as_deref(),
+            Some("12/03/2026")
+        );
+        assert_eq!(
+            format_temporal_field_with_time(
+                FieldType::Datetime,
+                iso,
+                DateFormatPreset::DmySlash,
+                TimeFormatPreset::H24,
+                "UTC",
+                "vi"
+            ),
+            "03/12/2026 14:30"
+        );
+        assert_eq!(
+            format_temporal_field_with_time(
+                FieldType::Datetime,
+                iso,
+                DateFormatPreset::MdySlash,
+                TimeFormatPreset::H12,
+                "UTC",
+                "en"
+            ),
+            "12/03/2026 2:30 PM"
+        );
+        assert_eq!(
+            format_temporal_field_with_time(
+                FieldType::Time,
+                "14:30:05",
+                DateFormatPreset::DmySlash,
+                TimeFormatPreset::H24Seconds,
+                "UTC",
+                "en"
+            ),
+            "14:30:05"
+        );
     }
 }

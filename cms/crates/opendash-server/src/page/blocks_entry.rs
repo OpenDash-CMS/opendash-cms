@@ -235,6 +235,7 @@ pub(super) fn render_entry_meta(
     entry: Option<&EntryView>,
     is_preview: bool,
     timezone: &str,
+    site_date_format: &str,
     budget: &mut RenderBudget,
 ) -> Result<Option<String>, &'static str> {
     let Some(entry) = entry else {
@@ -244,7 +245,8 @@ pub(super) fn render_entry_meta(
         Some(arr) => arr.iter().filter_map(Value::as_str).collect(),
         None => vec!["published_date", "reading_time"],
     };
-    let preset = DateFormatPreset::parse(node.props.get("date_format").and_then(Value::as_str));
+    let preset = DateFormatPreset::parse_opt(node.props.get("date_format").and_then(Value::as_str))
+        .unwrap_or_else(|| DateFormatPreset::parse(Some(site_date_format)));
     let sep = match str_prop(&node.props, "separator", "dot") {
         "slash" => "/",
         "pipe" => "|",
@@ -286,7 +288,7 @@ pub(super) fn render_entry_meta(
                     };
                     parts.push(format!(
                         "<span class=\"inline-flex items-center gap-1\">{icon}<time>{}</time>{suffix}</span>",
-                        escape_html(&if str_prop(&node.props, "date_format", "") == "dmy_dot" { date_str.replace('/', ".") } else { date_str }),
+                        escape_html(&date_str),
                     ));
                 }
             }
@@ -302,7 +304,7 @@ pub(super) fn render_entry_meta(
                     };
                     parts.push(format!(
                         "<span class=\"inline-flex items-center gap-1\">{icon}<time>{}</time></span>",
-                        escape_html(&if str_prop(&node.props, "date_format", "") == "dmy_dot" { date_str.replace('/', ".") } else { date_str }),
+                        escape_html(&date_str),
                     ));
                 }
             }
@@ -433,6 +435,8 @@ pub(super) fn render_entry_block_with_context(
     fallback_content_html: Option<&str>,
     is_preview: bool,
     timezone: &str,
+    site_date_format: &str,
+    site_time_format: &str,
     budget: &mut RenderBudget,
 ) -> ApiResult<Option<(Option<String>, usize)>> {
     let entry = active_entry.or_else(|| td.and_then(|d| d.entry));
@@ -454,9 +458,11 @@ pub(super) fn render_entry_block_with_context(
             render_entry_featured_image(node, entry, in_loop, is_preview),
             0,
         ))),
-        "core/entry-meta" => render_entry_meta(node, entry, is_preview, timezone, budget)
-            .map(|h| Some((h, 0)))
-            .map_err(ApiError::bad_request),
+        "core/entry-meta" => {
+            render_entry_meta(node, entry, is_preview, timezone, site_date_format, budget)
+                .map(|h| Some((h, 0)))
+                .map_err(ApiError::bad_request)
+        }
         "core/entry-excerpt" => Ok(Some((render_entry_excerpt(node, entry, is_preview), 0))),
         "core/entry-content" => Ok(Some(render_entry_content(
             node,
@@ -465,11 +471,19 @@ pub(super) fn render_entry_block_with_context(
             is_preview,
         ))),
         "core/entry-terms" => Ok(Some((render_entry_terms(node, entry, is_preview), 0))),
-        "core/entry-field" => {
-            render_entry_field(node, entry, schema, in_loop, is_preview, timezone, budget)
-                .map(|h| Some((h, 0)))
-                .map_err(ApiError::bad_request)
-        }
+        "core/entry-field" => render_entry_field(
+            node,
+            entry,
+            schema,
+            in_loop,
+            is_preview,
+            timezone,
+            site_date_format,
+            site_time_format,
+            budget,
+        )
+        .map(|h| Some((h, 0)))
+        .map_err(ApiError::bad_request),
         "core/entry-nav" => render_entry_nav(node, td, is_preview, budget)
             .map(|h| Some((h, 0)))
             .map_err(ApiError::bad_request),

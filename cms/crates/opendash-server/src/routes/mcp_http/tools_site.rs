@@ -165,6 +165,7 @@ async fn update_general(
             .get("cms_locale")
             .and_then(Value::as_str)
             .map(str::to_string),
+        ..Default::default()
     };
     match save_general(&state.db, input, version).await {
         Ok(saved) => {

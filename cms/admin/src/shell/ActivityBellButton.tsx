@@ -6,6 +6,7 @@ import {
   targetHrefForActivity,
 } from '../features/dashboard/DashboardActivityCard.tsx';
 import { useI18n } from '../i18n/index.tsx';
+import { formatSiteDateTime } from '../i18n/format.ts';
 
 interface ActivityBellButtonProps {
   userId: number;
@@ -208,7 +209,7 @@ export const ActivityBellButton: React.FC<ActivityBellButtonProps> = ({
                       ) : (
                         <span className="block truncate font-medium text-zinc-800">{summary}</span>
                       )}
-                      <span className="text-[11px] text-zinc-500">{formatRelativeTime(item.created_at, __)}</span>
+                      <span className="text-[11px] text-zinc-500" title={formatSiteDateTime(item.created_at)}>{formatRelativeTime(item.created_at, __)}</span>
                     </div>
                   </div>
                 );
