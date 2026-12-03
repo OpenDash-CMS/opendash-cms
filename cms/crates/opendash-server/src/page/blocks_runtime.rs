@@ -268,6 +268,8 @@ pub(super) fn render_native_runtime(
         context.and_then(|c| c.content_html),
         is_preview,
         &state.timezone,
+        &state.date_format,
+        &state.time_format,
         budget,
     )? {
         return Ok(Some(RuntimeBlockOutput {

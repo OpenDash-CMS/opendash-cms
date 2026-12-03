@@ -81,10 +81,21 @@ pub(crate) fn install_dynamic_formatting_handlers(
 ) {
     let default_tz =
         jiff::tz::TimeZone::get(cfg.timezone.as_str()).unwrap_or(jiff::tz::TimeZone::UTC);
+    let default_date_fmt = cfg.date_format.clone();
+    let default_time_fmt = cfg.time_format.clone();
+    let default_locale = cfg.l10n_locale.clone();
     env.add_filter(
         "date_format",
         move |value: Value, fmt: Option<&str>, tz: Option<&str>| {
-            filter_date_format(value, fmt, tz, &default_tz)
+            filter_date_format(
+                value,
+                fmt,
+                tz,
+                &default_tz,
+                &default_date_fmt,
+                &default_time_fmt,
+                default_locale.as_deref(),
+            )
         },
     );
 

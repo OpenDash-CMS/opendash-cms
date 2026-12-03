@@ -10,6 +10,8 @@ pub struct BuilderRenderContext {
     pub hydration_entries: BTreeMap<i64, crate::storage::fields::HydratedEntryRefRow>,
     pub hydration_terms: BTreeMap<i64, crate::storage::fields::HydratedTermRefRow>,
     pub timezone: String,
+    pub date_format: String,
+    pub time_format: String,
     pub locale_search_url: String,
     pub content_schemas: BTreeMap<String, opendash_core::content::EffectiveContentSchema>,
 }
@@ -25,6 +27,8 @@ impl Default for BuilderRenderContext {
             hydration_entries: BTreeMap::new(),
             hydration_terms: BTreeMap::new(),
             timezone: "UTC".to_owned(),
+            date_format: "dmy_slash".to_owned(),
+            time_format: "h24".to_owned(),
             locale_search_url: "/".to_owned(),
             content_schemas: BTreeMap::new(),
         }
@@ -330,9 +334,10 @@ pub(crate) async fn read_render_context_for_locale_tx(
         current_path,
     )
     .await?;
-    let timezone = crate::storage::settings::get_general_in_conn(&mut **tx)
-        .await?
-        .timezone;
+    let general = crate::storage::settings::get_general_in_conn(&mut **tx).await?;
+    let timezone = general.timezone;
+    let date_format = general.date_format;
+    let time_format = general.time_format;
     let locale_search_url =
         crate::storage::seo::resolve_locale_search_url_in_conn(&mut **tx, requested_locale).await?;
     Ok(BuilderRenderContext {
@@ -341,6 +346,8 @@ pub(crate) async fn read_render_context_for_locale_tx(
         options,
         menus,
         timezone,
+        date_format,
+        time_format,
         locale_search_url,
         ..Default::default()
     })

@@ -54,6 +54,7 @@ fn unicode_counts_are_scalars_and_controls_are_invalid() {
         tagline: tagline.into(),
         timezone: "UTC".into(),
         cms_locale: None,
+        ..Default::default()
     };
     assert!(make(" Xin chào ".into(), "").validate().is_ok());
     assert!(make("🦀".repeat(120), "").validate().is_ok());
@@ -77,6 +78,7 @@ async fn cms_locale_is_global_canonical_and_backward_compatible() {
         tagline: initial.tagline.clone(),
         timezone: initial.timezone.clone(),
         cms_locale: cms_locale.map(str::to_owned),
+        ..Default::default()
     };
     assert!(matches!(
         save_general(&db, input(Some("unknown")), initial.version)

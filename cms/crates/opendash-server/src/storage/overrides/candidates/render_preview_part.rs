@@ -496,6 +496,8 @@ pub(in crate::storage) async fn render_preview_named_part_in_tx(
     let url_policy = active_theme_url_policy_in_conn(&mut **tx, active, None, None, None).await?;
     let fmt_cfg = template_sec::RenderFormattingConfig {
         timezone: state.timezone.clone(),
+        date_format: state.date_format.clone(),
+        time_format: state.time_format.clone(),
         l10n_locale: Some(render_locale.to_owned()),
         l10n_domain: active.map(|a| {
             a.manifest

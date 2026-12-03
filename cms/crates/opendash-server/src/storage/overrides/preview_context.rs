@@ -187,6 +187,8 @@ pub async fn preview_typed_override_with_cache_and_locale(
     state.timezone = general.timezone.clone();
     let fmt_cfg = template_sec::RenderFormattingConfig {
         timezone: state.timezone.clone(),
+        date_format: general.date_format.clone(),
+        time_format: general.time_format.clone(),
         ..Default::default()
     };
     let site = SiteContext {
@@ -475,6 +477,7 @@ pub(in crate::storage) async fn build_preview_context_in_tx(
             timezone: g.timezone.clone(),
             // CMS language is not a public preview override.
             cms_locale: None,
+            ..Default::default()
         }
         .validate()
         .map_err(ApiError::unprocessable)?;

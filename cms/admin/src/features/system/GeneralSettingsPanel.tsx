@@ -1,6 +1,6 @@
 import { HomeIndexingWarning } from '../seo/HomeIndexingWarning.tsx';
 import { useAdminConfirm } from '../../components/AdminConfirmProvider.tsx';
-import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import {
   getPublicSiteSettings,
   savePublicSiteSettings,
@@ -9,7 +9,7 @@ import {
 } from '../../api/settings.ts';
 import { ApiClientError } from '../../api/client.ts';
 import { EMPTY_ADMIN_LOCALE_STATE, type AdminLocaleState } from '../../api/locales.ts';
-import { useI18n, __, _x, getEffectiveBcp47 } from '../../i18n/index.tsx';
+import { useI18n, __, _x } from '../../i18n/index.tsx';
 import {
   getGeneralSettings,
   getTimezoneCatalog,
@@ -25,6 +25,7 @@ import {
   AdminTabs,
 } from '../../components/AdminPrimitives.tsx';
 import { LocaleTabs } from '../../components/LocaleTabs.tsx';
+import { GeneralDateTimeFields } from './GeneralDateTimeFields.tsx';
 
 type GeneralTabId = 'general' | 'public';
 
@@ -41,27 +42,6 @@ interface Props {
   onDirtyChange?: (dirty: boolean) => void;
   localeState?: AdminLocaleState;
   onLocalesChanged?: () => void | Promise<void>;
-}
-
-const WINTER_SAMPLE = new Date('2026-01-15T12:00:00Z');
-const SUMMER_SAMPLE = new Date('2026-07-15T12:00:00Z');
-
-function previewTime(timezone: string, at: Date): { text: string; fallback: boolean } {
-  const format = (zone: string) => new Intl.DateTimeFormat(getEffectiveBcp47(), {
-    timeZone: zone,
-    year: 'numeric',
-    month: 'long',
-    day: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-    timeZoneName: 'short',
-  }).format(at);
-  try {
-    return { text: format(timezone), fallback: false };
-  } catch {
-    // Display fallback does not change the saved or pending timezone.
-    return { text: format('UTC'), fallback: true };
-  }
 }
 
 function messageFor(error: unknown): string {
@@ -129,6 +109,8 @@ export function GeneralSettingsPanel({
         tagline: settings.tagline,
         timezone: settings.timezone,
         cms_locale: settings.cms_locale,
+        date_format: settings.date_format,
+        time_format: settings.time_format,
       });
       setCatalog(timezones);
       setStale(false);
@@ -152,20 +134,14 @@ export function GeneralSettingsPanel({
     draft.site_title !== saved.site_title ||
     draft.tagline !== saved.tagline ||
     draft.timezone !== saved.timezone ||
-    draft.cms_locale !== saved.cms_locale
+    draft.cms_locale !== saved.cms_locale ||
+    draft.date_format !== saved.date_format ||
+    draft.time_format !== saved.time_format
   ));
   useEffect(() => {
     onDirtyChange?.(dirty || publicDirty);
   }, [dirty, publicDirty, onDirtyChange]);
   useEffect(() => () => { onDirtyChange?.(false); }, [onDirtyChange]);
-  const hasLegacyTimezone = Boolean(draft && catalog && !catalog.items.includes(draft.timezone));
-  const preview = useMemo(() => {
-    if (!draft) return null;
-    return {
-      winter: previewTime(draft.timezone, WINTER_SAMPLE),
-      summer: previewTime(draft.timezone, SUMMER_SAMPLE),
-    };
-  }, [draft?.timezone, uiLocale]);
 
   async function handleSave(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -181,7 +157,14 @@ export function GeneralSettingsPanel({
         effectiveLocale,
       );
       setSaved(updated);
-      setDraft({ site_title: updated.site_title, tagline: updated.tagline, timezone: updated.timezone, cms_locale: updated.cms_locale });
+      setDraft({
+        site_title: updated.site_title,
+        tagline: updated.tagline,
+        timezone: updated.timezone,
+        cms_locale: updated.cms_locale,
+        date_format: updated.date_format,
+        time_format: updated.time_format,
+      });
       setStale(false);
       await refreshBootstrap();
       setNotice('saved');
@@ -269,25 +252,14 @@ export function GeneralSettingsPanel({
               />
               <p id="od-tagline-help" className="mt-1 text-xs text-zinc-500">{__("Short description, up to 240 Unicode characters.")}</p>
             </div>
-            <div>
-              <label htmlFor="od-timezone" className="mb-1 block text-sm font-medium text-zinc-800">{__("Time zone")}</label>
-              <select
-                id="od-timezone" name="timezone"
-                className={FIELD_CLASS}
-                value={draft.timezone}
-                disabled={isSecondaryLocale || saving}
-                onChange={(event) => setDraft({ ...draft, timezone: event.target.value })}
-                aria-describedby="od-timezone-help"
-              >
-                {hasLegacyTimezone && <option value={draft.timezone}>{__("{{timezone}} (saved time zone)", { timezone: draft.timezone })}</option>}
-                {catalog.items.map((timezone) => <option key={timezone} value={timezone}>{timezone}</option>)}
-              </select>
-              <p id="od-timezone-help" className="mt-1 text-xs text-zinc-500">
-                {isSecondaryLocale
-                  ? __("The time zone applies to the entire website and can only be edited in the default language.")
-                  : __("IANA tzdb catalog {{version}}; timestamps are still stored in UTC.", { version: catalog.version })}
-              </p>
-            </div>
+            <GeneralDateTimeFields
+              draft={draft}
+              catalog={catalog}
+              isSecondaryLocale={isSecondaryLocale}
+              saving={saving}
+              uiLocale={uiLocale}
+              onChange={(patch) => setDraft({ ...draft, ...patch })}
+            />
             <div>
               <label htmlFor="od-cms-locale" className="mb-1 block text-sm font-medium text-zinc-800">{__("CMS Language")}</label>
               <select id="od-cms-locale" data-testid="cms-locale-select" className={FIELD_CLASS}
@@ -306,18 +278,6 @@ export function GeneralSettingsPanel({
                 <AdminAlert tone="warning" className="mt-2 max-w-xl" data-testid="cms-locale-fallback">{__("This translation is not installed. The CMS will use English until the translation is available.")}</AdminAlert>
               )}
             </div>
-            {preview && (
-              <div className="max-w-xl rounded-lg border border-zinc-200 bg-zinc-50 p-3.5 text-sm text-zinc-700" data-testid="timezone-preview">
-                <h3 className="text-xs font-semibold uppercase tracking-wider text-zinc-500">{__("Local time examples")}</h3>
-                <p className="mt-1.5">{__("Winter (January 15, 2026): {{time}}", { time: preview.winter.text })}</p>
-                <p className="mt-1">{__("Summer (July 15, 2026): {{time}}", { time: preview.summer.text })}</p>
-                {(preview.winter.fallback || preview.summer.fallback) && (
-                  <p role="status" className="mt-2 text-amber-800">
-                    {__("Your browser does not support this time zone. The examples use UTC; your saved setting is unchanged.")}
-                  </p>
-                )}
-              </div>
-            )}
             <div className="flex flex-wrap items-center gap-2.5 pt-1">
               <AdminButton
                 variant="primary"

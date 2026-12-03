@@ -42,7 +42,12 @@ pub async fn site_context_get(
     let settings = crate::storage::settings::get_general(&db).await?;
     Ok((
         [(header::CACHE_CONTROL, "private, no-store")],
-        Json(serde_json::json!({"site_title": settings.site_title, "timezone": settings.timezone})),
+        Json(serde_json::json!({
+            "site_title": settings.site_title,
+            "timezone": settings.timezone,
+            "date_format": settings.date_format,
+            "time_format": settings.time_format,
+        })),
     )
         .into_response())
 }

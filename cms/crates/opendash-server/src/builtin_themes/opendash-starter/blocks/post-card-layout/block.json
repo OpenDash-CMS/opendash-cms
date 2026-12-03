@@ -128,7 +128,7 @@
           "published_date",
           "reading_time"
         ],
-        "date_format": "dmy_dot",
+        "date_format": "site_default",
         "show_icons": false
       }
     },

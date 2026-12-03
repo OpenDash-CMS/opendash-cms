@@ -43,6 +43,8 @@ export function getDashboardWidgets(
   });
 }
 
-export function getSiteContext(signal?: AbortSignal): Promise<{ site_title: string; timezone: string }> {
+export function getSiteContext(
+  signal?: AbortSignal,
+): Promise<{ site_title: string; timezone: string; date_format: string; time_format: string }> {
   return requestJson('/api/admin/site-context', { signal, defaultErrorMessage: __('Could not load site context.') });
 }

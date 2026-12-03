@@ -40,12 +40,32 @@ pub fn is_current_timezone(timezone: &str) -> bool {
     TIMEZONES.binary_search(&timezone).is_ok()
 }
 
+pub const VALID_DATE_FORMATS: &[&str] = &[
+    "dmy_slash",
+    "dmy_dot",
+    "mdy_slash",
+    "iso_date",
+    "mdy_long",
+    "short_month",
+];
+pub const VALID_TIME_FORMATS: &[&str] = &["h24", "h12", "h24_seconds"];
+
+pub fn is_valid_date_format(fmt: &str) -> bool {
+    VALID_DATE_FORMATS.contains(&fmt)
+}
+
+pub fn is_valid_time_format(fmt: &str) -> bool {
+    VALID_TIME_FORMATS.contains(&fmt)
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct GeneralSettings {
     pub site_title: String,
     pub tagline: String,
     pub timezone: String,
     pub cms_locale: String,
+    pub date_format: String,
+    pub time_format: String,
     pub version: i64,
     pub has_override: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -60,6 +80,10 @@ pub struct GeneralSettingsInput {
     pub timezone: String,
     #[serde(default)]
     pub cms_locale: Option<String>,
+    #[serde(default)]
+    pub date_format: Option<String>,
+    #[serde(default)]
+    pub time_format: Option<String>,
 }
 
 impl GeneralSettingsInput {
@@ -97,6 +121,9 @@ pub struct AdminI18nBootstrap {
     pub available_locales: Vec<CmsLocaleOption>,
     pub catalog_etag: String,
     pub catalog_url: String,
+    pub timezone: String,
+    pub date_format: String,
+    pub time_format: String,
 }
 
 fn core_pot_document() -> &'static opendash_core::l10n::PotDocument {
@@ -124,7 +151,12 @@ pub async fn get_admin_i18n_bootstrap_with_registry(
     registry: Option<&crate::l10n::CatalogRegistry>,
 ) -> ApiResult<AdminI18nBootstrap> {
     let mut conn = db.acquire().await?;
-    let configured_locale = get_cms_locale_in_conn(&mut conn).await?;
+    let (configured_locale, timezone, date_format, time_format): (String, String, String, String) =
+        sqlx::query_as(
+            "SELECT cms_locale, timezone, date_format, time_format FROM site_general_settings WHERE id = 1",
+        )
+        .fetch_one(&mut *conn)
+        .await?;
     let mut available_locales: Vec<CmsLocaleOption> = CMS_LANGUAGE_CATALOG.to_vec();
     let pot = core_pot_document();
 
@@ -170,6 +202,9 @@ pub async fn get_admin_i18n_bootstrap_with_registry(
         available_locales,
         catalog_etag,
         catalog_url,
+        timezone,
+        date_format,
+        time_format,
     })
 }
 
@@ -193,10 +228,12 @@ pub(crate) async fn get_general_in_conn_for_locale(
 ) -> ApiResult<GeneralSettings> {
     let default_locale = get_default_locale_code_in_conn(conn).await?;
     let target_locale = resolve_requested_locale_in_conn(conn, requested_locale).await?;
-    let (timezone, cms_locale): (String, String) =
-        sqlx::query_as("SELECT timezone, cms_locale FROM site_general_settings WHERE id = 1")
-            .fetch_one(&mut *conn)
-            .await?;
+    let (timezone, cms_locale, date_format, time_format): (String, String, String, String) =
+        sqlx::query_as(
+            "SELECT timezone, cms_locale, date_format, time_format FROM site_general_settings WHERE id = 1",
+        )
+        .fetch_one(&mut *conn)
+        .await?;
     let exact: Option<(String, String, i64)> = sqlx::query_as(
         "SELECT site_title, tagline, version
            FROM site_general_settings_locales
@@ -234,6 +271,8 @@ pub(crate) async fn get_general_in_conn_for_locale(
         tagline,
         timezone,
         cms_locale,
+        date_format,
+        time_format,
         version,
         has_override,
         locale: requested_locale.map(|_| target_locale),
@@ -253,6 +292,10 @@ pub enum SaveOutcome {
     SecondaryTimezoneLocked,
     InvalidCmsLocale,
     SecondaryCmsLocaleLocked,
+    InvalidDateFormat,
+    SecondaryDateFormatLocked,
+    InvalidTimeFormat,
+    SecondaryTimeFormatLocked,
     InvalidLocale(String),
 }
 
@@ -276,10 +319,16 @@ pub async fn save_general_for_locale(
             Ok(code) => code,
             Err(ApiError(_, msg)) => return Ok(SaveOutcome::InvalidLocale(msg.into_owned())),
         };
-        let (global_tz, global_cms_locale): (String, String) =
-            sqlx::query_as("SELECT timezone, cms_locale FROM site_general_settings WHERE id = 1")
-                .fetch_one(&mut *conn)
-                .await?;
+        let (global_tz, global_cms_locale, global_date_format, global_time_format): (
+            String,
+            String,
+            String,
+            String,
+        ) = sqlx::query_as(
+            "SELECT timezone, cms_locale, date_format, time_format FROM site_general_settings WHERE id = 1",
+        )
+        .fetch_one(&mut *conn)
+        .await?;
         let normalized_cms = match input.cms_locale.as_deref() {
             Some(raw) => match find_cms_locale(raw) {
                 Some(option) => Some(option.code.to_owned()),
@@ -287,11 +336,39 @@ pub async fn save_general_for_locale(
             },
             None => None,
         };
+        let normalized_date_format = match input.date_format.as_deref() {
+            Some(raw) => {
+                let trimmed = raw.trim();
+                if !is_valid_date_format(trimmed) {
+                    return Ok(SaveOutcome::InvalidDateFormat);
+                }
+                Some(trimmed.to_owned())
+            }
+            None => None,
+        };
+        let normalized_time_format = match input.time_format.as_deref() {
+            Some(raw) => {
+                let trimmed = raw.trim();
+                if !is_valid_time_format(trimmed) {
+                    return Ok(SaveOutcome::InvalidTimeFormat);
+                }
+                Some(trimmed.to_owned())
+            }
+            None => None,
+        };
         let is_default_locale = target_locale == default_locale;
         if !is_default_locale && normalized_cms.as_ref().is_some_and(|locale| locale != &global_cms_locale) {
             return Ok(SaveOutcome::SecondaryCmsLocaleLocked);
         }
+        if !is_default_locale && normalized_date_format.as_ref().is_some_and(|fmt| fmt != &global_date_format) {
+            return Ok(SaveOutcome::SecondaryDateFormatLocked);
+        }
+        if !is_default_locale && normalized_time_format.as_ref().is_some_and(|fmt| fmt != &global_time_format) {
+            return Ok(SaveOutcome::SecondaryTimeFormatLocked);
+        }
         let next_cms_locale = normalized_cms.unwrap_or(global_cms_locale);
+        let next_date_format = normalized_date_format.unwrap_or(global_date_format);
+        let next_time_format = normalized_time_format.unwrap_or(global_time_format);
         if is_default_locale {
             if !is_current_timezone(&input.timezone) && input.timezone != global_tz {
                 return Ok(SaveOutcome::InvalidTimezone);
@@ -348,13 +425,15 @@ pub async fn save_general_for_locale(
         if is_default_locale {
             sqlx::query(
                 "UPDATE site_general_settings
-                    SET site_title = ?, tagline = ?, timezone = ?, cms_locale = ?, version = ?
+                    SET site_title = ?, tagline = ?, timezone = ?, cms_locale = ?, date_format = ?, time_format = ?, version = ?
                   WHERE id = 1",
             )
             .bind(&input.site_title)
             .bind(&input.tagline)
             .bind(&input.timezone)
             .bind(&next_cms_locale)
+            .bind(&next_date_format)
+            .bind(&next_time_format)
             .bind(new_version)
             .execute(&mut *conn)
             .await?;
@@ -365,6 +444,8 @@ pub async fn save_general_for_locale(
             tagline: input.tagline,
             timezone: input.timezone,
             cms_locale: next_cms_locale,
+            date_format: next_date_format,
+            time_format: next_time_format,
             version: new_version,
             has_override: true,
             locale: requested_locale.map(|_| target_locale),

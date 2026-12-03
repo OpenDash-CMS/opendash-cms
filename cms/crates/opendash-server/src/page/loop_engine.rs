@@ -187,6 +187,8 @@ fn render_loop_subtree_node(
         None,
         is_preview,
         &state.timezone,
+        &state.date_format,
+        &state.time_format,
         budget,
     )? {
         maybe_entry_html

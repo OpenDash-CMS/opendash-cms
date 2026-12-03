@@ -1,5 +1,5 @@
 import { __, _x } from '../../i18n/index.tsx';
-import { formatDateTime } from '../../i18n/format.ts';
+import { formatSiteDateTime } from '../../i18n/format.ts';
 import type { RevisionSource } from '../../api/revisions.ts';
 
 export type AutosaveStatus = 'idle' | 'saving' | 'saved' | 'error';
@@ -53,12 +53,5 @@ export function parseRevisionUtcTimestamp(raw?: string | null): Date | null {
 export function formatRevisionTimestamp(raw?: string | null): string {
   const parsed = parseRevisionUtcTimestamp(raw);
   if (!parsed) return raw || __("Unknown time");
-  return formatDateTime(parsed, {
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit',
-  });
+  return formatSiteDateTime(parsed);
 }
