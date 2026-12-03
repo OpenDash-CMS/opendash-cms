@@ -81,7 +81,7 @@ pub fn get_prompt_json(name: &str, args: &Value) -> Result<Value, String> {
             format!(
                 "Write a blog post about: {topic}.\n\
                  1. Call `create_entry` (saved as `draft` by default).\n\
-                 2. Call `update_seo` to set title, description, and canonical metadata.\n\
+                 2. Call `get_seo_context`, then `analyze_seo` and `propose_seo_changes` for human review. Proposals do not save or publish content. Direct `update_seo` preserves omitted fields and requires allow_public_update:true for live content.\n\
                  3. Share the preview link with the user."
             )
         }

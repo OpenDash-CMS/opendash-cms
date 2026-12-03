@@ -23497,6 +23497,7 @@ msgstr "Trợ lý Dựng Website Toàn diện"
 
 msgid "Read-only (Headless)"
 msgstr "Chỉ đọc (Headless)"
+
 #: admin:studio.final_verification
 msgid "A shared component changed. Your layout edits are retained."
 msgstr "Một component dùng chung đã thay đổi. Các chỉnh sửa layout của bạn vẫn được giữ."
@@ -23664,3 +23665,547 @@ msgstr "Chuyển hướng"
 #: admin:shell.navigation
 msgid "404 Monitor"
 msgstr "Theo dõi lỗi 404"
+
+#: admin:seo-editor-mcp-foundation
+msgid "A long description may be shortened in search results."
+msgstr "Mô tả dài có thể bị rút gọn trong kết quả tìm kiếm."
+
+#: admin:seo-editor-mcp-foundation
+msgid "A long title may be shortened in search results."
+msgstr "Tiêu đề dài có thể bị rút gọn trong kết quả tìm kiếm."
+
+#: admin:seo-editor-mcp-foundation
+msgid "A proposal is staged in this draft."
+msgstr "Một đề xuất đã được áp dụng vào bản đang soạn."
+
+#: admin:seo-editor-mcp-foundation
+msgid "A selected field has local edits. Copy suggested text or keep your changes."
+msgstr "Một trường đã chọn có chỉnh sửa chưa lưu. Hãy sao chép nội dung đề xuất hoặc giữ thay đổi của bạn."
+
+#: admin:seo-editor-mcp-foundation
+msgid "Add a descriptive SEO title."
+msgstr "Thêm tiêu đề SEO mô tả rõ nội dung."
+
+#: admin:seo-editor-mcp-foundation
+msgid "Add a useful search description."
+msgstr "Thêm mô tả hữu ích cho kết quả tìm kiếm."
+
+#: admin:seo-editor-mcp-foundation
+msgid "Advanced SEO"
+msgstr "SEO nâng cao"
+
+#: admin:seo-editor-mcp-foundation
+msgid "Advanced robots"
+msgstr "Robots nâng cao"
+
+#: admin:seo-editor-mcp-foundation
+msgid "Agent proposals"
+msgstr "Đề xuất từ agent"
+
+#: admin:seo-editor-mcp-foundation
+msgid "Agents read saved content. Proposals never publish automatically."
+msgstr "Agent đọc nội dung đã lưu. Đề xuất không tự xuất bản nội dung."
+
+#: admin:seo-editor-mcp-foundation
+msgid "All reasons"
+msgstr "Tất cả lý do"
+
+#: admin:seo-editor-mcp-foundation
+msgid "Analyzing current draft…"
+msgstr "Đang phân tích bản đang soạn…"
+
+#: admin:seo-editor-mcp-foundation
+msgid "Avoid skipping heading levels."
+msgstr "Hạn chế bỏ qua cấp tiêu đề."
+
+#: admin:seo-editor-mcp-foundation
+msgid "Built-in default"
+msgstr "Mặc định của hệ thống"
+
+#: admin:seo-editor-mcp-foundation
+msgid "Consider a useful internal content link."
+msgstr "Cân nhắc thêm liên kết nội bộ hữu ích."
+
+#: admin:seo-editor-mcp-foundation
+msgid "Consider the primary topic in the SEO title."
+msgstr "Cân nhắc đề cập chủ đề chính trong tiêu đề SEO."
+
+#: admin:seo-editor-mcp-foundation
+msgid "Consider the primary topic in the description."
+msgstr "Cân nhắc đề cập chủ đề chính trong mô tả."
+
+#: admin:seo-editor-mcp-foundation
+msgid "Content archive"
+msgstr "Trang danh sách nội dung"
+
+#: admin:seo-editor-mcp-foundation
+msgid "Content single"
+msgstr "Trang nội dung đơn"
+
+#: admin:seo-editor-mcp-foundation
+msgid "Content type or taxonomy"
+msgstr "Loại nội dung hoặc phân loại"
+
+#: admin:seo-editor-mcp-foundation
+msgid "Could not analyze SEO."
+msgstr "Không thể phân tích SEO."
+
+#: admin:seo-editor-mcp-foundation
+msgid "Could not dismiss SEO proposal."
+msgstr "Không thể bỏ qua đề xuất SEO."
+
+#: admin:seo-editor-mcp-foundation
+msgid "Could not load SEO context."
+msgstr "Không thể tải ngữ cảnh SEO."
+
+#: admin:seo-editor-mcp-foundation
+msgid "Could not load SEO proposals."
+msgstr "Không thể tải đề xuất SEO."
+
+#: admin:seo-editor-mcp-foundation
+msgid "Could not load metadata defaults."
+msgstr "Không thể tải cấu hình metadata mặc định."
+
+#: admin:seo-editor-mcp-foundation
+msgid "Could not load sitemap diagnostics."
+msgstr "Không thể tải chẩn đoán sitemap."
+
+#: admin:seo-editor-mcp-foundation
+msgid "Could not preview homepage SEO."
+msgstr "Không thể xem trước SEO trang chủ."
+
+#: admin:seo-editor-mcp-foundation
+msgid "Could not preview metadata defaults."
+msgstr "Không thể xem trước metadata mặc định."
+
+#: admin:seo-editor-mcp-foundation
+msgid "Could not save metadata defaults."
+msgstr "Không thể lưu metadata mặc định."
+
+#: admin:seo-editor-mcp-foundation
+msgid "Coverage is partial. Dynamic or unavailable content requires preview review."
+msgstr "Phạm vi phân tích chưa đầy đủ. Hãy kiểm tra nội dung động hoặc chưa đọc được trong bản xem trước."
+
+#: admin:seo-editor-mcp-foundation
+msgid "Creator access is unavailable."
+msgstr "Người tạo đề xuất không còn quyền truy cập."
+
+#: admin:seo-editor-mcp-foundation
+msgid "Decision"
+msgstr "Kết quả"
+
+#: admin:seo-editor-mcp-foundation
+msgid "Defaults are inherited. Existing manual metadata remains unchanged."
+msgstr "Giá trị mặc định được kế thừa. Metadata đã nhập thủ công vẫn được giữ nguyên."
+
+#: admin:seo-editor-mcp-foundation
+msgid "Delete this profile and inherit defaults?"
+msgstr "Xóa cấu hình này và dùng giá trị kế thừa?"
+
+#: admin:seo-editor-mcp-foundation
+msgid "Describe informative images or explicitly mark them decorative."
+msgstr "Mô tả ảnh mang thông tin hoặc đánh dấu rõ là ảnh trang trí."
+
+#: admin:seo-editor-mcp-foundation
+msgid "Description template"
+msgstr "Mẫu mô tả"
+
+#: admin:seo-editor-mcp-foundation
+msgid "Deterministic advice, without scores or keyword density targets."
+msgstr "Gợi ý theo quy tắc cố định, không chấm điểm hay đặt chỉ tiêu mật độ từ khóa."
+
+#: admin:seo-editor-mcp-foundation
+msgid "Edit field"
+msgstr "Sửa trường"
+
+#: admin:seo-editor-mcp-foundation
+msgid "Editorial keywords stay private and do not guarantee rankings."
+msgstr "Từ khóa biên tập được giữ riêng tư và không bảo đảm thứ hạng tìm kiếm."
+
+#: admin:seo-editor-mcp-foundation
+msgid "Exclude"
+msgstr "Loại khỏi sitemap"
+
+#: admin:seo-editor-mcp-foundation
+msgid "Excluded"
+msgstr "Đã loại"
+
+#: admin:seo-editor-mcp-foundation
+msgid "Excluded from sitemap"
+msgstr "Không có trong sitemap"
+
+#: admin:seo-editor-mcp-foundation
+msgid "Exclusion reason"
+msgstr "Lý do bị loại"
+
+#: admin:seo-editor-mcp-foundation
+msgid "Filter"
+msgstr "Lọc"
+
+#: admin:seo-editor-mcp-foundation
+msgid "First page"
+msgstr "Trang đầu"
+
+#: admin:seo-editor-mcp-foundation
+msgid "Focus keywords (one per line, up to five)"
+msgstr "Từ khóa trọng tâm (mỗi dòng một từ khóa, tối đa năm)"
+
+#: admin:seo-editor-mcp-foundation
+msgid "Image URLs are included in XML sitemap parts. Inclusion does not mean a search engine has indexed the URL."
+msgstr "URL ảnh nằm trong các phần sitemap XML. Có trong sitemap không có nghĩa công cụ tìm kiếm đã lập chỉ mục URL."
+
+#: admin:seo-editor-mcp-foundation
+msgid "Include"
+msgstr "Đưa vào sitemap"
+
+#: admin:seo-editor-mcp-foundation
+msgid "Include in sitemap"
+msgstr "Đưa vào sitemap"
+
+#: admin:seo-editor-mcp-foundation
+msgid "Included"
+msgstr "Đã đưa vào"
+
+#: admin:seo-editor-mcp-foundation
+msgid "Included in sitemap"
+msgstr "Có trong sitemap"
+
+#: admin:seo-editor-mcp-foundation
+msgid "Indexing disabled"
+msgstr "Đã tắt lập chỉ mục"
+
+#: admin:seo-editor-mcp-foundation
+msgid "Indexing enabled"
+msgstr "Đã bật lập chỉ mục"
+
+#: admin:seo-editor-mcp-foundation
+msgid "Inherited restrictions still apply."
+msgstr "Các hạn chế được kế thừa vẫn có hiệu lực."
+
+#: admin:seo-editor-mcp-foundation
+msgid "Manual"
+msgstr "Nhập thủ công"
+
+#: admin:seo-editor-mcp-foundation
+msgid "Maximum image preview"
+msgstr "Kích thước xem trước ảnh tối đa"
+
+#: admin:seo-editor-mcp-foundation
+msgid "Metadata defaults"
+msgstr "Metadata mặc định"
+
+#: admin:seo-editor-mcp-foundation
+msgid "Metadata defaults saved."
+msgstr "Đã lưu metadata mặc định."
+
+#: admin:seo-editor-mcp-foundation
+msgid "Pass"
+msgstr "Đạt"
+
+#: admin:seo-editor-mcp-foundation
+msgid "Preview with sample content"
+msgstr "Xem trước bằng nội dung mẫu"
+
+#: admin:seo-editor-mcp-foundation
+msgid "Proposal staged locally. Use Save to apply it."
+msgstr "Đã áp dụng đề xuất vào bản đang soạn. Nhấn Lưu để ghi thay đổi."
+
+#: admin:seo-editor-mcp-foundation
+msgid "Proposed"
+msgstr "Đề xuất"
+
+#: admin:seo-editor-mcp-foundation
+msgid "Public origin is not configured."
+msgstr "Chưa cấu hình địa chỉ công khai của website."
+
+#: admin:seo-editor-mcp-foundation
+msgid "Reasons"
+msgstr "Lý do"
+
+#: admin:seo-editor-mcp-foundation
+msgid "Refresh context"
+msgstr "Làm mới ngữ cảnh"
+
+#: admin:seo-editor-mcp-foundation
+msgid "Review"
+msgstr "Cần xem xét"
+
+#: admin:seo-editor-mcp-foundation
+msgid "Review the page's main heading in the public preview."
+msgstr "Kiểm tra tiêu đề chính của trang trong bản xem trước công khai."
+
+#: admin:seo-editor-mcp-foundation
+msgid "Review whether the content addresses the primary topic."
+msgstr "Kiểm tra nội dung có đề cập đúng chủ đề chính hay không."
+
+#: admin:seo-editor-mcp-foundation
+msgid "SEO checklist"
+msgstr "Danh sách kiểm tra SEO"
+
+#: admin:seo-editor-mcp-foundation
+msgid "SEO settings"
+msgstr "Cài đặt SEO"
+
+#: admin:seo-editor-mcp-foundation
+msgid "SEO tools"
+msgstr "Công cụ SEO"
+
+#: admin:seo-editor-mcp-foundation
+msgid "Sample excerpt"
+msgstr "Tóm tắt mẫu"
+
+#: admin:seo-editor-mcp-foundation
+msgid "Sample title"
+msgstr "Tiêu đề mẫu"
+
+#: admin:seo-editor-mcp-foundation
+msgid "Save defaults"
+msgstr "Lưu mặc định"
+
+#: admin:seo-editor-mcp-foundation
+msgid "Save this entry before requesting an agent proposal."
+msgstr "Lưu nội dung này trước khi yêu cầu agent đề xuất."
+
+#: admin:seo-editor-mcp-foundation
+msgid "Saved snapshot only. Unsaved edits may change this decision."
+msgstr "Kết quả dựa trên bản đã lưu. Chỉnh sửa chưa lưu có thể làm thay đổi kết quả."
+
+#: admin:seo-editor-mcp-foundation
+msgid "Scope"
+msgstr "Phạm vi"
+
+#: admin:seo-editor-mcp-foundation
+msgid "Search appearance"
+msgstr "Hiển thị tìm kiếm"
+
+#: admin:seo-editor-mcp-foundation
+msgid "Settings changed or could not be saved. Your draft has been retained."
+msgstr "Cài đặt đã thay đổi hoặc không thể lưu. Bản đang sửa của bạn được giữ nguyên."
+
+#: admin:seo-editor-mcp-foundation
+msgid "Site"
+msgstr "Toàn website"
+
+#: admin:seo-editor-mcp-foundation
+msgid "Sitemap decision"
+msgstr "Trạng thái trong sitemap"
+
+#: admin:seo-editor-mcp-foundation
+msgid "Sitemap diagnostics"
+msgstr "Chẩn đoán sitemap"
+
+#: admin:seo-editor-mcp-foundation
+msgid "Sitemap inclusion"
+msgstr "Cấu hình đưa vào sitemap"
+
+#: admin:seo-editor-mcp-foundation
+msgid "Sitemap inclusion never overrides publication, privacy, canonical or noindex restrictions."
+msgstr "Cấu hình sitemap không vượt qua hạn chế về xuất bản, riêng tư, canonical hay noindex."
+
+#: admin:seo-editor-mcp-foundation
+msgid "Sitemaps"
+msgstr "Sitemap"
+
+#: admin:seo-editor-mcp-foundation
+msgid "Stage selected fields"
+msgstr "Áp dụng các trường đã chọn vào bản đang soạn"
+
+#: admin:seo-editor-mcp-foundation
+msgid "Supported content was analyzed."
+msgstr "Đã phân tích nội dung được hỗ trợ."
+
+#: admin:seo-editor-mcp-foundation
+msgid "The canonical URL points to another page."
+msgstr "URL canonical trỏ đến một trang khác."
+
+#: admin:seo-editor-mcp-foundation
+msgid "The homepage has an effective noindex restriction."
+msgstr "Trang chủ hiện có hạn chế noindex đang có hiệu lực."
+
+#: admin:seo-editor-mcp-foundation
+msgid "This page has an effective noindex restriction."
+msgstr "Trang này có hạn chế noindex đang có hiệu lực."
+
+#: admin:seo-editor-mcp-foundation
+msgid "This proposal is stale. Refresh context or request a new proposal."
+msgstr "Đề xuất này đã cũ. Hãy làm mới ngữ cảnh hoặc yêu cầu đề xuất mới."
+
+#: admin:seo-editor-mcp-foundation
+msgid "Title template"
+msgstr "Mẫu tiêu đề"
+
+#: admin:seo-editor-mcp-foundation
+msgid "URL available after saving"
+msgstr "URL sẽ có sau khi lưu"
+
+#: admin:seo-editor-mcp-foundation
+msgid "Unknown"
+msgstr "Chưa xác định"
+
+#: admin:seo-editor-mcp-foundation
+msgid "Use default"
+msgstr "Dùng mặc định"
+
+#: admin:seo-editor-mcp-foundation
+msgid "Use default canonical"
+msgstr "Dùng canonical mặc định"
+
+#: admin:seo-editor-mcp-foundation
+msgid "Use default title and description"
+msgstr "Dùng tiêu đề và mô tả mặc định"
+
+#: admin:seo-editor-mcp-foundation
+msgid "Use inherited defaults"
+msgstr "Dùng giá trị kế thừa"
+
+#: admin:seo-editor-mcp-foundation
+msgid "Content not found"
+msgstr "Không tìm thấy nội dung"
+
+#: admin:seo-editor-mcp-foundation
+msgid "Private content"
+msgstr "Nội dung riêng tư"
+
+#: admin:seo-editor-mcp-foundation
+msgid "Content is in Trash"
+msgstr "Nội dung nằm trong thùng rác"
+
+#: admin:seo-editor-mcp-foundation
+msgid "Content is not published"
+msgstr "Nội dung chưa xuất bản"
+
+#: admin:seo-editor-mcp-foundation
+msgid "Locale is disabled"
+msgstr "Ngôn ngữ đã bị tắt"
+
+#: admin:seo-editor-mcp-foundation
+msgid "Content provider is inactive"
+msgstr "Nguồn cung cấp nội dung không hoạt động"
+
+#: admin:seo-editor-mcp-foundation
+msgid "Content type is not public"
+msgstr "Loại nội dung không công khai"
+
+#: admin:seo-editor-mcp-foundation
+msgid "No public URL"
+msgstr "Chưa có URL công khai"
+
+#: admin:seo-editor-mcp-foundation
+msgid "Effective noindex restriction"
+msgstr "Hạn chế noindex đang có hiệu lực"
+
+#: admin:seo-editor-mcp-foundation
+msgid "Canonical points to another URL"
+msgstr "Canonical trỏ đến URL khác"
+
+#: admin:seo-editor-mcp-foundation
+msgid "Excluded by sitemap settings"
+msgstr "Bị loại bởi cài đặt sitemap"
+
+#: admin:seo-editor-mcp-foundation
+msgid "Archive has no public content"
+msgstr "Trang danh sách chưa có nội dung công khai"
+
+#: admin:seo-editor-mcp-foundation
+msgid "Theme or plugin"
+msgstr "Theme hoặc plugin"
+
+#: admin:seo-editor-mcp-foundation
+msgid "Site default"
+msgstr "Mặc định toàn website"
+
+#: admin:seo-editor-mcp-foundation
+msgid "Homepage default"
+msgstr "Mặc định trang chủ"
+
+#: admin:seo-editor-mcp-foundation
+msgid "Content type default"
+msgstr "Mặc định của loại nội dung"
+
+#: admin:seo-editor-mcp-foundation
+msgid "Taxonomy default"
+msgstr "Mặc định của phân loại"
+
+#: admin:seo-editor-mcp-foundation
+msgid "Title display length"
+msgstr "Độ dài hiển thị tiêu đề"
+
+#: admin:seo-editor-mcp-foundation
+msgid "Description display length"
+msgstr "Độ dài hiển thị mô tả"
+
+#: admin:seo-editor-mcp-foundation
+msgid "Main heading"
+msgstr "Tiêu đề chính"
+
+#: admin:seo-editor-mcp-foundation
+msgid "Heading order"
+msgstr "Thứ tự cấp tiêu đề"
+
+#: admin:seo-editor-mcp-foundation
+msgid "Image descriptions"
+msgstr "Mô tả ảnh"
+
+#: admin:seo-editor-mcp-foundation
+msgid "Internal links"
+msgstr "Liên kết nội bộ"
+
+#: admin:seo-editor-mcp-foundation
+msgid "Primary topic in title"
+msgstr "Chủ đề chính trong tiêu đề"
+
+#: admin:seo-editor-mcp-foundation
+msgid "Primary topic in description"
+msgstr "Chủ đề chính trong mô tả"
+
+#: admin:seo-editor-mcp-foundation
+msgid "Primary topic in content"
+msgstr "Chủ đề chính trong nội dung"
+
+msgid "Expanded metadata was shortened to the title or description limit."
+msgstr "Metadata sau khi thay biến đã được rút gọn theo giới hạn tiêu đề hoặc mô tả."
+
+msgid "Could not load sitemap status."
+msgstr "Không tải được trạng thái sitemap."
+
+msgid "Could not rebuild sitemap index."
+msgstr "Không thể tạo lại chỉ mục sitemap."
+
+msgid "Needs attention"
+msgstr "Cần xử lý"
+
+msgid "Preparing sitemap"
+msgstr "Đang chuẩn bị sitemap"
+
+msgid "Updating sitemap"
+msgstr "Đang cập nhật sitemap"
+
+msgid "Sitemap is up to date"
+msgstr "Sitemap đã cập nhật"
+
+msgid "Ready URLs"
+msgstr "URL sẵn sàng"
+
+msgid "Pending changes"
+msgstr "Thay đổi đang chờ"
+
+msgid "Blocked URLs"
+msgstr "URL bị cô lập"
+
+msgid "Published pages may appear in the sitemap after background refresh. Withdrawn URLs are excluded immediately."
+msgstr "Trang đã xuất bản có thể xuất hiện trong sitemap sau khi cập nhật nền. URL bị thu hồi được loại ngay lập tức."
+
+msgid "Some content exceeds the sitemap processing limit."
+msgstr "Một số nội dung vượt giới hạn xử lý sitemap."
+
+msgid "Some URLs need attention before they can appear in the sitemap."
+msgstr "Một số URL cần được xử lý trước khi xuất hiện trong sitemap."
+
+msgid "Starting rebuild…"
+msgstr "Đang bắt đầu tạo lại…"
+
+msgid "Rebuild sitemap index"
+msgstr "Tạo lại chỉ mục sitemap"
+
+msgid "Rebuilding may temporarily make sitemap files unavailable while content is prepared."
+msgstr "Khi tạo lại chỉ mục, các tệp sitemap có thể tạm không truy cập được trong lúc chuẩn bị nội dung."

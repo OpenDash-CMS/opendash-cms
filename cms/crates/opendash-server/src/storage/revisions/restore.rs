@@ -397,6 +397,16 @@ async fn execute_restore_in_writer_tx(
     .await
     .map_err(|e| map_validation_api_err(e, Some("seo")))?;
 
+    let authoring = prepared
+        .candidate_payload
+        .seo
+        .as_ref()
+        .map(|s| opendash_core::seo::SeoAuthoring {
+            robots: s.robots.clone(),
+            focus_keywords: s.focus_keywords.clone(),
+        })
+        .unwrap_or_default();
+    crate::storage::seo::save_authoring_in_tx(&mut tx, entry_id, &authoring).await?;
     capture_entry_revision_in_tx(
         &mut tx,
         entry_id,
@@ -435,6 +445,7 @@ async fn execute_restore_in_writer_tx(
         entry: Box::new(record),
         custom_path,
         seo: seo_snapshot,
+        seo_authoring: authoring,
         schema_token: effective.schema_token,
         revision: rev_summary,
     })

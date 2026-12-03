@@ -59,7 +59,7 @@ pub const MAX_SEO_TITLE_CHARS: usize = 120;
 pub const MAX_SEO_DESCRIPTION_CHARS: usize = 320;
 pub const MAX_CANONICAL_URL_BYTES: usize = 2048;
 
-#[derive(Debug, Clone, Deserialize, Serialize)]
+#[derive(Debug, Clone, Default, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct SeoMetadataInput {
     pub title: Option<String>,
@@ -90,15 +90,16 @@ pub struct HomeSeoSnapshot {
     pub noindex: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub locale: Option<String>,
+    pub robots: opendash_core::seo::RobotsPolicy,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct HreflangAlternate {
     pub hreflang: String,
     pub href: String,
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Serialize)]
 pub struct SeoView {
     pub lang: String,
     pub dir: String,
@@ -335,9 +336,14 @@ pub fn render_robots_txt(settings: &crate::storage::settings::PublicSiteSettings
     out
 }
 
+#[derive(Debug, Clone)]
+pub struct SitemapIndexPart {
+    pub id: usize,
+}
+
 pub fn render_sitemap_index(
     settings: &crate::storage::settings::PublicSiteSettings,
-    parts: usize,
+    parts: &[SitemapIndexPart],
 ) -> String {
     let mut out = String::from(
         "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<sitemapindex xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n",
@@ -345,7 +351,8 @@ pub fn render_sitemap_index(
     if settings.indexing_enabled {
         if let Some(origin) = settings.public_origin.as_deref() {
             let base = origin.trim_end_matches('/');
-            for page in 1..=parts {
+            for part in parts {
+                let page = part.id;
                 let loc = escape_xml(&format!("{base}/sitemaps/{page}.xml"));
                 out.push_str(&format!("  <sitemap><loc>{loc}</loc></sitemap>\n"));
             }
@@ -369,12 +376,9 @@ pub fn render_sitemap_part(
                 "Chưa cấu hình public_origin để tạo sitemap.",
             )
         })?;
-    let has_alternates = routes.routes.iter().any(|r| !r.alternates.is_empty());
-    let mut out = String::from(if has_alternates {
-        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\" xmlns:xhtml=\"http://www.w3.org/1999/xhtml\">\n"
-    } else {
-        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n"
-    });
+    let mut out = String::from(
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\" xmlns:xhtml=\"http://www.w3.org/1999/xhtml\" xmlns:image=\"http://www.google.com/schemas/sitemap-image/1.1\">\n",
+    );
     for route in &routes.routes {
         let path = if route.path.starts_with('/') {
             route.path.as_str()
@@ -407,13 +411,45 @@ pub fn render_sitemap_part(
             out.push_str(&escape_xml(&alt.href));
             out.push_str("\"/>");
         }
+        for image in &route.images {
+            out.push_str("<image:image><image:loc>");
+            out.push_str(&escape_xml(image));
+            out.push_str("</image:loc></image:image>");
+        }
         out.push_str("</url>\n");
     }
     out.push_str("</urlset>\n");
-    if out.len() > SITEMAP_MAX_PART_BYTES {
+    if out.len() > 48 * 1024 * 1024 {
         return Err(crate::error::ApiError::service_unavailable(
             "Phần sitemap vượt quá giới hạn 50 MiB.",
         ));
     }
     Ok(out)
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct HomeSeoAuthoringInput {
+    pub title: Option<String>,
+    pub description: Option<String>,
+    pub og_image_id: Option<String>,
+    pub canonical_url: Option<String>,
+    #[serde(default)]
+    pub noindex: bool,
+    #[serde(
+        default,
+        deserialize_with = "opendash_core::content::deserialize_patch_field"
+    )]
+    pub robots: opendash_core::content::PatchField<opendash_core::seo::RobotsPolicy>,
+}
+impl HomeSeoAuthoringInput {
+    pub fn metadata(&self) -> SeoMetadataInput {
+        SeoMetadataInput {
+            title: self.title.clone(),
+            description: self.description.clone(),
+            og_image_id: self.og_image_id.clone(),
+            canonical_url: self.canonical_url.clone(),
+            noindex: self.noindex,
+        }
+    }
 }

@@ -1,3 +1,4 @@
+import { getSeoContext, type SeoAuthoring, type RobotsPolicy } from "./seoAuthoring.ts";
 import { __ } from '../i18n/index.tsx';
 import { requestJson } from './client.ts';
 
@@ -17,10 +18,12 @@ export interface SeoMetadataInput {
 }
 
 export interface EntrySeoSnapshot extends SeoMetadataInput {
+  seo_authoring?: SeoAuthoring;
   entry_version: number;
 }
 
 export interface HomeSeoSnapshot extends SeoMetadataInput {
+  robots: RobotsPolicy;
   version: number;
 }
 
@@ -32,10 +35,7 @@ export function getEntryRoute(typeKey: string, id: number): Promise<EntryRouteSn
 }
 
 export function getEntrySeo(typeKey: string, id: number): Promise<EntrySeoSnapshot> {
-  return requestJson<EntrySeoSnapshot>(
-    `/api/admin/content-types/${encodeURIComponent(typeKey)}/entries/${id}/seo`,
-    { defaultErrorMessage: __("Could not load entry SEO.") },
-  );
+  return getSeoContext(typeKey, id).then(context => ({ ...context.saved, seo_authoring: context.seo_authoring }));
 }
 
 export function getHomeSeo(locale?: string | null): Promise<HomeSeoSnapshot> {
@@ -47,7 +47,7 @@ export function getHomeSeo(locale?: string | null): Promise<HomeSeoSnapshot> {
 
 export function putHomeSeo(
   expectedVersion: number,
-  input: SeoMetadataInput,
+  input: SeoMetadataInput & { robots?: RobotsPolicy | null },
   csrfToken: string,
   locale?: string | null,
 ): Promise<HomeSeoSnapshot> {

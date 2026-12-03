@@ -1,3 +1,4 @@
+import type { SeoAuthoring, RobotsPolicy } from "./seoAuthoring.ts";
 import { __ } from '../i18n/index.tsx';
 import type { BuilderDocument } from '../builder/document.ts';
 import type {
@@ -29,6 +30,8 @@ export interface CanonicalRevisionSeo {
   og_image_id: string | null;
   canonical_url: string | null;
   noindex: boolean;
+  robots?: RobotsPolicy;
+  focus_keywords?: string[];
 }
 
 export type DiffOpKind = 'equal' | 'added' | 'removed' | 'modified';
@@ -331,6 +334,7 @@ export interface AutosaveUpsertInput {
   page_layout_key?: string | null;
   custom_template_key?: string | null;
   seo?: SeoMetadataInput | null;
+  seo_authoring?: SeoAuthoring | null;
 }
 
 export interface AutosaveUpsertResponse {
@@ -349,6 +353,7 @@ export interface RestoreEntryRevisionResponse {
   };
   custom_path: string | null;
   seo: EntrySeoSnapshot | null;
+  seo_authoring: SeoAuthoring;
   schema_token: string;
   revision: RevisionSummaryDto;
 }

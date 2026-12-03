@@ -19,7 +19,6 @@ use crate::{
         redirects::{
             RedirectListFilter, create_manual_redirect, list_manual_redirects, list_not_found_logs,
         },
-        seo::put_home_seo,
         settings::{GeneralSettingsInput, list_locales, save_general},
         taxonomy::{create_term, delete_term, list_terms},
         theme::{activate_folder_theme, list_with_folders},
@@ -58,7 +57,6 @@ pub async fn handle(
         "create_translation" => create_translation_tool(state, headers, actor, args).await,
         "update_media_metadata" => update_media_meta_tool(state, headers, actor, args).await,
         "duplicate_entry" => duplicate_entry_tool(state, headers, actor, args).await,
-        "update_home_seo" => update_home_seo_tool(state, headers, actor, args).await,
         "list_redirects" => match list_manual_redirects(
             &state.db,
             &RedirectListFilter {
@@ -380,53 +378,6 @@ async fn duplicate_entry_tool(
         Ok(created) => {
             record_bearer_audit(&state.db, actor, "MCP", "duplicate_entry", StatusCode::OK).await;
             ok_json(serde_json::to_value(created).unwrap_or_default())
-        }
-        Err(e) => err_text(e.1.to_string()),
-    }
-}
-
-async fn update_home_seo_tool(
-    state: &AppState,
-    headers: &HeaderMap,
-    actor: &SessionContext,
-    args: &Value,
-) -> Value {
-    if let Err(e) =
-        require_api_scope_for_mutation(headers, &state.db, &state.recovery, ApiScope::DesignWrite)
-            .await
-    {
-        return err_text(e.1.to_string());
-    }
-    let Ok(_lease) = state.coordinator.admit_mutation() else {
-        return err_text("Site is draining.".into());
-    };
-    let version = args.get("version").and_then(Value::as_i64).unwrap_or(1);
-    let input = SeoMetadataInput {
-        title: args
-            .get("title")
-            .and_then(Value::as_str)
-            .map(str::to_string),
-        description: args
-            .get("description")
-            .and_then(Value::as_str)
-            .map(str::to_string),
-        og_image_id: args
-            .get("og_image_id")
-            .and_then(Value::as_str)
-            .map(str::to_string),
-        canonical_url: args
-            .get("canonical_url")
-            .and_then(Value::as_str)
-            .map(str::to_string),
-        noindex: args
-            .get("noindex")
-            .and_then(Value::as_bool)
-            .unwrap_or(false),
-    };
-    match put_home_seo(&state.db, version, input).await {
-        Ok(saved) => {
-            record_bearer_audit(&state.db, actor, "MCP", "update_home_seo", StatusCode::OK).await;
-            ok_json(serde_json::to_value(saved).unwrap_or_default())
         }
         Err(e) => err_text(e.1.to_string()),
     }

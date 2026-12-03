@@ -205,6 +205,7 @@ pub fn build_router_with_telemetry(
         .route("/api/admin/redirects/404-log/export.csv", get(crate::routes::redirects::not_found_logs::export_csv))
         .route("/api/admin/contact/submissions/export.csv", get(crate::routes::contact_export::export))
         .route("/robots.txt", get(crate::routes::sitemap::robots_txt))
+        .merge(crate::routes::seo_authoring::router())
         .route("/sitemap.xml", get(crate::routes::sitemap::sitemap_index))
         .route("/sitemaps/{part}", get(crate::routes::sitemap::sitemap_part))
         .route("/admin", get(builder))
@@ -688,12 +689,6 @@ pub fn build_router_with_telemetry(
                 .layer(DefaultBodyLimit::max(crate::routes::seo::MAX_ROUTE_JSON_BYTES)),
         )
         .route(
-            "/api/admin/content-types/{type_key}/entries/{id}/seo",
-            get(crate::routes::seo::get_entry_seo)
-                .put(crate::routes::seo::put_entry_seo)
-                .layer(DefaultBodyLimit::max(crate::routes::seo::MAX_SEO_JSON_BYTES)),
-        )
-        .route(
             "/api/admin/content-types/{type_key}/entries/{id}/revisions",
             get(crate::routes::revisions::revisions_list),
         )
@@ -718,8 +713,8 @@ pub fn build_router_with_telemetry(
         )
         .route(
             "/api/admin/seo/home",
-            get(crate::routes::seo::get_home_seo)
-                .put(crate::routes::seo::put_home_seo)
+            get(crate::routes::seo_authoring::get_home_seo)
+                .put(crate::routes::seo_authoring::put_home_seo)
                 .layer(DefaultBodyLimit::max(crate::routes::seo::MAX_SEO_JSON_BYTES)),
         )
         .route(

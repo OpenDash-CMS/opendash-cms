@@ -208,6 +208,8 @@ pub struct AutosaveUpsertInput {
     #[serde(default, deserialize_with = "deserialize_patch_field")]
     pub seo: PatchField<SeoMetadataInput>,
     #[serde(default, deserialize_with = "deserialize_patch_field")]
+    pub seo_authoring: PatchField<opendash_core::seo::SeoAuthoringPatch>,
+    #[serde(default, deserialize_with = "deserialize_patch_field")]
     pub parent_id: PatchField<i64>,
     #[serde(default, deserialize_with = "deserialize_patch_field")]
     pub menu_order: PatchField<i32>,
@@ -237,6 +239,7 @@ pub enum RestoreRevisionOutcome {
         entry: Box<ContentEntryRecord>,
         custom_path: Option<String>,
         seo: Option<EntrySeoSnapshot>,
+        seo_authoring: opendash_core::seo::SeoAuthoring,
         schema_token: String,
         revision: RevisionSummaryDto,
     },

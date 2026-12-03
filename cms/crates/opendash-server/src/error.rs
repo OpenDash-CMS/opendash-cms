@@ -61,12 +61,20 @@ impl ApiError {
 
 impl IntoResponse for ApiError {
     fn into_response(self) -> Response {
-        (
+        let retry = self.0 == StatusCode::SERVICE_UNAVAILABLE && self.1.starts_with("sitemap_");
+        let mut response = (
             self.0,
             [(header::CONTENT_TYPE, "text/plain; charset=utf-8")],
             self.1,
         )
-            .into_response()
+            .into_response();
+        if retry {
+            response.headers_mut().insert(
+                header::RETRY_AFTER,
+                axum::http::HeaderValue::from_static("5"),
+            );
+        }
+        response
     }
 }
 

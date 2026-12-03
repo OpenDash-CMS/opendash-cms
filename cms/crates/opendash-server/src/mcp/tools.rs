@@ -18,7 +18,7 @@ fn text_err(text: String) -> Value {
 }
 
 pub fn list_tools_json() -> Value {
-    json!({
+    super::seo_tools::add_seo_tools(json!({
         "tools": [
             {
                 "name": "docs_get",
@@ -110,10 +110,13 @@ pub fn list_tools_json() -> Value {
                 "inputSchema": { "type": "object", "properties": {} }
             }
         ]
-    })
+    }))
 }
 
 pub fn call_tool(name: &str, args: &Value) -> Value {
+    if super::seo_tools::SEO_TOOL_NAMES.contains(&name) {
+        return super::seo_stdio::call(name, args);
+    }
     match name {
         "docs_get" => text_ok(ai_docs_markdown().to_string()),
         "schema_get" => {

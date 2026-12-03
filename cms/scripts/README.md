@@ -35,6 +35,9 @@ Shared stdlib test utilities (`e2e_helpers.py`), baseline DB fixture generator, 
 - [`e2e_helpers.py`](e2e_helpers.py) — Shared pure-stdlib helpers (`free_port`, `wait_for_health`, `launch_server`, `stop_server`, `api_json`, `set_cms_locale`, `admin_login`, `make_png`) imported by the kept E2E and benchmark suites.
 - [`make_baseline_fixture.py`](make_baseline_fixture.py) — Generates or verifies `cms/fixtures/baseline_0001.sqlite` (`create_baseline_fixture`).
 - [`entry_lifecycle_benchmark.py`](entry_lifecycle_benchmark.py) — Canonical S04 baseline-vs-candidate performance benchmark (`--baseline-binary`, `--candidate-binary`, `--artifact-dir`, optional `--sizes`) verifying NFR gates P1–P3 across deterministic 1k/10k/50k fixtures.
+- [`sitemap_scale_benchmark.py`](sitemap_scale_benchmark.py) — Isolated native10k/100k sitemap qualification: complete URL/annotation checks, serial/concurrent crawls, restart and600s SQL mutation load.
+- [`sitemap_write_benchmark.py`](sitemap_write_benchmark.py) — Paired full Editor saves against offline fixture copies with/without sitemap triggers.
+- [`sitemap_storage_benchmark.py`](sitemap_storage_benchmark.py) — Disposable copies of stopped scale fixtures;20ms observed WAL sampling by startup/rebuild/backup/steady phase, native encrypted Stored-ZIP export and source-matched index-size comparison. Exports precede steady writes; backup limits are unchanged.
 
 ### Live Browser E2E Suites
 

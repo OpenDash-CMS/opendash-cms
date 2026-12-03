@@ -1,4 +1,6 @@
 //! S02: Multilingual Permalinks, Public Routing, Default-Locale Swap, Media ACL & SEO/Sitemap.
+#[path = "../support/sitemap_ready.rs"]
+mod sitemap_ready;
 use crate::current_packages as current;
 use std::{
     fs,
@@ -71,7 +73,9 @@ impl RunningServer {
             .env("OPENDASH_PORT", port.to_string())
             .env_remove("OPENDASH_PUBLIC_ORIGIN")
             .stdout(Stdio::null())
-            .stderr(Stdio::null())
+            .stderr(Stdio::from(
+                fs::File::create(site_root.join("server.log")).unwrap(),
+            ))
             .spawn()
             .expect("spawn opendash");
         let base_url = format!("http://127.0.0.1:{port}");
@@ -473,7 +477,14 @@ async fn s02_secondary_routing_home_chain_builder_list_pagination_and_archive_is
         .send()
         .await
         .unwrap();
-    assert_eq!(home_override.status(), StatusCode::CREATED);
+    let home_status = home_override.status();
+    let home_body = home_override.text().await.unwrap();
+    assert_eq!(
+        home_status,
+        StatusCode::CREATED,
+        "{home_body}; {}",
+        fs::read_to_string(srv.site_root.join("server.log")).unwrap_or_default()
+    );
 
     let (vi_home, _) = create_entry_http(
         &client,
@@ -1785,13 +1796,7 @@ async fn s02_seo_dir_hreflang_x_default_and_sitemap_xhtml() {
         .unwrap();
 
     // 5. Verify /sitemaps/1.xml emits xhtml namespace & alternates, omitting noindex en_about while including unconfigured AR Index home
-    let sm_resp = client
-        .get(format!("{}/sitemaps/1.xml", srv.base_url))
-        .send()
-        .await
-        .unwrap();
-    assert_eq!(sm_resp.status(), StatusCode::OK);
-    let sm_xml = sm_resp.text().await.unwrap();
+    let sm_xml = sitemap_ready::ready_part(&client, &srv.base_url, &cookie).await;
     assert!(sm_xml.contains("xmlns:xhtml=\"http://www.w3.org/1999/xhtml\""));
     assert!(sm_xml.contains("<loc>https://cms.example.com/</loc>"));
     assert!(sm_xml.contains("<loc>https://cms.example.com/en</loc>"));

@@ -110,3 +110,14 @@ Before any M7 implementation Ready, coordinator verifies all items on a pinned M
 This is a development entry gate, not M5/M6 closure. Their open macOS Issues/milestones do not block M7 pickup once Windows gate passes. Per-slice M7 dependencies may use scoped Windows acceptance with macOS NOT_RUN, after normal G3/ownership/Issue/Project checks; no automatic Ready transition here. Windows native tests replace no required Windows security/data checks. macOS-only permission/playback/native cases are deferred, not marked passed, and do not prevent implementing the Windows slice.
 
 Final M5/M6 multi-OS closure, M7-S08-T03 macOS and M7-S08-T04 release summary remain required before V1 release. Keep final common-source Windows/macOS evidence per milestone; later code fixes require affected regression on both platforms. No waiver of M8 Linux/backup/release gates or product security requirements.
+
+
+## SEO authoring foundation extension (0071)
+
+The [SEO editor/MCP feature spec](../designs/seo-editor-mcp-foundation.md) owns locale/scoped metadata profiles, restrictive advanced robots, private focus keywords, deterministic authoring checks and human-reviewed agent proposals. Existing five-field metadata PUT clients remain compatible; sparse PATCH preserves omitted fields. Direct agent writes to published/immediate content require `allow_public_update:true`.
+
+Shared effective restrictions include manual, enabled plugin, active theme and profile policy for rendered HTML, hreflang and sitemap decisions. Static-home canonical precedence remains entry manual → homepage explicit → active extension → public-route fallback. Sitemap exclusion alone does not add noindex or remove valid alternates.
+
+Public URLs remain `/sitemap.xml` and numeric `/sitemaps/{part}.xml`; image extensions share those XML entries. Native HTML navigation is `/sitemaps/html` and `/sitemaps/html/{locale}`, with 100 items/page and noindex,follow (or stronger global guard). The existing reserved `sitemaps` namespace is reused; no new root or restore collision scan is introduced. Plans store boundaries only, use resource/concurrency limits, and never serve an older privacy generation.
+
+Authoring details, proposals and exclusion explanations remain authenticated/private. No score, density target, crawler, LLM connection, public meta keywords or automatic publishing is introduced. See the [feature verification report](../verification/seo-editor-mcp-foundation.md) for actual checks and delivery state.

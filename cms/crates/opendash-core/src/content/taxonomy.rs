@@ -269,6 +269,12 @@ pub struct TermSeoInput {
     pub canonical_url: Option<String>,
     #[serde(default)]
     pub noindex: bool,
+    #[serde(
+        default,
+        deserialize_with = "deserialize_patch_field",
+        skip_serializing_if = "PatchField::is_omitted"
+    )]
+    pub robots: PatchField<crate::seo::RobotsPolicy>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

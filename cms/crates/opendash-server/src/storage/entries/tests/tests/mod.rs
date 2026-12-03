@@ -110,6 +110,8 @@ fn base_composite_input(
         custom_template_key: PatchField::Omitted,
         content_mode: PatchField::Omitted,
         seo: PatchField::Omitted,
+        seo_authoring: PatchField::Omitted,
+        seo_proposal_acceptance: None,
         parent_id: PatchField::Omitted,
         menu_order: None,
         created_at: None,

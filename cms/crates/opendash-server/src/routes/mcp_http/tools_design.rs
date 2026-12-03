@@ -16,7 +16,6 @@ use crate::{
         media::{decode_base64, upload_image_bytes},
         record_bearer_audit,
     },
-    seo::SeoMetadataInput,
     storage::{
         blueprint::apply_blueprint,
         media::list_filtered as list_media_filtered,
@@ -24,7 +23,6 @@ use crate::{
             MenuItemInput, create_menu_admin, put_menu_slots_for_locale, update_menu_with_title,
         },
         overrides::save_typed_override_fenced,
-        seo::put_entry_seo_for_actor,
         settings::{
             GlobalSiteOptionsOutcome, ReadingSettingsInput, ThemeOptionsOutcome,
             get_global_site_options, put_global_site_options, put_theme_options_for_locale,
@@ -51,7 +49,6 @@ pub async fn handle(
         }
         "manage_menu" => manage_menu(state, headers, actor, args).await,
         "update_reading_settings" => update_reading_settings(state, headers, actor, args).await,
-        "update_seo" => update_seo(state, headers, actor, args).await,
         "list_media" => list_media(state, args).await,
         "upload_media" => upload_media(state, headers, actor, args).await,
         "blueprint_apply" => blueprint_apply(state, headers, actor, themes_root, args).await,
@@ -300,58 +297,6 @@ async fn update_reading_settings(
                 StatusCode::OK,
             )
             .await;
-            ok_json(serde_json::to_value(saved).unwrap_or_default())
-        }
-        Err(e) => err_text(e.1.to_string()),
-    }
-}
-
-async fn update_seo(
-    state: &AppState,
-    headers: &HeaderMap,
-    actor: &SessionContext,
-    args: &Value,
-) -> Value {
-    if let Err(e) =
-        require_api_scope_for_mutation(headers, &state.db, &state.recovery, ApiScope::ContentWrite)
-            .await
-    {
-        return err_text(e.1.to_string());
-    }
-    let Ok(_lease) = state.coordinator.admit_mutation() else {
-        return err_text("Site is currently draining for maintenance.".into());
-    };
-    let ct = args
-        .get("content_type")
-        .and_then(Value::as_str)
-        .unwrap_or("page");
-    let id = args.get("id").and_then(Value::as_i64).unwrap_or(0);
-    let version = args.get("version").and_then(Value::as_i64).unwrap_or(1);
-    let input = SeoMetadataInput {
-        title: args
-            .get("title")
-            .and_then(Value::as_str)
-            .map(str::to_string),
-        description: args
-            .get("description")
-            .and_then(Value::as_str)
-            .map(str::to_string),
-        og_image_id: args
-            .get("og_image_id")
-            .and_then(Value::as_str)
-            .map(str::to_string),
-        canonical_url: args
-            .get("canonical_url")
-            .and_then(Value::as_str)
-            .map(str::to_string),
-        noindex: args
-            .get("noindex")
-            .and_then(Value::as_bool)
-            .unwrap_or(false),
-    };
-    match put_entry_seo_for_actor(&state.db, ct, id, version, input, Some(actor)).await {
-        Ok(saved) => {
-            record_bearer_audit(&state.db, actor, "MCP", "update_seo", StatusCode::OK).await;
             ok_json(serde_json::to_value(saved).unwrap_or_default())
         }
         Err(e) => err_text(e.1.to_string()),

@@ -65,3 +65,7 @@ Không suy ra trạng thái `verified` từ tài liệu chuyển đến hoặc b
 - [Gói 4 S06 — hai UX follow-up (2026-11-30)](2026-11-30-package4-ux-followups.md) — implemented `9d669e9f`, 279 Rust tests qua các lượt có phạm vi, Node 5/5, Chrome 7/7; Verified sau [PR #644](https://github.com/thientran2359/opendash-cms/pull/644) (`9a6e2d9f`), chưa chạy Tầng 2.
 
 - [OpenDash Starter Theme — feature acceptance (2026-11-30)](opendash-starter-theme-and-blog-demo.md) — standalone theme/demo, legacy retirement, native/reader/Admin/recovery/visual evidence; Implemented, Owner merge pending.
+
+- [SEO Editor and MCP foundation (2026-12-03)](seo-editor-mcp-foundation.md) — feature-branch implementation, test and independent review evidence; no merge/deployment authorization.
+
+- [Large-site sitemap index](large-site-sitemap-index.md): PR#670 amendment; native10k/100k qualification and implementation Goldfish, no merge/deployment.

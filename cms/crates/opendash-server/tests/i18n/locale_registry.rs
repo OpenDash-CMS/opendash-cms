@@ -249,7 +249,7 @@ async fn migration_0047_fresh_and_populated_preserves_data_sequences_and_trigger
         .await
         .unwrap();
     assert!(
-        schema_count <= 256,
+        schema_count <= opendash_core::backup::MAX_SCHEMA_OBJECTS,
         "sqlite_schema object budget exceeded: {schema_count}"
     );
     let fk_violations: Vec<(String, i64, String, i64)> = sqlx::query_as("PRAGMA foreign_key_check")
@@ -417,7 +417,10 @@ async fn migration_0047_fresh_and_populated_preserves_data_sequences_and_trigger
         .fetch_one(&db)
         .await
         .unwrap();
-    assert!(pop_schema <= 256, "pop_schema={pop_schema}");
+    assert!(
+        pop_schema <= opendash_core::backup::MAX_SCHEMA_OBJECTS,
+        "pop_schema={pop_schema}"
+    );
     let pop_fk: Vec<(String, i64, String, i64)> = sqlx::query_as("PRAGMA foreign_key_check")
         .fetch_all(&db)
         .await

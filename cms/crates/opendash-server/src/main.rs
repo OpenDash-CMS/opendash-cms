@@ -45,6 +45,7 @@ mod restore;
 mod routes;
 mod secrets;
 mod seo;
+mod seo_sitemap_worker;
 mod smtp;
 mod state;
 mod storage;
@@ -496,6 +497,12 @@ async fn async_main(args: Vec<OsString>) -> Result<(), Box<dyn std::error::Error
         state.coordinator.clone(),
         crate::routes::plugin::global_cron_guard(),
         shutdown_rx.clone(),
+    );
+
+    crate::seo_sitemap_worker::spawn_sitemap_index_worker(
+        state.db.clone(),
+        state.coordinator.clone(),
+        state.recovery.clone(),
     );
 
     let app = build_router_with_telemetry(

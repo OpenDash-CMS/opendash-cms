@@ -70,3 +70,9 @@ cargo test --manifest-path cms/Cargo.toml --locked -p opendash-server --test con
 ## Reserved/direct storage transition (`0069`)
 
 `0069_direct_package_and_calendar_media.sql` adds current package descriptors, generation tombstones, explicit media locations and a storage-format singleton. It performs no filesystem migration. Three read-only runtime views adapt current snapshots without retaining package history. Existing sites require the offline migration commands; fresh sites initialize calendar format. See [spec](../../docs/designs/direct-package-and-calendar-media-storage.md).
+
+## SEO authoring foundation (`0071`)
+
+`0071_seo_editor_mcp_foundation.sql` adds locale-scoped metadata profiles, editorial keywords, advanced robots overrides and reviewable agent proposals. It preserves legacy SEO values and uses existing entry/settings CAS. No existing content paths or redirect history are changed.
+
+- [`0072_large_site_sitemap_index.sql`](0072_large_site_sitemap_index.sql): Owner-approved persistent derived sitemap rows, monotonic source versions, coalesced dirty scopes, part accounting and transactional invalidation triggers. Source data remains authoritative; restore discards this derived index. See [design](../../docs/designs/large-site-sitemap-index.md).

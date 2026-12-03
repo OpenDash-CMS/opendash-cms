@@ -1,4 +1,6 @@
 //! S05: End-to-End Multilingual CUJ suite (CUJ-1 through CUJ-6).
+#[path = "../support/sitemap_ready.rs"]
+mod sitemap_ready;
 use std::{
     fs,
     io::Read,
@@ -358,14 +360,7 @@ async fn multilingual_end_to_end_cuj_suite() {
     let pub_trans_text = pub_trans_html.text().await.unwrap();
     assert!(pub_trans_text.contains("hreflang="));
 
-    let sitemap_xml = client
-        .get(format!("{}/sitemaps/1.xml", srv.origin))
-        .send()
-        .await
-        .unwrap()
-        .text()
-        .await
-        .unwrap();
+    let sitemap_xml = sitemap_ready::ready_part(&client, &srv.origin, &cookie).await;
     assert!(sitemap_xml.contains("bai-viet-goc"));
     assert!(sitemap_xml.contains("translated-post"));
 

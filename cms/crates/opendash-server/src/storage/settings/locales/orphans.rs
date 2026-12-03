@@ -230,6 +230,7 @@ pub async fn purge_orphan_locale(
         &[
             "DELETE FROM site_general_settings_locales WHERE locale = ?",
             "DELETE FROM site_reading_settings WHERE locale = ?",
+            "DELETE FROM seo_profiles WHERE locale = ?",
             "DELETE FROM site_home_seo WHERE locale = ?",
             "DELETE FROM theme_option_locale_values WHERE locale = ?",
             "DELETE FROM theme_option_locale_versions WHERE locale = ?",

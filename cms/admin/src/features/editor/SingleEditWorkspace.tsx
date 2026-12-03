@@ -1,3 +1,4 @@
+import { reconcileSeoAcceptance, seoAuthoringForSave } from "./seoDraft.ts";
 import { EntrySaveBar } from './EntrySaveBar.tsx';
 import { useAdminConfirm } from '../../components/AdminConfirmProvider.tsx';
 import { __, useI18n } from '../../i18n/index.tsx';
@@ -45,7 +46,6 @@ import {
   buildRestoredEditorPayload,
   useSingleEditRevisions,
 } from '../revisions/useSingleEditRevisions.ts';
-
 interface FieldMediaPickerTarget {
   fieldKey: string;
   kind: 'image' | 'gallery';
@@ -53,7 +53,6 @@ interface FieldMediaPickerTarget {
   sessionEpoch: number;
   schemaToken: string;
 }
-
 interface SingleEditWorkspaceProps {
   typeKey: string;
   mode: 'list' | 'new' | 'edit';
@@ -70,7 +69,6 @@ interface SingleEditWorkspaceProps {
   onDirtyChange: (dirty: boolean) => void;
   onNavigateHash: (hash: string) => void;
 }
-
 export const SingleEditWorkspace: React.FC<SingleEditWorkspaceProps> = ({
   typeKey,
   mode,
@@ -158,7 +156,6 @@ export const SingleEditWorkspace: React.FC<SingleEditWorkspaceProps> = ({
   const schemaTokenRef = useRef('');
   const canWriteRouteRef = useRef(true);
   const canWriteSeoRef = useRef(true);
-
   const settings = config ? effectiveContentTypeSettings(typeKey, config.settings) : null;
   const entryTermPairs = useMemo(
     () =>
@@ -275,7 +272,7 @@ export const SingleEditWorkspace: React.FC<SingleEditWorkspaceProps> = ({
     const previous = draftRef.current;
     const baseline = baselineRef.current;
     if (!user || !config || !previous || !baseline || mode === 'list') return;
-    const updated = { ...previous, ...patch };
+    const updated = { ...previous, ...patch, seo_proposal_acceptance: reconcileSeoAcceptance(previous, patch) };
     draftRef.current = updated;
     editRevisionRef.current += 1;
     setEditRevision(editRevisionRef.current);
@@ -475,6 +472,7 @@ export const SingleEditWorkspace: React.FC<SingleEditWorkspaceProps> = ({
             page_layout_key: pageLayoutKey,
             custom_template_key: customTemplateKey,
             custom_path: routeSnap?.custom_path ?? '',
+            seo_authoring: seoSnap?.seo_authoring,
             seo: seoSnap ? {
               title: seoSnap.title, description: seoSnap.description,
               og_image_id: seoSnap.og_image_id, canonical_url: seoSnap.canonical_url,
@@ -714,6 +712,7 @@ export const SingleEditWorkspace: React.FC<SingleEditWorkspaceProps> = ({
         ...(canWriteRouteRef.current ? {
           custom_path: snapshot.custom_path?.trim() ? snapshot.custom_path.trim() : null,
         } : {}),
+        ...(canWriteSeoRef.current ? seoAuthoringForSave(snapshot) : {}),
         ...(canWriteSeoRef.current ? { seo: {
           title: snapshot.seo?.title?.trim() || null,
           description: snapshot.seo?.description?.trim() || null,
@@ -749,6 +748,7 @@ export const SingleEditWorkspace: React.FC<SingleEditWorkspaceProps> = ({
         page_layout_key: pageLayoutKey,
         custom_template_key: customTemplateKey,
         custom_path: res.custom_path ?? '',
+        seo_authoring: res.seo_authoring, seo_proposal_acceptance: undefined,
         seo: res.seo ? {
           title: res.seo.title, description: res.seo.description,
           og_image_id: res.seo.og_image_id, canonical_url: res.seo.canonical_url,
@@ -784,7 +784,7 @@ export const SingleEditWorkspace: React.FC<SingleEditWorkspaceProps> = ({
         applyPayload(saved);
         setDirty(themeKeyDirtyRef.current);
       } else if (draftRef.current) {
-        const remaining = { ...draftRef.current, id: res.entry.id, version: res.entry.version,
+        const remaining = { ...draftRef.current, seo_proposal_acceptance: undefined, id: res.entry.id, version: res.entry.version,
           publication_status: draftRef.current.publication_status === snapshot.publication_status
             ? res.entry.publication_status : draftRef.current.publication_status,
           content_mode: draftRef.current.content_mode === snapshot.content_mode
@@ -1123,7 +1123,7 @@ export const SingleEditWorkspace: React.FC<SingleEditWorkspaceProps> = ({
         seoCanonical={draftRef.current?.seo?.canonical_url ?? ''} seoTitle={seoTitle}
         seoDescription={seoDescription}
         seoOgImageId={seoOgImageId}
-        seoNoindex={seoNoindex}
+        seoNoindex={seoNoindex} seoWorkspace={{ typeKey, entryId, schemaToken: schemaTokenRef.current, draft: draftRef.current, baseline: baselineRef.current, onPatch: persistDraftPatch }}
         collapsedPanels={collapsedPanels}
         fieldErrors={fieldErrors}
         actionOutputs={actionOutputs}

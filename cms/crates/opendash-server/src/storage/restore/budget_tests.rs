@@ -1,0 +1,233 @@
+use super::*;
+use std::{
+    fs,
+    path::PathBuf,
+    time::{SystemTime, UNIX_EPOCH},
+};
+
+fn warning(metric: &str, actual: i64, limit: i64) -> Option<String> {
+    let threshold = limit * 3 / 4;
+    (actual >= threshold).then(|| format!(
+        "SCHEMA_BUDGET_WARNING metric={metric} actual={actual} threshold={threshold} limit={limit}"
+    ))
+}
+
+#[tokio::test]
+async fn compiled_schema_budget() {
+    let mut conn = SqliteConnection::connect("sqlite::memory:").await.unwrap();
+    compiled_migrator().run(&mut conn).await.unwrap();
+    let sqlite_version: String = sqlx::query_scalar("SELECT sqlite_version()")
+        .fetch_one(&mut conn)
+        .await
+        .unwrap();
+    eprintln!("NATIVE_SQLITE_VERSION={sqlite_version}");
+    let (count, max_sql, total_sql) = schema_metadata_usage(&mut conn).await.unwrap();
+    validate_schema_metadata_budget(count, max_sql, total_sql).unwrap();
+    for (metric, actual, limit) in [
+        ("objects", count, MAX_SCHEMA_OBJECTS),
+        ("single_sql_bytes", max_sql, MAX_SCHEMA_SQL_PER_OBJECT_BYTES),
+        ("total_sql_bytes", total_sql, MAX_SCHEMA_TOTAL_SQL_BYTES),
+    ] {
+        if let Some(message) = warning(metric, actual, limit) {
+            eprintln!("{message}");
+        }
+    }
+    eprintln!(
+        "SCHEMA_BUDGET_USAGE objects={count} single_sql_bytes={max_sql} total_sql_bytes={total_sql}"
+    );
+    conn.close().await.unwrap();
+}
+
+#[test]
+fn resource_predicate_and_warning_boundaries() {
+    assert!(validate_schema_metadata_budget(1024, 256 * 1024, 2 * 1024 * 1024).is_ok());
+    for usage in [
+        (1025, 1, 1),
+        (1, 256 * 1024 + 1, 256 * 1024 + 1),
+        (9, 256 * 1024, 2 * 1024 * 1024 + 1),
+    ] {
+        let error = validate_schema_metadata_budget(usage.0, usage.1, usage.2).unwrap_err();
+        assert!(error.1.contains("1024 objects / 256KiB / 2MiB"));
+    }
+    for limit in [
+        MAX_SCHEMA_OBJECTS,
+        MAX_SCHEMA_SQL_PER_OBJECT_BYTES,
+        MAX_SCHEMA_TOTAL_SQL_BYTES,
+    ] {
+        let threshold = limit * 3 / 4;
+        assert!(warning("objects", threshold - 1, limit).is_none());
+        for actual in [threshold, threshold + 1] {
+            assert_eq!(
+                warning("objects", actual, limit).unwrap(),
+                format!(
+                    "SCHEMA_BUDGET_WARNING metric=objects actual={actual} threshold={threshold} limit={limit}"
+                )
+            );
+        }
+    }
+}
+
+static NEXT_FIXTURE: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+struct Fixture(PathBuf);
+impl Fixture {
+    fn new() -> Self {
+        let path = fs::canonicalize(std::env::temp_dir())
+            .unwrap()
+            .join(format!(
+                "opendash-schema-budget-{}-{}-{}",
+                std::process::id(),
+                NEXT_FIXTURE.fetch_add(1, std::sync::atomic::Ordering::Relaxed),
+                SystemTime::now()
+                    .duration_since(UNIX_EPOCH)
+                    .unwrap()
+                    .as_nanos()
+            ));
+        fs::create_dir(&path).unwrap();
+        Self(path)
+    }
+    fn db(&self) -> PathBuf {
+        self.0.join("site.sqlite")
+    }
+    async fn connection(&self) -> SqliteConnection {
+        SqliteConnection::connect_with(
+            &SqliteConnectOptions::new()
+                .filename(self.db())
+                .create_if_missing(true),
+        )
+        .await
+        .unwrap()
+    }
+}
+impl Drop for Fixture {
+    fn drop(&mut self) {
+        let _ = fs::remove_dir_all(&self.0);
+    }
+}
+
+#[tokio::test]
+async fn count_limit_precedes_full_validation_and_never_authenticates_unknown_schema() {
+    let fixture = Fixture::new();
+    let mut conn = fixture.connection().await;
+    let mut ddl = String::new();
+    for n in 0..1024 {
+        ddl.push_str(&format!("CREATE TABLE inert_{n}(id INTEGER);"));
+    }
+    sqlx::raw_sql(sqlx::AssertSqlSafe(ddl))
+        .execute(&mut conn)
+        .await
+        .unwrap();
+    let usage = schema_metadata_usage(&mut conn).await.unwrap();
+    assert_eq!(usage.0, 1024);
+    validate_schema_metadata(&mut conn).await.unwrap(); // resource predicate only
+    conn.close().await.unwrap();
+    assert!(
+        validate_restored_db_read_only(&fixture.db())
+            .await
+            .unwrap_err()
+            .1
+            .contains("_sqlx_migrations")
+    );
+    let mut conn = fixture.connection().await;
+    sqlx::query("CREATE TABLE inert_1024(id INTEGER)")
+        .execute(&mut conn)
+        .await
+        .unwrap();
+    conn.close().await.unwrap();
+    assert!(
+        validate_restored_db_read_only(&fixture.db())
+            .await
+            .unwrap_err()
+            .1
+            .contains("1024 objects")
+    );
+}
+
+#[tokio::test]
+async fn actual_sql_byte_limits_precede_authentication() {
+    for (tables, padding, exceeded) in [
+        (1, 256 * 1024 - 64, false),
+        (1, 256 * 1024 + 1, true),
+        (9, 240 * 1024, true),
+    ] {
+        let fixture = Fixture::new();
+        let mut conn = fixture.connection().await;
+        for n in 0..tables {
+            let ddl = format!("CREATE TABLE t_{n}(id INTEGER /*{}*/)", "x".repeat(padding));
+            sqlx::raw_sql(sqlx::AssertSqlSafe(ddl))
+                .execute(&mut conn)
+                .await
+                .unwrap();
+        }
+        let usage = schema_metadata_usage(&mut conn).await.unwrap();
+        assert_eq!(
+            validate_schema_metadata(&mut conn).await.is_err(),
+            exceeded,
+            "{usage:?}"
+        );
+        conn.close().await.unwrap();
+        let error = validate_restored_db_read_only(&fixture.db())
+            .await
+            .unwrap_err();
+        assert_eq!(error.1.contains("1024 objects"), exceeded, "{error:?}");
+    }
+}
+
+#[tokio::test]
+async fn current_and_historical_schema_restore_but_tampered_objects_reject() {
+    for version in [33, 69, 72] {
+        let fixture = Fixture::new();
+        let mut conn = fixture.connection().await;
+        let base = compiled_migrator();
+        let subset = Migrator {
+            migrations: Cow::Owned(
+                base.migrations
+                    .iter()
+                    .filter(|m| m.version <= version)
+                    .cloned()
+                    .collect(),
+            ),
+            ignore_missing: base.ignore_missing,
+            locking: base.locking,
+            no_tx: base.no_tx,
+            table_name: base.table_name.clone(),
+            create_schemas: base.create_schemas.clone(),
+        };
+        subset.run(&mut conn).await.unwrap();
+        sqlx::query("INSERT INTO users(username,password_hash,role) VALUES('schema_admin','test-hash','admin')").execute(&mut conn).await.unwrap();
+        conn.close().await.unwrap();
+        assert_eq!(
+            validate_restored_db_read_only(&fixture.db()).await.unwrap(),
+            version
+        );
+        let mut conn = fixture.connection().await;
+        sqlx::query("CREATE TRIGGER unknown_trigger AFTER INSERT ON users BEGIN SELECT 1; END")
+            .execute(&mut conn)
+            .await
+            .unwrap();
+        conn.close().await.unwrap();
+        assert!(
+            validate_restored_db_read_only(&fixture.db())
+                .await
+                .unwrap_err()
+                .1
+                .contains("fingerprint")
+        );
+        let mut conn = fixture.connection().await;
+        sqlx::query("DROP TRIGGER unknown_trigger")
+            .execute(&mut conn)
+            .await
+            .unwrap();
+        sqlx::query("CREATE INDEX unknown_index ON users(username)")
+            .execute(&mut conn)
+            .await
+            .unwrap();
+        conn.close().await.unwrap();
+        assert!(
+            validate_restored_db_read_only(&fixture.db())
+                .await
+                .unwrap_err()
+                .1
+                .contains("fingerprint")
+        );
+    }
+}

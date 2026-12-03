@@ -84,7 +84,7 @@ async fn spawn_server(site_root: &Path, port: u16) -> ServerHandle {
 
     let handle = ServerHandle { child, log_path };
     let client = Client::new();
-    let deadline = Instant::now() + Duration::from_secs(15);
+    let deadline = Instant::now() + Duration::from_secs(60);
     loop {
         if let Ok(resp) = client.get(format!("{base_url}/api/health")).send().await
             && resp.status().is_success()

@@ -43,6 +43,8 @@ fn canonical_revision_payload_sorts_terms_and_collapses_empty_seo() {
             og_image_id: None,
             canonical_url: None,
             noindex: false,
+            robots: Default::default(),
+            focus_keywords: Vec::new(),
         }),
         parent_id: None,
         menu_order: 0,

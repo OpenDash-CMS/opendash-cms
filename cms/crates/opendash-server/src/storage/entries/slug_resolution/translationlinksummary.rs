@@ -216,6 +216,10 @@ pub struct CompositeEntrySaveInput {
     #[serde(default, deserialize_with = "deserialize_patch_field")]
     pub seo: PatchField<crate::seo::SeoMetadataInput>,
     #[serde(default, deserialize_with = "deserialize_patch_field")]
+    pub seo_authoring: PatchField<opendash_core::seo::SeoAuthoringPatch>,
+    #[serde(default)]
+    pub seo_proposal_acceptance: Option<opendash_core::seo::SeoProposalAcceptance>,
+    #[serde(default, deserialize_with = "deserialize_patch_field")]
     pub parent_id: PatchField<i64>,
     #[serde(default)]
     pub menu_order: Option<i32>,

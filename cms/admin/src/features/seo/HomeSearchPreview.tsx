@@ -1,31 +1,21 @@
 import { useEffect, useState } from 'react';
-import { getGeneralSettings, getPublicSiteSettings } from '../../api/settings.ts';
+import { requestJson } from '../../api/client.ts';
+import type { RobotsPolicy } from '../../api/seoAuthoring.ts';
 import { AdminAlert } from '../../components/AdminPrimitives.tsx';
 import { useI18n } from '../../i18n/index.tsx';
-
-export function HomeSearchPreview({ title, description, canonicalUrl, noindex, locale, onApiError }: {
-  title: string; description: string; canonicalUrl: string; noindex: boolean; locale?: string;
+export function HomeSearchPreview({ title, description, canonicalUrl, noindex, robots, csrfToken, locale, onApiError }: {
+  title: string; description: string; canonicalUrl: string; noindex: boolean; robots?: RobotsPolicy; csrfToken?: string | null; locale?: string;
   onApiError: (reason: unknown) => void;
 }) {
-  const { __ } = useI18n();
-  const [fallback, setFallback] = useState({ title: '', description: '', origin: '', indexing: false });
+  const { __ } = useI18n(); const [resolved, setResolved] = useState<{ title: string; description: string | null; canonical_url: string | null; robots: string } | null>(null);
+  const snapshot = JSON.stringify({ title: title.trim() || null, description: description.trim() || null, canonical_url: canonicalUrl.trim() || null, og_image_id: null, noindex, robots: robots ?? {} });
   useEffect(() => {
-    let active = true;
-    void Promise.all([getGeneralSettings(undefined, locale), getPublicSiteSettings()]).then(([general, site]) => {
-      if (active) setFallback({ title: general.site_title, description: general.tagline, origin: site.public_origin ?? '', indexing: site.indexing_enabled });
-    }).catch(reason => { if (active) onApiError(reason); });
-    return () => { active = false; };
-  }, [locale]);
+    if (!csrfToken) return; const controller = new AbortController();
+    const timer = window.setTimeout(() => { void requestJson<NonNullable<typeof resolved>>(`/api/admin/seo/home/preview${locale ? `?locale=${encodeURIComponent(locale)}` : ''}`, { method: 'POST', csrfToken, signal: controller.signal, contentType: 'application/json', body: snapshot, defaultErrorMessage: __('Could not preview homepage SEO.') }).then(value => { if (!controller.signal.aborted) setResolved(value); }).catch(e => { if (!controller.signal.aborted) onApiError(e); }); }, 500);
+    return () => { window.clearTimeout(timer); controller.abort(); };
+  }, [snapshot, csrfToken, locale]);
   return <div className="space-y-3">
-    {noindex && fallback.indexing && <AdminAlert tone="warning" data-testid="seo-homepage-noindex-warning">
-      {__("Website indexing is enabled, but homepage SEO still has noindex enabled.")} <a href="#/settings/general" className="underline">{__("Public & indexing")}</a>
-    </AdminAlert>}
-    <div className="rounded-lg border border-zinc-200 p-4" data-testid="homepage-serp-preview" aria-live="polite">
-      <h3 className="mb-2 text-xs font-semibold text-zinc-500">{__("Search result preview")}</h3>
-      <p className="break-all text-xs text-zinc-600">{canonicalUrl.trim() || (fallback.origin ? `${fallback.origin}/` : '/')}</p>
-      <p className="break-words text-lg text-blue-800">{title.trim() || fallback.title || __("Website title")}</p>
-      <p className="break-words text-sm text-zinc-600">{description.trim() || fallback.description}</p>
-      <p className="mt-2 text-xs text-zinc-500">{__("Illustrative preview. Search engines may display a different title or description.")}</p>
-    </div>
+    {resolved?.robots.split(',').includes('noindex') && <AdminAlert tone="warning" data-testid="seo-homepage-noindex-warning">{__('The homepage has an effective noindex restriction.')} <a href="#/settings/general" className="underline">{__('Public & indexing')}</a></AdminAlert>}
+    <div className="rounded-lg border border-zinc-200 p-4" data-testid="homepage-serp-preview" aria-live="polite"><h3 className="mb-2 text-xs font-semibold text-zinc-500">{__('Search result preview')}</h3><p className="break-all text-xs text-zinc-600">{resolved?.canonical_url || '/'}</p><p className="break-words text-lg text-blue-800">{resolved?.title || title}</p><p className="break-words text-sm text-zinc-600">{resolved?.description ?? description}</p><p className="mt-2 text-xs text-zinc-500">{__('Illustrative preview. Search engines may display a different title or description.')}</p></div>
   </div>;
 }

@@ -88,7 +88,7 @@ async fn cuj2_0061_migration_preserves_legacy_cpt_term_extensions_and_zero_delta
         post_objects, pre_objects,
         "0061 must maintain +0 net sqlite_schema objects"
     );
-    assert!(post_objects <= 256);
+    assert!(post_objects <= opendash_core::backup::MAX_SCHEMA_OBJECTS);
     migrator.run(&pool).await.unwrap();
 
     let integrity: String = sqlx::query_scalar("PRAGMA integrity_check")

@@ -1,5 +1,7 @@
 //! S03: native public Reading Settings, publication guards and route authority.
 //! Every test owns a disposable site root and an ephemeral loopback port.
+#[path = "../support/sitemap_ready.rs"]
+mod sitemap_ready;
 use crate::current_packages as current;
 use std::{
     fs,
@@ -279,13 +281,7 @@ async fn home_and_posts_page_use_distinct_templates_and_preserve_deleted_ids() {
     assert!(!blog_html.contains("Blog Secret Body"));
     assert!(!blog_html.contains("Blog Not Displayed"));
 
-    let sitemap = client
-        .get(format!("{}/sitemaps/1.xml", site.base))
-        .send()
-        .await
-        .unwrap();
-    assert_eq!(sitemap.status(), StatusCode::OK);
-    let xml = sitemap.text().await.unwrap();
+    let xml = sitemap_ready::ready_part(&client, &site.base, &cookie).await;
     assert_eq!(
         xml.matches("<loc>https://example.com/</loc>").count(),
         1,
@@ -388,8 +384,20 @@ async fn home_and_posts_page_use_distinct_templates_and_preserve_deleted_ids() {
         .send()
         .await
         .unwrap();
-    assert_eq!(sitemap_after_trash.status(), StatusCode::OK);
-    let xml_after_trash = sitemap_after_trash.text().await.unwrap();
+    let status = sitemap_after_trash.status();
+    if status == StatusCode::SERVICE_UNAVAILABLE {
+        assert_eq!(sitemap_after_trash.headers()["retry-after"], "5");
+    } else {
+        assert_eq!(status, StatusCode::OK);
+    }
+    let immediate = sitemap_after_trash.text().await.unwrap();
+    assert!(!immediate.contains("/s03-blog"), "{immediate}");
+    if status == StatusCode::SERVICE_UNAVAILABLE {
+        assert!(immediate.starts_with("sitemap_"), "{immediate}");
+    }
+    // The withdrawal is checked before waiting; eventual ready delivery must
+    // also return200 without the removed public URL.
+    let xml_after_trash = sitemap_ready::ready_part(&client, &site.base, &cookie).await;
     assert!(!xml_after_trash.contains("/s03-blog"), "{xml_after_trash}");
 
     // Explicit Admin Purge removes the trashed Page physically and cleans up cleanly.

@@ -347,3 +347,5 @@ async fn mcp_delete(
     }
     StatusCode::NO_CONTENT.into_response()
 }
+
+mod tools_seo;

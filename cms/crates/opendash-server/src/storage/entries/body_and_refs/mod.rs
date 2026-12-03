@@ -33,3 +33,6 @@ mod commit_composite_entry_save;
 pub use commit_composite_entry_save::*;
 mod set_publication_status;
 pub use set_publication_status::*;
+
+mod commit_entry_translation;
+pub use commit_entry_translation::*;

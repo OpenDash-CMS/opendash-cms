@@ -1,3 +1,5 @@
+#[path = "../support/sitemap_ready.rs"]
+mod sitemap_ready;
 use std::{
     fs,
     net::TcpListener,
@@ -572,16 +574,8 @@ async fn m7_s08_t01_deterministic_e2e_and_adversarial_corpus() {
         .await
         .unwrap();
     assert_eq!(pub_put.status(), StatusCode::OK);
-
-    assert_eq!(
-        client
-            .get(format!("{}/sitemap.xml", server.base_url))
-            .send()
-            .await
-            .unwrap()
-            .status(),
-        StatusCode::OK
-    );
+    let root = sitemap_ready::ready_root(&client, &server.base_url, &cookie).await;
+    assert_eq!(root.status(), StatusCode::OK);
     assert_eq!(
         client
             .get(format!("{}/robots.txt", server.base_url))

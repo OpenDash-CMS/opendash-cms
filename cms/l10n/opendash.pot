@@ -23569,3 +23569,547 @@ msgstr ""
 #: admin:shell.navigation
 msgid "404 Monitor"
 msgstr ""
+
+#: admin:seo-editor-mcp-foundation
+msgid "A long description may be shortened in search results."
+msgstr ""
+
+#: admin:seo-editor-mcp-foundation
+msgid "A long title may be shortened in search results."
+msgstr ""
+
+#: admin:seo-editor-mcp-foundation
+msgid "A proposal is staged in this draft."
+msgstr ""
+
+#: admin:seo-editor-mcp-foundation
+msgid "A selected field has local edits. Copy suggested text or keep your changes."
+msgstr ""
+
+#: admin:seo-editor-mcp-foundation
+msgid "Add a descriptive SEO title."
+msgstr ""
+
+#: admin:seo-editor-mcp-foundation
+msgid "Add a useful search description."
+msgstr ""
+
+#: admin:seo-editor-mcp-foundation
+msgid "Advanced SEO"
+msgstr ""
+
+#: admin:seo-editor-mcp-foundation
+msgid "Advanced robots"
+msgstr ""
+
+#: admin:seo-editor-mcp-foundation
+msgid "Agent proposals"
+msgstr ""
+
+#: admin:seo-editor-mcp-foundation
+msgid "Agents read saved content. Proposals never publish automatically."
+msgstr ""
+
+#: admin:seo-editor-mcp-foundation
+msgid "All reasons"
+msgstr ""
+
+#: admin:seo-editor-mcp-foundation
+msgid "Analyzing current draft…"
+msgstr ""
+
+#: admin:seo-editor-mcp-foundation
+msgid "Avoid skipping heading levels."
+msgstr ""
+
+#: admin:seo-editor-mcp-foundation
+msgid "Built-in default"
+msgstr ""
+
+#: admin:seo-editor-mcp-foundation
+msgid "Consider a useful internal content link."
+msgstr ""
+
+#: admin:seo-editor-mcp-foundation
+msgid "Consider the primary topic in the SEO title."
+msgstr ""
+
+#: admin:seo-editor-mcp-foundation
+msgid "Consider the primary topic in the description."
+msgstr ""
+
+#: admin:seo-editor-mcp-foundation
+msgid "Content archive"
+msgstr ""
+
+#: admin:seo-editor-mcp-foundation
+msgid "Content single"
+msgstr ""
+
+#: admin:seo-editor-mcp-foundation
+msgid "Content type or taxonomy"
+msgstr ""
+
+#: admin:seo-editor-mcp-foundation
+msgid "Could not analyze SEO."
+msgstr ""
+
+#: admin:seo-editor-mcp-foundation
+msgid "Could not dismiss SEO proposal."
+msgstr ""
+
+#: admin:seo-editor-mcp-foundation
+msgid "Could not load SEO context."
+msgstr ""
+
+#: admin:seo-editor-mcp-foundation
+msgid "Could not load SEO proposals."
+msgstr ""
+
+#: admin:seo-editor-mcp-foundation
+msgid "Could not load metadata defaults."
+msgstr ""
+
+#: admin:seo-editor-mcp-foundation
+msgid "Could not load sitemap diagnostics."
+msgstr ""
+
+#: admin:seo-editor-mcp-foundation
+msgid "Could not preview homepage SEO."
+msgstr ""
+
+#: admin:seo-editor-mcp-foundation
+msgid "Could not preview metadata defaults."
+msgstr ""
+
+#: admin:seo-editor-mcp-foundation
+msgid "Could not save metadata defaults."
+msgstr ""
+
+#: admin:seo-editor-mcp-foundation
+msgid "Coverage is partial. Dynamic or unavailable content requires preview review."
+msgstr ""
+
+#: admin:seo-editor-mcp-foundation
+msgid "Creator access is unavailable."
+msgstr ""
+
+#: admin:seo-editor-mcp-foundation
+msgid "Decision"
+msgstr ""
+
+#: admin:seo-editor-mcp-foundation
+msgid "Defaults are inherited. Existing manual metadata remains unchanged."
+msgstr ""
+
+#: admin:seo-editor-mcp-foundation
+msgid "Delete this profile and inherit defaults?"
+msgstr ""
+
+#: admin:seo-editor-mcp-foundation
+msgid "Describe informative images or explicitly mark them decorative."
+msgstr ""
+
+#: admin:seo-editor-mcp-foundation
+msgid "Description template"
+msgstr ""
+
+#: admin:seo-editor-mcp-foundation
+msgid "Deterministic advice, without scores or keyword density targets."
+msgstr ""
+
+#: admin:seo-editor-mcp-foundation
+msgid "Edit field"
+msgstr ""
+
+#: admin:seo-editor-mcp-foundation
+msgid "Editorial keywords stay private and do not guarantee rankings."
+msgstr ""
+
+#: admin:seo-editor-mcp-foundation
+msgid "Exclude"
+msgstr ""
+
+#: admin:seo-editor-mcp-foundation
+msgid "Excluded"
+msgstr ""
+
+#: admin:seo-editor-mcp-foundation
+msgid "Excluded from sitemap"
+msgstr ""
+
+#: admin:seo-editor-mcp-foundation
+msgid "Exclusion reason"
+msgstr ""
+
+#: admin:seo-editor-mcp-foundation
+msgid "Filter"
+msgstr ""
+
+#: admin:seo-editor-mcp-foundation
+msgid "First page"
+msgstr ""
+
+#: admin:seo-editor-mcp-foundation
+msgid "Focus keywords (one per line, up to five)"
+msgstr ""
+
+#: admin:seo-editor-mcp-foundation
+msgid "Image URLs are included in XML sitemap parts. Inclusion does not mean a search engine has indexed the URL."
+msgstr ""
+
+#: admin:seo-editor-mcp-foundation
+msgid "Include"
+msgstr ""
+
+#: admin:seo-editor-mcp-foundation
+msgid "Include in sitemap"
+msgstr ""
+
+#: admin:seo-editor-mcp-foundation
+msgid "Included"
+msgstr ""
+
+#: admin:seo-editor-mcp-foundation
+msgid "Included in sitemap"
+msgstr ""
+
+#: admin:seo-editor-mcp-foundation
+msgid "Indexing disabled"
+msgstr ""
+
+#: admin:seo-editor-mcp-foundation
+msgid "Indexing enabled"
+msgstr ""
+
+#: admin:seo-editor-mcp-foundation
+msgid "Inherited restrictions still apply."
+msgstr ""
+
+#: admin:seo-editor-mcp-foundation
+msgid "Manual"
+msgstr ""
+
+#: admin:seo-editor-mcp-foundation
+msgid "Maximum image preview"
+msgstr ""
+
+#: admin:seo-editor-mcp-foundation
+msgid "Metadata defaults"
+msgstr ""
+
+#: admin:seo-editor-mcp-foundation
+msgid "Metadata defaults saved."
+msgstr ""
+
+#: admin:seo-editor-mcp-foundation
+msgid "Pass"
+msgstr ""
+
+#: admin:seo-editor-mcp-foundation
+msgid "Preview with sample content"
+msgstr ""
+
+#: admin:seo-editor-mcp-foundation
+msgid "Proposal staged locally. Use Save to apply it."
+msgstr ""
+
+#: admin:seo-editor-mcp-foundation
+msgid "Proposed"
+msgstr ""
+
+#: admin:seo-editor-mcp-foundation
+msgid "Public origin is not configured."
+msgstr ""
+
+#: admin:seo-editor-mcp-foundation
+msgid "Reasons"
+msgstr ""
+
+#: admin:seo-editor-mcp-foundation
+msgid "Refresh context"
+msgstr ""
+
+#: admin:seo-editor-mcp-foundation
+msgid "Review"
+msgstr ""
+
+#: admin:seo-editor-mcp-foundation
+msgid "Review the page's main heading in the public preview."
+msgstr ""
+
+#: admin:seo-editor-mcp-foundation
+msgid "Review whether the content addresses the primary topic."
+msgstr ""
+
+#: admin:seo-editor-mcp-foundation
+msgid "SEO checklist"
+msgstr ""
+
+#: admin:seo-editor-mcp-foundation
+msgid "SEO settings"
+msgstr ""
+
+#: admin:seo-editor-mcp-foundation
+msgid "SEO tools"
+msgstr ""
+
+#: admin:seo-editor-mcp-foundation
+msgid "Sample excerpt"
+msgstr ""
+
+#: admin:seo-editor-mcp-foundation
+msgid "Sample title"
+msgstr ""
+
+#: admin:seo-editor-mcp-foundation
+msgid "Save defaults"
+msgstr ""
+
+#: admin:seo-editor-mcp-foundation
+msgid "Save this entry before requesting an agent proposal."
+msgstr ""
+
+#: admin:seo-editor-mcp-foundation
+msgid "Saved snapshot only. Unsaved edits may change this decision."
+msgstr ""
+
+#: admin:seo-editor-mcp-foundation
+msgid "Scope"
+msgstr ""
+
+#: admin:seo-editor-mcp-foundation
+msgid "Search appearance"
+msgstr ""
+
+#: admin:seo-editor-mcp-foundation
+msgid "Settings changed or could not be saved. Your draft has been retained."
+msgstr ""
+
+#: admin:seo-editor-mcp-foundation
+msgid "Site"
+msgstr ""
+
+#: admin:seo-editor-mcp-foundation
+msgid "Sitemap decision"
+msgstr ""
+
+#: admin:seo-editor-mcp-foundation
+msgid "Sitemap diagnostics"
+msgstr ""
+
+#: admin:seo-editor-mcp-foundation
+msgid "Sitemap inclusion"
+msgstr ""
+
+#: admin:seo-editor-mcp-foundation
+msgid "Sitemap inclusion never overrides publication, privacy, canonical or noindex restrictions."
+msgstr ""
+
+#: admin:seo-editor-mcp-foundation
+msgid "Sitemaps"
+msgstr ""
+
+#: admin:seo-editor-mcp-foundation
+msgid "Stage selected fields"
+msgstr ""
+
+#: admin:seo-editor-mcp-foundation
+msgid "Supported content was analyzed."
+msgstr ""
+
+#: admin:seo-editor-mcp-foundation
+msgid "The canonical URL points to another page."
+msgstr ""
+
+#: admin:seo-editor-mcp-foundation
+msgid "The homepage has an effective noindex restriction."
+msgstr ""
+
+#: admin:seo-editor-mcp-foundation
+msgid "This page has an effective noindex restriction."
+msgstr ""
+
+#: admin:seo-editor-mcp-foundation
+msgid "This proposal is stale. Refresh context or request a new proposal."
+msgstr ""
+
+#: admin:seo-editor-mcp-foundation
+msgid "Title template"
+msgstr ""
+
+#: admin:seo-editor-mcp-foundation
+msgid "URL available after saving"
+msgstr ""
+
+#: admin:seo-editor-mcp-foundation
+msgid "Unknown"
+msgstr ""
+
+#: admin:seo-editor-mcp-foundation
+msgid "Use default"
+msgstr ""
+
+#: admin:seo-editor-mcp-foundation
+msgid "Use default canonical"
+msgstr ""
+
+#: admin:seo-editor-mcp-foundation
+msgid "Use default title and description"
+msgstr ""
+
+#: admin:seo-editor-mcp-foundation
+msgid "Use inherited defaults"
+msgstr ""
+
+#: admin:seo-editor-mcp-foundation
+msgid "Content not found"
+msgstr ""
+
+#: admin:seo-editor-mcp-foundation
+msgid "Private content"
+msgstr ""
+
+#: admin:seo-editor-mcp-foundation
+msgid "Content is in Trash"
+msgstr ""
+
+#: admin:seo-editor-mcp-foundation
+msgid "Content is not published"
+msgstr ""
+
+#: admin:seo-editor-mcp-foundation
+msgid "Locale is disabled"
+msgstr ""
+
+#: admin:seo-editor-mcp-foundation
+msgid "Content provider is inactive"
+msgstr ""
+
+#: admin:seo-editor-mcp-foundation
+msgid "Content type is not public"
+msgstr ""
+
+#: admin:seo-editor-mcp-foundation
+msgid "No public URL"
+msgstr ""
+
+#: admin:seo-editor-mcp-foundation
+msgid "Effective noindex restriction"
+msgstr ""
+
+#: admin:seo-editor-mcp-foundation
+msgid "Canonical points to another URL"
+msgstr ""
+
+#: admin:seo-editor-mcp-foundation
+msgid "Excluded by sitemap settings"
+msgstr ""
+
+#: admin:seo-editor-mcp-foundation
+msgid "Archive has no public content"
+msgstr ""
+
+#: admin:seo-editor-mcp-foundation
+msgid "Theme or plugin"
+msgstr ""
+
+#: admin:seo-editor-mcp-foundation
+msgid "Site default"
+msgstr ""
+
+#: admin:seo-editor-mcp-foundation
+msgid "Homepage default"
+msgstr ""
+
+#: admin:seo-editor-mcp-foundation
+msgid "Content type default"
+msgstr ""
+
+#: admin:seo-editor-mcp-foundation
+msgid "Taxonomy default"
+msgstr ""
+
+#: admin:seo-editor-mcp-foundation
+msgid "Title display length"
+msgstr ""
+
+#: admin:seo-editor-mcp-foundation
+msgid "Description display length"
+msgstr ""
+
+#: admin:seo-editor-mcp-foundation
+msgid "Main heading"
+msgstr ""
+
+#: admin:seo-editor-mcp-foundation
+msgid "Heading order"
+msgstr ""
+
+#: admin:seo-editor-mcp-foundation
+msgid "Image descriptions"
+msgstr ""
+
+#: admin:seo-editor-mcp-foundation
+msgid "Internal links"
+msgstr ""
+
+#: admin:seo-editor-mcp-foundation
+msgid "Primary topic in title"
+msgstr ""
+
+#: admin:seo-editor-mcp-foundation
+msgid "Primary topic in description"
+msgstr ""
+
+#: admin:seo-editor-mcp-foundation
+msgid "Primary topic in content"
+msgstr ""
+
+msgid "Expanded metadata was shortened to the title or description limit."
+msgstr ""
+
+msgid "Could not load sitemap status."
+msgstr ""
+
+msgid "Could not rebuild sitemap index."
+msgstr ""
+
+msgid "Needs attention"
+msgstr ""
+
+msgid "Preparing sitemap"
+msgstr ""
+
+msgid "Updating sitemap"
+msgstr ""
+
+msgid "Sitemap is up to date"
+msgstr ""
+
+msgid "Ready URLs"
+msgstr ""
+
+msgid "Pending changes"
+msgstr ""
+
+msgid "Blocked URLs"
+msgstr ""
+
+msgid "Published pages may appear in the sitemap after background refresh. Withdrawn URLs are excluded immediately."
+msgstr ""
+
+msgid "Some content exceeds the sitemap processing limit."
+msgstr ""
+
+msgid "Some URLs need attention before they can appear in the sitemap."
+msgstr ""
+
+msgid "Starting rebuild…"
+msgstr ""
+
+msgid "Rebuild sitemap index"
+msgstr ""
+
+msgid "Rebuilding may temporarily make sitemap files unavailable while content is prepared."
+msgstr ""

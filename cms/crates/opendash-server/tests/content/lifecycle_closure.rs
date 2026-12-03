@@ -2,6 +2,8 @@
 //! closure, query-plan verification, backup/restore compatibility, and old-binary refusal proof.
 //! Every test owns a disposable site root and an ephemeral loopback port (never touches 18964).
 
+#[path = "../support/sitemap_ready.rs"]
+mod sitemap_ready;
 use std::{
     fs,
     net::TcpListener,
@@ -56,7 +58,9 @@ impl Site {
             .env("OPENDASH_SITE_ROOT", &root)
             .env("OPENDASH_PORT", port.to_string())
             .stdout(Stdio::null())
-            .stderr(Stdio::null())
+            .stderr(Stdio::from(
+                fs::File::create(root.join("server.log")).unwrap(),
+            ))
             .spawn()
             .unwrap();
         let base = format!("http://127.0.0.1:{port}");
@@ -471,14 +475,7 @@ async fn s01_public_and_writer_closure_across_routes_seo_media_studio_and_query_
             .status(),
         StatusCode::OK
     );
-    let pre_sitemap = client
-        .get(format!("{}/sitemaps/1.xml", site.base))
-        .send()
-        .await
-        .unwrap()
-        .text()
-        .await
-        .unwrap();
+    let pre_sitemap = sitemap_ready::ready_part(&client, &site.base, &cookie).await;
     assert!(pre_sitemap.contains("/custom-target-url"), "{pre_sitemap}");
     assert!(pre_sitemap.contains("/en/target-post-en"), "{pre_sitemap}");
 
@@ -652,14 +649,7 @@ async fn s01_public_and_writer_closure_across_routes_seo_media_studio_and_query_
     assert!(cat_html.contains("Survivor Post"));
 
     // Sitemap excludes trashed target, keeps EN sibling and survivor; EN sibling HTML must NOT include trashed VI hreflang!
-    let post_sitemap = client
-        .get(format!("{}/sitemaps/1.xml", site.base))
-        .send()
-        .await
-        .unwrap()
-        .text()
-        .await
-        .unwrap();
+    let post_sitemap = sitemap_ready::part_after_withdrawal(&client, &site.base).await;
     assert!(
         !post_sitemap.contains("/custom-target-url"),
         "{post_sitemap}"

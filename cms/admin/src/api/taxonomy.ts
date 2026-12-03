@@ -1,3 +1,4 @@
+import type { RobotsPolicy } from "./seoAuthoring.ts";
 import { __ } from '../i18n/index.tsx';
 import type { FieldSpec, TermPickerStyle } from '../fields/types.ts';
 import type {
@@ -128,6 +129,7 @@ export interface TermSeoInput {
   og_image_id?: string | null;
   canonical_url?: string | null;
   noindex: boolean;
+  robots?: RobotsPolicy | null;
 }
 
 export interface TermFieldGroupView {

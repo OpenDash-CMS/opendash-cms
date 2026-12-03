@@ -1,6 +1,6 @@
 use std::{
     fs::{self, File},
-    io::Write,
+    io::{Read, Write},
     path::{Path, PathBuf},
     sync::atomic::{AtomicU64, Ordering},
 };
@@ -60,14 +60,86 @@ fn run_worker(mode: &str, req: &Value) -> (i32, Value) {
         stdin.write_all(line.as_bytes()).expect("write req");
         stdin.write_all(b"\n").expect("write newline");
         stdin.flush().expect("flush");
-        let out = child.wait_with_output().expect("wait worker");
+        let started = std::time::Instant::now();
+        #[cfg(target_os = "macos")]
+        let (code, stdout, stderr) = {
+            let (out, peak_bytes) = child
+                .wait_with_output_and_peak_rss()
+                .expect("wait measured worker");
+            eprintln!(
+                "OPERATIONS_WORKER_RESOURCE mode={mode} elapsed_ms={} peak_rss_bytes={peak_bytes} enforced_cap_mib=512",
+                started.elapsed().as_millis()
+            );
+            assert!(
+                peak_bytes <= 512 * 1024 * 1024,
+                "worker peak exceeded512MiB: {peak_bytes}"
+            );
+            (out.status.code().unwrap_or(-1), out.stdout, out.stderr)
+        };
+        #[cfg(all(unix, not(target_os = "macos")))]
+        let (code, stdout, stderr) = {
+            use std::os::unix::process::ExitStatusExt;
+            let mut out = child.stdout.take().unwrap();
+            let mut err = child.stderr.take().unwrap();
+            let out_reader = std::thread::spawn(move || {
+                let mut bytes = Vec::new();
+                out.read_to_end(&mut bytes).unwrap();
+                bytes
+            });
+            let err_reader = std::thread::spawn(move || {
+                let mut bytes = Vec::new();
+                err.read_to_end(&mut bytes).unwrap();
+                bytes
+            });
+            let mut status = 0;
+            let mut usage: libc::rusage = unsafe { std::mem::zeroed() };
+            loop {
+                let result =
+                    unsafe { libc::wait4(child.id() as libc::pid_t, &mut status, 0, &mut usage) };
+                if result >= 0 {
+                    break;
+                }
+                assert_eq!(
+                    std::io::Error::last_os_error().raw_os_error(),
+                    Some(libc::EINTR)
+                );
+            }
+            let peak_bytes = if cfg!(target_os = "macos") {
+                usage.ru_maxrss as u64
+            } else {
+                usage.ru_maxrss as u64 * 1024
+            };
+            eprintln!(
+                "OPERATIONS_WORKER_RESOURCE mode={mode} elapsed_ms={} peak_rss_bytes={peak_bytes} enforced_cap_mib=512",
+                started.elapsed().as_millis()
+            );
+            assert!(
+                peak_bytes <= 512 * 1024 * 1024,
+                "worker peak exceeded512MiB: {peak_bytes}"
+            );
+            (
+                std::process::ExitStatus::from_raw(status)
+                    .code()
+                    .unwrap_or(-1),
+                out_reader.join().unwrap(),
+                err_reader.join().unwrap(),
+            )
+        };
+        #[cfg(not(unix))]
+        let (code, stdout, stderr) = {
+            let out = child.wait_with_output().expect("wait worker");
+            eprintln!(
+                "OPERATIONS_WORKER_RESOURCE mode={mode} elapsed_ms={} peak_rss_bytes=NOT_MEASURED enforced_cap_mib=512",
+                started.elapsed().as_millis()
+            );
+            (out.status.code().unwrap_or(-1), out.stdout, out.stderr)
+        };
         drop(stdin);
-        let code = out.status.code().unwrap_or(-1);
-        let parsed: Value = serde_json::from_slice(&out.stdout).unwrap_or_else(|e| {
+        let parsed: Value = serde_json::from_slice(&stdout).unwrap_or_else(|e| {
             panic!(
                 "invalid worker stdout JSON ({e}): stdout={}, stderr={}",
-                String::from_utf8_lossy(&out.stdout),
-                String::from_utf8_lossy(&out.stderr)
+                String::from_utf8_lossy(&stdout),
+                String::from_utf8_lossy(&stderr)
             )
         });
         (code, parsed)
@@ -90,7 +162,7 @@ fn build_encrypted_backup_from_db_bytes(
 ) {
     let cfg = PortableRuntimeConfigV1::default();
     let cfg_bytes = serde_json::to_vec(&cfg).unwrap();
-    let manifest = BackupManifestV1 {
+    let mut manifest = BackupManifestV1 {
         format_version: BACKUP_FORMAT_VERSION,
         app_version: "0.1.0".to_string(),
         source_sha: "dev".to_string(),
@@ -115,6 +187,9 @@ fn build_encrypted_backup_from_db_bytes(
         ],
         restore_policy_version: RESTORE_POLICY_VERSION,
     };
+    manifest
+        .files
+        .sort_by(|a, b| a.logical_key.cmp(&b.logical_key));
     let manifest_bytes = serde_json::to_vec(&manifest).unwrap();
     let mut zip_buf = std::io::Cursor::new(Vec::new());
     {
@@ -329,7 +404,7 @@ async fn m8_s05_t01_restore_rebase_fingerprint_and_failpoints() {
     build_encrypted_backup_from_db_bytes(
         &fs::read(&evil_db_path).unwrap(),
         max_schema_ver,
-        mig_checksums,
+        mig_checksums.clone(),
         passphrase,
         &evil_age,
     );
@@ -353,4 +428,137 @@ async fn m8_s05_t01_restore_rebase_fingerprint_and_failpoints() {
         "malicious extra trigger must be rejected: {evil_resp}"
     );
     assert!(!evil_target.exists());
+    assert!(
+        evil_resp["error"].as_str().unwrap().contains("fingerprint"),
+        "{evil_resp}"
+    );
+
+    // Actual production restore workers remain capped at512MiB while parsing
+    // boundary-sized metadata. Unknown schemas never become writable.
+    for count in [1024_i64, 1025] {
+        let probe_db = tmp.path().join(format!("schema-{count}.sqlite"));
+        fs::copy(&external_db_path, &probe_db).unwrap();
+        let mut conn =
+            SqliteConnection::connect_with(&SqliteConnectOptions::new().filename(&probe_db))
+                .await
+                .unwrap();
+        let current: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM sqlite_schema")
+            .fetch_one(&mut conn)
+            .await
+            .unwrap();
+        let mut ddl = String::new();
+        for n in current..count {
+            ddl.push_str(&format!("CREATE TABLE stress_{n}(id INTEGER);"));
+        }
+        sqlx::raw_sql(sqlx::AssertSqlSafe(ddl))
+            .execute(&mut conn)
+            .await
+            .unwrap();
+        conn.close().await.unwrap();
+        let archive = tmp.path().join(format!("schema-{count}.age"));
+        build_encrypted_backup_from_db_bytes(
+            &fs::read(&probe_db).unwrap(),
+            max_schema_ver,
+            mig_checksums.clone(),
+            passphrase,
+            &archive,
+        );
+        let target = site_root
+            .join("backups/restored")
+            .join(format!("{count:064x}"));
+        let started = std::time::Instant::now();
+        let (code, response) = run_worker(
+            "restore",
+            &json!({
+                "input_path":archive,"private_dir":tmp.path().join(format!("schema-private-{count}")),
+                "generated_target":target,"source_site_root":site_root,"source_db_path":external_db_path,
+                "job_id":format!("{count:064x}"),"passphrase":passphrase,"failpoint":null
+            }),
+        );
+        assert_ne!(code, 0, "unknown schema must reject: {response}");
+        let expected = if count == 1024 {
+            "fingerprint"
+        } else {
+            "1024 objects"
+        };
+        assert!(
+            response["error"].as_str().unwrap().contains(expected),
+            "{response}"
+        );
+        assert!(!target.exists());
+        eprintln!(
+            "SCHEMA_NATIVE_WORKER objects={count} elapsed_ms={} cap_mib=512 result={expected}",
+            started.elapsed().as_millis()
+        );
+    }
+    for (label, total, target) in [
+        ("single-boundary", false, 256 * 1024_i64),
+        ("single-over", false, 256 * 1024_i64 + 1),
+        ("total-boundary", true, 2 * 1024 * 1024_i64),
+        ("total-over", true, 2 * 1024 * 1024_i64 + 1),
+    ] {
+        let path = tmp.path().join(format!("{label}.sqlite"));
+        fs::copy(&external_db_path, &path).unwrap();
+        let mut conn = SqliteConnection::connect_with(&SqliteConnectOptions::new().filename(&path))
+            .await
+            .unwrap();
+        let before: i64 =
+            sqlx::query_scalar("SELECT SUM(length(CAST(sql AS BLOB))) FROM sqlite_schema")
+                .fetch_one(&mut conn)
+                .await
+                .unwrap();
+        let tables = if total { 8_i64 } else { 1 };
+        let mut remaining = if total { target - before } else { target };
+        for n in 0..tables {
+            let bytes = (remaining + tables - n - 1) / (tables - n);
+            let prefix = format!("CREATE TABLE sql_stress_{n}(id INTEGER /*");
+            let suffix = "*/)";
+            // Only a numeric fixture index and repeated ASCII comments enter SQL.
+            let ddl = format!(
+                "{prefix}{}{suffix}",
+                "x".repeat(bytes as usize - prefix.len() - suffix.len())
+            );
+            sqlx::raw_sql(sqlx::AssertSqlSafe(ddl))
+                .execute(&mut conn)
+                .await
+                .unwrap();
+            remaining -= bytes;
+        }
+        let usage:(i64,i64)=sqlx::query_as("SELECT MAX(length(CAST(sql AS BLOB))),SUM(length(CAST(sql AS BLOB))) FROM sqlite_schema").fetch_one(&mut conn).await.unwrap();
+        assert_eq!(if total { usage.1 } else { usage.0 }, target, "{label}");
+        conn.close().await.unwrap();
+        let archive = tmp.path().join(format!("{label}.age"));
+        build_encrypted_backup_from_db_bytes(
+            &fs::read(&path).unwrap(),
+            max_schema_ver,
+            mig_checksums.clone(),
+            passphrase,
+            &archive,
+        );
+        let job = format!("{:064x}", target + if total { 10 } else { 20 });
+        let target_path = site_root.join("backups/restored").join(&job);
+        let (code, response) = run_worker(
+            "restore",
+            &json!({
+                "input_path":archive,"private_dir":tmp.path().join(format!("private-{label}")),
+                "generated_target":target_path,"source_site_root":site_root,"source_db_path":external_db_path,
+                "job_id":job,"passphrase":passphrase,"failpoint":null
+            }),
+        );
+        assert_ne!(code, 0, "unknown schema must reject: {response}");
+        let expected = if label.ends_with("-over") {
+            "1024 objects"
+        } else {
+            "fingerprint"
+        };
+        assert!(
+            response["error"].as_str().unwrap().contains(expected),
+            "{label}: {response}"
+        );
+        assert!(!target_path.exists());
+        eprintln!(
+            "SCHEMA_NATIVE_SQL label={label} max_sql_bytes={} total_sql_bytes={} result={expected}",
+            usage.0, usage.1
+        );
+    }
 }

@@ -2,7 +2,8 @@ use serde_json::{Value, json};
 use sqlx::SqlitePool;
 
 #[tokio::test]
-async fn migration_0056_upgrades_baseline_0001_with_zero_schema_delta_and_under_256_objects() {
+async fn migration_0056_upgrades_baseline_0001_with_zero_schema_delta_and_under_restore_object_budget()
+ {
     let db_path = std::env::temp_dir().join(format!("opendash_0056_{}.sqlite", std::process::id()));
     let _ = std::fs::remove_file(&db_path);
     std::fs::copy(
@@ -25,7 +26,10 @@ async fn migration_0056_upgrades_baseline_0001_with_zero_schema_delta_and_under_
     .fetch_one(&pool)
     .await
     .unwrap();
-    assert!(post_objects <= 256, "schema objects {post_objects} > 256");
+    assert!(
+        post_objects <= opendash_core::backup::MAX_SCHEMA_OBJECTS,
+        "schema objects {post_objects} exceed restore budget"
+    );
 
     let post_def: String =
         sqlx::query_scalar("SELECT definition_json FROM content_types WHERE key = 'post'")

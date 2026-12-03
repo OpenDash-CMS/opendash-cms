@@ -56,13 +56,17 @@ impl RevisionSource {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct CanonicalRevisionSeo {
     pub title: Option<String>,
     pub description: Option<String>,
     pub og_image_id: Option<String>,
     pub canonical_url: Option<String>,
     pub noindex: bool,
+    #[serde(default, skip_serializing_if = "crate::seo::RobotsPolicy::is_empty")]
+    pub robots: crate::seo::RobotsPolicy,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub focus_keywords: Vec<String>,
 }
 
 impl CanonicalRevisionSeo {
@@ -85,12 +89,16 @@ impl CanonicalRevisionSeo {
             og_image_id: trim_opt(self.og_image_id),
             canonical_url: trim_opt(self.canonical_url),
             noindex: self.noindex,
+            robots: self.robots,
+            focus_keywords: self.focus_keywords,
         };
         if normalized.title.is_none()
             && normalized.description.is_none()
             && normalized.og_image_id.is_none()
             && normalized.canonical_url.is_none()
             && !normalized.noindex
+            && normalized.robots.is_empty()
+            && normalized.focus_keywords.is_empty()
         {
             None
         } else {

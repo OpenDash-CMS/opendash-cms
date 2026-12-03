@@ -196,9 +196,20 @@ fn audited_writer_inventory_covers_every_mutating_route_handler() {
                 "plugin_put_settings",
             ],
         ),
+        ("seo.rs", &["put_entry_route", "put_entry_seo"]),
         (
-            "seo.rs",
-            &["put_entry_route", "put_entry_seo", "put_home_seo"],
+            "seo_authoring.rs",
+            &["put_home_seo", "profile_put", "profile_delete"],
+        ),
+        (
+            "seo_proposals.rs",
+            &[
+                "dismiss",
+                "create",
+                "api_patch",
+                "admin_patch",
+                "api_home_patch",
+            ],
         ),
         (
             "redirects.rs",
@@ -280,7 +291,7 @@ fn audited_writer_inventory_covers_every_mutating_route_handler() {
     for (file, handlers) in required_handlers {
         let src = read_route_sources(&routes_dir, file);
         for handler in *handlers {
-            let needle = format!("pub async fn {handler}(");
+            let needle = format!("async fn {handler}(");
             let pos = src
                 .find(&needle)
                 .unwrap_or_else(|| panic!("missing handler {handler} in {file}"));

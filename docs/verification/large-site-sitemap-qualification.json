@@ -1,0 +1,163 @@
+{
+  "date": "2026-12-03",
+  "tested_checkpoint": "55ef7230b92d72ddd912882cba7e496c9eae3d3e",
+  "runtime_source_checkpoint": "9402f7fd762557b5439d8e867ffdb5c6ca4bfa1f",
+  "host": {
+    "cpu": "Intel i7-8700B 3.20GHz",
+    "ram_gib": 32,
+    "logical_cpus": 12,
+    "os": "macOS15.8.2",
+    "native_sqlite": "3.51.3",
+    "fixture_sqlite": "3.53.1"
+  },
+  "privacy": {
+    "passed": 29,
+    "failed": 0,
+    "ignored_existing_manual_allocation": 1,
+    "new_privacy_tests": 11,
+    "semantic_update_tables": 35,
+    "independent_delete_insert_cycles": 21,
+    "settings_replacements": 8,
+    "fk_rejected_parent_deletes": 6,
+    "ref_claim_identity_moves": 9,
+    "log_sha256": "297b238a077ada94f82da1709cdc985cbb220c032ca420fb9f3b46048117a689",
+    "command": "RUST_TEST_THREADS=1 cargo test --manifest-path cms/Cargo.toml -p opendash-server --bin opendash sitemap_ -- --nocapture"
+  },
+  "storage_runs": [
+    {
+      "status": "passed",
+      "entries": 10000,
+      "binary_sha256": "361674daea080c9bf2f1e1c09107175d4c7aea4386ce2441aec6550e2c945d6e",
+      "baseline": "same source/media/FTS; derived rows cleared; VACUUM on both copies",
+      "without_index": {
+        "database_start_bytes": 68632576,
+        "startup_wal": {
+          "observed_peak_bytes": 119512,
+          "samples": 12,
+          "sample_interval_ms": 20
+        },
+        "source_entries_sha256": "5fa82e0a4d207db3892b15babb1dc29c3fc5e0ddabb69804795a6cf08e22ef55",
+        "backup": {
+          "state": "succeeded",
+          "seconds": 4.603583900025114,
+          "archive_bytes": 68895105,
+          "compression": "ZIP Stored (no compression), then age encryption"
+        },
+        "backup_wal": {
+          "observed_peak_bytes": 164832,
+          "samples": 224,
+          "sample_interval_ms": 20
+        },
+        "database_end_bytes": 68632576
+      },
+      "with_index": {
+        "database_start_bytes": 77172736,
+        "startup_wal": {
+          "observed_peak_bytes": 103032,
+          "samples": 16,
+          "sample_interval_ms": 20
+        },
+        "rebuild_seconds": 10.947847704985179,
+        "rebuild_wal": {
+          "observed_peak_bytes": 4985232,
+          "samples": 436,
+          "sample_interval_ms": 20
+        },
+        "source_entries_sha256": "5fa82e0a4d207db3892b15babb1dc29c3fc5e0ddabb69804795a6cf08e22ef55",
+        "backup": {
+          "state": "succeeded",
+          "seconds": 5.613007305073552,
+          "archive_bytes": 77437361,
+          "compression": "ZIP Stored (no compression), then age encryption"
+        },
+        "backup_wal": {
+          "observed_peak_bytes": 45352,
+          "samples": 256,
+          "sample_interval_ms": 20
+        },
+        "steady_seconds": 60,
+        "steady_wal": {
+          "observed_peak_bytes": 243112,
+          "samples": 2427,
+          "sample_interval_ms": 20
+        },
+        "database_end_bytes": 77729792
+      },
+      "archive_growth_bytes": 8542256
+    },
+    {
+      "status": "passed",
+      "entries": 100000,
+      "binary_sha256": "361674daea080c9bf2f1e1c09107175d4c7aea4386ce2441aec6550e2c945d6e",
+      "baseline": "same source/media/FTS; derived rows cleared; VACUUM on both copies",
+      "without_index": {
+        "database_start_bytes": 675065856,
+        "startup_wal": {
+          "observed_peak_bytes": 119512,
+          "samples": 41,
+          "sample_interval_ms": 20
+        },
+        "source_entries_sha256": "f0f1b4e08b9725e4479e86c1e0769e1fe8fcfa6420decbdbbb28a61130e710b4",
+        "backup": {
+          "state": "succeeded",
+          "seconds": 24.18255368201062,
+          "archive_bytes": 675476450,
+          "compression": "ZIP Stored (no compression), then age encryption"
+        },
+        "backup_wal": {
+          "observed_peak_bytes": 119512,
+          "samples": 1317,
+          "sample_interval_ms": 20
+        },
+        "database_end_bytes": 675065856
+      },
+      "with_index": {
+        "database_start_bytes": 795693056,
+        "startup_wal": {
+          "observed_peak_bytes": 103032,
+          "samples": 33,
+          "sample_interval_ms": 20
+        },
+        "rebuild_seconds": 112.14768633805215,
+        "rebuild_wal": {
+          "observed_peak_bytes": 8417192,
+          "samples": 4496,
+          "sample_interval_ms": 20
+        },
+        "source_entries_sha256": "f0f1b4e08b9725e4479e86c1e0769e1fe8fcfa6420decbdbbb28a61130e710b4",
+        "backup": {
+          "state": "succeeded",
+          "seconds": 24.874004716984928,
+          "archive_bytes": 796133106,
+          "compression": "ZIP Stored (no compression), then age encryption"
+        },
+        "backup_wal": {
+          "observed_peak_bytes": 45352,
+          "samples": 1202,
+          "sample_interval_ms": 20
+        },
+        "steady_seconds": 600,
+        "steady_wal": {
+          "observed_peak_bytes": 646872,
+          "samples": 23292,
+          "sample_interval_ms": 20
+        },
+        "database_end_bytes": 811462656
+      },
+      "archive_growth_bytes": 120656656
+    }
+  ],
+  "storage_limits": "Observed WAL file high-water at nominal20ms sampling; source-matched backups precede steady writes; tests overlapped compilation; timings are not a new idle-host performance qualification.",
+  "second_host": {
+    "status": "NOT_RUN",
+    "reason": "No second host configured; retained NOT_RUN for full qualification after Owner later directed merge following PR preview review."
+  },
+  "backup_capacity_expansion": "Separate scope; current volume and extraction limits unchanged; no100k restore-support claim.",
+  "owner_merge_decision": {
+    "date": "2026-12-03",
+    "evidence": "“oke rồi. merge rồi clear  demo pr 670 đi”",
+    "reviewed_preview_head": "4de02f9a787be3694174e019a30275d45442c53f",
+    "delivery_status": "Implemented; full multi-host qualification remains unverified",
+    "scope": "Merge PR670 and remove its preview; backup volume expansion and main demo deployment are separate."
+  }
+}
