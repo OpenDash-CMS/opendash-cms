@@ -9,14 +9,14 @@ use std::{
     sync::Arc,
     time::{Duration, Instant, SystemTime, UNIX_EPOCH},
 };
-struct Fixture {
-    root: PathBuf,
-    db: SqlitePool,
-    coordinator: Arc<SiteCoordinator>,
-    locale: String,
+pub(super) struct Fixture {
+    pub(super) root: PathBuf,
+    pub(super) db: SqlitePool,
+    pub(super) coordinator: Arc<SiteCoordinator>,
+    pub(super) locale: String,
 }
 impl Fixture {
-    async fn new() -> Self {
+    pub(super) async fn new() -> Self {
         let root = std::fs::canonicalize(std::env::temp_dir())
             .unwrap()
             .join(format!(
@@ -45,7 +45,7 @@ impl Fixture {
             locale,
         }
     }
-    async fn entry(&self, slug: &str, group: &str, locale: &str, raw: &str) -> i64 {
+    pub(super) async fn entry(&self, slug: &str, group: &str, locale: &str, raw: &str) -> i64 {
         let id:i64=sqlx::query_scalar("INSERT INTO content_entries(content_type_key,slug,title,publication_status,values_json,version,locale,translation_group_id) VALUES('post',?,?,'draft',?,1,?,?) RETURNING id").bind(slug).bind(slug).bind(raw).bind(locale).bind(group).fetch_one(&self.db).await.unwrap();
         sqlx::query("UPDATE content_entries SET publication_status='published' WHERE id=?")
             .bind(id)
@@ -56,7 +56,7 @@ impl Fixture {
         sqlx::query("INSERT INTO permalink_route_claims(path,target_kind,target_id,locale) VALUES(?,'entry',?,?)").bind(path).bind(id.to_string()).bind(locale).execute(&self.db).await.unwrap();
         id
     }
-    async fn drain(&self) {
+    pub(super) async fn drain(&self) {
         for tick in 0..5000 {
             run_sitemap_index_chunk(
                 &self.db,
@@ -76,7 +76,7 @@ impl Fixture {
             sitemap_index_status(&self.db).await.unwrap()
         );
     }
-    async fn xml(&self) -> String {
+    pub(super) async fn xml(&self) -> String {
         super::prepared_sitemap_part(&self.db, 1).await.unwrap()
     }
 }

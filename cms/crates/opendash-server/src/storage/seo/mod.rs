@@ -84,3 +84,12 @@ mod sitemap_index_limits;
 
 #[cfg(test)]
 mod sitemap_index_capacity_tests;
+
+#[cfg(test)]
+mod sitemap_privacy_matrix_tests;
+
+#[cfg(test)]
+mod sitemap_privacy_ingress_tests;
+
+#[cfg(test)]
+mod sitemap_privacy_identity_tests;
