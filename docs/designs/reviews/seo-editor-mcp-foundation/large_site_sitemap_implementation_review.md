@@ -34,4 +34,8 @@ Owner authorized completing privacy, a second reference host and WAL/backup meas
 
 Settings use valid singleton replacement transactions; referenced parent deletions reject with FK protection and rollback, supplemented by valid unused-parent insert/delete cases. Restoring a published entry combines draft INSERT/publication as required by the domain; an isolated new-member INSERT separately proves NEW scope. WAL uses20ms observed file-size samples and backup is ZIP Stored+age (not compressed). Both final10k/100k storage receipts passed; indexed export sizes77,437,361/796,133,106 bytes, source-matched baseline exports68,895,105/675,476,450 bytes. Observed rebuild WAL peaks4,985,232/8,417,192 bytes. Final raw receipts are linked in the verification report. Required second-host evidence is unavailable; no merge eligibility claim or gate waiver is made.
 
-Final targeted receipt confirmation: the reviewer inspected the checked-in final JSON and report; privacy and native WAL/backup measurements are complete for the current Mac, with no remaining Major/Blocker in this follow-up. Required second-host testing is still NOT RUN, so merge remains blocked.
+Final targeted receipt confirmation: the reviewer inspected the checked-in final JSON and report; privacy and native WAL/backup measurements are complete for the current Mac, with no remaining Major/Blocker in this follow-up. At this review stage second-host testing was NOT RUN and merge was held; the later Owner decision is recorded below.
+
+## Later Owner disposition
+
+Owner subsequently reviewed the PR demo and instructed “oke rồi. merge rồi clear  demo pr 670 đi”. Prior Goldfish findings remain closed; this is an Owner merge disposition with single-host limitations retained, not additional Goldfish testing or a globally Verified verdict. See the qualification report for remaining NOT RUN items.

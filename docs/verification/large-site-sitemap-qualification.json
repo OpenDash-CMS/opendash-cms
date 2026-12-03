@@ -150,7 +150,14 @@
   "storage_limits": "Observed WAL file high-water at nominal20ms sampling; source-matched backups precede steady writes; tests overlapped compilation; timings are not a new idle-host performance qualification.",
   "second_host": {
     "status": "NOT_RUN",
-    "reason": "No accessible second host configured; Owner access question pending. Existing GitHub workflows disabled_manually."
+    "reason": "No second host configured; retained NOT_RUN for full qualification after Owner later directed merge following PR preview review."
   },
-  "backup_capacity_expansion": "Separate scope; current volume and extraction limits unchanged; no100k restore-support claim."
+  "backup_capacity_expansion": "Separate scope; current volume and extraction limits unchanged; no100k restore-support claim.",
+  "owner_merge_decision": {
+    "date": "2026-12-03",
+    "evidence": "“oke rồi. merge rồi clear  demo pr 670 đi”",
+    "reviewed_preview_head": "4de02f9a787be3694174e019a30275d45442c53f",
+    "delivery_status": "Implemented; full multi-host qualification remains unverified",
+    "scope": "Merge PR670 and remove its preview; backup volume expansion and main demo deployment are separate."
+  }
 }

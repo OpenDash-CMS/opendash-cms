@@ -1,6 +1,6 @@
 # Large-site sitemap index — implementation verification
 
-Date:2026-12-03. PR[#670](https://github.com/thientran2359/opendash-cms/pull/670), `feat/seo-editor-mcp-foundation`. Production-source checkpoint `9402f7fd7`; qualification follow-up checkpoint `55ef7230b` adds tests/measurement tooling only. Owner subsequently authorized merge after privacy matrix, second-host benchmark, WAL/backup measurements and Goldfish review; deployment is not requested. Second-host qualification remains incomplete, so the merge condition is not yet satisfied.
+Date:2026-12-03. PR[#670](https://github.com/thientran2359/opendash-cms/pull/670), `feat/seo-editor-mcp-foundation`. Production-source checkpoint `9402f7fd7`; qualification follow-up checkpoint `55ef7230b` adds tests/measurement tooling only. Owner subsequently reviewed the PR demo and directed merge/preview cleanup on2026-12-03: “oke rồi. merge rồi clear  demo pr 670 đi”. Deployment is not requested. Second-host qualification remains NOT RUN; record Implemented delivery rather than globally Verified support.
 
 ## Delivered behavior
 
@@ -60,7 +60,7 @@ Reproduce with canonical TMPDIR and serial Rust tests:
 RUST_TEST_THREADS=1 cargo test --manifest-path cms/Cargo.toml -p opendash-server --bin opendash sitemap_ -- --nocapture
 ```
 
-Final local log:`cms/target/seo-verification/privacy-and-sitemap-final.log`. Goldfish re-reviewed the matrix/tooling, closed the three verification findings, and inspected the final passing log; it did not independently rerun binaries. Second-host evidence remains required before merge.
+Final local log:`cms/target/seo-verification/privacy-and-sitemap-final.log`. Goldfish re-reviewed the matrix/tooling, closed the three verification findings, and inspected the final passing log; it did not independently rerun binaries. Second-host evidence remains required for full qualification; the later Owner merge decision is recorded below.
 
 ## WAL and native backup follow-up
 
@@ -115,4 +115,8 @@ Logs/JSON/screenshots are ignored under `cms/target/seo-verification/`. Checked-
 
 [Goldfish implementation report](../designs/reviews/seo-editor-mcp-foundation/large_site_sitemap_implementation_review.md):two reviewers, initial plus targeted final round; five Major findings and one Nit closed. Narrow runtime-fix confirmations cover template reservation and worker contention/cancellation; explicit cancellation omission was corrected and independently closed. No remaining actionable finding in that reviewed scope. Reviewers did not run tests or reproduce performance receipts.
 
-NOT RUN:second physical/reference host, Windows/Linux qualification, full Tier2 release suite, full1M-site support and large-backup volume expansion. The paused-worker source-table/operation matrix is now complete with domain exceptions explicitly recorded above. These exclusions keep global Verified status open; recorded local10k/100k gates passed. Owner authorized conditional merge; it remains blocked by the required second-host benchmark. No merge or deployment has occurred.
+NOT RUN:second physical/reference host, Windows/Linux qualification, full Tier2 release suite, full1M-site support and large-backup volume expansion. The paused-worker source-table/operation matrix is now complete with domain exceptions explicitly recorded above. These exclusions keep global Verified status open; recorded local10k/100k gates passed. Owner subsequently reviewed the PR preview and directed merge/preview cleanup despite the already-disclosed single-host qualification limit. This changes the merge decision, not the recorded test results or support claims. Full qualification remains unverified; merge receipt is recorded on PR#670. Deployment is separate.
+
+## Owner merge decision after preview
+
+On2026-12-03 Owner reviewed the running PR#670 demo, then instructed “oke rồi. merge rồi clear  demo pr 670 đi”. The current source/test/evidence reviewed head was4de02f9a7. This closes the Owner merge gate with the known second-host limitation retained as NOT RUN; it does not create evidence for a second host, Tier2,1M-site or expanded backup restore support. Final closure changes documents only. Mark the delivered feature Implemented, preserve the measured qualifications, merge only the reviewed final head without CI/admin bypass, then remove the PR preview and feature worktree. Main demo binary deployment remains separate.

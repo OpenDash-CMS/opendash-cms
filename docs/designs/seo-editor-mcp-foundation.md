@@ -2,11 +2,11 @@
 
 **Author:** Aster / Elephant
 **Date:** 2026-12-03
-**Status:** Approved
+**Status:** Implemented
 **Approved By:** Owner
 **Approval Evidence:** Owner message on 2026-12-03: “Oke, mình duyệt spec này. Triển khai đầy đủ 5 nhóm theo spec giúp mình, kiểm thử và Goldfish review xong rồi báo lại, chưa merge nhé.” Resumed by “tiếp tục đi”.
-**Implementation authorization:** Full five-group implementation, verification and Goldfish review authorized; merge is not authorized.
-**Branch evidence:** [Implementation verification](../verification/seo-editor-mcp-foundation.md) and [final Goldfish](reviews/seo-editor-mcp-foundation/final_implementation_review.md); branch completion does not authorize merge.
+**Implementation authorization:** Full five-group implementation, verification and Goldfish review authorized. Owner subsequently reviewed the PR demo and authorized PR#670 merge and preview cleanup on2026-12-03: “oke rồi. merge rồi clear  demo pr 670 đi”.
+**Branch evidence:** [Implementation verification](../verification/seo-editor-mcp-foundation.md) and [final Goldfish](reviews/seo-editor-mcp-foundation/final_implementation_review.md); latest Owner merge instruction above supersedes the earlier no-merge restriction.
 **Owner scope evidence:** Owner requested a detailed spec and Goldfish review for the five agreed groups, explicitly without implementing code, on 2026-12-03.
 **Baseline:** `origin/main@450075e880de1468c03c8014427c0f5398416034`.
 **Feature branch:** `feat/seo-editor-mcp-foundation`; one feature worktree and one eventual feature PR.

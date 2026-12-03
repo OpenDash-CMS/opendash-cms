@@ -2,12 +2,12 @@
 
 **Author:** Aster / Elephant
 **Date:** 2026-12-03
-**Status:** Approved (S01 implemented on feature branch; S02 backup volume remains design-only; merge pending)
+**Status:** Approved (S01 implemented in PR#670; S02 backup volume remains design-only)
 **Related feature:** [SEO Editor/MCP foundation](seo-editor-mcp-foundation.md)
 **Approved By:** Owner
 **Approval Evidence:** Owner restored the exact five-row1,024 /64GiB /8GiB /2GiB /100,000 proposal with “giữ theo đề xuất của bạn đi” on2026-12-03, superseding the subsequent<20GB/100MB/2GB revisions.
 **Goldfish Review:** [Independent Design Critic and Readiness review](reviews/seo-editor-mcp-foundation/backup_capacity_policy_review.md),0 remaining Blocker/Major in the restored capacity-policy scope.
-**Implementation authorization:** Owner explicitly authorized the1,024-object schema cap and completion/testing/Goldfish of all five SEO groups on2026-12-03: “Oke, triển khai trần cấu trúc 1.024 và hoàn tất 5 nhóm SEO theo spec, kiểm thử và Goldfish review xong rồi báo lại mình, chưa merge nhé.”. This supersedes the no-code restriction for S01/SEO only. S02 large-backup runtime work and merge remain unauthorized.
+**Implementation authorization:** Owner explicitly authorized the1,024-object schema cap and completion/testing/Goldfish of all five SEO groups on2026-12-03: “Oke, triển khai trần cấu trúc 1.024 và hoàn tất 5 nhóm SEO theo spec, kiểm thử và Goldfish review xong rồi báo lại mình, chưa merge nhé.”. This supersedes the no-code restriction for S01/SEO only. S02 large-backup runtime work remains separate. Owner subsequently authorized PR#670/S01 merge and preview cleanup on2026-12-03: “oke rồi. merge rồi clear  demo pr 670 đi”.
 
 ## Decision requested and scope
 

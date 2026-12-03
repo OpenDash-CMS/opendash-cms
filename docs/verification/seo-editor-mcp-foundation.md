@@ -1,10 +1,10 @@
 # SEO editor and MCP foundation verification
 
-Date:2026-12-03. Branch:`feat/seo-editor-mcp-foundation`. Owner authorized all five SEO groups and the reviewed1,024-object schema amendment; merge/deployment and large-backup runtime expansion are excluded. Runtime implementation is complete on the feature branch; production-source checkpoint `7d2014950` includes sitemap cache recovery; `d2b2c219f` only extends three plugin fixture startup-health deadlines. Documentation-only closure follows that source checkpoint.
+Date:2026-12-03. Branch:`feat/seo-editor-mcp-foundation`. Owner authorized all five SEO groups and the reviewed1,024-object schema amendment; the earlier no-merge instruction was superseded by Owner after PR preview review: “oke rồi. merge rồi clear  demo pr 670 đi”. Deployment and large-backup runtime expansion remain separate. Runtime implementation is complete on the feature branch; production-source checkpoint `7d2014950` includes sitemap cache recovery; `d2b2c219f` only extends three plugin fixture startup-health deadlines. Documentation-only closure follows that source checkpoint.
 
 ## Large-site follow-up (0072)
 
-The receipts below describe the original five-group baseline before0072. The approved [large-site amendment](../designs/large-site-sitemap-index.md) replaces the synchronous/persisted whole-plan cache with a transactional durable prepared index; old cache tests and old scale503 observations are historical. Current amendment evidence,384-object schema usage and final qualification limits are recorded separately in [large-site verification](large-site-sitemap-index.md), with [independent implementation review](../designs/reviews/seo-editor-mcp-foundation/large_site_sitemap_implementation_review.md). PR remains unmerged.
+The receipts below describe the original five-group baseline before0072. The approved [large-site amendment](../designs/large-site-sitemap-index.md) replaces the synchronous/persisted whole-plan cache with a transactional durable prepared index; old cache tests and old scale503 observations are historical. Current amendment evidence,384-object schema usage and final qualification limits are recorded separately in [large-site verification](large-site-sitemap-index.md), with [independent implementation review](../designs/reviews/seo-editor-mcp-foundation/large_site_sitemap_implementation_review.md). Current merge authorization/qualification limits are recorded in the large-site report.
 
 ## Delivered scope
 
@@ -75,14 +75,14 @@ NOT RUN: Tier2 release workspace campaign; Windows/Linux native/browser qualific
 
 ## Final branch closure
 
-Feature PR: [#670](https://github.com/thientran2359/opendash-cms/pull/670). Initial review head `deb9b6fcf`; the follow-up adds this PR pointer only. Owner merge gate remains pending.
+Feature PR: [#670](https://github.com/thientran2359/opendash-cms/pull/670). Initial review head `deb9b6fcf`; the follow-up adds this PR pointer only. Owner subsequently directed merge after reviewing the PR demo; see the current large-site report.
 
 All selected integration cases have passing receipts across the initial campaign and scoped repairs/resumptions. No unresolved test failure or Goldfish Blocker/Major remains in the delivered scope. This statement does not turn the initial failed `--changed` invocation into a successful rerun. No production source changed after `7d2014950`; `d2b2c219f` changes test startup deadlines only.
 
 Final Chrome receipt:7/7 PASS, Chrome158.0.8127.91, binary SHA256 `0df5871d67399350a87b0bd218247cfce9683e9069ebe190dac93a00b6213f7d`, no page errors; actual receipt/screenshots under ignored `cms/target/seo-verification/chrome-closure/`. This binary includes the sitemap cache fix. Final plugin resumption:4/4 PASS in35.97s (`plugin-startup-final.log`); earlier15+11 passing cases cover the remaining26 unique plugin tests. Final cache unit1/1, full sitemap4/4 and lifecycle recovery1/1 also passed.
 
-Required standards/self-tests, plans/self-tests, agent-artifact, formatting and whitespace checks passed. Admin production build/typecheck/i18n and draft tests passed after the single main sync; subsequent changes are backend/test/docs only. The10k/100k cold-plan limitation above remains material. Worktree and branch are retained for Owner review; merge/deployment require separate approval.
+Required standards/self-tests, plans/self-tests, agent-artifact, formatting and whitespace checks passed. Admin production build/typecheck/i18n and draft tests passed after the single main sync; subsequent changes are backend/test/docs only. The10k/100k cold-plan limitation above remains material. At that baseline stage the worktree/branch were retained for Owner review. Owner has now authorized merge/preview cleanup; deployment remains separate.
 
-## Design-only large-site follow-up
+## Historical design-only large-site follow-up (superseded by0072 above)
 
 Owner requested research after the cold10k/100k503 result. The [large-site sitemap draft](../designs/large-site-sitemap-index.md) proposes a persistent derived index, transactional invalidation, incremental background refresh and explicit freshness/error semantics. [Goldfish](../designs/reviews/seo-editor-mcp-foundation/large_site_sitemap_review.md) completed two design/readiness rounds with0 remaining Blocker/Major. This follow-up changes documentation only; it does not repair or rebenchmark the runtime limit reported above. Its acceptance targets and migration0072 are not implemented or authorized.

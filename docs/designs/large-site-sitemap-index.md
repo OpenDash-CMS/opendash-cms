@@ -2,14 +2,14 @@
 
 **Author:** Aster / Elephant
 **Date:** 2026-12-03
-**Status:** Approved
+**Status:** Implemented
 **Approved By:** Owner
 **Approval Evidence:** Owner on2026-12-03: “Oke, mình duyệt phương án này. Triển khai giúp mình, kiểm thử với 10.000 và 100.000 URL, cho Goldfish review xong rồi báo lại, chưa merge nhé.”
-**Implementation authorization:** Implement and verify this amendment on the existing feature lane/PR#670; no merge/deployment.
-**Baseline:** SEO feature PR [#670](https://github.com/thientran2359/opendash-cms/pull/670), `8663086e8`; production sitemap code `7d2014950`. PR remains unmerged.
+**Implementation authorization:** Implement and verify this amendment on the existing feature lane/PR#670. Latest Owner decision after preview review on2026-12-03: “oke rồi. merge rồi clear  demo pr 670 đi”; merge/preview cleanup authorized. Deployment is separate.
+**Baseline:** SEO feature PR [#670](https://github.com/thientran2359/opendash-cms/pull/670), `8663086e8`; production sitemap code `7d2014950`. That baseline was unmerged.
 **Goldfish Review:** Review results are recorded in [the report](reviews/seo-editor-mcp-foundation/large_site_sitemap_review.md).
 **Related:** [SEO foundation](seo-editor-mcp-foundation.md), [actual verification](../verification/seo-editor-mcp-foundation.md), [schema budget](seo-schema-budget-amendment.md).
-**Migration:** `0072_large_site_sitemap_index.sql`, created under Owner approval on this unmerged feature branch. Main sync includes0070;0071 belongs to the SEO foundation. Applied migrations were not renumbered.
+**Migration:** `0072_large_site_sitemap_index.sql`, created under Owner approval on this feature branch. Main sync includes0070;0071 belongs to the SEO foundation. Applied migrations were not renumbered.
 
 ## Overview
 
@@ -43,7 +43,7 @@ The evidence supports repeated broad work as a bottleneck; it is not a full CPU/
 
 ## Non-Goals
 
-No schema/rich-result tooling, crawler, ranking guarantee, external service, large-backup volume expansion or merge/deployment. Do not raise the existing3-second request budget or remove privacy guards. Do not execute arbitrary plugin/render code while indexing. Preserve HTML-head SEO delivery and Editor/MCP behavior.
+No schema/rich-result tooling, crawler, ranking guarantee, external service or large-backup volume expansion. Merge is now Owner-authorized; deployment is separate. Do not raise the existing3-second request budget or remove privacy guards. Do not execute arbitrary plugin/render code while indexing. Preserve HTML-head SEO delivery and Editor/MCP behavior.
 
 ## Critical User Journeys (CUJs)
 
@@ -159,7 +159,7 @@ Cost is additional SQLite rows, indexes, writes and duplicated public XML. Measu
 
 ## Non-Functional Requirements and qualification gates
 
-These are proposed ACCEPTANCE TARGETS, not results. Qualify on the same Intel Mac plus one documented reference host; pin binary SHA/profile/SQLite version and record competing load. Release-profile feature benchmark is scoped evidence, not a full Tier2 release run.
+These are proposed ACCEPTANCE TARGETS, not results. Qualify on the same Intel Mac plus one documented reference host; pin binary SHA/profile/SQLite version and record competing load. Release-profile feature benchmark is scoped evidence, not a full Tier2 release run. Owner subsequently directed merge after reviewing the PR demo, with the already-disclosed second host still NOT RUN. Deliver as Implemented with recorded single-host evidence; retain the second-host target for full qualification and do not claim globally Verified.
 
 | Gate | Proposed target |
 |---|---|
@@ -231,4 +231,4 @@ Under the approval above, use project Tier0 between Slices, one final Tier1 batc
 
 ## Owner decision
 
-Owner approved persistent derived storage, background refresh, immediate invalidation with temporary/terminal omission, transient bootstrap/global rebuild503 and the qualification targets. Execute S01–S04, record actual measurements and independent implementation review in PR#670. Owner merge approval remains a separate gate.
+Owner approved persistent derived storage, background refresh, immediate invalidation with temporary/terminal omission, transient bootstrap/global rebuild503 and the qualification targets. Execute S01–S04, record actual measurements and independent implementation review in PR#670. The later Owner instruction recorded above closes the separate merge gate; deployment remains separate.
