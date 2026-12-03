@@ -23,6 +23,7 @@ import { getEntryRoute, getEntrySeo } from '../../api/seo.ts';
 import { ApiClientError } from '../../api/client.ts';
 import { getActiveThemeLayouts, type ThemeLayoutCatalog } from '../../api/themes.ts';
 import { EMPTY_ADMIN_LOCALE_STATE, type AdminLocaleState } from '../../api/locales.ts';
+import { flushRichTextEditors } from '../../fields/controls/richTextHtml.ts';
 import type { AuthUser, PluginLifecycleConfirmation as PluginLifecycleConfirmationDto } from '../../types.ts';
 import type { ContentEntryRecord, ContentFieldValue, TranslationLinkSummary } from '../content/types.ts';
 import { editorDraftStore, diffEditorPayload, type EditorDraftPayload } from './EditorDraftStore.ts';
@@ -636,6 +637,7 @@ export const SingleEditWorkspace: React.FC<SingleEditWorkspaceProps> = ({
 
   const handleSave = async (intent?: 'draft' | 'published', navigateOnCreate = true): Promise<number | null> => {
     if (isPattern || !config || !csrfToken || saving || saveInFlightRef.current || !draftRef.current || !user) return null;
+    if (!flushRichTextEditors()) return null;
     const isBuiltInContent = typeKey === 'post' || typeKey === 'page';
     if (isBuiltInContent && !intent) return null;
     const effectiveSettings = effectiveContentTypeSettings(typeKey, config.settings);
@@ -1278,6 +1280,7 @@ export const SingleEditWorkspace: React.FC<SingleEditWorkspaceProps> = ({
         onSave={intent => void handleSave(intent)}
         canOpenBuilder={!isPattern && Boolean(settings?.supports.includes('builder'))}
         onOpenBuilder={() => {
+          if (!flushRichTextEditors()) return;
           if (isPattern || !settings?.supports.includes('builder')) {
             setStatusNote(__("This content type does not support Builder yet."));
             return;

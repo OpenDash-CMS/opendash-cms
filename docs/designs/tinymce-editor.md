@@ -3,7 +3,9 @@
 **Author:** Aster / Elephant
 **Date:** 2026-12-03
 **Updated:** 2026-12-04
-**Status:** Draft
+**Status:** Approved
+**Approved By:** Owner
+**Approval Evidence:** Owner chat on 2026-12-04: “Ok, mình duyệt spec. Bạn triển khai theo hướng này, kiểm thử chuyển qua lại Editor và Builder không mất cấu trúc rồi mở PR nhé.”
 **Baseline:** `b956d3ac8`
 **Goldfish Review:** Independent mixed-content design review and focused follow-up
 on 2026-12-04 against `b956d3ac8`: initial 0 Blocker / 3 Major; all 3 fixed and
@@ -316,9 +318,9 @@ input is a lossless editable document.
 
 ## Approval Gate
 
-Owner authorized this spec revision and independent Goldfish review on 2026-12-04.
-That instruction does not authorize implementation or mark the full plan Approved.
-The reviewed design will be presented for step-4 implementation direction approval.
+Owner approved the revised mixed-content design and implementation on 2026-12-04.
+Implementation, scoped verification and one Feature PR are authorized. Merge remains
+subject to the separate step-7 Owner decision.
 
 ## Detailed Implementation Plan
 
@@ -328,7 +330,8 @@ The reviewed design will be presented for step-4 implementation direction approv
 - **File Ownership:** `cms/admin/package.json` and lockfile; shared TinyMCE/HTML/media
   helpers under `cms/admin/src/fields/controls/`; InlineRichTextEditor.tsx,
   RichTextControl.tsx, UnifiedFieldForm.tsx; builder/StudioRichTextLightbox.tsx,
-  StudioFieldControls/link_richtext.tsx and real callers; vite.config.ts/embedded
+  StudioFieldControls/link_richtext.tsx and real callers; SingleEditWorkspace.tsx
+  synchronous flush at save/navigation; vite.config.ts/embedded
   asset configuration as required; Admin/builder READMEs; l10n catalogs.
 - **Acceptance Criteria:** ordinary HTML uses TinyMCE; actual Studio richtext fields
   expose editable source and modal, including nested fields. Apply/Cancel, media,
@@ -366,7 +369,10 @@ The reviewed design will be presented for step-4 implementation direction approv
 
 ### Target File Actions
 
+Selected dependency: `tinymce =8.11.1` (GPL self-hosted).
+
 Create these feature modules (each <=600 LOC):
+- `cms/admin/src/fields/controls/tinyMceBundle.ts`: lazy same-origin TinyMCE code/skin/plugin bundle.
 - `cms/admin/src/fields/controls/TinyMceEditor.tsx`: shared lifecycle/toolbar/media integration.
 - `cms/admin/src/fields/controls/richTextHtml.ts`: existing HTML/media helper extraction.
 - `cms/admin/src/features/editor/mixedBodyCodec.ts`: bounded spans/grammar/JSON escaping.
