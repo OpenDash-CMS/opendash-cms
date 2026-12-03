@@ -33,3 +33,10 @@ The disposable native probe measured264 objects, maximum SQL2,761 bytes and tota
 NOT RUN:1,024-object native worker stress;64GiB backup/restore benchmark; maximum manifest/file-count tests; Windows/Linux/macOS capacity qualification. Current production source limits remain256 objects and the existing volume bounds. No code, schema, dependency, deployed site, merge or published capability was changed.
 
 Documentation checks: `check-plans.py` passed; its self-test passed13 fixtures; agent-artifact check and `git diff --check` passed. `node cms/scripts/codegraph-index-docs.mjs` was attempted but could not run because the CodeGraph engine is absent. No engine/dependency was installed. These checks do not validate runtime capacity.
+
+
+## Owner volume reduction: targeted follow-up
+
+Owner subsequently requested total backup strictly below20GB and each file at most100MB. A fresh read-only Design Critic (`backup_under20gb_goldfish`, `fork_turns:none`) reviewed the total-volume edits only: ZIP<=19,900,000,000 bytes, final encrypted artifact<20,000,000,000 bytes, decimal units,99,999,999-byte overhead reserve, throughput arithmetic and retained ZIP64/legacy compatibility gates. Result:0 Blocker /0 Major /0 Nit in that scope. No builds/tests/benchmarks.
+
+The earlier64GiB/8GiB/2GiB review result is historical. The revised100MB ordinary-file limit and whether it includes the SQLite DB are NOT covered by the targeted clean result. Owner clarification is pending; the new per-file/DB policy is not implementation-ready or approved. No runtime limits changed.
