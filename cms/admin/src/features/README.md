@@ -15,7 +15,9 @@ Builder comment data in a canonical sidecar: [codec](editor/mixedBodyCodec.ts),
 layout, IDs and references are reconstructed from the original source, never from
 rendered HTML. Readable media paths are resolved through authenticated metadata
 before canonical image serialization. Save/navigation synchronously flushes edits;
-external source replacements and unresolved media fence stale work.
+external source replacements and unresolved media fence stale work. Pending slot
+recovery stays in the RAM-only EditorDraftStore and follows discard/quarantine
+and session reset; no browser storage is used.
 
 Common Studio Mode 2 hydration prepares Text nodes from matching-version raw entry
 body, including direct links and reloads. Existing Builder default-prop elision is

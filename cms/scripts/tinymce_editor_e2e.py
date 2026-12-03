@@ -3,6 +3,8 @@
 from __future__ import annotations
 import argparse
 import json
+import hashlib
+import shutil
 import pathlib
 import subprocess
 import os
@@ -166,6 +168,10 @@ def run(binary, artifacts):
                     assert saved.value.status == 200, saved.value.text()
                     opened = api_json(ctx, "GET", base, builder_path)
                     actual = snapshot(opened["document"])
+                    assert [identifier for identifier in actual if identifier in original] == list(original), "Existing block order changed"
+                    all_ids = [node["id"] for node, _parent in flat(opened["document"])]
+                    assert len(all_ids) == len(set(all_ids)), "Duplicate Builder IDs"
+                    assert f"Roundtrip text Studio {index}" in actual["text-one"]["props"]["content"]
                     for identifier, expected in original.items():
                         assert actual[identifier]["block_id"] == expected["block_id"]
                         assert actual[identifier]["parent"] == expected["parent"]
@@ -226,7 +232,7 @@ def run(binary, artifacts):
                 page.frame_locator("iframe.tox-edit-area__iframe").first.locator("[data-od-slot]").first.fill(marker)
                 route_pattern = f"**/api/admin/content-types/page/entries/{entry['id']}/composite"
                 for status in [412, 401]:
-                    def reject(route, code=status):
+                    def reject(route, _request, code=status):
                         route.fulfill(status=code, content_type="application/json", body=json.dumps({"error": "Injected save failure"}))
                     page.route(route_pattern, reject)
                     with page.expect_response(lambda response: response.url.endswith("/composite") and response.request.method == "PUT") as rejected:
@@ -258,9 +264,43 @@ def run(binary, artifacts):
             stop_server(proc)
 
 
+def packaged_smoke(binary, artifacts):
+    artifacts.mkdir(parents=True, exist_ok=True)
+    dist = ROOT / "cms/admin/dist"
+    hidden = ROOT / "cms/admin/.tinymce-dist-smoke"
+    assert not hidden.exists(), "Previous smoke directory needs recovery"
+    expected = {"/admin/": (dist / "index.html").read_bytes()}
+    expected.update({"/" + path.relative_to(dist).as_posix(): path.read_bytes()
+                     for path in (dist / "assets").rglob("*") if path.is_file()})
+    with tempfile.TemporaryDirectory(prefix="opendash-tinymce-packaged-") as directory:
+        detached = pathlib.Path(directory).resolve()
+        (detached / "site").mkdir()
+        executable = detached / "opendash"
+        shutil.copy2(binary, executable)
+        proc = None
+        dist.rename(hidden)
+        try:
+            proc, base = start_server(executable, detached / "site", artifacts)
+            for path, payload in expected.items():
+                with urllib.request.urlopen(base + path, timeout=30) as response:
+                    assert response.status == 200
+                    assert response.read() == payload, f"Embedded asset differs: {path}"
+            result = {"source_dist_hidden": True, "detached_executable": True,
+                      "embedded_assets_verified": len(expected), "result": "PASS",
+                      "binary_sha256": hashlib.sha256(executable.read_bytes()).hexdigest()}
+            (artifacts / "results.json").write_text(json.dumps(result, indent=2))
+            print(json.dumps(result), flush=True)
+        finally:
+            if proc is not None:
+                stop_server(proc)
+            hidden.rename(dist)
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--binary", required=True, type=pathlib.Path)
     parser.add_argument("--artifacts", required=True, type=pathlib.Path)
+    parser.add_argument("--packaged-smoke", action="store_true")
     options = parser.parse_args()
-    run(options.binary.resolve(), options.artifacts.resolve())
+    action = packaged_smoke if options.packaged_smoke else run
+    action(options.binary.resolve(), options.artifacts.resolve())

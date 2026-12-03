@@ -3,7 +3,7 @@
 **Author:** Aster / Elephant
 **Date:** 2026-12-03
 **Updated:** 2026-12-04
-**Status:** Approved
+**Status:** Implemented
 **Approved By:** Owner
 **Approval Evidence:** Owner chat on 2026-12-04: “Ok, mình duyệt spec. Bạn triển khai theo hướng này, kiểm thử chuyển qua lại Editor và Builder không mất cấu trúc rồi mở PR nhé.”
 **Baseline:** `b956d3ac8`
@@ -12,6 +12,11 @@ on 2026-12-04 against `b956d3ac8`: initial 0 Blocker / 3 Major; all 3 fixed and
 independently rechecked, 0 remaining Blocker/Major in reviewed scope. Persona and
 implementation-readiness standard read in follow-up. [Review report](reviews/tinymce-editor/goldfish_review_report.md).
 This is design review closure, not runtime verification or two clean review rounds.
+
+**Implementation:** [feature acceptance](../verification/tinymce-editor.md),
+[independent diff review](reviews/tinymce-editor/implementation_review.md), and
+[scoped drift report](../research/2026-12-04-tinymce-editor-DRIFT_REPORT.md).
+Product source `18c6b3d07`; Owner merge decision remains separate.
 
 ## Overview
 

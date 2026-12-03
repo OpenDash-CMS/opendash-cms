@@ -4,7 +4,7 @@
 **Baseline:** `b956d3ac8`
 **Reviewer:** independent fresh-context Goldfish (`goldfish_tinymce_diff`), read-only.
 **Result:** 0 remaining Blocker/Major within the reviewed implementation/fix scope.
-This is source review, not runtime evidence. Runtime evidence will be recorded in `docs/verification/tinymce-editor.md`.
+This is source review, not runtime evidence. See [runtime evidence](../../../verification/tinymce-editor.md).
 
 ## Findings and resolutions
 
