@@ -74,3 +74,4 @@ mod sitemap_index_publish;
 mod sitemap_index_queue;
 mod sitemap_index_worker;
 pub use sitemap_index_worker::{record_sitemap_chunk_error, run_sitemap_index_chunk};
+mod sitemap_index_read;

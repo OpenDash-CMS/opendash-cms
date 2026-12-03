@@ -1,9 +1,27 @@
 import { seoReasonLabel } from "./seoLabels.ts";
 import { useEffect, useState } from 'react';
 import { __ } from '../../i18n/index.tsx';
-import { getSitemapDiagnostics, type SitemapDiagnosticPage } from '../../api/seoAuthoring.ts';
+import { getSitemapDiagnostics, getSitemapIndexStatus, rebuildSitemapIndex, type SitemapIndexStatus, type SitemapDiagnosticPage } from '../../api/seoAuthoring.ts';
 import { getPublicSiteSettings } from '../../api/settings.ts';
-export function SitemapSettings({ onApiError }: { onApiError: (error: unknown) => void }) {
+export function SitemapSettings({ onApiError, csrfToken }: { onApiError: (error: unknown) => void; csrfToken: string | null }) {
+  const [status, setStatus] = useState<SitemapIndexStatus | null>(null);
+  const [rebuilding, setRebuilding] = useState(false);
+  useEffect(() => {
+    let stopped = false;
+    let timer: ReturnType<typeof setTimeout>;
+    async function refreshStatus() {
+      try { const next = await getSitemapIndexStatus(); if (!stopped) setStatus(next); }
+      catch (error) { if (!stopped) onApiError(error); }
+      finally { if (!stopped) timer = setTimeout(() => void refreshStatus(), 2000); }
+    }
+    void refreshStatus(); return () => { stopped = true; clearTimeout(timer); };
+  }, [onApiError]);
+  async function rebuild() {
+    if (!csrfToken || rebuilding) return;
+    setRebuilding(true);
+    try { setStatus(await rebuildSitemapIndex(csrfToken)); } catch (error) { onApiError(error); } finally { setRebuilding(false); }
+  }
+  const statusLabel = status?.failed_count || status?.phase === 'error' ? __('Needs attention') : status?.phase !== 'ready' ? __('Preparing sitemap') : status?.dirty_count ? __('Updating sitemap') : __('Sitemap is up to date');
   const [page, setPage] = useState<SitemapDiagnosticPage | null>(null); const [cursor, setCursor] = useState(''); const [locale, setLocale] = useState(''); const [type, setType] = useState(''); const [reason, setReason] = useState(''); const [busy, setBusy] = useState(false); const [config, setConfig] = useState<{ public_origin: string | null; indexing_enabled: boolean } | null>(null);
   async function load(next = '') {
     setBusy(true); const query = new URLSearchParams({ limit: '50' }); if (next) query.set('cursor', next); if (locale) query.set('locale', locale); if (type) query.set('content_type', type); if (reason) query.set('reason', reason);
@@ -11,6 +29,14 @@ export function SitemapSettings({ onApiError }: { onApiError: (error: unknown) =
   }
   useEffect(() => { void load(); }, []);
   return <section className="space-y-4" aria-label={__('Sitemap diagnostics')}>
+    <div className="rounded border p-3 space-y-2" data-testid="sitemap-index-status">
+      <p role="status">{statusLabel}</p>
+      {status && <p className="text-sm">{__('Ready URLs')}: {status.ready_count} · {__('Pending changes')}: {status.dirty_count} · {__('Blocked URLs')}: {status.failed_count}</p>}
+      <p className="text-sm">{__('Published pages may appear in the sitemap after background refresh. Withdrawn URLs are excluded immediately.')}</p>
+      {status?.error_codes.map(code => <p className="text-sm" key={code}>{code === 'sitemap_source_too_large' ? __('Some content exceeds the sitemap processing limit.') : __('Some URLs need attention before they can appear in the sitemap.')}</p>)}
+      <button type="button" disabled={!csrfToken || rebuilding || status?.phase === 'building' || status?.phase === 'unbuilt'} onClick={() => void rebuild()}>{rebuilding ? __('Starting rebuild…') : __('Rebuild sitemap index')}</button>
+      <p className="text-sm">{__('Rebuilding may temporarily make sitemap files unavailable while content is prepared.')}</p>
+    </div>
     <h2 className="font-semibold">{__('Sitemap diagnostics')}</h2>
     <p className="text-sm">{config?.public_origin || __('Public origin is not configured.')} · {config?.indexing_enabled ? __('Indexing enabled') : __('Indexing disabled')}</p>
     <nav className="flex gap-4 text-sm underline"><a href="/sitemap.xml" target="_blank" rel="noreferrer">XML</a><a href="/sitemaps/html" target="_blank" rel="noreferrer">HTML</a></nav>

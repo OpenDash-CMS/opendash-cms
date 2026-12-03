@@ -38,6 +38,7 @@ CREATE TABLE sitemap_index_rows (
        (row_state='ready' AND xml_fragment IS NOT NULL AND part_id IS NOT NULL AND fragment_bytes=length(CAST(xml_fragment AS BLOB))))
 ) WITHOUT ROWID;
 CREATE INDEX idx_sitemap_rows_part ON sitemap_index_rows(part_id,route_kind,numeric_id,entity_key,locale);
+CREATE INDEX idx_sitemap_rows_status ON sitemap_index_rows(policy_revision,row_state);
 CREATE INDEX idx_sitemap_rows_locale ON sitemap_index_rows(locale,route_kind,numeric_id,entity_key);
 CREATE TABLE sitemap_index_dependencies (
  route_kind INTEGER NOT NULL, entity_key TEXT NOT NULL, locale TEXT NOT NULL, scope_kind TEXT NOT NULL, scope_key TEXT NOT NULL,

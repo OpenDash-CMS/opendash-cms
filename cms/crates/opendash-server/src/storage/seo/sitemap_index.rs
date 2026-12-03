@@ -69,6 +69,8 @@ pub async fn sitemap_index_status(db: &SqlitePool) -> ApiResult<SitemapIndexStat
     let mut tx = db.begin().await?;
     let s = sitemap_index_state(&mut tx).await?;
     let (ready,failed):(i64,i64)=sqlx::query_as("SELECT COALESCE(SUM(row_state='ready' AND policy_revision=?),0),COALESCE(SUM(row_state='blocked' AND policy_revision=?),0) FROM sitemap_index_rows").bind(s.policy_revision).bind(s.policy_revision).fetch_one(&mut *tx).await?;
+    let fenced:i64=sqlx::query_scalar("SELECT COUNT(*) FROM (SELECT DISTINCT d.route_kind,d.entity_key,d.locale FROM sitemap_dirty q JOIN sitemap_index_dependencies d ON d.scope_kind=q.scope_kind AND d.scope_key=q.scope_key JOIN sitemap_index_rows r ON r.route_kind=d.route_kind AND r.entity_key=d.entity_key AND r.locale=d.locale WHERE r.policy_revision=? AND r.row_state='ready')").bind(s.policy_revision).fetch_one(&mut *tx).await?;
+    let ready = ready - fenced;
     let (dirty, age): (i64, i64) = sqlx::query_as(
         "SELECT COUNT(*),COALESCE(MAX(unixepoch()-created_at),0) FROM sitemap_dirty",
     )

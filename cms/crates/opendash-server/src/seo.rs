@@ -336,9 +336,14 @@ pub fn render_robots_txt(settings: &crate::storage::settings::PublicSiteSettings
     out
 }
 
+#[derive(Debug, Clone)]
+pub struct SitemapIndexPart {
+    pub id: usize,
+}
+
 pub fn render_sitemap_index(
     settings: &crate::storage::settings::PublicSiteSettings,
-    parts: usize,
+    parts: &[SitemapIndexPart],
 ) -> String {
     let mut out = String::from(
         "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<sitemapindex xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n",
@@ -346,7 +351,8 @@ pub fn render_sitemap_index(
     if settings.indexing_enabled {
         if let Some(origin) = settings.public_origin.as_deref() {
             let base = origin.trim_end_matches('/');
-            for page in 1..=parts {
+            for part in parts {
+                let page = part.id;
                 let loc = escape_xml(&format!("{base}/sitemaps/{page}.xml"));
                 out.push_str(&format!("  <sitemap><loc>{loc}</loc></sitemap>\n"));
             }

@@ -24068,3 +24068,49 @@ msgstr ""
 
 msgid "Expanded metadata was shortened to the title or description limit."
 msgstr ""
+
+msgid "Could not load sitemap status."
+msgstr ""
+
+msgid "Could not rebuild sitemap index."
+msgstr ""
+
+msgid "Needs attention"
+msgstr ""
+
+msgid "Preparing sitemap"
+msgstr ""
+
+msgid "Updating sitemap"
+msgstr ""
+
+msgid "Sitemap is up to date"
+msgstr ""
+
+msgid "Ready URLs"
+msgstr ""
+
+msgid "Pending changes"
+msgstr ""
+
+msgid "Blocked URLs"
+msgstr ""
+
+msgid "Published pages may appear in the sitemap after background refresh. Withdrawn URLs are excluded immediately."
+msgstr ""
+
+msgid "Some content exceeds the sitemap processing limit."
+msgstr ""
+
+msgid "Some URLs need attention before they can appear in the sitemap."
+msgstr ""
+
+msgid "Starting rebuild…"
+msgstr ""
+
+msgid "Rebuild sitemap index"
+msgstr ""
+
+msgid "Rebuilding may temporarily make sitemap files unavailable while content is prepared."
+msgstr ""
+

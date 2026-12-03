@@ -24164,3 +24164,49 @@ msgstr "Chủ đề chính trong nội dung"
 
 msgid "Expanded metadata was shortened to the title or description limit."
 msgstr "Metadata sau khi thay biến đã được rút gọn theo giới hạn tiêu đề hoặc mô tả."
+
+msgid "Could not load sitemap status."
+msgstr "Không tải được trạng thái sitemap."
+
+msgid "Could not rebuild sitemap index."
+msgstr "Không thể tạo lại chỉ mục sitemap."
+
+msgid "Needs attention"
+msgstr "Cần xử lý"
+
+msgid "Preparing sitemap"
+msgstr "Đang chuẩn bị sitemap"
+
+msgid "Updating sitemap"
+msgstr "Đang cập nhật sitemap"
+
+msgid "Sitemap is up to date"
+msgstr "Sitemap đã cập nhật"
+
+msgid "Ready URLs"
+msgstr "URL sẵn sàng"
+
+msgid "Pending changes"
+msgstr "Thay đổi đang chờ"
+
+msgid "Blocked URLs"
+msgstr "URL bị cô lập"
+
+msgid "Published pages may appear in the sitemap after background refresh. Withdrawn URLs are excluded immediately."
+msgstr "Trang đã xuất bản có thể xuất hiện trong sitemap sau khi cập nhật nền. URL bị thu hồi được loại ngay lập tức."
+
+msgid "Some content exceeds the sitemap processing limit."
+msgstr "Một số nội dung vượt giới hạn xử lý sitemap."
+
+msgid "Some URLs need attention before they can appear in the sitemap."
+msgstr "Một số URL cần được xử lý trước khi xuất hiện trong sitemap."
+
+msgid "Starting rebuild…"
+msgstr "Đang bắt đầu tạo lại…"
+
+msgid "Rebuild sitemap index"
+msgstr "Tạo lại chỉ mục sitemap"
+
+msgid "Rebuilding may temporarily make sitemap files unavailable while content is prepared."
+msgstr "Khi tạo lại chỉ mục, các tệp sitemap có thể tạm không truy cập được trong lúc chuẩn bị nội dung."
+

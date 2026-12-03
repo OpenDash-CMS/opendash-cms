@@ -12,6 +12,6 @@ export function SeoPanel(props: SeoPanelProps) {
   return <div className="space-y-5"><div role="tablist" aria-label={__('SEO settings')} className="flex gap-4 border-b pb-3">{[['home', __('Homepage')], ['metadata', __('Metadata defaults')], ['sitemap', __('Sitemaps')]].map(([key, label]) => <button key={key} type="button" role="tab" aria-selected={tab === key} onClick={() => setTab(key)}>{label}{dirty[key as keyof typeof dirty] ? ' *' : ''}</button>)}</div>
     <div hidden={tab !== 'home'} role="tabpanel"><HomeSeoPanel {...props} onDirtyChange={homeDirty} /></div>
     <div hidden={tab !== 'metadata'} role="tabpanel"><MetadataDefaults {...props} onDirtyChange={metadataDirty} /></div>
-    <div hidden={tab !== 'sitemap'} role="tabpanel" className="space-y-8"><MetadataDefaults {...props} sitemapOnly onDirtyChange={sitemapDirty} /><SitemapSettings onApiError={props.onApiError} /></div>
+    <div hidden={tab !== 'sitemap'} role="tabpanel" className="space-y-8"><MetadataDefaults {...props} sitemapOnly onDirtyChange={sitemapDirty} /><SitemapSettings csrfToken={props.csrfToken} onApiError={props.onApiError} /></div>
   </div>;
 }

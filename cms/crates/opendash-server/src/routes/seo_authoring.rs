@@ -38,6 +38,8 @@ pub fn router() -> Router<AppState> {
             post(home_preview).layer(DefaultBodyLimit::max(16384)),
         )
         .route("/api/admin/seo/sitemap-diagnostics", get(diagnostics_get))
+        .route("/api/admin/seo/sitemap/status", get(sitemap_status))
+        .route("/api/admin/seo/sitemap/rebuild", post(sitemap_rebuild))
         .route("/api/admin/seo/profiles", get(profiles_get))
         .route(
             "/api/admin/seo/profiles/{scope_kind}/{scope_key}",
@@ -327,4 +329,27 @@ pub async fn put_home_seo(
     )
     .await?;
     Ok((no_store_headers(Some(snapshot.version)), Json(snapshot)))
+}
+
+async fn sitemap_status(State(db): State<SqlitePool>, headers: HeaderMap) -> ApiResult<Response> {
+    require_admin(&headers, &db).await?;
+    Ok((
+        no_store_headers(None),
+        Json(seo::sitemap_index_status(&db).await?),
+    )
+        .into_response())
+}
+async fn sitemap_rebuild(
+    AdmittedMutation(_lease): AdmittedMutation,
+    State(db): State<SqlitePool>,
+    headers: HeaderMap,
+) -> ApiResult<Response> {
+    require_admin_with_csrf(&headers, &db).await?;
+    seo::request_sitemap_rebuild(&db).await?;
+    Ok((
+        axum::http::StatusCode::ACCEPTED,
+        no_store_headers(None),
+        Json(seo::sitemap_index_status(&db).await?),
+    )
+        .into_response())
 }

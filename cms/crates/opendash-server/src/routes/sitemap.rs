@@ -56,14 +56,12 @@ fn xml_response(xml: String) -> Response {
 }
 pub async fn sitemap_index(State(db): State<SqlitePool>) -> ApiResult<Response> {
     let plan = crate::storage::seo::sitemap_plan(&db).await?;
-    let settings = settings::get_public(&db).await?;
-    if crate::cache::SiteCacheEpoch::global().current() != plan.epoch {
-        return Err(ApiError::service_unavailable("sitemap_generation_changed"));
-    }
-    Ok(xml_response(render_sitemap_index(
-        &settings,
-        plan.parts.len(),
-    )))
+    let ids = plan
+        .parts
+        .iter()
+        .map(|p| crate::seo::SitemapIndexPart { id: p.id })
+        .collect::<Vec<_>>();
+    Ok(xml_response(render_sitemap_index(&plan.settings, &ids)))
 }
 pub async fn sitemap_part(
     State(db): State<SqlitePool>,
@@ -71,8 +69,7 @@ pub async fn sitemap_part(
 ) -> ApiResult<Response> {
     let page =
         parse_sitemap_part(&part).ok_or_else(|| ApiError::not_found("Sitemap part not found."))?;
-    let plan = crate::storage::seo::sitemap_plan(&db).await?;
     Ok(xml_response(
-        crate::storage::seo::serialize_sitemap_part(&db, &plan, page).await?,
+        crate::storage::seo::prepared_sitemap_part(&db, page).await?,
     ))
 }
