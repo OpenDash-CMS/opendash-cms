@@ -6,6 +6,7 @@
 **Approved By:** Owner
 **Approval Evidence:** Owner message on 2026-12-03: “Oke, mình duyệt spec này. Triển khai đầy đủ 5 nhóm theo spec giúp mình, kiểm thử và Goldfish review xong rồi báo lại, chưa merge nhé.” Resumed by “tiếp tục đi”.
 **Implementation authorization:** Full five-group implementation, verification and Goldfish review authorized; merge is not authorized.
+**Branch evidence:** [Implementation verification](../verification/seo-editor-mcp-foundation.md) and [final Goldfish](reviews/seo-editor-mcp-foundation/final_implementation_review.md); branch completion does not authorize merge.
 **Owner scope evidence:** Owner requested a detailed spec and Goldfish review for the five agreed groups, explicitly without implementing code, on 2026-12-03.
 **Baseline:** `origin/main@450075e880de1468c03c8014427c0f5398416034`.
 **Feature branch:** `feat/seo-editor-mcp-foundation`; one feature worktree and one eventual feature PR.
@@ -397,7 +398,7 @@ git diff --check
 node cms/scripts/codegraph-index-docs.mjs
 ```
 
-The new E2E harness accepts `--binary`, `--port 0`, `--site-root` and uses a disposable directory; never use the live demo's port/database/runtime. Its run must explicitly exercise browser behavior using available browser tooling in addition to HTTP contracts; document which browser/version was used. If automation cannot drive the browser, mark that part NOT RUN and do not claim UI verification.
+The E2E harness accepts `--binary` and `--artifact-dir`; it creates a disposable site root internally and selects a free local port. Never use the live demo's port/database/runtime. Its run must explicitly exercise browser behavior using available browser tooling in addition to HTTP contracts; document which browser/version was used. If automation cannot drive the browser, mark that part NOT RUN and do not claim UI verification.
 
 Required assertions:
 

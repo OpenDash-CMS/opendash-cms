@@ -1,54 +1,78 @@
 # SEO editor and MCP foundation verification
 
-Date: 2026-12-03. Feature: [approved spec](../designs/seo-editor-mcp-foundation.md). Branch: `feat/seo-editor-mcp-foundation`. Status: blocked on Owner schema-budget decision; not merged or deployed.
+Date:2026-12-03. Branch:`feat/seo-editor-mcp-foundation`. Owner authorized all five SEO groups and the reviewed1,024-object schema amendment; merge/deployment and large-backup runtime expansion are excluded. Runtime implementation is complete on the feature branch; production-source checkpoint `7d2014950` includes sitemap cache recovery; `d2b2c219f` only extends three plugin fixture startup-health deadlines. Documentation-only closure follows that source checkpoint.
 
-## Implementation and approval
+## Delivered scope
 
-Owner approved all five groups: metadata defaults, XML/image/HTML sitemaps, Editor workspace, deterministic checklist and MCP proposals. The wider 18-group roadmap was not implemented. No LLM service or automatic publishing was added. Approval explicitly excludes merge.
+| Group | Implemented behavior |
+|---|---|
+| Metadata | Locale/site/home/CPT/taxonomy defaults; supported templates, inherited sources, canonical and restrictive robots shared by delivery/preview/sitemaps; positive page token and preview truncation warning. |
+| Sitemaps | Existing `/sitemap.xml`, bounded numeric XML parts, managed public images, HTML sitemap with locale/pagination and document finalizers, authenticated URL exclusion diagnostics. |
+| Editor | Search appearance/checklist/proposal tabs, current-buffer preview/checks, advanced robots, private focus keywords and401/412 draft retention. |
+| Checklist | Deterministic Vietnamese/English advice with explicit partial/unknown coverage and bounded parsing; no score, density target, network crawler or embedded LLM. |
+| MCP | Saved context/analyze/propose/explain plus sparse direct writes; shared HTTP/stdio catalog and error contract; proposals stage locally and accept only through human Save; public direct writes require acknowledgement. |
 
-Checkpoints: `eeba8ac15` contracts/migration; `3d50e6758` effective policy; `be62f881e` sitemaps; `2c675d49b` context/analysis; `084ddbce3` authoring/revisions; `91314d103` proposal/MCP; `c1a3fa0b6` Editor/settings; `bddffde1a` Goldfish fixes/tests; `78c0d9bec` static-home canonical parity.
+Migration0071 is additive and does not reuse0070. Authoring participates in CAS, revision/autosave/translation lifecycle; proposals retain their separate identity/status. One Feature PR will contain the complete change. The existing approved design and detailed ownership remain in the [spec](../designs/seo-editor-mcp-foundation.md).
 
-## Goldfish review
+## Schema and restore checks
 
-[Implementation review evidence](../designs/reviews/seo-editor-mcp-foundation/implementation_goldfish_review_report.md): two independent reviewers, two rounds, all six original Major findings closed; no open Blocker/Major in the reviewed scope. Reviewers did not run tests. The earlier design review remains separate.
+The approved [amendment](../designs/seo-schema-budget-amendment.md) is implemented: object ceiling1,024; SQL/object256KiB and totalSQL2MiB unchanged; metadata bounds precede full scans/application DDL materialization, and schema fingerprints/ledger checks still precede writes. Current migrated schema:264 objects, maximum SQL2,761 bytes and total SQL68,394 bytes. Schema count headroom is760 objects; it is independent of website row count.
 
-## Tier 1 execution
+- Compiled-schema/resource/byte/authentication tests: **5 passed**. Historical33/69/current71 schemas validate; extra objects reject.
+- Baseline upgrade/migration/restore regression: **1 passed** after updating the stale69 expectation to71.
+- Native production worker restore/failpoint regression: **1 passed**, including1,024/1,025 objects, single SQL262144/262145 bytes, total SQL2097152/2097153 bytes. Exact resource boundaries reach fingerprint rejection for unknown schemas; exceeded boundaries reject before materialization; no rejected target publishes.
+- Focused macOS native cases: peak RSS11,210,752–25,333,760 bytes;187–668ms per worker, under enforced512MiB. These are schema-test measurements, not a large-backup throughput benchmark.
 
-| Check | Actual result |
-| --- | --- |
-| Rust Tier 0 between slices | Passed at each recorded checkpoint; no feature tests or binary builds between intermediate slices. |
-| Admin build/typecheck | Passed; production Admin bundle built. |
-| Admin SEO draft tests | Passed, 5 tests. |
-| Strict i18n | Passed. |
-| Standards + self-test | Passed using installed Python 3.13; system Python 3.9 lacks tomllib. |
-| Plans + self-test | Passed; 13 plan fixtures. |
-| Agent artifact check | Passed. |
-| Rust format and whitespace | Final receipt pending. |
-| Changed Rust tests | Running; shared runtime/core changes select the full workspace. First attempt stopped at a legacy test fixture missing two new DTO fields; fixture updated. |
-| Feature API/sitemap/proposal acceptance | Included in changed-workspace run; final receipt pending. |
-| Chrome feature E2E | Prepared; isolated site/port, final receipt pending. |
-| Compact feature drift check | In progress. |
+The separate64GiB/8GiB/2GiB/100,000 backup direction remains design-only. Existing archive/file/worker limits are not raised. The pre-existing generic512MiB DB extraction discrepancy remains documented for that separate project.
 
-Ignored local logs and browser artifacts are under `cms/target/seo-verification/`. No runtime site data or credentials are committed.
+## Feature and regression execution
 
-## Scope and limits
+Native fixtures use temporary site roots and separate ports; no demo data/ports are used. Local raw logs, scripts, binary receipts and screenshots are ignored under `cms/target/seo-verification/`.
 
-Sitemap planning is intentionally bounded by output, count, memory, input and wall-time budgets. A site exceeding a resource budget receives a retryable 503 rather than a partial or older-generation private URL list. Checklist coverage is explicitly partial for unsupported/dynamic content. These behaviors are product limits, not ranking/indexing guarantees.
+| Check | Actual receipt |
+|---|---|
+| Core / SDK |206 core and6 SDK tests passed in the changed-workspace campaign. |
+| Server unit campaign |434 passed;1 stale migration-version fixture failed, then the affected migration/restore case passed after correction. Two new allocation-boundary checks also passed: locale-home dispatch1,984 bytes and SEO wrapper56 bytes. |
+| Feature authoring API |4/4 passed. |
+| Feature proposal API |2/2 passed. |
+| Persisted sitemap cache |1/1 passed on `7d2014950`: public/SEO version and origin changes without process-local epoch, hot reuse, pointer-safe old-serializer rejection, current-plan eviction and successful rebuild. |
+| HTTP/stdio MCP parity |4/4 passed: shared schemas, saved read/analyze/explain, idempotency/no entry write, sparse omission/null/false, normalized errors and homepage locale/public-write acknowledgement. |
+| Sitemap API |Final full suite4/4 passed on the cache-fix binary: shared XML/HTML policy and document envelope; cold concurrency/withdrawn URLs; entry images; nested term public/private/Admin-only/inactive image ACL. |
+| Chrome |7/7 passed, Chrome158.0.8127.91, binary SHA256 `425caf7a0fdc46e071c441f18fa8495acf2cb78102a18bacaee5bff9a8a07e90`: unsaved analysis does not save; staging preserves edited/unselected title; human Save atomically accepts; in-flight settings freeze; mobile/desktop settings;412 retention; no page errors. Later backend-only stack/cache fixes have targeted runtime receipts; final-binary browser recheck also passed7/7 (see closure below). |
+| Multilingual CUJ |1/1 passed after boxing heavy dispatch futures; secondary-locale homepage, translation and public URL flows exercised. |
+| Admin i18n |1/1 passed after restoring the missing PO entry separator; installed English/Vietnamese coverage100%. |
+| Admin build/typecheck |Passed after the single main sync; production build retains the existing bundle-size warning. |
+| Admin draft behavior |5/5 passed. |
+| Strict i18n |Passed. |
+| Standards and self-test |Passed;43 mutation,16 public-Origin and10 delegated-CSRF negative fixtures. |
+| Plans/self-test and artifacts |Passed;13 plan fixtures. |
+| Builder integration |24/24 passed. |
+| Content integration |45 initially passed; all9 failures passed in scoped resumptions (8/9 then lifecycle1/1). Lifecycle exposed rejected sitemap plans retained until TTL; persisted settings/origin checks and pointer-safe eviction repaired this. |
+| Media/SEO integration |21 initially passed; remaining legacy shared-count fixture passed1/1 after update. Total22 cases covered. |
+| Operations integration |32 initially passed; relocated writer inventory and unchanged cookie-only diagnostics fixtures then passed2/2. Total34 covered, including native backup/restore/failpoints and macOS worker guards. |
+| i18n integration |16 initially passed; Admin bootstrap1/1, multilingual CUJ1/1 and theme-l10n hardening1/1 then passed. Total19 covered. |
+| Theme integration |99 initially passed; startup-timeout case passed1/1 serially. Total100 passed,1 existing ignored case. |
+| Plugin SSRF |1/1 passed. |
+| Plugin lifecycle |15 initially passed. Of the15 startup failures,11 passed in serial resumption; the remaining4 passed4/4 after the test-only startup deadline repair. All30 cases covered. |
 
-NOT RUN: Tier 2 release workspace campaign; Windows/Linux native/browser verification; deployment/demo rollout; merge. CodeGraph document indexing availability is reported with final documentation checks.
+The first broad changed-workspace command stopped at its unit failure; integration domains are resumed explicitly instead of rerunning already-passing unrelated unit suites. Scoped reruns address stale schema fixtures, admission-inventory handler relocation, the unchanged cookie-only diagnostics policy, and native startup timing. Native stack sampling of the remaining serial timeouts showed `ensure_default_starter_theme → package_fs::prepare → sync_directory_chain/File::sync_all → fcntl`; three legacy plugin helpers now allow60s rather than15s for startup health only. All functional/security assertions and production worker limits remain unchanged. No security check was removed to turn a test green.
 
+## Sitemap scale measurements and limits
 
-## Schema-budget blocker
+Explicit debug/native10k and100k route fixtures include two locales and active plugin projections. The representative256-route batch took95ms/942ms respectively. EXPLAIN uses route-claim/profile/projection indexes and also materializes/sorts the shared candidate CTE. Both full cold plans reached the intentional3-second deadline and returned503 `sitemap_plan_budget_exceeded` (3001ms/3000ms); neither produced a partial or older-generation URL list.
 
-A disposable native database with migration0071 has **264 sqlite_schema objects**, exceeding the unchanged256-object guard. The approved spec explicitly requires a revision at this boundary. The baseline256 is inferred from measured264 minus the inspected SEO delta8. Related migration/restore tests fail on this bound; the feature cannot be reported Verified or merge-ready.
+This is a material cold-path capacity limitation on this test environment, not evidence of serving10k/100k cold sitemaps successfully. Timings were collected during local verification, not a production SLA. The approved bounded-failure behavior is retained; no deadline/memory cap was silently relaxed.
 
-The [revised Draft amendment](../designs/seo-schema-budget-amendment.md) proposes1,024 objects with development headroom while preserving256KiB SQL/object,2MiB total SQL and exact schema fingerprints. The earlier264-only proposal is superseded. Its separate64GiB large-backup target requires another detailed design and is not part of SEO runtime changes. Owner subsequently restored the exact1,024/64GiB/8GiB/2GiB/100,000 capacity direction. Intervening<20GB/100MB revisions are superseded. The no-code instruction remains effective; runtime limits remain unchanged. The new disposable native probe measured264 objects,2,761 maximum SQL bytes and68,394 total SQL bytes; this is schema evidence, not a backup/restore benchmark.
+## Goldfish and remaining boundaries
 
-Chrome acceptance passed7 checks with Chrome158.0.8127.91, binarySHA256 `8c2803a889d7390f1451878ee9d86ecaffe07b39b1b5cb0c4098144a33d93672`. Rust core passed206 tests; SDK passed6 tests in the changed-workspace run before server tests reached this blocker. Final server/integration validation remains incomplete.
+[Final implementation review](../designs/reviews/seo-editor-mcp-foundation/final_implementation_review.md): two independent fresh-context reviewers, targeted follow-ups,0 remaining Blocker/Major. The six earlier implementation Major findings remain closed in the [earlier report](../designs/reviews/seo-editor-mcp-foundation/implementation_goldfish_review_report.md). Review is separate from actual runtime receipts.
 
+NOT RUN: Tier2 release workspace campaign; Windows/Linux native/browser qualification; large-backup capacity project; deployment/demo rollout; merge. CodeGraph indexing was attempted but its engine is absent; no engine/dependency was installed. The intentional theme test `actual_old_new_old_binary_roundtrip_preserves_data_and_cas` remains ignored because its external legacy binary is unavailable. Production-source `7d2014950`, test-only startup checkpoint `d2b2c219f`; subsequent closure changes documentation only. Final-binary browser receipt is recorded below.
 
-## Latest pre-amendment checkpoint
+## Final branch closure
 
-Current compile-only check passed after the scoped HTML-envelope, term-image and test-fixture corrections. Architecture standards, plans and whitespace checks pass. Runtime `MAX_SCHEMA_OBJECTS` is still256. Feature API execution on the previously built binary: proposal2/2 passed; sitemap2/3 passed; foundation3/4 passed. Remaining failures have scoped corrections awaiting runtime rerun. Full server unit execution:420 passed/10 failed; the log separates schema/count/version failures from a concurrent package-read503. No Feature PR is opened while acceptance is incomplete.
+All selected integration cases have passing receipts across the initial campaign and scoped repairs/resumptions. No unresolved test failure or Goldfish Blocker/Major remains in the delivered scope. This statement does not turn the initial failed `--changed` invocation into a successful rerun. No production source changed after `7d2014950`; `d2b2c219f` changes test startup deadlines only.
 
-[Compact drift evidence](../../.agents/research/2026-12-03-seo-editor-mcp-foundation-drift-report.md) records the blocker and outstanding acceptance measurements. CodeGraph indexing was attempted and failed because its engine is unavailable.
+Final Chrome receipt:7/7 PASS, Chrome158.0.8127.91, binary SHA256 `0df5871d67399350a87b0bd218247cfce9683e9069ebe190dac93a00b6213f7d`, no page errors; actual receipt/screenshots under ignored `cms/target/seo-verification/chrome-closure/`. This binary includes the sitemap cache fix. Final plugin resumption:4/4 PASS in35.97s (`plugin-startup-final.log`); earlier15+11 passing cases cover the remaining26 unique plugin tests. Final cache unit1/1, full sitemap4/4 and lifecycle recovery1/1 also passed.
+
+Required standards/self-tests, plans/self-tests, agent-artifact, formatting and whitespace checks passed. Admin production build/typecheck/i18n and draft tests passed after the single main sync; subsequent changes are backend/test/docs only. The10k/100k cold-plan limitation above remains material. Worktree and branch are retained for Owner review; merge/deployment require separate approval.
