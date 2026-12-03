@@ -41,7 +41,7 @@ pub(crate) async fn render_home_for_locale(
 ) -> ApiResult<Response> {
     validate_percent_encoding(raw_query).map_err(ApiError::bad_request)?;
     if has_search_param(raw_query) {
-        return super::public_content::render_search_response_for_locale(
+        return Box::pin(super::public_content::render_search_response_for_locale(
             db,
             themes_root,
             locale,
@@ -49,7 +49,7 @@ pub(crate) async fn render_home_for_locale(
             services,
             search_limiter,
             peer_key,
-        )
+        ))
         .await;
     }
     match seo::reading_page_state_for_locale(db, Some(locale), true).await? {
@@ -58,41 +58,43 @@ pub(crate) async fn render_home_for_locale(
             // Re-check publication in the content snapshot. A stale Reading
             // assignment must never expose a draft/private Page.
             let Some(page) = public_content::get_published_by_id(db, page_id).await? else {
-                return super::public_content::render_not_found_response_for_locale(
+                return Box::pin(super::public_content::render_not_found_response_for_locale(
                     db,
                     themes_root,
                     Some(locale),
                     services,
-                )
+                ))
                 .await;
             };
             if page.content_type_key != "page" {
-                return super::public_content::render_not_found_response_for_locale(
+                return Box::pin(super::public_content::render_not_found_response_for_locale(
                     db,
                     themes_root,
                     Some(locale),
                     services,
-                )
+                ))
                 .await;
             }
-            super::public_content::render_homepage_entry_response_for_locale(
-                db,
-                themes_root,
-                page,
-                canonical_path,
-                raw_query,
-                services,
+            Box::pin(
+                super::public_content::render_homepage_entry_response_for_locale(
+                    db,
+                    themes_root,
+                    page,
+                    canonical_path,
+                    raw_query,
+                    services,
+                ),
             )
             .await
         }
         ReadingPageState::Missing => {
             validate_single_query(raw_query).map_err(ApiError::bad_request)?;
-            super::public_content::render_not_found_response_for_locale(
+            Box::pin(super::public_content::render_not_found_response_for_locale(
                 db,
                 themes_root,
                 Some(locale),
                 services,
-            )
+            ))
             .await
         }
         ReadingPageState::Unconfigured => {
@@ -103,14 +105,16 @@ pub(crate) async fn render_home_for_locale(
                     "Trang chủ không hỗ trợ bộ lọc taxonomy.",
                 ));
             }
-            super::public_content::render_index_home_response_for_locale(
-                db,
-                themes_root,
-                locale,
-                canonical_path,
-                query,
-                raw_query,
-                services,
+            Box::pin(
+                super::public_content::render_index_home_response_for_locale(
+                    db,
+                    themes_root,
+                    locale,
+                    canonical_path,
+                    query,
+                    raw_query,
+                    services,
+                ),
             )
             .await
         }
@@ -394,4 +398,22 @@ pub fn rendered_layout_with_form_csp(html: String, allow_form_self: bool) -> Res
 
 pub fn rendered_layout(html: String) -> Response {
     rendered_layout_with_form_csp(html, false)
+}
+
+#[cfg(test)]
+mod seo_future_tests {
+    #[tokio::test]
+    async fn locale_home_dispatch_future_stays_bounded() {
+        let db = sqlx::sqlite::SqlitePoolOptions::new()
+            .connect_lazy("sqlite::memory:")
+            .unwrap();
+        let future =
+            super::render_home_for_locale(&db, None, "en", "/en".into(), None, None, None, "test");
+        let bytes = std::mem::size_of_val(&future);
+        eprintln!("LOCALE_HOME_DISPATCH_FUTURE_BYTES={bytes}");
+        assert!(
+            bytes <= 32 * 1024,
+            "Home dispatch must not inline heavy render futures: {bytes}"
+        );
+    }
 }
