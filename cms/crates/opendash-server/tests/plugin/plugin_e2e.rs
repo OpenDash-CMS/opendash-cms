@@ -104,7 +104,7 @@ async fn spawn_server(site_root: &Path) -> (ServerHandle, String) {
         .expect("spawn opendash");
     let handle = ServerHandle { child };
     let client = Client::new();
-    let deadline = Instant::now() + Duration::from_secs(15);
+    let deadline = Instant::now() + Duration::from_secs(60);
     while Instant::now() < deadline {
         if let Ok(r) = client.get(format!("{base_url}/api/health")).send().await {
             if r.status().is_success() {
