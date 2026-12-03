@@ -24209,4 +24209,3 @@ msgstr "Tạo lại chỉ mục sitemap"
 
 msgid "Rebuilding may temporarily make sitemap files unavailable while content is prepared."
 msgstr "Khi tạo lại chỉ mục, các tệp sitemap có thể tạm không truy cập được trong lúc chuẩn bị nội dung."
-
