@@ -1,8 +1,9 @@
 ## docs/designs/large-site-sitemap-index.md
 
 - Qualification remains limited to one Intel Mac. The second reference host, Windows/Linux, full Tier2 and full1M-site support are not verified; local10k/100k receipts must not be generalized into that support claim.
-- Post-crawl WAL/DB growth was recorded; peak WAL and compressed-backup growth were not measured. The100k DB exceeds the separate existing512MiB payload extraction cap; this amendment does not implement the larger-backup direction.
-- Paused-worker privacy assertions cover representative source/rollback/policy/image paths and broad native writers; an exhaustive standalone stopped-worker matrix for every source-table CRUD permutation was not executed. Static trigger review and native domain regressions do not substitute for that exact matrix.
+- Follow-up55ef7230b measured phase-separated observed WAL peaks and native encrypted Stored-ZIP backup growth on10k/100k, using source-matched exports before steady writes. Raw receipts and sampling limits are checked in. The100k DB exceeds the existing512MiB payload extraction cap; this amendment does not implement the separate larger-backup direction.
+- Follow-up privacy matrix passed11 new tests:35 semantic UPDATE families,21 independent DELETE/INSERT cycles,8 valid settings replacements,6 FK-protected rejections plus valid unused-parent operations; OLD/NEW identity/cascade and actual Admin/MCP/plugin/import/restore paths run without a spawned sitemap worker. These cover representative table/operation/dependency cases with domain exceptions, not every field permutation.29 selected sitemap tests passed overall,1 existing manual allocator case ignored.
+- Owner authorized merge after qualification/re-review; missing second-host access remains a required gate, so no merge/deployment occurred. GitHub workflows are currently disabled_manually; no CI state/rules were changed.
 - No functional implementation drift was found in the inspected schema/worker/read/status/restore/CAS contracts. Online packing preserves actual IDs and may retain holes; tests were corrected to assert URL totals and per-part bounds rather than dense ordinal assumptions. Local qualification and the remaining exclusions are recorded in docs/verification/large-site-sitemap-index.md.
 
 ## docs/designs/seo-editor-mcp-foundation.md

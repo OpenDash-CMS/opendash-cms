@@ -1,6 +1,6 @@
 # Large-site sitemap index — implementation verification
 
-Date:2026-12-03. PR[#670](https://github.com/thientran2359/opendash-cms/pull/670), `feat/seo-editor-mcp-foundation`. Production-source checkpoint `9402f7fd7`; documentation closure follows. Owner approved implementation and10k/100k testing, explicitly no merge/deployment. Local qualification passed; second-host/global qualification remains incomplete.
+Date:2026-12-03. PR[#670](https://github.com/thientran2359/opendash-cms/pull/670), `feat/seo-editor-mcp-foundation`. Production-source checkpoint `9402f7fd7`; qualification follow-up checkpoint `55ef7230b` adds tests/measurement tooling only. Owner subsequently authorized merge after privacy matrix, second-host benchmark, WAL/backup measurements and Goldfish review; deployment is not requested. Second-host qualification remains incomplete, so the merge condition is not yet satisfied.
 
 ## Delivered behavior
 
@@ -35,7 +35,57 @@ Final explicit Rust allocator campaign:256 realistic bodies plus128 distinct CPT
 
 Current compiled schema:384 objects /5,988 maxSQL bytes /170,892 totalSQL bytes, below1,024/256KiB/2MiB. Native schema/restore tests cover historical33/69/current72, authentication order, unknown fingerprints and exact resource boundaries. Queue overflow100,001-marker smoke took0.592s with actual/counter agreement; native overflow regression passed.
 
-First release100k build grew DB700,674,048→817,840,128 bytes. Final retained DB after rebuilds/steady updates:828,555,264 bytes, derived tables/indexes139,190,272 bytes, below2*XML+100MiB=184,635,774. Final XML39,889,087 bytes; post-crawl WAL148,352 bytes, peak WAL not sampled. Debug100k/5 DB862,523,392 bytes; its exact dbstat was not captured before deletion. Derived data is included in DB backups. These datasets exceed the existing512MiB payload extraction cap; this feature does not establish large-backup restore support or implement the separate64GiB/8GiB/2GiB/100k-file direction.
+First release100k build grew DB700,674,048→817,840,128 bytes. Final retained DB after rebuilds/steady updates:828,555,264 bytes, derived tables/indexes139,190,272 bytes, below2*XML+100MiB=184,635,774. Final XML39,889,087 bytes; post-crawl WAL148,352 bytes. That campaign did not sample peak WAL; the follow-up below does. Debug100k/5 DB862,523,392 bytes; its exact dbstat was not captured before deletion. Derived data is included in DB backups. These datasets exceed the existing512MiB payload extraction cap; this feature does not establish large-backup restore support or implement the separate64GiB/8GiB/2GiB/100k-file direction.
+
+## Paused-worker privacy matrix follow-up
+
+Checkpoint `55ef7230b`:29 sitemap tests passed,0 failed,1 existing manual-allocation test ignored,47.81s. This includes11 new privacy tests; the18 existing selected sitemap tests also passed. Native runtime code is unchanged from `9402f7fd7`; the earlier release/browser qualifications remain applicable. Cumulative unique Rust passes are now981, not a new full-workspace run.
+
+| Source/dependency coverage | Actual result |
+|---|---|
+|35 source tables | Semantic UPDATE committed per table; manifest equality checked against actual SQLite source-trigger table inventory. |
+|21 renderable DELETE/INSERT cycles | Baseline ready; committed DELETE; immediate reader fence; worker drain and current positive baseline; separate committed INSERT and immediate NEW-scope fence; recovery ready. |
+|8 invariant setting replacements | Valid DELETE+INSERT replacement transaction; no missing-singleton state committed; immediate global fence, then recovery. |
+|6 referenced-parent DELETE attempts | Foreign keys enabled; rejection and explicit rollback preserve positive outputs. Separate unused content-type/taxonomy/locale/theme/media/term INSERT/DELETE cases exercise valid parent events. |
+|OLD/NEW and cascade |9 entry-ref/claim owner moves, both entry translation groups, term groups/ref owners, both media generation keys, and entry deletion with children. |
+|Real ingress, worker absent | In-process authenticated Admin and HTTP MCP published noindex; plugin projection writer; actual sample import remains draft before/after preparation; actual restore validation discards previously positive prepared data. |
+
+The fixtures never spawn the index worker; only explicit drain calls advance it. Assertions inspect XML parts, managed-image URLs, full href URLs and HTML for both public baseline locales (the initialized default and French) before drain. Entry-affecting changes withdraw entry alternate groups; term changes withdraw term alternate groups; media changes withdraw image URLs. Successful ready reads and positive annotations are required before mutations and after recovery. A disabled index may omit a part with404; global preparation may fail closed with503. A negative-only503 is never accepted as a ready-site performance result.
+
+Referenced parents protected by FK are `content_types`, `taxonomy_definitions`, `site_locales`, `theme_packages`, `taxonomy_terms`, `media_assets`. Replacement settings are public, locale state, reading, permalink, home SEO, legacy active theme, active theme selection and storage layout. Restoring a deleted published entry is a combined draft INSERT/publication recovery transaction (domain requires draft first); the separate new-group-member case proves INSERT-only fencing. Coverage is representative by table/operation/dependency, not every Cartesian combination of fields. No production test-pause endpoint was introduced.
+
+Reproduce with canonical TMPDIR and serial Rust tests:
+
+```sh
+RUST_TEST_THREADS=1 cargo test --manifest-path cms/Cargo.toml -p opendash-server --bin opendash sitemap_ -- --nocapture
+```
+
+Final local log:`cms/target/seo-verification/privacy-and-sitemap-final.log`. Goldfish re-reviewed the matrix/tooling, closed the three verification findings, and inspected the final passing log; it did not independently rerun binaries. Second-host evidence remains required before merge.
+
+## WAL and native backup follow-up
+
+[Machine-readable final receipts](large-site-sitemap-qualification.json) retain raw bytes, sample counts, source/binary hashes and timings. Both10k/1-locale and100k/2-locale storage runs passed using the same reference release binary above. These storage runs overlapped Rust compilation/testing; their timings do not replace the earlier reference performance campaign.
+
+Each run uses two disposable copies of the same stopped source fixture. Only derived rows are cleared on the baseline; both copies are vacuumed and preparation WAL checkpointed/closed before sampling. Baseline index rows are deliberately held empty/ready only for the storage comparison, not used to qualify public crawl correctness. Native Admin backup jobs succeed on both copies. Full content-entry SHA256 equality is required before exports. The indexed export precedes steady source mutations, avoiding a source-write confound. Archive growth includes ordinary per-run DB/job/manifest/encryption overhead; it is not a byte-perfect attribution of every page to one table.
+
+| Dataset | Backup without index, bytes | Backup with index, bytes | Growth, bytes | Rebuild observed WAL peak, bytes | Steady writes / observed WAL peak, bytes |
+|---|---:|---:|---:|---:|---:|
+|10k entries |68,895,105 |77,437,361 |8,542,256 (8.15MiB) |4,985,232 (4.75MiB) |60 /243,112 |
+|100k entries |675,476,450 |796,133,106 |120,656,656 (115.07MiB) |8,417,192 (8.03MiB) |600 /646,872 |
+
+WAL sampling is nominal20ms observed file-size high-water, not proof of an instantaneous upper bound. Startup, rebuild, backup and steady stages are recorded separately. Indexed backup-stage peaks were45,352 bytes in both cases; startup peaks were103,032 bytes. Rebuilds took10.948s/112.148s; indexed backups5.613s/24.874s. The100k steady stage schedules600 committed SQL title/updated_at/version changes at1s intervals, requires sampled queue ages<=30s and final drain<=30s. It does not measure full Editor API throughput.
+
+Backups use ZIP Stored (no compression), then age encryption. These are actual encrypted export sizes, not hypothetical compression estimates. A preliminary measurement incorrectly included fixture-VACUUM WAL and compared exports after different source writes; those diagnostic runs are superseded and not used in this table. Final measurements close/checkpoint preparation connections and compare exports before writes.
+
+No backup volume limit was raised. Schema structure ceiling1,024 remains part of the approved foundation. The100k fixture exceeds512MiB even without the derived index: export success does not establish restore support because the current extraction guard also applies512MiB to the DB payload. Large-backup volume/restore changes remain a separate scope as Owner requested.
+
+Reproduce on a stopped retained scale fixture:
+
+```sh
+python3.13 cms/scripts/sitemap_storage_benchmark.py --binary cms/target/release/opendash --fixture FIXTURE_ROOT --output NEW_ARTIFACT_DIRECTORY --steady-seconds 600
+```
+
+Final local receipts:`cms/target/seo-verification/storage-final-10000/receipt.json` and `storage-final-100000/receipt.json`. All owned native processes stopped after these measurements; demo data/processes were not changed.
 
 ## Checks and correction receipts
 
@@ -59,10 +109,10 @@ Final Chrome158.0.8127.91:8/8 passed:current-buffer analysis, selective staging,
 
 Final debug/browser SHA256:`556e44675508c356de6cf7d987e34f07111d2e7514672d4323ac37e893050159`.
 Final reference-release SHA256:`361674daea080c9bf2f1e1c09107175d4c7aea4386ce2441aec6550e2c945d6e`.
-Logs/JSON/screenshots are ignored under `cms/target/seo-verification/`. Checked-in reproduction tools:`sitemap_scale_benchmark.py`, `sitemap_write_benchmark.py`, `seo_editor_mcp_e2e.py`.
+Logs/JSON/screenshots are ignored under `cms/target/seo-verification/`. Checked-in reproduction tools:`sitemap_scale_benchmark.py`, `sitemap_write_benchmark.py`, `seo_editor_mcp_e2e.py`, `sitemap_storage_benchmark.py`.
 
 ## Independent review and qualification limits
 
 [Goldfish implementation report](../designs/reviews/seo-editor-mcp-foundation/large_site_sitemap_implementation_review.md):two reviewers, initial plus targeted final round; five Major findings and one Nit closed. Narrow runtime-fix confirmations cover template reservation and worker contention/cancellation; explicit cancellation omission was corrected and independently closed. No remaining actionable finding in that reviewed scope. Reviewers did not run tests or reproduce performance receipts.
 
-NOT RUN:second physical/reference host, Windows/Linux qualification, full Tier2 release suite, full1M-site support, peak WAL/compressed-backup growth, large-backup volume expansion and an exhaustive standalone stopped-worker CRUD matrix for every source table. Representative privacy transactions, static trigger review and broad native writers do not replace that exact matrix. These exclusions keep global Verified status open; recorded local10k/100k gates passed. No merge or deployment; Owner decision remains separate.
+NOT RUN:second physical/reference host, Windows/Linux qualification, full Tier2 release suite, full1M-site support and large-backup volume expansion. The paused-worker source-table/operation matrix is now complete with domain exceptions explicitly recorded above. These exclusions keep global Verified status open; recorded local10k/100k gates passed. Owner authorized conditional merge; it remains blocked by the required second-host benchmark. No merge or deployment has occurred.
