@@ -89,6 +89,29 @@ pub async fn list_indexable_routes_after_in_tx(
             .fetch_all(&mut *conn)
             .await?;
 
+    let mut batch = hydrate_sitemap_rows(
+        conn,
+        public_origin,
+        rows,
+        EFFECTIVE_POLICY_CTES,
+        INDEXABLE_ROUTES_UNION,
+    )
+    .await?;
+    batch.decoded_bytes =
+        crate::storage::seo::load_sitemap_images_in_conn(conn, public_origin, &mut batch.routes)
+            .await?;
+    Ok(batch)
+}
+
+pub type SitemapSourceRow = (i64, i64, String, Option<String>, Option<String>, String);
+pub async fn hydrate_sitemap_rows(
+    conn: &mut SqliteConnection,
+    public_origin: &str,
+    rows: Vec<SitemapSourceRow>,
+    policy_ctes: &str,
+    route_ctes: &str,
+) -> ApiResult<SitemapRouteList> {
+    let policy_query = |query: &str| seo_storage::effective_policy_query_with(query, policy_ctes);
     let enabled_locales = settings::list_enabled_locales_in_conn(conn).await?;
     let mut home_alternates = Vec::<HreflangAlternate>::new();
     let mut entry_alternates = BTreeMap::<i64, Vec<HreflangAlternate>>::new();
@@ -115,7 +138,7 @@ pub async fn list_indexable_routes_after_in_tx(
 
         if has_home {
             let homes: Vec<(String, i64, String, Option<String>)> = sqlx::query_as(
-                seo_storage::effective_policy_query("SELECT sl.bcp47_tag,
+                policy_query("SELECT sl.bcp47_tag,
                         sl.is_default,
                         CASE
                           WHEN reading.homepage_page_id IS NULL THEN
@@ -174,7 +197,7 @@ pub async fn list_indexable_routes_after_in_tx(
         if !entry_ids.is_empty() {
             let ids_json = serde_json::to_string(&entry_ids)?;
             let sib_rows: Vec<(i64, String, i64, String)> = sqlx::query_as(
-                seo_storage::effective_policy_query("SELECT cur.id, sib_sl.bcp47_tag, sib_sl.is_default, claims.path
+                policy_query("SELECT cur.id, sib_sl.bcp47_tag, sib_sl.is_default, claims.path
                    FROM content_entries cur
                    JOIN content_entries sib
                      ON sib.content_type_key = cur.content_type_key
@@ -223,7 +246,7 @@ pub async fn list_indexable_routes_after_in_tx(
 
         if has_archives {
             let arch_sql = format!(
-                "WITH {EFFECTIVE_POLICY_CTES}, {INDEXABLE_ROUTES_UNION}
+                "WITH {policy_ctes}, {route_ctes}
                  SELECT ix.archive_key, sl.bcp47_tag, sl.is_default, ix.canonical_path
                    FROM indexable ix
                    JOIN site_locales sl ON sl.code = ix.locale AND sl.enabled = 1 AND sl.deleted_at IS NULL AND (sl.is_default = 1 OR (SELECT multilingual_enabled FROM site_locales_state WHERE id = 1) = 1)
@@ -254,7 +277,7 @@ pub async fn list_indexable_routes_after_in_tx(
         if !term_ids.is_empty() {
             let ids_json = serde_json::to_string(&term_ids)?;
             let term_rows: Vec<(i64, String, i64, String)> = sqlx::query_as(
-                seo_storage::effective_policy_query("SELECT cur.id, sib_sl.bcp47_tag, sib_sl.is_default, claims.path
+                policy_query("SELECT cur.id, sib_sl.bcp47_tag, sib_sl.is_default, claims.path
                    FROM taxonomy_terms cur
                    JOIN taxonomy_terms sib
                      ON sib.kind = cur.kind
@@ -354,8 +377,7 @@ pub async fn list_indexable_routes_after_in_tx(
             },
         });
     }
-    let decoded_bytes =
-        crate::storage::seo::load_sitemap_images_in_conn(conn, public_origin, &mut routes).await?;
+    let decoded_bytes = 0;
     Ok(SitemapRouteList {
         routes,
         decoded_bytes,

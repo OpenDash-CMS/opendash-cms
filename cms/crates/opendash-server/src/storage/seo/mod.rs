@@ -66,4 +66,11 @@ mod scale_tests;
 
 mod sitemap_index;
 pub use sitemap_index::*;
+mod sitemap_index_budget;
+mod sitemap_index_candidates;
+mod sitemap_index_dependencies;
+mod sitemap_index_enumeration;
+mod sitemap_index_publish;
 mod sitemap_index_queue;
+mod sitemap_index_worker;
+pub use sitemap_index_worker::{record_sitemap_chunk_error, run_sitemap_index_chunk};

@@ -7,15 +7,17 @@ use std::collections::BTreeMap;
 /// Prefix SELECT statements without changing their parameter numbering.
 /// Projection order matches the public projection loader: theme, then plugins by id.
 pub fn effective_policy_query(query: &str) -> sqlx::AssertSqlSafe<String> {
+    effective_policy_query_with(query, EFFECTIVE_POLICY_CTES)
+}
+
+pub fn effective_policy_query_with(query: &str, ctes: &str) -> sqlx::AssertSqlSafe<String> {
     let separator = if query.starts_with("WITH ") {
         ", "
     } else {
         " "
     };
     sqlx::AssertSqlSafe(format!(
-        "WITH {}{}{}",
-        EFFECTIVE_POLICY_CTES,
-        separator,
+        "WITH {ctes}{separator}{}",
         query.strip_prefix("WITH ").unwrap_or(query)
     ))
 }

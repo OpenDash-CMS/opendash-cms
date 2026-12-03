@@ -12,6 +12,17 @@ pub async fn load_sitemap_images_in_conn(
     origin: &str,
     routes: &mut [SitemapRoute],
 ) -> ApiResult<usize> {
+    Ok(load_sitemap_images_with_dependencies(conn, origin, routes)
+        .await?
+        .0)
+}
+
+pub type SitemapImageGrants = BTreeMap<(i64, i64), BTreeSet<String>>;
+pub async fn load_sitemap_images_with_dependencies(
+    conn: &mut SqliteConnection,
+    origin: &str,
+    routes: &mut [SitemapRoute],
+) -> ApiResult<(usize, SitemapImageGrants)> {
     let entry_ids: Vec<i64> = routes
         .iter()
         .filter(|r| matches!(r.cursor.route_kind, 1 | 2) && r.cursor.stable_id > 0)
@@ -145,5 +156,5 @@ pub async fn load_sitemap_images_in_conn(
             route.images = images.into_iter().collect();
         }
     }
-    Ok(decoded)
+    Ok((decoded, grants))
 }
