@@ -2,8 +2,10 @@
 
 **Author:** Aster / Elephant
 **Date:** 2026-12-03
-**Status:** Draft
-**Implementation authorization:** None. Owner requested research and Goldfish review only; no runtime code, migration file, build or benchmark is authorized in this task.
+**Status:** Approved
+**Approved By:** Owner
+**Approval Evidence:** Owner on2026-12-03: “Oke, mình duyệt phương án này. Triển khai giúp mình, kiểm thử với 10.000 và 100.000 URL, cho Goldfish review xong rồi báo lại, chưa merge nhé.”
+**Implementation authorization:** Implement and verify this amendment on the existing feature lane/PR#670; no merge/deployment.
 **Baseline:** SEO feature PR [#670](https://github.com/thientran2359/opendash-cms/pull/670), `8663086e8`; production sitemap code `7d2014950`. PR remains unmerged.
 **Goldfish Review:** Review results are recorded in [the report](reviews/seo-editor-mcp-foundation/large_site_sitemap_review.md).
 **Related:** [SEO foundation](seo-editor-mcp-foundation.md), [actual verification](../verification/seo-editor-mcp-foundation.md), [schema budget](seo-schema-budget-amendment.md).
@@ -13,7 +15,7 @@
 
 Prepare and maintain a persistent, derived sitemap index inside the existing SQLite database. A bounded background task evaluates only changed sources and stores public XML fragments and HTML labels. Public requests read current prepared rows rather than executing site-wide policy/image extraction. Keep `/sitemap.xml`, `/sitemaps/{n}.xml` and HTML locale URLs. No Redis, daemon, cron setup, external queue or new dependency.
 
-This is a proposed amendment to the five-group foundation. In particular, it changes preparation from synchronous to asynchronous and permits temporary omission of changed routes while they are refreshed. It is not approved or implemented by the previous feature approval.
+This is a proposed amendment to the five-group foundation. In particular, it changes preparation from synchronous to asynchronous and permits temporary omission of changed routes while they are refreshed. It is explicitly approved by the new Owner instruction recorded above; the previous feature approval alone did not authorize it.
 
 ## The Problem and evidence
 
@@ -104,7 +106,7 @@ No triggers for sessions, tokens, audit, contact submissions, autosaves or revis
 
 A public row is visible only if row_state=`ready`, its policy_revision matches current policy and NO current dirty scope intersects its own/source/dependency keys. Apply this predicate in SQL BEFORE loading its XML/label. All emitted alternate URLs have dependencies on their sibling entries/terms/groups and route policy; an image URL depends on media plus the field/body grant source. Collect dependencies on ALL media IDs referenced by authorized public sources before filtering lifecycle, supported extension, missing path or delivery eligibility. A presently inactive/unsupported/missing media asset must still be discoverable on later activation/replacement, without editing the article. Likewise record potential translation siblings before their publication/noindex filtering. If dependencies cannot be bounded/proven, block that route using the terminal transition below; never hold a shared scope open forever.
 
-This deliberately permits temporary sitemap omissions during ordinary refresh. It never permits serving an old fragment while deciding whether it is still public. Initial bootstrap and global-policy rebuild keep the public index unavailable until their finite base enumeration is complete. Once ready, new individual dirty routes may be omitted without making the whole site503. This freshness/availability tradeoff requires explicit Owner approval.
+This deliberately permits temporary sitemap omissions during ordinary refresh. It never permits serving an old fragment while deciding whether it is still public. Initial bootstrap and global-policy rebuild keep the public index unavailable until their finite base enumeration is complete. Once ready, new individual dirty routes may be omitted without making the whole site503. This freshness/availability tradeoff is covered by the Owner approval above.
 
 ### 4. Worker, batching and concurrency
 
@@ -124,7 +126,7 @@ Queue cap:100,000 distinct keys; exceeding it atomically replaces pending detail
 
 **Terminal transition / finite completion:** under the same evaluation-token CAS, replace ONLY the failed route with `row_state=blocked`, remove its prior XML/label/path and part contribution, retain its identity and all provable dependency/retry keys, and record error_code/blocked_at. This durable per-route fence survives clearing the shared marker. A blocked placeholder counts as successfully processed for scope expansion/bootstrap accounting; other consumers publish normally, and the captured shared scope can be acknowledged. Finite base enumeration plus processing through cutoff reaches phase=`ready` even with failed_count>0 (Admin shows needs attention). Only database/format infrastructure failure that prevents safe reads/writes keeps phase=`error` and public503. No one oversized route can hold global503 indefinitely.
 
-Blocked routes do not hot-loop in the queue. A source/dependency version change re-enqueues their impact using the retained dependency reverse index; Admin rebuild also retries them. Unprovable dependencies require own-source, global-policy or explicit Admin rebuild before retry. A successful later evaluation atomically replaces blocked state with ready XML and allocates part space. Never restore the previous fragment as an error fallback. With zero ready URLs, preserve the existing complete empty-index root behavior; this is distinguishable from incomplete bootstrap503 in Admin. This explicit omission/error contract, including blocked routes, requires Owner approval.
+Blocked routes do not hot-loop in the queue. A source/dependency version change re-enqueues their impact using the retained dependency reverse index; Admin rebuild also retries them. Unprovable dependencies require own-source, global-policy or explicit Admin rebuild before retry. A successful later evaluation atomically replaces blocked state with ready XML and allocates part space. Never restore the previous fragment as an error fallback. With zero ready URLs, preserve the existing complete empty-index root behavior; this is distinguishable from incomplete bootstrap503 in Admin. This explicit omission/error contract, including blocked routes, is covered by the Owner approval above.
 
 ### 5. Part packing and request path
 
@@ -178,7 +180,7 @@ Include realistic4–16KiB article bodies (100k x4KiB already exceeds64MiB cumul
 
 | ID | Exact owners and intended responsibilities |
 |---|---|
-| F1 | `cms/migrations/0072_large_site_sitemap_index.sql`; `cms/migrations/README.md`: six derived tables, indexes, explicit source-trigger manifest/reservation. No file created until approval. |
+| F1 | `cms/migrations/0072_large_site_sitemap_index.sql`; `cms/migrations/README.md`: six derived tables, indexes, explicit source-trigger manifest/reservation. Create under the approval recorded above. |
 | F2 | New `cms/crates/opendash-server/src/storage/seo/sitemap_index.rs`, `sitemap_index_queue.rs`, `sitemap_index_candidates.rs`, `sitemap_index_publish.rs`, `sitemap_index_read.rs`, `sitemap_index_tests.rs`: `invalidate/rebuild`, bounded candidate reads, dirty expansion/CAS, packing and read APIs. Register modules in existing `storage/seo/mod.rs`. Each new source<=600LOC. |
 | F3 | New `cms/crates/opendash-server/src/seo_sitemap_worker.rs`; `cms/crates/opendash-server/src/main.rs`: `spawn_sitemap_index_worker(db,coordinator)` after reconciliation, short leases/cancel/backoff. Reuse existing renderer/policy/image authorities in `storage/{sitemap.rs,seo/{effective_policy.rs,route_facts.rs,sitemap_images.rs,sitemap_term_images.rs}}`; introduce candidate-scoped variants without changing delivery semantics. |
 | F4 | `cms/crates/opendash-server/src/storage/seo/{sitemap_parts.rs,html_sitemap.rs}`; `cms/crates/opendash-server/src/routes/seo_authoring.rs`; `cms/crates/opendash-server/src/seo.rs`; `cms/crates/opendash-server/src/app.rs`: explicit-ID index renderer and replace online full planner with prepared readers; guarded status/rebuild handlers. Public dispatch owners are `cms/crates/opendash-server/src/routes/sitemap.rs` and `cms/crates/opendash-server/src/routes/public_content/html_sitemap.rs`; keep exact public URL dispatch, no generic route refactor. |
@@ -217,9 +219,9 @@ Include realistic4–16KiB article bodies (100k x4KiB already exceeds64MiB cumul
 
 ### Verification Plan
 
-Current task: documentation checks only (`check-plans.py`, its self-test, agent-artifact check, diff check, attempt docs index). No new benchmark, cargo/Admin build, migration or code edits. Prior measurements remain historical evidence.
+The earlier research task ran documentation checks only. The current Owner instruction authorizes S01–S04 and actual10k/100k verification; historical measurements are not new results.
 
-After separate implementation approval, use project Tier0 between Slices, one final Tier1 batch (standards+self-test, plans+self-test, artifacts, fmt, Admin build/strict i18n, changed Rust tests), targeted privacy/scale/restart/restore/maintenance tests and Chrome progress/rebuild flow. Add explicit compiled schema-budget test. Run the feature scale benchmark in both debug/reference-release profiles with JSON receipts, SQL EXPLAIN/call counts, raw input/allocations/RSS, DB/WAL growth and timings. Cancellation must interrupt actual SQLite work, not merely drop the HTTP future while SQLite keeps scanning. No full Tier2 unless separately requested or its release batch is due.
+Under the approval above, use project Tier0 between Slices, one final Tier1 batch (standards+self-test, plans+self-test, artifacts, fmt, Admin build/strict i18n, changed Rust tests), targeted privacy/scale/restart/restore/maintenance tests and Chrome progress/rebuild flow. Add explicit compiled schema-budget test. Run the feature scale benchmark in both debug/reference-release profiles with JSON receipts, SQL EXPLAIN/call counts, raw input/allocations/RSS, DB/WAL growth and timings. Cancellation must interrupt actual SQLite work, not merely drop the HTTP future while SQLite keeps scanning. No full Tier2 unless separately requested or its release batch is due.
 
 ## Research sources
 
@@ -229,4 +231,4 @@ After separate implementation approval, use project Tier0 between Slices, one fi
 
 ## Owner decision
 
-Approve or revise persistent derived storage, background refresh, immediate invalidation with temporary omission of changed routes, transient bootstrap/global rebuild503 and the measured qualification targets. Until approval this remains Draft; PR#670's original code and limits are unchanged. Owner merge approval is a separate gate.
+Owner approved persistent derived storage, background refresh, immediate invalidation with temporary/terminal omission, transient bootstrap/global rebuild503 and the qualification targets. Execute S01–S04, record actual measurements and independent implementation review in PR#670. Owner merge approval remains a separate gate.

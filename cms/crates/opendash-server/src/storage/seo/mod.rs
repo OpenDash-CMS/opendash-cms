@@ -63,3 +63,7 @@ mod sitemap_term_images;
 
 #[cfg(test)]
 mod scale_tests;
+
+mod sitemap_index;
+pub use sitemap_index::*;
+mod sitemap_index_queue;
