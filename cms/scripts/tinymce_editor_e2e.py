@@ -194,7 +194,10 @@ def run(binary, artifacts):
                 expect(modal).to_be_hidden()
                 assert "Applied popup text" in page.locator('textarea[aria-label="Content"]').first.input_value()
                 checks["studio_html_popup_cancel_apply"] = "PASS"
-                # Discard the intentionally unsaved popup edit before independent Editor reload.
+                # Explicitly persist the applied Studio buffer before leaving the dirty workspace.
+                with page.expect_response(lambda response: response.url.endswith("/builder") and response.request.method == "PUT") as applied_save:
+                    page.get_by_test_id("studio-save-btn").click()
+                assert applied_save.value.status == 200, applied_save.value.text()
                 page.goto(base + f'/admin/#/pages/{entry["id"]}/edit')
                 projected_editor(page)
                 current = api_json(ctx, "GET", base, entry_path)
