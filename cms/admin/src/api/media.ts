@@ -15,6 +15,8 @@ export interface MediaVariantView {
 }
 
 export interface MediaAsset {
+  original_relative_path?: string | null;
+  thumbnail_relative_path?: string | null;
   id: string;
   content_sha256: string;
   kind: MediaKind;

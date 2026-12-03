@@ -1,0 +1,237 @@
+#!/usr/bin/env python3
+"""Real Chrome + native binary acceptance on an automatically removed isolated site."""
+from __future__ import annotations
+import argparse
+import json
+import pathlib
+import subprocess
+import os
+import time
+import urllib.request
+import tempfile
+from playwright.sync_api import expect, sync_playwright
+from e2e_helpers import admin_login, api_json, free_port, stop_server, make_png, confirm_dialog
+
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+
+
+def start_server(binary, root, artifacts):
+    root = root.resolve()
+    port = free_port()
+    base = f"http://127.0.0.1:{port}"
+    env = os.environ.copy()
+    env.update(OPENDASH_SITE_ROOT=str(root), OPENDASH_DB_PATH=str(root / "database/opendash.sqlite"), OPENDASH_PORT=str(port))
+    env.pop("OPENDASH_PUBLIC_ORIGIN", None)
+    with (artifacts / "server.log").open("wb") as log:
+        proc = subprocess.Popen([str(binary)], env=env, stdout=log, stderr=log)
+    try:
+        deadline = time.monotonic() + 120
+        while time.monotonic() < deadline:
+            if proc.poll() is not None:
+                raise AssertionError(f"Server exited: {proc.returncode}")
+            try:
+                with urllib.request.urlopen(base + "/api/health", timeout=1) as response:
+                    if response.status == 200:
+                        return proc, base
+            except (OSError, TimeoutError):
+                time.sleep(0.2)
+        raise AssertionError("Isolated server startup exceeded 120 seconds")
+    except BaseException:
+        stop_server(proc)
+        raise
+
+
+def block(kind, identifier, props=None, children=None, meta=None):
+    payload = {"id": identifier}
+    if props:
+        payload["props"] = props
+    if meta:
+        payload["meta"] = meta
+    header = json.dumps(payload, ensure_ascii=True, separators=(",", ":")).replace("<", "\\u003c").replace(">", "\\u003e").replace("--", "\\u002d\\u002d")
+    if children is None:
+        return f"<!-- od:{kind} {header} /-->"
+    return f"<!-- od:{kind} {header} -->\n{children}\n<!-- /od:{kind} -->"
+
+
+def flat(document):
+    result = []
+    def walk(nodes, parent=None):
+        for node in nodes:
+            result.append((node, parent))
+            walk(node.get("children", []), node["id"])
+    walk(document["blocks"])
+    return result
+
+
+def snapshot(document):
+    return {node["id"]: {"block_id": node["block_id"], "parent": parent,
+            "props": node.get("props", {}), "meta": node.get("meta", {})}
+            for node, parent in flat(document)}
+
+
+def projected_editor(page):
+    page.wait_for_function("window.tinymce && tinymce.get().some(e => e.initialized && e.getBody()?.querySelector('[data-od-shell]'))")
+    return page.frame_locator("iframe.tox-edit-area__iframe").first
+
+
+def save_editor(page):
+    with page.expect_response(lambda response: "/composite" in response.url and response.request.method == "PUT") as response:
+        page.get_by_test_id("entry-save-bar").get_by_role("button", name="Save", exact=True).click()
+    assert response.value.status == 200, response.value.text()
+    expect(page.get_by_test_id("entry-save-bar")).to_contain_text("Saved")
+
+
+def dom_checks(page, base, artifacts, media):
+    fixture = artifacts / "browser-fixture.js"
+    subprocess.run(["node", str(ROOT / "cms/admin/scripts/test-mixed-body-editor.mjs"), "--browser-bundle", str(fixture)], cwd=ROOT, check=True, capture_output=True)
+    page.route("**/__mixed_fixture", lambda route: route.fulfill(content_type="text/html", body='<!doctype html><textarea id="fixture"></textarea>'))
+    page.goto(base + "/__mixed_fixture")
+    page.add_script_tag(path=str(fixture))
+    bundle = next((ROOT / "cms/admin/dist/assets").glob("tinyMceBundle-*.js")).name
+    result = page.evaluate(DOM_CHECKS, {"bundle": bundle, "media": media["id"], "readable": "/uploads/" + media["original_relative_path"]})
+    page.evaluate("tinymce.remove()")
+    return result
+
+DOM_CHECKS = 'async ({bundle, media, readable})=>{\n const F=MixedBodyFixture;\n const text=\'<p>Hello <strong>world</strong></p>\';\n const source=\'<!-- od:core/section {"id":"section-one"} --><!-- od:core/row {"id":"row-one"} --><!-- od:core/column {"id":"column-one"} --><!-- od:core/text {"id":"text-one"} -->\\n\'+text+\'\\n<!-- /od:core/text --><!-- /od:core/column --><!-- /od:core/row --><!-- /od:core/section -->\';\n const catalog=[\'section\',\'row\',\'column\',\'text\'].map(name=>({block_id:\'core/\'+name,status:\'active\',declaration_state:\'declared\',schema:{id:\'core/\'+name,title:name,supports_children:name!==\'text\',allowed_children:name===\'row\'?[\'core/column\']:name===\'section\'?[\'core/row\']:[\'*\'],fields:name===\'text\'?[{type:\'richtext\',key:\'content\',label:\'Content\'}]:[]}}));\n const projection=F.projectMixedBody(source,catalog);\n const tiny=(await import(\'/assets/\'+bundle)).default;\n const [editor]=await tiny.init({target:document.querySelector(\'#fixture\'),license_key:\'gpl\',skin_url:\'default\',content_css:\'default\',menubar:false,editable_root:false,noneditable_class:\'od-builder-protected\',editable_class:\'od-builder-editable\',extended_valid_elements:\'div[class|contenteditable|data-od-shell|data-od-slot]\'});\n editor.setContent(projection.html); F.bindProjection(projection,editor.getBody());\n if(F.extractMixedBody(projection,editor.getBody())!==source)throw Error(\'No-op changed canonical source\');\n const slot=projection.slots.find(s=>s.block?.payload.id===\'text-one\');\n editor.getBody().querySelector(\'[data-od-slot="\'+slot.token+\'"]\').innerHTML=\'<p>Edited <em>text</em></p>\';\n const changed=F.extractMixedBody(projection,editor.getBody());\n if(!changed.includes(\'<p>Edited <em>text</em></p>\')||!changed.includes(\'"id":"section-one"\'))throw Error(\'Edit failed\');\n const before=projection.slots[0];editor.getBody().querySelector(\'[data-od-slot="\'+before.token+\'"]\').innerHTML=\'<p>Added before</p>\';\n const added=F.extractMixedBody(projection,editor.getBody());\n const fixtureDoc=F.prepareBodyForStudio(added,catalog);\n if(fixtureDoc.blocks[0].block_id!==\'core/text\'||fixtureDoc.blocks[1].id!==\'section-one\')throw Error(\'Wrong wrap position\');\n const readableSource=\'<!-- od:core/text {"id":"readable-text"} -->\\n<p>Readable image <img src="\'+readable+\'" data-od-media-id="\'+media+\'" alt="Keep image"></p>\\n<!-- /od:core/text -->\';\n await F.resolveMixedBodyMedia(readableSource);\n const readableProjection=F.projectMixedBody(readableSource,catalog);\n editor.setContent(readableProjection.html);F.bindProjection(readableProjection,editor.getBody());\n const imageSlot=readableProjection.slots.find(s=>s.block?.payload.id===\'readable-text\');\n editor.getBody().querySelector(\'[data-od-slot="\'+imageSlot.token+\'"] p\').append(\' edited\');\n const readableResult=F.extractMixedBody(readableProjection,editor.getBody());\n if(!readableResult.includes(\'/media/\'+media+\'/file\')||!readableResult.includes(\' edited\'))throw Error(\'Readable image lost\');\n editor.setContent(projection.html);F.bindProjection(projection,editor.getBody());\n const parts=F.splitTextHtml(\'<p><strong>\'+(\'α😀\'.repeat(12000))+\'</strong></p>\');\n if(parts.some(x=>Array.from(x).length>16384||new TextEncoder().encode(x).length>32768))throw Error(\'Chunk budget\');\n if(parts.map(x=>new DOMParser().parseFromString(x,\'text/html\').body.textContent).join(\'\')!==\'α😀\'.repeat(12000))throw Error(\'Chunk data loss\');\n editor.getBody().querySelector(\'[data-od-shell]\').remove();let refused=false;try{F.extractMixedBody(projection,editor.getBody())}catch{refused=true}if(!refused)throw Error(\'Deleted shell accepted\');\n return {noop:true,edit:true,wrap:true,unicode_chunks:parts.length,deleted_shell_refused:refused,readable_image_preserved:true};\n}'
+
+
+def run(binary, artifacts):
+    artifacts.mkdir(parents=True, exist_ok=True)
+    checks = {}
+    with tempfile.TemporaryDirectory(prefix="opendash-tinymce-") as directory:
+        proc, base = start_server(binary, pathlib.Path(directory), artifacts)
+        try:
+            with sync_playwright() as playwright:
+                browser = playwright.chromium.launch(channel="chrome", headless=True)
+                ctx = browser.new_context(viewport={"width": 1440, "height": 1000})
+                errors, external = [], []
+                ctx.route("**/*", lambda route: route.continue_() if route.request.url.startswith(base) or route.request.url.startswith("blob:") else (external.append(route.request.url), route.abort()))
+                api_json(ctx, "POST", base, "/auth/setup", {"username": "admin", "password": "Tiny-Disposable-123!"}, expected=201)
+                csrf = admin_login(ctx, base, "admin", "Tiny-Disposable-123!", cms_locale="en")
+                image_response = ctx.request.post(base + "/api/admin/media", headers={"Origin": base, "X-CSRF-Token": csrf, "Content-Type": "image/png", "X-File-Name": "roundtrip.png"}, data=make_png(75))
+                assert image_response.status == 201, image_response.text()
+                media_asset = image_response.json()
+                media = media_asset["id"]
+                pattern = api_json(ctx, "POST", base, "/api/admin/patterns", {"title": "Keep dynamic pattern", "slug": "keep-pattern"}, csrf, expected=201)
+                pattern_doc = {"schema_version": 1, "blocks": [{"id": "pattern-text", "block_id": "core/text", "props": {"content": "<p>Dynamic pattern output</p>"}}]}
+                api_json(ctx, "PUT", base, f'/api/admin/entries/pattern/{pattern["id"]}/builder', pattern_doc, csrf, {"If-Match": f'"v{pattern["version"]}"'})
+                picture = f'<p><img src="/media/{media}/file" data-od-media-id="{media}" alt="Text image"></p>'
+                text = block("core/text", "text-one", {"align": {"desktop": "left", "mobile": "center"}}, "<p>Roundtrip text initial</p>" + picture)
+                widgets = block("core/image", "image-one", {"image": media, "alt": "Keep image"}) + block("core/pattern-ref", "pattern-one", {"pattern_id": str(pattern["id"])})
+                raw = block("core/section", "section-one", children=block("core/row", "row-one", children=block("core/column", "column-one", {"span": {"desktop": 12, "mobile": 12}}, text + widgets)), meta={"name": "Keep section", "class_name": "keep-layout"})
+                schema = api_json(ctx, "GET", base, "/api/admin/content-types/page/entry-table")["schema_token"]
+                entry = api_json(ctx, "POST", base, "/api/admin/content-types/page/entries/composite", {"expected_schema_token": schema, "title": "TinyMCE roundtrip", "slug": "tinymce-roundtrip", "locale": "vi", "publication_status": "published", "content_mode": "builder", "values": {"body": raw}}, csrf, expected=201)["entry"]
+                entry_path = f'/api/admin/content-types/page/entries/{entry["id"]}'
+                builder_path = f'/api/admin/entries/page/{entry["id"]}/builder'
+                original = snapshot(api_json(ctx, "GET", base, builder_path)["document"])
+                page = ctx.new_page()
+                page.on("pageerror", lambda error: errors.append(str(error)))
+                checks["browser_dom_interoperability"] = dom_checks(page, base, artifacts, media_asset)
+                for index in range(3):
+                    page.goto(base + f'/admin/#/pages/{entry["id"]}/edit')
+                    frame = projected_editor(page)
+                    if index == 0:
+                        page.screenshot(path=str(artifacts / "editor-desktop.png"), full_page=True)
+                    editable = frame.locator("[data-od-slot]").filter(has_text="Roundtrip text").first
+                    editable.fill(f"Roundtrip text edited {index}")
+                    # New HTML stays separate from the protected Section subtree.
+                    first = frame.locator("[data-od-slot]").first
+                    first.fill(f"Added before layout {index}")
+                    save_editor(page)
+                    current = api_json(ctx, "GET", base, entry_path)
+                    assert f"Roundtrip text edited {index}" in current["values"]["body"]
+                    assert "data-od-slot" not in current["values"]["body"]
+                    page.get_by_test_id("open-ux-builder-toolbar").click()
+                    page.wait_for_function("document.querySelector('[data-testid=studio-builder-core]')")
+                    back = page.get_by_test_id("studio-inline-back-btn")
+                    if back.count():
+                        back.click()
+                    expect(page.get_by_test_id("studio-tree-node-section-one")).to_be_visible(timeout=30000)
+                    # Edit actual Studio HTML field; force an explicit Builder save on each cycle.
+                    for identifier in ["section-one", "row-one", "column-one"]:
+                        ancestor = page.get_by_test_id(f"studio-tree-node-{identifier}")
+                        toggles = ancestor.locator('button[aria-expanded="false"]')
+                        if toggles.count():
+                            toggles.first.click()
+                    row = page.get_by_test_id("studio-tree-node-text-one")
+                    row.get_by_role("treeitem").dblclick()
+                    source = page.locator('textarea[aria-label="Content"]').first
+                    expect(source).to_be_visible()
+                    source.fill(f"<p>Roundtrip text Studio {index}</p>" + picture)
+                    save = page.get_by_test_id("studio-save-btn")
+                    if not save.count():
+                        save = page.get_by_test_id("studio-save-draft-btn")
+                    with page.expect_response(lambda response: response.url.endswith("/builder") and response.request.method == "PUT") as saved:
+                        save.click()
+                    assert saved.value.status == 200, saved.value.text()
+                    opened = api_json(ctx, "GET", base, builder_path)
+                    actual = snapshot(opened["document"])
+                    for identifier, expected in original.items():
+                        assert actual[identifier]["block_id"] == expected["block_id"]
+                        assert actual[identifier]["parent"] == expected["parent"]
+                        assert actual[identifier]["meta"] == expected["meta"]
+                        for key, value in expected["props"].items():
+                            if key != "content":
+                                assert actual[identifier]["props"].get(key) == value, (identifier, key)
+                    assert actual["pattern-one"]["props"]["pattern_id"] == str(pattern["id"])
+                    checks[f"roundtrip_{index + 1}_structure_refs_and_text"] = "PASS"
+                    print(f"PASS roundtrip {index + 1}", flush=True)
+                # Studio popup has a local buffer; Cancel and Apply are distinct.
+                page.get_by_test_id("studio-open-richtext-btn").click()
+                modal = page.get_by_test_id("studio-richtext-lightbox")
+                expect(modal).to_be_visible()
+                page.wait_for_function("window.tinymce && tinymce.get().some(e => e.initialized)")
+                page.frame_locator("iframe.tox-edit-area__iframe").first.locator("body").fill("Cancelled popup text")
+                modal.get_by_role("button", name="Cancel", exact=True).click()
+                confirm_dialog(page, expected_substring="Discard")
+                expect(modal).to_be_hidden()
+                assert "Cancelled popup text" not in page.locator('textarea[aria-label="Content"]').first.input_value()
+                page.get_by_test_id("studio-open-richtext-btn").click()
+                expect(modal).to_be_visible()
+                page.wait_for_function("window.tinymce && tinymce.get().some(e => e.initialized)")
+                page.frame_locator("iframe.tox-edit-area__iframe").first.locator("body").fill("Applied popup text")
+                modal.get_by_test_id("studio-richtext-apply").click()
+                expect(modal).to_be_hidden()
+                assert "Applied popup text" in page.locator('textarea[aria-label="Content"]').first.input_value()
+                checks["studio_html_popup_cancel_apply"] = "PASS"
+                # Discard the intentionally unsaved popup edit before independent Editor reload.
+                page.goto(base + f'/admin/#/pages/{entry["id"]}/edit')
+                projected_editor(page)
+                current = api_json(ctx, "GET", base, entry_path)
+                original_body = current["values"]["body"]
+                save_editor(page)
+                assert api_json(ctx, "GET", base, entry_path)["values"]["body"] == original_body
+                checks["editor_noop_exact_body"] = "PASS"
+                # Structural damage must not issue a composite save or overwrite the server.
+                page.evaluate("""() => { const e=tinymce.get().find(e=>e.getBody()?.querySelector('[data-od-shell]')); e.getBody().querySelector('[data-od-shell]').remove();e.dispatch('input'); }""")
+                page.get_by_test_id("entry-save-bar").get_by_role("button", name="Save", exact=True).click()
+                expect(page.get_by_text("The last edit could not be saved. Undo it or restore the last valid content.")).to_be_visible()
+                assert api_json(ctx, "GET", base, entry_path)["values"]["body"] == original_body
+                page.get_by_role("button", name="Restore last valid content", exact=True).click()
+                checks["protected_block_deletion_refused"] = "PASS"
+                details = api_json(ctx, "GET", base, f"/api/admin/media/{media}")
+                assert any(pin["entity_id"] == str(entry["id"]) for pin in details["pins"])
+                checks["mixed_text_image_media_pins"] = "PASS"
+                page.set_viewport_size({"width": 390, "height": 844})
+                assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), "mobile overflow"
+                page.screenshot(path=str(artifacts / "editor-mobile.png"), full_page=True)
+                checks["mobile_no_horizontal_overflow"] = "PASS"
+                assert not external, external
+                assert not errors, errors
+                checks["packaged_same_origin_assets_no_external_requests"] = "PASS"
+                checks["browser_runtime_errors"] = errors
+                checks["binary"] = str(binary)
+                (artifacts / "results.json").write_text(json.dumps(checks, indent=2))
+                print(json.dumps(checks), flush=True)
+                ctx.close()
+                browser.close()
+        finally:
+            stop_server(proc)
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--binary", required=True, type=pathlib.Path)
+    parser.add_argument("--artifacts", required=True, type=pathlib.Path)
+    options = parser.parse_args()
+    run(options.binary.resolve(), options.artifacts.resolve())

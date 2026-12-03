@@ -1,3 +1,4 @@
+import { canonicalRichImage } from './richTextMedia.ts';
 function escapeText(raw: string): string {
   return raw
     .replaceAll('&', '&amp;')
@@ -26,9 +27,9 @@ function serializeChildNodes(node: Node, insideBlock: boolean): string {
   if (tag === 'br' || tag === 'hr') return `<${tag}>`;
   if (tag === 'img') {
     const source = el.getAttribute('src') ?? '';
-    const match = source.match(/^\/(?:api\/admin\/)?media\/([a-f0-9]{64})(?:\/(?:file|thumbnail))?$/);
-    if (!match || (el.hasAttribute('data-od-media-id') && el.getAttribute('data-od-media-id') !== match[1])) return '';
-    return `<img src="/media/${match[1]}/file" data-od-media-id="${match[1]}" alt="${escapeText((el.getAttribute('alt') ?? '').slice(0, 300))}">`;
+    const id = canonicalRichImage(source, el.getAttribute('data-od-media-id'));
+    if (!id) return '';
+    return `<img src="/media/${id}/file" data-od-media-id="${id}" alt="${escapeText((el.getAttribute('alt') ?? '').slice(0, 300))}">`;
   }
   if (['script', 'style', 'iframe', 'object', 'svg', 'math', 'template'].includes(tag)) return '';
 

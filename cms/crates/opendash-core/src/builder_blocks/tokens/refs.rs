@@ -52,12 +52,46 @@ fn close_ref_stack(open_stack: &mut Vec<(String, bool)>, inactive_depth: &mut us
     }
 }
 
+/// Freeform HTML is rendered as Text, but never bypasses an inactive ancestor.
+fn collect_freeform_refs(
+    html: &str,
+    schemas: Option<&RegistryCatalog<RegisteredBlockSchema>>,
+    inactive_depth: usize,
+    refs: &mut ExtractedBlockRefs,
+) {
+    if inactive_depth != 0 || html.trim().is_empty() {
+        return;
+    }
+    let Some(entry) = schemas.and_then(|catalog| catalog.get("core/text")) else {
+        return;
+    };
+    if entry.status != ProviderStatus::Active
+        || entry.declaration_state != DeclarationState::Declared
+    {
+        return;
+    }
+    if !entry.descriptor.schema.fields.iter().any(|field| {
+        field.key == "content" && field.field_type == crate::field_schema::FieldType::Richtext
+    }) {
+        return;
+    }
+    // A gap can span many valid Text nodes. Use the existing bounded HTML
+    // extractor over the complete gap so an image/tag is never cut in half.
+    if let Ok(ids) = crate::richtext::extract_richtext_media_ids_with_limits(
+        html,
+        MAX_BUILDER_BLOCK_BODY_BYTES,
+        MAX_BUILDER_BLOCK_BODY_BYTES,
+    ) {
+        refs.image_ids.extend(ids);
+    }
+}
+
 pub(crate) fn extract_block_refs_impl(
     raw_body: &str,
     schemas: Option<&RegistryCatalog<RegisteredBlockSchema>>,
 ) -> ExtractedBlockRefs {
     let mut refs = ExtractedBlockRefs::default();
-    if !contains_blocks(raw_body) {
+    if !contains_blocks(raw_body) || raw_body.len() > MAX_BUILDER_BLOCK_BODY_BYTES {
         return refs;
     }
 
@@ -66,6 +100,12 @@ pub(crate) fn extract_block_refs_impl(
     let mut cursor = 0_usize;
 
     while let Some((marker_pos, is_open)) = find_next_block_marker(raw_body, cursor) {
+        collect_freeform_refs(
+            &raw_body[cursor..marker_pos],
+            schemas,
+            inactive_depth,
+            &mut refs,
+        );
         let Some(end_rel) = raw_body[marker_pos..].find(COMMENT_END) else {
             break;
         };
@@ -122,8 +162,11 @@ pub(crate) fn extract_block_refs_impl(
         if tag == "core/text" && !self_closing {
             if let Some(close_rel) = raw_body[comment_end..].find(TEXT_CLOSE_TAG) {
                 if inactive_depth == 0
-                    && let (Some(schema), Some(p)) = (active_schema, payload)
+                    && let (Some(schema), Some(mut p)) = (active_schema, payload)
                 {
+                    let content = &raw_body[comment_end..comment_end + close_rel];
+                    p.props
+                        .insert("content".to_owned(), Value::String(content.to_owned()));
                     let collected = schema.collect_media_ids(&p.props);
                     refs.image_ids.extend(collected.image_ids);
                     refs.video_ids.extend(collected.video_ids);
@@ -185,6 +228,7 @@ pub(crate) fn extract_block_refs_impl(
         cursor = comment_end;
     }
 
+    collect_freeform_refs(&raw_body[cursor..], schemas, inactive_depth, &mut refs);
     refs
 }
 

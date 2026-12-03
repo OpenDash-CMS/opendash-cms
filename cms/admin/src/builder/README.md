@@ -2,7 +2,7 @@
 
 ## Overview
 
-Custom React + TypeScript Unified Recursive AST visual page builder (`BlockNode[]` up to depth `8`, `schema_version: 1`, zero `dnd-kit`/`Puck` dependencies) powering [OpenDash Studio](../studio/README.md) across Mode 1 (`#/studio`) and Mode 2 (`#/studio/entry/:typeKey/:id`, including Admin-only `pattern`). Includes AST document helpers, declarative schema validation, recursive drag-mask computation, schema-driven block inspection (`UnifiedFieldForm`), responsive field controls, pattern insertion modal, rich-text lightbox sanitizer, and sandboxed live preview bridge. See [package.json](../../package.json) and [Core Foundation](../../../../docs/contracts/CORE_FOUNDATION.md).
+Custom React + TypeScript Unified Recursive AST visual page builder (`BlockNode[]` up to depth `8`, `schema_version: 1`, zero `dnd-kit`/`Puck` dependencies) powering [OpenDash Studio](../studio/README.md) across Mode 1 (`#/studio`) and Mode 2 (`#/studio/entry/:typeKey/:id`, including Admin-only `pattern`). Includes AST document helpers, declarative schema validation, recursive drag-mask computation, schema-driven block inspection (`UnifiedFieldForm`), responsive field controls, pattern insertion modal, TinyMCE rich-text modal with editable HTML source, and sandboxed live preview bridge. See [package.json](../../package.json) and [Core Foundation](../../../../docs/contracts/CORE_FOUNDATION.md).
 
 ## Interface
 
@@ -28,7 +28,15 @@ Custom React + TypeScript Unified Recursive AST visual page builder (`BlockNode[
 - **Schema-Driven Composition:** Container parent/child compatibility and context availability are governed solely by `BlockSchema` (`supports_children`, `allowed_parents`, `allowed_children`, `allowed_contexts`, `default_children`, `presets`) via `[document.ts:canParentAcceptChild]`, `[document.ts:matchesContextTarget]`, and `[document.ts:computeDragMask]`.
 - **Slot & Template Part Rules:** `[document.ts:canDeleteNode]` blocks removing the last `core/content-slot` when `requiresContentSlot` is `true`, and `core/template-part` requires `VALID_TEMPLATE_PART_KEY`.
 - **Sandboxed Preview Security:** `[BuilderPreviewFrame.tsx:preparePreviewMarkup]` strips `<script>` and CSP/bridge `<meta>` tags from server HTML, embeds at most `64` private media images/MP4 videos (`48 MiB` total budget) as data URLs, enforces a strict CSP (`script-src 'sha256-...'` when interactive or `'none'` otherwise, `form-action 'none'`), and verifies `event.source === iframe.contentWindow` plus per-render `nonce` on every `postMessage`.
-- **Sanitized Rich Text:** `[StudioRichTextLightbox.tsx:serializeCleanRichHtml]` serializes visual edits strictly to allowlisted tags (`p`, `strong`, `em`, `u`, `ul`, `ol`, `li`, `blockquote`, `br`, `a` with validated `http:`, `https:`, `mailto:`, `tel:`, `/`, or `#` hrefs).
+- **Editor interoperability:** Entry bodies retain canonical Builder blocks through
+  the TinyMCE [mixed-body adapter](../features/editor/mixedBodyProjection.ts).
+  Common Mode 2 hydration uses matching-version raw body and safe HTML-to-Text
+  preparation rather than already chunked server preview data. Switching surfaces
+  does not flatten layouts or expand dynamic references into static HTML.
+- **Rich Text modal:** Studio fields dispatch through UnifiedFieldForm to an editable
+  HTML textarea and TinyMCE modal. Apply updates the Studio draft; Cancel preserves
+  its earlier value. Field controls are scoped to selected node/viewport.
+- **Sanitized Rich Text:** `[StudioRichTextLightbox.tsx:serializeCleanRichHtml]` re-exports the shared HTML serializer, which retains supported text/table tags, validated links and canonical internal images. Authenticated media metadata resolves calendar URLs; server sanitization remains authoritative.
 
 ## Side Effects
 

@@ -154,7 +154,7 @@ export const PanelRegionRenderer: React.FC<PanelRegionRendererProps> = ({
   const renderPanelBody = (proj: EffectivePanelProjection) => {
     const labelPlacement = proj.panel.presentation?.label_placement ?? 'top';
     const renderSlice = (fieldKeys: readonly string[], usePanelFields = false) => (
-      <PanelFieldSliceForm
+      <PanelFieldSliceForm key={`${userId}:${config.type_key}:${entryId ?? 'new'}`}
         config={config}
         proj={proj}
         fieldKeys={fieldKeys}
@@ -250,7 +250,7 @@ export const PanelRegionRenderer: React.FC<PanelRegionRendererProps> = ({
               <button type="button" data-testid="open-ux-builder-toolbar" onClick={onOpenBuilder} disabled={saving}
                 className="rounded border border-zinc-300 px-3 py-1.5 text-xs font-semibold">{__('Edit with Builder')}</button>
             </div>}
-            {hasOdBlocks ? <MixedBodyEditor
+            {hasOdBlocks ? <MixedBodyEditor key={`${userId}:${config.type_key}:${entryId ?? 'new'}`}
               scopeKey={`${userId}:${entryId ?? 'new'}`} value={typeof rawBody === 'string' ? rawBody : ''}
               disabled={saving || !config.effective_fields.body?.editable} csrfToken={csrfToken}
               onChange={body => onFieldChange('body', body)}

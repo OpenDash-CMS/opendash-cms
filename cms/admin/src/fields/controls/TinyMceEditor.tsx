@@ -3,6 +3,7 @@ import type { Editor } from 'tinymce';
 import { useI18n } from '../../i18n/index.tsx';
 import { MediaPicker } from '../../features/media/MediaPicker.tsx';
 import { getMedia } from '../../api/media.ts';
+import { resolveRichTextMedia } from './richTextMedia.ts';
 import { cleanRichText, registerRichTextFlush, sanitizeRichHtmlForVisual } from './richTextHtml.ts';
 
 export interface TinyMceEditorProps {
@@ -26,17 +27,21 @@ export function TinyMceEditor(props: TinyMceEditorProps) {
   const latest = useRef(props); latest.current = props;
   const emitted = useRef(props.value);
   const serialized = useRef('');
+  const replacement = useRef(false); replacement.current = props.value !== emitted.current;
   const [error, setError] = useState('');
   const [retry, setRetry] = useState(0);
   const [picker, setPicker] = useState(false);
   const bookmark = useRef<ReturnType<Editor['selection']['getBookmark']>>();
   const emit = () => {
     const editor = instance.current;
+    if (replacement.current) return false;
     if (!editor || editor.mode.isReadOnly()) return true;
     try {
       const html = editor.getContent();
       if (html !== serialized.current) {
-        latest.current.onChange(latest.current.projected ? html : cleanRichText(html), editor);
+        const canonical = latest.current.projected ? html : cleanRichText(html);
+        latest.current.onChange(canonical, editor);
+        if (!latest.current.projected) emitted.current = canonical;
         serialized.current = html;
       }
       return latest.current.validate?.() ?? true;
@@ -46,12 +51,12 @@ export function TinyMceEditor(props: TinyMceEditorProps) {
     let cancelled = false;
     let created: Editor | null = null;
     setError('');
-    void import('./tinyMceBundle.ts').then(async ({ default: tiny }) => {
+    void Promise.all([import('./tinyMceBundle.ts'), latest.current.projected ? Promise.resolve() : resolveRichTextMedia(latest.current.value)]).then(async ([{ default: tiny }]) => {
       if (cancelled || !target.current) return;
       const editors = await tiny.init({
         target: target.current, license_key: 'gpl', promotion: false,
         skin_url: 'default', content_css: 'default',
-        height: 360, min_height: 240, menubar: false, plugins: 'lists link table',
+        height: 440, min_height: 240, menubar: false, plugins: 'lists link table',
         toolbar: latest.current.toolbar === 'minimal'
           ? 'undo redo | bold italic | bullist numlist | link'
           : 'undo redo | blocks | bold italic underline strikethrough | bullist numlist | link odimage table | removeformat',
@@ -61,7 +66,7 @@ export function TinyMceEditor(props: TinyMceEditorProps) {
         editable_root: !latest.current.projected,
         noneditable_class: 'od-builder-protected', editable_class: 'od-builder-editable',
         extended_valid_elements: 'div[class|contenteditable|data-od-shell|data-od-slot],img[src|alt|data-od-media-id]',
-        content_style: '.od-builder-protected{border:1px solid #d4d4d8;border-radius:6px;padding:10px;margin:8px 0;background:#fafafa}.od-builder-label{font:12px sans-serif;color:#52525b}.od-builder-editable{background:white;min-height:28px;padding:8px;border:1px dashed #a1a1aa;border-radius:4px}img{max-width:100%;height:auto}',
+        content_style: '.od-builder-protected{border:1px solid #d4d4d8;border-radius:6px;padding:10px;margin:8px 0;background:#fafafa}.od-builder-label{font:12px sans-serif;color:#52525b}.od-builder-editable{background:white;min-height:28px;padding:8px;border:1px dashed #a1a1aa;border-radius:4px}.od-builder-editable p{margin:.25em 0}.od-builder-insertion{min-height:10px;padding:3px;margin:4px 0}.od-builder-insertion p{margin:0;line-height:16px}img{max-width:100%;height:auto}',
         setup(editor) {
           editor.ui.registry.addButton('odimage', {
             icon: 'image', tooltip: __('Image'), onAction() {
@@ -72,7 +77,7 @@ export function TinyMceEditor(props: TinyMceEditorProps) {
             if (cancelled) { editor.remove(); return; }
             created = editor; instance.current = editor;
             editor.setContent(latest.current.projected ? latest.current.value : sanitizeRichHtmlForVisual(latest.current.value));
-            serialized.current = editor.getContent(); emitted.current = latest.current.value;
+            serialized.current = editor.getContent(); emitted.current = latest.current.value; replacement.current = false;
             editor.mode.set(latest.current.disabled ? 'readonly' : 'design');
             latest.current.onReady?.(editor);
           });
@@ -96,6 +101,7 @@ export function TinyMceEditor(props: TinyMceEditorProps) {
         },
       });
       if (cancelled) editors.forEach(editor => editor.remove());
+      else if (!editors.length) setError(__('Could not load the text editor. Your content is retained.'));
     }).catch(() => { if (!cancelled) setError(__('Could not load the text editor. Your content is retained.')); });
     const unregister = registerRichTextFlush(() => !target.current?.isConnected || emit());
     return () => { cancelled = true; unregister(); created?.remove(); instance.current = null; };
@@ -104,15 +110,23 @@ export function TinyMceEditor(props: TinyMceEditorProps) {
     const editor = instance.current;
     if (!editor || props.value === emitted.current) return;
     // Parent echo equals the canonical value produced by this editor.
-    const canonical = props.projected ? editor.getContent() : cleanRichText(editor.getContent());
-    if (props.value !== canonical) {
-      editor.setContent(props.projected ? props.value : sanitizeRichHtmlForVisual(props.value));
-      editor.undoManager.clear(); serialized.current = editor.getContent();
-      latest.current.onReady?.(editor);
-    }
-    emitted.current = props.value;
+    let live = true;
+    const update = () => {
+      if (!live || editor.removed) return;
+      const canonical = props.projected ? editor.getContent() : cleanRichText(editor.getContent());
+      if (props.value !== canonical) {
+        editor.setContent(props.projected ? props.value : sanitizeRichHtmlForVisual(props.value));
+        editor.undoManager.clear(); serialized.current = editor.getContent();
+        latest.current.onReady?.(editor);
+      }
+      emitted.current = props.value; replacement.current = false;
+      editor.mode.set(latest.current.disabled ? 'readonly' : 'design');
+    };
+    if (props.projected) update();
+    else void resolveRichTextMedia(props.value).then(update).catch(() => { if (live) setError(__('Could not resolve an image. Your original content is retained.')); });
+    return () => { live = false; };
   }, [props.value, props.projected]);
-  useEffect(() => { instance.current?.mode.set(props.disabled ? 'readonly' : 'design'); }, [props.disabled]);
+  useEffect(() => { instance.current?.mode.set(props.disabled || replacement.current ? 'readonly' : 'design'); }, [props.disabled, props.value]);
   return <div data-testid="tinymce-editor" className="min-w-0 space-y-2">
     <label htmlFor={id} className="text-xs font-semibold">{props.label}</label>
     <textarea readOnly ref={target} id={id} aria-label={props.label} defaultValue={props.value} />

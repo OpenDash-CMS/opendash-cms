@@ -27,9 +27,10 @@ function marker(source: string, from: number): number {
 export function parseMixedBody(source: string): MixedBody {
   if (new TextEncoder().encode(source).length > BLOCK_BODY_BYTES) throw new Error('Body exceeds 384 KiB.');
   const ids = new Set<string>();
-  let cursor = 0;
+  let cursor = 0; let nodeCount = 0;
   const html = (start: number, end: number): HtmlSpan => ({ kind: 'html', start, end, raw: source.slice(start, end) });
   const block = (depth: number): BlockSpan => {
+    if (++nodeCount > 512) throw new Error('Builder exceeds 512 nodes.');
     if (depth > 8) throw new Error('Builder nesting exceeds 8.');
     const start = cursor;
     const close = source.indexOf('-->', start);

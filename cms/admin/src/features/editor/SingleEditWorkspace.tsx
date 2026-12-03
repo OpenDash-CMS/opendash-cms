@@ -190,7 +190,6 @@ export const SingleEditWorkspace: React.FC<SingleEditWorkspaceProps> = ({
   }, [config, settings, typeKey, entryId, readingSettings, selectedThemeKey, entryTermPairs, user?.role]);
   const editorConfig = editorProjection?.projected ?? null;
   const activeFieldKeys = editorProjection?.activeFieldKeys;
-
   const tabUuid = useRef(Math.random().toString(36).slice(2, 10));
   const draftKey = editorDraftStore.makeDraftKey(typeKey, entryId, draftUuid ?? tabUuid.current);
   const activeDraftKeyRef = useRef(draftKey);
@@ -205,13 +204,11 @@ export const SingleEditWorkspace: React.FC<SingleEditWorkspaceProps> = ({
   activeMediaScopeRef.current = mediaScopeKey;
   const activeMediaSchemaRef = useRef(config?.schema_token);
   activeMediaSchemaRef.current = config?.schema_token;
-
   useEffect(() => {
     setMediaPicker(null);
     setPendingActionConfirmation(null);
     setTrashedBlockedReason(null);
   }, [mediaScopeKey]);
-
   const applyMediaSelection = (target: FieldMediaPickerTarget, ids: string[]) => {
     const current = draftRef.current;
     const eff = config?.effective_fields[target.fieldKey];

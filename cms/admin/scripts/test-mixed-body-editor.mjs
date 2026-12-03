@@ -1,0 +1,50 @@
+import assert from 'node:assert/strict';
+import { build } from 'esbuild';
+import { fileURLToPath } from 'node:url';
+import test from 'node:test';
+const { outputFiles: [{ text }] } = await build({
+  entryPoints: [fileURLToPath(new URL('../src/features/editor/mixedBodyCodec.ts', import.meta.url))],
+  bundle: true, write: false, platform: 'node', format: 'esm', target: 'es2022',
+});
+const codec = await import('data:text/javascript;base64,' + Buffer.from(text).toString('base64'));
+if (process.argv[2] === '--browser-bundle') {
+  await build({ stdin: { contents: "export * from './mixedBodyCodec.ts'; export * from './mixedBodyProjection.ts'; export * from './mixedBodyHtml.ts';", resolveDir: fileURLToPath(new URL('../src/features/editor/', import.meta.url)), loader: 'ts' },
+    bundle: true, platform: 'browser', format: 'iife', globalName: 'MixedBodyFixture', outfile: process.argv[3] });
+  process.exit(0);
+}
+const textNode = (id, html) => `<!-- od:core/text {"id":"${id}","props":{"align":{"desktop":"left","mobile":"center"}}} -->\r\n${html}\r\n<!-- /od:core/text -->`;
+const nested = html => `before<!-- od:core/section {"id":"section-one","props":{"bg_color":"blue"}} --><!-- od:core/row {"id":"row-one"} --><!-- od:core/column {"id":"column-one"} -->${html}<!-- /od:core/column --><!-- /od:core/row --><!-- /od:core/section -->after`;
+test('mixed spans retain exact original source, hierarchy, Unicode and JSON values', () => {
+  const source = nested(textNode('text-one', '<p>Tiếng Việt 😀 &amp; HTML</p>'));
+  const parsed = codec.parseMixedBody(source);
+  assert.equal(parsed.diagnostic, null);
+  assert.equal(parsed.source, source);
+  assert.equal(parsed.spans.map(s => source.slice(s.start, s.end)).join(''), source);
+  const section = parsed.spans[1]; const row = section.children[0]; const col = row.children[0]; const leaf = col.children[0];
+  assert.equal(leaf.payload.id, 'text-one');
+  assert.equal(source.slice(leaf.inner.start, leaf.inner.end), '<p>Tiếng Việt 😀 &amp; HTML</p>');
+  assert.deepEqual(leaf.payload.props.align, { desktop: 'left', mobile: 'center' });
+});
+test('self-closing JSON Text and unknown blocks retain props and metadata', () => {
+  const source = '<!-- od:vendor/widget {"id":"widget-one","props":{"content":"opaque"},"meta":{"name":"custom"}} /-->';
+  const parsed = codec.parseMixedBody(source);
+  assert.equal(parsed.diagnostic, null);
+  assert.deepEqual(codec.blockNode(parsed.spans[0]).meta, { name: 'custom' });
+  assert.equal(parsed.spans[0].end, source.length);
+});
+test('duplicate identities, malformed JSON and broken nesting preserve opaque source', () => {
+  for (const source of [textNode('same-id', 'a') + textNode('same-id', 'b'), '<!-- od:core/text broken /-->', '<!-- od:core/row {"id":"row-one"} --><!-- /od:core/column -->']) {
+    const parsed = codec.parseMixedBody(source);
+    assert.ok(parsed.diagnostic); assert.equal(parsed.source, source);
+    assert.equal(parsed.spans.map(s => source.slice(s.start, s.end)).join(''), source);
+  }
+});
+test('comment JSON cannot inject a closing boundary', () => {
+  const payload = { id: 'text-one', props: { content: '</div><!-- od:core/image {"id":"evil"} /--> ---' } };
+  const encoded = codec.commentJson(payload);
+  assert.ok(!encoded.includes('<') && !encoded.includes('>') && !encoded.includes('--'));
+  assert.deepEqual(JSON.parse(encoded), payload);
+});
+test('bounded codec rejects oversized input', () => {
+  assert.throws(() => codec.parseMixedBody('a'.repeat(384 * 1024 + 1)));
+});

@@ -4,26 +4,29 @@ import { cleanRichText } from '../../fields/controls/richTextHtml.ts';
 import { blockNode, parseMixedBody, TEXT_CHARS, type BodySpan } from './mixedBodyCodec.ts';
 
 const chars = (html: string) => Array.from(html).length;
+const bytes = (html: string) => new TextEncoder().encode(html).length;
+const fits = (html: string) => chars(html) <= TEXT_CHARS && bytes(html) <= 32768;
 /** Split only DOM-safe fragments; preserve ancestors when splitting long text. */
 export function splitTextHtml(html: string): string[] {
-  if (chars(html) <= TEXT_CHARS) return [html];
+  if (fits(html)) return [html];
   const body = new DOMParser().parseFromString(html, 'text/html').body;
   const divide = (node: Node, prefix = '', suffix = ''): string[] => {
     const raw = node.nodeType === Node.TEXT_NODE
       ? (node.textContent ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
       : (node as Element).outerHTML;
-    if (chars(prefix + raw + suffix) <= TEXT_CHARS) return [prefix + raw + suffix];
+    if (fits(prefix + raw + suffix)) return [prefix + raw + suffix];
     if (node.nodeType === Node.TEXT_NODE) {
       const points = Array.from(node.textContent ?? ''); const pieces: string[] = [];
-      let current = ''; let size = 0;
+      let current = ''; let size = 0; let byteSize = 0;
       const available = TEXT_CHARS - chars(prefix + suffix);
+      const availableBytes = 32768 - bytes(prefix + suffix);
       for (const point of points) {
         const escaped = point.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-        if (size + chars(escaped) > available) {
+        if (size + chars(escaped) > available || byteSize + bytes(escaped) > availableBytes) {
           if (!current) throw new Error('HTML element exceeds the Text block limit.');
-          pieces.push(prefix + current + suffix); current = ''; size = 0;
+          pieces.push(prefix + current + suffix); current = ''; size = 0; byteSize = 0;
         }
-        current += escaped; size += chars(escaped);
+        current += escaped; size += chars(escaped); byteSize += bytes(escaped);
       }
       if (current) pieces.push(prefix + current + suffix);
       return pieces;
@@ -39,7 +42,7 @@ export function splitTextHtml(html: string): string[] {
     return Array.from(el.childNodes).flatMap(child => divide(child, prefix + opening, closing + suffix));
   };
   const pieces = Array.from(body.childNodes).flatMap(node => divide(node));
-  if (!pieces.length || pieces.some(piece => chars(piece) > TEXT_CHARS)) throw new Error('Could not safely prepare Text blocks.');
+  if (!pieces.length || pieces.some(piece => !fits(piece))) throw new Error('Could not safely prepare Text blocks.');
   return pieces;
 }
 export function htmlTextNodes(html: string, used: Set<string>): BlockNode[] {
@@ -72,7 +75,7 @@ export function prepareBodyForStudio(source: string, catalog: BlockCatalogItemDt
     const node = blockNode(span);
     if (span.inner) {
       const content = source.slice(span.inner.start, span.inner.end);
-      if (chars(content) > TEXT_CHARS) throw new Error('Existing Text block exceeds its limit. Original source is retained.');
+      if (!fits(content)) throw new Error('Existing Text block exceeds its limit. Original source is retained.');
       node.props = { ...node.props, content };
     } else node.children = walk(span.children, acceptsText(catalog.find(item => item.block_id === span.blockId)));
     return [node];

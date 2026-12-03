@@ -47,7 +47,6 @@ import { useStudioTemplateScope } from './useStudioTemplateScope.tsx';
 import { useStudioTemplateDocument } from './useStudioTemplateDocument.ts';
 import { useStudioMode1Controller } from './useStudioMode1Controller.ts';
 import { useStudioOptionsState } from './useStudioOptionsState.ts';
-
 interface Props {
   route: ParsedRoute;
   active: boolean;
@@ -66,12 +65,10 @@ interface Props {
   onApiError: (error: unknown, fallback: string) => void;
   onSavedSettingsOrTheme?: () => void;
 }
-
 interface HistorySnapshot { document: BuilderDocument; selectedId: string | null; }
 const MAX_UNDO_STEPS = 50;
 function isTextInputFocused(): boolean { const el = document.activeElement as HTMLElement | null; return Boolean(el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable)); }
 function sameJson(a: unknown, b: unknown): boolean { return JSON.stringify(a) === JSON.stringify(b); }
-
 function buildSlotAssignmentsMap(snapshot: MenuSlotsSnapshot): Record<string, number | null> {
   const map: Record<string, number | null> = {};
   for (const slot of snapshot.available_slots) {
@@ -79,7 +76,6 @@ function buildSlotAssignmentsMap(snapshot: MenuSlotsSnapshot): Record<string, nu
   }
   return map;
 }
-
 export const StudioWorkspace: React.FC<Props> = ({
   route,
   active,

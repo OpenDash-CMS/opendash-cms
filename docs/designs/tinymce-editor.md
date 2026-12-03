@@ -374,6 +374,7 @@ Selected dependency: `tinymce =8.11.1` (GPL self-hosted).
 Create these feature modules (each <=600 LOC):
 - `cms/admin/src/fields/controls/tinyMceBundle.ts`: lazy same-origin TinyMCE code/skin/plugin bundle.
 - `cms/admin/src/fields/controls/TinyMceEditor.tsx`: shared lifecycle/toolbar/media integration.
+- `cms/admin/src/fields/controls/richTextMedia.ts`: authenticated calendar-path to canonical-ID resolution; fail without losing source.
 - `cms/admin/src/fields/controls/richTextHtml.ts`: existing HTML/media helper extraction.
 - `cms/admin/src/features/editor/mixedBodyCodec.ts`: bounded spans/grammar/JSON escaping.
 - `cms/admin/src/features/editor/mixedBodyProjection.ts`: sidecar/skeleton/token checks.
@@ -384,9 +385,11 @@ Create these feature modules (each <=600 LOC):
 - `docs/verification/tinymce-editor.md`: actual implementation/test evidence, created after implementation.
 
 Modify these existing owning files as described in the slices:
+- `cms/admin/src/api/media.ts` (expose existing original/thumbnail path metadata in the Admin type).
 - `cms/admin/package.json`, `cms/admin/package-lock.json`, `cms/admin/vite.config.ts`.
 - `cms/admin/src/fields/controls/{InlineRichTextEditor,RichTextControl}.tsx`.
 - `cms/admin/src/fields/UnifiedFieldForm.tsx` (propagate presentation to nested fields).
+- `cms/admin/src/builder/BuilderInspector.tsx` (key field controls by selected node/viewport to scope modal lifetime).
 - `cms/admin/src/builder/StudioRichTextLightbox.tsx` and `StudioFieldControls/link_richtext.tsx`.
 - `cms/admin/src/features/editor/{PanelRegionRenderer,SingleEditWorkspace}.tsx` and `EditorDraftStore.ts`.
 - `cms/admin/src/studio/StudioWorkspace.tsx` (common Mode 2 hydration).
@@ -395,7 +398,9 @@ Modify these existing owning files as described in the slices:
 - `cms/crates/opendash-server/src/storage/entries/tests/tests/suite_01.rs` for composite reference regressions.
 - `cms/admin/src/builder/README.md`, `cms/admin/src/features/README.md`, `cms/l10n/opendash.pot`, `cms/l10n/vi.po`.
 - This spec, `docs/designs/SITEMAP.md`, and
-  `docs/designs/reviews/tinymce-editor/goldfish_review_report.md`.
+  `docs/designs/reviews/tinymce-editor/goldfish_review_report.md`; create
+  `docs/designs/reviews/tinymce-editor/implementation_review.md` and
+  `docs/research/2026-12-04-tinymce-editor-DRIFT_REPORT.md` for implementation review/drift evidence.
 
 No new server route, migration, write protocol or core parser modification. Reuse
 reference scanner callers unchanged; if an integration requires changing another

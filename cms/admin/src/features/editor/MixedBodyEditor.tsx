@@ -5,15 +5,30 @@ import { getBlockSchemas } from '../../api/builder.ts';
 import { useI18n } from '../../i18n/index.tsx';
 import { TinyMceEditor } from '../../fields/controls/TinyMceEditor.tsx';
 import { cleanRichText, sanitizeRichHtmlForVisual, registerRichTextFlush } from '../../fields/controls/richTextHtml.ts';
-import { bindProjection, extractMixedBody, projectMixedBody } from './mixedBodyProjection.ts';
+import { bindProjection, extractMixedBody, projectMixedBody, resolveMixedBodyMedia } from './mixedBodyProjection.ts';
 
 export function MixedBodyEditor({ value, onChange, disabled, csrfToken, scopeKey }: {
   value: string; onChange: (body: string) => void; disabled: boolean;
   csrfToken: string | null; scopeKey: string;
 }) {
   const { __ } = useI18n();
+  const recoveryKey = `opendash.mixed-body.${scopeKey}`;
+  const retainedSource = (canonical: string, knownCatalog?: BlockCatalogItemDto[]): string => {
+    try {
+      const saved = JSON.parse(sessionStorage.getItem(recoveryKey) ?? 'null');
+      if (saved?.canonical === canonical && typeof saved.source === 'string' && Array.isArray(saved.keys) && Array.isArray(saved.edits) && new TextEncoder().encode(saved.source).length <= 384 * 1024) {
+        if (!knownCatalog) return saved.source;
+        const probe = projectMixedBody(saved.source, knownCatalog);
+        const keys = probe.slots.map(slot => JSON.stringify({ id: slot.block?.payload.id, path: slot.path, start: slot.start, end: slot.end, insertion: slot.insertion }));
+        if (JSON.stringify(keys) === JSON.stringify(saved.keys) && keys.length === saved.edits.length) return saved.source;
+      }
+    } catch { /* Never replace a canonical draft with unbound recovery data. */ }
+    return canonical;
+  };
   const [catalog, setCatalog] = useState<BlockCatalogItemDto[]>([]);
   const [catalogError, setCatalogError] = useState(false);
+  const [ready, setReady] = useState(false);
+  const [loadSeq, setLoadSeq] = useState(0);
   const [base, setBase] = useState(value);
   const [revision, setRevision] = useState(0);
   const [error, setError] = useState('');
@@ -23,31 +38,44 @@ export function MixedBodyEditor({ value, onChange, disabled, csrfToken, scopeKey
   const lastEmitted = useRef(value);
   const invalid = useRef(false);
   const sourceDirty = useRef(false);
+  const replacing = useRef(false); replacing.current = value !== lastEmitted.current;
   const latestChange = useRef(onChange); latestChange.current = onChange;
-  const projection = useMemo(() => projectMixedBody(base, catalog), [base, catalog, revision]);
-  const recoveryKey = `opendash.mixed-body.${scopeKey}`;
+  const projection = useMemo(() => ready ? projectMixedBody(base, catalog) : null, [base, catalog, revision, ready]);
   useEffect(() => {
     let live = true;
-    void getBlockSchemas().then(items => { if (live) setCatalog(items); }).catch(() => { if (live) setCatalogError(true); });
+    void Promise.all([getBlockSchemas().catch(() => { if (live) setCatalogError(true); return []; }), resolveMixedBodyMedia(value)])
+      .then(async ([items]) => {
+        await resolveMixedBodyMedia(retainedSource(lastEmitted.current));
+        if (live) { setCatalog(items); setBase(retainedSource(lastEmitted.current, items)); setReady(true); }
+      })
+      .catch(() => { if (live) setError('Could not resolve an image. Original content is retained.'); });
     return () => { live = false; };
-  }, []);
+  }, [loadSeq]);
   useEffect(() => {
+    let live = true;
     if (value !== lastEmitted.current) {
-      setBase(value); lastEmitted.current = value; invalid.current = false; setError(''); setSourceToken(''); sourceDirty.current = false;
+      invalid.current = true;
+      void resolveMixedBodyMedia(value).then(() => {
+        if (!live) return;
+        setBase(value); lastEmitted.current = value; invalid.current = false; setError(''); setSourceToken(''); sourceDirty.current = false;
+      }).catch(() => { if (live) setError('Could not resolve an image. Original content is retained.'); });
     }
+    return () => { live = false; };
   }, [value]);
   useEffect(() => registerRichTextFlush(() => {
     if (sourceDirty.current) { setError('Apply the HTML edit before saving.'); return false; }
-    return !invalid.current;
+    return !invalid.current && !replacing.current;
   }), []);
-  const retainPending = () => {
-    const root = editor.current?.getBody(); if (!root) return;
+  const slotKeys = () => projection?.slots.map(slot => JSON.stringify({ id: slot.block?.payload.id, path: slot.path, start: slot.start, end: slot.end, insertion: slot.insertion })) ?? [];
+  const retainPending = (pendingSource?: { token: string; html: string }) => {
+    const root = editor.current?.getBody(); if (!root || !projection) return;
     // Tokens are ephemeral. Only plain slot edits and exact canonical source survive a reload.
-    const edits = projection.slots.map(slot => root.querySelector(`[data-od-slot="${slot.token}"]`)?.innerHTML ?? slot.value);
-    try { sessionStorage.setItem(recoveryKey, JSON.stringify({ source: projection.source, edits })); } catch { /* Live editor remains available. */ }
+    const edits = projection.slots.map(slot => pendingSource?.token === slot.token ? pendingSource.html : root.querySelector(`[data-od-slot="${slot.token}"]`)?.innerHTML ?? slot.value);
+    try { sessionStorage.setItem(recoveryKey, JSON.stringify({ source: projection.source, canonical: lastEmitted.current, keys: slotKeys(), edits })); } catch { /* Live editor remains available. */ }
   };
   const commit = () => {
-    const root = editor.current?.getBody(); if (!root || disabled) return;
+    const root = editor.current?.getBody(); if (!root || !projection || disabled) return;
+    if (replacing.current) throw new Error('The entry content is being replaced. Wait for the current version.');
     try {
       const next = extractMixedBody(projection, root);
       invalid.current = false; setError('');
@@ -58,18 +86,22 @@ export function MixedBodyEditor({ value, onChange, disabled, csrfToken, scopeKey
       invalid.current = true; setError(String(cause)); retainPending(); throw cause;
     }
   };
+  if (!projection) return <div role="status">{error ? __('Could not resolve an image. Your original content is retained.') : __('Loading text editor…')}
+    {error && <button type="button" onClick={() => { setError(''); setLoadSeq(n => n + 1); }}>{__('Retry')}</button>}
+    {error && <textarea readOnly value={value} aria-label={__('Original content')} className="w-full font-mono text-xs" />}</div>;
   const selected = projection.slots.find(slot => slot.token === sourceToken);
   return <div data-testid="mixed-body-editor" className="min-w-0 space-y-2">
     {(projection.diagnostic || catalogError) && <p role="status" className="text-xs text-amber-800">
+      {catalogError && <button type="button" onClick={() => { setBase(lastEmitted.current); setReady(false); setCatalogError(false); setLoadSeq(n => n + 1); }}>{__('Retry')}</button>}
       {projection.diagnostic ? __('A damaged Builder region is preserved. Repair it in Studio before editing that region.') : __('Block details could not be loaded. Existing blocks are retained.')}
     </p>}
     <TinyMceEditor key={`${revision}-${catalog.length}`} projected label={__('Content')}
-      value={projection.html} disabled={disabled} csrfToken={csrfToken} onChange={commit} validate={() => !invalid.current}
+      value={projection.html} disabled={disabled || replacing.current} csrfToken={csrfToken} onChange={commit} validate={() => !invalid.current && !replacing.current}
       onReady={instance => {
         editor.current = instance; bindProjection(projection, instance.getBody());
         try {
           const saved = JSON.parse(sessionStorage.getItem(recoveryKey) ?? 'null');
-          if (saved?.source === projection.source && Array.isArray(saved.edits) && saved.edits.length === projection.slots.length) {
+          if (saved?.source === projection.source && saved.canonical === lastEmitted.current && JSON.stringify(saved.keys) === JSON.stringify(slotKeys()) && Array.isArray(saved.edits) && saved.edits.length === projection.slots.length) {
             saved.edits.forEach((html: unknown, i: number) => {
               if (typeof html === 'string') {
                 const slot = projection.slots[i];
@@ -82,15 +114,15 @@ export function MixedBodyEditor({ value, onChange, disabled, csrfToken, scopeKey
         } catch { /* A mismatched recovery cannot replace the canonical body. */ }
       }} />
     <div className="flex flex-wrap gap-2 text-xs">
-      <select aria-label={__('HTML source')} disabled={disabled} value={sourceToken} onChange={event => {
+      <select aria-label={__('HTML source')} disabled={disabled || replacing.current} value={sourceToken} onChange={event => {
         setSourceToken(event.target.value);
         const slot = projection.slots.find(item => item.token === event.target.value);
         setSourceValue(slot ? editor.current?.getBody().querySelector(`[data-od-slot="${slot.token}"]`)?.innerHTML ?? slot.value : '');
       }}><option value="">{__('HTML source')}</option>{projection.slots.map((slot, index) => <option key={slot.token} value={slot.token}>{index + 1}. {slot.insertion ? __('Add text') : slot.label}</option>)}</select>
     </div>
     {selected && <div className="space-y-2">
-      <textarea aria-label={__('Selected text HTML')} value={sourceValue} disabled={disabled} onChange={event => { sourceDirty.current = true; setSourceValue(event.target.value); }} className="min-h-28 w-full rounded border p-2 font-mono text-xs" />
-      <button type="button" disabled={disabled} onClick={() => {
+      <textarea aria-label={__('Selected text HTML')} value={sourceValue} disabled={disabled || replacing.current} onChange={event => { sourceDirty.current = true; setSourceValue(event.target.value); retainPending({ token: sourceToken, html: event.target.value }); }} className="min-h-28 w-full rounded border p-2 font-mono text-xs" />
+      <button type="button" disabled={disabled || replacing.current} onClick={() => {
         const node = editor.current?.getBody().querySelector(`[data-od-slot="${selected.token}"]`);
         if (!node) return;
         // Shared sanitizer is applied by extraction before any canonical draft update.

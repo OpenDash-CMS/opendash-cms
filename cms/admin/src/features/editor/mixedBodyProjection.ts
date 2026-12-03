@@ -1,3 +1,4 @@
+import { resolveRichTextMedia } from '../../fields/controls/richTextMedia.ts';
 import type { FieldSpec } from '../../fields/types.ts';
 import type { BlockCatalogItemDto } from '../../types.ts';
 import { sanitizeRichHtmlForVisual, cleanRichText, stripRichHtmlToPreview } from '../../fields/controls/richTextHtml.ts';
@@ -38,7 +39,7 @@ export function projectMixedBody(source: string, catalog: BlockCatalogItemDto[])
   const slot = (html: string, start: number, end: number, parent: string | null, label: string, options: Partial<BodySlot> = {}) => {
     const key = token();
     result.slots.push({ token: key, label, parent, original: html, baseline: slotHtml(html), value: html, start, end, insertion: false, maxBytes: 32768, ...options });
-    return `<div data-od-slot="${key}" class="od-builder-editable" contenteditable="true">${sanitizeRichHtmlForVisual(html) || '<p><br></p>'}</div>`;
+    return `<div data-od-slot="${key}" class="od-builder-editable${options.insertion ? ' od-builder-insertion' : ''}" contenteditable="true">${sanitizeRichHtmlForVisual(html) || '<p><br></p>'}</div>`;
   };
   const walk = (spans: BodySpan[], parent: string | null, canInsert: boolean, start: number, end: number, allowed = true): string => {
     const parts: string[] = [];
@@ -117,10 +118,11 @@ export function extractMixedBody(projection: BodyProjection, root: HTMLElement):
       for (const key of slot.path.slice(0, -1)) object = (object as Record<string | number, unknown>)[key];
       (object as Record<string | number, unknown>)[slot.path[slot.path.length - 1]] = value;
     } else {
-      if (Array.from(value).length > TEXT_CHARS && slot.prepared?.value !== value) {
+      const needsWrap = Array.from(value).length > TEXT_CHARS || new TextEncoder().encode(value).length > 32768;
+      if (needsWrap && slot.prepared?.value !== value) {
         slot.prepared = { value, source: htmlTextNodes(value, projection.usedIds).map(textBlockSource).join('\n') };
       }
-      const replacement = Array.from(value).length > TEXT_CHARS ? slot.prepared!.source : value;
+      const replacement = needsWrap ? slot.prepared!.source : value;
       patches.push({ start: slot.start, end: slot.end, value: replacement });
     }
   }
@@ -133,4 +135,22 @@ export function extractMixedBody(projection: BodyProjection, root: HTMLElement):
   for (const patch of patches.sort((a, b) => b.start - a.start || b.end - a.end)) result = result.slice(0, patch.start) + patch.value + result.slice(patch.end);
   if (new TextEncoder().encode(result).length > BLOCK_BODY_BYTES) throw new Error('Body exceeds 384 KiB.');
   return result;
+}
+
+export async function resolveMixedBodyMedia(source: string): Promise<void> {
+  const parsed = parseMixedBody(source);
+  const strings = new Set<string>();
+  const values = (value: unknown) => {
+    if (typeof value === 'string' && value.includes('/uploads/')) strings.add(value);
+    else if (value && typeof value === 'object') Object.values(value).forEach(values);
+  };
+  const walk = (spans: BodySpan[]) => spans.forEach(span => {
+    if (span.kind === 'html') strings.add(span.raw);
+    else if (span.kind === 'block') {
+      if (span.inner) strings.add(source.slice(span.inner.start, span.inner.end));
+      values(span.payload.props); walk(span.children);
+    }
+  });
+  walk(parsed.spans);
+  for (const html of strings) await resolveRichTextMedia(html);
 }
