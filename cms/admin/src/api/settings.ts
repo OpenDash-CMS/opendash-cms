@@ -2,18 +2,34 @@ import { __ } from '../i18n/index.tsx';
 import type { FieldSpec } from '../fields/types.ts';
 import { requestJson } from './client.ts';
 
+export type SiteDateFormat =
+  | 'dmy_slash'
+  | 'dmy_dot'
+  | 'mdy_slash'
+  | 'iso_date'
+  | 'mdy_long'
+  | 'short_month';
+
+export type SiteTimeFormat = 'h24' | 'h12' | 'h24_seconds';
+
 /** SITE-01. All values originate from the server's typed singleton. */
 export interface GeneralSettings {
   site_title: string;
   tagline: string;
   timezone: string;
   cms_locale: string;
+  date_format: SiteDateFormat;
+  time_format: SiteTimeFormat;
   version: number;
   has_override?: boolean;
   locale?: string;
 }
 
-export type GeneralSettingsDraft = Pick<GeneralSettings, 'site_title' | 'tagline' | 'timezone'> & { cms_locale?: string };
+export type GeneralSettingsDraft = Pick<GeneralSettings, 'site_title' | 'tagline' | 'timezone'> & {
+  cms_locale?: string;
+  date_format?: SiteDateFormat;
+  time_format?: SiteTimeFormat;
+};
 
 export interface TimezoneCatalog {
   version: string;

@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { listActivityLogs, type ActivityLogItem } from '../../api/activity.ts';
 import { AdminBadge, AdminButton } from '../../components/AdminPrimitives.tsx';
 import { useI18n } from '../../i18n/index.tsx';
+import { formatSiteDateTime } from '../../i18n/format.ts';
 import { describeActivityAction, targetHrefForActivity } from '../dashboard/DashboardActivityCard.tsx';
 
 interface ActivityHistoryPageProps {
@@ -144,7 +145,7 @@ export const ActivityHistoryPage: React.FC<ActivityHistoryPageProps> = ({ onApiE
               return (
                 <tr key={item.id} className="hover:bg-zinc-50/70">
                   <td className="whitespace-nowrap px-3 py-2 font-mono text-zinc-600">
-                    {item.created_at.replace('T', ' ').replace(/\.\d+Z$/, 'Z')}
+                    <time dateTime={item.created_at}>{formatSiteDateTime(item.created_at)}</time>
                   </td>
                   <td className="px-3 py-2">
                     <div className="flex items-center gap-1.5">

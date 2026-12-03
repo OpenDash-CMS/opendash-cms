@@ -162,4 +162,7 @@ export interface AdminI18nBootstrap {
   available_locales: CmsLocaleOption[];
   catalog_etag?: string;
   catalog_url?: string;
+  timezone: string;
+  date_format: string;
+  time_format: string;
 }

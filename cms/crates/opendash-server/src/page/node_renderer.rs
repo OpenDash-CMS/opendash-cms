@@ -135,6 +135,8 @@ fn render_csec_node(
                 .cloned()
                 .unwrap_or_else(|| crate::template_sec::RenderFormattingConfig {
                     timezone: env.state.timezone.clone(),
+                    date_format: env.state.date_format.clone(),
+                    time_format: env.state.time_format.clone(),
                     ..Default::default()
                 });
             let menus_opt = (!env.state.menus.is_empty()).then_some(&env.state.menus);

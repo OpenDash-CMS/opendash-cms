@@ -27,6 +27,9 @@ const DEFAULT_BOOTSTRAP: AdminI18nBootstrap = {
   available_locales: [],
   catalog_etag: '"en-builtin"',
   catalog_url: '/api/i18n/admin/catalog?locale=en',
+  timezone: 'UTC',
+  date_format: 'dmy_slash',
+  time_format: 'h24',
 };
 
 const EMPTY_CATALOG: RuntimeCatalogJson = {
@@ -50,6 +53,18 @@ export function getUiLocale(): UiLocale {
 
 export function getEffectiveBcp47(): string {
   return currentBootstrap.effective_bcp47;
+}
+
+export function getSiteTimezone(): string {
+  return currentBootstrap.timezone || 'UTC';
+}
+
+export function getSiteDateFormat(): string {
+  return currentBootstrap.date_format || 'dmy_slash';
+}
+
+export function getSiteTimeFormat(): string {
+  return currentBootstrap.time_format || 'h24';
 }
 
 function interpolate(template: string, params?: TranslationParams): string {

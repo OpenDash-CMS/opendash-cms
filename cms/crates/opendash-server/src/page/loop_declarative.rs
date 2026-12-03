@@ -53,6 +53,8 @@ pub(super) fn render_loop_csec_node(
                 .cloned()
                 .unwrap_or_else(|| crate::template_sec::RenderFormattingConfig {
                     timezone: state.timezone.clone(),
+                    date_format: state.date_format.clone(),
+                    time_format: state.time_format.clone(),
                     ..Default::default()
                 });
             let menus_opt = (!state.menus.is_empty()).then_some(&state.menus);

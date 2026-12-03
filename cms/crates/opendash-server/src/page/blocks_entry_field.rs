@@ -14,8 +14,8 @@ use super::{
 };
 use crate::{
     content_render::{
-        CoreL10n, DateFormatPreset, EntryView, core_l10n, format_number_locale,
-        format_temporal_field,
+        CoreL10n, DateFormatPreset, EntryView, TimeFormatPreset, core_l10n, format_number_locale,
+        format_temporal_field_with_time,
     },
     template_sec::{RenderBudget, register_core_icon_in_budget},
 };
@@ -154,6 +154,8 @@ pub(super) fn render_spec_value(
     in_loop: bool,
     is_preview: bool,
     timezone: &str,
+    site_date_format: &str,
+    site_time_format: &str,
     locale: &str,
     l10n: &CoreL10n,
     budget: &mut RenderBudget,
@@ -311,10 +313,11 @@ pub(super) fn render_spec_value(
             else {
                 return Ok(None);
             };
-            let fmt = format_temporal_field(
+            let fmt = format_temporal_field_with_time(
                 spec.field_type,
                 s,
-                DateFormatPreset::DmySlash,
+                DateFormatPreset::parse(Some(site_date_format)),
+                TimeFormatPreset::parse(Some(site_time_format)),
                 timezone,
                 locale,
             );
@@ -413,6 +416,8 @@ pub(super) fn render_entry_field(
     in_loop: bool,
     is_preview: bool,
     timezone: &str,
+    site_date_format: &str,
+    site_time_format: &str,
     budget: &mut RenderBudget,
 ) -> Result<Option<String>, &'static str> {
     let field_key = str_prop(&node.props, "field_key", "");
@@ -467,6 +472,8 @@ pub(super) fn render_entry_field(
                 in_loop,
                 is_preview,
                 timezone,
+                site_date_format,
+                site_time_format,
                 &locale,
                 &l10n,
                 budget,

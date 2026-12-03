@@ -95,6 +95,7 @@ pub async fn render_theme_root_with_template_data_for_locale(
                 .unwrap_or_else(|| active.manifest.theme_id.clone()),
         ),
         l10n_catalogs: active.l10n_catalog_map(&effective_locale),
+        ..Default::default()
     };
     let locale_context = if let Some(data) = template_data {
         serde_json::to_value(data.locale)?

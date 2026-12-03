@@ -51,10 +51,18 @@
       "type": "select",
       "key": "date_format",
       "label": "Date Format",
-      "options": [
+        "options": [
+        {
+          "value": "site_default",
+          "label": "Site default (General settings)"
+        },
         {
           "value": "dmy_slash",
           "label": "DD/MM/YYYY"
+        },
+        {
+          "value": "mdy_slash",
+          "label": "MM/DD/YYYY"
         },
         {
           "value": "mdy_long",
@@ -73,7 +81,7 @@
           "label": "DD.MM.YYYY"
         }
       ],
-      "default": "dmy_slash"
+      "default": "site_default"
     },
     {
       "type": "radio_buttons",
