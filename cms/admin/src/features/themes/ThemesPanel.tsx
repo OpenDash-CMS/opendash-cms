@@ -1,3 +1,5 @@
+import { formatSiteDate } from '../../i18n/format.ts';
+import { metadataLabel } from '../../i18n/metadata.ts';
 import { isThemeAssetPath } from '../../api/themeAssetUrl.ts';
 import { ThemeImportDryRunPreview } from './ThemeImportDryRunPreview.tsx';
 import { __, _x, useI18n } from '../../i18n/index.tsx';
@@ -29,7 +31,6 @@ import {
   buildOwnerOptionsSubmitPayload,
   OwnerOptionsForm,
 } from '../shared/OwnerOptionsForm.tsx';
-
 interface Props {
   mode?: 'list' | 'install';
   csrfToken: string | null;
@@ -345,8 +346,8 @@ export const ThemesPanel: React.FC<Props> = ({
                       <p className="break-all font-mono text-xs text-zinc-500">
                         {__("Version {{version}}", { version: revision.display_version ?? revision.version })}
                       </p>
-                      {revision.description && <p className="text-sm text-zinc-600">{revision.description}</p>}
-                      {revision.created_at && <p className="text-xs text-zinc-500">{__('Installed: {{date}}', { date: new Date(revision.created_at.replace(' ', 'T') + (revision.created_at.endsWith('Z') ? '' : 'Z')).toLocaleDateString() })}</p>}
+                      {revision.description && <p className="text-sm text-zinc-600">{metadataLabel(revision, 'description', revision.description)}</p>}
+                      {revision.created_at && <p className="text-xs text-zinc-500">{__('Installed: {{date}}', { date: formatSiteDate(revision.created_at) })}</p>}
                       {revision.load_error && <AdminAlert tone="error">{revision.load_error.message}</AdminAlert>}
                       {!isActive && !revision.load_error && (
                         <label className="inline-flex cursor-pointer items-center gap-2 text-sm text-zinc-700">

@@ -142,6 +142,14 @@ fn audited_writer_inventory_covers_every_mutating_route_handler() {
             ],
         ),
         (
+            "contact_sheets.rs",
+            &[
+                "admin_put_form_sheet",
+                "admin_test_form_sheet",
+                "admin_sync_submission_sheet",
+            ],
+        ),
+        (
             "content.rs",
             &[
                 "content_type_create",
@@ -370,9 +378,9 @@ fn audited_writer_inventory_covers_every_mutating_route_handler() {
         "contact::submit must admit SQLite writes via coordinator.admit_mutation() and run dispatch_contact_before_submit without holding a lease"
     );
 
-    // Verify background SMTP spawn requires MutationLease
-    let smtp_src =
-        fs::read_to_string(manifest_dir.join("src").join("smtp.rs")).expect("read smtp.rs");
+    // Verify background SMTP & Google Sheets spawns require MutationLease
+    let smtp_src = fs::read_to_string(manifest_dir.join("src").join("smtp").join("service.rs"))
+        .expect("read smtp/service.rs");
     let spawn_pos = smtp_src
         .find("pub fn spawn_initial_attempt(")
         .expect("spawn_initial_attempt exists");
@@ -384,6 +392,25 @@ fn audited_writer_inventory_covers_every_mutating_route_handler() {
     assert!(
         spawn_sig.contains("MutationLease"),
         "spawn_initial_attempt must require MutationLease"
+    );
+
+    let sheet_src = fs::read_to_string(
+        manifest_dir
+            .join("src")
+            .join("contact_sheets")
+            .join("service.rs"),
+    )
+    .expect("read contact_sheets/service.rs");
+    let sheet_pos = sheet_src
+        .find("pub fn spawn_initial_attempt(")
+        .expect("sheet spawn_initial_attempt exists");
+    let sheet_end = sheet_src[sheet_pos..]
+        .find(") {")
+        .map(|off| sheet_pos + off)
+        .unwrap_or(sheet_src.len());
+    assert!(
+        sheet_src[sheet_pos..sheet_end].contains("MutationLease"),
+        "contact_sheets::SheetSyncService::spawn_initial_attempt must require MutationLease"
     );
 }
 

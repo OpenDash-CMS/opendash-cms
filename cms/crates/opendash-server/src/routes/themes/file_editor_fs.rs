@@ -185,7 +185,14 @@ pub(super) fn validation_error_response(err: ThemeValidationError) -> Response {
             err.summary.clone(),
         ));
     }
-    let mut resp = (
+    let mut pointers = vec!["/error".to_owned()];
+    for (index, diagnostic) in diagnostics.iter().enumerate() {
+        pointers.push(format!("/diagnostics/{index}/message"));
+        if diagnostic.hint.is_some() {
+            pointers.push(format!("/diagnostics/{index}/hint"));
+        }
+    }
+    let response = (
         StatusCode::UNPROCESSABLE_ENTITY,
         Json(serde_json::json!({
             "code": "theme_validation_error",
@@ -194,9 +201,13 @@ pub(super) fn validation_error_response(err: ThemeValidationError) -> Response {
         })),
     )
         .into_response();
-    resp.extensions_mut()
-        .insert(crate::i18n::PrelocalizedErrorResponse);
-    resp
+    let mut response = crate::l10n::error_policy::core_json_error(response, pointers);
+    response
+        .extensions_mut()
+        .insert(crate::l10n::error_policy::HostErrorCode(
+            "theme_validation_error",
+        ));
+    response
 }
 
 pub(super) fn diag_err(file: &str, code: &str, msg: impl Into<String>) -> ThemeValidationError {
@@ -225,22 +236,22 @@ pub(super) fn ensure_writable(
     if is_safe_mode || resolved.readonly_reason == Some("safe_mode") {
         return Err(ApiError(
             StatusCode::LOCKED,
-            "Safe Mode đang bật; không thể chỉnh sửa file theme.".into(),
+            "Safe Mode is enabled; theme files cannot be edited.".into(),
         ));
     }
     if resolved.readonly_reason == Some("immutable_revision") || !resolved.editable {
         return Err(ApiError::conflict(
-            "Theme revision bất biến hoặc chỉ đọc; không thể chỉnh sửa.",
+            "The theme revision is immutable or read-only and cannot be edited.",
         ));
     }
     let slug = resolved
         .folder_slug
         .as_deref()
-        .ok_or_else(|| ApiError::not_found("Theme folder không tồn tại."))?;
+        .ok_or_else(|| ApiError::not_found("Theme folder not found."))?;
     let dir = resolved
         .theme_dir
         .as_deref()
-        .ok_or_else(|| ApiError::not_found("Theme folder không tồn tại."))?;
+        .ok_or_else(|| ApiError::not_found("Theme folder not found."))?;
     Ok((slug, dir))
 }
 
@@ -374,21 +385,22 @@ pub(super) fn list_dir_entries(
 pub(super) fn ensure_safe_parent_dirs(theme_dir: &Path, target: &Path) -> ApiResult<()> {
     let parent = target
         .parent()
-        .ok_or_else(|| ApiError::bad_request("Đường dẫn file không hợp lệ."))?;
+        .ok_or_else(|| ApiError::bad_request("Invalid file path."))?;
     let rel_parent = parent
         .strip_prefix(theme_dir)
-        .map_err(|_| ApiError::bad_request("Đường dẫn vượt khỏi thư mục theme."))?;
+        .map_err(|_| ApiError::bad_request("The path escapes the theme directory."))?;
     let mut cur = theme_dir.to_path_buf();
     crate::secrets::ensure_no_reparse_or_symlink(&cur)
-        .map_err(|_| ApiError::bad_request("Thư mục theme chứa symlink không hợp lệ."))?;
+        .map_err(|_| ApiError::bad_request("The theme folder contains an invalid symlink."))?;
     for comp in rel_parent.components() {
         cur.push(comp);
         if fs::symlink_metadata(&cur).is_ok() {
-            crate::secrets::ensure_no_reparse_or_symlink(&cur)
-                .map_err(|_| ApiError::bad_request("Thư mục cha chứa symlink không hợp lệ."))?;
+            crate::secrets::ensure_no_reparse_or_symlink(&cur).map_err(|_| {
+                ApiError::bad_request("The parent directory contains an invalid symlink.")
+            })?;
             if !cur.is_dir() {
                 return Err(ApiError::conflict(
-                    "Đường dẫn cha xung đột với tệp hiện có.",
+                    "The parent path conflicts with an existing file.",
                 ));
             }
         } else {
@@ -401,7 +413,7 @@ pub(super) fn ensure_safe_parent_dirs(theme_dir: &Path, target: &Path) -> ApiRes
 pub(super) fn write_file_atomic(target: &Path, bytes: &[u8]) -> ApiResult<()> {
     let parent = target
         .parent()
-        .ok_or_else(|| ApiError::bad_request("Đường dẫn file không hợp lệ."))?;
+        .ok_or_else(|| ApiError::bad_request("Invalid file path."))?;
     let tmp_name = format!(
         ".opendash-edit-{}.tmp",
         crate::auth::generate_random_token()
@@ -413,4 +425,76 @@ pub(super) fn write_file_atomic(target: &Path, bytes: &[u8]) -> ApiResult<()> {
     drop(file);
     rename(&tmp, target).map_err(crate::package_fs::io_error)?;
     Ok(())
+}
+
+/// Display copies of host-generated warnings; raw receipt strings remain unchanged.
+pub(super) async fn display_warnings(
+    state: &crate::state::AppState,
+    warnings: &[String],
+) -> Vec<String> {
+    let locale = crate::i18n::effective_locale_for_error(&state.db, &state.ui_locale).await;
+    warnings
+        .iter()
+        .map(|warning| {
+            crate::i18n::translate_api_message_with_registry(
+                warning,
+                &locale,
+                Some(state.catalog_registry.as_ref()),
+            )
+            .message
+        })
+        .collect()
+}
+
+#[cfg(test)]
+mod i18n_tests {
+    use super::*;
+
+    #[tokio::test]
+    async fn validator_marks_only_message_and_hint_leaves_as_core() {
+        let diagnostic = TemplateDiagnostic::new(
+            "authored-Save.html",
+            "authored-code",
+            "The theme_id cannot be changed during live editing.",
+        )
+        .with_location(Some(1), Some(1), Some("<p>Save — Tóm tắt</p>"))
+        .with_hint("Check the JavaScript ES module syntax in functions.js.");
+        let response = validation_error_response(ThemeValidationError::from_diag(
+            "The theme_id cannot be changed during live editing.",
+            diagnostic,
+            V2ZipError::BadRequest("The theme_id cannot be changed during live editing."),
+        ));
+        assert_eq!(response.status(), StatusCode::UNPROCESSABLE_ENTITY);
+        let Some(crate::l10n::error_policy::ErrorLocalizationPolicy::CoreJson { pointers }) =
+            response
+                .extensions()
+                .get::<crate::l10n::error_policy::ErrorLocalizationPolicy>()
+        else {
+            panic!("host diagnostics must have explicit JSON provenance")
+        };
+        assert_eq!(
+            pointers,
+            &["/error", "/diagnostics/0/message", "/diagnostics/0/hint"]
+        );
+        let body = axum::body::to_bytes(response.into_body(), 65536)
+            .await
+            .unwrap();
+        let raw: serde_json::Value = serde_json::from_slice(&body).unwrap();
+        assert_eq!(raw["diagnostics"][0]["file"], "authored-Save.html");
+        assert_eq!(raw["diagnostics"][0]["code"], "authored-code");
+        assert!(
+            raw["diagnostics"][0]["snippet"]
+                .as_str()
+                .unwrap()
+                .contains("<p>Save — Tóm tắt</p>")
+        );
+        assert_eq!(
+            crate::i18n::translate_api_message(
+                raw["diagnostics"][0]["message"].as_str().unwrap(),
+                "vi"
+            )
+            .message,
+            "Không được thay đổi theme_id khi chỉnh sửa trực tiếp."
+        );
+    }
 }

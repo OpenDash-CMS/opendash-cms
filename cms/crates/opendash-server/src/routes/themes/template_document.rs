@@ -1,4 +1,5 @@
 use super::*;
+use crate::l10n::host_extractors::HostQuery;
 use axum::extract::Query;
 
 #[derive(Deserialize)]
@@ -14,7 +15,7 @@ pub async fn studio_template_document(
     State(db): State<SqlitePool>,
     Extension(themes_root): Extension<ThemeStoreRoot>,
     request_headers: HeaderMap,
-    Query(query): Query<TemplateDocumentQuery>,
+    HostQuery(query): HostQuery<TemplateDocumentQuery>,
 ) -> ApiResult<Response> {
     require_admin(&request_headers, &db).await?;
     let targets = overrides::list_studio_targets(&db, &themes_root.0).await?;

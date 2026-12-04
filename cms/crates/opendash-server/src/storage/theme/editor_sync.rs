@@ -252,7 +252,7 @@ pub async fn resolve_editable_theme(
     {
         let dir = themes_root.join(slug);
         crate::secrets::ensure_no_reparse_or_symlink(&dir)
-            .map_err(|_| ApiError::conflict("Thư mục theme chứa symlink không hợp lệ."))?;
+            .map_err(|_| ApiError::conflict("The theme folder contains an invalid symlink."))?;
         if dir.is_dir() {
             return Ok(ResolvedEditableTheme {
                 theme_id: theme_id.to_owned(),

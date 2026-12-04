@@ -22,7 +22,7 @@ pub(super) fn record_redirect_limit(
         "/redirects",
         "permalink_redirect_limit",
         "max_redirects",
-        format!("permalink_redirect_limit: tối đa {max_redirects} redirects đang hoạt động."),
+        format!("permalink_redirect_limit: maximum {max_redirects} active redirects."),
     )
 }
 

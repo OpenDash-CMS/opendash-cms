@@ -46,7 +46,7 @@ pub(super) async fn stage_and_dedup_sample_media(
             }
         }
         let allocated = chosen.ok_or_else(|| {
-            ApiError::internal("Không cấp phát được mã media duy nhất cho sample.")
+            ApiError::internal("Could not allocate a unique media ID for the sample.")
         })?;
         let mut tx = db.begin_with("BEGIN IMMEDIATE").await?;
         location = crate::storage::storage_layout::allocate_media_location(

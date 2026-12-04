@@ -29,6 +29,7 @@ import sys
 import tempfile
 import time
 import unittest
+from unittest.mock import patch
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -137,12 +138,15 @@ GROUPS: tuple[GroupSpec, ...] = (
     GroupSpec(
         name="site-media-seo",
         description="Settings, Menus, Permalinks, SEO, Sitemap, Contact, SMTP & Media/Video",
-        test_patterns=("site_media_seo",),
+        test_patterns=("site_media_seo", "seo_*"),
         unit_filters=(
             "media::",
             "media_video::",
             "i18n_redirects::",
             "smtp::",
+            "contact_sheets::",
+            "storage::contact_sheets::",
+            "storage::secret_refs::",
             "field_hydrate::",
             "storage::menu",
             "storage::permalinks",
@@ -302,6 +306,8 @@ def classify_changed_file(rel: str) -> tuple[set[str], set[str], bool, bool]:
             "hooks.rs": {"plugin"},
             "admin_extensions.rs": {"plugin", "content"},
             "i18n.rs": {"i18n"},
+            "mail.rs": {"site-media-seo"},
+            "sheets.rs": {"site-media-seo", "ops"},
             "contact.rs": {"site-media-seo"},
             "backup.rs": {"ops"},
         }
@@ -424,20 +430,20 @@ def classify_changed_file(rel: str) -> tuple[set[str], set[str], bool, bool]:
             "media_video.rs": {"site-media-seo"},
             "redirects.rs": {"site-media-seo"},
             "seo.rs": {"site-media-seo"},
-            "smtp.rs": {"site-media-seo"},
-            "smtp_tests.rs": {"site-media-seo"},
             "storage/contact.rs": {"site-media-seo"},
             "storage/media.rs": {"site-media-seo"},
             "storage/media_lifecycle.rs": {"site-media-seo", "ops"},
             "storage/media_refs.rs": {"site-media-seo", "builder", "theme"},
+            "storage/secret_refs.rs": {"site-media-seo", "ops"},
             "storage/s03_media_acl_tests.rs": {"site-media-seo", "theme"},
             "storage/menu.rs": {"site-media-seo", "theme"},
             "storage/permalinks.rs": {"site-media-seo", "content"},
             "storage/seo.rs": {"site-media-seo"},
             "storage/sitemap.rs": {"site-media-seo"},
-            "storage/smtp.rs": {"site-media-seo"},
             "storage/settings.rs": {"site-media-seo", "i18n", "theme"},
             "routes/contact.rs": {"site-media-seo"},
+            "routes/contact_sheets.rs": {"site-media-seo"},
+            "app_setup.rs": {"site-media-seo", "ops"},
             "routes/media.rs": {"site-media-seo"},
             "routes/menu.rs": {"site-media-seo"},
             "routes/options_pages.rs": {"theme", "content", "site-media-seo", "ops"},
@@ -458,7 +464,7 @@ def classify_changed_file(rel: str) -> tuple[set[str], set[str], bool, bool]:
             "paths.rs": {"ops"},
             "secrets.rs": {"ops", "site-media-seo"},
             "storage/backup.rs": {"ops"},
-            "storage/restore.rs": {"ops"},
+            "storage/restore.rs": {"ops", "site-media-seo"},
             "storage/operations.rs": {"ops"},
             "storage/operations_tests.rs": {"ops"},
             "routes/operations.rs": {"ops"},
@@ -516,6 +522,10 @@ def classify_changed_file(rel: str) -> tuple[set[str], set[str], bool, bool]:
             ("storage/seo/", {"site-media-seo"}),
             ("storage/settings/", {"site-media-seo", "i18n", "theme"}),
             ("routes/redirects/", {"site-media-seo"}),
+            ("smtp/", {"site-media-seo", "ops"}),
+            ("contact_sheets/", {"site-media-seo", "ops"}),
+            ("storage/smtp/", {"site-media-seo", "ops"}),
+            ("storage/contact_sheets/", {"site-media-seo", "ops"}),
             ("backup_worker/", {"ops"}),
             ("secrets/", {"ops", "site-media-seo"}),
             ("routes/operations/", {"ops"}),
@@ -1002,8 +1012,27 @@ class RunTestsSelfTest(unittest.TestCase):
         self.assertEqual(set(plan.groups), {"theme", "plugin"})
 
     def test_macos_tmpdir_resolves_symlink(self) -> None:
-        env = canonical_tmpdir_env({"TMPDIR": "/var/tmp"}, platform="darwin")
-        self.assertTrue(env["TMPDIR"].startswith("/private/"))
+        # Simulate Darwin's filesystem alias without assuming the CI host has it.
+        with patch("os.path.realpath", return_value="/private/var/tmp") as resolve:
+            with patch.object(Path, "is_dir", return_value=True):
+                env = canonical_tmpdir_env({"TMPDIR": "/var/tmp"}, platform="darwin")
+        resolve.assert_called_once_with("/var/tmp")
+        self.assertEqual(env["TMPDIR"], "/private/var/tmp")
+
+    def test_macos_missing_tmpdir_uses_canonical_fallback(self) -> None:
+        with patch("os.path.realpath", return_value="/missing"):
+            with patch.object(Path, "is_dir", return_value=False):
+                env = canonical_tmpdir_env({"TMPDIR": "/missing"}, platform="darwin")
+        self.assertEqual(env["TMPDIR"], "/private/tmp")
+
+    def test_seo_integration_targets_belong_to_site_media_group(self) -> None:
+        names = [name for name in discover_integration_tests() if name.startswith("seo_")]
+        expected = {"seo_authoring_foundation", "seo_mcp_proposals", "seo_mcp_transport",
+                    "seo_sitemap_consistency", "seo_sitemap_large_site"}
+        self.assertTrue(expected.issubset(names))
+        grouped, unmapped = map_tests_to_groups(names)
+        self.assertEqual(unmapped, [])
+        self.assertEqual(set(grouped["site-media-seo"]), set(names))
 
     def test_revisions_and_autosaves_routing(self) -> None:
         all_tests = discover_integration_tests()

@@ -83,7 +83,7 @@ pub fn diag_from_layout_error(
 ) -> TemplateDiagnostic {
     TemplateDiagnostic::new(file, "layout_region_error", err.message.clone())
         .with_location(Some(err.line), Some(err.column), Some(source))
-        .with_hint("Kiểm tra cặp marker <!-- od:layout {\"key\":\"main\"} --> ... <!-- /od:layout --> nằm trực tiếp bên trong thẻ <main>.")
+        .with_hint("Check that the <!-- od:layout {\"key\":\"main\"} --> ... <!-- /od:layout --> marker pair is directly inside <main>.")
 }
 
 fn find_token_offset(lower_src: &str, msg_lower: &str) -> Option<usize> {
@@ -184,7 +184,7 @@ pub fn diag_from_js_error(file: &str, source: &str, err_msg: &str) -> TemplateDi
         .or(Some(1));
     TemplateDiagnostic::new(file, "js_syntax_error", err_msg)
         .with_location(line, column, Some(source))
-        .with_hint("Kiểm tra cú pháp JavaScript ES module trong functions.js.")
+        .with_hint("Check the JavaScript ES module syntax in functions.js.")
 }
 
 pub(crate) fn bad_request_err(file: &str, code: &str, msg: &'static str) -> ThemeValidationError {
@@ -202,12 +202,12 @@ pub fn try_run_check_theme_flag(args: &[std::ffi::OsString]) {
             && let Some(rest) = s.strip_prefix("--check-theme=")
         {
             path_arg = Some(if rest.is_empty() {
-                Err("Thiếu đường dẫn sau '--check-theme='.".to_owned())
+                Err("Missing path after '--check-theme='.".to_owned())
             } else {
                 Ok(std::ffi::OsString::from(rest))
             });
         } else if args[0] == "--check-theme" {
-            path_arg = Some(Err("Thiếu đối số đường dẫn cho '--check-theme'.".to_owned()));
+            path_arg = Some(Err("Missing path argument for '--check-theme'.".to_owned()));
         }
     } else if args.len() == 2 && args[0] == "--check-theme" && !args[1].is_empty() {
         path_arg = Some(Ok(args[1].clone()));
@@ -215,7 +215,7 @@ pub fn try_run_check_theme_flag(args: &[std::ffi::OsString]) {
         a == "--check-theme" || a.to_str().is_some_and(|s| s.starts_with("--check-theme="))
     }) {
         path_arg = Some(Err(
-            "Cú pháp đúng: opendash --check-theme <path> hoặc --check-theme=<path>".to_owned(),
+            "Usage: opendash --check-theme <path> or --check-theme=<path>".to_owned(),
         ));
     }
     let Some(path_arg) = path_arg else {
@@ -292,8 +292,8 @@ pub(crate) fn run_on_parser_stack<T: Send>(f: impl FnOnce() -> T + Send) -> Resu
                 let _guard = ParserStackGuard;
                 f()
             })
-            .map_err(|e| format!("Không thể khởi tạo thread phân tích cú pháp: {e}"))?
+            .map_err(|e| format!("Could not start the parser thread: {e}"))?
             .join()
-            .map_err(|_| "Thread phân tích cú pháp kết thúc bất thường.".to_owned())
+            .map_err(|_| "The parser thread terminated unexpectedly.".to_owned())
     })
 }

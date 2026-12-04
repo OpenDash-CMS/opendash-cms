@@ -68,7 +68,7 @@ pub(super) fn check_block_call_restrictions(
         &call.expr,
         Expr::Var(v) if matches!(v.id, "od_icon" | "od_image" | "od_hook" | "od_part" | "od_content")
     ) {
-        return Err("Hàm nội bộ không được phép trong biểu thức template block.");
+        return Err("Internal functions are not allowed in block template expressions.");
     }
     if matches!(
         &call.expr,

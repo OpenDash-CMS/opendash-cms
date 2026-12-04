@@ -130,7 +130,7 @@ export function useStudioTemplateDocument(p: Params) {
       const next: Draft = { ...(latest ?? draft), remote: undefined, document: editedWhileSaving ? latest.document : saved.ast_json, saved: saved.ast_json, replacement: false,
         snapshot: { ...draft.snapshot, document: saved.ast_json, editable: true, override_id: saved.id,
           version: saved.version, source_token: saved.source_token, own_source_token: saved.own_source_token,
-          effective_source: saved.effective_source ?? { kind: 'db_override', label: 'Site customization', target_key: saved.canonical_target_key } } };
+          effective_source: saved.effective_source ?? { kind: 'db_override', label: __('Site customization'), target_key: saved.canonical_target_key } } };
       mutations.current.set(draft.identity, (mutations.current.get(draft.identity) ?? 0) + 1);
       drafts.current.set(draft.identity, next);
       if (identityRef.current === draft.identity) setState(next);

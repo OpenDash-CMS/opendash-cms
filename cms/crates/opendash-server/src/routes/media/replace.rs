@@ -1,5 +1,6 @@
 //! Admin-only atomic in-place media replace handler (`PUT /api/admin/media/{id}/file`).
 
+use crate::l10n::host_extractors::HostPath;
 use std::{pin::Pin, sync::Arc};
 
 use axum::{
@@ -31,7 +32,7 @@ pub async fn media_replace(
     State(store): State<Arc<MediaStore>>,
     State(coordinator): State<Arc<SiteCoordinator>>,
     headers: HeaderMap,
-    Path(id): Path<String>,
+    HostPath(id): HostPath<String>,
     mut body: Body,
 ) -> ApiResult<Response> {
     require_admin_with_csrf(&headers, &db).await?;
@@ -58,12 +59,12 @@ pub async fn media_replace(
         .to_ascii_lowercase();
     if current.kind == "image" && !declared_type.starts_with("image/") {
         return Err(ApiError::unprocessable(
-            "Không thể thay thế ảnh bằng tệp không phải định dạng ảnh.",
+            "Cannot replace an image with a non-image file.",
         ));
     }
     if current.kind == "video" && declared_type != "video/mp4" {
         return Err(ApiError::unprocessable(
-            "Tệp thay thế cho video bắt buộc phải là video/mp4.",
+            "The replacement file for a video must be video/mp4.",
         ));
     }
 
@@ -78,12 +79,14 @@ pub async fn media_replace(
         .and_then(|s| s.parse::<usize>().ok())
     {
         if len == 0 {
-            return Err(ApiError::bad_request("Tệp thay thế rỗng (0 byte)."));
+            return Err(ApiError::bad_request(
+                "The replacement file is empty (0 bytes).",
+            ));
         }
         if len > max_bytes {
             return Err(ApiError(
                 StatusCode::PAYLOAD_TOO_LARGE,
-                "Tệp thay thế vượt quá dung lượng tối đa cho phép.".into(),
+                "Replacement file exceeds the maximum permitted size.".into(),
             ));
         }
     }
@@ -97,20 +100,23 @@ pub async fn media_replace(
         while let Some(frame_res) =
             std::future::poll_fn(|cx| Pin::new(&mut body).poll_frame(cx)).await
         {
-            let frame = frame_res
-                .map_err(|_| ApiError::bad_request("Luồng tải lên tệp thay thế bị gián đoạn."))?;
+            let frame = frame_res.map_err(|_| {
+                ApiError::bad_request("The replacement file upload stream was interrupted.")
+            })?;
             if let Some(chunk) = frame.data_ref() {
                 if buf.len().saturating_add(chunk.len()) > max_bytes {
                     return Err(ApiError(
                         StatusCode::PAYLOAD_TOO_LARGE,
-                        "Ảnh thay thế vượt quá giới hạn 8 MiB.".into(),
+                        "Replacement image exceeds the limit of 8 MiB.".into(),
                     ));
                 }
                 buf.extend_from_slice(chunk);
             }
         }
         if buf.is_empty() {
-            return Err(ApiError::bad_request("Ảnh thay thế rỗng (0 byte)."));
+            return Err(ApiError::bad_request(
+                "The replacement image is empty (0 bytes).",
+            ));
         }
         let _slot = DECODE_SLOTS
             .acquire()
@@ -119,7 +125,7 @@ pub async fn media_replace(
         let mime_owned = declared_type.clone();
         let decoded = tokio::task::spawn_blocking(move || decode_image(buf, &mime_owned))
             .await
-            .map_err(|_| ApiError::internal("Không thể giải mã ảnh thay thế."))??;
+            .map_err(|_| ApiError::internal("Could not decode the replacement image."))??;
         let variants = store
             .stage_replace_image_bundle(&stage_dir, &id, expected_ver + 1, &decoded)
             .await?;
@@ -131,7 +137,7 @@ pub async fn media_replace(
         }
     } else {
         let _slot = VIDEO_INGEST_SLOTS.try_acquire().map_err(|_| {
-            ApiError::too_many_requests("Đang có quá nhiều lượt xử lý video đồng thời.")
+            ApiError::too_many_requests("Too many videos are being processed concurrently.")
         })?;
         let video_stage_path = stage_dir.join("canonical.mp4");
         let mut file = tokio::fs::OpenOptions::new()
@@ -139,14 +145,17 @@ pub async fn media_replace(
             .create_new(true)
             .open(&video_stage_path)
             .await
-            .map_err(|_| ApiError::internal("Không mở được tệp tạm để thay thế video."))?;
+            .map_err(|_| {
+                ApiError::internal("Could not open the temporary file for video replacement.")
+            })?;
         let mut hasher = Sha256::new();
         let mut total_bytes: u64 = 0;
         while let Some(frame_res) =
             std::future::poll_fn(|cx| Pin::new(&mut body).poll_frame(cx)).await
         {
-            let frame = frame_res
-                .map_err(|_| ApiError::bad_request("Luồng tải lên video thay thế bị gián đoạn."))?;
+            let frame = frame_res.map_err(|_| {
+                ApiError::bad_request("The replacement video upload stream was interrupted.")
+            })?;
             if let Some(chunk) = frame.data_ref() {
                 let next_total = total_bytes
                     .checked_add(chunk.len() as u64)
@@ -154,7 +163,7 @@ pub async fn media_replace(
                 if next_total > MAX_VIDEO_BYTES as u64 {
                     return Err(ApiError(
                         StatusCode::PAYLOAD_TOO_LARGE,
-                        "Video thay thế vượt quá giới hạn 100 MiB.".into(),
+                        "Replacement video exceeds the limit of 100 MiB.".into(),
                     ));
                 }
                 hasher.update(chunk);
@@ -165,11 +174,13 @@ pub async fn media_replace(
             }
         }
         if total_bytes == 0 {
-            return Err(ApiError::bad_request("Video thay thế rỗng (0 byte)."));
+            return Err(ApiError::bad_request(
+                "The replacement video is empty (0 bytes).",
+            ));
         }
         file.sync_all()
             .await
-            .map_err(|_| ApiError::internal("Không đồng bộ được tệp video tạm."))?;
+            .map_err(|_| ApiError::internal("Could not sync the temporary video file."))?;
         drop(file);
 
         let sha256 = format!("{:x}", hasher.finalize());
@@ -177,7 +188,7 @@ pub async fn media_replace(
         let validated =
             tokio::task::spawn_blocking(move || inspect_mp4(&inspect_path, total_bytes, sha256))
                 .await
-                .map_err(|_| ApiError::internal("Không thể kiểm tra video thay thế."))??;
+                .map_err(|_| ApiError::internal("Could not inspect the replacement video."))??;
         let filename = display_filename(&headers, "mp4");
         let meta = validated.metadata(filename);
         StagedReplaceContent::Video {

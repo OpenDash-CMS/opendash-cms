@@ -1,4 +1,5 @@
 //! SEO authoring endpoints; all SQLite access remains in storage.
+use crate::l10n::host_extractors::{HostJson, HostPath, HostQuery};
 use crate::{
     app::AppState,
     auth::{
@@ -83,7 +84,7 @@ struct LocaleQuery {
 async fn profiles_get(
     State(db): State<SqlitePool>,
     headers: HeaderMap,
-    Query(q): Query<LocaleQuery>,
+    HostQuery(q): HostQuery<LocaleQuery>,
 ) -> ApiResult<Response> {
     require_admin(&headers, &db).await?;
     Ok(json_response(
@@ -116,9 +117,9 @@ async fn profile_put(
     AdmittedMutation(_lease): AdmittedMutation,
     State(db): State<SqlitePool>,
     headers: HeaderMap,
-    Path((kind, key)): Path<(String, String)>,
-    Query(q): Query<LocaleQuery>,
-    Json(input): Json<SeoProfile>,
+    HostPath((kind, key)): HostPath<(String, String)>,
+    HostQuery(q): HostQuery<LocaleQuery>,
+    HostJson(input): HostJson<SeoProfile>,
 ) -> ApiResult<Response> {
     require_admin_with_csrf(&headers, &db).await?;
     let profile = addressed_profile(kind, key, q.locale, input)?;
@@ -130,8 +131,8 @@ async fn profile_delete(
     AdmittedMutation(_lease): AdmittedMutation,
     State(db): State<SqlitePool>,
     headers: HeaderMap,
-    Path((kind, key)): Path<(String, String)>,
-    Query(q): Query<LocaleQuery>,
+    HostPath((kind, key)): HostPath<(String, String)>,
+    HostQuery(q): HostQuery<LocaleQuery>,
 ) -> ApiResult<Response> {
     require_admin_with_csrf(&headers, &db).await?;
     let profile = SeoProfile {
@@ -161,7 +162,7 @@ struct PreviewInput {
 async fn profile_preview(
     State(db): State<SqlitePool>,
     headers: HeaderMap,
-    Json(input): Json<PreviewInput>,
+    HostJson(input): HostJson<PreviewInput>,
 ) -> ApiResult<Response> {
     require_admin_with_csrf(&headers, &db).await?;
     let mut conn = db.acquire().await?;
@@ -194,7 +195,7 @@ async fn profile_preview(
 async fn context_get(
     State(db): State<SqlitePool>,
     headers: HeaderMap,
-    Path((key, id)): Path<(String, i64)>,
+    HostPath((key, id)): HostPath<(String, i64)>,
 ) -> ApiResult<Response> {
     let actor = require_session(&headers, &db).await?;
     Ok(json_response(
@@ -204,8 +205,8 @@ async fn context_get(
 async fn analyze_snapshot(
     State(db): State<SqlitePool>,
     headers: HeaderMap,
-    Path((key, id)): Path<(String, i64)>,
-    Json(input): Json<seo::SeoAnalyzeRequest>,
+    HostPath((key, id)): HostPath<(String, i64)>,
+    HostJson(input): HostJson<seo::SeoAnalyzeRequest>,
 ) -> ApiResult<Response> {
     let actor = require_session_with_csrf(&headers, &db).await?;
     super::seo_analysis_limits::check_analysis_limit(&db, &actor)?;
@@ -216,8 +217,8 @@ async fn analyze_snapshot(
 async fn analyze_new(
     State(db): State<SqlitePool>,
     headers: HeaderMap,
-    Path(key): Path<String>,
-    Json(input): Json<seo::SeoAnalyzeRequest>,
+    HostPath(key): HostPath<String>,
+    HostJson(input): HostJson<seo::SeoAnalyzeRequest>,
 ) -> ApiResult<Response> {
     let actor = require_session_with_csrf(&headers, &db).await?;
     super::seo_analysis_limits::check_analysis_limit(&db, &actor)?;
@@ -255,7 +256,7 @@ async fn api_analyze(
 async fn diagnostics_get(
     State(db): State<SqlitePool>,
     headers: HeaderMap,
-    Query(q): Query<seo::SitemapDiagnosticQuery>,
+    HostQuery(q): HostQuery<seo::SitemapDiagnosticQuery>,
 ) -> ApiResult<Response> {
     let actor = require_admin(&headers, &db).await?;
     Ok(json_response(
@@ -292,8 +293,8 @@ async fn api_explain(
 async fn home_preview(
     State(db): State<SqlitePool>,
     headers: HeaderMap,
-    Query(q): Query<LocaleQuery>,
-    Json(input): Json<crate::seo::HomeSeoAuthoringInput>,
+    HostQuery(q): HostQuery<LocaleQuery>,
+    HostJson(input): HostJson<crate::seo::HomeSeoAuthoringInput>,
 ) -> ApiResult<Response> {
     require_admin_with_csrf(&headers, &db).await?;
     Ok(json_response(
@@ -304,7 +305,7 @@ async fn home_preview(
 pub async fn get_home_seo(
     State(db): State<SqlitePool>,
     headers: HeaderMap,
-    Query(query): Query<crate::storage::settings::LocaleQuery>,
+    HostQuery(query): HostQuery<crate::storage::settings::LocaleQuery>,
 ) -> ApiResult<impl IntoResponse> {
     require_admin(&headers, &db).await?;
     let snapshot = seo::get_home_seo_for_locale(&db, query.locale.as_deref()).await?;
@@ -315,8 +316,8 @@ pub async fn put_home_seo(
     crate::operations::AdmittedMutation(_lease): crate::operations::AdmittedMutation,
     State(db): State<SqlitePool>,
     headers: HeaderMap,
-    Query(query): Query<crate::storage::settings::LocaleQuery>,
-    Json(input): Json<crate::seo::HomeSeoAuthoringInput>,
+    HostQuery(query): HostQuery<crate::storage::settings::LocaleQuery>,
+    HostJson(input): HostJson<crate::seo::HomeSeoAuthoringInput>,
 ) -> ApiResult<impl IntoResponse> {
     require_admin_with_csrf(&headers, &db).await?;
     let expected_version = parse_if_match(&headers)?;

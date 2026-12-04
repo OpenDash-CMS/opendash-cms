@@ -1,3 +1,4 @@
+import { metadataLabel } from '../i18n/metadata.ts';
 import { useRegisteredStudioMenuSave } from './useStudioMenuSave.ts';
 import { useStudioMenuDragDrop } from './StudioMenuDragDrop.tsx';
 import { useAdminConfirm } from '../components/AdminConfirmProvider.tsx';
@@ -28,7 +29,6 @@ import {
   moveMenuSubtree,
   normalizeMenuHierarchy,
 } from './StudioMenuMoveHelpers.ts';
-
 interface Props {
   activeThemeId: string | null;
   menuSlots: MenuSlotsSnapshot | null;
@@ -189,6 +189,7 @@ export const StudioMenuManager: React.FC<Props> = ({
   const entries = entryResult.entries.map(row => ({ ...row, content_type_key: row.type_key }));
   const [terms, setTerms] = useState<TaxonomyTerm[]>([]);
   const [taxonomyDefs, setTaxonomyDefs] = useState<TaxonomyDefinition[]>([]);
+  const taxonomyDefinitionLabel = (kind: string) => { const def = taxonomyDefs.find(d => d.key === kind); return def ? metadataLabel(def, "label", def.label) : undefined; };
 
   const [busy, setBusy] = useState(false);
   const [localError, setLocalError] = useState('');
@@ -579,7 +580,7 @@ export const StudioMenuManager: React.FC<Props> = ({
                       {entries.length === 0 && <option value="">{refsLoading ? __("Loading…") : __("(No published entries)")}</option>}
                       {entries.map(entry => (
                         <option key={entry.id} value={entry.id}>
-                          {entry.title} ({entry.content_type_key})
+                          {metadataLabel(entry, 'title', entry.title)} ({entry.content_type_key})
                         </option>
                       ))}
                     </select>
@@ -598,7 +599,7 @@ export const StudioMenuManager: React.FC<Props> = ({
                     {terms.length === 0 && <option value="">{refsLoading ? __("Loading…") : __("(No taxonomy terms)")}</option>}
                     {terms.map(term => (
                       <option key={term.id} value={term.id}>
-                        {term.name} ({taxonomyDefs.find(d => d.key === term.kind)?.label ?? term.kind})
+                        {term.name} ({taxonomyDefinitionLabel(term.kind) ?? term.kind})
                       </option>
                     ))}
                   </select>
@@ -730,7 +731,7 @@ export const StudioMenuManager: React.FC<Props> = ({
                                 )}
                                 {entries.map(en => (
                                   <option key={en.id} value={en.id}>
-                                    #{en.id} {en.title} ({en.content_type_key})
+                                    #{en.id} {metadataLabel(en, 'title', en.title)} ({en.content_type_key})
                                   </option>
                                 ))}
                               </select>
@@ -759,7 +760,7 @@ export const StudioMenuManager: React.FC<Props> = ({
                                 )}
                                 {terms.map(t => (
                                   <option key={t.id} value={t.id}>
-                                    {t.name} ({taxonomyDefs.find(d => d.key === t.kind)?.label ?? t.kind})
+                                    {t.name} ({taxonomyDefinitionLabel(t.kind) ?? t.kind})
                                   </option>
                                 ))}
                               </select>
@@ -843,7 +844,7 @@ export const StudioMenuManager: React.FC<Props> = ({
                       <option value="">{__("(No menu assigned)")}</option>
                       {menusList.map(menu => (
                         <option key={menu.id} value={menu.id}>
-                          {menu.title} ({menu.menu_key})
+                          {metadataLabel(menu, 'title', menu.title)} ({menu.menu_key})
                         </option>
                       ))}
                     </select>
@@ -930,7 +931,7 @@ export const StudioMenuManager: React.FC<Props> = ({
                   >
                     <span className="min-w-0">
                       <span className="block truncate text-xs font-semibold text-zinc-900">
-                        {menu.title}
+                        {metadataLabel(menu, 'title', menu.title)}
                       </span>
                       <span className="block truncate font-mono text-[11px] text-zinc-500">
                         {menu.menu_key}

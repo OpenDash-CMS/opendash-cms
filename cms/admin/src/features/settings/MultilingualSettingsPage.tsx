@@ -1,3 +1,4 @@
+import { metadataLabel } from '../../i18n/metadata.ts';
 import { LanguageSelector, languageDirection } from './LanguageSelector.tsx';
 import { ConfirmDialog } from '../../components/ConfirmDialog.tsx';
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
@@ -14,7 +15,6 @@ import {
   AdminTabPanel,
   AdminTabs,
 } from '../../components/AdminPrimitives.tsx';
-
 import { LanguagePacksPanel } from './LanguagePacksPanel.tsx';
 
 type MultilingualTabId = 'languages' | 'orphans' | 'packs';
@@ -335,7 +335,7 @@ export function MultilingualSettingsPage({ csrfToken, localeState, onLocalesChan
                       <td className={CELL}>{edit?.code === item.code && enabled ? (
                         <input className={FIELD} aria-label={__("Display name")} data-testid={'edit-locale-label-' + item.code}
                           disabled={busy} required maxLength={80} value={edit.label} onChange={(event) => setEdit({ ...edit, label: event.target.value })} />
-                      ) : <>{item.label}{' '}{item.is_default && <AdminBadge tone="success">{__("Default")}</AdminBadge>}</>}</td>
+                      ) : <>{metadataLabel(item, 'label', item.label)}{' '}{item.is_default && <AdminBadge tone="success">{__("Default")}</AdminBadge>}</>}</td>
                       <td className={CELL}><code>{item.bcp47_tag}</code></td>
                       <td className={CELL}>{edit?.code === item.code && enabled ? (
                         <select className={FIELD} aria-label={__("Direction")} data-testid={'edit-locale-direction-' + item.code}
@@ -412,7 +412,7 @@ export function MultilingualSettingsPage({ csrfToken, localeState, onLocalesChan
                 <tbody className="divide-y divide-zinc-200">
                   {orphans.items.map((item) => (
                     <tr key={item.code} data-testid={'orphan-locale-row-' + item.code}>
-                      <td className={CELL}>{item.label} (<code>{item.code}</code>)</td>
+                      <td className={CELL}>{metadataLabel(item, 'label', item.label)} (<code>{item.code}</code>)</td>
                       <td className={CELL}>{formatCount(item.counts.entries)}</td><td className={CELL}>{formatCount(item.counts.terms)}</td>
                       <td className={CELL}>{formatCount(item.counts.settings)}</td><td className={CELL}>{formatCount(item.counts.menu_slots)}</td>
                       <td className={CELL}>{formatCount(item.counts.routes)}</td><td className={CELL}>{formatCount(item.counts.projections)}</td>

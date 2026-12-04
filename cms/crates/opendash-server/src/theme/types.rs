@@ -65,8 +65,8 @@ fn validate_theme_files_detailed_inner(
 ) -> Result<ThemePackage, ThemeValidationError> {
     if files.len() > V2_MAX_THEME_FILES {
         return Err(ThemeValidationError::from_summary(
-            "Theme v1 vượt quá giới hạn file.",
-            V2ZipError::PayloadTooLarge("Theme v1 vượt quá giới hạn file."),
+            "Theme v1 exceeds the file limit.",
+            V2ZipError::PayloadTooLarge("Theme v1 exceeds the file limit."),
         ));
     }
     let mut decoded_total = 0usize;
@@ -78,13 +78,13 @@ fn validate_theme_files_detailed_inner(
         decoded_total = decoded_total.saturating_add(data.len());
         if data.len() > cap || decoded_total > V2_MAX_THEME_DECODED_BYTES {
             return Err(ThemeValidationError::from_diag(
-                "Theme v1 vượt quá giới hạn kích thước file.",
+                "Theme v1 exceeds the file size limit.",
                 TemplateDiagnostic::new(
                     path,
                     "file_too_large",
-                    "Theme v1 vượt quá giới hạn kích thước file.",
+                    "Theme v1 exceeds the file size limit.",
                 ),
-                V2ZipError::PayloadTooLarge("Theme v1 vượt quá giới hạn kích thước file."),
+                V2ZipError::PayloadTooLarge("Theme v1 exceeds the file size limit."),
             ));
         }
     }
@@ -102,9 +102,9 @@ fn validate_theme_files_detailed_inner(
         .to_owned();
     let raw_manifest: ThemeManifest = serde_json::from_str(&manifest_json).map_err(|err| {
         ThemeValidationError::from_diag(
-            "theme.json không đúng schema theme v1.",
+            "theme.json does not conform to the theme v1 schema.",
             diag_from_json_error("theme.json", manifest_json.as_bytes(), &err),
-            V2ZipError::BadRequest("theme.json không đúng schema theme v1."),
+            V2ZipError::BadRequest("theme.json does not conform to the theme v1 schema."),
         )
     })?;
     raw_manifest
@@ -119,7 +119,7 @@ fn validate_theme_files_detailed_inner(
         return Err(bad_request_err(
             "theme.json",
             "missing_declared_asset",
-            "Theme v1 khai báo asset không tồn tại trong gói.",
+            "Theme v1 declares an asset missing from the package.",
         ));
     }
 
@@ -142,7 +142,7 @@ fn validate_theme_files_detailed_inner(
                 bad_request_err(
                     "theme.json",
                     "invalid_sample",
-                    "Theme sample có cấu trúc không hợp lệ.",
+                    "Invalid theme sample structure.",
                 )
             })?;
         crate::storage::import::validate_sample_option_values(&sample, &option_schema)
@@ -182,7 +182,7 @@ fn validate_theme_files_detailed_inner(
         return Err(bad_request_err(
             "theme.json",
             "functions_mismatch",
-            "Theme v1 phải khai báo 'functions' trong theme.json tương ứng với file functions.js ở root.",
+            "Theme v1 must declare 'functions' in theme.json corresponding to the functions.js file at the root.",
         ));
     }
     if let Some(func_bytes) = files.get("functions.js") {
@@ -190,14 +190,14 @@ fn validate_theme_files_detailed_inner(
             bad_request_err(
                 "functions.js",
                 "invalid_utf8",
-                "File functions.js phải là UTF-8 hợp lệ.",
+                "The functions.js file must be valid UTF-8.",
             )
         })?;
         if let Err(err) = crate::plugin::js_runtime::validate_js_module_syntax(src) {
             return Err(ThemeValidationError::from_diag(
-                "File functions.js có lỗi cú pháp JavaScript.",
+                "The functions.js file has a JavaScript syntax error.",
                 diag_from_js_error("functions.js", src, &err),
-                V2ZipError::BadRequest("File functions.js có lỗi cú pháp JavaScript."),
+                V2ZipError::BadRequest("The functions.js file has a JavaScript syntax error."),
             ));
         }
     }
@@ -313,7 +313,7 @@ fn validate_theme_files_detailed_inner(
             return Err(bad_request_err(
                 path,
                 "unsupported_locales_dir",
-                "Theme v1 không hỗ trợ locales/*.json; hãy dùng languages/*.{pot,po,mo}.",
+                "Theme v1 does not support locales/*.json; use languages/*.{pot,po,mo}.",
             ));
         }
         if path.starts_with("languages/") {
@@ -321,59 +321,47 @@ fn validate_theme_files_detailed_inner(
                 return Err(bad_request_err(
                     path,
                     "duplicate_l10n_path",
-                    "Theme v1 có file languages/ trùng tên hoa/thường.",
+                    "Theme v1 has languages/ filenames that differ only in case.",
                 ));
             }
             if lang_files_count >= MAX_THEME_LOCALE_FILES {
                 return Err(bad_request_err(
                     path,
                     "too_many_l10n_files",
-                    "Theme v1 vượt quá giới hạn 32 file languages/.",
+                    "Theme v1 exceeds the limit of 32 languages/ files.",
                 ));
             }
             if path.ends_with(".mo") {
                 opendash_core::l10n::parse_mo(raw).map_err(|_| {
-                    bad_request_err(
-                        path,
-                        "invalid_mo",
-                        "File .mo trong languages/ không hợp lệ.",
-                    )
+                    bad_request_err(path, "invalid_mo", "Invalid .mo file in languages/.")
                 })?;
             } else if path.ends_with(".po") {
                 let text = std::str::from_utf8(raw).map_err(|_| {
                     bad_request_err(
                         path,
                         "invalid_utf8",
-                        "File .po trong languages/ phải là UTF-8.",
+                        "The .po file in languages/ must be UTF-8.",
                     )
                 })?;
                 opendash_core::l10n::compile_po_to_mo(text).map_err(|_| {
-                    bad_request_err(
-                        path,
-                        "invalid_po",
-                        "File .po trong languages/ không hợp lệ.",
-                    )
+                    bad_request_err(path, "invalid_po", "Invalid .po file in languages/.")
                 })?;
             } else if path.ends_with(".pot") {
                 let text = std::str::from_utf8(raw).map_err(|_| {
                     bad_request_err(
                         path,
                         "invalid_utf8",
-                        "File .pot trong languages/ phải là UTF-8.",
+                        "The .pot file in languages/ must be UTF-8.",
                     )
                 })?;
                 opendash_core::l10n::PotDocument::parse(text).map_err(|_| {
-                    bad_request_err(
-                        path,
-                        "invalid_pot",
-                        "File .pot trong languages/ không hợp lệ.",
-                    )
+                    bad_request_err(path, "invalid_pot", "Invalid .pot file in languages/.")
                 })?;
             } else {
                 return Err(bad_request_err(
                     path,
                     "invalid_l10n_ext",
-                    "File trong languages/ của theme v1 phải có đuôi .pot, .po hoặc .mo.",
+                    "Files in languages/ of a v1 theme must have a .pot, .po, or .mo extension.",
                 ));
             }
             lang_files_count += 1;
@@ -386,7 +374,7 @@ fn validate_theme_files_detailed_inner(
             bad_request_err(
                 &pattern.file,
                 "missing_pattern",
-                "Theme Pattern JSON không hợp lệ.",
+                "Invalid Theme Pattern JSON.",
             )
         })?;
         declared.insert(pattern.file.clone());
@@ -399,7 +387,7 @@ fn validate_theme_files_detailed_inner(
                     bad_request_err(
                         &pattern.file,
                         "invalid_pattern",
-                        "Theme Pattern JSON không hợp lệ.",
+                        "Invalid Theme Pattern JSON.",
                     )
                 })?
         };
@@ -409,7 +397,7 @@ fn validate_theme_files_detailed_inner(
                 bad_request_err(
                     &pattern.file,
                     "invalid_pattern_ast",
-                    "Theme Pattern Builder AST không hợp lệ.",
+                    "Invalid Theme Pattern Builder AST.",
                 )
             })?;
         if let Some(path) = &pattern.preview_asset {
@@ -423,7 +411,7 @@ fn validate_theme_files_detailed_inner(
                 return Err(bad_request_err(
                     path,
                     "invalid_pattern_preview",
-                    "Theme Pattern preview_asset phải là ảnh raster đã khai báo và tồn tại.",
+                    "Theme Pattern preview_asset must be a declared raster image that exists.",
                 ));
             }
             declared.insert(path.clone());
@@ -434,7 +422,7 @@ fn validate_theme_files_detailed_inner(
             return Err(bad_request_err(
                 &s.src,
                 "missing_style_asset",
-                "Style enqueue trỏ tới asset không tồn tại trong gói.",
+                "Enqueued style refers to an asset that does not exist in the package.",
             ));
         }
     }
@@ -443,7 +431,7 @@ fn validate_theme_files_detailed_inner(
             return Err(bad_request_err(
                 &s.src,
                 "missing_script_asset",
-                "Script enqueue trỏ tới asset không tồn tại trong gói.",
+                "Enqueued script refers to an asset that does not exist in the package.",
             ));
         }
     }
@@ -453,7 +441,7 @@ fn validate_theme_files_detailed_inner(
         if path.starts_with("assets/") {
             if path.ends_with(".css") {
                 let css = std::str::from_utf8(raw).map_err(|_| {
-                    bad_request_err(path, "invalid_utf8", "Theme v1 CSS phải là UTF-8 hợp lệ.")
+                    bad_request_err(path, "invalid_utf8", "Theme v1 CSS must be valid UTF-8.")
                 })?;
                 if let Err(msg) = crate::template_sec::validate_safe_css_for_path(css, Some(path)) {
                     return Err(ThemeValidationError::from_diag(
@@ -464,11 +452,7 @@ fn validate_theme_files_detailed_inner(
                 }
             } else if path.ends_with(".js") || path.ends_with(".mjs") || path.ends_with(".svg") {
                 std::str::from_utf8(raw).map_err(|_| {
-                    bad_request_err(
-                        path,
-                        "invalid_utf8",
-                        "Theme v1 JS/SVG phải là UTF-8 hợp lệ.",
-                    )
+                    bad_request_err(path, "invalid_utf8", "Theme v1 JS/SVG must be valid UTF-8.")
                 })?;
             }
         } else if let Some(icon_file) = path.strip_prefix("icons/") {
@@ -477,16 +461,12 @@ fn validate_theme_files_detailed_inner(
                 return Err(bad_request_err(
                     path,
                     "too_many_icons",
-                    "Theme v1 vượt quá giới hạn 256 custom icons.",
+                    "Theme v1 exceeds the limit of 256 custom icons.",
                 ));
             }
             let icon_name = icon_file.strip_suffix(".svg").unwrap_or("");
             let raw_svg = std::str::from_utf8(raw).map_err(|_| {
-                bad_request_err(
-                    path,
-                    "invalid_utf8",
-                    "Custom SVG icon phải là UTF-8 hợp lệ.",
-                )
+                bad_request_err(path, "invalid_utf8", "Custom SVG icon must be valid UTF-8.")
             })?;
             opendash_core::icons::sanitize_custom_svg_icon(icon_name, raw_svg)
                 .map_err(|msg| bad_request_err(path, "invalid_svg_icon", msg))?;
@@ -497,11 +477,11 @@ fn validate_theme_files_detailed_inner(
             )
         {
             std::str::from_utf8(raw).map_err(|_| {
-                bad_request_err(path, "invalid_utf8", "Template HTML phải là UTF-8 hợp lệ.")
+                bad_request_err(path, "invalid_utf8", "HTML template must be valid UTF-8.")
             })?;
         } else if !path.contains('/') && path.ends_with(".html") && !declared.contains(path) {
             std::str::from_utf8(raw).map_err(|_| {
-                bad_request_err(path, "invalid_utf8", "Template HTML phải là UTF-8 hợp lệ.")
+                bad_request_err(path, "invalid_utf8", "HTML template must be valid UTF-8.")
             })?;
             if matches!(path.as_str(), "header.html" | "footer.html") {
                 warnings.push(format!(
@@ -516,7 +496,7 @@ fn validate_theme_files_detailed_inner(
             return Err(bad_request_err(
                 path,
                 "undeclared_file",
-                "Gói theme v1 có file chưa được khai báo trong theme.json.",
+                "Theme v1 package contains a file not declared in theme.json.",
             ));
         }
     }

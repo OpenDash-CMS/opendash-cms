@@ -45,11 +45,11 @@ pub fn read_folder_plugin_package(
     slug: &str,
 ) -> Result<PluginPackage, String> {
     if !valid_folder_slug(slug) {
-        return Err(format!("Slug plugin thư mục không hợp lệ: {slug}"));
+        return Err(format!("Invalid folder plugin slug: {slug}"));
     }
     let dir = plugins_root.join(slug);
     if !dir.is_dir() {
-        return Err(format!("Không tìm thấy thư mục plugin: {}", dir.display()));
+        return Err(format!("Plugin directory not found: {}", dir.display()));
     }
     PluginPackage::from_dir(&dir, &wasmi::Engine::default())
 }
@@ -60,13 +60,13 @@ pub fn load_folder_plugin_entrypoint(
     manifest_json: &str,
 ) -> Result<Vec<u8>, String> {
     if !valid_folder_slug(slug) {
-        return Err(format!("Slug plugin thư mục không hợp lệ: {slug}"));
+        return Err(format!("Invalid folder plugin slug: {slug}"));
     }
     let manifest = PluginManifest::from_json_str(manifest_json)?;
     let entry_path = plugins_root.join(slug).join(&manifest.entrypoint);
     fs::read(&entry_path).map_err(|e| {
         format!(
-            "Không thể đọc entrypoint {} của folder plugin '{slug}': {e}",
+            "Could not read entrypoint {} of folder plugin '{slug}': {e}",
             manifest.entrypoint
         )
     })

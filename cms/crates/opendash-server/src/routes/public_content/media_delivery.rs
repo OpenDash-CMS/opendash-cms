@@ -6,7 +6,7 @@ use media::{MediaAsset, PublicMediaTarget};
 fn missing(target: PublicMediaTarget) -> ApiError {
     match target {
         PublicMediaTarget::Variant(..) => {
-            ApiError::not_found("Biến thể media công khai không tồn tại.")
+            ApiError::not_found("The public media variant does not exist.")
         }
         _ => ApiError::not_found("Ảnh công khai không tồn tại."),
     }
@@ -116,7 +116,7 @@ pub async fn media_variant(
     Path((id, spec_ext)): Path<(String, String)>,
 ) -> ApiResult<Response> {
     let (spec, format) = opendash_core::media::parse_variant_spec_ext(&spec_ext)
-        .ok_or_else(|| ApiError::not_found("Biến thể media công khai không tồn tại."))?;
+        .ok_or_else(|| ApiError::not_found("The public media variant does not exist."))?;
     media_response(
         &method,
         &headers,

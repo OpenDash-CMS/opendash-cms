@@ -18,7 +18,7 @@ pub(super) fn classify_js_error(err: &JsError, cancelled: bool) -> (&'static str
     let msg = err.to_string();
     let lower = msg.to_ascii_lowercase();
     if cancelled || lower.contains("deadline exceeded") || lower.contains("cancelled") {
-        ("timeout", "Quá thời gian thực thi JavaScript.".to_owned())
+        ("timeout", "JavaScript execution timed out.".to_owned())
     } else if lower.contains("runtimelimit")
         || lower.contains("iteration loops")
         || lower.contains("loop iteration")
@@ -29,10 +29,10 @@ pub(super) fn classify_js_error(err: &JsError, cancelled: bool) -> (&'static str
     {
         (
             "out_of_fuel",
-            format!("JavaScript vượt quá giới hạn thực thi (RuntimeLimits): {msg}"),
+            format!("JavaScript exceeds execution limits (RuntimeLimits): {msg}"),
         )
     } else {
-        ("trap", format!("Lỗi thực thi JavaScript: {msg}"))
+        ("trap", format!("JavaScript execution error: {msg}"))
     }
 }
 
@@ -58,7 +58,10 @@ pub fn execute_js_worker(
         host_fn.to_js_function(ctx.realm()),
         Attribute::WRITABLE | Attribute::CONFIGURABLE,
     ) {
-        return make_err("internal", format!("Không thể khởi tạo host bridge: {err}"));
+        return make_err(
+            "internal",
+            format!("Could not initialize host bridge: {err}"),
+        );
     }
 
     let dispatch_val = match ctx.eval(Source::from_bytes(OD_BOOTSTRAP_JS.as_bytes())) {
@@ -66,12 +69,12 @@ pub fn execute_js_worker(
         Err(err) => {
             return make_err(
                 "internal",
-                format!("Không thể khởi tạo OpenDash JS SDK: {err}"),
+                format!("Could not initialize OpenDash JS SDK: {err}"),
             );
         }
     };
     let Some(dispatch_fn) = dispatch_val.as_callable() else {
-        return make_err("internal", "OpenDash JS SDK dispatcher không hợp lệ.");
+        return make_err("internal", "Invalid OpenDash JS SDK dispatcher.");
     };
 
     // Phase 1: Top-level script evaluation (registration only; host calls forbidden)
@@ -92,13 +95,13 @@ pub fn execute_js_worker(
         }
     });
     if cancelled_before_dispatch {
-        return make_err("timeout", "Quá thời gian thực thi JavaScript.");
+        return make_err("timeout", "JavaScript execution timed out.");
     }
 
     let env_js = match JsValue::from_json(&input, &mut ctx) {
         Ok(v) => v,
         Err(err) => {
-            return make_err("internal", format!("Không thể chuyển input sang JS: {err}"));
+            return make_err("internal", format!("Could not convert input to JS: {err}"));
         }
     };
 
@@ -131,7 +134,7 @@ pub fn execute_js_worker(
             boa_engine::builtins::promise::PromiseState::Pending => {
                 return make_err(
                     "invalid_output",
-                    "Promise chưa hoàn tất trong handler plugin.",
+                    "Promise has not completed in the plugin handler.",
                 );
             }
         }
@@ -143,17 +146,17 @@ pub fn execute_js_worker(
         Err(err) => {
             return make_err(
                 "invalid_output",
-                format!("Không thể chuyển kết quả JS sang JSON: {err}"),
+                format!("Could not convert JS result to JSON: {err}"),
             );
         }
     };
 
     let bridge = ACTIVE_HOST.with(|cell| cell.borrow_mut().take());
     let Some(bridge) = bridge else {
-        return make_err("internal", "HostContext bị mất sau khi thực thi JS.");
+        return make_err("internal", "HostContext was lost after JS execution.");
     };
     if bridge.ctx.is_cancelled() {
-        return make_err("timeout", "Quá thời gian thực thi JavaScript.");
+        return make_err("timeout", "JavaScript execution timed out.");
     }
 
     if result_json.get("ok").and_then(Value::as_bool) != Some(true) {
@@ -164,7 +167,7 @@ pub fn execute_js_worker(
         let err_msg = result_json
             .get("error")
             .and_then(Value::as_str)
-            .unwrap_or("Lỗi thực thi JS handler.");
+            .unwrap_or("JS handler execution error.");
         return make_err(err_type, err_msg);
     }
 
@@ -174,13 +177,13 @@ pub fn execute_js_worker(
         Ok(_) => {
             return make_err(
                 "invalid_output",
-                "Đầu ra JSON từ JavaScript vượt quá giới hạn 1 MiB.",
+                "JSON output from JavaScript exceeds the limit of 1 MiB.",
             );
         }
         Err(err) => {
             return make_err(
                 "invalid_output",
-                format!("Không thể serialize đầu ra JSON từ JavaScript: {err}"),
+                format!("Could not serialize JSON output from JavaScript: {err}"),
             );
         }
     }

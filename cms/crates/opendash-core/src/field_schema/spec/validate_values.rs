@@ -48,7 +48,7 @@ pub(crate) fn validate_map_against_specs(
             {
                 continue;
             }
-            return Err("Payload chứa khóa field không tồn tại trong schema.");
+            return Err("The payload contains a field key that does not exist in the schema.");
         }
     }
 
@@ -87,7 +87,7 @@ pub(crate) fn validate_map_against_specs(
                         && spec.field_type == FieldType::Repeater
                         && spec.min_items.is_some_and(|m| m > 0));
                 if missing_required {
-                    return Err("Thiếu giá trị cho trường bắt buộc.");
+                    return Err("Missing value for a required field.");
                 }
             }
             continue;

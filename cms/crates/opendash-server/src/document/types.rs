@@ -177,7 +177,7 @@ pub fn normalize_document_with_policy(
                 if phase != Phase::BeforeHtml || seen_doctype {
                     return Err(DocumentNormalizationDiagnostic::new(
                         "duplicate_or_misplaced_doctype",
-                        "DOCTYPE trùng lặp hoặc đặt sai vị trí.",
+                        "Duplicate or misplaced DOCTYPE.",
                     ));
                 }
                 seen_doctype = true;
@@ -193,7 +193,7 @@ pub fn normalize_document_with_policy(
                     if !t.trim().is_empty() {
                         return Err(DocumentNormalizationDiagnostic::new(
                             "text_outside_body",
-                            "Nội dung văn bản nằm ngoài thẻ <body>.",
+                            "Text content is outside the <body> tag.",
                         ));
                     }
                 }
@@ -208,7 +208,7 @@ pub fn normalize_document_with_policy(
                 _ => {
                     return Err(DocumentNormalizationDiagnostic::new(
                         "style_outside_envelope",
-                        "Thẻ <style> nằm ngoài <head>/<body>.",
+                        "The <style> tag is outside <head>/<body>.",
                     ));
                 }
             },
@@ -218,7 +218,7 @@ pub fn normalize_document_with_policy(
                 _ => {
                     return Err(DocumentNormalizationDiagnostic::new(
                         "script_outside_envelope",
-                        "Thẻ <script> nằm ngoài <head>/<body>.",
+                        "The <script> tag is outside <head>/<body>.",
                     ));
                 }
             },
@@ -232,7 +232,7 @@ pub fn normalize_document_with_policy(
                     if phase != Phase::BeforeHtml || self_closing {
                         return Err(DocumentNormalizationDiagnostic::new(
                             "invalid_html_envelope",
-                            "Thẻ <html> trùng lặp hoặc lồng nhau.",
+                            "Duplicate or nested <html> tag.",
                         ));
                     }
                     let attrs = parse_attributes(attrs_raw, allow_trusted_theme_markup)?;
@@ -256,7 +256,7 @@ pub fn normalize_document_with_policy(
                     if !matches!(phase, Phase::InHtmlBeforeHead) || seen_head || self_closing {
                         return Err(DocumentNormalizationDiagnostic::new(
                             "invalid_head_envelope",
-                            "Thẻ <head> trùng lặp, lồng nhau hoặc đặt sau <body>.",
+                            "Duplicate, nested, or post-<body> <head> tag.",
                         ));
                     }
                     seen_head = true;
@@ -271,7 +271,7 @@ pub fn normalize_document_with_policy(
                     {
                         return Err(DocumentNormalizationDiagnostic::new(
                             "invalid_body_envelope",
-                            "Thẻ <body> trùng lặp hoặc đặt sai vị trí.",
+                            "Duplicate or misplaced <body> tag.",
                         ));
                     }
                     seen_body = true;
@@ -309,7 +309,7 @@ pub fn normalize_document_with_policy(
                     _ => {
                         return Err(DocumentNormalizationDiagnostic::new(
                             "tag_outside_envelope",
-                            format!("Thẻ <{name}> nằm ngoài <head>/<body>."),
+                            format!("The <{name}> tag is outside <head>/<body>."),
                         ));
                     }
                 },
@@ -319,7 +319,7 @@ pub fn normalize_document_with_policy(
                     if phase != Phase::InHead {
                         return Err(DocumentNormalizationDiagnostic::new(
                             "unexpected_close_head",
-                            "Thẻ </head> không khớp.",
+                            "Unmatched </head> tag.",
                         ));
                     }
                     phase = Phase::InHtmlBetweenHeadAndBody;
@@ -328,7 +328,7 @@ pub fn normalize_document_with_policy(
                     if phase != Phase::InBody {
                         return Err(DocumentNormalizationDiagnostic::new(
                             "unexpected_close_body",
-                            "Thẻ </body> không khớp.",
+                            "Unmatched </body> tag.",
                         ));
                     }
                     phase = Phase::AfterBody;
@@ -337,7 +337,7 @@ pub fn normalize_document_with_policy(
                     if phase != Phase::AfterBody {
                         return Err(DocumentNormalizationDiagnostic::new(
                             "unexpected_close_html",
-                            "Thẻ </html> không khớp hoặc thiếu <body>.",
+                            "Unmatched </html> tag or missing <body>.",
                         ));
                     }
                     phase = Phase::AfterHtml;
@@ -355,7 +355,7 @@ pub fn normalize_document_with_policy(
                     _ => {
                         return Err(DocumentNormalizationDiagnostic::new(
                             "close_tag_outside_envelope",
-                            format!("Thẻ </{name}> nằm ngoài envelope."),
+                            format!("The </{name}> tag is outside the envelope."),
                         ));
                     }
                 },
@@ -366,7 +366,7 @@ pub fn normalize_document_with_policy(
     if phase != Phase::AfterHtml || !seen_body {
         return Err(DocumentNormalizationDiagnostic::new(
             "incomplete_envelope",
-            "Envelope HTML không đầy đủ.",
+            "Incomplete HTML envelope.",
         ));
     }
 

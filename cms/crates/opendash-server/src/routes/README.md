@@ -8,7 +8,7 @@ See [Core Foundation](../../../../../docs/contracts/CORE_FOUNDATION.md) and [M8 
 
 ## Interface
 
-- **Module Index** ([`mod.rs`](mod.rs)): exports 26 submodules (`auth`, `builder`, `contact`, `content`, `dashboard`, `entries`, `extensions`, `fields`, `health`, `import`, `l10n`, `media`, `menu`, `operations`, `patterns`, `plugin`, `public`, `public_content`, `redirects`, `seo`, `settings`, `sitemap`, `smtp`, `taxonomy`, `themes`, `users`).
+- **Module Index** ([`mod.rs`](mod.rs)): exports 27 submodules (`auth`, `builder`, `contact`, `contact_sheets`, `content`, `dashboard`, `entries`, `extensions`, `fields`, `health`, `import`, `l10n`, `media`, `menu`, `operations`, `patterns`, `plugin`, `public`, `public_content`, `redirects`, `seo`, `settings`, `sitemap`, `smtp`, `taxonomy`, `themes`, `users`).
 - **Auth, Users & Dashboard** ([`auth.rs`](auth.rs), [`users.rs`](users.rs), [`dashboard.rs`](dashboard.rs)):
   - `[auth.rs:auth_setup]`, `[auth.rs:auth_login]`, `[auth.rs:auth_me]`, `[auth.rs:auth_logout]` (`/auth/*`).
   - `[users.rs:user_list]`, `[users.rs:user_create]`, `[users.rs:user_patch]`, `[users.rs:user_reset_password]`, `[users.rs:user_delete]`, `[users.rs:profile_get]`, `[users.rs:profile_put]` (`/api/admin/users/*`, `/api/admin/profile`).
@@ -34,6 +34,7 @@ See [Core Foundation](../../../../../docs/contracts/CORE_FOUNDATION.md) and [M8 
   - `[redirects/rules.rs:list_redirects]`, `[redirects/rules.rs:get_redirect]`, `[redirects/rules.rs:create_redirect]`, `[redirects/rules.rs:update_redirect]`, `[redirects/rules.rs:delete_redirect]`, `[redirects/csv.rs:import_redirects]`, `[redirects/csv.rs:export_redirects]`, `[redirects/not_found_logs.rs:list_not_found_logs_handler]`, `[redirects/not_found_logs.rs:delete_not_found_log_handler]`, `[redirects/not_found_logs.rs:bulk_delete_not_found_logs_handler]`, `[redirects/not_found_logs.rs:clear_not_found_logs_handler]`.
   - `[sitemap.rs:robots_txt]`, `[sitemap.rs:sitemap_index]`, `[sitemap.rs:sitemap_part]`.
   - `[contact.rs:public_submit]`, `[contact.rs:public_received]`, `[contact.rs:admin_list_forms]`, `[contact.rs:admin_get_form]`, `[contact.rs:admin_create_form]`, `[contact.rs:admin_update_form]`, `[contact.rs:admin_delete_form]`, `[contact.rs:admin_list_submissions]`, `[contact.rs:admin_get_submission]`, `[contact.rs:admin_delete_submission]`.
+  - `[contact_sheets.rs:admin_get_form_sheet]`, `[contact_sheets.rs:admin_put_form_sheet]`, `[contact_sheets.rs:admin_test_form_sheet]`, `[contact_sheets.rs:admin_sync_submission_sheet]`.
   - `[smtp.rs:get_smtp_settings]`, `[smtp.rs:put_smtp_settings]`, `[smtp.rs:test_smtp_settings]`, `[smtp.rs:notify_submission]`.
   - `[operations.rs:diagnostics]`, `[operations.rs:reconcile_plan]`, `[operations.rs:reconcile_apply]`, `[operations.rs:quarantine_purge]`, `[operations.rs:create_backup]`, `[operations.rs:list_backups]`, `[operations.rs:download_backup_file]`, `[operations.rs:delete_backup_artifact]`, `[operations.rs:get_operation_job]`, `[operations.rs:cancel_operation_job]`, `[operations.rs:upload_restore_archive]`, `[operations.rs:create_restore]`, `[operations.rs:get_recovery_status]`, `[operations.rs:activate_recovery]`.
 - **Public Delivery & Health** ([`public.rs`](public.rs), [`public_content.rs`](public_content/mod.rs), [`health.rs`](health.rs)):
@@ -51,7 +52,7 @@ See [Core Foundation](../../../../../docs/contracts/CORE_FOUNDATION.md) and [M8 
 
 ## Side Effects
 
-- Delegates SQLite reads/writes, filesystem media/theme/plugin/backup operations, SMTP dispatches, and JS/Wasm extension executions through `../storage/`, `../plugin/`, `../media/`, `../smtp.rs`, and `../operations.rs`.
+- Delegates SQLite reads/writes, filesystem media/theme/plugin/backup operations, email dispatches, and JS/Wasm extension executions through `../storage/`, `../plugin/`, `../media/`, `../smtp/mod.rs`, and `../operations.rs`.
 - Enqueues asynchronous post-commit plugin hooks (`ContentAfterSave`, etc.) and projection recomputation jobs after committed mutations (`[builder.rs:enqueue_entry_builder_after_save]`, `[plugin.rs:maybe_spawn_projection_recompute]`).
 - Sets/clears `opendash_session` HTTP cookies on login and logout (`[auth.rs:auth_login]`, `[auth.rs:auth_logout]`).
 

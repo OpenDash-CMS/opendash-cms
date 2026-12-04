@@ -1,10 +1,10 @@
+import { metadataLabel } from '../../i18n/metadata.ts';
 import React, { useMemo, useState } from 'react';
 import type { EffectiveTermEditorConfig } from '../../api/taxonomy.ts';
 import { AdminButton } from '../../components/AdminPrimitives.tsx';
 import { isUiOnlyFieldType } from '../../fields/helpers.ts';
 import { UnifiedFieldForm } from '../../fields/UnifiedFieldForm.tsx';
 import { __ } from '../../i18n/index.tsx';
-
 export interface TermMetaFieldGroupsProps {
   config: EffectiveTermEditorConfig;
   values: Record<string, unknown>;
@@ -61,11 +61,11 @@ export const TermMetaFieldGroups: React.FC<TermMetaFieldGroupsProps> = ({
             className={containerClass}
             data-term-group={grp.group_id}
           >
-            <legend className="px-1 text-sm font-semibold text-zinc-900">{grp.title}</legend>
+            <legend className="px-1 text-sm font-semibold text-zinc-900">{metadataLabel(grp, 'title', grp.title)}</legend>
             {(grp.description || grp.presentation.collapsible) && (
               <div className="flex flex-wrap items-center justify-between gap-2">
                 {grp.description ? (
-                  <p className="text-xs text-zinc-500">{grp.description}</p>
+                  <p className="text-xs text-zinc-500">{metadataLabel(grp, 'description', grp.description)}</p>
                 ) : (
                   <span />
                 )}

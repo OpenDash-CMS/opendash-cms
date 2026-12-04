@@ -106,7 +106,7 @@ pub(in crate::storage) async fn sync_taxonomy_content_types_in_tx(
         .await?;
         if exists.is_none() {
             return Err(ApiError::not_found(format!(
-                "Loại nội dung '{cpt}' được chọn trong content_types không tồn tại."
+                "Content type '{cpt}' selected in content_types does not exist."
             )));
         }
     }
@@ -170,7 +170,7 @@ pub(in crate::storage) async fn load_stored_term_values_and_seo_in_conn(
         return Err(ApiError::not_found("Không tìm thấy term."));
     };
     let values: BTreeMap<String, Value> = serde_json::from_str(&raw_values)
-        .map_err(|_| ApiError::internal("values_json của taxonomy_terms không hợp lệ."))?;
+        .map_err(|_| ApiError::internal("Invalid taxonomy_terms values_json."))?;
     let seo = TermSeoInput {
         title,
         description,
@@ -331,27 +331,31 @@ pub(in crate::storage) async fn write_term_meta_and_seo_in_tx(
         // Pre-lookup Role Gate BEFORE token check (never disclose restricted schema on downgrade)
         for key in patch.keys() {
             let Some(entry) = eff.effective_fields.get(key) else {
-                return Err(ApiError::forbidden("Không có quyền cập nhật trường này."));
+                return Err(ApiError::forbidden(
+                    "You do not have permission to update this field.",
+                ));
             };
             let Some(grp) = eff
                 .attached_groups
                 .iter()
                 .find(|g| g.group_id == entry.source_id)
             else {
-                return Err(ApiError::forbidden("Nhóm trường không tồn tại."));
+                return Err(ApiError::forbidden("The field group does not exist."));
             };
             if !grp.is_runtime_active() || !evaluate_location_rules(&grp.location, &eval_ctx) {
                 return Err(ApiError::forbidden(
-                    "Không có quyền chỉnh sửa trường trong ngữ cảnh này.",
+                    "You do not have permission to edit the field in this context.",
                 ));
             }
             let (_, min_edit, _) = entry.definition.effective_acl();
             if actor_role < min_edit {
-                return Err(ApiError::forbidden("Không có quyền chỉnh sửa trường này."));
+                return Err(ApiError::forbidden(
+                    "You do not have permission to edit this field.",
+                ));
             }
         }
         let token = schema_token
-            .ok_or_else(|| ApiError::bad_request("Thiếu schema_token để ghi term meta."))?;
+            .ok_or_else(|| ApiError::bad_request("schema_token is required to write term meta."))?;
         let current_tok = compute_term_schema_token(&eff, actor_role);
         if token != current_tok {
             return Err(ApiError::conflict(
@@ -458,9 +462,7 @@ pub(in crate::storage) async fn write_term_meta_and_seo_in_tx(
         opendash_core::content::PatchField::Omitted => {}
         opendash_core::content::PatchField::Clear => {
             if actor_role != FieldRole::Admin {
-                return Err(ApiError::forbidden(
-                    "Editor không được chỉnh sửa SEO của term.",
-                ));
+                return Err(ApiError::forbidden("Editors cannot edit term SEO."));
             }
             sqlx::query(
                 "UPDATE taxonomy_terms
@@ -479,9 +481,7 @@ pub(in crate::storage) async fn write_term_meta_and_seo_in_tx(
         }
         opendash_core::content::PatchField::Set(seo) => {
             if actor_role != FieldRole::Admin {
-                return Err(ApiError::forbidden(
-                    "Editor không được chỉnh sửa SEO của term.",
-                ));
+                return Err(ApiError::forbidden("Editors cannot edit term SEO."));
             }
             crate::storage::seo::apply_term_robots_in_conn(conn, term_id, &seo.robots).await?;
             let seo = crate::seo::validate_seo_input(&crate::seo::SeoMetadataInput {
@@ -501,13 +501,13 @@ pub(in crate::storage) async fn write_term_meta_and_seo_in_tx(
                 .await?;
                 let Some(r) = row else {
                     return Err(ApiError::bad_request(
-                        "Ảnh SEO og_image_id không tồn tại hoặc đang ở thùng rác.",
+                        "The SEO image og_image_id does not exist or is in the Trash.",
                     ));
                 };
                 let kind_str: String = r.try_get("kind")?;
                 if kind_str != "image" {
                     return Err(ApiError::bad_request(
-                        "og_image_id của term SEO phải là ảnh.",
+                        "The term SEO og_image_id must be an image.",
                     ));
                 }
             }

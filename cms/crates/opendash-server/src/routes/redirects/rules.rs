@@ -1,3 +1,4 @@
+use crate::l10n::host_extractors::HostPath;
 use std::sync::Arc;
 
 use axum::{
@@ -88,7 +89,7 @@ pub async fn get_redirect(
     State(db): State<SqlitePool>,
     telemetry: Option<Extension<Arc<RedirectTelemetryBuffer>>>,
     headers: HeaderMap,
-    Path(id): Path<i64>,
+    HostPath(id): HostPath<i64>,
 ) -> ApiResult<impl IntoResponse> {
     require_admin(&headers, &db).await?;
     if let Some(Extension(buf)) = telemetry {
@@ -160,7 +161,7 @@ pub async fn update_redirect(
     State(db): State<SqlitePool>,
     telemetry: Option<Extension<Arc<RedirectTelemetryBuffer>>>,
     headers: HeaderMap,
-    Path(id): Path<i64>,
+    HostPath(id): HostPath<i64>,
     payload: Result<Json<UpdateManualRedirectRequest>, JsonRejection>,
 ) -> ApiResult<impl IntoResponse> {
     require_admin_with_csrf(&headers, &db).await?;
@@ -211,7 +212,7 @@ pub async fn delete_redirect(
     State(db): State<SqlitePool>,
     telemetry: Option<Extension<Arc<RedirectTelemetryBuffer>>>,
     headers: HeaderMap,
-    Path(id): Path<i64>,
+    HostPath(id): HostPath<i64>,
 ) -> ApiResult<impl IntoResponse> {
     require_admin_with_csrf(&headers, &db).await?;
     if let Some(Extension(buf)) = telemetry {

@@ -578,7 +578,7 @@ pub async fn list_local_theme_templates(
                 .map(|key| format!("page_layout:{key}")),
         );
     for role in targets {
-        let reason = Some("Quản lý template qua typed target và Template Overrides.");
+        let reason = Some("manage_typed_template_overrides");
         theme_templates.push(LocalThemeTemplateDescriptor {
             role,
             theme_id: theme_id.clone(),

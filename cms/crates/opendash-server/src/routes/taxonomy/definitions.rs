@@ -1,4 +1,5 @@
 use super::*;
+use crate::l10n::host_extractors::HostPath;
 
 fn definition_response(status: StatusCode, definition: TaxonomyDefinition) -> Response {
     (
@@ -27,7 +28,7 @@ pub async fn taxonomy_definitions_list(
 pub async fn taxonomy_definitions_get(
     State(db): State<SqlitePool>,
     headers: HeaderMap,
-    Path(key): Path<String>,
+    HostPath(key): HostPath<String>,
 ) -> ApiResult<Response> {
     require_session(&headers, &db).await?;
     if !valid_content_type_key(&key) {
@@ -43,7 +44,7 @@ pub async fn taxonomy_definitions_get(
 pub async fn taxonomy_definitions_effective_editor_config(
     State(db): State<SqlitePool>,
     headers: HeaderMap,
-    Path(key): Path<String>,
+    HostPath(key): HostPath<String>,
 ) -> ApiResult<Response> {
     let actor = require_session(&headers, &db).await?;
     if !valid_content_type_key(&key) {
@@ -74,7 +75,7 @@ pub async fn taxonomy_definitions_patch(
     crate::operations::AdmittedMutation(_lease): crate::operations::AdmittedMutation,
     State(db): State<SqlitePool>,
     headers: HeaderMap,
-    Path(key): Path<String>,
+    HostPath(key): HostPath<String>,
     payload: Result<Json<TaxonomyDefinitionPatch>, JsonRejection>,
 ) -> ApiResult<Response> {
     let actor = require_admin_with_csrf(&headers, &db).await?;
@@ -91,7 +92,7 @@ pub async fn taxonomy_definitions_delete(
     crate::operations::AdmittedMutation(_lease): crate::operations::AdmittedMutation,
     State(db): State<SqlitePool>,
     headers: HeaderMap,
-    Path(key): Path<String>,
+    HostPath(key): HostPath<String>,
 ) -> ApiResult<Response> {
     let actor = require_admin_with_csrf(&headers, &db).await?;
     if !valid_content_type_key(&key) {
@@ -109,7 +110,7 @@ pub async fn taxonomy_definitions_delete(
 pub async fn taxonomy_eligibility_list(
     State(db): State<SqlitePool>,
     headers: HeaderMap,
-    Path(content_type_key): Path<String>,
+    HostPath(content_type_key): HostPath<String>,
 ) -> ApiResult<Response> {
     require_session(&headers, &db).await?;
     let rows =
@@ -134,7 +135,7 @@ pub async fn taxonomy_eligibility_put(
     crate::operations::AdmittedMutation(_lease): crate::operations::AdmittedMutation,
     State(db): State<SqlitePool>,
     headers: HeaderMap,
-    Path(content_type_key): Path<String>,
+    HostPath(content_type_key): HostPath<String>,
     payload: Result<Json<TaxonomyEligibilityPut>, JsonRejection>,
 ) -> ApiResult<Response> {
     let actor = require_admin_with_csrf(&headers, &db).await?;
@@ -167,7 +168,7 @@ pub async fn taxonomy_eligibility_put(
 pub async fn taxonomy_eligibility_effective(
     State(db): State<SqlitePool>,
     headers: HeaderMap,
-    Path(content_type_key): Path<String>,
+    HostPath(content_type_key): HostPath<String>,
 ) -> ApiResult<Response> {
     require_session(&headers, &db).await?;
     if !valid_content_type_key(&content_type_key) {
@@ -182,7 +183,7 @@ pub async fn taxonomy_eligibility_effective(
 pub async fn taxonomy_eligibility_configured(
     State(db): State<SqlitePool>,
     headers: HeaderMap,
-    Path(content_type_key): Path<String>,
+    HostPath(content_type_key): HostPath<String>,
 ) -> ApiResult<Response> {
     require_admin(&headers, &db).await?;
     let configured =

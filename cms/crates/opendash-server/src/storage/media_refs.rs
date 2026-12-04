@@ -429,24 +429,6 @@ pub struct MediaInventoryRow {
     pub version: i64,
 }
 
-fn extract_64hex_tokens(text: &str, out: &mut HashSet<String>) {
-    let bytes = text.as_bytes();
-    let mut i = 0usize;
-    while i < bytes.len() {
-        if bytes[i].is_ascii_hexdigit() {
-            let start = i;
-            while i < bytes.len() && bytes[i].is_ascii_hexdigit() {
-                i += 1;
-            }
-            if i - start == 64 {
-                out.insert(text[start..i].to_ascii_lowercase());
-            }
-        } else {
-            i += 1;
-        }
-    }
-}
-
 pub async fn load_media_inventory_bounded(
     db: &SqlitePool,
     max_records: usize,
@@ -499,7 +481,20 @@ pub async fn count_reconcile_records_bounded(
         sqlx::query_scalar("SELECT COUNT(*) FROM contact_notification_attempts")
             .fetch_one(db)
             .await?;
-    let total = media_count + delete_job_count + replace_job_count + attempt_count;
+    let sheet_config_count: i64 =
+        sqlx::query_scalar("SELECT COUNT(*) FROM contact_form_sheet_configs")
+            .fetch_one(db)
+            .await?;
+    let sheet_attempt_count: i64 =
+        sqlx::query_scalar("SELECT COUNT(*) FROM contact_sheet_delivery_attempts")
+            .fetch_one(db)
+            .await?;
+    let total = media_count
+        + delete_job_count
+        + replace_job_count
+        + attempt_count
+        + sheet_config_count
+        + sheet_attempt_count;
     if total as usize > max_records {
         return Err(ApiError::conflict(
             "Tổng số bản ghi cần đối soát vượt giới hạn reconcile (tối đa 10.000 bản ghi).",
@@ -508,80 +503,10 @@ pub async fn count_reconcile_records_bounded(
     Ok(total as usize)
 }
 
-pub async fn collect_referenced_secret_refs(db: &SqlitePool) -> ApiResult<HashSet<String>> {
-    let mut refs = HashSet::new();
-
-    let settings_rows =
-        sqlx::query("SELECT secret_ref FROM site_smtp_settings WHERE secret_ref IS NOT NULL")
-            .fetch_all(db)
-            .await?;
-    for row in settings_rows {
-        let raw: String = row.try_get("secret_ref")?;
-        extract_64hex_tokens(&raw, &mut refs);
-    }
-
-    let attempt_rows =
-        sqlx::query("SELECT transport_snapshot_json FROM contact_notification_attempts")
-            .fetch_all(db)
-            .await?;
-    for row in attempt_rows {
-        let raw: String = row.try_get("transport_snapshot_json")?;
-        extract_64hex_tokens(&raw, &mut refs);
-    }
-
-    Ok(refs)
-}
-
-#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub struct ExtensionSecretInventoryItem {
-    pub owner_subdir: String,
-    pub package_id: String,
-    pub secret_ref: String,
-}
-
-/// Collects extension secret files referenced in `theme_option_values` for plugins and
-/// theme functions by parsing strictly typed JSON objects `{"secret_ref": "<64-hex>", ...}`
-/// (never scanning raw text with `extract_64hex_tokens`, avoiding collisions with Media IDs).
-pub async fn collect_referenced_extension_secret_refs(
-    db: &SqlitePool,
-) -> ApiResult<Vec<ExtensionSecretInventoryItem>> {
-    let rows = sqlx::query(
-        "SELECT owner_kind, owner_id, value_json
-           FROM theme_option_values
-          WHERE owner_kind IN ('plugin', 'theme_functions')
-          ORDER BY owner_kind ASC, owner_id ASC, option_key ASC",
-    )
-    .fetch_all(db)
-    .await?;
-
-    let mut items = std::collections::BTreeSet::new();
-    for row in rows {
-        let owner_kind: String = row.try_get("owner_kind")?;
-        let owner_id: String = row.try_get("owner_id")?;
-        let value_json: String = row.try_get("value_json")?;
-        if opendash_core::id::validate_package_id(&owner_id).is_err() {
-            continue;
-        }
-        let Ok(val) = serde_json::from_str::<serde_json::Value>(&value_json) else {
-            continue;
-        };
-        let Some(secret_ref) = crate::storage::settings::is_secret_sentinel(&val) else {
-            continue;
-        };
-        let owner_subdir = match owner_kind.as_str() {
-            "plugin" => "plugins",
-            "theme_functions" => "themes",
-            _ => continue,
-        };
-        items.insert(ExtensionSecretInventoryItem {
-            owner_subdir: owner_subdir.to_owned(),
-            package_id: owner_id,
-            secret_ref: secret_ref.to_owned(),
-        });
-    }
-
-    Ok(items.into_iter().collect())
-}
+pub use super::secret_refs::{
+    ExtensionSecretInventoryItem, collect_referenced_extension_secret_refs,
+    collect_referenced_secret_refs,
+};
 
 pub async fn is_media_unreferenced(db: &SqlitePool, media_id: &str) -> ApiResult<bool> {
     let mut conn = db.acquire().await?;

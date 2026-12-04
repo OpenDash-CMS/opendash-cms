@@ -112,7 +112,7 @@ pub(super) async fn format_route_output(
             return json_error_response(
                 StatusCode::BAD_GATEWAY,
                 "response_too_large",
-                "Phản hồi từ route mở rộng vượt quá giới hạn 1 MiB.",
+                "Response from the extension route exceeds the 1 MiB limit.",
             );
         }
         let mut headers = no_store_nosniff_headers();
@@ -149,7 +149,7 @@ pub(super) async fn format_route_output(
                     return json_error_response(
                         StatusCode::BAD_GATEWAY,
                         "response_too_large",
-                        "Phản hồi JSON từ route mở rộng vượt quá giới hạn 1 MiB.",
+                        "JSON response from the extension route exceeds the 1 MiB limit.",
                     );
                 }
             };
@@ -170,7 +170,7 @@ pub(super) async fn format_route_output(
                 return json_error_response(
                     StatusCode::BAD_GATEWAY,
                     "response_too_large",
-                    "Phản hồi văn bản từ route mở rộng vượt quá giới hạn 1 MiB.",
+                    "Text response from the extension route exceeds the 1 MiB limit.",
                 );
             }
             let mut headers = no_store_nosniff_headers();
@@ -186,7 +186,7 @@ pub(super) async fn format_route_output(
                 return json_error_response(
                     StatusCode::BAD_GATEWAY,
                     "response_too_large",
-                    "Phản hồi HTML từ route mở rộng vượt quá giới hạn 1 MiB.",
+                    "HTML response from the extension route exceeds the 1 MiB limit.",
                 );
             }
             if !render_trusted_html
@@ -196,7 +196,7 @@ pub(super) async fn format_route_output(
                 return json_error_response(
                     StatusCode::BAD_GATEWAY,
                     "unsafe_html_output",
-                    "HTML trả về từ route không tin cậy bị bộ lọc bảo mật từ chối.",
+                    "HTML returned by an untrusted route was rejected by the security filter.",
                 );
             }
             let normalized_body = match document::normalize_public_document_with_options(
@@ -208,7 +208,7 @@ pub(super) async fn format_route_output(
                     return json_error_response(
                         StatusCode::BAD_GATEWAY,
                         "invalid_html_output",
-                        "Không thể chuẩn hóa HTML trả về từ route mở rộng.",
+                        "Could not normalize HTML returned by the extension route.",
                     );
                 }
             };
@@ -243,7 +243,7 @@ pub(super) async fn format_route_output(
                     return json_error_response(
                         StatusCode::BAD_GATEWAY,
                         "response_too_large",
-                        "Tài liệu HTML từ route mở rộng vượt quá giới hạn 1 MiB.",
+                        "HTML document from extension route exceeds the limit of 1 MiB.",
                     );
                 }
                 Err(err_resp) => return err_resp,
@@ -262,7 +262,7 @@ pub(super) async fn format_route_output(
         _ => json_error_response(
             StatusCode::BAD_GATEWAY,
             "unsupported_content_type",
-            "content_type không được hỗ trợ cho route mở rộng.",
+            "Unsupported content_type for extension route.",
         ),
     }
 }
@@ -291,7 +291,7 @@ pub(super) async fn handle_public_get_inner(
             return Ok(json_error_response(
                 StatusCode::NOT_FOUND,
                 "not_found",
-                "Không tìm thấy route mở rộng.",
+                "Extension route not found.",
             ));
         }
         Err((st, msg)) => return Ok(json_error_response(st, "route_unavailable", &msg)),
@@ -300,7 +300,7 @@ pub(super) async fn handle_public_get_inner(
         return Ok(json_error_response(
             StatusCode::FORBIDDEN,
             "forbidden",
-            "Route yêu cầu phiên đăng nhập; hãy gọi qua /api/p/.",
+            "This route requires a login session; call it through /api/p/.",
         ));
     }
     let payload = json!({
@@ -375,7 +375,7 @@ pub(super) async fn handle_api_get_inner(
             return Ok(json_error_response(
                 StatusCode::NOT_FOUND,
                 "not_found",
-                "Không tìm thấy route mở rộng.",
+                "Extension route not found.",
             ));
         }
         Err((st, msg)) => return Ok(json_error_response(st, "route_unavailable", &msg)),
@@ -385,7 +385,7 @@ pub(super) async fn handle_api_get_inner(
             return Ok(json_error_response(
                 StatusCode::FORBIDDEN,
                 "forbidden",
-                "Route chỉ dành cho quản trị viên.",
+                "This route is for administrators only.",
             ));
         }
         RouteAccess::Session | RouteAccess::Admin => {}
@@ -393,7 +393,7 @@ pub(super) async fn handle_api_get_inner(
             return Ok(json_error_response(
                 StatusCode::FORBIDDEN,
                 "forbidden",
-                "Route công khai không chạy trên /api/p/.",
+                "Public routes do not run on /api/p/.",
             ));
         }
     }
@@ -483,7 +483,7 @@ pub(super) async fn execute_api_post_after_auth(
             return Ok(json_error_response(
                 StatusCode::NOT_FOUND,
                 "not_found",
-                "Không tìm thấy route mở rộng.",
+                "Extension route not found.",
             ));
         }
         Err((st, msg)) => return Ok(json_error_response(st, "route_unavailable", &msg)),
@@ -493,7 +493,7 @@ pub(super) async fn execute_api_post_after_auth(
             return Ok(json_error_response(
                 StatusCode::FORBIDDEN,
                 "forbidden",
-                "Route chỉ dành cho quản trị viên.",
+                "This route is for administrators only.",
             ));
         }
         RouteAccess::Session | RouteAccess::Admin => {}
@@ -501,7 +501,7 @@ pub(super) async fn execute_api_post_after_auth(
             return Ok(json_error_response(
                 StatusCode::FORBIDDEN,
                 "forbidden",
-                "Route công khai/webhook phải gọi qua /api/public/p/.",
+                "Public/webhook routes must be called through /api/public/p/.",
             ));
         }
     }

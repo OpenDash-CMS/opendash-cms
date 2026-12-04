@@ -253,7 +253,7 @@ pub(crate) fn walk_block_ast_sequence(
         states = next_states;
         scopes = next_scopes;
         if states.len() > MAX_THEME_WALKER_STATES {
-            return Err("Quá nhiều trạng thái HTML trong template block.");
+            return Err("Too many HTML states in the block template.");
         }
     }
     Ok((states, scopes))

@@ -1,3 +1,4 @@
+import { metadataLabel } from '../i18n/metadata.ts';
 import { getSiteContext as getGeneralSettings } from '../api/dashboard.ts';
 import React, { useEffect, useState } from 'react';
 import { useI18n } from '../i18n/index.tsx';
@@ -14,7 +15,6 @@ import {
   type AdminView,
   type ParsedRoute,
 } from './router.ts';
-
 export {
   isRouteAllowed,
   isViewAllowed,
@@ -217,7 +217,7 @@ export const AdminShell: React.FC<AdminShellProps> = ({
   const activeChild = activeParent?.children?.find(child => child.hash === selectedNavHash);
   const subLabels: Record<string, string> = {
     list: __("List"), new: __("Add new"), edit: _x("Edit", "shell.edit"), library: __("Library"),
-    general: __("General"), multilingual: __("Multilingual"), reading: __("Homepage & posts"), permalinks: __("Permalinks"), seo: __("SEO"), forms: __("Contact"), inbox: __("Contact"), contact: __("Contact"), smtp: __("Email notifications (SMTP)"),
+    general: __("General"), multilingual: __("Multilingual"), reading: __("Homepage & posts"), permalinks: __("Permalinks"), seo: __("SEO"), forms: __("Contact"), inbox: __("Contact"), contact: __("Contact"), smtp: __("Email notifications"),
     'content-types': __("Content types"), taxonomies: __("Taxonomies"), 'field-groups': __("Field groups"), 'options-pages': __("Options pages"), view: __("Options page"),
     themes: __("Themes"), editor: __("Theme code editor"), menus: __("Menus"),
     definitions: __("Custom taxonomies"), terms: _x("Terms", "shell.terms"),
@@ -309,7 +309,7 @@ export const AdminShell: React.FC<AdminShellProps> = ({
           <nav className="od-nav overflow-y-auto px-2.5 py-3" aria-label={__("Admin sections")}>
             <div className="flex flex-col gap-0.5">
               {menuGroups.map(group => <div key={group.id} className="od-nav-group" data-nav-group={group.id}>
-                {group.label && <p className="od-nav-group-title">{group.label}</p>}
+                {group.label && <p className="od-nav-group-title">{metadataLabel(group, 'label', group.label)}</p>}
                 {group.items.map(item => {
                   const isActiveParent = activeParentId === item.id;
                   const visibleChildren = (item.children ?? []).filter(
@@ -328,7 +328,7 @@ export const AdminShell: React.FC<AdminShellProps> = ({
                           disabled
                           title={__("Unavailable — will be enabled when the feature is complete")}
                         >
-                          <span className="flex min-w-0 items-center gap-2"><NavIcon name={item.icon} /><span className="truncate">{item.label}</span><span className="od-nav-coming-soon">{__("Coming soon")}</span></span>
+                          <span className="flex min-w-0 items-center gap-2"><NavIcon name={item.icon} /><span className="truncate">{metadataLabel(item, 'label', item.label)}</span><span className="od-nav-coming-soon">{__("Coming soon")}</span></span>
                         </button>
                       ) : hasChildren ? (
                         <div className={linkClass}>
@@ -346,7 +346,7 @@ export const AdminShell: React.FC<AdminShellProps> = ({
                             }}
                           >
                             <NavIcon name={item.icon} />
-                            <span className="truncate">{item.label}</span>
+                            <span className="truncate">{metadataLabel(item, 'label', item.label)}</span>
                           </a>
                           <button
                             type="button"
@@ -373,7 +373,7 @@ export const AdminShell: React.FC<AdminShellProps> = ({
                         >
                           <span className="flex min-w-0 items-center gap-2">
                             <NavIcon name={item.icon} />
-                            <span className="truncate">{item.label}</span>
+                            <span className="truncate">{metadataLabel(item, 'label', item.label)}</span>
                           </span>
                         </a>
                       )}
@@ -397,7 +397,7 @@ export const AdminShell: React.FC<AdminShellProps> = ({
                                   (isSubActive
                                     ? 'bg-zinc-200/80 font-semibold text-zinc-950'
                                     : 'text-zinc-600 hover:bg-zinc-200/50 hover:text-zinc-950')
-                                  }>{sub.label}</a>
+                                  }>{metadataLabel(sub, 'label', sub.label)}</a>
                             );
                           })}
                         </div>
@@ -526,7 +526,7 @@ export const AdminShell: React.FC<AdminShellProps> = ({
                       {customCptTypes.map(ct => (
                         <article key={ct.descriptor.key} className="flex items-center justify-between gap-3 rounded-xl border border-zinc-200 bg-white p-4">
                           <div className="min-w-0">
-                            <h3 className="truncate text-sm font-semibold text-zinc-950">{ct.descriptor.label}</h3>
+                            <h3 className="truncate text-sm font-semibold text-zinc-950">{metadataLabel(ct.descriptor, 'label', ct.descriptor.label)}</h3>
                             <p className="mt-0.5 truncate text-xs text-zinc-500">/{ct.descriptor.key}</p>
                           </div>
                           <div className="flex shrink-0 items-center gap-2">

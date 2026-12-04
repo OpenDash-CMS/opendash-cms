@@ -189,7 +189,7 @@ pub fn parse_public_search_api_query(
         match key.as_str() {
             "s" => {
                 if !seen.insert("s") {
-                    return Err("Tham số tìm kiếm không được lặp lại.");
+                    return Err("The search parameter must not be repeated.");
                 }
                 let sanitized = sanitize_search_query(&value)
                     .map_err(|_| "Từ khóa tìm kiếm vượt quá giới hạn.")?;
@@ -197,7 +197,7 @@ pub fn parse_public_search_api_query(
             }
             "locale" => {
                 if !seen.insert("locale") {
-                    return Err("Tham số locale không được lặp lại.");
+                    return Err("The locale parameter must not be repeated.");
                 }
                 let trimmed = value.trim();
                 if !trimmed.is_empty() {
@@ -206,7 +206,7 @@ pub fn parse_public_search_api_query(
             }
             "type" => {
                 if !seen.insert("type") {
-                    return Err("Tham số type không được lặp lại.");
+                    return Err("The type parameter must not be repeated.");
                 }
                 let trimmed = value.trim();
                 if !trimmed.is_empty() {
@@ -218,7 +218,7 @@ pub fn parse_public_search_api_query(
             }
             "page" => {
                 if !seen.insert("page") {
-                    return Err("Tham số page không được lặp lại.");
+                    return Err("The page parameter must not be repeated.");
                 }
                 let page: i64 = value
                     .parse()
@@ -230,13 +230,11 @@ pub fn parse_public_search_api_query(
             }
             "limit" => {
                 if !seen.insert("limit") {
-                    return Err("Tham số limit không được lặp lại.");
+                    return Err("The limit parameter must not be repeated.");
                 }
-                let limit: i64 = value
-                    .parse()
-                    .map_err(|_| "Giới hạn kết quả không hợp lệ.")?;
+                let limit: i64 = value.parse().map_err(|_| "Invalid result limit.")?;
                 if !(1..=PUBLIC_SEARCH_API_MAX_LIMIT).contains(&limit) {
-                    return Err("Giới hạn kết quả phải từ 1 đến 20.");
+                    return Err("Result limit must be between 1 and 20.");
                 }
                 out.limit = limit;
             }
@@ -246,7 +244,7 @@ pub fn parse_public_search_api_query(
             | "term_id"
             | "include_descendants"
             | "descendants" => {
-                return Err("Tham số query không dùng được trên API tìm kiếm.");
+                return Err("The query parameter cannot be used on the search API.");
             }
             _ => {}
         }
@@ -350,7 +348,7 @@ pub async fn public_search(
             return api_error_json(
                 StatusCode::TOO_MANY_REQUESTS,
                 "rate_limited",
-                "Quá nhiều yêu cầu tìm kiếm, vui lòng thử lại sau.",
+                "Too many search requests, please try again later.",
                 Some(retry),
             );
         }
@@ -440,7 +438,12 @@ pub async fn admin_search_status(
 ) -> ApiResult<impl IntoResponse> {
     require_admin(&headers, &state.db).await?;
     let status = get_search_index_status(&state.db).await?;
-    let last_job = latest_job_by_kind(&state.db, OperationKind::SearchReindex).await?;
+    let last_job = match latest_job_by_kind(&state.db, OperationKind::SearchReindex).await? {
+        Some(job) => {
+            Some(crate::routes::operations::job_i18n::localize_operation_job(job, &state).await)
+        }
+        None => None,
+    };
     let maintenance_active = state.coordinator.is_maintenance_active();
     Ok((
         StatusCode::OK,
@@ -513,7 +516,7 @@ pub async fn admin_search_reindex(
                 StatusCode::OK,
                 api_no_store_headers(None),
                 Json(serde_json::json!({
-                    "job": done_job,
+                    "job": crate::routes::operations::job_i18n::localize_operation_job(done_job, &state).await,
                     "indexed_documents": stats.indexed_documents,
                     "eligible_published_entries": stats.eligible_published_entries,
                     "in_sync": true,
@@ -576,7 +579,6 @@ mod tests {
         );
         assert_eq!(peer_rate_limit_key(None), "local");
     }
-
     #[test]
     fn api_query_parser_handles_defaults_and_bounds() {
         let parsed = parse_public_search_api_query(Some(
@@ -587,11 +589,9 @@ mod tests {
         assert_eq!(parsed.locale.as_deref(), Some("en"));
         assert_eq!(parsed.limit, 15);
         assert_eq!(parsed.page, 3);
-
         let defaults = parse_public_search_api_query(Some("")).unwrap();
         assert_eq!(defaults.limit, 10);
         assert_eq!(defaults.page, 1);
-
         assert!(parse_public_search_api_query(Some("limit=21")).is_err());
         assert!(parse_public_search_api_query(Some("limit=0")).is_err());
         assert!(parse_public_search_api_query(Some("locale=en&locale=vi")).is_err());

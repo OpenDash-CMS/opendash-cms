@@ -53,6 +53,8 @@ export interface OperationJob {
   summary_json: string | null;
   error_code: string | null;
   error_message: string | null;
+  error_message_display?: string | null;
+  display_locale?: string;
   requested_at: string;
   started_at: string | null;
   finished_at: string | null;

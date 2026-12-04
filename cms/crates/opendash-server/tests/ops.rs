@@ -10,8 +10,12 @@ mod backup_restore_e2e;
 mod blueprint_apply;
 #[path = "ops/cli_dev_test.rs"]
 mod cli_dev_test;
+#[path = "ops/contact_sheets_backup_restore.rs"]
+mod contact_sheets_backup_restore;
 #[path = "support/current_packages.rs"]
 mod current_packages;
+#[path = "ops/email_provider_backup_restore.rs"]
+mod email_provider_backup_restore;
 #[path = "ops/macos_jetsam_stress.rs"]
 mod macos_jetsam_stress;
 #[path = "ops/mcp_stdio.rs"]

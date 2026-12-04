@@ -1,4 +1,4 @@
-import { seoReasonLabel, seoSourceLabel, seoRuleLabel } from "../seo/seoLabels.ts";
+import { seoFindingMessage, seoReasonLabel, seoSourceLabel, seoRuleLabel } from "../seo/seoLabels.ts";
 import { useEffect, useState } from 'react';
 import { useI18n } from '../../i18n/index.tsx';
 import { MediaPicker } from '../media/MediaPicker.tsx';
@@ -45,7 +45,7 @@ export function EntrySeoPanel({ title, description, image, canonical, noindex, c
       <p className="text-xs text-zinc-500">{__('Deterministic advice, without scores or keyword density targets.')}</p>
       {state.loading && <p role="status">{__('Analyzing current draft…')}</p>}
       {state.analysis && <p className="text-xs">{Object.values(state.analysis.coverage).every(Boolean) ? __('Supported content was analyzed.') : __('Coverage is partial. Dynamic or unavailable content requires preview review.')}</p>}
-      <ul className="space-y-2">{findings.map(f => <li key={`${f.rule_id}:${f.path}`} className="rounded border p-2 text-sm"><strong>{f.status === 'pass' ? __('Pass') : f.status === 'warning' ? __('Review') : __('Unknown')}</strong> · {seoRuleLabel(f.rule_id)}<p>{__(f.message_key)}</p>{f.path?.startsWith('/seo/') && <button type="button" className="underline" onClick={() => { setTab('appearance'); window.setTimeout(() => document.getElementById(`seo-${f.path?.split('/').pop()}`)?.focus(), 0); }}>{__('Edit field')}</button>}</li>)}</ul>
+      <ul className="space-y-2">{findings.map(f => <li key={`${f.rule_id}:${f.path}`} className="rounded border p-2 text-sm"><strong>{f.status === 'pass' ? __('Pass') : f.status === 'warning' ? __('Review') : __('Unknown')}</strong> · {seoRuleLabel(f.rule_id)}<p>{seoFindingMessage(f.rule_id, f.message_key)}</p>{f.path?.startsWith('/seo/') && <button type="button" className="underline" onClick={() => { setTab('appearance'); window.setTimeout(() => document.getElementById(`seo-${f.path?.split('/').pop()}`)?.focus(), 0); }}>{__('Edit field')}</button>}</li>)}</ul>
     </div>}
     {tab === 'proposals' && workspace && <SeoProposalInbox workspace={workspace} context={state.context} csrfToken={csrfToken} onChange={onChange} onError={onError} />}
     {picker && <MediaPicker mode="image" selectedIds={image ? [image] : []} csrfToken={csrfToken} onError={onError} onClose={() => setPicker(false)} onApply={ids => { onChange({ og_image_id: ids[0] ?? '' }); setPicker(false); }} />}

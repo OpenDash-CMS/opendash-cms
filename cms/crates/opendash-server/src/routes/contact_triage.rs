@@ -1,4 +1,5 @@
 //! Admin inbox triage and bounded CSV export.
+use crate::l10n::host_extractors::{HostJson, HostPath};
 use crate::{
     auth::{require_admin, require_admin_with_csrf},
     error::{ApiError, ApiResult},
@@ -31,8 +32,8 @@ pub async fn patch(
     AdmittedMutation(_lease): AdmittedMutation,
     State(db): State<SqlitePool>,
     headers: HeaderMap,
-    Path(id): Path<i64>,
-    Json(body): Json<PatchBody>,
+    HostPath(id): HostPath<i64>,
+    HostJson(body): HostJson<PatchBody>,
 ) -> ApiResult<Response> {
     require_admin_with_csrf(&headers, &db).await?;
     store::validate_status(&body.triage_status)?;
@@ -47,7 +48,7 @@ pub async fn bulk(
     AdmittedMutation(_lease): AdmittedMutation,
     State(db): State<SqlitePool>,
     headers: HeaderMap,
-    Json(body): Json<BulkBody>,
+    HostJson(body): HostJson<BulkBody>,
 ) -> ApiResult<Response> {
     require_admin_with_csrf(&headers, &db).await?;
     Ok((

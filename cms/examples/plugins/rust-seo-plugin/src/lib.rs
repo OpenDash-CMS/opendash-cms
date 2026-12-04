@@ -87,7 +87,7 @@ fn handle_seo_head(env: &Envelope) -> Result<(), SdkError> {
 
 fn handle_entry_view(_env: &Envelope) -> Result<(), SdkError> {
     let settings = plugin_settings_get()?;
-    let badge = trimmed_setting_or(&settings, "default_badge", "Mới");
+    let badge = trimmed_setting_or(&settings, "default_badge", "New");
     let brand_name = trimmed_setting_or(&settings, "brand_name", "OpenDash");
 
     let mut ext = EntryViewOutput::new();
@@ -311,7 +311,7 @@ mod tests {
         assert_eq!(
             fallback_out,
             json!({
-                "badge": "Mới",
+                "badge": "New",
                 "seo_managed": true,
                 "brand_name": "OpenDash"
             })

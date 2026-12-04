@@ -24,7 +24,7 @@
 | --- | --- |
 | [`check-standards.py`](check-standards.py) | Static architecture boundary checker (pure Python 3.11+ stdlib; supports `--self-test`), enforcing layer rules across [`cms/crates/`](../Cargo.toml) and `cms/admin/`. |
 | [`check-plans.py`](check-plans.py) | Validates relative Markdown links, [`docs/designs/SITEMAP.md`](../../docs/designs/SITEMAP.md) coverage/provenance, and `docs/verification/` evidence links (`[--self-test]`). |
-| [`check-i18n.mjs`](check-i18n.mjs) | Validates Admin locale catalog parity (`[--strict \| --mode=s03]`) in `cms/admin/src/i18n/locales/`. |
+| [`check-i18n.mjs`](check-i18n.mjs) | Checks syntax/ownership inventory and per-domain POT/VI/context/plural/placeholder coverage (`[--strict] [--output report.json]`); rejects unknown flags and stale exceptions. Uses the pinned Admin TypeScript AST. |
 | [`codegraph-index-docs.mjs`](codegraph-index-docs.mjs) | Indexes canonical contracts, ADRs, and `docs/designs/*.md` into local CodeGraph (`[--list-sources]` works without the engine binary). |
 | [`codegraph-query.mjs`](codegraph-query.mjs) | CLI wrapper for CodeGraph queries: `symbol <query>`, `callgraph\|callers\|callees <file> <line>`, `docs <query>`, `entrypoints`. |
 
@@ -46,6 +46,7 @@ Require Python Playwright and Chromium/Chrome (`--binary <path>`, plus script-sp
 - [`acf_content_structure_e2e.py`](acf_content_structure_e2e.py) — ACF Content Structure (`0063`) end-to-end CUJ suite covering CPT creation & native `<dialog>` delete, 4-tab Field Groups & entry meta persistence, Taxonomy Term meta/SEO & Editor inline term creation, and Custom Options Pages with multilingual `<LocaleTabs>` & RBAC.
 
 - [`admin_i18n_multilingual_e2e.py`](admin_i18n_multilingual_e2e.py) — Admin i18n and multilingual settings (`0051`) browser journeys.
+- [`cms_i18n_completeness_e2e.py`](cms_i18n_completeness_e2e.py) — CMS i18n, author/locale isolation, live TinyMCE refresh and package/override lifecycle (`--binary`, `--site-root`, `--port 0`, `--output`); [`cms_i18n_package_checks.py`](cms_i18n_package_checks.py) supplies isolated native package fixtures.
 - [`entry_lifecycle_trash_e2e.py`](entry_lifecycle_trash_e2e.py) — Entry Trash/Restore/Purge, Reading guard, dormant retained-Trash maintenance, Editor vs Admin RBAC, Studio/Editor trashed guards, and plugin host confirmation Chrome E2E suite.
 - [`entry_lifecycle_quick_edit_e2e.py`](entry_lifecycle_quick_edit_e2e.py) — Inline Quick Edit, site-timezone `published_at`, single-taxonomy delta, 412 diff + explicit rebase, simultaneous Single Edit + Quick Edit 401/Cancel isolation, trashed-target 409 guard, and 390px mobile Chrome E2E suite.
 - [`entry_lifecycle_bulk_actions_e2e.py`](entry_lifecycle_bulk_actions_e2e.py) — Bounded current-page Bulk Actions (broadened `draft_publish` CPT publication, single-taxonomy add/remove/replace, mixed-locale block, Trash/Restore/Admin-only Purge, mixed 200/412 + uncertain reconciliation without replaying successes, EN/VI, 390px mobile) Chrome E2E suite.
@@ -59,7 +60,7 @@ Use `starter-blog-demo.py seed|inspect|serve|capture --run-name <name>` for the 
 
 - **Site data isolation:** Benchmark and E2E scripts must use `TemporaryDirectory` (`OPENDASH_SITE_ROOT` / `OPENDASH_DB_PATH`) and ephemeral loopback ports; they must never write to root `database/`, `themes/`, `plugins/`, `uploads/`, or target a running owner server.
 - **Deterministic builds:** [`build.ps1`](build.ps1) and [`build-release-linux.sh`](build-release-linux.sh) use `npm ci` (unless `--skip-npm-ci` is passed) and `cargo --locked` against [`cms/Cargo.lock`](../Cargo.lock), [`cms/admin/package.json`](../admin/package.json), and [`cms/examples/plugins/sample-plugin/package.json`](../examples/plugins/sample-plugin/package.json).
-- **No external runtime deps for core gates:** [`check-standards.py`](check-standards.py), [`check-plans.py`](check-plans.py), and [`verify-release-artifact.py`](verify-release-artifact.py) rely strictly on Python 3.11+ stdlib; [`check-i18n.mjs`](check-i18n.mjs) relies only on Node.js stdlib.
+- **No external runtime deps for core gates:** [`check-standards.py`](check-standards.py), [`check-plans.py`](check-plans.py), and [`verify-release-artifact.py`](verify-release-artifact.py) rely strictly on Python 3.11+ stdlib; [`check-i18n.mjs`](check-i18n.mjs) uses Node.js stdlib plus the pinned Admin TypeScript compiler (`npm ci` in `cms/admin/` first).
 
 ## Side Effects
 

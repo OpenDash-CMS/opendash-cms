@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "id": "opendash-starter/logo-strip",
-  "title": "D\u1ea3i Logo \u0111\u1ed1i t\u00e1c (Logo Strip)",
+  "title": "Logo Strip",
   "category": "marketing",
   "icon": "globe",
   "render": "render.html",
@@ -9,17 +9,17 @@
     {
       "type": "text",
       "key": "heading",
-      "label": "Ti\u00eau \u0111\u1ec1 nh\u00f3m \u0111\u1ed1i t\u00e1c",
+      "label": "Partner group title",
       "max_chars": 120,
-      "default": "\u0110\u01b0\u1ee3c tin d\u00f9ng b\u1edfi c\u00e1c \u0111\u1ed9i ng\u0169"
+      "default": "Được tin dùng bởi các đội ngũ"
     },
     {
       "type": "repeater",
       "key": "items",
-      "label": "Danh s\u00e1ch logo",
+      "label": "Logos",
       "min_items": 1,
       "max_items": 12,
-      "button_label": "Th\u00eam logo",
+      "button_label": "Add logo",
       "item_label_field": "name",
       "default": [
         {
@@ -47,21 +47,21 @@
         {
           "type": "text",
           "key": "name",
-          "label": "T\u00ean th\u01b0\u01a1ng hi\u1ec7u",
+          "label": "Brand name",
           "required": true,
           "max_chars": 80,
-          "default": "\u0110\u1ed1i t\u00e1c"
+          "default": "Đối tác"
         },
         {
           "type": "media",
           "key": "image",
-          "label": "Logo (t\u00f9y ch\u1ecdn)",
+          "label": "Logo (optional)",
           "media_kind": "image"
         },
         {
           "type": "url",
           "key": "url",
-          "label": "Li\u00ean k\u1ebft (t\u00f9y ch\u1ecdn)",
+          "label": "Link (optional)",
           "default": ""
         }
       ]
@@ -69,31 +69,31 @@
     {
       "type": "boolean",
       "key": "grayscale",
-      "label": "Hi\u1ec3n th\u1ecb \u0111\u01a1n s\u1eafc (hover b\u1eadt m\u00e0u)",
+      "label": "Show monochrome logos (color on hover)",
       "default": true
     },
     {
       "type": "select",
       "key": "columns",
-      "label": "S\u1ed1 c\u1ed9t",
+      "label": "Columns",
       "responsive": true,
       "css_var": "--od-cols",
       "options": [
         {
           "value": "3",
-          "label": "3 c\u1ed9t"
+          "label": "3 columns"
         },
         {
           "value": "4",
-          "label": "4 c\u1ed9t"
+          "label": "4 columns"
         },
         {
           "value": "5",
-          "label": "5 c\u1ed9t"
+          "label": "5 columns"
         },
         {
           "value": "6",
-          "label": "6 c\u1ed9t"
+          "label": "6 columns"
         }
       ],
       "default": "4"
@@ -101,7 +101,7 @@
     {
       "type": "spacing",
       "key": "padding",
-      "label": "\u0110\u1ec7m trong (Padding)",
+      "label": "Padding",
       "property": "padding",
       "unit": "px",
       "responsive": true,

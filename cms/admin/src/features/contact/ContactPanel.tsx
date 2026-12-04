@@ -1,5 +1,7 @@
+import { metadataLabel } from '../../i18n/metadata.ts';
 import { ContactInboxPanel } from './ContactInboxPanel.tsx';
 import { ContactFieldRowEditor } from './ContactFieldRowEditor.tsx';
+import { ContactFormSheetPanel } from './ContactFormSheetPanel.tsx';
 import { snakeKeyFromLabel, uniqueFieldKey, moveArrayItem } from '../field-groups/fieldBuilderHelpers.ts';
 import { slugFromTitle } from '../editor/singleEditHelpers.ts';
 import { useRowUids } from '../../components/useRowUids.ts';
@@ -15,7 +17,6 @@ import {
 } from '../../api/contact.ts';
 import { AdminAlert, AdminTabPanel, AdminTabs } from '../../components/AdminPrimitives.tsx';
 import { ConfirmDialog } from '../../components/ConfirmDialog.tsx';
-
 type ContactTabId = 'forms' | 'inbox';
 
 interface Props {
@@ -67,11 +68,12 @@ export function ContactPanel({ csrfToken, initialTab = 'forms', onDirtyChange, o
   const [errorMessage, setErrorMessage] = useState('');
   const [activeTab, setActiveTab] = useState<ContactTabId>(initialTab);
   const [confirmDeleteFormOpen, setConfirmDeleteFormOpen] = useState(false);
+  const [sheetDirty, setSheetDirty] = useState(false);
 
   const fieldUids = useRowUids(fields);
   const normFieldsJson = JSON.stringify(fields.map(normalizeContactField));
   const formDirty = Boolean(selectedId ? (() => { const saved = forms.find(f => f.id === selectedId); return saved && (slug !== saved.slug || title !== saved.title || status !== saved.status || normFieldsJson !== JSON.stringify(saved.schema.fields.map(normalizeContactField)) || replyToField !== (saved.schema.reply_to_field ?? '')); })() : slug !== __('contact') || title !== __('Contact') || status !== 'active' || replyToField !== 'email' || normFieldsJson !== JSON.stringify(defaultFields().map(normalizeContactField)));
-  useEffect(() => { onDirtyChange?.(formDirty); }, [formDirty, onDirtyChange]);
+  useEffect(() => { onDirtyChange?.(formDirty || sheetDirty); }, [formDirty, sheetDirty, onDirtyChange]);
   useEffect(() => () => onDirtyChange?.(false), [onDirtyChange]);
 
   const reportError = (err: unknown, fallback: string) => {
@@ -89,6 +91,7 @@ export function ContactPanel({ csrfToken, initialTab = 'forms', onDirtyChange, o
     setErrorMessage('');
     if (!form) {
       setSelectedId(null);
+      setSheetDirty(false);
       setSlug(__("contact"));
       setTitle(__("Contact"));
       setStatus('active');
@@ -194,7 +197,7 @@ export function ContactPanel({ csrfToken, initialTab = 'forms', onDirtyChange, o
             href="#/settings/smtp"
             data-testid="contact-smtp-link"
             className="inline-flex h-8 items-center rounded-md border border-zinc-300 bg-white px-2.5 text-xs font-medium text-zinc-800 no-underline hover:bg-zinc-50"
-          >{__("Email notifications (SMTP)")}</a>
+          >{__("Email notifications")}</a>
           <button
             type="button"
             className="inline-flex h-8 items-center rounded-md border border-zinc-300 bg-white px-2.5 text-xs font-medium text-zinc-800 hover:bg-zinc-50"
@@ -237,7 +240,7 @@ export function ContactPanel({ csrfToken, initialTab = 'forms', onDirtyChange, o
                   selectedId === f.id ? 'bg-zinc-900 text-white' : 'bg-zinc-100 text-zinc-700 hover:bg-zinc-200'
                 }`}
               >
-                {f.title} (#{f.id})
+                {metadataLabel(f, 'title', f.title)} (#{f.id})
               </button>
             ))}
           </div>
@@ -274,7 +277,7 @@ export function ContactPanel({ csrfToken, initialTab = 'forms', onDirtyChange, o
               </label>
               <label className="block text-xs font-medium text-zinc-700">{__("Reply-To field (optional)")}
                 <select value={replyToField} onChange={e=>setReplyToField(e.target.value)} className="mt-1 w-full rounded border border-zinc-300 px-2.5 py-1.5 text-sm">
-                  <option value="">{__("None")}</option>{fields.filter(f=>f.kind==='email').map(f=><option key={f.key} value={f.key}>{f.label}</option>)}
+                  <option value="">{__("None")}</option>{fields.filter(f=>f.kind==='email').map(f=><option key={f.key} value={f.key}>{metadataLabel(f, 'label', f.label)}</option>)}
                 </select>
               </label>
             </div>
@@ -362,6 +365,20 @@ export function ContactPanel({ csrfToken, initialTab = 'forms', onDirtyChange, o
             </div>
           </form>
         </div>
+
+        {selectedId != null ? (
+          <ContactFormSheetPanel
+            key={selectedId}
+            formId={selectedId}
+            csrfToken={csrfToken}
+            onDirtyChange={setSheetDirty}
+            onApiError={onApiError}
+          />
+        ) : (
+          <div className="max-w-3xl rounded-lg border border-dashed border-zinc-300 bg-zinc-50 p-4 text-xs text-zinc-600">
+            {__("Save this contact form first to connect Google Sheets sync.")}
+          </div>
+        )}
       </AdminTabPanel>
 
       <AdminTabPanel

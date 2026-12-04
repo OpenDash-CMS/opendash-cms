@@ -432,7 +432,7 @@ test('buildMenuTree matches reorganized IA order, icons, groups, and clean Edito
       ['Homepage & reading', '#/settings/reading'],
       ['Permalinks', '#/settings/permalinks'],
       ['Multilingual', '#/settings/multilingual'],
-      ['Email (SMTP)', '#/settings/smtp'],
+      ['Email notifications', '#/settings/smtp'],
     ],
   );
 

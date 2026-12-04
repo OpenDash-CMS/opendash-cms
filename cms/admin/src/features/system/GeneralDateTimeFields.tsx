@@ -1,3 +1,4 @@
+import { N__ } from '../../i18n/index.tsx';
 import { useMemo } from 'react';
 import type {
   GeneralSettingsDraft,
@@ -16,18 +17,18 @@ const WINTER_SAMPLE = new Date('2026-01-15T14:30:05Z');
 const SUMMER_SAMPLE = new Date('2026-07-15T14:30:05Z');
 
 const DATE_FORMAT_OPTIONS: ReadonlyArray<{ value: SiteDateFormat; label: string }> = [
-  { value: 'dmy_slash', label: 'DD/MM/YYYY (03/12/2026)' },
-  { value: 'dmy_dot', label: 'DD.MM.YYYY (03.12.2026)' },
-  { value: 'mdy_slash', label: 'MM/DD/YYYY (12/03/2026)' },
-  { value: 'iso_date', label: 'YYYY-MM-DD (2026-12-03)' },
-  { value: 'mdy_long', label: 'Full date (December 3, 2026)' },
-  { value: 'short_month', label: 'Short month (Dec 3, 2026)' },
+  { value: 'dmy_slash', label: N__('DD/MM/YYYY (03/12/2026)') },
+  { value: 'dmy_dot', label: N__('DD.MM.YYYY (03.12.2026)') },
+  { value: 'mdy_slash', label: N__('MM/DD/YYYY (12/03/2026)') },
+  { value: 'iso_date', label: N__('YYYY-MM-DD (2026-12-03)') },
+  { value: 'mdy_long', label: N__('Full date (December 3, 2026)') },
+  { value: 'short_month', label: N__('Short month (Dec 3, 2026)') },
 ];
 
 const TIME_FORMAT_OPTIONS: ReadonlyArray<{ value: SiteTimeFormat; label: string }> = [
-  { value: 'h24', label: '24-hour (14:30)' },
-  { value: 'h12', label: '12-hour (2:30 PM)' },
-  { value: 'h24_seconds', label: '24-hour with seconds (14:30:05)' },
+  { value: 'h24', label: N__('24-hour (14:30)') },
+  { value: 'h12', label: N__('12-hour (2:30 PM)') },
+  { value: 'h24_seconds', label: N__('24-hour with seconds (14:30:05)') },
 ];
 
 interface Props {

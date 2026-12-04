@@ -229,7 +229,7 @@ pub(crate) fn validate_expr(expr: &Expr<'_>) -> Result<(), &'static str> {
                 &c.expr,
                 Expr::Var(v) if matches!(v.id, "od_icon" | "od_image" | "od_hook" | "od_part" | "od_content")
             ) {
-                return Err("Hàm nội bộ không được phép trong ngữ cảnh biểu thức này.");
+                return Err("Internal function is not allowed in this expression context.");
             }
             for arg in &c.args {
                 validate_call_arg(arg)?;
@@ -264,12 +264,12 @@ pub(crate) fn validate_l10n_call(
     match v.id {
         "__" => {
             if call.args.is_empty() || !is_const_str(&call.args[0]) {
-                return Err("__() yêu cầu msgid là chuỗi literal tĩnh.");
+                return Err("__() requires msgid to be a static string literal.");
             }
             if let Some(arg1) = call.args.get(1)
                 && !is_static_domain_or_params(arg1)
             {
-                return Err("__() domain phải là chuỗi literal tĩnh.");
+                return Err("__() domain must be a static string literal.");
             }
             for arg in &call.args {
                 validate_call_arg(arg)?;
@@ -278,12 +278,12 @@ pub(crate) fn validate_l10n_call(
         }
         "_x" => {
             if call.args.len() < 2 || !is_const_str(&call.args[0]) || !is_const_str(&call.args[1]) {
-                return Err("_x() yêu cầu msgid và context là chuỗi literal tĩnh.");
+                return Err("_x() requires msgid and context to be static string literals.");
             }
             if let Some(arg2) = call.args.get(2)
                 && !is_static_domain_or_params(arg2)
             {
-                return Err("_x() domain phải là chuỗi literal tĩnh.");
+                return Err("_x() domain must be a static string literal.");
             }
             for arg in &call.args {
                 validate_call_arg(arg)?;
@@ -292,12 +292,12 @@ pub(crate) fn validate_l10n_call(
         }
         "_n" => {
             if call.args.len() < 3 || !is_const_str(&call.args[0]) || !is_const_str(&call.args[1]) {
-                return Err("_n() yêu cầu singular và plural là chuỗi literal tĩnh.");
+                return Err("_n() requires singular and plural to be static string literals.");
             }
             if let Some(arg3) = call.args.get(3)
                 && !is_static_domain_or_params(arg3)
             {
-                return Err("_n() domain phải là chuỗi literal tĩnh.");
+                return Err("_n() domain must be a static string literal.");
             }
             for arg in &call.args {
                 validate_call_arg(arg)?;

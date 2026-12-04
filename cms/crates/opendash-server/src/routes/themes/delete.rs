@@ -1,4 +1,5 @@
 use super::*;
+use crate::l10n::host_extractors::{HostPath, HostQuery};
 use axum::extract::{Path, Query};
 
 #[derive(Debug, Default, serde::Deserialize)]
@@ -22,8 +23,8 @@ pub async fn theme_delete(
     >,
     Extension(themes_root): Extension<ThemeStoreRoot>,
     headers: HeaderMap,
-    Path(theme_id): Path<String>,
-    Query(query): Query<DeleteThemeQuery>,
+    HostPath(theme_id): HostPath<String>,
+    HostQuery(query): HostQuery<DeleteThemeQuery>,
 ) -> ApiResult<Response> {
     require_admin_with_csrf(&headers, &db).await?;
     let expected_version = parse_version(&headers)?;
@@ -59,8 +60,8 @@ pub async fn theme_revision_delete(
     >,
     Extension(themes_root): Extension<ThemeStoreRoot>,
     headers: HeaderMap,
-    Path((theme_id, revision_id)): Path<(String, String)>,
-    Query(query): Query<DeleteThemeQuery>,
+    HostPath((theme_id, revision_id)): HostPath<(String, String)>,
+    HostQuery(query): HostQuery<DeleteThemeQuery>,
 ) -> ApiResult<Response> {
     require_admin_with_csrf(&headers, &db).await?;
     if crate::storage::storage_layout::is_calendar(&db).await? {

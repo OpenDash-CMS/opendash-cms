@@ -1,3 +1,4 @@
+import { metadataLabel } from '../i18n/metadata.ts';
 import React from 'react';
 import { __, _x } from '../i18n/index.tsx';
 import type { OwnedContentTypeWithSettings } from '../api/content.ts';
@@ -110,7 +111,7 @@ export function buildMenuTree(
       ],
     },
     ...customTypes.map(ct => {
-      const displayLabel = ct.descriptor.settings?.menu_name?.trim() || ct.descriptor.label;
+      const displayLabel = ct.descriptor.settings?.menu_name?.trim() || metadataLabel(ct.descriptor, 'label', ct.descriptor.label);
       return {
         id: `cpt:${ct.descriptor.key}`,
         label: displayLabel,
@@ -289,7 +290,7 @@ export function buildMenuTree(
         { label: __("Homepage & reading"), hash: '#/settings/reading' },
         { label: __("Permalinks"), hash: '#/settings/permalinks' },
         { label: __("Multilingual"), hash: '#/settings/multilingual', adminOnly: true },
-        { label: __("Email (SMTP)"), hash: '#/settings/smtp' },
+        { label: __("Email notifications"), hash: '#/settings/smtp' },
         ...(isAdmin
           ? visibleOptionsPages
               .filter(page => page.parent_menu === 'settings')

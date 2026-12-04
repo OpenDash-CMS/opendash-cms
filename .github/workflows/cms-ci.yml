@@ -129,6 +129,10 @@ jobs:
 
       - name: Run Rust tests (Tier-1 changed or manual Tier-2 release)
         if: steps.changes.outputs.run_rust == 'true'
+        # libtest/reqwest create threads inside workers capped by RLIMIT_AS.
+        # Bound glibc arena reservations; keep the actual 128 MiB cap unchanged.
+        env:
+          MALLOC_ARENA_MAX: '1'
         shell: bash
         run: |
           BASE_SHA="${{ steps.changes.outputs.base_sha }}"

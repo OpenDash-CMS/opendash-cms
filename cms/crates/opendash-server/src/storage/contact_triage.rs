@@ -13,6 +13,7 @@ pub struct InboxItem {
     pub preview_text: String,
     pub triage_status: String,
     pub notification_state: String,
+    pub sheet_sync_state: String,
     pub created_at: String,
 }
 
@@ -48,7 +49,7 @@ pub async fn list(
     });
     let mut tx = db.begin().await?;
     let total=sqlx::query_scalar("SELECT COUNT(*) FROM contact_submissions s JOIN contact_forms f ON f.id=s.form_id WHERE (?1 IS NULL OR s.form_id=?1) AND (?2 IS NULL OR s.triage_status=?2) AND (?3 IS NULL OR s.values_json LIKE ?3 ESCAPE '\\' OR s.reply_to_email LIKE ?3 ESCAPE '\\' OR f.title LIKE ?3 ESCAPE '\\')").bind(form).bind(status).bind(&q).fetch_one(&mut *tx).await?;
-    let mut items:Vec<InboxItem>=sqlx::query_as("SELECT s.id,s.form_id,s.form_version,f.title AS form_name,s.reply_to_email,s.values_json AS preview_text,s.triage_status,s.notification_state,s.created_at FROM contact_submissions s JOIN contact_forms f ON f.id=s.form_id WHERE (?1 IS NULL OR s.form_id=?1) AND (?2 IS NULL OR s.triage_status=?2) AND (?3 IS NULL OR s.values_json LIKE ?3 ESCAPE '\\' OR s.reply_to_email LIKE ?3 ESCAPE '\\' OR f.title LIKE ?3 ESCAPE '\\') ORDER BY s.id DESC LIMIT ?4 OFFSET ?5").bind(form).bind(status).bind(&q).bind(limit).bind(offset).fetch_all(&mut *tx).await?;
+    let mut items:Vec<InboxItem>=sqlx::query_as("SELECT s.id,s.form_id,s.form_version,f.title AS form_name,s.reply_to_email,s.values_json AS preview_text,s.triage_status,s.notification_state,s.sheet_sync_state,s.created_at FROM contact_submissions s JOIN contact_forms f ON f.id=s.form_id WHERE (?1 IS NULL OR s.form_id=?1) AND (?2 IS NULL OR s.triage_status=?2) AND (?3 IS NULL OR s.values_json LIKE ?3 ESCAPE '\\' OR s.reply_to_email LIKE ?3 ESCAPE '\\' OR f.title LIKE ?3 ESCAPE '\\') ORDER BY s.id DESC LIMIT ?4 OFFSET ?5").bind(form).bind(status).bind(&q).bind(limit).bind(offset).fetch_all(&mut *tx).await?;
     tx.commit().await?;
     for item in &mut items {
         let values: serde_json::Value = serde_json::from_str(&item.preview_text)?;
@@ -100,9 +101,11 @@ pub async fn bulk(db: &SqlitePool, ids: &[i64], action: &str) -> ApiResult<BulkR
             return Err(ApiError::not_found("Contact submission not found."));
         }
         if action == "delete" {
-            let sending:bool=sqlx::query_scalar("SELECT EXISTS(SELECT 1 FROM contact_notification_attempts WHERE submission_id=? AND state='sending')").bind(id).fetch_one(&mut *tx).await?;
+            let sending:bool=sqlx::query_scalar("SELECT EXISTS(SELECT 1 FROM contact_notification_attempts WHERE submission_id=? AND state='sending') OR EXISTS(SELECT 1 FROM contact_sheet_delivery_attempts WHERE submission_id=? AND state='sending')").bind(id).bind(id).fetch_one(&mut *tx).await?;
             if sending {
-                return Err(ApiError::conflict("A notification is currently sending."));
+                return Err(ApiError::conflict(
+                    "A notification or sheet sync is currently sending.",
+                ));
             }
         }
     }

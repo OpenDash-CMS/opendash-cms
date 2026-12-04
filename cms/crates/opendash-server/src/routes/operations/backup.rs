@@ -1,4 +1,5 @@
 use super::*;
+use crate::l10n::host_extractors::{HostJson, HostPath, HostQuery};
 
 pub(super) fn count_existing_backup_artifacts(paths: &crate::paths::SitePaths) -> usize {
     let dir = paths.backups_artifacts_dir();
@@ -17,7 +18,7 @@ pub(super) fn count_existing_backup_artifacts(paths: &crate::paths::SitePaths) -
 pub async fn create_backup(
     State(state): State<AppState>,
     headers: HeaderMap,
-    Json(req): Json<CreateBackupRequest>,
+    HostJson(req): HostJson<CreateBackupRequest>,
 ) -> ApiResult<impl IntoResponse> {
     let admin = require_admin_with_csrf(&headers, &state.db).await?;
     forbid_bearer_token(&admin)?;
@@ -70,7 +71,10 @@ pub async fn create_backup(
                         "request_id đã được dùng với tham số cấu hình khác.",
                     ));
                 }
-                return Ok((StatusCode::ACCEPTED, Json(job)));
+                return Ok((
+                    StatusCode::ACCEPTED,
+                    Json(super::job_i18n::localize_operation_job(job, &state).await),
+                ));
             }
         }
     }
@@ -153,13 +157,16 @@ pub async fn create_backup(
         .register_task_handle(&job_id, handle)
         .await;
 
-    Ok((StatusCode::ACCEPTED, Json(running_job)))
+    Ok((
+        StatusCode::ACCEPTED,
+        Json(super::job_i18n::localize_operation_job(running_job, &state).await),
+    ))
 }
 
 pub async fn cancel_operation_job(
     State(state): State<AppState>,
     headers: HeaderMap,
-    axum::extract::Path(id): axum::extract::Path<String>,
+    HostPath(id): HostPath<String>,
     req: Option<Json<CancelJobRequest>>,
 ) -> ApiResult<impl IntoResponse> {
     let admin = require_admin_with_csrf(&headers, &state.db).await?;
@@ -211,7 +218,7 @@ pub async fn cancel_operation_job(
 pub async fn list_backups(
     State(state): State<AppState>,
     headers: HeaderMap,
-    axum::extract::Query(query): axum::extract::Query<ListBackupsQuery>,
+    HostQuery(query): HostQuery<ListBackupsQuery>,
 ) -> ApiResult<impl IntoResponse> {
     let admin = require_admin(&headers, &state.db).await?;
     forbid_bearer_token(&admin)?;
@@ -274,7 +281,7 @@ pub async fn list_backups(
         StatusCode::OK,
         Json(BackupListResponse {
             artifacts,
-            jobs,
+            jobs: super::job_i18n::localize_jobs(jobs, &state).await,
             max_artifacts: crate::backup::MAX_BACKUP_ARTIFACTS,
             max_receipts: crate::storage::operations::MAX_RETAINED_OPERATION_RECEIPTS,
             active_artifact_count,
@@ -285,7 +292,7 @@ pub async fn list_backups(
 pub async fn delete_backup_artifact(
     State(state): State<AppState>,
     headers: HeaderMap,
-    axum::extract::Path(id): axum::extract::Path<String>,
+    HostPath(id): HostPath<String>,
 ) -> ApiResult<impl IntoResponse> {
     let admin = require_admin_with_csrf(&headers, &state.db).await?;
     forbid_bearer_token(&admin)?;
@@ -334,5 +341,8 @@ pub async fn delete_backup_artifact(
         let _ = tokio::fs::remove_file(&file_path).await;
     }
 
-    Ok((StatusCode::OK, Json(updated_job)))
+    Ok((
+        StatusCode::OK,
+        Json(super::job_i18n::localize_operation_job(updated_job, &state).await),
+    ))
 }

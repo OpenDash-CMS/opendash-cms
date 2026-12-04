@@ -133,7 +133,7 @@ pub fn validate_block_template_csec_with_policy(
         .any(|s| s.inner() != &ThemeHtmlState::Body || s.has_open_depths())
     {
         return Err(
-            "Template block phải kết thúc ở trạng thái thân HTML (đóng đủ thẻ/comment/svg).",
+            "Block template must end in the HTML body state (all tags/comments/svg closed).",
         );
     }
 

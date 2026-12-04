@@ -112,7 +112,7 @@ pub fn validate_safe_css_for_path_and_trust(
                 && safe_relative_css_url(rel, inner)
         });
         if !is_safe_root_or_remote && !is_safe_rel {
-            return Err("CSS url(...) không hợp lệ hoặc vượt khỏi gốc theme.");
+            return Err("CSS url(...) is invalid or escapes the theme root.");
         }
         idx = end_abs + 1;
     }
@@ -146,7 +146,7 @@ pub(super) fn finalize_theme_attr(
             "data-node-id" | "data-od-node-scope" | "data-od-editable" | "data-od-kind"
         )
     {
-        return Err("Template block không được tự khai báo thuộc tính hệ thống của Studio.");
+        return Err("Block template must not declare Studio system attributes itself.");
     }
     if is_dangerous_attr_name(
         tag_name,
@@ -161,7 +161,7 @@ pub(super) fn finalize_theme_attr(
             || attr_static_buf.contains("{{")
             || attr_static_buf.contains("{%"))
     {
-        return Err("C-SEC cấm nội suy trong thuộc tính sự kiện/namespace HTML.");
+        return Err("C-SEC forbids interpolation in HTML event/namespace attributes.");
     }
     if tag_name == "meta" {
         if !matches!(attr_name.as_str(), "charset" | "name" | "content") {
@@ -426,7 +426,7 @@ pub(super) fn validate_html_and_css_context(
             || is_non_void_search_form_tag(&tag_name))
             && self_closing
         {
-            return Err("Thẻ HTML này không được tự đóng.");
+            return Err("This HTML tag must not be self-closing.");
         }
         depths = advance_depths(depths, &tag_name, false, self_closing)?;
 
@@ -455,13 +455,13 @@ pub(super) fn validate_html_and_css_context(
             // literal closing tag inside JavaScript instead of closing it.
             // Reject that opener so template data cannot become executable JS.
             if js_body.contains("<!--") || js_body.contains("<![CDATA[") {
-                return Err("C-SEC cam HTML escaped state va SVG CDATA trong <script>.");
+                return Err("C-SEC forbids HTML escaped state and SVG CDATA inside <script>.");
             }
             if !post_render
                 && !allow_trusted_theme_markup
                 && (js_body.contains("{{") || js_body.contains("{%"))
             {
-                return Err("C-SEC cấm nội suy Jinja bên trong <script>.");
+                return Err("C-SEC forbids Jinja interpolation inside <script>.");
             }
             i = next_i;
             continue;
@@ -469,13 +469,13 @@ pub(super) fn validate_html_and_css_context(
         i = k + 1;
     }
     if depths.svg != 0 {
-        return Err("SVG thiếu thẻ đóng.");
+        return Err("SVG is missing a closing tag.");
     }
     if depths.math != 0 {
-        return Err("MathML thiếu thẻ đóng.");
+        return Err("MathML is missing a closing tag.");
     }
     if depths.form != 0 {
-        return Err("C-SEC yêu cầu đóng đủ thẻ <form>.");
+        return Err("C-SEC requires all <form> tags to be closed.");
     }
     Ok(())
 }
@@ -539,7 +539,7 @@ pub(super) fn validate_tag_attributes(
             && forbids_dynamic_interpolation(tag_name, &name)
             && (val.contains("{{") || val.contains("{%"))
         {
-            return Err("C-SEC cấm nội suy bên trong thuộc tính sự kiện/namespace HTML.");
+            return Err("C-SEC forbids interpolation inside HTML event/namespace attributes.");
         }
 
         if name == "style" {

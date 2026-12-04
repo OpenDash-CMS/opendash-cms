@@ -23,22 +23,21 @@ pub(super) async fn upsert_contact_forms_in_tx(
     let mut map = load_existing_form_ids_in_conn(&mut **tx).await?;
     for (idx, cf) in forms.iter().enumerate() {
         let status = cf.status.as_deref().unwrap_or("active");
-        let id = crate::storage::contact::upsert_contact_form_in_conn(
-            &mut **tx, &cf.slug, &cf.title, status, &cf.schema, mode,
-        )
-        .await
-        .map_err(|err| {
-            if err.0 == axum::http::StatusCode::CONFLICT {
-                BlueprintApplyError::Conflict(err.1.to_string())
-            } else if err.0.is_client_error() {
-                BlueprintApplyError::Validation(vec![BlueprintFieldError {
-                    path: format!("contact_forms[{idx}]"),
-                    message: err.1.to_string(),
-                }])
-            } else {
-                BlueprintApplyError::Internal(err.1.to_string())
-            }
-        })?;
+        let id =
+            upsert_contact_form_in_conn(&mut **tx, &cf.slug, &cf.title, status, &cf.schema, mode)
+                .await
+                .map_err(|err| {
+                    if err.0 == axum::http::StatusCode::CONFLICT {
+                        BlueprintApplyError::Conflict(err.1.to_string())
+                    } else if err.0.is_client_error() {
+                        BlueprintApplyError::Validation(vec![BlueprintFieldError {
+                            path: format!("contact_forms[{idx}]"),
+                            message: err.1.to_string(),
+                        }])
+                    } else {
+                        BlueprintApplyError::Internal(err.1.to_string())
+                    }
+                })?;
         map.insert(cf.slug.clone(), id);
     }
     Ok(map)
@@ -127,4 +126,33 @@ pub(super) fn collect_known_media_ids(
         }
         _ => {}
     }
+}
+
+async fn upsert_contact_form_in_conn(
+    conn: &mut SqliteConnection,
+    slug: &str,
+    title: &str,
+    status: &str,
+    schema: &opendash_core::contact::FormSchema,
+    mode: BlueprintApplyMode,
+) -> crate::error::ApiResult<i64> {
+    crate::storage::contact::validate_form_meta(slug, title, status, schema)?;
+    let schema_json = serde_json::to_string(schema)
+        .map_err(|e| crate::error::ApiError::internal(e.to_string()))?;
+    if let Some(id) = sqlx::query_scalar::<_, i64>("SELECT id FROM contact_forms WHERE slug = ?1")
+        .bind(slug)
+        .fetch_optional(&mut *conn)
+        .await?
+    {
+        if mode == BlueprintApplyMode::CreateOnly {
+            return Err(crate::error::ApiError::conflict(format!(
+                "Contact form '{slug}' đã tồn tại."
+            )));
+        }
+        sqlx::query("UPDATE contact_forms SET title = ?1, status = ?2, schema_json = ?3, version = version + 1, updated_at = datetime('now') WHERE id = ?4")
+            .bind(title.trim()).bind(status).bind(schema_json).bind(id).execute(&mut *conn).await?;
+        return Ok(id);
+    }
+    Ok(sqlx::query_scalar("INSERT INTO contact_forms (slug, title, status, schema_json) VALUES (?1, ?2, ?3, ?4) RETURNING id")
+        .bind(slug).bind(title.trim()).bind(status).bind(schema_json).fetch_one(&mut *conn).await?)
 }

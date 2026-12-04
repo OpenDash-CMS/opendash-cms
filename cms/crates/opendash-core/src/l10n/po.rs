@@ -27,7 +27,7 @@ enum ActiveField {
 /// Parses a `.po` text file into a validated `Catalog`.
 pub fn parse_po(po_text: &str) -> Result<Catalog, L10nError> {
     if po_text.len() > MAX_PO_BYTES {
-        return Err(L10nError::new("File .po vượt quá giới hạn 2 MiB."));
+        return Err(L10nError::new("The .po file exceeds the 2 MiB limit."));
     }
     let clean = po_text.strip_prefix('\u{FEFF}').unwrap_or(po_text);
 
@@ -71,11 +71,11 @@ pub fn parse_po(po_text: &str) -> Result<Catalog, L10nError> {
         } else if let Some(rest) = line.strip_prefix("msgstr[") {
             let (idx_str, after) = rest
                 .split_once(']')
-                .ok_or_else(|| L10nError::new("Cú pháp msgstr[k] không hợp lệ."))?;
+                .ok_or_else(|| L10nError::new("Invalid msgstr[k] syntax."))?;
             let idx: usize = idx_str
                 .trim()
                 .parse()
-                .map_err(|_| L10nError::new("Chỉ số msgstr[k] không hợp lệ."))?;
+                .map_err(|_| L10nError::new("Invalid msgstr[k] index."))?;
             let s = parse_quoted_line(after.trim_start())?;
             current.msgstr_plural.insert(idx, s);
             active = Some(ActiveField::MsgstrPlural(idx));

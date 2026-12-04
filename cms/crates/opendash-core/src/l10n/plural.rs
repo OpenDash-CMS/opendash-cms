@@ -62,19 +62,19 @@ impl PluralRule {
                 let parsed: usize = val
                     .trim()
                     .parse()
-                    .map_err(|_| L10nError::new("Giá trị nplurals không hợp lệ."))?;
+                    .map_err(|_| L10nError::new("Invalid nplurals value."))?;
                 if !(1..=MAX_PLURAL_FORMS).contains(&parsed) {
-                    return Err(L10nError::new("nplurals phải nằm trong khoảng 1..=6."));
+                    return Err(L10nError::new("nplurals must be within 1..=6."));
                 }
                 nplurals = Some(parsed);
             } else if let Some(val) = trimmed.strip_prefix("plural=") {
                 plural_src = Some(val.trim());
             }
         }
-        let nplurals =
-            nplurals.ok_or_else(|| L10nError::new("Header Plural-Forms thiếu nplurals."))?;
-        let plural_src =
-            plural_src.ok_or_else(|| L10nError::new("Header Plural-Forms thiếu plural=."))?;
+        let nplurals = nplurals
+            .ok_or_else(|| L10nError::new("The Plural-Forms header is missing nplurals."))?;
+        let plural_src = plural_src
+            .ok_or_else(|| L10nError::new("The Plural-Forms header is missing plural=."))?;
 
         let tokens = tokenize(plural_src)?;
         let mut parser = Parser {
@@ -83,7 +83,9 @@ impl PluralRule {
         };
         let expr = parser.parse_expr(0)?;
         if parser.pos != tokens.len() {
-            return Err(L10nError::new("Biểu thức plural chứa token thừa."));
+            return Err(L10nError::new(
+                "The plural expression contains extra tokens.",
+            ));
         }
         Ok(Self {
             nplurals,
@@ -163,13 +165,15 @@ fn tokenize(src: &str) -> Result<Vec<Token>, L10nError> {
     let mut i = 0;
     while i < bytes.len() {
         if tokens.len() >= MAX_TOKENS {
-            return Err(L10nError::new("Biểu thức Plural-Forms vượt quá 128 token."));
+            return Err(L10nError::new(
+                "The Plural-Forms expression exceeds 128 tokens.",
+            ));
         }
         match bytes[i] {
             b' ' | b'\t' | b'\r' | b'\n' => i += 1,
             b'n' => {
                 if i + 1 < bytes.len() && bytes[i + 1].is_ascii_alphanumeric() {
-                    return Err(L10nError::new("Biến không hợp lệ trong Plural-Forms."));
+                    return Err(L10nError::new("Invalid variable in Plural-Forms."));
                 }
                 tokens.push(Token::VarN);
                 i += 1;
@@ -181,7 +185,7 @@ fn tokenize(src: &str) -> Result<Vec<Token>, L10nError> {
                 }
                 let num: u64 = src[start..i]
                     .parse()
-                    .map_err(|_| L10nError::new("Số nguyên quá lớn trong Plural-Forms."))?;
+                    .map_err(|_| L10nError::new("Integer too large in Plural-Forms."))?;
                 tokens.push(Token::Num(num));
             }
             b'(' => {
@@ -248,11 +252,11 @@ fn tokenize(src: &str) -> Result<Vec<Token>, L10nError> {
                 tokens.push(Token::Gt);
                 i += 1;
             }
-            _ => return Err(L10nError::new("Ký tự không hợp lệ trong Plural-Forms.")),
+            _ => return Err(L10nError::new("Invalid character in Plural-Forms.")),
         }
     }
     if tokens.is_empty() {
-        return Err(L10nError::new("Biểu thức Plural-Forms rỗng."));
+        return Err(L10nError::new("The Plural-Forms expression is empty."));
     }
     Ok(tokens)
 }
@@ -277,7 +281,7 @@ impl<'a> Parser<'a> {
 
     fn check_depth(depth: usize) -> Result<(), L10nError> {
         if depth > MAX_AST_DEPTH {
-            Err(L10nError::new("Độ sâu biểu thức Plural-Forms vượt quá 16."))
+            Err(L10nError::new("Plural-Forms expression depth exceeds 16."))
         } else {
             Ok(())
         }
@@ -290,7 +294,9 @@ impl<'a> Parser<'a> {
             self.next();
             let t_br = self.parse_expr(depth + 1)?;
             if !matches!(self.next(), Some(Token::Colon)) {
-                return Err(L10nError::new("Thiếu ':' trong toán tử điều kiện ? :."));
+                return Err(L10nError::new(
+                    "Missing ':' in the conditional operator ? :.",
+                ));
             }
             let f_br = self.parse_expr(depth + 1)?;
             Ok(PluralExpr::Ternary(
@@ -373,9 +379,7 @@ impl<'a> Parser<'a> {
             self.next();
             let rhs = self.parse_unary(depth)?;
             if matches!(rhs, PluralExpr::Num(0)) {
-                return Err(L10nError::new(
-                    "Phép chia lấy dư cho 0 bị cấm trong Plural-Forms.",
-                ));
+                return Err(L10nError::new("Modulo by 0 is forbidden in Plural-Forms."));
             }
             lhs = PluralExpr::BinOp(BinOp::Mod, Box::new(lhs), Box::new(rhs));
         }
@@ -401,11 +405,11 @@ impl<'a> Parser<'a> {
             Some(Token::LParen) => {
                 let inner = self.parse_expr(depth + 1)?;
                 if !matches!(self.next(), Some(Token::RParen)) {
-                    return Err(L10nError::new("Thiếu ')' trong Plural-Forms."));
+                    return Err(L10nError::new("Missing ')' in Plural-Forms."));
                 }
                 Ok(inner)
             }
-            _ => Err(L10nError::new("Cú pháp Plural-Forms không hợp lệ.")),
+            _ => Err(L10nError::new("Invalid Plural-Forms syntax.")),
         }
     }
 }

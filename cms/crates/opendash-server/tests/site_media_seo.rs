@@ -2,12 +2,16 @@
 mod contact_form_ui;
 #[path = "site_media_seo/contact_forms.rs"]
 mod contact_forms;
+#[path = "site_media_seo/contact_google_sheets.rs"]
+mod contact_google_sheets;
 #[path = "support/current_packages.rs"]
 mod current_packages;
 #[path = "site_media_seo/manual_redirects_404/mod.rs"]
 mod manual_redirects_404;
 #[path = "site_media_seo/menus.rs"]
 mod menus;
+#[path = "site_media_seo/multi_provider_email.rs"]
+mod multi_provider_email;
 #[path = "site_media_seo/public_routes.rs"]
 mod public_routes;
 #[path = "site_media_seo/public_settings.rs"]

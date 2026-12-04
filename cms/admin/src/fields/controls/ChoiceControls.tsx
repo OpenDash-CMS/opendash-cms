@@ -1,3 +1,4 @@
+import { metadataLabel } from '../../i18n/metadata.ts';
 import React, { useEffect, useId, useState } from 'react';
 import {
   ResponsiveDot,
@@ -80,7 +81,7 @@ const StaticSelectControl: React.FC<{
     };
     return (
       <div className="space-y-1.5" data-testid={`field-select-multi-${field.key}`}>
-        <FieldLabelHeader label={field.label} required={field.required} />
+        <FieldLabelHeader label={metadataLabel(field, 'label', field.label)} required={field.required} />
         <div className="flex flex-wrap gap-1.5">
           {options.map(opt => {
             const active = selectedSet.has(opt.value);
@@ -98,7 +99,7 @@ const StaticSelectControl: React.FC<{
                     : 'border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-50')
                 }
               >
-                {opt.label}
+                {metadataLabel(opt, 'label', opt.label)}
               </button>
             );
           })}
@@ -114,7 +115,7 @@ const StaticSelectControl: React.FC<{
   if (useSegmented && options.length > 0 && options.length <= 6 && !field.allow_null) {
     return (
       <SegmentedButtonsControl
-        label={field.label}
+        label={metadataLabel(field, 'label', field.label)}
         value={strVal}
         options={options}
         disabled={disabled}
@@ -127,7 +128,7 @@ const StaticSelectControl: React.FC<{
   return (
     <div className="space-y-1">
       <div className="flex items-center justify-between gap-2">
-        <FieldLabelHeader htmlFor={id} label={field.label} required={field.required} />
+        <FieldLabelHeader htmlFor={id} label={metadataLabel(field, 'label', field.label)} required={field.required} />
         <ResponsiveDot info={responsiveInfo} />
       </div>
       <select
@@ -142,7 +143,7 @@ const StaticSelectControl: React.FC<{
         )}
         {options.map(opt => (
           <option key={opt.value} value={opt.value}>
-            {opt.label}
+            {metadataLabel(opt, 'label', opt.label)}
           </option>
         ))}
       </select>
@@ -207,7 +208,7 @@ export const DynamicSelectControl: React.FC<{
     };
     return (
       <div className="space-y-1.5">
-        <FieldLabelHeader label={field.label} required={field.required} />
+        <FieldLabelHeader label={metadataLabel(field, 'label', field.label)} required={field.required} />
         {failed ? <button type="button" onClick={() => setAttempt(value => value + 1)}>{__("Could not load options. Retry")}</button> : loading ? (
           <p className="text-xs text-zinc-500">{__("Loading…")}</p>
         ) : items.length === 0 ? (
@@ -230,7 +231,7 @@ export const DynamicSelectControl: React.FC<{
                       : 'border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-50')
                   }
                 >
-                  {opt.label}
+                  {metadataLabel(opt, 'label', opt.label)}
                 </button>
               );
             })}
@@ -245,7 +246,7 @@ export const DynamicSelectControl: React.FC<{
 
   return (
     <div className="space-y-1" data-testid={`field-dynamic-select-${field.key}`}>
-      <FieldLabelHeader htmlFor={id} label={field.label} required={field.required} />
+      <FieldLabelHeader htmlFor={id} label={metadataLabel(field, 'label', field.label)} required={field.required} />
       <select
         id={id}
         disabled={disabled || loading}
@@ -296,7 +297,7 @@ export const CheckboxGroupControl: React.FC<{
 
   return (
     <div className="space-y-1.5" data-testid={`field-checkbox-${field.key}`}>
-      <FieldLabelHeader label={field.label} required={field.required} />
+      <FieldLabelHeader label={metadataLabel(field, 'label', field.label)} required={field.required} />
       <div className={isHorizontal ? 'flex flex-wrap gap-3' : 'space-y-1.5'}>
         {options.map(opt => {
           const checked = selected.includes(opt.value);
@@ -312,7 +313,7 @@ export const CheckboxGroupControl: React.FC<{
                 onChange={e => toggle(opt.value, e.target.checked)}
                 className="h-3.5 w-3.5 rounded border-zinc-300 text-sky-600 focus:ring-sky-600"
               />
-              <span>{opt.label}</span>
+              <span>{metadataLabel(opt, 'label', opt.label)}</span>
             </label>
           );
         })}
@@ -335,8 +336,8 @@ export const RadioButtonsControl: React.FC<{
   if (field.layout === 'radio') {
     return (
       <div className="space-y-1.5" data-testid={`field-radio-${field.key}`}>
-        <FieldLabelHeader label={field.label} required={field.required} />
-        <div className="space-y-1.5" role="radiogroup" aria-label={field.label}>
+        <FieldLabelHeader label={metadataLabel(field, 'label', field.label)} required={field.required} />
+        <div className="space-y-1.5" role="radiogroup" aria-label={metadataLabel(field, 'label', field.label)}>
           {options.map(opt => (
             <label
               key={opt.value}
@@ -351,7 +352,7 @@ export const RadioButtonsControl: React.FC<{
                 onChange={() => onChange(opt.value)}
                 className="h-3.5 w-3.5 border-zinc-300 text-sky-600 focus:ring-sky-600"
               />
-              <span>{opt.label}</span>
+              <span>{metadataLabel(opt, 'label', opt.label)}</span>
             </label>
           ))}
         </div>
@@ -363,10 +364,10 @@ export const RadioButtonsControl: React.FC<{
     return (
       <div className="space-y-1.5" data-testid={`field-radio-buttons-${field.key}`}>
         <div className="flex items-center justify-between gap-2">
-          <FieldLabelHeader label={field.label} required={field.required} />
+          <FieldLabelHeader label={metadataLabel(field, 'label', field.label)} required={field.required} />
           <ResponsiveDot info={responsiveInfo} />
         </div>
-        <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label={field.label}>
+        <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label={metadataLabel(field, 'label', field.label)}>
           {options.map(opt => {
             const active = strVal === opt.value;
             const iconPaths = opt.icon ? CORE_ICON_MAP.get(opt.icon) : undefined;
@@ -398,7 +399,7 @@ export const RadioButtonsControl: React.FC<{
                     dangerouslySetInnerHTML={{ __html: iconPaths }}
                   />
                 )}
-                <span>{opt.label}</span>
+                <span>{metadataLabel(opt, 'label', opt.label)}</span>
               </button>
             );
           })}
@@ -409,7 +410,7 @@ export const RadioButtonsControl: React.FC<{
 
   return (
     <SegmentedButtonsControl
-      label={field.label}
+      label={metadataLabel(field, 'label', field.label)}
       value={strVal}
       options={options}
       disabled={disabled}
@@ -430,7 +431,7 @@ export const BooleanControl: React.FC<{
 
   return (
     <ToggleSwitchControl
-      label={field.label}
+      label={metadataLabel(field, 'label', field.label)}
       description={stateLabel}
       checked={checked}
       disabled={disabled}

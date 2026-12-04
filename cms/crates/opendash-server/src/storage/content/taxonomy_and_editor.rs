@@ -50,7 +50,7 @@ pub(in crate::storage) fn parse_domain(
         "content" => Ok(opendash_core::content::FieldGroupDomain::Content),
         "term" => Ok(opendash_core::content::FieldGroupDomain::Term),
         "options_page" => Ok(opendash_core::content::FieldGroupDomain::OptionsPage),
-        _ => Err(ApiError::internal("domain của field group không hợp lệ.")),
+        _ => Err(ApiError::internal("Invalid field group domain.")),
     }
 }
 
@@ -68,7 +68,7 @@ pub(in crate::storage) fn parse_location_rules(
     raw: &str,
 ) -> ApiResult<opendash_core::content::LocationRuleGroups> {
     serde_json::from_str(raw)
-        .map_err(|_| ApiError::internal("location_rules_json của field group không hợp lệ."))
+        .map_err(|_| ApiError::internal("Invalid field group location_rules_json."))
 }
 
 pub(in crate::storage) fn parse_presentation(
@@ -88,7 +88,7 @@ pub(in crate::storage) fn parse_presentation(
         });
     }
     serde_json::from_str(raw)
-        .map_err(|_| ApiError::internal("presentation_json của field group không hợp lệ."))
+        .map_err(|_| ApiError::internal("Invalid field group presentation_json."))
 }
 
 pub(in crate::storage) async fn load_attached_groups_in_tx(

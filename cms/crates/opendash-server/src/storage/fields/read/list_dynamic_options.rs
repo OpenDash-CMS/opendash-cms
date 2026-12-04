@@ -135,22 +135,22 @@ pub async fn list_dynamic_options_in_conn(
             let mut items = vec![
                 DynamicSelectOption {
                     value: "title".to_owned(),
-                    label: "Tiêu đề".to_owned(),
+                    label: "Title".to_owned(),
                     meta: Some("core".to_owned()),
                 },
                 DynamicSelectOption {
                     value: "slug".to_owned(),
-                    label: "Đường dẫn (Slug)".to_owned(),
+                    label: "Permalink (slug)".to_owned(),
                     meta: Some("core".to_owned()),
                 },
                 DynamicSelectOption {
                     value: "url".to_owned(),
-                    label: "URL công khai".to_owned(),
+                    label: "Public URL".to_owned(),
                     meta: Some("core".to_owned()),
                 },
                 DynamicSelectOption {
                     value: "cover_url".to_owned(),
-                    label: "Ảnh đại diện (Cover)".to_owned(),
+                    label: "Cover image".to_owned(),
                     meta: Some("core".to_owned()),
                 },
             ];

@@ -168,12 +168,12 @@ fn read_dev_theme_package_on_parser_stack(
     let mut add_read = |rel: &str, cap: usize| -> Result<Vec<u8>, String> {
         file_count += 1;
         if file_count > V2_MAX_THEME_FILES {
-            return Err("Theme dev vượt quá giới hạn số lượng file.".to_owned());
+            return Err("Dev theme exceeds the file count limit.".to_owned());
         }
         let (bytes, len, mtime) = read_bounded_contract_file(canonical_root, rel, cap)?;
         decoded_total = decoded_total.saturating_add(bytes.len());
         if decoded_total > V2_MAX_THEME_DECODED_BYTES {
-            return Err("Theme dev vượt quá giới hạn tổng kích thước 64 MiB.".to_owned());
+            return Err("Dev theme exceeds the total size limit of 64 MiB.".to_owned());
         }
         fp_entries.insert(rel.to_owned(), (len, mtime));
         Ok(bytes)
@@ -181,9 +181,9 @@ fn read_dev_theme_package_on_parser_stack(
 
     let manifest_bytes = add_read("theme.json", V2_MAX_TEXT_BYTES)?;
     let manifest_json = String::from_utf8(manifest_bytes)
-        .map_err(|_| "theme.json phải là UTF-8 hợp lệ.".to_owned())?;
+        .map_err(|_| "theme.json must be valid UTF-8.".to_owned())?;
     let raw_manifest: ThemeManifest = serde_json::from_str(&manifest_json)
-        .map_err(|_| "theme.json v1 không đúng định dạng JSON.".to_owned())?;
+        .map_err(|_| "theme.json v1 is not valid JSON.".to_owned())?;
     raw_manifest.validate_structural().map_err(str::to_owned)?;
 
     // Discover auto-registered files (root templates, parts, layouts, patterns, assets)
@@ -199,7 +199,7 @@ fn read_dev_theme_package_on_parser_stack(
         .iter()
         .any(|asset| !discovered_paths.contains(asset))
     {
-        return Err("Theme dev khai báo asset không tồn tại trong thư mục.".to_owned());
+        return Err("Dev theme declares an asset missing from the directory.".to_owned());
     }
 
     let mut pattern_meta = BTreeMap::new();
@@ -265,7 +265,7 @@ fn read_dev_theme_package_on_parser_stack(
     let has_func_file = fs::symlink_metadata(&func_path).is_ok();
     if manifest.functions.is_some() != has_func_file {
         return Err(
-            "Theme dev phải khai báo 'functions' trong theme.json tương ứng với functions.js."
+            "Dev theme must declare 'functions' in theme.json corresponding to functions.js."
                 .to_owned(),
         );
     }
@@ -274,9 +274,9 @@ fn read_dev_theme_package_on_parser_stack(
             crate::theme::theme_entry_cap_and_allowlist("functions.js").map_err(str::to_owned)?;
         let bytes = add_read("functions.js", cap)?;
         let src = std::str::from_utf8(&bytes)
-            .map_err(|_| "File functions.js phải là UTF-8 hợp lệ.".to_owned())?;
+            .map_err(|_| "The functions.js file must be valid UTF-8.".to_owned())?;
         crate::plugin::js_runtime::validate_js_module_syntax(src)
-            .map_err(|e| format!("File functions.js có lỗi cú pháp JavaScript: {e}"))?;
+            .map_err(|e| format!("The functions.js file has a JavaScript syntax error: {e}"))?;
         Some(bytes)
     } else {
         None
@@ -289,7 +289,7 @@ fn read_dev_theme_package_on_parser_stack(
         let cap = crate::theme::theme_entry_cap_and_allowlist(path).map_err(str::to_owned)?;
         let bytes = add_read(path, cap)?;
         let src = String::from_utf8(bytes)
-            .map_err(|_| format!("Template part '{path}' không phải UTF-8 hợp lệ."))?;
+            .map_err(|_| format!("Template part '{path}' is not valid UTF-8."))?;
         parts.insert(key.clone(), src);
     }
 
@@ -300,7 +300,7 @@ fn read_dev_theme_package_on_parser_stack(
         let cap = crate::theme::theme_entry_cap_and_allowlist(&decl.file).map_err(str::to_owned)?;
         let bytes = add_read(&decl.file, cap)?;
         let src = String::from_utf8(bytes)
-            .map_err(|_| format!("Template '{}' không phải UTF-8 hợp lệ.", decl.file))?;
+            .map_err(|_| format!("Template '{}' is not valid UTF-8.", decl.file))?;
         let key = decl.canonical_key().map_err(str::to_owned)?;
         templates.insert(key, src);
     }
@@ -313,7 +313,7 @@ fn read_dev_theme_package_on_parser_stack(
             crate::theme::theme_entry_cap_and_allowlist(&layout.file).map_err(str::to_owned)?;
         let bytes = add_read(&layout.file, cap)?;
         let src = String::from_utf8(bytes)
-            .map_err(|_| format!("Page layout '{}' không phải UTF-8 hợp lệ.", layout.file))?;
+            .map_err(|_| format!("Page layout '{}' is not valid UTF-8.", layout.file))?;
         page_layouts.insert(layout.key.clone(), src);
     }
 
@@ -403,11 +403,11 @@ fn read_dev_theme_package_on_parser_stack(
     for asset_path in &effective_assets {
         validate_theme_relative_path(asset_path).map_err(str::to_owned)?;
         if !valid_theme_asset_path(asset_path) {
-            return Err(format!("Đường dẫn asset không hợp lệ: '{asset_path}'."));
+            return Err(format!("Invalid asset path: '{asset_path}'."));
         }
         let resolved = safe_resolve_under_root(canonical_root, asset_path)?;
         let meta = fs::symlink_metadata(&resolved)
-            .map_err(|e| format!("Lỗi đọc metadata asset '{asset_path}': {e}"))?;
+            .map_err(|e| format!("Error reading metadata for asset '{asset_path}': {e}"))?;
         let mtime_nanos = meta
             .modified()
             .ok()
@@ -422,7 +422,7 @@ fn read_dev_theme_package_on_parser_stack(
     let mut custom_icons = BTreeMap::new();
     for rel in icon_rel_paths {
         if custom_icons.len() >= opendash_core::icons::MAX_CUSTOM_THEME_ICONS {
-            return Err("Theme dev vượt quá giới hạn 256 custom icons.".to_owned());
+            return Err("Dev theme exceeds the limit of 256 custom icons.".to_owned());
         }
         let icon_name = rel
             .strip_prefix("icons/")
@@ -435,7 +435,7 @@ fn read_dev_theme_package_on_parser_stack(
         )?;
         fp_entries.insert(rel.clone(), (len, mtime));
         let raw_svg = std::str::from_utf8(&bytes)
-            .map_err(|_| format!("Custom SVG icon '{rel}' phải là UTF-8 hợp lệ."))?;
+            .map_err(|_| format!("Custom SVG icon '{rel}' must be valid UTF-8."))?;
         let sanitized = opendash_core::icons::sanitize_custom_svg_icon(icon_name, raw_svg)
             .map_err(str::to_owned)?;
         custom_icons.insert(sanitized.name.clone(), sanitized);

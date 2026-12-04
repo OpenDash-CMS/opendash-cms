@@ -1,9 +1,10 @@
 use super::*;
+use crate::l10n::host_extractors::HostJson;
 
 pub async fn create_restore(
     State(state): State<AppState>,
     headers: HeaderMap,
-    Json(req): Json<CreateRestoreRequest>,
+    HostJson(req): HostJson<CreateRestoreRequest>,
 ) -> ApiResult<impl IntoResponse> {
     let admin = require_admin_with_csrf(&headers, &state.db).await?;
     forbid_bearer_token(&admin)?;
@@ -206,7 +207,10 @@ pub async fn create_restore(
         .register_task_handle(&job_id, handle)
         .await;
 
-    Ok((StatusCode::ACCEPTED, Json(running_job)))
+    Ok((
+        StatusCode::ACCEPTED,
+        Json(super::job_i18n::localize_operation_job(running_job, &state).await),
+    ))
 }
 
 impl CreateRestoreRequest {

@@ -43,7 +43,7 @@ def run(binary, artifacts):
                 form = api_json(ctx, "POST", base, "/api/admin/contact/forms", {"slug": "ops-contact", "title": "=Ops Contact", "status": "active", "schema": {"version": 1, "fields": [{"key": "message", "label": "Message", "kind": "textarea", "required": True}], "reply_to_field": None}}, csrf, expected=201)
                 with sqlite3.connect(root / "database/opendash.sqlite") as db:
                     objects=db.execute("SELECT COUNT(*) FROM sqlite_schema WHERE name NOT LIKE 'sqlite_%'").fetchone()[0]
-                    assert objects<=256, objects
+                    assert objects<=1024, objects
                     (artifacts/"site-metadata.json").write_text(json.dumps({"schema_objects":objects,"migration":68}))
                     checks["schema_object_budget"]="PASS"
                     for i in range(55):

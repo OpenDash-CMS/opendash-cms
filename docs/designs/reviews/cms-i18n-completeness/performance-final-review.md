@@ -1,0 +1,13 @@
+# Goldfish — final performance evidence/disposition
+
+**The measurement/investigation gap is resolved for the scoped response adapter. No additional pre-merge code or measurement task is established by this evidence.** Acceptance of the explicitly retained cost remains part of Owner's existing merge decision; this assessment does not approve merge or claim full feature tests are finished.
+
+Reviewed `/tmp/opendash-i18n-corrected-middleware-qualification.log`, `docs/verification/cms-i18n-completeness.md` and its performance JSON. The log actually reports1 test passed/0 ignored with the corrected real Core+Starter fixture. Binary hash/checkpoint match the machine-readable record. A scoped git diff confirms the six measured benchmark/adapter/source/projection/reference/registry files are unchanged from93231fad3 to current1443fa3c7. No test/build was run by this reviewer.
+
+Accepted measurements are accurately labeled optimized TEST opt-level1, with20 warmup pairs and100 alternating measured pairs, real Vietnamese catalogs and real installed Starter participation. Current74 p95 is3.332→14.508ms (+11.177ms), bytes91944→151465 (+59521). The validated structural maximum is8.790→42.590ms (+33.799ms), bytes151245→450003 (+298758),4850 keys. Observed successful source-list calls are cold2/warm0, including the maximum; current list implementations each issue one SQL query. This supports the additive batching/no-per-label-query claim without pretending to be an exhaustive HTTP trace.
+
+The report now provides representative measured cost, an investigation of parse/serialization/source validation/pointer-map allocation, implemented scoped optimizations, and an explicit proposed disposition: retain the bounded authenticated display overlay and present its absolute latency/payload tradeoff to Owner. This satisfies the missing measurement/investigation evidence requested previously. The relative increase remains above10%; neither a <=10% outcome nor a production SLO is claimed or inferred.
+
+Retain the documented limits: no network/ACL/route DTO+SQL timing, warm UI locale, finite package population,73 is a current-source subset, maximum is structural/repeated-label rather than every maximum-byte/distinct-label combination. The prior opt-level2 Core-only run is explicitly rejected as final evidence. The ignored benchmark was actually executed in isolation with --include-ignored, rather than counted as passed by a default sweep.
+
+No further performance redesign, heavier benchmark sweep or extra review round is warranted solely by these results. Owner should see the retained overhead at the required merge gate. Workspace Rust/native acceptance still in progress must be reported separately from this completed performance qualification.

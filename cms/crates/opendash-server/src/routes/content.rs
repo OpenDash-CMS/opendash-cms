@@ -1,5 +1,6 @@
 //! Admin API for CPT definitions and extension field groups (`M3` / `M7-S09-T01`).
 
+use crate::l10n::host_extractors::{HostBytes, HostJson, HostPath, HostQuery};
 use std::sync::Arc;
 
 use axum::{
@@ -54,7 +55,7 @@ pub async fn content_type_create(
         Arc<tokio::sync::RwLock<RegistryCatalog<ContentTypeDefinition>>>,
     >,
     headers: HeaderMap,
-    Json(input): Json<ContentTypeDefinitionInput>,
+    HostJson(input): HostJson<ContentTypeDefinitionInput>,
 ) -> ApiResult<impl IntoResponse> {
     require_admin_with_csrf(&headers, &db).await?;
     let result = content_storage::insert_user_content_type(&db, &input).await?;
@@ -73,8 +74,8 @@ pub async fn content_type_update(
         Arc<tokio::sync::RwLock<RegistryCatalog<ContentTypeDefinition>>>,
     >,
     headers: HeaderMap,
-    Path(type_key): Path<String>,
-    Json(input): Json<ContentTypeDefinitionInput>,
+    HostPath(type_key): HostPath<String>,
+    HostJson(input): HostJson<ContentTypeDefinitionInput>,
 ) -> ApiResult<impl IntoResponse> {
     require_admin_with_csrf(&headers, &db).await?;
     if !valid_content_type_key(&type_key) {
@@ -94,13 +95,13 @@ pub async fn content_type_delete(
         Arc<tokio::sync::RwLock<RegistryCatalog<ContentTypeDefinition>>>,
     >,
     headers: HeaderMap,
-    Path(type_key): Path<String>,
-    body: Bytes,
+    HostPath(type_key): HostPath<String>,
+    HostBytes(body): HostBytes,
 ) -> ApiResult<impl IntoResponse> {
     require_admin_with_csrf(&headers, &db).await?;
     if !body.is_empty() {
         return Err(ApiError::bad_request(
-            "Body của DELETE content-type phải rỗng.",
+            "The DELETE content-type body must be empty.",
         ));
     }
     if !valid_content_type_key(&type_key) {
@@ -129,8 +130,8 @@ pub async fn content_entry_publication(
     State(db): State<SqlitePool>,
     State(hooks): State<Arc<crate::hooks::HookDispatcher>>,
     headers: HeaderMap,
-    Path((type_key, id)): Path<(String, i64)>,
-    Json(input): Json<crate::routes::entries::PublicationInput>,
+    HostPath((type_key, id)): HostPath<(String, i64)>,
+    HostJson(input): HostJson<crate::routes::entries::PublicationInput>,
 ) -> ApiResult<impl IntoResponse> {
     let actor = require_session_with_csrf(&headers, &db).await?;
     if !valid_content_type_key(&type_key) || type_key == "pattern" {
@@ -194,7 +195,7 @@ pub async fn content_entry_publication(
 pub async fn content_entry_preview(
     State(db): State<SqlitePool>,
     headers: HeaderMap,
-    Path((type_key, id)): Path<(String, i64)>,
+    HostPath((type_key, id)): HostPath<(String, i64)>,
 ) -> ApiResult<Response> {
     let actor = require_session(&headers, &db).await?;
     if !valid_content_type_key(&type_key) || type_key == "pattern" {
@@ -257,7 +258,7 @@ pub async fn field_group_create(
     crate::operations::AdmittedMutation(_lease): crate::operations::AdmittedMutation,
     State(db): State<SqlitePool>,
     headers: HeaderMap,
-    Json(input): Json<UserFieldGroupInput>,
+    HostJson(input): HostJson<UserFieldGroupInput>,
 ) -> ApiResult<impl IntoResponse> {
     require_admin_with_csrf(&headers, &db).await?;
     let created = content_storage::create_user_field_group(&db, &input).await?;
@@ -272,8 +273,8 @@ pub async fn field_group_update(
     crate::operations::AdmittedMutation(_lease): crate::operations::AdmittedMutation,
     State(db): State<SqlitePool>,
     headers: HeaderMap,
-    Path(group_id): Path<String>,
-    Json(input): Json<UserFieldGroupInput>,
+    HostPath(group_id): HostPath<String>,
+    HostJson(input): HostJson<UserFieldGroupInput>,
 ) -> ApiResult<impl IntoResponse> {
     require_admin_with_csrf(&headers, &db).await?;
     let expected_version = parse_if_match(&headers)?;
@@ -299,8 +300,8 @@ pub async fn field_group_set_active(
     crate::operations::AdmittedMutation(_lease): crate::operations::AdmittedMutation,
     State(db): State<SqlitePool>,
     headers: HeaderMap,
-    Path(group_id): Path<String>,
-    Json(input): Json<FieldGroupActiveInput>,
+    HostPath(group_id): HostPath<String>,
+    HostJson(input): HostJson<FieldGroupActiveInput>,
 ) -> ApiResult<impl IntoResponse> {
     require_admin_with_csrf(&headers, &db).await?;
     let expected_version = parse_if_match(&headers)?;
@@ -318,8 +319,8 @@ pub async fn field_group_delete(
     crate::operations::AdmittedMutation(_lease): crate::operations::AdmittedMutation,
     State(db): State<SqlitePool>,
     headers: HeaderMap,
-    Path(group_id): Path<String>,
-    Query(query): Query<DeleteFieldGroupQuery>,
+    HostPath(group_id): HostPath<String>,
+    HostQuery(query): HostQuery<DeleteFieldGroupQuery>,
 ) -> ApiResult<Response> {
     require_admin_with_csrf(&headers, &db).await?;
     let expected_version = parse_if_match(&headers)?;
@@ -358,7 +359,7 @@ fn parse_if_match_allow_zero(headers: &HeaderMap) -> ApiResult<i64> {
 pub async fn editor_layout_get(
     State(db): State<SqlitePool>,
     headers: HeaderMap,
-    Path(type_key): Path<String>,
+    HostPath(type_key): HostPath<String>,
 ) -> ApiResult<impl IntoResponse> {
     require_admin(&headers, &db).await?;
     let snapshot = content_storage::get_editor_layout(&db, &type_key).await?;
@@ -369,8 +370,8 @@ pub async fn editor_layout_put(
     crate::operations::AdmittedMutation(_lease): crate::operations::AdmittedMutation,
     State(db): State<SqlitePool>,
     headers: HeaderMap,
-    Path(type_key): Path<String>,
-    Json(input): Json<EditorLayoutConfigV1>,
+    HostPath(type_key): HostPath<String>,
+    HostJson(input): HostJson<EditorLayoutConfigV1>,
 ) -> ApiResult<impl IntoResponse> {
     let session = require_admin_with_csrf(&headers, &db).await?;
     let expected_version = parse_if_match_allow_zero(&headers)?;
@@ -388,7 +389,7 @@ pub async fn editor_layout_put(
 pub async fn effective_editor_config_get(
     State(db): State<SqlitePool>,
     headers: HeaderMap,
-    Path(type_key): Path<String>,
+    HostPath(type_key): HostPath<String>,
 ) -> ApiResult<impl IntoResponse> {
     let session = require_session(&headers, &db).await?;
     let caller_role = match session.user.role {

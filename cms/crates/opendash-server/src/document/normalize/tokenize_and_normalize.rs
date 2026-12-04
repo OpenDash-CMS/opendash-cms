@@ -27,7 +27,7 @@ pub(crate) fn validate_media_element_attrs(
             if !opendash_core::media::valid_media_srcset(&decoded, allow_admin_media_preview) {
                 return Err(DocumentNormalizationDiagnostic::new(
                     "invalid_media_srcset",
-                    "Thuộc tính srcset chứa URL hoặc mô tả không hợp lệ.",
+                    "The srcset attribute contains an invalid URL or descriptor.",
                 ));
             }
         } else if k == "src" || (name_lower == "video" && k == "poster") {
@@ -41,14 +41,14 @@ pub(crate) fn validate_media_element_attrs(
             {
                 return Err(DocumentNormalizationDiagnostic::new(
                     "invalid_media_src",
-                    "Thuộc tính src/poster của thẻ media không hợp lệ.",
+                    "Invalid src/poster attribute on media tag.",
                 ));
             }
             if trimmed.starts_with('/') {
                 if trimmed.starts_with("//") {
                     return Err(DocumentNormalizationDiagnostic::new(
                         "invalid_media_src",
-                        "Thuộc tính src/poster không được dùng scheme-relative URL.",
+                        "The src/poster attribute must not use scheme-relative URLs.",
                     ));
                 }
                 let lower = trimmed.to_ascii_lowercase();
@@ -56,13 +56,13 @@ pub(crate) fn validate_media_element_attrs(
                     if !allow_admin_media_preview {
                         return Err(DocumentNormalizationDiagnostic::new(
                             "forbidden_admin_media_url",
-                            "URL media nội bộ admin không được phép trong tài liệu công khai.",
+                            "Internal admin media URLs are not permitted in public documents.",
                         ));
                     }
                     if !opendash_core::media::valid_media_render_url(trimmed, true) {
                         return Err(DocumentNormalizationDiagnostic::new(
                             "invalid_media_src",
-                            "URL preview admin media không hợp lệ.",
+                            "Invalid admin media preview URL.",
                         ));
                     }
                 } else if (lower.starts_with("/media/") || lower.starts_with("/uploads/"))
@@ -70,14 +70,14 @@ pub(crate) fn validate_media_element_attrs(
                 {
                     return Err(DocumentNormalizationDiagnostic::new(
                         "invalid_media_src",
-                        "URL công khai của media không hợp lệ.",
+                        "Invalid public media URL.",
                     ));
                 }
             } else {
                 let parsed = url::Url::parse(trimmed).map_err(|_| {
                     DocumentNormalizationDiagnostic::new(
                         "invalid_media_src",
-                        "URL tuyệt đối trong src/poster không hợp lệ.",
+                        "Invalid absolute URL in src/poster.",
                     )
                 })?;
                 if !matches!(parsed.scheme(), "http" | "https")
@@ -87,7 +87,7 @@ pub(crate) fn validate_media_element_attrs(
                 {
                     return Err(DocumentNormalizationDiagnostic::new(
                         "invalid_media_src",
-                        "Chỉ cho phép URL http(s) an toàn trong src/poster.",
+                        "Only safe http(s) URLs are allowed in src/poster.",
                     ));
                 }
             }
@@ -104,7 +104,7 @@ pub(crate) fn tokenize_with_policy(
     if raw.len() > MAX_PUBLIC_DOCUMENT_BYTES {
         return Err(DocumentNormalizationDiagnostic::new(
             "document_too_large",
-            "Tài liệu HTML vượt quá giới hạn 4 MiB.",
+            "HTML document exceeds the limit of 4 MiB.",
         ));
     }
     let bytes = raw.as_bytes();
@@ -123,7 +123,7 @@ pub(crate) fn tokenize_with_policy(
             Some(b'?') => {
                 return Err(DocumentNormalizationDiagnostic::new(
                     "malformed_tag",
-                    "Tài liệu HTML không được chứa `<?`.",
+                    "HTML document must not contain `<?`.",
                 ));
             }
             Some(b'!') => {
@@ -131,7 +131,7 @@ pub(crate) fn tokenize_with_policy(
                     let Some(end) = find_html5_comment_end(bytes, i) else {
                         return Err(DocumentNormalizationDiagnostic::new(
                             "unclosed_comment",
-                            "Chú thích HTML chưa được đóng.",
+                            "HTML comment is not closed.",
                         ));
                     };
                     out.push((TokenKind::Comment(&raw[i..end]), String::new()));

@@ -1,6 +1,7 @@
 import { __ } from '../i18n/index.tsx';
 import { requestJson, requestJsonWithHeaders, requestBlob } from './client.ts';
 import type { NotificationAttemptPublic } from './smtp.ts';
+import type { SheetDeliveryAttemptPublic } from './contactSheets.ts';
 
 export type ContactFieldKind = 'text' | 'email' | 'textarea' | 'select' | 'checkbox';
 
@@ -46,6 +47,7 @@ export interface ContactSubmissionSummary {
   form_id: number;
   form_version: number;
   notification_state: string;
+  sheet_sync_state: string;
   created_at: string;
 }
 
@@ -59,6 +61,8 @@ export interface ContactSubmissionDetail {
   reply_to_email: string | null;
   notification_state: string;
   notification_attempts: NotificationAttemptPublic[];
+  sheet_sync_state: string;
+  sheet_delivery_attempts: SheetDeliveryAttemptPublic[];
   created_at: string;
 }
 

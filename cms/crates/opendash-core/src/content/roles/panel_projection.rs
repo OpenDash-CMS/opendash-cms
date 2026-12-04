@@ -21,13 +21,13 @@ pub fn resolve_and_validate_editor_layout(
     if layout.schema_version != 1 {
         return Err(LayoutValidationError::new(
             "unsupported_layout_schema_version",
-            "schema_version của EditorLayoutConfigV1 phải bằng 1.",
+            "The schema_version of EditorLayoutConfigV1 must equal 1.",
         ));
     }
     if layout.type_key != *type_key {
         return Err(LayoutValidationError::new(
             "mismatched_type_key",
-            "type_key trong EditorLayoutConfigV1 không khớp với đường dẫn URL.",
+            "The type_key in EditorLayoutConfigV1 does not match the URL path.",
         ));
     }
 
@@ -38,7 +38,7 @@ pub fn resolve_and_validate_editor_layout(
     if total_placements > 64 {
         return Err(LayoutValidationError::new(
             "layout_quota_exceeded",
-            "Tổng số panel placement trên 4 vùng vượt quá giới hạn 64.",
+            "The total number of panel placements across 4 regions exceeds the limit of 64.",
         ));
     }
 
@@ -76,7 +76,7 @@ pub fn resolve_and_validate_editor_layout(
                 return Err(LayoutValidationError::new(
                     "unknown_or_inapplicable_panel_id",
                     format!(
-                        "panel_id '{}' không tồn tại hoặc không áp dụng cho '{type_key}'.",
+                        "panel_id '{}' does not exist or does not apply to '{type_key}'.",
                         p.panel_id
                     ),
                 ));
@@ -85,7 +85,7 @@ pub fn resolve_and_validate_editor_layout(
                 return Err(LayoutValidationError::new(
                     "duplicate_panel_placement",
                     format!(
-                        "panel_id '{}' chỉ được xuất hiện tối đa 1 lần trong regions.",
+                        "panel_id '{}' may appear at most 1 time in regions.",
                         p.panel_id
                     ),
                 ));
@@ -94,7 +94,7 @@ pub fn resolve_and_validate_editor_layout(
                 return Err(LayoutValidationError::new(
                     "invalid_panel_region",
                     format!(
-                        "Panel '{}' không được phép đặt vào vùng '{}'.",
+                        "Panel '{}' must not be placed in region '{}'.",
                         p.panel_id,
                         region.as_str()
                     ),
@@ -103,14 +103,14 @@ pub fn resolve_and_validate_editor_layout(
             if def.required_core && !p.enabled {
                 return Err(LayoutValidationError::new(
                     "required_core_panel_disabled",
-                    format!("Panel lõi '{}' không thể bị vô hiệu hóa.", p.panel_id),
+                    format!("Core panel '{}' cannot be disabled.", p.panel_id),
                 ));
             }
             if !p.subgroups.is_empty() {
                 if !matches!(def.kind, PanelKind::ContentFields { .. }) {
                     return Err(LayoutValidationError::new(
                         "subgroups_not_allowed_on_panel_kind",
-                        format!("Panel '{}' không hỗ trợ subgroups.", p.panel_id),
+                        format!("Panel '{}' does not support subgroups.", p.panel_id),
                     ));
                 }
                 let fkeys = panel_fields
@@ -141,7 +141,7 @@ pub fn resolve_and_validate_editor_layout(
                         return Err(LayoutValidationError::new(
                             "required_field_hidden_or_inaccessible",
                             format!(
-                                "Không thể ẩn hoặc giới hạn quyền Admin cho panel '{}' vì chứa trường bắt buộc '{fk}'.",
+                                "Cannot hide or restrict Admin access to panel '{}' because it contains the required field '{fk}'.",
                                 p.panel_id
                             ),
                         ));

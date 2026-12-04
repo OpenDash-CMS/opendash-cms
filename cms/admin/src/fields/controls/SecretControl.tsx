@@ -1,10 +1,10 @@
+import { metadataLabel } from '../../i18n/metadata.ts';
 import React, { useId, useState } from 'react';
 import { STUDIO_INPUT_CLASS } from '../../builder/StudioFieldControls.tsx';
 import { AdminButton } from '../../components/AdminPrimitives.tsx';
 import { useI18n } from '../../i18n/index.tsx';
 import type { FieldSpec } from '../types.ts';
 import { FieldLabelHeader } from './BasicControls.tsx';
-
 function isConfiguredSentinel(value: unknown): boolean {
   return Boolean(
     value &&
@@ -41,7 +41,7 @@ export const SecretControl: React.FC<{
 
   return (
     <div className="space-y-1.5" data-testid={`field-secret-${field.key}`}>
-      <FieldLabelHeader htmlFor={id} label={field.label} required={field.required && !savedConfigured} />
+      <FieldLabelHeader htmlFor={id} label={metadataLabel(field, 'label', field.label)} required={field.required && !savedConfigured} />
       {markedClear ? (
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-amber-200 bg-amber-50 px-2.5 py-2 text-xs text-amber-900">
           <span>{__("Marked to clear secret on save.")}</span>

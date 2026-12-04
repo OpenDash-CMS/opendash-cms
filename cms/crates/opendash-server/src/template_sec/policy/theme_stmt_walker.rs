@@ -56,7 +56,7 @@ pub(crate) fn walk_theme_stmt_with_url_scopes(
             reject_style_control_flow_ext(&states, allow_trusted_theme_markup)?;
             if let Some((icon_arg, _)) = parse_od_icon_call_ext(&expr.expr, true)? {
                 if states.iter().any(|s| s.inner() != &ThemeHtmlState::Body) {
-                    return Err("od_icon() chỉ được xuất trong thân HTML.");
+                    return Err("od_icon() may only be output in the HTML body.");
                 }
                 if let OdIconNameArg::FieldNamePath(root, attrs) = icon_arg {
                     let resolved = resolve_field_node_and_tail(
@@ -66,17 +66,17 @@ pub(crate) fn walk_theme_stmt_with_url_scopes(
                         policy,
                     );
                     if !matches!(resolved, Some((FieldTemplateNode::Icon, &[]))) {
-                        return Err("od_icon() động phải tham chiếu trường kiểu icon.");
+                        return Err("Dynamic od_icon() must reference an icon field.");
                     }
                 }
                 return Ok((states, scopes));
             }
             if let Some(img_call) = parse_od_image_call(&expr.expr)? {
                 if states.iter().any(|s| s.inner() != &ThemeHtmlState::Body) {
-                    return Err("od_image() chỉ được xuất trong thân HTML.");
+                    return Err("od_image() may only be output in the HTML body.");
                 }
                 if !is_valid_od_image_media_expr(img_call.media_expr, &scopes, policy) {
-                    return Err("od_image() phải tham chiếu trường media hợp lệ.");
+                    return Err("od_image() must reference a valid media field.");
                 }
                 if let Some(alt_expr) = img_call.alt_expr {
                     record_usage_flags_in_expr(alt_expr, usage);
@@ -88,7 +88,7 @@ pub(crate) fn walk_theme_stmt_with_url_scopes(
             }
             if let Some((_, arg_expr)) = parse_od_hook_call(&expr.expr)? {
                 if states.iter().any(|s| s.inner() != &ThemeHtmlState::Body) {
-                    return Err("od_hook() chỉ được xuất trong thân HTML.");
+                    return Err("od_hook() may only be output in the HTML body.");
                 }
                 if let Some(arg) = arg_expr {
                     record_usage_flags_in_expr(arg, usage);
@@ -100,7 +100,7 @@ pub(crate) fn walk_theme_stmt_with_url_scopes(
                     return Err("od_part/od_content chỉ được xuất hiện trong thân HTML.");
                 }
                 if states.iter().any(|s| s.form_depth() > 0) {
-                    return Err("C-SEC cấm gọi od_part/od_content bên trong <form>.");
+                    return Err("C-SEC forbids calling od_part/od_content inside <form>.");
                 }
                 return Ok((states, scopes));
             }
@@ -108,7 +108,7 @@ pub(crate) fn walk_theme_stmt_with_url_scopes(
             if is_richtext_field_expr(&expr.expr, &scopes, policy)
                 && states.iter().any(|s| s.inner() != &ThemeHtmlState::Body)
             {
-                return Err("Trường richtext chỉ được xuất trực tiếp trong phần thân HTML.");
+                return Err("The richtext field may only be output directly in the HTML body.");
             }
             if states.iter().any(|s| {
                 (!allow_trusted_theme_markup
@@ -128,7 +128,9 @@ pub(crate) fn walk_theme_stmt_with_url_scopes(
                             }
                     )
             }) {
-                return Err("C-SEC cấm nội suy Jinja ở comment, DOCTYPE hoặc biên thẻ HTML.");
+                return Err(
+                    "C-SEC forbids Jinja interpolation in comments, DOCTYPE, or HTML tag boundaries.",
+                );
             }
             let has_non_tag = states
                 .iter()
@@ -186,7 +188,7 @@ pub(crate) fn walk_theme_stmt_with_url_scopes(
                     "href" | "src" | "poster" | "cite" | "action" | "formaction"
                 ) {
                     if is_l10n_call_expr(&expr.expr) {
-                        return Err("C-SEC cấm gọi __/_x/_n bên trong thuộc tính URL.");
+                        return Err("C-SEC forbids calling __/_x/_n inside URL attributes.");
                     }
                     if attr_has_static_bytes || attr_expr_count != 0 {
                         return Err(
@@ -296,7 +298,7 @@ pub(crate) fn walk_theme_stmt_with_url_scopes(
                 record_usage_flags_in_expr(v, usage);
                 for ident in extract_bound_idents(k)? {
                     if matches!(ident.as_str(), "entry" | "term" | "field") {
-                        return Err("C-SEC cấm gán lại biến ngữ cảnh trong with.");
+                        return Err("C-SEC forbids reassigning context variables in with.");
                     }
                     frame.insert(ident, None);
                 }
@@ -324,7 +326,7 @@ pub(crate) fn walk_theme_stmt_with_url_scopes(
             record_usage_flags_in_expr(&s.expr, usage);
             for ident in extract_bound_idents(&s.target)? {
                 if matches!(ident.as_str(), "entry" | "term" | "field") {
-                    return Err("C-SEC cấm gán lại biến ngữ cảnh qua set.");
+                    return Err("C-SEC forbids reassigning context variables through set.");
                 }
                 scopes.insert_top(ident, None);
             }
@@ -342,7 +344,7 @@ pub(crate) fn walk_theme_stmt_with_url_scopes(
                 .iter()
                 .any(|id| matches!(id.as_str(), "entry" | "term" | "field"))
             {
-                return Err("C-SEC cấm gán lại biến ngữ cảnh qua set block.");
+                return Err("C-SEC forbids reassigning context variables through set block.");
             }
             let (sb_states, sb_scopes) = walk_theme_stmts_with_url_scopes(
                 &sb.body,
@@ -414,12 +416,16 @@ pub(crate) fn walk_theme_stmt_with_url_scopes(
                 let valid_field_loop = matches!(&f.target, Expr::Var(v) if v.id == "field")
                     && iter_kind == Some(UrlSourceKind::TrustedField);
                 if !valid_field_loop {
-                    return Err("C-SEC cấm gán lại biến ngữ cảnh `field` từ nguồn không tin cậy.");
+                    return Err(
+                        "C-SEC forbids reassigning the context variable `field` from an untrusted source.",
+                    );
                 }
             }
             if target_idents.iter().any(|id| id == "term") {
                 if is_taxonomy_template {
-                    return Err("C-SEC cấm gán lại biến ngữ cảnh `term` trong template taxonomy.");
+                    return Err(
+                        "C-SEC forbids reassigning the context variable `term` in taxonomy templates.",
+                    );
                 }
                 let valid_term_loop = matches!(&f.target, Expr::Var(v) if v.id == "term")
                     && matches!(
@@ -430,7 +436,9 @@ pub(crate) fn walk_theme_stmt_with_url_scopes(
                         )
                     );
                 if !valid_term_loop {
-                    return Err("C-SEC cấm gán lại biến ngữ cảnh `term` từ nguồn không tin cậy.");
+                    return Err(
+                        "C-SEC forbids reassigning the context variable `term` from an untrusted source.",
+                    );
                 }
             }
 

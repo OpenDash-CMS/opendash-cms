@@ -89,16 +89,20 @@ fn validate_theme_sources_for_sim(
     sim_files: &BTreeMap<String, Vec<u8>>,
     expected_theme_id: &str,
 ) -> Result<(), ThemeValidationError> {
-    let manifest_bytes = sim_files
-        .get("theme.json")
-        .ok_or_else(|| diag_err("theme.json", "missing_manifest", "Thiếu tệp theme.json."))?;
+    let manifest_bytes = sim_files.get("theme.json").ok_or_else(|| {
+        diag_err(
+            "theme.json",
+            "missing_manifest",
+            "The theme.json file is missing.",
+        )
+    })?;
     let manifest_json = std::str::from_utf8(manifest_bytes)
-        .map_err(|_| diag_err("theme.json", "invalid_utf8", "theme.json phải là UTF-8."))?;
+        .map_err(|_| diag_err("theme.json", "invalid_utf8", "theme.json must be UTF-8."))?;
     let raw_manifest: ThemeManifest = serde_json::from_slice(manifest_bytes).map_err(|err| {
         ThemeValidationError::from_diag(
-            "theme.json không đúng schema theme v1.",
+            "theme.json does not conform to the theme v1 schema.",
             diag_from_json_error("theme.json", manifest_bytes, &err),
-            V2ZipError::BadRequest("theme.json không đúng schema theme v1."),
+            V2ZipError::BadRequest("theme.json does not conform to the theme v1 schema."),
         )
     })?;
     raw_manifest
@@ -108,7 +112,7 @@ fn validate_theme_sources_for_sim(
         return Err(diag_err(
             "theme.json",
             "theme_id_immutable",
-            "Không được thay đổi theme_id khi chỉnh sửa trực tiếp.",
+            "The theme_id cannot be changed during live editing.",
         ));
     }
     let mut pattern_meta = BTreeMap::new();
@@ -140,9 +144,9 @@ fn validate_theme_sources_for_sim(
     let read_str = |rel: &str| -> Result<String, ThemeValidationError> {
         let bytes = sim_files
             .get(rel)
-            .ok_or_else(|| diag_err(rel, "missing_file", format!("Thiếu tệp '{rel}'.")))?;
+            .ok_or_else(|| diag_err(rel, "missing_file", format!("File '{rel}' is missing.")))?;
         String::from_utf8(bytes.clone())
-            .map_err(|_| diag_err(rel, "invalid_utf8", format!("Tệp '{rel}' phải là UTF-8.")))
+            .map_err(|_| diag_err(rel, "invalid_utf8", format!("File '{rel}' must be UTF-8.")))
     };
     let mut templates = BTreeMap::new();
     for decl in &manifest.templates {
@@ -188,7 +192,7 @@ pub(super) fn validate_put_candidate(
         return Err(diag_err(
             rel_path,
             "readonly_file",
-            "Tệp này chỉ đọc trong Code Editor.",
+            "This file is read-only in the Code Editor.",
         ));
     }
     let cap = theme_entry_cap_and_allowlist(rel_path)
@@ -198,14 +202,14 @@ pub(super) fn validate_put_candidate(
         return Err(diag_err(
             rel_path,
             "file_too_large",
-            format!("Kích thước tệp vượt giới hạn {cap} bytes."),
+            format!("The file size exceeds the limit of {cap} bytes."),
         ));
     }
     let src = std::str::from_utf8(bytes).map_err(|_| {
         diag_err(
             rel_path,
             "invalid_utf8",
-            "Nội dung tệp phải là UTF-8 hợp lệ.",
+            "File content must be valid UTF-8.",
         )
     })?;
     sim_files.insert(rel_path.to_owned(), bytes.to_vec());
@@ -213,7 +217,7 @@ pub(super) fn validate_put_candidate(
         return Err(diag_err(
             rel_path,
             "too_many_files",
-            "Theme vượt quá giới hạn 1024 tệp.",
+            "The theme exceeds the limit of 1024 files.",
         ));
     }
     let total: usize = sim_files.values().map(Vec::len).sum();
@@ -221,7 +225,7 @@ pub(super) fn validate_put_candidate(
         return Err(diag_err(
             rel_path,
             "theme_too_large",
-            "Tổng dung lượng theme vượt giới hạn 64 MiB.",
+            "The total theme size exceeds 64 MiB.",
         ));
     }
 
@@ -232,9 +236,9 @@ pub(super) fn validate_put_candidate(
         "manifest" => {
             let raw_manifest: ThemeManifest = serde_json::from_slice(bytes).map_err(|err| {
                 ThemeValidationError::from_diag(
-                    "theme.json không đúng schema theme v1.",
+                    "theme.json does not conform to the theme v1 schema.",
                     diag_from_json_error("theme.json", bytes, &err),
-                    V2ZipError::BadRequest("theme.json không đúng schema theme v1."),
+                    V2ZipError::BadRequest("theme.json does not conform to the theme v1 schema."),
                 )
             })?;
             raw_manifest
@@ -244,7 +248,7 @@ pub(super) fn validate_put_candidate(
                 return Err(diag_err(
                     "theme.json",
                     "theme_id_immutable",
-                    "Không được thay đổi theme_id trong theme.json.",
+                    "The theme_id in theme.json cannot be changed.",
                 ));
             }
             crate::theme::parse_theme_declarations(src)
@@ -255,7 +259,7 @@ pub(super) fn validate_put_candidate(
                 return Err(diag_err(
                     "theme.json",
                     "functions_missing",
-                    "Đã khai báo 'functions' trong theme.json nhưng chưa có file functions.js.",
+                    "The manifest declares 'functions' but functions.js is missing.",
                 ));
             }
             validate_theme_sources_for_sim(&sim_files, expected_theme_id)?;
@@ -263,9 +267,9 @@ pub(super) fn validate_put_candidate(
         "functions" => {
             if let Err(err) = crate::plugin::js_runtime::validate_js_module_syntax(src) {
                 return Err(ThemeValidationError::from_diag(
-                    "functions.js có lỗi cú pháp JavaScript.",
+                    "functions.js has a JavaScript syntax error.",
                     diag_from_js_error("functions.js", src, &err),
-                    V2ZipError::BadRequest("functions.js có lỗi cú pháp JavaScript."),
+                    V2ZipError::BadRequest("functions.js has a JavaScript syntax error."),
                 ));
             }
             let declared = sim_files
@@ -273,7 +277,7 @@ pub(super) fn validate_put_candidate(
                 .and_then(|b| serde_json::from_slice::<ThemeManifest>(b).ok())
                 .is_some_and(|m| m.functions.is_some());
             if !declared {
-                warnings.push("Theme chưa khai báo 'functions' trong theme.json; thêm 'functions' để kích hoạt runtime.".to_owned());
+                warnings.push("The theme does not declare 'functions' in theme.json; add 'functions' to enable the runtime.".to_owned());
             }
         }
         "block" => {
@@ -284,14 +288,14 @@ pub(super) fn validate_put_candidate(
                 return Err(diag_err(
                     rel_path,
                     "invalid_block_path",
-                    "Đường dẫn block không hợp lệ.",
+                    "Invalid block path.",
                 ));
             };
             if !valid_kebab_segment_with_limit(bslug, 32) || !valid_package_id(expected_theme_id) {
                 return Err(diag_err(
                     rel_path,
                     "invalid_block_slug",
-                    "Slug block hoặc theme_id không hợp lệ.",
+                    "Invalid block slug or theme_id.",
                 ));
             }
             let json_path = format!("blocks/{bslug}/block.json");
@@ -316,7 +320,7 @@ pub(super) fn validate_put_candidate(
                         ));
                     }
                     let html = std::str::from_utf8(hb).map_err(|_| {
-                        diag_err(&html_path, "invalid_utf8", "render.html phải là UTF-8.")
+                        diag_err(&html_path, "invalid_utf8", "render.html must be UTF-8.")
                     })?;
                     let block_policy = theme_block_policy_from_sim(&sim_files, expected_theme_id)?;
                     crate::template_sec::validate_block_template_csec_with_policy(
@@ -354,7 +358,7 @@ pub(super) fn validate_put_candidate(
                         ));
                     }
                     warnings.push(format!(
-                        "Block '{bslug}' chưa đồng bộ runtime cho đến khi tạo {html_path}."
+                        "Block '{bslug}' will not sync to the runtime until {html_path} is created."
                     ));
                 }
                 (None, Some(_)) => {
@@ -390,7 +394,7 @@ pub(super) fn validate_put_candidate(
                         )
                     })?;
                     warnings.push(format!(
-                        "Block '{bslug}' chưa đồng bộ runtime cho đến khi tạo {json_path}."
+                        "Block '{bslug}' will not sync to the runtime until {json_path} is created."
                     ));
                 }
                 (None, None) => unreachable!(),
@@ -448,9 +452,9 @@ pub(super) fn validate_put_candidate(
             {
                 serde_json::from_slice::<serde_json::Value>(bytes).map_err(|err| {
                     ThemeValidationError::from_diag(
-                        "Tệp JSON không hợp lệ.",
+                        "Invalid JSON file.",
                         diag_from_json_error(rel_path, bytes, &err),
-                        V2ZipError::BadRequest("Tệp JSON không hợp lệ."),
+                        V2ZipError::BadRequest("Invalid JSON file."),
                     )
                 })?;
             }
@@ -475,7 +479,7 @@ pub(super) fn validate_put_candidate(
             return Err(diag_err(
                 rel_path,
                 "unsupported_file",
-                "Loại tệp không được hỗ trợ.",
+                "Unsupported file type.",
             ));
         }
     }
@@ -498,7 +502,7 @@ pub(super) fn validate_delete_candidate(
             return Err(diag_err(
                 rel_path,
                 "functions_referenced",
-                "Không thể xóa functions.js khi theme.json vẫn khai báo 'functions'; hãy sửa theme.json trước.",
+                "Cannot delete functions.js while theme.json declares 'functions'; edit theme.json first.",
             ));
         }
         let referenced = raw_manifest.templates.iter().any(|t| t.file == rel_path)
@@ -512,7 +516,7 @@ pub(super) fn validate_delete_candidate(
             return Err(diag_err(
                 rel_path,
                 "file_referenced_in_manifest",
-                "Không thể xóa tệp đang được tham chiếu trong theme.json; hãy gỡ khai báo trước.",
+                "Cannot delete a file referenced in theme.json; remove the declaration first.",
             ));
         }
     }

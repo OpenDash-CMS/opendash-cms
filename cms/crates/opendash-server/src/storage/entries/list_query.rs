@@ -311,12 +311,12 @@ pub async fn list_published_page_with_offset_in_tx(
 ) -> ApiResult<PublishedListResult> {
     if !(1..=100).contains(&page) || !(1..=24).contains(&page_size) {
         return Err(ApiError::bad_request(
-            "Trang danh sách phải từ 1–100 và page_size từ 1–24.",
+            "The list page must be 1–100 and page_size must be 1–24.",
         ));
     }
     if !(0..=200).contains(&extra_offset) {
         return Err(ApiError::bad_request(
-            "extra_offset danh sách phải từ 0–200.",
+            "The list extra_offset must be 0–200.",
         ));
     }
     if let Err(missing) = preflight_published_list_filters_in_tx(tx, type_key, &filters).await? {

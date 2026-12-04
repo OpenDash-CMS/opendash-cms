@@ -15,7 +15,7 @@ pub(crate) fn validate_untrusted_extension_html_fragment(src: &str) -> Result<()
                 .get(end)
                 .is_none_or(|b| b.is_ascii_whitespace() || matches!(*b, b'>' | b'/'));
             if boundary {
-                return Err("Fragment untrusted chứa thẻ HTML bị C-SEC cấm.");
+                return Err("Untrusted fragment contains an HTML tag forbidden by C-SEC.");
             }
             cursor = end;
         }
@@ -33,7 +33,7 @@ pub(crate) fn find_rawtext_or_rcdata_end(
         "style" => b"</style",
         "script" => b"</script",
         "title" => b"</title",
-        _ => return Err("Thẻ raw-text không hợp lệ."),
+        _ => return Err("Invalid raw-text tag."),
     };
     let mut pos = body_start;
     while pos + needle.len() <= bytes.len() {
@@ -41,15 +41,15 @@ pub(crate) fn find_rawtext_or_rcdata_end(
             match bytes.get(pos + needle.len()) {
                 Some(&b'>') => return Ok((pos, pos + needle.len() + 1)),
                 Some(&b) if is_ascii_html_whitespace(b) || b == b'/' => {
-                    return Err("Thẻ đóng raw-text không được chứa khoảng trắng hoặc /.");
+                    return Err("Raw-text closing tag must not contain whitespace or /.");
                 }
-                None => return Err("Thẻ đóng raw-text không hoàn chỉnh."),
+                None => return Err("Incomplete raw-text closing tag."),
                 Some(_) => {}
             }
         }
         pos += 1;
     }
-    Err("Thẻ raw-text thiếu thẻ đóng hợp lệ.")
+    Err("Raw-text tag is missing a valid closing tag.")
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -118,7 +118,7 @@ pub(crate) fn find_post_render_tag_end(bytes: &[u8], start: usize) -> Result<usi
                 } else if b == b'"' || b == b'\'' {
                     state = PostRenderTagScanState::QuotedValue(b);
                 } else if matches!(b, b'<' | b'=' | b'`') {
-                    return Err("Giá trị thuộc tính HTML bắt đầu bằng ký tự không hợp lệ.");
+                    return Err("HTML attribute value begins with an invalid character.");
                 } else {
                     state = PostRenderTagScanState::UnquotedValue;
                 }
@@ -135,9 +135,7 @@ pub(crate) fn find_post_render_tag_end(bytes: &[u8], start: usize) -> Result<usi
                 if b.is_ascii_whitespace() {
                     state = PostRenderTagScanState::BeforeAttrName;
                 } else if matches!(b, b'"' | b'\'' | b'<' | b'=' | b'`') {
-                    return Err(
-                        "Giá trị thuộc tính HTML không có dấu nháy chứa ký tự không hợp lệ.",
-                    );
+                    return Err("Unquoted HTML attribute value contains an invalid character.");
                 }
             }
         }
@@ -188,7 +186,7 @@ pub(crate) fn parse_attributes(
         }
         let name = slice[name_start..i].to_ascii_lowercase();
         if post_render && name.is_empty() {
-            return Err("Cú pháp thuộc tính HTML không hợp lệ.");
+            return Err("Invalid HTML attribute syntax.");
         }
         while i < bytes.len() && bytes[i].is_ascii_whitespace() {
             i += 1;
@@ -215,9 +213,7 @@ pub(crate) fn parse_attributes(
                 let v_start = i;
                 while i < bytes.len() && !bytes[i].is_ascii_whitespace() {
                     if post_render && matches!(bytes[i], b'"' | b'\'' | b'<' | b'>' | b'=' | b'`') {
-                        return Err(
-                            "Giá trị thuộc tính HTML không có dấu nháy chứa ký tự không hợp lệ.",
-                        );
+                        return Err("Unquoted HTML attribute value contains an invalid character.");
                     }
                     i += 1;
                 }

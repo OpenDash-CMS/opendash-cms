@@ -1,0 +1,13 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+
+
+msgid "Zero-build JavaScript plugin example demonstrating render hooks, scoped routes, KV, and actions."
+msgstr ""
+
+msgid "Reset Counter"
+msgstr ""
+
+msgid "Footer Note"
+msgstr ""

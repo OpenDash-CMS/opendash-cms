@@ -66,14 +66,14 @@ impl CntDeclarations {
             fg.validate_and_normalize()?;
         }
         if self.options_pages.len() > MAX_CUSTOM_OPTIONS_PAGES_PER_PACKAGE {
-            return Err("Mỗi gói hỗ trợ tối đa 16 options_pages trong declarations.");
+            return Err("Each package supports at most 16 options_pages in declarations.");
         }
         let mut seen_pages = HashSet::new();
         for page in &self.options_pages {
             let mut copy = page.clone();
             copy.validate_and_normalize()?;
             if !seen_pages.insert(page.page_key.as_str()) {
-                return Err("Khóa page_key trong options_pages bị trùng lặp.");
+                return Err("Duplicate page_key in options_pages.");
             }
         }
         Ok(())

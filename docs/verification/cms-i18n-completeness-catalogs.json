@@ -1,0 +1,18 @@
+[
+  {
+    "file": "cms/l10n/opendash.pot",
+    "base_unique": 8927,
+    "final_unique": 8971,
+    "old_bytes": 1495850,
+    "new_bytes": 833020,
+    "duplicate_policy": "Existing feature entries take precedence; legacy duplicates normalize to their last declaration with merged source references; upstream and current additions inserted only when missing."
+  },
+  {
+    "file": "cms/l10n/vi.po",
+    "base_unique": 8942,
+    "final_unique": 8986,
+    "old_bytes": 2198249,
+    "new_bytes": 1248706,
+    "duplicate_policy": "Existing feature entries take precedence; legacy duplicates normalize to their last declaration with merged source references; upstream and current additions inserted only when missing."
+  }
+]

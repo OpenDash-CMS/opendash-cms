@@ -201,7 +201,7 @@ export const FieldSpecEditorCard: React.FC<FieldSpecEditorCardProps> = ({
                       });
                     }}>
                     {DATA_FIELD_TYPES.map(ft => (
-                      <option key={ft.type} value={ft.type}>{ft.group}: {ft.label} ({ft.type})</option>
+                      <option key={ft.type} value={ft.type}>{__(ft.group)}: {__(ft.label)} ({ft.type})</option>
                     ))}
                   </select>
                 </label>
@@ -358,9 +358,9 @@ export const FieldSpecEditorCard: React.FC<FieldSpecEditorCardProps> = ({
                     <span>{__("Tone")}</span>
                     <select className={INPUT_CLASS} value={field.tone ?? 'info'} disabled={disabled}
                       onChange={e => update({ tone: e.target.value as MessageTone })}>
-                      <option value="info">info</option>
-                      <option value="warning">warning</option>
-                      <option value="neutral">neutral</option>
+                      <option value="info">{__("Information")}</option>
+                      <option value="warning">{__("Warning")}</option>
+                      <option value="neutral">{__("Neutral")}</option>
                     </select>
                   </label>
                   <label className="flex flex-col gap-1 text-xs font-medium text-zinc-700">

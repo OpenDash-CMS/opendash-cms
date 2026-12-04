@@ -114,15 +114,8 @@ pub fn build_router_with_telemetry(
             (buf, Some(Arc::new(guard)))
         }
     };
-    let smtp_secrets_dir = crate::paths::SitePaths::from_env()
-        .map(|p| p.smtp_secrets_dir())
-        .unwrap_or_else(|_| PathBuf::from("database/secrets/smtp"));
-    let secret_store = crate::secrets::SecretStore::new(smtp_secrets_dir);
-    let smtp_service = crate::smtp::SmtpService::with_recovery_state(
-        state.db.clone(),
-        secret_store.clone(),
-        state.recovery.clone(),
-    );
+    let (secret_store, smtp_service, sheet_sync_service) =
+        crate::app_setup::build_contact_delivery_services(&state);
     let trusted_host = state.runtime_config.trusted_host();
     let trusted_origin = state.runtime_config.trusted_origin_normalized();
     let trusted_is_https = state.runtime_config.trusted_origin_is_https();
@@ -191,6 +184,9 @@ pub fn build_router_with_telemetry(
                 .delete(crate::routes::contact::admin_delete_form)
                 .layer(DefaultBodyLimit::max(crate::routes::contact::MAX_ADMIN_FORM_JSON_BYTES)),
         )
+        .route("/api/admin/contact/forms/{id}/sheet", get(crate::routes::contact_sheets::admin_get_form_sheet).put(crate::routes::contact_sheets::admin_put_form_sheet).layer(DefaultBodyLimit::max(crate::routes::contact_sheets::MAX_SHEET_CONFIG_JSON_BYTES)))
+        .route("/api/admin/contact/forms/{id}/sheet/test", post(crate::routes::contact_sheets::admin_test_form_sheet).layer(DefaultBodyLimit::max(crate::routes::contact_sheets::MAX_SHEET_ACTION_JSON_BYTES)))
+        .route("/api/admin/contact/submissions/{id}/sync-sheet", post(crate::routes::contact_sheets::admin_sync_submission_sheet).layer(DefaultBodyLimit::max(crate::routes::contact_sheets::MAX_SHEET_ACTION_JSON_BYTES)))
         .route(
             "/api/admin/contact/submissions",
             get(crate::routes::contact::admin_list_submissions),
@@ -838,6 +834,7 @@ pub fn build_router_with_telemetry(
         .layer(DefaultBodyLimit::max(MAX_ZIP_BYTES))
         .layer(axum::Extension(secret_store))
         .layer(axum::Extension(smtp_service))
+        .layer(axum::Extension(sheet_sync_service))
         .layer(axum::Extension(state.recovery.clone()))
         .layer(axum::Extension(state.runtime_config.clone()))
         .layer(axum::Extension(crate::contact::ContactAdmissionLimiter::new()))
@@ -859,6 +856,10 @@ pub fn build_router_with_telemetry(
     .layer(middleware::from_fn_with_state(
         state.clone(),
         crate::i18n::localize_error_response,
+    ))
+    .layer(middleware::from_fn_with_state(
+        state.clone(),
+        crate::l10n::metadata_response::metadata_response,
     ))
     .fallback(crate::routes::public::public_fallback_with_admin_bar)
     .layer(middleware::from_fn_with_state(

@@ -407,7 +407,7 @@ pub(crate) fn check_block_expr_restrictions(
         Expr::Var(v) => {
             if v.id == "children_html" {
                 return Err(
-                    "children_html chỉ được xuất trực tiếp dưới dạng bare {{ children_html }} ở thân Container.",
+                    "children_html may only be output directly as bare {{ children_html }} in the Container body.",
                 );
             }
             Ok(())
@@ -417,18 +417,18 @@ pub(crate) fn check_block_expr_restrictions(
             let is_menus_lookup = matches!(&g.expr, Expr::Var(v) if v.id == "menus");
             if !is_menus_lookup && block_expr_touches_sensitive(&g.expr, scopes, policy) {
                 return Err(
-                    "C-SEC cấm truy cập GetItem ([...]) trên biến nhạy cảm trong template block.",
+                    "C-SEC forbids GetItem ([...]) access on sensitive variables in block templates.",
                 );
             }
             check_block_expr_restrictions(&g.subscript_expr, scopes, policy)?;
             if block_expr_touches_sensitive(&g.subscript_expr, scopes, policy) {
-                return Err("Khóa tra cứu [...] phải là biểu thức scalar an toàn.");
+                return Err("The [...] lookup key must be a safe scalar expression.");
             }
             Ok(())
         }
         Expr::Filter(f) => {
             if f.name == "safe" {
-                return Err("C-SEC cấm dùng filter `safe` trong template block.");
+                return Err("C-SEC forbids the `safe` filter in block templates.");
             }
             let safe_length = is_safe_length_filter(expr, scopes, policy);
             let safe_first_last = matches!(f.name, "first" | "last")

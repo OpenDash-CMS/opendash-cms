@@ -1,3 +1,4 @@
+use crate::l10n::host_extractors::{HostPath, HostQuery};
 use std::net::{IpAddr, Ipv4Addr, SocketAddr};
 
 use axum::{
@@ -73,7 +74,7 @@ pub async fn admin_list_forms(
 pub async fn admin_get_form(
     State(db): State<SqlitePool>,
     headers: HeaderMap,
-    Path(id): Path<i64>,
+    HostPath(id): HostPath<i64>,
 ) -> ApiResult<Response> {
     require_admin(&headers, &db).await?;
     let form = store::get_form(&db, id).await?;
@@ -97,7 +98,7 @@ pub async fn admin_update_form(
     crate::operations::AdmittedMutation(_lease): crate::operations::AdmittedMutation,
     State(db): State<SqlitePool>,
     headers: HeaderMap,
-    Path(id): Path<i64>,
+    HostPath(id): HostPath<i64>,
     payload: Result<Json<FormUpsertBody>, JsonRejection>,
 ) -> ApiResult<Response> {
     require_admin_with_csrf(&headers, &db).await?;
@@ -119,19 +120,24 @@ pub async fn admin_update_form(
 pub async fn admin_delete_form(
     crate::operations::AdmittedMutation(_lease): crate::operations::AdmittedMutation,
     State(db): State<SqlitePool>,
+    Extension(secrets): Extension<crate::secrets::SecretStore>,
     headers: HeaderMap,
-    Path(id): Path<i64>,
+    HostPath(id): HostPath<i64>,
 ) -> ApiResult<Response> {
-    require_admin_with_csrf(&headers, &db).await?;
+    let actor = require_admin_with_csrf(&headers, &db).await?;
+    crate::auth::forbid_bearer_token(&actor)?;
     let version = parse_if_match(&headers)?;
-    store::delete_form(&db, id, version).await?;
+    if let Some(old_ref) = store::delete_form(&db, id, version).await? {
+        let _ = crate::storage::contact_sheets::cleanup_unused_secret_blob(&db, &secrets, &old_ref)
+            .await;
+    }
     Ok((StatusCode::NO_CONTENT, no_store_headers(None)).into_response())
 }
 
 pub async fn admin_list_submissions(
     State(db): State<SqlitePool>,
     headers: HeaderMap,
-    Query(query): Query<SubmissionListQuery>,
+    HostQuery(query): HostQuery<SubmissionListQuery>,
 ) -> ApiResult<Response> {
     require_admin(&headers, &db).await?;
     let limit = query.limit.unwrap_or(20);
@@ -161,7 +167,7 @@ pub async fn admin_list_submissions(
 pub async fn admin_get_submission(
     State(db): State<SqlitePool>,
     headers: HeaderMap,
-    Path(id): Path<i64>,
+    HostPath(id): HostPath<i64>,
 ) -> ApiResult<Response> {
     require_admin(&headers, &db).await?;
     let detail = store::get_submission(&db, id).await?;
@@ -172,7 +178,7 @@ pub async fn admin_delete_submission(
     crate::operations::AdmittedMutation(_lease): crate::operations::AdmittedMutation,
     State(db): State<SqlitePool>,
     headers: HeaderMap,
-    Path(id): Path<i64>,
+    HostPath(id): HostPath<i64>,
 ) -> ApiResult<Response> {
     require_admin_with_csrf(&headers, &db).await?;
     store::delete_submission(&db, id).await?;
@@ -233,6 +239,7 @@ pub async fn public_submit(
     Extension(limiter): Extension<ContactAdmissionLimiter>,
     Extension(ExpectedListenerOrigin(listener_origin)): Extension<ExpectedListenerOrigin>,
     Extension(smtp_service): Extension<crate::smtp::SmtpService>,
+    Extension(sheet_sync_service): Extension<crate::contact_sheets::SheetSyncService>,
     recovery: Option<Extension<crate::config::RecoveryState>>,
     runtime_cfg: Option<Extension<crate::config::RuntimeConfigV1>>,
     connect_info: Option<Extension<ConnectInfo<SocketAddr>>>,
@@ -355,6 +362,9 @@ pub async fn public_submit(
             if let Some(attempt_id) = receipt.initial_attempt_id {
                 smtp_service.spawn_initial_attempt(attempt_id, lease.clone());
             }
+            if let Some(sheet_attempt_id) = receipt.initial_sheet_attempt_id {
+                sheet_sync_service.spawn_initial_attempt(sheet_attempt_id, lease.clone());
+            }
             if !receipt.honeypot_triggered
                 && !receipt.deduplicated
                 && let Some(submission_id) = receipt.submission_id
@@ -417,7 +427,7 @@ pub async fn public_submit(
                 (header::RETRY_AFTER, retry_after_secs.to_string()),
                 (header::CACHE_CONTROL, "no-store".to_string()),
             ],
-            "Bạn đã gửi quá nhiều yêu cầu. Vui lòng thử lại sau.",
+            "You have sent too many requests. Please try again later.",
         )
             .into_response()),
         SubmitOutcome::ValidationFailed(errs) => {

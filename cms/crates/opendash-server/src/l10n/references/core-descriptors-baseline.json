@@ -1,0 +1,43 @@
+{
+  "source_sha": "b956d3ac822b53a3fc6a8ecdef52253802649124",
+  "migration_head": 72,
+  "source": "complete baseline migrations on empty SQLite; canonicalize with current ContentTypeDefinition loader/serializer",
+  "references": [
+    {
+      "id": "page",
+      "owner": "core",
+      "descriptor": {
+        "key": "page",
+        "label": "Trang",
+        "settings": {
+          "public": true,
+          "has_archive": false,
+          "publication": "draft_publish",
+          "supports": [
+            "editor",
+            "featured_image",
+            "builder"
+          ]
+        }
+      }
+    },
+    {
+      "id": "post",
+      "owner": "core",
+      "descriptor": {
+        "key": "post",
+        "label": "Bài viết",
+        "settings": {
+          "public": true,
+          "has_archive": true,
+          "publication": "draft_publish",
+          "supports": [
+            "editor",
+            "featured_image"
+          ],
+          "archive_per_page": 20
+        }
+      }
+    }
+  ]
+}

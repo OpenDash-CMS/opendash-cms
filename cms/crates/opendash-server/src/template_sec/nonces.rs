@@ -12,12 +12,12 @@ pub fn generate_children_nonce() -> Result<String, &'static str> {
     let mut random = [0_u8; 16];
     OsRng
         .try_fill_bytes(&mut random)
-        .map_err(|_| "Không tạo được nonce children.")?;
+        .map_err(|_| "Could not generate children nonce.")?;
     let mut nonce = String::with_capacity(BLOCK_CHILDREN_NONCE_PREFIX.len() + 32);
     nonce.push_str(BLOCK_CHILDREN_NONCE_PREFIX);
     for byte in random {
         use std::fmt::Write;
-        write!(&mut nonce, "{byte:02x}").map_err(|_| "Không tạo được nonce children.")?;
+        write!(&mut nonce, "{byte:02x}").map_err(|_| "Could not generate children nonce.")?;
     }
     Ok(nonce)
 }
@@ -82,7 +82,7 @@ pub(super) fn substitute_nonces_into_body(
     for (offset, nonce, payload) in replacements {
         let before = html
             .get(cursor..offset)
-            .ok_or("Vị trí nonce nội bộ không hợp lệ.")?;
+            .ok_or("Invalid internal nonce position.")?;
         advance_body_scan_state(before, &mut state, &mut in_diagnostic, &mut diagnostic_pre);
         if state != HtmlScanState::Body || diagnostic_pre || in_diagnostic {
             return Err(context_err);
@@ -155,7 +155,7 @@ pub(super) fn install_hook_function(
         "od_hook",
         move |slot: &str, args: Option<Value>| -> Result<String, minijinja::Error> {
             if !valid_hook_slot_name(slot) {
-                return Err(filter_invalid_op("od_hook: tên slot không hợp lệ"));
+                return Err(filter_invalid_op("od_hook: invalid slot name"));
             }
             let args_json = match args {
                 None => serde_json::Value::Null,
@@ -167,11 +167,11 @@ pub(super) fn install_hook_function(
                 .unwrap_or(usize::MAX)
                 > MAX_HOOK_ARGS_JSON_BYTES
             {
-                return Err(filter_invalid_op("od_hook: tham số vượt quá 16 KiB"));
+                return Err(filter_invalid_op("od_hook: parameter exceeds 16 KiB"));
             }
             let mut table = local.lock().unwrap_or_else(|e| e.into_inner());
             if existing_count.saturating_add(table.len()) >= MAX_HOOKS_PER_REQUEST {
-                return Err(filter_invalid_op("od_hook vượt quá 32 slot/request"));
+                return Err(filter_invalid_op("od_hook exceeds 32 slots/request"));
             }
             let nonce = new_hook_nonce().map_err(filter_invalid_op)?;
             table.push(HookSlotInvocation {

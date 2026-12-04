@@ -120,6 +120,48 @@ fn visit_source_tree(
             continue;
         }
         let ext = path.extension().and_then(|e| e.to_str()).unwrap_or("");
+        // Finite, reviewed third-party UI keys use the Core catalog at runtime.
+        if name_str == "tinyMceMessages.json" {
+            let text = fs::read_to_string(&path).map_err(|e| e.to_string())?;
+            let value: serde_json::Value =
+                serde_json::from_str(&text).map_err(|e| e.to_string())?;
+            if domain.is_none_or(|expected| expected == "opendash") {
+                if let Some(messages) = value.get("messages").and_then(serde_json::Value::as_object)
+                {
+                    for msgid in messages.keys() {
+                        items
+                            .entry((None, msgid.clone()))
+                            .or_insert_with(|| ExtractedItem {
+                                msgid: msgid.clone(),
+                                ..Default::default()
+                            })
+                            .refs
+                            .insert("tinyMceMessages.json:messages".to_owned());
+                    }
+                }
+            }
+            continue;
+        }
+        if ext == "json"
+            && matches!(
+                name_str.as_ref(),
+                "block.json" | "theme.json" | "plugin.json" | "manifest.json"
+            )
+        {
+            let text = fs::read_to_string(&path).map_err(|e| e.to_string())?;
+            let value: serde_json::Value =
+                serde_json::from_str(&text).map_err(|e| e.to_string())?;
+            let rel = path
+                .strip_prefix(root)
+                .unwrap_or(&path)
+                .to_string_lossy()
+                .replace('\\', "/");
+            let source_domain = metadata_json_domain(&path, root, &value);
+            if domain.is_none_or(|expected| source_domain.as_deref() == Some(expected)) {
+                scan_metadata_json(&value, &rel, items);
+            }
+            continue;
+        }
         if !matches!(ext, "rs" | "ts" | "tsx" | "js" | "html") {
             continue;
         }
@@ -131,7 +173,9 @@ fn visit_source_tree(
             .unwrap_or(&path)
             .to_string_lossy()
             .replace('\\', "/");
-        scan_source_calls(&src, &rel, domain, items)?;
+        let source_domain =
+            infer_source_domain(&path, root).unwrap_or_else(|| "opendash".to_owned());
+        scan_source_calls(&src, &rel, domain, &source_domain, items)?;
     }
     Ok(())
 }
@@ -140,12 +184,15 @@ fn scan_source_calls(
     src: &str,
     rel: &str,
     domain_filter: Option<&str>,
+    source_domain: &str,
     items: &mut BTreeMap<(Option<String>, String), ExtractedItem>,
 ) -> Result<(), String> {
     let bytes = src.as_bytes();
     let mut i = 0;
     let mut line = 1usize;
     let patterns: &[(&str, u8)] = &[
+        ("N__(", 1),
+        ("mark_msgid(", 1),
         ("t!(", 1),
         ("tx!(", 2),
         ("tn!(", 3),
@@ -199,7 +246,7 @@ fn scan_source_calls(
             if let Some((pat, kind)) = matched {
                 let mut cursor = i + pat.len();
                 let args = parse_call_string_args(src, &mut cursor);
-                record_extracted_args(kind, &args, rel, line, domain_filter, items)?;
+                record_extracted_args(kind, &args, rel, line, domain_filter, source_domain, items)?;
                 i = cursor;
                 continue;
             }
@@ -293,6 +340,7 @@ fn record_extracted_args(
     rel: &str,
     line: usize,
     domain_filter: Option<&str>,
+    source_domain: &str,
     items: &mut BTreeMap<(Option<String>, String), ExtractedItem>,
 ) -> Result<(), String> {
     let (msgid, msgid_plural, msgctxt, domain) = match kind {
@@ -326,7 +374,7 @@ fn record_extracted_args(
         return Ok(());
     };
     if let Some(filter) = domain_filter
-        && domain.as_deref().unwrap_or("opendash") != filter
+        && domain.as_deref().unwrap_or(source_domain) != filter
     {
         return Ok(());
     }
@@ -360,4 +408,103 @@ fn po_quote(str_val: &str) -> String {
         .replace('\t', "\\t")
         .replace('\n', "\\n");
     format!("\"{escaped}\"")
+}
+
+// Package metadata only: authored defaults/props/values are never gettext source.
+fn scan_metadata_json(
+    value: &serde_json::Value,
+    rel: &str,
+    items: &mut BTreeMap<(Option<String>, String), ExtractedItem>,
+) {
+    match value {
+        serde_json::Value::Array(array) => {
+            for child in array {
+                scan_metadata_json(child, rel, items);
+            }
+        }
+        serde_json::Value::Object(object) => {
+            for (key, child) in object {
+                if matches!(
+                    key.as_str(),
+                    "default" | "default_children" | "presets" | "props" | "values" | "sample"
+                ) {
+                    continue;
+                }
+                if matches!(
+                    key.as_str(),
+                    "label"
+                        | "title"
+                        | "description"
+                        | "help"
+                        | "help_text"
+                        | "instructions"
+                        | "placeholder"
+                        | "button_label"
+                        | "confirm_message"
+                ) {
+                    if let Some(msgid) = child.as_str().filter(|s| !s.trim().is_empty()) {
+                        let item = items.entry((None, msgid.to_owned())).or_insert_with(|| {
+                            ExtractedItem {
+                                msgid: msgid.to_owned(),
+                                ..Default::default()
+                            }
+                        });
+                        item.refs.insert(rel.to_owned());
+                    }
+                } else {
+                    scan_metadata_json(child, rel, items);
+                }
+            }
+        }
+        _ => {}
+    }
+}
+
+fn metadata_json_domain(path: &Path, root: &Path, value: &serde_json::Value) -> Option<String> {
+    if value
+        .get("id")
+        .and_then(serde_json::Value::as_str)
+        .is_some_and(|id| id.starts_with("core/"))
+    {
+        return Some("opendash".to_owned());
+    }
+    for dir in path.parent()?.ancestors() {
+        for manifest in ["theme.json", "plugin.json", "manifest.json"] {
+            if let Ok(text) = fs::read_to_string(dir.join(manifest))
+                && let Ok(json) = serde_json::from_str::<serde_json::Value>(&text)
+            {
+                return json
+                    .get("text_domain")
+                    .or_else(|| json.get("theme_id"))
+                    .or_else(|| json.get("id"))
+                    .and_then(serde_json::Value::as_str)
+                    .map(str::to_owned);
+            }
+        }
+        if dir == root {
+            break;
+        }
+    }
+    None
+}
+
+fn infer_source_domain(path: &Path, root: &Path) -> Option<String> {
+    for dir in path.parent()?.ancestors() {
+        for name in ["theme.json", "plugin.json", "manifest.json"] {
+            if let Ok(text) = fs::read_to_string(dir.join(name))
+                && let Ok(value) = serde_json::from_str::<serde_json::Value>(&text)
+            {
+                return value
+                    .get("text_domain")
+                    .or_else(|| value.get("theme_id"))
+                    .or_else(|| value.get("id"))
+                    .and_then(serde_json::Value::as_str)
+                    .map(str::to_owned);
+            }
+        }
+        if dir == root {
+            break;
+        }
+    }
+    None
 }
