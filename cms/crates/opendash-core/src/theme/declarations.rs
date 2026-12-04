@@ -306,6 +306,14 @@ fn default_core_tailwind() -> bool {
 }
 
 /// Clean-slate Theme Format V1 manifest (`theme.json`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ThemeTailwindMode {
+    Core,
+    Runtime,
+    None,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ThemeManifest {
@@ -367,11 +375,23 @@ pub struct ThemeManifest {
     #[serde(default = "default_core_tailwind")]
     pub core_tailwind: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tailwind: Option<ThemeTailwindMode>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub recent_posts_limit: Option<usize>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub functions: Option<ThemeFunctionsSpec>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub design_tokens: Option<ThemeDesignTokens>,
+}
+
+impl ThemeManifest {
+    pub fn effective_tailwind_mode(&self) -> ThemeTailwindMode {
+        self.tailwind.unwrap_or(if self.core_tailwind {
+            ThemeTailwindMode::Core
+        } else {
+            ThemeTailwindMode::None
+        })
+    }
 }
 
 /// Validate a canonical Theme Format V1 static-file path without accessing the ZIP.

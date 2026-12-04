@@ -522,6 +522,7 @@ pub async fn preview_studio_with_cache_and_locale(
         content_render::finalize_document_images(full_html, &preview_budget.image_nonces)?;
     let full_html =
         content_render::finalize_document_richtext(full_html, &preview_budget.richtext_nonces)?;
+    let full_html = content_render::inject_tailwind_runtime_if_needed(full_html);
     let resolved_sample = serde_json::json!({
         "mode": if entry.is_some() || resolved_term.is_some() || !td.archive_entries.is_empty() { "real" } else { "sample" },
         "entry_id": entry.as_ref().map(|(e, _)| e.id),

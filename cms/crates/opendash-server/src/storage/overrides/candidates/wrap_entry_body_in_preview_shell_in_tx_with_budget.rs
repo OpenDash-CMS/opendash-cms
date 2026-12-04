@@ -290,6 +290,7 @@ pub(in crate::storage) async fn wrap_entry_body_in_preview_shell_in_tx_with_budg
         content_render::finalize_document_images(full_html, &preview_budget.image_nonces)?;
     let full_html =
         content_render::finalize_document_richtext(full_html, &preview_budget.richtext_nonces)?;
+    let full_html = content_render::inject_tailwind_runtime_if_needed(full_html);
     Ok(RenderedLayout {
         has_active_contact_form,
         needs_blocks_js: entry_rendered.needs_blocks_js || preview_budget.needs_blocks_js,

@@ -66,6 +66,7 @@ fn theme_manifest() -> ThemeManifest {
         tags: Vec::new(),
         screenshot: None,
         core_tailwind: true,
+        tailwind: None,
         recent_posts_limit: None,
         functions: None,
         design_tokens: None,

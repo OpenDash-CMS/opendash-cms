@@ -549,3 +549,40 @@ fn compose_document_merges_and_deduplicates_body_classes() {
     assert_eq!(html.matches("class=\"").count(), 1);
     assert!(html.contains("class=\"alpha od-route-home od-extra\""));
 }
+
+#[test]
+fn tailwind_runtime_mode_and_post_nonce_injection_behave_idempotently() {
+    let seo = crate::seo::SeoView::for_noindex_page("vi", "Runtime Theme");
+    let assets = ResolvedEnqueuedAssets {
+        include_core_tailwind: false,
+        tailwind_mode: opendash_core::theme::ThemeTailwindMode::Runtime,
+        ..ResolvedEnqueuedAssets::default()
+    };
+    let html = compose_document_with_seo_with_assets(
+        None,
+        &authored_document_fixture(
+            "",
+            "<style type=\"text/tailwindcss\">@theme { --color-soft-cream: #f5f0e6; }</style>",
+            "<main class=\"bg-soft-cream\">Runtime</main>",
+        ),
+        None,
+        &seo,
+        &["od-route-home"],
+        &assets,
+        true,
+    )
+    .unwrap();
+    assert!(!html.contains("/assets/opendash-tailwind.css"));
+    assert_eq!(html.matches("/assets/opendash-tailwind-runtime.js").count(), 1);
+    let twice = inject_tailwind_runtime_if_needed(html.clone());
+    assert_eq!(twice, html);
+
+    let core_with_inline =
+        "<!doctype html><html><head><title>x</title></head><body><style type=\"text/tailwindcss\">@theme { --color-ink: #111; }</style><p>hi</p></body></html>".to_owned();
+    let auto = inject_tailwind_runtime_if_needed(core_with_inline);
+    assert_eq!(
+        auto.matches("/assets/opendash-tailwind-runtime.js?v=").count(),
+        1
+    );
+    assert!(auto.find("/assets/opendash-tailwind-runtime.js").unwrap() < auto.find("</head>").unwrap());
+}

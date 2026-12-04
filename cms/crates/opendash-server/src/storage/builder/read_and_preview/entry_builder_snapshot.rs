@@ -361,6 +361,7 @@ pub async fn preview_entry_builder_with_cache(
             rendered.html,
             &render_budget.richtext_nonces,
         )?;
+        rendered.html = crate::content_render::inject_tailwind_runtime_if_needed(rendered.html);
         rendered
     } else {
         crate::storage::overrides::wrap_entry_body_in_preview_shell_in_tx_with_budget(
