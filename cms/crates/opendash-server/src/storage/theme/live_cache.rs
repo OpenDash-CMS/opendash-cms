@@ -43,7 +43,7 @@ pub(crate) struct LiveThemeBundle {
 #[derive(Clone, Debug)]
 pub(crate) struct ResolvedActiveManifest {
     pub theme_id: String,
-    pub manifest: ThemeManifest,
+    pub manifest: Option<ThemeManifest>,
     pub resolved_manifest_json: String,
 }
 
@@ -399,7 +399,7 @@ pub(crate) async fn resolve_live_manifest_in_conn(
         let resolved_json = serde_json::to_string(&snap.manifest)?;
         return Ok(Some(ResolvedActiveManifest {
             theme_id: snap.manifest.theme_id.clone(),
-            manifest: snap.manifest,
+            manifest: Some(snap.manifest),
             resolved_manifest_json: resolved_json,
         }));
     }
@@ -426,7 +426,7 @@ pub(crate) async fn resolve_live_manifest_in_conn(
                 Ok(Some(bundle)) => {
                     return Ok(Some(ResolvedActiveManifest {
                         theme_id: bundle.theme_id.clone(),
-                        manifest: bundle.manifest.clone(),
+                        manifest: Some(bundle.manifest.clone()),
                         resolved_manifest_json: bundle.resolved_manifest_json.clone(),
                     }));
                 }
@@ -436,9 +436,7 @@ pub(crate) async fn resolve_live_manifest_in_conn(
             }
         }
     }
-    let Ok(manifest) = serde_json::from_str::<ThemeManifest>(&manifest_json) else {
-        return Ok(None);
-    };
+    let manifest = serde_json::from_str::<ThemeManifest>(&manifest_json).ok();
     Ok(Some(ResolvedActiveManifest {
         theme_id,
         manifest,

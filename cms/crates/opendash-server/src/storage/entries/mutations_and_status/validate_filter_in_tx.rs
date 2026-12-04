@@ -249,7 +249,9 @@ pub(in crate::storage) async fn resolve_entry_template_patches_in_tx(
             "Chưa có theme v1 hoạt động để chọn layout/template.",
         ));
     };
-    let manifest = resolved.manifest;
+    let Some(manifest) = resolved.manifest else {
+        return Err(ApiError::internal("Theme manifest hiện tại không hợp lệ."));
+    };
     manifest.validate().map_err(ApiError::internal)?;
     if needs_layout_validation
         && !manifest

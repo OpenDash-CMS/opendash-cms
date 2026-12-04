@@ -352,6 +352,6 @@ pub async fn load_active_theme_manifest_in_conn(
     Ok(
         crate::storage::theme::resolve_live_manifest_in_conn(conn, None)
             .await?
-            .map(|resolved| resolved.manifest),
+            .and_then(|resolved| resolved.manifest),
     )
 }

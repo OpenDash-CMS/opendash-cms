@@ -259,7 +259,8 @@ pub async fn effective_list(
                     crate::storage::theme::resolve_live_manifest_in_conn(&mut *tx, None)
                         .await?
                         .filter(|r| r.theme_id == reg.owner_id)
-                        .and_then(|r| r.manifest.to_runtime_manifest())
+                        .and_then(|r| r.manifest)
+                        .and_then(|m| m.to_runtime_manifest())
                 } else {
                     let raw: Option<String> = sqlx::query_scalar(
                         "SELECT manifest_json FROM plugins WHERE id=? AND enabled=1 AND last_error IS NULL",

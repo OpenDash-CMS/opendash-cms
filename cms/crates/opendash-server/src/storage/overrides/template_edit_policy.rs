@@ -21,7 +21,7 @@ pub(in crate::storage) async fn current_editor_context(
     };
     Ok(crate::theme::builder_context_for_manifest(
         target,
-        Some(&resolved.manifest),
+        resolved.manifest.as_ref(),
     ))
 }
 
