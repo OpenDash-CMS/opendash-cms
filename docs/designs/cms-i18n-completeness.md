@@ -9,7 +9,7 @@
 **Baseline SHA:** b956d3ac822b53a3fc6a8ecdef52253802649124
 **Execution Gate:** Owner authorized all five implementation slices, tests and implementation Goldfish in chat on2026-12-04; merge remains explicitly withheld.
 **Migrations:** None; no change to SQL schema, backup format or capacity.
-**Implementation checkpoint:** S01–S05 implemented. Production closure `1443fa3c7`; subsequent changes are test fixtures/evidence only. See [verification](../verification/cms-i18n-completeness.md) and [independent code review](reviews/cms-i18n-completeness/code-review-summary.md) for actual executed scopes, performance disposition and limits. Owner merge approval remains withheld.
+**Implementation checkpoint:** S01–S05 implemented. Initial production closure `1443fa3c7`; final integration `779dcbeac` includes main PR674/675, their scoped i18n coverage and canonical PO normalization. See [verification](../verification/cms-i18n-completeness.md) and [independent code review](reviews/cms-i18n-completeness/code-review-summary.md) for actual executed scopes, performance disposition and limits. Owner merge approval remains withheld.
 **Delivery:** One feature branch/worktree `feat/cms-i18n-completeness`, five sequential internal slices, one feature PR, separate Owner approval before coding and before merging.
 
 ## Overview

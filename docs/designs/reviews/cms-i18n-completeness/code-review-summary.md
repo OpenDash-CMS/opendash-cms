@@ -15,3 +15,7 @@ Independent reviewers inspected source in fresh contexts and wrote read-only rep
 [Final performance disposition](performance-final-review.md) confirms the corrected isolated result resolves the scoped adapter measurement/investigation gap. It establishes no further performance code/measurement task; Owner acceptance of retained overhead and final test completion remain separate from source review.
 
 Two full scoped code rounds were used, followed by targeted closure inspections rather than a third blanket review. Translation coverage advice from earlier inventory passes is not treated as whole-feature approval. These reports do not certify arbitrary third-party text, production performance, unexecuted release/platform checks or merge readiness by themselves.
+
+[Main-integration boundaries](integration-boundaries-review.md) and [Theme Code Editor integration](integration-admin-review.md) pin their inspected source to31eba5ed7 after main PR674. They are scoped source receipts; coordinator post-integration Rust/native runs remain separate. New code-editor dirty-draft401/412 and runtime hint/snippet cross-products are not claimed by the new native helper; exact diagnostic-pointer/snippet unit coverage is distinct.
+
+[Email/catalog integration closure](integration-email-review.md) pins email source preservation at6a4cff94b and adjacent-entry parser/canonical catalog audit at779dcbeac. The independent data audit found no missing union identities or modified retained translations. Coordinator execution remains separate from source/data review.

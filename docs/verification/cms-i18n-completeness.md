@@ -1,6 +1,6 @@
 # CMS i18n completeness — feature verification
 
-Date: 2026-12-04. Environment: macOS15.8.2 Intel, rustc1.99.1, Node24.22.3, Python3.13. Branch: `feat/cms-i18n-completeness`. Status: Implemented; scoped verification and independent Goldfish closure complete. Owner explicitly withheld merge.
+Date: 2026-12-04. Environment: macOS15.8.2 Intel, rustc1.99.1, Node24.22.3, Python3.13. Branch: `feat/cms-i18n-completeness`. Status: Implemented; integrated local Tier1, native acceptance, embedding qualification and independent scoped Goldfish closure complete. Owner explicitly withheld merge.
 
 ## Delivered behavior
 
@@ -12,7 +12,13 @@ Date: 2026-12-04. Environment: macOS15.8.2 Intel, rustc1.99.1, Node24.22.3, Pyth
 
 No SQL migration, backup-format/capacity change, public deployment or merge is included.
 
-## Evidence checkpoints
+## Current main integration
+
+PR [#676](https://github.com/thientran2359/opendash-cms/pull/676) initially conflicted with independently merged theme PR674. Theme integration checkpoint31eba5ed7 merges upstream1761884e4. Final integration also includes main email PR675 (`db9bde351a05d9f691dc78b27c63897a909eb588`) at6a4cff94b; final production closure is `779dcbeacb0fdc030d7e501510c8e894a0855699`. Upstream theme autodiscovery, editable files,64MiB theme limits, parser-stack handling and trusted-theme C-SEC behavior are retained. Public asset extractors remain ordinary Axum, while new Admin file-editor extractors use host rejection provenance.
+
+New Theme Code Editor diagnostics use explicit CoreJson message/hint pointers. File/code/snippet and source/ETag remain literal. Warning responses gain optional display copies while preserving raw warning receipts. Shared catalog union retains upstream keys; strict inventory now covers trusted diagnostic constructors and negative fixtures. Current strict count15249 candidates /158 reviewed dispositions /9 catalogs /0 failures. Admin i18n15 passed; current Admin build passed; the earlier theme integration `cargo check --tests` passed. New email integration retains provider/security behavior and maps finite delivery states only at display sinks. Provider brands, endpoints, credentials and raw attempts stay literal. Catalog normalization repaired adjacent-entry parsing and removed compound-block duplication; [normalization receipt](cms-i18n-completeness-catalogs.json) records identity precedence and sizes. Current VI1,248,706 bytes is below the unchanged2MiB cap. Goldfish independently audited zero missing union identities or changed retained translations. The failed2MiB build and intentionally stopped pre-email compile are not passing evidence. Integrated Rust and native acceptance passed as recorded below; pre-integration results are preserved separately.
+
+## Pre-integration evidence checkpoints
 
 Production implementation and native acceptance source: `1443fa3c7b8c02cea36f4a4c8d8494134763be28`. Subsequent commits change test fixtures or documentation only. Intermediate Tier0 checks passed for S01–S04; S05 and main sync are recorded in feature history. Main sync `96b7e67c8260073710f8b66cf8603a06b138344c` includes main PR673.
 
@@ -47,7 +53,7 @@ Restore catalog acceptance additionally passed on test-only checkpoint `4e74e104
 
 ## Performance investigation and qualification
 
-Accepted isolated run: optimized **test profile, opt-level1**, source checkpoint `93231fad3`, Vietnamese locale, populated real embedded Core/Starter catalogs. [Machine-readable result and binary hash](cms-i18n-completeness-performance.json). All six measured adapter/source/catalog files were checked unchanged at reuse. Later typed input-extractor closure does not change this measured response-adapter path.
+Accepted isolated run: optimized **test profile, opt-level1**, source checkpoint `93231fad3`, Vietnamese locale, populated real embedded Core/Starter catalogs. [Machine-readable result and binary hash](cms-i18n-completeness-performance.json). All six measured adapter/source/registry files were checked unchanged at reuse, including through779dcbeac. The catalog data has since gained current upstream coverage and canonical normalization; these figures retain their original93231fad3 measurement identity and are not a fresh post-integration timing claim. Later typed input-extractor closure does not change this measured response-adapter path.
 
 The harness uses production fresh-layout initialization and installs the real26-block Starter descriptor, then asserts all26 theme schemas receive nonempty sidecars. It times identical fixture DTOs through route-response serialization, real middleware body buffering/parsing, per-response catalog view, source validation/projection and final serialization. Baseline bypasses only the adapter. Each fixture uses20 warmup pairs and100 alternating measured baseline/overlay pairs. Network, authorization, route SQL/DTO construction and a cold UI-locale lookup are outside this focused adapter measurement.
 
@@ -67,7 +73,7 @@ The benchmark is intentionally ignored in the concurrent workspace sweep because
 
 ## Explicit limits
 
-- Main advanced separately to PR674 (`1761884e4`) after this feature’s single final sync at PR673 (`02006786a`). Integration with PR674 is NOT RUN; final main synchronization/conflict resolution and affected checks remain required at the Owner merge gate. This PR does not remove PR674; its feature diff is relative to the shared merge base.
+- GitHub governance dispatch was refused with HTTP422 because the workflow is disabled. No Actions settings were changed; local checks do not substitute for required GitHub status checks before merge.
 - Tier2 full release sweep and Windows/Linux native/browser runs:NOT RUN; this feature does not add a release sweep to each PR.
 - Existing mail recorder/transport fixtures run within the covered suites; external email delivery and a translated native delivery cross-product are not claimed.
 - Locale recreation preserves TinyMCE content/selection but recreates its internal undo history.
@@ -75,9 +81,34 @@ The benchmark is intentionally ignored in the concurrent workspace sweep because
 - Deterministic source inventory cannot prove arbitrary dynamically generated third-party text. Authored content and opaque extension payloads intentionally remain literal.
 - CodeGraph engine/index unavailable on this host; no successful docs indexing or graph-based drift claim is made.
 
-## Final candidate acceptance
+## Pre-integration packaging acceptance
 
 Native browser and editor checks passed on production checkpoint1443fa3c7. The detached packaging smoke passed with `--features rust-embed/debug-embed`: source Admin dist hidden, executable copied outside the repository,8 embedded assets verified byte-for-byte. Binary SHA256: `585986cec0cfd52230b1c7116bc097017ba314dc3b8aa7b3099884b79fd67d1d`. Artifact: `packaged-embedded-final/results.json`; source dist was restored and the owned server stopped. This build feature exercises actual embedding in the dev profile; it is not a release/Tier2 claim. The initial packaging attempt on a default debug binary failed500 because pinned rust-embed8.6.0 uses filesystem resources in debug without `debug-embed`; it is not counted as passing evidence.
 
 All final Rust scopes, restored-catalog regression, native acceptance and focused performance qualification have successful receipts as detailed above. Early failed invocations and the unchanged dev-mode isolated rerun remain documented. No merge has been performed.
 
+
+## Integrated candidate acceptance
+
+Native acceptance passed on production checkpoint779dcbeac: the existing34 canonical routes per locale plus the new Theme Code Editor route, opposite content/UI languages, raw metadata/authored values, job receipts,401/403, live TinyMCE locale/draft/source authority, package A/B/A/overrides/exact legacy/update preservation. New native editor checks assert exact en/vi422 message+diagnostic and header/body code, unchanged rejected-save source/ETag, exact dynamic warning/raw-warning pair and authored source round trip. No page errors; owned server stopped.
+
+Runtime binary SHA256: `db34379093acc4ada1f4c7d4a7da404bb7cb9520740d8444df7d3efb5b1f0f87`; Admin dist SHA256: `5b045fd51efc1349a5c074371cedf09d64039311180de61b9ec47ea19c759613`. Dirty status is documentation-only; CMS diff against HEAD is empty. Native artifacts: `e2e-integrated-final/report.json`; English Editor screenshot visually checked after execution.
+
+Current TinyMCE native regression passed all three Editor/Studio round trips, Apply/Cancel, protected blocks/media pins, Unicode, mobile and401/412 draft retention; no browser errors or external asset requests. Artifacts: `tinymce-integrated-final/`. Navigation7 and all six package CLI checks passed again on this binary. Strict15249/158/9/0 and Node i18n15 passed.
+
+The native Theme Code Editor helper does not certify dirty-code drafts across locale/401/412 or runtime hint/snippet cross-products. Its exact error/warning/raw-source checks and the Rust precise-pointer/snippet unit test are narrower evidence. Existing resolved warning/diagnostic receipts do not retroactively translate until a new response arrives.
+
+The complete `RUST_TEST_THREADS=2 python3.13 cms/scripts/run-tests.py --changed` command exited0: **1025 passed,0 failed,3 ignored**,2477.5seconds including compilation. [Machine-readable per-target counts and log SHA256](cms-i18n-completeness-tests.json). This is an actual successful whole invocation on779dcbeac, not a union of the earlier partial runs.
+
+| Current target | Passed | Ignored |
+|---|---:|---:|
+|Core / SDK|215 /6|0|
+|Server (including exact diagnostic pointers/snippet and compiled schema budget)|492|2|
+|Builder / Content / i18n|24 /54 /19|0|
+|Ops (including restored site catalog and email provider backup)|35|0|
+|Plugin / egress|30 /1|0|
+|SEO authoring / MCP proposals / MCP transport|4 /2 /4|0|
+|Sitemap consistency / large-site / site-media-SEO|4 /3 /23|0|
+|Theme|109|1|
+
+Ignored cases are the pre-existing sitemap allocation campaign, isolated metadata benchmark and external legacy-binary roundtrip. The benchmark has its separate actual93231fad3 execution above; no post-integration benchmark timing is inferred. Both doc-test targets had0 tests. Final integrated detached embedding passed with dev `rust-embed/debug-embed`:8 assets byte-identical while source dist was hidden, executable outside the repository. Binary SHA256: `5e60f463a4933a43a866eaa5412eb8bef2683513471e78d5f337bf814165aa10`. Artifacts: `packaged-integrated-final/results.json`. Source dist restored, owned server stopped; this is not a release sweep. Current build/strict/standards/plans/artifact/format checks passed. Source remains779dcbeac; later commits update documentation/evidence only. No merge authorized or performed.
