@@ -189,6 +189,16 @@ export function initDocsSearch(root = document, signal) {
     },
     { signal },
   );
+  modal.addEventListener(
+    'keydown',
+    (event) => {
+      if (event.key === 'Escape' && modal.open) {
+        event.preventDefault();
+        closeModal();
+      }
+    },
+    { signal },
+  );
 
   input.addEventListener(
     'input',

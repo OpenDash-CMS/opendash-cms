@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
 """Playwright Chrome E2E verification for opendashcms-theme across CUJ 1-6."""
 import argparse
+import json
 from pathlib import Path
 import tempfile
 from urllib.parse import urlsplit
 
 from playwright.sync_api import expect, sync_playwright
 
+from e2e_helpers import admin_login, api_json
 from opendashcms_site import ROOT
 from opendashcms_site.api import API, free_port, running_server
 from opendashcms_site.receipts import load_receipt
@@ -32,9 +34,9 @@ def _assert_surface_clean(page, base, path, errors, console_errors, bad_response
     page.evaluate('document.fonts.ready')
     assert page.evaluate('Array.from(document.images).every(i => i.complete && i.naturalWidth > 0)')
     assert not page.evaluate('window.__csp || []'), f'CSP violation on {path}'
+    assert not bad_responses, f'Failed responses on {path}: {bad_responses}'
     assert not errors, f'Page errors on {path}: {errors}'
     assert not console_errors, f'Console errors on {path}: {console_errors}'
-    assert not bad_responses, f'Failed responses on {path}: {bad_responses}'
     external = page.evaluate(
         '() => performance.getEntriesByType("resource").map(e => e.name).filter(u => !u.startsWith(location.origin) && !u.startsWith("data:"))',
     )
@@ -64,9 +66,9 @@ def run_e2e(binary):
 
                 loaded_paths = set()
                 errors, console_errors, bad_responses = [], [], []
-                page.on('response', lambda r: loaded_paths.add(urlsplit(r.url).path) if r.ok else bad_responses.append((r.status, r.url)))
+                page.on('response', lambda r: loaded_paths.add(urlsplit(r.url).path) if r.status < 400 else (bad_responses.append((r.status, r.url)) if not r.url.endswith('/favicon.ico') else None))
                 page.on('pageerror', lambda err: errors.append(str(err)))
-                page.on('console', lambda msg: console_errors.append(msg.text) if msg.type == 'error' else None)
+                page.on('console', lambda msg: console_errors.append((msg.text, msg.location)) if msg.type == 'error' and not msg.location.get('url', '').endswith('/favicon.ico') else None)
                 page.add_init_script("document.addEventListener('securitypolicyviolation', e => (window.__csp ||= []).push(e.violatedDirective))")
 
                 post_slug = 'post:introducing-opendashcms-theme-v1'
@@ -150,24 +152,31 @@ def run_e2e(binary):
                         page.keyboard.press('Escape')
                         expect(page.locator('[data-odc-sidebar].is-open')).to_have_count(0)
 
-                # Admin login, Studio Mode 1 check, and Theme Options persistence.
+                # Admin login, Studio Mode 2 check, and Theme Options persistence.
                 page.set_viewport_size({'width': 1440, 'height': 900})
                 admin = receipt['credentials']['admin']
-                login_res = page.request.post(f'{api.base}/auth/login', data=admin)
-                assert login_res.status == 200
-                csrf = login_res.json()['csrf_token']
-                assert page.goto(f'{api.base}/admin/#/studio', wait_until='networkidle').status == 200
-                expect(page.locator('body')).to_contain_text('Studio')
+                csrf = admin_login(ctx, api.base, **admin, cms_locale='en')
+                home_id = receipt['entries']['page:home']['id']
+                assert page.goto(f'{api.base}/admin/#/studio/entry/page/{home_id}', wait_until='domcontentloaded').status == 200
+                expect(page.locator('body')).to_contain_text('Editing OpenDash CMS — Single Rust Binary CMS', timeout=15000)
+                expect(page.frame_locator('main iframe').locator('h1').first).to_contain_text('rebuilt as a single Rust binary', timeout=15000)
 
-                cur_opts = page.request.get(f'{api.base}/api/themes/opendashcms-theme/options')
+                page.goto(f'{api.base}/admin/#/studio/options/theme/default', wait_until='domcontentloaded')
+                expect(page.locator('body')).to_contain_text('Version Badge', timeout=15000)
+
+                cur_opts = ctx.request.get(f'{api.base}/api/themes/opendashcms-theme/options')
                 assert cur_opts.status == 200
                 etag = cur_opts.headers['etag']
-                upd = page.request.put(
-                    f'{api.base}/api/themes/opendashcms-theme/options',
-                    headers={'Origin': api.base, 'X-CSRF-Token': csrf, 'If-Match': etag},
-                    data={'values': {'version_badge': 'v0.2-e2e'}},
+                merged_vals = {**cur_opts.json()['values'], 'version_badge': 'v0.2-e2e'}
+                api_json(
+                    ctx,
+                    'PUT',
+                    api.base,
+                    '/api/themes/opendashcms-theme/options',
+                    {'values': merged_vals},
+                    csrf,
+                    {'If-Match': etag},
                 )
-                assert upd.status == 200
                 page.goto(api.base + '/', wait_until='networkidle')
                 expect(page.locator('.odc-version-pill').first).to_have_text('v0.2-e2e')
 

@@ -2,7 +2,7 @@
   <div class="odc-container">
     <div class="odc-section-head">
       {% if eyebrow %}<span class="odc-eyebrow odc-eyebrow-dark">{{ eyebrow }}</span>{% endif %}
-      {% if title %}<h2>{{ title }}</h2>{% endif %}
+      {% if title %}{% if as_hero %}<h1>{{ title }}</h1>{% else %}<h2>{{ title }}</h2>{% endif %}{% endif %}
       {% if subtitle %}<p>{{ subtitle }}</p>{% endif %}
     </div>
 

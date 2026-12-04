@@ -368,6 +368,49 @@ def _seed_menus_and_options(api, fixture, entries, terms):
     return menus
 
 
+def _ensure_english_default_locale(api):
+    """Switch a fresh site from its default 'vi' locale to canonical single-locale 'en'."""
+    locs = api.json('GET', '/api/admin/locales')
+    if not locs.get('multilingual_enabled'):
+        locs = api.json(
+            'PUT',
+            '/api/admin/locales/multilingual',
+            {'enabled': True},
+            headers={'If-Match': f'"v{locs["version"]}"'},
+        )
+    if not any(item['code'] == 'en' for item in locs['items']):
+        api.json(
+            'POST',
+            '/api/admin/locales',
+            {'code': 'en', 'label': 'English'},
+            headers={'If-Match': f'"v{locs["version"]}"'},
+        )
+        locs = api.json('GET', '/api/admin/locales')
+    if locs['default_code'] != 'en':
+        api.json(
+            'POST',
+            '/api/admin/locales/en/set-default',
+            {},
+            headers={'If-Match': f'"v{locs["version"]}"'},
+        )
+        locs = api.json('GET', '/api/admin/locales')
+    if locs['default_code'] == 'en' and any(item['code'] == 'vi' for item in locs['items']):
+        api.json(
+            'DELETE',
+            '/api/admin/locales/vi',
+            None,
+            headers={'If-Match': f'"v{locs["version"]}"'},
+        )
+        locs = api.json('GET', '/api/admin/locales')
+    if locs.get('multilingual_enabled'):
+        api.json(
+            'PUT',
+            '/api/admin/locales/multilingual',
+            {'enabled': False},
+            headers={'If-Match': f'"v{locs["version"]}"'},
+        )
+
+
 def seed(binary, name, runtime_base=RUNTIME):
     """Create, verify, and populate an isolated opendashcms.com site."""
     fixture = load_fixture()
@@ -400,6 +443,7 @@ def seed(binary, name, runtime_base=RUNTIME):
             api.json('POST', '/auth/setup', admin)
             api.login(**admin)
             api.json('POST', '/api/admin/users', {**receipt['credentials']['editor'], 'role': 'editor'})
+            _ensure_english_default_locale(api)
             api.update(
                 '/api/admin/settings/general',
                 {

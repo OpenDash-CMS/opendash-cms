@@ -69,49 +69,49 @@
     "docs-sidebar": {
       "label": "Docs Sidebar",
       "group": "advanced",
-      "data_context": "entry",
+      "data_context": "site",
       "preview_target": "single:type:doc"
     },
     "docs-toc": {
       "label": "Table of Contents",
       "group": "advanced",
-      "data_context": "entry",
+      "data_context": "site",
       "preview_target": "single:type:doc"
     },
     "docs-hero": {
       "label": "Docs Archive Hero",
       "group": "advanced",
-      "data_context": "listing",
+      "data_context": "site",
       "preview_target": "archive:type:doc"
     },
     "docs-pillars": {
       "label": "Docs Pillars Grid",
       "group": "advanced",
-      "data_context": "listing",
+      "data_context": "site",
       "preview_target": "archive:type:doc"
     },
     "showcase-spotlight": {
       "label": "Showcase Live Demo Spotlight",
       "group": "advanced",
-      "data_context": "listing",
+      "data_context": "site",
       "preview_target": "archive:type:showcase_item"
     },
     "showcase-cli-strip": {
       "label": "Showcase Developer CLI Strip",
       "group": "advanced",
-      "data_context": "listing",
+      "data_context": "site",
       "preview_target": "archive:type:showcase_item"
     },
     "blog-header-featured": {
       "label": "Blog Header & Featured Post",
       "group": "advanced",
-      "data_context": "listing",
+      "data_context": "site",
       "preview_target": "archive:type:post"
     },
     "blog-changelog-roadmap": {
       "label": "Changelog & Public Roadmap Rail",
       "group": "advanced",
-      "data_context": "listing",
+      "data_context": "site",
       "preview_target": "archive:type:post"
     },
     "article-meta": {

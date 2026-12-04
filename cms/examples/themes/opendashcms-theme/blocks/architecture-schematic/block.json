@@ -7,6 +7,12 @@
   "render": "render.html",
   "fields": [
     {
+      "type": "boolean",
+      "key": "as_hero",
+      "label": "Use H1 Heading (Hero Section)",
+      "default": false
+    },
+    {
       "type": "text",
       "key": "eyebrow",
       "label": "Eyebrow",

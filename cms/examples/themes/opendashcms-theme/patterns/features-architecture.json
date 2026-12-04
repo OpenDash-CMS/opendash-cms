@@ -24,6 +24,7 @@
                   "id": "feat-schematic",
                   "block_id": "opendashcms-theme/architecture-schematic",
                   "props": {
+                    "as_hero": true,
                     "eyebrow": "SYSTEM ARCHITECTURE · OPENDASH CMS",
                     "title": "Designed as a compact, deterministic monolith with hard privilege boundaries.",
                     "subtitle": "No Redis, no PHP-FPM pools, no separate search daemon. All public SSR, OpenDash Studio AST compilation, Admin APIs, and MCP run inside a single Rust server backed by SQLite WAL.",

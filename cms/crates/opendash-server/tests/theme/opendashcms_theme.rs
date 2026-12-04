@@ -4,7 +4,7 @@
 use crate::current_packages as current;
 use std::{
     fs,
-    io::Write,
+    io::{Read, Write},
     net::TcpListener,
     path::{Path, PathBuf},
     process::{Child, Command, Stdio},
@@ -78,26 +78,38 @@ async fn spawn_isolated() -> ServerGuard {
         .duration_since(UNIX_EPOCH)
         .unwrap()
         .as_nanos();
-    let site_root = std::env::temp_dir().join(format!(
+    let raw_root = std::env::temp_dir().join(format!(
         "opendashcms-theme-test-{}-{nanos}",
         std::process::id()
     ));
-    fs::create_dir_all(&site_root).unwrap();
+    fs::create_dir_all(&raw_root).unwrap();
+    let site_root = fs::canonicalize(&raw_root).unwrap();
     let child = Command::new(env!("CARGO_BIN_EXE_opendash"))
         .env("OPENDASH_HOST", "127.0.0.1")
         .env("OPENDASH_PORT", port.to_string())
         .env("OPENDASH_SITE_ROOT", &site_root)
+        .env(
+            "OPENDASH_DB_PATH",
+            site_root.join("database/opendash.sqlite"),
+        )
         .stdout(Stdio::null())
-        .stderr(Stdio::null())
+        .stderr(Stdio::piped())
         .spawn()
         .unwrap();
-    let guard = ServerGuard {
+    let mut guard = ServerGuard {
         child,
         site_root,
         origin: format!("http://127.0.0.1:{port}"),
     };
     let client = Client::new();
     for _ in 0..600 {
+        if let Ok(Some(status)) = guard.child.try_wait() {
+            let mut msg = String::new();
+            if let Some(stderr) = &mut guard.child.stderr {
+                let _ = stderr.read_to_string(&mut msg);
+            }
+            panic!("isolated server exited early ({status}): {msg}");
+        }
         if let Ok(resp) = client
             .get(format!("{}/api/health", guard.origin))
             .send()
@@ -111,43 +123,99 @@ async fn spawn_isolated() -> ServerGuard {
     panic!("isolated server did not become healthy");
 }
 
-async fn login_admin(client: &Client, origin: &str) -> (String, String) {
-    let password = "ThemeTestPassword123!";
-    let setup = client
-        .post(format!("{origin}/auth/setup"))
-        .json(&json!({"username": "admin", "password": password}))
-        .send()
-        .await
-        .unwrap();
-    assert_eq!(setup.status(), StatusCode::CREATED);
-    let resp = client
-        .post(format!("{origin}/auth/login"))
-        .json(&json!({"username": "admin", "password": password}))
-        .send()
-        .await
-        .unwrap();
-    assert_eq!(resp.status(), StatusCode::OK);
-    let cookie = resp.headers()[header::SET_COOKIE]
-        .to_str()
-        .unwrap()
-        .split(';')
-        .next()
-        .unwrap()
-        .to_owned();
-    let body: Value = resp.json().await.unwrap();
-    let csrf = body["csrf_token"].as_str().unwrap().to_owned();
-    (cookie, csrf)
+struct AdminSession<'a> {
+    client: &'a Client,
+    origin: &'a str,
+    cookie: String,
+    csrf: String,
 }
 
-async fn admin_get(client: &Client, origin: &str, cookie: &str, path: &str) -> Value {
-    let resp = client
-        .get(format!("{origin}{path}"))
-        .header(header::COOKIE, cookie)
-        .send()
-        .await
-        .unwrap();
-    assert_eq!(resp.status(), StatusCode::OK, "GET {path}");
-    resp.json().await.unwrap()
+impl<'a> AdminSession<'a> {
+    async fn bootstrap(client: &'a Client, origin: &'a str) -> Self {
+        let password = "ThemeTestPassword123!";
+        let setup = client
+            .post(format!("{origin}/auth/setup"))
+            .json(&json!({"username": "admin", "password": password}))
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(setup.status(), StatusCode::CREATED);
+        let resp = client
+            .post(format!("{origin}/auth/login"))
+            .json(&json!({"username": "admin", "password": password}))
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(resp.status(), StatusCode::OK);
+        let cookie = resp.headers()[header::SET_COOKIE]
+            .to_str()
+            .unwrap()
+            .split(';')
+            .next()
+            .unwrap()
+            .to_owned();
+        let body: Value = resp.json().await.unwrap();
+        let csrf = body["csrf_token"].as_str().unwrap().to_owned();
+        Self {
+            client,
+            origin,
+            cookie,
+            csrf,
+        }
+    }
+
+    async fn get(&self, path: &str) -> Value {
+        let resp = self
+            .client
+            .get(format!("{}{path}", self.origin))
+            .header(header::COOKIE, &self.cookie)
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(resp.status(), StatusCode::OK, "GET {path}");
+        resp.json().await.unwrap()
+    }
+
+    async fn send(
+        &self,
+        method: reqwest::Method,
+        path: &str,
+        etag: Option<&str>,
+        body: Option<Value>,
+    ) -> reqwest::Response {
+        let mut req = self
+            .client
+            .request(method, format!("{}{path}", self.origin))
+            .header(header::COOKIE, &self.cookie)
+            .header(header::ORIGIN, self.origin)
+            .header("X-CSRF-Token", &self.csrf);
+        if let Some(tag) = etag {
+            req = req.header(header::IF_MATCH, tag);
+        }
+        if let Some(payload) = body {
+            req = req.json(&payload);
+        }
+        req.send().await.unwrap()
+    }
+
+    async fn json_expect(
+        &self,
+        method: reqwest::Method,
+        path: &str,
+        etag: Option<&str>,
+        body: Option<Value>,
+        expected: StatusCode,
+    ) -> Value {
+        let resp = self.send(method, path, etag, body).await;
+        let status = resp.status();
+        let text = resp.text().await.unwrap();
+        assert_eq!(status, expected, "{path} unexpected status: {text}");
+        if text.is_empty() {
+            Value::Null
+        } else {
+            serde_json::from_str(&text).unwrap()
+        }
+    }
 }
 
 #[test]
@@ -191,15 +259,15 @@ fn opendashcms_theme_validates_folder_and_zip_without_seed_side_effects() {
 async fn opendashcms_theme_install_activate_preserve_and_draft_isolation() {
     let srv = spawn_isolated().await;
     let client = Client::new();
-    let (cookie, csrf) = login_admin(&client, &srv.origin).await;
+    let admin = AdminSession::bootstrap(&client, &srv.origin).await;
 
     let zip_bytes = build_theme_zip(&package_dir());
     let inst = client
         .post(format!("{}/api/admin/themes", srv.origin))
         .header(header::CONTENT_TYPE, "application/zip")
-        .header(header::COOKIE, &cookie)
+        .header(header::COOKIE, &admin.cookie)
         .header(header::ORIGIN, &srv.origin)
-        .header("X-CSRF-Token", &csrf)
+        .header("X-CSRF-Token", &admin.csrf)
         .body(zip_bytes)
         .send()
         .await
@@ -208,195 +276,144 @@ async fn opendashcms_theme_install_activate_preserve_and_draft_isolation() {
     let pkg: Value = inst.json().await.unwrap();
     assert_eq!(pkg["package_id"], "opendashcms-theme");
 
-    let sel_etag = current::selection_etag(&client, &srv.origin, &cookie).await;
-    let act = client
-        .put(format!("{}/api/admin/themes/active", srv.origin))
-        .header(header::COOKIE, &cookie)
-        .header(header::ORIGIN, &srv.origin)
-        .header("X-CSRF-Token", &csrf)
-        .header(header::IF_MATCH, sel_etag)
-        .json(&json!({"theme_id": "opendashcms-theme"}))
-        .send()
-        .await
-        .unwrap();
-    assert_eq!(act.status(), StatusCode::OK);
+    let sel_etag = current::selection_etag(&client, &srv.origin, &admin.cookie).await;
+    admin
+        .json_expect(
+            reqwest::Method::PUT,
+            "/api/admin/themes/active",
+            Some(&sel_etag),
+            Some(json!({"theme_id": "opendashcms-theme"})),
+            StatusCode::OK,
+        )
+        .await;
 
     // Zero auto-seeded entries or custom terms upon theme activation.
-    let docs_before = admin_get(
-        &client,
-        &srv.origin,
-        &cookie,
-        "/api/admin/content-types/doc/entry-table?limit=50",
-    )
-    .await;
+    let docs_before = admin
+        .get("/api/admin/content-types/doc/entry-table?limit=50")
+        .await;
     assert_eq!(docs_before["status_counts"]["published"], 0);
     assert_eq!(docs_before["status_counts"]["draft"], 0);
 
+    // Ensure English ("en") is the active default locale (fresh DB boots with "vi" & multilingual=false).
+    ensure_english_default_locale(&admin).await;
+
     // Create taxonomy terms + published doc + draft canary + showcase item.
-    let sec: Value = client
-        .post(format!("{}/api/admin/taxonomy/terms", srv.origin))
-        .header(header::COOKIE, &cookie)
-        .header(header::ORIGIN, &srv.origin)
-        .header("X-CSRF-Token", &csrf)
-        .json(&json!({"kind": "doc_section", "name": "Getting Started", "slug": "getting-started", "locale": "en"}))
-        .send()
-        .await
-        .unwrap()
-        .json()
-        .await
-        .unwrap();
+    let sec = admin
+        .json_expect(
+            reqwest::Method::POST,
+            "/api/admin/taxonomy/terms",
+            None,
+            Some(json!({"kind": "doc_section", "name": "Getting Started", "slug": "getting-started", "locale": "en"})),
+            StatusCode::CREATED,
+        )
+        .await;
     let sec_id = sec["id"].as_i64().unwrap();
 
-    let doc_token = admin_get(
-        &client,
-        &srv.origin,
-        &cookie,
-        "/api/admin/content-types/doc/entry-table",
-    )
-    .await["schema_token"]
+    let doc_token = admin.get("/api/admin/content-types/doc/entry-table").await["schema_token"]
         .as_str()
         .unwrap()
         .to_owned();
 
-    let pub_doc: Value = client
-        .post(format!(
-            "{}/api/admin/content-types/doc/entries/composite",
-            srv.origin
-        ))
-        .header(header::COOKIE, &cookie)
-        .header(header::ORIGIN, &srv.origin)
-        .header("X-CSRF-Token", &csrf)
-        .json(&json!({
-            "expected_schema_token": doc_token,
-            "locale": "en",
-            "title": "Quickstart Guide",
-            "slug": "quickstart",
-            "publication_status": "draft",
-            "term_ids": [sec_id],
-            "values": {
-                "body": "<h2>Install Binary</h2><p>Launch quickly.</p>",
-                "badge": "START HERE",
-                "doc_type": "tutorial",
-                "reading_time": "4 min read"
-            }
-        }))
-        .send()
-        .await
-        .unwrap()
-        .json()
-        .await
-        .unwrap();
+    let pub_doc = admin
+        .json_expect(
+            reqwest::Method::POST,
+            "/api/admin/content-types/doc/entries/composite",
+            None,
+            Some(json!({
+                "expected_schema_token": doc_token,
+                "locale": "en",
+                "title": "Quickstart Guide",
+                "slug": "quickstart",
+                "publication_status": "draft",
+                "term_ids": [sec_id],
+                "values": {
+                    "body": "<h2>Install Binary</h2><p>Launch quickly.</p>",
+                    "badge": "START HERE",
+                    "doc_type": "tutorial",
+                    "reading_time": "4 min read"
+                }
+            })),
+            StatusCode::CREATED,
+        )
+        .await;
     let pub_doc_id = pub_doc["entry"]["id"].as_i64().unwrap();
     let pub_doc_ver = pub_doc["entry"]["version"].as_i64().unwrap();
+    admin
+        .json_expect(
+            reqwest::Method::POST,
+            &format!("/api/admin/content-types/doc/entries/{pub_doc_id}/publication"),
+            Some(&format!("\"v{pub_doc_ver}\"")),
+            Some(json!({"status": "published"})),
+            StatusCode::OK,
+        )
+        .await;
 
-    let pub_resp = client
-        .post(format!(
-            "{}/api/admin/content-types/doc/entries/{pub_doc_id}/publication",
-            srv.origin
-        ))
-        .header(header::COOKIE, &cookie)
-        .header(header::ORIGIN, &srv.origin)
-        .header("X-CSRF-Token", &csrf)
-        .header(header::IF_MATCH, format!("\"v{pub_doc_ver}\""))
-        .json(&json!({"status": "published"}))
-        .send()
-        .await
-        .unwrap();
-    assert_eq!(pub_resp.status(), StatusCode::OK);
+    admin
+        .json_expect(
+            reqwest::Method::POST,
+            "/api/admin/content-types/doc/entries/composite",
+            None,
+            Some(json!({
+                "expected_schema_token": doc_token,
+                "locale": "en",
+                "title": "Hidden Canary Doc",
+                "slug": "draft-secret-doc",
+                "publication_status": "draft",
+                "values": {"body": "<p>CANARY_UNPUBLISHED_OPENDASHCMS_TOKEN</p>"}
+            })),
+            StatusCode::CREATED,
+        )
+        .await;
 
-    let draft_resp = client
-        .post(format!(
-            "{}/api/admin/content-types/doc/entries/composite",
-            srv.origin
-        ))
-        .header(header::COOKIE, &cookie)
-        .header(header::ORIGIN, &srv.origin)
-        .header("X-CSRF-Token", &csrf)
-        .json(&json!({
-            "expected_schema_token": doc_token,
-            "locale": "en",
-            "title": "Hidden Canary Doc",
-            "slug": "draft-secret-doc",
-            "publication_status": "draft",
-            "values": {
-                "body": "<p>CANARY_UNPUBLISHED_OPENDASHCMS_TOKEN</p>"
-            }
-        }))
-        .send()
-        .await
-        .unwrap();
-    assert_eq!(draft_resp.status(), StatusCode::CREATED);
-
-    let show_cat: Value = client
-        .post(format!("{}/api/admin/taxonomy/terms", srv.origin))
-        .header(header::COOKIE, &cookie)
-        .header(header::ORIGIN, &srv.origin)
-        .header("X-CSRF-Token", &csrf)
-        .json(&json!({"kind": "showcase_category", "name": "Themes", "slug": "themes", "locale": "en"}))
-        .send()
-        .await
-        .unwrap()
-        .json()
-        .await
-        .unwrap();
+    let show_cat = admin
+        .json_expect(
+            reqwest::Method::POST,
+            "/api/admin/taxonomy/terms",
+            None,
+            Some(json!({"kind": "showcase_category", "name": "Themes", "slug": "themes", "locale": "en"})),
+            StatusCode::CREATED,
+        )
+        .await;
     let show_cat_id = show_cat["id"].as_i64().unwrap();
 
-    let show_token = admin_get(
-        &client,
-        &srv.origin,
-        &cookie,
-        "/api/admin/content-types/showcase_item/entry-table",
-    )
-    .await["schema_token"]
+    let show_token = admin
+        .get("/api/admin/content-types/showcase_item/entry-table")
+        .await["schema_token"]
         .as_str()
         .unwrap()
         .to_owned();
-    let show_entry: Value = client
-        .post(format!(
-            "{}/api/admin/content-types/showcase_item/entries/composite",
-            srv.origin
-        ))
-        .header(header::COOKIE, &cookie)
-        .header(header::ORIGIN, &srv.origin)
-        .header("X-CSRF-Token", &csrf)
-        .json(&json!({
-            "expected_schema_token": show_token,
-            "locale": "en",
-            "title": "Starter Theme Package",
-            "slug": "demo-pkg",
-            "publication_status": "draft",
-            "term_ids": [show_cat_id],
-            "values": {
-                "body": "<p>Validated package</p>",
-                "package_kind": "theme",
-                "runtime_badge": "THEME FORMAT V1"
-            }
-        }))
-        .send()
-        .await
-        .unwrap()
-        .json()
-        .await
-        .unwrap();
+    let show_entry = admin
+        .json_expect(
+            reqwest::Method::POST,
+            "/api/admin/content-types/showcase_item/entries/composite",
+            None,
+            Some(json!({
+                "expected_schema_token": show_token,
+                "locale": "en",
+                "title": "Starter Theme Package",
+                "slug": "demo-pkg",
+                "publication_status": "draft",
+                "term_ids": [show_cat_id],
+                "values": {
+                    "body": "<p>Validated package</p>",
+                    "package_kind": "theme",
+                    "runtime_badge": "THEME FORMAT V1"
+                }
+            })),
+            StatusCode::CREATED,
+        )
+        .await;
     let show_id = show_entry["entry"]["id"].as_i64().unwrap();
     let show_ver = show_entry["entry"]["version"].as_i64().unwrap();
-    assert_eq!(
-        client
-            .post(format!(
-                "{}/api/admin/content-types/showcase_item/entries/{show_id}/publication",
-                srv.origin
-            ))
-            .header(header::COOKIE, &cookie)
-            .header(header::ORIGIN, &srv.origin)
-            .header("X-CSRF-Token", &csrf)
-            .header(header::IF_MATCH, format!("\"v{show_ver}\""))
-            .json(&json!({"status": "published"}))
-            .send()
-            .await
-            .unwrap()
-            .status(),
-        StatusCode::OK
-    );
+    admin
+        .json_expect(
+            reqwest::Method::POST,
+            &format!("/api/admin/content-types/showcase_item/entries/{show_id}/publication"),
+            Some(&format!("\"v{show_ver}\"")),
+            Some(json!({"status": "published"})),
+            StatusCode::OK,
+        )
+        .await;
 
     // Public SSR routes work cleanly without seeding homepage reading settings.
     for path in [
@@ -441,36 +458,26 @@ async fn opendashcms_theme_install_activate_preserve_and_draft_isolation() {
     assert_eq!(search["items"].as_array().unwrap().len(), 0);
 
     // Switch A -> B -> A and verify content + declarations survive cleanly.
-    let etag_starter = current::selection_etag(&client, &srv.origin, &cookie).await;
-    assert_eq!(
-        client
-            .put(format!("{}/api/admin/themes/active", srv.origin))
-            .header(header::COOKIE, &cookie)
-            .header(header::ORIGIN, &srv.origin)
-            .header("X-CSRF-Token", &csrf)
-            .header(header::IF_MATCH, etag_starter)
-            .json(&json!({"theme_id": "opendash-starter"}))
-            .send()
-            .await
-            .unwrap()
-            .status(),
-        StatusCode::OK
-    );
-    let etag_back = current::selection_etag(&client, &srv.origin, &cookie).await;
-    assert_eq!(
-        client
-            .put(format!("{}/api/admin/themes/active", srv.origin))
-            .header(header::COOKIE, &cookie)
-            .header(header::ORIGIN, &srv.origin)
-            .header("X-CSRF-Token", &csrf)
-            .header(header::IF_MATCH, etag_back)
-            .json(&json!({"theme_id": "opendashcms-theme"}))
-            .send()
-            .await
-            .unwrap()
-            .status(),
-        StatusCode::OK
-    );
+    let etag_starter = current::selection_etag(&client, &srv.origin, &admin.cookie).await;
+    admin
+        .json_expect(
+            reqwest::Method::PUT,
+            "/api/admin/themes/active",
+            Some(&etag_starter),
+            Some(json!({"theme_id": "opendash-starter"})),
+            StatusCode::OK,
+        )
+        .await;
+    let etag_back = current::selection_etag(&client, &srv.origin, &admin.cookie).await;
+    admin
+        .json_expect(
+            reqwest::Method::PUT,
+            "/api/admin/themes/active",
+            Some(&etag_back),
+            Some(json!({"theme_id": "opendashcms-theme"})),
+            StatusCode::OK,
+        )
+        .await;
     let preserved = client
         .get(format!("{}/docs/quickstart", srv.origin))
         .send()
@@ -478,4 +485,78 @@ async fn opendashcms_theme_install_activate_preserve_and_draft_isolation() {
         .unwrap();
     assert_eq!(preserved.status(), StatusCode::OK);
     assert!(preserved.text().await.unwrap().contains("Quickstart Guide"));
+}
+
+async fn ensure_english_default_locale(admin: &AdminSession<'_>) {
+    let mut locs = admin.get("/api/admin/locales").await;
+    let ver = |v: &Value| format!("\"v{}\"", v["version"].as_i64().unwrap());
+    if locs["multilingual_enabled"] != json!(true) {
+        locs = admin
+            .json_expect(
+                reqwest::Method::PUT,
+                "/api/admin/locales/multilingual",
+                Some(&ver(&locs)),
+                Some(json!({"enabled": true})),
+                StatusCode::OK,
+            )
+            .await;
+    }
+    if !locs["items"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|i| i["code"] == "en")
+    {
+        admin
+            .json_expect(
+                reqwest::Method::POST,
+                "/api/admin/locales",
+                Some(&ver(&locs)),
+                Some(json!({"code": "en", "label": "English"})),
+                StatusCode::CREATED,
+            )
+            .await;
+        locs = admin.get("/api/admin/locales").await;
+    }
+    if locs["default_code"] != "en" {
+        admin
+            .json_expect(
+                reqwest::Method::POST,
+                "/api/admin/locales/en/set-default",
+                Some(&ver(&locs)),
+                Some(json!({})),
+                StatusCode::OK,
+            )
+            .await;
+        locs = admin.get("/api/admin/locales").await;
+    }
+    if locs["default_code"] == "en"
+        && locs["items"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|i| i["code"] == "vi")
+    {
+        admin
+            .json_expect(
+                reqwest::Method::DELETE,
+                "/api/admin/locales/vi",
+                Some(&ver(&locs)),
+                None,
+                StatusCode::OK,
+            )
+            .await;
+        locs = admin.get("/api/admin/locales").await;
+    }
+    if locs["multilingual_enabled"] == json!(true) {
+        admin
+            .json_expect(
+                reqwest::Method::PUT,
+                "/api/admin/locales/multilingual",
+                Some(&ver(&locs)),
+                Some(json!({"enabled": false})),
+                StatusCode::OK,
+            )
+            .await;
+    }
 }
