@@ -1,22 +1,43 @@
 use std::collections::BTreeMap;
 
 use opendash_core::{
-    builder::{BlockNode, gap_px_to_tw_step},
-    field_schema::{FieldSpec, SpacingValue},
+    builder::BlockNode,
+    field_schema::{FieldSpec, SpacingValue, valid_color_value, valid_sha256_media_id},
 };
 use serde_json::Value;
 
+use super::blocks_layout_grid::{
+    column_span_classes, gap_classes_and_fallback_px, gap_classes_and_fallback_with_var,
+    resolve_row_layout_mode, resolve_row_stack_below, responsive_i64_cascade_flags,
+    row_grid_classes,
+};
 use crate::{error::ApiResult, storage::page::RegisteredBlockDef, template_sec::RenderBudget};
 
-#[derive(Debug, Clone, Copy, Default)]
+#[derive(Debug, Clone, Copy)]
 pub(super) struct NativeParentInfo<'a> {
     pub parent_node_scope: Option<&'a str>,
     pub layout_mode: Option<&'static str>,
+    pub stack_below: &'static str,
     pub active_child_count: usize,
     pub child_index: usize,
     pub initial_active_index: usize,
     pub in_deferred_media: bool,
     pub in_popup: bool,
+}
+
+impl Default for NativeParentInfo<'_> {
+    fn default() -> Self {
+        Self {
+            parent_node_scope: None,
+            layout_mode: None,
+            stack_below: "md",
+            active_child_count: 0,
+            child_index: 0,
+            initial_active_index: 0,
+            in_deferred_media: false,
+            in_popup: false,
+        }
+    }
 }
 
 pub(super) fn str_prop<'a>(
@@ -75,23 +96,8 @@ pub(super) fn responsive_i64_cascade(
     key: &str,
     default: i64,
 ) -> (bool, i64, i64, i64, bool) {
-    match props.get(key) {
-        Some(Value::Object(obj)) => {
-            let d = obj
-                .get("desktop")
-                .and_then(Value::as_i64)
-                .unwrap_or(default);
-            let t = obj.get("tablet").and_then(Value::as_i64).unwrap_or(d);
-            let has_m = obj.get("mobile").and_then(Value::as_i64).is_some();
-            let m = obj.get("mobile").and_then(Value::as_i64).unwrap_or(t);
-            (true, d, t, m, has_m)
-        }
-        Some(val) => {
-            let v = val.as_i64().unwrap_or(default);
-            (false, v, v, v, false)
-        }
-        None => (false, default, default, default, false),
-    }
+    let (is_resp, d, t, m, _has_t, has_m) = responsive_i64_cascade_flags(props, key, default);
+    (is_resp, d, t, m, has_m)
 }
 
 pub(super) fn spacing_classes_or_attr(
@@ -118,24 +124,14 @@ pub(super) fn spacing_classes_or_attr(
     (classes, false)
 }
 
-fn gap_classes_and_fallback(
-    props: &BTreeMap<String, Value>,
-    key: &str,
-    default_px: i64,
-) -> (Vec<String>, Option<i64>) {
-    let (_, d_px, t_px, m_px, _) = responsive_i64_cascade(props, key, default_px);
-    let to_step = |px: i64| u8::try_from(px).ok().and_then(gap_px_to_tw_step);
-    if let (Some(gm), Some(gt), Some(gd)) = (to_step(m_px), to_step(t_px), to_step(d_px)) {
-        let mut out = vec![format!("gap-{gm}")];
-        if gt != gm {
-            out.push(format!("md:gap-{gt}"));
-        }
-        if gd != gt {
-            out.push(format!("lg:gap-{gd}"));
-        }
-        (out, None)
-    } else {
-        (Vec::new(), Some(d_px.max(0)))
+fn has_positive_min_height(val: Option<&Value>) -> bool {
+    match val {
+        Some(Value::Object(obj)) => ["desktop", "tablet", "mobile"]
+            .into_iter()
+            .filter_map(|k| obj.get(k).and_then(Value::as_f64))
+            .any(|n| n.is_finite() && n > 0.0),
+        Some(v) => v.as_f64().is_some_and(|n| n.is_finite() && n > 0.0),
+        None => false,
     }
 }
 
@@ -145,10 +141,15 @@ fn render_section(node: &BlockNode, fields: &[FieldSpec], child_nonce: &str) -> 
         "footer" => "footer",
         _ => "section",
     };
-    let width_cls = match str_prop(&node.props, "content_width", "boxed") {
-        "full" => "max-w-none",
-        "wide" => "max-w-screen-2xl mx-auto",
-        _ => "max-w-7xl mx-auto",
+    let bleed = bool_prop(&node.props, "bleed", false);
+    let width_cls = if bleed {
+        "max-w-none"
+    } else {
+        match str_prop(&node.props, "content_width", "boxed") {
+            "full" => "max-w-none",
+            "wide" => "max-w-screen-2xl mx-auto",
+            _ => "max-w-7xl mx-auto",
+        }
     };
     let scheme_cls = match str_prop(&node.props, "text_scheme", "auto") {
         "light" => Some("text-white"),
@@ -160,7 +161,21 @@ fn render_section(node: &BlockNode, fields: &[FieldSpec], child_nonce: &str) -> 
         .get("bg_overlay")
         .and_then(Value::as_str)
         .map(str::trim)
-        .is_some_and(|s| !s.is_empty() && s != "transparent");
+        .is_some_and(|s| !s.is_empty() && s != "transparent" && valid_color_value(s));
+    let has_min_h = has_positive_min_height(node.props.get("min_height"));
+    let has_bg_color = node
+        .props
+        .get("bg_color")
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .is_some_and(|s| !s.is_empty() && s != "transparent" && valid_color_value(s));
+    let has_bg_img = node
+        .props
+        .get("bg_image")
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .is_some_and(|s| !s.is_empty() && valid_sha256_media_id(s));
+
     let (pad_tw, pad_fb) = spacing_classes_or_attr(fields, &node.props, "padding");
     let (mar_tw, mar_fb) = spacing_classes_or_attr(fields, &node.props, "margin");
 
@@ -169,6 +184,9 @@ fn render_section(node: &BlockNode, fields: &[FieldSpec], child_nonce: &str) -> 
         "relative".to_owned(),
         "w-full".to_owned(),
     ];
+    if bleed {
+        outer_cls.push("od-section-bleed".to_owned());
+    }
     if let Some(s) = scheme_cls {
         outer_cls.push(s.to_owned());
     }
@@ -198,54 +216,38 @@ fn render_section(node: &BlockNode, fields: &[FieldSpec], child_nonce: &str) -> 
     } else {
         ""
     };
+    let mut style_parts = String::new();
+    if has_min_h {
+        style_parts.push_str("min-height:var(--od-sec-min-h,0px);");
+    }
+    if has_bg_color {
+        style_parts.push_str("background-color:var(--od-sec-bg,transparent);");
+    }
+    if has_bg_img {
+        style_parts.push_str("background-image:var(--od-sec-bg-img,none);background-size:cover;background-position:var(--od-sec-fx,50%) var(--od-sec-fy,50%);");
+    }
+    let style_attr = if style_parts.is_empty() {
+        String::new()
+    } else {
+        format!(" style=\"{style_parts}\"")
+    };
     format!(
-        "<{tag} class=\"{}\"{mar_attr} style=\"min-height:var(--od-sec-min-h,0px);background-color:var(--od-sec-bg,transparent);background-image:var(--od-sec-bg-img,none);background-size:cover;background-position:var(--od-sec-fx,50%) var(--od-sec-fy,50%);\">{overlay_html}<div class=\"{}\"{pad_attr}>{child_nonce}</div></{tag}>",
+        "<{tag} class=\"{}\"{mar_attr}{style_attr}>{overlay_html}<div class=\"{}\"{pad_attr}>{child_nonce}</div></{tag}>",
         outer_cls.join(" "),
         inner_cls.join(" "),
     )
 }
 
-fn render_row(node: &BlockNode, fields: &[FieldSpec], child_nonce: &str) -> String {
-    let layout_mode = str_prop(&node.props, "layout_mode", "equal");
+fn render_row(
+    node: &BlockNode,
+    fields: &[FieldSpec],
+    active_children: &[(&BlockNode, &RegisteredBlockDef)],
+    child_nonce: &str,
+) -> String {
+    let layout_mode = resolve_row_layout_mode(node, active_children);
+    let stack_below = resolve_row_stack_below(node);
     let reverse_mobile = bool_prop(&node.props, "reverse_mobile", false);
-    let mut grid_cls: Vec<String> = vec![
-        if reverse_mobile {
-            "flex flex-col-reverse md:grid"
-        } else {
-            "grid"
-        }
-        .to_owned(),
-    ];
-    if layout_mode == "grid_12" {
-        grid_cls.push(if reverse_mobile {
-            "md:grid-cols-12".to_owned()
-        } else {
-            "grid-cols-12".to_owned()
-        });
-    } else {
-        let (is_resp, d_raw, t_raw, m_raw, _) = responsive_i64_cascade(&node.props, "columns", 2);
-        let (d, t, m) = (d_raw.clamp(1, 6), t_raw.clamp(1, 6), m_raw.clamp(1, 6));
-        if !is_resp {
-            if reverse_mobile {
-                grid_cls.push(format!("md:grid-cols-{d}"));
-            } else if d > 1 {
-                grid_cls.push("grid-cols-1".to_owned());
-                grid_cls.push(format!("md:grid-cols-{d}"));
-            } else {
-                grid_cls.push("grid-cols-1".to_owned());
-            }
-        } else {
-            if !reverse_mobile {
-                grid_cls.push(format!("grid-cols-{m}"));
-            }
-            if t != m || reverse_mobile {
-                grid_cls.push(format!("md:grid-cols-{t}"));
-            }
-            if d != t {
-                grid_cls.push(format!("lg:grid-cols-{d}"));
-            }
-        }
-    }
+    let mut grid_cls = row_grid_classes(node, layout_mode, stack_below, reverse_mobile);
     grid_cls.push(
         match str_prop(&node.props, "v_align", "stretch") {
             "start" => "items-start",
@@ -264,15 +266,12 @@ fn render_row(node: &BlockNode, fields: &[FieldSpec], child_nonce: &str) -> Stri
         }
         .to_owned(),
     );
-    let (gap_cls, gap_fb) = gap_classes_and_fallback(&node.props, "gap", 24);
+    let (gap_cls, style_attr) =
+        gap_classes_and_fallback_with_var(&node.props, "gap", 24, "--od-row-gap");
     grid_cls.extend(gap_cls);
     let (pad_tw, pad_fb) = spacing_classes_or_attr(fields, &node.props, "padding");
     let (mar_tw, mar_fb) = spacing_classes_or_attr(fields, &node.props, "margin");
     grid_cls.extend(pad_tw);
-
-    let style_attr = gap_fb
-        .map(|px| format!(" style=\"gap:var(--od-row-gap,{px}px);\""))
-        .unwrap_or_default();
     let pad_attr = if pad_fb {
         " data-od-spacing=\"padding\""
     } else {
@@ -307,30 +306,7 @@ fn render_column(
         "flex-col".to_owned(),
     ];
     if parent.layout_mode == Some("grid_12") {
-        let def_span = if parent.active_child_count > 0 && 12 % parent.active_child_count == 0 {
-            12 / parent.active_child_count as i64
-        } else {
-            6
-        };
-        let (is_resp, d_r, t_r, m_r, has_m) = responsive_i64_cascade(&node.props, "span", def_span);
-        let (d, t, m) = (d_r.clamp(1, 12), t_r.clamp(1, 12), m_r.clamp(1, 12));
-        if !is_resp {
-            if d < 12 {
-                cls.push("col-span-12".to_owned());
-                cls.push(format!("md:col-span-{d}"));
-            } else {
-                cls.push("col-span-12".to_owned());
-            }
-        } else {
-            let m_eff = if has_m || d == 12 { m } else { 12 };
-            cls.push(format!("col-span-{m_eff}"));
-            if t != m_eff {
-                cls.push(format!("md:col-span-{t}"));
-            }
-            if d != t {
-                cls.push(format!("lg:col-span-{d}"));
-            }
-        }
+        cls.extend(column_span_classes(node, parent));
     }
     if node.props.contains_key("text_align") {
         let (is_resp, d, t, m) = responsive_str_cascade(&node.props, "text_align", "start");
@@ -384,6 +360,7 @@ fn render_column(
     let (mar_tw, mar_fb) = spacing_classes_or_attr(fields, &node.props, "margin");
     cls.extend(pad_tw);
     if mar_fb {
+        cls.push("min-w-0".to_owned());
         let pad_attr = if pad_fb {
             " data-od-spacing=\"padding\""
         } else {
@@ -395,6 +372,7 @@ fn render_column(
         )
     } else {
         cls.extend(mar_tw);
+        cls.push("min-w-0".to_owned());
         let pad_attr = if pad_fb {
             " data-od-spacing=\"padding\""
         } else {
@@ -440,7 +418,7 @@ fn render_stack(node: &BlockNode, fields: &[FieldSpec], child_nonce: &str) -> St
         }
         .to_owned(),
     );
-    let (gap_cls, gap_fb) = gap_classes_and_fallback(&node.props, "gap", 16);
+    let (gap_cls, gap_fb) = gap_classes_and_fallback_px(&node.props, "gap", 16);
     cls.extend(gap_cls);
     let (pad_tw, pad_fb) = spacing_classes_or_attr(fields, &node.props, "padding");
     let (mar_tw, mar_fb) = spacing_classes_or_attr(fields, &node.props, "margin");
@@ -485,7 +463,7 @@ pub(super) fn render_native_container(
 ) -> ApiResult<Option<String>> {
     match node.block_id.as_str() {
         "core/section" => Ok(Some(render_section(node, fields, child_nonce))),
-        "core/row" => Ok(Some(render_row(node, fields, child_nonce))),
+        "core/row" => Ok(Some(render_row(node, fields, active_children, child_nonce))),
         "core/column" => Ok(Some(render_column(node, fields, child_nonce, parent))),
         "core/stack" => Ok(Some(render_stack(node, fields, child_nonce))),
         "core/tabs" => super::blocks_interactive::render_tabs(
@@ -549,7 +527,7 @@ mod responsive_gap_tests {
             }
         }))
         .unwrap();
-        assert!(render_row(&node, &fields, "child").contains("gap:var(--od-row-gap,32px)"));
+        assert!(render_row(&node, &fields, &[], "child").contains("gap:var(--od-row-gap,32px)"));
         let (mut desktop, mut tablet, mut mobile) = (String::new(), String::new(), String::new());
         super::super::scoped_css::collect_scoped_css_for_fields(
             &fields,

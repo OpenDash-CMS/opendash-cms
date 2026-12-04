@@ -21,6 +21,8 @@ pub mod openapi;
 pub mod overview;
 pub mod site_ops;
 pub mod site_ops_ext;
+pub mod themes;
+pub mod themes_preview;
 
 pub struct ApiV1Error {
     pub status: StatusCode,
@@ -43,6 +45,11 @@ impl ApiV1Error {
 
     pub fn with_hint(mut self, hint: &'static str) -> Self {
         self.hint = Some(hint);
+        self
+    }
+
+    pub fn with_details(mut self, details: Value) -> Self {
+        self.details = Some(details);
         self
     }
 
@@ -220,6 +227,8 @@ pub fn router() -> Router<AppState> {
         .merge(media::router())
         .merge(site_ops::router())
         .merge(site_ops_ext::router())
+        .merge(themes::router())
+        .merge(themes_preview::router())
 }
 
 mod seo_openapi;

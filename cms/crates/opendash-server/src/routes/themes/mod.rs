@@ -15,7 +15,7 @@ pub use types::*;
 mod tests;
 
 pub mod file_editor;
-mod file_editor_fs;
-mod file_editor_validation;
+pub(crate) mod file_editor_fs;
+pub(crate) mod file_editor_validation;
 pub mod package_assets;
 pub mod package_lifecycle;

@@ -63,7 +63,7 @@ async fn actual_schema_0068_converts_and_preserves_content_ids_files_and_plugin_
     assert!(verify(&site.paths, &run).await.is_ok());
     verify_receipt(&backup).unwrap();
     let pool = db::open_read_only(site.paths.db_path()).await.unwrap();
-    assert_eq!(fixtures::schema_object_count(&pool).await.unwrap(), 387);
+    assert_eq!(fixtures::schema_object_count(&pool).await.unwrap(), 398);
     let state = fixtures::retained_state(&pool, &id).await.unwrap();
     assert_eq!(state.0, "Original title");
     assert_eq!(state.1, "Original alt");

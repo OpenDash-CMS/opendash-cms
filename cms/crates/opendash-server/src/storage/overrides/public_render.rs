@@ -282,8 +282,14 @@ pub async fn render_resolved_public_builder_with_template_data_for_locale(
         Some(list_base_path),
     )
     .await?;
-    collect_db_docs_and_hydrate_state_in_tx(&mut tx, &mut state, &[&record.document], false)
-        .await?;
+    collect_db_docs_and_hydrate_state_for_theme_in_tx(
+        &mut tx,
+        &mut state,
+        &[&record.document],
+        active,
+        false,
+    )
+    .await?;
     populate_template_entry_schemas_in_conn(&mut tx, &mut state, template_data).await?;
     let url_policy = active_theme_url_policy_in_conn(
         &mut tx,

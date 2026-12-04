@@ -20,6 +20,16 @@ fn parse_manifest_extensions_and_decls(
     Ok((declarations, extension_decls))
 }
 
+fn manifest_block_policy(
+    manifest_json: &str,
+    assets: &[String],
+    theme_id: &str,
+    declarations: &crate::theme::ThemeDeclarations,
+) -> ApiResult<crate::template_sec::ThemeUrlPolicy> {
+    crate::theme::build_theme_block_url_policy(manifest_json, assets, theme_id, declarations)
+        .map_err(ApiError::bad_request)
+}
+
 /// Activate or rollback to an existing immutable revision using optimistic CAS (`expected_version`).
 /// Verifies A-DURABILITY on disk before mutating `theme_active_selection`.
 pub async fn activate_revision(
@@ -60,7 +70,7 @@ pub async fn activate_revision(
         .filter(|s| valid_folder_slug(s));
     }
     let mut synced_pkg_fields: Option<(String, String, String, String, String)> = None;
-    let (manifest, declarations, extension_decls, blocks, effective_revision_digest) =
+    let (manifest, declarations, extension_decls, blocks, effective_revision_digest, block_policy) =
         if let Some(ref slug) = folder_slug {
             let files = read_folder_theme_files(themes_root, slug)?;
             let (files_content_digest, _) = compute_canonical_file_map_digest(&files);
@@ -73,14 +83,25 @@ pub async fn activate_revision(
             {
                 let (declarations, extension_decls) =
                     parse_manifest_extensions_and_decls(&revision.manifest_json)?;
-                let blocks = crate::theme::collect_package_blocks(&files, &revision.theme_id)
-                    .map_err(ApiError::bad_request)?;
+                let block_policy = manifest_block_policy(
+                    &revision.manifest_json,
+                    &raw_manifest.assets,
+                    &revision.theme_id,
+                    &declarations,
+                )?;
+                let blocks = crate::theme::collect_package_blocks(
+                    &files,
+                    &revision.theme_id,
+                    Some(&block_policy),
+                )
+                .map_err(ApiError::bad_request)?;
                 (
                     raw_manifest,
                     declarations,
                     extension_decls,
                     blocks,
                     revision.revision_digest.clone(),
+                    block_policy,
                 )
             } else {
                 drop(package_guard.take());
@@ -92,8 +113,18 @@ pub async fn activate_revision(
                 }
                 let (declarations, extension_decls) =
                     parse_manifest_extensions_and_decls(&pkg.manifest_json)?;
-                let blocks = crate::theme::collect_package_blocks(&pkg.files, &revision.theme_id)
-                    .map_err(ApiError::bad_request)?;
+                let block_policy = manifest_block_policy(
+                    &pkg.manifest_json,
+                    &pkg.manifest.assets,
+                    &revision.theme_id,
+                    &declarations,
+                )?;
+                let blocks = crate::theme::collect_package_blocks(
+                    &pkg.files,
+                    &revision.theme_id,
+                    Some(&block_policy),
+                )
+                .map_err(ApiError::bad_request)?;
                 let block_schemas: BTreeMap<String, _> = blocks
                     .iter()
                     .map(|(schema, _)| (schema.id.clone(), schema.clone()))
@@ -118,6 +149,7 @@ pub async fn activate_revision(
                     extension_decls,
                     blocks,
                     effective_digest,
+                    block_policy,
                 )
             }
         } else {
@@ -152,14 +184,25 @@ pub async fn activate_revision(
                 })?;
                 block_files.insert(path.clone(), bytes);
             }
-            let blocks = crate::theme::collect_package_blocks(&block_files, &revision.theme_id)
-                .map_err(ApiError::bad_request)?;
+            let block_policy = manifest_block_policy(
+                &revision.manifest_json,
+                &manifest.assets,
+                &revision.theme_id,
+                &declarations,
+            )?;
+            let blocks = crate::theme::collect_package_blocks(
+                &block_files,
+                &revision.theme_id,
+                Some(&block_policy),
+            )
+            .map_err(ApiError::bad_request)?;
             (
                 manifest,
                 declarations,
                 extension_decls,
                 blocks,
                 revision.revision_digest.clone(),
+                block_policy,
             )
         };
 
@@ -200,13 +243,14 @@ pub async fn activate_revision(
     };
     let mut conn = db.acquire().await?;
     sqlx::query("BEGIN IMMEDIATE").execute(&mut *conn).await?;
-    let block_update = crate::storage::page::sync_owner_blocks_in_tx(
+    let block_update = crate::storage::page::sync_owner_blocks_with_policy_in_tx(
         &mut conn,
         "theme",
         &revision.theme_id,
         ProviderStatus::Active,
         &effective_revision_digest,
         &blocks,
+        Some(&block_policy),
     )
     .await;
     if let Err(err) = block_update {

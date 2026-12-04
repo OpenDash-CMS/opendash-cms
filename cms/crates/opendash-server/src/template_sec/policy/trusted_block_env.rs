@@ -13,16 +13,11 @@ pub(super) fn is_block_style_media_expr(
     scopes: &UrlScopeStack,
     policy: &ThemeUrlPolicy,
 ) -> bool {
-    let target = match expr {
-        Expr::Filter(f) if f.name == "default" => f.expr.as_ref(),
-        other => Some(other),
-    };
-    target.is_some_and(|e| {
-        matches!(
-            classify_block_sensitive_expr(e, scopes, policy),
-            Some(BlockSensitiveKind::MediaUrl)
-        )
-    })
+    let target = extract_safe_default_filter(expr, true).unwrap_or(expr);
+    matches!(
+        classify_block_sensitive_expr(target, scopes, policy),
+        Some(BlockSensitiveKind::MediaUrl)
+    )
 }
 
 pub(super) fn walk_block_macro<'a>(

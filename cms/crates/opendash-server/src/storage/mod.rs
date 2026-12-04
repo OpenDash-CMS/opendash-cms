@@ -17,6 +17,7 @@ pub mod media;
 pub mod media_lifecycle;
 pub mod media_refs;
 pub mod menu;
+pub mod oauth;
 pub mod operations;
 pub mod options_pages;
 pub mod overrides;

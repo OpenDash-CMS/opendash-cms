@@ -1,5 +1,6 @@
 import { metadataLabel } from '../../i18n/metadata.ts';
 import { ContactInboxPanel } from './ContactInboxPanel.tsx';
+import { ContactFieldRowEditor } from './ContactFieldRowEditor.tsx';
 import { ContactFormSheetPanel } from './ContactFormSheetPanel.tsx';
 import { snakeKeyFromLabel, uniqueFieldKey, moveArrayItem } from '../field-groups/fieldBuilderHelpers.ts';
 import { slugFromTitle } from '../editor/singleEditHelpers.ts';
@@ -11,7 +12,6 @@ import {
   deleteContactForm,
   listContactForms,
   updateContactForm,
-  type ContactFieldKind,
   type ContactFormField,
   type ContactFormRecord,
 } from '../../api/contact.ts';
@@ -32,6 +32,22 @@ function defaultFields(): ContactFormField[] {
   { key: 'email', label: __("Email"), kind: 'email', required: true },
   { key: 'message', label: __("Message"), kind: 'textarea', required: true },
   ];
+}
+
+function normalizeContactField(f: ContactFormField): ContactFormField {
+  const placeholder = f.kind !== 'checkbox' && f.placeholder?.trim() ? f.placeholder.trim() : undefined;
+  const default_value = f.default_value?.trim() ? f.default_value.trim() : undefined;
+  const col_span = f.col_span != null && f.col_span >= 1 && f.col_span < 12 ? f.col_span : undefined;
+  return {
+    key: f.key,
+    label: f.label,
+    kind: f.kind,
+    required: f.required,
+    ...(f.options !== undefined ? { options: f.options } : {}),
+    ...(placeholder !== undefined ? { placeholder } : {}),
+    ...(default_value !== undefined ? { default_value } : {}),
+    ...(col_span !== undefined ? { col_span } : {}),
+  };
 }
 
 export function ContactPanel({ csrfToken, initialTab = 'forms', onDirtyChange, onApiError }: Props) {
@@ -55,7 +71,8 @@ export function ContactPanel({ csrfToken, initialTab = 'forms', onDirtyChange, o
   const [sheetDirty, setSheetDirty] = useState(false);
 
   const fieldUids = useRowUids(fields);
-  const formDirty = Boolean(selectedId ? (() => { const saved = forms.find(f => f.id === selectedId); return saved && (slug !== saved.slug || title !== saved.title || status !== saved.status || JSON.stringify(fields) !== JSON.stringify(saved.schema.fields) || replyToField !== (saved.schema.reply_to_field ?? '')); })() : slug !== __('contact') || title !== __('Contact') || status !== 'active' || replyToField !== 'email' || JSON.stringify(fields) !== JSON.stringify(defaultFields()));
+  const normFieldsJson = JSON.stringify(fields.map(normalizeContactField));
+  const formDirty = Boolean(selectedId ? (() => { const saved = forms.find(f => f.id === selectedId); return saved && (slug !== saved.slug || title !== saved.title || status !== saved.status || normFieldsJson !== JSON.stringify(saved.schema.fields.map(normalizeContactField)) || replyToField !== (saved.schema.reply_to_field ?? '')); })() : slug !== __('contact') || title !== __('Contact') || status !== 'active' || replyToField !== 'email' || normFieldsJson !== JSON.stringify(defaultFields().map(normalizeContactField)));
   useEffect(() => { onDirtyChange?.(formDirty || sheetDirty); }, [formDirty, sheetDirty, onDirtyChange]);
   useEffect(() => () => onDirtyChange?.(false), [onDirtyChange]);
 
@@ -118,7 +135,7 @@ export function ContactPanel({ csrfToken, initialTab = 'forms', onDirtyChange, o
         status,
         schema: {
           version: 1,
-          fields,
+          fields: fields.map(normalizeContactField),
           reply_to_field: replyToField.trim() || null,
         },
       };
@@ -283,98 +300,49 @@ export function ContactPanel({ csrfToken, initialTab = 'forms', onDirtyChange, o
                 <span className="col-span-1 text-right sr-only">{__("Remove")}</span>
               </div>
               {fields.map((f, idx) => (
-                <div key={fieldUids[idx]} className="grid grid-cols-1 items-center gap-2 rounded border border-zinc-100 bg-zinc-50 p-2 sm:grid-cols-12">
-                  <input
-                    type="text"
-                    value={f.key}
-                    aria-label={__("Field key {{value1}}", { value1: idx + 1 })}
-                    onChange={(e) => {
-                      const next = [...fields];
-                      setManualKeys(prev=>new Set(prev).add(fieldUids[idx]));
-                      next[idx] = { ...f, key: e.target.value };
-                      setFields(next);
-                    }}
-                    className="w-full min-w-0 rounded border border-zinc-300 bg-white px-2 py-1 text-xs sm:col-span-3"
-                  />
-                  <input
-                    type="text"
-                    value={f.label}
-                    aria-label={__("Field label {{value1}}", { value1: idx + 1 })}
-                    onChange={(e) => {
-                      const next = [...fields];
-                      const key=selectedId===null&&!manualKeys.has(fieldUids[idx]) ? uniqueFieldKey(snakeKeyFromLabel(e.target.value), fields.filter((_,i)=>i!==idx)) : f.key;
-                      next[idx] = { ...f, label: e.target.value, key };
-                      if(replyToField===f.key)setReplyToField(key);
-                      setFields(next);
-                    }}
-                    className="w-full min-w-0 rounded border border-zinc-300 bg-white px-2 py-1 text-xs sm:col-span-4"
-                  />
-                  <select
-                    value={f.kind}
-                    aria-label={__("Field type {{value1}}", { value1: idx + 1 })}
-                    onChange={(e) => {
-                      const kind = e.target.value as ContactFieldKind;
-                      const next = [...fields];
-                      next[idx] = {
-                        ...f,
-                        kind,
-                        options: kind === 'select' ? f.options ?? [__("Option 1")] : undefined,
-                      };
-                      setFields(next);
-                    }}
-                    className="w-full min-w-0 rounded border border-zinc-300 bg-white px-1.5 py-1 text-xs sm:col-span-3"
-                  >
-                    <option value="text">{_x("Text", "feature.contact")}</option>
-                    <option value="email">{__("Email")}</option>
-                    <option value="textarea">{__("Text area")}</option>
-                    <option value="select">{__("Select")}</option>
-                    <option value="checkbox">{__("Checkbox")}</option>
-                  </select>
-                  <div className="flex items-center justify-between gap-2 sm:col-span-2 sm:grid sm:grid-cols-2">
-                    <label className="flex items-center gap-1.5 text-xs text-zinc-700 sm:justify-center" title={__("Required")}>
-                      <input
-                        type="checkbox"
-                        checked={f.required}
-                        aria-label={__("Required field {{value1}}", { value1: idx + 1 })}
-                        onChange={(e) => {
-                          const next = [...fields];
-                          next[idx] = { ...f, required: e.target.checked };
-                          setFields(next);
-                        }}
-                      />
-                      <span className="sm:hidden">{__("Required")}</span>
-                    </label>
-                    <button
-                      type="button"
-                      onClick={() => {setFields(fields.filter((_, i) => i !== idx));if(replyToField===f.key)setReplyToField('');}}
-                      disabled={fields.length <= 1}
-                      className="inline-flex h-6 w-6 items-center justify-center rounded text-xs text-rose-600 hover:bg-rose-50 disabled:opacity-30 sm:mx-auto"
-                      title={_x("Remove field", "feature.contact")}
-                      aria-label={__("Remove field {{value1}}", { value1: idx + 1 })}
-                    >
-                      ×
-                    </button>
-                  </div>
-                  <div className="col-span-full flex gap-2"><button type="button" disabled={idx===0} onClick={()=>setFields(moveArrayItem(fields,idx,idx-1))}>{__("Move up")}</button><button type="button" disabled={idx===fields.length-1} onClick={()=>setFields(moveArrayItem(fields,idx,idx+1))}>{__("Move down")}</button></div>
-                  {f.kind === 'select' && (
-                    <input
-                      type="text"
-                      value={optionBuffers[fieldUids[idx]] ?? (f.options ?? []).join(', ')}
-                      aria-label={__("Field options {{value1}}", { value1: idx + 1 })}
-                      onChange={(e) => {
-                        setOptionBuffers(prev => ({ ...prev, [fieldUids[idx]]: e.target.value }));
-                        const next = [...fields];
-                        next[idx] = {
-                          ...f,
-                          options: e.target.value.split(',').map((s) => s.trim()).filter(Boolean),
-                        };
-                        setFields(next);
-                      }}
-                      placeholder={__("Option 1, Option 2")}
-                      className="col-span-12 rounded border border-zinc-300 px-2 py-1 text-xs"
-                    />
-                  )}
-                </div>
+                <ContactFieldRowEditor
+                  key={fieldUids[idx]}
+                  field={f}
+                  idx={idx}
+                  uid={fieldUids[idx]}
+                  totalFields={fields.length}
+                  selectedId={selectedId}
+                  optionBuffer={optionBuffers[fieldUids[idx]]}
+                  isManualKey={manualKeys.has(fieldUids[idx])}
+                  onUpdateField={(rowIdx, nextField) => {
+                    const prevKey = fields[rowIdx]?.key;
+                    const next = [...fields];
+                    next[rowIdx] = nextField;
+                    if (prevKey && replyToField === prevKey && nextField.key !== prevKey) {
+                      setReplyToField(nextField.key);
+                    }
+                    setFields(next);
+                  }}
+                  onMarkManualKey={(uid) => setManualKeys((prev) => new Set(prev).add(uid))}
+                  onRemoveField={(rowIdx) => {
+                    const removedKey = fields[rowIdx]?.key;
+                    setFields(fields.filter((_, i) => i !== rowIdx));
+                    if (removedKey && replyToField === removedKey) setReplyToField('');
+                  }}
+                  onMoveField={(from, to) => setFields(moveArrayItem(fields, from, to))}
+                  onOptionBufferChange={(uid, rawVal, opts) => {
+                    setOptionBuffers((prev) => ({ ...prev, [uid]: rawVal }));
+                    const next = [...fields];
+                    const cur = next[idx];
+                    const nextDef =
+                      cur.default_value && opts.includes(cur.default_value)
+                        ? cur.default_value
+                        : undefined;
+                    next[idx] = { ...cur, options: opts, default_value: nextDef };
+                    setFields(next);
+                  }}
+                  deriveAutoKey={(labelVal, rowIdx) =>
+                    uniqueFieldKey(
+                      snakeKeyFromLabel(labelVal),
+                      fields.filter((_, i) => i !== rowIdx),
+                    )
+                  }
+                />
               ))}
             </div>
 

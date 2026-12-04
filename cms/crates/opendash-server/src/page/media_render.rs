@@ -64,6 +64,7 @@ pub(super) fn render_responsive_image_html_with_priority(
                 fallback_srcset: fallback_srcset.as_deref(),
                 sizes,
                 class,
+                picture_class: "",
                 alt,
                 loading,
                 decoding: "async",

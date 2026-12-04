@@ -278,7 +278,10 @@ pub(in crate::storage) async fn collect_effective_docs_and_hydrate_state_in_tx(
                 ..candidate(TemplateCandidateKind::Part)
             };
             let canonical = target.canonical_key().map_err(ApiError::bad_request)?;
-            if let Some(row) = get_typed_override_on_connection(&mut **tx, &canonical).await? {
+            if let Some(row) =
+                get_typed_override_for_theme_on_connection(&mut **tx, &canonical, Some(active))
+                    .await?
+            {
                 documents.push(row.document);
             } else if let Some(doc) = theme_part_document(Some(active), &target, &schemas)? {
                 documents.push(doc);
@@ -287,5 +290,5 @@ pub(in crate::storage) async fn collect_effective_docs_and_hydrate_state_in_tx(
     }
     let mut refs = roots.to_vec();
     refs.extend(documents.iter());
-    collect_db_docs_and_hydrate_state_in_tx(tx, state, &refs, is_preview).await
+    collect_db_docs_and_hydrate_state_for_theme_in_tx(tx, state, &refs, active, is_preview).await
 }

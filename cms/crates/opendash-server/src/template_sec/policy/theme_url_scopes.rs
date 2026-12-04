@@ -33,11 +33,12 @@ pub(crate) fn resolve_field_node_and_tail<'p, 'a, 's>(
             _ => return None,
         },
     };
-    while let FieldTemplateNode::Group(children) = node
-        && !rest.is_empty()
-    {
-        let child = children.get(rest[0])?;
-        node = child;
+    while let Some(next) = match node {
+        FieldTemplateNode::Group(children) if !rest.is_empty() => Some(children.get(rest[0])?),
+        FieldTemplateNode::EntryFieldsMap(children) if !rest.is_empty() => children.get(rest[0]),
+        _ => None,
+    } {
+        node = next;
         rest = &rest[1..];
     }
     Some((node, rest))
@@ -284,7 +285,8 @@ pub(crate) fn is_src_and_href_expr(
         && let Some((node, tail)) = resolve_field_node_and_tail(root, &attrs, scopes, policy)
     {
         if match (node, tail) {
-            (FieldTemplateNode::Media, &["url" | "thumbnail_url"]) => true,
+            (FieldTemplateNode::Media, &["url" | "thumbnail_url"])
+            | (FieldTemplateNode::MediaUrl, &[]) => true,
             (FieldTemplateNode::EntryRef { multiple: false }, &["cover_url"]) => true,
             (
                 FieldTemplateNode::TermRef { multiple: false },
@@ -360,13 +362,24 @@ pub(crate) fn is_valid_theme_url_expr(
     scopes: &UrlScopeStack,
     policy: &ThemeUrlPolicy,
 ) -> bool {
+    let inner = extract_safe_default_filter(expr, false);
     match slot {
         UrlAttrSlot::AnchorHref => {
-            is_href_only_expr(expr, scopes, policy) || is_src_and_href_expr(expr, scopes, policy)
+            is_href_only_expr(expr, scopes, policy)
+                || is_src_and_href_expr(expr, scopes, policy)
+                || inner.is_some_and(|e| {
+                    is_href_only_expr(e, scopes, policy) || is_src_and_href_expr(e, scopes, policy)
+                })
         }
-        UrlAttrSlot::Cite => is_href_only_expr(expr, scopes, policy),
+        UrlAttrSlot::Cite => {
+            is_href_only_expr(expr, scopes, policy)
+                || inner.is_some_and(|e| is_href_only_expr(e, scopes, policy))
+        }
         UrlAttrSlot::FormAction => is_form_action_expr(expr),
-        UrlAttrSlot::SrcAndHref => is_src_and_href_expr(expr, scopes, policy),
+        UrlAttrSlot::SrcAndHref => {
+            is_src_and_href_expr(expr, scopes, policy)
+                || inner.is_some_and(|e| is_src_and_href_expr(e, scopes, policy))
+        }
         UrlAttrSlot::LinkCss => {
             matches!(&expr, Expr::GetItem(g)
                 if matches!(&g.expr, Expr::Var(v) if v.id == "theme_assets")

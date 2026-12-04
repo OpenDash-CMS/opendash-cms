@@ -99,6 +99,8 @@ pub fn schema_json_for_kind(kind: &str) -> Option<Value> {
                 "terms": { "type": "array", "items": { "type": "object" } },
                 "entries": { "type": "array", "items": { "type": "object" } },
                 "menus": { "type": "array", "items": { "type": "object" } },
+                "media": { "type": "array", "items": { "type": "object" } },
+                "contact_forms": { "type": "array", "items": { "type": "object" } },
                 "reading": {
                     "type": "object",
                     "properties": {
@@ -130,9 +132,11 @@ pub fn ai_docs_markdown() -> &'static str {
 - Apply via HTTP `POST /api/admin/blueprint/apply?dry_run=true&mode=upsert` or CLI `opendash blueprint apply blueprint.json`.
 - Supports: `site`, `theme` (`activate`: `"folder:<slug>"`, `options`, `design_tokens_override`), `content_types`, `field_groups`, `taxonomies`, `terms`, `entries` (with `fields` and `builder_blocks`), `menus`, `reading.home_page_slug`.
 
-## 4. Built-in MCP Server (`opendash mcp`)
-- Env vars for live tools: `OPENDASH_URL=http://127.0.0.1:3000`, `OPENDASH_TOKEN=od_pat_...`.
-- Local tools (no server required): `docs_get`, `schema_get`, `theme_check`, `theme_scaffold`.
-- Live tools (proxied via Bearer HTTP): `site_info`, `blueprint_apply`, `content_list`, `content_upsert`, `diagnostics_get`.
+## 4. Built-in MCP Server v2 (`/mcp` Streamable HTTP & `opendash mcp`)
+- **Authentication:** Connect via OAuth 2.1 + DCR (`/.well-known/oauth-protected-resource`, PKCE `S256`) or Bearer token (`od_pat_<64hex>` / `od_oat_<64hex>`).
+- **Theme Authoring (`theme_code:write`):**
+  1. Never edit built-in themes directly — use `create_theme` or `fork_theme` to create an editable folder theme.
+  2. Author full HTML5 templates (`<!doctype html>`, `{{ od_head() }}`, `{{ od_part("header") }}`, `<main><!-- od:layout {"key":"main"} -->...<!-- /od:layout --></main>`, `{{ od_part("footer") }}`, `{{ od_footer() }}`), `blocks/<slug>/{block.json,render.html}`, `patterns/*.json`, `assets/*`, and optional `functions.js` (Boa script mode using `od.on(...)` / `od.addFilter(...)`, NO `export` syntax; declare `"functions": {}` in `theme.json`) atomically via `write_theme_files`.
+  3. Run `validate_theme` for `file:line:col` diagnostics and `preview_theme_route` against live site data before asking the owner to call `activate_theme`.
 "#
 }

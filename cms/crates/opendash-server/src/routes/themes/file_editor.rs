@@ -165,7 +165,7 @@ pub async fn read_file(
         .into_response())
 }
 
-async fn refresh_active_theme_runtime(state: &AppState, is_active: bool) {
+pub(crate) async fn refresh_active_theme_runtime(state: &AppState, is_active: bool) {
     if !is_active {
         return;
     }

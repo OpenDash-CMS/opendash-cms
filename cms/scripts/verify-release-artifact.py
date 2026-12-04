@@ -11,6 +11,7 @@ import sys
 import tempfile
 
 FORBIDDEN_NAME_PARTS = (".key", ".pem", "age-secret", ".odbackup.age", ".sqlite", "secrets")
+ALLOWED_LINUX_TARGETS = {"x86_64-unknown-linux-musl", "aarch64-unknown-linux-musl"}
 
 
 def sha256_file(path: pathlib.Path) -> str:
@@ -36,7 +37,7 @@ def verify_bundle(bundle_dir: pathlib.Path, check_native_linux: bool = True) -> 
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     if manifest.get("format_version") != 1:
         raise AssertionError(f"Unexpected format_version: {manifest.get('format_version')}")
-    if manifest.get("target") != "x86_64-unknown-linux-musl":
+    if manifest.get("target") not in ALLOWED_LINUX_TARGETS:
         raise AssertionError(f"Unexpected target: {manifest.get('target')}")
     for req_key in ("source_sha", "rust_version", "node_version", "binary_sha256", "admin_dist_sha256", "migration_checksums"):
         if not manifest.get(req_key):
@@ -91,6 +92,28 @@ def verify_bundle(bundle_dir: pathlib.Path, check_native_linux: bool = True) -> 
 
 
 def run_self_test() -> None:
+    for target in ("x86_64-unknown-linux-musl", "aarch64-unknown-linux-musl"):
+        with tempfile.TemporaryDirectory() as tmp:
+            b = pathlib.Path(tmp)
+            (b / "opendash").write_bytes(b"fake-static-binary")
+            bin_sha = sha256_file(b / "opendash")
+            manifest = {
+                "format_version": 1,
+                "target": target,
+                "source_sha": "deadbeef",
+                "rust_version": "rustc 1.99.1",
+                "node_version": "v22.16.0",
+                "binary_sha256": bin_sha,
+                "admin_dist_sha256": "abcd",
+                "migration_checksums": {"0001.sql": "1234"},
+            }
+            (b / "release-manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+            (b / "checksums.txt").write_text(
+                f"{bin_sha}  opendash\n{sha256_file(b / 'release-manifest.json')}  release-manifest.json\n",
+                encoding="utf-8",
+            )
+            verify_bundle(b, check_native_linux=False)
+
     with tempfile.TemporaryDirectory() as tmp:
         b = pathlib.Path(tmp)
         (b / "opendash").write_bytes(b"fake-static-binary")
@@ -110,7 +133,6 @@ def run_self_test() -> None:
             f"{bin_sha}  opendash\n{sha256_file(b / 'release-manifest.json')}  release-manifest.json\n",
             encoding="utf-8",
         )
-        verify_bundle(b, check_native_linux=False)
 
         # Negative test: forbidden secret file
         secret = b / "test.key"
@@ -118,6 +140,20 @@ def run_self_test() -> None:
         try:
             verify_bundle(b, check_native_linux=False)
             raise RuntimeError("Expected failure on forbidden secret file")
+        except AssertionError:
+            pass
+
+        # Negative test: unsupported target triple
+        secret.unlink()
+        manifest["target"] = "mips-unknown-linux-gnu"
+        (b / "release-manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+        (b / "checksums.txt").write_text(
+            f"{bin_sha}  opendash\n{sha256_file(b / 'release-manifest.json')}  release-manifest.json\n",
+            encoding="utf-8",
+        )
+        try:
+            verify_bundle(b, check_native_linux=False)
+            raise RuntimeError("Expected failure on unsupported target")
         except AssertionError:
             pass
     print("PASS verify-release-artifact --self-test")

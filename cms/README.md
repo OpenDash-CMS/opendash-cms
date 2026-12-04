@@ -41,7 +41,7 @@
 - `examples/themes/sample-theme`: [`./examples/themes/sample-theme/README.md`](./examples/themes/sample-theme/README.md) — Minimal Theme Format V1 (`manifest_version: 1`) reference package.
 - `fixtures/`: [`./fixtures/README.md`](./fixtures/README.md) — Baseline SQLite upgrade fixture (`baseline_0001.sqlite`), `admin-review/` manifests, [`./fixtures/m7/README.md`](./fixtures/m7/README.md), and [`./fixtures/m8/README.md`](./fixtures/m8/README.md).
 
-**Reference demo:** [OpenDash Starter Theme](examples/themes/opendash-starter-theme/README.md) and [Starter blog fixture](fixtures/starter-blog/README.md) provide the supported isolated demo. `python dev.py` from the repository root creates it once on port 18767. Live-main is Owner-managed; see the [runbook](../docs/operations/live-main-demo.md).
+**Reference demo:** [OpenDash Starter Theme](examples/themes/opendash-starter-theme/README.md) and [Starter blog fixture](fixtures/starter-blog/README.md) provide the supported isolated demo. Default `python dev.py` launches a blank site at the repository root using the built-in `opendash-starter` theme, while `python dev.py --starter-blog` from the repository root creates/runs the isolated Starter Blog demo once on port 18767. Live-main is Owner-managed; see the [runbook](../docs/operations/live-main-demo.md).
 
 ## Global Invariants
 

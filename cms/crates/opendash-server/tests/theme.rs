@@ -1,3 +1,5 @@
+#[path = "theme/api_v1_themes.rs"]
+mod api_v1_themes;
 #[path = "theme/chrome_cache_icons.rs"]
 mod chrome_cache_icons;
 #[path = "theme/content_declarations.rs"]

@@ -206,7 +206,8 @@ pub(in crate::storage) async fn inspect_theme_root_in_tx(
         &crate::theme::builder_context_for_target(&target),
     )
     .map_err(|e| ApiError::bad_request(e.to_string()))?;
-    let override_row = get_typed_override_on_connection(&mut **tx, target_key).await?;
+    let override_row =
+        get_typed_override_for_theme_on_connection(&mut **tx, target_key, active).await?;
     let doc = override_row
         .as_ref()
         .map(|r| &r.document)

@@ -23,6 +23,12 @@
   --font-od-body: var(--od-token-font-body);
 }
 
+@layer base {
+  .od-section {
+    background-color: var(--od-sec-bg, transparent);
+  }
+}
+
 body {
   font-family: var(--od-token-font-body);
   color: var(--od-token-color-text);

@@ -145,6 +145,26 @@ pub async fn public_fallback(
         csp_policy,
         preview_theme,
     };
+    Box::pin(public_fallback_with_services(
+        state,
+        (themes_root, telemetry, search_limiter, peer),
+        headers,
+        method,
+        uri,
+        services,
+    ))
+    .await
+}
+
+pub(crate) async fn public_fallback_with_services(
+    state: crate::state::AppState,
+    (themes_root, telemetry, search_limiter, peer): crate::routes::public_content::PublicFallbackExtras,
+    headers: HeaderMap,
+    method: Method,
+    uri: axum::http::Uri,
+    services: PublicRenderServices,
+) -> ApiResult<Response> {
+    let db = state.db.clone();
     let path = uri.path();
     if !path.starts_with('/') || path.contains("//") || path.contains('\\') {
         return Err(ApiError::bad_request("Đường dẫn công khai không hợp lệ."));

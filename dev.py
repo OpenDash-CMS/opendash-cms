@@ -49,16 +49,23 @@ def command(name: str) -> str:
     return path
 
 
-def resolve_site_config(site_override: Path | None, no_demo: bool,
-                        environment: Mapping[str, str]) -> tuple[Path, bool]:
-    """Explicit site/DB overrides retain legacy behavior and never auto-seed."""
+def resolve_site_config(
+    site_override: Path | None,
+    no_demo: bool,
+    environment: Mapping[str, str],
+    *,
+    starter_blog: bool = False,
+) -> tuple[Path, bool]:
+    """Default to the blank repository root; seed Starter Blog only on explicit opt-in."""
     if site_override is not None:
         return site_override, False
     if environment.get("OPENDASH_SITE_ROOT"):
         return Path(environment["OPENDASH_SITE_ROOT"]), False
     if no_demo or environment.get("OPENDASH_DB_PATH"):
         return ROOT, False
-    return DEMO_SITE_ROOT, True
+    if starter_blog:
+        return DEMO_SITE_ROOT, True
+    return ROOT, False
 
 
 def health(port: int) -> bool:
@@ -419,8 +426,9 @@ class DevRunner:
 def main() -> int:
     parser = argparse.ArgumentParser(description="OpenDash desktop dev launcher (Windows/macOS)")
     parser.add_argument("--port", type=int, default=int(os.environ.get("OPENDASH_PORT", "18767")))
-    parser.add_argument("--site-root", type=Path, default=None, help="Site data riêng; không tự seed demo")
-    parser.add_argument("--no-demo", action="store_true", help="Dùng site data tại root repository như trước")
+    parser.add_argument("--site-root", type=Path, default=None, help="Thư mục dữ liệu site riêng (mặc định dùng trực tiếp thư mục gốc repo)")
+    parser.add_argument("--starter-blog", action="store_true", help="Tạo/chạy demo OpenDash Starter Blog có dữ liệu mẫu tại runtime/starter-blog/dev-local")
+    parser.add_argument("--no-demo", action="store_true", help="Tương thích ngược (mặc định đã chạy site trống tại thư mục gốc repo, không seed dữ liệu mẫu)")
     parser.add_argument("--no-watch", action="store_true", help="Không tự build lại khi file thay đổi")
     parser.add_argument("--no-browser", action="store_true", help="Không tự mở trình duyệt")
     parser.add_argument("--headless", action="store_true", help="Dùng terminal, Ctrl+C để dừng")
@@ -429,7 +437,11 @@ def main() -> int:
         parser.error("Port phải trong khoảng 1..65535.")
     if args.port == 18766:
         parser.error("Port 18766 dành riêng cho live-main do Owner quản lý.")
-    site_root, seed_demo = resolve_site_config(args.site_root, args.no_demo, os.environ)
+    if args.starter_blog and (args.site_root is not None or args.no_demo):
+        parser.error("Không thể kết hợp --starter-blog với --site-root hoặc --no-demo.")
+    site_root, seed_demo = resolve_site_config(
+        args.site_root, args.no_demo, os.environ, starter_blog=args.starter_blog
+    )
     messages: queue.Queue = queue.Queue()
     runner = DevRunner(ROOT, site_root, args.port, not args.no_watch, messages,
                        not args.no_browser, seed_demo=seed_demo)

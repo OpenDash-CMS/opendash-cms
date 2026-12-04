@@ -5,7 +5,7 @@ use super::{
     blocks_archive::render_archive_block,
     blocks_chrome::render_chrome_block,
     blocks_entry::render_entry_block_with_context,
-    blocks_layout::responsive_i64_cascade,
+    blocks_layout_grid::{gap_classes_and_fallback_with_var, responsive_i64_cascade_flags},
     cache_types::{BuilderDiagnostic, BuilderTemplateContext, ResolvedList},
     html_helpers::list_page_href,
     render::{ContactFormResults, PatternResults, escape_html},
@@ -78,18 +78,23 @@ fn render_list(
                     .get("layout")
                     .and_then(Value::as_str)
                     .unwrap_or("grid");
+                let (gap_cls, gap_style) =
+                    gap_classes_and_fallback_with_var(&node.props, "gap", 16, "--od-list-gap");
                 let list_cls = if layout == "list" {
-                    "flex flex-col list-none p-0 gap-4".to_owned()
-                } else {
-                    let (is_resp, d_r, t_r, m_r, _) =
-                        responsive_i64_cascade(&node.props, "columns", 3);
-                    let (d, t, m) = (d_r.clamp(1, 4), t_r.clamp(1, 4), m_r.clamp(1, 4));
                     let mut cls = vec![
-                        "grid".to_owned(),
+                        "flex".to_owned(),
+                        "flex-col".to_owned(),
                         "list-none".to_owned(),
                         "p-0".to_owned(),
-                        "gap-4".to_owned(),
                     ];
+                    cls.extend(gap_cls);
+                    cls.join(" ")
+                } else {
+                    let (is_resp, d_r, t_r, m_r, _has_t, has_m) =
+                        responsive_i64_cascade_flags(&node.props, "columns", 3);
+                    let (d, t, m) = (d_r.clamp(1, 4), t_r.clamp(1, 4), m_r.clamp(1, 4));
+                    let mut cls = vec!["grid".to_owned(), "list-none".to_owned(), "p-0".to_owned()];
+                    cls.extend(gap_cls);
                     if !is_resp {
                         if d > 1 {
                             cls.push("grid-cols-1".to_owned());
@@ -98,8 +103,9 @@ fn render_list(
                             cls.push("grid-cols-1".to_owned());
                         }
                     } else {
-                        cls.push(format!("grid-cols-{m}"));
-                        if t != m {
+                        let m_eff = if has_m { m } else { 1 };
+                        cls.push(format!("grid-cols-{m_eff}"));
+                        if t != m_eff {
                             cls.push(format!("md:grid-cols-{t}"));
                         }
                         if d != t {
@@ -135,7 +141,7 @@ fn render_list(
                     .map(str::trim)
                     .unwrap_or("Read more");
 
-                out.push_str(&format!("<ul class=\"{list_cls}\">"));
+                out.push_str(&format!("<ul class=\"{list_cls}\"{gap_style}>"));
                 for item in items {
                     out.push_str(
                         "<li class=\"rounded-xl border border-od-border bg-od-surface p-4\">",
@@ -205,14 +211,19 @@ fn render_list(
                     out.push_str("</li>");
                 }
                 out.push_str("</ul>");
-                if !is_preview && *page > 1 {
+                let show_pagination = node
+                    .props
+                    .get("show_pagination")
+                    .and_then(Value::as_bool)
+                    .unwrap_or(true);
+                if show_pagination && !is_preview && *page > 1 {
                     out.push_str(&format!(
                         "<a class=\"builder-list-prev\" href=\"{}\">{}</a>",
                         escape_html(&list_page_href(list_base_path, lists, &node.id, page - 1)),
                         l10n.list_prev,
                     ));
                 }
-                if !is_preview && *has_next && *page < 100 {
+                if show_pagination && !is_preview && *has_next && *page < 100 {
                     out.push_str(&format!(
                         "<a class=\"builder-list-next\" href=\"{}\">{}</a>",
                         escape_html(&list_page_href(list_base_path, lists, &node.id, page + 1)),
@@ -332,7 +343,7 @@ pub(super) fn render_native_runtime(
                 .get("submit_label")
                 .and_then(Value::as_str)
                 .filter(|s| !s.trim().is_empty())
-                .unwrap_or("Send Message");
+                .unwrap_or(l10n.contact_default_submit.as_ref());
             let compact = node.props.get("style").and_then(Value::as_str) == Some("compact");
             let html = match forms.get(&node.id).and_then(|opt| opt.as_ref()) {
                 Some(form) if form.status == "active" => {

@@ -11,6 +11,7 @@ import { UserAccountModals } from './UserAccountModals.tsx';
 import { UserPasswordFields } from './UserPasswordFields.tsx';
 import { loadUserForReview, userCreatedAt } from './userAccountHelpers.ts';
 import { ApiTokensPanel } from './ApiTokensPanel.tsx';
+import { OAuthAppsPanel } from './OAuthAppsPanel.tsx';
 
 interface UsersPanelProps {
   mode?: 'list' | 'new';
@@ -304,6 +305,7 @@ export const UsersPanel: React.FC<UsersPanelProps> = ({
         onSave={handleSave} onReset={handleReset} onReview={reviewAccount}
         onClose={() => { setEditing(null); setResetting(null); setResetPassword(''); setResetConfirmation(''); setError(''); setConflict(false); }} />
       <ApiTokensPanel csrfToken={csrfToken} onApiError={onApiError} />
+      <OAuthAppsPanel csrfToken={csrfToken} onApiError={onApiError} />
       </>}
       {mode === 'new' && <form className="max-w-2xl space-y-4 rounded-xl border border-zinc-200 bg-white p-5" onSubmit={handleCreate}>
         <h3 className="text-base font-semibold text-zinc-950">{__("Add account")}</h3>

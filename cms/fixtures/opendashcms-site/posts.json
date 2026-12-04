@@ -64,8 +64,8 @@
       "category": "tutorials",
       "status": "published",
       "featured": false,
-      "excerpt": "A concise checklist for deploying the single Rust executable cleanly behind HTTPS with online WAL backup exports.",
-      "body": "<p>Operations should be boring and predictable. OpenDash targets a single static executable plus one writable site directory.</p><h2>Loopback Supervision with systemd</h2><p>Bind <code>OPENDASH_HOST=127.0.0.1</code> under systemd and place TLS termination cleanly in Nginx or Caddy.</p><h2>Verifiable Snapshots</h2><p>Run encrypted backup exports regularly so database, uploads, themes, and plugin packages stay consistent in a single archive.</p>"
+      "excerpt": "A concise checklist for deploying the single Rust executable cleanly behind HTTPS with encrypted .odbackup.age snapshots.",
+      "body": "<p>Operations should be boring and predictable. OpenDash targets a single static executable plus one writable site directory.</p><h2>Loopback Supervision with systemd</h2><p>Configure <code>OPENDASH_SITE_ROOT</code> and <code>OPENDASH_PORT=18766</code> under systemd on loopback (<code>127.0.0.1</code>), set <code>trusted_public_origin</code>, and terminate TLS in Nginx or Caddy.</p><h2>Verifiable Snapshots</h2><p>Generate encrypted <code>.odbackup.age</code> backups via Admin or <code>POST /api/admin/operations/backups</code> so database, uploads, themes, and plugin packages stay consistent in a single archive.</p>"
     },
     {
       "slug": "draft-secret-post",

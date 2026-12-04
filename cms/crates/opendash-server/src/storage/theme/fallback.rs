@@ -48,5 +48,6 @@ pub(super) fn fallback_theme() -> ApiResult<ActiveTheme> {
         custom_icons: BTreeMap::new(),
         loader_templates: pkg.loader_templates,
         compiled_digest: format!("fallback-{digest}"),
+        is_preview_theme: false,
     })
 }

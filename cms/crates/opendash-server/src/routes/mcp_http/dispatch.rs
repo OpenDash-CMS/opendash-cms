@@ -15,7 +15,7 @@ use crate::{
     },
 };
 
-use super::{tools_content, tools_design, tools_site};
+use super::{tools_content, tools_design, tools_site, tools_theme};
 
 pub(super) fn ok_text(text: String) -> Value {
     json!({
@@ -189,7 +189,18 @@ pub fn list_http_tools_json() -> Value {
             tool("triage_contact", "Update triage status of a contact submission.", json!({ "id": { "type": "integer" }, "triage_status": { "type": "string" } }), vec!["id", "triage_status"]),
             tool("docs_get", "Return OpenDash AI documentation.", json!({}), vec![]),
             tool("schema_get", "Return JSON Schema for theme, block, plugin, or blueprint.", json!({ "kind": { "type": "string" } }), vec!["kind"]),
-            tool("diagnostics_get", "Get system diagnostics.", json!({}), vec![])
+            tool("diagnostics_get", "Get system diagnostics.", json!({}), vec![]),
+            tool("create_theme", "Scaffold a new editable V1 folder theme (requires theme_code:write).", json!({ "slug": { "type": "string" }, "name": { "type": "string" }, "description": { "type": "string" } }), vec!["slug"]),
+            tool("fork_theme", "Fork an existing or built-in theme into a new editable folder theme (requires theme_code:write).", json!({ "source_slug": { "type": "string" }, "new_slug": { "type": "string" }, "name": { "type": "string" } }), vec!["source_slug", "new_slug"]),
+            tool("list_theme_files", "List source files in a theme.", json!({ "slug": { "type": "string" } }), vec!["slug"]),
+            tool("read_theme_file", "Read a UTF-8 theme source file and its ETag.", json!({ "slug": { "type": "string" }, "path": { "type": "string" } }), vec!["slug", "path"]),
+            tool("write_theme_file", "Create or update a theme source file including functions.js (requires theme_code:write).", json!({ "slug": { "type": "string" }, "path": { "type": "string" }, "content": { "type": "string" } }), vec!["slug", "path", "content"]),
+            tool("write_theme_files", "Atomically write/delete multiple theme files with full V1 validation (requires theme_code:write).", json!({ "slug": { "type": "string" }, "files": { "type": "array" }, "message": { "type": "string" } }), vec!["slug", "files"]),
+            tool("delete_theme_file", "Delete a theme source file (requires theme_code:write).", json!({ "slug": { "type": "string" }, "path": { "type": "string" } }), vec!["slug", "path"]),
+            tool("validate_theme", "Validate a folder theme and return file:line:col diagnostics.", json!({ "slug": { "type": "string" } }), vec!["slug"]),
+            tool("reload_theme", "Reload and sync a folder theme's metadata (requires theme_code:write).", json!({ "slug": { "type": "string" } }), vec!["slug"]),
+            tool("delete_theme", "Delete a non-active folder theme (requires theme_code:write).", json!({ "slug": { "type": "string" } }), vec!["slug"]),
+            tool("preview_theme_route", "Render a public route using a non-active folder theme without activating it.", json!({ "slug": { "type": "string" }, "route": { "type": "string" }, "locale": { "type": "string" } }), vec!["slug"])
         ]
     }))
 }
@@ -215,6 +226,9 @@ pub async fn call_http_tool(
         return res;
     }
     if let Some(res) = tools_site::handle(state, headers, actor, &themes_root, name, args).await {
+        return res;
+    }
+    if let Some(res) = tools_theme::handle(state, headers, actor, &themes_root, name, args).await {
         return res;
     }
     match name {

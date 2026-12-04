@@ -16,6 +16,7 @@ pub mod l10n;
 pub mod mcp_http;
 pub mod media;
 pub mod menu;
+pub mod oauth;
 pub mod operations;
 pub mod options_pages;
 pub mod patterns;
@@ -38,6 +39,7 @@ pub fn merged_extension_routers() -> axum::Router<crate::app::AppState> {
         .merge(activity::router())
         .merge(api_v1::router())
         .merge(mcp_http::router())
+        .merge(oauth::router())
         .merge(auth_tokens::router())
         .merge(operations::ai_docs_router())
         .merge(operations::blueprint_router())

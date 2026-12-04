@@ -36,6 +36,23 @@ pub fn list_prompts_json() -> Value {
                 "name": "audit_site_health",
                 "description": "Inspect site overview, drafts, missing SEO, and system diagnostics.",
                 "arguments": []
+            },
+            {
+                "name": "create_new_theme",
+                "description": "Author a brand-new V1 folder theme from scratch, validate it, and preview it before activation.",
+                "arguments": [
+                    { "name": "slug", "description": "New theme slug (lowercase kebab-case)", "required": true },
+                    { "name": "style_goal", "description": "Visual style, layout, and target website niche", "required": true }
+                ]
+            },
+            {
+                "name": "customize_existing_theme",
+                "description": "Safely fork an existing or built-in theme, customize its templates/styles/blocks/functions.js, and preview before activating.",
+                "arguments": [
+                    { "name": "source_slug", "description": "Existing theme slug to fork (e.g. opendash-starter)", "required": true },
+                    { "name": "new_slug", "description": "Target forked theme slug", "required": true },
+                    { "name": "changes", "description": "Requested visual or functional customizations", "required": true }
+                ]
             }
         ]
     })
@@ -100,6 +117,44 @@ pub fn get_prompt_json(name: &str, args: &Value) -> Result<Value, String> {
              1. Call `site_overview` and `diagnostics_get`.\n\
              2. Call `list_entries` for `page` and `post` to report drafts and missing SEO."
             .to_string(),
+        "create_new_theme" => {
+            let slug = args
+                .get("slug")
+                .and_then(Value::as_str)
+                .unwrap_or("custom-theme");
+            let style = args
+                .get("style_goal")
+                .and_then(Value::as_str)
+                .unwrap_or("clean modern blog and landing site");
+            format!(
+                "Create a new OpenDash V1 folder theme '{slug}' ({style}).\n\
+                 1. Read `opendash://schemas/theme` and `opendash://docs/ai`.\n\
+                 2. Call `create_theme` with slug '{slug}'.\n\
+                 3. Use `write_theme_files` to author `theme.json` (`manifest_version: 1`, declare `\"functions\": {{}}` if adding `functions.js`), full HTML templates (`<!doctype html>` with `od_head()`, `od_part()`, `od_footer()`, `<main><!-- od:layout {{\"key\":\"main\"}} -->...<!-- /od:layout --></main>`), `assets/style.css`, `blocks/*/`, `patterns/*/`, and optional `functions.js`.\n\
+                 4. Run `validate_theme` and `preview_theme_route` (e.g. `/`) until diagnostics are empty, then ask the owner before calling `activate_theme`."
+            )
+        }
+        "customize_existing_theme" => {
+            let src = args
+                .get("source_slug")
+                .and_then(Value::as_str)
+                .unwrap_or("opendash-starter");
+            let dst = args
+                .get("new_slug")
+                .and_then(Value::as_str)
+                .unwrap_or("custom-fork");
+            let changes = args
+                .get("changes")
+                .and_then(Value::as_str)
+                .unwrap_or("apply visual updates");
+            format!(
+                "Customize theme '{src}' as '{dst}': {changes}.\n\
+                 1. Call `fork_theme` from '{src}' to '{dst}' (never edit built-in themes directly).\n\
+                 2. Call `list_theme_files` and `read_theme_file` to inspect existing templates/styles/functions.js.\n\
+                 3. Apply edits via `write_theme_file` or `write_theme_files`.\n\
+                 4. Run `validate_theme` and `preview_theme_route` on `/` and key routes before asking the owner to activate '{dst}'."
+            )
+        }
         _ => return Err(format!("Unknown prompt: {name}")),
     };
 

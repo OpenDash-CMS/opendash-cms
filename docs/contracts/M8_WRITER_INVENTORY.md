@@ -114,3 +114,15 @@ Sitemap writer-reservation BUSY/LOCKED, pool pressure and cancellation yield wit
 - **Restore Activation & Offline CLI (`routes::operations::activate_recovery`, `cli_theme::run`):**
   - `activate_recovery` calls `storage::theme::sync_restored_folder_themes_in_db` under `package_fs::gate().write().await` + `BEGIN IMMEDIATE` to resync restored folder themes' DB metadata cleanly while preserving `install_generation`.
   - `opendash theme reload <theme_id>` either calls HTTP `POST /api/admin/themes/{theme_id}/reload` via `--url`/`--token` or acquires `SiteCoordinator::acquire(paths)` before opening SQLite offline.
+
+## AI Theme Authoring & OAuth 2.1 / DCR for MCP (0074)
+
+- **Theme Authoring REST API (`routes::api_v1::themes::{create_theme, fork_theme, put_file, batch_write_files, delete_file, reload_theme, delete_theme}` -> `storage::theme::{editor_ops, batch_ops}`):**
+  - All mutations require `require_api_scope_for_mutation(..., ApiScope::ThemeCodeWrite)`, `AdmittedMutation`, and `record_bearer_audit`.
+  - `batch_write_files` (`apply_theme_files_batch`) reads and validates (`validate_theme_files_detailed`) **before** acquiring `package_fs::gate().write().await`, then performs a Windows-safe directory swap under the write lock.
+  - `routes::api_v1::themes_preview::preview_theme_route` is read-only (`ApiScope::SiteRead`), loads a non-active folder theme via `storage::theme::preview_loader`, and renders without cache or `not_found_logs` writes.
+- **MCP Theme Authoring Tools (`routes::mcp_http::tools_theme`):**
+  - All mutating tools (`create_theme`, `fork_theme`, `write_theme_file`, `write_theme_files`, `delete_theme_file`, `reload_theme`, `delete_theme`) call `require_api_scope_for_mutation(..., ApiScope::ThemeCodeWrite)`, `state.coordinator.admit_mutation()`, and `record_bearer_audit`.
+- **OAuth 2.1 + DCR (`routes::oauth::{endpoints, admin}` -> `storage::oauth`):**
+  - `dcr_register` (`/oauth/register`), `token_exchange` (`/oauth/token`), and `revoke_token` (`/oauth/revoke`) require `AdmittedMutation`; `authorize_decision` (`/api/admin/oauth/authorize/decision`) and `client_revoke` (`/api/admin/oauth/clients/{client_id}`) require `require_admin_with_csrf` and `AdmittedMutation`.
+  - Code consumption and refresh token rotation/family revocation run inside `BEGIN IMMEDIATE` transactions; `storage::restore` clears `oauth_tokens`, `oauth_auth_codes`, and `oauth_clients` on restore.

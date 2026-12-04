@@ -31,14 +31,14 @@
                       {
                         "os_badge": "RECOMMENDED SERVER",
                         "title": "Linux (Static musl)",
-                        "target": "x86_64-unknown-linux-musl · aarch64",
+                        "target": "x86_64-unknown-linux-musl · aarch64-unknown-linux-musl",
                         "details": "Ideal for Ubuntu/Debian VPS, Alpine containers, and systemd services with zero shared library dependencies.",
                         "highlighted": true
                       },
                       {
                         "os_badge": "APPLE SILICON & INTEL",
                         "title": "macOS",
-                        "target": "aarch64-apple-darwin · x86_64",
+                        "target": "aarch64-apple-darwin · x86_64-apple-darwin",
                         "details": "Instant local authoring, theme development, and Playwright verification in any site directory.",
                         "highlighted": false
                       },
@@ -89,9 +89,9 @@
                     "title": "Four steps to deploy on any Linux VPS.",
                     "description": "Run opendash behind Nginx HTTPS with systemd process supervision and automated encrypted backups.",
                     "filename": "deploy-vps.sh",
-                    "code_body": "# 1. Place binary & create site directory\nsudo install -m 0755 ./opendash /usr/local/bin/opendash\nsudo mkdir -p /var/lib/opendash && cd /var/lib/opendash\n\n# 2. Initialize and start service\nOPENDASH_HOST=127.0.0.1 OPENDASH_PORT=8080 ./opendash serve\n\n# 3. Export encrypted snapshot anytime\nopendash backup export --site-root /var/lib/opendash --out backup.tar.age",
+                    "code_body": "# 1. Verify SHA-256 checksum & extract the Linux musl bundle\nsha256sum -c SHA256SUMS.txt --ignore-missing\ntar -xzf opendash-v0.1.1-x86_64-unknown-linux-musl.tar.gz\n\n# 2. Install binary, opendash user, and /etc/opendash/opendash.env\nsudo ./opendash-v0.1.1-x86_64-unknown-linux-musl/deploy/install-linux.sh \\\n  --bundle-dir ./opendash-v0.1.1-x86_64-unknown-linux-musl \\\n  --version v0.1.1\n\n# 3. Validate config & enable systemd service (loopback 127.0.0.1:18766)\nsudo -u opendash OPENDASH_SITE_ROOT=/var/lib/opendash \\\n  /usr/local/lib/opendash/current/opendash --check-config\nsudo cp ./opendash-v0.1.1-x86_64-unknown-linux-musl/deploy/opendash.service \\\n  /etc/systemd/system/opendash.service\nsudo systemctl daemon-reload && sudo systemctl enable --now opendash\n\n# 4. Run encrypted .odbackup.age snapshots from Admin (#/operations/backup)\n#    or POST /api/admin/operations/backups with a scoped Admin Bearer token",
                     "bullets": [
-                      { "text": "Proxy HTTPS 443 to 127.0.0.1:8080 via Nginx or Caddy—zero Node or PHP daemons to babysit." },
+                      { "text": "Proxy HTTPS 443 to 127.0.0.1:18766 via Nginx or Caddy and configure trusted_public_origin (or OPENDASH_PUBLIC_ORIGIN)." },
                       { "text": "SQLite WAL snapshots capture database state, uploads, themes, and plugins in one backup bundle." },
                       { "text": "Upgrade by swapping the single binary and restarting systemd; forward migrations run automatically." }
                     ]

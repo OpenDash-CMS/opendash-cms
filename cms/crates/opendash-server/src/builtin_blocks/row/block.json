@@ -119,6 +119,87 @@
           }
         }
       ]
+    },
+    {
+      "key": "grid_7_5",
+      "title": "7 / 5 Grid",
+      "props": {
+        "layout_mode": "grid_12"
+      },
+      "children": [
+        {
+          "block_id": "core/column",
+          "props": {
+            "span": {
+              "desktop": 7,
+              "mobile": 12
+            }
+          }
+        },
+        {
+          "block_id": "core/column",
+          "props": {
+            "span": {
+              "desktop": 5,
+              "mobile": 12
+            }
+          }
+        }
+      ]
+    },
+    {
+      "key": "grid_5_7",
+      "title": "5 / 7 Grid",
+      "props": {
+        "layout_mode": "grid_12"
+      },
+      "children": [
+        {
+          "block_id": "core/column",
+          "props": {
+            "span": {
+              "desktop": 5,
+              "mobile": 12
+            }
+          }
+        },
+        {
+          "block_id": "core/column",
+          "props": {
+            "span": {
+              "desktop": 7,
+              "mobile": 12
+            }
+          }
+        }
+      ]
+    },
+    {
+      "key": "grid_6_6",
+      "title": "6 / 6 Grid",
+      "props": {
+        "layout_mode": "grid_12"
+      },
+      "children": [
+        {
+          "block_id": "core/column",
+          "props": {
+            "span": {
+              "desktop": 6,
+              "mobile": 12
+            }
+          }
+        },
+        {
+          "block_id": "core/column",
+          "props": {
+            "span": {
+              "desktop": 6,
+              "mobile": 12
+            }
+          }
+        }
+      ]
     }
   ],
   "fields": [
@@ -222,6 +303,26 @@
       "key": "reverse_mobile",
       "label": "Reverse Order on Mobile",
       "default": false
+    },
+    {
+      "type": "select",
+      "key": "stack_below",
+      "label": "Stack Columns Below",
+      "options": [
+        {
+          "value": "md",
+          "label": "Tablet (< 768px)"
+        },
+        {
+          "value": "lg",
+          "label": "Desktop (< 1024px)"
+        },
+        {
+          "value": "none",
+          "label": "Never (Keep Columns)"
+        }
+      ],
+      "default": "md"
     },
     {
       "type": "spacing",

@@ -48,7 +48,7 @@
           "label": "View source on GitHub"
         }
       },
-      "body": "<p>OpenDash CMS packages the Axum HTTP server, embedded React Admin, TinyMCE Classic Editor, and SQLite migrations inside one executable binary.</p><h2>Prerequisites and Directory Layout</h2><p>Create an isolated runtime folder for your database, uploaded media, themes, and plugins:</p><pre><code>mkdir -p ./my-site\nOPENDASH_SITE_ROOT=./my-site OPENDASH_HOST=127.0.0.1 OPENDASH_PORT=8080 ./opendash</code></pre><h2>First-Run Setup Flow</h2><p>Navigate to <code>/admin/</code> to complete initial administrator registration via <code>/auth/setup</code>, or automate setup cleanly over the HTTP API.</p><h3>Configuration</h3><p>Check public health at <code>GET /api/health</code> before exposing your upstream proxy.</p><h3>Configuration</h3><p>Keep <code>OPENDASH_PORT</code> unique per instance so local environments never collide.</p>"
+      "body": "<p>OpenDash CMS packages the Axum HTTP server, embedded React Admin, TinyMCE Classic Editor, and SQLite migrations inside one executable binary.</p><h2>Prerequisites and Directory Layout</h2><p>Create an isolated runtime folder for your database, uploaded media, themes, and plugins:</p><pre><code>mkdir -p ./my-site\nOPENDASH_SITE_ROOT=./my-site OPENDASH_PORT=8080 ./opendash serve</code></pre><h2>First-Run Setup Flow</h2><p>Navigate to <code>/admin/</code> to complete initial administrator registration via <code>/auth/setup</code>, or automate setup cleanly over the HTTP API.</p><h3>Configuration</h3><p>Check public health at <code>GET /api/health</code> before exposing your upstream proxy.</p><h3>Configuration</h3><p>Keep <code>OPENDASH_PORT</code> unique per instance so local environments never collide.</p>"
     },
     {
       "slug": "studio-and-fields",
@@ -138,7 +138,7 @@
           "label": "Operations Guide"
         }
       },
-      "body": "<p>Running OpenDash in production requires only a reverse proxy with TLS and regular snapshots of your site directory.</p><h2>Reverse Proxy & Loopback Binding</h2><p>Bind <code>OPENDASH_HOST=127.0.0.1</code> and terminate TLS at Nginx or Caddy with clean <code>X-Forwarded-Proto</code> forwarding.</p><h2>Consistent SQLite WAL Snapshots</h2><p>Online backup commands freeze a transactional snapshot of SQLite state, uploaded media, themes, and plugin bundles without downtime.</p>"
+      "body": "<p>Running OpenDash in production requires only a reverse proxy with TLS and regular snapshots of your site directory.</p><h2>Reverse Proxy & Loopback Binding</h2><p>OpenDash listens loopback-only on <code>127.0.0.1:18766</code> (configured via <code>config/site.json</code> or <code>OPENDASH_PORT</code>) and does not trust <code>X-Forwarded-*</code> headers—set <code>trusted_public_origin</code> or <code>OPENDASH_PUBLIC_ORIGIN</code> instead.</p><h2>Consistent SQLite WAL Snapshots</h2><p>Encrypted <code>.odbackup.age</code> backups triggered from Admin (<code>#/operations/backup</code>) or <code>POST /api/admin/operations/backups</code> capture a transactional snapshot of SQLite state, uploaded media, themes, and plugin bundles without downtime.</p>"
     },
     {
       "slug": "draft-secret-doc",

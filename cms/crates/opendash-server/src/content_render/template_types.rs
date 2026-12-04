@@ -96,6 +96,7 @@ impl HydratedMedia {
             fallback_srcset: self.fallback_srcset.as_deref(),
             sizes,
             class,
+            picture_class: "",
             alt,
             loading,
             decoding: "async",

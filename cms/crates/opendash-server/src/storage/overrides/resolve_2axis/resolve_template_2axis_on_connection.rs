@@ -278,6 +278,16 @@ pub(in crate::storage) async fn collect_db_docs_and_hydrate_state_in_tx(
     roots: &[&BuilderDocument],
     is_preview: bool,
 ) -> ApiResult<()> {
+    collect_db_docs_and_hydrate_state_for_theme_in_tx(tx, state, roots, None, is_preview).await
+}
+
+pub(in crate::storage) async fn collect_db_docs_and_hydrate_state_for_theme_in_tx(
+    tx: &mut Transaction<'_, Sqlite>,
+    state: &mut BuilderRenderContext,
+    roots: &[&BuilderDocument],
+    active: Option<&ActiveTheme>,
+    is_preview: bool,
+) -> ApiResult<()> {
     let schemas = state.unified_block_schemas()?;
     let mut visited_keys = BTreeSet::new();
     let mut part_docs: Vec<BuilderDocument> = Vec::new();
@@ -301,7 +311,9 @@ pub(in crate::storage) async fn collect_db_docs_and_hydrate_state_in_tx(
             if !visited_keys.insert(canonical.clone()) {
                 continue;
             }
-            if let Some(row) = get_typed_override_on_connection(&mut **tx, &canonical).await? {
+            if let Some(row) =
+                get_typed_override_for_theme_on_connection(&mut **tx, &canonical, active).await?
+            {
                 let (child_edges, _) =
                     document_parts_and_slot_count_with_schemas(&row.document, &schemas)?;
                 if !child_edges.is_empty() {
@@ -396,7 +408,9 @@ pub(in crate::storage) async fn render_public_part(
     if stack.contains(&canonical) || depth > 3 {
         return Err(ApiError::internal("Template part cycle or depth limit."));
     }
-    if let Some(row) = get_typed_override_on_connection(tx, &canonical).await? {
+    if let Some(row) =
+        get_typed_override_for_theme_on_connection(tx, &canonical, ctx.active).await?
+    {
         let schemas = ctx.state.unified_block_schemas()?;
         let (_, slots, entry_blocks) = document_slot_scan_with_schemas(&row.document, &schemas)?;
         validate_content_slots(&target, slots, entry_blocks)?;
