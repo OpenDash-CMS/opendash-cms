@@ -144,6 +144,86 @@ pub async fn public_fallback(
         csp_policy,
         preview_theme,
     };
+    public_fallback_with_services(
+        db,
+        state,
+        themes_root,
+        telemetry,
+        search_limiter,
+        peer,
+        headers,
+        method,
+        uri,
+        services,
+    )
+    .await
+}
+
+pub(crate) async fn render_public_route_with_preview_theme(
+    state: &crate::state::AppState,
+    themes_root: ThemeStoreRoot,
+    headers: &HeaderMap,
+    route: &str,
+    locale: Option<&str>,
+    preview_theme: crate::storage::theme::ActiveTheme,
+) -> ApiResult<Response> {
+    let services = PublicRenderServices {
+        hooks: state.hooks.clone(),
+        render_cache: state.render_cache.clone(),
+        origin_host: extract_origin_host(headers),
+        csp_policy: crate::routes::public::PublicCspPolicy::default(),
+        preview_theme: Some(preview_theme),
+    };
+    let uri: axum::http::Uri = route
+        .parse()
+        .map_err(|_| ApiError::bad_request("Route preview không hợp lệ."))?;
+    let path_only = uri.path();
+    let raw_query = uri.query();
+    if path_only == "/" {
+        let target_locale = match locale {
+            Some(l) if !l.trim().is_empty() => l.trim().to_owned(),
+            _ => crate::storage::settings::get_default_locale_code(&state.db).await?,
+        };
+        return crate::routes::public::render_home_for_locale(
+            &state.db,
+            Some(Extension(themes_root)),
+            &target_locale,
+            "/".to_owned(),
+            raw_query,
+            Some(&services),
+            None,
+            "preview",
+        )
+        .await;
+    }
+    public_fallback_with_services(
+        state.db.clone(),
+        state.clone(),
+        Some(Extension(themes_root)),
+        None,
+        None,
+        None,
+        headers.clone(),
+        Method::GET,
+        uri,
+        services,
+    )
+    .await
+}
+
+#[allow(clippy::too_many_arguments)]
+async fn public_fallback_with_services(
+    db: SqlitePool,
+    state: crate::state::AppState,
+    themes_root: Option<Extension<ThemeStoreRoot>>,
+    telemetry: Option<Extension<Arc<crate::redirects::RedirectTelemetryBuffer>>>,
+    search_limiter: Option<Extension<crate::routes::search::SearchRateLimiter>>,
+    peer: Option<Extension<ConnectInfo<SocketAddr>>>,
+    headers: HeaderMap,
+    method: Method,
+    uri: axum::http::Uri,
+    services: PublicRenderServices,
+) -> ApiResult<Response> {
     let path = uri.path();
     if !path.starts_with('/') || path.contains("//") || path.contains('\\') {
         return Err(ApiError::bad_request("Đường dẫn công khai không hợp lệ."));

@@ -79,6 +79,14 @@ async fn list_entries(
     Query(q): Query<ListQuery>,
 ) -> Result<Json<Value>, ApiV1Error> {
     require_api_scope(&headers, &state.db, ApiScope::ContentRead).await?;
+    if crate::storage::content::load_content_type_definition(&state.db, &type_key)
+        .await?
+        .is_none()
+    {
+        return Err(ApiV1Error::not_found(format!(
+            "Content type '{type_key}' does not exist."
+        )));
+    }
     let limit = q.limit.unwrap_or(50).clamp(1, 100);
     let offset = q.offset.unwrap_or(0).max(0);
     let items = entry_storage::list_entries(

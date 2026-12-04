@@ -20,7 +20,7 @@ use crate::{
 };
 
 #[derive(Serialize)]
-pub(super) struct ListedThemeFile {
+pub(crate) struct ListedThemeFile {
     pub path: String,
     pub kind: &'static str,
     pub size: u64,
@@ -38,13 +38,13 @@ pub(super) struct PutFileBody {
 }
 
 #[derive(Debug, Clone)]
-pub(super) struct FileClassification {
+pub(crate) struct FileClassification {
     pub kind: &'static str,
     pub editable: bool,
     pub binary: bool,
 }
 
-pub(super) fn reject_encoded_traversal(uri_path: &str) -> ApiResult<()> {
+pub(crate) fn reject_encoded_traversal(uri_path: &str) -> ApiResult<()> {
     let lower = uri_path.to_ascii_lowercase();
     if lower.contains("%2f")
         || lower.contains("%5c")
@@ -57,7 +57,7 @@ pub(super) fn reject_encoded_traversal(uri_path: &str) -> ApiResult<()> {
     Ok(())
 }
 
-pub(super) fn sanitize_rel_path(uri_path: &str, raw_path: &str) -> ApiResult<String> {
+pub(crate) fn sanitize_rel_path(uri_path: &str, raw_path: &str) -> ApiResult<String> {
     reject_encoded_traversal(uri_path)?;
     let trimmed = raw_path.trim_start_matches('/');
     opendash_core::backup::validate_safe_relative_key(trimmed).map_err(ApiError::bad_request)?;
@@ -65,7 +65,7 @@ pub(super) fn sanitize_rel_path(uri_path: &str, raw_path: &str) -> ApiResult<Str
     Ok(trimmed.to_owned())
 }
 
-pub(super) fn classify_file(rel: &str) -> FileClassification {
+pub(crate) fn classify_file(rel: &str) -> FileClassification {
     if rel == "theme.json" {
         return FileClassification {
             kind: "manifest",
@@ -176,7 +176,7 @@ pub(super) fn preview_url_for(slug: Option<&str>, rel: &str, binary: bool) -> Op
     slug.and_then(|s| readable_theme_asset_url(s, rel))
 }
 
-pub(super) fn validation_error_response(err: ThemeValidationError) -> Response {
+pub(crate) fn validation_error_response(err: ThemeValidationError) -> Response {
     let mut diagnostics = err.diagnostics;
     if diagnostics.is_empty() {
         diagnostics.push(TemplateDiagnostic::new(
@@ -208,7 +208,7 @@ pub(super) fn diag_err(file: &str, code: &str, msg: impl Into<String>) -> ThemeV
     )
 }
 
-pub(super) fn actor_from_session(session: &SessionContext) -> EditorAuditActor {
+pub(crate) fn actor_from_session(session: &SessionContext) -> EditorAuditActor {
     EditorAuditActor {
         user_id: Some(session.user.id),
         actor_label: session.user.username.clone(),
@@ -218,7 +218,7 @@ pub(super) fn actor_from_session(session: &SessionContext) -> EditorAuditActor {
     }
 }
 
-pub(super) fn ensure_writable(
+pub(crate) fn ensure_writable(
     resolved: &ResolvedEditableTheme,
     is_safe_mode: bool,
 ) -> ApiResult<(&str, &Path)> {
@@ -257,7 +257,7 @@ fn header_etag_eq(raw: &str, expected_hex: &str) -> bool {
     inner.eq_ignore_ascii_case(expected_hex)
 }
 
-pub(super) fn check_preconditions(
+pub(crate) fn check_preconditions(
     headers: &HeaderMap,
     disk_file: &Path,
 ) -> ApiResult<Option<String>> {
@@ -311,7 +311,7 @@ pub(super) fn check_preconditions(
     }
 }
 
-pub(super) fn list_dir_entries(
+pub(crate) fn list_dir_entries(
     theme_dir: &Path,
     cur_dir: &Path,
     slug: Option<&str>,
@@ -371,7 +371,7 @@ pub(super) fn list_dir_entries(
     Ok(())
 }
 
-pub(super) fn ensure_safe_parent_dirs(theme_dir: &Path, target: &Path) -> ApiResult<()> {
+pub(crate) fn ensure_safe_parent_dirs(theme_dir: &Path, target: &Path) -> ApiResult<()> {
     let parent = target
         .parent()
         .ok_or_else(|| ApiError::bad_request("Đường dẫn file không hợp lệ."))?;
@@ -398,7 +398,7 @@ pub(super) fn ensure_safe_parent_dirs(theme_dir: &Path, target: &Path) -> ApiRes
     Ok(())
 }
 
-pub(super) fn write_file_atomic(target: &Path, bytes: &[u8]) -> ApiResult<()> {
+pub(crate) fn write_file_atomic(target: &Path, bytes: &[u8]) -> ApiResult<()> {
     let parent = target
         .parent()
         .ok_or_else(|| ApiError::bad_request("Đường dẫn file không hợp lệ."))?;
