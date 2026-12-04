@@ -179,7 +179,11 @@ async fn backup_and_restore_preserves_http_mail_provider_and_secret_ref() {
         .unwrap()
         .flatten()
         .collect();
-    assert_eq!(src_secrets.len(), 1, "expected 1 secret file (.json or .bin)");
+    assert_eq!(
+        src_secrets.len(),
+        1,
+        "expected 1 secret file (.json or .bin)"
+    );
     assert!(matches!(
         src_secrets[0].path().extension().and_then(|e| e.to_str()),
         Some("json" | "bin")
@@ -208,7 +212,10 @@ async fn backup_and_restore_preserves_http_mail_provider_and_secret_ref() {
     assert_eq!(b_job["state"], "succeeded", "backup failed: {b_job}");
 
     let age_bytes = client
-        .get(format!("{}/api/admin/operations/backups/{b_id}/file", srv.base_url))
+        .get(format!(
+            "{}/api/admin/operations/backups/{b_id}/file",
+            srv.base_url
+        ))
         .header(header::COOKIE, &cookie)
         .send()
         .await
@@ -219,7 +226,10 @@ async fn backup_and_restore_preserves_http_mail_provider_and_secret_ref() {
         .to_vec();
 
     let up_resp = client
-        .post(format!("{}/api/admin/operations/restore-uploads", srv.base_url))
+        .post(format!(
+            "{}/api/admin/operations/restore-uploads",
+            srv.base_url
+        ))
         .header(header::COOKIE, &cookie)
         .header("X-CSRF-Token", &csrf)
         .header(header::CONTENT_TYPE, "application/octet-stream")
@@ -259,7 +269,10 @@ async fn backup_and_restore_preserves_http_mail_provider_and_secret_ref() {
         .collect();
     assert_eq!(restored_secrets.len(), 1);
     assert!(matches!(
-        restored_secrets[0].path().extension().and_then(|e| e.to_str()),
+        restored_secrets[0]
+            .path()
+            .extension()
+            .and_then(|e| e.to_str()),
         Some("json" | "bin")
     ));
     assert!(!restored_root.join("secrets/smtp").exists());
@@ -280,7 +293,10 @@ async fn backup_and_restore_preserves_http_mail_provider_and_secret_ref() {
     assert_eq!(safe_test.status(), StatusCode::SERVICE_UNAVAILABLE);
 
     let rec_status: Value = client
-        .get(format!("{}/api/admin/operations/recovery/status", target.base_url))
+        .get(format!(
+            "{}/api/admin/operations/recovery/status",
+            target.base_url
+        ))
         .header(header::COOKIE, &t_cookie)
         .send()
         .await
@@ -293,7 +309,10 @@ async fn backup_and_restore_preserves_http_mail_provider_and_secret_ref() {
     let generation = rec_status["expected_generation"].as_str().unwrap();
 
     let act_resp = client
-        .post(format!("{}/api/admin/operations/recovery/activate", target.base_url))
+        .post(format!(
+            "{}/api/admin/operations/recovery/activate",
+            target.base_url
+        ))
         .header(header::COOKIE, &t_cookie)
         .header("X-CSRF-Token", &t_csrf)
         .json(&json!({ "password": "admin-password-123", "expected_generation": generation }))

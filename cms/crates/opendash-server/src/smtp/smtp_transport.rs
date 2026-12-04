@@ -8,7 +8,9 @@ use lettre::{
     },
 };
 
-use super::{MailDeliveryError, MailDeliveryRequest, MailSender, MailTransport, SMTP_TOTAL_DEADLINE};
+use super::{
+    MailDeliveryError, MailDeliveryRequest, MailSender, MailTransport, SMTP_TOTAL_DEADLINE,
+};
 use crate::storage::smtp::TlsMode;
 
 pub struct LettreSmtpSender {
@@ -36,8 +38,10 @@ impl LettreSmtpSender {
         let mut builder = TlsParameters::builder(host.to_string());
         #[cfg(test)]
         if let Some(pem) = &self.test_ca_pem {
-            let cert = lettre::transport::smtp::client::Certificate::from_pem(pem)
-                .map_err(|e| MailDeliveryError::unknown("tls_config", format!("invalid test CA: {e}")))?;
+            let cert =
+                lettre::transport::smtp::client::Certificate::from_pem(pem).map_err(|e| {
+                    MailDeliveryError::unknown("tls_config", format!("invalid test CA: {e}"))
+                })?;
             builder = builder.add_root_certificate(cert);
         }
         builder
@@ -82,7 +86,10 @@ impl MailSender for LettreSmtpSender {
             let mut transport_builder = match tls_mode {
                 TlsMode::ImplicitTls => AsyncSmtpTransport::<Tokio1Executor>::relay(host)
                     .map_err(|e| {
-                        MailDeliveryError::unknown("transport_error_or_timeout", format!("relay init: {e}"))
+                        MailDeliveryError::unknown(
+                            "transport_error_or_timeout",
+                            format!("relay init: {e}"),
+                        )
                     })?
                     .tls(Tls::Wrapper(tls_params)),
                 TlsMode::Starttls => AsyncSmtpTransport::<Tokio1Executor>::starttls_relay(host)

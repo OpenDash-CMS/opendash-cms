@@ -48,7 +48,11 @@ async fn spawn_server() -> TestServer {
         if let Ok(resp) = client.get(format!("{base_url}/api/health")).send().await
             && resp.status().is_success()
         {
-            return TestServer { child, site_root, base_url };
+            return TestServer {
+                child,
+                site_root,
+                base_url,
+            };
         }
         tokio::time::sleep(Duration::from_millis(50)).await;
     }
@@ -88,12 +92,7 @@ async fn setup_admin(client: &Client, base_url: &str) -> (String, String) {
     (cookie, csrf)
 }
 
-async fn setup_home_with_form(
-    client: &Client,
-    base: &str,
-    cookie: &str,
-    csrf: &str,
-) -> (i64, i64) {
+async fn setup_home_with_form(client: &Client, base: &str, cookie: &str, csrf: &str) -> (i64, i64) {
     let form_resp: Value = client
         .post(format!("{base}/api/admin/contact/forms"))
         .header(header::COOKIE, cookie)
@@ -132,11 +131,16 @@ async fn setup_home_with_form(
     let entry: Value = created.json().await.unwrap();
     let page_id = entry["id"].as_i64().unwrap();
     let pub_resp = client
-        .post(format!("{base}/api/admin/content-types/page/entries/{page_id}/publication"))
+        .post(format!(
+            "{base}/api/admin/content-types/page/entries/{page_id}/publication"
+        ))
         .header(header::COOKIE, cookie)
         .header(header::ORIGIN, base)
         .header("X-CSRF-Token", csrf)
-        .header("If-Match", format!("\"v{}\"", entry["version"].as_i64().unwrap()))
+        .header(
+            "If-Match",
+            format!("\"v{}\"", entry["version"].as_i64().unwrap()),
+        )
         .json(&json!({ "status": "published" }))
         .send()
         .await
@@ -405,7 +409,10 @@ async fn multi_provider_settings_guards_and_attempt_provider() {
     assert_eq!(mg_put.status(), 200);
     let mg_json: Value = mg_put.json().await.unwrap();
     assert_eq!(mg_json["provider"], "mailgun");
-    assert_eq!(mg_json["provider_config"]["mailgun_domain"], "mg.example.com");
+    assert_eq!(
+        mg_json["provider_config"]["mailgun_domain"],
+        "mg.example.com"
+    );
     assert_eq!(mg_json["provider_config"]["mailgun_region"], "eu");
     assert_eq!(mg_json["host"], "smtp.legacy.example");
 
@@ -429,7 +436,9 @@ async fn multi_provider_settings_guards_and_attempt_provider() {
         .post(format!("{}/api/public/contact/{form_id}", srv.base_url))
         .header(header::ORIGIN, &srv.base_url)
         .header(header::CONTENT_TYPE, "application/x-www-form-urlencoded")
-        .body(format!("form_version={form_ver}&nonce={nonce}&name=Ada&email=ada@example.com"))
+        .body(format!(
+            "form_version={form_ver}&nonce={nonce}&name=Ada&email=ada@example.com"
+        ))
         .send()
         .await
         .unwrap();
@@ -449,7 +458,10 @@ async fn multi_provider_settings_guards_and_attempt_provider() {
     let mut attempt = Value::Null;
     for _ in 0..150 {
         let det: Value = client
-            .get(format!("{}/api/admin/contact/submissions/{sub_id}", srv.base_url))
+            .get(format!(
+                "{}/api/admin/contact/submissions/{sub_id}",
+                srv.base_url
+            ))
             .header(header::COOKIE, &cookie)
             .send()
             .await
@@ -457,7 +469,9 @@ async fn multi_provider_settings_guards_and_attempt_provider() {
             .json()
             .await
             .unwrap();
-        if let Some(att) = det["notification_attempts"].as_array().and_then(|a| a.first())
+        if let Some(att) = det["notification_attempts"]
+            .as_array()
+            .and_then(|a| a.first())
             && att["state"] != "sending"
         {
             attempt = att.clone();
@@ -467,7 +481,10 @@ async fn multi_provider_settings_guards_and_attempt_provider() {
     }
     assert_ne!(attempt, Value::Null, "notification attempt did not finish");
     assert_eq!(attempt["provider"], "mailgun");
-    assert!(matches!(attempt["state"].as_str(), Some("failed" | "unknown")));
+    assert!(matches!(
+        attempt["state"].as_str(),
+        Some("failed" | "unknown")
+    ));
     assert!(attempt.get("secret_ref").is_none());
     assert!(attempt.get("transport_snapshot_json").is_none());
     if let Some(diag) = attempt["diagnostic_code"].as_str() {

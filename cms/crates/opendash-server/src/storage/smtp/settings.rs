@@ -10,10 +10,8 @@ fn map_settings_row(row: &sqlx::sqlite::SqliteRow) -> ApiResult<SmtpSettingsInte
     let provider_raw: String = row.get("provider");
     let config_raw: String = row.get("provider_config_json");
     let provider = MailProviderKind::parse(&provider_raw).map_err(ApiError::internal)?;
-    let provider_config: MailProviderConfig =
-        serde_json::from_str(&config_raw).map_err(|_| {
-            ApiError::internal("Cấu hình nhà cung cấp email trong DB không hợp lệ.")
-        })?;
+    let provider_config: MailProviderConfig = serde_json::from_str(&config_raw)
+        .map_err(|_| ApiError::internal("Cấu hình nhà cung cấp email trong DB không hợp lệ."))?;
     Ok(SmtpSettingsInternal {
         enabled: row.get::<i64, _>("enabled") != 0,
         provider,

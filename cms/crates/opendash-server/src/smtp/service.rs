@@ -185,8 +185,8 @@ impl SmtpService {
         attempt: &NotificationAttemptFull,
     ) -> Result<MailDeliveryRequest, &'static str> {
         let snap = &attempt.snapshot;
-        let from = validate_mailbox(&snap.from_address, "from_address")
-            .map_err(|_| "invalid_from")?;
+        let from =
+            validate_mailbox(&snap.from_address, "from_address").map_err(|_| "invalid_from")?;
         let to = validate_mailbox(&snap.recipient_address, "recipient_address")
             .map_err(|_| "invalid_recipient")?;
         let transport = self.build_attempt_transport(

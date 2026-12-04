@@ -57,11 +57,7 @@ pub async fn create_initial_attempt_in_conn(
         .await?;
 
     let id: i64 = row.get("id");
-    if enabled {
-        Ok(Some(id))
-    } else {
-        Ok(None)
-    }
+    if enabled { Ok(Some(id)) } else { Ok(None) }
 }
 
 pub async fn claim_pending_attempt(

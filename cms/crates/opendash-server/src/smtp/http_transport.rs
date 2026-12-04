@@ -115,9 +115,7 @@ impl HttpMailSender {
         }
         #[cfg(not(test))]
         let _ = base_url_override;
-        let client = builder
-            .build()
-            .unwrap_or_else(|_| reqwest::Client::new());
+        let client = builder.build().unwrap_or_else(|_| reqwest::Client::new());
         Self {
             client,
             #[cfg(test)]
@@ -131,9 +129,7 @@ impl HttpMailSender {
     ) -> Result<String, MailDeliveryError> {
         let (default_base, path) = match transport {
             MailTransport::Resend { .. } => ("https://api.resend.com", "/emails".to_string()),
-            MailTransport::Brevo { .. } => {
-                ("https://api.brevo.com", "/v3/smtp/email".to_string())
-            }
+            MailTransport::Brevo { .. } => ("https://api.brevo.com", "/v3/smtp/email".to_string()),
             MailTransport::Mailgun { domain, region, .. } => {
                 let base = match region {
                     MailgunRegion::Us => "https://api.mailgun.net",

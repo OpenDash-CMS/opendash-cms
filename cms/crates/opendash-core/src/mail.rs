@@ -187,7 +187,10 @@ mod tests {
 
     #[test]
     fn validates_provider_and_region_parsing() {
-        assert_eq!(MailProviderKind::parse("smtp").unwrap(), MailProviderKind::Smtp);
+        assert_eq!(
+            MailProviderKind::parse("smtp").unwrap(),
+            MailProviderKind::Smtp
+        );
         assert_eq!(
             MailProviderKind::parse("sendgrid").unwrap(),
             MailProviderKind::Sendgrid
@@ -204,7 +207,10 @@ mod tests {
 
     #[test]
     fn validates_http_api_key_strictly_without_trimming() {
-        assert_eq!(validate_http_api_key("re_123_ABC-xyz").unwrap(), "re_123_ABC-xyz");
+        assert_eq!(
+            validate_http_api_key("re_123_ABC-xyz").unwrap(),
+            "re_123_ABC-xyz"
+        );
         assert!(validate_http_api_key("").is_err());
         assert!(validate_http_api_key(" re_123").is_err());
         assert!(validate_http_api_key("re_123 ").is_err());

@@ -150,7 +150,10 @@ async fn smtp_test_override_changes_delivery_only_not_saved_recipient() {
         .unwrap();
     assert_eq!(
         recorder.0.lock().unwrap().last().unwrap(),
-        &("resend".to_string(), "http-override@example.com".to_string())
+        &(
+            "resend".to_string(),
+            "http-override@example.com".to_string()
+        )
     );
     assert_eq!(
         crate::storage::smtp::get_smtp_settings(&db)

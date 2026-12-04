@@ -318,14 +318,17 @@ pub async fn validate_and_rebase_copy(db_path: &Path) -> ApiResult<i64> {
     )
     .execute(&mut conn)
     .await?;
-    let smtp_row: (String, String) =
-        sqlx::query_as("SELECT provider, provider_config_json FROM site_smtp_settings WHERE id = 1")
-            .fetch_one(&mut conn)
-            .await?;
-    let smtp_provider = opendash_core::mail::MailProviderKind::parse(&smtp_row.0)
-        .map_err(ApiError::bad_request)?;
+    let smtp_row: (String, String) = sqlx::query_as(
+        "SELECT provider, provider_config_json FROM site_smtp_settings WHERE id = 1",
+    )
+    .fetch_one(&mut conn)
+    .await?;
+    let smtp_provider =
+        opendash_core::mail::MailProviderKind::parse(&smtp_row.0).map_err(ApiError::bad_request)?;
     let smtp_cfg: opendash_core::mail::MailProviderConfig = serde_json::from_str(&smtp_row.1)
-        .map_err(|_| ApiError::bad_request("Cấu hình nhà cung cấp email trong backup không hợp lệ."))?;
+        .map_err(|_| {
+            ApiError::bad_request("Cấu hình nhà cung cấp email trong backup không hợp lệ.")
+        })?;
     opendash_core::mail::validate_provider_config(smtp_provider, &smtp_cfg, false)
         .map_err(ApiError::bad_request)?;
     sqlx::query(

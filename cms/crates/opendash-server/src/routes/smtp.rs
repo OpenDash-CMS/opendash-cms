@@ -164,7 +164,12 @@ pub async fn put_smtp_settings(
         } else {
             String::new()
         };
-        (host, body.port, body.tls_mode, body.username.trim().to_string())
+        (
+            host,
+            body.port,
+            body.tls_mode,
+            body.username.trim().to_string(),
+        )
     } else {
         if body.enabled && !will_have_secret {
             return Err(ApiError::bad_request(

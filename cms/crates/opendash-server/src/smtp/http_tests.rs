@@ -17,10 +17,7 @@ struct CapturedHttpRequest {
 async fn spawn_responding_http(
     status_line: &'static str,
     extra_headers: &'static str,
-) -> (
-    String,
-    tokio::sync::oneshot::Receiver<CapturedHttpRequest>,
-) {
+) -> (String, tokio::sync::oneshot::Receiver<CapturedHttpRequest>) {
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let port = listener.local_addr().unwrap().port();
     let (tx, rx) = tokio::sync::oneshot::channel();
@@ -192,7 +189,10 @@ async fn http_sender_formats_all_five_providers_and_classifies_responses() {
     let req = rx.await.unwrap();
     assert_eq!(req.method, "POST");
     assert_eq!(req.path, "/emails");
-    assert_eq!(req.headers.get("authorization").unwrap(), "Bearer re_test_123");
+    assert_eq!(
+        req.headers.get("authorization").unwrap(),
+        "Bearer re_test_123"
+    );
     let json: Value = serde_json::from_str(&req.body).unwrap();
     assert_eq!(json["from"], "noreply@example.com");
     assert_eq!(json["to"][0], "Admin <admin@example.com>");
@@ -233,7 +233,12 @@ async fn http_sender_formats_all_five_providers_and_classifies_responses() {
         .unwrap();
     let req = rx.await.unwrap();
     assert_eq!(req.path, "/v3/mg.example.com/messages");
-    assert!(req.headers.get("authorization").unwrap().starts_with("Basic "));
+    assert!(
+        req.headers
+            .get("authorization")
+            .unwrap()
+            .starts_with("Basic ")
+    );
     assert_eq!(
         req.headers.get("content-type").unwrap(),
         "application/x-www-form-urlencoded"
@@ -259,7 +264,10 @@ async fn http_sender_formats_all_five_providers_and_classifies_responses() {
     assert_eq!(req.path, "/v3/mail/send");
     assert_eq!(req.headers.get("authorization").unwrap(), "Bearer SG.abc");
     let json: Value = serde_json::from_str(&req.body).unwrap();
-    assert_eq!(json["personalizations"][0]["to"][0]["email"], "admin@example.com");
+    assert_eq!(
+        json["personalizations"][0]["to"][0]["email"],
+        "admin@example.com"
+    );
     assert_eq!(json["content"][0]["type"], "text/plain");
     assert_eq!(json["reply_to"]["email"], "visitor@example.com");
 
