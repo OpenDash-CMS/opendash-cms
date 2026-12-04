@@ -198,3 +198,58 @@ fn parser_with_schemas_hoists_freeform_html_out_of_restricted_containers() {
         Some(&json!("<p>Stray HTML kept safely</p>"))
     );
 }
+
+#[test]
+fn tinymce_paired_text_and_freeform_media_refs_keep_provider_gates() {
+    let first = "a".repeat(64);
+    let second = "b".repeat(64);
+    let hidden = "c".repeat(64);
+    let image = |id: &str| format!("<p><img src=\"/media/{id}/file\" alt=\"fixture\"></p>");
+    let paired = format!(
+        "<!-- od:core/text {{\"id\":\"text-one\"}} -->\n{}\n<!-- /od:core/text -->",
+        image(&first)
+    );
+    let body = format!(
+        "{}{}<!-- od:unknown/secret {{\"id\":\"hidden-box\"}} -->{}<!-- /od:unknown/secret -->",
+        image(&second),
+        paired,
+        image(&hidden)
+    );
+    let mut catalog = build_codec_catalog();
+    let refs = extract_block_refs_lenient_with_schemas(&body, &catalog);
+    assert_eq!(
+        refs.image_ids,
+        BTreeSet::from([first.clone(), second.clone()])
+    );
+    assert!(extract_block_refs_lenient(&body).image_ids.is_empty());
+    let text = catalog.get("core/text").unwrap().clone();
+    catalog.insert_loaded(
+        "core/text".to_owned(),
+        OwnedDescriptor {
+            status: ProviderStatus::ProviderInactive,
+            ..text
+        },
+    );
+    assert!(
+        extract_block_refs_lenient_with_schemas(&body, &catalog)
+            .image_ids
+            .is_empty()
+    );
+    let invalid = format!("<img src=\"https://example.test/{first}\">{paired}");
+    assert!(
+        extract_block_refs_lenient_with_schemas(&invalid, &catalog)
+            .image_ids
+            .is_empty()
+    );
+}
+
+#[test]
+fn tinymce_large_unchanged_freeform_gap_retains_media_after_text_wrapping() {
+    let image = "d".repeat(64);
+    let body = format!(
+        "{}<img src=\"/media/{image}/file\"><!-- od:core/text {{\"id\":\"marker-one\",\"props\":{{\"content\":\"<p>Marker</p>\"}}}} /-->",
+        "<p>Valid paragraph.</p>".repeat(2000)
+    );
+    let refs = extract_block_refs_lenient_with_schemas(&body, &build_codec_catalog());
+    assert_eq!(refs.image_ids, BTreeSet::from([image]));
+}

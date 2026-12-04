@@ -4,6 +4,26 @@
 
 Domain feature panels and workspaces of the OpenDash React Admin (`cms/admin/`), mounted inside [AdminShell](../shell/README.md) and backed by [the HTTP API client](../api/README.md), [shared UI components](../components/README.md), and [i18n](../i18n/README.md). Designed per [Admin Navigation & Edit Screen](../../../../docs/product/ADMIN_NAVIGATION_AND_EDIT_SCREEN.md) and [Core Foundation](../../../../docs/contracts/CORE_FOUNDATION.md).
 
+## TinyMCE entry editing
+
+The shared [TinyMCE control](../fields/controls/TinyMceEditor.tsx) loads its code,
+skins and plugins from the embedded Admin. Studio richtext uses an HTML textarea
+and an Apply/Cancel modal. [MixedBodyEditor](editor/MixedBodyEditor.tsx) keeps
+Builder comment data in a canonical sidecar: [codec](editor/mixedBodyCodec.ts),
+[projection/extraction](editor/mixedBodyProjection.ts), and
+[HTML preparation](editor/mixedBodyHtml.ts). TinyMCE edits text slots; protected
+layout, IDs and references are reconstructed from the original source, never from
+rendered HTML. Readable media paths are resolved through authenticated metadata
+before canonical image serialization. Save/navigation synchronously flushes edits;
+external source replacements and unresolved media fence stale work. Pending slot
+recovery stays in the RAM-only EditorDraftStore and follows discard/quarantine
+and session reset; no browser storage is used.
+
+Common Studio Mode 2 hydration prepares Text nodes from matching-version raw entry
+body, including direct links and reloads. Existing Builder default-prop elision is
+allowed semantic normalization; structural preservation is otherwise strict.
+[Design and acceptance plan](../../../../docs/designs/tinymce-editor.md).
+
 ## Interface
 
 Active `features/*` subdirectories (20 directories on disk; no per-subdirectory `README.md` files):

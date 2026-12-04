@@ -321,3 +321,71 @@ async fn builder_list_rejects_bad_bounds_and_distinguishes_missing_config() {
     .unwrap_err();
     assert_eq!(error.0, axum::http::StatusCode::INTERNAL_SERVER_ERROR);
 }
+
+#[tokio::test]
+async fn tinymce_mixed_body_composite_save_keeps_paired_and_freeform_image_refs() {
+    let db = SqlitePoolOptions::new()
+        .max_connections(1)
+        .connect("sqlite::memory:")
+        .await
+        .unwrap();
+    crate::storage::MIGRATOR.run(&db).await.unwrap();
+    crate::storage::page::ensure_embedded_core_blocks(&db)
+        .await
+        .unwrap();
+    let actor = s02_admin_context(&db).await;
+    let schema = crate::storage::content::load_effective_content_schema(&db, "page")
+        .await
+        .unwrap()
+        .unwrap();
+    let first = "a".repeat(64);
+    let second = "b".repeat(64);
+    for id in [&first, &second] {
+        sqlx::query("INSERT INTO media_assets(id,kind,filename,mime_type,extension,byte_size,width,height,thumb_width,thumb_height) VALUES(?,'image','fixture.png','image/png','png',128,10,10,10,10)")
+            .bind(id).execute(&db).await.unwrap();
+    }
+    let image = |id: &str| format!("<p><img src=\"/media/{id}/file\" alt=\"fixture\"></p>");
+    let paired = format!(
+        "<!-- od:core/text {{\"id\":\"text-one\"}} -->\n{}\n<!-- /od:core/text -->",
+        image(&first)
+    );
+    let mut input = base_composite_input(&schema.schema_token, "tinymce-media", None);
+    input.values.insert(
+        "body".into(),
+        Value::String(format!(
+            "{}{}{}",
+            "<p>A long but valid paragraph.</p>".repeat(1600),
+            image(&second),
+            paired
+        )),
+    );
+    let saved = composite_save(&db, &actor, "page", None, input)
+        .await
+        .unwrap();
+    let id = saved.entry.id;
+    let refs: Vec<String> = sqlx::query_scalar(
+        "SELECT media_id FROM entry_builder_media_refs WHERE entry_id=? ORDER BY media_id",
+    )
+    .bind(id)
+    .fetch_all(&db)
+    .await
+    .unwrap();
+    assert_eq!(refs, vec![first.clone(), second]);
+    let mut update = base_composite_input(
+        &schema.schema_token,
+        "tinymce-media",
+        Some(saved.entry.version),
+    );
+    update.values.insert("body".into(), Value::String(paired));
+    composite_save(&db, &actor, "page", Some(id), update)
+        .await
+        .unwrap();
+    let refs: Vec<String> = sqlx::query_scalar(
+        "SELECT media_id FROM entry_builder_media_refs WHERE entry_id=? ORDER BY media_id",
+    )
+    .bind(id)
+    .fetch_all(&db)
+    .await
+    .unwrap();
+    assert_eq!(refs, vec![first]);
+}

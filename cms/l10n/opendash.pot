@@ -24113,3 +24113,51 @@ msgstr ""
 
 msgid "Rebuilding may temporarily make sitemap files unavailable while content is prepared."
 msgstr ""
+
+#: admin:tinymce.editor
+msgid "Edit with Editor"
+msgstr ""
+
+#: admin:tinymce.editor
+msgid "Discard unsaved text changes?"
+msgstr ""
+
+#: admin:tinymce.editor
+msgid "Could not load the text editor. Your content is retained."
+msgstr ""
+
+#: admin:tinymce.editor
+msgid "Could not resolve an image. Your original content is retained."
+msgstr ""
+
+#: admin:tinymce.editor
+msgid "Loading text editor…"
+msgstr ""
+
+#: admin:tinymce.editor
+msgid "Original content"
+msgstr ""
+
+#: admin:tinymce.editor
+msgid "A damaged Builder region is preserved. Repair it in Studio before editing that region."
+msgstr ""
+
+#: admin:tinymce.editor
+msgid "Block details could not be loaded. Existing blocks are retained."
+msgstr ""
+
+#: admin:tinymce.editor
+msgid "Selected text HTML"
+msgstr ""
+
+#: admin:tinymce.editor
+msgid "The last edit could not be saved. Undo it or restore the last valid content."
+msgstr ""
+
+#: admin:tinymce.editor
+msgid "Restore last valid content"
+msgstr ""
+
+#: admin:tinymce.editor
+msgid "Add text"
+msgstr ""

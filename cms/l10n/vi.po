@@ -24209,3 +24209,51 @@ msgstr "Tạo lại chỉ mục sitemap"
 
 msgid "Rebuilding may temporarily make sitemap files unavailable while content is prepared."
 msgstr "Khi tạo lại chỉ mục, các tệp sitemap có thể tạm không truy cập được trong lúc chuẩn bị nội dung."
+
+#: admin:tinymce.editor
+msgid "Edit with Editor"
+msgstr "Sửa bằng Editor"
+
+#: admin:tinymce.editor
+msgid "Discard unsaved text changes?"
+msgstr "Bỏ các thay đổi văn bản chưa lưu?"
+
+#: admin:tinymce.editor
+msgid "Could not load the text editor. Your content is retained."
+msgstr "Không thể tải trình soạn thảo. Nội dung của bạn vẫn được giữ lại."
+
+#: admin:tinymce.editor
+msgid "Could not resolve an image. Your original content is retained."
+msgstr "Không thể xác định ảnh. Nội dung gốc của bạn vẫn được giữ lại."
+
+#: admin:tinymce.editor
+msgid "Loading text editor…"
+msgstr "Đang tải trình soạn thảo…"
+
+#: admin:tinymce.editor
+msgid "Original content"
+msgstr "Nội dung gốc"
+
+#: admin:tinymce.editor
+msgid "A damaged Builder region is preserved. Repair it in Studio before editing that region."
+msgstr "Vùng Builder bị lỗi vẫn được giữ lại. Hãy sửa vùng đó trong Studio trước khi chỉnh nội dung."
+
+#: admin:tinymce.editor
+msgid "Block details could not be loaded. Existing blocks are retained."
+msgstr "Không thể tải thông tin block. Các block hiện có vẫn được giữ lại."
+
+#: admin:tinymce.editor
+msgid "Selected text HTML"
+msgstr "HTML của vùng văn bản đã chọn"
+
+#: admin:tinymce.editor
+msgid "The last edit could not be saved. Undo it or restore the last valid content."
+msgstr "Không thể lưu chỉnh sửa vừa rồi. Hãy hoàn tác hoặc khôi phục nội dung hợp lệ gần nhất."
+
+#: admin:tinymce.editor
+msgid "Restore last valid content"
+msgstr "Khôi phục nội dung hợp lệ gần nhất"
+
+#: admin:tinymce.editor
+msgid "Add text"
+msgstr "Thêm văn bản"
