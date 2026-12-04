@@ -186,6 +186,9 @@ async fn resolve_lists_in_tx_for_locale_inner(
         let include_descendants = bool_prop(&node.props, "include_descendants", false);
         let sort = match node.props.get("sort").and_then(Value::as_str) {
             Some("id_asc") => PublishedListSort::IdAsc,
+            Some("published_at_desc") => PublishedListSort::PublishedAtDesc,
+            Some("menu_order_asc") => PublishedListSort::MenuOrderAsc,
+            Some("title_asc") => PublishedListSort::TitleAsc,
             _ => PublishedListSort::IdDesc,
         };
         let page_size = node
@@ -210,11 +213,16 @@ async fn resolve_lists_in_tx_for_locale_inner(
             .children
             .iter()
             .any(|child| child.block_id == "core/loop-item");
-        let page = pages
-            .get(&node.id)
-            .copied()
-            .filter(|p| (1..=100).contains(p))
-            .unwrap_or(1);
+        let show_pagination = bool_prop(&node.props, "show_pagination", true);
+        let page = if show_pagination {
+            pages
+                .get(&node.id)
+                .copied()
+                .filter(|p| (1..=100).contains(p))
+                .unwrap_or(1)
+        } else {
+            1
+        };
         let raw_filters = EntryFilters {
             category_id: None,
             tag_id: None,

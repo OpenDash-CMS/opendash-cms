@@ -53,6 +53,19 @@ pub(super) fn gap_classes_and_fallback_px(
     }
 }
 
+pub(super) fn gap_classes_and_fallback_with_var(
+    props: &BTreeMap<String, Value>,
+    key: &str,
+    default_px: i64,
+    css_var: &str,
+) -> (Vec<String>, String) {
+    let (cls, fallback_px) = gap_classes_and_fallback_px(props, key, default_px);
+    let style_attr = fallback_px
+        .map(|px| format!(" style=\"gap:var({css_var},{px}px);\""))
+        .unwrap_or_default();
+    (cls, style_attr)
+}
+
 /// Resolves `"grid_12"` vs `"equal"` on `core/row` without disturbing legacy starter
 /// header/footer templates that specify `columns` alongside `core/column` `span` props.
 pub(super) fn resolve_row_layout_mode(

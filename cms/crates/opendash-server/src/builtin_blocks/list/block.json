@@ -71,6 +71,18 @@
         {
           "value": "id_asc",
           "label": "Oldest"
+        },
+        {
+          "value": "published_at_desc",
+          "label": "Published Date (Newest)"
+        },
+        {
+          "value": "menu_order_asc",
+          "label": "Menu Order"
+        },
+        {
+          "value": "title_asc",
+          "label": "Title (A–Z)"
         }
       ],
       "default": "id_desc"
@@ -156,6 +168,24 @@
       "label": "Read More Label",
       "max_chars": 80,
       "default": "Read more"
+    },
+    {
+      "type": "boolean",
+      "key": "show_pagination",
+      "label": "Show Pagination",
+      "default": true
+    },
+    {
+      "type": "range",
+      "key": "gap",
+      "label": "Grid Gap",
+      "min": 0,
+      "max": 64,
+      "step": 4,
+      "default": 16,
+      "unit": "px",
+      "responsive": true,
+      "css_var": "--od-list-gap"
     }
   ]
 }

@@ -10,7 +10,7 @@ use super::{
         align_justify_classes, align_text_classes, bool_prop, preview_empty_placeholder,
     },
     blocks_entry::{aspect_ratio_class, radius_class},
-    blocks_layout::{responsive_i64_cascade, responsive_str_cascade, str_prop},
+    blocks_layout::{responsive_str_cascade, str_prop},
     render::escape_html,
 };
 use crate::{
@@ -19,7 +19,8 @@ use crate::{
 };
 
 pub(super) fn grid_cols_classes(props: &BTreeMap<String, Value>, default_cols: i64) -> Vec<String> {
-    let (is_resp, d_r, t_r, m_r, _) = responsive_i64_cascade(props, "columns", default_cols);
+    let (is_resp, d_r, t_r, m_r, _has_t, has_m) =
+        super::blocks_layout_grid::responsive_i64_cascade_flags(props, "columns", default_cols);
     let (d, t, m) = (d_r.clamp(1, 4), t_r.clamp(1, 4), m_r.clamp(1, 4));
     let mut cls = vec!["grid".to_owned()];
     if !is_resp {
@@ -31,8 +32,9 @@ pub(super) fn grid_cols_classes(props: &BTreeMap<String, Value>, default_cols: i
             cls.push(format!("lg:grid-cols-{d}"));
         }
     } else {
-        cls.push(format!("grid-cols-{m}"));
-        if t != m {
+        let m_eff = if has_m { m } else { 1 };
+        cls.push(format!("grid-cols-{m_eff}"));
+        if t != m_eff {
             cls.push(format!("md:grid-cols-{t}"));
         }
         if d != t {

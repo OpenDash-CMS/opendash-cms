@@ -50,6 +50,7 @@ pub enum FieldTemplateNode {
     Scalar,
     ScalarMap,
     Url,
+    MediaUrl,
     Link,
     Media,
     Gallery,
@@ -57,6 +58,7 @@ pub enum FieldTemplateNode {
     Richtext,
     EntryRef { multiple: bool },
     TermRef { multiple: bool },
+    TaxonomyTermsMap,
     Group(BTreeMap<String, FieldTemplateNode>),
     Repeater(BTreeMap<String, FieldTemplateNode>),
 }

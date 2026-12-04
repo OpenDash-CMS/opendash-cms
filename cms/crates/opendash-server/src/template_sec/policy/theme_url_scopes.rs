@@ -284,7 +284,8 @@ pub(crate) fn is_src_and_href_expr(
         && let Some((node, tail)) = resolve_field_node_and_tail(root, &attrs, scopes, policy)
     {
         if match (node, tail) {
-            (FieldTemplateNode::Media, &["url" | "thumbnail_url"]) => true,
+            (FieldTemplateNode::Media, &["url" | "thumbnail_url"])
+            | (FieldTemplateNode::MediaUrl, &[]) => true,
             (FieldTemplateNode::EntryRef { multiple: false }, &["cover_url"]) => true,
             (
                 FieldTemplateNode::TermRef { multiple: false },

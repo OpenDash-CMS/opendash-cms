@@ -7,8 +7,9 @@ use opendash_core::{
 use serde_json::Value;
 
 use super::blocks_layout_grid::{
-    column_span_classes, gap_classes_and_fallback_px, resolve_row_layout_mode,
-    resolve_row_stack_below, responsive_i64_cascade_flags, row_grid_classes,
+    column_span_classes, gap_classes_and_fallback_px, gap_classes_and_fallback_with_var,
+    resolve_row_layout_mode, resolve_row_stack_below, responsive_i64_cascade_flags,
+    row_grid_classes,
 };
 use crate::{error::ApiResult, storage::page::RegisteredBlockDef, template_sec::RenderBudget};
 
@@ -265,15 +266,11 @@ fn render_row(
         }
         .to_owned(),
     );
-    let (gap_cls, gap_fb) = gap_classes_and_fallback_px(&node.props, "gap", 24);
+    let (gap_cls, style_attr) = gap_classes_and_fallback_with_var(&node.props, "gap", 24, "--od-row-gap");
     grid_cls.extend(gap_cls);
     let (pad_tw, pad_fb) = spacing_classes_or_attr(fields, &node.props, "padding");
     let (mar_tw, mar_fb) = spacing_classes_or_attr(fields, &node.props, "margin");
     grid_cls.extend(pad_tw);
-
-    let style_attr = gap_fb
-        .map(|px| format!(" style=\"gap:var(--od-row-gap,{px}px);\""))
-        .unwrap_or_default();
     let pad_attr = if pad_fb {
         " data-od-spacing=\"padding\""
     } else {

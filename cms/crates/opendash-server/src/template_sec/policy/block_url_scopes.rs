@@ -89,7 +89,8 @@ pub(crate) fn classify_node_and_tail(
         (FieldTemplateNode::Richtext, &[]) => Some(BlockSensitiveKind::Richtext),
         (FieldTemplateNode::Richtext, _) => Some(BlockSensitiveKind::ObjectOrNonScalar),
         (FieldTemplateNode::Url, &[]) => Some(BlockSensitiveKind::HrefUrl),
-        (FieldTemplateNode::Url, _) => Some(BlockSensitiveKind::ObjectOrNonScalar),
+        (FieldTemplateNode::MediaUrl, &[]) => Some(BlockSensitiveKind::MediaUrl),
+        (FieldTemplateNode::Url | FieldTemplateNode::MediaUrl, _) => Some(BlockSensitiveKind::ObjectOrNonScalar),
         (FieldTemplateNode::Link, &["url"]) => Some(BlockSensitiveKind::HrefUrl),
         (FieldTemplateNode::Link, &["label" | "target" | "rel" | "new_tab" | "nofollow"]) => None,
         (FieldTemplateNode::Link, _) => Some(BlockSensitiveKind::ObjectOrNonScalar),
@@ -100,9 +101,7 @@ pub(crate) fn classify_node_and_tail(
             None
         }
         (FieldTemplateNode::Media, _) => Some(BlockSensitiveKind::ObjectOrNonScalar),
-        (FieldTemplateNode::Gallery, _)
-        | (FieldTemplateNode::Group(_), _)
-        | (FieldTemplateNode::Repeater(_), _) => Some(BlockSensitiveKind::ObjectOrNonScalar),
+        (FieldTemplateNode::Gallery | FieldTemplateNode::TaxonomyTermsMap | FieldTemplateNode::Group(_) | FieldTemplateNode::Repeater(_), _) => Some(BlockSensitiveKind::ObjectOrNonScalar),
         (FieldTemplateNode::EntryRef { multiple: false }, &["url"]) => {
             Some(BlockSensitiveKind::HrefUrl)
         }
@@ -498,11 +497,9 @@ pub(crate) fn check_block_call_arg_restrictions(
     scopes: &UrlScopeStack,
     policy: &ThemeUrlPolicy,
 ) -> Result<(), &'static str> {
+    use minijinja::machinery::ast::CallArg;
     match arg {
-        minijinja::machinery::ast::CallArg::Pos(e)
-        | minijinja::machinery::ast::CallArg::Kwarg(_, e)
-        | minijinja::machinery::ast::CallArg::PosSplat(e)
-        | minijinja::machinery::ast::CallArg::KwargSplat(e) => {
+        CallArg::Pos(e) | CallArg::Kwarg(_, e) | CallArg::PosSplat(e) | CallArg::KwargSplat(e) => {
             check_block_expr_restrictions(e, scopes, policy)
         }
     }
@@ -537,26 +534,23 @@ pub(crate) fn resolve_block_collection_source(
     scopes: &UrlScopeStack,
     policy: &ThemeUrlPolicy,
 ) -> Option<UrlSourceKind> {
-    if let Some((root, attrs)) = extract_attr_chain(expr)
-        && let Some((node, &[])) = resolve_field_node_and_tail(root, &attrs, scopes, policy)
-    {
-        return match node {
-            FieldTemplateNode::Repeater(fields) => Some(UrlSourceKind::FieldNode(
-                FieldTemplateNode::Group(fields.clone()),
-            )),
-            FieldTemplateNode::Gallery => Some(UrlSourceKind::FieldNode(FieldTemplateNode::Media)),
-            FieldTemplateNode::EntryRef { .. } => {
-                Some(UrlSourceKind::FieldNode(FieldTemplateNode::EntryRef {
-                    multiple: false,
-                }))
-            }
-            FieldTemplateNode::TermRef { .. } => {
-                Some(UrlSourceKind::FieldNode(FieldTemplateNode::TermRef {
-                    multiple: false,
-                }))
-            }
-            _ => None,
-        };
+    if let Some((root, attrs)) = extract_attr_chain(expr) {
+        if let Some((FieldTemplateNode::TaxonomyTermsMap, &[_tax])) =
+            resolve_field_node_and_tail(root, &attrs, scopes, policy)
+        {
+            return Some(UrlSourceKind::FieldNode(FieldTemplateNode::Group(
+                super::part_block_scopes::public_term_fields_map(),
+            )));
+        }
+        if let Some((node, &[])) = resolve_field_node_and_tail(root, &attrs, scopes, policy) {
+            return match node {
+                FieldTemplateNode::Repeater(f) => Some(UrlSourceKind::FieldNode(FieldTemplateNode::Group(f.clone()))),
+                FieldTemplateNode::Gallery => Some(UrlSourceKind::FieldNode(FieldTemplateNode::Media)),
+                FieldTemplateNode::EntryRef { .. } => Some(UrlSourceKind::FieldNode(FieldTemplateNode::EntryRef { multiple: false })),
+                FieldTemplateNode::TermRef { .. } => Some(UrlSourceKind::FieldNode(FieldTemplateNode::TermRef { multiple: false })),
+                _ => None,
+            };
+        }
     }
     if let Some((_sub, attrs)) = resolve_menu_get_item_subscript(expr)
         && attrs.as_slice() == ["items"]

@@ -13,7 +13,8 @@ use super::{
     blocks_chrome::bool_prop,
     blocks_entry::{radius_class, render_entry_block_with_context},
     blocks_interactive::{active_child_nodes, build_children_meta, scalar_parent_props},
-    blocks_layout::{NativeParentInfo, render_native_container, str_prop},
+    blocks_layout::{NativeParentInfo, render_native_container, spacing_classes_or_attr, str_prop},
+    blocks_layout_grid::gap_classes_and_fallback_with_var,
     blocks_leaf::render_native_leaf,
     cache_types::{BuilderDiagnostic, BuilderTemplateContext, ResolvedList},
     html_helpers::list_page_href,
@@ -224,6 +225,9 @@ fn render_loop_item_iterations(
 ) -> ApiResult<String> {
     let layout = str_prop(&loop_item.props, "layout", "vertical");
     let surface = str_prop(&loop_item.props, "surface_style", "bordered");
+    let is_unstyled = surface == "unstyled";
+    let has_explicit_radius = loop_item.props.contains_key("radius");
+    let has_explicit_padding = loop_item.props.contains_key("padding");
     let radius = radius_class(str_prop(&loop_item.props, "radius", "lg"));
     let card_link = bool_prop(&loop_item.props, "card_link_to_entry", false);
     let has_bg = loop_item
@@ -232,10 +236,25 @@ fn render_loop_item_iterations(
         .and_then(Value::as_str)
         .map(str::trim)
         .is_some_and(|s| !s.is_empty());
-    let padding_attr = " data-od-spacing=\"padding\"";
+    let (unstyled_pad_tw, unstyled_pad_fb) = if is_unstyled && has_explicit_padding {
+        let fields = state
+            .declared_blocks
+            .get("core/loop-item")
+            .map(|d| d.schema.schema.fields.as_slice())
+            .unwrap_or(&[]);
+        spacing_classes_or_attr(fields, &loop_item.props, "padding")
+    } else {
+        (Vec::new(), !is_unstyled)
+    };
+    let padding_attr = if is_unstyled && !unstyled_pad_fb {
+        ""
+    } else {
+        " data-od-spacing=\"padding\""
+    };
     let surface_cls = match surface {
         "flat" => "bg-transparent",
         "elevated" => "bg-od-surface shadow-sm border border-od-border",
+        "unstyled" => "",
         _ => "bg-od-surface border border-od-border",
     };
 
@@ -279,14 +298,23 @@ fn render_loop_item_iterations(
             )?);
         }
 
-        let mut cls = vec![
-            "od-loop-item".to_owned(),
-            surface_cls.to_owned(),
-            radius.to_owned(),
-            "flex".to_owned(),
-            "flex-col".to_owned(),
-            "gap-3".to_owned(),
-        ];
+        let mut cls = if is_unstyled {
+            let mut base = vec!["od-loop-item".to_owned(), "builder-loop-item".to_owned()];
+            if has_explicit_radius {
+                base.push(radius.to_owned());
+            }
+            base.extend(unstyled_pad_tw.iter().cloned());
+            base
+        } else {
+            vec![
+                "od-loop-item".to_owned(),
+                surface_cls.to_owned(),
+                radius.to_owned(),
+                "flex".to_owned(),
+                "flex-col".to_owned(),
+                "gap-3".to_owned(),
+            ]
+        };
         if layout == "horizontal" {
             cls.push("od-loop-item-horizontal".to_owned());
         }
@@ -517,12 +545,16 @@ pub(super) fn render_loop_container_block(
                     context,
                     diagnostics,
                 )?;
-                let grid_cls = grid_cols_classes(&node.props, 3);
+                let mut grid_cls = grid_cols_classes(&node.props, 3);
+                let (gap_cls, gap_style) =
+                    gap_classes_and_fallback_with_var(&node.props, "gap", 16, "--od-list-gap");
+                grid_cls.extend(gap_cls);
                 out.push_str(&format!(
-                    "<div class=\"{}\" style=\"gap:16px;\">{cards}</div>",
+                    "<div class=\"{}\"{gap_style}>{cards}</div>",
                     grid_cls.join(" ")
                 ));
-                if *page > 1 || *has_next {
+                let show_pagination = bool_prop(&node.props, "show_pagination", true);
+                if show_pagination && (*page > 1 || *has_next) {
                     out.push_str("<div class=\"builder-list-nav flex gap-4 text-sm\">");
                     if *page > 1 {
                         out.push_str(&format!(
