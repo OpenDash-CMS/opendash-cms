@@ -115,6 +115,30 @@ pub async fn render_theme_root_with_template_data_for_locale(
         )
         .await?
     };
+    let query_bridge: Arc<dyn template_sec::TemplateQueryExecutor> =
+        if let Some(qb) = template_data.and_then(|td| td.query_bridge.clone()) {
+            qb
+        } else {
+            let slot_menus = menu::resolve_active_slot_menus_for_path_in_conn(
+                &mut *tx,
+                Some(list_base_path),
+                Some(&effective_locale),
+            )
+            .await?;
+            let (_, policy) = settings::load_runtime_policies_in_conn(&mut *tx).await?;
+            crate::storage::template_queries::TemplateQueryBridge::new(
+                db.clone(),
+                effective_locale.clone(),
+                false,
+                Some(active.manifest.theme_id.clone()),
+                Some(list_base_path.to_owned()),
+                &slot_menus,
+                &state.options,
+                &state.site_options,
+                policy.unwrap_or_default(),
+            )
+        };
+    tx.commit().await?;
     let mut effective_context = theme_context.clone();
     content_render::sync_preview_locale_and_search(&mut effective_context, &locale_context);
     let context = PublicBuilderContext {
@@ -130,10 +154,11 @@ pub async fn render_theme_root_with_template_data_for_locale(
         fmt_cfg: &fmt_cfg,
         search,
         template_data,
+        query_bridge: Some(query_bridge),
     };
     let rendered = if let Some(document) = document {
         let mut r = render_public_builder(
-            &mut tx,
+            db,
             document,
             slot,
             0,
@@ -144,7 +169,7 @@ pub async fn render_theme_root_with_template_data_for_locale(
         )
         .await?;
         let mut shell = render_public_theme_segment(
-            &mut tx,
+            db,
             target_key,
             source,
             0,
@@ -162,7 +187,7 @@ pub async fn render_theme_root_with_template_data_for_locale(
         r
     } else {
         render_public_theme_segment(
-            &mut tx,
+            db,
             target_key,
             source,
             0,
@@ -173,6 +198,5 @@ pub async fn render_theme_root_with_template_data_for_locale(
         )
         .await?
     };
-    tx.commit().await?;
     Ok(rendered)
 }

@@ -112,6 +112,11 @@ pub(super) fn render_loop_csec_node(
                             .and_then(|data| data.pagination)
                             .is_none_or(|p| p.page <= 1),
                     }),
+                    query_bridge: context.and_then(|c| {
+                        c.query_bridge
+                            .as_ref()
+                            .or_else(|| c.template_data.and_then(|td| td.query_bridge.as_ref()))
+                    }),
                 },
                 budget,
             )

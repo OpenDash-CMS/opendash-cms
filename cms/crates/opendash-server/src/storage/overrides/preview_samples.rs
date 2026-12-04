@@ -195,6 +195,7 @@ pub(in crate::storage) fn build_placeholder_preview_entry(type_key: &str) -> Ent
         field_list: Vec::new(),
         cover_url: None,
         cover_media: None,
+        featured_image: None,
         cover: None,
         richtext_html: BTreeMap::new(),
         terms,

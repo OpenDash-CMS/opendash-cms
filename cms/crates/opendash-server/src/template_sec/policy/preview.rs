@@ -191,6 +191,33 @@ pub(crate) fn render_preview_csec_fragment_with_loader_and_config(
     policy: &ThemeUrlPolicy,
     fmt_cfg: &RenderFormattingConfig,
 ) -> Result<String, &'static str> {
+    render_preview_csec_fragment_with_loader_config_and_queries(
+        name,
+        source,
+        context,
+        theme_sources,
+        trusted_builder_parts,
+        loader_templates,
+        budget,
+        policy,
+        fmt_cfg,
+        None,
+    )
+}
+
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn render_preview_csec_fragment_with_loader_config_and_queries(
+    name: &str,
+    source: &str,
+    context: Value,
+    theme_sources: &BTreeMap<String, String>,
+    trusted_builder_parts: &BTreeMap<String, String>,
+    loader_templates: &BTreeMap<String, String>,
+    budget: &mut PreviewCompositionBudget,
+    policy: &ThemeUrlPolicy,
+    fmt_cfg: &RenderFormattingConfig,
+    query_bridge: Option<&Arc<dyn TemplateQueryExecutor>>,
+) -> Result<String, &'static str> {
     if budget.fuel_remaining == 0 || budget.fuel_remaining > TEMPLATE_FUEL_LIMIT {
         return Err("Fuel preview không hợp lệ hoặc đã hết.");
     }
@@ -209,6 +236,7 @@ pub(crate) fn render_preview_csec_fragment_with_loader_and_config(
             loader_templates,
             budget,
             fmt_cfg,
+            query_bridge,
         );
     }
     let mut compiler = PreviewFragmentCompiler {
@@ -242,6 +270,9 @@ pub(crate) fn render_preview_csec_fragment_with_loader_and_config(
         &overflowed,
     );
     install_hook_function(&mut env, &budget.hook_nonces, &local_hooks);
+    if let Some(qb) = query_bridge {
+        qb.clone().install_into(&mut env);
+    }
     env.set_fuel(Some(budget.fuel_remaining));
     env.add_template(name, &program)
         .map_err(|_| "Không thể biên dịch theme preview.")?;
@@ -285,6 +316,9 @@ pub(crate) fn render_preview_csec_fragment_with_loader_and_config(
         shell,
         &out,
     )?;
+    if let Some(qb) = query_bridge {
+        qb.drain_richtext_nonces(&mut budget.richtext_nonces)?;
+    }
     Ok(out)
 }
 

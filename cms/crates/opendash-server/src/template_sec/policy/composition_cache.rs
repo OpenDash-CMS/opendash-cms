@@ -180,6 +180,23 @@ impl CompiledCsecComposition {
         budget: &mut RenderBudget,
         fmt_cfg: &RenderFormattingConfig,
     ) -> Result<String, &'static str> {
+        self.render_with_config_budget_and_queries(
+            context,
+            sanitized_content_html,
+            budget,
+            fmt_cfg,
+            None,
+        )
+    }
+
+    pub(crate) fn render_with_config_budget_and_queries(
+        &self,
+        context: Value,
+        sanitized_content_html: Option<&str>,
+        budget: &mut RenderBudget,
+        fmt_cfg: &RenderFormattingConfig,
+        query_bridge: Option<&Arc<dyn TemplateQueryExecutor>>,
+    ) -> Result<String, &'static str> {
         if budget.fuel_remaining == 0 || budget.fuel_remaining > TEMPLATE_FUEL_LIMIT {
             return Err("Fuel composition không hợp lệ hoặc đã hết.");
         }
@@ -298,6 +315,9 @@ impl CompiledCsecComposition {
             env.add_template(&self.name, &source)
                 .map_err(|_| "Không thể biên dịch theme composition.")?;
         }
+        if let Some(qb) = query_bridge {
+            qb.clone().install_into(&mut env);
+        }
         env.set_fuel(Some(budget.fuel_remaining));
         let captured = env
             .get_template(&self.name)
@@ -373,6 +393,9 @@ impl CompiledCsecComposition {
             .unwrap_or_else(|e| e.into_inner())
             .clone();
         budget.hook_nonces.extend(hook_additions);
+        if let Some(qb) = query_bridge {
+            qb.drain_richtext_nonces(&mut budget.richtext_nonces)?;
+        }
         Ok(out)
     }
 }

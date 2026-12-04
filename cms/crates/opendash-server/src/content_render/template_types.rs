@@ -199,4 +199,5 @@ pub struct TemplateRenderData<'a> {
     pub content_type: Option<&'a ArchiveTypeSummary>,
     pub term: Option<&'a TermRenderSummary>,
     pub is_preview: bool,
+    pub query_bridge: Option<std::sync::Arc<dyn crate::template_sec::TemplateQueryExecutor>>,
 }

@@ -436,6 +436,7 @@ mod label_tests {
             search: None,
             template_data: None,
             route_context: None,
+            query_bridge: None,
         };
         assert!(
             render_search_form_block(&state, &node, Some(&context), false, "en")
@@ -484,6 +485,7 @@ mod label_tests {
             }),
             template_data: None,
             route_context: None,
+            query_bridge: None,
         };
         let mut node: BlockNode = serde_json::from_value(serde_json::json!({
             "id": "results", "block_id": "core/search-results", "props": {

@@ -315,6 +315,7 @@ fn declarative_block_icon_renders_once_and_rejects_attribute_spoofing() {
             is_preview: false,
             fmt_cfg: &fmt_cfg,
             loop_context: None,
+            query_bridge: None,
         },
         &mut budget,
     )

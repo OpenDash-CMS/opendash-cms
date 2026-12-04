@@ -1,8 +1,8 @@
 use super::*;
 
 #[allow(clippy::too_many_arguments)]
-pub(in crate::storage) async fn wrap_entry_body_in_preview_shell_in_tx_with_budget(
-    tx: &mut Transaction<'_, Sqlite>,
+pub(in crate::storage) async fn wrap_entry_body_in_preview_shell_with_budget(
+    db: &SqlitePool,
     themes_root: &Path,
     actor_role: FieldRole,
     schema: &EffectiveContentSchema,
@@ -11,21 +11,24 @@ pub(in crate::storage) async fn wrap_entry_body_in_preview_shell_in_tx_with_budg
     custom_template_key: Option<&str>,
     entry_rendered: RenderedLayout,
     mut entry_render_budget: page::RenderBudget,
+    query_bridge: Option<Arc<dyn template_sec::TemplateQueryExecutor>>,
     cache: &page::BlockTemplateCache,
 ) -> ApiResult<RenderedLayout> {
-    let mut record = entries::get_entry_in_tx(tx, &schema.base.descriptor.key, entry_id)
+    let mut tx = db.begin().await?;
+    let mut record = entries::get_entry_in_tx(&mut tx, &schema.base.descriptor.key, entry_id)
         .await?
         .ok_or_else(|| ApiError::not_found("Content entry not found."))?;
     entries::filter_entry_values_for_role(&mut record, schema, actor_role);
-    let active = theme::load_render_theme_in_conn(&mut **tx, themes_root).await?;
+    let active = theme::load_render_theme_in_conn(&mut *tx, themes_root).await?;
     let url_policy =
-        active_theme_url_policy_in_conn(&mut **tx, active.as_ref(), None, Some(schema), None)
+        active_theme_url_policy_in_conn(&mut *tx, active.as_ref(), None, Some(schema), None)
             .await?;
     let mut state =
-        builder::read_render_context_for_locale_tx(tx, Some(&record.locale), true, None).await?;
+        builder::read_render_context_for_locale_tx(&mut tx, Some(&record.locale), true, None)
+            .await?;
     let mut options_richtext_nonces = template_sec::RichTextNonceTable::default();
     let (general, pub_settings, site_options, options, menus) = build_preview_context_in_tx(
-        tx,
+        &mut tx,
         active.as_ref(),
         None,
         &record.locale,
@@ -72,7 +75,7 @@ pub(in crate::storage) async fn wrap_entry_body_in_preview_shell_in_tx_with_budg
         "single"
     };
     let built = build_entry_preview_context_in_tx(
-        tx,
+        &mut tx,
         &record,
         schema,
         actor_role,
@@ -104,7 +107,7 @@ pub(in crate::storage) async fn wrap_entry_body_in_preview_shell_in_tx_with_budg
     };
     let candidates = build_candidates(&ctx_target)?;
     let resolution = resolve_template_2axis_on_connection(
-        &mut **tx,
+        &mut *tx,
         &candidates,
         active.as_ref().map(|a| &a.templates),
         active.as_ref().map(|a| &a.parts),
@@ -131,7 +134,7 @@ pub(in crate::storage) async fn wrap_entry_body_in_preview_shell_in_tx_with_budg
     let mut public_budget = PublicCompositionBudget::with_render_budget(entry_render_budget);
     public_budget.render_budget.locale = record.locale.clone();
     let preview_locale_ctx = crate::storage::seo::build_theme_locale_context_in_conn(
-        &mut **tx,
+        &mut *tx,
         Some(&record.locale),
         crate::storage::seo::ThemeLocaleTarget::Entry {
             entry_id: record.id,
@@ -143,7 +146,7 @@ pub(in crate::storage) async fn wrap_entry_body_in_preview_shell_in_tx_with_budg
     let route = Some((record.content_type_key.as_str(), record.slug.as_str()));
     let mut diagnostics = entry_rendered.diagnostics;
     let mut has_active_contact_form = entry_rendered.has_active_contact_form;
-    let mut canvas_layout = match &resolution {
+    let canvas_layout = match &resolution {
         TemplateResolution::DbOverride(override_rec) => {
             is_canvas_target(active.as_ref(), &override_rec.target)
         }
@@ -160,7 +163,7 @@ pub(in crate::storage) async fn wrap_entry_body_in_preview_shell_in_tx_with_budg
                 ..candidate(TemplateCandidateKind::Part)
             };
             let canonical = part_target.canonical_key().map_err(ApiError::internal)?;
-            if let Some(row) = get_typed_override_on_connection(&mut **tx, &canonical).await? {
+            if let Some(row) = get_typed_override_on_connection(&mut *tx, &canonical).await? {
                 shell_part_docs.push(row.document);
             }
         }
@@ -171,7 +174,8 @@ pub(in crate::storage) async fn wrap_entry_body_in_preview_shell_in_tx_with_budg
             hydrate_roots.push(&override_rec.document);
         }
         if !hydrate_roots.is_empty() {
-            collect_db_docs_and_hydrate_state_in_tx(tx, &mut state, &hydrate_roots, true).await?;
+            collect_db_docs_and_hydrate_state_in_tx(&mut tx, &mut state, &hydrate_roots, true)
+                .await?;
         }
     }
 
@@ -192,7 +196,7 @@ pub(in crate::storage) async fn wrap_entry_body_in_preview_shell_in_tx_with_budg
             .unwrap_or_else(|| candidate(TemplateCandidateKind::Index)),
     };
     let surface = inspect_preview_surfaces_in_tx(
-        tx,
+        &mut tx,
         &effective_target,
         None,
         Some(&resolution),
@@ -201,8 +205,8 @@ pub(in crate::storage) async fn wrap_entry_body_in_preview_shell_in_tx_with_budg
         preview_is_canvas,
     )
     .await?;
-    let owned_td = build_preview_template_data_in_tx(
-        tx,
+    let mut owned_td = build_preview_template_data_in_tx(
+        &mut tx,
         BuildPreviewTemplateDataInput {
             target: &effective_target,
             site_options: &site_options,
@@ -218,9 +222,28 @@ pub(in crate::storage) async fn wrap_entry_body_in_preview_shell_in_tx_with_budg
         Some(&mut preview_budget.richtext_nonces),
     )
     .await?;
+    let (_, html_policy) = settings::load_runtime_policies_in_conn(&mut *tx).await?;
+    let effective_qb: Arc<dyn template_sec::TemplateQueryExecutor> =
+        query_bridge.unwrap_or_else(|| {
+            crate::storage::template_queries::TemplateQueryBridge::new(
+                db.clone(),
+                record.locale.clone(),
+                true,
+                active.as_ref().map(|a| a.manifest.theme_id.clone()),
+                None,
+                &menus,
+                &options,
+                &site_options,
+                html_policy.unwrap_or_default(),
+            )
+        });
+    owned_td.query_bridge = Some(effective_qb.clone());
     owned_td.sync_html_collections(&mut theme_context)?;
     let td = owned_td.as_render_data(&site);
-    populate_template_entry_schemas_in_conn(&mut **tx, &mut state, Some(&td)).await?;
+    populate_template_entry_schemas_in_conn(&mut *tx, &mut state, Some(&td)).await?;
+    let (_, bcp47_tag, dir) =
+        settings::get_locale_bcp47_and_dir_in_conn(&mut *tx, Some(&record.locale)).await?;
+    tx.rollback().await?;
 
     let (source, draft) = match &resolution {
         TemplateResolution::DbOverride(record) => (None, Some(&record.document)),
@@ -229,8 +252,8 @@ pub(in crate::storage) async fn wrap_entry_body_in_preview_shell_in_tx_with_budg
         }
         TemplateResolution::CoreFallback => (None, None),
     };
-    let rendered = render_preview_document_in_tx(
-        tx,
+    let rendered = render_preview_document(
+        db,
         &effective_target,
         source,
         draft,
@@ -246,6 +269,7 @@ pub(in crate::storage) async fn wrap_entry_body_in_preview_shell_in_tx_with_budg
             formatting: &fmt_cfg,
             search: None,
             data: Some(&td),
+            query_bridge: Some(effective_qb),
         },
         &mut preview_budget,
         RenderAnnotationScope::None,
@@ -254,8 +278,6 @@ pub(in crate::storage) async fn wrap_entry_body_in_preview_shell_in_tx_with_budg
     diagnostics.extend(rendered.diagnostics);
     has_active_contact_form |= rendered.has_active_contact_form;
     let template_html = rendered.html;
-    let (_, bcp47_tag, dir) =
-        settings::get_locale_bcp47_and_dir_in_conn(&mut **tx, Some(&record.locale)).await?;
     let seo = crate::seo::SeoView::for_noindex_page_with_dir(&bcp47_tag, &dir, &record.title);
     let condition = if record.content_type_key == "page" {
         EnqueueCondition::Page
@@ -263,34 +285,8 @@ pub(in crate::storage) async fn wrap_entry_body_in_preview_shell_in_tx_with_budg
         EnqueueCondition::Single
     };
     let enqueued = preview_enqueued_styles(active.as_ref(), condition);
-    let full_html = content_render::compose_document_with_seo_with_policy(
-        None,
-        &template_html,
-        None,
-        &seo,
-        &[],
-        &enqueued,
-        true,
-        true,
-    )?;
-    let full_html = if !preview_budget.hook_nonces.is_empty() {
-        let clear: Vec<(String, String)> = preview_budget
-            .hook_nonces
-            .entries()
-            .iter()
-            .map(|h| (h.nonce.clone(), String::new()))
-            .collect();
-        content_render::apply_render_hooks_to_document(full_html, "", &[], &[], "", &clear)?
-    } else {
-        full_html
-    };
     let full_html =
-        content_render::finalize_document_icons(full_html, &preview_budget.icon_nonces)?;
-    let full_html =
-        content_render::finalize_document_images(full_html, &preview_budget.image_nonces)?;
-    let full_html =
-        content_render::finalize_document_richtext(full_html, &preview_budget.richtext_nonces)?;
-    let full_html = content_render::inject_tailwind_runtime_if_needed(full_html);
+        finalize_preview_html_document(&template_html, &seo, &enqueued, &preview_budget)?;
     Ok(RenderedLayout {
         has_active_contact_form,
         needs_blocks_js: entry_rendered.needs_blocks_js || preview_budget.needs_blocks_js,

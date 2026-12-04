@@ -1,4 +1,5 @@
 mod adjacent_entries;
+mod entry_builder_body;
 mod entry_context_loaders;
 mod entry_lookup;
 mod entry_render_meta;

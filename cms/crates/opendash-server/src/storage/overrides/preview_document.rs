@@ -12,11 +12,12 @@ pub(in crate::storage) struct PreviewDocumentInputs<'a> {
     pub formatting: &'a template_sec::RenderFormattingConfig,
     pub search: Option<page::BuilderSearchData<'a>>,
     pub data: Option<&'a content_render::TemplateRenderData<'a>>,
+    pub query_bridge: Option<Arc<dyn template_sec::TemplateQueryExecutor>>,
 }
 
 #[allow(clippy::too_many_arguments)]
-pub(in crate::storage) async fn render_preview_document_in_tx(
-    tx: &mut Transaction<'_, Sqlite>,
+pub(in crate::storage) async fn render_preview_document(
+    db: &SqlitePool,
     target: &TemplateCandidate,
     source: Option<(&str, &str)>,
     draft: Option<&BuilderDocument>,
@@ -42,10 +43,6 @@ pub(in crate::storage) async fn render_preview_document_in_tx(
         })
     });
     let transient_docs: Vec<_> = budget.transient_part_documents.values().cloned().collect();
-    if !transient_docs.is_empty() {
-        let roots: Vec<_> = transient_docs.iter().collect();
-        collect_db_docs_and_hydrate_state_in_tx(tx, inputs.state, &roots, true).await?;
-    }
     let catalog = inputs.state.unified_block_schemas()?;
     let target_context =
         crate::theme::builder_context_for_manifest(target, inputs.active.map(|a| &a.manifest));
@@ -78,7 +75,16 @@ pub(in crate::storage) async fn render_preview_document_in_tx(
     } else {
         None
     };
-    let saved = get_typed_override_on_connection(tx, &key).await?;
+    let saved = {
+        let mut tx = db.begin().await?;
+        if !transient_docs.is_empty() {
+            let roots: Vec<_> = transient_docs.iter().collect();
+            collect_db_docs_and_hydrate_state_in_tx(&mut tx, inputs.state, &roots, true).await?;
+        }
+        let saved = get_typed_override_on_connection(&mut tx, &key).await?;
+        tx.rollback().await?;
+        saved
+    };
     let has_pure_template_root =
         target.kind != TemplateCandidateKind::Part && raw.is_some() && default.is_none();
     // A saved generic layout cannot supply an absent family root or pure MiniJinja template.
@@ -89,16 +95,25 @@ pub(in crate::storage) async fn render_preview_document_in_tx(
             .or_else(|| saved.as_ref().map(|r| &r.document))
             .or(default.as_ref())
     };
+    let eff_qb = inputs
+        .query_bridge
+        .clone()
+        .or_else(|| inputs.data.and_then(|d| d.query_bridge.clone()));
     let mut rendered = if let Some(doc) = document {
-        collect_effective_docs_and_hydrate_state_in_tx(
-            tx,
-            inputs.state,
-            &[doc],
-            inputs.active,
-            true,
-        )
-        .await?;
-        let graph = preview_part_graph(tx, target, doc, inputs.active, budget).await?;
+        let graph = {
+            let mut tx = db.begin().await?;
+            collect_effective_docs_and_hydrate_state_in_tx(
+                &mut tx,
+                inputs.state,
+                &[doc],
+                inputs.active,
+                true,
+            )
+            .await?;
+            let graph = preview_part_graph(&mut tx, target, doc, inputs.active, budget).await?;
+            tx.rollback().await?;
+            graph
+        };
         let context = PreviewRenderContext {
             state: inputs.state,
             graph: &graph,
@@ -111,9 +126,10 @@ pub(in crate::storage) async fn render_preview_document_in_tx(
             search: inputs.search,
             template_data: inputs.data,
             loader_templates: inputs.active.map(|a| &a.loader_templates),
+            query_bridge: eff_qb.clone(),
         };
         render_preview_builder(
-            tx,
+            db,
             doc,
             slot,
             &context,
@@ -127,8 +143,8 @@ pub(in crate::storage) async fn render_preview_document_in_tx(
         )
         .await?
     } else if target.kind == TemplateCandidateKind::Part {
-        render_preview_named_part_in_tx(
-            tx,
+        render_preview_named_part(
+            db,
             target.part_key.as_deref().unwrap_or(""),
             inputs.state,
             inputs.active,
@@ -136,6 +152,7 @@ pub(in crate::storage) async fn render_preview_document_in_tx(
             inputs.route,
             inputs.locale,
             inputs.data,
+            eff_qb.clone(),
             budget,
             inputs.cache,
         )
@@ -199,8 +216,8 @@ pub(in crate::storage) async fn render_preview_document_in_tx(
         if part_key == "opendash-main-region" {
             continue;
         }
-        if let Some(mut part) = render_preview_named_part_in_tx(
-            tx,
+        if let Some(mut part) = render_preview_named_part(
+            db,
             &part_key,
             inputs.state,
             inputs.active,
@@ -208,6 +225,7 @@ pub(in crate::storage) async fn render_preview_document_in_tx(
             inputs.route,
             inputs.locale,
             inputs.data,
+            eff_qb.clone(),
             budget,
             inputs.cache,
         )
@@ -221,7 +239,7 @@ pub(in crate::storage) async fn render_preview_document_in_tx(
             trusted.insert(part_key, String::new());
         }
     }
-    rendered.html = template_sec::render_preview_csec_fragment_with_loader_and_config(
+    rendered.html = template_sec::render_preview_csec_fragment_with_loader_config_and_queries(
         &key,
         &prepared,
         template_sec::json_to_safe_value(inputs.theme_context),
@@ -231,6 +249,7 @@ pub(in crate::storage) async fn render_preview_document_in_tx(
         budget,
         inputs.policy,
         inputs.formatting,
+        eff_qb.as_ref(),
     )
     .map_err(ApiError::bad_request)?;
     Ok(rendered)

@@ -22,15 +22,19 @@ pub(in crate::storage) async fn mutate_entry_builder(
     }
     check_entry_builder_cas(&before, expected_version, &mutation)?;
     let mut normalized_candidate = None;
+    let mut preflight_preview = None;
     if let EntryBuilderMutation::Save(document) = &mutation {
-        let mut state =
+        let state =
             validate_entry_builder_document(&mut read_tx, &before, role, document).await?;
         let schemas = state.unified_block_schemas()?;
         let normalized = strip_document_default_props(document, &schemas);
-        render_entry_builder_preview(&mut read_tx, &before, &mut state, &normalized, false).await?;
-        normalized_candidate = Some(normalized);
+        normalized_candidate = Some(normalized.clone());
+        preflight_preview = Some((state, normalized));
     }
     read_tx.commit().await?;
+    if let Some((mut state, normalized)) = preflight_preview {
+        render_entry_builder_preview_with_pool(db, &before, &mut state, &normalized, false).await?;
+    }
     let mut candidate_values = before.values.clone();
     if type_key != "pattern" {
         match &mutation {
@@ -99,12 +103,10 @@ pub(in crate::storage) async fn mutate_entry_builder(
         let normalized_doc: Option<BuilderDocument>;
         let (mode, document) = match mutation {
             EntryBuilderMutation::Save(document) => {
-                let mut state =
+                let state =
                     validate_entry_builder_document(&mut tx, &current, role, document).await?;
                 let schemas = state.unified_block_schemas()?;
                 let normalized = strip_document_default_props(document, &schemas);
-                render_entry_builder_preview(&mut tx, &current, &mut state, &normalized, false)
-                    .await?;
                 let raw = String::from_utf8(
                     normalized
                         .to_json()
@@ -157,14 +159,10 @@ pub(in crate::storage) async fn mutate_entry_builder(
         let normalized_doc: Option<BuilderDocument>;
         let (mode_db, next_values, ref_doc) = match mutation {
             EntryBuilderMutation::Save(document) => {
-                let mut state =
+                let state =
                     validate_entry_builder_document(&mut tx, &current, role, document).await?;
                 let schemas = state.unified_block_schemas()?;
                 let normalized = strip_document_default_props(document, &schemas);
-                // Enforce the same renderer output/node/list/form limits even when
-                // the caller saves directly without ever requesting Preview.
-                render_entry_builder_preview(&mut tx, &current, &mut state, &normalized, false)
-                    .await?;
                 let body_blocks =
                     opendash_core::builder_blocks::serialize_builder_document_to_blocks(
                         &normalized,

@@ -93,6 +93,7 @@ fn empty_css_url_allowed_in_inline_style_for_null_cover_url() {
             is_preview: false,
             fmt_cfg: &fmt_cfg,
             loop_context: None,
+            query_bridge: None,
         },
         &mut budget,
     )
@@ -265,6 +266,7 @@ fn block_anti_editor_xss_and_safe_utilities_enforced() {
             is_preview: false,
             fmt_cfg: &fmt_cfg,
             loop_context: None,
+            query_bridge: None,
         },
         &mut budget,
     )

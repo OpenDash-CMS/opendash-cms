@@ -348,6 +348,7 @@ pub(crate) fn render_preview_loader_fragment(
     loader_templates: &BTreeMap<String, String>,
     budget: &mut PreviewCompositionBudget,
     fmt_cfg: &RenderFormattingConfig,
+    query_bridge: Option<&Arc<dyn TemplateQueryExecutor>>,
 ) -> Result<String, &'static str> {
     check_no_forbidden_markers(source)?;
     let mut env = trusted_environment_with_config(fmt_cfg);
@@ -471,6 +472,9 @@ pub(crate) fn render_preview_loader_fragment(
         },
     );
 
+    if let Some(qb) = query_bridge {
+        qb.clone().install_into(&mut env);
+    }
     env.set_fuel(Some(budget.fuel_remaining));
     let captured = env
         .get_template(name)
@@ -517,5 +521,8 @@ pub(crate) fn render_preview_loader_fragment(
         shell,
         &out,
     )?;
+    if let Some(qb) = query_bridge {
+        qb.drain_richtext_nonces(&mut budget.richtext_nonces)?;
+    }
     Ok(out)
 }

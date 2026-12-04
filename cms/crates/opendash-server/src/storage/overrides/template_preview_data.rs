@@ -62,6 +62,7 @@ pub(in crate::storage) struct OwnedPreviewTemplateData {
     pub archive_entries: Vec<EntryView>,
     pub content_type: Option<ArchiveTypeSummary>,
     pub term: Option<TermRenderSummary>,
+    pub query_bridge: Option<std::sync::Arc<dyn crate::template_sec::TemplateQueryExecutor>>,
 }
 
 impl OwnedPreviewTemplateData {
@@ -97,6 +98,7 @@ impl OwnedPreviewTemplateData {
             content_type: self.content_type.as_ref(),
             term: self.term.as_ref(),
             is_preview: true,
+            query_bridge: self.query_bridge.clone(),
         }
     }
 }
@@ -512,5 +514,6 @@ pub(in crate::storage) async fn build_preview_template_data_in_tx(
         archive_entries,
         content_type,
         term,
+        query_bridge: None,
     })
 }

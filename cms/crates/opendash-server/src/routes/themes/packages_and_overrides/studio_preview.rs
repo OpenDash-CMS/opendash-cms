@@ -66,7 +66,7 @@ pub async fn studio_preview(
                 "template_diagnostic",
                 msg.as_ref(),
             );
-            let mut resp = (
+            let resp = (
                 StatusCode::UNPROCESSABLE_ENTITY,
                 Json(serde_json::json!({
                     "code": "template_diagnostic",

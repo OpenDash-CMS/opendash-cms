@@ -98,6 +98,7 @@ pub mod contact_triage;
 
 pub mod contact_export;
 pub mod secret_refs;
+pub mod template_queries;
 
 #[cfg(test)]
 pub mod storage_layout_test_support;

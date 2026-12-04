@@ -147,6 +147,7 @@ pub struct BlockRenderInputs<'a> {
     pub fmt_cfg: &'a RenderFormattingConfig,
     pub loop_context: Option<LoopBlockContext<'a>>,
     pub part_context: Option<PartBlockContext>,
+    pub query_bridge: Option<&'a Arc<dyn TemplateQueryExecutor>>,
 }
 
 /// Pre-compiles a block template once into a reusable `Environment<'static>`
@@ -321,6 +322,9 @@ pub fn render_block_csec_compiled(
         &overflowed,
     );
     install_hook_function(&mut env, &budget.hook_nonces, &local_hooks);
+    if let Some(qb) = inputs.query_bridge {
+        qb.clone().install_into(&mut env);
+    }
     env.set_fuel(Some(node_fuel));
     let captured = env
         .get_template(block_id)
@@ -377,6 +381,9 @@ pub fn render_block_csec_compiled(
         .unwrap_or_else(|e| e.into_inner())
         .clone();
     budget.hook_nonces.extend(hook_additions);
+    if let Some(qb) = inputs.query_bridge {
+        qb.drain_richtext_nonces(&mut budget.richtext_nonces)?;
+    }
     Ok(out)
 }
 

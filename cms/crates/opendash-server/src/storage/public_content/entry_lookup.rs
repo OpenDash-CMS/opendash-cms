@@ -157,10 +157,9 @@ pub async fn load_entry_render_snapshot_with_options(
     list_pages: &std::collections::BTreeMap<String, i64>,
 ) -> ApiResult<Option<PublicEntryRenderSnapshot>> {
     use crate::error::ApiError;
-    use crate::storage::{builder, content, overrides, theme};
+    use crate::storage::{content, overrides, theme};
     use opendash_core::{
-        content::{ContentSupport, FieldRole, PublicExposure},
-        registry::{DeclarationState, ProviderStatus},
+        content::ContentTypeDefinition,
         theme::TemplateCandidateKind,
     };
     let mut tx = db.begin().await?;
@@ -233,16 +232,6 @@ pub async fn load_entry_render_snapshot_with_options(
         active.as_ref().map(|v| &v.page_layouts),
     )
     .await?;
-    let body_allows_public_builder = effective_schema.base.status == ProviderStatus::Active
-        && effective_schema.base.declaration_state == DeclarationState::Declared
-        && effective_schema
-            .effective_fields
-            .get("body")
-            .is_some_and(|fe| {
-                fe.definition.field_type == opendash_core::field_schema::FieldType::Richtext
-                    && fe.definition.effective_acl().2 == PublicExposure::Public
-                    && fe.definition.effective_acl().0 == FieldRole::Editor
-            });
     let mut render_budget = crate::page::RenderBudget::new();
     populate_entry_render_budget(
         &mut tx,
@@ -252,94 +241,19 @@ pub async fn load_entry_render_snapshot_with_options(
         list_base_path,
     )
     .await?;
-    let raw_body = entry.values.get("body").and_then(serde_json::Value::as_str);
-    let body = if !matches!(entry.content_type_key.as_str(), "pattern" | "section")
-        && effective_schema
-            .base
-            .descriptor
-            .settings
-            .supports(ContentSupport::Builder)
-        && body_allows_public_builder
-        && raw_body.is_some_and(opendash_core::builder_blocks::contains_blocks)
-    {
-        let mut state = builder::read_render_context_for_locale_tx(
-            &mut tx,
-            Some(entry_locale.as_str()),
-            false,
-            Some(list_base_path),
-        )
-        .await?;
-        let schemas = state.unified_block_schemas()?;
-        let doc = opendash_core::builder_blocks::parse_blocks_lenient_with_schemas(
-            raw_body.unwrap_or(""),
-            &schemas,
-        )
-        .document;
-        builder::hydrate_render_context_for_documents_in_conn(&mut tx, &mut state, &[&doc], false)
-            .await?;
-        let lists = builder::resolve_lists_in_tx_for_locale_with_budget(
-            &mut tx,
-            &doc,
-            list_pages,
-            Some(entry_locale.as_str()),
-            &mut render_budget,
-        )
-        .await?;
-        let forms = builder::resolve_contact_forms_in_tx(&mut tx, &doc).await?;
-        let patterns = builder::resolve_patterns_in_tx_with_budget(
-            &mut tx,
-            &mut state,
-            &doc,
-            false,
-            &mut render_budget,
-            cache,
-        )
-        .await?;
-        let (parts, part_forms, part_js, part_popup, mut part_diags) =
-            overrides::resolve_entry_builder_parts_in_tx(
-                &mut tx,
-                &doc,
-                &mut state,
-                active.as_ref(),
-                entry_locale.as_str(),
-                list_pages,
-                list_base_path,
-                false,
-                &mut render_budget,
-                cache,
-            )
-            .await?;
-        let mut rendered = crate::page::render_builder_with_budget_and_base_path(
-            &state,
-            &doc,
-            false,
-            &lists,
-            &forms,
-            Some(&crate::page::BuilderTemplateContext {
-                fmt_cfg: None,
-                content_html: None,
-                parts: &parts,
-                search: None,
-                template_data: None,
-                route_context: None,
-            }),
-            &patterns,
-            false,
-            crate::page::RenderAnnotationScope::None,
-            "entry",
-            list_base_path,
-            &mut render_budget,
-            cache,
-        )?;
-        rendered.has_active_contact_form |= part_forms;
-        rendered.needs_blocks_js |= part_js;
-        rendered.has_popup |= part_popup;
-        rendered.diagnostics.append(&mut part_diags);
-        Some(rendered)
-    } else {
-        None
-    };
     tx.commit().await?;
+    let body = super::entry_builder_body::render_public_entry_builder_body(
+        db,
+        &entry,
+        &effective_schema,
+        active.as_ref(),
+        &entry_locale,
+        list_base_path,
+        list_pages,
+        &mut render_budget,
+        cache,
+    )
+    .await?;
     Ok(Some(PublicEntryRenderSnapshot {
         entry,
         locale: entry_locale,

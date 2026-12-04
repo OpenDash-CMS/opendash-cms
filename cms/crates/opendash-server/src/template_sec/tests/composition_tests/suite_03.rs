@@ -238,6 +238,7 @@ fn block_csec_blocks_html5_comment_smuggling_duplicate_attrs_entity_urls_and_ric
             is_preview: false,
             fmt_cfg: &fmt_cfg,
             loop_context: None,
+            query_bridge: None,
         },
         &mut budget,
     )
@@ -366,6 +367,7 @@ fn block_csec_supports_nested_group_icon_link_spacing_and_dynamic_menus() {
             is_preview: false,
             fmt_cfg: &fmt_cfg,
             loop_context: None,
+            query_bridge: None,
         },
         &mut budget,
     )
@@ -493,6 +495,7 @@ fn container_block_csec_enforces_safe_body_nesting_balanced_if_and_budget() {
             is_preview: false,
             fmt_cfg: &fmt_cfg,
             loop_context: None,
+            query_bridge: None,
         },
         &mut budget,
     )

@@ -166,6 +166,13 @@ fn render_csec_node(
                     is_preview: env.is_preview,
                     fmt_cfg: &fmt_cfg,
                     loop_context: None,
+                    query_bridge: env
+                        .context
+                        .and_then(|c| {
+                            c.query_bridge
+                                .as_ref()
+                                .or_else(|| c.template_data.and_then(|td| td.query_bridge.as_ref()))
+                        }),
                 },
                 env.budget,
             )

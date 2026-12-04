@@ -52,6 +52,7 @@ fn od_image_enforces_csec_provenance_nonce_boundaries_and_attributes() {
             is_preview: false,
             fmt_cfg: &fmt_cfg,
             loop_context: None,
+            query_bridge: None,
         },
         &mut budget,
     )
@@ -103,6 +104,7 @@ fn od_image_enforces_csec_provenance_nonce_boundaries_and_attributes() {
                 is_preview: false,
                 fmt_cfg: &fmt_cfg,
                 loop_context: None,
+                query_bridge: None,
             },
             &mut forged_budget,
         )
