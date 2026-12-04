@@ -193,14 +193,15 @@ impl http_body::Body for ErrorBodyReplay {
     }
 }
 
-async fn read_bounded_error_body(
+pub(crate) async fn read_bounded_body(
     mut body: axum::body::Body,
+    limit: usize,
 ) -> Result<axum::body::Bytes, axum::body::Body> {
     use http_body::Body as _;
     if body
         .size_hint()
         .upper()
-        .is_some_and(|n| n > MAX_LOCALIZED_ERROR_BYTES as u64)
+        .is_some_and(|n| n > limit as u64)
     {
         return Err(body);
     }
@@ -216,7 +217,7 @@ async fn read_bounded_error_body(
             .map(|b| b.len());
         frames.push_back(frame);
         if let Some(len) = data_len
-            && len <= MAX_LOCALIZED_ERROR_BYTES.saturating_sub(total)
+            && len <= limit.saturating_sub(total)
         {
             total += len;
         } else {
@@ -303,7 +304,7 @@ pub(crate) async fn localize_error_response(
         return response;
     }
     let (mut parts, body) = response.into_parts();
-    let original = match read_bounded_error_body(body).await {
+    let original = match read_bounded_body(body, MAX_LOCALIZED_ERROR_BYTES).await {
         Ok(bytes) => bytes,
         Err(body) => return axum::response::Response::from_parts(parts, body),
     };

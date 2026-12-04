@@ -1,3 +1,4 @@
+import { metadataLabel } from '../../i18n/metadata.ts';
 import { useRowUids } from '../../components/useRowUids.ts';
 import React, { useState } from 'react';
 import { AdminButton } from '../../components/AdminPrimitives.tsx';
@@ -40,7 +41,7 @@ export const GroupControl: React.FC<{
       data-testid={`field-group-${field.key}`}
     >
       <legend className="px-1 text-xs font-semibold text-zinc-900">
-        {field.label}
+        {metadataLabel(field, 'label', field.label)}
         {field.required && <span className="ml-0.5 text-rose-600">*</span>}
       </legend>
       {field.instructions && (
@@ -141,7 +142,7 @@ export const RepeaterControl: React.FC<{
     <div className="space-y-2" data-testid={`field-repeater-${field.key}`}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <FieldLabelHeader
-          label={field.label}
+          label={metadataLabel(field, 'label', field.label)}
           required={field.required}
           badge={_n("{{count}} / {{max}} row", "{{count}} / {{max}} rows", rows.length, { max: maxItems })}
         />

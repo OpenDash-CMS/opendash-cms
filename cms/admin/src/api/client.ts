@@ -1,3 +1,4 @@
+import { registerMetadataDisplay } from '../i18n/metadata.ts';
 import { __ } from '../i18n/index.tsx';
 import type { PluginLifecycleConfirmation } from '../types.ts';
 import type { MissingRefsReport } from './revisions.ts';
@@ -313,7 +314,7 @@ export async function requestJsonWithHeaders<T>(url: string, options: ApiRequest
   }
 
   try {
-    return { data: JSON.parse(text) as T, headers: res.headers };
+    return { data: registerMetadataDisplay(JSON.parse(text) as T), headers: res.headers };
   } catch {
     throw new ApiClientError(res.status, __("The server response is not valid JSON."));
   }

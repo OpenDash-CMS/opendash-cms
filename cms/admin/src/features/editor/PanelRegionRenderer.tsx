@@ -1,3 +1,4 @@
+import { metadataLabel } from '../../i18n/metadata.ts';
 import type { SeoWorkspace } from "./seoDraft.ts";
 import { MixedBodyEditor } from './MixedBodyEditor.tsx';
 import { EntrySeoPanel } from './EntrySeoPanel.tsx';
@@ -508,7 +509,7 @@ export const PanelRegionRenderer: React.FC<PanelRegionRendererProps> = ({
             >
               {!isChromelessPanel && (
                 <div className="flex items-center justify-between gap-2">
-                  <h3 className="text-sm font-semibold text-zinc-900">{proj.panel.title}</h3>
+                  <h3 className="text-sm font-semibold text-zinc-900">{metadataLabel(proj.panel, 'title', proj.panel.title)}</h3>
                   {proj.panel.collapsible && (
                     <button
                       type="button"

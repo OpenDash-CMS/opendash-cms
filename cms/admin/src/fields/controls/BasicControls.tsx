@@ -1,3 +1,4 @@
+import { metadataLabel } from '../../i18n/metadata.ts';
 import React, { useId } from 'react';
 import {
   RangeNumberControl,
@@ -85,7 +86,7 @@ export function TextControl({
 
   return (
     <div className="space-y-1">
-      <FieldLabelHeader htmlFor={id} label={field.label} required={field.required} />
+      <FieldLabelHeader htmlFor={id} label={metadataLabel(field, 'label', field.label)} required={field.required} />
       <AffixWrap prepend={field.prepend} append={field.append}>
         <input
           id={id}
@@ -120,7 +121,7 @@ export function TextareaControl({
 
   return (
     <div className="space-y-1">
-      <FieldLabelHeader htmlFor={id} label={field.label} required={field.required} />
+      <FieldLabelHeader htmlFor={id} label={metadataLabel(field, 'label', field.label)} required={field.required} />
       <textarea
         id={id}
         rows={rows}
@@ -155,7 +156,7 @@ export function NumberControl({
   return (
     <div className="flex items-center justify-between gap-2">
       <div className="flex min-w-0 items-center gap-1.5">
-        <FieldLabelHeader htmlFor={id} label={field.label} required={field.required} badge={badge} />
+        <FieldLabelHeader htmlFor={id} label={metadataLabel(field, 'label', field.label)} required={field.required} badge={badge} />
         <ResponsiveDot info={responsiveInfo} />
       </div>
       <div className="w-24 shrink-0">
@@ -202,7 +203,7 @@ export function RangeControl({
   const numVal = typeof value === 'number' && Number.isFinite(value) ? value : undefined;
   return (
     <RangeNumberControl
-      label={field.label}
+      label={metadataLabel(field, 'label', field.label)}
       value={numVal}
       fallbackValue={typeof field.default === 'number' ? field.default : field.min ?? 0}
       min={field.min ?? 0}

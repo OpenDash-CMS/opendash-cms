@@ -39,3 +39,7 @@ Default policy is opaque when absent; a registered code or catalog string never 
 ## Additional exact source ownership
 
 S01/S04 adapters may modify `cms/crates/opendash-server/src/l10n/metadata_sources.rs` (new), `cms/crates/opendash-server/src/storage/package_installations/mod.rs`, `cms/crates/opendash-server/src/plugin/manager/mod.rs`, `cms/crates/opendash-server/src/plugin/manager/runtime_exec.rs`, `cms/crates/opendash-server/src/plugin/manager/owner_action/actions.rs`, `cms/crates/opendash-server/src/l10n/registry.rs`, `cms/crates/opendash-server/src/l10n/mod.rs`, and `cms/admin/src/i18n/index.tsx` for snapshot/binding/refresh logic. Actual module declarations stay in existing `cms/crates/opendash-server/src/routes/operations/mod.rs`, server test domain root and `cms/crates/opendash-server/src/l10n/mod.rs`. No code changes outside these files, the spec's main table and the coverage manifest are authorized. New fixture/test files are listed in the main spec or this contract, with no unrestricted source directory globs.
+
+## Transport adapter implementation ownership
+
+The repeated route view adaptation is shared by `cms/crates/opendash-server/src/l10n/metadata_response.rs` (new) and its existing `app.rs` layer registration, after route authentication/role filtering. It preserves each producer row and array/item wire placement above. `i18n.rs::read_bounded_body` is reused with explicit limits and body replay on adaptation failure. This does not authorize localization of other success payloads.

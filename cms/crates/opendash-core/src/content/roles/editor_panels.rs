@@ -151,7 +151,7 @@ pub fn build_core_and_group_panels(
     panels.push(core_panel(
         "core:header_bar",
         "header_bar",
-        "Thanh tiêu đề",
+        "Header bar",
         type_key,
         EditorRegion::HeaderBar,
         vec![EditorRegion::HeaderBar],
@@ -162,7 +162,7 @@ pub fn build_core_and_group_panels(
     panels.push(core_panel(
         "core:title_slug",
         "title_slug",
-        "Tiêu đề & Đường dẫn",
+        "Title & permalink",
         type_key,
         EditorRegion::MainPrimary,
         all_regions.clone(),
@@ -175,7 +175,7 @@ pub fn build_core_and_group_panels(
         panels.push(core_panel(
             "core:body_editor",
             "body_editor",
-            "Nội dung chính",
+            "Main content",
             type_key,
             EditorRegion::MainPrimary,
             all_regions.clone(),
@@ -191,7 +191,7 @@ pub fn build_core_and_group_panels(
         panels.push(core_panel(
             "core:excerpt",
             "excerpt",
-            "Tóm tắt",
+            "Excerpt",
             type_key,
             EditorRegion::MainBottom,
             all_regions.clone(),
@@ -204,7 +204,7 @@ pub fn build_core_and_group_panels(
     panels.push(core_panel(
         "core:seo",
         "seo",
-        "Cấu hình SEO",
+        "SEO settings",
         type_key,
         EditorRegion::MainBottom,
         all_regions.clone(),
@@ -216,7 +216,7 @@ pub fn build_core_and_group_panels(
     panels.push(core_panel(
         "core:publish_box",
         "publish_box",
-        "Xuất bản & Trạng thái",
+        "Publish & status",
         type_key,
         EditorRegion::Sidebar,
         all_regions.clone(),
@@ -234,7 +234,7 @@ pub fn build_core_and_group_panels(
         panels.push(core_panel(
             "core:page_attributes",
             "page_attributes",
-            "Thuộc tính trang",
+            "Page attributes",
             type_key,
             EditorRegion::Sidebar,
             all_regions.clone(),
@@ -250,7 +250,7 @@ pub fn build_core_and_group_panels(
         panels.push(core_panel(
             "core:featured_image",
             "featured_image",
-            "Ảnh đại diện",
+            "Featured image",
             type_key,
             EditorRegion::Sidebar,
             all_regions.clone(),
@@ -264,7 +264,7 @@ pub fn build_core_and_group_panels(
         panels.push(core_panel(
             "core:taxonomies",
             "taxonomies",
-            "Phân loại",
+            "Taxonomies",
             type_key,
             EditorRegion::Sidebar,
             all_regions.clone(),

@@ -1,3 +1,4 @@
+import { metadataLabel } from '../i18n/metadata.ts';
 import type { TemplateEditPolicy } from '../api/studio.ts';
 import { validateStudioTemplate } from './studioTemplatePolicy.ts';
 import { insertVisualBlock } from '../builder/document/visual_insertion.ts';
@@ -154,7 +155,7 @@ export function StudioBlockCatalog({
   const matchesQuery = (item: BlockCatalogItemDto): boolean => {
     if (!normalized) return true;
     if (
-      item.schema.title.toLocaleLowerCase().includes(normalized)
+      metadataLabel(item.schema, 'title', item.schema.title).toLocaleLowerCase().includes(normalized)
       || item.block_id.toLocaleLowerCase().includes(normalized)
     ) {
       return true;
@@ -273,7 +274,7 @@ export function StudioBlockCatalog({
                           {symbol}
                         </span>
                       )}
-                      <span className="break-words text-xs font-semibold text-slate-800">{item.schema.title}</span>
+                      <span className="break-words text-xs font-semibold text-slate-800">{metadataLabel(item.schema, 'title', item.schema.title)}</span>
                       <span className="break-words text-[11px] text-slate-500">{blocked ?? item.block_id}</span>
                     </button>
                     {presets.length > 0 && (

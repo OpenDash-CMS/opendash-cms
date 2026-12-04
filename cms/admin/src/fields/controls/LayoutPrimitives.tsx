@@ -1,3 +1,4 @@
+import { metadataLabel } from '../../i18n/metadata.ts';
 import React from 'react';
 import { AdminAlert, AdminTabs, type AdminTabItem } from '../../components/AdminPrimitives.tsx';
 import type { FieldSpec } from '../types.ts';
@@ -11,7 +12,7 @@ export const FieldMessageBanner: React.FC<{ field: FieldSpec }> = ({ field }) =>
         data-testid={`field-message-${field.key}`}
         className="rounded-lg border border-zinc-200 bg-zinc-50 px-3.5 py-2.5 text-sm text-zinc-800"
       >
-        {field.label && <p className="mb-0.5 text-xs font-semibold text-zinc-900">{field.label}</p>}
+        {metadataLabel(field, 'label', field.label) && <p className="mb-0.5 text-xs font-semibold text-zinc-900">{metadataLabel(field, 'label', field.label)}</p>}
         <p className="whitespace-pre-line text-xs text-zinc-700">{body}</p>
       </div>
     );
@@ -21,7 +22,7 @@ export const FieldMessageBanner: React.FC<{ field: FieldSpec }> = ({ field }) =>
       tone={field.tone === 'warning' ? 'warning' : 'info'}
       data-testid={`field-message-${field.key}`}
     >
-      {field.label && <p className="mb-0.5 text-xs font-semibold">{field.label}</p>}
+      {metadataLabel(field, 'label', field.label) && <p className="mb-0.5 text-xs font-semibold">{metadataLabel(field, 'label', field.label)}</p>}
       <p className="whitespace-pre-line text-xs">{body}</p>
     </AdminAlert>
   );
