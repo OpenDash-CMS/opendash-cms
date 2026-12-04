@@ -15,6 +15,11 @@ pub struct PackageSource {
 }
 pub type PackageSources = BTreeMap<(String, String), PackageSource>;
 
+#[cfg(test)]
+thread_local! {
+    pub(super) static SOURCE_QUERIES: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
 fn owner(value: &Value) -> Option<(String, String)> {
     if let Some(kind) = value.pointer("/owner/kind").and_then(Value::as_str) {
         return Some((
@@ -208,7 +213,10 @@ pub async fn load_package_sources(
     }
     let mut packages = PackageSources::new();
     for (kind, scope) in [("theme", L10nScope::Theme), ("plugin", L10nScope::Plugin)] {
-        for package in crate::storage::package_installations::list(&state.db, kind).await? {
+        let installed = crate::storage::package_installations::list(&state.db, kind).await?;
+        #[cfg(test)]
+        SOURCE_QUERIES.with(|count| count.set(count.get() + 1));
+        for package in installed {
             if package.availability != "ready" {
                 continue;
             }

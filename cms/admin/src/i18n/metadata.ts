@@ -4,13 +4,22 @@ export interface DisplayI18n {
   catalog_version: string;
   labels: Record<string, string>;
 }
+const metadataAliases = new WeakMap<object, object>();
 const provenanceRoot = Symbol('metadata-provenance-root');
 const displayLeaves = new WeakMap<object, Map<string, string>>();
 const views = new WeakMap<object, { own?: Map<string, string>; children: unknown[]; view: object }>();
 const authored = new Set(['display_i18n', 'values', 'props', 'data', 'rows', 'default', 'presets', 'default_children']);
 
 export function metadataLabel<T extends string | null | undefined>(object: object, key: string, raw: T): T {
-  return (displayLeaves.get(object)?.get(key) ?? raw) as T;
+  const source = metadataAliases.get(object) ?? object;
+  if (source !== object && (source as Record<string, unknown>)[key] !== raw) return raw;
+  return (displayLeaves.get(source)?.get(key) ?? raw) as T;
+}
+
+/** A read-only flat DTO adapter retains the original display authority and raw values. */
+export function inheritMetadataDisplay<T extends object>(view: T, raw: object): T {
+  metadataAliases.set(view, raw);
+  return view;
 }
 
 /** A stable display copy for value controls; label-editing controls use the raw DTO. */

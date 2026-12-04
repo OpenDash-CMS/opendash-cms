@@ -1,5 +1,7 @@
 //! M7-S15-T03: native HTTP/SQLite proof for atomic composite publication.
 //! All roots and HTTP traffic are disposable and loopback-only.
+#[path = "../support/sitemap_ready.rs"]
+mod sitemap_ready;
 use std::{
     fs,
     net::TcpListener,
@@ -288,14 +290,7 @@ async fn composite_published_create_is_atomic_v1_and_draft_stays_private() {
         );
         assert_eq!(count_slug(&db, &format!("bypass-{kind}")).await, 0);
     }
-    let sitemap = client
-        .get(format!("{}/sitemaps/1.xml", site.base))
-        .send()
-        .await
-        .unwrap()
-        .text()
-        .await
-        .unwrap();
+    let sitemap = sitemap_ready::ready_part(&client, &site.base, &cookie).await;
     assert!(sitemap.contains("/g5-post") && sitemap.contains("/g5-page"));
     assert!(!sitemap.contains("private-post") && !sitemap.contains("private-page"));
     db.close().await;

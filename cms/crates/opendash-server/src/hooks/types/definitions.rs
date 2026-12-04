@@ -119,6 +119,21 @@ pub struct ContentBeforeSaveVeto {
     pub field_errors: std::collections::BTreeMap<String, String>,
 }
 
+impl ContentBeforeSaveVeto {
+    /// Preserve execution provenance across the manager -> hook -> HTTP adapters.
+    pub(crate) fn from_run_failure(response: crate::plugin::manager::PluginRunResponse) -> Self {
+        Self {
+            core_origin: response.core_origin,
+            code: response.code.unwrap_or_else(|| "hook_failed".into()),
+            message: opendash_core::hooks::sanitize_plain_text(
+                response.error.as_deref().unwrap_or("Extension hook failed"),
+                256,
+            ),
+            field_errors: Default::default(),
+        }
+    }
+}
+
 pub(crate) const CONTENT_HOOK_PHASE_BUDGET: Duration = Duration::from_secs(5);
 
 #[derive(Debug)]

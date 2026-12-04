@@ -222,3 +222,41 @@ fn host_provenance_is_not_serialized_and_guest_codes_never_establish_trust() {
             .is_none()
     );
 }
+
+#[test]
+fn before_save_execution_failure_carries_origin_through_the_http_veto_adapter() {
+    use super::error_policy::{ErrorLocalizationPolicy, HostErrorCode, veto_response};
+    for origin in [false, true] {
+        let result = crate::plugin::manager::PluginRunResponse {
+            core_origin: origin,
+            success: false,
+            data: None,
+            error: Some("Cần đăng nhập.".into()),
+            code: Some("required_field_missing".into()),
+            correlation_id: "test".into(),
+            confirmation: None,
+        };
+        let veto = crate::hooks::ContentBeforeSaveVeto::from_run_failure(result);
+        assert_eq!(veto.core_origin, origin);
+        assert_eq!(veto.message, "Cần đăng nhập.");
+        let response = veto_response(veto, axum::http::HeaderMap::new());
+        match response
+            .extensions()
+            .get::<ErrorLocalizationPolicy>()
+            .unwrap()
+        {
+            ErrorLocalizationPolicy::CoreJson { pointers } => {
+                assert_eq!(pointers.contains(&"/message".to_owned()), origin)
+            }
+            other => panic!("Unexpected policy {other:?}"),
+        }
+        assert_eq!(
+            response.extensions().get::<HostErrorCode>().unwrap().0,
+            if origin {
+                "revision.required_field_missing"
+            } else {
+                "hook.before_save_veto"
+            }
+        );
+    }
+}

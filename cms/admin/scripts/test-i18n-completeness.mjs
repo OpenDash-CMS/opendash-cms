@@ -38,6 +38,16 @@ test('escaped pointers work without translating an adjacent identical author lab
   assert.equal(m.metadataLabel(raw['a/b'], '~label', raw['a/b']['~label']), 'Lưu');
   assert.equal(m.metadataLabel(raw, 'label', raw.label), 'Save');
 });
+test('read-only package view adapters follow source refresh without translating edited values', () => {
+  const source = m.registerMetadataDisplay({ description: 'Package description', display_i18n: {locale:'vi',catalog_version:'1',labels:{'/description':'Mô tả gói'}} });
+  const view = m.inheritMetadataDisplay({ description: source.description }, source);
+  assert.equal(m.metadataLabel(view, 'description', view.description), 'Mô tả gói');
+  m.refreshMetadataDisplay(source, m.registerMetadataDisplay({description:'Package description',display_i18n:{locale:'vi',catalog_version:'2',labels:{'/description':'Mô tả mới'}}}));
+  assert.equal(m.metadataLabel(view, 'description', view.description), 'Mô tả mới');
+  assert.equal(JSON.stringify(view), '{"description":"Package description"}');
+  view.description = 'User edited description';
+  assert.equal(m.metadataLabel(view, 'description', view.description), 'User edited description');
+});
 test('refresh changes only the view and removes obsolete provider bindings', () => {
   const current = m.registerMetadataDisplay(dto({ '/fields/0/label': 'Lưu' }));
   const before = JSON.stringify(current);

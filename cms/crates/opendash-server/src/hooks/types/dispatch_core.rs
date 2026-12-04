@@ -314,23 +314,15 @@ impl HookDispatcher {
                     {
                         Ok(run_resp) => run_resp.data.unwrap_or(Value::Null),
                         Err((_status, resp)) => {
-                            let err_msg = opendash_core::hooks::sanitize_plain_text(
-                                resp.error.as_deref().unwrap_or("Extension hook failed"),
-                                256,
-                            );
+                            let veto = ContentBeforeSaveVeto::from_run_failure(resp);
                             self.plugin_manager
                                 .record_owner_hook_failure(
                                     &sub.owner,
                                     &envelope.correlation_id,
-                                    &err_msg,
+                                    &veto.message,
                                 )
                                 .await;
-                            return Err(ContentBeforeSaveVeto {
-                                core_origin: true,
-                                code: resp.code.unwrap_or_else(|| "hook_failed".into()),
-                                message: err_msg,
-                                field_errors: Default::default(),
-                            });
+                            return Err(veto);
                         }
                     };
 

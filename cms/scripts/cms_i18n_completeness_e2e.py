@@ -14,6 +14,7 @@ import traceback
 import urllib.request
 from playwright.sync_api import expect, sync_playwright
 from e2e_helpers import admin_login, api_json, free_port, set_cms_locale, stop_server
+from cms_i18n_package_checks import package_checks
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 
@@ -88,6 +89,18 @@ def run(args, report):
                     locales = api_json(ctx, "POST", base, "/api/admin/locales", {"code":"en", "label":"English", "direction":"ltr"}, csrf, {"If-Match":f'"v{locales["version"]}"'}, expected=201)
                 endpoints = ["/api/admin/builder/blocks", "/api/admin/content-types/post/effective-editor-config", "/api/admin/content-types/page/effective-editor-config", "/api/admin/taxonomy/definitions"]
                 english = {p: api_json(ctx, "GET", base, p) for p in endpoints}
+                # Terminal ledger fixtures exercise display adapters without launching jobs.
+                job_cases = [
+                    ("backup", "cancelled", "cancelled_by_admin", "Tác vụ đã bị hủy bởi Admin."),
+                    ("backup", "interrupted", "server_restarted", "Tác vụ bị gián đoạn do máy chủ khởi động lại."),
+                    ("search_reindex", "failed", "search_reindex_failed", "Không tìm thấy tác vụ vận hành."),
+                    ("backup", "failed", "opaque_fixture", "Tác vụ đã bị hủy bởi Admin."),
+                ]
+                with sqlite3.connect(root / "database/opendash.sqlite") as db:
+                    for i, (kind, state, code, message) in enumerate(job_cases, 1):
+                        db.execute("INSERT INTO operation_jobs(id,kind,state,error_code,error_message) VALUES(?,?,?,?,?)",
+                                   (format(i, '064x'), kind, state, code, message))
+                    job_rows = db.execute("SELECT * FROM operation_jobs ORDER BY id").fetchall()
                 post = english[endpoints[1]]
                 assert list(overlays(post)), "Generated Core metadata needs a display sidecar"
                 entry = api_json(ctx, "POST", base, "/api/admin/content-types/post/entries/composite", {
@@ -117,6 +130,16 @@ def run(args, report):
                 for locale in ("en", "vi"):
                     set_cms_locale(ctx, base, csrf, locale)
                     current = {p: api_json(ctx, "GET", base, p) for p in endpoints}
+                    for i, (_, state, code, message) in enumerate(job_cases, 1):
+                        job = api_json(ctx, "GET", base, "/api/admin/operations/jobs/" + format(i, '064x'))
+                        assert (job["state"], job["error_code"], job["error_message"], job["version"]) == (state, code, message, 1)
+                        assert job["display_locale"] == locale
+                        translated = job["error_message_display"]
+                        assert (translated == message) if locale == "vi" or code == "opaque_fixture" else (translated != message)
+                    last_job = api_json(ctx, "GET", base, "/api/admin/tools/search/status")["last_job"]
+                    assert last_job["id"] == format(3, '064x') and last_job["display_locale"] == locale
+                    with sqlite3.connect(root / "database/opendash.sqlite") as db:
+                        assert db.execute("SELECT * FROM operation_jobs ORDER BY id").fetchall() == job_rows
                     for p in endpoints:
                         assert without_display(current[p]) == without_display(english[p]), p
                         assert all(v["locale"] == locale for v in overlays(current[p])), p
@@ -179,6 +202,7 @@ def run(args, report):
                 mixed = page.locator("#mixed").frame_locator("iframe")
                 mixed.locator("[data-od-slot]").filter(has_text="Mixed initial").fill("Unsaved mixed text")
                 before_pending = page.locator("#mixed-value").inner_text()
+                page.evaluate("""() => { const e = tinymce.get().find(e=>e.options.get('editable_root') !== false); const text=e.getBody().querySelector('p').firstChild; const range=e.getDoc().createRange(); range.setStart(text,8); range.setEnd(text,13); e.selection.setRng(range); }""")
                 source = page.locator('#mixed select')
                 source.select_option(index=1)
                 source_text = page.locator("#mixed textarea:visible")
@@ -188,6 +212,7 @@ def run(args, report):
                 expect(page.locator("#locale")).to_have_text("vi")
                 page.wait_for_function("tinymce.get().filter(e=>e.initialized).length === 2 && tinymce.get().every(e=>e.options.get('language') === 'vi')")
                 expect(page.locator("#plain-value")).to_contain_text("Unsaved plain tiếng Việt")
+                assert page.evaluate("tinymce.get().find(e=>e.options.get('editable_root') !== false).selection.getContent({format:'text'})") == "plain"
                 expect(source_text).to_have_value("<p>Pending source without Apply</p>")
                 assert page.locator("#mixed-value").inner_text() == before_pending, "Locale refresh implicitly applied source HTML"
                 expect(mixed.locator("[data-od-slot]").filter(has_text="Unsaved mixed text")).to_have_count(1)
@@ -207,6 +232,8 @@ def run(args, report):
                 expect(plain).to_contain_text("New actor value")
                 assert api_json(ctx, "GET", base, entry_path) == saved_entry, "Fixture refresh wrote a saved entry"
                 report["checks"].append("live-locale-tinymce-pending-source-draft-and-authority-replacement")
+                package_checks(ctx, base, csrf, ROOT, report["checks"])
+                assert api_json(ctx, "GET", base, entry_path) == saved_entry, "Package lifecycle rewrote an authored entry"
                 assert not errors, errors
                 report["page_errors"] = errors
             finally:

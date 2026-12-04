@@ -14,7 +14,9 @@ use axum::{
 use serde_json::Value;
 
 fn eligible(path: &str) -> bool {
-    path == "/api/admin/builder/blocks"
+    path == "/api/admin/themes"
+        || path == "/api/admin/plugins"
+        || path == "/api/admin/builder/blocks"
         || path == "/api/admin/fields/options-source"
         || path == "/api/admin/content-types"
         || path.starts_with("/api/admin/content-types/") && path.split('/').count() == 5
@@ -127,6 +129,7 @@ async fn project_response(
         packages: &PackageSources,
         inherited: Option<(String, String)>,
         view: &AdminLocaleView,
+        package_list_kind: Option<&str>,
     ) {
         if let Some(items) = raw.as_array_mut() {
             for (index, item) in items.iter_mut().enumerate() {
@@ -137,6 +140,7 @@ async fn project_response(
                     packages,
                     inherited.clone(),
                     view,
+                    package_list_kind,
                 );
             }
         } else if raw.is_object() {
@@ -150,10 +154,24 @@ async fn project_response(
                             packages,
                             inherited.clone(),
                             view,
+                            package_list_kind,
                         );
                     }
                 }
             } else {
+                // Only these stock authenticated list DTOs establish a package owner
+                // from package_id; arbitrary dynamic/plugin JSON never takes this path.
+                let inherited = if let Some(kind) = package_list_kind {
+                    raw.get("package_id")
+                        .and_then(Value::as_str)
+                        .filter(|_| {
+                            raw.get("kind").and_then(Value::as_str) == Some(kind)
+                                && raw.get("registered").and_then(Value::as_bool) == Some(true)
+                        })
+                        .map(|id| (kind.to_owned(), id.to_owned()))
+                } else {
+                    inherited
+                };
                 let mut sources = metadata_sources(raw, packages, inherited);
                 for binding in trusted {
                     if let Some(pointer) = binding.pointer.strip_prefix(prefix) {
@@ -170,7 +188,20 @@ async fn project_response(
             }
         }
     }
-    attach(&mut raw, "", &trusted, &packages, inherited, &view);
+    let package_list_kind = match path {
+        "/api/admin/themes" => Some("theme"),
+        "/api/admin/plugins" => Some("plugin"),
+        _ => None,
+    };
+    attach(
+        &mut raw,
+        "",
+        &trusted,
+        &packages,
+        inherited,
+        &view,
+        package_list_kind,
+    );
     if state.site_cache_epoch.current() != response_epoch {
         return Err(Response::from_parts(parts, Body::from(bytes)));
     }
@@ -184,3 +215,7 @@ async fn project_response(
     );
     Ok(Response::from_parts(parts, Body::from(bytes)))
 }
+
+#[cfg(test)]
+#[path = "metadata_middleware_benchmark_tests.rs"]
+mod benchmark_tests;

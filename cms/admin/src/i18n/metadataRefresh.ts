@@ -5,7 +5,7 @@ let sequence = 0;
 export function isMetadataEndpoint(url: string): boolean {
   if (!url.startsWith('/api/')) return false;
   const path = url.split('?')[0];
-  return path === '/api/admin/builder/blocks' || path === '/api/admin/fields/options-source' || path === '/api/admin/content-types'
+  return path === '/api/admin/themes' || path === '/api/admin/plugins' || path === '/api/admin/builder/blocks' || path === '/api/admin/fields/options-source' || path === '/api/admin/content-types'
     || path.startsWith('/api/admin/content-types/') && path.split('/').length === 5
     || path.startsWith('/api/admin/content-field-groups') || path.startsWith('/api/admin/taxonomy/definitions')
     || path.endsWith('/effective-editor-config') || path.startsWith('/api/admin/options-pages')
