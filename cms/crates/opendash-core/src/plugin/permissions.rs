@@ -302,8 +302,13 @@ pub(crate) fn validate_permissions(
     )?;
 
     for perm in &permissions.sqlite {
-        if perm != "kv_read" && perm != "kv_write" {
-            return Err("Quyền SQLite không hợp lệ (chỉ hỗ trợ 'kv_read' và 'kv_write').");
+        if !matches!(
+            perm.as_str(),
+            "kv_read" | "kv_write" | "db_read" | "db_write" | "db_migrate" | "db"
+        ) {
+            return Err(
+                "Invalid SQLite permission (supported: 'kv_read', 'kv_write', 'db_read', 'db_write', 'db_migrate', 'db').",
+            );
         }
     }
     for grant in &permissions.network {
@@ -373,6 +378,7 @@ pub(crate) fn validate_actions(
             return Err("Action required_role chỉ hỗ trợ 'admin' hoặc 'editor'.");
         }
         let mut has_kv_write = false;
+        let mut has_db_write = false;
         let mut has_content_write = false;
         let mut has_content_delete = false;
         let mut has_content_restore = false;
@@ -385,6 +391,7 @@ pub(crate) fn validate_actions(
             match cap.as_str() {
                 "kv_read"
                 | "kv_list"
+                | "db_read"
                 | "taxonomy_read"
                 | "media_read"
                 | "site_options_read"
@@ -392,6 +399,7 @@ pub(crate) fn validate_actions(
                 | "plugin_secrets_read"
                 | "content_trash_read"
                 | "log" => {}
+                "db_write" | "db_migrate" => has_db_write = true,
                 "http" => has_http = true,
                 "content_read" => has_content_read = true,
                 "content_read_private" => has_content_read_private = true,
@@ -406,10 +414,10 @@ pub(crate) fn validate_actions(
         }
         if (has_content_restore as u8) + (has_content_purge as u8) > 1
             || ((has_content_restore || has_content_purge)
-                && (has_kv_write || has_content_write || has_content_delete))
+                && (has_kv_write || has_db_write || has_content_write || has_content_delete))
         {
             return Err(
-                "An action declaring content_restore or content_purge must not combine with another restore/purge or kv/content writes.",
+                "An action declaring content_restore or content_purge must not combine with another restore/purge or kv/db/content writes.",
             );
         }
         if (has_content_restore || has_content_purge) && has_http {
@@ -512,6 +520,9 @@ pub(crate) fn validate_routes(
             match cap.as_str() {
                 "kv_read"
                 | "kv_list"
+                | "db_read"
+                | "db_write"
+                | "db_migrate"
                 | "http"
                 | "taxonomy_read"
                 | "media_read"

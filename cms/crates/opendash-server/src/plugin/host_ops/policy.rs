@@ -155,6 +155,11 @@ pub fn check_read_policy(
                 check_l10n_item_policy(manifest, item.text_domain.as_deref(), &item.msgid)?;
             }
         }
+        HostReadRequest::DbQuery { .. }
+        | HostReadRequest::DbExec { .. }
+        | HostReadRequest::DbBatch { .. } => {
+            check_db_read_policy(manifest, execution_mode, action_caps, req)?;
+        }
     }
     Ok(())
 }
@@ -464,6 +469,15 @@ pub fn handle_host_call(ctx: &mut HostContext, req_json: &str) -> HostOperationR
                 }
             }
             dispatch_host_read(ctx, HostReadRequest::L10nTranslateBatch { items })
+        }
+        HostOperationRequest::DbQuery { sql, params } => {
+            handle_db_op(ctx, HostReadRequest::DbQuery { sql, params })
+        }
+        HostOperationRequest::DbExec { sql, params } => {
+            handle_db_op(ctx, HostReadRequest::DbExec { sql, params })
+        }
+        HostOperationRequest::DbBatch { statements } => {
+            handle_db_op(ctx, HostReadRequest::DbBatch { statements })
         }
         HostOperationRequest::Log { level, message } => {
             if ctx.execution_mode == HookExecutionMode::FilterContactBeforeSubmit {

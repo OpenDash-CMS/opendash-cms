@@ -62,9 +62,11 @@ pub struct HostContext {
     pub last_resp_bytes: Option<Vec<u8>>,
     pub host_calls_count: usize,
     pub http_calls_count: usize,
+    pub db_calls_count: usize,
     pub l10n_calls_count: usize,
     pub default_locale: Option<String>,
     pub db_pool: Option<SqlitePool>,
+    pub plugin_db: Option<Arc<crate::storage::plugin_db::PluginDbManager>>,
     pub secrets_root: Option<PathBuf>,
     pub read_ipc:
         Option<Arc<dyn Fn(HostReadRequest) -> Result<HostOperationResponse, String> + Send + Sync>>,
@@ -198,6 +200,19 @@ pub enum HostReadRequest {
     },
     L10nTranslateBatch {
         items: Vec<L10nTranslateItem>,
+    },
+    DbQuery {
+        sql: String,
+        #[serde(default)]
+        params: Vec<Value>,
+    },
+    DbExec {
+        sql: String,
+        #[serde(default)]
+        params: Vec<Value>,
+    },
+    DbBatch {
+        statements: Vec<crate::storage::plugin_db::DbBatchStatement>,
     },
 }
 
@@ -344,6 +359,19 @@ pub enum HostOperationRequest {
     },
     L10nTranslateBatch {
         items: Vec<L10nTranslateItem>,
+    },
+    DbQuery {
+        sql: String,
+        #[serde(default)]
+        params: Vec<Value>,
+    },
+    DbExec {
+        sql: String,
+        #[serde(default)]
+        params: Vec<Value>,
+    },
+    DbBatch {
+        statements: Vec<crate::storage::plugin_db::DbBatchStatement>,
     },
     Log {
         level: String,

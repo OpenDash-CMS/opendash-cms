@@ -294,6 +294,9 @@ impl PluginManager {
                 "kv_read" => manifest.has_sqlite_perm("kv_read"),
                 "kv_list" => manifest.has_sqlite_perm("kv_read"),
                 "kv_write" | "kv_delete" => manifest.has_sqlite_perm("kv_write"),
+                "db_read" => manifest.has_sqlite_perm("db_read"),
+                "db_write" => manifest.has_sqlite_perm("db_write"),
+                "db_migrate" => manifest.has_sqlite_perm("db_migrate"),
                 "content_read" => {
                     !manifest.permissions.content_read.is_empty()
                         || manifest.permissions.content_read_all_public

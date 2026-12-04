@@ -10,6 +10,7 @@ pub async fn execute_host_read_request_for_owner(
     principal: ExecutionPrincipal,
     action_caps: Option<&[String]>,
     secrets_root: Option<&Path>,
+    plugin_db: Option<&crate::storage::plugin_db::PluginDbManager>,
     req: HostReadRequest,
 ) -> HostOperationResponse {
     if let Err(msg) =
@@ -446,6 +447,19 @@ pub async fn execute_host_read_request_for_owner(
                 })
                 .collect();
             HostOperationResponse::ok_data(json!({ "texts": texts }))
+        }
+        req @ (HostReadRequest::DbQuery { .. }
+        | HostReadRequest::DbExec { .. }
+        | HostReadRequest::DbBatch { .. }) => {
+            if owner_kind != ExtensionOwnerKind::Plugin {
+                return HostOperationResponse::err("od.db is only available to plugins.");
+            }
+            let Some(mgr) = plugin_db else {
+                return HostOperationResponse::err(
+                    "Plugin isolated SQLite manager is not available.",
+                );
+            };
+            host_ops::execute_plugin_db_request(mgr, plugin_id, manifest, req).await
         }
     }
 }

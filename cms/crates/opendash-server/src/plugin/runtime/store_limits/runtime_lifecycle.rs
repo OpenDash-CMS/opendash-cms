@@ -1,6 +1,15 @@
 use super::*;
 
 impl PluginRuntime {
+    pub fn with_plugin_db_root(mut self, db_root: PathBuf) -> Self {
+        self.plugin_db = Arc::new(crate::storage::plugin_db::PluginDbManager::new(db_root));
+        self
+    }
+
+    pub fn plugin_db(&self) -> &Arc<crate::storage::plugin_db::PluginDbManager> {
+        &self.plugin_db
+    }
+
     pub async fn invalidate_worker_pool(&self) {
         self.worker_pool.invalidate_all().await;
     }

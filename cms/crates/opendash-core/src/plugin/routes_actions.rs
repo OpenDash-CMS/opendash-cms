@@ -298,6 +298,11 @@ impl PluginManifest {
     }
 
     pub fn has_sqlite_perm(&self, perm: &str) -> bool {
+        if matches!(perm, "db_read" | "db_write" | "db_migrate")
+            && self.permissions.sqlite.iter().any(|p| p == "db")
+        {
+            return true;
+        }
         self.permissions.sqlite.iter().any(|p| p == perm)
     }
 

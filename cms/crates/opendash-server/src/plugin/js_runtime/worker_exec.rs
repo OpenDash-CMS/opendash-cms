@@ -64,6 +64,13 @@ pub fn execute_js_worker(
         );
     }
 
+    if let Err(err) = ctx.eval(Source::from_bytes(OD_BOOTSTRAP_SDK_EXT_JS.as_bytes())) {
+        return make_err(
+            "internal",
+            format!("Could not initialize OpenDash JS SDK extensions: {err}"),
+        );
+    }
+
     let dispatch_val = match ctx.eval(Source::from_bytes(OD_BOOTSTRAP_JS.as_bytes())) {
         Ok(val) => val,
         Err(err) => {

@@ -50,10 +50,16 @@ impl PluginManager {
             .parent()
             .unwrap_or(&plugins_root)
             .join("themes");
+        let plugin_dbs_root = plugins_root
+            .parent()
+            .unwrap_or(&plugins_root)
+            .join("database")
+            .join("plugins");
         // Layout dirs created lazily; startup quarantine runs once in main.rs.
         Self {
             db_pool,
-            runtime: PluginRuntime::with_secrets_root(secrets_root.clone()),
+            runtime: PluginRuntime::with_secrets_root(secrets_root.clone())
+                .with_plugin_db_root(plugin_dbs_root),
             active_action_leases: std::sync::Arc::new(std::sync::Mutex::new(
                 std::collections::HashSet::new(),
             )),
@@ -73,6 +79,15 @@ impl PluginManager {
     pub fn with_themes_root(mut self, themes_root: PathBuf) -> Self {
         self.themes_root = themes_root;
         self
+    }
+
+    pub fn with_plugin_db_root(mut self, db_root: PathBuf) -> Self {
+        self.runtime = self.runtime.with_plugin_db_root(db_root);
+        self
+    }
+
+    pub fn plugin_db(&self) -> &Arc<crate::storage::plugin_db::PluginDbManager> {
+        self.runtime.plugin_db()
     }
 }
 

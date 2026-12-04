@@ -9,6 +9,10 @@ impl PluginRuntime {
     }
 
     pub fn with_secrets_root(secrets_root: PathBuf) -> Self {
+        let db_root = secrets_root
+            .parent()
+            .unwrap_or(&secrets_root)
+            .join("plugins");
         let mut config = Config::default();
         config.consume_fuel(true);
         let engine = Engine::new(&config);
@@ -21,6 +25,7 @@ impl PluginRuntime {
             public_render_semaphore: Arc::new(Semaphore::new(MAX_PUBLIC_RENDER_INVOCATIONS)),
             active_workers: Arc::new(AtomicUsize::new(0)),
             secrets_root,
+            plugin_db: Arc::new(crate::storage::plugin_db::PluginDbManager::new(db_root)),
             worker_pool: Arc::new(crate::plugin::runtime::WarmWorkerPool::new()),
         }
     }
@@ -275,6 +280,7 @@ impl PluginRuntime {
             input,
             db_pool: db_pool.clone(),
             secrets_root: self.secrets_root.clone(),
+            plugin_db: Arc::clone(&self.plugin_db),
             correlation_id,
             allow_loopback,
             execution_mode,

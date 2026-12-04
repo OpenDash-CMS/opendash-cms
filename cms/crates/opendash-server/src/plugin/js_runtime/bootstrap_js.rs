@@ -94,6 +94,8 @@ pub(super) const OD_BOOTSTRAP_JS: &str = r#"
 (function() {
   const _rawHostCall = globalThis.__od_internal_host_call;
   delete globalThis.__od_internal_host_call;
+  const _buildSdkExt = globalThis.__od_build_sdk_ext;
+  delete globalThis.__od_build_sdk_ext;
 
   const _hooks = Object.create(null);
   const _filters = Object.create(null);
@@ -376,8 +378,11 @@ pub(super) const OD_BOOTSTRAP_JS: &str = r#"
     },
   });
 
+  const odExtApi = typeof _buildSdkExt === "function" ? _buildSdkExt(_invoke) : {};
+  const odFrozenApi = Object.freeze(Object.assign({}, odApi, odExtApi));
+
   Object.defineProperty(globalThis, "od", {
-    value: odApi,
+    value: odFrozenApi,
     writable: false,
     enumerable: true,
     configurable: false,

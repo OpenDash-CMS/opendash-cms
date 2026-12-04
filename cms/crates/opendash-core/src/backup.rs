@@ -6,6 +6,7 @@ use serde::{Deserialize, Serialize};
 
 /// Resource ceiling shared by restore validation and schema-budget checks.
 pub const MAX_SCHEMA_OBJECTS: i64 = 1024;
+pub const MAX_PLUGIN_DB_BACKUP_BYTES: u64 = 256 * 1024 * 1024;
 
 pub const BACKUP_FORMAT_VERSION: u32 = 1;
 pub const RESTORE_POLICY_VERSION: u32 = 1;
@@ -139,6 +140,7 @@ pub enum BackupFileKind {
     MediaThumbnail,
     ThemePackageFile,
     PluginPackageFile,
+    PluginDb,
     SmtpSecret,
     ExtensionSecret,
     QuarantineObject,
@@ -360,6 +362,18 @@ pub fn validate_logical_key(kind: BackupFileKind, key: &str) -> Result<(), &'sta
                 Err("Plugin logical_key không hợp lệ.")
             }
         }
+        BackupFileKind::PluginDb => {
+            let rest = key
+                .strip_prefix("plugins_db/")
+                .ok_or("Plugin DB logical_key must start with plugins_db/.")?;
+            let plugin_id = rest
+                .strip_suffix(".db")
+                .ok_or("Plugin DB logical_key must end in .db.")?;
+            if rest.contains('/') || crate::id::validate_package_id(plugin_id).is_err() {
+                return Err("Plugin DB logical_key contains an invalid plugin_id.");
+            }
+            Ok(())
+        }
         BackupFileKind::LanguagePack => {
             let rest = key
                 .strip_prefix("languages/")
@@ -436,6 +450,8 @@ pub(crate) fn validate_manifest_for_version(
             if rec.size > MAX_BACKUP_DB_BYTES {
                 return Err("Kích thước DB vượt giới hạn 1 GiB.");
             }
+        } else if rec.kind == BackupFileKind::PluginDb && rec.size > MAX_PLUGIN_DB_BACKUP_BYTES {
+            return Err("Plugin DB exceeds the 256 MiB limit.");
         } else if rec.size > MAX_BACKUP_SINGLE_FILE_BYTES {
             return Err("Kích thước một tệp vượt giới hạn 512 MiB.");
         }

@@ -21,6 +21,7 @@ pub async fn execute_host_read_request(
         principal,
         action_caps,
         secrets_root,
+        None,
         req,
     )
     .await
