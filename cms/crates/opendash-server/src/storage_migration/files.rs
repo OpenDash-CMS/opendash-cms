@@ -139,14 +139,15 @@ pub fn ensure_external_destination(paths: &SitePaths, target: &Path) -> ApiResul
                 .ok_or_else(|| io_error("Invalid destination"))?,
         )
     };
+    let site_root = fs::canonicalize(paths.site_root()).map_err(io_error)?;
     for name in ["themes", "plugins", "uploads", "database", "runtime"] {
-        if target.starts_with(paths.site_root().join(name)) {
+        if target.starts_with(site_root.join(name)) {
             return Err(ApiError::bad_request(
                 "Recovery destination overlaps managed data",
             ));
         }
     }
-    if target == paths.site_root() {
+    if target == site_root {
         return Err(ApiError::bad_request("Destination is the source site"));
     }
     Ok(())
