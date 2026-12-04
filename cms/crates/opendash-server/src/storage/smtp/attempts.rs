@@ -1,188 +1,30 @@
-use serde::{Deserialize, Serialize};
+use opendash_core::mail::MailProviderKind;
 use sqlx::{Row, SqliteConnection, SqlitePool};
 
+use super::{
+    NotificationAttemptFull, NotificationAttemptPublic, SubmissionMailContext, TransportSnapshot,
+    get_smtp_settings_in_conn,
+};
 use crate::error::{ApiError, ApiResult};
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum TlsMode {
-    Starttls,
-    ImplicitTls,
+fn decode_attempt_provider(snapshot_json: &str) -> MailProviderKind {
+    serde_json::from_str::<TransportSnapshot>(snapshot_json)
+        .map(|snap| snap.provider)
+        .unwrap_or_default()
 }
 
-impl TlsMode {
-    pub fn as_str(self) -> &'static str {
-        match self {
-            Self::Starttls => "starttls",
-            Self::ImplicitTls => "implicit_tls",
-        }
-    }
-
-    pub fn parse(raw: &str) -> ApiResult<Self> {
-        match raw {
-            "starttls" => Ok(Self::Starttls),
-            "implicit_tls" => Ok(Self::ImplicitTls),
-            _ => Err(ApiError::bad_request(
-                "tls_mode phải là starttls hoặc implicit_tls.",
-            )),
-        }
-    }
-}
-
-#[derive(Debug, Clone, Serialize)]
-pub struct SmtpSettingsPublic {
-    pub enabled: bool,
-    pub host: String,
-    pub port: u16,
-    pub tls_mode: TlsMode,
-    pub username: String,
-    pub has_password: bool,
-    pub from_address: String,
-    pub recipient_address: String,
-    pub version: i64,
-}
-
-#[derive(Debug, Clone)]
-pub struct SmtpSettingsInternal {
-    pub enabled: bool,
-    pub host: String,
-    pub port: u16,
-    pub tls_mode: TlsMode,
-    pub username: String,
-    pub secret_ref: Option<String>,
-    pub from_address: String,
-    pub recipient_address: String,
-    pub version: i64,
-}
-
-impl SmtpSettingsInternal {
-    pub fn into_public(self) -> SmtpSettingsPublic {
-        SmtpSettingsPublic {
-            enabled: self.enabled,
-            host: self.host,
-            port: self.port,
-            tls_mode: self.tls_mode,
-            username: self.username,
-            has_password: self.secret_ref.is_some(),
-            from_address: self.from_address,
-            recipient_address: self.recipient_address,
-            version: self.version,
-        }
-    }
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct TransportSnapshot {
-    pub settings_version: i64,
-    pub host: String,
-    pub port: u16,
-    pub tls_mode: TlsMode,
-    pub username: String,
-    pub secret_ref: Option<String>,
-    pub from_address: String,
-    pub recipient_address: String,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct NotificationAttemptPublic {
-    pub id: i64,
-    pub attempt_number: i64,
-    pub version: i64,
-    pub state: String,
-    pub diagnostic_code: Option<String>,
-    pub started_at: Option<String>,
-    pub finished_at: Option<String>,
-}
-
-#[derive(Debug, Clone)]
-pub struct NotificationAttemptFull {
-    pub id: i64,
-    pub submission_id: i64,
-    pub attempt_number: i64,
-    pub state: String,
-    pub version: i64,
-    pub snapshot: TransportSnapshot,
-}
-
-fn map_settings_row(row: &sqlx::sqlite::SqliteRow) -> ApiResult<SmtpSettingsInternal> {
-    let tls_raw: String = row.get("tls_mode");
-    let port_i64: i64 = row.get("port");
-    Ok(SmtpSettingsInternal {
-        enabled: row.get::<i64, _>("enabled") != 0,
-        host: row.get("host"),
-        port: u16::try_from(port_i64).unwrap_or(587),
-        tls_mode: TlsMode::parse(&tls_raw)?,
-        username: row.get("username"),
-        secret_ref: row.get("secret_ref"),
-        from_address: row.get("from_address"),
-        recipient_address: row.get("recipient_address"),
+fn map_attempt_public(row: &sqlx::sqlite::SqliteRow) -> NotificationAttemptPublic {
+    let snap_json: String = row.get("transport_snapshot_json");
+    NotificationAttemptPublic {
+        id: row.get("id"),
+        attempt_number: row.get("attempt_number"),
         version: row.get("version"),
-    })
-}
-
-pub async fn get_smtp_settings(db: &SqlitePool) -> ApiResult<SmtpSettingsInternal> {
-    let row = sqlx::query(
-        "SELECT enabled, host, port, tls_mode, username, secret_ref, from_address, recipient_address, version
-         FROM site_smtp_settings WHERE id = 1",
-    )
-    .fetch_one(db)
-    .await?;
-    map_settings_row(&row)
-}
-
-pub async fn get_smtp_settings_in_conn(
-    conn: &mut SqliteConnection,
-) -> ApiResult<SmtpSettingsInternal> {
-    let row = sqlx::query(
-        "SELECT enabled, host, port, tls_mode, username, secret_ref, from_address, recipient_address, version
-         FROM site_smtp_settings WHERE id = 1",
-    )
-    .fetch_one(&mut *conn)
-    .await?;
-    map_settings_row(&row)
-}
-
-pub struct SmtpSettingsUpdate {
-    pub enabled: bool,
-    pub host: String,
-    pub port: u16,
-    pub tls_mode: TlsMode,
-    pub username: String,
-    pub secret_ref: Option<String>,
-    pub from_address: String,
-    pub recipient_address: String,
-}
-
-pub async fn put_smtp_settings_cas(
-    db: &SqlitePool,
-    expected_version: i64,
-    update: SmtpSettingsUpdate,
-) -> ApiResult<SmtpSettingsInternal> {
-    let res = sqlx::query(
-        "UPDATE site_smtp_settings
-         SET enabled = ?, host = ?, port = ?, tls_mode = ?, username = ?,
-             secret_ref = ?, from_address = ?, recipient_address = ?,
-             version = version + 1, updated_at = datetime('now')
-         WHERE id = 1 AND version = ?",
-    )
-    .bind(if update.enabled { 1_i64 } else { 0_i64 })
-    .bind(&update.host)
-    .bind(i64::from(update.port))
-    .bind(update.tls_mode.as_str())
-    .bind(&update.username)
-    .bind(&update.secret_ref)
-    .bind(&update.from_address)
-    .bind(&update.recipient_address)
-    .bind(expected_version)
-    .execute(db)
-    .await?;
-
-    if res.rows_affected() == 0 {
-        return Err(ApiError::conflict(
-            "Cấu hình SMTP đã thay đổi (If-Match không khớp).",
-        ));
+        provider: decode_attempt_provider(&snap_json),
+        state: row.get("state"),
+        diagnostic_code: row.get("diagnostic_code"),
+        started_at: row.get("started_at"),
+        finished_at: row.get("finished_at"),
     }
-    get_smtp_settings(db).await
 }
 
 pub async fn create_initial_attempt_in_conn(
@@ -190,21 +32,9 @@ pub async fn create_initial_attempt_in_conn(
     submission_id: i64,
 ) -> ApiResult<Option<i64>> {
     let settings = get_smtp_settings_in_conn(conn).await?;
-    let initial_state = if settings.enabled {
-        "pending"
-    } else {
-        "disabled"
-    };
-    let snapshot = TransportSnapshot {
-        settings_version: settings.version,
-        host: settings.host,
-        port: settings.port,
-        tls_mode: settings.tls_mode,
-        username: settings.username,
-        secret_ref: settings.secret_ref,
-        from_address: settings.from_address,
-        recipient_address: settings.recipient_address,
-    };
+    let enabled = settings.enabled;
+    let initial_state = if enabled { "pending" } else { "disabled" };
+    let snapshot = TransportSnapshot::from_settings(settings);
     let snapshot_json = serde_json::to_string(&snapshot)
         .map_err(|_| ApiError::internal("Không thể lưu snapshot SMTP."))?;
 
@@ -227,11 +57,7 @@ pub async fn create_initial_attempt_in_conn(
         .await?;
 
     let id: i64 = row.get("id");
-    if settings.enabled {
-        Ok(Some(id))
-    } else {
-        Ok(None)
-    }
+    if enabled { Ok(Some(id)) } else { Ok(None) }
 }
 
 pub async fn claim_pending_attempt(
@@ -291,7 +117,7 @@ pub async fn finish_attempt(
         "UPDATE contact_notification_attempts
          SET state = ?, version = version + 1, finished_at = datetime('now'), diagnostic_code = ?
          WHERE id = ? AND state = 'sending'
-         RETURNING id, submission_id, attempt_number, version, state, diagnostic_code, started_at, finished_at",
+         RETURNING id, submission_id, attempt_number, version, state, diagnostic_code, started_at, finished_at, transport_snapshot_json",
     )
     .bind(new_state)
     .bind(diagnostic_code)
@@ -309,15 +135,7 @@ pub async fn finish_attempt(
         .execute(&mut *tx)
         .await?;
     tx.commit().await?;
-    Ok(NotificationAttemptPublic {
-        id: row.get("id"),
-        attempt_number: row.get("attempt_number"),
-        version: row.get("version"),
-        state: row.get("state"),
-        diagnostic_code: row.get("diagnostic_code"),
-        started_at: row.get("started_at"),
-        finished_at: row.get("finished_at"),
-    })
+    Ok(map_attempt_public(&row))
 }
 
 pub async fn claim_or_create_manual_attempt(
@@ -374,18 +192,8 @@ pub async fn claim_or_create_manual_attempt(
     }
 
     if latest_state == "pending" {
-        // Refresh snapshot from current settings and claim pending attempt #latest_num
         let settings = get_smtp_settings_in_conn(&mut tx).await?;
-        let snapshot = TransportSnapshot {
-            settings_version: settings.version,
-            host: settings.host,
-            port: settings.port,
-            tls_mode: settings.tls_mode,
-            username: settings.username,
-            secret_ref: settings.secret_ref,
-            from_address: settings.from_address,
-            recipient_address: settings.recipient_address,
-        };
+        let snapshot = TransportSnapshot::from_settings(settings);
         let snap_json = serde_json::to_string(&snapshot)
             .map_err(|_| ApiError::internal("Không thể lưu snapshot SMTP."))?;
         let updated = sqlx::query(
@@ -403,6 +211,10 @@ pub async fn claim_or_create_manual_attempt(
         let Some(row) = updated else {
             return Err(ApiError::conflict("Attempt đã thay đổi."));
         };
+        sqlx::query("UPDATE contact_submissions SET notification_state = 'sending' WHERE id = ?")
+            .bind(submission_id)
+            .execute(&mut *tx)
+            .await?;
         tx.commit().await?;
         return Ok(NotificationAttemptFull {
             id: row.get("id"),
@@ -421,16 +233,7 @@ pub async fn claim_or_create_manual_attempt(
     }
 
     let settings = get_smtp_settings_in_conn(&mut tx).await?;
-    let snapshot = TransportSnapshot {
-        settings_version: settings.version,
-        host: settings.host,
-        port: settings.port,
-        tls_mode: settings.tls_mode,
-        username: settings.username,
-        secret_ref: settings.secret_ref,
-        from_address: settings.from_address,
-        recipient_address: settings.recipient_address,
-    };
+    let snapshot = TransportSnapshot::from_settings(settings);
     let snap_json = serde_json::to_string(&snapshot)
         .map_err(|_| ApiError::internal("Không thể lưu snapshot SMTP."))?;
 
@@ -445,6 +248,11 @@ pub async fn claim_or_create_manual_attempt(
     .bind(&snap_json)
     .fetch_one(&mut *tx)
     .await?;
+
+    sqlx::query("UPDATE contact_submissions SET notification_state = 'sending' WHERE id = ?")
+        .bind(submission_id)
+        .execute(&mut *tx)
+        .await?;
 
     tx.commit().await?;
     Ok(NotificationAttemptFull {
@@ -462,7 +270,7 @@ pub async fn list_attempts_for_submission(
     submission_id: i64,
 ) -> ApiResult<Vec<NotificationAttemptPublic>> {
     let rows = sqlx::query(
-        "SELECT id, attempt_number, version, state, diagnostic_code, started_at, finished_at
+        "SELECT id, attempt_number, version, state, diagnostic_code, started_at, finished_at, transport_snapshot_json
          FROM contact_notification_attempts
          WHERE submission_id = ?
          ORDER BY attempt_number ASC",
@@ -471,18 +279,7 @@ pub async fn list_attempts_for_submission(
     .fetch_all(db)
     .await?;
 
-    Ok(rows
-        .into_iter()
-        .map(|row| NotificationAttemptPublic {
-            id: row.get("id"),
-            attempt_number: row.get("attempt_number"),
-            version: row.get("version"),
-            state: row.get("state"),
-            diagnostic_code: row.get("diagnostic_code"),
-            started_at: row.get("started_at"),
-            finished_at: row.get("finished_at"),
-        })
-        .collect())
+    Ok(rows.iter().map(map_attempt_public).collect())
 }
 
 pub async fn recover_inflight_notifications(db: &SqlitePool) -> ApiResult<u64> {
@@ -511,14 +308,6 @@ pub async fn recover_inflight_notifications(db: &SqlitePool) -> ApiResult<u64> {
     }
     tx.commit().await?;
     Ok(res.rows_affected())
-}
-
-pub struct SubmissionMailContext {
-    pub values_json: String,
-    pub schema_json: String,
-    pub stored_reply_to: Option<String>,
-    pub created_at: String,
-    pub form_title: String,
 }
 
 pub async fn get_submission_mail_context(

@@ -3,6 +3,7 @@ import { useI18n } from '../../i18n/index.tsx';
 import { AdminAlert } from '../../components/AdminPrimitives.tsx';
 import { getContactSubmission, type ContactSubmissionDetail } from '../../api/contact.ts';
 import { notifyContactSubmission } from '../../api/smtp.ts';
+import { mailProviderDisplayLabel } from './EmailProviderFields.tsx';
 export function ContactMessageDetails({selectedSub,csrfToken,onUpdate,onChanged,onApiError}:{selectedSub:ContactSubmissionDetail;csrfToken:string|null;onUpdate:(v:ContactSubmissionDetail)=>void;onChanged:()=>Promise<void>;onApiError:(e:unknown)=>void}) {
 const {__}=useI18n();
 const [busy,setBusy]=useState(false), [ackDupRisk,setAckDupRisk]=useState(false), [error,setError]=useState('');
@@ -28,11 +29,15 @@ return <div>{error&&<AdminAlert tone="error">{error}</AdminAlert>}
               </dl>
               {selectedSub.notification_attempts.length > 0 && (
                 <div className="mt-3 border-t border-zinc-200 pt-2">
-                  <p className="text-xs font-semibold text-zinc-700">{__("SMTP notification history")}</p>
+                  <p className="text-xs font-semibold text-zinc-700">{__("Email notification history")}</p>
                   <ul className="mt-1 list-none space-y-1 pl-0 text-xs text-zinc-600">
                     {selectedSub.notification_attempts.map((att) => (
                       <li key={att.id}>
-                        {__("Attempt #{{attempt}}: {{state}}", { attempt: att.attempt_number, state: att.state })}
+                        {__("Attempt #{{attempt}} ({{provider}}): {{state}}", {
+                          attempt: att.attempt_number,
+                          provider: mailProviderDisplayLabel(att.provider),
+                          state: att.state,
+                        })}
                         {att.diagnostic_code ? ` (${att.diagnostic_code})` : ''}
                       </li>
                     ))}
@@ -63,13 +68,13 @@ return <div>{error&&<AdminAlert tone="error">{error}</AdminAlert>}
                               setAckDupRisk(false);
                               await loadAll();
                             } catch (err) {
-                              reportError(err, __("Could not resend SMTP notification."));
+                              reportError(err, __("Could not resend email notification."));
                             } finally {
                               setBusy(false);
                             }
                           }}
                           className="rounded border border-zinc-300 bg-white px-2.5 py-1 text-xs font-medium text-zinc-700 hover:bg-zinc-100 disabled:opacity-50"
-                        >{__("Resend SMTP notification")}</button>
+                        >{__("Resend email notification")}</button>
                       </div>
                     );
                   })()}

@@ -318,6 +318,19 @@ pub async fn validate_and_rebase_copy(db_path: &Path) -> ApiResult<i64> {
     )
     .execute(&mut conn)
     .await?;
+    let smtp_row: (String, String) = sqlx::query_as(
+        "SELECT provider, provider_config_json FROM site_smtp_settings WHERE id = 1",
+    )
+    .fetch_one(&mut conn)
+    .await?;
+    let smtp_provider =
+        opendash_core::mail::MailProviderKind::parse(&smtp_row.0).map_err(ApiError::bad_request)?;
+    let smtp_cfg: opendash_core::mail::MailProviderConfig = serde_json::from_str(&smtp_row.1)
+        .map_err(|_| {
+            ApiError::bad_request("Cấu hình nhà cung cấp email trong backup không hợp lệ.")
+        })?;
+    opendash_core::mail::validate_provider_config(smtp_provider, &smtp_cfg, false)
+        .map_err(ApiError::bad_request)?;
     sqlx::query(
         "UPDATE site_smtp_settings SET enabled = 0, version = version + 1, updated_at = datetime('now') WHERE id = 1",
     )
@@ -487,12 +500,11 @@ pub async fn verify_restored_db_references(db_path: &Path, site_root: &Path) -> 
         }
     }
 
+    let smtp_secrets_dir = site_root.join("database").join("secrets").join("smtp");
     for secret_ref in &inventory.secret_refs {
-        let sec = site_root
-            .join("secrets")
-            .join("smtp")
-            .join(format!("{secret_ref}.json"));
-        if !sec.is_file() {
+        let json_sec = smtp_secrets_dir.join(format!("{secret_ref}.json"));
+        let bin_sec = smtp_secrets_dir.join(format!("{secret_ref}.bin"));
+        if !json_sec.is_file() && !bin_sec.is_file() {
             return Err(ApiError::bad_request(
                 "Bản sao khôi phục thiếu tệp SMTP secret được tham chiếu trong DB.",
             ));
