@@ -201,7 +201,7 @@ export const FieldSpecEditorCard: React.FC<FieldSpecEditorCardProps> = ({
                       });
                     }}>
                     {DATA_FIELD_TYPES.map(ft => (
-                      <option key={ft.type} value={ft.type}>{ft.group}: {ft.label} ({ft.type})</option>
+                      <option key={ft.type} value={ft.type}>{__(ft.group)}: {__(ft.label)} ({ft.type})</option>
                     ))}
                   </select>
                 </label>

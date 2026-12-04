@@ -24161,3 +24161,2953 @@ msgstr ""
 #: admin:tinymce.editor
 msgid "Add text"
 msgstr ""
+
+msgid "1 column"
+msgstr ""
+
+msgid "1 line"
+msgstr ""
+
+msgid "1 slide"
+msgstr ""
+
+msgid "12-Column Grid"
+msgstr ""
+
+msgid "12-hour (2:30 PM)"
+msgstr ""
+
+msgid "16:9"
+msgstr ""
+
+msgid "1:1"
+msgstr ""
+
+msgid "2 columns"
+msgstr ""
+
+msgid "2 lines"
+msgstr ""
+
+msgid "2 slide"
+msgstr ""
+
+msgid "24-hour (14:30)"
+msgstr ""
+
+msgid "24-hour with seconds (14:30:05)"
+msgstr ""
+
+msgid "2XL"
+msgstr ""
+
+msgid "3 columns"
+msgstr ""
+
+msgid "3 lines"
+msgstr ""
+
+msgid "3 slide"
+msgstr ""
+
+msgid "3:2"
+msgstr ""
+
+msgid "3:4"
+msgstr ""
+
+msgid "3XL"
+msgstr ""
+
+msgid "4 columns"
+msgstr ""
+
+msgid "4 lines"
+msgstr ""
+
+msgid "4:3"
+msgstr ""
+
+msgid "4:5"
+msgstr ""
+
+msgid "4XL"
+msgstr ""
+
+msgid "5 columns"
+msgstr ""
+
+msgid "6 columns"
+msgstr ""
+
+msgid "A full template requires an active source."
+msgstr ""
+
+msgid "A media replacement job is still pending; a snapshot cannot be created."
+msgstr ""
+
+msgid "A media variant regeneration process is already running."
+msgstr ""
+
+msgid "A notification is currently sending."
+msgstr ""
+
+msgid "A positive id is required."
+msgstr ""
+
+msgid "A positive version is required."
+msgstr ""
+
+msgid "A public page is unavailable for this sample."
+msgstr ""
+
+msgid "A shared component changed. Your layout edits are retained."
+msgstr ""
+
+msgid "ARIA Label"
+msgstr ""
+
+msgid "Access"
+msgstr ""
+
+msgid "Accordion Item"
+msgstr ""
+
+msgid "Activate"
+msgstr ""
+
+msgid "Active theme changed while capturing the full template."
+msgstr ""
+
+msgid "Activity History"
+msgstr ""
+
+msgid "Activity history"
+msgstr ""
+
+msgid "Activity notifications"
+msgstr ""
+
+msgid "Actor"
+msgstr ""
+
+msgid "Admin access required."
+msgstr ""
+
+msgid "Agent"
+msgstr ""
+
+msgid "Agent (API)"
+msgstr ""
+
+msgid "Agent (MCP)"
+msgstr ""
+
+msgid "Align"
+msgstr ""
+
+msgid "Alignment"
+msgstr ""
+
+msgid "All actors"
+msgstr ""
+
+msgid "All categories"
+msgstr ""
+
+msgid "All sources"
+msgstr ""
+
+msgid "Allow Multiple Open"
+msgstr ""
+
+msgid "Alt Text"
+msgstr ""
+
+msgid "An explicit locale is required."
+msgstr ""
+
+msgid "An invalid file or directory was detected in uploads/variants."
+msgstr ""
+
+msgid "An invalid file was detected in uploads/variants."
+msgstr ""
+
+msgid "An invalid identifier directory was detected in uploads/variants."
+msgstr ""
+
+msgid "An invalid version directory was detected in uploads/variants."
+msgstr ""
+
+msgid "An option key matching a built-in key cannot be overridden for preview through options_pages."
+msgstr ""
+
+msgid "An update requires name, slug, parent_id, description, sort_order, featured_image_media_id, values or seo."
+msgstr ""
+
+msgid "Anonymous"
+msgstr ""
+
+msgid "Another replacement process is already running for this media."
+msgstr ""
+
+msgid "Another run owns this layout"
+msgstr ""
+
+msgid "Appearance & Layout"
+msgstr ""
+
+msgid "Applies to dates displayed across both Admin and supported public pages."
+msgstr ""
+
+msgid "Applies to times displayed across both Admin and supported public pages."
+msgstr ""
+
+msgid "Archive Description"
+msgstr ""
+
+msgid "Archive Featured Image"
+msgstr ""
+
+msgid "Archive Loop"
+msgstr ""
+
+msgid "Archive Pagination"
+msgstr ""
+
+msgid "Archive Title"
+msgstr ""
+
+msgid "Aspect Ratio"
+msgstr ""
+
+msgid "Asset not declared"
+msgstr ""
+
+msgid "Audit log of User sign-ins, content edits, and AI Agent actions (retained 90 days / 10,000 entries)."
+msgstr ""
+
+msgid "Author"
+msgstr ""
+
+msgid "Auto"
+msgstr ""
+
+msgid "Auto-Open on #ID Hash"
+msgstr ""
+
+msgid "Autoplay Interval (seconds, 0 = off)"
+msgstr ""
+
+msgid "Backdrop Style"
+msgstr ""
+
+msgid "Background"
+msgstr ""
+
+msgid "Background & Overlay"
+msgstr ""
+
+msgid "Backup destination must not exist"
+msgstr ""
+
+msgid "Backup directory not found."
+msgstr ""
+
+msgid "Backup file not found."
+msgstr ""
+
+msgid "Backup metadata not found."
+msgstr ""
+
+msgid "Backup missing DB"
+msgstr ""
+
+msgid "Backup not available."
+msgstr ""
+
+msgid "Backup path escapes artifact directory."
+msgstr ""
+
+msgid "Backup source ID must be 64 hexadecimal characters."
+msgstr ""
+
+msgid "Badge"
+msgstr ""
+
+msgid "Banner"
+msgstr ""
+
+msgid "Base"
+msgstr ""
+
+msgid "Basic"
+msgstr ""
+
+msgid "Blur"
+msgstr ""
+
+msgid "Border Radius"
+msgstr ""
+
+msgid "Bordered"
+msgstr ""
+
+msgid "Brand"
+msgstr ""
+
+msgid "Breadcrumbs"
+msgstr ""
+
+msgid "Builder template composition exceeds 2 MiB."
+msgstr ""
+
+msgid "Bullet (•)"
+msgstr ""
+
+msgid "Button Style"
+msgstr ""
+
+msgid "By Menu Slot"
+msgstr ""
+
+msgid "Cannot clean calendar derivative"
+msgstr ""
+
+msgid "Cannot delete a Core system content type."
+msgstr ""
+
+msgid "Cannot delete a revision of the default opendash-starter theme."
+msgstr ""
+
+msgid "Cannot delete a theme mounted in dev mode (--dev-theme)."
+msgstr ""
+
+msgid "Cannot delete the active theme revision."
+msgstr ""
+
+msgid "Cannot delete the default opendash-starter theme."
+msgstr ""
+
+msgid "Cannot delete the theme currently active on the site."
+msgstr ""
+
+msgid "Cannot edit 'excerpt' while this feature is disabled."
+msgstr ""
+
+msgid "Cannot expand this card."
+msgstr ""
+
+msgid "Cannot preview changes to a non-translatable field in a secondary language."
+msgstr ""
+
+msgid "Cannot read calendar directory"
+msgstr ""
+
+msgid "Cannot read calendar month"
+msgstr ""
+
+msgid "Cannot read calendar year"
+msgstr ""
+
+msgid "Cannot read media file"
+msgstr ""
+
+msgid "Cannot read the asset directory in uploads/variants."
+msgstr ""
+
+msgid "Cannot read the variant version directory."
+msgstr ""
+
+msgid "Cannot read uploads/variants."
+msgstr ""
+
+msgid "Cannot replace an image with a non-image file."
+msgstr ""
+
+msgid "Cannot replace an image with a video or a video with an image."
+msgstr ""
+
+msgid "Cannot uninstall a plugin running in dev mode (--dev-plugin)."
+msgstr ""
+
+msgid "Caption"
+msgstr ""
+
+msgid "Captions / Alt Text (One per Line)"
+msgstr ""
+
+msgid "Card"
+msgstr ""
+
+msgid "Card Image"
+msgstr ""
+
+msgid "Card Layout"
+msgstr ""
+
+msgid "Cards"
+msgstr ""
+
+msgid "Category / Tag"
+msgstr ""
+
+msgid "Changes are retained. Could not leave this layout."
+msgstr ""
+
+msgid "Channels (links from Theme Options)"
+msgstr ""
+
+msgid "Checkbox Group"
+msgstr ""
+
+msgid "Chevron (>)"
+msgstr ""
+
+msgid "Choose entry identity or URL."
+msgstr ""
+
+msgid "Choose exactly one upload_id or artifact_id."
+msgstr ""
+
+msgid "Click Entire Card to Open"
+msgstr ""
+
+msgid "Close on Backdrop Click"
+msgstr ""
+
+msgid "Code (EN/VI)"
+msgstr ""
+
+msgid "Color Picker"
+msgstr ""
+
+msgid "Colors"
+msgstr ""
+
+msgid "Column Gap"
+msgstr ""
+
+msgid "Column Mode"
+msgstr ""
+
+msgid "Column Span (12-col)"
+msgstr ""
+
+msgid "Compact"
+msgstr ""
+
+msgid "Configuration & Trigger"
+msgstr ""
+
+msgid "Confirm immediate publication of the duplicate."
+msgstr ""
+
+msgid "Connect With Us"
+msgstr ""
+
+msgid "Contact Email"
+msgstr ""
+
+msgid "Contact Form"
+msgstr ""
+
+msgid "Contain"
+msgstr ""
+
+msgid "Content Padding"
+msgstr ""
+
+msgid "Copy Link"
+msgstr ""
+
+msgid "Copy verification failed"
+msgstr ""
+
+msgid "Could not allocate a unique media ID for the sample."
+msgstr ""
+
+msgid "Could not allocate a unique media ID."
+msgstr ""
+
+msgid "Could not allocate a unique media filename"
+msgstr ""
+
+msgid "Could not check plugin asset redirect conflict"
+msgstr ""
+
+msgid "Could not create the 304 media response."
+msgstr ""
+
+msgid "Could not create the HEAD media response."
+msgstr ""
+
+msgid "Could not create the directory containing media variants."
+msgstr ""
+
+msgid "Could not create the media response."
+msgstr ""
+
+msgid "Could not create the media variant directory."
+msgstr ""
+
+msgid "Could not create the sample variant directory."
+msgstr ""
+
+msgid "Could not create the temporary directory for media replacement."
+msgstr ""
+
+msgid "Could not create the temporary directory for media variants."
+msgstr ""
+
+msgid "Could not create the temporary upload directory."
+msgstr ""
+
+msgid "Could not decode the replacement image."
+msgstr ""
+
+msgid "Could not encode the JPEG variant."
+msgstr ""
+
+msgid "Could not encode the PNG variant."
+msgstr ""
+
+msgid "Could not inspect the replacement video."
+msgstr ""
+
+msgid "Could not load activity history."
+msgstr ""
+
+msgid "Could not load blocks. Retry"
+msgstr ""
+
+msgid "Could not load options"
+msgstr ""
+
+msgid "Could not load options. Retry"
+msgstr ""
+
+msgid "Could not move the media variant."
+msgstr ""
+
+msgid "Could not move the original media file."
+msgstr ""
+
+msgid "Could not move the sample variant."
+msgstr ""
+
+msgid "Could not move the thumbnail image."
+msgstr ""
+
+msgid "Could not open the staging variant file."
+msgstr ""
+
+msgid "Could not open the temporary file for video replacement."
+msgstr ""
+
+msgid "Could not open this layout."
+msgstr ""
+
+msgid "Could not prepare duplicate."
+msgstr ""
+
+msgid "Could not read duplication result."
+msgstr ""
+
+msgid "Could not read the media file metadata."
+msgstr ""
+
+msgid "Could not read the media variant file."
+msgstr ""
+
+msgid "Could not read the media variant metadata."
+msgstr ""
+
+msgid "Could not read variant files."
+msgstr ""
+
+msgid "Could not reprocess the image variants."
+msgstr ""
+
+msgid "Could not reread the media details after replacement."
+msgstr ""
+
+msgid "Could not reread the media replace job."
+msgstr ""
+
+msgid "Could not reread the newly replaced media."
+msgstr ""
+
+msgid "Could not safely overwrite the media file."
+msgstr ""
+
+msgid "Could not serialize the new variants."
+msgstr ""
+
+msgid "Could not serialize the regenerate progress."
+msgstr ""
+
+msgid "Could not serialize the regenerate summary."
+msgstr ""
+
+msgid "Could not serialize the theme activation result."
+msgstr ""
+
+msgid "Could not sync the staging variant."
+msgstr ""
+
+msgid "Could not sync the temporary video file."
+msgstr ""
+
+msgid "Could not write the staging variant."
+msgstr ""
+
+msgid "Cover"
+msgstr ""
+
+msgid "Cross-Axis Align"
+msgstr ""
+
+msgid "Current package digest mismatch"
+msgstr ""
+
+msgid "Current package missing"
+msgstr ""
+
+msgid "Custom Background Color"
+msgstr ""
+
+msgid "Custom Label"
+msgstr ""
+
+msgid "Custom URL (empty = current page)"
+msgstr ""
+
+msgid "Customized"
+msgstr ""
+
+msgid "DB changed during snapshot"
+msgstr ""
+
+msgid "DD.MM.YYYY"
+msgstr ""
+
+msgid "DD.MM.YYYY (03.12.2026)"
+msgstr ""
+
+msgid "DD/MM/YYYY"
+msgstr ""
+
+msgid "DD/MM/YYYY (03/12/2026)"
+msgstr ""
+
+msgid "Dark"
+msgstr ""
+
+msgid "Dark Text"
+msgstr ""
+
+msgid "Dashed"
+msgstr ""
+
+msgid "Database integrity check failed"
+msgstr ""
+
+msgid "Date & Time"
+msgstr ""
+
+msgid "Date Format"
+msgstr ""
+
+msgid "Date format"
+msgstr ""
+
+msgid "Date format applies to the entire website and can only be edited in the default language."
+msgstr ""
+
+msgid "DateTime"
+msgstr ""
+
+msgid "Decorative"
+msgstr ""
+
+msgid "Default Active Tab (1-based)"
+msgstr ""
+
+msgid "Destination is the source site"
+msgstr ""
+
+msgid "Destination package folder already exists"
+msgstr ""
+
+msgid "Diagnostic limit must be 1–100."
+msgstr ""
+
+msgid "Dialog Background Color"
+msgstr ""
+
+msgid "Disable plugin before deletion"
+msgstr ""
+
+msgid "Disable the plugin before uninstalling it."
+msgstr ""
+
+msgid "Discovered theme identity changed"
+msgstr ""
+
+msgid "Display Format"
+msgstr ""
+
+msgid "Display Mode"
+msgstr ""
+
+msgid "Display Style"
+msgstr ""
+
+msgid "Divider"
+msgstr ""
+
+msgid "Dot (·)"
+msgstr ""
+
+msgid "Dotted"
+msgstr ""
+
+msgid "Drag left/right to adjust"
+msgstr ""
+
+msgid "Dropdown"
+msgstr ""
+
+msgid "Duplicate taxonomy key."
+msgstr ""
+
+msgid "Duplicate {{count}} selected entries? Immediate content will be publicly visible."
+msgstr ""
+
+msgid "Duplicating…"
+msgstr ""
+
+msgid "Edit shared component"
+msgstr ""
+
+msgid "Editable only"
+msgstr ""
+
+msgid "Editor access required."
+msgstr ""
+
+msgid "Editors cannot edit term SEO."
+msgstr ""
+
+msgid "Editors do not have permission to create terms for this taxonomy."
+msgstr ""
+
+msgid "Email (SMTP)"
+msgstr ""
+
+msgid "Embedded URL audit exceeds bound"
+msgstr ""
+
+msgid "Embedded URL value exceeds bound"
+msgstr ""
+
+msgid "Empty Message"
+msgstr ""
+
+msgid "Empty message source"
+msgstr ""
+
+msgid "Emptying…"
+msgstr ""
+
+msgid "End"
+msgstr ""
+
+msgid "Entry Content"
+msgstr ""
+
+msgid "Entry Excerpt"
+msgstr ""
+
+msgid "Entry Featured Image"
+msgstr ""
+
+msgid "Entry Field"
+msgstr ""
+
+msgid "Entry Meta"
+msgstr ""
+
+msgid "Entry Navigation"
+msgstr ""
+
+msgid "Entry Reference"
+msgstr ""
+
+msgid "Entry Terms"
+msgstr ""
+
+msgid "Entry Title"
+msgstr ""
+
+msgid "Entry changed."
+msgstr ""
+
+msgid "Entry changed. Refresh analysis context."
+msgstr ""
+
+msgid "Entry duplication is unavailable for this type."
+msgstr ""
+
+msgid "Entry not found."
+msgstr ""
+
+msgid "Entry protected by Reading Settings or a pending plugin confirmation."
+msgstr ""
+
+msgid "Error reading a shard in uploads/variants."
+msgstr ""
+
+msgid "Error reading the variant asset directory."
+msgstr ""
+
+msgid "Error reading the variant version directory."
+msgstr ""
+
+msgid "Error reading variant files."
+msgstr ""
+
+msgid "Even"
+msgstr ""
+
+msgid "Excerpt"
+msgstr ""
+
+msgid "Expand into editable Card"
+msgstr ""
+
+msgid "Expected a same-origin HTTP(S) URL."
+msgstr ""
+
+msgid "Expected a sparse SEO object."
+msgstr ""
+
+msgid "Expected home/archive/term target."
+msgstr ""
+
+msgid "Expected shared part"
+msgstr ""
+
+msgid "Expected tool arguments object."
+msgstr ""
+
+msgid "Explicit purge confirmation required."
+msgstr ""
+
+msgid "Extra Large"
+msgstr ""
+
+msgid "Facebook"
+msgstr ""
+
+msgid "Fallback theme is protected"
+msgstr ""
+
+msgid "Fallback theme metadata unavailable"
+msgstr ""
+
+msgid "Fallback theme unavailable"
+msgstr ""
+
+msgid "Field Group (Nested)"
+msgstr ""
+
+msgid "Field Key"
+msgstr ""
+
+msgid "Filter Taxonomy"
+msgstr ""
+
+msgid "Filter activity"
+msgstr ""
+
+msgid "Filter by actor"
+msgstr ""
+
+msgid "Filter by category"
+msgstr ""
+
+msgid "Finalized migration requires recovery to a new root"
+msgstr ""
+
+msgid "Focal X (%)"
+msgstr ""
+
+msgid "Focal Y (%)"
+msgstr ""
+
+msgid "Font Size"
+msgstr ""
+
+msgid "Footer"
+msgstr ""
+
+msgid "Full Date"
+msgstr ""
+
+msgid "Full Rounded"
+msgstr ""
+
+msgid "Full Viewport Height"
+msgstr ""
+
+msgid "Full Width"
+msgstr ""
+
+msgid "Full Width (100%)"
+msgstr ""
+
+msgid "Full date (December 3, 2026)"
+msgstr ""
+
+msgid "Full template root is not declared by this theme."
+msgstr ""
+
+msgid "Gallery"
+msgstr ""
+
+msgid "Generation overflow"
+msgstr ""
+
+msgid "Ghost"
+msgstr ""
+
+msgid "Grid"
+msgstr ""
+
+msgid "H1"
+msgstr ""
+
+msgid "H2"
+msgstr ""
+
+msgid "H3"
+msgstr ""
+
+msgid "H4"
+msgstr ""
+
+msgid "H5"
+msgstr ""
+
+msgid "H6"
+msgstr ""
+
+msgid "HTML Tag"
+msgstr ""
+
+msgid "Header"
+msgstr ""
+
+msgid "Header bar"
+msgstr ""
+
+msgid "Heading Tag"
+msgstr ""
+
+msgid "Heading Text"
+msgstr ""
+
+msgid "Height"
+msgstr ""
+
+msgid "Hide"
+msgstr ""
+
+msgid "Hide Image"
+msgstr ""
+
+msgid "Hide When Empty"
+msgstr ""
+
+msgid "Hide When No Image"
+msgstr ""
+
+msgid "Hide on Home"
+msgstr ""
+
+msgid "Homepage & reading"
+msgstr ""
+
+msgid "Homepage SEO changed."
+msgstr ""
+
+msgid "Homepage keywords are not supported."
+msgstr ""
+
+msgid "Horizontal (Image Left)"
+msgstr ""
+
+msgid "Horizontal Align"
+msgstr ""
+
+msgid "Icon (Optional)"
+msgstr ""
+
+msgid "Icon + Label"
+msgstr ""
+
+msgid "Icon Only"
+msgstr ""
+
+msgid "Icon Picker"
+msgstr ""
+
+msgid "Icon Position"
+msgstr ""
+
+msgid "Idempotency key was already used for another proposal."
+msgstr ""
+
+msgid "If-Match must have the form \"v1\"."
+msgstr ""
+
+msgid "If-Match must have the form \"vN\"."
+msgstr ""
+
+msgid "Image Aspect Ratio"
+msgstr ""
+
+msgid "Image Fit"
+msgstr ""
+
+msgid "Image Focal X (%)"
+msgstr ""
+
+msgid "Image Focal Y (%)"
+msgstr ""
+
+msgid "Image Link"
+msgstr ""
+
+msgid "Image Position"
+msgstr ""
+
+msgid "Image Ratio"
+msgstr ""
+
+msgid "Include Subterms"
+msgstr ""
+
+msgid "Incompatible customization"
+msgstr ""
+
+msgid "Indexing"
+msgstr ""
+
+msgid "Infinite Loop (1 slide/view, >= 3 slides)"
+msgstr ""
+
+msgid "Info"
+msgstr ""
+
+msgid "Info Message"
+msgstr ""
+
+msgid "Inherited"
+msgstr ""
+
+msgid "Inherited from the theme or parent block"
+msgstr ""
+
+msgid "Inline"
+msgstr ""
+
+msgid "Instagram"
+msgstr ""
+
+msgid "Installed theme metadata missing"
+msgstr ""
+
+msgid "Invalid API token."
+msgstr ""
+
+msgid "Invalid Admin language code."
+msgstr ""
+
+msgid "Invalid BCP47 locale code."
+msgstr ""
+
+msgid "Invalid Base64."
+msgstr ""
+
+msgid "Invalid SEO keywords."
+msgstr ""
+
+msgid "Invalid SEO proposal."
+msgstr ""
+
+msgid "Invalid SEO robots policy."
+msgstr ""
+
+msgid "Invalid SMTP test request."
+msgstr ""
+
+msgid "Invalid after_id parameter."
+msgstr ""
+
+msgid "Invalid base64 data."
+msgstr ""
+
+msgid "Invalid base64 padding."
+msgstr ""
+
+msgid "Invalid built-in Starter"
+msgstr ""
+
+msgid "Invalid calendar month"
+msgstr ""
+
+msgid "Invalid contact triage status."
+msgstr ""
+
+msgid "Invalid count."
+msgstr ""
+
+msgid "Invalid custom options page_ref."
+msgstr ""
+
+msgid "Invalid date format."
+msgstr ""
+
+msgid "Invalid diagnostic cursor."
+msgstr ""
+
+msgid "Invalid duplication result."
+msgstr ""
+
+msgid "Invalid entry content document."
+msgstr ""
+
+msgid "Invalid field group domain."
+msgstr ""
+
+msgid "Invalid field group fields_json."
+msgstr ""
+
+msgid "Invalid field group location_rules_json."
+msgstr ""
+
+msgid "Invalid field group presentation_json."
+msgstr ""
+
+msgid "Invalid file name."
+msgstr ""
+
+msgid "Invalid focus keywords."
+msgstr ""
+
+msgid "Invalid held variant"
+msgstr ""
+
+msgid "Invalid inbox filter."
+msgstr ""
+
+msgid "Invalid legacy media identity"
+msgstr ""
+
+msgid "Invalid manifest UTF-8"
+msgstr ""
+
+msgid "Invalid media ID"
+msgstr ""
+
+msgid "Invalid media replace job state."
+msgstr ""
+
+msgid "Invalid media search."
+msgstr ""
+
+msgid "Invalid media variant format."
+msgstr ""
+
+msgid "Invalid media variant parameters."
+msgstr ""
+
+msgid "Invalid metadata edit."
+msgstr ""
+
+msgid "Invalid metadata text."
+msgstr ""
+
+msgid "Invalid migration plan/backup identity"
+msgstr ""
+
+msgid "Invalid migration run ID"
+msgstr ""
+
+msgid "Invalid options page JSON data."
+msgstr ""
+
+msgid "Invalid options_pages page_ref."
+msgstr ""
+
+msgid "Invalid or expired API token."
+msgstr ""
+
+msgid "Invalid package descriptor"
+msgstr ""
+
+msgid "Invalid package folder"
+msgstr ""
+
+msgid "Invalid package generation"
+msgstr ""
+
+msgid "Invalid page_ref."
+msgstr ""
+
+msgid "Invalid plugin asset ETag"
+msgstr ""
+
+msgid "Invalid plugin inventory key"
+msgstr ""
+
+msgid "Invalid proposal request id or rationale."
+msgstr ""
+
+msgid "Invalid public origin."
+msgstr ""
+
+msgid "Invalid recovery receipt"
+msgstr ""
+
+msgid "Invalid replacement staging directory."
+msgstr ""
+
+msgid "Invalid rewrite resource_kind."
+msgstr ""
+
+msgid "Invalid robots policy."
+msgstr ""
+
+msgid "Invalid role."
+msgstr ""
+
+msgid "Invalid run_id parameter."
+msgstr ""
+
+msgid "Invalid search content type key."
+msgstr ""
+
+msgid "Invalid search language code."
+msgstr ""
+
+msgid "Invalid sitemap page."
+msgstr ""
+
+msgid "Invalid sparse SEO patch."
+msgstr ""
+
+msgid "Invalid stored SEO profile."
+msgstr ""
+
+msgid "Invalid target id."
+msgstr ""
+
+msgid "Invalid taxonomy settings_json."
+msgstr ""
+
+msgid "Invalid taxonomy_terms values_json."
+msgstr ""
+
+msgid "Invalid text domain."
+msgstr ""
+
+msgid "Invalid theme ZIP"
+msgstr ""
+
+msgid "Invalid theme asset ETag"
+msgstr ""
+
+msgid "Invalid theme folder name."
+msgstr ""
+
+msgid "Invalid theme package"
+msgstr ""
+
+msgid "Invalid theme:<id>."
+msgstr ""
+
+msgid "Invalid time format."
+msgstr ""
+
+msgid "Invalid user filter."
+msgstr ""
+
+msgid "Invalid variant format"
+msgstr ""
+
+msgid "Inventory exceeds 100000 files"
+msgstr ""
+
+msgid "Item Gap"
+msgstr ""
+
+msgid "Item Title"
+msgstr ""
+
+msgid "Just now"
+msgstr ""
+
+msgid "Justify Content"
+msgstr ""
+
+msgid "Keep draft and continue"
+msgstr ""
+
+msgid "LG"
+msgstr ""
+
+msgid "Label Style"
+msgstr ""
+
+msgid "Label source"
+msgstr ""
+
+msgid "Language Label"
+msgstr ""
+
+msgid "Language Switcher"
+msgstr ""
+
+msgid "Large"
+msgstr ""
+
+msgid "Large (24px)"
+msgstr ""
+
+msgid "Layout & Appearance"
+msgstr ""
+
+msgid "Layout Accordion"
+msgstr ""
+
+msgid "Layout Style"
+msgstr ""
+
+msgid "Layout Tab"
+msgstr ""
+
+msgid "Layout already switched"
+msgstr ""
+
+msgid "Layout commit missing"
+msgstr ""
+
+msgid "Layout needs attention"
+msgstr ""
+
+msgid "Legacy restored layout requires manual conflict resolution"
+msgstr ""
+
+msgid "Legacy source changed before cleanup"
+msgstr ""
+
+msgid "Light"
+msgstr ""
+
+msgid "Light Text"
+msgstr ""
+
+msgid "Line Clamp"
+msgstr ""
+
+msgid "Line Style"
+msgstr ""
+
+msgid "Link"
+msgstr ""
+
+msgid "Link & Button Label"
+msgstr ""
+
+msgid "Link (Optional)"
+msgstr ""
+
+msgid "Link (URL + Label)"
+msgstr ""
+
+msgid "Link Entire Card"
+msgstr ""
+
+msgid "Link appearance"
+msgstr ""
+
+msgid "Link to Entry"
+msgstr ""
+
+msgid "Link to Home"
+msgstr ""
+
+msgid "Link to Term Archive"
+msgstr ""
+
+msgid "LinkedIn"
+msgstr ""
+
+msgid "Loading block catalog…"
+msgstr ""
+
+msgid "Locale not found."
+msgstr ""
+
+msgid "Logo + Title"
+msgstr ""
+
+msgid "Logo Height"
+msgstr ""
+
+msgid "Logo Only"
+msgstr ""
+
+msgid "Loop"
+msgstr ""
+
+msgid "Loop Item"
+msgstr ""
+
+msgid "Loop container is missing its child slot"
+msgstr ""
+
+msgid "Lower priority"
+msgstr ""
+
+msgid "MD"
+msgstr ""
+
+msgid "MM/DD/YYYY"
+msgstr ""
+
+msgid "MM/DD/YYYY (12/03/2026)"
+msgstr ""
+
+msgid "Main content"
+msgstr ""
+
+msgid "Mark all read"
+msgstr ""
+
+msgid "Masonry"
+msgstr ""
+
+msgid "Max Characters"
+msgstr ""
+
+msgid "Max Items"
+msgstr ""
+
+msgid "Max Posts"
+msgstr ""
+
+msgid "Max Width"
+msgstr ""
+
+msgid "Media"
+msgstr ""
+
+msgid "Media / Image / File"
+msgstr ""
+
+msgid "Media Gallery"
+msgstr ""
+
+msgid "Media mapping does not match migration"
+msgstr ""
+
+msgid "Media metadata changed; reload before saving."
+msgstr ""
+
+msgid "Media path inventory exceeds 100000 files"
+msgstr ""
+
+msgid "Medium"
+msgstr ""
+
+msgid "Medium (16px)"
+msgstr ""
+
+msgid "Medium (2XL)"
+msgstr ""
+
+msgid "Medium Container"
+msgstr ""
+
+msgid "Menu Slot"
+msgstr ""
+
+msgid "Menu Source"
+msgstr ""
+
+msgid "Migration must preserve the active theme revision"
+msgstr ""
+
+msgid "Minimum Height"
+msgstr ""
+
+msgid "Missing SEO result."
+msgstr ""
+
+msgid "Missing calendar media location"
+msgstr ""
+
+msgid "Missing current theme"
+msgstr ""
+
+msgid "Missing duplicate entry."
+msgstr ""
+
+msgid "Missing extension"
+msgstr ""
+
+msgid "Missing manifest"
+msgstr ""
+
+msgid "Missing media extension"
+msgstr ""
+
+msgid "Missing media parent"
+msgstr ""
+
+msgid "Missing package folder"
+msgstr ""
+
+msgid "Missing required SEO tool argument."
+msgstr ""
+
+msgid "Missing restored media location"
+msgstr ""
+
+msgid "Missing restored package slug"
+msgstr ""
+
+msgid "Missing site root"
+msgstr ""
+
+msgid "Missing sitemap envelope"
+msgstr ""
+
+msgid "Missing sitemap fragment"
+msgstr ""
+
+msgid "Missing validated schema 4 file map"
+msgstr ""
+
+msgid "Mobile Drawer"
+msgstr ""
+
+msgid "Muted by Default"
+msgstr ""
+
+msgid "Native Name"
+msgstr ""
+
+msgid "Natural"
+msgstr ""
+
+msgid "Neutral"
+msgstr ""
+
+msgid "New destination changed; rollback refused"
+msgstr ""
+
+msgid "Next Page Label"
+msgstr ""
+
+msgid "Next Post Label"
+msgstr ""
+
+msgid "No JSON Schema was found for the requested type."
+msgstr ""
+
+msgid "No Results Message"
+msgstr ""
+
+msgid "No Wrap"
+msgstr ""
+
+msgid "No activity recorded yet."
+msgstr ""
+
+msgid "No administrator (admin) account was found for issuing an API token."
+msgstr ""
+
+msgid "No custom language pack was found to delete."
+msgstr ""
+
+msgid "No matching source"
+msgstr ""
+
+msgid "No public field group is attached to options_page for preview."
+msgstr ""
+
+msgid "No public field group is attached to site_global for preview."
+msgstr ""
+
+msgid "No public field group is attached to the theme for preview."
+msgstr ""
+
+msgid "No selectable theme"
+msgstr ""
+
+msgid "No templates match these filters."
+msgstr ""
+
+msgid "No thumbnail"
+msgstr ""
+
+msgid "Noncanonical target key."
+msgstr ""
+
+msgid "Not a public theme asset"
+msgstr ""
+
+msgid "Numbers"
+msgstr ""
+
+msgid "Offline inventory exceeds 10000 media assets"
+msgstr ""
+
+msgid "Only .po or .mo file uploads are supported."
+msgstr ""
+
+msgid "Only User-owned content types can be deleted."
+msgstr ""
+
+msgid "Only User-owned field groups can be deleted."
+msgstr ""
+
+msgid "Only User-owned field groups can be enabled/disabled."
+msgstr ""
+
+msgid "Only administrators can edit the system configuration page."
+msgstr ""
+
+msgid "Open First Item"
+msgstr ""
+
+msgid "Open Lightbox"
+msgstr ""
+
+msgid "Open Link in New Tab"
+msgstr ""
+
+msgid "Open by Default"
+msgstr ""
+
+msgid "Open inherited layout"
+msgstr ""
+
+msgid "Open layout"
+msgstr ""
+
+msgid "Open public page"
+msgstr ""
+
+msgid "Outline"
+msgstr ""
+
+msgid "Outlined buttons"
+msgstr ""
+
+msgid "Overlay"
+msgstr ""
+
+msgid "Package ID does not match update target"
+msgstr ""
+
+msgid "Package changed during backup"
+msgstr ""
+
+msgid "Package folder identity changed"
+msgstr ""
+
+msgid "Package folder identity conflict"
+msgstr ""
+
+msgid "Package folder missing"
+msgstr ""
+
+msgid "Package generation changed"
+msgstr ""
+
+msgid "Package generation exhausted"
+msgstr ""
+
+msgid "Package integrity changed"
+msgstr ""
+
+msgid "Package journal identity changed"
+msgstr ""
+
+msgid "Package not installed"
+msgstr ""
+
+msgid "Package recovery/cleanup is pending; reconcile and restart before another mutation"
+msgstr ""
+
+msgid "Package target changed outside this transaction; recovery requires reconciliation"
+msgstr ""
+
+msgid "Package unavailable"
+msgstr ""
+
+msgid "Page Numbers"
+msgstr ""
+
+msgid "Page attributes"
+msgstr ""
+
+msgid "Page numbers"
+msgstr ""
+
+msgid "Pagination Style"
+msgstr ""
+
+msgid "Pagination style"
+msgstr ""
+
+msgid "Part context graph limit exceeded"
+msgstr ""
+
+msgid "Persistent changes after cutover; recover to a new root"
+msgstr ""
+
+msgid "Pill"
+msgstr ""
+
+msgid "Pills"
+msgstr ""
+
+msgid "Pipe (|)"
+msgstr ""
+
+msgid "Plain links"
+msgstr ""
+
+msgid "Plan is stale or has unresolved conflicts"
+msgstr ""
+
+msgid "Plugin ID does not match update target"
+msgstr ""
+
+msgid "Plugin identity mismatch"
+msgstr ""
+
+msgid "Plugin inventory integrity changed before snapshot"
+msgstr ""
+
+msgid "Plugin not installed"
+msgstr ""
+
+msgid "Plugin permissions changed; uninstall and explicitly reinstall the reviewed package"
+msgstr ""
+
+msgid "Plugin public assets expanded; uninstall and explicitly reinstall the reviewed package"
+msgstr ""
+
+msgid "Plugin removed"
+msgstr ""
+
+msgid "Plugin state changed"
+msgstr ""
+
+msgid "Popup"
+msgstr ""
+
+msgid "Position"
+msgstr ""
+
+msgid "Post/Page only support changes to behavior settings; Core names and keys must remain unchanged."
+msgstr ""
+
+msgid "Post/Page retain standard WordPress routing and do not accept a custom rewrite_base."
+msgstr ""
+
+msgid "Poster Image"
+msgstr ""
+
+msgid "Posts Per Page"
+msgstr ""
+
+msgid "Pre-cutover hash mismatch"
+msgstr ""
+
+msgid "Prefix Label"
+msgstr ""
+
+msgid "Prepare requires a matching raw safety receipt"
+msgstr ""
+
+msgid "Preserve Selected Type Filter"
+msgstr ""
+
+msgid "Previous / Next"
+msgstr ""
+
+msgid "Previous Page Label"
+msgstr ""
+
+msgid "Previous Post Label"
+msgstr ""
+
+msgid "Primary"
+msgstr ""
+
+msgid "Primary Category"
+msgstr ""
+
+msgid "Primary category only"
+msgstr ""
+
+msgid "Profile identity differs from the URL."
+msgstr ""
+
+msgid "Proposal baseline changed."
+msgstr ""
+
+msgid "Proposal baseline exceeds 8 KiB."
+msgstr ""
+
+msgid "Proposal changed."
+msgstr ""
+
+msgid "Proposal creator is no longer authorized."
+msgstr ""
+
+msgid "Proposal is no longer available."
+msgstr ""
+
+msgid "Proposal is no longer pending."
+msgstr ""
+
+msgid "Proposal not found."
+msgstr ""
+
+msgid "Proposal requires a nonempty SEO patch within 8 KiB."
+msgstr ""
+
+msgid "Proposals require a saved entry."
+msgstr ""
+
+msgid "Prose Formatting"
+msgstr ""
+
+msgid "Provider-owned content types only allow editing taxonomies and rewrite_base."
+msgstr ""
+
+msgid "Publish & status"
+msgstr ""
+
+msgid "Published Date"
+msgstr ""
+
+msgid "Radio Buttons"
+msgstr ""
+
+msgid "Range Slider"
+msgstr ""
+
+msgid "Raw safety receipt is stale"
+msgstr ""
+
+msgid "Read More Label"
+msgstr ""
+
+msgid "Readable Width (65ch)"
+msgstr ""
+
+msgid "Reading Time"
+msgstr ""
+
+msgid "Recent activity"
+msgstr ""
+
+msgid "Recent sign-ins, content edits, and AI Agent actions."
+msgstr ""
+
+msgid "Recovery destination must not exist"
+msgstr ""
+
+msgid "Recovery destination overlaps managed data"
+msgstr ""
+
+msgid "Recovery destination overlaps source/bundle"
+msgstr ""
+
+msgid "Recovery receipt/manifest mismatch"
+msgstr ""
+
+msgid "Refresh component baseline and keep edits"
+msgstr ""
+
+msgid "Regular Text"
+msgstr ""
+
+msgid "Related Entries"
+msgstr ""
+
+msgid "Relational"
+msgstr ""
+
+msgid "Remove image"
+msgstr ""
+
+msgid "Repeater (Rows)"
+msgstr ""
+
+msgid "Restored DB does not match recovery snapshot"
+msgstr ""
+
+msgid "Restored package integrity mismatch"
+msgstr ""
+
+msgid "Restored plugin inventory integrity mismatch"
+msgstr ""
+
+msgid "Restored plugin manifest schema changed"
+msgstr ""
+
+msgid "Resume migration to seal cutover before rollback"
+msgstr ""
+
+msgid "Return to template"
+msgstr ""
+
+msgid "Reverse Order on Mobile"
+msgstr ""
+
+msgid "Rich Text Editor"
+msgstr ""
+
+msgid "Robots policy exceeds its limit."
+msgstr ""
+
+msgid "Run belongs to a different site"
+msgstr ""
+
+msgid "Run identity changed"
+msgstr ""
+
+msgid "Run was rolled back; create a new plan"
+msgstr ""
+
+msgid "SEO context changed."
+msgstr ""
+
+msgid "SEO context changed. Refresh."
+msgstr ""
+
+msgid "SEO profile scope key does not exist."
+msgstr ""
+
+msgid "SEO proposal is stale. Refresh."
+msgstr ""
+
+msgid "SEO settings changed. Reload before saving."
+msgstr ""
+
+msgid "SM"
+msgstr ""
+
+msgid "Same Taxonomy / Category"
+msgstr ""
+
+msgid "Save and continue"
+msgstr ""
+
+msgid "Save the parent template before opening a new component reference."
+msgstr ""
+
+msgid "Save this layout before leaving, keep its draft for later, or stay here."
+msgstr ""
+
+msgid "Saved"
+msgstr ""
+
+msgid "Saved SEO differs from the staged proposal. Remove changed fields from acceptance."
+msgstr ""
+
+msgid "Saved analysis accepts an empty object only."
+msgstr ""
+
+msgid "Saved analysis accepts no snapshot."
+msgstr ""
+
+msgid "Schema changed. Refresh analysis context."
+msgstr ""
+
+msgid "Scoped API tokens may only be used on /api/v1/* and /mcp."
+msgstr ""
+
+msgid "Search Button Label"
+msgstr ""
+
+msgid "Search Form"
+msgstr ""
+
+msgid "Search Results"
+msgstr ""
+
+msgid "Search activity"
+msgstr ""
+
+msgid "Search templates"
+msgstr ""
+
+msgid "Search user, action, or title..."
+msgstr ""
+
+msgid "Secondary"
+msgstr ""
+
+msgid "Secret / Password"
+msgstr ""
+
+msgid "Section"
+msgstr ""
+
+msgid "Select 1 to 100 distinct submissions."
+msgstr ""
+
+msgid "Select 1–50 valid media items."
+msgstr ""
+
+msgid "Select Dropdown"
+msgstr ""
+
+msgid "Select Form"
+msgstr ""
+
+msgid "Select Pattern"
+msgstr ""
+
+msgid "Select Specific Menu"
+msgstr ""
+
+msgid "Select Template Part"
+msgstr ""
+
+msgid "Select distinct proposed fields."
+msgstr ""
+
+msgid "Selected block path"
+msgstr ""
+
+msgid "Selected field is absent from proposal."
+msgstr ""
+
+msgid "Semantic Tag"
+msgstr ""
+
+msgid "Separator"
+msgstr ""
+
+msgid "Set > 0 to enable autoplay; pauses automatically for reduced motion."
+msgstr ""
+
+msgid "Set URL #popup-1 on a core/button, link, or <a href=\"#popup-1\"> to open this popup."
+msgstr ""
+
+msgid "Shadow"
+msgstr ""
+
+msgid "Shared component: saving updates every template that uses this part in the active theme."
+msgstr ""
+
+msgid "Short Month"
+msgstr ""
+
+msgid "Short month (Dec 3, 2026)"
+msgstr ""
+
+msgid "Show Arrow Controls"
+msgstr ""
+
+msgid "Show Caption Below Image"
+msgstr ""
+
+msgid "Show Categories"
+msgstr ""
+
+msgid "Show Close Button"
+msgstr ""
+
+msgid "Show Content Type Filter"
+msgstr ""
+
+msgid "Show Controls"
+msgstr ""
+
+msgid "Show Excerpt"
+msgstr ""
+
+msgid "Show Featured Image"
+msgstr ""
+
+msgid "Show Field List When Empty"
+msgstr ""
+
+msgid "Show Home Icon"
+msgstr ""
+
+msgid "Show Icon"
+msgstr ""
+
+msgid "Show Label"
+msgstr ""
+
+msgid "Show Pagination Dots"
+msgstr ""
+
+msgid "Show Published Date"
+msgstr ""
+
+msgid "Show Result Snippets"
+msgstr ""
+
+msgid "Show Taxonomy Prefix"
+msgstr ""
+
+msgid "Show Thumbnails"
+msgstr ""
+
+msgid "Show Total Count"
+msgstr ""
+
+msgid "Show advanced parts"
+msgstr ""
+
+msgid "Showing the first 50 uses."
+msgstr ""
+
+msgid "Side Border"
+msgstr ""
+
+msgid "Site Brand"
+msgstr ""
+
+msgid "Site already uses calendar/direct storage"
+msgstr ""
+
+msgid "Site default (General settings)"
+msgstr ""
+
+msgid "Site root unavailable"
+msgstr ""
+
+msgid "Sitemap page not found."
+msgstr ""
+
+msgid "Skip First Post"
+msgstr ""
+
+msgid "Slash (/)"
+msgstr ""
+
+msgid "Slide"
+msgstr ""
+
+msgid "Slide Gap"
+msgstr ""
+
+msgid "Slider"
+msgstr ""
+
+msgid "Slides Per View"
+msgstr ""
+
+msgid "Small"
+msgstr ""
+
+msgid "Small (8px)"
+msgstr ""
+
+msgid "Social Follow"
+msgstr ""
+
+msgid "Social Share"
+msgstr ""
+
+msgid "Solid"
+msgstr ""
+
+msgid "Sort Order"
+msgstr ""
+
+msgid "Source changed since plan"
+msgstr ""
+
+msgid "Source database changed during interrupted copy"
+msgstr ""
+
+msgid "Source database changed; recover to a new root"
+msgstr ""
+
+msgid "Source entry is unavailable or trashed."
+msgstr ""
+
+msgid "Source files changed during interrupted migration"
+msgstr ""
+
+msgid "Space Between"
+msgstr ""
+
+msgid "Space Evenly"
+msgstr ""
+
+msgid "Spacer"
+msgstr ""
+
+msgid "Spacing Box"
+msgstr ""
+
+msgid "Split"
+msgstr ""
+
+msgid "Stack"
+msgstr ""
+
+msgid "Start"
+msgstr ""
+
+msgid "Stay here"
+msgstr ""
+
+msgid "Sticky"
+msgstr ""
+
+msgid "Stretch"
+msgstr ""
+
+msgid "Structural"
+msgstr ""
+
+msgid "Studio layouts require an active theme namespace."
+msgstr ""
+
+msgid "Submenu Depth"
+msgstr ""
+
+msgid "Submit Button Label"
+msgstr ""
+
+msgid "Success"
+msgstr ""
+
+msgid "Surface Style"
+msgstr ""
+
+msgid "Switch themes before deletion"
+msgstr ""
+
+msgid "Synced Pattern"
+msgstr ""
+
+msgid "Tab Bar Style"
+msgstr ""
+
+msgid "Tab Panel"
+msgstr ""
+
+msgid "Tab Title"
+msgstr ""
+
+msgid "Taxonomy Term Reference"
+msgstr ""
+
+msgid "Telegram"
+msgstr ""
+
+msgid "Template dependency graph limit exceeded"
+msgstr ""
+
+msgid "Template layout requires a declared full root."
+msgstr ""
+
+msgid "Template part graph exceeds cycle/depth/expansion limits."
+msgstr ""
+
+msgid "Template source"
+msgstr ""
+
+msgid "Template source details"
+msgstr ""
+
+msgid "Text"
+msgstr ""
+
+msgid "Text Area"
+msgstr ""
+
+msgid "Text Color"
+msgstr ""
+
+msgid "Text Tone"
+msgstr ""
+
+msgid "The 'body' field must be of type richtext to use the Page Builder."
+msgstr ""
+
+msgid "The .po file must be valid UTF-8."
+msgstr ""
+
+msgid "The API token lacks the permission scopes required for this operation."
+msgstr ""
+
+msgid "The API token name must be 1 to 80 characters."
+msgstr ""
+
+msgid "The API token was not found."
+msgstr ""
+
+msgid "The DELETE content-type body must be empty."
+msgstr ""
+
+msgid "The DELETE options-page body must be empty."
+msgstr ""
+
+msgid "The If-Match header is required for this operation."
+msgstr ""
+
+msgid "The If-Match header must be a valid version number."
+msgstr ""
+
+msgid "The If-Match header must have the form \"gv<generation>-v<version>\"."
+msgstr ""
+
+msgid "The SEO image og_image_id does not exist or is in the Trash."
+msgstr ""
+
+msgid "The account does not have permission to edit this field."
+msgstr ""
+
+msgid "The account does not have sufficient permissions to access this options page."
+msgstr ""
+
+msgid "The candidate file has an active read stream; please replan."
+msgstr ""
+
+msgid "The candidate file has been referenced or activated; please replan."
+msgstr ""
+
+msgid "The core language pack domain must be 'opendash'."
+msgstr ""
+
+msgid "The cron job was not found."
+msgstr ""
+
+msgid "The custom_options_pages table is not ready for preview."
+msgstr ""
+
+msgid "The date format is a global setting and can only be changed in the default language."
+msgstr ""
+
+msgid "The field does not exist or you do not have permission to edit it."
+msgstr ""
+
+msgid "The field group does not exist."
+msgstr ""
+
+msgid "The language pack file exceeds the 2 MiB limit or is empty."
+msgstr ""
+
+msgid "The language pack file is an invalid symlink."
+msgstr ""
+
+msgid "The language pack is not installed."
+msgstr ""
+
+msgid "The language pack scope must be core, theme or plugin."
+msgstr ""
+
+msgid "The languages/ directory contains an invalid symlink."
+msgstr ""
+
+msgid "The languages/ directory has reached the limit of 128 files."
+msgstr ""
+
+msgid "The languages/ subdirectory contains an invalid symlink."
+msgstr ""
+
+msgid "The list extra_offset must be 0–200."
+msgstr ""
+
+msgid "The list page must be 1–100 and page_size must be 1–24."
+msgstr ""
+
+msgid "The maximum of 32 active API tokens for this account has been reached."
+msgstr ""
+
+msgid "The media does not support image variants."
+msgstr ""
+
+msgid "The media file was not found."
+msgstr ""
+
+msgid "The media is awaiting deletion completion; it cannot be replaced."
+msgstr ""
+
+msgid "The media is being deleted; it cannot be replaced."
+msgstr ""
+
+msgid "The media is being replaced; it cannot be deleted now."
+msgstr ""
+
+msgid "The media is being updated; please try again later."
+msgstr ""
+
+msgid "The media state changed while finalizing replacement."
+msgstr ""
+
+msgid "The media variant does not exist."
+msgstr ""
+
+msgid "The media variant was not found."
+msgstr ""
+
+msgid "The number of files exceeds the reconciliation limit (maximum 100,000 files)."
+msgstr ""
+
+msgid "The number of media variants exceeds the reconciliation limit."
+msgstr ""
+
+msgid "The number of preview options_pages exceeds the allowed limit."
+msgstr ""
+
+msgid "The old original file path is invalid."
+msgstr ""
+
+msgid "The option key does not exist or is not allowed in public previews."
+msgstr ""
+
+msgid "The options page data version has changed."
+msgstr ""
+
+msgid "The options page does not exist or is not active."
+msgstr ""
+
+msgid "The options page does not exist."
+msgstr ""
+
+msgid "The options page from the extension package is currently inactive."
+msgstr ""
+
+msgid "The options page in transient.options_pages does not exist."
+msgstr ""
+
+msgid "The options page in transient.options_pages is not active."
+msgstr ""
+
+msgid "The options page is not active."
+msgstr ""
+
+msgid "The options page was not found."
+msgstr ""
+
+msgid "The options_page target must be 'site_global', 'theme:<id>' or 'custom:<page_key>'."
+msgstr ""
+
+msgid "The page_ref key in transient.options_pages must be 'site_global', 'theme:<id>' or 'custom:<page_key>'."
+msgstr ""
+
+msgid "The parent entry does not exist."
+msgstr ""
+
+msgid "The parent entry is in the Trash and cannot be assigned as a parent."
+msgstr ""
+
+msgid "The parent entry must belong to the same content type."
+msgstr ""
+
+msgid "The parent entry must use the same language as the content."
+msgstr ""
+
+msgid "The plugin is disabled."
+msgstr ""
+
+msgid "The plugin state version has changed (412). Reload before uninstalling."
+msgstr ""
+
+msgid "The public media variant does not exist."
+msgstr ""
+
+msgid "The public sample uses another layout"
+msgstr ""
+
+msgid "The referenced media is being deleted; new references cannot be created."
+msgstr ""
+
+msgid "The referenced media is not yet in the Media Library. Select media that has been uploaded."
+msgstr ""
+
+msgid "The regenerate job was not found."
+msgstr ""
+
+msgid "The replacement file for a video must be video/mp4."
+msgstr ""
+
+msgid "The replacement file is empty (0 bytes)."
+msgstr ""
+
+msgid "The replacement file upload stream was interrupted."
+msgstr ""
+
+msgid "The replacement image is empty (0 bytes)."
+msgstr ""
+
+msgid "The replacement video is empty (0 bytes)."
+msgstr ""
+
+msgid "The replacement video upload stream was interrupted."
+msgstr ""
+
+msgid "The requested language does not exist or is disabled."
+msgstr ""
+
+msgid "The restore copy is missing a theme folder referenced in the DB."
+msgstr ""
+
+msgid "The restore copy is missing the plugin revision's .complete file."
+msgstr ""
+
+msgid "The system is in Safe Mode; writes using API tokens are not allowed."
+msgstr ""
+
+msgid "The system is under maintenance; media cannot be replaced now."
+msgstr ""
+
+msgid "The system is under maintenance; media uploads are paused."
+msgstr ""
+
+msgid "The system is under maintenance; variant regeneration is paused."
+msgstr ""
+
+msgid "The system is under maintenance; video uploads are paused."
+msgstr ""
+
+msgid "The target options page does not exist."
+msgstr ""
+
+msgid "The target theme does not exist."
+msgstr ""
+
+msgid "The template source changed. Your draft is retained; review or reload before saving."
+msgstr ""
+
+msgid "The term SEO og_image_id must be an image."
+msgstr ""
+
+msgid "The term description must be at most 500 characters and contain no control characters."
+msgstr ""
+
+msgid "The theme folder contains an invalid symlink."
+msgstr ""
+
+msgid "The theme revision was not found."
+msgstr ""
+
+msgid "The theme selection version has changed (412). Reload before deleting."
+msgstr ""
+
+msgid "The theme to delete was not found."
+msgstr ""
+
+msgid "The theme_active_selection state was not found."
+msgstr ""
+
+msgid "The time format is a global setting and can only be changed in the default language."
+msgstr ""
+
+msgid "The token lifetime (expires_days) must be 1 to 365 days."
+msgstr ""
+
+msgid "Theme Pattern unavailable"
+msgstr ""
+
+msgid "Theme manifest/source mismatch"
+msgstr ""
+
+msgid "Theme not found"
+msgstr ""
+
+msgid "Theme not installed"
+msgstr ""
+
+msgid "Theme removed"
+msgstr ""
+
+msgid "Theme revision does not belong to this theme."
+msgstr ""
+
+msgid "Theme selection changed"
+msgstr ""
+
+msgid "Theme selection changed during migration"
+msgstr ""
+
+msgid "Theme translation"
+msgstr ""
+
+msgid "Theme unavailable"
+msgstr ""
+
+msgid "Thickness"
+msgstr ""
+
+msgid "This component reference changed. Reload the template."
+msgstr ""
+
+msgid "This cron job is already running."
+msgstr ""
+
+msgid "This operation does not allow API tokens; sign in directly."
+msgstr ""
+
+msgid "This retained Footer uses a separate contact label. Move its current label into the link to edit it in one place."
+msgstr ""
+
+msgid "Thumbnail alias has different bytes"
+msgstr ""
+
+msgid "TikTok"
+msgstr ""
+
+msgid "Time"
+msgstr ""
+
+msgid "Time format"
+msgstr ""
+
+msgid "Time format applies to the entire website and can only be edited in the default language."
+msgstr ""
+
+msgid "Title & permalink"
+msgstr ""
+
+msgid "Title (Optional)"
+msgstr ""
+
+msgid "Title + Tagline"
+msgstr ""
+
+msgid "Title Only"
+msgstr ""
+
+msgid "Toggle {{label}}"
+msgstr ""
+
+msgid "Too many taxonomy changes."
+msgstr ""
+
+msgid "Too many taxonomy terms."
+msgstr ""
+
+msgid "Too many videos are being processed concurrently."
+msgstr ""
+
+msgid "Transparent"
+msgstr ""
+
+msgid "Trigger ID (Popup ID)"
+msgstr ""
+
+msgid "True / False Toggle"
+msgstr ""
+
+msgid "URL"
+msgstr ""
+
+msgid "URL not found."
+msgstr ""
+
+msgid "Unexpected calendar media object"
+msgstr ""
+
+msgid "Unexpected source filesystem object"
+msgstr ""
+
+msgid "Uniform Grid"
+msgstr ""
+
+msgid "Unknown SEO analysis source."
+msgstr ""
+
+msgid "Unknown SEO profile scope."
+msgstr ""
+
+msgid "Unknown SEO tool argument."
+msgstr ""
+
+msgid "Unknown SEO tool."
+msgstr ""
+
+msgid "Unknown Studio template target."
+msgstr ""
+
+msgid "Unknown fallback asset"
+msgstr ""
+
+msgid "Unknown fallback asset type"
+msgstr ""
+
+msgid "Unknown fallback digest"
+msgstr ""
+
+msgid "Unknown legacy files remain; reconcile before finalization"
+msgstr ""
+
+msgid "Unknown package transaction file; cleanup requires reconciliation"
+msgstr ""
+
+msgid "Unknown revision in explicit theme selection"
+msgstr ""
+
+msgid "Unknown template target dimension."
+msgstr ""
+
+msgid "Unknown template target key."
+msgstr ""
+
+msgid "Unknown theme asset"
+msgstr ""
+
+msgid "Unknown theme digest"
+msgstr ""
+
+msgid "Unknown theme selection"
+msgstr ""
+
+msgid "Unlimited"
+msgstr ""
+
+msgid "Unregistered destination already exists"
+msgstr ""
+
+msgid "Unsaved layout changes"
+msgstr ""
+
+msgid "Unsupported URL query."
+msgstr ""
+
+msgid "Unsupported content type."
+msgstr ""
+
+msgid "Unsupported plugin inventory key"
+msgstr ""
+
+msgid "Unsupported private URL."
+msgstr ""
+
+msgid "Updated Date"
+msgstr ""
+
+msgid "Use the link label and keep appearance"
+msgstr ""
+
+msgid "Used by {{count}} layouts"
+msgstr ""
+
+msgid "User"
+msgstr ""
+
+msgid "Using theme default"
+msgstr ""
+
+msgid "Validating layout…"
+msgstr ""
+
+msgid "Variant hash mismatch"
+msgstr ""
+
+msgid "Vertical Align"
+msgstr ""
+
+msgid "Vertical Stack"
+msgstr ""
+
+msgid "Video File"
+msgstr ""
+
+msgid "View all"
+msgstr ""
+
+msgid "View all history →"
+msgstr ""
+
+msgid "Visible Items"
+msgstr ""
+
+msgid "Visible label"
+msgstr ""
+
+msgid "Wait for this layout to pass preview validation before saving."
+msgstr ""
+
+msgid "Warning"
+msgstr ""
+
+msgid "Wide (4XL)"
+msgstr ""
+
+msgid "Wide Container"
+msgstr ""
+
+msgid "Width"
+msgstr ""
+
+msgid "Wrap"
+msgstr ""
+
+msgid "X (Twitter)"
+msgstr ""
+
+msgid "XL"
+msgstr ""
+
+msgid "XS"
+msgstr ""
+
+msgid "YYYY-MM-DD"
+msgstr ""
+
+msgid "YYYY-MM-DD (2026-12-03)"
+msgstr ""
+
+msgid "You do not have permission to edit the field in this context."
+msgstr ""
+
+msgid "You do not have permission to edit this field."
+msgstr ""
+
+msgid "You do not have permission to update this field."
+msgstr ""
+
+msgid "YouTube"
+msgstr ""
+
+msgid "allow_public_update must be boolean."
+msgstr ""
+
+msgid "contains"
+msgstr ""
+
+msgid "content_type is required."
+msgstr ""
+
+msgid "created API token"
+msgstr ""
+
+msgid "created draft"
+msgstr ""
+
+msgid "default_term_id does not exist or does not belong to this taxonomy."
+msgstr ""
+
+msgid "deleted"
+msgstr ""
+
+msgid "equals (=)"
+msgstr ""
+
+msgid "failed sign-in attempt"
+msgstr ""
+
+msgid "greater than (>)"
+msgstr ""
+
+msgid "h1"
+msgstr ""
+
+msgid "in list (a,b)"
+msgstr ""
+
+msgid "incompatible_schema_change: Cannot change the field group's domain scope while data exists."
+msgstr ""
+
+msgid "incompatible_schema_change: Cannot disable hierarchy while child entries (parent_id) exist."
+msgstr ""
+
+msgid "is empty"
+msgstr ""
+
+msgid "is not empty"
+msgstr ""
+
+msgid "less than (<)"
+msgstr ""
+
+msgid "locale must be a string."
+msgstr ""
+
+msgid "metadata_hook_scope_conflict: Multi-taxonomy hook changes require Single Edit."
+msgstr ""
+
+msgid "noindex cannot be null."
+msgstr ""
+
+msgid "not equals (!=)"
+msgstr ""
+
+msgid "p"
+msgstr ""
+
+msgid "parent_id must be a positive integer ID."
+msgstr ""
+
+msgid "readers_active: A new read connection to the media was just opened; please try again."
+msgstr ""
+
+msgid "readers_active: The media has viewers or open streams; please try again later."
+msgstr ""
+
+msgid "regenerate_run_not_active: The variant regeneration job has been cancelled or changed state."
+msgstr ""
+
+msgid "regenerate_run_not_active: The variant regeneration job has finished or been cancelled."
+msgstr ""
+
+msgid "revoked API token"
+msgstr ""
+
+msgid "run_id does not refer to a media_regenerate job."
+msgstr ""
+
+msgid "schema_token is required to write term meta."
+msgstr ""
+
+msgid "signed in"
+msgstr ""
+
+msgid "signed out"
+msgstr ""
+
+msgid "source_token must be a lowercase SHA-256 digest."
+msgstr ""
+
+msgid "span"
+msgstr ""
+
+msgid "theme:<id> in transient.options_pages does not match the active theme."
+msgstr ""
+
+msgid "updated"
+msgstr ""
+
+msgid "url must be a string."
+msgstr ""
+
+msgid "version is required."
+msgstr ""
+

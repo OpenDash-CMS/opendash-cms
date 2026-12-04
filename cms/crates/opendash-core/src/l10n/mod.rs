@@ -81,3 +81,6 @@ pub fn validate_extension_text_domain(domain: &str) -> Result<(), &'static str> 
         .then_some(())
         .ok_or("text_domain phải là kebab-case tối đa 32 ký tự.")
 }
+
+/// Locale-neutral extraction marker for generated system metadata.
+pub const fn mark_msgid(msgid: &'static str) -> &'static str { msgid }

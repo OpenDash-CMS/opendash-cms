@@ -24257,3 +24257,2899 @@ msgstr "Khôi phục nội dung hợp lệ gần nhất"
 #: admin:tinymce.editor
 msgid "Add text"
 msgstr "Thêm văn bản"
+
+msgid "1 column"
+msgstr "1 cột"
+
+msgid "1 line"
+msgstr "1 dòng"
+
+msgid "1 slide"
+msgstr "1 trang chiếu"
+
+msgid "12-Column Grid"
+msgstr "Lưới 12 cột"
+
+msgid "12-hour (2:30 PM)"
+msgstr "12 giờ (2:30 PM)"
+
+msgid "16:9"
+msgstr "16:9"
+
+msgid "1:1"
+msgstr "1:1"
+
+msgid "2 columns"
+msgstr "2 cột"
+
+msgid "2 lines"
+msgstr "2 dòng"
+
+msgid "2 slide"
+msgstr "2 trang chiếu"
+
+msgid "24-hour (14:30)"
+msgstr "24 giờ (14:30)"
+
+msgid "24-hour with seconds (14:30:05)"
+msgstr "24 giờ có giây (14:30:05)"
+
+msgid "2XL"
+msgstr "2XL"
+
+msgid "3 columns"
+msgstr "3 cột"
+
+msgid "3 lines"
+msgstr "3 dòng"
+
+msgid "3 slide"
+msgstr "3 trang chiếu"
+
+msgid "3:2"
+msgstr "3:2"
+
+msgid "3:4"
+msgstr "3:4"
+
+msgid "3XL"
+msgstr "3XL"
+
+msgid "4 columns"
+msgstr "4 cột"
+
+msgid "4 lines"
+msgstr "4 dòng"
+
+msgid "4:3"
+msgstr "4:3"
+
+msgid "4:5"
+msgstr "4:5"
+
+msgid "4XL"
+msgstr "4XL"
+
+msgid "5 columns"
+msgstr "5 cột"
+
+msgid "6 columns"
+msgstr "6 cột"
+
+msgid "A full template requires an active source."
+msgstr "Mẫu đầy đủ yêu cầu một nguồn đang hoạt động."
+
+msgid "A media replacement job is still pending; a snapshot cannot be created."
+msgstr "Đang có tác vụ thay thế media chưa hoàn tất; không thể tạo snapshot."
+
+msgid "A media variant regeneration process is already running."
+msgstr "Đang có tiến trình tái tạo biến thể media đang chạy."
+
+msgid "A notification is currently sending."
+msgstr "Một thông báo đang được gửi."
+
+msgid "A positive id is required."
+msgstr "id phải là số dương."
+
+msgid "A positive version is required."
+msgstr "version phải là số dương."
+
+msgid "ARIA Label"
+msgstr "Nhãn ARIA"
+
+msgid "Access"
+msgstr "Truy cập"
+
+msgid "Accordion Item"
+msgstr "Mục thu gọn"
+
+msgid "Activate"
+msgstr "Kích hoạt"
+
+msgid "Active theme changed while capturing the full template."
+msgstr "Giao diện đang hoạt động đã thay đổi trong khi chụp mẫu đầy đủ."
+
+msgid "Activity History"
+msgstr "Lịch sử hoạt động"
+
+msgid "Activity history"
+msgstr "Lịch sử hoạt động"
+
+msgid "Activity notifications"
+msgstr "Thông báo hoạt động"
+
+msgid "Actor"
+msgstr "Người thực hiện"
+
+msgid "Admin access required."
+msgstr "Cần quyền quản trị."
+
+msgid "Agent"
+msgstr "Agent"
+
+msgid "Agent (API)"
+msgstr "Agent (API)"
+
+msgid "Agent (MCP)"
+msgstr "Agent (MCP)"
+
+msgid "Align"
+msgstr "Căn chỉnh"
+
+msgid "Alignment"
+msgstr "Căn chỉnh"
+
+msgid "All actors"
+msgstr "Tất cả người thực hiện"
+
+msgid "All categories"
+msgstr "Tất cả danh mục"
+
+msgid "Allow Multiple Open"
+msgstr "Cho phép mở nhiều mục"
+
+msgid "Alt Text"
+msgstr "Văn bản thay thế"
+
+msgid "An explicit locale is required."
+msgstr "Phải chỉ định rõ mã ngôn ngữ."
+
+msgid "An invalid file or directory was detected in uploads/variants."
+msgstr "Phát hiện tệp hoặc thư mục không hợp lệ trong uploads/variants."
+
+msgid "An invalid file was detected in uploads/variants."
+msgstr "Phát hiện tệp không hợp lệ trong uploads/variants."
+
+msgid "An invalid identifier directory was detected in uploads/variants."
+msgstr "Phát hiện thư mục định danh không hợp lệ trong uploads/variants."
+
+msgid "An invalid version directory was detected in uploads/variants."
+msgstr "Phát hiện thư mục phiên bản không hợp lệ trong uploads/variants."
+
+msgid "An option key matching a built-in key cannot be overridden for preview through options_pages."
+msgstr "Option key trùng khóa sẵn có không thể ghi đè xem trước qua options_pages."
+
+msgid "An update requires name, slug, parent_id, description, sort_order, featured_image_media_id, values or seo."
+msgstr "Cần name, slug, parent_id, description, sort_order, featured_image_media_id, values hoặc seo để cập nhật."
+
+msgid "Anonymous"
+msgstr "Ẩn danh"
+
+msgid "Another replacement process is already running for this media."
+msgstr "Media đang có tiến trình thay thế khác đang thực thi."
+
+msgid "Another run owns this layout"
+msgstr "Một lượt chạy khác đang sở hữu bố cục lưu trữ này"
+
+msgid "Appearance & Layout"
+msgstr "Giao diện & bố cục"
+
+msgid "Applies to dates displayed across both Admin and supported public pages."
+msgstr "Áp dụng cho ngày hiển thị trong Admin và các trang công khai được hỗ trợ."
+
+msgid "Applies to times displayed across both Admin and supported public pages."
+msgstr "Áp dụng cho giờ hiển thị trong Admin và các trang công khai được hỗ trợ."
+
+msgid "Archive Description"
+msgstr "Mô tả trang lưu trữ"
+
+msgid "Archive Featured Image"
+msgstr "Ảnh đại diện trang lưu trữ"
+
+msgid "Archive Loop"
+msgstr "Vòng lặp trang lưu trữ"
+
+msgid "Archive Pagination"
+msgstr "Phân trang trang lưu trữ"
+
+msgid "Archive Title"
+msgstr "Tiêu đề trang lưu trữ"
+
+msgid "Aspect Ratio"
+msgstr "Tỷ lệ khung hình"
+
+msgid "Asset not declared"
+msgstr "Tài nguyên chưa được khai báo"
+
+msgid "Audit log of User sign-ins, content edits, and AI Agent actions (retained 90 days / 10,000 entries)."
+msgstr "Nhật ký đăng nhập, chỉnh sửa nội dung và hành động của AI Agent (lưu 90 ngày / 10.000 mục)."
+
+msgid "Author"
+msgstr "Tác giả"
+
+msgid "Auto"
+msgstr "Tự động"
+
+msgid "Auto-Open on #ID Hash"
+msgstr "Tự động mở khi URL có đoạn #ID"
+
+msgid "Autoplay Interval (seconds, 0 = off)"
+msgstr "Khoảng thời gian tự chạy (giây, 0 = tắt)"
+
+msgid "Backdrop Style"
+msgstr "Kiểu nền phía sau"
+
+msgid "Background"
+msgstr "Nền"
+
+msgid "Background & Overlay"
+msgstr "Nền & lớp phủ"
+
+msgid "Backup destination must not exist"
+msgstr "Đích sao lưu không được tồn tại sẵn"
+
+msgid "Backup directory not found."
+msgstr "Không tìm thấy thư mục sao lưu."
+
+msgid "Backup file not found."
+msgstr "Không tìm thấy tệp sao lưu."
+
+msgid "Backup metadata not found."
+msgstr "Không tìm thấy metadata của bản sao lưu."
+
+msgid "Backup missing DB"
+msgstr "Bản sao lưu thiếu cơ sở dữ liệu"
+
+msgid "Backup not available."
+msgstr "Bản sao lưu không khả dụng."
+
+msgid "Backup path escapes artifact directory."
+msgstr "Đường dẫn sao lưu nằm ngoài thư mục chứa bản sao lưu."
+
+msgid "Backup source ID must be 64 hexadecimal characters."
+msgstr "ID nguồn sao lưu phải gồm 64 ký tự thập lục phân."
+
+msgid "Badge"
+msgstr "Huy hiệu"
+
+msgid "Banner"
+msgstr "Biểu ngữ"
+
+msgid "Base"
+msgstr "Cơ bản"
+
+msgid "Basic"
+msgstr "Cơ bản"
+
+msgid "Blur"
+msgstr "Làm mờ"
+
+msgid "Border Radius"
+msgstr "Độ bo góc"
+
+msgid "Bordered"
+msgstr "Có viền"
+
+msgid "Brand"
+msgstr "Thương hiệu"
+
+msgid "Breadcrumbs"
+msgstr "Đường dẫn điều hướng"
+
+msgid "Builder template composition exceeds 2 MiB."
+msgstr "Việc kết hợp mẫu Builder vượt quá 2 MiB."
+
+msgid "Bullet (•)"
+msgstr "Dấu đầu dòng (•)"
+
+msgid "Button Style"
+msgstr "Kiểu nút"
+
+msgid "By Menu Slot"
+msgstr "Theo vị trí menu"
+
+msgid "Cannot clean calendar derivative"
+msgstr "Không thể dọn tệp phát sinh trong cấu trúc theo lịch"
+
+msgid "Cannot delete a Core system content type."
+msgstr "Không thể xóa loại nội dung hệ thống Core."
+
+msgid "Cannot delete a revision of the default opendash-starter theme."
+msgstr "Không thể xóa revision của theme mặc định opendash-starter."
+
+msgid "Cannot delete a theme mounted in dev mode (--dev-theme)."
+msgstr "Không thể xóa theme đang gắn ở chế độ dev (--dev-theme)."
+
+msgid "Cannot delete the active theme revision."
+msgstr "Không thể xóa revision theme đang được kích hoạt."
+
+msgid "Cannot delete the default opendash-starter theme."
+msgstr "Không thể xóa theme mặc định opendash-starter."
+
+msgid "Cannot delete the theme currently active on the site."
+msgstr "Không thể xóa theme đang được kích hoạt trên site."
+
+msgid "Cannot edit 'excerpt' while this feature is disabled."
+msgstr "Không thể chỉnh sửa 'excerpt' khi tính năng này bị tắt."
+
+msgid "Cannot expand this card."
+msgstr "Không thể mở rộng thẻ này."
+
+msgid "Cannot preview changes to a non-translatable field in a secondary language."
+msgstr "Không thể xem trước thay đổi cho trường không đa ngôn ngữ trên ngôn ngữ phụ."
+
+msgid "Cannot read calendar directory"
+msgstr "Không thể đọc thư mục theo lịch"
+
+msgid "Cannot read calendar month"
+msgstr "Không thể đọc tháng trong cấu trúc theo lịch"
+
+msgid "Cannot read calendar year"
+msgstr "Không thể đọc năm trong cấu trúc theo lịch"
+
+msgid "Cannot read media file"
+msgstr "Không thể đọc tệp media"
+
+msgid "Cannot read the asset directory in uploads/variants."
+msgstr "Không thể đọc thư mục asset trong uploads/variants."
+
+msgid "Cannot read the variant version directory."
+msgstr "Không thể đọc thư mục phiên bản biến thể."
+
+msgid "Cannot read uploads/variants."
+msgstr "Không thể đọc uploads/variants."
+
+msgid "Cannot replace an image with a non-image file."
+msgstr "Không thể thay thế ảnh bằng tệp không phải định dạng ảnh."
+
+msgid "Cannot replace an image with a video or a video with an image."
+msgstr "Không thể thay thế chéo loại media giữa ảnh và video."
+
+msgid "Cannot uninstall a plugin running in dev mode (--dev-plugin)."
+msgstr "Không thể gỡ plugin đang chạy ở chế độ dev (--dev-plugin)."
+
+msgid "Caption"
+msgstr "Chú thích"
+
+msgid "Captions / Alt Text (One per Line)"
+msgstr "Chú thích / văn bản thay thế (mỗi mục một dòng)"
+
+msgid "Card"
+msgstr "Thẻ"
+
+msgid "Card Image"
+msgstr "Ảnh thẻ"
+
+msgid "Card Layout"
+msgstr "Bố cục thẻ"
+
+msgid "Cards"
+msgstr "Các thẻ"
+
+msgid "Category / Tag"
+msgstr "Chuyên mục / thẻ"
+
+msgid "Changes are retained. Could not leave this layout."
+msgstr "Các thay đổi đã được giữ lại. Không thể rời bố cục này."
+
+msgid "Channels (links from Theme Options)"
+msgstr "Các kênh (liên kết từ Tùy chọn giao diện)"
+
+msgid "Checkbox Group"
+msgstr "Nhóm hộp kiểm"
+
+msgid "Chevron (>)"
+msgstr "Dấu mũi tên (>)"
+
+msgid "Choose entry identity or URL."
+msgstr "Chọn định danh nội dung hoặc URL."
+
+msgid "Choose exactly one upload_id or artifact_id."
+msgstr "Chọn đúng một trong upload_id hoặc artifact_id."
+
+msgid "Click Entire Card to Open"
+msgstr "Nhấp vào bất kỳ đâu trên thẻ để mở"
+
+msgid "Close on Backdrop Click"
+msgstr "Đóng khi nhấp vào nền phía sau"
+
+msgid "Code (EN/VI)"
+msgstr "Mã (EN/VI)"
+
+msgid "Color Picker"
+msgstr "Bộ chọn màu"
+
+msgid "Colors"
+msgstr "Màu sắc"
+
+msgid "Column Gap"
+msgstr "Khoảng cách giữa các cột"
+
+msgid "Column Mode"
+msgstr "Chế độ cột"
+
+msgid "Column Span (12-col)"
+msgstr "Số cột chiếm chỗ (lưới 12 cột)"
+
+msgid "Compact"
+msgstr "Gọn"
+
+msgid "Configuration & Trigger"
+msgstr "Cấu hình & kích hoạt"
+
+msgid "Confirm immediate publication of the duplicate."
+msgstr "Xác nhận xuất bản ngay bản sao."
+
+msgid "Connect With Us"
+msgstr "Kết nối với chúng tôi"
+
+msgid "Contact Email"
+msgstr "Email liên hệ"
+
+msgid "Contact Form"
+msgstr "Biểu mẫu liên hệ"
+
+msgid "Contain"
+msgstr "Hiển thị trọn ảnh"
+
+msgid "Content Padding"
+msgstr "Khoảng đệm nội dung"
+
+msgid "Copy Link"
+msgstr "Sao chép liên kết"
+
+msgid "Copy verification failed"
+msgstr "Xác minh bản sao thất bại"
+
+msgid "Could not allocate a unique media ID for the sample."
+msgstr "Không cấp phát được mã media duy nhất cho sample."
+
+msgid "Could not allocate a unique media ID."
+msgstr "Không cấp phát được mã media duy nhất."
+
+msgid "Could not allocate a unique media filename"
+msgstr "Không thể cấp tên tệp media duy nhất"
+
+msgid "Could not check plugin asset redirect conflict"
+msgstr "Không thể kiểm tra xung đột chuyển hướng tài nguyên plugin"
+
+msgid "Could not create the 304 media response."
+msgstr "Không tạo được phản hồi 304 media."
+
+msgid "Could not create the HEAD media response."
+msgstr "Không tạo được phản hồi HEAD media."
+
+msgid "Could not create the directory containing media variants."
+msgstr "Không tạo được thư mục chứa biến thể media."
+
+msgid "Could not create the media response."
+msgstr "Không tạo được phản hồi media."
+
+msgid "Could not create the media variant directory."
+msgstr "Không tạo được thư mục biến thể media."
+
+msgid "Could not create the sample variant directory."
+msgstr "Không tạo được thư mục biến thể sample."
+
+msgid "Could not create the temporary directory for media replacement."
+msgstr "Không tạo được thư mục tạm để thay thế media."
+
+msgid "Could not create the temporary directory for media variants."
+msgstr "Không tạo được thư mục tạm cho biến thể media."
+
+msgid "Could not create the temporary upload directory."
+msgstr "Không tạo được thư mục tạm cho upload."
+
+msgid "Could not decode the replacement image."
+msgstr "Không thể giải mã ảnh thay thế."
+
+msgid "Could not encode the JPEG variant."
+msgstr "Không mã hóa được biến thể JPEG."
+
+msgid "Could not encode the PNG variant."
+msgstr "Không mã hóa được biến thể PNG."
+
+msgid "Could not inspect the replacement video."
+msgstr "Không thể kiểm tra video thay thế."
+
+msgid "Could not load activity history."
+msgstr "Không thể tải lịch sử hoạt động."
+
+msgid "Could not load blocks. Retry"
+msgstr "Không thể tải khối. Thử lại"
+
+msgid "Could not load options"
+msgstr "Không thể tải lựa chọn"
+
+msgid "Could not load options. Retry"
+msgstr "Không thể tải lựa chọn. Thử lại"
+
+msgid "Could not move the media variant."
+msgstr "Không di chuyển được biến thể media."
+
+msgid "Could not move the original media file."
+msgstr "Không di chuyển được file media gốc."
+
+msgid "Could not move the sample variant."
+msgstr "Không thể di chuyển biến thể sample."
+
+msgid "Could not move the thumbnail image."
+msgstr "Không di chuyển được ảnh thu nhỏ."
+
+msgid "Could not open the staging variant file."
+msgstr "Không mở được file biến thể staging."
+
+msgid "Could not open the temporary file for video replacement."
+msgstr "Không mở được tệp tạm để thay thế video."
+
+msgid "Could not open this layout."
+msgstr "Không thể mở bố cục này."
+
+msgid "Could not prepare duplicate."
+msgstr "Không thể chuẩn bị bản sao."
+
+msgid "Could not read duplication result."
+msgstr "Không thể đọc kết quả nhân bản."
+
+msgid "Could not read the media file metadata."
+msgstr "Không đọc được thông tin file media."
+
+msgid "Could not read the media variant file."
+msgstr "Không đọc được tệp biến thể media."
+
+msgid "Could not read the media variant metadata."
+msgstr "Không đọc được thông tin biến thể media."
+
+msgid "Could not read variant files."
+msgstr "Không đọc được tệp biến thể."
+
+msgid "Could not reprocess the image variants."
+msgstr "Không thể xử lý lại biến thể ảnh."
+
+msgid "Could not reread the media details after replacement."
+msgstr "Không đọc lại được chi tiết media sau khi replace."
+
+msgid "Could not reread the media replace job."
+msgstr "Không đọc lại được media replace job."
+
+msgid "Could not reread the newly replaced media."
+msgstr "Không đọc lại được media vừa thay thế."
+
+msgid "Could not safely overwrite the media file."
+msgstr "Không ghi đè được tệp media an toàn."
+
+msgid "Could not serialize the new variants."
+msgstr "Không tuần tự hóa được biến thể mới."
+
+msgid "Could not serialize the regenerate progress."
+msgstr "Không tuần tự hóa được tiến độ regenerate."
+
+msgid "Could not serialize the regenerate summary."
+msgstr "Không tuần tự hóa được summary regenerate."
+
+msgid "Could not serialize the theme activation result."
+msgstr "Không thể tuần tự hóa kết quả kích hoạt theme."
+
+msgid "Could not sync the staging variant."
+msgstr "Không đồng bộ được biến thể staging."
+
+msgid "Could not sync the temporary video file."
+msgstr "Không đồng bộ được tệp video tạm."
+
+msgid "Could not write the staging variant."
+msgstr "Không ghi được biến thể staging."
+
+msgid "Cover"
+msgstr "Phủ kín"
+
+msgid "Cross-Axis Align"
+msgstr "Căn theo trục phụ"
+
+msgid "Current package digest mismatch"
+msgstr "Giá trị băm của gói hiện tại không khớp"
+
+msgid "Current package missing"
+msgstr "Thiếu gói hiện tại"
+
+msgid "Custom Background Color"
+msgstr "Màu nền tùy chỉnh"
+
+msgid "Custom Label"
+msgstr "Nhãn tùy chỉnh"
+
+msgid "Custom URL (empty = current page)"
+msgstr "URL tùy chỉnh (để trống = trang hiện tại)"
+
+msgid "Customized"
+msgstr "Đã tùy chỉnh"
+
+msgid "DB changed during snapshot"
+msgstr "Cơ sở dữ liệu đã thay đổi trong khi tạo bản chụp"
+
+msgid "DD.MM.YYYY"
+msgstr "DD.MM.YYYY"
+
+msgid "DD.MM.YYYY (03.12.2026)"
+msgstr "DD.MM.YYYY (03.12.2026)"
+
+msgid "DD/MM/YYYY"
+msgstr "DD/MM/YYYY"
+
+msgid "DD/MM/YYYY (03/12/2026)"
+msgstr "DD/MM/YYYY (03/12/2026)"
+
+msgid "Dark"
+msgstr "Tối"
+
+msgid "Dark Text"
+msgstr "Chữ tối màu"
+
+msgid "Dashed"
+msgstr "Nét đứt"
+
+msgid "Database integrity check failed"
+msgstr "Kiểm tra tính toàn vẹn cơ sở dữ liệu thất bại"
+
+msgid "Date & Time"
+msgstr "Ngày & giờ"
+
+msgid "Date Format"
+msgstr "Định dạng ngày"
+
+msgid "Date format"
+msgstr "Định dạng ngày"
+
+msgid "Date format applies to the entire website and can only be edited in the default language."
+msgstr "Định dạng ngày áp dụng toàn website và chỉ có thể sửa ở ngôn ngữ mặc định."
+
+msgid "DateTime"
+msgstr "Ngày giờ"
+
+msgid "Decorative"
+msgstr "Trang trí"
+
+msgid "Default Active Tab (1-based)"
+msgstr "Tab được chọn mặc định (đánh số từ 1)"
+
+msgid "Destination is the source site"
+msgstr "Đích chính là website nguồn"
+
+msgid "Destination package folder already exists"
+msgstr "Thư mục gói đích đã tồn tại"
+
+msgid "Diagnostic limit must be 1–100."
+msgstr "Diagnostic limit must be 1–100."
+
+msgid "Dialog Background Color"
+msgstr "Màu nền hộp thoại"
+
+msgid "Disable plugin before deletion"
+msgstr "Tắt plugin trước khi xóa"
+
+msgid "Disable the plugin before uninstalling it."
+msgstr "Hãy vô hiệu hóa plugin trước khi gỡ cài đặt."
+
+msgid "Discovered theme identity changed"
+msgstr "Định danh giao diện được phát hiện đã thay đổi"
+
+msgid "Display Format"
+msgstr "Định dạng hiển thị"
+
+msgid "Display Mode"
+msgstr "Chế độ hiển thị"
+
+msgid "Display Style"
+msgstr "Kiểu hiển thị"
+
+msgid "Divider"
+msgstr "Đường phân cách"
+
+msgid "Dot (·)"
+msgstr "Dấu chấm (·)"
+
+msgid "Dotted"
+msgstr "Nét chấm"
+
+msgid "Drag left/right to adjust"
+msgstr "Kéo sang trái/phải để điều chỉnh"
+
+msgid "Dropdown"
+msgstr "Danh sách thả xuống"
+
+msgid "Duplicate taxonomy key."
+msgstr "Khóa phân loại bị trùng lặp."
+
+msgid "Duplicate {{count}} selected entries? Immediate content will be publicly visible."
+msgstr "Nhân bản {{count}} mục đã chọn? Nội dung xuất bản ngay sẽ được hiển thị công khai."
+
+msgid "Duplicating…"
+msgstr "Đang nhân bản…"
+
+msgid "Edit shared component"
+msgstr "Sửa thành phần dùng chung"
+
+msgid "Editor access required."
+msgstr "Cần quyền biên tập."
+
+msgid "Editors cannot edit term SEO."
+msgstr "Editor không được chỉnh sửa SEO của term."
+
+msgid "Editors do not have permission to create terms for this taxonomy."
+msgstr "Editor không có quyền tạo term cho phân loại này."
+
+msgid "Email (SMTP)"
+msgstr "Email (SMTP)"
+
+msgid "Embedded URL audit exceeds bound"
+msgstr "Việc kiểm tra URL nhúng vượt giới hạn"
+
+msgid "Embedded URL value exceeds bound"
+msgstr "Giá trị URL nhúng vượt giới hạn"
+
+msgid "Empty Message"
+msgstr "Thông báo khi trống"
+
+msgid "Empty message source"
+msgstr "Nguồn thông báo khi trống"
+
+msgid "Emptying…"
+msgstr "Đang dọn…"
+
+msgid "End"
+msgstr "Cuối"
+
+msgid "Entry Content"
+msgstr "Nội dung bài viết"
+
+msgid "Entry Excerpt"
+msgstr "Tóm tắt bài viết"
+
+msgid "Entry Featured Image"
+msgstr "Ảnh đại diện bài viết"
+
+msgid "Entry Field"
+msgstr "Trường bài viết"
+
+msgid "Entry Meta"
+msgstr "Thông tin bài viết"
+
+msgid "Entry Navigation"
+msgstr "Điều hướng bài viết"
+
+msgid "Entry Reference"
+msgstr "Tham chiếu bài viết"
+
+msgid "Entry Terms"
+msgstr "Các mục phân loại của bài viết"
+
+msgid "Entry Title"
+msgstr "Tiêu đề bài viết"
+
+msgid "Entry changed."
+msgstr "Nội dung đã thay đổi."
+
+msgid "Entry changed. Refresh analysis context."
+msgstr "Nội dung đã thay đổi. Hãy làm mới ngữ cảnh phân tích."
+
+msgid "Entry duplication is unavailable for this type."
+msgstr "Không thể nhân bản nội dung thuộc loại này."
+
+msgid "Entry not found."
+msgstr "Không tìm thấy nội dung."
+
+msgid "Entry protected by Reading Settings or a pending plugin confirmation."
+msgstr "Nội dung được bảo vệ bởi Cài đặt đọc hoặc một xác nhận plugin đang chờ."
+
+msgid "Error reading a shard in uploads/variants."
+msgstr "Lỗi đọc shard trong uploads/variants."
+
+msgid "Error reading the variant asset directory."
+msgstr "Lỗi đọc thư mục asset biến thể."
+
+msgid "Error reading the variant version directory."
+msgstr "Lỗi đọc thư mục phiên bản biến thể."
+
+msgid "Error reading variant files."
+msgstr "Lỗi đọc tệp biến thể."
+
+msgid "Even"
+msgstr "Chia đều"
+
+msgid "Excerpt"
+msgstr "Tóm tắt"
+
+msgid "Expand into editable Card"
+msgstr "Mở rộng thành thẻ có thể chỉnh sửa"
+
+msgid "Expected a same-origin HTTP(S) URL."
+msgstr "Cần URL HTTP(S) cùng nguồn."
+
+msgid "Expected a sparse SEO object."
+msgstr "Cần một đối tượng SEO chỉ chứa các trường cần cập nhật."
+
+msgid "Expected home/archive/term target."
+msgstr "Cần đích home/archive/term."
+
+msgid "Expected shared part"
+msgstr "Cần thành phần dùng chung"
+
+msgid "Expected tool arguments object."
+msgstr "Đối số công cụ phải là một đối tượng."
+
+msgid "Explicit purge confirmation required."
+msgstr "Cần xác nhận rõ việc xóa vĩnh viễn."
+
+msgid "Extra Large"
+msgstr "Rất lớn"
+
+msgid "Facebook"
+msgstr "Facebook"
+
+msgid "Fallback theme is protected"
+msgstr "Giao diện dự phòng được bảo vệ"
+
+msgid "Fallback theme metadata unavailable"
+msgstr "Metadata của giao diện dự phòng không khả dụng"
+
+msgid "Fallback theme unavailable"
+msgstr "Giao diện dự phòng không khả dụng"
+
+msgid "Field Group (Nested)"
+msgstr "Nhóm trường (lồng nhau)"
+
+msgid "Field Key"
+msgstr "Khóa trường"
+
+msgid "Filter Taxonomy"
+msgstr "Phân loại dùng để lọc"
+
+msgid "Filter activity"
+msgstr "Lọc hoạt động"
+
+msgid "Filter by actor"
+msgstr "Lọc theo người thực hiện"
+
+msgid "Filter by category"
+msgstr "Lọc theo danh mục"
+
+msgid "Finalized migration requires recovery to a new root"
+msgstr "Quá trình di chuyển đã hoàn tất yêu cầu khôi phục vào thư mục gốc mới"
+
+msgid "Focal X (%)"
+msgstr "Tọa độ X của điểm lấy nét (%)"
+
+msgid "Focal Y (%)"
+msgstr "Tọa độ Y của điểm lấy nét (%)"
+
+msgid "Font Size"
+msgstr "Cỡ chữ"
+
+msgid "Footer"
+msgstr "Chân trang"
+
+msgid "Full Date"
+msgstr "Ngày đầy đủ"
+
+msgid "Full Rounded"
+msgstr "Bo tròn hoàn toàn"
+
+msgid "Full Viewport Height"
+msgstr "Toàn bộ chiều cao vùng hiển thị"
+
+msgid "Full Width"
+msgstr "Toàn bộ chiều rộng"
+
+msgid "Full Width (100%)"
+msgstr "Toàn bộ chiều rộng (100%)"
+
+msgid "Full date (December 3, 2026)"
+msgstr "Ngày đầy đủ (ngày 3 tháng 12 năm 2026)"
+
+msgid "Full template root is not declared by this theme."
+msgstr "Gốc mẫu đầy đủ chưa được giao diện này khai báo."
+
+msgid "Gallery"
+msgstr "Thư viện ảnh"
+
+msgid "Generation overflow"
+msgstr "Giá trị thế hệ bị tràn"
+
+msgid "Ghost"
+msgstr "Nền trong suốt"
+
+msgid "Grid"
+msgstr "Lưới"
+
+msgid "H1"
+msgstr "H1"
+
+msgid "H2"
+msgstr "H2"
+
+msgid "H3"
+msgstr "H3"
+
+msgid "H4"
+msgstr "H4"
+
+msgid "H5"
+msgstr "H5"
+
+msgid "H6"
+msgstr "H6"
+
+msgid "HTML Tag"
+msgstr "Thẻ HTML"
+
+msgid "Header"
+msgstr "Đầu trang"
+
+msgid "Header bar"
+msgstr "Thanh đầu trang"
+
+msgid "Heading Tag"
+msgstr "Thẻ tiêu đề"
+
+msgid "Heading Text"
+msgstr "Văn bản tiêu đề"
+
+msgid "Height"
+msgstr "Chiều cao"
+
+msgid "Hide"
+msgstr "Ẩn"
+
+msgid "Hide Image"
+msgstr "Ẩn ảnh"
+
+msgid "Hide When Empty"
+msgstr "Ẩn khi trống"
+
+msgid "Hide When No Image"
+msgstr "Ẩn khi không có ảnh"
+
+msgid "Hide on Home"
+msgstr "Ẩn trên trang chủ"
+
+msgid "Homepage & reading"
+msgstr "Trang chủ và đọc"
+
+msgid "Homepage SEO changed."
+msgstr "SEO trang chủ đã thay đổi."
+
+msgid "Homepage keywords are not supported."
+msgstr "Không hỗ trợ từ khóa cho trang chủ."
+
+msgid "Horizontal (Image Left)"
+msgstr "Ngang (ảnh bên trái)"
+
+msgid "Horizontal Align"
+msgstr "Căn ngang"
+
+msgid "Icon (Optional)"
+msgstr "Biểu tượng (không bắt buộc)"
+
+msgid "Icon + Label"
+msgstr "Biểu tượng + nhãn"
+
+msgid "Icon Only"
+msgstr "Chỉ biểu tượng"
+
+msgid "Icon Picker"
+msgstr "Bộ chọn biểu tượng"
+
+msgid "Icon Position"
+msgstr "Vị trí biểu tượng"
+
+msgid "Idempotency key was already used for another proposal."
+msgstr "Khóa chống xử lý lặp đã được dùng cho một đề xuất khác."
+
+msgid "If-Match must have the form \"v1\"."
+msgstr "If-Match phải có dạng \"v1\"."
+
+msgid "If-Match must have the form \"vN\"."
+msgstr "If-Match phải có dạng \"vN\"."
+
+msgid "Image Aspect Ratio"
+msgstr "Tỷ lệ khung hình ảnh"
+
+msgid "Image Fit"
+msgstr "Cách vừa khung ảnh"
+
+msgid "Image Focal X (%)"
+msgstr "Tọa độ X của điểm lấy nét ảnh (%)"
+
+msgid "Image Focal Y (%)"
+msgstr "Tọa độ Y của điểm lấy nét ảnh (%)"
+
+msgid "Image Link"
+msgstr "Liên kết ảnh"
+
+msgid "Image Position"
+msgstr "Vị trí ảnh"
+
+msgid "Image Ratio"
+msgstr "Tỷ lệ ảnh"
+
+msgid "Include Subterms"
+msgstr "Bao gồm các mục phân loại con"
+
+msgid "Indexing"
+msgstr "Lập chỉ mục"
+
+msgid "Infinite Loop (1 slide/view, >= 3 slides)"
+msgstr "Lặp vô hạn (1 trang chiếu/lượt xem, >= 3 trang chiếu)"
+
+msgid "Info"
+msgstr "Thông tin"
+
+msgid "Info Message"
+msgstr "Thông báo thông tin"
+
+msgid "Inherited"
+msgstr "Kế thừa"
+
+msgid "Inherited from the theme or parent block"
+msgstr "Kế thừa từ theme hoặc khối cha"
+
+msgid "Inline"
+msgstr "Cùng dòng"
+
+msgid "Instagram"
+msgstr "Instagram"
+
+msgid "Installed theme metadata missing"
+msgstr "Thiếu metadata của giao diện đã cài đặt"
+
+msgid "Invalid API token."
+msgstr "API token không hợp lệ."
+
+msgid "Invalid Admin language code."
+msgstr "Mã ngôn ngữ Admin không hợp lệ."
+
+msgid "Invalid BCP47 locale code."
+msgstr "Mã locale BCP47 không hợp lệ."
+
+msgid "Invalid Base64."
+msgstr "Base64 không hợp lệ."
+
+msgid "Invalid SEO keywords."
+msgstr "Từ khóa SEO không hợp lệ."
+
+msgid "Invalid SEO proposal."
+msgstr "Đề xuất SEO không hợp lệ."
+
+msgid "Invalid SEO robots policy."
+msgstr "Chính sách robots SEO không hợp lệ."
+
+msgid "Invalid SMTP test request."
+msgstr "Yêu cầu kiểm tra SMTP không hợp lệ."
+
+msgid "Invalid after_id parameter."
+msgstr "Tham số after_id không hợp lệ."
+
+msgid "Invalid base64 data."
+msgstr "Dữ liệu base64 không hợp lệ."
+
+msgid "Invalid base64 padding."
+msgstr "Padding base64 không hợp lệ."
+
+msgid "Invalid built-in Starter"
+msgstr "Starter tích hợp không hợp lệ"
+
+msgid "Invalid calendar month"
+msgstr "Tháng trong cấu trúc theo lịch không hợp lệ"
+
+msgid "Invalid contact triage status."
+msgstr "Trạng thái xử lý liên hệ không hợp lệ."
+
+msgid "Invalid count."
+msgstr "Số lượng không hợp lệ."
+
+msgid "Invalid custom options page_ref."
+msgstr "page_ref custom options không hợp lệ."
+
+msgid "Invalid date format."
+msgstr "Định dạng ngày không hợp lệ."
+
+msgid "Invalid diagnostic cursor."
+msgstr "Con trỏ chẩn đoán không hợp lệ."
+
+msgid "Invalid duplication result."
+msgstr "Kết quả nhân bản không hợp lệ."
+
+msgid "Invalid entry content document."
+msgstr "Tài liệu nội dung không hợp lệ."
+
+msgid "Invalid field group domain."
+msgstr "domain của field group không hợp lệ."
+
+msgid "Invalid field group fields_json."
+msgstr "fields_json của field group không hợp lệ."
+
+msgid "Invalid field group location_rules_json."
+msgstr "location_rules_json của field group không hợp lệ."
+
+msgid "Invalid field group presentation_json."
+msgstr "presentation_json của field group không hợp lệ."
+
+msgid "Invalid file name."
+msgstr "Tên file không hợp lệ."
+
+msgid "Invalid focus keywords."
+msgstr "Từ khóa trọng tâm không hợp lệ."
+
+msgid "Invalid held variant"
+msgstr "Biến thể được giữ không hợp lệ"
+
+msgid "Invalid inbox filter."
+msgstr "Bộ lọc hộp thư không hợp lệ."
+
+msgid "Invalid legacy media identity"
+msgstr "Định danh media cũ không hợp lệ"
+
+msgid "Invalid manifest UTF-8"
+msgstr "Manifest không phải UTF-8 hợp lệ"
+
+msgid "Invalid media ID"
+msgstr "ID media không hợp lệ"
+
+msgid "Invalid media replace job state."
+msgstr "Trạng thái media replace job không hợp lệ."
+
+msgid "Invalid media search."
+msgstr "Tìm kiếm media không hợp lệ."
+
+msgid "Invalid media variant format."
+msgstr "Định dạng biến thể media không hợp lệ."
+
+msgid "Invalid media variant parameters."
+msgstr "Tham số biến thể media không hợp lệ."
+
+msgid "Invalid metadata edit."
+msgstr "Thay đổi metadata không hợp lệ."
+
+msgid "Invalid metadata text."
+msgstr "Văn bản metadata không hợp lệ."
+
+msgid "Invalid migration plan/backup identity"
+msgstr "Định danh kế hoạch di chuyển/bản sao lưu không hợp lệ"
+
+msgid "Invalid migration run ID"
+msgstr "ID lượt di chuyển không hợp lệ"
+
+msgid "Invalid options page JSON data."
+msgstr "Dữ liệu JSON trang tùy chọn không hợp lệ."
+
+msgid "Invalid options_pages page_ref."
+msgstr "page_ref options_pages không hợp lệ."
+
+msgid "Invalid or expired API token."
+msgstr "API token không hợp lệ hoặc đã hết hạn."
+
+msgid "Invalid package descriptor"
+msgstr "Mô tả gói không hợp lệ"
+
+msgid "Invalid package folder"
+msgstr "Thư mục gói không hợp lệ"
+
+msgid "Invalid package generation"
+msgstr "Thế hệ gói không hợp lệ"
+
+msgid "Invalid page_ref."
+msgstr "page_ref không hợp lệ."
+
+msgid "Invalid plugin asset ETag"
+msgstr "ETag tài nguyên plugin không hợp lệ"
+
+msgid "Invalid plugin inventory key"
+msgstr "Khóa danh mục plugin không hợp lệ"
+
+msgid "Invalid proposal request id or rationale."
+msgstr "ID yêu cầu đề xuất hoặc lý do không hợp lệ."
+
+msgid "Invalid public origin."
+msgstr "Địa chỉ gốc công khai không hợp lệ."
+
+msgid "Invalid recovery receipt"
+msgstr "Biên nhận khôi phục không hợp lệ"
+
+msgid "Invalid replacement staging directory."
+msgstr "Thư mục staging replace không hợp lệ."
+
+msgid "Invalid rewrite resource_kind."
+msgstr "resource_kind rewrite không hợp lệ."
+
+msgid "Invalid robots policy."
+msgstr "Chính sách robots không hợp lệ."
+
+msgid "Invalid role."
+msgstr "Vai trò không hợp lệ."
+
+msgid "Invalid run_id parameter."
+msgstr "Tham số run_id không hợp lệ."
+
+msgid "Invalid search content type key."
+msgstr "Khóa loại nội dung tìm kiếm không hợp lệ."
+
+msgid "Invalid search language code."
+msgstr "Mã ngôn ngữ tìm kiếm không hợp lệ."
+
+msgid "Invalid sitemap page."
+msgstr "Trang sơ đồ website không hợp lệ."
+
+msgid "Invalid sparse SEO patch."
+msgstr "Bản cập nhật từng phần SEO không hợp lệ."
+
+msgid "Invalid stored SEO profile."
+msgstr "Hồ sơ SEO đã lưu không hợp lệ."
+
+msgid "Invalid target id."
+msgstr "id đích không hợp lệ."
+
+msgid "Invalid taxonomy settings_json."
+msgstr "settings_json của taxonomy không hợp lệ."
+
+msgid "Invalid taxonomy_terms values_json."
+msgstr "values_json của taxonomy_terms không hợp lệ."
+
+msgid "Invalid text domain."
+msgstr "Text domain không hợp lệ."
+
+msgid "Invalid theme ZIP"
+msgstr "Tệp ZIP giao diện không hợp lệ"
+
+msgid "Invalid theme asset ETag"
+msgstr "ETag tài nguyên giao diện không hợp lệ"
+
+msgid "Invalid theme folder name."
+msgstr "Tên thư mục theme không hợp lệ."
+
+msgid "Invalid theme package"
+msgstr "Gói giao diện không hợp lệ"
+
+msgid "Invalid theme:<id>."
+msgstr "theme:<id> không hợp lệ."
+
+msgid "Invalid time format."
+msgstr "Định dạng giờ không hợp lệ."
+
+msgid "Invalid user filter."
+msgstr "Bộ lọc người dùng không hợp lệ."
+
+msgid "Invalid variant format"
+msgstr "Định dạng biến thể không hợp lệ"
+
+msgid "Inventory exceeds 100000 files"
+msgstr "Danh mục vượt quá 100000 tệp"
+
+msgid "Item Gap"
+msgstr "Khoảng cách giữa các mục"
+
+msgid "Item Title"
+msgstr "Tiêu đề mục"
+
+msgid "Just now"
+msgstr "Vừa xong"
+
+msgid "Justify Content"
+msgstr "Căn nội dung theo trục chính"
+
+msgid "Keep draft and continue"
+msgstr "Giữ bản nháp và tiếp tục"
+
+msgid "LG"
+msgstr "LG"
+
+msgid "Label Style"
+msgstr "Kiểu nhãn"
+
+msgid "Label source"
+msgstr "Nguồn nhãn"
+
+msgid "Language Label"
+msgstr "Nhãn ngôn ngữ"
+
+msgid "Language Switcher"
+msgstr "Bộ chuyển ngôn ngữ"
+
+msgid "Large"
+msgstr "Lớn"
+
+msgid "Large (24px)"
+msgstr "Lớn (24px)"
+
+msgid "Layout & Appearance"
+msgstr "Bố cục & giao diện"
+
+msgid "Layout Accordion"
+msgstr "Bố cục thu gọn"
+
+msgid "Layout Style"
+msgstr "Kiểu bố cục"
+
+msgid "Layout Tab"
+msgstr "Tab bố cục"
+
+msgid "Layout already switched"
+msgstr "Bố cục lưu trữ đã được chuyển đổi"
+
+msgid "Layout commit missing"
+msgstr "Thiếu bản ghi xác nhận bố cục lưu trữ"
+
+msgid "Layout needs attention"
+msgstr "Bố cục cần kiểm tra"
+
+msgid "Legacy restored layout requires manual conflict resolution"
+msgstr "Bố cục lưu trữ cũ được khôi phục cần giải quyết xung đột thủ công"
+
+msgid "Legacy source changed before cleanup"
+msgstr "Nguồn cũ đã thay đổi trước khi dọn dẹp"
+
+msgid "Light"
+msgstr "Sáng"
+
+msgid "Light Text"
+msgstr "Chữ sáng màu"
+
+msgid "Line Clamp"
+msgstr "Giới hạn số dòng"
+
+msgid "Line Style"
+msgstr "Kiểu đường"
+
+msgid "Link"
+msgstr "Liên kết"
+
+msgid "Link & Button Label"
+msgstr "Liên kết & nhãn nút"
+
+msgid "Link (Optional)"
+msgstr "Liên kết (không bắt buộc)"
+
+msgid "Link (URL + Label)"
+msgstr "Liên kết (URL + nhãn)"
+
+msgid "Link Entire Card"
+msgstr "Gắn liên kết cho toàn bộ thẻ"
+
+msgid "Link appearance"
+msgstr "Hình thức liên kết"
+
+msgid "Link to Entry"
+msgstr "Liên kết đến bài viết"
+
+msgid "Link to Home"
+msgstr "Liên kết đến trang chủ"
+
+msgid "Link to Term Archive"
+msgstr "Liên kết đến trang lưu trữ mục phân loại"
+
+msgid "LinkedIn"
+msgstr "LinkedIn"
+
+msgid "Loading block catalog…"
+msgstr "Đang tải danh mục khối…"
+
+msgid "Locale not found."
+msgstr "Không tìm thấy mã ngôn ngữ."
+
+msgid "Logo + Title"
+msgstr "Logo + tiêu đề"
+
+msgid "Logo Height"
+msgstr "Chiều cao logo"
+
+msgid "Logo Only"
+msgstr "Chỉ logo"
+
+msgid "Loop"
+msgstr "Vòng lặp"
+
+msgid "Loop Item"
+msgstr "Mục vòng lặp"
+
+msgid "Loop container is missing its child slot"
+msgstr "Vùng chứa vòng lặp thiếu vị trí cho phần tử con"
+
+msgid "MD"
+msgstr "MD"
+
+msgid "MM/DD/YYYY"
+msgstr "MM/DD/YYYY"
+
+msgid "MM/DD/YYYY (12/03/2026)"
+msgstr "MM/DD/YYYY (12/03/2026)"
+
+msgid "Main content"
+msgstr "Nội dung chính"
+
+msgid "Mark all read"
+msgstr "Đánh dấu tất cả đã đọc"
+
+msgid "Masonry"
+msgstr "Lưới so le"
+
+msgid "Max Characters"
+msgstr "Số ký tự tối đa"
+
+msgid "Max Items"
+msgstr "Số mục tối đa"
+
+msgid "Max Posts"
+msgstr "Số bài viết tối đa"
+
+msgid "Max Width"
+msgstr "Chiều rộng tối đa"
+
+msgid "Media"
+msgstr "Media"
+
+msgid "Media / Image / File"
+msgstr "Đa phương tiện / ảnh / tệp"
+
+msgid "Media Gallery"
+msgstr "Thư viện đa phương tiện"
+
+msgid "Media mapping does not match migration"
+msgstr "Ánh xạ media không khớp với quá trình di chuyển"
+
+msgid "Media metadata changed; reload before saving."
+msgstr "Metadata của media đã thay đổi; hãy tải lại trước khi lưu."
+
+msgid "Media path inventory exceeds 100000 files"
+msgstr "Danh mục đường dẫn media vượt quá 100000 tệp"
+
+msgid "Medium"
+msgstr "Vừa"
+
+msgid "Medium (16px)"
+msgstr "Vừa (16px)"
+
+msgid "Medium (2XL)"
+msgstr "Vừa (2XL)"
+
+msgid "Medium Container"
+msgstr "Khung chứa vừa"
+
+msgid "Menu Slot"
+msgstr "Vị trí menu"
+
+msgid "Menu Source"
+msgstr "Nguồn menu"
+
+msgid "Migration must preserve the active theme revision"
+msgstr "Quá trình di chuyển phải giữ nguyên bản sửa đổi giao diện đang hoạt động"
+
+msgid "Minimum Height"
+msgstr "Chiều cao tối thiểu"
+
+msgid "Missing SEO result."
+msgstr "Thiếu kết quả SEO."
+
+msgid "Missing calendar media location"
+msgstr "Thiếu vị trí media trong cấu trúc theo lịch"
+
+msgid "Missing current theme"
+msgstr "Thiếu giao diện hiện tại"
+
+msgid "Missing duplicate entry."
+msgstr "Thiếu nội dung bản sao."
+
+msgid "Missing extension"
+msgstr "Thiếu phần mở rộng"
+
+msgid "Missing manifest"
+msgstr "Thiếu manifest"
+
+msgid "Missing media extension"
+msgstr "Thiếu phần mở rộng của tệp media"
+
+msgid "Missing media parent"
+msgstr "Thiếu thư mục cha của media"
+
+msgid "Missing package folder"
+msgstr "Thiếu thư mục gói"
+
+msgid "Missing required SEO tool argument."
+msgstr "Thiếu đối số bắt buộc của công cụ SEO."
+
+msgid "Missing restored media location"
+msgstr "Thiếu vị trí media được khôi phục"
+
+msgid "Missing restored package slug"
+msgstr "Thiếu slug của gói được khôi phục"
+
+msgid "Missing site root"
+msgstr "Thiếu thư mục gốc website"
+
+msgid "Missing sitemap envelope"
+msgstr "Thiếu khung bao sơ đồ website"
+
+msgid "Missing sitemap fragment"
+msgstr "Thiếu phần sơ đồ website"
+
+msgid "Missing validated schema 4 file map"
+msgstr "Thiếu bản đồ tệp schema 4 đã được xác thực"
+
+msgid "Mobile Drawer"
+msgstr "Ngăn trượt trên thiết bị di động"
+
+msgid "Muted by Default"
+msgstr "Tắt tiếng mặc định"
+
+msgid "Native Name"
+msgstr "Tên bản ngữ"
+
+msgid "Natural"
+msgstr "Tự nhiên"
+
+msgid "Neutral"
+msgstr "Trung tính"
+
+msgid "New destination changed; rollback refused"
+msgstr "Đích mới đã thay đổi; từ chối hoàn tác"
+
+msgid "Next Page Label"
+msgstr "Nhãn trang sau"
+
+msgid "Next Post Label"
+msgstr "Nhãn bài viết sau"
+
+msgid "No JSON Schema was found for the requested type."
+msgstr "Không tìm thấy JSON Schema cho loại yêu cầu."
+
+msgid "No Results Message"
+msgstr "Thông báo khi không có kết quả"
+
+msgid "No Wrap"
+msgstr "Không xuống dòng"
+
+msgid "No activity recorded yet."
+msgstr "Chưa ghi nhận hoạt động."
+
+msgid "No administrator (admin) account was found for issuing an API token."
+msgstr "Không tìm thấy tài khoản quản trị (admin) để cấp API token."
+
+msgid "No custom language pack was found to delete."
+msgstr "Không tìm thấy language pack tùy chỉnh để xóa."
+
+msgid "No public field group is attached to options_page for preview."
+msgstr "Không có field group công khai nào gắn với options_page để xem trước."
+
+msgid "No public field group is attached to site_global for preview."
+msgstr "Không có field group công khai nào gắn với site_global để xem trước."
+
+msgid "No public field group is attached to the theme for preview."
+msgstr "Không có field group công khai nào gắn với theme để xem trước."
+
+msgid "No selectable theme"
+msgstr "Không có giao diện nào có thể chọn"
+
+msgid "No thumbnail"
+msgstr "Không có ảnh thu nhỏ"
+
+msgid "Noncanonical target key."
+msgstr "Khóa đích không ở dạng chuẩn."
+
+msgid "Not a public theme asset"
+msgstr "Đây không phải tài nguyên giao diện công khai"
+
+msgid "Numbers"
+msgstr "Số"
+
+msgid "Offline inventory exceeds 10000 media assets"
+msgstr "Danh mục ngoại tuyến vượt quá 10000 tài nguyên media"
+
+msgid "Only .po or .mo file uploads are supported."
+msgstr "Chỉ hỗ trợ tải lên file .po hoặc .mo."
+
+msgid "Only User-owned content types can be deleted."
+msgstr "Chỉ có thể xóa loại nội dung thuộc quyền sở hữu của User."
+
+msgid "Only User-owned field groups can be deleted."
+msgstr "Chỉ có thể xóa nhóm trường thuộc quyền sở hữu của User."
+
+msgid "Only User-owned field groups can be enabled/disabled."
+msgstr "Chỉ có thể bật/tắt nhóm trường thuộc quyền sở hữu của User."
+
+msgid "Only administrators can edit the system configuration page."
+msgstr "Chỉ Quản trị viên mới được chỉnh sửa trang cấu hình hệ thống."
+
+msgid "Open First Item"
+msgstr "Mở mục đầu tiên"
+
+msgid "Open Lightbox"
+msgstr "Mở hộp xem ảnh"
+
+msgid "Open Link in New Tab"
+msgstr "Mở liên kết trong tab mới"
+
+msgid "Open by Default"
+msgstr "Mở mặc định"
+
+msgid "Open inherited layout"
+msgstr "Mở bố cục kế thừa"
+
+msgid "Open layout"
+msgstr "Mở bố cục"
+
+msgid "Outline"
+msgstr "Đường viền"
+
+msgid "Outlined buttons"
+msgstr "Nút có đường viền"
+
+msgid "Overlay"
+msgstr "Lớp phủ"
+
+msgid "Package ID does not match update target"
+msgstr "ID gói không khớp với đích cập nhật"
+
+msgid "Package changed during backup"
+msgstr "Gói đã thay đổi trong khi sao lưu"
+
+msgid "Package folder identity changed"
+msgstr "Định danh thư mục gói đã thay đổi"
+
+msgid "Package folder identity conflict"
+msgstr "Xung đột định danh thư mục gói"
+
+msgid "Package folder missing"
+msgstr "Thiếu thư mục gói"
+
+msgid "Package generation changed"
+msgstr "Thế hệ gói đã thay đổi"
+
+msgid "Package generation exhausted"
+msgstr "Đã hết giá trị thế hệ gói"
+
+msgid "Package integrity changed"
+msgstr "Tính toàn vẹn của gói đã thay đổi"
+
+msgid "Package journal identity changed"
+msgstr "Định danh nhật ký giao dịch gói đã thay đổi"
+
+msgid "Package not installed"
+msgstr "Gói chưa được cài đặt"
+
+msgid "Package recovery/cleanup is pending; reconcile and restart before another mutation"
+msgstr "Đang chờ khôi phục/dọn dẹp gói; hãy đối soát và khởi động lại trước khi thực hiện thay đổi khác"
+
+msgid "Package target changed outside this transaction; recovery requires reconciliation"
+msgstr "Đích của gói đã thay đổi ngoài giao dịch này; cần đối soát để khôi phục"
+
+msgid "Package unavailable"
+msgstr "Gói không khả dụng"
+
+msgid "Page Numbers"
+msgstr "Số trang"
+
+msgid "Page attributes"
+msgstr "Thuộc tính trang"
+
+msgid "Page numbers"
+msgstr "Số trang"
+
+msgid "Pagination Style"
+msgstr "Kiểu phân trang"
+
+msgid "Pagination style"
+msgstr "Kiểu phân trang"
+
+msgid "Part context graph limit exceeded"
+msgstr "Đồ thị ngữ cảnh thành phần vượt giới hạn"
+
+msgid "Persistent changes after cutover; recover to a new root"
+msgstr "Có thay đổi được lưu sau khi chuyển đổi; hãy khôi phục vào thư mục gốc mới"
+
+msgid "Pill"
+msgstr "Dạng viên thuốc"
+
+msgid "Pills"
+msgstr "Các nút dạng viên thuốc"
+
+msgid "Pipe (|)"
+msgstr "Dấu gạch đứng (|)"
+
+msgid "Plain links"
+msgstr "Liên kết đơn giản"
+
+msgid "Plan is stale or has unresolved conflicts"
+msgstr "Kế hoạch đã cũ hoặc còn xung đột chưa giải quyết"
+
+msgid "Plugin ID does not match update target"
+msgstr "ID plugin không khớp với đích cập nhật"
+
+msgid "Plugin identity mismatch"
+msgstr "Định danh plugin không khớp"
+
+msgid "Plugin inventory integrity changed before snapshot"
+msgstr "Tính toàn vẹn của danh mục plugin đã thay đổi trước khi tạo bản chụp"
+
+msgid "Plugin not installed"
+msgstr "Plugin chưa được cài đặt"
+
+msgid "Plugin permissions changed; uninstall and explicitly reinstall the reviewed package"
+msgstr "Quyền plugin đã thay đổi; hãy gỡ cài đặt và chủ động cài đặt lại gói đã được xem xét"
+
+msgid "Plugin public assets expanded; uninstall and explicitly reinstall the reviewed package"
+msgstr "Tài nguyên công khai của plugin đã được mở rộng; hãy gỡ cài đặt và chủ động cài đặt lại gói đã được xem xét"
+
+msgid "Plugin removed"
+msgstr "Plugin đã bị gỡ bỏ"
+
+msgid "Plugin state changed"
+msgstr "Trạng thái plugin đã thay đổi"
+
+msgid "Popup"
+msgstr "Cửa sổ bật lên"
+
+msgid "Position"
+msgstr "Vị trí"
+
+msgid "Post/Page only support changes to behavior settings; Core names and keys must remain unchanged."
+msgstr "Post/Page chỉ hỗ trợ đổi cấu hình hành vi; tên và khóa Core phải giữ nguyên."
+
+msgid "Post/Page retain standard WordPress routing and do not accept a custom rewrite_base."
+msgstr "Post/Page giữ định tuyến chuẩn WordPress, không nhận rewrite_base riêng."
+
+msgid "Poster Image"
+msgstr "Ảnh đại diện video"
+
+msgid "Posts Per Page"
+msgstr "Số bài viết mỗi trang"
+
+msgid "Pre-cutover hash mismatch"
+msgstr "Giá trị băm trước khi chuyển đổi không khớp"
+
+msgid "Prefix Label"
+msgstr "Nhãn tiền tố"
+
+msgid "Prepare requires a matching raw safety receipt"
+msgstr "Bước chuẩn bị yêu cầu biên nhận an toàn dữ liệu thô phù hợp"
+
+msgid "Preserve Selected Type Filter"
+msgstr "Giữ bộ lọc loại đã chọn"
+
+msgid "Previous / Next"
+msgstr "Trước / sau"
+
+msgid "Previous Page Label"
+msgstr "Nhãn trang trước"
+
+msgid "Previous Post Label"
+msgstr "Nhãn bài viết trước"
+
+msgid "Primary"
+msgstr "Chính"
+
+msgid "Primary Category"
+msgstr "Chuyên mục chính"
+
+msgid "Primary category only"
+msgstr "Chỉ chuyên mục chính"
+
+msgid "Profile identity differs from the URL."
+msgstr "Định danh hồ sơ khác với URL."
+
+msgid "Proposal baseline changed."
+msgstr "Dữ liệu cơ sở của đề xuất đã thay đổi."
+
+msgid "Proposal baseline exceeds 8 KiB."
+msgstr "Dữ liệu cơ sở của đề xuất vượt quá 8 KiB."
+
+msgid "Proposal changed."
+msgstr "Đề xuất đã thay đổi."
+
+msgid "Proposal creator is no longer authorized."
+msgstr "Người tạo đề xuất không còn được cấp quyền."
+
+msgid "Proposal is no longer available."
+msgstr "Đề xuất không còn khả dụng."
+
+msgid "Proposal is no longer pending."
+msgstr "Đề xuất không còn ở trạng thái chờ."
+
+msgid "Proposal not found."
+msgstr "Không tìm thấy đề xuất."
+
+msgid "Proposal requires a nonempty SEO patch within 8 KiB."
+msgstr "Đề xuất yêu cầu bản cập nhật SEO không rỗng, tối đa 8 KiB."
+
+msgid "Proposals require a saved entry."
+msgstr "Đề xuất yêu cầu nội dung đã được lưu."
+
+msgid "Prose Formatting"
+msgstr "Định dạng văn bản dài"
+
+msgid "Provider-owned content types only allow editing taxonomies and rewrite_base."
+msgstr "Loại nội dung thuộc provider chỉ cho phép chỉnh sửa taxonomies và rewrite_base."
+
+msgid "Publish & status"
+msgstr "Xuất bản & trạng thái"
+
+msgid "Published Date"
+msgstr "Ngày xuất bản"
+
+msgid "Radio Buttons"
+msgstr "Nút chọn một"
+
+msgid "Range Slider"
+msgstr "Thanh trượt giá trị"
+
+msgid "Raw safety receipt is stale"
+msgstr "Biên nhận an toàn dữ liệu thô đã cũ"
+
+msgid "Read More Label"
+msgstr "Nhãn đọc tiếp"
+
+msgid "Readable Width (65ch)"
+msgstr "Chiều rộng dễ đọc (65ch)"
+
+msgid "Reading Time"
+msgstr "Thời gian đọc"
+
+msgid "Recent activity"
+msgstr "Hoạt động gần đây"
+
+msgid "Recent sign-ins, content edits, and AI Agent actions."
+msgstr "Đăng nhập, chỉnh sửa nội dung và hành động của AI Agent gần đây."
+
+msgid "Recovery destination must not exist"
+msgstr "Đích khôi phục không được tồn tại sẵn"
+
+msgid "Recovery destination overlaps managed data"
+msgstr "Đích khôi phục chồng lấn với dữ liệu được quản lý"
+
+msgid "Recovery destination overlaps source/bundle"
+msgstr "Đích khôi phục chồng lấn với nguồn/gói khôi phục"
+
+msgid "Recovery receipt/manifest mismatch"
+msgstr "Biên nhận khôi phục không khớp với manifest"
+
+msgid "Regular Text"
+msgstr "Văn bản thông thường"
+
+msgid "Related Entries"
+msgstr "Bài viết liên quan"
+
+msgid "Relational"
+msgstr "Quan hệ"
+
+msgid "Remove image"
+msgstr "Xóa ảnh"
+
+msgid "Repeater (Rows)"
+msgstr "Trường lặp (hàng)"
+
+msgid "Restored DB does not match recovery snapshot"
+msgstr "Cơ sở dữ liệu được khôi phục không khớp với bản chụp khôi phục"
+
+msgid "Restored package integrity mismatch"
+msgstr "Tính toàn vẹn của gói được khôi phục không khớp"
+
+msgid "Restored plugin inventory integrity mismatch"
+msgstr "Tính toàn vẹn của danh mục plugin được khôi phục không khớp"
+
+msgid "Restored plugin manifest schema changed"
+msgstr "Schema manifest của plugin được khôi phục đã thay đổi"
+
+msgid "Resume migration to seal cutover before rollback"
+msgstr "Tiếp tục quá trình di chuyển để chốt việc chuyển đổi trước khi hoàn tác"
+
+msgid "Return to template"
+msgstr "Trở về template"
+
+msgid "Reverse Order on Mobile"
+msgstr "Đảo thứ tự trên thiết bị di động"
+
+msgid "Rich Text Editor"
+msgstr "Trình soạn thảo văn bản có định dạng"
+
+msgid "Robots policy exceeds its limit."
+msgstr "Chính sách robots vượt giới hạn."
+
+msgid "Run belongs to a different site"
+msgstr "Lượt chạy thuộc về một website khác"
+
+msgid "Run identity changed"
+msgstr "Định danh lượt chạy đã thay đổi"
+
+msgid "Run was rolled back; create a new plan"
+msgstr "Lượt chạy đã được hoàn tác; hãy tạo kế hoạch mới"
+
+msgid "SEO context changed."
+msgstr "Ngữ cảnh SEO đã thay đổi."
+
+msgid "SEO context changed. Refresh."
+msgstr "Ngữ cảnh SEO đã thay đổi. Hãy làm mới."
+
+msgid "SEO profile scope key does not exist."
+msgstr "Khóa phạm vi hồ sơ SEO không tồn tại."
+
+msgid "SEO proposal is stale. Refresh."
+msgstr "Đề xuất SEO đã cũ. Hãy làm mới."
+
+msgid "SEO settings changed. Reload before saving."
+msgstr "Cài đặt SEO đã thay đổi. Hãy tải lại trước khi lưu."
+
+msgid "SM"
+msgstr "SM"
+
+msgid "Same Taxonomy / Category"
+msgstr "Cùng phân loại / chuyên mục"
+
+msgid "Save and continue"
+msgstr "Lưu và tiếp tục"
+
+msgid "Save the parent template before opening a new component reference."
+msgstr "Lưu template cha trước khi mở tham chiếu thành phần mới."
+
+msgid "Save this layout before leaving, keep its draft for later, or stay here."
+msgstr "Lưu bố cục trước khi rời đi, giữ bản nháp cho lần sau hoặc ở lại đây."
+
+msgid "Saved"
+msgstr "Đã lưu"
+
+msgid "Saved SEO differs from the staged proposal. Remove changed fields from acceptance."
+msgstr "SEO đã lưu khác với đề xuất đang chờ. Hãy loại các trường đã thay đổi khỏi phần chấp nhận."
+
+msgid "Saved analysis accepts an empty object only."
+msgstr "Phân tích dữ liệu đã lưu chỉ chấp nhận một đối tượng rỗng."
+
+msgid "Saved analysis accepts no snapshot."
+msgstr "Phân tích dữ liệu đã lưu không chấp nhận bản chụp."
+
+msgid "Schema changed. Refresh analysis context."
+msgstr "Schema đã thay đổi. Hãy làm mới ngữ cảnh phân tích."
+
+msgid "Scoped API tokens may only be used on /api/v1/* and /mcp."
+msgstr "API token theo phạm vi chỉ được dùng trên /api/v1/* và /mcp."
+
+msgid "Search Button Label"
+msgstr "Nhãn nút tìm kiếm"
+
+msgid "Search Form"
+msgstr "Biểu mẫu tìm kiếm"
+
+msgid "Search Results"
+msgstr "Kết quả tìm kiếm"
+
+msgid "Search activity"
+msgstr "Tìm hoạt động"
+
+msgid "Search templates"
+msgstr "Tìm template"
+
+msgid "Search user, action, or title..."
+msgstr "Tìm người dùng, hành động hoặc tiêu đề..."
+
+msgid "Secondary"
+msgstr "Phụ"
+
+msgid "Secret / Password"
+msgstr "Bí mật / mật khẩu"
+
+msgid "Section"
+msgstr "Phần"
+
+msgid "Select 1 to 100 distinct submissions."
+msgstr "Chọn từ 1 đến 100 lượt gửi khác nhau."
+
+msgid "Select 1–50 valid media items."
+msgstr "Select 1–50 valid media items."
+
+msgid "Select Dropdown"
+msgstr "Danh sách chọn thả xuống"
+
+msgid "Select Form"
+msgstr "Chọn biểu mẫu"
+
+msgid "Select Pattern"
+msgstr "Chọn mẫu khối"
+
+msgid "Select Specific Menu"
+msgstr "Chọn menu cụ thể"
+
+msgid "Select Template Part"
+msgstr "Chọn phần mẫu giao diện"
+
+msgid "Select distinct proposed fields."
+msgstr "Chọn các trường đề xuất khác nhau."
+
+msgid "Selected block path"
+msgstr "Đường dẫn khối đã chọn"
+
+msgid "Selected field is absent from proposal."
+msgstr "Trường đã chọn không có trong đề xuất."
+
+msgid "Semantic Tag"
+msgstr "Thẻ ngữ nghĩa"
+
+msgid "Separator"
+msgstr "Dấu phân cách"
+
+msgid "Set > 0 to enable autoplay; pauses automatically for reduced motion."
+msgstr "Đặt > 0 để bật tự chạy; tự động tạm dừng khi người dùng yêu cầu giảm chuyển động."
+
+msgid "Set URL #popup-1 on a core/button, link, or <a href=\"#popup-1\"> to open this popup."
+msgstr "Đặt URL #popup-1 cho core/button, liên kết hoặc <a href=\"#popup-1\"> để mở cửa sổ bật lên này."
+
+msgid "Shadow"
+msgstr "Bóng đổ"
+
+msgid "Shared component: saving updates every template that uses this part in the active theme."
+msgstr "Thành phần dùng chung: lưu sẽ cập nhật mọi template sử dụng phần này trong theme đang hoạt động."
+
+msgid "Short Month"
+msgstr "Tên tháng viết tắt"
+
+msgid "Short month (Dec 3, 2026)"
+msgstr "Tháng viết tắt (3 thg 12, 2026)"
+
+msgid "Show Arrow Controls"
+msgstr "Hiện nút điều khiển mũi tên"
+
+msgid "Show Caption Below Image"
+msgstr "Hiện chú thích bên dưới ảnh"
+
+msgid "Show Categories"
+msgstr "Hiện chuyên mục"
+
+msgid "Show Close Button"
+msgstr "Hiện nút đóng"
+
+msgid "Show Content Type Filter"
+msgstr "Hiện bộ lọc loại nội dung"
+
+msgid "Show Controls"
+msgstr "Hiện các nút điều khiển"
+
+msgid "Show Excerpt"
+msgstr "Hiện tóm tắt"
+
+msgid "Show Featured Image"
+msgstr "Hiện ảnh đại diện"
+
+msgid "Show Field List When Empty"
+msgstr "Hiện danh sách trường khi trống"
+
+msgid "Show Home Icon"
+msgstr "Hiện biểu tượng trang chủ"
+
+msgid "Show Icon"
+msgstr "Hiện biểu tượng"
+
+msgid "Show Label"
+msgstr "Hiện nhãn"
+
+msgid "Show Pagination Dots"
+msgstr "Hiện các chấm phân trang"
+
+msgid "Show Published Date"
+msgstr "Hiện ngày xuất bản"
+
+msgid "Show Result Snippets"
+msgstr "Hiện đoạn trích kết quả"
+
+msgid "Show Taxonomy Prefix"
+msgstr "Hiện tiền tố phân loại"
+
+msgid "Show Thumbnails"
+msgstr "Hiện ảnh thu nhỏ"
+
+msgid "Show Total Count"
+msgstr "Hiện tổng số"
+
+msgid "Show advanced parts"
+msgstr "Hiện các phần nâng cao"
+
+msgid "Side Border"
+msgstr "Viền bên"
+
+msgid "Site Brand"
+msgstr "Thương hiệu trang web"
+
+msgid "Site already uses calendar/direct storage"
+msgstr "Website đã sử dụng cơ chế lưu trữ theo lịch/trực tiếp"
+
+msgid "Site default (General settings)"
+msgstr "Mặc định của trang web (Cài đặt chung)"
+
+msgid "Site root unavailable"
+msgstr "Thư mục gốc website không khả dụng"
+
+msgid "Sitemap page not found."
+msgstr "Không tìm thấy trang sơ đồ website."
+
+msgid "Skip First Post"
+msgstr "Bỏ qua bài viết đầu tiên"
+
+msgid "Slash (/)"
+msgstr "Dấu gạch chéo (/)"
+
+msgid "Slide"
+msgstr "Trang chiếu"
+
+msgid "Slide Gap"
+msgstr "Khoảng cách giữa các trang chiếu"
+
+msgid "Slider"
+msgstr "Bộ trình chiếu"
+
+msgid "Slides Per View"
+msgstr "Số trang chiếu mỗi lượt xem"
+
+msgid "Small"
+msgstr "Nhỏ"
+
+msgid "Small (8px)"
+msgstr "Nhỏ (8px)"
+
+msgid "Social Follow"
+msgstr "Theo dõi mạng xã hội"
+
+msgid "Social Share"
+msgstr "Chia sẻ lên mạng xã hội"
+
+msgid "Solid"
+msgstr "Liền"
+
+msgid "Sort Order"
+msgstr "Thứ tự sắp xếp"
+
+msgid "Source changed since plan"
+msgstr "Nguồn đã thay đổi kể từ khi lập kế hoạch"
+
+msgid "Source database changed during interrupted copy"
+msgstr "Cơ sở dữ liệu nguồn đã thay đổi trong lần sao chép bị gián đoạn"
+
+msgid "Source database changed; recover to a new root"
+msgstr "Cơ sở dữ liệu nguồn đã thay đổi; hãy khôi phục vào thư mục gốc mới"
+
+msgid "Source entry is unavailable or trashed."
+msgstr "Nội dung nguồn không khả dụng hoặc nằm trong Thùng rác."
+
+msgid "Source files changed during interrupted migration"
+msgstr "Tệp nguồn đã thay đổi trong quá trình di chuyển bị gián đoạn"
+
+msgid "Space Between"
+msgstr "Giãn cách giữa các mục"
+
+msgid "Space Evenly"
+msgstr "Giãn cách đều"
+
+msgid "Spacer"
+msgstr "Khoảng trống"
+
+msgid "Spacing Box"
+msgstr "Hộp chỉnh khoảng cách"
+
+msgid "Split"
+msgstr "Chia tách"
+
+msgid "Stack"
+msgstr "Xếp chồng"
+
+msgid "Start"
+msgstr "Đầu"
+
+msgid "Stay here"
+msgstr "Ở lại đây"
+
+msgid "Sticky"
+msgstr "Cố định khi cuộn"
+
+msgid "Stretch"
+msgstr "Kéo giãn"
+
+msgid "Structural"
+msgstr "Cấu trúc"
+
+msgid "Studio layouts require an active theme namespace."
+msgstr "Bố cục Studio yêu cầu namespace của giao diện đang hoạt động."
+
+msgid "Submenu Depth"
+msgstr "Độ sâu menu con"
+
+msgid "Submit Button Label"
+msgstr "Nhãn nút gửi"
+
+msgid "Success"
+msgstr "Thành công"
+
+msgid "Surface Style"
+msgstr "Kiểu bề mặt"
+
+msgid "Switch themes before deletion"
+msgstr "Chuyển giao diện trước khi xóa"
+
+msgid "Synced Pattern"
+msgstr "Mẫu khối đồng bộ"
+
+msgid "Tab Bar Style"
+msgstr "Kiểu thanh tab"
+
+msgid "Tab Panel"
+msgstr "Khung nội dung tab"
+
+msgid "Tab Title"
+msgstr "Tiêu đề tab"
+
+msgid "Taxonomy Term Reference"
+msgstr "Tham chiếu mục phân loại"
+
+msgid "Telegram"
+msgstr "Telegram"
+
+msgid "Template dependency graph limit exceeded"
+msgstr "Đồ thị phụ thuộc mẫu vượt giới hạn"
+
+msgid "Template layout requires a declared full root."
+msgstr "Bố cục mẫu yêu cầu một gốc đầy đủ đã được khai báo."
+
+msgid "Template part graph exceeds cycle/depth/expansion limits."
+msgstr "Đồ thị thành phần mẫu vượt giới hạn chu trình/độ sâu/mở rộng."
+
+msgid "Text"
+msgstr "Văn bản"
+
+msgid "Text Area"
+msgstr "Vùng văn bản"
+
+msgid "Text Color"
+msgstr "Màu chữ"
+
+msgid "Text Tone"
+msgstr "Sắc độ chữ"
+
+msgid "The 'body' field must be of type richtext to use the Page Builder."
+msgstr "Trường 'body' phải có kiểu richtext để dùng Trình dựng trang."
+
+msgid "The .po file must be valid UTF-8."
+msgstr "File .po phải là UTF-8 hợp lệ."
+
+msgid "The API token lacks the permission scopes required for this operation."
+msgstr "API token không đủ phạm vi quyền để thực hiện thao tác này."
+
+msgid "The API token name must be 1 to 80 characters."
+msgstr "Tên API token phải từ 1 đến 80 ký tự."
+
+msgid "The API token was not found."
+msgstr "Không tìm thấy API token."
+
+msgid "The DELETE content-type body must be empty."
+msgstr "Body của DELETE content-type phải rỗng."
+
+msgid "The DELETE options-page body must be empty."
+msgstr "Body của DELETE options-page phải rỗng."
+
+msgid "The If-Match header is required for this operation."
+msgstr "Cần header If-Match để thực hiện thao tác này."
+
+msgid "The If-Match header must be a valid version number."
+msgstr "Header If-Match phải là số phiên bản hợp lệ."
+
+msgid "The If-Match header must have the form \"gv<generation>-v<version>\"."
+msgstr "Header If-Match phải có dạng \"gv<generation>-v<version>\"."
+
+msgid "The SEO image og_image_id does not exist or is in the Trash."
+msgstr "Ảnh SEO og_image_id không tồn tại hoặc đang ở thùng rác."
+
+msgid "The account does not have permission to edit this field."
+msgstr "Tài khoản không có quyền chỉnh sửa trường này."
+
+msgid "The account does not have sufficient permissions to access this options page."
+msgstr "Tài khoản không đủ quyền truy cập trang tùy chọn này."
+
+msgid "The candidate file has an active read stream; please replan."
+msgstr "Tệp ứng viên đang có luồng đọc; vui lòng lập kế hoạch lại."
+
+msgid "The candidate file has been referenced or activated; please replan."
+msgstr "Tệp ứng viên đã được tham chiếu hoặc kích hoạt; vui lòng lập kế hoạch lại."
+
+msgid "The core language pack domain must be 'opendash'."
+msgstr "Domain của core language pack phải là 'opendash'."
+
+msgid "The cron job was not found."
+msgstr "Không tìm thấy cron job."
+
+msgid "The custom_options_pages table is not ready for preview."
+msgstr "Bảng custom_options_pages chưa sẵn sàng để xem trước."
+
+msgid "The date format is a global setting and can only be changed in the default language."
+msgstr "Định dạng ngày là cấu hình toàn cục và chỉ được thay đổi ở ngôn ngữ mặc định."
+
+msgid "The field does not exist or you do not have permission to edit it."
+msgstr "Trường không tồn tại hoặc không có quyền chỉnh sửa."
+
+msgid "The field group does not exist."
+msgstr "Nhóm trường không tồn tại."
+
+msgid "The language pack file exceeds the 2 MiB limit or is empty."
+msgstr "Kích thước file language pack vượt quá giới hạn 2 MiB hoặc rỗng."
+
+msgid "The language pack file is an invalid symlink."
+msgstr "File language pack là symlink không hợp lệ."
+
+msgid "The language pack is not installed."
+msgstr "Gói ngôn ngữ chưa được cài đặt."
+
+msgid "The language pack scope must be core, theme or plugin."
+msgstr "Phạm vi language pack phải là core, theme hoặc plugin."
+
+msgid "The languages/ directory contains an invalid symlink."
+msgstr "Thư mục languages/ chứa symlink không hợp lệ."
+
+msgid "The languages/ directory has reached the limit of 128 files."
+msgstr "Thư mục languages/ đã đạt giới hạn 128 file."
+
+msgid "The languages/ subdirectory contains an invalid symlink."
+msgstr "Thư mục con languages/ chứa symlink không hợp lệ."
+
+msgid "The list extra_offset must be 0–200."
+msgstr "extra_offset danh sách phải từ 0–200."
+
+msgid "The list page must be 1–100 and page_size must be 1–24."
+msgstr "Trang danh sách phải từ 1–100 và page_size từ 1–24."
+
+msgid "The maximum of 32 active API tokens for this account has been reached."
+msgstr "Đã đạt giới hạn tối đa 32 API token đang hoạt động cho tài khoản này."
+
+msgid "The media does not support image variants."
+msgstr "Media không hỗ trợ biến thể ảnh."
+
+msgid "The media file was not found."
+msgstr "Không tìm thấy tệp media."
+
+msgid "The media is awaiting deletion completion; it cannot be replaced."
+msgstr "Media đang chờ hoàn tất xóa; không thể thay thế."
+
+msgid "The media is being deleted; it cannot be replaced."
+msgstr "Media đang trong quá trình xóa; không thể thay thế."
+
+msgid "The media is being replaced; it cannot be deleted now."
+msgstr "Media đang được thay thế; không thể xóa lúc này."
+
+msgid "The media is being updated; please try again later."
+msgstr "Media đang được cập nhật; vui lòng thử lại sau."
+
+msgid "The media state changed while finalizing replacement."
+msgstr "Trạng thái media đã thay đổi khi hoàn tất replace."
+
+msgid "The media variant does not exist."
+msgstr "Biến thể media không tồn tại."
+
+msgid "The media variant was not found."
+msgstr "Không tìm thấy biến thể media."
+
+msgid "The number of files exceeds the reconciliation limit (maximum 100,000 files)."
+msgstr "Số lượng tệp vượt giới hạn reconcile (tối đa 100.000 tệp)."
+
+msgid "The number of media variants exceeds the reconciliation limit."
+msgstr "Số lượng biến thể media vượt giới hạn reconcile."
+
+msgid "The number of preview options_pages exceeds the allowed limit."
+msgstr "Số lượng options_pages xem trước vượt quá giới hạn cho phép."
+
+msgid "The old original file path is invalid."
+msgstr "Đường dẫn tệp gốc cũ không hợp lệ."
+
+msgid "The option key does not exist or is not allowed in public previews."
+msgstr "Option key không tồn tại hoặc không được phép xem trước công khai."
+
+msgid "The options page data version has changed."
+msgstr "Phiên bản dữ liệu trang tùy chọn đã thay đổi."
+
+msgid "The options page does not exist or is not active."
+msgstr "Trang tùy chọn không tồn tại hoặc không đang hoạt động."
+
+msgid "The options page does not exist."
+msgstr "Trang tùy chọn không tồn tại."
+
+msgid "The options page from the extension package is currently inactive."
+msgstr "Trang tùy chọn từ gói mở rộng hiện không hoạt động."
+
+msgid "The options page in transient.options_pages does not exist."
+msgstr "Trang tùy chọn trong transient.options_pages không tồn tại."
+
+msgid "The options page in transient.options_pages is not active."
+msgstr "Trang tùy chọn trong transient.options_pages không đang hoạt động."
+
+msgid "The options page is not active."
+msgstr "Trang tùy chọn không đang hoạt động."
+
+msgid "The options page was not found."
+msgstr "Không tìm thấy trang tùy chọn."
+
+msgid "The options_page target must be 'site_global', 'theme:<id>' or 'custom:<page_key>'."
+msgstr "Mục tiêu options_page phải là 'site_global', 'theme:<id>' hoặc 'custom:<page_key>'."
+
+msgid "The page_ref key in transient.options_pages must be 'site_global', 'theme:<id>' or 'custom:<page_key>'."
+msgstr "Khóa page_ref của transient.options_pages phải là 'site_global', 'theme:<id>' hoặc 'custom:<page_key>'."
+
+msgid "The parent entry does not exist."
+msgstr "Mục cha không tồn tại."
+
+msgid "The parent entry is in the Trash and cannot be assigned as a parent."
+msgstr "Mục cha đang nằm trong Thùng rác và không thể gắn làm cha."
+
+msgid "The parent entry must belong to the same content type."
+msgstr "Mục cha phải thuộc cùng loại nội dung."
+
+msgid "The parent entry must use the same language as the content."
+msgstr "Mục cha phải thuộc cùng ngôn ngữ với nội dung."
+
+msgid "The plugin is disabled."
+msgstr "Plugin đang bị tắt."
+
+msgid "The plugin state version has changed (412). Reload before uninstalling."
+msgstr "Phiên bản trạng thái plugin đã thay đổi (412). Tải lại trước khi gỡ cài đặt."
+
+msgid "The public media variant does not exist."
+msgstr "Biến thể media công khai không tồn tại."
+
+msgid "The public sample uses another layout"
+msgstr "Mẫu công khai dùng bố cục khác"
+
+msgid "The referenced media is being deleted; new references cannot be created."
+msgstr "Media tham chiếu đang trong quá trình xóa; không thể tạo tham chiếu mới."
+
+msgid "The referenced media is not yet in the Media Library. Select media that has been uploaded."
+msgstr "Media tham chiếu chưa có trong Media Library. Hãy chọn media đã upload."
+
+msgid "The regenerate job was not found."
+msgstr "Không tìm thấy tác vụ regenerate."
+
+msgid "The replacement file for a video must be video/mp4."
+msgstr "Tệp thay thế cho video bắt buộc phải là video/mp4."
+
+msgid "The replacement file is empty (0 bytes)."
+msgstr "Tệp thay thế rỗng (0 byte)."
+
+msgid "The replacement file upload stream was interrupted."
+msgstr "Luồng tải lên tệp thay thế bị gián đoạn."
+
+msgid "The replacement image is empty (0 bytes)."
+msgstr "Ảnh thay thế rỗng (0 byte)."
+
+msgid "The replacement video is empty (0 bytes)."
+msgstr "Video thay thế rỗng (0 byte)."
+
+msgid "The replacement video upload stream was interrupted."
+msgstr "Luồng tải lên video thay thế bị gián đoạn."
+
+msgid "The requested language does not exist or is disabled."
+msgstr "Ngôn ngữ được yêu cầu không tồn tại hoặc đang tắt."
+
+msgid "The restore copy is missing a theme folder referenced in the DB."
+msgstr "Bản sao khôi phục thiếu folder theme được tham chiếu trong DB."
+
+msgid "The restore copy is missing the plugin revision's .complete file."
+msgstr "Bản sao khôi phục thiếu .complete của plugin revision."
+
+msgid "The system is in Safe Mode; writes using API tokens are not allowed."
+msgstr "Hệ thống đang ở chế độ Safe Mode; không cho phép ghi qua API token."
+
+msgid "The system is under maintenance; media cannot be replaced now."
+msgstr "Hệ thống đang bảo trì; không thể thay thế media lúc này."
+
+msgid "The system is under maintenance; media uploads are paused."
+msgstr "Hệ thống đang bảo trì; tạm dừng tải lên media."
+
+msgid "The system is under maintenance; variant regeneration is paused."
+msgstr "Hệ thống đang bảo trì; tạm dừng tái tạo biến thể."
+
+msgid "The system is under maintenance; video uploads are paused."
+msgstr "Hệ thống đang bảo trì; tạm dừng tải lên video."
+
+msgid "The target options page does not exist."
+msgstr "Trang tùy chọn mục tiêu không tồn tại."
+
+msgid "The target theme does not exist."
+msgstr "Theme mục tiêu không tồn tại."
+
+msgid "The term SEO og_image_id must be an image."
+msgstr "og_image_id của term SEO phải là ảnh."
+
+msgid "The term description must be at most 500 characters and contain no control characters."
+msgstr "Mô tả term tối đa 500 ký tự và không chứa ký tự điều khiển."
+
+msgid "The theme folder contains an invalid symlink."
+msgstr "Thư mục theme chứa symlink không hợp lệ."
+
+msgid "The theme revision was not found."
+msgstr "Không tìm thấy revision theme."
+
+msgid "The theme selection version has changed (412). Reload before deleting."
+msgstr "Phiên bản lựa chọn theme đã thay đổi (412). Tải lại trước khi xóa."
+
+msgid "The theme to delete was not found."
+msgstr "Không tìm thấy theme cần xóa."
+
+msgid "The theme_active_selection state was not found."
+msgstr "Không tìm thấy trạng thái theme_active_selection."
+
+msgid "The time format is a global setting and can only be changed in the default language."
+msgstr "Định dạng giờ là cấu hình toàn cục và chỉ được thay đổi ở ngôn ngữ mặc định."
+
+msgid "The token lifetime (expires_days) must be 1 to 365 days."
+msgstr "Thời hạn token (expires_days) phải từ 1 đến 365 ngày."
+
+msgid "Theme Pattern unavailable"
+msgstr "Mẫu giao diện không khả dụng"
+
+msgid "Theme manifest/source mismatch"
+msgstr "Manifest của giao diện không khớp với nguồn"
+
+msgid "Theme not found"
+msgstr "Không tìm thấy giao diện"
+
+msgid "Theme not installed"
+msgstr "Giao diện chưa được cài đặt"
+
+msgid "Theme removed"
+msgstr "Giao diện đã bị gỡ bỏ"
+
+msgid "Theme revision does not belong to this theme."
+msgstr "Bản sửa đổi giao diện không thuộc về giao diện này."
+
+msgid "Theme selection changed"
+msgstr "Lựa chọn giao diện đã thay đổi"
+
+msgid "Theme selection changed during migration"
+msgstr "Lựa chọn giao diện đã thay đổi trong quá trình di chuyển"
+
+msgid "Theme translation"
+msgstr "Bản dịch của giao diện"
+
+msgid "Theme unavailable"
+msgstr "Giao diện không khả dụng"
+
+msgid "Thickness"
+msgstr "Độ dày"
+
+msgid "This component reference changed. Reload the template."
+msgstr "Tham chiếu thành phần đã thay đổi. Hãy tải lại template."
+
+msgid "This cron job is already running."
+msgstr "Cron job này đang chạy."
+
+msgid "This operation does not allow API tokens; sign in directly."
+msgstr "Thao tác này không được phép dùng API token; hãy đăng nhập trực tiếp."
+
+msgid "Thumbnail alias has different bytes"
+msgstr "Bí danh ảnh thu nhỏ có nội dung byte khác"
+
+msgid "TikTok"
+msgstr "TikTok"
+
+msgid "Time"
+msgstr "Thời gian"
+
+msgid "Time format"
+msgstr "Định dạng giờ"
+
+msgid "Time format applies to the entire website and can only be edited in the default language."
+msgstr "Định dạng giờ áp dụng toàn website và chỉ có thể sửa ở ngôn ngữ mặc định."
+
+msgid "Title & permalink"
+msgstr "Tiêu đề & liên kết cố định"
+
+msgid "Title (Optional)"
+msgstr "Tiêu đề (không bắt buộc)"
+
+msgid "Title + Tagline"
+msgstr "Tiêu đề + khẩu hiệu"
+
+msgid "Title Only"
+msgstr "Chỉ tiêu đề"
+
+msgid "Toggle {{label}}"
+msgstr "Bật/tắt {{label}}"
+
+msgid "Too many taxonomy changes."
+msgstr "Quá nhiều thay đổi phân loại."
+
+msgid "Too many taxonomy terms."
+msgstr "Quá nhiều mục phân loại."
+
+msgid "Too many videos are being processed concurrently."
+msgstr "Đang có quá nhiều lượt xử lý video đồng thời."
+
+msgid "Transparent"
+msgstr "Trong suốt"
+
+msgid "Trigger ID (Popup ID)"
+msgstr "ID kích hoạt (ID cửa sổ bật lên)"
+
+msgid "True / False Toggle"
+msgstr "Công tắc đúng / sai"
+
+msgid "URL"
+msgstr "URL"
+
+msgid "URL not found."
+msgstr "Không tìm thấy URL."
+
+msgid "Unexpected calendar media object"
+msgstr "Đối tượng media trong cấu trúc theo lịch không như dự kiến"
+
+msgid "Unexpected source filesystem object"
+msgstr "Đối tượng hệ thống tệp nguồn không như dự kiến"
+
+msgid "Uniform Grid"
+msgstr "Lưới đồng đều"
+
+msgid "Unknown SEO analysis source."
+msgstr "Nguồn phân tích SEO không xác định."
+
+msgid "Unknown SEO profile scope."
+msgstr "Phạm vi hồ sơ SEO không xác định."
+
+msgid "Unknown SEO tool argument."
+msgstr "Đối số công cụ SEO không xác định."
+
+msgid "Unknown SEO tool."
+msgstr "Công cụ SEO không xác định."
+
+msgid "Unknown Studio template target."
+msgstr "Đích mẫu Studio không xác định."
+
+msgid "Unknown fallback asset"
+msgstr "Tài nguyên dự phòng không xác định"
+
+msgid "Unknown fallback asset type"
+msgstr "Loại tài nguyên dự phòng không xác định"
+
+msgid "Unknown fallback digest"
+msgstr "Giá trị băm dự phòng không xác định"
+
+msgid "Unknown legacy files remain; reconcile before finalization"
+msgstr "Vẫn còn tệp cũ không xác định; hãy đối soát trước khi hoàn tất"
+
+msgid "Unknown package transaction file; cleanup requires reconciliation"
+msgstr "Tệp giao dịch gói không xác định; cần đối soát để dọn dẹp"
+
+msgid "Unknown revision in explicit theme selection"
+msgstr "Bản sửa đổi không xác định trong lựa chọn giao diện tường minh"
+
+msgid "Unknown template target dimension."
+msgstr "Chiều đích mẫu không xác định."
+
+msgid "Unknown template target key."
+msgstr "Khóa đích mẫu không xác định."
+
+msgid "Unknown theme asset"
+msgstr "Tài nguyên giao diện không xác định"
+
+msgid "Unknown theme digest"
+msgstr "Giá trị băm giao diện không xác định"
+
+msgid "Unknown theme selection"
+msgstr "Lựa chọn giao diện không xác định"
+
+msgid "Unlimited"
+msgstr "Không giới hạn"
+
+msgid "Unregistered destination already exists"
+msgstr "Đích chưa đăng ký đã tồn tại"
+
+msgid "Unsaved layout changes"
+msgstr "Thay đổi bố cục chưa lưu"
+
+msgid "Unsupported URL query."
+msgstr "Truy vấn URL không được hỗ trợ."
+
+msgid "Unsupported content type."
+msgstr "Loại nội dung không được hỗ trợ."
+
+msgid "Unsupported plugin inventory key"
+msgstr "Khóa danh mục plugin không được hỗ trợ"
+
+msgid "Unsupported private URL."
+msgstr "URL riêng tư không được hỗ trợ."
+
+msgid "Updated Date"
+msgstr "Ngày cập nhật"
+
+msgid "User"
+msgstr "Người dùng"
+
+msgid "Using theme default"
+msgstr "Dùng mặc định của theme"
+
+msgid "Validating layout…"
+msgstr "Đang kiểm tra bố cục…"
+
+msgid "Variant hash mismatch"
+msgstr "Giá trị băm của biến thể không khớp"
+
+msgid "Vertical Align"
+msgstr "Căn dọc"
+
+msgid "Vertical Stack"
+msgstr "Xếp chồng theo chiều dọc"
+
+msgid "Video File"
+msgstr "Tệp video"
+
+msgid "View all"
+msgstr "Xem tất cả"
+
+msgid "View all history →"
+msgstr "Xem toàn bộ lịch sử →"
+
+msgid "Visible Items"
+msgstr "Số mục hiển thị"
+
+msgid "Visible label"
+msgstr "Nhãn hiển thị"
+
+msgid "Warning"
+msgstr "Cảnh báo"
+
+msgid "Wide (4XL)"
+msgstr "Rộng (4XL)"
+
+msgid "Wide Container"
+msgstr "Khung chứa rộng"
+
+msgid "Width"
+msgstr "Chiều rộng"
+
+msgid "Wrap"
+msgstr "Xuống dòng"
+
+msgid "X (Twitter)"
+msgstr "X (Twitter)"
+
+msgid "XL"
+msgstr "XL"
+
+msgid "XS"
+msgstr "XS"
+
+msgid "YYYY-MM-DD"
+msgstr "YYYY-MM-DD"
+
+msgid "YYYY-MM-DD (2026-12-03)"
+msgstr "YYYY-MM-DD (2026-12-03)"
+
+msgid "You do not have permission to edit the field in this context."
+msgstr "Không có quyền chỉnh sửa trường trong ngữ cảnh này."
+
+msgid "You do not have permission to edit this field."
+msgstr "Không có quyền chỉnh sửa trường này."
+
+msgid "You do not have permission to update this field."
+msgstr "Không có quyền cập nhật trường này."
+
+msgid "YouTube"
+msgstr "YouTube"
+
+msgid "allow_public_update must be boolean."
+msgstr "allow_public_update phải là giá trị boolean."
+
+msgid "contains"
+msgstr "chứa"
+
+msgid "content_type is required."
+msgstr "Bắt buộc có content_type."
+
+msgid "created API token"
+msgstr "đã tạo API token"
+
+msgid "created draft"
+msgstr "đã tạo bản nháp"
+
+msgid "default_term_id does not exist or does not belong to this taxonomy."
+msgstr "default_term_id không tồn tại hoặc không thuộc taxonomy này."
+
+msgid "deleted"
+msgstr "đã xóa"
+
+msgid "equals (=)"
+msgstr "bằng (=)"
+
+msgid "failed sign-in attempt"
+msgstr "đăng nhập thất bại"
+
+msgid "greater than (>)"
+msgstr "lớn hơn (>)"
+
+msgid "h1"
+msgstr "h1"
+
+msgid "in list (a,b)"
+msgstr "thuộc danh sách (a,b)"
+
+msgid "incompatible_schema_change: Cannot change the field group's domain scope while data exists."
+msgstr "incompatible_schema_change: Không thể chuyển phạm vi domain của nhóm trường khi đã có dữ liệu."
+
+msgid "incompatible_schema_change: Cannot disable hierarchy while child entries (parent_id) exist."
+msgstr "incompatible_schema_change: Không thể tắt phân cấp khi đã có bài viết con (parent_id)."
+
+msgid "is empty"
+msgstr "trống"
+
+msgid "is not empty"
+msgstr "không trống"
+
+msgid "less than (<)"
+msgstr "nhỏ hơn (<)"
+
+msgid "locale must be a string."
+msgstr "locale phải là chuỗi."
+
+msgid "metadata_hook_scope_conflict: Multi-taxonomy hook changes require Single Edit."
+msgstr "metadata_hook_scope_conflict: Thay đổi hook trên nhiều phân loại yêu cầu Chỉnh sửa riêng."
+
+msgid "noindex cannot be null."
+msgstr "noindex không được là null."
+
+msgid "not equals (!=)"
+msgstr "không bằng (!=)"
+
+msgid "p"
+msgstr "p"
+
+msgid "parent_id must be a positive integer ID."
+msgstr "parent_id phải là ID nguyên dương."
+
+msgid "readers_active: A new read connection to the media was just opened; please try again."
+msgstr "readers_active: Media vừa có kết nối đọc mới; vui lòng thử lại."
+
+msgid "readers_active: The media has viewers or open streams; please try again later."
+msgstr "readers_active: Media đang có người xem hoặc stream đang mở; vui lòng thử lại sau."
+
+msgid "regenerate_run_not_active: The variant regeneration job has been cancelled or changed state."
+msgstr "regenerate_run_not_active: Tác vụ tái tạo biến thể đã bị hủy hoặc thay đổi trạng thái."
+
+msgid "regenerate_run_not_active: The variant regeneration job has finished or been cancelled."
+msgstr "regenerate_run_not_active: Tác vụ tái tạo biến thể đã kết thúc hoặc bị hủy."
+
+msgid "revoked API token"
+msgstr "đã thu hồi API token"
+
+msgid "run_id does not refer to a media_regenerate job."
+msgstr "run_id không thuộc loại tác vụ media_regenerate."
+
+msgid "schema_token is required to write term meta."
+msgstr "Thiếu schema_token để ghi term meta."
+
+msgid "signed in"
+msgstr "đã đăng nhập"
+
+msgid "signed out"
+msgstr "đã đăng xuất"
+
+msgid "source_token must be a lowercase SHA-256 digest."
+msgstr "source_token phải là giá trị băm SHA-256 viết thường."
+
+msgid "span"
+msgstr "span"
+
+msgid "theme:<id> in transient.options_pages does not match the active theme."
+msgstr "theme:<id> trong transient.options_pages không khớp theme đang kích hoạt."
+
+msgid "updated"
+msgstr "đã cập nhật"
+
+msgid "url must be a string."
+msgstr "url phải là chuỗi."
+
+msgid "version is required."
+msgstr "Bắt buộc có version."
+

@@ -90,7 +90,7 @@ impl EffectiveContentSchema {
                 let mut body_spec = crate::field_schema::FieldSpec::new(
                     crate::field_schema::FieldType::Richtext,
                     "body",
-                    "Content",
+                    crate::l10n::mark_msgid("Content"),
                 );
                 body_spec.acl = Some(crate::field_schema::FieldAcl::canonical(
                     FieldRole::Editor,
@@ -111,7 +111,7 @@ impl EffectiveContentSchema {
                 let mut fi_spec = crate::field_schema::FieldSpec::new(
                     crate::field_schema::FieldType::Media,
                     "featured_image",
-                    "Featured image",
+                    crate::l10n::mark_msgid("Featured image"),
                 );
                 fi_spec.media_kind = Some(crate::field_schema::MediaFieldKind::Image);
                 fi_spec.acl = Some(crate::field_schema::FieldAcl::canonical(
@@ -133,7 +133,7 @@ impl EffectiveContentSchema {
                 let mut exc_spec = crate::field_schema::FieldSpec::new(
                     crate::field_schema::FieldType::Textarea,
                     "excerpt",
-                    "Excerpt",
+                    crate::l10n::mark_msgid("Excerpt"),
                 );
                 exc_spec.max_chars = Some(1000);
                 exc_spec.acl = Some(crate::field_schema::FieldAcl::canonical(

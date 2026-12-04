@@ -412,7 +412,7 @@ mod tests {
     #[tokio::test]
     async fn error_body_limit_preserves_oversized_content() {
         let original = vec![b'x'; MAX_LOCALIZED_ERROR_BYTES + 1];
-        let body = read_bounded_error_body(Body::from(original.clone()))
+        let body = read_bounded_body(Body::from(original.clone()), MAX_LOCALIZED_ERROR_BYTES)
             .await
             .expect_err("oversized body must not be buffered");
         let actual = to_bytes(body, original.len()).await.unwrap();
