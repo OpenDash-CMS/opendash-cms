@@ -137,9 +137,7 @@ pub fn parse_search_query(raw: Option<&str>) -> Result<PublicSearchQuery, &'stat
                 if !seen_known.insert("page") {
                     return Err("Query parameters must not be repeated.");
                 }
-                let page: i64 = value
-                    .parse()
-                    .map_err(|_| "Invalid search page number.")?;
+                let page: i64 = value.parse().map_err(|_| "Invalid search page number.")?;
                 if !(1..=MAX_SEARCH_PAGE).contains(&page) {
                     return Err("The search page number exceeds the limit.");
                 }

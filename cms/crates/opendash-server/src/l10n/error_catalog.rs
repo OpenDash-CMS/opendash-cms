@@ -150,3 +150,18 @@ fn interpolate_indexed(template: &str, values: &[&str]) -> String {
     out.push_str(rest);
     out
 }
+
+#[cfg(test)]
+mod interpolation_tests {
+    #[test]
+    fn captured_user_placeholders_are_not_interpreted_again() {
+        assert_eq!(
+            super::interpolate_indexed("Field {0}: {1}", &["user {1} {{name}}", "Save"]),
+            "Field user {1} {{name}}: Save"
+        );
+        assert_eq!(
+            super::interpolate_indexed("literal {\"clear\": true} {0}", &["{0}"]),
+            "literal {\"clear\": true} {0}"
+        );
+    }
+}

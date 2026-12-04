@@ -75,7 +75,7 @@ pub async fn template_overrides_put(
         overrides::TemplateOverrideWriteOutcome::Saved(record) => record,
         overrides::TemplateOverrideWriteOutcome::Invalid(issues) => {
             let (issues, truncated) = super::validation_issues::bounded_issues(issues);
-            return Ok((StatusCode::BAD_REQUEST, Json(serde_json::json!({"code":"template_layout_invalid","error":"Template layout is invalid.","validation_issues":issues,"truncated":truncated}))).into_response());
+            return Ok(crate::l10n::error_policy::core_json_error((StatusCode::BAD_REQUEST, Json(serde_json::json!({"code":"template_layout_invalid","error":"Template layout is invalid.","validation_issues":issues,"truncated":truncated}))).into_response(), vec!["/error".to_owned()]));
         }
     };
     let status = if saved.version == 1 {

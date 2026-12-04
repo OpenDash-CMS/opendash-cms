@@ -74,10 +74,7 @@ pub(super) fn validate_subgroups_for_panel(
         if !valid_snake_key(&sg.subgroup_id) || !seen_sg_ids.insert(sg.subgroup_id.as_str()) {
             return Err(LayoutValidationError::new(
                 "invalid_subgroup",
-                format!(
-                    "Invalid or duplicate subgroup_id '{}'.",
-                    sg.subgroup_id
-                ),
+                format!("Invalid or duplicate subgroup_id '{}'.", sg.subgroup_id),
             ));
         }
         if !valid_label(&sg.title) {

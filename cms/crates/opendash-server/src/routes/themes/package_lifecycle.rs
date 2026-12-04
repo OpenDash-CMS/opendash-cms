@@ -108,7 +108,7 @@ pub fn view(p: packages::InstalledPackage, root: &Path) -> PackageView {
     }
 }
 pub fn retired() -> Response {
-    (StatusCode::GONE,Json(serde_json::json!({"code":"package_revision_retired","message":"Package revision history has been retired. Refresh the installed package list.","refresh_url":"/api/admin/themes"}))).into_response()
+    crate::l10n::error_policy::core_json_error((StatusCode::GONE,Json(serde_json::json!({"code":"package_revision_retired","message":"Package revision history has been retired. Refresh the installed package list.","refresh_url":"/api/admin/themes"}))).into_response(), vec!["/message".to_owned()])
 }
 pub fn generation(headers: &HeaderMap) -> ApiResult<i64> {
     let s = headers

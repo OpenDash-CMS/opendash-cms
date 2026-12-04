@@ -95,7 +95,9 @@ impl TaxonomySettings {
                 .chars()
                 .any(|c| c.is_control() && c != '\n')
         {
-            return Err("A taxonomy description must be at most 400 characters and contain no control characters.");
+            return Err(
+                "A taxonomy description must be at most 400 characters and contain no control characters.",
+            );
         }
         if self.default_term_id.is_some_and(|id| id <= 0) {
             return Err("default_term_id must be a positive integer.");

@@ -35,7 +35,9 @@ pub(super) fn stage_lifecycle_command(
     if !mode_allowed {
         return HostOperationResponse::err(match operation {
             StagedLifecycleOperation::Trash => "content_delete is only permitted in action mode.",
-            StagedLifecycleOperation::Restore => "content_restore is only permitted in action mode.",
+            StagedLifecycleOperation::Restore => {
+                "content_restore is only permitted in action mode."
+            }
             StagedLifecycleOperation::Purge => "content_purge is only permitted in action mode.",
         });
     }
@@ -297,9 +299,7 @@ pub(super) fn handle_kv_set(
     let new_size = key.len() + serialized_len;
     let next_total = ctx.staged_kv_bytes.saturating_sub(old_size) + new_size;
     if next_total > MAX_STAGED_KV_TOTAL_BYTES {
-        return HostOperationResponse::err(
-            "quota_exceeded: Total staged_kv size exceeds 2 MiB.",
-        );
+        return HostOperationResponse::err("quota_exceeded: Total staged_kv size exceeds 2 MiB.");
     }
     ctx.staged_kv_bytes = next_total;
     ctx.staged_kv.insert(key.to_string(), Some(value));
@@ -318,9 +318,7 @@ pub(super) fn handle_kv_delete(ctx: &mut HostContext, key: &str) -> HostOperatio
     let new_size = key.len();
     let next_total = ctx.staged_kv_bytes.saturating_sub(old_size) + new_size;
     if next_total > MAX_STAGED_KV_TOTAL_BYTES {
-        return HostOperationResponse::err(
-            "quota_exceeded: Total staged_kv size exceeds 2 MiB.",
-        );
+        return HostOperationResponse::err("quota_exceeded: Total staged_kv size exceeds 2 MiB.");
     }
     ctx.staged_kv_bytes = next_total;
     ctx.staged_kv.insert(key.to_string(), None);

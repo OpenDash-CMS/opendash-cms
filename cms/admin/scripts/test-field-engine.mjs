@@ -14,7 +14,7 @@ const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'opendash-field-engine-'));
 fs.writeFileSync(path.join(tmpDir, 'package.json'), JSON.stringify({ type: 'module' }));
 
 function transpileTsFile(sourcePath, name) {
-  const source = fs.readFileSync(sourcePath, 'utf8').replace(
+  const source = fs.readFileSync(sourcePath, 'utf8').replace(/(from\s+['"](?:\.{1,2}\/)+[a-zA-Z0-9_/-]+)\.ts(['"])/g, '$1.mjs$2').replace(
     /(from\s+['"]\.\/[a-zA-Z0-9_]+)\.ts(['"])/g,
     '$1.mjs$2',
   ).replace(
@@ -36,6 +36,7 @@ function transpileTsFile(sourcePath, name) {
 }
 
 const SRC_FIELD_GROUPS_DIR = path.resolve(__dirname, '../src/features/field-groups');
+transpileTsFile(path.resolve(__dirname, '../src/i18n/markers.ts'), 'i18n/markers');
 const typesUrl = transpileTsFile(path.join(SRC_FIELDS_DIR, 'types.ts'), 'fields/types');
 const iconsUrl = transpileTsFile(path.join(SRC_FIELDS_DIR, 'icons.ts'), 'fields/icons');
 const helpersUrl = transpileTsFile(path.join(SRC_FIELDS_DIR, 'helpers.ts'), 'fields/helpers');

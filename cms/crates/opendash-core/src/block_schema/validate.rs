@@ -184,7 +184,9 @@ pub(super) fn validate_block_schema(
         || schema.title.chars().count() > 80
         || schema.title.chars().any(char::is_control)
     {
-        return Err("Block title must be nonempty, <= 80 characters, and contain no control characters.");
+        return Err(
+            "Block title must be nonempty, <= 80 characters, and contain no control characters.",
+        );
     }
     if let Some(icon) = &schema.icon
         && !valid_icon_name(icon)
@@ -288,10 +290,14 @@ fn check_catalog_child_tree(
 ) -> Result<(), &'static str> {
     for child in children {
         let Some(&child_schema) = active.get(child.block_id.as_str()) else {
-            return Err("A default_children template references a block that does not exist or is not active.");
+            return Err(
+                "A default_children template references a block that does not exist or is not active.",
+            );
         };
         if !matches_pattern_list(parent_schema.allowed_children.as_deref(), &child.block_id) {
-            return Err("A default_children template violates the parent block's allowed_children.");
+            return Err(
+                "A default_children template violates the parent block's allowed_children.",
+            );
         }
         if !matches_pattern_list(child_schema.allowed_parents.as_deref(), &parent_schema.id) {
             return Err("A default_children template violates the child block's allowed_parents.");

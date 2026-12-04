@@ -389,8 +389,8 @@ fn load_site_overrides(
         }
         ensure_no_reparse_or_symlink(&dir)
             .map_err(|_| L10nError::new("Thư mục con languages/ chứa symlink không hợp lệ."))?;
-        let entries =
-            fs::read_dir(&dir).map_err(|_| L10nError::new("Could not read languages/ directory."))?;
+        let entries = fs::read_dir(&dir)
+            .map_err(|_| L10nError::new("Could not read languages/ directory."))?;
         for entry in entries {
             let entry = entry.map_err(|_| L10nError::new("Error reading entry in languages/."))?;
             let fname = entry.file_name().to_string_lossy().to_string();
@@ -405,7 +405,9 @@ fn load_site_overrides(
             }
             total_files += 1;
             if total_files > MAX_SITE_LANGUAGE_FILES {
-                return Err(L10nError::new("The languages/ directory exceeds 128 files."));
+                return Err(L10nError::new(
+                    "The languages/ directory exceeds 128 files.",
+                ));
             }
             let Some(stem) = fname.strip_suffix(".mo") else {
                 continue;

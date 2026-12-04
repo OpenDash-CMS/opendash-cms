@@ -189,6 +189,7 @@ export const StudioMenuManager: React.FC<Props> = ({
   const entries = entryResult.entries.map(row => ({ ...row, content_type_key: row.type_key }));
   const [terms, setTerms] = useState<TaxonomyTerm[]>([]);
   const [taxonomyDefs, setTaxonomyDefs] = useState<TaxonomyDefinition[]>([]);
+  const taxonomyDefinitionLabel = (kind: string) => { const def = taxonomyDefs.find(d => d.key === kind); return def ? metadataLabel(def, "label", def.label) : undefined; };
 
   const [busy, setBusy] = useState(false);
   const [localError, setLocalError] = useState('');
@@ -598,7 +599,7 @@ export const StudioMenuManager: React.FC<Props> = ({
                     {terms.length === 0 && <option value="">{refsLoading ? __("Loading…") : __("(No taxonomy terms)")}</option>}
                     {terms.map(term => (
                       <option key={term.id} value={term.id}>
-                        {term.name} ({taxonomyDefs.find(d => d.key === term.kind)?.label ?? term.kind})
+                        {term.name} ({taxonomyDefinitionLabel(term.kind) ?? term.kind})
                       </option>
                     ))}
                   </select>
@@ -759,7 +760,7 @@ export const StudioMenuManager: React.FC<Props> = ({
                                 )}
                                 {terms.map(t => (
                                   <option key={t.id} value={t.id}>
-                                    {t.name} ({taxonomyDefs.find(d => d.key === t.kind)?.label ?? t.kind})
+                                    {t.name} ({taxonomyDefinitionLabel(t.kind) ?? t.kind})
                                   </option>
                                 ))}
                               </select>

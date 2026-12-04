@@ -83,7 +83,9 @@ impl TemplateDiagnostic {
         let col = (err.column() > 0).then_some(err.column());
         Self::new(file, "invalid_json", err.to_string())
             .with_location(line, col, Some(source))
-            .with_hint("Check the JSON syntax, trailing commas or field names in the configuration file.")
+            .with_hint(
+                "Check the JSON syntax, trailing commas or field names in the configuration file.",
+            )
     }
 
     pub fn format_cli(&self) -> String {

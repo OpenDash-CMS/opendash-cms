@@ -58,7 +58,10 @@ pub fn execute_js_worker(
         host_fn.to_js_function(ctx.realm()),
         Attribute::WRITABLE | Attribute::CONFIGURABLE,
     ) {
-        return make_err("internal", format!("Could not initialize host bridge: {err}"));
+        return make_err(
+            "internal",
+            format!("Could not initialize host bridge: {err}"),
+        );
     }
 
     let dispatch_val = match ctx.eval(Source::from_bytes(OD_BOOTSTRAP_JS.as_bytes())) {

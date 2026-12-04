@@ -325,12 +325,8 @@ impl PluginPackage {
     }
 
     pub fn from_path(path: &Path, engine: &Engine) -> Result<Self, String> {
-        let meta = std::fs::metadata(path).map_err(|e| {
-            format!(
-                "Could not access plugin path '{}': {e}",
-                path.display()
-            )
-        })?;
+        let meta = std::fs::metadata(path)
+            .map_err(|e| format!("Could not access plugin path '{}': {e}", path.display()))?;
         if meta.is_file() {
             if meta.len() > MAX_PLUGIN_ZIP_BYTES as u64 {
                 return Err("Kích thước file ZIP vượt quá giới hạn 5 MB.".to_owned());

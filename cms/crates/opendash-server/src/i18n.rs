@@ -167,11 +167,7 @@ pub(crate) async fn read_bounded_body(
     limit: usize,
 ) -> Result<axum::body::Bytes, axum::body::Body> {
     use http_body::Body as _;
-    if body
-        .size_hint()
-        .upper()
-        .is_some_and(|n| n > limit as u64)
-    {
+    if body.size_hint().upper().is_some_and(|n| n > limit as u64) {
         return Err(body);
     }
     let mut frames = std::collections::VecDeque::new();
@@ -226,7 +222,10 @@ pub(crate) async fn localize_error_response(
     {
         return response;
     }
-    let policy = response.extensions().get::<crate::l10n::error_policy::ErrorLocalizationPolicy>().cloned();
+    let policy = response
+        .extensions()
+        .get::<crate::l10n::error_policy::ErrorLocalizationPolicy>()
+        .cloned();
     let status = response.status();
     if !status.is_client_error() && !status.is_server_error() {
         return response;
@@ -257,7 +256,10 @@ pub(crate) async fn localize_error_response(
         return response;
     }
     let error_header = header::HeaderName::from_static("x-opendash-error-code");
-    let host_code = response.extensions().get::<crate::l10n::error_policy::HostErrorCode>().map(|v| v.0);
+    let host_code = response
+        .extensions()
+        .get::<crate::l10n::error_policy::HostErrorCode>()
+        .map(|v| v.0);
     let fallback_code = if guard {
         if status == StatusCode::BAD_REQUEST {
             "request.bad_host"
@@ -268,7 +270,10 @@ pub(crate) async fn localize_error_response(
         host_code.unwrap_or_else(|| status_error_code(status))
     };
     if !response.headers().contains_key(&error_header) {
-        response.headers_mut().insert(error_header.clone(), header::HeaderValue::from_static(fallback_code));
+        response.headers_mut().insert(
+            error_header.clone(),
+            header::HeaderValue::from_static(fallback_code),
+        );
     }
     if method == Method::HEAD {
         return response;
@@ -280,7 +285,10 @@ pub(crate) async fn localize_error_response(
     };
     let locale = effective_locale_for_error(&state.db, &state.ui_locale).await;
     let reg = Some(state.catalog_registry.as_ref());
-    if matches!(policy, Some(crate::l10n::error_policy::ErrorLocalizationPolicy::Opaque)) {
+    if matches!(
+        policy,
+        Some(crate::l10n::error_policy::ErrorLocalizationPolicy::Opaque)
+    ) {
         return axum::response::Response::from_parts(parts, axum::body::Body::from(original));
     }
     let (replacement, code) = if original.is_empty() {
@@ -295,21 +303,28 @@ pub(crate) async fn localize_error_response(
         match serde_json::from_slice::<serde_json::Value>(&original) {
             Ok(mut value) => {
                 let before = value.clone();
-                let code = if let Some(crate::l10n::error_policy::ErrorLocalizationPolicy::CoreJson { pointers }) = &policy {
-                    let mut recognized = None;
-                    for pointer in pointers {
-                        if let Some(leaf) = value.pointer_mut(pointer)
-                            && let Some(raw) = leaf.as_str()
-                        {
-                            let translated = translate_api_message_with_registry(raw, &locale, reg);
-                            if translated.code != UNKNOWN_ERROR_CODE {
-                                recognized.get_or_insert(translated.code);
-                                *leaf = serde_json::Value::String(translated.message);
+                let code =
+                    if let Some(crate::l10n::error_policy::ErrorLocalizationPolicy::CoreJson {
+                        pointers,
+                    }) = &policy
+                    {
+                        let mut recognized = None;
+                        for pointer in pointers {
+                            if let Some(leaf) = value.pointer_mut(pointer)
+                                && let Some(raw) = leaf.as_str()
+                            {
+                                let translated =
+                                    translate_api_message_with_registry(raw, &locale, reg);
+                                if translated.code != UNKNOWN_ERROR_CODE {
+                                    recognized.get_or_insert(translated.code);
+                                    *leaf = serde_json::Value::String(translated.message);
+                                }
                             }
                         }
-                    }
-                    localize_json_error(&mut value, &locale, reg).or(recognized)
-                } else { None };
+                        localize_json_error(&mut value, &locale, reg).or(recognized)
+                    } else {
+                        None
+                    };
                 let replacement = if value != before {
                     serde_json::to_vec(&value).ok()
                 } else {
@@ -319,13 +334,23 @@ pub(crate) async fn localize_error_response(
             }
             Err(_) => (None, fallback_code),
         }
-    } else if (guard || matches!(policy, Some(crate::l10n::error_policy::ErrorLocalizationPolicy::CoreText))) && let Ok(raw) = std::str::from_utf8(&original) {
+    } else if (guard
+        || matches!(
+            policy,
+            Some(crate::l10n::error_policy::ErrorLocalizationPolicy::CoreText)
+        ))
+        && let Ok(raw) = std::str::from_utf8(&original)
+    {
         let translated = translate_api_message_with_registry(raw, &locale, reg);
         (Some(translated.message.into_bytes()), translated.code)
     } else {
         (None, fallback_code)
     };
-    let code = if guard || code == UNKNOWN_ERROR_CODE {
+    let code = if guard
+        || code == UNKNOWN_ERROR_CODE
+        || code.starts_with("cms.message.")
+        || code.starts_with("cms.template.")
+    {
         fallback_code
     } else if let Some(host) = host_code {
         host

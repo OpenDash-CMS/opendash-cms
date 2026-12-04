@@ -307,7 +307,9 @@ pub async fn media_variant(
         .await?
         .ok_or_else(|| ApiError::not_found("Media không tồn tại."))?;
     if asset.kind != "image" {
-        return Err(ApiError::not_found("The media does not support image variants."));
+        return Err(ApiError::not_found(
+            "The media does not support image variants.",
+        ));
     }
     media_storage::find_variant(&db, &id, asset.version, spec, format)
         .await?
@@ -369,15 +371,18 @@ pub async fn media_delete(
     {
         Ok(job) => job,
         Err(crate::media_lifecycle::TombstoneError::Referenced(pins)) => {
-            return Ok((
-                StatusCode::CONFLICT,
-                [(header::CACHE_CONTROL, "no-store")],
-                Json(serde_json::json!({
-                    "error": "Media is in use; cannot delete.",
-                    "pins": pins
-                })),
-            )
-                .into_response());
+            return Ok(crate::l10n::error_policy::core_json_error(
+                (
+                    StatusCode::CONFLICT,
+                    [(header::CACHE_CONTROL, "no-store")],
+                    Json(serde_json::json!({
+                        "error": "Media is in use; cannot delete.",
+                        "pins": pins
+                    })),
+                )
+                    .into_response(),
+                vec!["/error".to_owned()],
+            ));
         }
         Err(crate::media_lifecycle::TombstoneError::Api(err)) => return Err(err),
     };

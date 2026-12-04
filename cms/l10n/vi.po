@@ -28815,3 +28815,3561 @@ msgstr "panel_id '{0}' chỉ được xuất hiện tối đa 1 lần trong regi
 msgid "{0} 'all' only supports the eq operator."
 msgstr "{0} 'all' chỉ hỗ trợ toán tử eq."
 
+msgid "#"
+msgstr "#"
+
+msgid "A theme file declared in theme.json is missing."
+msgstr "Thiếu file theme được khai báo trong theme.json."
+
+msgid "Above content"
+msgstr "Phía trên nội dung"
+
+msgid "Accepted"
+msgstr "Đã chấp nhận"
+
+msgid "Accessibility"
+msgstr "Khả năng tiếp cận"
+
+msgid "Accordion body..."
+msgstr "Nội dung mô-đun nội dung mở rộng/thu gọn được..."
+
+msgid "Accordion summary..."
+msgstr "Tóm tắt mô-đun nội dung mở rộng/thu gọn được..."
+
+msgid "Action no longer belongs to the effective column configuration."
+msgstr "Action không còn thuộc cấu hình cột hiệu lực."
+
+msgid "Activity"
+msgstr "Hoạt động"
+
+msgid "Actor RBAC check error: {0}"
+msgstr "Lỗi kiểm tra RBAC actor: {0}"
+
+msgid "Address"
+msgstr "Địa chỉ"
+
+msgid "Admin interface has not been bundled."
+msgstr "Giao diện quản trị chưa được đóng gói."
+
+msgid "Align center"
+msgstr "Căn giữa"
+
+msgid "Align left"
+msgstr "Canh trái"
+
+msgid "Align right"
+msgstr "Căn phải"
+
+msgid "Alignment {0}"
+msgstr "Căn lề {0}"
+
+msgid "Alternative description"
+msgstr "Mô tả thay thế (Alt)"
+
+msgid "Alternative source"
+msgstr "Nguồn thay thế"
+
+msgid "Alternative source URL"
+msgstr "Đường dẫn nguồn thay thế"
+
+msgid "Anchor"
+msgstr "Neo liên kết"
+
+msgid "Anchor..."
+msgstr "Neo..."
+
+msgid "Anchors"
+msgstr "Neo"
+
+msgid "Animals and Nature"
+msgstr "Động vật và thiên nhiên"
+
+msgid "Applied"
+msgstr "Đã áp dụng"
+
+msgid "Archive worker failed."
+msgstr "Archive worker thất bại."
+
+msgid "Arrows"
+msgstr "Mũi tên"
+
+msgid "Asset does not exist."
+msgstr "Asset không tồn tại."
+
+msgid "B"
+msgstr "Màu xanh dương"
+
+msgid "Background color"
+msgstr "Màu nền"
+
+msgid "Background color menu"
+msgstr "Menu màu nền"
+
+msgid "Background color {0}"
+msgstr "Màu nền {0}"
+
+msgid "Backup entry must not be a directory."
+msgstr "Entry backup không được là thư mục."
+
+msgid "Backup entry must not be a symlink."
+msgstr "Entry backup không được là symlink."
+
+msgid "Below content"
+msgstr "Phía dưới nội dung"
+
+msgid "Black"
+msgstr "Đen"
+
+msgid "Block template does not enable supports_children, so children_html is forbidden."
+msgstr "Template block không bật supports_children nên cấm dùng children_html."
+
+msgid "Block template may output {{ children_html }} at most once."
+msgstr "Template block chỉ được xuất {{ children_html }} tối đa một lần."
+
+msgid "Block template must end in the HTML body state (all tags/comments/svg closed)."
+msgstr "Template block phải kết thúc ở trạng thái thân HTML (đóng đủ thẻ/comment/svg)."
+
+msgid "Block template must not access theme_options."
+msgstr "Template block không được truy cập theme_options."
+
+msgid "Block template must not contain <!DOCTYPE>."
+msgstr "Template block không được chứa <!DOCTYPE>."
+
+msgid "Block template must not declare Studio system attributes itself."
+msgstr "Template block không được tự khai báo thuộc tính hệ thống của Studio."
+
+msgid "Block templates in loop_item context must not call od_hook()."
+msgstr "Template block ngữ cảnh loop_item cấm gọi od_hook()."
+
+msgid "Block {0}"
+msgstr "Khối {0}"
+
+msgid "Blockquote"
+msgstr "Đoạn trích dẫn"
+
+msgid "Blocks"
+msgstr "Khối"
+
+msgid "Blue"
+msgstr "Xanh dương"
+
+msgid "Blue channel"
+msgstr "Kênh xanh dương"
+
+msgid "Body"
+msgstr "Nội dung"
+
+msgid "Border"
+msgstr "Viền"
+
+msgid "Border color"
+msgstr "Màu viền"
+
+msgid "Border style"
+msgstr "Kiểu viền"
+
+msgid "Border width"
+msgstr "Độ dày viền"
+
+msgid "Browse files"
+msgstr "Mở tệp"
+
+msgid "Browse for an image"
+msgstr "Chọn một hình ảnh"
+
+msgid "Build with {0}"
+msgstr "Xây dựng với {0}"
+
+msgid "Builder exceeds the limit of 8 lists per request."
+msgstr "Builder vượt giới hạn 8 list trên mỗi request."
+
+msgid "Bullet list"
+msgstr "Danh sách dạng biểu tượng"
+
+msgid "C-SEC forbids <form action> from targeting protected system prefixes."
+msgstr "C-SEC cấm <form action> trỏ vào tiền tố hệ thống được bảo vệ."
+
+msgid "C-SEC forbids Jinja in <style>/<script> and HTML event/namespace attributes."
+msgstr "C-SEC cấm Jinja trong <style>/<script> và thuộc tính sự kiện/namespace HTML."
+
+msgid "C-SEC forbids Jinja interpolation in comments, <style>/<script>, or HTML tag boundaries."
+msgstr "C-SEC cấm nội suy Jinja ở comment, <style>/<script> hoặc biên thẻ HTML."
+
+msgid "C-SEC forbids Jinja interpolation in comments, DOCTYPE, or HTML tag boundaries."
+msgstr "C-SEC cấm nội suy Jinja ở comment, DOCTYPE hoặc biên thẻ HTML."
+
+msgid "C-SEC forbids Jinja interpolation inside <script>."
+msgstr "C-SEC cấm nội suy Jinja bên trong <script>."
+
+msgid "C-SEC forbids assigning (set) or overriding sensitive block variables."
+msgstr "C-SEC cấm gán (set) hoặc ghi đè biến nhạy cảm của block."
+
+msgid "C-SEC forbids calling __/_x/_n inside URL attributes."
+msgstr "C-SEC cấm gọi __/_x/_n bên trong thuộc tính URL."
+
+msgid "C-SEC forbids calling od_part/od_content inside <form>."
+msgstr "C-SEC cấm gọi od_part/od_content bên trong <form>."
+
+msgid "C-SEC forbids control characters in <form> action."
+msgstr "C-SEC cấm ký tự điều khiển trong action của <form>."
+
+msgid "C-SEC forbids dynamic interpolation in the method attribute of <form>."
+msgstr "C-SEC cấm nội suy động trong thuộc tính method của <form>."
+
+msgid "C-SEC forbids dynamic interpolation in the type of <button>."
+msgstr "C-SEC cấm nội suy động trong type của <button>."
+
+msgid "C-SEC forbids dynamic interpolation in the type of <input>."
+msgstr "C-SEC cấm nội suy động trong type của <input>."
+
+msgid "C-SEC forbids empty or dot segments in <form> action."
+msgstr "C-SEC cấm phân đoạn rỗng hoặc chấm trong action của <form>."
+
+msgid "C-SEC forbids interpolation in HTML event/namespace attributes."
+msgstr "C-SEC cấm nội suy trong thuộc tính sự kiện/namespace HTML."
+
+msgid "C-SEC forbids interpolation inside HTML event/namespace attributes."
+msgstr "C-SEC cấm nội suy bên trong thuộc tính sự kiện/namespace HTML."
+
+msgid "C-SEC forbids nesting <form> inside <form>."
+msgstr "C-SEC cấm lồng thẻ <form> bên trong <form>."
+
+msgid "C-SEC forbids od_icon() in set block."
+msgstr "C-SEC cấm od_icon() trong set block."
+
+msgid "C-SEC forbids outputting richtext variables or non-string objects inside HTML tag attributes."
+msgstr "C-SEC cấm xuất biến richtext hoặc đối tượng không phải chuỗi bên trong thuộc tính thẻ HTML."
+
+msgid "C-SEC forbids overriding sensitive variables through a with block."
+msgstr "C-SEC cấm ghi đè biến nhạy cảm qua khối with."
+
+msgid "C-SEC forbids reassigning context variables in with."
+msgstr "C-SEC cấm gán lại biến ngữ cảnh trong with."
+
+msgid "C-SEC forbids reassigning context variables through set block."
+msgstr "C-SEC cấm gán lại biến ngữ cảnh qua set block."
+
+msgid "C-SEC forbids reassigning context variables through set."
+msgstr "C-SEC cấm gán lại biến ngữ cảnh qua set."
+
+msgid "C-SEC forbids reassigning the context variable `field` from an untrusted source."
+msgstr "C-SEC cấm gán lại biến ngữ cảnh `field` từ nguồn không tin cậy."
+
+msgid "C-SEC forbids reassigning the context variable `term` from an untrusted source."
+msgstr "C-SEC cấm gán lại biến ngữ cảnh `term` từ nguồn không tin cậy."
+
+msgid "C-SEC forbids reassigning the context variable `term` in taxonomy templates."
+msgstr "C-SEC cấm gán lại biến ngữ cảnh `term` trong template taxonomy."
+
+msgid "C-SEC only allows button types submit/reset/button."
+msgstr "C-SEC chỉ cho phép button type submit/reset/button."
+
+msgid "C-SEC only allows input types search/text/hidden/submit/reset/radio."
+msgstr "C-SEC chỉ cho phép input type search/text/hidden/submit/reset/radio."
+
+msgid "C-SEC only allows safe internal paths for <form action>."
+msgstr "C-SEC chỉ cho phép <form action> là đường dẫn nội bộ an toàn."
+
+msgid "C-SEC requires <form> to have a valid action attribute."
+msgstr "C-SEC yêu cầu <form> có thuộc tính action hợp lệ."
+
+msgid "C-SEC requires all <form> tags to be closed."
+msgstr "C-SEC yêu cầu đóng đủ thẻ <form>."
+
+msgid "CAS version mismatch (current {0}, requested {1})."
+msgstr "CAS version không khớp (hiện tại {0}, yêu cầu {1})."
+
+msgid "CSS url(...) is invalid or escapes the theme root."
+msgstr "CSS url(...) không hợp lệ hoặc vượt khỏi gốc theme."
+
+msgid "Cell"
+msgstr "Ô"
+
+msgid "Cell padding"
+msgstr "Khoảng cách trong ô"
+
+msgid "Cell properties"
+msgstr "Thuộc tính ô"
+
+msgid "Cell spacing"
+msgstr "Khoảng cách ô"
+
+msgid "Cell styles"
+msgstr "Kiểu dáng ô"
+
+msgid "Cell type"
+msgstr "Loại ô"
+
+msgid "Characters"
+msgstr "Ký tự"
+
+msgid "Characters (no spaces)"
+msgstr "Ký tự (không khoảng trống)"
+
+msgid "Child field does not exist in the schema."
+msgstr "Trường con không tồn tại trong schema."
+
+msgid "Child field is not permitted in public preview."
+msgstr "Trường con không được phép xem trước công khai."
+
+msgid "Circle"
+msgstr "Hình tròn"
+
+msgid "Class"
+msgstr "Lớp"
+
+msgid "Clear formatting"
+msgstr "Xoá định dạng"
+
+msgid "Code sample..."
+msgstr "Mã mẫu..."
+
+msgid "Code view"
+msgstr "Xem code"
+
+msgid "Color swatch"
+msgstr "Mẫu màu"
+
+msgid "Cols"
+msgstr "Cột"
+
+msgid "Column clipboard actions"
+msgstr "Cột thao tác trên khay nhớ tạm"
+
+msgid "Column group"
+msgstr "Gom nhóm cột"
+
+msgid "Column header"
+msgstr "Tiêu đề cột"
+
+msgid "Confirmation data exceeds the allowed limit."
+msgstr "Dữ liệu xác nhận vượt quá giới hạn cho phép."
+
+msgid "Confirmation decision only accepts 'confirm' or 'cancel'."
+msgstr "Quyết định xác nhận chỉ chấp nhận 'confirm' hoặc 'cancel'."
+
+msgid "Confirmation request does not match the original data row scope."
+msgstr "Yêu cầu xác nhận không khớp phạm vi hàng dữ liệu ban đầu."
+
+msgid "Confirmation request is invalid, expired, or already used."
+msgstr "Yêu cầu xác nhận không hợp lệ, đã hết hạn hoặc đã được sử dụng."
+
+msgid "Constrain proportions"
+msgstr "Tỷ lệ ràng buộc"
+
+msgid "Contact form rejected."
+msgstr "Biểu mẫu liên hệ bị từ chối."
+
+msgid "Container nesting depth exceeds the safe limit."
+msgstr "Độ sâu lồng Container vượt quá giới hạn an toàn."
+
+msgid "Content deletion is forbidden on public routes."
+msgstr "Xóa nội dung bị cấm trên public route."
+
+msgid "Content type '{0}' selected in content_types does not exist."
+msgstr "Loại nội dung '{0}' được chọn trong content_types không tồn tại."
+
+msgid "Content writes are forbidden on public routes."
+msgstr "Ghi nội dung bị cấm trên public route."
+
+msgid "Content writes are forbidden outside action mode."
+msgstr "Ghi nội dung bị cấm ngoài action mode."
+
+msgid "Content writes/deletions are forbidden outside action mode."
+msgstr "Ghi/xóa nội dung bị cấm ngoài action mode."
+
+msgid "Contract file in dev directory is invalid or a symlink: '{0}'."
+msgstr "Tệp hợp đồng trong thư mục dev không hợp lệ hoặc là symlink: '{0}'."
+
+msgid "Copy column"
+msgstr "Sao chép cột"
+
+msgid "Copy row"
+msgstr "Sao chép dòng"
+
+msgid "Could not access dev directory '{0}': {1}"
+msgstr "Không thể truy cập thư mục dev '{0}': {1}"
+
+msgid "Could not access plugin directory '{0}': {1}"
+msgstr "Không thể truy cập thư mục plugin '{0}': {1}"
+
+msgid "Could not access plugin path '{0}': {1}"
+msgstr "Không thể truy cập đường dẫn plugin '{0}': {1}"
+
+msgid "Could not access theme path '{0}': {1}"
+msgstr "Không thể truy cập đường dẫn theme '{0}': {1}"
+
+msgid "Could not activate the new variants directory."
+msgstr "Không thể đưa thư mục biến thể mới vào hoạt động."
+
+msgid "Could not build the HTML document for the extension route."
+msgstr "Không thể dựng tài liệu HTML cho route mở rộng."
+
+msgid "Could not build the extension HTML document."
+msgstr "Không thể dựng tài liệu HTML mở rộng."
+
+msgid "Could not build theme context for the extension route."
+msgstr "Không thể dựng ngữ cảnh theme cho route mở rộng."
+
+msgid "Could not canonicalize dev directory '{0}': {1}"
+msgstr "Không thể chuẩn hóa thư mục dev '{0}': {1}"
+
+msgid "Could not clean up old staging files in plugins/.staging: {0}"
+msgstr "Không thể dọn file staging cũ trong plugins/.staging: {0}"
+
+msgid "Could not compile .po file: {0}"
+msgstr "Không thể biên dịch file .po: {0}"
+
+msgid "Could not convert JS result to JSON: {0}"
+msgstr "Không thể chuyển kết quả JS sang JSON: {0}"
+
+msgid "Could not convert input to JS: {0}"
+msgstr "Không thể chuyển input sang JS: {0}"
+
+msgid "Could not convert value to JSON."
+msgstr "Không thể chuyển đổi value thành JSON."
+
+msgid "Could not create directory: {0}"
+msgstr "Không thể tạo thư mục: {0}"
+
+msgid "Could not create languages/ directory: {0}"
+msgstr "Không thể tạo thư mục languages/: {0}"
+
+msgid "Could not create temporary file: {0}"
+msgstr "Không thể tạo file tạm: {0}"
+
+msgid "Could not create temporary thumbnail image."
+msgstr "Không tạo được ảnh thumbnail tạm."
+
+msgid "Could not create worker thread: {0}"
+msgstr "Không thể tạo worker thread: {0}"
+
+msgid "Could not delete language pack: {0}"
+msgstr "Không thể xóa language pack: {0}"
+
+msgid "Could not delete theme directory: {0}"
+msgstr "Không xóa được thư mục theme: {0}"
+
+msgid "Could not determine current directory: {0}"
+msgstr "Không xác định được thư mục hiện tại: {0}"
+
+msgid "Could not finalize the HTML document using the theme layout."
+msgstr "Không thể hoàn thiện tài liệu HTML theo layout theme."
+
+msgid "Could not find the specified string."
+msgstr "Không tìm thấy chuỗi chỉ định."
+
+msgid "Could not fsync temporary file: {0}"
+msgstr "Không thể fsync file tạm: {0}"
+
+msgid "Could not generate children nonce."
+msgstr "Không tạo được nonce children."
+
+msgid "Could not generate hook nonce."
+msgstr "Không tạo được nonce hook."
+
+msgid "Could not generate icon nonce."
+msgstr "Không tạo được nonce icon."
+
+msgid "Could not generate image nonce."
+msgstr "Không tạo được nonce hình ảnh."
+
+msgid "Could not initialize OpenDash JS SDK: {0}"
+msgstr "Không thể khởi tạo OpenDash JS SDK: {0}"
+
+msgid "Could not initialize host bridge: {0}"
+msgstr "Không thể khởi tạo host bridge: {0}"
+
+msgid "Could not inspect metadata for '{0}': {1}"
+msgstr "Không kiểm tra được metadata '{0}': {1}"
+
+msgid "Could not load emojis"
+msgstr "Không thể tải biểu tượng cảm xúc"
+
+msgid "Could not load language context for the extension route."
+msgstr "Không thể nạp ngữ cảnh ngôn ngữ cho route mở rộng."
+
+msgid "Could not load public configuration for the extension route."
+msgstr "Không thể nạp cấu hình công khai cho route mở rộng."
+
+msgid "Could not load site configuration for the extension route."
+msgstr "Không thể nạp cấu hình site cho route mở rộng."
+
+msgid "Could not load the active theme for the extension route."
+msgstr "Không thể nạp theme đang kích hoạt cho route mở rộng."
+
+msgid "Could not look up the content/before_save extension."
+msgstr "Không thể tra cứu gói mở rộng content/before_save."
+
+msgid "Could not move the old original file to quarantine."
+msgstr "Không di chuyển được tệp gốc cũ vào cách ly."
+
+msgid "Could not move the old thumbnail to quarantine."
+msgstr "Không di chuyển được thumbnail cũ vào cách ly."
+
+msgid "Could not normalize HTML returned by the extension route."
+msgstr "Không thể chuẩn hóa HTML trả về từ route mở rộng."
+
+msgid "Could not obtain a database connection: {0}"
+msgstr "Không lấy được kết nối database: {0}"
+
+msgid "Could not obtain current executable path: {0}"
+msgstr "Không thể lấy đường dẫn executable hiện tại: {0}"
+
+msgid "Could not open dev file '{0}': {1}"
+msgstr "Không mở được tệp dev '{0}': {1}"
+
+msgid "Could not open transaction: {0}"
+msgstr "Không mở được transaction: {0}"
+
+msgid "Could not open worker process stdin"
+msgstr "Không mở được stdin của worker process"
+
+msgid "Could not open worker process stdout"
+msgstr "Không mở được stdout của worker process"
+
+msgid "Could not read '{0}': {1}"
+msgstr "Không thể đọc '{0}': {1}"
+
+msgid "Could not read .mo file from languages/."
+msgstr "Không đọc được file .mo từ languages/."
+
+msgid "Could not read .mo file metadata."
+msgstr "Không đọc được metadata file .mo."
+
+msgid "Could not read dev directory '{0}': {1}"
+msgstr "Không đọc được thư mục dev '{0}': {1}"
+
+msgid "Could not read entrypoint {0} of folder plugin '{1}': {2}"
+msgstr "Không thể đọc entrypoint {0} của folder plugin '{1}': {2}"
+
+msgid "Could not read executable code data from stdin."
+msgstr "Không thể đọc dữ liệu mã thực thi từ stdin."
+
+msgid "Could not read executable code length from stdin."
+msgstr "Không thể đọc độ dài mã thực thi từ stdin."
+
+msgid "Could not read languages/ directory for snapshot."
+msgstr "Không đọc được thư mục languages/ để snapshot."
+
+msgid "Could not read languages/ directory."
+msgstr "Không đọc được thư mục languages/."
+
+msgid "Could not read languages/ directory: {0}"
+msgstr "Không đọc được thư mục languages/: {0}"
+
+msgid "Could not read manifest.json in backup."
+msgstr "Không đọc được manifest.json trong backup."
+
+msgid "Could not read metadata for '{0}': {1}"
+msgstr "Không đọc được metadata '{0}': {1}"
+
+msgid "Could not read options page after update."
+msgstr "Không thể đọc trang tùy chọn sau cập nhật."
+
+msgid "Could not read the newly created options page."
+msgstr "Không thể đọc trang tùy chọn vừa tạo."
+
+msgid "Could not refresh metadata."
+msgstr "Không thể làm mới thông tin hiển thị."
+
+msgid "Could not reload l10n catalog: {0}"
+msgstr "Không thể nạp lại catalog l10n: {0}"
+
+msgid "Could not render the full theme layout."
+msgstr "Không thể render layout đầy đủ của theme."
+
+msgid "Could not replace language pack file: {0}"
+msgstr "Không thể thay thế file language pack: {0}"
+
+msgid "Could not replace primary image file."
+msgstr "Không thể thay thế tệp ảnh chính."
+
+msgid "Could not replace thumbnail image."
+msgstr "Không thể thay thế ảnh thumbnail."
+
+msgid "Could not replace video file."
+msgstr "Không thể thay thế tệp video."
+
+msgid "Could not reread the restored language file."
+msgstr "Không đọc lại được tệp ngôn ngữ khôi phục."
+
+msgid "Could not serialize JSON output from JavaScript: {0}"
+msgstr "Không thể serialize đầu ra JSON từ JavaScript: {0}"
+
+msgid "Could not serialize blocks.json: {0}"
+msgstr "Không serialize được blocks.json: {0}"
+
+msgid "Could not start worker process: {0}"
+msgstr "Không khởi động được worker process: {0}"
+
+msgid "Could not traverse languages/: {0}"
+msgstr "Không thể duyệt languages/: {0}"
+
+msgid "Could not verify the real path of '{0}'."
+msgstr "Không thể xác minh đường dẫn thực của '{0}'."
+
+msgid "Could not write temporary file: {0}"
+msgstr "Không thể ghi file tạm: {0}"
+
+msgid "Count"
+msgstr "Đếm"
+
+msgid "Cover image"
+msgstr "Ảnh đại diện"
+
+msgid "Currency"
+msgstr "Tiền tệ"
+
+msgid "Current window"
+msgstr "Cửa sổ hiện tại"
+
+msgid "Custom SVG icon '{0}' must be valid UTF-8."
+msgstr "Custom SVG icon '{0}' phải là UTF-8 hợp lệ."
+
+msgid "Custom SVG icon must be valid UTF-8."
+msgstr "Custom SVG icon phải là UTF-8 hợp lệ."
+
+msgid "Custom color"
+msgstr "Tuỳ chỉnh màu"
+
+msgid "Custom..."
+msgstr "Tuỳ chỉnh..."
+
+msgid "Cut"
+msgstr "Cắt"
+
+msgid "Cut column"
+msgstr "Cắt cột"
+
+msgid "Cut row"
+msgstr "Cắt dòng"
+
+msgid "Dark Blue"
+msgstr "Xanh dương đậm"
+
+msgid "Dark Gray"
+msgstr "Xám đậm"
+
+msgid "Dark Green"
+msgstr "Xanh lá cây đậm"
+
+msgid "Dark Orange"
+msgstr "Cam đậm"
+
+msgid "Dark Purple"
+msgstr "Tím đậm"
+
+msgid "Dark Red"
+msgstr "Đỏ đậm"
+
+msgid "Dark Turquoise"
+msgstr "Ngọc lam tối"
+
+msgid "Dark Yellow"
+msgstr "Vàng đậm"
+
+msgid "Data"
+msgstr "Dữ liệu"
+
+msgid "Database data is not valid JSON."
+msgstr "Dữ liệu trong database không phải JSON hợp lệ."
+
+msgid "Database write error: {0}"
+msgstr "Lỗi ghi database: {0}"
+
+msgid "Date/time"
+msgstr "Ngày/thời gian"
+
+msgid "Declared theme v1 file must not be empty."
+msgstr "File theme v1 được khai báo không được để trống."
+
+msgid "Decrease indent"
+msgstr "Thụt lùi dòng"
+
+msgid "Delete accordion"
+msgstr "Xóa mô-đun nội dung mở rộng/thu gọn được"
+
+msgid "Delete column"
+msgstr "Xoá cột"
+
+msgid "Delete row"
+msgstr "Xoá dòng"
+
+msgid "Delete table"
+msgstr "Xoá bảng"
+
+msgid "Detected {0} path conflicts."
+msgstr "Phát hiện {0} xung đột đường dẫn."
+
+msgid "Dev directory '{0}' exceeds the permitted depth."
+msgstr "Thư mục dev '{0}' vượt quá độ sâu cho phép."
+
+msgid "Dev file '{0}' exceeds the size limit ({1} bytes)."
+msgstr "Tệp dev '{0}' vượt quá giới hạn kích thước ({1} bytes)."
+
+msgid "Dev path '{0}' is not a directory."
+msgstr "Đường dẫn dev '{0}' không phải thư mục."
+
+msgid "Dev path '{0}' must be a real directory (not a symlink)."
+msgstr "Đường dẫn dev '{0}' phải là thư mục thực (không phải symlink)."
+
+msgid "Dev path escapes the permitted root directory: '{0}'."
+msgstr "Đường dẫn dev thoát khỏi thư mục gốc được phép: '{0}'."
+
+msgid "Dev plugin '{0}' manifest.json changed its id to '{1}'."
+msgstr "manifest.json của dev plugin '{0}' đổi id thành '{1}'."
+
+msgid "Dev theme exceeds the file count limit."
+msgstr "Theme dev vượt quá giới hạn số lượng file."
+
+msgid "Dev theme exceeds the limit of 256 custom icons."
+msgstr "Theme dev vượt quá giới hạn 256 custom icons."
+
+msgid "Dev theme exceeds the total size limit of 32 MiB."
+msgstr "Theme dev vượt quá giới hạn tổng kích thước 32 MiB."
+
+msgid "Dev theme must declare 'functions' in theme.json corresponding to functions.js."
+msgstr "Theme dev phải khai báo 'functions' trong theme.json tương ứng với functions.js."
+
+msgid "Direct iteration over richtext/url/media variables is forbidden, or block loop syntax is invalid."
+msgstr "Không được lặp trực tiếp trên biến richtext/url/media hoặc sai cú pháp vòng lặp block."
+
+msgid "Direct output of media/link/icon/group/repeater/options/menus objects is forbidden."
+msgstr "Không được xuất trực tiếp đối tượng media/link/icon/group/repeater/options/menus."
+
+msgid "Disc"
+msgstr "Đĩa"
+
+msgid "Dismissed"
+msgstr "Đã bỏ qua"
+
+msgid "Div"
+msgstr "Khung"
+
+msgid "Document"
+msgstr "Tài liệu"
+
+msgid "Document containing icons exceeds the HTML limit."
+msgstr "Document chứa icon vượt giới hạn HTML."
+
+msgid "Document containing images exceeds the HTML limit."
+msgstr "Document chứa hình ảnh vượt giới hạn HTML."
+
+msgid "Double"
+msgstr "Nét đôi"
+
+msgid "Drop an image here"
+msgstr "Thả hình ảnh vào đây"
+
+msgid "Dropped file type is not supported"
+msgstr "Loại tệp đã kéo thả không được hỗ trợ"
+
+msgid "Duplicate block slug."
+msgstr "Block trùng slug."
+
+msgid "Duplicate or misplaced <body> tag."
+msgstr "Thẻ <body> trùng lặp hoặc đặt sai vị trí."
+
+msgid "Duplicate or misplaced DOCTYPE."
+msgstr "DOCTYPE trùng lặp hoặc đặt sai vị trí."
+
+msgid "Duplicate or nested <html> tag."
+msgstr "Thẻ <html> trùng lặp hoặc lồng nhau."
+
+msgid "Duplicate, nested, or post-<body> <head> tag."
+msgstr "Thẻ <head> trùng lặp, lồng nhau hoặc đặt sau <body>."
+
+msgid "Dynamic URL in attribute is not in the block typed URL whitelist."
+msgstr "URL động trong thuộc tính không nằm trong whitelist typed URL của block."
+
+msgid "Dynamic od_icon() must pass a field path ending in `.name`."
+msgstr "od_icon() động phải truyền đường dẫn trường kết thúc bằng `.name`."
+
+msgid "Dynamic od_icon() must reference an icon field."
+msgstr "od_icon() động phải tham chiếu trường kiểu icon."
+
+msgid "Dynamic od_image() alt may only reference safe text fields."
+msgstr "od_image() alt động chỉ được tham chiếu trường văn bản an toàn."
+
+msgid "Dynamic od_image() must reference a media field."
+msgstr "od_image() động phải tham chiếu trường kiểu media."
+
+msgid "ERR_MIXED_WRITE_SCOPE: Mixing KV writes/deletions with content writes/deletions in the same action is not allowed."
+msgstr "ERR_MIXED_WRITE_SCOPE: Không cho phép trộn ghi/xóa KV và ghi/xóa nội dung trong cùng một action."
+
+msgid "ERR_MIXED_WRITE_SCOPE: Mixing KV writes/deletions with content writes/deletions is not allowed."
+msgstr "ERR_MIXED_WRITE_SCOPE: Không cho phép trộn ghi/xóa KV và ghi/xóa nội dung."
+
+msgid "ERR_MIXED_WRITE_SCOPE: Mixing content lifecycle operations with KV or content_save is not allowed."
+msgstr "ERR_MIXED_WRITE_SCOPE: Không cho phép trộn thao tác vòng đời nội dung với KV hoặc content_save."
+
+msgid "ERR_MIXED_WRITE_SCOPE: Mixing content writes with KV or content deletion in the same action is not allowed."
+msgstr "ERR_MIXED_WRITE_SCOPE: Không cho phép trộn ghi nội dung với KV hoặc xóa nội dung trong cùng action."
+
+msgid "Each action may execute at most one content lifecycle command."
+msgstr "Mỗi action chỉ được thực thi tối đa một lệnh vòng đời nội dung."
+
+msgid "Each action may execute at most one content write command."
+msgstr "Mỗi action chỉ được thực thi tối đa một lệnh ghi nội dung."
+
+msgid "Editor's height: {0} pixels"
+msgstr "Chiều cao của trình soạn thảo: {0} điểm ảnh"
+
+msgid "Editor's height: {0} pixels, Editor's width: {1} pixels"
+msgstr "Chiều cao của trình soạn thảo: {0} điểm ảnh, Chiều rộng của trình soạn thảo: {1} điểm ảnh"
+
+msgid "Embed"
+msgstr "Nhúng"
+
+msgid "Emojis"
+msgstr "Biểu tượng cảm xúc"
+
+msgid "Emojis..."
+msgstr "Biểu tượng cảm xúc..."
+
+msgid "Enqueued script refers to an asset that does not exist in the package."
+msgstr "Script enqueue trỏ tới asset không tồn tại trong gói."
+
+msgid "Enqueued style refers to an asset that does not exist in the package."
+msgstr "Style enqueue trỏ tới asset không tồn tại trong gói."
+
+msgid "Entry #{0} is not published or has been deleted."
+msgstr "Entry #{0} chưa publish hoặc đã bị xóa."
+
+msgid "Entry '{0}' is not a valid regular file."
+msgstr "Mục '{0}' không phải file thường hợp lệ."
+
+msgid "Error creating plugin_revisions: {0}"
+msgstr "Lỗi tạo plugin_revisions: {0}"
+
+msgid "Error deleting old plugin projections: {0}"
+msgstr "Lỗi xóa plugin projections cũ: {0}"
+
+msgid "Error opening plugin transaction: {0}"
+msgstr "Lỗi mở transaction plugin: {0}"
+
+msgid "Error querying plugin_revisions: {0}"
+msgstr "Lỗi truy vấn plugin_revisions: {0}"
+
+msgid "Error reading dev file '{0}': {1}"
+msgstr "Lỗi đọc tệp dev '{0}': {1}"
+
+msgid "Error reading entry in languages/ directory."
+msgstr "Lỗi đọc mục trong thư mục languages/."
+
+msgid "Error reading entry in languages/."
+msgstr "Lỗi đọc mục trong languages/."
+
+msgid "Error reading entry in languages/: {0}"
+msgstr "Lỗi đọc entry trong languages/: {0}"
+
+msgid "Error reading file contents in ZIP."
+msgstr "Lỗi khi đọc nội dung file trong ZIP."
+
+msgid "Error reading metadata for '{0}': {1}"
+msgstr "Lỗi đọc metadata '{0}': {1}"
+
+msgid "Error reading metadata for asset '{0}': {1}"
+msgstr "Lỗi đọc metadata asset '{0}': {1}"
+
+msgid "Error reading new cas_version: {0}"
+msgstr "Lỗi đọc cas_version mới: {0}"
+
+msgid "Error reading plugin revision list: {0}"
+msgstr "Lỗi đọc danh sách plugin revisions: {0}"
+
+msgid "Error serializing staged KV: {0}"
+msgstr "Lỗi serialize staged KV: {0}"
+
+msgid "Error setting busy_timeout: {0}"
+msgstr "Lỗi set busy_timeout: {0}"
+
+msgid "Error traversing directory '{0}': {1}"
+msgstr "Lỗi duyệt thư mục '{0}': {1}"
+
+msgid "Error updating active_revision_id: {0}"
+msgstr "Lỗi cập nhật active_revision_id: {0}"
+
+msgid "Error writing code bytes: {0}"
+msgstr "Lỗi ghi code bytes: {0}"
+
+msgid "Error writing code len: {0}"
+msgstr "Lỗi ghi code len: {0}"
+
+msgid "Error writing plugin_logs: {0}"
+msgstr "Lỗi ghi plugin_logs: {0}"
+
+msgid "Error: Form submit field collision."
+msgstr "Lỗi: Xung đột trường trong biểu mẫu."
+
+msgid "Error: No form element found."
+msgstr "Lỗi: Không tìm thấy biểu mẫu."
+
+msgid "Executable code length exceeds the limit."
+msgstr "Độ dài mã thực thi vượt quá giới hạn."
+
+msgid "Expired"
+msgstr "Đã hết hạn"
+
+msgid "Extended Latin"
+msgstr "Latin mở rộng"
+
+msgid "Extension fence check error: {0}"
+msgstr "Lỗi kiểm tra fence gói mở rộng: {0}"
+
+msgid "Extension route not found."
+msgstr "Không tìm thấy route mở rộng."
+
+msgid "External HTTP calls are forbidden in this execution mode."
+msgstr "Gọi HTTP ngoài bị cấm trong chế độ thực thi này."
+
+msgid "External HTTP calls in filter:render/* require render_cache to be set to a value other than none."
+msgstr "Gọi HTTP ngoài trong filter:render/* yêu cầu bật render_cache khác none."
+
+msgid "Failed to initialize plugin: {0}"
+msgstr "Không thể khởi tạo plugin: {0}"
+
+msgid "Failed to load plugin url: {0}"
+msgstr "Không thể tải đường dẫn plugin: {0}"
+
+msgid "Failed to load plugin: {0} from url {1}"
+msgstr "Không thể tải plugin: {0} từ đường dẫn {1}"
+
+msgid "Failed to upload image: {0}"
+msgstr "Không thể đăng hình: {0}"
+
+msgid "File '{0}' contains a forbidden symlink."
+msgstr "Tệp '{0}' chứa symlink bị cấm."
+
+msgid "File '{0}' exceeds the limit of 256 KiB."
+msgstr "Tệp '{0}' vượt quá giới hạn 256 KiB."
+
+msgid "File in languages/ exceeds the limit of 256 KiB."
+msgstr "Tệp trong languages/ vượt quá giới hạn 256 KiB."
+
+msgid "Filename in '{0}' is not UTF-8."
+msgstr "Tên file trong '{0}' không phải UTF-8."
+
+msgid "Filename in languages/ is not UTF-8."
+msgstr "Tên tệp languages/ không phải UTF-8."
+
+msgid "Files in languages/ must be valid flat .pot, .po, or .mo files."
+msgstr "Tệp trong languages/ chỉ hỗ trợ .pot, .po, .mo phẳng hợp lệ."
+
+msgid "Files in languages/ of a v1 theme must have a .pot, .po, or .mo extension."
+msgstr "File trong languages/ của theme v1 phải có đuôi .pot, .po hoặc .mo."
+
+msgid "Find"
+msgstr "Tìm kiếm"
+
+msgid "Find (if searchreplace plugin activated)"
+msgstr "Tìm kiếm"
+
+msgid "Find and Replace"
+msgstr "Tìm và thay thế"
+
+msgid "Find and replace..."
+msgstr "Tìm và thay thế..."
+
+msgid "Find in selection"
+msgstr "Tìm trong lựa chọn"
+
+msgid "Find whole words only"
+msgstr "Chỉ tìm toàn bộ từ"
+
+msgid "Flags"
+msgstr "Cờ"
+
+msgid "Focus keywords"
+msgstr "Từ khóa trọng tâm"
+
+msgid "Focus to contextual toolbar"
+msgstr "Tập trung vào thanh công cụ ngữ cảnh"
+
+msgid "Focus to element path"
+msgstr "Tập trung vào đường dẫn phần tử"
+
+msgid "Focus to menubar"
+msgstr "Tập trung vào trình đơn"
+
+msgid "Focus to notification"
+msgstr "Tập trung vào thông báo"
+
+msgid "Focus to toolbar"
+msgstr "Tập trung vào thanh công cụ"
+
+msgid "Font"
+msgstr "Phông chữ"
+
+msgid "Font size {0}"
+msgstr "Cỡ chữ {0}"
+
+msgid "Font sizes"
+msgstr "Kích thước chữ"
+
+msgid "Font {0}"
+msgstr "Phông chữ {0}"
+
+msgid "Fonts"
+msgstr "Phông chữ"
+
+msgid "Food and Drink"
+msgstr "Thức ăn và đồ uống"
+
+msgid "Format {0}"
+msgstr "Định dạng {0}"
+
+msgid "Formats"
+msgstr "Định dạng"
+
+msgid "Fullscreen"
+msgstr "Toàn màn hình"
+
+msgid "G"
+msgstr "Màu xanh lá"
+
+msgid "Gray"
+msgstr "Xám"
+
+msgid "Green"
+msgstr "Xanh lá"
+
+msgid "Green channel"
+msgstr "Kênh xanh lá"
+
+msgid "Groove"
+msgstr "3D có xẻ rãnh"
+
+msgid "HTML attribute value begins with an invalid character."
+msgstr "Giá trị thuộc tính HTML bắt đầu bằng ký tự không hợp lệ."
+
+msgid "HTML attribute value has an unclosed quote."
+msgstr "Giá trị thuộc tính HTML chưa đóng dấu nháy."
+
+msgid "HTML comment is not closed."
+msgstr "Chú thích HTML chưa được đóng."
+
+msgid "HTML document exceeds the limit of 4 MiB."
+msgstr "Tài liệu HTML vượt quá giới hạn 4 MiB."
+
+msgid "HTML document from extension route exceeds the limit of 1 MiB."
+msgstr "Tài liệu HTML từ route mở rộng vượt quá giới hạn 1 MiB."
+
+msgid "HTML document must not contain `<?`."
+msgstr "Tài liệu HTML không được chứa `<?`."
+
+msgid "HTML exceeds the 512 KiB limit after inserting RichText."
+msgstr "HTML sau khi chèn RichText vượt giới hạn 512 KiB."
+
+msgid "HTML preview containing icons exceeds the 512 KiB limit."
+msgstr "HTML preview chứa icon vượt giới hạn 512 KiB."
+
+msgid "HTML preview containing images exceeds the 512 KiB limit."
+msgstr "HTML preview chứa ảnh vượt giới hạn 512 KiB."
+
+msgid "HTML response from the extension route exceeds the 1 MiB limit."
+msgstr "Phản hồi HTML từ route mở rộng vượt quá giới hạn 1 MiB."
+
+msgid "HTML returned by an untrusted route was rejected by the security filter."
+msgstr "HTML trả về từ route không tin cậy bị bộ lọc bảo mật từ chối."
+
+msgid "HTML template must be valid UTF-8."
+msgstr "Template HTML phải là UTF-8 hợp lệ."
+
+msgid "Handy Shortcuts"
+msgstr "Phím tắt thông dụng"
+
+msgid "Header cell"
+msgstr "Tiêu đề ô"
+
+msgid "Heading 1"
+msgstr "H1"
+
+msgid "Heading 2"
+msgstr "H2"
+
+msgid "Heading 3"
+msgstr "H3"
+
+msgid "Heading 4"
+msgstr "H4"
+
+msgid "Heading 5"
+msgstr "H5"
+
+msgid "Heading 6"
+msgstr "H6"
+
+msgid "Headings"
+msgstr "Đề mục"
+
+msgid "Height:"
+msgstr "Chiều cao:"
+
+msgid "Help"
+msgstr "Trợ giúp"
+
+msgid "Hex color code"
+msgstr "Mã màu hex"
+
+msgid "Hexadecimal only, 000000 to FFFFFF"
+msgstr "Chỉ số thập lục phân, 000000 đến FFFFFF"
+
+msgid "Hidden"
+msgstr "Ẩn"
+
+msgid "Hidden or forbidden file/directory rejected by dev contract: '{0}/{1}'."
+msgstr "Từ chối tệp/thư mục ẩn hoặc bị cấm trong hợp đồng dev: '{0}/{1}'."
+
+msgid "Hidden/unsafe path rejected in dev directory: '{0}'."
+msgstr "Từ chối đường dẫn ẩn/không an toàn trong thư mục dev: '{0}'."
+
+msgid "Horizontal align"
+msgstr "Căn ngang"
+
+msgid "Horizontal line"
+msgstr "Kẻ ngang"
+
+msgid "Horizontal space"
+msgstr "Nằm ngang"
+
+msgid "Host operation is not valid JSON."
+msgstr "Thao tác host không đúng định dạng JSON."
+
+msgid "HostContext was lost after JS execution."
+msgstr "HostContext bị mất sau khi thực thi JS."
+
+msgid "ID should start with a letter, followed only by letters, numbers, dashes, dots, colons or underscores."
+msgstr "ID phải bắt đầu bằng chữ cái, theo sau là các chữ cái, số, dấu gạch ngang, dấu chấm, dấu hai chấm hoặc dấu gạch dưới."
+
+msgid "IPC host_read error: {0}"
+msgstr "Lỗi IPC host_read: {0}"
+
+msgid "Icon nonce is not within the safe HTML body."
+msgstr "Nonce icon không nằm trong thân HTML an toàn."
+
+msgid "Icon nonce occurs more than once."
+msgstr "Nonce icon xuất hiện nhiều hơn một lần."
+
+msgid "Image is decorative"
+msgstr "Hình ảnh minh hoạ"
+
+msgid "Image list"
+msgstr "Danh sách hình ảnh"
+
+msgid "Image nonce is not within the safe HTML body."
+msgstr "Nonce hình ảnh không nằm trong thân HTML an toàn."
+
+msgid "Image nonce occurs more than once."
+msgstr "Nonce hình ảnh xuất hiện nhiều hơn một lần."
+
+msgid "Image title"
+msgstr "Tiêu đề ảnh"
+
+msgid "Image..."
+msgstr "Hình ảnh..."
+
+msgid "ImageProxy HTTP error: Could not find Image Proxy"
+msgstr "Lỗi HTTP ImageProxy: Không thể tìm thấy Image Proxy"
+
+msgid "ImageProxy HTTP error: Incorrect Image Proxy URL"
+msgstr "Lỗi HTTP ImageProxy: URL proxy hình ảnh không chính xác"
+
+msgid "ImageProxy HTTP error: Rejected request"
+msgstr "Lỗi HTTP ImageProxy: Yêu cầu bị từ chối"
+
+msgid "ImageProxy HTTP error: Unknown ImageProxy error"
+msgstr "Lỗi HTTP ImageProxy: Lỗi ImageProxy không xác định"
+
+msgid "Import 'env:abort' has an invalid function signature."
+msgstr "Import 'env:abort' sai chữ ký hàm."
+
+msgid "Import 'env:abort' must be a function."
+msgstr "Import 'env:abort' phải là hàm."
+
+msgid "Import 'opendash_v1:host_call' has an invalid function signature."
+msgstr "Import 'opendash_v1:host_call' sai chữ ký hàm."
+
+msgid "Import 'opendash_v1:host_call' must be a function."
+msgstr "Import 'opendash_v1:host_call' phải là hàm."
+
+msgid "Import 'opendash_v1:host_get_input_len' has an invalid function signature."
+msgstr "Import 'opendash_v1:host_get_input_len' sai chữ ký hàm."
+
+msgid "Import 'opendash_v1:host_get_input_len' must be a function."
+msgstr "Import 'opendash_v1:host_get_input_len' phải là hàm."
+
+msgid "Import 'opendash_v1:host_last_resp_len' has an invalid function signature."
+msgstr "Import 'opendash_v1:host_last_resp_len' sai chữ ký hàm."
+
+msgid "Import 'opendash_v1:host_last_resp_len' must be a function."
+msgstr "Import 'opendash_v1:host_last_resp_len' phải là hàm."
+
+msgid "Import 'opendash_v1:host_read_input' has an invalid function signature."
+msgstr "Import 'opendash_v1:host_read_input' sai chữ ký hàm."
+
+msgid "Import 'opendash_v1:host_read_input' must be a function."
+msgstr "Import 'opendash_v1:host_read_input' phải là hàm."
+
+msgid "Import 'opendash_v1:host_read_last_resp' has an invalid function signature."
+msgstr "Import 'opendash_v1:host_read_last_resp' sai chữ ký hàm."
+
+msgid "Import 'opendash_v1:host_read_last_resp' must be a function."
+msgstr "Import 'opendash_v1:host_read_last_resp' phải là hàm."
+
+msgid "Import 'opendash_v1:host_write_output' has an invalid function signature."
+msgstr "Import 'opendash_v1:host_write_output' sai chữ ký hàm."
+
+msgid "Import 'opendash_v1:host_write_output' must be a function."
+msgstr "Import 'opendash_v1:host_write_output' phải là hàm."
+
+msgid "In-process maintenance epoch counter overflow."
+msgstr "Tràn bộ đếm chu kỳ bảo trì trong tiến trình."
+
+msgid "Incomplete HTML envelope."
+msgstr "Envelope HTML không đầy đủ."
+
+msgid "Incomplete raw-text closing tag."
+msgstr "Thẻ đóng raw-text không hoàn chỉnh."
+
+msgid "Increase indent"
+msgstr "Tăng khoảng cách dòng"
+
+msgid "Information"
+msgstr "Thông tin"
+
+msgid "Insert"
+msgstr "Chèn"
+
+msgid "Insert Template"
+msgstr "Thêm mẫu"
+
+msgid "Insert accordion"
+msgstr "Chèn mô-đun nội dung mở rộng/thu gọn được"
+
+msgid "Insert column after"
+msgstr "Thêm cột bên phải"
+
+msgid "Insert column before"
+msgstr "Thêm cột bên trái"
+
+msgid "Insert date/time"
+msgstr "Chèn ngày/tháng"
+
+msgid "Insert date/time menu"
+msgstr "Menu chèn ngày/giờ"
+
+msgid "Insert image"
+msgstr "Chèn ảnh"
+
+msgid "Insert link (if link plugin activated)"
+msgstr "Chèn liên kết"
+
+msgid "Insert row after"
+msgstr "Thêm dòng phía dưới"
+
+msgid "Insert row before"
+msgstr "Thêm dòng phía trên"
+
+msgid "Insert template..."
+msgstr "Thêm mẫu..."
+
+msgid "Insert video"
+msgstr "Chèn video"
+
+msgid "Insert/Edit code sample"
+msgstr "Chèn/Sửa mã mẫu"
+
+msgid "Insert/edit image"
+msgstr "Chèn/sửa ảnh"
+
+msgid "Insert/edit link"
+msgstr "Chèn/sửa liên kết"
+
+msgid "Insert/edit media"
+msgstr "Chèn/sửa đa phương tiện"
+
+msgid "Insert/edit video"
+msgstr "Chèn/sửa video"
+
+msgid "Inset"
+msgstr "3D khung chìm"
+
+msgid "Internal admin media URLs are not permitted in public documents."
+msgstr "URL media nội bộ admin không được phép trong tài liệu công khai."
+
+msgid "Internal confirmation store error."
+msgstr "Lỗi nội bộ bộ nhớ xác nhận."
+
+msgid "Internal function is not allowed in this expression context."
+msgstr "Hàm nội bộ không được phép trong ngữ cảnh biểu thức này."
+
+msgid "Invalid .mo file in languages/."
+msgstr "File .mo trong languages/ không hợp lệ."
+
+msgid "Invalid .po file in languages/."
+msgstr "File .po trong languages/ không hợp lệ."
+
+msgid "Invalid .po/.pot file in languages/."
+msgstr "File .po/.pot trong languages/ không hợp lệ."
+
+msgid "Invalid .pot file in languages/."
+msgstr "File .pot trong languages/ không hợp lệ."
+
+msgid "Invalid HTML attribute syntax."
+msgstr "Cú pháp thuộc tính HTML không hợp lệ."
+
+msgid "Invalid OpenDash JS SDK dispatcher."
+msgstr "OpenDash JS SDK dispatcher không hợp lệ."
+
+msgid "Invalid SVG icon filename."
+msgstr "Tên file icon SVG không hợp lệ."
+
+msgid "Invalid Theme Pattern Builder AST."
+msgstr "Theme Pattern Builder AST không hợp lệ."
+
+msgid "Invalid Theme Pattern JSON."
+msgstr "Theme Pattern JSON không hợp lệ."
+
+msgid "Invalid ZIP."
+msgstr "ZIP không hợp lệ."
+
+msgid "Invalid absolute URL in src/poster."
+msgstr "URL tuyệt đối trong src/poster không hợp lệ."
+
+msgid "Invalid admin media preview URL."
+msgstr "URL preview admin media không hợp lệ."
+
+msgid "Invalid asset path."
+msgstr "Đường dẫn asset không hợp lệ."
+
+msgid "Invalid asset path: '{0}'."
+msgstr "Đường dẫn asset không hợp lệ: '{0}'."
+
+msgid "Invalid backup entry name."
+msgstr "Tên entry backup không hợp lệ."
+
+msgid "Invalid block ID."
+msgstr "Block ID không hợp lệ."
+
+msgid "Invalid blueprint."
+msgstr "Blueprint không hợp lệ."
+
+msgid "Invalid content type."
+msgstr "Loại nội dung không hợp lệ."
+
+msgid "Invalid dev path: '{0}'."
+msgstr "Đường dẫn dev không hợp lệ: '{0}'."
+
+msgid "Invalid entry_id or expected_version."
+msgstr "entry_id hoặc expected_version không hợp lệ."
+
+msgid "Invalid external URL."
+msgstr "External URL không hợp lệ."
+
+msgid "Invalid filter:contact/before_submit output."
+msgstr "Đầu ra filter:contact/before_submit không hợp lệ."
+
+msgid "Invalid filter:content/prepare_save output."
+msgstr "Đầu ra filter:content/prepare_save không hợp lệ."
+
+msgid "Invalid folder plugin slug: {0}"
+msgstr "Slug plugin thư mục không hợp lệ: {0}"
+
+msgid "Invalid hex color code: {0}"
+msgstr "Mã màu hex không hợp lệ: {0}"
+
+msgid "Invalid input"
+msgstr "Đầu vào không hợp lệ"
+
+msgid "Invalid internal nonce position."
+msgstr "Vị trí nonce nội bộ không hợp lệ."
+
+msgid "Invalid language pack file: {0}"
+msgstr "File language pack không hợp lệ: {0}"
+
+msgid "Invalid languages/ directory in plugin revision."
+msgstr "Thư mục languages/ trong revision plugin không hợp lệ."
+
+msgid "Invalid manifest.json name."
+msgstr "Tên manifest.json không hợp lệ."
+
+msgid "Invalid menu creation data."
+msgstr "Dữ liệu tạo menu không hợp lệ."
+
+msgid "Invalid menu preview data."
+msgstr "Dữ liệu preview menu không hợp lệ."
+
+msgid "Invalid menu slot assignment data."
+msgstr "Dữ liệu gắn slot menu không hợp lệ."
+
+msgid "Invalid menu update data."
+msgstr "Dữ liệu cập nhật menu không hợp lệ."
+
+msgid "Invalid min_edit_role for custom_options_pages."
+msgstr "min_edit_role của custom_options_pages không hợp lệ."
+
+msgid "Invalid number of l10n_translate_batch items."
+msgstr "Số lượng mục l10n_translate_batch không hợp lệ."
+
+msgid "Invalid parent_menu for custom_options_pages."
+msgstr "parent_menu của custom_options_pages không hợp lệ."
+
+msgid "Invalid plugin languages/ path."
+msgstr "Đường dẫn languages/ plugin không hợp lệ."
+
+msgid "Invalid plugin revision manifest.json."
+msgstr "manifest.json của revision plugin không hợp lệ."
+
+msgid "Invalid preview_theme."
+msgstr "preview_theme không hợp lệ."
+
+msgid "Invalid public media URL."
+msgstr "URL công khai của media không hợp lệ."
+
+msgid "Invalid raw-text tag."
+msgstr "Thẻ raw-text không hợp lệ."
+
+msgid "Invalid result limit."
+msgstr "Giới hạn kết quả không hợp lệ."
+
+msgid "Invalid secret key."
+msgstr "Khóa secret không hợp lệ."
+
+msgid "Invalid src/poster attribute on media tag."
+msgstr "Thuộc tính src/poster của thẻ media không hợp lệ."
+
+msgid "Invalid theme asset URL."
+msgstr "URL asset của theme không hợp lệ."
+
+msgid "Invalid theme sample structure."
+msgstr "Theme sample có cấu trúc không hợp lệ."
+
+msgid "Invalidated"
+msgstr "Không còn hợp lệ"
+
+msgid "JS action handler '{actionId}' not found."
+msgstr "Không tìm thấy JS action handler '{actionId}'."
+
+msgid "JS cron handler '{jobId}' not found."
+msgstr "Không tìm thấy JS cron handler '{jobId}'."
+
+msgid "JS handler execution error."
+msgstr "Lỗi thực thi JS handler."
+
+msgid "JS handler for 'plugin/manual_run' not found."
+msgstr "Không tìm thấy JS handler cho 'plugin/manual_run'."
+
+msgid "JS route handler '{routeId}' not found."
+msgstr "Không tìm thấy JS route handler '{routeId}'."
+
+msgid "JSON output from JavaScript exceeds the limit of 1 MiB."
+msgstr "Đầu ra JSON từ JavaScript vượt quá giới hạn 1 MiB."
+
+msgid "JSON response from the extension route exceeds the 1 MiB limit."
+msgstr "Phản hồi JSON từ route mở rộng vượt quá giới hạn 1 MiB."
+
+msgid "JavaScript code is not valid UTF-8."
+msgstr "Mã JavaScript không phải UTF-8 hợp lệ."
+
+msgid "JavaScript exceeds execution limits (RuntimeLimits): {0}"
+msgstr "JavaScript vượt quá giới hạn thực thi (RuntimeLimits): {0}"
+
+msgid "JavaScript execution error: {0}"
+msgstr "Lỗi thực thi JavaScript: {0}"
+
+msgid "JavaScript execution timed out."
+msgstr "Quá thời gian thực thi JavaScript."
+
+msgid "JavaScript syntax error: {0}"
+msgstr "Lỗi cú pháp JavaScript: {0}"
+
+msgid "KV writes/deletions are forbidden in synchronous hooks/filters."
+msgstr "Ghi/xóa KV bị cấm trong hook/filter đồng bộ."
+
+msgid "KV writes/deletions are forbidden in the current synchronous hook."
+msgstr "Ghi/xóa KV bị cấm trong hook đồng bộ hiện tại."
+
+msgid "Key is invalid or too long."
+msgstr "Key không hợp lệ hoặc quá dài."
+
+msgid "Keyboard Navigation"
+msgstr "Phím điều hướng"
+
+msgid "Language file is an invalid symlink."
+msgstr "File ngôn ngữ là symlink không hợp lệ."
+
+msgid "Learn more..."
+msgstr "Tìm hiểu thêm..."
+
+msgid "Left to right"
+msgstr "Trái sang phải"
+
+msgid "Lifecycle operation confirmation is only supported for declared plugins."
+msgstr "Xác nhận thao tác vòng đời chỉ hỗ trợ cho plugin đã khai báo."
+
+msgid "Light Blue"
+msgstr "Xanh dương nhạt"
+
+msgid "Light Gray"
+msgstr "Xám nhạt"
+
+msgid "Light Green"
+msgstr "Xanh lá nhạt"
+
+msgid "Light Purple"
+msgstr "Tím nhạt"
+
+msgid "Light Red"
+msgstr "Đỏ nhạt"
+
+msgid "Light Yellow"
+msgstr "Vàng nhạt"
+
+msgid "Line height"
+msgstr "Độ cao dòng"
+
+msgid "Link list"
+msgstr "Danh sách liên kết"
+
+msgid "Link..."
+msgstr "Liên kết..."
+
+msgid "List Properties"
+msgstr "Thuộc tính danh sách"
+
+msgid "List properties..."
+msgstr "Các thuộc tính danh sách..."
+
+msgid "Loading emojis..."
+msgstr "Đang tải biểu tượng cảm xúc..."
+
+msgid "Log level only supports info, warn, or error."
+msgstr "level log chỉ hỗ trợ info, warn hoặc error."
+
+msgid "Logging is forbidden in filter:contact/before_submit."
+msgstr "Ghi log bị cấm trong filter:contact/before_submit."
+
+msgid "Loopback HTTP calls to internal Admin/CMS are forbidden (/api/admin, /save, /preview, /theme, /p/, /api/p/, /api/public/p/)."
+msgstr "Cấm gọi HTTP loopback tới Admin/CMS nội bộ (/api/admin, /save, /preview, /theme, /p/, /api/p/, /api/public/p/)."
+
+msgid "Lower Alpha"
+msgstr "Ký tự thường"
+
+msgid "Lower Greek"
+msgstr "Số Hy Lạp thường"
+
+msgid "Lower Roman"
+msgstr "Số la mã thường"
+
+msgid "Manifest declares entrypoint 'plugin.js' but the package contains plugin.wasm."
+msgstr "Manifest khai báo entrypoint 'plugin.js' nhưng gói chứa plugin.wasm."
+
+msgid "Manifest declares entrypoint 'plugin.wasm' but the package contains plugin.js."
+msgstr "Manifest khai báo entrypoint 'plugin.wasm' nhưng gói chứa plugin.js."
+
+msgid "Match case"
+msgstr "Phân biệt hoa/thường"
+
+msgid "MathML is missing a closing tag."
+msgstr "MathML thiếu thẻ đóng."
+
+msgid "MathML nesting is too deep."
+msgstr "MathML lồng nhau quá sâu."
+
+msgid "Mathematical"
+msgstr "Toán học"
+
+msgid "Maximum number of host calls exceeded ({0})."
+msgstr "Vượt quá số lần gọi host tối đa ({0})."
+
+msgid "Maximum number of l10n calls exceeded ({0})."
+msgstr "Vượt quá số lần gọi l10n tối đa ({0})."
+
+msgid "Media is in use; cannot delete."
+msgstr "Media đang được sử dụng; không thể xóa."
+
+msgid "Media poster (Image URL)"
+msgstr "Áp phích đa phương tiện (Đường dẫn hình ảnh)"
+
+msgid "Media..."
+msgstr "Đa phương tiện..."
+
+msgid "Medium Blue"
+msgstr "Xanh dương nhẹ"
+
+msgid "Medium Gray"
+msgstr "Xám nhẹ"
+
+msgid "Medium Purple"
+msgstr "Tím nhẹ"
+
+msgid "Merge cells"
+msgstr "Trộn ô"
+
+msgid "Middle"
+msgstr "Ở giữa"
+
+msgid "Midnight Blue"
+msgstr "Xanh dương nửa đêm"
+
+msgid "Missing contract file in dev directory: '{0}'."
+msgstr "Thiếu tệp hợp đồng trong thư mục dev: '{0}'."
+
+msgid "Missing folder theme directory {0}/{1}."
+msgstr "Thiếu thư mục folder theme {0}/{1}."
+
+msgid "Missing plugin revision directory {0}."
+msgstr "Thiếu thư mục plugin revision {0}."
+
+msgid "Missing target_entry_id."
+msgstr "Thiếu target_entry_id."
+
+msgid "Missing target_term_id."
+msgstr "Thiếu target_term_id."
+
+msgid "More..."
+msgstr "Thêm..."
+
+msgid "Navy Blue"
+msgstr "Xanh nước biển"
+
+msgid "New document"
+msgstr "Tạo tài liệu mới"
+
+msgid "New window"
+msgstr "Cửa sổ mới"
+
+msgid "No alignment"
+msgstr "Không căn lề"
+
+msgid "No color"
+msgstr "Không có màu"
+
+msgid "No database connection is available."
+msgstr "Không có kết nối cơ sở dữ liệu khả dụng."
+
+msgid "No enabled social links are configured. Add shared links in Customize > Theme options > Social networks."
+msgstr "Chưa cấu hình liên kết mạng xã hội đang bật. Thêm liên kết dùng chung tại Tùy chỉnh > Tùy chọn giao diện > Mạng xã hội."
+
+msgid "No indexing"
+msgstr "Không lập chỉ mục"
+
+msgid "No valid IPC stream magic found from worker"
+msgstr "Không tìm thấy IPC stream magic hợp lệ từ worker"
+
+msgid "Nonbreaking space"
+msgstr "Không xuống hàng"
+
+msgid "Numbers only, 0 to 255"
+msgstr "Chỉ số, 0 đến 255"
+
+msgid "Objects"
+msgstr "Vật dụng"
+
+msgid "Ok"
+msgstr "Đồng ý"
+
+msgid "Only User-owned options pages can be deleted."
+msgstr "Chỉ có thể xóa trang tùy chọn thuộc quyền sở hữu của User."
+
+msgid "Only User-owned options pages can be edited."
+msgstr "Chỉ có thể sửa trang tùy chọn thuộc quyền sở hữu của User."
+
+msgid "Only administrators may permanently delete content."
+msgstr "Chỉ Quản trị viên được phép xóa vĩnh viễn nội dung."
+
+msgid "Only content_delete is allowed on custom routes; restore/purge require a confirmation action."
+msgstr "Chỉ content_delete được phép trên custom route; restore/purge yêu cầu action xác nhận."
+
+msgid "Only safe http(s) URLs are allowed in src/poster."
+msgstr "Chỉ cho phép URL http(s) an toàn trong src/poster."
+
+msgid "Open Graph image"
+msgstr "Ảnh Open Graph"
+
+msgid "Open help dialog"
+msgstr "Mở hộp thoại trợ giúp"
+
+msgid "Open link"
+msgstr "Mở liên kết"
+
+msgid "Open link in..."
+msgstr "Mở đường dẫn trong..."
+
+msgid "Open popup menu for split buttons"
+msgstr "Mở menu bật lên cho các nút tách"
+
+msgid "OpenDash SMTP test"
+msgstr "Email kiểm tra SMTP OpenDash"
+
+msgid "OpenDash host bridge is unavailable."
+msgstr "OpenDash host bridge không khả dụng."
+
+msgid "Operations worker failed."
+msgstr "Operations worker thất bại."
+
+msgid "Options page version has changed. Please reload."
+msgstr "Phiên bản trang tùy chọn đã thay đổi. Vui lòng tải lại."
+
+msgid "Orange"
+msgstr "Cam"
+
+msgid "Outset"
+msgstr "3D khung nổi"
+
+msgid "Page break"
+msgstr "Ngắt trang"
+
+msgid "Page layout '{0}' is not valid UTF-8."
+msgstr "Page layout '{0}' không phải UTF-8 hợp lệ."
+
+msgid "Paste"
+msgstr "Dán"
+
+msgid "Paste as text"
+msgstr "Dán đoạn văn bản"
+
+msgid "Paste column after"
+msgstr "Dán cột vào bên phải"
+
+msgid "Paste column before"
+msgstr "Dán cột vào bên trái"
+
+msgid "Paste is now in plain text mode. Contents will now be pasted as plain text until you toggle this option off."
+msgstr "Dán đang trong trạng thái văn bản thuần. Nội dung sẽ được dán dưới dạng văn bản thuần, không định dạng."
+
+msgid "Paste or type a link"
+msgstr "Dán hoặc nhập một liên kết"
+
+msgid "Paste row after"
+msgstr "Dán vào phía sau, dưới"
+
+msgid "Paste row before"
+msgstr "Dán vào phía trước, trên"
+
+msgid "Paste your embed code below:"
+msgstr "Dán mã nhúng của bạn dưới đây:"
+
+msgid "Pattern is referenced. Confirm force=true to delete."
+msgstr "Pattern đang được tham chiếu. Xác nhận force=true để xóa."
+
+msgid "Pending"
+msgstr "Đang chờ"
+
+msgid "People"
+msgstr "Người"
+
+msgid "Permalink (slug)"
+msgstr "Đường dẫn (slug)"
+
+msgid "Permanently deleting content requires explicit confirmation from an Administrator that it cannot be undone."
+msgstr "Thao tác xóa vĩnh viễn nội dung cần xác nhận rõ ràng không thể hoàn tác từ Quản trị viên."
+
+msgid "Plugin activated."
+msgstr "Đã kích hoạt plugin."
+
+msgid "Plugin assets must be regular files."
+msgstr "Tài nguyên plugin phải là tệp thường."
+
+msgid "Plugin assets require manifest_schema 4."
+msgstr "Tài nguyên plugin yêu cầu manifest_schema 4."
+
+msgid "Plugin deactivated."
+msgstr "Đã vô hiệu hóa plugin."
+
+msgid "Plugin directory contains a file unsupported by the ABI contract: {0}"
+msgstr "Thư mục plugin chứa file không được hỗ trợ trong hợp đồng ABI: {0}"
+
+msgid "Plugin directory not found: {0}"
+msgstr "Không tìm thấy thư mục plugin: {0}"
+
+msgid "Plugin exceeds 32 blocks."
+msgstr "Plugin vượt quá 32 blocks."
+
+msgid "Plugin exceeds the maximum of 32 localization files in languages/."
+msgstr "Plugin vượt quá tối đa 32 tệp bản địa hóa trong languages/."
+
+msgid "Plugin execution error"
+msgstr "Lỗi thực thi plugin"
+
+msgid "Plugin file or directory name is not valid UTF-8."
+msgstr "Tên file hoặc thư mục trong plugin không phải UTF-8 hợp lệ."
+
+msgid "Plugin has been disabled or its version has changed while awaiting confirmation."
+msgstr "Plugin đã bị vô hiệu hóa hoặc thay đổi phiên bản trong lúc chờ xác nhận."
+
+msgid "Plugin has been removed or its version has changed."
+msgstr "Plugin đã bị gỡ hoặc thay đổi phiên bản."
+
+msgid "Plugin installation commit error: {0}"
+msgstr "Lỗi commit cài đặt plugin: {0}"
+
+msgid "Plugin is only available in dev mode; start with --dev-plugin or install an official ZIP package."
+msgstr "Plugin chỉ có ở chế độ dev; hãy khởi chạy kèm --dev-plugin hoặc cài bản ZIP chính thức."
+
+msgid "Plugin no longer has valid permission '{0}'."
+msgstr "Plugin không còn quyền '{0}' hợp lệ."
+
+msgid "Plugin package is missing a file declared in public_assets."
+msgstr "Gói plugin thiếu tệp được khai báo trong public_assets."
+
+msgid "Plugin package is missing manifest.json."
+msgstr "Gói plugin thiếu manifest.json."
+
+msgid "Plugin package is missing plugin.js."
+msgstr "Gói plugin thiếu file plugin.js."
+
+msgid "Plugin package is missing plugin.wasm."
+msgstr "Gói plugin thiếu file plugin.wasm."
+
+msgid "Plugin package must not contain both plugin.wasm and plugin.js."
+msgstr "Gói plugin không được chứa đồng thời cả plugin.wasm và plugin.js."
+
+msgid "Plugin revision check error: {0}"
+msgstr "Lỗi kiểm tra revision plugin: {0}"
+
+msgid "Plugin revision exceeds 32 languages/ files."
+msgstr "Revision plugin vượt quá 32 tệp languages/."
+
+msgid "Plugin revision is missing {0} on disk."
+msgstr "Revision plugin thiếu {0} trên đĩa."
+
+msgid "Plugin state commit error: {0}"
+msgstr "Lỗi commit trạng thái plugin: {0}"
+
+msgid "Plugin write lock error: {0}"
+msgstr "Lỗi khóa ghi plugin: {0}"
+
+msgid "Plugins installed ({0}):"
+msgstr "Plugin đã cài ({0}):"
+
+msgid "Powered by {0}"
+msgstr "Cung cấp bởi {0}"
+
+msgid "Pre"
+msgstr "Tiền tố"
+
+msgid "Preferences"
+msgstr "Tùy chọn"
+
+msgid "Prefix is too long."
+msgstr "Prefix quá dài."
+
+msgid "Preformatted"
+msgstr "Định dạng sẵn"
+
+msgid "Premium plugins:"
+msgstr "Plugin cao cấp:"
+
+msgid "Press the Up and Down arrow keys to resize the editor."
+msgstr "Nhấn Lên và Xuống để chỉnh kích cỡ trình soạn thảo."
+
+msgid "Press the arrow keys to resize the editor."
+msgstr "Nhấn phím mũi tên để chỉnh kích cỡ trình soạn thảo."
+
+msgid "Press {0} for help"
+msgstr "Nhấn {0} để được trợ giúp"
+
+msgid "Print"
+msgstr "In"
+
+msgid "Print..."
+msgstr "In..."
+
+msgid "Promise has not completed in the plugin handler."
+msgstr "Promise chưa hoàn tất trong handler plugin."
+
+msgid "Public URL"
+msgstr "URL công khai"
+
+msgid "Public routes do not run on /api/p/."
+msgstr "Route công khai không chạy trên /api/p/."
+
+msgid "Public/webhook routes must be called through /api/public/p/."
+msgstr "Route công khai/webhook phải gọi qua /api/public/p/."
+
+msgid "Purple"
+msgstr "Tím"
+
+msgid "Quotations"
+msgstr "Trích dẫn"
+
+msgid "R"
+msgstr "Màu đỏ"
+
+msgid "Range 0 to 255"
+msgstr "Từ 0 đến 255"
+
+msgid "Raw-text closing tag must not contain whitespace or /."
+msgstr "Thẻ đóng raw-text không được chứa khoảng trắng hoặc /."
+
+msgid "Raw-text tag is missing a valid closing tag."
+msgstr "Thẻ raw-text thiếu thẻ đóng hợp lệ."
+
+msgid "Recursive action dispatch on the same extension is not allowed."
+msgstr "Không cho phép gọi đệ quy action trên cùng gói mở rộng."
+
+msgid "Red"
+msgstr "Đỏ"
+
+msgid "Red channel"
+msgstr "Kênh đỏ"
+
+msgid "Rejected"
+msgstr "Đã từ chối"
+
+msgid "Remove color"
+msgstr "Bỏ màu"
+
+msgid "Reparse point rejected in dev directory: '{0}'."
+msgstr "Từ chối reparse point trong thư mục dev: '{0}'."
+
+msgid "Repeater child field does not exist in the schema."
+msgstr "Trường con của repeater không tồn tại trong schema."
+
+msgid "Repeater child field is not permitted in public preview."
+msgstr "Trường con của repeater không được phép xem trước công khai."
+
+msgid "Replace all"
+msgstr "Thay tất cả"
+
+msgid "Replace with"
+msgstr "Thay thế bởi"
+
+msgid "Replacement file exceeds the maximum permitted size."
+msgstr "Tệp thay thế vượt quá dung lượng tối đa cho phép."
+
+msgid "Replacement image exceeds the limit of 8 MiB."
+msgstr "Ảnh thay thế vượt quá giới hạn 8 MiB."
+
+msgid "Replacement video exceeds the limit of 100 MiB."
+msgstr "Video thay thế vượt quá giới hạn 100 MiB."
+
+msgid "Resize"
+msgstr "Thay đổi kích thước"
+
+msgid "Response from the extension route exceeds the 1 MiB limit."
+msgstr "Phản hồi từ route mở rộng vượt quá giới hạn 1 MiB."
+
+msgid "Restore failed or the passphrase is incorrect."
+msgstr "Restore thất bại hoặc sai passphrase."
+
+msgid "Restore last draft"
+msgstr "Khôi phục bản gần nhất"
+
+msgid "Restoring content in immediate-save mode makes it public immediately; explicit confirmation is required."
+msgstr "Khôi phục nội dung chế độ lưu ngay sẽ hiển thị công khai ngay lập tức; cần xác nhận rõ ràng."
+
+msgid "Result limit must be between 1 and 20."
+msgstr "Giới hạn kết quả phải từ 1 đến 20."
+
+msgid "Reveal or hide additional toolbar items"
+msgstr "Hiện hoặc ẩn các mục bổ sung"
+
+msgid "Rich Text Area"
+msgstr "Vùng văn bản phong phú"
+
+msgid "Rich Text Area. Press ALT-0 for help."
+msgstr "Vùng văn bản phong phú. Nhân ALT-0 để biết thêm."
+
+msgid "Rich Text Area. Press ALT-F9 for menu. Press ALT-F10 for toolbar. Press ALT-0 for help"
+msgstr "Rich Text Area. Bấm ALT-F9 mở trình đơn. Bấm ALT-F10 mở thanh công cụ. Bấm ALT-0 mở trợ giúp"
+
+msgid "RichText nonce is not within the safe HTML body."
+msgstr "Nonce RichText không nằm trong thân HTML an toàn."
+
+msgid "RichText nonce occurs more times than allowed."
+msgstr "Nonce RichText xuất hiện vượt quá số lần cho phép."
+
+msgid "Ridge"
+msgstr "3D tròn nổi"
+
+msgid "Right to left"
+msgstr "Phải sang trái"
+
+msgid "Robots"
+msgstr "Robots"
+
+msgid "Routes requiring a login session cannot be called on /api/public/p/."
+msgstr "Route yêu cầu phiên đăng nhập không được phép gọi trên /api/public/p/."
+
+msgid "Row clipboard actions"
+msgstr "Hàng thao tác trên khay nhớ tạm"
+
+msgid "Row group"
+msgstr "Gom nhóm dòng"
+
+msgid "Row header"
+msgstr "Tiêu đề hàng"
+
+msgid "Row properties"
+msgstr "Thuộc tính dòng"
+
+msgid "Row type"
+msgstr "Thể loại dòng"
+
+msgid "Running"
+msgstr "Đang chạy"
+
+msgid "SVG is missing a closing tag."
+msgstr "SVG thiếu thẻ đóng."
+
+msgid "SVG nesting is too deep."
+msgstr "SVG lồng nhau quá sâu."
+
+msgid "Safe mode is enabled."
+msgstr "Safe mode đang bật."
+
+msgid "Sample media_ref can only be used with media, null and declared assets."
+msgstr "Sample media_ref chỉ dùng với media, null và asset có khai báo."
+
+msgid "Save (if save plugin activated)"
+msgstr "Lưu"
+
+msgid "Schema 4 plugin package contains an invalid file."
+msgstr "Gói plugin schema 4 chứa tệp không hợp lệ."
+
+msgid "Schema 4 plugin package contains conflicting paths."
+msgstr "Gói plugin schema 4 chứa đường dẫn xung đột."
+
+msgid "Secret key does not exist in settings_schema."
+msgstr "Khóa secret không tồn tại trong settings_schema."
+
+msgid "SecretStore is unavailable."
+msgstr "SecretStore không khả dụng."
+
+msgid "Select the {0} element"
+msgstr "Chọn {0} yếu tố"
+
+msgid "Select..."
+msgstr "Chọn..."
+
+msgid "Selection"
+msgstr "Lựa chọn"
+
+msgid "Shortcut"
+msgstr "Phím tắt"
+
+msgid "Show blocks"
+msgstr "Hiển thị khối"
+
+msgid "Show caption"
+msgstr "Hiện chú thích"
+
+msgid "Show invisible characters"
+msgstr "Hiển thị ký tự ẩn"
+
+msgid "Sidebar"
+msgstr "Thanh bên"
+
+msgid "Social networks"
+msgstr "Mạng xã hội"
+
+msgid "Social networks:"
+msgstr "Mạng xã hội:"
+
+msgid "Source code"
+msgstr "Mã nguồn"
+
+msgid "Special Character"
+msgstr "Ký tự đặc biệt"
+
+msgid "Special character..."
+msgstr "Ký tự đặc biệt..."
+
+msgid "Split cell"
+msgstr "Chia cắt ô"
+
+msgid "Square"
+msgstr "Ô vuông"
+
+msgid "Stale"
+msgstr "Không còn cập nhật"
+
+msgid "Start list at number"
+msgstr "Danh sách bắt đầu bằng số"
+
+msgid "Stored theme option data is invalid for the new revision; default values are used when rendering."
+msgstr "Dữ liệu theme option đã lưu không hợp lệ với revision mới; dùng giá trị mặc định khi render."
+
+msgid "Style"
+msgstr "Kiểu"
+
+msgid "Subscript"
+msgstr "Ký tự thấp"
+
+msgid "Superscript"
+msgstr "Ký tự mũ"
+
+msgid "Switch to or from fullscreen mode"
+msgstr "Chuyển qua hoặc lại chế độ toàn màn hình"
+
+msgid "Symbols"
+msgstr "Ký hiệu"
+
+msgid "Symlink or reparse point rejected at dev directory: {0}"
+msgstr "Từ chối symlink hoặc reparse point tại thư mục dev: {0}"
+
+msgid "Symlink rejected in dev directory: '{0}'."
+msgstr "Từ chối symlink trong thư mục dev: '{0}'."
+
+msgid "Symlink/reparse point rejected in dev directory: '{0}'."
+msgstr "Từ chối symlink/reparse point trong thư mục dev: '{0}'."
+
+msgid "System Font"
+msgstr "Phông chữ hệ thống"
+
+msgid "Table caption"
+msgstr "Chú thích bảng"
+
+msgid "Table properties"
+msgstr "Thuộc tính bảng"
+
+msgid "Table styles"
+msgstr "Kiểu dáng bảng"
+
+msgid "Target taxonomy does not exist."
+msgstr "Taxonomy mục tiêu không tồn tại."
+
+msgid "Template '{0}' is not valid UTF-8."
+msgstr "Template '{0}' không phải UTF-8 hợp lệ."
+
+msgid "Template part '{0}' is not valid UTF-8."
+msgstr "Template part '{0}' không phải UTF-8 hợp lệ."
+
+msgid "Term #{0} no longer exists."
+msgstr "Term #{0} không còn tồn tại."
+
+msgid "Text color"
+msgstr "Màu văn bản"
+
+msgid "Text color menu"
+msgstr "Menu màu chữ"
+
+msgid "Text color {0}"
+msgstr "Màu chữ {0}"
+
+msgid "Text content is outside the <body> tag."
+msgstr "Nội dung văn bản nằm ngoài thẻ <body>."
+
+msgid "Text response from the extension route exceeds the 1 MiB limit."
+msgstr "Phản hồi văn bản từ route mở rộng vượt quá giới hạn 1 MiB."
+
+msgid "Text to display"
+msgstr "Nội dung hiển thị"
+
+msgid "The .po file in languages/ must be UTF-8."
+msgstr "File .po trong languages/ phải là UTF-8."
+
+msgid "The .po/.pot file in languages/ must be UTF-8."
+msgstr "File .po/.pot trong languages/ phải là UTF-8."
+
+msgid "The .pot file in languages/ must be UTF-8."
+msgstr "File .pot trong languages/ phải là UTF-8."
+
+msgid "The </a> tag has no opening tag."
+msgstr "Thẻ </a> không có thẻ mở."
+
+msgid "The </button> tag has no opening tag."
+msgstr "Thẻ </button> không có thẻ mở."
+
+msgid "The </foreignObject> tag has no opening tag."
+msgstr "Thẻ </foreignObject> không có thẻ mở."
+
+msgid "The </form> tag has no opening tag."
+msgstr "Thẻ </form> không có thẻ mở."
+
+msgid "The </math> tag has no opening tag."
+msgstr "Thẻ </math> không có thẻ mở."
+
+msgid "The </summary> tag has no opening tag."
+msgstr "Thẻ </summary> không có thẻ mở."
+
+msgid "The </svg> tag has no opening tag."
+msgstr "Thẻ </svg> không có thẻ mở."
+
+msgid "The </{0}> tag is outside the envelope."
+msgstr "Thẻ </{0}> nằm ngoài envelope."
+
+msgid "The <a> tag nesting is too deep."
+msgstr "Thẻ <a> lồng nhau quá sâu."
+
+msgid "The <button> tag nesting is too deep."
+msgstr "Thẻ <button> lồng nhau quá sâu."
+
+msgid "The <form> tag must not be self-closing."
+msgstr "Thẻ <form> không được tự đóng."
+
+msgid "The <script> tag is outside <head>/<body>."
+msgstr "Thẻ <script> nằm ngoài <head>/<body>."
+
+msgid "The <style> tag is outside <head>/<body>."
+msgstr "Thẻ <style> nằm ngoài <head>/<body>."
+
+msgid "The <summary> tag nesting is too deep."
+msgstr "Thẻ <summary> lồng nhau quá sâu."
+
+msgid "The <{0}> tag is outside <head>/<body>."
+msgstr "Thẻ <{0}> nằm ngoài <head>/<body>."
+
+msgid "The Admin account is no longer valid or the job has been cancelled."
+msgstr "Tài khoản Admin không còn hợp lệ hoặc tác vụ đã bị hủy."
+
+msgid "The URL you entered seems to be an email address. Do you want to add the required mailto: prefix?"
+msgstr "Địa chỉ URL bạn vừa nhập giống như một địa chỉ email. Bạn có muốn thêm tiền tố mailto: không?"
+
+msgid "The URL you entered seems to be an external link. Do you want to add the required http:// prefix?"
+msgstr "Địa chỉ URL bạn vừa nhập giống như một liên kết. Bạn có muốn thêm tiền tố http:// không?"
+
+msgid "The URL you entered seems to be an external link. Do you want to add the required https:// prefix?"
+msgstr "Liên kết bạn nhập có vẻ là liên kết bên ngoài. Bạn có muốn bắt buộc thêm tiền tố https:// ?"
+
+msgid "The account permissions have changed since the confirmation request was created."
+msgstr "Quyền của tài khoản đã thay đổi kể từ khi tạo yêu cầu xác nhận."
+
+msgid "The children_html nonce is not within the safe HTML body of the Container."
+msgstr "Nonce children_html không nằm trong thân HTML an toàn của Container."
+
+msgid "The children_html nonce occurs more than once in the Container shell."
+msgstr "Nonce children_html xuất hiện nhiều hơn một lần trong vỏ Container."
+
+msgid "The extension does not have permission '{0}' for this content type."
+msgstr "Gói mở rộng không có quyền '{0}' cho loại nội dung này."
+
+msgid "The extension does not have permission to delete this content type."
+msgstr "Gói mở rộng không có quyền xóa loại nội dung này."
+
+msgid "The extension does not have permission to write this content type."
+msgstr "Gói mở rộng không có quyền ghi loại nội dung này."
+
+msgid "The extension lacks manifest permission for capability '{0}'."
+msgstr "Gói mở rộng thiếu quyền manifest cho capability '{0}'."
+
+msgid "The extension or account does not have permission to write field '{0}'."
+msgstr "Gói mở rộng hoặc tài khoản không có quyền ghi trường '{0}'."
+
+msgid "The functions.js file has a JavaScript syntax error."
+msgstr "File functions.js có lỗi cú pháp JavaScript."
+
+msgid "The functions.js file has a JavaScript syntax error: {0}"
+msgstr "File functions.js có lỗi cú pháp JavaScript: {0}"
+
+msgid "The functions.js file must be valid UTF-8."
+msgstr "File functions.js phải là UTF-8 hợp lệ."
+
+msgid "The languages/ directory contains a forbidden symlink."
+msgstr "Thư mục languages/ chứa symlink bị cấm."
+
+msgid "The languages/ directory exceeds 128 files."
+msgstr "Thư mục languages/ vượt quá 128 file."
+
+msgid "The limit parameter must not be repeated."
+msgstr "Tham số limit không được lặp lại."
+
+msgid "The locale parameter must not be repeated."
+msgstr "Tham số locale không được lặp lại."
+
+msgid "The menus[...] lookup key must be a safe scalar expression."
+msgstr "Khóa tra cứu menus[...] phải là biểu thức scalar an toàn."
+
+msgid "The new revision option schema differs from the saved values; preserve existing data and fall back to defaults when rendering."
+msgstr "Schema option của revision mới khác với giá trị đã lưu; giữ dữ liệu cũ và fallback về default khi render."
+
+msgid "The number of RichText blocks exceeds the limit of 128/request."
+msgstr "Số lượng khối RichText vượt giới hạn 128/request."
+
+msgid "The number of files in languages/ exceeds the limit of 128."
+msgstr "Số lượng tệp trong languages/ vượt quá giới hạn 128."
+
+msgid "The options_pages declaration contains a duplicate page_key."
+msgstr "Khai báo options_pages chứa page_key trùng lặp."
+
+msgid "The page parameter must not be repeated."
+msgstr "Tham số page không được lặp lại."
+
+msgid "The plugin.js file exceeds the 2 MB size limit."
+msgstr "File plugin.js vượt quá giới hạn kích thước 2 MB."
+
+msgid "The plugin.js file has a JavaScript syntax error."
+msgstr "File plugin.js có lỗi cú pháp JavaScript."
+
+msgid "The plugin.js file has a JavaScript syntax error: {0}"
+msgstr "File plugin.js có lỗi cú pháp JavaScript: {0}"
+
+msgid "The plugin.js file must be valid UTF-8."
+msgstr "File plugin.js phải là UTF-8 hợp lệ."
+
+msgid "The query parameter cannot be used on the search API."
+msgstr "Tham số query không dùng được trên API tìm kiếm."
+
+msgid "The richtext field may only be output directly in the HTML body."
+msgstr "Trường richtext chỉ được xuất trực tiếp trong phần thân HTML."
+
+msgid "The richtext variable is only allowed in the HTML body (ThemeHtmlState::Body)."
+msgstr "Biến richtext chỉ được phép đặt trong phần thân HTML (ThemeHtmlState::Body)."
+
+msgid "The richtext/url/media variables cannot be output inside ordinary HTML attributes."
+msgstr "Biến richtext/url/media không được phép xuất bên trong thuộc tính HTML thường."
+
+msgid "The search parameter must not be repeated."
+msgstr "Tham số tìm kiếm không được lặp lại."
+
+msgid "The secret type in functions.settings_schema changed; existing data is preserved and execution falls back to the default."
+msgstr "Kiểu secret của functions.settings_schema thay đổi; giữ dữ liệu cũ và fallback về default khi chạy."
+
+msgid "The src/poster attribute must not use scheme-relative URLs."
+msgstr "Thuộc tính src/poster không được dùng scheme-relative URL."
+
+msgid "The srcset attribute contains an invalid URL or descriptor."
+msgstr "Thuộc tính srcset chứa URL hoặc mô tả không hợp lệ."
+
+msgid "The system is in safe mode after restoration; extension routes are temporarily locked."
+msgstr "Hệ thống đang ở safe mode sau khi khôi phục; route mở rộng tạm khóa."
+
+msgid "The system is in safe mode after restoration; extensions are temporarily locked."
+msgstr "Hệ thống đang ở safe mode sau khi khôi phục; gói mở rộng bị tạm khóa."
+
+msgid "The system is in safe mode after restoration; theme functions are temporarily locked."
+msgstr "Hệ thống đang ở safe mode sau khi khôi phục; theme functions bị tạm khóa."
+
+msgid "The term_ref (multiple) field value must be an array of positive integer IDs."
+msgstr "Giá trị trường term_ref (multiple) phải là mảng ID nguyên dương."
+
+msgid "The term_ref field value contains an invalid ID."
+msgstr "Giá trị trường term_ref chứa ID không hợp lệ."
+
+msgid "The term_ref field value exceeds the allowed count."
+msgstr "Giá trị trường term_ref vượt quá số lượng cho phép."
+
+msgid "The term_ref field value must be a positive integer ID."
+msgstr "Giá trị trường term_ref phải là ID nguyên dương."
+
+msgid "The type parameter must not be repeated."
+msgstr "Tham số type không được lặp lại."
+
+msgid "The url / media url variables may only be output inside quoted URL attributes."
+msgstr "Biến url / media url chỉ được xuất bên trong thuộc tính URL được trích dẫn."
+
+msgid "The {% if %} conditional branch in a block template must have balanced opening and closing HTML tags."
+msgstr "Nhánh điều kiện {% if %} trong template block phải cân bằng thẻ đóng mở HTML."
+
+msgid "Theme CSS must be valid UTF-8."
+msgstr "Theme CSS phải là UTF-8 hợp lệ."
+
+msgid "Theme HTML contains a forbidden internal icon marker."
+msgstr "Theme HTML chứa marker icon nội bộ bị cấm."
+
+msgid "Theme JS/SVG must be valid UTF-8."
+msgstr "Theme JS/SVG phải là UTF-8 hợp lệ."
+
+msgid "Theme Pattern preview_asset must be a declared raster image that exists."
+msgstr "Theme Pattern preview_asset phải là ảnh raster đã khai báo và tồn tại."
+
+msgid "Theme content nonce occurs more than once."
+msgstr "Nonce nội dung của theme xuất hiện nhiều hơn một lần."
+
+msgid "Theme declares duplicate page_key values in options_pages."
+msgstr "Theme khai báo trùng page_key trong options_pages."
+
+msgid "Theme exceeds the maximum permitted number of custom_options_pages."
+msgstr "Theme vượt quá số lượng tối đa custom_options_pages cho phép."
+
+msgid "Theme file or directory name is not valid UTF-8."
+msgstr "Tên file hoặc thư mục trong theme không phải UTF-8 hợp lệ."
+
+msgid "Theme functions do not exist or the theme has changed."
+msgstr "Theme functions không tồn tại hoặc đã đổi theme."
+
+msgid "Theme is no longer active."
+msgstr "Theme không còn đang được kích hoạt."
+
+msgid "Theme v1 CSS must be valid UTF-8."
+msgstr "Theme v1 CSS phải là UTF-8 hợp lệ."
+
+msgid "Theme v1 JS/SVG must be valid UTF-8."
+msgstr "Theme v1 JS/SVG phải là UTF-8 hợp lệ."
+
+msgid "Theme v1 declared assets do not match the actual files in the ZIP."
+msgstr "Theme v1 assets khai báo không khớp file thực tế trong ZIP."
+
+msgid "Theme v1 does not support locales/*.json; use languages/*.{pot,po,mo}."
+msgstr "Theme v1 không hỗ trợ locales/*.json; hãy dùng languages/*.{pot,po,mo}."
+
+msgid "Theme v1 exceeds the file limit."
+msgstr "Theme v1 vượt quá giới hạn file."
+
+msgid "Theme v1 exceeds the file size limit."
+msgstr "Theme v1 vượt quá giới hạn kích thước file."
+
+msgid "Theme v1 exceeds the limit of 256 custom icons."
+msgstr "Theme v1 vượt quá giới hạn 256 custom icons."
+
+msgid "Theme v1 exceeds the limit of 32 languages/ files."
+msgstr "Theme v1 vượt quá giới hạn 32 file languages/."
+
+msgid "Theme v1 file must be valid UTF-8."
+msgstr "File theme v1 phải là UTF-8 hợp lệ."
+
+msgid "Theme v1 has languages/ filenames that differ only in case."
+msgstr "Theme v1 có file languages/ trùng tên hoa/thường."
+
+msgid "Theme v1 must declare 'functions' in theme.json corresponding to the functions.js file at the root."
+msgstr "Theme v1 phải khai báo 'functions' trong theme.json tương ứng với file functions.js ở root."
+
+msgid "Theme v1 package contains a file not declared in theme.json."
+msgstr "Gói theme v1 có file chưa được khai báo trong theme.json."
+
+msgid "Theme v1 package contains a file outside the root or allowed directories."
+msgstr "Gói theme v1 chứa file ngoài root hoặc các thư mục được phép."
+
+msgid "There is already a pending confirmation request for this session and action."
+msgstr "Đang có một yêu cầu xác nhận chưa hoàn tất cho phiên và action này."
+
+msgid "This HTML tag must not be self-closing."
+msgstr "Thẻ HTML này không được tự đóng."
+
+msgid "This is an SMTP configuration test email from OpenDash Admin."
+msgstr "Đây là email kiểm tra cấu hình SMTP từ OpenDash Admin."
+
+msgid "This route is for administrators only."
+msgstr "Route chỉ dành cho quản trị viên."
+
+msgid "This route requires a login session; call it through /api/p/."
+msgstr "Route yêu cầu phiên đăng nhập; hãy gọi qua /api/p/."
+
+msgid "To open the popup, press Shift+Enter"
+msgstr "Để mở hộp thoại, nhấn Shift+Enter"
+
+msgid "Toggle accordion"
+msgstr "Chuyển đổi mô-đun nội dung mở rộng/thu gọn được"
+
+msgid "Too many HTML states after the block loop."
+msgstr "Quá nhiều trạng thái HTML sau vòng lặp block."
+
+msgid "Too many HTML states at the block conditional branch."
+msgstr "Quá nhiều trạng thái HTML tại nhánh điều kiện block."
+
+msgid "Too many HTML states in the block loop."
+msgstr "Quá nhiều trạng thái HTML trong vòng lặp block."
+
+msgid "Too many HTML states in the block template."
+msgstr "Quá nhiều trạng thái HTML trong template block."
+
+msgid "Too many pending confirmation requests on the system; please try again later."
+msgstr "Quá nhiều yêu cầu xác nhận đang chờ trên hệ thống; hãy thử lại sau."
+
+msgid "Too many requests; please try again later."
+msgstr "Quá nhiều yêu cầu; vui lòng thử lại sau."
+
+msgid "Too many search requests, please try again later."
+msgstr "Quá nhiều yêu cầu tìm kiếm, vui lòng thử lại sau."
+
+msgid "Total plugin size exceeds the limit."
+msgstr "Tổng dung lượng plugin vượt quá giới hạn."
+
+msgid "Transaction commit error: {0}"
+msgstr "Lỗi commit transaction: {0}"
+
+msgid "Travel and Places"
+msgstr "Du lịch và địa điểm"
+
+msgid "Turquoise"
+msgstr "Ngọc lam"
+
+msgid "URL does not contain a valid host."
+msgstr "URL không chứa host hợp lệ."
+
+msgid "URL does not have a valid port."
+msgstr "URL không có port hợp lệ."
+
+msgid "Unmatched </body> tag."
+msgstr "Thẻ </body> không khớp."
+
+msgid "Unmatched </head> tag."
+msgstr "Thẻ </head> không khớp."
+
+msgid "Unmatched </html> tag or missing <body>."
+msgstr "Thẻ </html> không khớp hoặc thiếu <body>."
+
+msgid "Unquoted HTML attribute value contains an invalid character."
+msgstr "Giá trị thuộc tính HTML không có dấu nháy chứa ký tự không hợp lệ."
+
+msgid "Unsupported content_type for extension route."
+msgstr "content_type không được hỗ trợ cho route mở rộng."
+
+msgid "Unsupported plugin block file: '{0}'."
+msgstr "Tệp block plugin không được hỗ trợ: '{0}'."
+
+msgid "Unsupported plugin languages file: '{0}'."
+msgstr "Tệp languages plugin không được hỗ trợ: '{0}'."
+
+msgid "Unsupported plugin revision entrypoint."
+msgstr "Entrypoint revision plugin không được hỗ trợ."
+
+msgid "Untrusted fragment contains an HTML tag forbidden by C-SEC."
+msgstr "Fragment untrusted chứa thẻ HTML bị C-SEC cấm."
+
+msgid "Updating content requires expected_version."
+msgstr "Cập nhật nội dung yêu cầu expected_version."
+
+msgid "Upload"
+msgstr "Tải lên"
+
+msgid "Uploading image"
+msgstr "Đang tải ảnh lên"
+
+msgid "Upper Alpha"
+msgstr "In hoa"
+
+msgid "Upper Roman"
+msgstr "Số la mã hoa"
+
+msgid "Url"
+msgstr "Url"
+
+msgid "Use arrow keys to navigate."
+msgstr "Sử dụng các phím mũi tên để điều hướng."
+
+msgid "User Defined"
+msgstr "Định nghĩa bởi người dùng"
+
+msgid "Valid"
+msgstr "Hợp lệ"
+
+msgid "Value exceeds the limit of 512 KB."
+msgstr "Value vượt quá giới hạn 512 KB."
+
+msgid "Version '{0}' of plugin '{1}' already exists with different content."
+msgstr "Phiên bản '{0}' của plugin '{1}' đã tồn tại với nội dung khác."
+
+msgid "Vertical align"
+msgstr "Căn dọc"
+
+msgid "Vertical space"
+msgstr "Nằm dọc"
+
+msgid "Visual aids"
+msgstr "Chỉ dẫn trực quan"
+
+msgid "Warn"
+msgstr "Cảnh báo"
+
+msgid "Webhook payload must be valid UTF-8."
+msgstr "Payload webhook phải là UTF-8 hợp lệ."
+
+msgid "White"
+msgstr "Trắng"
+
+msgid "Width:"
+msgstr "Chiều rộng:"
+
+msgid "Word count"
+msgstr "Số từ"
+
+msgid "Words: {0}"
+msgstr "Chữ: {0}"
+
+msgid "Worker process or thread terminated unexpectedly"
+msgstr "Worker process hoặc thread kết thúc bất ngờ"
+
+msgid "Worker process terminated before sending IPC magic"
+msgstr "Worker process kết thúc trước khi gửi IPC magic"
+
+msgid "Worker process terminated unexpectedly"
+msgstr "Worker process kết thúc bất ngờ"
+
+msgid "Yellow"
+msgstr "Vàng"
+
+msgid "You are using {0}"
+msgstr "Bạn đang sử dụng {0}"
+
+msgid "You have sent too many requests. Please try again later."
+msgstr "Bạn đã gửi quá nhiều yêu cầu. Vui lòng thử lại sau."
+
+msgid "You have unsaved changes are you sure you want to navigate away?"
+msgstr "Bạn chưa lưu thay đổi bạn có chắc bạn muốn di chuyển đi?"
+
+msgid "Your browser doesn't support direct access to the clipboard. Please use the Ctrl+X/C/V keyboard shortcuts instead."
+msgstr "Trình duyệt của bạn không hỗ trợ truy cập truy cập bộ nhớ ảo, vui lòng sử dụng các tổ hợp phím Ctrl + X, C, V."
+
+msgid "ZIP contains too many files (maximum 104 files)."
+msgstr "ZIP chứa quá nhiều file (tối đa 104 file)."
+
+msgid "__() domain must be a static string literal."
+msgstr "__() domain phải là chuỗi literal tĩnh."
+
+msgid "__() requires msgid to be a static string literal."
+msgstr "__() yêu cầu msgid là chuỗi literal tĩnh."
+
+msgid "_n() domain must be a static string literal."
+msgstr "_n() domain phải là chuỗi literal tĩnh."
+
+msgid "_n() requires singular and plural to be static string literals."
+msgstr "_n() yêu cầu singular và plural là chuỗi literal tĩnh."
+
+msgid "_x() domain must be a static string literal."
+msgstr "_x() domain phải là chuỗi literal tĩnh."
+
+msgid "_x() requires msgid and context to be static string literals."
+msgstr "_x() yêu cầu msgid và context là chuỗi literal tĩnh."
+
+msgid "alignment"
+msgstr "canh lề"
+
+msgid "austral sign"
+msgstr "ký hiệu austral"
+
+msgid "cannot_remove_field_with_data: Cannot permanently delete field '{0}' when it contains data; disable the field group or revoke it instead."
+msgstr "cannot_remove_field_with_data: Không thể xóa hẳn trường '{0}' khi đã có dữ liệu; hãy tắt nhóm trường hoặc thu hồi."
+
+msgid "cedi sign"
+msgstr "ký hiệu cedi "
+
+msgid "children_html may only be output directly as bare {{ children_html }} in the Container body."
+msgstr "children_html chỉ được xuất trực tiếp dưới dạng bare {{ children_html }} ở thân Container."
+
+msgid "children_html may only be placed directly in the HTML body (outside svg/math/a/button/summary)."
+msgstr "children_html chỉ được đặt trực tiếp ở thân HTML (ngoài svg/math/a/button/summary)."
+
+msgid "children_html must not appear inside for, set, or with."
+msgstr "children_html không được phép nằm trong for, set hoặc with."
+
+msgid "colon sign"
+msgstr "dấu hai chấm"
+
+msgid "content_delete is only permitted in action mode."
+msgstr "content_delete chỉ được phép trong action mode."
+
+msgid "content_purge is only permitted in action mode."
+msgstr "content_purge chỉ được phép trong action mode."
+
+msgid "content_restore and content_purge are only permitted through declared actions."
+msgstr "content_restore và content_purge chỉ được phép qua action khai báo."
+
+msgid "content_restore is only permitted in action mode."
+msgstr "content_restore chỉ được phép trong action mode."
+
+msgid "content_trash_read is only permitted in action mode."
+msgstr "content_trash_read chỉ được phép trong action mode."
+
+msgid "cruzeiro sign"
+msgstr "ký hiệu cruzeiro"
+
+msgid "currency sign"
+msgstr "ký hiệu tiền tệ"
+
+msgid "dollar sign"
+msgstr "ký hiệu đô la"
+
+msgid "dong sign"
+msgstr "ký hiệu đồng"
+
+msgid "drachma sign"
+msgstr "ký hiệu drachma"
+
+msgid "euro-currency sign"
+msgstr "ký hiệu euro"
+
+msgid "example"
+msgstr "ví dụ"
+
+msgid "field_edit_forbidden: The group containing field '{0}' may only be edited by Administrators."
+msgstr "field_edit_forbidden: Nhóm chứa trường '{0}' chỉ cho phép Quản trị viên chỉnh sửa."
+
+msgid "field_key_collision: Field '{0}' conflicts with an existing option key on '{1}'."
+msgstr "field_key_collision: Trường '{0}' trùng khóa tùy chọn sẵn có trên '{1}'."
+
+msgid "field_key_collision: Field '{0}' is duplicated across field groups on '{1}'."
+msgstr "field_key_collision: Trường '{0}' bị trùng giữa các nhóm trường trên '{1}'."
+
+msgid "filter:contact/before_submit failed."
+msgstr "filter:contact/before_submit thất bại."
+
+msgid "filter:content/prepare_save failed."
+msgstr "filter:content/prepare_save thất bại."
+
+msgid "filter:render/head must not contain DOCTYPE."
+msgstr "filter:render/head không được chứa DOCTYPE."
+
+msgid "filter:render/head must not contain html/head/body tags."
+msgstr "filter:render/head không được chứa thẻ html/head/body."
+
+msgid "foreignObject nesting is too deep."
+msgstr "foreignObject lồng nhau quá sâu."
+
+msgid "formatting"
+msgstr "định dạng"
+
+msgid "french franc sign"
+msgstr "ký hiệu franc Pháp"
+
+msgid "german penny symbol"
+msgstr "ký hiệu xu Đức"
+
+msgid "guarani sign"
+msgstr "ký hiệu guarani"
+
+msgid "history"
+msgstr "lịch sử"
+
+msgid "hryvnia sign"
+msgstr "ký hiệu hryvnia"
+
+msgid "incompatible_schema_change: Cannot change the domain of field group '{0}' when redeclaring the package."
+msgstr "incompatible_schema_change: Không thể đổi domain của nhóm trường '{0}' khi tái khai báo gói."
+
+msgid "indentation"
+msgstr "thụt đầu dòng"
+
+msgid "indian rupee sign"
+msgstr "ký hiệu rupee ấn độ"
+
+msgid "kip sign"
+msgstr "ký hiệu đồng kip"
+
+msgid "lira sign"
+msgstr "ký hiệu lira"
+
+msgid "livre tournois sign"
+msgstr "ký hiệu livre tournois"
+
+msgid "manat sign"
+msgstr "ký hiệu manat"
+
+msgid "manifest.json is not valid JSON."
+msgstr "manifest.json không đúng JSON."
+
+msgid "manifest.json must not be a directory."
+msgstr "manifest.json không được là thư mục."
+
+msgid "manifest.json must not be a symlink."
+msgstr "manifest.json không được là symlink."
+
+msgid "mill sign"
+msgstr "ký hiệu mill"
+
+msgid "msgid exceeds the limit of 2 KiB."
+msgstr "msgid vượt quá giới hạn 2 KiB."
+
+msgid "naira sign"
+msgstr "ký hiệu naira"
+
+msgid "new sheqel sign"
+msgstr "ký hiệu new sheqel"
+
+msgid "nordic mark sign"
+msgstr "ký hiệu mark bắc âu"
+
+msgid "od_hook exceeds 32 slots/request"
+msgstr "od_hook vượt quá 32 slot/request"
+
+msgid "od_hook() has an invalid slot name."
+msgstr "od_hook() tên slot không hợp lệ."
+
+msgid "od_hook() may only be output in the HTML body."
+msgstr "od_hook() chỉ được xuất trong thân HTML."
+
+msgid "od_hook() may only be output in the block HTML body."
+msgstr "od_hook() chỉ được xuất trong thân HTML của block."
+
+msgid "od_hook() only accepts a string literal slot and at most one optional parameter."
+msgstr "od_hook() chỉ nhận slot string literal và tối đa một tham số tùy chọn."
+
+msgid "od_hook() requires a string literal slot and an optional parameter expression."
+msgstr "od_hook() yêu cầu string literal slot và biểu thức tham số tùy chọn."
+
+msgid "od_hook() slot must be a string literal."
+msgstr "od_hook() slot phải là string literal."
+
+msgid "od_hook: invalid number in parameter"
+msgstr "od_hook: số không hợp lệ trong tham số"
+
+msgid "od_hook: invalid slot name"
+msgstr "od_hook: tên slot không hợp lệ"
+
+msgid "od_hook: parameter exceeds 16 KiB"
+msgstr "od_hook: tham số vượt quá 16 KiB"
+
+msgid "od_hook: parameter nesting is too deep"
+msgstr "od_hook: tham số lồng quá sâu"
+
+msgid "od_icon exceeds 256 icons/request"
+msgstr "od_icon vượt quá 256 icon/request"
+
+msgid "od_icon exceeds 64 icon types/request"
+msgstr "od_icon vượt quá 64 loại icon/request"
+
+msgid "od_icon exceeds the HTML limit of 512 KiB"
+msgstr "od_icon vượt giới hạn HTML 512 KiB"
+
+msgid "od_icon() class must be a string literal."
+msgstr "od_icon() class phải là string literal."
+
+msgid "od_icon() has an invalid class."
+msgstr "od_icon() class không hợp lệ."
+
+msgid "od_icon() icon name does not exist in the core registry."
+msgstr "od_icon() tên icon không tồn tại trong core registry."
+
+msgid "od_icon() may only be output in the HTML body."
+msgstr "od_icon() chỉ được xuất trong thân HTML."
+
+msgid "od_icon() may only be output in the block HTML body."
+msgstr "od_icon() chỉ được xuất trong thân HTML của block."
+
+msgid "od_icon() name must be a string literal."
+msgstr "od_icon() name phải là string literal."
+
+msgid "od_icon() only accepts name and an optional string literal class."
+msgstr "od_icon() chỉ nhận name và class string literal tùy chọn."
+
+msgid "od_icon() requires a string literal name and an optional class."
+msgstr "od_icon() yêu cầu string literal name và class tùy chọn."
+
+msgid "od_icon: icon name must be a string"
+msgstr "od_icon: tên icon phải là chuỗi"
+
+msgid "od_icon: invalid icon name or class"
+msgstr "od_icon: tên icon hoặc class không hợp lệ"
+
+msgid "od_image exceeds 128 images/request"
+msgstr "od_image vượt quá 128 ảnh/request"
+
+msgid "od_image exceeds the HTML limit of 512 KiB"
+msgstr "od_image vượt giới hạn HTML 512 KiB"
+
+msgid "od_image() alt literal must be a string."
+msgstr "od_image() alt literal phải là chuỗi."
+
+msgid "od_image() attribute parameter must be a string."
+msgstr "od_image() tham số thuộc tính phải là chuỗi."
+
+msgid "od_image() attribute value is invalid under C-SEC."
+msgstr "od_image() giá trị thuộc tính không hợp lệ theo C-SEC."
+
+msgid "od_image() contains an unsupported keyword parameter."
+msgstr "od_image() chứa tham số keyword không được hỗ trợ."
+
+msgid "od_image() does not allow splat (*args/**kwargs)."
+msgstr "od_image() không cho phép splat (*args/**kwargs)."
+
+msgid "od_image() first argument must be a valid media field reference."
+msgstr "od_image() đối số đầu phải là tham chiếu trường media hợp lệ."
+
+msgid "od_image() may only be output in the HTML body."
+msgstr "od_image() chỉ được xuất trong thân HTML."
+
+msgid "od_image() may only be output in the block HTML body."
+msgstr "od_image() chỉ được xuất trong thân HTML của block."
+
+msgid "od_image() must reference a valid media field."
+msgstr "od_image() phải tham chiếu trường media hợp lệ."
+
+msgid "od_image() received duplicate parameters."
+msgstr "od_image() truyền trùng lặp tham số."
+
+msgid "od_image() received too many positional parameters."
+msgstr "od_image() nhận quá nhiều tham số vị trí."
+
+msgid "od_image() requires a media argument in the first position."
+msgstr "od_image() yêu cầu đối số media ở vị trí đầu tiên."
+
+msgid "od_image: attribute parameter must be a string"
+msgstr "od_image: tham số thuộc tính phải là chuỗi"
+
+msgid "od_image: duplicate positional and keyword parameter"
+msgstr "od_image: trùng tham số vị trí và keyword"
+
+msgid "od_image: invalid image attribute"
+msgstr "od_image: thuộc tính ảnh không hợp lệ"
+
+msgid "od_image: invalid number of positional parameters"
+msgstr "od_image: số lượng tham số vị trí không hợp lệ"
+
+msgid "od_image: media argument lacks valid provenance"
+msgstr "od_image: đối số media thiếu provenance hợp lệ"
+
+msgid "page_key in the body does not match the URL path."
+msgstr "page_key trong body không khớp với đường dẫn URL."
+
+msgid "permalink_redirect_limit: maximum {0} active redirects."
+msgstr "permalink_redirect_limit: tối đa {0} redirects đang hoạt động."
+
+msgid "permission_denied: content_save is forbidden on public routes."
+msgstr "permission_denied: content_save bị cấm ở public route."
+
+msgid "peseta sign"
+msgstr "ký hiệu peseta"
+
+msgid "peso sign"
+msgstr "ký hiệu peso"
+
+msgid "quota_exceeded: Exceeded 64 KV operations per run."
+msgstr "quota_exceeded: Vượt quá 64 thao tác KV mỗi lần chạy."
+
+msgid "quota_exceeded: Exceeded the limit of 20 logs per run."
+msgstr "quota_exceeded: Vượt quá giới hạn 20 log mỗi lần chạy."
+
+msgid "quota_exceeded: Exceeded the limit of {0} HTTP requests per run."
+msgstr "quota_exceeded: Vượt quá giới hạn {0} HTTP requests mỗi lần chạy."
+
+msgid "quota_exceeded: Total staged_kv size exceeds 2 MiB."
+msgstr "quota_exceeded: Tổng kích thước staged_kv vượt quá 2 MiB."
+
+msgid "rbac_revoked: Account permissions have been revoked."
+msgstr "rbac_revoked: Quyền của tài khoản đã bị thu hồi."
+
+msgid "ruble sign"
+msgstr "ký hiệu rúp"
+
+msgid "rupee sign"
+msgstr "ký hiệu rupee"
+
+msgid "spesmilo sign"
+msgstr "ký hiệu spesmilo"
+
+msgid "sqlite_schema metadata exceeds the safety limit ({0} objects / 256KiB / 2MiB)."
+msgstr "Metadata sqlite_schema vượt quá giới hạn an toàn ({0} objects / 256KiB / 2MiB)."
+
+msgid "styles"
+msgstr "kiểu"
+
+msgid "tenge sign"
+msgstr "Ký hiệu tenge"
+
+msgid "theme.json does not conform to the theme v1 schema."
+msgstr "theme.json không đúng schema theme v1."
+
+msgid "theme.json must be valid UTF-8."
+msgstr "theme.json phải là UTF-8 hợp lệ."
+
+msgid "theme.json v1 is not valid JSON."
+msgstr "theme.json v1 không đúng định dạng JSON."
+
+msgid "top_level_host_call_forbidden: Host Ops must not be called at top level; call them inside an od.on/addFilter/addAction/addRoute callback."
+msgstr "top_level_host_call_forbidden: Không được gọi Host Op ở top-level; hãy gọi bên trong callback od.on/addFilter/addAction/addRoute."
+
+msgid "tugrik sign"
+msgstr "ký hiệu tugrik"
+
+msgid "turkish lira sign"
+msgstr "ký hiệu lira thổ nhĩ kỳ"
+
+msgid "won sign"
+msgstr "ký hiệu won"
+
+msgid "yen character"
+msgstr "ký hiệu yên"
+
+msgid "yen/yuan character variant one"
+msgstr "ký hiệu yên/yuan biến thể"
+
+msgid "yuan character"
+msgstr "ký hiệu yuan"
+
+msgid "yuan character, in hong kong and taiwan"
+msgstr "ký hiệu yuan, ở hồng kông và đài loan"
+
+msgid "{0} characters"
+msgstr "{0} ký tự"
+
+msgid "{0} columns, {1} rows"
+msgstr "{0} cột, {1} hàng"
+
+msgid "{0} exceeds the limit of {1} characters."
+msgstr "{0} vượt quá giới hạn {1} ký tự."
+
+msgid "{0} is invalid."
+msgstr "{0} không hợp lệ."
+
+msgid "{0} must be exactly 1 valid email address."
+msgstr "{0} phải là đúng 1 địa chỉ email hợp lệ."
+
+msgid "{0} must not contain control characters."
+msgstr "{0} không được chứa ký tự điều khiển."
+
+msgid "{0} words"
+msgstr "{0} chữ"
+
+
+msgid "Non UTF-8 flag"
+msgstr "Cờ không phải UTF-8."
+
+msgid "Unknown storage option {0}"
+msgstr "Tùy chọn lưu trữ không xác định: {0}"
+
+msgid "Missing flag value"
+msgstr "Thiếu giá trị của cờ."
+
+msgid "Repeated option"
+msgstr "Tùy chọn bị lặp."
+
+msgid "Required option {0}"
+msgstr "Thiếu tùy chọn bắt buộc {0}"
+
+msgid "Unknown storage command"
+msgstr "Lệnh lưu trữ không xác định."
+
+msgid "OPENDASH_TOKEN is required."
+msgstr "Cần có OPENDASH_TOKEN."
+
+msgid "Cannot start HTTP runtime."
+msgstr "Không thể khởi động môi trường thực thi HTTP."
+
+msgid "Cannot create HTTP client."
+msgstr "Không thể tạo HTTP client."
+
+msgid "{0} must be a string."
+msgstr "{0} phải là chuỗi."
+
+msgid "Preserved data changed during migration: {0}"
+msgstr "Dữ liệu cần bảo toàn đã thay đổi trong quá trình di chuyển: {0}"
+
+msgid "Insufficient destination space: need {0} bytes, available {1}"
+msgstr "Dung lượng đích không đủ: cần {0} byte, còn trống {1}"
+
+msgid "Changed migration target {0}"
+msgstr "Đích di chuyển đã thay đổi: {0}"
+
+msgid "Unknown legacy file requires explicit reconciliation before cleanup: {0}"
+msgstr "Tệp cũ không xác định cần được đối soát rõ ràng trước khi dọn dẹp: {0}"
+
+msgid "Destination differs: {0}"
+msgstr "Đích có nội dung khác: {0}"
+
+msgid "File verification mismatch: {0}"
+msgstr "Kết quả xác minh tệp không khớp: {0}"
+
+msgid "Invalid theme source: {0}"
+msgstr "Nguồn theme không hợp lệ: {0}"
+
+msgid "Theme integrity mismatch: {0}"
+msgstr "Tính toàn vẹn của theme không khớp: {0}"
+
+msgid "Missing plugin source: {0}"
+msgstr "Thiếu nguồn plugin: {0}"
+
+msgid "OK"
+msgstr "Đồng ý"
+
+msgid "+ AND"
+msgstr "+ VÀ"
+
+msgid "Select {{field}}"
+msgstr "Chọn {{field}}"
+
+msgid "Could not resolve an image. Original content is retained."
+msgstr "Không thể tải hình ảnh. Nội dung gốc được giữ nguyên."
+
+msgid "Apply the HTML edit before saving."
+msgstr "Áp dụng chỉnh sửa HTML trước khi lưu."
+
+msgid "Analysis snapshot exceeds 512 KiB."
+msgstr "Ảnh chụp phân tích vượt quá 512 KiB."
+
+msgid "{{used}}/{{limit}} bytes"
+msgstr "{{used}}/{{limit}} byte"
+
+msgid "Manage templates through typed targets and Template Overrides."
+msgstr "Quản lý template qua đích có kiểu và Ghi đè template."
+
+msgid "cannot_delete_content_type_with_entries: Cannot delete content type while entries exist."
+msgstr "cannot_delete_content_type_with_entries: Không thể xóa loại nội dung khi vẫn còn bản ghi."
+
+msgid "cannot_disable_hierarchy_with_parents: Cannot disable hierarchy while entries have parent_id set."
+msgstr "cannot_disable_hierarchy_with_parents: Không thể tắt phân cấp khi vẫn còn bài viết có bài cha."
+
+msgid "content_type_not_hierarchical: This content type does not enable entry hierarchy."
+msgstr "content_type_not_hierarchical: Loại nội dung này không bật chế độ phân cấp (hierarchical)."
+
+msgid "hierarchy_cycle_or_depth_exceeded: Entry cannot be its own parent."
+msgstr "hierarchy_cycle_or_depth_exceeded: Nội dung không thể tự làm mục cha của chính nó."
+
+msgid "hierarchy_cycle_or_depth_exceeded: Cycle detected in entry hierarchy."
+msgstr "hierarchy_cycle_or_depth_exceeded: Phát hiện vòng lặp trong cây phân cấp nội dung."
+
+msgid "hierarchy_cycle_or_depth_exceeded: Entry hierarchy exceeds max depth of 8."
+msgstr "hierarchy_cycle_or_depth_exceeded: Cây phân cấp nội dung tối đa 8 tầng."
+
+msgid "hierarchy_cycle_or_depth_exceeded: Entry hierarchy creates a cycle or exceeds max depth of 8."
+msgstr "hierarchy_cycle_or_depth_exceeded: Quan hệ cha-con tạo vòng lặp hoặc vượt tối đa 8 cấp."
+
+msgid "cannot_trash_entry_with_children: Cannot move to Trash while active child entries exist."
+msgstr "cannot_trash_entry_with_children: Không thể chuyển vào Thùng rác khi vẫn còn mục con đang hoạt động."
+
+msgid "cannot_purge_entry_with_children: Cannot permanently delete while child entries still reference this entry."
+msgstr "cannot_purge_entry_with_children: Không thể xóa vĩnh viễn khi vẫn còn mục con tham chiếu tới mục này."
+
+msgid "invalid_location_rules_domain: Field group location rules are invalid or mix incompatible domains."
+msgstr "invalid_location_rules_domain: Quy tắc hiển thị nhóm trường không hợp lệ hoặc trộn lẫn phạm vi."
+
+msgid "invalid_location_rules_domain: Content field group can only target content_type."
+msgstr "invalid_location_rules_domain: Nhóm trường Content chỉ gắn với content_type."
+
+msgid "invalid_location_rules_domain: Term field group can only target taxonomy_term."
+msgstr "invalid_location_rules_domain: Nhóm trường Term chỉ gắn với taxonomy_term."
+
+msgid "invalid_location_rules_domain: OptionsPage field group can only target options_page."
+msgstr "invalid_location_rules_domain: Nhóm trường OptionsPage chỉ gắn với options_page."
+
+msgid "cannot_purge_field_group_with_data: Cannot permanently delete field group while persisted values exist."
+msgstr "cannot_purge_field_group_with_data: Không thể xóa vĩnh viễn nhóm trường đang có dữ liệu đã lưu."
+
+msgid "taxonomy_single_selection_violation: This taxonomy allows selecting at most one term."
+msgstr "taxonomy_single_selection_violation: Phân loại này chỉ cho phép chọn tối đa một mục."
+
+msgid "taxonomy_required_on_publish: At least one term is required for this taxonomy before publishing."
+msgstr "taxonomy_required_on_publish: Cần chọn ít nhất một mục cho phân loại bắt buộc trước khi xuất bản."
+
+msgid "default_term_in_use: Cannot delete term currently assigned as the taxonomy default term."
+msgstr "default_term_in_use: Không thể xóa term đang được đặt làm mặc định của phân loại."
+
+msgid "sync_entry_terms_location_cycle: Cannot enable sync_entry_terms inside a field group conditioned on entry_taxonomy."
+msgstr "sync_entry_terms_location_cycle: Không thể bật đồng bộ term_ref bên trong nhóm trường dùng điều kiện entry_taxonomy."
+
+msgid "duplicate_sync_entry_terms_taxonomy: At most one term_ref field may sync each taxonomy on the same content type."
+msgstr "duplicate_sync_entry_terms_taxonomy: Mỗi phân loại chỉ được đồng bộ tối đa bởi một trường term_ref trên cùng loại nội dung."
+
+msgid "invalid_field_group_presentation: Field group cannot mix presentation object with legacy flat layout keys."
+msgstr "invalid_field_group_presentation: Không được trộn lẫn presentation với default_region/default_order/collapsible."
+
+msgid "invalid_field_group_presentation: Field group presentation cannot mix the presentation object with legacy flat layout keys."
+msgstr "invalid_field_group_presentation: Cấu hình hiển thị nhóm trường không được trộn lẫn cấu trúc presentation mới và các khóa phẳng cũ."
+
+msgid "options_page_key_reserved: This options page key is reserved by the system."
+msgstr "options_page_key_reserved: Khóa trang tùy chọn trùng với tên hệ thống được bảo lưu."
+
+msgid "options_page_limit_reached: Site has reached the maximum limit of 64 Custom Options Pages."
+msgstr "options_page_limit_reached: Website đã đạt giới hạn tối đa 64 Custom Options Pages."
+
+msgid "options_page_cannot_delete_with_values: Cannot delete options page while persisted values or field group targets exist."
+msgstr "options_page_cannot_delete_with_values: Không thể xóa trang tùy chọn khi vẫn còn dữ liệu hoặc liên kết nhóm trường."
+
+msgid "options_page_key_conflict: This options page key is already owned by another owner."
+msgstr "options_page_key_conflict: Khóa trang tùy chọn đã được sở hữu bởi một thành phần khác."
+
+msgid "options_page_schema_token_mismatch: Options page field schema has changed; please reload."
+msgstr "options_page_schema_token_mismatch: Cấu trúc trường của trang tùy chọn đã thay đổi, vui lòng tải lại."
+
+msgid "options_page_non_translatable_field: This field is not translatable and can only be edited in the default locale."
+msgstr "options_page_non_translatable_field: Trường này không bật đa ngôn ngữ và chỉ được chỉnh sửa ở ngôn ngữ mặc định."
+
+msgid "Pre-V1 Builder AST (legacy sections layout or schema_version != 1) is not supported in Clean-Slate V1."
+msgstr "Builder AST tiền-V1 (cấu trúc sections cũ hoặc schema_version != 1) không được hỗ trợ ở Clean-Slate V1."
+
+msgid "taxonomy_single_selection_violation: Taxonomy '{0}' allows selecting at most 1 term."
+msgstr "taxonomy_single_selection_violation: Taxonomy '{0}' chỉ cho phép chọn tối đa 1 term."
+
+msgid "taxonomy_required_on_publish: Taxonomy '{0}' requires a term when publishing."
+msgstr "taxonomy_required_on_publish: Taxonomy '{0}' bắt buộc phải có term khi xuất bản."
+
+msgid "Group '{0}' cannot enable sync_entry_terms when using an entry_taxonomy rule."
+msgstr "Nhóm '{0}' không thể bật sync_entry_terms khi dùng rule entry_taxonomy."
+
+msgid "Taxonomy '{0}' can be synced by at most one term_ref field on '{1}'."
+msgstr "Phân loại '{0}' chỉ được đồng bộ bởi tối đa một trường term_ref trên '{1}'."
+
+msgid "Template / Extension Error"
+msgstr "Lỗi template / tiện ích mở rộng"
+
+msgid "Preserved Builder region"
+msgstr "Vùng Builder được giữ nguyên"
+
+msgid "Template layout is invalid."
+msgstr "Bố cục template không hợp lệ."
+
+msgid "Package revision history has been retired. Refresh the installed package list."
+msgstr "Lịch sử phiên bản gói đã ngừng sử dụng. Hãy làm mới danh sách gói đã cài đặt."
+
+msgid "Storage metadata is only valid in V2"
+msgstr "Metadata lưu trữ chỉ hợp lệ trong V2"
+
+msgid "V2 requires storage format 2/schema >=0069"
+msgstr "V2 yêu cầu định dạng lưu trữ 2/schema >=0069"
+
+msgid "Unsupported backup format version"
+msgstr "Phiên bản định dạng bản sao lưu không được hỗ trợ"
+
+msgid "Unsupported archive version"
+msgstr "Phiên bản tệp lưu trữ không được hỗ trợ"
+
+msgid "V2 requires current schema"
+msgstr "V2 yêu cầu schema hiện hành"
+
+msgid "Invalid thumbnail key"
+msgstr "Khóa ảnh thu nhỏ không hợp lệ"
+
+msgid "Invalid media type"
+msgstr "Loại media không hợp lệ"
+
+msgid "Wrong package root"
+msgstr "Thư mục gốc của gói không đúng"
+
+msgid "Invalid direct package key"
+msgstr "Khóa gói trực tiếp không hợp lệ"
+
+msgid "Invalid storage metadata key"
+msgstr "Khóa metadata lưu trữ không hợp lệ"
+
+msgid "Custom SVG icon attribute missing '='"
+msgstr "Thuộc tính biểu tượng SVG tùy chỉnh thiếu '='"
+
+msgid "Custom SVG icon attribute must be quoted"
+msgstr "Thuộc tính biểu tượng SVG tùy chỉnh phải được đặt trong dấu nháy"
+
+msgid "Custom SVG icon has unterminated attribute quote"
+msgstr "Dấu nháy thuộc tính biểu tượng SVG tùy chỉnh chưa được đóng"
+
+msgid "Custom SVG icon attribute value rejected"
+msgstr "Giá trị thuộc tính biểu tượng SVG tùy chỉnh bị từ chối"
+
+msgid "Custom SVG icon filename must be valid kebab-case"
+msgstr "Tên tệp biểu tượng SVG tùy chỉnh phải đúng định dạng kebab-case"
+
+msgid "Custom SVG icon is empty or exceeds 32 KiB"
+msgstr "Biểu tượng SVG tùy chỉnh trống hoặc vượt quá 32 KiB"
+
+msgid "Custom SVG icon contains forbidden markup or script"
+msgstr "Biểu tượng SVG tùy chỉnh chứa mã đánh dấu hoặc script bị cấm"
+
+msgid "Custom SVG icon has unterminated XML declaration"
+msgstr "Khai báo XML của biểu tượng SVG tùy chỉnh chưa được đóng"
+
+msgid "Custom SVG icon has unterminated comment"
+msgstr "Chú thích trong biểu tượng SVG tùy chỉnh chưa được đóng"
+
+msgid "Custom SVG icon must have root <svg> element"
+msgstr "Biểu tượng SVG tùy chỉnh phải có phần tử gốc <svg>"
+
+msgid "Custom SVG icon root <svg> tag is malformed"
+msgstr "Thẻ gốc <svg> của biểu tượng SVG tùy chỉnh sai định dạng"
+
+msgid "Custom SVG icon has trailing content after </svg>"
+msgstr "Biểu tượng SVG tùy chỉnh có nội dung thừa sau </svg>"
+
+msgid "Custom SVG icon missing closing </svg>"
+msgstr "Biểu tượng SVG tùy chỉnh thiếu thẻ đóng </svg>"
+
+msgid "Custom SVG icon may only contain geometry elements"
+msgstr "Biểu tượng SVG tùy chỉnh chỉ được chứa các phần tử hình học"
+
+msgid "Custom SVG icon contains malformed element"
+msgstr "Biểu tượng SVG tùy chỉnh chứa phần tử sai định dạng"
+
+msgid "Custom SVG icon has mismatched closing tag"
+msgstr "Thẻ đóng của biểu tượng SVG tùy chỉnh không khớp"
+
+msgid "Custom SVG icon uses disallowed SVG element"
+msgstr "Biểu tượng SVG tùy chỉnh sử dụng phần tử SVG không được phép"
+
+msgid "Custom SVG icon has unclosed SVG element"
+msgstr "Biểu tượng SVG tùy chỉnh có phần tử SVG chưa được đóng"
+
+msgid "Invalid .pot string."
+msgstr "Chuỗi .pot không hợp lệ."
+
+msgid ".mo/.po files require charset=UTF-8."
+msgstr "File .mo/.po bắt buộc dùng charset=UTF-8."
+
+msgid "Continuation string appears outside a .po entry."
+msgstr "Chuỗi tiếp nối nằm ngoài entry .po."
+
+msgid "Invalid .po line: {line}"
+msgstr "Dòng .po không hợp lệ: {line}"
+
+msgid ".po entry count exceeds 16,384."
+msgstr "Số lượng entry trong .po vượt quá 16.384."
+
+msgid "Duplicate .po entry: '{}'"
+msgstr "Entry .po bị trùng lặp: '{}'"
+
+msgid "msgstr[{k}] index exceeds nplurals={}."
+msgstr "Chỉ số msgstr[{k}] vượt quá nplurals={}."
+
+msgid ".po entry exceeds 64 KiB."
+msgstr "Entry .po vượt quá 64 KiB."
+
+msgid ".po size overflow."
+msgstr "Tràn bộ nhớ .po."
+
+msgid "Total .po string size exceeds 8 MiB."
+msgstr "Tổng kích thước chuỗi .po vượt quá 8 MiB."
+
+msgid ".po strings must be enclosed in double quotes."
+msgstr "Chuỗi .po phải được bọc trong dấu ngoặc kép."
+
+msgid "Invalid trailing '\\' in .po string."
+msgstr "Chuỗi .po kết thúc bằng '\\' không hợp lệ."
+
+msgid "Empty cron field segment"
+msgstr "Đoạn trường cron trống"
+
+msgid "Cron step must be > 0"
+msgstr "Bước cron phải > 0"
+
+msgid "Cron range out of bounds"
+msgstr "Khoảng cron nằm ngoài giới hạn"
+
+msgid "Cron value out of bounds"
+msgstr "Giá trị cron nằm ngoài giới hạn"
+
+msgid "Cron field matches no values"
+msgstr "Trường cron không khớp giá trị nào"
+
+msgid "@every minutes must be 1..=1440"
+msgstr "Số phút của @every phải nằm trong 1..=1440"
+
+msgid "Cron expression must have 5 fields or @hourly/@daily/@every Nm"
+msgstr "Biểu thức cron phải có 5 trường hoặc dùng @hourly/@daily/@every Nm"
+
+msgid "Plugin exceeds maximum of 8 cron jobs"
+msgstr "Plugin vượt quá giới hạn tối đa 8 tác vụ cron"
+
+msgid "Invalid cron job id (must be snake_key)"
+msgstr "ID tác vụ cron không hợp lệ (phải là snake_key)"
+
+msgid "Duplicate cron job id"
+msgstr "ID tác vụ cron bị trùng"
+
+msgid "At most five focus keywords are allowed."
+msgstr "Chỉ cho phép tối đa năm từ khóa trọng tâm."
+
+msgid "Focus keywords must contain 1–80 plain-text characters."
+msgstr "Từ khóa trọng tâm phải chứa 1–80 ký tự văn bản thuần."
+
+msgid "Focus keywords exceed 2 KiB."
+msgstr "Từ khóa trọng tâm vượt quá 2 KiB."
+
+msgid "Use the existing noindex field for entry restrictions."
+msgstr "Hãy dùng trường noindex hiện có để đặt hạn chế cho bài viết."
+
+msgid "Robots policy exceeds 512 bytes."
+msgstr "Chính sách robots vượt quá 512 byte."
+
+msgid "SEO templates require at most 512 plain-text characters."
+msgstr "Mẫu SEO chỉ được chứa tối đa 512 ký tự văn bản thuần."
+
+msgid "Malformed SEO template token."
+msgstr "Token mẫu SEO sai định dạng."
+
+msgid "Unsupported SEO template token: {key}"
+msgstr "Token mẫu SEO không được hỗ trợ: {key}"
+
+msgid "Theme design_tokens exceeds maximum of 200 entries"
+msgstr "design_tokens của theme vượt quá giới hạn tối đa 200 mục"
+
+msgid "Invalid design_tokens key (must match [a-z0-9_-]{1,40})"
+msgstr "Khóa design_tokens không hợp lệ (phải khớp [a-z0-9_-]{1,40})"
+
+msgid "Invalid or unsafe CSS value in design_tokens"
+msgstr "Giá trị CSS trong design_tokens không hợp lệ hoặc không an toàn"
+
+msgid "Invalid theme description"
+msgstr "Mô tả theme không hợp lệ"
+
+msgid "Invalid theme homepage URL"
+msgstr "URL trang chủ theme không hợp lệ"
+
+msgid "Invalid theme license"
+msgstr "Giấy phép theme không hợp lệ"
+
+msgid "Invalid theme tags"
+msgstr "Thẻ theme không hợp lệ"
+
+msgid "Invalid theme screenshot asset path"
+msgstr "Đường dẫn tài nguyên ảnh chụp theme không hợp lệ"
+
+msgid "Theme recent_posts_limit must be between 1 and 24"
+msgstr "recent_posts_limit của theme phải nằm trong khoảng từ 1 đến 24"
+
+msgid "Part format must name a declared part"
+msgstr "Định dạng phần mẫu phải chỉ định một phần mẫu đã khai báo"
+
+msgid "Part editor must name a declared part"
+msgstr "Trình sửa phần mẫu phải chỉ định một phần mẫu đã khai báo"
+
+msgid "Part preview target must name a declared full root"
+msgstr "Đích xem trước phần mẫu phải chỉ định một mẫu trang đầy đủ đã khai báo"
+
+msgid "Too many theme enqueue declarations"
+msgstr "Có quá nhiều khai báo nạp tài nguyên theme"
+
+msgid "Invalid theme style source or media"
+msgstr "Nguồn hoặc thuộc tính media của stylesheet theme không hợp lệ"
+
+msgid "Invalid theme script source"
+msgstr "Nguồn script theme không hợp lệ"
+
+msgid "Invalid or duplicate theme enqueue handle"
+msgstr "Handle nạp tài nguyên theme không hợp lệ hoặc bị trùng"
+
+msgid "Duplicate theme enqueue dependency"
+msgstr "Phụ thuộc nạp tài nguyên theme bị trùng"
+
+msgid "Cyclic theme enqueue dependencies"
+msgstr "Các phụ thuộc nạp tài nguyên theme tạo thành vòng lặp"
+
+msgid "Theme option cannot override a global public URL option with a non-url type"
+msgstr "Tùy chọn theme không thể ghi đè tùy chọn URL công khai toàn cục bằng kiểu không phải url"
+
+msgid "Theme option cannot override a global public media option with an incompatible type"
+msgstr "Tùy chọn theme không thể ghi đè tùy chọn media công khai toàn cục bằng kiểu không tương thích"
+
+msgid "Invalid part editor metadata"
+msgstr "Metadata trình sửa phần mẫu không hợp lệ"
+
+msgid "Document with render hooks exceeds HTML size limit."
+msgstr "Tài liệu có render hook vượt quá giới hạn kích thước HTML."
+
+msgid "Check MiniJinja syntax ({{ ... }}, {% ... %}) or variable names on the highlighted line."
+msgstr "Kiểm tra cú pháp MiniJinja ({{ ... }}, {% ... %}) hoặc tên biến tại dòng được đánh dấu."
+
+msgid "Reserved full-document integration marker in theme source."
+msgstr "Mã nguồn theme chứa marker tích hợp tài liệu đầy đủ được dành riêng."
+
+msgid "Full template requires exactly one literal od_head() and od_footer()."
+msgstr "Mẫu trang đầy đủ yêu cầu đúng một lời gọi od_head() và od_footer() ở dạng literal."
+
+msgid "Document integration calls cannot be conditional or repeated."
+msgstr "Các lời gọi tích hợp tài liệu không được có điều kiện hoặc lặp lại."
+
+msgid "od_footer() must be the final body integration."
+msgstr "od_footer() phải là phần tích hợp cuối cùng trong body."
+
+msgid "Full document must use UTF-8."
+msgstr "Tài liệu đầy đủ phải sử dụng UTF-8."
+
+msgid "SEO metadata is provided by od_head()."
+msgstr "Metadata SEO được cung cấp bởi od_head()."
+
+msgid "Document title is provided by od_head()."
+msgstr "Tiêu đề tài liệu được cung cấp bởi od_head()."
+
+msgid "Canonical and hreflang are provided by od_head()."
+msgstr "Canonical và hreflang được cung cấp bởi od_head()."
+
+msgid "od_head() must be inside head."
+msgstr "od_head() phải nằm trong head."
+
+msgid "od_footer() must be inside body."
+msgstr "od_footer() phải nằm trong body."
+
+msgid "Content follows od_footer()."
+msgstr "Có nội dung sau od_footer()."
+
+msgid "JSON-LD is provided by od_head()."
+msgstr "JSON-LD được cung cấp bởi od_head()."
+
+msgid "Full document requires one doctype/html, charset/viewport and integration pair."
+msgstr "Tài liệu đầy đủ yêu cầu một bộ doctype/html, charset/viewport và cặp tích hợp."
+
+msgid "Full document exceeds size limit."
+msgstr "Tài liệu đầy đủ vượt quá giới hạn kích thước."
+
+msgid "Plugin unavailable"
+msgstr "Plugin không khả dụng"
+
+msgid "Plugin files changed; validate/reload before execution"
+msgstr "Các tệp plugin đã thay đổi; hãy xác thực/nạp lại trước khi thực thi"
+
+msgid "Conflicting installed admin extensions"
+msgstr "Xung đột các thành phần mở rộng Admin đã cài đặt"
+
+msgid "Too many installed blocks"
+msgstr "Có quá nhiều block đã cài đặt"
+
+msgid "Invalid installed block slug"
+msgstr "Slug của block đã cài đặt không hợp lệ"
+
+msgid "Conflicting installed block files"
+msgstr "Xung đột các tệp block đã cài đặt"
+
+msgid "Installed plugin exceeds bounds"
+msgstr "Plugin đã cài đặt vượt quá giới hạn"
+
+msgid "Installed plugin file exceeds bound"
+msgstr "Tệp plugin đã cài đặt vượt quá giới hạn"
+
+msgid "Invalid base64 payload."
+msgstr "Dữ liệu base64 không hợp lệ."
+
+msgid "Invalid base64 character."
+msgstr "Ký tự base64 không hợp lệ."
+
+msgid "Pass If-Match: \"vN\" header from the latest GET response."
+msgstr "Truyền header If-Match: \"vN\" từ phản hồi GET mới nhất."
+
+msgid "Data belongs only to table/list nodes."
+msgstr "Dữ liệu chỉ được thuộc về node table/list."
+
+msgid "Data rows must contain at most 100 flat scalar records."
+msgstr "Các hàng dữ liệu chỉ được chứa tối đa 100 bản ghi phẳng với giá trị vô hướng."
+
+msgid "Unknown data action."
+msgstr "Thao tác dữ liệu không xác định."
+
+msgid "Schema 4 requires current package storage."
+msgstr "Schema 4 yêu cầu cơ chế lưu trữ gói hiện hành."
+
+msgid "HTML tag contains an invalid character at an attribute name position."
+msgstr "Thẻ HTML chứa ký tự không hợp lệ ở vị trí tên thuộc tính."
+
+msgid "HTML tag contains an invalid character after an attribute name."
+msgstr "Cú pháp thẻ HTML chứa ký tự không hợp lệ sau tên thuộc tính."
+
+msgid "CSS url(...) contains an unsafe protocol."
+msgstr "CSS url(...) chứa giao thức nguy hiểm."
+
+msgid "C-SEC forbids HTML escaped state and SVG CDATA inside <script>."
+msgstr "C-SEC cấm HTML escaped state và SVG CDATA trong <script>."
+
+msgid "HTML composition exceeds 512 KiB."
+msgstr "HTML kết hợp vượt quá 512 KiB."
+
+msgid "C-SEC only permits <form method=\"get\">."
+msgstr "C-SEC chỉ cho phép <form method=\"get\">."
+
+msgid "Templates must not close an HTML comment with `--!>`."
+msgstr "Template cấm đóng HTML comment bằng `--!>`."
+
+msgid "Closing </script> tag must not contain whitespace or /."
+msgstr "Thẻ đóng </script> không được chứa khoảng trắng hoặc /."
+
+msgid "Template part graph exceeds 32 occurrences."
+msgstr "Đồ thị phần mẫu vượt quá 32 lần xuất hiện."
+
+msgid "Template part graph exceeds depth 3."
+msgstr "Đồ thị phần mẫu vượt quá độ sâu 3."
+
+msgid "Template part cycle at {key}."
+msgstr "Vòng lặp phần mẫu tại {key}."
+
+msgid "{}:1:1: Parts cannot contain a full HTML document."
+msgstr "{}:1:1: Phần mẫu không được chứa một tài liệu HTML đầy đủ."
+
+msgid "Part context graph exceeds depth 3"
+msgstr "Đồ thị ngữ cảnh phần mẫu vượt quá độ sâu 3"
+
+msgid "Invalid .po line: {0}"
+msgstr "Dòng .po không hợp lệ: {0}"
+
+msgid "Duplicate .po entry: '{0}'"
+msgstr "Entry .po bị trùng lặp: '{0}'"
+
+msgid "msgstr[{0}] index exceeds nplurals={1}."
+msgstr "Chỉ số msgstr[{0}] vượt quá nplurals={1}."
+
+msgid "Unsupported SEO template token: {0}"
+msgstr "Token mẫu SEO không được hỗ trợ: {0}"
+
+msgid "Template part cycle at {0}."
+msgstr "Vòng lặp phần mẫu tại {0}."
+
+msgid "{0}:1:1: Parts cannot contain a full HTML document."
+msgstr "{0}:1:1: Phần mẫu không được chứa một tài liệu HTML đầy đủ."
+
+msgid "restore_taxonomy_conflict: taxonomy_single_selection_violation: Taxonomy '{0}' allows selecting at most 1 term."
+msgstr "restore_taxonomy_conflict: taxonomy_single_selection_violation: Taxonomy '{0}' chỉ cho phép chọn tối đa 1 term."

@@ -161,9 +161,9 @@ pub(super) fn walk_theme_dir(
     for entry in entries {
         let entry = entry.map_err(|e| format!("Lỗi đọc mục thư mục theme: {e}"))?;
         let file_name = entry.file_name();
-        let name = file_name.to_str().ok_or_else(|| {
-            "Theme file or directory name is not valid UTF-8.".to_owned()
-        })?;
+        let name = file_name
+            .to_str()
+            .ok_or_else(|| "Theme file or directory name is not valid UTF-8.".to_owned())?;
         if name.starts_with('.') {
             return Err(format!("Không cho phép entry ẩn trong theme: {name}"));
         }
@@ -308,12 +308,8 @@ pub(super) fn build_theme_check_summary(pkg: &ThemePackage) -> Result<ThemeCheck
 }
 
 pub fn check_theme_path(path: &Path) -> Result<ThemeCheckSummary, String> {
-    let meta = std::fs::metadata(path).map_err(|e| {
-        format!(
-            "Could not access theme path '{}': {e}",
-            path.display()
-        )
-    })?;
+    let meta = std::fs::metadata(path)
+        .map_err(|e| format!("Could not access theme path '{}': {e}", path.display()))?;
     let pkg = if meta.is_file() {
         if meta.len() > V2_MAX_ZIP_BYTES as u64 {
             return Err(format!(

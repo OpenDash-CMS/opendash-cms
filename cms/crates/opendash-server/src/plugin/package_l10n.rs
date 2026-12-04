@@ -37,8 +37,7 @@ pub(crate) fn validate_and_collect_plugin_l10n(
             return Err("File in languages/ exceeds the limit of 256 KiB.");
         }
         if clean.ends_with(".mo") {
-            opendash_core::l10n::parse_mo(bytes)
-                .map_err(|_| "Invalid .mo file in languages/.")?;
+            opendash_core::l10n::parse_mo(bytes).map_err(|_| "Invalid .mo file in languages/.")?;
         } else {
             let text = std::str::from_utf8(bytes)
                 .map_err(|_| "The .po/.pot file in languages/ must be UTF-8.")?;

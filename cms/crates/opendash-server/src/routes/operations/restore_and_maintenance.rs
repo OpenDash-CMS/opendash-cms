@@ -114,7 +114,10 @@ pub async fn get_operation_job(
     let job = crate::storage::operations::get_job(&state.db, &id)
         .await?
         .ok_or_else(|| ApiError::not_found("Không tìm thấy tác vụ vận hành."))?;
-    Ok((StatusCode::OK, Json(super::job_i18n::localize_operation_job(job, &state).await)))
+    Ok((
+        StatusCode::OK,
+        Json(super::job_i18n::localize_operation_job(job, &state).await),
+    ))
 }
 
 pub async fn get_recovery_status(

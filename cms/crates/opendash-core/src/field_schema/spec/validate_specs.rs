@@ -131,7 +131,9 @@ pub(crate) fn validate_conditions<'a>(
                 return Err("conditions must not reference their own field.");
             }
             let Some(target) = lookup_condition_target(&rule.field, sibling_map, top_map) else {
-                return Err("conditions must reference an existing field in the same scope or at the top level.");
+                return Err(
+                    "conditions must reference an existing field in the same scope or at the top level.",
+                );
             };
             if target.is_ui_only()
                 || matches!(
@@ -167,7 +169,9 @@ pub(crate) fn validate_conditions<'a>(
                         return Err("The in operator requires an array of values.");
                     };
                     if arr.is_empty() || arr.len() > 64 {
-                        return Err("The value array for the in operator must contain 1..=64 elements.");
+                        return Err(
+                            "The value array for the in operator must contain 1..=64 elements.",
+                        );
                     }
                     if !arr
                         .iter()
@@ -199,7 +203,9 @@ pub(crate) fn validate_conditions<'a>(
                     match target.field_type {
                         FieldType::Number | FieldType::Range => {
                             if val.as_f64().is_none_or(|f| !f.is_finite()) {
-                                return Err("The gt/lt operators for number/range require a finite number.");
+                                return Err(
+                                    "The gt/lt operators for number/range require a finite number.",
+                                );
                             }
                         }
                         FieldType::Date => {
@@ -209,12 +215,16 @@ pub(crate) fn validate_conditions<'a>(
                         }
                         FieldType::Datetime => {
                             if val.as_str().is_none_or(|s| !valid_iso_datetime_utc(s)) {
-                                return Err("The gt/lt operators for datetime require ISO-8601 UTC.");
+                                return Err(
+                                    "The gt/lt operators for datetime require ISO-8601 UTC.",
+                                );
                             }
                         }
                         FieldType::Time => {
                             if val.as_str().is_none_or(|s| !valid_iso_time(s)) {
-                                return Err("The gt/lt operators for time require HH:MM or HH:MM:SS.");
+                                return Err(
+                                    "The gt/lt operators for time require HH:MM or HH:MM:SS.",
+                                );
                             }
                         }
                         _ => {

@@ -206,7 +206,10 @@ pub async fn create_restore(
         .register_task_handle(&job_id, handle)
         .await;
 
-    Ok((StatusCode::ACCEPTED, Json(super::job_i18n::localize_operation_job(running_job, &state).await)))
+    Ok((
+        StatusCode::ACCEPTED,
+        Json(super::job_i18n::localize_operation_job(running_job, &state).await),
+    ))
 }
 
 impl CreateRestoreRequest {

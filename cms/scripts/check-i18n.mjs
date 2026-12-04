@@ -1,64 +1,19 @@
 #!/usr/bin/env node
 import fs from 'node:fs';
 import path from 'node:path';
-
-const scriptDir = path.dirname(decodeURIComponent(new URL(import.meta.url).pathname).replace(/^\/([A-Za-z]:\/)/, '$1'));
-const cms = path.resolve(scriptDir, '..');
-const src = path.join(cms, 'admin', 'src');
-const failures = [];
-
-function walk(dir) {
-  return fs.readdirSync(dir, { withFileTypes: true }).flatMap(entry => {
-    const file = path.join(dir, entry.name);
-    return entry.isDirectory() ? walk(file) : /\.tsx?$/.test(entry.name) ? [file] : [];
-  });
+import { fileURLToPath } from 'node:url';
+import { auditI18n } from './i18n-inventory.mjs';
+const args = process.argv.slice(2);
+let strict = false, output;
+for (let i = 0; i < args.length; i++) {
+  if (args[i] === '--strict') strict = true;
+  else if (args[i] === '--output' && args[i + 1]) output = args[++i];
+  else if (args[i] === '--help') { console.log('check-i18n.mjs [--strict] [--output report.json]'); process.exit(0); }
+  else { console.error(`Unknown or incomplete argument: ${args[i]}`); process.exit(2); }
 }
-
-function withoutComments(source) {
-  return source.replace(/"(?:\\[\s\S]|[^"\\])*"|'(?:\\[\s\S]|[^'\\])*'|`(?:\\[\s\S]|[^`\\])*`|\/\*[\s\S]*?\*\/|\/\/[^\r\n]*/g,
-    match => match.startsWith('//') || match.startsWith('/*') ? match.replace(/[^\r\n]/g, ' ') : match);
-}
-
-const vietnameseRe = /[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ]/;
-for (const file of walk(src)) {
-  const rel = path.relative(src, file).replace(/\\/g, '/');
-  const content = withoutComments(fs.readFileSync(file, 'utf8'));
-  const lines = content.split(/\r?\n/);
-  for (let i = 0; i < lines.length; i++) {
-    if (vietnameseRe.test(lines[i])) {
-      failures.push(`Hardcoded non-ASCII/Vietnamese literal in ${rel}:${i + 1}`);
-    }
-  }
-}
-
-const jsonTargets = [
-  ...fs.readdirSync(path.join(cms, 'crates', 'opendash-server', 'src', 'builtin_blocks'), { withFileTypes: true })
-    .filter(e => e.isDirectory())
-    .map(e => path.join(cms, 'crates', 'opendash-server', 'src', 'builtin_blocks', e.name, 'block.json'))
-    .filter(f => fs.existsSync(f)),
-  path.join(cms, 'crates', 'opendash-server', 'src', 'builtin_themes', 'opendash-starter', 'theme.json'),
-  ...fs.readdirSync(path.join(cms, 'crates', 'opendash-server', 'src', 'builtin_themes', 'opendash-starter', 'patterns'), { withFileTypes: true })
-    .filter(e => e.isFile() && e.name.endsWith('.json'))
-    .map(e => path.join(cms, 'crates', 'opendash-server', 'src', 'builtin_themes', 'opendash-starter', 'patterns', e.name)),
-];
-
-for (const file of jsonTargets) {
-  const rel = path.relative(cms, file).replace(/\\/g, '/');
-  const parsed = JSON.parse(fs.readFileSync(file, 'utf8'));
-  const normalized = JSON.stringify(parsed);
-  if (vietnameseRe.test(normalized)) {
-    failures.push(`Hardcoded Vietnamese literal in ${rel}`);
-  }
-}
-
-const potPath = path.join(cms, 'l10n', 'opendash.pot');
-const viPoPath = path.join(cms, 'l10n', 'vi.po');
-if (!fs.existsSync(potPath) || !fs.existsSync(viPoPath)) {
-  failures.push('Missing cms/l10n/opendash.pot or cms/l10n/vi.po');
-}
-
-if (failures.length > 0) {
-  console.error(failures.slice(0, 30).join('\n'));
-  process.exit(1);
-}
-console.log('PASS check-i18n: zero hardcoded Vietnamese in admin/src and .pot/.po present.');
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+const report = auditI18n(root);
+if (output) fs.writeFileSync(output, JSON.stringify(report, null, 2) + '\n');
+for (const failure of report.failures.slice(0, 60)) console.error(failure);
+console.log(JSON.stringify({ mode: strict ? 'strict' : 'report', ...report.counts }));
+if (report.invalid.length || strict && report.failures.length) process.exit(1);

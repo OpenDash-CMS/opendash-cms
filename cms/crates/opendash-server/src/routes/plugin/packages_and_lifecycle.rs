@@ -122,24 +122,31 @@ pub async fn plugin_run(
         match serde_json::from_slice(&bytes) {
             Ok(v) => v,
             Err(e) => {
-                return Ok((
-                    StatusCode::BAD_REQUEST,
-                    Json(serde_json::json!({
-                        "success": false,
-                        "data": null,
-                        "error": format!("Dữ liệu đầu vào không phải JSON hợp lệ: {e}"),
-                        "code": "invalid_input",
-                        "correlation_id": ""
-                    })),
-                )
-                    .into_response());
+                return Ok(crate::l10n::error_policy::core_json_error(
+                    (
+                        StatusCode::BAD_REQUEST,
+                        Json(serde_json::json!({
+                            "success": false,
+                            "data": null,
+                            "error": format!("Dữ liệu đầu vào không phải JSON hợp lệ: {e}"),
+                            "code": "invalid_input",
+                            "correlation_id": ""
+                        })),
+                    )
+                        .into_response(),
+                    vec!["/error".to_owned()],
+                ));
             }
         }
     };
 
     match hooks.dispatch_plugin_run(&id, input_val).await {
         Ok(resp) => Ok((StatusCode::OK, Json(resp)).into_response()),
-        Err((status, resp)) => Ok((status, Json(resp)).into_response()),
+        Err((status, resp)) => Ok(crate::l10n::error_policy::plugin_error_response(
+            (status, Json(&resp)).into_response(),
+            resp.code.as_deref(),
+            resp.core_origin,
+        )),
     }
 }
 

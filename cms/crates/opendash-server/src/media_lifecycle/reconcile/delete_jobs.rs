@@ -8,7 +8,9 @@ pub fn parse_media_if_match(headers: &HeaderMap) -> ApiResult<(i64, i64)> {
         .ok_or_else(|| ApiError::precondition_required("Thiếu header If-Match."))?;
 
     opendash_core::media::parse_media_etag_token(raw).ok_or_else(|| {
-        ApiError::precondition_failed("The If-Match header must have the format \"gv<generation>-v<version>\".")
+        ApiError::precondition_failed(
+            "The If-Match header must have the format \"gv<generation>-v<version>\".",
+        )
     })
 }
 

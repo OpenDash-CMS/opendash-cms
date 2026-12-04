@@ -76,7 +76,8 @@ impl PluginManager {
             return Err(mk_err(
                 StatusCode::SERVICE_UNAVAILABLE,
                 "safe_mode",
-                "The system is in safe mode after restoration; extensions are temporarily locked.".into(),
+                "The system is in safe mode after restoration; extensions are temporarily locked."
+                    .into(),
             ));
         }
 
@@ -409,7 +410,7 @@ impl PluginManager {
                 )
                 .await;
                 let (status, mut response) = mk_err(status, code_str, msg);
-                response.core_origin = matches!(err, PluginError::Disabled | PluginError::NotFound | PluginError::OutOfFuel | PluginError::Timeout | PluginError::BadPointer | PluginError::ConcurrencyLimit);
+                response.core_origin = crate::l10n::error_policy::runtime_error_is_core(&err);
                 return Err((status, response));
             }
         };
@@ -465,9 +466,7 @@ impl PluginManager {
                     ));
                 }
             }
-
             let schema = effective_schema.base.descriptor.clone();
-
             let entry_input = opendash_core::content::ContentEntryInput {
                 slug: cmd.slug,
                 title: cmd.title,
@@ -497,7 +496,6 @@ impl PluginManager {
             {
                 return Err(mk_err(err.0, "media_reference_error", err.1.to_string()));
             }
-
             let (hook_locale, hook_group_id) = match cmd.entry_id {
                 Some(entry_id) => {
                     match crate::storage::entries::get_entry_locale_and_group(
@@ -535,7 +533,6 @@ impl PluginManager {
                     (Some(effective_locale), None)
                 }
             };
-
             let operation = if cmd.entry_id.is_some() {
                 "update"
             } else {
@@ -560,7 +557,7 @@ impl PluginManager {
                 return Err((
                     StatusCode::UNPROCESSABLE_ENTITY,
                     PluginRunResponse {
-                    core_origin: veto.core_origin,
+                        core_origin: veto.core_origin,
                         success: false,
                         data: serde_json::to_value(&veto).ok(),
                         error: Some(veto.message),
@@ -570,7 +567,6 @@ impl PluginManager {
                     },
                 ));
             }
-
             let fence = crate::storage::entries::PluginActionFence {
                 owner_fence: owner_fence.clone(),
                 required_role: action_decl.required_role.clone(),
@@ -674,7 +670,6 @@ impl PluginManager {
                 },
             });
         }
-
         if let Some(staged) = exec_out.staged_lifecycle_command {
             // Exhaustive conversion from wire StagedLifecycleOperation to storage LifecycleOperation.
             let domain_op = match staged.operation {
@@ -700,7 +695,9 @@ impl PluginManager {
                 return Err(mk_err(
                     StatusCode::FORBIDDEN,
                     "content_lifecycle_denied",
-                    format!("The extension does not have permission '{required_cap}' for this content type."),
+                    format!(
+                        "The extension does not have permission '{required_cap}' for this content type."
+                    ),
                 ));
             }
             if domain_op == LifecycleOperation::Purge && actor.user.role != crate::auth::Role::Admin
@@ -711,7 +708,6 @@ impl PluginManager {
                     "Only administrators may permanently delete content.".into(),
                 ));
             }
-
             let command = LifecycleCommand {
                 operation: domain_op,
                 type_key: staged.type_key.clone(),
@@ -722,7 +718,6 @@ impl PluginManager {
                 owner_fence: owner_fence.clone(),
                 required_role: action_decl.required_role.clone(),
             };
-
             match domain_op {
                 LifecycleOperation::Trash => {
                     let authority = LifecycleAuthority {
@@ -752,7 +747,7 @@ impl PluginManager {
                     .await;
                     return Ok(ActionCommitOutcome {
                         response: PluginRunResponse {
-                    core_origin: true,
+                            core_origin: true,
                             success: true,
                             data: Some(serde_json::json!({
                                 "output": exec_out.output,
@@ -781,7 +776,6 @@ impl PluginManager {
                         .map_err(|err| {
                             mk_err(err.0, map_lifecycle_api_error_code(&err), err.1.to_string())
                         })?;
-
                     if !preview.needs_confirmation {
                         let authority = LifecycleAuthority {
                             session: actor,
@@ -819,7 +813,7 @@ impl PluginManager {
                         .await;
                         return Ok(ActionCommitOutcome {
                             response: PluginRunResponse {
-                    core_origin: true,
+                                core_origin: true,
                                 success: true,
                                 data: Some(serde_json::json!({
                                     "output": exec_out.output,
@@ -838,7 +832,6 @@ impl PluginManager {
                             },
                         });
                     }
-
                     // Purge or immediate-mode public Restore requires explicit host-owned confirmation
                     // (scoped to Plugin actions).
                     let OwnerFence::Plugin {
@@ -898,7 +891,6 @@ impl PluginManager {
                                 "Internal confirmation store error.".into(),
                             ),
                         })?;
-
                     let prompt_msg = if domain_op == LifecycleOperation::Purge {
                         "Permanently deleting content requires explicit confirmation from an Administrator that it cannot be undone."
                     } else {
@@ -907,7 +899,7 @@ impl PluginManager {
                     return Err((
                         StatusCode::CONFLICT,
                         PluginRunResponse {
-                    core_origin: true,
+                            core_origin: true,
                             success: false,
                             data: None,
                             error: Some(prompt_msg.into()),
@@ -919,7 +911,6 @@ impl PluginManager {
                 }
             }
         }
-
         plugin_storage::record_owner_execution_result(
             &self.db_pool,
             owner_kind,
@@ -930,10 +921,9 @@ impl PluginManager {
             None,
         )
         .await;
-
         Ok(ActionCommitOutcome {
             response: PluginRunResponse {
-                    core_origin: true,
+                core_origin: true,
                 success: true,
                 data: Some(exec_out.output),
                 error: None,

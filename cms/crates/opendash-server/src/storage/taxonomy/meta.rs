@@ -331,7 +331,9 @@ pub(in crate::storage) async fn write_term_meta_and_seo_in_tx(
         // Pre-lookup Role Gate BEFORE token check (never disclose restricted schema on downgrade)
         for key in patch.keys() {
             let Some(entry) = eff.effective_fields.get(key) else {
-                return Err(ApiError::forbidden("You do not have permission to update this field."));
+                return Err(ApiError::forbidden(
+                    "You do not have permission to update this field.",
+                ));
             };
             let Some(grp) = eff
                 .attached_groups
@@ -347,7 +349,9 @@ pub(in crate::storage) async fn write_term_meta_and_seo_in_tx(
             }
             let (_, min_edit, _) = entry.definition.effective_acl();
             if actor_role < min_edit {
-                return Err(ApiError::forbidden("You do not have permission to edit this field."));
+                return Err(ApiError::forbidden(
+                    "You do not have permission to edit this field.",
+                ));
             }
         }
         let token = schema_token
@@ -458,9 +462,7 @@ pub(in crate::storage) async fn write_term_meta_and_seo_in_tx(
         opendash_core::content::PatchField::Omitted => {}
         opendash_core::content::PatchField::Clear => {
             if actor_role != FieldRole::Admin {
-                return Err(ApiError::forbidden(
-                    "Editors cannot edit term SEO.",
-                ));
+                return Err(ApiError::forbidden("Editors cannot edit term SEO."));
             }
             sqlx::query(
                 "UPDATE taxonomy_terms
@@ -479,9 +481,7 @@ pub(in crate::storage) async fn write_term_meta_and_seo_in_tx(
         }
         opendash_core::content::PatchField::Set(seo) => {
             if actor_role != FieldRole::Admin {
-                return Err(ApiError::forbidden(
-                    "Editors cannot edit term SEO.",
-                ));
+                return Err(ApiError::forbidden("Editors cannot edit term SEO."));
             }
             crate::storage::seo::apply_term_robots_in_conn(conn, term_id, &seo.robots).await?;
             let seo = crate::seo::validate_seo_input(&crate::seo::SeoMetadataInput {

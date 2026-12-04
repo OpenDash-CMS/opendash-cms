@@ -4,6 +4,7 @@ export interface DisplayI18n {
   catalog_version: string;
   labels: Record<string, string>;
 }
+const provenanceRoot = Symbol('metadata-provenance-root');
 const displayLeaves = new WeakMap<object, Map<string, string>>();
 const views = new WeakMap<object, { own?: Map<string, string>; children: unknown[]; view: object }>();
 const authored = new Set(['display_i18n', 'values', 'props', 'data', 'rows', 'default', 'presets', 'default_children']);
@@ -41,6 +42,9 @@ function applyDisplay(value: object, display: DisplayI18n): boolean {
       parent = (parent as Record<string, unknown>)[part];
     }
     if (parent && typeof parent === 'object' && leaf && Object.hasOwn(parent, leaf)) {
+      // Keep the authoritative view root alive while any of its raw field objects
+      // is still used after an API adapter unwraps/clones the outer envelope.
+      Object.defineProperty(parent, provenanceRoot, { value, configurable: true });
       const current = displayLeaves.get(parent);
       if (current?.get(leaf) !== text) {
         const labels = new Map(current);
@@ -79,7 +83,7 @@ export function registerMetadataDisplay<T>(data: T): T {
 
 /** Reuse pointers only after exact raw DTO equality, including array order/tokens. */
 export function refreshMetadataDisplay(current: unknown, fresh: unknown): boolean {
-  if (JSON.stringify(current) !== JSON.stringify(fresh)) return false;
+  const same = JSON.stringify(current) === JSON.stringify(fresh);
   let changed = false;
   // A provider/catalog may disappear while the raw DTO stays identical.
   // Remove the old view before installing the fresh authoritative bindings.
@@ -87,6 +91,7 @@ export function refreshMetadataDisplay(current: unknown, fresh: unknown): boolea
     if (displayLeaves.has(object)) { displayLeaves.delete(object); changed = true; }
     if (Object.hasOwn(object, 'display_i18n')) delete (object as { display_i18n?: DisplayI18n }).display_i18n;
   });
+  if (!same) { if (changed) notify(); return false; }
   function pair(a: unknown, b: unknown): void {
     if (!a || !b || typeof a !== 'object' || typeof b !== 'object') return;
     const display = (b as { display_i18n?: DisplayI18n }).display_i18n;

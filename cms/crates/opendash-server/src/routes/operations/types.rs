@@ -331,10 +331,9 @@ pub(super) async fn spawn_restore_worker_process(
     let resp: crate::backup_worker::RestoreWorkerResponse = serde_json::from_str(line)
         .map_err(|_| ApiError::bad_request("Restore worker trả về phản hồi không hợp lệ."))?;
     if !resp.ok {
-        return Err(ApiError::bad_request(
-            resp.error
-                .unwrap_or_else(|| "Restore failed or the passphrase is incorrect.".into()),
-        ));
+        return Err(ApiError::bad_request(resp.error.unwrap_or_else(|| {
+            "Restore failed or the passphrase is incorrect.".into()
+        })));
     }
     Ok(resp)
 }

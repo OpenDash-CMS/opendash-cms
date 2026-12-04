@@ -74,7 +74,9 @@ impl PluginManager {
                 return Err(mk_err(
                     StatusCode::FORBIDDEN,
                     "field_edit_forbidden",
-                    format!("The extension or account does not have permission to write field '{field_key}'."),
+                    format!(
+                        "The extension or account does not have permission to write field '{field_key}'."
+                    ),
                 ));
             }
         }

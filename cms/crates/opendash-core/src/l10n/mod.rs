@@ -64,9 +64,7 @@ pub fn canonicalize_locale_code(raw: &str) -> Result<String, L10nError> {
                 .bytes()
                 .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit())
         {
-            return Err(L10nError::new(
-                "Invalid language code subtag.",
-            ));
+            return Err(L10nError::new("Invalid language code subtag."));
         }
     }
     Ok(normalized)
@@ -83,4 +81,6 @@ pub fn validate_extension_text_domain(domain: &str) -> Result<(), &'static str> 
 }
 
 /// Locale-neutral extraction marker for generated system metadata.
-pub const fn mark_msgid(msgid: &'static str) -> &'static str { msgid }
+pub const fn mark_msgid(msgid: &'static str) -> &'static str {
+    msgid
+}

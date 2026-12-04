@@ -314,7 +314,9 @@ impl ContentTypeSettings {
                 }
                 ContentListColumnKind::MenuOrder | ContentListColumnKind::Parent => {
                     if !col.key.is_empty() {
-                        return Err("The menu_order/parent columns in list_columns do not accept a key.");
+                        return Err(
+                            "The menu_order/parent columns in list_columns do not accept a key.",
+                        );
                     }
                 }
             }

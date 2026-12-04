@@ -496,7 +496,9 @@ pub(crate) fn validate_routes(
                         return Err("Duplicate route parameter (:param) name in the same path.");
                     }
                 } else if seg.contains(':') {
-                    return Err("The ':' character may only appear at the start of a parameter segment (:param).");
+                    return Err(
+                        "The ':' character may only appear at the start of a parameter segment (:param).",
+                    );
                 }
             }
         }

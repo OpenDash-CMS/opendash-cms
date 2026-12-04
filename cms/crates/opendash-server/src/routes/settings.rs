@@ -154,9 +154,7 @@ pub async fn general_put(
         SaveOutcome::SecondaryCmsLocaleLocked => Err(ApiError::bad_request(
             "Ngôn ngữ CMS là cấu hình toàn cục và chỉ được thay đổi ở ngôn ngữ mặc định.",
         )),
-        SaveOutcome::InvalidDateFormat => {
-            Err(ApiError::bad_request("Invalid date format."))
-        }
+        SaveOutcome::InvalidDateFormat => Err(ApiError::bad_request("Invalid date format.")),
         SaveOutcome::SecondaryDateFormatLocked => Err(ApiError::bad_request(
             "The date format is a global setting and can only be changed in the default language.",
         )),

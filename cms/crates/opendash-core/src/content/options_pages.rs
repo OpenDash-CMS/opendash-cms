@@ -95,7 +95,9 @@ impl CustomOptionsPageDeclaration {
                 .chars()
                 .any(|c| c.is_control() && c != '\n')
         {
-            return Err("An options page description must be at most 400 characters and contain no control characters.");
+            return Err(
+                "An options page description must be at most 400 characters and contain no control characters.",
+            );
         }
         if let Some(raw_icon) = self.menu_icon.as_deref() {
             let trimmed = raw_icon.trim();

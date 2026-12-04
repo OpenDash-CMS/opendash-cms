@@ -65,7 +65,6 @@ impl PluginManager {
             .collect())
     }
 }
-
 impl PluginManager {
     pub async fn owner_hook_subscriptions(
         &self,
@@ -95,7 +94,6 @@ impl PluginManager {
         Ok(subs)
     }
 }
-
 impl PluginManager {
     #[allow(dead_code)]
     pub async fn content_hook_subscriptions(
@@ -116,7 +114,6 @@ impl PluginManager {
         Ok(subs)
     }
 }
-
 impl PluginManager {
     pub async fn owner_content_hook_subscriptions(
         &self,
@@ -149,7 +146,6 @@ impl PluginManager {
         Ok(subs)
     }
 }
-
 impl PluginManager {
     #[allow(dead_code)]
     pub async fn filter_subscriptions(
@@ -171,7 +167,6 @@ impl PluginManager {
         Ok(subs)
     }
 }
-
 impl PluginManager {
     pub async fn owner_filter_subscriptions(
         &self,
@@ -204,13 +199,11 @@ impl PluginManager {
         Ok(subs)
     }
 }
-
 impl PluginManager {
     pub fn is_safe_mode(&self) -> bool {
         self.recovery.is_safe_mode()
     }
 }
-
 impl PluginManager {
     pub async fn owner_render_filter_subscriptions(
         &self,
@@ -247,7 +240,6 @@ impl PluginManager {
         Ok(subs)
     }
 }
-
 impl PluginManager {
     #[allow(dead_code)]
     pub async fn filter_content_payload_for_plugin(
@@ -266,7 +258,6 @@ impl PluginManager {
         .await;
     }
 }
-
 impl PluginManager {
     pub async fn filter_content_payload_for_owner(
         &self,
@@ -281,7 +272,6 @@ impl PluginManager {
                 .await
                 .ok()
                 .flatten();
-
         for field_map_key in ["candidate_values", "values"] {
             if let Some(Value::Object(map)) = payload.get_mut(field_map_key) {
                 match (&manifest_opt, &schema_opt) {
@@ -302,7 +292,6 @@ impl PluginManager {
         }
     }
 }
-
 impl PluginManager {
     pub(crate) async fn filter_action_input_for_owner(
         &self,
@@ -347,7 +336,6 @@ impl PluginManager {
         }
     }
 }
-
 impl PluginManager {
     #[allow(clippy::too_many_arguments)]
     pub(crate) async fn run_theme_with_principal(
@@ -382,10 +370,12 @@ impl PluginManager {
                 return Err((
                     StatusCode::NOT_FOUND,
                     PluginRunResponse {
-                    core_origin: true,
+                        core_origin: true,
                         success: false,
                         data: None,
-                        error: Some("Theme functions do not exist or the theme has changed.".into()),
+                        error: Some(
+                            "Theme functions do not exist or the theme has changed.".into(),
+                        ),
                         code: Some("not_found".into()),
                         correlation_id,
                         confirmation: None,
@@ -396,7 +386,7 @@ impl PluginManager {
                 return Err((
                     StatusCode::INTERNAL_SERVER_ERROR,
                     PluginRunResponse {
-                    core_origin: true,
+                        core_origin: true,
                         success: false,
                         data: None,
                         error: Some(err),
@@ -407,7 +397,6 @@ impl PluginManager {
                 ));
             }
         };
-
         let fence = OwnerFence::Theme {
             theme_id: cached.theme_id.clone(),
             revision_id: cached.revision_id.clone(),
@@ -433,7 +422,6 @@ impl PluginManager {
             )
             .await
             .map(|r| r.output);
-
         match run_res {
             Ok(val) => {
                 if !matches!(
@@ -493,7 +481,7 @@ impl PluginManager {
                 Err((
                     StatusCode::BAD_REQUEST,
                     PluginRunResponse {
-                    core_origin: matches!(err, PluginError::Disabled | PluginError::NotFound | PluginError::OutOfFuel | PluginError::Timeout | PluginError::BadPointer | PluginError::ConcurrencyLimit),
+                        core_origin: crate::l10n::error_policy::runtime_error_is_core(&err),
                         success: false,
                         data: None,
                         error: Some(err_msg),
@@ -506,7 +494,6 @@ impl PluginManager {
         }
     }
 }
-
 impl PluginManager {
     #[allow(clippy::too_many_arguments)]
     pub(crate) async fn run_plugin_with_principal(
@@ -535,7 +522,6 @@ impl PluginManager {
                 },
             ));
         }
-
         let (wasm_blob, manifest, revision_generation) = if let Some(dev) =
             crate::dev_mode::DevOverlayConfig::global()
             && dev.has_dev_plugin(id)
@@ -546,7 +532,7 @@ impl PluginManager {
                     (
                         StatusCode::CONFLICT,
                         PluginRunResponse {
-                    core_origin: true,
+                            core_origin: true,
                             success: false,
                             data: None,
                             error: Some(err),
@@ -560,7 +546,7 @@ impl PluginManager {
                     (
                         StatusCode::NOT_FOUND,
                         PluginRunResponse {
-                    core_origin: true,
+                            core_origin: true,
                             success: false,
                             data: None,
                             error: Some("Plugin không tồn tại.".into()),
@@ -584,7 +570,7 @@ impl PluginManager {
                     (
                         StatusCode::INTERNAL_SERVER_ERROR,
                         PluginRunResponse {
-                    core_origin: true,
+                            core_origin: true,
                             success: false,
                             data: None,
                             error: Some(format!("Lỗi cơ sở dữ liệu: {e}")),
@@ -600,7 +586,7 @@ impl PluginManager {
                 return Err((
                     StatusCode::NOT_FOUND,
                     PluginRunResponse {
-                    core_origin: true,
+                        core_origin: true,
                         success: false,
                         data: None,
                         error: Some("Plugin không tồn tại.".into()),
@@ -610,12 +596,11 @@ impl PluginManager {
                     },
                 ));
             };
-
             if !enabled {
                 return Err((
                     StatusCode::BAD_REQUEST,
                     PluginRunResponse {
-                    core_origin: true,
+                        core_origin: true,
                         success: false,
                         data: None,
                         error: Some("Plugin chưa được bật hoặc đã bị vô hiệu hóa.".into()),
@@ -642,12 +627,11 @@ impl PluginManager {
                     },
                 ));
             }
-
             let manifest = serde_json::from_str::<PluginManifest>(&manifest_json).map_err(|e| {
                 (
                     StatusCode::INTERNAL_SERVER_ERROR,
                     PluginRunResponse {
-                    core_origin: true,
+                        core_origin: true,
                         success: false,
                         data: None,
                         error: Some(format!("Manifest trong database không hợp lệ: {e}")),
@@ -657,7 +641,6 @@ impl PluginManager {
                     },
                 )
             })?;
-
             let wasm_blob = crate::plugin::manager::folder_exec::resolve_plugin_executable(
                 &self.db_pool,
                 &self.plugins_root,
@@ -670,7 +653,7 @@ impl PluginManager {
                 (
                     StatusCode::CONFLICT,
                     PluginRunResponse {
-                    core_origin: true,
+                        core_origin: true,
                         success: false,
                         data: None,
                         error: Some(err),
@@ -682,13 +665,11 @@ impl PluginManager {
             })?;
             (wasm_blob, manifest, revision_generation)
         };
-
         let input = if manifest.manifest_schema >= 3 {
             v2_input.unwrap_or(legacy_input)
         } else {
             legacy_input
         };
-
         let run_res = self
             .runtime
             .run_plugin_action_with_principal(
@@ -707,7 +688,6 @@ impl PluginManager {
             )
             .await
             .map(|r| r.output);
-
         match run_res {
             Ok(val) => {
                 if !matches!(
@@ -724,7 +704,6 @@ impl PluginManager {
                     )
                     .await;
                 }
-
                 Ok(PluginRunResponse {
                     core_origin: true,
                     success: true,
@@ -749,7 +728,6 @@ impl PluginManager {
                     PluginError::ModuleCompilation(_) => ("module_compilation", err.to_string()),
                     PluginError::Internal(_) => ("internal_error", err.to_string()),
                 };
-
                 if !matches!(
                     execution_mode,
                     HookExecutionMode::FilterRender | HookExecutionMode::RouteGet
@@ -764,11 +742,10 @@ impl PluginManager {
                     )
                     .await;
                 }
-
                 Err((
                     StatusCode::BAD_REQUEST,
                     PluginRunResponse {
-                    core_origin: matches!(err, PluginError::Disabled | PluginError::NotFound | PluginError::OutOfFuel | PluginError::Timeout | PluginError::BadPointer | PluginError::ConcurrencyLimit),
+                        core_origin: crate::l10n::error_policy::runtime_error_is_core(&err),
                         success: false,
                         data: None,
                         error: Some(err_msg),

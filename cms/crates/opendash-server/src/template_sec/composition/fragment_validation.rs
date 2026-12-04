@@ -135,9 +135,7 @@ pub(crate) fn find_post_render_tag_end(bytes: &[u8], start: usize) -> Result<usi
                 if b.is_ascii_whitespace() {
                     state = PostRenderTagScanState::BeforeAttrName;
                 } else if matches!(b, b'"' | b'\'' | b'<' | b'=' | b'`') {
-                    return Err(
-                        "Unquoted HTML attribute value contains an invalid character.",
-                    );
+                    return Err("Unquoted HTML attribute value contains an invalid character.");
                 }
             }
         }
@@ -215,9 +213,7 @@ pub(crate) fn parse_attributes(
                 let v_start = i;
                 while i < bytes.len() && !bytes[i].is_ascii_whitespace() {
                     if post_render && matches!(bytes[i], b'"' | b'\'' | b'<' | b'>' | b'=' | b'`') {
-                        return Err(
-                            "Unquoted HTML attribute value contains an invalid character.",
-                        );
+                        return Err("Unquoted HTML attribute value contains an invalid character.");
                     }
                     i += 1;
                 }

@@ -461,7 +461,7 @@ pub(super) fn validate_html_and_css_context(
             // literal closing tag inside JavaScript instead of closing it.
             // Reject that opener so template data cannot become executable JS.
             if js_body.contains("<!--") || js_body.contains("<![CDATA[") {
-                return Err("C-SEC cam HTML escaped state va SVG CDATA trong <script>.");
+                return Err("C-SEC forbids HTML escaped state and SVG CDATA inside <script>.");
             }
             if !post_render
                 && !allow_trusted_theme_markup

@@ -251,9 +251,9 @@ pub async fn write_atomic_overwrite(path: &Path, bytes: &[u8]) -> ApiResult<()> 
     static NEXT_TEMP: AtomicU64 = AtomicU64::new(0);
 
     if let Some(parent) = path.parent() {
-        fs::create_dir_all(parent)
-            .await
-            .map_err(|_| ApiError::internal("Could not create the directory containing media variants."))?;
+        fs::create_dir_all(parent).await.map_err(|_| {
+            ApiError::internal("Could not create the directory containing media variants.")
+        })?;
     }
     let sequence = NEXT_TEMP.fetch_add(1, Ordering::Relaxed);
     let staging = path.with_extension(format!("tmp-{}-{sequence}", std::process::id()));
@@ -275,7 +275,9 @@ pub async fn write_atomic_overwrite(path: &Path, bytes: &[u8]) -> ApiResult<()> 
     };
     if rename_result.is_err() {
         let _ = fs::remove_file(&staging).await;
-        return Err(ApiError::internal("Could not safely overwrite the media file."));
+        return Err(ApiError::internal(
+            "Could not safely overwrite the media file.",
+        ));
     }
     Ok(())
 }

@@ -153,7 +153,9 @@ pub(crate) fn validate_search_form_attr_value(
     match (tag_name, attr_name) {
         ("form", "method") => {
             if attr_expr_count != 0 {
-                return Err("C-SEC forbids dynamic interpolation in the method attribute of <form>.");
+                return Err(
+                    "C-SEC forbids dynamic interpolation in the method attribute of <form>.",
+                );
             }
             let decoded = decode_html_entities_for_url(attr_static_buf);
             if !decoded.trim().eq_ignore_ascii_case("get") {

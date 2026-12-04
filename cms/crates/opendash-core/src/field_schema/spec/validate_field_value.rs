@@ -113,7 +113,9 @@ pub fn check_schema_compatibility(
             FieldType::Select | FieldType::EntryRef | FieldType::TermRef
         ) && old_spec.multiple != new_spec.multiple
         {
-            return Err("incompatible_schema_change: Cannot toggle multiple when data already exists.");
+            return Err(
+                "incompatible_schema_change: Cannot toggle multiple when data already exists.",
+            );
         }
         if matches!(old_spec.field_type, FieldType::Media | FieldType::Gallery) {
             let old_k = old_spec.effective_media_kind();

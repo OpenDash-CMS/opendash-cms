@@ -558,7 +558,8 @@ pub async fn run_backup_job_background(
                 summary_json: Some(serde_json::to_string(&summary_meta).unwrap_or_default()),
                 error_code: Some("actor_revoked_or_cancelled".to_string()),
                 error_message: Some(
-                    "The Admin account is no longer valid or the job has been cancelled.".to_string(),
+                    "The Admin account is no longer valid or the job has been cancelled."
+                        .to_string(),
                 ),
             },
         )

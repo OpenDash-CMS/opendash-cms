@@ -42,9 +42,7 @@ pub async fn execute_host_read_request_for_owner(
                         headers: None,
                         body: None,
                     },
-                    Err(_) => {
-                        HostOperationResponse::err("Database data is not valid JSON.")
-                    }
+                    Err(_) => HostOperationResponse::err("Database data is not valid JSON."),
                 },
                 Ok(None) => HostOperationResponse {
                     ok: true,
@@ -392,9 +390,7 @@ pub async fn execute_host_read_request_for_owner(
                 .iter()
                 .any(|f| f.key == key && f.field_type == FieldType::Secret)
             {
-                return HostOperationResponse::err(
-                    "Secret key does not exist in settings_schema.",
-                );
+                return HostOperationResponse::err("Secret key does not exist in settings_schema.");
             }
             let raw_map =
                 match plugin_storage::read_raw_owner_option_map(db, owner_kind, plugin_id).await {

@@ -33,7 +33,7 @@ export function TinyMceEditor(props: TinyMceEditorProps) {
   const [picker, setPicker] = useState(false);
   const languageToken = `${uiLocale}:${bootstrap.catalog_etag}`;
   const desiredLanguage = useRef(languageToken); desiredLanguage.current = languageToken;
-  const languageDraft = useRef<{ html: string; projected: boolean; bookmark: ReturnType<Editor['selection']['getBookmark']> } | null>(null);
+  const languageDraft = useRef<{ html: string; value: string; projected: boolean; bookmark: ReturnType<Editor['selection']['getBookmark']> } | null>(null);
   const bookmark = useRef<ReturnType<Editor['selection']['getBookmark']>>();
   const emit = () => {
     const editor = instance.current;
@@ -64,7 +64,7 @@ export function TinyMceEditor(props: TinyMceEditorProps) {
         toolbar: latest.current.toolbar === 'minimal'
           ? 'undo redo | bold italic | bullist numlist | link'
           : 'undo redo | blocks | bold italic underline strikethrough | bullist numlist | link odimage table | removeformat',
-        block_formats: 'Paragraph=p; Heading 2=h2; Heading 3=h3; Heading 4=h4; Quote=blockquote; Preformatted=pre',
+        block_formats: `${__('Paragraph')}=p; ${__('Heading 2')}=h2; ${__('Heading 3')}=h3; ${__('Heading 4')}=h4; ${__('Blockquote')}=blockquote; ${__('Preformatted')}=pre`,
         convert_urls: false, relative_urls: false, statusbar: true,
         object_resizing: false, paste_data_images: false,
         editable_root: !latest.current.projected,
@@ -86,7 +86,7 @@ export function TinyMceEditor(props: TinyMceEditorProps) {
             latest.current.onReady?.(editor);
             const draft = languageDraft.current;
             languageDraft.current = null;
-            if (draft && draft.projected === Boolean(latest.current.projected) && !replacement.current) {
+            if (draft && draft.value === latest.current.value && draft.projected === Boolean(latest.current.projected)) {
               editor.setContent(draft.html);
               serialized.current = editor.getContent();
               try { editor.selection.moveToBookmark(draft.bookmark); } catch { /* Preserve text even when selection paths changed. */ }
@@ -118,8 +118,11 @@ export function TinyMceEditor(props: TinyMceEditorProps) {
     return () => {
       if (created && !created.removed && languageToken !== desiredLanguage.current && !replacement.current) {
         try {
-          languageDraft.current = { html: created.getContent(), projected: Boolean(latest.current.projected), bookmark: created.selection.getBookmark(2, true) };
-          emit();
+          languageDraft.current = { html: created.getContent(), value: latest.current.value, projected: Boolean(latest.current.projected), bookmark: created.selection.getBookmark(2, true) };
+          if (latest.current.validate?.() !== false) {
+            const emitted = emit();
+            if (emitted && languageDraft.current && !latest.current.projected) languageDraft.current.value = cleanRichText(languageDraft.current.html);
+          }
         } catch { /* Existing draft ownership remains with the parent. */ }
       }
       cancelled = true; unregister(); created?.remove(); instance.current = null;

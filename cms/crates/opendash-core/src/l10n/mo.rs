@@ -51,14 +51,14 @@ pub fn parse_mo(bytes: &[u8]) -> Result<Catalog, L10nError> {
     let major = revision >> 16;
     let minor = revision & 0xffff;
     if major != 0 || minor > 1 {
-        return Err(L10nError::new(
-            "Unsupported .mo file revision version.",
-        ));
+        return Err(L10nError::new("Unsupported .mo file revision version."));
     }
 
     let nstrings = endian.read_u32(bytes, 8)? as usize;
     if nstrings > MAX_CATALOG_ENTRIES {
-        return Err(L10nError::new("The number of strings in .mo exceeds 16,384."));
+        return Err(L10nError::new(
+            "The number of strings in .mo exceeds 16,384.",
+        ));
     }
     let orig_table_offset = endian.read_u32(bytes, 12)? as usize;
     let trans_table_offset = endian.read_u32(bytes, 16)? as usize;
@@ -86,7 +86,9 @@ pub fn parse_mo(bytes: &[u8]) -> Result<Catalog, L10nError> {
         .checked_add(table_bytes)
         .ok_or_else(|| L10nError::new(".mo translation table offset overflow."))?;
     if orig_end > bytes.len() || trans_end > bytes.len() {
-        return Err(L10nError::new("The .mo string table exceeds the file size."));
+        return Err(L10nError::new(
+            "The .mo string table exceeds the file size.",
+        ));
     }
 
     let mut total_materialized: usize = 0;

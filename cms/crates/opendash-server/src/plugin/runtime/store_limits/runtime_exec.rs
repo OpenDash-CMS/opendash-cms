@@ -272,12 +272,12 @@ impl PluginRuntime {
         })
         .map_err(|e| PluginError::Internal(format!("Could not start worker process: {e}")))?;
 
-        let mut child_stdin = child.take_stdin().ok_or_else(|| {
-            PluginError::Internal("Could not open worker process stdin".into())
-        })?;
-        let child_stdout = child.take_stdout().ok_or_else(|| {
-            PluginError::Internal("Could not open worker process stdout".into())
-        })?;
+        let mut child_stdin = child
+            .take_stdin()
+            .ok_or_else(|| PluginError::Internal("Could not open worker process stdin".into()))?;
+        let child_stdout = child
+            .take_stdout()
+            .ok_or_else(|| PluginError::Internal("Could not open worker process stdout".into()))?;
 
         let child_ref = Arc::new(std::sync::Mutex::new(Some(child)));
         let worker_thread_ref = Arc::new(std::sync::Mutex::new(None));
@@ -310,10 +310,12 @@ impl PluginRuntime {
                     let code_len = code_bytes.len() as u32;
                     child_stdin
                         .write_all(&code_len.to_le_bytes())
-                        .map_err(|e| PluginError::Internal(format!("Error writing code len: {e}")))?;
-                    child_stdin
-                        .write_all(&code_bytes)
-                        .map_err(|e| PluginError::Internal(format!("Error writing code bytes: {e}")))?;
+                        .map_err(|e| {
+                            PluginError::Internal(format!("Error writing code len: {e}"))
+                        })?;
+                    child_stdin.write_all(&code_bytes).map_err(|e| {
+                        PluginError::Internal(format!("Error writing code bytes: {e}"))
+                    })?;
 
                     let req = crate::plugin::worker::WorkerInvocationRequest {
                         default_locale: input
@@ -489,7 +491,8 @@ impl PluginRuntime {
         {
             guard.cleanup();
             return Err(PluginError::InvalidOutput(
-                "content_restore and content_purge are only permitted through declared actions.".into(),
+                "content_restore and content_purge are only permitted through declared actions."
+                    .into(),
             ));
         }
 
@@ -568,7 +571,9 @@ impl PluginRuntime {
             let begin_budget_ms = cur_rem.as_millis().max(1);
             if let Err(e) = plugin_kv::set_busy_timeout(conn, begin_budget_ms as u128).await {
                 guard.cleanup();
-                return Err(PluginError::Internal(format!("Error setting busy_timeout: {e}")));
+                return Err(PluginError::Internal(format!(
+                    "Error setting busy_timeout: {e}"
+                )));
             }
 
             if let Err(e) = plugin_kv::begin_immediate(conn).await {
@@ -732,10 +737,11 @@ impl PluginRuntime {
                     let _ = plugin_kv::rollback(conn).await;
                     let _ = plugin_kv::set_busy_timeout(conn, initial_busy_timeout as u128).await;
                     guard.cleanup();
-                    return Err(PluginError::Internal(format!("Error writing plugin_logs: {e}")));
+                    return Err(PluginError::Internal(format!(
+                        "Error writing plugin_logs: {e}"
+                    )));
                 }
             }
-
             #[cfg(test)]
             {
                 if TEST_STAGE_WRITE_PAUSE.load(Ordering::SeqCst) {
@@ -743,7 +749,6 @@ impl PluginRuntime {
                     tokio::time::sleep(Duration::from_millis(1500)).await;
                 }
             }
-
             // --- COMMIT HANDOVER POINT ---
             if Instant::now() >= deadline || cancellation_token.load(Ordering::Relaxed) {
                 let _ = plugin_kv::rollback(conn).await;
@@ -751,14 +756,11 @@ impl PluginRuntime {
                 guard.cleanup();
                 return Err(PluginError::Timeout);
             }
-
             let cur_rem = deadline.saturating_duration_since(Instant::now());
             let commit_budget_ms = cur_rem.as_millis().max(1);
             let _ = plugin_kv::set_busy_timeout(conn, commit_budget_ms as u128).await;
-
             let commit_res = plugin_kv::commit(conn).await;
             let _ = plugin_kv::set_busy_timeout(conn, initial_busy_timeout as u128).await;
-
             match commit_res {
                 Ok(_) => {
                     commit_guard.committed = true;
@@ -782,7 +784,6 @@ impl PluginRuntime {
                 }
             }
         }
-
         guard.cleanup();
         Ok(ActionExecutionOutput {
             output: output_val,

@@ -305,8 +305,12 @@ pub(super) fn validate_dev_root_dir(dir: &Path) -> Result<PathBuf, String> {
             abs.display()
         ));
     }
-    fs::canonicalize(&abs)
-        .map_err(|e| format!("Could not canonicalize dev directory '{}': {e}", abs.display()))
+    fs::canonicalize(&abs).map_err(|e| {
+        format!(
+            "Could not canonicalize dev directory '{}': {e}",
+            abs.display()
+        )
+    })
 }
 
 /// Resolves a relative contract path safely within `canonical_root`, rejecting
@@ -414,7 +418,9 @@ pub(super) fn scan_contract_subdir_files(
         return Err(format!("Dev path '{subdir}' is not a directory."));
     }
     if depth > MAX_DEV_SCAN_DEPTH {
-        return Err(format!("Dev directory '{subdir}' exceeds the permitted depth."));
+        return Err(format!(
+            "Dev directory '{subdir}' exceeds the permitted depth."
+        ));
     }
 
     let entries =
@@ -472,8 +478,8 @@ pub fn read_dev_theme_asset_from_root(
     let cap = crate::theme::theme_entry_cap_and_allowlist(&safe_rel).map_err(str::to_owned)?;
     let (bytes, _, _) = read_bounded_contract_file(canonical_root, &safe_rel, cap)?;
     if safe_rel.ends_with(".css") {
-        let css = std::str::from_utf8(&bytes)
-            .map_err(|_| "Theme CSS must be valid UTF-8.".to_owned())?;
+        let css =
+            std::str::from_utf8(&bytes).map_err(|_| "Theme CSS must be valid UTF-8.".to_owned())?;
         crate::template_sec::validate_safe_css_for_path(css, Some(&safe_rel))
             .map_err(str::to_owned)?;
     } else if safe_rel.ends_with(".js") || safe_rel.ends_with(".mjs") || safe_rel.ends_with(".svg")

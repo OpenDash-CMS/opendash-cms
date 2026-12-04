@@ -379,7 +379,9 @@ pub(crate) fn validate_single_field_spec<'a>(
                 if !s.is_empty() {
                     let cleaned = sanitize_richtext(s)?;
                     if cleaned.len() > limit {
-                        return Err("The default richtext value exceeds max_bytes after sanitization.");
+                        return Err(
+                            "The default richtext value exceeds max_bytes after sanitization.",
+                        );
                     }
                 }
             }
@@ -513,9 +515,7 @@ pub(crate) fn validate_single_field_spec<'a>(
                         return Err("A default checkbox element must be a string.");
                     };
                     if !opt_vals.contains(s) || !seen.insert(s) {
-                        return Err(
-                            "A default checkbox value is not in options or is duplicated.",
-                        );
+                        return Err("A default checkbox value is not in options or is duplicated.");
                     }
                 }
                 if arr.len() > max_i {
@@ -703,7 +703,9 @@ pub(crate) fn validate_single_field_spec<'a>(
             if let Some(def) = spec.default.as_ref().filter(|v| !v.is_null()) {
                 if spec.multiple {
                     let Some(arr) = def.as_array() else {
-                        return Err("A default entry_ref multiple value must be an array of integers.");
+                        return Err(
+                            "A default entry_ref multiple value must be an array of integers.",
+                        );
                     };
                     if arr.len() > max_i {
                         return Err("The default entry_ref value exceeds max_items.");
@@ -790,7 +792,9 @@ pub(crate) fn validate_single_field_spec<'a>(
             if let Some(def) = spec.default.as_ref().filter(|v| !v.is_null()) {
                 if spec.multiple {
                     let Some(arr) = def.as_array() else {
-                        return Err("A default term_ref multiple value must be an array of integers.");
+                        return Err(
+                            "A default term_ref multiple value must be an array of integers.",
+                        );
                     };
                     if arr.len() > max_i {
                         return Err("The default term_ref value exceeds max_items.");

@@ -71,10 +71,10 @@ impl PluralRule {
                 plural_src = Some(val.trim());
             }
         }
-        let nplurals =
-            nplurals.ok_or_else(|| L10nError::new("The Plural-Forms header is missing nplurals."))?;
-        let plural_src =
-            plural_src.ok_or_else(|| L10nError::new("The Plural-Forms header is missing plural=."))?;
+        let nplurals = nplurals
+            .ok_or_else(|| L10nError::new("The Plural-Forms header is missing nplurals."))?;
+        let plural_src = plural_src
+            .ok_or_else(|| L10nError::new("The Plural-Forms header is missing plural=."))?;
 
         let tokens = tokenize(plural_src)?;
         let mut parser = Parser {
@@ -83,7 +83,9 @@ impl PluralRule {
         };
         let expr = parser.parse_expr(0)?;
         if parser.pos != tokens.len() {
-            return Err(L10nError::new("The plural expression contains extra tokens."));
+            return Err(L10nError::new(
+                "The plural expression contains extra tokens.",
+            ));
         }
         Ok(Self {
             nplurals,
@@ -163,7 +165,9 @@ fn tokenize(src: &str) -> Result<Vec<Token>, L10nError> {
     let mut i = 0;
     while i < bytes.len() {
         if tokens.len() >= MAX_TOKENS {
-            return Err(L10nError::new("The Plural-Forms expression exceeds 128 tokens."));
+            return Err(L10nError::new(
+                "The Plural-Forms expression exceeds 128 tokens.",
+            ));
         }
         match bytes[i] {
             b' ' | b'\t' | b'\r' | b'\n' => i += 1,
@@ -290,7 +294,9 @@ impl<'a> Parser<'a> {
             self.next();
             let t_br = self.parse_expr(depth + 1)?;
             if !matches!(self.next(), Some(Token::Colon)) {
-                return Err(L10nError::new("Missing ':' in the conditional operator ? :."));
+                return Err(L10nError::new(
+                    "Missing ':' in the conditional operator ? :.",
+                ));
             }
             let f_br = self.parse_expr(depth + 1)?;
             Ok(PluralExpr::Ternary(
@@ -373,9 +379,7 @@ impl<'a> Parser<'a> {
             self.next();
             let rhs = self.parse_unary(depth)?;
             if matches!(rhs, PluralExpr::Num(0)) {
-                return Err(L10nError::new(
-                    "Modulo by 0 is forbidden in Plural-Forms.",
-                ));
+                return Err(L10nError::new("Modulo by 0 is forbidden in Plural-Forms."));
             }
             lhs = PluralExpr::BinOp(BinOp::Mod, Box::new(lhs), Box::new(rhs));
         }

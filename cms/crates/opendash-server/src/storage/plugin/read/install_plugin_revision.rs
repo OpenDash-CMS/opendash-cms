@@ -120,10 +120,9 @@ pub async fn install_plugin_revision_with_l10n(
     )
     .map_err(PluginStorageError::Internal)?;
 
-    let mut tx = db_pool
-        .begin()
-        .await
-        .map_err(|e| PluginStorageError::Internal(format!("Error opening plugin transaction: {e}")))?;
+    let mut tx = db_pool.begin().await.map_err(|e| {
+        PluginStorageError::Internal(format!("Error opening plugin transaction: {e}"))
+    })?;
     // Upsert plugin row first so FK plugin_revisions(plugin_id) -> plugins(id) is satisfied.
     sqlx::query(
         "INSERT INTO plugins (id, version, name, description, manifest_json, wasm_blob, enabled, last_error, revision_generation, cas_version, updated_at)
@@ -241,11 +240,13 @@ pub async fn install_plugin_revision_with_l10n(
         .map_err(map_cnt_err)?;
     crate::storage::plugin_projections::delete_plugin_projections_in_tx(&mut tx, &manifest.id)
         .await
-        .map_err(|e| PluginStorageError::Internal(format!("Error deleting old plugin projections: {e}")))?;
+        .map_err(|e| {
+            PluginStorageError::Internal(format!("Error deleting old plugin projections: {e}"))
+        })?;
 
-    tx.commit()
-        .await
-        .map_err(|e| PluginStorageError::Internal(format!("Plugin installation commit error: {e}")))?;
+    tx.commit().await.map_err(|e| {
+        PluginStorageError::Internal(format!("Plugin installation commit error: {e}"))
+    })?;
     crate::cache::SiteCacheEpoch::global().bump();
 
     Ok(revision_id)
@@ -352,10 +353,9 @@ pub async fn set_plugin_enabled_cas(
     plugins_root: &Path,
 ) -> Result<i64, PluginStorageError> {
     let _package_guard = crate::package_fs::gate().write().await;
-    let mut tx = db_pool
-        .begin()
-        .await
-        .map_err(|e| PluginStorageError::Internal(format!("Error opening plugin transaction: {e}")))?;
+    let mut tx = db_pool.begin().await.map_err(|e| {
+        PluginStorageError::Internal(format!("Error opening plugin transaction: {e}"))
+    })?;
     sqlx::query("UPDATE bootstrap SET initialized = initialized WHERE id = 1")
         .execute(&mut *tx)
         .await

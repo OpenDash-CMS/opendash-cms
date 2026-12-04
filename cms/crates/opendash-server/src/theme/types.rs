@@ -58,8 +58,9 @@ pub(crate) fn validate_theme_files(
         }
     }
     let manifest_json = required_theme_utf8(&files, "theme.json")?.to_owned();
-    let manifest: ThemeManifest = serde_json::from_str(&manifest_json)
-        .map_err(|_| V2ZipError::BadRequest("theme.json does not conform to the theme v1 schema."))?;
+    let manifest: ThemeManifest = serde_json::from_str(&manifest_json).map_err(|_| {
+        V2ZipError::BadRequest("theme.json does not conform to the theme v1 schema.")
+    })?;
     manifest.validate().map_err(V2ZipError::BadRequest)?;
     // Validate schema even for packages declaring no HTML templates; defaults
     // and sample option values must agree before any revision is installed.
@@ -103,8 +104,9 @@ pub(crate) fn validate_theme_files(
     if let Some(func_bytes) = files.get("functions.js") {
         let src = std::str::from_utf8(func_bytes)
             .map_err(|_| V2ZipError::BadRequest("The functions.js file must be valid UTF-8."))?;
-        crate::plugin::js_runtime::validate_js_module_syntax(src)
-            .map_err(|_| V2ZipError::BadRequest("The functions.js file has a JavaScript syntax error."))?;
+        crate::plugin::js_runtime::validate_js_module_syntax(src).map_err(|_| {
+            V2ZipError::BadRequest("The functions.js file has a JavaScript syntax error.")
+        })?;
     }
 
     // D01: every regular asset member must be explicitly listed in the
@@ -217,23 +219,20 @@ pub(crate) fn validate_theme_files(
                 ));
             }
             if path.ends_with(".mo") {
-                opendash_core::l10n::parse_mo(raw).map_err(|_| {
-                    V2ZipError::BadRequest("Invalid .mo file in languages/.")
-                })?;
+                opendash_core::l10n::parse_mo(raw)
+                    .map_err(|_| V2ZipError::BadRequest("Invalid .mo file in languages/."))?;
             } else if path.ends_with(".po") {
                 let text = std::str::from_utf8(raw).map_err(|_| {
                     V2ZipError::BadRequest("The .po file in languages/ must be UTF-8.")
                 })?;
-                opendash_core::l10n::compile_po_to_mo(text).map_err(|_| {
-                    V2ZipError::BadRequest("Invalid .po file in languages/.")
-                })?;
+                opendash_core::l10n::compile_po_to_mo(text)
+                    .map_err(|_| V2ZipError::BadRequest("Invalid .po file in languages/."))?;
             } else if path.ends_with(".pot") {
                 let text = std::str::from_utf8(raw).map_err(|_| {
                     V2ZipError::BadRequest("The .pot file in languages/ must be UTF-8.")
                 })?;
-                opendash_core::l10n::PotDocument::parse(text).map_err(|_| {
-                    V2ZipError::BadRequest("Invalid .pot file in languages/.")
-                })?;
+                opendash_core::l10n::PotDocument::parse(text)
+                    .map_err(|_| V2ZipError::BadRequest("Invalid .pot file in languages/."))?;
             } else {
                 return Err(V2ZipError::BadRequest(
                     "Files in languages/ of a v1 theme must have a .pot, .po, or .mo extension.",

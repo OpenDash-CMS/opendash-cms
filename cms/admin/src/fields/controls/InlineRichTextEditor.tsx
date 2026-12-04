@@ -38,6 +38,6 @@ export function InlineRichTextEditor(props: InlineRichTextEditorProps) {
       }} className="min-h-64 w-full rounded border p-2 font-mono text-sm" />
       : <TinyMceEditor {...props} />}
     {error && <p role="alert">{error}</p>}
-    <p className={over ? 'text-xs text-red-700' : 'text-xs text-zinc-500'}>{bytes}/{props.maxBytes ?? 32768} bytes</p>
+    <p className={over ? 'text-xs text-red-700' : 'text-xs text-zinc-500'}>{__('{{used}}/{{limit}} bytes', { used: bytes, limit: props.maxBytes ?? 32768 })}</p>
   </div>;
 }

@@ -63,7 +63,9 @@ fn normalize_optional_description(raw: Option<String>) -> Result<Option<String>,
         return Ok(None);
     }
     if s.chars().count() > 400 || s.chars().any(|c| c.is_control() && c != '\n') {
-        return Err("A content type description must be at most 400 characters and contain no control characters.");
+        return Err(
+            "A content type description must be at most 400 characters and contain no control characters.",
+        );
     }
     Ok(Some(s))
 }
@@ -121,7 +123,9 @@ impl ContentTypeDefinition {
         if let Some(desc) = self.description.as_deref()
             && (desc.chars().count() > 400 || desc.chars().any(|c| c.is_control() && c != '\n'))
         {
-            return Err("A content type description must be at most 400 characters and contain no control characters.");
+            return Err(
+                "A content type description must be at most 400 characters and contain no control characters.",
+            );
         }
         let mut settings = self.settings.clone();
         settings.validate_and_normalize()?;

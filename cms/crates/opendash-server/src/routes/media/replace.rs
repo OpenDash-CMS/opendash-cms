@@ -78,7 +78,9 @@ pub async fn media_replace(
         .and_then(|s| s.parse::<usize>().ok())
     {
         if len == 0 {
-            return Err(ApiError::bad_request("The replacement file is empty (0 bytes)."));
+            return Err(ApiError::bad_request(
+                "The replacement file is empty (0 bytes).",
+            ));
         }
         if len > max_bytes {
             return Err(ApiError(
@@ -97,8 +99,9 @@ pub async fn media_replace(
         while let Some(frame_res) =
             std::future::poll_fn(|cx| Pin::new(&mut body).poll_frame(cx)).await
         {
-            let frame = frame_res
-                .map_err(|_| ApiError::bad_request("The replacement file upload stream was interrupted."))?;
+            let frame = frame_res.map_err(|_| {
+                ApiError::bad_request("The replacement file upload stream was interrupted.")
+            })?;
             if let Some(chunk) = frame.data_ref() {
                 if buf.len().saturating_add(chunk.len()) > max_bytes {
                     return Err(ApiError(
@@ -110,7 +113,9 @@ pub async fn media_replace(
             }
         }
         if buf.is_empty() {
-            return Err(ApiError::bad_request("The replacement image is empty (0 bytes)."));
+            return Err(ApiError::bad_request(
+                "The replacement image is empty (0 bytes).",
+            ));
         }
         let _slot = DECODE_SLOTS
             .acquire()
@@ -139,14 +144,17 @@ pub async fn media_replace(
             .create_new(true)
             .open(&video_stage_path)
             .await
-            .map_err(|_| ApiError::internal("Could not open the temporary file for video replacement."))?;
+            .map_err(|_| {
+                ApiError::internal("Could not open the temporary file for video replacement.")
+            })?;
         let mut hasher = Sha256::new();
         let mut total_bytes: u64 = 0;
         while let Some(frame_res) =
             std::future::poll_fn(|cx| Pin::new(&mut body).poll_frame(cx)).await
         {
-            let frame = frame_res
-                .map_err(|_| ApiError::bad_request("The replacement video upload stream was interrupted."))?;
+            let frame = frame_res.map_err(|_| {
+                ApiError::bad_request("The replacement video upload stream was interrupted.")
+            })?;
             if let Some(chunk) = frame.data_ref() {
                 let next_total = total_bytes
                     .checked_add(chunk.len() as u64)
@@ -165,7 +173,9 @@ pub async fn media_replace(
             }
         }
         if total_bytes == 0 {
-            return Err(ApiError::bad_request("The replacement video is empty (0 bytes)."));
+            return Err(ApiError::bad_request(
+                "The replacement video is empty (0 bytes).",
+            ));
         }
         file.sync_all()
             .await

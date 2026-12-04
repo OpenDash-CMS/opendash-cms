@@ -32,7 +32,9 @@ pub(in crate::storage) fn canonical_blocks_json(
             )
             .is_some()
         {
-            return Err(PluginStorageError::BadRequest("Duplicate block slug.".into()));
+            return Err(PluginStorageError::BadRequest(
+                "Duplicate block slug.".into(),
+            ));
         }
     }
     serde_json::to_string(&map)

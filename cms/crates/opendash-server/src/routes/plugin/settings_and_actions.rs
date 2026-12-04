@@ -25,17 +25,20 @@ pub async fn plugin_action(
         match serde_json::from_slice(&bytes) {
             Ok(v) => v,
             Err(e) => {
-                return Ok(crate::l10n::error_policy::core_json_error((
-                    StatusCode::BAD_REQUEST,
-                    Json(serde_json::json!({
-                        "success": false,
-                        "data": null,
-                        "error": format!("Dữ liệu đầu vào không phải JSON hợp lệ: {e}"),
-                        "code": "invalid_input",
-                        "correlation_id": ""
-                    })),
-                )
-                    .into_response(), vec!["/error".to_owned()]));
+                return Ok(crate::l10n::error_policy::core_json_error(
+                    (
+                        StatusCode::BAD_REQUEST,
+                        Json(serde_json::json!({
+                            "success": false,
+                            "data": null,
+                            "error": format!("Dữ liệu đầu vào không phải JSON hợp lệ: {e}"),
+                            "code": "invalid_input",
+                            "correlation_id": ""
+                        })),
+                    )
+                        .into_response(),
+                    vec!["/error".to_owned()],
+                ));
             }
         }
     };
@@ -74,9 +77,11 @@ pub async fn plugin_action(
             )
                 .into_response())
         }
-        Err((status, resp)) => {
-            Ok(crate::l10n::error_policy::plugin_error_response((status, [(header::CACHE_CONTROL, "no-store")], Json(&resp)).into_response(), resp.code.as_deref(), resp.core_origin))
-        }
+        Err((status, resp)) => Ok(crate::l10n::error_policy::plugin_error_response(
+            (status, [(header::CACHE_CONTROL, "no-store")], Json(&resp)).into_response(),
+            resp.code.as_deref(),
+            resp.core_origin,
+        )),
     }
 }
 
@@ -124,9 +129,11 @@ pub async fn plugin_action_confirm_lifecycle(
             )
                 .into_response())
         }
-        Err((status, resp)) => {
-            Ok(crate::l10n::error_policy::plugin_error_response((status, [(header::CACHE_CONTROL, "no-store")], Json(&resp)).into_response(), resp.code.as_deref(), resp.core_origin))
-        }
+        Err((status, resp)) => Ok(crate::l10n::error_policy::plugin_error_response(
+            (status, [(header::CACHE_CONTROL, "no-store")], Json(&resp)).into_response(),
+            resp.code.as_deref(),
+            resp.core_origin,
+        )),
     }
 }
 
@@ -410,11 +417,17 @@ pub async fn plugin_ui_schema(
         for (child, msgid) in [(0, "Data"), (1, "Run")] {
             labels.push(crate::l10n::metadata_projection::MetadataBinding {
                 pointer: format!("/screens/0/nodes/{index}/children/{child}/label"),
-                scope: crate::l10n::L10nScope::Core, domain: "opendash".into(), msgid: msgid.into(),
+                scope: crate::l10n::L10nScope::Core,
+                domain: "opendash".into(),
+                msgid: msgid.into(),
             });
         }
     }
-    response.extensions_mut().insert(crate::l10n::metadata_projection::TrustedMetadataLeaves(labels));
+    response
+        .extensions_mut()
+        .insert(crate::l10n::metadata_projection::TrustedMetadataLeaves(
+            labels,
+        ));
     Ok(response)
 }
 

@@ -121,7 +121,9 @@ pub async fn media_variants_regenerate(
                 return Err(ApiError::bad_request("Invalid run_id parameter."));
             }
             drop(coordinator.admit_mutation().map_err(|_| {
-                ApiError::service_unavailable("The system is under maintenance; variant regeneration is paused.")
+                ApiError::service_unavailable(
+                    "The system is under maintenance; variant regeneration is paused.",
+                )
             })?);
             let existing = ops_storage::get_job(&db, &raw_run_id)
                 .await?
@@ -140,7 +142,9 @@ pub async fn media_variants_regenerate(
         }
         None => {
             let _init_lease = coordinator.admit_mutation().map_err(|_| {
-                ApiError::service_unavailable("The system is under maintenance; variant regeneration is paused.")
+                ApiError::service_unavailable(
+                    "The system is under maintenance; variant regeneration is paused.",
+                )
             })?;
             let new_id = crate::auth::generate_random_token();
             let created = ops_storage::create_job(
@@ -233,7 +237,9 @@ pub async fn media_variants_regenerate(
                     let mut cur = std::io::Cursor::new(Vec::new());
                     thumb
                         .write_to(&mut cur, image::ImageFormat::Png)
-                        .map_err(|_| ApiError::internal("Could not create temporary thumbnail image."))?;
+                        .map_err(|_| {
+                            ApiError::internal("Could not create temporary thumbnail image.")
+                        })?;
                     cur.into_inner().len()
                 }
             };

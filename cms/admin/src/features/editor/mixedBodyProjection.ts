@@ -1,3 +1,4 @@
+import { metadataLabel } from '../../i18n/metadata.ts';
 import { resolveRichTextMedia } from '../../fields/controls/richTextMedia.ts';
 import type { FieldSpec } from '../../fields/types.ts';
 import type { BlockCatalogItemDto } from '../../types.ts';
@@ -6,13 +7,13 @@ import { acceptsText, htmlTextNodes } from './mixedBodyHtml.ts';
 import { BLOCK_BODY_BYTES, commentJson, parseMixedBody, textBlockSource, TEXT_CHARS, type BlockSpan, type BodySpan } from './mixedBodyCodec.ts';
 
 export interface BodySlot {
-  token: string; label: string; parent: string | null; original: string; baseline: string;
+  token: string; label: string; labelSource?: { object: object; key: string }; labelKey?: "content" | "text" | "add"; parent: string | null; original: string; baseline: string;
   start: number; end: number; block?: BlockSpan; path?: (string | number)[];
   prepared?: { value: string; source: string }; insertion: boolean; maxBytes: number; value: string;
 }
 export interface BodyProjection {
   source: string; html: string; slots: BodySlot[]; diagnostic: string | null;
-  shells: { token: string; parent: string | null }[]; usedIds: Set<string>;
+  shells: { token: string; parent: string | null; labelSource?: { object: object; key: string; raw: string }; labelKey?: "preserved" | "html" }[]; usedIds: Set<string>;
 }
 const escape = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
 function slotHtml(html: string): string {
@@ -43,11 +44,11 @@ export function projectMixedBody(source: string, catalog: BlockCatalogItemDto[])
   };
   const walk = (spans: BodySpan[], parent: string | null, canInsert: boolean, start: number, end: number, allowed = true): string => {
     const parts: string[] = [];
-    if (canInsert && allowed) parts.push(slot('', start, start, parent, 'Add text', { insertion: true, maxBytes: BLOCK_BODY_BYTES }));
+    if (canInsert && allowed) parts.push(slot('', start, start, parent, 'Add text', { insertion: true, labelKey: 'add', maxBytes: BLOCK_BODY_BYTES }));
     for (const span of spans) {
       if (span.kind === 'html') {
         if (span.raw.trim()) {
-          if (canInsert && allowed) parts.push(slot(span.raw, span.start, span.end, parent, 'Text', { maxBytes: BLOCK_BODY_BYTES }));
+          if (canInsert && allowed) parts.push(slot(span.raw, span.start, span.end, parent, 'Text', { labelKey: 'text', maxBytes: BLOCK_BODY_BYTES }));
           else parts.push(protectedRegion('HTML', [], parent));
         }
       } else if (span.kind === 'opaque') parts.push(protectedRegion('Preserved Builder region', [], parent));
@@ -55,27 +56,27 @@ export function projectMixedBody(source: string, catalog: BlockCatalogItemDto[])
         result.usedIds.add(span.payload.id);
         const item = catalog.find(entry => entry.block_id === span.blockId);
         const enabled = allowed && (active(item) || (!catalog.length && span.blockId === 'core/text'));
-        const shell = token(); result.shells.push({ token: shell, parent });
+        const shell = token(); result.shells.push({ token: shell, parent, labelSource: item ? { object: item.schema, key: 'title', raw: item.schema.title } : undefined });
         const inner: string[] = [];
         if (enabled && span.inner && Array.from(source.slice(span.inner.start, span.inner.end)).length <= TEXT_CHARS) {
-          inner.push(slot(source.slice(span.inner.start, span.inner.end), span.inner.start, span.inner.end, shell, item?.schema.title ?? 'Text', { block: span }));
+          inner.push(slot(source.slice(span.inner.start, span.inner.end), span.inner.start, span.inner.end, shell, item?.schema.title ?? 'Text', { block: span, labelSource: item ? { object: item.schema, key: 'title' } : undefined, labelKey: item ? undefined : 'text' }));
         } else if (enabled && !span.inner) {
           for (const entry of richPaths(item?.schema.fields ?? (span.blockId === 'core/text' ? [{ type: 'richtext', key: 'content', label: 'Content' }] : []), span.payload.props ?? {})) {
-            inner.push(slot(entry.value, span.start, span.headerEnd, shell, entry.field.label, { block: span, path: entry.path, maxBytes: entry.field.max_bytes ?? 32768 }));
+            inner.push(slot(entry.value, span.start, span.headerEnd, shell, entry.field.label, { block: span, path: entry.path, maxBytes: entry.field.max_bytes ?? 32768, labelSource: item ? { object: entry.field, key: 'label' } : undefined, labelKey: item ? undefined : 'content' }));
           }
         }
         if (span.children.length) inner.push(walk(span.children, shell, acceptsText(item), span.headerEnd, span.closeStart, enabled));
-        else if (enabled && acceptsText(item)) inner.push(slot('', span.headerEnd, span.headerEnd, shell, 'Add text', { insertion: true }));
+        else if (enabled && acceptsText(item)) inner.push(slot('', span.headerEnd, span.headerEnd, shell, 'Add text', { insertion: true, labelKey: 'add' }));
         parts.push(`<div data-od-shell="${shell}" class="od-builder-protected" contenteditable="false"><div class="od-builder-label">${escape(item?.schema.title ?? span.blockId)}</div>${inner.join('')}</div>`);
       }
-      if (canInsert && allowed) parts.push(slot('', span.end, span.end, parent, 'Add text', { insertion: true, maxBytes: BLOCK_BODY_BYTES }));
+      if (canInsert && allowed) parts.push(slot('', span.end, span.end, parent, 'Add text', { insertion: true, labelKey: 'add', maxBytes: BLOCK_BODY_BYTES }));
     }
-    if (!spans.length && canInsert && allowed && start !== end) parts.push(slot(source.slice(start, end), start, end, parent, 'Text'));
+    if (!spans.length && canInsert && allowed && start !== end) parts.push(slot(source.slice(start, end), start, end, parent, 'Text', { labelKey: 'text' }));
     return parts.join('');
   };
   const protectedRegion = (label: string, _children: never[], parent: string | null) => {
-    const key = token(); result.shells.push({ token: key, parent });
-    return `<div data-od-shell="${key}" contenteditable="false" class="od-builder-protected">${escape(label)}</div>`;
+    const key = token(); result.shells.push({ token: key, parent, labelKey: label === 'HTML' ? 'html' : 'preserved' });
+    return `<div data-od-shell="${key}" contenteditable="false" class="od-builder-protected"><span class="od-builder-label">${escape(label)}</span></div>`;
   };
   result.html = walk(parsed.spans, null, true, 0, source.length);
   return result;
@@ -153,4 +154,18 @@ export async function resolveMixedBodyMedia(source: string): Promise<void> {
   });
   walk(parsed.spans);
   for (const html of strings) await resolveRichTextMedia(html);
+}
+
+export type ProjectionLabels = Record<'content' | 'text' | 'add' | 'preserved' | 'html', string>;
+export function bodySlotLabel(slot: BodySlot, labels: ProjectionLabels): string {
+  if (slot.labelSource) return metadataLabel(slot.labelSource.object, slot.labelSource.key, slot.label);
+  return slot.labelKey ? labels[slot.labelKey] : slot.label;
+}
+/** Update protected captions only; never touch editable slots, token identity or pending HTML. */
+export function refreshProjectionLabels(projection: BodyProjection, root: HTMLElement, labels: ProjectionLabels): void {
+  for (const shell of projection.shells) {
+    const element = root.querySelector(`[data-od-shell="${shell.token}"]`)?.querySelector(':scope > .od-builder-label');
+    if (element && shell.labelSource) element.textContent = metadataLabel(shell.labelSource.object, shell.labelSource.key, shell.labelSource.raw);
+    else if (element && shell.labelKey) element.textContent = labels[shell.labelKey];
+  }
 }

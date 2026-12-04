@@ -318,12 +318,9 @@ fn entry_builder_mutation_response(
     match result {
         Ok(open) => Ok(entry_builder_response(open)),
         Err(builder_storage::EntryBuilderMutationError::Api(error)) => Err(error),
-        Err(builder_storage::EntryBuilderMutationError::Veto(veto)) => Ok((
-            StatusCode::UNPROCESSABLE_ENTITY,
-            builder_headers(None),
-            Json(veto),
-        )
-            .into_response()),
+        Err(builder_storage::EntryBuilderMutationError::Veto(veto)) => Ok(
+            crate::l10n::error_policy::veto_response(veto, builder_headers(None)),
+        ),
     }
 }
 

@@ -134,16 +134,19 @@ pub async fn pattern_delete(
         DeleteOutcome::Referenced {
             referencing_count,
             referencing_entries,
-        } => Ok((
-            StatusCode::CONFLICT,
-            private_headers(None),
-            Json(serde_json::json!({
-                "error": "Pattern is referenced. Confirm force=true to delete.",
-                "referencing_count": referencing_count,
-                "referencing_entries": referencing_entries,
-            })),
-        )
-            .into_response()),
+        } => Ok(crate::l10n::error_policy::core_json_error(
+            (
+                StatusCode::CONFLICT,
+                private_headers(None),
+                Json(serde_json::json!({
+                    "error": "Pattern is referenced. Confirm force=true to delete.",
+                    "referencing_count": referencing_count,
+                    "referencing_entries": referencing_entries,
+                })),
+            )
+                .into_response(),
+            vec!["/error".to_owned()],
+        )),
     }
 }
 

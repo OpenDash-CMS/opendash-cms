@@ -329,7 +329,8 @@ impl PluginManager {
                     return Err(mk_err(
                         StatusCode::FORBIDDEN,
                         "content_delete_denied",
-                        "The extension does not have permission to delete this content type.".into(),
+                        "The extension does not have permission to delete this content type."
+                            .into(),
                     ));
                 }
                 let fence = crate::storage::entries::PluginActionFence {

@@ -96,9 +96,7 @@ impl Default for FieldGroupPresentation {
 impl FieldGroupPresentation {
     pub fn validate(&self) -> Result<(), &'static str> {
         if !self.region.is_valid_for_field_group() {
-            return Err(
-                "invalid_panel_region: The region of field_group must not be header_bar.",
-            );
+            return Err("invalid_panel_region: The region of field_group must not be header_bar.");
         }
         if !(-1000..=1000).contains(&self.order) {
             return Err("The order of field_group must be within [-1000..=1000].");
@@ -168,11 +166,9 @@ fn validate_key_or_all(
             )))
         };
     }
-    valid_snake_key(val).then_some(()).ok_or_else(|| {
-        invalid_loc(&format!(
-            "Invalid {param} value in location rule."
-        ))
-    })
+    valid_snake_key(val)
+        .then_some(())
+        .ok_or_else(|| invalid_loc(&format!("Invalid {param} value in location rule.")))
 }
 
 fn validate_options_page_value(val: &str) -> Result<(), SchemaTransitionError> {
@@ -228,7 +224,9 @@ fn validate_single_rule(rule: &LocationRule) -> Result<FieldGroupDomain, SchemaT
             .ok_or_else(|| invalid_loc("special_page only accepts 'homepage' or 'posts_page'.")),
         LocationParam::EntryTaxonomy => parse_entry_taxonomy_value(&rule.value)
             .map(|_| FieldGroupDomain::Content)
-            .ok_or_else(|| invalid_loc("entry_taxonomy must have the form '<tax_key>:<positive_id>'.")),
+            .ok_or_else(|| {
+                invalid_loc("entry_taxonomy must have the form '<tax_key>:<positive_id>'.")
+            }),
         LocationParam::EntryId => parse_positive_i64_canonical(&rule.value)
             .map(|_| FieldGroupDomain::Content)
             .ok_or_else(|| invalid_loc("entry_id must be a positive integer.")),

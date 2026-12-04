@@ -221,10 +221,12 @@ pub async fn delete_theme_or_folder(
         if delete_files && valid_folder_slug(target_id) && themes_root.join(target_id).is_dir() {
             check_active_and_cas_in_tx(&mut conn, expected_version, Some(target_id), None).await?;
             let dir = themes_root.join(target_id);
-            crate::secrets::ensure_no_reparse_or_symlink(&dir)
-                .map_err(|_| ApiError::bad_request("The theme folder contains an invalid symlink."))?;
-            std::fs::remove_dir_all(&dir)
-                .map_err(|e| ApiError::internal(format!("Could not delete theme directory: {e}")))?;
+            crate::secrets::ensure_no_reparse_or_symlink(&dir).map_err(|_| {
+                ApiError::bad_request("The theme folder contains an invalid symlink.")
+            })?;
+            std::fs::remove_dir_all(&dir).map_err(|e| {
+                ApiError::internal(format!("Could not delete theme directory: {e}"))
+            })?;
             crate::template_sec::ThemeCompositionCache::global().clear();
             crate::cache::SiteCacheEpoch::global().bump();
             return Ok(ThemeDeleteResult {

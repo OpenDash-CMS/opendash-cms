@@ -156,9 +156,7 @@ impl MediaStore {
         format: MediaVariantFormat,
     ) -> ApiResult<String> {
         if !valid_media_id(id) || version < 1 {
-            return Err(ApiError::bad_request(
-                "Invalid media variant parameters.",
-            ));
+            return Err(ApiError::bad_request("Invalid media variant parameters."));
         }
         Ok(format!(
             "variants/{}/{id}/v{version}/{}.{}",

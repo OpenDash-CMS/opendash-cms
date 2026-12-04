@@ -158,7 +158,9 @@ pub(crate) fn validate_non_responsive_value(
             if link.label.chars().count() > MAX_LINK_LABEL_CHARS
                 || link.label.chars().any(char::is_control)
             {
-                return Err("A link label must be at most 160 characters and contain no control characters.");
+                return Err(
+                    "A link label must be at most 160 characters and contain no control characters.",
+                );
             }
             if link.url.is_empty() {
                 if req {
@@ -345,7 +347,9 @@ pub(crate) fn validate_non_responsive_value(
                     return Err("The number of references exceeds max_items.");
                 }
                 if req && arr.is_empty() {
-                    return Err("A required relationship field must have at least 1 item selected.");
+                    return Err(
+                        "A required relationship field must have at least 1 item selected.",
+                    );
                 }
                 if !arr.is_empty() && spec.min_items.is_some_and(|mn| arr.len() < mn) {
                     return Err("The number of references is below min_items.");

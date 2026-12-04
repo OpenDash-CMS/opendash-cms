@@ -1,4 +1,4 @@
-import { N__ } from '../../i18n/index.tsx';
+import { N__ } from '../../i18n/markers.ts';
 import type { FieldSpec, FieldType, SelectOption } from '../../fields/types.ts';
 import type {
   FieldGroupDomain,

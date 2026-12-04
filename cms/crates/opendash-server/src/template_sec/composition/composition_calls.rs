@@ -110,7 +110,9 @@ pub(crate) fn parse_od_hook_call<'a>(
         rest @ ..,
     ] = call.args.as_slice()
     else {
-        return Err("od_hook() requires a string literal slot and an optional parameter expression.");
+        return Err(
+            "od_hook() requires a string literal slot and an optional parameter expression.",
+        );
     };
     let slot = slot
         .value
@@ -125,7 +127,11 @@ pub(crate) fn parse_od_hook_call<'a>(
             validate_expr(arg)?;
             Some(arg)
         }
-        _ => return Err("od_hook() only accepts a string literal slot and at most one optional parameter."),
+        _ => {
+            return Err(
+                "od_hook() only accepts a string literal slot and at most one optional parameter.",
+            );
+        }
     };
     Ok(Some((slot, arg_expr)))
 }

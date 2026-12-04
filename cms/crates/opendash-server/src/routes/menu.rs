@@ -121,8 +121,7 @@ pub async fn menus_put(
 ) -> ApiResult<Response> {
     require_admin_with_csrf(&headers, &db).await?;
     let version = parse_if_match(&headers)?;
-    let Json(body) =
-        input.map_err(|e| map_json_rejection(e, "Invalid menu update data."))?;
+    let Json(body) = input.map_err(|e| map_json_rejection(e, "Invalid menu update data."))?;
     let updated = menu::update_menu_with_title(&db, id, version, &body.title, &body.items).await?;
     Ok(menu_response(StatusCode::OK, updated))
 }
@@ -146,8 +145,7 @@ pub async fn menus_preview(
     input: Result<Json<PreviewMenuBody>, JsonRejection>,
 ) -> ApiResult<Response> {
     require_admin_with_csrf(&headers, &db).await?;
-    let Json(body) =
-        input.map_err(|e| map_json_rejection(e, "Invalid menu preview data."))?;
+    let Json(body) = input.map_err(|e| map_json_rejection(e, "Invalid menu preview data."))?;
     let view = menu::preview_menu(&db, id, body.title.as_deref(), &body.items)
         .await?
         .ok_or_else(|| ApiError::not_found("Không tìm thấy menu."))?;

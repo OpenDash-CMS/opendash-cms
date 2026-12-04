@@ -207,7 +207,7 @@ export const FieldConditionalLogicEditor: React.FC<FieldConditionalLogicEditorPr
                     }
                     className="h-8 rounded border border-zinc-300 bg-white px-2 text-[11px] font-medium text-zinc-700 hover:bg-zinc-100"
                   >
-                    + AND
+                    {__("+ AND")}
                   </button>
                   <button
                     type="button"

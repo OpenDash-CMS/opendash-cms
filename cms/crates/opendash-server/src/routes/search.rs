@@ -232,9 +232,7 @@ pub fn parse_public_search_api_query(
                 if !seen.insert("limit") {
                     return Err("The limit parameter must not be repeated.");
                 }
-                let limit: i64 = value
-                    .parse()
-                    .map_err(|_| "Invalid result limit.")?;
+                let limit: i64 = value.parse().map_err(|_| "Invalid result limit.")?;
                 if !(1..=PUBLIC_SEARCH_API_MAX_LIMIT).contains(&limit) {
                     return Err("Result limit must be between 1 and 20.");
                 }
@@ -441,7 +439,9 @@ pub async fn admin_search_status(
     require_admin(&headers, &state.db).await?;
     let status = get_search_index_status(&state.db).await?;
     let last_job = match latest_job_by_kind(&state.db, OperationKind::SearchReindex).await? {
-        Some(job) => Some(crate::routes::operations::job_i18n::localize_operation_job(job, &state).await),
+        Some(job) => {
+            Some(crate::routes::operations::job_i18n::localize_operation_job(job, &state).await)
+        }
         None => None,
     };
     let maintenance_active = state.coordinator.is_maintenance_active();
@@ -579,7 +579,6 @@ mod tests {
         );
         assert_eq!(peer_rate_limit_key(None), "local");
     }
-
     #[test]
     fn api_query_parser_handles_defaults_and_bounds() {
         let parsed = parse_public_search_api_query(Some(
@@ -590,11 +589,9 @@ mod tests {
         assert_eq!(parsed.locale.as_deref(), Some("en"));
         assert_eq!(parsed.limit, 15);
         assert_eq!(parsed.page, 3);
-
         let defaults = parse_public_search_api_query(Some("")).unwrap();
         assert_eq!(defaults.limit, 10);
         assert_eq!(defaults.page, 1);
-
         assert!(parse_public_search_api_query(Some("limit=21")).is_err());
         assert!(parse_public_search_api_query(Some("limit=0")).is_err());
         assert!(parse_public_search_api_query(Some("locale=en&locale=vi")).is_err());

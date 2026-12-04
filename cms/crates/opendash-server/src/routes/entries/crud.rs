@@ -130,7 +130,11 @@ pub async fn entry_create(
         });
         let patch = match hooks
             .dispatch_content_prepare_save(&type_key, actor_role, eff, prepare_payload)
-            .await { Ok(patch) => patch, Err(error) => return Ok(error.into_response()), };
+            .await
+        {
+            Ok(patch) => patch,
+            Err(error) => return Ok(error.into_response()),
+        };
         if apply_prepare_save_patch_to_entry_input(&mut input, patch) {
             entry_storage::check_entry_role_gate_before_lookup(
                 eff,
@@ -172,7 +176,10 @@ pub async fn entry_create(
         .dispatch_content_before_save_for_actor(&type_key, actor_role, candidate)
         .await
     {
-        return Ok(crate::l10n::error_policy::veto_response(veto, axum::http::HeaderMap::new()));
+        return Ok(crate::l10n::error_policy::veto_response(
+            veto,
+            axum::http::HeaderMap::new(),
+        ));
     }
     let entry = match preflight_schema_token.as_deref() {
         Some(tok) => {
@@ -329,7 +336,11 @@ pub async fn entry_update(
         });
         let patch = match hooks
             .dispatch_content_prepare_save(&type_key, actor_role, eff, prepare_payload)
-            .await { Ok(patch) => patch, Err(error) => return Ok(error.into_response()), };
+            .await
+        {
+            Ok(patch) => patch,
+            Err(error) => return Ok(error.into_response()),
+        };
         if apply_prepare_save_patch_to_entry_input(&mut input, patch) {
             entry_storage::check_entry_role_gate_before_lookup(
                 eff,
@@ -380,7 +391,10 @@ pub async fn entry_update(
         .dispatch_content_before_save_for_actor(&type_key, actor_role, candidate)
         .await
     {
-        return Ok(crate::l10n::error_policy::veto_response(veto, axum::http::HeaderMap::new()));
+        return Ok(crate::l10n::error_policy::veto_response(
+            veto,
+            axum::http::HeaderMap::new(),
+        ));
     }
     let entry = match preflight_schema_token.as_deref() {
         Some(tok) => {
@@ -497,7 +511,11 @@ pub async fn entry_composite_update(
         });
         let patch = match hooks
             .dispatch_content_prepare_save(&type_key, actor_role, &eff, prepare_payload)
-            .await { Ok(patch) => patch, Err(error) => return Ok(error.into_response()), };
+            .await
+        {
+            Ok(patch) => patch,
+            Err(error) => return Ok(error.into_response()),
+        };
         if apply_prepare_save_patch_to_composite_input(&mut input, patch) {
             plan = entry_storage::prepare_composite_entry_save(
                 &db,
@@ -525,7 +543,10 @@ pub async fn entry_composite_update(
         .dispatch_content_before_save_for_actor(&type_key, actor_role, candidate)
         .await
     {
-        return Ok(crate::l10n::error_policy::veto_response(veto, axum::http::HeaderMap::new()));
+        return Ok(crate::l10n::error_policy::veto_response(
+            veto,
+            axum::http::HeaderMap::new(),
+        ));
     }
     let result =
         entry_storage::commit_composite_entry_save(&db, &actor, &type_key, Some(id), &input, &plan)

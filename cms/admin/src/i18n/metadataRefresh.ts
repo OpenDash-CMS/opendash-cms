@@ -1,5 +1,5 @@
-import { hasMetadataDisplay, refreshMetadataDisplay } from './metadata.ts';
-const tracked: Array<{ url: string; value: WeakRef<object> }> = [];
+import { refreshMetadataDisplay } from './metadata.ts';
+const tracked: Array<{ url: string; path: string[]; value: WeakRef<object> }> = [];
 let sequence = 0;
 
 export function isMetadataEndpoint(url: string): boolean {
@@ -16,11 +16,21 @@ export function isMetadataEndpoint(url: string): boolean {
 }
 
 export function trackMetadataResponse(url: string, method: string, value: unknown): void {
-  if (method !== 'GET' || !value || typeof value !== 'object' || !hasMetadataDisplay(value)) return;
+  if (!['GET', 'PUT', 'PATCH'].includes(method) || !isMetadataEndpoint(url)) return;
   for (let i = tracked.length - 1; i >= 0; i--) if (!tracked[i].value.deref()) tracked.splice(i, 1);
-  if (tracked.length >= 256) tracked.shift();
-  tracked.push({ url, value: new WeakRef(value) });
+  const visit = (node: unknown, path: string[]) => {
+    if (!node || typeof node !== 'object') return;
+    if (Object.hasOwn(node, 'display_i18n')) {
+      if (tracked.length >= 256) tracked.shift();
+      tracked.push({ url, path, value: new WeakRef(node) });
+      return;
+    }
+    for (const [key, child] of Object.entries(node)) visit(child, [...path, key]);
+  };
+  visit(value, []);
 }
+const atPath = (value: unknown, path: string[]): unknown => path.reduce<unknown>((node, key) =>
+  node && typeof node === 'object' && Object.hasOwn(node, key) ? (node as Record<string, unknown>)[key] : undefined, value);
 
 export async function refreshMetadataResponses(load: (url: string) => Promise<unknown>): Promise<void> {
   const serial = ++sequence;
@@ -32,7 +42,14 @@ export async function refreshMetadataResponses(load: (url: string) => Promise<un
       if (serial !== sequence) return;
       for (const target of targets.filter(t => t.url === url)) {
         const current = target.value.deref();
-        if (current) refreshMetadataDisplay(current, fresh);
+        if (!current) continue;
+        let candidate = atPath(fresh, target.path);
+        if (JSON.stringify(current) !== JSON.stringify(candidate)) {
+          const siblings = atPath(fresh, target.path.slice(0, -1));
+          if (Array.isArray(siblings)) candidate = siblings.find(item => JSON.stringify(item) === JSON.stringify(current));
+        }
+        // A changed/withdrawn source clears stale overlays, without replacing raw drafts.
+        refreshMetadataDisplay(current, candidate);
       }
     } catch { /* Keep raw schemas and drafts if auth or connectivity changed. */ }
   }

@@ -85,9 +85,7 @@ pub(crate) fn walk_block_ast_stmt(
                 if let Some(alt_expr) = img_call.alt_expr {
                     check_block_expr_restrictions(alt_expr, &scopes, policy)?;
                     if block_expr_touches_sensitive(alt_expr, &scopes, policy) {
-                        return Err(
-                            "Dynamic od_image() alt may only reference safe text fields.",
-                        );
+                        return Err("Dynamic od_image() alt may only reference safe text fields.");
                     }
                 }
                 return Ok((states, scopes));
@@ -411,7 +409,9 @@ pub(crate) fn walk_block_ast_stmt(
             }
             for ident in extract_bound_idents(&s.target)? {
                 if is_protected_block_binding(&ident, &scopes) {
-                    return Err("C-SEC forbids assigning (set) or overriding sensitive block variables.");
+                    return Err(
+                        "C-SEC forbids assigning (set) or overriding sensitive block variables.",
+                    );
                 }
                 scopes.insert_top(ident, None);
             }
@@ -475,7 +475,9 @@ pub(crate) fn walk_block_ast_stmt(
                 }
                 for ident in extract_bound_idents(k)? {
                     if is_protected_block_binding(&ident, &scopes) {
-                        return Err("C-SEC forbids overriding sensitive variables through a with block.");
+                        return Err(
+                            "C-SEC forbids overriding sensitive variables through a with block.",
+                        );
                     }
                     frame.insert(ident, None);
                 }

@@ -73,8 +73,7 @@ function interpolate(template: string, params?: TranslationParams): string {
     Object.prototype.hasOwnProperty.call(params, name) ? String(params[name]) : match);
 }
 
-/** Extraction marker; translation happens at render time, not module load. */
-export function N__(msgid: string): string { return msgid; }
+export { N__ } from './markers.ts';
 
 export function __(msgid: string, params?: TranslationParams): string {
   const translated = currentCatalog.entries[msgid] || msgid;

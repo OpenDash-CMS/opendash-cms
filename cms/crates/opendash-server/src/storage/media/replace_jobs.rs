@@ -36,9 +36,7 @@ impl MediaReplacePhase {
             "promoting_new" => Ok(Self::PromotingNew),
             "completed" => Ok(Self::Completed),
             "rolled_back" => Ok(Self::RolledBack),
-            _ => Err(ApiError::internal(
-                "Invalid media replace job state.",
-            )),
+            _ => Err(ApiError::internal("Invalid media replace job state.")),
         }
     }
 

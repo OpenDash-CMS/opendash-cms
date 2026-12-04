@@ -66,9 +66,9 @@ pub struct StagedReplacePayload {
 impl MediaStore {
     pub async fn create_replace_staging_dir(&self, job_id: &str) -> ApiResult<PathBuf> {
         let dir = self.staging_dir().join(format!("replace-{job_id}"));
-        fs::create_dir_all(&dir)
-            .await
-            .map_err(|_| ApiError::internal("Could not create the temporary directory for media replacement."))?;
+        fs::create_dir_all(&dir).await.map_err(|_| {
+            ApiError::internal("Could not create the temporary directory for media replacement.")
+        })?;
         Ok(dir)
     }
 
@@ -228,7 +228,9 @@ pub(super) async fn execute_replace_swap_and_commit_inner(
     }
 
     let _lease = coordinator.admit_mutation().map_err(|_| {
-        ApiError::service_unavailable("The system is under maintenance; media cannot be replaced now.")
+        ApiError::service_unavailable(
+            "The system is under maintenance; media cannot be replaced now.",
+        )
     })?;
 
     let stage_dir = staged

@@ -123,22 +123,39 @@ fn visit_source_tree(
         // Finite, reviewed third-party UI keys use the Core catalog at runtime.
         if name_str == "tinyMceMessages.json" {
             let text = fs::read_to_string(&path).map_err(|e| e.to_string())?;
-            let value: serde_json::Value = serde_json::from_str(&text).map_err(|e| e.to_string())?;
+            let value: serde_json::Value =
+                serde_json::from_str(&text).map_err(|e| e.to_string())?;
             if domain.is_none_or(|expected| expected == "opendash") {
-                if let Some(messages) = value.get("messages").and_then(serde_json::Value::as_object) {
+                if let Some(messages) = value.get("messages").and_then(serde_json::Value::as_object)
+                {
                     for msgid in messages.keys() {
-                        items.entry((None, msgid.clone())).or_insert_with(|| ExtractedItem {
-                            msgid: msgid.clone(), ..Default::default()
-                        }).refs.insert("tinyMceMessages.json:messages".to_owned());
+                        items
+                            .entry((None, msgid.clone()))
+                            .or_insert_with(|| ExtractedItem {
+                                msgid: msgid.clone(),
+                                ..Default::default()
+                            })
+                            .refs
+                            .insert("tinyMceMessages.json:messages".to_owned());
                     }
                 }
             }
             continue;
         }
-        if ext == "json" && matches!(name_str.as_ref(), "block.json" | "theme.json" | "plugin.json" | "manifest.json") {
+        if ext == "json"
+            && matches!(
+                name_str.as_ref(),
+                "block.json" | "theme.json" | "plugin.json" | "manifest.json"
+            )
+        {
             let text = fs::read_to_string(&path).map_err(|e| e.to_string())?;
-            let value: serde_json::Value = serde_json::from_str(&text).map_err(|e| e.to_string())?;
-            let rel = path.strip_prefix(root).unwrap_or(&path).to_string_lossy().replace('\\', "/");
+            let value: serde_json::Value =
+                serde_json::from_str(&text).map_err(|e| e.to_string())?;
+            let rel = path
+                .strip_prefix(root)
+                .unwrap_or(&path)
+                .to_string_lossy()
+                .replace('\\', "/");
             let source_domain = metadata_json_domain(&path, root, &value);
             if domain.is_none_or(|expected| source_domain.as_deref() == Some(expected)) {
                 scan_metadata_json(&value, &rel, items);
@@ -156,7 +173,8 @@ fn visit_source_tree(
             .unwrap_or(&path)
             .to_string_lossy()
             .replace('\\', "/");
-        let source_domain = infer_source_domain(&path, root).unwrap_or_else(|| "opendash".to_owned());
+        let source_domain =
+            infer_source_domain(&path, root).unwrap_or_else(|| "opendash".to_owned());
         scan_source_calls(&src, &rel, domain, &source_domain, items)?;
     }
     Ok(())
@@ -393,26 +411,61 @@ fn po_quote(str_val: &str) -> String {
 }
 
 // Package metadata only: authored defaults/props/values are never gettext source.
-fn scan_metadata_json(value: &serde_json::Value, rel: &str, items: &mut BTreeMap<(Option<String>, String), ExtractedItem>) {
+fn scan_metadata_json(
+    value: &serde_json::Value,
+    rel: &str,
+    items: &mut BTreeMap<(Option<String>, String), ExtractedItem>,
+) {
     match value {
-        serde_json::Value::Array(array) => for child in array { scan_metadata_json(child, rel, items); },
-        serde_json::Value::Object(object) => for (key, child) in object {
-            if matches!(key.as_str(), "default" | "default_children" | "presets" | "props" | "values" | "sample") { continue; }
-            if matches!(key.as_str(), "label" | "title" | "description" | "help" | "help_text" | "instructions" | "placeholder" | "button_label" | "confirm_message") {
-                if let Some(msgid) = child.as_str().filter(|s| !s.trim().is_empty()) {
-                    let item = items.entry((None, msgid.to_owned())).or_insert_with(|| ExtractedItem {
-                        msgid: msgid.to_owned(), ..Default::default()
-                    });
-                    item.refs.insert(rel.to_owned());
+        serde_json::Value::Array(array) => {
+            for child in array {
+                scan_metadata_json(child, rel, items);
+            }
+        }
+        serde_json::Value::Object(object) => {
+            for (key, child) in object {
+                if matches!(
+                    key.as_str(),
+                    "default" | "default_children" | "presets" | "props" | "values" | "sample"
+                ) {
+                    continue;
                 }
-            } else { scan_metadata_json(child, rel, items); }
-        },
-        _ => {},
+                if matches!(
+                    key.as_str(),
+                    "label"
+                        | "title"
+                        | "description"
+                        | "help"
+                        | "help_text"
+                        | "instructions"
+                        | "placeholder"
+                        | "button_label"
+                        | "confirm_message"
+                ) {
+                    if let Some(msgid) = child.as_str().filter(|s| !s.trim().is_empty()) {
+                        let item = items.entry((None, msgid.to_owned())).or_insert_with(|| {
+                            ExtractedItem {
+                                msgid: msgid.to_owned(),
+                                ..Default::default()
+                            }
+                        });
+                        item.refs.insert(rel.to_owned());
+                    }
+                } else {
+                    scan_metadata_json(child, rel, items);
+                }
+            }
+        }
+        _ => {}
     }
 }
 
 fn metadata_json_domain(path: &Path, root: &Path, value: &serde_json::Value) -> Option<String> {
-    if value.get("id").and_then(serde_json::Value::as_str).is_some_and(|id| id.starts_with("core/")) {
+    if value
+        .get("id")
+        .and_then(serde_json::Value::as_str)
+        .is_some_and(|id| id.starts_with("core/"))
+    {
         return Some("opendash".to_owned());
     }
     for dir in path.parent()?.ancestors() {
@@ -420,11 +473,17 @@ fn metadata_json_domain(path: &Path, root: &Path, value: &serde_json::Value) -> 
             if let Ok(text) = fs::read_to_string(dir.join(manifest))
                 && let Ok(json) = serde_json::from_str::<serde_json::Value>(&text)
             {
-                return json.get("text_domain").or_else(|| json.get("theme_id")).or_else(|| json.get("id"))
-                    .and_then(serde_json::Value::as_str).map(str::to_owned);
+                return json
+                    .get("text_domain")
+                    .or_else(|| json.get("theme_id"))
+                    .or_else(|| json.get("id"))
+                    .and_then(serde_json::Value::as_str)
+                    .map(str::to_owned);
             }
         }
-        if dir == root { break; }
+        if dir == root {
+            break;
+        }
     }
     None
 }
@@ -435,11 +494,17 @@ fn infer_source_domain(path: &Path, root: &Path) -> Option<String> {
             if let Ok(text) = fs::read_to_string(dir.join(name))
                 && let Ok(value) = serde_json::from_str::<serde_json::Value>(&text)
             {
-                return value.get("text_domain").or_else(|| value.get("theme_id")).or_else(|| value.get("id"))
-                    .and_then(serde_json::Value::as_str).map(str::to_owned);
+                return value
+                    .get("text_domain")
+                    .or_else(|| value.get("theme_id"))
+                    .or_else(|| value.get("id"))
+                    .and_then(serde_json::Value::as_str)
+                    .map(str::to_owned);
             }
         }
-        if dir == root { break; }
+        if dir == root {
+            break;
+        }
     }
     None
 }

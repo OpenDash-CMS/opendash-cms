@@ -288,7 +288,8 @@ pub(crate) async fn resolve_public_locale_in_conn(
     .bind(&normalized)
     .fetch_optional(&mut *conn)
     .await?;
-    found.ok_or_else(|| ApiError::not_found("The requested language does not exist or is disabled."))
+    found
+        .ok_or_else(|| ApiError::not_found("The requested language does not exist or is disabled."))
 }
 
 pub(crate) async fn list_locales_in_conn(

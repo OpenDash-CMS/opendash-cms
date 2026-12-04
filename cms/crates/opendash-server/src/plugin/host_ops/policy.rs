@@ -286,7 +286,9 @@ pub fn handle_host_call(ctx: &mut HostContext, req_json: &str) -> HostOperationR
                 ctx.execution_mode,
                 HookExecutionMode::Standard | HookExecutionMode::RoutePost
             ) {
-                return HostOperationResponse::err("Content writes are forbidden outside action mode.");
+                return HostOperationResponse::err(
+                    "Content writes are forbidden outside action mode.",
+                );
             }
             if ctx.principal == ExecutionPrincipal::Public {
                 return HostOperationResponse::err(

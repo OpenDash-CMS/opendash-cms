@@ -1,0 +1,13 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+
+
+msgid "Zero-build JavaScript plugin example demonstrating render hooks, scoped routes, KV, and actions."
+msgstr "Plugin JavaScript mẫu không cần bước biên dịch, minh họa hook kết xuất, route theo phạm vi, KV và các thao tác."
+
+msgid "Reset Counter"
+msgstr "Đặt lại bộ đếm"
+
+msgid "Footer Note"
+msgstr "Ghi chú chân trang"

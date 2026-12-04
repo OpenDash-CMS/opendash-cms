@@ -76,9 +76,7 @@ pub async fn create_term_full(
         return Err(ApiError::bad_request("source_term_id không hợp lệ."));
     }
     if actor.user.role == crate::auth::Role::Editor && seo.is_some() {
-        return Err(ApiError::forbidden(
-            "Editors cannot edit term SEO.",
-        ));
+        return Err(ApiError::forbidden("Editors cannot edit term SEO."));
     }
     let mut tx = begin_admin_write(db, actor, true).await?;
     let taxonomy = definition_in_write(&mut tx, kind)

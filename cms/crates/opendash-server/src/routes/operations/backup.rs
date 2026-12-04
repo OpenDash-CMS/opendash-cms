@@ -70,7 +70,10 @@ pub async fn create_backup(
                         "request_id đã được dùng với tham số cấu hình khác.",
                     ));
                 }
-                return Ok((StatusCode::ACCEPTED, Json(super::job_i18n::localize_operation_job(job, &state).await)));
+                return Ok((
+                    StatusCode::ACCEPTED,
+                    Json(super::job_i18n::localize_operation_job(job, &state).await),
+                ));
             }
         }
     }
@@ -153,7 +156,10 @@ pub async fn create_backup(
         .register_task_handle(&job_id, handle)
         .await;
 
-    Ok((StatusCode::ACCEPTED, Json(super::job_i18n::localize_operation_job(running_job, &state).await)))
+    Ok((
+        StatusCode::ACCEPTED,
+        Json(super::job_i18n::localize_operation_job(running_job, &state).await),
+    ))
 }
 
 pub async fn cancel_operation_job(
@@ -334,5 +340,8 @@ pub async fn delete_backup_artifact(
         let _ = tokio::fs::remove_file(&file_path).await;
     }
 
-    Ok((StatusCode::OK, Json(super::job_i18n::localize_operation_job(updated_job, &state).await)))
+    Ok((
+        StatusCode::OK,
+        Json(super::job_i18n::localize_operation_job(updated_job, &state).await),
+    ))
 }

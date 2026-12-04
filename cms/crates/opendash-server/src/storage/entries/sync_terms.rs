@@ -15,9 +15,9 @@ fn parse_term_ref_ids(spec: &FieldSpec, val: &Value) -> Result<Vec<i64>, &'stati
         return Ok(Vec::new());
     }
     if spec.multiple {
-        let arr = val
-            .as_array()
-            .ok_or("The term_ref (multiple) field value must be an array of positive integer IDs.")?;
+        let arr = val.as_array().ok_or(
+            "The term_ref (multiple) field value must be an array of positive integer IDs.",
+        )?;
         if arr.len() > MAX_TERM_REF_ITEMS {
             return Err("The term_ref field value exceeds the allowed count.");
         }

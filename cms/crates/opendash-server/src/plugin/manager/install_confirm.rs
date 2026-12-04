@@ -101,7 +101,8 @@ impl PluginManager {
             return Err(mk_err(
                 StatusCode::FORBIDDEN,
                 "rbac_revoked",
-                "The account permissions have changed since the confirmation request was created.".into(),
+                "The account permissions have changed since the confirmation request was created."
+                    .into(),
             ));
         }
         let row_opt = plugin_storage::load_plugin_executable_with_generation(&self.db_pool, id)
@@ -124,7 +125,8 @@ impl PluginManager {
             return Err(mk_err(
                 StatusCode::CONFLICT,
                 "generation_changed",
-                "Plugin has been disabled or its version has changed while awaiting confirmation.".into(),
+                "Plugin has been disabled or its version has changed while awaiting confirmation."
+                    .into(),
             ));
         }
         let manifest = serde_json::from_str::<PluginManifest>(&manifest_json).map_err(|e| {
@@ -264,7 +266,7 @@ impl PluginManager {
 
         Ok(ActionCommitOutcome {
             response: PluginRunResponse {
-                    core_origin: true,
+                core_origin: true,
                 success: true,
                 data: Some(serde_json::json!({
                     "lifecycle": lifecycle_data_value(&receipt, op_label),

@@ -163,7 +163,7 @@ export function TemplateLibraryPage({ user, csrfToken, themeRevision, onNavigate
                 <p className="break-all text-xs text-slate-500">
                   {__("From the active theme")}
                 </p>
-                {item.reason && <p className="text-xs text-amber-800">{item.reason}</p>}
+                {item.reason && <p className="text-xs text-amber-800">{item.reason === "manage_typed_template_overrides" ? __("Manage templates through typed targets and Template Overrides.") : item.reason}</p>}
               </div>
               <button
                 type="button"

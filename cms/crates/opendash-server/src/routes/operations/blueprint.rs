@@ -49,22 +49,26 @@ async fn blueprint_apply_handler(
         .map(|Extension(r)| r.0)
         .unwrap_or_else(|| std::path::PathBuf::from("themes"));
 
-    match apply_blueprint(&db, &root, &blueprint, query.mode, query.dry_run).await {
+    let mut pointers = vec!["/error".to_owned()];
+    let response = match apply_blueprint(&db, &root, &blueprint, query.mode, query.dry_run).await {
         Ok(report) => {
             if !query.dry_run {
                 SiteCacheEpoch::global().bump();
             }
             (StatusCode::OK, Json(report)).into_response()
         }
-        Err(BlueprintApplyError::Validation(field_errors)) => (
-            StatusCode::UNPROCESSABLE_ENTITY,
-            Json(json!({
-                "code": "blueprint_validation_error",
-                "error": "Invalid blueprint.",
-                "field_errors": field_errors,
-            })),
-        )
-            .into_response(),
+        Err(BlueprintApplyError::Validation(field_errors)) => {
+            pointers.extend((0..field_errors.len()).map(|i| format!("/field_errors/{i}/message")));
+            (
+                StatusCode::UNPROCESSABLE_ENTITY,
+                Json(json!({
+                    "code": "blueprint_validation_error",
+                    "error": "Invalid blueprint.",
+                    "field_errors": field_errors,
+                })),
+            )
+                .into_response()
+        }
         Err(BlueprintApplyError::Conflict(msg)) => (
             StatusCode::CONFLICT,
             Json(json!({
@@ -81,5 +85,6 @@ async fn blueprint_apply_handler(
             })),
         )
             .into_response(),
-    }
+    };
+    crate::l10n::error_policy::core_json_error(response, pointers)
 }

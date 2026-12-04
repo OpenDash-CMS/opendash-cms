@@ -860,7 +860,10 @@ pub fn build_router_with_telemetry(
         state.clone(),
         crate::i18n::localize_error_response,
     ))
-    .layer(middleware::from_fn_with_state(state.clone(), crate::l10n::metadata_response::metadata_response))
+    .layer(middleware::from_fn_with_state(
+        state.clone(),
+        crate::l10n::metadata_response::metadata_response,
+    ))
     .fallback(crate::routes::public::public_fallback_with_admin_bar)
     .layer(middleware::from_fn_with_state(
         state.clone(),

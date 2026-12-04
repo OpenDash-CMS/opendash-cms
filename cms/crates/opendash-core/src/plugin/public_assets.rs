@@ -50,8 +50,8 @@ pub(super) fn take_public_assets(
     let Some(value) = fields.remove("public_assets") else {
         return Ok(Vec::new());
     };
-    let paths: Vec<String> = serde_json::from_value(value)
-        .map_err(|_| "public_assets must be a list of file paths.")?;
+    let paths: Vec<String> =
+        serde_json::from_value(value).map_err(|_| "public_assets must be a list of file paths.")?;
     let mut unique = HashSet::new();
     for path in &paths {
         if public_asset_mime(path).is_none() || !unique.insert(path.to_ascii_lowercase()) {

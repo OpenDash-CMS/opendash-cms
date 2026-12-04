@@ -161,9 +161,9 @@ impl ConflictCollector {
             return Ok(());
         }
         Err(PermalinkPutError::Conflicts(PermalinkConflictError {
-            error: self.first_error.unwrap_or_else(|| {
-                format!("Detected {} path conflicts.", self.total_conflicts)
-            }),
+            error: self
+                .first_error
+                .unwrap_or_else(|| format!("Detected {} path conflicts.", self.total_conflicts)),
             total_conflicts: self.total_conflicts,
             truncated: self.total_conflicts > self.items.len(),
             conflicts: self.items,

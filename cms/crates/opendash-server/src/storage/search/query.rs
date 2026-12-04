@@ -109,9 +109,7 @@ pub async fn query_public_search_in_conn(
     if let Some(ref tk) = normalized_type
         && !valid_content_type_key(tk)
     {
-        return Err(ApiError::bad_request(
-            "Invalid search content type key.",
-        ));
+        return Err(ApiError::bad_request("Invalid search content type key."));
     }
 
     let sanitized = sanitize_search_query(input.raw_query.unwrap_or(""))

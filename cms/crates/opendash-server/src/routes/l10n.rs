@@ -127,8 +127,9 @@ fn pack_stem(_scope: L10nScope, domain: &str, locale: &str) -> String {
 fn ensure_safe_l10n_dir_and_count(paths: &SitePaths, dir: &Path) -> ApiResult<usize> {
     let root = paths.languages_dir();
     if root.exists() {
-        crate::secrets::ensure_no_reparse_or_symlink(&root)
-            .map_err(|_| ApiError::bad_request("The languages/ directory contains an invalid symlink."))?;
+        crate::secrets::ensure_no_reparse_or_symlink(&root).map_err(|_| {
+            ApiError::bad_request("The languages/ directory contains an invalid symlink.")
+        })?;
     }
     if dir.exists() {
         crate::secrets::ensure_no_reparse_or_symlink(dir).map_err(|_| {
@@ -169,7 +170,8 @@ fn write_file_atomic(target: &Path, bytes: &[u8]) -> Result<(), String> {
     let seq = TMP_COUNTER.fetch_add(1, Ordering::Relaxed);
     let tmp_path = target.with_file_name(format!(".{file_name}.tmp-{}-{seq}", std::process::id()));
     {
-        let mut f = File::create(&tmp_path).map_err(|e| format!("Could not create temporary file: {e}"))?;
+        let mut f =
+            File::create(&tmp_path).map_err(|e| format!("Could not create temporary file: {e}"))?;
         f.write_all(bytes)
             .map_err(|e| format!("Could not write temporary file: {e}"))?;
         f.sync_all()
@@ -206,8 +208,7 @@ fn decode_base64(input: &str) -> ApiResult<Vec<u8>> {
             let c = val(chunk[2]).ok_or_else(|| ApiError::bad_request("Invalid Base64."))?;
             out.push((b << 4) | (c >> 2));
             if chunk[3] != b'=' {
-                let d =
-                    val(chunk[3]).ok_or_else(|| ApiError::bad_request("Invalid Base64."))?;
+                let d = val(chunk[3]).ok_or_else(|| ApiError::bad_request("Invalid Base64."))?;
                 out.push((c << 6) | d);
             }
         } else if chunk[3] != b'=' {

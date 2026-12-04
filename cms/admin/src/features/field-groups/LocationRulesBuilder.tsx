@@ -260,7 +260,7 @@ export const LocationRulesBuilder: React.FC<LocationRulesBuilderProps> = ({
                     onClick={() => updateBranch(orIdx, [...branch, defaultRuleForDomain(domain)])}
                     className="h-8 rounded border border-zinc-300 bg-white px-2 text-[11px] font-medium text-zinc-700 hover:bg-zinc-50"
                   >
-                    + AND
+                    {__("+ AND")}
                   </button>
                   {branch.length > 1 && (
                     <button

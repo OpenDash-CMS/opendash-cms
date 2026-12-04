@@ -130,7 +130,9 @@ pub(crate) fn walk_theme_stmt_with_url_scopes(
                             }
                     )
             }) {
-                return Err("C-SEC forbids Jinja interpolation in comments, DOCTYPE, or HTML tag boundaries.");
+                return Err(
+                    "C-SEC forbids Jinja interpolation in comments, DOCTYPE, or HTML tag boundaries.",
+                );
             }
             let has_non_tag = states
                 .iter()
@@ -415,12 +417,16 @@ pub(crate) fn walk_theme_stmt_with_url_scopes(
                 let valid_field_loop = matches!(&f.target, Expr::Var(v) if v.id == "field")
                     && iter_kind == Some(UrlSourceKind::TrustedField);
                 if !valid_field_loop {
-                    return Err("C-SEC forbids reassigning the context variable `field` from an untrusted source.");
+                    return Err(
+                        "C-SEC forbids reassigning the context variable `field` from an untrusted source.",
+                    );
                 }
             }
             if target_idents.iter().any(|id| id == "term") {
                 if is_taxonomy_template {
-                    return Err("C-SEC forbids reassigning the context variable `term` in taxonomy templates.");
+                    return Err(
+                        "C-SEC forbids reassigning the context variable `term` in taxonomy templates.",
+                    );
                 }
                 let valid_term_loop = matches!(&f.target, Expr::Var(v) if v.id == "term")
                     && matches!(
@@ -431,7 +437,9 @@ pub(crate) fn walk_theme_stmt_with_url_scopes(
                         )
                     );
                 if !valid_term_loop {
-                    return Err("C-SEC forbids reassigning the context variable `term` from an untrusted source.");
+                    return Err(
+                        "C-SEC forbids reassigning the context variable `term` from an untrusted source.",
+                    );
                 }
             }
 

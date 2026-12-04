@@ -310,9 +310,7 @@ pub fn validate_logical_key(kind: BackupFileKind, key: &str) -> Result<(), &'sta
                 .split_once('/')
                 .ok_or("Extension secret logical_key is missing package_id.")?;
             if fname.contains('/') || crate::id::validate_package_id(package_id).is_err() {
-                return Err(
-                    "Extension secret logical_key has an invalid package_id or filename.",
-                );
+                return Err("Extension secret logical_key has an invalid package_id or filename.");
             }
             let stem = fname
                 .strip_suffix(".json")

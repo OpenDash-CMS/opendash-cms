@@ -180,9 +180,7 @@ pub(in crate::storage) async fn load_public_options_page_values_with_override_in
     if page_ref != "site_global" && !page_ref.starts_with("theme:") {
         let Some(page_key) = page_ref.strip_prefix("custom:") else {
             if has_non_empty_override {
-                return Err(ApiError::unprocessable(
-                    "Invalid options_pages page_ref.",
-                ));
+                return Err(ApiError::unprocessable("Invalid options_pages page_ref."));
             }
             return Ok(BTreeMap::new());
         };
@@ -196,9 +194,7 @@ pub(in crate::storage) async fn load_public_options_page_values_with_override_in
             || page.declaration_state != DeclarationState::Declared
         {
             if has_non_empty_override {
-                return Err(ApiError::unprocessable(
-                    "The options page is not active.",
-                ));
+                return Err(ApiError::unprocessable("The options page is not active."));
             }
             return Ok(BTreeMap::new());
         }
@@ -375,9 +371,7 @@ pub(in crate::storage) async fn load_active_custom_options_public_with_overrides
     .await?;
     for page_ref in &custom_transient_keys {
         let Some(k) = page_ref.strip_prefix("custom:") else {
-            return Err(ApiError::unprocessable(
-                "Invalid custom options page_ref.",
-            ));
+            return Err(ApiError::unprocessable("Invalid custom options page_ref."));
         };
         if !page_keys.iter().any(|active_k| active_k == k) {
             return Err(ApiError::unprocessable(

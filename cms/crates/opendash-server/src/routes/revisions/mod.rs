@@ -61,7 +61,7 @@ pub(super) fn require_json_content_type(headers: &HeaderMap) -> ApiResult<()> {
 
 pub(super) fn map_restore_error(err: RestoreError) -> Response {
     match err {
-        RestoreError::MissingRefs(missing_refs) => (
+        RestoreError::MissingRefs(missing_refs) => crate::l10n::error_policy::core_json_error((
             StatusCode::CONFLICT,
             no_store_headers(None),
             Json(json!({
@@ -70,7 +70,7 @@ pub(super) fn map_restore_error(err: RestoreError) -> Response {
                 "missing_refs": missing_refs,
             })),
         )
-            .into_response(),
+            .into_response(), vec!["/message".to_owned()]),
         RestoreError::ValidationVeto(veto) => crate::l10n::error_policy::veto_response(veto, no_store_headers(None)),
         RestoreError::Api(api) => api.into_response(),
     }

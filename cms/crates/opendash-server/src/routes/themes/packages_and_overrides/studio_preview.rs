@@ -74,9 +74,14 @@ pub async fn studio_preview(
                 })),
             )
                 .into_response();
-            resp.extensions_mut()
-                .insert(crate::i18n::PrelocalizedErrorResponse);
-            return Ok(resp);
+            return Ok(crate::l10n::error_policy::core_json_error(
+                resp,
+                vec![
+                    "/error".to_owned(),
+                    "/diagnostic/message".to_owned(),
+                    "/diagnostic/hint".to_owned(),
+                ],
+            ));
         }
         Err(other) => return Err(other),
     };

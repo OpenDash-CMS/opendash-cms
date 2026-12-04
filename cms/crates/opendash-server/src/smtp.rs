@@ -389,11 +389,24 @@ impl SmtpService {
         };
 
         let locale = if let Some(mut connection) = self.db.try_acquire() {
-            crate::storage::settings::get_cms_locale_in_conn(&mut connection).await.unwrap_or_else(|_| "en".into())
-        } else { "en".into() };
+            crate::storage::settings::get_cms_locale_in_conn(&mut connection)
+                .await
+                .unwrap_or_else(|_| "en".into())
+        } else {
+            "en".into()
+        };
         let registry = crate::l10n::CatalogRegistry::global();
-        let translate = |msgid: &str| registry.resolve(crate::l10n::L10nScope::Core, "opendash", &locale)
-            .and_then(|loaded| loaded.catalog.get_with_context(None, msgid).map(str::to_owned)).unwrap_or_else(|| msgid.to_owned());
+        let translate = |msgid: &str| {
+            registry
+                .resolve(crate::l10n::L10nScope::Core, "opendash", &locale)
+                .and_then(|loaded| {
+                    loaded
+                        .catalog
+                        .get_with_context(None, msgid)
+                        .map(str::to_owned)
+                })
+                .unwrap_or_else(|| msgid.to_owned())
+        };
         let req = MailRequest {
             host,
             port: settings.port,
@@ -404,7 +417,9 @@ impl SmtpService {
             to,
             reply_to: None,
             subject: translate(opendash_core::l10n::mark_msgid("OpenDash SMTP test")),
-            body: translate(opendash_core::l10n::mark_msgid("This is an SMTP configuration test email from OpenDash Admin.")),
+            body: translate(opendash_core::l10n::mark_msgid(
+                "This is an SMTP configuration test email from OpenDash Admin.",
+            )),
         };
 
         let res = tokio::time::timeout(SMTP_TOTAL_DEADLINE, async {
