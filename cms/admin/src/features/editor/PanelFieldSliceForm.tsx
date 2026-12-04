@@ -24,6 +24,8 @@ interface Props {
   siteTimezone?: string;
   onFieldChange: (key: string, value: ContentFieldValue) => void;
   onFieldClear: (key: string) => void;
+  bodyRichTextHideLabel?: boolean;
+  bodyRichTextTrailingTab?: React.ReactNode;
   onApiError: (error: unknown, fallback: string) => void;
 }
 
@@ -41,6 +43,8 @@ export const PanelFieldSliceForm: React.FC<Props> = ({
   siteTimezone = 'UTC',
   onFieldChange,
   onFieldClear,
+  bodyRichTextHideLabel = false,
+  bodyRichTextTrailingTab,
   onApiError,
 }) => {
   const { __ } = useI18n();
@@ -148,6 +152,8 @@ export const PanelFieldSliceForm: React.FC<Props> = ({
         siteTimezone={siteTimezone}
         readOnlyKeys={readOnlyKeys}
         fieldErrors={fieldErrors}
+        bodyRichTextHideLabel={bodyRichTextHideLabel}
+        bodyRichTextTrailingTab={bodyRichTextTrailingTab}
         onApiError={onApiError}
       />
     </div>

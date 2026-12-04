@@ -155,7 +155,11 @@ export const PanelRegionRenderer: React.FC<PanelRegionRendererProps> = ({
 
   const renderPanelBody = (proj: EffectivePanelProjection) => {
     const labelPlacement = proj.panel.presentation?.label_placement ?? 'top';
-    const renderSlice = (fieldKeys: readonly string[], usePanelFields = false) => (
+    const renderSlice = (
+      fieldKeys: readonly string[],
+      usePanelFields = false,
+      extra?: { bodyRichTextHideLabel?: boolean; bodyRichTextTrailingTab?: React.ReactNode },
+    ) => (
       <PanelFieldSliceForm key={`${userId}:${config.type_key}:${entryId ?? 'new'}`}
         config={config}
         proj={proj}
@@ -170,6 +174,8 @@ export const PanelRegionRenderer: React.FC<PanelRegionRendererProps> = ({
         siteTimezone={siteTimezone}
         onFieldChange={onFieldChange}
         onFieldClear={onFieldClear}
+        bodyRichTextHideLabel={extra?.bodyRichTextHideLabel}
+        bodyRichTextTrailingTab={extra?.bodyRichTextTrailingTab}
         onApiError={onApiError}
       />
     );
@@ -247,17 +253,37 @@ export const PanelRegionRenderer: React.FC<PanelRegionRendererProps> = ({
         case 'body_editor': {
           const rawBody = clearedFields.includes('body') ? '' : values.body;
           const hasOdBlocks = typeof rawBody === 'string' && rawBody.includes('<!-- od:');
-          return <div className="space-y-2.5">
-            {canOpenBuilder && <div className="flex justify-end">
-              <button type="button" data-testid="open-ux-builder-toolbar" onClick={onOpenBuilder} disabled={saving}
-                className="rounded border border-zinc-300 px-3 py-1.5 text-xs font-semibold">{__('Edit with Builder')}</button>
-            </div>}
-            {hasOdBlocks ? <MixedBodyEditor key={`${userId}:${config.type_key}:${entryId ?? 'new'}`}
-              scopeKey={draftKey ?? `${config.type_key}:${entryId ?? 'new'}`} value={typeof rawBody === 'string' ? rawBody : ''}
-              disabled={saving || !config.effective_fields.body?.editable} csrfToken={csrfToken}
-              onChange={body => onFieldChange('body', body)}
-            /> : renderSlice(['body'])}
-          </div>;
+          const renderBuilderTab = (standalone: boolean) =>
+            canOpenBuilder ? (
+              <button
+                type="button"
+                data-testid="open-ux-builder-toolbar"
+                onClick={onOpenBuilder}
+                disabled={saving}
+                className={`${standalone ? 'rounded-t-md' : '-ml-px rounded-tr-md'} inline-flex items-center border border-b-0 border-zinc-200 bg-zinc-50 px-3 py-1.5 text-xs font-medium text-od-accent transition-colors hover:bg-od-accent/10 hover:text-od-accent-hover disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-od-accent`}
+              >
+                {__('Edit with Builder')}
+              </button>
+            ) : null;
+          if (hasOdBlocks) {
+            return (
+              <div className="min-w-0">
+                {canOpenBuilder && <div className="relative z-10 -mb-px flex justify-end">{renderBuilderTab(true)}</div>}
+                <MixedBodyEditor
+                  key={`${userId}:${config.type_key}:${entryId ?? 'new'}`}
+                  scopeKey={draftKey ?? `${config.type_key}:${entryId ?? 'new'}`}
+                  value={typeof rawBody === 'string' ? rawBody : ''}
+                  disabled={saving || !config.effective_fields.body?.editable}
+                  csrfToken={csrfToken}
+                  onChange={body => onFieldChange('body', body)}
+                />
+              </div>
+            );
+          }
+          return renderSlice(['body'], false, {
+            bodyRichTextHideLabel: true,
+            bodyRichTextTrailingTab: renderBuilderTab(false),
+          });
         }
         case 'featured_image': {
           const eff = config.effective_fields.featured_image;

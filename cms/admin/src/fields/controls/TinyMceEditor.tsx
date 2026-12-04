@@ -14,6 +14,7 @@ export interface TinyMceEditorProps {
   toolbar?: 'minimal' | 'standard';
   csrfToken?: string | null;
   projected?: boolean;
+  hideLabel?: boolean;
   onChange: (html: string, editor?: Editor) => void;
   onReady?: (editor: Editor) => void;
   validate?: () => boolean;
@@ -149,10 +150,10 @@ export function TinyMceEditor(props: TinyMceEditorProps) {
     return () => { live = false; };
   }, [props.value, props.projected]);
   useEffect(() => { instance.current?.mode.set(props.disabled || replacement.current ? 'readonly' : 'design'); }, [props.disabled, props.value]);
-  return <div data-testid="tinymce-editor" className="min-w-0 space-y-2">
-    <label htmlFor={id} className="text-xs font-semibold">{metadataLabel(props, 'label', props.label)}</label>
+  return <div data-testid="tinymce-editor" className={props.hideLabel ? 'min-w-0' : 'min-w-0 space-y-2'}>
+    {!props.hideLabel && <label htmlFor={id} className="text-xs font-semibold text-zinc-700">{metadataLabel(props, 'label', props.label)}</label>}
     <textarea readOnly ref={target} id={id} aria-label={metadataLabel(props, 'label', props.label)} defaultValue={props.value} />
-    {error && <div role="alert">{error} <button type="button" onClick={() => setRetry(n => n + 1)}>{__('Retry')}</button></div>}
+    {error && <div role="alert" className="mt-2 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">{error} <button type="button" className="ml-2 font-medium underline" onClick={() => setRetry(n => n + 1)}>{__('Retry')}</button></div>}
     {picker && <MediaPicker mode="image" selectedIds={[]} csrfToken={props.csrfToken ?? null}
       onClose={() => setPicker(false)} onError={cause => setError(String(cause))}
       onApply={ids => { setPicker(false); const mediaId = ids[0]; if (!mediaId) return;

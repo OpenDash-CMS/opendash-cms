@@ -123,16 +123,16 @@ def run(binary, artifacts):
                     assert saved_first.value.status == 200, saved_first.value.text()
                     expect(page.locator("header.od-topbar")).not_to_contain_text("Unsaved changes", timeout=20000)
                     control = page.get_by_test_id("inline-richtext-editor").first
-                    control.get_by_role("button", name="HTML source", exact=True).click()
+                    control.get_by_role("button", name="HTML", exact=True).click()
                     original_html = control.locator("textarea").input_value()
                     control.locator("textarea").fill('<h2>Safe</h2><img src="bad" onerror="window.__package2_xss=1"><script>window.__package2_xss=1</script>')
-                    control.get_by_role("button", name="Visual", exact=True).click()
+                    control.get_by_role("button", name="Preview", exact=True).click()
                     expect(editor).to_contain_text("Safe")
                     assert page.evaluate("window.__package2_xss") is None
                     expect(editor.locator("script, img")).to_have_count(0)
-                    control.get_by_role("button", name="HTML source", exact=True).click()
+                    control.get_by_role("button", name="HTML", exact=True).click()
                     control.locator("textarea").fill(original_html)
-                    control.get_by_role("button", name="Visual", exact=True).click()
+                    control.get_by_role("button", name="Preview", exact=True).click()
                     with page.expect_response(lambda response: "/composite" in response.url and response.request.method == "PUT") as saved_restored:
                         page.keyboard.press("Meta+s")
                     assert saved_restored.value.status == 200, saved_restored.value.text()
