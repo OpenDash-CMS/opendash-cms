@@ -2,11 +2,12 @@
 
 **Date:** 2026-12-04
 **Author:** Codex / Elephant
-**Status:** Draft
-**Approved By:** Not yet approved for implementation
-**Approval Evidence:** Owner requested a complete five-part spec and Goldfish review on 2026-12-04; explicitly no implementation.
+**Status:** Approved
+**Approved By:** Owner
+**Approval Evidence:** Owner approved this reviewed spec with “duyệt” in chat on 2026-12-04, following delivery of docs commit2214f275208e118bd93bb62876d91c7cc107d6cb. This records design approval; the preceding instruction to refrain from implementation remains in effect until Owner requests coding.
 **Goldfish Review:** Design + implementation-readiness; initial review and targeted follow-up completed on 2026-12-04, including confirmation of the final fixture-derivation correction; 0 remaining Blocker/Major. Results recorded in [review report](reviews/cms-i18n-completeness/goldfish_review_report.md).
 **Baseline SHA:** b956d3ac822b53a3fc6a8ecdef52253802649124
+**Execution Gate:** Design approved; code implementation, demo deployment and merge have not been requested in this approval turn.
 **Migrations:** None; no change to SQL schema, backup format or capacity.
 **Delivery:** One future feature branch/worktree `feat/cms-i18n-completeness`, five sequential internal slices, one feature PR, separate Owner approval before coding and before merging.
 

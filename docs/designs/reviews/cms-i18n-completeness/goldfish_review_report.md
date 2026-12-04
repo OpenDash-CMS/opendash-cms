@@ -60,7 +60,7 @@ Both follow-up agents attested required persona/standard/context/source reads; t
 | readiness-1-2 | Major | Closed by readiness follow-up |
 | readiness-1-3 | Major | Closed after targeted fixture paragraph confirmation |
 
-No Blocker was reported. No Nit remains. The spec stays Draft awaiting Owner approval for implementation. Source implementation, test/build, runtime acceptance, implementation Goldfish and merge authorization are future phases.
+No Blocker was reported. No Nit remains. The reviewed spec was Draft at review completion. Owner subsequently approved the design with “duyệt” on2026-12-04. The prior design-only instruction still holds coding; implementation, test/build, runtime acceptance, implementation Goldfish and merge authorization are future phases.
 
 ## Documentation validation
 
