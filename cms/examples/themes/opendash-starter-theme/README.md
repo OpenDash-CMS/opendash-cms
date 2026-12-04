@@ -12,7 +12,7 @@ cms/target/debug/opendash --check-theme starter.zip
 
 The helper excludes source documentation from the archive. Folder validation permits README.md; runtime ZIPs contain only declared package files.
 
-Install the validated ZIP in Appearance → Themes and activate explicitly. `python dev.py` mounts the source theme on the isolated Starter site at port 18767 and preserves edited content. For a manual mount, set `OPENDASH_SITE_ROOT` and `OPENDASH_PORT` to an isolated root and a port other than 18766 before `opendash serve --dev-theme cms/examples/themes/opendash-starter-theme`.
+Install the validated ZIP in Appearance → Themes and activate explicitly. `python dev.py --starter-blog` mounts the source theme on the isolated Starter site at port 18767 and preserves edited content. For a manual mount, set `OPENDASH_SITE_ROOT` and `OPENDASH_PORT` to an isolated root and a port other than 18766 before `opendash serve --dev-theme cms/examples/themes/opendash-starter-theme`.
 
 Configure primary/footer menus and public theme options in Studio. Missing optional links, term references and media are omitted. The blog, topics directory, article tools and introduction page follow the approved design spec. Demo content is supplied separately in `cms/fixtures/starter-blog/`.
 

@@ -1,8 +1,11 @@
 """Regression checks for the cross-platform dev.py process controller."""
 
+import contextlib
 import importlib.util
+import io
 from pathlib import Path
 import queue
+import sys
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -15,8 +18,13 @@ spec.loader.exec_module(dev)
 
 
 class DevLauncherTests(unittest.TestCase):
-    def test_default_site_uses_isolated_demo(self):
+    def test_default_site_uses_blank_repo_root(self):
         root, seeded = dev.resolve_site_config(None, False, {})
+        self.assertEqual(root, dev.ROOT)
+        self.assertFalse(seeded)
+
+    def test_starter_blog_opt_in_uses_isolated_demo(self):
+        root, seeded = dev.resolve_site_config(None, False, {}, starter_blog=True)
         self.assertEqual(root, dev.DEMO_SITE_ROOT)
         self.assertTrue(seeded)
 
@@ -28,11 +36,32 @@ class DevLauncherTests(unittest.TestCase):
             (None, False, {"OPENDASH_DB_PATH": "existing.sqlite"}, dev.ROOT),
             (None, True, {}, dev.ROOT),
         )
-        for override, no_demo, environment, expected in cases:
-            with self.subTest(environment=environment, no_demo=no_demo):
-                root, seeded = dev.resolve_site_config(override, no_demo, environment)
-                self.assertEqual(root, expected)
-                self.assertFalse(seeded)
+        for starter_blog in (False, True):
+            for override, no_demo, environment, expected in cases:
+                with self.subTest(
+                    environment=environment,
+                    no_demo=no_demo,
+                    starter_blog=starter_blog,
+                ):
+                    root, seeded = dev.resolve_site_config(
+                        override, no_demo, environment, starter_blog=starter_blog
+                    )
+                    self.assertEqual(root, expected)
+                    self.assertFalse(seeded)
+
+    def test_cli_rejects_conflicting_starter_blog_flags(self):
+        for argv in (
+            ["dev.py", "--starter-blog", "--no-demo"],
+            ["dev.py", "--starter-blog", "--site-root", "custom-site"],
+        ):
+            with self.subTest(argv=argv):
+                with (
+                    patch.object(sys, "argv", argv),
+                    contextlib.redirect_stderr(io.StringIO()),
+                ):
+                    with self.assertRaises(SystemExit) as ctx:
+                        dev.main()
+                    self.assertEqual(ctx.exception.code, 2)
 
     def test_demo_site_seeded_once_and_reused_without_reset(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -140,7 +169,7 @@ class DevLauncherTests(unittest.TestCase):
             dev.take_over_port(19077, lambda _: None)
             stopper.assert_called_once_with(1234)
 
-    def test_only_default_demo_mounts_the_source_theme(self):
+    def test_only_starter_blog_demo_mounts_the_source_theme(self):
         from unittest.mock import Mock
         for default_demo in [True, False]:
             runner = dev.DevRunner(ROOT, ROOT, 19077, False, queue.Queue(), False, seed_demo=default_demo)
