@@ -33414,6 +33414,86 @@ msgstr "Một thông báo hoặc lượt đồng bộ Google Sheets đang đư�
 msgid "Could not connect to Google Sheets ({0})."
 msgstr "Không thể kết nối Google Sheets ({0})."
 
+#: admin:feature.editor
+msgid "Public URL available after publishing"
+msgstr "URL công khai sẽ có sau khi xuất bản"
+
+#: admin:feature.editor
+msgid "Enter post title..."
+msgstr "Nhập tiêu đề bài viết..."
+
+#: admin:feature.editor
+msgid "Enter page title..."
+msgstr "Nhập tiêu đề trang..."
+
+#: admin:feature.editor
+msgid "Custom path"
+msgstr "Đường dẫn tùy chỉnh"
+
+#: admin:feature.seo
+msgid "SEO title is set."
+msgstr "Đã thiết lập tiêu đề SEO."
+
+#: admin:feature.seo
+msgid "SEO description is set."
+msgstr "Đã thiết lập mô tả SEO."
+
+#: admin:feature.seo
+msgid "SEO title length fits search results."
+msgstr "Độ dài tiêu đề SEO phù hợp với kết quả tìm kiếm."
+
+#: admin:feature.seo
+msgid "SEO description length fits search results."
+msgstr "Độ dài mô tả SEO phù hợp với kết quả tìm kiếm."
+
+#: admin:feature.seo
+msgid "Search engines are allowed to index this page."
+msgstr "Công cụ tìm kiếm được phép lập chỉ mục trang này."
+
+#: admin:feature.seo
+msgid "Canonical URL points to this page."
+msgstr "URL chuẩn (canonical) trỏ đúng về trang này."
+
+#: admin:feature.seo
+msgid "Main heading structure looks good."
+msgstr "Cấu trúc tiêu đề chính hợp lệ."
+
+#: admin:feature.seo
+msgid "Heading hierarchy is in order."
+msgstr "Thứ tự các cấp tiêu đề hợp lệ."
+
+#: admin:feature.seo
+msgid "Images have appropriate alt descriptions."
+msgstr "Hình ảnh đã có mô tả thay thế (alt) phù hợp."
+
+#: admin:feature.seo
+msgid "Content includes an internal link."
+msgstr "Nội dung đã có liên kết nội bộ."
+
+#: admin:feature.seo
+msgid "Primary topic appears in the SEO title."
+msgstr "Chủ đề chính đã xuất hiện trong tiêu đề SEO."
+
+#: admin:feature.seo
+msgid "Primary topic appears in the SEO description."
+msgstr "Chủ đề chính đã xuất hiện trong mô tả SEO."
+
+#: admin:feature.seo
+msgid "Primary topic is covered in the content."
+msgstr "Chủ đề chính đã được đề cập trong nội dung."
+
+#: admin:feature.seo
+msgid "Meets recommended SEO guidance."
+msgstr "Đạt tiêu chuẩn khuyến nghị SEO."
+
+#: admin:feature.editor
+msgid "Editor mode"
+msgstr "Chế độ soạn thảo"
+
+#: admin:feature.editor
+msgid "HTML"
+msgstr "HTML"
+
 #: core:l10n
 msgid "Send Message"
 msgstr "Gửi tin nhắn"

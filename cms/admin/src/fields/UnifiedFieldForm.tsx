@@ -54,6 +54,8 @@ export interface UnifiedFieldFormProps {
   savedValues?: Record<string, unknown>;
   rootSpecs?: readonly FieldSpec[];
   rootValues?: Record<string, unknown>;
+  bodyRichTextHideLabel?: boolean;
+  bodyRichTextTrailingTab?: React.ReactNode;
   onApiError: (error: unknown, fallback: string) => void;
 }
 
@@ -140,6 +142,8 @@ export const UnifiedFieldForm: React.FC<UnifiedFieldFormProps> = ({
   savedValues,
   rootSpecs,
   rootValues,
+  bodyRichTextHideLabel = false,
+  bodyRichTextTrailingTab,
   onApiError,
 }) => {
   const { __, metadataEpoch } = useI18n();
@@ -290,7 +294,18 @@ export const UnifiedFieldForm: React.FC<UnifiedFieldFormProps> = ({
               />
             );
           case 'richtext':
-            return <RichTextControl presentation={richTextPresentation} csrfToken={csrfToken} field={field} value={effectiveVal} disabled={isFieldDisabled} onChange={emitValue} />;
+            return (
+              <RichTextControl
+                presentation={richTextPresentation}
+                csrfToken={csrfToken}
+                field={field}
+                value={effectiveVal}
+                disabled={isFieldDisabled}
+                hideLabel={field.key === 'body' ? bodyRichTextHideLabel : false}
+                trailingTabAction={field.key === 'body' ? bodyRichTextTrailingTab : undefined}
+                onChange={emitValue}
+              />
+            );
           case 'media':
             return (
               <MediaControl

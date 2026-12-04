@@ -24,6 +24,8 @@ interface Props {
   siteTimezone?: string;
   onFieldChange: (key: string, value: ContentFieldValue) => void;
   onFieldClear: (key: string) => void;
+  bodyRichTextHideLabel?: boolean;
+  bodyRichTextTrailingTab?: React.ReactNode;
   onApiError: (error: unknown, fallback: string) => void;
 }
 
@@ -41,6 +43,8 @@ export const PanelFieldSliceForm: React.FC<Props> = ({
   siteTimezone = 'UTC',
   onFieldChange,
   onFieldClear,
+  bodyRichTextHideLabel = false,
+  bodyRichTextTrailingTab,
   onApiError,
 }) => {
   const { __ } = useI18n();
@@ -96,7 +100,7 @@ export const PanelFieldSliceForm: React.FC<Props> = ({
       data-label-placement={labelPlacement}
     >
       {statusItems.length > 0 && (
-        <div className="flex flex-wrap items-center gap-2 text-xs text-slate-600">
+        <div className="flex flex-wrap items-center gap-2 text-xs text-zinc-600">
           {statusItems.map(({ fk, eff }) => {
             if (!eff) return null;
             const isWithdrawn = eff.effective_status !== 'active';
@@ -109,7 +113,7 @@ export const PanelFieldSliceForm: React.FC<Props> = ({
                   </span>
                 )}
                 {!eff.editable && (
-                  <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[11px] font-semibold text-slate-600">
+                  <span className="rounded bg-zinc-100 px-1.5 py-0.5 text-[11px] font-semibold text-zinc-600">
                     {metadataLabel(eff.definition, 'label', eff.definition.label)}: {__("Read-only")}
                   </span>
                 )}
@@ -117,7 +121,7 @@ export const PanelFieldSliceForm: React.FC<Props> = ({
                   <button
                     type="button"
                     onClick={() => onFieldClear(fk)}
-                    className="text-xs text-slate-500 underline hover:text-rose-700"
+                    className="inline-flex items-center rounded px-1.5 py-0.5 text-xs font-medium text-zinc-500 transition-colors hover:bg-rose-50 hover:text-rose-700 focus-visible:outline-2 focus-visible:outline-od-accent"
                   >
                     {__("Clear value")} ({metadataLabel(eff.definition, 'label', eff.definition.label)})
                   </button>
@@ -148,6 +152,8 @@ export const PanelFieldSliceForm: React.FC<Props> = ({
         siteTimezone={siteTimezone}
         readOnlyKeys={readOnlyKeys}
         fieldErrors={fieldErrors}
+        bodyRichTextHideLabel={bodyRichTextHideLabel}
+        bodyRichTextTrailingTab={bodyRichTextTrailingTab}
         onApiError={onApiError}
       />
     </div>

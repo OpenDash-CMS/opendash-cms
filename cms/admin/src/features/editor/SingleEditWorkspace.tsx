@@ -1,6 +1,6 @@
 import { metadataLabel } from '../../i18n/metadata.ts';
 import { reconcileSeoAcceptance, seoAuthoringForSave } from "./seoDraft.ts";
-import { EntrySaveBar } from './EntrySaveBar.tsx';
+import { useEditorSaveShortcut } from './useEditorSaveShortcut.ts';
 import { useAdminConfirm } from '../../components/AdminConfirmProvider.tsx';
 import { __, useI18n } from '../../i18n/index.tsx';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -846,6 +846,7 @@ export const SingleEditWorkspace: React.FC<SingleEditWorkspaceProps> = ({
       setSaving(false);
     }
   };
+  useEditorSaveShortcut(saving, () => void handleSave(draftRef.current?.publication_status));
 
   const handleRevisionRestored = (res: RestoreRevisionResponse, restoredFromRevNum: number) => {
     if (!isRestoreEntryOutcome(res) || !config || !user) return;
@@ -1039,7 +1040,6 @@ export const SingleEditWorkspace: React.FC<SingleEditWorkspaceProps> = ({
 
   return (
     <div className="space-y-3">
-      <EntrySaveBar saving={saving} dirty={dirty} onSave={() => void handleSave(draftRef.current?.publication_status)} />
       {trashedBlockedReason && (
         <div
           className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-950"

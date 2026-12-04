@@ -220,14 +220,6 @@
       "recommendation": "Preserve the term name; translate surrounding labels and taxonomy definition metadata separately."
     },
     {
-      "id": "120c5865d5fb4925758d82fe",
-      "disposition": "technical",
-      "reason": "Keyboard shortcut notation documents the actual save accelerator; platform key names and punctuation are technical.",
-      "consumer": "cms/admin/src/features/editor/EntrySaveBar.tsx:10",
-      "kind": "jsx-text",
-      "source": "· ⌘/Ctrl+S"
-    },
-    {
       "id": "0c3206542115def4dbd81a0b",
       "disposition": "authored",
       "reason": "SEO preview title is the authored/effective content title used as an input placeholder; it must remain in content language.",

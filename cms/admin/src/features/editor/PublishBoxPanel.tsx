@@ -18,8 +18,8 @@ export interface PublishBoxPanelProps {
   onPublicationStatusChange: (status: 'draft' | 'published') => void;
   onSave: (intent?: 'draft' | 'published') => void;
   onDelete?: () => void;
-  onOpenBuilder: () => void;
-  canOpenBuilder: boolean;
+  onOpenBuilder?: () => void;
+  canOpenBuilder?: boolean;
   saving: boolean;
   dirty: boolean;
 }
@@ -58,8 +58,6 @@ export const PublishBoxPanel: React.FC<PublishBoxPanelProps> = ({
   onPublicationStatusChange,
   onSave,
   onDelete,
-  onOpenBuilder,
-  canOpenBuilder,
   saving,
   dirty,
 }) => {
@@ -75,10 +73,11 @@ export const PublishBoxPanel: React.FC<PublishBoxPanelProps> = ({
   return (
     <div className="space-y-3.5">
       {((isDraftPublish && publicationStatus === 'draft') || draftPreviewPath) && (
-        <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
           {isDraftPublish && publicationStatus === 'draft' ? (
             <button
               type="button"
+              data-testid="publish-box-save-draft"
               onClick={() => onSave('draft')}
               disabled={saving}
               className="inline-flex h-8 items-center justify-center rounded-md border border-zinc-300 bg-white px-2.5 text-xs font-medium text-zinc-800 transition-colors hover:border-zinc-400 hover:bg-zinc-50 disabled:opacity-50"
@@ -140,21 +139,20 @@ export const PublishBoxPanel: React.FC<PublishBoxPanelProps> = ({
           </div>
         )}
 
-        <div className="flex items-center justify-between gap-1.5">
+        <div className="flex min-w-0 flex-wrap items-center justify-between gap-1.5">
           <span>
             {__("Visibility:")}{' '}
             <strong className="font-semibold text-zinc-900">
               {isPublic ? __("Public") : __("Private")}
             </strong>
           </span>
-          {dirty && <span className="font-medium text-amber-700">{__("● Unsaved")}</span>}
         </div>
 
         <div className="space-y-1.5">
-          <div className="flex items-center justify-between gap-1.5">
-            <span>
+          <div className="flex min-w-0 flex-wrap items-center justify-between gap-1.5">
+            <span className="min-w-0">
               {__("Created:")}{' '}
-              <strong className="font-medium text-zinc-800">
+              <strong className="font-medium tabular-nums text-zinc-800">
                 {formatTimestamp(createdAt, siteTimezone)}
               </strong>
             </span>
@@ -162,18 +160,18 @@ export const PublishBoxPanel: React.FC<PublishBoxPanelProps> = ({
               <button
                 type="button"
                 onClick={() => setEditingCreatedAt(prev => !prev)}
-                className="text-od-accent hover:underline"
+                className="shrink-0 text-od-accent hover:underline"
               >
                 {editingCreatedAt ? __("Close") : _x("Edit", "shell.edit")}
               </button>
             )}
           </div>
           {editingCreatedAt && onCreatedAtChange && (
-            <div className="flex items-center gap-1.5">
+            <div className="flex min-w-0 items-center gap-1.5">
               <input
                 type="datetime-local"
                 aria-label={__("Created date")}
-                className="h-8 flex-1 rounded-md border border-zinc-300 bg-white px-2 text-xs text-zinc-900 focus-visible:outline-2 focus-visible:outline-od-accent"
+                className="h-8 min-w-0 flex-1 rounded-md border border-zinc-300 bg-white px-2 text-xs text-zinc-900 focus-visible:outline-2 focus-visible:outline-od-accent"
                 value={toDatetimeLocalValue(createdAt)}
                 onChange={e => onCreatedAtChange(fromDatetimeLocalValue(e.target.value))}
               />
@@ -190,10 +188,10 @@ export const PublishBoxPanel: React.FC<PublishBoxPanelProps> = ({
 
         {entryId !== null && (
           <div className="space-y-1.5">
-            <div className="flex items-center justify-between gap-1.5">
-              <span>
+            <div className="flex min-w-0 flex-wrap items-center justify-between gap-1.5">
+              <span className="min-w-0">
                 {__("Updated:")}{' '}
-                <strong className="font-medium text-zinc-800">
+                <strong className="font-medium tabular-nums text-zinc-800">
                   {formatTimestamp(updatedAt, siteTimezone)}
                 </strong>
               </span>
@@ -201,18 +199,18 @@ export const PublishBoxPanel: React.FC<PublishBoxPanelProps> = ({
                 <button
                   type="button"
                   onClick={() => setEditingUpdatedAt(prev => !prev)}
-                  className="text-od-accent hover:underline"
+                  className="shrink-0 text-od-accent hover:underline"
                 >
                   {editingUpdatedAt ? __("Close") : _x("Edit", "shell.edit")}
                 </button>
               )}
             </div>
             {editingUpdatedAt && onUpdatedAtChange && (
-              <div className="flex items-center gap-1.5">
+              <div className="flex min-w-0 items-center gap-1.5">
                 <input
                   type="datetime-local"
                   aria-label={__("Updated date")}
-                  className="h-8 flex-1 rounded-md border border-zinc-300 bg-white px-2 text-xs text-zinc-900 focus-visible:outline-2 focus-visible:outline-od-accent"
+                  className="h-8 min-w-0 flex-1 rounded-md border border-zinc-300 bg-white px-2 text-xs text-zinc-900 focus-visible:outline-2 focus-visible:outline-od-accent"
                   value={toDatetimeLocalValue(updatedAt)}
                   onChange={e => onUpdatedAtChange(fromDatetimeLocalValue(e.target.value))}
                 />
@@ -231,17 +229,7 @@ export const PublishBoxPanel: React.FC<PublishBoxPanelProps> = ({
         {revisionsControlNode}
       </div>
 
-      {canOpenBuilder && (
-        <button
-          type="button"
-          onClick={onOpenBuilder}
-          className="inline-flex h-8 w-full items-center justify-center rounded-md border border-zinc-300 bg-white px-3 text-xs font-medium text-zinc-800 transition-colors hover:border-zinc-400 hover:bg-zinc-50"
-        >
-          {__("Edit with Builder")}
-        </button>
-      )}
-
-      <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+      <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 pt-0.5">
         {onDelete ? (
           <button
             type="button"
@@ -257,6 +245,7 @@ export const PublishBoxPanel: React.FC<PublishBoxPanelProps> = ({
         )}
         <button
           type="button"
+          data-testid="publish-box-primary-action"
           disabled={saving}
           onClick={() =>
             onSave(

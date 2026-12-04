@@ -263,9 +263,6 @@ export const AdminShell: React.FC<AdminShellProps> = ({
   // its quarantined, unsaved drafts survive same-account reauthentication.
   // The admin layout is hidden while logged out or inside fullscreen Studio.
   const PageContainerTag: 'main' | 'div' = routeOwnsMain ? 'div' : 'main';
-  const postsLegacy = route.sub !== 'list' ? ' od-legacy-scope' : '';
-  const pagesLegacy = route.sub !== 'list' ? ' od-legacy-scope' : '';
-  const cptLegacy = route.sub !== 'list' ? ' od-legacy-scope' : '';
 
   return (
     <div className="od-root min-h-screen">
@@ -555,8 +552,8 @@ export const AdminShell: React.FC<AdminShellProps> = ({
 
             {!routeForbidden && (
               <>
-                <section className={user && route.view === 'posts' ? `od-editor-panel${postsLegacy}` : 'hidden'} aria-label={__("Posts")} aria-hidden={!user || route.view !== 'posts'}>{postsContent}</section>
-                <section className={user && route.view === 'pages' ? `od-editor-panel${pagesLegacy}` : 'hidden'} aria-label={__("Pages")} aria-hidden={!user || route.view !== 'pages'}>{pagesContent}</section>
+                <section className={user && route.view === 'posts' ? 'od-editor-panel' : 'hidden'} aria-label={__("Posts")} aria-hidden={!user || route.view !== 'posts'}>{postsContent}</section>
+                <section className={user && route.view === 'pages' ? 'od-editor-panel' : 'hidden'} aria-label={__("Pages")} aria-hidden={!user || route.view !== 'pages'}>{pagesContent}</section>
                 {user && route.view === 'media' && mediaContent}
                 {user?.role === 'admin' && route.view === 'contact' && <div className="od-admin-card min-w-0">{contactContent}</div>}
                 {user && route.view === 'taxonomy' && <div className="od-admin-card min-w-0 max-w-full">{taxonomyContent}</div>}
@@ -564,7 +561,7 @@ export const AdminShell: React.FC<AdminShellProps> = ({
                 {user?.role === 'admin' && route.view === 'themes' && route.sub === 'library' && <div className="od-legacy-scope min-w-0">{libraryContent}</div>}
                 {user?.role === 'admin' && route.view === 'patterns' && <div className="od-legacy-scope min-w-0">{patternsContent}</div>}
 
-                <section className={user && route.view === 'cpt' ? `od-editor-panel${cptLegacy}` : 'hidden'} aria-label={__("Custom content")} aria-hidden={!user || route.view !== 'cpt'}>
+                <section className={user && route.view === 'cpt' ? 'od-editor-panel' : 'hidden'} aria-label={__("Custom content")} aria-hidden={!user || route.view !== 'cpt'}>
                   <div id="content-main">{contentContent}</div>
                 </section>
 

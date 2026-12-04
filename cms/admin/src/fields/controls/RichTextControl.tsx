@@ -10,14 +10,13 @@ export const RichTextControl: React.FC<{
   disabled?: boolean;
   csrfToken?: string | null;
   presentation?: 'inline' | 'studio';
+  hideLabel?: boolean;
+  trailingTabAction?: React.ReactNode;
   onChange: (nextHtml: string) => void;
-}> = ({ field, value, disabled = false, onChange, csrfToken, presentation = 'inline' }) => {
+}> = ({ field, value, disabled = false, onChange, csrfToken, presentation = 'inline', hideLabel = false, trailingTabAction }) => {
   const { __ } = useI18n();
   const [open, setOpen] = useState(false);
   const html = typeof value === 'string' ? value : '';
-  const toolbarNote = field.toolbar === 'minimal'
-    ? __("Toolbar: Minimal formatting")
-    : __("Toolbar: Standard formatting");
 
   if (presentation === 'studio') return <div className="min-w-0 space-y-2">
     <textarea aria-label={metadataLabel(field, 'label', field.label)} value={html} disabled={disabled} onChange={event => onChange(event.target.value)}
@@ -27,17 +26,16 @@ export const RichTextControl: React.FC<{
       disabled={disabled} csrfToken={csrfToken} toolbar={field.toolbar} onChange={onChange} onClose={() => setOpen(false)} />
   </div>;
   return (
-    <div className="space-y-1">
-      <InlineRichTextEditor
-        label={metadataLabel(field, 'label', field.label)}
-        toolbar={field.toolbar}
-        csrfToken={csrfToken}
-        value={html}
-        maxBytes={field.max_bytes ?? (field.key === 'body' ? 200 * 1024 : 32_768)}
-        disabled={disabled}
-        onChange={onChange}
-      />
-      <p className="text-[11px] text-zinc-500">{toolbarNote}</p>
-    </div>
+    <InlineRichTextEditor
+      label={metadataLabel(field, 'label', field.label)}
+      toolbar={field.toolbar}
+      csrfToken={csrfToken}
+      value={html}
+      maxBytes={field.max_bytes ?? (field.key === 'body' ? 200 * 1024 : 32_768)}
+      disabled={disabled}
+      hideLabel={hideLabel}
+      trailingTabAction={trailingTabAction}
+      onChange={onChange}
+    />
   );
 };

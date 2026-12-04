@@ -89,16 +89,17 @@ export function MixedBodyEditor({ value, onChange, disabled, csrfToken, scopeKey
       invalid.current = true; setError(String(cause)); retainPending(); throw cause;
     }
   };
-  if (!projection) return <div role="status">{error ? __('Could not resolve an image. Your original content is retained.') : __('Loading text editor…')}
-    {error && <button type="button" onClick={() => { setError(''); setLoadSeq(n => n + 1); }}>{__('Retry')}</button>}
-    {error && <textarea readOnly value={value} aria-label={__('Original content')} className="w-full font-mono text-xs" />}</div>;
+  const btnCls = 'inline-flex h-8 items-center rounded-md border border-zinc-300 bg-white px-2.5 text-xs font-medium text-zinc-700 transition-colors hover:bg-zinc-50 disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-od-accent';
+  if (!projection) return <div role="status" className="rounded-lg border border-zinc-200 bg-zinc-50 p-3 text-xs text-zinc-600">{error ? __('Could not resolve an image. Your original content is retained.') : __('Loading text editor…')}
+    {error && <button type="button" className={`${btnCls} ml-2`} onClick={() => { setError(''); setLoadSeq(n => n + 1); }}>{__('Retry')}</button>}
+    {error && <textarea readOnly value={value} aria-label={__('Original content')} className="mt-2 w-full rounded-lg border border-zinc-300 bg-white p-2 font-mono text-xs text-zinc-900" />}</div>;
   const selected = projection.slots.find(slot => slot.token === sourceToken);
-  return <div data-testid="mixed-body-editor" className="min-w-0 space-y-2">
-    {(projection.diagnostic || catalogError) && <p role="status" className="text-xs text-amber-800">
-      {catalogError && <button type="button" onClick={() => { setBase(lastEmitted.current); setReady(false); setCatalogError(false); setLoadSeq(n => n + 1); }}>{__('Retry')}</button>}
+  return <div data-testid="mixed-body-editor" className="min-w-0">
+    {(projection.diagnostic || catalogError) && <p role="status" className="mb-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
+      {catalogError && <button type="button" className={`${btnCls} mr-2`} onClick={() => { setBase(lastEmitted.current); setReady(false); setCatalogError(false); setLoadSeq(n => n + 1); }}>{__('Retry')}</button>}
       {projection.diagnostic ? __('A damaged Builder region is preserved. Repair it in Studio before editing that region.') : __('Block details could not be loaded. Existing blocks are retained.')}
     </p>}
-    <TinyMceEditor key={`${revision}-${catalog.length}`} projected label={__('Content')}
+    <TinyMceEditor key={`${revision}-${catalog.length}`} projected hideLabel label={__('Content')}
       value={projection.html} disabled={disabled || replacing.current} csrfToken={csrfToken} onChange={commit} validate={() => !invalid.current && !replacing.current && !sourceDirty.current}
       onReady={instance => {
         editor.current = instance; bindProjection(projection, instance.getBody());
@@ -117,16 +118,16 @@ export function MixedBodyEditor({ value, onChange, disabled, csrfToken, scopeKey
           }
         } catch { /* A mismatched recovery cannot replace the canonical body. */ }
       }} />
-    <div className="flex flex-wrap gap-2 text-xs">
-      <select aria-label={__('HTML source')} disabled={disabled || replacing.current} value={sourceToken} onChange={event => {
+    <div className="mt-2 flex flex-wrap gap-2 text-xs">
+      <select aria-label={__('HTML source')} className="h-8 rounded-md border border-zinc-300 bg-white px-2.5 text-xs text-zinc-800 focus-visible:outline-2 focus-visible:outline-od-accent" disabled={disabled || replacing.current} value={sourceToken} onChange={event => {
         setSourceToken(event.target.value);
         const slot = projection.slots.find(item => item.token === event.target.value);
         setSourceValue(slot ? editor.current?.getBody().querySelector(`[data-od-slot="${slot.token}"]`)?.innerHTML ?? slot.value : '');
       }}><option value="">{__('HTML source')}</option>{projection.slots.map((slot, index) => <option key={slot.token} value={slot.token}>{index + 1}. {slot.insertion ? __('Add text') : bodySlotLabel(slot, labels)}</option>)}</select>
     </div>
-    {selected && <div className="space-y-2">
-      <textarea aria-label={__('Selected text HTML')} value={sourceValue} disabled={disabled || replacing.current} onChange={event => { sourceDirty.current = true; setSourceValue(event.target.value); retainPending({ token: sourceToken, html: event.target.value }); }} className="min-h-28 w-full rounded border p-2 font-mono text-xs" />
-      <button type="button" disabled={disabled || replacing.current} onClick={() => {
+    {selected && <div className="mt-2 space-y-2">
+      <textarea aria-label={__('Selected text HTML')} value={sourceValue} disabled={disabled || replacing.current} onChange={event => { sourceDirty.current = true; setSourceValue(event.target.value); retainPending({ token: sourceToken, html: event.target.value }); }} className="min-h-28 w-full rounded-lg border border-zinc-300 bg-zinc-50/40 p-2.5 font-mono text-xs text-zinc-900 focus-visible:outline-2 focus-visible:outline-od-accent" />
+      <button type="button" className={btnCls} disabled={disabled || replacing.current} onClick={() => {
         const node = editor.current?.getBody().querySelector(`[data-od-slot="${selected.token}"]`);
         if (!node) return;
         // Shared sanitizer is applied by extraction before any canonical draft update.
@@ -135,9 +136,9 @@ export function MixedBodyEditor({ value, onChange, disabled, csrfToken, scopeKey
         try { commit(); sourceDirty.current = false; editor.current?.undoManager.add(); } catch { /* preserve invalid pending edits */ }
       }}>{__('Apply')}</button>
     </div>}
-    {error && <div role="alert" className="text-sm text-red-700">{__('The last edit could not be saved. Undo it or restore the last valid content.')}
-      <button type="button" onClick={() => editor.current?.undoManager.undo()}>{__('Undo')}</button>
-      <button type="button" onClick={() => { setBase(lastEmitted.current); setRevision(n => n + 1); invalid.current = false; sourceDirty.current = false; setSourceToken(''); setError(''); try { editorDraftStore.deletePendingRichText(recoveryKey); } catch { /* optional */ } }}>{__('Restore last valid content')}</button>
+    {error && <div role="alert" className="mt-2 flex flex-wrap items-center gap-2 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700"><span>{__('The last edit could not be saved. Undo it or restore the last valid content.')}</span>
+      <button type="button" className={btnCls} onClick={() => editor.current?.undoManager.undo()}>{__('Undo')}</button>
+      <button type="button" className={btnCls} onClick={() => { setBase(lastEmitted.current); setRevision(n => n + 1); invalid.current = false; sourceDirty.current = false; setSourceToken(''); setError(''); try { editorDraftStore.deletePendingRichText(recoveryKey); } catch { /* optional */ } }}>{__('Restore last valid content')}</button>
     </div>}
   </div>;
 }
