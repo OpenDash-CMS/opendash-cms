@@ -141,7 +141,7 @@ export const TermPickerGroupBody: React.FC<TermPickerGroupBodyProps> = ({
               type="button"
               disabled={disabled}
               onClick={() => onSelectExclusiveTerm(group.kind, null)}
-              className="text-xs text-sky-700 hover:underline disabled:opacity-50"
+              className="text-xs text-od-accent hover:underline disabled:opacity-50"
             >
               {__("Clear selection")}
             </button>
@@ -158,7 +158,7 @@ export const TermPickerGroupBody: React.FC<TermPickerGroupBodyProps> = ({
                   checked={selected.has(term.id)}
                   disabled={disabled || loading || hasError}
                   onChange={() => onSelectExclusiveTerm(group.kind, term.id)}
-                  className="shrink-0 accent-sky-600"
+                  className="shrink-0 accent-od-accent"
                 />
                 <span
                   className="min-w-0 break-words"
@@ -240,7 +240,7 @@ export const TermPickerGroupBody: React.FC<TermPickerGroupBodyProps> = ({
             disabled={disabled || loading}
             data-testid={`inline-add-term-${group.kind}`}
             onClick={onOpenInlineCreate}
-            className="text-xs font-medium text-sky-700 hover:underline disabled:opacity-50"
+            className="text-xs font-medium text-od-accent hover:underline disabled:opacity-50"
           >
             {__("+ Add {{value1}}", { value1: group.title })}
           </button>

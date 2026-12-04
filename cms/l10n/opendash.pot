@@ -33369,3 +33369,84 @@ msgstr ""
 #: cms:sheets-integration
 msgid "Could not connect to Google Sheets ({0})."
 msgstr ""
+
+
+#: admin:feature.editor
+msgid "Public URL available after publishing"
+msgstr ""
+
+#: admin:feature.editor
+msgid "Enter post title..."
+msgstr ""
+
+#: admin:feature.editor
+msgid "Enter page title..."
+msgstr ""
+
+#: admin:feature.editor
+msgid "Custom path"
+msgstr ""
+
+#: admin:feature.seo
+msgid "SEO title is set."
+msgstr ""
+
+#: admin:feature.seo
+msgid "SEO description is set."
+msgstr ""
+
+#: admin:feature.seo
+msgid "SEO title length fits search results."
+msgstr ""
+
+#: admin:feature.seo
+msgid "SEO description length fits search results."
+msgstr ""
+
+#: admin:feature.seo
+msgid "Search engines are allowed to index this page."
+msgstr ""
+
+#: admin:feature.seo
+msgid "Canonical URL points to this page."
+msgstr ""
+
+#: admin:feature.seo
+msgid "Main heading structure looks good."
+msgstr ""
+
+#: admin:feature.seo
+msgid "Heading hierarchy is in order."
+msgstr ""
+
+#: admin:feature.seo
+msgid "Images have appropriate alt descriptions."
+msgstr ""
+
+#: admin:feature.seo
+msgid "Content includes an internal link."
+msgstr ""
+
+#: admin:feature.seo
+msgid "Primary topic appears in the SEO title."
+msgstr ""
+
+#: admin:feature.seo
+msgid "Primary topic appears in the SEO description."
+msgstr ""
+
+#: admin:feature.seo
+msgid "Primary topic is covered in the content."
+msgstr ""
+
+#: admin:feature.seo
+msgid "Meets recommended SEO guidance."
+msgstr ""
+
+#: admin:feature.editor
+msgid "Editor mode"
+msgstr ""
+
+#: admin:feature.editor
+msgid "HTML"
+msgstr ""

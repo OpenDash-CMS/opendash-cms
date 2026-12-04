@@ -191,7 +191,13 @@ export const PanelRegionRenderer: React.FC<PanelRegionRendererProps> = ({
                   id="entry-title-input"
                   type="text"
                   aria-label={__("Title")}
-                  placeholder={__("Enter {{value1}} title...", { value1: config.label.toLowerCase() })}
+                  placeholder={
+                    config.type_key === 'post'
+                      ? __('Enter post title...')
+                      : config.type_key === 'page'
+                        ? __('Enter page title...')
+                        : __('Enter {{value1}} title...', { value1: metadataLabel(config, 'label', config.label).toLowerCase() })
+                  }
                   className="h-11 w-full rounded-lg border border-zinc-300 bg-white px-3.5 text-base font-semibold text-zinc-950 placeholder:font-normal placeholder:text-zinc-400 focus-visible:outline-2 focus-visible:outline-od-accent"
                   value={title}
                   onChange={e => onTitleChange(e.target.value)}
@@ -236,7 +242,7 @@ export const PanelRegionRenderer: React.FC<PanelRegionRendererProps> = ({
                     {fieldErrors.slug && <span className="text-xs text-rose-700">{fieldErrors.slug}</span>}
                   </label>
                   <label className="flex flex-col gap-1 text-xs font-medium text-zinc-700">
-                    <span>{__("Custom path (custom_path)")}</span>
+                    <span>{__("Custom path")}</span>
                     <input
                       type="text"
                       placeholder={__("/custom-path")}
@@ -561,13 +567,13 @@ export const PanelRegionRenderer: React.FC<PanelRegionRendererProps> = ({
 
   return (
     <div className="space-y-3.5" data-testid="single-edit-5-regions">
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-        <div className="space-y-4 lg:col-span-8">
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
+        <div className="min-w-0 space-y-4 xl:col-span-9">
           {renderRegion('main_top', config.regions.main_top, 'space-y-4')}
           {renderRegion('main_primary', config.regions.main_primary, 'space-y-4')}
           {renderRegion('main_bottom', config.regions.main_bottom, 'space-y-4')}
         </div>
-        <div className="space-y-4 lg:col-span-4">
+        <div className="min-w-0 space-y-4 xl:col-span-3">
           {translationPanelNode}
           {renderRegion('sidebar', config.regions.sidebar, 'space-y-4')}
           {templatePanelNode && !hasPageAttributesPanel && (
