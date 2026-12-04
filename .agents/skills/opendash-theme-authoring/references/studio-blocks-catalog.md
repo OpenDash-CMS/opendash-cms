@@ -1,0 +1,66 @@
+# OpenDash Studio Core Blocks Catalog (48 Built-in Blocks) & Custom `BlockSchema`
+
+## 1. All 48 Built-in `core/*` Blocks (Reuse First!)
+
+Always compose layouts and dynamic CMS surfaces from these **48 native core blocks** before inventing custom `blocks/<slug>/` components.
+
+<!-- contract:core-blocks:start -->
+| Group | Block IDs | Notes & Context Rules |
+| --- | --- | --- |
+| **Layout & Structure (6)** | `core/section`, `core/row`, `core/column`, `core/stack`, `core/card`, `core/divider`, `core/spacer` | Canonical 4-layer hierarchy: `core/section` (`bleed`, `content_width`, `--od-sec-bg`) → `core/row` (12-col responsive grid, `stack_below`) → `core/column` (`span` 1..12) → leaf blocks. |
+| **Content & Actions (5)** | `core/heading`, `core/text`, `core/button`, `core/banner`, `core/pattern-ref` | Note: `core/pattern-ref` is **not** allowed inside `patterns/*.json`. |
+| **Media (3)** | `core/image`, `core/video`, `core/gallery` | `core/gallery` uses conditional `/assets/opendash-blocks.js` lightbox when enabled (`0` JS on static pages). |
+| **Interactive & Share (8)** | `core/tabs`, `core/tab-panel`, `core/accordion`, `core/accordion-item`, `core/slider`, `core/slide`, `core/popup`, `core/social-share`, `core/social-follow` | Powered automatically by server-flagged `/assets/opendash-blocks.js` (`< 12 KiB`). |
+| **Site Chrome & Forms (5)** | `core/site-brand`, `core/menu`, `core/language-switcher`, `core/search-form`, `core/contact-form`, `core/template-part` | Ideal for `template-part/header.html`, `footer.html`, and contact pages. |
+| **Dynamic Loops (2)** | `core/list`, `core/loop-item` | `core/list` queries any public CPT (`type_key`, `sort`, `page_size`, `show_pagination`, responsive `columns`) and projects `entry.fields`, `terms`, `all_terms`, `cover_url` into `core/loop-item`. |
+| **Single Entry Context (10)** | `core/breadcrumbs`, `core/entry-title`, `core/entry-excerpt`, `core/entry-content`, `core/entry-featured-image`, `core/entry-meta`, `core/entry-terms`, `core/entry-field`, `core/entry-nav`, `core/entry-related` | Use in `single*.html`, `page*.html`, `page-layouts/*.html`, and (where supported) `core/loop-item`. |
+| **Archive & Search Context (6)** | `core/archive-title`, `core/archive-description`, `core/archive-featured-image`, `core/archive-loop`, `core/archive-pagination`, `core/search-results` | Use in `archive*.html`, `taxonomy*.html`, `index.html`, and `search.html`. |
+<!-- contract:core-blocks:end -->
+
+### 23 Core Blocks Disallowed Inside `patterns/*.json` (`ThemePattern` Context)
+
+`patterns/*.json` files are reusable static/marketing compositions (`BuilderContextTarget::ThemePattern`). The engine rejects any pattern containing these **23** context-bound or negated core blocks:
+- Negated (`!theme_pattern`): `core/list`, `core/contact-form`
+- Context-specific (lack `*` or `theme_pattern` in `allowed_contexts`):
+  - `core/archive-description`, `core/archive-featured-image`, `core/archive-loop`, `core/archive-pagination`, `core/archive-title`
+  - `core/entry-content`, `core/entry-excerpt`, `core/entry-featured-image`, `core/entry-field`, `core/entry-meta`, `core/entry-nav`, `core/entry-related`, `core/entry-terms`, `core/entry-title`
+  - `core/breadcrumbs`, `core/language-switcher`, `core/menu`, `core/pattern-ref`, `core/search-results`, `core/site-brand`, `core/template-part`
+
+Place those 23 blocks inside **root templates** (`index.html`, `single*.html`, `archive*.html`), **`template-part/*.html`**, or **entry `builder_blocks` in `blueprint.json`** — never inside `patterns/*.json`.
+
+---
+
+## 2. Custom Theme Block Schema (`blocks/<slug>/block.json`)
+
+Custom theme blocks live at `blocks/<kebab-slug>/block.json` + `blocks/<kebab-slug>/render.html`. `BlockSchema` uses `#[serde(deny_unknown_fields)]`.
+
+> **Critical Drift Warning:** Older `opendash schema block` outputs may show `block_id` / `template`. **Never use `block_id` or `template` in `block.json`!** Always use the exact `BlockSchema` V1 fields below (`schema_version: 1`, `id`, `render: "render.html"`). However, inside `patterns/*.json` and `blueprint.json` `BlockNode` trees, each node instance uses `{"id": "<unique-node-id>", "block_id": "<owner>/<slug>", "props": {...}, "children": [...]}`.
+
+<!-- contract:block-schema-fields:start -->
+| Field | Required | Type & Validation Rules |
+| --- | --- | --- |
+| `schema_version` | Yes | Integer `1` |
+| `id` | Yes | `"<theme_id>/<kebab-slug>"` (owner prefix **must** equal `theme.json` `theme_id`, and `theme_id` must be `<= 32` kebab-case chars) |
+| `title` | Yes | Human-readable label shown in Studio block inserter |
+| `category` | Yes | One of: `"layout"`, `"media"`, `"interactive"`, `"content"`, `"marketing"`, `"template"`, `"plugin"` |
+| `icon` | No | Built-in or theme SVG icon name (`"sparkles"`, `"layout"`, `"code"`, etc.) |
+| `render` | Yes | `"render.html"` (relative to `blocks/<kebab-slug>/`) |
+| `supports_children` | No | Boolean (default `false`; if `true`, render child markup via `{{ children_html \| safe }}`) |
+| `allowed_parents` | No | Optional allowlist of parent block IDs |
+| `allowed_children` | No | Optional allowlist of child block IDs (`max` depth/nodes enforced on defaults) |
+| `allowed_contexts` | No | Optional context tokens (`["*"]`, `["loop_item"]`, `["!loop_item"]`, `["theme_pattern"]`) |
+| `default_children` | No | Up to depth `2` / `8` nodes inserted automatically (`{ block_id, props?, children? }`) |
+| `presets` | No | Up to `12` Studio presets (`{ key, title, icon?, props?, children? }`) |
+| `fields` | No | Array of Unified `FieldSpec` items (`text`, `textarea`, `richtext`, `number`, `toggle`, `select`, `color`, `media`, `gallery`, `url`, `link`, `repeater`, `entry_ref`, `term_ref`) |
+<!-- contract:block-schema-fields:end -->
+
+### Hard Validation Rules for `block.json`
+1. **4 Reserved Field Keys (Forbidden in `fields[].key`):**
+   - `children_html`, `children_meta`, `parent_ctx`, `site_options`
+2. **Using a Custom Block Inside `core/loop-item` (`is_loop_schema_compatible`):**
+   - Must explicitly include `"loop_item"` (and not `"!loop_item"`) in `allowed_contexts`.
+   - Cannot use `repeater`, `richtext`, `gallery`, `entry_ref`, `term_ref`, or `options_source` fields (to guarantee Zero-N+1 query execution).
+3. **HTML Comment Serialization in Templates & `template-part/*.html`:**
+   - Self-closing leaf block: `<!-- od:my-theme/hero-card {"id":"hero-1","props":{"title":"Hello"}} /-->`
+   - Container block: `<!-- od:core/section {"id":"sec-1","props":{"tag":"section"}} -->...<!-- /od:core/section -->`
+   - Every `id` inside a serialized block tree must be unique within that file.

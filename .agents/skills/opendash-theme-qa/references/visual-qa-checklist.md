@@ -1,0 +1,27 @@
+# OpenDash Theme Visual, Responsive & Studio QA Checklist
+
+## 1. 4-Viewport Responsive & Layout Gate
+
+| Viewport | Dimensions | Required Checks |
+| --- | --- | --- |
+| **Desktop** | `1440 × 900` | Container alignment (`1140px`–`1280px`), multi-column hero/bento/archive grids balanced, sticky header & sticky sidebar/TOC behave cleanly on scroll. |
+| **Tablet** | `1024 × 768` | 3/4-column grids step down to 2 columns without crushed cards; right TOC collapses into inline `<details>` where needed; navbar links neither wrap awkwardly nor clip. |
+| **Mobile** | `390 × 844` | Clean single-column rhythm (`16px`–`20px` side padding), scaled display headings, working mobile drawer (`aria-expanded`, `Escape`, backdrop click, focus restoration), tap targets `>= 44 × 44px`. |
+| **Narrow Reflow** | `320 × 568` | `document.documentElement.scrollWidth <= clientWidth` (`0px` overflow); wide `<table>` and `<pre><code>` blocks scroll inside bounded `overflow-x: auto` wrappers with visible scrollbars. |
+
+## 2. Asset, Security & Content Integrity Gate
+
+- **Zero External Leaks:** `performance.getEntriesByType("resource")` shows only same-origin (`location.origin`) or `data:` URLs — zero `cdn.tailwindcss.com`, `fonts.googleapis.com`, `fonts.gstatic.com`, or hotlinked Stitch image URLs.
+- **Draft Isolation:** Unpublished `draft` posts/pages (`draft_publish` types) never appear on public archives, sitemaps, or related-entry strips.
+- **Empty-Site Resilience:** Fresh site without seeded menus, featured post refs, or static homepage still renders HTTP `200` on `/`, `/search?s=test`, and `/nonexistent-404` without template runtime errors.
+- **Honest Interactive Controls:** Search submits to real `?s=...` (or FTS5 endpoint), `core/contact-form` persists real submissions with accessible status feedback, and code-copy buttons copy actual `pre > code` text.
+
+## 3. OpenDash Studio Compatibility Gate
+
+- **Mode 1 (`#/studio`):**
+  - `Header` and `Footer` (when `part_formats: "blocks"`) render inside the Studio preview iframe with `0` console errors and `0` font CORS errors.
+  - Theme `options` declared in `theme.json` appear with clean labels/defaults and live-preview changes before saving.
+  - `design_tokens` overrides update `--od-*` variables live on the page.
+- **Mode 2 (Page / Template Visual Builder):**
+  - Theme `patterns/*.json` appear in the Pattern Library with accurate titles/categories and insert cleanly.
+  - Custom `blocks/<slug>/` appear in the Block Inserter, render default props immediately on insert, and persist edits across Save + reload.
