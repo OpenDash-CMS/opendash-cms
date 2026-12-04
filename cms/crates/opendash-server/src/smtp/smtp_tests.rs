@@ -1,5 +1,8 @@
-use super::*;
+use std::sync::Arc;
+
 use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
+
+use super::*;
 
 const TEST_CA_PEM: &str = "-----BEGIN CERTIFICATE-----\n\
 MIIDKTCCAhGgAwIBAgIUA8j/X4MauTXT7doYoWdZASAwXnswDQYJKoZIhvcNAQEL\n\
@@ -104,7 +107,6 @@ async fn lettre_tls_fixture_accepts_valid_ca_and_rejects_bad_ca_or_downgrade() {
     );
     let acceptor = tokio_rustls::TlsAcceptor::from(server_cfg);
 
-    // 1. Implicit TLS happy path with test CA
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let port = listener.local_addr().unwrap().port();
     let acceptor_clone = acceptor.clone();
@@ -146,17 +148,21 @@ async fn lettre_tls_fixture_accepts_valid_ca_and_rejects_bad_ca_or_downgrade() {
         }
     });
 
-    let req = MailRequest {
-        host: "localhost".into(),
-        port,
-        tls_mode: TlsMode::ImplicitTls,
-        username: String::new(),
-        password: None,
-        from: "noreply@example.com".parse().unwrap(),
-        to: "admin@example.com".parse().unwrap(),
-        reply_to: None,
-        subject: "OpenDash contact #1".into(),
-        body: "Hello".into(),
+    let req = MailDeliveryRequest {
+        transport: MailTransport::Smtp {
+            host: "localhost".into(),
+            port,
+            tls_mode: TlsMode::ImplicitTls,
+            username: String::new(),
+            password: None,
+        },
+        message: MailMessage {
+            from: "noreply@example.com".parse().unwrap(),
+            to: "admin@example.com".parse().unwrap(),
+            reply_to: None,
+            subject: "OpenDash contact #1".into(),
+            body: "Hello".into(),
+        },
     };
     let sender_ok = LettreSmtpSender::with_test_ca_pem(TEST_CA_PEM.as_bytes().to_vec());
     sender_ok
@@ -165,7 +171,6 @@ async fn lettre_tls_fixture_accepts_valid_ca_and_rejects_bad_ca_or_downgrade() {
         .expect("valid TLS CA must succeed");
     let _ = srv_task.await;
 
-    // 2. Untrusted cert rejected by default LettreSmtpSender::new()
     let listener2 = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let port2 = listener2.local_addr().unwrap().port();
     tokio::spawn(async move {
@@ -174,10 +179,11 @@ async fn lettre_tls_fixture_accepts_valid_ca_and_rejects_bad_ca_or_downgrade() {
         }
     });
     let mut req2 = req.clone();
-    req2.port = port2;
+    if let MailTransport::Smtp { ref mut port, .. } = req2.transport {
+        *port = port2;
+    }
     assert!(LettreSmtpSender::new().send_mail(&req2).await.is_err());
 
-    // 3. STARTTLS downgrade rejected (plain server without STARTTLS capability)
     let listener3 = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let port3 = listener3.local_addr().unwrap().port();
     tokio::spawn(async move {
@@ -189,7 +195,14 @@ async fn lettre_tls_fixture_accepts_valid_ca_and_rejects_bad_ca_or_downgrade() {
         }
     });
     let mut req3 = req;
-    req3.port = port3;
-    req3.tls_mode = TlsMode::Starttls;
+    if let MailTransport::Smtp {
+        ref mut port,
+        ref mut tls_mode,
+        ..
+    } = req3.transport
+    {
+        *port = port3;
+        *tls_mode = TlsMode::Starttls;
+    }
     assert!(sender_ok.send_mail(&req3).await.is_err());
 }

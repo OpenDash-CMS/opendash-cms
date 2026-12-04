@@ -76,18 +76,29 @@ async fn content_type_blocker_count_includes_trashed_entries() {
 
 #[tokio::test]
 async fn smtp_test_override_changes_delivery_only_not_saved_recipient() {
-    use crate::smtp::{MailRequest, SmtpSender, SmtpService, SmtpTransportError};
+    use crate::smtp::{MailDeliveryError, MailDeliveryRequest, MailSender, SmtpService};
     #[derive(Default)]
-    struct Recorder(std::sync::Mutex<Vec<String>>);
-    impl SmtpSender for Recorder {
+    struct Recorder(std::sync::Mutex<Vec<(String, String)>>);
+    impl MailSender for Recorder {
         fn send_mail<'a>(
             &'a self,
-            req: &'a MailRequest,
+            req: &'a MailDeliveryRequest,
         ) -> std::pin::Pin<
-            Box<dyn std::future::Future<Output = Result<(), SmtpTransportError>> + Send + 'a>,
+            Box<dyn std::future::Future<Output = Result<(), MailDeliveryError>> + Send + 'a>,
         > {
             Box::pin(async move {
-                self.0.lock().unwrap().push(req.to.to_string());
+                let kind = match &req.transport {
+                    crate::smtp::MailTransport::Smtp { .. } => "smtp",
+                    crate::smtp::MailTransport::Resend { .. } => "resend",
+                    crate::smtp::MailTransport::Brevo { .. } => "brevo",
+                    crate::smtp::MailTransport::Mailgun { .. } => "mailgun",
+                    crate::smtp::MailTransport::Sendgrid { .. } => "sendgrid",
+                    crate::smtp::MailTransport::Postmark { .. } => "postmark",
+                };
+                self.0
+                    .lock()
+                    .unwrap()
+                    .push((kind.to_string(), req.message.to.to_string()));
                 Ok(())
             })
         }
@@ -104,11 +115,8 @@ async fn smtp_test_override_changes_delivery_only_not_saved_recipient() {
         "smtp-override-{}",
         crate::auth::generate_random_token()
     ));
-    let service = SmtpService::with_sender(
-        db.clone(),
-        crate::secrets::SecretStore::new(root),
-        recorder.clone(),
-    );
+    let secrets = crate::secrets::SecretStore::new(root);
+    let service = SmtpService::with_sender(db.clone(), secrets.clone(), recorder.clone());
     service
         .send_test_email_to(Some("override@example.com"))
         .await
@@ -116,7 +124,10 @@ async fn smtp_test_override_changes_delivery_only_not_saved_recipient() {
     service.send_test_email().await.unwrap();
     assert_eq!(
         *recorder.0.lock().unwrap(),
-        vec!["override@example.com", "saved@example.com"]
+        vec![
+            ("smtp".to_string(), "override@example.com".to_string()),
+            ("smtp".to_string(), "saved@example.com".to_string()),
+        ]
     );
     assert!(
         service
@@ -125,6 +136,22 @@ async fn smtp_test_override_changes_delivery_only_not_saved_recipient() {
             .is_err()
     );
     assert_eq!(recorder.0.lock().unwrap().len(), 2);
+
+    // Also verify HTTP provider test override preserves saved recipient
+    let sec_ref = secrets.write_smtp_secret("re_test_key_123").unwrap();
+    sqlx::query("UPDATE site_smtp_settings SET provider='resend',secret_ref=? WHERE id=1")
+        .bind(sec_ref.as_str())
+        .execute(&db)
+        .await
+        .unwrap();
+    service
+        .send_test_email_to(Some("http-override@example.com"))
+        .await
+        .unwrap();
+    assert_eq!(
+        recorder.0.lock().unwrap().last().unwrap(),
+        &("resend".to_string(), "http-override@example.com".to_string())
+    );
     assert_eq!(
         crate::storage::smtp::get_smtp_settings(&db)
             .await

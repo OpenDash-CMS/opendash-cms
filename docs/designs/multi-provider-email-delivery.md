@@ -30,7 +30,7 @@ Package B (syncing Contact Form submissions to Google Sheets via Google Apps Scr
 
 ## The Problem and Owning Sources
 
-1. **Transport coupling to SMTP fields:** [smtp.rs](../../cms/crates/opendash-server/src/smtp.rs#L27-L49) binds `MailRequest` and `SmtpSender` directly to SMTP parameters (`host`, `port`, `tls_mode`, `username`, `password`) and a single `LettreSmtpSender` implementation (`431` LOC).
+1. **Transport coupling to SMTP fields:** [smtp/mod.rs](../../cms/crates/opendash-server/src/smtp/mod.rs) (`431` LOC prior to modularization) binds `MailRequest` and `SmtpSender` directly to SMTP parameters (`host`, `port`, `tls_mode`, `username`, `password`) and a single `LettreSmtpSender` implementation.
 2. **Database schema lacks a provider discriminator:** [0029_smtp_notifications.sql](../../cms/migrations/0029_smtp_notifications.sql#L1-L32) defines `site_smtp_settings` with `host`, `port`, `tls_mode`, `username`, `secret_ref`, `from_address`, and `recipient_address`, with no `provider` or provider configuration column.
 3. **Storage & snapshot types assume SMTP-only:** [storage/smtp/mod.rs](../../cms/crates/opendash-server/src/storage/smtp/mod.rs) (`545` LOC prior to modularization) exposes `SmtpSettingsPublic`, `SmtpSettingsInternal`, `TransportSnapshot`, and `NotificationAttemptPublic` without provider metadata.
 4. **Raw 64-hex scanning & pre-existing restore secret-path mismatch:**

@@ -8,7 +8,7 @@ Tài liệu này liệt kê toàn bộ top-level mutators, async/background writ
 
 - **Exclusive process lock:** `SiteCoordinator::acquire(paths)` giữ exclusive OS file locks (`runtime/site.lock` và `<db>.opendash.lock`) trước `storage::init_db` và startup recovery trong [`main.rs`](../../cms/crates/opendash-server/src/main.rs).
 - **HTTP mutation admission:** Các mutating route handler khai báo [`AdmittedMutation`](../../cms/crates/opendash-server/src/operations.rs) extractor; khi maintenance đang drain hoặc frozen, request mới bị từ chối với `503 Service Unavailable` + `Retry-After: 3` trước khi parse body hay ghi DB/FS/secrets.
-- **Background completion:** `MutationLease` implements `Clone` để các tác vụ nền sinh ra từ request đã admit (ví dụ [`SmtpService::spawn_initial_attempt`](../../cms/crates/opendash-server/src/smtp.rs)) giữ lease tới khi ghi DB/FS hoàn tất; `begin_maintenance()` chờ drain tối đa 30s trước khi cấp [`ExclusiveOpsContext`](../../cms/crates/opendash-server/src/operations.rs).
+- **Background completion:** `MutationLease` implements `Clone` để các tác vụ nền sinh ra từ request đã admit (ví dụ [`SmtpService::spawn_initial_attempt`](../../cms/crates/opendash-server/src/smtp/service.rs)) giữ lease tới khi ghi DB/FS hoàn tất; `begin_maintenance()` chờ drain tối đa 30s trước khi cấp [`ExclusiveOpsContext`](../../cms/crates/opendash-server/src/operations.rs).
 - **Nested calls:** Lưu/hook/plugin lồng nhau trong cùng request dùng chung `MutationLease` đã cấp ở top-level handler, không reacquire exclusive và không deadlock.
 
 ## 2. Inventory theo nhóm writer
