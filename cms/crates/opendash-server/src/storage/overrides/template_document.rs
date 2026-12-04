@@ -154,8 +154,15 @@ pub(in crate::storage) async fn template_document_in_tx(
                 None
             }
         } else {
-            match crate::theme::parse_layout_region(source, &schemas, &ctx) {
-                Ok(parsed) => Some(parsed.document),
+            match crate::theme::parse_optional_layout_region(source, &schemas, &ctx) {
+                Ok(Some(parsed)) => Some(parsed.document),
+                Ok(None) => {
+                    diagnostics.push(
+                        "Template uses pure MiniJinja without od:layout region; visual layout editing is unavailable."
+                            .into(),
+                    );
+                    None
+                }
                 Err(e) => {
                     diagnostics.push(e.to_string());
                     None

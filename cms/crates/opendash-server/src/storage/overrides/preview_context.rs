@@ -279,6 +279,7 @@ pub async fn preview_typed_override_with_cache_and_locale(
                 actor,
                 &record.content_type_key,
                 record.id,
+                active.as_ref(),
                 Some(&site_options),
                 Some(&options),
                 Some(general.timezone.as_str()),

@@ -66,17 +66,23 @@ pub(in crate::storage) async fn render_preview_document_in_tx(
             _ => None,
         }
     } else if let Some(raw) = raw {
-        let parsed = crate::theme::parse_layout_region(raw, &catalog, &target_context)
-            .map_err(|e| ApiError::bad_request(e.to_string()))?;
-        shell = Some(parsed.compiled_source);
-        Some(parsed.document)
+        if let Some(parsed) =
+            crate::theme::parse_optional_layout_region(raw, &catalog, &target_context)
+                .map_err(|e| ApiError::bad_request(e.to_string()))?
+        {
+            shell = Some(parsed.compiled_source);
+            Some(parsed.document)
+        } else {
+            None
+        }
     } else {
         None
     };
     let saved = get_typed_override_on_connection(tx, &key).await?;
-    // A saved generic layout cannot supply an absent family root. The core
-    // fallback remains read-only even when the selected scope retains rows.
-    let document = if target.kind != TemplateCandidateKind::Part && raw.is_none() {
+    let has_pure_template_root =
+        target.kind != TemplateCandidateKind::Part && raw.is_some() && default.is_none();
+    // A saved generic layout cannot supply an absent family root or pure MiniJinja template.
+    let document = if target.kind != TemplateCandidateKind::Part && default.is_none() {
         None
     } else {
         draft
@@ -142,6 +148,16 @@ pub(in crate::storage) async fn render_preview_document_in_tx(
             used_entry_content: false,
             has_popup: false,
         })
+    } else if has_pure_template_root {
+        shell = raw.map(str::to_owned);
+        RenderedLayout {
+            html: slot.unwrap_or("").to_owned(),
+            diagnostics: Vec::new(),
+            has_active_contact_form: false,
+            needs_blocks_js: false,
+            used_entry_content: true,
+            has_popup: false,
+        }
     } else {
         return Ok(RenderedLayout {
             html: content_render::fallback_document_for_preview(

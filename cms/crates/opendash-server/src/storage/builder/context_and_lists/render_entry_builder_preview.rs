@@ -59,6 +59,32 @@ pub(in crate::storage) async fn render_entry_builder_preview_with_budget(
     budget: &mut page::RenderBudget,
     cache: &page::BlockTemplateCache,
 ) -> ApiResult<RenderedLayout> {
+    render_entry_builder_preview_with_theme_and_budget(
+        tx,
+        current,
+        state,
+        document,
+        shared_preview,
+        None,
+        annotation_scope,
+        budget,
+        cache,
+    )
+    .await
+}
+
+#[allow(clippy::too_many_arguments)]
+pub(in crate::storage) async fn render_entry_builder_preview_with_theme_and_budget(
+    tx: &mut Transaction<'_, Sqlite>,
+    current: &EntryBuilderSnapshot,
+    state: &mut BuilderRenderContext,
+    document: &BuilderDocument,
+    _shared_preview: bool,
+    active: Option<&crate::storage::theme::ActiveTheme>,
+    annotation_scope: RenderAnnotationScope,
+    budget: &mut page::RenderBudget,
+    cache: &page::BlockTemplateCache,
+) -> ApiResult<RenderedLayout> {
     hydrate_render_context_for_documents_in_conn(&mut **tx, state, &[document], true).await?;
     let lists = resolve_lists_in_tx_for_locale_with_budget_and_preview(
         tx,
@@ -72,8 +98,21 @@ pub(in crate::storage) async fn render_entry_builder_preview_with_budget(
     let forms = resolve_contact_forms_in_tx(tx, document).await?;
     let patterns =
         resolve_patterns_in_tx_with_budget(tx, state, document, true, budget, cache).await?;
-    let parts = BTreeMap::new();
-    let context = shared_preview.then_some(page::BuilderTemplateContext {
+    let (parts, part_forms, part_js, part_popup, mut part_diags) =
+        crate::storage::overrides::resolve_entry_builder_parts_in_tx(
+            tx,
+            document,
+            state,
+            active,
+            current.locale.as_str(),
+            &BTreeMap::new(),
+            "/",
+            true,
+            budget,
+            cache,
+        )
+        .await?;
+    let context = Some(page::BuilderTemplateContext {
         fmt_cfg: None,
         content_html: None,
         parts: &parts,
@@ -86,7 +125,7 @@ pub(in crate::storage) async fn render_entry_builder_preview_with_budget(
     } else {
         "entry".to_owned()
     };
-    page::render_builder_with_budget(
+    let mut rendered = page::render_builder_with_budget(
         state,
         document,
         true,
@@ -99,7 +138,12 @@ pub(in crate::storage) async fn render_entry_builder_preview_with_budget(
         &scope,
         budget,
         cache,
-    )
+    )?;
+    rendered.has_active_contact_form |= part_forms;
+    rendered.needs_blocks_js |= part_js;
+    rendered.has_popup |= part_popup;
+    rendered.diagnostics.append(&mut part_diags);
+    Ok(rendered)
 }
 
 impl BuilderRenderContext {

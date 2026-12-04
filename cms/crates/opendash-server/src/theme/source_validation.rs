@@ -191,7 +191,7 @@ pub(crate) fn validate_theme_source_maps_detailed_with_loader(
                 V2ZipError::SourceDiagnostic(msg),
             )
         })?;
-        let parsed = parse_layout_region(
+        let parsed = parse_optional_layout_region(
             source,
             &catalog,
             &builder_context_for_target(&declaration.candidate()),
@@ -207,9 +207,14 @@ pub(crate) fn validate_theme_source_maps_detailed_with_loader(
                 V2ZipError::SourceDiagnostic(msg),
             )
         })?;
-        let mut edges = document_source_edges(&parsed.document, &catalog);
+        let mut edges = parsed
+            .as_ref()
+            .map_or_else(Vec::new, |p| document_source_edges(&p.document, &catalog));
+        let root_src = parsed
+            .as_ref()
+            .map_or(source.as_str(), |p| p.compiled_source.as_str());
         let prepared_source =
-            prepare_template_root_for_csec(&parsed.compiled_source).map_err(|e| {
+            prepare_template_root_for_csec(root_src).map_err(|e| {
                 let msg = format!("{}: {e}", declaration.file);
                 ThemeValidationError::from_diag(
                     msg.clone(),
@@ -286,7 +291,7 @@ pub(crate) fn validate_theme_source_maps_detailed_with_loader(
             layout_key: Some(layout.key.clone()),
             ..TemplateCandidate::new(TemplateCandidateKind::PageLayout)
         };
-        let parsed = parse_layout_region(
+        let parsed = parse_optional_layout_region(
             source,
             &catalog,
             &builder_context_for_manifest(&target, Some(manifest)),
@@ -299,9 +304,14 @@ pub(crate) fn validate_theme_source_maps_detailed_with_loader(
                 V2ZipError::SourceDiagnostic(msg),
             )
         })?;
-        let mut edges = document_source_edges(&parsed.document, &catalog);
+        let mut edges = parsed
+            .as_ref()
+            .map_or_else(Vec::new, |p| document_source_edges(&p.document, &catalog));
+        let root_src = parsed
+            .as_ref()
+            .map_or(source.as_str(), |p| p.compiled_source.as_str());
         let prepared_source =
-            prepare_template_root_for_csec(&parsed.compiled_source).map_err(|e| {
+            prepare_template_root_for_csec(root_src).map_err(|e| {
                 let msg = format!("{}: {e}", layout.file);
                 ThemeValidationError::from_diag(
                     msg.clone(),
@@ -375,8 +385,8 @@ pub(crate) fn validate_theme_source_maps_detailed_with_loader(
     for (caller, role, edges) in root_contexts {
         let mut pending = vec![(role.to_owned(), edges, 0)];
         while let Some((parent_role, edges, depth)) = pending.pop() {
-            if depth > 3 {
-                let msg = "Part context graph exceeds depth 3".to_owned();
+            if depth > 8 {
+                let msg = "Part context graph exceeds depth 8".to_owned();
                 return Err(ThemeValidationError::from_diag(
                     msg.clone(),
                     TemplateDiagnostic::new("theme.json", "part_graph_depth", msg.clone()),

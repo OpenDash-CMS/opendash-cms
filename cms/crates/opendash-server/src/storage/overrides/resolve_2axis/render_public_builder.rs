@@ -91,12 +91,12 @@ pub(in crate::storage) async fn inspect_part_slot_in_tx(
         ..candidate(TemplateCandidateKind::Part)
     };
     let canonical = target.canonical_key().map_err(ApiError::internal)?;
-    if stack.contains(&canonical) || depth > 3 {
+    if stack.contains(&canonical) || depth > 8 {
         return Err(ApiError::internal("Template part cycle or depth limit."));
     }
     acc.part_expansions += 1;
-    if acc.part_expansions > 32 {
-        return Err(ApiError::internal("Template parts exceed 32 expansions."));
+    if acc.part_expansions > 128 {
+        return Err(ApiError::internal("Template parts exceed 128 expansions."));
     }
     if let Some(cached) = acc.inspected_parts.get(&canonical) {
         return Ok((true, cached.clone()));
@@ -377,4 +377,133 @@ pub async fn resolve_and_render_header_footer_with_template_data_for_locale(
         || footer.as_ref().is_some_and(|r| r.has_active_contact_form);
     tx.commit().await?;
     Ok((header.map(|r| r.html), footer.map(|r| r.html), has_form))
+}
+
+#[allow(clippy::too_many_arguments)]
+pub(in crate::storage) async fn resolve_entry_builder_parts_in_tx(
+    tx: &mut Transaction<'_, Sqlite>,
+    document: &BuilderDocument,
+    state: &mut BuilderRenderContext,
+    active: Option<&ActiveTheme>,
+    render_locale: &str,
+    list_pages: &BTreeMap<String, i64>,
+    list_base_path: &str,
+    is_preview: bool,
+    render_budget: &mut page::RenderBudget,
+    cache: &page::BlockTemplateCache,
+) -> ApiResult<(
+    BTreeMap<String, String>,
+    bool,
+    bool,
+    bool,
+    Vec<page::BuilderDiagnostic>,
+)> {
+    let schemas = state.unified_block_schemas()?;
+    let edges = document_parts_and_slot_count_with_schemas(document, &schemas)?.0;
+    if edges.is_empty() {
+        return Ok((BTreeMap::new(), false, false, false, Vec::new()));
+    }
+    collect_db_docs_and_hydrate_state_for_theme_in_tx(tx, state, &[document], active, is_preview)
+        .await?;
+    let url_policy = active_theme_url_policy_in_conn(&mut **tx, active, None, None, None).await?;
+    let fmt_cfg = template_sec::RenderFormattingConfig {
+        timezone: state.timezone.clone(),
+        date_format: state.date_format.clone(),
+        time_format: state.time_format.clone(),
+        l10n_locale: Some(render_locale.to_owned()),
+        l10n_domain: active.map(|a| {
+            a.manifest
+                .text_domain
+                .clone()
+                .unwrap_or_else(|| a.manifest.theme_id.clone())
+        }),
+        l10n_catalogs: active
+            .map(|a| a.l10n_catalog_map(render_locale))
+            .unwrap_or_default(),
+    };
+    let theme_context = serde_json::json!({
+        "locale": { "code": render_locale, "search_url": state.locale_search_url },
+        "options": state.options,
+        "site_options": state.site_options,
+        "menus": state.menus,
+    });
+    let mut parts = BTreeMap::new();
+    let mut has_form = false;
+    let mut needs_js = render_budget.needs_blocks_js;
+    let mut has_popup = false;
+    let mut diagnostics = Vec::new();
+    if is_preview {
+        let mut p_budget =
+            crate::template_sec::PreviewCompositionBudget::with_render_budget(std::mem::take(
+                render_budget,
+            ));
+        for key in edges {
+            if parts.contains_key(&key) {
+                continue;
+            }
+            p_budget.expansions = p_budget.expansions.saturating_add(1);
+            if p_budget.expansions > 128 {
+                return Err(ApiError::bad_request(
+                    "Template parts exceed 128 expansions.",
+                ));
+            }
+            if let Some(mut rendered) = render_preview_named_part_in_tx(
+                tx,
+                &key,
+                state,
+                active,
+                &theme_context,
+                None,
+                render_locale,
+                None,
+                &mut p_budget,
+                cache,
+            )
+            .await?
+            {
+                has_form |= rendered.has_active_contact_form;
+                needs_js |= rendered.needs_blocks_js;
+                has_popup |= rendered.has_popup;
+                diagnostics.append(&mut rendered.diagnostics);
+                parts.insert(key, rendered.html);
+            }
+        }
+        *render_budget = p_budget.as_render_budget();
+    } else {
+        let mut pub_budget =
+            PublicCompositionBudget::with_render_budget(std::mem::take(render_budget));
+        pub_budget.set_locale_context(active, render_locale, theme_context["locale"].clone());
+        let ctx = PublicBuilderContext {
+            state,
+            active,
+            theme_context: &theme_context,
+            route_entry: None,
+            render_locale,
+            list_pages,
+            list_base_path,
+            cache,
+            url_policy: &url_policy,
+            fmt_cfg: &fmt_cfg,
+            search: None,
+            template_data: None,
+        };
+        for key in edges {
+            if parts.contains_key(&key) {
+                continue;
+            }
+            pub_budget.charge(1)?;
+            if let Some(mut rendered) =
+                render_public_part(tx, &key, 1, &[], &ctx, &mut pub_budget).await?
+            {
+                has_form |= rendered.has_active_contact_form;
+                needs_js |= rendered.needs_blocks_js;
+                has_popup |= rendered.has_popup;
+                diagnostics.append(&mut rendered.diagnostics);
+                parts.insert(key, rendered.html);
+            }
+        }
+        *render_budget = pub_budget.render_budget;
+    }
+    render_budget.needs_blocks_js |= needs_js;
+    Ok((parts, has_form, needs_js, has_popup, diagnostics))
 }

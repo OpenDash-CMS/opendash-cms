@@ -104,12 +104,9 @@ pub(in crate::storage) async fn render_public_theme_segment(
 ) -> ApiResult<RenderedLayout> {
     let prepared;
     let source = if main.is_some() {
-        let no_region = if source.contains("od:layout") {
-            crate::theme::replace_layout_region(source)
-                .map_err(|e| ApiError::bad_request(e.to_string()))?
-        } else {
-            source.to_owned()
-        };
+        let no_region = crate::theme::replace_optional_layout_region(source)
+            .map_err(|e| ApiError::bad_request(e.to_string()))?
+            .unwrap_or_else(|| source.to_owned());
         prepared = crate::document::prepare_full_document_source_for_template(&no_region)
             .map_err(ApiError::bad_request)?
             .replace("{{ od_content() }}", "{{ od_part(\"__od_main\") }}");
@@ -140,7 +137,7 @@ pub(in crate::storage) async fn render_public_theme_segment(
                 ..candidate(TemplateCandidateKind::Part)
             };
             let canonical = target.canonical_key().map_err(ApiError::bad_request)?;
-            if d >= 3 || path.contains(&canonical) {
+            if d >= 8 || path.contains(&canonical) {
                 return Err(ApiError::bad_request("Template part cycle or depth limit."));
             }
             let schemas = ctx.state.unified_block_schemas()?;
@@ -232,7 +229,7 @@ pub(in crate::storage) async fn validate_effective_part_graph_in_tx(
             };
             let key = target.canonical_key().map_err(ApiError::bad_request)?;
             count += 1;
-            if depth >= 3 || count > 32 || path.contains(&key) {
+            if depth >= 8 || count > 128 || path.contains(&key) {
                 return Err(ApiError::bad_request(
                     "Template part graph exceeds cycle/depth/expansion limits.",
                 ));

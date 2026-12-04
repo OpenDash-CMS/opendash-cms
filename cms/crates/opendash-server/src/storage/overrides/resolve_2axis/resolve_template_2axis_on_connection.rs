@@ -151,13 +151,13 @@ pub(in crate::storage) async fn validate_part_graph_in_tx(
             if path.iter().any(|ancestor| ancestor == &key) {
                 return Err(ApiError::bad_request("Template part cycle detected."));
             }
-            if depth >= 3 {
-                return Err(ApiError::bad_request("Template part depth exceeds 3."));
+            if depth >= 8 {
+                return Err(ApiError::bad_request("Template part depth exceeds 8."));
             }
             expansions += 1;
-            if expansions > 32 {
+            if expansions > 128 {
                 return Err(ApiError::bad_request(
-                    "Template parts exceed 32 expansions.",
+                    "Template parts exceed 128 expansions.",
                 ));
             }
             let nested_doc = if key == target_key {
@@ -203,7 +203,7 @@ pub(in crate::storage) async fn preview_part_graph_from_edges(
                 return Err(ApiError::bad_request("Template part cycle detected."));
             }
             budget.expansions += 1;
-            if depth >= 3 || budget.expansions > 32 {
+            if depth >= 8 || budget.expansions > 128 {
                 return Err(ApiError::bad_request(
                     "Template part expansion limit exceeded.",
                 ));
@@ -299,7 +299,7 @@ pub(in crate::storage) async fn collect_db_docs_and_hydrate_state_for_theme_in_t
         }
     }
     while let Some((edges, depth)) = pending.pop() {
-        if depth >= 3 {
+        if depth >= 8 {
             continue;
         }
         for part_key in edges {
@@ -405,7 +405,7 @@ pub(in crate::storage) async fn render_public_part(
         ..candidate(TemplateCandidateKind::Part)
     };
     let canonical = target.canonical_key().map_err(ApiError::internal)?;
-    if stack.contains(&canonical) || depth > 3 {
+    if stack.contains(&canonical) || depth > 8 {
         return Err(ApiError::internal("Template part cycle or depth limit."));
     }
     if let Some(row) =

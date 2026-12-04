@@ -45,61 +45,63 @@ struct RegionHeader {
 #[cfg(test)]
 mod tests {
     use super::*;
-    fn extract(source: &str) -> Result<(Range<usize>, Range<usize>), LayoutSourceError> {
+    fn extract(source: &str) -> Result<Option<(Range<usize>, Range<usize>)>, LayoutSourceError> {
         region_ranges(source)
     }
     #[test]
-    fn region_is_source_bounded_and_requires_main() {
-        let s = "<main id=\"x\"><!-- od:layout {\"key\":\"main\"} -->\n<!-- /od:layout --></main>";
-        let (all, inner) = extract(s).unwrap();
-        assert_eq!(&s[inner], "\n");
-        assert!(s[all].starts_with("<!-- od:layout"));
-        assert!(extract("<!-- od:layout {\"key\":\"main\"} --><!-- /od:layout -->").is_err());
-    }
-    #[test]
-    fn region_requires_direct_parent_and_one_complete_main() {
-        let region = "<!-- od:layout {\"key\":\"main\"} --><!-- /od:layout -->";
-        for source in [
+    fn absent_layout_region_is_optional_and_any_container_or_block_works() {
+        assert!(extract("<!doctype html><html><body>{{ od_content() }}</body></html>").unwrap().is_none());
+        assert!(extract("{% extends \"base.html\" %}{% block content %}{{ od_content() }}{% endblock %}").unwrap().is_none());
+        let region = "<!-- od:layout {\"key\":\"main\"} -->\n<!-- /od:layout -->";
+        for good in [
+            format!("<main id=\"x\">{region}</main>"),
             format!("<main><div>{region}</div></main>"),
-            format!("<main>{region}</main><main>Second landmark</main>"),
-            format!("<main><main>{region}</main></main>"),
-            format!("<main>{region}"),
-            format!("<html><body><main>{region}</body></html>"),
+            format!("<section class=\"wrap\">{region}</section><main>Footer note</main>"),
+            format!("{{% block content %}}<article>{region}</article>{{% endblock %}}"),
+            format!("{{% if show_slot %}}<div>{region}</div>{{% endif %}}"),
+            format!("{{% with title = 'x' %}}{region}{{% endwith %}}"),
+            format!("<main><img src=\"x\"><br>{region}</main>"),
         ] {
-            assert!(extract(&source).is_err(), "{source}");
+            assert!(extract(&good).unwrap().is_some(), "expected ok for: {good}");
         }
-        assert!(extract(&format!("<main><img src=\"x\"><br>{region}</main>")).is_ok());
+        assert!(replace_optional_layout_region("<div>plain</div>").unwrap().is_none());
     }
     #[test]
     fn plain_less_than_text_does_not_start_a_tag_or_quote() {
         let source = "<main><p>1 < 2 it's okay</p><p>a < b</p>< !doctype><!-- od:layout {\"key\":\"main\"} --><!-- /od:layout --></main>";
-        assert!(extract(source).is_ok());
+        assert!(extract(source).unwrap().is_some());
     }
     #[test]
-    fn rejects_conditional_nested_duplicate_and_script_markers() {
+    fn rejects_split_control_nested_duplicate_and_rawtext_markers() {
         for s in [
-            "<main>{% if site.title %}<!-- od:layout {\"key\":\"main\"} --><!-- /od:layout -->{% endif %}</main>",
+            "<main>{% if site.title %}<!-- od:layout {\"key\":\"main\"} -->{% endif %}<!-- /od:layout --></main>",
+            "<main><div><!-- od:layout {\"key\":\"main\"} --></div><!-- /od:layout --></main>",
             "<main><!-- od:layout {\"key\":\"other\"} --><!-- /od:layout --></main>",
             "<main><!-- od:layout {\"key\":\"main\"} --><!-- od:layout {\"key\":\"main\"} --><!-- /od:layout --></main>",
             "<main><script><!-- od:layout {\"key\":\"main\"} --><!-- /od:layout --></script></main>",
+            "<main><textarea><!-- od:layout {\"key\":\"main\"} --><!-- /od:layout --></textarea></main>",
             "<main><!-- od:layout {\"key\":\"main\"} -->",
+            "<!-- /od:layout -->",
         ] {
             assert!(extract(s).is_err(), "{s}");
         }
     }
 }
 
-/// Extract/validate main before MiniJinja ever sees its comment block source.
-pub fn parse_layout_region(
+/// Extract optional editable `<!-- od:layout {"key":"main"} -->` region.
+/// Returns `Ok(None)` when absent (pure-MiniJinja / `extends` templates).
+pub fn parse_optional_layout_region(
     source: &str,
     catalog: &RegistryCatalog<RegisteredBlockSchema>,
     target: &BuilderContextTarget,
-) -> Result<ParsedLayoutRegion, LayoutSourceError> {
+) -> Result<Option<ParsedLayoutRegion>, LayoutSourceError> {
+    let Some((source_range, interior)) = region_ranges(source)? else {
+        return Ok(None);
+    };
     let key = super::source_cache_key(source, catalog, target, true);
     if let Some(super::ParsedThemeSource::Layout(parsed)) = super::cached_source(&key) {
-        return Ok(parsed);
+        return Ok(Some(parsed));
     }
-    let (source_range, interior) = region_ranges(source)?;
     let document = parse_blocks_strict_with_schemas(&source[interior.clone()], catalog, target)
         .map_err(|e| error(source, interior.start, e.to_string()))?;
     validate_region_slots(&document, target)
@@ -113,30 +115,70 @@ pub fn parse_layout_region(
         source_range,
     };
     super::cache_source(key, super::ParsedThemeSource::Layout(parsed.clone()));
-    Ok(parsed)
+    Ok(Some(parsed))
 }
 
-/// Used by the compiler after package parsing already checked the catalog.
-pub(crate) fn replace_layout_region(source: &str) -> Result<String, LayoutSourceError> {
-    let (range, _) = region_ranges(source)?;
+/// Replace optional editable `<!-- od:layout -->` region with `{{ od_content() }}`.
+pub(crate) fn replace_optional_layout_region(
+    source: &str,
+) -> Result<Option<String>, LayoutSourceError> {
+    let Some((range, _)) = region_ranges(source)? else {
+        return Ok(None);
+    };
     let mut out = source[..range.start].to_owned();
     out.push_str("{{ od_content() }}");
     out.push_str(&source[range.end..]);
-    Ok(out)
+    Ok(Some(out))
 }
 
-fn region_ranges(source: &str) -> Result<(Range<usize>, Range<usize>), LayoutSourceError> {
+/// Strict wrapper requiring one explicit editable `<!-- od:layout {"key":"main"} -->` region.
+pub fn parse_layout_region(
+    source: &str,
+    catalog: &RegistryCatalog<RegisteredBlockSchema>,
+    target: &BuilderContextTarget,
+) -> Result<ParsedLayoutRegion, LayoutSourceError> {
+    parse_optional_layout_region(source, catalog, target)?.ok_or_else(|| {
+        error(
+            source,
+            0,
+            "Layout requires one <!-- od:layout {\"key\":\"main\"} --> region.",
+        )
+    })
+}
+
+/// Used by strict callers expecting a present main layout region.
+pub(crate) fn replace_layout_region(source: &str) -> Result<String, LayoutSourceError> {
+    replace_optional_layout_region(source)?.ok_or_else(|| {
+        error(
+            source,
+            0,
+            "Layout requires one <!-- od:layout {\"key\":\"main\"} --> region.",
+        )
+    })
+}
+
+fn region_ranges(source: &str) -> Result<Option<(Range<usize>, Range<usize>)>, LayoutSourceError> {
     let mut pos = 0;
-    let mut main_count = 0usize;
-    let mut main_close_count = 0usize;
     let mut elements: Vec<String> = Vec::new();
     let mut controls = Vec::new();
-    let mut opened: Option<(usize, usize)> = None;
+    let mut opened: Option<(usize, usize, usize, usize)> = None;
     let mut result = None;
     let mut raw_tag: Option<String> = None;
     let lower = source.to_ascii_lowercase();
     while pos < source.len() {
         if let Some(tag) = &raw_tag {
+            if source[pos..].starts_with("<!--")
+                && let Some(rel) = source[pos + 4..].find("-->")
+            {
+                let comment = source[pos + 4..pos + 4 + rel].trim();
+                if comment.starts_with("od:layout") || comment.starts_with("/od:layout") {
+                    return Err(error(
+                        source,
+                        pos,
+                        "Layout region is forbidden inside rawtext elements",
+                    ));
+                }
+            }
             if lower[pos..].starts_with(&format!("</{tag}")) {
                 raw_tag = None;
             } else {
@@ -150,16 +192,9 @@ fn region_ranges(source: &str) -> Result<(Range<usize>, Range<usize>), LayoutSou
                 .map(|i| pos + 4 + i + 3)
                 .ok_or_else(|| error(source, pos, "Unclosed HTML comment"))?;
             let comment = source[pos + 4..end - 3].trim();
-            if comment.starts_with("od:layout") {
+            if comment == "od:layout" || comment.starts_with("od:layout ") || comment.starts_with("od:layout\t") || comment.starts_with("od:layout{") {
                 if opened.is_some() || result.is_some() {
                     return Err(error(source, pos, "Duplicate or nested layout region"));
-                }
-                if elements.last().map(String::as_str) != Some("main") || !controls.is_empty() {
-                    return Err(error(
-                        source,
-                        pos,
-                        "Layout region must be unconditionally and directly inside the sole main",
-                    ));
                 }
                 let raw = comment.strip_prefix("od:layout").unwrap().trim();
                 let header: RegionHeader = serde_json::from_str(raw)
@@ -167,19 +202,19 @@ fn region_ranges(source: &str) -> Result<(Range<usize>, Range<usize>), LayoutSou
                 if header.key != "main" {
                     return Err(error(source, pos, "Only main layout region is supported"));
                 }
-                opened = Some((pos, end));
+                opened = Some((pos, end, elements.len(), controls.len()));
             } else if comment.starts_with("/od:layout") {
                 if comment != "/od:layout" {
                     return Err(error(source, pos, "Invalid layout closing marker"));
                 }
-                let (start, inner) = opened
+                let (start, inner, el_depth, ctrl_depth) = opened
                     .take()
                     .ok_or_else(|| error(source, pos, "Unexpected layout closing marker"))?;
-                if elements.last().map(String::as_str) != Some("main") || !controls.is_empty() {
+                if elements.len() != el_depth || controls.len() != ctrl_depth {
                     return Err(error(
                         source,
                         pos,
-                        "Layout region crosses main or template control boundary",
+                        "Layout region crosses HTML element or template control boundary",
                     ));
                 }
                 result = Some((start..end, inner..pos));
@@ -199,6 +234,13 @@ fn region_ranges(source: &str) -> Result<(Range<usize>, Range<usize>), LayoutSou
                 .find("%}")
                 .map(|i| pos + 2 + i + 2)
                 .ok_or_else(|| error(source, pos, "Unclosed template control"))?;
+            if opened.is_some() {
+                return Err(error(
+                    source,
+                    pos,
+                    "Template controls are forbidden in layout block source",
+                ));
+            }
             let cmd = source[pos + 2..end - 2]
                 .trim()
                 .trim_matches('-')
@@ -213,13 +255,6 @@ fn region_ranges(source: &str) -> Result<(Range<usize>, Range<usize>), LayoutSou
                 "if" | "for" | "block" | "macro" | "with" | "filter" | "call" | "raw"
             ) {
                 controls.push(cmd.to_owned());
-            }
-            if opened.is_some() {
-                return Err(error(
-                    source,
-                    pos,
-                    "Template controls are forbidden in layout block source",
-                ));
             }
             pos = end;
             continue;
@@ -271,29 +306,20 @@ fn region_ranges(source: &str) -> Result<(Range<usize>, Range<usize>), LayoutSou
                 .unwrap_or("");
             if closing {
                 if let Some(index) = elements.iter().rposition(|tag| tag == name) {
-                    if name == "main" {
-                        main_close_count += 1;
-                    }
                     elements.truncate(index);
-                } else if name == "main" {
-                    return Err(error(source, pos, "Unexpected closing main tag"));
+                    if let Some((_, _, el_depth, _)) = opened
+                        && elements.len() < el_depth
+                    {
+                        return Err(error(
+                            source,
+                            pos,
+                            "Layout region crosses enclosing HTML tag boundary",
+                        ));
+                    }
                 }
             } else if !name.is_empty()
                 && name.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-')
             {
-                if name == "main" {
-                    main_count += 1;
-                    if main_count > 1 {
-                        return Err(error(
-                            source,
-                            pos,
-                            "Full document requires a sole main element",
-                        ));
-                    }
-                    if tag.ends_with('/') {
-                        return Err(error(source, pos, "Main element cannot be self-closing"));
-                    }
-                }
                 let void = matches!(
                     name,
                     "area"
@@ -323,23 +349,10 @@ fn region_ranges(source: &str) -> Result<(Range<usize>, Range<usize>), LayoutSou
         }
         pos += source[pos..].chars().next().unwrap().len_utf8();
     }
-    if let Some((start, _)) = opened {
+    if let Some((start, _, _, _)) = opened {
         return Err(error(source, start, "Unclosed layout region"));
     }
-    if main_count != 1 || main_close_count != 1 || elements.iter().any(|tag| tag == "main") {
-        return Err(error(
-            source,
-            source.len(),
-            "Full document requires exactly one complete main element",
-        ));
-    }
-    result.ok_or_else(|| {
-        error(
-            source,
-            0,
-            "Full document requires exactly one main layout region",
-        )
-    })
+    Ok(result)
 }
 
 fn validate_region_slots(

@@ -101,8 +101,8 @@ impl PublicCompositionBudget {
         self.expansions = self
             .expansions
             .checked_add(count)
-            .filter(|n| *n <= 32)
-            .ok_or_else(|| ApiError::internal("Template parts exceed 32 expansions."))?;
+            .filter(|n| *n <= 128)
+            .ok_or_else(|| ApiError::internal("Template parts exceed 128 expansions."))?;
         Ok(())
     }
 

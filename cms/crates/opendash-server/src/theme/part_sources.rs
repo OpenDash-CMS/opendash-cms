@@ -33,11 +33,9 @@ pub(crate) fn is_builder_part(active: &crate::storage::theme::ActiveTheme, key: 
 /// Resolve the authored document integrations before handing a root to the
 /// neutral C-SEC compiler. Strict AST validation belongs to the source owner.
 pub(crate) fn prepare_template_root_for_csec(source: &str) -> Result<String, &'static str> {
-    let source = if source.contains("od:layout") {
-        replace_layout_region(source).map_err(|_| "Invalid main layout boundary.")?
-    } else {
-        source.to_owned()
-    };
+    let source = replace_optional_layout_region(source)
+        .map_err(|_| "Invalid main layout boundary.")?
+        .unwrap_or_else(|| source.to_owned());
     crate::document::prepare_full_document_source_for_template(&source)
 }
 

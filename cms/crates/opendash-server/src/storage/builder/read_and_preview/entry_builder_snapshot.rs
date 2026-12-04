@@ -229,6 +229,7 @@ pub(in crate::storage) async fn preview_saved_page_body_in_tx_with_options_and_b
     actor: &SessionContext,
     type_key: &str,
     id: i64,
+    active: Option<&crate::storage::theme::ActiveTheme>,
     site_options_override: Option<&BTreeMap<String, serde_json::Value>>,
     options_override: Option<&BTreeMap<String, serde_json::Value>>,
     timezone_override: Option<&str>,
@@ -257,12 +258,13 @@ pub(in crate::storage) async fn preview_saved_page_body_in_tx_with_options_and_b
         state.timezone = tz.to_owned();
     }
     Ok(Some(
-        render_entry_builder_preview_with_budget(
+        render_entry_builder_preview_with_theme_and_budget(
             tx,
             &current,
             &mut state,
             document,
             true,
+            active,
             RenderAnnotationScope::None,
             budget,
             cache,
@@ -310,6 +312,7 @@ pub async fn preview_entry_builder_with_cache(
             ));
         }
     }
+    let active = crate::storage::theme::load_render_theme_in_conn(&mut tx, themes_root).await?;
     let actor_role = actor_field_role(actor);
     let mut state =
         validate_entry_builder_document(&mut tx, &current, actor_role, document).await?;
@@ -320,12 +323,13 @@ pub async fn preview_entry_builder_with_cache(
     };
     let mut render_budget = page::RenderBudget::new();
     render_budget.locale = current.locale.clone();
-    let rendered = render_entry_builder_preview_with_budget(
+    let rendered = render_entry_builder_preview_with_theme_and_budget(
         &mut tx,
         &current,
         &mut state,
         document,
         false,
+        active.as_ref(),
         scope,
         &mut render_budget,
         cache,

@@ -295,13 +295,34 @@ pub async fn load_entry_render_snapshot_with_options(
             cache,
         )
         .await?;
-        Some(crate::page::render_builder_with_budget_and_base_path(
+        let (parts, part_forms, part_js, part_popup, mut part_diags) =
+            overrides::resolve_entry_builder_parts_in_tx(
+                &mut tx,
+                &doc,
+                &mut state,
+                active.as_ref(),
+                entry_locale.as_str(),
+                list_pages,
+                list_base_path,
+                false,
+                &mut render_budget,
+                cache,
+            )
+            .await?;
+        let mut rendered = crate::page::render_builder_with_budget_and_base_path(
             &state,
             &doc,
             false,
             &lists,
             &forms,
-            None,
+            Some(&crate::page::BuilderTemplateContext {
+                fmt_cfg: None,
+                content_html: None,
+                parts: &parts,
+                search: None,
+                template_data: None,
+                route_context: None,
+            }),
             &patterns,
             false,
             crate::page::RenderAnnotationScope::None,
@@ -309,7 +330,12 @@ pub async fn load_entry_render_snapshot_with_options(
             list_base_path,
             &mut render_budget,
             cache,
-        )?)
+        )?;
+        rendered.has_active_contact_form |= part_forms;
+        rendered.needs_blocks_js |= part_js;
+        rendered.has_popup |= part_popup;
+        rendered.diagnostics.append(&mut part_diags);
+        Some(rendered)
     } else {
         None
     };
