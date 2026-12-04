@@ -2,7 +2,9 @@
 
 **Author:** Orion / Elephant
 **Date:** 2026-12-04
-**Status:** Draft
+**Status:** Approved
+**Approved By:** Owner
+**Approval Evidence:** Owner chat on 2026-12-04: “duyệt”
 **Baseline:** `02006786a`
 **Reserved Migration:** `0073_email_provider_settings.sql` (`+0` compiled schema objects)
 **Goldfish Review:** 3-reviewer (`egm-design`, `egm-codebase-details`, `egm-implementation-readiness`) · 2 rounds · 2026-12-04 · `02006786a` (`0 Blocker / 0 Major remaining`; [report](reviews/multi-provider-email-delivery/goldfish_review_report.md))
