@@ -24,7 +24,7 @@ fn has_flag(args: &[OsString], flag: &str) -> bool {
     args.iter().any(|a| a == flag)
 }
 
-/// Dispatches CLI subcommands (`--help`, `--version`, `check`, `new`, `pack`, `logs`, `token`, `schema`, `docs`, `blueprint`, `mcp`). Returns `Some(exit_code)` when handled.
+/// Dispatches CLI subcommands (`--help`, `--version`, `check`, `new`, `pack`, `theme`, `logs`, `token`, `schema`, `docs`, `blueprint`, `mcp`). Returns `Some(exit_code)` when handled.
 pub fn try_run_subcommand(args: &[OsString]) -> Option<i32> {
     if args.iter().any(crate::cli_dev::is_help_flag) {
         return Some(crate::cli_dev::print_help());
@@ -36,6 +36,7 @@ pub fn try_run_subcommand(args: &[OsString]) -> Option<i32> {
         "check" => Some(crate::cli_dev::run_check_subcommand(&args[1..])),
         "new" => Some(crate::cli_dev::run_new_subcommand(&args[1..])),
         "pack" => Some(crate::cli_dev::run_pack_subcommand(&args[1..])),
+        "theme" => Some(crate::cli_theme::run(&args[1..])),
         "storage" => Some(crate::cli_storage::run(&args[1..])),
         "logs" => Some(crate::cli_logs::run_logs_subcommand(&args[1..])),
         "token" => Some(run_token_subcommand(&args[1..])),

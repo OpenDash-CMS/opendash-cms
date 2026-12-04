@@ -12,7 +12,10 @@ use std::{
 
 mod asset_read;
 mod fs_ops;
-pub(crate) use asset_read::{open_owned_regular_file, read_verified_package_asset};
+pub(crate) use asset_read::{
+    AssetReadError, open_owned_regular_file, read_bounded_owned_file, read_unhashed_theme_asset,
+    read_verified_package_asset, sha256_hex,
+};
 pub(crate) use fs_ops::{remove_dir_all, remove_file, rename};
 
 #[cfg(test)]

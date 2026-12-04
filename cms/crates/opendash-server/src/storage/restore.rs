@@ -423,6 +423,31 @@ pub async fn verify_restored_db_references(db_path: &Path, site_root: &Path) -> 
                     pkg.folder_slug
                         .ok_or_else(|| ApiError::bad_request("Missing restored package slug"))?,
                 );
+                if kind == "theme" {
+                    if !root.is_dir()
+                        || crate::secrets::ensure_no_reparse_or_symlink(&root).is_err()
+                    {
+                        return Err(ApiError::bad_request(
+                            "Restored theme folder is missing or unsafe",
+                        ));
+                    }
+                    let files = crate::theme::load_theme_files_from_dir(&root)
+                        .map_err(ApiError::bad_request)?;
+                    let validated =
+                        crate::theme::validate_theme_files(files).map_err(|e| match e {
+                            crate::package::V2ZipError::BadRequest(msg)
+                            | crate::package::V2ZipError::PayloadTooLarge(msg) => {
+                                ApiError::bad_request(msg)
+                            }
+                            crate::package::V2ZipError::SourceDiagnostic(msg) => {
+                                ApiError::bad_request(msg)
+                            }
+                        })?;
+                    if validated.manifest.theme_id != pkg.package_id {
+                        return Err(ApiError::bad_request("Restored theme identity mismatch"));
+                    }
+                    continue;
+                }
                 let hashes: std::collections::BTreeMap<String, String> =
                     serde_json::from_str(&pkg.file_digests_json)?;
                 if kind == "plugin"

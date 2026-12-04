@@ -2,6 +2,7 @@ mod block_validator;
 mod cache;
 mod composition;
 mod css;
+pub(crate) mod css_trust;
 mod filters;
 mod image_nonces;
 mod nonces;
@@ -21,6 +22,9 @@ pub use theme_validator::*;
 #[cfg(test)]
 #[path = "tests/composition_tests/mod.rs"]
 mod composition_tests;
+#[cfg(test)]
+#[path = "tests/s02_trusted_engine_tests.rs"]
+mod s02_trusted_engine_tests;
 #[cfg(test)]
 #[path = "tests/search_form_csec_tests.rs"]
 mod search_form_csec_tests;

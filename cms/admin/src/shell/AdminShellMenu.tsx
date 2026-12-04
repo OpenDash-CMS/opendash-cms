@@ -183,6 +183,7 @@ export function buildMenuTree(
       children: [
         { label: __("Installed themes"), hash: '#/appearance/themes' },
         { label: __("Install theme"), hash: '#/appearance/themes/install' },
+        { label: __("Theme code editor"), hash: '#/appearance/themes/editor' },
       ],
     },
     {

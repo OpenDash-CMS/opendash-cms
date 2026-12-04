@@ -184,6 +184,7 @@ pub async fn ensure_default_starter_theme(
         if selection.revision_id.is_none() {
             activate_revision(db, themes_root, &id, Some(selection.version)).await?;
         }
+        super::live_cache::seed_live_folder_theme_cache(themes_root, STARTER_THEME_ID, pkg);
         return find_revision_by_id(db, &id)
             .await?
             .ok_or_else(|| ApiError::internal("Fallback theme unavailable"));
@@ -314,6 +315,8 @@ pub struct ActiveTheme {
     pub l10n_catalogs: BTreeMap<String, std::sync::Arc<opendash_core::l10n::Catalog>>,
     pub effective_assets: Vec<String>,
     pub custom_icons: BTreeMap<String, opendash_core::icons::CustomThemeIcon>,
+    pub loader_templates: BTreeMap<String, String>,
+    pub compiled_digest: String,
 }
 
 /// Provider-owned selection metadata is kept separate from site-owned typed
@@ -360,7 +363,7 @@ pub struct ActiveThemeFunctionsSnapshot {
 }
 
 impl ThemeRevisionRecord {
-    pub(in crate::storage) fn registered_folder_slug(&self) -> Option<String> {
+    pub(crate) fn registered_folder_slug(&self) -> Option<String> {
         if !self.revision_id.starts_with("current:") {
             return None;
         }
@@ -376,15 +379,19 @@ pub(in crate::storage) struct CapturedTheme {
     pub(in crate::storage) revision: ThemeRevisionRecord,
     pub(in crate::storage) rev_dir: std::path::PathBuf,
     pub(in crate::storage) dev_overlay: Option<crate::dev_mode::DevThemeSnapshot>,
+    pub(in crate::storage) live_bundle: Option<std::sync::Arc<super::live_cache::LiveThemeBundle>>,
 }
 
 pub(in crate::storage) async fn capture_active_theme_in_conn(
     conn: &mut sqlx::SqliteConnection,
     themes_root: &Path,
+    files_guard: &mut Option<tokio::sync::RwLockReadGuard<'static, ()>>,
 ) -> ApiResult<Option<CapturedTheme>> {
+    super::live_cache::note_themes_root_in_conn(conn, themes_root).await;
     if let Some(dev) = crate::dev_mode::DevOverlayConfig::global()
         && let Some(dev_root) = dev.dev_theme_root()
     {
+        drop(files_guard.take());
         match dev.load_dev_theme() {
             Ok(Some(snap)) => {
                 if let Some(dev) = crate::dev_mode::DevOverlayConfig::global() {
@@ -406,6 +413,7 @@ pub(in crate::storage) async fn capture_active_theme_in_conn(
                     revision: synthetic_rev,
                     rev_dir: dev_root.to_path_buf(),
                     dev_overlay: Some(snap),
+                    live_bundle: None,
                 }));
             }
             Ok(None) => {}
@@ -443,10 +451,64 @@ pub(in crate::storage) async fn capture_active_theme_in_conn(
     if revision.source_format != ThemeSourceFormat::V1 {
         return Ok(None);
     }
+    if let Some(slug) = super::live_cache::active_folder_slug_for_revision(
+        conn,
+        &revision.revision_id,
+        &revision.theme_id,
+        &revision.provenance_json,
+    )
+    .await
+    {
+        drop(files_guard.take());
+        let Some(bundle) = super::live_cache::load_live_folder_theme_cached(
+            themes_root,
+            &slug,
+            &revision.theme_id,
+        )?
+        else {
+            return Ok(None);
+        };
+        return Ok(Some(CapturedTheme {
+            manifest: bundle.manifest.clone(),
+            revision,
+            rev_dir: themes_root.join(&slug),
+            dev_overlay: None,
+            live_bundle: Some(bundle),
+        }));
+    }
     if verify_revision_durability(themes_root, &revision) != RevisionDurabilityStatus::Valid {
         return Ok(None);
     }
-    let Ok(manifest) = serde_json::from_str::<ThemeManifest>(&revision.manifest_json) else {
+    let Ok(raw_manifest) = serde_json::from_str::<ThemeManifest>(&revision.manifest_json) else {
+        return Ok(None);
+    };
+    let rev_dir = resolve_revision_source(
+        themes_root,
+        &revision.revision_digest,
+        &revision.provenance_json,
+    );
+    let manifest = if raw_manifest.validate().is_ok() {
+        raw_manifest
+    } else if raw_manifest.validate_structural().is_ok() {
+        let mut pattern_meta = BTreeMap::new();
+        for key in revision.file_digests.keys() {
+            if key.starts_with("patterns/")
+                && key.ends_with(".json")
+                && let Ok(bytes) = fs::read(rev_dir.join(key))
+                && let Ok((meta, _)) = opendash_core::theme::ThemePatternFile::from_json(&bytes)
+            {
+                pattern_meta.insert(key.clone(), meta);
+            }
+        }
+        let paths: std::collections::BTreeSet<String> =
+            revision.file_digests.keys().cloned().collect();
+        let Ok(resolved) =
+            opendash_core::theme::resolve_effective_manifest(&raw_manifest, &paths, &pattern_meta)
+        else {
+            return Ok(None);
+        };
+        resolved
+    } else {
         return Ok(None);
     };
     let folder_slug = parse_folder_provenance(&revision.provenance_json);
@@ -454,15 +516,10 @@ pub(in crate::storage) async fn capture_active_theme_in_conn(
         Some(slug) => revision.version == format!("{}@folder:{slug}", manifest.version),
         None => revision.version == manifest.version,
     };
-    if manifest.validate().is_err() || manifest.theme_id != revision.theme_id || !version_matches {
+    if manifest.theme_id != revision.theme_id || !version_matches {
         return Ok(None);
     }
-    let rev_dir = resolve_revision_source(
-        themes_root,
-        &revision.revision_digest,
-        &revision.provenance_json,
-    );
-    // SQLite manifest must match the verified disk file, including bytes.
+    // SQLite manifest must match the verified disk file for immutable ZIP revisions.
     if std::fs::read_to_string(rev_dir.join("theme.json"))
         .ok()
         .as_deref()
@@ -475,5 +532,6 @@ pub(in crate::storage) async fn capture_active_theme_in_conn(
         revision,
         rev_dir,
         dev_overlay: None,
+        live_bundle: None,
     }))
 }

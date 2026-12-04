@@ -157,8 +157,11 @@ impl PluginManager {
         };
         if !calendar {
             let guard = self.active_theme_cache.read().await;
-            if let Some(ref cached) = *guard {
-                return Ok(cached.clone());
+            if let Some(Some(cached)) = guard.as_ref()
+                && !cached.revision_id.starts_with("folder:")
+                && !cached.revision_id.starts_with("current:")
+            {
+                return Ok(Some(cached.clone()));
             }
         }
         let snap_opt = crate::storage::theme::load_active_theme_functions_snapshot(&self.db_pool)
@@ -167,75 +170,127 @@ impl PluginManager {
         let built = match snap_opt {
             None => None,
             Some(snap) => {
-                let parsed: opendash_core::theme::ThemeManifest =
-                    match serde_json::from_str(&snap.manifest_json) {
-                        Ok(m) => m,
-                        Err(e) => {
-                            eprintln!("Invalid active theme manifest {}: {e}", snap.theme_id);
-                            *self.active_theme_cache.write().await = Some(None);
-                            return Ok(None);
-                        }
+                let folder_slug = if snap.revision_id.starts_with("current:") {
+                    let descriptor = crate::storage::package_installations::find(
+                        &self.db_pool,
+                        "theme",
+                        &snap.theme_id,
+                    )
+                    .await
+                    .map_err(|e| e.1.to_string())?
+                    .filter(|d| d.availability != "removed")
+                    .ok_or("Current theme descriptor missing")?;
+                    crate::storage::package_installations::verify_current_files(
+                        &descriptor,
+                        &self.themes_root,
+                    )
+                    .map_err(|e| e.1.to_string())?;
+                    Some(descriptor.folder_slug.ok_or("Theme folder missing")?)
+                } else {
+                    snap.revision_id.strip_prefix("folder:").map(str::to_owned)
+                };
+                if let Some(slug) = folder_slug {
+                    let rev_dir = self.themes_root.join(&slug);
+                    let Some(manifest_bytes) = crate::package_fs::read_bounded_owned_file(
+                        &self.themes_root,
+                        &rev_dir.join("theme.json"),
+                        crate::package::V2_MAX_TEXT_BYTES,
+                    ) else {
+                        *self.active_theme_cache.write().await = Some(None);
+                        return Ok(None);
                     };
-                match parsed.to_runtime_manifest() {
-                    None => None,
-                    Some(runtime_manifest) => {
-                        let (rev_dir, marker_ok) = if snap.revision_id.starts_with("current:") {
-                            let descriptor = crate::storage::package_installations::find(
-                                &self.db_pool,
-                                "theme",
-                                &snap.theme_id,
-                            )
-                            .await
-                            .map_err(|e| e.1.to_string())?
-                            .ok_or("Current theme descriptor missing")?;
-                            if crate::storage::package_installations::verify_current_files(
-                                &descriptor,
-                                &self.themes_root,
-                            )
-                            .is_err()
-                            {
-                                *self.active_theme_cache.write().await = None;
+                    let Some(js_bytes) = crate::package_fs::read_bounded_owned_file(
+                        &self.themes_root,
+                        &rev_dir.join("functions.js"),
+                        crate::package::V2_MAX_TEXT_BYTES,
+                    )
+                    .filter(|bytes| std::str::from_utf8(bytes).is_ok()) else {
+                        *self.active_theme_cache.write().await = Some(None);
+                        return Ok(None);
+                    };
+                    let mut live_h = Vec::with_capacity(manifest_bytes.len() + js_bytes.len() + 1);
+                    live_h.extend_from_slice(&manifest_bytes);
+                    live_h.push(0);
+                    live_h.extend_from_slice(&js_bytes);
+                    let live_digest = sha256_hex(&live_h);
+                    {
+                        let guard = self.active_theme_cache.read().await;
+                        if let Some(Some(cached)) = guard.as_ref()
+                            && cached.theme_id == snap.theme_id
+                            && cached.revision_id == snap.revision_id
+                            && cached.selection_version == snap.selection_version
+                            && cached.revision_digest == live_digest
+                        {
+                            return Ok(Some(cached.clone()));
+                        }
+                    }
+                    let parsed: opendash_core::theme::ThemeManifest =
+                        match serde_json::from_slice(&manifest_bytes) {
+                            Ok(m) => m,
+                            Err(e) => {
+                                eprintln!("Invalid active theme manifest {}: {e}", snap.theme_id);
+                                *self.active_theme_cache.write().await = Some(None);
                                 return Ok(None);
                             }
-                            let dir = self
-                                .themes_root
-                                .join(descriptor.folder_slug.ok_or("Theme folder missing")?);
-                            (dir, descriptor.availability == "ready")
-                        } else if let Some(slug) = snap.revision_id.strip_prefix("folder:") {
-                            (self.themes_root.join(slug), true)
-                        } else {
+                        };
+                    if parsed.theme_id != snap.theme_id {
+                        *self.active_theme_cache.write().await = Some(None);
+                        return Ok(None);
+                    }
+                    parsed
+                        .to_runtime_manifest()
+                        .map(|runtime_manifest| CachedActiveTheme {
+                            theme_id: snap.theme_id,
+                            revision_id: snap.revision_id,
+                            revision_digest: live_digest,
+                            selection_version: snap.selection_version,
+                            manifest: runtime_manifest,
+                            js_bytes,
+                        })
+                } else {
+                    let parsed: opendash_core::theme::ThemeManifest =
+                        match serde_json::from_str(&snap.manifest_json) {
+                            Ok(m) => m,
+                            Err(e) => {
+                                eprintln!("Invalid active theme manifest {}: {e}", snap.theme_id);
+                                *self.active_theme_cache.write().await = Some(None);
+                                return Ok(None);
+                            }
+                        };
+                    match parsed.to_runtime_manifest() {
+                        None => None,
+                        Some(runtime_manifest) => {
                             let d = self
                                 .themes_root
                                 .join("revisions")
                                 .join(&snap.revision_digest);
                             let marker = d.join(".complete");
-                            let ok = std::fs::read_to_string(&marker)
+                            let marker_ok = std::fs::read_to_string(&marker)
                                 .ok()
                                 .is_some_and(|s| s.trim() == snap.revision_digest);
-                            (d, ok)
-                        };
-                        let func_path = rev_dir.join("functions.js");
-                        let no_symlink = crate::secrets::ensure_no_reparse_or_symlink(&rev_dir)
-                            .is_ok()
-                            && crate::secrets::ensure_no_reparse_or_symlink(&func_path).is_ok();
-                        let expected_hex =
-                            snap.file_digests.get("functions.js").map(String::as_str);
-                        let js_bytes_opt = if marker_ok && no_symlink {
-                            std::fs::read(&func_path).ok().filter(|bytes| {
-                                expected_hex == Some(sha256_hex(bytes).as_str())
-                                    && std::str::from_utf8(bytes).is_ok()
+                            let func_path = d.join("functions.js");
+                            let no_symlink = crate::secrets::ensure_no_reparse_or_symlink(&d)
+                                .is_ok()
+                                && crate::secrets::ensure_no_reparse_or_symlink(&func_path).is_ok();
+                            let expected_hex =
+                                snap.file_digests.get("functions.js").map(String::as_str);
+                            let js_bytes_opt = if marker_ok && no_symlink {
+                                std::fs::read(&func_path).ok().filter(|bytes| {
+                                    expected_hex == Some(sha256_hex(bytes).as_str())
+                                        && std::str::from_utf8(bytes).is_ok()
+                                })
+                            } else {
+                                None
+                            };
+                            js_bytes_opt.map(|js_bytes| CachedActiveTheme {
+                                theme_id: snap.theme_id,
+                                revision_id: snap.revision_id,
+                                revision_digest: snap.revision_digest,
+                                selection_version: snap.selection_version,
+                                manifest: runtime_manifest,
+                                js_bytes,
                             })
-                        } else {
-                            None
-                        };
-                        js_bytes_opt.map(|js_bytes| CachedActiveTheme {
-                            theme_id: snap.theme_id,
-                            revision_id: snap.revision_id,
-                            revision_digest: snap.revision_digest,
-                            selection_version: snap.selection_version,
-                            manifest: runtime_manifest,
-                            js_bytes,
-                        })
+                        }
                     }
                 }
             }

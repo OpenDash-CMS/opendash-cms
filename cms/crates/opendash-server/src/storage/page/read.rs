@@ -128,8 +128,10 @@ pub async fn load_declared_blocks_in_conn(
             },
         );
     }
+    let mut dev_theme_loaded = false;
     if let Some(dev) = crate::dev_mode::DevOverlayConfig::global() {
         if let Ok(Some(theme_snap)) = dev.load_dev_theme() {
+            dev_theme_loaded = true;
             for (schema, template) in theme_snap.blocks {
                 out.insert(
                     schema.id.clone(),
@@ -161,6 +163,30 @@ pub async fn load_declared_blocks_in_conn(
                     },
                 );
             }
+        }
+    }
+    if !dev_theme_loaded
+        && let Some((active_theme_id, live_blocks)) =
+            crate::storage::theme::load_live_folder_theme_blocks_in_conn(&mut *conn).await?
+    {
+        out.retain(
+            |_, def| !matches!(&def.owner, ResourceOwner::Theme(tid) if tid == &active_theme_id),
+        );
+        for (schema, template) in live_blocks {
+            let schema_json = serde_json::to_string(&schema)?;
+            let digest = compute_block_definition_digest(&schema_json, &template);
+            out.insert(
+                schema.id.clone(),
+                RegisteredBlockDef {
+                    block_id: schema.id.clone(),
+                    owner: ResourceOwner::Theme(active_theme_id.clone()),
+                    status: ProviderStatus::Active,
+                    declaration_state: DeclarationState::Declared,
+                    schema: RegisteredBlockSchema { schema },
+                    template,
+                    revision_digest: digest,
+                },
+            );
         }
     }
     Ok(out)

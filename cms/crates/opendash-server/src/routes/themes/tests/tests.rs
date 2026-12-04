@@ -67,6 +67,7 @@ async fn s01_serves_revision_scoped_js_and_sandboxed_svg() {
             State(db.clone()),
             Extension(ThemeStoreRoot(themes_root.clone())),
             Path((revision.revision_digest.clone(), path.to_owned())),
+            HeaderMap::new(),
         )
         .await;
         assert_eq!(response.status(), StatusCode::OK);
@@ -111,6 +112,7 @@ async fn s01_serves_revision_scoped_js_and_sandboxed_svg() {
         State(db.clone()),
         Extension(ThemeStoreRoot(themes_root)),
         Path((revision.revision_digest, "assets/main.js".into())),
+        HeaderMap::new(),
     )
     .await;
     assert_eq!(response.status(), StatusCode::NOT_FOUND);

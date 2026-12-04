@@ -168,15 +168,21 @@ fn filter_cycler(items: Vec<Value>) -> Result<Value, Error> {
 }
 
 pub fn trusted_environment_core() -> Environment<'static> {
+    trusted_environment_base(true)
+}
+
+pub(super) fn trusted_environment_base(include_safe_filter: bool) -> Environment<'static> {
     let mut env = restricted_environment_core();
-    env.set_undefined_behavior(UndefinedBehavior::Lenient);
+    env.set_undefined_behavior(UndefinedBehavior::Chainable);
     env.add_filter("tojson", filter_tojson);
     env.add_filter("tojson_attr", filter_tojson_attr);
     env.add_filter("split", minijinja::filters::split);
     env.add_filter("slice", minijinja::filters::slice);
     env.add_filter("urlencode", filter_urlencode);
     env.add_filter("striptags", filter_striptags);
-    env.add_filter("safe", minijinja::filters::safe);
+    if include_safe_filter {
+        env.add_filter("safe", minijinja::filters::safe);
+    }
     env.add_filter("dictsort", minijinja::filters::dictsort);
     env.add_filter("groupby", minijinja::filters::groupby);
     env.add_filter("sum", filter_sum);

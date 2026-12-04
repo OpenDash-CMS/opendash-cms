@@ -341,6 +341,7 @@ pub async fn theme_asset(
     State(db): State<SqlitePool>,
     Extension(themes_root): Extension<ThemeStoreRoot>,
     Path((revision_digest, rel_path)): Path<(String, String)>,
+    req_headers: HeaderMap,
 ) -> Response {
     if !revision_digest.starts_with("dev-")
         && crate::storage::storage_layout::is_calendar(&db)
@@ -360,14 +361,26 @@ pub async fn theme_asset(
         };
     }
 
+    let dev_error_resp = |code: &'static str| -> Response {
+        let mut resp = StatusCode::NOT_FOUND.into_response();
+        if crate::dev_mode::DevOverlayConfig::global().is_some() {
+            eprintln!("[opendash] Theme asset error ({code}): status 404");
+            resp.headers_mut().insert(
+                axum::http::header::HeaderName::from_static("x-opendash-asset-error"),
+                HeaderValue::from_static(code),
+            );
+        }
+        resp
+    };
+
     let Ok(safe_rel) = validate_theme_relative_path(&rel_path) else {
-        return StatusCode::NOT_FOUND.into_response();
+        return dev_error_resp("not_found");
     };
     if !safe_rel.starts_with("assets/") {
-        return StatusCode::NOT_FOUND.into_response();
+        return dev_error_resp("disallowed_type");
     }
     let Some(mime) = theme_asset_mime(&safe_rel) else {
-        return StatusCode::NOT_FOUND.into_response();
+        return dev_error_resp("disallowed_type");
     };
 
     if let Some(dev_hex) = revision_digest.strip_prefix("dev-") {
@@ -376,13 +389,13 @@ pub async fn theme_asset(
                 .bytes()
                 .all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'))
         {
-            return StatusCode::NOT_FOUND.into_response();
+            return dev_error_resp("not_found");
         }
         let Some(dev) = crate::dev_mode::DevOverlayConfig::global() else {
-            return StatusCode::NOT_FOUND.into_response();
+            return dev_error_resp("not_found");
         };
         let Ok(bytes) = dev.read_dev_theme_asset(&safe_rel) else {
-            return StatusCode::NOT_FOUND.into_response();
+            return dev_error_resp("not_found");
         };
         let mut response = (
             StatusCode::OK,
@@ -419,26 +432,58 @@ pub async fn theme_asset(
         && crate::storage::theme::valid_folder_slug(slug)
         && opendash_core::theme::valid_theme_asset_path(&safe_rel)
     {
-        let folder_root = themes_root.0.join(slug);
-        let Ok(resolved) = crate::dev_mode::safe_resolve_under_root(&folder_root, &safe_rel) else {
-            return StatusCode::NOT_FOUND.into_response();
+        let Ok(max_bytes) = crate::theme::theme_entry_cap_and_allowlist(&safe_rel) else {
+            return dev_error_resp("disallowed_type");
         };
-        let Ok(bytes) = std::fs::read(&resolved) else {
-            return StatusCode::NOT_FOUND.into_response();
+        let _guard = crate::package_fs::gate().read().await;
+        let bytes = match crate::package_fs::read_unhashed_theme_asset(
+            &themes_root.0,
+            slug,
+            &safe_rel,
+            max_bytes,
+        ) {
+            Ok(b) => b,
+            Err(crate::package_fs::AssetReadError::Forbidden) => {
+                return dev_error_resp("symlink_blocked");
+            }
+            Err(crate::package_fs::AssetReadError::TooLarge) => {
+                return dev_error_resp("too_large");
+            }
+            Err(
+                crate::package_fs::AssetReadError::NotFound | crate::package_fs::AssetReadError::Io,
+            ) => {
+                return dev_error_resp("not_found");
+            }
         };
-        let mut response = (
-            StatusCode::OK,
-            [
-                (header::CONTENT_TYPE, HeaderValue::from_static(mime)),
-                (
-                    header::X_CONTENT_TYPE_OPTIONS,
-                    HeaderValue::from_static("nosniff"),
-                ),
-                (header::CACHE_CONTROL, HeaderValue::from_static("no-cache")),
-            ],
-            bytes,
-        )
-            .into_response();
+        let etag = format!("\"{}\"", crate::package_fs::sha256_hex(&bytes));
+        let fresh = req_headers
+            .get_all(header::IF_NONE_MATCH)
+            .iter()
+            .filter_map(|value| value.to_str().ok())
+            .any(|value| crate::media::etag_matches_if_none_match(value, &etag));
+        let mut response = if fresh {
+            StatusCode::NOT_MODIFIED.into_response()
+        } else {
+            (
+                StatusCode::OK,
+                [
+                    (header::CONTENT_TYPE, HeaderValue::from_static(mime)),
+                    (
+                        header::X_CONTENT_TYPE_OPTIONS,
+                        HeaderValue::from_static("nosniff"),
+                    ),
+                ],
+                bytes,
+            )
+                .into_response()
+        };
+        response.headers_mut().insert(
+            header::CACHE_CONTROL,
+            HeaderValue::from_static("public, no-cache"),
+        );
+        if let Ok(val) = HeaderValue::from_str(&etag) {
+            response.headers_mut().insert(header::ETAG, val);
+        }
         if mime == "image/svg+xml" {
             response.headers_mut().insert(
                 header::CONTENT_SECURITY_POLICY,

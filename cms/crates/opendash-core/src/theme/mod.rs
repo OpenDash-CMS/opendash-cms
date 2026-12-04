@@ -1,5 +1,7 @@
+mod auto_discover;
 mod declarations;
 mod part_editor;
+pub use auto_discover::*;
 pub use part_editor::*;
 mod design_tokens;
 mod diagnostics;

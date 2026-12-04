@@ -1,7 +1,7 @@
 use super::*;
 
 #[tokio::test]
-async fn warmed_theme_functions_fail_closed_after_template_corruption() {
+async fn live_theme_edits_refresh_functions_while_theme_id_mismatch_fails_closed() {
     let root = std::env::temp_dir().join(format!(
         "od-functions-integrity-{}",
         crate::auth::generate_random_token()
@@ -43,13 +43,62 @@ async fn warmed_theme_functions_fail_closed_after_template_corruption() {
         root.join("secrets"),
     )
     .with_themes_root(root.join("themes"));
+    let initial_cache = manager.ensure_active_theme_cache().await.unwrap().unwrap();
+    let index_path = root.join("themes/theme-js-starter/index.html");
+    let updated_index = std::fs::read_to_string(&index_path).unwrap().replace(
+        r#"<main class="starter-shell">"#,
+        r#"<main class="starter-shell" data-live="1">"#,
+    );
+    assert!(updated_index.contains(r#"data-live="1""#));
+    std::fs::write(&index_path, updated_index).unwrap();
     assert!(manager.ensure_active_theme_cache().await.unwrap().is_some());
+    let active = crate::storage::theme::load_active_theme(&db, &root.join("themes"))
+        .await
+        .unwrap()
+        .unwrap();
+    assert_eq!(active.revision_id, "current:theme-js-starter:1");
+    assert!(
+        active
+            .templates
+            .get("index")
+            .is_some_and(|html| html.contains(r#"data-live="1""#))
+    );
     std::fs::write(
-        root.join("themes/theme-js-starter/index.html"),
-        b"manually changed",
+        root.join("themes/theme-js-starter/functions.js"),
+        b"/* live-edited functions.js */\n",
+    )
+    .unwrap();
+    let refreshed_js = manager.ensure_active_theme_cache().await.unwrap().unwrap();
+    assert_ne!(refreshed_js.js_bytes, initial_cache.js_bytes);
+    assert!(String::from_utf8_lossy(&refreshed_js.js_bytes).contains("live-edited functions.js"));
+
+    std::fs::write(
+        root.join("themes/theme-js-starter/theme.json"),
+        br#"{"manifest_version": 1, "theme_id":"#,
+    )
+    .unwrap();
+    let cached_good = crate::storage::theme::load_active_theme(&db, &root.join("themes"))
+        .await
+        .unwrap()
+        .unwrap();
+    assert_eq!(cached_good.revision_id, "current:theme-js-starter:1");
+
+    std::fs::write(
+        root.join("themes/theme-js-starter/theme.json"),
+        br#"{"manifest_version":1,"theme_id":"hijacked-theme","name":"Hijacked","version":"1.0.0"}"#,
     )
     .unwrap();
     assert!(manager.ensure_active_theme_cache().await.unwrap().is_none());
+    let hijack_err = crate::storage::theme::load_active_theme(&db, &root.join("themes"))
+        .await
+        .unwrap_err();
+    assert_eq!(hijack_err.0, axum::http::StatusCode::CONFLICT);
+
+    std::fs::remove_file(root.join("themes/theme-js-starter/theme.json")).unwrap();
+    assert!(matches!(
+        manager.ensure_active_theme_cache().await,
+        Ok(None) | Err(_)
+    ));
     let fallback = crate::storage::theme::load_active_theme(&db, &root.join("themes"))
         .await
         .unwrap()

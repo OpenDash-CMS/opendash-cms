@@ -4,6 +4,8 @@ mod find_revision_by_id;
 pub use find_revision_by_id::*;
 mod activate_revision;
 pub use activate_revision::*;
+mod load_active_theme;
+pub use load_active_theme::*;
 mod folder;
 pub use folder::*;
 mod list;

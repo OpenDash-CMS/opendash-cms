@@ -47,6 +47,8 @@ pub(in crate::storage) async fn load_option_media_in_conn<'a>(
     let (owner_kind, proved_revision) = match source {
         OptionMediaOwners::AttachedGroups => ("options_page", None),
         OptionMediaOwners::ThemeAndSite => {
+            let live_active =
+                crate::storage::theme::resolve_live_manifest_in_conn(&mut *conn, None).await?;
             let selected: Option<(String, String, String)> = sqlx::query_as(
                 "SELECT v.theme_id, v.revision_id, v.manifest_json
                    FROM runtime_theme_selection AS s
@@ -56,17 +58,23 @@ pub(in crate::storage) async fn load_option_media_in_conn<'a>(
             .fetch_optional(&mut *conn)
             .await?;
             let mut proof = None;
-            if let Some((id, revision, manifest)) = selected
-                && let Some(keys) = keys_by_owner.get_mut(id.as_str())
-                && let Ok(fields) = crate::storage::settings::parse_theme_options_schema(&manifest)
-            {
-                let public_keys: BTreeSet<&str> = fields
-                    .iter()
-                    .filter(|field| HydrationVisibility::OptionsPublicOnly.allows(field))
-                    .map(|field| field.key.as_str())
-                    .collect();
-                keys.retain(|key| public_keys.contains(*key));
-                proof = Some(revision);
+            if let Some((id, revision, db_manifest)) = selected {
+                let effective_manifest = live_active
+                    .filter(|r| r.theme_id == id)
+                    .map(|r| r.resolved_manifest_json)
+                    .unwrap_or(db_manifest);
+                if let Some(keys) = keys_by_owner.get_mut(id.as_str())
+                    && let Ok(fields) =
+                        crate::storage::settings::parse_theme_options_schema(&effective_manifest)
+                {
+                    let public_keys: BTreeSet<&str> = fields
+                        .iter()
+                        .filter(|field| HydrationVisibility::OptionsPublicOnly.allows(field))
+                        .map(|field| field.key.as_str())
+                        .collect();
+                    keys.retain(|key| public_keys.contains(*key));
+                    proof = Some(revision);
+                }
             }
             ("theme", proof)
         }

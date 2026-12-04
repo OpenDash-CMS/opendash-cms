@@ -53,6 +53,7 @@ DEV & EXTENSION SUBCOMMANDS:
   new <theme|plugin> <slug>    Scaffold a new Theme V1 or Plugin (`--lang js|rust|as`, `--dir`, `--force`)
   pack <theme|plugin> <dir>    Validate and package a theme or plugin directory into `.zip` (`--out`)
   check <theme|plugin|config>  Validate a theme dir/zip, plugin dir/zip, or runtime config
+  theme reload <theme_id>      Validate and reload a live-editable folder theme (`--url --token` or offline DB)
   logs <id>                    Tail extension logs (`--owner plugin|theme`, `--follow`, `--limit`, `--url`, `--token`, `--json`)
 
 AI, TOKEN & SCHEMA SUBCOMMANDS:
@@ -84,13 +85,24 @@ pub fn run_check_subcommand(args: &[OsString]) -> i32 {
                 eprintln!("Usage: opendash check theme <path>");
                 return 1;
             };
-            match theme::check_theme_path(Path::new(path)) {
+            match theme::check_theme_path_detailed(Path::new(path)) {
                 Ok(summary) => {
-                    println!("{}", serde_json::json!({ "ok": true, "summary": summary }));
+                    println!(
+                        "{}",
+                        serde_json::to_string(&summary)
+                            .unwrap_or_else(|_| r#"{"ok":true}"#.to_owned())
+                    );
                     0
                 }
                 Err(err) => {
-                    println!("{}", serde_json::json!({ "ok": false, "error": err }));
+                    println!(
+                        "{}",
+                        serde_json::json!({
+                            "ok": false,
+                            "error": err.summary,
+                            "diagnostics": err.diagnostics
+                        })
+                    );
                     1
                 }
             }
@@ -380,7 +392,13 @@ pub fn run_pack_subcommand(args: &[OsString]) -> i32 {
         .and_then(|p| out_path.file_name().map(|f| p.join(f)));
 
     let mut files: Vec<(String, PathBuf)> = Vec::new();
-    if let Err(err) = collect_pack_files(&dir, &dir, out_canon.as_deref(), &mut files) {
+    if let Err(err) = collect_pack_files(
+        &dir,
+        &dir,
+        out_canon.as_deref(),
+        kind == "theme",
+        &mut files,
+    ) {
         eprintln!("Error: {err}");
         return 1;
     }
@@ -499,6 +517,7 @@ fn collect_pack_files(
     root: &Path,
     current: &Path,
     exclude_out: Option<&Path>,
+    is_theme: bool,
     out: &mut Vec<(String, PathBuf)>,
 ) -> Result<(), String> {
     let entries = std::fs::read_dir(current)
@@ -506,6 +525,8 @@ fn collect_pack_files(
     for entry in entries {
         let entry = entry.map_err(|e| format!("Failed to read dir entry: {e}"))?;
         let path = entry.path();
+        crate::secrets::ensure_no_reparse_or_symlink(&path)
+            .map_err(|_| format!("Symlink not allowed in package: {}", path.display()))?;
         let meta = std::fs::symlink_metadata(&path)
             .map_err(|e| format!("Failed to stat '{}': {e}", path.display()))?;
         if meta.file_type().is_symlink() {
@@ -514,10 +535,22 @@ fn collect_pack_files(
                 path.display()
             ));
         }
-        let name = entry.file_name();
-        let name_str = name.to_string_lossy();
-        if should_skip_pack_name(&name_str) {
-            continue;
+        let rel = path
+            .strip_prefix(root)
+            .map_err(|_| format!("Invalid relative path: {}", path.display()))?;
+        let rel_str = rel.to_string_lossy().replace('\\', "/");
+        if rel_str.is_empty() || rel_str.starts_with('/') || rel_str.contains("..") {
+            return Err(format!("Unsafe relative path: {rel_str}"));
+        }
+        if is_theme {
+            if theme::is_ignored_theme_entry(&rel_str, meta.is_dir()) {
+                continue;
+            }
+        } else {
+            let name = entry.file_name();
+            if should_skip_pack_name(&name.to_string_lossy()) {
+                continue;
+            }
         }
         if let Some(excl) = exclude_out
             && std::fs::canonicalize(&path).ok().as_deref() == Some(excl)
@@ -525,15 +558,8 @@ fn collect_pack_files(
             continue;
         }
         if meta.is_dir() {
-            collect_pack_files(root, &path, exclude_out, out)?;
+            collect_pack_files(root, &path, exclude_out, is_theme, out)?;
         } else if meta.is_file() {
-            let rel = path
-                .strip_prefix(root)
-                .map_err(|_| format!("Invalid relative path: {}", path.display()))?;
-            let rel_str = rel.to_string_lossy().replace('\\', "/");
-            if rel_str.is_empty() || rel_str.starts_with('/') || rel_str.contains("..") {
-                return Err(format!("Unsafe relative path: {rel_str}"));
-            }
             out.push((rel_str, path));
         }
     }

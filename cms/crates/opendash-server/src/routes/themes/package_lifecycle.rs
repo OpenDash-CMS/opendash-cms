@@ -49,44 +49,86 @@ pub fn view(p: packages::InstalledPackage, root: &Path) -> PackageView {
     } else {
         format!("/api/admin/plugins/{}/package", p.package_id)
     };
-    let manifest: serde_json::Value = serde_json::from_str(&p.manifest_json).unwrap_or_default();
-    let base = root.join(p.folder_slug.as_deref().unwrap_or(""));
+    let base = p.folder_slug.as_deref().map(|slug| root.join(slug));
+    let live_manifest: serde_json::Value = if p.kind == "theme"
+        && let Some(ref dir) = base
+    {
+        std::fs::read_to_string(dir.join("theme.json"))
+            .ok()
+            .and_then(|raw| serde_json::from_str(&raw).ok())
+            .unwrap_or_else(|| serde_json::from_str(&p.manifest_json).unwrap_or_default())
+    } else {
+        serde_json::from_str(&p.manifest_json).unwrap_or_default()
+    };
+    let manifest = live_manifest;
+    let live_version = if p.kind == "theme" {
+        manifest
+            .get("version")
+            .and_then(|v| v.as_str())
+            .map(str::to_owned)
+            .unwrap_or_else(|| p.display_version.clone())
+    } else {
+        p.display_version.clone()
+    };
     let mut availability = p.availability;
     let mut error = p.error_code;
-    if !base.is_dir() {
-        availability = "missing".into();
-        error = Some("files_missing".into());
-    } else if let Ok(hashes) =
-        serde_json::from_str::<std::collections::BTreeMap<String, String>>(&p.file_digests_json)
-    {
-        for (rel, hash) in hashes {
-            if opendash_core::backup::validate_safe_relative_key(&rel).is_err()
-                || crate::package_fs::hash_file(&base.join(rel)).ok().as_ref() != Some(&hash)
+    if let Some(ref dir) = base {
+        if !dir.is_dir() {
+            availability = "missing".into();
+            error = Some("files_missing".into());
+        } else if p.kind == "theme" {
+            if crate::secrets::ensure_no_reparse_or_symlink(dir).is_err()
+                || !dir.join("theme.json").is_file()
             {
                 availability = "invalid".into();
-                error = Some("integrity_changed".into());
-                break;
+                error = Some("theme_manifest_missing".into());
+            }
+        } else if let Ok(hashes) =
+            serde_json::from_str::<std::collections::BTreeMap<String, String>>(&p.file_digests_json)
+        {
+            for (rel, hash) in hashes {
+                if opendash_core::backup::validate_safe_relative_key(&rel).is_err()
+                    || crate::package_fs::hash_file(&dir.join(rel)).ok().as_ref() != Some(&hash)
+                {
+                    availability = "invalid".into();
+                    error = Some("integrity_changed".into());
+                    break;
+                }
             }
         }
+    } else {
+        availability = "missing".into();
+        error = Some("files_missing".into());
     }
-    let screenshot_url = manifest
+    let screenshot_rel = manifest
         .get("screenshot")
         .and_then(|v| v.as_str())
-        .and_then(|asset| {
-            if availability != "ready" {
-                return None;
-            }
-            opendash_core::package_storage::readable_theme_asset_url(
-                p.folder_slug.as_deref()?,
-                asset,
-            )
+        .map(str::to_owned)
+        .or_else(|| {
+            base.as_ref().and_then(|dir| {
+                [
+                    "assets/screenshot.png",
+                    "assets/screenshot.jpg",
+                    "assets/screenshot.jpeg",
+                    "assets/screenshot.webp",
+                ]
+                .into_iter()
+                .find(|candidate| dir.join(candidate).is_file())
+                .map(str::to_owned)
+            })
         });
+    let screenshot_url = screenshot_rel.as_deref().and_then(|asset| {
+        if availability != "ready" {
+            return None;
+        }
+        opendash_core::package_storage::readable_theme_asset_url(p.folder_slug.as_deref()?, asset)
+    });
     PackageView {
         package_id: p.package_id.clone(),
         id_key: id_key.clone(),
         kind: p.kind.clone(),
         folder_slug: p.folder_slug,
-        version: p.display_version,
+        version: live_version,
         source_origin: p.source_origin,
         availability,
         error_code: error,
@@ -391,12 +433,16 @@ pub async fn current_theme_list(db: &sqlx::SqlitePool, root: &Path) -> ApiResult
         if items.iter().any(|p| p.package_id == folder.theme_id) {
             continue;
         }
+        let folder_slug = folder.slug.clone();
         if let Some(manifest) = folder.manifest {
+            let screenshot_url = manifest.screenshot.as_deref().and_then(|asset| {
+                opendash_core::package_storage::readable_theme_asset_url(&folder_slug, asset)
+            });
             let mut value = PackageView {
                 package_id: manifest.theme_id.clone(),
                 id_key: opendash_core::package_storage::id_key(&manifest.theme_id),
                 kind: "theme".into(),
-                folder_slug: Some(folder.slug),
+                folder_slug: Some(folder_slug),
                 version: manifest.version,
                 source_origin: "folder".into(),
                 availability: "ready".into(),
@@ -407,7 +453,7 @@ pub async fn current_theme_list(db: &sqlx::SqlitePool, root: &Path) -> ApiResult
                 cleanup_pending: false,
                 name: manifest.name,
                 description: manifest.description,
-                screenshot_url: None,
+                screenshot_url,
                 hrefs: serde_json::json!({}),
             };
             value.hrefs = serde_json::json!({"activate":"/api/admin/themes/active"});

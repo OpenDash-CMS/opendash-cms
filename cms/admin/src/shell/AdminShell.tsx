@@ -183,9 +183,11 @@ export const AdminShell: React.FC<AdminShellProps> = ({
     route.view === 'themes'
       ? (route.sub === 'install'
         ? '#/appearance/themes/install'
-        : route.sub === 'library'
-          ? '#/appearance/library'
-          : '#/appearance/themes') :
+        : route.sub === 'editor'
+          ? '#/appearance/themes/editor'
+          : route.sub === 'library'
+            ? '#/appearance/library'
+            : '#/appearance/themes') :
     route.view === 'taxonomy'
       ? (route.typeKey && route.taxonomyKind
         ? `#/cpt/${encodeURIComponent(route.typeKey)}/taxonomy/${encodeURIComponent(route.taxonomyKind)}`
@@ -217,7 +219,7 @@ export const AdminShell: React.FC<AdminShellProps> = ({
     list: __("List"), new: __("Add new"), edit: _x("Edit", "shell.edit"), library: __("Library"),
     general: __("General"), multilingual: __("Multilingual"), reading: __("Homepage & posts"), permalinks: __("Permalinks"), seo: __("SEO"), forms: __("Contact"), inbox: __("Contact"), contact: __("Contact"), smtp: __("Email notifications"),
     'content-types': __("Content types"), taxonomies: __("Taxonomies"), 'field-groups': __("Field groups"), 'options-pages': __("Options pages"), view: __("Options page"),
-    themes: __("Themes"), menus: __("Menus"),
+    themes: __("Themes"), editor: __("Theme code editor"), menus: __("Menus"),
     definitions: __("Custom taxonomies"), terms: _x("Terms", "shell.terms"),
     options: __("Theme options"), health: __("System health"),
     'media-reconcile': __("Media reconciliation"), backup: __("Backup & restore"),
@@ -558,7 +560,7 @@ export const AdminShell: React.FC<AdminShellProps> = ({
                 {user && route.view === 'media' && mediaContent}
                 {user?.role === 'admin' && route.view === 'contact' && <div className="od-admin-card min-w-0">{contactContent}</div>}
                 {user && route.view === 'taxonomy' && <div className="od-admin-card min-w-0 max-w-full">{taxonomyContent}</div>}
-                {user?.role === 'admin' && route.view === 'themes' && (route.sub === 'themes' || route.sub === 'install') && <div className="od-admin-card min-w-0">{themesContent}</div>}
+                {user?.role === 'admin' && route.view === 'themes' && (route.sub === 'themes' || route.sub === 'install' || route.sub === 'editor') && <div className="od-admin-card min-w-0">{themesContent}</div>}
                 {user?.role === 'admin' && route.view === 'themes' && route.sub === 'library' && <div className="od-legacy-scope min-w-0">{libraryContent}</div>}
                 {user?.role === 'admin' && route.view === 'patterns' && <div className="od-legacy-scope min-w-0">{patternsContent}</div>}
 

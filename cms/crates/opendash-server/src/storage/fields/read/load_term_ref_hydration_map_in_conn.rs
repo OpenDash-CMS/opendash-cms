@@ -349,26 +349,9 @@ pub async fn validate_relational_refs_in_conn(
 pub async fn load_active_theme_manifest_in_conn(
     conn: &mut SqliteConnection,
 ) -> ApiResult<Option<ThemeManifest>> {
-    if let Some(dev) = DevOverlayConfig::global()
-        && dev.dev_theme_root().is_some()
-        && let Ok(Some(snap)) = dev.load_dev_theme()
-    {
-        return Ok(Some(snap.manifest));
-    }
-
-    let manifest_json: Option<String> = sqlx::query_scalar(
-        "SELECT r.manifest_json
-           FROM runtime_theme_selection a
-           JOIN runtime_theme_revisions r ON r.revision_id = a.revision_id
-          WHERE a.id = 1 AND r.source_format = 'v1'",
+    Ok(
+        crate::storage::theme::resolve_live_manifest_in_conn(conn, None)
+            .await?
+            .and_then(|resolved| resolved.manifest),
     )
-    .fetch_optional(&mut *conn)
-    .await?;
-    let Some(raw) = manifest_json else {
-        return Ok(None);
-    };
-    let Ok(manifest) = serde_json::from_str::<ThemeManifest>(&raw) else {
-        return Ok(None);
-    };
-    Ok(Some(manifest))
 }

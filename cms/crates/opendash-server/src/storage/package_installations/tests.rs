@@ -59,3 +59,76 @@ async fn descriptor_generations_survive_delete_and_reinstall() {
     db.close().await;
     std::fs::remove_dir_all(root).unwrap();
 }
+
+#[test]
+fn verify_current_files_enforces_plugin_sha256_while_allowing_live_theme_folder() {
+    let root = std::env::temp_dir().join(format!(
+        "od-pkg-integrity-{}",
+        crate::auth::generate_random_token()
+    ));
+    let plugins_dir = root.join("plugins");
+    let themes_dir = root.join("themes");
+    std::fs::create_dir_all(plugins_dir.join("my-plugin")).unwrap();
+    std::fs::create_dir_all(themes_dir.join("my-theme")).unwrap();
+
+    let plugin_js = b"export default function() {}";
+    std::fs::write(plugins_dir.join("my-plugin/plugin.js"), plugin_js).unwrap();
+    std::fs::write(plugins_dir.join("my-plugin/manifest.json"), b"{}").unwrap();
+    let plugin_hashes = serde_json::json!({
+        "plugin.js": crate::package_fs::sha256_hex(plugin_js),
+        "manifest.json": crate::package_fs::sha256_hex(b"{}"),
+    });
+    let plugin_pkg = InstalledPackage {
+        kind: "plugin".into(),
+        package_id: "my-plugin".into(),
+        folder_slug: Some("my-plugin".into()),
+        display_version: "1.0.0".into(),
+        source_origin: "folder".into(),
+        manifest_json: "{}".into(),
+        file_digests_json: plugin_hashes.to_string(),
+        blocks_json: "{}".into(),
+        content_digest: Some("a".repeat(64)),
+        install_generation: 1,
+        availability: "ready".into(),
+        last_transaction_id: "install".into(),
+        error_code: None,
+        created_at: String::new(),
+        updated_at: String::new(),
+    };
+    assert!(verify_current_files(&plugin_pkg, &plugins_dir).is_ok());
+
+    // Tamper plugin file on disk -> MUST still fail closed via SHA-256 check!
+    std::fs::write(plugins_dir.join("my-plugin/plugin.js"), b"tampered()").unwrap();
+    let err = verify_current_files(&plugin_pkg, &plugins_dir).unwrap_err();
+    assert!(err.1.contains("Package integrity changed"), "{}", err.1);
+
+    // Theme folder edited live on disk (even with stale file_digests_json) -> allowed!
+    std::fs::write(themes_dir.join("my-theme/theme.json"), b"{}").unwrap();
+    std::fs::write(
+        themes_dir.join("my-theme/index.html"),
+        b"<main>edited</main>",
+    )
+    .unwrap();
+    let theme_pkg = InstalledPackage {
+        kind: "theme".into(),
+        package_id: "my-theme".into(),
+        folder_slug: Some("my-theme".into()),
+        display_version: "1.0.0".into(),
+        source_origin: "folder".into(),
+        manifest_json: "{}".into(),
+        file_digests_json:
+            r#"{"index.html":"0000000000000000000000000000000000000000000000000000000000000000"}"#
+                .into(),
+        blocks_json: "{}".into(),
+        content_digest: Some("b".repeat(64)),
+        install_generation: 1,
+        availability: "ready".into(),
+        last_transaction_id: "install".into(),
+        error_code: None,
+        created_at: String::new(),
+        updated_at: String::new(),
+    };
+    assert!(verify_current_files(&theme_pkg, &themes_dir).is_ok());
+
+    std::fs::remove_dir_all(root).unwrap();
+}

@@ -397,43 +397,40 @@ pub fn validate_and_compile_csec_composition_with_context(
     policy: &ThemeUrlPolicy,
     is_taxonomy_template: bool,
 ) -> Result<CompiledCsecComposition, &'static str> {
+    validate_and_compile_csec_composition_with_loader(
+        root_name,
+        root_source,
+        parts,
+        &BTreeMap::new(),
+        kind,
+        policy,
+        is_taxonomy_template,
+    )
+}
+
+pub fn validate_and_compile_csec_composition_with_loader(
+    root_name: &str,
+    root_source: &str,
+    parts: &BTreeMap<String, String>,
+    loader_templates: &BTreeMap<String, String>,
+    kind: CsecContentKind,
+    policy: &ThemeUrlPolicy,
+    is_taxonomy_template: bool,
+) -> Result<CompiledCsecComposition, &'static str> {
     // Source owners resolve hybrid regions and document integrations before
     // calling this compiler. C-SEC only compiles its supplied source/slots.
-    let uses_loader_syntax = root_source.contains("{% extends")
-        || root_source.contains("{% include")
-        || root_source.contains("{% import")
-        || root_source.contains("{% from ")
-        || root_source.contains("{% macro")
-        || parts.values().any(|p| {
-            p.contains("{% extends")
-                || p.contains("{% include")
-                || p.contains("{% import")
-                || p.contains("{% from ")
-                || p.contains("{% macro")
-        });
+    let uses_loader_syntax = source_uses_loader_syntax(root_source)
+        || parts.values().any(|p| source_uses_loader_syntax(p));
     if uses_loader_syntax {
-        let mut theme_files = BTreeMap::new();
-        theme_files.insert(root_name.to_owned(), root_source.to_owned());
-        let mut part_files = BTreeMap::new();
-        for (k, v) in parts {
-            let p_name = format!("__part/{k}.html");
-            part_files.insert(k.clone(), p_name.clone());
-            theme_files.insert(p_name, v.clone());
-        }
-        return Ok(CompiledCsecComposition {
-            source: root_source.to_owned(),
-            name: root_name.to_owned(),
-            content_count: usize::from(kind != CsecContentKind::NonEntry),
-            content_kind: kind,
-            uses_loader_mode: true,
-            theme_files,
-            part_files,
-            part_expansions: 0,
-            max_part_depth: 0,
-            uses_related_entries: true,
-            uses_recent_posts: true,
-            uses_taxonomies: true,
-        });
+        return validate_and_build_loader_composition(
+            root_name,
+            root_source,
+            parts,
+            loader_templates,
+            kind,
+            policy,
+            is_taxonomy_template,
+        );
     }
     if root_source.len() > MAX_RENDERED_HTML_BYTES
         || parts
