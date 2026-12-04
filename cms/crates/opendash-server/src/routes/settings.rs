@@ -43,7 +43,7 @@ fn settings_response(settings: GeneralSettings) -> Response {
     (no_store_headers(Some(settings.version)), Json(settings)).into_response()
 }
 
-pub(crate) fn parse_if_match(headers: &HeaderMap) -> ApiResult<i64> {
+pub(crate) fn parse_if_match_min(headers: &HeaderMap, min_version: i64) -> ApiResult<i64> {
     let value = headers
         .get(header::IF_MATCH)
         .ok_or_else(|| ApiError::precondition_required("Cần If-Match để lưu cài đặt."))?
@@ -53,8 +53,16 @@ pub(crate) fn parse_if_match(headers: &HeaderMap) -> ApiResult<i64> {
         .strip_prefix("\"v")
         .and_then(|value| value.strip_suffix('"'))
         .and_then(|value| value.parse::<i64>().ok())
-        .filter(|version| *version >= 1)
+        .filter(|version| *version >= min_version)
         .ok_or_else(|| ApiError::bad_request("If-Match phải có định dạng \"vN\"."))
+}
+
+pub(crate) fn parse_if_match(headers: &HeaderMap) -> ApiResult<i64> {
+    parse_if_match_min(headers, 1)
+}
+
+pub(crate) fn parse_if_match_allow_zero(headers: &HeaderMap) -> ApiResult<i64> {
+    parse_if_match_min(headers, 0)
 }
 
 fn map_storage_error(error: sqlx::Error) -> ApiError {

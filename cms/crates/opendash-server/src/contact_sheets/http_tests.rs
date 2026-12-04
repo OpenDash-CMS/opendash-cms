@@ -313,3 +313,100 @@ async fn sync_service_serializes_checkbox_and_formula_neutralization() {
     db.close().await;
     let _ = std::fs::remove_dir_all(&tmp);
 }
+
+#[tokio::test]
+async fn sending_attempt_blocks_delete_and_sanitize_restore_resets_state() {
+    let db = sqlx::sqlite::SqlitePoolOptions::new()
+        .max_connections(1)
+        .connect("sqlite::memory:")
+        .await
+        .unwrap();
+    crate::storage::MIGRATOR.run(&db).await.unwrap();
+
+    let schema = FormSchema {
+        version: 1,
+        fields: vec![FormField {
+            key: "name".into(),
+            label: "Name".into(),
+            kind: FormKind::Text,
+            required: true,
+            options: None,
+        }],
+        reply_to_field: None,
+    };
+    let form = crate::storage::contact::create_form(&db, "leads2", "Leads2", "active", &schema)
+        .await
+        .unwrap();
+    crate::storage::contact_sheets::put_sheet_config_cas(
+        &db,
+        form.id,
+        0,
+        crate::storage::contact_sheets::SheetConfigUpdate {
+            enabled: true,
+            webhook_url: VALID_URL.into(),
+            sheet_name: "Leads".into(),
+            secret_ref: None,
+        },
+    )
+    .await
+    .unwrap();
+
+    let mut conn = db.acquire().await.unwrap();
+    let (sub_id, _dup, _mail_att, sheet_att) = crate::storage::contact::record_submission_in_tx(
+        &mut conn,
+        form.id,
+        form.version,
+        &"d".repeat(64),
+        &"e".repeat(64),
+        &serde_json::to_string(&schema).unwrap(),
+        r#"{"name":"Sam"}"#,
+        None,
+        1_700_000_000,
+    )
+    .await
+    .unwrap();
+    drop(conn);
+
+    // Transition to 'sending' and verify both single delete and bulk delete fail with 409.
+    let claimed = crate::storage::contact_sheets::claim_pending_attempt(&db, sheet_att.unwrap())
+        .await
+        .unwrap()
+        .unwrap();
+    assert_eq!(claimed.state, "sending");
+    assert!(
+        crate::storage::contact::delete_submission(&db, sub_id)
+            .await
+            .is_err()
+    );
+    assert!(
+        crate::storage::contact_triage::bulk(&db, &[sub_id], "delete")
+            .await
+            .is_err()
+    );
+
+    // Restore sanitization disables auto-sync (enabled = 0) and marks sending/pending attempts 'unknown'.
+    let mut rconn = db.acquire().await.unwrap();
+    crate::storage::contact_sheets::sanitize_restored_sheets_in_conn(&mut rconn)
+        .await
+        .unwrap();
+    drop(rconn);
+
+    let cfg = crate::storage::contact_sheets::get_sheet_config(&db, form.id)
+        .await
+        .unwrap();
+    assert!(!cfg.enabled);
+    let detail = crate::storage::contact::get_submission(&db, sub_id)
+        .await
+        .unwrap();
+    assert_eq!(detail.sheet_sync_state, "unknown");
+    assert_eq!(detail.sheet_delivery_attempts[0].state, "unknown");
+    assert_eq!(
+        detail.sheet_delivery_attempts[0].diagnostic_code.as_deref(),
+        Some("restored_unknown")
+    );
+
+    // Once settled out of 'sending', submission deletion succeeds.
+    crate::storage::contact::delete_submission(&db, sub_id)
+        .await
+        .unwrap();
+}

@@ -441,6 +441,8 @@ def classify_changed_file(rel: str) -> tuple[set[str], set[str], bool, bool]:
             "storage/sitemap.rs": {"site-media-seo"},
             "storage/settings.rs": {"site-media-seo", "i18n", "theme"},
             "routes/contact.rs": {"site-media-seo"},
+            "routes/contact_sheets.rs": {"site-media-seo"},
+            "app_setup.rs": {"site-media-seo", "ops"},
             "routes/media.rs": {"site-media-seo"},
             "routes/menu.rs": {"site-media-seo"},
             "routes/options_pages.rs": {"theme", "content", "site-media-seo", "ops"},

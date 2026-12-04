@@ -119,12 +119,17 @@ pub async fn admin_update_form(
 pub async fn admin_delete_form(
     crate::operations::AdmittedMutation(_lease): crate::operations::AdmittedMutation,
     State(db): State<SqlitePool>,
+    Extension(secrets): Extension<crate::secrets::SecretStore>,
     headers: HeaderMap,
     Path(id): Path<i64>,
 ) -> ApiResult<Response> {
-    require_admin_with_csrf(&headers, &db).await?;
+    let actor = require_admin_with_csrf(&headers, &db).await?;
+    crate::auth::forbid_bearer_token(&actor)?;
     let version = parse_if_match(&headers)?;
-    store::delete_form(&db, id, version).await?;
+    if let Some(old_ref) = store::delete_form(&db, id, version).await? {
+        let _ = crate::storage::contact_sheets::cleanup_unused_secret_blob(&db, &secrets, &old_ref)
+            .await;
+    }
     Ok((StatusCode::NO_CONTENT, no_store_headers(None)).into_response())
 }
 
@@ -233,6 +238,7 @@ pub async fn public_submit(
     Extension(limiter): Extension<ContactAdmissionLimiter>,
     Extension(ExpectedListenerOrigin(listener_origin)): Extension<ExpectedListenerOrigin>,
     Extension(smtp_service): Extension<crate::smtp::SmtpService>,
+    Extension(sheet_sync_service): Extension<crate::contact_sheets::SheetSyncService>,
     recovery: Option<Extension<crate::config::RecoveryState>>,
     runtime_cfg: Option<Extension<crate::config::RuntimeConfigV1>>,
     connect_info: Option<Extension<ConnectInfo<SocketAddr>>>,
@@ -354,6 +360,9 @@ pub async fn public_submit(
         } => {
             if let Some(attempt_id) = receipt.initial_attempt_id {
                 smtp_service.spawn_initial_attempt(attempt_id, lease.clone());
+            }
+            if let Some(sheet_attempt_id) = receipt.initial_sheet_attempt_id {
+                sheet_sync_service.spawn_initial_attempt(sheet_attempt_id, lease.clone());
             }
             if !receipt.honeypot_triggered
                 && !receipt.deduplicated
