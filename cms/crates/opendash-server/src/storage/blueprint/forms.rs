@@ -1,0 +1,105 @@
+use std::collections::BTreeMap;
+
+use opendash_core::blueprint::{BlueprintApplyMode, BlueprintContactFormSpec, BlueprintFieldError};
+use serde_json::Value;
+use sqlx::{Sqlite, SqliteConnection, Transaction};
+
+use super::BlueprintApplyError;
+
+pub(super) async fn load_existing_form_ids_in_conn(
+    conn: &mut SqliteConnection,
+) -> Result<BTreeMap<String, i64>, BlueprintApplyError> {
+    let rows: Vec<(String, i64)> = sqlx::query_as("SELECT slug, id FROM contact_forms")
+        .fetch_all(&mut *conn)
+        .await?;
+    Ok(rows.into_iter().collect())
+}
+
+pub(super) async fn upsert_contact_forms_in_tx(
+    tx: &mut Transaction<'_, Sqlite>,
+    forms: &[BlueprintContactFormSpec],
+    mode: BlueprintApplyMode,
+) -> Result<BTreeMap<String, i64>, BlueprintApplyError> {
+    let mut map = load_existing_form_ids_in_conn(&mut **tx).await?;
+    for (idx, cf) in forms.iter().enumerate() {
+        let status = cf.status.as_deref().unwrap_or("active");
+        let id = crate::storage::contact::upsert_contact_form_in_conn(
+            &mut **tx, &cf.slug, &cf.title, status, &cf.schema, mode,
+        )
+        .await
+        .map_err(|err| {
+            if err.0 == axum::http::StatusCode::CONFLICT {
+                BlueprintApplyError::Conflict(err.1.to_string())
+            } else if err.0.is_client_error() {
+                BlueprintApplyError::Validation(vec![BlueprintFieldError {
+                    path: format!("contact_forms[{idx}]"),
+                    message: err.1.to_string(),
+                }])
+            } else {
+                BlueprintApplyError::Internal(err.1.to_string())
+            }
+        })?;
+        map.insert(cf.slug.clone(), id);
+    }
+    Ok(map)
+}
+
+pub(super) fn resolve_blueprint_placeholders(
+    val: &mut Value,
+    path: &str,
+    media_map: &BTreeMap<String, String>,
+    form_map: &BTreeMap<String, i64>,
+) -> Result<(), Vec<BlueprintFieldError>> {
+    let mut errors = Vec::new();
+    resolve_recursive(val, path, media_map, form_map, &mut errors);
+    if errors.is_empty() {
+        Ok(())
+    } else {
+        Err(errors)
+    }
+}
+
+fn resolve_recursive(
+    val: &mut Value,
+    path: &str,
+    media_map: &BTreeMap<String, String>,
+    form_map: &BTreeMap<String, i64>,
+    errors: &mut Vec<BlueprintFieldError>,
+) {
+    match val {
+        Value::String(s) => {
+            if let Some(key) = s.strip_prefix("$media:") {
+                if let Some(id) = media_map.get(key) {
+                    *s = id.clone();
+                } else {
+                    errors.push(BlueprintFieldError {
+                        path: path.to_owned(),
+                        message: format!("Unknown blueprint media reference '$media:{key}'."),
+                    });
+                }
+            } else if let Some(slug) = s.strip_prefix("$form:") {
+                if let Some(id) = form_map.get(slug) {
+                    *s = id.to_string();
+                } else {
+                    errors.push(BlueprintFieldError {
+                        path: path.to_owned(),
+                        message: format!(
+                            "Unknown blueprint contact form reference '$form:{slug}'."
+                        ),
+                    });
+                }
+            }
+        }
+        Value::Array(items) => {
+            for (i, item) in items.iter_mut().enumerate() {
+                resolve_recursive(item, &format!("{path}[{i}]"), media_map, form_map, errors);
+            }
+        }
+        Value::Object(obj) => {
+            for (k, v) in obj.iter_mut() {
+                resolve_recursive(v, &format!("{path}.{k}"), media_map, form_map, errors);
+            }
+        }
+        _ => {}
+    }
+}

@@ -479,4 +479,30 @@ fn r2_01_cpt_csec_excludes_private_children_inside_public_group_and_repeater() {
         )
         .is_err()
     );
+
+    let url_policy = ThemeUrlPolicy::from_option_keys(["cta_url".to_owned()]);
+    assert!(
+        validate_template_csec_with_theme_urls(
+            "p",
+            r#"<a href="{{ options.cta_url | default('/contact', true) }}">CTA</a>"#,
+            &url_policy,
+        )
+        .is_ok()
+    );
+    assert!(
+        validate_template_csec_with_theme_urls(
+            "p",
+            r#"<a href="{{ options.cta_url | default('javascript:alert(1)', true) }}">XSS</a>"#,
+            &url_policy,
+        )
+        .is_err()
+    );
+    assert!(
+        validate_template_csec_with_theme_urls(
+            "p",
+            r#"<a href="{{ options.cta_url | default('', true) }}">Empty</a>"#,
+            &url_policy,
+        )
+        .is_err()
+    );
 }

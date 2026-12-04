@@ -118,14 +118,12 @@ pub(super) fn compute_child_native_parent<'a>(
         .unwrap_or(child_idx_fallback);
     if parent_node.block_id == "core/row" {
         let _ = defaulted_parent;
-        let layout_mode = super::blocks_layout_grid::resolve_row_layout_mode(
-            parent_node,
-            active_children,
-        );
+        let layout_mode =
+            super::blocks_layout_grid::resolve_row_layout_mode(parent_node, active_children);
         let stack_below = super::blocks_layout_grid::resolve_row_stack_below(parent_node);
         let initial_active_index = 0;
-        let in_deferred_media = grandparent.in_deferred_media
-            || parent_node.block_id == "core/popup";
+        let in_deferred_media =
+            grandparent.in_deferred_media || parent_node.block_id == "core/popup";
         let in_popup = grandparent.in_popup || parent_node.block_id == "core/popup";
         return NativeParentInfo {
             parent_node_scope: Some(node_scope),

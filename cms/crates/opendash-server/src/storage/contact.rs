@@ -558,3 +558,32 @@ pub async fn record_submission_in_tx(
 
     Ok((submission_id, false, initial_attempt_id))
 }
+
+pub async fn upsert_contact_form_in_conn(
+    conn: &mut SqliteConnection,
+    slug: &str,
+    title: &str,
+    status: &str,
+    schema: &FormSchema,
+    mode: opendash_core::blueprint::BlueprintApplyMode,
+) -> ApiResult<i64> {
+    validate_form_meta(slug, title, status, schema)?;
+    let schema_json =
+        serde_json::to_string(schema).map_err(|e| ApiError::internal(e.to_string()))?;
+    if let Some(id) = sqlx::query_scalar::<_, i64>("SELECT id FROM contact_forms WHERE slug = ?1")
+        .bind(slug)
+        .fetch_optional(&mut *conn)
+        .await?
+    {
+        if mode == opendash_core::blueprint::BlueprintApplyMode::CreateOnly {
+            return Err(ApiError::conflict(format!(
+                "Contact form '{slug}' đã tồn tại."
+            )));
+        }
+        sqlx::query("UPDATE contact_forms SET title = ?1, status = ?2, schema_json = ?3, version = version + 1, updated_at = datetime('now') WHERE id = ?4")
+            .bind(title.trim()).bind(status).bind(schema_json).bind(id).execute(&mut *conn).await?;
+        return Ok(id);
+    }
+    Ok(sqlx::query_scalar("INSERT INTO contact_forms (slug, title, status, schema_json) VALUES (?1, ?2, ?3, ?4) RETURNING id")
+        .bind(slug).bind(title.trim()).bind(status).bind(schema_json).fetch_one(&mut *conn).await?)
+}

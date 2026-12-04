@@ -21,7 +21,8 @@ pub(crate) fn extract_safe_default_filter<'a>(
         return None;
     };
     let fallback = c0.value.as_str()?;
-    let url_ok = (allow_empty && fallback.is_empty()) || validate_theme_option_url(fallback).is_ok();
+    let url_ok =
+        (allow_empty && fallback.is_empty()) || validate_theme_option_url(fallback).is_ok();
     if !url_ok {
         return None;
     }
@@ -131,7 +132,12 @@ pub(crate) fn is_safe_length_filter(
         if matches!(node, FieldTemplateNode::Richtext) {
             return false;
         }
-        if tail.is_empty() || matches!((&node, tail.as_slice()), (FieldTemplateNode::TaxonomyTermsMap, &[_])) {
+        if tail.is_empty()
+            || matches!(
+                (&node, tail.as_slice()),
+                (FieldTemplateNode::TaxonomyTermsMap, &[_])
+            )
+        {
             return true;
         }
         return !matches!(
@@ -194,10 +200,22 @@ pub(crate) fn resolve_block_collection_source(
         }
         if let Some((node, &[])) = resolve_field_node_and_tail(root, &attrs, scopes, policy) {
             return match node {
-                FieldTemplateNode::Repeater(f) => Some(UrlSourceKind::FieldNode(FieldTemplateNode::Group(f.clone()))),
-                FieldTemplateNode::Gallery => Some(UrlSourceKind::FieldNode(FieldTemplateNode::Media)),
-                FieldTemplateNode::EntryRef { .. } => Some(UrlSourceKind::FieldNode(FieldTemplateNode::EntryRef { multiple: false })),
-                FieldTemplateNode::TermRef { .. } => Some(UrlSourceKind::FieldNode(FieldTemplateNode::TermRef { multiple: false })),
+                FieldTemplateNode::Repeater(f) => Some(UrlSourceKind::FieldNode(
+                    FieldTemplateNode::Group(f.clone()),
+                )),
+                FieldTemplateNode::Gallery => {
+                    Some(UrlSourceKind::FieldNode(FieldTemplateNode::Media))
+                }
+                FieldTemplateNode::EntryRef { .. } => {
+                    Some(UrlSourceKind::FieldNode(FieldTemplateNode::EntryRef {
+                        multiple: false,
+                    }))
+                }
+                FieldTemplateNode::TermRef { .. } => {
+                    Some(UrlSourceKind::FieldNode(FieldTemplateNode::TermRef {
+                        multiple: false,
+                    }))
+                }
                 _ => None,
             };
         }

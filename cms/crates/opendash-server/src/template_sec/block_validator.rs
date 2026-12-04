@@ -82,8 +82,8 @@ pub fn validate_block_template_csec_with_policy(
     supports_children: bool,
     theme_policy: Option<&ThemeUrlPolicy>,
 ) -> Result<(), &'static str> {
-    use std::collections::BTreeSet;
     use minijinja::{machinery::parse, syntax::SyntaxConfig};
+    use std::collections::BTreeSet;
 
     if source.trim().is_empty() {
         return Err("Template block không được để trống.");

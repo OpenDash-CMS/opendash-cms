@@ -93,7 +93,9 @@ pub(crate) fn classify_node_and_tail(
         (FieldTemplateNode::Richtext, _) => Some(BlockSensitiveKind::ObjectOrNonScalar),
         (FieldTemplateNode::Url, &[]) => Some(BlockSensitiveKind::HrefUrl),
         (FieldTemplateNode::MediaUrl, &[]) => Some(BlockSensitiveKind::MediaUrl),
-        (FieldTemplateNode::Url | FieldTemplateNode::MediaUrl, _) => Some(BlockSensitiveKind::ObjectOrNonScalar),
+        (FieldTemplateNode::Url | FieldTemplateNode::MediaUrl, _) => {
+            Some(BlockSensitiveKind::ObjectOrNonScalar)
+        }
         (FieldTemplateNode::Link, &["url"]) => Some(BlockSensitiveKind::HrefUrl),
         (FieldTemplateNode::Link, &["label" | "target" | "rel" | "new_tab" | "nofollow"]) => None,
         (FieldTemplateNode::Link, _) => Some(BlockSensitiveKind::ObjectOrNonScalar),
@@ -173,7 +175,11 @@ pub(crate) fn classify_block_sensitive_expr(
             return Some(BlockSensitiveKind::ObjectOrNonScalar);
         }
         if matches!(root, "options" | "site_options" | "theme_options") {
-            let lookup = if root == "theme_options" { "options" } else { root };
+            let lookup = if root == "theme_options" {
+                "options"
+            } else {
+                root
+            };
             return match resolve_field_node_and_tail(lookup, &attrs, scopes, policy) {
                 Some((node, tail)) => classify_node_and_tail(node, tail),
                 None => Some(BlockSensitiveKind::ObjectOrNonScalar),
@@ -214,7 +220,11 @@ pub(crate) fn block_expr_touches_sensitive(
             if attrs.is_empty() {
                 return true;
             }
-            let lookup = if root == "theme_options" { "options" } else { root };
+            let lookup = if root == "theme_options" {
+                "options"
+            } else {
+                root
+            };
             return match resolve_field_node_and_tail(lookup, &attrs, scopes, policy) {
                 Some((node, tail)) => classify_node_and_tail(node, tail).is_some(),
                 None => true,

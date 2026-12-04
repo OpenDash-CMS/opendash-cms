@@ -75,11 +75,7 @@ pub(crate) fn walk_theme_stmt_with_url_scopes(
                 if states.iter().any(|s| s.inner() != &ThemeHtmlState::Body) {
                     return Err("od_image() chỉ được xuất trong thân HTML.");
                 }
-                if !is_valid_od_image_media_expr(
-                    img_call.media_expr,
-                    &scopes,
-                    policy,
-                ) {
+                if !is_valid_od_image_media_expr(img_call.media_expr, &scopes, policy) {
                     return Err("od_image() phải tham chiếu trường media hợp lệ.");
                 }
                 if let Some(alt_expr) = img_call.alt_expr {

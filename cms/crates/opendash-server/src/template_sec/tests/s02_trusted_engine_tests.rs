@@ -273,3 +273,93 @@ fn block_anti_editor_xss_and_safe_utilities_enforced() {
     assert!(!out.contains("<script>alert(1)</script>"), "{out}");
     assert!(out.contains("HondaClub"), "{out}");
 }
+
+#[test]
+fn spec_b_s04_block_policy_digest_filters_default_and_opaque_scalar_boundaries() {
+    use opendash_core::{
+        block_schema::BlockSchema,
+        field_schema::{FieldSpec, FieldType},
+    };
+
+    let p0 = ThemeUrlPolicy::default();
+    let mut p1 = ThemeUrlPolicy::from_option_keys(["cta".into()]);
+    assert_ne!(p0.canonical_digest(), p1.canonical_digest());
+    let mut p2 = p1.clone();
+    p2.declared_assets.insert("hero.jpg".into());
+    assert_ne!(p1.canonical_digest(), p2.canonical_digest());
+    p1 = p1.with_cpt_entry_fields(&[FieldSpec::new(FieldType::Url, "brochure", "Brochure")]);
+    assert_ne!(p0.canonical_digest(), p1.canonical_digest());
+
+    let loop_schema: BlockSchema = serde_json::from_value(serde_json::json!({
+        "schema_version": 1,
+        "id": "demo/bike-card",
+        "title": "Bike Card",
+        "category": "content",
+        "allowed_contexts": ["loop_item"],
+        "render": "render.html",
+        "fields": [
+            { "type": "text", "key": "title", "label": "Title" },
+            { "type": "richtext", "key": "body_rt", "label": "Body" }
+        ]
+    }))
+    .unwrap();
+
+    let mut brochure = FieldSpec::new(FieldType::Url, "brochure", "Brochure");
+    brochure.public = true;
+    let mut gallery = FieldSpec::new(FieldType::Gallery, "gallery", "Gallery");
+    gallery.public = true;
+    let mut cta = FieldSpec::new(FieldType::Url, "cta_url", "CTA");
+    cta.public = true;
+    let mut highlights = FieldSpec::new(FieldType::Repeater, "highlights", "Highlights");
+    highlights.public = true;
+    highlights.fields = vec![FieldSpec::new(FieldType::Text, "label", "Label")];
+    let theme_policy = ThemeUrlPolicy::from_option_specs(&[cta, highlights], BTreeSet::new())
+        .with_cpt_entry_fields(&[brochure, gallery]);
+
+    for ok in [
+        r#"<a href="{{ options.cta_url | default('#contact', true) }}">{{ (options.highlights | first).label }}</a>"#,
+        r#"<span>{{ options.highlights | length }}</span>"#,
+        r#"<span>{{ entry.all_terms | length }}</span><span>{{ (entry.all_terms | first).name }}</span>"#,
+        r#"<a href="{{ entry.fields.brochure | d('/bikes', true) }}">Brochure</a>"#,
+        r#"<div style="background-image:url('{{ entry.cover_url | default('', true) }}')">{{ entry.fields.unregistered_spec }}</div>"#,
+        r#"{{ od_image(entry.gallery | first, "100vw", "w-full") }}"#,
+        r#"{{ od_image(entry.fields.gallery | first, "100vw", "w-full") }}"#,
+    ] {
+        validate_block_template_csec_with_policy(
+            "demo/bike-card",
+            ok,
+            &loop_schema,
+            false,
+            Some(&theme_policy),
+        )
+        .unwrap_or_else(|e| panic!("expected pass for `{ok}`: {e}"));
+    }
+
+    for bad in [
+        r#"<span>{{ theme_options.undeclared_key }}</span>"#,
+        r#"<span>{{ options.title }}</span>"#,
+        r#"<span>{{ body_rt | length }}</span>"#,
+        r#"<span>{{ entry.all_terms | length(title) }}</span>"#,
+        r#"<a href="{{ options.cta_url | default('javascript:alert(1)', true) }}">bad</a>"#,
+        r#"<a href="{{ options.cta_url | default('', true) }}">bad</a>"#,
+        r#"<div style="background-image:url('{{ entry.cover_url | default(title) }}')">bad</div>"#,
+        r#"<div style="color:{{ entry.fields.unregistered_spec }}">bad</div>"#,
+        r#"<a href="{{ entry.fields.unregistered_spec }}">bad</a>"#,
+        r#"<img src="{{ entry.fields.unregistered_spec }}">"#,
+        r#"<div data-j="{{ entry.fields.unregistered_spec | tojson_attr }}">bad</div>"#,
+        r#"<div>{{ entry.fields.unregistered_spec | safe }}</div>"#,
+        r#"{{ od_image(entry.fields.unregistered_spec, "100vw", "w-full") }}"#,
+    ] {
+        assert!(
+            validate_block_template_csec_with_policy(
+                "demo/bike-card",
+                bad,
+                &loop_schema,
+                false,
+                Some(&theme_policy)
+            )
+            .is_err(),
+            "expected security rejection for: {bad}"
+        );
+    }
+}

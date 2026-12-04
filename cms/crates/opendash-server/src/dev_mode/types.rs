@@ -347,12 +347,9 @@ fn read_dev_theme_package_on_parser_stack(
         let bytes = add_read(&rel, cap)?;
         block_files.insert(rel, bytes);
     }
-    let blocks = crate::theme::collect_package_blocks(
-        &block_files,
-        &manifest.theme_id,
-        Some(&block_policy),
-    )
-    .map_err(str::to_owned)?;
+    let blocks =
+        crate::theme::collect_package_blocks(&block_files, &manifest.theme_id, Some(&block_policy))
+            .map_err(str::to_owned)?;
     crate::theme::validate_theme_source_maps_with_loader(
         &manifest,
         &templates,

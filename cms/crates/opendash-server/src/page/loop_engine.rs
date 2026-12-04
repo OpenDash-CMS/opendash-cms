@@ -199,8 +199,21 @@ fn render_loop_subtree_node(
         )?
     } else {
         Some(render_loop_csec_node(
-            node, def, state, entry_schema, entry, entry_json, loop_index, loop_count, is_preview,
-            cache, budget, context, None, None, parent_ctx,
+            node,
+            def,
+            state,
+            entry_schema,
+            entry,
+            entry_json,
+            loop_index,
+            loop_count,
+            is_preview,
+            cache,
+            budget,
+            context,
+            None,
+            None,
+            parent_ctx,
         )?)
     };
 

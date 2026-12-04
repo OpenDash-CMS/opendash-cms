@@ -450,3 +450,86 @@ pub fn validate_and_normalize_submission(
         reply_to_email,
     })
 }
+
+#[cfg(test)]
+mod spec_b_tests {
+    use super::*;
+
+    fn mk_field(key: &str, kind: FormKind) -> FormField {
+        FormField {
+            key: key.to_owned(),
+            label: "Label".to_owned(),
+            kind,
+            required: false,
+            options: None,
+            placeholder: None,
+            default_value: None,
+            col_span: None,
+        }
+    }
+
+    #[test]
+    fn validates_placeholder_default_value_and_col_span() {
+        let mut text = mk_field("name", FormKind::Text);
+        text.placeholder = Some("Your name".into());
+        text.default_value = Some("Anonymous".into());
+        text.col_span = Some(6);
+        let mut sel = mk_field("topic", FormKind::Select);
+        sel.options = Some(vec!["tour".into(), "service".into()]);
+        sel.placeholder = Some("Choose topic".into());
+        sel.default_value = Some("tour".into());
+        let mut chk = mk_field("agree", FormKind::Checkbox);
+        chk.default_value = Some("true".into());
+        assert!(
+            validate_form_schema(&FormSchema {
+                version: 1,
+                fields: vec![text.clone(), sel.clone(), chk.clone()],
+                reply_to_field: None,
+            })
+            .is_ok()
+        );
+
+        for bad in [
+            {
+                let mut f = mk_field("c", FormKind::Checkbox);
+                f.placeholder = Some("nope".into());
+                f
+            },
+            {
+                let mut f = mk_field("t", FormKind::Text);
+                f.placeholder = Some("   ".into());
+                f
+            },
+            {
+                let mut f = mk_field("s", FormKind::Select);
+                f.options = Some(vec!["a".into()]);
+                f.default_value = Some("missing".into());
+                f
+            },
+            {
+                let mut f = mk_field("e", FormKind::Email);
+                f.default_value = Some("not-an-email".into());
+                f
+            },
+            {
+                let mut f = mk_field("b", FormKind::Checkbox);
+                f.default_value = Some("yes".into());
+                f
+            },
+            {
+                let mut f = mk_field("w", FormKind::Text);
+                f.col_span = Some(13);
+                f
+            },
+        ] {
+            assert!(
+                validate_form_schema(&FormSchema {
+                    version: 1,
+                    fields: vec![bad],
+                    reply_to_field: None
+                })
+                .is_err()
+            );
+        }
+    }
+}

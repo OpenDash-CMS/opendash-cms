@@ -266,7 +266,8 @@ fn render_row(
         }
         .to_owned(),
     );
-    let (gap_cls, style_attr) = gap_classes_and_fallback_with_var(&node.props, "gap", 24, "--od-row-gap");
+    let (gap_cls, style_attr) =
+        gap_classes_and_fallback_with_var(&node.props, "gap", 24, "--od-row-gap");
     grid_cls.extend(gap_cls);
     let (pad_tw, pad_fb) = spacing_classes_or_attr(fields, &node.props, "padding");
     let (mar_tw, mar_fb) = spacing_classes_or_attr(fields, &node.props, "margin");

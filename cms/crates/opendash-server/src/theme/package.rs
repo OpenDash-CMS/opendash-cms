@@ -88,7 +88,8 @@ pub(crate) fn build_theme_block_url_policy(
 ) -> Result<crate::template_sec::ThemeUrlPolicy, &'static str> {
     let base = crate::storage::settings::theme_url_policy_with_assets(manifest_json, assets)?;
     let (ex_site, ex_theme) = declared_extra_site_and_theme_options_fields(declarations, theme_id);
-    let mut cpt_keys: BTreeSet<String> = ["post".to_owned(), "page".to_owned()].into_iter().collect();
+    let mut cpt_keys: BTreeSet<String> =
+        ["post".to_owned(), "page".to_owned()].into_iter().collect();
     for ct in &declarations.content_types {
         cpt_keys.insert(ct.key.clone());
     }
@@ -104,7 +105,8 @@ pub(crate) fn build_theme_block_url_policy(
             {
                 continue;
             }
-            let node = crate::template_sec::field_template_node_from_spec_with_visibility(&spec, vis);
+            let node =
+                crate::template_sec::field_template_node_from_spec_with_visibility(&spec, vis);
             match merged.get_mut(&spec.key) {
                 None => {
                     merged.insert(spec.key.clone(), node.map(|_| spec));

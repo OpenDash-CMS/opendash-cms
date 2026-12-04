@@ -157,8 +157,7 @@ fn validate_theme_files_detailed_inner(
         &declarations,
     )
     .map_err(|msg| bad_request_err("theme.json", "invalid_url_policy", msg))?;
-    let blocks =
-        collect_package_blocks_detailed(&files, &manifest.theme_id, Some(&block_policy))?;
+    let blocks = collect_package_blocks_detailed(&files, &manifest.theme_id, Some(&block_policy))?;
     let base_url_policy =
         crate::storage::settings::theme_url_policy_with_assets(&manifest_json, &manifest.assets)
             .map_err(|msg| bad_request_err("theme.json", "invalid_url_policy", msg))?;

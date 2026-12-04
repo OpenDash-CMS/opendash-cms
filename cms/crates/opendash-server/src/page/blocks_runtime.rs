@@ -93,11 +93,7 @@ fn render_list(
                     let (is_resp, d_r, t_r, m_r, _has_t, has_m) =
                         responsive_i64_cascade_flags(&node.props, "columns", 3);
                     let (d, t, m) = (d_r.clamp(1, 4), t_r.clamp(1, 4), m_r.clamp(1, 4));
-                    let mut cls = vec![
-                        "grid".to_owned(),
-                        "list-none".to_owned(),
-                        "p-0".to_owned(),
-                    ];
+                    let mut cls = vec!["grid".to_owned(), "list-none".to_owned(), "p-0".to_owned()];
                     cls.extend(gap_cls);
                     if !is_resp {
                         if d > 1 {

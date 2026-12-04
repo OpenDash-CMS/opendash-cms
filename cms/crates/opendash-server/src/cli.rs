@@ -43,6 +43,7 @@ pub fn try_run_subcommand(args: &[OsString]) -> Option<i32> {
         "schema" => Some(run_schema_subcommand(&args[1..])),
         "docs" => Some(run_docs_subcommand(&args[1..])),
         "blueprint" => Some(run_blueprint_subcommand(&args[1..])),
+        "seed" => Some(run_seed_subcommand(&args[1..])),
         "mcp" => Some(crate::mcp::run_mcp_stdio()),
         _ => None,
     }
@@ -75,11 +76,41 @@ fn run_docs_subcommand(args: &[OsString]) -> i32 {
     0
 }
 
+fn run_seed_subcommand(args: &[OsString]) -> i32 {
+    let Some(target) = args
+        .first()
+        .and_then(|s| s.to_str())
+        .filter(|s| !s.starts_with('-'))
+    else {
+        eprintln!(
+            "Usage: opendash seed <dir-or-file> [--assets-dir <dir>] [--dry-run] [--mode upsert|create_only] [--json]"
+        );
+        return 1;
+    };
+    let target_path = std::path::Path::new(target);
+    let (blueprint_path, inferred_assets) = if target_path.is_dir() {
+        (
+            target_path.join("blueprint.json"),
+            Some(target_path.to_path_buf()),
+        )
+    } else {
+        let parent = target_path.parent().map(|p| {
+            if p.as_os_str().is_empty() {
+                std::path::PathBuf::from(".")
+            } else {
+                p.to_path_buf()
+            }
+        });
+        (target_path.to_path_buf(), parent)
+    };
+    execute_blueprint_cli(&blueprint_path, inferred_assets, args, false)
+}
+
 fn run_blueprint_subcommand(args: &[OsString]) -> i32 {
     let sub = args.first().and_then(|s| s.to_str()).unwrap_or("");
     if sub != "apply" {
         eprintln!(
-            "Usage: opendash blueprint apply <file.json> [--dry-run] [--mode upsert|create_only] [--url <url>] [--token <token>] [--json]"
+            "Usage: opendash blueprint apply <file.json> [--assets-dir <dir>] [--dry-run] [--mode upsert|create_only] [--url <url>] [--token <token>] [--json]"
         );
         return 1;
     }
@@ -91,10 +122,19 @@ fn run_blueprint_subcommand(args: &[OsString]) -> i32 {
         eprintln!("Error: blueprint JSON file path is required.");
         return 1;
     };
-    let raw = match std::fs::read_to_string(file_path) {
+    execute_blueprint_cli(std::path::Path::new(file_path), None, args, true)
+}
+
+fn execute_blueprint_cli(
+    blueprint_path: &std::path::Path,
+    default_assets_dir: Option<std::path::PathBuf>,
+    args: &[OsString],
+    allow_remote: bool,
+) -> i32 {
+    let raw = match std::fs::read_to_string(blueprint_path) {
         Ok(s) => s,
         Err(err) => {
-            eprintln!("Failed to read {file_path}: {err}");
+            eprintln!("Failed to read {}: {err}", blueprint_path.display());
             return 1;
         }
     };
@@ -105,6 +145,7 @@ fn run_blueprint_subcommand(args: &[OsString]) -> i32 {
             return 1;
         }
     };
+    let explicit_assets = flag_value(args, "--assets-dir").map(std::path::PathBuf::from);
     let dry_run = has_flag(args, "--dry-run");
     let mode = match flag_value(args, "--mode").as_deref() {
         Some("create_only") => opendash_core::blueprint::BlueprintApplyMode::CreateOnly,
@@ -112,6 +153,31 @@ fn run_blueprint_subcommand(args: &[OsString]) -> i32 {
     };
     let url = flag_value(args, "--url").or_else(|| std::env::var("OPENDASH_URL").ok());
     let token = flag_value(args, "--token").or_else(|| std::env::var("OPENDASH_TOKEN").ok());
+
+    if !allow_remote && (url.is_some() || token.is_some()) {
+        eprintln!("Error: opendash seed is offline-only; omit --url and --token.");
+        return 1;
+    }
+    if allow_remote && (url.is_some() != token.is_some()) {
+        eprintln!("Error: remote blueprint apply requires both --url and --token.");
+        return 1;
+    }
+    if url.is_some() || token.is_some() {
+        if explicit_assets.is_some() {
+            eprintln!(
+                "Error: --assets-dir is only permitted for offline CLI seeding (omit --url and --token)."
+            );
+            return 1;
+        }
+        if blueprint.media.iter().any(|m| m.file.is_some()) {
+            eprintln!(
+                "Error: blueprint media[].file is disallowed in remote HTTP mode; run `opendash seed` locally."
+            );
+            return 1;
+        }
+    }
+
+    let assets_root = explicit_assets.or(default_assets_dir);
 
     let rt = match tokio::runtime::Builder::new_current_thread()
         .enable_all()
@@ -161,6 +227,14 @@ fn run_blueprint_subcommand(args: &[OsString]) -> i32 {
                 return 1;
             }
         };
+        let coordinator = match crate::operations::SiteCoordinator::acquire(paths) {
+            Ok(c) => c,
+            Err(err) => {
+                eprintln!("SiteCoordinator lock error (stop server before offline seed): {err}");
+                return 1;
+            }
+        };
+        let paths = coordinator.paths().clone();
         let db = match init_db(paths.db_path()).await {
             Ok(pool) => pool,
             Err(err) => {
@@ -168,12 +242,28 @@ fn run_blueprint_subcommand(args: &[OsString]) -> i32 {
                 return 1;
             }
         };
-        match crate::storage::blueprint::apply_blueprint(
+        let _lease = if !dry_run {
+            match coordinator.admit_mutation() {
+                Ok(lease) => Some(lease),
+                Err(_) => {
+                    eprintln!("Site is currently draining; cannot seed.");
+                    return 1;
+                }
+            }
+        } else {
+            None
+        };
+        let opts = crate::storage::blueprint::BlueprintApplyOptions {
+            assets_root,
+            uploads_root: Some(paths.uploads_dir()),
+        };
+        match crate::storage::blueprint::apply_blueprint_with_options(
             &db,
             &paths.themes_dir(),
             &blueprint,
             mode,
             dry_run,
+            &opts,
         )
         .await
         {

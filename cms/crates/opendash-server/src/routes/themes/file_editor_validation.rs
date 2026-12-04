@@ -63,8 +63,13 @@ fn theme_block_policy_from_sim(
     };
     let manifest_json = std::str::from_utf8(bytes)
         .map_err(|_| diag_err("theme.json", "invalid_utf8", "theme.json phải là UTF-8."))?;
-    let raw_manifest: ThemeManifest = serde_json::from_slice(bytes)
-        .map_err(|_| diag_err("theme.json", "invalid_manifest", "theme.json không đúng schema theme v1."))?;
+    let raw_manifest: ThemeManifest = serde_json::from_slice(bytes).map_err(|_| {
+        diag_err(
+            "theme.json",
+            "invalid_manifest",
+            "theme.json không đúng schema theme v1.",
+        )
+    })?;
     let file_paths: BTreeSet<String> = sim_files.keys().cloned().collect();
     let manifest = resolve_effective_manifest(&raw_manifest, &file_paths, &BTreeMap::new())
         .map_err(|msg| diag_err("theme.json", "manifest_resolution_error", msg))?;
@@ -321,13 +326,13 @@ pub(super) fn validate_put_candidate(
                         schema.supports_children,
                         block_policy.as_ref(),
                     )
-                        .map_err(|msg| {
-                            ThemeValidationError::from_diag(
-                                format!("{html_path}: {msg}"),
-                                diag_from_template_message(&html_path, html, msg),
-                                V2ZipError::BadRequest(msg),
-                            )
-                        })?;
+                    .map_err(|msg| {
+                        ThemeValidationError::from_diag(
+                            format!("{html_path}: {msg}"),
+                            diag_from_template_message(&html_path, html, msg),
+                            V2ZipError::BadRequest(msg),
+                        )
+                    })?;
                 }
                 (Some(jb), None) => {
                     synced_block = false;

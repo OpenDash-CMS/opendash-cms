@@ -163,7 +163,10 @@ pub(crate) fn extend_part_block_scopes(
                             fields
                         }),
                     ),
-                    ("all_terms".to_owned(), FieldTemplateNode::Repeater(public_term_fields_map())),
+                    (
+                        "all_terms".to_owned(),
+                        FieldTemplateNode::Repeater(public_term_fields_map()),
+                    ),
                     ("terms".to_owned(), FieldTemplateNode::TaxonomyTermsMap),
                     (
                         "primary_category".to_owned(),

@@ -118,11 +118,8 @@ fn render_csec_node(
     };
     let defaulted = def.schema.schema.apply_field_defaults(&node.props);
     let mut local_rt = crate::template_sec::RichTextNonceTable::default();
-    let block_policy = matches!(
-        def.owner,
-        opendash_core::registry::ResourceOwner::Theme(_)
-    )
-    .then_some(&env.state.theme_url_policy);
+    let block_policy = matches!(def.owner, opendash_core::registry::ResourceOwner::Theme(_))
+        .then_some(&env.state.theme_url_policy);
     let res = env
         .cache
         .get_or_validate_with_policy(

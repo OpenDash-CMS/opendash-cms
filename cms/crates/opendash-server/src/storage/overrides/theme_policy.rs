@@ -72,12 +72,17 @@ pub(crate) async fn active_theme_url_policy_in_conn(
 ) -> ApiResult<template_sec::ThemeUrlPolicy> {
     let mut policy = active_theme_url_policy_for_target(active, target_key, db_cpt_schema)?;
     let active_pair = match active {
-        Some(act) => Some((act.manifest.theme_id.clone(), serde_json::to_string(&act.manifest)?)),
+        Some(act) => Some((
+            act.manifest.theme_id.clone(),
+            serde_json::to_string(&act.manifest)?,
+        )),
         None => None,
     };
     overlay_db_options_policy_in_conn(
         conn,
-        active_pair.as_ref().map(|(id, json)| (id.as_str(), json.as_str())),
+        active_pair
+            .as_ref()
+            .map(|(id, json)| (id.as_str(), json.as_str())),
         &mut policy,
     )
     .await?;
@@ -249,13 +254,18 @@ pub(crate) async fn active_theme_url_policy_from_conn(
             &decls,
         )
         .map_err(ApiError::internal)?;
-        (p, Some((resolved.theme_id, resolved.resolved_manifest_json)))
+        (
+            p,
+            Some((resolved.theme_id, resolved.resolved_manifest_json)),
+        )
     } else {
         (settings::global_theme_url_policy(), None)
     };
     overlay_db_options_policy_in_conn(
         conn,
-        active_pair.as_ref().map(|(id, json)| (id.as_str(), json.as_str())),
+        active_pair
+            .as_ref()
+            .map(|(id, json)| (id.as_str(), json.as_str())),
         &mut policy,
     )
     .await?;

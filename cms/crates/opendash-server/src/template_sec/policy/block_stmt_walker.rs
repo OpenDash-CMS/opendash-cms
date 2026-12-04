@@ -149,7 +149,9 @@ pub(crate) fn walk_block_ast_stmt(
                     }
                     Some(BlockSensitiveKind::OpaqueScalar) => {
                         if states.iter().any(|s| s.inner() != &ThemeHtmlState::Body) {
-                            return Err("Biến entry.fields.* chưa khai báo chỉ được phép xuất ở thân HTML.");
+                            return Err(
+                                "Biến entry.fields.* chưa khai báo chỉ được phép xuất ở thân HTML.",
+                            );
                         }
                     }
                     Some(BlockSensitiveKind::HrefUrl | BlockSensitiveKind::MediaUrl) => {

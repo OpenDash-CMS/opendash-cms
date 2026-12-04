@@ -803,3 +803,351 @@ async fn s03_template_blocks_loops_xss_preview_and_public_routes_e2e() {
     );
     assert!(landing_html.contains("Product Three") || landing_html.contains("Product One"));
 }
+
+#[tokio::test]
+async fn spec_b_s05_core_list_cpt_custom_loop_block_and_privacy() {
+    let app = AdminSession::boot().await;
+    let client = &app.http;
+
+    let manifest = json!({
+        "manifest_version": 1,
+        "theme_id": "bike-loop-theme",
+        "name": "Bike Loop Theme",
+        "version": "1.0.0",
+        "core_tailwind": true,
+        "parts": {
+            "header": "template-part/header.html",
+            "footer": "template-part/footer.html"
+        },
+        "templates": [
+            { "kind": "index", "file": "index.html" },
+            { "kind": "page", "file": "page.html" }
+        ],
+        "options": [
+            { "key": "cta_url", "label": "CTA URL", "type": "url", "public": true },
+            { "key": "badge_prefix", "label": "Badge Prefix", "type": "text", "default": "Club", "public": true }
+        ]
+    });
+    let card_schema = json!({
+        "schema_version": 1,
+        "id": "bike-loop-theme/bike-card",
+        "title": "Bike Card",
+        "category": "content",
+        "allowed_contexts": ["loop_item"],
+        "render": "render.html",
+        "fields": [
+            { "type": "text", "key": "tag_label", "label": "Tag", "default": "Featured" }
+        ]
+    });
+    let card_html = concat!(
+        r#"<article class="bike-card" data-slug="{{ entry.slug }}" data-type="{{ entry.type_key }}">"#,
+        r#"{% if entry.cover_media %}<div class="h-48 w-full relative overflow-hidden">{{ od_image(entry.cover_media, "100vw", "w-full h-full object-cover") }}</div>{% endif %}"#,
+        r#"<h3>{{ entry.title }}</h3>"#,
+        r#"<span class="prefix">{{ options.badge_prefix }}</span>"#,
+        r#"<span class="tag">{{ tag_label }}</span>"#,
+        r#"<span class="price">{{ entry.fields.price }}</span>"#,
+        r#"<span class="tcount">{{ entry.all_terms | length }}</span>"#,
+        r#"{% if entry.all_terms %}<span class="first-term">{{ (entry.all_terms | first).name }}</span>{% endif %}"#,
+        r#"{% if entry.terms.category %}<ul class="cats">{% for t in entry.terms.category %}<li><a href="{{ t.url }}">{{ t.name }}</a></li>{% endfor %}</ul>{% endif %}"#,
+        r#"<a class="brochure" href="{{ entry.fields.brochure | d('/specs', true) }}">Spec</a>"#,
+        r#"<a class="cta" href="{{ options.cta_url | default('/contact', true) }}">CTA</a>"#,
+        r#"<div class="bg" style="background-image:url('{{ entry.cover_url | default('', true) }}')"></div>"#,
+        r#"</article>"#,
+    );
+    let entries = vec![
+        ("theme.json", manifest.to_string()),
+        ("template-part/header.html", "<header>H</header>".to_owned()),
+        ("template-part/footer.html", "<footer>F</footer>".to_owned()),
+        (
+            "index.html",
+            current::full_template_fixture("<main></main>", false, true),
+        ),
+        (
+            "page.html",
+            current::full_template_fixture("<main>{{ od_content() }}</main>", true, true),
+        ),
+        ("blocks/bike-card/block.json", card_schema.to_string()),
+        ("blocks/bike-card/render.html", card_html.to_owned()),
+    ];
+    let mut zip_bytes = Vec::new();
+    {
+        let mut writer = zip::ZipWriter::new(std::io::Cursor::new(&mut zip_bytes));
+        for (path, source) in entries {
+            writer
+                .start_file(path, zip::write::SimpleFileOptions::default())
+                .unwrap();
+            writer.write_all(source.as_bytes()).unwrap();
+        }
+        writer.finish().unwrap();
+    }
+    let theme_res = app
+        .auth(Method::POST, "/api/admin/themes")
+        .header(reqwest::header::CONTENT_TYPE, "application/zip")
+        .body(zip_bytes)
+        .send()
+        .await
+        .unwrap();
+    let t_status = theme_res.status();
+    let t_body = theme_res.text().await.unwrap();
+    assert_eq!(
+        t_status,
+        StatusCode::CREATED,
+        "install bike theme: {t_body}"
+    );
+    let installed = current::normalize(serde_json::from_str(&t_body).unwrap());
+    app.activate_theme(installed["revision_id"].as_str().unwrap(), 1)
+        .await;
+
+    let ct_res = app
+        .send_json(
+            Method::POST,
+            "/api/admin/content-types",
+            None,
+            Some(&json!({
+                "key": "bike",
+                "label": "Bikes",
+                "singular_label": "Bike",
+                "rewrite_base": "xe",
+                "settings": { "public": true, "has_archive": true, "publication": "draft_publish", "supports": ["editor", "featured_image", "excerpt"] }
+            })),
+        )
+        .await;
+    assert_eq!(ct_res.status(), StatusCode::CREATED);
+    let ct_ver = ct_res.json::<Value>().await.unwrap()["version"]
+        .as_i64()
+        .unwrap_or(1);
+    assert_eq!(
+        app.send_json(
+            Method::PUT,
+            "/api/admin/taxonomy/eligibility/bike",
+            Some(&format!("\"v{ct_ver}\"")),
+            Some(&json!({ "taxonomies": ["category"], "expected_version": ct_ver })),
+        )
+        .await
+        .status(),
+        StatusCode::OK
+    );
+    let term_res = app
+        .send_json(
+            Method::POST,
+            "/api/admin/taxonomy/terms",
+            None,
+            Some(&json!({ "kind": "category", "slug": "sport-bike", "name": "Sport Bike", "locale": "vi" })),
+        )
+        .await;
+    assert_eq!(term_res.status(), StatusCode::CREATED);
+    let term_id = term_res.json::<Value>().await.unwrap()["id"]
+        .as_i64()
+        .unwrap();
+
+    assert_eq!(
+        app.send_json(
+            Method::POST,
+            "/api/admin/content-field-groups",
+            None,
+            Some(&json!({
+                "local_key": "bike_fg",
+                "title": "Bike Fields",
+                "location": [[{ "param": "content_type", "op": "eq", "value": "bike" }]],
+                "fields": [
+                    { "key": "price", "label": "Price", "type": "number", "public": true },
+                    { "key": "brochure", "label": "Brochure", "type": "url", "public": true },
+                    {
+                        "key": "secret_note",
+                        "label": "Secret",
+                        "type": "text",
+                        "acl": { "min_view_role": "admin", "min_edit_role": "admin", "public_exposure": "private" }
+                    }
+                ]
+            })),
+        )
+        .await
+        .status(),
+        StatusCode::CREATED
+    );
+
+    let bike_img = app.upload_png("bike-hero.png").await;
+    for (title, slug, price, brochure, body_html, publish) in [
+        (
+            "Zeta Bike",
+            "zeta-bike",
+            2500,
+            None,
+            "<p>RAW_BODY_LEAK</p>",
+            true,
+        ),
+        (
+            "Alpha Bike",
+            "alpha-bike",
+            1200,
+            Some("https://example.com/alpha.pdf"),
+            "<p>ALPHA_BODY</p>",
+            true,
+        ),
+        (
+            "Draft Bike Leak",
+            "draft-bike",
+            999,
+            None,
+            "<p>DRAFT_BODY</p>",
+            false,
+        ),
+    ] {
+        let mut vals = serde_json::Map::new();
+        vals.insert("featured_image".into(), json!(bike_img));
+        vals.insert("price".into(), json!(price));
+        vals.insert("secret_note".into(), json!("PRIVATE_LEAK_TOKEN"));
+        vals.insert("body".into(), json!(body_html));
+        if let Some(url) = brochure {
+            vals.insert("brochure".into(), json!(url));
+        }
+        let created_res = app
+            .send_json(
+                Method::POST,
+                "/api/admin/content-types/bike/entries",
+                None,
+                Some(&json!({ "title": title, "slug": slug, "values": Value::Object(vals), "term_ids": [term_id] })),
+            )
+            .await;
+        let c_status = created_res.status();
+        let c_body = created_res.text().await.unwrap();
+        assert_eq!(c_status, StatusCode::CREATED, "create {slug}: {c_body}");
+        if publish {
+            let bid = serde_json::from_str::<Value>(&c_body).unwrap()["id"]
+                .as_i64()
+                .unwrap();
+            assert_eq!(
+                app.send_json(
+                    Method::POST,
+                    &format!("/api/admin/content-types/bike/entries/{bid}/publication"),
+                    Some("\"v1\""),
+                    Some(&json!({ "status": "published" })),
+                )
+                .await
+                .status(),
+                StatusCode::OK
+            );
+        }
+    }
+
+    let home_id = app.create_entry("page", "Home Bikes", "home-bikes").await;
+    let home_doc = json!({
+        "schema_version": 1,
+        "blocks": [{
+            "id": "hb-sec",
+            "block_id": "core/section",
+            "props": { "bleed": true },
+            "children": [{
+                "id": "hb-row",
+                "block_id": "core/row",
+                "children": [{
+                    "id": "hb-col",
+                    "block_id": "core/column",
+                    "props": { "span": 12 },
+                    "children": [{
+                        "id": "hb-list",
+                        "block_id": "core/list",
+                        "props": {
+                            "type_key": "bike",
+                            "sort": "title_asc",
+                            "show_pagination": false,
+                            "gap": 20,
+                            "columns": { "desktop": 2, "tablet": 2 }
+                        },
+                        "children": [{
+                            "id": "hb-li",
+                            "block_id": "core/loop-item",
+                            "props": { "surface_style": "unstyled" },
+                            "children": [{
+                                "id": "hb-card",
+                                "block_id": "bike-loop-theme/bike-card",
+                                "props": { "tag_label": "Hot" }
+                            }]
+                        }]
+                    }]
+                }]
+            }]
+        }]
+    });
+    assert_eq!(
+        app.send_json(
+            Method::PUT,
+            &format!("/api/admin/entries/page/{home_id}/builder"),
+            Some("\"v1\""),
+            Some(&home_doc),
+        )
+        .await
+        .status(),
+        StatusCode::OK
+    );
+    assert_eq!(
+        app.send_json(
+            Method::POST,
+            &format!("/api/admin/content-types/page/entries/{home_id}/publication"),
+            Some("\"v2\""),
+            Some(&json!({ "status": "published" })),
+        )
+        .await
+        .status(),
+        StatusCode::OK
+    );
+
+    let html = client
+        .get(format!("{}/home-bikes", app.site.2))
+        .send()
+        .await
+        .unwrap()
+        .text()
+        .await
+        .unwrap();
+    assert!(html.contains("od-section-bleed"), "missing bleed: {html}");
+    assert!(
+        html.contains("--od-list-gap,20px"),
+        "missing list gap: {html}"
+    );
+    assert!(
+        !html.contains("builder-list-nav"),
+        "pagination must be hidden: {html}"
+    );
+    assert!(
+        html.contains(r#"<picture class="contents">"#),
+        "expected picture contents class: {html}"
+    );
+    assert!(
+        html.contains(r#"href="https://example.com/alpha.pdf""#),
+        "missing brochure url: {html}"
+    );
+    assert!(
+        html.contains(r#"href="/specs""#),
+        "missing fallback brochure url: {html}"
+    );
+    assert!(
+        html.contains(r#"href="/contact""#),
+        "missing fallback cta_url: {html}"
+    );
+    assert!(html.contains("Sport Bike"), "missing term name: {html}");
+    assert!(
+        html.contains(r#"<span class="tcount">1</span>"#),
+        "missing all_terms length: {html}"
+    );
+    assert!(
+        html.contains(&format!("/media/{bike_img}/")),
+        "missing cover_url: {html}"
+    );
+    assert!(
+        html.contains("1200") && html.contains("2500"),
+        "missing price fields: {html}"
+    );
+    let alpha_idx = html.find("Alpha Bike").expect("Alpha Bike missing");
+    let zeta_idx = html.find("Zeta Bike").expect("Zeta Bike missing");
+    assert!(alpha_idx < zeta_idx, "title_asc sort failed: {html}");
+    assert!(!html.contains("PRIVATE_LEAK_TOKEN"), "private field leaked");
+    assert!(
+        !html.contains("RAW_BODY_LEAK") && !html.contains("ALPHA_BODY"),
+        "entry body leaked into loop"
+    );
+    assert!(
+        !html.contains("Draft Bike Leak"),
+        "draft entry leaked into loop"
+    );
+}
