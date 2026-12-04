@@ -89,20 +89,31 @@ pub async fn plan(
             .clone()
             .unwrap_or_else(|| opendash_core::package_storage::package_slug(&id));
         let source = folder
+            .as_ref()
             .map(|f| format!("themes/{f}"))
             .unwrap_or_else(|| format!("themes/revisions/{}", chosen.revision_digest));
-        let files = package_fs::read_files(&paths.site_root().join(&source))?;
+        let files = if folder.is_some() {
+            crate::theme::load_theme_files_from_dir(&paths.site_root().join(&source))
+                .map_err(ApiError::conflict)?
+        } else {
+            package_fs::read_files(&paths.site_root().join(&source))?
+        };
         let pkg = crate::theme::validate_theme_files(files.clone())
             .map_err(|_| ApiError::conflict(format!("Invalid theme source: {id}")))?;
-        if pkg.manifest.theme_id != id || pkg.manifest_json != chosen.manifest_json {
+        if pkg.manifest.theme_id != id
+            || (folder.is_none() && pkg.manifest_json != chosen.manifest_json)
+        {
             return Err(ApiError::conflict("Theme manifest/source mismatch"));
         }
-        let expected: BTreeMap<String, String> = serde_json::from_str(&chosen.file_digests_json)?;
-        let (_, actual) = crate::storage::theme::compute_canonical_file_map_digest(&files);
-        if expected != actual {
-            return Err(ApiError::conflict(format!(
-                "Theme integrity mismatch: {id}"
-            )));
+        if folder.is_none() {
+            let expected: BTreeMap<String, String> =
+                serde_json::from_str(&chosen.file_digests_json)?;
+            let (_, actual) = crate::storage::theme::compute_canonical_file_map_digest(&files);
+            if expected != actual {
+                return Err(ApiError::conflict(format!(
+                    "Theme integrity mismatch: {id}"
+                )));
+            }
         }
         let draft = packages::theme_draft(&pkg, &slug, origin)?;
         if selected.is_some() {

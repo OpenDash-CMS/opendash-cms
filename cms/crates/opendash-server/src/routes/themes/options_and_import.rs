@@ -170,10 +170,18 @@ pub async fn theme_activate(
                 let rev = find_revision_by_id(&db, &revision_id)
                     .await?
                     .ok_or_else(|| ApiError::not_found("Revision theme chưa được cài đặt."))?;
+                let live_slug = rev
+                    .registered_folder_slug()
+                    .or_else(|| theme::parse_folder_provenance(&rev.provenance_json));
+                let manifest_for_compat = if let Some(ref slug) = live_slug {
+                    theme::read_folder_theme_package(&themes_root.0, slug)?.0.manifest_json
+                } else {
+                    rev.manifest_json
+                };
                 let warnings = crate::storage::settings::check_theme_options_compatibility(
                     &db,
                     &rev.theme_id,
-                    &rev.manifest_json,
+                    &manifest_for_compat,
                 )
                 .await?;
                 let outcome =

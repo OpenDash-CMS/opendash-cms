@@ -28,55 +28,117 @@ pub async fn activate_revision(
     if revision.source_format != ThemeSourceFormat::V1 {
         return Ok(RevisionActivationOutcome::NotFound);
     }
-    let manifest: ThemeManifest = serde_json::from_str(&revision.manifest_json)
-        .map_err(|_| ApiError::bad_request("Theme revision manifest v1 không hợp lệ."))?;
-    manifest.validate().map_err(ApiError::bad_request)?;
-    let folder_slug = parse_folder_provenance(&revision.provenance_json);
-    let version_matches = match folder_slug.as_deref() {
-        Some(slug) => revision.version == format!("{}@folder:{slug}", manifest.version),
-        None => revision.version == manifest.version,
-    };
-    if manifest.theme_id != revision.theme_id || !version_matches {
-        return Err(ApiError::bad_request(
-            "Theme revision metadata không khớp manifest.",
-        ));
+    let mut folder_slug = parse_folder_provenance(&revision.provenance_json);
+    if folder_slug.is_none() && revision.revision_id.starts_with("current:") {
+        folder_slug = sqlx::query_scalar::<_, Option<String>>(
+            "SELECT folder_slug FROM installed_packages WHERE kind = 'theme' AND package_id = ? AND availability != 'removed'",
+        )
+        .bind(&revision.theme_id)
+        .fetch_optional(db)
+        .await?
+        .flatten()
+        .filter(|s| valid_folder_slug(s));
     }
-    let declarations = crate::theme::parse_theme_declarations(&revision.manifest_json)
-        .map_err(|msg| ApiError(axum::http::StatusCode::UNPROCESSABLE_ENTITY, msg.into()))?;
-    let extension_manifest: serde_json::Value = serde_json::from_str(&revision.manifest_json)
-        .map_err(|_| ApiError::internal("Theme manifest của revision bị hỏng."))?;
-    let extension_decls: Option<opendash_core::admin_extensions::AdminExtensions> =
-        extension_manifest
-            .get("admin_extensions")
-            .cloned()
-            .map(serde_json::from_value)
-            .transpose()
-            .map_err(|_| ApiError::internal("Admin extensions theme revision bị hỏng."))?;
-    let durability = verify_revision_durability(themes_root, &revision);
-    if durability != RevisionDurabilityStatus::Valid {
-        return Ok(RevisionActivationOutcome::CorruptRevision(durability));
-    }
-
-    // Only read files explicitly included in this verified immutable revision.
-    // Never discover arbitrary filesystem content under the revisions directory.
-    let mut block_files = BTreeMap::new();
-    let revision_dir = resolve_revision_source(
-        themes_root,
-        &revision.revision_digest,
-        &revision.provenance_json,
-    );
-    for path in revision
-        .file_digests
-        .keys()
-        .filter(|path| path.starts_with("blocks/"))
-    {
-        let clean = safe_relative_path(path)?;
-        let bytes = fs::read(revision_dir.join(clean))
-            .map_err(|_| ApiError::internal("Không đọc được block trong theme revision."))?;
-        block_files.insert(path.clone(), bytes);
-    }
-    let blocks = crate::theme::collect_package_blocks(&block_files, &revision.theme_id)
-        .map_err(ApiError::bad_request)?;
+    let mut synced_pkg_fields: Option<(String, String, String, String, String)> = None;
+    let (manifest, declarations, extension_decls, blocks, effective_revision_digest) =
+        if let Some(ref slug) = folder_slug {
+            let (pkg, file_digests, content_digest) = read_folder_theme_package(themes_root, slug)?;
+            if pkg.manifest.theme_id != revision.theme_id {
+                return Err(ApiError::bad_request(
+                    "Theme revision metadata không khớp manifest.",
+                ));
+            }
+            let declarations = crate::theme::parse_theme_declarations(&pkg.manifest_json)
+                .map_err(|msg| ApiError(axum::http::StatusCode::UNPROCESSABLE_ENTITY, msg.into()))?;
+            let extension_manifest: serde_json::Value = serde_json::from_str(&pkg.manifest_json)
+                .map_err(|_| ApiError::internal("Theme manifest của revision bị hỏng."))?;
+            let extension_decls: Option<opendash_core::admin_extensions::AdminExtensions> =
+                extension_manifest
+                    .get("admin_extensions")
+                    .cloned()
+                    .map(serde_json::from_value)
+                    .transpose()
+                    .map_err(|_| ApiError::internal("Admin extensions theme revision bị hỏng."))?;
+            let blocks = crate::theme::collect_package_blocks(&pkg.files, &revision.theme_id)
+                .map_err(ApiError::bad_request)?;
+            let block_schemas: BTreeMap<String, _> = blocks
+                .iter()
+                .map(|(schema, _)| (schema.id.clone(), schema.clone()))
+                .collect();
+            let blocks_json = serde_json::to_string(&block_schemas)?;
+            let file_digests_json = serde_json::to_string(&file_digests)?;
+            synced_pkg_fields = Some((
+                pkg.manifest.version.clone(),
+                pkg.manifest_json.clone(),
+                file_digests_json,
+                blocks_json,
+                content_digest.clone(),
+            ));
+            let effective_digest = if revision.revision_id.starts_with("current:") {
+                content_digest
+            } else {
+                revision.revision_digest.clone()
+            };
+            (
+                pkg.manifest,
+                declarations,
+                extension_decls,
+                blocks,
+                effective_digest,
+            )
+        } else {
+            let manifest: ThemeManifest = serde_json::from_str(&revision.manifest_json)
+                .map_err(|_| ApiError::bad_request("Theme revision manifest v1 không hợp lệ."))?;
+            manifest.validate().map_err(ApiError::bad_request)?;
+            if manifest.theme_id != revision.theme_id || revision.version != manifest.version {
+                return Err(ApiError::bad_request(
+                    "Theme revision metadata không khớp manifest.",
+                ));
+            }
+            let declarations = crate::theme::parse_theme_declarations(&revision.manifest_json)
+                .map_err(|msg| {
+                    ApiError(axum::http::StatusCode::UNPROCESSABLE_ENTITY, msg.into())
+                })?;
+            let extension_manifest: serde_json::Value =
+                serde_json::from_str(&revision.manifest_json)
+                    .map_err(|_| ApiError::internal("Theme manifest của revision bị hỏng."))?;
+            let extension_decls: Option<opendash_core::admin_extensions::AdminExtensions> =
+                extension_manifest
+                    .get("admin_extensions")
+                    .cloned()
+                    .map(serde_json::from_value)
+                    .transpose()
+                    .map_err(|_| ApiError::internal("Admin extensions theme revision bị hỏng."))?;
+            let durability = verify_revision_durability(themes_root, &revision);
+            if durability != RevisionDurabilityStatus::Valid {
+                return Ok(RevisionActivationOutcome::CorruptRevision(durability));
+            }
+            let mut block_files = BTreeMap::new();
+            let revision_dir = resolve_revision_source(
+                themes_root,
+                &revision.revision_digest,
+                &revision.provenance_json,
+            );
+            for path in revision
+                .file_digests
+                .keys()
+                .filter(|path| path.starts_with("blocks/"))
+            {
+                let clean = safe_relative_path(path)?;
+                let bytes = fs::read(revision_dir.join(clean))
+                    .map_err(|_| ApiError::internal("Không đọc được block trong theme revision."))?;
+                block_files.insert(path.clone(), bytes);
+            }
+            let blocks = crate::theme::collect_package_blocks(&block_files, &revision.theme_id)
+                .map_err(ApiError::bad_request)?;
+            (
+                manifest,
+                declarations,
+                extension_decls,
+                blocks,
+                revision.revision_digest.clone(),
+            )
+        };
 
     // Validate functions.settings_schema compatibility (forbid switching secret <-> non-secret).
     if let Some(func) = &manifest.functions {
@@ -116,7 +178,7 @@ pub async fn activate_revision(
         "theme",
         &revision.theme_id,
         ProviderStatus::Active,
-        &revision.revision_digest,
+        &effective_revision_digest,
         &blocks,
     )
     .await;
@@ -197,7 +259,58 @@ pub async fn activate_revision(
                 let _ = sqlx::query("ROLLBACK").execute(&mut *conn).await;
                 return Err(err);
             }
+            if let Some((disp_ver, m_json, digests_json, blocks_json, digest)) =
+                synced_pkg_fields
+            {
+                if let Err(err) = sqlx::query(
+                    "UPDATE installed_packages
+                        SET display_version = ?, manifest_json = ?, file_digests_json = ?,
+                            blocks_json = ?, content_digest = ?, availability = 'ready',
+                            error_code = NULL, updated_at = datetime('now')
+                      WHERE kind = 'theme' AND package_id = ? AND availability != 'removed'",
+                )
+                .bind(&disp_ver)
+                .bind(&m_json)
+                .bind(&digests_json)
+                .bind(&blocks_json)
+                .bind(&digest)
+                .bind(&revision.theme_id)
+                .execute(&mut *conn)
+                .await
+                {
+                    let _ = sqlx::query("ROLLBACK").execute(&mut *conn).await;
+                    return Err(err.into());
+                }
+                if let Some(ref slug) = folder_slug
+                    && revision_id.starts_with("folder:")
+                {
+                    let db_ver = format!("{disp_ver}@folder:{slug}");
+                    if let Err(err) = sqlx::query(
+                        "UPDATE theme_revisions
+                            SET version = ?, manifest_json = ?, file_digests_json = ?
+                          WHERE revision_id = ?",
+                    )
+                    .bind(&db_ver)
+                    .bind(&m_json)
+                    .bind(&digests_json)
+                    .bind(revision_id)
+                    .execute(&mut *conn)
+                    .await
+                    {
+                        let _ = sqlx::query("ROLLBACK").execute(&mut *conn).await;
+                        return Err(err.into());
+                    }
+                }
+            }
             sqlx::query("COMMIT").execute(&mut *conn).await?;
+            if let Some(ref slug) = folder_slug {
+                super::super::live_cache::invalidate_live_theme_cache(
+                    Some(themes_root),
+                    Some(slug),
+                );
+                crate::page::BlockTemplateCache::global().clear();
+                crate::template_sec::ThemeCompositionCache::global().clear();
+            }
             crate::cache::SiteCacheEpoch::global().bump();
             Ok(RevisionActivationOutcome::Activated(
                 get_active_selection(db).await?,
@@ -246,8 +359,7 @@ impl ActiveTheme {
         )
     }
     pub fn asset_url_map(&self) -> BTreeMap<String, String> {
-        self.manifest
-            .assets
+        self.effective_assets
             .iter()
             .map(|asset| (asset.clone(), self.asset_url(asset)))
             .collect()
@@ -412,189 +524,4 @@ pub async fn list_local_theme_templates(
         theme_state: "active",
         theme_templates,
     })
-}
-
-pub async fn load_active_theme_functions_snapshot(
-    db: &SqlitePool,
-) -> ApiResult<Option<ActiveThemeFunctionsSnapshot>> {
-    let row: Option<(String, String, String, i64, String, String, String)> = sqlx::query_as(
-        "SELECT r.theme_id, r.revision_id, r.revision_digest, a.version,
-                r.source_format, r.manifest_json, r.file_digests_json
-           FROM runtime_theme_selection a
-           JOIN runtime_theme_revisions r ON r.revision_id = a.revision_id
-          WHERE a.id = 1",
-    )
-    .fetch_optional(db)
-    .await?;
-    let Some((
-        theme_id,
-        revision_id,
-        revision_digest,
-        selection_version,
-        source_format,
-        manifest_json,
-        file_digests_json,
-    )) = row
-    else {
-        return Ok(None);
-    };
-    if ThemeSourceFormat::from_db(&source_format)? != ThemeSourceFormat::V1 {
-        return Ok(None);
-    }
-    let file_digests: BTreeMap<String, String> = serde_json::from_str(&file_digests_json)?;
-    Ok(Some(ActiveThemeFunctionsSnapshot {
-        theme_id,
-        revision_id,
-        revision_digest,
-        selection_version,
-        manifest_json,
-        file_digests,
-    }))
-}
-
-pub async fn load_active_theme(
-    db: &SqlitePool,
-    themes_root: &Path,
-) -> ApiResult<Option<ActiveTheme>> {
-    let mut conn = db.acquire().await?;
-    load_active_theme_in_conn(&mut conn, themes_root).await
-}
-
-pub(in crate::storage) async fn load_active_theme_in_conn(
-    conn: &mut sqlx::SqliteConnection,
-    themes_root: &Path,
-) -> ApiResult<Option<ActiveTheme>> {
-    let _files = crate::package_fs::gate().try_read().map_err(|_| {
-        ApiError::service_unavailable("Package update in progress; retry this read")
-    })?;
-    let Some(CapturedTheme {
-        manifest,
-        revision,
-        rev_dir,
-        dev_overlay,
-    }) = capture_active_theme_in_conn(conn, themes_root).await?
-    else {
-        let format: i64 = sqlx::query_scalar("SELECT format FROM site_storage_layout WHERE id=1")
-            .fetch_one(&mut *conn)
-            .await?;
-        let selected: Option<String> =
-            sqlx::query_scalar("SELECT theme_id FROM theme_active_selection WHERE id=1")
-                .fetch_optional(&mut *conn)
-                .await?
-                .flatten();
-        if format == 2 && selected.is_some() {
-            eprintln!(
-                "Active theme unavailable; rendering built-in fallback without changing selection"
-            );
-            return super::super::fallback::fallback_theme().map(Some);
-        }
-        return Ok(None);
-    };
-    if let Some(snap) = dev_overlay {
-        return Ok(Some(ActiveTheme {
-            revision_id: revision.revision_id,
-            revision_digest: snap.revision_digest,
-            registered_folder_slug: None,
-            manifest: snap.manifest,
-            templates: snap.templates,
-            parts: snap.parts,
-            page_layouts: snap.page_layouts,
-            l10n_catalogs: snap.l10n_catalogs,
-            effective_assets: snap.effective_assets,
-            custom_icons: snap.custom_icons,
-        }));
-    }
-    let mut templates = BTreeMap::new();
-    for declaration in &manifest.templates {
-        let Ok(key) = declaration.canonical_key() else {
-            return Ok(None);
-        };
-        let Ok(source) = std::fs::read_to_string(rev_dir.join(&declaration.file)) else {
-            return Ok(None);
-        };
-        templates.insert(key, source);
-    }
-    let mut parts = BTreeMap::new();
-    for (key, file) in &manifest.parts {
-        let Ok(source) = std::fs::read_to_string(rev_dir.join(file)) else {
-            return Ok(None);
-        };
-        parts.insert(key.clone(), source);
-    }
-    let mut page_layouts = BTreeMap::new();
-    for layout in &manifest.page_layouts {
-        let Ok(source) = std::fs::read_to_string(rev_dir.join(&layout.file)) else {
-            return Ok(None);
-        };
-        page_layouts.insert(layout.key.clone(), source);
-    }
-    let mut l10n_catalogs = BTreeMap::new();
-    let domain = manifest
-        .text_domain
-        .as_deref()
-        .unwrap_or(&manifest.theme_id);
-    for rel_path in revision.file_digests.keys() {
-        if let Some(rest) = rel_path.strip_prefix("languages/") {
-            if let Some(stem) = rest.strip_suffix(".mo")
-                && let Some(raw_loc) = stem.strip_prefix(&format!("{domain}-"))
-                && let Ok(canon) = opendash_core::l10n::canonicalize_locale_code(raw_loc)
-                && let Ok(bytes) = std::fs::read(rev_dir.join(rel_path))
-                && let Ok(cat) = opendash_core::l10n::parse_mo(&bytes)
-            {
-                l10n_catalogs.insert(canon, std::sync::Arc::new(cat));
-            } else if let Some(stem) = rest.strip_suffix(".po")
-                && let Some(raw_loc) = stem.strip_prefix(&format!("{domain}-"))
-                && let Ok(canon) = opendash_core::l10n::canonicalize_locale_code(raw_loc)
-                && !l10n_catalogs.contains_key(&canon)
-                && let Ok(text) = std::fs::read_to_string(rev_dir.join(rel_path))
-                && let Ok(cat) = opendash_core::l10n::parse_po(&text)
-            {
-                l10n_catalogs.insert(canon, std::sync::Arc::new(cat));
-            }
-        }
-    }
-    let effective_assets: Vec<String> = if manifest.assets.is_empty() {
-        revision
-            .file_digests
-            .keys()
-            .filter(|k| k.starts_with("assets/") && opendash_core::theme::valid_theme_asset_path(k))
-            .cloned()
-            .collect()
-    } else {
-        manifest.assets.clone()
-    };
-    let mut custom_icons = BTreeMap::new();
-    for rel_path in revision.file_digests.keys() {
-        if let Some(icon_file) = rel_path.strip_prefix("icons/")
-            && let Some(icon_name) = icon_file.strip_suffix(".svg")
-            && let Ok(raw_svg) = std::fs::read_to_string(rev_dir.join(rel_path))
-            && let Ok(sanitized) =
-                opendash_core::icons::sanitize_custom_svg_icon(icon_name, &raw_svg)
-        {
-            custom_icons.insert(sanitized.name.clone(), sanitized);
-        }
-    }
-    let runtime_digest = if revision.revision_id.starts_with("current:") {
-        revision.revision_digest.clone()
-    } else if let Some(slug) = parse_folder_provenance(&revision.provenance_json) {
-        if let Ok((_, _, content_digest)) = read_folder_theme_package(themes_root, &slug) {
-            format!("folder-{slug}-{}", &content_digest[..12])
-        } else {
-            revision.revision_digest.clone()
-        }
-    } else {
-        revision.revision_digest.clone()
-    };
-    Ok(Some(ActiveTheme {
-        registered_folder_slug: revision.registered_folder_slug(),
-        revision_id: revision.revision_id,
-        revision_digest: runtime_digest,
-        manifest,
-        templates,
-        parts,
-        page_layouts,
-        l10n_catalogs,
-        effective_assets,
-        custom_icons,
-    }))
 }

@@ -17,6 +17,7 @@ pub(in crate::storage) struct PreviewRenderContext<'a> {
     pub(in crate::storage) fmt_cfg: &'a template_sec::RenderFormattingConfig,
     pub(in crate::storage) search: Option<page::BuilderSearchData<'a>>,
     pub(in crate::storage) template_data: Option<&'a content_render::TemplateRenderData<'a>>,
+    pub(in crate::storage) loader_templates: Option<&'a BTreeMap<String, String>>,
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -414,6 +415,7 @@ pub async fn preview_typed_override_with_cache_and_locale(
         fmt_cfg: &fmt_cfg,
         search: preview_search,
         template_data: Some(&td),
+        loader_templates: active.as_ref().map(|a| &a.loader_templates),
     };
     let root_scope = if target.kind == TemplateCandidateKind::Part {
         part_scope_prefix(target.part_key.as_deref().unwrap_or("part"), 0)

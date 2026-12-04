@@ -256,20 +256,10 @@ pub async fn effective_list(
             let mut action_id = column.action_id;
             if action_id.is_some() {
                 let manifest_opt = if reg.owner_kind == "theme" {
-                    let raw: Option<String> = sqlx::query_scalar(
-                        "SELECT r.manifest_json
-                           FROM runtime_theme_selection a
-                           JOIN runtime_theme_revisions r ON r.revision_id = a.revision_id
-                          WHERE a.id = 1 AND r.theme_id = ?",
-                    )
-                    .bind(&reg.owner_id)
-                    .fetch_optional(&mut *tx)
-                    .await?;
-                    raw.and_then(|raw| {
-                        serde_json::from_str::<opendash_core::theme::ThemeManifest>(&raw)
-                            .ok()
-                            .and_then(|m| m.to_runtime_manifest())
-                    })
+                    crate::storage::theme::resolve_live_manifest_in_conn(&mut *tx, None)
+                        .await?
+                        .filter(|r| r.theme_id == reg.owner_id)
+                        .and_then(|r| r.manifest.to_runtime_manifest())
                 } else {
                     let raw: Option<String> = sqlx::query_scalar(
                         "SELECT manifest_json FROM plugins WHERE id=? AND enabled=1 AND last_error IS NULL",

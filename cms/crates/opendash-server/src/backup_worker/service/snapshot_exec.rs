@@ -204,16 +204,12 @@ pub(crate) async fn execute_snapshot_worker(req: &SnapshotWorkerRequest) -> ApiR
                         rev.theme_id, slug
                     )));
                 }
-                collect_dir_files_recursive(
-                    &folder_dir,
-                    &if calendar {
-                        format!("themes/{slug}")
-                    } else {
-                        format!("themes/folders/{slug}")
-                    },
-                    BackupFileKind::ThemePackageFile,
-                    &mut planned,
-                )?;
+                let pfx = if calendar {
+                    format!("themes/{slug}")
+                } else {
+                    format!("themes/folders/{slug}")
+                };
+                collect_dir_files_recursive(&folder_dir, &pfx, BackupFileKind::ThemePackageFile, true, &mut planned)?;
             } else {
                 let rev_dir = paths
                     .themes_dir()
@@ -225,12 +221,8 @@ pub(crate) async fn execute_snapshot_worker(req: &SnapshotWorkerRequest) -> ApiR
                         rev.theme_id, rev.revision_digest
                     )));
                 }
-                collect_dir_files_recursive(
-                    &rev_dir,
-                    &format!("themes/revisions/{}", rev.revision_digest),
-                    BackupFileKind::ThemePackageFile,
-                    &mut planned,
-                )?;
+                let pfx = format!("themes/revisions/{}", rev.revision_digest);
+                collect_dir_files_recursive(&rev_dir, &pfx, BackupFileKind::ThemePackageFile, false, &mut planned)?;
             }
         }
     }
@@ -245,12 +237,8 @@ pub(crate) async fn execute_snapshot_worker(req: &SnapshotWorkerRequest) -> ApiR
                     serde_json::from_str(&pkg.file_digests_json)?;
                 plan_verified_plugin_files(&slug, hashes, &mut plugin_file_hashes, &mut planned);
             } else {
-                collect_dir_files_recursive(
-                    &paths.plugins_dir().join(&slug),
-                    &format!("plugins/{slug}"),
-                    BackupFileKind::PluginPackageFile,
-                    &mut planned,
-                )?;
+                let pfx = format!("plugins/{slug}");
+                collect_dir_files_recursive(&paths.plugins_dir().join(&slug), &pfx, BackupFileKind::PluginPackageFile, false, &mut planned)?;
             }
         }
         collect_discovered_direct_packages(&paths, &mut planned, &mut plugin_file_hashes)?;
@@ -275,12 +263,8 @@ pub(crate) async fn execute_snapshot_worker(req: &SnapshotWorkerRequest) -> ApiR
                     rev.revision_digest
                 )));
             }
-            collect_dir_files_recursive(
-                &rev_dir,
-                &format!("plugins/revisions/{}", rev.revision_digest),
-                BackupFileKind::PluginPackageFile,
-                &mut planned,
-            )?;
+            let pfx = format!("plugins/revisions/{}", rev.revision_digest);
+            collect_dir_files_recursive(&rev_dir, &pfx, BackupFileKind::PluginPackageFile, false, &mut planned)?;
         }
     }
     for sref in &inventory.secret_refs {
@@ -458,6 +442,18 @@ pub(crate) fn collect_dir_files_recursive(
     dir: &Path,
     prefix_key: &str,
     kind: BackupFileKind,
+    ignore_dev_files: bool,
+    out: &mut Vec<PlannedCopy>,
+) -> ApiResult<()> {
+    collect_dir_files_inner(dir, dir, prefix_key, kind, ignore_dev_files, out)
+}
+
+fn collect_dir_files_inner(
+    pkg_root: &Path,
+    dir: &Path,
+    prefix_key: &str,
+    kind: BackupFileKind,
+    ignore_dev_files: bool,
     out: &mut Vec<PlannedCopy>,
 ) -> ApiResult<()> {
     ensure_no_reparse_or_symlink(dir)?;
@@ -467,16 +463,23 @@ pub(crate) fn collect_dir_files_recursive(
         let fname = entry.file_name().to_string_lossy().to_string();
         let path = entry.path();
         ensure_no_reparse_or_symlink(&path)?;
+        let meta = fs::symlink_metadata(&path)
+            .map_err(|_| ApiError::conflict("Lỗi đọc metadata mục trong thư mục gói."))?;
+        if meta.file_type().is_symlink() {
+            return Err(ApiError::conflict("Từ chối symlink trong thư mục gói."));
+        }
+        let rel = path
+            .strip_prefix(pkg_root)
+            .map(|p| p.to_string_lossy().replace('\\', "/"))
+            .unwrap_or_else(|_| fname.clone());
+        if ignore_dev_files && crate::theme::is_ignored_theme_entry(&rel, meta.is_dir()) {
+            continue;
+        }
         let key = format!("{prefix_key}/{fname}");
-        if path.is_dir() {
-            collect_dir_files_recursive(&path, &key, kind, out)?;
-        } else {
-            out.push(PlannedCopy {
-                kind,
-                logical_key: key,
-                source_path: Some(path),
-                inline_bytes: None,
-            });
+        if meta.is_dir() {
+            collect_dir_files_inner(pkg_root, &path, &key, kind, ignore_dev_files, out)?;
+        } else if meta.is_file() {
+            out.push(PlannedCopy { kind, logical_key: key, source_path: Some(path), inline_bytes: None });
         }
     }
     Ok(())
@@ -551,12 +554,7 @@ pub(crate) fn collect_discovered_direct_packages(
     for folder in crate::storage::theme::scan_folder_themes(&paths.themes_dir()) {
         let prefix = format!("themes/{}", folder.slug);
         if folder.manifest.is_some() && !known.contains(&prefix) {
-            collect_dir_files_recursive(
-                &paths.themes_dir().join(&folder.slug),
-                &prefix,
-                BackupFileKind::ThemePackageFile,
-                planned,
-            )?;
+            collect_dir_files_recursive(&paths.themes_dir().join(&folder.slug), &prefix, BackupFileKind::ThemePackageFile, true, planned)?;
         }
     }
     for folder in crate::storage::plugin::scan_folder_plugins(&paths.plugins_dir()) {
@@ -574,7 +572,7 @@ pub(crate) fn collect_discovered_direct_packages(
             let (_, hashes) = crate::storage::theme::compute_canonical_file_map_digest(&files);
             plan_verified_plugin_files(&folder.slug, hashes, verified, planned);
         } else {
-            collect_dir_files_recursive(&dir, &prefix, BackupFileKind::PluginPackageFile, planned)?;
+            collect_dir_files_recursive(&dir, &prefix, BackupFileKind::PluginPackageFile, false, planned)?;
         }
     }
     Ok(())

@@ -101,11 +101,14 @@ pub(in crate::storage) fn template_references(
         };
         if let Some(raw) = raw {
             let policy = active_theme_url_policy_for_target(active, Some(&parent), None)?;
-            for (ordinal, key) in
-                template_sec::preview_csec_part_keys_with_theme_urls(&parent, &raw, &policy)
-                    .map_err(ApiError::bad_request)?
-                    .into_iter()
-                    .enumerate()
+            let empty_loader = BTreeMap::new();
+            let loader = active.map_or(&empty_loader, |a| &a.loader_templates);
+            for (ordinal, key) in template_sec::preview_csec_part_keys_with_loader(
+                &parent, &raw, loader, &policy,
+            )
+            .map_err(ApiError::bad_request)?
+            .into_iter()
+            .enumerate()
             {
                 refs.push(PartReference {
                     kind: "shell_call".into(),

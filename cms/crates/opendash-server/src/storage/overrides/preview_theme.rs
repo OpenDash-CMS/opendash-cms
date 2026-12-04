@@ -30,6 +30,7 @@ pub async fn load_preview_theme_by_revision(
             pkg.manifest,
             &dir,
             &file_digests,
+            pkg.loader_templates,
             None,
         );
     }
@@ -38,12 +39,47 @@ pub async fn load_preview_theme_by_revision(
         return Ok(None);
     };
     let registered_folder_slug = revision.registered_folder_slug();
-    if let Some(slug) = registered_folder_slug.as_deref()
-        && !crate::storage::package_installations::find_by_folder_slug(db, "theme", slug)
-            .await?
-            .is_some_and(|package| package.availability == "ready")
-    {
-        return Ok(None);
+    if let Some(slug) = registered_folder_slug.as_deref() {
+        let Some(package) =
+            crate::storage::package_installations::find_by_folder_slug(db, "theme", slug).await?
+        else {
+            return Ok(None);
+        };
+        if package.availability == "removed" {
+            return Ok(None);
+        }
+        let Ok((pkg, file_digests, content_digest)) =
+            read_folder_theme_package(themes_root, slug)
+        else {
+            return Ok(None);
+        };
+        let dir = themes_root.join(slug);
+        return build_active_theme_from_dir(
+            revision.revision_id,
+            content_digest,
+            pkg.manifest,
+            &dir,
+            &file_digests,
+            pkg.loader_templates,
+            Some(slug.to_owned()),
+        );
+    }
+    if let Some(slug) = parse_folder_provenance(&revision.provenance_json) {
+        let Ok((pkg, file_digests, content_digest)) =
+            read_folder_theme_package(themes_root, &slug)
+        else {
+            return Ok(None);
+        };
+        let dir = themes_root.join(&slug);
+        return build_active_theme_from_dir(
+            revision.revision_id,
+            format!("folder-{slug}-{}", &content_digest[..12]),
+            pkg.manifest,
+            &dir,
+            &file_digests,
+            pkg.loader_templates,
+            None,
+        );
     }
     if verify_revision_durability(themes_root, &revision) != RevisionDurabilityStatus::Valid {
         return Ok(None);
@@ -59,23 +95,21 @@ pub async fn load_preview_theme_by_revision(
         &revision.revision_digest,
         &revision.provenance_json,
     );
-    let runtime_digest = if registered_folder_slug.is_some() {
-        revision.revision_digest.clone()
-    } else if let Some(slug) = parse_folder_provenance(&revision.provenance_json) {
-        if let Ok((_, _, content_digest)) = read_folder_theme_package(themes_root, &slug) {
-            format!("folder-{slug}-{}", &content_digest[..12])
-        } else {
-            revision.revision_digest.clone()
+    let mut loader_templates = BTreeMap::new();
+    for rel_path in revision.file_digests.keys() {
+        if crate::theme::is_loader_template_path(rel_path)
+            && let Ok(source) = std::fs::read_to_string(rev_dir.join(rel_path))
+        {
+            loader_templates.insert(rel_path.clone(), source);
         }
-    } else {
-        revision.revision_digest.clone()
-    };
+    }
     build_active_theme_from_dir(
         revision.revision_id,
-        runtime_digest,
+        revision.revision_digest.clone(),
         manifest,
         &rev_dir,
         &revision.file_digests,
+        loader_templates,
         registered_folder_slug,
     )
 }
@@ -86,6 +120,7 @@ fn build_active_theme_from_dir(
     manifest: ThemeManifest,
     rev_dir: &Path,
     file_digests: &BTreeMap<String, String>,
+    loader_templates: BTreeMap<String, String>,
     registered_folder_slug: Option<String>,
 ) -> ApiResult<Option<ActiveTheme>> {
     let mut templates = BTreeMap::new();
@@ -159,12 +194,14 @@ fn build_active_theme_from_dir(
     }
     Ok(Some(ActiveTheme {
         revision_id,
+        compiled_digest: revision_digest.clone(),
         revision_digest,
         registered_folder_slug,
         manifest,
         templates,
         parts,
         page_layouts,
+        loader_templates,
         l10n_catalogs,
         effective_assets,
         custom_icons,

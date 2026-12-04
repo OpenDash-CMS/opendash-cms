@@ -46,5 +46,7 @@ pub(super) fn fallback_theme() -> ApiResult<ActiveTheme> {
         l10n_catalogs: BTreeMap::new(),
         effective_assets: assets,
         custom_icons: BTreeMap::new(),
+        loader_templates: pkg.loader_templates,
+        compiled_digest: format!("fallback-{digest}"),
     })
 }

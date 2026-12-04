@@ -104,6 +104,7 @@ pub(in crate::storage) async fn render_preview_document_in_tx(
             fmt_cfg: inputs.formatting,
             search: inputs.search,
             template_data: inputs.data,
+            loader_templates: inputs.active.map(|a| &a.loader_templates),
         };
         render_preview_builder(
             tx,
@@ -168,8 +169,15 @@ pub(in crate::storage) async fn render_preview_document_in_tx(
         "{{ od_content() }}",
         "{{ od_part(\"opendash-main-region\") }}",
     );
-    let keys = template_sec::preview_csec_part_keys_with_theme_urls(&key, &prepared, inputs.policy)
-        .map_err(ApiError::bad_request)?;
+    let empty_loader = BTreeMap::new();
+    let loader_templates = inputs.active.map_or(&empty_loader, |a| &a.loader_templates);
+    let keys = template_sec::preview_csec_part_keys_with_loader(
+        &key,
+        &prepared,
+        loader_templates,
+        inputs.policy,
+    )
+    .map_err(ApiError::bad_request)?;
     let mut trusted = BTreeMap::from([("opendash-main-region".to_owned(), rendered.html.clone())]);
     for part_key in keys {
         if part_key == "opendash-main-region" {
@@ -197,12 +205,13 @@ pub(in crate::storage) async fn render_preview_document_in_tx(
             trusted.insert(part_key, String::new());
         }
     }
-    rendered.html = template_sec::render_preview_csec_fragment_with_theme_urls_and_config(
+    rendered.html = template_sec::render_preview_csec_fragment_with_loader_and_config(
         &key,
         &prepared,
         template_sec::json_to_safe_value(inputs.theme_context),
         &BTreeMap::new(),
         &trusted,
+        loader_templates,
         budget,
         inputs.policy,
         inputs.formatting,

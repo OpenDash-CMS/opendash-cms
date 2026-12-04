@@ -179,15 +179,25 @@ pub(in crate::storage) async fn check_options_page_group_collisions_in_conn(
         BTreeSet::new()
     };
     if let Some(theme_id) = page_ref.strip_prefix("theme:") {
-        let raw_manifest: Option<String> = sqlx::query_scalar(
-            "SELECT r.manifest_json
-               FROM runtime_theme_revisions r
-               JOIN runtime_theme_selection a ON a.revision_id = r.revision_id AND a.id = 1
-              WHERE r.theme_id = ?",
-        )
-        .bind(theme_id)
-        .fetch_optional(&mut *conn)
-        .await?;
+        let live_manifest =
+            crate::storage::theme::resolve_live_manifest_in_conn(&mut *conn, None)
+                .await?
+                .filter(|r| r.theme_id == theme_id)
+                .map(|r| r.resolved_manifest_json);
+        let raw_manifest: Option<String> = match live_manifest {
+            Some(m) => Some(m),
+            None => {
+                sqlx::query_scalar(
+                    "SELECT r.manifest_json
+                       FROM runtime_theme_revisions r
+                       JOIN runtime_theme_selection a ON a.revision_id = r.revision_id AND a.id = 1
+                      WHERE r.theme_id = ?",
+                )
+                .bind(theme_id)
+                .fetch_optional(&mut *conn)
+                .await?
+            }
+        };
         if let Some(manifest) = raw_manifest
             && let Ok(specs) = crate::storage::settings::parse_theme_options_schema(&manifest)
         {

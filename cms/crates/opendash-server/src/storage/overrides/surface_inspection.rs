@@ -221,8 +221,15 @@ pub(in crate::storage) async fn inspect_theme_root_in_tx(
     let shell = crate::document::prepare_full_document_source(&parsed.compiled_source)
         .map_err(ApiError::bad_request)?
         .replace("{{ od_content() }}", "");
-    for key in template_sec::preview_csec_part_keys_with_theme_urls(target_key, &shell, url_policy)
-        .map_err(ApiError::bad_request)?
+    let empty_loader = BTreeMap::new();
+    let loader_templates = active.map_or(&empty_loader, |a| &a.loader_templates);
+    for key in template_sec::preview_csec_part_keys_with_loader(
+        target_key,
+        &shell,
+        loader_templates,
+        url_policy,
+    )
+    .map_err(ApiError::bad_request)?
     {
         inspect_part_slot_in_tx(tx, &key, 1, &stack, active, url_policy, schemas, acc).await?;
     }

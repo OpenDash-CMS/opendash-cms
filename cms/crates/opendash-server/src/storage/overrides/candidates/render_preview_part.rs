@@ -32,17 +32,24 @@ pub(in crate::storage) async fn render_preview_part(
             // use the server snapshot rather than the surrounding lexical scope.
             let mut theme_sources = BTreeMap::new();
             let mut boundaries = BTreeSet::new();
-            let mut todo =
-                template_sec::preview_csec_part_keys_with_theme_urls(key, source, ctx.url_policy)
-                    .map_err(ApiError::bad_request)?;
+            let empty_loader = BTreeMap::new();
+            let loader_templates = ctx.loader_templates.unwrap_or(&empty_loader);
+            let mut todo = template_sec::preview_csec_part_keys_with_loader(
+                key,
+                source,
+                loader_templates,
+                ctx.url_policy,
+            )
+            .map_err(ApiError::bad_request)?;
             while let Some(child) = todo.pop() {
                 match ctx.graph.get(&child) {
                     Some(PreviewPartSource::Theme(child_source)) => {
                         if !theme_sources.contains_key(&child) {
                             todo.extend(
-                                template_sec::preview_csec_part_keys_with_theme_urls(
+                                template_sec::preview_csec_part_keys_with_loader(
                                     &child,
                                     child_source,
+                                    loader_templates,
                                     ctx.url_policy,
                                 )
                                 .map_err(ApiError::bad_request)?,
@@ -74,12 +81,13 @@ pub(in crate::storage) async fn render_preview_part(
                     trusted.insert(child, String::new());
                 }
             }
-            let html = template_sec::render_preview_csec_fragment_with_theme_urls_and_config(
+            let html = template_sec::render_preview_csec_fragment_with_loader_and_config(
                 key,
                 source,
                 template_sec::json_to_safe_value(ctx.theme_context),
                 &theme_sources,
                 &trusted,
+                loader_templates,
                 budget,
                 ctx.url_policy,
                 ctx.fmt_cfg,
@@ -535,6 +543,7 @@ pub(in crate::storage) async fn render_preview_named_part_in_tx(
             fmt_cfg: &fmt_cfg,
             search: None,
             template_data,
+            loader_templates: active.map(|a| &a.loader_templates),
         };
         let scope = part_scope_prefix(key, budget.expansions);
         let annotations = if budget.editable_part_key.as_deref() == Some(key) {
@@ -547,8 +556,15 @@ pub(in crate::storage) async fn render_preview_named_part_in_tx(
             .map(Some);
     }
     if let Some(source) = active.and_then(|a| a.parts.get(key)) {
-        let edges = template_sec::preview_csec_part_keys_with_theme_urls(key, source, &url_policy)
-            .map_err(ApiError::bad_request)?;
+        let empty_loader = BTreeMap::new();
+        let loader_templates = active.map_or(&empty_loader, |a| &a.loader_templates);
+        let edges = template_sec::preview_csec_part_keys_with_loader(
+            key,
+            source,
+            loader_templates,
+            &url_policy,
+        )
+        .map_err(ApiError::bad_request)?;
         let mut graph =
             preview_part_graph_from_edges(tx, &canonical, edges, active, budget).await?;
         graph.insert(key.to_owned(), PreviewPartSource::Theme(source.clone()));
@@ -563,6 +579,7 @@ pub(in crate::storage) async fn render_preview_named_part_in_tx(
             fmt_cfg: &fmt_cfg,
             search: None,
             template_data,
+            loader_templates: active.map(|a| &a.loader_templates),
         };
         return render_preview_part(tx, key, &ctx, budget).await;
     }
