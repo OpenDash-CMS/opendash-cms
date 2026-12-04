@@ -10,13 +10,13 @@
 
 ## Overview
 
-Đặc tả này nâng cấp toàn diện giao diện và trải nghiệm biên tập trên màn hình **Post / Page / CPT Content Editor** (`#/posts/new`, `#/posts/:id/edit`, `#/pages/new`, `#/pages/:id/edit`, `#/cpt/:type/...`) dựa trên kết quả kiểm tra thực tế trên site trắng tại trình duyệt sạch ở các kích thước **Desktop (`1440×900`)**, **Tablet (`1024×768`)** và **Mobile (`390×844`)**.
+Đặc tả này nâng cấp toàn diện giao diện và trải nghiệm biên tập trên màn hình **Post / Page / CPT Content Editor** (`#/posts/new`, `#/posts/:id/edit`, `#/pages/new`, `#/pages/:id/edit`, `#/cpt/:type/...`) dựa trên kết quả kiểm tra thực tế trên site trắng tại trình duyệt sạch ở các kích thước **Desktop (`1440×900`)**, **Tablet (`1024×768`)** và **Mobile (`390×844`)**, kết hợp phản hồi trực tiếp của Owner.
 
-Phạm vi gồm 4 Slice tuần tự (`S01`–`S04`) hoàn toàn trong tầng Admin & Localization (`cms/admin/src/` + `cms/l10n/`; **`0` thay đổi Rust, `0` SQL migration, `0` dependency mới**):
-1. Sửa lỗi thanh `EntrySaveBar` dính đè lên `.od-topbar`, thống nhất hành động `Save draft` vs `Publish`/`Update`, loại bỏ tình trạng hiển thị `"Saved"` khi tạo bài mới và gỡ `.od-legacy-scope` khỏi các màn hình editor.
+Phạm vi gồm 4 Slice tuần tự (`S01`–`S04`) hoàn toàn trong tầng Admin, Localization & E2E scripts (`cms/admin/src/`, `cms/l10n/`, `cms/scripts/`; **`0` thay đổi Rust, `0` SQL migration, `0` dependency mới**):
+1. **Gỡ bỏ hoàn toàn `EntrySaveBar`** (loại bỏ va chạm sticky với `.od-topbar`, trạng thái `"Saved"` giả trên bài mới, nút `Save` trùng lặp và chỉ báo `Unsaved` thứ 3), chuyển phím tắt `⌘/Ctrl+S` về `SingleEditWorkspace.tsx`, tập trung thao tác lưu/xuất bản về `PublishBoxPanel.tsx` với `data-testid` ổn định, cập nhật các script E2E & inventory liên quan và gỡ `.od-legacy-scope` khỏi các màn hình editor.
 2. Chuẩn hóa toàn diện giao diện vùng SEO (`EntrySeoPanel`, `SeoProposalInbox`, `RobotsFields`, `seoLabels.ts`) theo thiết kế Tailwind đồng nhất, có active tab rõ ràng, sửa lỗi bullet thô, viền đen sắc và rule key thô `"internal_link"` / thông điệp cảnh báo gắn nhầm trạng thái `Pass`.
 3. Gộp gọn thanh tiêu đề card `Body` với nút chuyển đổi `Visual | HTML`, textarea HTML monospace đồng nhất, loại bỏ nút `Edit with Builder` bị nhân đôi và căn chỉnh `MixedBodyEditor`.
-4. Hoàn thiện các khoảng trống i18n còn sót sau [PR #676](cms-i18n-completeness.md) (`Enter post title...` / `Enter page title...` cho placeholder tiêu đề qua `metadataLabel`, bỏ hậu tố kỹ thuật `(custom_path)`, cập nhật `opendash.pot` / `vi.po`), tinh chỉnh responsive tại `1024×768` / `390×844` và đồng nhất token màu `od-accent` / `zinc-*`.
+4. **Đổi tỷ lệ cột Main / Sidebar từ `8/4` sang `9/3` (`xl:grid-cols-12` → `xl:col-span-9` / `xl:col-span-3`)**, bảo đảm hiển thị gọn trong sidebar `3/12` và responsive sạch ở `1024×768` / `390×844`, hoàn thiện các khoảng trống i18n còn sót sau [PR #676](cms-i18n-completeness.md) (`Enter post title...` / `Enter page title...`, bỏ `(custom_path)`, cập nhật `opendash.pot` / `vi.po`) và đồng nhất token màu `od-accent` / `zinc-*`.
 
 Không thay đổi mã Rust (`opendash-core` / `opendash-server`), không thay đổi hợp đồng API lưu nháp/xuất bản, không thêm migration SQL, không thêm dependency mới, không làm yếu cơ chế giữ bản nháp `401`/`412` (`EditorDraftStore`) hay vệ sinh HTML C-SEC/CSP trên TinyMCE & `MixedBodyEditor`.
 
@@ -24,17 +24,17 @@ Không thay đổi mã Rust (`opendash-core` / `opendash-server`), không thay �
 
 ## The Problem
 
-Qua đánh giá thực tế trên site trắng (`1440×900`, `1024×768`, `390×844`) và đối chiếu mã nguồn trên `origin/main` trong [`cms/admin/src/features/editor/`](../../cms/admin/src/features/editor/SingleEditWorkspace.tsx), các lỗi UI/UX sau đang tồn tại:
+Qua đánh giá thực tế trên site trắng (`1440×900`, `1024×768`, `390×844`), đối chiếu mã nguồn trên `origin/main` trong [`cms/admin/src/features/editor/`](../../cms/admin/src/features/editor/SingleEditWorkspace.tsx) và rà soát phản hồi của Owner, các lỗi UI/UX sau đang tồn tại:
 
 ### P0 — Lỗi bố cục, va chạm lớp và sai lệch trạng thái
 
-1. **Thanh `EntrySaveBar` đè lên `.od-topbar` khi cuộn trang:**
-   - [`.od-topbar`](../../cms/admin/src/styles.css) cố định ở `sticky top-0 z-20` (chiều cao đo được `63px` tại `1440×900`), trong khi [`EntrySaveBar.tsx`](../../cms/admin/src/features/editor/EntrySaveBar.tsx) cũng dùng `sticky top-0 z-30` (`63px`).
-   - Khi cuộn xuống `350px` ở `1440×900`, cả hai cùng ghim tại `y = 0` (`63px`): `EntrySaveBar` che đè lên breadcrumb, tiêu đề trang, nút `View site ↗`, chuông Activity và nút `Sign out`, để lộ chữ/badge mờ bên dưới.
-2. **Hiển thị `"Saved"` trên bài mới chưa lưu, lặp 3 chỉ báo `Unsaved` và cạnh tranh `Save` vs `Publish`:**
-   - Trên `#/posts/new` và `#/pages/new`, trước khi người dùng lưu lần nào, [`EntrySaveBar.tsx`](../../cms/admin/src/features/editor/EntrySaveBar.tsx) hiển thị `"Saved · ⌘/Ctrl+S"` kèm nút xanh `Save`.
-   - Khi người dùng sửa nội dung, chỉ báo chưa lưu xuất hiện đồng thời ở **3 nơi**: pill `● Unsaved changes` trên `.od-topbar`, dòng `Unsaved changes · ⌘/Ctrl+S` trong `EntrySaveBar`, và `● Unsaved` chèn vào dòng `Visibility` của [`PublishBoxPanel.tsx`](../../cms/admin/src/features/editor/PublishBoxPanel.tsx).
-   - Có 2 nút CTA chính màu xanh dương cạnh tranh (`Save` trên `EntrySaveBar` vs `Publish`/`Update` trong `PublishBoxPanel`), gây mơ hồ giữa hành động lưu nháp (`draft`) và xuất bản công khai (`published`) theo bất biến của [`PRODUCT_REQUIREMENTS.md`](../product/PRODUCT_REQUIREMENTS.md).
+1. **Thanh `EntrySaveBar` dư thừa, đè lên `.od-topbar` và làm rối luồng lưu/xuất bản:**
+   - [`.od-topbar`](../../cms/admin/src/styles.css) cố định ở `sticky top-0 z-20` (chiều cao đo được `63px` tại `1440×900`), trong khi [`EntrySaveBar.tsx`](../../cms/admin/src/features/editor/EntrySaveBar.tsx) cũng dùng `sticky top-0 z-30` (`63px`). Khi cuộn xuống `350px` ở `1440×900`, cả hai cùng ghim tại `y = 0`: `EntrySaveBar` che đè lên breadcrumb, tiêu đề trang, nút `View site ↗`, chuông Activity và nút `Sign out`, để lộ chữ/badge mờ bên dưới.
+   - Trên `#/posts/new` và `#/pages/new`, trước khi lưu lần nào, `EntrySaveBar` hiển thị `"Saved · ⌘/Ctrl+S"` giả kèm nút xanh `Save`.
+   - Khi sửa nội dung, chỉ báo chưa lưu xuất hiện đồng thời ở **3 nơi**: pill `● Unsaved changes` trên `.od-topbar`, dòng `Unsaved changes · ⌘/Ctrl+S` trong `EntrySaveBar`, và `● Unsaved` chèn vào dòng `Visibility:` của [`PublishBoxPanel.tsx`](../../cms/admin/src/features/editor/PublishBoxPanel.tsx#L150).
+   - Thực tế `PublishBoxPanel` ở sidebar đã đảm nhiệm đầy đủ `Save draft`, `Preview draft` và nút chính `Publish` / `Update` theo bất biến của [`PRODUCT_REQUIREMENTS.md`](../product/PRODUCT_REQUIREMENTS.md); việc giữ `EntrySaveBar` vừa thừa thãi, vừa chiếm chiều cao màn hình và tạo hai nút CTA chính cạnh tranh nhau.
+2. **Rủi ro mất phím tắt `⌘/Ctrl+S` và vỡ E2E nếu chỉ xóa file đơn thuần:**
+   - Listener bàn phím `keydown` (`(metaKey || ctrlKey) + S`) và bộ E2E ([`editor_dashboard_media_ux_e2e.py`](../../cms/scripts/editor_dashboard_media_ux_e2e.py), [`tinymce_editor_e2e.py`](../../cms/scripts/tinymce_editor_e2e.py)) cùng [`check-i18n-inventory.json`](../../cms/scripts/check-i18n-inventory.json) hiện gắn trực tiếp vào `EntrySaveBar.tsx` / `data-testid="entry-save-bar"`. Cần di chuyển listener về `SingleEditWorkspace.tsx` và chuyển các E2E assertion sang `PublishBoxPanel` + `⌘/Ctrl+S` + `.od-topbar`.
 3. **Khu vực SEO (`EntrySeoPanel`, `SeoProposalInbox`, `RobotsFields`) mang giao diện thô & lỗi checklist:**
    - Nhiều class Tailwind v4 dùng `border` / `border-b` không chỉ định màu (như `border-zinc-200`), rơi về `currentColor` tạo viền đen sắc và đường kẻ đậm tách rời.
    - Ba tab `Search appearance`, `SEO checklist`, `Agent proposals` trong [`EntrySeoPanel.tsx`](../../cms/admin/src/features/editor/EntrySeoPanel.tsx) chỉ gắn `aria-selected` mà không có style phân biệt tab đang chọn với tab không chọn.
@@ -44,7 +44,7 @@ Qua đánh giá thực tế trên site trắng (`1440×900`, `1024×768`, `390×
    - Khung xem trước kết quả tìm kiếm (`Search result preview`) trên bài nháp đã lưu (`#/posts/1/edit`) vẫn in `"URL available after saving"` thay vì phân biệt bản mới chưa lưu với bản nháp chưa xuất bản.
    - [`SeoProposalInbox.tsx`](../../cms/admin/src/features/editor/SeoProposalInbox.tsx) hiển thị trực tiếp `JSON.stringify(...)` trong bảng so sánh Before/Proposed.
 
-### P1 — Kiến trúc thông tin, CSS scope và khoảng trống đa ngôn ngữ còn sót
+### P1 — Kiến trúc thông tin, CSS scope, tỷ lệ 8/4 và khoảng trống i18n
 
 4. **Các khoảng trống i18n & chuỗi kỹ thuật còn sót trên Editor sau [PR #676](cms-i18n-completeness.md):**
    - [PR #676 (`cms-i18n-completeness.md`)](cms-i18n-completeness.md) đã khắc phục phần lõi metadata trong `opendash-core` (`editor_panels.rs`, `effective_schema.rs`, `core_descriptor_label`) và gắn `metadataLabel(...)` tại `PanelFieldSliceForm.tsx` / [`PanelRegionRenderer.tsx`](../../cms/admin/src/features/editor/PanelRegionRenderer.tsx).
@@ -58,11 +58,12 @@ Qua đánh giá thực tế trên site trắng (`1440×900`, `1024×768`, `390×
    - *(Xác minh thực tế trên ảnh chụp trình duyệt: các nút toolbar `.tox-tbtn` của TinyMCE Oxide không bị rò CSS và [`MediaPicker.tsx`](../../cms/admin/src/features/media/MediaPicker.tsx) đã dùng Tailwind thuần.)*
 6. **Vùng nhập Body xếp dọc rườm rà và lặp nút `Edit with Builder`:**
    - Phía trên TinyMCE xếp nhiều hàng riêng lẻ (`Edit with Builder` trên Page, `Clear value`, `HTML source`, và `<label>` lặp tên trường nội dung ngay sát mép trên TinyMCE).
-   - Nút `Edit with Builder` xuất hiện **2 lần** trên `#/pages/new`: vừa ở đầu card Body ([`PanelRegionRenderer.tsx#L250-L253`](../../cms/admin/src/features/editor/PanelRegionRenderer.tsx#L250-L253)) vừa bên trong [`PublishBoxPanel.tsx`](../../cms/admin/src/features/editor/PublishBoxPanel.tsx).
+   - Nút `Edit with Builder` xuất hiện **2 lần** trên `#/pages/new`: vừa ở đầu card Body ([`PanelRegionRenderer.tsx#L250-L253`](../../cms/admin/src/features/editor/PanelRegionRenderer.tsx#L250-L253)) vừa bên trong [`PublishBoxPanel.tsx`](../../cms/admin/src/features/editor/PublishBoxPanel.tsx#L234-L242).
    - Chế độ `HTML source` trong [`InlineRichTextEditor.tsx`](../../cms/admin/src/fields/controls/InlineRichTextEditor.tsx) và vùng controls của [`MixedBodyEditor.tsx`](../../cms/admin/src/features/editor/MixedBodyEditor.tsx) dùng nút/textarea thiếu đồng bộ; dòng bộ đếm byte và `"Toolbar: Standard formatting"` ([`RichTextControl.tsx`](../../cms/admin/src/fields/controls/RichTextControl.tsx)) gây nhiễu thị giác khi bình thường.
-7. **Chèn ép cột ở Tablet (`1024×768`) và đẩy sâu hộp Xuất bản ở Mobile (`390×844`):**
-   - Tại `1024×768`, lưới `lg:grid-cols-12` ([`PanelRegionRenderer.tsx`](../../cms/admin/src/features/editor/PanelRegionRenderer.tsx)) cộng sidebar Admin 244px ép cột chính còn `438.66px` (toolbar TinyMCE gập phần lớn nút vào `...`) và ép ngày giờ trong `PublishBoxPanel` xuống 2 dòng.
-   - Tại `390×844`, khối `SEO` (`cao 737px`) nằm trước khối `Publish & Status` (tới `y = 1968px`), làm người dùng phải cuộn rất sâu để bấm `Publish` hoặc `Move to Trash`, trong khi thanh `EntrySaveBar` phía trên chỉ có nút `Save`.
+7. **Tỷ lệ cột `8/4` chưa ưu tiên vùng soạn thảo chính & chèn ép ở Tablet (`1024×768`) / Mobile (`390×844`):**
+   - Trong [`PanelRegionRenderer.tsx#L538-L544`](../../cms/admin/src/features/editor/PanelRegionRenderer.tsx#L538-L544), lưới đang chia `lg:grid-cols-12` với tỷ lệ `8/4` (`lg:col-span-8` / `lg:col-span-4`). Trên Desktop, vùng biên tập chính TinyMCE & SEO bị giới hạn ở `8/12` thay vì tỷ lệ `9/3` rộng rãi hơn theo yêu cầu Owner.
+   - Ở `1024×768`, lưới `lg:grid-cols-12` cộng sidebar Admin 244px ép cột chính xuống chỉ còn `438.66px` (toolbar TinyMCE gập phần lớn nút vào `...`); nếu giữ 2 cột ở `1024px` khi chuyển sang tỷ lệ `9/3`, sidebar chỉ còn `~179px` và bị vỡ bố cục nút/ngày tháng.
+   - Ở `390×844`, hai khối disclosure SEO mặc định mở dài (`737px`) đẩy các khối dưới sâu, trong khi các nút/ngày tháng trong `PublishBoxPanel` cần wrap sạch mà không gây tràn ngang.
 
 ### P2 — Đồng nhất token và chi tiết hoàn thiện
 
@@ -74,13 +75,12 @@ Qua đánh giá thực tế trên site trắng (`1440×900`, `1024×768`, `390×
 ## Goals & Non-Goals
 
 ### Goals
-- **0 va chạm thanh cố định:** `EntrySaveBar` neo ngay dưới `.od-topbar` (`0px` chồng lấn) trên Desktop và ghim gọn ở `top-0` trên Mobile `<720px`.
-- **Trạng thái & CTA rõ ràng:** Entry mới hiện `"New draft"`, không còn `"Saved"` giả; thống nhất nút `Save draft` + `Publish`/`Update` (với `draft_publish`) và bỏ chỉ báo `● Unsaved` trùng ở dòng `Visibility`.
+- **Xóa bỏ `EntrySaveBar` & 0 va chạm Topbar:** Gỡ hẳn `EntrySaveBar` khỏi màn hình editor; giữ phím tắt `⌘/Ctrl+S` tại `SingleEditWorkspace.tsx`, dồn thao tác lưu/xuất bản về `PublishBoxPanel.tsx` với `data-testid` chuẩn và chỉ giữ 1 chỉ báo `● Unsaved changes` duy nhất trên `.od-topbar`.
+- **Tỷ lệ cột `9/3` & Responsive sạch:** Đổi lưới `PanelRegionRenderer.tsx` sang `xl:grid-cols-12` với `xl:col-span-9` (Main, `~838px` tại `1440×900`) và `xl:col-span-3` (Sidebar, `~279px` tại `1440×900`); chuyển 1 cột dưới `1280px` để Tablet `1024×768` đủ rộng cho TinyMCE và giữ `PublishBoxPanel` wrap gọn trên sidebar `3/12` lẫn Mobile `390×844` (`0` tràn ngang).
 - **Gỡ `.od-legacy-scope` & chuẩn hóa Tailwind 100%:** Toàn bộ `EntrySeoPanel`, `SeoProposalInbox`, `RobotsFields`, `InlineRichTextEditor`, `MixedBodyEditor`, `PanelFieldSliceForm` dùng chung hệ thiết kế `zinc-*` + `od-accent` (không còn viền đen mặc định, bullet `•`, gạch chân trong nút hay viền focus cam).
 - **SEO Checklist & Preview chính xác:** Hiển thị nhãn `"Internal links"` cho rule `"internal_link"`, mô tả tích cực cho mục `Pass`, thông điệp URL rõ cho bản nháp đã lưu, và trình bày bảng proposal gọn dễ đọc.
 - **Body Toolbar gọn & một nút `Edit with Builder`:** Gộp `Visual | HTML` + `Clear` + một nút `Edit with Builder` duy nhất lên hàng điều khiển gọn, bỏ nhãn lặp và ẩn bộ đếm byte khi dung lượng còn an toàn.
-- **Hoàn thiện khoảng trống i18n trên Editor (`0` thay đổi Rust & `0` SQL migration):** Sửa placeholder tiêu đề (`"Enter post title..."`, `"Enter page title..."`, CPT qua `metadataLabel`), bỏ `(custom_path)`, cập nhật `opendash.pot` & `vi.po`, giữ nguyên tên CPT tùy biến của người dùng.
-- **Responsive hợp lý & đồng nhất token:** Đủ không gian cho TinyMCE tại `1024×768`, thao tác lưu/xuất bản ngay trên thanh dính ở `390×844`, `0` tràn ngang.
+- **Hoàn thiện khoảng trống i18n trên Editor (`0` thay đổi Rust & `0` SQL migration):** Sửa placeholder tiêu đề (`"Enter post title..."`, `"Enter page title..."`, CPT qua `metadataLabel`), bỏ `(custom_path)`, cập nhật `opendash.pot`, `vi.po` & `check-i18n-inventory.json`, giữ nguyên tên CPT tùy biến của người dùng.
 
 ### Non-Goals
 - **0 thay đổi Rust (`opendash-core` / `opendash-server`), 0 SQL migrations, 0 dependencies mới.**
@@ -92,13 +92,13 @@ Qua đánh giá thực tế trên site trắng (`1440×900`, `1024×768`, `390×
 
 ## Critical User Journeys (CUJs)
 
-### CUJ-1: Tạo, chỉnh sửa và cuộn bài viết trên Desktop (`1440×900`)
+### CUJ-1: Tạo, chỉnh sửa, dùng phím tắt `⌘/Ctrl+S` và cuộn bài viết trên Desktop (`1440×900`)
 - **Given:** Quản trị viên/Biên tập viên mở `#/posts/new`.
-- **When:** Trang mới mở (chưa sửa gì), sau đó nhập tiêu đề và nội dung rồi cuộn xuống `380px` để chỉnh SEO.
+- **When:** Quan sát bố cục `9/3`, nhập tiêu đề và nội dung, cuộn xuống `350px` rồi bấm `⌘/Ctrl+S` hoặc nút trong `PublishBoxPanel`.
 - **Then:**
-  - Ban đầu `EntrySaveBar` hiển thị `"New draft · ⌘/Ctrl+S"` với nút `Save draft` và `Publish` (không hiển thị `"Saved"`).
-  - Sau khi chỉnh sửa, chỉ báo chưa lưu hiển thị rõ mà không chèn `● Unsaved` vào dòng `Visibility:` của `PublishBoxPanel`; nhấn `⌘/Ctrl+S` lưu bản nháp (`draft`) mà không tự xuất bản.
-  - Khi cuộn `380px`, `.od-topbar` giữ nguyên ở `y = 0..63px` và `EntrySaveBar` neo ngay phía dưới (`top >= 63px`), không che mất tiêu đề trang hay nút `Sign out`.
+  - Không còn thanh `EntrySaveBar` phía trên hay che đè `.od-topbar` khi cuộn; `.od-topbar` cố định sạch ở `y = 0..63px` và hiển thị pill `● Unsaved changes` duy nhất khi dirty (không chèn `● Unsaved` ở dòng `Visibility:` của `PublishBoxPanel`).
+  - Vùng soạn thảo chính chiếm `9/12` (`xl:col-span-9`, `~838px`), sidebar `Publish & Status` chiếm `3/12` (`xl:col-span-3`, `~279px`) chứa các nút `Save draft` / `Publish` / `Update` vừa vặn không tràn hay va chạm.
+  - Phím tắt `⌘/Ctrl+S` trong `SingleEditWorkspace.tsx` lưu an toàn trạng thái hiện tại (`draft` khi là bản nháp, không tự xuất bản) và xóa trạng thái `dirty`.
 
 ### CUJ-2: Kiểm tra và chỉnh sửa SEO (`EntrySeoPanel`)
 - **Given:** Người dùng mở phần `SEO` của một bài nháp đã lưu (`#/posts/1/edit`).
@@ -120,44 +120,36 @@ Qua đánh giá thực tế trên site trắng (`1440×900`, `1024×768`, `390×
 - **When:** Kiểm tra placeholder tiêu đề, nhãn `Custom path`, thẻ panel/trường và tab SEO checklist.
 - **Then:**
   - Ở chế độ `en`, placeholder tiêu đề hiển thị số ít tự nhiên (`"Enter post title..."`, `"Enter page title..."`; với CPT dùng `metadataLabel(config, 'label', config.label)` đã dịch); nhãn hiện `"Custom path"` (bỏ `(custom_path)`); rule SEO hiện `"Internal links"` kèm mô tả đạt chuẩn khi `Pass`.
-  - Ở chế độ `vi`, toàn bộ chuỗi mới (`New draft`, `Save draft`, placeholder tiêu đề, `Custom path`, mô tả Pass SEO, `Public URL available after publishing`) được dịch đồng bộ qua `vi.po` và đạt `node cms/scripts/check-i18n.mjs --strict`; tên CPT/Field Group do người dùng tự đặt vẫn được bảo toàn.
+  - Ở chế độ `vi`, toàn bộ chuỗi mới (`Enter post title...`, `Enter page title...`, `Custom path`, mô tả Pass SEO, `Public URL available after publishing`) được dịch đồng bộ qua `vi.po` và đạt `node cms/scripts/check-i18n.mjs --strict`; tên CPT/Field Group do người dùng tự đặt vẫn được bảo toàn.
 
 ### CUJ-5: Soạn thảo trên Tablet (`1024×768`) và Mobile (`390×844`)
 - **Given:** Người dùng mở bài nháp đã lưu trên `1024×768` và `390×844`.
-- **When:** Thao tác gõ nội dung TinyMCE, kiểm tra thanh lưu và hộp xuất bản.
+- **When:** Thao tác gõ nội dung TinyMCE, đóng/mở SEO và kiểm tra hộp `PublishBoxPanel`.
 - **Then:**
-  - Ở `1024×768`, bố cục chuyển sang 1 cột (`xl:grid-cols-12` chỉ chia 2 cột từ `1280px` trở lên), trả lại đủ chiều rộng (`> 650px`) cho thanh công cụ TinyMCE; các dòng ngày tháng trong `PublishBoxPanel` giữ trên 1 dòng gọn (`tabular-nums whitespace-nowrap`).
-  - Ở `390×844`, `0` tràn ngang (`scrollWidth <= innerWidth`), và thanh `EntrySaveBar` cung cấp trực tiếp nút `Save draft` / `Publish` mà không bắt người dùng cuộn qua 700px phần SEO để tìm nút xuất bản.
+  - Ở `1024×768`, bố cục chuyển sang 1 cột (`xl:grid-cols-12` chỉ chia `9/3` từ `1280px` trở lên), trả lại đủ chiều rộng (`> 650px`) cho thanh công cụ TinyMCE mà không bóp hẹp sidebar `3/12` xuống `~179px`.
+  - Ở `390×844`, `0` tràn ngang (`scrollWidth <= innerWidth`), các nút (`Save draft` / `Preview draft`, `Move to Trash` / `Publish`) và nhãn ngày giờ (`Created:` / `Updated:`) trong `PublishBoxPanel` wrap gọn sạch sẽ (`min-w-0 flex-wrap tabular-nums`), các mục SEO disclosure gọn gàng, và `⌘/Ctrl+S` hoạt động bình thường trên thiết bị có bàn phím.
 
 ---
 
 ## Technical Plan (Architecture)
 
-### 1. Kiến trúc Sticky Offset, Z-Index & Loại bỏ `.od-legacy-scope`
-- Trong [`cms/admin/src/styles.css`](../../cms/admin/src/styles.css):
-  - Khai báo biến CSS `--od-topbar-h` (mặc định `63px` ở `>= 720px`) hoặc lớp tiện ích `.od-editor-savebar` đặt `top: var(--od-topbar-h, 63px)` ở `>= 720px` và `top: 0` dưới `720px` (vì ở `<720px` `.od-topbar` chuyển sang `position: relative`). Dùng `ResizeObserver` nhẹ trên phần tử `header.od-topbar` trong [`AdminShell.tsx`](../../cms/admin/src/shell/AdminShell.tsx) để cập nhật `--od-topbar-h` ngay cả khi `.od-topbar` bọc 2 dòng (khi có badge `DEV MODE` hoặc màn hẹp 720–900px), bảo đảm `EntrySaveBar` luôn neo sát đúng mép dưới `.od-topbar`.
-  - Tầng `z-index`: `.od-sidebar` (`z-50`) > `.od-topbar` (`z-20`) > `EntrySaveBar` (`z-10`), bảo đảm khi cuộn không bao giờ đè chữ lên Topbar.
-  - Đảm bảo mọi component editor ghi tường minh `border-zinc-200` / `border-zinc-300` (tránh fallback về `currentColor` trong Tailwind v4).
-- Trong [`cms/admin/src/shell/AdminShell.tsx`](../../cms/admin/src/shell/AdminShell.tsx):
-  - Bỏ gắn `od-legacy-scope` trên các section `posts`, `pages`, `cpt` (giữ `od-editor-panel` thuần). Nhờ vậy loại bỏ toàn bộ CSS rò rỉ từ `.od-legacy-scope button/input/select/textarea` mà không ảnh hưởng tới `MediaPicker` (vốn đã dùng Tailwind thuần) hay TinyMCE (dùng skin Oxide riêng).
-- Trong [`PanelFieldSliceForm.tsx`](../../cms/admin/src/features/editor/PanelFieldSliceForm.tsx):
-  - Chuyển các token `slate-*` sang `zinc-*` và bỏ `underline` trên nút `Clear value` (hiển thị dạng action gọn chuẩn Tailwind).
-
-### 2. Hợp nhất Trạng thái & Hành động Lưu / Xuất bản
-- Mở rộng props của [`EntrySaveBar.tsx`](../../cms/admin/src/features/editor/EntrySaveBar.tsx) với `entryId: number | null`, `publicationStatus: 'draft' | 'published'`, `isDraftPublish: boolean`, và `onSave: (intent?: 'draft' | 'published') => void`:
-  - Trạng thái hiển thị:
-    - Nếu `dirty`: `"Unsaved changes · ⌘/Ctrl+S"` (nhãn vàng nhẹ / chấm trạng thái).
-    - Else nếu `entryId === null`: `"New draft · ⌘/Ctrl+S"` (hoặc `"New entry · ⌘/Ctrl+S"` với `immediate` CPT).
-    - Else: `"Saved · ⌘/Ctrl+S"`.
-  - Nút hành động:
-    - Với `isDraftPublish`: hiển thị nút phụ `Save draft` (khi đang là `draft`) + nút chính `Publish` (khi `draft`) hoặc `Update` (khi `published`).
-    - Với `immediate`: hiển thị nút chính `Create new` (khi `entryId === null`) hoặc `Update`.
-    - Phím tắt `⌘/Ctrl+S` luôn gọi `onSave(currentStatus)` để lưu an toàn trạng thái hiện tại, không vô tình xuất bản bài đang ở nháp.
+### 1. Xóa bỏ `EntrySaveBar`, Di chuyển `⌘/Ctrl+S` & Gỡ `.od-legacy-scope`
+- Xóa file [`cms/admin/src/features/editor/EntrySaveBar.tsx`](../../cms/admin/src/features/editor/EntrySaveBar.tsx) và bỏ import/render `<EntrySaveBar />` trong [`SingleEditWorkspace.tsx`](../../cms/admin/src/features/editor/SingleEditWorkspace.tsx). Không thêm biến CSS `--od-topbar-h` hay `ResizeObserver` vào `AdminShell.tsx`.
+- Trong [`SingleEditWorkspace.tsx`](../../cms/admin/src/features/editor/SingleEditWorkspace.tsx):
+  - Thêm `useEffect` đăng ký listener `window.addEventListener('keydown', ...)` bắt `(event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 's'`, gọi `event.preventDefault()` và nếu `!savingRef.current` gọi `void handleSave(draftRef.current?.publication_status)` (dùng ref mới nhất để không stale closure hay vô tình xuất bản bài đang ở trạng thái nháp).
 - Trong [`PublishBoxPanel.tsx`](../../cms/admin/src/features/editor/PublishBoxPanel.tsx):
-  - Gỡ bỏ `● Unsaved` ở dòng `Visibility:` để tránh lặp 3 nơi (chỉ giữ trạng thái ở Topbar + `EntrySaveBar`).
-  - Gỡ nút `Edit with Builder` trùng khỏi `PublishBoxPanel` (chuyển quyền sở hữu duy nhất về vùng Body/Toolbar trong `PanelRegionRenderer` khi `canOpenBuilder` bật), giữ nút này chỉ tại **1 vị trí duy nhất**.
+  - Gắn `data-testid="publish-box-save-draft"` cho nút `Save draft` và `data-testid="publish-box-primary-action"` cho nút chính (`Publish` / `Update` / `Create new`), giữ đây là bề mặt thao tác lưu/xuất bản duy nhất.
+  - Gỡ bỏ `● Unsaved` ở dòng `Visibility:` (`PublishBoxPanel.tsx:150`), chỉ giữ pill `● Unsaved changes` ở `.od-topbar`.
+  - Gỡ nút `Edit with Builder` trùng khỏi `PublishBoxPanel.tsx` (chuyển quyền sở hữu duy nhất về vùng Body header trong `PanelRegionRenderer` khi `canOpenBuilder` bật).
+- Cập nhật các tệp E2E & inventory phụ thuộc `entry-save-bar`:
+  - [`cms/scripts/editor_dashboard_media_ux_e2e.py`](../../cms/scripts/editor_dashboard_media_ux_e2e.py) và [`cms/scripts/tinymce_editor_e2e.py`](../../cms/scripts/tinymce_editor_e2e.py): thay các selector `get_by_test_id("entry-save-bar")` bằng `get_by_test_id("publish-box-save-draft")` / `get_by_test_id("publish-box-primary-action")` kết hợp `⌘/Ctrl+S` và xác nhận HTTP `PUT .../composite` `200` / mất badge unsaved trên `.od-topbar`.
+  - [`cms/scripts/check-i18n-inventory.json`](../../cms/scripts/check-i18n-inventory.json): cập nhật entry từng trỏ tới `EntrySaveBar.tsx:10` để đồng bộ với cây nguồn mới.
+- Trong [`cms/admin/src/shell/AdminShell.tsx`](../../cms/admin/src/shell/AdminShell.tsx):
+  - Bỏ gắn `od-legacy-scope` trên các section `posts`, `pages`, `cpt` (giữ `od-editor-panel` thuần). Nhờ vậy loại bỏ toàn bộ CSS rò rỉ từ `.od-legacy-scope button/input/select/textarea` mà không ảnh hưởng tới `MediaPicker` (đã dùng Tailwind thuần) hay TinyMCE (dùng skin Oxide riêng).
+- Trong [`PanelFieldSliceForm.tsx`](../../cms/admin/src/features/editor/PanelFieldSliceForm.tsx) & [`cms/admin/src/styles.css`](../../cms/admin/src/styles.css):
+  - Chuyển các token `slate-*` sang `zinc-*`, bỏ `underline` trên nút `Clear value`, và đảm bảo mọi component editor ghi tường minh `border-zinc-200` / `border-zinc-300`.
 
-### 3. Chuẩn hóa Thành phần SEO (`EntrySeoPanel`, `SeoProposalInbox`, `RobotsFields`, `seoLabels.ts`)
+### 2. Chuẩn hóa Thành phần SEO (`EntrySeoPanel`, `SeoProposalInbox`, `RobotsFields`, `seoLabels.ts`)
 - [`cms/admin/src/features/seo/seoLabels.ts`](../../cms/admin/src/features/seo/seoLabels.ts):
   - Ánh xạ cả `"internal_link"` ([giá trị thật từ `analysis.rs`](../../cms/crates/opendash-core/src/seo/analysis.rs)) lẫn alias `"internal_links"` về `__("Internal links")`.
   - Thêm hàm `seoRulePassLabel(rule: string)` trả về câu khẳng định chính xác khi `f.status === 'pass'` (ví dụ `indexing` → `__("Indexing is allowed.")`, `self_canonical` → `__("Canonical URL points to this page.")`, `title_present` → `__("SEO title is set.")`, `description_present` → `__("SEO description is set.")`, `internal_link` / `internal_links` → `__("Includes at least one internal link.")`, v.v.), còn khi `warning` / `unknown` giữ nguyên `seoFindingMessage(f.rule_id, f.message_key)`.
@@ -170,30 +162,38 @@ Qua đánh giá thực tế trên site trắng (`1440×900`, `1024×768`, `390×
 - [`cms/admin/src/features/seo/RobotsFields.tsx`](../../cms/admin/src/features/seo/RobotsFields.tsx) & [`cms/admin/src/features/editor/SeoProposalInbox.tsx`](../../cms/admin/src/features/editor/SeoProposalInbox.tsx):
   - Áp dụng viền `border-zinc-200`, spacing đồng đều, nút `Use default` dạng ghost/link sạch, và helper `formatProposalValue(val)` hiển thị thân thiện thay vì chuỗi `JSON.stringify` thô.
 
-### 4. Tinh gọn Body Toolbar, TinyMCE / HTML Source & Khoảng trống i18n còn sót (`0` thay đổi Rust, `0` SQL Migration)
+### 3. Tinh gọn Body Toolbar, TinyMCE / HTML Source & MixedBodyEditor
 - [`InlineRichTextEditor.tsx`](../../cms/admin/src/fields/controls/InlineRichTextEditor.tsx), [`TinyMceEditor.tsx`](../../cms/admin/src/fields/controls/TinyMceEditor.tsx), [`RichTextControl.tsx`](../../cms/admin/src/fields/controls/RichTextControl.tsx):
   - Thêm prop `hideLabel?: boolean` (tránh in lặp `<label>` nội dung ngay dưới tiêu đề card Body; giữ `aria-label` để đảm bảo a11y) và `headerActions?: React.ReactNode` để đưa segmented toggle `Visual | HTML` + nút `Clear` + `Edit with Builder` lên chung **một hàng điều khiển gọn** ngay phía trên trình soạn thảo.
   - Chế độ HTML source dùng `font-mono text-xs rounded-lg border border-zinc-300 bg-zinc-50/50 p-3 focus-visible:outline-2 focus-visible:outline-od-accent`.
   - Bỏ dòng mô tả `"Toolbar: Standard formatting"`; chỉ hiển thị bộ đếm byte khi `bytes >= maxBytes * 0.75` (hoặc `over`).
-- Hoàn thiện 2 điểm sót còn lại trên `origin/main` sau [PR #676](cms-i18n-completeness.md) (PR #676 đã chuẩn hóa phần metadata ở `opendash-core` và gắn `metadataLabel` trên `PanelFieldSliceForm.tsx` / `PanelRegionRenderer.tsx`):
+- [`MixedBodyEditor.tsx`](../../cms/admin/src/features/editor/MixedBodyEditor.tsx): chuẩn hóa `<select>` và các nút `Apply`, `Undo`, `Restore last valid content` sang hệ nút/input Tailwind `zinc-*` đồng bộ.
+
+### 4. Lưới 9/3 (`xl:col-span-9` / `xl:col-span-3`), Responsive, i18n còn sót & Token Consistency
+- **Tỷ lệ cột 9/3 & Responsive (`1024px` / `390px`):**
+  - Trong [`PanelRegionRenderer.tsx#L538-L544`](../../cms/admin/src/features/editor/PanelRegionRenderer.tsx#L538-L544), đổi `lg:grid-cols-12` (`lg:col-span-8` / `lg:col-span-4`) sang **`xl:grid-cols-12` với `xl:col-span-9` (Main) và `xl:col-span-3` (Sidebar)**:
+    - Tại Desktop `1440×900`, Main đạt `9/12` (`~838px`, rộng hơn `~93px` so với `8/12`) và Sidebar đạt `3/12` (`~279px`; tại `1280px` đạt `>= ~235px`).
+    - Dưới `1280px` (`1024×768` & `390×844`), giữ bố cục 1 cột để cả TinyMCE lẫn sidebar `3/12` đều không bị bóp nghẹt.
+  - Trong [`PublishBoxPanel.tsx`](../../cms/admin/src/features/editor/PublishBoxPanel.tsx), bổ sung `min-w-0`, `flex-wrap`, `tabular-nums` cho các hàng nút (`Save draft` / `Preview draft`, `Move to Trash` / `Publish`) và hàng ngày giờ (`Created:` / `Updated:`) để vừa vặn gọn gàng trong sidebar `3/12` (`~235–279px`) cũng như Mobile `390×844` mà không tràn hay đè chữ.
+- **Hoàn thiện 2 điểm i18n còn sót trên `origin/main` sau [PR #676](cms-i18n-completeness.md) (`0` Rust, `0` SQL Migration):**
   - Tại [`PanelRegionRenderer.tsx#L188`](../../cms/admin/src/features/editor/PanelRegionRenderer.tsx#L188): với `config.slug === 'post'` dùng `__("Enter post title...")`, `config.slug === 'page'` dùng `__("Enter page title...")`, và với CPT khác dùng `__("Enter {{value1}} title...", { value1: metadataLabel(config, 'label', config.label).toLowerCase() })`.
   - Tại [`PanelRegionRenderer.tsx#L233`](../../cms/admin/src/features/editor/PanelRegionRenderer.tsx#L233): đổi `__("Custom path (custom_path)")` → `__("Custom path")`.
-  - Cập nhật `cms/l10n/opendash.pot` và `cms/l10n/vi.po` cho toàn bộ chuỗi mới (`New draft · ⌘/Ctrl+S`, `New entry · ⌘/Ctrl+S`, `Save draft`, `Enter post title...`, `Enter page title...`, `Custom path`, `Public URL available after publishing`, các câu `seoRulePassLabel`), kiểm bằng `node cms/scripts/check-i18n.mjs --strict`.
-
-### 5. Responsive (`1024px` / `390px`), Token Consistency & Kỷ luật LOC
-- Đổi lưới 2 cột trong `PanelRegionRenderer.tsx` từ `lg:grid-cols-12` (`1024px`) sang `xl:grid-cols-12` (`1280px`) để Tablet `1024×768` có không gian rộng đầy đủ cho TinyMCE & SEO; đồng thời gắn `tabular-nums whitespace-nowrap` cho nhãn thời gian trong `PublishBoxPanel.tsx`.
-- Chuẩn hóa `sky-*` → `od-accent` trong [`TermPickerGroupBody.tsx`](../../cms/admin/src/features/taxonomy/TermPickerGroupBody.tsx) (cùng `slate-*` → `zinc-*` trong `PanelFieldSliceForm.tsx` ở `S01`).
-- Kiểm soát giới hạn LOC theo [`cms/scripts/loc-baseline.json`](../../cms/scripts/loc-baseline.json): giữ `SingleEditWorkspace.tsx` (baseline 1354) và `PanelRegionRenderer.tsx` (baseline 781) dưới ngưỡng hiện hành, không tạo thêm file helper vượt 600 dòng.
+  - Cập nhật `cms/l10n/opendash.pot` và `cms/l10n/vi.po` cho toàn bộ chuỗi mới (`Enter post title...`, `Enter page title...`, `Custom path`, `Public URL available after publishing`, các câu `seoRulePassLabel`), kiểm bằng `node cms/scripts/check-i18n.mjs --strict`.
+- **Token Consistency & LOC Discipline:**
+  - Chuẩn hóa `sky-*` → `od-accent` trong [`TermPickerGroupBody.tsx`](../../cms/admin/src/features/taxonomy/TermPickerGroupBody.tsx) (cùng `slate-*` → `zinc-*` trong `PanelFieldSliceForm.tsx` ở `S01`).
+  - Giữ `SingleEditWorkspace.tsx` (baseline 1354) và `PanelRegionRenderer.tsx` (baseline 781) tuân thủ [`cms/scripts/loc-baseline.json`](../../cms/scripts/loc-baseline.json).
 
 ---
 
 ## Alternatives Considered
 
-1. **Gộp `EntrySaveBar` vào trong `<header className="od-topbar">` của `AdminShell`:**
-   - *Lý do bác bỏ:* `AdminShell` quản lý điều hướng và khung chung toàn Admin (breadcrumb, View site, DEV MODE, Activity, Auth); đẩy trạng thái `saving`, `dirty`, `publicationStatus`, `isDraftPublish`, `onSave` từ `SingleEditWorkspace` lên `App.tsx` làm tăng coupling qua nhiều tầng. Neo `EntrySaveBar` ngay dưới `.od-topbar` giữ trọn toàn bộ logic biên tập trong `features/editor/` và dễ bảo trì hơn.
-2. **Sửa `rule_id` `"internal_link"` và chuỗi `message_key` ngay trong [`analysis.rs`](../../cms/crates/opendash-core/src/seo/analysis.rs):**
+1. **Giữ `EntrySaveBar` và neo xuống dưới `.od-topbar` (bằng `--od-topbar-h` / `ResizeObserver`), hoặc nhét vào trong `AdminShell.tsx`:**
+   - *Lý do bác bỏ:* Owner nhận thấy `EntrySaveBar` không thực sự cần thiết trên thực tế vì `PublishBoxPanel` đã hiển thị đủ nút `Save draft` / `Publish` / `Update` và `.od-topbar` đã có chỉ báo `● Unsaved changes`. Giữ thêm một thanh sticky riêng chỉ tốn diện tích dọc, làm trùng nút `Save` xanh với `Publish`, và tăng độ phức tạp đo chiều cao `ResizeObserver`. Gỡ hẳn `EntrySaveBar` và chuyển listener `⌘/Ctrl+S` về `SingleEditWorkspace.tsx` giải quyết dứt điểm gọn nhất.
+2. **Giữ tỷ lệ cột `8/4` hoặc giữ 2 cột `9/3` từ breakpoint `lg` (`1024px`):**
+   - *Lý do bác bỏ:* `8/4` làm hẹp vùng viết TinyMCE và SERP preview; trong khi để `9/3` ở `1024px` (khi đã có Admin sidebar `244px`) chỉ để lại `~179px` cho cột Sidebar `3/12`, khiến `PublishBoxPanel` và `TermPicker` chật chội nặng nề. Đặt `xl:grid-cols-12` (`xl:col-span-9` / `xl:col-span-3` từ `1280px`) vừa đáp ứng tỷ lệ `9/3` ở Desktop vừa bảo vệ không gian soạn thảo tại `1024×768`.
+3. **Sửa `rule_id` `"internal_link"` và chuỗi `message_key` ngay trong [`analysis.rs`](../../cms/crates/opendash-core/src/seo/analysis.rs):**
    - *Lý do bác bỏ:* Làm thay đổi contract đầu ra của crate lõi `opendash-core` và bắt buộc chỉnh lại test Rust hiện hành chỉ để phục vụ hiển thị UI. Ánh xạ cả `"internal_link"` và `"internal_links"` cùng nhánh `seoRulePassLabel` tại Admin (`seoLabels.ts` + `EntrySeoPanel.tsx`) giữ được `0` thay đổi Rust mà vẫn khắc phục triệt để hiển thị checklist.
-3. **Giữ `.od-legacy-scope` và chèn `!important` cho các nút SEO/Editor:**
+4. **Giữ `.od-legacy-scope` và chèn `!important` cho các nút SEO/Editor:**
    - *Lý do bác bỏ:* Chồng rule `!important` tạo nợ kỹ thuật và tiếp tục làm hỏng mọi nút mới thêm về sau. Gỡ `.od-legacy-scope` khỏi các tuyến edit là cách sửa dứt điểm nguyên nhân gốc.
 
 ---
@@ -201,7 +201,7 @@ Qua đánh giá thực tế trên site trắng (`1440×900`, `1024×768`, `390×
 ## Non-Functional Requirements
 
 - **An toàn dữ liệu & Bảo mật:** Giữ nguyên cơ chế giữ nháp khi `401`/`412` (`EditorDraftStore`), bảo vệ thoát trang khi `dirty`, `flushRichTextEditors()` trước khi lưu/mở Builder, và bộ lọc C-SEC trong `TinyMceEditor` / `MixedBodyEditor`.
-- **Khả năng truy cập (Accessibility):** Đồng bộ trạng thái active trên `role="tab"` cả ngữ nghĩa (`aria-selected`) lẫn thị giác; toàn bộ nút, input, `<summary>` dùng `focus-visible:outline-2 focus-visible:outline-od-accent`; giữ `aria-label` đầy đủ khi ẩn nhãn thị giác lặp.
+- **Khả năng truy cập (Accessibility):** Đồng bộ trạng thái active trên `role="tab"` cả ngữ nghĩa (`aria-selected`) lẫn thị giác; toàn bộ nút, input, `<summary>` dùng `focus-visible:outline-2 focus-visible:outline-od-accent`; giữ `aria-label` đầy đủ khi ẩn nhãn thị giác lặp và bảo toàn phím tắt bàn phím `⌘/Ctrl+S`.
 - **Chất lượng mã nguồn & Kích thước:** `0` thay đổi Rust, `0` dependency mới, `0` SQL migration, giữ toàn bộ file mới `<= 600` LOC và không vượt ratchet `loc-baseline.json`.
 
 ---
@@ -209,12 +209,12 @@ Qua đánh giá thực tế trên site trắng (`1440×900`, `1024×768`, `390×
 ## Detailed Implementation Plan
 
 ### Target Files to Create/Modify
+- `cms/admin/src/features/editor/EntrySaveBar.tsx` *(xóa bỏ)*
+- `cms/admin/src/features/editor/SingleEditWorkspace.tsx`
+- `cms/admin/src/features/editor/PublishBoxPanel.tsx`
+- `cms/admin/src/features/editor/PanelFieldSliceForm.tsx`
 - `cms/admin/src/styles.css`
 - `cms/admin/src/shell/AdminShell.tsx`
-- `cms/admin/src/features/editor/EntrySaveBar.tsx`
-- `cms/admin/src/features/editor/PublishBoxPanel.tsx`
-- `cms/admin/src/features/editor/SingleEditWorkspace.tsx`
-- `cms/admin/src/features/editor/PanelFieldSliceForm.tsx`
 - `cms/admin/src/features/editor/PanelRegionRenderer.tsx`
 - `cms/admin/src/features/editor/EntrySeoPanel.tsx`
 - `cms/admin/src/features/editor/SeoProposalInbox.tsx`
@@ -225,16 +225,20 @@ Qua đánh giá thực tế trên site trắng (`1440×900`, `1024×768`, `390×
 - `cms/admin/src/fields/controls/TinyMceEditor.tsx`
 - `cms/admin/src/fields/controls/RichTextControl.tsx`
 - `cms/admin/src/features/taxonomy/TermPickerGroupBody.tsx`
+- `cms/scripts/editor_dashboard_media_ux_e2e.py`
+- `cms/scripts/tinymce_editor_e2e.py`
+- `cms/scripts/check-i18n-inventory.json`
 - `cms/l10n/opendash.pot`, `cms/l10n/vi.po`
 
-### Slice S01: Sticky Save Bar, Thống nhất Save/Publish & Gỡ `.od-legacy-scope`
+### Slice S01: Gỡ bỏ `EntrySaveBar`, Giữ `⌘/Ctrl+S`, Gỡ `.od-legacy-scope` & Cập nhật E2E
 - **Dependencies:** None
-- **File Ownership:** `cms/admin/src/styles.css`, `cms/admin/src/shell/AdminShell.tsx`, `cms/admin/src/features/editor/EntrySaveBar.tsx`, `cms/admin/src/features/editor/PublishBoxPanel.tsx`, `cms/admin/src/features/editor/SingleEditWorkspace.tsx`, `cms/admin/src/features/editor/PanelFieldSliceForm.tsx`
+- **File Ownership:** `cms/admin/src/features/editor/EntrySaveBar.tsx` *(xóa)*, `cms/admin/src/features/editor/SingleEditWorkspace.tsx`, `cms/admin/src/features/editor/PublishBoxPanel.tsx`, `cms/admin/src/features/editor/PanelFieldSliceForm.tsx`, `cms/admin/src/styles.css`, `cms/admin/src/shell/AdminShell.tsx`, `cms/scripts/editor_dashboard_media_ux_e2e.py`, `cms/scripts/tinymce_editor_e2e.py`, `cms/scripts/check-i18n-inventory.json`
 - **Acceptance Criteria:**
-  - Khi cuộn `350px` ở `1440×900`, `EntrySaveBar.getBoundingClientRect().top >= topbar.getBoundingClientRect().bottom` (`0px` chồng lấn) và `z-10 < z-20`; ở `< 720px`, `EntrySaveBar` ghim sạch ở `top-0`.
-  - Trên `#/posts/new` và `#/pages/new` chưa chỉnh sửa, `EntrySaveBar` hiển thị `"New draft · ⌘/Ctrl+S"` (tuyệt đối không hiển thị `"Saved"`).
-  - `EntrySaveBar` hiển thị đủ nút `Save draft` (nếu là nháp `draft_publish`) + `Publish`/`Update` (hoặc `Create new`/`Update` với `immediate`), hoạt động đồng nhất với `PublishBoxPanel`; nhấn `⌘/Ctrl+S` lưu đúng trạng thái hiện tại mà không tự xuất bản nháp.
-  - Xóa `● Unsaved` ở dòng `Visibility:` của `PublishBoxPanel`; gỡ `.od-legacy-scope` khỏi `posts`/`pages`/`cpt` ở `AdminShell.tsx` mà `MediaPicker` và các control khác hiển thị bình thường; nút `Clear value` dùng action gọn không viền hộp + gạch chân và `PanelFieldSliceForm` chuyển `slate-*` → `zinc-*`.
+  - `EntrySaveBar.tsx` bị xóa và `<EntrySaveBar />` không còn render trên `#/posts/*`, `#/pages/*`, `#/cpt/*`; khi cuộn `350px` ở `1440×900`, `.od-topbar` (`y = 0..63px`) không bị bất kỳ thanh phụ nào che đè.
+  - Phím tắt `⌘/Ctrl+S` trong `SingleEditWorkspace.tsx` gọi đúng `handleSave(draftRef.current?.publication_status)` khi không `saving`, giữ nguyên bản nháp (`draft`) mà không tự xuất bản.
+  - `PublishBoxPanel.tsx` có `data-testid="publish-box-save-draft"` (nút `Save draft`) và `data-testid="publish-box-primary-action"` (nút `Publish`/`Update`/`Create new`); xóa `● Unsaved` trùng lặp tại dòng `Visibility:`.
+  - Gỡ `.od-legacy-scope` khỏi `posts`/`pages`/`cpt` ở `AdminShell.tsx` mà `MediaPicker` và các control khác hiển thị bình thường; nút `Clear value` dùng action gọn không viền hộp + gạch chân và `PanelFieldSliceForm` chuyển `slate-*` → `zinc-*`.
+  - `editor_dashboard_media_ux_e2e.py`, `tinymce_editor_e2e.py` và `check-i18n-inventory.json` được cập nhật sạch không còn tham chiếu `entry-save-bar` hay `EntrySaveBar.tsx`.
 - **Rollback:** Revert commit `S01` trên nhánh `feat/post-page-editor-ui-polish`.
 
 ### Slice S02: Hiện đại hóa SEO Workspace (`EntrySeoPanel`, `SeoProposalInbox`, `RobotsFields`) & Checklist
@@ -256,13 +260,14 @@ Qua đánh giá thực tế trên site trắng (`1440×900`, `1024×768`, `390×
   - Các nút `Apply`, `Undo`, `Restore last valid content` và `<select>` trong `MixedBodyEditor` dùng style Tailwind chuẩn; toolbar Oxide của TinyMCE không bị ảnh hưởng.
 - **Rollback:** Revert commit `S03` trên nhánh `feat/post-page-editor-ui-polish`.
 
-### Slice S04: Responsive (`1024px` & `390px`), Remaining Editor i18n Gaps & Token Consistency
+### Slice S04: Lưới `9/3` (`xl:col-span-9` / `xl:col-span-3`), Responsive (`1024px` & `390px`), i18n & Token
 - **Dependencies:** S01, S02, S03
 - **File Ownership:** `cms/admin/src/features/editor/PanelRegionRenderer.tsx`, `cms/admin/src/features/editor/PublishBoxPanel.tsx`, `cms/admin/src/features/taxonomy/TermPickerGroupBody.tsx`, `cms/l10n/opendash.pot`, `cms/l10n/vi.po`
 - **Acceptance Criteria:**
+  - [`PanelRegionRenderer.tsx#L538-L544`](../../cms/admin/src/features/editor/PanelRegionRenderer.tsx#L538-L544) đổi sang `xl:grid-cols-12` với `xl:col-span-9` (Main) và `xl:col-span-3` (Sidebar); ở `1440×900` vùng chính rộng `~838px` (`9/12`), cột bên rộng `~279px` (`3/12`); dưới `1280px` (`1024×768` & `390×844`) chuyển về 1 cột để TinyMCE đạt `> 650px` ở `1024px` và `0` tràn ngang ở `390px`.
+  - Trong `PublishBoxPanel.tsx`, các nút (`Save draft` / `Preview draft`, `Move to Trash` / `Publish`) và nhãn ngày giờ (`Created:` / `Updated:`) dùng `min-w-0`, `flex-wrap`, `tabular-nums`, wrap gọn sạch sẽ trong sidebar `3/12` (`~235–279px`) lẫn Mobile `390×844` mà không tràn hay va chạm.
   - Tại [`PanelRegionRenderer.tsx#L188`](../../cms/admin/src/features/editor/PanelRegionRenderer.tsx#L188), built-in `post` dùng `__("Enter post title...")`, `page` dùng `__("Enter page title...")`, và CPT dùng `metadataLabel(config, 'label', config.label)` đã dịch (tránh `"Enter posts title..."` / `"Enter pages title..."`); tại [`PanelRegionRenderer.tsx#L233`](../../cms/admin/src/features/editor/PanelRegionRenderer.tsx#L233), nhãn Custom path bỏ phần `(custom_path)`.
-  - Ở cả `en` và `vi`, toàn bộ chuỗi mới của Editor (`New draft`, `Save draft`, placeholder tiêu đề, `Custom path`, `seoRulePassLabel`, `Public URL available after publishing`) hiển thị đồng bộ qua `cms/l10n/opendash.pot` & `cms/l10n/vi.po`, đạt `node cms/scripts/check-i18n.mjs --strict` với `0` lỗi; tên CPT/Field Group do người dùng tự đặt giữ nguyên.
-  - Ở `1024×768`, bố cục chuyển sang 1 cột (`xl:grid-cols-12`) giúp TinyMCE có chiều rộng đầy đủ (`> 650px`); ngày giờ trong `PublishBoxPanel` giữ trên 1 dòng (`tabular-nums whitespace-nowrap`); ở `390×844` không có tràn ngang (`scrollWidth <= innerWidth`) và người dùng có thể `Save draft`/`Publish` trực tiếp từ `EntrySaveBar` phía trên.
+  - Ở cả `en` và `vi`, toàn bộ chuỗi mới của Editor (`Enter post title...`, `Enter page title...`, `Custom path`, `seoRulePassLabel`, `Public URL available after publishing`) hiển thị đồng bộ qua `cms/l10n/opendash.pot` & `cms/l10n/vi.po`, đạt `node cms/scripts/check-i18n.mjs --strict` với `0` lỗi; tên CPT/Field Group do người dùng tự đặt giữ nguyên.
   - `TermPickerGroupBody` chuyển toàn bộ `sky-*` sang `od-accent` (đồng nhất cặp token `od-accent` / `zinc-*` của toàn trang Editor).
 - **Rollback:** Revert commit `S04` trên nhánh `feat/post-page-editor-ui-polish`.
 
@@ -277,6 +282,6 @@ Qua đánh giá thực tế trên site trắng (`1440×900`, `1024×768`, `390×
   - `cargo fmt --manifest-path cms/Cargo.toml --all --check`
   - `npm --prefix cms/admin run build && node cms/scripts/check-i18n.mjs --strict`
   - `python3 cms/scripts/run-tests.py --changed` *(`0` thay đổi Rust; kiểm chứng tự động theo phạm vi diff)*
-  - Kiểm chứng trình duyệt Chrome thực tế trên Desktop (`1440×900` tại `scrollY=0` và `scrollY=350`), Tablet (`1024×768`), và Mobile (`390×844`) ở cả 2 ngôn ngữ `en` và `vi` (xác nhận 0 overlap, 0 tràn ngang, 0 chuỗi lỗi i18n, lưu nháp/xuất bản và SEO checklist đạt).
+  - Chạy E2E liên quan (`editor_dashboard_media_ux_e2e.py`, `tinymce_editor_e2e.py`) + kiểm chứng trình duyệt Chrome thực tế trên Desktop (`1440×900` tại `scrollY=0` và `scrollY=350` xác nhận tỷ lệ `9/3` & không có `EntrySaveBar`), Tablet (`1024×768`), và Mobile (`390×844`) ở cả 2 ngôn ngữ `en` và `vi` (0 overlap, 0 tràn ngang, 0 chuỗi lỗi i18n, phím tắt `⌘/Ctrl+S`, lưu nháp/xuất bản qua `PublishBoxPanel` và SEO checklist đạt).
   - `git diff --check`
 - **Tầng 2:** Để theo đợt release theo [`AGENTS.md`](../../AGENTS.md), không thêm vào Feature PR.
