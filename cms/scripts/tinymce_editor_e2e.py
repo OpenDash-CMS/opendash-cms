@@ -76,11 +76,19 @@ def projected_editor(page):
     return page.frame_locator("iframe.tox-edit-area__iframe").first
 
 
+def _click_publish_box_save(page):
+    draft_btn = page.get_by_test_id("publish-box-save-draft")
+    if draft_btn.count():
+        draft_btn.click()
+    else:
+        page.get_by_test_id("publish-box-primary-action").click()
+
+
 def save_editor(page):
     with page.expect_response(lambda response: "/composite" in response.url and response.request.method == "PUT") as response:
-        page.get_by_test_id("entry-save-bar").get_by_role("button", name="Save", exact=True).click()
+        _click_publish_box_save(page)
     assert response.value.status == 200, response.value.text()
-    expect(page.get_by_test_id("entry-save-bar")).to_contain_text("Saved")
+    expect(page.locator("header.od-topbar")).not_to_contain_text("Unsaved changes", timeout=20000)
 
 
 def dom_checks(page, base, artifacts, media):
@@ -213,7 +221,7 @@ def run(binary, artifacts):
                 checks["editor_noop_exact_body"] = "PASS"
                 # Structural damage must not issue a composite save or overwrite the server.
                 page.evaluate("""() => { const e=tinymce.get().find(e=>e.getBody()?.querySelector('[data-od-shell]')); e.getBody().querySelector('[data-od-shell]').remove();e.dispatch('input'); }""")
-                page.get_by_test_id("entry-save-bar").get_by_role("button", name="Save", exact=True).click()
+                _click_publish_box_save(page)
                 expect(page.get_by_text("The last edit could not be saved. Undo it or restore the last valid content.")).to_be_visible()
                 assert api_json(ctx, "GET", base, entry_path)["values"]["body"] == original_body
                 page.get_by_role("button", name="Restore last valid content", exact=True).click()
@@ -236,7 +244,7 @@ def run(binary, artifacts):
                         route.fulfill(status=code, content_type="application/json", body=json.dumps({"error": "Injected save failure"}))
                     page.route(route_pattern, reject)
                     with page.expect_response(lambda response: response.url.endswith("/composite") and response.request.method == "PUT") as rejected:
-                        page.get_by_test_id("entry-save-bar").get_by_role("button", name="Save", exact=True).click()
+                        _click_publish_box_save(page)
                     assert rejected.value.status == status
                     page.unroute(route_pattern, reject)
                     if status == 412:

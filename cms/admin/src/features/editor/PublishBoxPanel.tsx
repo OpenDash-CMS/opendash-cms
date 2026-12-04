@@ -18,8 +18,8 @@ export interface PublishBoxPanelProps {
   onPublicationStatusChange: (status: 'draft' | 'published') => void;
   onSave: (intent?: 'draft' | 'published') => void;
   onDelete?: () => void;
-  onOpenBuilder: () => void;
-  canOpenBuilder: boolean;
+  onOpenBuilder?: () => void;
+  canOpenBuilder?: boolean;
   saving: boolean;
   dirty: boolean;
 }
@@ -58,8 +58,6 @@ export const PublishBoxPanel: React.FC<PublishBoxPanelProps> = ({
   onPublicationStatusChange,
   onSave,
   onDelete,
-  onOpenBuilder,
-  canOpenBuilder,
   saving,
   dirty,
 }) => {
@@ -79,6 +77,7 @@ export const PublishBoxPanel: React.FC<PublishBoxPanelProps> = ({
           {isDraftPublish && publicationStatus === 'draft' ? (
             <button
               type="button"
+              data-testid="publish-box-save-draft"
               onClick={() => onSave('draft')}
               disabled={saving}
               className="inline-flex h-8 items-center justify-center rounded-md border border-zinc-300 bg-white px-2.5 text-xs font-medium text-zinc-800 transition-colors hover:border-zinc-400 hover:bg-zinc-50 disabled:opacity-50"
@@ -147,7 +146,6 @@ export const PublishBoxPanel: React.FC<PublishBoxPanelProps> = ({
               {isPublic ? __("Public") : __("Private")}
             </strong>
           </span>
-          {dirty && <span className="font-medium text-amber-700">{__("● Unsaved")}</span>}
         </div>
 
         <div className="space-y-1.5">
@@ -231,16 +229,6 @@ export const PublishBoxPanel: React.FC<PublishBoxPanelProps> = ({
         {revisionsControlNode}
       </div>
 
-      {canOpenBuilder && (
-        <button
-          type="button"
-          onClick={onOpenBuilder}
-          className="inline-flex h-8 w-full items-center justify-center rounded-md border border-zinc-300 bg-white px-3 text-xs font-medium text-zinc-800 transition-colors hover:border-zinc-400 hover:bg-zinc-50"
-        >
-          {__("Edit with Builder")}
-        </button>
-      )}
-
       <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
         {onDelete ? (
           <button
@@ -257,6 +245,7 @@ export const PublishBoxPanel: React.FC<PublishBoxPanelProps> = ({
         )}
         <button
           type="button"
+          data-testid="publish-box-primary-action"
           disabled={saving}
           onClick={() =>
             onSave(
