@@ -22,6 +22,7 @@ pub mod overview;
 pub mod site_ops;
 pub mod site_ops_ext;
 pub mod themes;
+pub mod themes_preview;
 
 pub struct ApiV1Error {
     pub status: StatusCode,
@@ -227,6 +228,7 @@ pub fn router() -> Router<AppState> {
         .merge(site_ops::router())
         .merge(site_ops_ext::router())
         .merge(themes::router())
+        .merge(themes_preview::router())
 }
 
 mod seo_openapi;

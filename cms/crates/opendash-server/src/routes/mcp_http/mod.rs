@@ -163,6 +163,23 @@ fn verify_session(headers: &HeaderMap, token_id: &str) -> Result<Option<String>,
     }
 }
 
+fn unauthorized_with_resource_metadata(
+    state: &AppState,
+    expected: &ExpectedListenerOrigin,
+    headers: &HeaderMap,
+    err: crate::error::ApiError,
+) -> Response {
+    let mut resp = err.into_response();
+    if resp.status() == StatusCode::UNAUTHORIZED {
+        let issuer = crate::routes::oauth::effective_issuer(state, expected, headers);
+        let hdr_val = format!("Bearer resource_metadata=\"{issuer}/.well-known/oauth-protected-resource\"");
+        if let Ok(val) = HeaderValue::from_str(&hdr_val) {
+            resp.headers_mut().insert(header::WWW_AUTHENTICATE, val);
+        }
+    }
+    resp
+}
+
 async fn mcp_post(
     State(state): State<AppState>,
     Extension(expected_origin): Extension<ExpectedListenerOrigin>,
@@ -174,7 +191,9 @@ async fn mcp_post(
     }
     let actor = match require_api_scope(&headers, &state.db, ApiScope::McpAccess).await {
         Ok(a) => a,
-        Err(err) => return err.into_response(),
+        Err(err) => {
+            return unauthorized_with_resource_metadata(&state, &expected_origin, &headers, err);
+        }
     };
     let token_key = actor.token_id.as_deref().unwrap_or("cookie");
     if let Err(resp) = check_rate_limit(token_key) {
@@ -283,11 +302,21 @@ async fn mcp_post(
         }),
     };
 
+    let negotiated_proto = headers
+        .get("mcp-protocol-version")
+        .and_then(|v| v.to_str().ok())
+        .filter(|v| *v == "2025-03-26" || *v == "2024-11-05")
+        .unwrap_or("2025-03-26")
+        .to_owned();
+
     let mut response = Json(resp_json).into_response();
     if let Some(sid) = session_id
         && let Ok(val) = HeaderValue::from_str(&sid)
     {
         response.headers_mut().insert("mcp-session-id", val);
+    }
+    if let Ok(val) = HeaderValue::from_str(&negotiated_proto) {
+        response.headers_mut().insert("mcp-protocol-version", val);
     }
     response
 }
@@ -302,7 +331,9 @@ async fn mcp_get(
     }
     let actor = match require_api_scope(&headers, &state.db, ApiScope::McpAccess).await {
         Ok(a) => a,
-        Err(err) => return err.into_response(),
+        Err(err) => {
+            return unauthorized_with_resource_metadata(&state, &expected_origin, &headers, err);
+        }
     };
     let token_key = actor.token_id.as_deref().unwrap_or("cookie");
     if let Err(resp) = verify_session(&headers, token_key) {
@@ -336,7 +367,9 @@ async fn mcp_delete(
     .await
     {
         Ok(a) => a,
-        Err(err) => return err.into_response(),
+        Err(err) => {
+            return unauthorized_with_resource_metadata(&state, &expected_origin, &headers, err);
+        }
     };
     let token_key = actor.token_id.as_deref().unwrap_or("cookie");
     if let Some(sid) = headers.get("mcp-session-id").and_then(|v| v.to_str().ok())
