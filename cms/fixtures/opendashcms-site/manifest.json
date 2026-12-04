@@ -1,0 +1,22 @@
+{
+  "fixture_id": "opendashcms-site",
+  "fixture_version": 1,
+  "counts": {
+    "published_pages": 4,
+    "published_docs": 6,
+    "draft_docs": 1,
+    "doc_sections": 6,
+    "published_showcase": 6,
+    "draft_showcase": 1,
+    "showcase_categories": 3,
+    "published_posts": 5,
+    "draft_posts": 1,
+    "categories": 4
+  },
+  "sha256": {
+    "pages.json": "515c02e00754007e17570893a89a886007416b139d609a8517e69328a2ca98ed",
+    "docs.json": "f883711ba6a6b55ab3c5547a39182b91bc6e7ce5c0575669aef2be8f72f78066",
+    "showcase.json": "ce786da1affb09500be6732dfcdc60636a696e7251b89a1dea18c7b1b952e5e1",
+    "posts.json": "efeb974eaa7ef8167ed001b6aff99eccdb3cb6454a8bbe9f2e295a8b555c7972"
+  }
+}
