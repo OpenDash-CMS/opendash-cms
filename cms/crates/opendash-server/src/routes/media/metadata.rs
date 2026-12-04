@@ -1,4 +1,5 @@
 //! Validated metadata CAS and per-item bulk deletion.
+use crate::l10n::host_extractors::{HostJson, HostPath};
 use crate::{
     auth::{require_admin_with_csrf, require_session_with_csrf},
     error::{ApiError, ApiResult},
@@ -27,8 +28,8 @@ pub async fn media_metadata_patch(
     _admission: AdmittedMutation,
     State(db): State<SqlitePool>,
     headers: HeaderMap,
-    Path(id): Path<String>,
-    Json(input): Json<MetadataPatch>,
+    HostPath(id): HostPath<String>,
+    HostJson(input): HostJson<MetadataPatch>,
 ) -> ApiResult<Response> {
     require_session_with_csrf(&headers, &db).await?;
     if !media::valid_media_id(&id) || (input.title.is_none() && input.alt_text.is_none()) {
@@ -86,7 +87,7 @@ pub async fn media_bulk_delete(
     State(db): State<SqlitePool>,
     State(store): State<Arc<MediaStore>>,
     headers: HeaderMap,
-    Json(input): Json<BulkDelete>,
+    HostJson(input): HostJson<BulkDelete>,
 ) -> ApiResult<Response> {
     require_admin_with_csrf(&headers, &db).await?;
     if input.items.is_empty()

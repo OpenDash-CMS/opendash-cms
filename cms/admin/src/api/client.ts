@@ -1,3 +1,5 @@
+import { isMetadataEndpoint, trackMetadataResponse, refreshMetadataResponses } from '../i18n/metadataRefresh.ts';
+import { registerMetadataDisplay } from '../i18n/metadata.ts';
 import { __ } from '../i18n/index.tsx';
 import type { PluginLifecycleConfirmation } from '../types.ts';
 import type { MissingRefsReport } from './revisions.ts';
@@ -78,6 +80,8 @@ export interface ApiRequestOptions {
   confirmPurge?: boolean;
   /** Enable typed host confirmation parsing only on designated authenticated plugin action endpoints. */
   expectLifecycleConfirmation?: boolean;
+  /** Internal display refreshes must not add unused snapshots to the weak tracking queue. */
+  trackMetadata?: boolean;
   defaultErrorMessage: string;
   oversizeErrorMessage?: string;
 }
@@ -345,7 +349,10 @@ export async function requestJsonWithHeaders<T>(url: string, options: ApiRequest
   }
 
   try {
-    return { data: JSON.parse(text) as T, headers: res.headers };
+    const parsed = JSON.parse(text) as T;
+    const data = isMetadataEndpoint(url) ? registerMetadataDisplay(parsed) : parsed;
+    if (options.trackMetadata !== false) trackMetadataResponse(url, options.method ?? 'GET', data);
+    return { data, headers: res.headers };
   } catch {
     throw new ApiClientError(res.status, __("The server response is not valid JSON."));
   }
@@ -366,5 +373,11 @@ export async function getHealth(signal?: AbortSignal): Promise<HealthResponse> {
   return requestJson<HealthResponse>('/api/health', {
     signal,
     defaultErrorMessage: __("Could not check server status."),
+  });
+}
+
+if (typeof window !== 'undefined') {
+  window.addEventListener('od:i18n-refresh', () => {
+    void refreshMetadataResponses(url => requestJson(url, { defaultErrorMessage: __('Could not refresh metadata.'), trackMetadata: false }));
   });
 }

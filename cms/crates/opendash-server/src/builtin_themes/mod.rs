@@ -19,7 +19,7 @@ use std::collections::BTreeMap;
 
 pub const STARTER_THEME_ID: &str = "opendash-starter";
 pub const STARTER_THEME_NAME: &str = "OpenDash Starter";
-pub const STARTER_THEME_VERSION: &str = "1.2.0";
+pub const STARTER_THEME_VERSION: &str = "1.2.1";
 
 /// Immutable embedded Starter V1 theme resources, validated using the same
 /// boundary as uploaded packages before publishing an on-disk revision.

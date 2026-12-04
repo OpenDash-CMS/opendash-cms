@@ -96,12 +96,10 @@ impl Default for FieldGroupPresentation {
 impl FieldGroupPresentation {
     pub fn validate(&self) -> Result<(), &'static str> {
         if !self.region.is_valid_for_field_group() {
-            return Err(
-                "invalid_panel_region: region của field_group không được đặt vào header_bar.",
-            );
+            return Err("invalid_panel_region: The region of field_group must not be header_bar.");
         }
         if !(-1000..=1000).contains(&self.order) {
-            return Err("order của field_group phải nằm trong khoảng [-1000..=1000].");
+            return Err("The order of field_group must be within [-1000..=1000].");
         }
         Ok(())
     }
@@ -164,15 +162,13 @@ fn validate_key_or_all(
             Ok(())
         } else {
             Err(invalid_loc(&format!(
-                "{param} 'all' chỉ hỗ trợ toán tử eq."
+                "{param} 'all' only supports the eq operator."
             )))
         };
     }
-    valid_snake_key(val).then_some(()).ok_or_else(|| {
-        invalid_loc(&format!(
-            "Giá trị {param} trong location rule không hợp lệ."
-        ))
-    })
+    valid_snake_key(val)
+        .then_some(())
+        .ok_or_else(|| invalid_loc(&format!("Invalid {param} value in location rule.")))
 }
 
 fn validate_options_page_value(val: &str) -> Result<(), SchemaTransitionError> {
@@ -187,7 +183,7 @@ fn validate_options_page_value(val: &str) -> Result<(), SchemaTransitionError> {
         return Ok(());
     }
     Err(invalid_loc(
-        "Giá trị options_page trong location rule phải là 'site_global', 'theme:<id>' hoặc 'custom:<page_key>'.",
+        "The options_page value in a location rule must be 'site_global', 'theme:<id>' or 'custom:<page_key>'.",
     ))
 }
 
@@ -196,7 +192,7 @@ fn validate_single_rule(rule: &LocationRule) -> Result<FieldGroupDomain, SchemaT
         LocationParam::ContentType => {
             if matches!(rule.value.as_str(), "pattern" | "section") {
                 return Err(invalid_loc(
-                    "Không được gắn field_group cho loại nội dung hệ thống 'pattern' hoặc 'section'.",
+                    "A field_group must not be attached to the system content types 'pattern' or 'section'.",
                 ));
             }
             validate_key_or_all(rule.op, &rule.value, "content_type")?;
@@ -209,7 +205,7 @@ fn validate_single_rule(rule: &LocationRule) -> Result<FieldGroupDomain, SchemaT
         LocationParam::OptionsPage => {
             if rule.op != LocationOp::Eq {
                 return Err(invalid_loc(
-                    "options_page trong location rule chỉ hỗ trợ toán tử eq.",
+                    "options_page in a location rule only supports the eq operator.",
                 ));
             }
             validate_options_page_value(&rule.value)?;
@@ -218,23 +214,25 @@ fn validate_single_rule(rule: &LocationRule) -> Result<FieldGroupDomain, SchemaT
         LocationParam::PageLayout | LocationParam::CustomTemplate => {
             if !valid_snake_key(&rule.value) {
                 return Err(invalid_loc(
-                    "page_layout/custom_template trong location rule phải là snake_case hợp lệ.",
+                    "page_layout/custom_template in a location rule must be valid snake_case.",
                 ));
             }
             Ok(FieldGroupDomain::Content)
         }
         LocationParam::SpecialPage => matches!(rule.value.as_str(), "homepage" | "posts_page")
             .then_some(FieldGroupDomain::Content)
-            .ok_or_else(|| invalid_loc("special_page chỉ chấp nhận 'homepage' hoặc 'posts_page'.")),
+            .ok_or_else(|| invalid_loc("special_page only accepts 'homepage' or 'posts_page'.")),
         LocationParam::EntryTaxonomy => parse_entry_taxonomy_value(&rule.value)
             .map(|_| FieldGroupDomain::Content)
-            .ok_or_else(|| invalid_loc("entry_taxonomy phải có dạng '<tax_key>:<positive_id>'.")),
+            .ok_or_else(|| {
+                invalid_loc("entry_taxonomy must have the form '<tax_key>:<positive_id>'.")
+            }),
         LocationParam::EntryId => parse_positive_i64_canonical(&rule.value)
             .map(|_| FieldGroupDomain::Content)
-            .ok_or_else(|| invalid_loc("entry_id phải là số nguyên dương.")),
+            .ok_or_else(|| invalid_loc("entry_id must be a positive integer.")),
         LocationParam::UserRole => matches!(rule.value.as_str(), "admin" | "editor")
             .then_some(FieldGroupDomain::Content)
-            .ok_or_else(|| invalid_loc("user_role chỉ chấp nhận 'admin' hoặc 'editor'.")),
+            .ok_or_else(|| invalid_loc("user_role only accepts 'admin' or 'editor'.")),
     }
 }
 
@@ -243,7 +241,7 @@ pub fn validate_location_rules_and_infer_domain(
 ) -> Result<FieldGroupDomain, SchemaTransitionError> {
     if groups.is_empty() || groups.len() > 16 {
         return Err(SchemaTransitionError::InvalidLocationRulesDomain(
-            "location phải có từ 1 đến 16 nhóm OR.".to_owned(),
+            "location must contain 1 to 16 OR groups.".to_owned(),
         ));
     }
     let mut total_rules = 0usize;
@@ -252,13 +250,13 @@ pub fn validate_location_rules_and_infer_domain(
     for branch in groups {
         if branch.is_empty() || branch.len() > 16 {
             return Err(SchemaTransitionError::InvalidLocationRulesDomain(
-                "Mỗi nhánh AND trong location phải có từ 1 đến 16 quy tắc.".to_owned(),
+                "Each AND branch in location must contain 1 to 16 rules.".to_owned(),
             ));
         }
         total_rules += branch.len();
         if total_rules > 64 {
             return Err(SchemaTransitionError::InvalidLocationRulesDomain(
-                "Tổng số quy tắc location không được vượt quá 64.".to_owned(),
+                "The total number of location rules must not exceed 64.".to_owned(),
             ));
         }
 
@@ -283,7 +281,7 @@ pub fn validate_location_rules_and_infer_domain(
             (false, false, _) => FieldGroupDomain::Content,
             _ => {
                 return Err(SchemaTransitionError::InvalidLocationRulesDomain(
-                    "Không được trộn lẫn quy tắc Content, TaxonomyTerm và OptionsPage trong cùng nhánh."
+                    "Content, TaxonomyTerm and OptionsPage rules must not be mixed within the same branch."
                         .to_owned(),
                 ));
             }
@@ -292,7 +290,7 @@ pub fn validate_location_rules_and_infer_domain(
         if let Some(prev) = overall_domain {
             if prev != branch_domain {
                 return Err(SchemaTransitionError::InvalidLocationRulesDomain(
-                    "Mọi nhánh OR trong location phải thuộc cùng một domain.".to_owned(),
+                    "All OR branches in location must belong to the same domain.".to_owned(),
                 ));
             }
         } else {
@@ -301,7 +299,7 @@ pub fn validate_location_rules_and_infer_domain(
     }
 
     overall_domain.ok_or_else(|| {
-        SchemaTransitionError::InvalidLocationRulesDomain("location không được rỗng.".to_owned())
+        SchemaTransitionError::InvalidLocationRulesDomain("location must not be empty.".to_owned())
     })
 }
 
@@ -510,7 +508,7 @@ pub fn extract_materialized_targets(
     }
     if targets.is_empty() {
         return Err(invalid_loc(
-            "location chứa nhánh điều kiện mâu thuẫn không thể khớp bất kỳ đối tượng nào.",
+            "location contains a contradictory condition branch that cannot match any object.",
         ));
     }
     Ok(targets.into_iter().collect())

@@ -1,3 +1,5 @@
+import { enumLabel } from '../../i18n/enumLabels.ts';
+import { metadataLabel } from '../../i18n/metadata.ts';
 import { useEffect, useState } from 'react';
 import { useI18n } from '../../i18n/index.tsx';
 import { AdminAlert } from '../../components/AdminPrimitives.tsx';
@@ -85,15 +87,15 @@ export function ContactMessageDetails({
             {__("Message details #{{id}}", { id: selectedSub.id })}
           </strong>
           <div className="flex flex-wrap items-center gap-3 text-xs text-zinc-500">
-            <span>{__("Email delivery status: {{state}}", { state: selectedSub.notification_state })}</span>
-            <span>{__("Google Sheets sync: {{state}}", { state: selectedSub.sheet_sync_state })}</span>
+            <span>{__("Email delivery status: {{state}}", { state: enumLabel(selectedSub.notification_state) })}</span>
+            <span>{__("Google Sheets sync: {{state}}", { state: enumLabel(selectedSub.sheet_sync_state) })}</span>
           </div>
         </div>
 
         <dl className="mt-2 space-y-1.5">
           {selectedSub.schema_snapshot.fields.map((field) => (
             <div key={field.key} className="grid grid-cols-1 gap-1 sm:grid-cols-3 sm:gap-2">
-              <dt className="font-medium text-zinc-700">{field.label}</dt>
+              <dt className="font-medium text-zinc-700">{metadataLabel(field, 'label', field.label)}</dt>
               <dd className="whitespace-pre-wrap break-words text-zinc-900 sm:col-span-2">
                 {String(selectedSub.values[field.key] ?? '')}
               </dd>
@@ -110,7 +112,7 @@ export function ContactMessageDetails({
                   {__("Attempt #{{attempt}} ({{provider}}): {{state}}", {
                     attempt: att.attempt_number,
                     provider: mailProviderDisplayLabel(att.provider),
-                    state: att.state,
+                    state: enumLabel(att.state),
                   })}
                   {att.diagnostic_code ? ` (${att.diagnostic_code})` : ''}
                 </li>
@@ -163,7 +165,7 @@ export function ContactMessageDetails({
                 <li key={att.id}>
                   {__("Attempt #{{attempt}}: {{state}}", {
                     attempt: att.attempt_number,
-                    state: att.state,
+                    state: enumLabel(att.state),
                   })}
                   {att.diagnostic_code ? ` (${att.diagnostic_code})` : ''}
                 </li>

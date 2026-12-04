@@ -62,7 +62,7 @@ impl HookDispatcher {
                     let msg = opendash_core::hooks::sanitize_plain_text(
                         resp.error
                             .as_deref()
-                            .unwrap_or("filter:contact/before_submit thất bại."),
+                            .unwrap_or("filter:contact/before_submit failed."),
                         256,
                     );
                     if matches!(
@@ -84,7 +84,7 @@ impl HookDispatcher {
                 match serde_json::from_value(out) {
                     Ok(d) => d,
                     Err(_) => {
-                        let msg = "Đầu ra filter:contact/before_submit không hợp lệ.";
+                        let msg = "Invalid filter:contact/before_submit output.";
                         self.plugin_manager
                             .record_owner_hook_failure(&sub.owner, &envelope.correlation_id, msg)
                             .await;
@@ -105,7 +105,7 @@ impl HookDispatcher {
                             clean_code
                         },
                         message: if clean_msg.is_empty() {
-                            "Biểu mẫu liên hệ bị từ chối.".into()
+                            "Contact form rejected.".into()
                         } else {
                             clean_msg
                         },

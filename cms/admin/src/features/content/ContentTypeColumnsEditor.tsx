@@ -1,3 +1,4 @@
+import { metadataLabel } from '../../i18n/metadata.ts';
 import { useRowUids } from '../../components/useRowUids.ts';
 import React, { useEffect, useState } from 'react';
 import { getEffectiveEditorConfig, type ContentListColumn, type ContentListColumnKind } from '../../api/content.ts';
@@ -5,7 +6,6 @@ import type { FieldSpec } from '../../fields/types.ts';
 import type { TaxonomyDefinition } from '../../api/taxonomy.ts';
 import { AdminButton } from '../../components/AdminPrimitives.tsx';
 import { __, useI18n } from '../../i18n/index.tsx';
-
 const MAX_COLUMNS = 8;
 const SELECT_CLASS =
   'h-8 w-full min-w-0 rounded-md border border-zinc-300 bg-white px-2 text-xs text-zinc-900 focus-visible:outline-2 focus-visible:outline-od-accent disabled:opacity-50';
@@ -142,7 +142,7 @@ export const ContentTypeColumnsEditor: React.FC<ContentTypeColumnsEditorProps> =
                 >
                   {availableTaxonomies.map(tax => (
                     <option key={tax.key} value={tax.key}>
-                      {tax.label} ({tax.key})
+                      {metadataLabel(tax, 'label', tax.label)} ({tax.key})
                     </option>
                   ))}
                   {col.key && !availableTaxonomies.some(t => t.key === col.key) && (
@@ -156,7 +156,7 @@ export const ContentTypeColumnsEditor: React.FC<ContentTypeColumnsEditorProps> =
                   onChange={e => updateColumn(idx, { key: e.target.value })}
                 >
                   <option value="">{__("Choose a field")}</option>
-                  {fields.map(field => <option key={field.key} value={field.key}>{field.label} ({field.key})</option>)}
+                  {fields.map(field => <option key={field.key} value={field.key}>{metadataLabel(field, 'label', field.label)} ({field.key})</option>)}
                   {col.key && !fields.some(field => field.key === col.key) && <option value={col.key}>{col.key} — {__("Unavailable field")}</option>}
                 </select>
               ) : (

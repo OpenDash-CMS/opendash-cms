@@ -159,14 +159,14 @@ impl PluginManifest {
             return Err("Chỉ hỗ trợ api_version 1.");
         }
         if !matches!(self.manifest_schema, 1..=4) {
-            return Err("manifest_schema không được hỗ trợ (chỉ hỗ trợ 1 đến 4).");
+            return Err("Unsupported manifest_schema (only 1 to 4 are supported).");
         }
         if self.manifest_schema == 4 && self.min_host_version.is_none() {
-            return Err("manifest_schema 4 yêu cầu khai báo min_host_version.");
+            return Err("manifest_schema 4 requires a min_host_version declaration.");
         }
         if let Some(domain) = self.text_domain.as_deref() {
             crate::l10n::validate_extension_text_domain(domain)
-                .map_err(|_| "text_domain trong manifest.json không hợp lệ.")?;
+                .map_err(|_| "Invalid text_domain in manifest.json.")?;
         }
         if !self.declarations.field_groups.is_empty() && self.manifest_schema < 2 {
             return Err("field_groups trong plugin.json chỉ hợp lệ khi manifest_schema >= 2.");
@@ -221,7 +221,7 @@ impl PluginManifest {
             });
         if uses_v3_features && (self.manifest_schema < 3 || self.min_host_version.is_none()) {
             return Err(
-                "Tính năng mở rộng v3 (plugin.js, filters, settings_schema, options_pages, quyền v3, lifecycle hooks v3) yêu cầu manifest_schema >= 3 và khai báo min_host_version.",
+                "v3 extension features (plugin.js, filters, settings_schema, options_pages, v3 permissions, v3 lifecycle hooks) require manifest_schema >= 3 and a min_host_version declaration.",
             );
         }
         validate_min_host_version(self.min_host_version.as_deref())?;
@@ -233,7 +233,7 @@ impl PluginManifest {
                 .is_some_and(|min_ver| host_satisfies_min_version(min_ver, "0.1.1"))
         {
             return Err(
-                "Quyền vòng đời nâng cao (content_trash_read, content_restore, content_purge) yêu cầu min_host_version >= 0.1.1.",
+                "Advanced lifecycle permissions (content_trash_read, content_restore, content_purge) require min_host_version >= 0.1.1.",
             );
         }
         if !validate_semver(&self.version) {
@@ -247,7 +247,7 @@ impl PluginManifest {
             return Err("Mô tả plugin quá dài.");
         }
         if self.entrypoint != "plugin.wasm" && self.entrypoint != "plugin.js" {
-            return Err("Entrypoint phải là 'plugin.wasm' hoặc 'plugin.js'.");
+            return Err("Entrypoint must be 'plugin.wasm' or 'plugin.js'.");
         }
         validate_hooks_and_filters(&self.hooks, &self.filters, false)?;
         let secret_keys = validate_settings_schema(&self.settings_schema)?;

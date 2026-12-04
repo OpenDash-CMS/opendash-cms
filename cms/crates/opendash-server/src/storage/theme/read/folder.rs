@@ -36,11 +36,11 @@ pub fn read_folder_theme_files(
     slug: &str,
 ) -> Result<BTreeMap<String, Vec<u8>>, ApiError> {
     if !valid_folder_slug(slug) {
-        return Err(ApiError::bad_request("Tên thư mục theme không hợp lệ."));
+        return Err(ApiError::bad_request("Invalid theme folder name."));
     }
     let theme_dir = themes_root.join(slug);
     crate::secrets::ensure_no_reparse_or_symlink(&theme_dir)
-        .map_err(|_| ApiError::bad_request("Thư mục theme chứa symlink không hợp lệ."))?;
+        .map_err(|_| ApiError::bad_request("The theme folder contains an invalid symlink."))?;
     crate::theme::load_theme_files_from_dir(&theme_dir).map_err(ApiError::bad_request)
 }
 

@@ -1,5 +1,6 @@
 //! Cooperative multi-batch responsive variant status and regeneration routes.
 
+use crate::l10n::host_extractors::HostBytes;
 use std::{
     path::PathBuf,
     sync::{
@@ -88,7 +89,7 @@ pub async fn media_variants_regenerate(
     State(store): State<Arc<MediaStore>>,
     State(coordinator): State<Arc<SiteCoordinator>>,
     headers: HeaderMap,
-    bytes: Bytes,
+    HostBytes(bytes): HostBytes,
 ) -> ApiResult<Response> {
     let actor = require_admin_with_csrf(&headers, &db).await?;
     if MEDIA_REGENERATE_ACTIVE
@@ -96,7 +97,7 @@ pub async fn media_variants_regenerate(
         .is_err()
     {
         return Err(ApiError::conflict(
-            "Đang có tiến trình tái tạo biến thể media đang chạy.",
+            "A media variant regeneration process is already running.",
         ));
     }
     let _lock_guard = RegenerateRunLockGuard;
@@ -110,7 +111,7 @@ pub async fn media_variants_regenerate(
     if let Some(ref after) = req.after_id
         && !media_storage::valid_media_id(after)
     {
-        return Err(ApiError::bad_request("Tham số after_id không hợp lệ."));
+        return Err(ApiError::bad_request("Invalid after_id parameter."));
     }
     let batch_size = i64::from(req.batch_size.unwrap_or(15).clamp(1, 25));
     let force = req.force.unwrap_or(false);
@@ -118,29 +119,33 @@ pub async fn media_variants_regenerate(
     let mut job = match req.run_id {
         Some(raw_run_id) => {
             if !ops_storage::is_valid_job_id(&raw_run_id) {
-                return Err(ApiError::bad_request("Tham số run_id không hợp lệ."));
+                return Err(ApiError::bad_request("Invalid run_id parameter."));
             }
             drop(coordinator.admit_mutation().map_err(|_| {
-                ApiError::service_unavailable("Hệ thống đang bảo trì; tạm dừng tái tạo biến thể.")
+                ApiError::service_unavailable(
+                    "The system is under maintenance; variant regeneration is paused.",
+                )
             })?);
             let existing = ops_storage::get_job(&db, &raw_run_id)
                 .await?
-                .ok_or_else(|| ApiError::not_found("Không tìm thấy tác vụ regenerate."))?;
+                .ok_or_else(|| ApiError::not_found("The regenerate job was not found."))?;
             if existing.kind != ops_storage::OperationKind::MediaRegenerate {
                 return Err(ApiError::bad_request(
-                    "run_id không thuộc loại tác vụ media_regenerate.",
+                    "run_id does not refer to a media_regenerate job.",
                 ));
             }
             if existing.state != ops_storage::OperationState::Running {
                 return Err(ApiError::conflict(
-                    "regenerate_run_not_active: Tác vụ tái tạo biến thể đã kết thúc hoặc bị hủy.",
+                    "regenerate_run_not_active: The variant regeneration job has finished or been cancelled.",
                 ));
             }
             existing
         }
         None => {
             let _init_lease = coordinator.admit_mutation().map_err(|_| {
-                ApiError::service_unavailable("Hệ thống đang bảo trì; tạm dừng tái tạo biến thể.")
+                ApiError::service_unavailable(
+                    "The system is under maintenance; variant regeneration is paused.",
+                )
             })?;
             let new_id = crate::auth::generate_random_token();
             let created = ops_storage::create_job(
@@ -154,7 +159,7 @@ pub async fn media_variants_regenerate(
             )
             .await?;
             let initial_summary = serde_json::to_string(&RegenerateCumulativeStats::default())
-                .map_err(|_| ApiError::internal("Không tuần tự hóa được summary regenerate."))?;
+                .map_err(|_| ApiError::internal("Could not serialize the regenerate summary."))?;
             ops_storage::transition_job_cas(
                 &db,
                 &created.id,
@@ -233,14 +238,16 @@ pub async fn media_variants_regenerate(
                     let mut cur = std::io::Cursor::new(Vec::new());
                     thumb
                         .write_to(&mut cur, image::ImageFormat::Png)
-                        .map_err(|_| ApiError::internal("Không tạo được ảnh thumbnail tạm."))?;
+                        .map_err(|_| {
+                            ApiError::internal("Could not create temporary thumbnail image.")
+                        })?;
                     cur.into_inner().len()
                 }
             };
             generate_variants_for_decoded(&img, mime, orig_bytes.len(), &thumb, effective_thumb_len)
         })
         .await
-        .map_err(|_| ApiError::internal("Không thể xử lý lại biến thể ảnh."))?;
+        .map_err(|_| ApiError::internal("Could not reprocess the image variants."))?;
 
         let Ok(generated) = encoded_res else {
             last_cursor = Some(asset.id.clone());
@@ -319,7 +326,7 @@ pub async fn media_variants_regenerate(
     let Some(_finish_lease) = finish_lease else {
         if batch_processed == 0 {
             return Err(ApiError::service_unavailable(
-                "Hệ thống đang bảo trì; tạm dừng tái tạo biến thể.",
+                "The system is under maintenance; variant regeneration is paused.",
             ));
         }
         return Ok((
@@ -346,7 +353,7 @@ pub async fn media_variants_regenerate(
         .unwrap_or_else(|| job.clone());
     if latest_job.state != ops_storage::OperationState::Running {
         return Err(ApiError::conflict(
-            "regenerate_run_not_active: Tác vụ tái tạo biến thể đã bị hủy hoặc thay đổi trạng thái.",
+            "regenerate_run_not_active: The variant regeneration job has been cancelled or changed state.",
         ));
     }
     let next_state = if done {
@@ -355,7 +362,7 @@ pub async fn media_variants_regenerate(
         ops_storage::OperationState::Running
     };
     let summary_json = serde_json::to_string(&cumulative)
-        .map_err(|_| ApiError::internal("Không tuần tự hóa được tiến độ regenerate."))?;
+        .map_err(|_| ApiError::internal("Could not serialize the regenerate progress."))?;
     job = ops_storage::transition_job_cas(
         &db,
         &job.id,
@@ -453,7 +460,7 @@ mod tests {
             State(store),
             State(coordinator.clone()),
             headers,
-            Bytes::from_static(b"{}"),
+            HostBytes(Bytes::from_static(b"{}")),
         )
         .await
         .expect_err("maintenance must reject regenerate with 503");

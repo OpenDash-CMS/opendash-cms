@@ -135,7 +135,7 @@ export const PublishBoxPanel: React.FC<PublishBoxPanelProps> = ({
               onClick={() => setEditingStatus(false)}
               className="inline-flex h-8 items-center rounded-md border border-zinc-300 bg-white px-2.5 text-xs font-medium text-zinc-800 hover:bg-zinc-50"
             >
-              OK
+              {__("OK")}
             </button>
           </div>
         )}
@@ -182,7 +182,7 @@ export const PublishBoxPanel: React.FC<PublishBoxPanelProps> = ({
                 onClick={() => setEditingCreatedAt(false)}
                 className="inline-flex h-8 items-center rounded-md border border-zinc-300 bg-white px-2 text-xs font-medium text-zinc-800 hover:bg-zinc-50"
               >
-                OK
+                {__("OK")}
               </button>
             </div>
           )}
@@ -221,7 +221,7 @@ export const PublishBoxPanel: React.FC<PublishBoxPanelProps> = ({
                   onClick={() => setEditingUpdatedAt(false)}
                   className="inline-flex h-8 items-center rounded-md border border-zinc-300 bg-white px-2 text-xs font-medium text-zinc-800 hover:bg-zinc-50"
                 >
-                  OK
+                  {__("OK")}
                 </button>
               </div>
             )}

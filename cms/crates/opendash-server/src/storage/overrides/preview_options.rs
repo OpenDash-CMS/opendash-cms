@@ -26,7 +26,7 @@ pub(in crate::storage) async fn validate_transient_options_pages_refs_in_conn(
     };
     if map.len() > MAX_TRANSIENT_OPTIONS_PAGE_REFS {
         return Err(ApiError::unprocessable(
-            "Số lượng options_pages xem trước vượt quá giới hạn cho phép.",
+            "The number of preview options_pages exceeds the allowed limit.",
         ));
     }
     for page_ref in map.keys() {
@@ -36,7 +36,7 @@ pub(in crate::storage) async fn validate_transient_options_pages_refs_in_conn(
         if let Some(theme_id) = page_ref.strip_prefix("theme:") {
             if active_theme_id != Some(theme_id) {
                 return Err(ApiError::unprocessable(
-                    "theme:<id> trong transient.options_pages không khớp theme đang kích hoạt.",
+                    "theme:<id> in transient.options_pages does not match the active theme.",
                 ));
             }
             continue;
@@ -45,20 +45,20 @@ pub(in crate::storage) async fn validate_transient_options_pages_refs_in_conn(
             valid_custom_options_page_key(page_key).map_err(ApiError::unprocessable)?;
             let Some(page) = get_options_page_in_conn(conn, page_key).await? else {
                 return Err(ApiError::unprocessable(
-                    "Trang tùy chọn trong transient.options_pages không tồn tại.",
+                    "The options page in transient.options_pages does not exist.",
                 ));
             };
             if page.provider_status != ProviderStatus::Active
                 || page.declaration_state != DeclarationState::Declared
             {
                 return Err(ApiError::unprocessable(
-                    "Trang tùy chọn trong transient.options_pages không đang hoạt động.",
+                    "The options page in transient.options_pages is not active.",
                 ));
             }
             continue;
         }
         return Err(ApiError::unprocessable(
-            "Khóa page_ref của transient.options_pages phải là 'site_global', 'theme:<id>' hoặc 'custom:<page_key>'.",
+            "The page_ref key in transient.options_pages must be 'site_global', 'theme:<id>' or 'custom:<page_key>'.",
         ));
     }
     Ok(())

@@ -20,19 +20,19 @@ pub fn validate_field_specs(specs: &[FieldSpec], ctx: FieldContext) -> Result<()
     if ctx == FieldContext::StudioBlock {
         let top_data_count = specs.iter().filter(|s| !s.is_ui_only()).count();
         if specs.len() > MAX_BLOCK_TOTAL_SPECS {
-            return Err("StudioBlock tối đa 64 phần tử top-level.");
+            return Err("StudioBlock supports at most 64 top-level elements.");
         }
         if top_data_count > MAX_BLOCK_TOP_DATA_FIELDS {
-            return Err("StudioBlock tối đa 32 trường dữ liệu top-level.");
+            return Err("StudioBlock supports at most 32 top-level data fields.");
         }
         if leaf_data_count > MAX_BLOCK_LEAF_DATA_FIELDS {
-            return Err("StudioBlock tối đa 48 trường dữ liệu lá.");
+            return Err("StudioBlock supports at most 48 leaf data fields.");
         }
         if total_block_repeater_max > MAX_BLOCK_REPEATER_TOTAL_ITEMS {
-            return Err("Tổng max_items của các repeater trên 1 StudioBlock tối đa 64.");
+            return Err("The total max_items of repeaters on 1 StudioBlock must be at most 64.");
         }
     } else if leaf_data_count > MAX_SCHEMA_DATA_FIELDS {
-        return Err("Mỗi schema tối đa 64 trường dữ liệu.");
+        return Err("Each schema may contain at most 64 data fields.");
     }
 
     validate_dependency_cycles(specs)?;
@@ -65,16 +65,16 @@ pub(crate) fn validate_scope_specs<'a>(
 
     for spec in specs {
         if !valid_snake_key(&spec.key) {
-            return Err("Khóa field không hợp lệ (snake_case 1..=64 ký tự).");
+            return Err("Invalid field key (snake_case, 1..=64 characters).");
         }
         if !seen_keys.insert(spec.key.as_str()) {
-            return Err("Khóa field không được trùng lặp trong cùng phạm vi.");
+            return Err("Field keys must not be duplicated within the same scope.");
         }
         if in_group && spec.key == "secret_ref" {
-            return Err("Cấm đặt khóa con 'secret_ref' bên trong group.");
+            return Err("The child key 'secret_ref' must not be placed inside a group.");
         }
         if !ctx.supports_type(spec.field_type) {
-            return Err("Kiểu field không được hỗ trợ trong ngữ cảnh này.");
+            return Err("This field type is not supported in this context.");
         }
         if spec.sync_entry_terms
             && let Some(tax) = spec.taxonomy.as_deref()
@@ -120,18 +120,20 @@ pub(crate) fn validate_conditions<'a>(
     top_map: &BTreeMap<&'a str, &'a FieldSpec>,
 ) -> Result<(), &'static str> {
     if conds.is_empty() || conds.len() > MAX_CONDITION_GROUPS {
-        return Err("conditions phải có từ 1..=8 nhóm OR.");
+        return Err("conditions must contain 1..=8 OR groups.");
     }
     for group in conds {
         if group.is_empty() || group.len() > MAX_CONDITION_RULES_PER_GROUP {
-            return Err("Mỗi nhóm AND trong conditions phải có từ 1..=8 điều kiện.");
+            return Err("Each AND group in conditions must contain 1..=8 conditions.");
         }
         for rule in group {
             if rule.field == owner.key {
-                return Err("conditions không được tự tham chiếu chính mình.");
+                return Err("conditions must not reference their own field.");
             }
             let Some(target) = lookup_condition_target(&rule.field, sibling_map, top_map) else {
-                return Err("conditions phải trỏ tới field cùng phạm vi hoặc top-level tồn tại.");
+                return Err(
+                    "conditions must reference an existing field in the same scope or at the top level.",
+                );
             };
             if target.is_ui_only()
                 || matches!(
@@ -141,7 +143,7 @@ pub(crate) fn validate_conditions<'a>(
                 || target.responsive
             {
                 return Err(
-                    "conditions không được tham chiếu field UI layout, secret, spacing, group, repeater hoặc responsive.",
+                    "conditions must not reference UI layout, secret, spacing, group, repeater or responsive fields.",
                 );
             }
             if matches!(
@@ -152,74 +154,82 @@ pub(crate) fn validate_conditions<'a>(
                 let (owner_view, _, _) = owner.effective_acl();
                 if target_view > owner_view {
                     return Err(
-                        "Vi phạm ACL Oracle: field có thể xem bởi Editor không được phụ thuộc điều kiện vào field Admin-only.",
+                        "ACL Oracle violation: a field viewable by Editor must not conditionally depend on an Admin-only field.",
                     );
                 }
             }
             match rule.op {
                 ConditionOp::Empty | ConditionOp::NotEmpty => {
                     if matches!(rule.value, Some(ref v) if !v.is_null()) {
-                        return Err("Toán tử empty/not_empty không nhận giá trị value.");
+                        return Err("The empty/not_empty operators do not accept a value.");
                     }
                 }
                 ConditionOp::In => {
                     let Some(Value::Array(arr)) = rule.value.as_ref() else {
-                        return Err("Toán tử in yêu cầu mảng giá trị.");
+                        return Err("The in operator requires an array of values.");
                     };
                     if arr.is_empty() || arr.len() > 64 {
-                        return Err("Mảng giá trị cho toán tử in phải có 1..=64 phần tử.");
+                        return Err(
+                            "The value array for the in operator must contain 1..=64 elements.",
+                        );
                     }
                     if !arr
                         .iter()
                         .all(|v| v.is_string() || v.is_number() || v.is_boolean())
                     {
-                        return Err("Phần tử toán tử in phải là giá trị vô hướng.");
+                        return Err("An in operator element must be a scalar value.");
                     }
                 }
                 ConditionOp::Eq | ConditionOp::Neq => {
                     let Some(val) = rule.value.as_ref() else {
-                        return Err("Toán tử eq/neq yêu cầu giá trị value.");
+                        return Err("The eq/neq operators require a value.");
                     };
                     if !(val.is_string() || val.is_number() || val.is_boolean() || val.is_null()) {
-                        return Err("Giá trị toán tử eq/neq phải là giá trị vô hướng hoặc null.");
+                        return Err("The eq/neq operator value must be a scalar value or null.");
                     }
                 }
                 ConditionOp::Contains => {
                     let Some(val) = rule.value.as_ref() else {
-                        return Err("Toán tử contains yêu cầu giá trị value.");
+                        return Err("The contains operator requires a value.");
                     };
                     if !(val.is_string() || val.is_number() || val.is_boolean()) {
-                        return Err("Giá trị toán tử contains phải là chuỗi hoặc số.");
+                        return Err("The contains operator value must be a string or number.");
                     }
                 }
                 ConditionOp::Gt | ConditionOp::Lt => {
                     let Some(val) = rule.value.as_ref() else {
-                        return Err("Toán tử gt/lt yêu cầu giá trị so sánh.");
+                        return Err("The gt/lt operators require a comparison value.");
                     };
                     match target.field_type {
                         FieldType::Number | FieldType::Range => {
                             if val.as_f64().is_none_or(|f| !f.is_finite()) {
-                                return Err("Toán tử gt/lt cho number/range yêu cầu số hữu hạn.");
+                                return Err(
+                                    "The gt/lt operators for number/range require a finite number.",
+                                );
                             }
                         }
                         FieldType::Date => {
                             if val.as_str().is_none_or(|s| !valid_iso_date(s)) {
-                                return Err("Toán tử gt/lt cho date yêu cầu YYYY-MM-DD.");
+                                return Err("The gt/lt operators for date require YYYY-MM-DD.");
                             }
                         }
                         FieldType::Datetime => {
                             if val.as_str().is_none_or(|s| !valid_iso_datetime_utc(s)) {
-                                return Err("Toán tử gt/lt cho datetime yêu cầu ISO-8601 UTC.");
+                                return Err(
+                                    "The gt/lt operators for datetime require ISO-8601 UTC.",
+                                );
                             }
                         }
                         FieldType::Time => {
                             if val.as_str().is_none_or(|s| !valid_iso_time(s)) {
-                                return Err("Toán tử gt/lt cho time yêu cầu HH:MM hoặc HH:MM:SS.");
+                                return Err(
+                                    "The gt/lt operators for time require HH:MM or HH:MM:SS.",
+                                );
                             }
                         }
                         _ => {
                             return Err(
-                                "Toán tử gt/lt chỉ hỗ trợ number, range, date, datetime, time.",
+                                "The gt/lt operators only support number, range, date, datetime, time.",
                             );
                         }
                     }
@@ -317,7 +327,7 @@ pub(crate) fn validate_dependency_cycles(specs: &[FieldSpec]) -> Result<(), &'st
 
     for i in 0..nodes.len() {
         if color[i] == 0 && dfs(i, &adj, &mut color) {
-            return Err("Phát hiện chu trình phụ thuộc trong conditions/taxonomy_from_field.");
+            return Err("A dependency cycle was detected in conditions/taxonomy_from_field.");
         }
     }
     Ok(())

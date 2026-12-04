@@ -225,14 +225,14 @@ pub fn validate_and_normalize_submission(
         if !allowed_keys.contains(k.as_str()) {
             errors.push(FieldValidationError {
                 key: k.clone(),
-                message: "Trường không tồn tại trong schema form.".to_string(),
+                message: "Field does not exist in the form schema.".to_string(),
             });
             continue;
         }
         if incoming.contains_key(k) {
             errors.push(FieldValidationError {
                 key: k.clone(),
-                message: "Trường bị gửi lặp lại.".to_string(),
+                message: "Field submitted more than once.".to_string(),
             });
             continue;
         }
@@ -256,7 +256,7 @@ pub fn validate_and_normalize_submission(
                     Some(_) => {
                         errors.push(FieldValidationError {
                             key: field.key.clone(),
-                            message: "Giá trị checkbox không hợp lệ.".to_string(),
+                            message: "Invalid checkbox value.".to_string(),
                         });
                         continue;
                     }
@@ -264,7 +264,7 @@ pub fn validate_and_normalize_submission(
                 if field.required && !checked {
                     errors.push(FieldValidationError {
                         key: field.key.clone(),
-                        message: "Trường này là bắt buộc.".to_string(),
+                        message: "This field is required.".to_string(),
                     });
                     continue;
                 }
@@ -275,21 +275,21 @@ pub fn validate_and_normalize_submission(
                 if has_disallowed_control_chars(&val, false) {
                     errors.push(FieldValidationError {
                         key: field.key.clone(),
-                        message: "Dữ liệu chứa ký tự điều khiển không hợp lệ.".to_string(),
+                        message: "The data contains invalid control characters.".to_string(),
                     });
                     continue;
                 }
                 if field.required && val.is_empty() {
                     errors.push(FieldValidationError {
                         key: field.key.clone(),
-                        message: "Trường này là bắt buộc.".to_string(),
+                        message: "This field is required.".to_string(),
                     });
                     continue;
                 }
                 if val.chars().count() > MAX_TEXT_EMAIL_CHARS {
                     errors.push(FieldValidationError {
                         key: field.key.clone(),
-                        message: format!("Tối đa {MAX_TEXT_EMAIL_CHARS} ký tự."),
+                        message: format!("At most {MAX_TEXT_EMAIL_CHARS} characters."),
                     });
                     continue;
                 }
@@ -300,21 +300,21 @@ pub fn validate_and_normalize_submission(
                 if has_disallowed_control_chars(&val, false) {
                     errors.push(FieldValidationError {
                         key: field.key.clone(),
-                        message: "Email chứa ký tự điều khiển không hợp lệ.".to_string(),
+                        message: "The email contains invalid control characters.".to_string(),
                     });
                     continue;
                 }
                 if field.required && val.is_empty() {
                     errors.push(FieldValidationError {
                         key: field.key.clone(),
-                        message: "Email là bắt buộc.".to_string(),
+                        message: "Email is required.".to_string(),
                     });
                     continue;
                 }
                 if !val.is_empty() && !valid_ascii_email(&val) {
                     errors.push(FieldValidationError {
                         key: field.key.clone(),
-                        message: "Địa chỉ email không hợp lệ.".to_string(),
+                        message: "Invalid email address.".to_string(),
                     });
                     continue;
                 }
@@ -329,21 +329,21 @@ pub fn validate_and_normalize_submission(
                 if has_disallowed_control_chars(&trimmed, true) {
                     errors.push(FieldValidationError {
                         key: field.key.clone(),
-                        message: "Nội dung chứa ký tự điều khiển không hợp lệ.".to_string(),
+                        message: "The content contains invalid control characters.".to_string(),
                     });
                     continue;
                 }
                 if field.required && trimmed.is_empty() {
                     errors.push(FieldValidationError {
                         key: field.key.clone(),
-                        message: "Trường này là bắt buộc.".to_string(),
+                        message: "This field is required.".to_string(),
                     });
                     continue;
                 }
                 if trimmed.chars().count() > MAX_TEXTAREA_CHARS {
                     errors.push(FieldValidationError {
                         key: field.key.clone(),
-                        message: format!("Tối đa {MAX_TEXTAREA_CHARS} ký tự."),
+                        message: format!("At most {MAX_TEXTAREA_CHARS} characters."),
                     });
                     continue;
                 }
@@ -354,14 +354,14 @@ pub fn validate_and_normalize_submission(
                 if has_disallowed_control_chars(&val, false) {
                     errors.push(FieldValidationError {
                         key: field.key.clone(),
-                        message: "Lựa chọn chứa ký tự điều khiển không hợp lệ.".to_string(),
+                        message: "The selection contains invalid control characters.".to_string(),
                     });
                     continue;
                 }
                 if field.required && val.trim().is_empty() {
                     errors.push(FieldValidationError {
                         key: field.key.clone(),
-                        message: "Vui lòng chọn một giá trị.".to_string(),
+                        message: "Please select a value.".to_string(),
                     });
                     continue;
                 }
@@ -373,7 +373,7 @@ pub fn validate_and_normalize_submission(
                 {
                     errors.push(FieldValidationError {
                         key: field.key.clone(),
-                        message: "Lựa chọn không nằm trong danh sách hợp lệ.".to_string(),
+                        message: "The selection is not in the valid list.".to_string(),
                     });
                     continue;
                 }

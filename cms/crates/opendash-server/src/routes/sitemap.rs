@@ -1,4 +1,5 @@
 //! M7-S04-T01 dynamic `/robots.txt`, `/sitemap.xml`, and `/sitemaps/{part}` routes.
+use crate::l10n::host_extractors::HostPath;
 use crate::storage::sitemap::SITEMAP_MAX_PARTS;
 use axum::{
     extract::{Path, State},
@@ -65,7 +66,7 @@ pub async fn sitemap_index(State(db): State<SqlitePool>) -> ApiResult<Response> 
 }
 pub async fn sitemap_part(
     State(db): State<SqlitePool>,
-    Path(part): Path<String>,
+    HostPath(part): HostPath<String>,
 ) -> ApiResult<Response> {
     let page =
         parse_sitemap_part(&part).ok_or_else(|| ApiError::not_found("Sitemap part not found."))?;

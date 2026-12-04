@@ -223,7 +223,7 @@ pub async fn public_page(
             )
             .await,
         ),
-        Err(err) => maybe_dev_error_overlay(err),
+        Err(err) => maybe_dev_error_overlay(err, &default_locale),
     }
 }
 
@@ -302,7 +302,7 @@ pub(crate) fn append_preview_theme_query(location: String, raw_query: Option<&st
     format!("{location}{sep}{encoded}")
 }
 
-pub(crate) fn maybe_dev_error_overlay(err: ApiError) -> ApiResult<Response> {
+pub(crate) fn maybe_dev_error_overlay(err: ApiError, locale: &str) -> ApiResult<Response> {
     if let Some(dev) = crate::dev_mode::DevOverlayConfig::global()
         && dev.is_dev_enabled()
     {
@@ -313,7 +313,9 @@ pub(crate) fn maybe_dev_error_overlay(err: ApiError) -> ApiResult<Response> {
                 err.1.to_string(),
             )
         });
-        return Ok(crate::dev_mode::render_dev_error_overlay_html(&diag));
+        return Ok(crate::dev_mode::render_dev_error_overlay_html(
+            &diag, locale,
+        ));
     }
     Err(err)
 }

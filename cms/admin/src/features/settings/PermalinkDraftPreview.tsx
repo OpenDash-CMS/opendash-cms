@@ -1,10 +1,10 @@
+import { metadataLabel } from '../../i18n/metadata.ts';
 import { previewContentTypeBase } from './permalinkDraftPreviewModel.ts';
 import { useEffect, useState } from 'react';
 import { getPublicSiteSettings, type PermalinkSettingsDraft } from '../../api/settings.ts';
 import type { OwnedContentTypeWithSettings } from '../../api/content.ts';
 import type { TaxonomyDefinition } from '../../api/taxonomy.ts';
 import { useI18n } from '../../i18n/index.tsx';
-
 /** Explicitly illustrative: the canonical public_url remains server-owned. */
 export function PermalinkDraftPreview({ draft, types, taxonomies, onApiError }: {
   draft: PermalinkSettingsDraft; types: OwnedContentTypeWithSettings[]; taxonomies: TaxonomyDefinition[];
@@ -31,7 +31,7 @@ export function PermalinkDraftPreview({ draft, types, taxonomies, onApiError }: 
   }
   return <div className="space-y-2 rounded-xl border border-zinc-200 p-4" data-testid="permalink-live-preview" aria-live="polite">
     <h3 className="text-sm font-semibold">{__("URL preview (unsaved example)")}</h3>
-    {examples.map(example => <p key={example.key} className="break-all text-sm"><span className="mr-2 font-medium">{example.label}:</span><code>{example.path===null?__("Provider default (resolved by the server when saved)"):`${origin}${example.path}`}</code></p>)}
+    {examples.map(example => <p key={example.key} className="break-all text-sm"><span className="mr-2 font-medium">{metadataLabel(example, 'label', example.label)}:</span><code>{example.path===null?__("Provider default (resolved by the server when saved)"):`${origin}${example.path}`}</code></p>)}
     <p className="text-xs text-zinc-500">{__("Illustrative path only. The server validates conflicts when saving.")}</p>
   </div>;
 }

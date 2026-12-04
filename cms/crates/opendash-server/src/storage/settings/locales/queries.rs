@@ -276,7 +276,7 @@ pub(crate) async fn resolve_public_locale_in_conn(
     };
     let normalized = raw.to_ascii_lowercase();
     if !opendash_core::id::valid_lowercase_locale_code(&normalized) {
-        return Err(ApiError::bad_request("Mã ngôn ngữ tìm kiếm không hợp lệ."));
+        return Err(ApiError::bad_request("Invalid search language code."));
     }
     let found: Option<String> = sqlx::query_scalar(
         "SELECT code FROM site_locales
@@ -288,7 +288,8 @@ pub(crate) async fn resolve_public_locale_in_conn(
     .bind(&normalized)
     .fetch_optional(&mut *conn)
     .await?;
-    found.ok_or_else(|| ApiError::not_found("Ngôn ngữ được yêu cầu không tồn tại hoặc đang tắt."))
+    found
+        .ok_or_else(|| ApiError::not_found("The requested language does not exist or is disabled."))
 }
 
 pub(crate) async fn list_locales_in_conn(

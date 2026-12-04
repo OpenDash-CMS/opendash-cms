@@ -94,7 +94,7 @@ pub(in crate::storage) async fn sync_owner_cnt_declarations_in_tx(
                     .await?;
                     if has_children {
                         return Err(ApiError::conflict(
-                            "incompatible_schema_change: Không thể tắt phân cấp khi đã có bài viết con (parent_id).",
+                            "incompatible_schema_change: Cannot disable hierarchy while child entries (parent_id) exist.",
                         ));
                     }
                 }

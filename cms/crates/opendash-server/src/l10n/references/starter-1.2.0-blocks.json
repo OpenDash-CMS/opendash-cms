@@ -1,0 +1,1051 @@
+{
+  "source_sha": "b956d3ac822b53a3fc6a8ecdef52253802649124",
+  "package_version": "1.2.0",
+  "schemas": [
+    {
+      "schema_version": 1,
+      "id": "opendash-starter/feature-list",
+      "title": "Danh sách tính năng (Feature List)",
+      "category": "marketing",
+      "icon": "check-circle",
+      "render": "render.html",
+      "fields": [
+        {
+          "type": "text",
+          "key": "heading",
+          "label": "Tiêu đề (tùy chọn)",
+          "max_chars": 120,
+          "default": ""
+        },
+        {
+          "type": "repeater",
+          "key": "items",
+          "label": "Danh sách tính năng",
+          "min_items": 1,
+          "max_items": 16,
+          "button_label": "Thêm tính năng",
+          "item_label_field": "title",
+          "default": [
+            {
+              "title": "Hiệu năng cao",
+              "description": "Biên dịch native Rust phản hồi nhanh và ổn định.",
+              "icon": "check-circle"
+            },
+            {
+              "title": "Chủ động dữ liệu",
+              "description": "Một tệp SQLite duy nhất dễ sao lưu và phục hồi.",
+              "icon": "check-circle"
+            },
+            {
+              "title": "An toàn mặc định",
+              "description": "Cơ chế kiểm soát CSP và tách sandbox cho plugin.",
+              "icon": "check-circle"
+            }
+          ],
+          "fields": [
+            {
+              "type": "text",
+              "key": "title",
+              "label": "Tên tính năng",
+              "required": true,
+              "max_chars": 120,
+              "default": "Hiệu năng cao"
+            },
+            {
+              "type": "textarea",
+              "key": "description",
+              "label": "Mô tả",
+              "rows": 2,
+              "max_chars": 400,
+              "default": ""
+            },
+            {
+              "type": "icon",
+              "key": "icon",
+              "label": "Biểu tượng",
+              "default": "check-circle"
+            }
+          ]
+        },
+        {
+          "type": "select",
+          "key": "columns",
+          "label": "Số cột",
+          "responsive": true,
+          "css_var": "--od-cols",
+          "options": [
+            {
+              "value": "1",
+              "label": "1 cột"
+            },
+            {
+              "value": "2",
+              "label": "2 cột"
+            }
+          ],
+          "default": "1"
+        },
+        {
+          "type": "boolean",
+          "key": "dividers",
+          "label": "Hiện đường ngăn giữa các mục",
+          "default": true
+        },
+        {
+          "type": "radio_buttons",
+          "key": "icon_color",
+          "label": "Màu biểu tượng",
+          "options": [
+            {
+              "value": "primary",
+              "label": "Chủ đạo"
+            },
+            {
+              "value": "emerald",
+              "label": "Xanh lá"
+            },
+            {
+              "value": "neutral",
+              "label": "Trung tính"
+            }
+          ],
+          "default": "primary"
+        },
+        {
+          "type": "spacing",
+          "key": "padding",
+          "label": "Đệm trong (Padding)",
+          "property": "padding",
+          "unit": "px",
+          "responsive": true,
+          "default": {
+            "top": 16,
+            "right": 16,
+            "bottom": 16,
+            "left": 16
+          }
+        }
+      ]
+    },
+    {
+      "schema_version": 1,
+      "id": "opendash-starter/icon-box",
+      "title": "Hộp Biểu Tượng (Icon Box)",
+      "category": "marketing",
+      "icon": "sparkles",
+      "render": "render.html",
+      "fields": [
+        {
+          "type": "icon",
+          "key": "icon",
+          "label": "Biểu tượng",
+          "default": "sparkles"
+        },
+        {
+          "type": "radio_buttons",
+          "key": "icon_style",
+          "label": "Kiểu khung biểu tượng",
+          "options": [
+            {
+              "value": "soft",
+              "label": "Nền nhẹ"
+            },
+            {
+              "value": "solid",
+              "label": "Nền đậm"
+            },
+            {
+              "value": "outline",
+              "label": "Viền mảnh"
+            }
+          ],
+          "default": "soft"
+        },
+        {
+          "type": "text",
+          "key": "title",
+          "label": "Tiêu đề",
+          "required": true,
+          "max_chars": 120,
+          "default": "Tính năng nổi bật"
+        },
+        {
+          "type": "textarea",
+          "key": "description",
+          "label": "Mô tả ngắn",
+          "rows": 3,
+          "max_chars": 600,
+          "default": "Mô tả ngắn gọn giá trị mang lại cho khách hàng."
+        },
+        {
+          "type": "link",
+          "key": "cta",
+          "label": "Liên kết CTA (tùy chọn)"
+        },
+        {
+          "type": "select",
+          "key": "surface_style",
+          "label": "Kiểu bề mặt",
+          "options": [
+            {
+              "value": "card",
+              "label": "Thẻ nổi (Card)"
+            },
+            {
+              "value": "bordered",
+              "label": "Có viền"
+            },
+            {
+              "value": "flat",
+              "label": "Phẳng"
+            }
+          ],
+          "default": "card"
+        },
+        {
+          "type": "radio_buttons",
+          "key": "align",
+          "label": "Căn lề",
+          "options": [
+            {
+              "value": "left",
+              "label": "Trái"
+            },
+            {
+              "value": "center",
+              "label": "Giữa"
+            }
+          ],
+          "default": "left"
+        },
+        {
+          "type": "spacing",
+          "key": "padding",
+          "label": "Đệm trong (Padding)",
+          "property": "padding",
+          "unit": "px",
+          "responsive": true,
+          "default": {
+            "top": 24,
+            "right": 24,
+            "bottom": 24,
+            "left": 24
+          }
+        }
+      ]
+    },
+    {
+      "schema_version": 1,
+      "id": "opendash-starter/logo-strip",
+      "title": "Dải Logo đối tác (Logo Strip)",
+      "category": "marketing",
+      "icon": "globe",
+      "render": "render.html",
+      "fields": [
+        {
+          "type": "text",
+          "key": "heading",
+          "label": "Tiêu đề nhóm đối tác",
+          "max_chars": 120,
+          "default": "Được tin dùng bởi các đội ngũ"
+        },
+        {
+          "type": "repeater",
+          "key": "items",
+          "label": "Danh sách logo",
+          "min_items": 1,
+          "max_items": 12,
+          "button_label": "Thêm logo",
+          "item_label_field": "name",
+          "default": [
+            {
+              "name": "Acme Corp",
+              "image": "",
+              "url": ""
+            },
+            {
+              "name": "Northstar",
+              "image": "",
+              "url": ""
+            },
+            {
+              "name": "Vanguard Lab",
+              "image": "",
+              "url": ""
+            },
+            {
+              "name": "OpenStack VN",
+              "image": "",
+              "url": ""
+            }
+          ],
+          "fields": [
+            {
+              "type": "text",
+              "key": "name",
+              "label": "Tên thương hiệu",
+              "required": true,
+              "max_chars": 80,
+              "default": "Đối tác"
+            },
+            {
+              "type": "media",
+              "key": "image",
+              "label": "Logo (tùy chọn)",
+              "media_kind": "image"
+            },
+            {
+              "type": "url",
+              "key": "url",
+              "label": "Liên kết (tùy chọn)",
+              "default": ""
+            }
+          ]
+        },
+        {
+          "type": "boolean",
+          "key": "grayscale",
+          "label": "Hiển thị đơn sắc (hover bật màu)",
+          "default": true
+        },
+        {
+          "type": "select",
+          "key": "columns",
+          "label": "Số cột",
+          "responsive": true,
+          "css_var": "--od-cols",
+          "options": [
+            {
+              "value": "3",
+              "label": "3 cột"
+            },
+            {
+              "value": "4",
+              "label": "4 cột"
+            },
+            {
+              "value": "5",
+              "label": "5 cột"
+            },
+            {
+              "value": "6",
+              "label": "6 cột"
+            }
+          ],
+          "default": "4"
+        },
+        {
+          "type": "spacing",
+          "key": "padding",
+          "label": "Đệm trong (Padding)",
+          "property": "padding",
+          "unit": "px",
+          "responsive": true,
+          "default": {
+            "top": 20,
+            "right": 16,
+            "bottom": 20,
+            "left": 16
+          }
+        }
+      ]
+    },
+    {
+      "schema_version": 1,
+      "id": "opendash-starter/quote-box",
+      "title": "Trích dẫn nổi bật",
+      "category": "content",
+      "icon": "quote",
+      "render": "render.html",
+      "fields": [
+        {
+          "type": "textarea",
+          "key": "quote",
+          "label": "Trích dẫn",
+          "required": true,
+          "default": "Một website tốt giúp thương hiệu kết nối với khách hàng."
+        },
+        {
+          "type": "text",
+          "key": "author",
+          "label": "Tác giả",
+          "required": true,
+          "default": "Khách hàng"
+        },
+        {
+          "type": "text",
+          "key": "role",
+          "label": "Vai trò",
+          "default": "Đối tác"
+        }
+      ]
+    },
+    {
+      "schema_version": 1,
+      "id": "opendash-starter/stats-bar",
+      "title": "Thanh chỉ số (Stats Bar)",
+      "category": "marketing",
+      "icon": "arrow-up",
+      "render": "render.html",
+      "fields": [
+        {
+          "type": "repeater",
+          "key": "items",
+          "label": "Danh sách chỉ số",
+          "min_items": 1,
+          "max_items": 6,
+          "button_label": "Thêm chỉ số",
+          "item_label_field": "label",
+          "default": [
+            {
+              "value": "100+",
+              "label": "Dự án triển khai",
+              "prefix": "",
+              "suffix": "",
+              "icon": ""
+            },
+            {
+              "value": "99%",
+              "label": "Khách hàng hài lòng",
+              "prefix": "",
+              "suffix": "",
+              "icon": ""
+            },
+            {
+              "value": "24/7",
+              "label": "Hỗ trợ kỹ thuật",
+              "prefix": "",
+              "suffix": "",
+              "icon": ""
+            }
+          ],
+          "fields": [
+            {
+              "type": "text",
+              "key": "value",
+              "label": "Giá trị",
+              "required": true,
+              "max_chars": 32,
+              "default": "100+"
+            },
+            {
+              "type": "text",
+              "key": "label",
+              "label": "Nhãn mô tả",
+              "required": true,
+              "max_chars": 80,
+              "default": "Khách hàng"
+            },
+            {
+              "type": "text",
+              "key": "prefix",
+              "label": "Tiền tố",
+              "max_chars": 16,
+              "default": ""
+            },
+            {
+              "type": "text",
+              "key": "suffix",
+              "label": "Hậu tố",
+              "max_chars": 16,
+              "default": ""
+            },
+            {
+              "type": "icon",
+              "key": "icon",
+              "label": "Icon (tùy chọn)",
+              "default": ""
+            }
+          ]
+        },
+        {
+          "type": "select",
+          "key": "columns",
+          "label": "Số cột",
+          "responsive": true,
+          "css_var": "--od-cols",
+          "options": [
+            {
+              "value": "2",
+              "label": "2 cột"
+            },
+            {
+              "value": "3",
+              "label": "3 cột"
+            },
+            {
+              "value": "4",
+              "label": "4 cột"
+            }
+          ],
+          "default": "3"
+        },
+        {
+          "type": "select",
+          "key": "surface_style",
+          "label": "Kiểu bề mặt",
+          "options": [
+            {
+              "value": "card",
+              "label": "Thẻ nổi (Card)"
+            },
+            {
+              "value": "bordered",
+              "label": "Có viền"
+            },
+            {
+              "value": "minimal",
+              "label": "Tối giản"
+            }
+          ],
+          "default": "card"
+        },
+        {
+          "type": "radio_buttons",
+          "key": "align",
+          "label": "Căn lề",
+          "options": [
+            {
+              "value": "center",
+              "label": "Giữa"
+            },
+            {
+              "value": "left",
+              "label": "Trái"
+            }
+          ],
+          "default": "center"
+        },
+        {
+          "type": "spacing",
+          "key": "padding",
+          "label": "Đệm trong (Padding)",
+          "property": "padding",
+          "unit": "px",
+          "responsive": true,
+          "default": {
+            "top": 24,
+            "right": 24,
+            "bottom": 24,
+            "left": 24
+          }
+        }
+      ]
+    },
+    {
+      "schema_version": 1,
+      "id": "opendash-starter/testimonial",
+      "title": "Đánh giá khách hàng (Testimonial)",
+      "category": "marketing",
+      "icon": "message-circle",
+      "render": "render.html",
+      "fields": [
+        {
+          "type": "textarea",
+          "key": "quote",
+          "label": "Nội dung đánh giá",
+          "required": true,
+          "rows": 4,
+          "max_chars": 1200,
+          "default": "OpenDash giúp đội ngũ chúng tôi ra mắt website nhanh gấp đôi."
+        },
+        {
+          "type": "text",
+          "key": "author",
+          "label": "Tên tác giả",
+          "required": true,
+          "max_chars": 120,
+          "default": "Nguyễn Minh Anh"
+        },
+        {
+          "type": "text",
+          "key": "role",
+          "label": "Chức vụ",
+          "max_chars": 120,
+          "default": "Giám đốc sản phẩm"
+        },
+        {
+          "type": "text",
+          "key": "company",
+          "label": "Công ty / Tổ chức",
+          "max_chars": 120,
+          "default": ""
+        },
+        {
+          "type": "media",
+          "key": "avatar",
+          "label": "Ảnh đại diện",
+          "media_kind": "image"
+        },
+        {
+          "type": "range",
+          "key": "rating",
+          "label": "Số sao (0 = ẩn)",
+          "min": 0,
+          "max": 5,
+          "step": 1,
+          "default": 5
+        },
+        {
+          "type": "select",
+          "key": "surface_style",
+          "label": "Kiểu bề mặt",
+          "options": [
+            {
+              "value": "card",
+              "label": "Thẻ nổi (Card)"
+            },
+            {
+              "value": "bordered",
+              "label": "Có viền"
+            }
+          ],
+          "default": "card"
+        },
+        {
+          "type": "spacing",
+          "key": "padding",
+          "label": "Đệm trong (Padding)",
+          "property": "padding",
+          "unit": "px",
+          "responsive": true,
+          "default": {
+            "top": 24,
+            "right": 24,
+            "bottom": 24,
+            "left": 24
+          }
+        }
+      ]
+    },
+    {
+      "schema_version": 1,
+      "id": "opendash-starter/footer-brand",
+      "title": "Footer Brand",
+      "category": "template",
+      "icon": "layout",
+      "render": "render.html",
+      "allowed_contexts": [
+        "part:footer"
+      ],
+      "allowed_parents": [
+        "core/column"
+      ],
+      "fields": [
+        {
+          "type": "select",
+          "key": "title_source",
+          "label": "Title Source",
+          "options": [
+            {
+              "value": "theme",
+              "label": "Theme default"
+            },
+            {
+              "value": "custom",
+              "label": "Custom"
+            }
+          ],
+          "default": "theme"
+        },
+        {
+          "type": "text",
+          "key": "title",
+          "label": "Title",
+          "default": "",
+          "conditions": [
+            [
+              {
+                "field": "title_source",
+                "op": "eq",
+                "value": "custom"
+              }
+            ]
+          ]
+        },
+        {
+          "type": "select",
+          "key": "tagline_source",
+          "label": "Tagline Source",
+          "options": [
+            {
+              "value": "theme",
+              "label": "Theme default"
+            },
+            {
+              "value": "custom",
+              "label": "Custom"
+            }
+          ],
+          "default": "theme"
+        },
+        {
+          "type": "text",
+          "key": "tagline",
+          "label": "Tagline",
+          "default": "",
+          "conditions": [
+            [
+              {
+                "field": "tagline_source",
+                "op": "eq",
+                "value": "custom"
+              }
+            ]
+          ]
+        },
+        {
+          "type": "select",
+          "key": "footer_copyright_source",
+          "label": "Footer Copyright Source",
+          "options": [
+            {
+              "value": "theme",
+              "label": "Theme default"
+            },
+            {
+              "value": "custom",
+              "label": "Custom"
+            }
+          ],
+          "default": "theme"
+        },
+        {
+          "key": "footer_copyright",
+          "label": "Bản quyền chân trang",
+          "type": "text",
+          "default": "Xây dựng trên nền tảng OpenDash CMS — Single-Binary Rust + SQLite & Tailwind CSS v4.",
+          "conditions": [
+            [
+              {
+                "field": "footer_copyright_source",
+                "op": "eq",
+                "value": "custom"
+              }
+            ]
+          ]
+        },
+        {
+          "type": "color",
+          "key": "text_color",
+          "label": "Text color",
+          "css_var": "--od-part-color"
+        }
+      ]
+    },
+    {
+      "schema_version": 1,
+      "id": "opendash-starter/header-brand",
+      "title": "Header Brand",
+      "category": "template",
+      "icon": "layout",
+      "render": "render.html",
+      "allowed_contexts": [
+        "part:header"
+      ],
+      "allowed_parents": [
+        "core/column"
+      ],
+      "fields": [
+        {
+          "type": "select",
+          "key": "title_source",
+          "label": "Title Source",
+          "options": [
+            {
+              "value": "theme",
+              "label": "Theme default"
+            },
+            {
+              "value": "custom",
+              "label": "Custom"
+            }
+          ],
+          "default": "theme"
+        },
+        {
+          "type": "text",
+          "key": "title",
+          "label": "Title",
+          "default": "",
+          "conditions": [
+            [
+              {
+                "field": "title_source",
+                "op": "eq",
+                "value": "custom"
+              }
+            ]
+          ]
+        },
+        {
+          "type": "select",
+          "key": "tagline_source",
+          "label": "Tagline Source",
+          "options": [
+            {
+              "value": "theme",
+              "label": "Theme default"
+            },
+            {
+              "value": "custom",
+              "label": "Custom"
+            }
+          ],
+          "default": "theme"
+        },
+        {
+          "type": "text",
+          "key": "tagline",
+          "label": "Tagline",
+          "default": "",
+          "conditions": [
+            [
+              {
+                "field": "tagline_source",
+                "op": "eq",
+                "value": "custom"
+              }
+            ]
+          ]
+        },
+        {
+          "type": "select",
+          "key": "header_badge_source",
+          "label": "Header Badge Source",
+          "options": [
+            {
+              "value": "theme",
+              "label": "Theme default"
+            },
+            {
+              "value": "custom",
+              "label": "Custom"
+            }
+          ],
+          "default": "theme"
+        },
+        {
+          "key": "header_badge",
+          "label": "Nhãn đầu trang",
+          "type": "text",
+          "default": "OPENDASH STARTER",
+          "conditions": [
+            [
+              {
+                "field": "header_badge_source",
+                "op": "eq",
+                "value": "custom"
+              }
+            ]
+          ]
+        },
+        {
+          "type": "select",
+          "key": "show_tagline_source",
+          "label": "Show Tagline Source",
+          "options": [
+            {
+              "value": "theme",
+              "label": "Theme default"
+            },
+            {
+              "value": "custom",
+              "label": "Custom"
+            }
+          ],
+          "default": "theme"
+        },
+        {
+          "key": "show_tagline",
+          "label": "Hiện tagline",
+          "type": "boolean",
+          "default": true,
+          "conditions": [
+            [
+              {
+                "field": "show_tagline_source",
+                "op": "eq",
+                "value": "custom"
+              }
+            ]
+          ]
+        },
+        {
+          "type": "color",
+          "key": "text_color",
+          "label": "Text color",
+          "css_var": "--od-part-color"
+        }
+      ]
+    },
+    {
+      "schema_version": 1,
+      "id": "opendash-starter/header-search",
+      "title": "Header Search",
+      "category": "template",
+      "icon": "layout",
+      "render": "render.html",
+      "allowed_contexts": [
+        "part:header"
+      ],
+      "allowed_parents": [
+        "core/column"
+      ],
+      "fields": [
+        {
+          "type": "select",
+          "key": "show_header_search_source",
+          "label": "Show Header Search Source",
+          "options": [
+            {
+              "value": "theme",
+              "label": "Theme default"
+            },
+            {
+              "value": "custom",
+              "label": "Custom"
+            }
+          ],
+          "default": "theme"
+        },
+        {
+          "key": "show_header_search",
+          "label": "Hiện ô tìm kiếm ở đầu trang",
+          "type": "boolean",
+          "default": false,
+          "conditions": [
+            [
+              {
+                "field": "show_header_search_source",
+                "op": "eq",
+                "value": "custom"
+              }
+            ]
+          ]
+        },
+        {
+          "type": "select",
+          "key": "placeholder_source",
+          "label": "Placeholder Source",
+          "options": [
+            {
+              "value": "theme",
+              "label": "Theme default"
+            },
+            {
+              "value": "custom",
+              "label": "Custom"
+            }
+          ],
+          "default": "theme"
+        },
+        {
+          "type": "text",
+          "key": "placeholder",
+          "label": "Placeholder",
+          "default": "",
+          "conditions": [
+            [
+              {
+                "field": "placeholder_source",
+                "op": "eq",
+                "value": "custom"
+              }
+            ]
+          ]
+        },
+        {
+          "type": "color",
+          "key": "text_color",
+          "label": "Text color",
+          "css_var": "--od-part-color"
+        }
+      ]
+    },
+    {
+      "schema_version": 1,
+      "id": "opendash-starter/header-cta",
+      "title": "Header Cta",
+      "category": "template",
+      "icon": "layout",
+      "render": "render.html",
+      "allowed_contexts": [
+        "part:header"
+      ],
+      "allowed_parents": [
+        "core/column"
+      ],
+      "fields": [
+        {
+          "type": "select",
+          "key": "header_cta_label_source",
+          "label": "Header Cta Label Source",
+          "options": [
+            {
+              "value": "theme",
+              "label": "Theme default"
+            },
+            {
+              "value": "custom",
+              "label": "Custom"
+            }
+          ],
+          "default": "theme"
+        },
+        {
+          "key": "header_cta_label",
+          "label": "Nhãn nút đầu trang",
+          "type": "text",
+          "default": "Khám phá ngay",
+          "conditions": [
+            [
+              {
+                "field": "header_cta_label_source",
+                "op": "eq",
+                "value": "custom"
+              }
+            ]
+          ]
+        },
+        {
+          "type": "select",
+          "key": "header_cta_url_source",
+          "label": "Header Cta Url Source",
+          "options": [
+            {
+              "value": "theme",
+              "label": "Theme default"
+            },
+            {
+              "value": "custom",
+              "label": "Custom"
+            }
+          ],
+          "default": "theme"
+        },
+        {
+          "key": "header_cta_url",
+          "label": "Đường dẫn nút đầu trang",
+          "type": "url",
+          "default": "/gioi-thieu",
+          "conditions": [
+            [
+              {
+                "field": "header_cta_url_source",
+                "op": "eq",
+                "value": "custom"
+              }
+            ]
+          ]
+        },
+        {
+          "type": "color",
+          "key": "text_color",
+          "label": "Text color",
+          "css_var": "--od-part-color"
+        }
+      ]
+    }
+  ]
+}

@@ -1,5 +1,6 @@
 //! Current package HTTP metadata and journaled update/delete endpoints.
 use super::ThemeStoreRoot;
+use crate::l10n::host_extractors::{HostBytes, HostQuery};
 use crate::{
     auth::require_admin_with_csrf,
     error::{ApiError, ApiResult},
@@ -150,7 +151,7 @@ pub fn view(p: packages::InstalledPackage, root: &Path) -> PackageView {
     }
 }
 pub fn retired() -> Response {
-    (StatusCode::GONE,Json(serde_json::json!({"code":"package_revision_retired","message":"Package revision history has been retired. Refresh the installed package list.","refresh_url":"/api/admin/themes"}))).into_response()
+    crate::l10n::error_policy::core_json_error((StatusCode::GONE,Json(serde_json::json!({"code":"package_revision_retired","message":"Package revision history has been retired. Refresh the installed package list.","refresh_url":"/api/admin/themes"}))).into_response(), vec!["/message".to_owned()])
 }
 pub fn generation(headers: &HeaderMap) -> ApiResult<i64> {
     let s = headers
@@ -175,7 +176,7 @@ pub async fn update_theme(
     Extension(root): Extension<ThemeStoreRoot>,
     RoutePath(key): RoutePath<String>,
     headers: HeaderMap,
-    bytes: Bytes,
+    HostBytes(bytes): HostBytes,
 ) -> ApiResult<Response> {
     require_admin_with_csrf(&headers, &db).await?;
     let id = opendash_core::package_storage::decode_id_key(&key).map_err(ApiError::bad_request)?;
@@ -206,7 +207,7 @@ pub async fn delete_theme(
     State(db): State<sqlx::SqlitePool>,
     Extension(root): Extension<ThemeStoreRoot>,
     RoutePath(key): RoutePath<String>,
-    Query(query): Query<PackageQuery>,
+    HostQuery(query): HostQuery<PackageQuery>,
     headers: HeaderMap,
 ) -> ApiResult<Response> {
     require_admin_with_csrf(&headers, &db).await?;
@@ -271,7 +272,7 @@ pub async fn update_plugin(
     State(manager): State<Arc<PluginManager>>,
     RoutePath(id): RoutePath<String>,
     headers: HeaderMap,
-    bytes: Bytes,
+    HostBytes(bytes): HostBytes,
 ) -> ApiResult<Response> {
     require_admin_with_csrf(&headers, &db).await?;
     let expected = generation(&headers)?;
@@ -328,7 +329,7 @@ pub async fn delete_plugin(
     State(coordinator): State<Arc<SiteCoordinator>>,
     State(manager): State<Arc<PluginManager>>,
     RoutePath(id): RoutePath<String>,
-    Query(query): Query<DeletePluginQuery>,
+    HostQuery(query): HostQuery<DeletePluginQuery>,
     headers: HeaderMap,
 ) -> ApiResult<Response> {
     require_admin_with_csrf(&headers, &db).await?;
@@ -372,7 +373,7 @@ pub async fn unregister_plugin(
         coordinator,
         manager,
         id,
-        Query(DeletePluginQuery {
+        HostQuery(DeletePluginQuery {
             delete_files: Some(false),
         }),
         headers,

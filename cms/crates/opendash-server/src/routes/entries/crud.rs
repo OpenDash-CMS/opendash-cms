@@ -1,10 +1,11 @@
 use super::*;
+use crate::l10n::host_extractors::{HostJson, HostPath, HostQuery};
 
 pub async fn entry_list(
     State(db): State<SqlitePool>,
     headers: HeaderMap,
-    Path(type_key): Path<String>,
-    Query(pagination): Query<EntryPagination>,
+    HostPath(type_key): HostPath<String>,
+    HostQuery(pagination): HostQuery<EntryPagination>,
 ) -> ApiResult<Json<Vec<entry_storage::ContentEntryRecord>>> {
     let actor = require_session(&headers, &db).await?;
     content_schema(&db, &type_key).await?;
@@ -61,7 +62,7 @@ pub async fn entry_list(
 pub async fn entry_get(
     State(db): State<SqlitePool>,
     headers: HeaderMap,
-    Path((type_key, id)): Path<(String, i64)>,
+    HostPath((type_key, id)): HostPath<(String, i64)>,
 ) -> ApiResult<Response> {
     let actor = require_session(&headers, &db).await?;
     valid_type_key(&type_key)?;
@@ -85,8 +86,8 @@ pub async fn entry_create(
     State(db): State<SqlitePool>,
     State(hooks): State<Arc<HookDispatcher>>,
     headers: HeaderMap,
-    Path(type_key): Path<String>,
-    Json(mut input): Json<ContentEntryInput>,
+    HostPath(type_key): HostPath<String>,
+    HostJson(mut input): HostJson<ContentEntryInput>,
 ) -> ApiResult<Response> {
     let actor = require_session_with_csrf(&headers, &db).await?;
     let schema = content_schema(&db, &type_key).await?;
@@ -128,9 +129,13 @@ pub async fn entry_create(
             "candidate_values": &input.values,
             "term_ids": &input.term_ids,
         });
-        let patch = hooks
+        let patch = match hooks
             .dispatch_content_prepare_save(&type_key, actor_role, eff, prepare_payload)
-            .await?;
+            .await
+        {
+            Ok(patch) => patch,
+            Err(error) => return Ok(error.into_response()),
+        };
         if apply_prepare_save_patch_to_entry_input(&mut input, patch) {
             entry_storage::check_entry_role_gate_before_lookup(
                 eff,
@@ -172,7 +177,10 @@ pub async fn entry_create(
         .dispatch_content_before_save_for_actor(&type_key, actor_role, candidate)
         .await
     {
-        return Ok((StatusCode::UNPROCESSABLE_ENTITY, Json(veto)).into_response());
+        return Ok(crate::l10n::error_policy::veto_response(
+            veto,
+            axum::http::HeaderMap::new(),
+        ));
     }
     let entry = match preflight_schema_token.as_deref() {
         Some(tok) => {
@@ -258,8 +266,8 @@ pub async fn entry_update(
     State(db): State<SqlitePool>,
     State(hooks): State<Arc<HookDispatcher>>,
     headers: HeaderMap,
-    Path((type_key, id)): Path<(String, i64)>,
-    Json(mut input): Json<ContentEntryInput>,
+    HostPath((type_key, id)): HostPath<(String, i64)>,
+    HostJson(mut input): HostJson<ContentEntryInput>,
 ) -> ApiResult<Response> {
     let actor = require_session_with_csrf(&headers, &db).await?;
     let version = expected_version(&headers)?;
@@ -327,9 +335,13 @@ pub async fn entry_update(
             "candidate_values": &input.values,
             "term_ids": &input.term_ids,
         });
-        let patch = hooks
+        let patch = match hooks
             .dispatch_content_prepare_save(&type_key, actor_role, eff, prepare_payload)
-            .await?;
+            .await
+        {
+            Ok(patch) => patch,
+            Err(error) => return Ok(error.into_response()),
+        };
         if apply_prepare_save_patch_to_entry_input(&mut input, patch) {
             entry_storage::check_entry_role_gate_before_lookup(
                 eff,
@@ -380,7 +392,10 @@ pub async fn entry_update(
         .dispatch_content_before_save_for_actor(&type_key, actor_role, candidate)
         .await
     {
-        return Ok((StatusCode::UNPROCESSABLE_ENTITY, Json(veto)).into_response());
+        return Ok(crate::l10n::error_policy::veto_response(
+            veto,
+            axum::http::HeaderMap::new(),
+        ));
     }
     let entry = match preflight_schema_token.as_deref() {
         Some(tok) => {
@@ -438,7 +453,7 @@ pub async fn entry_delete(
     State(db): State<SqlitePool>,
     State(hooks): State<Arc<HookDispatcher>>,
     headers: HeaderMap,
-    Path((type_key, id)): Path<(String, i64)>,
+    HostPath((type_key, id)): HostPath<(String, i64)>,
 ) -> ApiResult<Response> {
     let actor = require_session_with_csrf(&headers, &db).await?;
     let version = expected_version(&headers)?;
@@ -470,8 +485,8 @@ pub async fn entry_composite_update(
     State(db): State<SqlitePool>,
     State(hooks): State<Arc<HookDispatcher>>,
     headers: HeaderMap,
-    Path((type_key, id)): Path<(String, i64)>,
-    Json(mut input): Json<entry_storage::CompositeEntrySaveInput>,
+    HostPath((type_key, id)): HostPath<(String, i64)>,
+    HostJson(mut input): HostJson<entry_storage::CompositeEntrySaveInput>,
 ) -> ApiResult<Response> {
     let actor = require_session_with_csrf(&headers, &db).await?;
     valid_type_key(&type_key)?;
@@ -495,9 +510,13 @@ pub async fn entry_composite_update(
             "candidate_values": &plan.merged_input.values,
             "term_ids": &plan.merged_input.term_ids,
         });
-        let patch = hooks
+        let patch = match hooks
             .dispatch_content_prepare_save(&type_key, actor_role, &eff, prepare_payload)
-            .await?;
+            .await
+        {
+            Ok(patch) => patch,
+            Err(error) => return Ok(error.into_response()),
+        };
         if apply_prepare_save_patch_to_composite_input(&mut input, patch) {
             plan = entry_storage::prepare_composite_entry_save(
                 &db,
@@ -525,7 +544,10 @@ pub async fn entry_composite_update(
         .dispatch_content_before_save_for_actor(&type_key, actor_role, candidate)
         .await
     {
-        return Ok((StatusCode::UNPROCESSABLE_ENTITY, Json(veto)).into_response());
+        return Ok(crate::l10n::error_policy::veto_response(
+            veto,
+            axum::http::HeaderMap::new(),
+        ));
     }
     let result =
         entry_storage::commit_composite_entry_save(&db, &actor, &type_key, Some(id), &input, &plan)

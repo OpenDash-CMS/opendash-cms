@@ -19,6 +19,7 @@ impl PluginManager {
             (
                 status,
                 PluginRunResponse {
+                    core_origin: true,
                     success: false,
                     data: None,
                     error: Some(msg),
@@ -32,7 +33,7 @@ impl PluginManager {
             return Err(mk_err(
                 StatusCode::FORBIDDEN,
                 "content_write_denied",
-                "Gói mở rộng không có quyền ghi loại nội dung này.".into(),
+                "The extension does not have permission to write this content type.".into(),
             ));
         }
         let actor_role = match actor.user.role {
@@ -73,7 +74,9 @@ impl PluginManager {
                 return Err(mk_err(
                     StatusCode::FORBIDDEN,
                     "field_edit_forbidden",
-                    format!("Gói mở rộng hoặc tài khoản không có quyền ghi trường '{field_key}'."),
+                    format!(
+                        "The extension or account does not have permission to write field '{field_key}'."
+                    ),
                 ));
             }
         }
@@ -172,6 +175,7 @@ impl PluginManager {
             return Err((
                 StatusCode::UNPROCESSABLE_ENTITY,
                 PluginRunResponse {
+                    core_origin: veto.core_origin,
                     success: false,
                     data: serde_json::to_value(&veto).ok(),
                     error: Some(veto.message),
@@ -192,7 +196,7 @@ impl PluginManager {
                     mk_err(
                         StatusCode::PRECONDITION_REQUIRED,
                         "missing_expected_version",
-                        "Cập nhật nội dung yêu cầu expected_version.".into(),
+                        "Updating content requires expected_version.".into(),
                     )
                 })?;
                 crate::storage::entries::update_entry_with_fence(

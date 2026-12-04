@@ -1,3 +1,4 @@
+import { metadataLabel } from '../../i18n/metadata.ts';
 import { __, useI18n } from '../../i18n/index.tsx';
 import { formatNumber } from '../../i18n/format.ts';
 import React, { useEffect, useState } from 'react';
@@ -6,7 +7,6 @@ import { getDashboard, type DashboardCounts } from '../../api/dashboard.ts';
 import { AdminAlert, AdminButton } from '../../components/AdminPrimitives.tsx';
 import { DashboardWidgets } from './DashboardWidgets.tsx';
 import { DashboardWidgetsSection } from './DashboardWidgetsSection.tsx';
-
 interface DashboardPageProps {
   onApiError: (error: unknown, fallback: string) => void;
 }
@@ -84,7 +84,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onApiError }) => {
             className="min-w-0 rounded-xl border border-zinc-200 bg-white p-4"
             data-dashboard-metric={metric.kind + '-' + metric.status}
           >
-            <p className="text-xs font-medium text-zinc-500">{metric.label}</p>
+            <p className="text-xs font-medium text-zinc-500">{metadataLabel(metric, 'label', metric.label)}</p>
             <p className="mt-2 text-2xl font-semibold tracking-tight tabular-nums text-zinc-950">
               {loading ? <span role="status" className="text-sm font-medium text-zinc-400">{__("Loading…")}</span>
                 : counts ? formatNumber(counts[metric.kind][metric.status])

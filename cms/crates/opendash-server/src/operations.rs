@@ -105,7 +105,7 @@ impl std::fmt::Display for MaintenanceError {
                 f,
                 "Hết thời gian chờ drain ({active_writers} tác vụ ghi vẫn đang chạy)."
             ),
-            Self::EpochOverflow => write!(f, "Tràn bộ đếm chu kỳ bảo trì trong tiến trình."),
+            Self::EpochOverflow => write!(f, "In-process maintenance epoch counter overflow."),
         }
     }
 }

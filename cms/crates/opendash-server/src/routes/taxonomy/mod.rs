@@ -58,7 +58,7 @@ pub(super) fn expected_version(headers: &HeaderMap) -> ApiResult<i64> {
     let digits = raw
         .strip_prefix("\"v")
         .and_then(|v| v.strip_suffix('"'))
-        .ok_or_else(|| ApiError::bad_request("If-Match phải có dạng \"v1\"."))?;
+        .ok_or_else(|| ApiError::bad_request("If-Match must have the format \"v1\"."))?;
     if digits.is_empty() || digits.starts_with('0') || !digits.bytes().all(|b| b.is_ascii_digit()) {
         return Err(ApiError::bad_request("If-Match không hợp lệ."));
     }

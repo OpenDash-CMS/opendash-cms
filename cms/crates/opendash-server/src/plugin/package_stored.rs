@@ -95,9 +95,9 @@ pub(super) fn walk_plugin_dir(
     for entry in entries {
         let entry = entry.map_err(|e| format!("Lỗi đọc mục thư mục plugin: {e}"))?;
         let file_name = entry.file_name();
-        let name = file_name.to_str().ok_or_else(|| {
-            "Tên file hoặc thư mục trong plugin không phải UTF-8 hợp lệ.".to_owned()
-        })?;
+        let name = file_name
+            .to_str()
+            .ok_or_else(|| "Plugin file or directory name is not valid UTF-8.".to_owned())?;
         if name.starts_with('.') {
             return Err(format!("Không cho phép entry ẩn trong plugin: {name}"));
         }
@@ -148,17 +148,19 @@ pub(super) fn walk_plugin_dir(
                     "Đường dẫn plugin bị trùng lặp không phân biệt hoa thường: {rel_path}"
                 ));
             }
-            let max_file_limit =
-                (if matches!(rel_path.as_str(), "blocks.json" | "admin-extensions.json") {
-                    Some(crate::package::V2_MAX_TEXT_BYTES)
-                } else {
-                    plugin_entry_max_bytes(&rel_path)
-                })
-                .ok_or_else(|| {
-                    format!(
-                        "Thư mục plugin chứa file không được hỗ trợ trong hợp đồng ABI: {rel_path}"
-                    )
-                })?;
+            let max_file_limit = (if matches!(
+                rel_path.as_str(),
+                "blocks.json" | "admin-extensions.json"
+            ) {
+                Some(crate::package::V2_MAX_TEXT_BYTES)
+            } else {
+                plugin_entry_max_bytes(&rel_path)
+            })
+            .ok_or_else(|| {
+                format!(
+                    "Plugin directory contains a file unsupported by the ABI contract: {rel_path}"
+                )
+            })?;
             let remaining_total =
                 MAX_UNCOMPRESSED_TOTAL_BYTES.saturating_sub(*total_actual_uncompressed);
             let read_cap = std::cmp::min(max_file_limit, remaining_total);
@@ -178,7 +180,7 @@ pub(super) fn walk_plugin_dir(
             }
             *total_actual_uncompressed = total_actual_uncompressed
                 .checked_add(buffer.len())
-                .ok_or_else(|| "Tổng dung lượng plugin vượt quá giới hạn.".to_owned())?;
+                .ok_or_else(|| "Total plugin size exceeds the limit.".to_owned())?;
             if *total_actual_uncompressed > MAX_UNCOMPRESSED_TOTAL_BYTES {
                 return Err("Tổng dung lượng plugin vượt quá giới hạn 10 MB.".to_owned());
             }

@@ -10,7 +10,7 @@ impl PluginManager {
         if self.recovery.is_safe_mode() {
             return Err((
                 StatusCode::SERVICE_UNAVAILABLE,
-                "Hệ thống đang ở safe mode sau khi khôi phục; route mở rộng tạm khóa.".into(),
+                "The system is in safe mode after restoration; extension routes are temporarily locked.".into(),
             ));
         }
         if opendash_core::id::validate_package_id(pkg).is_err() {
@@ -141,6 +141,7 @@ impl PluginManager {
             (
                 status,
                 PluginRunResponse {
+                    core_origin: true,
                     success: false,
                     data: None,
                     error: Some(msg),
@@ -155,7 +156,7 @@ impl PluginManager {
             return Err(mk_err(
                 StatusCode::SERVICE_UNAVAILABLE,
                 "safe_mode",
-                "Hệ thống đang ở safe mode sau khi khôi phục; route mở rộng tạm khóa.".into(),
+                "The system is in safe mode after restoration; extension routes are temporarily locked.".into(),
             ));
         }
 
@@ -263,14 +264,14 @@ impl PluginManager {
                     return Err(mk_err(
                         StatusCode::FORBIDDEN,
                         "content_write_denied",
-                        "Ghi nội dung bị cấm trên public route.".into(),
+                        "Content writes are forbidden on public routes.".into(),
                     ));
                 };
                 if principal == ExecutionPrincipal::Public {
                     return Err(mk_err(
                         StatusCode::FORBIDDEN,
                         "content_write_denied",
-                        "Ghi nội dung bị cấm trên public route.".into(),
+                        "Content writes are forbidden on public routes.".into(),
                     ));
                 }
                 let version_before = cmd.expected_version;
@@ -307,28 +308,29 @@ impl PluginManager {
                     return Err(mk_err(
                         StatusCode::FORBIDDEN,
                         "content_delete_denied",
-                        "Chỉ content_delete được phép trên custom route; restore/purge yêu cầu action xác nhận.".into(),
+                        "Only content_delete is allowed on custom routes; restore/purge require a confirmation action.".into(),
                     ));
                 }
                 let Some(actor) = actor else {
                     return Err(mk_err(
                         StatusCode::FORBIDDEN,
                         "content_delete_denied",
-                        "Xóa nội dung bị cấm trên public route.".into(),
+                        "Content deletion is forbidden on public routes.".into(),
                     ));
                 };
                 if principal == ExecutionPrincipal::Public {
                     return Err(mk_err(
                         StatusCode::FORBIDDEN,
                         "content_delete_denied",
-                        "Xóa nội dung bị cấm trên public route.".into(),
+                        "Content deletion is forbidden on public routes.".into(),
                     ));
                 }
                 if !manifest.can_delete_content_type(&del.type_key) {
                     return Err(mk_err(
                         StatusCode::FORBIDDEN,
                         "content_delete_denied",
-                        "Gói mở rộng không có quyền xóa loại nội dung này.".into(),
+                        "The extension does not have permission to delete this content type."
+                            .into(),
                     ));
                 }
                 let fence = crate::storage::entries::PluginActionFence {

@@ -1,3 +1,4 @@
+import { metadataLabel } from '../../i18n/metadata.ts';
 import { TaxonomyIdentityFields } from './TaxonomyIdentityFields.tsx';
 import { useAdminConfirm } from '../../components/AdminConfirmProvider.tsx';
 import { getEffectiveBcp47, __, useI18n } from '../../i18n/index.tsx';
@@ -16,7 +17,6 @@ import {
   AdminTabPanel,
   AdminTabs,
 } from '../../components/AdminPrimitives.tsx';
-
 import {
   type TaxonomyDefsTabId, type Props, type FormValues, type DefinitionsDraft,
   definitionDrafts, draftScope, keysEqual, getConfiguredTaxonomies, selectedKeys, blank, fromDefinition,
@@ -476,7 +476,7 @@ export function TaxonomyDefinitionsPage({ user, siteInstanceId, csrfToken, onApi
           {ordered.map(item => <div key={item.key} className={`rounded-xl border p-3.5 transition-colors ${activeKey === item.key ? 'border-od-accent bg-blue-50/50' : 'border-zinc-200 bg-white'}`}>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="min-w-0">
-                <p className="break-words text-sm font-semibold text-zinc-950">{item.label} <span className="font-normal text-zinc-500">({item.key})</span></p>
+                <p className="break-words text-sm font-semibold text-zinc-950">{metadataLabel(item, 'label', item.label)} <span className="font-normal text-zinc-500">({item.key})</span></p>
                 <p className="mt-0.5 text-xs text-zinc-500">{item.hierarchical ? __("Hierarchical") : __("Flat")} · {item.public ? __("Public") : __("Private")} · {item.owner.kind} · v{item.version}</p>
                 {item.provider_status !== 'active' || item.declaration_state !== 'declared' ?
                   <p className="mt-0.5 text-xs text-amber-800">{__("Provider {{status}}, declaration {{state}}; data is retained.", { status: item.provider_status, state: item.declaration_state })}</p> : null}
@@ -539,7 +539,7 @@ export function TaxonomyDefinitionsPage({ user, siteInstanceId, csrfToken, onApi
               setTypeKey(event.target.value); setError('');
             }}>
             {types.filter(item => item.descriptor.key !== 'section').map(item =>
-              <option key={item.descriptor.key} value={item.descriptor.key}>{item.descriptor.label} ({item.descriptor.key})</option>)}
+              <option key={item.descriptor.key} value={item.descriptor.key}>{metadataLabel(item.descriptor, 'label', item.descriptor.label)} ({item.descriptor.key})</option>)}
           </select>
         </label>
         {eligibilityLoading && <p role="status" className="text-xs text-zinc-500">{__("Loading eligibility configuration…")}</p>}
@@ -549,7 +549,7 @@ export function TaxonomyDefinitionsPage({ user, siteInstanceId, csrfToken, onApi
               disabled={!typeEditable || busy || eligibilityLoading || eligibilityConflict}
               onChange={event => setEligible(previous => event.target.checked
                 ? [...previous, item.key] : previous.filter(key => key !== item.key))}/>
-            <span>{item.label} ({item.key})
+            <span>{metadataLabel(item, 'label', item.label)} ({item.key})
               {(item.provider_status !== 'active' || item.declaration_state !== 'declared') &&
                 <span className="block text-xs text-amber-700">{__("Provider inactive or declaration withdrawn; configured associations are retained.")}</span>}
             </span>

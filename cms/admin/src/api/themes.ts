@@ -1,3 +1,4 @@
+import { inheritMetadataDisplay } from '../i18n/metadata.ts';
 import { packageKey, type CurrentPackage } from './packages.ts';
 import { __, _x } from '../i18n/index.tsx';
 import type { FieldSpec } from '../fields/types.ts';
@@ -73,13 +74,13 @@ export async function getThemes(): Promise<ThemesSummary> {
     defaultErrorMessage: _x("Could not load themes.", "api.themes"),
   });
   if (!('items' in data)) return data;
-  const revisions: ThemeRevisionSummary[] = data.items.map(p => ({
+  const revisions: ThemeRevisionSummary[] = data.items.map(p => inheritMetadataDisplay({
     name: p.name, description: p.description, screenshot_url: p.screenshot_url, created_at: null,
     revision_id: `current:${p.package_id}:${p.install_generation}`, theme_id: p.package_id,
     version: p.version, display_version: p.version, revision_digest: p.content_digest ?? '',
     source_format: 'v1', source_kind: 'folder', install_generation: p.install_generation, availability: p.availability,
     load_error: p.availability !== 'ready' ? { code: p.error_code ?? 'files_missing', message: p.availability === 'missing' ? __('Package files are missing.') : __('Package files changed. Upload a validated ZIP to update them.') } : null,
-  }));
+  }, p));
   const selected = revisions.find(p => p.theme_id === data.active.theme_id);
   return { version: data.active.selection_version, revisions, selection: {
     revision_id: selected?.revision_id ?? null, theme_id: data.active.theme_id, version: data.active.selection_version, source_format: selected ? 'v1' : null,

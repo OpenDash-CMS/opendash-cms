@@ -387,7 +387,7 @@ pub(in crate::storage) async fn set_site_rewrite_override_in_tx(
     let map = match resource_kind {
         "content_type" => &mut input.content_type_bases,
         "taxonomy" => &mut input.taxonomy_bases,
-        _ => return Err(ApiError::bad_request("resource_kind rewrite không hợp lệ.")),
+        _ => return Err(ApiError::bad_request("Invalid rewrite resource_kind.")),
     };
     match next_val {
         Some(Some(base)) => {

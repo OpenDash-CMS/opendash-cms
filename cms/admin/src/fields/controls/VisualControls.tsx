@@ -1,3 +1,4 @@
+import { metadataLabel } from '../../i18n/metadata.ts';
 import React, { useId, useMemo, useState } from 'react';
 import { ColorSwatchControl } from '../../builder/StudioFieldControls.tsx';
 import { AdminButton } from '../../components/AdminPrimitives.tsx';
@@ -5,7 +6,6 @@ import { useI18n } from '../../i18n/index.tsx';
 import { CORE_ICONS, CORE_ICON_MAP } from '../icons.ts';
 import type { FieldSpec } from '../types.ts';
 import { FieldLabelHeader } from './BasicControls.tsx';
-
 function splitHexAlpha(raw: string): { rgbHex: string; alpha: number } | null {
   if (/^#[0-9a-fA-F]{6}$/.test(raw)) {
     return { rgbHex: raw.toLowerCase(), alpha: 255 };
@@ -40,7 +40,7 @@ export const ColorControl: React.FC<{
     <div className="space-y-1.5" data-testid={`field-color-${field.key}`}>
       <ColorSwatchControl
         id={id}
-        label={field.label}
+        label={metadataLabel(field, 'label', field.label)}
         value={strVal}
         disabled={disabled}
         onChange={onChange}
@@ -92,7 +92,7 @@ export const IconPickerControl: React.FC<{
 
   return (
     <div className="space-y-1.5" data-testid={`field-icon-${field.key}`}>
-      <FieldLabelHeader label={field.label} required={field.required} />
+      <FieldLabelHeader label={metadataLabel(field, 'label', field.label)} required={field.required} />
       <div className="flex items-center gap-2 rounded-md border border-zinc-300 bg-white px-2.5 py-1.5">
         <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded border border-zinc-200 bg-zinc-50 text-zinc-700">
           {currentPaths ? (

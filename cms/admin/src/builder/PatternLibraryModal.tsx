@@ -1,3 +1,4 @@
+import { metadataLabel } from '../i18n/metadata.ts';
 import { isThemeAssetPath } from '../api/themeAssetUrl.ts';
 import { SyncedPatternsTab } from './SyncedPatternsTab.tsx';
 import { StudioBlockWireframe } from '../studio/StudioBlockWireframe.tsx';
@@ -6,7 +7,6 @@ import { useEffect, useRef, useState } from 'react';
 import { getThemePattern, listThemePatterns, type ThemePatternItem } from '../api/patterns.ts';
 import { AdminButton } from '../components/AdminPrimitives.tsx';
 import type { BuilderDocument } from './document.ts';
-
 interface Props {
   allowSynced?: boolean;
   themeRevision?: number;
@@ -166,8 +166,8 @@ export function PatternLibraryModal({ onClose, onInsert, onApiError, allowSynced
                       : <StudioBlockWireframe kind={item.key} />}
                     <div className="flex flex-1 flex-col gap-2 p-4">
                       <span className="text-xs font-medium uppercase tracking-wide text-sky-700">{item.category}</span>
-                      <h3 className="!m-0 text-base font-semibold text-slate-900">{item.title}</h3>
-                      {item.description && <p className="text-sm text-slate-600">{item.description}</p>}
+                      <h3 className="!m-0 text-base font-semibold text-slate-900">{metadataLabel(item, 'title', item.title)}</h3>
+                      {item.description && <p className="text-sm text-slate-600">{metadataLabel(item, 'description', item.description)}</p>}
                       <AdminButton variant="primary" size="sm" className="mt-auto w-full" disabled={Boolean(inserting)}
                         data-testid={'insert-theme-pattern-' + item.key}
                         onClick={() => void insert(item)}>

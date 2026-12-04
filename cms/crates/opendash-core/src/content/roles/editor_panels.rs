@@ -151,7 +151,7 @@ pub fn build_core_and_group_panels(
     panels.push(core_panel(
         "core:header_bar",
         "header_bar",
-        "Thanh tiêu đề",
+        crate::l10n::mark_msgid("Header bar"),
         type_key,
         EditorRegion::HeaderBar,
         vec![EditorRegion::HeaderBar],
@@ -162,7 +162,7 @@ pub fn build_core_and_group_panels(
     panels.push(core_panel(
         "core:title_slug",
         "title_slug",
-        "Tiêu đề & Đường dẫn",
+        crate::l10n::mark_msgid("Title & permalink"),
         type_key,
         EditorRegion::MainPrimary,
         all_regions.clone(),
@@ -175,7 +175,7 @@ pub fn build_core_and_group_panels(
         panels.push(core_panel(
             "core:body_editor",
             "body_editor",
-            "Nội dung chính",
+            crate::l10n::mark_msgid("Main content"),
             type_key,
             EditorRegion::MainPrimary,
             all_regions.clone(),
@@ -191,7 +191,7 @@ pub fn build_core_and_group_panels(
         panels.push(core_panel(
             "core:excerpt",
             "excerpt",
-            "Tóm tắt",
+            crate::l10n::mark_msgid("Excerpt"),
             type_key,
             EditorRegion::MainBottom,
             all_regions.clone(),
@@ -204,7 +204,7 @@ pub fn build_core_and_group_panels(
     panels.push(core_panel(
         "core:seo",
         "seo",
-        "Cấu hình SEO",
+        crate::l10n::mark_msgid("SEO settings"),
         type_key,
         EditorRegion::MainBottom,
         all_regions.clone(),
@@ -216,7 +216,7 @@ pub fn build_core_and_group_panels(
     panels.push(core_panel(
         "core:publish_box",
         "publish_box",
-        "Xuất bản & Trạng thái",
+        crate::l10n::mark_msgid("Publish & status"),
         type_key,
         EditorRegion::Sidebar,
         all_regions.clone(),
@@ -234,7 +234,7 @@ pub fn build_core_and_group_panels(
         panels.push(core_panel(
             "core:page_attributes",
             "page_attributes",
-            "Thuộc tính trang",
+            crate::l10n::mark_msgid("Page attributes"),
             type_key,
             EditorRegion::Sidebar,
             all_regions.clone(),
@@ -250,7 +250,7 @@ pub fn build_core_and_group_panels(
         panels.push(core_panel(
             "core:featured_image",
             "featured_image",
-            "Ảnh đại diện",
+            crate::l10n::mark_msgid("Featured image"),
             type_key,
             EditorRegion::Sidebar,
             all_regions.clone(),
@@ -264,7 +264,7 @@ pub fn build_core_and_group_panels(
         panels.push(core_panel(
             "core:taxonomies",
             "taxonomies",
-            "Phân loại",
+            crate::l10n::mark_msgid("Taxonomies"),
             type_key,
             EditorRegion::Sidebar,
             all_regions.clone(),

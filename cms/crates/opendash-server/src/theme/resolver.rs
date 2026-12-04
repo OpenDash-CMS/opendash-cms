@@ -27,13 +27,13 @@ pub(super) fn required_theme_utf8<'a>(
     path: &str,
 ) -> Result<&'a str, V2ZipError> {
     let bytes = files.get(path).ok_or(V2ZipError::BadRequest(
-        "Thiếu file theme được khai báo trong theme.json.",
+        "A theme file declared in theme.json is missing.",
     ))?;
     let source = std::str::from_utf8(bytes)
-        .map_err(|_| V2ZipError::BadRequest("File theme v1 phải là UTF-8 hợp lệ."))?;
+        .map_err(|_| V2ZipError::BadRequest("Theme v1 file must be valid UTF-8."))?;
     if source.trim().is_empty() {
         return Err(V2ZipError::BadRequest(
-            "File theme v1 được khai báo không được để trống.",
+            "Declared theme v1 file must not be empty.",
         ));
     }
     Ok(source)
@@ -138,12 +138,12 @@ pub fn parse_theme_declarations(manifest_json: &str) -> Result<ThemeDeclarations
         )?;
     }
     if parsed.options_pages.len() > opendash_core::content::MAX_CUSTOM_OPTIONS_PAGES_PER_PACKAGE {
-        return Err("Theme vượt quá số lượng tối đa custom_options_pages cho phép.");
+        return Err("Theme exceeds the maximum permitted number of custom_options_pages.");
     }
     let mut seen_pages = std::collections::HashSet::new();
     for page in &mut parsed.options_pages {
         if !seen_pages.insert(page.page_key.clone()) {
-            return Err("Theme khai báo trùng page_key trong options_pages.");
+            return Err("Theme declares duplicate page_key values in options_pages.");
         }
         page.validate_and_normalize()?;
     }

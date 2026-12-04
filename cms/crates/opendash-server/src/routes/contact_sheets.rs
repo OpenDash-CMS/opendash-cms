@@ -1,7 +1,6 @@
 use axum::{
     Extension, Json,
-    body::Bytes,
-    extract::{Path, State, rejection::JsonRejection},
+    extract::{State, rejection::JsonRejection},
     http::{HeaderMap, StatusCode},
     response::{IntoResponse, Response},
 };
@@ -15,6 +14,7 @@ use crate::{
     auth::{forbid_bearer_token, require_admin, require_admin_with_csrf},
     contact_sheets::SheetSyncService,
     error::{ApiError, ApiResult},
+    l10n::host_extractors::{HostBytes, HostPath},
     routes::settings::{no_store_headers, parse_if_match_allow_zero},
     secrets::SecretStore,
     storage::contact_sheets::{self as sheet_store, SheetConfigUpdate},
@@ -70,7 +70,7 @@ fn parse_json<T: serde::de::DeserializeOwned>(
 pub async fn admin_get_form_sheet(
     State(db): State<SqlitePool>,
     headers: HeaderMap,
-    Path(id): Path<i64>,
+    HostPath(id): HostPath<i64>,
 ) -> ApiResult<Response> {
     let actor = require_admin(&headers, &db).await?;
     forbid_bearer_token(&actor)?;
@@ -84,7 +84,7 @@ pub async fn admin_put_form_sheet(
     State(db): State<SqlitePool>,
     Extension(secrets): Extension<SecretStore>,
     headers: HeaderMap,
-    Path(id): Path<i64>,
+    HostPath(id): HostPath<i64>,
     payload: Result<Json<SheetConfigPutBody>, JsonRejection>,
 ) -> ApiResult<Response> {
     let actor = require_admin_with_csrf(&headers, &db).await?;
@@ -186,8 +186,8 @@ pub async fn admin_test_form_sheet(
     State(db): State<SqlitePool>,
     Extension(sheet_sync_service): Extension<SheetSyncService>,
     headers: HeaderMap,
-    Path(id): Path<i64>,
-    bytes: Bytes,
+    HostPath(id): HostPath<i64>,
+    HostBytes(bytes): HostBytes,
 ) -> ApiResult<Response> {
     let actor = require_admin_with_csrf(&headers, &db).await?;
     forbid_bearer_token(&actor)?;
@@ -209,7 +209,7 @@ pub async fn admin_sync_submission_sheet(
     Extension(sheet_sync_service): Extension<SheetSyncService>,
     recovery: Option<Extension<crate::config::RecoveryState>>,
     headers: HeaderMap,
-    Path(id): Path<i64>,
+    HostPath(id): HostPath<i64>,
     payload: Result<Json<SyncSubmissionBody>, JsonRejection>,
 ) -> ApiResult<Response> {
     let actor = require_admin_with_csrf(&headers, &db).await?;

@@ -1,10 +1,10 @@
+import { metadataLabel } from '../../i18n/metadata.ts';
 import React from 'react';
 import type { OwnedContentTypeWithSettings } from '../../api/content.ts';
 import type { TaxonomySelectionMode, TaxonomyTerm } from '../../api/taxonomy.ts';
 import type { TermPickerStyle } from '../../fields/types.ts';
 import { __ } from '../../i18n/index.tsx';
 import type { FormValues } from './taxonomyDefinitionsHelpers.ts';
-
 export interface TaxonomySettingsPanelProps {
   isNew: boolean;
   form: FormValues;
@@ -215,7 +215,7 @@ export const TaxonomySettingsPanel: React.FC<TaxonomySettingsPanelProps> = ({
                 onChange={e => toggleCpt(ct.descriptor.key, e.target.checked)}
               />
               <span>
-                {ct.descriptor.label}{' '}
+                {metadataLabel(ct.descriptor, 'label', ct.descriptor.label)}{' '}
                 <span className="font-mono text-[11px] text-zinc-500">({ct.descriptor.key})</span>
               </span>
             </label>

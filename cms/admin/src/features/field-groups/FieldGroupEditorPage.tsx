@@ -1,3 +1,4 @@
+import { enumLabel } from '../../i18n/enumLabels.ts';
 import { useRowUids } from '../../components/useRowUids.ts';
 import React, { useEffect, useState } from 'react';
 import { ApiClientError } from '../../api/client.ts';
@@ -353,10 +354,10 @@ export const FieldGroupEditorPage: React.FC<FieldGroupEditorPageProps> = ({
             <span>{__("Editor region")}</span>
             <select className={INPUT_CLASS} value={presentation.region} disabled={isReadOnlyProvider || saving}
               onChange={e => setPresentation(p => ({ ...p, region: e.target.value as EditorRegion }))}>
-              <option value="main_top">main_top</option>
-              <option value="main_primary">main_primary</option>
-              <option value="main_bottom">main_bottom</option>
-              <option value="sidebar">sidebar</option>
+              <option value="main_top">{enumLabel('main_top')}</option>
+              <option value="main_primary">{enumLabel('main_primary')}</option>
+              <option value="main_bottom">{enumLabel('main_bottom')}</option>
+              <option value="sidebar">{enumLabel('sidebar')}</option>
             </select>
           </label>
           <label className="flex flex-col gap-1 text-xs font-medium text-zinc-700">

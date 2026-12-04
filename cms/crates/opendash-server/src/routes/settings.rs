@@ -1,4 +1,5 @@
 //! Admin-only SITE-01/C3 API, with ETag/CAS and no-store responses.
+use crate::l10n::host_extractors::{HostPath, HostQuery};
 use axum::{
     Json,
     body::Bytes,
@@ -54,7 +55,7 @@ pub(crate) fn parse_if_match_min(headers: &HeaderMap, min_version: i64) -> ApiRe
         .and_then(|value| value.strip_suffix('"'))
         .and_then(|value| value.parse::<i64>().ok())
         .filter(|version| *version >= min_version)
-        .ok_or_else(|| ApiError::bad_request("If-Match phải có định dạng \"vN\"."))
+        .ok_or_else(|| ApiError::bad_request("If-Match must use the \"vN\" format."))
 }
 
 pub(crate) fn parse_if_match(headers: &HeaderMap) -> ApiResult<i64> {
@@ -80,7 +81,7 @@ fn map_storage_error(error: sqlx::Error) -> ApiError {
 pub async fn general_get(
     State(db): State<SqlitePool>,
     headers: HeaderMap,
-    Query(query): Query<LocaleQuery>,
+    HostQuery(query): HostQuery<LocaleQuery>,
 ) -> ApiResult<Response> {
     require_admin(&headers, &db).await?;
     let current = settings::get_general_for_locale(&db, query.locale.as_deref()).await?;
@@ -115,7 +116,7 @@ pub async fn general_put(
     crate::operations::AdmittedMutation(lease): crate::operations::AdmittedMutation,
     State(state): State<AppState>,
     headers: HeaderMap,
-    Query(query): Query<LocaleQuery>,
+    HostQuery(query): HostQuery<LocaleQuery>,
     input: Result<Json<GeneralSettingsInput>, JsonRejection>,
 ) -> ApiResult<Response> {
     require_admin_with_csrf(&headers, &state.db).await?;
@@ -162,15 +163,13 @@ pub async fn general_put(
         SaveOutcome::SecondaryCmsLocaleLocked => Err(ApiError::bad_request(
             "Ngôn ngữ CMS là cấu hình toàn cục và chỉ được thay đổi ở ngôn ngữ mặc định.",
         )),
-        SaveOutcome::InvalidDateFormat => {
-            Err(ApiError::bad_request("Định dạng ngày không hợp lệ."))
-        }
+        SaveOutcome::InvalidDateFormat => Err(ApiError::bad_request("Invalid date format.")),
         SaveOutcome::SecondaryDateFormatLocked => Err(ApiError::bad_request(
-            "Định dạng ngày là cấu hình toàn cục và chỉ được thay đổi ở ngôn ngữ mặc định.",
+            "The date format is a global setting and can only be changed in the default language.",
         )),
-        SaveOutcome::InvalidTimeFormat => Err(ApiError::bad_request("Định dạng giờ không hợp lệ.")),
+        SaveOutcome::InvalidTimeFormat => Err(ApiError::bad_request("Invalid time format.")),
         SaveOutcome::SecondaryTimeFormatLocked => Err(ApiError::bad_request(
-            "Định dạng giờ là cấu hình toàn cục và chỉ được thay đổi ở ngôn ngữ mặc định.",
+            "The time format is a global setting and can only be changed in the default language.",
         )),
         SaveOutcome::InvalidLocale(msg) => Err(ApiError::bad_request(msg)),
     }
@@ -233,7 +232,7 @@ pub async fn locales_delete(
     crate::operations::AdmittedMutation(_lease): crate::operations::AdmittedMutation,
     State(db): State<SqlitePool>,
     headers: HeaderMap,
-    Path(code): Path<String>,
+    HostPath(code): HostPath<String>,
     body: Result<Bytes, BytesRejection>,
 ) -> ApiResult<Response> {
     require_admin_with_csrf(&headers, &db).await?;
@@ -267,7 +266,7 @@ pub async fn locales_orphans_purge(
     crate::operations::AdmittedMutation(_lease): crate::operations::AdmittedMutation,
     State(db): State<SqlitePool>,
     headers: HeaderMap,
-    Path(code): Path<String>,
+    HostPath(code): HostPath<String>,
     input: Result<Json<PurgeOrphanLocaleInput>, JsonRejection>,
 ) -> ApiResult<Response> {
     require_admin_with_csrf(&headers, &db).await?;
@@ -308,7 +307,7 @@ pub async fn locales_update(
     crate::operations::AdmittedMutation(_lease): crate::operations::AdmittedMutation,
     State(db): State<SqlitePool>,
     headers: HeaderMap,
-    Path(code): Path<String>,
+    HostPath(code): HostPath<String>,
     input: Result<Json<UpdateLocaleInput>, JsonRejection>,
 ) -> ApiResult<Response> {
     require_admin_with_csrf(&headers, &db).await?;
@@ -330,7 +329,7 @@ pub async fn locales_set_default(
     crate::operations::AdmittedMutation(_lease): crate::operations::AdmittedMutation,
     State(db): State<SqlitePool>,
     headers: HeaderMap,
-    Path(code): Path<String>,
+    HostPath(code): HostPath<String>,
     body: Result<Bytes, BytesRejection>,
 ) -> ApiResult<Response> {
     require_admin_with_csrf(&headers, &db).await?;
@@ -456,7 +455,7 @@ fn reading_settings_response(settings: ReadingSettings) -> Response {
 pub async fn reading_get(
     State(db): State<SqlitePool>,
     headers: HeaderMap,
-    Query(query): Query<LocaleQuery>,
+    HostQuery(query): HostQuery<LocaleQuery>,
 ) -> ApiResult<Response> {
     require_admin(&headers, &db).await?;
     Ok(reading_settings_response(
@@ -468,7 +467,7 @@ pub async fn reading_put(
     crate::operations::AdmittedMutation(_lease): crate::operations::AdmittedMutation,
     State(db): State<SqlitePool>,
     headers: HeaderMap,
-    Query(query): Query<LocaleQuery>,
+    HostQuery(query): HostQuery<LocaleQuery>,
     input: Result<Json<ReadingSettingsInput>, JsonRejection>,
 ) -> ApiResult<Response> {
     require_admin_with_csrf(&headers, &db).await?;
@@ -492,8 +491,8 @@ fn theme_options_response(snapshot: ThemeOptionsSnapshot) -> Response {
 pub async fn theme_options_get(
     State(db): State<SqlitePool>,
     headers: HeaderMap,
-    Path(theme_id): Path<String>,
-    Query(query): Query<LocaleQuery>,
+    HostPath(theme_id): HostPath<String>,
+    HostQuery(query): HostQuery<LocaleQuery>,
 ) -> ApiResult<Response> {
     require_admin(&headers, &db).await?;
     let Some(snapshot) =
@@ -508,8 +507,8 @@ pub async fn theme_options_put(
     crate::operations::AdmittedMutation(_lease): crate::operations::AdmittedMutation,
     State(db): State<SqlitePool>,
     headers: HeaderMap,
-    Path(theme_id): Path<String>,
-    Query(query): Query<LocaleQuery>,
+    HostPath(theme_id): HostPath<String>,
+    HostQuery(query): HostQuery<LocaleQuery>,
     input: Result<Json<ThemeOptionsPutInput>, JsonRejection>,
 ) -> ApiResult<Response> {
     require_admin_with_csrf(&headers, &db).await?;

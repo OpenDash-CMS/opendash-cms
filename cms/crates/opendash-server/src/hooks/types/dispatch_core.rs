@@ -246,6 +246,7 @@ impl HookDispatcher {
     ) -> Result<(), ContentBeforeSaveVeto> {
         if IN_DISPATCH.try_with(|v| *v).unwrap_or(false) {
             return Err(ContentBeforeSaveVeto {
+                core_origin: true,
                 code: "nested_dispatch".into(),
                 message: "Không cho phép gọi lồng nhau trong content/before_save.".into(),
                 field_errors: Default::default(),
@@ -265,8 +266,9 @@ impl HookDispatcher {
                     Ok(Ok(s)) => s,
                     _ => {
                         return Err(ContentBeforeSaveVeto {
+                            core_origin: true,
                             code: "hook_discovery_failed".into(),
-                            message: "Không thể tra cứu gói mở rộng content/before_save.".into(),
+                            message: "Could not look up the content/before_save extension.".into(),
                             field_errors: Default::default(),
                         });
                     }
@@ -275,6 +277,7 @@ impl HookDispatcher {
                 for (index, sub) in subs.into_iter().enumerate() {
                     if index >= MAX_HANDLERS || started.elapsed() >= CONTENT_HOOK_PHASE_BUDGET {
                         return Err(ContentBeforeSaveVeto {
+                            core_origin: true,
                             code: "hook_budget_exceeded".into(),
                             message: "Vượt quá giới hạn xử lý content/before_save.".into(),
                             field_errors: Default::default(),
@@ -311,22 +314,15 @@ impl HookDispatcher {
                     {
                         Ok(run_resp) => run_resp.data.unwrap_or(Value::Null),
                         Err((_status, resp)) => {
-                            let err_msg = opendash_core::hooks::sanitize_plain_text(
-                                resp.error.as_deref().unwrap_or("Extension hook failed"),
-                                256,
-                            );
+                            let veto = ContentBeforeSaveVeto::from_run_failure(resp);
                             self.plugin_manager
                                 .record_owner_hook_failure(
                                     &sub.owner,
                                     &envelope.correlation_id,
-                                    &err_msg,
+                                    &veto.message,
                                 )
                                 .await;
-                            return Err(ContentBeforeSaveVeto {
-                                code: resp.code.unwrap_or_else(|| "hook_failed".into()),
-                                message: err_msg,
-                                field_errors: Default::default(),
-                            });
+                            return Err(veto);
                         }
                     };
 
@@ -343,13 +339,13 @@ impl HookDispatcher {
                                     )
                                     .await;
                                 return Err(ContentBeforeSaveVeto {
+                                    core_origin: true,
                                     code: "invalid_hook_output".into(),
                                     message: msg.into(),
                                     field_errors: Default::default(),
                                 });
                             }
                         };
-
                     match decision {
                         opendash_core::hooks::ContentBeforeSaveDecision::Allow => {}
                         opendash_core::hooks::ContentBeforeSaveDecision::Veto {
@@ -371,6 +367,7 @@ impl HookDispatcher {
                                 })
                                 .collect();
                             return Err(ContentBeforeSaveVeto {
+                                core_origin: false,
                                 code: if clean_code.is_empty() {
                                     "vetoed".into()
                                 } else {
@@ -386,7 +383,6 @@ impl HookDispatcher {
             })
             .await
     }
-
     #[allow(dead_code)]
     pub async fn dispatch_content_after_save(
         &self,
@@ -397,7 +393,6 @@ impl HookDispatcher {
         self.dispatch_content_after_save_for_actor(type_key, actor_role, payload)
             .await
     }
-
     pub async fn dispatch_content_after_save_for_actor(
         &self,
         type_key: &str,
@@ -494,7 +489,6 @@ impl HookDispatcher {
             })
             .await
     }
-
     pub async fn dispatch_plugin_run(
         &self,
         plugin_id: &str,
@@ -518,14 +512,13 @@ impl HookDispatcher {
             )
             .await
     }
-
     pub async fn dispatch_content_prepare_save(
         &self,
         type_key: &str,
         actor_role: opendash_core::content::FieldRole,
         effective_schema: &opendash_core::content::EffectiveContentSchema,
         payload: Value,
-    ) -> crate::error::ApiResult<ContentPrepareSavePatch> {
+    ) -> Result<ContentPrepareSavePatch, crate::l10n::error_policy::PrepareSaveError> {
         self.dispatch_content_prepare_save_with_scope(
             type_key,
             actor_role,
@@ -536,7 +529,6 @@ impl HookDispatcher {
         )
         .await
     }
-
     pub async fn dispatch_content_prepare_save_with_scope(
         &self,
         type_key: &str,
@@ -545,9 +537,8 @@ impl HookDispatcher {
         mut payload: Value,
         scope: PrepareSaveMutationScope,
         db: Option<&sqlx::SqlitePool>,
-    ) -> crate::error::ApiResult<ContentPrepareSavePatch> {
+    ) -> Result<ContentPrepareSavePatch, crate::l10n::error_policy::PrepareSaveError> {
         use crate::error::ApiError;
-
         let subs = match tokio::time::timeout(
             Duration::from_secs(1),
             self.plugin_manager
@@ -557,15 +548,15 @@ impl HookDispatcher {
         {
             Ok(Ok(s)) => s,
             _ => {
-                return Err(ApiError::unprocessable(
+                return Err((ApiError::unprocessable(
                     "Không thể tra cứu plugin filter:content/prepare_save.",
-                ));
+                ))
+                .into());
             }
         };
         if subs.is_empty() {
             return Ok(ContentPrepareSavePatch::default());
         }
-
         if let PrepareSaveMutationScope::Metadata {
             requested_title,
             requested_slug,
@@ -584,17 +575,16 @@ impl HookDispatcher {
                 }),
             );
         }
-
         let started = Instant::now();
         let envelope = Self::envelope(HookEvent::FilterContentPrepareSave, payload);
         let mut running_payload = envelope.payload.clone();
         let mut merged = ContentPrepareSavePatch::default();
-
         for (index, sub) in subs.into_iter().enumerate() {
             if index >= MAX_PREPARE_SAVE_PLUGINS || started.elapsed() >= PREPARE_SAVE_PHASE_BUDGET {
-                return Err(ApiError::unprocessable(
+                return Err((ApiError::unprocessable(
                     "Vượt quá giới hạn xử lý filter:content/prepare_save.",
-                ));
+                ))
+                .into());
             }
             let remaining = PREPARE_SAVE_PHASE_BUDGET.saturating_sub(started.elapsed());
             let mut plugin_payload = running_payload.clone();
@@ -636,56 +626,64 @@ impl HookDispatcher {
                     let msg = opendash_core::hooks::sanitize_plain_text(
                         resp.error
                             .as_deref()
-                            .unwrap_or("filter:content/prepare_save thất bại."),
+                            .unwrap_or("filter:content/prepare_save failed."),
                         256,
                     );
-                    if matches!(
-                        resp.code.as_deref(),
-                        Some("concurrency_limit" | "safe_mode")
-                    ) {
-                        return Err(ApiError::service_unavailable(msg));
+                    if resp.core_origin
+                        && matches!(
+                            resp.code.as_deref(),
+                            Some("concurrency_limit" | "safe_mode")
+                        )
+                    {
+                        return Err((ApiError::service_unavailable(msg)).into());
                     }
                     self.plugin_manager
                         .record_owner_hook_failure(&sub.owner, &envelope.correlation_id, &msg)
                         .await;
-                    return Err(ApiError::unprocessable(msg));
+                    return Err(if resp.core_origin {
+                        ApiError::unprocessable(msg).into()
+                    } else {
+                        crate::l10n::error_policy::PrepareSaveError::opaque(
+                            ApiError::unprocessable(msg),
+                        )
+                    });
                 }
             };
-
             let patch: ContentPrepareSavePatch = if resp.is_null() {
                 ContentPrepareSavePatch::default()
             } else {
                 match serde_json::from_value(resp) {
                     Ok(p) => p,
                     Err(_) => {
-                        let msg = "Đầu ra filter:content/prepare_save không hợp lệ.";
+                        let msg = "Invalid filter:content/prepare_save output.";
                         self.plugin_manager
                             .record_owner_hook_failure(&sub.owner, &envelope.correlation_id, msg)
                             .await;
-                        return Err(ApiError::unprocessable(msg));
+                        return Err(ApiError::unprocessable(msg).into());
                     }
                 }
             };
-
             if patch.is_empty() {
                 continue;
             }
-
             let Some(manifest) = self.plugin_manager.cached_owner_manifest(&sub.owner).await else {
-                return Err(ApiError::unprocessable(
+                return Err((ApiError::unprocessable(
                     "Không tìm thấy manifest plugin filter:content/prepare_save.",
-                ));
+                ))
+                .into());
             };
             if !manifest.can_write_content_type(type_key) {
-                return Err(ApiError::unprocessable(
+                return Err((ApiError::unprocessable(
                     "Plugin không có quyền ghi loại nội dung trong filter:content/prepare_save.",
-                ));
+                ))
+                .into());
             }
             for field_key in patch.values_patch.keys() {
                 let Some(field_entry) = effective_schema.effective_fields.get(field_key) else {
-                    return Err(ApiError::unprocessable(format!(
+                    return Err((ApiError::unprocessable(format!(
                         "Trường '{field_key}' trong values_patch không tồn tại ở '{type_key}'."
-                    )));
+                    )))
+                    .into());
                 };
                 if !opendash_core::plugin::plugin_can_write_field_for_owner(
                     sub.owner.kind,
@@ -695,12 +693,11 @@ impl HookDispatcher {
                     type_key,
                     field_entry,
                 ) {
-                    return Err(ApiError::unprocessable(format!(
+                    return Err((ApiError::unprocessable(format!(
                         "Plugin hoặc vai trò hiện tại không có quyền ghi trường '{field_key}' qua filter:content/prepare_save."
-                    )));
+                    ))).into());
                 }
             }
-
             match &scope {
                 PrepareSaveMutationScope::Full => {
                     if let Some(t) = patch.title {
@@ -758,7 +755,6 @@ impl HookDispatcher {
                         .and_then(Value::as_array)
                         .map(|arr| arr.iter().filter_map(Value::as_i64).collect())
                         .unwrap_or_default();
-
                     for (k, v) in &patch.values_patch {
                         let prior_val = prior_values.and_then(|vals| vals.get(k));
                         let is_noop = if v.is_null() {
@@ -767,59 +763,56 @@ impl HookDispatcher {
                             prior_val == Some(v)
                         };
                         if !is_noop {
-                            return Err(ApiError::unprocessable(
+                            return Err((ApiError::unprocessable(
                                 "metadata_hook_scope_conflict: Plugin filter cố gắng thay đổi trường nội dung ngoài phạm vi Sửa nhanh; hãy mở trình chỉnh sửa đầy đủ (Single Edit).",
-                            ));
+                            )).into());
                         }
                     }
-
                     if let Some(ref t) = patch.title
                         && t != &prior_title
                     {
                         if !requested_title {
-                            return Err(ApiError::unprocessable(
+                            return Err((ApiError::unprocessable(
                                 "metadata_hook_scope_conflict: Plugin filter cố gắng thay đổi tiêu đề ngoài phạm vi Sửa nhanh; hãy mở trình chỉnh sửa đầy đủ (Single Edit).",
-                            ));
+                            )).into());
                         }
                         merged.title = Some(t.clone());
                         if let Some(obj) = running_payload.as_object_mut() {
                             obj.insert("title".into(), Value::String(t.clone()));
                         }
                     }
-
                     if let Some(ref s) = patch.slug
                         && s != &prior_slug
                     {
                         if !requested_slug {
-                            return Err(ApiError::unprocessable(
+                            return Err((ApiError::unprocessable(
                                 "metadata_hook_scope_conflict: Plugin filter cố gắng thay đổi slug ngoài phạm vi Sửa nhanh; hãy mở trình chỉnh sửa đầy đủ (Single Edit).",
-                            ));
+                            )).into());
                         }
                         merged.slug = Some(s.clone());
                         if let Some(obj) = running_payload.as_object_mut() {
                             obj.insert("slug".into(), Value::String(s.clone()));
                         }
                     }
-
                     if let Some(ref term_ids) = patch.term_ids {
                         let mut new_set = std::collections::BTreeSet::new();
                         for &tid in term_ids {
                             if tid <= 0 || !new_set.insert(tid) {
-                                return Err(ApiError::unprocessable(
+                                return Err((ApiError::unprocessable(
                                     "metadata_hook_scope_conflict: Plugin filter trả về danh sách term_ids không hợp lệ trong phạm vi Sửa nhanh; hãy mở trình chỉnh sửa đầy đủ (Single Edit).",
-                                ));
+                                )).into());
                             }
                         }
                         if new_set != prior_terms {
                             let Some(allowed_key) = taxonomy_key.as_deref() else {
-                                return Err(ApiError::unprocessable(
+                                return Err((ApiError::unprocessable(
                                     "metadata_hook_scope_conflict: Plugin filter cố gắng thay đổi phân loại ngoài phạm vi Sửa nhanh; hãy mở trình chỉnh sửa đầy đủ (Single Edit).",
-                                ));
+                                )).into());
                             };
                             let Some(pool) = db else {
-                                return Err(ApiError::unprocessable(
+                                return Err((ApiError::unprocessable(
                                     "metadata_hook_scope_conflict: Không thể xác minh phạm vi phân loại của plugin filter; hãy mở trình chỉnh sửa đầy đủ (Single Edit).",
-                                ));
+                                )).into());
                             };
                             let changed: Vec<i64> = prior_terms
                                 .symmetric_difference(&new_set)
@@ -836,9 +829,9 @@ impl HookDispatcher {
                                     active && kind == allowed_key && loc == *entry_locale
                                 });
                                 if !valid {
-                                    return Err(ApiError::unprocessable(
+                                    return Err((ApiError::unprocessable(
                                         "metadata_hook_scope_conflict: Plugin filter cố gắng thay đổi phân loại ngoài phạm vi Sửa nhanh; hãy mở trình chỉnh sửa đầy đủ (Single Edit).",
-                                    ));
+                                    )).into());
                                 }
                             }
                             let canonical_ids: Vec<i64> = new_set.into_iter().collect();
@@ -851,7 +844,6 @@ impl HookDispatcher {
                 }
             }
         }
-
         Ok(merged)
     }
 }

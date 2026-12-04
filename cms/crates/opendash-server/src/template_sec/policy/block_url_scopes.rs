@@ -378,7 +378,7 @@ pub(crate) fn check_block_expr_restrictions(
         Expr::Var(v) => {
             if v.id == "children_html" {
                 return Err(
-                    "children_html chỉ được xuất trực tiếp dưới dạng bare {{ children_html }} ở thân Container.",
+                    "children_html may only be output directly as bare {{ children_html }} in the Container body.",
                 );
             }
             Ok(())
@@ -388,18 +388,18 @@ pub(crate) fn check_block_expr_restrictions(
             let is_menus_lookup = matches!(&g.expr, Expr::Var(v) if v.id == "menus");
             if !is_menus_lookup && block_expr_touches_sensitive(&g.expr, scopes, policy) {
                 return Err(
-                    "C-SEC cấm truy cập GetItem ([...]) trên biến nhạy cảm trong template block.",
+                    "C-SEC forbids GetItem ([...]) access on sensitive variables in block templates.",
                 );
             }
             check_block_expr_restrictions(&g.subscript_expr, scopes, policy)?;
             if block_expr_touches_sensitive(&g.subscript_expr, scopes, policy) {
-                return Err("Khóa tra cứu [...] phải là biểu thức scalar an toàn.");
+                return Err("The [...] lookup key must be a safe scalar expression.");
             }
             Ok(())
         }
         Expr::Filter(f) => {
             if f.name == "safe" {
-                return Err("C-SEC cấm dùng filter `safe` trong template block.");
+                return Err("C-SEC forbids the `safe` filter in block templates.");
             }
             let default_media_ok = f.name == "default"
                 && f.expr.as_ref().is_some_and(|e| {
@@ -591,7 +591,7 @@ pub(crate) fn walk_block_ast_sequence(
         states = next_states;
         scopes = next_scopes;
         if states.len() > MAX_THEME_WALKER_STATES {
-            return Err("Quá nhiều trạng thái HTML trong template block.");
+            return Err("Too many HTML states in the block template.");
         }
     }
     Ok((states, scopes))

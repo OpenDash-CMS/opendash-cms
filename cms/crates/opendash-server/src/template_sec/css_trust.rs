@@ -68,7 +68,7 @@ fn validate_trusted_css_imports(
         if tail_lower.starts_with("url(") {
             let after_url = &tail_raw["url(".len()..];
             let Some(end_paren) = after_url.find(')') else {
-                return Err("CSS @import url(...) thiếu dấu đóng ngoặc.");
+                return Err("CSS @import url(...) is missing its closing parenthesis.");
             };
             let inner = after_url[..end_paren]
                 .trim()
@@ -89,19 +89,19 @@ fn validate_trusted_css_imports(
             let q = quote.unwrap() as char;
             let rest = &tail_raw[1..];
             let Some(end_q) = rest.find(q) else {
-                return Err("CSS @import không hợp lệ.");
+                return Err("Invalid CSS @import.");
             };
             let target = rest[..end_q].trim();
             if !is_safe_trusted_import_target(target, css_rel_path) {
                 return Err(
-                    "CSS @import chỉ cho phép asset cục bộ tương đối hoặc /theme/... hợp lệ.",
+                    "CSS @import only allows local relative assets or valid /theme/... URLs.",
                 );
             }
             let consumed = tail_raw.as_ptr() as usize - raw.as_ptr() as usize + 1 + end_q + 1;
             idx = consumed;
             continue;
         }
-        return Err("CSS @import chỉ cho phép url(...) hoặc chuỗi quoted URL hợp lệ.");
+        return Err("CSS @import only allows url(...) or a valid quoted URL.");
     }
     Ok(())
 }

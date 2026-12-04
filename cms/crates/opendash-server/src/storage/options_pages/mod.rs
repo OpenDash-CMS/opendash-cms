@@ -43,7 +43,7 @@ type PageRow = (
 
 fn parse_parent_menu(raw: &str) -> ApiResult<OptionsPageParentMenu> {
     OptionsPageParentMenu::from_db(raw)
-        .ok_or_else(|| ApiError::internal("parent_menu của custom_options_pages không hợp lệ."))
+        .ok_or_else(|| ApiError::internal("Invalid parent_menu for custom_options_pages."))
 }
 
 fn parent_menu_db(menu: OptionsPageParentMenu) -> &'static str {
@@ -55,7 +55,7 @@ fn parse_role(raw: &str) -> ApiResult<FieldRole> {
         "admin" => Ok(FieldRole::Admin),
         "editor" => Ok(FieldRole::Editor),
         _ => Err(ApiError::internal(
-            "min_edit_role của custom_options_pages không hợp lệ.",
+            "Invalid min_edit_role for custom_options_pages.",
         )),
     }
 }
@@ -222,7 +222,7 @@ pub async fn create_user_options_page(
 
     let created = get_options_page_in_conn(&mut tx, &normalized.page_key)
         .await?
-        .ok_or_else(|| ApiError::internal("Không thể đọc trang tùy chọn vừa tạo."))?;
+        .ok_or_else(|| ApiError::internal("Could not read the newly created options page."))?;
     tx.commit().await?;
     crate::cache::SiteCacheEpoch::global().bump();
     Ok(created)
@@ -236,7 +236,7 @@ pub async fn update_user_options_page(
 ) -> ApiResult<CustomOptionsPageDefinition> {
     if input.page_key != page_key {
         return Err(ApiError::bad_request(
-            "page_key trong body không khớp với đường dẫn URL.",
+            "page_key in the body does not match the URL path.",
         ));
     }
     let mut normalized = input.clone();
@@ -249,12 +249,12 @@ pub async fn update_user_options_page(
         .ok_or_else(|| ApiError::not_found("Không tìm thấy trang tùy chọn."))?;
     if current.owner != ResourceOwner::User {
         return Err(ApiError::forbidden(
-            "Chỉ có thể sửa trang tùy chọn thuộc quyền sở hữu của User.",
+            "Only User-owned options pages can be edited.",
         ));
     }
     if current.version != expected_version {
         return Err(ApiError::precondition_failed(
-            "Phiên bản trang tùy chọn đã thay đổi. Vui lòng tải lại.",
+            "Options page version has changed. Please reload.",
         ));
     }
     sqlx::query(
@@ -278,7 +278,7 @@ pub async fn update_user_options_page(
 
     let updated = get_options_page_in_conn(&mut tx, page_key)
         .await?
-        .ok_or_else(|| ApiError::internal("Không thể đọc trang tùy chọn sau cập nhật."))?;
+        .ok_or_else(|| ApiError::internal("Could not read options page after update."))?;
     tx.commit().await?;
     crate::cache::SiteCacheEpoch::global().bump();
     Ok(updated)
@@ -297,12 +297,12 @@ pub async fn delete_user_options_page(
         .ok_or_else(|| ApiError::not_found("Không tìm thấy trang tùy chọn."))?;
     if current.owner != ResourceOwner::User {
         return Err(ApiError::forbidden(
-            "Chỉ có thể xóa trang tùy chọn thuộc quyền sở hữu của User.",
+            "Only User-owned options pages can be deleted.",
         ));
     }
     if current.version != expected_version {
         return Err(ApiError::precondition_failed(
-            "Phiên bản trang tùy chọn đã thay đổi. Vui lòng tải lại.",
+            "Options page version has changed. Please reload.",
         ));
     }
     let page_ref = format!("custom:{page_key}");
@@ -375,7 +375,7 @@ pub async fn sync_provider_options_pages_in_tx(
             .map_err(map_input_validation_error)?;
         if !seen.insert(norm.page_key.clone()) {
             return Err(ApiError::bad_request(
-                "Khai báo options_pages chứa page_key trùng lặp.",
+                "The options_pages declaration contains a duplicate page_key.",
             ));
         }
         if let Some(existing) = get_options_page_in_conn(conn, &norm.page_key).await? {

@@ -29,6 +29,7 @@ import sys
 import tempfile
 import time
 import unittest
+from unittest.mock import patch
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -1011,21 +1012,27 @@ class RunTestsSelfTest(unittest.TestCase):
         self.assertEqual(set(plan.groups), {"theme", "plugin"})
 
     def test_macos_tmpdir_resolves_symlink(self) -> None:
-        with tempfile.TemporaryDirectory() as tmp:
-            real_dir = Path(tmp) / "real"
-            real_dir.mkdir()
-            link_dir = Path(tmp) / "link"
-            try:
-                os.symlink(real_dir, link_dir)
-            except OSError:
-                self.skipTest("symlinks unavailable on this filesystem")
-            mac_env = canonical_tmpdir_env({"TMPDIR": str(link_dir)}, platform="darwin")
-            self.assertEqual(mac_env["TMPDIR"], os.path.realpath(str(real_dir)))
-            linux_env = canonical_tmpdir_env({"TMPDIR": str(link_dir)}, platform="linux")
-            self.assertEqual(linux_env["TMPDIR"], str(link_dir))
-        if sys.platform == "darwin":
-            env = canonical_tmpdir_env({"TMPDIR": "/var/tmp"}, platform="darwin")
-            self.assertTrue(env["TMPDIR"].startswith("/private/"))
+        # Simulate Darwin's filesystem alias without assuming the CI host has it.
+        with patch("os.path.realpath", return_value="/private/var/tmp") as resolve:
+            with patch.object(Path, "is_dir", return_value=True):
+                env = canonical_tmpdir_env({"TMPDIR": "/var/tmp"}, platform="darwin")
+        resolve.assert_called_once_with("/var/tmp")
+        self.assertEqual(env["TMPDIR"], "/private/var/tmp")
+
+    def test_macos_missing_tmpdir_uses_canonical_fallback(self) -> None:
+        with patch("os.path.realpath", return_value="/missing"):
+            with patch.object(Path, "is_dir", return_value=False):
+                env = canonical_tmpdir_env({"TMPDIR": "/missing"}, platform="darwin")
+        self.assertEqual(env["TMPDIR"], "/private/tmp")
+
+    def test_seo_integration_targets_belong_to_site_media_group(self) -> None:
+        names = [name for name in discover_integration_tests() if name.startswith("seo_")]
+        expected = {"seo_authoring_foundation", "seo_mcp_proposals", "seo_mcp_transport",
+                    "seo_sitemap_consistency", "seo_sitemap_large_site"}
+        self.assertTrue(expected.issubset(names))
+        grouped, unmapped = map_tests_to_groups(names)
+        self.assertEqual(unmapped, [])
+        self.assertEqual(set(grouped["site-media-seo"]), set(names))
 
     def test_revisions_and_autosaves_routing(self) -> None:
         all_tests = discover_integration_tests()

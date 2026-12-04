@@ -1,5 +1,6 @@
 //! Authenticated media upload, metadata listing, responsive variant serving, and delete routing.
 
+use crate::l10n::host_extractors::{HostBytes, HostPath, HostQuery};
 use std::{path::PathBuf, pin::Pin, sync::Arc};
 
 use axum::{
@@ -39,7 +40,7 @@ pub struct MediaPagination {
 pub async fn media_list(
     State(db): State<SqlitePool>,
     headers: HeaderMap,
-    Query(pagination): Query<MediaPagination>,
+    HostQuery(pagination): HostQuery<MediaPagination>,
 ) -> ApiResult<Response> {
     require_session(&headers, &db).await?;
     let limit = pagination.limit.unwrap_or(50);
@@ -115,7 +116,7 @@ pub async fn media_upload(
     State(store): State<Arc<MediaStore>>,
     State(coordinator): State<Arc<SiteCoordinator>>,
     headers: HeaderMap,
-    bytes: Bytes,
+    HostBytes(bytes): HostBytes,
 ) -> ApiResult<Response> {
     require_session_with_csrf(&headers, &db).await?;
     if bytes.is_empty() || bytes.len() > MAX_MEDIA_BYTES {
@@ -138,7 +139,7 @@ pub async fn media_upload(
     let mut guard = StagingCleanupGuard(Some(stage_dir.clone()));
     store.stage_image_bundle(&stage_dir, &decoded).await?;
     let _lease = coordinator.admit_mutation().map_err(|_| {
-        ApiError::service_unavailable("Hệ thống đang bảo trì; tạm dừng tải lên media.")
+        ApiError::service_unavailable("The system is under maintenance; media uploads are paused.")
     })?;
     let metadata = media_storage::allocate_or_save_with_variants(
         &db,
@@ -237,7 +238,7 @@ pub async fn media_video_upload(
 
     let filename = display_filename(&headers, "mp4");
     let _lease = coordinator.admit_mutation().map_err(|_| {
-        ApiError::service_unavailable("Hệ thống đang bảo trì; tạm dừng tải lên video.")
+        ApiError::service_unavailable("The system is under maintenance; video uploads are paused.")
     })?;
     let metadata = media_storage::allocate_or_save_with_variants(
         &db,
@@ -294,24 +295,26 @@ pub async fn media_variant(
     State(store): State<Arc<MediaStore>>,
     method: Method,
     headers: HeaderMap,
-    Path((id, spec_ext)): Path<(String, String)>,
+    HostPath((id, spec_ext)): HostPath<(String, String)>,
 ) -> ApiResult<Response> {
     require_session(&headers, &db).await?;
     if !media_storage::valid_media_id(&id) {
         return Err(ApiError::bad_request("Mã media không hợp lệ."));
     }
     let (spec, format) = parse_variant_spec_ext(&spec_ext)
-        .ok_or_else(|| ApiError::bad_request("Định dạng biến thể media không hợp lệ."))?;
+        .ok_or_else(|| ApiError::bad_request("Invalid media variant format."))?;
     let read_lease = store.acquire_read_lease(&id).await?;
     let asset = media_storage::find(&db, &id)
         .await?
         .ok_or_else(|| ApiError::not_found("Media không tồn tại."))?;
     if asset.kind != "image" {
-        return Err(ApiError::not_found("Media không hỗ trợ biến thể ảnh."));
+        return Err(ApiError::not_found(
+            "The media does not support image variants.",
+        ));
     }
     media_storage::find_variant(&db, &id, asset.version, spec, format)
         .await?
-        .ok_or_else(|| ApiError::not_found("Biến thể media không tồn tại."))?;
+        .ok_or_else(|| ApiError::not_found("The media variant does not exist."))?;
     serve_leased_image(
         &store,
         &read_lease,
@@ -330,7 +333,7 @@ pub async fn media_variant(
 pub async fn media_get(
     State(db): State<SqlitePool>,
     headers: HeaderMap,
-    Path(id): Path<String>,
+    HostPath(id): HostPath<String>,
 ) -> ApiResult<Response> {
     require_session(&headers, &db).await?;
     let details = media_storage::find_details(&db, &id, true)
@@ -353,7 +356,7 @@ pub async fn media_delete(
     State(db): State<SqlitePool>,
     State(store): State<Arc<MediaStore>>,
     headers: HeaderMap,
-    Path(id): Path<String>,
+    HostPath(id): HostPath<String>,
 ) -> ApiResult<Response> {
     require_admin_with_csrf(&headers, &db).await?;
     let (expected_gen, expected_ver) = crate::media_lifecycle::parse_media_if_match(&headers)?;
@@ -369,15 +372,18 @@ pub async fn media_delete(
     {
         Ok(job) => job,
         Err(crate::media_lifecycle::TombstoneError::Referenced(pins)) => {
-            return Ok((
-                StatusCode::CONFLICT,
-                [(header::CACHE_CONTROL, "no-store")],
-                Json(serde_json::json!({
-                    "error": "Media đang được sử dụng; không thể xóa.",
-                    "pins": pins
-                })),
-            )
-                .into_response());
+            return Ok(crate::l10n::error_policy::core_json_error(
+                (
+                    StatusCode::CONFLICT,
+                    [(header::CACHE_CONTROL, "no-store")],
+                    Json(serde_json::json!({
+                        "error": "Media is in use; cannot delete.",
+                        "pins": pins
+                    })),
+                )
+                    .into_response(),
+                vec!["/error".to_owned()],
+            ));
         }
         Err(crate::media_lifecycle::TombstoneError::Api(err)) => return Err(err),
     };
@@ -402,7 +408,7 @@ pub async fn media_original(
     State(store): State<Arc<MediaStore>>,
     method: Method,
     headers: HeaderMap,
-    Path(id): Path<String>,
+    HostPath(id): HostPath<String>,
 ) -> ApiResult<Response> {
     image_response(&db, &store, &method, &headers, &id, false).await
 }
@@ -412,7 +418,7 @@ pub async fn media_thumbnail(
     State(store): State<Arc<MediaStore>>,
     method: Method,
     headers: HeaderMap,
-    Path(id): Path<String>,
+    HostPath(id): HostPath<String>,
 ) -> ApiResult<Response> {
     image_response(&db, &store, &method, &headers, &id, true).await
 }

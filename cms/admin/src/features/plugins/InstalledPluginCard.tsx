@@ -1,10 +1,10 @@
+import { metadataLabel } from '../../i18n/metadata.ts';
 import { PackageUpdateButton } from '../shared/PackageUpdateButton.tsx';
 import React from 'react';
 import type { PluginSummary } from '../../types.ts';
 import { AdminAlert, AdminBadge, AdminButton } from '../../components/AdminPrimitives.tsx';
 import { __, _x, useI18n } from '../../i18n/index.tsx';
 import { permissionDetails } from './pluginPermissions.ts';
-
 export const InstalledPluginCard: React.FC<{
   plugin: PluginSummary; dev: boolean; settingsOpen: boolean; selected: boolean; busy: boolean; canDelete: boolean;
   csrfToken?: string | null; onUpdated?: () => void; onError?: (error: unknown) => void;
@@ -24,7 +24,7 @@ export const InstalledPluginCard: React.FC<{
         <AdminBadge tone={plugin.enabled ? 'success' : 'neutral'}>{plugin.enabled ? __("Enabled") : _x("Disabled", "multilingual.inactive")}</AdminBadge>
       </div>
     </div>
-    {plugin.description && <p className="mt-2.5 break-words text-sm text-zinc-600">{plugin.description}</p>}
+    {plugin.description && <p className="mt-2.5 break-words text-sm text-zinc-600">{metadataLabel(plugin, 'description', plugin.description)}</p>}
     <div className="mt-3 rounded-lg border border-zinc-100 bg-zinc-50 p-3">
       {(plugin.availability === 'missing' || plugin.availability === 'invalid') && <p role="status" className="mt-2 text-sm text-amber-700">{plugin.availability === 'missing' ? __('Package files are missing.') : __('Package files changed. Upload a validated ZIP to update them.')}</p>}
       <h5 className="text-[11px] font-semibold uppercase tracking-wider text-zinc-500">{__("Manifest permissions")}</h5>

@@ -1,3 +1,4 @@
+import { metadataLabel } from '../../i18n/metadata.ts';
 import { __ } from '../../i18n/index.tsx';
 import type { BlockCatalogItemDto, BlockSchema } from '../../types.ts';
 
@@ -253,10 +254,10 @@ export function nodeTypeTitle(
       ? node.props.part_key.trim()
       : 'part';
     return schema?.title
-      ? `${schema.title} (${partKey})`
+      ? `${metadataLabel(schema, 'title', schema.title)} (${partKey})`
       : __("Template Part ({{key}})", { key: partKey });
   }
-  if (schema?.title) return schema.title;
+  if (schema?.title) return metadataLabel(schema, 'title', schema.title);
   return node.block_id ? __("Block ({{id}})", { id: node.block_id }) : __("Unrecognized block");
 }
 

@@ -52,14 +52,14 @@ pub(super) fn build_live_bundle_from_files(
     if let Some(raw_bytes) = files.get("theme.json") {
         let raw_val = serde_json::from_slice::<serde_json::Value>(raw_bytes).map_err(|e| {
             LiveBundleBuildError::TransientManifestJson(format!(
-                "theme.json có lỗi JSON tạm thời: {e}"
+                "theme.json has a temporary JSON error: {e}"
             ))
         })?;
         if let Some(disk_id) = raw_val.get("theme_id").and_then(|v| v.as_str())
             && disk_id != expected_theme_id
         {
             return Err(LiveBundleBuildError::ThemeIdMismatch(format!(
-                "Theme ID trong theme.json ('{disk_id}') không khớp gói đang cài ('{expected_theme_id}').",
+                "The theme ID in theme.json ('{disk_id}') does not match the installed package ('{expected_theme_id}').",
             )));
         }
     }
@@ -68,7 +68,7 @@ pub(super) fn build_live_bundle_from_files(
         .map_err(|e| LiveBundleBuildError::Validation(e.summary))?;
     if pkg.manifest.theme_id != expected_theme_id {
         return Err(LiveBundleBuildError::ThemeIdMismatch(format!(
-            "Theme ID trong theme.json ('{}') không khớp gói đang cài ('{expected_theme_id}').",
+            "The theme ID in theme.json ('{}') does not match the installed package ('{expected_theme_id}').",
             pkg.manifest.theme_id
         )));
     }
@@ -82,10 +82,10 @@ pub(super) fn assemble_live_bundle_from_pkg(
 ) -> Result<LiveThemeBundle, LiveBundleBuildError> {
     let str_file = |rel: &str| -> Result<String, LiveBundleBuildError> {
         let bytes = pkg.files.get(rel).ok_or_else(|| {
-            LiveBundleBuildError::Validation(format!("Thiếu tệp '{rel}' trong theme."))
+            LiveBundleBuildError::Validation(format!("File '{rel}' is missing from the theme."))
         })?;
         String::from_utf8(bytes.clone()).map_err(|_| {
-            LiveBundleBuildError::Validation(format!("Tệp '{rel}' không phải UTF-8 hợp lệ."))
+            LiveBundleBuildError::Validation(format!("File '{rel}' is not valid UTF-8."))
         })
     };
     let mut templates = BTreeMap::new();

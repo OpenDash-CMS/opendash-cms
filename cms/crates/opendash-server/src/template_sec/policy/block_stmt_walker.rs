@@ -24,7 +24,7 @@ pub(crate) fn walk_block_ast_stmt(
                 next_states.insert(cur);
             }
             if next_states.len() > MAX_THEME_WALKER_STATES {
-                return Err("Quá nhiều trạng thái HTML trong template block.");
+                return Err("Too many HTML states in the block template.");
             }
             Ok((next_states, scopes))
         }
@@ -33,29 +33,29 @@ pub(crate) fn walk_block_ast_stmt(
             if matches!(&e.expr, Expr::Var(v) if v.id == "children_html") {
                 if !walk_ctx.supports_children {
                     return Err(
-                        "Template block không bật supports_children nên cấm dùng children_html.",
+                        "Block template does not enable supports_children, so children_html is forbidden.",
                     );
                 }
                 if walk_ctx.forbid_children_html {
-                    return Err("children_html không được phép nằm trong for, set hoặc with.");
+                    return Err("children_html must not appear inside for, set, or with.");
                 }
                 if states
                     .iter()
                     .any(|s| s.inner() != &ThemeHtmlState::Body || s.has_open_depths())
                 {
                     return Err(
-                        "children_html chỉ được đặt trực tiếp ở thân HTML (ngoài svg/math/a/button/summary).",
+                        "children_html may only be placed directly in the HTML body (outside svg/math/a/button/summary).",
                     );
                 }
                 walk_ctx.children_html_count += 1;
                 if walk_ctx.children_html_count > 1 {
-                    return Err("Template block chỉ được xuất {{ children_html }} tối đa một lần.");
+                    return Err("Block template may output {{ children_html }} at most once.");
                 }
                 return Ok((states, scopes));
             }
             if let Some((icon_arg, _)) = parse_od_icon_call_ext(&e.expr, true)? {
                 if states.iter().any(|s| s.inner() != &ThemeHtmlState::Body) {
-                    return Err("od_icon() chỉ được xuất trong thân HTML của block.");
+                    return Err("od_icon() may only be output in the block HTML body.");
                 }
                 if let OdIconNameArg::FieldNamePath(root, attrs) = icon_arg {
                     let resolved = resolve_field_node_and_tail(
@@ -65,14 +65,14 @@ pub(crate) fn walk_block_ast_stmt(
                         policy,
                     );
                     if !matches!(resolved, Some((FieldTemplateNode::Icon, &[]))) {
-                        return Err("od_icon() động phải tham chiếu trường kiểu icon.");
+                        return Err("Dynamic od_icon() must reference an icon field.");
                     }
                 }
                 return Ok((states, scopes));
             }
             if let Some(img_call) = parse_od_image_call(&e.expr)? {
                 if states.iter().any(|s| s.inner() != &ThemeHtmlState::Body) {
-                    return Err("od_image() chỉ được xuất trong thân HTML của block.");
+                    return Err("od_image() may only be output in the block HTML body.");
                 }
                 if !is_valid_od_image_media_target(
                     img_call.media_root,
@@ -80,24 +80,22 @@ pub(crate) fn walk_block_ast_stmt(
                     &scopes,
                     policy,
                 ) {
-                    return Err("od_image() động phải tham chiếu trường kiểu media.");
+                    return Err("Dynamic od_image() must reference a media field.");
                 }
                 if let Some(alt_expr) = img_call.alt_expr {
                     check_block_expr_restrictions(alt_expr, &scopes, policy)?;
                     if block_expr_touches_sensitive(alt_expr, &scopes, policy) {
-                        return Err(
-                            "od_image() alt động chỉ được tham chiếu trường văn bản an toàn.",
-                        );
+                        return Err("Dynamic od_image() alt may only reference safe text fields.");
                     }
                 }
                 return Ok((states, scopes));
             }
             if let Some((_, arg_expr)) = parse_od_hook_call(&e.expr)? {
                 if walk_ctx.forbid_od_hook {
-                    return Err("Template block ngữ cảnh loop_item cấm gọi od_hook().");
+                    return Err("Block templates in loop_item context must not call od_hook().");
                 }
                 if states.iter().any(|s| s.inner() != &ThemeHtmlState::Body) {
-                    return Err("od_hook() chỉ được xuất trong thân HTML của block.");
+                    return Err("od_hook() may only be output in the block HTML body.");
                 }
                 if let Some(arg) = arg_expr {
                     check_block_expr_restrictions(arg, &scopes, policy)?;
@@ -121,7 +119,7 @@ pub(crate) fn walk_block_ast_stmt(
                 )
             }) {
                 return Err(
-                    "C-SEC cấm nội suy Jinja ở comment, <style>/<script> hoặc biên thẻ HTML.",
+                    "C-SEC forbids Jinja interpolation in comments, <style>/<script>, or HTML tag boundaries.",
                 );
             }
 
@@ -140,18 +138,18 @@ pub(crate) fn walk_block_ast_stmt(
                     Some(BlockSensitiveKind::Richtext) => {
                         if states.iter().any(|s| s.inner() != &ThemeHtmlState::Body) {
                             return Err(
-                                "Biến richtext chỉ được phép đặt trong phần thân HTML (ThemeHtmlState::Body).",
+                                "The richtext variable is only allowed in the HTML body (ThemeHtmlState::Body).",
                             );
                         }
                     }
                     Some(BlockSensitiveKind::HrefUrl | BlockSensitiveKind::MediaUrl) => {
                         return Err(
-                            "Biến url / media url chỉ được xuất bên trong thuộc tính URL được trích dẫn.",
+                            "The url / media url variables may only be output inside quoted URL attributes.",
                         );
                     }
                     Some(BlockSensitiveKind::ObjectOrNonScalar) => {
                         return Err(
-                            "Không được xuất trực tiếp đối tượng media/link/icon/group/repeater/options/menus.",
+                            "Direct output of media/link/icon/group/repeater/options/menus objects is forbidden.",
                         );
                     }
                     None => {
@@ -170,7 +168,7 @@ pub(crate) fn walk_block_ast_stmt(
                 Some(BlockSensitiveKind::Richtext | BlockSensitiveKind::ObjectOrNonScalar)
             ) {
                 return Err(
-                    "C-SEC cấm xuất biến richtext hoặc đối tượng không phải chuỗi bên trong thuộc tính thẻ HTML.",
+                    "C-SEC forbids outputting richtext variables or non-string objects inside HTML tag attributes.",
                 );
             }
 
@@ -232,7 +230,7 @@ pub(crate) fn walk_block_ast_stmt(
                     }
                     if !is_valid_block_url_expr(&e.expr, slot, &scopes, policy) {
                         return Err(
-                            "URL động trong thuộc tính không nằm trong whitelist typed URL của block.",
+                            "Dynamic URL in attribute is not in the block typed URL whitelist.",
                         );
                     }
                     attr_expr_count = 1;
@@ -247,7 +245,7 @@ pub(crate) fn walk_block_ast_stmt(
                     if !allow_style_media && block_expr_touches_sensitive(&e.expr, &scopes, policy)
                     {
                         return Err(
-                            "Biến richtext/url/media không được phép xuất bên trong thuộc tính HTML thường.",
+                            "The richtext/url/media variables cannot be output inside ordinary HTML attributes.",
                         );
                     }
                     if let Some(prev_slot) = expected_url_slot {
@@ -303,12 +301,12 @@ pub(crate) fn walk_block_ast_stmt(
                 .any(|s| !entry_depths.contains(&s.depths()))
             {
                 return Err(
-                    "Nhánh điều kiện {% if %} trong template block phải cân bằng thẻ đóng mở HTML.",
+                    "The {% if %} conditional branch in a block template must have balanced opening and closing HTML tags.",
                 );
             }
             true_states.extend(false_states);
             if true_states.len() > MAX_THEME_WALKER_STATES {
-                return Err("Quá nhiều trạng thái HTML tại nhánh điều kiện block.");
+                return Err("Too many HTML states at the block conditional branch.");
             }
             Ok((
                 true_states,
@@ -335,7 +333,7 @@ pub(crate) fn walk_block_ast_stmt(
                 let valid_iter = matches!(&loop_stmt.target, Expr::Var(_)) && iter_kind.is_some();
                 if !valid_iter {
                     return Err(
-                        "Không được lặp trực tiếp trên biến richtext/url/media hoặc sai cú pháp vòng lặp block.",
+                        "Direct iteration over richtext/url/media variables is forbidden, or block loop syntax is invalid.",
                     );
                 }
             }
@@ -376,7 +374,7 @@ pub(crate) fn walk_block_ast_stmt(
                 let mut next_states = loop_states.clone();
                 next_states.extend(after_states);
                 if next_states.len() > MAX_THEME_WALKER_STATES {
-                    return Err("Quá nhiều trạng thái HTML trong vòng lặp block.");
+                    return Err("Too many HTML states in the block loop.");
                 }
                 let next_scopes = UrlScopeStack::intersect(&loop_scopes, &after_scopes);
                 let mut next_header_scopes = next_scopes.clone();
@@ -401,7 +399,7 @@ pub(crate) fn walk_block_ast_stmt(
             let mut combined_states = final_loop_states;
             combined_states.extend(else_states);
             if combined_states.len() > MAX_THEME_WALKER_STATES {
-                return Err("Quá nhiều trạng thái HTML sau vòng lặp block.");
+                return Err("Too many HTML states after the block loop.");
             }
             let combined_scopes = UrlScopeStack::intersect(&final_loop_scopes, &else_scopes);
             Ok((combined_states, combined_scopes))
@@ -417,7 +415,9 @@ pub(crate) fn walk_block_ast_stmt(
             }
             for ident in extract_bound_idents(&s.target)? {
                 if is_protected_block_binding(&ident, &scopes) {
-                    return Err("C-SEC cấm gán (set) hoặc ghi đè biến nhạy cảm của block.");
+                    return Err(
+                        "C-SEC forbids assigning (set) or overriding sensitive block variables.",
+                    );
                 }
                 scopes.insert_top(ident, None);
             }
@@ -481,7 +481,9 @@ pub(crate) fn walk_block_ast_stmt(
                 }
                 for ident in extract_bound_idents(k)? {
                     if is_protected_block_binding(&ident, &scopes) {
-                        return Err("C-SEC cấm ghi đè biến nhạy cảm qua khối with.");
+                        return Err(
+                            "C-SEC forbids overriding sensitive variables through a with block.",
+                        );
                     }
                     frame.insert(ident, None);
                 }
@@ -571,7 +573,7 @@ pub fn validate_block_template_csec_with_children(
         .any(|s| s.inner() != &ThemeHtmlState::Body || s.has_open_depths())
     {
         return Err(
-            "Template block phải kết thúc ở trạng thái thân HTML (đóng đủ thẻ/comment/svg).",
+            "Block template must end in the HTML body state (all tags/comments/svg closed).",
         );
     }
 

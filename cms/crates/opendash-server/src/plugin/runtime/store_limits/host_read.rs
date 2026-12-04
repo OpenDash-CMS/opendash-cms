@@ -28,7 +28,7 @@ pub async fn execute_host_read_request_for_owner(
     match req {
         HostReadRequest::KvGet { key } => {
             if key.is_empty() || key.len() > host_ops::MAX_KV_KEY_BYTES {
-                return HostOperationResponse::err("Key không hợp lệ hoặc quá dài.");
+                return HostOperationResponse::err("Key is invalid or too long.");
             }
             match plugin_kv::get_for_owner(db, owner_kind, plugin_id, &key).await {
                 Ok(Some(val_str)) => match serde_json::from_str::<Value>(&val_str) {
@@ -42,9 +42,7 @@ pub async fn execute_host_read_request_for_owner(
                         headers: None,
                         body: None,
                     },
-                    Err(_) => {
-                        HostOperationResponse::err("Dữ liệu trong database không phải JSON hợp lệ.")
-                    }
+                    Err(_) => HostOperationResponse::err("Database data is not valid JSON."),
                 },
                 Ok(None) => HostOperationResponse {
                     ok: true,
@@ -80,7 +78,7 @@ pub async fn execute_host_read_request_for_owner(
             locale,
         } => {
             if !opendash_core::content::valid_content_type_key(&type_key) {
-                return HostOperationResponse::err("Loại nội dung không hợp lệ.");
+                return HostOperationResponse::err("Invalid content type.");
             }
             let effective_opt =
                 match crate::storage::content::load_effective_content_schema(db, &type_key).await {
@@ -139,7 +137,7 @@ pub async fn execute_host_read_request_for_owner(
             published_only,
         } => {
             if !opendash_core::content::valid_content_type_key(&type_key) {
-                return HostOperationResponse::err("Loại nội dung không hợp lệ.");
+                return HostOperationResponse::err("Invalid content type.");
             }
             let effective_opt =
                 match crate::storage::content::load_effective_content_schema(db, &type_key).await {
@@ -210,7 +208,7 @@ pub async fn execute_host_read_request_for_owner(
             locale,
         } => {
             if !opendash_core::content::valid_content_type_key(&type_key) {
-                return HostOperationResponse::err("Loại nội dung không hợp lệ.");
+                return HostOperationResponse::err("Invalid content type.");
             }
             match crate::storage::entry_lifecycle::get_trashed_entry_metadata_for_host(
                 db,
@@ -231,7 +229,7 @@ pub async fn execute_host_read_request_for_owner(
             offset,
         } => {
             if !opendash_core::content::valid_content_type_key(&type_key) {
-                return HostOperationResponse::err("Loại nội dung không hợp lệ.");
+                return HostOperationResponse::err("Invalid content type.");
             }
             let clamped_limit = limit.unwrap_or(20).clamp(1, 50) as i64;
             let clamped_offset = offset.unwrap_or(0).min(10_000) as i64;
@@ -392,9 +390,7 @@ pub async fn execute_host_read_request_for_owner(
                 .iter()
                 .any(|f| f.key == key && f.field_type == FieldType::Secret)
             {
-                return HostOperationResponse::err(
-                    "Khóa secret không tồn tại trong settings_schema.",
-                );
+                return HostOperationResponse::err("Secret key does not exist in settings_schema.");
             }
             let raw_map =
                 match plugin_storage::read_raw_owner_option_map(db, owner_kind, plugin_id).await {
@@ -405,7 +401,7 @@ pub async fn execute_host_read_request_for_owner(
                 return HostOperationResponse::ok_data(json!({ "value": Value::Null }));
             };
             let Some(sec_root) = secrets_root else {
-                return HostOperationResponse::err("SecretStore không khả dụng.");
+                return HostOperationResponse::err("SecretStore is unavailable.");
             };
             let store = crate::secrets::SecretStore::for_plugin_dir(
                 sec_root.join(owner_kind.secrets_subdir()).join(plugin_id),

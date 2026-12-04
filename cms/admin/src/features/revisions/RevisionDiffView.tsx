@@ -1,3 +1,4 @@
+import { metadataLabel } from '../../i18n/metadata.ts';
 import React from 'react';
 import { __, _x } from '../../i18n/index.tsx';
 import {
@@ -10,7 +11,6 @@ import {
   type WordSpan,
 } from '../../api/revisions.ts';
 import { RevisionMissingRefsNotice } from './RevisionMissingRefsNotice.tsx';
-
 export interface RevisionDiffViewProps {
   compare: RevisionCompareResponse;
 }
@@ -159,7 +159,7 @@ const FieldDiffTable: React.FC<{ title: string; items: FieldDiffItem[] }> = ({
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="font-semibold text-zinc-900">
-              {item.label}{' '}
+              {metadataLabel(item, 'label', item.label)}{' '}
               <code className="font-mono text-[11px] font-normal text-zinc-500">
                 ({item.key} · {item.field_type})
               </code>
@@ -220,9 +220,9 @@ export const RevisionDiffView: React.FC<RevisionDiffViewProps> = ({ compare }) =
     <div className="space-y-3" data-testid="revision-diff-view">
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-zinc-200 bg-zinc-50 px-3 py-2 text-xs text-zinc-700">
         <div>
-          <span className="font-semibold text-zinc-900">{from_meta.label}</span>
+          <span className="font-semibold text-zinc-900">{metadataLabel(from_meta, 'label', from_meta.label)}</span>
           <span className="mx-1.5 text-zinc-400">-&gt;</span>
-          <span className="font-semibold text-zinc-900">{to_meta.label}</span>
+          <span className="font-semibold text-zinc-900">{metadataLabel(to_meta, 'label', to_meta.label)}</span>
         </div>
         <span className="text-[11px] text-zinc-500">
           {__("v{{value1}} -> v{{value2}}", {
@@ -297,7 +297,7 @@ export const RevisionDiffView: React.FC<RevisionDiffViewProps> = ({ compare }) =
                   >
                     {item.kind}
                   </span>
-                  <span className="font-semibold text-zinc-900">{item.label}</span>
+                  <span className="font-semibold text-zinc-900">{metadataLabel(item, 'label', item.label)}</span>
                   <code className="font-mono text-[11px] text-zinc-500">
                     {item.node_kind} · {item.block_type} ({item.node_id})
                   </code>

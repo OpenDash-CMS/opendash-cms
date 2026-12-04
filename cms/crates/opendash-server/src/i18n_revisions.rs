@@ -376,7 +376,7 @@ mod tests {
         );
         assert_eq!(
             builder_veto["field_errors"]["body"],
-            "Builder support is disabled."
+            "Trình dựng trang đã bị tắt."
         );
     }
 }

@@ -72,7 +72,7 @@ fn decode_form_component(raw: &str) -> Result<String, &'static str> {
             }
         }
     }
-    String::from_utf8(out).map_err(|_| "Query chứa chuỗi UTF-8 không hợp lệ.")
+    String::from_utf8(out).map_err(|_| "The query contains an invalid UTF-8 string.")
 }
 
 pub fn has_search_param(raw: Option<&str>) -> bool {
@@ -114,34 +114,32 @@ pub fn parse_search_query(raw: Option<&str>) -> Result<PublicSearchQuery, &'stat
         match key.as_str() {
             "s" => {
                 if !seen_known.insert("s") {
-                    return Err("Tham số query không được lặp lại.");
+                    return Err("Query parameters must not be repeated.");
                 }
                 let sanitized = sanitize_search_query(&value)
-                    .map_err(|_| "Từ khóa tìm kiếm vượt quá giới hạn.")?;
+                    .map_err(|_| "The search query exceeds the limit.")?;
                 out.has_query = !sanitized.is_empty;
                 out.query = sanitized.display_query;
             }
             "type" => {
                 if !seen_known.insert("type") {
-                    return Err("Tham số query không được lặp lại.");
+                    return Err("Query parameters must not be repeated.");
                 }
                 let trimmed = value.trim();
                 if !trimmed.is_empty() {
                     if !valid_content_type_key(trimmed) {
-                        return Err("Loại nội dung tìm kiếm không hợp lệ.");
+                        return Err("Invalid search content type.");
                     }
                     out.content_type = Some(trimmed.to_owned());
                 }
             }
             "page" => {
                 if !seen_known.insert("page") {
-                    return Err("Tham số query không được lặp lại.");
+                    return Err("Query parameters must not be repeated.");
                 }
-                let page: i64 = value
-                    .parse()
-                    .map_err(|_| "Số trang tìm kiếm không hợp lệ.")?;
+                let page: i64 = value.parse().map_err(|_| "Invalid search page number.")?;
                 if !(1..=MAX_SEARCH_PAGE).contains(&page) {
-                    return Err("Số trang tìm kiếm vượt quá giới hạn.");
+                    return Err("The search page number exceeds the limit.");
                 }
                 out.page = page;
             }

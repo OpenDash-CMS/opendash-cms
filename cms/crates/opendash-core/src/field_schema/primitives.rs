@@ -133,7 +133,7 @@ pub(super) fn validate_option_list(
     allow_icons: bool,
 ) -> Result<(), &'static str> {
     if options.is_empty() || options.len() > max_len {
-        return Err("Số lượng lựa chọn vượt giới hạn hợp lệ.");
+        return Err("The number of options is outside the valid limits.");
     }
     let mut seen = BTreeSet::new();
     for opt in options {
@@ -141,22 +141,22 @@ pub(super) fn validate_option_list(
             || opt.value.chars().count() > MAX_OPTION_VALUE_CHARS
             || opt.value.chars().any(char::is_control)
         {
-            return Err("Giá trị option phải không rỗng và tối đa 64 ký tự.");
+            return Err("An option value must be nonempty and at most 64 characters.");
         }
         if !seen.insert(opt.value.as_str()) {
-            return Err("Giá trị option không được trùng lặp.");
+            return Err("Option values must not be duplicated.");
         }
         validate_label(&opt.label)?;
         if let Some(icon) = &opt.icon {
             if !allow_icons {
-                return Err("Kiểu field này không hỗ trợ icon trên từng option.");
+                return Err("This field type does not support an icon on each option.");
             }
             if !crate::icons::valid_custom_icon_name(icon) {
-                return Err("Tên icon option phải là kebab-case hợp lệ (1..=64 ký tự).");
+                return Err("An icon option name must be valid kebab-case (1..=64 characters).");
             }
         }
         if require_css_safe && !valid_css_select_value(&opt.value) {
-            return Err("Option có css_var phải khớp ^[a-z0-9_-]{1,32}$.");
+            return Err("An option with css_var must match ^[a-z0-9_-]{1,32}$.");
         }
     }
     Ok(())

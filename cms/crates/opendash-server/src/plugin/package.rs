@@ -111,44 +111,44 @@ pub fn validate_wasm_module_bytes(engine: &Engine, wasm_bytes: &[u8]) -> Result<
             ("opendash_v1", "host_get_input_len") => (
                 &[],
                 &[ValType::I32],
-                "Import 'opendash_v1:host_get_input_len' phải là hàm.",
-                "Import 'opendash_v1:host_get_input_len' sai chữ ký hàm.",
+                "Import 'opendash_v1:host_get_input_len' must be a function.",
+                "Import 'opendash_v1:host_get_input_len' has an invalid function signature.",
             ),
             ("opendash_v1", "host_read_input") => (
                 &[ValType::I32, ValType::I32],
                 &[ValType::I32],
-                "Import 'opendash_v1:host_read_input' phải là hàm.",
-                "Import 'opendash_v1:host_read_input' sai chữ ký hàm.",
+                "Import 'opendash_v1:host_read_input' must be a function.",
+                "Import 'opendash_v1:host_read_input' has an invalid function signature.",
             ),
             ("opendash_v1", "host_write_output") => (
                 &[ValType::I32, ValType::I32],
                 &[ValType::I32],
-                "Import 'opendash_v1:host_write_output' phải là hàm.",
-                "Import 'opendash_v1:host_write_output' sai chữ ký hàm.",
+                "Import 'opendash_v1:host_write_output' must be a function.",
+                "Import 'opendash_v1:host_write_output' has an invalid function signature.",
             ),
             ("opendash_v1", "host_call") => (
                 &[ValType::I32, ValType::I32, ValType::I32, ValType::I32],
                 &[ValType::I32],
-                "Import 'opendash_v1:host_call' phải là hàm.",
-                "Import 'opendash_v1:host_call' sai chữ ký hàm.",
+                "Import 'opendash_v1:host_call' must be a function.",
+                "Import 'opendash_v1:host_call' has an invalid function signature.",
             ),
             ("opendash_v1", "host_last_resp_len") => (
                 &[],
                 &[ValType::I32],
-                "Import 'opendash_v1:host_last_resp_len' phải là hàm.",
-                "Import 'opendash_v1:host_last_resp_len' sai chữ ký hàm.",
+                "Import 'opendash_v1:host_last_resp_len' must be a function.",
+                "Import 'opendash_v1:host_last_resp_len' has an invalid function signature.",
             ),
             ("opendash_v1", "host_read_last_resp") => (
                 &[ValType::I32, ValType::I32],
                 &[ValType::I32],
-                "Import 'opendash_v1:host_read_last_resp' phải là hàm.",
-                "Import 'opendash_v1:host_read_last_resp' sai chữ ký hàm.",
+                "Import 'opendash_v1:host_read_last_resp' must be a function.",
+                "Import 'opendash_v1:host_read_last_resp' has an invalid function signature.",
             ),
             ("env", "abort") => (
                 &[ValType::I32, ValType::I32, ValType::I32, ValType::I32],
                 &[],
-                "Import 'env:abort' phải là hàm.",
-                "Import 'env:abort' sai chữ ký hàm.",
+                "Import 'env:abort' must be a function.",
+                "Import 'env:abort' has an invalid function signature.",
             ),
             _ => {
                 return Err(
@@ -207,7 +207,7 @@ impl PluginPackage {
             bytes,
             MAX_PLUGIN_ZIP_BYTES,
             "Kích thước file ZIP vượt quá giới hạn 5 MB.",
-            "ZIP không hợp lệ.",
+            "Invalid ZIP.",
         )?;
         if archive.len() > 256 {
             return Err("ZIP chứa quá nhiều entry (tối đa 256).");
@@ -244,7 +244,7 @@ impl PluginPackage {
             let name = validate_theme_relative_path(&name)?;
             regular_files += 1;
             if regular_files > MAX_PLUGIN_FILES {
-                return Err("ZIP chứa quá nhiều file (tối đa 104 file).");
+                return Err("ZIP contains too many files (maximum 104 files).");
             }
             if !seen_lower.insert(name.to_ascii_lowercase()) {
                 return Err("ZIP chứa mục trùng lặp hoặc xung đột chữ hoa/thường.");
@@ -258,7 +258,7 @@ impl PluginPackage {
                     .unix_mode()
                     .is_some_and(|mode| !matches!(mode & 0o170000, 0 | 0o100000))
             {
-                return Err("Tài nguyên plugin phải là tệp thường.");
+                return Err("Plugin assets must be regular files.");
             }
 
             let remaining_total =
@@ -270,7 +270,7 @@ impl PluginPackage {
             let compressed_size = file.compressed_size();
 
             let buffer =
-                read_bounded_entry(&mut file, read_cap, "Lỗi khi đọc nội dung file trong ZIP.")?;
+                read_bounded_entry(&mut file, read_cap, "Error reading file contents in ZIP.")?;
             if (compressed_size == 0 && !buffer.is_empty())
                 || (compressed_size > 0
                     && (buffer.len() as u64)
@@ -301,7 +301,7 @@ impl PluginPackage {
         crate::secrets::ensure_no_reparse_or_symlink(root).map_err(|e| e.1.into_owned())?;
         let meta = std::fs::symlink_metadata(root).map_err(|e| {
             format!(
-                "Không thể truy cập thư mục plugin '{}': {e}",
+                "Could not access plugin directory '{}': {e}",
                 root.display()
             )
         })?;
@@ -325,12 +325,8 @@ impl PluginPackage {
     }
 
     pub fn from_path(path: &Path, engine: &Engine) -> Result<Self, String> {
-        let meta = std::fs::metadata(path).map_err(|e| {
-            format!(
-                "Không thể truy cập đường dẫn plugin '{}': {e}",
-                path.display()
-            )
-        })?;
+        let meta = std::fs::metadata(path)
+            .map_err(|e| format!("Could not access plugin path '{}': {e}", path.display()))?;
         if meta.is_file() {
             if meta.len() > MAX_PLUGIN_ZIP_BYTES as u64 {
                 return Err("Kích thước file ZIP vượt quá giới hạn 5 MB.".to_owned());
@@ -359,7 +355,7 @@ impl PluginPackage {
         let manifest_text = std::str::from_utf8(
             files
                 .get("manifest.json")
-                .ok_or("Gói plugin thiếu manifest.json.")?,
+                .ok_or("Plugin package is missing manifest.json.")?,
         )
         .map_err(|_| "manifest.json không phải UTF-8 hợp lệ.")?
         .to_owned();
@@ -383,22 +379,22 @@ impl PluginPackage {
                     || opendash_core::backup::validate_safe_relative_key(path).is_err()
                     || bytes.len() > crate::package::V2_MAX_RASTER_BYTES
             }) {
-                return Err("Gói plugin schema 4 chứa tệp không hợp lệ.");
+                return Err("Schema 4 plugin package contains an invalid file.");
             }
             if !consistent_package_paths(files.keys().map(String::as_str)) {
-                return Err("Gói plugin schema 4 chứa đường dẫn xung đột.");
+                return Err("Schema 4 plugin package contains conflicting paths.");
             }
             if public_assets.iter().any(|path| !files.contains_key(path)) {
-                return Err("Gói plugin thiếu tệp được khai báo trong public_assets.");
+                return Err("Plugin package is missing a file declared in public_assets.");
             }
         } else if files.keys().any(|path| path.starts_with("assets/")) {
-            return Err("Tài nguyên plugin yêu cầu manifest_schema 4.");
+            return Err("Plugin assets require manifest_schema 4.");
         }
         let wasm_content = files.get("plugin.wasm").cloned();
         let js_content = files.get("plugin.js").cloned();
         let accepted_files = (manifest.manifest_schema == 4).then_some(files);
         if wasm_content.is_some() && js_content.is_some() {
-            return Err("Gói plugin không được chứa đồng thời cả plugin.wasm và plugin.js.");
+            return Err("Plugin package must not contain both plugin.wasm and plugin.js.");
         }
         let mut block_files = BTreeMap::new();
         let mut raw_l10n = BTreeMap::new();
@@ -429,23 +425,23 @@ impl PluginPackage {
             "plugin.js" => {
                 if wasm_content.is_some() {
                     return Err(
-                        "Manifest khai báo entrypoint 'plugin.js' nhưng gói chứa plugin.wasm.",
+                        "Manifest declares entrypoint 'plugin.js' but the package contains plugin.wasm.",
                     );
                 }
-                let bytes = js_content.ok_or("Gói plugin thiếu file plugin.js.")?;
+                let bytes = js_content.ok_or("Plugin package is missing plugin.js.")?;
                 let src = std::str::from_utf8(&bytes)
-                    .map_err(|_| "File plugin.js phải là UTF-8 hợp lệ.")?;
+                    .map_err(|_| "The plugin.js file must be valid UTF-8.")?;
                 super::js_runtime::validate_js_module_syntax(src)
-                    .map_err(|_| "File plugin.js có lỗi cú pháp JavaScript.")?;
+                    .map_err(|_| "The plugin.js file has a JavaScript syntax error.")?;
                 bytes
             }
             _ => {
                 if js_content.is_some() {
                     return Err(
-                        "Manifest khai báo entrypoint 'plugin.wasm' nhưng gói chứa plugin.js.",
+                        "Manifest declares entrypoint 'plugin.wasm' but the package contains plugin.js.",
                     );
                 }
-                let bytes = wasm_content.ok_or("Gói plugin thiếu file plugin.wasm.")?;
+                let bytes = wasm_content.ok_or("Plugin package is missing plugin.wasm.")?;
                 validate_wasm_module_bytes(engine, &bytes)?;
                 bytes
             }
@@ -467,7 +463,7 @@ pub(super) fn oversized_plugin_entry_err(name: &str) -> &'static str {
     match name {
         "manifest.json" => "manifest.json vượt quá giới hạn kích thước 64 KB.",
         "plugin.wasm" => "File plugin.wasm vượt quá giới hạn kích thước 2 MB.",
-        "plugin.js" => "File plugin.js vượt quá giới hạn kích thước 2 MB.",
+        "plugin.js" => "The plugin.js file exceeds the 2 MB size limit.",
         _ => "File trong ZIP vượt quá giới hạn kích thước.",
     }
 }

@@ -1,3 +1,4 @@
+import { metadataLabel } from '../../i18n/metadata.ts';
 import { PermalinkDraftPreview } from './PermalinkDraftPreview.tsx';
 import { PermalinkBaseChoice } from './PermalinkBaseChoice.tsx';
 import { useAdminConfirm } from '../../components/AdminConfirmProvider.tsx';
@@ -17,7 +18,6 @@ import {
   AdminTabPanel,
   AdminTabs,
 } from '../../components/AdminPrimitives.tsx';
-
 type PermalinkTabId = 'posts' | 'cpts' | 'taxonomies';
 
 interface Props {
@@ -524,7 +524,7 @@ export function PermalinkSettingsPage({ user, siteInstanceId, csrfToken, onApiEr
             </p>
             {examples.length === 0 && <p className="mt-2 text-sm text-zinc-500">{__("No published entries to show example URLs.")}</p>}
             {examples.map(item => <p key={item.label + item.path} className="mt-1.5 break-all text-sm">
-              <span className="mr-2 font-medium text-zinc-800">{item.label}:</span>
+              <span className="mr-2 font-medium text-zinc-800">{metadataLabel(item, 'label', item.label)}:</span>
               <a href={item.path} target="_blank" rel="noopener noreferrer" className="text-od-accent underline">{item.path}</a>
             </p>)}
           </div>

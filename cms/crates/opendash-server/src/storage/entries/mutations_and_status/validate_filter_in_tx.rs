@@ -250,7 +250,7 @@ pub(in crate::storage) async fn resolve_entry_template_patches_in_tx(
         ));
     };
     let Some(manifest) = resolved.manifest else {
-        return Err(ApiError::internal("Theme manifest hiện tại không hợp lệ."));
+        return Err(ApiError::internal("The current theme manifest is invalid."));
     };
     manifest.validate().map_err(ApiError::internal)?;
     if needs_layout_validation

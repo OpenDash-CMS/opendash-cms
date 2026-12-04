@@ -1,0 +1,57 @@
+{
+  "source_checkpoint": "93231fad3493f86a49d4f579b8aa49689fe40d22",
+  "test_binary_sha256": "3c08fcaaeecb80b08ff737c1fa3d121063251a1a10ae51588d95e31f5af0cb09",
+  "result": "PASS: 1 isolated test",
+  "measured_files_unchanged_at_reuse": true,
+  "metrics": {
+    "comparison73": {
+      "observed_warm_source_queries_per_response": 0,
+      "overlay": {
+        "bytes": 150736,
+        "keys": 1029,
+        "p50_ms": 13.822027,
+        "p95_ms": 17.811168
+      },
+      "raw": {
+        "bytes": 91519,
+        "p50_ms": 2.978197,
+        "p95_ms": 4.211671
+      }
+    },
+    "current74": {
+      "observed_warm_source_queries_per_response": 0,
+      "overlay": {
+        "bytes": 151465,
+        "keys": 1033,
+        "p50_ms": 11.970589,
+        "p95_ms": 14.508492
+      },
+      "raw": {
+        "bytes": 91944,
+        "p50_ms": 2.683694,
+        "p95_ms": 3.3317419999999998
+      }
+    },
+    "locale": "vi",
+    "maximum": {
+      "observed_warm_source_queries_per_response": 0,
+      "overlay": {
+        "bytes": 450003,
+        "keys": 4850,
+        "p50_ms": 39.973003999999996,
+        "p95_ms": 42.5898
+      },
+      "raw": {
+        "bytes": 151245,
+        "p50_ms": 7.900675,
+        "p95_ms": 8.790497
+      }
+    },
+    "measured_pairs": 100,
+    "measurement": "real response serialization + buffering/parsing + catalog view + adapter + final serialization; no network/ACL",
+    "observed_cold_source_queries": 2,
+    "populated_catalogs": 2,
+    "profile": "test-opt-level-1",
+    "warmup_pairs": 20
+  }
+}

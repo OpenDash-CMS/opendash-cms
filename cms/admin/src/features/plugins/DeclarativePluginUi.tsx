@@ -1,3 +1,5 @@
+import { metadataLabel } from '../../i18n/metadata.ts';
+import { displayMetadata } from '../../i18n/metadata.ts';
 import { __, useI18n } from '../../i18n/index.tsx';
 import React, { useEffect, useRef, useState } from 'react';
 import { ApiClientError } from '../../api/client.ts';
@@ -20,7 +22,6 @@ import {
 import { PluginDataNode } from './PluginDataNode.tsx';
 import { PluginNodeTabs, PluginNumberField } from './PluginUiControls.tsx';
 import { PluginLifecycleConfirmation } from './PluginLifecycleConfirmation.tsx';
-
 interface DeclarativePluginUiProps {
   pluginId: string;
   csrfToken: string | null;
@@ -88,10 +89,11 @@ export const DeclarativePluginUi: React.FC<DeclarativePluginUiProps> = ({
     return <AdminAlert tone="error">{loadError} <AdminButton type="button" variant="secondary" size="sm" onClick={() => setReloadTick(n => n + 1)}>{__("Retry")}</AdminButton></AdminAlert>;
   }
   if (!schema) return <p role="status" className="mt-3 text-sm text-zinc-500">{__("Loading workspace…")}</p>;
+  const displaySchema = displayMetadata(schema);
   if (schema.screens.length === 0) return <p className="mt-3 text-sm text-zinc-500">{__("This plugin does not provide a workspace.")}</p>;
 
   const activeScreen =
-    schema.screens.find(s => s.id === activeScreenId) ?? schema.screens[0];
+    displaySchema.screens.find(s => s.id === activeScreenId) ?? displaySchema.screens[0];
 
   const dispatchAction = async (actionId: string, formId: string) => {
     if (submittingRef.current) return;
@@ -168,7 +170,7 @@ export const DeclarativePluginUi: React.FC<DeclarativePluginUiProps> = ({
             }
           }}
         >
-          {node.label && <h4>{node.label}</h4>}
+          {node.label && <h4>{metadataLabel(node, 'label', node.label)}</h4>}
           {(node.children ?? []).map(child => renderNode(child, currentFormId))}
         </form>
       );
@@ -269,7 +271,7 @@ export const DeclarativePluginUi: React.FC<DeclarativePluginUiProps> = ({
         {__("Declarative UI ({{pluginId}})", { pluginId: schema.plugin_id })}
       </h3>
       {schema.screens.length > 1 && (
-        <AdminTabs tabs={schema.screens.map(scr => ({ id: scr.id, label: scr.title }))}
+        <AdminTabs tabs={displaySchema.screens.map(scr => ({ id: scr.id, label: scr.title }))}
           activeId={activeScreen.id} onChange={setActiveScreenId} ariaLabel={__("Plugin screens")}
           idPrefix={`plugin-${pluginId}`} />
       )}

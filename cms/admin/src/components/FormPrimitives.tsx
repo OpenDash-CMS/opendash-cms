@@ -1,6 +1,6 @@
+import { metadataLabel } from '../i18n/metadata.ts';
 import React from 'react';
 const CONTROL = 'min-w-0 w-full rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 focus-visible:outline-2 focus-visible:outline-od-accent disabled:opacity-50';
-
 // Bare controlled input for compact auth/user forms; TextField adds a labeled group.
 interface TextInputProps extends Omit<React.InputHTMLAttributes<HTMLInputElement>, 'onChange' | 'value'> {
   value: string;
@@ -79,7 +79,7 @@ export const SelectField: React.FC<SelectFieldProps> = ({
     >
       {options.map(opt => (
         <option key={opt.value} value={opt.value}>
-          {opt.label}
+          {metadataLabel(opt, 'label', opt.label)}
         </option>
       ))}
     </select>

@@ -1,11 +1,12 @@
 use super::*;
+use crate::l10n::host_extractors::HostBytes;
 
 pub async fn theme_install(
     crate::operations::AdmittedMutation(_lease): crate::operations::AdmittedMutation,
     State(db): State<SqlitePool>,
     Extension(themes_root): Extension<ThemeStoreRoot>,
     request_headers: HeaderMap,
-    bytes: Bytes,
+    HostBytes(bytes): HostBytes,
 ) -> ApiResult<Response> {
     require_admin_with_csrf(&request_headers, &db).await?;
     let content_type = request_headers
@@ -244,7 +245,7 @@ pub async fn theme_activate(
                         .await;
                     let sel_ver = selection.version;
                     let mut body = serde_json::to_value(&selection).map_err(|_| {
-                        ApiError::internal("Không thể tuần tự hóa kết quả kích hoạt theme.")
+                        ApiError::internal("Could not serialize the theme activation result.")
                     })?;
                     if crate::storage::storage_layout::is_calendar(&db).await? {
                         body["selection_version"] = serde_json::json!(sel_ver);

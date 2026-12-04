@@ -1,3 +1,4 @@
+import { metadataLabel } from '../i18n/metadata.ts';
 import { prepareBodyForStudio } from '../features/editor/mixedBodyHtml.ts';
 import { StudioSharedUsage } from './StudioSharedUsage.tsx';
 import { useStudioHistory } from './useStudioHistory.ts';
@@ -100,7 +101,6 @@ export const StudioWorkspace: React.FC<Props> = ({
   const entryTypeKey = isMode2 ? (route.typeKey ?? '') : '';
   const entryId = isMode2 ? (route.entryId ?? null) : null;
   const isPatternEntry = isMode2 && entryTypeKey === 'pattern';
-
   // Shared UI & preview state
   const [viewport, setViewport] = useState<BuilderViewport>(() =>
     typeof window !== 'undefined' && window.innerWidth < 768 ? 'mobile' : 'desktop',
@@ -1162,7 +1162,7 @@ export const StudioWorkspace: React.FC<Props> = ({
               >
                 {localeState.enabledLocales.map(loc => (
                   <option key={loc.code} value={loc.code}>
-                    {loc.label} ({loc.code}){loc.is_default ? ' ★' : ''}
+                    {metadataLabel(loc, 'label', loc.label)} ({loc.code}){loc.is_default ? ' ★' : ''}
                   </option>
                 ))}
               </select>

@@ -80,7 +80,7 @@ pub(crate) fn scan_ipc_magic<R: std::io::Read>(reader: &mut R) -> Result<(), Plu
     for _ in 0..8192 {
         if reader.read_exact(&mut byte).is_err() {
             return Err(PluginError::Trap(
-                "Worker process kết thúc trước khi gửi IPC magic".into(),
+                "Worker process terminated before sending IPC magic".into(),
             ));
         }
         if byte[0] == IPC_STREAM_MAGIC[matched] {
@@ -93,6 +93,6 @@ pub(crate) fn scan_ipc_magic<R: std::io::Read>(reader: &mut R) -> Result<(), Plu
         }
     }
     Err(PluginError::Trap(
-        "Không tìm thấy IPC stream magic hợp lệ từ worker".into(),
+        "No valid IPC stream magic found from worker".into(),
     ))
 }

@@ -22,7 +22,7 @@
         },
         {
           "value": "row",
-          "label": "Ngang"
+          "label": "Horizontal"
         }
       ],
       "default": "column",

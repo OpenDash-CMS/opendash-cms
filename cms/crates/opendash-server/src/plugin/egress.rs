@@ -321,12 +321,12 @@ pub fn execute_scoped_http_request(
 
     let clean_host = parsed_url
         .host_str()
-        .ok_or_else(|| "URL không chứa host hợp lệ.".to_string())?
+        .ok_or_else(|| "URL does not contain a valid host.".to_string())?
         .trim_start_matches('[')
         .trim_end_matches(']');
     let port = parsed_url
         .port_or_known_default()
-        .ok_or_else(|| "URL không có port hợp lệ.".to_string())?;
+        .ok_or_else(|| "URL does not have a valid port.".to_string())?;
 
     // Block internal CMS control plane and extension route loops even when loopback is enabled.
     if is_forbidden_internal_path(parsed_url.path()) {

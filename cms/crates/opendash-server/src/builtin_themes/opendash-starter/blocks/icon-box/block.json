@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "id": "opendash-starter/icon-box",
-  "title": "H\u1ed9p Bi\u1ec3u T\u01b0\u1ee3ng (Icon Box)",
+  "title": "Icon Box",
   "category": "marketing",
   "icon": "sparkles",
   "render": "render.html",
@@ -9,25 +9,25 @@
     {
       "type": "icon",
       "key": "icon",
-      "label": "Bi\u1ec3u t\u01b0\u1ee3ng",
+      "label": "Icon",
       "default": "sparkles"
     },
     {
       "type": "radio_buttons",
       "key": "icon_style",
-      "label": "Ki\u1ec3u khung bi\u1ec3u t\u01b0\u1ee3ng",
+      "label": "Icon frame style",
       "options": [
         {
           "value": "soft",
-          "label": "N\u1ec1n nh\u1eb9"
+          "label": "Light background"
         },
         {
           "value": "solid",
-          "label": "N\u1ec1n \u0111\u1eadm"
+          "label": "Solid background"
         },
         {
           "value": "outline",
-          "label": "Vi\u1ec1n m\u1ea3nh"
+          "label": "Thin border"
         }
       ],
       "default": "soft"
@@ -35,40 +35,40 @@
     {
       "type": "text",
       "key": "title",
-      "label": "Ti\u00eau \u0111\u1ec1",
+      "label": "Title",
       "required": true,
       "max_chars": 120,
-      "default": "T\u00ednh n\u0103ng n\u1ed5i b\u1eadt"
+      "default": "Tính năng nổi bật"
     },
     {
       "type": "textarea",
       "key": "description",
-      "label": "M\u00f4 t\u1ea3 ng\u1eafn",
+      "label": "Short description",
       "rows": 3,
       "max_chars": 600,
-      "default": "M\u00f4 t\u1ea3 ng\u1eafn g\u1ecdn gi\u00e1 tr\u1ecb mang l\u1ea1i cho kh\u00e1ch h\u00e0ng."
+      "default": "Mô tả ngắn gọn giá trị mang lại cho khách hàng."
     },
     {
       "type": "link",
       "key": "cta",
-      "label": "Li\u00ean k\u1ebft CTA (t\u00f9y ch\u1ecdn)"
+      "label": "CTA link (optional)"
     },
     {
       "type": "select",
       "key": "surface_style",
-      "label": "Ki\u1ec3u b\u1ec1 m\u1eb7t",
+      "label": "Surface Style",
       "options": [
         {
           "value": "card",
-          "label": "Th\u1ebb n\u1ed5i (Card)"
+          "label": "Raised card"
         },
         {
           "value": "bordered",
-          "label": "C\u00f3 vi\u1ec1n"
+          "label": "Bordered"
         },
         {
           "value": "flat",
-          "label": "Ph\u1eb3ng"
+          "label": "Flat"
         }
       ],
       "default": "card"
@@ -76,15 +76,15 @@
     {
       "type": "radio_buttons",
       "key": "align",
-      "label": "C\u0103n l\u1ec1",
+      "label": "Alignment",
       "options": [
         {
           "value": "left",
-          "label": "Tr\u00e1i"
+          "label": "Left"
         },
         {
           "value": "center",
-          "label": "Gi\u1eefa"
+          "label": "Center"
         }
       ],
       "default": "left"
@@ -92,7 +92,7 @@
     {
       "type": "spacing",
       "key": "padding",
-      "label": "\u0110\u1ec7m trong (Padding)",
+      "label": "Padding",
       "property": "padding",
       "unit": "px",
       "responsive": true,

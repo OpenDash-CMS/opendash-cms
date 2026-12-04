@@ -1,3 +1,4 @@
+import { metadataLabel } from '../../i18n/metadata.ts';
 import { getEffectiveBcp47, __, _x, useI18n } from '../../i18n/index.tsx';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import {
@@ -11,7 +12,6 @@ import {
 } from '../../api/taxonomy.ts';
 import { TermInlineCreateModal } from './TermInlineCreateModal.tsx';
 import { TermPickerGroupBody } from './TermPickerGroupBody.tsx';
-
 interface TermsProps {
   userId: number | null;
   /** Scope the picker to the server's current canonical eligibility for this CPT. */
@@ -259,7 +259,7 @@ export function TermPicker({ userId, typeKey, locale, disabled, selectedIds, onC
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-1.5">
                   <h3 className="text-sm font-semibold text-zinc-900">
-                    {group.title}
+                    {metadataLabel(group, 'title', group.title)}
                     {group.definition.settings?.required_on_publish && (
                       <span className="ml-0.5 text-rose-600" title={__("Required before publish")}>*</span>
                     )}
@@ -366,7 +366,7 @@ export function TermPicker({ userId, typeKey, locale, disabled, selectedIds, onC
           return (
             <fieldset key={group.kind} disabled={disabled} className="min-w-0 rounded-lg border border-slate-200 p-3">
               <legend className="px-1 text-sm font-semibold text-slate-800">
-                {group.title} ({group.definition.settings?.selection_mode === 'single' ? `${group.count}/1` : `${group.count}/${maxTerms(group.kind)}`})
+                {metadataLabel(group, 'title', group.title)} ({group.definition.settings?.selection_mode === 'single' ? `${group.count}/1` : `${group.count}/${maxTerms(group.kind)}`})
               </legend>
               <TermPickerGroupBody
                 group={group}
@@ -476,7 +476,7 @@ export function TermFilters({ userId, typeKey, disabled, value, onChange, onApiE
             onChange={event => onChange({ taxonomyKey: event.target.value || null, termId: null, includeDescendants: false })}>
             <option value="">{__("No custom filter")}</option>
             {definitions.filter(item => item.key !== 'category' && item.key !== 'tag').map(item =>
-              <option key={item.key} value={item.key}>{item.label} ({item.key})</option>)}
+              <option key={item.key} value={item.key}>{metadataLabel(item, 'label', item.label)} ({item.key})</option>)}
             {value.taxonomyKey && !genericDefinition && <option value={value.taxonomyKey}>{__("Taxonomy no longer active (")}{value.taxonomyKey})</option>}
           </select>
         </label>

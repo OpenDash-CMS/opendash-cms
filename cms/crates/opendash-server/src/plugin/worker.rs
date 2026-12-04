@@ -122,17 +122,17 @@ pub fn run_worker_from_stdio() {
 
         let mut code_len_buf = [0u8; 4];
         if handle.read_exact(&mut code_len_buf).is_err() {
-            emit_ipc_error("Không thể đọc độ dài mã thực thi từ stdin.");
+            emit_ipc_error("Could not read executable code length from stdin.");
             return;
         }
         let code_len = u32::from_le_bytes(code_len_buf) as usize;
         if code_len == 0 || code_len > super::package::MAX_WASM_BYTES {
-            emit_ipc_error("Độ dài mã thực thi vượt quá giới hạn.");
+            emit_ipc_error("Executable code length exceeds the limit.");
             return;
         }
         let mut code_bytes = vec![0u8; code_len];
         if handle.read_exact(&mut code_bytes).is_err() {
-            emit_ipc_error("Không thể đọc dữ liệu mã thực thi từ stdin.");
+            emit_ipc_error("Could not read executable code data from stdin.");
             return;
         }
 
@@ -212,7 +212,7 @@ pub fn run_worker_from_stdio() {
     match req.runtime_kind {
         ExtensionRuntimeKind::Js => {
             let Ok(js_source) = std::str::from_utf8(&code_bytes) else {
-                emit_ipc_typed_error("internal", "Mã JavaScript không phải UTF-8 hợp lệ.");
+                emit_ipc_typed_error("internal", "JavaScript code is not valid UTF-8.");
                 return;
             };
             let result = super::js_runtime::execute_js_worker(js_source, host_ctx, req.input);

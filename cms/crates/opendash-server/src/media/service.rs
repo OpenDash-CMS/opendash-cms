@@ -156,9 +156,7 @@ impl MediaStore {
         format: MediaVariantFormat,
     ) -> ApiResult<String> {
         if !valid_media_id(id) || version < 1 {
-            return Err(ApiError::bad_request(
-                "Tham số biến thể media không hợp lệ.",
-            ));
+            return Err(ApiError::bad_request("Invalid media variant parameters."));
         }
         Ok(format!(
             "variants/{}/{id}/v{version}/{}.{}",
@@ -229,7 +227,7 @@ impl MediaStore {
             .join(format!("upload-{}-{seq}", std::process::id()));
         fs::create_dir_all(&dir)
             .await
-            .map_err(|_| ApiError::internal("Không tạo được thư mục tạm cho upload."))?;
+            .map_err(|_| ApiError::internal("Could not create the temporary upload directory."))?;
         Ok(dir)
     }
 
@@ -266,12 +264,12 @@ impl MediaStore {
         let res: ApiResult<()> = async {
             fs::rename(stage_dir.join("canonical"), &orig_dst)
                 .await
-                .map_err(|_| ApiError::internal("Không di chuyển được file media gốc."))?;
+                .map_err(|_| ApiError::internal("Could not move the original media file."))?;
             promoted.push(orig_dst.clone());
 
             fs::rename(stage_dir.join("thumb.png"), &thumb_dst)
                 .await
-                .map_err(|_| ApiError::internal("Không di chuyển được ảnh thu nhỏ."))?;
+                .map_err(|_| ApiError::internal("Could not move the thumbnail image."))?;
             promoted.push(thumb_dst.clone());
 
             for v in &decoded.variants {
@@ -279,12 +277,12 @@ impl MediaStore {
                 let dst = self.variant_path(actual_id, version, v.spec, v.format)?;
                 if let Some(parent) = dst.parent() {
                     fs::create_dir_all(parent).await.map_err(|_| {
-                        ApiError::internal("Không tạo được thư mục biến thể media.")
+                        ApiError::internal("Could not create the media variant directory.")
                     })?;
                 }
                 fs::rename(stage_dir.join(src_name), &dst)
                     .await
-                    .map_err(|_| ApiError::internal("Không di chuyển được biến thể media."))?;
+                    .map_err(|_| ApiError::internal("Could not move the media variant."))?;
                 promoted.push(dst);
             }
             Ok(())
@@ -342,7 +340,7 @@ impl MediaStore {
         let path = self.path(id, ext, thumb)?;
         fs::read(path).await.map_err(|e| {
             if e.kind() == std::io::ErrorKind::NotFound {
-                ApiError::not_found("Không tìm thấy tệp media.")
+                ApiError::not_found("The media file was not found.")
             } else {
                 ApiError::internal("Không đọc được file ảnh đã lưu.")
             }
@@ -359,9 +357,9 @@ impl MediaStore {
         let path = self.path(id, ext, thumb)?;
         let meta = fs::metadata(path).await.map_err(|e| {
             if e.kind() == std::io::ErrorKind::NotFound {
-                ApiError::not_found("Không tìm thấy tệp media.")
+                ApiError::not_found("The media file was not found.")
             } else {
-                ApiError::internal("Không đọc được thông tin file media.")
+                ApiError::internal("Could not read the media file metadata.")
             }
         })?;
         Ok(meta.len())
@@ -378,9 +376,9 @@ impl MediaStore {
         let path = self.variant_path(id, version, spec, format)?;
         fs::read(path).await.map_err(|e| {
             if e.kind() == std::io::ErrorKind::NotFound {
-                ApiError::not_found("Không tìm thấy biến thể media.")
+                ApiError::not_found("The media variant was not found.")
             } else {
-                ApiError::internal("Không đọc được tệp biến thể media.")
+                ApiError::internal("Could not read the media variant file.")
             }
         })
     }
@@ -396,9 +394,9 @@ impl MediaStore {
         let path = self.variant_path(id, version, spec, format)?;
         let meta = fs::metadata(path).await.map_err(|e| {
             if e.kind() == std::io::ErrorKind::NotFound {
-                ApiError::not_found("Không tìm thấy biến thể media.")
+                ApiError::not_found("The media variant was not found.")
             } else {
-                ApiError::internal("Không đọc được thông tin biến thể media.")
+                ApiError::internal("Could not read the media variant metadata.")
             }
         })?;
         Ok(meta.len())

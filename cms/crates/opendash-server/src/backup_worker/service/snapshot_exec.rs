@@ -200,7 +200,7 @@ pub(crate) async fn execute_snapshot_worker(req: &SnapshotWorkerRequest) -> ApiR
                 let folder_dir = paths.themes_dir().join(&slug);
                 if !folder_dir.exists() {
                     return Err(ApiError::conflict(format!(
-                        "Thiếu thư mục folder theme {}/{}.",
+                        "Missing folder theme directory {}/{}.",
                         rev.theme_id, slug
                     )));
                 }
@@ -277,7 +277,7 @@ pub(crate) async fn execute_snapshot_worker(req: &SnapshotWorkerRequest) -> ApiR
                 .join(&rev.revision_digest);
             if !rev_dir.exists() {
                 return Err(ApiError::conflict(format!(
-                    "Thiếu thư mục plugin revision {}.",
+                    "Missing plugin revision directory {}.",
                     rev.revision_digest
                 )));
             }

@@ -1,4 +1,5 @@
 use super::*;
+use crate::l10n::host_extractors::{HostPath, HostQuery};
 
 #[derive(Default, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -124,7 +125,7 @@ fn term_response(status: StatusCode, term: taxonomy::TaxonomyTerm) -> Response {
 pub async fn taxonomy_list(
     State(db): State<SqlitePool>,
     headers: HeaderMap,
-    Query(query): Query<TaxonomyPagination>,
+    HostQuery(query): HostQuery<TaxonomyPagination>,
 ) -> ApiResult<Response> {
     require_session(&headers, &db).await?;
     if let Some(key) = query.kind.as_deref()
@@ -165,7 +166,7 @@ pub async fn taxonomy_list(
 pub async fn taxonomy_terms_resolve(
     State(db): State<SqlitePool>,
     headers: HeaderMap,
-    Query(query): Query<TaxonomyTermResolveQuery>,
+    HostQuery(query): HostQuery<TaxonomyTermResolveQuery>,
 ) -> ApiResult<Response> {
     require_session(&headers, &db).await?;
     let ids = parse_term_resolve_ids(&query.ids)?;
@@ -176,7 +177,7 @@ pub async fn taxonomy_terms_resolve(
 pub async fn taxonomy_get(
     State(db): State<SqlitePool>,
     headers: HeaderMap,
-    Path(id): Path<i64>,
+    HostPath(id): HostPath<i64>,
 ) -> ApiResult<Response> {
     let actor = require_session(&headers, &db).await?;
     valid_id(id)?;
@@ -239,7 +240,7 @@ pub async fn taxonomy_patch(
     crate::operations::AdmittedMutation(_lease): crate::operations::AdmittedMutation,
     State(db): State<SqlitePool>,
     headers: HeaderMap,
-    Path(id): Path<i64>,
+    HostPath(id): HostPath<i64>,
     payload: Result<Json<PatchTaxonomyTerm>, JsonRejection>,
 ) -> ApiResult<Response> {
     let actor = require_session_with_csrf(&headers, &db).await?;
@@ -257,7 +258,7 @@ pub async fn taxonomy_patch(
         && input.seo.is_omitted()
     {
         return Err(ApiError::bad_request(
-            "Cần name, slug, parent_id, description, sort_order, featured_image_media_id, values hoặc seo để cập nhật.",
+            "An update requires name, slug, parent_id, description, sort_order, featured_image_media_id, values or seo.",
         ));
     }
     let updated = taxonomy::patch_term_full(
@@ -292,7 +293,7 @@ pub async fn taxonomy_patch(
 pub async fn taxonomy_effective_editor_config(
     State(db): State<SqlitePool>,
     headers: HeaderMap,
-    Path(id): Path<i64>,
+    HostPath(id): HostPath<i64>,
 ) -> ApiResult<Response> {
     let actor = require_session(&headers, &db).await?;
     valid_id(id)?;
@@ -312,7 +313,7 @@ pub async fn taxonomy_delete(
     crate::operations::AdmittedMutation(_lease): crate::operations::AdmittedMutation,
     State(db): State<SqlitePool>,
     headers: HeaderMap,
-    Path(id): Path<i64>,
+    HostPath(id): HostPath<i64>,
 ) -> ApiResult<Response> {
     let actor = require_admin_with_csrf(&headers, &db).await?;
     valid_id(id)?;
