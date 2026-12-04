@@ -52,6 +52,17 @@ pub(crate) fn validate_theme_files(
 pub(crate) fn validate_theme_files_detailed(
     files: BTreeMap<String, Vec<u8>>,
 ) -> Result<ThemePackage, ThemeValidationError> {
+    run_on_parser_stack(|| validate_theme_files_detailed_inner(files)).unwrap_or_else(|msg| {
+        Err(ThemeValidationError::from_summary(
+            msg.clone(),
+            V2ZipError::SourceDiagnostic(msg),
+        ))
+    })
+}
+
+fn validate_theme_files_detailed_inner(
+    files: BTreeMap<String, Vec<u8>>,
+) -> Result<ThemePackage, ThemeValidationError> {
     if files.len() > V2_MAX_THEME_FILES {
         return Err(ThemeValidationError::from_summary(
             "Theme v1 vượt quá giới hạn file.",

@@ -263,3 +263,37 @@ pub fn try_run_check_theme_flag(args: &[std::ffi::OsString]) {
         }
     }
 }
+
+thread_local! {
+    static ON_PARSER_STACK: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+struct ParserStackGuard;
+
+impl Drop for ParserStackGuard {
+    fn drop(&mut self) {
+        ON_PARSER_STACK.with(|flag| flag.set(false));
+    }
+}
+
+/// Run stack-heavy theme/JS parsers on a dedicated 8 MiB scoped thread when
+/// invoked from Tokio's smaller worker stacks (e.g. live theme reload inside
+/// deeply nested HTTP render futures). Re-entrant calls reuse the current stack.
+pub(crate) fn run_on_parser_stack<T: Send>(f: impl FnOnce() -> T + Send) -> Result<T, String> {
+    if ON_PARSER_STACK.with(std::cell::Cell::get) {
+        return Ok(f());
+    }
+    std::thread::scope(|scope| {
+        std::thread::Builder::new()
+            .name("opendash-parser-stack".into())
+            .stack_size(8 * 1024 * 1024)
+            .spawn_scoped(scope, || {
+                ON_PARSER_STACK.with(|flag| flag.set(true));
+                let _guard = ParserStackGuard;
+                f()
+            })
+            .map_err(|e| format!("Không thể khởi tạo thread phân tích cú pháp: {e}"))?
+            .join()
+            .map_err(|_| "Thread phân tích cú pháp kết thúc bất thường.".to_owned())
+    })
+}
