@@ -1,10 +1,10 @@
+import { metadataLabel } from '../../i18n/metadata.ts';
 import React, { useId } from 'react';
 import { STUDIO_INPUT_CLASS } from '../../builder/StudioFieldControls.tsx';
 import { useI18n } from '../../i18n/index.tsx';
 import { formatDateTimeForSiteTz, parseSiteTzToUtcIso } from '../helpers.ts';
 import type { FieldSpec } from '../types.ts';
 import { FieldLabelHeader } from './BasicControls.tsx';
-
 export const DateControl: React.FC<{
   field: FieldSpec;
   value: unknown;
@@ -16,7 +16,7 @@ export const DateControl: React.FC<{
 
   return (
     <div className="space-y-1" data-testid={`field-date-${field.key}`}>
-      <FieldLabelHeader htmlFor={id} label={field.label} required={field.required} />
+      <FieldLabelHeader htmlFor={id} label={metadataLabel(field, 'label', field.label)} required={field.required} />
       <input
         id={id}
         type="date"
@@ -47,7 +47,7 @@ export const DateTimeControl: React.FC<{
     <div className="space-y-1" data-testid={`field-datetime-${field.key}`}>
       <FieldLabelHeader
         htmlFor={id}
-        label={field.label}
+        label={metadataLabel(field, 'label', field.label)}
         required={field.required}
         badge={siteTimezone || 'UTC'}
       />
@@ -95,7 +95,7 @@ export const TimeControl: React.FC<{
 
   return (
     <div className="space-y-1" data-testid={`field-time-${field.key}`}>
-      <FieldLabelHeader htmlFor={id} label={field.label} required={field.required} />
+      <FieldLabelHeader htmlFor={id} label={metadataLabel(field, 'label', field.label)} required={field.required} />
       <input
         id={id}
         type="time"

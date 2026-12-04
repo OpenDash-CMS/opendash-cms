@@ -25,7 +25,7 @@ pub(super) async fn render_extension_html_document(
             json_error_response(
                 StatusCode::BAD_GATEWAY,
                 "invalid_html_output",
-                "Không thể dựng tài liệu HTML mở rộng.",
+                "Could not build the extension HTML document.",
             )
         })
     };
@@ -44,7 +44,7 @@ pub(super) async fn render_extension_html_document(
             json_error_response(
                 StatusCode::BAD_GATEWAY,
                 "invalid_html_output",
-                "Không thể dựng tài liệu HTML cho route mở rộng.",
+                "Could not build the HTML document for the extension route.",
             )
         })?;
         return Ok(doc.replace(content_render::HEAD_END_MARKER, ""));
@@ -57,7 +57,7 @@ pub(super) async fn render_extension_html_document(
                 json_error_response(
                     StatusCode::BAD_GATEWAY,
                     "invalid_html_output",
-                    "Không thể nạp theme đang kích hoạt cho route mở rộng.",
+                    "Could not load the active theme for the extension route.",
                 )
             })?,
         None => None,
@@ -69,14 +69,14 @@ pub(super) async fn render_extension_html_document(
             json_error_response(
                 StatusCode::BAD_GATEWAY,
                 "invalid_html_output",
-                "Không thể nạp cấu hình site cho route mở rộng.",
+                "Could not load site configuration for the extension route.",
             )
         })?;
     let pub_settings = settings::get_public(db).await.map_err(|_| {
         json_error_response(
             StatusCode::BAD_GATEWAY,
             "invalid_html_output",
-            "Không thể nạp cấu hình công khai cho route mở rộng.",
+            "Could not load public configuration for the extension route.",
         )
     })?;
     let mut budget = overrides::PublicCompositionBudget::default();
@@ -126,7 +126,7 @@ pub(super) async fn render_extension_html_document(
         json_error_response(
             StatusCode::BAD_GATEWAY,
             "invalid_html_output",
-            "Không thể nạp ngữ cảnh ngôn ngữ cho route mở rộng.",
+            "Could not load language context for the extension route.",
         )
     })?;
     let search = SearchView::inactive_for_locale_ctx(&locale_ctx);
@@ -170,7 +170,7 @@ pub(super) async fn render_extension_html_document(
         json_error_response(
             StatusCode::BAD_GATEWAY,
             "invalid_html_output",
-            "Không thể dựng ngữ cảnh theme cho route mở rộng.",
+            "Could not build theme context for the extension route.",
         )
     })?;
 
@@ -198,7 +198,7 @@ pub(super) async fn render_extension_html_document(
                 json_error_response(
                     StatusCode::BAD_GATEWAY,
                     "invalid_html_output",
-                    "Không thể render layout đầy đủ của theme.",
+                    "Could not render the full theme layout.",
                 )
             })?
             .html
@@ -239,7 +239,7 @@ pub(super) async fn render_extension_html_document(
         json_error_response(
             StatusCode::BAD_GATEWAY,
             "invalid_html_output",
-            "Không thể hoàn thiện tài liệu HTML theo layout theme.",
+            "Could not finalize the HTML document using the theme layout.",
         )
     })?;
     Ok(doc)

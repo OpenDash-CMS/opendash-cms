@@ -1,3 +1,4 @@
+import { metadataLabel } from '../../i18n/metadata.ts';
 import React from 'react';
 import {
   type ContentDefaultSort,
@@ -13,7 +14,6 @@ import { CoreIconSvg } from '../../components/CoreIcon.tsx';
 import { CORE_ICONS } from '../../fields/icons.ts';
 import { __, useI18n } from '../../i18n/index.tsx';
 import { ContentTypeColumnsEditor } from './ContentTypeColumnsEditor.tsx';
-
 const INPUT_CLASS =
   'h-9 w-full min-w-0 rounded-md border border-zinc-300 bg-white px-3 text-sm text-zinc-900 focus-visible:outline-2 focus-visible:outline-od-accent disabled:opacity-50';
 const SELECT_CLASS =
@@ -102,7 +102,7 @@ export const ContentTypeGeneralPanel: React.FC<ContentTypeGeneralPanelProps> = (
     <div className="rounded-xl border border-zinc-200 bg-white p-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h4 className="text-sm font-semibold text-zinc-950">
-          {__("Configuration:")}{' '}{activeType.descriptor.label}
+          {__("Configuration:")}{' '}{metadataLabel(activeType.descriptor, 'label', activeType.descriptor.label)}
         </h4>
         {isUserOwned && onRequestDelete && (
           <AdminButton
@@ -252,7 +252,7 @@ export const ContentTypeGeneralPanel: React.FC<ContentTypeGeneralPanelProps> = (
                     <label key={opt.key} className="flex items-center gap-2 text-sm text-zinc-800">
                       <input type="checkbox" checked={editSettings.supports.includes(opt.key)} disabled={locked}
                         onChange={e => onToggleSupport(opt.key, e.target.checked)} />
-                      <span>{opt.label}</span>
+                      <span>{metadataLabel(opt, 'label', opt.label)}</span>
                     </label>
                   ))}
                 </div>

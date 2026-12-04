@@ -1,0 +1,145 @@
+{
+  "source_sha": "b956d3ac822b53a3fc6a8ecdef52253802649124",
+  "package_id": "opendash-starter",
+  "package_version": "1.2.0",
+  "references": [
+    {
+      "id": "opendash-starter/feature-list",
+      "english_metadata": {
+        "/title": "Feature List",
+        "/fields/0/label": "Title (optional)",
+        "/fields/1/label": "Features",
+        "/fields/1/fields/0/label": "Feature name",
+        "/fields/1/fields/1/label": "Description",
+        "/fields/1/fields/2/label": "Icon",
+        "/fields/2/label": "Columns",
+        "/fields/2/options/0/label": "1 column",
+        "/fields/2/options/1/label": "2 columns",
+        "/fields/3/label": "Show separators between items",
+        "/fields/4/label": "Icon color",
+        "/fields/4/options/0/label": "Primary",
+        "/fields/4/options/1/label": "Green",
+        "/fields/4/options/2/label": "Neutral",
+        "/fields/5/label": "Padding",
+        "/fields/1/button_label": "Add feature"
+      }
+    },
+    {
+      "id": "opendash-starter/icon-box",
+      "english_metadata": {
+        "/title": "Icon Box",
+        "/fields/0/label": "Icon",
+        "/fields/1/label": "Icon frame style",
+        "/fields/1/options/0/label": "Light background",
+        "/fields/1/options/1/label": "Solid background",
+        "/fields/1/options/2/label": "Thin border",
+        "/fields/2/label": "Title",
+        "/fields/3/label": "Short description",
+        "/fields/4/label": "CTA link (optional)",
+        "/fields/5/label": "Surface Style",
+        "/fields/5/options/0/label": "Raised card",
+        "/fields/5/options/1/label": "Bordered",
+        "/fields/5/options/2/label": "Flat",
+        "/fields/6/label": "Alignment",
+        "/fields/6/options/0/label": "Left",
+        "/fields/6/options/1/label": "Center",
+        "/fields/7/label": "Padding"
+      }
+    },
+    {
+      "id": "opendash-starter/logo-strip",
+      "english_metadata": {
+        "/title": "Logo Strip",
+        "/fields/0/label": "Partner group title",
+        "/fields/1/label": "Logos",
+        "/fields/1/fields/0/label": "Brand name",
+        "/fields/1/fields/1/label": "Logo (optional)",
+        "/fields/1/fields/2/label": "Link (optional)",
+        "/fields/2/label": "Show monochrome logos (color on hover)",
+        "/fields/3/label": "Columns",
+        "/fields/3/options/0/label": "3 columns",
+        "/fields/3/options/1/label": "4 columns",
+        "/fields/3/options/2/label": "5 columns",
+        "/fields/3/options/3/label": "6 columns",
+        "/fields/4/label": "Padding",
+        "/fields/1/button_label": "Add logo"
+      }
+    },
+    {
+      "id": "opendash-starter/quote-box",
+      "english_metadata": {
+        "/title": "Pull Quote",
+        "/fields/0/label": "Quote",
+        "/fields/1/label": "Author",
+        "/fields/2/label": "Role"
+      }
+    },
+    {
+      "id": "opendash-starter/stats-bar",
+      "english_metadata": {
+        "/title": "Stats Bar",
+        "/fields/0/label": "Statistics",
+        "/fields/0/fields/0/label": "Value",
+        "/fields/0/fields/1/label": "Description label",
+        "/fields/0/fields/2/label": "Prefix",
+        "/fields/0/fields/3/label": "Suffix",
+        "/fields/0/fields/4/label": "Icon (optional)",
+        "/fields/1/label": "Columns",
+        "/fields/1/options/0/label": "2 columns",
+        "/fields/1/options/1/label": "3 columns",
+        "/fields/1/options/2/label": "4 columns",
+        "/fields/2/label": "Surface Style",
+        "/fields/2/options/0/label": "Raised card",
+        "/fields/2/options/1/label": "Bordered",
+        "/fields/2/options/2/label": "Minimal",
+        "/fields/3/label": "Alignment",
+        "/fields/3/options/0/label": "Center",
+        "/fields/3/options/1/label": "Left",
+        "/fields/4/label": "Padding",
+        "/fields/0/button_label": "Add metric"
+      }
+    },
+    {
+      "id": "opendash-starter/testimonial",
+      "english_metadata": {
+        "/title": "Testimonial",
+        "/fields/0/label": "Testimonial content",
+        "/fields/1/label": "Author name",
+        "/fields/2/label": "Job title",
+        "/fields/3/label": "Company / organization",
+        "/fields/4/label": "Avatar",
+        "/fields/5/label": "Stars (0 = hidden)",
+        "/fields/6/label": "Surface Style",
+        "/fields/6/options/0/label": "Raised card",
+        "/fields/6/options/1/label": "Bordered",
+        "/fields/7/label": "Padding"
+      }
+    },
+    {
+      "id": "opendash-starter/footer-brand",
+      "english_metadata": {
+        "/fields/5/label": "Footer Copyright"
+      }
+    },
+    {
+      "id": "opendash-starter/header-brand",
+      "english_metadata": {
+        "/fields/7/label": "Show Tagline",
+        "/fields/5/label": "Header Badge"
+      }
+    },
+    {
+      "id": "opendash-starter/header-search",
+      "english_metadata": {
+        "/fields/1/label": "Show Header Search"
+      }
+    },
+    {
+      "id": "opendash-starter/header-cta",
+      "english_metadata": {
+        "/fields/1/label": "Header CTA Label",
+        "/fields/3/label": "Header CTA URL"
+      }
+    }
+  ]
+}

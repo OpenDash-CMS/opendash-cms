@@ -276,17 +276,17 @@ impl ContentTypeSettings {
             return Err("supports không được chứa tính năng trùng lặp.");
         }
         if !(1..=100).contains(&self.archive_per_page) {
-            return Err("archive_per_page phải nằm trong khoảng 1..=100.");
+            return Err("archive_per_page must be within 1..=100.");
         }
         if !(0..=1000).contains(&self.menu_position) {
-            return Err("menu_position phải nằm trong khoảng 0..=1000.");
+            return Err("menu_position must be within 0..=1000.");
         }
         if let Some(raw) = self.menu_name.as_deref() {
             let trimmed = raw.trim();
             if trimmed.is_empty() {
                 self.menu_name = None;
             } else if !valid_label(trimmed) {
-                return Err("menu_name không hợp lệ (tối đa 100 ký tự).");
+                return Err("Invalid menu_name (at most 100 characters).");
             } else {
                 self.menu_name = Some(trimmed.to_owned());
             }
@@ -296,25 +296,27 @@ impl ContentTypeSettings {
             if trimmed.is_empty() {
                 self.menu_icon = None;
             } else if crate::icons::lookup_core_icon_paths(trimmed).is_none() {
-                return Err("menu_icon phải thuộc danh mục CORE_ICONS.");
+                return Err("menu_icon must belong to CORE_ICONS.");
             } else {
                 self.menu_icon = Some(trimmed.to_owned());
             }
         }
         if self.list_columns.len() > MAX_CPT_LIST_COLUMNS {
-            return Err("Mỗi loại nội dung tối đa 8 list_columns.");
+            return Err("Each content type may have at most 8 list_columns.");
         }
         let mut seen_cols = HashSet::new();
         for col in &mut self.list_columns {
             match col.kind {
                 ContentListColumnKind::Field | ContentListColumnKind::Taxonomy => {
                     if !valid_snake_key(&col.key) {
-                        return Err("Khóa cột trong list_columns phải là snake_case hợp lệ.");
+                        return Err("A column key in list_columns must be valid snake_case.");
                     }
                 }
                 ContentListColumnKind::MenuOrder | ContentListColumnKind::Parent => {
                     if !col.key.is_empty() {
-                        return Err("Cột menu_order/parent trong list_columns không nhận key.");
+                        return Err(
+                            "The menu_order/parent columns in list_columns do not accept a key.",
+                        );
                     }
                 }
             }
@@ -323,13 +325,13 @@ impl ContentTypeSettings {
                 if trimmed.is_empty() {
                     col.label = None;
                 } else if !valid_label(trimmed) {
-                    return Err("Nhãn cột trong list_columns không hợp lệ.");
+                    return Err("Invalid column label in list_columns.");
                 } else {
                     col.label = Some(trimmed.to_owned());
                 }
             }
             if !seen_cols.insert((col.kind, col.key.clone())) {
-                return Err("list_columns không được chứa cột trùng lặp.");
+                return Err("list_columns must not contain duplicate columns.");
             }
         }
         Ok(())

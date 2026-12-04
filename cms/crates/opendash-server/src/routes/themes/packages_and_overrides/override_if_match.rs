@@ -1,4 +1,5 @@
 use super::*;
+use crate::l10n::host_extractors::{HostBytes, HostJson, HostPath};
 
 pub(crate) fn override_if_match(headers: &HeaderMap) -> ApiResult<Option<i64>> {
     let Some(raw) = headers.get(header::IF_MATCH) else {
@@ -21,7 +22,7 @@ pub(crate) fn override_if_match(headers: &HeaderMap) -> ApiResult<Option<i64>> {
             }
         })
         .filter(|n| *n >= 1)
-        .ok_or_else(|| ApiError::bad_request("If-Match phải có dạng \"vN\"."))?;
+        .ok_or_else(|| ApiError::bad_request("If-Match must have the format \"vN\"."))?;
     Ok(Some(version))
 }
 
@@ -54,7 +55,7 @@ pub async fn template_overrides_put(
     State(db): State<SqlitePool>,
     Extension(themes_root): Extension<ThemeStoreRoot>,
     request_headers: HeaderMap,
-    Json(input): Json<TemplateOverrideSaveInput>,
+    HostJson(input): HostJson<TemplateOverrideSaveInput>,
 ) -> ApiResult<Response> {
     require_admin_with_csrf(&request_headers, &db).await?;
     let expected = override_if_match(&request_headers)?;
@@ -75,7 +76,7 @@ pub async fn template_overrides_put(
         overrides::TemplateOverrideWriteOutcome::Saved(record) => record,
         overrides::TemplateOverrideWriteOutcome::Invalid(issues) => {
             let (issues, truncated) = super::validation_issues::bounded_issues(issues);
-            return Ok((StatusCode::BAD_REQUEST, Json(serde_json::json!({"code":"template_layout_invalid","error":"Template layout is invalid.","validation_issues":issues,"truncated":truncated}))).into_response());
+            return Ok(crate::l10n::error_policy::core_json_error((StatusCode::BAD_REQUEST, Json(serde_json::json!({"code":"template_layout_invalid","error":"Template layout is invalid.","validation_issues":issues,"truncated":truncated}))).into_response(), vec!["/error".to_owned()]));
         }
     };
     let status = if saved.version == 1 {
@@ -91,7 +92,7 @@ pub async fn template_overrides_reset(
     State(db): State<SqlitePool>,
     Extension(themes_root): Extension<ThemeStoreRoot>,
     request_headers: HeaderMap,
-    Path(id): Path<i64>,
+    HostPath(id): HostPath<i64>,
     input: Option<Json<TemplateOverrideResetInput>>,
 ) -> ApiResult<Response> {
     require_admin_with_csrf(&request_headers, &db).await?;
@@ -128,7 +129,7 @@ pub async fn template_overrides_preview(
     State(block_template_cache): State<Arc<crate::page::BlockTemplateCache>>,
     Extension(themes_root): Extension<ThemeStoreRoot>,
     request_headers: HeaderMap,
-    body: Bytes,
+    HostBytes(body): HostBytes,
 ) -> ApiResult<Response> {
     let actor = require_admin_with_csrf(&request_headers, &db).await?;
     let content_type = request_headers
@@ -236,7 +237,7 @@ pub(crate) fn parse_version(headers: &HeaderMap) -> ApiResult<i64> {
         .and_then(|s| s.strip_suffix('"'))
         .and_then(|s| s.parse::<i64>().ok())
         .filter(|v| *v >= 1)
-        .ok_or_else(|| ApiError::bad_request("If-Match phải có định dạng \"vN\"."))
+        .ok_or_else(|| ApiError::bad_request("If-Match must use the \"vN\" format."))
 }
 
 pub(crate) fn map_v2_zip_error(err: V2ZipError) -> ApiError {

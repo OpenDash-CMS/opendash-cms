@@ -1,3 +1,4 @@
+use crate::l10n::host_extractors::{HostBytes, HostPath};
 use axum::{
     Json,
     body::Bytes,
@@ -118,7 +119,7 @@ pub(super) fn parse_compare_pairs(
 pub async fn revisions_list(
     State(db): State<SqlitePool>,
     headers: HeaderMap,
-    Path((type_key, raw_id)): Path<(String, String)>,
+    HostPath((type_key, raw_id)): HostPath<(String, String)>,
     query: RawQueryPairs,
 ) -> ApiResult<Response> {
     let actor = require_session(&headers, &db).await?;
@@ -137,7 +138,7 @@ pub async fn revisions_list(
 pub async fn revisions_compare(
     State(db): State<SqlitePool>,
     headers: HeaderMap,
-    Path((type_key, raw_id)): Path<(String, String)>,
+    HostPath((type_key, raw_id)): HostPath<(String, String)>,
     query: RawQueryPairs,
 ) -> ApiResult<Response> {
     let actor = require_session(&headers, &db).await?;
@@ -155,7 +156,7 @@ pub async fn revisions_compare(
 pub async fn revision_get(
     State(db): State<SqlitePool>,
     headers: HeaderMap,
-    Path((type_key, raw_id, raw_rev_id)): Path<(String, String, String)>,
+    HostPath((type_key, raw_id, raw_rev_id)): HostPath<(String, String, String)>,
 ) -> ApiResult<Response> {
     let actor = require_session(&headers, &db).await?;
     guard_type_key_access(&type_key, actor.user.role)?;
@@ -171,8 +172,8 @@ pub async fn revision_restore(
     State(db): State<SqlitePool>,
     State(hooks): State<Arc<HookDispatcher>>,
     headers: HeaderMap,
-    Path((type_key, raw_id, raw_rev_id)): Path<(String, String, String)>,
-    bytes: Bytes,
+    HostPath((type_key, raw_id, raw_rev_id)): HostPath<(String, String, String)>,
+    HostBytes(bytes): HostBytes,
 ) -> ApiResult<Response> {
     let actor = require_session_with_csrf(&headers, &db).await?;
     guard_type_key_access(&type_key, actor.user.role)?;

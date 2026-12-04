@@ -1,3 +1,4 @@
+import { metadataLabel } from '../../i18n/metadata.ts';
 import { formatUtcToSiteLocal } from './quickEditDates.ts';
 import { useAdminConfirm } from '../../components/AdminConfirmProvider.tsx';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -25,7 +26,6 @@ import type {
   MetadataPatchResponse,
   TaxonomyDeltaOp,
 } from './types.ts';
-
 export interface QuickEditFormProps {
   typeKey: string;
   row: EntryTableRow;
@@ -748,7 +748,7 @@ export function QuickEditForm({
                 <option value="">{__("No taxonomy change")}</option>
                 {taxonomies.map(def => (
                   <option key={def.key} value={def.key}>
-                    {def.label}
+                    {metadataLabel(def, 'label', def.label)}
                   </option>
                 ))}
               </select>

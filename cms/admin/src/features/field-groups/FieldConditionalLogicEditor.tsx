@@ -1,19 +1,20 @@
+import { metadataLabel } from '../../i18n/metadata.ts';
+import { N__ } from '../../i18n/index.tsx';
 import React from 'react';
 import type { ConditionGroups, ConditionOp, ConditionRule, FieldSpec } from '../../fields/types.ts';
 import { __, useI18n } from '../../i18n/index.tsx';
-
 const CONTROL =
   'h-8 w-full min-w-0 rounded border border-zinc-300 bg-white px-2 text-xs text-zinc-900 focus-visible:outline-2 focus-visible:outline-od-accent';
 
 const CONDITION_OPS: Array<{ op: ConditionOp; label: string; needsValue: boolean }> = [
-  { op: 'eq', label: 'equals (=)', needsValue: true },
-  { op: 'neq', label: 'not equals (!=)', needsValue: true },
-  { op: 'contains', label: 'contains', needsValue: true },
-  { op: 'in', label: 'in list (a,b)', needsValue: true },
-  { op: 'gt', label: 'greater than (>)', needsValue: true },
-  { op: 'lt', label: 'less than (<)', needsValue: true },
-  { op: 'not_empty', label: 'is not empty', needsValue: false },
-  { op: 'empty', label: 'is empty', needsValue: false },
+  { op: 'eq', label: N__('equals (=)'), needsValue: true },
+  { op: 'neq', label: N__('not equals (!=)'), needsValue: true },
+  { op: 'contains', label: N__('contains'), needsValue: true },
+  { op: 'in', label: N__('in list (a,b)'), needsValue: true },
+  { op: 'gt', label: N__('greater than (>)'), needsValue: true },
+  { op: 'lt', label: N__('less than (<)'), needsValue: true },
+  { op: 'not_empty', label: N__('is not empty'), needsValue: false },
+  { op: 'empty', label: N__('is empty'), needsValue: false },
 ];
 
 interface FieldConditionalLogicEditorProps {
@@ -128,7 +129,7 @@ export const FieldConditionalLogicEditor: React.FC<FieldConditionalLogicEditorPr
                 >
                   {selectable.map(cand => (
                     <option key={cand.key} value={cand.key}>
-                      {cand.label} ({cand.key})
+                      {metadataLabel(cand, 'label', cand.label)} ({cand.key})
                     </option>
                   ))}
                   {rule.field && !selectable.some(c => c.key === rule.field) && (
@@ -152,7 +153,7 @@ export const FieldConditionalLogicEditor: React.FC<FieldConditionalLogicEditorPr
                   }}
                 >
                   {CONDITION_OPS.map(item => (
-                    <option key={item.op} value={item.op}>{item.label}</option>
+                    <option key={item.op} value={item.op}>{__(item.label)}</option>
                   ))}
                 </select>
                 {opMeta.needsValue ? (
@@ -206,7 +207,7 @@ export const FieldConditionalLogicEditor: React.FC<FieldConditionalLogicEditorPr
                     }
                     className="h-8 rounded border border-zinc-300 bg-white px-2 text-[11px] font-medium text-zinc-700 hover:bg-zinc-100"
                   >
-                    + AND
+                    {__("+ AND")}
                   </button>
                   <button
                     type="button"

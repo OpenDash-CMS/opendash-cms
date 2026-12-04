@@ -80,7 +80,8 @@ fn run_worker(mode: &str, req: &Value) -> (i32, Value) {
         let (code, stdout, stderr) = {
             use std::os::unix::process::ExitStatusExt;
             let mut out = child.stdout.take().unwrap();
-            let mut err = child.stderr.take().unwrap();
+            // The guarded production launcher intentionally discards stderr.
+            let err = child.stderr.take();
             let out_reader = std::thread::spawn(move || {
                 let mut bytes = Vec::new();
                 out.read_to_end(&mut bytes).unwrap();
@@ -88,7 +89,9 @@ fn run_worker(mode: &str, req: &Value) -> (i32, Value) {
             });
             let err_reader = std::thread::spawn(move || {
                 let mut bytes = Vec::new();
-                err.read_to_end(&mut bytes).unwrap();
+                if let Some(mut err) = err {
+                    err.read_to_end(&mut bytes).unwrap();
+                }
                 bytes
             });
             let mut status = 0;

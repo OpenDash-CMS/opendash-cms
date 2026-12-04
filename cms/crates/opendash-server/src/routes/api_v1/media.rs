@@ -130,7 +130,7 @@ pub async fn upload_image_bytes(
         Err(_) => {
             let _ = tokio::fs::remove_dir_all(&stage_dir).await;
             return Err(ApiError::service_unavailable(
-                "Hệ thống đang bảo trì; tạm dừng tải lên media.",
+                "The system is under maintenance; media uploads are paused.",
             ));
         }
     };

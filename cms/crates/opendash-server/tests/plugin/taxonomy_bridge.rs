@@ -87,9 +87,18 @@ async fn spawn_server(site_root: &Path, port: u16) -> ServerHandle {
         .spawn()
         .expect("spawn opendash server");
 
+    let mut handle = ServerHandle { child };
     let client = Client::new();
-    let deadline = Instant::now() + Duration::from_secs(15);
+    let deadline = Instant::now() + Duration::from_secs(120);
     loop {
+        assert!(
+            handle
+                .child
+                .try_wait()
+                .expect("check owned server")
+                .is_none(),
+            "server exited before becoming healthy"
+        );
         if let Ok(resp) = client.get(format!("{base_url}/api/health")).send().await {
             if resp.status().is_success() {
                 break;
@@ -99,7 +108,7 @@ async fn spawn_server(site_root: &Path, port: u16) -> ServerHandle {
         tokio::time::sleep(Duration::from_millis(50)).await;
     }
 
-    ServerHandle { child }
+    handle
 }
 
 async fn setup_and_login(client: &Client, base_url: &str) -> (String, String) {

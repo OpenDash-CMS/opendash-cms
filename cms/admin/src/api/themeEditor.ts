@@ -53,6 +53,7 @@ export interface ThemeEditorSaveResponse {
   synced_block: boolean;
   is_active: boolean;
   warnings: string[];
+  display_warnings?: string[];
 }
 
 export interface ThemeEditorDeleteResponse {
@@ -69,6 +70,7 @@ export interface ThemeEditorReloadResponse {
   is_active: boolean;
   content_digest: string;
   warnings: string[];
+  display_warnings?: string[];
 }
 
 export function encodeThemeFileSegments(relPath: string): string {

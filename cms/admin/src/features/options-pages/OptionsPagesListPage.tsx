@@ -1,3 +1,4 @@
+import { metadataLabel } from '../../i18n/metadata.ts';
 import React, { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { ApiClientError } from '../../api/client.ts';
 import {
@@ -19,7 +20,6 @@ import {
   optionsPageFormFromDef,
   type PageFormState,
 } from './OptionsPageFormCard.tsx';
-
 export interface OptionsPagesListPageProps {
   user: AuthUser | null;
   csrfToken: string | null;
@@ -263,7 +263,7 @@ export const OptionsPagesListPage: React.FC<OptionsPagesListPageProps> = ({
                   <div className="min-w-0 space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
                       {item.menu_icon && <CoreIconSvg name={item.menu_icon} size={16} className="text-zinc-600" />}
-                      <h3 className="text-sm font-semibold text-zinc-950">{item.title}</h3>
+                      <h3 className="text-sm font-semibold text-zinc-950">{metadataLabel(item, 'title', item.title)}</h3>
                       <span className="font-mono text-xs text-zinc-500">custom:{item.page_key}</span>
                     </div>
                     <p className="text-xs text-zinc-500">

@@ -1,3 +1,4 @@
+import { metadataLabel } from '../../i18n/metadata.ts';
 import React, { useEffect, useId, useMemo, useState } from 'react';
 import { queryContentEntryTable } from '../../api/content.ts';
 import { STUDIO_INPUT_CLASS } from '../../builder/StudioFieldControls.tsx';
@@ -7,7 +8,6 @@ import { useI18n } from '../../i18n/index.tsx';
 import { fetchOptionsSource, resolveEntriesByIds } from '../optionsSource.ts';
 import type { DynamicSelectOption, FieldSpec, ResolvedEntrySummary } from '../types.ts';
 import { FieldLabelHeader } from './BasicControls.tsx';
-
 export const EntryRefControl: React.FC<{
   field: FieldSpec;
   value: unknown;
@@ -161,7 +161,7 @@ export const EntryRefControl: React.FC<{
   return (
     <div className="space-y-2" data-testid={`field-entry-ref-${field.key}`}>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <FieldLabelHeader htmlFor={id} label={field.label} required={field.required} />
+        <FieldLabelHeader htmlFor={id} label={metadataLabel(field, 'label', field.label)} required={field.required} />
         <AdminButton
           size="sm"
           variant="secondary"
@@ -253,7 +253,7 @@ export const EntryRefControl: React.FC<{
               >
                 {cptOptions.map(opt => (
                   <option key={opt.value} value={opt.value}>
-                    {opt.label}
+                    {metadataLabel(opt, 'label', opt.label)}
                   </option>
                 ))}
               </select>
@@ -286,7 +286,7 @@ export const EntryRefControl: React.FC<{
                       onClick={() => addEntry(row)}
                       className="flex w-full items-center justify-between gap-2 rounded border border-zinc-200 bg-white px-2.5 py-1.5 text-left text-xs hover:bg-sky-50 disabled:opacity-50"
                     >
-                      <span className="truncate font-medium text-zinc-800">{row.title}</span>
+                      <span className="truncate font-medium text-zinc-800">{metadataLabel(row, 'title', row.title)}</span>
                       <span className="shrink-0 font-mono text-[10px] text-zinc-500">
                         {picked ? __("Selected") : `#${row.id} · ${row.publication_status}`}
                       </span>

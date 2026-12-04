@@ -1,4 +1,5 @@
 use super::*;
+use crate::l10n::host_extractors::{HostBytes, HostPath};
 
 /// An Admin contribution action is never invoked from a table read. On
 /// explicit POST the server reads the CURRENT entry, checks the registered
@@ -19,8 +20,8 @@ pub async fn entry_table_provider_action(
     >,
     State(hooks): State<Arc<HookDispatcher>>,
     headers: HeaderMap,
-    Path((type_key, id, plugin_id, action_id)): Path<(String, i64, String, String)>,
-    body: Bytes,
+    HostPath((type_key, id, plugin_id, action_id)): HostPath<(String, i64, String, String)>,
+    HostBytes(body): HostBytes,
 ) -> ApiResult<Response> {
     let actor = require_session_with_csrf(&headers, &db).await?;
     if !body.is_empty() {

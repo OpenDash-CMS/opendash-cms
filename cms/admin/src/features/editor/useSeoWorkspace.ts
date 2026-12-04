@@ -1,3 +1,4 @@
+import { __ } from '../../i18n/index.tsx';
 import { useEffect, useRef, useState } from 'react';
 import { analyzeSeoSnapshot, getSeoContext, emptySeoAuthoring, type SeoAnalysis, type SeoContext } from '../../api/seoAuthoring.ts';
 import type { SeoWorkspace } from './seoDraft.ts';
@@ -16,7 +17,7 @@ export function useSeoWorkspace(workspace: SeoWorkspace | undefined, csrfToken: 
     if (!typeKey || id === undefined || !csrfToken || !snapshot) return;
     const controller = new AbortController();
     const timer = window.setTimeout(() => {
-      if (new TextEncoder().encode(snapshot).byteLength > 512 * 1024) { setError('Analysis snapshot exceeds 512 KiB.'); return; }
+      if (new TextEncoder().encode(snapshot).byteLength > 512 * 1024) { setError(__('Analysis snapshot exceeds 512 KiB.')); return; }
       setLoading(true);
       void analyzeSeoSnapshot(typeKey, id, JSON.parse(snapshot), csrfToken, controller.signal).then(value => { if (request === generation.current) { setAnalysis(value); setError(''); } }).catch(e => { if (!controller.signal.aborted && request === generation.current) setError(e instanceof Error ? e.message : String(e)); }).finally(() => { if (request === generation.current) setLoading(false); });
     }, 350);

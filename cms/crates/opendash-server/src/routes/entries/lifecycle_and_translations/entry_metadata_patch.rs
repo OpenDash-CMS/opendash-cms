@@ -1,4 +1,5 @@
 use super::*;
+use crate::l10n::host_extractors::{HostJson, HostPath};
 
 /// Narrow sparse metadata & single-taxonomy mutation shared by Quick Edit and Bulk Taxonomy.
 pub async fn entry_metadata_patch(
@@ -6,8 +7,8 @@ pub async fn entry_metadata_patch(
     State(db): State<SqlitePool>,
     State(hooks): State<Arc<HookDispatcher>>,
     headers: HeaderMap,
-    Path((type_key, id)): Path<(String, i64)>,
-    Json(patch): Json<crate::storage::entry_lifecycle::MetadataPatch>,
+    HostPath((type_key, id)): HostPath<(String, i64)>,
+    HostJson(patch): HostJson<crate::storage::entry_lifecycle::MetadataPatch>,
 ) -> ApiResult<Response> {
     let actor = require_session_with_csrf(&headers, &db).await?;
     let expected_ver = expected_version(&headers)?;
@@ -34,7 +35,7 @@ pub async fn entry_metadata_patch(
         "candidate_values": &plan.candidate_values,
         "term_ids": &plan.candidate_term_ids,
     });
-    let hook_patch = hooks
+    let hook_patch = match hooks
         .dispatch_content_prepare_save_with_scope(
             &type_key,
             actor_role,
@@ -48,7 +49,11 @@ pub async fn entry_metadata_patch(
             },
             Some(&db),
         )
-        .await?;
+        .await
+    {
+        Ok(patch) => patch,
+        Err(error) => return Ok(error.into_response()),
+    };
     crate::storage::entry_lifecycle::apply_prepare_save_to_metadata_plan(&mut plan, hook_patch)?;
 
     let candidate = json!({
@@ -68,7 +73,10 @@ pub async fn entry_metadata_patch(
         .dispatch_content_before_save_for_actor(&type_key, actor_role, candidate)
         .await
     {
-        return Ok((StatusCode::UNPROCESSABLE_ENTITY, Json(veto)).into_response());
+        return Ok(crate::l10n::error_policy::veto_response(
+            veto,
+            axum::http::HeaderMap::new(),
+        ));
     }
 
     let (row, schema_token, receipt) = crate::storage::entry_lifecycle::commit_metadata_patch(
@@ -197,8 +205,8 @@ pub async fn entry_composite_create(
     State(db): State<SqlitePool>,
     State(hooks): State<Arc<HookDispatcher>>,
     headers: HeaderMap,
-    Path(type_key): Path<String>,
-    Json(mut input): Json<entry_storage::CompositeEntrySaveInput>,
+    HostPath(type_key): HostPath<String>,
+    HostJson(mut input): HostJson<entry_storage::CompositeEntrySaveInput>,
 ) -> ApiResult<Response> {
     let actor = require_session_with_csrf(&headers, &db).await?;
     valid_type_key(&type_key)?;
@@ -218,9 +226,13 @@ pub async fn entry_composite_create(
             "candidate_values": &plan.merged_input.values,
             "term_ids": &plan.merged_input.term_ids,
         });
-        let patch = hooks
+        let patch = match hooks
             .dispatch_content_prepare_save(&type_key, actor_role, &eff, prepare_payload)
-            .await?;
+            .await
+        {
+            Ok(patch) => patch,
+            Err(error) => return Ok(error.into_response()),
+        };
         if apply_prepare_save_patch_to_composite_input(&mut input, patch) {
             plan =
                 entry_storage::prepare_composite_entry_save(&db, &actor, &type_key, None, &input)
@@ -243,7 +255,10 @@ pub async fn entry_composite_create(
         .dispatch_content_before_save_for_actor(&type_key, actor_role, candidate)
         .await
     {
-        return Ok((StatusCode::UNPROCESSABLE_ENTITY, Json(veto)).into_response());
+        return Ok(crate::l10n::error_policy::veto_response(
+            veto,
+            axum::http::HeaderMap::new(),
+        ));
     }
     let result =
         entry_storage::commit_composite_entry_save(&db, &actor, &type_key, None, &input, &plan)
@@ -309,8 +324,8 @@ pub async fn entry_translation_create(
     State(db): State<SqlitePool>,
     State(hooks): State<Arc<HookDispatcher>>,
     headers: HeaderMap,
-    Path((type_key, id)): Path<(String, i64)>,
-    Json(input): Json<entry_storage::CreateEntryTranslationInput>,
+    HostPath((type_key, id)): HostPath<(String, i64)>,
+    HostJson(input): HostJson<entry_storage::CreateEntryTranslationInput>,
 ) -> ApiResult<Response> {
     let actor = require_session_with_csrf(&headers, &db).await?;
     valid_type_key(&type_key)?;
@@ -342,7 +357,10 @@ pub async fn entry_translation_create(
         .dispatch_content_before_save_for_actor(&type_key, actor_role, candidate)
         .await
     {
-        return Ok((StatusCode::UNPROCESSABLE_ENTITY, Json(veto)).into_response());
+        return Ok(crate::l10n::error_policy::veto_response(
+            veto,
+            axum::http::HeaderMap::new(),
+        ));
     }
     let created = entry_storage::commit_entry_translation(
         &db,

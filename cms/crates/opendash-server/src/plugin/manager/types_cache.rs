@@ -107,6 +107,8 @@ pub struct PluginSummary {
 
 #[derive(Debug, Clone, Serialize)]
 pub struct PluginRunResponse {
+    #[serde(skip)]
+    pub core_origin: bool,
     pub success: bool,
     pub data: Option<Value>,
     pub error: Option<String>,

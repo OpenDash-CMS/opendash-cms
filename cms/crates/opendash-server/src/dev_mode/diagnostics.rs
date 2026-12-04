@@ -47,7 +47,22 @@ pub fn diagnostic_from_template_err(
     TemplateDiagnostic::new(file, "template_diagnostic", fallback_msg)
 }
 
-pub fn render_dev_error_overlay_html(diag: &TemplateDiagnostic) -> Response {
+pub fn render_dev_error_overlay_html(diag: &TemplateDiagnostic, locale: &str) -> Response {
+    let registry = crate::l10n::CatalogRegistry::global();
+    let translate = |raw: &str| {
+        crate::i18n::translate_api_message_with_registry(raw, locale, Some(registry)).message
+    };
+    let label = |msgid: &str| {
+        registry
+            .resolve(crate::l10n::L10nScope::Core, "opendash", locale)
+            .map(|loaded| loaded.catalog.get(msgid).to_owned())
+            .unwrap_or_else(|| msgid.to_owned())
+    };
+    let heading = escape_html(&label(opendash_core::l10n::mark_msgid(
+        "Template / Extension Error",
+    )));
+    let hint_label = escape_html(&label(opendash_core::l10n::mark_msgid("Hint:")));
+    let locale = escape_html(locale);
     let loc = match (diag.line, diag.column) {
         (Some(l), Some(c)) => format!("{}:{l}:{c}", diag.file),
         (Some(l), None) => format!("{}:{l}", diag.file),
@@ -63,16 +78,16 @@ pub fn render_dev_error_overlay_html(diag: &TemplateDiagnostic) -> Response {
         .as_deref()
         .map(|h| {
             format!(
-                "<p class=\"od-err-hint\"><strong>Hint:</strong> {}</p>",
-                escape_html(h)
+                "<p class=\"od-err-hint\"><strong>{hint_label}</strong> {}</p>",
+                escape_html(&translate(h))
             )
         })
         .unwrap_or_default();
     let html = format!(
-        r#"<!doctype html><html lang="en"><head><meta charset="utf-8"><title>OpenDash Dev Error</title><style>body{{margin:0;padding:32px;background:#0f172a;color:#e2e8f0;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}}main{{max-width:860px;margin:0 auto;background:#1e293b;border:1px solid #ef4444;border-radius:12px;padding:24px}}h1{{margin:0 0 8px;color:#fca5a5;font-size:18px}}.loc{{color:#93c5fd;margin:0 0 16px;font-size:14px}}.msg{{color:#f8fafc;margin:0 0 16px;font-size:15px}}.od-err-snippet{{background:#020617;padding:16px;border-radius:8px;overflow:auto;font-size:13px;line-height:1.5;border:1px solid #334155}}.od-err-hint{{margin:16px 0 0;color:#fde68a;font-size:13px}}</style></head><body><main><h1>[{}] Template / Extension Error</h1><p class="loc">{}</p><p class="msg">{}</p>{snippet_block}{hint_block}</main><script>if(typeof EventSource!=="undefined"){{var es=new EventSource("/api/dev/events");es.onmessage=function(){{location.reload();}};}}</script></body></html>"#,
+        r#"<!doctype html><html lang="{locale}"><head><meta charset="utf-8"><title>{heading}</title><style>body{{margin:0;padding:32px;background:#0f172a;color:#e2e8f0;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}}main{{max-width:860px;margin:0 auto;background:#1e293b;border:1px solid #ef4444;border-radius:12px;padding:24px}}h1{{margin:0 0 8px;color:#fca5a5;font-size:18px}}.loc{{color:#93c5fd;margin:0 0 16px;font-size:14px}}.msg{{color:#f8fafc;margin:0 0 16px;font-size:15px}}.od-err-snippet{{background:#020617;padding:16px;border-radius:8px;overflow:auto;font-size:13px;line-height:1.5;border:1px solid #334155}}.od-err-hint{{margin:16px 0 0;color:#fde68a;font-size:13px}}</style></head><body><main><h1>[{}] {heading}</h1><p class="loc">{}</p><p class="msg">{}</p>{snippet_block}{hint_block}</main><script>if(typeof EventSource!=="undefined"){{var es=new EventSource("/api/dev/events");es.onmessage=function(){{location.reload();}};}}</script></body></html>"#,
         escape_html(&diag.code),
         escape_html(&loc),
-        escape_html(&diag.message),
+        escape_html(&translate(&diag.message)),
     );
     let mut resp = (StatusCode::INTERNAL_SERVER_ERROR, html).into_response();
     resp.headers_mut().insert(

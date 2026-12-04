@@ -202,7 +202,9 @@ pub(crate) fn validate_sample_option_values(
                 || !setting.value.is_null()
                 || !image_keys.contains(media_ref)
             {
-                return Err("Sample media_ref chỉ dùng với media, null và asset có khai báo.");
+                return Err(
+                    "Sample media_ref can only be used with media, null and declared assets.",
+                );
             }
         } else {
             let map = BTreeMap::from([(setting.option_key.clone(), setting.value.clone())]);
@@ -377,7 +379,7 @@ pub(in crate::storage) async fn write_staged_and_promote(
         };
         tokio::fs::create_dir_all(&var_dest_dir)
             .await
-            .map_err(|_| ApiError::internal("Không tạo được thư mục biến thể sample."))?;
+            .map_err(|_| ApiError::internal("Could not create the sample variant directory."))?;
         for (idx, v) in variants.iter().enumerate() {
             let st_path = staging_dir.join(&queued[idx].staged_rel_path);
             let mut f = tokio::fs::OpenOptions::new()
@@ -386,19 +388,19 @@ pub(in crate::storage) async fn write_staged_and_promote(
                 .truncate(true)
                 .open(&st_path)
                 .await
-                .map_err(|_| ApiError::internal("Không mở được file biến thể staging."))?;
+                .map_err(|_| ApiError::internal("Could not open the staging variant file."))?;
             f.write_all(&v.bytes)
                 .await
-                .map_err(|_| ApiError::internal("Không ghi được biến thể staging."))?;
+                .map_err(|_| ApiError::internal("Could not write the staging variant."))?;
             f.sync_all()
                 .await
-                .map_err(|_| ApiError::internal("Không đồng bộ được biến thể staging."))?;
+                .map_err(|_| ApiError::internal("Could not sync the staging variant."))?;
             drop(f);
             let dst = uploads_root.join(&queued[idx].relative_path);
             if !tokio::fs::try_exists(&dst).await.unwrap_or(false) {
                 tokio::fs::rename(&st_path, &dst)
                     .await
-                    .map_err(|_| ApiError::internal("Không thể di chuyển biến thể sample."))?;
+                    .map_err(|_| ApiError::internal("Could not move the sample variant."))?;
             }
         }
     }

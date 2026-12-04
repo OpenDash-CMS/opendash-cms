@@ -1,3 +1,4 @@
+import { metadataLabel } from '../i18n/metadata.ts';
 import React, { useEffect, useState } from 'react';
 import type { TemplatePreviewEntry, TemplatePreviewTerm } from '../api/builder.ts';
 import { queryContentEntryTable } from '../api/content.ts';
@@ -5,7 +6,6 @@ import type { StudioTargetItem } from '../api/studio.ts';
 import { listTaxonomyTerms, type TaxonomyTerm } from '../api/taxonomy.ts';
 import type { EntryTableRow } from '../features/content/types.ts';
 import { __ } from '../i18n/index.tsx';
-
 interface StudioSamplePickerBarProps {
   target: StudioTargetItem | null;
   previewLocale: string;
@@ -145,7 +145,7 @@ export const StudioSamplePickerBar: React.FC<StudioSamplePickerBarProps> = ({
             <option value="">{loadingSamples ? __("Loading samples…") : __("Auto (latest)")}</option>
             {entries.map(item => (
               <option key={item.id} value={String(item.id)}>
-                {item.title}{item.publication_status === 'draft' ? ` [${__("Draft")}]` : ''}
+                {metadataLabel(item, 'title', item.title)}{item.publication_status === 'draft' ? ` [${__("Draft")}]` : ''}
               </option>
             ))}
           </select>

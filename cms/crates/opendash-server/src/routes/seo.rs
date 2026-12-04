@@ -1,4 +1,5 @@
 //! M7-S03-T01 admin entry route handlers and public custom-path / redirect fallback.
+use crate::l10n::host_extractors::{HostJson, HostPath};
 use std::{net::SocketAddr, sync::Arc};
 
 use axum::{
@@ -67,7 +68,7 @@ fn require_editor_or_admin(role: Role) -> ApiResult<()> {
 pub async fn get_entry_route(
     State(db): State<SqlitePool>,
     headers: HeaderMap,
-    Path((type_key, id)): Path<(String, i64)>,
+    HostPath((type_key, id)): HostPath<(String, i64)>,
 ) -> ApiResult<impl IntoResponse> {
     let session = require_session(&headers, &db).await?;
     require_editor_or_admin(session.user.role)?;
@@ -85,8 +86,8 @@ pub async fn put_entry_route(
     crate::operations::AdmittedMutation(_lease): crate::operations::AdmittedMutation,
     State(db): State<SqlitePool>,
     headers: HeaderMap,
-    Path((type_key, id)): Path<(String, i64)>,
-    Json(input): Json<EntryRouteUpdateInput>,
+    HostPath((type_key, id)): HostPath<(String, i64)>,
+    HostJson(input): HostJson<EntryRouteUpdateInput>,
 ) -> ApiResult<impl IntoResponse> {
     let session = require_session_with_csrf(&headers, &db).await?;
     require_editor_or_admin(session.user.role)?;
@@ -539,7 +540,7 @@ async fn missing_public_page(
 pub async fn get_entry_seo(
     State(db): State<SqlitePool>,
     headers: HeaderMap,
-    Path((type_key, id)): Path<(String, i64)>,
+    HostPath((type_key, id)): HostPath<(String, i64)>,
 ) -> ApiResult<impl IntoResponse> {
     let session = require_session(&headers, &db).await?;
     require_editor_or_admin(session.user.role)?;
@@ -557,8 +558,8 @@ pub async fn put_entry_seo(
     crate::operations::AdmittedMutation(_lease): crate::operations::AdmittedMutation,
     State(db): State<SqlitePool>,
     headers: HeaderMap,
-    Path((type_key, id)): Path<(String, i64)>,
-    Json(input): Json<crate::seo::SeoMetadataInput>,
+    HostPath((type_key, id)): HostPath<(String, i64)>,
+    HostJson(input): HostJson<crate::seo::SeoMetadataInput>,
 ) -> ApiResult<impl IntoResponse> {
     let session = require_session_with_csrf(&headers, &db).await?;
     require_editor_or_admin(session.user.role)?;

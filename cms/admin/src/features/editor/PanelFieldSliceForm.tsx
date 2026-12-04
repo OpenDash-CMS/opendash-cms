@@ -1,3 +1,4 @@
+import { metadataLabel } from '../../i18n/metadata.ts';
 import React, { useMemo } from 'react';
 import { useI18n } from '../../i18n/index.tsx';
 import { isUiOnlyFieldType } from '../../fields/helpers.ts';
@@ -104,12 +105,12 @@ export const PanelFieldSliceForm: React.FC<Props> = ({
               <span key={fk} className="inline-flex items-center gap-1.5">
                 {isWithdrawn && (
                   <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[11px] font-semibold text-amber-800">
-                    {eff.definition.label}: {__("Fallback")} ({eff.effective_status})
+                    {metadataLabel(eff.definition, 'label', eff.definition.label)}: {__("Fallback")} ({eff.effective_status})
                   </span>
                 )}
                 {!eff.editable && (
                   <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[11px] font-semibold text-slate-600">
-                    {eff.definition.label}: {__("Read-only")}
+                    {metadataLabel(eff.definition, 'label', eff.definition.label)}: {__("Read-only")}
                   </span>
                 )}
                 {canClear && (
@@ -118,7 +119,7 @@ export const PanelFieldSliceForm: React.FC<Props> = ({
                     onClick={() => onFieldClear(fk)}
                     className="text-xs text-slate-500 underline hover:text-rose-700"
                   >
-                    {__("Clear value")} ({eff.definition.label})
+                    {__("Clear value")} ({metadataLabel(eff.definition, 'label', eff.definition.label)})
                   </button>
                 )}
               </span>

@@ -1,4 +1,5 @@
 use super::*;
+use crate::l10n::host_extractors::{HostBytes, HostJson, HostPath, HostQuery};
 
 pub async fn plugin_action(
     crate::operations::AdmittedMutation(lease): crate::operations::AdmittedMutation,
@@ -15,8 +16,8 @@ pub async fn plugin_action(
     >,
     State(hooks): State<Arc<HookDispatcher>>,
     headers: HeaderMap,
-    axum::extract::Path((id, action)): axum::extract::Path<(String, String)>,
-    bytes: Bytes,
+    HostPath((id, action)): HostPath<(String, String)>,
+    HostBytes(bytes): HostBytes,
 ) -> ApiResult<Response> {
     let actor = require_session_with_csrf(&headers, &db).await?;
     let input_val: Value = if bytes.is_empty() {
@@ -25,17 +26,20 @@ pub async fn plugin_action(
         match serde_json::from_slice(&bytes) {
             Ok(v) => v,
             Err(e) => {
-                return Ok((
-                    StatusCode::BAD_REQUEST,
-                    Json(serde_json::json!({
-                        "success": false,
-                        "data": null,
-                        "error": format!("Dữ liệu đầu vào không phải JSON hợp lệ: {e}"),
-                        "code": "invalid_input",
-                        "correlation_id": ""
-                    })),
-                )
-                    .into_response());
+                return Ok(crate::l10n::error_policy::core_json_error(
+                    (
+                        StatusCode::BAD_REQUEST,
+                        Json(serde_json::json!({
+                            "success": false,
+                            "data": null,
+                            "error": format!("Dữ liệu đầu vào không phải JSON hợp lệ: {e}"),
+                            "code": "invalid_input",
+                            "correlation_id": ""
+                        })),
+                    )
+                        .into_response(),
+                    vec!["/error".to_owned()],
+                ));
             }
         }
     };
@@ -74,9 +78,11 @@ pub async fn plugin_action(
             )
                 .into_response())
         }
-        Err((status, resp)) => {
-            Ok((status, [(header::CACHE_CONTROL, "no-store")], Json(resp)).into_response())
-        }
+        Err((status, resp)) => Ok(crate::l10n::error_policy::plugin_error_response(
+            (status, [(header::CACHE_CONTROL, "no-store")], Json(&resp)).into_response(),
+            resp.code.as_deref(),
+            resp.core_origin,
+        )),
     }
 }
 
@@ -86,8 +92,8 @@ pub async fn plugin_action_confirm_lifecycle(
     State(plugins): State<Arc<PluginManager>>,
     State(hooks): State<Arc<HookDispatcher>>,
     headers: HeaderMap,
-    axum::extract::Path((id, action)): axum::extract::Path<(String, String)>,
-    Json(input): Json<ConfirmPluginLifecycleInput>,
+    HostPath((id, action)): HostPath<(String, String)>,
+    HostJson(input): HostJson<ConfirmPluginLifecycleInput>,
 ) -> ApiResult<Response> {
     let actor = require_session_with_csrf(&headers, &db).await?;
     let correlation_id = format!(
@@ -124,16 +130,18 @@ pub async fn plugin_action_confirm_lifecycle(
             )
                 .into_response())
         }
-        Err((status, resp)) => {
-            Ok((status, [(header::CACHE_CONTROL, "no-store")], Json(resp)).into_response())
-        }
+        Err((status, resp)) => Ok(crate::l10n::error_policy::plugin_error_response(
+            (status, [(header::CACHE_CONTROL, "no-store")], Json(&resp)).into_response(),
+            resp.code.as_deref(),
+            resp.core_origin,
+        )),
     }
 }
 
 pub async fn plugin_get_settings(
     State(db): State<SqlitePool>,
     headers: HeaderMap,
-    axum::extract::Path(id): axum::extract::Path<String>,
+    HostPath(id): HostPath<String>,
 ) -> ApiResult<Response> {
     require_admin(&headers, &db).await?;
     if !opendash_core::plugin::valid_plugin_id(&id) {
@@ -161,7 +169,7 @@ pub async fn plugin_put_settings(
     State(hooks): State<Arc<HookDispatcher>>,
     State(coordinator): State<Arc<crate::operations::SiteCoordinator>>,
     headers: HeaderMap,
-    axum::extract::Path(id): axum::extract::Path<String>,
+    HostPath(id): HostPath<String>,
     input: Result<Json<PluginSettingsPutInput>, axum::extract::rejection::JsonRejection>,
 ) -> ApiResult<Response> {
     require_admin_with_csrf(&headers, &db).await?;
@@ -320,7 +328,7 @@ pub fn validate_declarative_ui_schema_v1(
 pub async fn plugin_ui_schema(
     State(db): State<SqlitePool>,
     headers: HeaderMap,
-    axum::extract::Path(id): axum::extract::Path<String>,
+    HostPath(id): HostPath<String>,
 ) -> ApiResult<Response> {
     let actor = crate::auth::require_session(&headers, &db).await?;
     let Some((_, manifest_json, enabled)) =
@@ -369,7 +377,7 @@ pub async fn plugin_ui_schema(
                     data_action: None,
                     kind: "field".into(),
                     id: "payload".into(),
-                    label: Some("Dữ liệu".into()),
+                    label: Some("Data".into()),
                     field_type: Some("text".into()),
                     action_id: None,
                     page_size: None,
@@ -382,7 +390,7 @@ pub async fn plugin_ui_schema(
                     data_action: None,
                     kind: "button".into(),
                     id: format!("submit-{}", action.id),
-                    label: Some("Thực thi".into()),
+                    label: Some("Run".into()),
                     field_type: None,
                     action_id: Some(action.id.clone()),
                     page_size: None,
@@ -404,7 +412,24 @@ pub async fn plugin_ui_schema(
         }],
     };
     validate_declarative_ui_schema_v1(&schema, &allowed_actions).map_err(ApiError::bad_request)?;
-    Ok(Json(schema).into_response())
+    let mut response = Json(&schema).into_response();
+    let mut labels = Vec::new();
+    for index in 0..schema.screens[0].nodes.len() {
+        for (child, msgid) in [(0, "Data"), (1, "Run")] {
+            labels.push(crate::l10n::metadata_projection::MetadataBinding {
+                pointer: format!("/screens/0/nodes/{index}/children/{child}/label"),
+                scope: crate::l10n::L10nScope::Core,
+                domain: "opendash".into(),
+                msgid: msgid.into(),
+            });
+        }
+    }
+    response
+        .extensions_mut()
+        .insert(crate::l10n::metadata_projection::TrustedMetadataLeaves(
+            labels,
+        ));
+    Ok(response)
 }
 
 #[derive(Debug, Default, serde::Deserialize)]
@@ -415,8 +440,8 @@ pub struct PluginLogsQuery {
 pub async fn plugin_logs(
     State(db): State<SqlitePool>,
     headers: HeaderMap,
-    axum::extract::Path(id): axum::extract::Path<String>,
-    axum::extract::Query(query): axum::extract::Query<PluginLogsQuery>,
+    HostPath(id): HostPath<String>,
+    HostQuery(query): HostQuery<PluginLogsQuery>,
 ) -> ApiResult<Response> {
     require_admin(&headers, &db).await?;
     let limit = query.limit.unwrap_or(50);

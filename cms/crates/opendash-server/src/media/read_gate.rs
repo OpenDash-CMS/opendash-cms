@@ -59,7 +59,7 @@ impl MediaStore {
             let now = tokio::time::Instant::now();
             if now >= deadline {
                 return Err(ApiError::service_unavailable(
-                    "Media đang được cập nhật; vui lòng thử lại sau.",
+                    "The media is being updated; please try again later.",
                 ));
             }
             let _ = tokio::time::timeout(deadline.saturating_duration_since(now), notified).await;

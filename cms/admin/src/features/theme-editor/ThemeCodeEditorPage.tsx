@@ -1,3 +1,4 @@
+import { metadataLabel } from '../../i18n/metadata.ts';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useI18n } from '../../i18n/index.tsx';
 import { ApiClientError, type TemplateDiagnostic } from '../../api/client.ts';
@@ -195,7 +196,7 @@ export const ThemeCodeEditorPage: React.FC<ThemeCodeEditorPageProps> = ({
       setSavedContent(draftContent);
       setEtag(res.etag);
       setConflictLatest(null);
-      setWarnings(res.warnings);
+      setWarnings(res.display_warnings ?? res.warnings);
       setNotice(__('Saved {{path}}.', { path: res.path }));
       const list = await listThemeFiles(selectedThemeId);
       setFiles(list.files);
@@ -221,7 +222,7 @@ export const ThemeCodeEditorPage: React.FC<ThemeCodeEditorPageProps> = ({
       const res = await saveThemeFile(selectedThemeId, item.path, item.content, csrfToken, {
         ifNoneMatch: '*',
       });
-      lastWarnings = res.warnings;
+      lastWarnings = res.display_warnings ?? res.warnings;
     }
     setNotice(__('Created {{path}}.', { path: toCreate[0].path }));
     setWarnings(lastWarnings);
@@ -257,7 +258,7 @@ export const ThemeCodeEditorPage: React.FC<ThemeCodeEditorPageProps> = ({
     try {
       const res = await reloadThemeFromDisk(selectedThemeId, csrfToken);
       setNotice(__('Reloaded theme {{theme}} ({{version}}).', { theme: res.theme_id, version: res.version }));
-      setWarnings(res.warnings);
+      setWarnings(res.display_warnings ?? res.warnings);
       await loadThemeTree(selectedThemeId, selectedPath ?? undefined);
       onThemeChanged();
     } catch (err) {
@@ -288,7 +289,7 @@ export const ThemeCodeEditorPage: React.FC<ThemeCodeEditorPageProps> = ({
             >
               {themes.map(t => (
                 <option key={t.theme_id} value={t.theme_id}>
-                  {t.name} ({t.theme_id})
+                  {metadataLabel(t, 'name', t.name)} ({t.theme_id})
                 </option>
               ))}
             </select>

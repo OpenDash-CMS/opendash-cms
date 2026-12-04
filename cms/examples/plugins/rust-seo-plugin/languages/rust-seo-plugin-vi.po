@@ -1,0 +1,17 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+msgid "Default badge label"
+msgstr "Nhãn hiển thị mặc định"
+
+msgid "Example plugin demonstrating Rust Guest SDK v1.1, seo/head and entry/view filters, and a secret webhook"
+msgstr "Plugin mẫu minh họa Rust Guest SDK v1.1, filters seo/head + entry/view và secret webhook"
+
+msgid "SEO brand name"
+msgstr "Tên thương hiệu SEO"
+
+
+msgid "Webhook Bearer Token"
+msgstr "Token Bearer của webhook"

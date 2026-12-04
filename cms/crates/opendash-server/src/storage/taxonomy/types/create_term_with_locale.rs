@@ -4,7 +4,7 @@ fn normalized_description(raw: &str) -> ApiResult<String> {
     let trimmed = raw.trim();
     if trimmed.chars().count() > 500 || trimmed.chars().any(|c| c.is_control() && c != '\n') {
         return Err(ApiError::bad_request(
-            "Mô tả term tối đa 500 ký tự và không chứa ký tự điều khiển.",
+            "The term description must be at most 500 characters and contain no control characters.",
         ));
     }
     Ok(trimmed.to_owned())
@@ -76,9 +76,7 @@ pub async fn create_term_full(
         return Err(ApiError::bad_request("source_term_id không hợp lệ."));
     }
     if actor.user.role == crate::auth::Role::Editor && seo.is_some() {
-        return Err(ApiError::forbidden(
-            "Editor không được chỉnh sửa SEO của term.",
-        ));
+        return Err(ApiError::forbidden("Editors cannot edit term SEO."));
     }
     let mut tx = begin_admin_write(db, actor, true).await?;
     let taxonomy = definition_in_write(&mut tx, kind)
@@ -91,7 +89,7 @@ pub async fn create_term_full(
     }
     if actor.user.role == crate::auth::Role::Editor && !taxonomy.settings.editor_can_create_terms {
         return Err(ApiError::forbidden(
-            "Editor không có quyền tạo term cho phân loại này.",
+            "Editors do not have permission to create terms for this taxonomy.",
         ));
     }
     if !taxonomy.hierarchical && parent_id.is_some() {

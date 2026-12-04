@@ -1,3 +1,4 @@
+import { metadataLabel } from '../../i18n/metadata.ts';
 import { evaluateConditions } from '../../fields/conditions.ts';
 import { useAdminConfirm } from '../../components/AdminConfirmProvider.tsx';
 import React, { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
@@ -16,7 +17,6 @@ import { UnifiedFieldForm } from '../../fields/UnifiedFieldForm.tsx';
 import { useSiteTimezone } from '../../fields/useSiteTimezone.ts';
 import { __ } from '../../i18n/index.tsx';
 import type { AuthUser } from '../../types.ts';
-
 export interface CustomOptionsPageViewProps {
   pageKey: string;
   user: AuthUser | null;
@@ -272,7 +272,7 @@ export const CustomOptionsPageView: React.FC<CustomOptionsPageViewProps> = ({
             {snapshot?.page?.title ?? pageKey}
           </h2>
           {snapshot?.page?.description && (
-            <p className="mt-1 text-sm text-zinc-600">{snapshot.page.description}</p>
+            <p className="mt-1 text-sm text-zinc-600">{metadataLabel(snapshot.page, 'description', snapshot.page.description)}</p>
           )}
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -349,8 +349,8 @@ export const CustomOptionsPageView: React.FC<CustomOptionsPageViewProps> = ({
                 <section key={grp.group_id} className={cardClass} data-options-group={grp.group_id}>
                   <div className="flex items-center justify-between gap-2">
                     <div>
-                      <h3 className="text-sm font-semibold text-zinc-950">{grp.title}</h3>
-                      {grp.description && <p className="text-xs text-zinc-500">{grp.description}</p>}
+                      <h3 className="text-sm font-semibold text-zinc-950">{metadataLabel(grp, 'title', grp.title)}</h3>
+                      {grp.description && <p className="text-xs text-zinc-500">{metadataLabel(grp, 'description', grp.description)}</p>}
                     </div>
                     {grp.presentation.collapsible && (
                       <AdminButton
@@ -373,7 +373,7 @@ export const CustomOptionsPageView: React.FC<CustomOptionsPageViewProps> = ({
                             .filter((spec: FieldSpec) => Boolean(snapshot.fallback_locales[spec.key]))
                             .map(spec => (
                               <AdminBadge key={spec.key} tone="warning">
-                                {spec.label}: {__("Fallback ({{value1}})", { value1: snapshot.fallback_locales[spec.key] })}
+                                {metadataLabel(spec, 'label', spec.label)}: {__("Fallback ({{value1}})", { value1: snapshot.fallback_locales[spec.key] })}
                               </AdminBadge>
                             ))}
                         </div>

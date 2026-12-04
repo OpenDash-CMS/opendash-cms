@@ -1,3 +1,4 @@
+import { metadataLabel } from '../../i18n/metadata.ts';
 import React, { useState } from 'react';
 import { mediaThumbnailUrl, type MediaKind } from '../../api/media.ts';
 import { AdminButton } from '../../components/AdminPrimitives.tsx';
@@ -5,7 +6,6 @@ import { MediaPicker } from '../../features/media/MediaPicker.tsx';
 import { useI18n } from '../../i18n/index.tsx';
 import type { FieldSpec } from '../types.ts';
 import { FieldLabelHeader } from './BasicControls.tsx';
-
 export const GalleryControl: React.FC<{
   field: FieldSpec;
   value: unknown;
@@ -39,7 +39,7 @@ export const GalleryControl: React.FC<{
     <div className="space-y-2" data-testid={`field-gallery-${field.key}`}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <FieldLabelHeader
-          label={field.label}
+          label={metadataLabel(field, 'label', field.label)}
           required={field.required}
           badge={_n("{{count}} / {{max}} item", "{{count}} / {{max}} items", ids.length, { max: maxItems })}
         />

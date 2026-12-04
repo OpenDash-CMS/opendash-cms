@@ -1,10 +1,10 @@
+import { metadataLabel } from '../../i18n/metadata.ts';
 import { StudioThemeColors } from '../../studio/StudioThemeColors.tsx';
 import { useI18n } from '../../i18n/index.tsx';
 import { useContext, useEffect, useId, useState } from 'react';
 import { mediaThumbnailUrl } from '../../api/media.ts';
 import type { MediaFieldKind } from '../../fields/types.ts';
 import { RESET_BTN_CLASS } from './shared.tsx';
-
 export function ColorSwatchControl({
   id, label, value, disabled = false, onChange,
 }: {
@@ -71,8 +71,8 @@ export function ColorSwatchControl({
               key={swatch.value}
               type="button"
               disabled={disabled}
-              title={swatch.title}
-              aria-label={swatch.title}
+              title={metadataLabel(swatch, 'title', swatch.title)}
+              aria-label={metadataLabel(swatch, 'title', swatch.title)}
               aria-pressed={selected}
               onClick={() => onChange(swatch.value)}
               style={isTrans ? {
@@ -126,7 +126,7 @@ export function ColorSwatchControl({
                     ? 'border-sky-500 bg-sky-50 text-sky-800'
                     : 'border-zinc-200 bg-zinc-50 text-zinc-700 hover:bg-zinc-100')}
               >
-                {tok.label}
+                {metadataLabel(tok, 'label', tok.label)}
               </button>
             );
           })}

@@ -1,0 +1,1532 @@
+{
+  "version": 1,
+  "catalogs": [
+    {
+      "domain": "opendash",
+      "pot": "cms/l10n/opendash.pot",
+      "vi": "cms/l10n/vi.po"
+    },
+    {
+      "domain": "opendash-starter",
+      "pot": "cms/crates/opendash-server/src/builtin_themes/opendash-starter/languages/opendash-starter.pot",
+      "vi": "cms/crates/opendash-server/src/builtin_themes/opendash-starter/languages/opendash-starter-vi.po"
+    },
+    {
+      "domain": "rust-seo-plugin",
+      "pot": "cms/examples/plugins/rust-seo-plugin/languages/rust-seo-plugin.pot",
+      "vi": "cms/examples/plugins/rust-seo-plugin/languages/rust-seo-plugin-vi.po"
+    },
+    {
+      "domain": "opendash-starter-theme",
+      "pot": "cms/examples/themes/opendash-starter-theme/languages/opendash-starter-theme.pot",
+      "vi": "cms/examples/themes/opendash-starter-theme/languages/opendash-starter-theme-vi.po"
+    },
+    {
+      "domain": "sample-theme",
+      "pot": "cms/examples/themes/sample-theme/languages/sample-theme.pot",
+      "vi": "cms/examples/themes/sample-theme/languages/sample-theme-vi.po"
+    },
+    {
+      "domain": "plugin-js-example",
+      "pot": "cms/examples/plugins/plugin-js-example/languages/plugin-js-example.pot",
+      "vi": "cms/examples/plugins/plugin-js-example/languages/plugin-js-example-vi.po"
+    },
+    {
+      "domain": "sample-plugin",
+      "pot": "cms/examples/plugins/sample-plugin/languages/sample-plugin.pot",
+      "vi": "cms/examples/plugins/sample-plugin/languages/sample-plugin-vi.po"
+    },
+    {
+      "domain": "theme-js-starter",
+      "pot": "cms/examples/themes/theme-js-starter/languages/theme-js-starter.pot",
+      "vi": "cms/examples/themes/theme-js-starter/languages/theme-js-starter-vi.po"
+    },
+    {
+      "domain": "opendashcms-theme",
+      "pot": "cms/examples/themes/opendashcms-theme/languages/opendashcms-theme.pot",
+      "vi": "cms/examples/themes/opendashcms-theme/languages/opendashcms-theme-vi.po"
+    }
+  ],
+  "items": [
+    {
+      "id": "b72e765f82edcec0b9de7a5a",
+      "disposition": "technical",
+      "reason": "Example HTML id token hero-section is a literal format/identifier example in this input; translating it would alter the example syntax or identity.",
+      "consumer": "cms/admin/src/builder/BuilderInspector.tsx:236",
+      "kind": "jsx-attribute",
+      "source": "placeholder=\"hero-section\""
+    },
+    {
+      "id": "5d358b488b5b36a9b0624043",
+      "disposition": "technical",
+      "reason": "Example CSS class tokens my-card shadow-sm is a literal format/identifier example in this input; translating it would alter the example syntax or identity.",
+      "consumer": "cms/admin/src/builder/BuilderInspector.tsx:249",
+      "kind": "jsx-attribute",
+      "source": "placeholder=\"my-card shadow-sm\""
+    },
+    {
+      "id": "e52a42b9f6e2137df952d0ae",
+      "disposition": "typed-boundary",
+      "reason": "ARIA label already uses localized metadata label or __(\"Gap\"); the remaining suffix is the proper framework name Tailwind in punctuation.",
+      "consumer": "cms/admin/src/builder/StudioFieldControls/basic.tsx:243",
+      "kind": "jsx-template",
+      "source": "`${label ?? __(\"Gap\")} (Tailwind)`",
+      "recommendation": "Retain localized label resolution; no extra dynamic gettext over resolved label."
+    },
+    {
+      "id": "35b76feacfedbeb58e59e042",
+      "disposition": "technical",
+      "reason": "SI/CSS unit symbol 'px' accompanies a numeric measurement; the symbol is locale-independent and is not English prose.",
+      "consumer": "cms/admin/src/builder/StudioFieldControls/spacing.tsx:103",
+      "kind": "jsx-text",
+      "source": "px"
+    },
+    {
+      "id": "8977a74f699d311ff597856d",
+      "disposition": "technical",
+      "reason": "X · Y denotes coordinate axes in the spacing mode selector; axis symbols and separator are technical notation.",
+      "consumer": "cms/admin/src/builder/StudioFieldControls/spacing.tsx:144",
+      "kind": "metadata-literal",
+      "source": "label: 'X · Y'"
+    },
+    {
+      "id": "a104f9561c480c1723632668",
+      "disposition": "technical",
+      "reason": "setStatus receives the ContactFormRecord active/disabled machine enum; this is state initialization, not displayed prose.",
+      "consumer": "cms/admin/src/features/contact/ContactPanel.tsx:77",
+      "kind": "message-literal",
+      "source": "'active'"
+    },
+    {
+      "id": "836d1bcf527021ace90a4479",
+      "disposition": "technical",
+      "reason": "Sender email address example noreply@example.com is a literal format/identifier example in this input; translating it would alter the example syntax or identity.",
+      "consumer": "cms/admin/src/features/contact/SmtpSettingsPanel.tsx:221",
+      "kind": "jsx-attribute",
+      "source": "placeholder=\"noreply@example.com\""
+    },
+    {
+      "id": "904b7c927ac1410dc22ba2f6",
+      "disposition": "technical",
+      "reason": "Recipient email address example admin@example.com is a literal format/identifier example in this input; translating it would alter the example syntax or identity.",
+      "consumer": "cms/admin/src/features/contact/SmtpSettingsPanel.tsx:231",
+      "kind": "jsx-attribute",
+      "source": "placeholder=\"admin@example.com\""
+    },
+    {
+      "id": "9fe07ec60cf771504572faf8",
+      "disposition": "technical",
+      "reason": "This icon picker exposes the registered CORE_ICONS identifier as its option/title/accessibility identifier; it is also the saved icon token.",
+      "consumer": "cms/admin/src/features/content/ContentTypeForm.tsx:382",
+      "kind": "metadata-sink",
+      "source": "icon.name",
+      "recommendation": "Preserve icon token. A future friendly-caption table must be a separate finite display mapping."
+    },
+    {
+      "id": "3f7ca75eb53788af77f8d74e",
+      "disposition": "technical",
+      "reason": "This icon picker exposes the registered CORE_ICONS identifier as its option/title/accessibility identifier; it is also the saved icon token.",
+      "consumer": "cms/admin/src/features/content/ContentTypeGeneralPanel.tsx:288",
+      "kind": "metadata-sink",
+      "source": "icon.name",
+      "recommendation": "Preserve icon token. A future friendly-caption table must be a separate finite display mapping."
+    },
+    {
+      "id": "52b724128a40a41962e6c1a1",
+      "disposition": "technical",
+      "reason": "v is the conventional version prefix directly attached to a machine revision/version number in this badge/identity row.",
+      "consumer": "cms/admin/src/features/content/ContentTypeSchemaSettings.tsx:1025",
+      "kind": "jsx-text",
+      "source": "v"
+    },
+    {
+      "id": "6d913b57666c800a1afd20da",
+      "disposition": "technical",
+      "reason": "v is the conventional version prefix directly attached to a machine revision/version number in this badge/identity row.",
+      "consumer": "cms/admin/src/features/content/EditorLayoutConfigurator.tsx:424",
+      "kind": "jsx-text",
+      "source": "v"
+    },
+    {
+      "id": "477a2aa71a16e8df235b44e1",
+      "disposition": "authored",
+      "reason": "This exact term.name is the name of a persisted taxonomy term selected or previewed here; term names are author content independent of Admin locale.",
+      "consumer": "cms/admin/src/features/content/EntryListPage.tsx:762",
+      "kind": "metadata-sink",
+      "source": "term.name",
+      "recommendation": "Preserve the term name; translate surrounding labels and taxonomy definition metadata separately."
+    },
+    {
+      "id": "9ca80eb4407edfb281ce21dc",
+      "disposition": "authored",
+      "reason": "This exact term.name is the name of a persisted taxonomy term selected or previewed here; term names are author content independent of Admin locale.",
+      "consumer": "cms/admin/src/features/content/EntryListPage.tsx:913",
+      "kind": "metadata-sink",
+      "source": "term.name",
+      "recommendation": "Preserve the term name; translate surrounding labels and taxonomy definition metadata separately."
+    },
+    {
+      "id": "0013663f5b0ade81990804a1",
+      "disposition": "authored",
+      "reason": "This exact term.name is the name of a persisted taxonomy term selected or previewed here; term names are author content independent of Admin locale.",
+      "consumer": "cms/admin/src/features/content/EntryListPage.tsx:930",
+      "kind": "metadata-sink",
+      "source": "term.name",
+      "recommendation": "Preserve the term name; translate surrounding labels and taxonomy definition metadata separately."
+    },
+    {
+      "id": "3682402c998083ef04433bff",
+      "disposition": "authored",
+      "reason": "This exact term.name is the name of a persisted taxonomy term selected or previewed here; term names are author content independent of Admin locale.",
+      "consumer": "cms/admin/src/features/content/EntryListPage.tsx:964",
+      "kind": "metadata-sink",
+      "source": "term.name",
+      "recommendation": "Preserve the term name; translate surrounding labels and taxonomy definition metadata separately."
+    },
+    {
+      "id": "b50390bdbd63467d9f75d607",
+      "disposition": "authored",
+      "reason": "This exact term.name is the name of a persisted taxonomy term selected or previewed here; term names are author content independent of Admin locale.",
+      "consumer": "cms/admin/src/features/content/EntryListPage.tsx:1201",
+      "kind": "metadata-sink",
+      "source": "term.name",
+      "recommendation": "Preserve the term name; translate surrounding labels and taxonomy definition metadata separately."
+    },
+    {
+      "id": "2fb44ca90ea4c47678ce3eab",
+      "disposition": "typed-boundary",
+      "reason": "BulkResultItem.message is constructed by translated Core bulk-action messages or formatted API errors; repeating gettext at the sink would guess provenance and translate twice.",
+      "consumer": "cms/admin/src/features/content/EntryListPage.tsx:1306",
+      "kind": "metadata-sink",
+      "source": "result.message",
+      "recommendation": "Keep localization at each bulkEntryActions producer and API error-policy boundary; verify those producers, not arbitrary result.message.",
+      "producer": "cms/admin/src/features/content/bulkEntryActions.ts:208-320,376-387"
+    },
+    {
+      "id": "bd68d3d3a219d39724c324b4",
+      "disposition": "technical",
+      "reason": "Machine datetime input pattern YYYY-MM-DDTHH:mm:ss is a literal format/identifier example in this input; translating it would alter the example syntax or identity.",
+      "consumer": "cms/admin/src/features/content/QuickEditForm.tsx:707",
+      "kind": "jsx-attribute",
+      "source": "placeholder=\"YYYY-MM-DDTHH:mm:ss\""
+    },
+    {
+      "id": "27c3418f6de85791db1f18f5",
+      "disposition": "authored",
+      "reason": "This exact term.name is the name of a persisted taxonomy term selected or previewed here; term names are author content independent of Admin locale.",
+      "consumer": "cms/admin/src/features/content/QuickEditForm.tsx:815",
+      "kind": "metadata-sink",
+      "source": "term.name",
+      "recommendation": "Preserve the term name; translate surrounding labels and taxonomy definition metadata separately."
+    },
+    {
+      "id": "120c5865d5fb4925758d82fe",
+      "disposition": "technical",
+      "reason": "Keyboard shortcut notation documents the actual save accelerator; platform key names and punctuation are technical.",
+      "consumer": "cms/admin/src/features/editor/EntrySaveBar.tsx:10",
+      "kind": "jsx-text",
+      "source": "· ⌘/Ctrl+S"
+    },
+    {
+      "id": "0c3206542115def4dbd81a0b",
+      "disposition": "authored",
+      "reason": "SEO preview title is the authored/effective content title used as an input placeholder; it must remain in content language.",
+      "consumer": "cms/admin/src/features/editor/EntrySeoPanel.tsx:32",
+      "kind": "metadata-sink",
+      "source": "preview?.title"
+    },
+    {
+      "id": "8c01fe973804192cc4ba32bb",
+      "disposition": "finite-table",
+      "reason": "item.label is constrained to the eight CONDITION_OPS labels, each declared with N__ and translated at render.",
+      "consumer": "cms/admin/src/features/field-groups/FieldConditionalLogicEditor.tsx:156",
+      "kind": "dynamic-gettext",
+      "source": "__(item.label)",
+      "recommendation": "Register exact CONDITION_OPS source/member relationship and verify all eight msgids; do not exempt unrelated __(item.label) sites.",
+      "producer": "cms/admin/src/features/field-groups/FieldConditionalLogicEditor.tsx:9-18"
+    },
+    {
+      "id": "06c8c8587f24f9a81f00e649",
+      "disposition": "technical",
+      "reason": "v is the conventional version prefix directly attached to a machine revision/version number in this badge/identity row.",
+      "consumer": "cms/admin/src/features/field-groups/FieldGroupEditorPage.tsx:203",
+      "kind": "jsx-text",
+      "source": "· v"
+    },
+    {
+      "id": "7c52d39da4e32d1e99c5fac1",
+      "disposition": "finite-table",
+      "reason": "ft.group comes only from the readonly DATA_FIELD_TYPES table whose group literals are N__ markers.",
+      "consumer": "cms/admin/src/features/field-groups/FieldSpecEditorCard.tsx:204",
+      "kind": "dynamic-gettext",
+      "source": "__(ft.group)",
+      "recommendation": "Bind this candidate to DATA_FIELD_TYPES[].group and require extraction of every distinct group.",
+      "producer": "cms/admin/src/features/field-groups/fieldBuilderHelpers.ts:9-38"
+    },
+    {
+      "id": "afa28154c60924c36933c709",
+      "disposition": "finite-table",
+      "reason": "ft.label comes only from the readonly DATA_FIELD_TYPES table whose label literals are N__ markers.",
+      "consumer": "cms/admin/src/features/field-groups/FieldSpecEditorCard.tsx:204",
+      "kind": "dynamic-gettext",
+      "source": "__(ft.label)",
+      "recommendation": "Bind this candidate to DATA_FIELD_TYPES[].label and require extraction of every field-type label.",
+      "producer": "cms/admin/src/features/field-groups/fieldBuilderHelpers.ts:9-38"
+    },
+    {
+      "id": "a2165492bc9135d56a194338",
+      "disposition": "authored",
+      "reason": "New Field initializes the editable raw schema label of a newly authored field; the returned FieldSpec is saved as user schema. It is not a system control caption.",
+      "consumer": "cms/admin/src/features/field-groups/fieldBuilderHelpers.ts:81",
+      "kind": "metadata-literal",
+      "source": "label: 'New Field'",
+      "recommendation": "Keep the raw English initial value stable. Translate surrounding controls; do not dynamically translate saved user labels.",
+      "producer": "cms/admin/src/features/field-groups/fieldBuilderHelpers.ts:createBlankFieldSpec"
+    },
+    {
+      "id": "c27112c234b45526627dc68e",
+      "disposition": "authored",
+      "reason": "Option 1 initializes an editable authored select option label alongside technical value option_1; it is part of the schema the user saves.",
+      "consumer": "cms/admin/src/features/field-groups/fieldBuilderHelpers.ts:85",
+      "kind": "metadata-literal",
+      "source": "label: 'Option 1'",
+      "recommendation": "Preserve raw initial label/value; do not pass author option labels through Core gettext.",
+      "producer": "cms/admin/src/features/field-groups/fieldBuilderHelpers.ts:createBlankFieldSpec"
+    },
+    {
+      "id": "13e1990cb659433fe12ab2f1",
+      "disposition": "technical",
+      "reason": "SI/CSS unit symbol 'px' accompanies a numeric measurement; the symbol is locale-independent and is not English prose.",
+      "consumer": "cms/admin/src/features/media/MediaDetailsPanel.tsx:207",
+      "kind": "jsx-text",
+      "source": "px"
+    },
+    {
+      "id": "c54f59f9df181191023e6984",
+      "disposition": "technical",
+      "reason": "SI/CSS unit symbol 'px' accompanies a numeric measurement; the symbol is locale-independent and is not English prose.",
+      "consumer": "cms/admin/src/features/media/MediaDetailsPanel.tsx:211",
+      "kind": "jsx-text",
+      "source": "px"
+    },
+    {
+      "id": "ed0fcab823ff2eff55d2ce25",
+      "disposition": "technical",
+      "reason": "MP4 identifies the video container format; play glyph and separator are technical presentation.",
+      "consumer": "cms/admin/src/features/media/MediaLibraryGrid.tsx:25",
+      "kind": "jsx-text",
+      "source": "▶ MP4 ·"
+    },
+    {
+      "id": "8b2308c629ee1fc967532cfe",
+      "disposition": "technical",
+      "reason": "SI/CSS unit symbol 's' accompanies a numeric measurement; the symbol is locale-independent and is not English prose.",
+      "consumer": "cms/admin/src/features/media/MediaLibraryGrid.tsx:25",
+      "kind": "jsx-text",
+      "source": "s"
+    },
+    {
+      "id": "bfa68d7f79e8ce0fe9c72883",
+      "disposition": "technical",
+      "reason": "MP4 identifies the video container format; play glyph and separator are technical presentation.",
+      "consumer": "cms/admin/src/features/media/MediaPicker.tsx:276",
+      "kind": "jsx-text",
+      "source": "MP4 ·"
+    },
+    {
+      "id": "b1464260c065796fde2740d2",
+      "disposition": "technical",
+      "reason": "SI/CSS unit symbol 's' accompanies a numeric measurement; the symbol is locale-independent and is not English prose.",
+      "consumer": "cms/admin/src/features/media/MediaPicker.tsx:276",
+      "kind": "jsx-text",
+      "source": "s"
+    },
+    {
+      "id": "3717c159e530b3f72eda77d4",
+      "disposition": "technical",
+      "reason": "SHA-256 names the cryptographic digest algorithm in the backup checksum column.",
+      "consumer": "cms/admin/src/features/operations/BackupsPanel.tsx:217",
+      "kind": "jsx-text",
+      "source": "SHA-256"
+    },
+    {
+      "id": "841c17d1c3cc893661f95855",
+      "disposition": "technical",
+      "reason": "Literal backup filename suffix is shown in a code element and must match accepted package files.",
+      "consumer": "cms/admin/src/features/operations/RestorePanel.tsx:156",
+      "kind": "jsx-text",
+      "source": ".odbackup.age"
+    },
+    {
+      "id": "34ec3dd9c476362fdc209c1c",
+      "disposition": "technical",
+      "reason": "SI/CSS unit symbol 'ms)' accompanies a numeric measurement; the symbol is locale-independent and is not English prose.",
+      "consumer": "cms/admin/src/features/operations/SearchIndexToolsPanel.tsx:178",
+      "kind": "jsx-text",
+      "source": "ms)"
+    },
+    {
+      "id": "342db9f68fdded100453ef04",
+      "disposition": "technical",
+      "reason": "custom: is the literal options-page identity namespace shown alongside page_key in code/monospace.",
+      "consumer": "cms/admin/src/features/options-pages/CustomOptionsPageView.tsx:269",
+      "kind": "jsx-text",
+      "source": "custom:"
+    },
+    {
+      "id": "cd15ae63ba519600bf3f9f25",
+      "disposition": "technical",
+      "reason": "v is the conventional version prefix directly attached to a machine revision/version number in this badge/identity row.",
+      "consumer": "cms/admin/src/features/options-pages/CustomOptionsPageView.tsx:279",
+      "kind": "jsx-text",
+      "source": "v"
+    },
+    {
+      "id": "54d7c300d099f326e50608b3",
+      "disposition": "technical",
+      "reason": "custom: is the literal options-page identity namespace shown alongside page_key in code/monospace.",
+      "consumer": "cms/admin/src/features/options-pages/OptionsPagesListPage.tsx:267",
+      "kind": "jsx-text",
+      "source": "custom:"
+    },
+    {
+      "id": "3cde1fd596e11c7643c8a594",
+      "disposition": "technical",
+      "reason": "v is the conventional version prefix directly attached to a machine revision/version number in this badge/identity row.",
+      "consumer": "cms/admin/src/features/options-pages/OptionsPagesListPage.tsx:270",
+      "kind": "jsx-text",
+      "source": "· v"
+    },
+    {
+      "id": "054b8cca989b5d4d0d9c15da",
+      "disposition": "technical",
+      "reason": "This exact package name identifies the installed plugin product in a selector/card/settings heading. It comes from plugin identity, not an arbitrary settings label.",
+      "consumer": "cms/admin/src/features/plugins/InstalledPluginCard.tsx:19",
+      "kind": "metadata-sink",
+      "source": "plugin.name",
+      "recommendation": "Preserve product/package name; translate settings schema labels through trusted package domain separately."
+    },
+    {
+      "id": "8a415594fcbc4ca4ccfcd48a",
+      "disposition": "technical",
+      "reason": "v is the conventional version prefix directly attached to a machine revision/version number in this badge/identity row.",
+      "consumer": "cms/admin/src/features/plugins/InstalledPluginCard.tsx:20",
+      "kind": "jsx-text",
+      "source": "· v"
+    },
+    {
+      "id": "7663e7914063f5a048f4c706",
+      "disposition": "technical",
+      "reason": "This exact package name identifies the installed plugin product in a selector/card/settings heading. It comes from plugin identity, not an arbitrary settings label.",
+      "consumer": "cms/admin/src/features/plugins/PluginDeveloperConsole.tsx:18",
+      "kind": "metadata-sink",
+      "source": "plugin.name",
+      "recommendation": "Preserve product/package name; translate settings schema labels through trusted package domain separately."
+    },
+    {
+      "id": "0af4270b6d94fc5ec7adac6a",
+      "disposition": "technical",
+      "reason": "v is the conventional version prefix directly attached to a machine revision/version number in this badge/identity row.",
+      "consumer": "cms/admin/src/features/plugins/PluginLifecycleConfirmation.tsx:101",
+      "kind": "jsx-text",
+      "source": "· v"
+    },
+    {
+      "id": "cce09adca9bcda7d4f0ef789",
+      "disposition": "technical",
+      "reason": "This exact package name identifies the installed plugin product in a selector/card/settings heading. It comes from plugin identity, not an arbitrary settings label.",
+      "consumer": "cms/admin/src/features/plugins/PluginLogsTab.tsx:63",
+      "kind": "metadata-sink",
+      "source": "p.name",
+      "recommendation": "Preserve product/package name; translate settings schema labels through trusted package domain separately."
+    },
+    {
+      "id": "c724bd768c743e50d46c8353",
+      "disposition": "opaque-provider",
+      "reason": "PluginLogsTab renders recorded plugin log message text; log payload is plugin-produced diagnostic content, excluded from automatic translation.",
+      "consumer": "cms/admin/src/features/plugins/PluginLogsTab.tsx:98",
+      "kind": "metadata-sink",
+      "source": "item.message",
+      "recommendation": "Keep escaped literal logs and localize only surrounding log controls."
+    },
+    {
+      "id": "dc2351a914768f14927c0962",
+      "disposition": "technical",
+      "reason": "This exact package name identifies the installed plugin product in a selector/card/settings heading. It comes from plugin identity, not an arbitrary settings label.",
+      "consumer": "cms/admin/src/features/plugins/PluginsPanel.tsx:394",
+      "kind": "metadata-sink",
+      "source": "plugin.name",
+      "recommendation": "Preserve product/package name; translate settings schema labels through trusted package domain separately."
+    },
+    {
+      "id": "13597a5b6643b46367d294d0",
+      "disposition": "technical",
+      "reason": "This exact package name identifies the installed plugin product in a selector/card/settings heading. It comes from plugin identity, not an arbitrary settings label.",
+      "consumer": "cms/admin/src/features/plugins/PluginsPanel.tsx:400",
+      "kind": "metadata-sink",
+      "source": "settingsTargetPlugin.name",
+      "recommendation": "Preserve product/package name; translate settings schema labels through trusted package domain separately."
+    },
+    {
+      "id": "d9660532eaa58a2fca83724a",
+      "disposition": "technical",
+      "reason": "This exact package name identifies the installed plugin product in a selector/card/settings heading. It comes from plugin identity, not an arbitrary settings label.",
+      "consumer": "cms/admin/src/features/plugins/PluginsPanel.tsx:457",
+      "kind": "metadata-sink",
+      "source": "plugin.name",
+      "recommendation": "Preserve product/package name; translate settings schema labels through trusted package domain separately."
+    },
+    {
+      "id": "cd1e106fcd2f0f9d57abc889",
+      "disposition": "technical",
+      "reason": "Arrow notation separates revision endpoints; it contains no human words.",
+      "consumer": "cms/admin/src/features/revisions/RevisionDiffView.tsx:224",
+      "kind": "jsx-text",
+      "source": "-&gt;"
+    },
+    {
+      "id": "07342441bbf2b99f20de223e",
+      "disposition": "finite-table",
+      "reason": "The revision option contains numeric/punctuation fields, authored username and formatRevisionSource, which switches every RevisionSource to literal _x calls.",
+      "consumer": "cms/admin/src/features/revisions/RevisionHistoryModal.tsx:342",
+      "kind": "jsx-template",
+      "source": "`#${rev.revision_number} · ${formatRevisionSource(rev.source)} (${rev.author_username})`",
+      "recommendation": "Bind formatRevisionSource to its exact switch; preserve username/version/number.",
+      "producer": "cms/admin/src/features/revisions/types.ts:19-44"
+    },
+    {
+      "id": "003d75c69b10a28af53b6f5c",
+      "disposition": "technical",
+      "reason": "v is the conventional version prefix directly attached to a machine revision/version number in this badge/identity row.",
+      "consumer": "cms/admin/src/features/revisions/RevisionListSidebar.tsx:69",
+      "kind": "jsx-text",
+      "source": "v"
+    },
+    {
+      "id": "c2fe0000c8f2cd0e0d98dc8e",
+      "disposition": "technical",
+      "reason": "XML is the actual sitemap serialization format label and URL target, a standard technical acronym.",
+      "consumer": "cms/admin/src/features/seo/SitemapSettings.tsx:42",
+      "kind": "jsx-text",
+      "source": "XML"
+    },
+    {
+      "id": "c18544d0f5107b40ad4f2145",
+      "disposition": "technical",
+      "reason": "HTML is the actual sitemap serialization format label and URL target, a standard technical acronym.",
+      "consumer": "cms/admin/src/features/seo/SitemapSettings.tsx:42",
+      "kind": "jsx-text",
+      "source": "HTML"
+    },
+    {
+      "id": "4e77f4ee060f71926441259b",
+      "disposition": "technical",
+      "reason": "Domain selector combines a package/product identity name with machine scope/domain identifiers. Current producer uses OpenDash Core, active theme ID, plugin package name or domain fallback; this is identity display.",
+      "consumer": "cms/admin/src/features/settings/LanguagePacksPanel.tsx:149",
+      "kind": "jsx-template",
+      "source": "`${dom.name} (${dom.scope}: ${dom.domain})`",
+      "recommendation": "Preserve identifiers and package product names; any future explanatory scope caption must have its own fixed translation.",
+      "producer": "cms/crates/opendash-server/src/routes/l10n.rs:239-289"
+    },
+    {
+      "id": "1e46df7caddbb7f68d14c210",
+      "disposition": "technical",
+      "reason": "dom.name comes from the same domain identity producer: OpenDash Core, theme ID, plugin package name or catalog domain. It is a product/package identity, not a generic UI sentence.",
+      "consumer": "cms/admin/src/features/settings/LanguagePacksPanel.tsx:191",
+      "kind": "metadata-sink",
+      "source": "dom.name",
+      "recommendation": "Preserve identity spelling. Do not blanket exempt other dom.name consumers.",
+      "producer": "cms/crates/opendash-server/src/routes/l10n.rs:239-289"
+    },
+    {
+      "id": "105aa75442ecb187b738c366",
+      "disposition": "technical",
+      "reason": "This expression renders only a numeric catalog coverage percentage and the % symbol; it contains no human prose.",
+      "consumer": "cms/admin/src/features/settings/LanguagePacksPanel.tsx:220",
+      "kind": "jsx-template",
+      "source": "`${pack.coverage_pct}%`",
+      "recommendation": "Optionally use locale-aware percentage formatting; do not add a gettext msgid for numeric punctuation."
+    },
+    {
+      "id": "8495f242670aa1196327f1d7",
+      "disposition": "technical",
+      "reason": "v is the conventional version prefix directly attached to a machine revision/version number in this badge/identity row.",
+      "consumer": "cms/admin/src/features/shared/OwnerOptionsForm.tsx:168",
+      "kind": "jsx-text",
+      "source": "v"
+    },
+    {
+      "id": "19bc1f5387392f2ed1889676",
+      "disposition": "technical",
+      "reason": "v is the conventional version prefix directly attached to a machine revision/version number in this badge/identity row.",
+      "consumer": "cms/admin/src/features/shared/OwnerOptionsForm.tsx:190",
+      "kind": "jsx-text",
+      "source": "v"
+    },
+    {
+      "id": "1e041d5d864deeed18fec63b",
+      "disposition": "finite-table",
+      "reason": "opt.label is sourced only from six DATE_FORMAT_OPTIONS N__ literals, while opt.value remains the date-format enum.",
+      "consumer": "cms/admin/src/features/system/GeneralDateTimeFields.tsx:117",
+      "kind": "dynamic-gettext",
+      "source": "__(opt.label)",
+      "recommendation": "Bind to DATE_FORMAT_OPTIONS[].label and require every label translation; retain date enum values.",
+      "producer": "cms/admin/src/features/system/GeneralDateTimeFields.tsx:19-26"
+    },
+    {
+      "id": "a6659b932853eb62a0649798",
+      "disposition": "finite-table",
+      "reason": "opt.label is sourced only from three TIME_FORMAT_OPTIONS N__ literals, while opt.value remains the time-format enum.",
+      "consumer": "cms/admin/src/features/system/GeneralDateTimeFields.tsx:144",
+      "kind": "dynamic-gettext",
+      "source": "__(opt.label)",
+      "recommendation": "Bind to TIME_FORMAT_OPTIONS[].label and require every label translation.",
+      "producer": "cms/admin/src/features/system/GeneralDateTimeFields.tsx:28-32"
+    },
+    {
+      "id": "901d55494e3929fe9a1a8018",
+      "disposition": "technical",
+      "reason": "HTTP origin URL example https://example.com is a literal format/identifier example in this input; translating it would alter the example syntax or identity.",
+      "consumer": "cms/admin/src/features/system/GeneralSettingsPanel.tsx:445",
+      "kind": "jsx-attribute",
+      "source": "placeholder=\"https://example.com\""
+    },
+    {
+      "id": "9165e8938f2674cae709badd",
+      "disposition": "technical",
+      "reason": "v is the conventional version prefix directly attached to a machine revision/version number in this badge/identity row.",
+      "consumer": "cms/admin/src/features/taxonomy/TaxonomyDefinitionsPage.tsx:480",
+      "kind": "jsx-text",
+      "source": "· v"
+    },
+    {
+      "id": "ea8dfac81125a6a11fd17104",
+      "disposition": "authored",
+      "reason": "This exact term.name is the name of a persisted taxonomy term selected or previewed here; term names are author content independent of Admin locale.",
+      "consumer": "cms/admin/src/features/taxonomy/TaxonomyPage.tsx:298",
+      "kind": "metadata-sink",
+      "source": "term.name",
+      "recommendation": "Preserve the term name; translate surrounding labels and taxonomy definition metadata separately."
+    },
+    {
+      "id": "1c72b09b069c1a3c0e9e472f",
+      "disposition": "technical",
+      "reason": "ID # is the technical record-identifier notation directly followed by a numeric ID in this selector/identity row.",
+      "consumer": "cms/admin/src/features/taxonomy/TaxonomyPage.tsx:305",
+      "kind": "jsx-text",
+      "source": "· ID #"
+    },
+    {
+      "id": "61557c1b3cb39e9bf478d4b2",
+      "disposition": "technical",
+      "reason": "v is the conventional version prefix directly attached to a machine revision/version number in this badge/identity row.",
+      "consumer": "cms/admin/src/features/taxonomy/TaxonomyPage.tsx:305",
+      "kind": "jsx-text",
+      "source": "· v"
+    },
+    {
+      "id": "1a90df584938225342ac2271",
+      "disposition": "authored",
+      "reason": "This exact term.name is the name of a persisted taxonomy term selected or previewed here; term names are author content independent of Admin locale.",
+      "consumer": "cms/admin/src/features/taxonomy/TaxonomySettingsPanel.tsx:151",
+      "kind": "metadata-sink",
+      "source": "term.name",
+      "recommendation": "Preserve the term name; translate surrounding labels and taxonomy definition metadata separately."
+    },
+    {
+      "id": "c82af8f54ba89b44914c81de",
+      "disposition": "technical",
+      "reason": "ID # is the technical record-identifier notation directly followed by a numeric ID in this selector/identity row.",
+      "consumer": "cms/admin/src/features/taxonomy/TermEditPage.tsx:333",
+      "kind": "jsx-text",
+      "source": "ID #"
+    },
+    {
+      "id": "c41b126ad68f58965397f56d",
+      "disposition": "authored",
+      "reason": "This exact term.name is the name of a persisted taxonomy term selected or previewed here; term names are author content independent of Admin locale.",
+      "consumer": "cms/admin/src/features/taxonomy/TermEditPage.tsx:401",
+      "kind": "metadata-sink",
+      "source": "term.name",
+      "recommendation": "Preserve the term name; translate surrounding labels and taxonomy definition metadata separately."
+    },
+    {
+      "id": "161d906901fbbdf8135c5c13",
+      "disposition": "authored",
+      "reason": "This exact p.name is the name of a persisted taxonomy term selected or previewed here; term names are author content independent of Admin locale.",
+      "consumer": "cms/admin/src/features/taxonomy/TermInlineCreateModal.tsx:163",
+      "kind": "metadata-sink",
+      "source": "p.name",
+      "recommendation": "Preserve the term name; translate surrounding labels and taxonomy definition metadata separately."
+    },
+    {
+      "id": "5e8986e2586af2ca1d97bcfc",
+      "disposition": "technical",
+      "reason": "ID # is the technical record-identifier notation directly followed by a numeric ID in this selector/identity row.",
+      "consumer": "cms/admin/src/features/taxonomy/TermPicker.tsx:316",
+      "kind": "jsx-text",
+      "source": "ID #"
+    },
+    {
+      "id": "9ef8510b243845e4c0741d2e",
+      "disposition": "authored",
+      "reason": "This exact tag.name is the name of a persisted taxonomy term selected or previewed here; term names are author content independent of Admin locale.",
+      "consumer": "cms/admin/src/features/taxonomy/TermPicker.tsx:352",
+      "kind": "metadata-sink",
+      "source": "tag.name",
+      "recommendation": "Preserve the term name; translate surrounding labels and taxonomy definition metadata separately."
+    },
+    {
+      "id": "33cbca2c7a085549fd311d6e",
+      "disposition": "technical",
+      "reason": "ID # is the technical record-identifier notation directly followed by a numeric ID in this selector/identity row.",
+      "consumer": "cms/admin/src/features/taxonomy/TermPicker.tsx:406",
+      "kind": "jsx-text",
+      "source": "ID #"
+    },
+    {
+      "id": "c3fd9bbaa02de954c620b066",
+      "disposition": "technical",
+      "reason": "ID # is the technical record-identifier notation directly followed by a numeric ID in this selector/identity row.",
+      "consumer": "cms/admin/src/features/taxonomy/TermPicker.tsx:452",
+      "kind": "jsx-text",
+      "source": "ID #"
+    },
+    {
+      "id": "36599a3c67da97d454809392",
+      "disposition": "authored",
+      "reason": "This exact term.name is the name of a persisted taxonomy term selected or previewed here; term names are author content independent of Admin locale.",
+      "consumer": "cms/admin/src/features/taxonomy/TermPicker.tsx:454",
+      "kind": "metadata-sink",
+      "source": "term.name",
+      "recommendation": "Preserve the term name; translate surrounding labels and taxonomy definition metadata separately."
+    },
+    {
+      "id": "29fdb60961e4b5af7cfc4706",
+      "disposition": "technical",
+      "reason": "ID # is the technical record-identifier notation directly followed by a numeric ID in this selector/identity row.",
+      "consumer": "cms/admin/src/features/taxonomy/TermPicker.tsx:466",
+      "kind": "jsx-text",
+      "source": "ID #"
+    },
+    {
+      "id": "1323bcb18f4ab329157cea2c",
+      "disposition": "authored",
+      "reason": "This exact term.name is the name of a persisted taxonomy term selected or previewed here; term names are author content independent of Admin locale.",
+      "consumer": "cms/admin/src/features/taxonomy/TermPicker.tsx:467",
+      "kind": "metadata-sink",
+      "source": "term.name",
+      "recommendation": "Preserve the term name; translate surrounding labels and taxonomy definition metadata separately."
+    },
+    {
+      "id": "d1668185020e5617c0286ce3",
+      "disposition": "technical",
+      "reason": "ID # is the technical record-identifier notation directly followed by a numeric ID in this selector/identity row.",
+      "consumer": "cms/admin/src/features/taxonomy/TermPicker.tsx:490",
+      "kind": "jsx-text",
+      "source": "ID #"
+    },
+    {
+      "id": "69da904cb9590ef268d70aac",
+      "disposition": "authored",
+      "reason": "This exact term.name is the name of a persisted taxonomy term selected or previewed here; term names are author content independent of Admin locale.",
+      "consumer": "cms/admin/src/features/taxonomy/TermPicker.tsx:492",
+      "kind": "metadata-sink",
+      "source": "term.name",
+      "recommendation": "Preserve the term name; translate surrounding labels and taxonomy definition metadata separately."
+    },
+    {
+      "id": "5b5bd5b0a067df93832f5fbb",
+      "disposition": "authored",
+      "reason": "This exact term.name is the name of a persisted taxonomy term selected or previewed here; term names are author content independent of Admin locale.",
+      "consumer": "cms/admin/src/features/taxonomy/TermPickerGroupBody.tsx:90",
+      "kind": "metadata-sink",
+      "source": "term.name",
+      "recommendation": "Preserve the term name; translate surrounding labels and taxonomy definition metadata separately."
+    },
+    {
+      "id": "6b65cb80e6f04fb1ad32bfd2",
+      "disposition": "authored",
+      "reason": "This exact term.name is the name of a persisted taxonomy term selected or previewed here; term names are author content independent of Admin locale.",
+      "consumer": "cms/admin/src/features/taxonomy/TermPickerGroupBody.tsx:167",
+      "kind": "metadata-sink",
+      "source": "term.name",
+      "recommendation": "Preserve the term name; translate surrounding labels and taxonomy definition metadata separately."
+    },
+    {
+      "id": "f00a727904d0fd442058bad8",
+      "disposition": "authored",
+      "reason": "This exact term.name is the name of a persisted taxonomy term selected or previewed here; term names are author content independent of Admin locale.",
+      "consumer": "cms/admin/src/features/taxonomy/TermPickerGroupBody.tsx:210",
+      "kind": "metadata-sink",
+      "source": "term.name",
+      "recommendation": "Preserve the term name; translate surrounding labels and taxonomy definition metadata separately."
+    },
+    {
+      "id": "5e312536023f2e95653e7d83",
+      "disposition": "technical",
+      "reason": "ThemesPanel renders historical theme-functions log entries, not a current system UI message. Logs are excluded by spec non-goals; preserve recorded text.",
+      "consumer": "cms/admin/src/features/themes/ThemesPanel.tsx:571",
+      "kind": "metadata-sink",
+      "source": "log.message",
+      "recommendation": "Keep logs literal and escaped; translate surrounding timestamps/control labels separately."
+    },
+    {
+      "id": "5dfa71ecc38388f8d463009b",
+      "disposition": "technical",
+      "reason": "Example token name cursor-agent is a literal format/identifier example in this input; translating it would alter the example syntax or identity.",
+      "consumer": "cms/admin/src/features/users/ApiTokensPanel.tsx:105",
+      "kind": "jsx-attribute",
+      "source": "placeholder=\"cursor-agent\""
+    },
+    {
+      "id": "e2efe23bbccf8fd90960ebee",
+      "disposition": "authored",
+      "reason": "Token name is the user-entered token identifier/description shown in the token list; preserve its authored spelling.",
+      "consumer": "cms/admin/src/features/users/ApiTokensPanel.tsx:155",
+      "kind": "metadata-sink",
+      "source": "tok.name"
+    },
+    {
+      "id": "c35b679b28f05509408e1f68",
+      "disposition": "technical",
+      "reason": "v is the conventional version prefix directly attached to a machine revision/version number in this badge/identity row.",
+      "consumer": "cms/admin/src/features/users/UserAccountModals.tsx:27",
+      "kind": "jsx-text",
+      "source": "(v"
+    },
+    {
+      "id": "2fc47d3784328b231eac27f6",
+      "disposition": "technical",
+      "reason": "v is the conventional version prefix directly attached to a machine revision/version number in this badge/identity row.",
+      "consumer": "cms/admin/src/features/users/UsersPanel.tsx:268",
+      "kind": "jsx-text",
+      "source": "v"
+    },
+    {
+      "id": "4809a3fc975f31049c5b586d",
+      "disposition": "technical",
+      "reason": "v is the conventional version prefix directly attached to a machine revision/version number in this badge/identity row.",
+      "consumer": "cms/admin/src/features/users/UsersPanel.tsx:284",
+      "kind": "jsx-text",
+      "source": "v"
+    },
+    {
+      "id": "96ff3877a5d1ddcc23013784",
+      "disposition": "technical",
+      "reason": "ID # is the technical record-identifier notation directly followed by a numeric ID in this selector/identity row.",
+      "consumer": "cms/admin/src/fields/controls/EntryRefControl.tsx:200",
+      "kind": "jsx-text",
+      "source": "ID #"
+    },
+    {
+      "id": "3eb1d90a28ac213abe38e3bc",
+      "disposition": "technical",
+      "reason": "MP4 identifies the video container format; play glyph and separator are technical presentation.",
+      "consumer": "cms/admin/src/fields/controls/GalleryControl.tsx:81",
+      "kind": "jsx-text",
+      "source": "MP4"
+    },
+    {
+      "id": "5b3e2f6a25f2dec4ae8f5208",
+      "disposition": "authored",
+      "reason": "This exact term.name is the name of a persisted taxonomy term selected or previewed here; term names are author content independent of Admin locale.",
+      "consumer": "cms/admin/src/fields/controls/TermRefControl.tsx:228",
+      "kind": "metadata-sink",
+      "source": "term.name",
+      "recommendation": "Preserve the term name; translate surrounding labels and taxonomy definition metadata separately."
+    },
+    {
+      "id": "a864dab920ae1dee2b400ee0",
+      "disposition": "authored",
+      "reason": "This exact term.name is the name of a persisted taxonomy term selected or previewed here; term names are author content independent of Admin locale.",
+      "consumer": "cms/admin/src/fields/controls/TermRefControl.tsx:287",
+      "kind": "metadata-sink",
+      "source": "term.name",
+      "recommendation": "Preserve the term name; translate surrounding labels and taxonomy definition metadata separately."
+    },
+    {
+      "id": "466f96b075a2a85cc894a641",
+      "disposition": "authored",
+      "reason": "This exact term.name is the name of a persisted taxonomy term selected or previewed here; term names are author content independent of Admin locale.",
+      "consumer": "cms/admin/src/fields/controls/TermRefControl.tsx:352",
+      "kind": "metadata-sink",
+      "source": "term.name",
+      "recommendation": "Preserve the term name; translate surrounding labels and taxonomy definition metadata separately."
+    },
+    {
+      "id": "3a39ca717ae318f40ef234fb",
+      "disposition": "technical",
+      "reason": "This icon picker exposes the registered CORE_ICONS identifier as its option/title/accessibility identifier; it is also the saved icon token.",
+      "consumer": "cms/admin/src/fields/controls/VisualControls.tsx:158",
+      "kind": "metadata-sink",
+      "source": "icon.name",
+      "recommendation": "Preserve icon token. A future friendly-caption table must be a separate finite display mapping."
+    },
+    {
+      "id": "228ac924bc1bf6fa719411f0",
+      "disposition": "technical",
+      "reason": "This icon picker exposes the registered CORE_ICONS identifier as its option/title/accessibility identifier; it is also the saved icon token.",
+      "consumer": "cms/admin/src/fields/controls/VisualControls.tsx:159",
+      "kind": "metadata-sink",
+      "source": "icon.name",
+      "recommendation": "Preserve icon token. A future friendly-caption table must be a separate finite display mapping."
+    },
+    {
+      "id": "1997d6fbf224147cb39533ec",
+      "disposition": "finite-table",
+      "reason": "statusLabels is an explicit local map of N__ marked Core enum labels; unknown codes return raw technical value without gettext.",
+      "consumer": "cms/admin/src/i18n/enumLabels.ts:16",
+      "kind": "dynamic-gettext",
+      "source": "__(statusLabels[value])",
+      "recommendation": "Register statusLabels exact finite key/msgid set.",
+      "producer": "cms/admin/src/i18n/enumLabels.ts:2-11"
+    },
+    {
+      "id": "3e4a8cf8d868a4d4fc79ef40",
+      "disposition": "finite-table",
+      "reason": "seoFields is an explicit local map of seven N__ marked SEO field captions; unknown identifiers remain literal.",
+      "consumer": "cms/admin/src/i18n/enumLabels.ts:17",
+      "kind": "dynamic-gettext",
+      "source": "__(seoFields[value])",
+      "recommendation": "Register seoFields exact finite key/msgid set.",
+      "producer": "cms/admin/src/i18n/enumLabels.ts:12-15"
+    },
+    {
+      "id": "b47159a8a3d40fce0a6c1e15",
+      "disposition": "typed-boundary",
+      "reason": "bound__ is the useI18n provider callback adapter for the exact exported __ signature; it supplies locale refresh identity rather than constructing a dynamic UI message.",
+      "consumer": "cms/admin/src/i18n/index.tsx:221",
+      "kind": "dynamic-gettext",
+      "source": "__(msgid, params)",
+      "recommendation": "Inventory this exact adapter by symbol/signature and continue scanning every caller argument; never whitelist all dynamic __ calls.",
+      "producer": "cms/admin/src/i18n/index.tsx:I18nProvider"
+    },
+    {
+      "id": "6d38aea1184c86d14e2afff0",
+      "disposition": "typed-boundary",
+      "reason": "bound_x forwards the exact _x signature including context in the i18n provider; no text originates here.",
+      "consumer": "cms/admin/src/i18n/index.tsx:222",
+      "kind": "dynamic-gettext",
+      "source": "_x(msgid, context, params)",
+      "recommendation": "Inventory this exact typed adapter only; extraction must inspect caller msgid/context."
+    },
+    {
+      "id": "8ae372ef2a5f0677db2b026e",
+      "disposition": "typed-boundary",
+      "reason": "bound_n forwards singular, plural, count and params using the exact _n signature; no message originates here.",
+      "consumer": "cms/admin/src/i18n/index.tsx:224",
+      "kind": "dynamic-gettext",
+      "source": "_n(singular, plural, count, params)",
+      "recommendation": "Inventory this exact typed plural adapter only; caller singular/plural must still be extracted."
+    },
+    {
+      "id": "258d2ab47afe51942e10a250",
+      "disposition": "typed-boundary",
+      "reason": "bound_nx forwards plural/context arguments using the exact _nx signature; this is the provider API adapter.",
+      "consumer": "cms/admin/src/i18n/index.tsx:228",
+      "kind": "dynamic-gettext",
+      "source": "_nx(singular, plural, count, context, params)",
+      "recommendation": "Inventory this exact typed context/plural adapter only; retain strict caller extraction."
+    },
+    {
+      "id": "5e2975327c085a080b1df2ee",
+      "disposition": "finite-table",
+      "reason": "msgid ranges over keys of the committed tinyMceMessages.json messages object, a finite pinned upstream catalog.",
+      "consumer": "cms/admin/src/i18n/tinyMceLocale.ts:7",
+      "kind": "dynamic-gettext",
+      "source": "__(msgid)",
+      "recommendation": "Register exact JSON /messages keys and validate nonempty VI/placeholder shapes; do not exempt arbitrary TinyMCE dynamic text.",
+      "producer": "cms/admin/src/i18n/tinyMceMessages.json#/messages"
+    },
+    {
+      "id": "30f77938b1f08d8953af521b",
+      "disposition": "technical",
+      "reason": "Single O is an aria-hidden logo glyph, not readable UI copy.",
+      "consumer": "cms/admin/src/shell/AdminShell.tsx:273",
+      "kind": "jsx-text",
+      "source": "O"
+    },
+    {
+      "id": "a1dec1f5be7ba8f907d02c23",
+      "disposition": "technical",
+      "reason": "OpenDash CMS is the product proper name in the sign-in brand mark.",
+      "consumer": "cms/admin/src/shell/AdminShell.tsx:274",
+      "kind": "jsx-text",
+      "source": "OpenDash CMS"
+    },
+    {
+      "id": "ab4f5517381bf92e86c195c2",
+      "disposition": "technical",
+      "reason": "Single O is an aria-hidden logo glyph, not readable UI copy.",
+      "consumer": "cms/admin/src/shell/AdminShell.tsx:301",
+      "kind": "jsx-text",
+      "source": "O"
+    },
+    {
+      "id": "063a09742354676b60e410f7",
+      "disposition": "technical",
+      "reason": "v is the conventional version prefix directly attached to a machine revision/version number in this badge/identity row.",
+      "consumer": "cms/admin/src/studio/StudioMenuManager.tsx:509",
+      "kind": "jsx-text",
+      "source": "v"
+    },
+    {
+      "id": "f91e2dee3446187fec9e6b40",
+      "disposition": "technical",
+      "reason": "Menu URL example https://example.com is a literal format/identifier example in this input; translating it would alter the example syntax or identity.",
+      "consumer": "cms/admin/src/studio/StudioMenuManager.tsx:774",
+      "kind": "jsx-attribute",
+      "source": "placeholder=\"https://example.com\""
+    },
+    {
+      "id": "573c88da1c6d59294fcdc6eb",
+      "disposition": "technical",
+      "reason": "Menu key identifier example primary is a literal format/identifier example in this input; translating it would alter the example syntax or identity.",
+      "consumer": "cms/admin/src/studio/StudioMenuManager.tsx:899",
+      "kind": "jsx-attribute",
+      "source": "placeholder=\"primary\""
+    },
+    {
+      "id": "9b3760e2116bb0b9517e08e8",
+      "disposition": "technical",
+      "reason": "v is the conventional version prefix directly attached to a machine revision/version number in this badge/identity row.",
+      "consumer": "cms/admin/src/studio/StudioOptionsPanel.tsx:154",
+      "kind": "jsx-text",
+      "source": "v"
+    },
+    {
+      "id": "cc7d4de8588f97c820fe073f",
+      "disposition": "technical",
+      "reason": "v is the conventional version prefix directly attached to a machine revision/version number in this badge/identity row.",
+      "consumer": "cms/admin/src/studio/StudioOptionsPanel.tsx:205",
+      "kind": "jsx-text",
+      "source": "v"
+    },
+    {
+      "id": "38ecbf435f3658c60dcd53c9",
+      "disposition": "technical",
+      "reason": "custom: is the literal options-page identity namespace shown alongside page_key in code/monospace.",
+      "consumer": "cms/admin/src/studio/StudioOptionsPanel.tsx:257",
+      "kind": "jsx-text",
+      "source": "custom:"
+    },
+    {
+      "id": "539d73385a68ec03e8ec8969",
+      "disposition": "authored",
+      "reason": "This exact item.name is the name of a persisted taxonomy term selected or previewed here; term names are author content independent of Admin locale.",
+      "consumer": "cms/admin/src/studio/StudioSamplePickerBar.tsx:175",
+      "kind": "metadata-sink",
+      "source": "item.name",
+      "recommendation": "Preserve the term name; translate surrounding labels and taxonomy definition metadata separately."
+    },
+    {
+      "id": "20b0aee376cde270f5f5d09f",
+      "file": "cms/crates/opendash-server/src/media/replace.rs",
+      "kind": "rust-error",
+      "source": "ApiError::internal(\"Simulated Tx 2 commit failure.\"",
+      "message": "Simulated Tx 2 commit failure.",
+      "consumer": "Media replacement inner helper rollback test path; production wrapper passes false.",
+      "disposition": "internal-only",
+      "reason": "Synthetic rollback-test failure. Production execute_replace_swap_and_commit always passes force_tx2_error=false (replace.rs:208); only media/tests/tests.rs and media/calendar/tests.rs call the inner helper with test control. Literal is not itself cfg(test), so classify by proven caller path rather than claiming cfg exclusion.",
+      "scanner_false_negative": false,
+      "existing_code": null,
+      "en": "Simulated Tx 2 commit failure.",
+      "vi": "Simulated Tx 2 commit failure.",
+      "line": 422,
+      "placeholder_policy": "No format placeholders."
+    },
+    {
+      "id": "f664c4f50e0085bf5ad15115",
+      "file": "cms/crates/opendash-server/src/routes/themes/options_and_import.rs",
+      "kind": "rust-error",
+      "source": "ApiError::conflict(\"package_already_installed\"",
+      "message": "package_already_installed",
+      "consumer": "Theme package import -> conflict HTTP response -> theme import UI/protocol discriminator.",
+      "disposition": "technical",
+      "reason": "Stable package lifecycle discriminator returned verbatim; preserve package_already_installed while independently translating any human UI presentation.",
+      "scanner_false_negative": false,
+      "existing_code": null,
+      "en": "package_already_installed",
+      "vi": "package_already_installed",
+      "line": 24,
+      "placeholder_policy": "No format placeholders."
+    },
+    {
+      "id": "311a191d05ee1028c87db0fb",
+      "file": "cms/crates/opendash-server/src/storage/entry_lifecycle/types/restore_compatibility.rs",
+      "kind": "rust-error",
+      "source": "ApiError::conflict(format!(\"restore_taxonomy_conflict: {msg}\"",
+      "message": "restore_taxonomy_conflict: {msg}",
+      "consumer": "Entry restore compatibility validator -> lifecycle restore Admin HTTP ApiError -> Trash/restore UI.",
+      "disposition": "technical",
+      "reason": "Wrapper contains only stable restore_taxonomy_conflict prefix plus an already host-produced error; do not translate msg recursively as arbitrary data. The actual human taxonomy error must be localized at its trusted origin or recognized as a complete composed host message.",
+      "scanner_false_negative": false,
+      "existing_code": null,
+      "en": "restore_taxonomy_conflict: {msg}",
+      "vi": "restore_taxonomy_conflict: {msg}",
+      "line": 156,
+      "placeholder_policy": "Rust format source syntax preserved; captured values are opaque. Literal doubled braces remain doubled for format! source.",
+      "followup": "Ensure composed host taxonomy errors are localized at a trusted host adapter; adding a wrapper template with unchanged {msg} alone will not translate its detail."
+    },
+    {
+      "id": "2fbca761251bba91ee8d308c",
+      "file": "cms/crates/opendash-server/src/storage/package_installations/lifecycle.rs",
+      "kind": "rust-error",
+      "source": "ApiError::conflict(\"package_already_installed\"",
+      "message": "package_already_installed",
+      "consumer": "Package install storage transaction -> Admin import/install HTTP conflict; stable discriminator retained.",
+      "disposition": "technical",
+      "reason": "Stable package lifecycle discriminator shared with theme import; changing it would alter error identity.",
+      "scanner_false_negative": false,
+      "existing_code": null,
+      "en": "package_already_installed",
+      "vi": "package_already_installed",
+      "line": 36,
+      "placeholder_policy": "No format placeholders."
+    },
+    {
+      "id": "08dbc3c5111a72ab415335b4",
+      "file": "cms/crates/opendash-server/src/storage/seo/sparse_metadata.rs",
+      "kind": "rust-error",
+      "source": "ApiError::conflict(\"public_update_confirmation_required\"",
+      "message": "public_update_confirmation_required",
+      "consumer": "SEO context/proposal/update storage -> SEO HTTP/MCP tool error envelope; human message can reach Admin/editor tools and must have registered reference.",
+      "disposition": "technical",
+      "reason": "SEO machine protocol confirmation discriminator; preserve exact public_update_confirmation_required for clients.",
+      "scanner_false_negative": false,
+      "existing_code": null,
+      "en": "public_update_confirmation_required",
+      "vi": "public_update_confirmation_required",
+      "line": 106,
+      "placeholder_policy": "No format placeholders."
+    },
+    {
+      "id": "3838e65387eaa53760522e10",
+      "file": "cms/crates/opendash-server/src/storage/seo/sparse_metadata.rs",
+      "kind": "rust-error",
+      "source": "ApiError::conflict(\"public_update_confirmation_required\"",
+      "message": "public_update_confirmation_required",
+      "consumer": "SEO context/proposal/update storage -> SEO HTTP/MCP tool error envelope; human message can reach Admin/editor tools and must have registered reference.",
+      "disposition": "technical",
+      "reason": "SEO machine protocol confirmation discriminator; preserve exact public_update_confirmation_required for clients.",
+      "scanner_false_negative": false,
+      "existing_code": null,
+      "en": "public_update_confirmation_required",
+      "vi": "public_update_confirmation_required",
+      "line": 147,
+      "placeholder_policy": "No format placeholders."
+    },
+    {
+      "id": "74b40ffdab1b2f4c32682407",
+      "file": "cms/crates/opendash-server/src/storage_migration/mod.rs",
+      "kind": "rust-error",
+      "source": "ApiError::internal(format!(\"storage_failpoint:{name}\"",
+      "message": "storage_failpoint:{name}",
+      "consumer": "Offline storage plan/migrate/verify/finalize -> cli_storage::run stderr; convert_restored_root propagates through restore conversion. Register human text without changing CLI locale behavior.",
+      "disposition": "technical",
+      "reason": "Explicit OPENDASH_STORAGE_FAILPOINT diagnostic marker; consumed by fault-injection tooling, not ordinary human UI text.",
+      "scanner_false_negative": false,
+      "existing_code": null,
+      "en": "storage_failpoint:{name}",
+      "vi": "storage_failpoint:{name}",
+      "line": 118,
+      "placeholder_policy": "Rust format source syntax preserved; captured values are opaque. Literal doubled braces remain doubled for format! source."
+    },
+    {
+      "id": "01b142dbd6e12decf2b1431f",
+      "disposition": "finite-table",
+      "reason": "findingMessages is the exact Core analyze_seo rule_id to N__ msgid map. Translation requires raw === mapped identity; unknown/provider text stays literal.",
+      "consumer": "seoFindingMessage -> EntrySeoPanel checklist",
+      "file": "cms/admin/src/features/seo/seoLabels.ts"
+    },
+    {
+      "id": "bec34469933502c45d5f0aff",
+      "disposition": "typed-boundary",
+      "reason": "Media deletion conflict /error is explicitly stamped CoreJson at media_delete; pins remain untouched. The sink displays the already localized API error exactly once.",
+      "consumer": "media_delete -> MediaDeleteConflictError -> MediaDetailsPanel",
+      "file": "cms/admin/src/features/media/MediaDetailsPanel.tsx"
+    },
+    {
+      "id": "9432d53ea4634ac723a54492",
+      "disposition": "typed-boundary",
+      "reason": "studio_preview host diagnostic /message is explicitly stamped CoreJson with /error. Raw parser details/snippets remain technical; this sink does not translate guest output.",
+      "consumer": "studio_preview -> ApiError.diagnostic -> DiagnosticsBanner",
+      "file": "cms/admin/src/builder/DiagnosticsBanner.tsx"
+    },
+    {
+      "id": "009bd60c5bfda5ab33c5b220",
+      "disposition": "typed-boundary",
+      "reason": "Current getThemes package adapter constructs only two wrapped localized availability messages. Legacy parser diagnostics retain technical detail; no arbitrary provider gettext.",
+      "consumer": "api/themes.ts getThemes -> ThemesPanel",
+      "file": "cms/admin/src/features/themes/ThemesPanel.tsx"
+    },
+    {
+      "id": "050796eed363e4a1811690b5",
+      "disposition": "authored",
+      "reason": "Taxonomy term name is authored and remains literal. Adjacent definition label now uses taxonomyDefinitionLabel -> metadataLabel on the actual trusted descriptor.",
+      "consumer": "StudioMenuManager taxonomy term chooser",
+      "file": "cms/admin/src/studio/StudioMenuManager.tsx"
+    },
+    {
+      "id": "3f52bbeca5015c060264debc",
+      "disposition": "authored",
+      "reason": "Taxonomy term name is authored and remains literal. Adjacent definition label now uses taxonomyDefinitionLabel -> metadataLabel on the actual trusted descriptor.",
+      "consumer": "StudioMenuManager taxonomy term chooser",
+      "file": "cms/admin/src/studio/StudioMenuManager.tsx"
+    },
+    {
+      "id": "11eac92f7b60c7253bba7442",
+      "disposition": "typed-boundary",
+      "reason": "Pure projection fallback uses labelKey=content; rendered bodySlotLabel resolves the finite translated labels supplied by MixedBodyEditor without regenerating tokens or altering source.",
+      "consumer": "projectMixedBody -> bodySlotLabel -> MixedBodyEditor HTML source chooser"
+    },
+    {
+      "id": "7bcd07e06880b83dbb9931be",
+      "disposition": "internal-only",
+      "reason": "This exact source is CLI/MCP-only or raw text is discarded by the stated caller before display. No file/directory-wide exemption.",
+      "consumer": "CLI dev/init/pack terminal command; no Admin render context",
+      "source": "cms/crates/opendash-server/src/cli_dev.rs:344",
+      "symbol": "run",
+      "en": "Unsupported --lang '{lang}'. Expected one of: js, rust, as.",
+      "vi": "--lang '{lang}' không được hỗ trợ. Các giá trị hợp lệ: js, rust, as.",
+      "scanner_false_negative": false,
+      "format_note": "Preserve Rust interpolation fields and literal MiniJinja/HTML/CSS syntax. Keep interpolated key/path/source-line/snippet opaque; translate reviewed fixed template fragments only."
+    },
+    {
+      "id": "7134a546e848298482801811",
+      "disposition": "internal-only",
+      "reason": "This exact source is CLI/MCP-only or raw text is discarded by the stated caller before display. No file/directory-wide exemption.",
+      "consumer": "CLI dev/init/pack terminal command; no Admin render context",
+      "source": "cms/crates/opendash-server/src/cli_dev.rs:512",
+      "symbol": "collect_pack_files",
+      "en": "Symlink not allowed in package: {}",
+      "vi": "Không cho phép liên kết tượng trưng trong gói: {}",
+      "scanner_false_negative": false,
+      "format_note": "Preserve Rust interpolation fields and literal MiniJinja/HTML/CSS syntax. Keep interpolated key/path/source-line/snippet opaque; translate reviewed fixed template fragments only."
+    },
+    {
+      "id": "b0ce9690ca11bb26558b64c0",
+      "disposition": "internal-only",
+      "reason": "This exact source is CLI/MCP-only or raw text is discarded by the stated caller before display. No file/directory-wide exemption.",
+      "consumer": "CLI dev/init/pack terminal command; no Admin render context",
+      "source": "cms/crates/opendash-server/src/cli_dev.rs:535",
+      "symbol": "collect_pack_files",
+      "en": "Unsafe relative path: {rel_str}",
+      "vi": "Đường dẫn tương đối không an toàn: {rel_str}",
+      "scanner_false_negative": false,
+      "format_note": "Preserve Rust interpolation fields and literal MiniJinja/HTML/CSS syntax. Keep interpolated key/path/source-line/snippet opaque; translate reviewed fixed template fragments only."
+    },
+    {
+      "id": "e02cafd31ad7b64b4d4fee3a",
+      "disposition": "internal-only",
+      "reason": "This exact source is CLI/MCP-only or raw text is discarded by the stated caller before display. No file/directory-wide exemption.",
+      "consumer": "cli_logs.rs::fetch_remote_logs -> terminal HTTP fetch error",
+      "source": "cms/crates/opendash-server/src/cli_logs.rs:178",
+      "symbol": "fetch_remote_logs",
+      "en": "Server returned HTTP {status} for {endpoint}",
+      "vi": "Máy chủ trả về HTTP {status} cho {endpoint}",
+      "scanner_false_negative": false,
+      "format_note": "Preserve Rust interpolation fields and literal MiniJinja/HTML/CSS syntax. Keep interpolated key/path/source-line/snippet opaque; translate reviewed fixed template fragments only."
+    },
+    {
+      "id": "e9dfcda226920ce65a20f111",
+      "disposition": "internal-only",
+      "reason": "This exact source is CLI/MCP-only or raw text is discarded by the stated caller before display. No file/directory-wide exemption.",
+      "consumer": "Dev Mode startup guards/mount validation -> main.rs startup failure before Admin exists",
+      "source": "cms/crates/opendash-server/src/dev_mode/service.rs:20",
+      "symbol": "validate_startup_guards",
+      "en": "Cannot start Dev Mode (--dev-theme/--dev-plugin) while recovery_safe_mode is enabled.",
+      "vi": "Không thể khởi chạy Dev Mode (--dev-theme/--dev-plugin) khi recovery_safe_mode đang bật.",
+      "scanner_false_negative": false,
+      "raw_message": "Không thể khởi chạy Dev Mode (--dev-theme/--dev-plugin) khi recovery_safe_mode đang bật."
+    },
+    {
+      "id": "0585bd01e9bd223c66957d02",
+      "disposition": "internal-only",
+      "reason": "This exact source is CLI/MCP-only or raw text is discarded by the stated caller before display. No file/directory-wide exemption.",
+      "consumer": "Dev Mode startup guards/mount validation -> main.rs startup failure before Admin exists",
+      "source": "cms/crates/opendash-server/src/dev_mode/service.rs:26",
+      "symbol": "validate_startup_guards",
+      "en": "Cannot start Dev Mode while trusted_public_origin is configured; use it locally or pass --allow-dev-remote.",
+      "vi": "Từ chối khởi chạy Dev Mode khi trusted_public_origin đã được cấu hình; chỉ dùng cục bộ hoặc truyền thêm --allow-dev-remote.",
+      "scanner_false_negative": false,
+      "raw_message": "Từ chối khởi chạy Dev Mode khi trusted_public_origin đã được cấu hình; chỉ dùng cục bộ hoặc truyền thêm --allow-dev-remote."
+    },
+    {
+      "id": "cd42e01d7145a977927b5721",
+      "disposition": "internal-only",
+      "reason": "This exact source is CLI/MCP-only or raw text is discarded by the stated caller before display. No file/directory-wide exemption.",
+      "consumer": "Dev Mode startup guards/mount validation -> main.rs startup failure before Admin exists",
+      "source": "cms/crates/opendash-server/src/dev_mode/service.rs:86",
+      "symbol": "load_and_validate",
+      "en": "Duplicate plugin_id '{}' in the --dev-plugin list.",
+      "vi": "Trùng plugin_id '{}' trong danh sách --dev-plugin.",
+      "scanner_false_negative": false,
+      "format_note": "Preserve Rust interpolation fields and literal MiniJinja/HTML/CSS syntax. Keep interpolated key/path/source-line/snippet opaque; translate reviewed fixed template fragments only.",
+      "raw_message": "Trùng plugin_id '{}' trong danh sách --dev-plugin."
+    },
+    {
+      "id": "f5c08a2d1350b520b7bc2b3b",
+      "disposition": "internal-only",
+      "reason": "This exact source is CLI/MCP-only or raw text is discarded by the stated caller before display. No file/directory-wide exemption.",
+      "consumer": "read_dev_theme_asset -> override_if_match.rs:384 returns bare 404, discarding error text",
+      "source": "cms/crates/opendash-server/src/dev_mode/service.rs:158",
+      "symbol": "read_dev_theme_asset",
+      "en": "No dev theme is mounted.",
+      "vi": "Không có dev theme đang gắn.",
+      "scanner_false_negative": false,
+      "raw_message": "Không có dev theme đang gắn."
+    },
+    {
+      "id": "190c7bcba1492918f1af40ca",
+      "disposition": "internal-only",
+      "reason": "This exact source is CLI/MCP-only or raw text is discarded by the stated caller before display. No file/directory-wide exemption.",
+      "consumer": "read_dev_theme_pattern -> storage/patterns.rs:402-403 replaces error with known Theme Pattern unavailable message",
+      "source": "cms/crates/opendash-server/src/dev_mode/service.rs:168",
+      "symbol": "read_dev_theme_pattern",
+      "en": "No dev theme is mounted.",
+      "vi": "Không có dev theme đang gắn.",
+      "scanner_false_negative": false,
+      "raw_message": "Không có dev theme đang gắn."
+    },
+    {
+      "id": "c87872cb1358091be5a0ffb3",
+      "disposition": "internal-only",
+      "reason": "This exact source is CLI/MCP-only or raw text is discarded by the stated caller before display. No file/directory-wide exemption.",
+      "consumer": "read_dev_theme_asset_from_root -> read_dev_theme_asset -> override_if_match.rs:384 bare 404",
+      "source": "cms/crates/opendash-server/src/dev_mode/service.rs:476",
+      "symbol": "read_dev_theme_asset_from_root",
+      "en": "Asset is not declared in theme.json.",
+      "vi": "Asset chưa được khai báo trong theme.json.",
+      "scanner_false_negative": false,
+      "raw_message": "Asset chưa được khai báo trong theme.json."
+    },
+    {
+      "id": "d93b1a3be4f031bc37c51a85",
+      "disposition": "internal-only",
+      "reason": "This exact source is CLI/MCP-only or raw text is discarded by the stated caller before display. No file/directory-wide exemption.",
+      "consumer": "run_extract_cli -> --l10n-extract tooling/terminal command",
+      "source": "cms/crates/opendash-server/src/l10n/extract.rs:22",
+      "symbol": "run_extract_cli",
+      "en": "Source directory does not exist: {}",
+      "vi": "Thư mục nguồn không tồn tại: {}",
+      "scanner_false_negative": false,
+      "format_note": "Preserve Rust interpolation fields and literal MiniJinja/HTML/CSS syntax. Keep interpolated key/path/source-line/snippet opaque; translate reviewed fixed template fragments only.",
+      "raw_message": "Thư mục nguồn không tồn tại: {}"
+    },
+    {
+      "id": "324d591af644b32c7be68b63",
+      "disposition": "internal-only",
+      "reason": "This exact source is CLI/MCP-only or raw text is discarded by the stated caller before display. No file/directory-wide exemption.",
+      "consumer": "run_extract_cli -> --l10n-extract tooling/terminal command",
+      "source": "cms/crates/opendash-server/src/l10n/extract.rs:391",
+      "symbol": "record_extracted_args",
+      "en": "Conflicting msgid_plural for '{}' at {rel}:{line}: '{}' vs '{}'",
+      "vi": "Xung đột msgid_plural cho '{}' tại {rel}:{line}: '{}' vs '{}'",
+      "scanner_false_negative": false,
+      "format_note": "Preserve Rust interpolation fields and literal MiniJinja/HTML/CSS syntax. Keep interpolated key/path/source-line/snippet opaque; translate reviewed fixed template fragments only.",
+      "raw_message": "Xung đột msgid_plural cho '{}' tại {rel}:{line}: '{}' vs '{}'"
+    },
+    {
+      "id": "cfd43835902c8ad579ef3dc1",
+      "disposition": "internal-only",
+      "reason": "This exact source is CLI/MCP-only or raw text is discarded by the stated caller before display. No file/directory-wide exemption.",
+      "consumer": "MCP invalid prompt/resource protocol response to AI client; no Admin/public locale context",
+      "source": "cms/crates/opendash-server/src/mcp/prompts.rs:103",
+      "symbol": "get_prompt_json",
+      "en": "Unknown prompt: {name}",
+      "vi": "Prompt không xác định: {name}",
+      "scanner_false_negative": false,
+      "format_note": "Preserve Rust interpolation fields and literal MiniJinja/HTML/CSS syntax. Keep interpolated key/path/source-line/snippet opaque; translate reviewed fixed template fragments only."
+    },
+    {
+      "id": "401c1f411bc8314a21f0782e",
+      "disposition": "internal-only",
+      "reason": "This exact source is CLI/MCP-only or raw text is discarded by the stated caller before display. No file/directory-wide exemption.",
+      "consumer": "MCP invalid prompt/resource protocol response to AI client; no Admin/public locale context",
+      "source": "cms/crates/opendash-server/src/mcp/resources.rs:57",
+      "symbol": "read_resource_json",
+      "en": "Unknown resource URI: {uri}",
+      "vi": "URI tài nguyên không xác định: {uri}",
+      "scanner_false_negative": false,
+      "format_note": "Preserve Rust interpolation fields and literal MiniJinja/HTML/CSS syntax. Keep interpolated key/path/source-line/snippet opaque; translate reviewed fixed template fragments only."
+    },
+    {
+      "id": "c655d8e1888b4bbe9e739823",
+      "disposition": "technical",
+      "reason": "Literal permission_denied capability/principal/domain token in the guest host-operation ABI. Preserve exact machine spelling and permission semantics.",
+      "consumer": "check_read_policy/check_l10n_item_policy -> HostOperationResponse guest ABI machine denial token",
+      "source": "cms/crates/opendash-server/src/plugin/host_ops/policy.rs:72",
+      "symbol": "check_read_policy",
+      "en": "permission_denied: authenticated_actor_required",
+      "vi": "permission_denied: authenticated_actor_required",
+      "scanner_false_negative": false
+    },
+    {
+      "id": "fc9d8856f2b6eb8383268a54",
+      "disposition": "technical",
+      "reason": "Literal permission_denied capability/principal/domain token in the guest host-operation ABI. Preserve exact machine spelling and permission semantics.",
+      "consumer": "check_read_policy/check_l10n_item_policy -> HostOperationResponse guest ABI machine denial token",
+      "source": "cms/crates/opendash-server/src/plugin/host_ops/policy.rs:75",
+      "symbol": "check_read_policy",
+      "en": "permission_denied: action:content_trash_read",
+      "vi": "permission_denied: action:content_trash_read",
+      "scanner_false_negative": false
+    },
+    {
+      "id": "c10c7df438e02c939bc2c5de",
+      "disposition": "technical",
+      "reason": "Literal permission_denied capability/principal/domain token in the guest host-operation ABI. Preserve exact machine spelling and permission semantics.",
+      "consumer": "check_read_policy/check_l10n_item_policy -> HostOperationResponse guest ABI machine denial token",
+      "source": "cms/crates/opendash-server/src/plugin/host_ops/policy.rs:78",
+      "symbol": "check_read_policy",
+      "en": "permission_denied: content_trash_read",
+      "vi": "permission_denied: content_trash_read",
+      "scanner_false_negative": false
+    },
+    {
+      "id": "beafaaf758f10c35a6c971b8",
+      "disposition": "technical",
+      "reason": "Literal permission_denied capability/principal/domain token in the guest host-operation ABI. Preserve exact machine spelling and permission semantics.",
+      "consumer": "check_read_policy/check_l10n_item_policy -> HostOperationResponse guest ABI machine denial token",
+      "source": "cms/crates/opendash-server/src/plugin/host_ops/policy.rs:173",
+      "symbol": "check_l10n_item_policy",
+      "en": "permission_denied: l10n_foreign_domain",
+      "vi": "permission_denied: l10n_foreign_domain",
+      "scanner_false_negative": false
+    },
+    {
+      "id": "5bf8185b3fb2ed7c0086ceca",
+      "disposition": "internal-only",
+      "reason": "This exact source is CLI/MCP-only or raw text is discarded by the stated caller before display. No file/directory-wide exemption.",
+      "consumer": "MCP HTTP invalid resource URI protocol error to AI client",
+      "source": "cms/crates/opendash-server/src/routes/mcp_http/dispatch.rs:119",
+      "symbol": "read_http_resource",
+      "en": "Unknown resource URI: {uri}",
+      "vi": "URI tài nguyên không xác định: {uri}",
+      "scanner_false_negative": false,
+      "format_note": "Preserve Rust interpolation fields and literal MiniJinja/HTML/CSS syntax. Keep interpolated key/path/source-line/snippet opaque; translate reviewed fixed template fragments only."
+    },
+    {
+      "id": "e7f4899dd88e1cddd0df28c9",
+      "disposition": "technical",
+      "reason": "B is the locale-independent byte unit beside the file size.",
+      "consumer": "cms/admin/src/features/theme-editor/CodeEditorPane.tsx:139",
+      "kind": "jsx-text",
+      "source": "B"
+    },
+    {
+      "id": "10ec0bfef00db90485060bc4",
+      "disposition": "technical",
+      "reason": "B is the locale-independent byte unit beside the file size.",
+      "consumer": "cms/admin/src/features/theme-editor/CodeEditorPane.tsx:184",
+      "kind": "jsx-text",
+      "source": "B"
+    },
+    {
+      "id": "759c622fd7509960c88cb00b",
+      "disposition": "typed-boundary",
+      "reason": "Diagnostic message is generated by the trusted theme validator and localized on precise CoreJson message/hint pointers; file/code/snippet and interpolated source remain literal.",
+      "consumer": "cms/admin/src/features/theme-editor/CodeEditorPane.tsx:245",
+      "kind": "metadata-sink",
+      "source": "d.message"
+    },
+    {
+      "id": "400aa4eab1aeaed744382697",
+      "disposition": "authored",
+      "reason": "This label is serialized into a newly authored block.json preset; its literal English value is user-owned source, not Admin chrome.",
+      "consumer": "cms/admin/src/features/theme-editor/presets.ts:34",
+      "kind": "metadata-literal",
+      "source": "label: 'Heading'"
+    },
+    {
+      "id": "d3a75f3a798ef900054b351d",
+      "disposition": "technical",
+      "reason": "Literal SMTP/Mailgun hostname syntax example; translating it would change the example endpoint.",
+      "consumer": "cms/admin/src/features/contact/EmailProviderFields.tsx:90",
+      "kind": "jsx-attribute",
+      "source": "placeholder=\"smtp.example.com\""
+    },
+    {
+      "id": "787622ba9be2873a52323b64",
+      "disposition": "technical",
+      "reason": "Literal SMTP/Mailgun hostname syntax example; translating it would change the example endpoint.",
+      "consumer": "cms/admin/src/features/contact/EmailProviderFields.tsx:146",
+      "kind": "jsx-attribute",
+      "source": "placeholder=\"mg.example.com\""
+    },
+    {
+      "id": "d7271365fe03df1511a0e515",
+      "disposition": "technical",
+      "reason": "SMTP is a protocol identifier; Resend, Brevo, Mailgun, SendGrid and Postmark are provider brand names, not translatable prose.",
+      "consumer": "cms/admin/src/features/contact/SmtpSettingsPanel.tsx:272",
+      "kind": "jsx-text",
+      "source": "SMTP"
+    },
+    {
+      "id": "9541cb7cb1fe0258227f04c6",
+      "disposition": "technical",
+      "reason": "SMTP is a protocol identifier; Resend, Brevo, Mailgun, SendGrid and Postmark are provider brand names, not translatable prose.",
+      "consumer": "cms/admin/src/features/contact/SmtpSettingsPanel.tsx:273",
+      "kind": "jsx-text",
+      "source": "Resend"
+    },
+    {
+      "id": "7d7318359be6e8369ace11b4",
+      "disposition": "technical",
+      "reason": "SMTP is a protocol identifier; Resend, Brevo, Mailgun, SendGrid and Postmark are provider brand names, not translatable prose.",
+      "consumer": "cms/admin/src/features/contact/SmtpSettingsPanel.tsx:274",
+      "kind": "jsx-text",
+      "source": "Brevo"
+    },
+    {
+      "id": "b1b25fb43238099fdd4d34ef",
+      "disposition": "technical",
+      "reason": "SMTP is a protocol identifier; Resend, Brevo, Mailgun, SendGrid and Postmark are provider brand names, not translatable prose.",
+      "consumer": "cms/admin/src/features/contact/SmtpSettingsPanel.tsx:275",
+      "kind": "jsx-text",
+      "source": "Mailgun"
+    },
+    {
+      "id": "2265236bb9c06606b4be9f99",
+      "disposition": "technical",
+      "reason": "SMTP is a protocol identifier; Resend, Brevo, Mailgun, SendGrid and Postmark are provider brand names, not translatable prose.",
+      "consumer": "cms/admin/src/features/contact/SmtpSettingsPanel.tsx:276",
+      "kind": "jsx-text",
+      "source": "SendGrid"
+    },
+    {
+      "id": "a0a08908bfc1b90e233e0903",
+      "disposition": "technical",
+      "reason": "SMTP is a protocol identifier; Resend, Brevo, Mailgun, SendGrid and Postmark are provider brand names, not translatable prose.",
+      "consumer": "cms/admin/src/features/contact/SmtpSettingsPanel.tsx:277",
+      "kind": "jsx-text",
+      "source": "Postmark"
+    },
+    {
+      "id": "2e766a833d533adb344ebeb2",
+      "kind": "jsx-attribute",
+      "source": "placeholder=\"https://script.google.com/macros/s/.../exec\"",
+      "disposition": "technical",
+      "reason": "Google Apps Script endpoint syntax is a literal URL example; translation would change its format.",
+      "consumer": "cms/admin/src/features/contact/ContactFormSheetPanel.tsx:257"
+    },
+    {
+      "id": "eb15d73dc1cb9d0155f24b32",
+      "kind": "jsx-attribute",
+      "source": "placeholder=\"Sheet1\"",
+      "disposition": "technical",
+      "reason": "Example spreadsheet tab identifier; the tab name is user-authored and preserved literally.",
+      "consumer": "cms/admin/src/features/contact/ContactFormSheetPanel.tsx:267"
+    },
+    {
+      "id": "7cd9014c49ec5d8336ec0495",
+      "kind": "jsx-text",
+      "source": "Code.gs",
+      "disposition": "technical",
+      "reason": "Required Apps Script source filename, a technical identifier preserved literally.",
+      "consumer": "cms/admin/src/features/contact/ContactFormSheetPanel.tsx:349"
+    }
+  ]
+}

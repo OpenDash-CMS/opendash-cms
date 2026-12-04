@@ -1,0 +1,13 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+
+
+msgid "Ping Theme Functions"
+msgstr ""
+
+msgid "Banner Text"
+msgstr ""
+
+msgid "Webhook Secret"
+msgstr ""

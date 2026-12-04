@@ -173,3 +173,580 @@ msgstr "Xem mã nguồn →"
 
 msgid "min read"
 msgstr "phút đọc"
+
+msgid "Eyebrow"
+msgstr "Nhãn trên tiêu đề"
+
+msgid "Heading"
+msgstr "Tiêu đề"
+
+msgid "Description"
+msgstr "Mô tả"
+
+msgid "Warning"
+msgstr "Cảnh báo"
+
+msgid "Info"
+msgstr "Thông tin"
+
+msgid "Body"
+msgstr "Nội dung"
+
+msgid "Footer Brand"
+msgstr "Thương hiệu chân trang"
+
+msgid "Summary Source"
+msgstr "Nguồn tóm tắt"
+
+msgid "Header Brand"
+msgstr "Thương hiệu đầu trang"
+
+msgid "Title Source"
+msgstr "Nguồn tiêu đề"
+
+msgid "Site Title"
+msgstr "Tiêu đề trang web"
+
+msgid "Cards"
+msgstr "Các thẻ"
+
+msgid "Icon"
+msgstr "Biểu tượng"
+
+msgid "Header"
+msgstr "Đầu trang"
+
+msgid "Footer"
+msgstr "Chân trang"
+
+msgid "Default"
+msgstr "Mặc định"
+
+msgid "Full Width"
+msgstr "Toàn bộ chiều rộng"
+
+msgid "Canvas"
+msgstr "Khung trống"
+
+msgid "Section"
+msgstr "Phần"
+
+msgid "Order"
+msgstr "Thứ tự"
+
+msgid "Parent"
+msgstr "Mục cha"
+
+msgid "Badge"
+msgstr "Huy hiệu"
+
+msgid "Reading Time"
+msgstr "Thời gian đọc"
+
+msgid "System Architecture Schematic"
+msgstr "Sơ đồ kiến trúc hệ thống"
+
+msgid "Use H1 Heading (Hero Section)"
+msgstr "Dùng tiêu đề H1 (phần giới thiệu)"
+
+msgid "Subtitle"
+msgstr "Tiêu đề phụ"
+
+msgid "Ingress Node Title"
+msgstr "Tiêu đề nút tiếp nhận"
+
+msgid "Ingress Detail"
+msgstr "Chi tiết nút tiếp nhận"
+
+msgid "Binary Node Title"
+msgstr "Tiêu đề nút tệp thực thi"
+
+msgid "Runtime Tiles"
+msgstr "Các ô thành phần runtime"
+
+msgid "Tile Label"
+msgstr "Nhãn ô"
+
+msgid "Tile Detail"
+msgstr "Chi tiết ô"
+
+msgid "Storage Node Title"
+msgstr "Tiêu đề nút lưu trữ"
+
+msgid "Storage Detail"
+msgstr "Chi tiết lưu trữ"
+
+msgid "Worker Node Title"
+msgstr "Tiêu đề nút worker"
+
+msgid "Worker Detail"
+msgstr "Chi tiết worker"
+
+msgid "Code & Capability Showcase"
+msgstr "Giới thiệu mã nguồn và khả năng"
+
+msgid "Band Tone"
+msgstr "Tông màu dải nội dung"
+
+msgid "Light Canvas"
+msgstr "Nền sáng"
+
+msgid "Deep Ink (#091426)"
+msgstr "Màu mực đậm (#091426)"
+
+msgid "Panel Filename / Label"
+msgstr "Tên tệp / nhãn bảng"
+
+msgid "Code Content"
+msgstr "Nội dung mã nguồn"
+
+msgid "Key Takeaways"
+msgstr "Các điểm chính"
+
+msgid "Bullet Point"
+msgstr "Mục gạch đầu dòng"
+
+msgid "Architecture Comparison Table"
+msgstr "Bảng so sánh kiến trúc"
+
+msgid "Band Background"
+msgstr "Nền dải nội dung"
+
+msgid "Canvas (#f7f9fb)"
+msgstr "Nền chính (#f7f9fb)"
+
+msgid "Subtle Surface (#f2f4f6)"
+msgstr "Bề mặt dịu (#f2f4f6)"
+
+msgid "First Column Header"
+msgstr "Tiêu đề cột đầu tiên"
+
+msgid "OpenDash Column Header"
+msgstr "Tiêu đề cột OpenDash"
+
+msgid "Traditional Stack Column Header"
+msgstr "Tiêu đề cột công nghệ truyền thống"
+
+msgid "Comparison Rows"
+msgstr "Các hàng so sánh"
+
+msgid "Dimension"
+msgstr "Tiêu chí"
+
+msgid "OpenDash Approach"
+msgstr "Cách tiếp cận của OpenDash"
+
+msgid "Traditional Stack"
+msgstr "Bộ công nghệ truyền thống"
+
+msgid "Pre-Footer Dark CTA Banner"
+msgstr "Biểu ngữ kêu gọi hành động nền tối trước chân trang"
+
+msgid "Headline"
+msgstr "Tiêu đề chính"
+
+msgid "Primary CTA Source"
+msgstr "Nguồn nút kêu gọi hành động chính"
+
+msgid "Theme Option (Download Link)"
+msgstr "Tùy chọn theme (liên kết tải xuống)"
+
+msgid "Custom Link"
+msgstr "Liên kết tùy chỉnh"
+
+msgid "Primary CTA Link"
+msgstr "Liên kết kêu gọi hành động chính"
+
+msgid "Secondary Link"
+msgstr "Liên kết phụ"
+
+msgid "GitHub CTA Source"
+msgstr "Nguồn nút GitHub"
+
+msgid "Theme Option (GitHub Link)"
+msgstr "Tùy chọn theme (liên kết GitHub)"
+
+msgid "Custom GitHub Link"
+msgstr "Liên kết GitHub tùy chỉnh"
+
+msgid "Documentation Callout"
+msgstr "Khung chú thích tài liệu"
+
+msgid "Severity / Variant"
+msgstr "Mức độ / biến thể"
+
+msgid "Note"
+msgstr "Ghi chú"
+
+msgid "Tip"
+msgstr "Mẹo"
+
+msgid "Danger"
+msgstr "Nguy hiểm"
+
+msgid "Callout Title"
+msgstr "Tiêu đề khung chú thích"
+
+msgid "Theme Option"
+msgstr "Tùy chọn theme"
+
+msgid "Custom Summary"
+msgstr "Tóm tắt tùy chỉnh"
+
+msgid "Attribution Source"
+msgstr "Nguồn ghi công"
+
+msgid "Custom Attribution"
+msgstr "Ghi công tùy chỉnh"
+
+msgid "Header Actions"
+msgstr "Các thao tác đầu trang"
+
+msgid "Show Search Trigger"
+msgstr "Hiện nút mở tìm kiếm"
+
+msgid "Search Label"
+msgstr "Nhãn tìm kiếm"
+
+msgid "GitHub Link Source"
+msgstr "Nguồn liên kết GitHub"
+
+msgid "Download CTA Source"
+msgstr "Nguồn nút tải xuống"
+
+msgid "Custom Download Link"
+msgstr "Liên kết tải xuống tùy chỉnh"
+
+msgid "Custom Title"
+msgstr "Tiêu đề tùy chỉnh"
+
+msgid "Version Badge Source"
+msgstr "Nguồn huy hiệu phiên bản"
+
+msgid "Custom Badge"
+msgstr "Huy hiệu tùy chỉnh"
+
+msgid "Version Badge"
+msgstr "Huy hiệu phiên bản"
+
+msgid "Hero Terminal & Studio Proof"
+msgstr "Phần giới thiệu terminal và minh chứng Studio"
+
+msgid "Terminal Pane Label"
+msgstr "Nhãn khung terminal"
+
+msgid "Terminal Transcript"
+msgstr "Bản ghi terminal"
+
+msgid "Studio Pane Label"
+msgstr "Nhãn khung Studio"
+
+msgid "Studio Preview Title"
+msgstr "Tiêu đề xem trước Studio"
+
+msgid "OS Distribution & Source Grid"
+msgstr "Lưới bản phân phối hệ điều hành và mã nguồn"
+
+msgid "Platform Cards"
+msgstr "Các thẻ nền tảng"
+
+msgid "Badge / Tag"
+msgstr "Huy hiệu / thẻ"
+
+msgid "Platform Title"
+msgstr "Tiêu đề nền tảng"
+
+msgid "Target Triple"
+msgstr "Bộ ba nền tảng đích"
+
+msgid "Notes"
+msgstr "Ghi chú"
+
+msgid "Highlight Card"
+msgstr "Làm nổi bật thẻ"
+
+msgid "Releases Link Source"
+msgstr "Nguồn liên kết bản phát hành"
+
+msgid "Theme Option (Releases Link)"
+msgstr "Tùy chọn theme (liên kết bản phát hành)"
+
+msgid "Custom Releases Link"
+msgstr "Liên kết bản phát hành tùy chỉnh"
+
+msgid "Source Build Heading"
+msgstr "Tiêu đề biên dịch mã nguồn"
+
+msgid "Source Build Command"
+msgstr "Lệnh biên dịch mã nguồn"
+
+msgid "Architectural Pillar Grid"
+msgstr "Lưới trụ cột kiến trúc"
+
+msgid "Desktop Columns"
+msgstr "Số cột trên máy tính"
+
+msgid "4 Columns"
+msgstr "4 cột"
+
+msgid "3 Columns"
+msgstr "3 cột"
+
+msgid "2 Columns"
+msgstr "2 cột"
+
+msgid "Tag / Number"
+msgstr "Thẻ / số"
+
+msgid "Card Title"
+msgstr "Tiêu đề thẻ"
+
+msgid "Card Description"
+msgstr "Mô tả thẻ"
+
+msgid "Official product, docs, showcase, blog, and self-host theme for opendashcms.com."
+msgstr "Theme chính thức cho sản phẩm, tài liệu, thư viện mẫu, blog và tự lưu trữ trên opendashcms.com."
+
+msgid "Search Modal"
+msgstr "Hộp tìm kiếm"
+
+msgid "Docs Sidebar"
+msgstr "Thanh bên tài liệu"
+
+msgid "Table of Contents"
+msgstr "Mục lục"
+
+msgid "Docs Archive Hero"
+msgstr "Phần giới thiệu danh sách tài liệu"
+
+msgid "Docs Pillars Grid"
+msgstr "Lưới trụ cột tài liệu"
+
+msgid "Showcase Live Demo Spotlight"
+msgstr "Điểm nhấn demo trực tiếp trong thư viện mẫu"
+
+msgid "Showcase Developer CLI Strip"
+msgstr "Dải CLI cho nhà phát triển trong thư viện mẫu"
+
+msgid "Blog Header & Featured Post"
+msgstr "Đầu trang blog và bài viết nổi bật"
+
+msgid "Changelog & Public Roadmap Rail"
+msgstr "Thanh nhật ký thay đổi và lộ trình công khai"
+
+msgid "Article Metadata"
+msgstr "Thông tin bài viết"
+
+msgid "Landing Full-Bleed"
+msgstr "Trang đích tràn toàn chiều rộng"
+
+msgid "Home Landing Page"
+msgstr "Trang đích trang chủ"
+
+msgid "Hero terminal + Studio proof frame, architectural pillars, Built-in MCP showcase, JS/Wasm sandbox panel, and pre-footer CTA banner."
+msgstr "Khung terminal và minh chứng Studio ở phần giới thiệu, các trụ cột kiến trúc, giới thiệu MCP tích hợp, bảng sandbox JS/Wasm và biểu ngữ kêu gọi hành động trước chân trang."
+
+msgid "Features & Architecture Deep-Dive"
+msgstr "Tìm hiểu sâu về tính năng và kiến trúc"
+
+msgid "Single-process topology schematic, core capability grid, WordPress comparison table, and CTA banner."
+msgstr "Sơ đồ cấu trúc một tiến trình, lưới khả năng cốt lõi, bảng so sánh với WordPress và biểu ngữ kêu gọi hành động."
+
+msgid "Download & Self-Host Guide"
+msgstr "Hướng dẫn tải xuống và tự lưu trữ"
+
+msgid "Linux/macOS/Windows binary cards, source build instructions, 4-step VPS deployment panel, and self-hosting FAQ accordion."
+msgstr "Các thẻ tệp thực thi Linux/macOS/Windows, hướng dẫn biên dịch mã nguồn, bảng triển khai VPS 4 bước và các câu hỏi thường gặp về tự lưu trữ có thể thu gọn."
+
+msgid "Docs Quickstart Callout & Tabs"
+msgstr "Khung chú thích và các thẻ bắt đầu nhanh tài liệu"
+
+msgid "Zero-external-deps tip callout paired with Linux Binary, Source Build, and Nginx Proxy quickstart tabs."
+msgstr "Khung mẹo không cần phụ thuộc bên ngoài đi cùng các thẻ bắt đầu nhanh cho tệp thực thi Linux, biên dịch mã nguồn và proxy Nginx."
+
+msgid "Doc Sections"
+msgstr "Các mục tài liệu"
+
+msgid "Doc Section"
+msgstr "Mục tài liệu"
+
+msgid "Showcase Categories"
+msgstr "Các danh mục thư viện mẫu"
+
+msgid "Showcase Category"
+msgstr "Danh mục thư viện mẫu"
+
+msgid "Docs"
+msgstr "Tài liệu"
+
+msgid "Doc"
+msgstr "Tài liệu"
+
+msgid "Showcase"
+msgstr "Thư viện mẫu"
+
+msgid "Showcase Item"
+msgstr "Mục thư viện mẫu"
+
+msgid "Kind"
+msgstr "Loại"
+
+msgid "Documentation Metadata"
+msgstr "Metadata tài liệu"
+
+msgid "Document Type"
+msgstr "Loại tài liệu"
+
+msgid "Tutorial"
+msgstr "Bài hướng dẫn"
+
+msgid "How-to Guide"
+msgstr "Hướng dẫn thực hiện"
+
+msgid "Reference"
+msgstr "Tài liệu tham khảo"
+
+msgid "Explanation"
+msgstr "Giải thích"
+
+msgid "API"
+msgstr "API"
+
+msgid "Edit Source URL"
+msgstr "URL chỉnh sửa nguồn"
+
+msgid "Showcase Package Metadata"
+msgstr "Metadata gói thư viện mẫu"
+
+msgid "Package Kind"
+msgstr "Loại gói"
+
+msgid "Theme Format V1"
+msgstr "Định dạng theme V1"
+
+msgid "JS Plugin (Boa ES2024)"
+msgstr "Plugin JS (Boa ES2024)"
+
+msgid "Wasm Plugin (Wasmi 2.0)"
+msgstr "Plugin Wasm (Wasmi 2.0)"
+
+msgid "Site Blueprint"
+msgstr "Bản thiết kế trang web"
+
+msgid "Runtime Badge"
+msgstr "Huy hiệu runtime"
+
+msgid "CLI Quick Command"
+msgstr "Lệnh CLI nhanh"
+
+msgid "Source Repository Link"
+msgstr "Liên kết kho mã nguồn"
+
+msgid "Live Preview Link"
+msgstr "Liên kết xem trước trực tiếp"
+
+msgid "GitHub Repository Link"
+msgstr "Liên kết kho mã GitHub"
+
+msgid "Primary Download Link"
+msgstr "Liên kết tải xuống chính"
+
+msgid "GitHub Releases Link"
+msgstr "Liên kết bản phát hành GitHub"
+
+msgid "Live Demo Link"
+msgstr "Liên kết demo trực tiếp"
+
+msgid "Footer Brand Summary"
+msgstr "Tóm tắt thương hiệu chân trang"
+
+msgid "Footer Attribution"
+msgstr "Ghi công chân trang"
+
+msgid "Docs Archive Title"
+msgstr "Tiêu đề danh sách tài liệu"
+
+msgid "Docs Archive Description"
+msgstr "Mô tả danh sách tài liệu"
+
+msgid "Docs Pillar Cards"
+msgstr "Các thẻ trụ cột tài liệu"
+
+msgid "Show Table of Contents"
+msgstr "Hiện mục lục"
+
+msgid "Showcase Eyebrow"
+msgstr "Nhãn trên tiêu đề thư viện mẫu"
+
+msgid "Showcase Heading"
+msgstr "Tiêu đề thư viện mẫu"
+
+msgid "Showcase Subtitle"
+msgstr "Tiêu đề phụ thư viện mẫu"
+
+msgid "Demo Spotlight Eyebrow"
+msgstr "Nhãn trên tiêu đề điểm nhấn demo"
+
+msgid "Demo Spotlight Title"
+msgstr "Tiêu đề điểm nhấn demo"
+
+msgid "Demo Spotlight Description"
+msgstr "Mô tả điểm nhấn demo"
+
+msgid "Demo Testable Areas"
+msgstr "Các khu vực có thể kiểm thử trong demo"
+
+msgid "Area Label"
+msgstr "Nhãn khu vực"
+
+msgid "Showcase Filter Categories"
+msgstr "Các danh mục lọc thư viện mẫu"
+
+msgid "Blog Eyebrow"
+msgstr "Nhãn trên tiêu đề blog"
+
+msgid "Blog Heading"
+msgstr "Tiêu đề blog"
+
+msgid "Featured Blog Post"
+msgstr "Bài blog nổi bật"
+
+msgid "Blog Filter Categories"
+msgstr "Các danh mục lọc blog"
+
+msgid "Recent Changelog Entries"
+msgstr "Các mục nhật ký thay đổi gần đây"
+
+msgid "Stage Badge"
+msgstr "Huy hiệu giai đoạn"
+
+msgid "Release Title"
+msgstr "Tiêu đề bản phát hành"
+
+msgid "Summary"
+msgstr "Tóm tắt"
+
+msgid "Public Roadmap Items"
+msgstr "Các mục lộ trình công khai"
+
+msgid "Stage"
+msgstr "Giai đoạn"
+
+msgid "Milestone Title"
+msgstr "Tiêu đề mốc"
+
+#: theme:final-main-integration
+msgid "Comparison table"
+msgstr "Bảng so sánh"
+
+#: theme:final-main-integration
+msgid "Docs Code Block"
+msgstr "Khối mã tài liệu"
+
+#: theme:final-main-integration
+msgid "Filename or Command Label"
+msgstr "Tên tệp hoặc nhãn lệnh"
+
+#: theme:final-main-integration
+msgid "Language Badge"
+msgstr "Nhãn ngôn ngữ"

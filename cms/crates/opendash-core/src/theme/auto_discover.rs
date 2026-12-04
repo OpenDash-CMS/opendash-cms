@@ -238,7 +238,7 @@ pub fn resolve_effective_manifest(
                 }
                 if auto_templates.contains_key(&ckey) {
                     return Err(
-                        "duplicate_template_target: Phát hiện hai file template cùng trỏ tới một target chuẩn.",
+                        "duplicate_template_target: Two template files resolve to the same canonical target.",
                     );
                 }
                 auto_templates.insert(ckey, decl);

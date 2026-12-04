@@ -1,3 +1,4 @@
+import { metadataLabel } from '../../i18n/metadata.ts';
 import React, { useEffect, useRef, useState } from 'react';
 import {
   getEditorLayout,
@@ -13,7 +14,6 @@ import type {
   LayoutFieldSubgroup,
   PanelPlacementConfig,
 } from './types.ts';
-
 interface EditorLayoutConfiguratorProps {
   typeKey: string;
   csrfToken: string | null;
@@ -379,7 +379,7 @@ export const EditorLayoutConfigurator: React.FC<EditorLayoutConfiguratorProps> =
                   {pl.subgroups.map(sg => (
                     <div key={sg.subgroup_id} className="space-y-1.5 rounded border border-zinc-200 bg-white p-2">
                       <div className="flex items-center justify-between gap-2">
-                        <span className="font-semibold text-zinc-800">{sg.title}</span>
+                        <span className="font-semibold text-zinc-800">{metadataLabel(sg, 'title', sg.title)}</span>
                         <button
                           type="button"
                           onClick={() => removeSubgroup(pl.panel_id, region, sg.subgroup_id)}

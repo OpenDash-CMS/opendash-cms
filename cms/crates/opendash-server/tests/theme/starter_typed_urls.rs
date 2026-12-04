@@ -192,7 +192,7 @@ async fn typed_url_fresh_public_saved_and_unsaved_preview() {
     let (cookie, csrf) = login(&http, &srv).await;
     let themes = get_admin(&http, &srv, &cookie, "/api/admin/themes").await;
     assert_eq!(themes["revisions"].as_array().unwrap().len(), 1);
-    assert_eq!(themes["revisions"][0]["version"], "1.2.0");
+    assert_eq!(themes["revisions"][0]["version"], "1.2.1");
     assert!(themes["selection"]["version"].as_i64().unwrap() >= 1);
 
     let options = get_admin(&http, &srv, &cookie, "/api/themes/opendash-starter/options").await;

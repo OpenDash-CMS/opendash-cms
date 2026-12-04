@@ -1,8 +1,8 @@
+import { metadataLabel } from '../../i18n/metadata.ts';
 import React, { useEffect, useState } from 'react';
 import { queryContentEntryTable, type OwnedContentTypeWithSettings } from '../../api/content.ts';
 import { listAllTaxonomyTerms, type TaxonomyDefinition } from '../../api/taxonomy.ts';
 import { __, useI18n } from '../../i18n/index.tsx';
-
 export interface LocationChoice { value: string; label: string }
 export const LOCATION_CONTROL = 'h-8 w-full min-w-0 rounded border border-zinc-300 bg-white px-2 text-xs text-zinc-900 disabled:opacity-50';
 
@@ -25,7 +25,7 @@ export const LocationChoicePicker: React.FC<{
       onChange={e => onChange(e.target.value)}>
       <option value="">{__("Choose a target")}</option>
       {value && !visible.some(choice => choice.value === value) && <option value={value}>{current?.label ?? value}</option>}
-      {visible.map(choice => <option key={choice.value} value={choice.value}>{choice.label}</option>)}
+      {visible.map(choice => <option key={choice.value} value={choice.value}>{metadataLabel(choice, 'label', choice.label)}</option>)}
     </select>
   </div>;
 };
@@ -83,7 +83,7 @@ export const LocationRecordPicker: React.FC<{
     <select className={LOCATION_CONTROL} aria-label={kind === 'entry_id' ? __("Content Type") : __("Taxonomy")}
       value={source} disabled={disabled} onChange={e => { setSource(e.target.value); setOffset(0); }}>
       {!sources.some(item => item.value === source) && <option value={source}>{source}</option>}
-      {sources.map(item => <option key={item.value} value={item.value}>{item.label}</option>)}
+      {sources.map(item => <option key={item.value} value={item.value}>{metadataLabel(item, 'label', item.label)}</option>)}
     </select>
     {kind === 'entry_id' && <input type="search" className={LOCATION_CONTROL} aria-label={__("Search entries")}
       placeholder={__("Search entries")} value={search} disabled={disabled}

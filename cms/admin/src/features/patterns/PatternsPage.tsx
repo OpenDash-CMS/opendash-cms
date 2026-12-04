@@ -1,3 +1,4 @@
+import { metadataLabel } from '../../i18n/metadata.ts';
 import { slugFromTitle } from '../editor/singleEditHelpers.ts';
 import { useAdminConfirm } from '../../components/AdminConfirmProvider.tsx';
 import { __, _x, useI18n } from '../../i18n/index.tsx';
@@ -6,7 +7,6 @@ import { ApiClientError } from '../../api/client.ts';
 import * as patterns from '../../api/patterns.ts';
 import type { AuthUser } from '../../types.ts';
 import type { ParsedRoute } from '../../shell/router.ts';
-
 interface Props {
   route: ParsedRoute;
   user: AuthUser | null;
@@ -147,7 +147,7 @@ export function PatternsPage({ route, user, csrfToken, onApiError, onNavigateHas
       <div className="overflow-x-auto rounded-xl border border-zinc-200 bg-white"><table className="min-w-full text-left text-sm">
         <thead className="border-b border-zinc-200 bg-zinc-50 text-xs font-semibold uppercase tracking-wide text-zinc-600"><tr><th className="p-3">{__("ID")}</th><th className="p-3">{__("Title")}</th><th className="p-3">{__("Slug")}</th><th className="p-3">{__("In use")}</th><th className="p-3">{__("Actions")}</th></tr></thead>
         <tbody>{items.map(item => <tr key={item.id} className="border-t border-slate-200">
-          <td className="p-2">#{item.id}</td><td className="p-2">{item.title}</td><td className="p-2">{item.slug}</td>
+          <td className="p-2">#{item.id}</td><td className="p-2">{metadataLabel(item, 'title', item.title)}</td><td className="p-2">{item.slug}</td>
           <td className="p-2">{__("{{count}} entries", { count: item.referencing_count })}</td>
           <td className="p-2"><button type="button" onClick={() => onNavigateHash(`#/patterns/${item.id}/edit`)}>{__("View pattern")}</button></td>
         </tr>)}</tbody>

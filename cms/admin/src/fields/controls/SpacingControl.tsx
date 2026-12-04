@@ -1,3 +1,4 @@
+import { metadataLabel } from '../../i18n/metadata.ts';
 import React from 'react';
 import {
   SpacingBoxControl,
@@ -5,7 +6,6 @@ import {
 } from '../../builder/StudioFieldControls.tsx';
 import type { BoxSpacing } from '../../builder/document.ts';
 import type { FieldSpec, SpacingValue } from '../types.ts';
-
 function toBoxSpacing(raw: unknown): BoxSpacing | undefined {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined;
   const obj = raw as Record<string, unknown>;
@@ -42,7 +42,7 @@ export const SpacingControl: React.FC<{
   return (
     <div>
       <SpacingBoxControl
-        label={field.label}
+        label={metadataLabel(field, 'label', field.label)}
         propPrefix={propPrefix}
         value={toBoxSpacing(value)}
         min={minVal}

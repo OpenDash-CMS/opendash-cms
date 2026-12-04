@@ -1,3 +1,4 @@
+import { metadataLabel } from '../../i18n/metadata.ts';
 import React, { useId, useState } from 'react';
 import { queryContentEntryTable } from '../../api/content.ts';
 import type { EntryTableRow } from '../../features/content/types.ts';
@@ -5,7 +6,6 @@ import { STUDIO_INPUT_CLASS, ToggleSwitchControl } from '../../builder/StudioFie
 import { useI18n } from '../../i18n/index.tsx';
 import type { FieldSpec, LinkValue } from '../types.ts';
 import { FieldLabelHeader } from './BasicControls.tsx';
-
 function normalizeLink(raw: unknown): LinkValue {
   if (raw && typeof raw === 'object' && !Array.isArray(raw)) {
     const obj = raw as Record<string, unknown>;
@@ -54,7 +54,7 @@ export const LinkControl: React.FC<{
   return (
     <div className="space-y-2 rounded-lg border border-zinc-200 bg-zinc-50/50 p-2.5" data-testid={`field-link-${field.key}`}>
       <div className="flex items-center justify-between gap-2">
-        <FieldLabelHeader htmlFor={urlId} label={field.label} required={field.required} />
+        <FieldLabelHeader htmlFor={urlId} label={metadataLabel(field, 'label', field.label)} required={field.required} />
         <button
           type="button"
           disabled={disabled}
@@ -128,7 +128,7 @@ export const LinkControl: React.FC<{
             const href = row.public_url ?? (row.type_key === 'page' ? `/${row.slug}/` : `/${row.type_key}/${row.slug}/`);
             return (
               <option key={`${row.type_key}-${row.id}`} value={href}>
-                [{row.type_key}] {row.title} ({href})
+                [{row.type_key}] {metadataLabel(row, 'title', row.title)} ({href})
               </option>
             );
           })}

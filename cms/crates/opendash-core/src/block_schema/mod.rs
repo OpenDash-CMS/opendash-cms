@@ -170,13 +170,13 @@ impl BlockSchema {
         previous_values: Option<&BTreeMap<String, Value>>,
     ) -> Result<(), &'static str> {
         if values.len() > MAX_NODE_VALUES_KEYS {
-            return Err("Số lượng khóa props của block vượt quá giới hạn 64.");
+            return Err("The number of block props keys exceeds the limit of 64.");
         }
         let serialized_len = serde_json::to_vec(values)
             .map_err(|_| "Không thể tuần tự hóa dữ liệu block.")?
             .len();
         if serialized_len > MAX_NODE_VALUES_BYTES {
-            return Err("Kích thước dữ liệu props của block vượt quá 64 KiB.");
+            return Err("The block props data size exceeds 64 KiB.");
         }
 
         let effective = self.apply_field_defaults(values);

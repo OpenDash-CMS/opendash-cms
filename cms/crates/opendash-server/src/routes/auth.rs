@@ -1,3 +1,4 @@
+use crate::l10n::host_extractors::HostJson;
 use axum::{
     Json,
     extract::State,
@@ -18,7 +19,7 @@ use crate::{
 pub async fn auth_setup(
     crate::operations::AdmittedMutation(_lease): crate::operations::AdmittedMutation,
     State(db): State<SqlitePool>,
-    Json(input): Json<AuthInput>,
+    HostJson(input): HostJson<AuthInput>,
 ) -> ApiResult<StatusCode> {
     auth::validate_username(&input.username).map_err(ApiError::bad_request)?;
     auth::validate_password(&input.password).map_err(ApiError::bad_request)?;
@@ -33,7 +34,7 @@ pub async fn auth_login(
     runtime_cfg: Option<axum::Extension<crate::config::RuntimeConfigV1>>,
     State(db): State<SqlitePool>,
     headers: HeaderMap,
-    Json(input): Json<AuthInput>,
+    HostJson(input): HostJson<AuthInput>,
 ) -> ApiResult<Response> {
     let client_ip = headers
         .get("x-forwarded-for")

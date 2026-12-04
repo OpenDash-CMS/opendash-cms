@@ -30,7 +30,7 @@
     },
     {
       "key": "show_header_search",
-      "label": "Hi\u1ec7n \u00f4 t\u00ecm ki\u1ebfm \u1edf \u0111\u1ea7u trang",
+      "label": "Show Header Search",
       "type": "boolean",
       "default": false,
       "conditions": [

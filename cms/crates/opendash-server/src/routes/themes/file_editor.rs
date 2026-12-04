@@ -1,11 +1,11 @@
 //! Admin Theme Code Editor HTTP endpoints (`files`, read/put/delete file, reload).
+use crate::l10n::host_extractors::{HostBytes as Bytes, HostPath as RoutePath};
 
 use std::{collections::BTreeMap, fs, path::Path};
 
 use axum::{
     Json,
-    body::Bytes,
-    extract::{Extension, OriginalUri, Path as RoutePath, State},
+    extract::{Extension, OriginalUri, State},
     http::{HeaderMap, HeaderValue, StatusCode, header},
     response::{IntoResponse, Response},
 };
@@ -13,7 +13,7 @@ use axum::{
 use super::{
     ThemeStoreRoot,
     file_editor_fs::{
-        PutFileBody, actor_from_session, check_preconditions, classify_file,
+        PutFileBody, actor_from_session, check_preconditions, classify_file, display_warnings,
         ensure_safe_parent_dirs, ensure_writable, list_dir_entries, sanitize_rel_path,
         validation_error_response, write_file_atomic,
     },
@@ -112,40 +112,44 @@ pub async fn read_file(
     let class = classify_file(&rel_path);
     if class.binary {
         return Err(ApiError::unsupported_media_type(
-            "Không hỗ trợ mở tệp nhị phân trong trình soạn mã.",
+            "Binary files cannot be opened in the code editor.",
         ));
     }
     let dir = resolved.theme_dir.as_deref().ok_or_else(|| {
-        ApiError::conflict("Theme revision bất biến không hỗ trợ đọc tệp trực tiếp.")
+        ApiError::conflict("Immutable theme revisions do not support direct file reads.")
     })?;
     let _guard = crate::package_fs::gate().read().await;
     let target = dir.join(&rel_path);
     match fs::symlink_metadata(&target) {
         Ok(m) if m.file_type().is_symlink() || !m.is_file() => {
             return Err(ApiError::bad_request(
-                "Đường dẫn file theme chứa symlink không hợp lệ.",
+                "The theme file path contains an invalid symlink.",
             ));
         }
         Ok(_) => {}
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
-            return Err(ApiError::not_found("Không tìm thấy tệp theme."));
+            return Err(ApiError::not_found("Theme file not found."));
         }
-        Err(e) => return Err(ApiError::internal(format!("Lỗi đọc file theme: {e}"))),
+        Err(e) => {
+            return Err(ApiError::internal(format!(
+                "Could not read theme file: {e}"
+            )));
+        }
     }
     let cap = crate::theme::theme_entry_cap_and_allowlist(&rel_path)
         .map_err(ApiError::bad_request)?
         .min(V2_MAX_THEME_ASSET_TEXT_BYTES);
     let bytes = read_bounded_owned_file(dir, &target, cap).ok_or_else(|| {
-        ApiError::bad_request("Tệp vượt quá giới hạn đọc text hoặc không an toàn.")
+        ApiError::bad_request("The file exceeds the text read limit or is unsafe.")
     })?;
     let content = String::from_utf8(bytes.clone())
-        .map_err(|_| ApiError::unsupported_media_type("Tệp không phải UTF-8 hợp lệ."))?;
+        .map_err(|_| ApiError::unsupported_media_type("The file is not valid UTF-8."))?;
     let etag = format!("\"{}\"", sha256_hex(&bytes));
     let mut resp_headers = HeaderMap::new();
     resp_headers.insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
     resp_headers.insert(
         header::ETAG,
-        HeaderValue::from_str(&etag).map_err(|_| ApiError::internal("ETag không hợp lệ."))?,
+        HeaderValue::from_str(&etag).map_err(|_| ApiError::internal("Invalid ETag."))?,
     );
     Ok((
         resp_headers,
@@ -182,7 +186,7 @@ pub async fn put_file(
     OriginalUri(uri): OriginalUri,
     RoutePath((theme_id, raw_path)): RoutePath<(String, String)>,
     headers: HeaderMap,
-    body: Bytes,
+    Bytes(body): Bytes,
 ) -> ApiResult<Response> {
     let session = require_admin_with_csrf(&headers, &state.db).await?;
     let resolved =
@@ -190,8 +194,9 @@ pub async fn put_file(
             .await?;
     let (slug, dir) = ensure_writable(&resolved, state.recovery.is_safe_mode())?;
     let rel_path = sanitize_rel_path(uri.path(), &raw_path)?;
-    let input: PutFileBody = serde_json::from_slice(&body)
-        .map_err(|_| ApiError::bad_request("Payload JSON phải có dạng {\"content\": string}."))?;
+    let input: PutFileBody = serde_json::from_slice(&body).map_err(|_| {
+        ApiError::bad_request("JSON payload must have the shape {\"content\": string}.")
+    })?;
 
     let target = dir.join(&rel_path);
     let sim_files = {
@@ -245,7 +250,7 @@ pub async fn put_file(
     resp_headers.insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
     resp_headers.insert(
         header::ETAG,
-        HeaderValue::from_str(&new_etag).map_err(|_| ApiError::internal("ETag không hợp lệ."))?,
+        HeaderValue::from_str(&new_etag).map_err(|_| ApiError::internal("Invalid ETag."))?,
     );
     Ok((
         if created {
@@ -261,6 +266,7 @@ pub async fn put_file(
             "created": created,
             "synced_block": outcome.synced_block,
             "is_active": is_active,
+            "display_warnings": display_warnings(&state, &outcome.warnings).await,
             "warnings": outcome.warnings,
         })),
     )
@@ -282,13 +288,13 @@ pub async fn delete_file(
     let (slug, dir) = ensure_writable(&resolved, state.recovery.is_safe_mode())?;
     let rel_path = sanitize_rel_path(uri.path(), &raw_path)?;
     if rel_path == "theme.json" {
-        return Err(ApiError::conflict("Không thể xóa theme.json."));
+        return Err(ApiError::conflict("Cannot delete theme.json."));
     }
     let target = dir.join(&rel_path);
     let sim_files = {
         let _guard = crate::package_fs::gate().read().await;
         if !target.exists() {
-            return Err(ApiError::not_found("Không tìm thấy tệp theme."));
+            return Err(ApiError::not_found("Theme file not found."));
         }
         let _ = check_preconditions(&headers, &target)?;
         crate::theme::load_theme_files_from_dir(dir).map_err(ApiError::bad_request)?
@@ -301,7 +307,7 @@ pub async fn delete_file(
     {
         let _guard = crate::package_fs::gate().write().await;
         if !target.exists() {
-            return Err(ApiError::not_found("Không tìm thấy tệp theme."));
+            return Err(ApiError::not_found("Theme file not found."));
         }
         let _ = check_preconditions(&headers, &target)?;
         remove_file(&target).map_err(crate::package_fs::io_error)?;
@@ -360,7 +366,7 @@ pub async fn reload_theme(
     };
     if pkg.manifest.theme_id != resolved.theme_id {
         return Err(ApiError::conflict(
-            "Theme ID trong theme.json không khớp gói đang cài.",
+            "The theme ID in theme.json does not match the installed package.",
         ));
     }
     let actor = actor_from_session(&session);
@@ -390,6 +396,7 @@ pub async fn reload_theme(
             "version": pkg.manifest.version,
             "is_active": is_active,
             "content_digest": content_digest,
+            "display_warnings": display_warnings(&state, &pkg.warnings).await,
             "warnings": pkg.warnings,
         })),
     )

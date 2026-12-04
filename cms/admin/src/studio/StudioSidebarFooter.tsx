@@ -1,10 +1,10 @@
+import { metadataLabel } from '../i18n/metadata.ts';
 import { useI18n } from '../i18n/index.tsx';
 import React from 'react';
 import { AdminButton } from '../components/AdminPrimitives.tsx';
 import { type BuilderViewport } from '../builder/document.ts';
 import { sameSitePreviewHref } from '../builder/previewFrameHelpers.ts';
 import { formatRevisionTimestamp, type AutosaveState } from '../features/revisions/types.ts';
-
 export type StudioSavePolicy =
   | { mode: 'customizer' }
   | {
@@ -76,7 +76,7 @@ export const StudioSidebarFooter: React.FC<Props> = ({
           ] as const).map(item => (
             <button key={item.value} type="button" aria-pressed={viewport === item.value}
               data-testid={`studio-viewport-${item.value}`} onClick={() => onViewportChange(item.value)}
-              title={item.label} aria-label={item.label}
+              title={metadataLabel(item, 'label', item.label)} aria-label={metadataLabel(item, 'label', item.label)}
               className={'flex h-7 w-8 items-center justify-center rounded-md transition-colors ' +
                 (viewport === item.value ? 'bg-white text-zinc-950 shadow-xs ring-1 ring-zinc-200' : 'text-zinc-500 hover:text-zinc-950')}>
               {item.icon}

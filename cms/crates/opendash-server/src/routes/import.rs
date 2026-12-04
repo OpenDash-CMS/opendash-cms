@@ -1,5 +1,6 @@
 //! Admin-only selective sample import dry-run and G-RECOVERY execute routes (M5-S05-T01/T02).
 
+use crate::l10n::host_extractors::HostPath;
 use std::sync::Arc;
 
 use axum::{
@@ -24,7 +25,7 @@ use crate::{
 pub async fn import_dry_run(
     crate::operations::AdmittedMutation(_lease): crate::operations::AdmittedMutation,
     State(db): State<SqlitePool>,
-    Path(theme_id): Path<String>,
+    HostPath(theme_id): HostPath<String>,
     request_headers: HeaderMap,
     input: Result<Json<DryRunImportInput>, JsonRejection>,
 ) -> ApiResult<Json<ImportPlan>> {
@@ -42,7 +43,7 @@ pub async fn import_execute(
     State(db): State<SqlitePool>,
     State(media_store): State<Arc<MediaStore>>,
     Extension(themes_root): Extension<ThemeStoreRoot>,
-    Path(theme_id): Path<String>,
+    HostPath(theme_id): HostPath<String>,
     request_headers: HeaderMap,
     input: Result<Json<ExecuteImportInput>, JsonRejection>,
 ) -> ApiResult<Json<ImportExecutionOutcome>> {

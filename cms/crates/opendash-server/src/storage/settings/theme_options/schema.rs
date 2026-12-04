@@ -285,7 +285,7 @@ pub async fn check_theme_options_compatibility(
             warnings.push(ThemeOptionCompatWarning {
                 key,
                 scope: scope.to_string(),
-                reason: "Dữ liệu theme option đã lưu không hợp lệ với revision mới; dùng giá trị mặc định khi render.".to_string(),
+                reason: "Stored theme option data is invalid for the new revision; default values are used when rendering.".to_string(),
             });
             continue;
         };
@@ -302,7 +302,7 @@ pub async fn check_theme_options_compatibility(
             warnings.push(ThemeOptionCompatWarning {
                 key,
                 scope: scope.to_string(),
-                reason: "Schema option của revision mới khác với giá trị đã lưu; giữ dữ liệu cũ và fallback về default khi render.".to_string(),
+                reason: "The new revision option schema differs from the saved values; preserve existing data and fall back to defaults when rendering.".to_string(),
             });
         }
     }
@@ -329,7 +329,7 @@ pub async fn check_theme_options_compatibility(
                 warnings.push(ThemeOptionCompatWarning {
                     key,
                     scope: "theme_functions".to_string(),
-                    reason: "Kiểu secret của functions.settings_schema thay đổi; giữ dữ liệu cũ và fallback về default khi chạy.".to_string(),
+                    reason: "The secret type in functions.settings_schema changed; existing data is preserved and execution falls back to the default.".to_string(),
                 });
             }
         }

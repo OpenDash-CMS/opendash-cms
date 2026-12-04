@@ -1,3 +1,4 @@
+import { metadataLabel } from '../../i18n/metadata.ts';
 import { useAdminConfirm } from '../../components/AdminConfirmProvider.tsx';
 import { __, _x, useI18n } from '../../i18n/index.tsx';
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
@@ -40,7 +41,6 @@ import {
   slugFromName,
   allowedParents,
 } from './termEditHelpers.ts';
-
 export function TermEditPage({
   kind, mode, cptTypeKey, termId, user, siteInstanceId, csrfToken,
   localeState = EMPTY_ADMIN_LOCALE_STATE, embedded = false,
@@ -387,7 +387,7 @@ export function TermEditPage({
             <span>{__("Language")}</span>
             <select id="term-locale" className={selectClass} value={activeTermLocale} disabled={mode !== 'new' || busy || !canEditCore}
               onChange={e => { setSelectedLocale(e.target.value); setForm(prev => ({ ...prev, parentId: '' })); }} data-testid="term-locale-select">
-              {localeState.allLocales.map(loc => <option key={loc.code} value={loc.code}>{loc.label} ({loc.code})</option>)}
+              {localeState.allLocales.map(loc => <option key={loc.code} value={loc.code}>{metadataLabel(loc, 'label', loc.label)} ({loc.code})</option>)}
             </select>
           </label>
         )}

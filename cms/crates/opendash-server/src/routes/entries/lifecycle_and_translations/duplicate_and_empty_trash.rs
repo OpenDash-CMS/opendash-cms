@@ -1,5 +1,6 @@
 //! Convenience entry actions reuse the authoritative composite/lifecycle paths.
 use super::*;
+use crate::l10n::host_extractors::{HostJson, HostPath};
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -13,8 +14,8 @@ pub async fn entry_duplicate(
     State(db): State<SqlitePool>,
     State(hooks): State<Arc<HookDispatcher>>,
     headers: HeaderMap,
-    Path((type_key, id)): Path<(String, i64)>,
-    Json(input): Json<DuplicateInput>,
+    HostPath((type_key, id)): HostPath<(String, i64)>,
+    HostJson(input): HostJson<DuplicateInput>,
 ) -> ApiResult<Response> {
     let actor = require_session_with_csrf(&headers, &db).await?;
     if matches!(type_key.as_str(), "pattern" | "section") {
@@ -80,8 +81,8 @@ pub async fn entry_duplicate(
         State(db),
         State(hooks),
         headers,
-        Path(type_key),
-        Json(composite),
+        HostPath(type_key),
+        HostJson(composite),
     )
     .await?;
     if response.status() != StatusCode::CREATED {
@@ -114,8 +115,8 @@ pub async fn entry_empty_trash(
     State(hooks): State<Arc<HookDispatcher>>,
     State(plugins): State<Arc<crate::plugin::PluginManager>>,
     headers: HeaderMap,
-    Path(type_key): Path<String>,
-    Json(input): Json<EmptyTrashInput>,
+    HostPath(type_key): HostPath<String>,
+    HostJson(input): HostJson<EmptyTrashInput>,
 ) -> ApiResult<Response> {
     let actor = crate::auth::require_admin_with_csrf(&headers, &db).await?;
     crate::auth::forbid_bearer_token(&actor)?;

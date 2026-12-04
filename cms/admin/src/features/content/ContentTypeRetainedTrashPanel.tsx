@@ -1,8 +1,8 @@
+import { metadataLabel } from '../../i18n/metadata.ts';
 import React from 'react';
 import { AdminAlert, AdminBadge, AdminButton } from '../../components/AdminPrimitives.tsx';
 import { __, useI18n } from '../../i18n/index.tsx';
 import type { EntryTableResult, EntryTableRow } from './types.ts';
-
 interface ContentTypeRetainedTrashPanelProps {
   activeKey: string;
   csrfToken: string | null;
@@ -104,7 +104,7 @@ export const ContentTypeRetainedTrashPanel: React.FC<ContentTypeRetainedTrashPan
                 {retainedTrash.data.items.map(row => (
                   <tr key={row.id} data-retained-trash-id={row.id}>
                     <td className="px-3 py-2">
-                      <span className="font-medium text-zinc-900">{row.title}</span>{' '}
+                      <span className="font-medium text-zinc-900">{metadataLabel(row, 'title', row.title)}</span>{' '}
                       <span className="font-mono text-zinc-500">#{row.id} · /{row.slug}</span>
                     </td>
                     <td className="px-3 py-2 font-mono text-zinc-700">{row.locale ?? '—'}</td>

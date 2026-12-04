@@ -66,9 +66,9 @@ pub struct StagedReplacePayload {
 impl MediaStore {
     pub async fn create_replace_staging_dir(&self, job_id: &str) -> ApiResult<PathBuf> {
         let dir = self.staging_dir().join(format!("replace-{job_id}"));
-        fs::create_dir_all(&dir)
-            .await
-            .map_err(|_| ApiError::internal("Không tạo được thư mục tạm để thay thế media."))?;
+        fs::create_dir_all(&dir).await.map_err(|_| {
+            ApiError::internal("Could not create the temporary directory for media replacement.")
+        })?;
         Ok(dir)
     }
 
@@ -85,7 +85,7 @@ impl MediaStore {
         let var_stage = stage_dir.join(format!("v{new_version}"));
         if !decoded.variants.is_empty() {
             fs::create_dir_all(&var_stage).await.map_err(|_| {
-                ApiError::internal("Không tạo được thư mục tạm cho biến thể media.")
+                ApiError::internal("Could not create the temporary directory for media variants.")
             })?;
         }
 
@@ -223,18 +223,20 @@ pub(super) async fn execute_replace_swap_and_commit_inner(
         .await
     {
         return Err(ApiError::conflict(
-            "readers_active: Media đang có người xem hoặc stream đang mở; vui lòng thử lại sau.",
+            "readers_active: The media has viewers or open streams; please try again later.",
         ));
     }
 
     let _lease = coordinator.admit_mutation().map_err(|_| {
-        ApiError::service_unavailable("Hệ thống đang bảo trì; không thể thay thế media lúc này.")
+        ApiError::service_unavailable(
+            "The system is under maintenance; media cannot be replaced now.",
+        )
     })?;
 
     let stage_dir = staged
         .stage_guard
         .path()
-        .ok_or_else(|| ApiError::internal("Thư mục staging replace không hợp lệ."))?
+        .ok_or_else(|| ApiError::internal("Invalid replacement staging directory."))?
         .to_path_buf();
 
     let (mut input, mut queued_variants, video_stage_file) = match &staged.content {
@@ -244,7 +246,7 @@ pub(super) async fn execute_replace_swap_and_commit_inner(
             variants,
         } => {
             let variants_json = serde_json::to_string(variants)
-                .map_err(|_| ApiError::internal("Không tuần tự hóa được biến thể mới."))?;
+                .map_err(|_| ApiError::internal("Could not serialize the new variants."))?;
             (
                 NewReplaceJobInput {
                     job_id: staged.job_id.clone(),
@@ -331,7 +333,7 @@ pub(super) async fn execute_replace_swap_and_commit_inner(
             media_storage::mark_replace_job_rolled_back(db, &job.job_id, "readers_active").await;
         remove_dir_best_effort(&stage_dir).await;
         return Err(ApiError::conflict(
-            "readers_active: Media vừa có kết nối đọc mới; vui lòng thử lại.",
+            "readers_active: A new read connection to the media was just opened; please try again.",
         ));
     };
 
@@ -343,13 +345,13 @@ pub(super) async fn execute_replace_swap_and_commit_inner(
     // Critical section: flat disk swap with 0 SQLite I/O while `replacing = true`.
     let swap_res: ApiResult<()> = async {
         let old_ext = old_extension_from_rel_path(&job.old_canonical_rel_path)
-            .ok_or_else(|| ApiError::internal("Đường dẫn tệp gốc cũ không hợp lệ."))?;
+            .ok_or_else(|| ApiError::internal("The old original file path is invalid."))?;
         let old_live = uploads.join(&job.old_canonical_rel_path);
         if fs::try_exists(&old_live).await.unwrap_or(false) {
             rename_with_parent(
                 &old_live,
                 &quarantine_dir.join(format!("{}.{}", job.media_id, old_ext)),
-                "Không di chuyển được tệp gốc cũ vào cách ly.",
+                "Could not move the old original file to quarantine.",
             )
             .await?;
         }
@@ -359,7 +361,7 @@ pub(super) async fn execute_replace_swap_and_commit_inner(
                 rename_with_parent(
                     &old_thumb,
                     &quarantine_dir.join(format!("{}.thumb.png", job.media_id)),
-                    "Không di chuyển được thumbnail cũ vào cách ly.",
+                    "Could not move the old thumbnail to quarantine.",
                 )
                 .await?;
             }
@@ -370,13 +372,13 @@ pub(super) async fn execute_replace_swap_and_commit_inner(
             rename_with_parent(
                 &stage_dir.join("canonical"),
                 &new_live_canonical,
-                "Không thể thay thế tệp ảnh chính.",
+                "Could not replace primary image file.",
             )
             .await?;
             rename_with_parent(
                 &stage_dir.join("thumb.png"),
                 &store.thumbnail_path(&job.media_id, &job.new_extension)?,
-                "Không thể thay thế ảnh thumbnail.",
+                "Could not replace thumbnail image.",
             )
             .await?;
             if store.location.is_some() {
@@ -398,7 +400,7 @@ pub(super) async fn execute_replace_swap_and_commit_inner(
                 rename_with_parent(
                     &staged_var_dir,
                     &dst_var_dir,
-                    "Không thể đưa thư mục biến thể mới vào hoạt động.",
+                    "Could not activate the new variants directory.",
                 )
                 .await?;
             }
@@ -406,7 +408,7 @@ pub(super) async fn execute_replace_swap_and_commit_inner(
             rename_with_parent(
                 &stage_dir.join(rel),
                 &new_live_canonical,
-                "Không thể thay thế tệp video.",
+                "Could not replace video file.",
             )
             .await?;
         }
@@ -447,7 +449,7 @@ pub(super) async fn execute_replace_swap_and_commit_inner(
 
     media_storage::find_details(db, &current.id, true)
         .await?
-        .ok_or_else(|| ApiError::internal("Không đọc lại được chi tiết media sau khi replace."))
+        .ok_or_else(|| ApiError::internal("Could not reread the media details after replacement."))
 }
 
 pub async fn recover_pending_replace_jobs_on_startup(

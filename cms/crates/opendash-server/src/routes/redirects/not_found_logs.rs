@@ -1,3 +1,4 @@
+use crate::l10n::host_extractors::HostPath;
 use std::sync::Arc;
 
 use axum::{
@@ -82,7 +83,7 @@ pub async fn delete_not_found_log_handler(
     State(db): State<SqlitePool>,
     telemetry: Option<Extension<Arc<RedirectTelemetryBuffer>>>,
     headers: HeaderMap,
-    Path(id): Path<i64>,
+    HostPath(id): HostPath<i64>,
 ) -> ApiResult<impl IntoResponse> {
     require_admin_with_csrf(&headers, &db).await?;
     if let Some(Extension(buf)) = telemetry {

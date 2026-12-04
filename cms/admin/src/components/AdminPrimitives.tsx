@@ -1,5 +1,5 @@
+import { metadataLabel } from '../i18n/metadata.ts';
 import React from 'react';
-
 export type AdminButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger';
 export type AdminButtonSize = 'sm' | 'md';
 
@@ -197,7 +197,7 @@ export function AdminTabs<T extends string = string>({
                 : 'border-transparent font-medium text-zinc-600 hover:border-zinc-300 hover:text-zinc-900'
             }`}
           >
-            <span>{tab.label}</span>
+            <span>{metadataLabel(tab, 'label', tab.label)}</span>
             {tab.badge !== undefined && (
               <span
                 className={`inline-flex items-center rounded-full px-1.5 py-0.5 text-[11px] font-medium leading-none ${

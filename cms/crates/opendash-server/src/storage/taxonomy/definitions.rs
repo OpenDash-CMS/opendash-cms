@@ -47,7 +47,7 @@ pub(in crate::storage) fn definition_with_cpts(
             Default::default()
         } else {
             serde_json::from_str(&settings_json)
-                .map_err(|_| ApiError::internal("settings_json của taxonomy không hợp lệ."))?
+                .map_err(|_| ApiError::internal("Invalid taxonomy settings_json."))?
         };
     Ok(TaxonomyDefinition {
         key,
@@ -424,7 +424,7 @@ pub async fn patch_definition(
         .map_err(mutation_error)?;
         if !valid_term {
             return Err(ApiError::bad_request(
-                "default_term_id không tồn tại hoặc không thuộc taxonomy này.",
+                "default_term_id does not exist or does not belong to this taxonomy.",
             ));
         }
     }

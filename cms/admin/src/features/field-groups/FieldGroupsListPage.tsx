@@ -1,3 +1,4 @@
+import { metadataLabel } from '../../i18n/metadata.ts';
 import React, { useEffect, useRef, useState } from 'react';
 import { ApiClientError } from '../../api/client.ts';
 import { deleteFieldGroup, setFieldGroupActive } from '../../api/content.ts';
@@ -5,7 +6,6 @@ import { AdminAlert, AdminBadge, AdminButton } from '../../components/AdminPrimi
 import { ConfirmDialog } from '../../components/ConfirmDialog.tsx';
 import { __, useI18n } from '../../i18n/index.tsx';
 import type { FieldGroupDomain, FieldGroupRecord } from '../content/types.ts';
-
 interface FieldGroupsListPageProps {
   groups: FieldGroupRecord[];
   loading: boolean;
@@ -178,7 +178,7 @@ export const FieldGroupsListPage: React.FC<FieldGroupsListPageProps> = ({
                         onClick={() => onEdit(g.group_id)}
                         className="text-left text-sm font-semibold text-zinc-950 hover:text-od-accent"
                       >
-                        {g.title}
+                        {metadataLabel(g, 'title', g.title)}
                       </button>
                       <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[11px] text-zinc-500">
                         <code className="font-mono">{g.local_key}</code>

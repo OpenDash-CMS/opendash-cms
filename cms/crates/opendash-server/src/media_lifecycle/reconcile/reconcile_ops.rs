@@ -239,7 +239,7 @@ pub async fn apply_reconcile(
     for c in &plan.orphan_candidates {
         if media_store.has_active_reader(&c.media_id) {
             return Err(ApiError::precondition_failed(
-                "Tệp ứng viên đang có luồng đọc; vui lòng lập kế hoạch lại.",
+                "The candidate file has an active read stream; please replan.",
             ));
         }
         let still_orphan = match c.kind {
@@ -248,7 +248,7 @@ pub async fn apply_reconcile(
         };
         if !still_orphan {
             return Err(ApiError::precondition_failed(
-                "Tệp ứng viên đã được tham chiếu hoặc kích hoạt; vui lòng lập kế hoạch lại.",
+                "The candidate file has been referenced or activated; please replan.",
             ));
         }
         let abs_path = uploads_root.join(&c.logical_key);

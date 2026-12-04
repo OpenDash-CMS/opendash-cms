@@ -1,0 +1,13 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+
+
+msgid "Ping Theme Functions"
+msgstr "Gửi ping tới Theme Functions"
+
+msgid "Banner Text"
+msgstr "Văn bản biểu ngữ"
+
+msgid "Webhook Secret"
+msgstr "Mã bí mật webhook"

@@ -92,9 +92,9 @@
     },
     {
       "key": "footer_copyright",
-      "label": "B\u1ea3n quy\u1ec1n ch\u00e2n trang",
+      "label": "Footer Copyright",
       "type": "text",
-      "default": "X\u00e2y d\u1ef1ng tr\u00ean n\u1ec1n t\u1ea3ng OpenDash CMS \u2014 Single-Binary Rust + SQLite & Tailwind CSS v4.",
+      "default": "Xây dựng trên nền tảng OpenDash CMS — Single-Binary Rust + SQLite & Tailwind CSS v4.",
       "conditions": [
         [
           {

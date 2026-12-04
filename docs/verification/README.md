@@ -71,3 +71,5 @@ Không suy ra trạng thái `verified` từ tài liệu chuyển đến hoặc b
 - [Large-site sitemap index](large-site-sitemap-index.md): PR#670 amendment; native10k/100k qualification and implementation Goldfish, no merge/deployment.
 
 - [OpenDash CMS Official Website Theme (`opendashcms-theme`) — feature verification](opendashcms-website-theme.md): unified 6-surface Theme Format V1 (`opendashcms.com` on `feat/opendashcms-theme`), deterministic fixture/runner (`18769`), Rust `tests/theme` & Chromium Playwright E2E evidence (Tier 2 deferred to release batch).
+
+- [CMS-wide i18n completeness (2026-12-04)](cms-i18n-completeness.md) — five-slice implementation and independent Goldfish closure; final integrated local Rust1025/0fail/3ignored, Admin/native/detached embedding PASS; no merge authorization, CI disabled and remaining platform/performance limits explicit.

@@ -1,3 +1,4 @@
+import { metadataLabel } from '../../i18n/metadata.ts';
 import { getStudioTemplateDocument } from '../../api/studio.ts';
 import { useAdminConfirm } from '../../components/AdminConfirmProvider.tsx';
 import { __, _x, useI18n } from '../../i18n/index.tsx';
@@ -10,7 +11,6 @@ import {
 import { getLocalTemplateLibrary, type LocalTemplateLibrary } from '../../api/sections.ts';
 import { listPatterns, type PatternRecord } from '../../api/patterns.ts';
 import { AdminTabPanel, AdminTabs } from '../../components/AdminPrimitives.tsx';
-
 type LibraryTabId = 'patterns' | 'theme' | 'overrides';
 
 interface Props {
@@ -136,7 +136,7 @@ export function TemplateLibraryPage({ user, csrfToken, themeRevision, onNavigate
           <p className="text-sm text-slate-600">{__("Add a Reusable Pattern block from Visual Builder and choose a pattern. Editing the original updates every reference.")}</p>
           <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
             {patterns.filter(item => matches(item.title)).map(item => <article key={item.id} className="min-w-0 rounded-lg border border-slate-200 p-3">
-              <h4 className="break-words font-medium">{item.title}</h4>
+              <h4 className="break-words font-medium">{metadataLabel(item, 'title', item.title)}</h4>
               <p className="mt-1 break-words text-xs text-slate-500">
                 {__("#{{id}} · {{slug}} · {{count}} content references", { id: item.id, slug: item.slug, count: item.referencing_count })}
               </p>
@@ -163,7 +163,7 @@ export function TemplateLibraryPage({ user, csrfToken, themeRevision, onNavigate
                 <p className="break-all text-xs text-slate-500">
                   {__("From the active theme")}
                 </p>
-                {item.reason && <p className="text-xs text-amber-800">{item.reason}</p>}
+                {item.reason && <p className="text-xs text-amber-800">{item.reason === "manage_typed_template_overrides" ? __("Manage templates through typed targets and Template Overrides.") : item.reason}</p>}
               </div>
               <button
                 type="button"

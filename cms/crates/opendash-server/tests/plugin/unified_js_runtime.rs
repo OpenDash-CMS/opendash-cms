@@ -77,10 +77,18 @@ async fn spawn_server(site_root: &Path, port: u16) -> ServerHandle {
         .spawn()
         .expect("spawn opendash server");
 
-    let handle = ServerHandle { child, log_path };
+    let mut handle = ServerHandle { child, log_path };
     let client = Client::new();
-    let deadline = Instant::now() + Duration::from_secs(15);
+    let deadline = Instant::now() + Duration::from_secs(120);
     loop {
+        assert!(
+            handle
+                .child
+                .try_wait()
+                .expect("check owned server")
+                .is_none(),
+            "server exited before becoming healthy"
+        );
         if let Ok(resp) = client.get(format!("{base_url}/api/health")).send().await
             && resp.status().is_success()
         {

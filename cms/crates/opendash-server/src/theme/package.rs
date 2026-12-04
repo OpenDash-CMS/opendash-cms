@@ -66,7 +66,7 @@ pub(crate) fn theme_entry_cap_and_allowlist(rel_path: &str) -> Result<usize, &'s
         if opendash_core::icons::valid_custom_icon_name(stem) {
             return Ok(opendash_core::icons::MAX_CUSTOM_ICON_SVG_BYTES);
         }
-        return Err("Tên file icon SVG không hợp lệ.");
+        return Err("Invalid SVG icon filename.");
     }
     let top_dir = parent.split('/').next().unwrap_or("");
     match parent {
@@ -76,7 +76,7 @@ pub(crate) fn theme_entry_cap_and_allowlist(rel_path: &str) -> Result<usize, &'s
         }
         "patterns" if is_json => Ok(V2_MAX_TEXT_BYTES),
         "languages" if is_l10n => Ok(1024 * 1024),
-        _ => Err("Gói theme v1 chứa file ngoài root hoặc các thư mục được phép."),
+        _ => Err("Theme v1 package contains a file outside the root or allowed directories."),
     }
 }
 
@@ -278,9 +278,9 @@ pub(super) fn walk_theme_dir(
     for entry in entries {
         let entry = entry.map_err(|e| format!("Lỗi đọc mục thư mục theme: {e}"))?;
         let file_name = entry.file_name();
-        let name = file_name.to_str().ok_or_else(|| {
-            "Tên file hoặc thư mục trong theme không phải UTF-8 hợp lệ.".to_owned()
-        })?;
+        let name = file_name
+            .to_str()
+            .ok_or_else(|| "Theme file or directory name is not valid UTF-8.".to_owned())?;
         let rel_path = if rel_prefix.is_empty() {
             name.to_owned()
         } else {
@@ -352,7 +352,7 @@ pub(super) fn walk_theme_dir(
             }
             *decoded_total = decoded_total.saturating_add(data.len());
             if *decoded_total > V2_MAX_THEME_DECODED_BYTES {
-                return Err("Theme v1 vượt quá giới hạn tổng kích thước giải mã 64 MiB.".to_owned());
+                return Err("Theme v1 exceeds the total decoded size limit of 64 MiB.".to_owned());
             }
             files.insert(rel_path, data);
         } else {
@@ -425,10 +425,7 @@ pub(super) fn build_theme_check_summary(pkg: &ThemePackage) -> Result<ThemeCheck
 
 pub fn check_theme_path_detailed(path: &Path) -> Result<ThemeCheckSummary, ThemeValidationError> {
     let meta = std::fs::metadata(path).map_err(|e| {
-        let msg = format!(
-            "Không thể truy cập đường dẫn theme '{}': {e}",
-            path.display()
-        );
+        let msg = format!("Could not access theme path '{}': {e}", path.display());
         ThemeValidationError::from_summary(msg.clone(), V2ZipError::SourceDiagnostic(msg))
     })?;
     let pkg = if meta.is_file() {

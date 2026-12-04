@@ -39,7 +39,7 @@ fn validate_schema_metadata_budget(count: i64, max_sql: i64, total_sql: i64) -> 
         || total_sql > MAX_SCHEMA_TOTAL_SQL_BYTES
     {
         return Err(ApiError::bad_request(format!(
-            "Metadata sqlite_schema vượt quá giới hạn an toàn ({MAX_SCHEMA_OBJECTS} objects / 256KiB / 2MiB)."
+            "sqlite_schema metadata exceeds the safety limit ({MAX_SCHEMA_OBJECTS} objects / 256KiB / 2MiB)."
         )));
     }
     Ok(())
@@ -540,7 +540,7 @@ pub async fn verify_restored_db_references(db_path: &Path, site_root: &Path) -> 
                 .is_file()
             {
                 return Err(ApiError::bad_request(
-                    "Bản sao khôi phục thiếu folder theme được tham chiếu trong DB.",
+                    "The restore copy is missing a theme folder referenced in the DB.",
                 ));
             }
         } else {
@@ -563,7 +563,7 @@ pub async fn verify_restored_db_references(db_path: &Path, site_root: &Path) -> 
             .join(&pr.revision_digest);
         if !rev_dir.join(".complete").is_file() {
             return Err(ApiError::bad_request(
-                "Bản sao khôi phục thiếu .complete của plugin revision.",
+                "The restore copy is missing the plugin revision's .complete file.",
             ));
         }
     }

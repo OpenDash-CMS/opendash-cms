@@ -1,3 +1,4 @@
+import { metadataLabel } from '../../i18n/metadata.ts';
 import React, { useEffect, useRef, useState } from 'react';
 import {
   type ContentDefaultSort,
@@ -10,7 +11,6 @@ import { AdminAlert, AdminButton } from '../../components/AdminPrimitives.tsx';
 import { CoreIconSvg } from '../../components/CoreIcon.tsx';
 import { CORE_ICONS } from '../../fields/icons.ts';
 import { __, useI18n } from '../../i18n/index.tsx';
-
 import { contentStructureKey } from './contentStructureKeys.ts';
 
 const INPUT_CLASS =
@@ -350,7 +350,7 @@ export const ContentTypeForm: React.FC<ContentTypeFormProps> = ({
                 <label key={opt.key} className="flex items-center gap-2 text-sm text-zinc-800">
                   <input type="checkbox" checked={draft.supports.includes(opt.key)} disabled={disabled}
                     onChange={e => toggleSupport(opt.key, e.target.checked)} />
-                  <span>{opt.label}</span>
+                  <span>{metadataLabel(opt, 'label', opt.label)}</span>
                 </label>
               ))}
             </div>
@@ -402,7 +402,7 @@ export const ContentTypeForm: React.FC<ContentTypeFormProps> = ({
               <label key={tax.key} className="inline-flex items-center gap-1.5 rounded border border-zinc-200 bg-zinc-50 px-2.5 py-1 text-xs text-zinc-800">
                 <input type="checkbox" checked={draft.taxonomies.includes(tax.key)} disabled={disabled}
                   onChange={e => toggleTaxonomy(tax.key, e.target.checked)} />
-                <span>{tax.label} ({tax.key})</span>
+                <span>{metadataLabel(tax, 'label', tax.label)} ({tax.key})</span>
               </label>
             ))}
           </div>

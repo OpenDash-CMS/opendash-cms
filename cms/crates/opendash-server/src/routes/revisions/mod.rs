@@ -61,7 +61,7 @@ pub(super) fn require_json_content_type(headers: &HeaderMap) -> ApiResult<()> {
 
 pub(super) fn map_restore_error(err: RestoreError) -> Response {
     match err {
-        RestoreError::MissingRefs(missing_refs) => (
+        RestoreError::MissingRefs(missing_refs) => crate::l10n::error_policy::core_json_error((
             StatusCode::CONFLICT,
             no_store_headers(None),
             Json(json!({
@@ -70,13 +70,8 @@ pub(super) fn map_restore_error(err: RestoreError) -> Response {
                 "missing_refs": missing_refs,
             })),
         )
-            .into_response(),
-        RestoreError::ValidationVeto(veto) => (
-            StatusCode::UNPROCESSABLE_ENTITY,
-            no_store_headers(None),
-            Json(veto),
-        )
-            .into_response(),
+            .into_response(), vec!["/message".to_owned()]),
+        RestoreError::ValidationVeto(veto) => crate::l10n::error_policy::veto_response(veto, no_store_headers(None)),
         RestoreError::Api(api) => api.into_response(),
     }
 }
@@ -176,6 +171,7 @@ mod tests {
             map_restore_error(RestoreError::MissingRefs(MissingRefsReport::default()));
         assert_eq!(resp_missing.status(), StatusCode::CONFLICT);
         let resp_veto = map_restore_error(RestoreError::ValidationVeto(ContentBeforeSaveVeto {
+            core_origin: true,
             code: "required_field_missing".into(),
             message: "msg".into(),
             field_errors: BTreeMap::from([("hero".into(), "Hero".into())]),

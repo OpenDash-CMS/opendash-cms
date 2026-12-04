@@ -1,3 +1,4 @@
+use crate::l10n::host_extractors::{HostJson, HostPath, HostQuery};
 use crate::{
     app::AppState,
     auth::{
@@ -63,8 +64,8 @@ struct Page {
 async fn list(
     State(db): State<SqlitePool>,
     headers: HeaderMap,
-    Path((key, id)): Path<(String, i64)>,
-    Query(q): Query<Page>,
+    HostPath((key, id)): HostPath<(String, i64)>,
+    HostQuery(q): HostQuery<Page>,
 ) -> ApiResult<Response> {
     let actor = require_session(&headers, &db).await?;
     Ok((
@@ -87,7 +88,7 @@ async fn dismiss(
     AdmittedMutation(_lease): AdmittedMutation,
     State(db): State<SqlitePool>,
     headers: HeaderMap,
-    Path(id): Path<String>,
+    HostPath(id): HostPath<String>,
 ) -> ApiResult<Response> {
     let actor = require_session_with_csrf(&headers, &db).await?;
     Ok((
@@ -175,8 +176,8 @@ pub async fn admin_patch(
     AdmittedMutation(_lease): AdmittedMutation,
     State(db): State<SqlitePool>,
     headers: HeaderMap,
-    Path((key, id)): Path<(String, i64)>,
-    Json(input): Json<Value>,
+    HostPath((key, id)): HostPath<(String, i64)>,
+    HostJson(input): HostJson<Value>,
 ) -> ApiResult<Response> {
     let actor = require_session_with_csrf(&headers, &db).await?;
     let (patch, allow) = decode_sparse_body(input)?;
