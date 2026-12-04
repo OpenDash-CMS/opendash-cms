@@ -72,6 +72,14 @@ pub(super) fn build_live_bundle_from_files(
             pkg.manifest.theme_id
         )));
     }
+    assemble_live_bundle_from_pkg(pkg, slug, fingerprint)
+}
+
+pub(super) fn assemble_live_bundle_from_pkg(
+    pkg: crate::theme::ThemePackage,
+    slug: &str,
+    fingerprint: String,
+) -> Result<LiveThemeBundle, LiveBundleBuildError> {
     let str_file = |rel: &str| -> Result<String, LiveBundleBuildError> {
         let bytes = pkg.files.get(rel).ok_or_else(|| {
             LiveBundleBuildError::Validation(format!("Thiếu tệp '{rel}' trong theme."))

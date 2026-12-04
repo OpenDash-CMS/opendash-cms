@@ -184,6 +184,7 @@ pub async fn ensure_default_starter_theme(
         if selection.revision_id.is_none() {
             activate_revision(db, themes_root, &id, Some(selection.version)).await?;
         }
+        super::live_cache::seed_live_folder_theme_cache(themes_root, STARTER_THEME_ID, pkg);
         return find_revision_by_id(db, &id)
             .await?
             .ok_or_else(|| ApiError::internal("Fallback theme unavailable"));

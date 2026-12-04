@@ -11,7 +11,9 @@ use std::{
 use opendash_core::{block_schema::BlockSchema, l10n::Catalog, theme::ThemeManifest};
 use sqlx::SqliteConnection;
 
-use super::live_bundle_builder::{LiveBundleBuildError, build_live_bundle_from_files};
+use super::live_bundle_builder::{
+    LiveBundleBuildError, assemble_live_bundle_from_pkg, build_live_bundle_from_files,
+};
 pub(crate) use super::live_fingerprint::compute_theme_dir_fingerprint;
 use super::*;
 use crate::error::{ApiError, ApiResult};
@@ -473,4 +475,31 @@ pub(crate) async fn load_live_folder_theme_blocks_in_conn(
         Err(e) => return Err(e),
     };
     Ok(Some((bundle.theme_id.clone(), bundle.blocks.clone())))
+}
+
+/// Seeds `live_cache` from an already-validated package after activation/bootstrap so the
+/// first request avoids re-running `validate_theme_files_detailed` for an unchanged disk dir.
+pub(in crate::storage) fn seed_live_folder_theme_cache(
+    themes_root: &Path,
+    slug: &str,
+    pkg: crate::theme::ThemePackage,
+) {
+    if !valid_folder_slug(slug) {
+        return;
+    }
+    let theme_dir = themes_root.join(slug);
+    let Ok(fp) = compute_theme_dir_fingerprint(&theme_dir) else {
+        return;
+    };
+    let Ok(bundle) = assemble_live_bundle_from_pkg(pkg, slug, fp) else {
+        return;
+    };
+    let key = (canonical_or_raw(themes_root), slug.to_owned());
+    let slot = CachedThemeSlot {
+        fingerprint: bundle.fingerprint.clone(),
+        expected_theme_id: bundle.theme_id.clone(),
+        state: CachedThemeState::Valid(Arc::new(bundle)),
+    };
+    let mut guard = live_cache().write().unwrap_or_else(|e| e.into_inner());
+    store_live_cache_slot(&mut guard, key, slot);
 }

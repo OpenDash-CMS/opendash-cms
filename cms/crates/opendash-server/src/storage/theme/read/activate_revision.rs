@@ -1,5 +1,25 @@
 use super::*;
 
+fn parse_manifest_extensions_and_decls(
+    manifest_json: &str,
+) -> ApiResult<(
+    crate::theme::ThemeDeclarations,
+    Option<opendash_core::admin_extensions::AdminExtensions>,
+)> {
+    let declarations = crate::theme::parse_theme_declarations(manifest_json)
+        .map_err(|msg| ApiError(axum::http::StatusCode::UNPROCESSABLE_ENTITY, msg.into()))?;
+    let extension_manifest: serde_json::Value = serde_json::from_str(manifest_json)
+        .map_err(|_| ApiError::internal("Theme manifest của revision bị hỏng."))?;
+    let extension_decls: Option<opendash_core::admin_extensions::AdminExtensions> =
+        extension_manifest
+            .get("admin_extensions")
+            .cloned()
+            .map(serde_json::from_value)
+            .transpose()
+            .map_err(|_| ApiError::internal("Admin extensions theme revision bị hỏng."))?;
+    Ok((declarations, extension_decls))
+}
+
 /// Activate or rollback to an existing immutable revision using optimistic CAS (`expected_version`).
 /// Verifies A-DURABILITY on disk before mutating `theme_active_selection`.
 pub async fn activate_revision(
@@ -43,53 +63,63 @@ pub async fn activate_revision(
     let (manifest, declarations, extension_decls, blocks, effective_revision_digest) =
         if let Some(ref slug) = folder_slug {
             let files = read_folder_theme_files(themes_root, slug)?;
-            drop(package_guard.take());
-            let (pkg, file_digests, content_digest) = validate_folder_theme_files(files)?;
-            if pkg.manifest.theme_id != revision.theme_id {
-                return Err(ApiError::bad_request(
-                    "Theme revision metadata không khớp manifest.",
-                ));
-            }
-            let declarations =
-                crate::theme::parse_theme_declarations(&pkg.manifest_json).map_err(|msg| {
-                    ApiError(axum::http::StatusCode::UNPROCESSABLE_ENTITY, msg.into())
-                })?;
-            let extension_manifest: serde_json::Value = serde_json::from_str(&pkg.manifest_json)
-                .map_err(|_| ApiError::internal("Theme manifest của revision bị hỏng."))?;
-            let extension_decls: Option<opendash_core::admin_extensions::AdminExtensions> =
-                extension_manifest
-                    .get("admin_extensions")
-                    .cloned()
-                    .map(serde_json::from_value)
-                    .transpose()
-                    .map_err(|_| ApiError::internal("Admin extensions theme revision bị hỏng."))?;
-            let blocks = crate::theme::collect_package_blocks(&pkg.files, &revision.theme_id)
-                .map_err(ApiError::bad_request)?;
-            let block_schemas: BTreeMap<String, _> = blocks
-                .iter()
-                .map(|(schema, _)| (schema.id.clone(), schema.clone()))
-                .collect();
-            let blocks_json = serde_json::to_string(&block_schemas)?;
-            let file_digests_json = serde_json::to_string(&file_digests)?;
-            synced_pkg_fields = Some((
-                pkg.manifest.version.clone(),
-                pkg.manifest_json.clone(),
-                file_digests_json,
-                blocks_json,
-                content_digest.clone(),
-            ));
-            let effective_digest = if revision.revision_id.starts_with("current:") {
-                content_digest
+            let (files_content_digest, _) = compute_canonical_file_map_digest(&files);
+            if revision.revision_id.starts_with("current:")
+                && files_content_digest == revision.revision_digest
+                && let Ok(raw_manifest) =
+                    serde_json::from_str::<ThemeManifest>(&revision.manifest_json)
+                && raw_manifest.validate().is_ok()
+                && raw_manifest.theme_id == revision.theme_id
+            {
+                let (declarations, extension_decls) =
+                    parse_manifest_extensions_and_decls(&revision.manifest_json)?;
+                let blocks = crate::theme::collect_package_blocks(&files, &revision.theme_id)
+                    .map_err(ApiError::bad_request)?;
+                (
+                    raw_manifest,
+                    declarations,
+                    extension_decls,
+                    blocks,
+                    revision.revision_digest.clone(),
+                )
             } else {
-                revision.revision_digest.clone()
-            };
-            (
-                pkg.manifest,
-                declarations,
-                extension_decls,
-                blocks,
-                effective_digest,
-            )
+                drop(package_guard.take());
+                let (pkg, file_digests, content_digest) = validate_folder_theme_files(files)?;
+                if pkg.manifest.theme_id != revision.theme_id {
+                    return Err(ApiError::bad_request(
+                        "Theme revision metadata không khớp manifest.",
+                    ));
+                }
+                let (declarations, extension_decls) =
+                    parse_manifest_extensions_and_decls(&pkg.manifest_json)?;
+                let blocks = crate::theme::collect_package_blocks(&pkg.files, &revision.theme_id)
+                    .map_err(ApiError::bad_request)?;
+                let block_schemas: BTreeMap<String, _> = blocks
+                    .iter()
+                    .map(|(schema, _)| (schema.id.clone(), schema.clone()))
+                    .collect();
+                let blocks_json = serde_json::to_string(&block_schemas)?;
+                let file_digests_json = serde_json::to_string(&file_digests)?;
+                synced_pkg_fields = Some((
+                    pkg.manifest.version.clone(),
+                    pkg.manifest_json.clone(),
+                    file_digests_json,
+                    blocks_json,
+                    content_digest.clone(),
+                ));
+                let effective_digest = if revision.revision_id.starts_with("current:") {
+                    content_digest
+                } else {
+                    revision.revision_digest.clone()
+                };
+                (
+                    pkg.manifest,
+                    declarations,
+                    extension_decls,
+                    blocks,
+                    effective_digest,
+                )
+            }
         } else {
             let manifest: ThemeManifest = serde_json::from_str(&revision.manifest_json)
                 .map_err(|_| ApiError::bad_request("Theme revision manifest v1 không hợp lệ."))?;
@@ -99,20 +129,8 @@ pub async fn activate_revision(
                     "Theme revision metadata không khớp manifest.",
                 ));
             }
-            let declarations = crate::theme::parse_theme_declarations(&revision.manifest_json)
-                .map_err(|msg| {
-                    ApiError(axum::http::StatusCode::UNPROCESSABLE_ENTITY, msg.into())
-                })?;
-            let extension_manifest: serde_json::Value =
-                serde_json::from_str(&revision.manifest_json)
-                    .map_err(|_| ApiError::internal("Theme manifest của revision bị hỏng."))?;
-            let extension_decls: Option<opendash_core::admin_extensions::AdminExtensions> =
-                extension_manifest
-                    .get("admin_extensions")
-                    .cloned()
-                    .map(serde_json::from_value)
-                    .transpose()
-                    .map_err(|_| ApiError::internal("Admin extensions theme revision bị hỏng."))?;
+            let (declarations, extension_decls) =
+                parse_manifest_extensions_and_decls(&revision.manifest_json)?;
             let durability = verify_revision_durability(themes_root, &revision);
             if durability != RevisionDurabilityStatus::Valid {
                 return Ok(RevisionActivationOutcome::CorruptRevision(durability));
