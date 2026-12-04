@@ -115,7 +115,8 @@ async fn smtp_test_override_changes_delivery_only_not_saved_recipient() {
         "smtp-override-{}",
         crate::auth::generate_random_token()
     ));
-    let secrets = crate::secrets::SecretStore::new(root);
+    let secrets =
+        crate::secrets::SecretStore::new(root.join("database").join("secrets").join("smtp"));
     let service = SmtpService::with_sender(db.clone(), secrets.clone(), recorder.clone());
     service
         .send_test_email_to(Some("override@example.com"))
@@ -162,6 +163,7 @@ async fn smtp_test_override_changes_delivery_only_not_saved_recipient() {
             .recipient_address,
         "saved@example.com"
     );
+    let _ = std::fs::remove_dir_all(&root);
 }
 
 #[tokio::test]
