@@ -1,6 +1,6 @@
 # CMS i18n completeness — feature verification
 
-Date: 2026-12-04. Environment: macOS15.8.2 Intel, rustc1.99.1, Node24.22.3, Python3.13. Branch: `feat/cms-i18n-completeness`. Status: Implemented; integrated local Tier1, native acceptance, embedding qualification and independent scoped Goldfish closure complete. Owner explicitly withheld merge.
+Date: 2026-12-04. Environment: macOS15.8.2 Intel, rustc1.99.1, Node24.22.3, Python3.13. Branch: `feat/cms-i18n-completeness`. Status: Implemented; integrated local Tier1, native acceptance, embedding qualification and independent scoped Goldfish closure complete. Owner authorized CI completion, PR676 merge and main-demo update in chat on2026-12-04 (“Oke, xử lý nốt CI rồi merge PR #676 và cập nhật demo chính để mình kiểm tra i18n nhé.”).
 
 ## Delivered behavior
 
@@ -73,7 +73,7 @@ The benchmark is intentionally ignored in the concurrent workspace sweep because
 
 ## Explicit limits
 
-- GitHub governance dispatch was refused with HTTP422 because the workflow is disabled. No Actions settings were changed; local checks do not substitute for required GitHub status checks before merge.
+- Earlier GitHub governance dispatch was refused with HTTP422 while workflows were disabled. On2026-12-04 Owner authorized resolving CI and merging; Governance and CMS Build & Test were re-enabled, with repository rules unchanged. Final-head CI receipts belong to PR676; local tests do not substitute for those checks.
 - Tier2 full release sweep and Windows/Linux native/browser runs:NOT RUN; this feature does not add a release sweep to each PR.
 - Existing mail recorder/transport fixtures run within the covered suites; external email delivery and a translated native delivery cross-product are not claimed.
 - Locale recreation preserves TinyMCE content/selection but recreates its internal undo history.
@@ -111,4 +111,8 @@ The complete `RUST_TEST_THREADS=2 python3.13 cms/scripts/run-tests.py --changed`
 |Sitemap consistency / large-site / site-media-SEO|4 /3 /23|0|
 |Theme|109|1|
 
-Ignored cases are the pre-existing sitemap allocation campaign, isolated metadata benchmark and external legacy-binary roundtrip. The benchmark has its separate actual93231fad3 execution above; no post-integration benchmark timing is inferred. Both doc-test targets had0 tests. Final integrated detached embedding passed with dev `rust-embed/debug-embed`:8 assets byte-identical while source dist was hidden, executable outside the repository. Binary SHA256: `5e60f463a4933a43a866eaa5412eb8bef2683513471e78d5f337bf814165aa10`. Artifacts: `packaged-integrated-final/results.json`. Source dist restored, owned server stopped; this is not a release sweep. Current build/strict/standards/plans/artifact/format checks passed. Source remains779dcbeac; later commits update documentation/evidence only. No merge authorized or performed.
+Ignored cases are the pre-existing sitemap allocation campaign, isolated metadata benchmark and external legacy-binary roundtrip. The benchmark has its separate actual93231fad3 execution above; no post-integration benchmark timing is inferred. Both doc-test targets had0 tests. Final integrated detached embedding passed with dev `rust-embed/debug-embed`:8 assets byte-identical while source dist was hidden, executable outside the repository. Binary SHA256: `5e60f463a4933a43a866eaa5412eb8bef2683513471e78d5f337bf814165aa10`. Artifacts: `packaged-integrated-final/results.json`. Source dist restored, owned server stopped; this is not a release sweep. Current build/strict/standards/plans/artifact/format checks passed. Source remains779dcbeac; later commits update documentation/evidence only. Owner merge authorization is recorded above; merge remains gated on final-head CI success.
+
+## Owner merge authorization and final synchronization
+
+Owner authorized finishing CI, merging PR676 and updating the main Starter demo on2026-12-04. Final sync `de2a0877a045909fa45121365690113b6b57df9e` incorporates main `6895f4df97e956bde5bfd5e1e748e7cc8da2c002` (PR677/678). Core/server/Admin source and both Core catalog files are byte-identical to the accepted checkpoint; upstream example-theme HTML/CSS/JS and a new docs-code block are retained. The only overlapping VI entry was `Blocks`; the accepted feature translation `Khối` is retained. Four new example-theme labels were added to the owning opendashcms-theme POT/VI/MO (248 compiled entries); strict15257/158/9/0, standards and plans passed. Previous1025 Rust/native results retain their accepted source identity; final scoped package/native checks and GitHub CI validate this synchronization. No branch rule changes or CI bypass are authorized.
