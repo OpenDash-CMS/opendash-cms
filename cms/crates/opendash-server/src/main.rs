@@ -16,6 +16,7 @@ mod cli_storage;
 mod cli_theme;
 mod config;
 mod contact;
+mod contact_sheets;
 mod content_render;
 mod dev_mode;
 mod document;
