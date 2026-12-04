@@ -31,6 +31,7 @@ pub(super) struct PutValidationOutcome {
 fn complete_blocks_from_map(
     files: &BTreeMap<String, Vec<u8>>,
     owner_id: &str,
+    theme_policy: Option<&crate::template_sec::ThemeUrlPolicy>,
 ) -> Result<Vec<(BlockSchema, String)>, ThemeValidationError> {
     let mut slugs = BTreeSet::new();
     for path in files.keys().filter(|p| p.starts_with("blocks/")) {
@@ -50,7 +51,38 @@ fn complete_blocks_from_map(
             }
         }
     }
-    crate::theme::collect_package_blocks_detailed(&subset, owner_id)
+    crate::theme::collect_package_blocks_detailed(&subset, owner_id, theme_policy)
+}
+
+fn theme_block_policy_from_sim(
+    sim_files: &BTreeMap<String, Vec<u8>>,
+    expected_theme_id: &str,
+) -> Result<Option<crate::template_sec::ThemeUrlPolicy>, ThemeValidationError> {
+    let Some(bytes) = sim_files.get("theme.json") else {
+        return Ok(None);
+    };
+    let manifest_json = std::str::from_utf8(bytes)
+        .map_err(|_| diag_err("theme.json", "invalid_utf8", "theme.json phải là UTF-8."))?;
+    let raw_manifest: ThemeManifest = serde_json::from_slice(bytes).map_err(|_| {
+        diag_err(
+            "theme.json",
+            "invalid_manifest",
+            "theme.json không đúng schema theme v1.",
+        )
+    })?;
+    let file_paths: BTreeSet<String> = sim_files.keys().cloned().collect();
+    let manifest = resolve_effective_manifest(&raw_manifest, &file_paths, &BTreeMap::new())
+        .map_err(|msg| diag_err("theme.json", "manifest_resolution_error", msg))?;
+    let decls = crate::theme::parse_theme_declarations(manifest_json)
+        .map_err(|msg| diag_err("theme.json", "invalid_declarations", msg))?;
+    let policy = crate::theme::build_theme_block_url_policy(
+        manifest_json,
+        &manifest.assets,
+        expected_theme_id,
+        &decls,
+    )
+    .map_err(|msg| diag_err("theme.json", "invalid_url_policy", msg))?;
+    Ok(Some(policy))
 }
 
 fn validate_theme_sources_for_sim(
@@ -95,9 +127,16 @@ fn validate_theme_sources_for_sim(
     let file_paths: BTreeSet<String> = sim_files.keys().cloned().collect();
     let manifest = resolve_effective_manifest(&raw_manifest, &file_paths, &pattern_meta)
         .map_err(|msg| diag_err("theme.json", "manifest_resolution_error", msg))?;
-    let blocks = complete_blocks_from_map(sim_files, &manifest.theme_id)?;
     let declarations = crate::theme::parse_theme_declarations(manifest_json)
         .map_err(|msg| diag_err("theme.json", "invalid_declarations", msg))?;
+    let block_policy = crate::theme::build_theme_block_url_policy(
+        manifest_json,
+        &manifest.assets,
+        &manifest.theme_id,
+        &declarations,
+    )
+    .map_err(|msg| diag_err("theme.json", "invalid_url_policy", msg))?;
+    let blocks = complete_blocks_from_map(sim_files, &manifest.theme_id, Some(&block_policy))?;
     let url_policy =
         crate::storage::settings::theme_url_policy_with_assets(manifest_json, &manifest.assets)
             .map_err(|msg| diag_err("theme.json", "invalid_url_policy", msg))?;
@@ -283,14 +322,21 @@ pub(super) fn validate_put_candidate(
                     let html = std::str::from_utf8(hb).map_err(|_| {
                         diag_err(&html_path, "invalid_utf8", "render.html must be UTF-8.")
                     })?;
-                    crate::template_sec::validate_block_template_csec(&schema.id, html, &schema)
-                        .map_err(|msg| {
-                            ThemeValidationError::from_diag(
-                                format!("{html_path}: {msg}"),
-                                diag_from_template_message(&html_path, html, msg),
-                                V2ZipError::BadRequest(msg),
-                            )
-                        })?;
+                    let block_policy = theme_block_policy_from_sim(&sim_files, expected_theme_id)?;
+                    crate::template_sec::validate_block_template_csec_with_policy(
+                        &schema.id,
+                        html,
+                        &schema,
+                        schema.supports_children,
+                        block_policy.as_ref(),
+                    )
+                    .map_err(|msg| {
+                        ThemeValidationError::from_diag(
+                            format!("{html_path}: {msg}"),
+                            diag_from_template_message(&html_path, html, msg),
+                            V2ZipError::BadRequest(msg),
+                        )
+                    })?;
                 }
                 (Some(jb), None) => {
                     synced_block = false;
@@ -332,8 +378,13 @@ pub(super) fn validate_put_candidate(
                         presets: vec![],
                         fields: vec![],
                     };
-                    crate::template_sec::validate_block_template_csec_with_children(
-                        &dummy.id, src, &dummy, true,
+                    let block_policy = theme_block_policy_from_sim(&sim_files, expected_theme_id)?;
+                    crate::template_sec::validate_block_template_csec_with_policy(
+                        &dummy.id,
+                        src,
+                        &dummy,
+                        true,
+                        block_policy.as_ref(),
                     )
                     .map_err(|msg| {
                         ThemeValidationError::from_diag(
@@ -352,7 +403,9 @@ pub(super) fn validate_put_candidate(
         "pattern" => {
             let (_, doc) = ThemePatternFile::from_json(bytes)
                 .map_err(|e| diag_err(rel_path, "invalid_pattern", e.to_string()))?;
-            let blocks = complete_blocks_from_map(&sim_files, expected_theme_id)?;
+            let block_policy = theme_block_policy_from_sim(&sim_files, expected_theme_id)?;
+            let blocks =
+                complete_blocks_from_map(&sim_files, expected_theme_id, block_policy.as_ref())?;
             let mut catalog = RegistryCatalog::new();
             for b in crate::storage::page::embedded_core_block_defs().values() {
                 catalog.insert_loaded(

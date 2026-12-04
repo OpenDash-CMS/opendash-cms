@@ -99,6 +99,8 @@ pub fn schema_json_for_kind(kind: &str) -> Option<Value> {
                 "terms": { "type": "array", "items": { "type": "object" } },
                 "entries": { "type": "array", "items": { "type": "object" } },
                 "menus": { "type": "array", "items": { "type": "object" } },
+                "media": { "type": "array", "items": { "type": "object" } },
+                "contact_forms": { "type": "array", "items": { "type": "object" } },
                 "reading": {
                     "type": "object",
                     "properties": {

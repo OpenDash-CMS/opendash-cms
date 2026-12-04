@@ -33369,3 +33369,131 @@ msgstr ""
 #: cms:sheets-integration
 msgid "Could not connect to Google Sheets ({0})."
 msgstr ""
+
+#: core:l10n
+msgid "Send Message"
+msgstr ""
+
+#: admin:contact.schema
+msgid "Placeholder {{value1}}"
+msgstr ""
+
+#: admin:contact.schema
+msgid "Placeholder text"
+msgstr ""
+
+#: admin:contact.schema
+msgid "Default value {{value1}}"
+msgstr ""
+
+#: admin:contact.schema
+msgid "Checked"
+msgstr ""
+
+#: admin:contact.schema
+msgid "Unchecked"
+msgstr ""
+
+#: admin:contact.schema
+msgid "Default value"
+msgstr ""
+
+#: admin:contact.schema
+msgid "Field width {{value1}}"
+msgstr ""
+
+#: admin:contact.schema
+msgid "Full width (12/12)"
+msgstr ""
+
+#: admin:contact.schema
+msgid "1/2 width (6/12)"
+msgstr ""
+
+#: admin:contact.schema
+msgid "1/3 width (4/12)"
+msgstr ""
+
+#: admin:contact.schema
+msgid "2/3 width (8/12)"
+msgstr ""
+
+#: admin:contact.schema
+msgid "{{cols}}/12 width"
+msgstr ""
+
+#: builtin_blocks:list
+msgid "Published Date (Newest)"
+msgstr ""
+
+#: builtin_blocks:list
+msgid "Menu Order"
+msgstr ""
+
+#: builtin_blocks:list
+msgid "Title (A–Z)"
+msgstr ""
+
+#: builtin_blocks:list
+msgid "Show Pagination"
+msgstr ""
+
+#: builtin_blocks:list
+msgid "Grid Gap"
+msgstr ""
+
+#: builtin_blocks:loop-item
+msgid "Unstyled"
+msgstr ""
+
+#: builtin_blocks:row
+msgid "Stack Columns Below"
+msgstr ""
+
+#: builtin_blocks:row
+msgid "Tablet (< 768px)"
+msgstr ""
+
+#: builtin_blocks:row
+msgid "Desktop (< 1024px)"
+msgstr ""
+
+#: builtin_blocks:row
+msgid "Never (Keep Columns)"
+msgstr ""
+
+#: builtin_blocks:section
+msgid "Full-Bleed (Edge to Edge)"
+msgstr ""
+
+#: server:error:template_sec.dynamic_od_image_param_safe_text
+msgid "Dynamic od_image() attribute parameters may only reference safe text fields."
+msgstr ""
+
+#: server:error:template_sec.undeclared_entry_field_body_only
+msgid "Undeclared entry.fields.* variables may only be output in the HTML body."
+msgstr ""
+
+#: server:error:contact.checkbox_field_no_placeholder
+msgid "Checkbox field '{0}' does not support a placeholder."
+msgstr ""
+
+#: server:error:contact.invalid_field_placeholder
+msgid "Invalid placeholder for field '{0}'."
+msgstr ""
+
+#: server:error:contact.empty_field_default_value
+msgid "Default value for field '{0}' cannot be empty."
+msgstr ""
+
+#: server:error:contact.invalid_field_default_value
+msgid "Invalid default value for field '{0}'."
+msgstr ""
+
+#: server:error:contact.invalid_field_col_span
+msgid "col_span for field '{0}' must be between 1 and 12."
+msgstr ""
+
+#: server:error:contact.contact_form_already_exists
+msgid "Contact form '{0}' already exists."
+msgstr ""

@@ -52,7 +52,22 @@
           "label": "Full Width"
         }
       ],
-      "default": "boxed"
+      "default": "boxed",
+      "conditions": [
+        [
+          {
+            "field": "bleed",
+            "op": "neq",
+            "value": true
+          }
+        ]
+      ]
+    },
+    {
+      "type": "boolean",
+      "key": "bleed",
+      "label": "Full-Bleed (Edge to Edge)",
+      "default": false
     },
     {
       "type": "radio_buttons",

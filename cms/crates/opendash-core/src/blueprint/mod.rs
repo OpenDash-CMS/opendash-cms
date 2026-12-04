@@ -27,6 +27,36 @@ pub struct BlueprintApplyCounts {
     pub terms: usize,
     pub entries: usize,
     pub menus: usize,
+    #[serde(default)]
+    pub media: usize,
+    #[serde(default)]
+    pub contact_forms: usize,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct BlueprintMediaSpec {
+    pub key: String,
+    #[serde(default)]
+    pub file: Option<String>,
+    #[serde(default)]
+    pub alt: Option<String>,
+    #[serde(default)]
+    pub title: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct BlueprintEntryTermRef {
+    pub taxonomy: String,
+    pub slug: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct BlueprintContactFormSpec {
+    pub slug: String,
+    pub title: String,
+    #[serde(default)]
+    pub status: Option<String>,
+    pub schema: crate::contact::FormSchema,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -116,6 +146,12 @@ pub struct BlueprintEntrySpec {
     pub fields: Option<BTreeMap<String, Value>>,
     #[serde(default)]
     pub builder_blocks: Option<Vec<Value>>,
+    #[serde(default)]
+    pub excerpt: Option<String>,
+    #[serde(default)]
+    pub page_layout_key: Option<String>,
+    #[serde(default)]
+    pub terms: Vec<BlueprintEntryTermRef>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -160,7 +196,21 @@ pub struct SiteBlueprintV1 {
     #[serde(default)]
     pub menus: Vec<BlueprintMenuSpec>,
     #[serde(default)]
+    pub media: Vec<BlueprintMediaSpec>,
+    #[serde(default)]
+    pub contact_forms: Vec<BlueprintContactFormSpec>,
+    #[serde(default)]
     pub reading: Option<BlueprintReadingSpec>,
+}
+
+fn valid_blueprint_ref_key(s: &str) -> bool {
+    let bytes = s.as_bytes();
+    !bytes.is_empty()
+        && bytes.len() <= 64
+        && matches!(bytes[0], b'a'..=b'z' | b'0'..=b'9')
+        && bytes
+            .iter()
+            .all(|b| matches!(b, b'a'..=b'z' | b'0'..=b'9' | b'_' | b'-'))
 }
 
 impl SiteBlueprintV1 {
@@ -251,6 +301,112 @@ impl SiteBlueprintV1 {
                     message: "status must be 'draft' or 'published'".into(),
                 });
             }
+            if let Some(ex) = entry.excerpt.as_deref()
+                && (ex.chars().count() > 2000
+                    || ex
+                        .chars()
+                        .any(|c| c.is_control() && !matches!(c, '\n' | '\r' | '\t')))
+            {
+                errors.push(BlueprintFieldError {
+                    path: format!("entries[{i}].excerpt"),
+                    message: "excerpt contains control characters or exceeds 2000 chars".into(),
+                });
+            }
+            if let Some(layout_key) = entry.page_layout_key.as_deref()
+                && (entry.content_type != "page" || !valid_blueprint_ref_key(layout_key))
+            {
+                errors.push(BlueprintFieldError {
+                    path: format!("entries[{i}].page_layout_key"),
+                    message: "page_layout_key is only allowed on 'page' with valid key".into(),
+                });
+            }
+            for (ti, tref) in entry.terms.iter().enumerate() {
+                if !crate::id::valid_snake_key(&tref.taxonomy) {
+                    errors.push(BlueprintFieldError {
+                        path: format!("entries[{i}].terms[{ti}].taxonomy"),
+                        message: "invalid taxonomy snake_key".into(),
+                    });
+                }
+                if tref.slug.trim().is_empty()
+                    || tref.slug.len() > 120
+                    || tref.slug.chars().any(char::is_control)
+                {
+                    errors.push(BlueprintFieldError {
+                        path: format!("entries[{i}].terms[{ti}].slug"),
+                        message: "term slug must be non-empty <= 120 chars".into(),
+                    });
+                }
+            }
+        }
+        if self.media.len() > 64 {
+            errors.push(BlueprintFieldError {
+                path: "media".into(),
+                message: "blueprint media cannot exceed 64 items".into(),
+            });
+        }
+        let mut seen_media = std::collections::BTreeSet::new();
+        for (i, m) in self.media.iter().enumerate() {
+            if !valid_blueprint_ref_key(&m.key) || !seen_media.insert(m.key.as_str()) {
+                errors.push(BlueprintFieldError {
+                    path: format!("media[{i}].key"),
+                    message: "media key must be unique [a-z0-9][a-z0-9_-]* (<= 64 chars)".into(),
+                });
+            }
+            if let Some(file) = m.file.as_deref()
+                && (file.trim().is_empty() || file.chars().count() > 512)
+            {
+                errors.push(BlueprintFieldError {
+                    path: format!("media[{i}].file"),
+                    message: "media.file must be 1..=512 chars".into(),
+                });
+            }
+            for (field_name, opt) in [("alt", m.alt.as_deref()), ("title", m.title.as_deref())] {
+                if let Some(val) = opt
+                    && (val.chars().count() > 240 || val.chars().any(char::is_control))
+                {
+                    errors.push(BlueprintFieldError {
+                        path: format!("media[{i}].{field_name}"),
+                        message: "media alt/title must be <= 240 chars without control chars"
+                            .into(),
+                    });
+                }
+            }
+        }
+        let mut seen_forms = std::collections::BTreeSet::new();
+        for (i, cf) in self.contact_forms.iter().enumerate() {
+            if !crate::id::valid_kebab_segment_with_limit(&cf.slug, 64)
+                || !seen_forms.insert(cf.slug.as_str())
+            {
+                errors.push(BlueprintFieldError {
+                    path: format!("contact_forms[{i}].slug"),
+                    message: "contact form slug must be unique kebab-case <= 64 bytes".into(),
+                });
+            }
+            let title_trimmed = cf.title.trim();
+            if title_trimmed.is_empty()
+                || title_trimmed.chars().count() > 160
+                || title_trimmed.chars().any(char::is_control)
+            {
+                errors.push(BlueprintFieldError {
+                    path: format!("contact_forms[{i}].title"),
+                    message: "contact form title must be 1..=160 chars without control chars"
+                        .into(),
+                });
+            }
+            if let Some(st) = cf.status.as_deref()
+                && !matches!(st, "active" | "disabled")
+            {
+                errors.push(BlueprintFieldError {
+                    path: format!("contact_forms[{i}].status"),
+                    message: "status must be 'active' or 'disabled'".into(),
+                });
+            }
+            if let Err(msg) = crate::contact::validate_form_schema(&cf.schema) {
+                errors.push(BlueprintFieldError {
+                    path: format!("contact_forms[{i}].schema"),
+                    message: msg,
+                });
+            }
         }
         for (i, menu) in self.menus.iter().enumerate() {
             if !crate::id::valid_snake_key(&menu.key) {
@@ -265,5 +421,48 @@ impl SiteBlueprintV1 {
         } else {
             Err(errors)
         }
+    }
+}
+
+#[cfg(test)]
+mod spec_b_tests {
+    use super::*;
+
+    #[test]
+    fn blueprint_validates_media_forms_terms_and_legacy_backcompat() {
+        let legacy: SiteBlueprintV1 = serde_json::from_str(r#"{"blueprint_version":1}"#).unwrap();
+        assert!(legacy.media.is_empty() && legacy.contact_forms.is_empty());
+        assert!(legacy.validate().is_ok());
+
+        let valid: SiteBlueprintV1 = serde_json::from_value(serde_json::json!({
+            "blueprint_version": 1,
+            "media": [{ "key": "hero-img", "file": "assets/hero.png", "alt": "Hero" }],
+            "contact_forms": [{
+                "slug": "lead-form",
+                "title": "Lead Form",
+                "schema": {
+                    "version": 1,
+                    "fields": [{ "key": "name", "label": "Name", "kind": "text", "col_span": 6 }]
+                }
+            }],
+            "entries": [{
+                "content_type": "page",
+                "slug": "home",
+                "title": "Home",
+                "excerpt": "Welcome",
+                "page_layout_key": "full-width",
+                "terms": [{ "taxonomy": "category", "slug": "news" }]
+            }]
+        }))
+        .unwrap();
+        assert!(valid.validate().is_ok());
+
+        let mut dup_media = valid.clone();
+        dup_media.media.push(dup_media.media[0].clone());
+        assert!(dup_media.validate().is_err());
+
+        let mut bad_layout = valid.clone();
+        bad_layout.entries[0].content_type = "post".into();
+        assert!(bad_layout.validate().is_err());
     }
 }

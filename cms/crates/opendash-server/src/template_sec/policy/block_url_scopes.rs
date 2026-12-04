@@ -14,21 +14,24 @@ impl BlockSchemaTemplateContext {
         schema: &opendash_core::block_schema::BlockSchema,
         supports_children: bool,
     ) -> Self {
-        // Identically named typed custom controls describe their theme-option
-        // source too. Options-only capability flags never enter block.json.
-        let mut option_specs = schema.fields.clone();
-        for field in &mut option_specs {
-            field.public = !field.is_ui_only();
-        }
-        let policy = ThemeUrlPolicy::from_option_specs(&[], BTreeSet::new())
-            .with_extra_site_and_theme_options(&[], &option_specs);
+        Self::from_schema_with_children_and_policy(schema, supports_children, None)
+    }
+
+    pub(crate) fn from_schema_with_children_and_policy(
+        schema: &opendash_core::block_schema::BlockSchema,
+        supports_children: bool,
+        theme_policy: Option<&ThemeUrlPolicy>,
+    ) -> Self {
+        let policy = theme_policy
+            .cloned()
+            .unwrap_or_else(|| ThemeUrlPolicy::from_option_specs(&[], BTreeSet::new()));
         let mut root = BTreeMap::new();
         for field in &schema.fields {
             if let Some(node) = field_template_node_from_spec(field) {
                 root.insert(field.key.clone(), Some(UrlSourceKind::FieldNode(node)));
             }
         }
-        extend_part_block_scopes(&mut root, schema);
+        extend_part_block_scopes(&mut root, schema, &policy.entry_field_nodes);
         let parent_ctx_node = FieldTemplateNode::Group(BTreeMap::from([
             ("parent_id".to_owned(), FieldTemplateNode::Scalar),
             ("parent_block_id".to_owned(), FieldTemplateNode::Scalar),
@@ -89,7 +92,10 @@ pub(crate) fn classify_node_and_tail(
         (FieldTemplateNode::Richtext, &[]) => Some(BlockSensitiveKind::Richtext),
         (FieldTemplateNode::Richtext, _) => Some(BlockSensitiveKind::ObjectOrNonScalar),
         (FieldTemplateNode::Url, &[]) => Some(BlockSensitiveKind::HrefUrl),
-        (FieldTemplateNode::Url, _) => Some(BlockSensitiveKind::ObjectOrNonScalar),
+        (FieldTemplateNode::MediaUrl, &[]) => Some(BlockSensitiveKind::MediaUrl),
+        (FieldTemplateNode::Url | FieldTemplateNode::MediaUrl, _) => {
+            Some(BlockSensitiveKind::ObjectOrNonScalar)
+        }
         (FieldTemplateNode::Link, &["url"]) => Some(BlockSensitiveKind::HrefUrl),
         (FieldTemplateNode::Link, &["label" | "target" | "rel" | "new_tab" | "nofollow"]) => None,
         (FieldTemplateNode::Link, _) => Some(BlockSensitiveKind::ObjectOrNonScalar),
@@ -100,9 +106,15 @@ pub(crate) fn classify_node_and_tail(
             None
         }
         (FieldTemplateNode::Media, _) => Some(BlockSensitiveKind::ObjectOrNonScalar),
-        (FieldTemplateNode::Gallery, _)
-        | (FieldTemplateNode::Group(_), _)
-        | (FieldTemplateNode::Repeater(_), _) => Some(BlockSensitiveKind::ObjectOrNonScalar),
+        (FieldTemplateNode::EntryFieldsMap(_), &[_]) => Some(BlockSensitiveKind::OpaqueScalar),
+        (
+            FieldTemplateNode::EntryFieldsMap(_)
+            | FieldTemplateNode::Gallery
+            | FieldTemplateNode::TaxonomyTermsMap
+            | FieldTemplateNode::Group(_)
+            | FieldTemplateNode::Repeater(_),
+            _,
+        ) => Some(BlockSensitiveKind::ObjectOrNonScalar),
         (FieldTemplateNode::EntryRef { multiple: false }, &["url"]) => {
             Some(BlockSensitiveKind::HrefUrl)
         }
@@ -141,6 +153,9 @@ pub(crate) fn classify_block_sensitive_expr(
     scopes: &UrlScopeStack,
     policy: &ThemeUrlPolicy,
 ) -> Option<BlockSensitiveKind> {
+    if is_safe_length_filter(expr, scopes, policy) {
+        return None;
+    }
     if let Some((_sub, attrs)) = resolve_menu_get_item_subscript(expr) {
         return match attrs.as_slice() {
             ["title" | "menu_key" | "menu_id"] => None,
@@ -159,12 +174,13 @@ pub(crate) fn classify_block_sensitive_expr(
         {
             return Some(BlockSensitiveKind::ObjectOrNonScalar);
         }
-        if root == "theme_options" {
-            return resolve_field_node_and_tail("options", &attrs, scopes, policy)
-                .and_then(|(node, tail)| classify_node_and_tail(node, tail));
-        }
-        if matches!(root, "options" | "site_options") {
-            return match resolve_field_node_and_tail(root, &attrs, scopes, policy) {
+        if matches!(root, "options" | "site_options" | "theme_options") {
+            let lookup = if root == "theme_options" {
+                "options"
+            } else {
+                root
+            };
+            return match resolve_field_node_and_tail(lookup, &attrs, scopes, policy) {
                 Some((node, tail)) => classify_node_and_tail(node, tail),
                 None => Some(BlockSensitiveKind::ObjectOrNonScalar),
             };
@@ -178,6 +194,8 @@ pub(crate) fn classify_block_sensitive_expr(
         if scopes.lookup(root).is_some() {
             return Some(BlockSensitiveKind::ObjectOrNonScalar);
         }
+    } else if let Some((node, tail)) = resolve_expr_field_node(expr, scopes, policy) {
+        return classify_node_and_tail(&node, &tail);
     }
     None
 }
@@ -187,6 +205,9 @@ pub(crate) fn block_expr_touches_sensitive(
     scopes: &UrlScopeStack,
     policy: &ThemeUrlPolicy,
 ) -> bool {
+    if is_safe_length_filter(expr, scopes, policy) {
+        return false;
+    }
     if let Some(attrs) = resolve_menu_dot_chain(expr) {
         return !matches!(attrs.as_slice(), [_slot, "title" | "menu_key" | "menu_id"]);
     }
@@ -195,16 +216,19 @@ pub(crate) fn block_expr_touches_sensitive(
             || !matches!(attrs.as_slice(), ["title" | "menu_key" | "menu_id"]);
     }
     if let Some((root, attrs)) = extract_attr_chain(expr) {
-        if matches!(root, "options" | "site_options") {
-            return match resolve_field_node_and_tail(root, &attrs, scopes, policy) {
+        if matches!(root, "options" | "site_options" | "theme_options") {
+            if attrs.is_empty() {
+                return true;
+            }
+            let lookup = if root == "theme_options" {
+                "options"
+            } else {
+                root
+            };
+            return match resolve_field_node_and_tail(lookup, &attrs, scopes, policy) {
                 Some((node, tail)) => classify_node_and_tail(node, tail).is_some(),
                 None => true,
             };
-        }
-        if root == "theme_options" {
-            return attrs.is_empty()
-                || resolve_field_node_and_tail("options", &attrs, scopes, policy)
-                    .is_some_and(|(node, tail)| classify_node_and_tail(node, tail).is_some());
         }
         if root == "menus" {
             return true;
@@ -218,6 +242,11 @@ pub(crate) fn block_expr_touches_sensitive(
         if scopes.lookup(root).is_some() {
             return true;
         }
+    } else if (matches!(expr, Expr::GetAttr(_))
+        || matches!(expr, Expr::Filter(f) if matches!(f.name, "first" | "last") && f.args.is_empty()))
+        && let Some((node, tail)) = resolve_expr_field_node(expr, scopes, policy)
+    {
+        return classify_node_and_tail(&node, &tail).is_some();
     }
     if classify_block_sensitive_expr(expr, scopes, policy).is_some() {
         return true;
@@ -401,14 +430,19 @@ pub(crate) fn check_block_expr_restrictions(
             if f.name == "safe" {
                 return Err("C-SEC forbids the `safe` filter in block templates.");
             }
-            let default_media_ok = f.name == "default"
-                && f.expr.as_ref().is_some_and(|e| {
-                    matches!(
-                        classify_block_sensitive_expr(e, scopes, policy),
-                        Some(BlockSensitiveKind::MediaUrl)
-                    )
-                });
-            if (!default_media_ok
+            let safe_length = is_safe_length_filter(expr, scopes, policy);
+            let safe_first_last = matches!(f.name, "first" | "last")
+                && f.args.is_empty()
+                && resolve_expr_field_node(expr, scopes, policy).is_some();
+            let default_url_ok = extract_safe_default_filter(expr, true).is_some_and(|e| {
+                matches!(
+                    classify_block_sensitive_expr(e, scopes, policy),
+                    Some(BlockSensitiveKind::MediaUrl | BlockSensitiveKind::HrefUrl)
+                )
+            });
+            if (!safe_length
+                && !safe_first_last
+                && !default_url_ok
                 && f.expr
                     .as_ref()
                     .is_some_and(|e| block_expr_touches_sensitive(e, scopes, policy)))
@@ -498,101 +532,10 @@ pub(crate) fn check_block_call_arg_restrictions(
     scopes: &UrlScopeStack,
     policy: &ThemeUrlPolicy,
 ) -> Result<(), &'static str> {
+    use minijinja::machinery::ast::CallArg;
     match arg {
-        minijinja::machinery::ast::CallArg::Pos(e)
-        | minijinja::machinery::ast::CallArg::Kwarg(_, e)
-        | minijinja::machinery::ast::CallArg::PosSplat(e)
-        | minijinja::machinery::ast::CallArg::KwargSplat(e) => {
+        CallArg::Pos(e) | CallArg::Kwarg(_, e) | CallArg::PosSplat(e) | CallArg::KwargSplat(e) => {
             check_block_expr_restrictions(e, scopes, policy)
         }
     }
-}
-
-pub(crate) fn is_valid_block_url_expr(
-    expr: &Expr<'_>,
-    slot: UrlAttrSlot,
-    scopes: &UrlScopeStack,
-    policy: &ThemeUrlPolicy,
-) -> bool {
-    if extract_attr_chain(expr).is_some_and(|(root, _)| root == "theme_options") {
-        return false;
-    }
-    if slot == UrlAttrSlot::FormAction {
-        return extract_attr_chain(expr)
-            .is_some_and(|(root, attrs)| root == "locale" && attrs.as_slice() == ["search_url"]);
-    }
-    match classify_block_sensitive_expr(expr, scopes, policy) {
-        Some(BlockSensitiveKind::HrefUrl) => {
-            matches!(slot, UrlAttrSlot::AnchorHref | UrlAttrSlot::Cite)
-        }
-        Some(BlockSensitiveKind::MediaUrl) => {
-            matches!(slot, UrlAttrSlot::AnchorHref | UrlAttrSlot::SrcAndHref)
-        }
-        _ => false,
-    }
-}
-
-pub(crate) fn resolve_block_collection_source(
-    expr: &Expr<'_>,
-    scopes: &UrlScopeStack,
-    policy: &ThemeUrlPolicy,
-) -> Option<UrlSourceKind> {
-    if let Some((root, attrs)) = extract_attr_chain(expr)
-        && let Some((node, &[])) = resolve_field_node_and_tail(root, &attrs, scopes, policy)
-    {
-        return match node {
-            FieldTemplateNode::Repeater(fields) => Some(UrlSourceKind::FieldNode(
-                FieldTemplateNode::Group(fields.clone()),
-            )),
-            FieldTemplateNode::Gallery => Some(UrlSourceKind::FieldNode(FieldTemplateNode::Media)),
-            FieldTemplateNode::EntryRef { .. } => {
-                Some(UrlSourceKind::FieldNode(FieldTemplateNode::EntryRef {
-                    multiple: false,
-                }))
-            }
-            FieldTemplateNode::TermRef { .. } => {
-                Some(UrlSourceKind::FieldNode(FieldTemplateNode::TermRef {
-                    multiple: false,
-                }))
-            }
-            _ => None,
-        };
-    }
-    if let Some((_sub, attrs)) = resolve_menu_get_item_subscript(expr)
-        && attrs.as_slice() == ["items"]
-    {
-        return Some(UrlSourceKind::TrustedLink);
-    }
-    if let Some(attrs) = resolve_menu_dot_chain(expr)
-        && matches!(attrs.as_slice(), [_slot, "items"])
-    {
-        return Some(UrlSourceKind::TrustedLink);
-    }
-    if let Expr::GetAttr(g) = expr
-        && g.name == "children"
-        && let Expr::Var(v) = &g.expr
-        && scopes.lookup(v.id) == Some(&UrlSourceKind::TrustedLink)
-    {
-        return Some(UrlSourceKind::TrustedLink);
-    }
-    None
-}
-
-pub(crate) fn walk_block_ast_sequence(
-    children: &[Stmt<'_>],
-    mut states: BTreeSet<ThemeHtmlState>,
-    mut scopes: UrlScopeStack,
-    policy: &ThemeUrlPolicy,
-    walk_ctx: &mut BlockWalkContext,
-) -> Result<(BTreeSet<ThemeHtmlState>, UrlScopeStack), &'static str> {
-    for child in children {
-        let (next_states, next_scopes) =
-            walk_block_ast_stmt(child, states, scopes, policy, walk_ctx)?;
-        states = next_states;
-        scopes = next_scopes;
-        if states.len() > MAX_THEME_WALKER_STATES {
-            return Err("Too many HTML states in the block template.");
-        }
-    }
-    Ok((states, scopes))
 }

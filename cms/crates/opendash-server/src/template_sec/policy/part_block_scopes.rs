@@ -3,6 +3,7 @@ use super::*;
 pub(crate) fn extend_part_block_scopes(
     root: &mut BTreeMap<String, Option<UrlSourceKind>>,
     schema: &opendash_core::block_schema::BlockSchema,
+    entry_fields: &BTreeMap<String, FieldTemplateNode>,
 ) {
     let mut display = BTreeMap::new();
     for key in [
@@ -123,6 +124,8 @@ pub(crate) fn extend_part_block_scopes(
                 BTreeMap::from([
                     ("id".to_owned(), FieldTemplateNode::Scalar),
                     ("title".to_owned(), FieldTemplateNode::Scalar),
+                    ("slug".to_owned(), FieldTemplateNode::Scalar),
+                    ("type_key".to_owned(), FieldTemplateNode::Scalar),
                     ("excerpt".to_owned(), FieldTemplateNode::Scalar),
                     ("published_at".to_owned(), FieldTemplateNode::Scalar),
                     (
@@ -147,14 +150,24 @@ pub(crate) fn extend_part_block_scopes(
                     ),
                     ("reading_time_minutes".to_owned(), FieldTemplateNode::Scalar),
                     ("url".to_owned(), FieldTemplateNode::Url),
+                    ("cover_url".to_owned(), FieldTemplateNode::MediaUrl),
+                    ("cover_media".to_owned(), FieldTemplateNode::Media),
                     ("cover".to_owned(), FieldTemplateNode::Media),
                     (
                         "fields".to_owned(),
-                        FieldTemplateNode::Group(BTreeMap::from([(
-                            "summary".to_owned(),
-                            FieldTemplateNode::Scalar,
-                        )])),
+                        FieldTemplateNode::EntryFieldsMap({
+                            let mut fields = entry_fields.clone();
+                            fields
+                                .entry("summary".to_owned())
+                                .or_insert(FieldTemplateNode::Scalar);
+                            fields
+                        }),
                     ),
+                    (
+                        "all_terms".to_owned(),
+                        FieldTemplateNode::Repeater(public_term_fields_map()),
+                    ),
+                    ("terms".to_owned(), FieldTemplateNode::TaxonomyTermsMap),
                     (
                         "primary_category".to_owned(),
                         FieldTemplateNode::Group(BTreeMap::from([
@@ -175,8 +188,18 @@ pub(crate) fn extend_part_block_scopes(
                 ("excerpt".to_owned(), FieldTemplateNode::Scalar),
                 ("url".to_owned(), FieldTemplateNode::Url),
                 ("cover".to_owned(), FieldTemplateNode::Media),
-                ("cover_url".to_owned(), FieldTemplateNode::Url),
+                ("cover_url".to_owned(), FieldTemplateNode::MediaUrl),
             ]),
         ))),
     );
+}
+
+pub(super) fn public_term_fields_map() -> BTreeMap<String, FieldTemplateNode> {
+    BTreeMap::from([
+        ("id".to_owned(), FieldTemplateNode::Scalar),
+        ("kind".to_owned(), FieldTemplateNode::Scalar),
+        ("name".to_owned(), FieldTemplateNode::Scalar),
+        ("slug".to_owned(), FieldTemplateNode::Scalar),
+        ("url".to_owned(), FieldTemplateNode::Url),
+    ])
 }

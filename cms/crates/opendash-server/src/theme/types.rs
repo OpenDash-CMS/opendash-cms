@@ -148,12 +148,19 @@ fn validate_theme_files_detailed_inner(
         crate::storage::import::validate_sample_option_values(&sample, &option_schema)
             .map_err(|msg| bad_request_err("theme.json", "invalid_sample", msg))?;
     }
+    let declarations = parse_theme_declarations(&manifest_json)
+        .map_err(|msg| bad_request_err("theme.json", "invalid_declarations", msg))?;
+    let block_policy = build_theme_block_url_policy(
+        &manifest_json,
+        &manifest.assets,
+        &manifest.theme_id,
+        &declarations,
+    )
+    .map_err(|msg| bad_request_err("theme.json", "invalid_url_policy", msg))?;
+    let blocks = collect_package_blocks_detailed(&files, &manifest.theme_id, Some(&block_policy))?;
     let base_url_policy =
         crate::storage::settings::theme_url_policy_with_assets(&manifest_json, &manifest.assets)
             .map_err(|msg| bad_request_err("theme.json", "invalid_url_policy", msg))?;
-    let blocks = collect_package_blocks_detailed(&files, &manifest.theme_id)?;
-    let declarations = parse_theme_declarations(&manifest_json)
-        .map_err(|msg| bad_request_err("theme.json", "invalid_declarations", msg))?;
     let (extra_site_opts, extra_theme_opts) =
         declared_extra_site_and_theme_options_fields(&declarations, &manifest.theme_id);
     let url_policy = base_url_policy

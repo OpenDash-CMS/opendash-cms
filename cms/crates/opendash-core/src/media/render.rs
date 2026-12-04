@@ -152,10 +152,21 @@ pub struct ResponsivePictureInput<'a> {
     pub fallback_srcset: Option<&'a str>,
     pub sizes: &'a str,
     pub class: &'a str,
+    pub picture_class: &'a str,
     pub alt: &'a str,
     pub loading: &'a str,
     pub decoding: &'a str,
     pub fetchpriority: &'a str,
+}
+
+fn has_layout_fill_class(class: &str) -> bool {
+    class.split_whitespace().any(|tok| {
+        let base = tok.rsplit(':').next().unwrap_or(tok);
+        matches!(
+            base,
+            "h-full" | "min-h-full" | "size-full" | "absolute" | "fixed" | "inset-0"
+        )
+    })
 }
 
 fn escape_attr_value(raw: &str) -> String {
@@ -182,6 +193,8 @@ pub fn render_responsive_picture_html(
     if !valid_media_render_url(input.url, allow_admin_preview)
         || !valid_image_sizes_attr(input.sizes)
         || (!input.class.is_empty() && !crate::icons::valid_icon_class_attr(input.class))
+        || (!input.picture_class.is_empty()
+            && !crate::icons::valid_icon_class_attr(input.picture_class))
         || !valid_image_loading_attr(input.loading)
         || !valid_image_decoding_attr(input.decoding)
         || !valid_image_fetchpriority_attr(input.fetchpriority)
@@ -222,11 +235,25 @@ pub fn render_responsive_picture_html(
     }
     img.push('>');
 
+    let effective_picture_class = if !input.picture_class.is_empty() {
+        Some(input.picture_class)
+    } else if input.webp_srcset.is_some() && has_layout_fill_class(input.class) {
+        Some("contents")
+    } else {
+        None
+    };
+
     if let Some(ws) = input.webp_srcset {
+        let pic_open = match effective_picture_class {
+            Some(pc) => format!("<picture class=\"{pc}\">"),
+            None => "<picture>".to_owned(),
+        };
         Some(format!(
-            "<picture><source type=\"image/webp\" srcset=\"{ws}\" sizes=\"{}\">{img}</picture>",
+            "{pic_open}<source type=\"image/webp\" srcset=\"{ws}\" sizes=\"{}\">{img}</picture>",
             input.sizes
         ))
+    } else if let Some(pc) = effective_picture_class {
+        Some(format!("<picture class=\"{pc}\">{img}</picture>"))
     } else {
         Some(img)
     }
@@ -298,6 +325,7 @@ mod tests {
                 fallback_srcset: Some(&fs),
                 sizes: "(max-width: 768px) 100vw, 50vw",
                 class: "h-auto w-full",
+                picture_class: "",
                 alt: "Hello \"world\" & <tag>",
                 loading: "lazy",
                 decoding: "async",
@@ -311,5 +339,67 @@ mod tests {
         assert!(html.contains("width=\"1200\" height=\"800\""));
         assert!(html.contains("fetchpriority=\"high\""));
         assert!(html.ends_with("</picture>"));
+
+        let fill_html = render_responsive_picture_html(
+            &ResponsivePictureInput {
+                url: &format!("/media/{id}/file?v=2"),
+                width: Some(1200),
+                height: Some(800),
+                webp_srcset: Some(&ws),
+                fallback_srcset: Some(&fs),
+                sizes: "100vw",
+                class: "w-full md:h-full object-cover",
+                picture_class: "",
+                alt: "Hero",
+                loading: "lazy",
+                decoding: "async",
+                fetchpriority: "",
+            },
+            false,
+        )
+        .unwrap();
+        assert!(fill_html.starts_with("<picture class=\"contents\"><source "));
+
+        let explicit_pc = render_responsive_picture_html(
+            &ResponsivePictureInput {
+                url: &format!("/media/{id}/file?v=2"),
+                width: Some(1200),
+                height: Some(800),
+                webp_srcset: None,
+                fallback_srcset: None,
+                sizes: "100vw",
+                class: "w-full h-full object-cover",
+                picture_class: "block w-full h-full",
+                alt: "Explicit",
+                loading: "lazy",
+                decoding: "async",
+                fetchpriority: "",
+            },
+            false,
+        )
+        .unwrap();
+        assert!(explicit_pc.starts_with("<picture class=\"block w-full h-full\"><img "));
+        assert!(explicit_pc.ends_with("</picture>"));
+
+        assert!(
+            render_responsive_picture_html(
+                &ResponsivePictureInput {
+                    url: &format!("/media/{id}/file?v=2"),
+                    width: Some(1200),
+                    height: Some(800),
+                    webp_srcset: Some(&ws),
+                    fallback_srcset: Some(&fs),
+                    sizes: "100vw",
+                    class: "w-full",
+                    picture_class: "bad\"onclick=alert(1)",
+                    alt: "Unsafe",
+                    loading: "lazy",
+                    decoding: "async",
+                    fetchpriority: "",
+                },
+                false,
+            )
+            .is_none()
+        );
     }
 }

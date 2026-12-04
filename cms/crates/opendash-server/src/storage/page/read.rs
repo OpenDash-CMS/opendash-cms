@@ -219,14 +219,41 @@ pub async fn sync_owner_blocks_in_tx(
     revision_digest: &str,
     blocks: &[(BlockSchema, String)],
 ) -> ApiResult<()> {
+    sync_owner_blocks_with_policy_in_tx(
+        conn,
+        owner_kind,
+        owner_id,
+        provider_status,
+        revision_digest,
+        blocks,
+        None,
+    )
+    .await
+}
+
+pub async fn sync_owner_blocks_with_policy_in_tx(
+    conn: &mut SqliteConnection,
+    owner_kind: &str,
+    owner_id: &str,
+    provider_status: ProviderStatus,
+    revision_digest: &str,
+    blocks: &[(BlockSchema, String)],
+    theme_policy: Option<&crate::template_sec::ThemeUrlPolicy>,
+) -> ApiResult<()> {
     if !matches!(owner_kind, "core" | "theme" | "plugin") {
         return Err(ApiError::bad_request("owner_kind không hợp lệ."));
     }
     for (schema, template) in blocks {
         schema.validate(owner_id).map_err(ApiError::bad_request)?;
         if !(owner_kind == "core" && schema.render == "native") {
-            crate::template_sec::validate_block_template_csec(&schema.id, template, schema)
-                .map_err(ApiError::bad_request)?;
+            crate::template_sec::validate_block_template_csec_with_policy(
+                &schema.id,
+                template,
+                schema,
+                schema.supports_children,
+                theme_policy,
+            )
+            .map_err(ApiError::bad_request)?;
         }
 
         let existing: Option<(String, String)> = sqlx::query_as(

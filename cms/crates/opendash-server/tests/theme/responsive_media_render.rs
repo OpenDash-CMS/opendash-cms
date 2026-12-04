@@ -307,11 +307,14 @@ async fn responsive_picture_builder_seo_preview_and_replace_version_bump_end_to_
             original_etag = Some(etag);
         }
     }
-    let expected_v1_pic =
+    let expected_v1_pic_plain =
         format!("<picture><source type=\"image/webp\" srcset=\"/uploads/{medium} 768w");
+    let expected_v1_pic_contents = format!(
+        "<picture class=\"contents\"><source type=\"image/webp\" srcset=\"/uploads/{medium} 768w"
+    );
     let archive_html = fetch_ok_text(&client, format!("{base}/tin-tuc"), None).await;
     assert!(
-        archive_html.contains(&expected_v1_pic),
+        archive_html.contains(&expected_v1_pic_contents),
         "archive missing responsive picture: {archive_html}"
     );
     assert!(
@@ -322,7 +325,7 @@ async fn responsive_picture_builder_seo_preview_and_replace_version_bump_end_to_
 
     let post_html = fetch_ok_text(&client, format!("{base}/responsive-hero-post"), None).await;
     assert!(
-        post_html.contains(&expected_v1_pic),
+        post_html.contains(&expected_v1_pic_plain) || post_html.contains(&expected_v1_pic_contents),
         "post missing responsive picture: {post_html}"
     );
     assert!(
@@ -338,7 +341,7 @@ async fn responsive_picture_builder_seo_preview_and_replace_version_bump_end_to_
 
     let home_html = fetch_ok_text(&client, format!("{base}/"), None).await;
     assert!(
-        home_html.contains(&expected_v1_pic),
+        home_html.contains(&expected_v1_pic_plain) || home_html.contains(&expected_v1_pic_contents),
         "builder home missing <picture>: {home_html}"
     );
     assert!(home_html.contains(&format!("poster=\"/uploads/{original}\"")));

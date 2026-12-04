@@ -60,7 +60,8 @@ AI, TOKEN & SCHEMA SUBCOMMANDS:
   token create --name <name>   Create an Admin API Bearer token (`--user`, `--expires-days`, `--json`)
   schema <kind>                Print JSON Schema (`theme`, `block`, `plugin`, `blueprint`)
   docs --ai                    Print AI-ready OpenDash reference documentation
-  blueprint apply <file.json>  Apply a declarative Site Blueprint (`--dry-run`, `--mode`, `--url`, `--token`, `--json`)
+  blueprint apply <file.json>  Apply a declarative Site Blueprint (`--assets-dir`, `--dry-run`, `--mode`, `--url`, `--token`, `--json`)
+  seed <dir-or-file>           Seed site assets, forms, entries & terms offline (`--assets-dir`, `--dry-run`, `--mode`, `--json`)
   mcp                          Start the built-in MCP server over stdio
 
 LEGACY VALIDATION & L10N FLAGS:

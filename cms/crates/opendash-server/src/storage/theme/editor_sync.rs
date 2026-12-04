@@ -41,6 +41,7 @@ struct PreparedThemeSync {
     blocks_json: String,
     content_digest: String,
     declarations: crate::theme::ThemeDeclarations,
+    block_policy: crate::template_sec::ThemeUrlPolicy,
     blocks: Vec<(opendash_core::block_schema::BlockSchema, String)>,
     extension_decls: Option<opendash_core::admin_extensions::AdminExtensions>,
     theme_action_ids: Vec<String>,
@@ -78,8 +79,19 @@ fn prepare_sync_from_pkg(
                 .is_none_or(|(bslug, _)| !incomplete.contains(bslug))
         });
     }
-    let blocks = crate::theme::collect_package_blocks(&block_files, &pkg.manifest.theme_id)
-        .map_err(ApiError::unprocessable)?;
+    let block_policy = crate::theme::build_theme_block_url_policy(
+        &pkg.manifest_json,
+        &pkg.manifest.assets,
+        &pkg.manifest.theme_id,
+        &declarations,
+    )
+    .map_err(|msg| ApiError::unprocessable(msg.to_owned()))?;
+    let blocks = crate::theme::collect_package_blocks(
+        &block_files,
+        &pkg.manifest.theme_id,
+        Some(&block_policy),
+    )
+    .map_err(ApiError::unprocessable)?;
     let block_schemas: BTreeMap<String, _> = blocks
         .iter()
         .map(|(schema, _)| (schema.id.clone(), schema.clone()))
@@ -106,6 +118,7 @@ fn prepare_sync_from_pkg(
         blocks_json: serde_json::to_string(&block_schemas)?,
         content_digest: content_digest.to_owned(),
         declarations,
+        block_policy,
         blocks,
         extension_decls,
         theme_action_ids,
@@ -137,13 +150,14 @@ async fn apply_theme_sync_in_tx(
         return Ok(false);
     }
 
-    crate::storage::page::sync_owner_blocks_in_tx(
+    crate::storage::page::sync_owner_blocks_with_policy_in_tx(
         &mut *conn,
         "theme",
         &item.package_id,
         ProviderStatus::Active,
         &item.content_digest,
         &item.blocks,
+        Some(&item.block_policy),
     )
     .await?;
     crate::storage::content::sync_theme_declarations_in_tx(

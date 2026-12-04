@@ -50,6 +50,7 @@ pub enum FieldTemplateNode {
     Scalar,
     ScalarMap,
     Url,
+    MediaUrl,
     Link,
     Media,
     Gallery,
@@ -57,6 +58,8 @@ pub enum FieldTemplateNode {
     Richtext,
     EntryRef { multiple: bool },
     TermRef { multiple: bool },
+    TaxonomyTermsMap,
+    EntryFieldsMap(BTreeMap<String, FieldTemplateNode>),
     Group(BTreeMap<String, FieldTemplateNode>),
     Repeater(BTreeMap<String, FieldTemplateNode>),
 }
@@ -298,28 +301,25 @@ impl ThemeUrlPolicy {
                 && opendash_core::theme::valid_theme_asset_path(path))
     }
 
-    pub(crate) fn entry_fields_fingerprint(&self) -> String {
-        if self.entry_field_nodes.is_empty()
-            && self.taxonomy_term_nodes.is_empty()
-            && self.custom_options_nodes.is_empty()
-        {
-            return format!(
-                "so={}|to={}",
-                self.site_options_tree.len(),
-                self.options_tree.len()
-            );
-        }
+    pub fn canonical_digest(&self) -> String {
         use sha2::{Digest, Sha256};
         let payload = format!(
-            "{:?}|{:?}|{:?}|{:?}|{:?}",
+            "{:?}|{:?}|{:?}|{:?}|{:?}|{:?}|{:?}|{:?}",
+            self.permitted_href_expressions,
+            self.permitted_src_expressions,
+            self.declared_assets,
+            self.site_options_tree,
+            self.options_tree,
             self.entry_field_nodes,
             self.taxonomy_term_nodes,
             self.custom_options_nodes,
-            self.site_options_tree,
-            self.options_tree
         );
         let digest = Sha256::digest(payload.as_bytes());
         format!("{digest:x}")
+    }
+
+    pub(crate) fn entry_fields_fingerprint(&self) -> String {
+        self.canonical_digest()
     }
 }
 

@@ -116,16 +116,27 @@ pub(super) fn compute_child_native_parent<'a>(
         .iter()
         .position(|(ac, _)| ac.id == child.id)
         .unwrap_or(child_idx_fallback);
-    let layout_mode = if parent_node.block_id == "core/row" {
-        Some(
-            match defaulted_parent.get("layout_mode").and_then(Value::as_str) {
-                Some("grid_12") => "grid_12",
-                _ => "equal",
-            },
-        )
-    } else {
-        None
-    };
+    if parent_node.block_id == "core/row" {
+        let _ = defaulted_parent;
+        let layout_mode =
+            super::blocks_layout_grid::resolve_row_layout_mode(parent_node, active_children);
+        let stack_below = super::blocks_layout_grid::resolve_row_stack_below(parent_node);
+        let initial_active_index = 0;
+        let in_deferred_media =
+            grandparent.in_deferred_media || parent_node.block_id == "core/popup";
+        let in_popup = grandparent.in_popup || parent_node.block_id == "core/popup";
+        return NativeParentInfo {
+            parent_node_scope: Some(node_scope),
+            layout_mode: Some(layout_mode),
+            stack_below,
+            active_child_count: active_count,
+            child_index,
+            initial_active_index,
+            in_deferred_media,
+            in_popup,
+        };
+    }
+    let layout_mode = None;
     let initial_active_index = if parent_node.block_id == "core/tabs" && active_count > 0 {
         let def_tab = defaulted_parent
             .get("default_tab")
@@ -144,6 +155,7 @@ pub(super) fn compute_child_native_parent<'a>(
     NativeParentInfo {
         parent_node_scope: Some(node_scope),
         layout_mode,
+        stack_below: "md",
         active_child_count: active_count,
         child_index,
         initial_active_index,

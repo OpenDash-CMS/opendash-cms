@@ -22,7 +22,8 @@ use opendash_core::{
 use super::{
     FieldTemplateNode, MAX_ICON_DOCUMENT_BYTES, MAX_RENDERED_HTML_BYTES, ThemeUrlPolicy,
     UrlScopeStack, UrlSourceKind, extract_attr_chain, filter_invalid_op, json_to_safe_value,
-    resolve_field_node_and_tail, substitute_nonces_into_body, validate_expr,
+    resolve_expr_field_node, resolve_field_node_and_tail, substitute_nonces_into_body,
+    validate_expr,
 };
 
 pub const IMAGE_NONCE_PREFIX: &str = "OD_IMAGE_";
@@ -236,37 +237,40 @@ pub(crate) fn new_image_nonce() -> Result<String, &'static str> {
 }
 
 pub(crate) struct OdImageCall<'a> {
+    pub media_expr: &'a Expr<'a>,
     pub media_root: &'a str,
     pub media_attrs: Vec<&'a str>,
     pub alt_expr: Option<&'a Expr<'a>>,
+    pub param_exprs: Vec<&'a Expr<'a>>,
 }
 
-const IMAGE_PARAM_NAMES: [&str; 6] = [
+const IMAGE_PARAM_NAMES: [&str; 7] = [
     "sizes",
     "class",
     "alt",
     "loading",
     "decoding",
     "fetchpriority",
+    "picture_class",
 ];
 
 fn validate_od_image_param_expr<'a>(
     slot: usize,
     expr: &'a Expr<'a>,
-) -> Result<Option<&'a Expr<'a>>, &'static str> {
+) -> Result<(Option<&'a Expr<'a>>, Option<&'a Expr<'a>>), &'static str> {
     if slot == 2 {
         return match expr {
-            Expr::Const(c) if c.value.as_str().is_some() => Ok(None),
+            Expr::Const(c) if c.value.as_str().is_some() => Ok((None, None)),
             Expr::Const(_) => Err("od_image() alt literal must be a string."),
             other => {
                 validate_expr(other)?;
-                Ok(Some(other))
+                Ok((Some(other), None))
             }
         };
     }
     let Expr::Const(c) = expr else {
         validate_expr(expr)?;
-        return Ok(None);
+        return Ok((None, Some(expr)));
     };
     let s = c
         .value
@@ -274,7 +278,7 @@ fn validate_od_image_param_expr<'a>(
         .ok_or("od_image() attribute parameter must be a string.")?;
     let ok = match slot {
         0 => valid_image_sizes_attr(s),
-        1 => s.is_empty() || valid_icon_class_attr(s),
+        1 | 6 => s.is_empty() || valid_icon_class_attr(s),
         3 => valid_image_loading_attr(s),
         4 => valid_image_decoding_attr(s),
         5 => valid_image_fetchpriority_attr(s),
@@ -283,7 +287,7 @@ fn validate_od_image_param_expr<'a>(
     if !ok {
         return Err("od_image() attribute value is invalid under C-SEC.");
     }
-    Ok(None)
+    Ok((None, None))
 }
 
 pub(crate) fn parse_od_image_call<'a>(
@@ -301,14 +305,18 @@ pub(crate) fn parse_od_image_call<'a>(
     let [CallArg::Pos(first_arg), rest @ ..] = call.args.as_slice() else {
         return Err("od_image() requires a media argument in the first position.");
     };
-    let Some((media_root, media_attrs)) = extract_attr_chain(first_arg) else {
-        return Err("od_image() first argument must be a valid media field reference.");
+    let (media_root, media_attrs) = if let Some((root, attrs)) = extract_attr_chain(first_arg) {
+        (root, attrs)
+    } else {
+        validate_expr(first_arg)?;
+        ("", Vec::new())
     };
 
-    let mut seen = [false; 6];
+    let mut seen = [false; 7];
     let mut pos_idx = 0usize;
     let mut seen_kwarg = false;
     let mut alt_expr = None;
+    let mut param_exprs = Vec::new();
 
     for arg in rest {
         match arg {
@@ -317,8 +325,12 @@ pub(crate) fn parse_od_image_call<'a>(
                     return Err("od_image() received too many positional parameters.");
                 }
                 seen[pos_idx] = true;
-                if let Some(a) = validate_od_image_param_expr(pos_idx, e)? {
+                let (alt, dyn_param) = validate_od_image_param_expr(pos_idx, e)?;
+                if let Some(a) = alt {
                     alt_expr = Some(a);
+                }
+                if let Some(p) = dyn_param {
+                    param_exprs.push(p);
                 }
                 pos_idx += 1;
             }
@@ -331,8 +343,12 @@ pub(crate) fn parse_od_image_call<'a>(
                     return Err("od_image() received duplicate parameters.");
                 }
                 seen[slot] = true;
-                if let Some(a) = validate_od_image_param_expr(slot, e)? {
+                let (alt, dyn_param) = validate_od_image_param_expr(slot, e)?;
+                if let Some(a) = alt {
                     alt_expr = Some(a);
+                }
+                if let Some(p) = dyn_param {
+                    param_exprs.push(p);
                 }
             }
             CallArg::PosSplat(_) | CallArg::KwargSplat(_) => {
@@ -342,10 +358,29 @@ pub(crate) fn parse_od_image_call<'a>(
     }
 
     Ok(Some(OdImageCall {
+        media_expr: first_arg,
         media_root,
         media_attrs,
         alt_expr,
+        param_exprs,
     }))
+}
+
+pub(crate) fn is_valid_od_image_media_expr(
+    expr: &Expr<'_>,
+    scopes: &UrlScopeStack,
+    policy: &ThemeUrlPolicy,
+) -> bool {
+    if let Some((root, attrs)) = extract_attr_chain(expr) {
+        return is_valid_od_image_media_target(root, &attrs, scopes, policy);
+    }
+    matches!(
+        resolve_expr_field_node(expr, scopes, policy),
+        Some((FieldTemplateNode::Media, tail)) if tail.is_empty()
+    ) || matches!(
+        resolve_expr_field_node(expr, scopes, policy),
+        Some((FieldTemplateNode::TermRef { multiple: false }, tail)) if tail.as_slice() == ["featured_image"]
+    )
 }
 
 pub(crate) fn is_valid_od_image_media_target(
@@ -410,7 +445,7 @@ pub(crate) fn install_image_function(
         move |rest: Rest<ValueOrKwargs>| -> Result<String, minijinja::Error> {
             let raw = rest.into_values();
             let (pos, kwargs) = from_args::<(&[Value], Kwargs)>(&raw)?;
-            if pos.is_empty() || pos.len() > 7 {
+            if pos.is_empty() || pos.len() > 8 {
                 return Err(filter_invalid_op(
                     "od_image: invalid number of positional parameters",
                 ));
@@ -423,6 +458,7 @@ pub(crate) fn install_image_function(
                 let _ = kwargs.get::<Option<Value>>("loading")?;
                 let _ = kwargs.get::<Option<Value>>("decoding")?;
                 let _ = kwargs.get::<Option<Value>>("fetchpriority")?;
+                let _ = kwargs.get::<Option<Value>>("picture_class")?;
                 kwargs.assert_all_used()?;
                 return Ok(String::new());
             }
@@ -437,6 +473,7 @@ pub(crate) fn install_image_function(
             let loading = extract_str_arg(pos, &kwargs, 4, "loading", "lazy")?;
             let decoding = extract_str_arg(pos, &kwargs, 5, "decoding", "async")?;
             let fetchpriority = extract_str_arg(pos, &kwargs, 6, "fetchpriority", "")?;
+            let picture_class = extract_str_arg(pos, &kwargs, 7, "picture_class", "")?;
             kwargs.assert_all_used()?;
 
             if safe_media.kind != "image" {
@@ -451,6 +488,7 @@ pub(crate) fn install_image_function(
                     fallback_srcset: safe_media.fallback_srcset.as_deref(),
                     sizes: &sizes,
                     class: &class,
+                    picture_class: &picture_class,
                     alt: &alt,
                     loading: &loading,
                     decoding: &decoding,

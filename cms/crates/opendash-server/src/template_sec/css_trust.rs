@@ -149,13 +149,15 @@ pub(crate) fn validate_style_tag_css(
 }
 
 /// Validates a post-render inline `style="..."` attribute value.
-/// Strips harmless empty `url('')` / `url("")` / `url()` (produced when dynamic cover URLs are null)
-/// before running CSS validation so fallback templates do not trigger spurious errors.
+/// Decodes HTML5 character references first (browsers decode attribute entities like
+/// `&#x2f;` emitted by MiniJinja `AutoEscape::Html` before CSS parsing), then strips
+/// harmless empty `url('')` / `url("")` / `url()` before CSS validation.
 pub(crate) fn validate_inline_style_attr_post_render(
     val: &str,
     allow_trusted_theme_markup: bool,
 ) -> Result<(), &'static str> {
-    let cleaned = strip_empty_css_urls(val);
+    let decoded = opendash_core::richtext::decode_html5_entities(val);
+    let cleaned = strip_empty_css_urls(&decoded);
     validate_style_tag_css(&cleaned, allow_trusted_theme_markup)
 }
 

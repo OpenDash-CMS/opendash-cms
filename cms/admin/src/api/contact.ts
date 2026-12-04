@@ -11,6 +11,9 @@ export interface ContactFormField {
   kind: ContactFieldKind;
   required: boolean;
   options?: string[];
+  placeholder?: string;
+  default_value?: string;
+  col_span?: number;
 }
 
 export interface ContactFormSchema {

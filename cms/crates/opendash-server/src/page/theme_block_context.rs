@@ -9,6 +9,8 @@ pub(super) fn loop_entry_value(entry: &crate::content_render::EntryView) -> Valu
             matches!(
                 key.as_str(),
                 "id" | "title"
+                    | "slug"
+                    | "type_key"
                     | "url"
                     | "excerpt"
                     | "published_at"
@@ -17,27 +19,44 @@ pub(super) fn loop_entry_value(entry: &crate::content_render::EntryView) -> Valu
                     | "cover_media"
                     | "author"
                     | "primary_category"
+                    | "all_terms"
+                    | "terms"
                     | "field_list"
             )
         });
-        object.insert(
-            "fields".to_owned(),
-            serde_json::json!({"summary": entry.fields.get("summary")}),
-        );
+        let excluded_keys: std::collections::BTreeSet<&str> = entry
+            .field_list
+            .iter()
+            .filter(|f| f.is_entry_content)
+            .map(|f| f.key.as_str())
+            .chain(entry.richtext_html.keys().map(String::as_str))
+            .collect();
+        let fields_map: serde_json::Map<String, Value> = entry
+            .fields
+            .iter()
+            .filter(|(k, _)| !excluded_keys.contains(k.as_str()))
+            .map(|(k, v)| (k.clone(), v.clone()))
+            .collect();
+        object.insert("fields".to_owned(), Value::Object(fields_map));
         if let Some(fields) = object.get_mut("field_list").and_then(Value::as_array_mut) {
             fields.retain(|field| field.get("is_entry_content") != Some(&Value::Bool(true)));
         }
     }
-    // EntryView already contains only authorized public/preview media. Attach
-    // the same server provenance used by field hydration for od_image().
+    // EntryView already contains only authorized public/preview media. Copy
+    // cover_media to legacy `cover` key and stamp server provenance when present;
+    // entry.fields media objects already carry provenance from DB hydration.
     if let (Some(object), Some(cover)) = (value.as_object_mut(), entry.cover_media.as_ref()) {
-        object.insert("cover".to_owned(), cover.clone());
+        if !object.contains_key("cover") {
+            object.insert("cover".to_owned(), cover.clone());
+        }
     }
-    if let Some(media) = value.get_mut("cover").and_then(Value::as_object_mut) {
-        media.insert(
-            crate::template_sec::MEDIA_PROVENANCE_KEY.to_owned(),
-            Value::String(crate::template_sec::media_provenance_token().to_owned()),
-        );
+    for key in ["cover", "cover_media"] {
+        if let Some(media) = value.get_mut(key).and_then(Value::as_object_mut) {
+            media.insert(
+                crate::template_sec::MEDIA_PROVENANCE_KEY.to_owned(),
+                Value::String(crate::template_sec::media_provenance_token().to_owned()),
+            );
+        }
     }
     value
 }
