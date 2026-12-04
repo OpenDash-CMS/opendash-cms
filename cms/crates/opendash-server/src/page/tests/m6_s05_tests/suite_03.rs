@@ -318,3 +318,186 @@ fn renders_social_follow_block_from_site_options_for_public_and_preview() {
     assert!(prev_empty.html.contains("od-social-follow-empty"));
     assert!(prev_empty.html.contains("Customize"));
 }
+
+#[test]
+fn ergonomics_section_bleed_row_grid12_contact_grid_and_unstyled_loop() {
+    use opendash_core::{
+        builder::BuilderDocument,
+        contact::{FormField, FormKind, FormSchema},
+    };
+    let state = BuilderRenderContext {
+        declared_blocks: crate::storage::page::embedded_core_block_defs().clone(),
+        ..Default::default()
+    };
+    let cache = BlockTemplateCache::new();
+    let doc = BuilderDocument {
+        schema_version: 1,
+        blocks: vec![
+            node(
+                "sec-bleed",
+                "core/section",
+                json!({ "bleed": true }),
+                vec![
+                    node(
+                        "row-auto12",
+                        "core/row",
+                        json!({ "stack_below": "lg" }),
+                        vec![
+                            node("c1", "core/column", json!({ "span": 7 }), vec![]),
+                            node("c2", "core/column", json!({ "span": 5 }), vec![]),
+                        ],
+                    ),
+                    node(
+                        "row-starter",
+                        "core/row",
+                        json!({ "columns": 3 }),
+                        vec![node("c3", "core/column", json!({ "span": 12 }), vec![])],
+                    ),
+                ],
+            ),
+            node(
+                "sec-cf",
+                "core/section",
+                json!({}),
+                vec![node(
+                    "row-cf",
+                    "core/row",
+                    json!({ "columns": { "desktop": 3, "tablet": 2 } }),
+                    vec![node(
+                        "col-cf",
+                        "core/column",
+                        json!({}),
+                        vec![
+                            node(
+                                "cf-1",
+                                "core/contact-form",
+                                json!({ "form_id": "9" }),
+                                vec![],
+                            ),
+                            node(
+                                "list-1",
+                                "core/list",
+                                json!({
+                                    "type_key": "post",
+                                    "show_pagination": false,
+                                    "gap": 18,
+                                    "columns": { "desktop": 3, "tablet": 2 }
+                                }),
+                                vec![node(
+                                    "li-1",
+                                    "core/loop-item",
+                                    json!({ "surface_style": "unstyled" }),
+                                    vec![node("et-1", "core/entry-title", json!({}), vec![])],
+                                )],
+                            ),
+                        ],
+                    )],
+                )],
+            ),
+        ],
+    };
+    let mut forms = ContactFormResults::new();
+    forms.insert(
+        "cf-1".into(),
+        Some(crate::storage::contact::ContactFormRecord {
+            id: 9,
+            slug: "lead".into(),
+            title: "Lead".into(),
+            status: "active".into(),
+            schema: FormSchema {
+                version: 1,
+                fields: vec![
+                    FormField {
+                        key: "name".into(),
+                        label: "Name".into(),
+                        kind: FormKind::Text,
+                        required: true,
+                        options: None,
+                        placeholder: Some("Nguyen Van A".into()),
+                        default_value: None,
+                        col_span: Some(6),
+                    },
+                    FormField {
+                        key: "topic".into(),
+                        label: "Topic".into(),
+                        kind: FormKind::Select,
+                        required: true,
+                        options: Some(vec!["Sales".into()]),
+                        placeholder: Some("Pick one".into()),
+                        default_value: None,
+                        col_span: Some(6),
+                    },
+                ],
+                reply_to_field: None,
+            },
+            version: 1,
+            created_at: String::new(),
+            updated_at: String::new(),
+        }),
+    );
+    let mut lists = ListResults::new();
+    lists.insert(
+        "list-1".into(),
+        ResolvedList::Page {
+            page: 1,
+            items: vec![],
+            has_next: true,
+            out_of_range: false,
+            hydrated_entries: Some(vec![crate::content_render::EntryView {
+                id: 1,
+                title: "First CPT Card".into(),
+                ..Default::default()
+            }]),
+            entry_schema: None,
+        },
+    );
+    let mut budget = RenderBudget::new();
+    budget.locale = "vi".into();
+    let res = render_builder_with_budget_and_base_path(
+        &state,
+        &doc,
+        false,
+        &lists,
+        &forms,
+        None,
+        &BTreeMap::new(),
+        false,
+        RenderAnnotationScope::None,
+        "entry",
+        "/",
+        &mut budget,
+        &cache,
+    )
+    .unwrap();
+    assert!(res.html.contains("od-section-bleed") && res.html.contains("max-w-none"));
+    assert!(res.html.contains("lg:grid-cols-12") && res.html.contains("lg:col-span-7"));
+    assert!(res.html.contains(
+        "od-column builder-column flex flex-col col-span-12 lg:col-span-7 justify-start min-w-0",
+    ));
+    assert!(
+        res.html
+            .contains("od-column builder-column flex flex-col justify-start min-w-0")
+    );
+    assert!(
+        res.html.contains("md:grid-cols-3")
+            && res
+                .html
+                .contains("grid-cols-1 md:grid-cols-2 lg:grid-cols-3")
+    );
+    assert!(
+        res.html
+            .contains("builder-contact-grid grid grid-cols-12 gap-4")
+    );
+    assert!(
+        res.html.contains("md:col-span-6") && res.html.contains("placeholder=\"Nguyen Van A\"")
+    );
+    assert!(
+        res.html
+            .contains("<option value=\"\" disabled selected>Pick one</option>")
+    );
+    assert!(res.html.contains("Gửi tin nhắn"));
+    assert!(!res.html.contains("builder-list-nav"));
+    assert!(res.html.contains("--od-list-gap,18px"));
+    assert!(res.html.contains("od-loop-item builder-loop-item"));
+    assert!(!res.html.contains("rounded-lg flex flex-col gap-3"));
+}

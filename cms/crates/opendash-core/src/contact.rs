@@ -7,6 +7,7 @@ use crate::id::valid_snake_key_with_limit;
 pub const MAX_FORM_FIELDS: usize = 20;
 pub const MAX_FIELD_KEY_BYTES: usize = 32;
 pub const MAX_FIELD_LABEL_CHARS: usize = 120;
+pub const MAX_FIELD_PLACEHOLDER_CHARS: usize = 160;
 pub const MAX_TEXT_EMAIL_CHARS: usize = 254;
 pub const MAX_TEXTAREA_CHARS: usize = 4000;
 pub const MAX_SELECT_OPTIONS: usize = 20;
@@ -33,6 +34,12 @@ pub struct FormField {
     pub required: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub options: Option<Vec<String>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub placeholder: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub default_value: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub col_span: Option<u8>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -198,6 +205,58 @@ pub fn validate_form_schema(schema: &FormSchema) -> Result<(), String> {
                     ));
                 }
             }
+        }
+        if let Some(placeholder) = &field.placeholder {
+            if field.kind == FormKind::Checkbox {
+                return Err(format!(
+                    "Trường checkbox '{}' không hỗ trợ placeholder.",
+                    field.key
+                ));
+            }
+            if placeholder.trim().is_empty()
+                || placeholder.chars().count() > MAX_FIELD_PLACEHOLDER_CHARS
+                || has_disallowed_control_chars(placeholder, false)
+            {
+                return Err(format!("Placeholder trường '{}' không hợp lệ.", field.key));
+            }
+        }
+        if let Some(default_val) = &field.default_value {
+            if default_val.trim().is_empty() {
+                return Err(format!(
+                    "Giá trị mặc định trường '{}' không được để trống.",
+                    field.key
+                ));
+            }
+            let valid_default = match field.kind {
+                FormKind::Select => field
+                    .options
+                    .as_ref()
+                    .is_some_and(|opts| opts.iter().any(|opt| opt == default_val)),
+                FormKind::Checkbox => default_val == "true" || default_val == "false",
+                FormKind::Email => valid_ascii_email(default_val),
+                FormKind::Text => {
+                    default_val.chars().count() <= MAX_TEXT_EMAIL_CHARS
+                        && !has_disallowed_control_chars(default_val, false)
+                }
+                FormKind::Textarea => {
+                    default_val.chars().count() <= MAX_TEXTAREA_CHARS
+                        && !has_disallowed_control_chars(default_val, true)
+                }
+            };
+            if !valid_default {
+                return Err(format!(
+                    "Giá trị mặc định trường '{}' không hợp lệ.",
+                    field.key
+                ));
+            }
+        }
+        if let Some(span) = field.col_span
+            && !(1..=12).contains(&span)
+        {
+            return Err(format!(
+                "col_span trường '{}' phải nằm trong khoảng 1..=12.",
+                field.key
+            ));
         }
         if field.kind == FormKind::Email {
             email_keys.insert(field.key.as_str());
@@ -390,4 +449,87 @@ pub fn validate_and_normalize_submission(
         values: normalized,
         reply_to_email,
     })
+}
+
+#[cfg(test)]
+mod spec_b_tests {
+    use super::*;
+
+    fn mk_field(key: &str, kind: FormKind) -> FormField {
+        FormField {
+            key: key.to_owned(),
+            label: "Label".to_owned(),
+            kind,
+            required: false,
+            options: None,
+            placeholder: None,
+            default_value: None,
+            col_span: None,
+        }
+    }
+
+    #[test]
+    fn validates_placeholder_default_value_and_col_span() {
+        let mut text = mk_field("name", FormKind::Text);
+        text.placeholder = Some("Your name".into());
+        text.default_value = Some("Anonymous".into());
+        text.col_span = Some(6);
+        let mut sel = mk_field("topic", FormKind::Select);
+        sel.options = Some(vec!["tour".into(), "service".into()]);
+        sel.placeholder = Some("Choose topic".into());
+        sel.default_value = Some("tour".into());
+        let mut chk = mk_field("agree", FormKind::Checkbox);
+        chk.default_value = Some("true".into());
+        assert!(
+            validate_form_schema(&FormSchema {
+                version: 1,
+                fields: vec![text.clone(), sel.clone(), chk.clone()],
+                reply_to_field: None,
+            })
+            .is_ok()
+        );
+
+        for bad in [
+            {
+                let mut f = mk_field("c", FormKind::Checkbox);
+                f.placeholder = Some("nope".into());
+                f
+            },
+            {
+                let mut f = mk_field("t", FormKind::Text);
+                f.placeholder = Some("   ".into());
+                f
+            },
+            {
+                let mut f = mk_field("s", FormKind::Select);
+                f.options = Some(vec!["a".into()]);
+                f.default_value = Some("missing".into());
+                f
+            },
+            {
+                let mut f = mk_field("e", FormKind::Email);
+                f.default_value = Some("not-an-email".into());
+                f
+            },
+            {
+                let mut f = mk_field("b", FormKind::Checkbox);
+                f.default_value = Some("yes".into());
+                f
+            },
+            {
+                let mut f = mk_field("w", FormKind::Text);
+                f.col_span = Some(13);
+                f
+            },
+        ] {
+            assert!(
+                validate_form_schema(&FormSchema {
+                    version: 1,
+                    fields: vec![bad],
+                    reply_to_field: None
+                })
+                .is_err()
+            );
+        }
+    }
 }

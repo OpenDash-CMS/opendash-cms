@@ -21,8 +21,7 @@
       "type": "text",
       "key": "submit_label",
       "label": "Submit Button Label",
-      "max_chars": 80,
-      "default": "Send Message"
+      "max_chars": 80
     },
     {
       "type": "select",

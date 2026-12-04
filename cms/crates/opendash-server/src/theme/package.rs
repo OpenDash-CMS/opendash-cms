@@ -80,12 +80,62 @@ pub(crate) fn theme_entry_cap_and_allowlist(rel_path: &str) -> Result<usize, &'s
     }
 }
 
+pub(crate) fn build_theme_block_url_policy(
+    manifest_json: &str,
+    assets: &[String],
+    theme_id: &str,
+    declarations: &ThemeDeclarations,
+) -> Result<crate::template_sec::ThemeUrlPolicy, &'static str> {
+    let base = crate::storage::settings::theme_url_policy_with_assets(manifest_json, assets)?;
+    let (ex_site, ex_theme) = declared_extra_site_and_theme_options_fields(declarations, theme_id);
+    let mut cpt_keys: BTreeSet<String> =
+        ["post".to_owned(), "page".to_owned()].into_iter().collect();
+    for ct in &declarations.content_types {
+        cpt_keys.insert(ct.key.clone());
+    }
+    let vis = opendash_core::field_schema::HydrationVisibility::ContentPublic {
+        max_view_role: opendash_core::content::FieldRole::Editor,
+    };
+    let mut merged: BTreeMap<String, Option<opendash_core::field_schema::FieldSpec>> =
+        BTreeMap::new();
+    for cpt in cpt_keys {
+        for spec in declared_fields_for_cpt(declarations, &cpt) {
+            if crate::content_render::is_entry_content_field(&spec.key, spec.field_type)
+                || spec.field_type == opendash_core::field_schema::FieldType::Richtext
+            {
+                continue;
+            }
+            let node =
+                crate::template_sec::field_template_node_from_spec_with_visibility(&spec, vis);
+            match merged.get_mut(&spec.key) {
+                None => {
+                    merged.insert(spec.key.clone(), node.map(|_| spec));
+                }
+                Some(slot) => {
+                    let prev_node = slot.as_ref().and_then(|s| {
+                        crate::template_sec::field_template_node_from_spec_with_visibility(s, vis)
+                    });
+                    if prev_node != node {
+                        *slot = None;
+                    }
+                }
+            }
+        }
+    }
+    let cpt_specs: Vec<_> = merged.into_values().flatten().collect();
+    Ok(base
+        .with_custom_options_pages(&declared_custom_options_pages_fields(declarations))
+        .with_extra_site_and_theme_options(&ex_site, &ex_theme)
+        .with_cpt_entry_fields(&cpt_specs))
+}
+
 /// Decode strict, paired declarative blocks from a validated package file map.
 /// This is shared by theme and plugin ingestion, and by theme activation after
 /// checking the immutable revision's on-disk file digests.
 pub(crate) fn collect_package_blocks(
     files: &BTreeMap<String, Vec<u8>>,
     owner_id: &str,
+    theme_policy: Option<&crate::template_sec::ThemeUrlPolicy>,
 ) -> Result<Vec<(BlockSchema, String)>, &'static str> {
     let mut slugs = BTreeSet::new();
     for path in files.keys().filter(|path| path.starts_with("blocks/")) {
@@ -128,7 +178,13 @@ pub(crate) fn collect_package_blocks(
         if schema.id != format!("{owner_id}/{slug}") {
             return Err("ID block không khớp thư mục blocks/<slug>.");
         }
-        crate::template_sec::validate_block_template_csec(&schema.id, template, &schema)?;
+        crate::template_sec::validate_block_template_csec_with_policy(
+            &schema.id,
+            template,
+            &schema,
+            schema.supports_children,
+            theme_policy,
+        )?;
         blocks.push((schema, template.to_owned()));
     }
     Ok(blocks)
@@ -137,6 +193,7 @@ pub(crate) fn collect_package_blocks(
 pub(crate) fn collect_package_blocks_detailed(
     files: &BTreeMap<String, Vec<u8>>,
     owner_id: &str,
+    theme_policy: Option<&crate::template_sec::ThemeUrlPolicy>,
 ) -> Result<Vec<(BlockSchema, String)>, ThemeValidationError> {
     let mut slugs = BTreeSet::new();
     for path in files.keys().filter(|path| path.starts_with("blocks/")) {
@@ -225,9 +282,13 @@ pub(crate) fn collect_package_blocks_detailed(
                 "ID block không khớp thư mục blocks/<slug>.",
             ));
         }
-        if let Err(msg) =
-            crate::template_sec::validate_block_template_csec(&schema.id, template, &schema)
-        {
+        if let Err(msg) = crate::template_sec::validate_block_template_csec_with_policy(
+            &schema.id,
+            template,
+            &schema,
+            schema.supports_children,
+            theme_policy,
+        ) {
             return Err(ThemeValidationError::from_diag(
                 format!("{template_path}: {msg}"),
                 diag_from_template_message(&template_path, template, msg),
@@ -391,11 +452,19 @@ pub(super) fn build_theme_check_summary(pkg: &ThemePackage) -> Result<ThemeCheck
         .collect();
     patterns.sort();
 
-    let mut blocks: Vec<String> = collect_package_blocks(&pkg.files, &pkg.manifest.theme_id)
-        .map_err(str::to_owned)?
-        .into_iter()
-        .map(|(schema, _)| schema.id)
-        .collect();
+    let declarations = parse_theme_declarations(&pkg.manifest_json)?;
+    let block_policy = build_theme_block_url_policy(
+        &pkg.manifest_json,
+        &pkg.manifest.assets,
+        &pkg.manifest.theme_id,
+        &declarations,
+    )?;
+    let mut blocks: Vec<String> =
+        collect_package_blocks(&pkg.files, &pkg.manifest.theme_id, Some(&block_policy))
+            .map_err(str::to_owned)?
+            .into_iter()
+            .map(|(schema, _)| schema.id)
+            .collect();
     blocks.sort();
 
     let mut assets = pkg.manifest.assets.clone();

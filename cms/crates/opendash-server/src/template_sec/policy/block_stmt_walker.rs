@@ -74,18 +74,21 @@ pub(crate) fn walk_block_ast_stmt(
                 if states.iter().any(|s| s.inner() != &ThemeHtmlState::Body) {
                     return Err("od_image() may only be output in the block HTML body.");
                 }
-                if !is_valid_od_image_media_target(
-                    img_call.media_root,
-                    &img_call.media_attrs,
-                    &scopes,
-                    policy,
-                ) {
+                if !is_valid_od_image_media_expr(img_call.media_expr, &scopes, policy) {
                     return Err("Dynamic od_image() must reference a media field.");
                 }
                 if let Some(alt_expr) = img_call.alt_expr {
                     check_block_expr_restrictions(alt_expr, &scopes, policy)?;
                     if block_expr_touches_sensitive(alt_expr, &scopes, policy) {
                         return Err("Dynamic od_image() alt may only reference safe text fields.");
+                    }
+                }
+                for param_expr in img_call.param_exprs {
+                    check_block_expr_restrictions(param_expr, &scopes, policy)?;
+                    if block_expr_touches_sensitive(param_expr, &scopes, policy) {
+                        return Err(
+                            "Dynamic od_image() attribute parameters may only reference safe text fields.",
+                        );
                     }
                 }
                 return Ok((states, scopes));
@@ -142,6 +145,13 @@ pub(crate) fn walk_block_ast_stmt(
                             );
                         }
                     }
+                    Some(BlockSensitiveKind::OpaqueScalar) => {
+                        if states.iter().any(|s| s.inner() != &ThemeHtmlState::Body) {
+                            return Err(
+                                "Undeclared entry.fields.* variables may only be output in the HTML body.",
+                            );
+                        }
+                    }
                     Some(BlockSensitiveKind::HrefUrl | BlockSensitiveKind::MediaUrl) => {
                         return Err(
                             "The url / media url variables may only be output inside quoted URL attributes.",
@@ -165,7 +175,11 @@ pub(crate) fn walk_block_ast_stmt(
 
             if matches!(
                 classify_block_sensitive_expr(&e.expr, &scopes, policy),
-                Some(BlockSensitiveKind::Richtext | BlockSensitiveKind::ObjectOrNonScalar)
+                Some(
+                    BlockSensitiveKind::Richtext
+                        | BlockSensitiveKind::OpaqueScalar
+                        | BlockSensitiveKind::ObjectOrNonScalar
+                )
             ) {
                 return Err(
                     "C-SEC forbids outputting richtext variables or non-string objects inside HTML tag attributes.",
@@ -511,74 +525,4 @@ pub(crate) fn walk_block_ast_stmt(
         }
         _ => Err("Template block sử dụng câu lệnh MiniJinja bị C-SEC cấm."),
     }
-}
-
-/// Validates a declarative `block.json` v1 `render.html` template using the unified
-/// `ThemeHtmlState` + MiniJinja AST + `UrlScopeStack` checker.
-pub fn validate_block_template_csec(
-    block_id: &str,
-    source: &str,
-    schema: &opendash_core::block_schema::BlockSchema,
-) -> Result<(), &'static str> {
-    validate_block_template_csec_with_children(block_id, source, schema, schema.supports_children)
-}
-
-pub fn validate_block_template_csec_with_children(
-    block_id: &str,
-    source: &str,
-    schema: &opendash_core::block_schema::BlockSchema,
-    supports_children: bool,
-) -> Result<(), &'static str> {
-    if source.trim().is_empty() {
-        return Err("Template block không được để trống.");
-    }
-    if source.len() > MAX_RENDERED_HTML_BYTES {
-        return Err("Template block vượt giới hạn 512 KiB.");
-    }
-    if source.contains(BLOCK_RICHTEXT_NONCE_PREFIX)
-        || source.contains(BLOCK_CHILDREN_NONCE_PREFIX)
-        || source.contains(CONTENT_SLOT_TOKEN)
-        || source.contains(PREVIEW_PART_NONCE_PREFIX)
-        || source.contains(ICON_NONCE_PREFIX)
-        || source.contains(IMAGE_NONCE_PREFIX)
-        || source.contains(HOOK_NONCE_PREFIX)
-    {
-        return Err("Template block chứa chuỗi nonce nội bộ bị cấm.");
-    }
-
-    let ctx = BlockSchemaTemplateContext::from_schema_with_children(schema, supports_children);
-    let ast = parse(source, block_id, SyntaxConfig::default())
-        .map_err(|_| "Cú pháp MiniJinja của template block không hợp lệ.")?;
-    validate_stmt_with_icons_ext(&ast, true, true, false)?;
-
-    let mut walk_ctx = BlockWalkContext {
-        supports_children,
-        forbid_od_hook: false,
-        forbid_trusted_markup: false,
-        ..BlockWalkContext::default()
-    };
-    let (final_states, _) = walk_block_ast_stmt(
-        &ast,
-        BTreeSet::from([ThemeHtmlState::with_depths(
-            ThemeHtmlState::Body,
-            true,
-            HtmlDepths::default(),
-        )]),
-        ctx.root_scopes,
-        &ctx.policy,
-        &mut walk_ctx,
-    )?;
-    if final_states
-        .iter()
-        .any(|s| s.inner() != &ThemeHtmlState::Body || s.has_open_depths())
-    {
-        return Err(
-            "Block template must end in the HTML body state (all tags/comments/svg closed).",
-        );
-    }
-
-    let mut env = trusted_block_environment_core();
-    env.add_template(block_id, source)
-        .map_err(|_| "Không thể biên dịch template block trong môi trường C-SEC.")?;
-    Ok(())
 }

@@ -75,16 +75,14 @@ pub(crate) fn walk_theme_stmt_with_url_scopes(
                 if states.iter().any(|s| s.inner() != &ThemeHtmlState::Body) {
                     return Err("od_image() may only be output in the HTML body.");
                 }
-                if !is_valid_od_image_media_target(
-                    img_call.media_root,
-                    &img_call.media_attrs,
-                    &scopes,
-                    policy,
-                ) {
+                if !is_valid_od_image_media_expr(img_call.media_expr, &scopes, policy) {
                     return Err("od_image() must reference a valid media field.");
                 }
                 if let Some(alt_expr) = img_call.alt_expr {
                     record_usage_flags_in_expr(alt_expr, usage);
+                }
+                for param_expr in img_call.param_exprs {
+                    record_usage_flags_in_expr(param_expr, usage);
                 }
                 return Ok((states, scopes));
             }

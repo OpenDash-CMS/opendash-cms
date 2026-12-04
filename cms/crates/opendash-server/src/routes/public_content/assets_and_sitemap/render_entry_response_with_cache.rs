@@ -134,6 +134,8 @@ pub(crate) async fn render_entry_response_with_cache(
         }
         (path, view)
     };
+    let display_type_label =
+        content_render::localized_core_content_type_label(&type_key, &schema.label, &entry_locale);
     let breadcrumbs = if is_home {
         content_render::home_breadcrumbs(
             content_render::DEFAULT_BREADCRUMB_HOME_LABEL,
@@ -144,7 +146,7 @@ pub(crate) async fn render_entry_response_with_cache(
             content_render::DEFAULT_BREADCRUMB_HOME_LABEL,
             Some(content_render::DEFAULT_BREADCRUMB_HOME_URL),
             &type_key,
-            &schema.label,
+            display_type_label,
             schema.settings.has_archive,
             archive_path.clone(),
             view.primary_category.as_ref(),
@@ -179,16 +181,20 @@ pub(crate) async fn render_entry_response_with_cache(
         .or(classic_body_fragment.as_deref());
     let fallback_html = match entry_body {
         Some(body) => body.html,
-        None => content_render::render_single_with_context_for_locale(
-            schema,
-            &view,
-            None,
-            &site_ctx,
-            archive_path.as_deref(),
-            &breadcrumbs,
-            &fmt_cfg,
-            &entry_locale,
-        )?,
+        None => {
+            let mut localized_schema = schema.clone();
+            localized_schema.label = display_type_label.to_owned();
+            content_render::render_single_with_context_for_locale(
+                &localized_schema,
+                &view,
+                None,
+                &site_ctx,
+                archive_path.as_deref(),
+                &breadcrumbs,
+                &fmt_cfg,
+                &entry_locale,
+            )?
+        }
     };
     entry_render_budget.locale = entry_locale.clone();
     entry_render_budget.needs_blocks_js = false;
@@ -218,7 +224,7 @@ pub(crate) async fn render_entry_response_with_cache(
     .await?;
     let inactive_search = content_render::SearchView::inactive_for_locale_ctx(&locale_ctx);
     budget.set_locale_context(active.as_ref(), &entry_locale, locale_ctx);
-    let ct_value = serde_json::json!({ "key": schema.key, "label": schema.label });
+    let ct_value = serde_json::json!({ "key": schema.key, "label": display_type_label });
     let pagination = PaginationView::empty();
     let empty_entries = Vec::new();
     let tpl_key = resolution
@@ -263,7 +269,7 @@ pub(crate) async fn render_entry_response_with_cache(
             content_type: Some(&ct_value),
             archive_type: Some(content_render::ArchiveTypeSummary {
                 key: schema.key.clone(),
-                label: schema.label.clone(),
+                label: display_type_label.to_owned(),
                 description: schema.description.clone(),
             }),
             entry: Some(&view),

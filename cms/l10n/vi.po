@@ -33414,6 +33414,134 @@ msgstr "Một thông báo hoặc lượt đồng bộ Google Sheets đang đư�
 msgid "Could not connect to Google Sheets ({0})."
 msgstr "Không thể kết nối Google Sheets ({0})."
 
+#: core:l10n
+msgid "Send Message"
+msgstr "Gửi tin nhắn"
+
+#: admin:contact.schema
+msgid "Placeholder {{value1}}"
+msgstr "Văn bản gợi ý {{value1}}"
+
+#: admin:contact.schema
+msgid "Placeholder text"
+msgstr "Văn bản gợi ý"
+
+#: admin:contact.schema
+msgid "Default value {{value1}}"
+msgstr "Giá trị mặc định {{value1}}"
+
+#: admin:contact.schema
+msgid "Checked"
+msgstr "Đã chọn"
+
+#: admin:contact.schema
+msgid "Unchecked"
+msgstr "Chưa chọn"
+
+#: admin:contact.schema
+msgid "Default value"
+msgstr "Giá trị mặc định"
+
+#: admin:contact.schema
+msgid "Field width {{value1}}"
+msgstr "Độ rộng trường {{value1}}"
+
+#: admin:contact.schema
+msgid "Full width (12/12)"
+msgstr "Toàn chiều rộng (12/12)"
+
+#: admin:contact.schema
+msgid "1/2 width (6/12)"
+msgstr "1/2 chiều rộng (6/12)"
+
+#: admin:contact.schema
+msgid "1/3 width (4/12)"
+msgstr "1/3 chiều rộng (4/12)"
+
+#: admin:contact.schema
+msgid "2/3 width (8/12)"
+msgstr "2/3 chiều rộng (8/12)"
+
+#: admin:contact.schema
+msgid "{{cols}}/12 width"
+msgstr "{{cols}}/12 chiều rộng"
+
+#: builtin_blocks:list
+msgid "Published Date (Newest)"
+msgstr "Ngày xuất bản (Mới nhất)"
+
+#: builtin_blocks:list
+msgid "Menu Order"
+msgstr "Thứ tự menu"
+
+#: builtin_blocks:list
+msgid "Title (A–Z)"
+msgstr "Tiêu đề (A–Z)"
+
+#: builtin_blocks:list
+msgid "Show Pagination"
+msgstr "Hiển thị phân trang"
+
+#: builtin_blocks:list
+msgid "Grid Gap"
+msgstr "Khoảng cách lưới"
+
+#: builtin_blocks:loop-item
+msgid "Unstyled"
+msgstr "Không kiểu dáng"
+
+#: builtin_blocks:row
+msgid "Stack Columns Below"
+msgstr "Xếp dọc cột dưới mức"
+
+#: builtin_blocks:row
+msgid "Tablet (< 768px)"
+msgstr "Máy tính bảng (< 768px)"
+
+#: builtin_blocks:row
+msgid "Desktop (< 1024px)"
+msgstr "Máy tính (< 1024px)"
+
+#: builtin_blocks:row
+msgid "Never (Keep Columns)"
+msgstr "Không bao giờ (Giữ nguyên cột)"
+
+#: builtin_blocks:section
+msgid "Full-Bleed (Edge to Edge)"
+msgstr "Tràn viền (Full-Bleed)"
+
+#: server:error:template_sec.dynamic_od_image_param_safe_text
+msgid "Dynamic od_image() attribute parameters may only reference safe text fields."
+msgstr "Tham số thuộc tính động của od_image() chỉ được tham chiếu trường văn bản an toàn."
+
+#: server:error:template_sec.undeclared_entry_field_body_only
+msgid "Undeclared entry.fields.* variables may only be output in the HTML body."
+msgstr "Biến entry.fields.* chưa khai báo chỉ được phép xuất ở thân HTML."
+
+#: server:error:contact.checkbox_field_no_placeholder
+msgid "Checkbox field '{0}' does not support a placeholder."
+msgstr "Trường checkbox '{0}' không hỗ trợ placeholder."
+
+#: server:error:contact.invalid_field_placeholder
+msgid "Invalid placeholder for field '{0}'."
+msgstr "Placeholder trường '{0}' không hợp lệ."
+
+#: server:error:contact.empty_field_default_value
+msgid "Default value for field '{0}' cannot be empty."
+msgstr "Giá trị mặc định trường '{0}' không được để trống."
+
+#: server:error:contact.invalid_field_default_value
+msgid "Invalid default value for field '{0}'."
+msgstr "Giá trị mặc định trường '{0}' không hợp lệ."
+
+#: server:error:contact.invalid_field_col_span
+msgid "col_span for field '{0}' must be between 1 and 12."
+msgstr "col_span trường '{0}' phải nằm trong khoảng 1..=12."
+
+#: server:error:contact.contact_form_already_exists
+msgid "Contact form '{0}' already exists."
+msgstr "Contact form '{0}' đã tồn tại."
+
 #: cms:mcp-oauth
 msgid "Could not load OAuth authorization request."
 msgstr "Không thể tải yêu cầu ủy quyền OAuth."

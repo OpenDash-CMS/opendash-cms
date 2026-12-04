@@ -154,8 +154,13 @@ pub async fn query_public_search_in_conn(
         .into_iter()
         .map(|(type_key, label, count)| PublicSearchFacet {
             is_active: normalized_type.as_deref() == Some(type_key.as_str()),
+            label: crate::content_render::localized_core_content_type_label(
+                &type_key,
+                &label,
+                &resolved_locale,
+            )
+            .to_owned(),
             type_key,
-            label,
             count,
         })
         .collect();
@@ -391,10 +396,16 @@ async fn hydrate_search_hits_in_conn(
             view.theme_ext = proj.theme_ext;
         }
         view.snippet_segments = snippet_segments.clone();
-        view.type_label = row.type_label.clone();
+        let localized_type_label = crate::content_render::localized_core_content_type_label(
+            &record.content_type_key,
+            &row.type_label,
+            &record.locale,
+        )
+        .to_owned();
+        view.type_label = localized_type_label.clone();
         hits.push(PublicSearchHit {
             view,
-            type_label: row.type_label,
+            type_label: localized_type_label,
             snippet_segments,
             rank: row.rank_score,
         });

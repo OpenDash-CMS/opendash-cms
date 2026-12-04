@@ -139,8 +139,21 @@ pub(super) fn assemble_live_bundle_from_pkg(
             custom_icons.insert(sanitized.name.clone(), sanitized);
         }
     }
-    let blocks = crate::theme::collect_package_blocks(&pkg.files, &pkg.manifest.theme_id)
+    let declarations = crate::theme::parse_theme_declarations(&pkg.manifest_json)
         .map_err(|msg| LiveBundleBuildError::Validation(msg.to_owned()))?;
+    let block_policy = crate::theme::build_theme_block_url_policy(
+        &pkg.manifest_json,
+        &pkg.manifest.assets,
+        &pkg.manifest.theme_id,
+        &declarations,
+    )
+    .map_err(|msg| LiveBundleBuildError::Validation(msg.to_owned()))?;
+    let blocks = crate::theme::collect_package_blocks(
+        &pkg.files,
+        &pkg.manifest.theme_id,
+        Some(&block_policy),
+    )
+    .map_err(|msg| LiveBundleBuildError::Validation(msg.to_owned()))?;
     let functions_js = pkg.files.get("functions.js").cloned();
     let effective_assets = pkg.manifest.assets.clone();
     let resolved_manifest_json = serde_json::to_string(&pkg.manifest)

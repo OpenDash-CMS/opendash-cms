@@ -125,7 +125,7 @@
       "meta": {
         "package_kind": "blueprint",
         "runtime_badge": "DOCS ARCHITECTURE",
-        "cli_command": "./opendash serve --port 8080",
+        "cli_command": "OPENDASH_PORT=8080 ./opendash serve",
         "preview_url": {
           "url": "/docs",
           "label": "Open Docs Portal"

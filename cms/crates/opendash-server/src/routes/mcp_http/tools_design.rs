@@ -389,6 +389,9 @@ async fn blueprint_apply(
     };
     match apply_blueprint(&state.db, themes_root, &bp, mode, dry_run).await {
         Ok(report) => {
+            if !dry_run {
+                crate::cache::SiteCacheEpoch::global().bump();
+            }
             record_bearer_audit(&state.db, actor, "MCP", "blueprint_apply", StatusCode::OK).await;
             ok_json(serde_json::to_value(report).unwrap_or_default())
         }

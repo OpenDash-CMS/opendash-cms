@@ -378,8 +378,30 @@ fn collect_block_css_rec(
             let mut tablet_props = String::new();
             let mut mobile_props = String::new();
 
+            let skip_default_padding = node.block_id == "core/loop-item"
+                && node
+                    .props
+                    .get("surface_style")
+                    .and_then(serde_json::Value::as_str)
+                    == Some("unstyled")
+                && !node.props.contains_key("padding");
+            let filtered_fields;
+            let fields_slice = if skip_default_padding {
+                filtered_fields = def
+                    .schema
+                    .schema
+                    .fields
+                    .iter()
+                    .filter(|f| f.key != "padding")
+                    .cloned()
+                    .collect::<Vec<_>>();
+                filtered_fields.as_slice()
+            } else {
+                def.schema.schema.fields.as_slice()
+            };
+
             collect_scoped_css_for_fields(
-                &def.schema.schema.fields,
+                fields_slice,
                 &node.props,
                 None,
                 &node_scope,

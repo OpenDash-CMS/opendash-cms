@@ -237,11 +237,18 @@ fn read_dev_theme_package_on_parser_stack(
     )
     .map_err(str::to_owned)?;
     let _ = &pattern_docs;
+    let declarations =
+        crate::theme::parse_theme_declarations(&manifest_json).map_err(str::to_owned)?;
+    let block_policy = crate::theme::build_theme_block_url_policy(
+        &manifest_json,
+        &manifest.assets,
+        &manifest.theme_id,
+        &declarations,
+    )
+    .map_err(str::to_owned)?;
     let url_policy =
         crate::storage::settings::theme_url_policy_with_assets(&manifest_json, &manifest.assets)
             .map_err(str::to_owned)?;
-    let declarations =
-        crate::theme::parse_theme_declarations(&manifest_json).map_err(str::to_owned)?;
 
     let theme_action_ids: Vec<String> = manifest
         .functions
@@ -340,8 +347,9 @@ fn read_dev_theme_package_on_parser_stack(
         let bytes = add_read(&rel, cap)?;
         block_files.insert(rel, bytes);
     }
-    let blocks = crate::theme::collect_package_blocks(&block_files, &manifest.theme_id)
-        .map_err(str::to_owned)?;
+    let blocks =
+        crate::theme::collect_package_blocks(&block_files, &manifest.theme_id, Some(&block_policy))
+            .map_err(str::to_owned)?;
     crate::theme::validate_theme_source_maps_with_loader(
         &manifest,
         &templates,

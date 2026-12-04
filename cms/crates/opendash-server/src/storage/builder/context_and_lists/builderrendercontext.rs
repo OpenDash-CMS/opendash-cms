@@ -14,6 +14,7 @@ pub struct BuilderRenderContext {
     pub time_format: String,
     pub locale_search_url: String,
     pub content_schemas: BTreeMap<String, opendash_core::content::EffectiveContentSchema>,
+    pub theme_url_policy: crate::template_sec::ThemeUrlPolicy,
 }
 
 impl Default for BuilderRenderContext {
@@ -31,6 +32,7 @@ impl Default for BuilderRenderContext {
             time_format: "h24".to_owned(),
             locale_search_url: "/".to_owned(),
             content_schemas: BTreeMap::new(),
+            theme_url_policy: crate::template_sec::ThemeUrlPolicy::default(),
         }
     }
 }
@@ -186,6 +188,9 @@ async fn resolve_lists_in_tx_for_locale_inner(
         let include_descendants = bool_prop(&node.props, "include_descendants", false);
         let sort = match node.props.get("sort").and_then(Value::as_str) {
             Some("id_asc") => PublishedListSort::IdAsc,
+            Some("published_at_desc") => PublishedListSort::PublishedAtDesc,
+            Some("menu_order_asc") => PublishedListSort::MenuOrderAsc,
+            Some("title_asc") => PublishedListSort::TitleAsc,
             _ => PublishedListSort::IdDesc,
         };
         let page_size = node
@@ -210,11 +215,16 @@ async fn resolve_lists_in_tx_for_locale_inner(
             .children
             .iter()
             .any(|child| child.block_id == "core/loop-item");
-        let page = pages
-            .get(&node.id)
-            .copied()
-            .filter(|p| (1..=100).contains(p))
-            .unwrap_or(1);
+        let show_pagination = bool_prop(&node.props, "show_pagination", true);
+        let page = if show_pagination {
+            pages
+                .get(&node.id)
+                .copied()
+                .filter(|p| (1..=100).contains(p))
+                .unwrap_or(1)
+        } else {
+            1
+        };
         let raw_filters = EntryFilters {
             category_id: None,
             tag_id: None,
@@ -340,6 +350,8 @@ pub(crate) async fn read_render_context_for_locale_tx(
     let time_format = general.time_format;
     let locale_search_url =
         crate::storage::seo::resolve_locale_search_url_in_conn(&mut **tx, requested_locale).await?;
+    let theme_url_policy =
+        crate::storage::overrides::active_theme_url_policy_from_conn(&mut **tx).await?;
     Ok(BuilderRenderContext {
         declared_blocks,
         site_options,
@@ -349,6 +361,7 @@ pub(crate) async fn read_render_context_for_locale_tx(
         date_format,
         time_format,
         locale_search_url,
+        theme_url_policy,
         ..Default::default()
     })
 }

@@ -124,7 +124,12 @@ impl TryFrom<ContactSubmissionRow> for ContactSubmissionDetail {
     }
 }
 
-fn validate_form_meta(slug: &str, title: &str, status: &str, schema: &FormSchema) -> ApiResult<()> {
+pub(crate) fn validate_form_meta(
+    slug: &str,
+    title: &str,
+    status: &str,
+    schema: &FormSchema,
+) -> ApiResult<()> {
     if !valid_kebab_segment_with_limit(slug, 64) {
         return Err(ApiError::unprocessable(
             "Slug form phải là kebab-case ASCII (tối đa 64 byte).",

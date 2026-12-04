@@ -386,7 +386,7 @@
       "type": "text",
       "public": true,
       "max_chars": 24,
-      "default": "v0.1"
+      "default": "v0.1.1"
     },
     {
       "key": "github_link",
