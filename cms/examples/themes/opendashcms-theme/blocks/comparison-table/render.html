@@ -1,0 +1,32 @@
+{% set band_cls = "odc-band odc-band-subtle" if tone == "subtle" else "odc-band" %}
+<section class="{{ band_cls }}">
+  <div class="odc-container">
+    <div class="odc-section-head">
+      {% if eyebrow %}<span class="odc-eyebrow">{{ eyebrow }}</span>{% endif %}
+      {% if title %}<h2>{{ title }}</h2>{% endif %}
+      {% if subtitle %}<p>{{ subtitle }}</p>{% endif %}
+    </div>
+    {% if rows %}
+      <div class="odc-table-wrap">
+        <table class="odc-table">
+          <thead>
+            <tr>
+              <th scope="col">{{ col_dimension }}</th>
+              <th scope="col" style="color:var(--odc-accent);">{{ col_opendash }}</th>
+              <th scope="col">{{ col_traditional }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in rows %}
+              <tr>
+                <td><strong>{{ row.dimension }}</strong></td>
+                <td>{{ row.opendash }}</td>
+                <td style="color:var(--odc-muted);">{{ row.traditional }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% endif %}
+  </div>
+</section>

@@ -1,0 +1,88 @@
+{
+  "schema_version": 1,
+  "id": "opendashcms-theme/comparison-table",
+  "title": "Architecture Comparison Table",
+  "category": "content",
+  "icon": "file-text",
+  "render": "render.html",
+  "fields": [
+    {
+      "type": "select",
+      "key": "tone",
+      "label": "Band Background",
+      "options": [
+        { "value": "light", "label": "Canvas (#f7f9fb)" },
+        { "value": "subtle", "label": "Subtle Surface (#f2f4f6)" }
+      ],
+      "default": "subtle"
+    },
+    {
+      "type": "text",
+      "key": "eyebrow",
+      "label": "Eyebrow",
+      "max_chars": 64,
+      "default": "ARCHITECTURE COMPARISON"
+    },
+    {
+      "type": "text",
+      "key": "title",
+      "label": "Heading",
+      "max_chars": 140,
+      "default": "OpenDash CMS vs. Traditional WordPress Stack"
+    },
+    {
+      "type": "textarea",
+      "key": "subtitle",
+      "label": "Subtitle",
+      "max_chars": 280,
+      "default": "Same editorial ergonomics, fundamentally different operational and security guarantees."
+    },
+    {
+      "type": "text",
+      "key": "col_dimension",
+      "label": "First Column Header",
+      "max_chars": 48,
+      "default": "Dimension"
+    },
+    {
+      "type": "text",
+      "key": "col_opendash",
+      "label": "OpenDash Column Header",
+      "max_chars": 48,
+      "default": "OpenDash CMS"
+    },
+    {
+      "type": "text",
+      "key": "col_traditional",
+      "label": "Traditional Stack Column Header",
+      "max_chars": 48,
+      "default": "Traditional PHP + MySQL Stack"
+    },
+    {
+      "type": "repeater",
+      "key": "rows",
+      "label": "Comparison Rows",
+      "max_items": 16,
+      "fields": [
+        {
+          "type": "text",
+          "key": "dimension",
+          "label": "Dimension",
+          "max_chars": 80
+        },
+        {
+          "type": "textarea",
+          "key": "opendash",
+          "label": "OpenDash Approach",
+          "max_chars": 240
+        },
+        {
+          "type": "textarea",
+          "key": "traditional",
+          "label": "Traditional Stack",
+          "max_chars": 240
+        }
+      ]
+    }
+  ]
+}

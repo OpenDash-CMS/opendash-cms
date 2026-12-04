@@ -1,0 +1,48 @@
+{
+  "schema_version": 1,
+  "id": "opendashcms-theme/footer-brand",
+  "title": "Footer Brand",
+  "category": "template",
+  "icon": "sparkles",
+  "render": "render.html",
+  "allowed_contexts": ["part:footer", "part", "template"],
+  "allowed_parents": ["core/column"],
+  "fields": [
+    {
+      "type": "select",
+      "key": "summary_source",
+      "label": "Summary Source",
+      "options": [
+        { "value": "theme", "label": "Theme Option" },
+        { "value": "custom", "label": "Custom Summary" }
+      ],
+      "default": "theme"
+    },
+    {
+      "type": "textarea",
+      "key": "footer_summary",
+      "label": "Custom Summary",
+      "max_chars": 280,
+      "default": "The WordPress-familiar CMS rebuilt as a single Rust + SQLite executable.",
+      "conditions": [[{ "field": "summary_source", "op": "eq", "value": "custom" }]]
+    },
+    {
+      "type": "select",
+      "key": "attribution_source",
+      "label": "Attribution Source",
+      "options": [
+        { "value": "theme", "label": "Theme Option" },
+        { "value": "custom", "label": "Custom Attribution" }
+      ],
+      "default": "theme"
+    },
+    {
+      "type": "text",
+      "key": "footer_attribution",
+      "label": "Custom Attribution",
+      "max_chars": 120,
+      "default": "© OpenDash Project · Open Source",
+      "conditions": [[{ "field": "attribution_source", "op": "eq", "value": "custom" }]]
+    }
+  ]
+}

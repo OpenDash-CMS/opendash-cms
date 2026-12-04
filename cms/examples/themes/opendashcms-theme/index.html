@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="{{ locale.language_tag }}" dir="{{ locale.direction }}" data-odc-locale="{{ locale.code }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+{{ od_head() }}
+</head>
+<body>
+{{ od_part("header") }}
+<main id="main-content" class="odc-main odc-container" style="padding-block:48px 80px;">
+<!-- od:layout {"key":"main"} -->
+<!-- od:core/section {"id":"section-index-intro","props":{"tag":"section","content_width":"full"}} -->
+<!-- od:core/row {"id":"row-index-intro","props":{"columns":1,"gap":0}} -->
+<!-- od:core/column {"id":"column-index-intro","props":{"span":12}} -->
+<!-- od:core/heading {"id":"heading-index-title","props":{"level":"h1","text":"The WordPress-familiar CMS, rebuilt as a single Rust binary.","size":"4xl"}} /-->
+<!-- od:core/text {"id":"text-index-lead","props":{"content":"<p>Ship blogs, documentation, showcase catalogs, and structured websites from one executable with embedded SQLite WAL, OpenDash Studio, ACF-style content models, sandboxed JS/Wasm plugins, and a built-in MCP server.</p>","font_size":"lg"}} /-->
+<!-- /od:core/column -->
+<!-- /od:core/row -->
+<!-- /od:core/section -->
+<!-- od:core/section {"id":"section-index-posts","props":{"tag":"section","content_width":"full"}} -->
+<!-- od:core/row {"id":"row-index-posts","props":{"columns":1,"gap":16}} -->
+<!-- od:core/column {"id":"column-index-posts","props":{"span":12}} -->
+<!-- od:core/heading {"id":"heading-index-posts","props":{"level":"h2","text":"Latest Engineering Posts","size":"2xl"}} /-->
+<!-- od:core/list {"id":"list-index-posts","props":{"type_key":"post","sort":"id_desc","page_size":3,"layout":"grid","columns":{"desktop":3,"tablet":2,"mobile":1}}} -->
+<!-- od:core/loop-item {"id":"loop-index-post","props":{"surface_style":"bordered","padding":{"top":20,"right":20,"bottom":20,"left":20}}} -->
+<!-- od:core/entry-title {"id":"card-index-post-title","props":{"tag":"h3","size":"lg","link_to_entry":true}} /-->
+<!-- od:core/entry-excerpt {"id":"card-index-post-excerpt","props":{"max_chars":160,"font_size":"sm"}} /-->
+<!-- /od:core/loop-item -->
+<!-- /od:core/list -->
+<!-- /od:core/column -->
+<!-- /od:core/row -->
+<!-- /od:core/section -->
+<!-- od:core/section {"id":"section-index-docs","props":{"tag":"section","content_width":"full"}} -->
+<!-- od:core/row {"id":"row-index-docs","props":{"columns":1,"gap":16}} -->
+<!-- od:core/column {"id":"column-index-docs","props":{"span":12}} -->
+<!-- od:core/heading {"id":"heading-index-docs","props":{"level":"h2","text":"Documentation Quickstart","size":"2xl"}} /-->
+<!-- od:core/list {"id":"list-index-docs","props":{"type_key":"doc","sort":"id_desc","page_size":6,"layout":"grid","columns":{"desktop":3,"tablet":2,"mobile":1}}} -->
+<!-- od:core/loop-item {"id":"loop-index-doc","props":{"surface_style":"bordered","padding":{"top":20,"right":20,"bottom":20,"left":20}}} -->
+<!-- od:core/entry-title {"id":"card-index-doc-title","props":{"tag":"h3","size":"lg","link_to_entry":true}} /-->
+<!-- od:core/entry-excerpt {"id":"card-index-doc-excerpt","props":{"max_chars":140,"font_size":"sm"}} /-->
+<!-- /od:core/loop-item -->
+<!-- /od:core/list -->
+<!-- /od:core/column -->
+<!-- /od:core/row -->
+<!-- /od:core/section -->
+<!-- /od:layout -->
+</main>
+{{ od_part("docs-search-modal") }}
+{{ od_part("footer") }}
+{{ od_footer() }}
+</body>
+</html>

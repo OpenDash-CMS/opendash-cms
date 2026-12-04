@@ -69,3 +69,5 @@ Không suy ra trạng thái `verified` từ tài liệu chuyển đến hoặc b
 - [SEO Editor and MCP foundation (2026-12-03)](seo-editor-mcp-foundation.md) — feature-branch implementation, test and independent review evidence; no merge/deployment authorization.
 
 - [Large-site sitemap index](large-site-sitemap-index.md): PR#670 amendment; native10k/100k qualification and implementation Goldfish, no merge/deployment.
+
+- [OpenDash CMS Official Website Theme (`opendashcms-theme`) — feature verification](opendashcms-website-theme.md): unified 6-surface Theme Format V1 (`opendashcms.com` on `feat/opendashcms-theme`), deterministic fixture/runner (`18769`), Rust `tests/theme` & Chromium Playwright E2E evidence (Tier 2 deferred to release batch).

@@ -1,0 +1,30 @@
+{% set band_cls = "odc-band odc-band-dark" if tone == "dark" else "odc-band" %}
+{% set eyebrow_cls = "odc-eyebrow odc-eyebrow-dark" if tone == "dark" else "odc-eyebrow" %}
+<section class="{{ band_cls }}">
+  <div class="odc-container">
+    <div class="odc-grid-2" style="align-items:center;gap:36px;">
+      <div>
+        {% if eyebrow %}<span class="{{ eyebrow_cls }}">{{ eyebrow }}</span>{% endif %}
+        {% if title %}<h2 style="font-size:clamp(26px,3vw,34px);margin:14px 0 12px;">{{ title }}</h2>{% endif %}
+        {% if description %}<p class="odc-code-desc">{{ description }}</p>{% endif %}
+        {% if bullets %}
+          <ul style="list-style:none;margin:0;padding:0;display:grid;gap:10px;font-size:14px;">
+            {% for bullet in bullets %}
+              <li style="display:flex;align-items:flex-start;gap:10px;">
+                <span style="color:var(--odc-emerald);margin-top:2px;">{{ od_icon("check-circle", "odc-icon") }}</span>
+                <span>{{ bullet.text }}</span>
+              </li>
+            {% endfor %}
+          </ul>
+        {% endif %}
+      </div>
+      <div class="odc-code-box" data-odc-code>
+        <div class="odc-code-head">
+          <span class="odc-mono">{{ filename }}</span>
+          <button type="button" class="odc-copy-btn" data-odc-copy-code data-copied-label="{{ __("Copied", "opendashcms-theme") }}" data-failed-label="{{ __("Copy failed", "opendashcms-theme") }}">{{ __("Copy", "opendashcms-theme") }}</button>
+        </div>
+        <pre><code>{{ code_body }}</code></pre>
+      </div>
+    </div>
+  </div>
+</section>

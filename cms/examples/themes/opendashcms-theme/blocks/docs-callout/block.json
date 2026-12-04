@@ -1,0 +1,36 @@
+{
+  "schema_version": 1,
+  "id": "opendashcms-theme/docs-callout",
+  "title": "Documentation Callout",
+  "category": "content",
+  "icon": "info",
+  "render": "render.html",
+  "fields": [
+    {
+      "type": "select",
+      "key": "variant",
+      "label": "Severity / Variant",
+      "options": [
+        { "value": "note", "label": "Note" },
+        { "value": "tip", "label": "Tip" },
+        { "value": "warning", "label": "Warning" },
+        { "value": "danger", "label": "Danger" },
+        { "value": "info", "label": "Info" }
+      ],
+      "default": "note"
+    },
+    {
+      "type": "text",
+      "key": "title",
+      "label": "Callout Title",
+      "max_chars": 120,
+      "default": "Good to know"
+    },
+    {
+      "type": "richtext",
+      "key": "body",
+      "label": "Body",
+      "default": "<p>Review security policies and test in an isolated site root before applying configuration to production.</p>"
+    }
+  ]
+}
