@@ -2,14 +2,14 @@
 
 **Date:** 2026-12-04
 **Author:** Codex / Elephant
-**Status:** Approved
+**Status:** Implemented
 **Approved By:** Owner
 **Approval Evidence:** Owner approved this reviewed spec with “duyệt” in chat on 2026-12-04, following delivery of docs commit2214f275208e118bd93bb62876d91c7cc107d6cb. Owner subsequently explicitly authorized all five implementation slices, tests and code review on2026-12-04, without merge.
 **Goldfish Review:** Design + implementation-readiness; initial review and targeted follow-up completed on 2026-12-04, including confirmation of the final fixture-derivation correction; 0 remaining Blocker/Major. Results recorded in [review report](reviews/cms-i18n-completeness/goldfish_review_report.md).
 **Baseline SHA:** b956d3ac822b53a3fc6a8ecdef52253802649124
 **Execution Gate:** Owner authorized all five implementation slices, tests and implementation Goldfish in chat on2026-12-04; merge remains explicitly withheld.
 **Migrations:** None; no change to SQL schema, backup format or capacity.
-**Implementation checkpoint:** S01–S04 committed; S05 guards, regression fixtures and runtime verification are in progress. Tier0 passed at each intermediate slice. Final workspace/Chrome verification and independent code-review closure are required before completion; merge remains withheld.
+**Implementation checkpoint:** S01–S05 implemented. Production closure `1443fa3c7`; subsequent changes are test fixtures/evidence only. See [verification](../verification/cms-i18n-completeness.md) and [independent code review](reviews/cms-i18n-completeness/code-review-summary.md) for actual executed scopes, performance disposition and limits. Owner merge approval remains withheld.
 **Delivery:** One feature branch/worktree `feat/cms-i18n-completeness`, five sequential internal slices, one feature PR, separate Owner approval before coding and before merging.
 
 ## Overview
