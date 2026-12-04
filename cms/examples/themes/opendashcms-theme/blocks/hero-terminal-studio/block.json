@@ -94,7 +94,7 @@
       "key": "terminal_lines",
       "label": "Terminal Transcript",
       "max_chars": 800,
-      "default": "$ ./opendash check theme ./opendashcms-theme\n  [ok] C-SEC template & URL scope check passed (0 issues)\n$ ./opendash serve --port 8080\n  [ok] SQLite WAL + FTS5 index ready (zero external DB)\n  [ok] OpenDash Studio & Admin active at /admin/\n  [ok] Built-in MCP & Wasmi plugin worker initialized"
+      "default": "$ ./opendash check theme ./opendashcms-theme\n  [ok] C-SEC template & URL scope check passed (0 issues)\n$ OPENDASH_PORT=8080 ./opendash serve\n  [ok] SQLite WAL + FTS5 index ready (zero external DB)\n  [ok] OpenDash Studio & Admin active at /admin/\n  [ok] Built-in MCP & Wasmi plugin worker initialized"
     },
     {
       "type": "text",

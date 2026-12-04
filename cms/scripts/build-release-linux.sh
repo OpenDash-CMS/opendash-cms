@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Build reproducible-input Linux x86_64-unknown-linux-musl release bundle.
+# Build reproducible-input Linux musl release bundle (x86_64 or aarch64).
 # Usage:
-#   bash cms/scripts/build-release-linux.sh [--out-dir <dir>] [--skip-npm-ci]
+#   bash cms/scripts/build-release-linux.sh [--out-dir <dir>] [--skip-npm-ci] [--target <triple>]
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 OUT_DIR="$ROOT_DIR/cms/target/release-bundle"
@@ -14,9 +14,23 @@ while [[ $# -gt 0 ]]; do
   case "$1" in
     --out-dir) OUT_DIR="$2"; shift 2 ;;
     --skip-npm-ci) SKIP_NPM_CI="true"; shift ;;
+    --target) TARGET="$2"; shift 2 ;;
     *) echo "Unknown arg: $1" >&2; exit 2 ;;
   esac
 done
+
+case "$TARGET" in
+  x86_64-unknown-linux-musl|aarch64-unknown-linux-musl) ;;
+  *)
+    echo "Unsupported Linux release target: $TARGET" >&2
+    exit 2
+    ;;
+esac
+
+if [[ "$TARGET" == "aarch64-unknown-linux-musl" ]] && command -v musl-gcc >/dev/null 2>&1; then
+  export CC_aarch64_unknown_linux_musl="${CC_aarch64_unknown_linux_musl:-musl-gcc}"
+  export AR_aarch64_unknown_linux_musl="${AR_aarch64_unknown_linux_musl:-ar}"
+fi
 
 rm -rf "$OUT_DIR"
 mkdir -p "$OUT_DIR/deploy"

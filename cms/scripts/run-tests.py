@@ -137,7 +137,7 @@ GROUPS: tuple[GroupSpec, ...] = (
     GroupSpec(
         name="site-media-seo",
         description="Settings, Menus, Permalinks, SEO, Sitemap, Contact, SMTP & Media/Video",
-        test_patterns=("site_media_seo",),
+        test_patterns=("site_media_seo", "seo_*"),
         unit_filters=(
             "media::",
             "media_video::",
@@ -1011,8 +1011,21 @@ class RunTestsSelfTest(unittest.TestCase):
         self.assertEqual(set(plan.groups), {"theme", "plugin"})
 
     def test_macos_tmpdir_resolves_symlink(self) -> None:
-        env = canonical_tmpdir_env({"TMPDIR": "/var/tmp"}, platform="darwin")
-        self.assertTrue(env["TMPDIR"].startswith("/private/"))
+        with tempfile.TemporaryDirectory() as tmp:
+            real_dir = Path(tmp) / "real"
+            real_dir.mkdir()
+            link_dir = Path(tmp) / "link"
+            try:
+                os.symlink(real_dir, link_dir)
+            except OSError:
+                self.skipTest("symlinks unavailable on this filesystem")
+            mac_env = canonical_tmpdir_env({"TMPDIR": str(link_dir)}, platform="darwin")
+            self.assertEqual(mac_env["TMPDIR"], os.path.realpath(str(real_dir)))
+            linux_env = canonical_tmpdir_env({"TMPDIR": str(link_dir)}, platform="linux")
+            self.assertEqual(linux_env["TMPDIR"], str(link_dir))
+        if sys.platform == "darwin":
+            env = canonical_tmpdir_env({"TMPDIR": "/var/tmp"}, platform="darwin")
+            self.assertTrue(env["TMPDIR"].startswith("/private/"))
 
     def test_revisions_and_autosaves_routing(self) -> None:
         all_tests = discover_integration_tests()

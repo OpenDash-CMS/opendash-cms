@@ -7,8 +7,10 @@ on:
       - 'cms/rust-toolchain.toml'
       - 'cms/scripts/build-release-linux.sh'
       - 'cms/scripts/verify-release-artifact.py'
+      - 'cms/scripts/package-release.py'
       - 'cms/deploy/**'
       - '.github/workflows/release-validation.yml'
+      - '.github/workflows/release.yml'
 
 permissions:
   contents: read
@@ -41,6 +43,7 @@ jobs:
       - name: Verify release bundle and static ELF
         run: |
           python3 cms/scripts/verify-release-artifact.py --self-test
+          python3 cms/scripts/package-release.py --self-test
           python3 cms/scripts/verify-release-artifact.py cms/target/release-bundle
 
       - name: Smoke test native binary startup on clean site root
