@@ -53,6 +53,7 @@ DEV & EXTENSION SUBCOMMANDS:
   new <theme|plugin> <slug>    Scaffold a new Theme V1 or Plugin (`--lang js|rust|as`, `--dir`, `--force`)
   pack <theme|plugin> <dir>    Validate and package a theme or plugin directory into `.zip` (`--out`)
   check <theme|plugin|config>  Validate a theme dir/zip, plugin dir/zip, or runtime config
+  theme reload <theme_id>      Validate and reload a live-editable folder theme (`--url --token` or offline DB)
   logs <id>                    Tail extension logs (`--owner plugin|theme`, `--follow`, `--limit`, `--url`, `--token`, `--json`)
 
 AI, TOKEN & SCHEMA SUBCOMMANDS:

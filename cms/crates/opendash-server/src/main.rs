@@ -13,6 +13,7 @@ mod cli;
 mod cli_dev;
 mod cli_logs;
 mod cli_storage;
+mod cli_theme;
 mod config;
 mod contact;
 mod content_render;
