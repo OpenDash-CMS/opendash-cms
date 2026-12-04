@@ -2206,7 +2206,7 @@ mod tests {
             .await
             .unwrap();
 
-        // In Standard mode (action_caps = None), mixing content_delete + kv_set hits ERR_MIXED_WRITE_SCOPE
+        // In Standard mode (action_caps = None), mixing content_delete + kv_set is allowed once kv_write is permitted.
         let mix_res = manager
             .run_plugin("s01-del-stale", json!({}))
             .await
@@ -2222,13 +2222,9 @@ mod tests {
         let del_staged = decode_hex_json(mix_msgs[0].split_once(':').unwrap().1);
         let mixed = decode_hex_json(mix_msgs[1].split_once(':').unwrap().1);
         assert_eq!(del_staged["ok"], true);
-        assert_eq!(mixed["ok"], false);
-        assert!(
-            mixed["error"]
-                .as_str()
-                .unwrap_or("")
-                .contains("ERR_MIXED_WRITE_SCOPE"),
-            "expected ERR_MIXED_WRITE_SCOPE, got: {mixed}"
+        assert_eq!(
+            mixed["ok"], true,
+            "expected mixed content_delete + kv_set to succeed, got: {mixed}"
         );
 
         // Action execution with stale expected_version hits CAS 412 Precondition Failed

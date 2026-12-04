@@ -1,12 +1,12 @@
 use super::*;
 
-pub const JS_LOOP_ITERATION_LIMIT: u64 = 5_000_000;
+pub const JS_LOOP_ITERATION_LIMIT: u64 = 50_000_000;
 
 pub const JS_RECURSION_LIMIT: usize = 128;
 
 pub const JS_STACK_SIZE_LIMIT: usize = 512;
 
-pub const MAX_JS_OUTPUT_BYTES: usize = 1024 * 1024;
+pub const MAX_JS_OUTPUT_BYTES: usize = 6 * 1024 * 1024;
 
 pub(super) struct JsHostBridge {
     pub(super) ctx: HostContext,

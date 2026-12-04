@@ -10,9 +10,9 @@ use std::path::Path;
 use std::process::ExitStatus;
 
 pub(crate) const WORKER_MEMORY_LIMIT_BYTES: usize = 512 * 1024 * 1024;
-pub(crate) const PLUGIN_WORKER_MEMORY_LIMIT_BYTES: usize = 128 * 1024 * 1024;
+pub(crate) const PLUGIN_WORKER_MEMORY_LIMIT_BYTES: usize = 256 * 1024 * 1024;
 pub(crate) const OPERATIONS_BOOTSTRAP_PROOF: &[u8] = b"opendash-operations-jetsam-512mib-v1";
-pub(crate) const PLUGIN_BOOTSTRAP_PROOF: &[u8] = b"opendash-plugin-jetsam-128mib-v1";
+pub(crate) const PLUGIN_BOOTSTRAP_PROOF: &[u8] = b"opendash-plugin-jetsam-256mib-v1";
 
 pub(crate) struct WorkerSpawnConfig<'a> {
     pub(crate) exe: &'a Path,

@@ -11,8 +11,13 @@ impl HostContext {
         !self.staged_kv.is_empty()
     }
 
-    pub(super) fn has_content_stage(&self) -> bool {
-        self.staged_content_command.is_some() || self.staged_lifecycle_command.is_some()
+    pub(super) fn has_lifecycle_confirm_stage(&self) -> bool {
+        self.staged_lifecycle_command.as_ref().is_some_and(|cmd| {
+            matches!(
+                cmd.operation,
+                StagedLifecycleOperation::Restore | StagedLifecycleOperation::Purge
+            )
+        })
     }
 }
 
@@ -79,9 +84,11 @@ pub(super) fn stage_lifecycle_command(
     if !cap_allowed {
         return HostOperationResponse::err(format!("permission_denied: action:{cap_name}"));
     }
-    if ctx.has_any_kv_stage() || ctx.staged_content_command.is_some() {
+    if operation != StagedLifecycleOperation::Trash
+        && (ctx.has_any_kv_stage() || !ctx.staged_content_commands.is_empty())
+    {
         return HostOperationResponse::err(
-            "ERR_MIXED_WRITE_SCOPE: Mixing content lifecycle operations with KV or content_save is not allowed.",
+            "ERR_LIFECYCLE_CONFIRM_SCOPE: Restore and purge actions cannot combine with KV or content_save writes.",
         );
     }
     if ctx.staged_lifecycle_command.is_some() {
@@ -255,9 +262,9 @@ pub(super) fn check_kv_write_preconditions(
             "permission_denied: action:{cap}"
         )));
     }
-    if ctx.has_content_stage() {
+    if ctx.has_lifecycle_confirm_stage() {
         return Err(HostOperationResponse::err(
-            "ERR_MIXED_WRITE_SCOPE: Mixing KV writes/deletions with content writes/deletions in the same action is not allowed.",
+            "ERR_LIFECYCLE_CONFIRM_SCOPE: Mixing KV writes with restore/purge confirmation actions is not allowed.",
         ));
     }
     if !ctx.manifest.has_sqlite_perm("kv_write") {
@@ -299,7 +306,7 @@ pub(super) fn handle_kv_set(
     let new_size = key.len() + serialized_len;
     let next_total = ctx.staged_kv_bytes.saturating_sub(old_size) + new_size;
     if next_total > MAX_STAGED_KV_TOTAL_BYTES {
-        return HostOperationResponse::err("quota_exceeded: Total staged_kv size exceeds 2 MiB.");
+        return HostOperationResponse::err("quota_exceeded: Total staged_kv size exceeds 8 MiB.");
     }
     ctx.staged_kv_bytes = next_total;
     ctx.staged_kv.insert(key.to_string(), Some(value));
@@ -318,7 +325,7 @@ pub(super) fn handle_kv_delete(ctx: &mut HostContext, key: &str) -> HostOperatio
     let new_size = key.len();
     let next_total = ctx.staged_kv_bytes.saturating_sub(old_size) + new_size;
     if next_total > MAX_STAGED_KV_TOTAL_BYTES {
-        return HostOperationResponse::err("quota_exceeded: Total staged_kv size exceeds 2 MiB.");
+        return HostOperationResponse::err("quota_exceeded: Total staged_kv size exceeds 8 MiB.");
     }
     ctx.staged_kv_bytes = next_total;
     ctx.staged_kv.insert(key.to_string(), None);

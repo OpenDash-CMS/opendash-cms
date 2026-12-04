@@ -74,7 +74,7 @@ pub(crate) fn register_host_imports(linker: &mut Linker<WasmStoreData>) -> Resul
             }
             let src = src_ptr as usize;
             let length = len as usize;
-            if length > 1024 * 1024 {
+            if length > MAX_IPC_FRAME_BYTES {
                 return Ok(-2);
             }
             let Some(memory) = caller.get_export("memory").and_then(|e| e.into_memory()) else {

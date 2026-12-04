@@ -21,6 +21,7 @@ impl PluginRuntime {
             public_render_semaphore: Arc::new(Semaphore::new(MAX_PUBLIC_RENDER_INVOCATIONS)),
             active_workers: Arc::new(AtomicUsize::new(0)),
             secrets_root,
+            worker_pool: Arc::new(crate::plugin::runtime::WarmWorkerPool::new()),
         }
     }
 
@@ -248,38 +249,11 @@ impl PluginRuntime {
         let deadline = start + effective_budget;
         let remaining = effective_budget;
 
-        let current_exe = std::env::current_exe().map_err(|e| {
-            PluginError::Internal(format!("Could not obtain current executable path: {e}"))
-        })?;
+        let (pool_gen, pooled_worker, to_evict) =
+            self.worker_pool.acquire_for_blocking(&manifest.id);
+        let worker_pool_clone = Arc::clone(&self.worker_pool);
 
-        let worker_args: &[&str] = if cfg!(test) {
-            &[
-                "plugin::tests::suite_01::tests::test_worker_entry",
-                "--exact",
-                "--nocapture",
-            ]
-        } else {
-            &["--plugin-worker"]
-        };
-
-        let mut child = spawn_worker_process(WorkerSpawnConfig {
-            exe: &current_exe,
-            args: worker_args,
-            env_vars: &[("OPENDASH_WORKER_CHILD", "1")],
-            memory_limit_bytes: PLUGIN_WORKER_MEMORY_LIMIT_BYTES,
-            macos_bootstrap_proof: PLUGIN_BOOTSTRAP_PROOF,
-            inherit_stderr: true,
-        })
-        .map_err(|e| PluginError::Internal(format!("Could not start worker process: {e}")))?;
-
-        let mut child_stdin = child
-            .take_stdin()
-            .ok_or_else(|| PluginError::Internal("Could not open worker process stdin".into()))?;
-        let child_stdout = child
-            .take_stdout()
-            .ok_or_else(|| PluginError::Internal("Could not open worker process stdout".into()))?;
-
-        let child_ref = Arc::new(std::sync::Mutex::new(Some(child)));
+        let child_ref = Arc::new(std::sync::Mutex::new(None));
         let worker_thread_ref = Arc::new(std::sync::Mutex::new(None));
         self.active_workers.fetch_add(1, Ordering::SeqCst);
         let (cancel_tx, cancel_rx) = watch::channel(false);
@@ -292,137 +266,33 @@ impl PluginRuntime {
             permit: Some(permit),
         };
         let (tx, rx) = tokio::sync::oneshot::channel();
-        let tokio_handle = tokio::runtime::Handle::current();
-        let worker_cancel = Arc::clone(&cancellation_token);
-        let manifest_clone = manifest.clone();
-        let db_pool_clone = db_pool.clone();
-        let secrets_root_clone = self.secrets_root.clone();
-        let child_ref_worker = Arc::clone(&child_ref);
-        let action_caps_for_host = action_capabilities.clone();
         let correlation_for_log = correlation_id.clone();
+        let exec_params = crate::plugin::runtime::worker_pool::WorkerExecParams {
+            owner_kind,
+            runtime_kind,
+            code_bytes,
+            manifest: manifest.clone(),
+            input,
+            db_pool: db_pool.clone(),
+            secrets_root: self.secrets_root.clone(),
+            correlation_id,
+            allow_loopback,
+            execution_mode,
+            principal,
+            action_capabilities: action_capabilities.clone(),
+            remaining,
+            deadline,
+            tokio_handle: tokio::runtime::Handle::current(),
+            cancellation_token: Arc::clone(&cancellation_token),
+            cancel_watch: cancel_rx,
+            active_child_ref: Arc::clone(&child_ref),
+        };
+        let worker_name = format!("plugin-worker-{}", manifest.id);
         let thread_handle = std::thread::Builder::new()
-            .name(format!("plugin-worker-{}", manifest.id))
+            .name(worker_name)
             .spawn(move || {
-                use std::io::{BufReader, Write};
-
-                let cancel_watch = cancel_rx;
-                let run = move || -> Result<super::host_ops::WorkerExecutionResult, PluginError> {
-                    let code_len = code_bytes.len() as u32;
-                    child_stdin
-                        .write_all(&code_len.to_le_bytes())
-                        .map_err(|e| {
-                            PluginError::Internal(format!("Error writing code len: {e}"))
-                        })?;
-                    child_stdin.write_all(&code_bytes).map_err(|e| {
-                        PluginError::Internal(format!("Error writing code bytes: {e}"))
-                    })?;
-
-                    let req = crate::plugin::worker::WorkerInvocationRequest {
-                        default_locale: input
-                            .get("locale")
-                            .and_then(|v| v.as_str())
-                            .map(ToOwned::to_owned),
-                        manifest: manifest_clone.clone(),
-                        input,
-                        allow_loopback,
-                        correlation_id,
-                        deadline_ms: remaining.as_millis() as u64,
-                        execution_mode,
-                        principal,
-                        action_capabilities: action_caps_for_host.clone(),
-                        runtime_kind,
-                        owner_kind,
-                    };
-                    write_ipc_frame(&mut child_stdin, &req, MAX_IPC_FRAME_BYTES)
-                        .map_err(PluginError::Internal)?;
-                    let mut reader = BufReader::new(child_stdout);
-                    scan_ipc_magic(&mut reader)?;
-                    loop {
-                        let frame: WorkerToHostFrame =
-                            read_ipc_frame(&mut reader, MAX_IPC_FRAME_BYTES).map_err(|_| {
-                                PluginError::Trap("Worker process terminated unexpectedly".into())
-                            })?;
-                        match frame {
-                            WorkerToHostFrame::ReadRequest(read_req) => {
-                                if worker_cancel.load(Ordering::Relaxed)
-                                    || Instant::now() >= deadline
-                                    || *cancel_watch.borrow()
-                                {
-                                    return Err(PluginError::Timeout);
-                                }
-                                let rem = deadline.saturating_duration_since(Instant::now());
-                                if rem.is_zero() {
-                                    return Err(PluginError::Timeout);
-                                }
-
-                                #[cfg(test)]
-                                if matches!(read_req, HostReadRequest::KvGet { .. }) {
-                                    TEST_IPC_KV_GET_WAITING.store(true, Ordering::SeqCst);
-                                }
-
-                                let db = db_pool_clone.clone();
-                                let m = manifest_clone.clone();
-                                let caps = action_caps_for_host.clone();
-                                let sec_root = secrets_root_clone.clone();
-
-                                let read_fut = async move {
-                                    execute_host_read_request_for_owner(
-                                        &db,
-                                        owner_kind,
-                                        &m.id,
-                                        &m,
-                                        execution_mode,
-                                        principal,
-                                        caps.as_deref(),
-                                        Some(&sec_root),
-                                        read_req,
-                                    )
-                                    .await
-                                };
-
-                                let mut watch_rx = cancel_watch.clone();
-                                let resp = tokio_handle.block_on(async {
-                                    tokio::select! {
-                                        biased;
-                                        _ = watch_rx.changed() => Err(PluginError::Timeout),
-                                        res = read_fut => Ok(res),
-                                        _ = tokio::time::sleep(rem) => Err(PluginError::Timeout),
-                                    }
-                                })?;
-
-                                write_ipc_frame(
-                                    &mut child_stdin,
-                                    &HostToWorkerFrame::ReadResponse(resp),
-                                    MAX_IPC_FRAME_BYTES,
-                                )
-                                .map_err(PluginError::Internal)?;
-                            }
-                            WorkerToHostFrame::Result(res) => {
-                                if let Ok(mut lock) = child_ref_worker.lock()
-                                    && let Some(ref mut c) = *lock
-                                {
-                                    let _ = c.wait();
-                                }
-                                if res.ok {
-                                    return Ok(res);
-                                }
-                                let error_type = res.error_type.as_deref().unwrap_or("internal");
-                                let err_msg =
-                                    res.error.unwrap_or_else(|| "Plugin execution error".into());
-                                return Err(match error_type {
-                                    "out_of_fuel" => PluginError::OutOfFuel,
-                                    "timeout" => PluginError::Timeout,
-                                    "memory_limit" => PluginError::Trap(err_msg),
-                                    "invalid_output" => PluginError::InvalidOutput(err_msg),
-                                    "guest_failed" => PluginError::GuestFailed(res.code),
-                                    _ => PluginError::Trap(err_msg),
-                                });
-                            }
-                        }
-                    }
-                };
-
-                let res = run();
+                let res =
+                    worker_pool_clone.run_blocking(pool_gen, pooled_worker, to_evict, exec_params);
                 let _ = tx.send(res);
             })
             .map_err(|e| PluginError::Internal(format!("Could not create worker thread: {e}")))?;
@@ -459,23 +329,13 @@ impl PluginRuntime {
         let output_val = worker_res.output.unwrap_or(Value::Null);
         let staged_kv = worker_res.staged_kv;
         let staged_logs = worker_res.staged_logs;
-        let staged_content = worker_res.staged_content_command;
+        let staged_content = worker_res.staged_content_commands;
         let staged_lifecycle = worker_res.staged_lifecycle_command;
-
-        let scope_count = (!staged_kv.is_empty() as u8)
-            + (staged_content.is_some() as u8)
-            + (staged_lifecycle.is_some() as u8);
-        if scope_count > 1 {
-            guard.cleanup();
-            return Err(PluginError::InvalidOutput(
-                "ERR_MIXED_WRITE_SCOPE: Mixing KV writes/deletions with content writes/deletions is not allowed.".into(),
-            ));
-        }
 
         let content_write_allowed = execution_mode == HookExecutionMode::Standard
             || (execution_mode == HookExecutionMode::RoutePost
                 && principal != ExecutionPrincipal::Public);
-        if (staged_content.is_some() || staged_lifecycle.is_some()) && !content_write_allowed {
+        if (!staged_content.is_empty() || staged_lifecycle.is_some()) && !content_write_allowed {
             guard.cleanup();
             return Err(PluginError::InvalidOutput(
                 "Content writes/deletions are forbidden outside action mode.".into(),
@@ -487,11 +347,13 @@ impl PluginRuntime {
                 host_ops::StagedLifecycleOperation::Restore
                     | host_ops::StagedLifecycleOperation::Purge
             )
-            && action_capabilities.is_none()
+            && (action_capabilities.is_none()
+                || !staged_content.is_empty()
+                || !staged_kv.is_empty())
         {
             guard.cleanup();
             return Err(PluginError::InvalidOutput(
-                "content_restore and content_purge are only permitted through declared actions."
+                "content_restore and content_purge are only permitted through isolated declared actions."
                     .into(),
             ));
         }
@@ -787,7 +649,7 @@ impl PluginRuntime {
         guard.cleanup();
         Ok(ActionExecutionOutput {
             output: output_val,
-            staged_content_command: staged_content,
+            staged_content_commands: staged_content,
             staged_lifecycle_command: staged_lifecycle,
         })
     }

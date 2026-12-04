@@ -26,7 +26,7 @@ fn test_ctx(manifest: PluginManifest, caps: Option<Vec<String>>) -> HostContext 
         deadline: Instant::now() + Duration::from_secs(5),
         execution_mode: HookExecutionMode::Standard,
         principal: ExecutionPrincipal::Admin,
-        staged_content_command: None,
+        staged_content_commands: vec![],
         staged_lifecycle_command: None,
         action_capabilities: caps,
     }
@@ -97,7 +97,11 @@ fn content_save_stages_optional_locale_and_hook_envelope_extracts_locale() {
     let req_json = r#"{"op":"content_save","type_key":"post","locale":"en","slug":"en-post","title":"EN Post"}"#;
     let resp = handle_host_call(&mut ctx, req_json);
     assert!(resp.ok, "unexpected error: {:?}", resp.error);
-    let staged = ctx.staged_content_command.expect("staged command");
+    let staged = ctx
+        .staged_content_commands
+        .into_iter()
+        .next()
+        .expect("staged command");
     assert_eq!(staged.locale.as_deref(), Some("en"));
 
     let env = opendash_core::hooks::HookEnvelope::new(
@@ -152,17 +156,16 @@ fn host_policy_enforces_tombstones_mixed_scope_logs_and_api_p_block() {
     assert!(get_after_del.ok);
     assert_eq!(get_after_del.found, Some(false));
 
-    // 3. ERR_MIXED_WRITE_SCOPE forbids combining kv_* with content_delete
+    // 3. Combining kv_* with content_delete is now allowed (ERR_MIXED_WRITE_SCOPE lifted),
+    // while restore/purge remain isolated from KV writes.
     let mix_del = handle_host_call(
         &mut ctx,
         r#"{"op":"content_delete","type_key":"post","entry_id":1,"expected_version":1}"#,
     );
-    assert!(!mix_del.ok);
     assert!(
-        mix_del
-            .error
-            .unwrap_or_default()
-            .contains("ERR_MIXED_WRITE_SCOPE")
+        mix_del.ok,
+        "mixing kv_* with content_delete should succeed: {:?}",
+        mix_del.error
     );
 
     // 4. log cap 20 & control char stripping

@@ -155,11 +155,11 @@ pub(super) fn handle_http_request(
 
     let effective_deadline = match timeout_ms {
         Some(ms) => {
-            let capped = ms.clamp(1, HTTP_TIMEOUT.as_millis() as u64);
+            let capped = ms.clamp(1, crate::plugin::egress::MAX_HTTP_TIMEOUT_SECS * 1000);
             ctx.deadline
                 .min(Instant::now() + Duration::from_millis(capped))
         }
-        None => ctx.deadline,
+        None => ctx.deadline.min(Instant::now() + HTTP_TIMEOUT),
     };
 
     match crate::plugin::egress::execute_scoped_http_request(

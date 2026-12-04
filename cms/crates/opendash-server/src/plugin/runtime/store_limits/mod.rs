@@ -28,10 +28,7 @@ pub(super) use wasmi::{
     AsContextMut, Caller, Config, Engine, Error as WasmiError, Linker, StoreLimits,
 };
 
-pub(super) use crate::operations_worker_process::{
-    GuardedChild, PLUGIN_BOOTSTRAP_PROOF, PLUGIN_WORKER_MEMORY_LIMIT_BYTES, WorkerSpawnConfig,
-    spawn_worker_process,
-};
+pub(super) use crate::operations_worker_process::GuardedChild;
 
 pub(super) use crate::storage::{
     entries::{self, OwnerFence},
@@ -39,13 +36,13 @@ pub(super) use crate::storage::{
 };
 
 pub(super) use crate::plugin::host_ops::{
-    self, HostContext, HostOperationResponse, HostReadRequest, HostToWorkerFrame,
-    MAX_IPC_FRAME_BYTES, MAX_LOG_MESSAGE_CHARS, MAX_STAGED_LOGS, WorkerToHostFrame,
+    self, HostContext, HostOperationResponse, HostReadRequest, MAX_IPC_FRAME_BYTES,
+    MAX_LOG_MESSAGE_CHARS, MAX_STAGED_LOGS,
 };
 
 pub(super) use crate::plugin::manifest::PluginManifest;
 
-pub(super) use crate::plugin::worker::{IPC_STREAM_MAGIC, read_ipc_frame, write_ipc_frame};
+pub(super) use crate::plugin::worker::IPC_STREAM_MAGIC;
 
 mod types;
 pub use types::*;

@@ -300,20 +300,20 @@ pub fn handle_host_call(ctx: &mut HostContext, req_json: &str) -> HostOperationR
             {
                 return HostOperationResponse::err("permission_denied: action:content_write");
             }
-            if ctx.has_any_kv_stage() || ctx.staged_lifecycle_command.is_some() {
+            if ctx.has_lifecycle_confirm_stage() {
                 return HostOperationResponse::err(
-                    "ERR_MIXED_WRITE_SCOPE: Mixing content writes with KV or content deletion in the same action is not allowed.",
+                    "ERR_LIFECYCLE_CONFIRM_SCOPE: Mixing content writes with restore/purge confirmation actions is not allowed.",
                 );
             }
-            if ctx.staged_content_command.is_some() {
-                return HostOperationResponse::err(
-                    "Each action may execute at most one content write command.",
-                );
+            if ctx.staged_content_commands.len() >= MAX_STAGED_CONTENT_COMMANDS {
+                return HostOperationResponse::err(format!(
+                    "quota_exceeded: Exceeded maximum of {MAX_STAGED_CONTENT_COMMANDS} staged content write commands per run."
+                ));
             }
             if !ctx.manifest.can_write_content_type(&type_key) {
                 return HostOperationResponse::err("permission_denied: content_write");
             }
-            ctx.staged_content_command = Some(StagedContentCommand {
+            ctx.staged_content_commands.push(StagedContentCommand {
                 type_key,
                 entry_id,
                 expected_version,

@@ -404,15 +404,12 @@ pub(crate) fn validate_actions(
                 _ => return Err("Action capability không nằm trong allowlist."),
             }
         }
-        if (has_kv_write as u8)
-            + (has_content_write as u8)
-            + (has_content_delete as u8)
-            + (has_content_restore as u8)
-            + (has_content_purge as u8)
-            > 1
+        if (has_content_restore as u8) + (has_content_purge as u8) > 1
+            || ((has_content_restore || has_content_purge)
+                && (has_kv_write || has_content_write || has_content_delete))
         {
             return Err(
-                "An action must not combine kv_write/kv_delete, content_write, content_delete, content_restore or content_purge within the same action.",
+                "An action declaring content_restore or content_purge must not combine with another restore/purge or kv/content writes.",
             );
         }
         if (has_content_restore || has_content_purge) && has_http {
@@ -531,11 +528,7 @@ pub(crate) fn validate_routes(
                 _ => return Err("The route capability is not in the allowlist."),
             }
         }
-        if (has_kv_write as u8) + (has_content_write as u8) + (has_content_delete as u8) > 1 {
-            return Err(
-                "A route must not combine kv_write/kv_delete, content_write or content_delete within the same route.",
-            );
-        }
+        let _ = (has_kv_write, has_content_write, has_content_delete);
         if has_content_read_private
             && (!has_content_read || permissions.content_read_private.is_empty())
         {

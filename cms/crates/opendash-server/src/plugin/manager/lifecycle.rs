@@ -92,12 +92,14 @@ impl PluginManager {
 impl PluginManager {
     pub async fn invalidate_cache(&self) {
         *self.manifest_cache.write().await = None;
+        self.runtime.invalidate_worker_pool().await;
     }
 }
 
 impl PluginManager {
     pub async fn invalidate_active_theme_cache(&self) {
         *self.active_theme_cache.write().await = None;
+        self.runtime.invalidate_worker_pool().await;
     }
 }
 

@@ -25,31 +25,33 @@ pub struct RuntimeOwner {
     pub id: String,
 }
 
-pub const MAX_HOST_CALLS: usize = 100;
+pub const MAX_HOST_CALLS: usize = 512;
 
-pub const MAX_RENDER_HOST_CALLS: usize = 64;
+pub const MAX_RENDER_HOST_CALLS: usize = 128;
 
 pub const MAX_L10N_CALLS: usize = 256;
 
-pub const MAX_RENDER_HTTP_CALLS: usize = 2;
+pub const MAX_RENDER_HTTP_CALLS: usize = 8;
 
 pub const MAX_KV_KEY_BYTES: usize = 256;
 
-pub const MAX_KV_VALUE_BYTES: usize = 512 * 1024;
+pub const MAX_KV_VALUE_BYTES: usize = 1024 * 1024;
 
-pub const MAX_IPC_FRAME_BYTES: usize = 2 * 1024 * 1024;
+pub const MAX_IPC_FRAME_BYTES: usize = 8 * 1024 * 1024;
 
-pub const MAX_STAGED_KV_OPS: usize = 64;
+pub const MAX_STAGED_KV_OPS: usize = 256;
 
-pub const MAX_STAGED_KV_TOTAL_BYTES: usize = 2 * 1024 * 1024;
+pub const MAX_STAGED_KV_TOTAL_BYTES: usize = 8 * 1024 * 1024;
 
-pub const MAX_STAGED_LOGS: usize = 20;
+pub const MAX_STAGED_CONTENT_COMMANDS: usize = 16;
+
+pub const MAX_STAGED_LOGS: usize = 100;
 
 pub const MAX_LOG_MESSAGE_CHARS: usize = 512;
 
-pub const MAX_HTTP_BODY_BYTES: usize = 1024 * 1024;
+pub const MAX_HTTP_BODY_BYTES: usize = 4 * 1024 * 1024;
 
-pub const HTTP_TIMEOUT: Duration = Duration::from_secs(2);
+pub const HTTP_TIMEOUT: Duration = Duration::from_secs(5);
 
 pub struct HostContext {
     pub owner: RuntimeOwner,
@@ -75,7 +77,7 @@ pub struct HostContext {
     pub deadline: Instant,
     pub execution_mode: HookExecutionMode,
     pub principal: ExecutionPrincipal,
-    pub staged_content_command: Option<StagedContentCommand>,
+    pub staged_content_commands: Vec<StagedContentCommand>,
     pub staged_lifecycle_command: Option<StagedLifecycleCommand>,
     pub action_capabilities: Option<Vec<String>>,
 }
@@ -384,7 +386,7 @@ pub struct WorkerExecutionResult {
     #[serde(default)]
     pub staged_logs: Vec<StagedPluginLog>,
     #[serde(default)]
-    pub staged_content_command: Option<StagedContentCommand>,
+    pub staged_content_commands: Vec<StagedContentCommand>,
     #[serde(default)]
     pub staged_lifecycle_command: Option<StagedLifecycleCommand>,
 }

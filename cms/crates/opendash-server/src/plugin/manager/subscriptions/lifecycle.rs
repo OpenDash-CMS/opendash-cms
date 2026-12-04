@@ -259,99 +259,102 @@ impl PluginManager {
 
         let mut committed_receipt: Option<EntryCommitReceipt> = None;
         if execution_mode == HookExecutionMode::RoutePost {
-            if let Some(cmd) = exec_out.staged_content_command {
+            if !exec_out.staged_content_commands.is_empty()
+                || exec_out.staged_lifecycle_command.is_some()
+            {
                 let Some(actor) = actor else {
-                    return Err(mk_err(
-                        StatusCode::FORBIDDEN,
-                        "content_write_denied",
-                        "Content writes are forbidden on public routes.".into(),
-                    ));
+                    let msg = if !exec_out.staged_content_commands.is_empty() {
+                        "Content writes are forbidden on public routes."
+                    } else {
+                        "Content deletion is forbidden on public routes."
+                    };
+                    let code = if !exec_out.staged_content_commands.is_empty() {
+                        "content_write_denied"
+                    } else {
+                        "content_delete_denied"
+                    };
+                    return Err(mk_err(StatusCode::FORBIDDEN, code, msg.into()));
                 };
                 if principal == ExecutionPrincipal::Public {
-                    return Err(mk_err(
-                        StatusCode::FORBIDDEN,
-                        "content_write_denied",
-                        "Content writes are forbidden on public routes.".into(),
-                    ));
+                    let msg = if !exec_out.staged_content_commands.is_empty() {
+                        "Content writes are forbidden on public routes."
+                    } else {
+                        "Content deletion is forbidden on public routes."
+                    };
+                    let code = if !exec_out.staged_content_commands.is_empty() {
+                        "content_write_denied"
+                    } else {
+                        "content_delete_denied"
+                    };
+                    return Err(mk_err(StatusCode::FORBIDDEN, code, msg.into()));
                 }
-                let version_before = cmd.expected_version;
-                let record = self
-                    .commit_staged_content_with_actor(
-                        owner_kind,
-                        &owner_id,
-                        &manifest,
-                        caps_opt.as_deref(),
-                        owner_fence,
-                        &required_role,
-                        actor,
-                        cmd,
-                        hooks,
-                        &correlation_id,
-                    )
-                    .await?;
-                committed_receipt = Some(EntryCommitReceipt {
-                    operation: EntryMutationKind::Save,
-                    id: record.id,
-                    type_key: record.content_type_key.clone(),
-                    locale: record.locale.clone(),
-                    translation_group_id: record.translation_group_id.clone(),
-                    version_before,
-                    version_after: Some(record.version),
-                    publication_before: None,
-                    publication_after: Some(record.publication_status.clone()),
-                    trashed_at: None,
-                    published_at: record.published_at.clone(),
-                    detached_parent_id: None,
-                });
-            } else if let Some(del) = exec_out.staged_lifecycle_command {
-                if del.operation != StagedLifecycleOperation::Trash {
-                    return Err(mk_err(
-                        StatusCode::FORBIDDEN,
-                        "content_delete_denied",
-                        "Only content_delete is allowed on custom routes; restore/purge require a confirmation action.".into(),
-                    ));
+                for cmd in exec_out.staged_content_commands {
+                    let version_before = cmd.expected_version;
+                    let record = self
+                        .commit_staged_content_with_actor(
+                            owner_kind,
+                            &owner_id,
+                            &manifest,
+                            caps_opt.as_deref(),
+                            owner_fence.clone(),
+                            &required_role,
+                            actor,
+                            cmd,
+                            hooks,
+                            &correlation_id,
+                        )
+                        .await?;
+                    committed_receipt = Some(EntryCommitReceipt {
+                        operation: EntryMutationKind::Save,
+                        id: record.id,
+                        type_key: record.content_type_key.clone(),
+                        locale: record.locale.clone(),
+                        translation_group_id: record.translation_group_id.clone(),
+                        version_before,
+                        version_after: Some(record.version),
+                        publication_before: None,
+                        publication_after: Some(record.publication_status.clone()),
+                        trashed_at: None,
+                        published_at: record.published_at.clone(),
+                        detached_parent_id: None,
+                    });
                 }
-                let Some(actor) = actor else {
-                    return Err(mk_err(
-                        StatusCode::FORBIDDEN,
-                        "content_delete_denied",
-                        "Content deletion is forbidden on public routes.".into(),
-                    ));
-                };
-                if principal == ExecutionPrincipal::Public {
-                    return Err(mk_err(
-                        StatusCode::FORBIDDEN,
-                        "content_delete_denied",
-                        "Content deletion is forbidden on public routes.".into(),
-                    ));
-                }
-                if !manifest.can_delete_content_type(&del.type_key) {
-                    return Err(mk_err(
-                        StatusCode::FORBIDDEN,
-                        "content_delete_denied",
-                        "The extension does not have permission to delete this content type."
-                            .into(),
-                    ));
-                }
-                let fence = crate::storage::entries::PluginActionFence {
-                    owner_fence,
-                    required_role,
-                };
-                match plugin_storage::delete_entry_with_plugin_fence(
-                    &self.db_pool,
-                    actor,
-                    &del.type_key,
-                    del.entry_id,
-                    del.expected_version,
-                    &fence,
-                )
-                .await
-                {
-                    Ok(receipt) => {
-                        committed_receipt = Some(receipt);
+                if let Some(del) = exec_out.staged_lifecycle_command {
+                    if del.operation != StagedLifecycleOperation::Trash {
+                        return Err(mk_err(
+                            StatusCode::FORBIDDEN,
+                            "content_delete_denied",
+                            "Only content_delete is allowed on custom routes; restore/purge require a confirmation action.".into(),
+                        ));
                     }
-                    Err(err) => {
-                        return Err(mk_err(err.0, "content_delete_fenced", err.1.to_string()));
+                    if !manifest.can_delete_content_type(&del.type_key) {
+                        return Err(mk_err(
+                            StatusCode::FORBIDDEN,
+                            "content_delete_denied",
+                            "The extension does not have permission to delete this content type."
+                                .into(),
+                        ));
+                    }
+                    let fence = crate::storage::entries::PluginActionFence {
+                        owner_fence,
+                        required_role,
+                    };
+                    match plugin_storage::delete_entry_with_plugin_fence(
+                        &self.db_pool,
+                        actor,
+                        &del.type_key,
+                        del.entry_id,
+                        del.expected_version,
+                        &fence,
+                    )
+                    .await
+                    {
+                        Ok(receipt) => {
+                            committed_receipt = Some(receipt);
+                        }
+                        Err(err) => {
+                            return Err(mk_err(err.0, "content_delete_fenced", err.1.to_string()));
+                        }
                     }
                 }
             }

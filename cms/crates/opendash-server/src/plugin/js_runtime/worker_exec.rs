@@ -9,7 +9,7 @@ pub(super) fn make_err(error_type: &str, message: impl Into<String>) -> WorkerEx
         output: None,
         staged_kv: Default::default(),
         staged_logs: Vec::new(),
-        staged_content_command: None,
+        staged_content_commands: Vec::new(),
         staged_lifecycle_command: None,
     }
 }
@@ -177,7 +177,7 @@ pub fn execute_js_worker(
         Ok(_) => {
             return make_err(
                 "invalid_output",
-                "JSON output from JavaScript exceeds the limit of 1 MiB.",
+                "JSON output from JavaScript exceeds the limit of 6 MiB.",
             );
         }
         Err(err) => {
@@ -196,7 +196,7 @@ pub fn execute_js_worker(
         output: Some(output_val),
         staged_kv: bridge.ctx.staged_kv,
         staged_logs: bridge.ctx.staged_logs,
-        staged_content_command: bridge.ctx.staged_content_command,
+        staged_content_commands: bridge.ctx.staged_content_commands,
         staged_lifecycle_command: bridge.ctx.staged_lifecycle_command,
     }
 }
