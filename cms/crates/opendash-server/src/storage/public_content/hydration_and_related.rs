@@ -307,12 +307,20 @@ pub async fn hydrate_single_entry_view_in_conn(
     } else {
         std::collections::BTreeMap::new()
     };
+    let allow_unfiltered_html = crate::storage::settings::resolve_entry_author_unfiltered_in_conn(
+        conn,
+        &opendash_core::backup::PortableRuntimeConfigV1::default(),
+        false,
+        record.author_user_id,
+    )
+    .await;
     let hydration_ctx = crate::field_hydrate::HydrationContext {
         media: &media_map,
         entries: &entries_map,
         terms: &terms_hydrate_map,
         is_preview,
         tag_media_provenance: true,
+        allow_unfiltered_html,
     };
     let mut view = crate::content_render::build_hydrated_entry_view_with_eval_context(
         record,
@@ -486,13 +494,15 @@ pub async fn hydrate_entry_views_projected_in_conn(
     } else {
         crate::storage::fields::load_media_hydration_map_in_conn(conn, &media_ids).await?
     };
-    let hydration_ctx = crate::field_hydrate::HydrationContext {
-        media: &media_map,
-        entries: &entries_map,
-        terms: &ref_terms_map,
-        is_preview,
-        tag_media_provenance: true,
-    };
+    let html_policy = crate::storage::settings::effective_unfiltered_html_policy_in_conn(
+        conn,
+        &opendash_core::backup::PortableRuntimeConfigV1::default(),
+        false,
+    )
+    .await;
+    let author_ids: Vec<i64> = records.iter().filter_map(|r| r.author_user_id).collect();
+    let author_roles =
+        crate::storage::settings::load_author_roles_in_conn(conn, &author_ids).await?;
 
     let mut proj_map = if projection.needs_all_fields {
         crate::storage::plugin_projections::batch_load_entry_projections_in_conn(conn, &entry_ids)
@@ -513,6 +523,20 @@ pub async fn hydrate_entry_views_projected_in_conn(
             .get(&record.content_type_key)
             .map(Vec::as_slice)
             .unwrap_or(&[]);
+        let author_role = record
+            .author_user_id
+            .and_then(|aid| author_roles.get(&aid).copied());
+        let hydration_ctx = crate::field_hydrate::HydrationContext {
+            media: &media_map,
+            entries: &entries_map,
+            terms: &ref_terms_map,
+            is_preview,
+            tag_media_provenance: true,
+            allow_unfiltered_html: crate::storage::settings::allow_unfiltered_for_author(
+                html_policy,
+                author_role,
+            ),
+        };
         let mut view = crate::content_render::build_hydrated_entry_view_with_eval_context(
             &record,
             eff,

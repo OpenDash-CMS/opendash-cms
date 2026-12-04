@@ -292,6 +292,35 @@ async fn studio_search_target_blocks_diagnostics_and_public_override() {
         .unwrap();
     assert_eq!(pub_post.status(), StatusCode::OK);
 
+    let gen_cur: Value = http
+        .get(format!("{}/api/admin/settings/general", site.base))
+        .header(header::COOKIE, &cookie)
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    let set_csp = http
+        .put(format!("{}/api/admin/settings/general", site.base))
+        .header(header::COOKIE, &cookie)
+        .header(header::ORIGIN, &site.base)
+        .header("X-CSRF-Token", &csrf)
+        .header(
+            header::IF_MATCH,
+            format!("\"v{}\"", gen_cur["version"].as_i64().unwrap()),
+        )
+        .json(&json!({
+            "site_title": gen_cur["site_title"],
+            "tagline": gen_cur["tagline"],
+            "timezone": gen_cur["timezone"],
+            "public_csp_mode": "strict"
+        }))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(set_csp.status(), StatusCode::OK);
+
     let public_res = http
         .get(format!("{}/?s=Override", site.base))
         .send()

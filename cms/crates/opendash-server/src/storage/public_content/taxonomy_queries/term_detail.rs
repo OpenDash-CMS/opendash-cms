@@ -198,12 +198,15 @@ pub(in crate::storage) async fn load_public_term_detail_in_tx(
             }
         }
     }
+    let allow_unfiltered_html =
+        crate::storage::settings::resolve_admin_unfiltered_in_conn(&mut **tx).await;
     let ctx = crate::field_hydrate::HydrationContext {
         media: &media,
         entries: &entries,
         terms: &terms,
         is_preview,
         tag_media_provenance: true,
+        allow_unfiltered_html,
     };
 
     let featured_image = featured_image_media_id

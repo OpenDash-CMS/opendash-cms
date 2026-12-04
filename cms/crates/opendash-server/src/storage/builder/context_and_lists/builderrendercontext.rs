@@ -15,6 +15,7 @@ pub struct BuilderRenderContext {
     pub locale_search_url: String,
     pub content_schemas: BTreeMap<String, opendash_core::content::EffectiveContentSchema>,
     pub theme_url_policy: crate::template_sec::ThemeUrlPolicy,
+    pub allow_unfiltered_html: bool,
 }
 
 impl Default for BuilderRenderContext {
@@ -33,6 +34,7 @@ impl Default for BuilderRenderContext {
             locale_search_url: "/".to_owned(),
             content_schemas: BTreeMap::new(),
             theme_url_policy: crate::template_sec::ThemeUrlPolicy::default(),
+            allow_unfiltered_html: false,
         }
     }
 }
@@ -352,6 +354,8 @@ pub(crate) async fn read_render_context_for_locale_tx(
         crate::storage::seo::resolve_locale_search_url_in_conn(&mut **tx, requested_locale).await?;
     let theme_url_policy =
         crate::storage::overrides::active_theme_url_policy_from_conn(&mut **tx).await?;
+    let allow_unfiltered_html =
+        crate::storage::settings::resolve_admin_unfiltered_in_conn(&mut **tx).await;
     Ok(BuilderRenderContext {
         declared_blocks,
         site_options,
@@ -362,6 +366,7 @@ pub(crate) async fn read_render_context_for_locale_tx(
         time_format,
         locale_search_url,
         theme_url_policy,
+        allow_unfiltered_html,
         ..Default::default()
     })
 }
@@ -527,7 +532,7 @@ pub(in crate::storage) async fn validate_entry_builder_document(
     if current.opened.type_key == "pattern" && role != FieldRole::Admin {
         return Err(ApiError::forbidden("Pattern Builder requires Admin."));
     }
-    let state =
+    let mut state =
         read_render_context_for_locale_tx(tx, Some(current.locale.as_str()), false, None).await?;
     let schemas = state.unified_block_schemas()?;
     let ctx = if current.opened.type_key == "pattern" {
@@ -537,8 +542,16 @@ pub(in crate::storage) async fn validate_entry_builder_document(
             content_type: current.opened.type_key.clone(),
         }
     };
+    let allow = crate::storage::settings::effective_unfiltered_html_policy_in_conn(
+        &mut **tx,
+        &opendash_core::backup::PortableRuntimeConfigV1::default(),
+        false,
+    )
+    .await
+    .allows_admin_role(role == FieldRole::Admin);
+    state.allow_unfiltered_html = allow;
     document
-        .validate_for_save(&schemas, &ctx, current.opened.document.as_ref())
+        .validate_for_save_with_html_policy(&schemas, &ctx, current.opened.document.as_ref(), allow)
         .map_err(|err| ApiError::bad_request(err.to_string()))?;
 
     let allowed: Vec<String> = current

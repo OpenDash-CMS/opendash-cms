@@ -148,6 +148,33 @@ pub(super) async fn prepare_restore_in_tx(
         caller_role,
     );
 
+    let caller_auth_role = match caller_role {
+        FieldRole::Admin => crate::auth::Role::Admin,
+        FieldRole::Editor => crate::auth::Role::Editor,
+    };
+    let allow_unfiltered = entries::resolve_caller_unfiltered_html_in_conn(
+        &mut **tx,
+        &opendash_core::backup::PortableRuntimeConfigV1::default(),
+        false,
+        caller_auth_role,
+    )
+    .await;
+    if !allow_unfiltered {
+        if let Some(ref mut doc) = candidate_doc {
+            let live_doc = decode_builder_document_for_payload(type_key, &live.payload);
+            entries::sanitize_disallowed_builder_doc(doc, live_doc.as_ref(), false);
+        }
+        if type_key != "pattern" {
+            entries::sanitize_disallowed_entry_values(
+                &live.effective,
+                &mut payload.values,
+                Some(&live.payload.values),
+                false,
+                Some(&schemas),
+            );
+        }
+    }
+
     if body_editable && type_key != "pattern" {
         if let Some(ref doc) = candidate_doc {
             let serialized = serialize_builder_document_to_blocks(doc).map_err(|err| {
@@ -160,7 +187,7 @@ pub(super) async fn prepare_restore_in_tx(
             if serialized.len() > MAX_BUILDER_BLOCK_BODY_BYTES {
                 return Err(veto_err(
                     "restore_validation_failed",
-                    "Nội dung Builder vượt quá giới hạn 384 KiB sau khi dọn.",
+                    "Nội dung Builder vượt quá giới hạn 8 MiB sau khi dọn.",
                     BTreeMap::from([(
                         "body".to_owned(),
                         "Nội dung Builder vượt quá giới hạn cho phép.".to_owned(),
@@ -374,8 +401,24 @@ async fn validate_sanitized_candidate_in_tx(
         values: payload.values.clone(),
         term_ids: Some(payload.term_ids.clone()),
     };
+    let caller_auth_role = match caller_role {
+        FieldRole::Admin => crate::auth::Role::Admin,
+        FieldRole::Editor => crate::auth::Role::Editor,
+    };
+    let allow_unfiltered = entries::resolve_caller_unfiltered_html_in_conn(
+        &mut **tx,
+        &opendash_core::backup::PortableRuntimeConfigV1::default(),
+        false,
+        caller_auth_role,
+    )
+    .await;
     candidate_input
-        .validate_against_effective(&live.effective, &loc_ctx)
+        .validate_against_effective_with_html_policy(
+            &live.effective,
+            &loc_ctx,
+            Some(&live.payload.values),
+            allow_unfiltered,
+        )
         .map_err(|msg| veto_err("restore_validation_failed", msg, BTreeMap::new()))?;
 
     entries::verify_supported_values(

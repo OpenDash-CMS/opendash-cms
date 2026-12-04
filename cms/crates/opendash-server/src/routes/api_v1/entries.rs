@@ -2,7 +2,7 @@ use std::sync::Arc;
 
 use axum::{
     Json, Router,
-    extract::{Path, Query, State},
+    extract::{DefaultBodyLimit, Path, Query, State},
     http::{HeaderMap, StatusCode, header},
     routing::{get, post},
 };
@@ -34,11 +34,19 @@ pub fn router() -> Router<AppState> {
     Router::new()
         .route(
             "/api/v1/content-types/{type_key}/entries",
-            get(list_entries).post(create_entry),
+            get(list_entries)
+                .post(create_entry)
+                .layer(DefaultBodyLimit::max(
+                    crate::routes::entries::MAX_CONTENT_ENTRY_JSON_BYTES,
+                )),
         )
         .route(
             "/api/v1/content-types/{type_key}/entries/{id}",
-            get(get_entry).put(update_entry),
+            get(get_entry)
+                .put(update_entry)
+                .layer(DefaultBodyLimit::max(
+                    crate::routes::entries::MAX_CONTENT_ENTRY_JSON_BYTES,
+                )),
         )
         .route(
             "/api/v1/content-types/{type_key}/entries/{id}/publish",
@@ -120,7 +128,7 @@ async fn create_entry(
     State(state): State<AppState>,
     headers: HeaderMap,
     Path(type_key): Path<String>,
-    Json(input): Json<ContentEntryInput>,
+    Json(mut input): Json<ContentEntryInput>,
 ) -> Result<(StatusCode, [(header::HeaderName, String); 1], Json<Value>), ApiV1Error> {
     let actor = require_api_scope_for_mutation(
         &headers,
@@ -132,6 +140,36 @@ async fn create_entry(
     let schema = load_content_type_definition(&state.db, &type_key)
         .await?
         .ok_or_else(|| ApiV1Error::not_found("Content type not found."))?;
+    if let Some(eff) =
+        crate::storage::content::load_effective_content_schema(&state.db, &type_key).await?
+    {
+        let actor_role = match actor.user.role {
+            crate::auth::Role::Admin => opendash_core::content::FieldRole::Admin,
+            crate::auth::Role::Editor => opendash_core::content::FieldRole::Editor,
+        };
+        entry_storage::check_entry_role_gate_before_lookup(
+            &eff,
+            &type_key,
+            actor_role,
+            &input.values,
+        )?;
+        let allow = entry_storage::resolve_caller_unfiltered_html(
+            &state.db,
+            &state.runtime_config.portable,
+            state.recovery.is_safe_mode(),
+            actor.user.role,
+        )
+        .await;
+        entry_storage::sanitize_disallowed_entry_values(&eff, &mut input.values, None, allow, None);
+        let loc_ctx = opendash_core::content::LocationEvalContext {
+            content_type: Some(type_key.clone()),
+            user_role: actor_role,
+            ..Default::default()
+        };
+        input
+            .validate_against_effective_with_html_policy(&eff, &loc_ctx, None, allow)
+            .map_err(crate::error::ApiError::bad_request)?;
+    }
     let entry = entry_storage::create_entry(&state.db, &actor, &type_key, &schema, &input).await?;
     record_bearer_audit(
         &state.db,
@@ -153,7 +191,7 @@ async fn update_entry(
     State(state): State<AppState>,
     headers: HeaderMap,
     Path((type_key, id)): Path<(String, i64)>,
-    Json(input): Json<ContentEntryInput>,
+    Json(mut input): Json<ContentEntryInput>,
 ) -> Result<([(header::HeaderName, String); 1], Json<Value>), ApiV1Error> {
     let actor = require_api_scope_for_mutation(
         &headers,
@@ -166,6 +204,45 @@ async fn update_entry(
     let schema = load_content_type_definition(&state.db, &type_key)
         .await?
         .ok_or_else(|| ApiV1Error::not_found("Content type not found."))?;
+    if let Some(eff) =
+        crate::storage::content::load_effective_content_schema(&state.db, &type_key).await?
+    {
+        let actor_role = match actor.user.role {
+            crate::auth::Role::Admin => opendash_core::content::FieldRole::Admin,
+            crate::auth::Role::Editor => opendash_core::content::FieldRole::Editor,
+        };
+        entry_storage::check_entry_role_gate_before_lookup(
+            &eff,
+            &type_key,
+            actor_role,
+            &input.values,
+        )?;
+        let existing = entry_storage::get_entry(&state.db, &type_key, id).await?;
+        let prev_vals = existing.as_ref().map(|r| &r.values);
+        let allow = entry_storage::resolve_caller_unfiltered_html(
+            &state.db,
+            &state.runtime_config.portable,
+            state.recovery.is_safe_mode(),
+            actor.user.role,
+        )
+        .await;
+        entry_storage::sanitize_disallowed_entry_values(
+            &eff,
+            &mut input.values,
+            prev_vals,
+            allow,
+            None,
+        );
+        let loc_ctx = opendash_core::content::LocationEvalContext {
+            content_type: Some(type_key.clone()),
+            entry_id: Some(id),
+            user_role: actor_role,
+            ..Default::default()
+        };
+        input
+            .validate_against_effective_with_html_policy(&eff, &loc_ctx, prev_vals, allow)
+            .map_err(crate::error::ApiError::bad_request)?;
+    }
     let entry =
         entry_storage::update_entry(&state.db, &actor, &type_key, &schema, id, version, &input)
             .await?;

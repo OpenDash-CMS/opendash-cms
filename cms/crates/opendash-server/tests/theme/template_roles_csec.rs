@@ -372,6 +372,35 @@ async fn m5_s03_t01_roles_csec_install_compose_and_fallback() {
         .unwrap();
     assert_eq!(publish_entry.status(), 200);
 
+    let gen_cur: Value = client
+        .get(format!("{}/api/admin/settings/general", srv.base_url))
+        .header(reqwest::header::COOKIE, &cookie)
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    let set_csp = client
+        .put(format!("{}/api/admin/settings/general", srv.base_url))
+        .header(reqwest::header::COOKIE, &cookie)
+        .header("Origin", &srv.base_url)
+        .header("x-csrf-token", &csrf)
+        .header(
+            "If-Match",
+            format!("\"v{}\"", gen_cur["version"].as_i64().unwrap()),
+        )
+        .json(&serde_json::json!({
+            "site_title": gen_cur["site_title"],
+            "tagline": gen_cur["tagline"],
+            "timezone": gen_cur["timezone"],
+            "public_csp_mode": "strict"
+        }))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(set_csp.status(), 200);
+
     // 5. Verify public routes compose header + role + footer and include CSP style-src 'self' 'unsafe-inline'
     for (path, marker) in [
         ("/", "Theme Home Fixture"),

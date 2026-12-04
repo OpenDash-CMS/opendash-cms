@@ -132,7 +132,7 @@ impl BuilderDocument {
     /// Decodes Clean-Slate V1 JSON, rejecting pre-V1 `sections` payloads or wrong `schema_version`.
     pub fn from_json(bytes: &[u8]) -> Result<Self, BuilderError> {
         if bytes.len() > MAX_BUILDER_JSON_BYTES {
-            return Err(BuilderError::Invalid("Builder JSON exceeds 256 KiB"));
+            return Err(BuilderError::Invalid("Builder JSON exceeds 8 MiB"));
         }
         match serde_json::from_slice::<Self>(bytes) {
             Ok(doc) => {
@@ -163,7 +163,7 @@ impl BuilderDocument {
     pub fn to_json(&self) -> Result<Vec<u8>, BuilderError> {
         let bytes = serde_json::to_vec(self)?;
         if bytes.len() > MAX_BUILDER_JSON_BYTES {
-            return Err(BuilderError::Invalid("Builder JSON exceeds 256 KiB"));
+            return Err(BuilderError::Invalid("Builder JSON exceeds 8 MiB"));
         }
         Ok(bytes)
     }

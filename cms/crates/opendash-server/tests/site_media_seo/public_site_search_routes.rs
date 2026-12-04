@@ -259,6 +259,35 @@ async fn public_ssr_and_json_search_enforces_locale_validation_csp_and_headers()
     )
     .await;
 
+    let gen_cur: Value = http
+        .get(format!("{}/api/admin/settings/general", srv.base))
+        .header(header::COOKIE, &cookie)
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    let set_csp = http
+        .put(format!("{}/api/admin/settings/general", srv.base))
+        .header(header::COOKIE, &cookie)
+        .header(header::ORIGIN, &srv.base)
+        .header("x-csrf-token", &csrf)
+        .header(
+            header::IF_MATCH,
+            format!("\"v{}\"", gen_cur["version"].as_i64().unwrap()),
+        )
+        .json(&json!({
+            "site_title": gen_cur["site_title"],
+            "tagline": gen_cur["tagline"],
+            "timezone": gen_cur["timezone"],
+            "public_csp_mode": "strict"
+        }))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(set_csp.status(), StatusCode::OK);
+
     // 1. Default homepage keeps form-action 'none' while SSR /?s= allows form-action 'self'.
     let home = http.get(format!("{}/", srv.base)).send().await.unwrap();
     let home_csp = home.headers()[header::CONTENT_SECURITY_POLICY]

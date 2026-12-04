@@ -168,7 +168,7 @@ pub(super) fn build_pattern_autosave_row(
         .map_err(|e| ApiError::bad_request(e.to_string()))?;
     if doc_bytes.len() > MAX_BUILDER_JSON_BYTES {
         return Err(ApiError::bad_request(
-            "Builder document vượt giới hạn 256 KiB.",
+            "Builder document vượt giới hạn 8 MiB.",
         ));
     }
     let doc_raw = String::from_utf8(doc_bytes)
@@ -237,14 +237,14 @@ pub(super) fn build_studio_autosave_row(
         .map_err(|e| ApiError::bad_request(e.to_string()))?;
     if doc_bytes.len() > MAX_BUILDER_JSON_BYTES {
         return Err(ApiError::bad_request(
-            "Builder document vượt giới hạn 256 KiB.",
+            "Builder document vượt giới hạn 8 MiB.",
         ));
     }
     let body_blocks = serialize_builder_document_to_blocks(doc)
         .map_err(|e| ApiError::bad_request(e.to_string()))?;
     if body_blocks.len() > MAX_BUILDER_BLOCK_BODY_BYTES {
         return Err(ApiError::bad_request(
-            "Body Studio vượt quá giới hạn 384 KiB.",
+            "Body Studio vượt quá giới hạn 8 MiB.",
         ));
     }
 

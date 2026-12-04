@@ -233,7 +233,10 @@ pub(super) async fn preview_theme_route(
         hooks: state.hooks.clone(),
         render_cache: state.render_cache.clone(),
         origin_host: crate::routes::public_content::extract_origin_host(headers),
-        csp_policy: crate::routes::public::PublicCspPolicy::default(),
+        csp_policy: crate::routes::public::PublicCspPolicy::from_runtime(
+            &state.runtime_config.portable,
+            state.recovery.is_safe_mode(),
+        ),
         preview_theme: Some(preview_theme),
     };
     let Ok(uri) = route.parse::<axum::http::Uri>() else {

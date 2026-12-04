@@ -183,6 +183,7 @@ pub struct EntryView {
     pub field_list: Vec<FieldView>,
     pub cover_url: Option<String>,
     pub cover_media: Option<Value>,
+    pub featured_image: Option<Value>,
     #[serde(default, skip_serializing)]
     pub cover: Option<HydratedMedia>,
     #[serde(default, skip_serializing)]
@@ -226,6 +227,9 @@ pub(crate) fn rewrite_preview_media_urls(mut view: EntryView, type_key: &str) ->
     if let Some(ref mut cm) = view.cover_media {
         super::rewrite_media_urls_in_value(cm);
     }
+    if let Some(ref mut fi) = view.featured_image {
+        super::rewrite_media_urls_in_value(fi);
+    }
     view.cover = view
         .cover_media
         .as_ref()
@@ -250,7 +254,7 @@ pub(crate) fn rewrite_preview_media_urls(mut view: EntryView, type_key: &str) ->
     view
 }
 
-pub const MAX_RENDER_HOOK_DOCUMENT_BYTES: usize = 2 * 1024 * 1024;
+pub const MAX_RENDER_HOOK_DOCUMENT_BYTES: usize = 16 * 1024 * 1024;
 
 pub const HEAD_END_MARKER: &str = "<!-- opendash-head-end -->";
 

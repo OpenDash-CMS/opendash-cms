@@ -177,7 +177,7 @@ pub async fn prepare_entry_translation(
         Some(t) => t.to_owned(),
         None => source.title.clone(),
     };
-    let check_input = ContentEntryInput {
+    let mut check_input = ContentEntryInput {
         title: title.clone(),
         slug: input.slug.clone(),
         locale: Some(target_locale.clone()),
@@ -198,8 +198,26 @@ pub async fn prepare_entry_translation(
         &remapped_term_ids,
     )
     .await?;
+    let actor_role_enum = match caller_role {
+        FieldRole::Admin => auth::Role::Admin,
+        FieldRole::Editor => auth::Role::Editor,
+    };
+    let allow_unfiltered = resolve_caller_unfiltered_html_in_conn(
+        &mut conn,
+        &opendash_core::backup::PortableRuntimeConfigV1::default(),
+        false,
+        actor_role_enum,
+    )
+    .await;
+    sanitize_disallowed_entry_values(
+        &effective,
+        &mut check_input.values,
+        None,
+        allow_unfiltered,
+        None,
+    );
     check_input
-        .validate_against_effective(&effective, &loc_ctx)
+        .validate_against_effective_with_html_policy(&effective, &loc_ctx, None, allow_unfiltered)
         .map_err(ApiError::unprocessable)?;
 
     Ok(EntryTranslationPlan {
@@ -207,7 +225,7 @@ pub async fn prepare_entry_translation(
         translation_group_id: source.translation_group_id,
         slug: input.slug.clone(),
         title,
-        values: copied_values,
+        values: check_input.values,
         term_ids: remapped_term_ids,
         primary_category_term_id: remapped_primary,
         page_layout_key: source.page_layout_key,

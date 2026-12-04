@@ -60,6 +60,12 @@ pub(super) fn full_document_head(
     if enqueued.include_core_tailwind {
         head.push_str("<link rel=\"stylesheet\" href=\"/assets/opendash-tailwind.css\">");
         seen_urls.insert("/assets/opendash-tailwind.css".to_owned());
+    } else if enqueued.tailwind_mode == opendash_core::theme::ThemeTailwindMode::Runtime {
+        let rt_url = format!(
+            "/assets/opendash-tailwind-runtime.js?v={}",
+            crate::builtin_themes::public_tailwind_runtime_js_version_hash()
+        );
+        head.push_str(&format!("<script src=\"{rt_url}\"></script>"));
     }
     for style in &enqueued.head_styles {
         head.push_str(style);

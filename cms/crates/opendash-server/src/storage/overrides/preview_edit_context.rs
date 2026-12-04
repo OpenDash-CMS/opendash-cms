@@ -138,7 +138,7 @@ pub(in crate::storage) async fn contextual_parent_in_tx(
         active.ok_or_else(|| ApiError::bad_request("No active theme for component preview"))?;
     if selected.kind != TemplateCandidateKind::Part
         || context.part_path.is_empty()
-        || context.part_path.len() > 3
+        || context.part_path.len() > 8
     {
         return Err(ApiError::bad_request("Invalid component preview path"));
     }
@@ -172,7 +172,7 @@ pub(in crate::storage) async fn contextual_parent_in_tx(
             } else {
                 source
                     .map(|s| {
-                        crate::theme::parse_layout_region(
+                        crate::theme::parse_optional_layout_region(
                             s,
                             &schemas,
                             &crate::theme::builder_context_for_target(&current),
@@ -180,6 +180,7 @@ pub(in crate::storage) async fn contextual_parent_in_tx(
                     })
                     .transpose()
                     .map_err(|e| ApiError::bad_request(e.to_string()))?
+                    .flatten()
                     .map(|p| p.document)
             }
         } else {

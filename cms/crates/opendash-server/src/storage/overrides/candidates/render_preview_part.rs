@@ -1,7 +1,7 @@
 use super::*;
 
 pub(in crate::storage) async fn render_preview_part(
-    tx: &mut Transaction<'_, Sqlite>,
+    db: &SqlitePool,
     key: &str,
     ctx: &PreviewRenderContext<'_>,
     budget: &mut PreviewCompositionBudget,
@@ -16,7 +16,7 @@ pub(in crate::storage) async fn render_preview_part(
             };
             Ok(Some(
                 Box::pin(render_preview_builder(
-                    tx,
+                    db,
                     doc,
                     None,
                     ctx,
@@ -67,7 +67,7 @@ pub(in crate::storage) async fn render_preview_part(
             let (mut child_forms, mut child_popup) = (false, false);
             for child in boundaries {
                 if let Some(mut rendered) =
-                    Box::pin(render_preview_part(tx, &child, ctx, budget)).await?
+                    Box::pin(render_preview_part(db, &child, ctx, budget)).await?
                 {
                     child_forms |= rendered.has_active_contact_form;
                     child_popup |= rendered.has_popup;
@@ -81,7 +81,11 @@ pub(in crate::storage) async fn render_preview_part(
                     trusted.insert(child, String::new());
                 }
             }
-            let html = template_sec::render_preview_csec_fragment_with_loader_and_config(
+            let qb = ctx
+                .query_bridge
+                .as_ref()
+                .or_else(|| ctx.template_data.and_then(|td| td.query_bridge.as_ref()));
+            let html = template_sec::render_preview_csec_fragment_with_loader_config_and_queries(
                 key,
                 source,
                 template_sec::json_to_safe_value(ctx.theme_context),
@@ -91,6 +95,7 @@ pub(in crate::storage) async fn render_preview_part(
                 budget,
                 ctx.url_policy,
                 ctx.fmt_cfg,
+                qb,
             )
             .map_err(ApiError::bad_request)?;
             Ok(Some(RenderedLayout {
@@ -106,391 +111,9 @@ pub(in crate::storage) async fn render_preview_part(
     }
 }
 
-pub(in crate::storage) fn build_placeholder_preview_theme_context(
-    target: &TemplateCandidate,
-    active: Option<&ActiveTheme>,
-    site: &SiteContext<'_>,
-    site_options: &BTreeMap<String, serde_json::Value>,
-    options: &BTreeMap<String, serde_json::Value>,
-    custom_options: &BTreeMap<String, serde_json::Value>,
-    menus: &BTreeMap<String, menu::MenuViewModel>,
-    preview_locale: &str,
-) -> ApiResult<serde_json::Value> {
-    use TemplateCandidateKind as K;
-    let route_kind = route_kind_for_candidate(target.kind);
-    let theme_assets = active.map(ActiveTheme::asset_url_map).unwrap_or_default();
-    let sample_entries = if target.kind == K::Search {
-        content_render::SearchView::preview_sample_entries(preview_locale)
-    } else {
-        Vec::new()
-    };
-    let pagination = PaginationView::empty();
-
-    let archive_url: Option<&str> = match target.kind {
-        K::Single | K::SingleCustom | K::Singular | K::Index | K::Archive => Some("/posts"),
-        K::Page | K::PageLayout | K::Taxonomy | K::NotFound | K::Search | K::Part => None,
-    };
-
-    let placeholder_entry = matches!(
-        target.kind,
-        K::Page | K::PageLayout | K::Single | K::SingleCustom | K::Singular | K::Index
-    )
-    .then(|| {
-        let ct_key = target.content_type.as_deref().unwrap_or(
-            if matches!(target.kind, K::Page | K::PageLayout) {
-                "page"
-            } else {
-                "post"
-            },
-        );
-        build_placeholder_preview_entry(ct_key)
-    });
-
-    let ct_value: Option<serde_json::Value> = if matches!(
-        target.kind,
-        K::Page | K::PageLayout | K::Single | K::SingleCustom | K::Singular | K::Index
-    ) {
-        let ct_key = target.content_type.as_deref().unwrap_or(
-            if matches!(target.kind, K::Page | K::PageLayout) {
-                "page"
-            } else {
-                "post"
-            },
-        );
-        let label = if matches!(target.kind, K::Page | K::PageLayout) {
-            "Trang"
-        } else {
-            "Posts"
-        };
-        Some(serde_json::json!({ "key": ct_key, "label": label }))
-    } else if target.kind == K::Archive {
-        let ct_key = target.content_type.as_deref().unwrap_or("post");
-        Some(serde_json::json!({ "key": ct_key, "label": ct_key }))
-    } else {
-        None
-    };
-
-    let taxonomy_value: Option<serde_json::Value> = if target.kind == K::Taxonomy {
-        let tax_key = target.taxonomy.as_deref().unwrap_or("category");
-        Some(serde_json::json!({
-            "key": tax_key,
-            "id": 0,
-            "slug": "sample-term",
-            "name": "Sample Category",
-        }))
-    } else {
-        None
-    };
-
-    let placeholder_term =
-        (target.kind == K::Taxonomy).then(|| content_render::PublicTermDetailView {
-            id: 0,
-            kind: target.taxonomy.as_deref().unwrap_or("category").to_owned(),
-            name: "Sample Category".to_owned(),
-            slug: "sample-term".to_owned(),
-            description: String::new(),
-            sort_order: 0,
-            url: Some("/".to_owned()),
-            featured_image: None,
-            fields: BTreeMap::new(),
-        });
-
-    let breadcrumbs = match target.kind {
-        K::Index => content_render::home_breadcrumbs(
-            content_render::DEFAULT_BREADCRUMB_HOME_LABEL,
-            Some(content_render::DEFAULT_BREADCRUMB_HOME_URL),
-        ),
-        K::Archive => {
-            let ct_key = target.content_type.as_deref().unwrap_or("post");
-            content_render::archive_breadcrumbs(
-                content_render::DEFAULT_BREADCRUMB_HOME_LABEL,
-                Some(content_render::DEFAULT_BREADCRUMB_HOME_URL),
-                ct_key,
-                archive_url.map(str::to_owned),
-            )
-        }
-        K::Taxonomy => content_render::taxonomy_breadcrumbs(
-            content_render::DEFAULT_BREADCRUMB_HOME_LABEL,
-            Some(content_render::DEFAULT_BREADCRUMB_HOME_URL),
-            Vec::new(),
-            "Sample Category",
-            None,
-        ),
-        K::NotFound => content_render::not_found_breadcrumbs(
-            content_render::DEFAULT_BREADCRUMB_HOME_LABEL,
-            Some(content_render::DEFAULT_BREADCRUMB_HOME_URL),
-            content_render::DEFAULT_BREADCRUMB_NOT_FOUND_LABEL,
-        ),
-        K::Search => content_render::search_breadcrumbs(
-            content_render::DEFAULT_BREADCRUMB_HOME_LABEL,
-            Some(content_render::DEFAULT_BREADCRUMB_HOME_URL),
-            content_render::core_l10n(preview_locale)
-                .search_title
-                .as_ref(),
-        ),
-        K::Part => Vec::new(),
-        _ => {
-            let ct_key = target.content_type.as_deref().unwrap_or("page");
-            content_render::single_breadcrumbs(
-                content_render::DEFAULT_BREADCRUMB_HOME_LABEL,
-                Some(content_render::DEFAULT_BREADCRUMB_HOME_URL),
-                ct_key,
-                if matches!(target.kind, K::Page | K::PageLayout) {
-                    "Trang"
-                } else {
-                    "Posts"
-                },
-                archive_url.is_some(),
-                archive_url.map(str::to_owned),
-                None,
-                placeholder_entry
-                    .as_ref()
-                    .map(|e| e.title.as_str())
-                    .unwrap_or("Preview Content"),
-                placeholder_entry.as_ref().and_then(|e| e.url.clone()),
-            )
-        }
-    };
-
-    let search = if target.kind == K::Search {
-        content_render::SearchView::preview_sample("/", preview_locale)
-    } else {
-        content_render::SearchView::inactive("/")
-    };
-
-    content_render::build_public_theme_context(PublicThemeContextInput {
-        site,
-        site_options,
-        options,
-        custom_options,
-        theme_assets: &theme_assets,
-        menus,
-        route_kind,
-        route_path: None,
-        breadcrumbs: &breadcrumbs,
-        pagination: &pagination,
-        archive_url,
-        previous_url: None,
-        next_url: None,
-        entries: &sample_entries,
-        related_entries: &sample_entries[..0],
-        recent_posts: &sample_entries[..0],
-        taxonomy: taxonomy_value.as_ref(),
-        taxonomies: None,
-        term: placeholder_term.as_ref(),
-        content_type: ct_value.as_ref(),
-        entry: placeholder_entry.as_ref(),
-        search: &search,
-    })
-}
-
-pub(in crate::storage) async fn resolve_preview_entry(
-    tx: &mut Transaction<'_, Sqlite>,
-    target: &TemplateCandidate,
-    sample: Option<&TemplatePreviewEntry>,
-    active: Option<&ActiveTheme>,
-    preview_locale: &str,
-    actor_role: FieldRole,
-) -> ApiResult<Option<(entries::ContentEntryRecord, EffectiveContentSchema)>> {
-    use TemplateCandidateKind as K;
-    let selected = if let Some(sample) = sample {
-        if sample.entry_id <= 0 || !valid_content_type_key(&sample.type_key) {
-            return Err(ApiError::bad_request("Invalid preview entry."));
-        }
-        Some((sample.type_key.clone(), sample.entry_id))
-    } else if target.kind == K::Single {
-        match (&target.content_type, target.entry_id, &target.selector_slug) {
-            (Some(t), Some(id), _) => Some((t.clone(), id)),
-            (Some(t), None, Some(slug)) => {
-                let id: i64 = sqlx::query_scalar(
-                    "SELECT id FROM content_entries WHERE content_type_key = ? AND slug = ? AND locale = ? AND trashed_at IS NULL",
-                )
-                .bind(t)
-                .bind(slug)
-                .bind(preview_locale)
-                .fetch_optional(&mut **tx)
-                .await?
-                .ok_or_else(|| ApiError::not_found("Preview entry not found."))?;
-                Some((t.clone(), id))
-            }
-            _ => None,
-        }
-    } else {
-        None
-    };
-    let selected = if selected.is_none()
-        && matches!(
-            target.kind,
-            K::Single | K::SingleCustom | K::Singular | K::Page | K::PageLayout
-        ) {
-        let type_key = target.content_type.as_deref().unwrap_or(
-            if matches!(target.kind, K::Page | K::PageLayout) {
-                "page"
-            } else {
-                "post"
-            },
-        );
-        let id: Option<i64> = sqlx::query_scalar(
-            "SELECT id FROM content_entries WHERE content_type_key=? AND locale=? AND trashed_at IS NULL AND publication_status='published' ORDER BY COALESCE(published_at, created_at) DESC, id DESC LIMIT 1"
-        ).bind(type_key).bind(preview_locale).fetch_optional(&mut **tx).await?;
-        id.map(|id| (type_key.to_owned(), id))
-    } else {
-        selected
-    };
-    let Some((type_key, id)) = selected else {
-        return Ok(None);
-    };
-    if type_key == "pattern" {
-        return Err(ApiError::not_found("Preview entry not found."));
-    }
-    let valid = match target.kind {
-        K::Page | K::PageLayout => type_key == "page",
-        K::Single => {
-            type_key != "page"
-                && target.content_type.as_ref().is_none_or(|t| t == &type_key)
-                && target.entry_id.is_none_or(|target_id| target_id == id)
-        }
-        K::SingleCustom => {
-            type_key != "page"
-                && active
-                    .and_then(|a| {
-                        a.manifest.templates.iter().find(|d| {
-                            d.kind == K::SingleCustom && d.custom_key == target.custom_key
-                        })
-                    })
-                    .is_none_or(|d| d.allowed_types.contains(&type_key))
-        }
-        K::Singular => type_key != "page",
-        K::Index => true,
-        _ => false,
-    };
-    if !valid {
-        return Err(ApiError::bad_request(
-            "Preview entry does not match template target.",
-        ));
-    }
-    let mut entry = entries::get_entry_in_tx(tx, &type_key, id)
-        .await?
-        .ok_or_else(|| ApiError::not_found("Preview entry not found."))?;
-    if entry.locale != preview_locale {
-        return Err(ApiError::bad_request(
-            "Bài viết xem trước không khớp ngôn ngữ đang chọn.",
-        ));
-    }
-    if target.kind == K::Single
-        && target
-            .selector_slug
-            .as_ref()
-            .is_some_and(|s| s != &entry.slug)
-    {
-        return Err(ApiError::bad_request(
-            "Preview entry slug does not match template target.",
-        ));
-    }
-    let schema = content::load_effective_content_schema_in_tx(tx, &type_key)
-        .await?
-        .filter(|s| {
-            s.base.status == ProviderStatus::Active
-                && s.base.declaration_state == DeclarationState::Declared
-        })
-        .ok_or_else(|| ApiError::not_found("Preview entry type not available."))?;
-    entries::filter_entry_values_for_role(&mut entry, &schema, actor_role);
-    Ok(Some((entry, schema)))
-}
-
-pub async fn inspect_public_surfaces_and_precompile(
-    db: &SqlitePool,
-    resolution: &TemplateResolution,
-    active: Option<&ActiveTheme>,
-    url_policy: &template_sec::ThemeUrlPolicy,
-) -> ApiResult<PublicSurfaceInspection> {
-    let mut tx = db.begin().await?;
-    let schemas = crate::storage::page::load_unified_block_catalog_in_conn(&mut *tx).await?;
-    let mut precompiled_body = None;
-    let mut precompiled_shell = PrecompiledPublicShell::default();
-    let mut acc = SurfaceScanAcc::default();
-
-    let body_canvas_layout = match resolution {
-        TemplateResolution::DbOverride(record) => {
-            let stack = vec![record.canonical_target_key.clone()];
-            inspect_db_document_surfaces_in_tx(
-                &mut tx,
-                &record.document,
-                0,
-                &stack,
-                active,
-                url_policy,
-                &schemas,
-                &mut acc,
-            )
-            .await?;
-            is_canvas_target(active, &record.target)
-        }
-        TemplateResolution::ActiveTheme { target_key, html } => {
-            inspect_theme_root_in_tx(
-                &mut tx, target_key, html, active, url_policy, &schemas, &mut acc,
-            )
-            .await?;
-            is_canvas_resolved_key(active, target_key)
-        }
-        TemplateResolution::CoreFallback => {
-            acc.loop_projection = opendash_core::builder::LoopProjection::all();
-            false
-        }
-    };
-
-    let mut shell_part_present = false;
-    if !body_canvas_layout && !matches!(resolution, TemplateResolution::ActiveTheme { .. }) {
-        let part_url_policy = url_policy.without_cpt_entry_fields();
-        let (has_header, compiled_header) = inspect_part_slot_in_tx(
-            &mut tx,
-            "header",
-            0,
-            &[],
-            active,
-            &part_url_policy,
-            &schemas,
-            &mut acc,
-        )
-        .await?;
-        let (has_footer, compiled_footer) = inspect_part_slot_in_tx(
-            &mut tx,
-            "footer",
-            0,
-            &[],
-            active,
-            &part_url_policy,
-            &schemas,
-            &mut acc,
-        )
-        .await?;
-        shell_part_present = has_header || has_footer;
-        precompiled_shell.header = compiled_header;
-        precompiled_shell.footer = compiled_footer;
-    }
-
-    tx.commit().await?;
-    let has_shell_or_theme =
-        !matches!(resolution, TemplateResolution::CoreFallback) || shell_part_present;
-    Ok(acc.into_inspection(precompiled_body, precompiled_shell, has_shell_or_theme))
-}
-
-pub(in crate::storage) fn entry_content_rule_for_target(
-    kind: TemplateCandidateKind,
-) -> EntryContentRule {
-    use TemplateCandidateKind as K;
-    match kind {
-        K::Single | K::SingleCustom | K::Singular | K::Page | K::PageLayout => {
-            EntryContentRule::RequiredOrEntryBlock
-        }
-        K::Index => EntryContentRule::Forbidden,
-        K::Archive | K::Taxonomy | K::NotFound | K::Search | K::Part => EntryContentRule::Forbidden,
-    }
-}
-
 #[allow(clippy::too_many_arguments)]
-pub(in crate::storage) async fn render_preview_named_part_in_tx(
-    tx: &mut Transaction<'_, Sqlite>,
+pub(in crate::storage) async fn render_preview_named_part(
+    db: &SqlitePool,
     key: &str,
     state: &BuilderRenderContext,
     active: Option<&ActiveTheme>,
@@ -498,10 +121,10 @@ pub(in crate::storage) async fn render_preview_named_part_in_tx(
     route: Option<(&str, &str)>,
     render_locale: &str,
     template_data: Option<&content_render::TemplateRenderData<'_>>,
+    query_bridge: Option<Arc<dyn template_sec::TemplateQueryExecutor>>,
     budget: &mut PreviewCompositionBudget,
     cache: &page::BlockTemplateCache,
 ) -> ApiResult<Option<RenderedLayout>> {
-    let url_policy = active_theme_url_policy_in_conn(&mut **tx, active, None, None, None).await?;
     let fmt_cfg = template_sec::RenderFormattingConfig {
         timezone: state.timezone.clone(),
         date_format: state.date_format.clone(),
@@ -522,19 +145,49 @@ pub(in crate::storage) async fn render_preview_named_part_in_tx(
         ..candidate(TemplateCandidateKind::Part)
     };
     let canonical = part_target.canonical_key().map_err(ApiError::bad_request)?;
-    let saved = get_typed_override_on_connection(&mut **tx, &canonical).await?;
     let schemas = state.unified_block_schemas()?;
-    let document = budget
-        .transient_part_documents
-        .get(key)
-        .cloned()
-        .or_else(|| saved.as_ref().map(|r| r.document.clone()))
-        .or(theme_part_document(active, &part_target, &schemas)?);
-    if let Some(document) = document {
-        let graph = preview_part_graph(tx, &part_target, &document, active, budget).await?;
+    let (url_policy, document, doc_graph, theme_graph) = {
+        let mut tx = db.begin().await?;
+        let url_policy =
+            active_theme_url_policy_in_conn(&mut *tx, active, None, None, None).await?;
+        let saved = get_typed_override_on_connection(&mut *tx, &canonical).await?;
+        let document = budget
+            .transient_part_documents
+            .get(key)
+            .cloned()
+            .or_else(|| saved.as_ref().map(|r| r.document.clone()))
+            .or(theme_part_document(active, &part_target, &schemas)?);
+        let doc_graph = if let Some(ref doc) = document {
+            Some(preview_part_graph(&mut tx, &part_target, doc, active, budget).await?)
+        } else {
+            None
+        };
+        let theme_graph = if doc_graph.is_none()
+            && let Some(source) = active.and_then(|a| a.parts.get(key))
+        {
+            let empty_loader = BTreeMap::new();
+            let loader_templates = active.map_or(&empty_loader, |a| &a.loader_templates);
+            let edges = template_sec::preview_csec_part_keys_with_loader(
+                key,
+                source,
+                loader_templates,
+                &url_policy,
+            )
+            .map_err(ApiError::bad_request)?;
+            let mut graph =
+                preview_part_graph_from_edges(&mut tx, &canonical, edges, active, budget).await?;
+            graph.insert(key.to_owned(), PreviewPartSource::Theme(source.clone()));
+            Some(graph)
+        } else {
+            None
+        };
+        tx.rollback().await?;
+        (url_policy, document, doc_graph, theme_graph)
+    };
+    if let (Some(document), Some(graph)) = (document.as_ref(), doc_graph.as_ref()) {
         let ctx = PreviewRenderContext {
             state,
-            graph: &graph,
+            graph,
             theme_context,
             route,
             render_locale,
@@ -544,6 +197,7 @@ pub(in crate::storage) async fn render_preview_named_part_in_tx(
             search: None,
             template_data,
             loader_templates: active.map(|a| &a.loader_templates),
+            query_bridge,
         };
         let scope = part_scope_prefix(key, budget.expansions);
         let annotations = if budget.editable_part_key.as_deref() == Some(key) {
@@ -551,26 +205,14 @@ pub(in crate::storage) async fn render_preview_named_part_in_tx(
         } else {
             RenderAnnotationScope::None
         };
-        return render_preview_builder(tx, &document, None, &ctx, budget, annotations, &scope)
+        return render_preview_builder(db, document, None, &ctx, budget, annotations, &scope)
             .await
             .map(Some);
     }
-    if let Some(source) = active.and_then(|a| a.parts.get(key)) {
-        let empty_loader = BTreeMap::new();
-        let loader_templates = active.map_or(&empty_loader, |a| &a.loader_templates);
-        let edges = template_sec::preview_csec_part_keys_with_loader(
-            key,
-            source,
-            loader_templates,
-            &url_policy,
-        )
-        .map_err(ApiError::bad_request)?;
-        let mut graph =
-            preview_part_graph_from_edges(tx, &canonical, edges, active, budget).await?;
-        graph.insert(key.to_owned(), PreviewPartSource::Theme(source.clone()));
+    if let Some(graph) = theme_graph.as_ref() {
         let ctx = PreviewRenderContext {
             state,
-            graph: &graph,
+            graph,
             theme_context,
             route,
             render_locale,
@@ -580,8 +222,9 @@ pub(in crate::storage) async fn render_preview_named_part_in_tx(
             search: None,
             template_data,
             loader_templates: active.map(|a| &a.loader_templates),
+            query_bridge,
         };
-        return render_preview_part(tx, key, &ctx, budget).await;
+        return render_preview_part(db, key, &ctx, budget).await;
     }
     Ok(None)
 }

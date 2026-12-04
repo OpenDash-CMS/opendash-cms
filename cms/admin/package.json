@@ -7,6 +7,7 @@
     "build": "tsc && vite build",
     "build:public-blocks-js": "node ./scripts/build-public-blocks-js.mjs",
     "build:public-tailwind": "node ./scripts/build-public-tailwind.mjs",
+    "build:public-tailwind-runtime": "node ./scripts/build-public-tailwind-runtime.mjs",
     "test:fields": "node ./scripts/test-field-engine.mjs",
     "test:media-preview": "node ./scripts/test-responsive-media-preview.mjs",
     "test:nav": "node ./scripts/test-admin-navigation.mjs",

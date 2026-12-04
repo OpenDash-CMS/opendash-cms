@@ -66,6 +66,7 @@ pub struct BuilderTemplateContext<'a> {
     pub parts: &'a std::collections::BTreeMap<String, String>,
     pub search: Option<BuilderSearchData<'a>>,
     pub template_data: Option<&'a crate::content_render::TemplateRenderData<'a>>,
+    pub query_bridge: Option<std::sync::Arc<dyn crate::template_sec::TemplateQueryExecutor>>,
 }
 
 impl BuilderTemplateContext<'_> {

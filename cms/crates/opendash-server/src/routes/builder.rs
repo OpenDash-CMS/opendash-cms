@@ -52,12 +52,16 @@ pub async fn builder_icons(
     Ok(resp)
 }
 
-pub async fn builder() -> Response {
+pub async fn builder(State(state): State<crate::state::AppState>, headers: HeaderMap) -> Response {
+    let csp = super::public_csp::admin_html_csp_header(&headers, Some(&state.runtime_config));
     match AdminAssets::get("index.html") {
         Some(file) => (
             [
-                (header::CONTENT_TYPE, "text/html; charset=utf-8"),
-                (header::X_CONTENT_TYPE_OPTIONS, "nosniff"),
+                (header::CONTENT_TYPE, "text/html; charset=utf-8".to_owned()),
+                (header::X_CONTENT_TYPE_OPTIONS, "nosniff".to_owned()),
+                (header::X_FRAME_OPTIONS, "DENY".to_owned()),
+                (header::REFERRER_POLICY, "same-origin".to_owned()),
+                (header::CONTENT_SECURITY_POLICY, csp),
             ],
             file.data,
         )
@@ -71,7 +75,10 @@ pub async fn builder() -> Response {
     }
 }
 
-pub async fn serve_asset(axum::extract::Path(path): axum::extract::Path<String>) -> Response {
+pub async fn serve_asset(
+    headers: HeaderMap,
+    axum::extract::Path(path): axum::extract::Path<String>,
+) -> Response {
     let clean_path = path.trim_start_matches('/');
     if clean_path == "opendash-blocks.js" {
         return axum::response::Response::builder()
@@ -84,6 +91,38 @@ pub async fn serve_asset(axum::extract::Path(path): axum::extract::Path<String>)
             .header(axum::http::header::CACHE_CONTROL, "public, max-age=3600")
             .body(axum::body::Body::from(
                 crate::builtin_themes::PUBLIC_BLOCKS_JS,
+            ))
+            .unwrap_or_else(|_| axum::response::Response::new(axum::body::Body::empty()));
+    }
+    if clean_path == "opendash-tailwind-runtime.js" {
+        let etag = format!(
+            "\"od-tw-rt-{}\"",
+            crate::builtin_themes::public_tailwind_runtime_js_version_hash()
+        );
+        let none_match = headers
+            .get(header::IF_NONE_MATCH)
+            .and_then(|v| v.to_str().ok())
+            .is_some_and(|v| {
+                v.split(',')
+                    .any(|item| item.trim() == etag || item.trim() == "*")
+            });
+        if none_match {
+            return axum::response::Response::builder()
+                .status(StatusCode::NOT_MODIFIED)
+                .header(header::ETAG, &etag)
+                .header(header::CACHE_CONTROL, "public, max-age=31536000, immutable")
+                .header(header::X_CONTENT_TYPE_OPTIONS, "nosniff")
+                .body(axum::body::Body::empty())
+                .unwrap_or_else(|_| axum::response::Response::new(axum::body::Body::empty()));
+        }
+        return axum::response::Response::builder()
+            .status(StatusCode::OK)
+            .header(header::CONTENT_TYPE, "text/javascript; charset=utf-8")
+            .header(header::X_CONTENT_TYPE_OPTIONS, "nosniff")
+            .header(header::ETAG, &etag)
+            .header(header::CACHE_CONTROL, "public, max-age=31536000, immutable")
+            .body(axum::body::Body::from(
+                crate::builtin_themes::PUBLIC_TAILWIND_RUNTIME_JS,
             ))
             .unwrap_or_else(|_| axum::response::Response::new(axum::body::Body::empty()));
     }
@@ -126,7 +165,7 @@ mod public_tailwind_asset_tests {
 
     #[tokio::test]
     async fn embedded_stylesheet_is_served_as_same_origin_css() {
-        let response = serve_asset(Path("opendash-tailwind.css".into())).await;
+        let response = serve_asset(HeaderMap::new(), Path("opendash-tailwind.css".into())).await;
         assert_eq!(response.status(), StatusCode::OK);
         assert_eq!(
             response.headers()[header::CONTENT_TYPE],
@@ -152,6 +191,25 @@ mod public_tailwind_asset_tests {
         ] {
             assert!(css.contains(required), "Missing {required}");
         }
+    }
+
+    #[tokio::test]
+    async fn tailwind_runtime_asset_serves_with_etag_and_304_not_modified() {
+        let resp = serve_asset(
+            HeaderMap::new(),
+            Path("opendash-tailwind-runtime.js".into()),
+        )
+        .await;
+        assert_eq!(resp.status(), StatusCode::OK);
+        assert_eq!(
+            resp.headers()[header::CONTENT_TYPE],
+            "text/javascript; charset=utf-8"
+        );
+        let etag = resp.headers()[header::ETAG].to_str().unwrap().to_owned();
+        let mut headers = HeaderMap::new();
+        headers.insert(header::IF_NONE_MATCH, etag.parse().unwrap());
+        let not_mod = serve_asset(headers, Path("opendash-tailwind-runtime.js".into())).await;
+        assert_eq!(not_mod.status(), StatusCode::NOT_MODIFIED);
     }
 }
 
@@ -292,7 +350,7 @@ fn require_builder_json(headers: &HeaderMap, bytes: &Bytes) -> ApiResult<()> {
         ));
     }
     if bytes.len() > MAX_BUILDER_JSON_BYTES {
-        return Err(ApiError::bad_request("Builder JSON vượt giới hạn 256 KiB."));
+        return Err(ApiError::bad_request("Builder JSON vượt giới hạn 8 MiB."));
     }
     Ok(())
 }
@@ -432,10 +490,11 @@ pub async fn entry_builder_preview(
     .await?;
     let mut response_headers = builder_headers(None);
     // Reuse the site's strict layout CSP, including the contact form flag.
+    let effective_csp = super::public::effective_public_csp_policy(&db, &csp_policy).await;
     let layout_response = super::public::rendered_layout_with_csp_policy(
         rendered.html.clone(),
         rendered.has_active_contact_form,
-        &csp_policy,
+        &effective_csp,
     );
     for name in [header::CONTENT_SECURITY_POLICY, header::REFERRER_POLICY] {
         if let Some(value) = layout_response.headers().get(&name) {

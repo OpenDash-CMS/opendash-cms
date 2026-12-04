@@ -26,6 +26,53 @@ pub fn compose_document_with_seo(
     compose_document_with_seo_with_body_classes(header_html, rendered_layout, footer_html, seo, &[])
 }
 
+/// Returns true when `html` contains a `<style ... type="text/tailwindcss">` tag.
+fn contains_tailwind_runtime_style_tag(lower_html: &str) -> bool {
+    let mut idx = 0usize;
+    while let Some(rel) = lower_html[idx..].find("<style") {
+        let start = idx + rel + "<style".len();
+        let next = lower_html.as_bytes().get(start).copied();
+        if (matches!(next, Some(b'>') | Some(b'/'))
+            || next.is_some_and(|b| b.is_ascii_whitespace()))
+            && let Some(gt_rel) = lower_html[start..].find('>')
+        {
+            let tag = &lower_html[start..start + gt_rel];
+            if tag.contains("text/tailwindcss") {
+                return true;
+            }
+            idx = start + gt_rel + 1;
+            continue;
+        }
+        idx = start;
+    }
+    false
+}
+
+/// Auto-injects `/assets/opendash-tailwind-runtime.js?v=<hash>` before `</head>`
+/// (or prepends for fragment previews) whenever `<style type="text/tailwindcss">` is present
+/// after `finalize_document_richtext`, avoiding duplicate `<script>` tags.
+pub fn inject_tailwind_runtime_if_needed(html: String) -> String {
+    let lower = html.to_ascii_lowercase();
+    if lower.contains("/assets/opendash-tailwind-runtime.js")
+        || !contains_tailwind_runtime_style_tag(&lower)
+    {
+        return html;
+    }
+    let script = format!(
+        "<script src=\"/assets/opendash-tailwind-runtime.js?v={}\"></script>",
+        crate::builtin_themes::public_tailwind_runtime_js_version_hash()
+    );
+    if let Some(head_close) = lower.find("</head>") {
+        let mut out = String::with_capacity(html.len() + script.len());
+        out.push_str(&html[..head_close]);
+        out.push_str(&script);
+        out.push_str(&html[head_close..]);
+        out
+    } else {
+        format!("{script}{html}")
+    }
+}
+
 /// Server-owned SVG substitution happens only after document normalization.
 /// Conditionally inject `/assets/opendash-blocks.js?v=<hash>` right before the
 /// top-level `</body>` closing tag when at least one interactive Core block needs it.
@@ -33,6 +80,7 @@ pub fn finalize_document_blocks_js(mut html: String, needs_blocks_js: bool) -> A
     if html.contains(HEAD_END_MARKER) {
         html = html.replace(HEAD_END_MARKER, "");
     }
+    html = inject_tailwind_runtime_if_needed(html);
     let mut injected = String::new();
     if needs_blocks_js {
         injected.push_str(&format!(

@@ -62,6 +62,7 @@ pub(in crate::storage) struct OwnedPreviewTemplateData {
     pub archive_entries: Vec<EntryView>,
     pub content_type: Option<ArchiveTypeSummary>,
     pub term: Option<TermRenderSummary>,
+    pub query_bridge: Option<std::sync::Arc<dyn crate::template_sec::TemplateQueryExecutor>>,
 }
 
 impl OwnedPreviewTemplateData {
@@ -97,6 +98,7 @@ impl OwnedPreviewTemplateData {
             content_type: self.content_type.as_ref(),
             term: self.term.as_ref(),
             is_preview: true,
+            query_bridge: self.query_bridge.clone(),
         }
     }
 }
@@ -274,10 +276,27 @@ pub(in crate::storage) async fn build_preview_template_data_in_tx(
                 .and_then(serde_json::Value::as_str)
                 .is_some_and(opendash_core::builder_blocks::contains_blocks);
         entry_has_builder_body = has_builder;
+        let entry_allow_unfiltered = if has_builder {
+            false
+        } else {
+            settings::resolve_entry_author_unfiltered_in_conn(
+                &mut **tx,
+                &opendash_core::backup::PortableRuntimeConfigV1::default(),
+                false,
+                record.author_user_id,
+            )
+            .await
+        };
         entry_body_html = if has_builder {
             input.entry_body_html
         } else {
-            render_entry_body_fragment(&record.values, schema_eff, true)
+            crate::content_render::render_entry_body_fragment_with_policy(
+                &record.values,
+                schema_eff,
+                true,
+                entry_allow_unfiltered,
+                richtext_nonces.as_deref_mut(),
+            )
         };
         if input.surface.uses_related_entries {
             let limit = input.surface.related_limit.max(4);
@@ -512,5 +531,6 @@ pub(in crate::storage) async fn build_preview_template_data_in_tx(
         archive_entries,
         content_type,
         term,
+        query_bridge: None,
     })
 }

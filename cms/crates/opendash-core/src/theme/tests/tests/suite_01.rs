@@ -451,3 +451,22 @@ fn theme_manifest_enforces_unique_canonical_template_targets() {
     manifest.templates.last_mut().unwrap().selector_slug = Some("../intro".into());
     assert!(manifest.validate().is_err());
 }
+
+#[test]
+fn theme_tailwind_mode_resolves_explicit_and_legacy_core_tailwind() {
+    let mut m = theme_manifest();
+    assert_eq!(m.effective_tailwind_mode(), ThemeTailwindMode::Core);
+    let enq_core = resolve_enqueued_assets(&m, &"a".repeat(64), EnqueueCondition::Home);
+    assert!(enq_core.include_core_tailwind);
+    assert_eq!(enq_core.tailwind_mode, ThemeTailwindMode::Core);
+
+    m.tailwind = Some(ThemeTailwindMode::Runtime);
+    let enq_runtime = resolve_enqueued_assets(&m, &"a".repeat(64), EnqueueCondition::Home);
+    assert!(!enq_runtime.include_core_tailwind);
+    assert_eq!(enq_runtime.tailwind_mode, ThemeTailwindMode::Runtime);
+
+    m.tailwind = Some(ThemeTailwindMode::None);
+    let enq_none = resolve_enqueued_assets(&m, &"a".repeat(64), EnqueueCondition::Home);
+    assert!(!enq_none.include_core_tailwind);
+    assert_eq!(enq_none.tailwind_mode, ThemeTailwindMode::None);
+}

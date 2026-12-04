@@ -16,6 +16,7 @@ pub(crate) fn tokenize(
 pub(crate) fn validate_media_element_attrs(
     name_lower: &str,
     attrs: &[(String, String)],
+    allow_trusted_theme_markup: bool,
     allow_admin_media_preview: bool,
 ) -> Result<(), DocumentNormalizationDiagnostic> {
     if !matches!(name_lower, "img" | "source" | "video") {
@@ -24,7 +25,19 @@ pub(crate) fn validate_media_element_attrs(
     for (k, raw_val) in attrs {
         if k == "srcset" && matches!(name_lower, "img" | "source") {
             let decoded = opendash_core::richtext::decode_html5_entities(raw_val);
-            if !opendash_core::media::valid_media_srcset(&decoded, allow_admin_media_preview) {
+            if allow_trusted_theme_markup {
+                let lower = decoded.to_ascii_lowercase();
+                if decoded.contains('\0')
+                    || decoded.bytes().any(|b| b <= 0x1f || b == 0x7f)
+                    || (!allow_admin_media_preview && lower.contains("/api/admin/media/"))
+                {
+                    return Err(DocumentNormalizationDiagnostic::new(
+                        "forbidden_admin_media_url",
+                        "Invalid or restricted media srcset.",
+                    ));
+                }
+            } else if !opendash_core::media::valid_media_srcset(&decoded, allow_admin_media_preview)
+            {
                 return Err(DocumentNormalizationDiagnostic::new(
                     "invalid_media_srcset",
                     "The srcset attribute contains an invalid URL or descriptor.",
@@ -37,12 +50,28 @@ pub(crate) fn validate_media_element_attrs(
                 || trimmed.contains('\0')
                 || trimmed.bytes().any(|b| b <= 0x1f || b == 0x7f)
                 || trimmed.contains('\\')
-                || trimmed.contains("..")
+                || (!allow_trusted_theme_markup && trimmed.contains(".."))
             {
                 return Err(DocumentNormalizationDiagnostic::new(
                     "invalid_media_src",
                     "Invalid src/poster attribute on media tag.",
                 ));
+            }
+            let lower = trimmed.to_ascii_lowercase();
+            if lower.starts_with("/api/admin/media/") && !allow_admin_media_preview {
+                return Err(DocumentNormalizationDiagnostic::new(
+                    "forbidden_admin_media_url",
+                    "Internal admin media URLs are not permitted in public documents.",
+                ));
+            }
+            if allow_trusted_theme_markup {
+                if lower.starts_with("javascript:") || lower.starts_with("vbscript:") {
+                    return Err(DocumentNormalizationDiagnostic::new(
+                        "invalid_media_src",
+                        "Script schemes are not allowed in src/poster.",
+                    ));
+                }
+                continue;
             }
             if trimmed.starts_with('/') {
                 if trimmed.starts_with("//") {
@@ -51,14 +80,7 @@ pub(crate) fn validate_media_element_attrs(
                         "The src/poster attribute must not use scheme-relative URLs.",
                     ));
                 }
-                let lower = trimmed.to_ascii_lowercase();
                 if lower.starts_with("/api/admin/media/") {
-                    if !allow_admin_media_preview {
-                        return Err(DocumentNormalizationDiagnostic::new(
-                            "forbidden_admin_media_url",
-                            "Internal admin media URLs are not permitted in public documents.",
-                        ));
-                    }
                     if !opendash_core::media::valid_media_render_url(trimmed, true) {
                         return Err(DocumentNormalizationDiagnostic::new(
                             "invalid_media_src",
@@ -104,7 +126,7 @@ pub(crate) fn tokenize_with_policy(
     if raw.len() > MAX_PUBLIC_DOCUMENT_BYTES {
         return Err(DocumentNormalizationDiagnostic::new(
             "document_too_large",
-            "HTML document exceeds the limit of 4 MiB.",
+            "HTML document exceeds the limit of 16 MiB.",
         ));
     }
     let bytes = raw.as_bytes();
@@ -254,7 +276,12 @@ pub(crate) fn tokenize_with_policy(
                 }
                 let attrs_raw = &inner_clean[name_end..];
                 let attrs = parse_attributes(attrs_raw, allow_trusted_theme_markup)?;
-                validate_media_element_attrs(&name_lower, &attrs, opts.allow_admin_media_preview)?;
+                validate_media_element_attrs(
+                    &name_lower,
+                    &attrs,
+                    allow_trusted_theme_markup,
+                    opts.allow_admin_media_preview,
+                )?;
                 if name_lower == "script" {
                     if self_closing {
                         return Err(DocumentNormalizationDiagnostic::new(

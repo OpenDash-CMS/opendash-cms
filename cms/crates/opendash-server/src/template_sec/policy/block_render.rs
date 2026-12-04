@@ -147,6 +147,7 @@ pub struct BlockRenderInputs<'a> {
     pub fmt_cfg: &'a RenderFormattingConfig,
     pub loop_context: Option<LoopBlockContext<'a>>,
     pub part_context: Option<PartBlockContext>,
+    pub query_bridge: Option<&'a Arc<dyn TemplateQueryExecutor>>,
 }
 
 /// Pre-compiles a block template once into a reusable `Environment<'static>`
@@ -182,10 +183,10 @@ pub fn render_block_csec_compiled(
         .saturating_add(local_rt_count)
         > MAX_RICHTEXT_NONCES_PER_REQUEST
     {
-        return Err("The number of RichText blocks exceeds the limit of 128/request.");
+        return Err("The number of RichText blocks exceeds the limit of 1024/request.");
     }
     let fuel_cap = if inputs.loop_context.is_some() {
-        5_000
+        50_000
     } else {
         MAX_BLOCK_FUEL_PER_NODE
     };
@@ -321,6 +322,9 @@ pub fn render_block_csec_compiled(
         &overflowed,
     );
     install_hook_function(&mut env, &budget.hook_nonces, &local_hooks);
+    if let Some(qb) = inputs.query_bridge {
+        qb.clone().install_into(&mut env);
+    }
     env.set_fuel(Some(node_fuel));
     let captured = env
         .get_template(block_id)
@@ -341,9 +345,9 @@ pub fn render_block_csec_compiled(
 
     let shell = captured.output();
     if shell.len() > MAX_RENDERED_HTML_BYTES {
-        return Err("HTML render của block vượt quá giới hạn 512 KiB.");
+        return Err("HTML render của block vượt quá giới hạn 8 MiB.");
     }
-    validate_html_and_css_context(shell, true, true, false)?;
+    super::super::css_trust::validate_trusted_rendered_style_tags(shell)?;
 
     let out = match inputs.local_richtext_nonces {
         Some(rt) if !rt.is_empty() => rt.substitute_into_document(shell.to_owned())?,
@@ -377,6 +381,9 @@ pub fn render_block_csec_compiled(
         .unwrap_or_else(|e| e.into_inner())
         .clone();
     budget.hook_nonces.extend(hook_additions);
+    if let Some(qb) = inputs.query_bridge {
+        qb.drain_richtext_nonces(&mut budget.richtext_nonces)?;
+    }
     Ok(out)
 }
 

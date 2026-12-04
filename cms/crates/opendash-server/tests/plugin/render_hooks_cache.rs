@@ -192,40 +192,43 @@ fn s02_csec_od_hook_validation_in_cli_check_theme() {
     });
     fs::write(theme_dir.join("theme.json"), manifest.to_string()).unwrap();
 
-    // Valid body invocations (with and without args object)
-    fs::write(
-        theme_dir.join("index.html"),
-        current::full_template_fixture(r#"<main>{{ od_hook("hero_slot") }}{{ od_hook("promo_card-1", {"variant": "compact"}) }}</main>"#, false, false),
-    )
-    .unwrap();
-    let (ok, out) = run_cli_check("--check-theme", &theme_dir);
-    assert!(ok, "valid od_hook template rejected: {out}");
-
-    // Invalid contexts MUST all fail C-SEC validation
-    let invalid_templates = [
-        ("in_script", r#"<script>{{ od_hook("bad") }}</script>"#),
-        ("in_style", r#"<style>{{ od_hook("bad") }}</style>"#),
-        ("in_url_attr", r#"<a href="{{ od_hook('bad') }}">link</a>"#),
-        ("in_attr", r#"<div data-x="{{ od_hook('bad') }}">hi</div>"#),
-        (
-            "in_set_block",
-            r#"{% set captured %}{{ od_hook("bad") }}{% endset %}<main>ok</main>"#,
-        ),
-        (
-            "invalid_slot_name",
-            r#"<main>{{ od_hook("Bad Slot!") }}</main>"#,
-        ),
-        (
-            "spoofed_hook_nonce",
-            r#"<main>OD_HOOK_0123456789abcdef0123456789abcdef</main>"#,
-        ),
+    // Valid trusted theme invocations (body + inline script/style/attribute markup)
+    let valid_templates = [
+        r#"<main>{{ od_hook("hero_slot") }}{{ od_hook("promo_card-1", {"variant": "compact"}) }}</main>"#,
+        r#"<main data-x="{{ od_hook('attr_ok') }}"><a href="{{ od_hook('href_ok') }}">link</a><style>.x{content:"{{ od_hook('style_ok') }}"}</style><script>const h = "{{ od_hook('script_ok') }}";</script></main>"#,
     ];
-    for (label, tpl) in invalid_templates {
+    for tpl in valid_templates {
         fs::write(
             theme_dir.join("index.html"),
             current::full_template_fixture(tpl, false, false),
         )
         .unwrap();
+        let (ok, out) = run_cli_check("--check-theme", &theme_dir);
+        assert!(ok, "valid od_hook template rejected: {out}");
+    }
+
+    // Pragmatic trusted-theme validation MUST still reject empty, syntax errors, and spoofed internal nonces
+    let invalid_templates = [
+        (
+            "spoofed_hook_nonce",
+            current::full_template_fixture(
+                r#"<main>OD_HOOK_0123456789abcdef0123456789abcdef</main>"#,
+                false,
+                false,
+            ),
+        ),
+        (
+            "malformed_syntax",
+            current::full_template_fixture(
+                r#"<main>{% if broken %}{{ od_hook("x") }}</main>"#,
+                false,
+                false,
+            ),
+        ),
+        ("empty_template", String::new()),
+    ];
+    for (label, raw_html) in invalid_templates {
+        fs::write(theme_dir.join("index.html"), raw_html).unwrap();
         let (ok, out) = run_cli_check("--check-theme", &theme_dir);
         assert!(
             !ok,

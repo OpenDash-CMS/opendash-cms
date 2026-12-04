@@ -303,12 +303,15 @@ pub(in crate::storage) async fn load_public_options_page_values_with_override_in
         (!is_preview).then_some(OptionMediaOwners::AttachedGroups),
     )
     .await?;
+    let allow_unfiltered_html =
+        crate::storage::settings::resolve_admin_unfiltered_in_conn(conn).await;
     let ctx = crate::field_hydrate::HydrationContext {
         media: &media,
         entries: &entries,
         terms: &terms,
         is_preview,
         tag_media_provenance: true,
+        allow_unfiltered_html,
     };
     let mut hydrated = crate::field_hydrate::hydrate_field_values(
         &specs,
@@ -543,12 +546,15 @@ pub(in crate::storage) async fn load_active_custom_options_public_with_overrides
         (!is_preview).then_some(OptionMediaOwners::AttachedGroups),
     )
     .await?;
+    let allow_unfiltered_html =
+        crate::storage::settings::resolve_admin_unfiltered_in_conn(conn).await;
     let ctx = crate::field_hydrate::HydrationContext {
         media: &media,
         entries: &entries,
         terms: &terms,
         is_preview,
         tag_media_provenance: true,
+        allow_unfiltered_html,
     };
 
     let mut out = BTreeMap::new();

@@ -1030,6 +1030,11 @@ fn build_mixed_preview_theme_zip() -> Vec<u8> {
         "templates":[{"kind":"single","file":"single.html"}],
         "parts":{
             "bridge":"template-part/bridge.html",
+            "d0":"template-part/d0.html",
+            "d1":"template-part/d1.html",
+            "d2":"template-part/d2.html",
+            "d3":"template-part/d3.html",
+            "d4":"template-part/d4.html",
             "db-card":"template-part/db-card.html",
             "leaf":"template-part/leaf.html",
             "lexical":"template-part/lexical.html",
@@ -1044,6 +1049,11 @@ fn build_mixed_preview_theme_zip() -> Vec<u8> {
             ("theme.json", manifest.to_string()),
             ("single.html", "<main>{{ od_content() }}</main>".to_owned()),
             ("template-part/bridge.html", "{% set title = 'Lexical parent' %}<div>{{ od_part('lexical') }}{{ od_part('db-card') }}</div>".to_owned()),
+            ("template-part/d0.html", "<div>{{ od_part('d1') }}</div>".to_owned()),
+            ("template-part/d1.html", "<div>{{ od_part('d2') }}</div>".to_owned()),
+            ("template-part/d2.html", "<div>{{ od_part('d3') }}</div>".to_owned()),
+            ("template-part/d3.html", "<div>{{ od_part('d4') }}</div>".to_owned()),
+            ("template-part/d4.html", "<div>{{ od_part('parent') }}</div>".to_owned()),
             ("template-part/db-card.html", "<p>Theme card must lose</p>".to_owned()),
             ("template-part/leaf.html", "<b>Theme leaf</b>".to_owned()),
             ("template-part/lexical.html", "<i>{{ title }}</i>".to_owned()),
@@ -1160,16 +1170,16 @@ async fn typed_preview_mixed_graph_uses_db_precedence_and_rejects_draft_cycles()
         .await
         .unwrap();
     assert_eq!(cycle.status(), 400);
-    let too_many = preview("root", preview_part_document(&["leaf"; 33]))
+    let too_many = preview("root", preview_part_document(&["leaf"; 129]))
         .send()
         .await
         .unwrap();
     assert_eq!(too_many.status(), 400);
-    let too_deep = preview("root", preview_part_document(&["parent"]))
+    let too_deep = preview("root", preview_part_document(&["d0"]))
         .send()
         .await
         .unwrap();
-    assert_eq!(too_deep.status(), 400); // root -> parent -> bridge -> db-card -> leaf
+    assert_eq!(too_deep.status(), 400); // root -> d0..d4 -> parent -> bridge -> db-card -> leaf
     let missing = preview("root", preview_part_document(&["missing-part"]))
         .send()
         .await

@@ -392,7 +392,12 @@ fn validate_theme_files_detailed_inner(
                 })?
         };
         document
-            .validate_for_save(&block_catalog, &BuilderContextTarget::ThemePattern, None)
+            .validate_for_save_with_html_policy(
+                &block_catalog,
+                &BuilderContextTarget::ThemePattern,
+                None,
+                true,
+            )
             .map_err(|_| {
                 bad_request_err(
                     &pattern.file,
@@ -443,7 +448,7 @@ fn validate_theme_files_detailed_inner(
                 let css = std::str::from_utf8(raw).map_err(|_| {
                     bad_request_err(path, "invalid_utf8", "Theme v1 CSS must be valid UTF-8.")
                 })?;
-                if let Err(msg) = crate::template_sec::validate_safe_css_for_path(css, Some(path)) {
+                if let Err(msg) = crate::template_sec::validate_trusted_css_breakout_only(css) {
                     return Err(ThemeValidationError::from_diag(
                         msg,
                         diag_from_css_error(path, css, msg),

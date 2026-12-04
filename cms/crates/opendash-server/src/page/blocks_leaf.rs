@@ -9,6 +9,7 @@ use serde_json::Value;
 use super::{
     blocks_layout::{NativeParentInfo, responsive_str_cascade, spacing_classes_or_attr},
     render::escape_html,
+    root_wrapper::{RootAttrs, apply_single_root_wrapper},
 };
 use crate::{error::ApiError, error::ApiResult, template_sec::RenderBudget};
 
@@ -145,17 +146,40 @@ fn render_text(
     node: &BlockNode,
     hydration_media: &BTreeMap<String, crate::storage::fields::HydratedMediaRow>,
     is_preview: bool,
-) -> String {
+    allow_unfiltered_html: bool,
+    budget: &mut RenderBudget,
+) -> ApiResult<String> {
     let raw = node
         .props
         .get("content")
         .and_then(Value::as_str)
         .unwrap_or("<p>Enter text content...</p>");
-    let clean = opendash_core::richtext::sanitize_richtext(raw)
+    let clean = if allow_unfiltered_html {
+        opendash_core::richtext::validate_unfiltered_html(
+            raw,
+            opendash_core::richtext::MAX_RICHTEXT_OUTPUT_BYTES,
+            false,
+        )
+        .map(|()| raw.to_owned())
         .map(|clean| {
             crate::field_hydrate::render_richtext_media(clean, hydration_media, is_preview)
         })
-        .unwrap_or_else(|_| escape_html(raw));
+        .unwrap_or_else(|_| escape_html(raw))
+    } else {
+        opendash_core::richtext::sanitize_richtext(raw)
+            .map(|clean| {
+                crate::field_hydrate::render_richtext_media(clean, hydration_media, is_preview)
+            })
+            .unwrap_or_else(|_| escape_html(raw))
+    };
+    let clean = if allow_unfiltered_html {
+        budget
+            .richtext_nonces
+            .register_sanitized(clean)
+            .map_err(ApiError::bad_request)?
+    } else {
+        clean
+    };
     let mut cls = vec!["od-rich-text".to_owned(), "od-prose".to_owned()];
     let (sz_resp, ds, ts, ms) = responsive_str_cascade(&node.props, "font_size", "base");
     let map_sz = |s: &str| match s {
@@ -203,7 +227,43 @@ fn render_text(
         .filter(|s| !s.is_empty())
         .map(|_| " style=\"color:var(--od-text-color);\"")
         .unwrap_or("");
-    format!("<div class=\"{}\"{style_attr}>{clean}</div>", cls.join(" "))
+    Ok(format!(
+        "<div class=\"{}\"{style_attr}>{clean}</div>",
+        cls.join(" ")
+    ))
+}
+
+fn render_html(
+    node: &BlockNode,
+    hydration_media: &BTreeMap<String, crate::storage::fields::HydratedMediaRow>,
+    is_preview: bool,
+    allow_unfiltered_html: bool,
+    budget: &mut RenderBudget,
+) -> ApiResult<String> {
+    let raw = node.props.get("html").and_then(Value::as_str).unwrap_or("");
+    if raw.trim().is_empty() {
+        return Ok(if is_preview {
+            "<div class=\"text-xs text-od-muted\">HTML</div>".to_owned()
+        } else {
+            String::new()
+        });
+    }
+    let clean = if allow_unfiltered_html {
+        opendash_core::richtext::validate_unfiltered_html(
+            raw,
+            opendash_core::richtext::MAX_RICHTEXT_OUTPUT_BYTES,
+            false,
+        )
+        .map(|()| raw.to_owned())
+    } else {
+        opendash_core::richtext::sanitize_richtext(raw)
+    }
+    .map(|html| crate::field_hydrate::render_richtext_media(html, hydration_media, is_preview))
+    .unwrap_or_else(|_| escape_html(raw));
+    budget
+        .richtext_nonces
+        .register_sanitized(clean)
+        .map_err(ApiError::bad_request)
 }
 
 fn render_image(
@@ -447,12 +507,28 @@ pub(super) fn render_native_leaf(
     fields: &[FieldSpec],
     hydration_media: &BTreeMap<String, crate::storage::fields::HydratedMediaRow>,
     is_preview: bool,
+    allow_unfiltered_html: bool,
     native_parent: NativeParentInfo<'_>,
     budget: &mut RenderBudget,
 ) -> ApiResult<Option<String>> {
     match node.block_id.as_str() {
         "core/heading" => Ok(Some(render_heading(node))),
-        "core/text" => Ok(Some(render_text(node, hydration_media, is_preview))),
+        "core/text" => render_text(
+            node,
+            hydration_media,
+            is_preview,
+            allow_unfiltered_html,
+            budget,
+        )
+        .map(Some),
+        "core/html" => render_html(
+            node,
+            hydration_media,
+            is_preview,
+            allow_unfiltered_html,
+            budget,
+        )
+        .map(Some),
         "core/image" => Ok(Some(render_image(
             node,
             hydration_media,
@@ -480,5 +556,27 @@ pub(super) fn render_native_leaf(
                 .map(Some)
         }
         _ => Ok(None),
+    }
+}
+
+pub(super) fn wrap_native_leaf_fragment(
+    block_id: &str,
+    fragment: String,
+    attrs: &RootAttrs<'_>,
+    is_preview: bool,
+) -> String {
+    if block_id == "core/html" {
+        if is_preview {
+            let shell = if fragment.is_empty() {
+                fragment
+            } else {
+                format!("<div>{fragment}</div>")
+            };
+            apply_single_root_wrapper(&shell, attrs, true)
+        } else {
+            fragment
+        }
+    } else {
+        apply_single_root_wrapper(&fragment, attrs, is_preview)
     }
 }

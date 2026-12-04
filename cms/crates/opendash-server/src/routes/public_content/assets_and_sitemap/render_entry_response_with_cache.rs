@@ -106,7 +106,7 @@ pub(crate) async fn render_entry_response_with_cache(
         time_format: site.time_format.clone(),
         ..Default::default()
     };
-    let (archive_path, view) = {
+    let (archive_path, view, entry_allow_unfiltered) = {
         let mut conn = db.acquire().await?;
         let path =
             permalinks::canonical_archive_path_in_tx(&mut conn, &type_key, &entry_locale).await?;
@@ -132,7 +132,14 @@ pub(crate) async fn render_entry_response_with_cache(
             view.ext = proj.ext;
             view.theme_ext = proj.theme_ext;
         }
-        (path, view)
+        let entry_allow = settings::resolve_entry_author_unfiltered_in_conn(
+            &mut conn,
+            &opendash_core::backup::PortableRuntimeConfigV1::default(),
+            false,
+            entry.author_user_id,
+        )
+        .await;
+        (path, view, entry_allow)
     };
     let display_type_label =
         content_render::localized_core_content_type_label(&type_key, &schema.label, &entry_locale);
@@ -170,8 +177,23 @@ pub(crate) async fn render_entry_response_with_cache(
             },
         );
     let classic_body_fragment = if entry_body.is_none() {
-        content_render::render_entry_body_fragment(&entry.values, &effective_schema, false)
-            .map(|clean| view.richtext_html.get("body").cloned().unwrap_or(clean))
+        if let Some(hydrated) = view.richtext_html.get("body").filter(|_| {
+            !entry
+                .values
+                .get("body")
+                .and_then(serde_json::Value::as_str)
+                .is_some_and(opendash_core::builder_blocks::contains_blocks)
+        }) {
+            richtext_nonces.register_sanitized(hydrated.clone()).ok()
+        } else {
+            content_render::render_entry_body_fragment_with_policy(
+                &entry.values,
+                &effective_schema,
+                false,
+                entry_allow_unfiltered,
+                Some(&mut richtext_nonces),
+            )
+        }
     } else {
         None
     };
@@ -332,8 +354,7 @@ pub(crate) async fn render_entry_response_with_cache(
         &budget,
     )
     .await?;
-    let default_csp = crate::routes::public::PublicCspPolicy::default();
-    let csp_policy = services.map(|s| &s.csp_policy).unwrap_or(&default_csp);
+    let csp_policy = crate::routes::public::resolve_services_csp_policy(&db, services).await;
     let mut resp = crate::routes::public::apply_preview_theme_response_headers(
         crate::routes::public::rendered_layout_with_csp_policy(
             content_render::finalize_document_blocks_js(
@@ -352,7 +373,7 @@ pub(crate) async fn render_entry_response_with_cache(
                     || budget.render_budget.needs_blocks_js,
             )?,
             body.has_active_contact_form || entry_has_form || shell_has_form,
-            csp_policy,
+            &csp_policy,
         ),
         services,
     );

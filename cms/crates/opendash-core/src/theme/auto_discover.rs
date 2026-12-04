@@ -40,7 +40,7 @@ pub struct ThemePatternFile;
 impl ThemePatternFile {
     pub fn from_json(bytes: &[u8]) -> Result<(ThemePatternMeta, BuilderDocument), BuilderError> {
         if bytes.len() > MAX_BUILDER_JSON_BYTES {
-            return Err(BuilderError::Invalid("Builder JSON exceeds 256 KiB"));
+            return Err(BuilderError::Invalid("Builder JSON exceeds 8 MiB"));
         }
         match serde_json::from_slice::<RawThemePatternFile>(bytes) {
             Ok(raw) => {

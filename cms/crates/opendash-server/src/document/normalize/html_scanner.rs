@@ -10,12 +10,7 @@ impl DocumentNormalizationDiagnostic {
 }
 
 pub(crate) fn is_forbidden_tag(name_lower: &str, allow_trusted_theme_markup: bool) -> bool {
-    if allow_trusted_theme_markup
-        && matches!(
-            name_lower,
-            "script" | "iframe" | "svg" | "math" | "foreignobject"
-        )
-    {
+    if allow_trusted_theme_markup {
         return false;
     }
     matches!(
@@ -84,7 +79,8 @@ pub(crate) fn parse_attributes(
                 format!("Thuộc tính sự kiện `{name}` không được phép."),
             ));
         }
-        if attrs.iter().any(|(k, _)| k == &name) {
+        let is_duplicate = attrs.iter().any(|(k, _)| k == &name);
+        if is_duplicate && !allow_trusted_theme_markup {
             return Err(DocumentNormalizationDiagnostic::new(
                 "duplicate_attribute",
                 format!("Thuộc tính `{name}` bị trùng lặp."),
@@ -132,7 +128,9 @@ pub(crate) fn parse_attributes(
         } else {
             String::new()
         };
-        attrs.push((name, value));
+        if !is_duplicate {
+            attrs.push((name, value));
+        }
     }
     Ok(attrs)
 }

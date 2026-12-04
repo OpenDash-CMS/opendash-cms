@@ -36,6 +36,7 @@ pub(super) fn render_loop_csec_node(
         terms: &state.hydration_terms,
         is_preview,
         tag_media_provenance: true,
+        allow_unfiltered_html: state.allow_unfiltered_html,
     };
     let defaulted = def.schema.schema.apply_field_defaults(&node.props);
     let mut local_rt = crate::template_sec::RichTextNonceTable::default();
@@ -111,6 +112,11 @@ pub(super) fn render_loop_csec_node(
                             .and_then(|ctx| ctx.template_data)
                             .and_then(|data| data.pagination)
                             .is_none_or(|p| p.page <= 1),
+                    }),
+                    query_bridge: context.and_then(|c| {
+                        c.query_bridge
+                            .as_ref()
+                            .or_else(|| c.template_data.and_then(|td| td.query_bridge.as_ref()))
                     }),
                 },
                 budget,

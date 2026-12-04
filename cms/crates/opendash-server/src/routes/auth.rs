@@ -8,6 +8,7 @@ use axum::{
 use sqlx::SqlitePool;
 
 use crate::{
+    app::AppState,
     auth::{
         self, AuthInput, AuthResponse, AuthUser, hash_password_blocking, require_session,
         require_session_with_csrf, verify_password_blocking,
@@ -32,10 +33,11 @@ pub async fn auth_setup(
 pub async fn auth_login(
     crate::operations::AdmittedMutation(_lease): crate::operations::AdmittedMutation,
     runtime_cfg: Option<axum::Extension<crate::config::RuntimeConfigV1>>,
-    State(db): State<SqlitePool>,
+    State(state): State<AppState>,
     headers: HeaderMap,
     HostJson(input): HostJson<AuthInput>,
 ) -> ApiResult<Response> {
+    let db = state.db.clone();
     let client_ip = headers
         .get("x-forwarded-for")
         .or_else(|| headers.get("x-real-ip"))
@@ -103,7 +105,15 @@ pub async fn auth_login(
         runtime_cfg.is_some_and(|axum::Extension(cfg)| cfg.trusted_origin_is_https());
     let cookie_header = auth::session_cookie_header_with_secure(&session_token, secure_cookie);
     let site_instance_id = auth_storage::compute_site_instance_id(&db).await;
+    let html_policy = crate::storage::settings::effective_unfiltered_html_policy(
+        &db,
+        &state.runtime_config.portable,
+        state.recovery.is_safe_mode(),
+    )
+    .await;
     let body = Json(AuthResponse {
+        unfiltered_html_enabled: html_policy.allows_admin_role(role == auth::Role::Admin),
+        unfiltered_html_policy: html_policy,
         user: AuthUser { id, username, role },
         csrf_token,
         site_instance_id,
@@ -113,12 +123,21 @@ pub async fn auth_login(
 }
 
 pub async fn auth_me(
-    State(db): State<SqlitePool>,
+    State(state): State<AppState>,
     headers: HeaderMap,
 ) -> ApiResult<Json<AuthResponse>> {
-    let session = require_session(&headers, &db).await?;
-    let site_instance_id = auth_storage::compute_site_instance_id(&db).await;
+    let session = require_session(&headers, &state.db).await?;
+    let site_instance_id = auth_storage::compute_site_instance_id(&state.db).await;
+    let html_policy = crate::storage::settings::effective_unfiltered_html_policy(
+        &state.db,
+        &state.runtime_config.portable,
+        state.recovery.is_safe_mode(),
+    )
+    .await;
     Ok(Json(AuthResponse {
+        unfiltered_html_enabled: html_policy
+            .allows_admin_role(session.user.role == auth::Role::Admin),
+        unfiltered_html_policy: html_policy,
         user: session.user,
         csrf_token: session.csrf_token,
         site_instance_id,

@@ -1,6 +1,8 @@
 import type { FieldSpec } from './fields/types.ts';
 
 export type Role = 'admin' | 'editor';
+export type PublicCspMode = 'off' | 'permissive' | 'strict';
+export type UnfilteredHtmlPolicy = 'admin_and_editor' | 'admin_only' | 'none';
 
 export interface AuthUser {
   id: number;
@@ -12,6 +14,8 @@ export interface AuthResponse {
   user: AuthUser;
   csrf_token: string;
   site_instance_id?: string;
+  unfiltered_html_enabled?: boolean;
+  unfiltered_html_policy?: UnfilteredHtmlPolicy;
 }
 
 /** Declarative block.json v1 DTOs, mirrored from opendash-core/block_schema.rs.
@@ -165,4 +169,7 @@ export interface AdminI18nBootstrap {
   timezone: string;
   date_format: string;
   time_format: string;
+  public_csp_mode?: PublicCspMode;
+  unfiltered_html_policy?: UnfilteredHtmlPolicy;
+  recovery_safe_mode?: boolean;
 }

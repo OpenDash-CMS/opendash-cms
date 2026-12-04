@@ -6,8 +6,8 @@
   "icon": "file-text",
   "render": "native",
   "allowed_contexts": [
-    "template",
-    "part"
+    "*",
+    "!loop_item"
   ],
   "fields": [
     {

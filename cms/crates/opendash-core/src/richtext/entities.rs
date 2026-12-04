@@ -2,11 +2,50 @@ use super::*;
 
 pub(super) use crate::field_schema::valid_safe_url;
 
-pub const MAX_RICHTEXT_INPUT_BYTES: usize = 65_536;
+pub const MAX_RICHTEXT_INPUT_BYTES: usize = 4 * 1024 * 1024;
 
-pub const MAX_RICHTEXT_OUTPUT_BYTES: usize = 32_768;
+pub const MAX_RICHTEXT_OUTPUT_BYTES: usize = 4 * 1024 * 1024;
 
-pub const MAX_RICHTEXT_DEPTH: usize = 16;
+pub const MAX_RICHTEXT_DEPTH: usize = 64;
+
+const FORBIDDEN_INTERNAL_MARKERS: &[&str] = &[
+    "OD_CONTENT_SLOT_COMPILE_MARKER",
+    "OD_CONTENT_",
+    "OD_RICHTEXT_",
+    "__OD_CHILDREN_NONCE_",
+    "OD_ICON_",
+    "OD_IMAGE_",
+    "OD_HOOK_",
+    "OD_PREVIEW_PART_",
+    "<!-- OD_FULL_DOCUMENT_HEAD -->",
+    "<!-- OD_FULL_DOCUMENT_FOOTER -->",
+    "<!-- opendash-head-end -->",
+];
+
+/// Validates author-supplied unfiltered HTML against size limits, NUL bytes,
+/// internal render nonces/markers, and (when disallowed) Builder comment boundaries.
+pub fn validate_unfiltered_html(
+    raw: &str,
+    max_bytes: usize,
+    allow_block_comments: bool,
+) -> Result<(), &'static str> {
+    if raw.len() > max_bytes {
+        return Err("RichText content exceeds the allowed size limit.");
+    }
+    if raw.contains('\0') {
+        return Err("Nội dung RichText không được chứa ký tự NUL.");
+    }
+    if FORBIDDEN_INTERNAL_MARKERS
+        .iter()
+        .any(|marker| raw.contains(marker))
+    {
+        return Err("RichText content must not contain reserved internal OpenDash markers.");
+    }
+    if !allow_block_comments && (raw.contains("<!-- od:") || raw.contains("<!-- /od:")) {
+        return Err("RichText content must not contain raw Builder comment boundaries.");
+    }
+    Ok(())
+}
 
 /// Decodes HTML5 character references (numeric hex/decimal with optional leading zeros
 /// and optional semicolon, plus HTML5 named entities needed for URL/HTML smuggling
@@ -158,7 +197,7 @@ pub fn sanitize_richtext_with_limits(
 ) -> Result<String, &'static str> {
     if raw.len() > max_input_bytes {
         return Err(if max_input_bytes <= MAX_RICHTEXT_INPUT_BYTES {
-            "Nội dung RichText vượt quá giới hạn 64 KiB đầu vào."
+            "Nội dung RichText vượt quá giới hạn 4 MiB đầu vào."
         } else {
             "RichText content exceeds the allowed input size limit."
         });
@@ -257,8 +296,14 @@ pub fn sanitize_richtext_with_limits(
                 continue;
             }
 
-            if matches!(tag_name.as_str(), "br" | "hr") {
-                out.push_str(if tag_name == "br" { "<br>" } else { "<hr>" });
+            if matches!(tag_name.as_str(), "br" | "hr" | "source") {
+                if tag_name == "source" {
+                    out.push_str("<source");
+                    push_safe_tag_attrs(&mut out, "source", &attrs);
+                    out.push('>');
+                } else {
+                    out.push_str(if tag_name == "br" { "<br>" } else { "<hr>" });
+                }
                 continue;
             }
 
@@ -286,7 +331,9 @@ pub fn sanitize_richtext_with_limits(
                 }
                 out.push_str("<a href=\"");
                 push_escaped_text(&mut out, &decoded_href);
-                out.push_str("\" rel=\"noopener noreferrer\">");
+                out.push_str("\" rel=\"noopener noreferrer\"");
+                push_safe_tag_attrs(&mut out, "a", &attrs);
+                out.push('>');
                 open_stack.push("a");
                 continue;
             }
@@ -296,6 +343,7 @@ pub fn sanitize_richtext_with_limits(
             {
                 out.push('<');
                 out.push_str(allowed);
+                push_safe_tag_attrs(&mut out, allowed, &attrs);
                 out.push('>');
                 open_stack.push(allowed);
             }
@@ -314,7 +362,7 @@ pub fn sanitize_richtext_with_limits(
 
     if out.len() > max_output_bytes {
         return Err(if max_output_bytes <= MAX_RICHTEXT_OUTPUT_BYTES {
-            "Nội dung RichText vượt quá giới hạn 32 KiB sau làm sạch."
+            "Nội dung RichText vượt quá giới hạn 4 MiB sau làm sạch."
         } else {
             "RichText content exceeds the output size limit after sanitization."
         });

@@ -17,6 +17,7 @@ pub(super) fn loop_entry_value(entry: &crate::content_render::EntryView) -> Valu
                     | "reading_time_minutes"
                     | "cover_url"
                     | "cover_media"
+                    | "featured_image"
                     | "author"
                     | "primary_category"
                     | "all_terms"
@@ -45,12 +46,18 @@ pub(super) fn loop_entry_value(entry: &crate::content_render::EntryView) -> Valu
     // EntryView already contains only authorized public/preview media. Copy
     // cover_media to legacy `cover` key and stamp server provenance when present;
     // entry.fields media objects already carry provenance from DB hydration.
-    if let (Some(object), Some(cover)) = (value.as_object_mut(), entry.cover_media.as_ref()) {
+    if let (Some(object), Some(cover)) = (
+        value.as_object_mut(),
+        entry.featured_image.as_ref().or(entry.cover_media.as_ref()),
+    ) {
         if !object.contains_key("cover") {
             object.insert("cover".to_owned(), cover.clone());
         }
+        if !object.contains_key("featured_image") {
+            object.insert("featured_image".to_owned(), cover.clone());
+        }
     }
-    for key in ["cover", "cover_media"] {
+    for key in ["cover", "cover_media", "featured_image"] {
         if let Some(media) = value.get_mut(key).and_then(Value::as_object_mut) {
             media.insert(
                 crate::template_sec::MEDIA_PROVENANCE_KEY.to_owned(),

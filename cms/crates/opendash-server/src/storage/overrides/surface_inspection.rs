@@ -200,26 +200,31 @@ pub(in crate::storage) async fn inspect_theme_root_in_tx(
         .await?;
         return Ok(());
     }
-    let parsed = crate::theme::parse_layout_region(
+    let parsed = crate::theme::parse_optional_layout_region(
         source,
         schemas,
         &crate::theme::builder_context_for_target(&target),
     )
     .map_err(|e| ApiError::bad_request(e.to_string()))?;
-    let override_row =
-        get_typed_override_for_theme_on_connection(&mut **tx, target_key, active).await?;
-    let doc = override_row
-        .as_ref()
-        .map(|r| &r.document)
-        .unwrap_or(&parsed.document);
-    let (_, slots, entry_blocks) = document_slot_scan_with_schemas(doc, schemas)?;
-    validate_content_slots(&target, slots, entry_blocks)?;
     let stack = vec![target_key.to_owned()];
-    inspect_db_document_surfaces_in_tx(tx, doc, 0, &stack, active, url_policy, schemas, acc)
-        .await?;
+    let raw_for_shell = if let Some(ref parsed) = parsed {
+        let override_row =
+            get_typed_override_for_theme_on_connection(&mut **tx, target_key, active).await?;
+        let doc = override_row
+            .as_ref()
+            .map(|r| &r.document)
+            .unwrap_or(&parsed.document);
+        let (_, slots, entry_blocks) = document_slot_scan_with_schemas(doc, schemas)?;
+        validate_content_slots(&target, slots, entry_blocks)?;
+        inspect_db_document_surfaces_in_tx(tx, doc, 0, &stack, active, url_policy, schemas, acc)
+            .await?;
+        parsed.compiled_source.as_str()
+    } else {
+        source
+    };
     // Source-only traversal removes the main boundary, whose typed slot was
     // already inspected above, and follows only explicitly authored parts.
-    let shell = crate::document::prepare_full_document_source(&parsed.compiled_source)
+    let shell = crate::document::prepare_full_document_source_for_template(raw_for_shell)
         .map_err(ApiError::bad_request)?
         .replace("{{ od_content() }}", "");
     let empty_loader = BTreeMap::new();

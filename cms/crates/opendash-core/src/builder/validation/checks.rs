@@ -69,6 +69,7 @@ struct ValidationWalk<'a> {
     catalog: &'a RegistryCatalog<RegisteredBlockSchema>,
     ctx: &'a BuilderContextTarget,
     prev_index: &'a HashMap<&'a str, PrevNodeInfo<'a>>,
+    allow_unfiltered_html: bool,
     seen_ids: HashSet<&'a str>,
     node_count: usize,
     content_slots: usize,
@@ -318,7 +319,11 @@ impl<'a> ValidationWalk<'a> {
                 .filter(|prev| prev.node.block_id == node.block_id)
                 .map(|prev| &prev.node.props);
             schema
-                .validate_values(&node.props, prev_props)
+                .validate_values_with_html_policy(
+                    &node.props,
+                    prev_props,
+                    self.allow_unfiltered_html,
+                )
                 .map_err(BuilderError::Invalid)?;
 
             if node.block_id == "core/list" {
@@ -394,6 +399,16 @@ impl BuilderDocument {
         ctx: &BuilderContextTarget,
         previous: Option<&BuilderDocument>,
     ) -> Result<(), BuilderError> {
+        self.validate_for_save_with_html_policy(catalog, ctx, previous, false)
+    }
+
+    pub fn validate_for_save_with_html_policy(
+        &self,
+        catalog: &RegistryCatalog<RegisteredBlockSchema>,
+        ctx: &BuilderContextTarget,
+        previous: Option<&BuilderDocument>,
+        allow_unfiltered_html: bool,
+    ) -> Result<(), BuilderError> {
         if self.schema_version != BUILDER_SCHEMA_VERSION {
             return Err(BuilderError::Invalid(
                 "Builder AST tiền-V1 (cấu trúc sections cũ hoặc schema_version != 1) không được hỗ trợ ở Clean-Slate V1.",
@@ -407,6 +422,7 @@ impl BuilderDocument {
             catalog,
             ctx,
             prev_index: &prev_index,
+            allow_unfiltered_html,
             seen_ids: HashSet::new(),
             node_count: 0,
             content_slots: 0,

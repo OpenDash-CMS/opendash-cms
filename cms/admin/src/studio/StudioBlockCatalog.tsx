@@ -146,7 +146,7 @@ export function StudioBlockCatalog({
     if (!simulated) return __("Cannot add at this location");
     if (editPolicy) { const issues = validateStudioTemplate(simulated.document, editPolicy); if (issues.length) return issues[0].message_key; }
     if (!withinBuilderLimits(simulated.document)) {
-      return allNodes(simulated.document).length > MAX_BUILDER_NODES ? __("512-node limit") : __("256 KiB limit");
+      return allNodes(simulated.document).length > MAX_BUILDER_NODES ? __("512-node limit") : __("8 MiB limit");
     }
     return null;
   };

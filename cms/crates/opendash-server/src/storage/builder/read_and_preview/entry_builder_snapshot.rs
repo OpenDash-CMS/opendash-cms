@@ -224,46 +224,81 @@ pub async fn read_entry_builder(
 /// Shared-template preview uses the selected CPT body inside the caller's
 /// read snapshot. A missing saved block document is handled by the text renderer.
 #[allow(clippy::too_many_arguments)]
-pub(in crate::storage) async fn preview_saved_page_body_in_tx_with_options_and_budget(
-    tx: &mut Transaction<'_, Sqlite>,
+pub(in crate::storage) async fn preview_saved_page_body_with_options_and_budget(
+    db: &SqlitePool,
     actor: &SessionContext,
     type_key: &str,
     id: i64,
+    active: Option<&crate::storage::theme::ActiveTheme>,
     site_options_override: Option<&BTreeMap<String, serde_json::Value>>,
     options_override: Option<&BTreeMap<String, serde_json::Value>>,
     timezone_override: Option<&str>,
+    query_bridge: Option<std::sync::Arc<dyn crate::template_sec::TemplateQueryExecutor>>,
     budget: &mut page::RenderBudget,
     cache: &page::BlockTemplateCache,
 ) -> ApiResult<Option<RenderedLayout>> {
-    let current = entry_builder_snapshot(tx, type_key, id).await?;
-    if type_key != "pattern" && current.trashed_at.is_some() {
-        return Err(ApiError::not_found("Content entry not found."));
-    }
-    if !current.raw_body_has_blocks {
-        return Ok(None);
-    }
-    let Some(document) = current.opened.document.as_ref() else {
+    let prep = {
+        let mut tx = db.begin().await?;
+        let current = entry_builder_snapshot(&mut tx, type_key, id).await?;
+        if type_key != "pattern" && current.trashed_at.is_some() {
+            return Err(ApiError::not_found("Content entry not found."));
+        }
+        let prepared = if current.raw_body_has_blocks {
+            if let Some(document) = current.opened.document.as_ref() {
+                let mut state = validate_entry_builder_document(
+                    &mut tx,
+                    &current,
+                    actor_field_role(actor),
+                    document,
+                )
+                .await?;
+                if type_key != "pattern" {
+                    let policy =
+                        crate::storage::settings::effective_unfiltered_html_policy_in_conn(
+                            &mut tx,
+                            &opendash_core::backup::PortableRuntimeConfigV1::default(),
+                            false,
+                        )
+                        .await;
+                    let author_role =
+                        crate::storage::settings::load_entry_author_role_in_conn(&mut tx, id)
+                            .await?;
+                    state.allow_unfiltered_html =
+                        crate::storage::settings::allow_unfiltered_for_author(policy, author_role);
+                }
+                if let Some(so) = site_options_override {
+                    state.site_options = so.clone();
+                }
+                if let Some(opts) = options_override {
+                    state.options = opts.clone();
+                }
+                if let Some(tz) = timezone_override {
+                    state.timezone = tz.to_owned();
+                }
+                let doc = document.clone();
+                Some((current, state, doc))
+            } else {
+                None
+            }
+        } else {
+            None
+        };
+        tx.rollback().await?;
+        prepared
+    };
+    let Some((current, mut state, document)) = prep else {
         return Ok(None);
     };
-    let mut state =
-        validate_entry_builder_document(tx, &current, actor_field_role(actor), document).await?;
-    if let Some(so) = site_options_override {
-        state.site_options = so.clone();
-    }
-    if let Some(opts) = options_override {
-        state.options = opts.clone();
-    }
-    if let Some(tz) = timezone_override {
-        state.timezone = tz.to_owned();
-    }
     Ok(Some(
-        render_entry_builder_preview_with_budget(
-            tx,
+        render_entry_builder_preview_with_theme_and_budget(
+            db,
             &current,
             &mut state,
-            document,
+            &document,
             true,
+            active,
             RenderAnnotationScope::None,
+            query_bridge,
             budget,
             cache,
         )
@@ -300,19 +335,38 @@ pub async fn preview_entry_builder_with_cache(
     document: &BuilderDocument,
     cache: &page::BlockTemplateCache,
 ) -> ApiResult<RenderedLayout> {
-    let mut tx = db.begin().await?;
-    let current = entry_builder_snapshot(&mut tx, type_key, id).await?;
-    if type_key != "pattern" {
-        check_entry_body_edit_acl(&current.schema, actor)?;
-        if current.trashed_at.is_some() {
-            return Err(ApiError::conflict(
-                "entry_trashed: Nội dung đang ở trong Thùng rác và không thể xem trước trong Trình dựng trang.",
-            ));
-        }
-    }
     let actor_role = actor_field_role(actor);
-    let mut state =
-        validate_entry_builder_document(&mut tx, &current, actor_role, document).await?;
+    let (current, active, mut state, html_policy) = {
+        let mut tx = db.begin().await?;
+        let current = entry_builder_snapshot(&mut tx, type_key, id).await?;
+        if type_key != "pattern" {
+            check_entry_body_edit_acl(&current.schema, actor)?;
+            if current.trashed_at.is_some() {
+                return Err(ApiError::conflict(
+                    "entry_trashed: Nội dung đang ở trong Thùng rác và không thể xem trước trong Trình dựng trang.",
+                ));
+            }
+        }
+        let active = crate::storage::theme::load_render_theme_in_conn(&mut tx, themes_root).await?;
+        let state =
+            validate_entry_builder_document(&mut tx, &current, actor_role, document).await?;
+        let (_, html_policy) =
+            crate::storage::settings::load_runtime_policies_in_conn(&mut *tx).await?;
+        tx.rollback().await?;
+        (current, active, state, html_policy.unwrap_or_default())
+    };
+    let query_bridge: std::sync::Arc<dyn crate::template_sec::TemplateQueryExecutor> =
+        crate::storage::template_queries::TemplateQueryBridge::new(
+            db.clone(),
+            current.locale.clone(),
+            true,
+            active.as_ref().map(|a| a.manifest.theme_id.clone()),
+            None,
+            &BTreeMap::new(),
+            &state.options,
+            &state.site_options,
+            html_policy,
+        );
     let scope = if type_key == "pattern" {
         RenderAnnotationScope::None
     } else {
@@ -320,13 +374,15 @@ pub async fn preview_entry_builder_with_cache(
     };
     let mut render_budget = page::RenderBudget::new();
     render_budget.locale = current.locale.clone();
-    let rendered = render_entry_builder_preview_with_budget(
-        &mut tx,
+    let rendered = render_entry_builder_preview_with_theme_and_budget(
+        db,
         &current,
         &mut state,
         document,
         false,
+        active.as_ref(),
         scope,
+        Some(query_bridge.clone()),
         &mut render_budget,
         cache,
     )
@@ -361,10 +417,11 @@ pub async fn preview_entry_builder_with_cache(
             rendered.html,
             &render_budget.richtext_nonces,
         )?;
+        rendered.html = crate::content_render::inject_tailwind_runtime_if_needed(rendered.html);
         rendered
     } else {
-        crate::storage::overrides::wrap_entry_body_in_preview_shell_in_tx_with_budget(
-            &mut tx,
+        crate::storage::overrides::wrap_entry_body_in_preview_shell_with_budget(
+            db,
             themes_root,
             actor_role,
             &current.schema,
@@ -373,10 +430,10 @@ pub async fn preview_entry_builder_with_cache(
             current.custom_template_key.as_deref(),
             rendered,
             render_budget,
+            Some(query_bridge),
             cache,
         )
         .await?
     };
-    tx.rollback().await?;
     Ok(out)
 }

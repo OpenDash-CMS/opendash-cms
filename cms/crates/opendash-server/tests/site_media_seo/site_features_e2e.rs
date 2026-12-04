@@ -311,7 +311,8 @@ async fn m7_s08_t01_deterministic_e2e_and_adversarial_corpus() {
         .json(&json!({
             "site_title": "OpenDash <script>alert(1)</script>",
             "tagline": "Deterministic E2E",
-            "timezone": "UTC"
+            "timezone": "UTC",
+            "public_csp_mode": "strict"
         }))
         .send()
         .await

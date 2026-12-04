@@ -26,6 +26,7 @@ import {
 } from '../../components/AdminPrimitives.tsx';
 import { LocaleTabs } from '../../components/LocaleTabs.tsx';
 import { GeneralDateTimeFields } from './GeneralDateTimeFields.tsx';
+import { GeneralSecurityPolicyFields } from './GeneralSecurityPolicyFields.tsx';
 
 type GeneralTabId = 'general' | 'public';
 
@@ -111,6 +112,8 @@ export function GeneralSettingsPanel({
         cms_locale: settings.cms_locale,
         date_format: settings.date_format,
         time_format: settings.time_format,
+        public_csp_mode: settings.public_csp_mode ?? 'off',
+        unfiltered_html_policy: settings.unfiltered_html_policy ?? 'admin_and_editor',
       });
       setCatalog(timezones);
       setStale(false);
@@ -136,7 +139,9 @@ export function GeneralSettingsPanel({
     draft.timezone !== saved.timezone ||
     draft.cms_locale !== saved.cms_locale ||
     draft.date_format !== saved.date_format ||
-    draft.time_format !== saved.time_format
+    draft.time_format !== saved.time_format ||
+    draft.public_csp_mode !== (saved.public_csp_mode ?? 'off') ||
+    draft.unfiltered_html_policy !== (saved.unfiltered_html_policy ?? 'admin_and_editor')
   ));
   useEffect(() => {
     onDirtyChange?.(dirty || publicDirty);
@@ -164,6 +169,8 @@ export function GeneralSettingsPanel({
         cms_locale: updated.cms_locale,
         date_format: updated.date_format,
         time_format: updated.time_format,
+        public_csp_mode: updated.public_csp_mode ?? 'off',
+        unfiltered_html_policy: updated.unfiltered_html_policy ?? 'admin_and_editor',
       });
       setStale(false);
       await refreshBootstrap();
@@ -278,6 +285,13 @@ export function GeneralSettingsPanel({
                 <AdminAlert tone="warning" className="mt-2 max-w-xl" data-testid="cms-locale-fallback">{__("This translation is not installed. The CMS will use English until the translation is available.")}</AdminAlert>
               )}
             </div>
+            <GeneralSecurityPolicyFields
+              draft={draft}
+              isSecondaryLocale={isSecondaryLocale}
+              saving={saving}
+              recoverySafeMode={Boolean(saved.recovery_safe_mode)}
+              onChange={(patch) => setDraft({ ...draft, ...patch })}
+            />
             <div className="flex flex-wrap items-center gap-2.5 pt-1">
               <AdminButton
                 variant="primary"

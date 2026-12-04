@@ -23,6 +23,8 @@ pub(super) use crate::{
 
 mod forbid_generic_pattern_write;
 pub use forbid_generic_pattern_write::*;
+mod html_policy;
+pub use html_policy::*;
 mod schema_fenced;
 pub use schema_fenced::*;
 mod field_media_refs;

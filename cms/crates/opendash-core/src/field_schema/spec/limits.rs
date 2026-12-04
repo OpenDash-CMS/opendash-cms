@@ -1,8 +1,6 @@
-use super::*;
-
 pub const MAX_TEXT_CHARS: usize = 2_000;
 
-pub const MAX_TEXTAREA_CHARS: usize = 100_000;
+pub const MAX_TEXTAREA_CHARS: usize = 4_194_304;
 
 pub const MIN_TEXTAREA_ROWS: u8 = 2;
 

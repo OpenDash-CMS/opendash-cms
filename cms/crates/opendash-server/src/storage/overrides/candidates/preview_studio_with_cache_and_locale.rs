@@ -157,20 +157,23 @@ pub async fn preview_studio_with_cache_and_locale(
             && definition.settings.supports(ContentSupport::Builder)
             && record.content_type_key != "pattern"
         {
-            if let Some(mut rendered) =
-                builder::preview_saved_page_body_in_tx_with_options_and_budget(
-                    &mut tx,
-                    actor,
-                    &record.content_type_key,
-                    record.id,
-                    Some(&site_options),
-                    Some(&options),
-                    Some(general.timezone.as_str()),
-                    &mut shared_rb,
-                    cache,
-                )
-                .await?
-            {
+            tx.rollback().await?;
+            let rendered_opt = builder::preview_saved_page_body_with_options_and_budget(
+                db,
+                actor,
+                &record.content_type_key,
+                record.id,
+                active.as_ref(),
+                Some(&site_options),
+                Some(&options),
+                Some(general.timezone.as_str()),
+                None,
+                &mut shared_rb,
+                cache,
+            )
+            .await?;
+            tx = db.begin().await?;
+            if let Some(mut rendered) = rendered_opt {
                 diagnostics.append(&mut rendered.diagnostics);
                 Some(rendered.html)
             } else {
@@ -423,7 +426,7 @@ pub async fn preview_studio_with_cache_and_locale(
         .as_ref()
         .zip(built_entry.as_ref())
         .map(|((rec, eff), (bv, bc))| (rec, eff, bv, bc.clone()));
-    let owned_td = build_preview_template_data_in_tx(
+    let mut owned_td = build_preview_template_data_in_tx(
         &mut tx,
         BuildPreviewTemplateDataInput {
             target: &data_target,
@@ -440,88 +443,25 @@ pub async fn preview_studio_with_cache_and_locale(
         Some(&mut preview_budget.richtext_nonces),
     )
     .await?;
+    let (_, html_policy) = settings::load_runtime_policies_in_conn(&mut *tx).await?;
+    let query_bridge: Arc<dyn template_sec::TemplateQueryExecutor> =
+        crate::storage::template_queries::TemplateQueryBridge::new(
+            db.clone(),
+            effective_locale.clone(),
+            true,
+            active.as_ref().map(|a| a.manifest.theme_id.clone()),
+            None,
+            &menus,
+            &options,
+            &site_options,
+            html_policy.unwrap_or_default(),
+        );
+    owned_td.query_bridge = Some(query_bridge.clone());
     owned_td.sync_html_collections(&mut theme_context)?;
     let td = owned_td.as_render_data(&site);
     populate_template_entry_schemas_in_conn(&mut tx, &mut state, Some(&td)).await?;
-
-    let (source, draft) = match &main_plan {
-        PreviewMainPlan::DraftDoc(doc) => (None, Some(*doc)),
-        PreviewMainPlan::Resolved(TemplateResolution::DbOverride(record)) => {
-            (None, Some(&record.document))
-        }
-        PreviewMainPlan::Resolved(TemplateResolution::ActiveTheme { target_key, html }) => {
-            (Some((target_key.as_str(), html.as_str())), None)
-        }
-        PreviewMainPlan::Resolved(TemplateResolution::CoreFallback) => (None, None),
-    };
-    let rendered = render_preview_document_in_tx(
-        &mut tx,
-        contextual_parent.as_ref().unwrap_or(target),
-        if contextual_parent.is_some() {
-            None
-        } else {
-            source
-        },
-        if contextual_parent.is_some() {
-            None
-        } else {
-            draft
-        },
-        Some(&slot_fragment),
-        PreviewDocumentInputs {
-            active: active.as_ref(),
-            state: &mut state,
-            theme_context: &theme_context,
-            route,
-            locale: &effective_locale,
-            cache,
-            policy: &url_policy,
-            formatting: &fmt_cfg,
-            search: preview_search,
-            data: Some(&td),
-        },
-        &mut preview_budget,
-        if contextual_parent.is_some() {
-            RenderAnnotationScope::None
-        } else {
-            scope
-        },
-    )
-    .await?;
-    diagnostics.extend(rendered.diagnostics);
-    has_active_contact_form |= rendered.has_active_contact_form;
-    let main_html = rendered.html;
     let (_, bcp47_tag, dir) =
         settings::get_locale_bcp47_and_dir_in_conn(&mut *tx, Some(&effective_locale)).await?;
-    let seo = crate::seo::SeoView::for_noindex_page_with_dir(&bcp47_tag, &dir, &general.site_title);
-    let enqueued = preview_enqueued_styles(active.as_ref(), preview_condition(target.kind));
-    let full_html = content_render::compose_document_with_seo_with_policy(
-        None,
-        &main_html,
-        None,
-        &seo,
-        &[],
-        &enqueued,
-        true,
-        true,
-    )?;
-    let full_html = if !preview_budget.hook_nonces.is_empty() {
-        let clear: Vec<(String, String)> = preview_budget
-            .hook_nonces
-            .entries()
-            .iter()
-            .map(|h| (h.nonce.clone(), String::new()))
-            .collect();
-        content_render::apply_render_hooks_to_document(full_html, "", &[], &[], "", &clear)?
-    } else {
-        full_html
-    };
-    let full_html =
-        content_render::finalize_document_icons(full_html, &preview_budget.icon_nonces)?;
-    let full_html =
-        content_render::finalize_document_images(full_html, &preview_budget.image_nonces)?;
-    let full_html =
-        content_render::finalize_document_richtext(full_html, &preview_budget.richtext_nonces)?;
     let resolved_sample = serde_json::json!({
         "mode": if entry.is_some() || resolved_term.is_some() || !td.archive_entries.is_empty() { "real" } else { "sample" },
         "entry_id": entry.as_ref().map(|(e, _)| e.id),
@@ -547,6 +487,58 @@ pub async fn preview_studio_with_cache_and_locale(
         None
     };
     tx.rollback().await?;
+
+    let (source, draft) = match &main_plan {
+        PreviewMainPlan::DraftDoc(doc) => (None, Some(*doc)),
+        PreviewMainPlan::Resolved(TemplateResolution::DbOverride(record)) => {
+            (None, Some(&record.document))
+        }
+        PreviewMainPlan::Resolved(TemplateResolution::ActiveTheme { target_key, html }) => {
+            (Some((target_key.as_str(), html.as_str())), None)
+        }
+        PreviewMainPlan::Resolved(TemplateResolution::CoreFallback) => (None, None),
+    };
+    let rendered = render_preview_document(
+        db,
+        contextual_parent.as_ref().unwrap_or(target),
+        if contextual_parent.is_some() {
+            None
+        } else {
+            source
+        },
+        if contextual_parent.is_some() {
+            None
+        } else {
+            draft
+        },
+        Some(&slot_fragment),
+        PreviewDocumentInputs {
+            active: active.as_ref(),
+            state: &mut state,
+            theme_context: &theme_context,
+            route,
+            locale: &effective_locale,
+            cache,
+            policy: &url_policy,
+            formatting: &fmt_cfg,
+            search: preview_search,
+            data: Some(&td),
+            query_bridge: Some(query_bridge),
+        },
+        &mut preview_budget,
+        if contextual_parent.is_some() {
+            RenderAnnotationScope::None
+        } else {
+            scope
+        },
+    )
+    .await?;
+    diagnostics.extend(rendered.diagnostics);
+    has_active_contact_form |= rendered.has_active_contact_form;
+    let main_html = rendered.html;
+    let seo = crate::seo::SeoView::for_noindex_page_with_dir(&bcp47_tag, &dir, &general.site_title);
+    let enqueued = preview_enqueued_styles(active.as_ref(), preview_condition(target.kind));
+    let full_html = finalize_preview_html_document(&main_html, &seo, &enqueued, &preview_budget)?;
     Ok(StudioPreviewResult {
         resolved_sample,
         resolution_details,

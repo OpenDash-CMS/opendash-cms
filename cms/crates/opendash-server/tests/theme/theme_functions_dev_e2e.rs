@@ -1356,6 +1356,35 @@ async fn s01_theme_js_starter_filter_entry_view_word_count() {
         .unwrap();
     assert_eq!(pub_post.status(), StatusCode::OK);
 
+    let gen_cur: Value = client
+        .get(format!("{base_url}/api/admin/settings/general"))
+        .header(header::COOKIE, &admin_cookie)
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    let set_csp = client
+        .put(format!("{base_url}/api/admin/settings/general"))
+        .header("Origin", &base_url)
+        .header(header::COOKIE, &admin_cookie)
+        .header("X-CSRF-Token", &admin_csrf)
+        .header(
+            header::IF_MATCH,
+            format!("\"v{}\"", gen_cur["version"].as_i64().unwrap()),
+        )
+        .json(&json!({
+            "site_title": gen_cur["site_title"],
+            "tagline": gen_cur["tagline"],
+            "timezone": gen_cur["timezone"],
+            "public_csp_mode": "strict"
+        }))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(set_csp.status(), StatusCode::OK);
+
     let rendered = client
         .get(format!("{base_url}/js-starter-post"))
         .send()

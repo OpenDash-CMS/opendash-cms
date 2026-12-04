@@ -23,7 +23,7 @@ fn core_block_catalog() -> RegistryCatalog<RegisteredBlockSchema> {
         })
         .collect();
     dirs.sort();
-    assert_eq!(dirs.len(), 48, "expected 48 core blocks");
+    assert_eq!(dirs.len(), 49, "expected 49 core blocks");
 
     let mut catalog = RegistryCatalog::new();
     for dir in &dirs {
@@ -487,6 +487,31 @@ async fn s02_interactive_blocks_assets_conditional_js_csp_and_popup_http_e2e() {
             &format!("/api/admin/content-types/page/entries/{full_id}/publication"),
             Some("\"v2\""),
             Some(&json!({ "status": "published" }))
+        )
+        .await
+        .status(),
+        StatusCode::OK
+    );
+
+    let gen_cur: Value = app
+        .auth(Method::GET, "/api/admin/settings/general")
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    assert_eq!(
+        app.send_json(
+            Method::PUT,
+            "/api/admin/settings/general",
+            Some(&format!("\"v{}\"", gen_cur["version"].as_i64().unwrap())),
+            Some(&json!({
+                "site_title": gen_cur["site_title"],
+                "tagline": gen_cur["tagline"],
+                "timezone": gen_cur["timezone"],
+                "public_csp_mode": "strict"
+            })),
         )
         .await
         .status(),

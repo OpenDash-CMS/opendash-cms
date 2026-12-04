@@ -249,7 +249,7 @@ pub(crate) fn validate_single_field_spec<'a>(
             }
             let max_c = spec.max_chars.unwrap_or(DEFAULT_TEXTAREA_MAX_CHARS);
             if max_c == 0 || max_c > MAX_TEXTAREA_CHARS {
-                return Err("The max_chars of textarea must be within 1..=100000.");
+                return Err("The max_chars of textarea must be within 1..=4194304.");
             }
             if let Some(min_c) = spec.min_chars
                 && min_c > max_c
@@ -850,6 +850,7 @@ pub(crate) fn validate_single_field_spec<'a>(
                     None,
                     true,
                     true,
+                    false,
                 )?;
             }
         }
@@ -933,6 +934,7 @@ pub(crate) fn validate_single_field_spec<'a>(
                         None,
                         true,
                         true,
+                        false,
                     )?;
                 }
             }

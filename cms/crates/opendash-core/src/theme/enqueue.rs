@@ -416,6 +416,7 @@ impl EnqueueGraph {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ResolvedEnqueuedAssets {
     pub include_core_tailwind: bool,
+    pub tailwind_mode: ThemeTailwindMode,
     pub head_styles: Vec<String>,
     pub head_style_urls: Vec<String>,
     pub head_scripts: Vec<String>,
@@ -426,6 +427,7 @@ impl Default for ResolvedEnqueuedAssets {
     fn default() -> Self {
         Self {
             include_core_tailwind: true,
+            tailwind_mode: ThemeTailwindMode::Core,
             head_styles: Vec::new(),
             head_style_urls: Vec::new(),
             head_scripts: Vec::new(),
@@ -452,8 +454,10 @@ pub fn resolve_enqueued_assets_with_url(
     route_condition: EnqueueCondition,
     asset_url: impl Fn(&str) -> String,
 ) -> ResolvedEnqueuedAssets {
+    let tailwind_mode = manifest.effective_tailwind_mode();
     let mut result = ResolvedEnqueuedAssets {
-        include_core_tailwind: manifest.core_tailwind,
+        include_core_tailwind: tailwind_mode == ThemeTailwindMode::Core,
+        tailwind_mode,
         ..ResolvedEnqueuedAssets::default()
     };
     let is_folder_digest = revision_digest.starts_with("folder-")

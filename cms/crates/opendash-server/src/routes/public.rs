@@ -4,7 +4,7 @@ use axum::{
     Extension,
     extract::{ConnectInfo, RawQuery, State},
     http::{HeaderMap, header},
-    response::{Html, IntoResponse, Response},
+    response::{IntoResponse, Response},
 };
 use sqlx::SqlitePool;
 
@@ -320,87 +320,10 @@ pub(crate) fn maybe_dev_error_overlay(err: ApiError, locale: &str) -> ApiResult<
     Err(err)
 }
 
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub struct PublicCspPolicy {
-    pub extra_script_origins: Vec<String>,
-    pub extra_style_origins: Vec<String>,
-    pub extra_frame_origins: Vec<String>,
-}
-
-impl PublicCspPolicy {
-    pub fn from_portable(cfg: &opendash_core::backup::PortableRuntimeConfigV1) -> Self {
-        let canonicalize = |items: &[String]| -> Vec<String> {
-            let mut out = Vec::new();
-            for item in items.iter().take(16) {
-                let lower = item.to_ascii_lowercase();
-                if item.contains('*') || item.contains(';') || lower.contains("unsafe-eval") {
-                    continue;
-                }
-                if let Ok(canon) = opendash_core::backup::canonicalize_trusted_origin(item)
-                    && canon.starts_with("https://")
-                    && !out.contains(&canon)
-                {
-                    out.push(canon);
-                }
-            }
-            out
-        };
-        Self {
-            extra_script_origins: canonicalize(&cfg.csp_extra_script_origins),
-            extra_style_origins: canonicalize(&cfg.csp_extra_style_origins),
-            extra_frame_origins: canonicalize(&cfg.csp_extra_frame_origins),
-        }
-    }
-}
-
-fn append_extra_origins(out: &mut String, origins: &[String]) {
-    for origin in origins {
-        out.push(' ');
-        out.push_str(origin);
-    }
-}
-
-pub fn rendered_layout_with_csp_policy(
-    html: String,
-    allow_form_self: bool,
-    policy: &PublicCspPolicy,
-) -> Response {
-    let allow_form_self = allow_form_self || crate::document::contains_html_form_tag(&html);
-    let mut csp = String::from(
-        "default-src 'self'; img-src 'self' data: https:; media-src 'self' https:; font-src 'self' data: https:; style-src 'self' 'unsafe-inline'",
-    );
-    append_extra_origins(&mut csp, &policy.extra_style_origins);
-    csp.push_str("; script-src 'self' 'unsafe-inline'");
-    append_extra_origins(&mut csp, &policy.extra_script_origins);
-    csp.push_str("; connect-src 'self'; frame-src 'self'");
-    append_extra_origins(&mut csp, &policy.extra_frame_origins);
-    csp.push_str("; object-src 'none'; base-uri 'none'; form-action ");
-    csp.push_str(if allow_form_self { "'self'" } else { "'none'" });
-    csp.push_str("; frame-ancestors 'none'");
-    let referrer_policy = if allow_form_self {
-        "same-origin"
-    } else {
-        "no-referrer"
-    };
-    (
-        [
-            (header::CONTENT_SECURITY_POLICY, csp),
-            (header::X_CONTENT_TYPE_OPTIONS, "nosniff".to_owned()),
-            (header::REFERRER_POLICY, referrer_policy.to_owned()),
-            (header::CACHE_CONTROL, "no-store".to_owned()),
-        ],
-        Html(html),
-    )
-        .into_response()
-}
-
-pub fn rendered_layout_with_form_csp(html: String, allow_form_self: bool) -> Response {
-    rendered_layout_with_csp_policy(html, allow_form_self, &PublicCspPolicy::default())
-}
-
-pub fn rendered_layout(html: String) -> Response {
-    rendered_layout_with_form_csp(html, false)
-}
+pub use super::public_csp::{
+    PublicCspPolicy, effective_public_csp_policy, rendered_layout, rendered_layout_with_csp_policy,
+    rendered_layout_with_effective_csp, rendered_layout_with_form_csp, resolve_services_csp_policy,
+};
 
 #[cfg(test)]
 mod seo_future_tests {

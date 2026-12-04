@@ -502,6 +502,35 @@ async fn video_range_head_conditional_csp_and_public_acl() {
     .await;
     assert_eq!(save_res.status(), StatusCode::OK);
 
+    let gen_cur: Value = client
+        .get(format!("{}/api/admin/settings/general", server.base_url))
+        .header(header::COOKIE, &cookie)
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    let set_csp = client
+        .put(format!("{}/api/admin/settings/general", server.base_url))
+        .header(header::COOKIE, &cookie)
+        .header(header::ORIGIN, &server.base_url)
+        .header("X-CSRF-Token", &csrf)
+        .header(
+            header::IF_MATCH,
+            format!("\"v{}\"", gen_cur["version"].as_i64().unwrap()),
+        )
+        .json(&json!({
+            "site_title": gen_cur["site_title"],
+            "tagline": gen_cur["tagline"],
+            "timezone": gen_cur["timezone"],
+            "public_csp_mode": "strict"
+        }))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(set_csp.status(), StatusCode::OK);
+
     let home = client
         .get(format!("{}/", server.base_url))
         .send()

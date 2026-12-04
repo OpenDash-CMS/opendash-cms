@@ -4,7 +4,7 @@
 
 use super::*;
 
-pub const MAX_PUBLIC_DOCUMENT_BYTES: usize = 4 * 1024 * 1024;
+pub const MAX_PUBLIC_DOCUMENT_BYTES: usize = 16 * 1024 * 1024;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SafeDocumentParts {

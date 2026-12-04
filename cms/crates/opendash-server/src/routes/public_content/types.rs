@@ -202,6 +202,8 @@ pub(super) async fn render_resolved_public_template_html_with_surface(
         db,
         template_data::BuildPublicTemplateDataInput {
             site_opts,
+            theme_opts,
+            active_theme_id: active.map(|a| a.manifest.theme_id.as_str()),
             resolved_locale: route_ctx.resolved_locale,
             locale_target: route_ctx.locale_target,
             route_kind: route_ctx.route_kind,
