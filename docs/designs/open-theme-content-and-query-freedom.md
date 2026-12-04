@@ -1,6 +1,8 @@
 # Open Theme, Content & Query Freedom (Package 1)
 
-- **Status:** Draft
+- **Status:** Approved
+- **Approved By:** Owner
+- **Approval Evidence:** Owner confirmed "duyệt." in chat on 2026-12-05 after Step 3 review of commit 61d9a805c.
 - **Author:** Orion / Elephant
 - **Created:** 2026-12-05
 - **Baseline:** `origin/main@bbd00d807` (`v0.1.1`)
@@ -8,7 +10,7 @@
 - **Migrations:** `0` (zero SQL schema changes; zero new `sqlite_schema` objects — reuses `site_global_option_values` from `0048` with reserved `_`-prefixed keys and optional non-breaking config override on `PortableRuntimeConfigV1`)
 - **New Dependencies:** `0` (zero new Cargo crates or npm packages; bundles offline Tailwind CSS v4 browser runtime from existing `tailwindcss@4.1.17` `dist/lib.mjs` using installed `esbuild`)
 - **Feature Branch:** `feat/open-theme-content-and-query-freedom`
-- **Goldfish Review:** Round 1 & Round 2 targeted verification completed across 4 auditors (`egm-structural`, `egm-design`, `egm-implementation-readiness`, `egm-codebase-details`), with all Round 2 findings resolved in-spec (see [goldfish_review_report.md](reviews/open-theme-content-and-query-freedom/goldfish_review_report.md)).
+- **Goldfish Review:** Round 1 & Round 2 targeted verification (`egm-structural`, `egm-design`, `egm-implementation-readiness`, `egm-codebase-details` · 2026-12-05 · commit `61d9a805c`; see [goldfish_review_report.md](reviews/open-theme-content-and-query-freedom/goldfish_review_report.md)).
 
 ---
 
