@@ -2,6 +2,7 @@ mod block_validator;
 mod cache;
 mod composition;
 mod css;
+pub(crate) mod css_trust;
 mod filters;
 mod image_nonces;
 mod nonces;
@@ -30,3 +31,6 @@ mod spec1_s01_tests;
 #[cfg(test)]
 #[path = "tests/trusted_theme_markup_tests.rs"]
 mod trusted_theme_markup_tests;
+#[cfg(test)]
+#[path = "tests/s02_trusted_engine_tests.rs"]
+mod s02_trusted_engine_tests;

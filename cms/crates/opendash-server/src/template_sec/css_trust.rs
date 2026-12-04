@@ -1,0 +1,206 @@
+//! Trust-aware CSS, IE `behavior:`, `@import`, and empty `url('')` helpers for C-SEC.
+
+/// Returns true only when `lower` contains an actual IE CSS `behavior:` property,
+/// NOT legitimate standard properties like `scroll-behavior:`, `overscroll-behavior:`,
+/// or custom properties like `--scroll-behavior:`.
+pub(crate) fn has_css_ie_behavior_property(lower: &str) -> bool {
+    let bytes = lower.as_bytes();
+    let needle = b"behavior";
+    let mut idx = 0usize;
+    while let Some(pos) = lower[idx..].find("behavior") {
+        let abs = idx + pos;
+        let boundary_ok = if abs == 0 {
+            true
+        } else {
+            let prev = bytes[abs - 1];
+            prev.is_ascii_whitespace()
+                || matches!(prev, b';' | b'{')
+                || lower[..abs].ends_with("*/")
+        };
+        if boundary_ok {
+            let after = abs + needle.len();
+            let rest = lower[after..].trim_start();
+            if rest.starts_with(':') {
+                return true;
+            }
+        }
+        idx = abs + needle.len();
+    }
+    false
+}
+
+/// Shared banned directive scanner used by `css.rs` so `css.rs` stays under 600 LOC.
+/// Always blocks `</style`, `expression(`, `-moz-binding`, and token-boundary `behavior:`.
+/// `@import` is blocked unless `allow_trusted_theme_markup == true` AND every `@import`
+/// target passes trusted URL / path validation.
+pub(crate) fn validate_css_banned_directives(
+    raw: &str,
+    lower: &str,
+    css_rel_path: Option<&str>,
+    allow_trusted_theme_markup: bool,
+) -> Result<(), &'static str> {
+    if lower.contains("</style")
+        || lower.contains("expression(")
+        || lower.contains("-moz-binding")
+        || has_css_ie_behavior_property(lower)
+    {
+        return Err("CSS vi phạm chính sách C-SEC (chứa @import/expression/binding/breakout).");
+    }
+    if lower.contains("@import") {
+        if !allow_trusted_theme_markup {
+            return Err("CSS vi phạm chính sách C-SEC (chứa @import/expression/binding/breakout).");
+        }
+        validate_trusted_css_imports(raw, lower, css_rel_path)?;
+    }
+    Ok(())
+}
+
+fn validate_trusted_css_imports(
+    raw: &str,
+    lower: &str,
+    css_rel_path: Option<&str>,
+) -> Result<(), &'static str> {
+    let mut idx = 0usize;
+    while let Some(pos) = lower[idx..].find("@import") {
+        let abs = idx + pos + "@import".len();
+        let tail_raw = raw[abs..].trim_start();
+        let tail_lower = lower[abs..].trim_start();
+        if tail_lower.starts_with("url(") {
+            // URL inside url(...) will be checked by the main `url(...)` loop with `allow_remote_https = true`.
+            idx = abs;
+            continue;
+        }
+        let quote = tail_raw.as_bytes().first().copied();
+        if matches!(quote, Some(b'\'' | b'"')) {
+            let q = quote.unwrap() as char;
+            let rest = &tail_raw[1..];
+            let Some(end_q) = rest.find(q) else {
+                return Err("CSS @import không hợp lệ.");
+            };
+            let target = rest[..end_q].trim();
+            if !is_safe_trusted_import_target(target, css_rel_path) {
+                return Err("CSS @import chỉ cho phép https:// hoặc asset cục bộ hợp lệ.");
+            }
+            idx = abs + 1 + end_q + 1;
+            continue;
+        }
+        return Err("CSS @import chỉ cho phép url(...) hoặc chuỗi quoted URL hợp lệ.");
+    }
+    Ok(())
+}
+
+fn is_safe_trusted_import_target(target: &str, css_rel_path: Option<&str>) -> bool {
+    if target.is_empty() || target.contains('\n') || target.contains('\r') || target.contains('\0')
+    {
+        return false;
+    }
+    let lower = target.to_ascii_lowercase();
+    if lower.starts_with("https://") {
+        return !lower.contains("..");
+    }
+    if ((target.starts_with("/theme/") || target.starts_with("/media/")) && !target.contains(".."))
+        || opendash_core::package_storage::parse_readable_theme_asset_path(target).is_some()
+    {
+        return true;
+    }
+    if (target.starts_with("./") || target.starts_with("../"))
+        && let Some(rel) = css_rel_path
+    {
+        let path_only = target.split(['?', '#']).next().unwrap_or("").trim();
+        let mut stack: Vec<&str> = rel
+            .rsplit_once('/')
+            .map(|(dir, _)| dir.split('/').filter(|s| !s.is_empty()).collect())
+            .unwrap_or_default();
+        for seg in path_only.split('/') {
+            match seg {
+                "" | "." => {}
+                ".." => {
+                    if stack.pop().is_none() {
+                        return false;
+                    }
+                }
+                _ => stack.push(seg),
+            }
+        }
+        return !stack.is_empty();
+    }
+    false
+}
+
+/// Validates `<style>...</style>` CSS according to `allow_trusted_theme_markup`.
+pub(crate) fn validate_style_tag_css(
+    css: &str,
+    allow_trusted_theme_markup: bool,
+) -> Result<(), &'static str> {
+    super::validate_safe_css_for_path_and_trust(css, None, allow_trusted_theme_markup)
+}
+
+/// Validates a post-render inline `style="..."` attribute value.
+/// Strips harmless empty `url('')` / `url("")` / `url()` (produced when dynamic cover URLs are null)
+/// before running CSS validation so fallback templates do not trigger spurious errors.
+pub(crate) fn validate_inline_style_attr_post_render(
+    val: &str,
+    allow_trusted_theme_markup: bool,
+) -> Result<(), &'static str> {
+    let cleaned = strip_empty_css_urls(val);
+    validate_style_tag_css(&cleaned, allow_trusted_theme_markup)
+}
+
+fn strip_empty_css_urls(css: &str) -> String {
+    let lower = css.to_ascii_lowercase();
+    let bytes = css.as_bytes();
+    let mut out = String::with_capacity(css.len());
+    let mut idx = 0usize;
+    while let Some(pos) = lower[idx..].find("url(") {
+        let abs = idx + pos;
+        out.push_str(&css[idx..abs]);
+        let start = abs + 4;
+        if let Some(end_abs) = find_css_url_close_local(bytes, start) {
+            let raw_inner = css[start..end_abs].trim();
+            let is_empty = if (raw_inner.starts_with('\'') && raw_inner.ends_with('\'') && raw_inner.len() >= 2)
+                || (raw_inner.starts_with('"') && raw_inner.ends_with('"') && raw_inner.len() >= 2)
+            {
+                raw_inner[1..raw_inner.len() - 1].trim().is_empty()
+            } else {
+                raw_inner.is_empty()
+            };
+            if is_empty {
+                out.push_str("none");
+            } else {
+                out.push_str(&css[abs..=end_abs]);
+            }
+            idx = end_abs + 1;
+        } else {
+            out.push_str(&css[abs..]);
+            idx = css.len();
+            break;
+        }
+    }
+    if idx < css.len() {
+        out.push_str(&css[idx..]);
+    }
+    out
+}
+
+fn find_css_url_close_local(bytes: &[u8], start: usize) -> Option<usize> {
+    let mut i = start;
+    let mut quote: Option<u8> = None;
+    while i < bytes.len() {
+        let b = bytes[i];
+        if let Some(q) = quote {
+            if b == b'\\' {
+                i = i.saturating_add(2);
+                continue;
+            }
+            if b == q {
+                quote = None;
+            }
+        } else if b == b'\'' || b == b'"' {
+            quote = Some(b);
+        } else if b == b')' {
+            return Some(i);
+        }
+        i += 1;
+    }
+    None
+}

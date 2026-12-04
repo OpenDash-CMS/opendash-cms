@@ -174,7 +174,8 @@ pub(crate) fn walk_theme_stmt_with_url_scopes(
                     );
                 }
                 if forbids_dynamic_interpolation(&tag_name, &attr_name)
-                    || matches!(attr_name.as_str(), "style" | "srcset" | "ping")
+                    || (!allow_trusted_theme_markup && attr_name == "style")
+                    || matches!(attr_name.as_str(), "srcset" | "ping")
                     || (tag_name == "link" && attr_name == "rel")
                     || tag_name == "meta"
                 {

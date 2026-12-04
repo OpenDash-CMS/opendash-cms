@@ -338,11 +338,12 @@ fn read_dev_theme_package_on_parser_stack(
     }
     let blocks = crate::theme::collect_package_blocks(&block_files, &manifest.theme_id)
         .map_err(str::to_owned)?;
-    crate::theme::validate_theme_source_maps(
+    crate::theme::validate_theme_source_maps_with_loader(
         &manifest,
         &templates,
         &parts,
         &page_layouts,
+        &loader_templates,
         &blocks,
         &url_policy,
         &declarations,

@@ -1,7 +1,7 @@
 use super::*;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(super) enum BlockSensitiveKind {
+pub(crate) enum BlockSensitiveKind {
     Richtext,
     HrefUrl,
     MediaUrl,

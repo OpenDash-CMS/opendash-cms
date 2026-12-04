@@ -271,11 +271,12 @@ pub(crate) fn validate_theme_files_detailed(
     for path in loader_templates.keys() {
         declared.insert(path.clone());
     }
-    validate_theme_source_maps_detailed(
+    validate_theme_source_maps_detailed_with_loader(
         &manifest,
         &templates,
         &parts,
         &layouts,
+        &loader_templates,
         &blocks,
         &url_policy,
         &declarations,

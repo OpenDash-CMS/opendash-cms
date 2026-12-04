@@ -69,14 +69,7 @@ pub fn validate_safe_css_for_path_and_trust(
     allow_remote_https: bool,
 ) -> Result<(), &'static str> {
     let lower = css.to_ascii_lowercase();
-    if lower.contains("</style")
-        || lower.contains("@import")
-        || lower.contains("expression(")
-        || lower.contains("-moz-binding")
-        || lower.contains("behavior:")
-    {
-        return Err("CSS vi phạm chính sách C-SEC (chứa @import/expression/binding/breakout).");
-    }
+    super::css_trust::validate_css_banned_directives(css, &lower, css_rel_path, allow_remote_https)?;
 
     let bytes = css.as_bytes();
     let mut idx = 0;
@@ -246,7 +239,7 @@ pub(super) fn finalize_theme_attr(
             }
         }
     }
-    if opts.allow_search_form && attr_name != "action" {
+    if opts.allow_search_form && !opts.allow_trusted_theme_markup && attr_name != "action" {
         validate_search_form_attr_value(
             tag_name,
             attr_name,
@@ -522,7 +515,7 @@ pub(super) fn validate_tag_attributes(
         }
     }
 
-    if allow_search_form {
+    if allow_search_form && !allow_trusted_theme_markup {
         if !post_render
             && let Some(action) = attrs.get("action")
             && (action.contains("{{") || action.contains("{%"))
@@ -552,7 +545,7 @@ pub(super) fn validate_tag_attributes(
             if !post_render && (val.contains("{{") || val.contains("{%")) {
                 return Err("C-SEC cấm nội suy {{ ... }} bên trong thuộc tính style.");
             }
-            validate_safe_css(&val)?;
+            super::css_trust::validate_inline_style_attr_post_render(&val, allow_trusted_theme_markup)?;
         }
 
         if matches!(

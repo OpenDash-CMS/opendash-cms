@@ -1,7 +1,8 @@
 //! Validate live-edit defaults after all package block descriptors are loaded.
 use super::*;
 use crate::template_sec::{
-    CsecContentKind, ThemeUrlPolicy, validate_and_compile_csec_composition_with_context,
+    CsecContentKind, ThemeUrlPolicy, preview_csec_part_keys_with_loader,
+    validate_and_compile_csec_composition_with_loader,
 };
 use opendash_core::theme::{TemplateCandidate, TemplateDiagnostic, ThemePartFormat};
 
@@ -26,11 +27,59 @@ pub(crate) fn validate_theme_source_maps(
     .map_err(|e| e.summary)
 }
 
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn validate_theme_source_maps_with_loader(
+    manifest: &ThemeManifest,
+    templates: &BTreeMap<String, String>,
+    parts: &BTreeMap<String, String>,
+    layouts: &BTreeMap<String, String>,
+    loader_templates: &BTreeMap<String, String>,
+    blocks: &[(BlockSchema, String)],
+    policy: &ThemeUrlPolicy,
+    declarations: &ThemeDeclarations,
+) -> Result<(), String> {
+    validate_theme_source_maps_detailed_with_loader(
+        manifest,
+        templates,
+        parts,
+        layouts,
+        loader_templates,
+        blocks,
+        policy,
+        declarations,
+    )
+    .map_err(|e| e.summary)
+}
+
 pub(crate) fn validate_theme_source_maps_detailed(
     manifest: &ThemeManifest,
     templates: &BTreeMap<String, String>,
     parts: &BTreeMap<String, String>,
     layouts: &BTreeMap<String, String>,
+    blocks: &[(BlockSchema, String)],
+    policy: &ThemeUrlPolicy,
+    declarations: &ThemeDeclarations,
+) -> Result<(), ThemeValidationError> {
+    let empty_loader = BTreeMap::new();
+    validate_theme_source_maps_detailed_with_loader(
+        manifest,
+        templates,
+        parts,
+        layouts,
+        &empty_loader,
+        blocks,
+        policy,
+        declarations,
+    )
+}
+
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn validate_theme_source_maps_detailed_with_loader(
+    manifest: &ThemeManifest,
+    templates: &BTreeMap<String, String>,
+    parts: &BTreeMap<String, String>,
+    layouts: &BTreeMap<String, String>,
+    loader_templates: &BTreeMap<String, String>,
     blocks: &[(BlockSchema, String)],
     policy: &ThemeUrlPolicy,
     declarations: &ThemeDeclarations,
@@ -113,7 +162,7 @@ pub(crate) fn validate_theme_source_maps_detailed(
             let part_file = manifest.parts[key].as_str();
             part_edges.insert(
                 key.clone(),
-                crate::template_sec::preview_csec_part_keys_with_theme_urls(key, source, policy)
+                preview_csec_part_keys_with_loader(key, source, loader_templates, policy)
                     .map_err(|e| {
                         let msg = format!("{part_file}: {e}");
                         ThemeValidationError::from_diag(
@@ -176,9 +225,10 @@ pub(crate) fn validate_theme_source_maps_detailed(
                 ));
         }
         edges.extend(
-            crate::template_sec::preview_csec_part_keys_with_theme_urls(
+            preview_csec_part_keys_with_loader(
                 &declaration.file,
                 &prepared_source.replace("{{ od_content() }}", ""),
+                loader_templates,
                 &effective_policy,
             )
             .map_err(|e| {
@@ -196,10 +246,11 @@ pub(crate) fn validate_theme_source_maps_detailed(
             edges.clone(),
         ));
         root_edges.push(edges);
-        validate_and_compile_csec_composition_with_context(
+        validate_and_compile_csec_composition_with_loader(
             &declaration.file,
             &prepared_source,
             &html_parts,
+            loader_templates,
             CsecContentKind::Entry,
             &effective_policy,
             taxonomy,
@@ -249,9 +300,10 @@ pub(crate) fn validate_theme_source_maps_detailed(
             )
         })?;
         edges.extend(
-            crate::template_sec::preview_csec_part_keys_with_theme_urls(
+            preview_csec_part_keys_with_loader(
                 &layout.file,
                 &prepared_source.replace("{{ od_content() }}", ""),
+                loader_templates,
                 policy,
             )
             .map_err(|e| {
@@ -265,10 +317,11 @@ pub(crate) fn validate_theme_source_maps_detailed(
         );
         root_contexts.push((builder_context_for_target(&target), "entry", edges.clone()));
         root_edges.push(edges);
-        validate_and_compile_csec_composition_with_context(
+        validate_and_compile_csec_composition_with_loader(
             &layout.file,
             &prepared_source,
             &html_parts,
+            loader_templates,
             CsecContentKind::Entry,
             policy,
             false,
@@ -284,10 +337,11 @@ pub(crate) fn validate_theme_source_maps_detailed(
     }
     for (key, source) in &html_parts {
         let part_file = manifest.parts[key].as_str();
-        validate_and_compile_csec_composition_with_context(
+        validate_and_compile_csec_composition_with_loader(
             key,
             source,
             &html_parts,
+            loader_templates,
             CsecContentKind::NonEntry,
             policy,
             false,
