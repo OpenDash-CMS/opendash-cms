@@ -6,7 +6,7 @@
 
 ## macOS live main preview
 
-The Owner-facing service on port 18766 is described separately in the [live demo runbook](../../docs/operations/live-main-demo.md). It uses a detached main checkout, a persistent site root and a Cloudflare Quick Tunnel. The Owner manages demo-server updates; the Starter feature only documents this service. The Linux systemd deployment below does not configure that Mac service.
+The Owner-facing service on port 18766 is described separately in the [live demo runbook](../../docs/operations/live-main-demo.md). It runs `cms/target/debug/opendash` directly from the shared clean `main` checkout (`opendash-cms`) with gitignored root site data, a manual `ops/update-live-server.sh` script (hourly autoupdate disabled), and a Cloudflare Quick Tunnel. The Owner manages live-main updates; the Linux systemd deployment below does not configure that Mac service.
 
 ## Interface
 
