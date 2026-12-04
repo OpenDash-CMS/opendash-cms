@@ -144,14 +144,14 @@ pub async fn public_fallback(
         csp_policy,
         preview_theme,
     };
-    public_fallback_with_services(
+    Box::pin(public_fallback_with_services(
         state,
         (themes_root, telemetry, search_limiter, peer),
         headers,
         method,
         uri,
         services,
-    )
+    ))
     .await
 }
 

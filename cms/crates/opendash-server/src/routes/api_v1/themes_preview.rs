@@ -83,7 +83,7 @@ async fn preview_theme_route(
             Some(l) if !l.trim().is_empty() => l.trim().to_owned(),
             _ => crate::storage::settings::get_default_locale_code(&state.db).await?,
         };
-        crate::routes::public::render_home_for_locale(
+        Box::pin(crate::routes::public::render_home_for_locale(
             &state.db,
             Some(Extension(root)),
             &target_locale,
@@ -92,17 +92,17 @@ async fn preview_theme_route(
             Some(&services),
             None,
             "preview",
-        )
+        ))
         .await?
     } else {
-        crate::routes::seo::public_fallback_with_services(
+        Box::pin(crate::routes::seo::public_fallback_with_services(
             state.clone(),
             (Some(Extension(root)), None, None, None),
             headers.clone(),
             Method::GET,
             uri,
             services,
-        )
+        ))
         .await?
     };
 
