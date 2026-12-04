@@ -134,7 +134,7 @@ pub async fn build_expected_schema_objects(
 /// Validates a restored SQLite file in read-only + `trusted_schema=OFF` mode before ANY write/migration.
 pub async fn validate_restored_db_read_only(db_path: &Path) -> ApiResult<i64> {
     let opts = SqliteConnectOptions::new()
-        .filename(db_path)
+        .filename(crate::paths::sqlite_open_path(db_path))
         .create_if_missing(false)
         .read_only(true);
     let mut conn = SqliteConnection::connect_with(&opts)
@@ -265,7 +265,7 @@ pub async fn validate_and_rebase_copy(db_path: &Path) -> ApiResult<i64> {
     let declared_version = validate_restored_db_read_only(db_path).await?;
 
     let opts = SqliteConnectOptions::new()
-        .filename(db_path)
+        .filename(crate::paths::sqlite_open_path(db_path))
         .create_if_missing(false);
     let mut conn = SqliteConnection::connect_with(&opts)
         .await
@@ -408,7 +408,7 @@ pub async fn validate_and_rebase_copy(db_path: &Path) -> ApiResult<i64> {
 
 pub async fn verify_restored_db_references(db_path: &Path, site_root: &Path) -> ApiResult<()> {
     let opts = SqliteConnectOptions::new()
-        .filename(db_path)
+        .filename(crate::paths::sqlite_open_path(db_path))
         .create_if_missing(false)
         .read_only(true);
     let pool = sqlx::sqlite::SqlitePoolOptions::new()

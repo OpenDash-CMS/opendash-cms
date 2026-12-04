@@ -57,7 +57,10 @@ pub async fn backup(
         copied.push(item.clone());
     }
     let p = data_dir.join("main.sqlite");
-    std::fs::File::open(&p)
+    std::fs::OpenOptions::new()
+        .read(true)
+        .write(true)
+        .open(&p)
         .and_then(|f| f.sync_all())
         .map_err(io_error)?;
     crate::package_fs::sync_dir(&data_dir)?;
@@ -131,8 +134,12 @@ pub async fn recover_bundle(receipt: &BackupReceipt, destination: &Path) -> ApiR
     if destination.exists() {
         return Err(ApiError::conflict("Recovery destination must not exist"));
     }
-    if destination.starts_with(&receipt.bundle)
-        || receipt.bundle.starts_with(&destination)
+    let bundle = canonical_destination(&receipt.bundle)?;
+    let source_root =
+        canonical_destination(&receipt.source_root).unwrap_or_else(|_| receipt.source_root.clone());
+    if destination.starts_with(&bundle)
+        || bundle.starts_with(&destination)
+        || destination.starts_with(&source_root)
         || destination.starts_with(&receipt.source_root)
     {
         return Err(ApiError::bad_request(

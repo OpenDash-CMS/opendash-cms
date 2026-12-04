@@ -208,9 +208,10 @@ pub async fn verify_preserved_data(
     reference: &std::path::Path,
 ) -> ApiResult<()> {
     use sqlx::Connection;
+    let reference = crate::paths::sqlite_open_path(reference);
     let mut conn = sqlx::SqliteConnection::connect_with(
         &sqlx::sqlite::SqliteConnectOptions::new()
-            .filename(db_path)
+            .filename(crate::paths::sqlite_open_path(db_path))
             .read_only(true),
     )
     .await?;

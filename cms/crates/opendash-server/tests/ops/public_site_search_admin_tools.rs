@@ -3,7 +3,6 @@ use std::{
     net::TcpListener,
     path::PathBuf,
     process::{Child, Command, Stdio},
-    str::FromStr,
     sync::atomic::{AtomicU64, Ordering},
     time::{Duration, SystemTime, UNIX_EPOCH},
 };
@@ -223,9 +222,18 @@ async fn admin_search_tools_rbac_csrf_drift_recovery_and_job_audit() {
     assert_eq!(status_ok["maintenance_active"], false);
 
     // 3. Introduce deliberate FTS5 drift and verify status detects out-of-sync.
-    let db_path = srv.root.join("database/opendash.sqlite");
-    let opts = SqliteConnectOptions::from_str(&format!("sqlite://{}", db_path.display()))
-        .unwrap()
+    let raw_db_path = srv.root.join("database").join("opendash.sqlite");
+    #[cfg(windows)]
+    let db_path = raw_db_path
+        .to_str()
+        .and_then(|s| s.strip_prefix(r"\\?\"))
+        .filter(|s| s.encode_utf16().count() < 240)
+        .map(PathBuf::from)
+        .unwrap_or(raw_db_path);
+    #[cfg(not(windows))]
+    let db_path = raw_db_path;
+    let opts = SqliteConnectOptions::new()
+        .filename(&db_path)
         .busy_timeout(Duration::from_secs(5));
     let pool = SqlitePool::connect_with(opts).await.unwrap();
     sqlx::query("DELETE FROM entry_search_fts")
