@@ -1,0 +1,216 @@
+{
+  "schema_version": 1,
+  "blocks": [
+    {
+      "id": "feat-sec-arch",
+      "block_id": "core/section",
+      "props": {
+        "tag": "section",
+        "content_width": "full",
+        "padding": { "top": 0, "right": 0, "bottom": 0, "left": 0 }
+      },
+      "children": [
+        {
+          "id": "feat-row-arch",
+          "block_id": "core/row",
+          "props": { "columns": 1, "gap": 0 },
+          "children": [
+            {
+              "id": "feat-col-arch",
+              "block_id": "core/column",
+              "props": { "span": 12 },
+              "children": [
+                {
+                  "id": "feat-schematic",
+                  "block_id": "opendashcms-theme/architecture-schematic",
+                  "props": {
+                    "as_hero": true,
+                    "eyebrow": "SYSTEM ARCHITECTURE · OPENDASH CMS",
+                    "title": "Designed as a compact, deterministic monolith with hard privilege boundaries.",
+                    "subtitle": "No Redis, no PHP-FPM pools, no separate search daemon. All public SSR, OpenDash Studio AST compilation, Admin APIs, and MCP run inside a single Rust server backed by SQLite WAL.",
+                    "ingress_title": "1. Edge Reverse Proxy",
+                    "ingress_detail": "Nginx or Caddy terminates HTTPS TLS and forwards cleanly to 127.0.0.1:8080.",
+                    "core_title": "2. opendash Single Rust Binary",
+                    "tiles": [
+                      { "label": "SSR + C-SEC Compiler", "detail": "MiniJinja static template verification, strict script-src 'self', zero inline JS." },
+                      { "label": "OpenDash Studio + Admin", "detail": "Embedded React SPA compiled directly into the binary via rust-embed." },
+                      { "label": "Unified Field Schema", "detail": "Typed CPTs, taxonomies, ACL rules, and draft/publish state machines." },
+                      { "label": "Built-in MCP & SEO", "detail": "Token-protected agent endpoints, canonical URLs, sitemaps, and redirects." }
+                    ],
+                    "storage_title": "3. SQLite WAL + FTS5",
+                    "storage_detail": "Single database file with WAL journaling, BM25 full-text search, and age-encrypted backups.",
+                    "worker_title": "4. Plugin Worker Sandbox",
+                    "worker_detail": "Boa ES2024 JS + Wasmi 2.0 child process isolated by OS boundaries, fuel, and 128 MiB limit."
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "feat-sec-pillars",
+      "block_id": "core/section",
+      "props": {
+        "tag": "section",
+        "content_width": "full",
+        "padding": { "top": 0, "right": 0, "bottom": 0, "left": 0 }
+      },
+      "children": [
+        {
+          "id": "feat-row-pillars",
+          "block_id": "core/row",
+          "props": { "columns": 1, "gap": 0 },
+          "children": [
+            {
+              "id": "feat-col-pillars",
+              "block_id": "core/column",
+              "props": { "span": 12 },
+              "children": [
+                {
+                  "id": "feat-pillars",
+                  "block_id": "opendashcms-theme/pillar-grid",
+                  "props": {
+                    "tone": "light",
+                    "eyebrow": "CORE CAPABILITIES",
+                    "title": "Everything essential is first-class.",
+                    "subtitle": "Features that usually require five third-party WordPress plugins come engineered cleanly into OpenDash Core.",
+                    "columns": "3",
+                    "items": [
+                      {
+                        "step": "A / CONTENT OWNERSHIP",
+                        "icon": "lock",
+                        "title": "Theme Switch Without Data Loss",
+                        "description": "Switching from Theme A → B → A keeps every post, custom field, media record, and theme-scoped override intact."
+                      },
+                      {
+                        "step": "B / DRAFT & CONCURRENCY",
+                        "icon": "check-circle",
+                        "title": "Explicit Draft vs Publish",
+                        "description": "Optimistic ETag locks (412) preserve unsaved editor drafts, while draft entries stay invisible to search and sitemap output."
+                      },
+                      {
+                        "step": "C / LOCALIZATION",
+                        "icon": "globe",
+                        "title": "Gettext .pot/.po/.mo + Multilingual",
+                        "description": "Locale prefixes, hreflang alternates, localized search facets, and zero-restart compiled .mo translation catalogs."
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "feat-sec-compare",
+      "block_id": "core/section",
+      "props": {
+        "tag": "section",
+        "content_width": "full",
+        "padding": { "top": 0, "right": 0, "bottom": 0, "left": 0 }
+      },
+      "children": [
+        {
+          "id": "feat-row-compare",
+          "block_id": "core/row",
+          "props": { "columns": 1, "gap": 0 },
+          "children": [
+            {
+              "id": "feat-col-compare",
+              "block_id": "core/column",
+              "props": { "span": 12 },
+              "children": [
+                {
+                  "id": "feat-comparison",
+                  "block_id": "opendashcms-theme/comparison-table",
+                  "props": {
+                    "tone": "subtle",
+                    "eyebrow": "DESIGN TRADE-OFFS",
+                    "title": "OpenDash CMS vs. Traditional WordPress Stack",
+                    "subtitle": "Where OpenDash intentionally keeps WordPress concepts vs. where Rust & C-SEC replace legacy risks.",
+                    "col_dimension": "Architectural Layer",
+                    "col_opendash": "OpenDash CMS",
+                    "col_traditional": "Traditional PHP + MySQL Stack",
+                    "rows": [
+                      {
+                        "dimension": "Runtime & Deployment",
+                        "opendash": "Single Rust executable with embedded React Admin & migrations.",
+                        "traditional": "PHP-FPM workers, Nginx/Apache glue, separate MySQL/MariaDB server."
+                      },
+                      {
+                        "dimension": "Visual Authoring",
+                        "opendash": "4-layer Studio AST (Section → Row → Column → Element) + TinyMCE Classic Editor.",
+                        "traditional": "Mixed page-builder shortcodes, third-party plugins, and serialized postmeta."
+                      },
+                      {
+                        "dimension": "Theme Security",
+                        "opendash": "Declarative Theme Format V1 compiled & verified against C-SEC URL/AST scopes.",
+                        "traditional": "Unrestricted PHP templates with arbitrary SQL/filesystem access."
+                      },
+                      {
+                        "dimension": "Plugin Isolation",
+                        "opendash": "Subprocess Boa JS & Wasmi 2.0 workers with capability permissions & quotas.",
+                        "traditional": "In-process PHP execution sharing database credentials and global state."
+                      },
+                      {
+                        "dimension": "Content Models & SEO",
+                        "opendash": "Unified Schema CPTs, Taxonomies, 5-group SEO workspace, and FTS5 built in.",
+                        "traditional": "Multiple commercial plugins required for ACF, Yoast/RankMath, and search."
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "feat-sec-cta",
+      "block_id": "core/section",
+      "props": {
+        "tag": "section",
+        "content_width": "full",
+        "padding": { "top": 0, "right": 0, "bottom": 0, "left": 0 }
+      },
+      "children": [
+        {
+          "id": "feat-row-cta",
+          "block_id": "core/row",
+          "props": { "columns": 1, "gap": 0 },
+          "children": [
+            {
+              "id": "feat-col-cta",
+              "block_id": "core/column",
+              "props": { "span": 12 },
+              "children": [
+                {
+                  "id": "feat-cta",
+                  "block_id": "opendashcms-theme/cta-banner",
+                  "props": {
+                    "eyebrow": "READY TO INSPECT?",
+                    "title": "Audit the architecture or launch locally today.",
+                    "subtitle": "Read the developer documentation, install on Linux in four commands, or browse working Theme Format V1 packages.",
+                    "download_link_source": "theme",
+                    "secondary_cta": {
+                      "url": "/showcase",
+                      "label": "Browse Showcase",
+                      "new_tab": false,
+                      "nofollow": false
+                    },
+                    "github_link_source": "theme"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

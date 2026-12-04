@@ -1,0 +1,114 @@
+{
+  "categories": [
+    {
+      "slug": "releases",
+      "name": "Releases",
+      "description": "Milestone announcements and single-binary packaging updates."
+    },
+    {
+      "slug": "architecture",
+      "name": "Architecture",
+      "description": "Deep-dives into C-SEC, SQLite WAL, Storage Format 2, and Wasm isolation."
+    },
+    {
+      "slug": "studio",
+      "name": "OpenDash Studio",
+      "description": "Visual Canvas improvements, block schemas, and editorial safeguards."
+    },
+    {
+      "slug": "tutorials",
+      "name": "Tutorials",
+      "description": "Step-by-step self-hosting and extension guides."
+    }
+  ],
+  "posts": [
+    {
+      "slug": "introducing-opendashcms-theme-v1",
+      "title": "Dogfooding opendashcms.com on OpenDash Theme Format V1",
+      "category": "releases",
+      "status": "published",
+      "featured": true,
+      "excerpt": "How the official OpenDash website runs all six surfaces—Landing, Features, Docs, Showcase, Blog, and Downloads—from one unified Theme Format V1 package.",
+      "body": "<p>Instead of maintaining a separate marketing static site alongside our CMS codebase, <code>opendashcms.com</code> runs natively as a unified Theme Format V1 package inside OpenDash CMS.</p><h2>Why Unified Dogfooding Matters</h2><p>Every layout constraint we ship for users—C-SEC static template validation, Mode 1 Chrome Editing, Unified Field Schema, and optimistic concurrency—governs our own website too.</p><h2>What Ships Inside One Package</h2><p>Eleven custom <code>block.json</code> components, four Studio patterns, custom <code>doc</code> and <code>showcase_item</code> post types, and bilingual <code>en</code>/<code>vi</code> translation catalogs live cleanly in one portable folder.</p><h3>Zero Core Hacks Required</h3><p>Everything renders without custom SQLite migrations or bypassing the C-SEC URL whitelist.</p>"
+    },
+    {
+      "slug": "csec-and-unified-field-schema",
+      "title": "Inside C-SEC: Static URL Scopes for Declarative Themes",
+      "category": "architecture",
+      "status": "published",
+      "featured": false,
+      "excerpt": "Why OpenDash compiles MiniJinja theme templates through an HTML state machine and typed field graph before any byte reaches the public web.",
+      "body": "<p>Server-side template injection and XSS vulnerabilities happen when templating languages blend raw HTML strings with arbitrary dynamic attributes.</p><h2>Static HTML & Attribute Verification</h2><p>OpenDash walks template ASTs statically to verify that inline event handlers and dynamic <code>style</code> attributes are rejected at validation time via <code>opendash check theme</code>.</p><h2>Typed URL Scope Whitelists</h2><p>Only schema-verified links, media URLs, menus, and canonical entry routes may appear inside <code>href</code>, <code>src</code>, and form <code>action</code> attributes.</p>"
+    },
+    {
+      "slug": "studio-tinymce-and-draft-locks",
+      "title": "Reliable Publishing with OpenDash Studio, TinyMCE & ETag Locks",
+      "category": "studio",
+      "status": "published",
+      "featured": false,
+      "excerpt": "Pairing rich classic authoring with the 4-layer Studio AST while preserving unsaved browser drafts across concurrent tabs.",
+      "body": "<p>Editors expect both effortless classic long-form writing and structured visual landing page control.</p><h2>Dual Authoring Without Fragmentation</h2><p>Pages can render Mode 2 Studio blocks while documentation guides and articles compose cleanly inside TinyMCE with strict RichText sanitization.</p><h2>Concurrency Protection with HTTP 412</h2><p>Stale requests fail loudly with version mismatches so parallel browser tabs never overwrite newer edits silently.</p>"
+    },
+    {
+      "slug": "sandboxing-js-and-wasmi-plugins",
+      "title": "Running Boa ES2024 and Wasmi 2.0 Plugins Outside the Request Loop",
+      "category": "architecture",
+      "status": "published",
+      "featured": false,
+      "excerpt": "Isolating third-party plugin execution with subprocess boundaries, capability grants, and bounded host calls.",
+      "body": "<p>Traditional plugin architectures import third-party code straight into the main request process with shared database handles.</p><h2>Capability-First Permissions</h2><p>In OpenDash, a plugin must declare explicit permissions for KV read/write, public content queries, or registered routes—enforced out-of-process.</p><h2>Deterministic Resource Metering</h2><p>Wasmi fuel budgets and memory limits ensure runaway plugins cannot degrade public page latency.</p>"
+    },
+    {
+      "slug": "four-step-linux-vps-self-hosting",
+      "title": "Self-Hosting OpenDash on Linux with Nginx and Encrypted Age Backups",
+      "category": "tutorials",
+      "status": "published",
+      "featured": false,
+      "excerpt": "A concise checklist for deploying the single Rust executable cleanly behind HTTPS with online WAL backup exports.",
+      "body": "<p>Operations should be boring and predictable. OpenDash targets a single static executable plus one writable site directory.</p><h2>Loopback Supervision with systemd</h2><p>Bind <code>OPENDASH_HOST=127.0.0.1</code> under systemd and place TLS termination cleanly in Nginx or Caddy.</p><h2>Verifiable Snapshots</h2><p>Run encrypted backup exports regularly so database, uploads, themes, and plugin packages stay consistent in a single archive.</p>"
+    },
+    {
+      "slug": "draft-secret-post",
+      "title": "Internal Draft Post Pre-Release",
+      "category": "releases",
+      "status": "draft",
+      "featured": false,
+      "excerpt": "Internal unreleased engineering post CANARY_UNPUBLISHED_OPENDASHCMS_TOKEN.",
+      "body": "<p>Confidential draft token CANARY_UNPUBLISHED_OPENDASHCMS_TOKEN should never surface in public archives or search.</p>"
+    }
+  ],
+  "changelog_entries": [
+    {
+      "badge": "THEME V1",
+      "title": "Unified opendashcms-theme Website Architecture",
+      "summary": "Six integrated public surfaces (Home, Features, 3-Col Docs, Showcase, Blog, Download) with 11 declarative Studio blocks and C-SEC compliance."
+    },
+    {
+      "badge": "STUDIO + EDITOR",
+      "title": "TinyMCE Self-Hosted Integration",
+      "summary": "Classic long-form editing and visual Studio Mode 1 & Mode 2 workflows unified under strict script-src 'self' CSP rules."
+    },
+    {
+      "badge": "CORE",
+      "title": "Storage Format 2 & Wasmi 2.0 Isolation",
+      "summary": "Atomic theme/plugin revisions paired with capability-gated subprocess worker execution."
+    }
+  ],
+  "roadmap_items": [
+    {
+      "stage": "shipped",
+      "title": "Core V1: Studio, Unified Schema, C-SEC & MCP",
+      "summary": "Single-binary SSR + Admin, draft/publish ETag locks, FTS5 search, Boa/Wasmi workers, and built-in MCP server."
+    },
+    {
+      "stage": "in_progress",
+      "title": "Official Site & Developer Docs Ecosystem",
+      "summary": "Dogfooding opendashcms.com on OpenDash itself alongside Theme Format V1 & Plugin SDK guides."
+    },
+    {
+      "stage": "post_v1",
+      "title": "Multi-Site Federation & Visual Diffing",
+      "summary": "Cross-instance package catalogs, visual AST revision diffing, and workflow automation plugins."
+    }
+  ]
+}

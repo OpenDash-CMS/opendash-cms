@@ -1,0 +1,10 @@
+{% set variant_cls = "odc-callout-tip" if variant == "tip" else ("odc-callout-warning" if variant == "warning" else ("odc-callout-danger" if variant == "danger" else "")) %}
+<aside class="odc-callout {{ variant_cls }}" role="note">
+  <span style="color:var(--odc-primary);margin-top:2px;" aria-hidden="true">
+    {% if variant == "tip" %}{{ od_icon("check-circle", "odc-icon") }}{% elif variant == "warning" %}{{ od_icon("alert-triangle", "odc-icon") }}{% elif variant == "danger" %}{{ od_icon("alert-circle", "odc-icon") }}{% else %}{{ od_icon("info", "odc-icon") }}{% endif %}
+  </span>
+  <div style="min-width:0;flex:1;">
+    {% if title %}<strong style="display:block;font-size:14px;margin-bottom:4px;color:var(--odc-primary);">{{ title }}</strong>{% endif %}
+    {% if body %}<div class="odc-prose" style="font-size:14px;color:var(--odc-ink);">{{ body }}</div>{% endif %}
+  </div>
+</aside>
