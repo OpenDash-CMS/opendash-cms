@@ -4,7 +4,7 @@ import json
 import secrets
 from urllib.parse import urlsplit
 
-from . import FIXTURE_ID, THEME, THEME_ID
+from . import FIXTURE_ID, RUNTIME, THEME, THEME_ID
 from .api import running_server
 from .fixtures import inspect_live, load_fixture, package_theme
 from .receipts import fresh_root, public_receipt, write_receipt
@@ -368,10 +368,10 @@ def _seed_menus_and_options(api, fixture, entries, terms):
     return menus
 
 
-def seed(binary, name):
+def seed(binary, name, runtime_base=RUNTIME):
     """Create, verify, and populate an isolated opendashcms.com site."""
     fixture = load_fixture()
-    site = fresh_root(name)
+    site = fresh_root(name, base=runtime_base)
     receipt = {
         'fixture_id': FIXTURE_ID,
         'fixture_version': 1,
