@@ -2,7 +2,7 @@
 
 ## Overview
 
-`cms/migrations/` holds the forward-only SQLite schema history for OpenDash CMS: **68** `.sql` files numbered `0001` through `0069` (with `0016` skipped — no `0016_*.sql` file exists). All migrations are embedded directly into the `opendash-server` executable via `crate::storage::MIGRATOR` (`sqlx::migrate!("../../migrations")`) in [`storage/mod.rs:init_db`](../crates/opendash-server/src/storage/mod.rs) and applied automatically on startup.
+`cms/migrations/` holds the forward-only SQLite schema history for OpenDash CMS: **74** `.sql` files numbered `0001` through `0075` (with `0016` skipped — no `0016_*.sql` file exists). All migrations are embedded directly into the `opendash-server` executable via `crate::storage::MIGRATOR` (`sqlx::migrate!("../../migrations")`) in [`storage/mod.rs:init_db`](../crates/opendash-server/src/storage/mod.rs) and applied automatically on startup.
 
 | Group / Milestone | Migrations | Primary Tables & Schema Objects |
 | --- | --- | --- |
@@ -38,6 +38,15 @@
 | **Entry Author & Override Scope (`0064`)** | [`0064_entry_author_and_override_scope.sql`](0064_entry_author_and_override_scope.sql) | Adds `content_entries.author_user_id` (`REFERENCES users(id) ON DELETE SET NULL`) and rebuilds `template_overrides` + `template_override_media_refs` with `base_theme_scope` and `UNIQUE(canonical_target_key, base_theme_scope)` (`+0` net `sqlite_schema` objects → stays `244 / 256`). |
 | **Admin API Tokens (`0065`)** | [`0065_admin_api_tokens.sql`](0065_admin_api_tokens.sql) | Adds `admin_api_tokens` (`STRICT`, `user_id INTEGER` FK to `users(id) ON DELETE CASCADE`, SHA-256 `token_hash UNIQUE`) and `idx_admin_api_tokens_user` (`+2` `sqlite_schema` objects → `246 / 256`). |
 | **Folder Plugins & Cron (`0066`)** | [`0066_folder_plugins_and_cron.sql`](0066_folder_plugins_and_cron.sql) | Adds `provenance_json` to `plugins`/`plugin_revisions` (`+0`) and creates `plugin_cron_runs` (`STRICT, WITHOUT ROWID`, `+1` `sqlite_schema` object → `247 / 256`). |
+| **Media Metadata Alt/Title (`0067`)** | [`0067_media_metadata_alt_title.sql`](0067_media_metadata_alt_title.sql) | Adds `media_assets.{title, alt_text, metadata_version}` for inline metadata edits with separate CAS versioning. See [design](../../docs/designs/admin-editor-dashboard-media-ux.md). |
+| **Contact Inbox Triage (`0068`)** | [`0068_contact_submission_triage.sql`](0068_contact_submission_triage.sql) | Adds `contact_submissions.triage_status` (`unread` \| `read` \| `spam`). See [design](../../docs/designs/admin-ops-contact-settings-plugins-ux.md). |
+| **Direct Package & Calendar Media Storage (`0069`)** | [`0069_direct_package_and_calendar_media.sql`](0069_direct_package_and_calendar_media.sql) | Adds `installed_packages` (`themes/<slug>/`, `plugins/<slug>/`), `site_storage_layout` (`format IN (1, 2)`), explicit `media_assets.{original_relative_path, thumbnail_relative_path}` + `idx_media_assets_original_path`, and `theme_active_selection.theme_id`. Fresh sites start in format 2 (`calendar`); format-1 sites require offline migration. See [spec](../../docs/designs/direct-package-and-calendar-media-storage.md). |
+| **Site Date & Time Format (`0070`)** | [`0070_site_datetime_format.sql`](0070_site_datetime_format.sql) | Adds `site_general_settings.{date_format, time_format}` (`DEFAULT 'dmy_slash'`, `'h24'`). |
+| **SEO Authoring Foundation (`0071`)** | [`0071_seo_editor_mcp_foundation.sql`](0071_seo_editor_mcp_foundation.sql) | Adds `seo_site_state`, `seo_profiles`, `entry_seo_authoring`, `seo_proposals`, and `robots_json` / `seo_robots_json` across SEO tables. See [design](../../docs/designs/seo-editor-mcp-foundation.md). |
+| **Large-Site Sitemap Index (`0072`)** | [`0072_large_site_sitemap_index.sql`](0072_large_site_sitemap_index.sql) | Persistent derived sitemap tables (`sitemap_index_state`, `sitemap_source_versions`, `sitemap_dirty`, `sitemap_index_parts`, `sitemap_index_rows`), monotonic versions, and invalidation triggers; source data stays authoritative. See [design](../../docs/designs/large-site-sitemap-index.md). |
+| **Multi-Provider Email Delivery (`0073`)** | [`0073_email_provider_settings.sql`](0073_email_provider_settings.sql) | Extends `site_smtp_settings` with `provider` (`smtp` \| `resend` \| `brevo` \| `mailgun` \| `sendgrid` \| `postmark`) and `provider_config_json`. See [design](../../docs/designs/multi-provider-email-delivery.md). |
+| **Contact Form → Google Sheets (`0074`)** | [`0074_contact_form_google_sheets.sql`](0074_contact_form_google_sheets.sql) | Adds `contact_form_sheet_configs`, `contact_sheet_delivery_attempts`, and `contact_submissions.sheet_sync_state` (`disabled` on restore). See [design](../../docs/designs/contact-form-google-sheets.md). |
+| **OAuth 2.1 / DCR for MCP (`0075`)** | [`0075_oauth_mcp_clients.sql`](0075_oauth_mcp_clients.sql) | Adds `oauth_clients`, `oauth_auth_codes`, and `oauth_tokens` (`STRICT`) with family/client indexes for OAuth 2.1 + PKCE MCP clients. See [design](../../docs/designs/mcp-theme-authoring-and-oauth.md). |
 
 ## Interface
 
@@ -49,7 +58,7 @@
 ## Invariants
 
 - **Immutable applied migrations:** Never edit SQL content or change line endings (LF) of existing migration files; SQLx verifies checksums in `_sqlx_migrations` against embedded bytes.
-- **Monotonic numbering:** Every new schema change must be added as the next sequential `NNNN_<snake_case>.sql` file (`0064_*` onward; `0016` remains permanently unused).
+- **Monotonic numbering:** Every new schema change must be added as the next sequential `NNNN_<snake_case>.sql` file (`0076_*` onward; `0016` remains permanently unused).
 - **Pre-existing ownership safety:** `preflight_builtin_key_collisions` must run before `0008` so user/theme/plugin-owned `post`/`page` descriptors are never overwritten during bootstrap.
 - **Database integrity enforcement:** Triggers (`content_entries_core_insert_draft`, `taxonomy_terms_parent_*`, `content_entries_pattern_private_*`, `content_entries_mark_has_been_published_*`, and `*_locale_*` triggers from `0047`) enforce domain invariants at the SQLite layer alongside `PRAGMA foreign_keys = ON`.
 - **Storage layering:** All runtime SQL queries (`sqlx::query*`) against these tables belong in `cms/crates/opendash-server/src/storage/`, per [CORE_FOUNDATION.md](../../docs/contracts/CORE_FOUNDATION.md).
@@ -66,13 +75,3 @@ Run from the repository root:
 cargo test --manifest-path cms/Cargo.toml --workspace --release --locked
 cargo test --manifest-path cms/Cargo.toml --locked -p opendash-server --test content migration_0056_upgrades_baseline_0001
 ```
-
-## Reserved/direct storage transition (`0069`)
-
-`0069_direct_package_and_calendar_media.sql` adds current package descriptors, generation tombstones, explicit media locations and a storage-format singleton. It performs no filesystem migration. Three read-only runtime views adapt current snapshots without retaining package history. Existing sites require the offline migration commands; fresh sites initialize calendar format. See [spec](../../docs/designs/direct-package-and-calendar-media-storage.md).
-
-## SEO authoring foundation (`0071`)
-
-`0071_seo_editor_mcp_foundation.sql` adds locale-scoped metadata profiles, editorial keywords, advanced robots overrides and reviewable agent proposals. It preserves legacy SEO values and uses existing entry/settings CAS. No existing content paths or redirect history are changed.
-
-- [`0072_large_site_sitemap_index.sql`](0072_large_site_sitemap_index.sql): Owner-approved persistent derived sitemap rows, monotonic source versions, coalesced dirty scopes, part accounting and transactional invalidation triggers. Source data remains authoritative; restore discards this derived index. See [design](../../docs/designs/large-site-sitemap-index.md).

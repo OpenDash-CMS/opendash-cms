@@ -1,64 +1,43 @@
 # Demo live theo main trên máy Mac
 
-**Owner vận hành:** Theo xác nhận ngày 2026-11-30, Owner tự cập nhật server demo tại live-main. Tài liệu này chỉ ghi nhận nơi chạy và cách phân biệt với feature worktree; không giao Agent triển khai hay mở rộng cơ chế cập nhật tự động.
+**Owner vận hành:** Owner tự cập nhật và vận hành service demo live trên cổng `18766`. Tài liệu này chỉ ghi nhận cấu hình đang chạy để Agent phân biệt với feature worktree và các bản build release cho `opendash-panel`; không giao Agent tự cập nhật hoặc takeover cổng `18766`.
 
-Tài liệu này mô tả service mà Owner dùng xem thay đổi trên `main`. Đây là demo vận hành riêng, không phải feature worktree hoặc site root dùng kiểm thử. Các giá trị dưới đây được đọc trực tiếp ngày 2026-11-30; SHA và PID là ảnh chụp tại lúc kiểm tra, không phải trạng thái tự cập nhật của tài liệu.
+## Cấu hình đang chạy (từ 2026-12-04)
 
-## Luồng đang chạy
-
-| Thành phần | Giá trị đã xác minh |
+| Thành phần | Giá trị hiện hành |
 | --- | --- |
-| Local URL | `http://127.0.0.1:18766/`; Admin tại `/admin/` |
-| Public tunnel hiện tại | [Mở demo](https://powell-tba-economics-hybrid.trycloudflare.com) |
-| Source checkout | `opendash-workspace/opendash-live-main`, **detached HEAD**; linked worktree thuộc Git repository `opendash-cms-mac-ag`, không thuộc checkout Codex này |
-| Ref theo dõi | `origin/main`; không chạy từ branch feature, `agent/aster` hoặc branch `main` local của chat này |
-| Binary service | `opendash-workspace/ops/bin/opendash` |
-| Site root đang phục vụ | `opendash-workspace/opendash-cms-mac-ag` (DB/uploads/themes/plugins hiện có) |
-| LaunchAgent server | `local.opendash.live-server`: `RunAtLoad=true`, `KeepAlive=true` |
-| LaunchAgent updater | `local.opendash.live-autoupdate`: `StartInterval=3600`, `RunAtLoad=false` |
-| Updater / startup | `ops/auto-update-live-server.sh`, `ops/run-live-server.sh`; cấu hình local trong `ops/live-server.env` |
-| Tunnel process | `cloudflared tunnel --url http://127.0.0.1:18766 --http-host-header 127.0.0.1:18766`; không tìm thấy LaunchAgent giám sát tunnel trong inventory đã đọc |
+| Local URL | `http://127.0.0.1:18766/` (Admin tại `/admin/`) |
+| Public tunnel | Cloudflare Quick Tunnel trỏ `http://127.0.0.1:18766` (cấu hình tunnel cục bộ ngoài Git; URL Quick Tunnel có thể thay đổi khi khởi động lại) |
+| Source checkout | Thư mục `main` dùng chung `opendash-workspace/opendash-cms` (luôn giữ sạch ở nhánh `main`) |
+| Binary service | `opendash-cms/cms/target/debug/opendash` (thực thi trực tiếp, không copy ra `ops/bin/`) |
+| Site root phục vụ | `opendash-cms/` (site trống khởi tạo bằng theme built-in `opendash-starter`; các thư mục `database/`, `themes/`, `plugins/`, `uploads/`, `runtime/`, `config/`, `languages/` đều nằm trong `.gitignore`) |
+| Site starter riêng | `opendash-workspace/sites/opendash-starter` được giữ tách biệt để Owner hoàn thiện trước khi đưa lên `opendash-panel` |
+| LaunchAgent | `local.opendash.live-server`: `RunAtLoad=true`, `KeepAlive=true`, chạy `ops/run-live-server.sh` với env trong `ops/live-server.env` (`WorkingDirectory` = `opendash-cms/`) |
+| Cập nhật binary | Thủ công qua `bash ../ops/update-live-server.sh`; LaunchAgent tự động theo giờ (`local.opendash.live-autoupdate`) đã tắt |
 
-Các đường dẫn `opendash-workspace/...` là ngoài repository hiện tại và không được theo dõi bởi PR của checkout này. Không đưa nội dung env, credential hoặc tunnel token vào Git.
+Các file vận hành trong `opendash-workspace/ops/` và LaunchAgent `.plist` nằm ngoài Git repository `opendash-cms`. Không đưa env, credential, SQLite hoặc tunnel token vào Git.
 
 ```text
-origin/main -> detached opendash-live-main -> build/stage -> ops/bin/opendash
-                                                               |
-                                          existing persistent site root
-                                                               |
-                                               127.0.0.1:18766
-                                                               |
-                                                 cloudflared tunnel
+origin/main -> opendash-cms (clean main) -> cms/target/debug/opendash
+                                                      |
+                        OPENDASH_SITE_ROOT = opendash-cms (gitignored runtime)
+                                                      |
+                                              127.0.0.1:18766
+                                                      |
+                                             cloudflared tunnel
 ```
 
-## Trạng thái khi kiểm tra
+## Cơ chế cập nhật & giới hạn
 
-- `origin/main` sau fetch: `a8b1119b` (PR #644 đã merge); checkout Codex/chat: `agent/aster@fc4ac133`, có tài liệu Starter chưa commit. Branch `main` local của checkout Codex còn tại `3156b972`; branch này không cấp mã cho service.
-- Live source checkout và `ops/deployed_sha`: `fc4ac133`. Receipt updater lúc **15:38:24 giờ Việt Nam** ghi `DOCS_ONLY_SKIP`, chỉ đồng bộ tài liệu, không build/restart.
-- Receipt runtime deployment thành công gần nhất: `5893972`, lúc **13:38:15 giờ Việt Nam**; process listener PID `48616`. Đây là provenance từ log updater, không phải SHA tự nhúng trong binary.
-- Binary hiện tại SHA-256: `cb7bc80beec0a7cb5cae82c7f078b41996bbe88853dc30d973baa645a27bff2f`.
-- Local `/api/health` HTTP 200, database ready, safe mode false, dev mode false. Public tunnel `/api/health`, `/` và `/admin/` HTTP 200. Trang chủ có title `OpenDash`; không thấy marker Mộc Studio trong HTML trang chủ. Điều này không chứng minh toàn DB không có dữ liệu demo cũ.
-- Tại lần kiểm tra, live source còn sau `origin/main` 4 commit và chưa chứa sửa runtime PR #644. Không gắn nhãn “latest main” chỉ từ việc HTTP 200.
+- **Cập nhật thủ công (`ops/update-live-server.sh`):** chỉ chạy trên macOS; xác minh `opendash-cms` sạch và khớp `origin/main`, build React Admin + `cms/target/debug/opendash`, backup SQLite (nếu đã khởi tạo), dry-run trên cổng tạm `18797`, rồi restart riêng `local.opendash.live-server` qua `launchctl`. Script không đụng `cloudflared` hay `opendash-panel`.
+- **Phát hiện thay đổi runtime:** script tự bỏ qua build khi commit mới chỉ sửa tài liệu/hồ sơ ngoài `cms/(admin|crates|migrations|l10n|Cargo.toml|Cargo.lock)` (trừ khi truyền `--force`).
+- **Tính sẵn sàng:** đây là service local chạy khi máy Mac và tiến trình còn bật; sleep, lỗi build hoặc dừng tunnel sẽ làm gián đoạn truy cập ngoài. Không lấy trạng thái live-main làm điều kiện nghiệm thu cho Feature PR hay thay cho `dev.py`.
 
-## Mức đảm bảo cập nhật hiện tại
+## Quy tắc phối hợp trên máy phát triển
 
-Updater fetch `origin/main` theo giờ, bỏ qua checkout bẩn, build Admin/release khi thấy runtime paths đổi, backup SQLite, thử binary trên bản sao ở cổng riêng rồi thay binary và restart riêng server. Nó không chủ động restart tunnel. Thay đổi chỉ ở tài liệu cập nhật `deployed_sha` dù binary giữ nguyên; vì vậy state này chưa phân biệt **observed main SHA** với **binary source SHA**.
-
-Đây là **demo chạy thường trực khi máy và các tiến trình còn hoạt động**, không phải đảm bảo online 24/7 hay cập nhật tức thì sau merge. Sleep, mất mạng, lỗi build/deploy hoặc tunnel dừng có thể làm chậm hoặc mất truy cập. Quick Tunnel có thể đổi URL khi khởi động lại. Hiện chưa xác minh một cơ chế restart/persist cho tunnel; không coi nó tương đương service server có KeepAlive.
-
-Updater hiện chỉ nhận diện runtime paths `cms/admin`, `cms/crates`, `cms/migrations`, `cms/l10n`, `cms/Cargo.toml`, `cms/Cargo.lock`. Nó **chưa theo dõi hay triển khai** standalone theme trong `cms/examples/themes/opendash-starter-theme/`, fixtures mới hoặc thay đổi launcher. Cập nhật host binary và cập nhật gói theme là hai bước riêng.
-
-## Quy tắc vận hành
-
-- Dành riêng port `18766` cho demo live. Feature/E2E/dev launcher dùng site roots riêng và cổng khác; không chạy `dev.py` để takeover port này.
-- Không code trực tiếp trong `opendash-live-main` hoặc chỉnh DB để demo theo thiết kế. Source checkout chỉ nhận commit `origin/main` đã merge.
-- Không chạy lại seed trên persistent site root. Các dữ liệu Owner đã sửa không được reset chỉ để hiển thị feature mới.
-- Khi kiểm tra phiên bản, so sánh remote main SHA, checkout SHA, observed/deployed state, lần runtime build thành công, binary hash và active theme version/digest. Không suy ra source SHA của binary từ HEAD của worktree.
-- Lỗi deploy giữ bản đang phục vụ khi còn ở pha staging. Updater hiện chỉ rollback binary tự động sau restart nếu không phát hiện migration mới; một lỗi sau migration cần xử lý phục hồi có chủ đích. Không coi backup SQLite là bản sao đầy đủ của site.
-- Lượt kiểm tra này không chạy updater thủ công, không restart server/tunnel, không đổi env và không sửa runtime DB.
-
-## Sử dụng Starter mới trên demo live
-
-Agent cung cấp gói theme đã kiểm chứng và hướng dẫn demo local theo [spec Starter](../designs/opendash-starter-theme-and-blog-demo.md). Owner tự quyết định và thực hiện việc cập nhật server demo, cài theme hoặc chọn site root trên live-main.
-
-Feature Starter không bao gồm nâng cấp updater, tạo lịch/trigger cập nhật, chuyển dữ liệu hay triển khai lên server live. Không lấy độ mới của demo live làm điều kiện nghiệm thu feature. Các giới hạn updater đã ghi ở trên là kết quả audit tại thời điểm kiểm tra; không phải danh sách công việc Agent phải sửa.
+- **Giữ sạch `main` và cổng `18766`:** Agent **không sửa code hay chuyển nhánh** trong `opendash-cms/` (`main`), và **không chạy `dev.py` chiếm cổng `18766`** (`dev.py` mặc định cổng `18767` và từ chối `18766`).
+- **Lưu ý `site.lock` trên macOS:** vì LaunchAgent `18766` đang mở và giữ khóa `runtime/site.lock` trên gốc `opendash-cms/`, khi dùng `dev.py` trên máy Mac để phát triển một site riêng (ví dụ `sites/opendash-starter` hoặc `sites/hondamotorbikeroadclub`), luôn truyền `--site-root`:
+  ```sh
+  python3 dev.py --site-root ../sites/opendash-starter --port 18767
+  ```
+- **Trên Windows (không có LaunchAgent `ops/`):** chạy thẳng `python dev.py` ở gốc repo (hoặc `--site-root` cho từng site riêng) để launcher tự build `cms/target/debug/opendash.exe` và phục vụ site trống tại cổng `18767`.
