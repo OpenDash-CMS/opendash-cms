@@ -21,3 +21,27 @@ pub async fn safe_mode_robots(
     }
     response
 }
+
+pub fn build_contact_delivery_services(
+    state: &AppState,
+) -> (
+    crate::secrets::SecretStore,
+    crate::smtp::SmtpService,
+    crate::contact_sheets::SheetSyncService,
+) {
+    let smtp_secrets_dir = crate::paths::SitePaths::from_env()
+        .map(|p| p.smtp_secrets_dir())
+        .unwrap_or_else(|_| std::path::PathBuf::from("database/secrets/smtp"));
+    let secret_store = crate::secrets::SecretStore::new(smtp_secrets_dir);
+    let smtp_service = crate::smtp::SmtpService::with_recovery_state(
+        state.db.clone(),
+        secret_store.clone(),
+        state.recovery.clone(),
+    );
+    let sheet_sync_service = crate::contact_sheets::SheetSyncService::with_recovery_state(
+        state.db.clone(),
+        secret_store.clone(),
+        state.recovery.clone(),
+    );
+    (secret_store, smtp_service, sheet_sync_service)
+}

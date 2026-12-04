@@ -66,6 +66,7 @@ pub struct ContactSubmissionSummary {
     pub form_id: i64,
     pub form_version: i64,
     pub notification_state: String,
+    pub sheet_sync_state: String,
     pub created_at: String,
 }
 
@@ -80,6 +81,8 @@ pub struct ContactSubmissionDetail {
     pub reply_to_email: Option<String>,
     pub notification_state: String,
     pub notification_attempts: Vec<crate::storage::smtp::NotificationAttemptPublic>,
+    pub sheet_sync_state: String,
+    pub sheet_delivery_attempts: Vec<crate::storage::contact_sheets::SheetDeliveryAttemptPublic>,
     pub created_at: String,
 }
 
@@ -93,6 +96,7 @@ struct ContactSubmissionRow {
     values_json: String,
     reply_to_email: Option<String>,
     notification_state: String,
+    sheet_sync_state: String,
     created_at: String,
 }
 
@@ -113,6 +117,8 @@ impl TryFrom<ContactSubmissionRow> for ContactSubmissionDetail {
             reply_to_email: row.reply_to_email,
             notification_state: row.notification_state,
             notification_attempts: Vec::new(),
+            sheet_sync_state: row.sheet_sync_state,
+            sheet_delivery_attempts: Vec::new(),
             created_at: row.created_at,
         })
     }
@@ -256,8 +262,12 @@ pub async fn update_form(
     }
 }
 
-pub async fn delete_form(db: &SqlitePool, id: i64, expected_version: i64) -> ApiResult<()> {
-    let mut tx = db.begin().await?;
+pub async fn delete_form(
+    db: &SqlitePool,
+    id: i64,
+    expected_version: i64,
+) -> ApiResult<Option<String>> {
+    let mut tx = db.begin_with("BEGIN IMMEDIATE").await?;
     let row: Option<(i64,)> = sqlx::query_as("SELECT version FROM contact_forms WHERE id = ?1")
         .bind(id)
         .fetch_optional(&mut *tx)
@@ -280,13 +290,19 @@ pub async fn delete_form(db: &SqlitePool, id: i64, expected_version: i64) -> Api
             "Không thể xóa form đã có dữ liệu gửi; hãy chuyển sang trạng thái disabled.",
         ));
     }
+    let sheet_secret_ref: Option<String> =
+        sqlx::query_scalar("SELECT secret_ref FROM contact_form_sheet_configs WHERE form_id = ?1")
+            .bind(id)
+            .fetch_optional(&mut *tx)
+            .await?
+            .flatten();
     sqlx::query("DELETE FROM contact_forms WHERE id = ?1 AND version = ?2")
         .bind(id)
         .bind(expected_version)
         .execute(&mut *tx)
         .await?;
     tx.commit().await?;
-    Ok(())
+    Ok(sheet_secret_ref)
 }
 
 pub async fn list_submissions(
@@ -301,11 +317,12 @@ pub async fn list_submissions(
         form_id: i64,
         form_version: i64,
         notification_state: String,
+        sheet_sync_state: String,
         created_at: String,
     }
     let rows: Vec<SummaryRow> = if let Some(fid) = form_id {
         sqlx::query_as(
-            "SELECT id, form_id, form_version, notification_state, created_at
+            "SELECT id, form_id, form_version, notification_state, sheet_sync_state, created_at
                FROM contact_submissions
               WHERE form_id = ?1
               ORDER BY id DESC
@@ -318,7 +335,7 @@ pub async fn list_submissions(
         .await?
     } else {
         sqlx::query_as(
-            "SELECT id, form_id, form_version, notification_state, created_at
+            "SELECT id, form_id, form_version, notification_state, sheet_sync_state, created_at
                FROM contact_submissions
               ORDER BY id DESC
               LIMIT ?1 OFFSET ?2",
@@ -335,6 +352,7 @@ pub async fn list_submissions(
             form_id: r.form_id,
             form_version: r.form_version,
             notification_state: r.notification_state,
+            sheet_sync_state: r.sheet_sync_state,
             created_at: r.created_at,
         })
         .collect())
@@ -343,7 +361,7 @@ pub async fn list_submissions(
 pub async fn get_submission(db: &SqlitePool, id: i64) -> ApiResult<ContactSubmissionDetail> {
     let row: Option<ContactSubmissionRow> = sqlx::query_as(
         "SELECT triage_status, id, form_id, form_version, schema_snapshot_json, values_json,
-                reply_to_email, notification_state, created_at
+                reply_to_email, notification_state, sheet_sync_state, created_at
            FROM contact_submissions
           WHERE id = ?1",
     )
@@ -356,20 +374,25 @@ pub async fn get_submission(db: &SqlitePool, id: i64) -> ApiResult<ContactSubmis
     let mut detail = ContactSubmissionDetail::try_from(row)?;
     detail.notification_attempts =
         crate::storage::smtp::list_attempts_for_submission(db, id).await?;
+    detail.sheet_delivery_attempts =
+        crate::storage::contact_sheets::list_attempts_for_submission(db, id).await?;
     Ok(detail)
 }
 
 pub async fn delete_submission(db: &SqlitePool, id: i64) -> ApiResult<()> {
     let mut tx = db.begin().await?;
     let sending: Option<i64> = sqlx::query_scalar(
-        "SELECT id FROM contact_notification_attempts WHERE submission_id = ?1 AND state = 'sending' LIMIT 1",
+        "SELECT id FROM contact_notification_attempts WHERE submission_id = ?1 AND state = 'sending'
+         UNION ALL
+         SELECT id FROM contact_sheet_delivery_attempts WHERE submission_id = ?1 AND state = 'sending'
+         LIMIT 1",
     )
     .bind(id)
     .fetch_optional(&mut *tx)
     .await?;
     if sending.is_some() {
         return Err(ApiError::conflict(
-            "Không thể xóa lượt gửi khi đang gửi thông báo SMTP.",
+            "Không thể xóa lượt gửi khi đang gửi thông báo SMTP hoặc đồng bộ Google Sheets.",
         ));
     }
     let res = sqlx::query("DELETE FROM contact_submissions WHERE id = ?1")
@@ -503,7 +526,7 @@ pub async fn record_submission_in_tx(
     values_json: &str,
     reply_to_email: Option<&str>,
     now_secs: i64,
-) -> ApiResult<(i64, bool, Option<i64>)> {
+) -> ApiResult<(i64, bool, Option<i64>, Option<i64>)> {
     sqlx::query("DELETE FROM contact_submission_dedup WHERE expires_at <= ?1")
         .bind(now_secs)
         .execute(&mut *conn)
@@ -522,7 +545,7 @@ pub async fn record_submission_in_tx(
 
     if let Some((prev_hash, prev_sub_id)) = existing {
         if prev_hash == payload_hash {
-            return Ok((prev_sub_id, true, None));
+            return Ok((prev_sub_id, true, None, None));
         }
         return Err(ApiError::conflict("Yêu cầu trùng lặp với nội dung khác."));
     }
@@ -555,6 +578,17 @@ pub async fn record_submission_in_tx(
 
     let initial_attempt_id =
         crate::storage::smtp::create_initial_attempt_in_conn(&mut *conn, submission_id).await?;
+    let initial_sheet_attempt_id = crate::storage::contact_sheets::create_initial_attempt_in_conn(
+        &mut *conn,
+        form_id,
+        submission_id,
+    )
+    .await?;
 
-    Ok((submission_id, false, initial_attempt_id))
+    Ok((
+        submission_id,
+        false,
+        initial_attempt_id,
+        initial_sheet_attempt_id,
+    ))
 }

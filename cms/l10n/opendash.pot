@@ -33089,3 +33089,283 @@ msgstr ""
 #: cms:email-integration
 msgid "Sent"
 msgstr ""
+
+#: admin:api.contactsheets
+msgid "Could not load Google Sheets settings."
+msgstr ""
+
+#: admin:api.contactsheets
+msgid "Could not save Google Sheets settings."
+msgstr ""
+
+#: admin:api.contactsheets
+msgid "Could not connect to Google Sheets."
+msgstr ""
+
+#: admin:api.contactsheets
+msgid "Could not sync submission to Google Sheets."
+msgstr ""
+
+#: admin:feature.contact.contactformsheetpanel
+msgid "Latest Google Sheets settings loaded. Review your changes before saving."
+msgstr ""
+
+#: admin:feature.contact.contactformsheetpanel
+msgid "Google Sheets connection succeeded."
+msgstr ""
+
+#: admin:feature.contact.contactformsheetpanel
+msgid "Google Sheets settings saved."
+msgstr ""
+
+#: admin:feature.contact.contactformsheetpanel
+msgid "Google Sheets sync (Apps Script)"
+msgstr ""
+
+#: admin:feature.contact.contactformsheetpanel
+msgid "Optionally forward new submissions to a Google Sheet via your own Google Apps Script Web App URL."
+msgstr ""
+
+#: admin:feature.contact.contactformsheetpanel
+msgid "Enable Google Sheets sync for this form"
+msgstr ""
+
+#: admin:feature.contact.contactformsheetpanel
+msgid "Apps Script Web App URL"
+msgstr ""
+
+#: admin:feature.contact.contactformsheetpanel
+msgid "Sheet tab name (optional)"
+msgstr ""
+
+#: admin:feature.contact.contactformsheetpanel
+msgid "Shared secret (optional)"
+msgstr ""
+
+#: admin:feature.contact.contactformsheetpanel
+msgid "Not set"
+msgstr ""
+
+#: admin:feature.contact.contactformsheetpanel
+msgid "Generate secret"
+msgstr ""
+
+#: admin:feature.contact.contactformsheetpanel
+msgid "Shared secret action"
+msgstr ""
+
+#: admin:feature.contact.contactformsheetpanel
+msgid "Keep current secret"
+msgstr ""
+
+#: admin:feature.contact.contactformsheetpanel
+msgid "Set a new secret"
+msgstr ""
+
+#: admin:feature.contact.contactformsheetpanel
+msgid "New shared secret"
+msgstr ""
+
+#: admin:feature.contact.contactformsheetpanel
+msgid "Enter shared secret"
+msgstr ""
+
+#: admin:feature.contact.contactformsheetpanel
+msgid "Save Google Sheets settings"
+msgstr ""
+
+#: admin:feature.contact.contactformsheetpanel
+msgid "Save & test connection"
+msgstr ""
+
+#: admin:feature.contact.contactformsheetpanel
+msgid "Setup guide & Apps Script code (3 steps)"
+msgstr ""
+
+#: admin:feature.contact.contactformsheetpanel
+msgid "Open your Google Sheet, choose Extensions -> Apps Script, paste the code below into Code.gs, and save."
+msgstr ""
+
+#: admin:feature.contact.contactformsheetpanel
+msgid "Click Deploy -> New deployment -> Web app, set Execute as: Me, Who has access: Anyone, and authorize."
+msgstr ""
+
+#: admin:feature.contact.contactformsheetpanel
+msgid "Copy the /exec Web App URL, paste it into Apps Script Web App URL above, and click Save & test connection."
+msgstr ""
+
+#: admin:feature.contact.contactformsheetpanel
+msgid "Copied Apps Script code"
+msgstr ""
+
+#: admin:feature.contact.contactformsheetpanel
+msgid "Copy Apps Script"
+msgstr ""
+
+#: admin:feature.contact.contactpanel
+msgid "Save this contact form first to connect Google Sheets sync."
+msgstr ""
+
+#: admin:feature.contact.contactinboxpanel
+msgid "Google Sheets"
+msgstr ""
+
+#: admin:feature.contact.contactmessagedetails
+msgid "Google Sheets sync: {{state}}"
+msgstr ""
+
+#: admin:feature.contact.contactmessagedetails
+msgid "Google Sheets sync history"
+msgstr ""
+
+#: admin:feature.contact.contactmessagedetails
+msgid "Not synced yet."
+msgstr ""
+
+#: admin:feature.contact.contactmessagedetails
+msgid "Google Sheets sync is not configured for this form."
+msgstr ""
+
+#: admin:feature.contact.contactmessagedetails
+msgid "Acknowledge duplicate Google Sheets row risk (unknown)"
+msgstr ""
+
+#: admin:feature.contact.contactmessagedetails
+msgid "Retry Google Sheets sync"
+msgstr ""
+
+#: admin:feature.contact.contactmessagedetails
+msgid "Sync to Google Sheets"
+msgstr ""
+
+#: server:error:sheets.invalid_webhook_url
+msgid "Invalid Google Apps Script Web App URL."
+msgstr ""
+
+#: server:error:sheets.invalid_webhook_url_format
+msgid "Web App URL must match https://script.google.com/macros/s/<ID>/exec without query, fragment, or credentials."
+msgstr ""
+
+#: server:error:sheets.missing_webhook_host
+msgid "Google Apps Script URL is missing a hostname."
+msgstr ""
+
+#: server:error:sheets.invalid_webhook_host
+msgid "Only script.google.com Web App URLs are allowed."
+msgstr ""
+
+#: server:error:sheets.invalid_webhook_path
+msgid "Web App path must have the format /macros/s/<deployment_id>/exec."
+msgstr ""
+
+#: server:error:sheets.invalid_deployment_id
+msgid "Invalid Google Apps Script deployment ID."
+msgstr ""
+
+#: server:error:sheets.invalid_tab_length
+msgid "Google Sheet tab name must be at most 100 characters."
+msgstr ""
+
+#: server:error:sheets.invalid_tab_chars
+msgid "Google Sheet tab name contains forbidden characters (\\ / ? * [ ] :)."
+msgstr ""
+
+#: server:error:sheets.invalid_secret
+msgid "Invalid shared secret (1..=1024 bytes, no control characters)."
+msgstr ""
+
+#: server:error:sheets.config_version_conflict
+msgid "The form Google Sheets configuration has changed (If-Match mismatch)."
+msgstr ""
+
+#: server:error:sheets.snapshot_save_failed
+msgid "Could not save the Google Sheets configuration snapshot."
+msgstr ""
+
+#: server:error:sheets.snapshot_invalid
+msgid "The stored Google Sheets snapshot is invalid."
+msgstr ""
+
+#: server:error:sheets.attempt_conflict
+msgid "The Google Sheets sync attempt state has changed."
+msgstr ""
+
+#: server:error:sheets.webhook_missing
+msgid "No Google Apps Script URL is configured for this form."
+msgstr ""
+
+#: server:error:sheets.attempt_version_conflict
+msgid "Google Sheets sync attempt version mismatch (If-Match)."
+msgstr ""
+
+#: server:error:sheets.attempt_in_progress
+msgid "This contact submission is already syncing to Google Sheets."
+msgstr ""
+
+#: server:error:sheets.attempt_already_sent
+msgid "This contact submission was already synced to Google Sheets."
+msgstr ""
+
+#: server:error:sheets.duplicate_ack_required
+msgid "Previous Google Sheets sync attempt is unknown; set acknowledge_duplicate_risk=true to retry."
+msgstr ""
+
+#: server:error:sheets.max_attempts_reached
+msgid "Maximum limit of 3 Google Sheets sync attempts reached for this submission."
+msgstr ""
+
+#: server:error:sheets.backup_snapshot_invalid
+msgid "The Google Sheets sync snapshot in the backup is invalid."
+msgstr ""
+
+#: server:error:sheets.delete_blocked_sending
+msgid "Cannot delete a submission while an email notification or Google Sheets sync is sending."
+msgstr ""
+
+#: server:error:sheets.safe_mode_disabled
+msgid "System is in safe mode after restore; Google Sheets sync is disabled."
+msgstr ""
+
+#: server:error:sheets.queue_busy
+msgid "Google Sheets sync queue is busy; please try again shortly."
+msgstr ""
+
+#: server:error:sheets.secret_missing_on_replace
+msgid "Missing new secret when mode=replace."
+msgstr ""
+
+#: server:error:sheets.webhook_required_to_enable
+msgid "A Google Apps Script URL is required to enable Google Sheets sync."
+msgstr ""
+
+#: server:error:sheets.invalid_test_request
+msgid "Invalid Google Sheets test request."
+msgstr ""
+
+#: server:error:sheets.schedule_failed
+msgid "Could not schedule Google Sheets sync task."
+msgstr ""
+
+#: cms:sheets-integration
+msgid "The redirect Location header is invalid."
+msgstr ""
+
+#: cms:sheets-integration
+msgid "The Google Apps Script redirect URL is unsafe."
+msgstr ""
+
+#: cms:sheets-integration
+msgid "The redirect URL is missing a hostname."
+msgstr ""
+
+#: cms:sheets-integration
+msgid "The Google Apps Script redirect host is invalid."
+msgstr ""
+
+#: cms:sheets-integration
+msgid "A notification or sheet sync is currently sending."
+msgstr ""
+
+#: cms:sheets-integration
+msgid "Could not connect to Google Sheets ({0})."
+msgstr ""

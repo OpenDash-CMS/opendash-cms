@@ -1503,6 +1503,30 @@
       "consumer": "cms/admin/src/features/contact/SmtpSettingsPanel.tsx:277",
       "kind": "jsx-text",
       "source": "Postmark"
+    },
+    {
+      "id": "2e766a833d533adb344ebeb2",
+      "kind": "jsx-attribute",
+      "source": "placeholder=\"https://script.google.com/macros/s/.../exec\"",
+      "disposition": "technical",
+      "reason": "Google Apps Script endpoint syntax is a literal URL example; translation would change its format.",
+      "consumer": "cms/admin/src/features/contact/ContactFormSheetPanel.tsx:257"
+    },
+    {
+      "id": "eb15d73dc1cb9d0155f24b32",
+      "kind": "jsx-attribute",
+      "source": "placeholder=\"Sheet1\"",
+      "disposition": "technical",
+      "reason": "Example spreadsheet tab identifier; the tab name is user-authored and preserved literally.",
+      "consumer": "cms/admin/src/features/contact/ContactFormSheetPanel.tsx:267"
+    },
+    {
+      "id": "7cd9014c49ec5d8336ec0495",
+      "kind": "jsx-text",
+      "source": "Code.gs",
+      "disposition": "technical",
+      "reason": "Required Apps Script source filename, a technical identifier preserved literally.",
+      "consumer": "cms/admin/src/features/contact/ContactFormSheetPanel.tsx:349"
     }
   ]
 }

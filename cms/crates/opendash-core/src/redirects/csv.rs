@@ -305,14 +305,7 @@ fn parse_single_csv_row(
 }
 
 pub fn escape_csv_formula_cell(val: &str) -> String {
-    let trimmed_start = val.trim_start();
-    let needs_prefix = val.starts_with(['\t', '\r', '\n'])
-        || trimmed_start.starts_with(['=', '+', '-', '@', '\t', '\r', '\n']);
-    let safe = if needs_prefix {
-        format!("'{val}")
-    } else {
-        val.to_owned()
-    };
+    let safe = crate::sheets::neutralize_spreadsheet_cell(val);
     if safe.contains([',', '"', '\r', '\n']) {
         format!("\"{}\"", safe.replace('"', "\"\""))
     } else {

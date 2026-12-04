@@ -341,6 +341,7 @@ pub async fn validate_and_rebase_copy(db_path: &Path) -> ApiResult<i64> {
     )
     .execute(&mut conn)
     .await?;
+    crate::storage::contact_sheets::sanitize_restored_sheets_in_conn(&mut conn).await?;
     sqlx::query("DELETE FROM media_variants")
         .execute(&mut conn)
         .await?;

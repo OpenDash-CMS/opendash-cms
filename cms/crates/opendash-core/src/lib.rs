@@ -25,4 +25,5 @@ pub mod richtext;
 pub mod schemas;
 pub mod search;
 pub mod seo;
+pub mod sheets;
 pub mod theme;
