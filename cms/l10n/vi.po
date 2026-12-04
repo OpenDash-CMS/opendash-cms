@@ -24477,3 +24477,59 @@ msgstr "Không thể tải danh sách tệp theme."
 #: admin:theme.editor
 msgid "Could not read theme file."
 msgstr "Không thể đọc tệp theme."
+
+#: admin:contact.schema
+msgid "Send Message"
+msgstr "Gửi tin nhắn"
+
+#: admin:contact.schema
+msgid "Placeholder text"
+msgstr "Văn bản gợi ý"
+
+#: admin:contact.schema
+msgid "Placeholder {{value1}}"
+msgstr "Văn bản gợi ý {{value1}}"
+
+#: admin:contact.schema
+msgid "Default value"
+msgstr "Giá trị mặc định"
+
+#: admin:contact.schema
+msgid "Default value {{value1}}"
+msgstr "Giá trị mặc định {{value1}}"
+
+#: admin:contact.schema
+msgid "Checked"
+msgstr "Đã chọn"
+
+#: admin:contact.schema
+msgid "Unchecked"
+msgstr "Chưa chọn"
+
+#: admin:contact.schema
+msgid "Field width"
+msgstr "Độ rộng trường"
+
+#: admin:contact.schema
+msgid "Field width {{value1}}"
+msgstr "Độ rộng trường {{value1}}"
+
+#: admin:contact.schema
+msgid "Full width (12/12)"
+msgstr "Toàn chiều rộng (12/12)"
+
+#: admin:contact.schema
+msgid "1/2 width (6/12)"
+msgstr "1/2 chiều rộng (6/12)"
+
+#: admin:contact.schema
+msgid "1/3 width (4/12)"
+msgstr "1/3 chiều rộng (4/12)"
+
+#: admin:contact.schema
+msgid "2/3 width (8/12)"
+msgstr "2/3 chiều rộng (8/12)"
+
+#: admin:contact.schema
+msgid "{{cols}}/12 width"
+msgstr "{{cols}}/12 chiều rộng"

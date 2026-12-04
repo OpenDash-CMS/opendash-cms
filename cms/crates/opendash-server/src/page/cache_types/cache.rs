@@ -49,54 +49,98 @@ pub(crate) fn render_contact_form_html(
         ));
     }
 
+    out.push_str("<div class=\"builder-contact-grid grid grid-cols-12 gap-4\">");
     for field in &form.schema.fields {
         let input_id = format!("cf_{}_{}", escape_html(node_id), escape_html(&field.key));
         let field_name = escape_html(&field.key);
         let label = escape_html(&field.label);
         let req_attr = if field.required { " required" } else { "" };
-        out.push_str("<div class=\"builder-contact-field\">");
+        let span_cls = match field.col_span {
+            Some(n) if (1..=11).contains(&n) => format!("col-span-12 md:col-span-{n}"),
+            _ => "col-span-12".to_owned(),
+        };
+        let ph_attr = field
+            .placeholder
+            .as_deref()
+            .filter(|s| !s.trim().is_empty())
+            .map(|p| format!(" placeholder=\"{}\"", escape_html(p)))
+            .unwrap_or_default();
+        let def_str = field
+            .default_value
+            .as_deref()
+            .filter(|s| !s.trim().is_empty());
+
+        out.push_str(&format!(
+            "<div class=\"builder-contact-field min-w-0 {span_cls}\">"
+        ));
         match field.kind {
             FormKind::Checkbox => {
+                let checked_attr = if def_str == Some("true") {
+                    " checked"
+                } else {
+                    ""
+                };
                 out.push_str(&format!(
-                    "<label for=\"{input_id}\"><input id=\"{input_id}\" type=\"checkbox\" name=\"{field_name}\" value=\"true\"{req_attr}> {label}</label>"
+                    "<label for=\"{input_id}\"><input id=\"{input_id}\" type=\"checkbox\" name=\"{field_name}\" value=\"true\"{checked_attr}{req_attr}> {label}</label>"
                 ));
             }
             FormKind::Textarea => {
+                let def_body = def_str.map(escape_html).unwrap_or_default();
                 out.push_str(&format!(
-                    "<label for=\"{input_id}\">{label}</label><textarea id=\"{input_id}\" name=\"{field_name}\" maxlength=\"4000\"{req_attr}></textarea>"
+                    "<label for=\"{input_id}\">{label}</label><textarea id=\"{input_id}\" name=\"{field_name}\" maxlength=\"4000\"{ph_attr}{req_attr}>{def_body}</textarea>"
                 ));
             }
             FormKind::Select => {
                 out.push_str(&format!(
                     "<label for=\"{input_id}\">{label}</label><select id=\"{input_id}\" name=\"{field_name}\"{req_attr}>"
                 ));
-                if !field.required {
+                let custom_ph = field
+                    .placeholder
+                    .as_deref()
+                    .filter(|s| !s.trim().is_empty());
+                if custom_ph.is_some() || !field.required {
+                    let opt_label = custom_ph
+                        .map(escape_html)
+                        .unwrap_or_else(|| escape_html(&l10n.select_placeholder));
+                    let disabled_attr = if field.required { " disabled" } else { "" };
+                    let selected_attr = if def_str.is_none() { " selected" } else { "" };
                     out.push_str(&format!(
-                        "<option value=\"\">{}</option>",
-                        l10n.select_placeholder
+                        "<option value=\"\"{disabled_attr}{selected_attr}>{opt_label}</option>"
                     ));
                 }
                 if let Some(options) = &field.options {
                     for opt in options {
                         let eopt = escape_html(opt);
-                        out.push_str(&format!("<option value=\"{eopt}\">{eopt}</option>"));
+                        let sel = if def_str == Some(opt.as_str()) {
+                            " selected"
+                        } else {
+                            ""
+                        };
+                        out.push_str(&format!("<option value=\"{eopt}\"{sel}>{eopt}</option>"));
                     }
                 }
                 out.push_str("</select>");
             }
             FormKind::Email => {
+                let val_attr = def_str
+                    .map(|v| format!(" value=\"{}\"", escape_html(v)))
+                    .unwrap_or_default();
                 out.push_str(&format!(
-                    "<label for=\"{input_id}\">{label}</label><input id=\"{input_id}\" type=\"email\" name=\"{field_name}\" maxlength=\"254\"{req_attr}>"
+                    "<label for=\"{input_id}\">{label}</label><input id=\"{input_id}\" type=\"email\" name=\"{field_name}\" maxlength=\"254\"{ph_attr}{val_attr}{req_attr}>"
                 ));
             }
             FormKind::Text => {
+                let val_attr = def_str
+                    .map(|v| format!(" value=\"{}\"", escape_html(v)))
+                    .unwrap_or_default();
                 out.push_str(&format!(
-                    "<label for=\"{input_id}\">{label}</label><input id=\"{input_id}\" type=\"text\" name=\"{field_name}\" maxlength=\"254\"{req_attr}>"
+                    "<label for=\"{input_id}\">{label}</label><input id=\"{input_id}\" type=\"text\" name=\"{field_name}\" maxlength=\"254\"{ph_attr}{val_attr}{req_attr}>"
                 ));
             }
         }
         out.push_str("</div>");
     }
+    out.push_str("</div>");
 
     let btn_label = escape_html(submit_label.trim());
     if is_preview {

@@ -332,7 +332,7 @@ pub(super) fn render_native_runtime(
                 .get("submit_label")
                 .and_then(Value::as_str)
                 .filter(|s| !s.trim().is_empty())
-                .unwrap_or("Send Message");
+                .unwrap_or(l10n.contact_default_submit.as_ref());
             let compact = node.props.get("style").and_then(Value::as_str) == Some("compact");
             let html = match forms.get(&node.id).and_then(|opt| opt.as_ref()) {
                 Some(form) if form.status == "active" => {
