@@ -33,6 +33,8 @@
 # Local website data and runtime artifacts
 /database/*
 !/database/README.md
+/config/
+/languages/
 /runtime/
 /screenshots/
 /backups/
