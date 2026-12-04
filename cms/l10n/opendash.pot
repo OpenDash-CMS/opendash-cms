@@ -24161,3 +24161,159 @@ msgstr ""
 #: admin:tinymce.editor
 msgid "Add text"
 msgstr ""
+
+#: admin:api.smtp
+msgid "Could not load email settings."
+msgstr ""
+
+#: admin:api.smtp
+msgid "Could not save email settings."
+msgstr ""
+
+#: admin:api.smtp
+msgid "Could not send test email."
+msgstr ""
+
+#: admin:api.smtp
+msgid "Could not resend email notification."
+msgstr ""
+
+#: admin:shell.smtp
+msgid "Email notifications"
+msgstr ""
+
+#: admin:feature.contact.smtpsettingspanel
+msgid "Choose an email provider to notify admins on new contact form submissions. Submissions are always stored even if delivery fails."
+msgstr ""
+
+#: admin:feature.contact.smtpsettingspanel
+msgid "Enable email notifications"
+msgstr ""
+
+#: admin:feature.contact.smtpsettingspanel
+msgid "Email provider"
+msgstr ""
+
+#: admin:feature.contact.emailproviderfields
+msgid "Mailgun domain"
+msgstr ""
+
+#: admin:feature.contact.emailproviderfields
+msgid "Mailgun region"
+msgstr ""
+
+#: admin:feature.contact.emailproviderfields
+msgid "US (api.mailgun.net)"
+msgstr ""
+
+#: admin:feature.contact.emailproviderfields
+msgid "EU (api.eu.mailgun.net)"
+msgstr ""
+
+#: admin:feature.contact.emailproviderfields
+msgid "Fixed HTTPS endpoint:"
+msgstr ""
+
+#: admin:feature.contact.emailproviderfields
+msgid "Provider changed. Enter a new credential for the selected provider or clear the saved credential before saving."
+msgstr ""
+
+#: admin:feature.contact.emailproviderfields
+msgid "API key ({{status}})"
+msgstr ""
+
+#: admin:feature.contact.emailproviderfields
+msgid "Keep current API key"
+msgstr ""
+
+#: admin:feature.contact.emailproviderfields
+msgid "Set a new API key"
+msgstr ""
+
+#: admin:feature.contact.emailproviderfields
+msgid "Clear API key"
+msgstr ""
+
+#: admin:feature.contact.emailproviderfields
+msgid "New API key"
+msgstr ""
+
+#: admin:feature.contact.smtpsettingspanel
+msgid "Save email settings"
+msgstr ""
+
+#: admin:feature.contact.smtpsettingspanel
+msgid "Email settings saved."
+msgstr ""
+
+#: admin:feature.contact.smtpsettingspanel
+msgid "Test email sent successfully."
+msgstr ""
+
+#: admin:app.smtp_error
+msgid "Email settings failed."
+msgstr ""
+
+#: admin:feature.contact.contactmessagedetails
+msgid "Email notification history"
+msgstr ""
+
+#: admin:feature.contact.contactmessagedetails
+msgid "Attempt #{{attempt}} ({{provider}}): {{state}}"
+msgstr ""
+
+#: admin:feature.contact.contactmessagedetails
+msgid "Resend email notification"
+msgstr ""
+
+#: admin:feature.operations.restorepanel
+msgid "Unlocked safe mode for generation {{value1}}. Email notifications remain {{value2}} until reconfigured."
+msgstr ""
+
+#: admin:feature.operations.restorepanel
+msgid "Public pages are noindex; contact, plugins and email notifications are temporarily disabled"
+msgstr ""
+
+#: server:error:smtp.invalid_provider
+msgid "Invalid email provider."
+msgstr ""
+
+#: server:error:smtp.invalid_api_key
+msgid "Invalid API key (1..=1024 printable ASCII characters without whitespace or control characters)."
+msgstr ""
+
+#: server:error:smtp.invalid_mailgun_domain
+msgid "Invalid Mailgun domain."
+msgstr ""
+
+#: server:error:smtp.unexpected_mailgun_config
+msgid "Mailgun configuration is only valid when Mailgun is selected."
+msgstr ""
+
+#: server:error:smtp.provider_switch_keep_forbidden
+msgid "Cannot reuse saved credentials when switching email providers; enter a new credential or clear the existing one."
+msgstr ""
+
+#: server:error:smtp.api_key_required_to_enable
+msgid "An API key is required to enable the selected email provider."
+msgstr ""
+
+#: server:error:smtp.secret_missing_for_test
+msgid "No API key is configured for the selected email provider."
+msgstr ""
+
+#: server:error:smtp.invalid_provider_config_for_test
+msgid "Email provider configuration is incomplete or invalid for testing."
+msgstr ""
+
+#: server:error:smtp.invalid_backup_provider_config
+msgid "Email provider configuration in backup is invalid."
+msgstr ""
+
+#: server:error:smtp.delivery_schedule_failed
+msgid "Could not schedule email delivery task."
+msgstr ""
+
+#: server:error:smtp.invalid_mailgun_region
+msgid "Mailgun region must be us or eu."
+msgstr ""

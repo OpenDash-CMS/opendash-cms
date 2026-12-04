@@ -220,7 +220,7 @@ def smtp_save_before_test(page, ctx, base, checks):
     page.goto(base+"/admin/#/settings/smtp")
     # The preceding journey intentionally leaves an upload draft. Honor the guard.
     page.get_by_role("button",name="Leave page",exact=True).click()
-    page.get_by_label("Enable SMTP email notifications",exact=True).check()
+    page.get_by_label("Enable email notifications",exact=True).check()
     page.get_by_label("SMTP host",exact=True).fill("smtp.example.com")
     page.get_by_label("Sender address (From)",exact=True).fill("sender@example.com")
     page.get_by_label("Recipient address",exact=True).fill("saved@example.com")
@@ -235,7 +235,7 @@ def smtp_save_before_test(page, ctx, base, checks):
     page.get_by_role("combobox").filter(has=page.locator('option[value="implicit_tls"]')).select_option("starttls")
     expect(page.get_by_label("Port",exact=True)).to_have_value("587")
     current=api_json(ctx,"GET",base,"/api/admin/settings/smtp")
-    concurrent={k:current[k] for k in ["enabled","host","port","tls_mode","username","from_address","recipient_address"]}
+    concurrent={k:current[k] for k in ["enabled","provider","provider_config","host","port","tls_mode","username","from_address","recipient_address"]}
     concurrent["username"]="concurrent-user";concurrent["password_update"]={"mode":"keep"}
     csrf=api_json(ctx,"GET",base,"/auth/me")["csrf_token"]
     api_json(ctx,"PUT",base,"/api/admin/settings/smtp",concurrent,csrf,{"If-Match":f'"v{current["version"]}"'})
@@ -252,8 +252,27 @@ def smtp_save_before_test(page, ctx, base, checks):
     expect(page.get_by_label("Username",exact=True)).to_have_value("concurrent-user")
     expect(page.get_by_label("SMTP host",exact=True)).to_have_value("edited.example.com")
     expect(page.get_by_label("New password",exact=True)).to_have_value("Replacement-SMTP-Secret-123!")
-    page.get_by_role("button",name="Save SMTP settings",exact=True).click()
-    expect(page.get_by_text("SMTP settings saved.",exact=True)).to_be_visible()
+    page.get_by_role("button",name="Save email settings",exact=True).click()
+    expect(page.get_by_text("Email settings saved.",exact=True)).to_be_visible()
+    provider_select=page.get_by_role("combobox").filter(has=page.locator('option[value="resend"]'))
+    provider_select.select_option("resend")
+    expect(page.get_by_label("SMTP host",exact=True)).not_to_be_visible()
+    expect(page.get_by_text("Provider changed. Enter a new credential for the selected provider or clear the saved credential before saving.",exact=True)).to_be_visible()
+    cred_select=page.get_by_role("combobox").filter(has=page.locator('option[value="keep"]'))
+    expect(cred_select).to_have_value("replace")
+    provider_select.select_option("smtp")
+    expect(cred_select).to_have_value("keep")
+    provider_select.select_option("mailgun")
+    page.get_by_label("Mailgun domain",exact=True).fill("mg.example.com")
+    page.get_by_role("combobox").filter(has=page.locator('option[value="eu"]')).select_option("eu")
+    page.get_by_label("New API key",exact=True).fill("mg-e2e-test-key-987654")
+    page.get_by_role("button",name="Save email settings",exact=True).click()
+    expect(page.get_by_text("Email settings saved.",exact=True)).to_be_visible()
+    page.reload()
+    expect(page.get_by_role("combobox").filter(has=page.locator('option[value="mailgun"]'))).to_have_value("mailgun")
+    expect(page.get_by_label("Mailgun domain",exact=True)).to_have_value("mg.example.com")
+    expect(page.get_by_role("combobox").filter(has=page.locator('option[value="eu"]'))).to_have_value("eu")
+    expect(page.get_by_text("API key (configured)",exact=True)).to_be_visible()
     page.unroute("**/api/admin/settings/smtp/test",fake_delivery)
     checks["smtp_save_before_test_override_auto_port_and_conflict_draft"]="PASS"
 

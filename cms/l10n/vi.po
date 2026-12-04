@@ -24257,3 +24257,159 @@ msgstr "Khôi phục nội dung hợp lệ gần nhất"
 #: admin:tinymce.editor
 msgid "Add text"
 msgstr "Thêm văn bản"
+
+#: admin:api.smtp
+msgid "Could not load email settings."
+msgstr "Không thể tải cấu hình email."
+
+#: admin:api.smtp
+msgid "Could not save email settings."
+msgstr "Không thể lưu cấu hình email."
+
+#: admin:api.smtp
+msgid "Could not send test email."
+msgstr "Không thể gửi email kiểm tra."
+
+#: admin:api.smtp
+msgid "Could not resend email notification."
+msgstr "Không thể gửi lại thông báo email."
+
+#: admin:shell.smtp
+msgid "Email notifications"
+msgstr "Thông báo Email"
+
+#: admin:feature.contact.smtpsettingspanel
+msgid "Choose an email provider to notify admins on new contact form submissions. Submissions are always stored even if delivery fails."
+msgstr "Chọn nhà cung cấp email để gửi thông báo cho quản trị viên khi có thư liên hệ mới. Nội dung khách gửi luôn được lưu ngay cả khi việc gửi email thất bại."
+
+#: admin:feature.contact.smtpsettingspanel
+msgid "Enable email notifications"
+msgstr "Bật thông báo qua email"
+
+#: admin:feature.contact.smtpsettingspanel
+msgid "Email provider"
+msgstr "Nhà cung cấp email"
+
+#: admin:feature.contact.emailproviderfields
+msgid "Mailgun domain"
+msgstr "Tên miền Mailgun"
+
+#: admin:feature.contact.emailproviderfields
+msgid "Mailgun region"
+msgstr "Khu vực Mailgun"
+
+#: admin:feature.contact.emailproviderfields
+msgid "US (api.mailgun.net)"
+msgstr "Hoa Kỳ (api.mailgun.net)"
+
+#: admin:feature.contact.emailproviderfields
+msgid "EU (api.eu.mailgun.net)"
+msgstr "Châu Âu (api.eu.mailgun.net)"
+
+#: admin:feature.contact.emailproviderfields
+msgid "Fixed HTTPS endpoint:"
+msgstr "Endpoint HTTPS cố định:"
+
+#: admin:feature.contact.emailproviderfields
+msgid "Provider changed. Enter a new credential for the selected provider or clear the saved credential before saving."
+msgstr "Đã đổi nhà cung cấp. Hãy nhập khóa xác thực mới cho nhà cung cấp đã chọn hoặc xóa khóa cũ trước khi lưu."
+
+#: admin:feature.contact.emailproviderfields
+msgid "API key ({{status}})"
+msgstr "API key ({{status}})"
+
+#: admin:feature.contact.emailproviderfields
+msgid "Keep current API key"
+msgstr "Giữ API key hiện tại"
+
+#: admin:feature.contact.emailproviderfields
+msgid "Set a new API key"
+msgstr "Đặt API key mới"
+
+#: admin:feature.contact.emailproviderfields
+msgid "Clear API key"
+msgstr "Xóa API key"
+
+#: admin:feature.contact.emailproviderfields
+msgid "New API key"
+msgstr "API key mới"
+
+#: admin:feature.contact.smtpsettingspanel
+msgid "Save email settings"
+msgstr "Lưu cấu hình email"
+
+#: admin:feature.contact.smtpsettingspanel
+msgid "Email settings saved."
+msgstr "Đã lưu cấu hình email."
+
+#: admin:feature.contact.smtpsettingspanel
+msgid "Test email sent successfully."
+msgstr "Đã gửi email kiểm tra thành công."
+
+#: admin:app.smtp_error
+msgid "Email settings failed."
+msgstr "Lỗi cấu hình email."
+
+#: admin:feature.contact.contactmessagedetails
+msgid "Email notification history"
+msgstr "Lịch sử gửi thông báo email"
+
+#: admin:feature.contact.contactmessagedetails
+msgid "Attempt #{{attempt}} ({{provider}}): {{state}}"
+msgstr "Lần thử #{{attempt}} ({{provider}}): {{state}}"
+
+#: admin:feature.contact.contactmessagedetails
+msgid "Resend email notification"
+msgstr "Gửi lại thông báo email"
+
+#: admin:feature.operations.restorepanel
+msgid "Unlocked safe mode for generation {{value1}}. Email notifications remain {{value2}} until reconfigured."
+msgstr "Đã mở khóa safe mode cho generation {{value1}}. Thông báo email vẫn giữ {{value2}} cho tới khi cấu hình lại."
+
+#: admin:feature.operations.restorepanel
+msgid "Public pages are noindex; contact, plugins and email notifications are temporarily disabled"
+msgstr "Trang công khai đang là noindex; form liên hệ, plugin và thông báo email tạm thời bị tắt"
+
+#: server:error:smtp.invalid_provider
+msgid "Invalid email provider."
+msgstr "Nhà cung cấp email không hợp lệ."
+
+#: server:error:smtp.invalid_api_key
+msgid "Invalid API key (1..=1024 printable ASCII characters without whitespace or control characters)."
+msgstr "API key không hợp lệ (1..=1024 ký tự ASCII, không chứa khoảng trắng hoặc ký tự điều khiển)."
+
+#: server:error:smtp.invalid_mailgun_domain
+msgid "Invalid Mailgun domain."
+msgstr "Tên miền Mailgun không hợp lệ."
+
+#: server:error:smtp.unexpected_mailgun_config
+msgid "Mailgun configuration is only valid when Mailgun is selected."
+msgstr "Cấu hình Mailgun chỉ áp dụng khi chọn nhà cung cấp Mailgun."
+
+#: server:error:smtp.provider_switch_keep_forbidden
+msgid "Cannot reuse saved credentials when switching email providers; enter a new credential or clear the existing one."
+msgstr "Không thể giữ lại thông tin xác thực cũ khi chuyển nhà cung cấp email; hãy nhập khóa mới hoặc xóa thông tin xác thực."
+
+#: server:error:smtp.api_key_required_to_enable
+msgid "An API key is required to enable the selected email provider."
+msgstr "Cần nhập API key để bật nhà cung cấp email đã chọn."
+
+#: server:error:smtp.secret_missing_for_test
+msgid "No API key is configured for the selected email provider."
+msgstr "Chưa cấu hình API key cho nhà cung cấp email hiện tại."
+
+#: server:error:smtp.invalid_provider_config_for_test
+msgid "Email provider configuration is incomplete or invalid for testing."
+msgstr "Cấu hình nhà cung cấp email chưa hợp lệ để gửi thử."
+
+#: server:error:smtp.invalid_backup_provider_config
+msgid "Email provider configuration in backup is invalid."
+msgstr "Cấu hình nhà cung cấp email trong backup không hợp lệ."
+
+#: server:error:smtp.delivery_schedule_failed
+msgid "Could not schedule email delivery task."
+msgstr "Không thể điều phối tác vụ gửi email."
+
+#: server:error:smtp.invalid_mailgun_region
+msgid "Mailgun region must be us or eu."
+msgstr "Khu vực Mailgun phải là us hoặc eu."

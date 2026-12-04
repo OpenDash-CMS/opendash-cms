@@ -288,7 +288,7 @@ export function buildMenuTree(
         { label: __("Homepage & reading"), hash: '#/settings/reading' },
         { label: __("Permalinks"), hash: '#/settings/permalinks' },
         { label: __("Multilingual"), hash: '#/settings/multilingual', adminOnly: true },
-        { label: __("Email (SMTP)"), hash: '#/settings/smtp' },
+        { label: __("Email notifications"), hash: '#/settings/smtp' },
         ...(isAdmin
           ? visibleOptionsPages
               .filter(page => page.parent_menu === 'settings')
