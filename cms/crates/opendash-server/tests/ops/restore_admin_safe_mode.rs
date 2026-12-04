@@ -4,7 +4,7 @@ use std::{
     path::{Path, PathBuf},
     process::{Child, Command, Stdio},
     sync::atomic::{AtomicU64, Ordering},
-    time::Duration,
+    time::{Duration, Instant},
 };
 
 use reqwest::{Client, StatusCode};
@@ -117,7 +117,10 @@ async fn poll_job_until_terminal(
     cookie: &str,
     job_id: &str,
 ) -> Value {
-    for _ in 0..150 {
+    let started = Instant::now();
+    let mut last_state = String::new();
+    let mut last_code = None;
+    while started.elapsed() < Duration::from_secs(120) {
         let resp = client
             .get(format!("{base_url}/api/admin/operations/jobs/{job_id}"))
             .header(reqwest::header::COOKIE, cookie)
@@ -127,12 +130,16 @@ async fn poll_job_until_terminal(
         assert_eq!(resp.status(), StatusCode::OK);
         let job: Value = resp.json().await.expect("job json");
         let state = job["state"].as_str().unwrap_or("");
-        if matches!(state, "succeeded" | "failed" | "cancelled") {
+        if matches!(state, "succeeded" | "failed" | "cancelled" | "interrupted") {
             return job;
         }
+        last_state = state.to_owned();
+        last_code = job["error_code"].as_str().map(str::to_owned);
         tokio::time::sleep(Duration::from_millis(100)).await;
     }
-    panic!("job {job_id} did not reach terminal state");
+    panic!(
+        "job {job_id} did not reach terminal state; last state={last_state}, code={last_code:?}"
+    );
 }
 
 #[tokio::test]

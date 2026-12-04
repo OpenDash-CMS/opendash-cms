@@ -154,3 +154,5 @@ The same typed-host rejection boundary includes HostBytes for Admin byte-body en
 - `cms/crates/opendash-server/src/routes/themes/packages_and_overrides/studio_preview.rs`
 - `cms/crates/opendash-server/src/routes/themes/packages_and_overrides/override_if_match.rs`
 - `cms/crates/opendash-server/src/routes/themes/packages_and_overrides/theme_functions_get_settings.rs`
+
+Final scoped verification repair: `tests/ops/restore_admin_safe_mode.rs` used a15-second iteration-count job wait and timed out in the full sweep, while the isolated full case passed in27.60 seconds. Use a bounded120-second monotonic deadline, return every terminal state (including interrupted), and print last state/code on timeout. Success, safe-mode, ACL, activation and data-preservation assertions are unchanged. This changes only fixture waiting, not backup/restore limits or runtime deadlines.
