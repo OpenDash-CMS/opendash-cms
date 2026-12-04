@@ -60,7 +60,7 @@ pub(crate) async fn execute_snapshot_worker(req: &SnapshotWorkerRequest) -> ApiR
     ensure_private_directory_tree(&req.snapshot_dir)?;
 
     let opts = SqliteConnectOptions::new()
-        .filename(paths.db_path())
+        .filename(crate::paths::sqlite_open_path(paths.db_path()))
         .create_if_missing(false)
         .read_only(true);
     let db = sqlx::SqlitePool::connect_with(opts)

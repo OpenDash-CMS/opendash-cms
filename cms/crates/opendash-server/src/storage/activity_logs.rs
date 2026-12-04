@@ -63,10 +63,12 @@ async fn activity_pool(main_db: &SqlitePool) -> ApiResult<SqlitePool> {
         sqlx::raw_sql(ACTIVITY_SCHEMA_SQL).execute(main_db).await?;
         return Ok(main_db.clone());
     }
-    let activity_path = Path::new(&main_file)
-        .parent()
-        .unwrap_or_else(|| Path::new("."))
-        .join("activity.db");
+    let activity_path = crate::paths::sqlite_open_path(
+        &Path::new(&main_file)
+            .parent()
+            .unwrap_or_else(|| Path::new("."))
+            .join("activity.db"),
+    );
     if let Some(existing) = ACTIVITY_POOLS.read().await.get(&activity_path).cloned() {
         return Ok(existing);
     }

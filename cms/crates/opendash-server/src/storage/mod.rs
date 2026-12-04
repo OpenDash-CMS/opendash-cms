@@ -52,6 +52,7 @@ use sqlx::{
 pub static MIGRATOR: sqlx::migrate::Migrator = sqlx::migrate!("../../migrations");
 
 pub async fn init_db(db_path: &Path) -> Result<SqlitePool, Box<dyn std::error::Error>> {
+    let db_path = crate::paths::sqlite_open_path(db_path);
     if let Some(parent) = db_path
         .parent()
         .filter(|parent| !parent.as_os_str().is_empty())
@@ -60,7 +61,7 @@ pub async fn init_db(db_path: &Path) -> Result<SqlitePool, Box<dyn std::error::E
     }
 
     let options = SqliteConnectOptions::new()
-        .filename(db_path)
+        .filename(&db_path)
         .create_if_missing(true)
         .foreign_keys(true)
         .journal_mode(SqliteJournalMode::Wal)
@@ -103,3 +104,63 @@ pub mod secret_refs;
 pub mod storage_layout_test_support;
 
 pub mod storage_layout_audit;
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::paths::SitePaths;
+    use sqlx::Connection;
+
+    #[tokio::test]
+    async fn concurrent_wal_queries_and_close_on_drop_avoid_locking_protocol() {
+        let root = std::env::temp_dir().join(format!(
+            "od-wal-conc-{}-{}",
+            std::process::id(),
+            crate::auth::generate_random_token()
+        ));
+        let raw_db = root.join("database").join("opendash.sqlite");
+        let canon = SitePaths::from_parts(root.clone(), raw_db)
+            .canonicalize_for_runtime()
+            .expect("canonicalize site paths");
+        let pool = init_db(canon.db_path()).await.expect("init_db");
+
+        let mut handles = Vec::with_capacity(6);
+        for task_idx in 0..6 {
+            let db = pool.clone();
+            handles.push(tokio::spawn(async move {
+                for iter in 0..25 {
+                    let mut conn = db.acquire().await?;
+                    if (task_idx + iter) % 2 == 0 {
+                        conn.close_on_drop();
+                    }
+                    let one: i64 = sqlx::query_scalar("SELECT 1").fetch_one(&mut *conn).await?;
+                    assert_eq!(one, 1);
+                    let tables: i64 = sqlx::query_scalar("SELECT count(*) FROM sqlite_master")
+                        .fetch_one(&mut *conn)
+                        .await?;
+                    assert!(tables > 0);
+                    if iter % 5 == 0 {
+                        let mut tx = conn.begin_with("BEGIN IMMEDIATE").await?;
+                        sqlx::query("CREATE TABLE IF NOT EXISTS _wal_probe (v INTEGER)")
+                            .execute(&mut *tx)
+                            .await?;
+                        sqlx::query("INSERT INTO _wal_probe(v) VALUES (?)")
+                            .bind(iter as i64)
+                            .execute(&mut *tx)
+                            .await?;
+                        tx.commit().await?;
+                    }
+                }
+                Ok::<(), sqlx::Error>(())
+            }));
+        }
+        for handle in handles {
+            handle
+                .await
+                .expect("task join")
+                .expect("zero SQLite errors");
+        }
+        pool.close().await;
+        let _ = std::fs::remove_dir_all(&root);
+    }
+}

@@ -265,6 +265,27 @@ impl SitePaths {
     }
 }
 
+/// Strips Windows `\\?\` from drive paths under 240 UTF-16 code units before
+/// opening SQLite so local files use local WAL/SHM locking instead of UNC mode
+/// (preserving `\\?\UNC\` and long paths, and leaving `SitePaths` canonical).
+pub(crate) fn sqlite_open_path(path: &Path) -> PathBuf {
+    #[cfg(windows)]
+    {
+        let is_verbatim_disk = matches!(
+            path.components().next(),
+            Some(std::path::Component::Prefix(p))
+                if matches!(p.kind(), std::path::Prefix::VerbatimDisk(_))
+        );
+        if is_verbatim_disk
+            && let Some(stripped) = path.to_str().and_then(|s| s.strip_prefix(r"\\?\"))
+            && stripped.encode_utf16().count() < 240
+        {
+            return PathBuf::from(stripped);
+        }
+    }
+    path.to_path_buf()
+}
+
 fn is_symlink_or_reparse(meta: &fs::Metadata) -> bool {
     if meta.file_type().is_symlink() {
         return true;
@@ -504,5 +525,36 @@ mod tests {
             packages,
             vec![themes_dir.join("aurora"), themes_dir.join("ocean")]
         );
+    }
+
+    #[test]
+    fn sqlite_open_path_strips_short_verbatim_drive_prefix_while_keeping_site_paths_canonical() {
+        let temp = TempTestDir::new("sqlite-open");
+        let raw = SitePaths::from_parts(
+            temp.path().join("site"),
+            temp.path().join("site/database/opendash.sqlite"),
+        );
+        let canon = raw
+            .canonicalize_for_runtime()
+            .expect("canonicalize runtime paths");
+        assert_eq!(
+            canon.site_root(),
+            fs::canonicalize(temp.path().join("site")).expect("canonical site_root")
+        );
+
+        let opened = sqlite_open_path(canon.db_path());
+        assert!(opened.is_absolute());
+        assert!(opened.ends_with("opendash.sqlite"));
+
+        #[cfg(windows)]
+        {
+            if canon.db_path().to_string_lossy().encode_utf16().count() < 240 {
+                assert!(!opened.to_string_lossy().starts_with(r"\\?\"));
+            }
+            let unc = Path::new(r"\\?\UNC\server\share\db.sqlite");
+            assert_eq!(sqlite_open_path(unc), unc);
+            let long_path = PathBuf::from(format!(r"\\?\C:\{}\db.sqlite", "a".repeat(240)));
+            assert_eq!(sqlite_open_path(&long_path), long_path);
+        }
     }
 }
