@@ -1,6 +1,6 @@
 //! Admin API for CPT definitions and extension field groups (`M3` / `M7-S09-T01`).
 
-use crate::l10n::host_extractors::{HostJson, HostPath, HostQuery};
+use crate::l10n::host_extractors::{HostBytes, HostJson, HostPath, HostQuery};
 use std::sync::Arc;
 
 use axum::{
@@ -96,7 +96,7 @@ pub async fn content_type_delete(
     >,
     headers: HeaderMap,
     HostPath(type_key): HostPath<String>,
-    body: Bytes,
+    HostBytes(body): HostBytes,
 ) -> ApiResult<impl IntoResponse> {
     require_admin_with_csrf(&headers, &db).await?;
     if !body.is_empty() {

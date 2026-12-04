@@ -1,4 +1,4 @@
-use crate::l10n::host_extractors::HostPath;
+use crate::l10n::host_extractors::{HostBytes, HostPath};
 use axum::{
     Extension, Json,
     body::Bytes,
@@ -185,7 +185,7 @@ pub async fn test_smtp_settings(
     State(db): State<SqlitePool>,
     Extension(smtp_service): Extension<SmtpService>,
     headers: HeaderMap,
-    bytes: Bytes,
+    HostBytes(bytes): HostBytes,
 ) -> ApiResult<Response> {
     let actor = require_admin_with_csrf(&headers, &db).await?;
     forbid_bearer_token(&actor)?;

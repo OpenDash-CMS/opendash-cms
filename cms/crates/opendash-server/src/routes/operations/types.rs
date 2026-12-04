@@ -1,6 +1,7 @@
 //! Admin operations routes: reconcile plan/apply, quarantine purge, diagnostics (M8-S02-T02).
 
 use super::*;
+use crate::l10n::host_extractors::HostPath;
 
 pub(super) use axum::{
     Json,
@@ -82,7 +83,7 @@ pub async fn download_backup_file(
     State(state): State<AppState>,
     headers: HeaderMap,
     method: axum::http::Method,
-    axum::extract::Path(id): axum::extract::Path<String>,
+    HostPath(id): HostPath<String>,
 ) -> ApiResult<impl IntoResponse> {
     require_admin(&headers, &state.db).await?;
     if !crate::storage::operations::is_valid_job_id(&id) {

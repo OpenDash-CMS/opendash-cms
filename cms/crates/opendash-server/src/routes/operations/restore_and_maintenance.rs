@@ -1,5 +1,5 @@
 use super::*;
-use crate::l10n::host_extractors::HostJson;
+use crate::l10n::host_extractors::{HostJson, HostPath};
 
 pub(crate) fn map_maintenance_error(err: MaintenanceError) -> ApiError {
     match err {
@@ -105,7 +105,7 @@ pub async fn quarantine_purge(
 pub async fn get_operation_job(
     State(state): State<AppState>,
     headers: HeaderMap,
-    axum::extract::Path(id): axum::extract::Path<String>,
+    HostPath(id): HostPath<String>,
 ) -> ApiResult<impl IntoResponse> {
     let admin = require_admin(&headers, &state.db).await?;
     forbid_bearer_token(&admin)?;

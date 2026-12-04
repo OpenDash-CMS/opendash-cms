@@ -1,4 +1,5 @@
 use super::*;
+use crate::l10n::host_extractors::HostBytes;
 
 pub async fn studio_preview(
     State(db): State<SqlitePool>,
@@ -6,7 +7,7 @@ pub async fn studio_preview(
     State(csp_policy): State<crate::routes::public::PublicCspPolicy>,
     Extension(themes_root): Extension<ThemeStoreRoot>,
     request_headers: HeaderMap,
-    body: Bytes,
+    HostBytes(body): HostBytes,
 ) -> ApiResult<Response> {
     let actor = require_admin_with_csrf(&request_headers, &db).await?;
     let content_type = request_headers

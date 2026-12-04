@@ -1,5 +1,5 @@
 use super::*;
-use crate::l10n::host_extractors::HostJson;
+use crate::l10n::host_extractors::{HostBytes, HostJson, HostPath, HostQuery};
 
 pub async fn plugin_action(
     crate::operations::AdmittedMutation(lease): crate::operations::AdmittedMutation,
@@ -16,8 +16,8 @@ pub async fn plugin_action(
     >,
     State(hooks): State<Arc<HookDispatcher>>,
     headers: HeaderMap,
-    axum::extract::Path((id, action)): axum::extract::Path<(String, String)>,
-    bytes: Bytes,
+    HostPath((id, action)): HostPath<(String, String)>,
+    HostBytes(bytes): HostBytes,
 ) -> ApiResult<Response> {
     let actor = require_session_with_csrf(&headers, &db).await?;
     let input_val: Value = if bytes.is_empty() {
@@ -92,7 +92,7 @@ pub async fn plugin_action_confirm_lifecycle(
     State(plugins): State<Arc<PluginManager>>,
     State(hooks): State<Arc<HookDispatcher>>,
     headers: HeaderMap,
-    axum::extract::Path((id, action)): axum::extract::Path<(String, String)>,
+    HostPath((id, action)): HostPath<(String, String)>,
     HostJson(input): HostJson<ConfirmPluginLifecycleInput>,
 ) -> ApiResult<Response> {
     let actor = require_session_with_csrf(&headers, &db).await?;
@@ -141,7 +141,7 @@ pub async fn plugin_action_confirm_lifecycle(
 pub async fn plugin_get_settings(
     State(db): State<SqlitePool>,
     headers: HeaderMap,
-    axum::extract::Path(id): axum::extract::Path<String>,
+    HostPath(id): HostPath<String>,
 ) -> ApiResult<Response> {
     require_admin(&headers, &db).await?;
     if !opendash_core::plugin::valid_plugin_id(&id) {
@@ -169,7 +169,7 @@ pub async fn plugin_put_settings(
     State(hooks): State<Arc<HookDispatcher>>,
     State(coordinator): State<Arc<crate::operations::SiteCoordinator>>,
     headers: HeaderMap,
-    axum::extract::Path(id): axum::extract::Path<String>,
+    HostPath(id): HostPath<String>,
     input: Result<Json<PluginSettingsPutInput>, axum::extract::rejection::JsonRejection>,
 ) -> ApiResult<Response> {
     require_admin_with_csrf(&headers, &db).await?;
@@ -328,7 +328,7 @@ pub fn validate_declarative_ui_schema_v1(
 pub async fn plugin_ui_schema(
     State(db): State<SqlitePool>,
     headers: HeaderMap,
-    axum::extract::Path(id): axum::extract::Path<String>,
+    HostPath(id): HostPath<String>,
 ) -> ApiResult<Response> {
     let actor = crate::auth::require_session(&headers, &db).await?;
     let Some((_, manifest_json, enabled)) =
@@ -440,8 +440,8 @@ pub struct PluginLogsQuery {
 pub async fn plugin_logs(
     State(db): State<SqlitePool>,
     headers: HeaderMap,
-    axum::extract::Path(id): axum::extract::Path<String>,
-    axum::extract::Query(query): axum::extract::Query<PluginLogsQuery>,
+    HostPath(id): HostPath<String>,
+    HostQuery(query): HostQuery<PluginLogsQuery>,
 ) -> ApiResult<Response> {
     require_admin(&headers, &db).await?;
     let limit = query.limit.unwrap_or(50);

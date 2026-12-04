@@ -237,7 +237,7 @@ pub async fn public_submit(
     recovery: Option<Extension<crate::config::RecoveryState>>,
     runtime_cfg: Option<Extension<crate::config::RuntimeConfigV1>>,
     connect_info: Option<Extension<ConnectInfo<SocketAddr>>>,
-    HostPath(form_id): HostPath<i64>,
+    Path(form_id): Path<i64>,
     headers: HeaderMap,
     body: Bytes,
 ) -> ApiResult<Response> {

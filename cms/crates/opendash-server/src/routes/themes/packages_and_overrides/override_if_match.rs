@@ -1,5 +1,5 @@
 use super::*;
-use crate::l10n::host_extractors::{HostJson, HostPath};
+use crate::l10n::host_extractors::{HostBytes, HostJson, HostPath};
 
 pub(crate) fn override_if_match(headers: &HeaderMap) -> ApiResult<Option<i64>> {
     let Some(raw) = headers.get(header::IF_MATCH) else {
@@ -129,7 +129,7 @@ pub async fn template_overrides_preview(
     State(block_template_cache): State<Arc<crate::page::BlockTemplateCache>>,
     Extension(themes_root): Extension<ThemeStoreRoot>,
     request_headers: HeaderMap,
-    body: Bytes,
+    HostBytes(body): HostBytes,
 ) -> ApiResult<Response> {
     let actor = require_admin_with_csrf(&request_headers, &db).await?;
     let content_type = request_headers

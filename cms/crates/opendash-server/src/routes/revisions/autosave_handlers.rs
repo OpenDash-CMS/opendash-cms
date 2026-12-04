@@ -1,4 +1,4 @@
-use crate::l10n::host_extractors::HostPath;
+use crate::l10n::host_extractors::{HostBytes, HostPath};
 use axum::{
     Json,
     body::Bytes,
@@ -81,7 +81,7 @@ pub async fn autosave_put(
     State(db): State<SqlitePool>,
     headers: HeaderMap,
     HostPath((type_key, raw_id)): HostPath<(String, String)>,
-    bytes: Bytes,
+    HostBytes(bytes): HostBytes,
 ) -> ApiResult<Response> {
     let actor = require_session_with_csrf(&headers, &db).await?;
     guard_type_key_access(&type_key, actor.user.role)?;

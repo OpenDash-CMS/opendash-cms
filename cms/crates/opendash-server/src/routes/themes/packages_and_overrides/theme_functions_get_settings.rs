@@ -1,5 +1,5 @@
 use super::*;
-use crate::l10n::host_extractors::HostPath;
+use crate::l10n::host_extractors::{HostBytes, HostPath, HostQuery};
 
 pub async fn theme_functions_get_settings(
     State(db): State<SqlitePool>,
@@ -153,7 +153,7 @@ pub async fn theme_active_action(
     State(hooks): State<Arc<crate::hooks::HookDispatcher>>,
     request_headers: HeaderMap,
     HostPath(action_id): HostPath<String>,
-    bytes: Bytes,
+    HostBytes(bytes): HostBytes,
 ) -> ApiResult<Response> {
     let actor = require_session_with_csrf(&request_headers, &db).await?;
     let input_val: serde_json::Value = if bytes.is_empty() {
@@ -221,7 +221,7 @@ pub async fn theme_active_action(
 pub async fn theme_functions_logs(
     State(db): State<SqlitePool>,
     request_headers: HeaderMap,
-    axum::extract::Query(query): axum::extract::Query<ThemeFunctionsLogsQuery>,
+    HostQuery(query): HostQuery<ThemeFunctionsLogsQuery>,
 ) -> ApiResult<Response> {
     require_admin(&request_headers, &db).await?;
     let limit = query.limit.unwrap_or(50);

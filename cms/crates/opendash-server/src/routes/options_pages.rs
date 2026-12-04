@@ -1,6 +1,6 @@
 //! Admin REST endpoints for Custom Options Pages and their multilingual values.
 
-use crate::l10n::host_extractors::{HostPath, HostQuery};
+use crate::l10n::host_extractors::{HostBytes, HostPath, HostQuery};
 use std::collections::BTreeMap;
 
 use axum::{
@@ -125,7 +125,7 @@ pub async fn options_page_delete(
     headers: HeaderMap,
     HostPath(page_key): HostPath<String>,
     HostQuery(query): HostQuery<DeleteOptionsPageQuery>,
-    body: Bytes,
+    HostBytes(body): HostBytes,
 ) -> ApiResult<Response> {
     require_admin_with_csrf(&headers, &db).await?;
     if !body.is_empty() {

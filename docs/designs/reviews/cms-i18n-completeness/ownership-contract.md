@@ -132,3 +132,25 @@ Public extension route dispatchers retain ordinary Axum extractors as well; they
 Qualification fixture correction: init_db alone leaves the legacy storage-layout path; initialize_new_layout must run exactly as production fresh startup before ensure_default_starter_theme. Assert an installed26-block Starter descriptor and a nonempty sidecar for every theme schema, so a Core-only projection cannot masquerade as current74 qualification.
 
 The middleware qualification test is explicitly isolated (`--include-ignored` with its exact filter and RUST_TEST_THREADS=1), because concurrent unit tests mutate process-wide epochs. The ordinary workspace sweep skips this benchmark; its separate mandatory execution is recorded as executed evidence, not waived.
+
+The same typed-host rejection boundary includes HostBytes for Admin byte-body endpoints, and fully qualified Axum Path/Query/Json parameter spellings. Raw bytes still delegate to Axum with the same body limits. Public submit/extension/protocol endpoints retain their existing extractors. Exact additional adapted files:
+- `cms/crates/opendash-server/src/routes/contact.rs`
+- `cms/crates/opendash-server/src/routes/smtp.rs`
+- `cms/crates/opendash-server/src/routes/options_pages.rs`
+- `cms/crates/opendash-server/src/routes/builder.rs`
+- `cms/crates/opendash-server/src/routes/content.rs`
+- `cms/crates/opendash-server/src/routes/entries/provider_action.rs`
+- `cms/crates/opendash-server/src/routes/plugin/settings_and_actions.rs`
+- `cms/crates/opendash-server/src/routes/plugin/packages_and_lifecycle.rs`
+- `cms/crates/opendash-server/src/routes/operations/types.rs`
+- `cms/crates/opendash-server/src/routes/operations/restore_and_maintenance.rs`
+- `cms/crates/opendash-server/src/routes/operations/backup.rs`
+- `cms/crates/opendash-server/src/routes/revisions/revisions_handlers.rs`
+- `cms/crates/opendash-server/src/routes/revisions/autosave_handlers.rs`
+- `cms/crates/opendash-server/src/routes/themes/package_lifecycle.rs`
+- `cms/crates/opendash-server/src/routes/themes/options_and_import.rs`
+- `cms/crates/opendash-server/src/routes/media/upload_and_read.rs`
+- `cms/crates/opendash-server/src/routes/media/regenerate.rs`
+- `cms/crates/opendash-server/src/routes/themes/packages_and_overrides/studio_preview.rs`
+- `cms/crates/opendash-server/src/routes/themes/packages_and_overrides/override_if_match.rs`
+- `cms/crates/opendash-server/src/routes/themes/packages_and_overrides/theme_functions_get_settings.rs`

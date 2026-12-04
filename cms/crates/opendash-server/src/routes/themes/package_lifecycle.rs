@@ -1,6 +1,6 @@
 //! Current package HTTP metadata and journaled update/delete endpoints.
 use super::ThemeStoreRoot;
-use crate::l10n::host_extractors::HostQuery;
+use crate::l10n::host_extractors::{HostBytes, HostQuery};
 use crate::{
     auth::require_admin_with_csrf,
     error::{ApiError, ApiResult},
@@ -134,7 +134,7 @@ pub async fn update_theme(
     Extension(root): Extension<ThemeStoreRoot>,
     RoutePath(key): RoutePath<String>,
     headers: HeaderMap,
-    bytes: Bytes,
+    HostBytes(bytes): HostBytes,
 ) -> ApiResult<Response> {
     require_admin_with_csrf(&headers, &db).await?;
     let id = opendash_core::package_storage::decode_id_key(&key).map_err(ApiError::bad_request)?;
@@ -230,7 +230,7 @@ pub async fn update_plugin(
     State(manager): State<Arc<PluginManager>>,
     RoutePath(id): RoutePath<String>,
     headers: HeaderMap,
-    bytes: Bytes,
+    HostBytes(bytes): HostBytes,
 ) -> ApiResult<Response> {
     require_admin_with_csrf(&headers, &db).await?;
     let expected = generation(&headers)?;

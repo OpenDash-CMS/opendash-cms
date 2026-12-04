@@ -1,4 +1,4 @@
-use crate::l10n::host_extractors::HostPath;
+use crate::l10n::host_extractors::{HostBytes, HostPath};
 use axum::{
     Json,
     body::Bytes,
@@ -173,7 +173,7 @@ pub async fn revision_restore(
     State(hooks): State<Arc<HookDispatcher>>,
     headers: HeaderMap,
     HostPath((type_key, raw_id, raw_rev_id)): HostPath<(String, String, String)>,
-    bytes: Bytes,
+    HostBytes(bytes): HostBytes,
 ) -> ApiResult<Response> {
     let actor = require_session_with_csrf(&headers, &db).await?;
     guard_type_key_access(&type_key, actor.user.role)?;

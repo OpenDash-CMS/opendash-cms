@@ -1,4 +1,4 @@
-use crate::l10n::host_extractors::HostPath;
+use crate::l10n::host_extractors::{HostBytes, HostPath};
 use std::sync::Arc;
 
 use axum::{
@@ -374,7 +374,7 @@ pub async fn entry_builder_put(
     State(hooks): State<Arc<HookDispatcher>>,
     headers: HeaderMap,
     HostPath((type_key, id)): HostPath<(String, i64)>,
-    bytes: Bytes,
+    HostBytes(bytes): HostBytes,
 ) -> ApiResult<Response> {
     let actor = if type_key == "pattern" {
         require_admin_with_csrf(&headers, &db).await?
@@ -406,7 +406,7 @@ pub async fn entry_builder_preview(
     headers: HeaderMap,
     HostPath((type_key, id)): HostPath<(String, i64)>,
     RawQuery(raw): RawQuery,
-    bytes: Bytes,
+    HostBytes(bytes): HostBytes,
 ) -> ApiResult<Response> {
     let actor = if type_key == "pattern" {
         require_admin_with_csrf(&headers, &db).await?
@@ -457,7 +457,7 @@ pub async fn entry_builder_reset(
     State(hooks): State<Arc<HookDispatcher>>,
     headers: HeaderMap,
     HostPath((type_key, id)): HostPath<(String, i64)>,
-    bytes: Bytes,
+    HostBytes(bytes): HostBytes,
 ) -> ApiResult<Response> {
     let actor = if type_key == "pattern" {
         require_admin_with_csrf(&headers, &db).await?

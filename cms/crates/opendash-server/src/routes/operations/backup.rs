@@ -1,5 +1,5 @@
 use super::*;
-use crate::l10n::host_extractors::HostJson;
+use crate::l10n::host_extractors::{HostJson, HostPath, HostQuery};
 
 pub(super) fn count_existing_backup_artifacts(paths: &crate::paths::SitePaths) -> usize {
     let dir = paths.backups_artifacts_dir();
@@ -166,7 +166,7 @@ pub async fn create_backup(
 pub async fn cancel_operation_job(
     State(state): State<AppState>,
     headers: HeaderMap,
-    axum::extract::Path(id): axum::extract::Path<String>,
+    HostPath(id): HostPath<String>,
     req: Option<Json<CancelJobRequest>>,
 ) -> ApiResult<impl IntoResponse> {
     let admin = require_admin_with_csrf(&headers, &state.db).await?;
@@ -218,7 +218,7 @@ pub async fn cancel_operation_job(
 pub async fn list_backups(
     State(state): State<AppState>,
     headers: HeaderMap,
-    axum::extract::Query(query): axum::extract::Query<ListBackupsQuery>,
+    HostQuery(query): HostQuery<ListBackupsQuery>,
 ) -> ApiResult<impl IntoResponse> {
     let admin = require_admin(&headers, &state.db).await?;
     forbid_bearer_token(&admin)?;
@@ -292,7 +292,7 @@ pub async fn list_backups(
 pub async fn delete_backup_artifact(
     State(state): State<AppState>,
     headers: HeaderMap,
-    axum::extract::Path(id): axum::extract::Path<String>,
+    HostPath(id): HostPath<String>,
 ) -> ApiResult<impl IntoResponse> {
     let admin = require_admin_with_csrf(&headers, &state.db).await?;
     forbid_bearer_token(&admin)?;

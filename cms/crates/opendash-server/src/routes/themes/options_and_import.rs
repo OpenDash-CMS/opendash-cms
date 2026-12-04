@@ -1,11 +1,12 @@
 use super::*;
+use crate::l10n::host_extractors::HostBytes;
 
 pub async fn theme_install(
     crate::operations::AdmittedMutation(_lease): crate::operations::AdmittedMutation,
     State(db): State<SqlitePool>,
     Extension(themes_root): Extension<ThemeStoreRoot>,
     request_headers: HeaderMap,
-    bytes: Bytes,
+    HostBytes(bytes): HostBytes,
 ) -> ApiResult<Response> {
     require_admin_with_csrf(&request_headers, &db).await?;
     let content_type = request_headers

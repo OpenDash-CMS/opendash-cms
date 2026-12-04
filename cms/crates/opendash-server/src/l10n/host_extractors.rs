@@ -21,6 +21,19 @@ fn host_rejection(error: impl IntoResponse, code: Option<&'static str>) -> Respo
 
 pub struct HostJson<T>(pub T);
 
+pub struct HostBytes(pub axum::body::Bytes);
+
+impl<S: Send + Sync> FromRequest<S> for HostBytes {
+    type Rejection = Response;
+
+    async fn from_request(request: Request, state: &S) -> Result<Self, Self::Rejection> {
+        axum::body::Bytes::from_request(request, state)
+            .await
+            .map(Self)
+            .map_err(|error| host_rejection(error, None))
+    }
+}
+
 impl<S, T> FromRequest<S> for HostJson<T>
 where
     S: Send + Sync,
@@ -82,6 +95,46 @@ where
 mod tests {
     use super::*;
     use axum::body::{Body, to_bytes};
+
+    #[tokio::test]
+    async fn byte_payload_is_opaque_but_framework_buffer_failure_is_host_owned() {
+        let input = Request::new(Body::from(vec![0_u8, 255, 65]));
+        let bytes = HostBytes::from_request(input, &())
+            .await
+            .unwrap_or_else(|_| panic!("valid bytes rejected"))
+            .0;
+        assert_eq!(bytes.as_ref(), &[0, 255, 65]);
+        struct BrokenBody;
+        impl http_body::Body for BrokenBody {
+            type Data = axum::body::Bytes;
+            type Error = std::io::Error;
+            fn poll_frame(
+                self: std::pin::Pin<&mut Self>,
+                _: &mut std::task::Context<'_>,
+            ) -> std::task::Poll<Option<Result<http_body::Frame<Self::Data>, Self::Error>>>
+            {
+                std::task::Poll::Ready(Some(Err(std::io::Error::other("fixture"))))
+            }
+        }
+        let expected = axum::body::Bytes::from_request(Request::new(Body::new(BrokenBody)), &())
+            .await
+            .err()
+            .unwrap()
+            .into_response();
+        let actual = HostBytes::from_request(Request::new(Body::new(BrokenBody)), &())
+            .await
+            .err()
+            .unwrap();
+        assert_eq!(actual.status(), expected.status());
+        assert!(matches!(
+            actual.extensions().get::<ErrorLocalizationPolicy>(),
+            Some(ErrorLocalizationPolicy::CoreText)
+        ));
+        assert_eq!(
+            to_bytes(actual.into_body(), 4096).await.unwrap(),
+            to_bytes(expected.into_body(), 4096).await.unwrap()
+        );
+    }
 
     fn request(body: &'static str, content_type: bool) -> Request {
         let mut builder = Request::builder().method("POST");

@@ -236,6 +236,8 @@ npm --prefix cms/admin run typecheck
 npm --prefix cms/admin run build
 node cms/scripts/check-i18n.mjs --strict
 node cms/admin/scripts/test-i18n-completeness.mjs
+# Isolated optimized adapter qualification (separate from the workspace sweep):
+CARGO_PROFILE_TEST_OPT_LEVEL=1 OPENDASH_I18N_BENCH_PROFILE=test-opt-level-1 RUST_TEST_THREADS=1 cargo test --manifest-path cms/Cargo.toml -p opendash-server --bin opendash qualify_metadata_response_with_real_catalogs_and_observed_source_queries -- --include-ignored --nocapture
 python3 cms/scripts/run-tests.py --changed
 python3 cms/scripts/cms_i18n_completeness_e2e.py --help
 git diff --check

@@ -1,5 +1,6 @@
 //! Cooperative multi-batch responsive variant status and regeneration routes.
 
+use crate::l10n::host_extractors::HostBytes;
 use std::{
     path::PathBuf,
     sync::{
@@ -88,7 +89,7 @@ pub async fn media_variants_regenerate(
     State(store): State<Arc<MediaStore>>,
     State(coordinator): State<Arc<SiteCoordinator>>,
     headers: HeaderMap,
-    bytes: Bytes,
+    HostBytes(bytes): HostBytes,
 ) -> ApiResult<Response> {
     let actor = require_admin_with_csrf(&headers, &db).await?;
     if MEDIA_REGENERATE_ACTIVE
@@ -459,7 +460,7 @@ mod tests {
             State(store),
             State(coordinator.clone()),
             headers,
-            Bytes::from_static(b"{}"),
+            HostBytes(Bytes::from_static(b"{}")),
         )
         .await
         .expect_err("maintenance must reject regenerate with 503");

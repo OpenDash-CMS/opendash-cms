@@ -1,6 +1,6 @@
 //! Authenticated media upload, metadata listing, responsive variant serving, and delete routing.
 
-use crate::l10n::host_extractors::{HostPath, HostQuery};
+use crate::l10n::host_extractors::{HostBytes, HostPath, HostQuery};
 use std::{path::PathBuf, pin::Pin, sync::Arc};
 
 use axum::{
@@ -116,7 +116,7 @@ pub async fn media_upload(
     State(store): State<Arc<MediaStore>>,
     State(coordinator): State<Arc<SiteCoordinator>>,
     headers: HeaderMap,
-    bytes: Bytes,
+    HostBytes(bytes): HostBytes,
 ) -> ApiResult<Response> {
     require_session_with_csrf(&headers, &db).await?;
     if bytes.is_empty() || bytes.len() > MAX_MEDIA_BYTES {

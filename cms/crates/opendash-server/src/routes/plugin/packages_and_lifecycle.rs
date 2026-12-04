@@ -1,4 +1,5 @@
 use super::*;
+use crate::l10n::host_extractors::{HostBytes, HostPath, HostQuery};
 
 pub(super) async fn maybe_spawn_projection_recompute(
     db: &SqlitePool,
@@ -51,7 +52,7 @@ pub async fn plugin_install(
     State(hooks): State<Arc<HookDispatcher>>,
     State(coordinator): State<Arc<crate::operations::SiteCoordinator>>,
     headers: HeaderMap,
-    bytes: Bytes,
+    HostBytes(bytes): HostBytes,
 ) -> ApiResult<Response> {
     require_admin_with_csrf(&headers, &db).await?;
 
@@ -111,8 +112,8 @@ pub async fn plugin_run(
     State(db): State<SqlitePool>,
     State(hooks): State<Arc<HookDispatcher>>,
     headers: HeaderMap,
-    axum::extract::Path(id): axum::extract::Path<String>,
-    bytes: Bytes,
+    HostPath(id): HostPath<String>,
+    HostBytes(bytes): HostBytes,
 ) -> ApiResult<Response> {
     require_admin_with_csrf(&headers, &db).await?;
 
@@ -166,7 +167,7 @@ pub async fn plugin_disable(
     State(hooks): State<Arc<HookDispatcher>>,
     State(coordinator): State<Arc<crate::operations::SiteCoordinator>>,
     headers: HeaderMap,
-    axum::extract::Path(id): axum::extract::Path<String>,
+    HostPath(id): HostPath<String>,
 ) -> ApiResult<Response> {
     require_admin_with_csrf(&headers, &db).await?;
 
@@ -224,7 +225,7 @@ pub async fn plugin_enable(
     State(hooks): State<Arc<HookDispatcher>>,
     State(coordinator): State<Arc<crate::operations::SiteCoordinator>>,
     headers: HeaderMap,
-    axum::extract::Path(id): axum::extract::Path<String>,
+    HostPath(id): HostPath<String>,
 ) -> ApiResult<Response> {
     require_admin_with_csrf(&headers, &db).await?;
 
@@ -342,8 +343,8 @@ pub async fn plugin_delete(
     >,
     State(coordinator): State<Arc<crate::operations::SiteCoordinator>>,
     headers: HeaderMap,
-    axum::extract::Path(id): axum::extract::Path<String>,
-    axum::extract::Query(query): axum::extract::Query<PluginDeleteQuery>,
+    HostPath(id): HostPath<String>,
+    HostQuery(query): HostQuery<PluginDeleteQuery>,
 ) -> ApiResult<Response> {
     require_admin_with_csrf(&headers, &db).await?;
     let plugins_root = coordinator.paths().site_root().join("plugins");
