@@ -33541,3 +33541,267 @@ msgstr "col_span trường '{0}' phải nằm trong khoảng 1..=12."
 #: server:error:contact.contact_form_already_exists
 msgid "Contact form '{0}' already exists."
 msgstr "Contact form '{0}' đã tồn tại."
+
+#: cms:mcp-oauth
+msgid "Could not load OAuth authorization request."
+msgstr "Không thể tải yêu cầu ủy quyền OAuth."
+
+#: cms:mcp-oauth
+msgid "Could not complete OAuth authorization."
+msgstr "Không thể hoàn tất ủy quyền OAuth."
+
+#: cms:mcp-oauth
+msgid "Could not load connected OAuth apps."
+msgstr "Không thể tải danh sách ứng dụng OAuth đã kết nối."
+
+#: cms:mcp-oauth
+msgid "Could not revoke OAuth app."
+msgstr "Không thể thu hồi ứng dụng OAuth."
+
+#: cms:mcp-oauth
+msgid "Theme Developer (Code + functions.js)"
+msgstr "Nhà phát triển Theme (Code + functions.js)"
+
+#: cms:mcp-oauth
+msgid "Connected OAuth Apps"
+msgstr "Ứng dụng OAuth đã kết nối"
+
+#: cms:mcp-oauth
+msgid "Connected OAuth Apps (MCP)"
+msgstr "Ứng dụng OAuth đã kết nối (MCP)"
+
+#: cms:mcp-oauth
+msgid "Applications registered via OAuth 2.1 / Dynamic Client Registration."
+msgstr "Các ứng dụng đã đăng ký qua OAuth 2.1 / Dynamic Client Registration."
+
+#: cms:mcp-oauth
+msgid "Application"
+msgstr "Ứng dụng"
+
+#: cms:mcp-oauth
+msgid "Scopes"
+msgstr "Phạm vi quyền"
+
+#: cms:mcp-oauth
+msgid "No connected OAuth applications."
+msgstr "Chưa có ứng dụng OAuth nào được kết nối."
+
+#: cms:mcp-oauth
+msgid "Revoke OAuth Application"
+msgstr "Thu hồi ứng dụng OAuth"
+
+#: cms:mcp-oauth
+msgid "All active MCP access and refresh tokens for this application will be revoked immediately."
+msgstr "Mọi access token và refresh token MCP đang hoạt động của ứng dụng này sẽ bị thu hồi ngay lập tức."
+
+#: cms:mcp-oauth
+msgid "Invalid OAuth request."
+msgstr "Yêu cầu OAuth không hợp lệ."
+
+#: cms:mcp-oauth
+msgid "Authorize MCP Application"
+msgstr "Ủy quyền ứng dụng MCP"
+
+#: cms:mcp-oauth
+msgid "Review the application and permissions before granting access to your OpenDash site."
+msgstr "Kiểm tra thông tin ứng dụng và quyền truy cập trước khi cấp quyền vào trang OpenDash của bạn."
+
+#: cms:mcp-oauth
+msgid "Loading authorization details..."
+msgstr "Đang tải thông tin ủy quyền..."
+
+#: cms:mcp-oauth
+msgid "Redirect destination:"
+msgstr "Đích chuyển hướng:"
+
+#: cms:mcp-oauth
+msgid "High-privilege scope requested:"
+msgstr "Yêu cầu quyền đặc quyền cao:"
+
+#: cms:mcp-oauth
+msgid "theme_code:write allows editing theme templates, assets, and server-side functions.js."
+msgstr "theme_code:write cho phép chỉnh sửa template, asset của theme và tệp functions.js phía máy chủ."
+
+#: cms:mcp-oauth
+msgid "Requested permissions"
+msgstr "Quyền được yêu cầu"
+
+#: cms:mcp-oauth
+msgid "Deny"
+msgstr "Từ chối"
+
+#: cms:mcp-oauth
+msgid "Approve"
+msgstr "Chấp thuận"
+
+#: cms:mcp-oauth
+msgid "Back to Dashboard"
+msgstr "Quay lại Bảng điều khiển"
+
+#: cms:mcp-theme-errors
+msgid "The theme does not support reading files directly."
+msgstr "Theme không hỗ trợ đọc tệp trực tiếp."
+
+#: cms:mcp-theme-errors
+msgid "The file exceeds the text read size limit."
+msgstr "Tệp vượt quá giới hạn đọc text."
+
+#: cms:mcp-theme-errors
+msgid "The theme is not an on-disk folder theme."
+msgstr "Theme không phải folder theme trên đĩa."
+
+#: cms:mcp-theme-errors
+msgid "The theme ID in theme.json does not match."
+msgstr "Theme ID trong theme.json không khớp."
+
+#: cms:mcp-theme-errors
+msgid "Invalid preview route."
+msgstr "Route preview không hợp lệ."
+
+#: cms:mcp-theme-errors
+msgid "The OAuth client does not exist or has been revoked."
+msgstr "OAuth client không tồn tại hoặc đã bị thu hồi."
+
+#: cms:mcp-theme-errors
+msgid "The redirect_uri does not match the registered client."
+msgstr "redirect_uri không khớp client đã đăng ký."
+
+#: cms:mcp-theme-errors
+msgid "Invalid PKCE S256 code_challenge."
+msgstr "code_challenge PKCE S256 không hợp lệ."
+
+#: cms:mcp-theme-errors
+msgid "Requested scopes exceed the client's registered scopes."
+msgstr "Scope vượt quá đăng ký của client."
+
+#: cms:mcp-theme-errors
+msgid "The resource does not match /mcp."
+msgstr "resource không khớp /mcp."
+
+#: cms:mcp-theme-errors
+msgid "Invalid redirect_uri."
+msgstr "redirect_uri không hợp lệ."
+
+#: cms:mcp-theme-errors
+msgid "Active OAuth client not found."
+msgstr "Không tìm thấy OAuth client đang hoạt động."
+
+#: cms:mcp-theme-errors
+msgid "scope cannot be empty"
+msgstr "Phạm vi quyền (scope) không được để trống."
+
+#: cms:mcp-theme-errors
+msgid "invalid_scope"
+msgstr "Phạm vi quyền (scope) không hợp lệ."
+
+#: cms:mcp-theme-errors
+msgid "admin scope is forbidden for OAuth"
+msgstr "Không được phép cấp quyền 'admin' cho OAuth."
+
+#: cms:mcp-theme-errors
+msgid "Active OAuth client limit (64) reached; revoke an older application first."
+msgstr "Đã đạt giới hạn 64 OAuth client hoạt động; hãy thu hồi ứng dụng cũ trước."
+
+#: cms:mcp-theme-errors
+msgid "Invalid or revoked OAuth client."
+msgstr "OAuth client không hợp lệ hoặc đã bị thu hồi."
+
+#: cms:mcp-theme-errors
+msgid "OAuth client authentication failed."
+msgstr "Xác thực OAuth client thất bại."
+
+#: cms:mcp-theme-errors
+msgid "Invalid authorization code."
+msgstr "Authorization code không hợp lệ."
+
+#: cms:mcp-theme-errors
+msgid "The authorization code has been used, expired, or has an invalid PKCE verifier or redirect_uri."
+msgstr "Authorization code đã dùng, hết hạn hoặc sai PKCE/redirect_uri."
+
+#: cms:mcp-theme-errors
+msgid "Invalid refresh token."
+msgstr "Refresh token không hợp lệ."
+
+#: cms:mcp-theme-errors
+msgid "The refresh token was revoked due to detected reuse."
+msgstr "Refresh token đã bị thu hồi do phát hiện dùng lại."
+
+#: cms:mcp-theme-errors
+msgid "The refresh token has expired or been revoked."
+msgstr "Refresh token đã hết hạn hoặc bị thu hồi."
+
+#: cms:mcp-theme-errors
+msgid "A batch must contain between 1 and 50 files."
+msgstr "Batch phải chứa từ 1 đến 50 tệp."
+
+#: cms:mcp-theme-errors
+msgid "Total batch size exceeds 4 MiB."
+msgstr "Tổng kích thước batch vượt quá 4 MiB."
+
+#: cms:mcp-theme-errors
+msgid "The theme folder was modified concurrently; please retry."
+msgstr "Thư mục theme đã bị thay đổi đồng thời; hãy thử lại."
+
+#: cms:mcp-theme-errors
+msgid "Invalid theme slug or collides with a built-in theme."
+msgstr "Slug theme không hợp lệ hoặc trùng built-in."
+
+#: cms:mcp-theme-errors
+msgid "The theme folder already exists."
+msgstr "Thư mục theme đã tồn tại."
+
+#: cms:mcp-theme-errors
+msgid "Invalid target theme slug or collides with a built-in theme."
+msgstr "Slug theme mới không hợp lệ hoặc trùng built-in."
+
+#: cms:mcp-theme-errors
+msgid "The target theme folder already exists."
+msgstr "Thư mục theme đích đã tồn tại."
+
+#: cms:mcp-theme-errors
+msgid "Source theme for fork was not found."
+msgstr "Không tìm thấy theme nguồn để fork."
+
+#: cms:mcp-theme-errors
+msgid "Source theme is missing theme.json."
+msgstr "Theme nguồn thiếu theme.json."
+
+#: cms:mcp-theme-errors
+msgid "theme.json must be a JSON object."
+msgstr "theme.json phải là JSON object."
+
+#: cms:mcp-theme-errors
+msgid "Built-in themes cannot be deleted."
+msgstr "Không thể xóa built-in theme."
+
+#: cms:mcp-theme-errors
+msgid "The active theme cannot be deleted."
+msgstr "Không thể xóa theme đang kích hoạt."
+
+#: cms:mcp-theme-errors
+msgid "Invalid theme slug."
+msgstr "Slug theme không hợp lệ."
+
+#: cms:mcp-theme-errors
+msgid "Could not load theme preview."
+msgstr "Không tải được theme preview."
+
+#: cms:mcp-theme-errors
+msgid "Preview body read error: {0}"
+msgstr "Lỗi đọc nội dung xem trước: {0}"
+
+#: cms:mcp-theme-errors
+msgid "JSON error: {0}"
+msgstr "Lỗi JSON: {0}"
+
+#: cms:mcp-theme-errors
+msgid "Duplicate file path in batch: {0}"
+msgstr "Trùng đường dẫn trong batch: {0}"
+
+#: cms:mcp-theme-errors
+msgid "Batch entry '{0}' must specify exactly one of `content` or `delete: true`."
+msgstr "Mục '{0}' phải chỉ định đúng một trong `content` hoặc `delete: true`."
+
+#: cms:mcp-theme-errors
+msgid "Invalid theme.json: {0}"
+msgstr "theme.json không hợp lệ: {0}"

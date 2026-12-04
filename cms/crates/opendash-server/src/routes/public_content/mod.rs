@@ -20,3 +20,10 @@ mod html_sitemap;
 pub use html_sitemap::*;
 
 mod html_sitemap_chrome;
+
+pub(crate) type PublicFallbackExtras = (
+    Option<axum::extract::Extension<crate::routes::themes::ThemeStoreRoot>>,
+    Option<axum::extract::Extension<std::sync::Arc<crate::redirects::RedirectTelemetryBuffer>>>,
+    Option<axum::extract::Extension<crate::routes::search::SearchRateLimiter>>,
+    Option<axum::extract::Extension<axum::extract::ConnectInfo<std::net::SocketAddr>>>,
+);

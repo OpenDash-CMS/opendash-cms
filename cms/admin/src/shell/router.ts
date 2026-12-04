@@ -22,6 +22,7 @@ export type AdminView =
   | 'studio-entry'
   | 'plugins'
   | 'users'
+  | 'oauth-authorize'
   | 'profile'
   | 'tools'
   | 'settings'
@@ -307,6 +308,9 @@ export function parseAdminRoute(hash: string, pathname: string = '/admin/'): Par
   if (first === 'plugins') {
     return { view: 'plugins', sub: segs[1] === 'install' ? 'install' : 'list', rawHash: `#/plugins${segs[1] === 'install' ? '/install' : ''}` };
   }
+  if (first === 'oauth' && segs[1] === 'authorize') {
+    return { view: 'oauth-authorize', sub: 'authorize', rawHash: hash };
+  }
   if (first === 'users') {
     if (segs[1] === 'profile') return { view: 'profile', sub: 'profile', rawHash: '#/users/profile' };
     return { view: 'users', sub: segs[1] === 'new' ? 'new' : 'list', rawHash: `#/users${segs[1] === 'new' ? '/new' : ''}` };
@@ -373,6 +377,7 @@ export function isRouteAllowed(route: ParsedRoute, role: Role): boolean {
     route.view === 'themes' ||
     route.view === 'plugins' ||
     route.view === 'users' ||
+    route.view === 'oauth-authorize' ||
     route.view === 'tools' ||
     route.view === 'settings' ||
     route.view === 'content-structure'
@@ -388,7 +393,7 @@ export function parseAdminView(hash: string, pathname: string = '/admin/'): Admi
 
 export function isViewAllowed(view: AdminView, role: Role): boolean {
   if (role === 'admin') return true;
-  return !['contact', 'themes', 'plugins', 'users', 'tools', 'settings', 'content-structure', 'patterns', 'studio'].includes(view);
+  return !['contact', 'themes', 'plugins', 'users', 'oauth-authorize', 'tools', 'settings', 'content-structure', 'patterns', 'studio'].includes(view);
 }
 
 export function isPlainLeftClick(event: {

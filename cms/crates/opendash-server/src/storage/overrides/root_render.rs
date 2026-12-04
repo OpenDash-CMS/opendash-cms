@@ -44,11 +44,13 @@ pub async fn render_theme_root_with_template_data_for_locale(
         active.ok_or_else(|| ApiError::internal("A full template requires an active source."))?;
     let target = root_target(active, target_key)?;
     let mut tx = db.begin().await?;
-    let scope = active_theme_scope_in_conn(&mut tx).await?;
-    if scope != active.manifest.theme_id {
-        return Err(ApiError::precondition_failed(
-            "Active theme changed while capturing the full template.",
-        ));
+    if !active.is_preview_theme {
+        let scope = active_theme_scope_in_conn(&mut tx).await?;
+        if scope != active.manifest.theme_id {
+            return Err(ApiError::precondition_failed(
+                "Active theme changed while capturing the full template.",
+            ));
+        }
     }
     let effective_locale = settings::resolve_requested_locale_in_conn(&mut tx, locale).await?;
     let mut state = builder::read_render_context_for_locale_tx(
@@ -65,7 +67,8 @@ pub async fn render_theme_root_with_template_data_for_locale(
         &crate::theme::builder_context_for_target(&target),
     )
     .map_err(|e| ApiError::bad_request(e.to_string()))?;
-    let record = get_typed_override_on_connection(&mut tx, target_key).await?;
+    let record =
+        get_typed_override_for_theme_on_connection(&mut tx, target_key, Some(active)).await?;
     let document = record
         .as_ref()
         .map(|r| &r.document)

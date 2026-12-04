@@ -317,6 +317,7 @@ pub struct ActiveTheme {
     pub custom_icons: BTreeMap<String, opendash_core::icons::CustomThemeIcon>,
     pub loader_templates: BTreeMap<String, String>,
     pub compiled_digest: String,
+    pub is_preview_theme: bool,
 }
 
 /// Provider-owned selection metadata is kept separate from site-owned typed

@@ -175,11 +175,11 @@ pub(in crate::storage) async fn get_raw_override_on_connection(
        .bind(canonical_key).bind(scope).fetch_optional(&mut *conn).await?)
 }
 
-pub(in crate::storage) async fn get_typed_override_on_connection(
+pub(in crate::storage) async fn get_typed_override_for_scope_on_connection(
     conn: &mut SqliteConnection,
     canonical_key: &str,
+    scope: &str,
 ) -> ApiResult<Option<TemplateOverrideRecord>> {
-    let scope = active_theme_scope_in_conn(conn).await?;
     if scope.is_empty() {
         return Ok(None);
     }
@@ -191,11 +191,35 @@ pub(in crate::storage) async fn get_typed_override_on_connection(
           LIMIT 1",
     )
     .bind(canonical_key)
-    .bind(&scope)
+    .bind(scope)
     .fetch_optional(&mut *conn)
     .await?;
     // Old raw ASTs remain in storage for diagnostics/retention only.
     Ok(row.and_then(|row| row_to_record(row).ok()))
+}
+
+pub(in crate::storage) async fn get_typed_override_on_connection(
+    conn: &mut SqliteConnection,
+    canonical_key: &str,
+) -> ApiResult<Option<TemplateOverrideRecord>> {
+    let scope = active_theme_scope_in_conn(conn).await?;
+    get_typed_override_for_scope_on_connection(conn, canonical_key, &scope).await
+}
+
+pub(in crate::storage) async fn get_typed_override_for_theme_on_connection(
+    conn: &mut SqliteConnection,
+    canonical_key: &str,
+    active: Option<&ActiveTheme>,
+) -> ApiResult<Option<TemplateOverrideRecord>> {
+    if let Some(theme) = active.filter(|theme| theme.is_preview_theme) {
+        return get_typed_override_for_scope_on_connection(
+            conn,
+            canonical_key,
+            &theme.manifest.theme_id,
+        )
+        .await;
+    }
+    get_typed_override_on_connection(conn, canonical_key).await
 }
 
 pub async fn get_typed_override(

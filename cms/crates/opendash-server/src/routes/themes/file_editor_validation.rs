@@ -23,7 +23,7 @@ use crate::{
     },
 };
 
-pub(super) struct PutValidationOutcome {
+pub(crate) struct PutValidationOutcome {
     pub warnings: Vec<String>,
     pub synced_block: bool,
 }
@@ -181,7 +181,7 @@ fn validate_theme_sources_for_sim(
     )
 }
 
-pub(super) fn validate_put_candidate(
+pub(crate) fn validate_put_candidate(
     mut sim_files: BTreeMap<String, Vec<u8>>,
     rel_path: &str,
     bytes: &[u8],
@@ -490,7 +490,7 @@ pub(super) fn validate_put_candidate(
     })
 }
 
-pub(super) fn validate_delete_candidate(
+pub(crate) fn validate_delete_candidate(
     sim_files: &BTreeMap<String, Vec<u8>>,
     rel_path: &str,
     expected_theme_id: &str,

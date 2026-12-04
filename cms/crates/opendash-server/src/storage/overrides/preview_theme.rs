@@ -125,7 +125,7 @@ pub async fn load_preview_theme_by_revision(
     )
 }
 
-fn build_active_theme_from_dir(
+pub(crate) fn build_active_theme_from_dir(
     revision_id: String,
     revision_digest: String,
     manifest: ThemeManifest,
@@ -216,5 +216,6 @@ fn build_active_theme_from_dir(
         l10n_catalogs,
         effective_assets,
         custom_icons,
+        is_preview_theme: true,
     }))
 }

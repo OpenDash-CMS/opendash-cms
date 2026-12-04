@@ -118,6 +118,7 @@ export const ApiTokensPanel: React.FC<ApiTokensPanelProps> = ({ csrfToken, onApi
           >
             <option value="safe_draft_assistant">{__('Safe Draft Assistant (Recommended)')}</option>
             <option value="full_site_builder">{__('Full Site Builder')}</option>
+            <option value="theme_developer">{__('Theme Developer (Code + functions.js)')}</option>
             <option value="read_only">{__('Read-only (Headless)')}</option>
           </select>
         </label>

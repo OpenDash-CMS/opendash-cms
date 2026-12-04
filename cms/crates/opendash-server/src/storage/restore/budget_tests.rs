@@ -174,7 +174,7 @@ async fn actual_sql_byte_limits_precede_authentication() {
 
 #[tokio::test]
 async fn current_and_historical_schema_restore_but_tampered_objects_reject() {
-    for version in [33, 69, 72, 73, 74] {
+    for version in [33, 69, 72, 73, 74, 75] {
         let fixture = Fixture::new();
         let mut conn = fixture.connection().await;
         let base = compiled_migrator();
@@ -230,4 +230,62 @@ async fn current_and_historical_schema_restore_but_tampered_objects_reject() {
                 .contains("fingerprint")
         );
     }
+}
+
+#[tokio::test]
+async fn sanitize_restored_db_copy_wipes_oauth_tables() {
+    let fixture = Fixture::new();
+    let mut conn = fixture.connection().await;
+    let migrator = compiled_migrator();
+    migrator.run(&mut conn).await.unwrap();
+    sqlx::query(
+        "INSERT INTO users(username,password_hash,role) VALUES('oauth_admin','test-hash','admin')",
+    )
+    .execute(&mut conn)
+    .await
+    .unwrap();
+    let uid: i64 = sqlx::query_scalar("SELECT id FROM users WHERE username = 'oauth_admin'")
+        .fetch_one(&mut conn)
+        .await
+        .unwrap();
+    sqlx::query(
+        "INSERT INTO oauth_clients(client_id, client_name, redirect_uris_json, token_endpoint_auth_method, grant_types_json, scopes_json)
+         VALUES('oc_restore_test', 'Restore Test Client', '[\"http://127.0.0.1:9999/cb\"]', 'none', '[\"authorization_code\",\"refresh_token\"]', '[\"site:read\",\"theme_code:write\"]')",
+    )
+    .execute(&mut conn)
+    .await
+    .unwrap();
+    sqlx::query(
+        "INSERT INTO oauth_auth_codes(code_hash, client_id, user_id, redirect_uri, scopes_json, code_challenge, expires_at)
+         VALUES('codehash1', 'oc_restore_test', ?, 'http://127.0.0.1:9999/cb', '[\"site:read\"]', 'chal1', '2099-01-01T00:00:00Z')",
+    )
+    .bind(uid)
+    .execute(&mut conn)
+    .await
+    .unwrap();
+    sqlx::query(
+        "INSERT INTO oauth_tokens(id, client_id, user_id, token_family_id, access_token_hash, refresh_token_hash, scopes_json, access_expires_at, refresh_expires_at)
+         VALUES('tok1', 'oc_restore_test', ?, 'fam1', 'acc_hash1', 'ref_hash1', '[\"site:read\"]', '2099-01-01T00:00:00Z', '2099-02-01T00:00:00Z')",
+    )
+    .bind(uid)
+    .execute(&mut conn)
+    .await
+    .unwrap();
+    conn.close().await.unwrap();
+
+    validate_and_rebase_copy(&fixture.db()).await.unwrap();
+
+    let mut reopened = fixture.connection().await;
+    for (table, sql) in [
+        ("oauth_clients", "SELECT COUNT(*) FROM oauth_clients"),
+        ("oauth_auth_codes", "SELECT COUNT(*) FROM oauth_auth_codes"),
+        ("oauth_tokens", "SELECT COUNT(*) FROM oauth_tokens"),
+    ] {
+        let count: i64 = sqlx::query_scalar(sql)
+            .fetch_one(&mut reopened)
+            .await
+            .unwrap();
+        assert_eq!(count, 0, "restore sanitation must wipe {table}");
+    }
+    reopened.close().await.unwrap();
 }
