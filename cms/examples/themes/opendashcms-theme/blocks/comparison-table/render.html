@@ -7,7 +7,7 @@
       {% if subtitle %}<p>{{ subtitle }}</p>{% endif %}
     </div>
     {% if rows %}
-      <div class="odc-table-wrap">
+      <div class="odc-table-wrap" tabindex="0" role="region" aria-label="{% if title %}{{ title }}{% else %}{{ __("Comparison table", "opendashcms-theme") }}{% endif %}">
         <table class="odc-table">
           <thead>
             <tr>

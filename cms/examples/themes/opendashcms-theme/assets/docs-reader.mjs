@@ -38,6 +38,7 @@ function normalizePath(href) {
 
 function setupSidebarDrawer(root, signal) {
   const sidebar = root.querySelector('[data-odc-sidebar]');
+  const backdrop = root.querySelector('[data-odc-sidebar-backdrop]');
   const openBtn = root.querySelector('[data-odc-sidebar-open]');
   const closeBtn = root.querySelector('[data-odc-sidebar-close]');
   if (!sidebar || !openBtn) {
@@ -47,6 +48,12 @@ function setupSidebarDrawer(root, signal) {
   let lastTrigger = null;
   const setOpen = (isOpen) => {
     sidebar.classList.toggle('is-open', isOpen);
+    if (backdrop) {
+      backdrop.hidden = !isOpen;
+    }
+    if (root.body) {
+      root.body.style.overflow = isOpen ? 'hidden' : '';
+    }
     openBtn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
     if (isOpen) {
       lastTrigger = root.activeElement instanceof HTMLElement ? root.activeElement : openBtn;
@@ -63,6 +70,27 @@ function setupSidebarDrawer(root, signal) {
   if (closeBtn) {
     closeBtn.addEventListener('click', () => setOpen(false), { signal });
   }
+  if (backdrop) {
+    backdrop.addEventListener('click', () => setOpen(false), { signal });
+  }
+  sidebar.addEventListener(
+    'click',
+    (event) => {
+      if (event.target instanceof Element && event.target.closest('a[data-odc-sidebar-doc]')) {
+        setOpen(false);
+      }
+    },
+    { signal },
+  );
+  signal.addEventListener(
+    'abort',
+    () => {
+      if (root.body) {
+        root.body.style.overflow = '';
+      }
+    },
+    { once: true },
+  );
   root.addEventListener(
     'keydown',
     (event) => {
@@ -121,6 +149,24 @@ function setupTableOfContents(root, signal) {
 
   tocNav.replaceChildren(list);
   rail.hidden = false;
+
+  const isMobileViewport = () =>
+    typeof window !== 'undefined' &&
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(max-width: 768px)').matches;
+  const tocDetails = rail.querySelector('details');
+  if (tocDetails) {
+    tocDetails.open = !isMobileViewport();
+    tocNav.addEventListener(
+      'click',
+      (event) => {
+        if (isMobileViewport() && event.target instanceof Element && event.target.closest('a')) {
+          tocDetails.open = false;
+        }
+      },
+      { signal },
+    );
+  }
 
   if (typeof IntersectionObserver !== 'undefined') {
     const observer = new IntersectionObserver(
@@ -189,8 +235,7 @@ function setupSidebarPager(root) {
     const a = document.createElement('a');
     a.href = entry.href;
     if (alignRight) {
-      a.style.marginLeft = 'auto';
-      a.style.textAlign = 'right';
+      a.classList.add('odc-pager-next');
     }
     const hint = document.createElement('span');
     hint.className = 'odc-mono';
@@ -219,8 +264,27 @@ function setupSidebarPager(root) {
   }
 }
 
+function setupResponsiveTables(root) {
+  const containers = root.querySelectorAll('[data-odc-doc-content], .odc-doc-content, .odc-docs-main .od-entry-content');
+  for (const container of containers) {
+    for (const table of container.querySelectorAll('table')) {
+      if (table.closest('.odc-table-wrap') || !table.parentNode) {
+        continue;
+      }
+      const wrap = document.createElement('div');
+      wrap.className = 'odc-table-wrap odc-doc-table-wrap';
+      wrap.setAttribute('tabindex', '0');
+      wrap.setAttribute('role', 'region');
+      wrap.setAttribute('aria-label', 'Data table');
+      table.parentNode.insertBefore(wrap, table);
+      wrap.appendChild(table);
+    }
+  }
+}
+
 export function initDocsReader(root = document, signal) {
   setupSidebarDrawer(root, signal);
   setupTableOfContents(root, signal);
   setupSidebarPager(root);
+  setupResponsiveTables(root);
 }

@@ -5,8 +5,8 @@
 - **Approval Evidence:** Owner chat approval ("duyệt", 2026-12-04)
 - **Author:** Nova / Elephant
 - **Date:** 2026-12-04
-- **Baseline:** `origin/main@044f066f` (migrations `0001`–`0072`; `0073` reserved by `feat/multi-provider-email`)
-- **Migrations:** `1` (reserved `0074_oauth_mcp_clients.sql`, `+8` `sqlite_schema` objects including 2 `UNIQUE` autoindexes — within `1,024` schema budget)
+- **Baseline:** `origin/main@7e4b6850` (migrations `0001`–`0074` incl. `0074_contact_form_google_sheets.sql`)
+- **Migrations:** `1` (reserved `0075_oauth_mcp_clients.sql`, `+11` `sqlite_schema` objects including `sqlite_autoindex_*` — within `1,024` schema budget)
 - **New Dependencies:** `0` (reuses `axum`, `serde_json`, `sha2`, `base64`, `url`, `sqlx` already in `cms/Cargo.toml`)
 - **Goldfish Review:** Round 1 (`egm-design`, `egm-implementation-readiness` · 2026-12-04 · `origin/main@044f066f`) — 2 Blockers, 6 Majors, 3 Minors, 2 Nits all resolved; 0 remaining Blocker/Major ([report](reviews/mcp-theme-authoring-and-oauth/goldfish_review_report.md))
 - **Related:** [PRODUCT_REQUIREMENTS.md](../product/PRODUCT_REQUIREMENTS.md) · [CORE_FOUNDATION.md](../contracts/CORE_FOUNDATION.md) · [M8_WRITER_INVENTORY.md](../contracts/M8_WRITER_INVENTORY.md) · [agent-api-v1-and-mcp-v2.md](agent-api-v1-and-mcp-v2.md) · [live-editable-auto-discovered-themes.md](live-editable-auto-discovered-themes.md)
@@ -47,7 +47,7 @@ This specification closes both gaps in one cohesive delivery:
 - **G2 — Atomic Batch Writes & Non-Active Theme Preview:**
   - Provide `write_theme_files` (`POST /api/v1/themes/{slug}/files/batch`) that stages all edits in a temporary copy, runs full V1 validation (`validate_theme_files`), and commits atomically under `package_fs::gate().write()` — rolling back on any failure with structured `file:line:col` diagnostics.
   - Provide `preview_theme_route` (`POST /api/v1/themes/{slug}/preview`) to render any public route (`/`, `/blog`, `/posts/...`) using the target folder theme in isolation without changing the active theme.
-- **G3 — OAuth 2.1 + DCR (`0074_oauth_mcp_clients.sql`):**
+- **G3 — OAuth 2.1 + DCR (`0075_oauth_mcp_clients.sql`):**
   - Implement RFC 9728 (`/.well-known/oauth-protected-resource`), RFC 8414 (`/.well-known/oauth-authorization-server`), `WWW-Authenticate` on `/mcp` `401`, RFC 7591 (`POST /oauth/register`), OAuth 2.1 PKCE `S256` (`GET /oauth/authorize`, `POST /api/admin/oauth/authorize/decision`, `POST /oauth/token` with refresh rotation + reuse detection), and RFC 7009 (`POST /oauth/revoke`).
   - Enforce identical Bearer guardrails (hard deny-list on `/api/admin/{users,tokens,smtp,operations,oauth}`, Safe Mode `503`, `storage/restore.rs` cleanup, `runtime/api-audit.jsonl`).
 - **G4 — Admin Consent UI, Connected Apps & AI Docs/Prompts:**
@@ -124,9 +124,9 @@ Extract reusable file/validation/staging logic from `cms/crates/opendash-server/
   - `GET /api/v1/content-types/{type_key}/entries`: reuse `load_content_type_definition(&state.db, &type_key).await?.is_none()` in `entries.rs` and return `404` `ApiV1Error` (`content_type_not_found`) if undeclared.
   - `POST /mcp`: attach `MCP-Protocol-Version` response header on **all** successful `POST /mcp` JSON-RPC responses (`2025-03-26` or `2024-11-05`).
 
-### 3. OAuth 2.1 + DCR (`0074_oauth_mcp_clients.sql` & `storage/oauth.rs`)
+### 3. OAuth 2.1 + DCR (`0075_oauth_mcp_clients.sql` & `storage/oauth.rs`)
 
-- **Schema (`cms/migrations/0074_oauth_mcp_clients.sql`, `+8` objects including 2 `UNIQUE` autoindexes):**
+- **Schema (`cms/migrations/0075_oauth_mcp_clients.sql`, `+11` `sqlite_schema` objects including `sqlite_autoindex_*`):**
   - `oauth_clients` (`client_id TEXT PRIMARY KEY`, `client_name TEXT`, `redirect_uris_json TEXT`, `token_endpoint_auth_method TEXT`, `client_secret_hash TEXT`, `grant_types_json TEXT`, `scopes_json TEXT`, `created_by_ip TEXT`, `created_at TEXT`, `revoked_at TEXT`).
   - `oauth_auth_codes` (`code_hash TEXT PRIMARY KEY`, `client_id TEXT`, `user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE`, `redirect_uri TEXT`, `scopes_json TEXT`, `code_challenge TEXT`, `resource TEXT`, `expires_at TEXT`, `consumed_at TEXT`).
   - `oauth_tokens` (`id TEXT PRIMARY KEY`, `client_id TEXT`, `user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE`, `token_family_id TEXT`, `access_token_hash TEXT UNIQUE`, `refresh_token_hash TEXT UNIQUE`, `scopes_json TEXT`, `resource TEXT`, `access_expires_at TEXT`, `refresh_expires_at TEXT`, `rotated_at TEXT`, `revoked_at TEXT`, `last_used_at TEXT`, `created_at TEXT`).
@@ -177,7 +177,7 @@ Extract reusable file/validation/staging logic from `cms/crates/opendash-server/
 ### Target Files to Create/Modify
 
 - **Migrations & Core:**
-  - `cms/migrations/0074_oauth_mcp_clients.sql` *(create)*
+  - `cms/migrations/0075_oauth_mcp_clients.sql` *(create)*
   - `cms/crates/opendash-core/src/api_auth.rs` *(modify: add `ThemeCodeWrite`, `ThemeDeveloper`)*
 - **Storage & Auth:**
   - `cms/crates/opendash-server/src/storage/oauth.rs` *(create: OAuth clients, auth codes, tokens, rotation, revocation)*
@@ -201,18 +201,18 @@ Extract reusable file/validation/staging logic from `cms/crates/opendash-server/
   - `cms/admin/src/{App.tsx,shell/router.ts}` *(modify: `#/oauth/authorize` route)*
   - `cms/l10n/{opendash.pot,vi.po}` *(modify)*
   - `cms/scripts/check-standards.py` *(modify: OAuth public protocol exemptions)*
-  - `cms/crates/opendash-server/tests/{api_v1_themes_test.rs,oauth_mcp_test.rs}` *(create)*
+  - `cms/crates/opendash-server/tests/{theme/api_v1_themes.rs,ops/oauth_mcp.rs}` *(create)*
   - `cms/scripts/mcp_theme_oauth_e2e.py` *(create)*
 
-### Slice S01: `theme_code:write` Scope, OAuth Migration `0074`, `storage/oauth.rs` & Auth/Restore Wiring
+### Slice S01: `theme_code:write` Scope, OAuth Migration `0075`, `storage/oauth.rs` & Auth/Restore Wiring
 - **Dependencies:** None.
-- **File Ownership:** `cms/migrations/0074_oauth_mcp_clients.sql`, `cms/crates/opendash-core/src/api_auth.rs`, `cms/crates/opendash-server/src/storage/{mod.rs,oauth.rs,restore.rs}`, `cms/crates/opendash-server/src/auth.rs`, `cms/scripts/check-standards.py`.
+- **File Ownership:** `cms/migrations/0075_oauth_mcp_clients.sql`, `cms/crates/opendash-core/src/api_auth.rs`, `cms/crates/opendash-server/src/storage/{mod.rs,oauth.rs,restore.rs}`, `cms/crates/opendash-server/src/auth.rs`, `cms/scripts/check-standards.py`.
 - **Acceptance Criteria:**
   - `ApiScope::ThemeCodeWrite` (`"theme_code:write"`) and `TokenPreset::ThemeDeveloper` serialize/parse cleanly; `SafeDraftAssistant` and `FullSiteBuilder` do NOT include `ThemeCodeWrite`.
-  - Migration `0074` applies cleanly and stays well within the `1,024` schema budget (`compiled_schema_budget` passes).
+  - Migration `0075` applies cleanly and stays well within the `1,024` schema budget (`compiled_schema_budget` passes).
   - `auth.rs` authenticates both `od_pat_` and `od_oat_` tokens with identical scope/deny-list/Safe Mode semantics.
   - `storage/restore.rs` deletes `oauth_tokens`, `oauth_auth_codes`, and `oauth_clients` on restore.
-- **Rollback:** Revert S01 files; drop migration `0074` if not yet merged.
+- **Rollback:** Revert S01 files; drop migration `0075` if not yet merged.
 
 ### Slice S02: Shared Theme Authoring Service, `/api/v1/themes/*`, Non-Active Preview & API `404` Fix
 - **Dependencies:** S01.
@@ -244,7 +244,7 @@ Extract reusable file/validation/staging logic from `cms/crates/opendash-server/
 
 ### Slice S05: Admin Consent UI, Connected Apps Panel, i18n & Integration/E2E Tests
 - **Dependencies:** S01, S02, S03, S04.
-- **File Ownership:** `cms/admin/src/api/{auth.ts,oauth.ts}`, `cms/admin/src/features/users/{OAuthAuthorizePage.tsx,OAuthAppsPanel.tsx,ApiTokensPanel.tsx,UsersPanel.tsx}`, `cms/admin/src/{App.tsx,shell/router.ts}`, `cms/l10n/{opendash.pot,vi.po}`, `cms/crates/opendash-server/tests/{api_v1_themes_test.rs,oauth_mcp_test.rs}`, `cms/scripts/mcp_theme_oauth_e2e.py`.
+- **File Ownership:** `cms/admin/src/api/{auth.ts,oauth.ts}`, `cms/admin/src/features/users/{OAuthAuthorizePage.tsx,OAuthAppsPanel.tsx,ApiTokensPanel.tsx,UsersPanel.tsx}`, `cms/admin/src/{App.tsx,shell/router.ts}`, `cms/l10n/{opendash.pot,vi.po}`, `cms/crates/opendash-server/tests/{theme/api_v1_themes.rs,ops/oauth_mcp.rs}`, `cms/scripts/mcp_theme_oauth_e2e.py`.
 - **Acceptance Criteria:**
   - `App.tsx` preserves `#/oauth/authorize?...` across Admin login; `router.ts` routes `'oauth-authorize'` with `role === 'admin'` guard; `OAuthAuthorizePage.tsx` fetches `/api/admin/oauth/authorize/context`, displays `client_name`, `redirect_origin`, scopes, and `theme_code:write` warning, and completes approval/denial.
   - Admin can view/revoke connected apps in `#/users` and create `ThemeDeveloper` PATs.

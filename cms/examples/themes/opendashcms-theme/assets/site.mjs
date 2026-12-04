@@ -24,11 +24,52 @@ export function initSite(root = document) {
   const navToggle = root.querySelector('[data-odc-nav-toggle]');
   const headerNav = root.querySelector('.odc-header nav');
   if (navToggle && headerNav) {
+    const headerRoot = root.querySelector('.odc-header');
+    const navCol = headerNav.closest('.od-part-navigation-column');
+    const setNavOpen = (isOpen) => {
+      headerNav.classList.toggle('is-open', isOpen);
+      if (navCol) {
+        navCol.classList.toggle('is-open', isOpen);
+      }
+      navToggle.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+    };
     navToggle.addEventListener(
       'click',
-      () => {
-        const open = headerNav.classList.toggle('is-open');
-        navToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+      () => setNavOpen(!headerNav.classList.contains('is-open')),
+      { signal },
+    );
+    headerNav.addEventListener(
+      'click',
+      (event) => {
+        if (event.target instanceof Element && event.target.closest('a')) {
+          setNavOpen(false);
+        }
+      },
+      { signal },
+    );
+    root.addEventListener(
+      'click',
+      (event) => {
+        if (
+          headerNav.classList.contains('is-open') &&
+          headerRoot &&
+          event.target instanceof Node &&
+          !headerRoot.contains(event.target)
+        ) {
+          setNavOpen(false);
+        }
+      },
+      { signal },
+    );
+    root.addEventListener(
+      'keydown',
+      (event) => {
+        if (event.key === 'Escape' && headerNav.classList.contains('is-open')) {
+          setNavOpen(false);
+          if (navToggle instanceof HTMLElement) {
+            navToggle.focus();
+          }
+        }
       },
       { signal },
     );

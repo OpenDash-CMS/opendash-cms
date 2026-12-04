@@ -89,6 +89,7 @@ pub async fn check_db_ready(db: &SqlitePool) -> Result<(), sqlx::Error> {
     Ok(())
 }
 pub mod contact;
+pub mod contact_sheets;
 
 pub mod media_pin_views;
 
@@ -96,6 +97,7 @@ pub mod auth_users_query;
 pub mod contact_triage;
 
 pub mod contact_export;
+pub mod secret_refs;
 
 #[cfg(test)]
 pub mod storage_layout_test_support;
