@@ -235,6 +235,13 @@ fn execute_blueprint_cli(
             }
         };
         let paths = coordinator.paths().clone();
+        let fresh_site = match crate::storage_migration::check_startup(&paths).await {
+            Ok(f) => f,
+            Err(err) => {
+                eprintln!("Storage layout check failed: {}", err.1);
+                return 1;
+            }
+        };
         let db = match init_db(paths.db_path()).await {
             Ok(pool) => pool,
             Err(err) => {
@@ -242,6 +249,19 @@ fn execute_blueprint_cli(
                 return 1;
             }
         };
+        if fresh_site
+            && let Err(err) = crate::storage::storage_layout::initialize_new_layout(&db).await
+        {
+            eprintln!("Storage layout init failed: {}", err.1);
+            return 1;
+        }
+        if !dry_run
+            && let Err(err) =
+                crate::storage::theme::ensure_default_starter_theme(&db, &paths.themes_dir()).await
+        {
+            eprintln!("Starter theme init failed: {}", err.1);
+            return 1;
+        }
         let _lease = if !dry_run {
             match coordinator.admit_mutation() {
                 Ok(lease) => Some(lease),

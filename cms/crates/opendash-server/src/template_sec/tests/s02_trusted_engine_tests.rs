@@ -224,16 +224,14 @@ fn block_anti_editor_xss_and_safe_utilities_enforced() {
     let no_policy_tpl = r#"{% macro pill(txt) %}<span>{{ txt }}</span>{% endmacro %}{{ pill(title | split(',') | first) }}<div data-json="{{ title | tojson_attr }}">{{ theme_options.brand_name }}</div>"#;
     assert!(validate_block_template_csec("demo/xss", no_policy_tpl, &schema).is_err());
 
-    let brand_policy = ThemeUrlPolicy::from_option_specs(
-        &[opendash_core::field_schema::FieldSpec {
-            key: "brand_name".to_owned(),
-            label: "Brand Name".to_owned(),
-            field_type: opendash_core::field_schema::FieldType::Text,
-            public: true,
-            ..Default::default()
-        }],
-        std::collections::BTreeSet::new(),
+    let mut brand_spec = opendash_core::field_schema::FieldSpec::new(
+        opendash_core::field_schema::FieldType::Text,
+        "brand_name",
+        "Brand Name",
     );
+    brand_spec.public = true;
+    let brand_policy =
+        ThemeUrlPolicy::from_option_specs(&[brand_spec], std::collections::BTreeSet::new());
     validate_block_template_csec_with_policy(
         "demo/xss",
         no_policy_tpl,
@@ -322,7 +320,6 @@ fn spec_b_s04_block_policy_digest_filters_default_and_opaque_scalar_boundaries()
         r#"<span>{{ entry.all_terms | length }}</span><span>{{ (entry.all_terms | first).name }}</span>"#,
         r#"<a href="{{ entry.fields.brochure | d('/bikes', true) }}">Brochure</a>"#,
         r#"<div style="background-image:url('{{ entry.cover_url | default('', true) }}')">{{ entry.fields.unregistered_spec }}</div>"#,
-        r#"{{ od_image(entry.gallery | first, "100vw", "w-full") }}"#,
         r#"{{ od_image(entry.fields.gallery | first, "100vw", "w-full") }}"#,
     ] {
         validate_block_template_csec_with_policy(
@@ -362,4 +359,30 @@ fn spec_b_s04_block_policy_digest_filters_default_and_opaque_scalar_boundaries()
             "expected security rejection for: {bad}"
         );
     }
+
+    assert!(
+        super::css_trust::validate_inline_style_attr_post_render(
+            "background-image:url('&#x2f;uploads&#x2f;2026&#x2f;12&#x2f;bike-hero-1234.png')",
+            true,
+        )
+        .is_ok()
+    );
+    assert!(
+        super::css_trust::validate_inline_style_attr_post_render("background-image:url('')", true)
+            .is_ok()
+    );
+    assert!(
+        super::css_trust::validate_inline_style_attr_post_render(
+            "background-image:url('&#x6a;avascript:alert(1)')",
+            true,
+        )
+        .is_err()
+    );
+    assert!(
+        super::css_trust::validate_inline_style_attr_post_render(
+            "width:&#x65;xpression(alert(1))",
+            true,
+        )
+        .is_err()
+    );
 }

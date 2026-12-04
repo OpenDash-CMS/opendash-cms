@@ -70,7 +70,7 @@ pub async fn activate_revision(
         .filter(|s| valid_folder_slug(s));
     }
     let mut synced_pkg_fields: Option<(String, String, String, String, String)> = None;
-    let (manifest, declarations, extension_decls, blocks, effective_revision_digest) =
+    let (manifest, declarations, extension_decls, blocks, effective_revision_digest, block_policy) =
         if let Some(ref slug) = folder_slug {
             let files = read_folder_theme_files(themes_root, slug)?;
             let (files_content_digest, _) = compute_canonical_file_map_digest(&files);
@@ -101,6 +101,7 @@ pub async fn activate_revision(
                     extension_decls,
                     blocks,
                     revision.revision_digest.clone(),
+                    block_policy,
                 )
             } else {
                 drop(package_guard.take());
@@ -148,6 +149,7 @@ pub async fn activate_revision(
                     extension_decls,
                     blocks,
                     effective_digest,
+                    block_policy,
                 )
             }
         } else {
@@ -200,6 +202,7 @@ pub async fn activate_revision(
                 extension_decls,
                 blocks,
                 revision.revision_digest.clone(),
+                block_policy,
             )
         };
 
@@ -240,13 +243,14 @@ pub async fn activate_revision(
     };
     let mut conn = db.acquire().await?;
     sqlx::query("BEGIN IMMEDIATE").execute(&mut *conn).await?;
-    let block_update = crate::storage::page::sync_owner_blocks_in_tx(
+    let block_update = crate::storage::page::sync_owner_blocks_with_policy_in_tx(
         &mut conn,
         "theme",
         &revision.theme_id,
         ProviderStatus::Active,
         &effective_revision_digest,
         &blocks,
+        Some(&block_policy),
     )
     .await;
     if let Err(err) = block_update {

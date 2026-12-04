@@ -41,6 +41,7 @@ struct PreparedThemeSync {
     blocks_json: String,
     content_digest: String,
     declarations: crate::theme::ThemeDeclarations,
+    block_policy: crate::template_sec::ThemeUrlPolicy,
     blocks: Vec<(opendash_core::block_schema::BlockSchema, String)>,
     extension_decls: Option<opendash_core::admin_extensions::AdminExtensions>,
     theme_action_ids: Vec<String>,
@@ -117,6 +118,7 @@ fn prepare_sync_from_pkg(
         blocks_json: serde_json::to_string(&block_schemas)?,
         content_digest: content_digest.to_owned(),
         declarations,
+        block_policy,
         blocks,
         extension_decls,
         theme_action_ids,
@@ -148,13 +150,14 @@ async fn apply_theme_sync_in_tx(
         return Ok(false);
     }
 
-    crate::storage::page::sync_owner_blocks_in_tx(
+    crate::storage::page::sync_owner_blocks_with_policy_in_tx(
         &mut *conn,
         "theme",
         &item.package_id,
         ProviderStatus::Active,
         &item.content_digest,
         &item.blocks,
+        Some(&item.block_policy),
     )
     .await?;
     crate::storage::content::sync_theme_declarations_in_tx(

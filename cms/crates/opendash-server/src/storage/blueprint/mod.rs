@@ -304,6 +304,8 @@ async fn apply_with_ingested(
                     .fetch_optional(&mut *tx)
                     .await?;
             if let (Some(tid), Value::Object(map)) = (active_theme_id, resolved) {
+                let known_media: std::collections::BTreeSet<&str> =
+                    ingested.media_map.values().map(String::as_str).collect();
                 for (k, v) in map {
                     let vj = serde_json::to_string(&v)
                         .map_err(|e| BlueprintApplyError::Internal(e.to_string()))?;
@@ -313,10 +315,25 @@ async fn apply_with_ingested(
                          ON CONFLICT(owner_kind, owner_id, option_key) DO UPDATE SET value_json = excluded.value_json",
                     )
                     .bind(&tid)
-                    .bind(k)
+                    .bind(&k)
                     .bind(&vj)
                     .execute(&mut *tx)
                     .await?;
+                    let mut opt_media_set = std::collections::BTreeSet::new();
+                    forms::collect_known_media_ids(&v, &known_media, &mut opt_media_set);
+                    if !opt_media_set.is_empty() {
+                        crate::storage::settings::sync_theme_option_media_refs_in_conn(
+                            &mut *tx,
+                            &tid,
+                            "theme",
+                            &tid,
+                            "",
+                            &k,
+                            &opt_media_set,
+                        )
+                        .await
+                        .map_err(|e| BlueprintApplyError::Internal(e.1.to_string()))?;
+                    }
                 }
             }
         }
@@ -353,9 +370,12 @@ async fn apply_schema_and_menus_in_tx(
             "key": ct.key,
             "label": ct.label,
             "singular_label": ct.singular_label.as_deref().unwrap_or(&ct.label),
-            "public": ct.public.unwrap_or(true),
-            "has_archive": ct.has_archive.unwrap_or(true),
-            "publication": ct.publication.as_deref().unwrap_or("draft_publish"),
+            "settings": {
+                "public": ct.public.unwrap_or(true),
+                "has_archive": ct.has_archive.unwrap_or(true),
+                "publication": ct.publication.as_deref().unwrap_or("draft_publish"),
+                "supports": ["editor", "featured_image", "excerpt"],
+            },
         })
         .to_string();
         sqlx::query(
@@ -368,7 +388,11 @@ async fn apply_schema_and_menus_in_tx(
         .execute(&mut **tx)
         .await?;
     }
-    for fg in &blueprint.field_groups {
+    for (fg_idx, fg) in blueprint.field_groups.iter().enumerate() {
+        use opendash_core::content::{
+            FieldGroupDomain, LocationRuleGroups, extract_materialized_targets,
+            validate_location_rules_and_infer_domain,
+        };
         let group_id = format!("user:{}", fg.key);
         let fields_json = serde_json::to_string(&fg.fields)
             .map_err(|e| BlueprintApplyError::Internal(e.to_string()))?;
@@ -379,20 +403,74 @@ async fn apply_schema_and_menus_in_tx(
             .transpose()
             .map_err(|e| BlueprintApplyError::Internal(e.to_string()))?
             .unwrap_or_else(|| "[]".to_string());
+        let (domain_str, targets): (&'static str, Vec<(String, String)>) =
+            match fg.location_rules.as_ref() {
+                Some(Value::Array(arr)) if !arr.is_empty() => {
+                    let parsed: LocationRuleGroups =
+                        serde_json::from_value(Value::Array(arr.clone())).map_err(|e| {
+                            BlueprintApplyError::Validation(vec![BlueprintFieldError {
+                                path: format!("field_groups[{fg_idx}].location_rules"),
+                                message: format!("Invalid location_rules: {e}"),
+                            }])
+                        })?;
+                    let dom = validate_location_rules_and_infer_domain(&parsed).map_err(|e| {
+                        BlueprintApplyError::Validation(vec![BlueprintFieldError {
+                            path: format!("field_groups[{fg_idx}].location_rules"),
+                            message: e.message(),
+                        }])
+                    })?;
+                    let tgts = extract_materialized_targets(&parsed).map_err(|e| {
+                        BlueprintApplyError::Validation(vec![BlueprintFieldError {
+                            path: format!("field_groups[{fg_idx}].location_rules"),
+                            message: e.message(),
+                        }])
+                    })?;
+                    let dom_str = match dom {
+                        FieldGroupDomain::Content => "content",
+                        FieldGroupDomain::Term => "term",
+                        FieldGroupDomain::OptionsPage => "options_page",
+                    };
+                    (dom_str, tgts)
+                }
+                _ => ("content", Vec::new()),
+            };
         sqlx::query(
             "INSERT INTO content_field_groups
                 (group_id, owner_kind, owner_id, local_key, title, description, fields_json, domain, location_rules_json, default_region, default_order, collapsible, status, version)
-             VALUES (?, 'user', '', ?, ?, ?, ?, 'post', ?, 'main', 0, 1, 'active', 1)
-             ON CONFLICT(group_id) DO UPDATE SET title = excluded.title, description = excluded.description, fields_json = excluded.fields_json, location_rules_json = excluded.location_rules_json, version = content_field_groups.version + 1",
+             VALUES (?, 'user', NULL, ?, ?, ?, ?, ?, ?, 'main_bottom', 0, 1, 'active', 1)
+             ON CONFLICT(group_id) DO UPDATE SET
+                title = excluded.title,
+                description = excluded.description,
+                fields_json = excluded.fields_json,
+                domain = excluded.domain,
+                location_rules_json = excluded.location_rules_json,
+                version = content_field_groups.version + 1",
         )
         .bind(&group_id)
         .bind(&fg.key)
         .bind(&fg.title)
         .bind(fg.description.as_deref().unwrap_or(""))
         .bind(&fields_json)
+        .bind(domain_str)
         .bind(&rules_json)
         .execute(&mut **tx)
         .await?;
+        sqlx::query("DELETE FROM content_field_group_targets WHERE group_id = ?")
+            .bind(&group_id)
+            .execute(&mut **tx)
+            .await?;
+        for (t_kind, t_key) in targets {
+            sqlx::query(
+                "INSERT INTO content_field_group_targets
+                    (group_id, target_kind, target_key, association_state)
+                 VALUES (?, ?, ?, 'declared')",
+            )
+            .bind(&group_id)
+            .bind(&t_kind)
+            .bind(&t_key)
+            .execute(&mut **tx)
+            .await?;
+        }
     }
     for tax in &blueprint.taxonomies {
         sqlx::query(

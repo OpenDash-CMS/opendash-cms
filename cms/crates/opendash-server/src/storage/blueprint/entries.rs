@@ -77,6 +77,10 @@ pub(super) async fn upsert_entries_in_tx(
                 None
             };
 
+        let fields_map_for_media: std::collections::BTreeMap<String, Value> = fields_obj
+            .iter()
+            .map(|(k, v)| (k.clone(), v.clone()))
+            .collect();
         let fields_json = serde_json::to_string(&Value::Object(fields_obj))
             .map_err(|e| BlueprintApplyError::Internal(e.to_string()))?;
         let content_mode = if resolved_doc.is_some() {
@@ -143,6 +147,23 @@ pub(super) async fn upsert_entries_in_tx(
             }
             new_id
         };
+
+        if let Some(effective) = crate::storage::content::load_effective_content_schema_in_tx(
+            &mut **tx,
+            &entry.content_type,
+        )
+        .await
+        .map_err(|e| BlueprintApplyError::Internal(e.1.to_string()))?
+        {
+            crate::storage::entries::sync_entry_field_media_refs_in_conn(
+                &mut **tx,
+                entry_id,
+                &effective,
+                &fields_map_for_media,
+            )
+            .await
+            .map_err(|e| BlueprintApplyError::Internal(e.1.to_string()))?;
+        }
 
         if let Some((doc, doc_json)) = resolved_doc {
             sqlx::query(

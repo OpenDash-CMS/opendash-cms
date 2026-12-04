@@ -103,3 +103,28 @@ fn resolve_recursive(
         _ => {}
     }
 }
+
+pub(super) fn collect_known_media_ids(
+    val: &Value,
+    known_ids: &std::collections::BTreeSet<&str>,
+    out: &mut std::collections::BTreeSet<String>,
+) {
+    match val {
+        Value::String(s) => {
+            if known_ids.contains(s.as_str()) {
+                out.insert(s.clone());
+            }
+        }
+        Value::Array(items) => {
+            for item in items {
+                collect_known_media_ids(item, known_ids, out);
+            }
+        }
+        Value::Object(obj) => {
+            for v in obj.values() {
+                collect_known_media_ids(v, known_ids, out);
+            }
+        }
+        _ => {}
+    }
+}

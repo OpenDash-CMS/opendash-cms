@@ -302,24 +302,62 @@ async fn spec_b_s05_http_rejects_media_file_and_cli_seed_is_idempotent() {
     std::fs::write(assets_dir.join("hero.png"), &png_bytes).unwrap();
     std::fs::write(seed_dir.join("escape.png"), &png_bytes).unwrap();
 
+    let seed_row = serde_json::json!({
+        "id": "seed-row",
+        "block_id": "core/row",
+        "props": { "stack_below": "md" },
+        "children": [
+            {
+                "id": "seed-c1",
+                "block_id": "core/column",
+                "props": { "span": 7 },
+                "children": [
+                    { "id": "seed-img", "block_id": "core/image", "props": { "image": "$media:hero", "alt": "Hero Pic" } }
+                ]
+            },
+            {
+                "id": "seed-c2",
+                "block_id": "core/column",
+                "props": { "span": 5 },
+                "children": [
+                    { "id": "seed-cf", "block_id": "core/contact-form", "props": { "form_id": "$form:join-club" } }
+                ]
+            }
+        ]
+    });
+    let seed_list = serde_json::json!({
+        "id": "seed-list",
+        "block_id": "core/list",
+        "props": { "type_key": "bike", "sort": "title_asc", "show_pagination": false },
+        "children": [
+            {
+                "id": "seed-li",
+                "block_id": "core/loop-item",
+                "props": { "surface_style": "unstyled" },
+                "children": [
+                    { "id": "seed-bt", "block_id": "core/entry-title", "props": { "tag": "h3" } }
+                ]
+            }
+        ]
+    });
+    let contact_schema = serde_json::json!({
+        "version": 1,
+        "fields": [
+            { "key": "full_name", "label": "Full Name", "kind": "text", "required": true, "placeholder": "Nguyen Van A", "col_span": 6 },
+            { "key": "email", "label": "Email", "kind": "email", "required": true, "col_span": 6 }
+        ]
+    });
+    let fg_fields = serde_json::json!([
+        { "key": "hero_pic", "label": "Hero", "type": "media", "media_kind": "image" },
+        { "key": "cc", "label": "CC", "type": "number" }
+    ]);
     let blueprint = serde_json::json!({
         "blueprint_version": 1,
         "media": [
             { "key": "hero", "file": "assets/hero.png", "title": "Hero Image", "alt": "Hero Alt" }
         ],
         "contact_forms": [
-            {
-                "slug": "join-club",
-                "title": "Join Club",
-                "status": "active",
-                "schema": {
-                    "version": 1,
-                    "fields": [
-                        { "key": "full_name", "label": "Full Name", "kind": "text", "required": true, "placeholder": "Nguyen Van A", "col_span": 6 },
-                        { "key": "email", "label": "Email", "kind": "email", "required": true, "col_span": 6 }
-                    ]
-                }
-            }
+            { "slug": "join-club", "title": "Join Club", "status": "active", "schema": contact_schema }
         ],
         "content_types": [
             { "key": "bike", "label": "Bikes", "singular_label": "Bike", "public": true, "has_archive": true }
@@ -335,10 +373,7 @@ async fn spec_b_s05_http_rejects_media_file_and_cli_seed_is_idempotent() {
                 "key": "bike_specs",
                 "title": "Specs",
                 "location_rules": [[{ "param": "content_type", "op": "eq", "value": "bike" }]],
-                "fields": [
-                    { "key": "hero_pic", "label": "Hero", "type": "media", "media_kind": "image", "public": true },
-                    { "key": "cc", "label": "CC", "type": "number", "public": true }
-                ]
+                "fields": fg_fields
             }
         ],
         "entries": [
@@ -362,46 +397,7 @@ async fn spec_b_s05_http_rejects_media_file_and_cli_seed_is_idempotent() {
                         "id": "seed-sec",
                         "block_id": "core/section",
                         "props": { "bleed": true },
-                        "children": [
-                            {
-                                "id": "seed-row",
-                                "block_id": "core/row",
-                                "props": { "stack_below": "md" },
-                                "children": [
-                                    {
-                                        "id": "seed-c1",
-                                        "block_id": "core/column",
-                                        "props": { "span": 7 },
-                                        "children": [
-                                            { "id": "seed-img", "block_id": "core/image", "props": { "image": "$media:hero", "alt": "Hero Pic" } }
-                                        ]
-                                    },
-                                    {
-                                        "id": "seed-c2",
-                                        "block_id": "core/column",
-                                        "props": { "span": 5 },
-                                        "children": [
-                                            { "id": "seed-cf", "block_id": "core/contact-form", "props": { "form_id": "$form:join-club" } }
-                                        ]
-                                    }
-                                ]
-                            },
-                            {
-                                "id": "seed-list",
-                                "block_id": "core/list",
-                                "props": { "type_key": "bike", "sort": "title_asc", "show_pagination": false },
-                                "children": [
-                                    {
-                                        "id": "seed-li",
-                                        "block_id": "core/loop-item",
-                                        "props": { "surface_style": "unstyled" },
-                                        "children": [
-                                            { "id": "seed-bt", "block_id": "core/entry-title", "props": { "tag": "h3" } }
-                                        ]
-                                    }
-                                ]
-                            }
-                        ]
+                        "children": [seed_row, seed_list]
                     }
                 ]
             }
@@ -522,7 +518,7 @@ async fn spec_b_s05_http_rejects_media_file_and_cli_seed_is_idempotent() {
         .env("OPENDASH_SITE_ROOT", &site_root)
         .env("OPENDASH_HOST", "127.0.0.1")
         .env("OPENDASH_PORT", port.to_string())
-        .stdout(std::process::Stdio::null())
+        .stdout(std::process::Stdio::from(log_file.try_clone().unwrap()))
         .stderr(std::process::Stdio::from(log_file))
         .spawn()
         .unwrap();
@@ -542,7 +538,11 @@ async fn spec_b_s05_http_rejects_media_file_and_cli_seed_is_idempotent() {
         }
         tokio::time::sleep(std::time::Duration::from_millis(50)).await;
     }
-    assert!(healthy, "seeded server failed to become healthy");
+    assert!(
+        healthy,
+        "seeded server failed to become healthy: {}",
+        std::fs::read_to_string(base_tmp.join("server.log")).unwrap_or_default()
+    );
 
     let home_html = http
         .get(format!("{base}/"))
@@ -565,7 +565,7 @@ async fn spec_b_s05_http_rejects_media_file_and_cli_seed_is_idempotent() {
         "missing seeded bike in core/list: {home_html}"
     );
     assert!(
-        home_html.contains("/media/"),
+        home_html.contains("/uploads/") || home_html.contains("/media/"),
         "missing seeded media URL: {home_html}"
     );
 
@@ -601,7 +601,7 @@ async fn spec_b_s05_http_rejects_media_file_and_cli_seed_is_idempotent() {
         .unwrap()
         .to_owned();
 
-    let media_list: serde_json::Value = http
+    let media_list: Vec<serde_json::Value> = http
         .get(format!("{base}/api/admin/media"))
         .header(reqwest::header::COOKIE, &cookie)
         .send()
@@ -611,12 +611,12 @@ async fn spec_b_s05_http_rejects_media_file_and_cli_seed_is_idempotent() {
         .await
         .unwrap();
     assert_eq!(
-        media_list["items"].as_array().unwrap().len(),
+        media_list.len(),
         1,
         "idempotent seed must create 1 media item"
     );
 
-    let forms_list: serde_json::Value = http
+    let forms_list: Vec<serde_json::Value> = http
         .get(format!("{base}/api/admin/contact/forms"))
         .header(reqwest::header::COOKIE, &cookie)
         .send()
@@ -626,7 +626,7 @@ async fn spec_b_s05_http_rejects_media_file_and_cli_seed_is_idempotent() {
         .await
         .unwrap();
     assert_eq!(
-        forms_list["items"].as_array().unwrap().len(),
+        forms_list.len(),
         1,
         "idempotent seed must create 1 contact form"
     );

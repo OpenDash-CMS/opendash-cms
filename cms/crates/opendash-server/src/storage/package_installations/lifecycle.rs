@@ -112,13 +112,21 @@ pub async fn register(
                 .into_values()
                 .map(|b| (b.schema, b.template))
                 .collect();
-            crate::storage::page::sync_owner_blocks_in_tx(
+            let block_policy = crate::theme::build_theme_block_url_policy(
+                &draft.manifest_json,
+                &manifest.assets,
+                &p.package_id,
+                &decls,
+            )
+            .map_err(ApiError::bad_request)?;
+            crate::storage::page::sync_owner_blocks_with_policy_in_tx(
                 &mut conn,
                 "theme",
                 &p.package_id,
                 ProviderStatus::Active,
                 &draft.content_digest,
                 &blocks,
+                Some(&block_policy),
             )
             .await?;
             let actions: Vec<_> = manifest

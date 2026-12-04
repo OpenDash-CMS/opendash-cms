@@ -36,7 +36,7 @@ def build_bike_theme_zip() -> bytes:
             {"kind": "page", "file": "page.html"},
         ],
         "page_layouts": [
-            {"key": "default", "label": "Default", "file": "page.html"},
+            {"key": "default", "label": "Default", "file": "page-layouts/default.html"},
             {"key": "full_width", "label": "Full Width", "file": "page-layouts/full-width.html"},
         ],
         "options": [
@@ -71,22 +71,38 @@ def build_bike_theme_zip() -> bytes:
         '<a class="cta-link" href="{{ options.cta_url | default(\'/contact\', true) }}">Contact</a>'
         "</div></article>"
     )
-    shell = (
-        "<!doctype html><html><head><meta charset=\"utf-8\">"
-        "<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">"
-        "<title>{{ site.title }}</title>{{ od_head() }}</head>"
-        "<body class=\"bg-white text-slate-900\">"
-        "{{ od_part('header') }}<main>{{ od_content() }}</main>{{ od_part('footer') }}{{ od_footer() }}"
-        "</body></html>"
-    )
+    def make_page_shell(entry: bool) -> str:
+        inner = (
+            '<!-- od:core/section {"id":"tpl-s","props":{"content_width":"full"}} -->'
+            '<!-- od:core/row {"id":"tpl-r"} -->'
+            '<!-- od:core/column {"id":"tpl-c","props":{"span":12}} -->'
+            '<!-- od:core/entry-content {"id":"tpl-ec","props":{"prose_style":"none"}} /-->'
+            '<!-- /od:core/column --><!-- /od:core/row --><!-- /od:core/section -->'
+            if entry
+            else ""
+        )
+        return (
+            "<!doctype html><html><head><meta charset=\"utf-8\">"
+            "<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">"
+            "{{ od_head() }}</head>"
+            "<body class=\"bg-white text-slate-900\">"
+            "{{ od_part('header') }}"
+            "<main><!-- od:layout {\"key\":\"main\"} -->"
+            + inner
+            + "<!-- /od:layout --></main>"
+            "{{ od_part('footer') }}{{ od_footer() }}"
+            "</body></html>"
+        )
+
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w") as zf:
         zf.writestr("theme.json", json.dumps(manifest))
         zf.writestr("template-part/header.html", "<header class=\"p-4 border-b\">Header</header>")
         zf.writestr("template-part/footer.html", "<footer class=\"p-4 border-t\">Footer</footer>")
-        zf.writestr("index.html", shell.replace("{{ od_content() }}", "<section>Index</section>"))
-        zf.writestr("page.html", shell)
-        zf.writestr("page-layouts/full-width.html", shell)
+        zf.writestr("index.html", make_page_shell(False))
+        zf.writestr("page.html", make_page_shell(True))
+        zf.writestr("page-layouts/default.html", make_page_shell(True))
+        zf.writestr("page-layouts/full-width.html", make_page_shell(True))
         zf.writestr("blocks/bike-card/block.json", json.dumps(card_schema))
         zf.writestr("blocks/bike-card/render.html", card_html)
     return buf.getvalue()
@@ -140,7 +156,7 @@ def run_seed(binary: pathlib.Path, site_root: pathlib.Path, seed_dir: pathlib.Pa
                 "title": "Bike Specs",
                 "location_rules": [[{"param": "content_type", "op": "eq", "value": "bike"}]],
                 "fields": [
-                    {"key": "price", "label": "Price", "type": "number", "public": True},
+                    {"key": "price", "label": "Price", "type": "number"},
                     {
                         "key": "secret_note",
                         "label": "Secret",
@@ -312,7 +328,7 @@ def run_suite(binary: pathlib.Path, checks: list[str]) -> dict:
 
                     page.goto(f"{base}/starter-grid", wait_until="domcontentloaded")
                     starter_geom = page.evaluate("""() => {
-                        const sec = document.querySelector('[data-node-id="st-sec"], .od-section');
+                        const sec = document.querySelector('[data-node-id="st-sec"]');
                         const c1 = document.querySelector('[data-node-id="st-c1"]')?.getBoundingClientRect();
                         const c2 = document.querySelector('[data-node-id="st-c2"]')?.getBoundingClientRect();
                         const c3 = document.querySelector('[data-node-id="st-c3"]')?.getBoundingClientRect();
@@ -338,21 +354,23 @@ def run_suite(binary: pathlib.Path, checks: list[str]) -> dict:
                         data=build_bike_theme_zip(),
                     )
                     assert theme_resp.status == 201, (theme_resp.status, theme_resp.text())
-                    rev_id = theme_resp.json()["revision_id"]
+                    themes_summary = api_json(ctx, "GET", base, "/api/admin/themes")
+                    sel_ver = themes_summary["active"]["selection_version"]
                     api_json(
-                        ctx, "POST", base, f"/api/admin/themes/revisions/{rev_id}/activate",
-                        {"expected_version": 1}, csrf, {"If-Match": '"v1"'}, expected=200,
+                        ctx, "PUT", base, "/api/admin/themes/active",
+                        {"theme_id": "e2e-bike-theme"}, csrf, {"If-Match": f'"theme-selection-{sel_ver}"'}, expected=200,
                     )
 
-                    home_pages = api_json(ctx, "GET", base, "/api/admin/content-types/page/entries?search=home", csrf=csrf)
-                    home_id = next(item["id"] for item in home_pages["items"] if item["slug"] == "home")
+                    home_pages = api_json(ctx, "GET", base, "/api/admin/content-types/page/entries?limit=50", csrf=csrf)
+                    home_items = home_pages["items"] if isinstance(home_pages, dict) else home_pages
+                    home_id = next(item["id"] for item in home_items if item["slug"] == "home")
                     home_detail = api_json(ctx, "GET", base, f"/api/admin/content-types/page/entries/{home_id}", csrf=csrf)
                     bdoc = api_json(ctx, "GET", base, f"/api/admin/entries/page/{home_id}/builder", csrf=csrf)
                     doc = bdoc["document"]
                     doc["blocks"][0]["children"][0]["children"][0]["children"][1]["children"][0]["children"] = [
                         {"id": "card-blk", "block_id": "e2e-bike-theme/bike-card", "props": {"badge": "SpecB"}}
                     ]
-                    ver = home_detail["version"]
+                    ver = bdoc.get("version", home_detail["version"])
                     api_json(ctx, "PUT", base, f"/api/admin/entries/page/{home_id}/builder", doc, csrf, {"If-Match": f'"v{ver}"'}, expected=200)
 
                     # Desktop 1440x900 checks on /

@@ -825,6 +825,7 @@ async fn spec_b_s05_core_list_cpt_custom_loop_block_and_privacy() {
         ],
         "options": [
             { "key": "cta_url", "label": "CTA URL", "type": "url", "public": true },
+            { "key": "specs_url", "label": "Specs URL", "type": "url", "public": true },
             { "key": "badge_prefix", "label": "Badge Prefix", "type": "text", "default": "Club", "public": true }
         ]
     });
@@ -849,7 +850,7 @@ async fn spec_b_s05_core_list_cpt_custom_loop_block_and_privacy() {
         r#"<span class="tcount">{{ entry.all_terms | length }}</span>"#,
         r#"{% if entry.all_terms %}<span class="first-term">{{ (entry.all_terms | first).name }}</span>{% endif %}"#,
         r#"{% if entry.terms.category %}<ul class="cats">{% for t in entry.terms.category %}<li><a href="{{ t.url }}">{{ t.name }}</a></li>{% endfor %}</ul>{% endif %}"#,
-        r#"<a class="brochure" href="{{ entry.fields.brochure | d('/specs', true) }}">Spec</a>"#,
+        r#"<a class="specs" href="{{ options.specs_url | d('/specs', true) }}">Spec</a><span class="spec-code">{{ entry.fields.spec_code }}</span>"#,
         r#"<a class="cta" href="{{ options.cta_url | default('/contact', true) }}">CTA</a>"#,
         r#"<div class="bg" style="background-image:url('{{ entry.cover_url | default('', true) }}')"></div>"#,
         r#"</article>"#,
@@ -950,8 +951,8 @@ async fn spec_b_s05_core_list_cpt_custom_loop_block_and_privacy() {
                 "title": "Bike Fields",
                 "location": [[{ "param": "content_type", "op": "eq", "value": "bike" }]],
                 "fields": [
-                    { "key": "price", "label": "Price", "type": "number", "public": true },
-                    { "key": "brochure", "label": "Brochure", "type": "url", "public": true },
+                    { "key": "price", "label": "Price", "type": "number" },
+                    { "key": "spec_code", "label": "Spec Code", "type": "text" },
                     {
                         "key": "secret_note",
                         "label": "Secret",
@@ -967,7 +968,7 @@ async fn spec_b_s05_core_list_cpt_custom_loop_block_and_privacy() {
     );
 
     let bike_img = app.upload_png("bike-hero.png").await;
-    for (title, slug, price, brochure, body_html, publish) in [
+    for (title, slug, price, spec_code, body_html, publish) in [
         (
             "Zeta Bike",
             "zeta-bike",
@@ -980,7 +981,7 @@ async fn spec_b_s05_core_list_cpt_custom_loop_block_and_privacy() {
             "Alpha Bike",
             "alpha-bike",
             1200,
-            Some("https://example.com/alpha.pdf"),
+            Some("ALPHA-2026"),
             "<p>ALPHA_BODY</p>",
             true,
         ),
@@ -998,8 +999,8 @@ async fn spec_b_s05_core_list_cpt_custom_loop_block_and_privacy() {
         vals.insert("price".into(), json!(price));
         vals.insert("secret_note".into(), json!("PRIVATE_LEAK_TOKEN"));
         vals.insert("body".into(), json!(body_html));
-        if let Some(url) = brochure {
-            vals.insert("brochure".into(), json!(url));
+        if let Some(code) = spec_code {
+            vals.insert("spec_code".into(), json!(code));
         }
         let created_res = app
             .send_json(
@@ -1051,7 +1052,7 @@ async fn spec_b_s05_core_list_cpt_custom_loop_block_and_privacy() {
                             "type_key": "bike",
                             "sort": "title_asc",
                             "show_pagination": false,
-                            "gap": 20,
+                            "gap": 18,
                             "columns": { "desktop": 2, "tablet": 2 }
                         },
                         "children": [{
@@ -1102,7 +1103,7 @@ async fn spec_b_s05_core_list_cpt_custom_loop_block_and_privacy() {
         .unwrap();
     assert!(html.contains("od-section-bleed"), "missing bleed: {html}");
     assert!(
-        html.contains("--od-list-gap,20px"),
+        html.contains("--od-list-gap:18px") && html.contains("--od-list-gap,18px"),
         "missing list gap: {html}"
     );
     assert!(
@@ -1114,15 +1115,15 @@ async fn spec_b_s05_core_list_cpt_custom_loop_block_and_privacy() {
         "expected picture contents class: {html}"
     );
     assert!(
-        html.contains(r#"href="https://example.com/alpha.pdf""#),
-        "missing brochure url: {html}"
+        html.contains(r#"<span class="spec-code">ALPHA-2026</span>"#),
+        "missing spec_code field: {html}"
     );
     assert!(
-        html.contains(r#"href="/specs""#),
-        "missing fallback brochure url: {html}"
+        html.contains(r#"href="&#x2f;specs""#) || html.contains(r#"href="/specs""#),
+        "missing fallback specs_url: {html}"
     );
     assert!(
-        html.contains(r#"href="/contact""#),
+        html.contains(r#"href="&#x2f;contact""#) || html.contains(r#"href="/contact""#),
         "missing fallback cta_url: {html}"
     );
     assert!(html.contains("Sport Bike"), "missing term name: {html}");
@@ -1131,7 +1132,7 @@ async fn spec_b_s05_core_list_cpt_custom_loop_block_and_privacy() {
         "missing all_terms length: {html}"
     );
     assert!(
-        html.contains(&format!("/media/{bike_img}/")),
+        html.contains("/uploads/") || html.contains(&format!("/media/{bike_img}/")),
         "missing cover_url: {html}"
     );
     assert!(

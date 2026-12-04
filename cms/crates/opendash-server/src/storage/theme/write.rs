@@ -318,6 +318,13 @@ pub async fn sync_dev_theme_in_db(
 ) -> ApiResult<()> {
     let declarations = crate::theme::parse_theme_declarations(&snap.manifest_json)
         .map_err(|msg| ApiError(axum::http::StatusCode::UNPROCESSABLE_ENTITY, msg.into()))?;
+    let block_policy = crate::theme::build_theme_block_url_policy(
+        &snap.manifest_json,
+        &snap.manifest.assets,
+        &snap.manifest.theme_id,
+        &declarations,
+    )
+    .map_err(ApiError::bad_request)?;
     let theme_action_ids: Vec<String> = snap
         .manifest
         .functions
@@ -329,13 +336,14 @@ pub async fn sync_dev_theme_in_db(
     sqlx::query("BEGIN IMMEDIATE").execute(&mut *conn).await?;
 
     let work: ApiResult<()> = async {
-        crate::storage::page::sync_owner_blocks_in_tx(
+        crate::storage::page::sync_owner_blocks_with_policy_in_tx(
             &mut conn,
             "theme",
             &snap.manifest.theme_id,
             ProviderStatus::Active,
             &snap.revision_digest,
             &snap.blocks,
+            Some(&block_policy),
         )
         .await?;
         crate::storage::content::sync_theme_declarations_in_tx(
