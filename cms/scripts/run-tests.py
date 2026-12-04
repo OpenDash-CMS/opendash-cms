@@ -302,6 +302,7 @@ def classify_changed_file(rel: str) -> tuple[set[str], set[str], bool, bool]:
             "hooks.rs": {"plugin"},
             "admin_extensions.rs": {"plugin", "content"},
             "i18n.rs": {"i18n"},
+            "mail.rs": {"site-media-seo"},
             "contact.rs": {"site-media-seo"},
             "backup.rs": {"ops"},
         }
@@ -435,7 +436,6 @@ def classify_changed_file(rel: str) -> tuple[set[str], set[str], bool, bool]:
             "storage/permalinks.rs": {"site-media-seo", "content"},
             "storage/seo.rs": {"site-media-seo"},
             "storage/sitemap.rs": {"site-media-seo"},
-            "storage/smtp.rs": {"site-media-seo"},
             "storage/settings.rs": {"site-media-seo", "i18n", "theme"},
             "routes/contact.rs": {"site-media-seo"},
             "routes/media.rs": {"site-media-seo"},
@@ -516,6 +516,7 @@ def classify_changed_file(rel: str) -> tuple[set[str], set[str], bool, bool]:
             ("storage/seo/", {"site-media-seo"}),
             ("storage/settings/", {"site-media-seo", "i18n", "theme"}),
             ("routes/redirects/", {"site-media-seo"}),
+            ("storage/smtp/", {"site-media-seo", "ops"}),
             ("backup_worker/", {"ops"}),
             ("secrets/", {"ops", "site-media-seo"}),
             ("routes/operations/", {"ops"}),

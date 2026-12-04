@@ -429,24 +429,6 @@ pub struct MediaInventoryRow {
     pub version: i64,
 }
 
-fn extract_64hex_tokens(text: &str, out: &mut HashSet<String>) {
-    let bytes = text.as_bytes();
-    let mut i = 0usize;
-    while i < bytes.len() {
-        if bytes[i].is_ascii_hexdigit() {
-            let start = i;
-            while i < bytes.len() && bytes[i].is_ascii_hexdigit() {
-                i += 1;
-            }
-            if i - start == 64 {
-                out.insert(text[start..i].to_ascii_lowercase());
-            }
-        } else {
-            i += 1;
-        }
-    }
-}
-
 pub async fn load_media_inventory_bounded(
     db: &SqlitePool,
     max_records: usize,
@@ -517,7 +499,9 @@ pub async fn collect_referenced_secret_refs(db: &SqlitePool) -> ApiResult<HashSe
             .await?;
     for row in settings_rows {
         let raw: String = row.try_get("secret_ref")?;
-        extract_64hex_tokens(&raw, &mut refs);
+        if let Ok(secret_ref) = crate::secrets::SecretRef::parse(raw.trim()) {
+            refs.insert(secret_ref.as_str().to_owned());
+        }
     }
 
     let attempt_rows =
@@ -526,7 +510,15 @@ pub async fn collect_referenced_secret_refs(db: &SqlitePool) -> ApiResult<HashSe
             .await?;
     for row in attempt_rows {
         let raw: String = row.try_get("transport_snapshot_json")?;
-        extract_64hex_tokens(&raw, &mut refs);
+        let Ok(val) = serde_json::from_str::<serde_json::Value>(&raw) else {
+            continue;
+        };
+        let Some(raw_ref) = val.get("secret_ref").and_then(serde_json::Value::as_str) else {
+            continue;
+        };
+        if let Ok(secret_ref) = crate::secrets::SecretRef::parse(raw_ref.trim()) {
+            refs.insert(secret_ref.as_str().to_owned());
+        }
     }
 
     Ok(refs)

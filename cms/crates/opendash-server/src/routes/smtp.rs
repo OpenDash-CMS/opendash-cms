@@ -143,6 +143,8 @@ pub async fn put_smtp_settings(
         expected_version,
         SmtpSettingsUpdate {
             enabled: body.enabled,
+            provider: current.provider,
+            provider_config: current.provider_config,
             host,
             port: body.port,
             tls_mode: body.tls_mode,
