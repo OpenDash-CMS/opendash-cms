@@ -87,7 +87,7 @@ impl ThemeFunctionsSpec {
 
     pub fn validate(&self) -> Result<(), &'static str> {
         if self.api_version != crate::plugin::PLUGIN_ABI_VERSION {
-            return Err("Chỉ hỗ trợ functions.api_version 1.");
+            return Err("Only functions.api_version 1 is supported.");
         }
         crate::plugin::validate_min_host_version(self.min_host_version.as_deref())?;
         crate::plugin::validate_hooks_and_filters(&self.hooks, &self.filters, true)?;
@@ -98,7 +98,7 @@ impl ThemeFunctionsSpec {
                 || !raw.content_purge.is_empty()
             {
                 return Err(
-                    "Theme functions.js không hỗ trợ quyền content_trash_read/content_restore/content_purge; chỉ plugin khai báo min_host_version >= 0.1.1 mới được cấp.",
+                    "Theme functions.js does not support the content_trash_read/content_restore/content_purge permissions; only plugins declaring min_host_version >= 0.1.1 may be granted them.",
                 );
             }
             // Validate declared entries (including invalid sqlite/http/network tokens)
@@ -115,7 +115,7 @@ impl ThemeFunctionsSpec {
                 )
             }) {
                 return Err(
-                    "Theme functions.js actions không hỗ trợ capability content_trash_read/content_restore/content_purge.",
+                    "Theme functions.js actions do not support the content_trash_read/content_restore/content_purge capabilities.",
                 );
             }
         }

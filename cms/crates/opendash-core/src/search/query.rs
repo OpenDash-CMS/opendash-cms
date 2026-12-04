@@ -19,7 +19,7 @@ impl fmt::Display for SearchQueryError {
         match self {
             Self::TooLong => write!(
                 f,
-                "Từ khóa tìm kiếm vượt quá giới hạn {MAX_SEARCH_QUERY_CHARS} ký tự hoặc {MAX_SEARCH_QUERY_BYTES} bytes."
+                "The search query exceeds the limit of {MAX_SEARCH_QUERY_CHARS} characters or {MAX_SEARCH_QUERY_BYTES} bytes."
             ),
         }
     }

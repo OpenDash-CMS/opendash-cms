@@ -160,7 +160,7 @@ pub fn sanitize_richtext_with_limits(
         return Err(if max_input_bytes <= MAX_RICHTEXT_INPUT_BYTES {
             "Nội dung RichText vượt quá giới hạn 64 KiB đầu vào."
         } else {
-            "Nội dung RichText vượt quá giới hạn dung lượng đầu vào cho phép."
+            "RichText content exceeds the allowed input size limit."
         });
     }
     if raw.contains('\0') {
@@ -316,7 +316,7 @@ pub fn sanitize_richtext_with_limits(
         return Err(if max_output_bytes <= MAX_RICHTEXT_OUTPUT_BYTES {
             "Nội dung RichText vượt quá giới hạn 32 KiB sau làm sạch."
         } else {
-            "Nội dung RichText vượt quá giới hạn dung lượng đầu ra sau làm sạch."
+            "RichText content exceeds the output size limit after sanitization."
         });
     }
 

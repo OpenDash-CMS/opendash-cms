@@ -62,17 +62,17 @@ async fn plugin_cron_run(
         return Err(ApiError::not_found("Không tìm thấy plugin."));
     };
     if !enabled {
-        return Err(ApiError::conflict("Plugin đang bị tắt."));
+        return Err(ApiError::conflict("The plugin is disabled."));
     }
     let manifest = PluginManifest::from_json_str(&manifest_json)
         .map_err(|e| ApiError::internal(format!("Manifest không hợp lệ: {e}")))?;
     let Some(job) = manifest.cron.into_iter().find(|j| j.id == job_id) else {
-        return Err(ApiError::not_found("Không tìm thấy cron job."));
+        return Err(ApiError::not_found("The cron job was not found."));
     };
 
     let guard = global_cron_guard();
     let Some(_token) = guard.try_acquire(&id, &job.id).await else {
-        return Err(ApiError::conflict("Cron job này đang chạy."));
+        return Err(ApiError::conflict("This cron job is already running."));
     };
 
     match execute_cron_job_with_lease(&db, &plugins, &lease, &id, &job.id, &job.schedule).await {

@@ -64,7 +64,7 @@ pub(super) fn validate_subgroups_for_panel(
     if subgroups.len() > 12 {
         return Err(LayoutValidationError::new(
             "layout_quota_exceeded",
-            format!("Panel '{panel_id}' vượt quá tối đa 12 subgroups."),
+            format!("Panel '{panel_id}' exceeds the maximum of 12 subgroups."),
         ));
     }
     let allowed_set: HashSet<&str> = panel_field_keys.iter().map(String::as_str).collect();
@@ -75,7 +75,7 @@ pub(super) fn validate_subgroups_for_panel(
             return Err(LayoutValidationError::new(
                 "invalid_subgroup",
                 format!(
-                    "subgroup_id '{}' không hợp lệ hoặc bị trùng.",
+                    "Invalid or duplicate subgroup_id '{}'.",
                     sg.subgroup_id
                 ),
             ));
@@ -83,7 +83,7 @@ pub(super) fn validate_subgroups_for_panel(
         if !valid_label(&sg.title) {
             return Err(LayoutValidationError::new(
                 "invalid_subgroup",
-                format!("Tiêu đề subgroup '{}' không hợp lệ.", sg.subgroup_id),
+                format!("Invalid title for subgroup '{}'.", sg.subgroup_id),
             ));
         }
         for fk in &sg.field_keys {
@@ -91,7 +91,7 @@ pub(super) fn validate_subgroups_for_panel(
                 return Err(LayoutValidationError::new(
                     "unknown_field_in_subgroup",
                     format!(
-                        "Trường '{fk}' trong subgroup '{}' không thuộc panel '{panel_id}'.",
+                        "Field '{fk}' in subgroup '{}' does not belong to panel '{panel_id}'.",
                         sg.subgroup_id
                     ),
                 ));
@@ -100,7 +100,7 @@ pub(super) fn validate_subgroups_for_panel(
                 return Err(LayoutValidationError::new(
                     "duplicate_field_in_subgroups",
                     format!(
-                        "Trường '{fk}' bị lặp lại trong nhiều subgroup của panel '{panel_id}'."
+                        "Field '{fk}' is repeated across multiple subgroups of panel '{panel_id}'."
                     ),
                 ));
             }

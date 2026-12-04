@@ -21,7 +21,7 @@ pub(crate) fn validate_label(label: &str) -> Result<(), &'static str> {
         || label.chars().count() > MAX_LABEL_LEN
         || label.chars().any(char::is_control)
     {
-        return Err("Nhãn field phải không rỗng, tối đa 100 ký tự và không chứa ký tự điều khiển.");
+        return Err("A field label must be nonempty, at most 100 characters and contain no control characters.");
     }
     Ok(())
 }

@@ -302,7 +302,7 @@ pub(super) fn parse_optional_if_match(headers: &HeaderMap) -> ApiResult<Option<i
 
 pub(super) fn parse_required_cas_if_match(headers: &HeaderMap) -> ApiResult<i64> {
     let raw = headers.get(header::IF_MATCH).ok_or_else(|| {
-        ApiError::precondition_required("Cần header If-Match để thực hiện thao tác này.")
+        ApiError::precondition_required("The If-Match header is required for this operation.")
     })?;
     let s = raw
         .to_str()
@@ -311,7 +311,7 @@ pub(super) fn parse_required_cas_if_match(headers: &HeaderMap) -> ApiResult<i64>
         .trim_matches('"');
     let s = s.strip_prefix('v').unwrap_or(s);
     s.parse::<i64>()
-        .map_err(|_| ApiError::bad_request("Header If-Match phải là số phiên bản hợp lệ."))
+        .map_err(|_| ApiError::bad_request("The If-Match header must be a valid version number."))
 }
 
 #[derive(serde::Deserialize, Default)]

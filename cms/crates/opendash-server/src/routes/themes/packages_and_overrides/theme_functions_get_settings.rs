@@ -206,7 +206,7 @@ pub async fn theme_active_action(
             hooks.enqueue_plugin_action_hooks(principal, outcome.committed.as_ref(), lease);
             Ok((StatusCode::OK, Json(outcome.response)).into_response())
         }
-        Err((status, resp)) => Ok((status, Json(resp)).into_response()),
+        Err((status, resp)) => Ok(crate::l10n::error_policy::plugin_error_response((status, Json(&resp)).into_response(), resp.code.as_deref())),
     }
 }
 

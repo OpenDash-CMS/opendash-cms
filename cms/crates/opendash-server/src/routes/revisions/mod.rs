@@ -71,12 +71,7 @@ pub(super) fn map_restore_error(err: RestoreError) -> Response {
             })),
         )
             .into_response(),
-        RestoreError::ValidationVeto(veto) => (
-            StatusCode::UNPROCESSABLE_ENTITY,
-            no_store_headers(None),
-            Json(veto),
-        )
-            .into_response(),
+        RestoreError::ValidationVeto(veto) => crate::l10n::error_policy::veto_response(veto, no_store_headers(None)),
         RestoreError::Api(api) => api.into_response(),
     }
 }
@@ -176,6 +171,7 @@ mod tests {
             map_restore_error(RestoreError::MissingRefs(MissingRefsReport::default()));
         assert_eq!(resp_missing.status(), StatusCode::CONFLICT);
         let resp_veto = map_restore_error(RestoreError::ValidationVeto(ContentBeforeSaveVeto {
+            core_origin: true,
             code: "required_field_missing".into(),
             message: "msg".into(),
             field_errors: BTreeMap::from([("hero".into(), "Hero".into())]),

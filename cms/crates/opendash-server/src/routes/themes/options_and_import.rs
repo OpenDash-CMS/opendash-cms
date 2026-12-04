@@ -234,7 +234,7 @@ pub async fn theme_activate(
                         .await;
                     let sel_ver = selection.version;
                     let mut body = serde_json::to_value(&selection).map_err(|_| {
-                        ApiError::internal("Không thể tuần tự hóa kết quả kích hoạt theme.")
+                        ApiError::internal("Could not serialize the theme activation result.")
                     })?;
                     if crate::storage::storage_layout::is_calendar(&db).await? {
                         body["selection_version"] = serde_json::json!(sel_ver);

@@ -19,7 +19,7 @@ pub const RESERVED_OPTIONS_PAGE_KEYS: &[&str] = &[
 
 pub fn valid_custom_options_page_key(key: &str) -> Result<(), &'static str> {
     if !valid_snake_key(key) {
-        return Err("Khóa trang tùy chọn phải là snake_case hợp lệ (1..=64 ký tự).");
+        return Err("An options page key must be valid snake_case (1..=64 characters).");
     }
     if crate::id::is_reserved_system_root(key) || RESERVED_OPTIONS_PAGE_KEYS.contains(&key) {
         return Err(
@@ -87,7 +87,7 @@ impl CustomOptionsPageDeclaration {
     pub fn validate_and_normalize(&mut self) -> Result<(), &'static str> {
         valid_custom_options_page_key(&self.page_key)?;
         if !valid_label(&self.title) || !valid_label(&self.menu_label) {
-            return Err("Tiêu đề hoặc nhãn menu của trang tùy chọn không hợp lệ.");
+            return Err("Invalid options page title or menu label.");
         }
         if self.description.chars().count() > MAX_OPTIONS_PAGE_DESCRIPTION_CHARS
             || self
@@ -95,20 +95,20 @@ impl CustomOptionsPageDeclaration {
                 .chars()
                 .any(|c| c.is_control() && c != '\n')
         {
-            return Err("Mô tả trang tùy chọn tối đa 400 ký tự và không chứa ký tự điều khiển.");
+            return Err("An options page description must be at most 400 characters and contain no control characters.");
         }
         if let Some(raw_icon) = self.menu_icon.as_deref() {
             let trimmed = raw_icon.trim();
             if trimmed.is_empty() {
                 self.menu_icon = None;
             } else if crate::icons::lookup_core_icon_paths(trimmed).is_none() {
-                return Err("menu_icon của trang tùy chọn phải thuộc danh mục CORE_ICONS.");
+                return Err("The menu_icon of an options page must belong to CORE_ICONS.");
             } else {
                 self.menu_icon = Some(trimmed.to_owned());
             }
         }
         if !(0..=1000).contains(&self.menu_position) {
-            return Err("menu_position của trang tùy chọn phải nằm trong 0..=1000.");
+            return Err("The menu_position of an options page must be within 0..=1000.");
         }
         Ok(())
     }

@@ -440,7 +440,10 @@ pub async fn admin_search_status(
 ) -> ApiResult<impl IntoResponse> {
     require_admin(&headers, &state.db).await?;
     let status = get_search_index_status(&state.db).await?;
-    let last_job = latest_job_by_kind(&state.db, OperationKind::SearchReindex).await?;
+    let last_job = match latest_job_by_kind(&state.db, OperationKind::SearchReindex).await? {
+        Some(job) => Some(crate::routes::operations::job_i18n::localize_operation_job(job, &state).await),
+        None => None,
+    };
     let maintenance_active = state.coordinator.is_maintenance_active();
     Ok((
         StatusCode::OK,
@@ -513,7 +516,7 @@ pub async fn admin_search_reindex(
                 StatusCode::OK,
                 api_no_store_headers(None),
                 Json(serde_json::json!({
-                    "job": done_job,
+                    "job": crate::routes::operations::job_i18n::localize_operation_job(done_job, &state).await,
                     "indexed_documents": stats.indexed_documents,
                     "eligible_published_entries": stats.eligible_published_entries,
                     "in_sync": true,

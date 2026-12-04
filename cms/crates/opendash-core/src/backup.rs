@@ -77,16 +77,16 @@ impl PortableRuntimeConfigV1 {
 
 pub fn validate_csp_extra_origins(origins: &[String]) -> Result<(), &'static str> {
     if origins.len() > 16 {
-        return Err("Mỗi danh sách CSP extra origins tối đa 16 origin.");
+        return Err("Each CSP extra origins list may contain at most 16 origins.");
     }
     for origin in origins {
         let lower = origin.to_ascii_lowercase();
         if origin.contains('*') || origin.contains(';') || lower.contains("unsafe-eval") {
-            return Err("CSP origin không được chứa '*', ';' hoặc 'unsafe-eval'.");
+            return Err("CSP origins must not contain '*', ';' or 'unsafe-eval'.");
         }
         let canon = canonicalize_trusted_origin(origin)?;
         if !canon.starts_with("https://") {
-            return Err("CSP extra origin phải dùng scheme https://.");
+            return Err("CSP extra origins must use the https:// scheme.");
         }
     }
     Ok(())
@@ -299,28 +299,28 @@ pub fn validate_logical_key(kind: BackupFileKind, key: &str) -> Result<(), &'sta
         BackupFileKind::ExtensionSecret => {
             let rest = key
                 .strip_prefix("secrets/")
-                .ok_or("Extension secret logical_key phải bắt đầu bằng secrets/.")?;
+                .ok_or("Extension secret logical_key must start with secrets/.")?;
             let (subdir, tail) = rest
                 .split_once('/')
-                .ok_or("Extension secret logical_key thiếu thư mục sở hữu.")?;
+                .ok_or("Extension secret logical_key is missing the owner directory.")?;
             if !matches!(subdir, "plugins" | "themes") {
-                return Err("Extension secret chỉ hỗ trợ secrets/plugins/ hoặc secrets/themes/.");
+                return Err("Extension secret only supports secrets/plugins/ or secrets/themes/.");
             }
             let (package_id, fname) = tail
                 .split_once('/')
-                .ok_or("Extension secret logical_key thiếu package_id.")?;
+                .ok_or("Extension secret logical_key is missing package_id.")?;
             if fname.contains('/') || crate::id::validate_package_id(package_id).is_err() {
                 return Err(
-                    "Extension secret logical_key có package_id hoặc tên tệp không hợp lệ.",
+                    "Extension secret logical_key has an invalid package_id or filename.",
                 );
             }
             let stem = fname
                 .strip_suffix(".json")
-                .ok_or("Extension secret logical_key phải có đuôi .json.")?;
+                .ok_or("Extension secret logical_key must end in .json.")?;
             if is_valid_sha256_hex(stem) {
                 Ok(())
             } else {
-                Err("Extension secret logical_key phải là 64-hex.")
+                Err("Extension secret logical_key must be 64-hex.")
             }
         }
         BackupFileKind::QuarantineObject => {
@@ -359,17 +359,17 @@ pub fn validate_logical_key(kind: BackupFileKind, key: &str) -> Result<(), &'sta
         BackupFileKind::LanguagePack => {
             let rest = key
                 .strip_prefix("languages/")
-                .ok_or("LanguagePack logical_key phải bắt đầu bằng languages/.")?;
+                .ok_or("LanguagePack logical_key must start with languages/.")?;
             let (scope, fname) = rest
                 .split_once('/')
-                .ok_or("LanguagePack logical_key thiếu thư mục scope.")?;
+                .ok_or("LanguagePack logical_key is missing the scope directory.")?;
             if !matches!(scope, "core" | "themes" | "plugins") || fname.contains('/') {
                 return Err(
-                    "LanguagePack logical_key chỉ hỗ trợ languages/{core,themes,plugins}/<file>.",
+                    "LanguagePack logical_key only supports languages/{core,themes,plugins}/<file>.",
                 );
             }
             if !(fname.ends_with(".po") || fname.ends_with(".mo")) {
-                return Err("LanguagePack logical_key phải có đuôi .po hoặc .mo.");
+                return Err("LanguagePack logical_key must end in .po or .mo.");
             }
             Ok(())
         }

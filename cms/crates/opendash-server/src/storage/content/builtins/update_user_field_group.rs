@@ -125,7 +125,7 @@ pub async fn update_user_field_group(
     }
     if existing.domain != norm.domain && old_has_persisted_data {
         return Err(ApiError::conflict(
-            "incompatible_schema_change: Không thể chuyển phạm vi domain của nhóm trường khi đã có dữ liệu.",
+            "incompatible_schema_change: Cannot change the field group's domain scope while data exists.",
         ));
     }
 
@@ -246,7 +246,7 @@ pub async fn set_user_field_group_active(
     };
     if parsed.owner != ResourceOwner::User {
         return Err(ApiError::forbidden(
-            "Chỉ có thể bật/tắt nhóm trường thuộc quyền sở hữu của User.",
+            "Only User-owned field groups can be enabled/disabled.",
         ));
     }
     let group_id = parsed.to_canonical();
@@ -256,7 +256,7 @@ pub async fn set_user_field_group_active(
         .ok_or_else(|| ApiError::not_found("Không tìm thấy nhóm trường."))?;
     if existing.owner != ResourceOwner::User {
         return Err(ApiError::forbidden(
-            "Chỉ có thể bật/tắt nhóm trường thuộc quyền sở hữu của User.",
+            "Only User-owned field groups can be enabled/disabled.",
         ));
     }
     if existing.version != expected_version {
@@ -387,7 +387,7 @@ pub async fn delete_user_field_group(
     };
     if parsed.owner != ResourceOwner::User {
         return Err(ApiError::forbidden(
-            "Chỉ có thể xóa nhóm trường thuộc quyền sở hữu của User.",
+            "Only User-owned field groups can be deleted.",
         ));
     }
     let group_id = parsed.to_canonical();
@@ -397,7 +397,7 @@ pub async fn delete_user_field_group(
         .ok_or_else(|| ApiError::not_found("Không tìm thấy nhóm trường."))?;
     if existing.owner != ResourceOwner::User {
         return Err(ApiError::forbidden(
-            "Chỉ có thể xóa nhóm trường thuộc quyền sở hữu của User.",
+            "Only User-owned field groups can be deleted.",
         ));
     }
     if existing.version != expected_version {

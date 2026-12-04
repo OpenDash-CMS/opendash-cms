@@ -74,7 +74,7 @@ fn parse_body<T: serde::de::DeserializeOwned>(
 ) -> ApiResult<T> {
     payload
         .map(|Json(v)| v)
-        .map_err(|_| ApiError::bad_request("Dữ liệu JSON trang tùy chọn không hợp lệ."))
+        .map_err(|_| ApiError::bad_request("Invalid options page JSON data."))
 }
 
 pub async fn options_pages_list(
@@ -129,7 +129,7 @@ pub async fn options_page_delete(
     require_admin_with_csrf(&headers, &db).await?;
     if !body.is_empty() {
         return Err(ApiError::bad_request(
-            "Body của DELETE options-page phải rỗng.",
+            "The DELETE options-page body must be empty.",
         ));
     }
     let expected_version = parse_if_match(&headers)?;

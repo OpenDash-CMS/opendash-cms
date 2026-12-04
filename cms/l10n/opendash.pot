@@ -27111,3 +27111,1665 @@ msgstr ""
 msgid "version is required."
 msgstr ""
 
+msgid ".mo decoding memory size overflow."
+msgstr ""
+
+msgid ".mo original table offset overflow."
+msgstr ""
+
+msgid ".mo string offset overflow."
+msgstr ""
+
+msgid ".mo table size overflow."
+msgstr ""
+
+msgid ".mo translation table offset overflow."
+msgstr ""
+
+msgid "A .mo string offset is outside the file bounds."
+msgstr ""
+
+msgid "A GET route does not support access='webhook' (POST only)."
+msgstr ""
+
+msgid "A UI layout field must not be placed in a repeater or a level-2 group."
+msgstr ""
+
+msgid "A UI layout field must not declare acl."
+msgstr ""
+
+msgid "A UI layout field must not set default."
+msgstr ""
+
+msgid "A UI layout field must not set required."
+msgstr ""
+
+msgid "A block ID must have the valid kebab-case form <owner>/<slug>."
+msgstr ""
+
+msgid "A block constraint list must contain 1..=32 elements."
+msgstr ""
+
+msgid "A block supports at most 12 presets."
+msgstr ""
+
+msgid "A boolean value must be true or false."
+msgstr ""
+
+msgid "A checkbox element must be a string."
+msgstr ""
+
+msgid "A checkbox value is invalid or duplicated."
+msgstr ""
+
+msgid "A checkbox value must be an array."
+msgstr ""
+
+msgid "A child block in default_children does not enable supports_children."
+msgstr ""
+
+msgid "A color value must be a string."
+msgstr ""
+
+msgid "A column key in list_columns must be valid snake_case."
+msgstr ""
+
+msgid "A content type description must be at most 400 characters and contain no control characters."
+msgstr ""
+
+msgid "A cross-reference cycle was detected in default_children / presets."
+msgstr ""
+
+msgid "A date value must be a string."
+msgstr ""
+
+msgid "A datetime value must be a string."
+msgstr ""
+
+msgid "A default boolean value must be true or false."
+msgstr ""
+
+msgid "A default checkbox element must be a string."
+msgstr ""
+
+msgid "A default checkbox value is not in options or is duplicated."
+msgstr ""
+
+msgid "A default checkbox value must be an array."
+msgstr ""
+
+msgid "A default color value must be a string."
+msgstr ""
+
+msgid "A default date value must be a string."
+msgstr ""
+
+msgid "A default date value must use the YYYY-MM-DD format."
+msgstr ""
+
+msgid "A default datetime value must be a string."
+msgstr ""
+
+msgid "A default datetime value must be valid ISO-8601 UTC."
+msgstr ""
+
+msgid "A default email value must be a string."
+msgstr ""
+
+msgid "A default entry_ref multiple value must be an array of integers."
+msgstr ""
+
+msgid "A default group value must be a JSON object."
+msgstr ""
+
+msgid "A default icon value must be a string."
+msgstr ""
+
+msgid "A default link value has an invalid structure."
+msgstr ""
+
+msgid "A default number value must be a finite number."
+msgstr ""
+
+msgid "A default radio_buttons value must be a string."
+msgstr ""
+
+msgid "A default range value must be a finite number."
+msgstr ""
+
+msgid "A default repeater element must be a JSON object."
+msgstr ""
+
+msgid "A default repeater value must be an array."
+msgstr ""
+
+msgid "A default richtext value must be a string."
+msgstr ""
+
+msgid "A default select element must be a string."
+msgstr ""
+
+msgid "A default select multiple element must be a string."
+msgstr ""
+
+msgid "A default select multiple value must be an array."
+msgstr ""
+
+msgid "A default select value must be a string."
+msgstr ""
+
+msgid "A default single entry_ref value must be a positive integer."
+msgstr ""
+
+msgid "A default single select value must be a string."
+msgstr ""
+
+msgid "A default single term_ref value must be a positive integer."
+msgstr ""
+
+msgid "A default term_ref multiple value must be an array of integers."
+msgstr ""
+
+msgid "A default text value must be a string."
+msgstr ""
+
+msgid "A default text value must not contain control characters."
+msgstr ""
+
+msgid "A default textarea value must be a string."
+msgstr ""
+
+msgid "A default time value must be HH:MM or HH:MM:SS."
+msgstr ""
+
+msgid "A default time value must be a string."
+msgstr ""
+
+msgid "A default url value must be a string."
+msgstr ""
+
+msgid "A default_children template references a block that does not exist or is not active."
+msgstr ""
+
+msgid "A default_children template violates the child block's allowed_parents."
+msgstr ""
+
+msgid "A default_children template violates the parent block's allowed_children."
+msgstr ""
+
+msgid "A dependency cycle was detected in conditions/taxonomy_from_field."
+msgstr ""
+
+msgid "A field label must be nonempty, at most 100 characters and contain no control characters."
+msgstr ""
+
+msgid "A field placeholder must be at most 120 characters."
+msgstr ""
+
+msgid "A field_group must not be attached to the system content types 'pattern' or 'section'."
+msgstr ""
+
+msgid "A gallery element must be a media_id string."
+msgstr ""
+
+msgid "A gallery field must not declare default."
+msgstr ""
+
+msgid "A gallery field only supports media_kind: image | video | any."
+msgstr ""
+
+msgid "A gallery value must be an array of media_id values."
+msgstr ""
+
+msgid "A group field must contain at least 1 child field."
+msgstr ""
+
+msgid "A group value must be a JSON object."
+msgstr ""
+
+msgid "A link label must be at most 160 characters and contain no control characters."
+msgstr ""
+
+msgid "A link value has an invalid structure."
+msgstr ""
+
+msgid "A manifest must not declare more than 32 routes."
+msgstr ""
+
+msgid "A media field must not declare default."
+msgstr ""
+
+msgid "A media value must be a media_id string."
+msgstr ""
+
+msgid "A message field requires body."
+msgstr ""
+
+msgid "A multiple relationship field must be an array of integers."
+msgstr ""
+
+msgid "A number/range value must be a finite number."
+msgstr ""
+
+msgid "A preset key must be valid snake_case."
+msgstr ""
+
+msgid "A radio_buttons value must be a string."
+msgstr ""
+
+msgid "A range field must declare both min and max."
+msgstr ""
+
+msgid "A repeater element must be a JSON object."
+msgstr ""
+
+msgid "A repeater field must contain at least 1 child field."
+msgstr ""
+
+msgid "A repeater must not be placed inside a level 2 group."
+msgstr ""
+
+msgid "A repeater value must be an array."
+msgstr ""
+
+msgid "A required checkbox field must have at least 1 item selected."
+msgstr ""
+
+msgid "A required email field must not be empty."
+msgstr ""
+
+msgid "A required gallery field must not be empty."
+msgstr ""
+
+msgid "A required relationship field must have at least 1 item selected."
+msgstr ""
+
+msgid "A required repeater field must contain at least 1 item."
+msgstr ""
+
+msgid "A required richtext field must not be empty."
+msgstr ""
+
+msgid "A required select field must have at least 1 item selected."
+msgstr ""
+
+msgid "A required spacing field must specify at least 1 side."
+msgstr ""
+
+msgid "A required text field must not be empty."
+msgstr ""
+
+msgid "A required textarea field must not be empty."
+msgstr ""
+
+msgid "A required url field must not be empty."
+msgstr ""
+
+msgid "A responsive value only accepts desktop, tablet, mobile."
+msgstr ""
+
+msgid "A richtext value must be a string."
+msgstr ""
+
+msgid "A route declaring content_read_private must also declare content_read and permissions.content_read_private."
+msgstr ""
+
+msgid "A route declaring content_write_private must also declare content_write and permissions.content_write_private."
+msgstr ""
+
+msgid "A route id in the manifest must be kebab-case (1..=64 characters)."
+msgstr ""
+
+msgid "A route must not combine kv_write/kv_delete, content_write or content_delete within the same route."
+msgstr ""
+
+msgid "A route path must not contain an empty segment."
+msgstr ""
+
+msgid "A route path must not exceed 8 segments."
+msgstr ""
+
+msgid "A secret field may only appear at the top level of OwnerSettings."
+msgstr ""
+
+msgid "A secret field must not set a non-null default."
+msgstr ""
+
+msgid "A select multiple element must be a string."
+msgstr ""
+
+msgid "A select multiple value must be an array."
+msgstr ""
+
+msgid "A select multiple value must not contain duplicates."
+msgstr ""
+
+msgid "A select value must be a string."
+msgstr ""
+
+msgid "A single entry_ref does not allow min_items/max_items > 1."
+msgstr ""
+
+msgid "A single reference ID must be a positive integer."
+msgstr ""
+
+msgid "A single term_ref does not allow min_items/max_items > 1."
+msgstr ""
+
+msgid "A spacing value has an invalid structure."
+msgstr ""
+
+msgid "A string in .mo exceeds 64 KiB."
+msgstr ""
+
+msgid "A taxonomy description must be at most 400 characters and contain no control characters."
+msgstr ""
+
+msgid "A text value must be a string."
+msgstr ""
+
+msgid "A text value must not contain control characters."
+msgstr ""
+
+msgid "A textarea value must be a string."
+msgstr ""
+
+msgid "A time value must be a string."
+msgstr ""
+
+msgid "A translated string in .mo is not valid UTF-8."
+msgstr ""
+
+msgid "A url value must be a string."
+msgstr ""
+
+msgid "ACL Oracle violation: a field viewable by Editor must not conditionally depend on an Admin-only field."
+msgstr ""
+
+msgid "Actions declaring content_restore or content_purge must not combine them with the http capability."
+msgstr ""
+
+msgid "Advanced lifecycle permissions (content_trash_read, content_restore, content_purge) require min_host_version >= 0.1.1."
+msgstr ""
+
+msgid "All OR branches in location must belong to the same domain."
+msgstr ""
+
+msgid "An action must not combine kv_write/kv_delete, content_write, content_delete, content_restore or content_purge within the same action."
+msgstr ""
+
+msgid "An email value must be a string."
+msgstr ""
+
+msgid "An icon option name must be valid kebab-case (1..=64 characters)."
+msgstr ""
+
+msgid "An icon value must be a string."
+msgstr ""
+
+msgid "An in operator element must be a scalar value."
+msgstr ""
+
+msgid "An invalid API scope was detected."
+msgstr ""
+
+msgid "An option value must be nonempty and at most 64 characters."
+msgstr ""
+
+msgid "An option with css_var must match ^[a-z0-9_-]{1,32}$."
+msgstr ""
+
+msgid "An options page description must be at most 400 characters and contain no control characters."
+msgstr ""
+
+msgid "An options page key must be valid snake_case (1..=64 characters)."
+msgstr ""
+
+msgid "An original string in .mo is not valid UTF-8."
+msgstr ""
+
+msgid "At most {0} characters."
+msgstr ""
+
+msgid "Block body content exceeds the 384 KiB limit."
+msgstr ""
+
+msgid "Block title must be nonempty, <= 80 characters, and contain no control characters."
+msgstr ""
+
+msgid "Blocks without supports_children must not declare allowed_children or default_children."
+msgstr ""
+
+msgid "CSP extra origins must use the https:// scheme."
+msgstr ""
+
+msgid "CSP origins must not contain '*', ';' or 'unsafe-eval'."
+msgstr ""
+
+msgid "Cannot hide or restrict Admin access to panel '{}' because it contains the required field '{fk}'."
+msgstr ""
+
+msgid "Check the JSON syntax, trailing commas or field names in the configuration file."
+msgstr ""
+
+msgid "Content, TaxonomyTerm and OptionsPage rules must not be mixed within the same branch."
+msgstr ""
+
+msgid "Core panel '{0}' cannot be disabled."
+msgstr ""
+
+msgid "Default entry_ref IDs must be positive integers."
+msgstr ""
+
+msgid "Default entry_ref IDs must not be duplicated."
+msgstr ""
+
+msgid "Default term_ref IDs must be positive integers."
+msgstr ""
+
+msgid "Default term_ref IDs must not be duplicated."
+msgstr ""
+
+msgid "Duplicate (method, path) pair in routes."
+msgstr ""
+
+msgid "Duplicate content type key assigned to taxonomy."
+msgstr ""
+
+msgid "Duplicate page_key in options_pages."
+msgstr ""
+
+msgid "Duplicate preset key within the same block."
+msgstr ""
+
+msgid "Duplicate route id in manifest."
+msgstr ""
+
+msgid "Duplicate route parameter (:param) name in the same path."
+msgstr ""
+
+msgid "Each AND branch in location must contain 1 to 16 rules."
+msgstr ""
+
+msgid "Each AND group in conditions must contain 1..=8 conditions."
+msgstr ""
+
+msgid "Each CSP extra origins list may contain at most 16 origins."
+msgstr ""
+
+msgid "Each content type may have at most 8 list_columns."
+msgstr ""
+
+msgid "Each default_children / preset template may contain at most 8 nodes."
+msgstr ""
+
+msgid "Each package supports at most 16 options_pages in declarations."
+msgstr ""
+
+msgid "Each schema may contain at most 64 data fields."
+msgstr ""
+
+msgid "Each taxonomy supports at most 64 content types."
+msgstr ""
+
+msgid "Email is required."
+msgstr ""
+
+msgid "Entrypoint must be 'plugin.wasm' or 'plugin.js'."
+msgstr ""
+
+msgid "Error reading u32 in .mo."
+msgstr ""
+
+msgid "Extension secret logical_key has an invalid package_id or filename."
+msgstr ""
+
+msgid "Extension secret logical_key is missing package_id."
+msgstr ""
+
+msgid "Extension secret logical_key is missing the owner directory."
+msgstr ""
+
+msgid "Extension secret logical_key must be 64-hex."
+msgstr ""
+
+msgid "Extension secret logical_key must end in .json."
+msgstr ""
+
+msgid "Extension secret logical_key must start with secrets/."
+msgstr ""
+
+msgid "Extension secret only supports secrets/plugins/ or secrets/themes/."
+msgstr ""
+
+msgid "Field '{fk}' in subgroup '{}' does not belong to panel '{panel_id}'."
+msgstr ""
+
+msgid "Field '{fk}' is repeated across multiple subgroups of panel '{panel_id}'."
+msgstr ""
+
+msgid "Field '{key}' has an invalid or prohibited default."
+msgstr ""
+
+msgid "Field '{key}' has min_edit_role lower than min_view_role."
+msgstr ""
+
+msgid "Field '{key}' with min_view_role = admin must not set public_exposure = public."
+msgstr ""
+
+msgid "Field '{}' in group '{}' conflicts with a protected system key."
+msgstr ""
+
+msgid "Field '{}' in group '{}' conflicts with a protected system term key."
+msgstr ""
+
+msgid "Field does not exist in the form schema."
+msgstr ""
+
+msgid "Field instructions must be at most 400 characters and contain no control characters."
+msgstr ""
+
+msgid "Field key '{}' in group '{}' conflicts with an existing field at '{}'."
+msgstr ""
+
+msgid "Field keys must not be duplicated within the same scope."
+msgstr ""
+
+msgid "Field keys that match C-SEC system variables are forbidden."
+msgstr ""
+
+msgid "Field submitted more than once."
+msgstr ""
+
+msgid "Integer too large in Plural-Forms."
+msgstr ""
+
+msgid "Invalid .mo file magic number."
+msgstr ""
+
+msgid "Invalid API permission preset."
+msgstr ""
+
+msgid "Invalid Plural-Forms syntax."
+msgstr ""
+
+msgid "Invalid URL in link field."
+msgstr ""
+
+msgid "Invalid URL or unsafe scheme."
+msgstr ""
+
+msgid "Invalid character in Plural-Forms."
+msgstr ""
+
+msgid "Invalid checkbox value."
+msgstr ""
+
+msgid "Invalid color code."
+msgstr ""
+
+msgid "Invalid column label in list_columns."
+msgstr ""
+
+msgid "Invalid content type key assigned to taxonomy."
+msgstr ""
+
+msgid "Invalid content type singular_label."
+msgstr ""
+
+msgid "Invalid content_purge permission."
+msgstr ""
+
+msgid "Invalid content_restore permission."
+msgstr ""
+
+msgid "Invalid content_trash_read permission."
+msgstr ""
+
+msgid "Invalid dashboard_widgets title."
+msgstr ""
+
+msgid "Invalid default URL in link field."
+msgstr ""
+
+msgid "Invalid default URL."
+msgstr ""
+
+msgid "Invalid default email."
+msgstr ""
+
+msgid "Invalid default options_source element."
+msgstr ""
+
+msgid "Invalid default options_source value."
+msgstr ""
+
+msgid "Invalid default select multiple value."
+msgstr ""
+
+msgid "Invalid default spacing value."
+msgstr ""
+
+msgid "Invalid element in allowed_children."
+msgstr ""
+
+msgid "Invalid element in allowed_contexts."
+msgstr ""
+
+msgid "Invalid element in allowed_parents."
+msgstr ""
+
+msgid "Invalid email address."
+msgstr ""
+
+msgid "Invalid field key (snake_case, 1..=64 characters)."
+msgstr ""
+
+msgid "Invalid icon name."
+msgstr ""
+
+msgid "Invalid language code subtag."
+msgstr ""
+
+msgid "Invalid language code."
+msgstr ""
+
+msgid "Invalid menu_name (at most 100 characters)."
+msgstr ""
+
+msgid "Invalid min/max interval for range."
+msgstr ""
+
+msgid "Invalid min/max interval for spacing."
+msgstr ""
+
+msgid "Invalid msgstr[k] index."
+msgstr ""
+
+msgid "Invalid msgstr[k] syntax."
+msgstr ""
+
+msgid "Invalid nplurals value."
+msgstr ""
+
+msgid "Invalid options page title or menu label."
+msgstr ""
+
+msgid "Invalid or duplicate dashboard_widgets local_key."
+msgstr ""
+
+msgid "Invalid or duplicate media_id in gallery."
+msgstr ""
+
+msgid "Invalid or duplicate subgroup_id '{}'."
+msgstr ""
+
+msgid "Invalid route parameter (:param) name."
+msgstr ""
+
+msgid "Invalid route path in manifest."
+msgstr ""
+
+msgid "Invalid search content type."
+msgstr ""
+
+msgid "Invalid search page number."
+msgstr ""
+
+msgid "Invalid taxonomy key for term_ref."
+msgstr ""
+
+msgid "Invalid taxonomy singular_label (at most 100 characters)."
+msgstr ""
+
+msgid "Invalid text_domain in manifest.json."
+msgstr ""
+
+msgid "Invalid title for subgroup '{0}'."
+msgstr ""
+
+msgid "Invalid variable in Plural-Forms."
+msgstr ""
+
+msgid "Invalid {param} value in location rule."
+msgstr ""
+
+msgid "LanguagePack logical_key is missing the scope directory."
+msgstr ""
+
+msgid "LanguagePack logical_key must end in .po or .mo."
+msgstr ""
+
+msgid "LanguagePack logical_key must start with languages/."
+msgstr ""
+
+msgid "LanguagePack logical_key only supports languages/{core,themes,plugins}/<file>."
+msgstr ""
+
+msgid "Message content must be nonempty plain text, <= 1000 characters and contain no HTML."
+msgstr ""
+
+msgid "Missing ')' in Plural-Forms."
+msgstr ""
+
+msgid "Missing ':' in the conditional operator ? :."
+msgstr ""
+
+msgid "Modulo by 0 is forbidden in Plural-Forms."
+msgstr ""
+
+msgid "No URL provided for a required link field."
+msgstr ""
+
+msgid "No color selected for a required color field."
+msgstr ""
+
+msgid "No date and time provided for a required datetime field."
+msgstr ""
+
+msgid "No date provided for a required date field."
+msgstr ""
+
+msgid "No file selected for a required media field."
+msgstr ""
+
+msgid "No icon selected for a required icon field."
+msgstr ""
+
+msgid "No selection made for a required radio_buttons field."
+msgstr ""
+
+msgid "No selection made for a required select field."
+msgstr ""
+
+msgid "No time provided for a required time field."
+msgstr ""
+
+msgid "Only a single level of flat group is allowed within a repeater."
+msgstr ""
+
+msgid "Only functions.api_version 1 is supported."
+msgstr ""
+
+msgid "Only group and repeater may contain child fields."
+msgstr ""
+
+msgid "Only select, checkbox and radio_buttons may declare options."
+msgstr ""
+
+msgid "Option values must not be duplicated."
+msgstr ""
+
+msgid "Panel '{0}' does not support subgroups."
+msgstr ""
+
+msgid "Panel '{0}' exceeds the maximum of 12 subgroups."
+msgstr ""
+
+msgid "Panel '{}' must not be placed in region '{}'."
+msgstr ""
+
+msgid "Placeholder mismatch for '{source}': expected {expected:?}, received {actual:?}."
+msgstr ""
+
+msgid "Please select a value."
+msgstr ""
+
+msgid "Plural-Forms expression depth exceeds 16."
+msgstr ""
+
+msgid "Preset title must be nonempty and <= 80 characters."
+msgstr ""
+
+msgid "Query parameters must not be repeated."
+msgstr ""
+
+msgid "Reference IDs must be positive integers."
+msgstr ""
+
+msgid "Reference IDs must not be duplicated."
+msgstr ""
+
+msgid "Required field '{key}' with min_edit_role = admin must declare a valid default so that Editor can create a record."
+msgstr ""
+
+msgid "RichText content exceeds the allowed input size limit."
+msgstr ""
+
+msgid "RichText content exceeds the output size limit after sanitization."
+msgstr ""
+
+msgid "StudioBlock supports at most 32 top-level data fields."
+msgstr ""
+
+msgid "StudioBlock supports at most 48 leaf data fields."
+msgstr ""
+
+msgid "StudioBlock supports at most 64 top-level elements."
+msgstr ""
+
+msgid "The ':' character may only appear at the start of a parameter segment (:param)."
+msgstr ""
+
+msgid "The 'admin' scope must not be granted through custom scopes."
+msgstr ""
+
+msgid "The 'checkbox' layout attribute does not match the field type."
+msgstr ""
+
+msgid "The 'radio_buttons' layout attribute does not match the field type."
+msgstr ""
+
+msgid "The 'repeater' layout attribute does not match the field type."
+msgstr ""
+
+msgid "The .mo file contains unsupported sysdep_strings."
+msgstr ""
+
+msgid "The .mo file exceeds the 4 MiB limit."
+msgstr ""
+
+msgid "The .mo file is too small (< 28 bytes)."
+msgstr ""
+
+msgid "The .mo file is truncated (header/table OOB)."
+msgstr ""
+
+msgid "The .mo rev 0.1 header is truncated."
+msgstr ""
+
+msgid "The .mo string table exceeds the file size."
+msgstr ""
+
+msgid "The .po file exceeds the 2 MiB limit."
+msgstr ""
+
+msgid "The Plural-Forms expression exceeds 128 tokens."
+msgstr ""
+
+msgid "The Plural-Forms expression is empty."
+msgstr ""
+
+msgid "The Plural-Forms header is missing nplurals."
+msgstr ""
+
+msgid "The Plural-Forms header is missing plural=."
+msgstr ""
+
+msgid "The append suffix must be at most 32 characters."
+msgstr ""
+
+msgid "The block props data size exceeds 64 KiB."
+msgstr ""
+
+msgid "The child key 'secret_ref' must not be placed inside a group."
+msgstr ""
+
+msgid "The contains operator requires a value."
+msgstr ""
+
+msgid "The contains operator value must be a string or number."
+msgstr ""
+
+msgid "The content contains invalid control characters."
+msgstr ""
+
+msgid "The current field type or configuration does not support css_var."
+msgstr ""
+
+msgid "The custom preset requires a scopes list."
+msgstr ""
+
+msgid "The data contains invalid control characters."
+msgstr ""
+
+msgid "The date is outside the min_date..=max_date interval."
+msgstr ""
+
+msgid "The date must use a valid YYYY-MM-DD format."
+msgstr ""
+
+msgid "The default checkbox value exceeds max_items."
+msgstr ""
+
+msgid "The default checkbox value has fewer than min_items."
+msgstr ""
+
+msgid "The default date value is outside [min_date, max_date]."
+msgstr ""
+
+msgid "The default entry_ref value exceeds max_items."
+msgstr ""
+
+msgid "The default icon must be valid kebab-case."
+msgstr ""
+
+msgid "The default link label exceeds 160 characters or contains control characters."
+msgstr ""
+
+msgid "The default number value is outside [min, max]."
+msgstr ""
+
+msgid "The default radio_buttons value is not in options."
+msgstr ""
+
+msgid "The default range value is outside [min, max]."
+msgstr ""
+
+msgid "The default repeater value exceeds max_items."
+msgstr ""
+
+msgid "The default repeater value has fewer than min_items."
+msgstr ""
+
+msgid "The default richtext value exceeds max_bytes after sanitization."
+msgstr ""
+
+msgid "The default select value is not in options."
+msgstr ""
+
+msgid "The default spacing value is outside [min, max]."
+msgstr ""
+
+msgid "The default term_ref value exceeds max_items."
+msgstr ""
+
+msgid "The default text value exceeds the length limit."
+msgstr ""
+
+msgid "The default textarea value exceeds the length limit."
+msgstr ""
+
+msgid "The email contains invalid control characters."
+msgstr ""
+
+msgid "The empty/not_empty operators do not accept a value."
+msgstr ""
+
+msgid "The eq/neq operator value must be a scalar value or null."
+msgstr ""
+
+msgid "The eq/neq operators require a value."
+msgstr ""
+
+msgid "The gt/lt operators for date require YYYY-MM-DD."
+msgstr ""
+
+msgid "The gt/lt operators for datetime require ISO-8601 UTC."
+msgstr ""
+
+msgid "The gt/lt operators for number/range require a finite number."
+msgstr ""
+
+msgid "The gt/lt operators for time require HH:MM or HH:MM:SS."
+msgstr ""
+
+msgid "The gt/lt operators only support number, range, date, datetime, time."
+msgstr ""
+
+msgid "The gt/lt operators require a comparison value."
+msgstr ""
+
+msgid "The in operator requires an array of values."
+msgstr ""
+
+msgid "The layout of checkbox only accepts 'vertical' or 'horizontal'."
+msgstr ""
+
+msgid "The layout of radio_buttons only accepts 'buttons' or 'radio'."
+msgstr ""
+
+msgid "The layout of repeater only accepts 'accordion', 'table' or 'block'."
+msgstr ""
+
+msgid "The max of number must be finite."
+msgstr ""
+
+msgid "The max_bytes of richtext exceeds the allowed limit."
+msgstr ""
+
+msgid "The max_chars of email must be within 1..=254."
+msgstr ""
+
+msgid "The max_chars of text must be within 1..=2000."
+msgstr ""
+
+msgid "The max_chars of textarea must be within 1..=100000."
+msgstr ""
+
+msgid "The max_items of checkbox exceeds the number of options."
+msgstr ""
+
+msgid "The max_items of entry_ref must be within 1..=50."
+msgstr ""
+
+msgid "The max_items of gallery must be within 1..=50."
+msgstr ""
+
+msgid "The max_items of repeater exceeds the allowed limit."
+msgstr ""
+
+msgid "The max_items of term_ref must be within 1..=50."
+msgstr ""
+
+msgid "The menu_icon of an options page must belong to CORE_ICONS."
+msgstr ""
+
+msgid "The menu_order/parent columns in list_columns do not accept a key."
+msgstr ""
+
+msgid "The menu_position of an options page must be within 0..=1000."
+msgstr ""
+
+msgid "The min of number must be finite."
+msgstr ""
+
+msgid "The min_chars of email is greater than max_chars."
+msgstr ""
+
+msgid "The min_chars of text is greater than max_chars."
+msgstr ""
+
+msgid "The min_chars of textarea is greater than max_chars."
+msgstr ""
+
+msgid "The min_items of checkbox is greater than max_items."
+msgstr ""
+
+msgid "The min_items of entry_ref is greater than max_items."
+msgstr ""
+
+msgid "The min_items of gallery is greater than max_items."
+msgstr ""
+
+msgid "The min_items of repeater is greater than max_items."
+msgstr ""
+
+msgid "The min_items of term_ref is greater than max_items."
+msgstr ""
+
+msgid "The number of block props keys exceeds the limit of 64."
+msgstr ""
+
+msgid "The number of checkbox selections exceeds max_items."
+msgstr ""
+
+msgid "The number of checkbox selections is below min_items."
+msgstr ""
+
+msgid "The number of gallery items exceeds max_items."
+msgstr ""
+
+msgid "The number of gallery items is below min_items."
+msgstr ""
+
+msgid "The number of options is outside the valid limits."
+msgstr ""
+
+msgid "The number of references exceeds max_items."
+msgstr ""
+
+msgid "The number of references is below min_items."
+msgstr ""
+
+msgid "The number of repeater items exceeds max_items."
+msgstr ""
+
+msgid "The number of repeater items is below min_items."
+msgstr ""
+
+msgid "The number of strings in .mo exceeds 16,384."
+msgstr ""
+
+msgid "The number/range value is outside [min, max]."
+msgstr ""
+
+msgid "The options_page value in a location rule must be 'site_global', 'theme:<id>' or 'custom:<page_key>'."
+msgstr ""
+
+msgid "The order of field_group must be within [-1000..=1000]."
+msgstr ""
+
+msgid "The payload contains a field key that does not exist in the schema."
+msgstr ""
+
+msgid "The plural expression contains extra tokens."
+msgstr ""
+
+msgid "The prepend prefix must be at most 32 characters."
+msgstr ""
+
+msgid "The preset icon must be valid kebab-case."
+msgstr ""
+
+msgid "The primary language code must contain 2-3 ASCII characters."
+msgstr ""
+
+msgid "The property attribute only applies to spacing."
+msgstr ""
+
+msgid "The public attribute is only valid on Options data fields."
+msgstr ""
+
+msgid "The query contains an invalid UTF-8 string."
+msgstr ""
+
+msgid "The radio_buttons value is not in options."
+msgstr ""
+
+msgid "The richtext content exceeds max_bytes after sanitization."
+msgstr ""
+
+msgid "The route capability is not in the allowlist."
+msgstr ""
+
+msgid "The rows attribute only applies to textarea."
+msgstr ""
+
+msgid "The rows of textarea must be within 2..=16."
+msgstr ""
+
+msgid "The schema_version of EditorLayoutConfigV1 must equal 1."
+msgstr ""
+
+msgid "The scopes list contains duplicates."
+msgstr ""
+
+msgid "The scopes list must not be empty."
+msgstr ""
+
+msgid "The search page number exceeds the limit."
+msgstr ""
+
+msgid "The search query exceeds the limit of {MAX_SEARCH_QUERY_CHARS} characters or {MAX_SEARCH_QUERY_BYTES} bytes."
+msgstr ""
+
+msgid "The search query exceeds the limit."
+msgstr ""
+
+msgid "The selection contains invalid control characters."
+msgstr ""
+
+msgid "The selection is not in the options list."
+msgstr ""
+
+msgid "The selection is not in the valid list."
+msgstr ""
+
+msgid "The spacing value is outside [min, max]."
+msgstr ""
+
+msgid "The step of number must be finite and > 0."
+msgstr ""
+
+msgid "The step of range must be finite and > 0."
+msgstr ""
+
+msgid "The target_types wildcard [\"*\"] is only valid in StudioBlock and must not be mixed with specific CPTs."
+msgstr ""
+
+msgid "The task was cancelled by an administrator."
+msgstr ""
+
+msgid "The task was interrupted because the server restarted."
+msgstr ""
+
+msgid "The text value exceeds max_chars."
+msgstr ""
+
+msgid "The text value is shorter than min_chars."
+msgstr ""
+
+msgid "The textarea value exceeds max_chars."
+msgstr ""
+
+msgid "The textarea value is shorter than min_chars."
+msgstr ""
+
+msgid "The total max_items of repeaters on 1 StudioBlock must be at most 64."
+msgstr ""
+
+msgid "The total number of location rules must not exceed 64."
+msgstr ""
+
+msgid "The total number of panel placements across 4 regions exceeds the limit of 64."
+msgstr ""
+
+msgid "The total size of decoded .mo strings exceeds 8 MiB."
+msgstr ""
+
+msgid "The translatable attribute is only valid on Options data fields in Phase 1."
+msgstr ""
+
+msgid "The type_key in EditorLayoutConfigV1 does not match the URL path."
+msgstr ""
+
+msgid "The value array for the in operator must contain 1..=64 elements."
+msgstr ""
+
+msgid "Theme functions.js actions do not support the content_trash_read/content_restore/content_purge capabilities."
+msgstr ""
+
+msgid "Theme functions.js does not support the content_trash_read/content_restore/content_purge permissions; only plugins declaring min_host_version >= 0.1.1 may be granted them."
+msgstr ""
+
+msgid "This field is required."
+msgstr ""
+
+msgid "This field type does not support an icon on each option."
+msgstr ""
+
+msgid "This field type does not support responsive."
+msgstr ""
+
+msgid "This field type is not supported in this context."
+msgstr ""
+
+msgid "Unsupported .mo file revision version."
+msgstr ""
+
+msgid "Unsupported manifest_schema (only 1 to 4 are supported)."
+msgstr ""
+
+msgid "V1 does not support a repeater nested inside a repeater."
+msgstr ""
+
+msgid "acl is only valid on Content, Term and Options."
+msgstr ""
+
+msgid "admin_extensions exceeds the limit of 16 columns/owner."
+msgstr ""
+
+msgid "admin_extensions exceeds the limit of 8 dashboard_widgets/owner."
+msgstr ""
+
+msgid "admin_required_field_missing_default: A required field with min_edit_role = admin must have a valid, nonempty default."
+msgstr ""
+
+msgid "allow_alpha only applies to color."
+msgstr ""
+
+msgid "archive_per_page must be within 1..=100."
+msgstr ""
+
+msgid "block_id in default_children must be a valid <owner>/<slug>."
+msgstr ""
+
+msgid "button_label must be at most 64 characters."
+msgstr ""
+
+msgid "cannot_remove_field_with_data: Cannot delete or move a field key when data already exists."
+msgstr ""
+
+msgid "conditions must contain 1..=8 OR groups."
+msgstr ""
+
+msgid "conditions must not reference UI layout, secret, spacing, group, repeater or responsive fields."
+msgstr ""
+
+msgid "conditions must not reference their own field."
+msgstr ""
+
+msgid "conditions must reference an existing field in the same scope or at the top level."
+msgstr ""
+
+msgid "content_read_private does not allow the '*' wildcard and must use a valid content_type."
+msgstr ""
+
+msgid "content_read_private requires the plugin to already have content_read permission for the corresponding content type."
+msgstr ""
+
+msgid "content_write_private does not allow the '*' wildcard and must use a valid content_type."
+msgstr ""
+
+msgid "content_write_private requires the plugin to already have content_write permission for the corresponding content type."
+msgstr ""
+
+msgid "css_var is only supported in StudioBlock (outside repeaters)."
+msgstr ""
+
+msgid "dashboard_widgets action_id must refer to a declared plugin action."
+msgstr ""
+
+msgid "dashboard_widgets required_role must be admin or editor."
+msgstr ""
+
+msgid "datetime must be valid ISO-8601 UTC."
+msgstr ""
+
+msgid "declaration_state is only valid on Content, Term and Options."
+msgstr ""
+
+msgid "default_children must not reference the parent block itself."
+msgstr ""
+
+msgid "default_children supports a maximum depth of 2 levels."
+msgstr ""
+
+msgid "default_children violates the parent block's allowed_children."
+msgstr ""
+
+msgid "default_term_id must be a positive integer."
+msgstr ""
+
+msgid "display/allow_null only applies to select."
+msgstr ""
+
+msgid "entry_id must be a positive integer."
+msgstr ""
+
+msgid "entry_ref requires target_types to contain 1..=16 items."
+msgstr ""
+
+msgid "entry_taxonomy must have the form '<tax_key>:<positive_id>'."
+msgstr ""
+
+msgid "field_key_collision: Field key conflicts with a default site_global configuration key."
+msgstr ""
+
+msgid "field_key_collision: Field key conflicts with a protected system key."
+msgstr ""
+
+msgid "field_key_collision: Field key conflicts with a protected system term key."
+msgstr ""
+
+msgid "group supports a maximum depth of 2 levels."
+msgstr ""
+
+msgid "incompatible_schema_change: Cannot add a new required field when data already exists."
+msgstr ""
+
+msgid "incompatible_schema_change: Cannot change an optional field to required when data already exists."
+msgstr ""
+
+msgid "incompatible_schema_change: Cannot change the data type (only widening text -> textarea is allowed)."
+msgstr ""
+
+msgid "incompatible_schema_change: Cannot narrow media_kind when data already exists."
+msgstr ""
+
+msgid "incompatible_schema_change: Cannot remove a declared option when data already exists."
+msgstr ""
+
+msgid "incompatible_schema_change: Cannot toggle multiple when data already exists."
+msgstr ""
+
+msgid "invalid_field_acl: A term_ref field with sync_entry_terms enabled must not set min_edit_role = admin."
+msgstr ""
+
+msgid "invalid_field_acl: An Admin-only field group must not contain public fields."
+msgstr ""
+
+msgid "invalid_field_acl: An Options field with public = false must not set public_exposure = public."
+msgstr ""
+
+msgid "invalid_field_acl: An Options field with public = true must have min_view_role = editor and must not set public_exposure = private."
+msgstr ""
+
+msgid "invalid_location_rules_domain: Exactly one of location or target_types must be provided."
+msgstr ""
+
+msgid "invalid_location_rules_domain: Invalid field group display rules."
+msgstr ""
+
+msgid "invalid_location_rules_domain: Invalid or duplicate target_types."
+msgstr ""
+
+msgid "invalid_location_rules_domain: The target_types wildcard '*' must not be mixed with specific content types."
+msgstr ""
+
+msgid "invalid_location_rules_domain: target_types must contain 1 to 16 content types."
+msgstr ""
+
+msgid "invalid_panel_region: The region of field_group must not be header_bar."
+msgstr ""
+
+msgid "item_label_field must reference an existing primitive field within the repeater."
+msgstr ""
+
+msgid "item_label_field/button_label only applies to repeater."
+msgstr ""
+
+msgid "layout only applies to checkbox, radio_buttons or repeater."
+msgstr ""
+
+msgid "list_columns must not contain duplicate columns."
+msgstr ""
+
+msgid "location contains a contradictory condition branch that cannot match any object."
+msgstr ""
+
+msgid "location must contain 1 to 16 OR groups."
+msgstr ""
+
+msgid "location must not be empty."
+msgstr ""
+
+msgid "manifest_schema 4 requires a min_host_version declaration."
+msgstr ""
+
+msgid "max_bytes/toolbar only applies to richtext."
+msgstr ""
+
+msgid "max_date must be a valid YYYY-MM-DD date."
+msgstr ""
+
+msgid "media_id must be a SHA-256 string of 64 hexadecimal characters."
+msgstr ""
+
+msgid "media_kind only applies to media or gallery."
+msgstr ""
+
+msgid "menu_icon must belong to CORE_ICONS."
+msgstr ""
+
+msgid "menu_position must be within 0..=1000."
+msgstr ""
+
+msgid "min/max/step only applies to number, range, spacing."
+msgstr ""
+
+msgid "min_chars/max_chars only applies to text, textarea, email."
+msgstr ""
+
+msgid "min_date must be a valid YYYY-MM-DD date."
+msgstr ""
+
+msgid "min_date must not be greater than max_date."
+msgstr ""
+
+msgid "min_date/max_date only applies to date."
+msgstr ""
+
+msgid "min_items/max_items does not apply to this field type."
+msgstr ""
+
+msgid "multiple only applies to select, entry_ref, term_ref."
+msgstr ""
+
+msgid "normalize_field_specs_for_scope only applies to Content, Term and Options."
+msgstr ""
+
+msgid "nplurals must be within 1..=6."
+msgstr ""
+
+msgid "number has min greater than max."
+msgstr ""
+
+msgid "off_label must be at most 64 characters."
+msgstr ""
+
+msgid "on_label must be at most 64 characters."
+msgstr ""
+
+msgid "on_label/off_label only applies to boolean."
+msgstr ""
+
+msgid "open_by_default/multi_expand/endpoint only applies to accordion."
+msgstr ""
+
+msgid "options and options_source on select are mutually exclusive."
+msgstr ""
+
+msgid "options_page in a location rule only supports the eq operator."
+msgstr ""
+
+msgid "options_source only applies to select outside repeaters in StudioBlock."
+msgstr ""
+
+msgid "page does not support custom_template (use page_layout)."
+msgstr ""
+
+msgid "page_layout/custom_template in a location rule must be valid snake_case."
+msgstr ""
+
+msgid "panel_id '{}' does not exist or does not apply to '{type_key}'."
+msgstr ""
+
+msgid "panel_id '{}' may appear at most 1 time in regions."
+msgstr ""
+
+msgid "placement only applies to tab."
+msgstr ""
+
+msgid "post does not support enabling parent-child hierarchy."
+msgstr ""
+
+msgid "prepend/append only applies to text, number, email, url."
+msgstr ""
+
+msgid "public_assets contains invalid or duplicate paths."
+msgstr ""
+
+msgid "public_assets must be a list of file paths."
+msgstr ""
+
+msgid "responsive is only supported at the top level of StudioBlock."
+msgstr ""
+
+msgid "show_in_list is only valid on scalar Content fields."
+msgstr ""
+
+msgid "special_page only accepts 'homepage' or 'posts_page'."
+msgstr ""
+
+msgid "supports or settings have not been normalized."
+msgstr ""
+
+msgid "sync_entry_terms only applies to top-level term_ref fields in Content with a fixed taxonomy."
+msgstr ""
+
+msgid "target_types contains invalid or duplicate CPTs."
+msgstr ""
+
+msgid "target_types only applies to entry_ref."
+msgstr ""
+
+msgid "taxonomy and taxonomy_from_field on term_ref are mutually exclusive."
+msgstr ""
+
+msgid "taxonomy/picker_style only applies to term_ref."
+msgstr ""
+
+msgid "taxonomy_from_field is invalid or self-referencing."
+msgstr ""
+
+msgid "taxonomy_from_field is only valid in StudioBlock."
+msgstr ""
+
+msgid "taxonomy_from_field must reference a non-responsive single select field."
+msgstr ""
+
+msgid "taxonomy_from_field must reference an existing single select field."
+msgstr ""
+
+msgid "taxonomy_from_field only applies to term_ref outside repeaters in StudioBlock."
+msgstr ""
+
+msgid "term_ref in StudioBlock must declare taxonomy or taxonomy_from_field."
+msgstr ""
+
+msgid "term_ref must declare taxonomy."
+msgstr ""
+
+msgid "text_domain 'opendash' is reserved for Core CMS."
+msgstr ""
+
+msgid "text_domain must be kebab-case with at most 32 characters."
+msgstr ""
+
+msgid "time must have the format HH:MM or HH:MM:SS."
+msgstr ""
+
+msgid "tone/body only applies to message."
+msgstr ""
+
+msgid "unit only applies to spacing or number/range in StudioBlock."
+msgstr ""
+
+msgid "user_role only accepts 'admin' or 'editor'."
+msgstr ""
+
+msgid "v3 extension features (plugin.js, filters, settings_schema, options_pages, v3 permissions, v3 lifecycle hooks) require manifest_schema >= 3 and a min_host_version declaration."
+msgstr ""
+
+msgid "width only accepts one of {25, 33, 50, 66, 75, 100}."
+msgstr ""
+
+msgid "{param} 'all' only supports the eq operator."
+msgstr ""
+
+msgid "Cannot hide or restrict Admin access to panel '{0}' because it contains the required field '{1}'."
+msgstr ""
+
+msgid "Field '{0}' has an invalid or prohibited default."
+msgstr ""
+
+msgid "Field '{0}' has min_edit_role lower than min_view_role."
+msgstr ""
+
+msgid "Field '{0}' in group '{1}' conflicts with a protected system key."
+msgstr ""
+
+msgid "Field '{0}' in group '{1}' conflicts with a protected system term key."
+msgstr ""
+
+msgid "Field '{0}' in subgroup '{1}' does not belong to panel '{2}'."
+msgstr ""
+
+msgid "Field '{0}' is repeated across multiple subgroups of panel '{1}'."
+msgstr ""
+
+msgid "Field '{0}' with min_view_role = admin must not set public_exposure = public."
+msgstr ""
+
+msgid "Field key '{0}' in group '{1}' conflicts with an existing field at '{2}'."
+msgstr ""
+
+msgid "Invalid or duplicate subgroup_id '{0}'."
+msgstr ""
+
+msgid "Invalid {0} value in location rule."
+msgstr ""
+
+msgid "Panel '{0}' must not be placed in region '{1}'."
+msgstr ""
+
+msgid "Placeholder mismatch for '{0}': expected {1}, received {2}."
+msgstr ""
+
+msgid "Required field '{0}' with min_edit_role = admin must declare a valid default so that Editor can create a record."
+msgstr ""
+
+msgid "The search query exceeds the limit of {0} characters or {1} bytes."
+msgstr ""
+
+msgid "panel_id '{0}' does not exist or does not apply to '{1}'."
+msgstr ""
+
+msgid "panel_id '{0}' may appear at most 1 time in regions."
+msgstr ""
+
+msgid "{0} 'all' only supports the eq operator."
+msgstr ""
+

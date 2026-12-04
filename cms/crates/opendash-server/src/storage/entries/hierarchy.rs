@@ -32,7 +32,7 @@ pub(in crate::storage) async fn validate_entry_parent_in_conn(
     }
     if parent_id <= 0 {
         return Err(ApiError::unprocessable(
-            "parent_id phải là ID nguyên dương.",
+            "parent_id must be a positive integer ID.",
         ));
     }
     if entry_id == Some(parent_id) {
@@ -49,21 +49,21 @@ pub(in crate::storage) async fn validate_entry_parent_in_conn(
     .fetch_optional(&mut *conn)
     .await?;
     let Some((parent_type, parent_locale, parent_trashed)) = parent_row else {
-        return Err(ApiError::unprocessable("Mục cha không tồn tại."));
+        return Err(ApiError::unprocessable("The parent entry does not exist."));
     };
     if parent_type != type_key {
         return Err(ApiError::unprocessable(
-            "Mục cha phải thuộc cùng loại nội dung.",
+            "The parent entry must belong to the same content type.",
         ));
     }
     if parent_locale != entry_locale {
         return Err(ApiError::unprocessable(
-            "Mục cha phải thuộc cùng ngôn ngữ với nội dung.",
+            "The parent entry must use the same language as the content.",
         ));
     }
     if parent_trashed.is_some() {
         return Err(ApiError::unprocessable(
-            "Mục cha đang nằm trong Thùng rác và không thể gắn làm cha.",
+            "The parent entry is in the Trash and cannot be assigned as a parent.",
         ));
     }
 

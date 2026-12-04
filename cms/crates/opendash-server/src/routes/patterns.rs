@@ -26,7 +26,7 @@ fn version_from_if_match(headers: &HeaderMap) -> ApiResult<i64> {
     let digits = text
         .strip_prefix("\"v")
         .and_then(|value| value.strip_suffix('"'))
-        .ok_or_else(|| ApiError::bad_request("If-Match phải có dạng \"vN\"."))?;
+        .ok_or_else(|| ApiError::bad_request("If-Match must have the format \"vN\"."))?;
     if digits.is_empty()
         || (digits.len() > 1 && digits.starts_with('0'))
         || !digits.bytes().all(|byte| byte.is_ascii_digit())

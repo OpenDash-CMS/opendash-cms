@@ -66,7 +66,7 @@ pub struct BackupArtifactView {
 #[derive(Debug, serde::Serialize)]
 pub struct BackupListResponse {
     pub artifacts: Vec<BackupArtifactView>,
-    pub jobs: Vec<crate::storage::operations::OperationJob>,
+    pub jobs: Vec<super::job_i18n::OperationJobView>,
     pub max_artifacts: usize,
     pub max_receipts: i64,
     pub active_artifact_count: usize,

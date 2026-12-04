@@ -18,72 +18,72 @@ pub(crate) fn validate_non_responsive_value(
     match spec.field_type {
         FieldType::Text => {
             let Some(s) = val.as_str() else {
-                return Err("Giá trị text phải là chuỗi.");
+                return Err("A text value must be a string.");
             };
             if s.chars().any(char::is_control) {
-                return Err("Giá trị text không được chứa ký tự điều khiển.");
+                return Err("A text value must not contain control characters.");
             }
             let max_c = spec.max_chars.unwrap_or(DEFAULT_TEXT_MAX_CHARS);
             let len = s.chars().count();
             if len > max_c {
-                return Err("Giá trị text vượt quá max_chars.");
+                return Err("The text value exceeds max_chars.");
             }
             if req && s.trim().is_empty() {
-                return Err("Trường text bắt buộc không được để trống.");
+                return Err("A required text field must not be empty.");
             }
             if !s.is_empty() && spec.min_chars.is_some_and(|mn| len < mn) {
-                return Err("Giá trị text ngắn hơn min_chars.");
+                return Err("The text value is shorter than min_chars.");
             }
         }
         FieldType::Textarea => {
             let Some(s) = val.as_str() else {
-                return Err("Giá trị textarea phải là chuỗi.");
+                return Err("A textarea value must be a string.");
             };
             let max_c = spec.max_chars.unwrap_or(DEFAULT_TEXTAREA_MAX_CHARS);
             let len = s.chars().count();
             if len > max_c {
-                return Err("Giá trị textarea vượt quá max_chars.");
+                return Err("The textarea value exceeds max_chars.");
             }
             if req && s.trim().is_empty() {
-                return Err("Trường textarea bắt buộc không được để trống.");
+                return Err("A required textarea field must not be empty.");
             }
             if !s.is_empty() && spec.min_chars.is_some_and(|mn| len < mn) {
-                return Err("Giá trị textarea ngắn hơn min_chars.");
+                return Err("The textarea value is shorter than min_chars.");
             }
         }
         FieldType::Number | FieldType::Range => {
             let Some(n) = val.as_f64().filter(|f| f.is_finite()) else {
-                return Err("Giá trị number/range phải là số hữu hạn.");
+                return Err("A number/range value must be a finite number.");
             };
             if spec.min.is_some_and(|mn| n < mn) || spec.max.is_some_and(|mx| n > mx) {
-                return Err("Giá trị number/range nằm ngoài [min, max].");
+                return Err("The number/range value is outside [min, max].");
             }
         }
         FieldType::Email => {
             let Some(s) = val.as_str() else {
-                return Err("Giá trị email phải là chuỗi.");
+                return Err("An email value must be a string.");
             };
             if s.trim().is_empty() {
                 if req {
-                    return Err("Trường email bắt buộc không được để trống.");
+                    return Err("A required email field must not be empty.");
                 }
             } else {
                 let max_c = spec.max_chars.unwrap_or(MAX_EMAIL_CHARS);
                 if s.chars().count() > max_c || !valid_email_address(s) {
-                    return Err("Địa chỉ email không hợp lệ.");
+                    return Err("Invalid email address.");
                 }
             }
         }
         FieldType::Url => {
             let Some(s) = val.as_str() else {
-                return Err("Giá trị url phải là chuỗi.");
+                return Err("A url value must be a string.");
             };
             if s.trim().is_empty() {
                 if req {
-                    return Err("Trường url bắt buộc không được để trống.");
+                    return Err("A required url field must not be empty.");
                 }
             } else if !valid_safe_url(s) {
-                return Err("URL không hợp lệ hoặc dùng scheme không an toàn.");
+                return Err("Invalid URL or unsafe scheme.");
             }
         }
         FieldType::Secret => {
@@ -92,15 +92,15 @@ pub(crate) fn validate_non_responsive_value(
         }
         FieldType::Richtext => {
             let Some(s) = val.as_str() else {
-                return Err("Giá trị richtext phải là chuỗi.");
+                return Err("A richtext value must be a string.");
             };
             if req && strip_richtext_to_plain(s).trim().is_empty() {
-                return Err("Trường richtext bắt buộc không được để trống.");
+                return Err("A required richtext field must not be empty.");
             }
             if ctx == FieldContext::Content && in_root && spec.key == "body" {
                 if contains_blocks(s) {
                     if s.len() > MAX_BUILDER_BLOCK_BODY_BYTES {
-                        return Err("Nội dung block body vượt giới hạn 384 KiB.");
+                        return Err("Block body content exceeds the 384 KiB limit.");
                     }
                 } else {
                     crate::richtext::sanitize_richtext_with_limits(s, 200 * 1024, 200 * 1024)?;
@@ -108,212 +108,212 @@ pub(crate) fn validate_non_responsive_value(
             } else if !s.is_empty() {
                 let cleaned = sanitize_richtext(s)?;
                 if req && strip_richtext_to_plain(&cleaned).trim().is_empty() {
-                    return Err("Trường richtext bắt buộc không được để trống.");
+                    return Err("A required richtext field must not be empty.");
                 }
                 let cap = spec.max_bytes.unwrap_or(MAX_RICHTEXT_OUTPUT_BYTES);
                 if cleaned.len() > cap {
-                    return Err("Nội dung richtext sau làm sạch vượt quá max_bytes.");
+                    return Err("The richtext content exceeds max_bytes after sanitization.");
                 }
             }
         }
         FieldType::Media => {
             let Some(s) = val.as_str() else {
-                return Err("Giá trị media phải là chuỗi media_id.");
+                return Err("A media value must be a media_id string.");
             };
             if s.is_empty() {
                 if req {
-                    return Err("Trường media bắt buộc chưa chọn tệp.");
+                    return Err("No file selected for a required media field.");
                 }
             } else if !valid_sha256_media_id(s) {
-                return Err("media_id phải là chuỗi SHA-256 64 ký tự hex.");
+                return Err("media_id must be a SHA-256 string of 64 hexadecimal characters.");
             }
         }
         FieldType::Gallery => {
             let Some(arr) = val.as_array() else {
-                return Err("Giá trị gallery phải là mảng media_id.");
+                return Err("A gallery value must be an array of media_id values.");
             };
             let max_i = spec.max_items.unwrap_or(MAX_GALLERY_ITEMS);
             if arr.len() > max_i {
-                return Err("Số lượng phần tử gallery vượt quá max_items.");
+                return Err("The number of gallery items exceeds max_items.");
             }
             if req && arr.is_empty() {
-                return Err("Trường gallery bắt buộc không được để trống.");
+                return Err("A required gallery field must not be empty.");
             }
             if !arr.is_empty() && spec.min_items.is_some_and(|mn| arr.len() < mn) {
-                return Err("Số lượng phần tử gallery ít hơn min_items.");
+                return Err("The number of gallery items is below min_items.");
             }
             let mut seen = BTreeSet::new();
             for item in arr {
                 let Some(id) = item.as_str() else {
-                    return Err("Phần tử gallery phải là chuỗi media_id.");
+                    return Err("A gallery element must be a media_id string.");
                 };
                 if !valid_sha256_media_id(id) || !seen.insert(id) {
-                    return Err("media_id trong gallery không hợp lệ hoặc bị trùng.");
+                    return Err("Invalid or duplicate media_id in gallery.");
                 }
             }
         }
         FieldType::Link => {
             let link: LinkValue = serde_json::from_value(val.clone())
-                .map_err(|_| "Giá trị link không đúng cấu trúc.")?;
+                .map_err(|_| "A link value has an invalid structure.")?;
             if link.label.chars().count() > MAX_LINK_LABEL_CHARS
                 || link.label.chars().any(char::is_control)
             {
-                return Err("Nhãn link tối đa 160 ký tự và không chứa ký tự điều khiển.");
+                return Err("A link label must be at most 160 characters and contain no control characters.");
             }
             if link.url.is_empty() {
                 if req {
-                    return Err("Trường link bắt buộc chưa có URL.");
+                    return Err("No URL provided for a required link field.");
                 }
             } else if !valid_safe_url(&link.url) {
-                return Err("URL trong field link không hợp lệ.");
+                return Err("Invalid URL in link field.");
             }
         }
         FieldType::Select => {
             let opt_vals: BTreeSet<&str> = spec.options.iter().map(|o| o.value.as_str()).collect();
             if spec.multiple {
                 let Some(arr) = val.as_array() else {
-                    return Err("Giá trị select multiple phải là mảng.");
+                    return Err("A select multiple value must be an array.");
                 };
                 if req && arr.is_empty() {
-                    return Err("Trường select bắt buộc phải chọn ít nhất 1 mục.");
+                    return Err("A required select field must have at least 1 item selected.");
                 }
                 let mut seen = BTreeSet::new();
                 for item in arr {
                     let Some(s) = item.as_str() else {
-                        return Err("Phần tử select multiple phải là chuỗi.");
+                        return Err("A select multiple element must be a string.");
                     };
                     if !seen.insert(s) {
-                        return Err("Giá trị select multiple không được trùng.");
+                        return Err("A select multiple value must not contain duplicates.");
                     }
                     if spec.options_source.is_none() && !opt_vals.contains(s) {
-                        return Err("Lựa chọn không có trong danh sách options.");
+                        return Err("The selection is not in the options list.");
                     }
                 }
             } else {
                 let Some(s) = val.as_str() else {
-                    return Err("Giá trị select phải là chuỗi.");
+                    return Err("A select value must be a string.");
                 };
                 if s.is_empty() {
                     if req {
-                        return Err("Trường select bắt buộc chưa được chọn.");
+                        return Err("No selection made for a required select field.");
                     }
                 } else if spec.options_source.is_none() && !opt_vals.contains(s) {
-                    return Err("Lựa chọn không có trong danh sách options.");
+                    return Err("The selection is not in the options list.");
                 }
             }
         }
         FieldType::Checkbox => {
             let Some(arr) = val.as_array() else {
-                return Err("Giá trị checkbox phải là mảng.");
+                return Err("A checkbox value must be an array.");
             };
             let max_i = spec.max_items.unwrap_or(spec.options.len());
             if arr.len() > max_i {
-                return Err("Số lượng checkbox vượt quá max_items.");
+                return Err("The number of checkbox selections exceeds max_items.");
             }
             if req && arr.is_empty() {
-                return Err("Trường checkbox bắt buộc phải chọn ít nhất 1 mục.");
+                return Err("A required checkbox field must have at least 1 item selected.");
             }
             if !arr.is_empty() && spec.min_items.is_some_and(|mn| arr.len() < mn) {
-                return Err("Số lượng checkbox ít hơn min_items.");
+                return Err("The number of checkbox selections is below min_items.");
             }
             let opt_vals: BTreeSet<&str> = spec.options.iter().map(|o| o.value.as_str()).collect();
             let mut seen = BTreeSet::new();
             for item in arr {
                 let Some(s) = item.as_str() else {
-                    return Err("Phần tử checkbox phải là chuỗi.");
+                    return Err("A checkbox element must be a string.");
                 };
                 if !opt_vals.contains(s) || !seen.insert(s) {
-                    return Err("Giá trị checkbox không hợp lệ hoặc bị trùng.");
+                    return Err("A checkbox value is invalid or duplicated.");
                 }
             }
         }
         FieldType::RadioButtons => {
             let Some(s) = val.as_str() else {
-                return Err("Giá trị radio_buttons phải là chuỗi.");
+                return Err("A radio_buttons value must be a string.");
             };
             if s.is_empty() {
                 if req {
-                    return Err("Trường radio_buttons bắt buộc chưa được chọn.");
+                    return Err("No selection made for a required radio_buttons field.");
                 }
             } else if !spec.options.iter().any(|o| o.value == s) {
-                return Err("Giá trị radio_buttons không có trong options.");
+                return Err("The radio_buttons value is not in options.");
             }
         }
         FieldType::Boolean => {
             if !val.is_boolean() {
-                return Err("Giá trị boolean phải là true hoặc false.");
+                return Err("A boolean value must be true or false.");
             }
         }
         FieldType::Color => {
             let Some(s) = val.as_str() else {
-                return Err("Giá trị color phải là chuỗi.");
+                return Err("A color value must be a string.");
             };
             if s.is_empty() {
                 if req {
-                    return Err("Trường color bắt buộc chưa chọn màu.");
+                    return Err("No color selected for a required color field.");
                 }
             } else if !valid_color_value(s) {
-                return Err("Mã màu không hợp lệ.");
+                return Err("Invalid color code.");
             }
         }
         FieldType::Icon => {
             let Some(s) = val.as_str() else {
-                return Err("Giá trị icon phải là chuỗi.");
+                return Err("An icon value must be a string.");
             };
             if s.is_empty() {
                 if req {
-                    return Err("Trường icon bắt buộc chưa chọn biểu tượng.");
+                    return Err("No icon selected for a required icon field.");
                 }
             } else if !crate::icons::valid_custom_icon_name(s) {
-                return Err("Tên icon không hợp lệ.");
+                return Err("Invalid icon name.");
             }
         }
         FieldType::Date => {
             let Some(s) = val.as_str() else {
-                return Err("Giá trị date phải là chuỗi.");
+                return Err("A date value must be a string.");
             };
             if s.is_empty() {
                 if req {
-                    return Err("Trường date bắt buộc chưa có ngày.");
+                    return Err("No date provided for a required date field.");
                 }
             } else {
                 if !valid_iso_date(s) {
-                    return Err("Ngày phải có định dạng YYYY-MM-DD hợp lệ.");
+                    return Err("The date must use a valid YYYY-MM-DD format.");
                 }
                 if spec.min_date.as_deref().is_some_and(|mn| s < mn)
                     || spec.max_date.as_deref().is_some_and(|mx| s > mx)
                 {
-                    return Err("Ngày nằm ngoài khoảng min_date..=max_date.");
+                    return Err("The date is outside the min_date..=max_date interval.");
                 }
             }
         }
         FieldType::Datetime => {
             let Some(s) = val.as_str() else {
-                return Err("Giá trị datetime phải là chuỗi.");
+                return Err("A datetime value must be a string.");
             };
             if s.is_empty() {
                 if req {
-                    return Err("Trường datetime bắt buộc chưa có thời gian.");
+                    return Err("No date and time provided for a required datetime field.");
                 }
             } else if !valid_iso_datetime_utc(s) {
-                return Err("datetime phải là ISO-8601 UTC hợp lệ.");
+                return Err("datetime must be valid ISO-8601 UTC.");
             }
         }
         FieldType::Time => {
             let Some(s) = val.as_str() else {
-                return Err("Giá trị time phải là chuỗi.");
+                return Err("A time value must be a string.");
             };
             if s.is_empty() {
                 if req {
-                    return Err("Trường time bắt buộc chưa có giờ.");
+                    return Err("No time provided for a required time field.");
                 }
             } else if !valid_iso_time(s) {
-                return Err("time phải có định dạng HH:MM hoặc HH:MM:SS.");
+                return Err("time must have the format HH:MM or HH:MM:SS.");
             }
         }
         FieldType::Spacing => {
             let sp: SpacingValue = serde_json::from_value(val.clone())
-                .map_err(|_| "Giá trị spacing không đúng cấu trúc.")?;
+                .map_err(|_| "A spacing value has an invalid structure.")?;
             let prop = spec.effective_spacing_property();
             let lo = spec.min.unwrap_or(match prop {
                 SpacingProperty::Padding => 0.0,
@@ -322,11 +322,11 @@ pub(crate) fn validate_non_responsive_value(
             let hi = spec.max.unwrap_or(256.0);
             let sides = sp.sides();
             if req && sides.iter().all(Option::is_none) {
-                return Err("Trường spacing bắt buộc phải có ít nhất 1 cạnh.");
+                return Err("A required spacing field must specify at least 1 side.");
             }
             for s in sides.into_iter().flatten() {
                 if !s.is_finite() || s < lo || s > hi {
-                    return Err("Giá trị spacing nằm ngoài [min, max].");
+                    return Err("The spacing value is outside [min, max].");
                 }
             }
         }
@@ -338,34 +338,34 @@ pub(crate) fn validate_non_responsive_value(
             };
             if spec.multiple {
                 let Some(arr) = val.as_array() else {
-                    return Err("Trường quan hệ multiple phải là mảng số nguyên.");
+                    return Err("A multiple relationship field must be an array of integers.");
                 };
                 let max_i = spec.max_items.unwrap_or(default_max);
                 if arr.len() > max_i {
-                    return Err("Số lượng tham chiếu vượt max_items.");
+                    return Err("The number of references exceeds max_items.");
                 }
                 if req && arr.is_empty() {
-                    return Err("Trường quan hệ bắt buộc phải chọn ít nhất 1 mục.");
+                    return Err("A required relationship field must have at least 1 item selected.");
                 }
                 if !arr.is_empty() && spec.min_items.is_some_and(|mn| arr.len() < mn) {
-                    return Err("Số lượng tham chiếu ít hơn min_items.");
+                    return Err("The number of references is below min_items.");
                 }
                 let mut seen = BTreeSet::new();
                 for item in arr {
                     let Some(id) = item.as_i64().filter(|n| *n > 0) else {
-                        return Err("ID tham chiếu phải là số nguyên dương.");
+                        return Err("Reference IDs must be positive integers.");
                     };
                     if !seen.insert(id) {
-                        return Err("ID tham chiếu không được trùng lặp.");
+                        return Err("Reference IDs must not be duplicated.");
                     }
                 }
             } else if val.as_i64().is_none_or(|n| n <= 0) {
-                return Err("ID tham chiếu đơn phải là số nguyên dương.");
+                return Err("A single reference ID must be a positive integer.");
             }
         }
         FieldType::Group => {
             let Some(obj) = val.as_object() else {
-                return Err("Giá trị group phải là JSON object.");
+                return Err("A group value must be a JSON object.");
             };
             let map: BTreeMap<String, Value> =
                 obj.iter().map(|(k, v)| (k.clone(), v.clone())).collect();
@@ -386,7 +386,7 @@ pub(crate) fn validate_non_responsive_value(
         }
         FieldType::Repeater => {
             let Some(arr) = val.as_array() else {
-                return Err("Giá trị repeater phải là mảng.");
+                return Err("A repeater value must be an array.");
             };
             let cap = if ctx == FieldContext::StudioBlock {
                 MAX_BLOCK_REPEATER_ITEMS
@@ -395,21 +395,21 @@ pub(crate) fn validate_non_responsive_value(
             };
             let max_items = spec.max_items.unwrap_or(cap);
             if arr.len() > max_items {
-                return Err("Số phần tử repeater vượt quá max_items.");
+                return Err("The number of repeater items exceeds max_items.");
             }
             if req && arr.is_empty() {
-                return Err("Trường repeater bắt buộc phải có ít nhất 1 phần tử.");
+                return Err("A required repeater field must contain at least 1 item.");
             }
             if ctx == FieldContext::StudioBlock {
                 if visible && !upgrade_exempt && spec.min_items.is_some_and(|mn| arr.len() < mn) {
-                    return Err("Số phần tử repeater ít hơn min_items.");
+                    return Err("The number of repeater items is below min_items.");
                 }
             } else if !arr.is_empty() && spec.min_items.is_some_and(|mn| arr.len() < mn) {
-                return Err("Số phần tử repeater ít hơn min_items.");
+                return Err("The number of repeater items is below min_items.");
             }
             for (idx, item) in arr.iter().enumerate() {
                 let Some(obj) = item.as_object() else {
-                    return Err("Phần tử repeater phải là JSON object.");
+                    return Err("A repeater element must be a JSON object.");
                 };
                 if ctx == FieldContext::StudioBlock
                     && obj.len() > crate::block_schema::MAX_NODE_VALUES_KEYS

@@ -183,7 +183,7 @@ export const SearchIndexToolsPanel: React.FC<SearchIndexToolsPanelProps> = ({
               </p>
             )}
             {status.last_job.error_message && (
-              <p className="text-xs text-rose-700">{status.last_job.error_message}</p>
+              <p className="text-xs text-rose-700">{status.last_job.error_message_display ?? status.last_job.error_message}</p>
             )}
           </div>
         ) : (

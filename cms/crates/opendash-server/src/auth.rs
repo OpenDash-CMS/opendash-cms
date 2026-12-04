@@ -245,11 +245,11 @@ async fn authenticate_session_or_bearer(
 ) -> ApiResult<SessionContext> {
     if headers.contains_key(header::AUTHORIZATION) {
         let token = extract_bearer_pat(headers)
-            .ok_or_else(|| ApiError::unauthorized("API token không hợp lệ."))?;
+            .ok_or_else(|| ApiError::unauthorized("Invalid API token."))?;
         let token_hash = hash_token(token);
         let loaded = load_active_bearer_token(db, &token_hash)
             .await?
-            .ok_or_else(|| ApiError::unauthorized("API token không hợp lệ hoặc đã hết hạn."))?;
+            .ok_or_else(|| ApiError::unauthorized("Invalid or expired API token."))?;
         touch_api_token_last_used(db, &loaded.token_id).await;
         return Ok(SessionContext {
             user: loaded.user,
@@ -279,7 +279,7 @@ pub async fn require_session(headers: &HeaderMap, db: &SqlitePool) -> ApiResult<
             .is_some_and(has_legacy_admin)
     {
         return Err(ApiError::forbidden(
-            "API token theo phạm vi chỉ được dùng trên /api/v1/* và /mcp.",
+            "Scoped API tokens may only be used on /api/v1/* and /mcp.",
         ));
     }
     Ok(session)
@@ -288,7 +288,7 @@ pub async fn require_session(headers: &HeaderMap, db: &SqlitePool) -> ApiResult<
 pub fn forbid_bearer_token(session: &SessionContext) -> ApiResult<()> {
     if session.auth_method == AuthMethod::BearerToken {
         return Err(ApiError::forbidden(
-            "Thao tác này không được phép dùng API token; hãy đăng nhập trực tiếp.",
+            "This operation does not allow API tokens; sign in directly.",
         ));
     }
     Ok(())
@@ -301,7 +301,7 @@ pub fn require_not_safe_mode_for_bearer(
 ) -> ApiResult<()> {
     if session.auth_method == AuthMethod::BearerToken && recovery.is_safe_mode() {
         return Err(ApiError::service_unavailable(
-            "Hệ thống đang ở chế độ Safe Mode; không cho phép ghi qua API token.",
+            "The system is in Safe Mode; writes using API tokens are not allowed.",
         ));
     }
     Ok(())
@@ -318,7 +318,7 @@ pub async fn require_api_scope(
         let scopes = session.bearer_scopes.as_deref().unwrap_or(&[]);
         if !scopes_grant(scopes, required) {
             return Err(ApiError::forbidden(
-                "API token không đủ phạm vi quyền để thực hiện thao tác này.",
+                "The API token lacks the permission scopes required for this operation.",
             ));
         }
     }

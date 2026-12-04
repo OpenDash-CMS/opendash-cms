@@ -84,7 +84,7 @@ impl TaxonomySettings {
                 self.singular_label = None;
             } else {
                 if !valid_label(trimmed) {
-                    return Err("singular_label của taxonomy không hợp lệ (tối đa 100 ký tự).");
+                    return Err("Invalid taxonomy singular_label (at most 100 characters).");
                 }
                 self.singular_label = Some(trimmed.to_owned());
             }
@@ -95,10 +95,10 @@ impl TaxonomySettings {
                 .chars()
                 .any(|c| c.is_control() && c != '\n')
         {
-            return Err("Mô tả taxonomy tối đa 400 ký tự và không chứa ký tự điều khiển.");
+            return Err("A taxonomy description must be at most 400 characters and contain no control characters.");
         }
         if self.default_term_id.is_some_and(|id| id <= 0) {
-            return Err("default_term_id phải là số nguyên dương.");
+            return Err("default_term_id must be a positive integer.");
         }
         Ok(())
     }
@@ -242,15 +242,15 @@ impl TaxonomyDefinitionPatch {
 
 pub fn validate_taxonomy_target_cpts(keys: &[String]) -> Result<(), &'static str> {
     if keys.len() > 64 {
-        return Err("Mỗi taxonomy hỗ trợ tối đa 64 loại nội dung.");
+        return Err("Each taxonomy supports at most 64 content types.");
     }
     let mut seen = HashSet::new();
     for key in keys {
         if matches!(key.as_str(), "pattern" | "section") || !valid_content_type_key(key) {
-            return Err("Khóa loại nội dung gán cho taxonomy không hợp lệ.");
+            return Err("Invalid content type key assigned to taxonomy.");
         }
         if !seen.insert(key.as_str()) {
-            return Err("Khóa loại nội dung gán cho taxonomy bị trùng lặp.");
+            return Err("Duplicate content type key assigned to taxonomy.");
         }
     }
     Ok(())
@@ -310,13 +310,13 @@ impl EffectiveTermSchema {
                 }
                 if RESERVED_TERM_KEYS.contains(&field.key.as_str()) {
                     return Err(SchemaTransitionError::FieldKeyCollision(format!(
-                        "Trường '{}' trong nhóm '{}' trùng với khóa term hệ thống được bảo vệ.",
+                        "Field '{}' in group '{}' conflicts with a protected system term key.",
                         field.key, group.group_id
                     )));
                 }
                 if let Some(existing) = effective_fields.get(&field.key) {
                     return Err(SchemaTransitionError::FieldKeyCollision(format!(
-                        "Khóa trường '{}' trong nhóm '{}' xung đột với trường đã tồn tại ở '{}'.",
+                        "Field key '{}' in group '{}' conflicts with an existing field at '{}'.",
                         field.key, group.group_id, existing.source_id
                     )));
                 }

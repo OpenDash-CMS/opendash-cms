@@ -112,38 +112,7 @@ pub(crate) fn localize_json_error(
         .is_some_and(serde_json::Value::is_object)
         && obj.get("code").is_some_and(serde_json::Value::is_string);
     let is_plugin = obj.contains_key("correlation_id") && obj.contains_key("success");
-    let mut code = None;
-    for key in ["error", "message"] {
-        if let Some(raw) = obj.get(key).and_then(serde_json::Value::as_str) {
-            let localized = translate_api_message_with_registry(raw, locale, registry);
-            if localized.code != UNKNOWN_ERROR_CODE {
-                code.get_or_insert(localized.code);
-                obj.insert(key.to_owned(), serde_json::Value::String(localized.message));
-            }
-        }
-    }
-    if let Some(fields) = obj
-        .get_mut("field_errors")
-        .and_then(serde_json::Value::as_object_mut)
-    {
-        for value in fields.values_mut() {
-            if let Some(raw) = value.as_str() {
-                let localized = translate_api_message_with_registry(raw, locale, registry);
-                if localized.code != UNKNOWN_ERROR_CODE {
-                    *value = serde_json::Value::String(localized.message);
-                }
-            }
-        }
-    }
-    if is_plugin
-        && let Some(data) = obj.get_mut("data")
-        && data
-            .get("field_errors")
-            .is_some_and(serde_json::Value::is_object)
-        && data.get("code").is_some_and(serde_json::Value::is_string)
-    {
-        let _ = localize_json_error(data, locale, registry);
-    }
+    let code = None;
     if is_veto {
         match obj.get("code").and_then(serde_json::Value::as_str) {
             Some("required_field_missing") => Some("revision.required_field_missing"),
@@ -257,6 +226,7 @@ pub(crate) async fn localize_error_response(
     {
         return response;
     }
+    let policy = response.extensions().get::<crate::l10n::error_policy::ErrorLocalizationPolicy>().cloned();
     let status = response.status();
     if !status.is_client_error() && !status.is_server_error() {
         return response;
@@ -287,6 +257,7 @@ pub(crate) async fn localize_error_response(
         return response;
     }
     let error_header = header::HeaderName::from_static("x-opendash-error-code");
+    let host_code = response.extensions().get::<crate::l10n::error_policy::HostErrorCode>().map(|v| v.0);
     let fallback_code = if guard {
         if status == StatusCode::BAD_REQUEST {
             "request.bad_host"
@@ -294,12 +265,11 @@ pub(crate) async fn localize_error_response(
             "request.bad_origin"
         }
     } else {
-        status_error_code(status)
+        host_code.unwrap_or_else(|| status_error_code(status))
     };
-    response.headers_mut().insert(
-        error_header.clone(),
-        header::HeaderValue::from_static(fallback_code),
-    );
+    if !response.headers().contains_key(&error_header) {
+        response.headers_mut().insert(error_header.clone(), header::HeaderValue::from_static(fallback_code));
+    }
     if method == Method::HEAD {
         return response;
     }
@@ -310,6 +280,9 @@ pub(crate) async fn localize_error_response(
     };
     let locale = effective_locale_for_error(&state.db, &state.ui_locale).await;
     let reg = Some(state.catalog_registry.as_ref());
+    if matches!(policy, Some(crate::l10n::error_policy::ErrorLocalizationPolicy::Opaque)) {
+        return axum::response::Response::from_parts(parts, axum::body::Body::from(original));
+    }
     let (replacement, code) = if original.is_empty() {
         let translated =
             translate_api_message_with_registry(empty_error_message(status, guard), &locale, reg);
@@ -322,7 +295,21 @@ pub(crate) async fn localize_error_response(
         match serde_json::from_slice::<serde_json::Value>(&original) {
             Ok(mut value) => {
                 let before = value.clone();
-                let code = localize_json_error(&mut value, &locale, reg);
+                let code = if let Some(crate::l10n::error_policy::ErrorLocalizationPolicy::CoreJson { pointers }) = &policy {
+                    let mut recognized = None;
+                    for pointer in pointers {
+                        if let Some(leaf) = value.pointer_mut(pointer)
+                            && let Some(raw) = leaf.as_str()
+                        {
+                            let translated = translate_api_message_with_registry(raw, &locale, reg);
+                            if translated.code != UNKNOWN_ERROR_CODE {
+                                recognized.get_or_insert(translated.code);
+                                *leaf = serde_json::Value::String(translated.message);
+                            }
+                        }
+                    }
+                    localize_json_error(&mut value, &locale, reg).or(recognized)
+                } else { None };
                 let replacement = if value != before {
                     serde_json::to_vec(&value).ok()
                 } else {
@@ -332,7 +319,7 @@ pub(crate) async fn localize_error_response(
             }
             Err(_) => (None, fallback_code),
         }
-    } else if let Ok(raw) = std::str::from_utf8(&original) {
+    } else if (guard || matches!(policy, Some(crate::l10n::error_policy::ErrorLocalizationPolicy::CoreText))) && let Ok(raw) = std::str::from_utf8(&original) {
         let translated = translate_api_message_with_registry(raw, &locale, reg);
         (Some(translated.message.into_bytes()), translated.code)
     } else {
@@ -340,6 +327,8 @@ pub(crate) async fn localize_error_response(
     };
     let code = if guard || code == UNKNOWN_ERROR_CODE {
         fallback_code
+    } else if let Some(host) = host_code {
+        host
     } else if code == "entry.confirmation_required" {
         "confirmation_required"
     } else {
@@ -396,7 +385,7 @@ mod tests {
             localize_json_error(&mut veto, "en", None),
             Some("hook.before_save_veto")
         );
-        assert_ne!(veto["message"], original["message"]);
+        assert_eq!(veto["message"], original["message"]);
         assert_eq!(veto["field_errors"]["known"], veto["message"]);
         assert_eq!(
             veto["field_errors"]["custom"],

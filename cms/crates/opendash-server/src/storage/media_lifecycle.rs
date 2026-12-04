@@ -172,7 +172,7 @@ pub async fn tombstone_media_in_tx(
     .fetch_optional(&mut *conn)
     .await?;
     if active_replace.is_some() {
-        return Err(ApiError::conflict("Media đang được thay thế; không thể xóa lúc này.").into());
+        return Err(ApiError::conflict("The media is being replaced; it cannot be deleted now.").into());
     }
 
     let pins = collect_pins_in_tx(&mut *conn, media_id).await?;

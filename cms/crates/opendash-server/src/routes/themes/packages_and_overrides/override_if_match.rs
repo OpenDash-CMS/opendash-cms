@@ -21,7 +21,7 @@ pub(crate) fn override_if_match(headers: &HeaderMap) -> ApiResult<Option<i64>> {
             }
         })
         .filter(|n| *n >= 1)
-        .ok_or_else(|| ApiError::bad_request("If-Match phải có dạng \"vN\"."))?;
+        .ok_or_else(|| ApiError::bad_request("If-Match must have the format \"vN\"."))?;
     Ok(Some(version))
 }
 
@@ -236,7 +236,7 @@ pub(crate) fn parse_version(headers: &HeaderMap) -> ApiResult<i64> {
         .and_then(|s| s.strip_suffix('"'))
         .and_then(|s| s.parse::<i64>().ok())
         .filter(|v| *v >= 1)
-        .ok_or_else(|| ApiError::bad_request("If-Match phải có định dạng \"vN\"."))
+        .ok_or_else(|| ApiError::bad_request("If-Match must use the \"vN\" format."))
 }
 
 pub(crate) fn map_v2_zip_error(err: V2ZipError) -> ApiError {

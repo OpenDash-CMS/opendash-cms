@@ -204,20 +204,20 @@ where
         {
             return Err(match label {
                 "read" => {
-                    "content_read_private không cho phép wildcard '*' và phải dùng content_type hợp lệ."
+                    "content_read_private does not allow the '*' wildcard and must use a valid content_type."
                 }
                 _ => {
-                    "content_write_private không cho phép wildcard '*' và phải dùng content_type hợp lệ."
+                    "content_write_private does not allow the '*' wildcard and must use a valid content_type."
                 }
             });
         }
         if !has_base_type_perm(&grant.content_type) {
             return Err(match label {
                 "read" => {
-                    "content_read_private yêu cầu plugin đã có quyền content_read cho loại nội dung tương ứng."
+                    "content_read_private requires the plugin to already have content_read permission for the corresponding content type."
                 }
                 _ => {
-                    "content_write_private yêu cầu plugin đã có quyền content_write cho loại nội dung tương ứng."
+                    "content_write_private requires the plugin to already have content_write permission for the corresponding content type."
                 }
             });
         }
@@ -257,17 +257,17 @@ pub(crate) fn validate_permissions(
     }
     for ct_perm in &permissions.content_trash_read {
         if ct_perm != "*" && !crate::id::valid_snake_key(ct_perm) {
-            return Err("Quyền content_trash_read không hợp lệ.");
+            return Err("Invalid content_trash_read permission.");
         }
     }
     for ct_perm in &permissions.content_restore {
         if ct_perm != "*" && !crate::id::valid_snake_key(ct_perm) {
-            return Err("Quyền content_restore không hợp lệ.");
+            return Err("Invalid content_restore permission.");
         }
     }
     for ct_perm in &permissions.content_purge {
         if ct_perm != "*" && !crate::id::valid_snake_key(ct_perm) {
-            return Err("Quyền content_purge không hợp lệ.");
+            return Err("Invalid content_purge permission.");
         }
     }
     let mut seen_secrets_read = HashSet::new();
@@ -412,12 +412,12 @@ pub(crate) fn validate_actions(
             > 1
         {
             return Err(
-                "Action không được kết hợp kv_write/kv_delete, content_write, content_delete, content_restore hoặc content_purge trong cùng một action.",
+                "An action must not combine kv_write/kv_delete, content_write, content_delete, content_restore or content_purge within the same action.",
             );
         }
         if (has_content_restore || has_content_purge) && has_http {
             return Err(
-                "Action khai báo content_restore hoặc content_purge không được kết hợp capability http.",
+                "Actions declaring content_restore or content_purge must not combine them with the http capability.",
             );
         }
         if has_content_read_private
@@ -443,19 +443,19 @@ pub(crate) fn validate_routes(
     permissions: &PluginPermissions,
 ) -> Result<(), &'static str> {
     if routes.len() > 32 {
-        return Err("Manifest không được khai báo quá 32 routes.");
+        return Err("A manifest must not declare more than 32 routes.");
     }
     let mut seen_ids = HashSet::new();
     let mut seen_method_paths = HashSet::new();
     for route in routes {
         if !crate::id::valid_kebab_segment_with_limit(&route.id, 64) {
-            return Err("Route id trong manifest phải là kebab-case (1..=64 ký tự).");
+            return Err("A route id in the manifest must be kebab-case (1..=64 characters).");
         }
         if !seen_ids.insert(route.id.as_str()) {
-            return Err("Route id trong manifest bị trùng lặp.");
+            return Err("Duplicate route id in manifest.");
         }
         if route.method == RouteMethod::Get && route.access == RouteAccess::Webhook {
-            return Err("Route GET không hỗ trợ access='webhook' (chỉ POST).");
+            return Err("A GET route does not support access='webhook' (POST only).");
         }
         let path = route.path.as_str();
         if path.is_empty()
@@ -467,17 +467,17 @@ pub(crate) fn validate_routes(
             || path.contains("..")
             || (path.len() > 1 && path.ends_with('/'))
         {
-            return Err("Route path trong manifest không hợp lệ.");
+            return Err("Invalid route path in manifest.");
         }
         if path != "/" {
             let segments: Vec<&str> = path[1..].split('/').collect();
             if segments.len() > 8 {
-                return Err("Route path không được vượt quá 8 segments.");
+                return Err("A route path must not exceed 8 segments.");
             }
             let mut param_names = HashSet::new();
             for seg in segments {
                 if seg.is_empty() {
-                    return Err("Route path không được chứa segment rỗng.");
+                    return Err("A route path must not contain an empty segment.");
                 }
                 if let Some(param) = seg.strip_prefix(':') {
                     if param.is_empty()
@@ -490,18 +490,18 @@ pub(crate) fn validate_routes(
                             .bytes()
                             .all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'-')
                     {
-                        return Err("Tên tham số route (:param) không hợp lệ.");
+                        return Err("Invalid route parameter (:param) name.");
                     }
                     if !param_names.insert(param) {
-                        return Err("Tên tham số route (:param) bị trùng lặp trong cùng path.");
+                        return Err("Duplicate route parameter (:param) name in the same path.");
                     }
                 } else if seg.contains(':') {
-                    return Err("Ký tự ':' chỉ được dùng ở đầu segment tham số (:param).");
+                    return Err("The ':' character may only appear at the start of a parameter segment (:param).");
                 }
             }
         }
         if !seen_method_paths.insert((route.method, path)) {
-            return Err("Cặp (method, path) trong routes bị trùng lặp.");
+            return Err("Duplicate (method, path) pair in routes.");
         }
         let mut has_kv_write = false;
         let mut has_content_write = false;
@@ -526,26 +526,26 @@ pub(crate) fn validate_routes(
                 "content_write" => has_content_write = true,
                 "content_write_private" => has_content_write_private = true,
                 "content_delete" => has_content_delete = true,
-                _ => return Err("Route capability không nằm trong allowlist."),
+                _ => return Err("The route capability is not in the allowlist."),
             }
         }
         if (has_kv_write as u8) + (has_content_write as u8) + (has_content_delete as u8) > 1 {
             return Err(
-                "Route không được kết hợp kv_write/kv_delete, content_write hoặc content_delete trong cùng một route.",
+                "A route must not combine kv_write/kv_delete, content_write or content_delete within the same route.",
             );
         }
         if has_content_read_private
             && (!has_content_read || permissions.content_read_private.is_empty())
         {
             return Err(
-                "Route khai báo content_read_private phải kèm content_read và permissions.content_read_private.",
+                "A route declaring content_read_private must also declare content_read and permissions.content_read_private.",
             );
         }
         if has_content_write_private
             && (!has_content_write || permissions.content_write_private.is_empty())
         {
             return Err(
-                "Route khai báo content_write_private phải kèm content_write và permissions.content_write_private.",
+                "A route declaring content_write_private must also declare content_write and permissions.content_write_private.",
             );
         }
     }

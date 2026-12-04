@@ -34,7 +34,7 @@ pub async fn entry_metadata_patch(
         "candidate_values": &plan.candidate_values,
         "term_ids": &plan.candidate_term_ids,
     });
-    let hook_patch = hooks
+    let hook_patch = match hooks
         .dispatch_content_prepare_save_with_scope(
             &type_key,
             actor_role,
@@ -48,7 +48,7 @@ pub async fn entry_metadata_patch(
             },
             Some(&db),
         )
-        .await?;
+        .await { Ok(patch) => patch, Err(error) => return Ok(error.into_response()), };
     crate::storage::entry_lifecycle::apply_prepare_save_to_metadata_plan(&mut plan, hook_patch)?;
 
     let candidate = json!({
@@ -68,7 +68,7 @@ pub async fn entry_metadata_patch(
         .dispatch_content_before_save_for_actor(&type_key, actor_role, candidate)
         .await
     {
-        return Ok((StatusCode::UNPROCESSABLE_ENTITY, Json(veto)).into_response());
+        return Ok(crate::l10n::error_policy::veto_response(veto, axum::http::HeaderMap::new()));
     }
 
     let (row, schema_token, receipt) = crate::storage::entry_lifecycle::commit_metadata_patch(
@@ -218,9 +218,9 @@ pub async fn entry_composite_create(
             "candidate_values": &plan.merged_input.values,
             "term_ids": &plan.merged_input.term_ids,
         });
-        let patch = hooks
+        let patch = match hooks
             .dispatch_content_prepare_save(&type_key, actor_role, &eff, prepare_payload)
-            .await?;
+            .await { Ok(patch) => patch, Err(error) => return Ok(error.into_response()), };
         if apply_prepare_save_patch_to_composite_input(&mut input, patch) {
             plan =
                 entry_storage::prepare_composite_entry_save(&db, &actor, &type_key, None, &input)
@@ -243,7 +243,7 @@ pub async fn entry_composite_create(
         .dispatch_content_before_save_for_actor(&type_key, actor_role, candidate)
         .await
     {
-        return Ok((StatusCode::UNPROCESSABLE_ENTITY, Json(veto)).into_response());
+        return Ok(crate::l10n::error_policy::veto_response(veto, axum::http::HeaderMap::new()));
     }
     let result =
         entry_storage::commit_composite_entry_save(&db, &actor, &type_key, None, &input, &plan)
@@ -342,7 +342,7 @@ pub async fn entry_translation_create(
         .dispatch_content_before_save_for_actor(&type_key, actor_role, candidate)
         .await
     {
-        return Ok((StatusCode::UNPROCESSABLE_ENTITY, Json(veto)).into_response());
+        return Ok(crate::l10n::error_policy::veto_response(veto, axum::http::HeaderMap::new()));
     }
     let created = entry_storage::commit_entry_translation(
         &db,

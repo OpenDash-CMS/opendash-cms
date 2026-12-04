@@ -97,17 +97,17 @@ async fn validate_and_apply_options_page_transient_in_conn(
     for (k, v) in ov {
         if reserved_builtin_keys.is_some_and(|r| r.contains(k)) {
             return Err(ApiError::unprocessable(
-                "Option key trùng khóa sẵn có không thể ghi đè xem trước qua options_pages.",
+                "An option key matching a built-in key cannot be overridden for preview through options_pages.",
             ));
         }
         let Some(&spec) = public_spec_map.get(k.as_str()) else {
             return Err(ApiError::unprocessable(
-                "Option key không tồn tại hoặc không được phép xem trước công khai.",
+                "The option key does not exist or is not allowed in public previews.",
             ));
         };
         if is_secondary && !spec.translatable {
             return Err(ApiError::unprocessable(
-                "Không thể xem trước thay đổi cho trường không đa ngôn ngữ trên ngôn ngữ phụ.",
+                "Cannot preview changes to a non-translatable field in a secondary language.",
             ));
         }
         reject_disallowed_nested_transient_keys(spec, v, HydrationVisibility::OptionsPublicOnly)
@@ -181,14 +181,14 @@ pub(in crate::storage) async fn load_public_options_page_values_with_override_in
         let Some(page_key) = page_ref.strip_prefix("custom:") else {
             if has_non_empty_override {
                 return Err(ApiError::unprocessable(
-                    "page_ref options_pages không hợp lệ.",
+                    "Invalid options_pages page_ref.",
                 ));
             }
             return Ok(BTreeMap::new());
         };
         let Some(page) = get_options_page_in_conn(conn, page_key).await? else {
             if has_non_empty_override {
-                return Err(ApiError::unprocessable("Trang tùy chọn không tồn tại."));
+                return Err(ApiError::unprocessable("The options page does not exist."));
             }
             return Ok(BTreeMap::new());
         };
@@ -197,7 +197,7 @@ pub(in crate::storage) async fn load_public_options_page_values_with_override_in
         {
             if has_non_empty_override {
                 return Err(ApiError::unprocessable(
-                    "Trang tùy chọn không đang hoạt động.",
+                    "The options page is not active.",
                 ));
             }
             return Ok(BTreeMap::new());
@@ -223,7 +223,7 @@ pub(in crate::storage) async fn load_public_options_page_values_with_override_in
     if specs.is_empty() {
         if has_non_empty_override {
             return Err(ApiError::unprocessable(
-                "Không có field group công khai nào gắn với options_page để xem trước.",
+                "No public field group is attached to options_page for preview.",
             ));
         }
         return Ok(BTreeMap::new());
@@ -361,7 +361,7 @@ pub(in crate::storage) async fn load_active_custom_options_public_with_overrides
     if !table_exists_in_tx(conn, "custom_options_pages").await? {
         if !custom_transient_keys.is_empty() {
             return Err(ApiError::unprocessable(
-                "Bảng custom_options_pages chưa sẵn sàng để xem trước.",
+                "The custom_options_pages table is not ready for preview.",
             ));
         }
         return Ok(BTreeMap::new());
@@ -376,12 +376,12 @@ pub(in crate::storage) async fn load_active_custom_options_public_with_overrides
     for page_ref in &custom_transient_keys {
         let Some(k) = page_ref.strip_prefix("custom:") else {
             return Err(ApiError::unprocessable(
-                "page_ref custom options không hợp lệ.",
+                "Invalid custom options page_ref.",
             ));
         };
         if !page_keys.iter().any(|active_k| active_k == k) {
             return Err(ApiError::unprocessable(
-                "Trang tùy chọn không tồn tại hoặc không đang hoạt động.",
+                "The options page does not exist or is not active.",
             ));
         }
     }

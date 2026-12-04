@@ -214,6 +214,6 @@ pub async fn find_admin_user_for_token_cli(
         }
     };
     row.ok_or_else(|| {
-        ApiError::not_found("Không tìm thấy tài khoản quản trị (admin) để cấp API token.")
+        ApiError::not_found("No administrator (admin) account was found for issuing an API token.")
     })
 }

@@ -119,7 +119,7 @@ fn validate_constraint_tokens(
         return Ok(());
     };
     if list.is_empty() || list.len() > 32 {
-        return Err("Danh sách ràng buộc block chỉ được chứa 1..=32 phần tử.");
+        return Err("A block constraint list must contain 1..=32 elements.");
     }
     if !list.iter().all(|item| predicate(item)) {
         return Err(err_msg);
@@ -138,21 +138,21 @@ fn validate_default_children_local(
         return Ok(());
     }
     if depth > MAX_DEFAULT_CHILDREN_DEPTH {
-        return Err("default_children chỉ hỗ trợ độ sâu tối đa 2 tầng.");
+        return Err("default_children supports a maximum depth of 2 levels.");
     }
     for child in children {
         *total_nodes += 1;
         if *total_nodes > MAX_DEFAULT_CHILDREN_NODES {
-            return Err("Mỗi mẫu default_children / preset tối đa 8 node.");
+            return Err("Each default_children / preset template may contain at most 8 nodes.");
         }
         if !valid_namespaced_block_id(&child.block_id) {
-            return Err("block_id trong default_children phải là <owner>/<slug> hợp lệ.");
+            return Err("block_id in default_children must be a valid <owner>/<slug>.");
         }
         if child.block_id == owner_block_id {
-            return Err("default_children không được tự tham chiếu chính block cha.");
+            return Err("default_children must not reference the parent block itself.");
         }
         if depth == 1 && !matches_pattern_list(allowed_children, &child.block_id) {
-            return Err("default_children vi phạm allowed_children của block cha.");
+            return Err("default_children violates the parent block's allowed_children.");
         }
         validate_default_children_local(
             owner_block_id,
@@ -184,7 +184,7 @@ pub(super) fn validate_block_schema(
         || schema.title.chars().count() > 80
         || schema.title.chars().any(char::is_control)
     {
-        return Err("Tiêu đề block phải không rỗng, <= 80 ký tự và không chứa ký tự điều khiển.");
+        return Err("Block title must be nonempty, <= 80 characters, and contain no control characters.");
     }
     if let Some(icon) = &schema.icon
         && !valid_icon_name(icon)
@@ -192,7 +192,7 @@ pub(super) fn validate_block_schema(
         return Err("Tên icon block chỉ được gồm [a-z0-9-] (1..=32 ký tự).");
     }
     if !valid_namespaced_block_id(&schema.id) {
-        return Err("ID block phải có dạng <owner>/<slug> kebab-case hợp lệ.");
+        return Err("A block ID must have the valid kebab-case form <owner>/<slug>.");
     }
     let Some((owner_prefix, _)) = schema.id.split_once('/') else {
         return Err("ID block thiếu tiền tố owner.");
@@ -204,17 +204,17 @@ pub(super) fn validate_block_schema(
     validate_constraint_tokens(
         schema.allowed_parents.as_ref(),
         valid_allowed_parent_token,
-        "Phần tử trong allowed_parents không hợp lệ.",
+        "Invalid element in allowed_parents.",
     )?;
     validate_constraint_tokens(
         schema.allowed_children.as_ref(),
         valid_allowed_child_token,
-        "Phần tử trong allowed_children không hợp lệ.",
+        "Invalid element in allowed_children.",
     )?;
     validate_constraint_tokens(
         schema.allowed_contexts.as_ref(),
         valid_allowed_context_token,
-        "Phần tử trong allowed_contexts không hợp lệ.",
+        "Invalid element in allowed_contexts.",
     )?;
 
     if !schema.supports_children
@@ -223,13 +223,13 @@ pub(super) fn validate_block_schema(
             || schema.presets.iter().any(|p| !p.children.is_empty()))
     {
         return Err(
-            "Block không bật supports_children cấm khai báo allowed_children hoặc default_children.",
+            "Blocks without supports_children must not declare allowed_children or default_children.",
         );
     }
 
     for field in &schema.fields {
         if RESERVED_BLOCK_FIELD_KEYS.contains(&field.key.as_str()) {
-            return Err("Khóa trường trùng với biến hệ thống C-SEC bị cấm.");
+            return Err("Field keys that match C-SEC system variables are forbidden.");
         }
     }
     validate_field_specs(&schema.fields, FieldContext::StudioBlock)?;
@@ -244,26 +244,26 @@ pub(super) fn validate_block_schema(
     )?;
 
     if schema.presets.len() > MAX_BLOCK_PRESETS {
-        return Err("Số lượng preset trên một block tối đa 12.");
+        return Err("A block supports at most 12 presets.");
     }
     let mut preset_keys = HashSet::new();
     for preset in &schema.presets {
         if !valid_snake_key(&preset.key) {
-            return Err("Khóa preset phải tuân thủ snake_case hợp lệ.");
+            return Err("A preset key must be valid snake_case.");
         }
         if !preset_keys.insert(preset.key.as_str()) {
-            return Err("Khóa preset bị trùng lặp trong cùng một block.");
+            return Err("Duplicate preset key within the same block.");
         }
         if preset.title.trim().is_empty()
             || preset.title.chars().count() > 80
             || preset.title.chars().any(char::is_control)
         {
-            return Err("Tiêu đề preset phải không rỗng và <= 80 ký tự.");
+            return Err("Preset title must be nonempty and <= 80 characters.");
         }
         if let Some(icon) = &preset.icon
             && !valid_custom_icon_name(icon)
         {
-            return Err("Icon preset phải là kebab-case hợp lệ.");
+            return Err("The preset icon must be valid kebab-case.");
         }
         schema.validate_values(&preset.props, None)?;
         let mut preset_nodes = 0_usize;
@@ -288,16 +288,16 @@ fn check_catalog_child_tree(
 ) -> Result<(), &'static str> {
     for child in children {
         let Some(&child_schema) = active.get(child.block_id.as_str()) else {
-            return Err("Mẫu default_children tham chiếu block không tồn tại hoặc chưa active.");
+            return Err("A default_children template references a block that does not exist or is not active.");
         };
         if !matches_pattern_list(parent_schema.allowed_children.as_deref(), &child.block_id) {
-            return Err("Mẫu default_children vi phạm allowed_children của block cha.");
+            return Err("A default_children template violates the parent block's allowed_children.");
         }
         if !matches_pattern_list(child_schema.allowed_parents.as_deref(), &parent_schema.id) {
-            return Err("Mẫu default_children vi phạm allowed_parents của block con.");
+            return Err("A default_children template violates the child block's allowed_parents.");
         }
         if !child.children.is_empty() && !child_schema.supports_children {
-            return Err("Block con trong default_children không bật supports_children.");
+            return Err("A child block in default_children does not enable supports_children.");
         }
         child_schema.validate_values(&child.props, None)?;
         edges
@@ -315,7 +315,7 @@ fn detect_template_cycle<'a>(
     state: &mut HashMap<&'a str, u8>,
 ) -> Result<(), &'static str> {
     match state.get(node).copied().unwrap_or(0) {
-        1 => return Err("Phát hiện chu trình tham chiếu chéo trong default_children / presets."),
+        1 => return Err("A cross-reference cycle was detected in default_children / presets."),
         2 => return Ok(()),
         _ => {}
     }

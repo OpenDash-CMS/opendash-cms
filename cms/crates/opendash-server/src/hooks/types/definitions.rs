@@ -112,6 +112,8 @@ pub(crate) struct Handler {
 
 #[derive(Debug, Clone, serde::Serialize)]
 pub struct ContentBeforeSaveVeto {
+    #[serde(skip)]
+    pub core_origin: bool,
     pub code: String,
     pub message: String,
     pub field_errors: std::collections::BTreeMap<String, String>,

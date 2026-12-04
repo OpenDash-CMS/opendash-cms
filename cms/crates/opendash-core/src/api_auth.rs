@@ -142,14 +142,14 @@ pub fn resolve_requested_scopes(
     match (preset, custom_scopes) {
         (None, None) => Ok(vec![ApiScope::LegacyAdmin]),
         (Some(p_raw), None) => {
-            let preset = TokenPreset::from_str(p_raw).ok_or("Preset quyền API không hợp lệ.")?;
+            let preset = TokenPreset::from_str(p_raw).ok_or("Invalid API permission preset.")?;
             if preset == TokenPreset::Custom {
-                return Err("Preset custom cần danh sách scopes.");
+                return Err("The custom preset requires a scopes list.");
             }
             Ok(preset.scopes())
         }
         (Some(p_raw), Some(list)) => {
-            let preset = TokenPreset::from_str(p_raw).ok_or("Preset quyền API không hợp lệ.")?;
+            let preset = TokenPreset::from_str(p_raw).ok_or("Invalid API permission preset.")?;
             if preset != TokenPreset::Custom {
                 return Ok(preset.scopes());
             }
@@ -161,16 +161,16 @@ pub fn resolve_requested_scopes(
 
 fn validate_custom_scopes(list: &[String]) -> Result<Vec<ApiScope>, &'static str> {
     if list.is_empty() {
-        return Err("Danh sách scopes không được để trống.");
+        return Err("The scopes list must not be empty.");
     }
     let mut out = Vec::with_capacity(list.len());
     for raw in list {
-        let scope = ApiScope::from_str(raw).ok_or("Phát hiện scope API không hợp lệ.")?;
+        let scope = ApiScope::from_str(raw).ok_or("An invalid API scope was detected.")?;
         if scope == ApiScope::LegacyAdmin {
-            return Err("Không được cấp scope 'admin' qua custom scopes.");
+            return Err("The 'admin' scope must not be granted through custom scopes.");
         }
         if out.contains(&scope) {
-            return Err("Danh sách scopes bị trùng lặp.");
+            return Err("The scopes list contains duplicates.");
         }
         out.push(scope);
     }

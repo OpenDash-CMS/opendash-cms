@@ -54,7 +54,7 @@ pub(crate) fn parse_if_match(headers: &HeaderMap) -> ApiResult<i64> {
         .and_then(|value| value.strip_suffix('"'))
         .and_then(|value| value.parse::<i64>().ok())
         .filter(|version| *version >= 1)
-        .ok_or_else(|| ApiError::bad_request("If-Match phải có định dạng \"vN\"."))
+        .ok_or_else(|| ApiError::bad_request("If-Match must use the \"vN\" format."))
 }
 
 fn map_storage_error(error: sqlx::Error) -> ApiError {
@@ -155,14 +155,14 @@ pub async fn general_put(
             "Ngôn ngữ CMS là cấu hình toàn cục và chỉ được thay đổi ở ngôn ngữ mặc định.",
         )),
         SaveOutcome::InvalidDateFormat => {
-            Err(ApiError::bad_request("Định dạng ngày không hợp lệ."))
+            Err(ApiError::bad_request("Invalid date format."))
         }
         SaveOutcome::SecondaryDateFormatLocked => Err(ApiError::bad_request(
-            "Định dạng ngày là cấu hình toàn cục và chỉ được thay đổi ở ngôn ngữ mặc định.",
+            "The date format is a global setting and can only be changed in the default language.",
         )),
-        SaveOutcome::InvalidTimeFormat => Err(ApiError::bad_request("Định dạng giờ không hợp lệ.")),
+        SaveOutcome::InvalidTimeFormat => Err(ApiError::bad_request("Invalid time format.")),
         SaveOutcome::SecondaryTimeFormatLocked => Err(ApiError::bad_request(
-            "Định dạng giờ là cấu hình toàn cục và chỉ được thay đổi ở ngôn ngữ mặc định.",
+            "The time format is a global setting and can only be changed in the default language.",
         )),
         SaveOutcome::InvalidLocale(msg) => Err(ApiError::bad_request(msg)),
     }

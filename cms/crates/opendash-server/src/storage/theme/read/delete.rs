@@ -28,13 +28,13 @@ async fn check_active_and_cas_in_tx(
 
     let Some(row) = active_row else {
         return Err(ApiError::internal(
-            "Không tìm thấy trạng thái theme_active_selection.",
+            "The theme_active_selection state was not found.",
         ));
     };
     let current_ver: i64 = row.get("version");
     if current_ver != expected_version {
         return Err(ApiError::precondition_failed(
-            "Phiên bản lựa chọn theme đã thay đổi (412). Tải lại trước khi xóa.",
+            "The theme selection version has changed (412). Reload before deleting.",
         ));
     }
     let active_rev: Option<String> = row.get("revision_id");
@@ -43,14 +43,14 @@ async fn check_active_and_cas_in_tx(
         && active_theme.as_deref() == Some(tid)
     {
         return Err(ApiError::conflict(
-            "Không thể xóa theme đang được kích hoạt trên site.",
+            "Cannot delete the theme currently active on the site.",
         ));
     }
     if let Some(rid) = target_revision_id
         && active_rev.as_deref() == Some(rid)
     {
         return Err(ApiError::conflict(
-            "Không thể xóa revision theme đang được kích hoạt.",
+            "Cannot delete the active theme revision.",
         ));
     }
     Ok(())
@@ -154,14 +154,14 @@ pub async fn delete_theme_or_folder(
     }
     if target_id == "opendash-starter" {
         return Err(ApiError::conflict(
-            "Không thể xóa theme mặc định opendash-starter.",
+            "Cannot delete the default opendash-starter theme.",
         ));
     }
     if crate::dev_mode::DevOverlayConfig::global()
         .is_some_and(|d| d.dev_theme_id() == Some(target_id))
     {
         return Err(ApiError::conflict(
-            "Không thể xóa theme đang gắn ở chế độ dev (--dev-theme).",
+            "Cannot delete a theme mounted in dev mode (--dev-theme).",
         ));
     }
 
@@ -182,7 +182,7 @@ pub async fn delete_theme_or_folder(
                 let dir = themes_root.join(slug);
                 if dir.is_dir() {
                     crate::secrets::ensure_no_reparse_or_symlink(&dir).map_err(|_| {
-                        ApiError::bad_request("Thư mục theme chứa symlink không hợp lệ.")
+                        ApiError::bad_request("The theme folder contains an invalid symlink.")
                     })?;
                     std::fs::remove_dir_all(&dir).map_err(|e| {
                         ApiError::internal(format!("Không xóa được thư mục theme: {e}"))
@@ -222,7 +222,7 @@ pub async fn delete_theme_or_folder(
             check_active_and_cas_in_tx(&mut conn, expected_version, Some(target_id), None).await?;
             let dir = themes_root.join(target_id);
             crate::secrets::ensure_no_reparse_or_symlink(&dir)
-                .map_err(|_| ApiError::bad_request("Thư mục theme chứa symlink không hợp lệ."))?;
+                .map_err(|_| ApiError::bad_request("The theme folder contains an invalid symlink."))?;
             std::fs::remove_dir_all(&dir)
                 .map_err(|e| ApiError::internal(format!("Không xóa được thư mục theme: {e}")))?;
             crate::template_sec::ThemeCompositionCache::global().clear();
@@ -233,7 +233,7 @@ pub async fn delete_theme_or_folder(
                 deleted_revisions: Vec::new(),
             });
         }
-        return Err(ApiError::not_found("Không tìm thấy theme cần xóa."));
+        return Err(ApiError::not_found("The theme to delete was not found."));
     }
 
     let deleted_revisions: Vec<String> = revs.iter().map(|(id, _, _)| id.clone()).collect();
@@ -308,7 +308,7 @@ pub async fn delete_theme_revision(
 
     let Some(row) = row else {
         let _ = sqlx::query("ROLLBACK").execute(&mut *conn).await;
-        return Err(ApiError::not_found("Không tìm thấy revision theme."));
+        return Err(ApiError::not_found("The theme revision was not found."));
     };
     let theme_id: String = row.get("theme_id");
     if expected_theme_id.is_some_and(|id| theme_id != id) {
@@ -323,7 +323,7 @@ pub async fn delete_theme_revision(
     if theme_id == "opendash-starter" {
         let _ = sqlx::query("ROLLBACK").execute(&mut *conn).await;
         return Err(ApiError::conflict(
-            "Không thể xóa revision của theme mặc định opendash-starter.",
+            "Cannot delete a revision of the default opendash-starter theme.",
         ));
     }
     if crate::dev_mode::DevOverlayConfig::global()
@@ -331,7 +331,7 @@ pub async fn delete_theme_revision(
     {
         let _ = sqlx::query("ROLLBACK").execute(&mut *conn).await;
         return Err(ApiError::conflict(
-            "Không thể xóa theme đang gắn ở chế độ dev (--dev-theme).",
+            "Cannot delete a theme mounted in dev mode (--dev-theme).",
         ));
     }
 

@@ -89,11 +89,7 @@ pub fn translate_from_error_catalog(
             } else {
                 en_template
             };
-            let mut msg = translated_tpl;
-            for (idx, val) in values.into_iter().enumerate() {
-                msg = msg.replace(&format!("{{{idx}}}"), val);
-            }
-            return Some((code_static, msg));
+            return Some((code_static, interpolate_indexed(&translated_tpl, &values)));
         }
     }
     None
@@ -132,4 +128,25 @@ fn capture_template<'a>(raw: &'a str, pieces: &[&str]) -> Option<Vec<&'a str>> {
 #[cfg(test)]
 pub fn all_exact_entries() -> &'static [(&'static str, String, String)] {
     &compiled().exact
+}
+
+fn interpolate_indexed(template: &str, values: &[&str]) -> String {
+    let mut out = String::with_capacity(template.len());
+    let mut rest = template;
+    while let Some(start) = rest.find('{') {
+        out.push_str(&rest[..start]);
+        let tail = &rest[start..];
+        if let Some(end) = tail.find('}')
+            && let Ok(index) = tail[1..end].parse::<usize>()
+            && let Some(value) = values.get(index)
+        {
+            out.push_str(value);
+            rest = &tail[end + 1..];
+        } else {
+            out.push('{');
+            rest = &tail[1..];
+        }
+    }
+    out.push_str(rest);
+    out
 }

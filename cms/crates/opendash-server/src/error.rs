@@ -68,6 +68,7 @@ impl IntoResponse for ApiError {
             self.1,
         )
             .into_response();
+        response.extensions_mut().insert(crate::l10n::error_policy::ErrorLocalizationPolicy::CoreText);
         if retry {
             response.headers_mut().insert(
                 header::RETRY_AFTER,

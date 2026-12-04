@@ -61,7 +61,7 @@ pub(in crate::storage) async fn verify_options_page_target_exists_in_conn(
     }
     if let Some(theme_id) = target_key.strip_prefix("theme:") {
         if !opendash_core::id::valid_package_id(theme_id) {
-            return Err(ApiError::bad_request("theme:<id> không hợp lệ."));
+            return Err(ApiError::bad_request("Invalid theme:<id>."));
         }
         let exists: bool =
             sqlx::query_scalar("SELECT EXISTS(SELECT 1 FROM theme_packages WHERE theme_id = ?)")
@@ -69,7 +69,7 @@ pub(in crate::storage) async fn verify_options_page_target_exists_in_conn(
                 .fetch_one(&mut *conn)
                 .await?;
         if !exists {
-            return Err(ApiError::not_found("Theme mục tiêu không tồn tại."));
+            return Err(ApiError::not_found("The target theme does not exist."));
         }
         return Ok(());
     }
@@ -77,13 +77,13 @@ pub(in crate::storage) async fn verify_options_page_target_exists_in_conn(
         valid_custom_options_page_key(page_key).map_err(ApiError::bad_request)?;
         if get_options_page_in_conn(conn, page_key).await?.is_none() {
             return Err(ApiError::not_found(
-                "Trang tùy chọn mục tiêu không tồn tại.",
+                "The target options page does not exist.",
             ));
         }
         return Ok(());
     }
     Err(ApiError::bad_request(
-        "Mục tiêu options_page phải là 'site_global', 'theme:<id>' hoặc 'custom:<page_key>'.",
+        "The options_page target must be 'site_global', 'theme:<id>' or 'custom:<page_key>'.",
     ))
 }
 
@@ -137,11 +137,11 @@ pub(in crate::storage) async fn load_attached_options_groups_in_conn(
     ) in rows
     {
         let fields: Vec<FieldSpec> = serde_json::from_str(&fields_json)
-            .map_err(|_| ApiError::internal("fields_json của field group không hợp lệ."))?;
+            .map_err(|_| ApiError::internal("Invalid field group fields_json."))?;
         let location = parse_location_rules(&loc_json)?;
         let presentation = parse_presentation(&pres_json, "main_bottom", 50, true)?;
         let status = FieldGroupStatus::from_db(&status_str)
-            .ok_or_else(|| ApiError::internal("status của field group không hợp lệ."))?;
+            .ok_or_else(|| ApiError::internal("Invalid field group status."))?;
         let association_state = match assoc_str.as_str() {
             "declared" => DeclarationState::Declared,
             _ => DeclarationState::Withdrawn,
@@ -253,7 +253,7 @@ async fn ensure_custom_page_readable_in_conn(
     if page_ref == "site_global" || page_ref.starts_with("theme:") {
         if is_write && role != FieldRole::Admin {
             return Err(ApiError::forbidden(
-                "Chỉ Quản trị viên mới được chỉnh sửa trang cấu hình hệ thống.",
+                "Only administrators can edit the system configuration page.",
             ));
         }
         verify_options_page_target_exists_in_conn(conn, page_ref).await?;
@@ -261,22 +261,22 @@ async fn ensure_custom_page_readable_in_conn(
     }
     let page_key = page_ref
         .strip_prefix("custom:")
-        .ok_or_else(|| ApiError::bad_request("page_ref không hợp lệ."))?;
+        .ok_or_else(|| ApiError::bad_request("Invalid page_ref."))?;
     valid_custom_options_page_key(page_key).map_err(ApiError::bad_request)?;
     let page = get_options_page_in_conn(conn, page_key)
         .await?
-        .ok_or_else(|| ApiError::not_found("Không tìm thấy trang tùy chọn."))?;
+        .ok_or_else(|| ApiError::not_found("The options page was not found."))?;
     if is_write
         && (page.provider_status != opendash_core::registry::ProviderStatus::Active
             || page.declaration_state != DeclarationState::Declared)
     {
         return Err(ApiError::conflict(
-            "Trang tùy chọn từ gói mở rộng hiện không hoạt động.",
+            "The options page from the extension package is currently inactive.",
         ));
     }
     if role < page.min_edit_role {
         return Err(ApiError::forbidden(
-            "Tài khoản không đủ quyền truy cập trang tùy chọn này.",
+            "The account does not have sufficient permissions to access this options page.",
         ));
     }
     Ok(())
@@ -453,13 +453,13 @@ pub async fn put_options_page_values(
     for key in submitted.keys() {
         let Some(&spec) = spec_map.get(key.as_str()) else {
             return Err(ApiError::forbidden(
-                "Trường không tồn tại hoặc không có quyền chỉnh sửa.",
+                "The field does not exist or you do not have permission to edit it.",
             ));
         };
         let (_, min_edit, _) = spec.effective_acl();
         if actor_role < min_edit {
             return Err(ApiError::forbidden(
-                "Tài khoản không có quyền chỉnh sửa trường này.",
+                "The account does not have permission to edit this field.",
             ));
         }
         if is_secondary && !spec.translatable {
@@ -539,7 +539,7 @@ pub async fn put_options_page_values(
     .await?
     {
         return Err(ApiError::precondition_failed(
-            "Phiên bản dữ liệu trang tùy chọn đã thay đổi.",
+            "The options page data version has changed.",
         ));
     }
 

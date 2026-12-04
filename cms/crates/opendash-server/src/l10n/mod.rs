@@ -1,4 +1,5 @@
 pub mod error_catalog;
+pub mod error_policy;
 pub mod extract;
 pub mod registry;
 pub mod metadata_projection;

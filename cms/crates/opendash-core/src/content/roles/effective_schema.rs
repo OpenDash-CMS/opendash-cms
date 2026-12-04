@@ -38,13 +38,13 @@ impl EffectiveContentSchema {
                 }
                 if RESERVED_ENTRY_KEYS.contains(&field.key.as_str()) || field.key == "status" {
                     return Err(SchemaTransitionError::FieldKeyCollision(format!(
-                        "Trường '{}' trong nhóm '{}' trùng với khóa hệ thống được bảo vệ.",
+                        "Field '{}' in group '{}' conflicts with a protected system key.",
                         field.key, group.group_id
                     )));
                 }
                 if let Some(existing) = effective_fields.get(&field.key) {
                     return Err(SchemaTransitionError::FieldKeyCollision(format!(
-                        "Khóa trường '{}' trong nhóm '{}' xung đột với trường đã tồn tại ở '{}'.",
+                        "Field key '{}' in group '{}' conflicts with an existing field at '{}'.",
                         field.key, group.group_id, existing.source_id
                     )));
                 }
@@ -279,19 +279,19 @@ pub fn verify_effective_schema_transition(
         let (min_view_role, min_edit_role, public_exposure) = entry.definition.effective_acl();
         if min_edit_role < min_view_role {
             return Err(SchemaTransitionError::InvalidFieldAcl(format!(
-                "Trường '{key}' có min_edit_role thấp hơn min_view_role."
+                "Field '{key}' has min_edit_role lower than min_view_role."
             )));
         }
         if public_exposure == PublicExposure::Public && min_view_role != FieldRole::Editor {
             return Err(SchemaTransitionError::InvalidFieldAcl(format!(
-                "Trường '{key}' có min_view_role = admin không được đặt public_exposure = public."
+                "Field '{key}' with min_view_role = admin must not set public_exposure = public."
             )));
         }
         if let Some(ref def_val) = entry.definition.default
             && !valid_default_value(&entry.definition, def_val)
         {
             return Err(SchemaTransitionError::InvalidFieldDefault(format!(
-                "Trường '{key}' có default không hợp lệ hoặc bị cấm."
+                "Field '{key}' has an invalid or prohibited default."
             )));
         }
         if entry.effective_required()
@@ -300,7 +300,7 @@ pub fn verify_effective_schema_transition(
         {
             return Err(SchemaTransitionError::AdminRequiredFieldMissingDefault(
                 format!(
-                    "Trường bắt buộc '{key}' có min_edit_role = admin phải khai báo default hợp lệ để Editor có thể tạo mới bản ghi."
+                    "Required field '{key}' with min_edit_role = admin must declare a valid default so that Editor can create a record."
                 ),
             ));
         }

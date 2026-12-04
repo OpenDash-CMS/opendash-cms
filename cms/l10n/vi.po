@@ -27153,3 +27153,1665 @@ msgstr "url phải là chuỗi."
 msgid "version is required."
 msgstr "Bắt buộc có version."
 
+msgid ".mo decoding memory size overflow."
+msgstr "Tràn bộ nhớ giải mã .mo."
+
+msgid ".mo original table offset overflow."
+msgstr "Tràn offset bảng gốc .mo."
+
+msgid ".mo string offset overflow."
+msgstr "Tràn offset chuỗi .mo."
+
+msgid ".mo table size overflow."
+msgstr "Tràn kích thước bảng .mo."
+
+msgid ".mo translation table offset overflow."
+msgstr "Tràn offset bảng dịch .mo."
+
+msgid "A .mo string offset is outside the file bounds."
+msgstr "Offset chuỗi .mo nằm ngoài giới hạn file."
+
+msgid "A GET route does not support access='webhook' (POST only)."
+msgstr "Route GET không hỗ trợ access='webhook' (chỉ POST)."
+
+msgid "A UI layout field must not be placed in a repeater or a level-2 group."
+msgstr "UI layout field không được đặt trong repeater hoặc group cấp 2."
+
+msgid "A UI layout field must not declare acl."
+msgstr "UI layout field không được khai báo acl."
+
+msgid "A UI layout field must not set default."
+msgstr "UI layout field không được đặt default."
+
+msgid "A UI layout field must not set required."
+msgstr "UI layout field không được đặt required."
+
+msgid "A block ID must have the valid kebab-case form <owner>/<slug>."
+msgstr "ID block phải có dạng <owner>/<slug> kebab-case hợp lệ."
+
+msgid "A block constraint list must contain 1..=32 elements."
+msgstr "Danh sách ràng buộc block chỉ được chứa 1..=32 phần tử."
+
+msgid "A block supports at most 12 presets."
+msgstr "Số lượng preset trên một block tối đa 12."
+
+msgid "A boolean value must be true or false."
+msgstr "Giá trị boolean phải là true hoặc false."
+
+msgid "A checkbox element must be a string."
+msgstr "Phần tử checkbox phải là chuỗi."
+
+msgid "A checkbox value is invalid or duplicated."
+msgstr "Giá trị checkbox không hợp lệ hoặc bị trùng."
+
+msgid "A checkbox value must be an array."
+msgstr "Giá trị checkbox phải là mảng."
+
+msgid "A child block in default_children does not enable supports_children."
+msgstr "Block con trong default_children không bật supports_children."
+
+msgid "A color value must be a string."
+msgstr "Giá trị color phải là chuỗi."
+
+msgid "A column key in list_columns must be valid snake_case."
+msgstr "Khóa cột trong list_columns phải là snake_case hợp lệ."
+
+msgid "A content type description must be at most 400 characters and contain no control characters."
+msgstr "Mô tả loại nội dung tối đa 400 ký tự và không chứa ký tự điều khiển."
+
+msgid "A cross-reference cycle was detected in default_children / presets."
+msgstr "Phát hiện chu trình tham chiếu chéo trong default_children / presets."
+
+msgid "A date value must be a string."
+msgstr "Giá trị date phải là chuỗi."
+
+msgid "A datetime value must be a string."
+msgstr "Giá trị datetime phải là chuỗi."
+
+msgid "A default boolean value must be true or false."
+msgstr "Giá trị mặc định boolean phải là true hoặc false."
+
+msgid "A default checkbox element must be a string."
+msgstr "Phần tử mặc định checkbox phải là chuỗi."
+
+msgid "A default checkbox value is not in options or is duplicated."
+msgstr "Giá trị mặc định checkbox không có trong options hoặc bị trùng."
+
+msgid "A default checkbox value must be an array."
+msgstr "Giá trị mặc định checkbox phải là mảng."
+
+msgid "A default color value must be a string."
+msgstr "Giá trị mặc định color phải là chuỗi."
+
+msgid "A default date value must be a string."
+msgstr "Giá trị mặc định date phải là chuỗi."
+
+msgid "A default date value must use the YYYY-MM-DD format."
+msgstr "Giá trị mặc định date phải có định dạng YYYY-MM-DD."
+
+msgid "A default datetime value must be a string."
+msgstr "Giá trị mặc định datetime phải là chuỗi."
+
+msgid "A default datetime value must be valid ISO-8601 UTC."
+msgstr "Giá trị mặc định datetime phải là ISO-8601 UTC hợp lệ."
+
+msgid "A default email value must be a string."
+msgstr "Giá trị mặc định email phải là chuỗi."
+
+msgid "A default entry_ref multiple value must be an array of integers."
+msgstr "Giá trị mặc định entry_ref multiple phải là mảng số nguyên."
+
+msgid "A default group value must be a JSON object."
+msgstr "Giá trị mặc định group phải là JSON object."
+
+msgid "A default icon value must be a string."
+msgstr "Giá trị mặc định icon phải là chuỗi."
+
+msgid "A default link value has an invalid structure."
+msgstr "Giá trị mặc định link không đúng cấu trúc."
+
+msgid "A default number value must be a finite number."
+msgstr "Giá trị mặc định number phải là số hữu hạn."
+
+msgid "A default radio_buttons value must be a string."
+msgstr "Giá trị mặc định radio_buttons phải là chuỗi."
+
+msgid "A default range value must be a finite number."
+msgstr "Giá trị mặc định range phải là số hữu hạn."
+
+msgid "A default repeater element must be a JSON object."
+msgstr "Phần tử mặc định repeater phải là JSON object."
+
+msgid "A default repeater value must be an array."
+msgstr "Giá trị mặc định repeater phải là mảng."
+
+msgid "A default richtext value must be a string."
+msgstr "Giá trị mặc định richtext phải là chuỗi."
+
+msgid "A default select element must be a string."
+msgstr "Phần tử mặc định select phải là chuỗi."
+
+msgid "A default select multiple element must be a string."
+msgstr "Phần tử mặc định select multiple phải là chuỗi."
+
+msgid "A default select multiple value must be an array."
+msgstr "Giá trị mặc định select multiple phải là mảng."
+
+msgid "A default select value must be a string."
+msgstr "Giá trị mặc định select phải là chuỗi."
+
+msgid "A default single entry_ref value must be a positive integer."
+msgstr "Giá trị mặc định entry_ref đơn phải là số nguyên dương."
+
+msgid "A default single select value must be a string."
+msgstr "Giá trị mặc định select đơn phải là chuỗi."
+
+msgid "A default single term_ref value must be a positive integer."
+msgstr "Giá trị mặc định term_ref đơn phải là số nguyên dương."
+
+msgid "A default term_ref multiple value must be an array of integers."
+msgstr "Giá trị mặc định term_ref multiple phải là mảng số nguyên."
+
+msgid "A default text value must be a string."
+msgstr "Giá trị mặc định text phải là chuỗi."
+
+msgid "A default text value must not contain control characters."
+msgstr "Giá trị mặc định text không được chứa ký tự điều khiển."
+
+msgid "A default textarea value must be a string."
+msgstr "Giá trị mặc định textarea phải là chuỗi."
+
+msgid "A default time value must be HH:MM or HH:MM:SS."
+msgstr "Giá trị mặc định time phải là HH:MM hoặc HH:MM:SS."
+
+msgid "A default time value must be a string."
+msgstr "Giá trị mặc định time phải là chuỗi."
+
+msgid "A default url value must be a string."
+msgstr "Giá trị mặc định url phải là chuỗi."
+
+msgid "A default_children template references a block that does not exist or is not active."
+msgstr "Mẫu default_children tham chiếu block không tồn tại hoặc chưa active."
+
+msgid "A default_children template violates the child block's allowed_parents."
+msgstr "Mẫu default_children vi phạm allowed_parents của block con."
+
+msgid "A default_children template violates the parent block's allowed_children."
+msgstr "Mẫu default_children vi phạm allowed_children của block cha."
+
+msgid "A dependency cycle was detected in conditions/taxonomy_from_field."
+msgstr "Phát hiện chu trình phụ thuộc trong conditions/taxonomy_from_field."
+
+msgid "A field label must be nonempty, at most 100 characters and contain no control characters."
+msgstr "Nhãn field phải không rỗng, tối đa 100 ký tự và không chứa ký tự điều khiển."
+
+msgid "A field placeholder must be at most 120 characters."
+msgstr "Placeholder field tối đa 120 ký tự."
+
+msgid "A field_group must not be attached to the system content types 'pattern' or 'section'."
+msgstr "Không được gắn field_group cho loại nội dung hệ thống 'pattern' hoặc 'section'."
+
+msgid "A gallery element must be a media_id string."
+msgstr "Phần tử gallery phải là chuỗi media_id."
+
+msgid "A gallery field must not declare default."
+msgstr "Field gallery không được phép khai báo default."
+
+msgid "A gallery field only supports media_kind: image | video | any."
+msgstr "Field gallery chỉ hỗ trợ media_kind: image | video | any."
+
+msgid "A gallery value must be an array of media_id values."
+msgstr "Giá trị gallery phải là mảng media_id."
+
+msgid "A group field must contain at least 1 child field."
+msgstr "Field group phải có ít nhất 1 field con."
+
+msgid "A group value must be a JSON object."
+msgstr "Giá trị group phải là JSON object."
+
+msgid "A link label must be at most 160 characters and contain no control characters."
+msgstr "Nhãn link tối đa 160 ký tự và không chứa ký tự điều khiển."
+
+msgid "A link value has an invalid structure."
+msgstr "Giá trị link không đúng cấu trúc."
+
+msgid "A manifest must not declare more than 32 routes."
+msgstr "Manifest không được khai báo quá 32 routes."
+
+msgid "A media field must not declare default."
+msgstr "Field media không được phép khai báo default."
+
+msgid "A media value must be a media_id string."
+msgstr "Giá trị media phải là chuỗi media_id."
+
+msgid "A message field requires body."
+msgstr "Field message bắt buộc có body."
+
+msgid "A multiple relationship field must be an array of integers."
+msgstr "Trường quan hệ multiple phải là mảng số nguyên."
+
+msgid "A number/range value must be a finite number."
+msgstr "Giá trị number/range phải là số hữu hạn."
+
+msgid "A preset key must be valid snake_case."
+msgstr "Khóa preset phải tuân thủ snake_case hợp lệ."
+
+msgid "A radio_buttons value must be a string."
+msgstr "Giá trị radio_buttons phải là chuỗi."
+
+msgid "A range field must declare both min and max."
+msgstr "Field range bắt buộc khai báo cả min và max."
+
+msgid "A repeater element must be a JSON object."
+msgstr "Phần tử repeater phải là JSON object."
+
+msgid "A repeater field must contain at least 1 child field."
+msgstr "Field repeater phải có ít nhất 1 field con."
+
+msgid "A repeater must not be placed inside a level 2 group."
+msgstr "Không được đặt repeater bên trong group cấp 2."
+
+msgid "A repeater value must be an array."
+msgstr "Giá trị repeater phải là mảng."
+
+msgid "A required checkbox field must have at least 1 item selected."
+msgstr "Trường checkbox bắt buộc phải chọn ít nhất 1 mục."
+
+msgid "A required email field must not be empty."
+msgstr "Trường email bắt buộc không được để trống."
+
+msgid "A required gallery field must not be empty."
+msgstr "Trường gallery bắt buộc không được để trống."
+
+msgid "A required relationship field must have at least 1 item selected."
+msgstr "Trường quan hệ bắt buộc phải chọn ít nhất 1 mục."
+
+msgid "A required repeater field must contain at least 1 item."
+msgstr "Trường repeater bắt buộc phải có ít nhất 1 phần tử."
+
+msgid "A required richtext field must not be empty."
+msgstr "Trường richtext bắt buộc không được để trống."
+
+msgid "A required select field must have at least 1 item selected."
+msgstr "Trường select bắt buộc phải chọn ít nhất 1 mục."
+
+msgid "A required spacing field must specify at least 1 side."
+msgstr "Trường spacing bắt buộc phải có ít nhất 1 cạnh."
+
+msgid "A required text field must not be empty."
+msgstr "Trường text bắt buộc không được để trống."
+
+msgid "A required textarea field must not be empty."
+msgstr "Trường textarea bắt buộc không được để trống."
+
+msgid "A required url field must not be empty."
+msgstr "Trường url bắt buộc không được để trống."
+
+msgid "A responsive value only accepts desktop, tablet, mobile."
+msgstr "Giá trị responsive chỉ chấp nhận desktop, tablet, mobile."
+
+msgid "A richtext value must be a string."
+msgstr "Giá trị richtext phải là chuỗi."
+
+msgid "A route declaring content_read_private must also declare content_read and permissions.content_read_private."
+msgstr "Route khai báo content_read_private phải kèm content_read và permissions.content_read_private."
+
+msgid "A route declaring content_write_private must also declare content_write and permissions.content_write_private."
+msgstr "Route khai báo content_write_private phải kèm content_write và permissions.content_write_private."
+
+msgid "A route id in the manifest must be kebab-case (1..=64 characters)."
+msgstr "Route id trong manifest phải là kebab-case (1..=64 ký tự)."
+
+msgid "A route must not combine kv_write/kv_delete, content_write or content_delete within the same route."
+msgstr "Route không được kết hợp kv_write/kv_delete, content_write hoặc content_delete trong cùng một route."
+
+msgid "A route path must not contain an empty segment."
+msgstr "Route path không được chứa segment rỗng."
+
+msgid "A route path must not exceed 8 segments."
+msgstr "Route path không được vượt quá 8 segments."
+
+msgid "A secret field may only appear at the top level of OwnerSettings."
+msgstr "Field secret chỉ được đặt ở top-level của OwnerSettings."
+
+msgid "A secret field must not set a non-null default."
+msgstr "Field secret không được đặt default khác null."
+
+msgid "A select multiple element must be a string."
+msgstr "Phần tử select multiple phải là chuỗi."
+
+msgid "A select multiple value must be an array."
+msgstr "Giá trị select multiple phải là mảng."
+
+msgid "A select multiple value must not contain duplicates."
+msgstr "Giá trị select multiple không được trùng."
+
+msgid "A select value must be a string."
+msgstr "Giá trị select phải là chuỗi."
+
+msgid "A single entry_ref does not allow min_items/max_items > 1."
+msgstr "entry_ref đơn không cho min_items/max_items > 1."
+
+msgid "A single reference ID must be a positive integer."
+msgstr "ID tham chiếu đơn phải là số nguyên dương."
+
+msgid "A single term_ref does not allow min_items/max_items > 1."
+msgstr "term_ref đơn không cho min_items/max_items > 1."
+
+msgid "A spacing value has an invalid structure."
+msgstr "Giá trị spacing không đúng cấu trúc."
+
+msgid "A string in .mo exceeds 64 KiB."
+msgstr "Chuỗi trong .mo vượt quá 64 KiB."
+
+msgid "A taxonomy description must be at most 400 characters and contain no control characters."
+msgstr "Mô tả taxonomy tối đa 400 ký tự và không chứa ký tự điều khiển."
+
+msgid "A text value must be a string."
+msgstr "Giá trị text phải là chuỗi."
+
+msgid "A text value must not contain control characters."
+msgstr "Giá trị text không được chứa ký tự điều khiển."
+
+msgid "A textarea value must be a string."
+msgstr "Giá trị textarea phải là chuỗi."
+
+msgid "A time value must be a string."
+msgstr "Giá trị time phải là chuỗi."
+
+msgid "A translated string in .mo is not valid UTF-8."
+msgstr "Chuỗi dịch trong .mo không phải UTF-8 hợp lệ."
+
+msgid "A url value must be a string."
+msgstr "Giá trị url phải là chuỗi."
+
+msgid "ACL Oracle violation: a field viewable by Editor must not conditionally depend on an Admin-only field."
+msgstr "Vi phạm ACL Oracle: field có thể xem bởi Editor không được phụ thuộc điều kiện vào field Admin-only."
+
+msgid "Actions declaring content_restore or content_purge must not combine them with the http capability."
+msgstr "Action khai báo content_restore hoặc content_purge không được kết hợp capability http."
+
+msgid "Advanced lifecycle permissions (content_trash_read, content_restore, content_purge) require min_host_version >= 0.1.1."
+msgstr "Quyền vòng đời nâng cao (content_trash_read, content_restore, content_purge) yêu cầu min_host_version >= 0.1.1."
+
+msgid "All OR branches in location must belong to the same domain."
+msgstr "Mọi nhánh OR trong location phải thuộc cùng một domain."
+
+msgid "An action must not combine kv_write/kv_delete, content_write, content_delete, content_restore or content_purge within the same action."
+msgstr "Action không được kết hợp kv_write/kv_delete, content_write, content_delete, content_restore hoặc content_purge trong cùng một action."
+
+msgid "An email value must be a string."
+msgstr "Giá trị email phải là chuỗi."
+
+msgid "An icon option name must be valid kebab-case (1..=64 characters)."
+msgstr "Tên icon option phải là kebab-case hợp lệ (1..=64 ký tự)."
+
+msgid "An icon value must be a string."
+msgstr "Giá trị icon phải là chuỗi."
+
+msgid "An in operator element must be a scalar value."
+msgstr "Phần tử toán tử in phải là giá trị vô hướng."
+
+msgid "An invalid API scope was detected."
+msgstr "Phát hiện scope API không hợp lệ."
+
+msgid "An option value must be nonempty and at most 64 characters."
+msgstr "Giá trị option phải không rỗng và tối đa 64 ký tự."
+
+msgid "An option with css_var must match ^[a-z0-9_-]{1,32}$."
+msgstr "Option có css_var phải khớp ^[a-z0-9_-]{1,32}$."
+
+msgid "An options page description must be at most 400 characters and contain no control characters."
+msgstr "Mô tả trang tùy chọn tối đa 400 ký tự và không chứa ký tự điều khiển."
+
+msgid "An options page key must be valid snake_case (1..=64 characters)."
+msgstr "Khóa trang tùy chọn phải là snake_case hợp lệ (1..=64 ký tự)."
+
+msgid "An original string in .mo is not valid UTF-8."
+msgstr "Chuỗi gốc trong .mo không phải UTF-8 hợp lệ."
+
+msgid "At most {0} characters."
+msgstr "Tối đa {0} ký tự."
+
+msgid "Block body content exceeds the 384 KiB limit."
+msgstr "Nội dung block body vượt giới hạn 384 KiB."
+
+msgid "Block title must be nonempty, <= 80 characters, and contain no control characters."
+msgstr "Tiêu đề block phải không rỗng, <= 80 ký tự và không chứa ký tự điều khiển."
+
+msgid "Blocks without supports_children must not declare allowed_children or default_children."
+msgstr "Block không bật supports_children cấm khai báo allowed_children hoặc default_children."
+
+msgid "CSP extra origins must use the https:// scheme."
+msgstr "CSP extra origin phải dùng scheme https://."
+
+msgid "CSP origins must not contain '*', ';' or 'unsafe-eval'."
+msgstr "CSP origin không được chứa '*', ';' hoặc 'unsafe-eval'."
+
+msgid "Cannot hide or restrict Admin access to panel '{}' because it contains the required field '{fk}'."
+msgstr "Không thể ẩn hoặc giới hạn quyền Admin cho panel '{}' vì chứa trường bắt buộc '{fk}'."
+
+msgid "Check the JSON syntax, trailing commas or field names in the configuration file."
+msgstr "Kiểm tra cú pháp JSON, dấu phẩy thừa hoặc tên trường trong tệp cấu hình."
+
+msgid "Content, TaxonomyTerm and OptionsPage rules must not be mixed within the same branch."
+msgstr "Không được trộn lẫn quy tắc Content, TaxonomyTerm và OptionsPage trong cùng nhánh."
+
+msgid "Core panel '{0}' cannot be disabled."
+msgstr "Panel lõi '{0}' không thể bị vô hiệu hóa."
+
+msgid "Default entry_ref IDs must be positive integers."
+msgstr "ID mặc định entry_ref phải là số nguyên dương."
+
+msgid "Default entry_ref IDs must not be duplicated."
+msgstr "ID mặc định entry_ref không được trùng lặp."
+
+msgid "Default term_ref IDs must be positive integers."
+msgstr "ID mặc định term_ref phải là số nguyên dương."
+
+msgid "Default term_ref IDs must not be duplicated."
+msgstr "ID mặc định term_ref không được trùng lặp."
+
+msgid "Duplicate (method, path) pair in routes."
+msgstr "Cặp (method, path) trong routes bị trùng lặp."
+
+msgid "Duplicate content type key assigned to taxonomy."
+msgstr "Khóa loại nội dung gán cho taxonomy bị trùng lặp."
+
+msgid "Duplicate page_key in options_pages."
+msgstr "Khóa page_key trong options_pages bị trùng lặp."
+
+msgid "Duplicate preset key within the same block."
+msgstr "Khóa preset bị trùng lặp trong cùng một block."
+
+msgid "Duplicate route id in manifest."
+msgstr "Route id trong manifest bị trùng lặp."
+
+msgid "Duplicate route parameter (:param) name in the same path."
+msgstr "Tên tham số route (:param) bị trùng lặp trong cùng path."
+
+msgid "Each AND branch in location must contain 1 to 16 rules."
+msgstr "Mỗi nhánh AND trong location phải có từ 1 đến 16 quy tắc."
+
+msgid "Each AND group in conditions must contain 1..=8 conditions."
+msgstr "Mỗi nhóm AND trong conditions phải có từ 1..=8 điều kiện."
+
+msgid "Each CSP extra origins list may contain at most 16 origins."
+msgstr "Mỗi danh sách CSP extra origins tối đa 16 origin."
+
+msgid "Each content type may have at most 8 list_columns."
+msgstr "Mỗi loại nội dung tối đa 8 list_columns."
+
+msgid "Each default_children / preset template may contain at most 8 nodes."
+msgstr "Mỗi mẫu default_children / preset tối đa 8 node."
+
+msgid "Each package supports at most 16 options_pages in declarations."
+msgstr "Mỗi gói hỗ trợ tối đa 16 options_pages trong declarations."
+
+msgid "Each schema may contain at most 64 data fields."
+msgstr "Mỗi schema tối đa 64 trường dữ liệu."
+
+msgid "Each taxonomy supports at most 64 content types."
+msgstr "Mỗi taxonomy hỗ trợ tối đa 64 loại nội dung."
+
+msgid "Email is required."
+msgstr "Email là bắt buộc."
+
+msgid "Entrypoint must be 'plugin.wasm' or 'plugin.js'."
+msgstr "Entrypoint phải là 'plugin.wasm' hoặc 'plugin.js'."
+
+msgid "Error reading u32 in .mo."
+msgstr "Lỗi đọc u32 trong .mo."
+
+msgid "Extension secret logical_key has an invalid package_id or filename."
+msgstr "Extension secret logical_key có package_id hoặc tên tệp không hợp lệ."
+
+msgid "Extension secret logical_key is missing package_id."
+msgstr "Extension secret logical_key thiếu package_id."
+
+msgid "Extension secret logical_key is missing the owner directory."
+msgstr "Extension secret logical_key thiếu thư mục sở hữu."
+
+msgid "Extension secret logical_key must be 64-hex."
+msgstr "Extension secret logical_key phải là 64-hex."
+
+msgid "Extension secret logical_key must end in .json."
+msgstr "Extension secret logical_key phải có đuôi .json."
+
+msgid "Extension secret logical_key must start with secrets/."
+msgstr "Extension secret logical_key phải bắt đầu bằng secrets/."
+
+msgid "Extension secret only supports secrets/plugins/ or secrets/themes/."
+msgstr "Extension secret chỉ hỗ trợ secrets/plugins/ hoặc secrets/themes/."
+
+msgid "Field '{fk}' in subgroup '{}' does not belong to panel '{panel_id}'."
+msgstr "Trường '{fk}' trong subgroup '{}' không thuộc panel '{panel_id}'."
+
+msgid "Field '{fk}' is repeated across multiple subgroups of panel '{panel_id}'."
+msgstr "Trường '{fk}' bị lặp lại trong nhiều subgroup của panel '{panel_id}'."
+
+msgid "Field '{key}' has an invalid or prohibited default."
+msgstr "Trường '{key}' có default không hợp lệ hoặc bị cấm."
+
+msgid "Field '{key}' has min_edit_role lower than min_view_role."
+msgstr "Trường '{key}' có min_edit_role thấp hơn min_view_role."
+
+msgid "Field '{key}' with min_view_role = admin must not set public_exposure = public."
+msgstr "Trường '{key}' có min_view_role = admin không được đặt public_exposure = public."
+
+msgid "Field '{}' in group '{}' conflicts with a protected system key."
+msgstr "Trường '{}' trong nhóm '{}' trùng với khóa hệ thống được bảo vệ."
+
+msgid "Field '{}' in group '{}' conflicts with a protected system term key."
+msgstr "Trường '{}' trong nhóm '{}' trùng với khóa term hệ thống được bảo vệ."
+
+msgid "Field does not exist in the form schema."
+msgstr "Trường không tồn tại trong schema form."
+
+msgid "Field instructions must be at most 400 characters and contain no control characters."
+msgstr "Hướng dẫn field tối đa 400 ký tự và không chứa ký tự điều khiển."
+
+msgid "Field key '{}' in group '{}' conflicts with an existing field at '{}'."
+msgstr "Khóa trường '{}' trong nhóm '{}' xung đột với trường đã tồn tại ở '{}'."
+
+msgid "Field keys must not be duplicated within the same scope."
+msgstr "Khóa field không được trùng lặp trong cùng phạm vi."
+
+msgid "Field keys that match C-SEC system variables are forbidden."
+msgstr "Khóa trường trùng với biến hệ thống C-SEC bị cấm."
+
+msgid "Field submitted more than once."
+msgstr "Trường bị gửi lặp lại."
+
+msgid "Integer too large in Plural-Forms."
+msgstr "Số nguyên quá lớn trong Plural-Forms."
+
+msgid "Invalid .mo file magic number."
+msgstr "Magic number file .mo không hợp lệ."
+
+msgid "Invalid API permission preset."
+msgstr "Preset quyền API không hợp lệ."
+
+msgid "Invalid Plural-Forms syntax."
+msgstr "Cú pháp Plural-Forms không hợp lệ."
+
+msgid "Invalid URL in link field."
+msgstr "URL trong field link không hợp lệ."
+
+msgid "Invalid URL or unsafe scheme."
+msgstr "URL không hợp lệ hoặc dùng scheme không an toàn."
+
+msgid "Invalid character in Plural-Forms."
+msgstr "Ký tự không hợp lệ trong Plural-Forms."
+
+msgid "Invalid checkbox value."
+msgstr "Giá trị checkbox không hợp lệ."
+
+msgid "Invalid color code."
+msgstr "Mã màu không hợp lệ."
+
+msgid "Invalid column label in list_columns."
+msgstr "Nhãn cột trong list_columns không hợp lệ."
+
+msgid "Invalid content type key assigned to taxonomy."
+msgstr "Khóa loại nội dung gán cho taxonomy không hợp lệ."
+
+msgid "Invalid content type singular_label."
+msgstr "singular_label loại nội dung không hợp lệ."
+
+msgid "Invalid content_purge permission."
+msgstr "Quyền content_purge không hợp lệ."
+
+msgid "Invalid content_restore permission."
+msgstr "Quyền content_restore không hợp lệ."
+
+msgid "Invalid content_trash_read permission."
+msgstr "Quyền content_trash_read không hợp lệ."
+
+msgid "Invalid dashboard_widgets title."
+msgstr "dashboard_widgets title không hợp lệ."
+
+msgid "Invalid default URL in link field."
+msgstr "URL mặc định trong field link không hợp lệ."
+
+msgid "Invalid default URL."
+msgstr "URL mặc định không hợp lệ."
+
+msgid "Invalid default email."
+msgstr "Email mặc định không hợp lệ."
+
+msgid "Invalid default options_source element."
+msgstr "Phần tử mặc định options_source không hợp lệ."
+
+msgid "Invalid default options_source value."
+msgstr "Giá trị mặc định options_source không hợp lệ."
+
+msgid "Invalid default select multiple value."
+msgstr "Giá trị mặc định select multiple không hợp lệ."
+
+msgid "Invalid default spacing value."
+msgstr "Giá trị mặc định spacing không hợp lệ."
+
+msgid "Invalid element in allowed_children."
+msgstr "Phần tử trong allowed_children không hợp lệ."
+
+msgid "Invalid element in allowed_contexts."
+msgstr "Phần tử trong allowed_contexts không hợp lệ."
+
+msgid "Invalid element in allowed_parents."
+msgstr "Phần tử trong allowed_parents không hợp lệ."
+
+msgid "Invalid email address."
+msgstr "Địa chỉ email không hợp lệ."
+
+msgid "Invalid field key (snake_case, 1..=64 characters)."
+msgstr "Khóa field không hợp lệ (snake_case 1..=64 ký tự)."
+
+msgid "Invalid icon name."
+msgstr "Tên icon không hợp lệ."
+
+msgid "Invalid language code subtag."
+msgstr "Thành phần phụ của mã ngôn ngữ không hợp lệ."
+
+msgid "Invalid language code."
+msgstr "Mã ngôn ngữ không hợp lệ."
+
+msgid "Invalid menu_name (at most 100 characters)."
+msgstr "menu_name không hợp lệ (tối đa 100 ký tự)."
+
+msgid "Invalid min/max interval for range."
+msgstr "Khoảng min/max của range không hợp lệ."
+
+msgid "Invalid min/max interval for spacing."
+msgstr "Khoảng min/max của spacing không hợp lệ."
+
+msgid "Invalid msgstr[k] index."
+msgstr "Chỉ số msgstr[k] không hợp lệ."
+
+msgid "Invalid msgstr[k] syntax."
+msgstr "Cú pháp msgstr[k] không hợp lệ."
+
+msgid "Invalid nplurals value."
+msgstr "Giá trị nplurals không hợp lệ."
+
+msgid "Invalid options page title or menu label."
+msgstr "Tiêu đề hoặc nhãn menu của trang tùy chọn không hợp lệ."
+
+msgid "Invalid or duplicate dashboard_widgets local_key."
+msgstr "dashboard_widgets local_key không hợp lệ hoặc bị trùng."
+
+msgid "Invalid or duplicate media_id in gallery."
+msgstr "media_id trong gallery không hợp lệ hoặc bị trùng."
+
+msgid "Invalid or duplicate subgroup_id '{}'."
+msgstr "subgroup_id '{}' không hợp lệ hoặc bị trùng."
+
+msgid "Invalid route parameter (:param) name."
+msgstr "Tên tham số route (:param) không hợp lệ."
+
+msgid "Invalid route path in manifest."
+msgstr "Route path trong manifest không hợp lệ."
+
+msgid "Invalid search content type."
+msgstr "Loại nội dung tìm kiếm không hợp lệ."
+
+msgid "Invalid search page number."
+msgstr "Số trang tìm kiếm không hợp lệ."
+
+msgid "Invalid taxonomy key for term_ref."
+msgstr "Khóa taxonomy của term_ref không hợp lệ."
+
+msgid "Invalid taxonomy singular_label (at most 100 characters)."
+msgstr "singular_label của taxonomy không hợp lệ (tối đa 100 ký tự)."
+
+msgid "Invalid text_domain in manifest.json."
+msgstr "text_domain trong manifest.json không hợp lệ."
+
+msgid "Invalid title for subgroup '{0}'."
+msgstr "Tiêu đề subgroup '{0}' không hợp lệ."
+
+msgid "Invalid variable in Plural-Forms."
+msgstr "Biến không hợp lệ trong Plural-Forms."
+
+msgid "Invalid {param} value in location rule."
+msgstr "Giá trị {param} trong location rule không hợp lệ."
+
+msgid "LanguagePack logical_key is missing the scope directory."
+msgstr "LanguagePack logical_key thiếu thư mục scope."
+
+msgid "LanguagePack logical_key must end in .po or .mo."
+msgstr "LanguagePack logical_key phải có đuôi .po hoặc .mo."
+
+msgid "LanguagePack logical_key must start with languages/."
+msgstr "LanguagePack logical_key phải bắt đầu bằng languages/."
+
+msgid "LanguagePack logical_key only supports languages/{core,themes,plugins}/<file>."
+msgstr "LanguagePack logical_key chỉ hỗ trợ languages/{core,themes,plugins}/<file>."
+
+msgid "Message content must be nonempty plain text, <= 1000 characters and contain no HTML."
+msgstr "Nội dung message phải là văn bản thuần không rỗng, <= 1000 ký tự và không chứa HTML."
+
+msgid "Missing ')' in Plural-Forms."
+msgstr "Thiếu ')' trong Plural-Forms."
+
+msgid "Missing ':' in the conditional operator ? :."
+msgstr "Thiếu ':' trong toán tử điều kiện ? :."
+
+msgid "Modulo by 0 is forbidden in Plural-Forms."
+msgstr "Phép chia lấy dư cho 0 bị cấm trong Plural-Forms."
+
+msgid "No URL provided for a required link field."
+msgstr "Trường link bắt buộc chưa có URL."
+
+msgid "No color selected for a required color field."
+msgstr "Trường color bắt buộc chưa chọn màu."
+
+msgid "No date and time provided for a required datetime field."
+msgstr "Trường datetime bắt buộc chưa có thời gian."
+
+msgid "No date provided for a required date field."
+msgstr "Trường date bắt buộc chưa có ngày."
+
+msgid "No file selected for a required media field."
+msgstr "Trường media bắt buộc chưa chọn tệp."
+
+msgid "No icon selected for a required icon field."
+msgstr "Trường icon bắt buộc chưa chọn biểu tượng."
+
+msgid "No selection made for a required radio_buttons field."
+msgstr "Trường radio_buttons bắt buộc chưa được chọn."
+
+msgid "No selection made for a required select field."
+msgstr "Trường select bắt buộc chưa được chọn."
+
+msgid "No time provided for a required time field."
+msgstr "Trường time bắt buộc chưa có giờ."
+
+msgid "Only a single level of flat group is allowed within a repeater."
+msgstr "Trong repeater chỉ cho phép group phẳng 1 cấp."
+
+msgid "Only functions.api_version 1 is supported."
+msgstr "Chỉ hỗ trợ functions.api_version 1."
+
+msgid "Only group and repeater may contain child fields."
+msgstr "Chỉ group và repeater mới được chứa fields con."
+
+msgid "Only select, checkbox and radio_buttons may declare options."
+msgstr "Chỉ select, checkbox, radio_buttons mới được khai báo options."
+
+msgid "Option values must not be duplicated."
+msgstr "Giá trị option không được trùng lặp."
+
+msgid "Panel '{0}' does not support subgroups."
+msgstr "Panel '{0}' không hỗ trợ subgroups."
+
+msgid "Panel '{0}' exceeds the maximum of 12 subgroups."
+msgstr "Panel '{0}' vượt quá tối đa 12 subgroups."
+
+msgid "Panel '{}' must not be placed in region '{}'."
+msgstr "Panel '{}' không được phép đặt vào vùng '{}'."
+
+msgid "Placeholder mismatch for '{source}': expected {expected:?}, received {actual:?}."
+msgstr "Placeholder không khớp cho '{source}': cần {expected:?}, nhận {actual:?}."
+
+msgid "Please select a value."
+msgstr "Vui lòng chọn một giá trị."
+
+msgid "Plural-Forms expression depth exceeds 16."
+msgstr "Độ sâu biểu thức Plural-Forms vượt quá 16."
+
+msgid "Preset title must be nonempty and <= 80 characters."
+msgstr "Tiêu đề preset phải không rỗng và <= 80 ký tự."
+
+msgid "Query parameters must not be repeated."
+msgstr "Tham số query không được lặp lại."
+
+msgid "Reference IDs must be positive integers."
+msgstr "ID tham chiếu phải là số nguyên dương."
+
+msgid "Reference IDs must not be duplicated."
+msgstr "ID tham chiếu không được trùng lặp."
+
+msgid "Required field '{key}' with min_edit_role = admin must declare a valid default so that Editor can create a record."
+msgstr "Trường bắt buộc '{key}' có min_edit_role = admin phải khai báo default hợp lệ để Editor có thể tạo mới bản ghi."
+
+msgid "RichText content exceeds the allowed input size limit."
+msgstr "Nội dung RichText vượt quá giới hạn dung lượng đầu vào cho phép."
+
+msgid "RichText content exceeds the output size limit after sanitization."
+msgstr "Nội dung RichText vượt quá giới hạn dung lượng đầu ra sau làm sạch."
+
+msgid "StudioBlock supports at most 32 top-level data fields."
+msgstr "StudioBlock tối đa 32 trường dữ liệu top-level."
+
+msgid "StudioBlock supports at most 48 leaf data fields."
+msgstr "StudioBlock tối đa 48 trường dữ liệu lá."
+
+msgid "StudioBlock supports at most 64 top-level elements."
+msgstr "StudioBlock tối đa 64 phần tử top-level."
+
+msgid "The ':' character may only appear at the start of a parameter segment (:param)."
+msgstr "Ký tự ':' chỉ được dùng ở đầu segment tham số (:param)."
+
+msgid "The 'admin' scope must not be granted through custom scopes."
+msgstr "Không được cấp scope 'admin' qua custom scopes."
+
+msgid "The 'checkbox' layout attribute does not match the field type."
+msgstr "Thuộc tính layout 'checkbox' không khớp kiểu trường."
+
+msgid "The 'radio_buttons' layout attribute does not match the field type."
+msgstr "Thuộc tính layout 'radio_buttons' không khớp kiểu trường."
+
+msgid "The 'repeater' layout attribute does not match the field type."
+msgstr "Thuộc tính layout 'repeater' không khớp kiểu trường."
+
+msgid "The .mo file contains unsupported sysdep_strings."
+msgstr "File .mo chứa sysdep_strings không được hỗ trợ."
+
+msgid "The .mo file exceeds the 4 MiB limit."
+msgstr "File .mo vượt quá giới hạn 4 MiB."
+
+msgid "The .mo file is too small (< 28 bytes)."
+msgstr "File .mo quá nhỏ (< 28 bytes)."
+
+msgid "The .mo file is truncated (header/table OOB)."
+msgstr "File .mo bị cắt cụt (header/table OOB)."
+
+msgid "The .mo rev 0.1 header is truncated."
+msgstr "Header .mo rev 0.1 bị cắt cụt."
+
+msgid "The .mo string table exceeds the file size."
+msgstr "Bảng chuỗi .mo vượt quá kích thước file."
+
+msgid "The .po file exceeds the 2 MiB limit."
+msgstr "File .po vượt quá giới hạn 2 MiB."
+
+msgid "The Plural-Forms expression exceeds 128 tokens."
+msgstr "Biểu thức Plural-Forms vượt quá 128 token."
+
+msgid "The Plural-Forms expression is empty."
+msgstr "Biểu thức Plural-Forms rỗng."
+
+msgid "The Plural-Forms header is missing nplurals."
+msgstr "Header Plural-Forms thiếu nplurals."
+
+msgid "The Plural-Forms header is missing plural=."
+msgstr "Header Plural-Forms thiếu plural=."
+
+msgid "The append suffix must be at most 32 characters."
+msgstr "Hậu tố append tối đa 32 ký tự."
+
+msgid "The block props data size exceeds 64 KiB."
+msgstr "Kích thước dữ liệu props của block vượt quá 64 KiB."
+
+msgid "The child key 'secret_ref' must not be placed inside a group."
+msgstr "Cấm đặt khóa con 'secret_ref' bên trong group."
+
+msgid "The contains operator requires a value."
+msgstr "Toán tử contains yêu cầu giá trị value."
+
+msgid "The contains operator value must be a string or number."
+msgstr "Giá trị toán tử contains phải là chuỗi hoặc số."
+
+msgid "The content contains invalid control characters."
+msgstr "Nội dung chứa ký tự điều khiển không hợp lệ."
+
+msgid "The current field type or configuration does not support css_var."
+msgstr "Kiểu trường hoặc cấu hình hiện tại không hỗ trợ css_var."
+
+msgid "The custom preset requires a scopes list."
+msgstr "Preset custom cần danh sách scopes."
+
+msgid "The data contains invalid control characters."
+msgstr "Dữ liệu chứa ký tự điều khiển không hợp lệ."
+
+msgid "The date is outside the min_date..=max_date interval."
+msgstr "Ngày nằm ngoài khoảng min_date..=max_date."
+
+msgid "The date must use a valid YYYY-MM-DD format."
+msgstr "Ngày phải có định dạng YYYY-MM-DD hợp lệ."
+
+msgid "The default checkbox value exceeds max_items."
+msgstr "Giá trị mặc định checkbox vượt max_items."
+
+msgid "The default checkbox value has fewer than min_items."
+msgstr "Giá trị mặc định checkbox ít hơn min_items."
+
+msgid "The default date value is outside [min_date, max_date]."
+msgstr "Giá trị mặc định date nằm ngoài [min_date, max_date]."
+
+msgid "The default entry_ref value exceeds max_items."
+msgstr "Giá trị mặc định entry_ref vượt max_items."
+
+msgid "The default icon must be valid kebab-case."
+msgstr "Icon mặc định phải là kebab-case hợp lệ."
+
+msgid "The default link label exceeds 160 characters or contains control characters."
+msgstr "Nhãn link mặc định vượt quá 160 ký tự hoặc chứa ký tự điều khiển."
+
+msgid "The default number value is outside [min, max]."
+msgstr "Giá trị mặc định number nằm ngoài [min, max]."
+
+msgid "The default radio_buttons value is not in options."
+msgstr "Giá trị mặc định radio_buttons không có trong options."
+
+msgid "The default range value is outside [min, max]."
+msgstr "Giá trị mặc định range nằm ngoài [min, max]."
+
+msgid "The default repeater value exceeds max_items."
+msgstr "Giá trị mặc định repeater vượt max_items."
+
+msgid "The default repeater value has fewer than min_items."
+msgstr "Giá trị mặc định repeater ít hơn min_items."
+
+msgid "The default richtext value exceeds max_bytes after sanitization."
+msgstr "Giá trị mặc định richtext vượt quá max_bytes sau làm sạch."
+
+msgid "The default select value is not in options."
+msgstr "Giá trị mặc định select không nằm trong options."
+
+msgid "The default spacing value is outside [min, max]."
+msgstr "Giá trị mặc định spacing nằm ngoài [min, max]."
+
+msgid "The default term_ref value exceeds max_items."
+msgstr "Giá trị mặc định term_ref vượt max_items."
+
+msgid "The default text value exceeds the length limit."
+msgstr "Giá trị mặc định text vượt giới hạn độ dài."
+
+msgid "The default textarea value exceeds the length limit."
+msgstr "Giá trị mặc định textarea vượt giới hạn độ dài."
+
+msgid "The email contains invalid control characters."
+msgstr "Email chứa ký tự điều khiển không hợp lệ."
+
+msgid "The empty/not_empty operators do not accept a value."
+msgstr "Toán tử empty/not_empty không nhận giá trị value."
+
+msgid "The eq/neq operator value must be a scalar value or null."
+msgstr "Giá trị toán tử eq/neq phải là giá trị vô hướng hoặc null."
+
+msgid "The eq/neq operators require a value."
+msgstr "Toán tử eq/neq yêu cầu giá trị value."
+
+msgid "The gt/lt operators for date require YYYY-MM-DD."
+msgstr "Toán tử gt/lt cho date yêu cầu YYYY-MM-DD."
+
+msgid "The gt/lt operators for datetime require ISO-8601 UTC."
+msgstr "Toán tử gt/lt cho datetime yêu cầu ISO-8601 UTC."
+
+msgid "The gt/lt operators for number/range require a finite number."
+msgstr "Toán tử gt/lt cho number/range yêu cầu số hữu hạn."
+
+msgid "The gt/lt operators for time require HH:MM or HH:MM:SS."
+msgstr "Toán tử gt/lt cho time yêu cầu HH:MM hoặc HH:MM:SS."
+
+msgid "The gt/lt operators only support number, range, date, datetime, time."
+msgstr "Toán tử gt/lt chỉ hỗ trợ number, range, date, datetime, time."
+
+msgid "The gt/lt operators require a comparison value."
+msgstr "Toán tử gt/lt yêu cầu giá trị so sánh."
+
+msgid "The in operator requires an array of values."
+msgstr "Toán tử in yêu cầu mảng giá trị."
+
+msgid "The layout of checkbox only accepts 'vertical' or 'horizontal'."
+msgstr "layout của checkbox chỉ chấp nhận 'vertical' hoặc 'horizontal'."
+
+msgid "The layout of radio_buttons only accepts 'buttons' or 'radio'."
+msgstr "layout của radio_buttons chỉ chấp nhận 'buttons' hoặc 'radio'."
+
+msgid "The layout of repeater only accepts 'accordion', 'table' or 'block'."
+msgstr "layout của repeater chỉ chấp nhận 'accordion', 'table' hoặc 'block'."
+
+msgid "The max of number must be finite."
+msgstr "max của number phải hữu hạn."
+
+msgid "The max_bytes of richtext exceeds the allowed limit."
+msgstr "max_bytes của richtext vượt giới hạn cho phép."
+
+msgid "The max_chars of email must be within 1..=254."
+msgstr "max_chars của email phải nằm trong 1..=254."
+
+msgid "The max_chars of text must be within 1..=2000."
+msgstr "max_chars của text phải nằm trong 1..=2000."
+
+msgid "The max_chars of textarea must be within 1..=100000."
+msgstr "max_chars của textarea phải nằm trong 1..=100000."
+
+msgid "The max_items of checkbox exceeds the number of options."
+msgstr "max_items của checkbox vượt quá số options."
+
+msgid "The max_items of entry_ref must be within 1..=50."
+msgstr "max_items của entry_ref phải nằm trong 1..=50."
+
+msgid "The max_items of gallery must be within 1..=50."
+msgstr "max_items của gallery phải nằm trong 1..=50."
+
+msgid "The max_items of repeater exceeds the allowed limit."
+msgstr "max_items của repeater vượt giới hạn cho phép."
+
+msgid "The max_items of term_ref must be within 1..=50."
+msgstr "max_items của term_ref phải nằm trong 1..=50."
+
+msgid "The menu_icon of an options page must belong to CORE_ICONS."
+msgstr "menu_icon của trang tùy chọn phải thuộc danh mục CORE_ICONS."
+
+msgid "The menu_order/parent columns in list_columns do not accept a key."
+msgstr "Cột menu_order/parent trong list_columns không nhận key."
+
+msgid "The menu_position of an options page must be within 0..=1000."
+msgstr "menu_position của trang tùy chọn phải nằm trong 0..=1000."
+
+msgid "The min of number must be finite."
+msgstr "min của number phải hữu hạn."
+
+msgid "The min_chars of email is greater than max_chars."
+msgstr "min_chars của email lớn hơn max_chars."
+
+msgid "The min_chars of text is greater than max_chars."
+msgstr "min_chars của text lớn hơn max_chars."
+
+msgid "The min_chars of textarea is greater than max_chars."
+msgstr "min_chars của textarea lớn hơn max_chars."
+
+msgid "The min_items of checkbox is greater than max_items."
+msgstr "min_items của checkbox lớn hơn max_items."
+
+msgid "The min_items of entry_ref is greater than max_items."
+msgstr "min_items của entry_ref lớn hơn max_items."
+
+msgid "The min_items of gallery is greater than max_items."
+msgstr "min_items của gallery lớn hơn max_items."
+
+msgid "The min_items of repeater is greater than max_items."
+msgstr "min_items của repeater lớn hơn max_items."
+
+msgid "The min_items of term_ref is greater than max_items."
+msgstr "min_items của term_ref lớn hơn max_items."
+
+msgid "The number of block props keys exceeds the limit of 64."
+msgstr "Số lượng khóa props của block vượt quá giới hạn 64."
+
+msgid "The number of checkbox selections exceeds max_items."
+msgstr "Số lượng checkbox vượt quá max_items."
+
+msgid "The number of checkbox selections is below min_items."
+msgstr "Số lượng checkbox ít hơn min_items."
+
+msgid "The number of gallery items exceeds max_items."
+msgstr "Số lượng phần tử gallery vượt quá max_items."
+
+msgid "The number of gallery items is below min_items."
+msgstr "Số lượng phần tử gallery ít hơn min_items."
+
+msgid "The number of options is outside the valid limits."
+msgstr "Số lượng lựa chọn vượt giới hạn hợp lệ."
+
+msgid "The number of references exceeds max_items."
+msgstr "Số lượng tham chiếu vượt max_items."
+
+msgid "The number of references is below min_items."
+msgstr "Số lượng tham chiếu ít hơn min_items."
+
+msgid "The number of repeater items exceeds max_items."
+msgstr "Số phần tử repeater vượt quá max_items."
+
+msgid "The number of repeater items is below min_items."
+msgstr "Số phần tử repeater ít hơn min_items."
+
+msgid "The number of strings in .mo exceeds 16,384."
+msgstr "Số lượng chuỗi trong .mo vượt quá 16.384."
+
+msgid "The number/range value is outside [min, max]."
+msgstr "Giá trị number/range nằm ngoài [min, max]."
+
+msgid "The options_page value in a location rule must be 'site_global', 'theme:<id>' or 'custom:<page_key>'."
+msgstr "Giá trị options_page trong location rule phải là 'site_global', 'theme:<id>' hoặc 'custom:<page_key>'."
+
+msgid "The order of field_group must be within [-1000..=1000]."
+msgstr "order của field_group phải nằm trong khoảng [-1000..=1000]."
+
+msgid "The payload contains a field key that does not exist in the schema."
+msgstr "Payload chứa khóa field không tồn tại trong schema."
+
+msgid "The plural expression contains extra tokens."
+msgstr "Biểu thức plural chứa token thừa."
+
+msgid "The prepend prefix must be at most 32 characters."
+msgstr "Tiền tố prepend tối đa 32 ký tự."
+
+msgid "The preset icon must be valid kebab-case."
+msgstr "Icon preset phải là kebab-case hợp lệ."
+
+msgid "The primary language code must contain 2-3 ASCII characters."
+msgstr "Mã ngôn ngữ chính phải gồm 2-3 ký tự ASCII."
+
+msgid "The property attribute only applies to spacing."
+msgstr "Thuộc tính property chỉ áp dụng cho spacing."
+
+msgid "The public attribute is only valid on Options data fields."
+msgstr "Thuộc tính public chỉ hợp lệ trên trường dữ liệu Options."
+
+msgid "The query contains an invalid UTF-8 string."
+msgstr "Query chứa chuỗi UTF-8 không hợp lệ."
+
+msgid "The radio_buttons value is not in options."
+msgstr "Giá trị radio_buttons không có trong options."
+
+msgid "The richtext content exceeds max_bytes after sanitization."
+msgstr "Nội dung richtext sau làm sạch vượt quá max_bytes."
+
+msgid "The route capability is not in the allowlist."
+msgstr "Route capability không nằm trong allowlist."
+
+msgid "The rows attribute only applies to textarea."
+msgstr "Thuộc tính rows chỉ áp dụng cho textarea."
+
+msgid "The rows of textarea must be within 2..=16."
+msgstr "rows của textarea phải nằm trong 2..=16."
+
+msgid "The schema_version of EditorLayoutConfigV1 must equal 1."
+msgstr "schema_version của EditorLayoutConfigV1 phải bằng 1."
+
+msgid "The scopes list contains duplicates."
+msgstr "Danh sách scopes bị trùng lặp."
+
+msgid "The scopes list must not be empty."
+msgstr "Danh sách scopes không được để trống."
+
+msgid "The search page number exceeds the limit."
+msgstr "Số trang tìm kiếm vượt quá giới hạn."
+
+msgid "The search query exceeds the limit of {MAX_SEARCH_QUERY_CHARS} characters or {MAX_SEARCH_QUERY_BYTES} bytes."
+msgstr "Từ khóa tìm kiếm vượt quá giới hạn {MAX_SEARCH_QUERY_CHARS} ký tự hoặc {MAX_SEARCH_QUERY_BYTES} bytes."
+
+msgid "The search query exceeds the limit."
+msgstr "Từ khóa tìm kiếm vượt quá giới hạn."
+
+msgid "The selection contains invalid control characters."
+msgstr "Lựa chọn chứa ký tự điều khiển không hợp lệ."
+
+msgid "The selection is not in the options list."
+msgstr "Lựa chọn không có trong danh sách options."
+
+msgid "The selection is not in the valid list."
+msgstr "Lựa chọn không nằm trong danh sách hợp lệ."
+
+msgid "The spacing value is outside [min, max]."
+msgstr "Giá trị spacing nằm ngoài [min, max]."
+
+msgid "The step of number must be finite and > 0."
+msgstr "step của number phải hữu hạn và > 0."
+
+msgid "The step of range must be finite and > 0."
+msgstr "step của range phải hữu hạn và > 0."
+
+msgid "The target_types wildcard [\"*\"] is only valid in StudioBlock and must not be mixed with specific CPTs."
+msgstr "target_types wildcard [\"*\"] chỉ hợp lệ ở StudioBlock và cấm trộn cùng CPT cụ thể."
+
+msgid "The task was cancelled by an administrator."
+msgstr "Tác vụ đã bị hủy bởi Admin."
+
+msgid "The task was interrupted because the server restarted."
+msgstr "Tác vụ bị gián đoạn do máy chủ khởi động lại."
+
+msgid "The text value exceeds max_chars."
+msgstr "Giá trị text vượt quá max_chars."
+
+msgid "The text value is shorter than min_chars."
+msgstr "Giá trị text ngắn hơn min_chars."
+
+msgid "The textarea value exceeds max_chars."
+msgstr "Giá trị textarea vượt quá max_chars."
+
+msgid "The textarea value is shorter than min_chars."
+msgstr "Giá trị textarea ngắn hơn min_chars."
+
+msgid "The total max_items of repeaters on 1 StudioBlock must be at most 64."
+msgstr "Tổng max_items của các repeater trên 1 StudioBlock tối đa 64."
+
+msgid "The total number of location rules must not exceed 64."
+msgstr "Tổng số quy tắc location không được vượt quá 64."
+
+msgid "The total number of panel placements across 4 regions exceeds the limit of 64."
+msgstr "Tổng số panel placement trên 4 vùng vượt quá giới hạn 64."
+
+msgid "The total size of decoded .mo strings exceeds 8 MiB."
+msgstr "Tổng dung lượng chuỗi giải mã .mo vượt quá 8 MiB."
+
+msgid "The translatable attribute is only valid on Options data fields in Phase 1."
+msgstr "Thuộc tính translatable chỉ hợp lệ trên trường dữ liệu Options ở Đợt 1."
+
+msgid "The type_key in EditorLayoutConfigV1 does not match the URL path."
+msgstr "type_key trong EditorLayoutConfigV1 không khớp với đường dẫn URL."
+
+msgid "The value array for the in operator must contain 1..=64 elements."
+msgstr "Mảng giá trị cho toán tử in phải có 1..=64 phần tử."
+
+msgid "Theme functions.js actions do not support the content_trash_read/content_restore/content_purge capabilities."
+msgstr "Theme functions.js actions không hỗ trợ capability content_trash_read/content_restore/content_purge."
+
+msgid "Theme functions.js does not support the content_trash_read/content_restore/content_purge permissions; only plugins declaring min_host_version >= 0.1.1 may be granted them."
+msgstr "Theme functions.js không hỗ trợ quyền content_trash_read/content_restore/content_purge; chỉ plugin khai báo min_host_version >= 0.1.1 mới được cấp."
+
+msgid "This field is required."
+msgstr "Trường này là bắt buộc."
+
+msgid "This field type does not support an icon on each option."
+msgstr "Kiểu field này không hỗ trợ icon trên từng option."
+
+msgid "This field type does not support responsive."
+msgstr "Kiểu trường này không hỗ trợ responsive."
+
+msgid "This field type is not supported in this context."
+msgstr "Kiểu field không được hỗ trợ trong ngữ cảnh này."
+
+msgid "Unsupported .mo file revision version."
+msgstr "Phiên bản revision file .mo không được hỗ trợ."
+
+msgid "Unsupported manifest_schema (only 1 to 4 are supported)."
+msgstr "manifest_schema không được hỗ trợ (chỉ hỗ trợ 1 đến 4)."
+
+msgid "V1 does not support a repeater nested inside a repeater."
+msgstr "V1 không hỗ trợ repeater lồng bên trong repeater."
+
+msgid "acl is only valid on Content, Term and Options."
+msgstr "acl chỉ hợp lệ trên Content, Term và Options."
+
+msgid "admin_extensions exceeds the limit of 16 columns/owner."
+msgstr "admin_extensions vượt giới hạn 16 cột/owner."
+
+msgid "admin_extensions exceeds the limit of 8 dashboard_widgets/owner."
+msgstr "admin_extensions vượt giới hạn 8 dashboard_widgets/owner."
+
+msgid "admin_required_field_missing_default: A required field with min_edit_role = admin must have a valid, nonempty default."
+msgstr "admin_required_field_missing_default: Trường required với min_edit_role = admin bắt buộc có default hợp lệ, khác rỗng."
+
+msgid "allow_alpha only applies to color."
+msgstr "allow_alpha chỉ áp dụng cho color."
+
+msgid "archive_per_page must be within 1..=100."
+msgstr "archive_per_page phải nằm trong khoảng 1..=100."
+
+msgid "block_id in default_children must be a valid <owner>/<slug>."
+msgstr "block_id trong default_children phải là <owner>/<slug> hợp lệ."
+
+msgid "button_label must be at most 64 characters."
+msgstr "button_label tối đa 64 ký tự."
+
+msgid "cannot_remove_field_with_data: Cannot delete or move a field key when data already exists."
+msgstr "cannot_remove_field_with_data: Không thể xóa hoặc di chuyển khóa field khi đã có dữ liệu."
+
+msgid "conditions must contain 1..=8 OR groups."
+msgstr "conditions phải có từ 1..=8 nhóm OR."
+
+msgid "conditions must not reference UI layout, secret, spacing, group, repeater or responsive fields."
+msgstr "conditions không được tham chiếu field UI layout, secret, spacing, group, repeater hoặc responsive."
+
+msgid "conditions must not reference their own field."
+msgstr "conditions không được tự tham chiếu chính mình."
+
+msgid "conditions must reference an existing field in the same scope or at the top level."
+msgstr "conditions phải trỏ tới field cùng phạm vi hoặc top-level tồn tại."
+
+msgid "content_read_private does not allow the '*' wildcard and must use a valid content_type."
+msgstr "content_read_private không cho phép wildcard '*' và phải dùng content_type hợp lệ."
+
+msgid "content_read_private requires the plugin to already have content_read permission for the corresponding content type."
+msgstr "content_read_private yêu cầu plugin đã có quyền content_read cho loại nội dung tương ứng."
+
+msgid "content_write_private does not allow the '*' wildcard and must use a valid content_type."
+msgstr "content_write_private không cho phép wildcard '*' và phải dùng content_type hợp lệ."
+
+msgid "content_write_private requires the plugin to already have content_write permission for the corresponding content type."
+msgstr "content_write_private yêu cầu plugin đã có quyền content_write cho loại nội dung tương ứng."
+
+msgid "css_var is only supported in StudioBlock (outside repeaters)."
+msgstr "css_var chỉ hỗ trợ ở StudioBlock (không đặt trong repeater)."
+
+msgid "dashboard_widgets action_id must refer to a declared plugin action."
+msgstr "dashboard_widgets action_id phải thuộc plugin action đã khai báo."
+
+msgid "dashboard_widgets required_role must be admin or editor."
+msgstr "dashboard_widgets required_role phải là admin hoặc editor."
+
+msgid "datetime must be valid ISO-8601 UTC."
+msgstr "datetime phải là ISO-8601 UTC hợp lệ."
+
+msgid "declaration_state is only valid on Content, Term and Options."
+msgstr "declaration_state chỉ hợp lệ trên Content, Term và Options."
+
+msgid "default_children must not reference the parent block itself."
+msgstr "default_children không được tự tham chiếu chính block cha."
+
+msgid "default_children supports a maximum depth of 2 levels."
+msgstr "default_children chỉ hỗ trợ độ sâu tối đa 2 tầng."
+
+msgid "default_children violates the parent block's allowed_children."
+msgstr "default_children vi phạm allowed_children của block cha."
+
+msgid "default_term_id must be a positive integer."
+msgstr "default_term_id phải là số nguyên dương."
+
+msgid "display/allow_null only applies to select."
+msgstr "display/allow_null chỉ áp dụng cho select."
+
+msgid "entry_id must be a positive integer."
+msgstr "entry_id phải là số nguyên dương."
+
+msgid "entry_ref requires target_types to contain 1..=16 items."
+msgstr "entry_ref yêu cầu target_types có từ 1..=16 phần tử."
+
+msgid "entry_taxonomy must have the form '<tax_key>:<positive_id>'."
+msgstr "entry_taxonomy phải có dạng '<tax_key>:<positive_id>'."
+
+msgid "field_key_collision: Field key conflicts with a default site_global configuration key."
+msgstr "field_key_collision: Khóa trường trùng với khóa cấu hình site_global mặc định."
+
+msgid "field_key_collision: Field key conflicts with a protected system key."
+msgstr "field_key_collision: Khóa trường trùng với khóa hệ thống được bảo vệ."
+
+msgid "field_key_collision: Field key conflicts with a protected system term key."
+msgstr "field_key_collision: Khóa trường trùng với khóa term hệ thống được bảo vệ."
+
+msgid "group supports a maximum depth of 2 levels."
+msgstr "group chỉ hỗ trợ độ sâu tối đa 2 cấp."
+
+msgid "incompatible_schema_change: Cannot add a new required field when data already exists."
+msgstr "incompatible_schema_change: Không thể thêm trường required mới khi đã có dữ liệu."
+
+msgid "incompatible_schema_change: Cannot change an optional field to required when data already exists."
+msgstr "incompatible_schema_change: Không thể đổi trường tùy chọn thành required khi đã có dữ liệu."
+
+msgid "incompatible_schema_change: Cannot change the data type (only widening text -> textarea is allowed)."
+msgstr "incompatible_schema_change: Không thể đổi kiểu dữ liệu (chỉ cho phép nới text -> textarea)."
+
+msgid "incompatible_schema_change: Cannot narrow media_kind when data already exists."
+msgstr "incompatible_schema_change: Không thể thu hẹp media_kind khi đã có dữ liệu."
+
+msgid "incompatible_schema_change: Cannot remove a declared option when data already exists."
+msgstr "incompatible_schema_change: Không thể xóa option đang khai báo khi đã có dữ liệu."
+
+msgid "incompatible_schema_change: Cannot toggle multiple when data already exists."
+msgstr "incompatible_schema_change: Không thể lật multiple khi đã có dữ liệu."
+
+msgid "invalid_field_acl: A term_ref field with sync_entry_terms enabled must not set min_edit_role = admin."
+msgstr "invalid_field_acl: Trường term_ref bật sync_entry_terms không được đặt min_edit_role = admin."
+
+msgid "invalid_field_acl: An Admin-only field group must not contain public fields."
+msgstr "invalid_field_acl: Nhóm trường chỉ dành cho Admin không được chứa trường công khai (public)."
+
+msgid "invalid_field_acl: An Options field with public = false must not set public_exposure = public."
+msgstr "invalid_field_acl: Trường Options tắt public = false không được đặt public_exposure = public."
+
+msgid "invalid_field_acl: An Options field with public = true must have min_view_role = editor and must not set public_exposure = private."
+msgstr "invalid_field_acl: Trường Options bật public = true phải có min_view_role = editor và không được đặt public_exposure = private."
+
+msgid "invalid_location_rules_domain: Exactly one of location or target_types must be provided."
+msgstr "invalid_location_rules_domain: Cần cung cấp đúng một trong location hoặc target_types."
+
+msgid "invalid_location_rules_domain: Invalid field group display rules."
+msgstr "invalid_location_rules_domain: Quy tắc hiển thị nhóm trường không hợp lệ."
+
+msgid "invalid_location_rules_domain: Invalid or duplicate target_types."
+msgstr "invalid_location_rules_domain: target_types không hợp lệ hoặc bị trùng lặp."
+
+msgid "invalid_location_rules_domain: The target_types wildcard '*' must not be mixed with specific content types."
+msgstr "invalid_location_rules_domain: target_types wildcard '*' không được trộn với loại nội dung cụ thể."
+
+msgid "invalid_location_rules_domain: target_types must contain 1 to 16 content types."
+msgstr "invalid_location_rules_domain: target_types phải có từ 1 đến 16 loại nội dung."
+
+msgid "invalid_panel_region: The region of field_group must not be header_bar."
+msgstr "invalid_panel_region: region của field_group không được đặt vào header_bar."
+
+msgid "item_label_field must reference an existing primitive field within the repeater."
+msgstr "item_label_field phải trỏ tới một trường nguyên thủy tồn tại trong repeater."
+
+msgid "item_label_field/button_label only applies to repeater."
+msgstr "item_label_field/button_label chỉ áp dụng cho repeater."
+
+msgid "layout only applies to checkbox, radio_buttons or repeater."
+msgstr "layout chỉ áp dụng cho checkbox, radio_buttons hoặc repeater."
+
+msgid "list_columns must not contain duplicate columns."
+msgstr "list_columns không được chứa cột trùng lặp."
+
+msgid "location contains a contradictory condition branch that cannot match any object."
+msgstr "location chứa nhánh điều kiện mâu thuẫn không thể khớp bất kỳ đối tượng nào."
+
+msgid "location must contain 1 to 16 OR groups."
+msgstr "location phải có từ 1 đến 16 nhóm OR."
+
+msgid "location must not be empty."
+msgstr "location không được rỗng."
+
+msgid "manifest_schema 4 requires a min_host_version declaration."
+msgstr "manifest_schema 4 yêu cầu khai báo min_host_version."
+
+msgid "max_bytes/toolbar only applies to richtext."
+msgstr "max_bytes/toolbar chỉ áp dụng cho richtext."
+
+msgid "max_date must be a valid YYYY-MM-DD date."
+msgstr "max_date phải là ngày YYYY-MM-DD hợp lệ."
+
+msgid "media_id must be a SHA-256 string of 64 hexadecimal characters."
+msgstr "media_id phải là chuỗi SHA-256 64 ký tự hex."
+
+msgid "media_kind only applies to media or gallery."
+msgstr "media_kind chỉ áp dụng cho media hoặc gallery."
+
+msgid "menu_icon must belong to CORE_ICONS."
+msgstr "menu_icon phải thuộc danh mục CORE_ICONS."
+
+msgid "menu_position must be within 0..=1000."
+msgstr "menu_position phải nằm trong khoảng 0..=1000."
+
+msgid "min/max/step only applies to number, range, spacing."
+msgstr "min/max/step chỉ áp dụng cho number, range, spacing."
+
+msgid "min_chars/max_chars only applies to text, textarea, email."
+msgstr "min_chars/max_chars chỉ áp dụng cho text, textarea, email."
+
+msgid "min_date must be a valid YYYY-MM-DD date."
+msgstr "min_date phải là ngày YYYY-MM-DD hợp lệ."
+
+msgid "min_date must not be greater than max_date."
+msgstr "min_date không được lớn hơn max_date."
+
+msgid "min_date/max_date only applies to date."
+msgstr "min_date/max_date chỉ áp dụng cho date."
+
+msgid "min_items/max_items does not apply to this field type."
+msgstr "min_items/max_items không áp dụng cho kiểu field này."
+
+msgid "multiple only applies to select, entry_ref, term_ref."
+msgstr "multiple chỉ áp dụng cho select, entry_ref, term_ref."
+
+msgid "normalize_field_specs_for_scope only applies to Content, Term and Options."
+msgstr "normalize_field_specs_for_scope chỉ áp dụng cho Content, Term và Options."
+
+msgid "nplurals must be within 1..=6."
+msgstr "nplurals phải nằm trong khoảng 1..=6."
+
+msgid "number has min greater than max."
+msgstr "number có min lớn hơn max."
+
+msgid "off_label must be at most 64 characters."
+msgstr "off_label tối đa 64 ký tự."
+
+msgid "on_label must be at most 64 characters."
+msgstr "on_label tối đa 64 ký tự."
+
+msgid "on_label/off_label only applies to boolean."
+msgstr "on_label/off_label chỉ áp dụng cho boolean."
+
+msgid "open_by_default/multi_expand/endpoint only applies to accordion."
+msgstr "open_by_default/multi_expand/endpoint chỉ áp dụng cho accordion."
+
+msgid "options and options_source on select are mutually exclusive."
+msgstr "options và options_source trên select loại trừ lẫn nhau."
+
+msgid "options_page in a location rule only supports the eq operator."
+msgstr "options_page trong location rule chỉ hỗ trợ toán tử eq."
+
+msgid "options_source only applies to select outside repeaters in StudioBlock."
+msgstr "options_source chỉ áp dụng cho select ngoài repeater trên StudioBlock."
+
+msgid "page does not support custom_template (use page_layout)."
+msgstr "page không hỗ trợ custom_template (sử dụng page_layout)."
+
+msgid "page_layout/custom_template in a location rule must be valid snake_case."
+msgstr "page_layout/custom_template trong location rule phải là snake_case hợp lệ."
+
+msgid "panel_id '{}' does not exist or does not apply to '{type_key}'."
+msgstr "panel_id '{}' không tồn tại hoặc không áp dụng cho '{type_key}'."
+
+msgid "panel_id '{}' may appear at most 1 time in regions."
+msgstr "panel_id '{}' chỉ được xuất hiện tối đa 1 lần trong regions."
+
+msgid "placement only applies to tab."
+msgstr "placement chỉ áp dụng cho tab."
+
+msgid "post does not support enabling parent-child hierarchy."
+msgstr "post không hỗ trợ bật phân cấp cha-con."
+
+msgid "prepend/append only applies to text, number, email, url."
+msgstr "prepend/append chỉ áp dụng cho text, number, email, url."
+
+msgid "public_assets contains invalid or duplicate paths."
+msgstr "public_assets chứa đường dẫn không hợp lệ hoặc trùng lặp."
+
+msgid "public_assets must be a list of file paths."
+msgstr "public_assets phải là danh sách đường dẫn tệp."
+
+msgid "responsive is only supported at the top level of StudioBlock."
+msgstr "responsive chỉ hỗ trợ ở top-level của StudioBlock."
+
+msgid "show_in_list is only valid on scalar Content fields."
+msgstr "show_in_list chỉ hợp lệ trên trường scalar của Content."
+
+msgid "special_page only accepts 'homepage' or 'posts_page'."
+msgstr "special_page chỉ chấp nhận 'homepage' hoặc 'posts_page'."
+
+msgid "supports or settings have not been normalized."
+msgstr "supports hoặc settings chưa được chuẩn hóa."
+
+msgid "sync_entry_terms only applies to top-level term_ref fields in Content with a fixed taxonomy."
+msgstr "sync_entry_terms chỉ áp dụng cho trường term_ref top-level trong Content với taxonomy cố định."
+
+msgid "target_types contains invalid or duplicate CPTs."
+msgstr "target_types chứa CPT không hợp lệ hoặc bị trùng."
+
+msgid "target_types only applies to entry_ref."
+msgstr "target_types chỉ áp dụng cho entry_ref."
+
+msgid "taxonomy and taxonomy_from_field on term_ref are mutually exclusive."
+msgstr "taxonomy và taxonomy_from_field trên term_ref loại trừ lẫn nhau."
+
+msgid "taxonomy/picker_style only applies to term_ref."
+msgstr "taxonomy/picker_style chỉ áp dụng cho term_ref."
+
+msgid "taxonomy_from_field is invalid or self-referencing."
+msgstr "taxonomy_from_field không hợp lệ hoặc tự tham chiếu."
+
+msgid "taxonomy_from_field is only valid in StudioBlock."
+msgstr "taxonomy_from_field chỉ hợp lệ ở StudioBlock."
+
+msgid "taxonomy_from_field must reference a non-responsive single select field."
+msgstr "taxonomy_from_field bắt buộc trỏ tới field select đơn không-responsive."
+
+msgid "taxonomy_from_field must reference an existing single select field."
+msgstr "taxonomy_from_field phải trỏ tới một field select đơn tồn tại."
+
+msgid "taxonomy_from_field only applies to term_ref outside repeaters in StudioBlock."
+msgstr "taxonomy_from_field chỉ áp dụng cho term_ref ngoài repeater trên StudioBlock."
+
+msgid "term_ref in StudioBlock must declare taxonomy or taxonomy_from_field."
+msgstr "term_ref trên StudioBlock bắt buộc khai báo taxonomy hoặc taxonomy_from_field."
+
+msgid "term_ref must declare taxonomy."
+msgstr "term_ref bắt buộc khai báo taxonomy."
+
+msgid "text_domain 'opendash' is reserved for Core CMS."
+msgstr "text_domain 'opendash' được dành riêng cho Core CMS."
+
+msgid "text_domain must be kebab-case with at most 32 characters."
+msgstr "text_domain phải là kebab-case tối đa 32 ký tự."
+
+msgid "time must have the format HH:MM or HH:MM:SS."
+msgstr "time phải có định dạng HH:MM hoặc HH:MM:SS."
+
+msgid "tone/body only applies to message."
+msgstr "tone/body chỉ áp dụng cho message."
+
+msgid "unit only applies to spacing or number/range in StudioBlock."
+msgstr "unit chỉ áp dụng cho spacing hoặc number/range trên StudioBlock."
+
+msgid "user_role only accepts 'admin' or 'editor'."
+msgstr "user_role chỉ chấp nhận 'admin' hoặc 'editor'."
+
+msgid "v3 extension features (plugin.js, filters, settings_schema, options_pages, v3 permissions, v3 lifecycle hooks) require manifest_schema >= 3 and a min_host_version declaration."
+msgstr "Tính năng mở rộng v3 (plugin.js, filters, settings_schema, options_pages, quyền v3, lifecycle hooks v3) yêu cầu manifest_schema >= 3 và khai báo min_host_version."
+
+msgid "width only accepts one of {25, 33, 50, 66, 75, 100}."
+msgstr "width chỉ chấp nhận một trong {25, 33, 50, 66, 75, 100}."
+
+msgid "{param} 'all' only supports the eq operator."
+msgstr "{param} 'all' chỉ hỗ trợ toán tử eq."
+
+msgid "Cannot hide or restrict Admin access to panel '{0}' because it contains the required field '{1}'."
+msgstr "Không thể ẩn hoặc giới hạn quyền Admin cho panel '{0}' vì chứa trường bắt buộc '{1}'."
+
+msgid "Field '{0}' has an invalid or prohibited default."
+msgstr "Trường '{0}' có default không hợp lệ hoặc bị cấm."
+
+msgid "Field '{0}' has min_edit_role lower than min_view_role."
+msgstr "Trường '{0}' có min_edit_role thấp hơn min_view_role."
+
+msgid "Field '{0}' in group '{1}' conflicts with a protected system key."
+msgstr "Trường '{0}' trong nhóm '{1}' trùng với khóa hệ thống được bảo vệ."
+
+msgid "Field '{0}' in group '{1}' conflicts with a protected system term key."
+msgstr "Trường '{0}' trong nhóm '{1}' trùng với khóa term hệ thống được bảo vệ."
+
+msgid "Field '{0}' in subgroup '{1}' does not belong to panel '{2}'."
+msgstr "Trường '{0}' trong subgroup '{1}' không thuộc panel '{2}'."
+
+msgid "Field '{0}' is repeated across multiple subgroups of panel '{1}'."
+msgstr "Trường '{0}' bị lặp lại trong nhiều subgroup của panel '{1}'."
+
+msgid "Field '{0}' with min_view_role = admin must not set public_exposure = public."
+msgstr "Trường '{0}' có min_view_role = admin không được đặt public_exposure = public."
+
+msgid "Field key '{0}' in group '{1}' conflicts with an existing field at '{2}'."
+msgstr "Khóa trường '{0}' trong nhóm '{1}' xung đột với trường đã tồn tại ở '{2}'."
+
+msgid "Invalid or duplicate subgroup_id '{0}'."
+msgstr "subgroup_id '{0}' không hợp lệ hoặc bị trùng."
+
+msgid "Invalid {0} value in location rule."
+msgstr "Giá trị {0} trong location rule không hợp lệ."
+
+msgid "Panel '{0}' must not be placed in region '{1}'."
+msgstr "Panel '{0}' không được phép đặt vào vùng '{1}'."
+
+msgid "Placeholder mismatch for '{0}': expected {1}, received {2}."
+msgstr "Placeholder không khớp cho '{0}': cần {1}, nhận {2}."
+
+msgid "Required field '{0}' with min_edit_role = admin must declare a valid default so that Editor can create a record."
+msgstr "Trường bắt buộc '{0}' có min_edit_role = admin phải khai báo default hợp lệ để Editor có thể tạo mới bản ghi."
+
+msgid "The search query exceeds the limit of {0} characters or {1} bytes."
+msgstr "Từ khóa tìm kiếm vượt quá giới hạn {0} ký tự hoặc {1} bytes."
+
+msgid "panel_id '{0}' does not exist or does not apply to '{1}'."
+msgstr "panel_id '{0}' không tồn tại hoặc không áp dụng cho '{1}'."
+
+msgid "panel_id '{0}' may appear at most 1 time in regions."
+msgstr "panel_id '{0}' chỉ được xuất hiện tối đa 1 lần trong regions."
+
+msgid "{0} 'all' only supports the eq operator."
+msgstr "{0} 'all' chỉ hỗ trợ toán tử eq."
+

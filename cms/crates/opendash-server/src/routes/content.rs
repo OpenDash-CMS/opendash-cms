@@ -100,7 +100,7 @@ pub async fn content_type_delete(
     require_admin_with_csrf(&headers, &db).await?;
     if !body.is_empty() {
         return Err(ApiError::bad_request(
-            "Body của DELETE content-type phải rỗng.",
+            "The DELETE content-type body must be empty.",
         ));
     }
     if !valid_content_type_key(&type_key) {

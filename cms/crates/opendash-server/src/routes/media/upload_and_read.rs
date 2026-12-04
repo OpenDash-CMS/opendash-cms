@@ -138,7 +138,7 @@ pub async fn media_upload(
     let mut guard = StagingCleanupGuard(Some(stage_dir.clone()));
     store.stage_image_bundle(&stage_dir, &decoded).await?;
     let _lease = coordinator.admit_mutation().map_err(|_| {
-        ApiError::service_unavailable("Hệ thống đang bảo trì; tạm dừng tải lên media.")
+        ApiError::service_unavailable("The system is under maintenance; media uploads are paused.")
     })?;
     let metadata = media_storage::allocate_or_save_with_variants(
         &db,
@@ -237,7 +237,7 @@ pub async fn media_video_upload(
 
     let filename = display_filename(&headers, "mp4");
     let _lease = coordinator.admit_mutation().map_err(|_| {
-        ApiError::service_unavailable("Hệ thống đang bảo trì; tạm dừng tải lên video.")
+        ApiError::service_unavailable("The system is under maintenance; video uploads are paused.")
     })?;
     let metadata = media_storage::allocate_or_save_with_variants(
         &db,
@@ -301,17 +301,17 @@ pub async fn media_variant(
         return Err(ApiError::bad_request("Mã media không hợp lệ."));
     }
     let (spec, format) = parse_variant_spec_ext(&spec_ext)
-        .ok_or_else(|| ApiError::bad_request("Định dạng biến thể media không hợp lệ."))?;
+        .ok_or_else(|| ApiError::bad_request("Invalid media variant format."))?;
     let read_lease = store.acquire_read_lease(&id).await?;
     let asset = media_storage::find(&db, &id)
         .await?
         .ok_or_else(|| ApiError::not_found("Media không tồn tại."))?;
     if asset.kind != "image" {
-        return Err(ApiError::not_found("Media không hỗ trợ biến thể ảnh."));
+        return Err(ApiError::not_found("The media does not support image variants."));
     }
     media_storage::find_variant(&db, &id, asset.version, spec, format)
         .await?
-        .ok_or_else(|| ApiError::not_found("Biến thể media không tồn tại."))?;
+        .ok_or_else(|| ApiError::not_found("The media variant does not exist."))?;
     serve_leased_image(
         &store,
         &read_lease,

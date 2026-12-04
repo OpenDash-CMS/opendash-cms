@@ -385,7 +385,7 @@ pub async fn update_user_content_type(
         }
         if compare != old_effective.base.descriptor {
             return Err(ApiError::forbidden(
-                "Loại nội dung thuộc provider chỉ cho phép chỉnh sửa taxonomies và rewrite_base.",
+                "Provider-owned content types only allow editing taxonomies and rewrite_base.",
             ));
         }
         incoming = old_effective.base.descriptor.clone();
@@ -395,12 +395,12 @@ pub async fn update_user_content_type(
             || incoming.label != old_effective.base.descriptor.label)
     {
         return Err(ApiError::forbidden(
-            "Post/Page chỉ hỗ trợ đổi cấu hình hành vi; tên và khóa Core phải giữ nguyên.",
+            "Post/Page only support changes to behavior settings; Core names and keys must remain unchanged.",
         ));
     }
     if is_builtin && !matches!(input.rewrite_base, PatchField::Omitted) {
         return Err(ApiError::forbidden(
-            "Post/Page giữ định tuyến chuẩn WordPress, không nhận rewrite_base riêng.",
+            "Post/Page retain standard WordPress routing and do not accept a custom rewrite_base.",
         ));
     }
     if input.settings.is_none() {
@@ -479,7 +479,7 @@ pub async fn delete_user_content_type(
     }
     if matches!(type_key, "post" | "page" | "pattern" | "section") {
         return Err(ApiError::forbidden(
-            "Không thể xóa loại nội dung hệ thống Core.",
+            "Cannot delete a Core system content type.",
         ));
     }
     let mut tx = begin_content_write_tx(db).await?;
@@ -493,7 +493,7 @@ pub async fn delete_user_content_type(
     };
     if owner_kind != "user" {
         return Err(ApiError::forbidden(
-            "Chỉ có thể xóa loại nội dung thuộc quyền sở hữu của User.",
+            "Only User-owned content types can be deleted.",
         ));
     }
     if current_version != expected_version {

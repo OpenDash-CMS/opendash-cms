@@ -246,6 +246,7 @@ impl HookDispatcher {
     ) -> Result<(), ContentBeforeSaveVeto> {
         if IN_DISPATCH.try_with(|v| *v).unwrap_or(false) {
             return Err(ContentBeforeSaveVeto {
+            core_origin: true,
                 code: "nested_dispatch".into(),
                 message: "Không cho phép gọi lồng nhau trong content/before_save.".into(),
                 field_errors: Default::default(),
@@ -265,6 +266,7 @@ impl HookDispatcher {
                     Ok(Ok(s)) => s,
                     _ => {
                         return Err(ContentBeforeSaveVeto {
+            core_origin: true,
                             code: "hook_discovery_failed".into(),
                             message: "Không thể tra cứu gói mở rộng content/before_save.".into(),
                             field_errors: Default::default(),
@@ -275,6 +277,7 @@ impl HookDispatcher {
                 for (index, sub) in subs.into_iter().enumerate() {
                     if index >= MAX_HANDLERS || started.elapsed() >= CONTENT_HOOK_PHASE_BUDGET {
                         return Err(ContentBeforeSaveVeto {
+            core_origin: true,
                             code: "hook_budget_exceeded".into(),
                             message: "Vượt quá giới hạn xử lý content/before_save.".into(),
                             field_errors: Default::default(),
@@ -323,6 +326,7 @@ impl HookDispatcher {
                                 )
                                 .await;
                             return Err(ContentBeforeSaveVeto {
+            core_origin: true,
                                 code: resp.code.unwrap_or_else(|| "hook_failed".into()),
                                 message: err_msg,
                                 field_errors: Default::default(),
@@ -343,6 +347,7 @@ impl HookDispatcher {
                                     )
                                     .await;
                                 return Err(ContentBeforeSaveVeto {
+            core_origin: true,
                                     code: "invalid_hook_output".into(),
                                     message: msg.into(),
                                     field_errors: Default::default(),
@@ -371,6 +376,7 @@ impl HookDispatcher {
                                 })
                                 .collect();
                             return Err(ContentBeforeSaveVeto {
+            core_origin: false,
                                 code: if clean_code.is_empty() {
                                     "vetoed".into()
                                 } else {
@@ -525,7 +531,7 @@ impl HookDispatcher {
         actor_role: opendash_core::content::FieldRole,
         effective_schema: &opendash_core::content::EffectiveContentSchema,
         payload: Value,
-    ) -> crate::error::ApiResult<ContentPrepareSavePatch> {
+    ) -> Result<ContentPrepareSavePatch, crate::l10n::error_policy::PrepareSaveError> {
         self.dispatch_content_prepare_save_with_scope(
             type_key,
             actor_role,
@@ -545,7 +551,7 @@ impl HookDispatcher {
         mut payload: Value,
         scope: PrepareSaveMutationScope,
         db: Option<&sqlx::SqlitePool>,
-    ) -> crate::error::ApiResult<ContentPrepareSavePatch> {
+    ) -> Result<ContentPrepareSavePatch, crate::l10n::error_policy::PrepareSaveError> {
         use crate::error::ApiError;
 
         let subs = match tokio::time::timeout(
@@ -557,9 +563,9 @@ impl HookDispatcher {
         {
             Ok(Ok(s)) => s,
             _ => {
-                return Err(ApiError::unprocessable(
+                return Err((ApiError::unprocessable(
                     "Không thể tra cứu plugin filter:content/prepare_save.",
-                ));
+                )).into());
             }
         };
         if subs.is_empty() {
@@ -592,9 +598,9 @@ impl HookDispatcher {
 
         for (index, sub) in subs.into_iter().enumerate() {
             if index >= MAX_PREPARE_SAVE_PLUGINS || started.elapsed() >= PREPARE_SAVE_PHASE_BUDGET {
-                return Err(ApiError::unprocessable(
+                return Err((ApiError::unprocessable(
                     "Vượt quá giới hạn xử lý filter:content/prepare_save.",
-                ));
+                )).into());
             }
             let remaining = PREPARE_SAVE_PHASE_BUDGET.saturating_sub(started.elapsed());
             let mut plugin_payload = running_payload.clone();
@@ -643,12 +649,12 @@ impl HookDispatcher {
                         resp.code.as_deref(),
                         Some("concurrency_limit" | "safe_mode")
                     ) {
-                        return Err(ApiError::service_unavailable(msg));
+                        return Err((ApiError::service_unavailable(msg)).into());
                     }
                     self.plugin_manager
                         .record_owner_hook_failure(&sub.owner, &envelope.correlation_id, &msg)
                         .await;
-                    return Err(ApiError::unprocessable(msg));
+                    return Err((crate::l10n::error_policy::PrepareSaveError::opaque(ApiError::unprocessable(msg))).into());
                 }
             };
 
@@ -662,7 +668,7 @@ impl HookDispatcher {
                         self.plugin_manager
                             .record_owner_hook_failure(&sub.owner, &envelope.correlation_id, msg)
                             .await;
-                        return Err(ApiError::unprocessable(msg));
+                        return Err((crate::l10n::error_policy::PrepareSaveError::opaque(ApiError::unprocessable(msg))).into());
                     }
                 }
             };
@@ -672,20 +678,20 @@ impl HookDispatcher {
             }
 
             let Some(manifest) = self.plugin_manager.cached_owner_manifest(&sub.owner).await else {
-                return Err(ApiError::unprocessable(
+                return Err((ApiError::unprocessable(
                     "Không tìm thấy manifest plugin filter:content/prepare_save.",
-                ));
+                )).into());
             };
             if !manifest.can_write_content_type(type_key) {
-                return Err(ApiError::unprocessable(
+                return Err((ApiError::unprocessable(
                     "Plugin không có quyền ghi loại nội dung trong filter:content/prepare_save.",
-                ));
+                )).into());
             }
             for field_key in patch.values_patch.keys() {
                 let Some(field_entry) = effective_schema.effective_fields.get(field_key) else {
-                    return Err(ApiError::unprocessable(format!(
+                    return Err((ApiError::unprocessable(format!(
                         "Trường '{field_key}' trong values_patch không tồn tại ở '{type_key}'."
-                    )));
+                    ))).into());
                 };
                 if !opendash_core::plugin::plugin_can_write_field_for_owner(
                     sub.owner.kind,
@@ -695,9 +701,9 @@ impl HookDispatcher {
                     type_key,
                     field_entry,
                 ) {
-                    return Err(ApiError::unprocessable(format!(
+                    return Err((ApiError::unprocessable(format!(
                         "Plugin hoặc vai trò hiện tại không có quyền ghi trường '{field_key}' qua filter:content/prepare_save."
-                    )));
+                    ))).into());
                 }
             }
 
@@ -767,9 +773,9 @@ impl HookDispatcher {
                             prior_val == Some(v)
                         };
                         if !is_noop {
-                            return Err(ApiError::unprocessable(
+                            return Err((ApiError::unprocessable(
                                 "metadata_hook_scope_conflict: Plugin filter cố gắng thay đổi trường nội dung ngoài phạm vi Sửa nhanh; hãy mở trình chỉnh sửa đầy đủ (Single Edit).",
-                            ));
+                            )).into());
                         }
                     }
 
@@ -777,9 +783,9 @@ impl HookDispatcher {
                         && t != &prior_title
                     {
                         if !requested_title {
-                            return Err(ApiError::unprocessable(
+                            return Err((ApiError::unprocessable(
                                 "metadata_hook_scope_conflict: Plugin filter cố gắng thay đổi tiêu đề ngoài phạm vi Sửa nhanh; hãy mở trình chỉnh sửa đầy đủ (Single Edit).",
-                            ));
+                            )).into());
                         }
                         merged.title = Some(t.clone());
                         if let Some(obj) = running_payload.as_object_mut() {
@@ -791,9 +797,9 @@ impl HookDispatcher {
                         && s != &prior_slug
                     {
                         if !requested_slug {
-                            return Err(ApiError::unprocessable(
+                            return Err((ApiError::unprocessable(
                                 "metadata_hook_scope_conflict: Plugin filter cố gắng thay đổi slug ngoài phạm vi Sửa nhanh; hãy mở trình chỉnh sửa đầy đủ (Single Edit).",
-                            ));
+                            )).into());
                         }
                         merged.slug = Some(s.clone());
                         if let Some(obj) = running_payload.as_object_mut() {
@@ -805,21 +811,21 @@ impl HookDispatcher {
                         let mut new_set = std::collections::BTreeSet::new();
                         for &tid in term_ids {
                             if tid <= 0 || !new_set.insert(tid) {
-                                return Err(ApiError::unprocessable(
+                                return Err((ApiError::unprocessable(
                                     "metadata_hook_scope_conflict: Plugin filter trả về danh sách term_ids không hợp lệ trong phạm vi Sửa nhanh; hãy mở trình chỉnh sửa đầy đủ (Single Edit).",
-                                ));
+                                )).into());
                             }
                         }
                         if new_set != prior_terms {
                             let Some(allowed_key) = taxonomy_key.as_deref() else {
-                                return Err(ApiError::unprocessable(
+                                return Err((ApiError::unprocessable(
                                     "metadata_hook_scope_conflict: Plugin filter cố gắng thay đổi phân loại ngoài phạm vi Sửa nhanh; hãy mở trình chỉnh sửa đầy đủ (Single Edit).",
-                                ));
+                                )).into());
                             };
                             let Some(pool) = db else {
-                                return Err(ApiError::unprocessable(
+                                return Err((ApiError::unprocessable(
                                     "metadata_hook_scope_conflict: Không thể xác minh phạm vi phân loại của plugin filter; hãy mở trình chỉnh sửa đầy đủ (Single Edit).",
-                                ));
+                                )).into());
                             };
                             let changed: Vec<i64> = prior_terms
                                 .symmetric_difference(&new_set)
@@ -836,9 +842,9 @@ impl HookDispatcher {
                                     active && kind == allowed_key && loc == *entry_locale
                                 });
                                 if !valid {
-                                    return Err(ApiError::unprocessable(
+                                    return Err((ApiError::unprocessable(
                                         "metadata_hook_scope_conflict: Plugin filter cố gắng thay đổi phân loại ngoài phạm vi Sửa nhanh; hãy mở trình chỉnh sửa đầy đủ (Single Edit).",
-                                    ));
+                                    )).into());
                                 }
                             }
                             let canonical_ids: Vec<i64> = new_set.into_iter().collect();

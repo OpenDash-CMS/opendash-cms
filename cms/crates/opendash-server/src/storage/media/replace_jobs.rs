@@ -37,7 +37,7 @@ impl MediaReplacePhase {
             "completed" => Ok(Self::Completed),
             "rolled_back" => Ok(Self::RolledBack),
             _ => Err(ApiError::internal(
-                "Trạng thái media replace job không hợp lệ.",
+                "Invalid media replace job state.",
             )),
         }
     }
@@ -183,12 +183,12 @@ pub async fn begin_replace_job_tx1(
 
     if current.lifecycle_state != "active" {
         return Err(ApiError::conflict(
-            "Media đang trong quá trình xóa; không thể thay thế.",
+            "The media is being deleted; it cannot be replaced.",
         ));
     }
     if current.kind != input.new_kind {
         return Err(ApiError::unprocessable(
-            "Không thể thay thế chéo loại media giữa ảnh và video.",
+            "Cannot replace an image with a video or a video with an image.",
         ));
     }
     if current.generation != input.expected_generation || current.version != input.expected_version
@@ -206,7 +206,7 @@ pub async fn begin_replace_job_tx1(
     .await?;
     if pending_del.is_some() {
         return Err(ApiError::conflict(
-            "Media đang chờ hoàn tất xóa; không thể thay thế.",
+            "The media is awaiting deletion completion; it cannot be replaced.",
         ));
     }
 
@@ -219,7 +219,7 @@ pub async fn begin_replace_job_tx1(
     .await?;
     if active_replace.is_some() {
         return Err(ApiError::conflict(
-            "Media đang có tiến trình thay thế khác đang thực thi.",
+            "Another replacement process is already running for this media.",
         ));
     }
 
@@ -287,7 +287,7 @@ pub async fn begin_replace_job_tx1(
     tx.commit().await?;
     get_replace_job(db, &input.job_id)
         .await?
-        .ok_or_else(|| ApiError::internal("Không đọc lại được media replace job."))
+        .ok_or_else(|| ApiError::internal("Could not reread the media replace job."))
 }
 
 pub async fn commit_replace_job_tx2(
@@ -333,7 +333,7 @@ pub async fn commit_replace_job_tx2(
 
     if updated.rows_affected() != 1 {
         return Err(ApiError::conflict(
-            "Trạng thái media đã thay đổi khi hoàn tất replace.",
+            "The media state changed while finalizing replacement.",
         ));
     }
 
@@ -384,7 +384,7 @@ pub async fn commit_replace_job_tx2(
     crate::cache::SiteCacheEpoch::global().bump();
     super::queries::find(db, &job.media_id)
         .await?
-        .ok_or_else(|| ApiError::internal("Không đọc lại được media vừa thay thế."))
+        .ok_or_else(|| ApiError::internal("Could not reread the newly replaced media."))
 }
 
 pub async fn mark_replace_job_rolled_back(

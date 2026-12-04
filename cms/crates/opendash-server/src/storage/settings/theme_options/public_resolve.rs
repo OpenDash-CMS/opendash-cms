@@ -320,7 +320,7 @@ async fn resolve_merged_public_options_with_overrides_in_conn_with_options(
         }
     } else if transient_global_extra.is_some_and(|m| !m.is_empty()) {
         return Err(ApiError::unprocessable(
-            "Không có field group công khai nào gắn với site_global để xem trước.",
+            "No public field group is attached to site_global for preview.",
         ));
     }
 
@@ -361,7 +361,7 @@ async fn resolve_merged_public_options_with_overrides_in_conn_with_options(
             }
         } else if transient_theme_extra.is_some_and(|m| !m.is_empty()) {
             return Err(ApiError::unprocessable(
-                "Không có field group công khai nào gắn với theme để xem trước.",
+                "No public field group is attached to the theme for preview.",
             ));
         }
     }

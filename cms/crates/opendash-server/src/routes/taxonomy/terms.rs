@@ -257,7 +257,7 @@ pub async fn taxonomy_patch(
         && input.seo.is_omitted()
     {
         return Err(ApiError::bad_request(
-            "Cần name, slug, parent_id, description, sort_order, featured_image_media_id, values hoặc seo để cập nhật.",
+            "An update requires name, slug, parent_id, description, sort_order, featured_image_media_id, values or seo.",
         ));
     }
     let updated = taxonomy::patch_term_full(

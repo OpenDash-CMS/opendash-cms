@@ -298,7 +298,7 @@ pub fn normalize_field_specs_for_scope(
         ctx,
         FieldContext::Content | FieldContext::Term | FieldContext::Options
     ) {
-        return Err("normalize_field_specs_for_scope chỉ áp dụng cho Content, Term và Options.");
+        return Err("normalize_field_specs_for_scope only applies to Content, Term and Options.");
     }
     canonicalize_field_specs(specs);
     let (default_view, default_edit, default_pub) = match scope {
@@ -326,7 +326,7 @@ pub(crate) fn normalize_acl_recursive(
     for spec in specs {
         if spec.is_ui_only() {
             if spec.acl.is_some() {
-                return Err("UI layout field không được khai báo acl.");
+                return Err("A UI layout field must not declare acl.");
             }
             continue;
         }
@@ -358,12 +358,12 @@ pub(crate) fn normalize_acl_recursive(
                     || existing.public_exposure == Some(PublicExposure::Private))
             {
                 return Err(
-                    "invalid_field_acl: Trường Options bật public = true phải có min_view_role = editor và không được đặt public_exposure = private.",
+                    "invalid_field_acl: An Options field with public = true must have min_view_role = editor and must not set public_exposure = private.",
                 );
             }
             if !spec.public && existing.public_exposure == Some(PublicExposure::Public) {
                 return Err(
-                    "invalid_field_acl: Trường Options tắt public = false không được đặt public_exposure = public.",
+                    "invalid_field_acl: An Options field with public = false must not set public_exposure = public.",
                 );
             }
         }
@@ -379,7 +379,7 @@ pub(crate) fn normalize_acl_recursive(
                 .is_some_and(|v| is_non_empty_json_value(spec, v));
             if !valid {
                 return Err(
-                    "admin_required_field_missing_default: Trường required với min_edit_role = admin bắt buộc có default hợp lệ, khác rỗng.",
+                    "admin_required_field_missing_default: A required field with min_edit_role = admin must have a valid, nonempty default.",
                 );
             }
         }

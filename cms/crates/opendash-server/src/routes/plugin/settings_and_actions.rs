@@ -75,7 +75,7 @@ pub async fn plugin_action(
                 .into_response())
         }
         Err((status, resp)) => {
-            Ok((status, [(header::CACHE_CONTROL, "no-store")], Json(resp)).into_response())
+            Ok(crate::l10n::error_policy::plugin_error_response((status, [(header::CACHE_CONTROL, "no-store")], Json(&resp)).into_response(), resp.code.as_deref()))
         }
     }
 }
@@ -125,7 +125,7 @@ pub async fn plugin_action_confirm_lifecycle(
                 .into_response())
         }
         Err((status, resp)) => {
-            Ok((status, [(header::CACHE_CONTROL, "no-store")], Json(resp)).into_response())
+            Ok(crate::l10n::error_policy::plugin_error_response((status, [(header::CACHE_CONTROL, "no-store")], Json(&resp)).into_response(), resp.code.as_deref()))
         }
     }
 }

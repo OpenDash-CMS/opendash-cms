@@ -127,7 +127,7 @@ pub(super) async fn collect_target_snapshots_in_tx(
                         if missing_target_as_unprocessable
                             && err.0 == axum::http::StatusCode::NOT_FOUND
                         {
-                            ApiError::unprocessable("Trang tùy chọn mục tiêu không tồn tại.")
+                            ApiError::unprocessable("The target options page does not exist.")
                         } else {
                             err
                         }

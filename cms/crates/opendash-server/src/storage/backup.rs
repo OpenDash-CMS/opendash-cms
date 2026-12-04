@@ -135,7 +135,7 @@ pub async fn collect_backup_inventory(db: &SqlitePool) -> ApiResult<BackupInvent
     .await?;
     if pending_replaces > 0 {
         return Err(ApiError::conflict(
-            "Đang có tác vụ thay thế media chưa hoàn tất; không thể tạo snapshot.",
+            "A media replacement job is still pending; a snapshot cannot be created.",
         ));
     }
 

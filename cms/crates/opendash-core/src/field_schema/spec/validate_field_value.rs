@@ -24,7 +24,7 @@ pub fn validate_field_value(
             if !is_flat_spacing {
                 for k in obj.keys() {
                     if !matches!(k.as_str(), "desktop" | "tablet" | "mobile") {
-                        return Err("Giá trị responsive chỉ chấp nhận desktop, tablet, mobile.");
+                        return Err("A responsive value only accepts desktop, tablet, mobile.");
                     }
                 }
                 let mut has_non_empty = false;
@@ -49,7 +49,7 @@ pub fn validate_field_value(
                     }
                 }
                 if visible && !upgrade_exempt && spec.effective_required() && !has_non_empty {
-                    return Err("Thiếu giá trị cho trường bắt buộc.");
+                    return Err("Missing value for a required field.");
                 }
                 return Ok(());
             }
@@ -97,7 +97,7 @@ pub fn check_schema_compatibility(
     for (&old_key, &old_spec) in &old_data {
         let Some(&new_spec) = new_data.get(old_key) else {
             return Err(
-                "cannot_remove_field_with_data: Không thể xóa hoặc di chuyển khóa field khi đã có dữ liệu.",
+                "cannot_remove_field_with_data: Cannot delete or move a field key when data already exists.",
             );
         };
         let compatible_type = old_spec.field_type == new_spec.field_type
@@ -105,7 +105,7 @@ pub fn check_schema_compatibility(
                 && new_spec.field_type == FieldType::Textarea);
         if !compatible_type {
             return Err(
-                "incompatible_schema_change: Không thể đổi kiểu dữ liệu (chỉ cho phép nới text -> textarea).",
+                "incompatible_schema_change: Cannot change the data type (only widening text -> textarea is allowed).",
             );
         }
         if matches!(
@@ -113,7 +113,7 @@ pub fn check_schema_compatibility(
             FieldType::Select | FieldType::EntryRef | FieldType::TermRef
         ) && old_spec.multiple != new_spec.multiple
         {
-            return Err("incompatible_schema_change: Không thể lật multiple khi đã có dữ liệu.");
+            return Err("incompatible_schema_change: Cannot toggle multiple when data already exists.");
         }
         if matches!(old_spec.field_type, FieldType::Media | FieldType::Gallery) {
             let old_k = old_spec.effective_media_kind();
@@ -121,7 +121,7 @@ pub fn check_schema_compatibility(
             let kind_ok = old_k == new_k || new_k == MediaFieldKind::Any;
             if !kind_ok {
                 return Err(
-                    "incompatible_schema_change: Không thể thu hẹp media_kind khi đã có dữ liệu.",
+                    "incompatible_schema_change: Cannot narrow media_kind when data already exists.",
                 );
             }
         }
@@ -135,14 +135,14 @@ pub fn check_schema_compatibility(
             for old_opt in &old_spec.options {
                 if !new_vals.contains(old_opt.value.as_str()) {
                     return Err(
-                        "incompatible_schema_change: Không thể xóa option đang khai báo khi đã có dữ liệu.",
+                        "incompatible_schema_change: Cannot remove a declared option when data already exists.",
                     );
                 }
             }
         }
         if !old_spec.effective_required() && new_spec.effective_required() {
             return Err(
-                "incompatible_schema_change: Không thể đổi trường tùy chọn thành required khi đã có dữ liệu.",
+                "incompatible_schema_change: Cannot change an optional field to required when data already exists.",
             );
         }
         if !old_spec.fields.is_empty() && !new_spec.fields.is_empty() {
@@ -153,7 +153,7 @@ pub fn check_schema_compatibility(
     for (&new_key, &new_spec) in &new_data {
         if !old_data.contains_key(new_key) && new_spec.effective_required() {
             return Err(
-                "incompatible_schema_change: Không thể thêm trường required mới khi đã có dữ liệu.",
+                "incompatible_schema_change: Cannot add a new required field when data already exists.",
             );
         }
     }
@@ -185,7 +185,7 @@ pub(crate) fn check_compat4_recursive(specs: &[FieldSpec]) -> Result<(), &'stati
                     .is_some_and(|v| is_non_empty_json_value(spec, v));
                 if !valid {
                     return Err(
-                        "admin_required_field_missing_default: Trường required với min_edit_role = admin bắt buộc có default hợp lệ, khác rỗng.",
+                        "admin_required_field_missing_default: A required field with min_edit_role = admin must have a valid, nonempty default.",
                     );
                 }
             }

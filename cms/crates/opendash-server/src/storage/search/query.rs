@@ -110,7 +110,7 @@ pub async fn query_public_search_in_conn(
         && !valid_content_type_key(tk)
     {
         return Err(ApiError::bad_request(
-            "Khóa loại nội dung tìm kiếm không hợp lệ.",
+            "Invalid search content type key.",
         ));
     }
 

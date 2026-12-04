@@ -27,7 +27,7 @@ async fn get_schema_by_kind(
 ) -> ApiResult<Json<serde_json::Value>> {
     let _admin = require_admin(&headers, &db).await?;
     let schema = schema_json_for_kind(&kind)
-        .ok_or_else(|| ApiError::not_found("Không tìm thấy JSON Schema cho loại yêu cầu."))?;
+        .ok_or_else(|| ApiError::not_found("No JSON Schema was found for the requested type."))?;
     Ok(Json(schema))
 }
 

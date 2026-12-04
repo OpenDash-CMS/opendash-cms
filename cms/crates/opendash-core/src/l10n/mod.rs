@@ -46,16 +46,16 @@ impl std::error::Error for L10nError {}
 pub fn canonicalize_locale_code(raw: &str) -> Result<String, L10nError> {
     let trimmed = raw.trim();
     if trimmed.is_empty() || trimmed.len() > 32 || !trimmed.is_ascii() {
-        return Err(L10nError::new("Mã ngôn ngữ không hợp lệ."));
+        return Err(L10nError::new("Invalid language code."));
     }
     let normalized = trimmed.replace('_', "-").to_ascii_lowercase();
     let mut parts = normalized.split('-');
     let Some(lang) = parts.next() else {
-        return Err(L10nError::new("Mã ngôn ngữ không hợp lệ."));
+        return Err(L10nError::new("Invalid language code."));
     };
     if !(2..=3).contains(&lang.len()) || !lang.bytes().all(|b| b.is_ascii_lowercase()) {
         return Err(L10nError::new(
-            "Mã ngôn ngữ chính phải gồm 2-3 ký tự ASCII.",
+            "The primary language code must contain 2-3 ASCII characters.",
         ));
     }
     for sub in parts {
@@ -65,7 +65,7 @@ pub fn canonicalize_locale_code(raw: &str) -> Result<String, L10nError> {
                 .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit())
         {
             return Err(L10nError::new(
-                "Thành phần phụ của mã ngôn ngữ không hợp lệ.",
+                "Invalid language code subtag.",
             ));
         }
     }
@@ -75,11 +75,11 @@ pub fn canonicalize_locale_code(raw: &str) -> Result<String, L10nError> {
 /// Validates a theme/plugin text domain (`kebab-case`, <= 32 chars, `"opendash"` reserved for Core).
 pub fn validate_extension_text_domain(domain: &str) -> Result<(), &'static str> {
     if domain == "opendash" {
-        return Err("text_domain 'opendash' được dành riêng cho Core CMS.");
+        return Err("text_domain 'opendash' is reserved for Core CMS.");
     }
     crate::id::valid_kebab_segment_with_limit(domain, 32)
         .then_some(())
-        .ok_or("text_domain phải là kebab-case tối đa 32 ký tự.")
+        .ok_or("text_domain must be kebab-case with at most 32 characters.")
 }
 
 /// Locale-neutral extraction marker for generated system metadata.
