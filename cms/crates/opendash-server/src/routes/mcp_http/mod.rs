@@ -382,3 +382,4 @@ async fn mcp_delete(
 }
 
 mod tools_seo;
+mod tools_theme;
