@@ -18,6 +18,8 @@ pub enum ApiScope {
     MediaWrite,
     #[serde(rename = "schema:write")]
     SchemaWrite,
+    #[serde(rename = "theme_code:write")]
+    ThemeCodeWrite,
     #[serde(rename = "mcp:access")]
     McpAccess,
     #[serde(rename = "admin")]
@@ -35,6 +37,7 @@ impl ApiScope {
             ApiScope::DesignWrite => "design:write",
             ApiScope::MediaWrite => "media:write",
             ApiScope::SchemaWrite => "schema:write",
+            ApiScope::ThemeCodeWrite => "theme_code:write",
             ApiScope::McpAccess => "mcp:access",
             ApiScope::LegacyAdmin => "admin",
         }
@@ -50,6 +53,7 @@ impl ApiScope {
             "design:write" => Some(ApiScope::DesignWrite),
             "media:write" => Some(ApiScope::MediaWrite),
             "schema:write" => Some(ApiScope::SchemaWrite),
+            "theme_code:write" => Some(ApiScope::ThemeCodeWrite),
             "mcp:access" => Some(ApiScope::McpAccess),
             "admin" => Some(ApiScope::LegacyAdmin),
             _ => None,
@@ -57,11 +61,27 @@ impl ApiScope {
     }
 }
 
+pub fn oauth_supported_scopes() -> &'static [&'static str] {
+    &[
+        "site:read",
+        "content:read",
+        "content:write",
+        "content:publish",
+        "builder:write",
+        "design:write",
+        "media:write",
+        "schema:write",
+        "theme_code:write",
+        "mcp:access",
+    ]
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum TokenPreset {
     SafeDraftAssistant,
     FullSiteBuilder,
+    ThemeDeveloper,
     ReadOnly,
     Custom,
 }
@@ -71,6 +91,7 @@ impl TokenPreset {
         match raw.trim() {
             "safe_draft_assistant" => Some(TokenPreset::SafeDraftAssistant),
             "full_site_builder" => Some(TokenPreset::FullSiteBuilder),
+            "theme_developer" => Some(TokenPreset::ThemeDeveloper),
             "read_only" => Some(TokenPreset::ReadOnly),
             "custom" => Some(TokenPreset::Custom),
             _ => None,
@@ -96,6 +117,16 @@ impl TokenPreset {
                 ApiScope::DesignWrite,
                 ApiScope::MediaWrite,
                 ApiScope::SchemaWrite,
+                ApiScope::McpAccess,
+            ],
+            TokenPreset::ThemeDeveloper => vec![
+                ApiScope::SiteRead,
+                ApiScope::ContentRead,
+                ApiScope::ContentWrite,
+                ApiScope::BuilderWrite,
+                ApiScope::DesignWrite,
+                ApiScope::MediaWrite,
+                ApiScope::ThemeCodeWrite,
                 ApiScope::McpAccess,
             ],
             TokenPreset::ReadOnly => vec![ApiScope::SiteRead, ApiScope::ContentRead],
@@ -212,5 +243,12 @@ mod tests {
             &[ApiScope::LegacyAdmin],
             ApiScope::DesignWrite
         ));
+        let theme_dev = resolve_requested_scopes(Some("theme_developer"), None).unwrap();
+        assert!(scopes_grant(&theme_dev, ApiScope::ThemeCodeWrite));
+        assert!(!scopes_grant(&theme_dev, ApiScope::ContentPublish));
+        let full = resolve_requested_scopes(Some("full_site_builder"), None).unwrap();
+        assert!(!scopes_grant(&full, ApiScope::ThemeCodeWrite));
+        assert!(!oauth_supported_scopes().contains(&"admin"));
+        assert!(oauth_supported_scopes().contains(&"theme_code:write"));
     }
 }

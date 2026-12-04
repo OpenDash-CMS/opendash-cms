@@ -20,6 +20,7 @@ use crate::{
     storage::{
         api_tokens::{load_active_bearer_token, touch_api_token_last_used},
         auth::{delete_session_by_token_hash, load_session_by_token_hash},
+        oauth::{load_active_oauth_access_token, touch_oauth_token_last_used},
     },
 };
 
@@ -228,10 +229,12 @@ pub async fn delete_session(db: &SqlitePool, token_hash: &str) -> Result<(), sql
     delete_session_by_token_hash(db, token_hash).await
 }
 
-fn extract_bearer_pat(headers: &HeaderMap) -> Option<&str> {
+fn extract_bearer_token(headers: &HeaderMap) -> Option<&str> {
     let raw = headers.get(header::AUTHORIZATION)?.to_str().ok()?;
     let token = raw.strip_prefix("Bearer ")?.trim();
-    let hex_part = token.strip_prefix("od_pat_")?;
+    let hex_part = token
+        .strip_prefix("od_pat_")
+        .or_else(|| token.strip_prefix("od_oat_"))?;
     if hex_part.len() == 64 && hex_part.bytes().all(|b| b.is_ascii_hexdigit()) {
         Some(token)
     } else {
@@ -244,13 +247,21 @@ async fn authenticate_session_or_bearer(
     db: &SqlitePool,
 ) -> ApiResult<SessionContext> {
     if headers.contains_key(header::AUTHORIZATION) {
-        let token = extract_bearer_pat(headers)
+        let token = extract_bearer_token(headers)
             .ok_or_else(|| ApiError::unauthorized("API token không hợp lệ."))?;
         let token_hash = hash_token(token);
-        let loaded = load_active_bearer_token(db, &token_hash)
-            .await?
-            .ok_or_else(|| ApiError::unauthorized("API token không hợp lệ hoặc đã hết hạn."))?;
-        touch_api_token_last_used(db, &loaded.token_id).await;
+        let is_oauth = token.starts_with("od_oat_");
+        let loaded = if is_oauth {
+            load_active_oauth_access_token(db, &token_hash).await?
+        } else {
+            load_active_bearer_token(db, &token_hash).await?
+        }
+        .ok_or_else(|| ApiError::unauthorized("API token không hợp lệ hoặc đã hết hạn."))?;
+        if is_oauth {
+            touch_oauth_token_last_used(db, &loaded.token_id).await;
+        } else {
+            touch_api_token_last_used(db, &loaded.token_id).await;
+        }
         return Ok(SessionContext {
             user: loaded.user,
             csrf_token: String::new(),

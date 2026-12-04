@@ -310,6 +310,15 @@ pub async fn validate_and_rebase_copy(db_path: &Path) -> ApiResult<i64> {
     sqlx::query("DELETE FROM admin_api_tokens")
         .execute(&mut conn)
         .await?;
+    sqlx::query("DELETE FROM oauth_tokens")
+        .execute(&mut conn)
+        .await?;
+    sqlx::query("DELETE FROM oauth_auth_codes")
+        .execute(&mut conn)
+        .await?;
+    sqlx::query("DELETE FROM oauth_clients")
+        .execute(&mut conn)
+        .await?;
     sqlx::query("DELETE FROM entry_autosaves")
         .execute(&mut conn)
         .await?;

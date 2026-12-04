@@ -1,6 +1,7 @@
 pub mod activity_logs;
 pub mod admin_extensions;
 pub mod api_tokens;
+pub mod oauth;
 pub mod auth;
 pub mod auth_bootstrap;
 pub mod backup;
