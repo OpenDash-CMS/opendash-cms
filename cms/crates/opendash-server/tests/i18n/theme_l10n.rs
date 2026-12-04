@@ -193,16 +193,17 @@ async fn s04_theme_l10n_csec_hardening_per_key_merge_and_starter_v120() {
     .await;
     assert_eq!(r_legacy_json.status(), StatusCode::BAD_REQUEST);
 
-    // 2b. Dynamic argument to __() is rejected by C-SEC
+    // 2b. Dynamic argument to __() is allowed in Open-by-Default Trusted mode.
+    let trusted_dynamic_manifest = r#"{"manifest_version":1,"theme_id":"trusted-dyn-l10n","name":"TrustedDyn","version":"1.0.0","default_locale":"vi","templates":[{"kind":"single","file":"single.html"},{"kind":"archive","file":"archive.html"}]}"#;
     let r_dynamic_l10n = upload_theme(
         &client,
         &srv.origin,
         &cookie,
         &csrf,
         build_zip(&[
-            ("theme.json", base_manifest.as_bytes()),
+            ("theme.json", trusted_dynamic_manifest.as_bytes()),
             (
-                "languages/bad-l10n-vi.po",
+                "languages/trusted-dyn-l10n-vi.po",
                 b"msgid \"Hello\"\nmsgstr \"Xin ch\xc3\xa0o\"\n",
             ),
             (
@@ -211,16 +212,15 @@ async fn s04_theme_l10n_csec_hardening_per_key_merge_and_starter_v120() {
             ),
             (
                 "archive.html",
-                b"<main>{{ __(\"Hello\", \"bad-l10n\") }}</main>",
+                b"<main>{{ __(\"Hello\", \"trusted-dyn-l10n\") }}</main>",
             ),
         ]),
     )
     .await;
-    // Open-by-Default Trusted mode permits dynamic l10n keys in theme templates.
     assert_eq!(r_dynamic_l10n.status(), StatusCode::CREATED);
 
-    // 2c. Rebinding `locale` or `site`
-    let r_rebind = upload_theme(
+    // 2c. Broken MiniJinja syntax is still rejected on install
+    let r_broken_syntax = upload_theme(
         &client,
         &srv.origin,
         &cookie,
@@ -229,7 +229,7 @@ async fn s04_theme_l10n_csec_hardening_per_key_merge_and_starter_v120() {
             ("theme.json", base_manifest.as_bytes()),
             (
                 "single.html",
-                b"{% set locale = {'home_url':'/evil'} %}<main>{{ od_content() }}</main>",
+                b"<main>{% if broken %}{{ od_content() }}</main>",
             ),
             (
                 "archive.html",
@@ -238,10 +238,10 @@ async fn s04_theme_l10n_csec_hardening_per_key_merge_and_starter_v120() {
         ]),
     )
     .await;
-    assert_eq!(r_rebind.status(), StatusCode::BAD_REQUEST);
+    assert_eq!(r_broken_syntax.status(), StatusCode::BAD_REQUEST);
 
-    // 2d. `locale.home_url` and `__()` in <img src>
-    let r_img_src = upload_theme(
+    // 2d. Reserved internal nonce injection is still rejected on install
+    let r_reserved_nonce = upload_theme(
         &client,
         &srv.origin,
         &cookie,
@@ -250,7 +250,7 @@ async fn s04_theme_l10n_csec_hardening_per_key_merge_and_starter_v120() {
             ("theme.json", base_manifest.as_bytes()),
             (
                 "single.html",
-                b"<main><img src=\"{{ locale.home_url }}\">{{ od_content() }}</main>",
+                b"<main>OD_ICON_0123456789abcdef0123456789abcdef{{ od_content() }}</main>",
             ),
             (
                 "archive.html",
@@ -259,24 +259,7 @@ async fn s04_theme_l10n_csec_hardening_per_key_merge_and_starter_v120() {
         ]),
     )
     .await;
-    assert_eq!(r_img_src.status(), StatusCode::BAD_REQUEST);
-
-    let r_l10n_url = upload_theme(
-        &client,
-        &srv.origin,
-        &cookie,
-        &csrf,
-        build_zip(&[
-            ("theme.json", base_manifest.as_bytes()),
-            (
-                "single.html",
-                b"<main><img src=\"{{ __('Hello', 'bad-l10n') }}\">{{ od_content() }}</main>",
-            ),
-            ("archive.html", b"<main>Archive</main>"),
-        ]),
-    )
-    .await;
-    assert_eq!(r_l10n_url.status(), StatusCode::BAD_REQUEST);
+    assert_eq!(r_reserved_nonce.status(), StatusCode::BAD_REQUEST);
 
     // 3. Enable secondary locale `en` and test Starter 1.2.0 + CoreL10n + language-switcher.
     let locales_get = client
@@ -326,6 +309,35 @@ async fn s04_theme_l10n_csec_hardening_per_key_merge_and_starter_v120() {
     let en_home_html = en_home.text().await.unwrap();
     assert!(en_home_html.contains("<html lang=\"en\" dir=\"ltr\">"));
     assert!(en_home_html.contains("No content yet."));
+
+    let gen_cur: Value = client
+        .get(format!("{}/api/admin/settings/general", srv.origin))
+        .header(header::COOKIE, &cookie)
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    let set_csp = client
+        .put(format!("{}/api/admin/settings/general", srv.origin))
+        .header(header::COOKIE, &cookie)
+        .header(header::ORIGIN, &srv.origin)
+        .header("X-CSRF-Token", &csrf)
+        .header(
+            header::IF_MATCH,
+            format!("\"v{}\"", gen_cur["version"].as_i64().unwrap()),
+        )
+        .json(&json!({
+            "site_title": gen_cur["site_title"],
+            "tagline": gen_cur["tagline"],
+            "timezone": gen_cur["timezone"],
+            "public_csp_mode": "strict"
+        }))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(set_csp.status(), StatusCode::OK);
 
     // /en/no-such-page 404 uses Starter 1.2.0 English dictionary & language-switcher
     let en_404 = client

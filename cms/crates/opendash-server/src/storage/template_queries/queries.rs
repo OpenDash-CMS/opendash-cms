@@ -9,7 +9,8 @@ use crate::{
         menu::{MenuViewModel, resolve_menu_view_for_locale_and_path_in_tx},
         permalinks::batch_canonical_term_paths_in_tx,
         public_content::{
-            HydratedEntrySqlRow, decode_hydrated_entry_rows, hydrate_entry_views_with_options_in_conn,
+            HydratedEntrySqlRow, decode_hydrated_entry_rows,
+            hydrate_entry_views_with_options_in_conn,
         },
     },
     template_sec::RichTextNonceTable,
@@ -49,8 +50,18 @@ impl QueryEntriesSpec {
     pub fn cache_key(&self, is_preview: bool) -> String {
         format!(
             "{is_preview}|{}|{}|{}|{}|{:?}|{:?}|{:?}|{:?}|{:?}|{}|{}|{}",
-            self.type_key, self.limit, self.offset, self.sort, self.taxonomy, self.term_slug,
-            self.term_id, self.search, self.exclude_id, self.locale, self.status, self.include_body
+            self.type_key,
+            self.limit,
+            self.offset,
+            self.sort,
+            self.taxonomy,
+            self.term_slug,
+            self.term_id,
+            self.search,
+            self.exclude_id,
+            self.locale,
+            self.status,
+            self.include_body
         )
     }
 }
@@ -233,19 +244,48 @@ pub(super) async fn query_entry_views(
     let p = i64::from(is_preview);
     let mut conn = db.acquire().await.map_err(|e| e.to_string())?;
     let rows: Vec<HydratedEntrySqlRow> = sqlx::query_as(sqlx::AssertSqlSafe(statement))
-        .bind(p).bind(p).bind(p).bind(p).bind(status).bind(status).bind(status)
+        .bind(p)
+        .bind(p)
+        .bind(p)
+        .bind(p)
+        .bind(status)
+        .bind(status)
+        .bind(status)
         .bind(&spec.type_key)
         .bind(&spec.locale)
-        .bind(spec.exclude_id).bind(spec.exclude_id)
-        .bind(&like_arg).bind(&like_arg).bind(&like_arg).bind(&like_arg)
-        .bind(tax_filter_kind).bind(tax_filter_kind).bind(p)
-        .bind(&spec.term_slug).bind(&spec.term_slug).bind(slug_tax).bind(slug_tax).bind(p)
-        .bind(spec.term_id).bind(spec.term_id).bind(slug_tax).bind(slug_tax).bind(p)
-        .bind(spec.limit).bind(spec.offset)
+        .bind(spec.exclude_id)
+        .bind(spec.exclude_id)
+        .bind(&like_arg)
+        .bind(&like_arg)
+        .bind(&like_arg)
+        .bind(&like_arg)
+        .bind(tax_filter_kind)
+        .bind(tax_filter_kind)
+        .bind(p)
+        .bind(&spec.term_slug)
+        .bind(&spec.term_slug)
+        .bind(slug_tax)
+        .bind(slug_tax)
+        .bind(p)
+        .bind(spec.term_id)
+        .bind(spec.term_id)
+        .bind(slug_tax)
+        .bind(slug_tax)
+        .bind(p)
+        .bind(spec.limit)
+        .bind(spec.offset)
         .fetch_all(&mut *conn)
         .await
         .map_err(|e| e.to_string())?;
-    hydrate_rows(&mut conn, rows, Some(&spec.locale), is_preview, spec.include_body, record_rt).await
+    hydrate_rows(
+        &mut conn,
+        rows,
+        Some(&spec.locale),
+        is_preview,
+        spec.include_body,
+        record_rt,
+    )
+    .await
 }
 
 pub(super) async fn fetch_single_entry_view(
@@ -268,15 +308,32 @@ pub(super) async fn fetch_single_entry_view(
     );
     let mut conn = db.acquire().await.map_err(|e| e.to_string())?;
     let rows: Vec<HydratedEntrySqlRow> = sqlx::query_as(sqlx::AssertSqlSafe(statement))
-        .bind(p).bind(p).bind(p).bind(p).bind(status).bind(status).bind(status)
-        .bind(&spec.type_key).bind(&spec.type_key)
-        .bind(spec.id).bind(spec.id)
-        .bind(&spec.slug).bind(&spec.slug).bind(&spec.locale)
+        .bind(p)
+        .bind(p)
+        .bind(p)
+        .bind(p)
+        .bind(status)
+        .bind(status)
+        .bind(status)
+        .bind(&spec.type_key)
+        .bind(&spec.type_key)
+        .bind(spec.id)
+        .bind(spec.id)
+        .bind(&spec.slug)
+        .bind(&spec.slug)
+        .bind(&spec.locale)
         .fetch_all(&mut *conn)
         .await
         .map_err(|e| e.to_string())?;
-    let mut views =
-        hydrate_rows(&mut conn, rows, None, is_preview, spec.include_body, record_rt).await?;
+    let mut views = hydrate_rows(
+        &mut conn,
+        rows,
+        None,
+        is_preview,
+        spec.include_body,
+        record_rt,
+    )
+    .await?;
     Ok(views.pop())
 }
 

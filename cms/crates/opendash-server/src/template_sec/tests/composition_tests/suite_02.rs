@@ -199,9 +199,19 @@ fn trusted_theme_allows_flexible_conditionals_while_untrusted_blocks_split_conte
 
 #[test]
 fn trusted_part_preserves_conditional_markup() {
-    let nodes = parts(&[("header", "{% if cond %}<span>A</span>{% else %}<span>B</span>{% endif %}")]);
-    let tpl = compile("<main>{{ od_part('header') }}{{ od_content() }}</main>", &nodes, CsecContentKind::Entry).unwrap();
-    let out = tpl.render(minijinja::context!(cond => true), Some("<p>Body</p>")).unwrap();
+    let nodes = parts(&[(
+        "header",
+        "{% if cond %}<span>A</span>{% else %}<span>B</span>{% endif %}",
+    )]);
+    let tpl = compile(
+        "<main>{{ od_part('header') }}{{ od_content() }}</main>",
+        &nodes,
+        CsecContentKind::Entry,
+    )
+    .unwrap();
+    let out = tpl
+        .render(minijinja::context!(cond => true), Some("<p>Body</p>"))
+        .unwrap();
     assert!(out.contains("<span>A</span><p>Body</p>"));
 }
 
@@ -252,9 +262,7 @@ fn rejects_nonliteral_nested_or_unsafe_jinja_calls() {
         &nodes,
         CsecContentKind::Index,
     );
-    assert!(
-        bad_filter.is_err() || bad_filter.unwrap().render(Value::UNDEFINED, None).is_err()
-    );
+    assert!(bad_filter.is_err() || bad_filter.unwrap().render(Value::UNDEFINED, None).is_err());
 }
 
 #[test]
@@ -270,9 +278,7 @@ fn expanded_parts_share_parent_context_and_fuel() {
         tpl.render(Value::UNDEFINED, None).unwrap(),
         "<main><h1>OK</h1></main>"
     );
-    assert!(
-        validate_template_csec("malicious_part", "<base href=\"https://evil.test\">").is_err()
-    );
+    assert!(validate_template_csec("malicious_part", "<base href=\"https://evil.test\">").is_err());
 }
 
 #[test]
@@ -297,9 +303,7 @@ fn nonce_injection_allows_sanitized_contact_form_but_not_theme_form() {
         )
         .is_ok()
     );
-    assert!(
-        validate_template_csec("untrusted_form", "<main><form>x</form></main>").is_err()
-    );
+    assert!(validate_template_csec("untrusted_form", "<main><form>x</form></main>").is_err());
 }
 
 #[test]

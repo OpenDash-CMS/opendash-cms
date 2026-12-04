@@ -342,7 +342,6 @@ async fn editor_page_exact_scope_acl_draft_cas_reset() {
 
     for element in [
         json!({"id":"slot","block_id":"core/entry-content","props":{}}),
-        json!({"id":"part","block_id":"core/template-part","props":{"part_key":"header"}}),
         json!({"id":"bad-media","block_id":"core/image","props":{"image":"missing-image","alt":"Missing"}}),
     ] {
         let mut invalid = document.clone();
@@ -355,6 +354,20 @@ async fn editor_page_exact_scope_acl_draft_cas_reset() {
             StatusCode::BAD_REQUEST
         );
     }
+    let mut with_part = document.clone();
+    with_part["blocks"][0]["children"][0]["children"][0]["children"]
+        .as_array_mut()
+        .unwrap()
+        .push(json!({"id":"part","block_id":"core/template-part","props":{"part_key":"header"}}));
+    assert_eq!(
+        preview(&preview_path)
+            .json(&with_part)
+            .send()
+            .await
+            .unwrap()
+            .status(),
+        StatusCode::OK
+    );
     let mut legacy_bound = design("Fallback");
     legacy_bound["blocks"][0]["children"][0]["children"][0]["children"][0]["props"]["binding"] =
         json!({"source":{"kind":"route_context","field_key":"title"},"target":"text"});
@@ -367,6 +380,35 @@ async fn editor_page_exact_scope_acl_draft_cas_reset() {
             .status(),
         StatusCode::BAD_REQUEST
     );
+    let gen_cur: Value = http
+        .get(format!("{}/api/admin/settings/general", site.base))
+        .header("Cookie", &admin_cookie)
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    let set_csp = http
+        .put(format!("{}/api/admin/settings/general", site.base))
+        .header("Cookie", &admin_cookie)
+        .header("Origin", &site.base)
+        .header("X-CSRF-Token", &admin_csrf)
+        .header(
+            "If-Match",
+            format!("\"v{}\"", gen_cur["version"].as_i64().unwrap()),
+        )
+        .json(&json!({
+            "site_title": gen_cur["site_title"],
+            "tagline": gen_cur["tagline"],
+            "timezone": gen_cur["timezone"],
+            "public_csp_mode": "strict"
+        }))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(set_csp.status(), StatusCode::OK);
+
     let result = preview(&preview_path).json(&document).send().await.unwrap();
     let result_status = result.status();
     let result_headers = result.headers().clone();

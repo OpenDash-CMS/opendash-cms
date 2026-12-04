@@ -252,6 +252,20 @@ pub(in crate::storage) async fn preview_saved_page_body_with_options_and_budget(
                     document,
                 )
                 .await?;
+                if type_key != "pattern" {
+                    let policy =
+                        crate::storage::settings::effective_unfiltered_html_policy_in_conn(
+                            &mut tx,
+                            &opendash_core::backup::PortableRuntimeConfigV1::default(),
+                            false,
+                        )
+                        .await;
+                    let author_role =
+                        crate::storage::settings::load_entry_author_role_in_conn(&mut tx, id)
+                            .await?;
+                    state.allow_unfiltered_html =
+                        crate::storage::settings::allow_unfiltered_for_author(policy, author_role);
+                }
                 if let Some(so) = site_options_override {
                     state.site_options = so.clone();
                 }

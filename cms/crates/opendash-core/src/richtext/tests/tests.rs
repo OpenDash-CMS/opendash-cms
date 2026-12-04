@@ -8,7 +8,7 @@ fn sanitizes_basic_allowlist_and_adds_rel() {
     .unwrap();
     assert_eq!(
         out,
-        r#"<p>Hello <strong>World</strong> and <a href="https://example.com/path?a=1&amp;b=2" rel="noopener noreferrer">Link</a></p>"#
+        r#"<p class="x">Hello <strong>World</strong> and <a href="https://example.com/path?a=1&amp;b=2" rel="noopener noreferrer">Link</a></p>"#
     );
     // Idempotent under second sanitize pass
     assert_eq!(sanitize_richtext(&out).unwrap(), out);
@@ -72,7 +72,7 @@ fn strips_rawtext_rcdata_foreign_and_html5_comments() {
             "<iframe src='x'>sub</iframe><object>obj</object><embed src='y'><span>kept</span>"
         )
         .unwrap(),
-        "kept"
+        "<span>kept</span>"
     );
     assert_eq!(
         sanitize_richtext(
@@ -96,12 +96,12 @@ fn enforces_depth_cap_null_and_byte_limits() {
     let too_big = "a".repeat(MAX_RICHTEXT_INPUT_BYTES + 1);
     assert!(sanitize_richtext(&too_big).is_err());
 
-    // Raw & expands to &amp; (5x), exceeding 32 KiB output limit even under 64 KiB input.
-    let amplifies = "&".repeat(10_000);
+    // Raw & expands to &amp; (5x), exceeding 4 MiB output limit even under 4 MiB input.
+    let amplifies = "&".repeat(MAX_RICHTEXT_OUTPUT_BYTES / 4);
     assert!(sanitize_richtext(&amplifies).is_err());
 
-    let deep_open = "<b>".repeat(20);
-    let deep_close = "</b>".repeat(20);
+    let deep_open = "<b>".repeat(MAX_RICHTEXT_DEPTH + 4);
+    let deep_close = "</b>".repeat(MAX_RICHTEXT_DEPTH + 4);
     let out = sanitize_richtext(&format!("{deep_open}hi{deep_close}")).unwrap();
     assert_eq!(
         out,
@@ -166,12 +166,14 @@ fn normalizes_internal_images_and_extracts_only_sanitized_refs() {
 }
 
 #[test]
-fn preserves_editor_structures_without_attributes() {
-    let raw = "<h2 class='x'>Title</h2><h3>Sub</h3><h4>Small</h4><s>x</s><del>y</del><pre><code>a &lt; b</code></pre><hr><table><thead><tr><th scope='col'>A</th></tr></thead><tbody><tr><td style='color:red'>B</td></tr></tbody></table>";
+fn preserves_editor_structures_and_safe_semantic_layout() {
+    let raw = "<h2 class='x' onclick='evil()'>Title</h2><h3>Sub</h3><h4>Small</h4><s>x</s><del>y</del><pre><code>a &lt; b</code></pre><hr><table><thead><tr><th scope='col'>A</th></tr></thead><tbody><tr><td style='color:red'>B</td></tr></tbody></table><section class='card' data-id='42' aria-label='Card'><details open><summary>More</summary><p>Inside</p></details></section>";
     let clean = sanitize_richtext(raw).unwrap();
-    assert!(clean.contains("<h2>Title</h2>"));
+    assert!(clean.contains(r#"<h2 class="x">Title</h2>"#));
     assert!(clean.contains("<pre><code>a &lt; b</code></pre><hr><table>"));
+    assert!(clean.contains(r#"<section class="card" data-id="42" aria-label="Card"><details open><summary>More</summary><p>Inside</p></details></section>"#));
     assert!(!clean.contains("style="));
+    assert!(!clean.contains("onclick="));
     assert_eq!(sanitize_richtext(&clean).unwrap(), clean);
     assert_eq!(
         strip_richtext_to_plain("<table><tr><td>A</td><td>B</td></tr></table><pre>C</pre>"),
@@ -208,10 +210,42 @@ fn nested_richtext_refs_respect_public_field_acl() {
 }
 
 #[test]
-fn classic_body_accepts_200_kib_but_rejects_utf8_byte_overflow() {
+fn classic_body_accepts_large_4mib_and_unfiltered_rejects_internal_markers() {
     let raw = format!("<p>{}</p>", "x".repeat(40 * 1024));
-    assert!(sanitize_richtext_with_limits(&raw, 200 * 1024, 200 * 1024).is_ok());
-    assert!(sanitize_richtext(&raw).is_err());
-    let overflow = "界".repeat(70 * 1024);
-    assert!(sanitize_richtext_with_limits(&overflow, 200 * 1024, 200 * 1024).is_err());
+    assert!(sanitize_richtext(&raw).is_ok());
+    let overflow = "界".repeat(MAX_RICHTEXT_INPUT_BYTES / 2);
+    assert!(sanitize_richtext(&overflow).is_err());
+
+    assert!(
+        validate_unfiltered_html(
+            "<iframe src='https://youtube.com/embed/1'></iframe><button onclick='x()'>Go</button>",
+            MAX_RICHTEXT_INPUT_BYTES,
+            false
+        )
+        .is_ok()
+    );
+    assert!(validate_unfiltered_html("bad\0html", MAX_RICHTEXT_INPUT_BYTES, false).is_err());
+    for marker in [
+        "OD_CONTENT_SLOT_COMPILE_MARKER",
+        "OD_CONTENT_abc",
+        "OD_RICHTEXT_0123456789abcdef",
+        "__OD_CHILDREN_NONCE_1",
+        "OD_ICON_1",
+        "OD_IMAGE_1",
+        "OD_HOOK_1",
+        "OD_PREVIEW_PART_1",
+        "<!-- OD_FULL_DOCUMENT_HEAD -->",
+        "<!-- OD_FULL_DOCUMENT_FOOTER -->",
+        "<!-- opendash-head-end -->",
+    ] {
+        assert!(
+            validate_unfiltered_html(marker, 1024, false).is_err(),
+            "marker not rejected: {marker}"
+        );
+    }
+    assert!(
+        validate_unfiltered_html("<!-- od:core/text {\"id\":\"t1\"} -->", 1024, false).is_err()
+    );
+    assert!(validate_unfiltered_html("<!-- /od:core/text -->", 1024, false).is_err());
+    assert!(validate_unfiltered_html("<!-- od:core/text {\"id\":\"t1\"} -->", 1024, true).is_ok());
 }

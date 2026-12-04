@@ -1,4 +1,4 @@
-use super::*;
+use super::{decode_html5_entities, valid_safe_url};
 
 pub(super) fn lookup_named_entity(name: &str) -> Option<&'static str> {
     match name {
@@ -95,6 +95,17 @@ pub(super) fn is_plain_break_tag(tag: &str) -> bool {
             | "ol"
             | "blockquote"
             | "div"
+            | "section"
+            | "article"
+            | "aside"
+            | "header"
+            | "footer"
+            | "nav"
+            | "main"
+            | "details"
+            | "summary"
+            | "figure"
+            | "figcaption"
             | "h1"
             | "h2"
             | "h3"
@@ -127,9 +138,12 @@ pub(super) fn push_escaped_text(out: &mut String, text: &str) {
 pub(super) fn allowlist_open_tag(tag: &str) -> Option<&'static str> {
     match tag {
         "p" => Some("p"),
+        "h1" => Some("h1"),
         "h2" => Some("h2"),
         "h3" => Some("h3"),
         "h4" => Some("h4"),
+        "h5" => Some("h5"),
+        "h6" => Some("h6"),
         "s" => Some("s"),
         "del" => Some("del"),
         "code" => Some("code"),
@@ -137,9 +151,26 @@ pub(super) fn allowlist_open_tag(tag: &str) -> Option<&'static str> {
         "table" => Some("table"),
         "thead" => Some("thead"),
         "tbody" => Some("tbody"),
+        "tfoot" => Some("tfoot"),
         "tr" => Some("tr"),
         "th" => Some("th"),
         "td" => Some("td"),
+        "section" => Some("section"),
+        "article" => Some("article"),
+        "aside" => Some("aside"),
+        "header" => Some("header"),
+        "footer" => Some("footer"),
+        "nav" => Some("nav"),
+        "main" => Some("main"),
+        "div" => Some("div"),
+        "span" => Some("span"),
+        "details" => Some("details"),
+        "summary" => Some("summary"),
+        "figure" => Some("figure"),
+        "figcaption" => Some("figcaption"),
+        "picture" => Some("picture"),
+        "video" => Some("video"),
+        "audio" => Some("audio"),
 
         "strong" => Some("strong"),
         "b" => Some("b"),
@@ -151,6 +182,109 @@ pub(super) fn allowlist_open_tag(tag: &str) -> Option<&'static str> {
         "li" => Some("li"),
         "blockquote" => Some("blockquote"),
         _ => None,
+    }
+}
+
+fn is_safe_attr_key(name: &str) -> bool {
+    if matches!(
+        name,
+        "class" | "id" | "width" | "height" | "loading" | "decoding" | "role"
+    ) {
+        return true;
+    }
+    if let Some(rest) = name
+        .strip_prefix("aria-")
+        .or_else(|| name.strip_prefix("data-"))
+    {
+        return !rest.is_empty()
+            && rest.len() <= 64
+            && rest
+                .bytes()
+                .all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_');
+    }
+    false
+}
+
+pub(super) fn push_safe_tag_attrs(out: &mut String, tag: &str, attrs: &[(String, String)]) {
+    let mut seen: Vec<&str> = Vec::new();
+    for (raw_name, raw_val) in attrs {
+        let name = raw_name.as_str();
+        if tag == "a" && matches!(name, "href" | "rel" | "target") {
+            continue;
+        }
+        if seen.contains(&name) {
+            continue;
+        }
+        if name == "open" && tag == "details" {
+            seen.push("open");
+            out.push_str(" open");
+            continue;
+        }
+        if name == "controls" && matches!(tag, "video" | "audio") {
+            seen.push("controls");
+            out.push_str(" controls");
+            continue;
+        }
+        if matches!(tag, "video" | "audio" | "source") && name == "src" {
+            let decoded = decode_html5_entities(raw_val);
+            if !decoded.contains('\0')
+                && !decoded.bytes().any(|b| b <= 0x1F || b == 0x7F)
+                && valid_safe_url(decoded.trim())
+            {
+                seen.push("src");
+                out.push_str(" src=\"");
+                push_escaped_text(out, decoded.trim());
+                out.push('"');
+            }
+            continue;
+        }
+        if tag == "video" && name == "poster" {
+            let decoded = decode_html5_entities(raw_val);
+            if !decoded.contains('\0')
+                && !decoded.bytes().any(|b| b <= 0x1F || b == 0x7F)
+                && valid_safe_url(decoded.trim())
+            {
+                seen.push("poster");
+                out.push_str(" poster=\"");
+                push_escaped_text(out, decoded.trim());
+                out.push('"');
+            }
+            continue;
+        }
+        if tag == "source" && matches!(name, "type" | "media") {
+            let decoded = decode_html5_entities(raw_val);
+            if !decoded.is_empty()
+                && decoded.len() <= 128
+                && !decoded
+                    .bytes()
+                    .any(|b| b <= 0x1F || b == 0x7F || b == b'\0')
+            {
+                seen.push(name);
+                out.push(' ');
+                out.push_str(name);
+                out.push_str("=\"");
+                push_escaped_text(out, decoded.trim());
+                out.push('"');
+            }
+            continue;
+        }
+        if !is_safe_attr_key(name) {
+            continue;
+        }
+        let decoded = decode_html5_entities(raw_val);
+        if decoded.contains('\0')
+            || decoded
+                .bytes()
+                .any(|b| (b <= 0x1F && b != b'\t' && b != b'\n') || b == 0x7F)
+        {
+            continue;
+        }
+        seen.push(name);
+        out.push(' ');
+        out.push_str(name);
+        out.push_str("=\"");
+        push_escaped_text(out, &decoded);
+        out.push('"');
     }
 }
 

@@ -198,15 +198,20 @@ fn theme_cannot_hide_conditional_integrations_while_untrusted_rejects_seo() {
 #[test]
 fn prepare_full_document_for_template_defers_od_head_and_footer_for_extends_and_rejects_markers() {
     let child = r#"{% extends "layouts/base.html" %}{% block content %}<article>{{ od_content() }}</article>{% endblock %}"#;
-    assert_eq!(prepare_full_document_source_for_template(child).unwrap(), child);
+    assert_eq!(
+        prepare_full_document_source_for_template(child).unwrap(),
+        child
+    );
     let with_include = r#"{% include "partials/head.html" %}<body>{{ od_content() }}</body>"#;
     assert_eq!(
         prepare_full_document_source_for_template(with_include).unwrap(),
         with_include
     );
     assert!(
-        prepare_full_document_source_for_template(&format!("{{% extends \"b\" %}}{FULL_HEAD_MARKER}"))
-            .is_err()
+        prepare_full_document_source_for_template(&format!(
+            "{{% extends \"b\" %}}{FULL_HEAD_MARKER}"
+        ))
+        .is_err()
     );
     assert!(
         prepare_full_document_source_for_template(&format!(

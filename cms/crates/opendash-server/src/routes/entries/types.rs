@@ -31,7 +31,7 @@ pub(super) use crate::{
     },
 };
 
-pub const MAX_CONTENT_ENTRY_JSON_BYTES: usize = 768 * 1024;
+pub const MAX_CONTENT_ENTRY_JSON_BYTES: usize = 12 * 1024 * 1024;
 
 pub const MAX_METADATA_PATCH_JSON_BYTES: usize = 64 * 1024;
 

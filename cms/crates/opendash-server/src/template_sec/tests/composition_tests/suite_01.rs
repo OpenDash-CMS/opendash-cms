@@ -149,7 +149,13 @@ fn icon_security_validation_rejects_unsafe_contexts() {
         "<style>.a{color:red}</style >",
     ] {
         assert!(
-            validate_and_compile_csec_composition("t", bad, &BTreeMap::new(), CsecContentKind::NonEntry).is_err(),
+            validate_and_compile_csec_composition(
+                "t",
+                bad,
+                &BTreeMap::new(),
+                CsecContentKind::NonEntry
+            )
+            .is_err(),
             "should reject: {bad}"
         );
     }
@@ -444,10 +450,7 @@ fn theme_url_capability_is_exact_anchor_only_and_never_inherited_by_blocks() {
         );
     }
     // A nested, dormant part with a cycle or forged marker is still rejected at compile time.
-    let parts = BTreeMap::from([(
-        "dormant".into(),
-        "{{ od_part('dormant') }}".into(),
-    )]);
+    let parts = BTreeMap::from([("dormant".into(), "{{ od_part('dormant') }}".into())]);
     assert!(
         validate_and_compile_csec_composition_with_theme_urls(
             "root",

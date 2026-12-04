@@ -200,7 +200,7 @@ pub async fn upsert_entry_autosave(
     let values_json = serde_json::to_string(&merged.values)?;
     if values_json.len() > MAX_CONTENT_ENTRY_JSON_BYTES {
         return Err(ApiError::bad_request(
-            "Dữ liệu bản lưu tự động vượt giới hạn 768 KiB.",
+            "Dữ liệu bản lưu tự động vượt giới hạn 12 MiB.",
         ));
     }
     let cleared_json = serde_json::to_string(&merged.cleared_fields)?;

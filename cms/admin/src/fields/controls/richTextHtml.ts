@@ -84,7 +84,14 @@ export function serializeCleanRichHtml(root: HTMLElement): string {
   return parts.join('');
 }
 
-export function sanitizeRichHtmlForVisual(value: string): string {
+export interface RichTextSanitizeOptions {
+  unfiltered?: boolean;
+}
+
+export function sanitizeRichHtmlForVisual(value: string, opts?: RichTextSanitizeOptions): string {
+  if (opts?.unfiltered) {
+    return value.replaceAll('src="/media/', 'src="/api/admin/media/');
+  }
   const root = document.createElement('div');
   const parsed = new DOMParser().parseFromString(value, 'text/html');
   root.append(...Array.from(parsed.body.childNodes));
@@ -115,7 +122,10 @@ export function flushRichTextEditors(): boolean {
   for (const flush of flushers) if (!flush()) valid = false;
   return valid;
 }
-export function cleanRichText(html: string): string {
+export function cleanRichText(html: string, opts?: RichTextSanitizeOptions): string {
+  if (opts?.unfiltered) {
+    return html.replaceAll('src="/api/admin/media/', 'src="/media/');
+  }
   const parsed = new DOMParser().parseFromString(html, 'text/html');
   return serializeCleanRichHtml(parsed.body);
 }

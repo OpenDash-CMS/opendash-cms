@@ -13,6 +13,7 @@ pub(crate) fn validate_non_responsive_value(
     root_values: &BTreeMap<String, Value>,
     prev_root_values: Option<&BTreeMap<String, Value>>,
     in_root: bool,
+    allow_unfiltered_html: bool,
 ) -> Result<(), &'static str> {
     let req = visible && !upgrade_exempt && spec.effective_required();
     match spec.field_type {
@@ -39,6 +40,9 @@ pub(crate) fn validate_non_responsive_value(
             let Some(s) = val.as_str() else {
                 return Err("A textarea value must be a string.");
             };
+            if s.contains('\0') {
+                return Err("A textarea value must not contain NUL bytes.");
+            }
             let max_c = spec.max_chars.unwrap_or(DEFAULT_TEXTAREA_MAX_CHARS);
             let len = s.chars().count();
             if len > max_c {
@@ -49,6 +53,9 @@ pub(crate) fn validate_non_responsive_value(
             }
             if !s.is_empty() && spec.min_chars.is_some_and(|mn| len < mn) {
                 return Err("The textarea value is shorter than min_chars.");
+            }
+            if ctx == FieldContext::StudioBlock && spec.key == "html" && !s.is_empty() {
+                crate::richtext::validate_unfiltered_html(s, max_c, false)?;
             }
         }
         FieldType::Number | FieldType::Range => {
@@ -97,22 +104,41 @@ pub(crate) fn validate_non_responsive_value(
             if req && strip_richtext_to_plain(s).trim().is_empty() {
                 return Err("A required richtext field must not be empty.");
             }
+            let preserve_unchanged =
+                !allow_unfiltered_html && prev_val.and_then(Value::as_str).is_some_and(|p| p == s);
             if ctx == FieldContext::Content && in_root && spec.key == "body" {
                 if contains_blocks(s) {
-                    if s.len() > MAX_BUILDER_BLOCK_BODY_BYTES {
-                        return Err("Block body content exceeds the 384 KiB limit.");
+                    if s.contains('\0') {
+                        return Err("Nội dung RichText không được chứa ký tự NUL.");
                     }
+                    if s.len() > MAX_BUILDER_BLOCK_BODY_BYTES {
+                        return Err("Block body content exceeds the 8 MiB limit.");
+                    }
+                } else if allow_unfiltered_html || preserve_unchanged {
+                    crate::richtext::validate_unfiltered_html(
+                        s,
+                        crate::richtext::MAX_RICHTEXT_INPUT_BYTES,
+                        false,
+                    )?;
                 } else {
-                    crate::richtext::sanitize_richtext_with_limits(s, 200 * 1024, 200 * 1024)?;
+                    crate::richtext::sanitize_richtext_with_limits(
+                        s,
+                        crate::richtext::MAX_RICHTEXT_INPUT_BYTES,
+                        crate::richtext::MAX_RICHTEXT_OUTPUT_BYTES,
+                    )?;
                 }
             } else if !s.is_empty() {
-                let cleaned = sanitize_richtext(s)?;
-                if req && strip_richtext_to_plain(&cleaned).trim().is_empty() {
-                    return Err("A required richtext field must not be empty.");
-                }
                 let cap = spec.max_bytes.unwrap_or(MAX_RICHTEXT_OUTPUT_BYTES);
-                if cleaned.len() > cap {
-                    return Err("The richtext content exceeds max_bytes after sanitization.");
+                if allow_unfiltered_html || preserve_unchanged {
+                    crate::richtext::validate_unfiltered_html(s, cap, false)?;
+                } else {
+                    let cleaned = sanitize_richtext(s)?;
+                    if req && strip_richtext_to_plain(&cleaned).trim().is_empty() {
+                        return Err("A required richtext field must not be empty.");
+                    }
+                    if cleaned.len() > cap {
+                        return Err("The richtext content exceeds max_bytes after sanitization.");
+                    }
                 }
             }
         }
@@ -386,6 +412,7 @@ pub(crate) fn validate_non_responsive_value(
                 prev_root_values,
                 visible,
                 prev_visible,
+                allow_unfiltered_html,
             )?;
         }
         FieldType::Repeater => {
@@ -437,6 +464,7 @@ pub(crate) fn validate_non_responsive_value(
                     prev_root_values,
                     visible,
                     prev_visible,
+                    allow_unfiltered_html,
                 )?;
             }
         }

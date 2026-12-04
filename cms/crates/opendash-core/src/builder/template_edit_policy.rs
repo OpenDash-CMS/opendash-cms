@@ -80,7 +80,7 @@ impl TemplateEditPolicy {
             allowed_root_tags: vec!["section".into()],
             max_depth: 8,
             max_nodes: 512,
-            max_bytes: 256 * 1024,
+            max_bytes: MAX_BUILDER_JSON_BYTES,
         }
     }
 }
@@ -90,6 +90,17 @@ pub fn validate_template_edit(
     catalog: &RegistryCatalog<RegisteredBlockSchema>,
     ctx: &BuilderContextTarget,
     previous: Option<&BuilderDocument>,
+) -> Vec<TemplateEditIssue> {
+    validate_template_edit_with_html_policy(doc, policy, catalog, ctx, previous, false)
+}
+
+pub fn validate_template_edit_with_html_policy(
+    doc: &BuilderDocument,
+    policy: &TemplateEditPolicy,
+    catalog: &RegistryCatalog<RegisteredBlockSchema>,
+    ctx: &BuilderContextTarget,
+    previous: Option<&BuilderDocument>,
+    allow_unfiltered_html: bool,
 ) -> Vec<TemplateEditIssue> {
     fn slots(nodes: &[BlockNode], out: &mut Vec<String>) {
         for n in nodes {
@@ -102,7 +113,9 @@ pub fn validate_template_edit(
         }
     }
     let mut issues = Vec::new();
-    if let Err(e) = doc.validate_for_save(catalog, ctx, previous) {
+    if let Err(e) =
+        doc.validate_for_save_with_html_policy(catalog, ctx, previous, allow_unfiltered_html)
+    {
         issues.push(TemplateEditIssue::blocking(
             "template_document_invalid",
             None,

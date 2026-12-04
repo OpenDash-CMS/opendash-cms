@@ -33841,3 +33841,198 @@ msgstr ""
 #: cms:mcp-theme-errors
 msgid "Invalid theme.json: {0}"
 msgstr ""
+
+msgid "Builder exceeds the limit of 512 nodes or 8 MiB."
+msgstr ""
+
+msgid "8 MiB limit"
+msgstr ""
+
+msgid "Custom HTML"
+msgstr ""
+
+msgid "HTML Code"
+msgstr ""
+
+msgid "<section class=\"...\">...</section>"
+msgstr ""
+
+msgid "Off (Open default — allows external scripts, inline HTML and embeds)"
+msgstr ""
+
+msgid "Permissive (Allows HTTPS/self scripts & styles + iframe guard)"
+msgstr ""
+
+msgid "Strict (Script nonce + tight CSP)"
+msgstr ""
+
+msgid "Admin & Editor (Open HTML/CSS/JS authoring)"
+msgstr ""
+
+msgid "Admin only (Sanitizes new Editor HTML)"
+msgstr ""
+
+msgid "Disabled (Sanitize all rich-text & HTML blocks)"
+msgstr ""
+
+msgid "Recovery safe mode is active. Public CSP is forced to Strict and unfiltered HTML is disabled."
+msgstr ""
+
+msgid "Public Content Security Policy"
+msgstr ""
+
+msgid "Security policies apply globally and can only be changed in the default content language."
+msgstr ""
+
+msgid "Controls the Content-Security-Policy header on public pages. Admin routes always keep a strict policy."
+msgstr ""
+
+msgid "Unfiltered HTML policy"
+msgstr ""
+
+msgid "Controls which roles can save and render raw HTML, styles, scripts, and embeds in RichText and HTML blocks."
+msgstr ""
+
+msgid "od_query: unsupported sort '{0}'."
+msgstr ""
+
+msgid "Unsupported entry status '{0}'."
+msgstr ""
+
+msgid "Builder JSON exceeds 8 MiB."
+msgstr ""
+
+msgid "Template preview exceeds 8 MiB."
+msgstr ""
+
+msgid "Entry JSON exceeds 12 MiB limit."
+msgstr ""
+
+msgid "Restored content values payload exceeds 12 MiB limit."
+msgstr ""
+
+msgid "Sanitized Builder content exceeds 8 MiB limit."
+msgstr ""
+
+msgid "Merged autosave payload exceeds 12 MiB limit."
+msgstr ""
+
+msgid "Builder document exceeds 8 MiB limit."
+msgstr ""
+
+msgid "Serialized Studio body exceeds 8 MiB limit."
+msgstr ""
+
+msgid "The block props data size exceeds 4 MiB."
+msgstr ""
+
+msgid "A textarea value must not contain NUL bytes."
+msgstr ""
+
+msgid "Block body content exceeds the 8 MiB limit."
+msgstr ""
+
+msgid "The max_chars of textarea must be within 1..=4194304."
+msgstr ""
+
+msgid "RichText content exceeds the allowed size limit."
+msgstr ""
+
+msgid "RichText content must not contain reserved internal OpenDash markers."
+msgstr ""
+
+msgid "RichText content must not contain raw Builder comment boundaries."
+msgstr ""
+
+msgid "Rendered HTML exceeds the 8 MiB limit."
+msgstr ""
+
+msgid "Studio preview exceeds 8 MiB."
+msgstr ""
+
+msgid "Template parts exceed 128 expansions."
+msgstr ""
+
+msgid "Template part depth exceeds 8."
+msgstr ""
+
+msgid "Security policies apply globally and can only be changed in the default language."
+msgstr ""
+
+msgid "Unexpected Saved outcome."
+msgstr ""
+
+msgid "od_entry: id or slug is required."
+msgstr ""
+
+msgid "The template block exceeds 8 MiB."
+msgstr ""
+
+msgid "Blocks with supports_children = false must not use children_html."
+msgstr ""
+
+msgid "od_part nesting depth exceeds 8."
+msgstr ""
+
+msgid "od_part exceeds 128 expansions."
+msgstr ""
+
+msgid "CSS must not contain NUL characters."
+msgstr ""
+
+msgid "CSS violates </style> closing-tag safety."
+msgstr ""
+
+msgid "Template HTML contains NUL characters."
+msgstr ""
+
+msgid "Unclosed <style> tag."
+msgstr ""
+
+msgid "Closing </style> tag must not contain whitespace or attributes."
+msgstr ""
+
+msgid "The <style> tag is missing a closing </style> tag."
+msgstr ""
+
+msgid "od_part/od_content cannot be nested or called inside expressions."
+msgstr ""
+
+msgid "od_part only accepts a string literal part key."
+msgstr ""
+
+msgid "The number of RichText blocks exceeds the limit of 1024/request."
+msgstr ""
+
+msgid "Rendered block HTML exceeds 8 MiB."
+msgstr ""
+
+msgid "HTML after content insertion exceeds 8 MiB."
+msgstr ""
+
+msgid "Template composition exceeds 8 MiB."
+msgstr ""
+
+msgid "The template or part exceeds 8 MiB."
+msgstr ""
+
+msgid "HTML preview containing icons exceeds the 8 MiB limit."
+msgstr ""
+
+msgid "HTML preview containing images exceeds the 8 MiB limit."
+msgstr ""
+
+msgid "HTML composition exceeds 8 MiB."
+msgstr ""
+
+msgid "Part HTML exceeds 8 MiB."
+msgstr ""
+
+msgid "Preview HTML exceeds 8 MiB."
+msgstr ""
+
+msgid "Template part graph exceeds 128 occurrences."
+msgstr ""
+
+msgid "Template part graph exceeds depth 8."
+msgstr ""

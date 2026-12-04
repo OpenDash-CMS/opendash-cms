@@ -152,6 +152,7 @@ fn hydrates_all_option_field_shapes_with_nonces_and_public_filter() {
         terms: &terms,
         is_preview: false,
         tag_media_provenance: false,
+        allow_unfiltered_html: false,
     };
 
     let mut nonces = RichTextNonceTable::default();
@@ -334,6 +335,7 @@ fn hydrates_responsive_studio_block_scalars_and_nested_repeater_groups() {
         terms: &terms,
         is_preview: false,
         tag_media_provenance: false,
+        allow_unfiltered_html: false,
     };
     let hydrated =
         hydrate_field_values(&specs, &raw, &ctx, None, HydrationVisibility::All).unwrap();
@@ -426,6 +428,7 @@ fn content_public_visibility_filters_nested_private_and_admin_group_repeater_chi
         terms: &terms,
         is_preview: false,
         tag_media_provenance: false,
+        allow_unfiltered_html: false,
     };
     let mut nonces = RichTextNonceTable::default();
     let hydrated = hydrate_field_values(&specs, &raw, &ctx, Some(&mut nonces), vis).unwrap();

@@ -88,6 +88,9 @@ impl axum::extract::FromRef<AppState>
 
 impl axum::extract::FromRef<AppState> for crate::routes::public::PublicCspPolicy {
     fn from_ref(state: &AppState) -> Self {
-        Self::from_runtime(&state.runtime_config.portable, state.recovery.is_safe_mode())
+        Self::from_runtime(
+            &state.runtime_config.portable,
+            state.recovery.is_safe_mode(),
+        )
     }
 }

@@ -155,8 +155,8 @@ fn loader_inheritance_supports_od_head_and_footer_and_trusted_block_and_css_vali
     let rendered = compiled
         .render(Value::UNDEFINED, Some("<p>Post</p>"))
         .unwrap();
-    assert!(rendered.contains(crate::template_sec::composition::FULL_HEAD_MARKER));
-    assert!(rendered.contains(crate::template_sec::composition::FULL_FOOTER_MARKER));
+    assert!(rendered.contains(composition::FULL_HEAD_MARKER));
+    assert!(rendered.contains(composition::FULL_FOOTER_MARKER));
     assert!(rendered.contains("<main><p>Post</p></main>"));
 
     let schema = block_schema();
@@ -178,8 +178,10 @@ fn loader_inheritance_supports_od_head_and_footer_and_trusted_block_and_css_vali
         .is_err()
     );
     assert!(
-        validate_trusted_css_breakout_only(r#"@import url("https://fonts.example/css"); body{color:red}"#)
-            .is_ok()
+        validate_trusted_css_breakout_only(
+            r#"@import url("https://fonts.example/css"); body{color:red}"#
+        )
+        .is_ok()
     );
     assert!(validate_trusted_css_breakout_only("body{}</style >").is_err());
     assert!(validate_trusted_css_breakout_only("body{content:'\0'}").is_err());

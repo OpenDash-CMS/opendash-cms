@@ -1,5 +1,6 @@
 import { metadataLabel } from '../../i18n/metadata.ts';
 import { useEffect, useRef, useState } from 'react';
+import { useUnfilteredHtmlEnabled } from '../../auth/unfilteredHtmlContext.tsx';
 import { useI18n } from '../../i18n/index.tsx';
 import { TinyMceEditor, type TinyMceEditorProps } from './TinyMceEditor.tsx';
 import { cleanRichText, flushRichTextEditors, registerRichTextFlush } from './richTextHtml.ts';
@@ -9,6 +10,8 @@ export interface InlineRichTextEditorProps extends TinyMceEditorProps {
 }
 export function InlineRichTextEditor(props: InlineRichTextEditorProps) {
   const { __ } = useI18n();
+  const contextUnfiltered = useUnfilteredHtmlEnabled();
+  const unfiltered = props.unfilteredHtml ?? contextUnfiltered;
   const [source, setSource] = useState(false);
   const [error, setError] = useState('');
   const pending = useRef(false);
@@ -21,7 +24,7 @@ export function InlineRichTextEditor(props: InlineRichTextEditorProps) {
   }
   useEffect(() => registerRichTextFlush(() => !pending.current), []);
   useEffect(() => () => { sequence.current++; }, []);
-  const maxBytes = props.maxBytes ?? 32768;
+  const maxBytes = props.maxBytes ?? 4_194_304;
   const bytes = new TextEncoder().encode(props.value).length;
   const over = bytes > maxBytes;
   const showCounter = over || bytes >= maxBytes * 0.75;
@@ -60,7 +63,7 @@ export function InlineRichTextEditor(props: InlineRichTextEditorProps) {
         const ownerChange = props.onChange;
         void resolveRichTextMedia(html).then(() => {
           if (current !== sequence.current) return;
-          const canonical = cleanRichText(html); ownEcho.current = canonical;
+          const canonical = cleanRichText(html, { unfiltered }); ownEcho.current = canonical;
           ownerChange(canonical); pending.current = false; setError('');
         }).catch(() => { if (current === sequence.current) setError(__('Could not resolve an image. Your original content is retained.')); });
       }} className="min-h-64 w-full rounded-b-lg rounded-tl-lg border border-zinc-300 bg-zinc-50/40 p-3 font-mono text-xs leading-relaxed text-zinc-900 focus-visible:outline-2 focus-visible:outline-od-accent" />

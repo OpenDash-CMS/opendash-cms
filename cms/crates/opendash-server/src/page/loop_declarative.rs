@@ -36,6 +36,7 @@ pub(super) fn render_loop_csec_node(
         terms: &state.hydration_terms,
         is_preview,
         tag_media_provenance: true,
+        allow_unfiltered_html: state.allow_unfiltered_html,
     };
     let defaulted = def.schema.schema.apply_field_defaults(&node.props);
     let mut local_rt = crate::template_sec::RichTextNonceTable::default();

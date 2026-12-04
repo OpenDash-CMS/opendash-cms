@@ -573,7 +573,10 @@ fn tailwind_runtime_mode_and_post_nonce_injection_behave_idempotently() {
     )
     .unwrap();
     assert!(!html.contains("/assets/opendash-tailwind.css"));
-    assert_eq!(html.matches("/assets/opendash-tailwind-runtime.js").count(), 1);
+    assert_eq!(
+        html.matches("/assets/opendash-tailwind-runtime.js").count(),
+        1
+    );
     let twice = inject_tailwind_runtime_if_needed(html.clone());
     assert_eq!(twice, html);
 
@@ -581,8 +584,11 @@ fn tailwind_runtime_mode_and_post_nonce_injection_behave_idempotently() {
         "<!doctype html><html><head><title>x</title></head><body><style type=\"text/tailwindcss\">@theme { --color-ink: #111; }</style><p>hi</p></body></html>".to_owned();
     let auto = inject_tailwind_runtime_if_needed(core_with_inline);
     assert_eq!(
-        auto.matches("/assets/opendash-tailwind-runtime.js?v=").count(),
+        auto.matches("/assets/opendash-tailwind-runtime.js?v=")
+            .count(),
         1
     );
-    assert!(auto.find("/assets/opendash-tailwind-runtime.js").unwrap() < auto.find("</head>").unwrap());
+    assert!(
+        auto.find("/assets/opendash-tailwind-runtime.js").unwrap() < auto.find("</head>").unwrap()
+    );
 }

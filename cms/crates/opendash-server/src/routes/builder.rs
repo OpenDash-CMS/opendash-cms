@@ -52,10 +52,7 @@ pub async fn builder_icons(
     Ok(resp)
 }
 
-pub async fn builder(
-    State(state): State<crate::state::AppState>,
-    headers: HeaderMap,
-) -> Response {
+pub async fn builder(State(state): State<crate::state::AppState>, headers: HeaderMap) -> Response {
     let csp = super::public_csp::admin_html_csp_header(&headers, Some(&state.runtime_config));
     match AdminAssets::get("index.html") {
         Some(file) => (
@@ -353,7 +350,7 @@ fn require_builder_json(headers: &HeaderMap, bytes: &Bytes) -> ApiResult<()> {
         ));
     }
     if bytes.len() > MAX_BUILDER_JSON_BYTES {
-        return Err(ApiError::bad_request("Builder JSON vượt giới hạn 256 KiB."));
+        return Err(ApiError::bad_request("Builder JSON vượt giới hạn 8 MiB."));
     }
     Ok(())
 }

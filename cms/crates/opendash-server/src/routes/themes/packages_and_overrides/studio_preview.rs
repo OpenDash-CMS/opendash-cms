@@ -21,7 +21,7 @@ pub async fn studio_preview(
         ));
     }
     if body.len() > MAX_STUDIO_PREVIEW_JSON_BYTES {
-        return Err(ApiError::bad_request("Studio preview exceeds 512 KiB."));
+        return Err(ApiError::bad_request("Studio preview exceeds 8 MiB."));
     }
     let input: StudioPreviewRequest = serde_json::from_slice(&body)
         .map_err(|_| ApiError::bad_request("Invalid studio preview JSON."))?;

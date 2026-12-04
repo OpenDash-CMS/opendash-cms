@@ -50,8 +50,18 @@ mod tests {
     }
     #[test]
     fn absent_layout_region_is_optional_and_any_container_or_block_works() {
-        assert!(extract("<!doctype html><html><body>{{ od_content() }}</body></html>").unwrap().is_none());
-        assert!(extract("{% extends \"base.html\" %}{% block content %}{{ od_content() }}{% endblock %}").unwrap().is_none());
+        assert!(
+            extract("<!doctype html><html><body>{{ od_content() }}</body></html>")
+                .unwrap()
+                .is_none()
+        );
+        assert!(
+            extract(
+                "{% extends \"base.html\" %}{% block content %}{{ od_content() }}{% endblock %}"
+            )
+            .unwrap()
+            .is_none()
+        );
         let region = "<!-- od:layout {\"key\":\"main\"} -->\n<!-- /od:layout -->";
         for good in [
             format!("<main id=\"x\">{region}</main>"),
@@ -64,7 +74,11 @@ mod tests {
         ] {
             assert!(extract(&good).unwrap().is_some(), "expected ok for: {good}");
         }
-        assert!(replace_optional_layout_region("<div>plain</div>").unwrap().is_none());
+        assert!(
+            replace_optional_layout_region("<div>plain</div>")
+                .unwrap()
+                .is_none()
+        );
     }
     #[test]
     fn plain_less_than_text_does_not_start_a_tag_or_quote() {
@@ -192,7 +206,11 @@ fn region_ranges(source: &str) -> Result<Option<(Range<usize>, Range<usize>)>, L
                 .map(|i| pos + 4 + i + 3)
                 .ok_or_else(|| error(source, pos, "Unclosed HTML comment"))?;
             let comment = source[pos + 4..end - 3].trim();
-            if comment == "od:layout" || comment.starts_with("od:layout ") || comment.starts_with("od:layout\t") || comment.starts_with("od:layout{") {
+            if comment == "od:layout"
+                || comment.starts_with("od:layout ")
+                || comment.starts_with("od:layout\t")
+                || comment.starts_with("od:layout{")
+            {
                 if opened.is_some() || result.is_some() {
                     return Err(error(source, pos, "Duplicate or nested layout region"));
                 }

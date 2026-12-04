@@ -448,6 +448,35 @@ async fn studio_s04_unified_body_roundtrip_and_cpt_builder() {
             .json()
             .await
             .unwrap();
+        let gen_cur: Value = http
+            .get(format!("{}/api/admin/settings/general", site.base))
+            .header(header::COOKIE, &cookie)
+            .send()
+            .await
+            .unwrap()
+            .json()
+            .await
+            .unwrap();
+        let set_csp = http
+            .put(format!("{}/api/admin/settings/general", site.base))
+            .header(header::COOKIE, &cookie)
+            .header(header::ORIGIN, &site.base)
+            .header("X-CSRF-Token", &csrf)
+            .header(
+                header::IF_MATCH,
+                format!("\"v{}\"", gen_cur["version"].as_i64().unwrap()),
+            )
+            .json(&json!({
+                "site_title": gen_cur["site_title"],
+                "tagline": gen_cur["tagline"],
+                "timezone": gen_cur["timezone"],
+                "public_csp_mode": "strict"
+            }))
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(set_csp.status(), StatusCode::OK);
+
         let public_url = route_info["public_url"].as_str().unwrap();
         let pub_res = http
             .get(format!("{}{public_url}", site.base))
@@ -769,6 +798,35 @@ async fn studio_s04_rbac_xss_and_preview_csp_hardening() {
     let site = start().await;
     let http = Client::new();
     let (admin_cookie, admin_csrf) = setup_admin(&http, &site).await;
+    let gen_cur: Value = http
+        .get(format!("{}/api/admin/settings/general", site.base))
+        .header(header::COOKIE, &admin_cookie)
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    let set_policy = http
+        .put(format!("{}/api/admin/settings/general", site.base))
+        .header(header::COOKIE, &admin_cookie)
+        .header(header::ORIGIN, &site.base)
+        .header("X-CSRF-Token", &admin_csrf)
+        .header(
+            header::IF_MATCH,
+            format!("\"v{}\"", gen_cur["version"].as_i64().unwrap()),
+        )
+        .json(&json!({
+            "site_title": gen_cur["site_title"],
+            "tagline": gen_cur["tagline"],
+            "timezone": gen_cur["timezone"],
+            "public_csp_mode": "strict",
+            "unfiltered_html_policy": "admin_only"
+        }))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(set_policy.status(), StatusCode::OK);
 
     // Install & activate Theme v3
     let inst = http

@@ -24,10 +24,23 @@ pub(in crate::storage) async fn mutate_entry_builder(
     let mut normalized_candidate = None;
     let mut preflight_preview = None;
     if let EntryBuilderMutation::Save(document) = &mutation {
+        let allow = entries::resolve_caller_unfiltered_html_in_conn(
+            &mut read_tx,
+            &opendash_core::backup::PortableRuntimeConfigV1::default(),
+            false,
+            actor.user.role,
+        )
+        .await;
+        let mut clean_doc = (*document).clone();
+        entries::sanitize_disallowed_builder_doc(
+            &mut clean_doc,
+            before.opened.document.as_ref(),
+            allow,
+        );
         let state =
-            validate_entry_builder_document(&mut read_tx, &before, role, document).await?;
+            validate_entry_builder_document(&mut read_tx, &before, role, &clean_doc).await?;
         let schemas = state.unified_block_schemas()?;
-        let normalized = strip_document_default_props(document, &schemas);
+        let normalized = strip_document_default_props(&clean_doc, &schemas);
         normalized_candidate = Some(normalized.clone());
         preflight_preview = Some((state, normalized));
     }
@@ -100,13 +113,29 @@ pub(in crate::storage) async fn mutate_entry_builder(
     crate::storage::revisions::capture_baseline_if_missing_in_tx(&mut *tx, id).await?;
 
     if type_key == "pattern" {
-        let normalized_doc: Option<BuilderDocument>;
+        let mut normalized_doc: Option<BuilderDocument>;
         let (mode, document) = match mutation {
             EntryBuilderMutation::Save(document) => {
+                let allow = entries::resolve_caller_unfiltered_html_in_conn(
+                    &mut tx,
+                    &opendash_core::backup::PortableRuntimeConfigV1::default(),
+                    false,
+                    actor.user.role,
+                )
+                .await;
+                let mut clean_doc = (*document).clone();
+                entries::sanitize_disallowed_builder_doc(
+                    &mut clean_doc,
+                    current.opened.document.as_ref(),
+                    allow,
+                );
                 let state =
-                    validate_entry_builder_document(&mut tx, &current, role, document).await?;
-                let schemas = state.unified_block_schemas()?;
-                let normalized = strip_document_default_props(document, &schemas);
+                    validate_entry_builder_document(&mut tx, &current, role, &clean_doc).await?;
+                normalized_doc = Some(clean_doc);
+                let normalized = strip_document_default_props(
+                    normalized_doc.as_ref().expect("just set"),
+                    &state.unified_block_schemas()?,
+                );
                 let raw = String::from_utf8(
                     normalized
                         .to_json()
@@ -159,10 +188,23 @@ pub(in crate::storage) async fn mutate_entry_builder(
         let normalized_doc: Option<BuilderDocument>;
         let (mode_db, next_values, ref_doc) = match mutation {
             EntryBuilderMutation::Save(document) => {
+                let allow = entries::resolve_caller_unfiltered_html_in_conn(
+                    &mut tx,
+                    &opendash_core::backup::PortableRuntimeConfigV1::default(),
+                    false,
+                    actor.user.role,
+                )
+                .await;
+                let mut clean_doc = (*document).clone();
+                entries::sanitize_disallowed_builder_doc(
+                    &mut clean_doc,
+                    current.opened.document.as_ref(),
+                    allow,
+                );
                 let state =
-                    validate_entry_builder_document(&mut tx, &current, role, document).await?;
+                    validate_entry_builder_document(&mut tx, &current, role, &clean_doc).await?;
                 let schemas = state.unified_block_schemas()?;
-                let normalized = strip_document_default_props(document, &schemas);
+                let normalized = strip_document_default_props(&clean_doc, &schemas);
                 let body_blocks =
                     opendash_core::builder_blocks::serialize_builder_document_to_blocks(
                         &normalized,
@@ -170,7 +212,15 @@ pub(in crate::storage) async fn mutate_entry_builder(
                     .map_err(|err| ApiError::bad_request(err.to_string()))?;
                 let body_val = Value::String(body_blocks);
                 if let Some(body_field) = current.schema.effective_fields.get("body")
-                    && !opendash_core::content::valid_field_value(&body_field.definition, &body_val)
+                    && !opendash_core::content::valid_field_value_in_context_with_html_policy(
+                        &body_field.definition,
+                        &body_val,
+                        std::slice::from_ref(&body_field.definition),
+                        &BTreeMap::from([("body".to_owned(), body_val.clone())]),
+                        true,
+                        current.values.get("body"),
+                        allow,
+                    )
                 {
                     return Err(ApiError::bad_request(
                         "Comment block body exceeds RichText validation limit.",
@@ -202,7 +252,7 @@ pub(in crate::storage) async fn mutate_entry_builder(
         };
         let next_values_json = serde_json::to_string(&next_values).map_err(ApiError::from)?;
         if next_values_json.len() > crate::routes::entries::MAX_CONTENT_ENTRY_JSON_BYTES {
-            return Err(ApiError::bad_request("Entry JSON exceeds 768 KiB limit.").into());
+            return Err(ApiError::bad_request("Entry JSON exceeds 12 MiB limit.").into());
         }
         let affected = sqlx::query(
             "UPDATE content_entries

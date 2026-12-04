@@ -19,11 +19,9 @@ pub fn embedded_core_block_defs() -> &'static BTreeMap<String, RegisteredBlockDe
                         schema.id
                     );
                     crate::template_sec::validate_block_template_trusted(
-                        &schema.id,
-                        raw_tpl,
-                        &schema,
+                        &schema.id, raw_tpl, &schema,
                     )
-                        .expect("embedded core render.html must pass C-SEC");
+                    .expect("embedded core render.html must pass C-SEC");
                     (*raw_tpl).to_owned()
                 }
                 None => {

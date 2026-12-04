@@ -254,7 +254,7 @@ pub(crate) fn rewrite_preview_media_urls(mut view: EntryView, type_key: &str) ->
     view
 }
 
-pub const MAX_RENDER_HOOK_DOCUMENT_BYTES: usize = 2 * 1024 * 1024;
+pub const MAX_RENDER_HOOK_DOCUMENT_BYTES: usize = 16 * 1024 * 1024;
 
 pub const HEAD_END_MARKER: &str = "<!-- opendash-head-end -->";
 

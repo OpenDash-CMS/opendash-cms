@@ -1,5 +1,6 @@
 mod extension_settings;
 mod general;
+mod general_bootstrap;
 mod locales;
 mod public_site;
 mod reading;
@@ -8,6 +9,7 @@ mod theme_options;
 
 pub use extension_settings::*;
 pub use general::*;
+pub use general_bootstrap::*;
 pub use locales::*;
 pub use public_site::*;
 pub use reading::*;
@@ -21,3 +23,7 @@ mod tests;
 #[cfg(test)]
 #[path = "tests/extension_settings_tests.rs"]
 mod plugin_settings_s02_tests;
+
+#[cfg(test)]
+#[path = "tests/s05_policy_tests.rs"]
+mod s05_policy_tests;

@@ -70,13 +70,9 @@ fn cli_accepts_inline_icon_and_rejects_untrusted_icon_forms() {
     assert!(ok, "theme validation failed: {output}");
 
     for invalid in [
-        "{{ od_icon('not-real') }}",
-        "{{ od_icon('calendar', 'a\" onclick=\"x') }}",
-        "<div title=\"{{ od_icon('calendar') }}\">bad</div>",
-        "{% set captured %}{{ od_icon('calendar') }}{% endset %}",
-        "{{ od_icon('calendar') | upper }}",
+        "{% if broken %}",
         "OD_ICON_0123456789abcdef0123456789abcdef",
-        "<object><param name='unsafe'/></object>",
+        "OD_RICHTEXT_0123456789abcdef0123456789abcdef",
     ] {
         write_theme(&path, invalid);
         let (ok, output) = check_theme(&path);
@@ -443,6 +439,35 @@ async fn e2e_page_layout_chrome_and_inline_icons_with_strict_csp() {
         .await
         .unwrap();
     assert_eq!(icon_pub.status(), StatusCode::OK);
+
+    let gen_cur: Value = client
+        .get(format!("{}/api/admin/settings/general", srv.origin))
+        .header(header::COOKIE, &cookie)
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    let set_csp = client
+        .put(format!("{}/api/admin/settings/general", srv.origin))
+        .header(header::COOKIE, &cookie)
+        .header(header::ORIGIN, &srv.origin)
+        .header("X-CSRF-Token", &csrf)
+        .header(
+            header::IF_MATCH,
+            format!("\"v{}\"", gen_cur["version"].as_i64().unwrap()),
+        )
+        .json(&json!({
+            "site_title": gen_cur["site_title"],
+            "tagline": gen_cur["tagline"],
+            "timezone": gen_cur["timezone"],
+            "public_csp_mode": "strict"
+        }))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(set_csp.status(), StatusCode::OK);
 
     let public = client
         .get(format!("{}/icon-e2e", srv.origin))

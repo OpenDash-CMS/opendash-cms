@@ -198,8 +198,8 @@ async fn auto_discovery_live_edits_code_editor_security_and_cli() {
     let block_disk_before = fs::read_to_string(theme_dir.join("blocks/hero/render.html")).unwrap();
 
     for bad_block in [
-        "<section>{{ heading | safe }}</section>",
-        "<section><a href=\"{{ heading }}\">x</a></section>",
+        "<section>{% if broken %}{{ heading }}</section>",
+        "<section>OD_RICHTEXT_0123456789abcdef0123456789abcdef</section>",
     ] {
         let rej = client
             .put(format!(

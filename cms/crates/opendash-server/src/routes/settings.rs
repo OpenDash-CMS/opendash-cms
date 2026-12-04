@@ -79,12 +79,18 @@ fn map_storage_error(error: sqlx::Error) -> ApiError {
 }
 
 pub async fn general_get(
-    State(db): State<SqlitePool>,
+    State(state): State<AppState>,
     headers: HeaderMap,
     HostQuery(query): HostQuery<LocaleQuery>,
 ) -> ApiResult<Response> {
-    require_admin(&headers, &db).await?;
-    let current = settings::get_general_for_locale(&db, query.locale.as_deref()).await?;
+    require_admin(&headers, &state.db).await?;
+    let current = settings::get_general_for_locale_with_policies(
+        &state.db,
+        query.locale.as_deref(),
+        &state.runtime_config.portable,
+        state.recovery.is_safe_mode(),
+    )
+    .await?;
     Ok(settings_response(current))
 }
 
@@ -106,9 +112,13 @@ pub async fn timezones_get(
 static GENERAL_SAVE_CACHE_LOCK: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
 
 pub async fn admin_i18n_bootstrap(State(state): State<AppState>) -> ApiResult<Response> {
-    let bootstrap =
-        settings::get_admin_i18n_bootstrap_with_registry(&state.db, Some(&state.catalog_registry))
-            .await?;
+    let bootstrap = settings::get_admin_i18n_bootstrap_with_policies(
+        &state.db,
+        Some(&state.catalog_registry),
+        &state.runtime_config.portable,
+        state.recovery.is_safe_mode(),
+    )
+    .await?;
     Ok((no_store_headers(None), Json(bootstrap)).into_response())
 }
 
@@ -130,10 +140,16 @@ pub async fn general_put(
     let outcome = tokio::spawn(async move {
         let _lease = lease;
         let _cache_guard = cache_guard;
-        let outcome =
-            settings::save_general_for_locale(&state.db, query.locale.as_deref(), input, version)
-                .await
-                .map_err(map_storage_error)?;
+        let outcome = settings::save_general_for_locale_with_policies(
+            &state.db,
+            query.locale.as_deref(),
+            input,
+            version,
+            &state.runtime_config.portable,
+            state.recovery.is_safe_mode(),
+        )
+        .await
+        .map_err(map_storage_error)?;
         if let SaveOutcome::Saved(ref saved) = outcome
             && let Ok(mut guard) = state.ui_locale.write()
         {
@@ -148,30 +164,7 @@ pub async fn general_put(
     })??;
     match outcome {
         SaveOutcome::Saved(saved) => Ok(settings_response(saved)),
-        SaveOutcome::Stale => Err(ApiError::precondition_failed(
-            "Dữ liệu đã thay đổi ở một tab khác. Form chưa lưu vẫn được giữ lại.",
-        )),
-        SaveOutcome::InvalidTimezone => Err(ApiError::bad_request(
-            "Múi giờ không có trong danh mục IANA tzdb 2026f.",
-        )),
-        SaveOutcome::SecondaryTimezoneLocked => Err(ApiError::bad_request(
-            "Múi giờ là cấu hình toàn cục và chỉ được thay đổi ở ngôn ngữ mặc định.",
-        )),
-        SaveOutcome::InvalidCmsLocale => Err(ApiError::bad_request(
-            "Ngôn ngữ CMS không có trong danh mục hỗ trợ.",
-        )),
-        SaveOutcome::SecondaryCmsLocaleLocked => Err(ApiError::bad_request(
-            "Ngôn ngữ CMS là cấu hình toàn cục và chỉ được thay đổi ở ngôn ngữ mặc định.",
-        )),
-        SaveOutcome::InvalidDateFormat => Err(ApiError::bad_request("Invalid date format.")),
-        SaveOutcome::SecondaryDateFormatLocked => Err(ApiError::bad_request(
-            "The date format is a global setting and can only be changed in the default language.",
-        )),
-        SaveOutcome::InvalidTimeFormat => Err(ApiError::bad_request("Invalid time format.")),
-        SaveOutcome::SecondaryTimeFormatLocked => Err(ApiError::bad_request(
-            "The time format is a global setting and can only be changed in the default language.",
-        )),
-        SaveOutcome::InvalidLocale(msg) => Err(ApiError::bad_request(msg)),
+        other => Err(settings::general_save_error(other)),
     }
 }
 

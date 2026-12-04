@@ -23,7 +23,7 @@ import {
 
 export const MAX_BUILDER_DEPTH = 8;
 export const MAX_BUILDER_NODES = 512;
-export const MAX_BUILDER_BYTES = 256 * 1024;
+export const MAX_BUILDER_BYTES = 8 * 1024 * 1024;
 export const MAX_BUILDER_LISTS = 8;
 export const MAX_BUILDER_PATTERN_INSTANCES = 16;
 export const MAX_BUILDER_CONTENT_SLOTS = 1;

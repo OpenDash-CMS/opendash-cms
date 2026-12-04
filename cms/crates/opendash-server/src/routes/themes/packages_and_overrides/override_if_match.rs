@@ -142,8 +142,8 @@ pub async fn template_overrides_preview(
             "Expected application/json.",
         ));
     }
-    if body.len() > 256 * 1024 {
-        return Err(ApiError::bad_request("Template preview exceeds 256 KiB."));
+    if body.len() > super::MAX_STUDIO_PREVIEW_JSON_BYTES {
+        return Err(ApiError::bad_request("Template preview exceeds 8 MiB."));
     }
     let expected = override_if_match(&request_headers)?;
     let input: TemplateOverridePreviewInput = serde_json::from_slice(&body)

@@ -15,7 +15,7 @@ pub(super) use crate::{
 pub const BUILDER_SCHEMA_VERSION: u32 = 1;
 pub const MAX_BUILDER_NODES: usize = 512;
 pub const MAX_BUILDER_DEPTH: usize = 8;
-pub const MAX_BUILDER_JSON_BYTES: usize = 256 * 1024;
+pub const MAX_BUILDER_JSON_BYTES: usize = 8 * 1024 * 1024;
 pub const MAX_BUILDER_LISTS_PER_REQUEST: usize = 8;
 pub const MAX_BUILDER_LISTS: usize = MAX_BUILDER_LISTS_PER_REQUEST;
 pub const MAX_BUILDER_PATTERN_INSTANCES: usize = 16;

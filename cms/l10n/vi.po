@@ -33885,3 +33885,198 @@ msgstr "Mục '{0}' phải chỉ định đúng một trong `content` hoặc `de
 #: cms:mcp-theme-errors
 msgid "Invalid theme.json: {0}"
 msgstr "theme.json không hợp lệ: {0}"
+
+msgid "Builder exceeds the limit of 512 nodes or 8 MiB."
+msgstr "Builder vượt giới hạn 512 node hoặc 8 MiB."
+
+msgid "8 MiB limit"
+msgstr "Giới hạn 8 MiB"
+
+msgid "Custom HTML"
+msgstr "HTML tùy chỉnh"
+
+msgid "HTML Code"
+msgstr "Mã HTML"
+
+msgid "<section class=\"...\">...</section>"
+msgstr "<section class=\"...\">...</section>"
+
+msgid "Off (Open default — allows external scripts, inline HTML and embeds)"
+msgstr "Tắt (Mặc định mở — cho phép script ngoài, HTML nội tuyến và nhúng iframe)"
+
+msgid "Permissive (Allows HTTPS/self scripts & styles + iframe guard)"
+msgstr "Mở vừa (Cho phép script/style HTTPS/self và bảo vệ iframe)"
+
+msgid "Strict (Script nonce + tight CSP)"
+msgstr "Chặt chẽ (Bắt buộc script nonce + CSP nghiêm ngặt)"
+
+msgid "Admin & Editor (Open HTML/CSS/JS authoring)"
+msgstr "Admin & Editor (Cho phép soạn HTML/CSS/JS tự do)"
+
+msgid "Admin only (Sanitizes new Editor HTML)"
+msgstr "Chỉ Admin (Lọc HTML mới của Editor)"
+
+msgid "Disabled (Sanitize all rich-text & HTML blocks)"
+msgstr "Tắt (Lọc toàn bộ HTML trong RichText và block HTML)"
+
+msgid "Recovery safe mode is active. Public CSP is forced to Strict and unfiltered HTML is disabled."
+msgstr "Chế độ an toàn khôi phục đang bật. CSP công khai bị khóa ở mức Chặt chẽ và tắt HTML không lọc."
+
+msgid "Public Content Security Policy"
+msgstr "Chính sách bảo mật nội dung công khai (CSP)"
+
+msgid "Security policies apply globally and can only be changed in the default content language."
+msgstr "Chính sách bảo mật áp dụng toàn trang và chỉ đổi được ở ngôn ngữ nội dung mặc định."
+
+msgid "Controls the Content-Security-Policy header on public pages. Admin routes always keep a strict policy."
+msgstr "Kiểm soát header Content-Security-Policy trên các trang công khai. Khu vực quản trị luôn giữ chính sách chặt chẽ."
+
+msgid "Unfiltered HTML policy"
+msgstr "Chính sách HTML không lọc"
+
+msgid "Controls which roles can save and render raw HTML, styles, scripts, and embeds in RichText and HTML blocks."
+msgstr "Quy định vai trò được lưu và hiển thị HTML, style, script và mã nhúng thô trong RichText và block HTML."
+
+msgid "od_query: unsupported sort '{0}'."
+msgstr "od_query: không hỗ trợ kiểu sắp xếp '{0}'."
+
+msgid "Unsupported entry status '{0}'."
+msgstr "Không hỗ trợ trạng thái nội dung '{0}'."
+
+msgid "Builder JSON exceeds 8 MiB."
+msgstr "Builder JSON vượt giới hạn 8 MiB."
+
+msgid "Template preview exceeds 8 MiB."
+msgstr "Bản xem trước template vượt quá 8 MiB."
+
+msgid "Entry JSON exceeds 12 MiB limit."
+msgstr "JSON nội dung vượt giới hạn 12 MiB."
+
+msgid "Restored content values payload exceeds 12 MiB limit."
+msgstr "Dữ liệu nội dung vượt giới hạn 12 MiB."
+
+msgid "Sanitized Builder content exceeds 8 MiB limit."
+msgstr "Nội dung Builder vượt quá giới hạn 8 MiB sau khi dọn."
+
+msgid "Merged autosave payload exceeds 12 MiB limit."
+msgstr "Dữ liệu bản lưu tự động vượt giới hạn 12 MiB."
+
+msgid "Builder document exceeds 8 MiB limit."
+msgstr "Builder document vượt giới hạn 8 MiB."
+
+msgid "Serialized Studio body exceeds 8 MiB limit."
+msgstr "Body Studio vượt quá giới hạn 8 MiB."
+
+msgid "The block props data size exceeds 4 MiB."
+msgstr "Dữ liệu props của block vượt quá giới hạn 4 MiB."
+
+msgid "A textarea value must not contain NUL bytes."
+msgstr "Giá trị vùng văn bản không được chứa ký tự NUL."
+
+msgid "Block body content exceeds the 8 MiB limit."
+msgstr "Nội dung block body vượt giới hạn 8 MiB."
+
+msgid "The max_chars of textarea must be within 1..=4194304."
+msgstr "max_chars của textarea phải nằm trong 1..=4194304."
+
+msgid "RichText content exceeds the allowed size limit."
+msgstr "Nội dung RichText vượt quá giới hạn kích thước cho phép."
+
+msgid "RichText content must not contain reserved internal OpenDash markers."
+msgstr "Nội dung RichText không được chứa dấu nội bộ OpenDash."
+
+msgid "RichText content must not contain raw Builder comment boundaries."
+msgstr "Nội dung RichText không được chứa ranh giới comment Builder thô."
+
+msgid "Rendered HTML exceeds the 8 MiB limit."
+msgstr "HTML render vượt quá giới hạn 8 MiB."
+
+msgid "Studio preview exceeds 8 MiB."
+msgstr "Bản xem trước Studio vượt quá 8 MiB."
+
+msgid "Template parts exceed 128 expansions."
+msgstr "Template parts vượt quá 128 lần mở rộng."
+
+msgid "Template part depth exceeds 8."
+msgstr "Độ sâu template part vượt giới hạn 8."
+
+msgid "Security policies apply globally and can only be changed in the default language."
+msgstr "Chính sách bảo mật áp dụng toàn trang và chỉ có thể thay đổi ở ngôn ngữ mặc định."
+
+msgid "Unexpected Saved outcome."
+msgstr "Trạng thái Saved không mong đợi."
+
+msgid "od_entry: id or slug is required."
+msgstr "od_entry: cần cung cấp id hoặc slug."
+
+msgid "The template block exceeds 8 MiB."
+msgstr "Template block vượt giới hạn 8 MiB."
+
+msgid "Blocks with supports_children = false must not use children_html."
+msgstr "Block có supports_children = false không được sử dụng biến children_html."
+
+msgid "od_part nesting depth exceeds 8."
+msgstr "Độ sâu od_part vượt giới hạn 8."
+
+msgid "od_part exceeds 128 expansions."
+msgstr "od_part vượt quá 128 lần mở rộng."
+
+msgid "CSS must not contain NUL characters."
+msgstr "CSS không được chứa ký tự NUL."
+
+msgid "CSS violates </style> closing-tag safety."
+msgstr "CSS vi phạm an toàn thẻ đóng </style."
+
+msgid "Template HTML contains NUL characters."
+msgstr "Template HTML chứa ký tự NUL."
+
+msgid "Unclosed <style> tag."
+msgstr "Thẻ <style> chưa được đóng."
+
+msgid "Closing </style> tag must not contain whitespace or attributes."
+msgstr "Thẻ đóng </style> không được chứa khoảng trắng hoặc thuộc tính."
+
+msgid "The <style> tag is missing a closing </style> tag."
+msgstr "Thẻ <style> thiếu thẻ đóng </style>."
+
+msgid "od_part/od_content cannot be nested or called inside expressions."
+msgstr "od_part/od_content không được lồng hoặc gọi trong biểu thức."
+
+msgid "od_part only accepts a string literal part key."
+msgstr "od_part chỉ chấp nhận khóa part dạng chuỗi hằng số."
+
+msgid "The number of RichText blocks exceeds the limit of 1024/request."
+msgstr "Số lượng khối RichText vượt giới hạn 1024/request."
+
+msgid "Rendered block HTML exceeds 8 MiB."
+msgstr "HTML render của block vượt quá giới hạn 8 MiB."
+
+msgid "HTML after content insertion exceeds 8 MiB."
+msgstr "HTML sau khi chèn nội dung vượt quá giới hạn 8 MiB."
+
+msgid "Template composition exceeds 8 MiB."
+msgstr "Template composition vượt giới hạn 8 MiB."
+
+msgid "The template or part exceeds 8 MiB."
+msgstr "Template hoặc part vượt giới hạn 8 MiB."
+
+msgid "HTML preview containing icons exceeds the 8 MiB limit."
+msgstr "HTML xem trước chứa icon vượt quá giới hạn 8 MiB."
+
+msgid "HTML preview containing images exceeds the 8 MiB limit."
+msgstr "HTML xem trước chứa hình ảnh vượt quá giới hạn 8 MiB."
+
+msgid "HTML composition exceeds 8 MiB."
+msgstr "Kết hợp HTML vượt giới hạn 8 MiB."
+
+msgid "Part HTML exceeds 8 MiB."
+msgstr "HTML part vượt quá giới hạn 8 MiB."
+
+msgid "Preview HTML exceeds 8 MiB."
+msgstr "HTML preview vượt quá giới hạn 8 MiB."
+
+msgid "Template part graph exceeds 128 occurrences."
+msgstr "Đồ thị template part vượt quá 128 lần xuất hiện."
+
+msgid "Template part graph exceeds depth 8."
+msgstr "Đồ thị template part vượt quá độ sâu 8."

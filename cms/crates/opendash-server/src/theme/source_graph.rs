@@ -97,8 +97,8 @@ mod tests {
             validate_default_source_graph(&BTreeMap::new(), &[vec!["missing".into()]]).is_err()
         );
         let parts = BTreeMap::from([("leaf".into(), vec![])]);
-        assert!(validate_default_source_graph(&parts, &[vec!["leaf".into(); 32]]).is_ok());
-        assert!(validate_default_source_graph(&parts, &[vec!["leaf".into(); 33]]).is_err());
+        assert!(validate_default_source_graph(&parts, &[vec!["leaf".into(); 128]]).is_ok());
+        assert!(validate_default_source_graph(&parts, &[vec!["leaf".into(); 129]]).is_err());
     }
 }
 

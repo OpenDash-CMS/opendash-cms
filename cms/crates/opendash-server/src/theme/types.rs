@@ -392,7 +392,12 @@ fn validate_theme_files_detailed_inner(
                 })?
         };
         document
-            .validate_for_save(&block_catalog, &BuilderContextTarget::ThemePattern, None)
+            .validate_for_save_with_html_policy(
+                &block_catalog,
+                &BuilderContextTarget::ThemePattern,
+                None,
+                true,
+            )
             .map_err(|_| {
                 bad_request_err(
                     &pattern.file,

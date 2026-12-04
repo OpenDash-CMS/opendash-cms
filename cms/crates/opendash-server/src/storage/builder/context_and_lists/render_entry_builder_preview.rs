@@ -23,9 +23,15 @@ pub(in crate::storage) async fn render_entry_builder_preview(
     )
     .await?;
     let forms = resolve_contact_forms_in_tx(tx, document).await?;
-    let patterns =
-        resolve_patterns_in_tx_with_budget(tx, state, document, shared_preview, &mut budget, page::BlockTemplateCache::global())
-            .await?;
+    let patterns = resolve_patterns_in_tx_with_budget(
+        tx,
+        state,
+        document,
+        shared_preview,
+        &mut budget,
+        page::BlockTemplateCache::global(),
+    )
+    .await?;
     let parts = BTreeMap::new();
     let context = Some(page::BuilderTemplateContext {
         fmt_cfg: None,
@@ -286,12 +292,13 @@ impl BuilderRenderContext {
     #[cfg(test)]
     pub fn validate(&self, document: &BuilderDocument) -> ApiResult<()> {
         document
-            .validate_for_save(
+            .validate_for_save_with_html_policy(
                 &self.unified_block_schemas()?,
                 &BuilderContextTarget::EntryBody {
                     content_type: "page".to_owned(),
                 },
                 None,
+                self.allow_unfiltered_html,
             )
             .map_err(|error| ApiError::bad_request(error.to_string()))
     }

@@ -542,14 +542,14 @@ fn patch_field_distinguishes_omitted_clear_and_set() {
 }
 
 #[test]
-fn richtext_allows_384kib_blocks_and_200kib_classic_body_bytes() {
+fn richtext_allows_8mib_blocks_and_4mib_classic_body_bytes() {
     let field = crate::field_schema::FieldSpec::new(
         crate::field_schema::FieldType::Richtext,
         "body",
         "Nội dung",
     );
-    let plain_over_200k = "a".repeat(200 * 1024 + 1);
-    assert!(!valid_field_value(&field, &json!(plain_over_200k)));
+    let plain_over_4m = "a".repeat(crate::richtext::MAX_RICHTEXT_INPUT_BYTES + 1);
+    assert!(!valid_field_value(&field, &json!(plain_over_4m)));
 
     let block_250k = format!(
         "<!-- od:text {{\"id\":\"t1\"}} -->\n{}\n<!-- /od:text -->",
@@ -557,9 +557,9 @@ fn richtext_allows_384kib_blocks_and_200kib_classic_body_bytes() {
     );
     assert!(valid_field_value(&field, &json!(block_250k)));
 
-    let block_over_384k = format!(
+    let block_over_8m = format!(
         "<!-- od:text {{\"id\":\"t1\"}} -->\n{}\n<!-- /od:text -->",
         "a".repeat(crate::builder_blocks::MAX_BUILDER_BLOCK_BODY_BYTES)
     );
-    assert!(!valid_field_value(&field, &json!(block_over_384k)));
+    assert!(!valid_field_value(&field, &json!(block_over_8m)));
 }

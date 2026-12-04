@@ -52,13 +52,22 @@ pub(in crate::storage) async fn document_issues_in_tx(
 ) -> ApiResult<Vec<TemplateEditIssue>> {
     let catalog = crate::storage::page::load_unified_block_catalog_in_conn(&mut **tx).await?;
     let ctx = current_editor_context(tx, target).await?;
-    Ok(opendash_core::builder::validate_template_edit(
-        document,
-        &edit_policy(target, active),
-        &catalog,
-        &ctx,
-        prior,
-    ))
+    let html_policy = crate::storage::settings::effective_unfiltered_html_policy_in_conn(
+        &mut **tx,
+        &opendash_core::backup::PortableRuntimeConfigV1::default(),
+        false,
+    )
+    .await;
+    Ok(
+        opendash_core::builder::validate_template_edit_with_html_policy(
+            document,
+            &edit_policy(target, active),
+            &catalog,
+            &ctx,
+            prior,
+            html_policy.allows_admin_role(true),
+        ),
+    )
 }
 
 /// Check the active root and every effective caller when changing a shared part.
@@ -174,8 +183,20 @@ pub(in crate::storage) async fn validate_effective_roles_in_tx(
                         data_context: role.clone(),
                         caller_tokens: crate::theme::caller_tokens(&root_ctx),
                     };
-                    doc.validate_for_save(&schemas, &ctx, Some(doc))
-                        .map_err(|e| ApiError::bad_request(e.to_string()))?;
+                    let html_policy =
+                        crate::storage::settings::effective_unfiltered_html_policy_in_conn(
+                            &mut **tx,
+                            &opendash_core::backup::PortableRuntimeConfigV1::default(),
+                            false,
+                        )
+                        .await;
+                    doc.validate_for_save_with_html_policy(
+                        &schemas,
+                        &ctx,
+                        Some(doc),
+                        html_policy.allows_admin_role(true),
+                    )
+                    .map_err(|e| ApiError::bad_request(e.to_string()))?;
                 }
                 pending.push((
                     role,

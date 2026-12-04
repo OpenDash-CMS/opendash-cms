@@ -1,6 +1,6 @@
 use super::*;
 #[allow(clippy::too_many_arguments)]
-
+#[allow(clippy::too_many_arguments)]
 pub fn validate_field_value(
     spec: &FieldSpec,
     ctx: FieldContext,
@@ -13,6 +13,37 @@ pub fn validate_field_value(
     root_values: &BTreeMap<String, Value>,
     prev_root_values: Option<&BTreeMap<String, Value>>,
     in_root: bool,
+) -> Result<(), &'static str> {
+    validate_field_value_with_html_policy(
+        spec,
+        ctx,
+        raw_val,
+        visible,
+        prev_visible,
+        upgrade_exempt,
+        prev_val,
+        root_specs,
+        root_values,
+        prev_root_values,
+        in_root,
+        false,
+    )
+}
+
+#[allow(clippy::too_many_arguments)]
+pub fn validate_field_value_with_html_policy(
+    spec: &FieldSpec,
+    ctx: FieldContext,
+    raw_val: &Value,
+    visible: bool,
+    prev_visible: bool,
+    upgrade_exempt: bool,
+    prev_val: Option<&Value>,
+    root_specs: &[FieldSpec],
+    root_values: &BTreeMap<String, Value>,
+    prev_root_values: Option<&BTreeMap<String, Value>>,
+    in_root: bool,
+    allow_unfiltered_html: bool,
 ) -> Result<(), &'static str> {
     if spec.responsive && ctx == FieldContext::StudioBlock {
         if let Some(obj) = raw_val.as_object() {
@@ -45,6 +76,7 @@ pub fn validate_field_value(
                             root_values,
                             prev_root_values,
                             in_root,
+                            allow_unfiltered_html,
                         )?;
                     }
                 }
@@ -67,6 +99,7 @@ pub fn validate_field_value(
         root_values,
         prev_root_values,
         in_root,
+        allow_unfiltered_html,
     )
 }
 
@@ -220,11 +253,10 @@ pub(crate) fn collect_media_recursive(
         match spec.field_type {
             FieldType::Richtext => {
                 if let Some(raw) = val.as_str() {
-                    let (max_in, max_out) = if spec.key == "body" {
-                        (200 * 1024, 200 * 1024)
-                    } else {
-                        (65_536, 32_768)
-                    };
+                    let (max_in, max_out) = (
+                        crate::richtext::MAX_RICHTEXT_INPUT_BYTES,
+                        crate::richtext::MAX_RICHTEXT_OUTPUT_BYTES,
+                    );
                     if let Ok(ids) = crate::richtext::extract_richtext_media_ids_with_limits(
                         raw, max_in, max_out,
                     ) {
@@ -310,11 +342,10 @@ pub(crate) fn collect_public_media_recursive(
         match spec.field_type {
             FieldType::Richtext => {
                 if let Some(raw) = val.as_str() {
-                    let (max_in, max_out) = if spec.key == "body" {
-                        (200 * 1024, 200 * 1024)
-                    } else {
-                        (65_536, 32_768)
-                    };
+                    let (max_in, max_out) = (
+                        crate::richtext::MAX_RICHTEXT_INPUT_BYTES,
+                        crate::richtext::MAX_RICHTEXT_OUTPUT_BYTES,
+                    );
                     if let Ok(ids) = crate::richtext::extract_richtext_media_ids_with_limits(
                         raw, max_in, max_out,
                     ) {

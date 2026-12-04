@@ -429,8 +429,13 @@ pub(crate) fn validate_put_candidate(
                     },
                 );
             }
-            doc.validate_for_save(&catalog, &BuilderContextTarget::ThemePattern, None)
-                .map_err(|e| diag_err(rel_path, "invalid_pattern_ast", e.to_string()))?;
+            doc.validate_for_save_with_html_policy(
+                &catalog,
+                &BuilderContextTarget::ThemePattern,
+                None,
+                true,
+            )
+            .map_err(|e| diag_err(rel_path, "invalid_pattern_ast", e.to_string()))?;
         }
         "template" | "template_part" | "page_layout" | "loader_template" => {
             validate_theme_sources_for_sim(&sim_files, expected_theme_id)?;

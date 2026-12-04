@@ -7,6 +7,27 @@ pub async fn prepare_composite_entry_save(
     entry_id: Option<i64>,
     input: &CompositeEntrySaveInput,
 ) -> ApiResult<CompositePreflightPlan> {
+    prepare_composite_entry_save_with_policy(
+        db,
+        actor,
+        type_key,
+        entry_id,
+        input,
+        &opendash_core::backup::PortableRuntimeConfigV1::default(),
+        false,
+    )
+    .await
+}
+
+pub async fn prepare_composite_entry_save_with_policy(
+    db: &SqlitePool,
+    actor: &SessionContext,
+    type_key: &str,
+    entry_id: Option<i64>,
+    input: &CompositeEntrySaveInput,
+    cfg: &opendash_core::backup::PortableRuntimeConfigV1,
+    recovery_safe_mode: bool,
+) -> ApiResult<CompositePreflightPlan> {
     forbid_generic_pattern_write(type_key)?;
     let client_token = input
         .expected_schema_token
@@ -344,24 +365,40 @@ pub async fn prepare_composite_entry_save(
         }
     };
 
-    let merged_input = ContentEntryInput {
+    let mut merged_input = ContentEntryInput {
         title: input.title.clone(),
         slug: input.slug.clone(),
         locale: Some(plan_locale.clone()),
         values: merged_values,
         term_ids: merged_term_ids,
     };
+    let mut conn = db.acquire().await?;
+    let catalog = crate::storage::page::load_unified_block_catalog_in_conn(&mut conn).await?;
+    let allow_unfiltered =
+        resolve_caller_unfiltered_html_in_conn(&mut conn, cfg, recovery_safe_mode, actor.user.role)
+            .await;
+    sanitize_disallowed_entry_values(
+        &effective,
+        &mut merged_input.values,
+        preflight_prev_values.as_ref(),
+        allow_unfiltered,
+        Some(&catalog),
+    );
     merged_input
-        .validate_against_effective(&effective, &loc_ctx)
+        .validate_against_effective_with_html_policy(
+            &effective,
+            &loc_ctx,
+            preflight_prev_values.as_ref(),
+            allow_unfiltered,
+        )
         .map_err(ApiError::unprocessable)?;
 
-    crate::storage::media::require_existing_effective_references(
-        db,
+    crate::storage::media::require_existing_effective_references_in_tx(
+        &mut conn,
         &effective,
         &merged_input.values,
     )
     .await?;
-    let mut conn = db.acquire().await?;
     validate_effective_relational_refs_in_conn(
         &mut conn,
         &effective,
@@ -377,7 +414,6 @@ pub async fn prepare_composite_entry_save(
         && opendash_core::builder_blocks::contains_blocks(body)
     {
         validated_entry_block_refs_in_conn(&mut conn, body).await?;
-        let catalog = crate::storage::page::load_unified_block_catalog_in_conn(&mut conn).await?;
         let caller_role = actor_field_role(actor.user.role);
         let allowed_context_fields: Vec<String> = effective
             .effective_fields

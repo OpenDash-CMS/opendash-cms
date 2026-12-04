@@ -49,7 +49,9 @@ async fn seed_fixture_db(dir: &TempDirGuard) -> sqlx::SqlitePool {
     .bind(json!({"body":"<p>Body rich <strong>HTML</strong></p>","excerpt":"Published summary"}).to_string())
     .execute(&db).await.unwrap();
     sqlx::query("UPDATE content_entries SET publication_status = 'published' WHERE id = 1")
-        .execute(&db).await.unwrap();
+        .execute(&db)
+        .await
+        .unwrap();
     sqlx::query(
         "INSERT INTO content_entries(id, content_type_key, slug, title, values_json, publication_status, locale, translation_group_id)
          VALUES(2, 'post', 'draft-post', 'Draft 100% Post', ?, 'draft', 'vi', 'tg-2')",
@@ -69,7 +71,10 @@ async fn seed_fixture_db(dir: &TempDirGuard) -> sqlx::SqlitePool {
     db
 }
 
-fn render_with_bridge(bridge: Arc<TemplateQueryBridge>, src: &str) -> Result<(String, RichTextNonceTable), String> {
+fn render_with_bridge(
+    bridge: Arc<TemplateQueryBridge>,
+    src: &str,
+) -> Result<(String, RichTextNonceTable), String> {
     let mut env = Environment::new();
     bridge.clone().install_into(&mut env);
     env.add_template("tpl", src).map_err(|e| e.to_string())?;
@@ -79,7 +84,9 @@ fn render_with_bridge(bridge: Arc<TemplateQueryBridge>, src: &str) -> Result<(St
         .render(minijinja::Value::UNDEFINED)
         .map_err(|e| e.to_string())?;
     let mut table = RichTextNonceTable::default();
-    bridge.drain_richtext_nonces(&mut table).map_err(str::to_owned)?;
+    bridge
+        .drain_richtext_nonces(&mut table)
+        .map_err(str::to_owned)?;
     Ok((out, table))
 }
 
@@ -123,11 +130,23 @@ async fn od_query_helpers_enforce_visibility_like_escaping_options_and_richtext_
     )
     .unwrap();
 
-    assert!(out.contains("count=1|first=published-percent_post|body_absent=true|with_body_nonce=true|"), "{out}");
-    assert!(out.contains("full_slug=published-percent_post|has_nonce=true|"), "{out}");
+    assert!(
+        out.contains("count=1|first=published-percent_post|body_absent=true|with_body_nonce=true|"),
+        "{out}"
+    );
+    assert!(
+        out.contains("full_slug=published-percent_post|has_nonce=true|"),
+        "{out}"
+    );
     assert!(out.contains("draft_none=true|terms_non_empty=1|"), "{out}");
-    assert!(out.contains("menu_title=Primary Nav|menu_item=Docs|"), "{out}");
-    assert!(out.contains("opt=OpenDash|priv=blocked|sopt=hi@opendash.vn|spriv=blocked"), "{out}");
+    assert!(
+        out.contains("menu_title=Primary Nav|menu_item=Docs|"),
+        "{out}"
+    );
+    assert!(
+        out.contains("opt=OpenDash|priv=blocked|sopt=hi@opendash.vn|spriv=blocked"),
+        "{out}"
+    );
     assert!(!rt.is_empty());
 
     // LIKE '%' wildcard must NOT match unrelated rows unless '%' literal is in row.

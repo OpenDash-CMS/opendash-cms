@@ -9,8 +9,8 @@ export interface BlockSpan {
 }
 export type BodySpan = HtmlSpan | OpaqueSpan | BlockSpan;
 export interface MixedBody { source: string; spans: BodySpan[]; diagnostic: string | null; }
-export const BLOCK_BODY_BYTES = 384 * 1024;
-export const TEXT_CHARS = 16384;
+export const BLOCK_BODY_BYTES = 8 * 1024 * 1024;
+export const TEXT_CHARS = 4_194_304;
 const BLOCK_ID = /^[a-z0-9][a-z0-9-]*\/[a-z0-9][a-z0-9-]*$/;
 export function commentJson(value: unknown): string {
   return JSON.stringify(value).replace(/</g, '\\u003c').replace(/>/g, '\\u003e').replace(/--/g, '\\u002d\\u002d');
@@ -25,7 +25,7 @@ function marker(source: string, from: number): number {
   return -1;
 }
 export function parseMixedBody(source: string): MixedBody {
-  if (new TextEncoder().encode(source).length > BLOCK_BODY_BYTES) throw new Error('Body exceeds 384 KiB.');
+  if (new TextEncoder().encode(source).length > BLOCK_BODY_BYTES) throw new Error('Body exceeds 8 MiB.');
   const ids = new Set<string>();
   let cursor = 0; let nodeCount = 0;
   const html = (start: number, end: number): HtmlSpan => ({ kind: 'html', start, end, raw: source.slice(start, end) });

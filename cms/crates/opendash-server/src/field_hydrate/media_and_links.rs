@@ -49,9 +49,20 @@ pub(crate) fn render_richtext_media(
         if let Some((id, tail)) = part.split_once("/file\"")
             && let Some(url) = media.get(id).and_then(readable_media_file_url)
         {
+            let tag_tail = tail.split('>').next().unwrap_or("");
             result.push_str("<img src=\"");
             result.push_str(&url);
             result.push('"');
+            if !tag_tail.contains("data-od-media-id=")
+                && id.len() == 64
+                && id
+                    .bytes()
+                    .all(|b| b.is_ascii_hexdigit() && !b.is_ascii_uppercase())
+            {
+                result.push_str(" data-od-media-id=\"");
+                result.push_str(id);
+                result.push('"');
+            }
             result.push_str(tail);
         } else {
             result.push_str(marker);

@@ -21,8 +21,7 @@ pub(super) struct OwnedPublicTemplateData {
     pub(super) archive_entries: Vec<content_render::EntryView>,
     pub(super) content_type: Option<content_render::ArchiveTypeSummary>,
     pub(super) term: Option<content_render::TermRenderSummary>,
-    pub(super) query_bridge:
-        Option<std::sync::Arc<dyn crate::template_sec::TemplateQueryExecutor>>,
+    pub(super) query_bridge: Option<std::sync::Arc<dyn crate::template_sec::TemplateQueryExecutor>>,
 }
 
 impl OwnedPublicTemplateData {

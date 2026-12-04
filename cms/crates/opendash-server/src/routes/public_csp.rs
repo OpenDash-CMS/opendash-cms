@@ -7,7 +7,9 @@ use axum::{
 use opendash_core::runtime_policies::PublicCspMode;
 use sqlx::SqlitePool;
 
-use crate::{config::RuntimeConfigV1, routes::public_content::PublicRenderServices, storage::settings};
+use crate::{
+    config::RuntimeConfigV1, routes::public_content::PublicRenderServices, storage::settings,
+};
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct PublicCspPolicy {
@@ -61,7 +63,8 @@ pub async fn effective_public_csp_policy(
     db: &SqlitePool,
     base: &PublicCspPolicy,
 ) -> PublicCspPolicy {
-    let mode = settings::effective_public_csp_mode_in_db(db, base.mode, base.recovery_safe_mode).await;
+    let mode =
+        settings::effective_public_csp_mode_in_db(db, base.mode, base.recovery_safe_mode).await;
     PublicCspPolicy {
         mode,
         ..base.clone()
@@ -158,9 +161,9 @@ fn safe_host_origin(headers: &HeaderMap, runtime_cfg: Option<&RuntimeConfigV1>) 
         let host = host_raw.trim();
         let host_ok = !host.is_empty()
             && host.len() <= 255
-            && host
-                .bytes()
-                .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'-' | b':' | b'[' | b']'));
+            && host.bytes().all(|b| {
+                b.is_ascii_alphanumeric() || matches!(b, b'.' | b'-' | b':' | b'[' | b']')
+            });
         if host_ok {
             let is_https = runtime_cfg.is_some_and(RuntimeConfigV1::trusted_origin_is_https)
                 || headers
@@ -210,8 +213,14 @@ mod tests {
     #[test]
     fn public_csp_off_permissive_strict_and_safe_mode_override() {
         let mut portable = opendash_core::backup::PortableRuntimeConfigV1::default();
-        assert_eq!(PublicCspPolicy::from_runtime(&portable, false).mode, PublicCspMode::Off);
-        assert_eq!(PublicCspPolicy::from_runtime(&portable, true).mode, PublicCspMode::Strict);
+        assert_eq!(
+            PublicCspPolicy::from_runtime(&portable, false).mode,
+            PublicCspMode::Off
+        );
+        assert_eq!(
+            PublicCspPolicy::from_runtime(&portable, true).mode,
+            PublicCspMode::Strict
+        );
 
         portable.public_csp_mode = Some(PublicCspMode::Permissive);
         assert_eq!(
@@ -220,9 +229,17 @@ mod tests {
         );
 
         let html = "<!doctype html><html><head></head><body><main>hi</main></body></html>";
-        let off_resp = rendered_layout_with_csp_policy(html.into(), false, &PublicCspPolicy::default());
-        assert!(!off_resp.headers().contains_key(header::CONTENT_SECURITY_POLICY));
-        assert_eq!(off_resp.headers()[header::X_CONTENT_TYPE_OPTIONS], "nosniff");
+        let off_resp =
+            rendered_layout_with_csp_policy(html.into(), false, &PublicCspPolicy::default());
+        assert!(
+            !off_resp
+                .headers()
+                .contains_key(header::CONTENT_SECURITY_POLICY)
+        );
+        assert_eq!(
+            off_resp.headers()[header::X_CONTENT_TYPE_OPTIONS],
+            "nosniff"
+        );
 
         let perm_policy = PublicCspPolicy {
             mode: PublicCspMode::Permissive,
@@ -242,13 +259,19 @@ mod tests {
         let strict_csp = strict_resp.headers()[header::CONTENT_SECURITY_POLICY]
             .to_str()
             .unwrap();
-        assert!(strict_csp.contains("default-src 'self'") && strict_csp.contains("frame-ancestors 'none'"));
+        assert!(
+            strict_csp.contains("default-src 'self'")
+                && strict_csp.contains("frame-ancestors 'none'")
+        );
 
         let mut hdrs = HeaderMap::new();
         hdrs.insert(header::HOST, "127.0.0.1:8080".parse().unwrap());
         let admin_csp = admin_html_csp_header(&hdrs, None);
         assert!(admin_csp.contains("'self' http://127.0.0.1:8080"));
         assert!(admin_csp.contains("frame-ancestors 'none'"));
-        assert!(admin_csp.contains("style-src 'self' http://127.0.0.1:8080 'unsafe-inline' blob: https:"));
+        assert!(
+            admin_csp
+                .contains("style-src 'self' http://127.0.0.1:8080 'unsafe-inline' blob: https:")
+        );
     }
 }

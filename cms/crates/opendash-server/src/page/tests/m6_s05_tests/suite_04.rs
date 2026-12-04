@@ -218,3 +218,49 @@ fn slot_table_and_single_root_wrapper_behave_linearly_and_safely() {
     );
     assert!(table.is_empty());
 }
+
+#[test]
+fn core_html_block_renders_raw_without_wrapper_on_public_and_sanitizes_when_disallowed() {
+    let raw_html =
+        "<section data-raw=\"1\"><style>.x{color:red}</style><script>window.x=1</script></section>";
+    let doc = doc_in_section(
+        "sec-html",
+        "row-html",
+        "col-html",
+        vec![node(
+            "el-html",
+            "core/html",
+            json!({ "html": raw_html }),
+            vec![],
+        )],
+    );
+    let blocks = crate::storage::page::embedded_core_block_defs().clone();
+    let open_state = BuilderRenderContext {
+        declared_blocks: blocks.clone(),
+        allow_unfiltered_html: true,
+        ..Default::default()
+    };
+    let pub_rendered = render_builder_resolved(&open_state, &doc, false).unwrap();
+    assert!(pub_rendered.html.contains(raw_html));
+    assert!(!pub_rendered.html.contains("data-block-id=\"core/html\""));
+    assert!(!pub_rendered.html.contains("OD_RICHTEXT_"));
+
+    let preview_rendered = render_builder_resolved(&open_state, &doc, true).unwrap();
+    assert!(
+        preview_rendered
+            .html
+            .contains("data-block-id=\"core/html\"")
+    );
+    assert!(preview_rendered.html.contains("<section data-raw=\"1\">"));
+    assert!(!preview_rendered.html.contains("OD_RICHTEXT_"));
+
+    let closed_state = BuilderRenderContext {
+        declared_blocks: blocks,
+        allow_unfiltered_html: false,
+        ..Default::default()
+    };
+    let sanitized = render_builder_resolved(&closed_state, &doc, false).unwrap();
+    assert!(sanitized.html.contains("<section data-raw=\"1\">"));
+    assert!(!sanitized.html.contains("<script>"));
+    assert!(!sanitized.html.contains("window.x=1"));
+}

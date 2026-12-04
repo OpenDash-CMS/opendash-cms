@@ -443,7 +443,11 @@ pub(in crate::storage) async fn resolve_entry_builder_parts(
     let (url_policy, effective_bridge) = {
         let mut tx = db.begin().await?;
         collect_db_docs_and_hydrate_state_for_theme_in_tx(
-            &mut tx, state, &[document], active, is_preview,
+            &mut tx,
+            state,
+            &[document],
+            active,
+            is_preview,
         )
         .await?;
         let url_policy =
@@ -500,10 +504,9 @@ pub(in crate::storage) async fn resolve_entry_builder_parts(
     let mut has_popup = false;
     let mut diagnostics = Vec::new();
     if is_preview {
-        let mut p_budget =
-            crate::template_sec::PreviewCompositionBudget::with_render_budget(std::mem::take(
-                render_budget,
-            ));
+        let mut p_budget = crate::template_sec::PreviewCompositionBudget::with_render_budget(
+            std::mem::take(render_budget),
+        );
         for key in edges {
             if parts.contains_key(&key) {
                 continue;

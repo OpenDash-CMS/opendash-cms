@@ -60,11 +60,11 @@ function RichTextDialog({ title, value, maxBytes, disabled, csrfToken, toolbar, 
     <div ref={panel} role="dialog" aria-modal="true" aria-label={title} tabIndex={-1} data-testid="studio-richtext-lightbox"
       className="max-h-[90vh] w-full max-w-3xl overflow-auto rounded-xl bg-white p-5 shadow-xl">
     <h2 className="mb-3 text-base font-semibold">{title}</h2>
-    <InlineRichTextEditor label={title} value={draft} maxBytes={maxBytes ?? 32768} disabled={disabled}
+    <InlineRichTextEditor label={title} value={draft} maxBytes={maxBytes ?? 4_194_304} disabled={disabled}
       csrfToken={csrfToken} toolbar={toolbar} onChange={html => { latest.current = html; setDraft(html); }} />
     <div className="mt-4 flex justify-end gap-3">
       <button type="button" onClick={() => void close()}>{__('Cancel')}</button>
-      <button type="button" data-testid="studio-richtext-apply" disabled={disabled || new TextEncoder().encode(draft).length > (maxBytes ?? 32768)}
+      <button type="button" data-testid="studio-richtext-apply" disabled={disabled || new TextEncoder().encode(draft).length > (maxBytes ?? 4_194_304)}
         onClick={() => { if (flushRichTextEditors()) { onChange(latest.current); onClose(); } }}>{__('Apply')}</button>
     </div>
   </div></div>, document.body);

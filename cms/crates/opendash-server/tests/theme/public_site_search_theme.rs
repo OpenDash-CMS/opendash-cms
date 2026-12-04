@@ -150,6 +150,34 @@ async fn starter_search_template_header_option_and_csec_theme_validation() {
     let srv = spawn_server().await;
     let client = Client::new();
     let (cookie, csrf) = setup_and_login(&client, &srv.origin).await;
+    let gen_cur: Value = client
+        .get(format!("{}/api/admin/settings/general", srv.origin))
+        .header(header::COOKIE, &cookie)
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    let set_csp = client
+        .put(format!("{}/api/admin/settings/general", srv.origin))
+        .header(header::COOKIE, &cookie)
+        .header(header::ORIGIN, &srv.origin)
+        .header("X-CSRF-Token", &csrf)
+        .header(
+            header::IF_MATCH,
+            format!("\"v{}\"", gen_cur["version"].as_i64().unwrap()),
+        )
+        .json(&json!({
+            "site_title": gen_cur["site_title"],
+            "tagline": gen_cur["tagline"],
+            "timezone": gen_cur["timezone"],
+            "public_csp_mode": "strict"
+        }))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(set_csp.status(), StatusCode::OK);
 
     // 1. Default Starter Home keeps link to / and CSP form-action 'none'.
     let home = client.get(format!("{}/", srv.origin)).send().await.unwrap();
@@ -269,12 +297,12 @@ async fn starter_search_template_header_option_and_csec_theme_validation() {
     // 4. Unsafe theme markup is still rejected on install; trusted custom HTML form & search form succeed.
     for (id, bad_html) in [
         (
-            "bad-dynamic-onclick",
-            r#"<main><form method="get" action="/"><button onclick="{{ search.query }}">Go</button></form></main>"#,
+            "bad-syntax",
+            r#"<main><form method="get" action="/">{% if broken %}</form></main>"#,
         ),
         (
-            "bad-js-action",
-            r#"<main><form method="get" action="javascript:alert(1)"></form></main>"#,
+            "bad-nonce-injection",
+            r#"<main>OD_ICON_0123456789abcdef0123456789abcdef</main>"#,
         ),
     ] {
         let zip = build_theme_zip(

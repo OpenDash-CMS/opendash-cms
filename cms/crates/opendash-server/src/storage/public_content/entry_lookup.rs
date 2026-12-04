@@ -158,10 +158,7 @@ pub async fn load_entry_render_snapshot_with_options(
 ) -> ApiResult<Option<PublicEntryRenderSnapshot>> {
     use crate::error::ApiError;
     use crate::storage::{content, overrides, theme};
-    use opendash_core::{
-        content::ContentTypeDefinition,
-        theme::TemplateCandidateKind,
-    };
+    use opendash_core::{content::ContentTypeDefinition, theme::TemplateCandidateKind};
     let mut tx = db.begin().await?;
     let Some(entry) = get_published_by_id_in_tx(&mut tx, id).await? else {
         return Ok(None);

@@ -1,10 +1,11 @@
 import { AdminConfirmProvider } from './components/AdminConfirmProvider.tsx';
+import { UnfilteredHtmlProvider } from './auth/unfilteredHtmlContext.tsx';
 import { useAdminDirtyNavigation } from './shell/useAdminDirtyNavigation.ts';
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { I18nProvider, __, _x, useI18n } from './i18n/index.tsx';
 import { getAdminI18nBootstrap } from './api/auth.ts';
 import { MultilingualSettingsPage } from './features/settings/MultilingualSettingsPage.tsx';
-import { AuthUser, PluginSummary, type Role } from './types.ts';
+import { AuthUser, PluginSummary, type Role, type UnfilteredHtmlPolicy } from './types.ts';
 import {
   deriveAdminLocaleState,
   EMPTY_ADMIN_LOCALE_STATE,
@@ -87,6 +88,7 @@ export const App: React.FC = () => (
 const AppContent: React.FC = () => {
   const { __, _x } = useI18n();
   const [user, setUser] = useState<AuthUser | null>(null);
+  const [authUnfilteredPolicy, setAuthUnfilteredPolicy] = useState<UnfilteredHtmlPolicy | null>(null);
   const [csrfToken, setCsrfToken] = useState<string | null>(null);
   const [statusValue, setStatusMessage] = useState<string | (() => string)>(() => () => __("Checking session status…"));
   const statusMessage = typeof statusValue === 'function' ? statusValue() : statusValue;
@@ -346,6 +348,7 @@ const AppContent: React.FC = () => {
       authSessionEpochRef.current += 1;
       editorDraftStore.quarantineAll();
       setUser(null);
+      setAuthUnfilteredPolicy(null);
       setCsrfToken(null);
     }
   }, []);
@@ -408,6 +411,7 @@ const AppContent: React.FC = () => {
         // never inherit an identity from a previous site on this origin.
         setSiteInstanceId(auth.site_instance_id ?? 'default-site');
         setUser(auth.user);
+        setAuthUnfilteredPolicy(auth.unfiltered_html_policy ?? null);
         setCsrfToken(auth.csrf_token);
         setStatus(() => __("Signed in: {{username}} ({{role}})", { username: auth.user.username, role: auth.user.role === "admin" ? __("Admin") : __("Editor") }));
         await Promise.all([loadCptTypes(), loadLocales()]);
@@ -416,6 +420,7 @@ const AppContent: React.FC = () => {
         }
       } catch {
         setUser(null);
+        setAuthUnfilteredPolicy(null);
         setCsrfToken(null);
         setStatus(() => __("Please sign in to use the builder."));
       }
@@ -475,6 +480,7 @@ const AppContent: React.FC = () => {
       setAccountContextId(res.user.id);
       setAccountContextRole(res.user.role);
       setUser(res.user);
+      setAuthUnfilteredPolicy(res.unfiltered_html_policy ?? null);
       setCsrfToken(res.csrf_token);
       setAuthPassword('');
       setStatus(() => __("Signed in successfully."), false);
@@ -508,6 +514,7 @@ const AppContent: React.FC = () => {
       clearReadingDrafts();
       clearRedirectsDrafts();
       setUser(null);
+      setAuthUnfilteredPolicy(null);
       setCsrfToken(null);
       setLocaleState(EMPTY_ADMIN_LOCALE_STATE);
       setAuthUsername('');
@@ -550,6 +557,7 @@ const AppContent: React.FC = () => {
     clearRedirectsDrafts();
     markToolsDirty(false);
     setUser(null);
+    setAuthUnfilteredPolicy(null);
     setCsrfToken(null);
     setAuthPassword('');
     setStatus(() => __("Your account session has been revoked. Please sign in again."), false);
@@ -595,7 +603,7 @@ const AppContent: React.FC = () => {
   }
 
   return (
-    <>
+    <UnfilteredHtmlProvider userRole={user?.role ?? null} authPolicy={authUnfilteredPolicy}>
     {dirtyNavigation.dirtyLeaveDialogNode}
     <AdminShell setupRequired={setupRequired}
       user={user}
@@ -817,6 +825,7 @@ const AppContent: React.FC = () => {
           authSessionEpochRef.current += 1;
           editorDraftStore.quarantineAll();
           setUser(null);
+          setAuthUnfilteredPolicy(null);
           setCsrfToken(null);
         }}
       />}
@@ -852,6 +861,6 @@ const AppContent: React.FC = () => {
             localeState={localeState}
             onApiError={scopedTaxonomyApiError} onDirtyChange={markTermDirty} onNavigateHash={navigateHash} />}
     />
-    </>
+    </UnfilteredHtmlProvider>
   );
 };

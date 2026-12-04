@@ -213,15 +213,14 @@ pub(crate) fn validate_theme_source_maps_detailed_with_loader(
         let root_src = parsed
             .as_ref()
             .map_or(source.as_str(), |p| p.compiled_source.as_str());
-        let prepared_source =
-            prepare_template_root_for_csec(root_src).map_err(|e| {
-                let msg = format!("{}: {e}", declaration.file);
-                ThemeValidationError::from_diag(
-                    msg.clone(),
-                    diag_from_template_message(&declaration.file, source, e),
-                    V2ZipError::SourceDiagnostic(msg),
-                )
-            })?;
+        let prepared_source = prepare_template_root_for_csec(root_src).map_err(|e| {
+            let msg = format!("{}: {e}", declaration.file);
+            ThemeValidationError::from_diag(
+                msg.clone(),
+                diag_from_template_message(&declaration.file, source, e),
+                V2ZipError::SourceDiagnostic(msg),
+            )
+        })?;
         let mut effective_policy = policy.clone();
         if let Some(cpt) = cpt_scope_for_target_key(manifest, &key) {
             effective_policy =
@@ -310,15 +309,14 @@ pub(crate) fn validate_theme_source_maps_detailed_with_loader(
         let root_src = parsed
             .as_ref()
             .map_or(source.as_str(), |p| p.compiled_source.as_str());
-        let prepared_source =
-            prepare_template_root_for_csec(root_src).map_err(|e| {
-                let msg = format!("{}: {e}", layout.file);
-                ThemeValidationError::from_diag(
-                    msg.clone(),
-                    diag_from_template_message(&layout.file, source, e),
-                    V2ZipError::SourceDiagnostic(msg),
-                )
-            })?;
+        let prepared_source = prepare_template_root_for_csec(root_src).map_err(|e| {
+            let msg = format!("{}: {e}", layout.file);
+            ThemeValidationError::from_diag(
+                msg.clone(),
+                diag_from_template_message(&layout.file, source, e),
+                V2ZipError::SourceDiagnostic(msg),
+            )
+        })?;
         edges.extend(
             preview_csec_part_keys_with_loader(
                 &layout.file,

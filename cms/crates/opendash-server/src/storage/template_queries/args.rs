@@ -170,7 +170,9 @@ pub(super) fn parse_entry_lookup_spec(
                 } else if let Some(s) = pos[0].as_str() {
                     slug.get_or_insert_with(|| s.to_owned());
                 } else {
-                    return Err(mj_err("od_entry: expected ID, slug, or (type, slug_or_id)."));
+                    return Err(mj_err(
+                        "od_entry: expected ID, slug, or (type, slug_or_id).",
+                    ));
                 }
             }
             2 => {
@@ -219,7 +221,10 @@ pub(super) fn parse_terms_query_spec(
     let kw_tax = kwargs.get::<Option<String>>("taxonomy")?;
     let hide_empty = kwargs.get::<Option<bool>>("hide_empty")?.unwrap_or(false);
     let parent_id = kwargs.get::<Option<i64>>("parent_id")?;
-    let limit = kwargs.get::<Option<i64>>("limit")?.unwrap_or(100).clamp(1, 200);
+    let limit = kwargs
+        .get::<Option<i64>>("limit")?
+        .unwrap_or(100)
+        .clamp(1, 200);
     let locale = kwargs
         .get::<Option<String>>("locale")?
         .unwrap_or_else(|| default_locale.to_owned());

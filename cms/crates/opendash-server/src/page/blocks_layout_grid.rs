@@ -279,3 +279,24 @@ pub(super) fn column_span_classes(node: &BlockNode, parent: NativeParentInfo<'_>
     }
     cls
 }
+
+pub(super) fn resolve_loop_child_parent<'a>(
+    node: &BlockNode,
+    active: &[(&'a BlockNode, &'a RegisteredBlockDef)],
+) -> NativeParentInfo<'a> {
+    if node.block_id == "core/row" {
+        let mode = resolve_row_layout_mode(node, active);
+        let stack_below = resolve_row_stack_below(node);
+        NativeParentInfo {
+            layout_mode: Some(mode),
+            stack_below,
+            active_child_count: active.len(),
+            ..Default::default()
+        }
+    } else {
+        NativeParentInfo {
+            active_child_count: active.len(),
+            ..Default::default()
+        }
+    }
+}

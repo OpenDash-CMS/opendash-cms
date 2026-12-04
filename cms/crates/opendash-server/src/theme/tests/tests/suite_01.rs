@@ -403,7 +403,9 @@ fn rejects_v3_untrusted_template_and_pattern_content() {
             "unsafe template must fail after current-contract source construction"
         );
     }
-    assert!(crate::template_sec::validate_template_csec("untrusted", "<object>x</object>").is_err());
+    assert!(
+        crate::template_sec::validate_template_csec("untrusted", "<object>x</object>").is_err()
+    );
 
     let manifest_with_pattern = br#"{
       "manifest_version":1, "theme_id":"sample-theme", "name":"Sample", "version":"1.0.0",

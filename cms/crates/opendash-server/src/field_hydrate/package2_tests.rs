@@ -18,6 +18,7 @@ fn classic_body_preview_keeps_large_richtext_and_private_image_urls() {
         terms: &terms,
         is_preview: true,
         tag_media_provenance: false,
+        allow_unfiltered_html: false,
     };
     let visibility = HydrationVisibility::ContentPublic {
         max_view_role: opendash_core::content::FieldRole::Editor,
@@ -32,6 +33,19 @@ fn classic_body_preview_keeps_large_richtext_and_private_image_urls() {
         hydrate_field_value_with_richtext(
             &spec,
             Some(&raw),
+            &ctx,
+            None,
+            visibility,
+            None,
+            Some("nested")
+        )
+        .is_ok()
+    );
+    let oversized = Value::String(format!("<p>{}</p>", "x".repeat(4 * 1024 * 1024 + 64)));
+    assert!(
+        hydrate_field_value_with_richtext(
+            &spec,
+            Some(&oversized),
             &ctx,
             None,
             visibility,

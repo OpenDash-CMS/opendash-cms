@@ -52,6 +52,13 @@ pub(super) async fn render_public_entry_builder_body(
             Some(list_base_path),
         )
         .await?;
+        state.allow_unfiltered_html = settings::resolve_entry_author_unfiltered_in_conn(
+            &mut *tx,
+            &opendash_core::backup::PortableRuntimeConfigV1::default(),
+            false,
+            entry.author_user_id,
+        )
+        .await;
         let schemas = state.unified_block_schemas()?;
         let doc = opendash_core::builder_blocks::parse_blocks_lenient_with_schemas(
             raw_body.unwrap_or(""),
@@ -92,9 +99,15 @@ pub(super) async fn render_public_entry_builder_body(
         (state, doc, lists, forms, qb)
     };
 
-    let patterns =
-        builder::resolve_patterns_with_pool_and_budget(db, &mut state, &doc, false, render_budget, cache)
-            .await?;
+    let patterns = builder::resolve_patterns_with_pool_and_budget(
+        db,
+        &mut state,
+        &doc,
+        false,
+        render_budget,
+        cache,
+    )
+    .await?;
     let (parts, part_forms, part_js, part_popup, mut part_diags) =
         overrides::resolve_entry_builder_parts(
             db,

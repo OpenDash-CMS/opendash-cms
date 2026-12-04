@@ -125,22 +125,7 @@ fn render_loop_subtree_node(
                 "Loop container is missing its child slot",
             ));
         }
-        let active_cnt = active.len();
-        let child_parent = if node.block_id == "core/row" {
-            let mode = super::blocks_layout_grid::resolve_row_layout_mode(node, &active);
-            let stack_below = super::blocks_layout_grid::resolve_row_stack_below(node);
-            NativeParentInfo {
-                layout_mode: Some(mode),
-                stack_below,
-                active_child_count: active_cnt,
-                ..Default::default()
-            }
-        } else {
-            NativeParentInfo {
-                active_child_count: active_cnt,
-                ..Default::default()
-            }
-        };
+        let child_parent = super::blocks_layout_grid::resolve_loop_child_parent(node, &active);
         let defaulted = def.schema.schema.apply_field_defaults(&node.props);
         let child_ctx = scalar_parent_props(&def.schema.schema.fields, &defaulted);
         let mut children_html = String::new();
@@ -194,6 +179,7 @@ fn render_loop_subtree_node(
             &def.schema.schema.fields,
             &state.hydration_media,
             is_preview,
+            state.allow_unfiltered_html,
             native_parent,
             budget,
         )?
@@ -220,7 +206,12 @@ fn render_loop_subtree_node(
     let Some(frag) = raw else {
         return Ok(String::new());
     };
-    Ok(apply_single_root_wrapper(&frag, &attrs, is_preview))
+    Ok(super::blocks_leaf::wrap_native_leaf_fragment(
+        &node.block_id,
+        frag,
+        &attrs,
+        is_preview,
+    ))
 }
 
 #[allow(clippy::too_many_arguments)]
