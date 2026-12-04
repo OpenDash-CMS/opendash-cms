@@ -2,11 +2,11 @@
 
 - **Author:** Orion / Elephant
 - **Date:** 2026-12-04
-- **Status:** Draft
+- **Status:** Approved
 - **Baseline:** `origin/main@6126d3f9a` (post PR #672 TinyMCE)
 - **Owner Request:** Thiết kế và triển khai website `opendashcms.com` trên chính OpenDash CMS theo gói **Theme Format V1** thống nhất gồm trọn bộ 6 trang (`/`, `/features`, `/docs`, `/showcase`, `/blog`, `/download`), sử dụng thiết kế đã duyệt trên Google Stitch.
-- **Approved By:** Pending Owner review
-- **Approval Evidence:** Pending Owner confirmation at Step 4 gate
+- **Approved By:** Owner
+- **Approval Evidence:** Owner explicit chat confirmation on 2026-12-04 approving the unified `opendashcms-theme` spec and directing Theme Format V1 packaging plus isolated local OpenDash Panel deployment at `http://127.0.0.1:18769`.
 - **Goldfish Review:** Round 1 scoped parallel review (`egm-codebase-details` + `egm-implementation-readiness`, 2026-12-04, baseline `origin/main@6126d3f9a`) — all Blockers (`homepage_page_id`, `ManifestFieldGroupInput` `local_key`/`title`/`default_region`, `FieldSpec` `label`/`max_chars`/`max_items`/`LinkValue`, `CORE_ICONS` `menu_icon: "sparkles"`, `<main>`/`od:layout` boundaries on `archive-post.html`/`single-post.html`/`404.html`), Majors (`core/column` in `header`/`footer` + 4-column footer menu slots, mandatory `core/entry-content` on `page`/`page_layout`/`single`, canonical `entry.public_url` for `/%postname%` blog posts, S03 two-step Builder + `page_layout_key` + `/api/themes/{id}/options` + `menus` contracts, sequential canonical `doc` publish order for `core/entry-nav`, explicit `part_editor` declarations & `"html"` part field constraint), and Minors/Nits resolved in full; `0` remaining Blocker/Major. See [Goldfish Review Report](reviews/opendashcms-website-theme/goldfish_review_report.md).
 - **Feature Lane:** `feat/opendashcms-theme` (isolated worktree, 1 Feature PR)
 - **SQL Migrations:** None (`0` SQL migrations, `0` new Rust/npm dependencies, `0` core Rust/Admin production changes)
@@ -352,6 +352,7 @@ Follows [`starter-blog-demo.py`](../../cms/scripts/starter-blog-demo.py) isolati
   - `test_opendashcms_site_runner.py` & `test_opendashcms_theme_browser.mjs` verify runner guardrails, `<= 600` LOC compliance on all new theme/script/test files, Vietnamese TOC slugging, and safe DOM helpers.
   - `opendashcms_site_e2e.py` uses `tempfile.TemporaryDirectory` + dynamic `free_port()` (`!= 18766`) and passes CUJ 1–CUJ 6 browser checks on Chrome across `1440×900`, `1024×768`, and `390×844` (plus JS-disabled navigation, `Cmd+K` search & draft canary non-leakage, Studio Mode 1/2 edit flow, zero console/CSP errors, zero broken assets, zero horizontal overflow).
   - `cms/scripts/run-tests.py` maps new paths cleanly before generic catch-alls and passes `--self-test` + `--changed`.
+- **Rollback:** Revert S04 test/wiring commits on `feat/opendashcms-theme` (keeping S01–S03 intact or reverting the feature branch).
 
 ### Verification Plan
 
