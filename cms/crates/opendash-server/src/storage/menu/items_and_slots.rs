@@ -138,19 +138,12 @@ pub async fn get_menu_slots_for_locale(
     let resolved_locale =
         crate::storage::settings::resolve_requested_locale_in_conn(&mut tx, requested_locale)
             .await?;
-    let active: Option<(String, String)> = sqlx::query_as(
-        "SELECT r.theme_id, r.manifest_json
-           FROM runtime_theme_selection a
-           JOIN runtime_theme_revisions r ON r.revision_id = a.revision_id
-          WHERE a.id = 1",
-    )
-    .fetch_optional(&mut *tx)
-    .await?;
+    let live_active = crate::storage::theme::resolve_live_manifest_in_conn(&mut *tx, None).await?;
 
-    let (is_active, manifest_json) = if let Some((active_id, active_manifest)) = active
-        && active_id == theme_id
+    let (is_active, manifest_json) = if let Some(resolved) = live_active
+        && resolved.theme_id == theme_id
     {
-        (true, active_manifest)
+        (true, resolved.resolved_manifest_json)
     } else {
         let rev_manifest: Option<String> = sqlx::query_scalar(
             "SELECT manifest_json
@@ -206,24 +199,18 @@ pub async fn put_menu_slots_for_locale(
             return Err(ApiError::not_found("Không tìm thấy theme."));
         }
 
-        let active: Option<(String, String)> = sqlx::query_as(
-            "SELECT r.theme_id, r.manifest_json
-               FROM runtime_theme_selection a
-               JOIN runtime_theme_revisions r ON r.revision_id = a.revision_id
-              WHERE a.id = 1",
-        )
-        .fetch_optional(&mut *conn)
-        .await?;
-        let Some((active_id, active_manifest)) = active else {
+        let Some(resolved) =
+            crate::storage::theme::resolve_live_manifest_in_conn(&mut *conn, None).await?
+        else {
             return Err(ApiError::conflict("Chưa có theme nào đang kích hoạt."));
         };
-        if active_id != theme_id {
+        if resolved.theme_id != theme_id {
             return Err(ApiError::conflict(
                 "Theme không phải revision đang kích hoạt.",
             ));
         }
 
-        let available_slots = extract_declared_menu_slots(&active_manifest);
+        let available_slots = extract_declared_menu_slots(&resolved.resolved_manifest_json);
         for slot_key in assignments.keys() {
             validate_menu_key(slot_key)?;
             if !available_slots.contains(slot_key) {

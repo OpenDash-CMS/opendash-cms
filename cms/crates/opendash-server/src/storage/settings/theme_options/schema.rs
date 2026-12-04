@@ -200,6 +200,18 @@ pub fn theme_url_policy(
     ))
 }
 
+pub fn theme_url_policy_with_assets(
+    manifest_json: &str,
+    effective_assets: &[String],
+) -> Result<crate::template_sec::ThemeUrlPolicy, &'static str> {
+    let specs = parse_theme_options_schema(manifest_json)?;
+    let declared_assets: BTreeSet<String> = effective_assets.iter().cloned().collect();
+    Ok(crate::template_sec::ThemeUrlPolicy::from_option_specs(
+        &specs,
+        declared_assets,
+    ))
+}
+
 pub fn global_theme_url_policy() -> crate::template_sec::ThemeUrlPolicy {
     crate::template_sec::ThemeUrlPolicy::from_option_specs(&[], BTreeSet::new())
 }
@@ -208,24 +220,10 @@ pub(in crate::storage::settings) async fn latest_revision_manifest_in_conn(
     conn: &mut SqliteConnection,
     theme_id: &str,
 ) -> ApiResult<Option<String>> {
-    if let Some(dev) = crate::dev_mode::DevOverlayConfig::global()
-        && let Ok(Some(snap)) = dev.load_dev_theme()
-        && snap.manifest.theme_id == theme_id
+    if let Some(resolved) = crate::storage::theme::resolve_live_manifest_in_conn(conn, None).await?
+        && resolved.theme_id == theme_id
     {
-        return Ok(Some(snap.manifest_json));
-    }
-    // Prefer currently active revision if it belongs to this theme_id, else latest installed revision.
-    let active: Option<String> = sqlx::query_scalar(
-        "SELECT r.manifest_json
-         FROM runtime_theme_selection AS a
-         JOIN runtime_theme_revisions AS r ON r.revision_id = a.revision_id
-         WHERE a.id = 1 AND r.theme_id = ?",
-    )
-    .bind(theme_id)
-    .fetch_optional(&mut *conn)
-    .await?;
-    if active.is_some() {
-        return Ok(active);
+        return Ok(Some(resolved.resolved_manifest_json));
     }
     let latest: Option<String> = sqlx::query_scalar(
         "SELECT r.manifest_json FROM runtime_theme_revisions r

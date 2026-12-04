@@ -143,8 +143,13 @@ pub(in crate::storage) async fn inspect_part_slot_in_tx(
         acc.inspected_parts.insert(canonical, None);
         return Ok((true, None));
     }
-    let edges = template_sec::preview_csec_part_keys_with_theme_urls(key, source, url_policy)
-        .map_err(ApiError::bad_request)?;
+    let edges = template_sec::preview_csec_part_keys_with_loader(
+        key,
+        source,
+        &active.loader_templates,
+        url_policy,
+    )
+    .map_err(ApiError::bad_request)?;
     let mut next = stack.to_vec();
     next.push(canonical.clone());
     for child in edges {

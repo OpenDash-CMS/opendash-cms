@@ -159,6 +159,10 @@ pub(crate) fn classify_block_sensitive_expr(
         {
             return Some(BlockSensitiveKind::ObjectOrNonScalar);
         }
+        if root == "theme_options" {
+            return resolve_field_node_and_tail("options", &attrs, scopes, policy)
+                .and_then(|(node, tail)| classify_node_and_tail(node, tail));
+        }
         if matches!(root, "options" | "site_options") {
             return match resolve_field_node_and_tail(root, &attrs, scopes, policy) {
                 Some((node, tail)) => classify_node_and_tail(node, tail),
@@ -197,7 +201,12 @@ pub(crate) fn block_expr_touches_sensitive(
                 None => true,
             };
         }
-        if root == "theme_options" || root == "menus" {
+        if root == "theme_options" {
+            return attrs.is_empty()
+                || resolve_field_node_and_tail("options", &attrs, scopes, policy)
+                    .is_some_and(|(node, tail)| classify_node_and_tail(node, tail).is_some());
+        }
+        if root == "menus" {
             return true;
         }
         if let Some(UrlSourceKind::TrustedLink) = scopes.lookup(root) {
@@ -281,7 +290,7 @@ pub(crate) fn block_expr_touches_sensitive(
                     .any(|arg| block_call_arg_touches_sensitive(arg, scopes, policy))
         }
         Expr::Call(call) => {
-            validate_l10n_call(call).is_err()
+            block_expr_touches_sensitive(&call.expr, scopes, policy)
                 || call
                     .args
                     .iter()
@@ -367,9 +376,6 @@ pub(crate) fn check_block_expr_restrictions(
     validate_expr(expr)?;
     match expr {
         Expr::Var(v) => {
-            if v.id == "theme_options" {
-                return Err("Template block không được truy cập theme_options.");
-            }
             if v.id == "children_html" {
                 return Err(
                     "children_html chỉ được xuất trực tiếp dưới dạng bare {{ children_html }} ở thân Container.",
@@ -380,19 +386,32 @@ pub(crate) fn check_block_expr_restrictions(
         Expr::Const(_) => Ok(()),
         Expr::GetItem(g) => {
             let is_menus_lookup = matches!(&g.expr, Expr::Var(v) if v.id == "menus");
-            if !is_menus_lookup {
-                return Err("C-SEC cấm truy cập GetItem ([...]) trong template block.");
+            if !is_menus_lookup && block_expr_touches_sensitive(&g.expr, scopes, policy) {
+                return Err(
+                    "C-SEC cấm truy cập GetItem ([...]) trên biến nhạy cảm trong template block.",
+                );
             }
             check_block_expr_restrictions(&g.subscript_expr, scopes, policy)?;
             if block_expr_touches_sensitive(&g.subscript_expr, scopes, policy) {
-                return Err("Khóa tra cứu menus[...] phải là biểu thức scalar an toàn.");
+                return Err("Khóa tra cứu [...] phải là biểu thức scalar an toàn.");
             }
             Ok(())
         }
         Expr::Filter(f) => {
-            if f.expr
-                .as_ref()
-                .is_some_and(|e| block_expr_touches_sensitive(e, scopes, policy))
+            if f.name == "safe" {
+                return Err("C-SEC cấm dùng filter `safe` trong template block.");
+            }
+            let default_media_ok = f.name == "default"
+                && f.expr.as_ref().is_some_and(|e| {
+                    matches!(
+                        classify_block_sensitive_expr(e, scopes, policy),
+                        Some(BlockSensitiveKind::MediaUrl)
+                    )
+                });
+            if (!default_media_ok
+                && f.expr
+                    .as_ref()
+                    .is_some_and(|e| block_expr_touches_sensitive(e, scopes, policy)))
                 || f.args
                     .iter()
                     .any(|arg| block_call_arg_touches_sensitive(arg, scopes, policy))
@@ -470,7 +489,7 @@ pub(crate) fn check_block_expr_restrictions(
             }
             Ok(())
         }
-        Expr::Call(c) => validate_l10n_call(c),
+        Expr::Call(c) => super::trusted_block_env::check_block_call_restrictions(c, scopes, policy),
     }
 }
 
@@ -495,6 +514,9 @@ pub(crate) fn is_valid_block_url_expr(
     scopes: &UrlScopeStack,
     policy: &ThemeUrlPolicy,
 ) -> bool {
+    if extract_attr_chain(expr).is_some_and(|(root, _)| root == "theme_options") {
+        return false;
+    }
     if slot == UrlAttrSlot::FormAction {
         return extract_attr_chain(expr)
             .is_some_and(|(root, attrs)| root == "locale" && attrs.as_slice() == ["search_url"]);

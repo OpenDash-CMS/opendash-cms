@@ -37,6 +37,7 @@ export interface ParsedRoute {
   taxonomyKind?: string;
   taxonomyMode?: 'definitions' | 'list' | 'new' | 'edit' | 'invalid';
   templateRole?: string;
+  themeId?: string;
   studioPanel?: StudioPanelId;
   studioOptionsRoute?: StudioOptionsScope;
   studioTemplateKey?: string;
@@ -233,8 +234,31 @@ export function parseAdminRoute(hash: string, pathname: string = '/admin/'): Par
         redirectHash: '#/appearance/themes/install',
       };
     }
+    if (first === 'themes' && segs[1] === 'editor') {
+      const themeId = segs[2] ? decodeURIComponent(segs[2]) : undefined;
+      return {
+        view: 'themes',
+        sub: 'editor',
+        themeId,
+        rawHash: themeId ? `#/themes/editor/${encodeURIComponent(themeId)}` : '#/themes/editor',
+        redirectHash: themeId
+          ? `#/appearance/themes/editor/${encodeURIComponent(themeId)}`
+          : '#/appearance/themes/editor',
+      };
+    }
     if (first === 'appearance' && segs[1] === 'themes' && segs[2] === 'install') {
       return { view: 'themes', sub: 'install', rawHash: '#/appearance/themes/install' };
+    }
+    if (first === 'appearance' && segs[1] === 'themes' && segs[2] === 'editor') {
+      const themeId = segs[3] ? decodeURIComponent(segs[3]) : undefined;
+      return {
+        view: 'themes',
+        sub: 'editor',
+        themeId,
+        rawHash: themeId
+          ? `#/appearance/themes/editor/${encodeURIComponent(themeId)}`
+          : '#/appearance/themes/editor',
+      };
     }
     const sub = first === 'themes' ? 'themes' : (segs[1] ?? 'themes');
     if (sub === 'content-types') {

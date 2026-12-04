@@ -1,5 +1,7 @@
 use super::*;
 
+mod package_collection;
+pub use package_collection::*;
 mod stdio_workers;
 pub use stdio_workers::*;
 mod snapshot_exec;

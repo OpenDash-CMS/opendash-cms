@@ -107,6 +107,18 @@ test('themes install route separates from Template Library (#/appearance/library
     sub: 'install',
     rawHash: '#/appearance/themes/install',
   });
+  assert.deepEqual(parseAdminRoute('#/appearance/themes/editor'), {
+    view: 'themes',
+    sub: 'editor',
+    themeId: undefined,
+    rawHash: '#/appearance/themes/editor',
+  });
+  assert.deepEqual(parseAdminRoute('#/appearance/themes/editor/hmrc-vintage'), {
+    view: 'themes',
+    sub: 'editor',
+    themeId: 'hmrc-vintage',
+    rawHash: '#/appearance/themes/editor/hmrc-vintage',
+  });
   assert.deepEqual(parseAdminRoute('#/themes/install'), {
     view: 'themes',
     sub: 'install',
@@ -249,6 +261,8 @@ test('RBAC blocks editor from contact, themes install, library, content-structur
     '#/settings/contact',
     '#/appearance/themes',
     '#/appearance/themes/install',
+    '#/appearance/themes/editor',
+    '#/appearance/themes/editor/hmrc-vintage',
     '#/appearance/library',
     '#/studio',
     '#/studio/options',
@@ -357,6 +371,7 @@ test('buildMenuTree matches reorganized IA order, icons, groups, and clean Edito
   assert.deepEqual(appearance[0].children, [
     { label: 'Installed themes', hash: '#/appearance/themes' },
     { label: 'Install theme', hash: '#/appearance/themes/install' },
+    { label: 'Theme code editor', hash: '#/appearance/themes/editor' },
   ]);
   assert.equal(appearance[1].label, 'Customize Studio');
   assert.deepEqual(appearance[1].children, [

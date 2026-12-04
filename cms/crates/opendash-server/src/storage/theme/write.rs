@@ -82,15 +82,11 @@ pub fn verify_revision_durability(
         if !dir.is_dir() {
             return RevisionDurabilityStatus::MissingDirectory;
         }
+        if crate::secrets::ensure_no_reparse_or_symlink(&dir).is_err() {
+            return RevisionDurabilityStatus::MissingDirectory;
+        }
         if !dir.join("theme.json").is_file() {
             return RevisionDurabilityStatus::MissingFile("theme.json".to_owned());
-        }
-        if revision.revision_id.starts_with("current:") {
-            for (rel, expected) in &revision.file_digests {
-                if crate::package_fs::hash_file(&dir.join(rel)).ok().as_ref() != Some(expected) {
-                    return RevisionDurabilityStatus::DigestMismatch(rel.clone());
-                }
-            }
         }
         return RevisionDurabilityStatus::Valid;
     }
@@ -287,12 +283,23 @@ impl CapturedTheme {
         if let Some(ref snap) = self.dev_overlay {
             return Ok(snap.parts.get(key).cloned());
         }
+        if let Some(ref bundle) = self.live_bundle {
+            return Ok(bundle.parts.get(key).cloned());
+        }
         let Some(file) = self.manifest.parts.get(key) else {
             return Ok(None);
         };
-        let bytes = fs::read(self.rev_dir.join(file))
-            .map_err(|_| ApiError::bad_request("Preview theme part unavailable."))?;
-        if self.revision.file_digests.get(file) != Some(&sha256_hex(&bytes)) {
+        let target = self.rev_dir.join(safe_relative_path(file)?);
+        let bytes = crate::package_fs::read_bounded_owned_file(
+            &self.rev_dir,
+            &target,
+            crate::package::V2_MAX_TEXT_BYTES,
+        )
+        .ok_or_else(|| ApiError::bad_request("Preview theme part unavailable."))?;
+        if parse_folder_provenance(&self.revision.provenance_json).is_none()
+            && !self.revision.revision_id.starts_with("current:")
+            && self.revision.file_digests.get(file) != Some(&sha256_hex(&bytes))
+        {
             return Err(ApiError::bad_request(
                 "Preview theme part failed integrity check.",
             ));

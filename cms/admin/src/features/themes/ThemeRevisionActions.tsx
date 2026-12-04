@@ -5,6 +5,7 @@ import {
   deleteThemeRevision,
   type ThemeRevisionSummary,
 } from '../../api/themes.ts';
+import { reloadThemeFromDisk } from '../../api/themeEditor.ts';
 import { AdminButton } from '../../components/AdminPrimitives.tsx';
 import { ConfirmDialog } from '../../components/ConfirmDialog.tsx';
 
@@ -33,9 +34,24 @@ export const ThemeRevisionActions: React.FC<ThemeRevisionActionsProps> = ({
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [deleteFiles, setDeleteFiles] = useState(revision.source_kind === 'folder');
   const [deleting, setDeleting] = useState(false);
+  const [reloading, setReloading] = useState(false);
 
   const blocked =
     isActive || isDevTheme || revision.theme_id === 'opendash-starter' || !csrfToken || busy;
+  const isFolderTheme = revision.source_kind === 'folder';
+
+  const handleReload = async () => {
+    if (!csrfToken || reloading) return;
+    setReloading(true);
+    try {
+      await reloadThemeFromDisk(revision.theme_id, csrfToken);
+      onDeleted(revision.revision_id);
+    } catch (err) {
+      onError(err);
+    } finally {
+      setReloading(false);
+    }
+  };
 
   const handleConfirmDelete = async () => {
     if (!csrfToken || deleting) return;
@@ -54,6 +70,27 @@ export const ThemeRevisionActions: React.FC<ThemeRevisionActionsProps> = ({
 
   return (
     <div className="flex flex-wrap items-center gap-2 pt-1">
+      {isFolderTheme && (
+        <a
+          href={`#/appearance/themes/editor/${encodeURIComponent(revision.theme_id)}`}
+          className="inline-flex h-8 items-center justify-center rounded-md border border-zinc-300 bg-white px-2.5 text-xs font-medium text-zinc-800 hover:border-zinc-400 hover:bg-zinc-50"
+          data-testid={`edit-theme-code-${revision.theme_id}`}
+        >
+          {__("Edit Code")}
+        </a>
+      )}
+      {isFolderTheme && !isDevTheme && csrfToken && (
+        <AdminButton
+          variant="secondary"
+          size="sm"
+          loading={reloading}
+          disabled={busy || deleting}
+          onClick={() => void handleReload()}
+          data-testid={`reload-theme-disk-${revision.theme_id}`}
+        >
+          {__("Reload from Disk")}
+        </AdminButton>
+      )}
       {revision.install_generation !== undefined && <PackageUpdateButton kind="theme" id={revision.theme_id} generation={revision.install_generation} csrfToken={csrfToken} disabled={busy || isDevTheme} onUpdated={() => onDeleted(revision.revision_id)} onError={onError} />}
       {!isActive && revision.theme_id !== 'opendash-starter' && !isDevTheme && (
         <AdminButton

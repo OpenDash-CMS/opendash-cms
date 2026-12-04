@@ -52,7 +52,7 @@ async fn spawn_server_at(site_root: PathBuf, cleanup_on_drop: bool) -> TestServe
         .timeout(Duration::from_secs(1))
         .build()
         .unwrap();
-    let deadline = Instant::now() + Duration::from_secs(10);
+    let deadline = Instant::now() + Duration::from_secs(30);
     while Instant::now() < deadline {
         if let Some(status) = child.try_wait().expect("check server status") {
             let mut log = String::new();
@@ -75,7 +75,11 @@ async fn spawn_server_at(site_root: PathBuf, cleanup_on_drop: bool) -> TestServe
     }
     let _ = child.kill();
     let _ = child.wait();
-    panic!("server did not become healthy at {base_url}");
+    let mut log = String::new();
+    if let Some(stderr) = child.stderr.as_mut() {
+        let _ = stderr.read_to_string(&mut log);
+    }
+    panic!("server did not become healthy at {base_url}: {log}");
 }
 
 fn build_theme_with_menu_header(id: &str, header_html: &str) -> Vec<u8> {

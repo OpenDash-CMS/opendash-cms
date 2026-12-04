@@ -200,36 +200,66 @@ pub fn spawn_dev_watcher(
                         }
                     } else if let Ok(sel) = crate::storage::theme::get_active_selection(&db).await
                         && let Some(rev_id) = sel.revision_id.as_deref()
-                        && let Some(slug) = rev_id.strip_prefix("folder:")
                     {
-                        match crate::storage::theme::read_folder_theme_package(&themes_root, slug) {
-                            Ok((_, _, content_digest)) => {
-                                let key = format!("folder_theme:{slug}");
-                                if last_hashes.get(&key) != Some(&content_digest) {
+                        let slug = if let Some(s) = rev_id.strip_prefix("folder:") {
+                            Some(s.to_owned())
+                        } else if rev_id.starts_with("current:")
+                            && let Some(tid) = sel.theme_id.as_deref()
+                            && let Ok(Some(pkg)) =
+                                crate::storage::package_installations::find(&db, "theme", tid).await
+                        {
+                            pkg.folder_slug
+                        } else {
+                            None
+                        };
+                        if let Some(slug) = slug {
+                            let theme_dir = themes_root.join(&slug);
+                            if let Ok(fp) =
+                                crate::storage::theme::compute_theme_dir_fingerprint(&theme_dir)
+                            {
+                                let key = format!("live_theme:{slug}");
+                                if last_hashes.get(&key) != Some(&fp) {
                                     if !last_hashes.contains_key(&key) {
-                                        last_hashes.insert(key, content_digest);
-                                    } else if coordinator.admit_mutation().is_ok() {
-                                        last_hashes.insert(key, content_digest);
-                                        let _ = crate::storage::theme::activate_folder_theme(
-                                            &db,
-                                            &themes_root,
-                                            slug,
-                                            Some(sel.version),
-                                        )
-                                        .await;
-                                        dev.set_last_error(None);
-                                        theme_changed = true;
+                                        last_hashes.insert(key, fp);
+                                    } else {
+                                        crate::storage::theme::invalidate_live_theme_cache(
+                                            Some(&themes_root),
+                                            Some(&slug),
+                                        );
+                                        crate::template_sec::ThemeCompositionCache::global().clear();
+                                        match crate::theme::check_theme_path_detailed(&theme_dir) {
+                                            Ok(_) => {
+                                                last_hashes.insert(key, fp);
+                                                if rev_id.starts_with("folder:")
+                                                    && coordinator.admit_mutation().is_ok()
+                                                {
+                                                    let _ = crate::storage::theme::activate_folder_theme(
+                                                        &db,
+                                                        &themes_root,
+                                                        &slug,
+                                                        Some(sel.version),
+                                                    )
+                                                    .await;
+                                                }
+                                                dev.set_last_error(None);
+                                                theme_changed = true;
+                                            }
+                                            Err(err) => {
+                                                let diag = err.diagnostics.into_iter().next().unwrap_or_else(
+                                                    || {
+                                                        TemplateDiagnostic::new(
+                                                            format!("themes/{slug}/theme.json"),
+                                                            "folder_theme_error",
+                                                            err.summary,
+                                                        )
+                                                    },
+                                                );
+                                                dev.set_last_error(Some(diag.clone()));
+                                                error_diag = Some(diag);
+                                            }
+                                        }
                                     }
                                 }
-                            }
-                            Err(err) => {
-                                let diag = TemplateDiagnostic::new(
-                                    format!("themes/{slug}/theme.json"),
-                                    "folder_theme_error",
-                                    err.1.to_string(),
-                                );
-                                dev.set_last_error(Some(diag.clone()));
-                                error_diag = Some(diag);
                             }
                         }
                     }

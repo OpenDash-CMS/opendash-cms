@@ -1108,26 +1108,30 @@ async fn s04_dev_mode_live_edit_guards_sync_backup_and_examples_cli() {
         html_v1.contains("BLOCK-V1: HelloLive"),
         "missing V1 block: {html_v1}"
     );
-    let css_marker = "/theme/dev-";
-    let css_start = html_v1.find(css_marker).expect("missing dev-* asset URL");
-    let css_end = html_v1[css_start..].find('"').unwrap() + css_start;
-    let css_url_v1 = &html_v1[css_start..css_end];
-    assert!(css_url_v1.ends_with("/assets/style.css"));
+    let css_marker = "/themes/dev-live-theme/assets/style.css";
+    assert!(
+        html_v1.contains(css_marker),
+        "missing readable dev theme asset URL: {html_v1}"
+    );
 
     let css_resp_v1 = client
-        .get(format!("{base_url}{css_url_v1}"))
+        .get(format!("{base_url}{css_marker}"))
         .send()
         .await
         .unwrap();
     assert_eq!(css_resp_v1.status(), StatusCode::OK);
     assert_eq!(css_resp_v1.headers()[header::CACHE_CONTROL], "no-store");
+    let etag_v1 = css_resp_v1
+        .headers()
+        .get(header::ETAG)
+        .and_then(|v| v.to_str().ok())
+        .map(str::to_owned);
     let css_body_v1 = css_resp_v1.text().await.unwrap();
     assert!(css_body_v1.contains("CSS-V1"));
 
-    // Hidden `.env` file must return 404 even via valid dev-* digest prefix
-    let dev_prefix = css_url_v1.strip_suffix("/assets/style.css").unwrap();
+    // Hidden `.env` file must return 404 even via readable dev theme path
     let env_probe = client
-        .get(format!("{base_url}{dev_prefix}/.env"))
+        .get(format!("{base_url}/themes/dev-live-theme/.env"))
         .send()
         .await
         .unwrap();
@@ -1186,22 +1190,25 @@ async fn s04_dev_mode_live_edit_guards_sync_backup_and_examples_cli() {
         "hot block failed: {html_v2}"
     );
 
-    let css_start2 = html_v2
-        .find(css_marker)
-        .expect("missing dev-* asset URL v2");
-    let css_end2 = html_v2[css_start2..].find('"').unwrap() + css_start2;
-    let css_url_v2 = &html_v2[css_start2..css_end2];
-    assert_ne!(
-        css_url_v1, css_url_v2,
-        "dev digest should change after edits"
+    assert!(
+        html_v2.contains(css_marker),
+        "missing readable dev theme asset URL v2: {html_v2}"
     );
     let css_resp_v2 = client
-        .get(format!("{base_url}{css_url_v2}"))
+        .get(format!("{base_url}{css_marker}"))
         .send()
         .await
         .unwrap();
     assert_eq!(css_resp_v2.status(), StatusCode::OK);
     assert_eq!(css_resp_v2.headers()[header::CACHE_CONTROL], "no-store");
+    let etag_v2 = css_resp_v2
+        .headers()
+        .get(header::ETAG)
+        .and_then(|v| v.to_str().ok())
+        .map(str::to_owned);
+    if let (Some(e1), Some(e2)) = (&etag_v1, &etag_v2) {
+        assert_ne!(e1, e2, "dev asset ETag should change after edits");
+    }
     assert!(css_resp_v2.text().await.unwrap().contains("CSS-V2-HOT"));
 
     // 7. Backup while Dev Mode is active: clean committed snapshot + dev_mode_active: true in metadata

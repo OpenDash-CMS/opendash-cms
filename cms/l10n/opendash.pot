@@ -24161,3 +24161,223 @@ msgstr ""
 #: admin:tinymce.editor
 msgid "Add text"
 msgstr ""
+
+#: admin:theme.editor
+msgid "Discard unsaved changes in the current file and continue?"
+msgstr ""
+
+#: admin:theme.editor
+msgid "Saved {{path}}."
+msgstr ""
+
+#: admin:theme.editor
+msgid "Could not save theme file."
+msgstr ""
+
+#: admin:theme.editor
+msgid "Created {{path}}."
+msgstr ""
+
+#: admin:theme.editor
+msgid "Deleted {{path}}."
+msgstr ""
+
+#: admin:theme.editor
+msgid "Could not delete theme file."
+msgstr ""
+
+#: admin:theme.editor
+msgid "Reloaded theme {{theme}} ({{version}})."
+msgstr ""
+
+#: admin:theme.editor
+msgid "Could not reload theme from disk."
+msgstr ""
+
+#: admin:theme.editor
+msgid "Theme code editor"
+msgstr ""
+
+#: admin:theme.editor
+msgid "Select theme"
+msgstr ""
+
+#: admin:theme.editor
+msgid "Back to Themes"
+msgstr ""
+
+#: admin:theme.editor
+msgid "Reload from Disk"
+msgstr ""
+
+#: admin:theme.editor
+msgid "No folder themes found on disk."
+msgstr ""
+
+#: admin:theme.editor
+msgid "Delete theme file"
+msgstr ""
+
+#: admin:theme.editor
+msgid "Delete {{path}} from disk? This cannot be undone."
+msgstr ""
+
+#: admin:theme.editor
+msgid "Discard & continue"
+msgstr ""
+
+#: admin:theme.editor
+msgid "Safe Mode is active. Theme files are read-only until recovery is completed."
+msgstr ""
+
+#: admin:theme.editor
+msgid "Immutable ZIP revisions cannot be edited directly. Install a folder theme to edit live."
+msgstr ""
+
+#: admin:theme.editor
+msgid "--dev-theme overlay is mounted for {{theme}}; public pages may serve the dev overlay folder."
+msgstr ""
+
+#: admin:theme.editor
+msgid "Manifest"
+msgstr ""
+
+#: admin:theme.editor
+msgid "Functions"
+msgstr ""
+
+#: admin:theme.editor
+msgid "Template parts"
+msgstr ""
+
+#: admin:theme.editor
+msgid "Partials & layouts"
+msgstr ""
+
+#: admin:theme.editor
+msgid "Blocks"
+msgstr ""
+
+#: admin:theme.editor
+msgid "Assets"
+msgstr ""
+
+#: admin:theme.editor
+msgid "Icons"
+msgstr ""
+
+#: admin:theme.editor
+msgid "Languages"
+msgstr ""
+
+#: admin:theme.editor
+msgid "Documentation"
+msgstr ""
+
+#: admin:theme.editor
+msgid "Other"
+msgstr ""
+
+#: admin:theme.editor
+msgid "Enter a lowercase kebab-case slug (a-z, 0-9, -)."
+msgstr ""
+
+#: admin:theme.editor
+msgid "Could not create file."
+msgstr ""
+
+#: admin:theme.editor
+msgid "Files ({{count}})"
+msgstr ""
+
+#: admin:theme.editor
+msgid "New file"
+msgstr ""
+
+#: admin:theme.editor
+msgid "Filter files…"
+msgstr ""
+
+#: admin:theme.editor
+msgid "Filter files"
+msgstr ""
+
+#: admin:theme.editor
+msgid "No matching files."
+msgstr ""
+
+#: admin:theme.editor
+msgid "Create theme file"
+msgstr ""
+
+#: admin:theme.editor
+msgid "Choose a preset template or block skeleton to scaffold cleanly."
+msgstr ""
+
+#: admin:theme.editor
+msgid "Preset"
+msgstr ""
+
+#: admin:theme.editor
+msgid "Page template (page-<slug>.html)"
+msgstr ""
+
+#: admin:theme.editor
+msgid "Single CPT template (single-<type>.html)"
+msgstr ""
+
+#: admin:theme.editor
+msgid "Template part (template-part/<key>.html)"
+msgstr ""
+
+#: admin:theme.editor
+msgid "MiniJinja partial (partials/<name>.html)"
+msgstr ""
+
+#: admin:theme.editor
+msgid "Stylesheet (assets/<name>.css)"
+msgstr ""
+
+#: admin:theme.editor
+msgid "New block (blocks/<slug>/block.json + render.html)"
+msgstr ""
+
+#: admin:theme.editor
+msgid "Select a file from the tree to inspect or edit."
+msgstr ""
+
+#: admin:theme.editor
+msgid "Binary asset (Read-only)"
+msgstr ""
+
+#: admin:theme.editor
+msgid "Public URL: {{url}}"
+msgstr ""
+
+#: admin:theme.editor
+msgid "This file changed on disk since you opened it (412 ETag mismatch)."
+msgstr ""
+
+#: admin:theme.editor
+msgid "Overwrite with latest ETag"
+msgstr ""
+
+#: admin:theme.editor
+msgid "Ln {{line}}, Col {{col}}"
+msgstr ""
+
+#: admin:theme.editor
+msgid "Validation diagnostics ({{count}})"
+msgstr ""
+
+#: admin:theme.editor
+msgid "Edit Code"
+msgstr ""
+
+#: admin:theme.editor
+msgid "Could not load theme files."
+msgstr ""
+
+#: admin:theme.editor
+msgid "Could not read theme file."
+msgstr ""

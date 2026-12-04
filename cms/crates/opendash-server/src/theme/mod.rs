@@ -1,4 +1,8 @@
+mod auto_discover;
+mod diagnostics;
 mod source_graph;
+pub(crate) use auto_discover::*;
+pub use diagnostics::*;
 pub(crate) use source_graph::*;
 mod source_validation;
 pub(crate) use source_validation::*;

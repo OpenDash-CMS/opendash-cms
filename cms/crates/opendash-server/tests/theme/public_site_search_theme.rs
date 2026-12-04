@@ -266,19 +266,15 @@ async fn starter_search_template_header_option_and_csec_theme_validation() {
     let home_search_html = home_with_search.text().await.unwrap();
     assert!(home_search_html.contains(r#"<form method="get" action="&#x2f;""#));
 
-    // 4. Malicious theme form markup is rejected on install; safe bounded GET form succeeds.
+    // 4. Unsafe theme markup is still rejected on install; trusted custom HTML form & search form succeed.
     for (id, bad_html) in [
         (
-            "bad-post-form",
-            r#"<main><form method="post" action="/"></form></main>"#,
+            "bad-dynamic-onclick",
+            r#"<main><form method="get" action="/"><button onclick="{{ search.query }}">Go</button></form></main>"#,
         ),
         (
-            "bad-api-action",
-            r#"<main><form method="get" action="/api/public/search"></form></main>"#,
-        ),
-        (
-            "bad-password-input",
-            r#"<main><form method="get" action="/"><input type="password" name="s"></form></main>"#,
+            "bad-js-action",
+            r#"<main><form method="get" action="javascript:alert(1)"></form></main>"#,
         ),
     ] {
         let zip = build_theme_zip(
@@ -303,6 +299,23 @@ async fn starter_search_template_header_option_and_csec_theme_validation() {
             upload.status()
         );
     }
+
+    let trusted_form_zip = build_theme_zip(
+        "trusted-contact-form",
+        &[("index", "index.html"), ("search", "search.html")],
+        r#"<main><form method="post" action="/contact"><input type="email" name="email"></form></main>"#,
+    );
+    let trusted_upload = client
+        .post(format!("{}/api/admin/themes", srv.origin))
+        .header(header::COOKIE, &cookie)
+        .header(header::ORIGIN, &srv.origin)
+        .header("X-CSRF-Token", &csrf)
+        .header(header::CONTENT_TYPE, "application/zip")
+        .body(trusted_form_zip)
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(trusted_upload.status(), StatusCode::CREATED);
 
     let safe_zip = build_theme_zip(
         "good-search-theme",

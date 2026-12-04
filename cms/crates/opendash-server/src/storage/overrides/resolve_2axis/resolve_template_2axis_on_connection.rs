@@ -238,9 +238,12 @@ pub(in crate::storage) async fn preview_part_graph_from_edges(
                     document_parts_and_slot_count_with_schemas(doc, &schemas)?.0
                 }
                 PreviewPartSource::Theme(source) => {
-                    template_sec::preview_csec_part_keys_with_theme_urls(
+                    let empty_loader = BTreeMap::new();
+                    let loader = active.map_or(&empty_loader, |a| &a.loader_templates);
+                    template_sec::preview_csec_part_keys_with_loader(
                         &part_key,
                         source,
+                        loader,
                         &url_policy,
                     )
                     .map_err(ApiError::bad_request)?

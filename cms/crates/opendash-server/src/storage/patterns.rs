@@ -401,19 +401,36 @@ pub async fn get_theme_pattern(
             .ok_or_else(|| ApiError::not_found("Theme Pattern không khả dụng."))?
             .read_dev_theme_pattern(&pattern.file)
             .map_err(|_| ApiError::not_found("Theme Pattern không khả dụng."))?
+    } else if let Some(slug) = active.registered_folder_slug.as_deref() {
+        opendash_core::backup::validate_safe_relative_key(&pattern.file)
+            .map_err(|_| ApiError::not_found("Theme Pattern không khả dụng."))?;
+        let target = themes_root.join(slug).join(&pattern.file);
+        crate::package_fs::read_bounded_owned_file(
+            themes_root,
+            &target,
+            crate::package::V2_MAX_TEXT_BYTES,
+        )
+        .ok_or_else(|| ApiError::not_found("Theme Pattern không khả dụng."))?
     } else {
         let revision = theme::find_revision_by_id(db, &active.revision_id)
             .await?
             .ok_or_else(|| ApiError::not_found("Theme Pattern unavailable"))?;
-        let file = theme::resolve_revision_source(
+        let rev_root = theme::resolve_revision_source(
             themes_root,
             &revision.revision_digest,
             &revision.provenance_json,
+        );
+        opendash_core::backup::validate_safe_relative_key(&pattern.file)
+            .map_err(|_| ApiError::not_found("Theme Pattern không khả dụng."))?;
+        let file = rev_root.join(&pattern.file);
+        crate::package_fs::read_bounded_owned_file(
+            &rev_root,
+            &file,
+            crate::package::V2_MAX_TEXT_BYTES,
         )
-        .join(&pattern.file);
-        std::fs::read(file).map_err(|_| ApiError::not_found("Theme Pattern không khả dụng."))?
+        .ok_or_else(|| ApiError::not_found("Theme Pattern không khả dụng."))?
     };
-    let document = BuilderDocument::from_json(&bytes)
+    let (_, document) = opendash_core::theme::ThemePatternFile::from_json(&bytes)
         .map_err(|_| ApiError::not_found("Theme Pattern không khả dụng."))?;
     Ok(ThemePatternDocument {
         source: "theme",

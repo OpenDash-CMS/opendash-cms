@@ -507,15 +507,28 @@ pub async fn install_current_plugin(
 
 /// Caller holds the package read gate when using the result for execution.
 pub fn verify_current_files(p: &InstalledPackage, root: &Path) -> ApiResult<()> {
-    if p.availability != "ready" {
-        return Err(ApiError::conflict("Package unavailable"));
-    }
     let slug = p
         .folder_slug
         .as_deref()
         .ok_or_else(|| ApiError::conflict("Package folder missing"))?;
     if !opendash_core::package_storage::valid_package_slug(slug) {
         return Err(ApiError::conflict("Invalid package folder"));
+    }
+    if p.kind == "theme" {
+        if p.availability == "removed" {
+            return Err(ApiError::conflict("Package unavailable"));
+        }
+        let dir = root.join(slug);
+        if !dir.is_dir()
+            || crate::secrets::ensure_no_reparse_or_symlink(&dir).is_err()
+            || !dir.join("theme.json").is_file()
+        {
+            return Err(ApiError::conflict("Package folder invalid"));
+        }
+        return Ok(());
+    }
+    if p.availability != "ready" {
+        return Err(ApiError::conflict("Package unavailable"));
     }
     let hashes: BTreeMap<String, String> = serde_json::from_str(&p.file_digests_json)?;
     for (path, hash) in hashes {

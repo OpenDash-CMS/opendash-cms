@@ -202,7 +202,8 @@ pub(crate) fn walk_block_ast_stmt(
                     );
                 }
                 if forbids_dynamic_interpolation(&tag_name, &attr_name)
-                    || matches!(attr_name.as_str(), "style" | "srcset" | "ping")
+                    || (walk_ctx.forbid_trusted_markup && attr_name == "style")
+                    || matches!(attr_name.as_str(), "srcset" | "ping")
                     || (tag_name == "link" && attr_name == "rel")
                     || tag_name == "meta"
                 {
@@ -239,7 +240,12 @@ pub(crate) fn walk_block_ast_stmt(
                         link_has_valid_href = true;
                     }
                 } else {
-                    if block_expr_touches_sensitive(&e.expr, &scopes, policy) {
+                    let allow_style_media = attr_name == "style"
+                        && super::trusted_block_env::is_block_style_media_expr(
+                            &e.expr, &scopes, policy,
+                        );
+                    if !allow_style_media && block_expr_touches_sensitive(&e.expr, &scopes, policy)
+                    {
                         return Err(
                             "Biến richtext/url/media không được phép xuất bên trong thuộc tính HTML thường.",
                         );
@@ -489,6 +495,18 @@ pub(crate) fn walk_block_ast_stmt(
             out_scopes.pop_frame();
             Ok((out_states, out_scopes))
         }
+        Stmt::Macro(m) if !walk_ctx.forbid_trusted_markup => {
+            super::trusted_block_env::walk_block_macro(&m.body, states, scopes, policy, walk_ctx)
+        }
+        Stmt::CallBlock(cb) if !walk_ctx.forbid_trusted_markup => {
+            super::trusted_block_env::walk_block_call_block(
+                &cb.macro_decl.body,
+                states,
+                scopes,
+                policy,
+                walk_ctx,
+            )
+        }
         _ => Err("Template block sử dụng câu lệnh MiniJinja bị C-SEC cấm."),
     }
 }
@@ -557,7 +575,7 @@ pub fn validate_block_template_csec_with_children(
         );
     }
 
-    let mut env = restricted_environment();
+    let mut env = trusted_block_environment_core();
     env.add_template(block_id, source)
         .map_err(|_| "Không thể biên dịch template block trong môi trường C-SEC.")?;
     Ok(())
