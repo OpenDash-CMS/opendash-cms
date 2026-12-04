@@ -90,6 +90,14 @@ pub(crate) fn walk_block_ast_stmt(
                         );
                     }
                 }
+                for param_expr in img_call.param_exprs {
+                    check_block_expr_restrictions(param_expr, &scopes, policy)?;
+                    if block_expr_touches_sensitive(param_expr, &scopes, policy) {
+                        return Err(
+                            "od_image() tham số thuộc tính động chỉ được tham chiếu trường văn bản an toàn.",
+                        );
+                    }
+                }
                 return Ok((states, scopes));
             }
             if let Some((_, arg_expr)) = parse_od_hook_call(&e.expr)? {

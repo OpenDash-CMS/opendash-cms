@@ -86,6 +86,9 @@ pub(crate) fn walk_theme_stmt_with_url_scopes(
                 if let Some(alt_expr) = img_call.alt_expr {
                     record_usage_flags_in_expr(alt_expr, usage);
                 }
+                for param_expr in img_call.param_exprs {
+                    record_usage_flags_in_expr(param_expr, usage);
+                }
                 return Ok((states, scopes));
             }
             if let Some((_, arg_expr)) = parse_od_hook_call(&expr.expr)? {

@@ -123,19 +123,13 @@ fn render_loop_subtree_node(
                 "Loop container is missing its child slot",
             ));
         }
-        let active_cnt = node
-            .children
-            .iter()
-            .filter(|c| state.declared_blocks.contains_key(&c.block_id))
-            .count();
+        let active_cnt = active.len();
         let child_parent = if node.block_id == "core/row" {
-            let defaulted = def.schema.schema.apply_field_defaults(&node.props);
-            let mode = match defaulted.get("layout_mode").and_then(Value::as_str) {
-                Some("grid_12") => "grid_12",
-                _ => "equal",
-            };
+            let mode = super::blocks_layout_grid::resolve_row_layout_mode(node, &active);
+            let stack_below = super::blocks_layout_grid::resolve_row_stack_below(node);
             NativeParentInfo {
                 layout_mode: Some(mode),
+                stack_below,
                 active_child_count: active_cnt,
                 ..Default::default()
             }

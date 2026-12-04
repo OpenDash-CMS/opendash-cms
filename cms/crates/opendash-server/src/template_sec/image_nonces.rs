@@ -239,34 +239,36 @@ pub(crate) struct OdImageCall<'a> {
     pub media_root: &'a str,
     pub media_attrs: Vec<&'a str>,
     pub alt_expr: Option<&'a Expr<'a>>,
+    pub param_exprs: Vec<&'a Expr<'a>>,
 }
 
-const IMAGE_PARAM_NAMES: [&str; 6] = [
+const IMAGE_PARAM_NAMES: [&str; 7] = [
     "sizes",
     "class",
     "alt",
     "loading",
     "decoding",
     "fetchpriority",
+    "picture_class",
 ];
 
 fn validate_od_image_param_expr<'a>(
     slot: usize,
     expr: &'a Expr<'a>,
-) -> Result<Option<&'a Expr<'a>>, &'static str> {
+) -> Result<(Option<&'a Expr<'a>>, Option<&'a Expr<'a>>), &'static str> {
     if slot == 2 {
         return match expr {
-            Expr::Const(c) if c.value.as_str().is_some() => Ok(None),
+            Expr::Const(c) if c.value.as_str().is_some() => Ok((None, None)),
             Expr::Const(_) => Err("od_image() alt literal phải là chuỗi."),
             other => {
                 validate_expr(other)?;
-                Ok(Some(other))
+                Ok((Some(other), None))
             }
         };
     }
     let Expr::Const(c) = expr else {
         validate_expr(expr)?;
-        return Ok(None);
+        return Ok((None, Some(expr)));
     };
     let s = c
         .value
@@ -274,7 +276,7 @@ fn validate_od_image_param_expr<'a>(
         .ok_or("od_image() tham số thuộc tính phải là chuỗi.")?;
     let ok = match slot {
         0 => valid_image_sizes_attr(s),
-        1 => s.is_empty() || valid_icon_class_attr(s),
+        1 | 6 => s.is_empty() || valid_icon_class_attr(s),
         3 => valid_image_loading_attr(s),
         4 => valid_image_decoding_attr(s),
         5 => valid_image_fetchpriority_attr(s),
@@ -283,7 +285,7 @@ fn validate_od_image_param_expr<'a>(
     if !ok {
         return Err("od_image() giá trị thuộc tính không hợp lệ theo C-SEC.");
     }
-    Ok(None)
+    Ok((None, None))
 }
 
 pub(crate) fn parse_od_image_call<'a>(
@@ -305,10 +307,11 @@ pub(crate) fn parse_od_image_call<'a>(
         return Err("od_image() đối số đầu phải là tham chiếu trường media hợp lệ.");
     };
 
-    let mut seen = [false; 6];
+    let mut seen = [false; 7];
     let mut pos_idx = 0usize;
     let mut seen_kwarg = false;
     let mut alt_expr = None;
+    let mut param_exprs = Vec::new();
 
     for arg in rest {
         match arg {
@@ -317,8 +320,12 @@ pub(crate) fn parse_od_image_call<'a>(
                     return Err("od_image() nhận quá nhiều tham số vị trí.");
                 }
                 seen[pos_idx] = true;
-                if let Some(a) = validate_od_image_param_expr(pos_idx, e)? {
+                let (alt, dyn_param) = validate_od_image_param_expr(pos_idx, e)?;
+                if let Some(a) = alt {
                     alt_expr = Some(a);
+                }
+                if let Some(p) = dyn_param {
+                    param_exprs.push(p);
                 }
                 pos_idx += 1;
             }
@@ -331,8 +338,12 @@ pub(crate) fn parse_od_image_call<'a>(
                     return Err("od_image() truyền trùng lặp tham số.");
                 }
                 seen[slot] = true;
-                if let Some(a) = validate_od_image_param_expr(slot, e)? {
+                let (alt, dyn_param) = validate_od_image_param_expr(slot, e)?;
+                if let Some(a) = alt {
                     alt_expr = Some(a);
+                }
+                if let Some(p) = dyn_param {
+                    param_exprs.push(p);
                 }
             }
             CallArg::PosSplat(_) | CallArg::KwargSplat(_) => {
@@ -345,6 +356,7 @@ pub(crate) fn parse_od_image_call<'a>(
         media_root,
         media_attrs,
         alt_expr,
+        param_exprs,
     }))
 }
 
@@ -410,7 +422,7 @@ pub(crate) fn install_image_function(
         move |rest: Rest<ValueOrKwargs>| -> Result<String, minijinja::Error> {
             let raw = rest.into_values();
             let (pos, kwargs) = from_args::<(&[Value], Kwargs)>(&raw)?;
-            if pos.is_empty() || pos.len() > 7 {
+            if pos.is_empty() || pos.len() > 8 {
                 return Err(filter_invalid_op(
                     "od_image: số lượng tham số vị trí không hợp lệ",
                 ));
@@ -423,6 +435,7 @@ pub(crate) fn install_image_function(
                 let _ = kwargs.get::<Option<Value>>("loading")?;
                 let _ = kwargs.get::<Option<Value>>("decoding")?;
                 let _ = kwargs.get::<Option<Value>>("fetchpriority")?;
+                let _ = kwargs.get::<Option<Value>>("picture_class")?;
                 kwargs.assert_all_used()?;
                 return Ok(String::new());
             }
@@ -437,6 +450,7 @@ pub(crate) fn install_image_function(
             let loading = extract_str_arg(pos, &kwargs, 4, "loading", "lazy")?;
             let decoding = extract_str_arg(pos, &kwargs, 5, "decoding", "async")?;
             let fetchpriority = extract_str_arg(pos, &kwargs, 6, "fetchpriority", "")?;
+            let picture_class = extract_str_arg(pos, &kwargs, 7, "picture_class", "")?;
             kwargs.assert_all_used()?;
 
             if safe_media.kind != "image" {
@@ -451,6 +465,7 @@ pub(crate) fn install_image_function(
                     fallback_srcset: safe_media.fallback_srcset.as_deref(),
                     sizes: &sizes,
                     class: &class,
+                    picture_class: &picture_class,
                     alt: &alt,
                     loading: &loading,
                     decoding: &decoding,
