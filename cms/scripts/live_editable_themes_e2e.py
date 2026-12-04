@@ -228,12 +228,7 @@ def run(binary: pathlib.Path, artifacts: pathlib.Path) -> None:
                 assert home_r.status == 200 and "badge-v2" in home_r.text()
                 checks["live_disk_edit_no_410_or_fallback"] = "PASS"
 
-                # 2. Browser UI: Navigate to Appearance -> Themes -> click Edit Code
-                page.goto(f"{base}/admin/#/login", wait_until="domcontentloaded")
-                page.fill('input[name="username"], #login-username', "admin")
-                page.fill('input[name="password"], #login-password', "LiveTheme-E2E-Pass-123!")
-                page.click('button[type="submit"]')
-                page.wait_for_url("**/admin/**")
+                # 2. Browser UI: Navigate to Appearance -> Themes -> click Edit Code (ctx already authenticated via admin_login)
                 page.goto(f"{base}/admin/#/appearance/themes", wait_until="networkidle")
                 edit_btn = page.get_by_test_id("edit-theme-code-e2e-live")
                 expect(edit_btn).to_be_visible()
@@ -248,6 +243,7 @@ def run(binary: pathlib.Path, artifacts: pathlib.Path) -> None:
                 page.get_by_test_id("theme-file-index.html").click()
                 textarea = page.get_by_test_id("theme-editor-textarea")
                 expect(textarea).to_be_visible()
+                expect(textarea).to_have_attribute("aria-label", "index.html")
                 original_index = textarea.input_value()
                 textarea.fill(full_doc_html(before_main="{% if broken_syntax %}\n"))
                 page.get_by_test_id("theme-editor-save-btn").click()
@@ -275,11 +271,13 @@ def run(binary: pathlib.Path, artifacts: pathlib.Path) -> None:
 
                 # External disk edit -> 412 conflict banner -> Reload from Disk
                 page.get_by_test_id("theme-file-page-about.html").click()
+                expect(textarea).to_have_attribute("aria-label", "page-about.html")
                 textarea.fill("<main data-e2e=\"stale-edit\">{{ od_content() }}</main>\n")
                 (theme_dir / "page-about.html").write_text(full_doc_html(main_extra="<div data-e2e=\"external-disk\">External</div>", entry_blocks=True), encoding="utf-8")
                 page.get_by_test_id("theme-editor-save-btn").click()
                 expect(page.get_by_test_id("theme-editor-conflict-banner")).to_be_visible()
                 page.get_by_test_id("theme-editor-conflict-banner").get_by_role("button", name="Reload from Disk").click()
+                expect(page.get_by_test_id("theme-editor-conflict-banner")).to_have_count(0)
                 assert "external-disk" in textarea.input_value()
 
                 page.get_by_test_id("theme-editor-reload-btn").click()
