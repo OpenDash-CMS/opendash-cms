@@ -5,7 +5,7 @@
     <p style="font-size:17px;color:var(--odc-muted);max-width:680px;margin:0 0 20px;">{{ options.docs_hero_description }}</p>
   {% endif %}
   <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;">
-    <a class="odc-search-trigger" href="{{ locale.search_url }}" data-odc-search-open style="min-width:260px;justify-content:space-between;">
+    <a class="odc-search-trigger odc-docs-search-trigger" href="{{ locale.search_url }}" data-odc-search-open style="min-width:min(260px,100%);justify-content:space-between;">
       <span style="display:inline-flex;align-items:center;gap:8px;">{{ od_icon("search", "odc-icon") }}<span>{{ __("Search docs, architecture, CLI, or blog...", "opendashcms-theme") }}</span></span>
       <span class="odc-kbd">⌘K</span>
     </a>
