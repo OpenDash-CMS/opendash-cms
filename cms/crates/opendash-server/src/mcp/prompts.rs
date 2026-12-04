@@ -118,20 +118,35 @@ pub fn get_prompt_json(name: &str, args: &Value) -> Result<Value, String> {
              2. Call `list_entries` for `page` and `post` to report drafts and missing SEO."
             .to_string(),
         "create_new_theme" => {
-            let slug = args.get("slug").and_then(Value::as_str).unwrap_or("custom-theme");
-            let style = args.get("style_goal").and_then(Value::as_str).unwrap_or("clean modern blog and landing site");
+            let slug = args
+                .get("slug")
+                .and_then(Value::as_str)
+                .unwrap_or("custom-theme");
+            let style = args
+                .get("style_goal")
+                .and_then(Value::as_str)
+                .unwrap_or("clean modern blog and landing site");
             format!(
                 "Create a new OpenDash V1 folder theme '{slug}' ({style}).\n\
                  1. Read `opendash://schemas/theme` and `opendash://docs/ai`.\n\
                  2. Call `create_theme` with slug '{slug}'.\n\
-                 3. Use `write_theme_files` to author `theme.json` (`manifest_version: 1`), full HTML templates (`<!doctype html>` with `od_head()`, `od_part()`, `od_footer()`, `data-od-layout=\"main\"`), `assets/style.css`, `blocks/*/`, `patterns/*/`, and optional `functions.js`.\n\
+                 3. Use `write_theme_files` to author `theme.json` (`manifest_version: 1`, declare `\"functions\": {{}}` if adding `functions.js`), full HTML templates (`<!doctype html>` with `od_head()`, `od_part()`, `od_footer()`, `<main><!-- od:layout {{\"key\":\"main\"}} -->...<!-- /od:layout --></main>`), `assets/style.css`, `blocks/*/`, `patterns/*/`, and optional `functions.js`.\n\
                  4. Run `validate_theme` and `preview_theme_route` (e.g. `/`) until diagnostics are empty, then ask the owner before calling `activate_theme`."
             )
         }
         "customize_existing_theme" => {
-            let src = args.get("source_slug").and_then(Value::as_str).unwrap_or("opendash-starter");
-            let dst = args.get("new_slug").and_then(Value::as_str).unwrap_or("custom-fork");
-            let changes = args.get("changes").and_then(Value::as_str).unwrap_or("apply visual updates");
+            let src = args
+                .get("source_slug")
+                .and_then(Value::as_str)
+                .unwrap_or("opendash-starter");
+            let dst = args
+                .get("new_slug")
+                .and_then(Value::as_str)
+                .unwrap_or("custom-fork");
+            let changes = args
+                .get("changes")
+                .and_then(Value::as_str)
+                .unwrap_or("apply visual updates");
             format!(
                 "Customize theme '{src}' as '{dst}': {changes}.\n\
                  1. Call `fork_theme` from '{src}' to '{dst}' (never edit built-in themes directly).\n\

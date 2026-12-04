@@ -134,7 +134,7 @@ pub fn ai_docs_markdown() -> &'static str {
 - **Authentication:** Connect via OAuth 2.1 + DCR (`/.well-known/oauth-protected-resource`, PKCE `S256`) or Bearer token (`od_pat_<64hex>` / `od_oat_<64hex>`).
 - **Theme Authoring (`theme_code:write`):**
   1. Never edit built-in themes directly — use `create_theme` or `fork_theme` to create an editable folder theme.
-  2. Author full HTML5 templates (`<!doctype html>`, `{{ od_head() }}`, `{{ od_part("header") }}`, `<main data-od-layout="main">`, `{{ od_part("footer") }}`, `{{ od_footer() }}`), `blocks/<slug>/{block.json,render.html}`, `patterns/*.json`, `assets/*`, and `functions.js` atomically via `write_theme_files`.
+  2. Author full HTML5 templates (`<!doctype html>`, `{{ od_head() }}`, `{{ od_part("header") }}`, `<main><!-- od:layout {"key":"main"} -->...<!-- /od:layout --></main>`, `{{ od_part("footer") }}`, `{{ od_footer() }}`), `blocks/<slug>/{block.json,render.html}`, `patterns/*.json`, `assets/*`, and optional `functions.js` (Boa script mode using `od.on(...)` / `od.addFilter(...)`, NO `export` syntax; declare `"functions": {}` in `theme.json`) atomically via `write_theme_files`.
   3. Run `validate_theme` for `file:line:col` diagnostics and `preview_theme_route` against live site data before asking the owner to call `activate_theme`.
 "#
 }

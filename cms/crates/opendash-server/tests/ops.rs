@@ -24,6 +24,8 @@ mod media_delete_quarantine;
 mod media_reconcile;
 #[path = "ops/media_replace_and_lifecycle.rs"]
 mod media_replace_and_lifecycle;
+#[path = "ops/oauth_mcp.rs"]
+mod oauth_mcp;
 #[path = "ops/proxy_and_restore_cancel.rs"]
 mod proxy_and_restore_cancel;
 #[path = "ops/public_site_search_admin_tools.rs"]

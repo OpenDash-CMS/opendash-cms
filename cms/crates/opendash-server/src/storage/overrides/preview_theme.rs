@@ -216,5 +216,6 @@ pub(crate) fn build_active_theme_from_dir(
         l10n_catalogs,
         effective_assets,
         custom_icons,
+        is_preview_theme: true,
     }))
 }

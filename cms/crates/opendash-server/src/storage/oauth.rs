@@ -131,7 +131,10 @@ pub async fn register_oauth_client(
 ) -> ApiResult<OAuthClientRecord> {
     let mut conn = db.acquire().await?;
     let mut tx = conn.begin().await?;
-    sqlx::raw_sql("BEGIN IMMEDIATE").execute(&mut *tx).await.ok();
+    sqlx::raw_sql("BEGIN IMMEDIATE")
+        .execute(&mut *tx)
+        .await
+        .ok();
 
     let active_count: i64 =
         sqlx::query_scalar("SELECT COUNT(*) FROM oauth_clients WHERE revoked_at IS NULL")

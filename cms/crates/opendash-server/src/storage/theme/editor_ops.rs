@@ -57,7 +57,11 @@ fn write_tree_to_dir(dir: &Path, files: &BTreeMap<String, Vec<u8>>) -> ApiResult
     Ok(())
 }
 
-pub fn starter_scaffold_files(slug: &str, name: &str, description: &str) -> BTreeMap<String, Vec<u8>> {
+pub fn starter_scaffold_files(
+    slug: &str,
+    name: &str,
+    description: &str,
+) -> BTreeMap<String, Vec<u8>> {
     let manifest = serde_json::json!({
         "manifest_version": 1,
         "theme_id": slug,
@@ -65,33 +69,39 @@ pub fn starter_scaffold_files(slug: &str, name: &str, description: &str) -> BTre
         "version": "0.1.0",
         "description": description,
         "author": "AI Theme Author",
+        "design_tokens": {
+            "colors": { "primary": "#2563eb", "surface": "#ffffff", "ink": "#18181b" },
+            "fonts": { "body": "system-ui, sans-serif", "heading": "system-ui, sans-serif" },
+            "radii": { "md": "0.5rem" }
+        },
         "templates": [
             { "kind": "index", "file": "index.html" },
             { "kind": "page", "file": "page.html" },
             { "kind": "single", "file": "single.html" }
         ],
-        "template_parts": [
-            { "kind": "header", "file": "template-part/header.html" },
-            { "kind": "footer", "file": "template-part/footer.html" }
-        ],
-        "assets": {
-            "css": ["assets/style.css"]
-        }
+        "parts": {
+            "header": "template-part/header.html",
+            "footer": "template-part/footer.html"
+        },
+        "assets": ["assets/style.css"],
+        "styles": [{ "handle": "main", "src": "assets/style.css" }]
     });
-    let index_html = "<!doctype html>\n<html lang=\"{{ od_locale() }}\">\n<head>\n  <meta charset=\"utf-8\">\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n  {{ od_head() }}\n</head>\n<body>\n  {{ od_part(\"header\") }}\n  <main data-od-layout=\"main\">\n    <h1>{{ site.title }}</h1>\n  </main>\n  {{ od_part(\"footer\") }}\n  {{ od_footer() }}\n</body>\n</html>\n";
-    let page_html = "<!doctype html>\n<html lang=\"{{ od_locale() }}\">\n<head>\n  <meta charset=\"utf-8\">\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n  {{ od_head() }}\n</head>\n<body>\n  {{ od_part(\"header\") }}\n  <main data-od-layout=\"main\">\n    <article><h1>{{ entry.title }}</h1>{{ od_entry_content() }}</article>\n  </main>\n  {{ od_part(\"footer\") }}\n  {{ od_footer() }}\n</body>\n</html>\n";
-    let header_html = "<header class=\"od-site-header\"><a href=\"/\">{{ site.title }}</a></header>\n";
+    let index_html = crate::cli_dev::scaffold_root_document("index", true);
+    let page_html = crate::cli_dev::scaffold_root_document("page", true);
+    let single_html = crate::cli_dev::scaffold_root_document("single", true);
+    let header_html =
+        "<header class=\"od-site-header\"><a href=\"/\">{{ site.title }}</a></header>\n";
     let footer_html = "<footer class=\"od-site-footer\"><p>&copy; {{ site.title }}</p></footer>\n";
-    let style_css = "body { margin: 0; font-family: system-ui, sans-serif; line-height: 1.6; }\n";
+    let style_css = "body { margin: 0; font-family: var(--od-font-body, system-ui); color: var(--od-color-ink, #18181b); line-height: 1.6; }\n";
 
     let mut files = BTreeMap::new();
     files.insert(
         "theme.json".to_owned(),
         serde_json::to_vec_pretty(&manifest).unwrap_or_default(),
     );
-    files.insert("index.html".to_owned(), index_html.as_bytes().to_vec());
-    files.insert("page.html".to_owned(), page_html.as_bytes().to_vec());
-    files.insert("single.html".to_owned(), page_html.as_bytes().to_vec());
+    files.insert("index.html".to_owned(), index_html.into_bytes());
+    files.insert("page.html".to_owned(), page_html.into_bytes());
+    files.insert("single.html".to_owned(), single_html.into_bytes());
     files.insert(
         "template-part/header.html".to_owned(),
         header_html.as_bytes().to_vec(),
@@ -114,14 +124,19 @@ pub async fn create_folder_theme(
 ) -> ApiResult<CreatedOrForkedTheme> {
     validate_package_id(slug).map_err(ApiError::bad_request)?;
     if !valid_folder_slug(slug) || is_builtin_theme_slug(slug) {
-        return Err(ApiError::bad_request("Slug theme không hợp lệ hoặc trùng built-in."));
+        return Err(ApiError::bad_request(
+            "Slug theme không hợp lệ hoặc trùng built-in.",
+        ));
     }
     let dir = themes_root.join(slug);
     if dir.exists() {
         return Err(ApiError::conflict("Thư mục theme đã tồn tại."));
     }
 
-    let display_name = name.map(str::trim).filter(|s| !s.is_empty()).unwrap_or(slug);
+    let display_name = name
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .unwrap_or(slug);
     let desc = description.map(str::trim).unwrap_or("");
     let files = starter_scaffold_files(slug, display_name, desc);
     let (content_digest, file_digests) = compute_canonical_file_map_digest(&files);
@@ -157,6 +172,75 @@ pub async fn create_folder_theme(
     })
 }
 
+fn rewrite_json_block_refs(
+    value: &mut serde_json::Value,
+    old_prefix: &str,
+    new_prefix: &str,
+    own_blocks: &std::collections::BTreeSet<String>,
+) {
+    match value {
+        serde_json::Value::String(s) => {
+            if let Some(suffix) = s.strip_prefix(old_prefix)
+                && own_blocks.contains(suffix)
+            {
+                *s = format!("{new_prefix}{suffix}");
+            }
+        }
+        serde_json::Value::Array(items) => {
+            for item in items {
+                rewrite_json_block_refs(item, old_prefix, new_prefix, own_blocks);
+            }
+        }
+        serde_json::Value::Object(map) => {
+            for item in map.values_mut() {
+                rewrite_json_block_refs(item, old_prefix, new_prefix, own_blocks);
+            }
+        }
+        _ => {}
+    }
+}
+
+fn rewrite_html_block_tags(
+    src: &str,
+    old_prefix: &str,
+    new_prefix: &str,
+    own_blocks: &[String],
+) -> String {
+    let mut out = src.to_owned();
+    let mut slugs: Vec<&str> = own_blocks.iter().map(String::as_str).collect();
+    // Longest slug first prevents prefix collisions (e.g. `post-card` vs `post-card-layout`).
+    slugs.sort_by_key(|s| std::cmp::Reverse(s.len()));
+    for slug in slugs {
+        let needle = format!("od:{old_prefix}{slug}");
+        let replacement = format!("od:{new_prefix}{slug}");
+        let mut rebuilt = String::with_capacity(out.len());
+        let mut cursor = 0;
+        while let Some(pos) = out[cursor..].find(&needle) {
+            let start = cursor + pos;
+            let end = start + needle.len();
+            let prev_ok = start == 0
+                || matches!(
+                    out.as_bytes()[start - 1],
+                    b' ' | b'\t' | b'\n' | b'\r' | b'/'
+                );
+            let next_ok = !matches!(
+                out.as_bytes().get(end).copied(),
+                Some(b) if b.is_ascii_alphanumeric() || b == b'-' || b == b'_'
+            );
+            if prev_ok && next_ok {
+                rebuilt.push_str(&out[cursor..start]);
+                rebuilt.push_str(&replacement);
+            } else {
+                rebuilt.push_str(&out[cursor..end]);
+            }
+            cursor = end;
+        }
+        rebuilt.push_str(&out[cursor..]);
+        out = rebuilt;
+    }
+    out
+}
+
 pub async fn fork_theme_to_folder(
     db: &SqlitePool,
     themes_root: &Path,
@@ -165,10 +249,8 @@ pub async fn fork_theme_to_folder(
     new_name: Option<&str>,
     actor: &EditorAuditActor,
 ) -> Result<CreatedOrForkedTheme, Result<ThemeValidationError, ApiError>> {
-    validate_package_id(source_slug)
-        .map_err(|e| Err(ApiError::bad_request(e)))?;
-    validate_package_id(new_slug)
-        .map_err(|e| Err(ApiError::bad_request(e)))?;
+    validate_package_id(source_slug).map_err(|e| Err(ApiError::bad_request(e)))?;
+    validate_package_id(new_slug).map_err(|e| Err(ApiError::bad_request(e)))?;
     if !valid_folder_slug(new_slug) || is_builtin_theme_slug(new_slug) {
         return Err(Err(ApiError::bad_request(
             "Slug theme mới không hợp lệ hoặc trùng built-in.",
@@ -186,19 +268,34 @@ pub async fn fork_theme_to_folder(
         } else if source_slug == "opendash-starter" {
             crate::builtin_themes::builtin_starter_theme_files()
         } else {
-            return Err(Err(ApiError::not_found("Không tìm thấy theme nguồn để fork.")));
+            return Err(Err(ApiError::not_found(
+                "Không tìm thấy theme nguồn để fork.",
+            )));
         }
     };
 
     let raw_manifest = files
         .get("theme.json")
         .ok_or_else(|| Err(ApiError::bad_request("Theme nguồn thiếu theme.json.")))?;
-    let mut manifest_val: serde_json::Value = serde_json::from_slice(raw_manifest)
-        .map_err(|e| Err(ApiError::bad_request(format!("theme.json không hợp lệ: {e}"))))?;
+    let mut manifest_val: serde_json::Value =
+        serde_json::from_slice(raw_manifest).map_err(|e| {
+            Err(ApiError::bad_request(format!(
+                "theme.json không hợp lệ: {e}"
+            )))
+        })?;
+    let has_languages = files.keys().any(|k| k.starts_with("languages/"));
     let obj = manifest_val
         .as_object_mut()
         .ok_or_else(|| Err(ApiError::bad_request("theme.json phải là JSON object.")))?;
+    let old_theme_id = obj
+        .get("theme_id")
+        .and_then(|v| v.as_str())
+        .unwrap_or(source_slug)
+        .to_owned();
     obj.insert("theme_id".to_owned(), serde_json::json!(new_slug));
+    if !obj.contains_key("text_domain") && has_languages {
+        obj.insert("text_domain".to_owned(), serde_json::json!(&old_theme_id));
+    }
     if let Some(name) = new_name.map(str::trim).filter(|s| !s.is_empty()) {
         obj.insert("name".to_owned(), serde_json::json!(name));
     } else {
@@ -206,12 +303,45 @@ pub async fn fork_theme_to_folder(
             .get("name")
             .and_then(|v| v.as_str())
             .unwrap_or(source_slug);
-        obj.insert("name".to_owned(), serde_json::json!(format!("{old_name} (Fork)")));
+        obj.insert(
+            "name".to_owned(),
+            serde_json::json!(format!("{old_name} (Fork)")),
+        );
     }
     files.insert(
         "theme.json".to_owned(),
         serde_json::to_vec_pretty(&manifest_val).unwrap_or_default(),
     );
+
+    let own_blocks: std::collections::BTreeSet<String> = files
+        .keys()
+        .filter_map(|p| p.strip_prefix("blocks/")?.strip_suffix("/block.json"))
+        .filter(|slug| !slug.is_empty() && !slug.contains('/'))
+        .map(str::to_owned)
+        .collect();
+    if !own_blocks.is_empty() && old_theme_id != new_slug {
+        let old_prefix = format!("{old_theme_id}/");
+        let new_prefix = format!("{new_slug}/");
+        let block_list: Vec<String> = own_blocks.iter().cloned().collect();
+        for (path, bytes) in &mut files {
+            let is_block_or_pattern_json = (path.starts_with("blocks/")
+                && path.ends_with("/block.json"))
+                || (path.starts_with("patterns/") && path.ends_with(".json"));
+            if is_block_or_pattern_json {
+                if let Ok(mut val) = serde_json::from_slice::<serde_json::Value>(bytes) {
+                    rewrite_json_block_refs(&mut val, &old_prefix, &new_prefix, &own_blocks);
+                    if let Ok(pretty) = serde_json::to_vec_pretty(&val) {
+                        *bytes = pretty;
+                    }
+                }
+            } else if path.ends_with(".html")
+                && let Ok(text) = std::str::from_utf8(bytes)
+            {
+                *bytes = rewrite_html_block_tags(text, &old_prefix, &new_prefix, &block_list)
+                    .into_bytes();
+            }
+        }
+    }
 
     let (content_digest, file_digests) = compute_canonical_file_map_digest(&files);
     let files_count = files.len();

@@ -101,7 +101,9 @@ pub(in crate::storage) async fn inspect_part_slot_in_tx(
     if let Some(cached) = acc.inspected_parts.get(&canonical) {
         return Ok((true, cached.clone()));
     }
-    if let Some(row) = get_typed_override_on_connection(&mut **tx, &canonical).await? {
+    if let Some(row) =
+        get_typed_override_for_theme_on_connection(&mut **tx, &canonical, active).await?
+    {
         let (_, slots, entry_blocks) = document_slot_scan_with_schemas(&row.document, schemas)?;
         validate_content_slots(&target, slots, entry_blocks)?;
         let mut next_stack = stack.to_vec();
@@ -253,13 +255,18 @@ pub async fn resolve_and_render_header_footer_with_template_data_for_locale(
             ..candidate(TemplateCandidateKind::Part)
         };
         let canonical = target.canonical_key().map_err(ApiError::internal)?;
-        if let Some(row) = get_typed_override_on_connection(&mut *tx, &canonical).await? {
+        if let Some(row) =
+            get_typed_override_for_theme_on_connection(&mut *tx, &canonical, active_v3).await?
+        {
             part_docs.push(row.document);
         }
     }
     if !part_docs.is_empty() {
         let part_refs: Vec<&BuilderDocument> = part_docs.iter().collect();
-        collect_db_docs_and_hydrate_state_in_tx(&mut tx, &mut state, &part_refs, false).await?;
+        collect_db_docs_and_hydrate_state_for_theme_in_tx(
+            &mut tx, &mut state, &part_refs, active_v3, false,
+        )
+        .await?;
     }
     populate_template_entry_schemas_in_conn(&mut tx, &mut state, template_data).await?;
     let url_policy = active_theme_url_policy_in_conn(&mut tx, active_v3, None, None, None).await?;
@@ -308,7 +315,10 @@ pub async fn resolve_and_render_header_footer_with_template_data_for_locale(
             ..candidate(TemplateCandidateKind::Part)
         };
         let canonical = target.canonical_key().map_err(ApiError::internal)?;
-        if let Some(row) = get_typed_override_on_connection(&mut **tx, &canonical).await? {
+        if let Some(row) =
+            get_typed_override_for_theme_on_connection(&mut **tx, &canonical, context.active)
+                .await?
+        {
             let schemas = context.state.unified_block_schemas()?;
             let (_, slots, entry_blocks) =
                 document_slot_scan_with_schemas(&row.document, &schemas)?;

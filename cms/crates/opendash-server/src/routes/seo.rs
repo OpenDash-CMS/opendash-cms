@@ -144,22 +144,26 @@ pub async fn public_fallback(
         csp_policy,
         preview_theme,
     };
-    public_fallback_with_services(db, state, themes_root, telemetry, search_limiter, peer, headers, method, uri, services).await
+    public_fallback_with_services(
+        state,
+        (themes_root, telemetry, search_limiter, peer),
+        headers,
+        method,
+        uri,
+        services,
+    )
+    .await
 }
 
-#[allow(clippy::too_many_arguments)]
 pub(crate) async fn public_fallback_with_services(
-    db: SqlitePool,
     state: crate::state::AppState,
-    themes_root: Option<Extension<ThemeStoreRoot>>,
-    telemetry: Option<Extension<Arc<crate::redirects::RedirectTelemetryBuffer>>>,
-    search_limiter: Option<Extension<crate::routes::search::SearchRateLimiter>>,
-    peer: Option<Extension<ConnectInfo<SocketAddr>>>,
+    (themes_root, telemetry, search_limiter, peer): crate::routes::public_content::PublicFallbackExtras,
     headers: HeaderMap,
     method: Method,
     uri: axum::http::Uri,
     services: PublicRenderServices,
 ) -> ApiResult<Response> {
+    let db = state.db.clone();
     let path = uri.path();
     if !path.starts_with('/') || path.contains("//") || path.contains('\\') {
         return Err(ApiError::bad_request("Đường dẫn công khai không hợp lệ."));

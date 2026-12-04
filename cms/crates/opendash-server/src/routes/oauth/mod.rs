@@ -56,7 +56,9 @@ pub(super) fn peer_ip_string(
         .unwrap_or_else(|| "unknown".to_owned())
 }
 
-pub(super) fn parse_and_validate_scopes(raw: Option<&str>) -> Result<Vec<opendash_core::api_auth::ApiScope>, &'static str> {
+pub(super) fn parse_and_validate_scopes(
+    raw: Option<&str>,
+) -> Result<Vec<opendash_core::api_auth::ApiScope>, &'static str> {
     let raw_str = raw.unwrap_or("site:read content:read mcp:access").trim();
     if raw_str.is_empty() {
         return Err("scope cannot be empty");

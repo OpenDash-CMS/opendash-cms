@@ -1,7 +1,6 @@
 pub mod activity_logs;
 pub mod admin_extensions;
 pub mod api_tokens;
-pub mod oauth;
 pub mod auth;
 pub mod auth_bootstrap;
 pub mod backup;
@@ -18,6 +17,7 @@ pub mod media;
 pub mod media_lifecycle;
 pub mod media_refs;
 pub mod menu;
+pub mod oauth;
 pub mod operations;
 pub mod options_pages;
 pub mod overrides;

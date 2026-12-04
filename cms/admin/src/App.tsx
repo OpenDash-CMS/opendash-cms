@@ -32,6 +32,7 @@ import { clearPermalinkDrafts, discardPermalinkDraft, PermalinkSettingsPage } fr
 import { clearReadingDrafts, discardReadingDraft, ReadingSettingsPanel } from './features/settings/ReadingSettingsPanel.tsx';
 import { StudioWorkspace } from './studio/StudioWorkspace.tsx';
 import { UsersPanel } from './features/users/UsersPanel.tsx';
+import { OAuthAuthorizePage } from './features/users/OAuthAuthorizePage.tsx';
 import { PluginsPanel } from './features/plugins/PluginsPanel.tsx';
 import { buildContentWorkspaces, draftUuidFromHash } from './shell/ContentWorkspaces.tsx';
 import { editorDraftStore } from './features/editor/EditorDraftStore.ts';
@@ -582,6 +583,16 @@ const AppContent: React.FC = () => {
       || authSessionEpochRef.current !== requestEpoch) return;
     await refreshLocales();
   };
+
+  if (route.view === 'oauth-authorize' && user && accountContextRole === 'admin') {
+    return (
+      <OAuthAuthorizePage
+        csrfToken={csrfToken}
+        rawHash={route.rawHash}
+        onBackToDashboard={() => navigateHash('#/dashboard')}
+      />
+    );
+  }
 
   return (
     <>

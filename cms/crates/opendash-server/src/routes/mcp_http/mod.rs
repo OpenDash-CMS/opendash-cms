@@ -172,7 +172,8 @@ fn unauthorized_with_resource_metadata(
     let mut resp = err.into_response();
     if resp.status() == StatusCode::UNAUTHORIZED {
         let issuer = crate::routes::oauth::effective_issuer(state, expected, headers);
-        let hdr_val = format!("Bearer resource_metadata=\"{issuer}/.well-known/oauth-protected-resource\"");
+        let hdr_val =
+            format!("Bearer resource_metadata=\"{issuer}/.well-known/oauth-protected-resource\"");
         if let Ok(val) = HeaderValue::from_str(&hdr_val) {
             resp.headers_mut().insert(header::WWW_AUTHENTICATE, val);
         }
@@ -383,3 +384,4 @@ async fn mcp_delete(
 
 mod tools_seo;
 mod tools_theme;
+mod tools_theme_lifecycle;

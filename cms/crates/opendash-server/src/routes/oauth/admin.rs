@@ -20,11 +20,7 @@ use crate::{
     },
 };
 
-use super::{
-    effective_issuer,
-    endpoints::is_valid_pkce_challenge,
-    parse_and_validate_scopes,
-};
+use super::{effective_issuer, endpoints::is_valid_pkce_challenge, parse_and_validate_scopes};
 
 pub fn router() -> Router<AppState> {
     Router::new()
@@ -61,10 +57,14 @@ async fn authorize_context(
         .await?
         .ok_or_else(|| ApiError::bad_request("OAuth client không tồn tại hoặc đã bị thu hồi."))?;
     if !client.redirect_uris.iter().any(|u| u == &q.redirect_uri) {
-        return Err(ApiError::bad_request("redirect_uri không khớp client đã đăng ký."));
+        return Err(ApiError::bad_request(
+            "redirect_uri không khớp client đã đăng ký.",
+        ));
     }
     if !is_valid_pkce_challenge(&q.code_challenge) {
-        return Err(ApiError::bad_request("code_challenge PKCE S256 không hợp lệ."));
+        return Err(ApiError::bad_request(
+            "code_challenge PKCE S256 không hợp lệ.",
+        ));
     }
     let scopes = parse_and_validate_scopes(q.scope.as_deref()).map_err(ApiError::bad_request)?;
     for s in &scopes {
@@ -119,11 +119,19 @@ async fn authorize_decision(
     let client = find_active_oauth_client(&state.db, input.client_id.trim())
         .await?
         .ok_or_else(|| ApiError::bad_request("OAuth client không tồn tại hoặc đã bị thu hồi."))?;
-    if !client.redirect_uris.iter().any(|u| u == &input.redirect_uri) {
-        return Err(ApiError::bad_request("redirect_uri không khớp client đã đăng ký."));
+    if !client
+        .redirect_uris
+        .iter()
+        .any(|u| u == &input.redirect_uri)
+    {
+        return Err(ApiError::bad_request(
+            "redirect_uri không khớp client đã đăng ký.",
+        ));
     }
     if !is_valid_pkce_challenge(&input.code_challenge) {
-        return Err(ApiError::bad_request("code_challenge PKCE S256 không hợp lệ."));
+        return Err(ApiError::bad_request(
+            "code_challenge PKCE S256 không hợp lệ.",
+        ));
     }
     if let Some(res) = input.resource.as_deref() {
         let issuer = effective_issuer(&state, &expected, &headers);
@@ -172,10 +180,7 @@ async fn authorize_decision(
     Ok(Json(json!({ "redirect_to": url.to_string() })))
 }
 
-async fn clients_list(
-    State(state): State<AppState>,
-    headers: HeaderMap,
-) -> ApiResult<Json<Value>> {
+async fn clients_list(State(state): State<AppState>, headers: HeaderMap) -> ApiResult<Json<Value>> {
     require_admin(&headers, &state.db).await?;
     let clients = list_oauth_clients(&state.db).await?;
     Ok(Json(json!({ "items": clients })))
@@ -192,6 +197,8 @@ async fn client_revoke(
     if revoked {
         Ok(StatusCode::NO_CONTENT)
     } else {
-        Err(ApiError::not_found("Không tìm thấy OAuth client đang hoạt động."))
+        Err(ApiError::not_found(
+            "Không tìm thấy OAuth client đang hoạt động.",
+        ))
     }
 }

@@ -96,12 +96,8 @@ async fn preview_theme_route(
         .await?
     } else {
         crate::routes::seo::public_fallback_with_services(
-            state.db.clone(),
             state.clone(),
-            Some(Extension(root)),
-            None,
-            None,
-            None,
+            (Some(Extension(root)), None, None, None),
             headers.clone(),
             Method::GET,
             uri,

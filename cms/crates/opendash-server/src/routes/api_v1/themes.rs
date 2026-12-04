@@ -39,10 +39,7 @@ use super::{ApiV1Error, record_bearer_audit};
 pub fn router() -> Router<AppState> {
     Router::new()
         .route("/api/v1/themes", post(create_theme))
-        .route(
-            "/api/v1/themes/{slug}",
-            axum::routing::delete(delete_theme),
-        )
+        .route("/api/v1/themes/{slug}", axum::routing::delete(delete_theme))
         .route("/api/v1/themes/{slug}/fork", post(fork_theme))
         .route("/api/v1/themes/{slug}/files", get(list_files))
         .route("/api/v1/themes/{slug}/files/batch", post(batch_write_files))
@@ -105,7 +102,14 @@ async fn create_theme(
         &audit_actor,
     )
     .await?;
-    record_bearer_audit(&state.db, &actor, "POST", "/api/v1/themes", StatusCode::CREATED).await;
+    record_bearer_audit(
+        &state.db,
+        &actor,
+        "POST",
+        "/api/v1/themes",
+        StatusCode::CREATED,
+    )
+    .await;
     Ok((StatusCode::CREATED, Json(json!(out))))
 }
 
@@ -194,10 +198,9 @@ async fn read_file(
     let rel_path = sanitize_rel_path(uri.path(), &raw_path)?;
     let class = classify_file(&rel_path);
     if class.binary {
-        return Err(ApiError::unsupported_media_type(
-            "Không hỗ trợ đọc tệp nhị phân dạng text.",
-        )
-        .into());
+        return Err(
+            ApiError::unsupported_media_type("Không hỗ trợ đọc tệp nhị phân dạng text.").into(),
+        );
     }
     let dir = resolved
         .theme_dir

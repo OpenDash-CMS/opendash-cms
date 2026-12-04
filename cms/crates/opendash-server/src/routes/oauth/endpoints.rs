@@ -129,7 +129,9 @@ async fn dcr_register(
         .map(str::trim)
         .filter(|s| !s.is_empty() && s.len() <= 120)
         .unwrap_or("MCP Client");
-    let Some(redirect_uris) = input.redirect_uris.filter(|v| !v.is_empty() && v.len() <= 8)
+    let Some(redirect_uris) = input
+        .redirect_uris
+        .filter(|v| !v.is_empty() && v.len() <= 8)
     else {
         return oauth_error(
             StatusCode::BAD_REQUEST,
@@ -160,12 +162,9 @@ async fn dcr_register(
             "Unsupported token_endpoint_auth_method.",
         );
     }
-    let grant_types = input.grant_types.unwrap_or_else(|| {
-        vec![
-            "authorization_code".to_owned(),
-            "refresh_token".to_owned(),
-        ]
-    });
+    let grant_types = input
+        .grant_types
+        .unwrap_or_else(|| vec!["authorization_code".to_owned(), "refresh_token".to_owned()]);
     let scopes: Vec<String> = match input.scope.as_deref() {
         Some(s) => match parse_and_validate_scopes(Some(s)) {
             Ok(list) => list.into_iter().map(|sc| sc.as_str().to_owned()).collect(),
@@ -252,7 +251,11 @@ async fn authorize_redirect(
         );
     }
     let Ok(Some(client)) = find_active_oauth_client(&state.db, q.client_id.trim()).await else {
-        return oauth_error(StatusCode::BAD_REQUEST, "invalid_client", "Unknown client_id.");
+        return oauth_error(
+            StatusCode::BAD_REQUEST,
+            "invalid_client",
+            "Unknown client_id.",
+        );
     };
     if !client.redirect_uris.iter().any(|u| u == &q.redirect_uri) {
         return oauth_error(
@@ -373,12 +376,20 @@ async fn token_exchange(
         .or_else(|| basic.as_ref().map(|(_, sec)| sec.as_str()));
 
     if client_id.is_empty() {
-        return oauth_error(StatusCode::BAD_REQUEST, "invalid_request", "client_id is required.");
+        return oauth_error(
+            StatusCode::BAD_REQUEST,
+            "invalid_request",
+            "client_id is required.",
+        );
     }
     if let Some(res) = form.resource.as_deref() {
         let issuer = effective_issuer(&state, &expected, &headers);
         if res != format!("{issuer}/mcp") {
-            return oauth_error(StatusCode::BAD_REQUEST, "invalid_target", "Invalid resource.");
+            return oauth_error(
+                StatusCode::BAD_REQUEST,
+                "invalid_target",
+                "Invalid resource.",
+            );
         }
     }
 

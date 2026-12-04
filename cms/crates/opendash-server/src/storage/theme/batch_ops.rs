@@ -73,9 +73,13 @@ pub async fn apply_theme_files_batch(
     if ops.is_empty() || ops.len() > MAX_BATCH_FILES {
         return Err(ApiError::bad_request("Batch phải chứa từ 1 đến 50 tệp.").into());
     }
-    let resolved =
-        resolve_editable_theme(&state.db, themes_root, theme_id, state.recovery.is_safe_mode())
-            .await?;
+    let resolved = resolve_editable_theme(
+        &state.db,
+        themes_root,
+        theme_id,
+        state.recovery.is_safe_mode(),
+    )
+    .await?;
     if state.recovery.is_safe_mode() || resolved.readonly_reason == Some("safe_mode") {
         return Err(ApiError(
             axum::http::StatusCode::LOCKED,
@@ -101,7 +105,9 @@ pub async fn apply_theme_files_batch(
     for op in ops {
         let rel = sanitize_rel_path_str(&op.path)?;
         if !seen.insert(rel.clone()) {
-            return Err(ApiError::bad_request(format!("Trùng đường dẫn trong batch: {rel}")).into());
+            return Err(
+                ApiError::bad_request(format!("Trùng đường dẫn trong batch: {rel}")).into(),
+            );
         }
         let is_delete = op.delete.unwrap_or(false);
         match (is_delete, &op.content) {
@@ -120,7 +126,9 @@ pub async fn apply_theme_files_batch(
             (false, Some(text)) => {
                 total_bytes = total_bytes.saturating_add(text.len());
                 if total_bytes > MAX_BATCH_BYTES {
-                    return Err(ApiError::bad_request("Tổng kích thước batch vượt quá 4 MiB.").into());
+                    return Err(
+                        ApiError::bad_request("Tổng kích thước batch vượt quá 4 MiB.").into(),
+                    );
                 }
                 normalized_ops.push((rel, Some(text.as_bytes().to_vec())));
             }
@@ -147,8 +155,8 @@ pub async fn apply_theme_files_batch(
     }
 
     let (content_digest, file_digests) = compute_canonical_file_map_digest(&next_files);
-    let pkg = validate_theme_files_detailed(next_files.clone())
-        .map_err(BatchApplyError::Validation)?;
+    let pkg =
+        validate_theme_files_detailed(next_files.clone()).map_err(BatchApplyError::Validation)?;
     if pkg.manifest.theme_id != resolved.theme_id {
         return Err(
             ApiError::conflict("Theme ID trong theme.json không khớp gói đang cài.").into(),
