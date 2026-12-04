@@ -17,11 +17,15 @@ export function parsePo(text) {
   }
   for (const line of text.split(/\r?\n/)) {
     if (!line.trim()) { flush(); continue; }
+    if (line.startsWith('#') && item.msgid !== undefined && Object.keys(item).some(key => key.startsWith('msgstr'))) flush();
     if (line.startsWith('#~')) continue;
     if (line.startsWith('#,')) { item.fuzzy ||= /\bfuzzy\b/.test(line); continue; }
     if (line.startsWith('#')) continue;
     const m = /^(msgctxt|msgid_plural|msgid|msgstr(?:\[\d+\])?)\s+(".*")$/.exec(line);
-    if (m) { active = m[1]; item[active] = JSON.parse(m[2]); }
+    if (m) {
+      if (['msgid', 'msgctxt'].includes(m[1]) && item.msgid !== undefined) flush();
+      active = m[1]; item[active] = JSON.parse(m[2]);
+    }
     else if (line.startsWith('"') && active) item[active] += JSON.parse(line);
     else throw Error(`Malformed PO line ${line}`);
   }

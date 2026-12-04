@@ -185,3 +185,13 @@ test('PO parser rejects duplicate identities and captures context/plural forms',
   assert.throws(() => parsePo('msgid "x"\nmsgstr "a"\n\nmsgid "x"\nmsgstr "b"'), /Duplicate/);
   assert.deepEqual(placeholders('{{name}} {0} %1$s'), ['%1$s', '{0}', '{{name}}']);
 });
+
+test('PO entries need no blank separator; duplicate identities and next-entry flags remain visible', () => {
+  const adjacent = 'msgid "Save"\nmsgstr "Lưu"\nmsgid "Delete"\nmsgstr "Xóa"';
+  assert.equal(parsePo(adjacent).size, 2);
+  assert.throws(() => parsePo(adjacent + '\nmsgid "Save"\nmsgstr "Khác"'), /Duplicate/);
+  const contextual = parsePo(adjacent + '\n#, fuzzy\nmsgctxt "button"\nmsgid "Save"\nmsgstr "Lưu"');
+  assert.equal(contextual.size, 3);
+  assert.equal(contextual.get(JSON.stringify(['button', 'Save'])).fuzzy, true);
+  assert.equal(contextual.get(JSON.stringify([null, 'Delete'])).fuzzy, undefined);
+});
