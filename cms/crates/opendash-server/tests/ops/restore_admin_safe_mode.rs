@@ -186,6 +186,14 @@ async fn admin_restore_safe_mode_and_operator_activation_flow() {
     let form_json: Value = form_resp.json().await.expect("form json");
     let form_id = form_json["id"].as_i64().expect("form id");
 
+    // A real site-owned catalog must survive backup and be loaded by the restored process.
+    let catalog =
+        opendash_core::l10n::compile_po_to_mo("msgid \"Save\"\nmsgstr \"Restored catalog save\"\n")
+            .expect("compile restore catalog");
+    let language_dir = source_root.join("languages/core");
+    fs::create_dir_all(&language_dir).expect("language directory");
+    fs::write(language_dir.join("opendash-vi.mo"), &catalog).expect("write site catalog");
+
     // 1. Create backup on source
     let passphrase = "restore-test-passphrase-1234";
     let backup_resp = client
@@ -316,6 +324,35 @@ async fn admin_restore_safe_mode_and_operator_activation_flow() {
         "admin-password-123",
     )
     .await;
+
+    assert_eq!(
+        fs::read(restored_root.join("languages/core/opendash-vi.mo")).unwrap(),
+        catalog,
+        "restore preserves catalog bytes"
+    );
+    let packs_resp = client
+        .get(format!("{}/api/admin/l10n/packs", restored_srv.base_url))
+        .header(reqwest::header::COOKIE, &r_cookie)
+        .send()
+        .await
+        .expect("restored catalog registry");
+    assert_eq!(packs_resp.status(), StatusCode::OK);
+    let packs: Value = packs_resp.json().await.expect("catalog list");
+    let core = packs["domains"]
+        .as_array()
+        .expect("domain array")
+        .iter()
+        .find(|domain| domain["scope"] == "core" && domain["domain"] == "opendash")
+        .expect("restored Core domain");
+    let vi = core["packs"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|pack| pack["locale"] == "vi")
+        .expect("restored VI pack");
+    assert_eq!(vi["source"], "site_override");
+    assert_eq!(vi["has_override"], true);
+    assert_eq!(vi["entries"], 1);
 
     // Recovery status reports safe_mode = true, smtp_enabled = false
     let status_resp = client
