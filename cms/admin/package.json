@@ -19,7 +19,8 @@
   },
   "dependencies": {
     "react": "=18.3.1",
-    "react-dom": "=18.3.1"
+    "react-dom": "=18.3.1",
+    "tinymce": "=8.11.1"
   },
   "devDependencies": {
     "@tailwindcss/vite": "4.1.17",

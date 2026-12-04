@@ -40,6 +40,7 @@ export interface UnifiedFieldFormProps {
   values: Record<string, unknown>;
   onChange: (next: Record<string, unknown>) => void;
   labelPlacement?: 'top' | 'left';
+  richTextPresentation?: 'inline' | 'studio';
   layoutMode?: 'grid' | 'sidebar';
   viewport?: FieldViewport;
   siteTimezone?: string;
@@ -126,6 +127,7 @@ export const UnifiedFieldForm: React.FC<UnifiedFieldFormProps> = ({
   onChange,
   labelPlacement = 'top',
   layoutMode = 'grid',
+  richTextPresentation = context === 'studio_block' ? 'studio' : 'inline',
   viewport = 'desktop',
   siteTimezone = 'UTC',
   csrfToken,
@@ -287,7 +289,7 @@ export const UnifiedFieldForm: React.FC<UnifiedFieldFormProps> = ({
               />
             );
           case 'richtext':
-            return <RichTextControl csrfToken={csrfToken} field={field} value={effectiveVal} disabled={isFieldDisabled} onChange={emitValue} />;
+            return <RichTextControl presentation={richTextPresentation} csrfToken={csrfToken} field={field} value={effectiveVal} disabled={isFieldDisabled} onChange={emitValue} />;
           case 'media':
             return (
               <MediaControl
@@ -536,6 +538,6 @@ export const UnifiedFieldForm: React.FC<UnifiedFieldFormProps> = ({
   return useMemo(
     () => scopeRenderer(fields, values, onChange, disabled, ''),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [fields, values, layoutMode, viewport, siteTimezone, csrfToken, contextTypeKey, locale, disabled, readOnlyKeys, fieldErrors, savedValues, rootSpecs, rootValues, activeTabKey, openAccordions, labelPlacement],
+    [fields, values, richTextPresentation, layoutMode, viewport, siteTimezone, csrfToken, contextTypeKey, locale, disabled, readOnlyKeys, fieldErrors, savedValues, rootSpecs, rootValues, activeTabKey, openAccordions, labelPlacement],
   );
 };

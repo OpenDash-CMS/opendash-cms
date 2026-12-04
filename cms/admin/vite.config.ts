@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { defineConfig, type ProxyOptions } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
@@ -27,7 +28,14 @@ function localServer(port: number) {
 }
 
 export default defineConfig({
-  plugins: [react(), tailwindcss()],
+  plugins: [react(), tailwindcss(), {
+    name: 'embedded-tinymce-notices',
+    generateBundle() {
+      for (const [file, sourceFile] of [['tinymce-LICENSE.md', 'license.md'], ['tinymce-source.js', 'tinymce.js']]) {
+        this.emitFile({ type: 'asset', fileName: `assets/${file}`, source: readFileSync(new URL(`node_modules/tinymce/${sourceFile}`, import.meta.url)) });
+      }
+    },
+  }],
   base: '/',
   server: localServer(5173),
   preview: localServer(4173),

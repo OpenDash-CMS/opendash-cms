@@ -23,6 +23,7 @@ import { getEntryRoute, getEntrySeo } from '../../api/seo.ts';
 import { ApiClientError } from '../../api/client.ts';
 import { getActiveThemeLayouts, type ThemeLayoutCatalog } from '../../api/themes.ts';
 import { EMPTY_ADMIN_LOCALE_STATE, type AdminLocaleState } from '../../api/locales.ts';
+import { flushRichTextEditors } from '../../fields/controls/richTextHtml.ts';
 import type { AuthUser, PluginLifecycleConfirmation as PluginLifecycleConfirmationDto } from '../../types.ts';
 import type { ContentEntryRecord, ContentFieldValue, TranslationLinkSummary } from '../content/types.ts';
 import { editorDraftStore, diffEditorPayload, type EditorDraftPayload } from './EditorDraftStore.ts';
@@ -189,7 +190,6 @@ export const SingleEditWorkspace: React.FC<SingleEditWorkspaceProps> = ({
   }, [config, settings, typeKey, entryId, readingSettings, selectedThemeKey, entryTermPairs, user?.role]);
   const editorConfig = editorProjection?.projected ?? null;
   const activeFieldKeys = editorProjection?.activeFieldKeys;
-
   const tabUuid = useRef(Math.random().toString(36).slice(2, 10));
   const draftKey = editorDraftStore.makeDraftKey(typeKey, entryId, draftUuid ?? tabUuid.current);
   const activeDraftKeyRef = useRef(draftKey);
@@ -204,13 +204,11 @@ export const SingleEditWorkspace: React.FC<SingleEditWorkspaceProps> = ({
   activeMediaScopeRef.current = mediaScopeKey;
   const activeMediaSchemaRef = useRef(config?.schema_token);
   activeMediaSchemaRef.current = config?.schema_token;
-
   useEffect(() => {
     setMediaPicker(null);
     setPendingActionConfirmation(null);
     setTrashedBlockedReason(null);
   }, [mediaScopeKey]);
-
   const applyMediaSelection = (target: FieldMediaPickerTarget, ids: string[]) => {
     const current = draftRef.current;
     const eff = config?.effective_fields[target.fieldKey];
@@ -636,6 +634,7 @@ export const SingleEditWorkspace: React.FC<SingleEditWorkspaceProps> = ({
 
   const handleSave = async (intent?: 'draft' | 'published', navigateOnCreate = true): Promise<number | null> => {
     if (isPattern || !config || !csrfToken || saving || saveInFlightRef.current || !draftRef.current || !user) return null;
+    if (!flushRichTextEditors()) return null;
     const isBuiltInContent = typeKey === 'post' || typeKey === 'page';
     if (isBuiltInContent && !intent) return null;
     const effectiveSettings = effectiveContentTypeSettings(typeKey, config.settings);
@@ -1276,8 +1275,9 @@ export const SingleEditWorkspace: React.FC<SingleEditWorkspaceProps> = ({
           }
         }}
         onSave={intent => void handleSave(intent)}
-        canOpenBuilder={!isPattern && Boolean(settings?.supports.includes('builder'))}
+        draftKey={draftKey} canOpenBuilder={!isPattern && Boolean(settings?.supports.includes('builder'))}
         onOpenBuilder={() => {
+          if (!flushRichTextEditors()) return;
           if (isPattern || !settings?.supports.includes('builder')) {
             setStatusNote(__("This content type does not support Builder yet."));
             return;

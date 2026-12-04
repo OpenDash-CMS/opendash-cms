@@ -1,4 +1,5 @@
 import type { SeoWorkspace } from "./seoDraft.ts";
+import { MixedBodyEditor } from './MixedBodyEditor.tsx';
 import { EntrySeoPanel } from './EntrySeoPanel.tsx';
 import { __, _x, useI18n } from '../../i18n/index.tsx';
 import React, { useState } from 'react';
@@ -31,6 +32,7 @@ export interface PanelRegionRendererProps {
   actionOutputs: Record<string, string>;
   actionBusy: Record<string, boolean>;
   entryId: number | null;
+  draftKey?: string;
   userId: number | null;
   userRole?: 'admin' | 'editor';
   termIds: number[];
@@ -96,7 +98,7 @@ export const PanelRegionRenderer: React.FC<PanelRegionRendererProps> = ({
   fieldErrors,
   actionOutputs,
   actionBusy,
-  entryId,
+  entryId, draftKey,
   userId,
   userRole = 'editor',
   termIds,
@@ -153,7 +155,7 @@ export const PanelRegionRenderer: React.FC<PanelRegionRendererProps> = ({
   const renderPanelBody = (proj: EffectivePanelProjection) => {
     const labelPlacement = proj.panel.presentation?.label_placement ?? 'top';
     const renderSlice = (fieldKeys: readonly string[], usePanelFields = false) => (
-      <PanelFieldSliceForm
+      <PanelFieldSliceForm key={`${userId}:${config.type_key}:${entryId ?? 'new'}`}
         config={config}
         proj={proj}
         fieldKeys={fieldKeys}
@@ -244,52 +246,17 @@ export const PanelRegionRenderer: React.FC<PanelRegionRendererProps> = ({
         case 'body_editor': {
           const rawBody = clearedFields.includes('body') ? '' : values.body;
           const hasOdBlocks = typeof rawBody === 'string' && rawBody.includes('<!-- od:');
-          return (
-            <div className="space-y-2.5">
-              {(canOpenBuilder || hasOdBlocks) && (
-                <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-zinc-200 bg-zinc-50 px-3 py-2">
-                  <div className="flex flex-wrap items-center gap-2 text-xs text-zinc-600">
-                    {hasOdBlocks ? (
-                      <span
-                        data-testid="od-blocks-badge"
-                        className="inline-flex items-center rounded-full bg-sky-100 px-2 py-0.5 text-[11px] font-medium text-sky-900 ring-1 ring-inset ring-sky-200"
-                      >
-                        {__("Contains Builder blocks (<!-- od:... -->)")}
-                      </span>
-                    ) : (
-                      <span>{__("Edit directly or open the visual Builder.")}</span>
-                    )}
-                  </div>
-                  {canOpenBuilder && (
-                    <button
-                      type="button"
-                      data-testid="open-ux-builder-toolbar"
-                      onClick={onOpenBuilder}
-                      disabled={saving}
-                      className="inline-flex h-8 items-center rounded-md border border-zinc-300 bg-white px-2.5 text-xs font-medium text-zinc-800 shadow-2xs transition-colors hover:border-zinc-400 hover:bg-zinc-100 disabled:opacity-50"
-                    >
-                      {__("Edit with Builder")}
-                    </button>
-                  )}
-                </div>
-              )}
-              {hasOdBlocks ? (
-                <div
-                  data-testid="body-builder-locked-notice"
-                  className="rounded-lg border border-sky-200 bg-sky-50/70 px-3 py-2.5 text-xs text-sky-950"
-                >
-                  <p className="font-medium">
-                    {__("Plain RichText editing is locked to protect visual Builder blocks.")}
-                  </p>
-                  <p className="mt-1 text-sky-900">
-                    {__("Use Edit with Builder above so structured blocks are not stripped.")}
-                  </p>
-                </div>
-              ) : (
-                renderSlice(['body'])
-              )}
-            </div>
-          );
+          return <div className="space-y-2.5">
+            {canOpenBuilder && <div className="flex justify-end">
+              <button type="button" data-testid="open-ux-builder-toolbar" onClick={onOpenBuilder} disabled={saving}
+                className="rounded border border-zinc-300 px-3 py-1.5 text-xs font-semibold">{__('Edit with Builder')}</button>
+            </div>}
+            {hasOdBlocks ? <MixedBodyEditor key={`${userId}:${config.type_key}:${entryId ?? 'new'}`}
+              scopeKey={draftKey ?? `${config.type_key}:${entryId ?? 'new'}`} value={typeof rawBody === 'string' ? rawBody : ''}
+              disabled={saving || !config.effective_fields.body?.editable} csrfToken={csrfToken}
+              onChange={body => onFieldChange('body', body)}
+            /> : renderSlice(['body'])}
+          </div>;
         }
         case 'featured_image': {
           const eff = config.effective_fields.featured_image;
