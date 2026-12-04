@@ -74,6 +74,18 @@ async fn openapi_spec(
     }) {
         paths.extend(m);
     }
+    if let Value::Object(m) = json!({
+        "/api/v1/plugins": { "get": { "summary": "List installed and folder plugins", "x-scope": "site:read" }, "post": { "summary": "Scaffold a new folder plugin", "x-scope": "plugin_code:write" } },
+        "/api/v1/plugins/{slug}/files": { "get": { "summary": "List plugin source files", "x-scope": "site:read" } },
+        "/api/v1/plugins/{slug}/files/batch": { "post": { "summary": "Atomic multi-file plugin write", "x-scope": "plugin_code:write" } },
+        "/api/v1/plugins/{slug}/files/{path}": { "get": { "summary": "Read plugin file", "x-scope": "site:read" }, "put": { "summary": "Create or update plugin file", "x-scope": "plugin_code:write" }, "delete": { "summary": "Delete plugin file", "x-scope": "plugin_code:write" } },
+        "/api/v1/plugins/{slug}/validate": { "post": { "summary": "Validate folder plugin on disk", "x-scope": "site:read" } },
+        "/api/v1/plugins/{slug}/reload": { "post": { "summary": "Reload and sync folder plugin", "x-scope": "plugin_code:write" } },
+        "/api/v1/plugins/{slug}/enable": { "post": { "summary": "Enable plugin", "x-scope": "plugin_code:write" } },
+        "/api/v1/plugins/{slug}/disable": { "post": { "summary": "Disable plugin", "x-scope": "plugin_code:write" } }
+    }) {
+        paths.extend(m);
+    }
     super::seo_openapi::add_paths(&mut paths);
     Ok(Json(json!({
         "openapi": "3.1.0",

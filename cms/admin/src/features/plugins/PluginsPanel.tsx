@@ -4,7 +4,7 @@ import { __, _x, useI18n } from '../../i18n/index.tsx';
 import React, { useEffect, useRef, useState } from 'react';
 import type { PluginSettingsSnapshot, PluginSummary } from '../../types.ts';
 import { ApiClientError } from '../../api/client.ts';
-import { deletePlugin, getPluginSettings, getPlugins, savePluginSettings } from '../../api/plugins.ts';
+import { createPlugin, deletePlugin, getPluginSettings, getPlugins, savePluginSettings } from '../../api/plugins.ts';
 import { ZipUploadField } from '../../components/FormPrimitives.tsx';
 import { ConfirmDialog } from '../../components/ConfirmDialog.tsx';
 import {
@@ -41,6 +41,7 @@ interface PluginsPanelProps {
   onDirtyChange?: (dirty: boolean) => void;
   csrfToken?: string | null;
   onUnauthorized?: () => void;
+  onNavigateHash?: (hash: string) => void;
 }
 function readableError(error: unknown): string {
   return error instanceof Error ? error.message : _x("Could not load plugins.", "api.plugins");
@@ -65,7 +66,7 @@ export const PluginsPanel: React.FC<PluginsPanelProps> = ({
   onPluginInputChange,
   onRunPlugin,
   csrfToken,
-  onUnauthorized, onDirtyChange,
+  onUnauthorized, onDirtyChange, onNavigateHash,
 }) => {
   const confirmActionMessage = useAdminConfirm();
   const { __, _x } = useI18n();
@@ -81,7 +82,13 @@ export const PluginsPanel: React.FC<PluginsPanelProps> = ({
   const [settingsSaving, setSettingsSaving] = useState(false);
   const [logsPluginId, setLogsPluginId] = useState('');
   const [deleteTarget, setDeleteTarget] = useState<PluginSummary | null>(null);
+  const [purgeData, setPurgeData] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [createOpen, setCreateOpen] = useState(false);
+  const [newSlug, setNewSlug] = useState('');
+  const [newName, setNewName] = useState('');
+  const [newDesc, setNewDesc] = useState('');
+  const [newTemplate, setNewTemplate] = useState<'basic' | 'routes-db'>('basic');
   const [settingsNotice, setSettingsNotice] = useState('');
   const [settingsError, setSettingsError] = useState('');
   const [settingsReloadTick, setSettingsReloadTick] = useState(0);
@@ -319,11 +326,49 @@ export const PluginsPanel: React.FC<PluginsPanelProps> = ({
             {_x("Installed plugins", "plugins.tab_installed")}
           </a>
         ) : (
-          <AdminButton variant="secondary" size="sm" onClick={() => void refresh()} disabled={busy || loading}>
-            {loading ? __("Loading...") : __("Reload list")}
-          </AdminButton>
+          <div className="flex flex-wrap items-center gap-2">
+            {csrfToken && <AdminButton variant="primary" size="sm" onClick={() => setCreateOpen(v => !v)} disabled={busy || loading} data-testid="new-plugin-btn">{__("New Plugin")}</AdminButton>}
+            <AdminButton variant="secondary" size="sm" onClick={() => void refresh()} disabled={busy || loading}>{loading ? __("Loading...") : __("Reload list")}</AdminButton>
+          </div>
         )}
       </div>
+
+      {createOpen && csrfToken && (
+        <form className="grid gap-3 rounded-xl border border-zinc-200 bg-zinc-50 p-4 sm:grid-cols-2" data-testid="create-plugin-form" onSubmit={e => {
+          e.preventDefault();
+          const slug = newSlug.trim();
+          if (!slug) { setNotice(__("Slug is required.")); return; }
+          void invoke(__("Creating plugin..."), async () => {
+            try {
+              const created = await createPlugin({ slug, name: newName.trim() || undefined, description: newDesc.trim() || undefined, template: newTemplate }, csrfToken);
+              setCreateOpen(false); setNewSlug(''); setNewName(''); setNewDesc('');
+              onNavigateHash?.(`#/plugins/${encodeURIComponent(created.plugin_id)}/code`);
+            } catch (err) {
+              setNotice(readableError(err));
+            }
+          });
+        }}>
+          <label className="flex flex-col gap-1 text-xs font-medium text-zinc-700">{__("Plugin slug")}
+            <input type="text" required value={newSlug} onChange={e => setNewSlug(e.target.value)} placeholder={__("e.g. mini-shop")} data-testid="new-plugin-slug" className="rounded-md border border-zinc-300 bg-white px-2.5 py-1.5 font-mono text-sm text-zinc-900" />
+          </label>
+          <label className="flex flex-col gap-1 text-xs font-medium text-zinc-700">{__("Display name")}
+            <input type="text" value={newName} onChange={e => setNewName(e.target.value)} placeholder={__("Mini Shop")} data-testid="new-plugin-name" className="rounded-md border border-zinc-300 bg-white px-2.5 py-1.5 text-sm text-zinc-900" />
+          </label>
+          <label className="flex flex-col gap-1 text-xs font-medium text-zinc-700">{__("Description")}
+            <input type="text" value={newDesc} onChange={e => setNewDesc(e.target.value)} data-testid="new-plugin-description" className="rounded-md border border-zinc-300 bg-white px-2.5 py-1.5 text-sm text-zinc-900" />
+          </label>
+          <label className="flex flex-col gap-1 text-xs font-medium text-zinc-700">{__("Starter template")}
+            <select value={newTemplate} onChange={e => setNewTemplate(e.target.value as 'basic' | 'routes-db')} data-testid="new-plugin-template" className="rounded-md border border-zinc-300 bg-white px-2.5 py-1.5 text-sm text-zinc-900">
+              <option value="basic">{__("Basic hook handler")}</option>
+              <option value="routes-db">{__("HTTP routes + SQLite database")}</option>
+            </select>
+          </label>
+          <div className="flex items-center gap-2 sm:col-span-2">
+            <AdminButton type="submit" variant="primary" size="sm" disabled={busy || !newSlug.trim()} data-testid="create-plugin-submit-btn">{__("Create Plugin")}</AdminButton>
+            <AdminButton type="button" variant="secondary" size="sm" onClick={() => setCreateOpen(false)}>{__("Cancel")}</AdminButton>
+          </div>
+        </form>
+      )}
 
       {mode === 'install' && <section className="max-w-2xl rounded-xl border border-zinc-200 bg-zinc-50 p-4 sm:p-5" aria-labelledby="plugin-upload-heading">
         <h3 id="plugin-upload-heading" className="mb-2 text-sm font-semibold text-zinc-950">{_x("Install plugin", "feature.plugins")}</h3>
@@ -377,7 +422,9 @@ export const PluginsPanel: React.FC<PluginsPanelProps> = ({
             onEnable={() => void enable(plugin)} onDisable={() => disable(plugin)}
             onSettings={() => { setSettingsReloadTick(0); setSettingsPluginId(plugin.id); setActiveTab('settings'); }}
             onWorkspace={() => { onSelectPlugin(plugin.id); setActiveTab('workspace'); }}
-            onLogs={() => { setLogsPluginId(plugin.id); setActiveTab('logs'); }} onDelete={() => setDeleteTarget(plugin)} />)}
+            onLogs={() => { setLogsPluginId(plugin.id); setActiveTab('logs'); }}
+            onEditCode={onNavigateHash ? () => onNavigateHash(`#/plugins/${encodeURIComponent(plugin.id)}/code`) : undefined}
+            onDelete={() => { setPurgeData(false); setDeleteTarget(plugin); }} />)}
         </div>
       </section>
         </AdminTabPanel>
@@ -495,25 +542,32 @@ export const PluginsPanel: React.FC<PluginsPanelProps> = ({
         tone="danger"
         busy={deleting}
         testId="confirm-delete-plugin"
-        onCancel={() => setDeleteTarget(null)}
+        onCancel={() => { setPurgeData(false); setDeleteTarget(null); }}
         onConfirm={() => {
           if (!deleteTarget || !csrfToken || deleting) return;
           if (!Number.isSafeInteger(deleteTarget.cas_version) || !deleteTarget.cas_version) { setNotice(__("Reload the plugin list before uninstalling.")); return; }
           setDeleting(true);
-          void deletePlugin(deleteTarget.id, deleteTarget.cas_version, csrfToken)
+          void deletePlugin(deleteTarget.id, deleteTarget.cas_version, csrfToken, purgeData)
             .then(() => {
               settingsCache.current.delete(deleteTarget.id);
               setVisiblePlugins(prev => prev.filter(p => p.id !== deleteTarget.id));
+              setPurgeData(false);
               setDeleteTarget(null);
             })
             .catch(err => {
               if (err instanceof ApiClientError && err.status === 401) onUnauthorized?.();
+              setPurgeData(false);
               setDeleteTarget(null);
               setNotice(readableError(err));
             })
             .finally(() => setDeleting(false));
         }}
-      />
+      >
+        <label className="mt-2 flex items-center gap-2 text-xs text-zinc-700">
+          <input type="checkbox" checked={purgeData} onChange={e => setPurgeData(e.target.checked)} data-testid="plugin-delete-purge-data" className="rounded border-zinc-300" />
+          <span>{__("Also permanently delete this plugin's isolated SQLite database (purge_data)")}</span>
+        </label>
+      </ConfirmDialog>
     </div>
   );
 };

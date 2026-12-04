@@ -51,7 +51,7 @@ pub fn router() -> Router<AppState> {
         .route("/api/v1/themes/{slug}/reload", post(reload_theme))
 }
 
-fn actor_from_v1(session: &SessionContext) -> EditorAuditActor {
+pub(super) fn actor_from_v1(session: &SessionContext) -> EditorAuditActor {
     EditorAuditActor {
         user_id: Some(session.user.id),
         actor_label: session.user.username.clone(),

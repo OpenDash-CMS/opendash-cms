@@ -16,7 +16,9 @@ pub(crate) use asset_read::{
     AssetReadError, open_owned_regular_file, read_bounded_owned_file, read_unhashed_theme_asset,
     read_verified_package_asset, sha256_hex,
 };
-pub(crate) use fs_ops::{remove_dir_all, remove_file, rename};
+pub(crate) use fs_ops::{
+    ensure_safe_parent_dirs, remove_dir_all, remove_file, rename, write_file_atomic,
+};
 
 #[cfg(test)]
 mod tests;

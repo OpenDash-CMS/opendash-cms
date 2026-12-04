@@ -23,6 +23,7 @@ use crate::{
 pub mod dispatch;
 mod tools_content;
 mod tools_design;
+mod tools_plugin;
 mod tools_site;
 
 const MAX_MCP_BODY_BYTES: usize = 4 * 1024 * 1024;

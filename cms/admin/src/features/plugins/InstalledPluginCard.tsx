@@ -8,11 +8,12 @@ import { permissionDetails } from './pluginPermissions.ts';
 export const InstalledPluginCard: React.FC<{
   plugin: PluginSummary; dev: boolean; settingsOpen: boolean; selected: boolean; busy: boolean; canDelete: boolean;
   csrfToken?: string | null; onUpdated?: () => void; onError?: (error: unknown) => void;
-  onEnable: () => void; onDisable: () => void; onSettings: () => void; onWorkspace: () => void; onLogs: () => void; onDelete: () => void;
-}> = ({ plugin, dev, settingsOpen, selected, busy, canDelete, csrfToken, onUpdated, onError, onEnable, onDisable, onSettings, onWorkspace, onLogs, onDelete }) => {
+  onEnable: () => void; onDisable: () => void; onSettings: () => void; onWorkspace: () => void; onLogs: () => void; onDelete: () => void; onEditCode?: () => void;
+}> = ({ plugin, dev, settingsOpen, selected, busy, canDelete, csrfToken, onUpdated, onError, onEnable, onDisable, onSettings, onWorkspace, onLogs, onDelete, onEditCode }) => {
   useI18n();
   const grants = permissionDetails(plugin);
   const installed = Number.isSafeInteger(plugin.cas_version) && (plugin.cas_version ?? 0) > 0;
+  const isFolder = plugin.source_origin ? plugin.source_origin === 'folder' : plugin.source_kind === 'folder';
   return <article className="min-w-0 rounded-xl border border-zinc-200 bg-white p-4" data-plugin-id={plugin.id}>
     <div className="flex flex-wrap items-start justify-between gap-3">
       <div className="min-w-0 flex-1">
@@ -42,6 +43,7 @@ export const InstalledPluginCard: React.FC<{
       <AdminButton variant={selected ? 'primary' : 'secondary'} size="sm" disabled={busy || !plugin.enabled} onClick={onWorkspace}
         aria-pressed={selected}>{selected ? __("Selected workspace") : __("Open workspace")}</AdminButton>
       <AdminButton variant="secondary" size="sm" disabled={busy} onClick={onLogs} data-testid={`plugin-logs-btn-${plugin.id}`}>{__("Logs")}</AdminButton>
+      {isFolder && onEditCode && <AdminButton variant="secondary" size="sm" disabled={busy} onClick={onEditCode} data-testid={`plugin-edit-code-btn-${plugin.id}`}>{__("Edit Code")}</AdminButton>}
       {installed && !plugin.enabled && !dev && <AdminButton variant="secondary" size="sm" disabled={busy || !canDelete} onClick={onDelete}
         data-testid={`plugin-delete-btn-${plugin.id}`}>{__("Delete")}</AdminButton>}
     </div>

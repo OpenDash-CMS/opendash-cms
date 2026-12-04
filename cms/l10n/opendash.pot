@@ -34036,3 +34036,307 @@ msgstr ""
 
 msgid "Template part graph exceeds depth 8."
 msgstr ""
+
+#: cms:s04-plugin-authoring
+msgid "Could not create the plugin."
+msgstr ""
+
+#: cms:s04-plugin-authoring
+msgid "Could not load plugin files."
+msgstr ""
+
+#: cms:s04-plugin-authoring
+msgid "Could not read the plugin file."
+msgstr ""
+
+#: cms:s04-plugin-authoring
+msgid "Could not save plugin file."
+msgstr ""
+
+#: cms:s04-plugin-authoring
+msgid "Could not delete plugin file."
+msgstr ""
+
+#: cms:s04-plugin-authoring
+msgid "Plugin validation failed."
+msgstr ""
+
+#: cms:s04-plugin-authoring
+msgid "Could not reload plugin from disk."
+msgstr ""
+
+#: cms:s04-plugin-authoring
+msgid "Could not create plugin file."
+msgstr ""
+
+#: cms:s04-plugin-authoring
+msgid "Validated plugin {{id}} ({{version}})."
+msgstr ""
+
+#: cms:s04-plugin-authoring
+msgid "Reloaded plugin {{id}} ({{version}})."
+msgstr ""
+
+#: cms:s04-plugin-authoring
+msgid "Plugin code editor"
+msgstr ""
+
+#: cms:s04-plugin-authoring
+msgid "Select plugin"
+msgstr ""
+
+#: cms:s04-plugin-authoring
+msgid "{{name}} ({{id}})"
+msgstr ""
+
+#: cms:s04-plugin-authoring
+msgid "Back to Plugins"
+msgstr ""
+
+#: cms:s04-plugin-authoring
+msgid "Validate"
+msgstr ""
+
+#: cms:s04-plugin-authoring
+msgid "This plugin was installed from a ZIP archive and is read-only. Create or install a folder plugin to edit code."
+msgstr ""
+
+#: cms:s04-plugin-authoring
+msgid "Safe Mode is active; plugin files cannot be modified."
+msgstr ""
+
+#: cms:s04-plugin-authoring
+msgid "No folder plugins found on disk."
+msgstr ""
+
+#: cms:s04-plugin-authoring
+msgid "Plugin files"
+msgstr ""
+
+#: cms:s04-plugin-authoring
+msgid "e.g. assets/widget.css"
+msgstr ""
+
+#: cms:s04-plugin-authoring
+msgid "New plugin file path"
+msgstr ""
+
+#: cms:s04-plugin-authoring
+msgid "Add file"
+msgstr ""
+
+#: cms:s04-plugin-authoring
+msgid "Delete plugin file"
+msgstr ""
+
+#: cms:s04-plugin-authoring
+msgid "New Plugin"
+msgstr ""
+
+#: cms:s04-plugin-authoring
+msgid "Slug is required."
+msgstr ""
+
+#: cms:s04-plugin-authoring
+msgid "Creating plugin..."
+msgstr ""
+
+#: cms:s04-plugin-authoring
+msgid "Plugin slug"
+msgstr ""
+
+#: cms:s04-plugin-authoring
+msgid "e.g. mini-shop"
+msgstr ""
+
+#: cms:s04-plugin-authoring
+msgid "Mini Shop"
+msgstr ""
+
+#: cms:s04-plugin-authoring
+msgid "Starter template"
+msgstr ""
+
+#: cms:s04-plugin-authoring
+msgid "Basic hook handler"
+msgstr ""
+
+#: cms:s04-plugin-authoring
+msgid "HTTP routes + SQLite database"
+msgstr ""
+
+#: cms:s04-plugin-authoring
+msgid "Create Plugin"
+msgstr ""
+
+#: cms:s04-plugin-authoring
+msgid "Also permanently delete this plugin's isolated SQLite database (purge_data)"
+msgstr ""
+
+#: cms:s04-plugin-authoring
+msgid "plugin_code:write allows creating and editing server-side folder plugins and plugin.js."
+msgstr ""
+
+#: cms:error-codes
+msgid "Plugin DB source missing for snapshot."
+msgstr ""
+
+#: cms:error-codes
+msgid "Could not read plugin DB directory."
+msgstr ""
+
+#: cms:error-codes
+msgid "Could not list plugin DB directory."
+msgstr ""
+
+#: cms:error-codes
+msgid "Failed reading plugin DB directory entry."
+msgstr ""
+
+#: cms:error-codes
+msgid "Could not inspect plugin DB file."
+msgstr ""
+
+#: cms:error-codes
+msgid "The path escapes the package directory."
+msgstr ""
+
+#: cms:error-codes
+msgid "The package folder contains an invalid symlink."
+msgstr ""
+
+#: cms:error-codes
+msgid "Plugin not installed."
+msgstr ""
+
+#: cms:error-codes
+msgid "Batch must contain between 1 and 50 files."
+msgstr ""
+
+#: cms:error-codes
+msgid "Batch payload exceeds size limit."
+msgstr ""
+
+#: cms:error-codes
+msgid "The plugin folder was modified concurrently; please retry."
+msgstr ""
+
+#: cms:error-codes
+msgid "Plugin has no folder on disk to validate."
+msgstr ""
+
+#: cms:error-codes
+msgid "Invalid plugin file path."
+msgstr ""
+
+#: cms:error-codes
+msgid "Hidden or ignored paths cannot be edited."
+msgstr ""
+
+#: cms:error-codes
+msgid "Folder plugin slug is missing or invalid."
+msgstr ""
+
+#: cms:error-codes
+msgid "Plugin folder not found on disk."
+msgstr ""
+
+#: cms:error-codes
+msgid "The plugin folder contains an invalid symlink."
+msgstr ""
+
+#: cms:error-codes
+msgid "Plugin was installed from a ZIP archive and is read-only; only folder plugins can be edited."
+msgstr ""
+
+#: cms:error-codes
+msgid "Plugin is read-only."
+msgstr ""
+
+#: cms:error-codes
+msgid "Plugin has no editable folder on disk."
+msgstr ""
+
+#: cms:error-codes
+msgid "Plugin has no editable directory on disk."
+msgstr ""
+
+#: cms:error-codes
+msgid "Plugin directory nesting is too deep."
+msgstr ""
+
+#: cms:error-codes
+msgid "Plugin directory contains an invalid symlink."
+msgstr ""
+
+#: cms:error-codes
+msgid "Plugin file contains an invalid symlink."
+msgstr ""
+
+#: cms:error-codes
+msgid "Invalid plugin path."
+msgstr ""
+
+#: cms:error-codes
+msgid "Plugin exceeds 256 files."
+msgstr ""
+
+#: cms:error-codes
+msgid "Plugin total size exceeds 10 MiB."
+msgstr ""
+
+#: cms:error-codes
+msgid "manifest.json must be valid UTF-8."
+msgstr ""
+
+#: cms:error-codes
+msgid "Invalid plugin folder slug."
+msgstr ""
+
+#: cms:error-codes
+msgid "Plugin ID or folder already exists."
+msgstr ""
+
+#: cms:error-codes
+msgid "Plugin folder already exists."
+msgstr ""
+
+#: cms:error-codes
+msgid "Plugin does not support direct file reads."
+msgstr ""
+
+#: cms:error-codes
+msgid "Binary plugin files cannot be read as UTF-8 text."
+msgstr ""
+
+#: cms:error-codes
+msgid "Plugin file not found."
+msgstr ""
+
+#: cms:error-codes
+msgid "Failed to read bounded plugin text file."
+msgstr ""
+
+#: cms:error-codes
+msgid "Plugin file is not valid UTF-8."
+msgstr ""
+
+#: cms:error-codes
+msgid "Plugin file exceeds 512 KiB text limit."
+msgstr ""
+
+#: cms:error-codes
+msgid "This file path cannot be modified via the text editor."
+msgstr ""
+
+#: cms:error-codes
+msgid "Cannot delete essential file '{0}'."
+msgstr ""
+
+#: cms:error-codes
+msgid "File '{0}' is not editable as text."
+msgstr ""
+
+#: cms:error-codes
+msgid "manifest.json id '{0}' must match plugin '{1}'."
+msgstr ""

@@ -120,6 +120,8 @@ export interface PluginSummary {
   installed_at: string;
   updated_at: string;
   source_kind?: string;
+  source_origin?: string;
+  editable?: boolean;
   folder_slug?: string;
 }
 

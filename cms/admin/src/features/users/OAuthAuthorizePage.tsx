@@ -104,6 +104,12 @@ export const OAuthAuthorizePage: React.FC<OAuthAuthorizePageProps> = ({
                 {__('theme_code:write allows editing theme templates, assets, and server-side functions.js.')}
               </div>
             )}
+            {ctx.high_risk_plugin_code && (
+              <div className="rounded-xl border border-amber-300 bg-amber-50 p-3.5 text-xs text-amber-950">
+                <strong>{__('High-privilege scope requested:')}</strong>{' '}
+                {__('plugin_code:write allows creating and editing server-side folder plugins and plugin.js.')}
+              </div>
+            )}
 
             <div>
               <div className="mb-2 text-xs font-semibold uppercase tracking-wider text-zinc-500">
@@ -111,7 +117,7 @@ export const OAuthAuthorizePage: React.FC<OAuthAuthorizePageProps> = ({
               </div>
               <div className="flex flex-wrap gap-1.5">
                 {ctx.scopes.map((s) => (
-                  <AdminBadge key={s} tone={s === 'theme_code:write' ? 'warning' : 'neutral'}>
+                  <AdminBadge key={s} tone={s === 'theme_code:write' || s === 'plugin_code:write' ? 'warning' : 'neutral'}>
                     {s}
                   </AdminBadge>
                 ))}
