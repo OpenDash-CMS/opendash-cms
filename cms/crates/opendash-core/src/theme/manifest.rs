@@ -170,7 +170,7 @@ pub(super) fn valid_label(value: &str, max_chars: usize) -> bool {
 
 pub(super) fn valid_file_name(value: &str, suffix: &str) -> bool {
     value.strip_suffix(suffix).is_some_and(|stem| {
-        (1..=96).contains(&stem.len())
+        (1..=160).contains(&stem.len())
             && stem
                 .bytes()
                 .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == b'-' || c == b'_')

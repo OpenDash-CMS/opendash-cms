@@ -200,6 +200,18 @@ pub fn theme_url_policy(
     ))
 }
 
+pub fn theme_url_policy_with_assets(
+    manifest_json: &str,
+    effective_assets: &[String],
+) -> Result<crate::template_sec::ThemeUrlPolicy, &'static str> {
+    let specs = parse_theme_options_schema(manifest_json)?;
+    let declared_assets: BTreeSet<String> = effective_assets.iter().cloned().collect();
+    Ok(crate::template_sec::ThemeUrlPolicy::from_option_specs(
+        &specs,
+        declared_assets,
+    ))
+}
+
 pub fn global_theme_url_policy() -> crate::template_sec::ThemeUrlPolicy {
     crate::template_sec::ThemeUrlPolicy::from_option_specs(&[], BTreeSet::new())
 }

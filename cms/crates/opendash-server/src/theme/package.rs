@@ -134,11 +134,111 @@ pub(crate) fn collect_package_blocks(
     Ok(blocks)
 }
 
+pub(crate) fn collect_package_blocks_detailed(
+    files: &BTreeMap<String, Vec<u8>>,
+    owner_id: &str,
+) -> Result<Vec<(BlockSchema, String)>, ThemeValidationError> {
+    let mut slugs = BTreeSet::new();
+    for path in files.keys().filter(|path| path.starts_with("blocks/")) {
+        let Some(rest) = path.strip_prefix("blocks/") else {
+            unreachable!()
+        };
+        let Some((slug, leaf)) = rest.split_once('/') else {
+            return Err(bad_request_err(
+                path,
+                "invalid_block_path",
+                "Đường dẫn block trong gói không hợp lệ.",
+            ));
+        };
+        if !valid_kebab_segment_with_limit(slug, 32)
+            || !matches!(leaf, "block.json" | "render.html")
+        {
+            return Err(bad_request_err(
+                path,
+                "disallowed_block_path",
+                "Gói chứa đường dẫn block ngoài hợp đồng.",
+            ));
+        }
+        slugs.insert(slug.to_owned());
+    }
+    if slugs.len() > 32 {
+        return Err(bad_request_err(
+            "blocks",
+            "too_many_blocks",
+            "Mỗi gói chỉ được khai báo tối đa 32 blocks.",
+        ));
+    }
+    if !slugs.is_empty() && !valid_kebab_segment_with_limit(owner_id, 32) {
+        return Err(bad_request_err(
+            "theme.json",
+            "invalid_block_owner",
+            "Package ID khai báo block phải là kebab-case tối đa 32 ký tự.",
+        ));
+    }
+
+    let mut blocks = Vec::with_capacity(slugs.len());
+    for slug in slugs {
+        let schema_path = format!("blocks/{slug}/block.json");
+        let template_path = format!("blocks/{slug}/render.html");
+        let schema_bytes = files.get(&schema_path).ok_or_else(|| {
+            bad_request_err(&schema_path, "missing_block_json", "Block thiếu block.json.")
+        })?;
+        let raw_schema = std::str::from_utf8(schema_bytes).map_err(|_| {
+            bad_request_err(&schema_path, "invalid_utf8", "block.json phải là UTF-8 hợp lệ.")
+        })?;
+        let template_bytes = files.get(&template_path).ok_or_else(|| {
+            bad_request_err(&template_path, "missing_block_template", "Block thiếu render.html.")
+        })?;
+        let template = std::str::from_utf8(template_bytes).map_err(|_| {
+            bad_request_err(&template_path, "invalid_utf8", "render.html phải là UTF-8 hợp lệ.")
+        })?;
+        let schema: BlockSchema = serde_json::from_str(raw_schema).map_err(|err| {
+            ThemeValidationError::from_diag(
+                "block.json không đúng schema v1.",
+                diag_from_json_error(&schema_path, schema_bytes, &err),
+                V2ZipError::BadRequest("block.json không đúng schema v1."),
+            )
+        })?;
+        schema
+            .validate(owner_id)
+            .map_err(|msg| bad_request_err(&schema_path, "invalid_block_schema", msg))?;
+        if schema.id != format!("{owner_id}/{slug}") {
+            return Err(bad_request_err(
+                &schema_path,
+                "block_id_mismatch",
+                "ID block không khớp thư mục blocks/<slug>.",
+            ));
+        }
+        if let Err(msg) = crate::template_sec::validate_block_template_csec(&schema.id, template, &schema)
+        {
+            return Err(ThemeValidationError::from_diag(
+                format!("{template_path}: {msg}"),
+                diag_from_template_message(&template_path, template, msg),
+                V2ZipError::BadRequest(msg),
+            ));
+        }
+        blocks.push((schema, template.to_owned()));
+    }
+    Ok(blocks)
+}
+
 /// Read a theme V1 ZIP through the shared bounded, symlink-safe package reader,
-/// then validate manifest paths, content AST and C-SEC before persistence.
+/// ignoring developer artifacts and then validating manifest paths, AST, and C-SEC.
 pub fn parse_theme_zip(bytes: &[u8]) -> Result<ThemePackage, V2ZipError> {
-    let files = read_v2_zip_entries(bytes, theme_entry_cap_and_allowlist)?;
-    validate_theme_files(files)
+    parse_theme_zip_detailed(bytes).map_err(ThemeValidationError::into_v2_zip_error)
+}
+
+pub fn parse_theme_zip_detailed(bytes: &[u8]) -> Result<ThemePackage, ThemeValidationError> {
+    let files = read_v2_zip_entries_with_options(
+        bytes,
+        theme_entry_cap_and_allowlist,
+        V2_MAX_ZIP_BYTES,
+        V2_MAX_THEME_FILES,
+        V2_MAX_THEME_DECODED_BYTES,
+        is_ignored_theme_entry,
+    )
+    .map_err(|e| ThemeValidationError::from_summary(zip_err_msg(e.clone()), e))?;
+    validate_theme_files_detailed(files)
 }
 
 pub(super) fn zip_err_msg(err: V2ZipError) -> String {
@@ -164,15 +264,14 @@ pub(super) fn walk_theme_dir(
         let name = file_name.to_str().ok_or_else(|| {
             "Tên file hoặc thư mục trong theme không phải UTF-8 hợp lệ.".to_owned()
         })?;
-        if name.starts_with('.') {
-            return Err(format!("Không cho phép entry ẩn trong theme: {name}"));
-        }
         let rel_path = if rel_prefix.is_empty() {
             name.to_owned()
         } else {
             format!("{rel_prefix}/{name}")
         };
         let entry_path = entry.path();
+        crate::secrets::ensure_no_reparse_or_symlink(&entry_path)
+            .map_err(|_| format!("Không cho phép symlink bên trong theme: {rel_path}"))?;
         let meta = std::fs::symlink_metadata(&entry_path)
             .map_err(|e| format!("Không thể kiểm tra metadata '{rel_path}': {e}"))?;
         let ft = meta.file_type();
@@ -180,6 +279,13 @@ pub(super) fn walk_theme_dir(
             return Err(format!(
                 "Không cho phép symlink bên trong theme: {rel_path}"
             ));
+        }
+        // Check symlink safety BEFORE skipping ignored developer files/directories.
+        if is_ignored_theme_entry(&rel_path, ft.is_dir()) {
+            continue;
+        }
+        if name.starts_with('.') {
+            return Err(format!("Không cho phép entry ẩn trong theme: {name}"));
         }
         if ft.is_dir() {
             if depth >= MAX_THEME_DIR_DEPTH {
@@ -201,21 +307,13 @@ pub(super) fn walk_theme_dir(
                 decoded_total,
             )?;
         } else if ft.is_file() {
-            if files.len() >= V2_MAX_FILES {
+            if files.len() >= V2_MAX_THEME_FILES {
                 return Err("Theme v1 vượt quá giới hạn số lượng file.".to_owned());
             }
             if !seen_lower.insert(rel_path.to_ascii_lowercase()) {
                 return Err(format!(
                     "Đường dẫn theme bị trùng lặp không phân biệt hoa thường: {rel_path}"
                 ));
-            }
-            if depth == 0 && name.eq_ignore_ascii_case("readme.md") {
-                if meta.len() > V2_MAX_TEXT_BYTES as u64 {
-                    return Err(format!(
-                        "File '{rel_path}' vượt quá giới hạn kích thước ({V2_MAX_TEXT_BYTES} bytes)."
-                    ));
-                }
-                continue;
             }
             validate_theme_relative_path(&rel_path).map_err(str::to_owned)?;
             let cap = theme_entry_cap_and_allowlist(&rel_path).map_err(str::to_owned)?;
@@ -236,8 +334,8 @@ pub(super) fn walk_theme_dir(
                 ));
             }
             *decoded_total = decoded_total.saturating_add(data.len());
-            if *decoded_total > V2_MAX_DECODED_BYTES {
-                return Err("Theme v1 vượt quá giới hạn tổng kích thước giải mã 32 MiB.".to_owned());
+            if *decoded_total > V2_MAX_THEME_DECODED_BYTES {
+                return Err("Theme v1 vượt quá giới hạn tổng kích thước giải mã 64 MiB.".to_owned());
             }
             files.insert(rel_path, data);
         } else {
@@ -304,42 +402,73 @@ pub(super) fn build_theme_check_summary(pkg: &ThemePackage) -> Result<ThemeCheck
         assets,
         options_count,
         has_functions: pkg.manifest.functions.is_some(),
+        warnings: pkg.warnings.clone(),
+    })
+}
+
+pub fn check_theme_path_detailed(path: &Path) -> Result<ThemeCheckSummary, ThemeValidationError> {
+    let meta = std::fs::metadata(path).map_err(|e| {
+        let msg = format!(
+            "Không thể truy cập đường dẫn theme '{}': {e}",
+            path.display()
+        );
+        ThemeValidationError::from_summary(msg.clone(), V2ZipError::SourceDiagnostic(msg))
+    })?;
+    let pkg = if meta.is_file() {
+        if meta.len() > V2_MAX_ZIP_BYTES as u64 {
+            return Err(ThemeValidationError::from_summary(
+                format!("File ZIP theme vượt quá giới hạn {V2_MAX_ZIP_BYTES} bytes."),
+                V2ZipError::PayloadTooLarge("Gói theme ZIP vượt quá giới hạn 8 MiB."),
+            ));
+        }
+        let file = std::fs::File::open(path).map_err(|e| {
+            let msg = format!("Không thể mở file ZIP '{}': {e}", path.display());
+            ThemeValidationError::from_summary(msg.clone(), V2ZipError::SourceDiagnostic(msg))
+        })?;
+        let mut bytes = Vec::with_capacity(meta.len() as usize);
+        file.take((V2_MAX_ZIP_BYTES + 1) as u64)
+            .read_to_end(&mut bytes)
+            .map_err(|e| {
+                let msg = format!("Không thể đọc file ZIP '{}': {e}", path.display());
+                ThemeValidationError::from_summary(msg.clone(), V2ZipError::SourceDiagnostic(msg))
+            })?;
+        if bytes.len() > V2_MAX_ZIP_BYTES {
+            return Err(ThemeValidationError::from_summary(
+                format!("File ZIP theme vượt quá giới hạn {V2_MAX_ZIP_BYTES} bytes."),
+                V2ZipError::PayloadTooLarge("Gói theme ZIP vượt quá giới hạn 8 MiB."),
+            ));
+        }
+        parse_theme_zip_detailed(&bytes)?
+    } else if meta.is_dir() {
+        let files = load_theme_files_from_dir(path).map_err(|msg| {
+            ThemeValidationError::from_diag(
+                msg.clone(),
+                opendash_core::theme::TemplateDiagnostic::new(
+                    path.file_name()
+                        .and_then(|s| s.to_str())
+                        .unwrap_or("theme"),
+                    "dir_scan_error",
+                    msg.clone(),
+                ),
+                V2ZipError::SourceDiagnostic(msg),
+            )
+        })?;
+        validate_theme_files_detailed(files)?
+    } else {
+        let msg = format!(
+            "Đường dẫn '{}' không phải file hoặc thư mục hợp lệ.",
+            path.display()
+        );
+        return Err(ThemeValidationError::from_summary(
+            msg.clone(),
+            V2ZipError::SourceDiagnostic(msg),
+        ));
+    };
+    build_theme_check_summary(&pkg).map_err(|msg| {
+        ThemeValidationError::from_summary(msg.clone(), V2ZipError::SourceDiagnostic(msg))
     })
 }
 
 pub fn check_theme_path(path: &Path) -> Result<ThemeCheckSummary, String> {
-    let meta = std::fs::metadata(path).map_err(|e| {
-        format!(
-            "Không thể truy cập đường dẫn theme '{}': {e}",
-            path.display()
-        )
-    })?;
-    let pkg = if meta.is_file() {
-        if meta.len() > V2_MAX_ZIP_BYTES as u64 {
-            return Err(format!(
-                "File ZIP theme vượt quá giới hạn {V2_MAX_ZIP_BYTES} bytes."
-            ));
-        }
-        let file = std::fs::File::open(path)
-            .map_err(|e| format!("Không thể mở file ZIP '{}': {e}", path.display()))?;
-        let mut bytes = Vec::with_capacity(meta.len() as usize);
-        file.take((V2_MAX_ZIP_BYTES + 1) as u64)
-            .read_to_end(&mut bytes)
-            .map_err(|e| format!("Không thể đọc file ZIP '{}': {e}", path.display()))?;
-        if bytes.len() > V2_MAX_ZIP_BYTES {
-            return Err(format!(
-                "File ZIP theme vượt quá giới hạn {V2_MAX_ZIP_BYTES} bytes."
-            ));
-        }
-        parse_theme_zip(&bytes).map_err(zip_err_msg)?
-    } else if meta.is_dir() {
-        let files = load_theme_files_from_dir(path)?;
-        validate_theme_files(files).map_err(zip_err_msg)?
-    } else {
-        return Err(format!(
-            "Đường dẫn '{}' không phải file hoặc thư mục hợp lệ.",
-            path.display()
-        ));
-    };
-    build_theme_check_summary(&pkg)
+    check_theme_path_detailed(path).map_err(|e| e.summary)
 }

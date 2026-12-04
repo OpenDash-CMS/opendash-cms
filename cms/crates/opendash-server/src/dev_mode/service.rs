@@ -425,15 +425,6 @@ pub(super) fn scan_contract_subdir_files(
         let Some(name) = fname.to_str() else {
             return Err(format!("Tên file trong '{subdir}' không phải UTF-8."));
         };
-        // Ignore `.git` and `.DS_Store`, reject any other hidden file or `node_modules`.
-        if name == ".git" || name == ".DS_Store" {
-            continue;
-        }
-        if name.starts_with('.') || name.eq_ignore_ascii_case("node_modules") {
-            return Err(format!(
-                "Từ chối tệp/thư mục ẩn hoặc bị cấm trong hợp đồng dev: '{subdir}/{name}'."
-            ));
-        }
         let rel = format!("{subdir}/{name}");
         let entry_path = entry.path();
         ensure_no_reparse_or_symlink(&entry_path)
@@ -442,6 +433,15 @@ pub(super) fn scan_contract_subdir_files(
             .map_err(|e| format!("Lỗi đọc metadata '{rel}': {e}"))?;
         if emeta.file_type().is_symlink() {
             return Err(format!("Từ chối symlink trong thư mục dev: '{rel}'."));
+        }
+        // Check symlink safety BEFORE skipping `.git` / `.DS_Store` or rejecting hidden entries.
+        if name == ".git" || name == ".DS_Store" {
+            continue;
+        }
+        if name.starts_with('.') || name.eq_ignore_ascii_case("node_modules") {
+            return Err(format!(
+                "Từ chối tệp/thư mục ẩn hoặc bị cấm trong hợp đồng dev: '{subdir}/{name}'."
+            ));
         }
         if emeta.is_dir() {
             scan_contract_subdir_files(canonical_root, &rel, depth + 1, out)?;

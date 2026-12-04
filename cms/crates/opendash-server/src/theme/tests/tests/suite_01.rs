@@ -120,7 +120,7 @@ fn v3_s01_accepts_declared_utf8_js_modules_and_svg_only_within_text_cap() {
 }
 
 #[test]
-fn v3_s01_rejects_svg_pattern_preview_and_undeclared_active_assets() {
+fn v3_s01_auto_discovers_valid_assets_and_rejects_svg_pattern_preview() {
     let mut manifest = minimal_theme_manifest();
     let svg = br#"<svg xmlns="http://www.w3.org/2000/svg"/>"#;
     for (path, source) in [
@@ -128,12 +128,9 @@ fn v3_s01_rejects_svg_pattern_preview_and_undeclared_active_assets() {
         ("assets/main.js", b"let x = 1;".as_slice()),
         ("assets/module.mjs", b"export {};".as_slice()),
     ] {
-        assert!(matches!(
-            parse_theme_zip(&build_theme_zip(manifest.clone(), &[(path, source)])),
-            Err(V2ZipError::BadRequest(_))
-        ));
+        let pkg = parse_theme_zip(&build_theme_zip(manifest.clone(), &[(path, source)])).unwrap();
+        assert!(pkg.manifest.assets.contains(&path.to_owned()));
     }
-    manifest["assets"] = serde_json::json!(["assets/icon.svg"]);
     manifest["patterns"] = serde_json::json!([{
         "key": "hero", "title": "Hero", "category": "banner",
         "file": "patterns/hero.json", "preview_asset": "assets/icon.svg"
@@ -151,13 +148,11 @@ fn v3_s01_rejects_svg_pattern_preview_and_undeclared_active_assets() {
 }
 
 #[test]
-fn v3_d01_rejects_missing_undeclared_and_duplicate_assets() {
+fn v3_d01_auto_discovers_assets_and_rejects_missing_declared_or_duplicate_assets() {
     let manifest = minimal_theme_manifest();
     let assets = &[("assets/extra.png", b"image".as_slice())];
-    assert!(matches!(
-        parse_theme_zip(&build_theme_zip(manifest.clone(), assets)),
-        Err(V2ZipError::BadRequest(_))
-    ));
+    let pkg = parse_theme_zip(&build_theme_zip(manifest.clone(), assets)).unwrap();
+    assert_eq!(pkg.manifest.assets, vec!["assets/extra.png".to_owned()]);
 
     let mut missing = manifest.clone();
     missing["assets"] = serde_json::json!(["assets/missing.png"]);
@@ -326,18 +321,17 @@ fn v3_d01_rejects_malformed_declarations_and_field_groups() {
 }
 
 #[test]
-fn rejects_v3_undeclared_templates_and_unsafe_archive_paths() {
+fn rejects_unsafe_archive_paths_and_warns_on_unrecognized_root_html() {
     let manifest = br#"{
       "manifest_version":1, "theme_id":"sample-theme", "name":"Sample", "version":"1.0.0",
       "templates":[{"kind":"index", "file":"index.html"}]
     }"#;
     let index = full_theme_root("<main>Static</main>", false);
     for unwanted in [
-        "unlisted.html",
         "../escape.html",
-        "assets/inject.js",
         "assets/.private/hidden.png",
         "unknown/foo.html",
+        "assets/README.md",
     ] {
         let zip = build_zip(&[
             ("theme.json", manifest, CompressionMethod::Stored),
@@ -349,6 +343,17 @@ fn rejects_v3_undeclared_templates_and_unsafe_archive_paths() {
             "{unwanted}"
         );
     }
+
+    let warn_zip = build_zip(&[
+        ("theme.json", manifest, CompressionMethod::Stored),
+        ("index.html", index.as_bytes(), CompressionMethod::Stored),
+        ("unlisted.html", b"<p>Scratch</p>", CompressionMethod::Stored),
+        ("assets/extra.js", b"export const ok = 1;", CompressionMethod::Stored),
+    ]);
+    let pkg = parse_theme_zip(&warn_zip).unwrap();
+    assert!(pkg.warnings.iter().any(|w| w.contains("unlisted.html")));
+    assert!(!pkg.manifest.templates.iter().any(|t| t.file == "unlisted.html"));
+    assert!(pkg.manifest.assets.contains(&"assets/extra.js".to_owned()));
 }
 
 #[test]

@@ -192,7 +192,7 @@ fn run_l10n_cli_flags(args: &[OsString]) {
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let args: Vec<OsString> = std::env::args_os().skip(1).collect();
 
-    run_check_cli_flag(&args, "--check-theme", theme::check_theme_path);
+    theme::try_run_check_theme_flag(&args);
     run_check_cli_flag(&args, "--check-plugin", plugin::check_plugin_path);
     run_l10n_cli_flags(&args);
     if let Some(code) = cli::try_run_subcommand(&args) {

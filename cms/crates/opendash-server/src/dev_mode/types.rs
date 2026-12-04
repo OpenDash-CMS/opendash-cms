@@ -28,7 +28,8 @@ pub(super) use sha2::{Digest, Sha256};
 pub(super) use crate::{
     config::RecoveryState,
     package::{
-        V2_MAX_DECODED_BYTES, V2_MAX_FILES, V2_MAX_TEXT_BYTES, validate_theme_relative_path,
+        V2_MAX_TEXT_BYTES, V2_MAX_THEME_DECODED_BYTES, V2_MAX_THEME_FILES,
+        validate_theme_relative_path,
     },
     secrets::ensure_no_reparse_or_symlink,
 };
@@ -59,6 +60,7 @@ pub struct DevThemeSnapshot {
     pub templates: BTreeMap<String, String>,
     pub parts: BTreeMap<String, String>,
     pub page_layouts: BTreeMap<String, String>,
+    pub loader_templates: BTreeMap<String, String>,
     pub l10n_catalogs: BTreeMap<String, std::sync::Arc<opendash_core::l10n::Catalog>>,
     pub l10n_files: BTreeMap<String, Vec<u8>>,
     pub blocks: Vec<(BlockSchema, String)>,
@@ -125,6 +127,33 @@ pub fn read_dev_theme_package(canonical_root: &Path) -> Result<DevThemeSnapshot,
     })
 }
 
+fn scan_root_html_files(canonical_root: &Path, out: &mut BTreeSet<String>) -> Result<(), String> {
+    let entries = fs::read_dir(canonical_root)
+        .map_err(|e| format!("Không thể đọc thư mục dev '{}': {e}", canonical_root.display()))?;
+    for entry in entries {
+        let entry = entry.map_err(|e| format!("Lỗi duyệt thư mục dev: {e}"))?;
+        let fname = entry.file_name();
+        let Some(name) = fname.to_str() else {
+            continue;
+        };
+        let entry_path = entry.path();
+        ensure_no_reparse_or_symlink(&entry_path)
+            .map_err(|_| format!("Từ chối symlink trong thư mục dev: '{name}'."))?;
+        let meta = fs::symlink_metadata(&entry_path)
+            .map_err(|e| format!("Lỗi đọc metadata '{name}': {e}"))?;
+        if meta.file_type().is_symlink() {
+            return Err(format!("Từ chối symlink trong thư mục dev: '{name}'."));
+        }
+        if crate::theme::is_ignored_theme_entry(name, meta.is_dir()) {
+            continue;
+        }
+        if meta.is_file() && name.ends_with(".html") {
+            out.insert(name.to_owned());
+        }
+    }
+    Ok(())
+}
+
 fn read_dev_theme_package_on_parser_stack(
     canonical_root: &Path,
 ) -> Result<DevThemeSnapshot, String> {
@@ -134,13 +163,13 @@ fn read_dev_theme_package_on_parser_stack(
 
     let mut add_read = |rel: &str, cap: usize| -> Result<Vec<u8>, String> {
         file_count += 1;
-        if file_count > V2_MAX_FILES {
+        if file_count > V2_MAX_THEME_FILES {
             return Err("Theme dev vượt quá giới hạn số lượng file.".to_owned());
         }
         let (bytes, len, mtime) = read_bounded_contract_file(canonical_root, rel, cap)?;
         decoded_total = decoded_total.saturating_add(bytes.len());
-        if decoded_total > V2_MAX_DECODED_BYTES {
-            return Err("Theme dev vượt quá giới hạn tổng kích thước 32 MiB.".to_owned());
+        if decoded_total > V2_MAX_THEME_DECODED_BYTES {
+            return Err("Theme dev vượt quá giới hạn tổng kích thước 64 MiB.".to_owned());
         }
         fp_entries.insert(rel.to_owned(), (len, mtime));
         Ok(bytes)
@@ -149,11 +178,64 @@ fn read_dev_theme_package_on_parser_stack(
     let manifest_bytes = add_read("theme.json", V2_MAX_TEXT_BYTES)?;
     let manifest_json = String::from_utf8(manifest_bytes)
         .map_err(|_| "theme.json phải là UTF-8 hợp lệ.".to_owned())?;
-    let manifest: ThemeManifest = serde_json::from_str(&manifest_json)
+    let raw_manifest: ThemeManifest = serde_json::from_str(&manifest_json)
         .map_err(|_| "theme.json v1 không đúng định dạng JSON.".to_owned())?;
-    manifest.validate().map_err(str::to_owned)?;
+    raw_manifest.validate_structural().map_err(str::to_owned)?;
+
+    // Discover auto-registered files (root templates, parts, layouts, patterns, assets)
+    let mut discovered_paths = BTreeSet::new();
+    scan_root_html_files(canonical_root, &mut discovered_paths)?;
+    for subdir in ["template-part", "page-layouts", "patterns", "assets"] {
+        let mut sub = Vec::new();
+        scan_contract_subdir_files(canonical_root, subdir, 0, &mut sub)?;
+        discovered_paths.extend(sub);
+    }
+    if raw_manifest
+        .assets
+        .iter()
+        .any(|asset| !discovered_paths.contains(asset))
+    {
+        return Err("Theme dev khai báo asset không tồn tại trong thư mục.".to_owned());
+    }
+
+    let mut pattern_meta = BTreeMap::new();
+    let mut pattern_docs = BTreeMap::new();
+    let mut pattern_paths = BTreeSet::new();
+    for p in &raw_manifest.patterns {
+        pattern_paths.insert(p.file.clone());
+    }
+    for path in &discovered_paths {
+        if path.starts_with("patterns/") && path.ends_with(".json") {
+            pattern_paths.insert(path.clone());
+        }
+    }
+    for path in &pattern_paths {
+        validate_theme_relative_path(path).map_err(str::to_owned)?;
+        let cap = crate::theme::theme_entry_cap_and_allowlist(path).map_err(str::to_owned)?;
+        let bytes = add_read(path, cap)?;
+        let (meta, doc) = opendash_core::theme::ThemePatternFile::from_json(&bytes)
+            .map_err(|_| format!("Pattern '{path}' không đúng định dạng JSON."))?;
+        if let Some(stem) = path
+            .strip_prefix("patterns/")
+            .and_then(|s| s.strip_suffix(".json"))
+            && !stem.contains('/')
+            && opendash_core::id::valid_snake_key(stem)
+        {
+            pattern_meta.insert(stem.to_owned(), meta);
+        }
+        pattern_docs.insert(path.clone(), doc);
+    }
+
+    let manifest = opendash_core::theme::resolve_effective_manifest(
+        &raw_manifest,
+        &discovered_paths,
+        &pattern_meta,
+    )
+    .map_err(str::to_owned)?;
+    let _ = &pattern_docs;
     let url_policy =
-        crate::storage::settings::theme_url_policy(&manifest_json).map_err(str::to_owned)?;
+        crate::storage::settings::theme_url_policy_with_assets(&manifest_json, &manifest.assets)
+            .map_err(str::to_owned)?;
     let declarations =
         crate::theme::parse_theme_declarations(&manifest_json).map_err(str::to_owned)?;
 
@@ -224,12 +306,24 @@ fn read_dev_theme_package_on_parser_stack(
         page_layouts.insert(layout.key.clone(), src);
     }
 
-    // Patterns (fingerprint + sanity check)
-    for pattern in &manifest.patterns {
-        validate_theme_relative_path(&pattern.file).map_err(str::to_owned)?;
-        let cap =
-            crate::theme::theme_entry_cap_and_allowlist(&pattern.file).map_err(str::to_owned)?;
-        let _ = add_read(&pattern.file, cap)?;
+    // Loader templates (partials/**, layouts/**, macros/**)
+    let mut loader_templates = BTreeMap::new();
+    for subdir in ["partials", "layouts", "macros"] {
+        let mut rel_paths = Vec::new();
+        scan_contract_subdir_files(canonical_root, subdir, 0, &mut rel_paths)?;
+        for rel in rel_paths {
+            if !rel.ends_with(".html") {
+                continue;
+            }
+            validate_theme_relative_path(&rel).map_err(str::to_owned)?;
+            let cap = crate::theme::theme_entry_cap_and_allowlist(&rel).map_err(str::to_owned)?;
+            let bytes = add_read(&rel, cap)?;
+            let src = String::from_utf8(bytes)
+                .map_err(|_| format!("Template '{rel}' không phải UTF-8 hợp lệ."))?;
+            minijinja::machinery::parse(&src, &rel, minijinja::syntax::SyntaxConfig::default())
+                .map_err(|e| format!("Template '{rel}' có lỗi cú pháp MiniJinja: {e}"))?;
+            loader_templates.insert(rel, src);
+        }
     }
 
     // Blocks under blocks/<slug>/{block.json, render.html}
@@ -291,17 +385,8 @@ fn read_dev_theme_package_on_parser_stack(
 
     drop(add_read);
 
-    // Declared or auto-discovered assets
-    let mut effective_assets = manifest.assets.clone();
-    if effective_assets.is_empty() {
-        let mut asset_rel_paths = Vec::new();
-        scan_contract_subdir_files(canonical_root, "assets", 0, &mut asset_rel_paths)?;
-        for rel in asset_rel_paths {
-            if valid_theme_asset_path(&rel) {
-                effective_assets.push(rel);
-            }
-        }
-    }
+    // Auto-discovered and explicit assets resolved by resolve_effective_manifest
+    let effective_assets = manifest.assets.clone();
     for asset_path in &effective_assets {
         validate_theme_relative_path(asset_path).map_err(str::to_owned)?;
         if !valid_theme_asset_path(asset_path) {
@@ -353,6 +438,7 @@ fn read_dev_theme_package_on_parser_stack(
         templates,
         parts,
         page_layouts,
+        loader_templates,
         l10n_catalogs,
         l10n_files,
         blocks,
