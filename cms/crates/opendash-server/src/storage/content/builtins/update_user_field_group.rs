@@ -157,7 +157,7 @@ pub async fn update_user_field_group(
         if !old_f.is_ui_only() && !incoming_keys.contains(old_f.key.as_str()) && any_target_has_data
         {
             return Err(ApiError::conflict(format!(
-                "cannot_remove_field_with_data: Không thể xóa hẳn trường '{}' khi đã có dữ liệu; hãy tắt nhóm trường hoặc thu hồi.",
+                "cannot_remove_field_with_data: Cannot permanently delete field '{}' when it contains data; disable the field group or revoke it instead.",
                 old_f.key
             )));
         }

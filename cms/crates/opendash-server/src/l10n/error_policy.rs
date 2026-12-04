@@ -62,13 +62,13 @@ pub fn veto_response(veto: crate::hooks::ContentBeforeSaveVeto, mut response_hea
     response
 }
 
-pub fn plugin_error_response(response: Response, host_code: Option<&str>) -> Response {
+pub fn plugin_error_response(response: Response, host_code: Option<&str>, core_origin: bool) -> Response {
     let code = match host_code {
         Some("confirmation_required") => "confirmation_required",
         Some("confirmation_invalid") => "confirmation_invalid",
         _ => "plugin.error",
     };
-    let mut response = opaque_error_response(response);
+    let mut response = if core_origin { core_json_error(response, vec!["/error".to_owned()]) } else { opaque_error_response(response) };
     response.extensions_mut().insert(HostErrorCode(code));
     response
 }

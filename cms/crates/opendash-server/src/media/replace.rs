@@ -349,7 +349,7 @@ pub(super) async fn execute_replace_swap_and_commit_inner(
             rename_with_parent(
                 &old_live,
                 &quarantine_dir.join(format!("{}.{}", job.media_id, old_ext)),
-                "Không di chuyển được tệp gốc cũ vào cách ly.",
+                "Could not move the old original file to quarantine.",
             )
             .await?;
         }
@@ -359,7 +359,7 @@ pub(super) async fn execute_replace_swap_and_commit_inner(
                 rename_with_parent(
                     &old_thumb,
                     &quarantine_dir.join(format!("{}.thumb.png", job.media_id)),
-                    "Không di chuyển được thumbnail cũ vào cách ly.",
+                    "Could not move the old thumbnail to quarantine.",
                 )
                 .await?;
             }
@@ -370,13 +370,13 @@ pub(super) async fn execute_replace_swap_and_commit_inner(
             rename_with_parent(
                 &stage_dir.join("canonical"),
                 &new_live_canonical,
-                "Không thể thay thế tệp ảnh chính.",
+                "Could not replace primary image file.",
             )
             .await?;
             rename_with_parent(
                 &stage_dir.join("thumb.png"),
                 &store.thumbnail_path(&job.media_id, &job.new_extension)?,
-                "Không thể thay thế ảnh thumbnail.",
+                "Could not replace thumbnail image.",
             )
             .await?;
             if store.location.is_some() {
@@ -398,7 +398,7 @@ pub(super) async fn execute_replace_swap_and_commit_inner(
                 rename_with_parent(
                     &staged_var_dir,
                     &dst_var_dir,
-                    "Không thể đưa thư mục biến thể mới vào hoạt động.",
+                    "Could not activate the new variants directory.",
                 )
                 .await?;
             }
@@ -406,7 +406,7 @@ pub(super) async fn execute_replace_swap_and_commit_inner(
             rename_with_parent(
                 &stage_dir.join(rel),
                 &new_live_canonical,
-                "Không thể thay thế tệp video.",
+                "Could not replace video file.",
             )
             .await?;
         }

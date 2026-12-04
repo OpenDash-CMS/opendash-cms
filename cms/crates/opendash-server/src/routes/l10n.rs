@@ -160,7 +160,7 @@ fn has_site_override(paths: &SitePaths, scope: L10nScope, domain: &str, locale: 
 
 fn write_file_atomic(target: &Path, bytes: &[u8]) -> Result<(), String> {
     if let Some(parent) = target.parent() {
-        fs::create_dir_all(parent).map_err(|e| format!("Không thể tạo thư mục: {e}"))?;
+        fs::create_dir_all(parent).map_err(|e| format!("Could not create directory: {e}"))?;
     }
     let file_name = target
         .file_name()
@@ -169,15 +169,15 @@ fn write_file_atomic(target: &Path, bytes: &[u8]) -> Result<(), String> {
     let seq = TMP_COUNTER.fetch_add(1, Ordering::Relaxed);
     let tmp_path = target.with_file_name(format!(".{file_name}.tmp-{}-{seq}", std::process::id()));
     {
-        let mut f = File::create(&tmp_path).map_err(|e| format!("Không thể tạo file tạm: {e}"))?;
+        let mut f = File::create(&tmp_path).map_err(|e| format!("Could not create temporary file: {e}"))?;
         f.write_all(bytes)
-            .map_err(|e| format!("Không thể ghi file tạm: {e}"))?;
+            .map_err(|e| format!("Could not write temporary file: {e}"))?;
         f.sync_all()
-            .map_err(|e| format!("Không thể fsync file tạm: {e}"))?;
+            .map_err(|e| format!("Could not fsync temporary file: {e}"))?;
     }
     if let Err(err) = fs::rename(&tmp_path, target) {
         let _ = fs::remove_file(&tmp_path);
-        return Err(format!("Không thể thay thế file language pack: {err}"));
+        return Err(format!("Could not replace language pack file: {err}"));
     }
     Ok(())
 }
@@ -222,7 +222,7 @@ async fn reload_catalog_registry(state: &AppState) -> ApiResult<()> {
         .catalog_registry
         .reload_site_with_active_packages(&state.db, state.coordinator.paths())
         .await
-        .map_err(|e| ApiError::internal(format!("Không thể nạp lại catalog l10n: {e}")))?;
+        .map_err(|e| ApiError::internal(format!("Could not reload l10n catalog: {e}")))?;
     crate::cache::SiteCacheEpoch::global().bump();
     Ok(())
 }
@@ -353,7 +353,7 @@ pub async fn l10n_pack_upload(
         ));
     }
     validate_language_pack_bytes(is_po, &bytes)
-        .map_err(|e| ApiError::bad_request(format!("File language pack không hợp lệ: {e}")))?;
+        .map_err(|e| ApiError::bad_request(format!("Invalid language pack file: {e}")))?;
 
     let dir = scope_dir(state.coordinator.paths(), scope);
     let existing_count = ensure_safe_l10n_dir_and_count(state.coordinator.paths(), &dir)?;
@@ -378,7 +378,7 @@ pub async fn l10n_pack_upload(
         let po_text = std::str::from_utf8(&bytes)
             .map_err(|_| ApiError::bad_request("The .po file must be valid UTF-8."))?;
         let mo_bytes = compile_po_to_mo(po_text)
-            .map_err(|e| ApiError::bad_request(format!("Không thể biên dịch file .po: {e}")))?;
+            .map_err(|e| ApiError::bad_request(format!("Could not compile .po file: {e}")))?;
         write_file_atomic(&po_path, &bytes).map_err(ApiError::internal)?;
         write_file_atomic(&mo_path, &mo_bytes).map_err(ApiError::internal)?;
     } else {
@@ -432,7 +432,7 @@ pub async fn l10n_pack_delete(
                 ApiError::bad_request("The language pack file is an invalid symlink.")
             })?;
             fs::remove_file(path)
-                .map_err(|e| ApiError::internal(format!("Không thể xóa language pack: {e}")))?;
+                .map_err(|e| ApiError::internal(format!("Could not delete language pack: {e}")))?;
             removed = true;
         }
     }

@@ -333,7 +333,7 @@ pub(super) async fn spawn_restore_worker_process(
     if !resp.ok {
         return Err(ApiError::bad_request(
             resp.error
-                .unwrap_or_else(|| "Restore thất bại hoặc sai passphrase.".into()),
+                .unwrap_or_else(|| "Restore failed or the passphrase is incorrect.".into()),
         ));
     }
     Ok(resp)

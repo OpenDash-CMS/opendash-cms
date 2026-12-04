@@ -92,7 +92,7 @@
     },
     {
       "key": "header_badge",
-      "label": "Nh\u00e3n \u0111\u1ea7u trang",
+      "label": "Header Badge",
       "type": "text",
       "default": "OPENDASH STARTER",
       "conditions": [
@@ -123,7 +123,7 @@
     },
     {
       "key": "show_tagline",
-      "label": "Hi\u1ec7n tagline",
+      "label": "Show Tagline",
       "type": "boolean",
       "default": true,
       "conditions": [

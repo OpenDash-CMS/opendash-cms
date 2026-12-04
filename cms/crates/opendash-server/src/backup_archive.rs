@@ -465,15 +465,15 @@ fn decrypt_and_validate_archive_inner(
             .map_err(|_| ApiError::bad_request("Backup ZIP thiếu manifest.json."))?;
         let _ = ensure_safe_flat_entry(
             &mf,
-            "Tên manifest.json không hợp lệ.",
-            "manifest.json không được là symlink.",
-            "manifest.json không được là thư mục.",
+            "Invalid manifest.json name.",
+            "manifest.json must not be a symlink.",
+            "manifest.json must not be a directory.",
         )
         .map_err(ApiError::bad_request)?;
         let raw = read_bounded_entry(
             &mut mf,
             MAX_BACKUP_MANIFEST_BYTES,
-            "Không đọc được manifest.json trong backup.",
+            "Could not read manifest.json in backup.",
         )
         .map_err(ApiError::bad_request)?;
         if raw.len() > MAX_BACKUP_MANIFEST_BYTES {
@@ -510,9 +510,9 @@ fn decrypt_and_validate_archive_inner(
             .map_err(|_| ApiError::bad_request("Không đọc được entry trong backup ZIP."))?;
         let name = ensure_safe_flat_entry(
             &entry,
-            "Tên entry backup không hợp lệ.",
-            "Entry backup không được là symlink.",
-            "Entry backup không được là thư mục.",
+            "Invalid backup entry name.",
+            "Backup entry must not be a symlink.",
+            "Backup entry must not be a directory.",
         )
         .map_err(ApiError::bad_request)?;
         if !seen_entries.insert(name.clone()) {

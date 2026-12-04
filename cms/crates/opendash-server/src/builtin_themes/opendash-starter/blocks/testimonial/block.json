@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "id": "opendash-starter/testimonial",
-  "title": "\u0110\u00e1nh gi\u00e1 kh\u00e1ch h\u00e0ng (Testimonial)",
+  "title": "Testimonial",
   "category": "marketing",
   "icon": "message-circle",
   "render": "render.html",
@@ -9,44 +9,44 @@
     {
       "type": "textarea",
       "key": "quote",
-      "label": "N\u1ed9i dung \u0111\u00e1nh gi\u00e1",
+      "label": "Testimonial content",
       "required": true,
       "rows": 4,
       "max_chars": 1200,
-      "default": "OpenDash gi\u00fap \u0111\u1ed9i ng\u0169 ch\u00fang t\u00f4i ra m\u1eaft website nhanh g\u1ea5p \u0111\u00f4i."
+      "default": "OpenDash giúp đội ngũ chúng tôi ra mắt website nhanh gấp đôi."
     },
     {
       "type": "text",
       "key": "author",
-      "label": "T\u00ean t\u00e1c gi\u1ea3",
+      "label": "Author name",
       "required": true,
       "max_chars": 120,
-      "default": "Nguy\u1ec5n Minh Anh"
+      "default": "Nguyễn Minh Anh"
     },
     {
       "type": "text",
       "key": "role",
-      "label": "Ch\u1ee9c v\u1ee5",
+      "label": "Job title",
       "max_chars": 120,
-      "default": "Gi\u00e1m \u0111\u1ed1c s\u1ea3n ph\u1ea9m"
+      "default": "Giám đốc sản phẩm"
     },
     {
       "type": "text",
       "key": "company",
-      "label": "C\u00f4ng ty / T\u1ed5 ch\u1ee9c",
+      "label": "Company / organization",
       "max_chars": 120,
       "default": ""
     },
     {
       "type": "media",
       "key": "avatar",
-      "label": "\u1ea2nh \u0111\u1ea1i di\u1ec7n",
+      "label": "Avatar",
       "media_kind": "image"
     },
     {
       "type": "range",
       "key": "rating",
-      "label": "S\u1ed1 sao (0 = \u1ea9n)",
+      "label": "Stars (0 = hidden)",
       "min": 0,
       "max": 5,
       "step": 1,
@@ -55,15 +55,15 @@
     {
       "type": "select",
       "key": "surface_style",
-      "label": "Ki\u1ec3u b\u1ec1 m\u1eb7t",
+      "label": "Surface Style",
       "options": [
         {
           "value": "card",
-          "label": "Th\u1ebb n\u1ed5i (Card)"
+          "label": "Raised card"
         },
         {
           "value": "bordered",
-          "label": "C\u00f3 vi\u1ec1n"
+          "label": "Bordered"
         }
       ],
       "default": "card"
@@ -71,7 +71,7 @@
     {
       "type": "spacing",
       "key": "padding",
-      "label": "\u0110\u1ec7m trong (Padding)",
+      "label": "Padding",
       "property": "padding",
       "unit": "px",
       "responsive": true,

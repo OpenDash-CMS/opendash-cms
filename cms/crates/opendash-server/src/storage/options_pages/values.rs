@@ -209,13 +209,13 @@ pub(in crate::storage) async fn check_options_page_group_collisions_in_conn(
             }
             if reserved.contains(&spec.key) {
                 return Err(ApiError::conflict(format!(
-                    "field_key_collision: Trường '{}' trùng khóa tùy chọn sẵn có trên '{}'.",
+                    "field_key_collision: Field '{}' conflicts with an existing option key on '{}'.",
                     spec.key, page_ref
                 )));
             }
             if !seen.insert(spec.key.clone()) {
                 return Err(ApiError::conflict(format!(
-                    "field_key_collision: Trường '{}' bị trùng giữa các nhóm trường trên '{}'.",
+                    "field_key_collision: Field '{}' is duplicated across field groups on '{}'.",
                     spec.key, page_ref
                 )));
             }

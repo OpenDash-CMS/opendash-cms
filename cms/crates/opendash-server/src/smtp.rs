@@ -180,10 +180,10 @@ pub fn validate_mailbox(raw: &str, label: &str) -> ApiResult<Mailbox> {
         || trimmed.contains('\n')
         || trimmed.chars().any(|c| c.is_control())
     {
-        return Err(ApiError::bad_request(format!("{label} không hợp lệ.")));
+        return Err(ApiError::bad_request(format!("{label} is invalid.")));
     }
     let mailbox: Mailbox = trimmed.parse().map_err(|_| {
-        ApiError::bad_request(format!("{label} phải là đúng 1 địa chỉ email hợp lệ."))
+        ApiError::bad_request(format!("{label} must be exactly 1 valid email address."))
     })?;
     Ok(mailbox)
 }
@@ -388,6 +388,12 @@ impl SmtpService {
             None => None,
         };
 
+        let locale = if let Some(mut connection) = self.db.try_acquire() {
+            crate::storage::settings::get_cms_locale_in_conn(&mut connection).await.unwrap_or_else(|_| "en".into())
+        } else { "en".into() };
+        let registry = crate::l10n::CatalogRegistry::global();
+        let translate = |msgid: &str| registry.resolve(crate::l10n::L10nScope::Core, "opendash", &locale)
+            .and_then(|loaded| loaded.catalog.get_with_context(None, msgid).map(str::to_owned)).unwrap_or_else(|| msgid.to_owned());
         let req = MailRequest {
             host,
             port: settings.port,
@@ -397,8 +403,8 @@ impl SmtpService {
             from,
             to,
             reply_to: None,
-            subject: "OpenDash SMTP test".to_string(),
-            body: "Đây là email kiểm tra cấu hình SMTP từ OpenDash Admin.".to_string(),
+            subject: translate(opendash_core::l10n::mark_msgid("OpenDash SMTP test")),
+            body: translate(opendash_core::l10n::mark_msgid("This is an SMTP configuration test email from OpenDash Admin.")),
         };
 
         let res = tokio::time::timeout(SMTP_TOTAL_DEADLINE, async {

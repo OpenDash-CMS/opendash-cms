@@ -196,7 +196,7 @@ pub async fn plugin_disable(
         &summary,
     )
     .await?;
-    body["message"] = serde_json::json!("Đã vô hiệu hóa plugin.");
+    body["message"] = serde_json::json!("Plugin deactivated.");
     body["cas_version"] = serde_json::json!(next_cas);
     Ok(Json(body).into_response())
 }
@@ -280,7 +280,7 @@ pub async fn plugin_enable(
         &summary,
     )
     .await?;
-    body["message"] = serde_json::json!("Đã kích hoạt plugin.");
+    body["message"] = serde_json::json!("Plugin activated.");
     body["cas_version"] = serde_json::json!(next_cas);
     Ok(Json(body).into_response())
 }

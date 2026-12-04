@@ -104,7 +104,7 @@ pub(super) async fn collect_target_snapshots_in_tx(
                         crate::storage::taxonomy::load_effective_term_schema_in_tx(conn, key)
                             .await?
                     else {
-                        return Err(missing_err("Taxonomy mục tiêu không tồn tại."));
+                        return Err(missing_err("Target taxonomy does not exist."));
                     };
                     let has_terms: bool = sqlx::query_scalar(
                         "SELECT EXISTS(SELECT 1 FROM taxonomy_terms WHERE kind = ?)",
@@ -343,7 +343,7 @@ pub(super) async fn sync_owner_field_groups_in_tx(
         if let Some(existing_group) = existing_opt {
             if existing_group.domain != norm.domain {
                 return Err(ApiError::conflict(format!(
-                    "incompatible_schema_change: Không thể đổi domain của nhóm trường '{group_id}' khi tái khai báo gói."
+                    "incompatible_schema_change: Cannot change the domain of field group '{group_id}' when redeclaring the package."
                 )));
             }
             let merged_fields =

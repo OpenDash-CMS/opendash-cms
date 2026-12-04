@@ -82,7 +82,7 @@ pub(in crate::storage) async fn resolve_and_build_menu_view_for_locale(
                         diagnostics.push(MenuDiagnostic {
                             item_id: item.id,
                             code: "menu_target_entry_unavailable",
-                            message: format!("Entry #{eid} chưa publish hoặc đã bị xóa."),
+                            message: format!("Entry #{eid} is not published or has been deleted."),
                         });
                         None
                     }
@@ -92,7 +92,7 @@ pub(in crate::storage) async fn resolve_and_build_menu_view_for_locale(
                         diagnostics.push(MenuDiagnostic {
                             item_id: item.id,
                             code: "menu_target_entry_missing",
-                            message: "Thiếu target_entry_id.".to_string(),
+                            message: "Missing target_entry_id.".to_string(),
                         });
                     }
                     None
@@ -105,7 +105,7 @@ pub(in crate::storage) async fn resolve_and_build_menu_view_for_locale(
                         diagnostics.push(MenuDiagnostic {
                             item_id: item.id,
                             code: "menu_target_term_unavailable",
-                            message: format!("Term #{tid} không còn tồn tại."),
+                            message: format!("Term #{tid} no longer exists."),
                         });
                         None
                     }
@@ -115,7 +115,7 @@ pub(in crate::storage) async fn resolve_and_build_menu_view_for_locale(
                         diagnostics.push(MenuDiagnostic {
                             item_id: item.id,
                             code: "menu_target_term_missing",
-                            message: "Thiếu target_term_id.".to_string(),
+                            message: "Missing target_term_id.".to_string(),
                         });
                     }
                     None
@@ -131,7 +131,7 @@ pub(in crate::storage) async fn resolve_and_build_menu_view_for_locale(
                                 diagnostics.push(MenuDiagnostic {
                                     item_id: item.id,
                                     code: "menu_target_external_invalid",
-                                    message: "External URL không hợp lệ.".to_string(),
+                                    message: "Invalid external URL.".to_string(),
                                 });
                             }
                             None

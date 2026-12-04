@@ -34,14 +34,14 @@ pub fn scan_child_nonce_in_shell(shell: &str, nonce: &str) -> Result<bool, &'sta
         return Ok(false);
     };
     if matches.next().is_some() {
-        return Err("Nonce children_html xuất hiện nhiều hơn một lần trong vỏ Container.");
+        return Err("The children_html nonce occurs more than once in the Container shell.");
     }
     let mut scanner = HtmlBodyScanner::new();
     for &b in shell[..offset].as_bytes() {
         scanner.consume(b);
     }
     if !scanner.is_safe_container_body() {
-        return Err("Nonce children_html không nằm trong thân HTML an toàn của Container.");
+        return Err("The children_html nonce is not within the safe HTML body of the Container.");
     }
     Ok(true)
 }
@@ -89,7 +89,7 @@ pub fn assemble_slot_table(
                 {
                     *pos = maybe_end;
                     if stack.len() >= MAX_ASSEMBLY_FRAMES {
-                        return Err("Độ sâu lồng Container vượt quá giới hạn an toàn.");
+                        return Err("Container nesting depth exceeds the safe limit.");
                     }
                     stack.push((Cow::Owned(child_html), 0));
                     continue;

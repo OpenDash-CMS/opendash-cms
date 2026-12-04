@@ -8,7 +8,7 @@ pub(in crate::storage) fn canonical_blocks_json(
     }
     if blocks.len() > 32 {
         return Err(PluginStorageError::BadRequest(
-            "Plugin vượt quá 32 blocks.".into(),
+            "Plugin exceeds 32 blocks.".into(),
         ));
     }
     let mut map = BTreeMap::new();
@@ -21,7 +21,7 @@ pub(in crate::storage) fn canonical_blocks_json(
         let (_, slug) = schema
             .id
             .split_once('/')
-            .ok_or_else(|| PluginStorageError::BadRequest("Block ID không hợp lệ.".into()))?;
+            .ok_or_else(|| PluginStorageError::BadRequest("Invalid block ID.".into()))?;
         if map
             .insert(
                 slug.to_owned(),
@@ -32,12 +32,12 @@ pub(in crate::storage) fn canonical_blocks_json(
             )
             .is_some()
         {
-            return Err(PluginStorageError::BadRequest("Block trùng slug.".into()));
+            return Err(PluginStorageError::BadRequest("Duplicate block slug.".into()));
         }
     }
     serde_json::to_string(&map)
         .map(Some)
-        .map_err(|e| PluginStorageError::Internal(format!("Không serialize được blocks.json: {e}")))
+        .map_err(|e| PluginStorageError::Internal(format!("Could not serialize blocks.json: {e}")))
 }
 impl std::fmt::Display for PluginStorageError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
@@ -133,7 +133,7 @@ pub fn ensure_plugins_layout_and_quarantine_stale(plugins_root: &Path) -> Result
                 .map_err(|e| format!("Không thể dọn staging cũ trong plugins/.staging: {e}"))?;
         } else {
             fs::remove_file(&path).map_err(|e| {
-                format!("Không thể dọn file staging cũ trong plugins/.staging: {e}")
+                format!("Could not clean up old staging files in plugins/.staging: {e}")
             })?;
         }
         cleaned += 1;
@@ -144,11 +144,11 @@ pub(in crate::storage) fn manifest_entrypoint_filename(
     manifest_json: &str,
 ) -> Result<&'static str, String> {
     let parsed: serde_json::Value = serde_json::from_str(manifest_json)
-        .map_err(|_| "manifest.json của revision plugin không hợp lệ.".to_string())?;
+        .map_err(|_| "Invalid plugin revision manifest.json.".to_string())?;
     match parsed.get("entrypoint").and_then(serde_json::Value::as_str) {
         None | Some("plugin.wasm") => Ok("plugin.wasm"),
         Some("plugin.js") => Ok("plugin.js"),
-        Some(_) => Err("Entrypoint revision plugin không được hỗ trợ.".to_string()),
+        Some(_) => Err("Unsupported plugin revision entrypoint.".to_string()),
     }
 }
 pub fn verify_plugin_revision_durability(
@@ -169,7 +169,7 @@ pub fn verify_plugin_revision_durability(
         .map_err(|_| "Revision plugin thiếu manifest.json trên đĩa.".to_string())?;
     let entrypoint = manifest_entrypoint_filename(&manifest_json)?;
     let wasm_bytes = fs::read(rev_dir.join(entrypoint))
-        .map_err(|_| format!("Revision plugin thiếu {entrypoint} trên đĩa."))?;
+        .map_err(|_| format!("Plugin revision is missing {entrypoint} on disk."))?;
     let ext_path = rev_dir.join("admin-extensions.json");
     let extension = if ext_path.exists() {
         let raw = fs::read(&ext_path)
@@ -335,10 +335,10 @@ pub(in crate::storage) fn stage_and_publish_plugin_revision_with_l10n(
             .and_then(|_| {
                 if !l10n_files.is_empty() {
                     fs::create_dir_all(staging_dir.join("languages"))
-                        .map_err(|e| format!("Không thể tạo thư mục languages/: {e}"))?;
+                        .map_err(|e| format!("Could not create languages/ directory: {e}"))?;
                     for (rel, bytes) in l10n_files {
                         if !crate::plugin::package_l10n::is_supported_l10n_rel_path(rel) {
-                            return Err("Đường dẫn languages/ plugin không hợp lệ.".to_owned());
+                            return Err("Invalid plugin languages/ path.".to_owned());
                         }
                         write_durable_file(&staging_dir.join(rel), bytes)?;
                     }

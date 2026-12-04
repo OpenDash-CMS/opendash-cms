@@ -1,7 +1,7 @@
+import { metadataLabel } from '../../i18n/metadata.ts';
 import React, { useState } from 'react';
 import { __, useI18n } from '../../i18n/index.tsx';
 import type { UiDraftValue, UiNode } from './declarativeSchema.ts';
-
 export const PluginNumberField: React.FC<{ id: string; label: string; value: UiDraftValue | undefined; disabled: boolean; onChange: (value: number | '') => void }> = ({ id, label, value, disabled, onChange }) => {
   useI18n();
   const [error, setError] = useState('');
@@ -25,7 +25,7 @@ export const PluginNodeTabs: React.FC<{ node: UiNode; prefix: string; render: (n
   const [activeId, setActiveId] = useState(children[0]?.id ?? '');
   const active = children.find(child => child.id === activeId) ?? children[0];
   return <section className="space-y-3">
-    {node.label && <h4 className="text-sm font-semibold">{node.label}</h4>}
+    {node.label && <h4 className="text-sm font-semibold">{metadataLabel(node, 'label', node.label)}</h4>}
     <div role="tablist" aria-label={node.label ?? node.id} className="flex flex-wrap gap-2 border-b border-zinc-200 pb-2">
       {children.map(child => <button key={child.id} type="button" role="tab" aria-selected={active?.id === child.id}
         id={`${prefix}-${node.id}-tab-${child.id}`} aria-controls={`${prefix}-${node.id}-panel-${child.id}`}

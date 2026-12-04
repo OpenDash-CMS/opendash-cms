@@ -38,7 +38,7 @@ impl RenderBudget {
         if self.builder_lists_used >= MAX_BUILDER_LISTS_PER_REQUEST
             || self.collection_queries_used >= MAX_BUILDER_LISTS_PER_REQUEST
         {
-            return Err("Builder vượt giới hạn 8 list trên mỗi request.");
+            return Err("Builder exceeds the limit of 8 lists per request.");
         }
         self.builder_lists_used += 1;
         self.collection_queries_used += 1;
@@ -254,7 +254,7 @@ pub(crate) fn render_preview_csec_fragment_with_theme_urls_and_config(
         .clone();
     budget.html_bytes_used = budget.html_bytes_used.saturating_add(batch.bytes_delta);
     if budget.html_bytes_used > MAX_RENDERED_HTML_BYTES {
-        return Err("HTML preview chứa icon vượt giới hạn 512 KiB.");
+        return Err("HTML preview containing icons exceeds the 512 KiB limit.");
     }
     budget.icon_nonces.merge_batch(batch);
     let image_additions = local_images
@@ -267,7 +267,7 @@ pub(crate) fn render_preview_csec_fragment_with_theme_urls_and_config(
         .sum();
     budget.html_bytes_used = budget.html_bytes_used.saturating_add(image_growth);
     if budget.html_bytes_used > MAX_RENDERED_HTML_BYTES {
-        return Err("HTML preview chứa ảnh vượt giới hạn 512 KiB.");
+        return Err("HTML preview containing images exceeds the 512 KiB limit.");
     }
     budget.image_nonces.extend(image_additions);
     let hook_additions = local_hooks

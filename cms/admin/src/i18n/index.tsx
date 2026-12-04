@@ -145,6 +145,7 @@ async function loadCatalogForBootstrap(next: AdminI18nBootstrap, signal?: AbortS
 interface I18nContextValue {
   bootstrap: AdminI18nBootstrap;
   uiLocale: UiLocale;
+  metadataEpoch: number;
   __: typeof __;
   _x: typeof _x;
   _n: typeof _n;
@@ -165,6 +166,12 @@ interface ProviderProps {
 export function I18nProvider({ children, loadBootstrap }: ProviderProps) {
   const [bootstrap, setBootstrap] = useState(DEFAULT_BOOTSTRAP);
   const [ready, setReady] = useState(false);
+  const [metadataEpoch, setMetadataEpoch] = useState(0);
+  useEffect(() => {
+    const refresh = () => setMetadataEpoch(value => value + 1);
+    window.addEventListener('od:metadata-display', refresh);
+    return () => window.removeEventListener('od:metadata-display', refresh);
+  }, []);
   const [section, setSection] = useState('');
   const sequence = useRef(0);
   const mounted = useRef(false);
@@ -174,6 +181,7 @@ export function I18nProvider({ children, loadBootstrap }: ProviderProps) {
     currentCatalog = catalog;
     currentPluralEval = compilePluralForms(catalog.plural_forms || 'nplurals=2; plural=(n != 1);');
     setBootstrap(next);
+    window.dispatchEvent(new Event('od:i18n-refresh'));
   }, []);
 
   const refreshBootstrap = useCallback(async () => {
@@ -230,7 +238,7 @@ export function I18nProvider({ children, loadBootstrap }: ProviderProps) {
   if (!ready) return null;
   return (
     <I18nContext.Provider
-      value={{ bootstrap, uiLocale, __: bound__, _x: bound_x, _n: bound_n, _nx: bound_nx, refreshBootstrap, setSection }}
+      value={{ bootstrap, uiLocale, metadataEpoch, __: bound__, _x: bound_x, _n: bound_n, _nx: bound_nx, refreshBootstrap, setSection }}
     >
       {children}
     </I18nContext.Provider>

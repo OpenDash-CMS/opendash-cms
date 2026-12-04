@@ -138,7 +138,7 @@ pub async fn pattern_delete(
             StatusCode::CONFLICT,
             private_headers(None),
             Json(serde_json::json!({
-                "error": "Pattern đang được tham chiếu. Xác nhận force=true để xóa.",
+                "error": "Pattern is referenced. Confirm force=true to delete.",
                 "referencing_count": referencing_count,
                 "referencing_entries": referencing_entries,
             })),

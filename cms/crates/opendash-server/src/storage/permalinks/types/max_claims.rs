@@ -162,7 +162,7 @@ impl ConflictCollector {
         }
         Err(PermalinkPutError::Conflicts(PermalinkConflictError {
             error: self.first_error.unwrap_or_else(|| {
-                format!("Phát hiện {} xung đột đường dẫn.", self.total_conflicts)
+                format!("Detected {} path conflicts.", self.total_conflicts)
             }),
             total_conflicts: self.total_conflicts,
             truncated: self.total_conflicts > self.items.len(),

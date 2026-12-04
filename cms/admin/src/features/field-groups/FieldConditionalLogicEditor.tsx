@@ -1,8 +1,8 @@
+import { metadataLabel } from '../../i18n/metadata.ts';
 import { N__ } from '../../i18n/index.tsx';
 import React from 'react';
 import type { ConditionGroups, ConditionOp, ConditionRule, FieldSpec } from '../../fields/types.ts';
 import { __, useI18n } from '../../i18n/index.tsx';
-
 const CONTROL =
   'h-8 w-full min-w-0 rounded border border-zinc-300 bg-white px-2 text-xs text-zinc-900 focus-visible:outline-2 focus-visible:outline-od-accent';
 
@@ -129,7 +129,7 @@ export const FieldConditionalLogicEditor: React.FC<FieldConditionalLogicEditorPr
                 >
                   {selectable.map(cand => (
                     <option key={cand.key} value={cand.key}>
-                      {cand.label} ({cand.key})
+                      {metadataLabel(cand, 'label', cand.label)} ({cand.key})
                     </option>
                   ))}
                   {rule.field && !selectable.some(c => c.key === rule.field) && (

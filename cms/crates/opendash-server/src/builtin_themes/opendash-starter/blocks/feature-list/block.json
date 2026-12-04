@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "id": "opendash-starter/feature-list",
-  "title": "Danh s\u00e1ch t\u00ednh n\u0103ng (Feature List)",
+  "title": "Feature List",
   "category": "marketing",
   "icon": "check-circle",
   "render": "render.html",
@@ -9,32 +9,32 @@
     {
       "type": "text",
       "key": "heading",
-      "label": "Ti\u00eau \u0111\u1ec1 (t\u00f9y ch\u1ecdn)",
+      "label": "Title (optional)",
       "max_chars": 120,
       "default": ""
     },
     {
       "type": "repeater",
       "key": "items",
-      "label": "Danh s\u00e1ch t\u00ednh n\u0103ng",
+      "label": "Features",
       "min_items": 1,
       "max_items": 16,
-      "button_label": "Th\u00eam t\u00ednh n\u0103ng",
+      "button_label": "Add feature",
       "item_label_field": "title",
       "default": [
         {
-          "title": "Hi\u1ec7u n\u0103ng cao",
-          "description": "Bi\u00ean d\u1ecbch native Rust ph\u1ea3n h\u1ed3i nhanh v\u00e0 \u1ed5n \u0111\u1ecbnh.",
+          "title": "Hiệu năng cao",
+          "description": "Biên dịch native Rust phản hồi nhanh và ổn định.",
           "icon": "check-circle"
         },
         {
-          "title": "Ch\u1ee7 \u0111\u1ed9ng d\u1eef li\u1ec7u",
-          "description": "M\u1ed9t t\u1ec7p SQLite duy nh\u1ea5t d\u1ec5 sao l\u01b0u v\u00e0 ph\u1ee5c h\u1ed3i.",
+          "title": "Chủ động dữ liệu",
+          "description": "Một tệp SQLite duy nhất dễ sao lưu và phục hồi.",
           "icon": "check-circle"
         },
         {
-          "title": "An to\u00e0n m\u1eb7c \u0111\u1ecbnh",
-          "description": "C\u01a1 ch\u1ebf ki\u1ec3m so\u00e1t CSP v\u00e0 t\u00e1ch sandbox cho plugin.",
+          "title": "An toàn mặc định",
+          "description": "Cơ chế kiểm soát CSP và tách sandbox cho plugin.",
           "icon": "check-circle"
         }
       ],
@@ -42,15 +42,15 @@
         {
           "type": "text",
           "key": "title",
-          "label": "T\u00ean t\u00ednh n\u0103ng",
+          "label": "Feature name",
           "required": true,
           "max_chars": 120,
-          "default": "Hi\u1ec7u n\u0103ng cao"
+          "default": "Hiệu năng cao"
         },
         {
           "type": "textarea",
           "key": "description",
-          "label": "M\u00f4 t\u1ea3",
+          "label": "Description",
           "rows": 2,
           "max_chars": 400,
           "default": ""
@@ -58,7 +58,7 @@
         {
           "type": "icon",
           "key": "icon",
-          "label": "Bi\u1ec3u t\u01b0\u1ee3ng",
+          "label": "Icon",
           "default": "check-circle"
         }
       ]
@@ -66,17 +66,17 @@
     {
       "type": "select",
       "key": "columns",
-      "label": "S\u1ed1 c\u1ed9t",
+      "label": "Columns",
       "responsive": true,
       "css_var": "--od-cols",
       "options": [
         {
           "value": "1",
-          "label": "1 c\u1ed9t"
+          "label": "1 column"
         },
         {
           "value": "2",
-          "label": "2 c\u1ed9t"
+          "label": "2 columns"
         }
       ],
       "default": "1"
@@ -84,25 +84,25 @@
     {
       "type": "boolean",
       "key": "dividers",
-      "label": "Hi\u1ec7n \u0111\u01b0\u1eddng ng\u0103n gi\u1eefa c\u00e1c m\u1ee5c",
+      "label": "Show separators between items",
       "default": true
     },
     {
       "type": "radio_buttons",
       "key": "icon_color",
-      "label": "M\u00e0u bi\u1ec3u t\u01b0\u1ee3ng",
+      "label": "Icon color",
       "options": [
         {
           "value": "primary",
-          "label": "Ch\u1ee7 \u0111\u1ea1o"
+          "label": "Primary"
         },
         {
           "value": "emerald",
-          "label": "Xanh l\u00e1"
+          "label": "Green"
         },
         {
           "value": "neutral",
-          "label": "Trung t\u00ednh"
+          "label": "Neutral"
         }
       ],
       "default": "primary"
@@ -110,7 +110,7 @@
     {
       "type": "spacing",
       "key": "padding",
-      "label": "\u0110\u1ec7m trong (Padding)",
+      "label": "Padding",
       "property": "padding",
       "unit": "px",
       "responsive": true,

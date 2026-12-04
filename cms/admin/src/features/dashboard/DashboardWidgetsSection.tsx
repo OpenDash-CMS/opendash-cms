@@ -1,9 +1,9 @@
+import { metadataLabel } from '../../i18n/metadata.ts';
 import React, { useEffect, useState } from 'react';
 import { getDashboardWidgets, type EffectiveDashboardWidget } from '../../api/dashboard.ts';
 import { requestJson } from '../../api/client.ts';
 import { AdminBadge, AdminButton } from '../../components/AdminPrimitives.tsx';
 import { useI18n } from '../../i18n/index.tsx';
-
 interface WidgetPayload {
   value?: string | number;
   label?: string;
@@ -77,15 +77,15 @@ export const DashboardWidgetsSection: React.FC<{
             <article key={key} className="min-w-0 space-y-2 rounded-xl border border-zinc-200 bg-white p-4">
               <div className="flex items-start justify-between gap-2">
                 <div>
-                  <h4 className="text-sm font-semibold text-zinc-950">{w.title}</h4>
-                  {w.description && <p className="text-xs text-zinc-500">{w.description}</p>}
+                  <h4 className="text-sm font-semibold text-zinc-950">{metadataLabel(w, 'title', w.title)}</h4>
+                  {w.description && <p className="text-xs text-zinc-500">{metadataLabel(w, 'description', w.description)}</p>}
                 </div>
                 <AdminBadge tone="neutral">{w.owner_id}</AdminBadge>
               </div>
               {w.kind === 'stat' && payload && (
                 <p className="text-2xl font-semibold tabular-nums text-zinc-950">
                   {payload.value ?? '—'}
-                  {payload.label && <span className="ml-2 text-xs font-normal text-zinc-500">{payload.label}</span>}
+                  {payload.label && <span className="ml-2 text-xs font-normal text-zinc-500">{metadataLabel(payload, 'label', payload.label)}</span>}
                 </p>
               )}
               {w.kind === 'status' && payload && (
@@ -96,7 +96,7 @@ export const DashboardWidgetsSection: React.FC<{
               {w.kind === 'list' && payload?.items && (
                 <ul className="space-y-1 text-xs text-zinc-700">
                   {payload.items.slice(0, 5).map((item, idx) => (
-                    <li key={idx} className="truncate">{item.title}</li>
+                    <li key={idx} className="truncate">{metadataLabel(item, 'title', item.title)}</li>
                   ))}
                 </ul>
               )}

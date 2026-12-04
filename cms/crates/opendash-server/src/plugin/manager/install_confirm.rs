@@ -24,6 +24,7 @@ impl PluginManager {
             (
                 status,
                 PluginRunResponse {
+                    core_origin: true,
                     success: false,
                     data: None,
                     error: Some(msg),
@@ -45,7 +46,7 @@ impl PluginManager {
             return Err(mk_err(
                 StatusCode::BAD_REQUEST,
                 "invalid_decision",
-                "Quyết định xác nhận chỉ chấp nhận 'confirm' hoặc 'cancel'.".into(),
+                "Confirmation decision only accepts 'confirm' or 'cancel'.".into(),
             ));
         }
 
@@ -67,7 +68,7 @@ impl PluginManager {
                 mk_err(
                     StatusCode::INTERNAL_SERVER_ERROR,
                     "confirmation_store_error",
-                    "Lỗi nội bộ bộ nhớ xác nhận.".into(),
+                    "Internal confirmation store error.".into(),
                 )
             })?;
 
@@ -75,13 +76,14 @@ impl PluginManager {
             return Err(mk_err(
                 StatusCode::CONFLICT,
                 "confirmation_invalid",
-                "Yêu cầu xác nhận không hợp lệ, đã hết hạn hoặc đã được sử dụng.".into(),
+                "Confirmation request is invalid, expired, or already used.".into(),
             ));
         };
 
         if decision == "cancel" {
             return Ok(ActionCommitOutcome {
                 response: PluginRunResponse {
+                    core_origin: true,
                     success: false,
                     data: None,
                     error: None,
@@ -99,7 +101,7 @@ impl PluginManager {
             return Err(mk_err(
                 StatusCode::FORBIDDEN,
                 "rbac_revoked",
-                "Quyền của tài khoản đã thay đổi kể từ khi tạo yêu cầu xác nhận.".into(),
+                "The account permissions have changed since the confirmation request was created.".into(),
             ));
         }
         let row_opt = plugin_storage::load_plugin_executable_with_generation(&self.db_pool, id)
@@ -115,14 +117,14 @@ impl PluginManager {
             return Err(mk_err(
                 StatusCode::CONFLICT,
                 "generation_changed",
-                "Plugin đã bị gỡ hoặc thay đổi phiên bản.".into(),
+                "Plugin has been removed or its version has changed.".into(),
             ));
         };
         if !enabled || revision_generation != pending.expected_generation {
             return Err(mk_err(
                 StatusCode::CONFLICT,
                 "generation_changed",
-                "Plugin đã bị vô hiệu hóa hoặc thay đổi phiên bản trong lúc chờ xác nhận.".into(),
+                "Plugin has been disabled or its version has changed while awaiting confirmation.".into(),
             ));
         }
         let manifest = serde_json::from_str::<PluginManifest>(&manifest_json).map_err(|e| {
@@ -174,7 +176,7 @@ impl PluginManager {
                 return Err(mk_err(
                     StatusCode::CONFLICT,
                     "confirmation_invalid",
-                    "Yêu cầu xác nhận không hợp lệ, đã hết hạn hoặc đã được sử dụng.".into(),
+                    "Confirmation request is invalid, expired, or already used.".into(),
                 ));
             }
         };
@@ -185,7 +187,7 @@ impl PluginManager {
             return Err(mk_err(
                 StatusCode::FORBIDDEN,
                 "capability_denied",
-                format!("Plugin không còn quyền '{required_cap}' hợp lệ."),
+                format!("Plugin no longer has valid permission '{required_cap}'."),
             ));
         }
 
@@ -194,7 +196,7 @@ impl PluginManager {
                 return Err(mk_err(
                     StatusCode::CONFLICT,
                     "confirmation_invalid",
-                    "Yêu cầu xác nhận không khớp phạm vi hàng dữ liệu ban đầu.".into(),
+                    "Confirmation request does not match the original data row scope.".into(),
                 ));
             }
             let actor_role = match actor.user.role {
@@ -216,7 +218,7 @@ impl PluginManager {
                 return Err(mk_err(
                     StatusCode::FORBIDDEN,
                     "provider_action_revoked",
-                    "Action không còn thuộc cấu hình cột hiệu lực.".into(),
+                    "Action no longer belongs to the effective column configuration.".into(),
                 ));
             }
         }
@@ -262,6 +264,7 @@ impl PluginManager {
 
         Ok(ActionCommitOutcome {
             response: PluginRunResponse {
+                    core_origin: true,
                 success: true,
                 data: Some(serde_json::json!({
                     "lifecycle": lifecycle_data_value(&receipt, op_label),

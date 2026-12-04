@@ -390,22 +390,22 @@ fn load_site_overrides(
         ensure_no_reparse_or_symlink(&dir)
             .map_err(|_| L10nError::new("Thư mục con languages/ chứa symlink không hợp lệ."))?;
         let entries =
-            fs::read_dir(&dir).map_err(|_| L10nError::new("Không đọc được thư mục languages/."))?;
+            fs::read_dir(&dir).map_err(|_| L10nError::new("Could not read languages/ directory."))?;
         for entry in entries {
-            let entry = entry.map_err(|_| L10nError::new("Lỗi đọc mục trong languages/."))?;
+            let entry = entry.map_err(|_| L10nError::new("Error reading entry in languages/."))?;
             let fname = entry.file_name().to_string_lossy().to_string();
             if fname.starts_with(".tmp-") {
                 continue;
             }
             let path = entry.path();
             ensure_no_reparse_or_symlink(&path)
-                .map_err(|_| L10nError::new("File ngôn ngữ là symlink không hợp lệ."))?;
+                .map_err(|_| L10nError::new("Language file is an invalid symlink."))?;
             if !path.is_file() {
                 continue;
             }
             total_files += 1;
             if total_files > MAX_SITE_LANGUAGE_FILES {
-                return Err(L10nError::new("Thư mục languages/ vượt quá 128 file."));
+                return Err(L10nError::new("The languages/ directory exceeds 128 files."));
             }
             let Some(stem) = fname.strip_suffix(".mo") else {
                 continue;
@@ -414,12 +414,12 @@ fn load_site_overrides(
                 continue;
             };
             let meta = fs::metadata(&path)
-                .map_err(|_| L10nError::new("Không đọc được metadata file .mo."))?;
+                .map_err(|_| L10nError::new("Could not read .mo file metadata."))?;
             if meta.len() as usize > MAX_MO_BYTES {
                 continue;
             }
             let bytes = fs::read(&path)
-                .map_err(|_| L10nError::new("Không đọc được file .mo từ languages/."))?;
+                .map_err(|_| L10nError::new("Could not read .mo file from languages/."))?;
             if let Ok(cat) = parse_mo(&bytes) {
                 out.insert(
                     CatalogKey {

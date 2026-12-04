@@ -198,7 +198,7 @@ pub(crate) fn check_entry_role_gate_before_lookup(
         }
         if caller_role < FieldRole::Admin && effective.is_group_admin_only(&fe.source_id) {
             return Err(ApiError::forbidden(format!(
-                "field_edit_forbidden: Nhóm chứa trường '{key}' chỉ cho phép Quản trị viên chỉnh sửa."
+                "field_edit_forbidden: The group containing field '{key}' may only be edited by Administrators."
             )));
         }
     }

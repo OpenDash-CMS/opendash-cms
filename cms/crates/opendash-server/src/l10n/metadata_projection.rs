@@ -13,6 +13,9 @@ pub struct MetadataBinding {
     pub msgid: String,
 }
 
+#[derive(Debug, Clone)]
+pub struct TrustedMetadataLeaves(pub Vec<MetadataBinding>);
+
 #[derive(Debug, Clone, Serialize)]
 pub struct DisplayI18n {
     pub locale: String,

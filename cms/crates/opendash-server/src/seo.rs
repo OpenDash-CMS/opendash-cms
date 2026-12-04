@@ -211,12 +211,12 @@ fn clean_plain_text(raw: Option<&str>, max_chars: usize, label: &str) -> ApiResu
     }
     if trimmed.chars().any(|c| c.is_control()) {
         return Err(ApiError::unprocessable(format!(
-            "{label} không được chứa ký tự điều khiển."
+            "{label} must not contain control characters."
         )));
     }
     if trimmed.chars().count() > max_chars {
         return Err(ApiError::unprocessable(format!(
-            "{label} vượt quá giới hạn {max_chars} ký tự."
+            "{label} exceeds the limit of {max_chars} characters."
         )));
     }
     Ok(Some(trimmed.to_string()))

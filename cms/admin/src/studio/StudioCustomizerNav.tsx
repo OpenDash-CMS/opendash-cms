@@ -1,3 +1,4 @@
+import { metadataLabel } from '../i18n/metadata.ts';
 import { __, useI18n } from '../i18n/index.tsx';
 import React from 'react';
 import type { AdminLocaleState } from '../api/locales.ts';
@@ -20,7 +21,6 @@ import { StudioMenuManager } from './StudioMenuManager.tsx';
 import { StudioOptionsPanel } from './StudioOptionsPanel.tsx';
 import type { StudioOptionsState } from './useStudioOptionsState.ts';
 import { StudioTargetList } from './StudioTargetList.tsx';
-
 interface Props {
   panel: StudioPanelId;
   onPanelChange: (panel: StudioPanelId) => void;
@@ -210,7 +210,7 @@ export const StudioCustomizerNav: React.FC<Props> = ({
                   >
                     <span className="min-w-0">
                       <span className="flex items-center gap-2 text-sm font-medium text-zinc-900">
-                        <span>{item.label}</span>
+                        <span>{metadataLabel(item, 'label', item.label)}</span>
                         {item.dirty && <span className="h-2 w-2 rounded-full bg-amber-500" title={__("Unsaved changes")} />}
                       </span>
                       <span className="mt-0.5 block text-xs leading-snug text-zinc-500">{item.desc}</span>
@@ -380,7 +380,7 @@ export const StudioCustomizerNav: React.FC<Props> = ({
                       </option>
                     )}
                   {publishedPages.map(page => (
-                    <option key={page.id} value={page.id}>{page.title} (#{page.id})</option>
+                    <option key={page.id} value={page.id}>{metadataLabel(page, 'title', page.title)} (#{page.id})</option>
                   ))}
                 </select>
               </label>
@@ -402,7 +402,7 @@ export const StudioCustomizerNav: React.FC<Props> = ({
                       </option>
                     )}
                   {publishedPages.map(page => (
-                    <option key={page.id} value={page.id}>{page.title} (#{page.id})</option>
+                    <option key={page.id} value={page.id}>{metadataLabel(page, 'title', page.title)} (#{page.id})</option>
                   ))}
                 </select>
               </label>

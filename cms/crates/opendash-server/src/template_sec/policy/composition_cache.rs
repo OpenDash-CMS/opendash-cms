@@ -369,7 +369,7 @@ impl CompiledCsecComposition {
                 return Err("Nonce nội dung của theme không xuất hiện đúng một lần.");
             }
             if shell.matches(&nonce).count() > 1 {
-                return Err("Nonce nội dung của theme xuất hiện nhiều hơn một lần.");
+                return Err("Theme content nonce occurs more than once.");
             }
             let content = sanitized_content_html.unwrap_or("");
             let final_len = shell.len()

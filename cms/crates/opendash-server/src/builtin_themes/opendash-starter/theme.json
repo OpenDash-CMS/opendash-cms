@@ -2,7 +2,7 @@
   "manifest_version": 1,
   "theme_id": "opendash-starter",
   "name": "OpenDash Starter",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "default_locale": "en",
   "parts": {
     "header": "template-part/header.html",

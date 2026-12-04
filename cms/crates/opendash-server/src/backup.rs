@@ -134,7 +134,7 @@ async fn create_snapshot_with_timeout_and_cancel(
         if !resp.ok || !output.status.success() {
             let msg = resp
                 .error
-                .unwrap_or_else(|| "Operations worker thất bại.".to_string());
+                .unwrap_or_else(|| "Operations worker failed.".to_string());
             return Err(ApiError::conflict(msg));
         }
     }
@@ -432,7 +432,7 @@ pub async fn archive_snapshot_via_worker(
     if !resp.ok || !output.status.success() {
         let msg = resp
             .error
-            .unwrap_or_else(|| "Archive worker thất bại.".to_string());
+            .unwrap_or_else(|| "Archive worker failed.".to_string());
         return Err(ApiError::conflict(msg));
     }
     let size = resp
@@ -558,7 +558,7 @@ pub async fn run_backup_job_background(
                 summary_json: Some(serde_json::to_string(&summary_meta).unwrap_or_default()),
                 error_code: Some("actor_revoked_or_cancelled".to_string()),
                 error_message: Some(
-                    "Tài khoản Admin không còn hợp lệ hoặc tác vụ đã bị hủy.".to_string(),
+                    "The Admin account is no longer valid or the job has been cancelled.".to_string(),
                 ),
             },
         )

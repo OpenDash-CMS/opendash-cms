@@ -1,3 +1,5 @@
+import { metadataLabel } from '../i18n/metadata.ts';
+import { displayMetadata } from '../i18n/metadata.ts';
 import React, { useId, useMemo, useState } from 'react';
 import type { ResponsiveDotInfo } from '../builder/StudioFieldControls.tsx';
 import { useI18n } from '../i18n/index.tsx';
@@ -33,7 +35,6 @@ import {
   FieldTabLayout,
   type TabGroupSection,
 } from './controls/LayoutPrimitives.tsx';
-
 export interface UnifiedFieldFormProps {
   fields: readonly FieldSpec[];
   context: FieldContext;
@@ -141,7 +142,7 @@ export const UnifiedFieldForm: React.FC<UnifiedFieldFormProps> = ({
   rootValues,
   onApiError,
 }) => {
-  const { __ } = useI18n();
+  const { __, metadataEpoch } = useI18n();
   const idPrefix = useId();
   const [activeTabKey, setActiveTabKey] = useState<Record<string, string>>({});
   const [openAccordions, setOpenAccordions] = useState<Record<string, boolean>>({});
@@ -439,7 +440,7 @@ export const UnifiedFieldForm: React.FC<UnifiedFieldFormProps> = ({
         >
           {renderControl()}
           {field.instructions && field.type !== 'group' && (
-            <p className="text-[11px] leading-snug text-zinc-500">{field.instructions}</p>
+            <p className="text-[11px] leading-snug text-zinc-500">{metadataLabel(field, 'instructions', field.instructions)}</p>
           )}
           {errMsg && (
             <p role="alert" className="text-[11px] font-medium text-rose-600">
@@ -536,8 +537,8 @@ export const UnifiedFieldForm: React.FC<UnifiedFieldFormProps> = ({
   };
 
   return useMemo(
-    () => scopeRenderer(fields, values, onChange, disabled, ''),
+    () => scopeRenderer(displayMetadata(fields), values, onChange, disabled, ''),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [fields, values, richTextPresentation, layoutMode, viewport, siteTimezone, csrfToken, contextTypeKey, locale, disabled, readOnlyKeys, fieldErrors, savedValues, rootSpecs, rootValues, activeTabKey, openAccordions, labelPlacement],
+    [metadataEpoch, __, fields, values, richTextPresentation, layoutMode, viewport, siteTimezone, csrfToken, contextTypeKey, locale, disabled, readOnlyKeys, fieldErrors, savedValues, rootSpecs, rootValues, activeTabKey, openAccordions, labelPlacement],
   );
 };

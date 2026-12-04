@@ -417,7 +417,7 @@ pub async fn public_submit(
                 (header::RETRY_AFTER, retry_after_secs.to_string()),
                 (header::CACHE_CONTROL, "no-store".to_string()),
             ],
-            "Bạn đã gửi quá nhiều yêu cầu. Vui lòng thử lại sau.",
+            "You have sent too many requests. Please try again later.",
         )
             .into_response()),
         SubmitOutcome::ValidationFailed(errs) => {

@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "id": "opendash-starter/stats-bar",
-  "title": "Thanh ch\u1ec9 s\u1ed1 (Stats Bar)",
+  "title": "Stats Bar",
   "category": "marketing",
   "icon": "arrow-up",
   "render": "render.html",
@@ -9,29 +9,29 @@
     {
       "type": "repeater",
       "key": "items",
-      "label": "Danh s\u00e1ch ch\u1ec9 s\u1ed1",
+      "label": "Statistics",
       "min_items": 1,
       "max_items": 6,
-      "button_label": "Th\u00eam ch\u1ec9 s\u1ed1",
+      "button_label": "Add metric",
       "item_label_field": "label",
       "default": [
         {
           "value": "100+",
-          "label": "D\u1ef1 \u00e1n tri\u1ec3n khai",
+          "label": "Dự án triển khai",
           "prefix": "",
           "suffix": "",
           "icon": ""
         },
         {
           "value": "99%",
-          "label": "Kh\u00e1ch h\u00e0ng h\u00e0i l\u00f2ng",
+          "label": "Khách hàng hài lòng",
           "prefix": "",
           "suffix": "",
           "icon": ""
         },
         {
           "value": "24/7",
-          "label": "H\u1ed7 tr\u1ee3 k\u1ef9 thu\u1eadt",
+          "label": "Hỗ trợ kỹ thuật",
           "prefix": "",
           "suffix": "",
           "icon": ""
@@ -41,7 +41,7 @@
         {
           "type": "text",
           "key": "value",
-          "label": "Gi\u00e1 tr\u1ecb",
+          "label": "Value",
           "required": true,
           "max_chars": 32,
           "default": "100+"
@@ -49,29 +49,29 @@
         {
           "type": "text",
           "key": "label",
-          "label": "Nh\u00e3n m\u00f4 t\u1ea3",
+          "label": "Description label",
           "required": true,
           "max_chars": 80,
-          "default": "Kh\u00e1ch h\u00e0ng"
+          "default": "Khách hàng"
         },
         {
           "type": "text",
           "key": "prefix",
-          "label": "Ti\u1ec1n t\u1ed1",
+          "label": "Prefix",
           "max_chars": 16,
           "default": ""
         },
         {
           "type": "text",
           "key": "suffix",
-          "label": "H\u1eadu t\u1ed1",
+          "label": "Suffix",
           "max_chars": 16,
           "default": ""
         },
         {
           "type": "icon",
           "key": "icon",
-          "label": "Icon (t\u00f9y ch\u1ecdn)",
+          "label": "Icon (optional)",
           "default": ""
         }
       ]
@@ -79,21 +79,21 @@
     {
       "type": "select",
       "key": "columns",
-      "label": "S\u1ed1 c\u1ed9t",
+      "label": "Columns",
       "responsive": true,
       "css_var": "--od-cols",
       "options": [
         {
           "value": "2",
-          "label": "2 c\u1ed9t"
+          "label": "2 columns"
         },
         {
           "value": "3",
-          "label": "3 c\u1ed9t"
+          "label": "3 columns"
         },
         {
           "value": "4",
-          "label": "4 c\u1ed9t"
+          "label": "4 columns"
         }
       ],
       "default": "3"
@@ -101,19 +101,19 @@
     {
       "type": "select",
       "key": "surface_style",
-      "label": "Ki\u1ec3u b\u1ec1 m\u1eb7t",
+      "label": "Surface Style",
       "options": [
         {
           "value": "card",
-          "label": "Th\u1ebb n\u1ed5i (Card)"
+          "label": "Raised card"
         },
         {
           "value": "bordered",
-          "label": "C\u00f3 vi\u1ec1n"
+          "label": "Bordered"
         },
         {
           "value": "minimal",
-          "label": "T\u1ed1i gi\u1ea3n"
+          "label": "Minimal"
         }
       ],
       "default": "card"
@@ -121,15 +121,15 @@
     {
       "type": "radio_buttons",
       "key": "align",
-      "label": "C\u0103n l\u1ec1",
+      "label": "Alignment",
       "options": [
         {
           "value": "center",
-          "label": "Gi\u1eefa"
+          "label": "Center"
         },
         {
           "value": "left",
-          "label": "Tr\u00e1i"
+          "label": "Left"
         }
       ],
       "default": "center"
@@ -137,7 +137,7 @@
     {
       "type": "spacing",
       "key": "padding",
-      "label": "\u0110\u1ec7m trong (Padding)",
+      "label": "Padding",
       "property": "padding",
       "unit": "px",
       "responsive": true,

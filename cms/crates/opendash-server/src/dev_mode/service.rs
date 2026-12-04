@@ -152,7 +152,7 @@ impl DevOverlayConfig {
 
     pub fn read_dev_theme_asset(&self, rel_path: &str) -> Result<Vec<u8>, String> {
         if self.recovery.is_safe_mode() {
-            return Err("Safe mode đang bật.".to_owned());
+            return Err("Safe mode is enabled.".to_owned());
         }
         let Some(ref theme) = self.dev_theme else {
             return Err("Không có dev theme đang gắn.".to_owned());
@@ -162,7 +162,7 @@ impl DevOverlayConfig {
 
     pub fn read_dev_theme_pattern(&self, rel_path: &str) -> Result<Vec<u8>, String> {
         if self.recovery.is_safe_mode() {
-            return Err("Safe mode đang bật.".to_owned());
+            return Err("Safe mode is enabled.".to_owned());
         }
         let Some(ref theme) = self.dev_theme else {
             return Err("Không có dev theme đang gắn.".to_owned());
@@ -185,7 +185,7 @@ impl DevOverlayConfig {
         let snap = read_dev_plugin_package(&entry.root, engine)?;
         if snap.manifest.id != entry.plugin_id {
             return Err(format!(
-                "manifest.json của dev plugin '{}' đổi id thành '{}'.",
+                "Dev plugin '{}' manifest.json changed its id to '{}'.",
                 entry.plugin_id, snap.manifest.id
             ));
         }
@@ -208,7 +208,7 @@ impl DevOverlayConfig {
             let snap = read_dev_plugin_package(&entry.root, engine)?;
             if snap.manifest.id != entry.plugin_id {
                 return Err(format!(
-                    "manifest.json của dev plugin '{}' đổi id thành '{}'.",
+                    "Dev plugin '{}' manifest.json changed its id to '{}'.",
                     entry.plugin_id, snap.manifest.id
                 ));
             }
@@ -288,25 +288,25 @@ pub(super) fn validate_dev_root_dir(dir: &Path) -> Result<PathBuf, String> {
         dir.to_path_buf()
     } else {
         std::env::current_dir()
-            .map_err(|e| format!("Không xác định được thư mục hiện tại: {e}"))?
+            .map_err(|e| format!("Could not determine current directory: {e}"))?
             .join(dir)
     };
     ensure_no_reparse_or_symlink(&abs).map_err(|_| {
         format!(
-            "Từ chối symlink hoặc reparse point tại thư mục dev: {}",
+            "Symlink or reparse point rejected at dev directory: {}",
             abs.display()
         )
     })?;
     let meta = fs::symlink_metadata(&abs)
-        .map_err(|e| format!("Không thể truy cập thư mục dev '{}': {e}", abs.display()))?;
+        .map_err(|e| format!("Could not access dev directory '{}': {e}", abs.display()))?;
     if meta.file_type().is_symlink() || !meta.is_dir() {
         return Err(format!(
-            "Đường dẫn dev '{}' phải là thư mục thực (không phải symlink).",
+            "Dev path '{}' must be a real directory (not a symlink).",
             abs.display()
         ));
     }
     fs::canonicalize(&abs)
-        .map_err(|e| format!("Không thể chuẩn hóa thư mục dev '{}': {e}", abs.display()))
+        .map_err(|e| format!("Could not canonicalize dev directory '{}': {e}", abs.display()))
 }
 
 /// Resolves a relative contract path safely within `canonical_root`, rejecting
@@ -321,7 +321,7 @@ pub fn safe_resolve_under_root(canonical_root: &Path, rel_path: &str) -> Result<
         || rel_path.contains(':')
         || rel_path.contains('\0')
     {
-        return Err(format!("Đường dẫn dev không hợp lệ: '{rel_path}'."));
+        return Err(format!("Invalid dev path: '{rel_path}'."));
     }
 
     let mut cur = canonical_root.to_path_buf();
@@ -333,27 +333,27 @@ pub fn safe_resolve_under_root(canonical_root: &Path, rel_path: &str) -> Result<
             || seg.eq_ignore_ascii_case("node_modules")
         {
             return Err(format!(
-                "Từ chối đường dẫn ẩn/không an toàn trong thư mục dev: '{rel_path}'."
+                "Hidden/unsafe path rejected in dev directory: '{rel_path}'."
             ));
         }
         cur.push(seg);
         ensure_no_reparse_or_symlink(&cur).map_err(|_| {
-            format!("Từ chối symlink/reparse point trong thư mục dev: '{rel_path}'.")
+            format!("Symlink/reparse point rejected in dev directory: '{rel_path}'.")
         })?;
     }
 
     let meta = fs::symlink_metadata(&cur)
-        .map_err(|_| format!("Thiếu tệp hợp đồng trong thư mục dev: '{rel_path}'."))?;
+        .map_err(|_| format!("Missing contract file in dev directory: '{rel_path}'."))?;
     if meta.file_type().is_symlink() || !meta.is_file() {
         return Err(format!(
-            "Tệp hợp đồng trong thư mục dev không hợp lệ hoặc là symlink: '{rel_path}'."
+            "Contract file in dev directory is invalid or a symlink: '{rel_path}'."
         ));
     }
     let resolved = fs::canonicalize(&cur)
-        .map_err(|_| format!("Không thể xác minh đường dẫn thực của '{rel_path}'."))?;
+        .map_err(|_| format!("Could not verify the real path of '{rel_path}'."))?;
     if !resolved.starts_with(canonical_root) {
         return Err(format!(
-            "Đường dẫn dev thoát khỏi thư mục gốc được phép: '{rel_path}'."
+            "Dev path escapes the permitted root directory: '{rel_path}'."
         ));
     }
     Ok(resolved)
@@ -366,10 +366,10 @@ pub(super) fn read_bounded_contract_file(
 ) -> Result<(Vec<u8>, u64, u128), String> {
     let path = safe_resolve_under_root(canonical_root, rel_path)?;
     let meta = fs::symlink_metadata(&path)
-        .map_err(|e| format!("Không đọc được metadata '{rel_path}': {e}"))?;
+        .map_err(|e| format!("Could not read metadata for '{rel_path}': {e}"))?;
     if meta.len() > max_bytes as u64 {
         return Err(format!(
-            "Tệp dev '{rel_path}' vượt quá giới hạn kích thước ({max_bytes} bytes)."
+            "Dev file '{rel_path}' exceeds the size limit ({max_bytes} bytes)."
         ));
     }
     let mtime_nanos = meta
@@ -379,14 +379,14 @@ pub(super) fn read_bounded_contract_file(
         .map(|d| d.as_nanos())
         .unwrap_or(0);
     let file =
-        fs::File::open(&path).map_err(|e| format!("Không mở được tệp dev '{rel_path}': {e}"))?;
+        fs::File::open(&path).map_err(|e| format!("Could not open dev file '{rel_path}': {e}"))?;
     let mut data = Vec::with_capacity((meta.len() as usize).min(max_bytes));
     file.take((max_bytes + 1) as u64)
         .read_to_end(&mut data)
-        .map_err(|e| format!("Lỗi đọc tệp dev '{rel_path}': {e}"))?;
+        .map_err(|e| format!("Error reading dev file '{rel_path}': {e}"))?;
     if data.len() > max_bytes {
         return Err(format!(
-            "Tệp dev '{rel_path}' vượt quá giới hạn kích thước ({max_bytes} bytes)."
+            "Dev file '{rel_path}' exceeds the size limit ({max_bytes} bytes)."
         ));
     }
     let len = data.len() as u64;
@@ -403,27 +403,27 @@ pub(super) fn scan_contract_subdir_files(
     let meta = match fs::symlink_metadata(&dir_path) {
         Ok(m) => m,
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(()),
-        Err(e) => return Err(format!("Không đọc được thư mục dev '{subdir}': {e}")),
+        Err(e) => return Err(format!("Could not read dev directory '{subdir}': {e}")),
     };
     if meta.file_type().is_symlink() {
-        return Err(format!("Từ chối symlink trong thư mục dev: '{subdir}'."));
+        return Err(format!("Symlink rejected in dev directory: '{subdir}'."));
     }
     ensure_no_reparse_or_symlink(&dir_path)
-        .map_err(|_| format!("Từ chối reparse point trong thư mục dev: '{subdir}'."))?;
+        .map_err(|_| format!("Reparse point rejected in dev directory: '{subdir}'."))?;
     if !meta.is_dir() {
-        return Err(format!("Đường dẫn dev '{subdir}' không phải thư mục."));
+        return Err(format!("Dev path '{subdir}' is not a directory."));
     }
     if depth > MAX_DEV_SCAN_DEPTH {
-        return Err(format!("Thư mục dev '{subdir}' vượt quá độ sâu cho phép."));
+        return Err(format!("Dev directory '{subdir}' exceeds the permitted depth."));
     }
 
     let entries =
-        fs::read_dir(&dir_path).map_err(|e| format!("Không đọc được thư mục '{subdir}': {e}"))?;
+        fs::read_dir(&dir_path).map_err(|e| format!("Could not read directory '{subdir}': {e}"))?;
     for entry in entries {
-        let entry = entry.map_err(|e| format!("Lỗi duyệt thư mục '{subdir}': {e}"))?;
+        let entry = entry.map_err(|e| format!("Error traversing directory '{subdir}': {e}"))?;
         let fname = entry.file_name();
         let Some(name) = fname.to_str() else {
-            return Err(format!("Tên file trong '{subdir}' không phải UTF-8."));
+            return Err(format!("Filename in '{subdir}' is not UTF-8."));
         };
         // Ignore `.git` and `.DS_Store`, reject any other hidden file or `node_modules`.
         if name == ".git" || name == ".DS_Store" {
@@ -431,17 +431,17 @@ pub(super) fn scan_contract_subdir_files(
         }
         if name.starts_with('.') || name.eq_ignore_ascii_case("node_modules") {
             return Err(format!(
-                "Từ chối tệp/thư mục ẩn hoặc bị cấm trong hợp đồng dev: '{subdir}/{name}'."
+                "Hidden or forbidden file/directory rejected by dev contract: '{subdir}/{name}'."
             ));
         }
         let rel = format!("{subdir}/{name}");
         let entry_path = entry.path();
         ensure_no_reparse_or_symlink(&entry_path)
-            .map_err(|_| format!("Từ chối symlink trong thư mục dev: '{rel}'."))?;
+            .map_err(|_| format!("Symlink rejected in dev directory: '{rel}'."))?;
         let emeta = fs::symlink_metadata(&entry_path)
-            .map_err(|e| format!("Lỗi đọc metadata '{rel}': {e}"))?;
+            .map_err(|e| format!("Error reading metadata for '{rel}': {e}"))?;
         if emeta.file_type().is_symlink() {
-            return Err(format!("Từ chối symlink trong thư mục dev: '{rel}'."));
+            return Err(format!("Symlink rejected in dev directory: '{rel}'."));
         }
         if emeta.is_dir() {
             scan_contract_subdir_files(canonical_root, &rel, depth + 1, out)?;
@@ -458,7 +458,7 @@ pub fn read_dev_theme_asset_from_root(
 ) -> Result<Vec<u8>, String> {
     let safe_rel = validate_theme_relative_path(rel_path).map_err(str::to_owned)?;
     if !valid_theme_asset_path(&safe_rel) {
-        return Err("Đường dẫn asset không hợp lệ.".to_owned());
+        return Err("Invalid asset path.".to_owned());
     }
     let (manifest_bytes, _, _) =
         read_bounded_contract_file(canonical_root, "theme.json", V2_MAX_TEXT_BYTES)?;
@@ -473,12 +473,12 @@ pub fn read_dev_theme_asset_from_root(
     let (bytes, _, _) = read_bounded_contract_file(canonical_root, &safe_rel, cap)?;
     if safe_rel.ends_with(".css") {
         let css = std::str::from_utf8(&bytes)
-            .map_err(|_| "Theme CSS phải là UTF-8 hợp lệ.".to_owned())?;
+            .map_err(|_| "Theme CSS must be valid UTF-8.".to_owned())?;
         crate::template_sec::validate_safe_css_for_path(css, Some(&safe_rel))
             .map_err(str::to_owned)?;
     } else if safe_rel.ends_with(".js") || safe_rel.ends_with(".mjs") || safe_rel.ends_with(".svg")
     {
-        std::str::from_utf8(&bytes).map_err(|_| "Theme JS/SVG phải là UTF-8 hợp lệ.".to_owned())?;
+        std::str::from_utf8(&bytes).map_err(|_| "Theme JS/SVG must be valid UTF-8.".to_owned())?;
     }
     Ok(bytes)
 }
@@ -497,7 +497,7 @@ pub fn read_dev_plugin_package(
     let manifest = PluginManifest::from_json_str(&manifest_json).map_err(str::to_owned)?;
 
     let raw: serde_json::Value = serde_json::from_str(&manifest_json)
-        .map_err(|_| "manifest.json không đúng JSON.".to_owned())?;
+        .map_err(|_| "manifest.json is not valid JSON.".to_owned())?;
     let admin_extensions = match raw.get("admin_extensions") {
         Some(value) => Some(
             serde_json::from_value::<AdminExtensions>(value.clone())
@@ -514,9 +514,9 @@ pub fn read_dev_plugin_package(
     match entrypoint {
         "plugin.js" => {
             let src = std::str::from_utf8(&code_bytes)
-                .map_err(|_| "File plugin.js phải là UTF-8 hợp lệ.".to_owned())?;
+                .map_err(|_| "The plugin.js file must be valid UTF-8.".to_owned())?;
             crate::plugin::js_runtime::validate_js_module_syntax(src)
-                .map_err(|e| format!("File plugin.js có lỗi cú pháp JavaScript: {e}"))?;
+                .map_err(|e| format!("The plugin.js file has a JavaScript syntax error: {e}"))?;
         }
         _ => {
             crate::plugin::package::validate_wasm_module_bytes(engine, &code_bytes)
@@ -530,7 +530,7 @@ pub fn read_dev_plugin_package(
     for rel in block_rel_paths {
         validate_theme_relative_path(&rel).map_err(str::to_owned)?;
         let cap = crate::plugin::package::plugin_entry_max_bytes(&rel)
-            .ok_or_else(|| format!("Tệp block plugin không được hỗ trợ: '{rel}'."))?;
+            .ok_or_else(|| format!("Unsupported plugin block file: '{rel}'."))?;
         let (bytes, len, mtime) = read_bounded_contract_file(canonical_root, &rel, cap)?;
         fp_entries.insert(rel.clone(), (len, mtime));
         block_files.insert(rel, bytes);
@@ -544,7 +544,7 @@ pub fn read_dev_plugin_package(
     for rel in lang_rel_paths {
         validate_theme_relative_path(&rel).map_err(str::to_owned)?;
         let cap = crate::plugin::package::plugin_entry_max_bytes(&rel)
-            .ok_or_else(|| format!("Tệp languages plugin không được hỗ trợ: '{rel}'."))?;
+            .ok_or_else(|| format!("Unsupported plugin languages file: '{rel}'."))?;
         let (bytes, len, mtime) = read_bounded_contract_file(canonical_root, &rel, cap)?;
         fp_entries.insert(rel.clone(), (len, mtime));
         raw_l10n.insert(rel, bytes);

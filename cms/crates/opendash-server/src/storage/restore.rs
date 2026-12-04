@@ -39,7 +39,7 @@ fn validate_schema_metadata_budget(count: i64, max_sql: i64, total_sql: i64) -> 
         || total_sql > MAX_SCHEMA_TOTAL_SQL_BYTES
     {
         return Err(ApiError::bad_request(format!(
-            "Metadata sqlite_schema vượt quá giới hạn an toàn ({MAX_SCHEMA_OBJECTS} objects / 256KiB / 2MiB)."
+            "sqlite_schema metadata exceeds the safety limit ({MAX_SCHEMA_OBJECTS} objects / 256KiB / 2MiB)."
         )));
     }
     Ok(())

@@ -63,7 +63,7 @@ pub fn check_read_policy(
         HostReadRequest::ContentTrashGet { type_key, .. }
         | HostReadRequest::ContentTrashList { type_key, .. } => {
             if execution_mode != HookExecutionMode::Standard {
-                return Err("content_trash_read chỉ được phép trong action mode.");
+                return Err("content_trash_read is only permitted in action mode.");
             }
             if !matches!(
                 principal,
@@ -149,7 +149,7 @@ pub fn check_read_policy(
         }
         HostReadRequest::L10nTranslateBatch { items } => {
             if items.is_empty() || items.len() > MAX_L10N_CALLS {
-                return Err("Số lượng mục l10n_translate_batch không hợp lệ.");
+                return Err("Invalid number of l10n_translate_batch items.");
             }
             for item in items {
                 check_l10n_item_policy(manifest, item.text_domain.as_deref(), &item.msgid)?;
@@ -165,7 +165,7 @@ fn check_l10n_item_policy(
     msgid: &str,
 ) -> Result<(), &'static str> {
     if msgid.len() > 2048 {
-        return Err("msgid vượt quá giới hạn 2 KiB.");
+        return Err("msgid exceeds the limit of 2 KiB.");
     }
     if let Some(dom) = text_domain {
         let own_domain = manifest.text_domain.as_deref().unwrap_or(&manifest.id);
@@ -184,7 +184,7 @@ pub fn handle_host_call(ctx: &mut HostContext, req_json: &str) -> HostOperationR
 
     let req: HostOperationRequest = match serde_json::from_str(req_json) {
         Ok(r) => r,
-        Err(_) => return HostOperationResponse::err("Thao tác host không đúng định dạng JSON."),
+        Err(_) => return HostOperationResponse::err("Host operation is not valid JSON."),
     };
 
     if matches!(
@@ -198,7 +198,7 @@ pub fn handle_host_call(ctx: &mut HostContext, req_json: &str) -> HostOperationR
         };
         if ctx.l10n_calls_count.saturating_add(charge) > MAX_L10N_CALLS {
             return HostOperationResponse::err(format!(
-                "Vượt quá số lần gọi l10n tối đa ({MAX_L10N_CALLS})."
+                "Maximum number of l10n calls exceeded ({MAX_L10N_CALLS})."
             ));
         }
         ctx.l10n_calls_count += charge;
@@ -214,7 +214,7 @@ pub fn handle_host_call(ctx: &mut HostContext, req_json: &str) -> HostOperationR
         };
         if ctx.host_calls_count > max_calls {
             return HostOperationResponse::err(format!(
-                "Vượt quá số lần gọi host tối đa ({max_calls})."
+                "Maximum number of host calls exceeded ({max_calls})."
             ));
         }
     }
@@ -234,7 +234,7 @@ pub fn handle_host_call(ctx: &mut HostContext, req_json: &str) -> HostOperationR
             if ctx.execution_mode == HookExecutionMode::FilterRender {
                 if ctx.manifest.render_cache == opendash_core::plugin::RenderCachePolicy::None {
                     return HostOperationResponse::err(
-                        "Gọi HTTP ngoài trong filter:render/* yêu cầu bật render_cache khác none.",
+                        "External HTTP calls in filter:render/* require render_cache to be set to a value other than none.",
                     );
                 }
             } else if !matches!(
@@ -246,7 +246,7 @@ pub fn handle_host_call(ctx: &mut HostContext, req_json: &str) -> HostOperationR
                     | HookExecutionMode::RoutePost
             ) {
                 return HostOperationResponse::err(
-                    "Gọi HTTP ngoài bị cấm trong chế độ thực thi này.",
+                    "External HTTP calls are forbidden in this execution mode.",
                 );
             }
             if let Some(ref caps) = ctx.action_capabilities {
@@ -266,7 +266,7 @@ pub fn handle_host_call(ctx: &mut HostContext, req_json: &str) -> HostOperationR
                 && crate::plugin::egress::is_forbidden_internal_path(parsed.path())
             {
                 return HostOperationResponse::err(
-                    "Cấm gọi HTTP loopback tới Admin/CMS nội bộ (/api/admin, /save, /preview, /theme, /p/, /api/p/, /api/public/p/).",
+                    "Loopback HTTP calls to internal Admin/CMS are forbidden (/api/admin, /save, /preview, /theme, /p/, /api/p/, /api/public/p/).",
                 );
             }
             handle_http_request(ctx, &method, &url, headers, body, timeout_ms)
@@ -286,11 +286,11 @@ pub fn handle_host_call(ctx: &mut HostContext, req_json: &str) -> HostOperationR
                 ctx.execution_mode,
                 HookExecutionMode::Standard | HookExecutionMode::RoutePost
             ) {
-                return HostOperationResponse::err("Ghi nội dung bị cấm ngoài action mode.");
+                return HostOperationResponse::err("Content writes are forbidden outside action mode.");
             }
             if ctx.principal == ExecutionPrincipal::Public {
                 return HostOperationResponse::err(
-                    "permission_denied: content_save bị cấm ở public route.",
+                    "permission_denied: content_save is forbidden on public routes.",
                 );
             }
             if let Some(ref caps) = ctx.action_capabilities
@@ -300,12 +300,12 @@ pub fn handle_host_call(ctx: &mut HostContext, req_json: &str) -> HostOperationR
             }
             if ctx.has_any_kv_stage() || ctx.staged_lifecycle_command.is_some() {
                 return HostOperationResponse::err(
-                    "ERR_MIXED_WRITE_SCOPE: Không cho phép trộn ghi nội dung với KV hoặc xóa nội dung trong cùng action.",
+                    "ERR_MIXED_WRITE_SCOPE: Mixing content writes with KV or content deletion in the same action is not allowed.",
                 );
             }
             if ctx.staged_content_command.is_some() {
                 return HostOperationResponse::err(
-                    "Mỗi action chỉ được thực thi tối đa một lệnh ghi nội dung.",
+                    "Each action may execute at most one content write command.",
                 );
             }
             if !ctx.manifest.can_write_content_type(&type_key) {
@@ -433,7 +433,7 @@ pub fn handle_host_call(ctx: &mut HostContext, req_json: &str) -> HostOperationR
         }
         HostOperationRequest::PluginSecretGet { key } => {
             if key.is_empty() || key.len() > MAX_KV_KEY_BYTES {
-                return HostOperationResponse::err("Khóa secret không hợp lệ.");
+                return HostOperationResponse::err("Invalid secret key.");
             }
             dispatch_host_read(ctx, HostReadRequest::PluginSecretGet { key })
         }
@@ -466,15 +466,15 @@ pub fn handle_host_call(ctx: &mut HostContext, req_json: &str) -> HostOperationR
         HostOperationRequest::Log { level, message } => {
             if ctx.execution_mode == HookExecutionMode::FilterContactBeforeSubmit {
                 return HostOperationResponse::err(
-                    "Ghi log bị cấm trong filter:contact/before_submit.",
+                    "Logging is forbidden in filter:contact/before_submit.",
                 );
             }
             if !matches!(level.as_str(), "info" | "warn" | "error") {
-                return HostOperationResponse::err("level log chỉ hỗ trợ info, warn hoặc error.");
+                return HostOperationResponse::err("Log level only supports info, warn, or error.");
             }
             if ctx.staged_logs.len() >= MAX_STAGED_LOGS {
                 return HostOperationResponse::err(
-                    "quota_exceeded: Vượt quá giới hạn 20 log mỗi lần chạy.",
+                    "quota_exceeded: Exceeded the limit of 20 logs per run.",
                 );
             }
             let clean = sanitize_plain_text(&message, MAX_LOG_MESSAGE_CHARS);

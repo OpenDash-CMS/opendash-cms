@@ -95,7 +95,7 @@ pub async fn menus_create(
     input: Result<Json<CreateMenuBody>, JsonRejection>,
 ) -> ApiResult<Response> {
     require_admin_with_csrf(&headers, &db).await?;
-    let Json(body) = input.map_err(|e| map_json_rejection(e, "Dữ liệu tạo menu không hợp lệ."))?;
+    let Json(body) = input.map_err(|e| map_json_rejection(e, "Invalid menu creation data."))?;
     let created = menu::create_menu_admin(&db, &body.menu_key, &body.title).await?;
     Ok(menu_response(StatusCode::CREATED, created))
 }
@@ -122,7 +122,7 @@ pub async fn menus_put(
     require_admin_with_csrf(&headers, &db).await?;
     let version = parse_if_match(&headers)?;
     let Json(body) =
-        input.map_err(|e| map_json_rejection(e, "Dữ liệu cập nhật menu không hợp lệ."))?;
+        input.map_err(|e| map_json_rejection(e, "Invalid menu update data."))?;
     let updated = menu::update_menu_with_title(&db, id, version, &body.title, &body.items).await?;
     Ok(menu_response(StatusCode::OK, updated))
 }
@@ -147,7 +147,7 @@ pub async fn menus_preview(
 ) -> ApiResult<Response> {
     require_admin_with_csrf(&headers, &db).await?;
     let Json(body) =
-        input.map_err(|e| map_json_rejection(e, "Dữ liệu preview menu không hợp lệ."))?;
+        input.map_err(|e| map_json_rejection(e, "Invalid menu preview data."))?;
     let view = menu::preview_menu(&db, id, body.title.as_deref(), &body.items)
         .await?
         .ok_or_else(|| ApiError::not_found("Không tìm thấy menu."))?;
@@ -178,7 +178,7 @@ pub async fn menu_slots_put(
     require_admin_with_csrf(&headers, &db).await?;
     let version = parse_if_match(&headers)?;
     let Json(body) =
-        input.map_err(|e| map_json_rejection(e, "Dữ liệu gắn slot menu không hợp lệ."))?;
+        input.map_err(|e| map_json_rejection(e, "Invalid menu slot assignment data."))?;
     let updated = menu::put_menu_slots_for_locale(
         &db,
         &theme_id,

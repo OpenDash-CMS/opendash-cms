@@ -83,7 +83,7 @@ pub async fn media_replace(
         if len > max_bytes {
             return Err(ApiError(
                 StatusCode::PAYLOAD_TOO_LARGE,
-                "Tệp thay thế vượt quá dung lượng tối đa cho phép.".into(),
+                "Replacement file exceeds the maximum permitted size.".into(),
             ));
         }
     }
@@ -103,7 +103,7 @@ pub async fn media_replace(
                 if buf.len().saturating_add(chunk.len()) > max_bytes {
                     return Err(ApiError(
                         StatusCode::PAYLOAD_TOO_LARGE,
-                        "Ảnh thay thế vượt quá giới hạn 8 MiB.".into(),
+                        "Replacement image exceeds the limit of 8 MiB.".into(),
                     ));
                 }
                 buf.extend_from_slice(chunk);
@@ -154,7 +154,7 @@ pub async fn media_replace(
                 if next_total > MAX_VIDEO_BYTES as u64 {
                     return Err(ApiError(
                         StatusCode::PAYLOAD_TOO_LARGE,
-                        "Video thay thế vượt quá giới hạn 100 MiB.".into(),
+                        "Replacement video exceeds the limit of 100 MiB.".into(),
                     ));
                 }
                 hasher.update(chunk);

@@ -4,6 +4,7 @@ pub mod extract;
 pub mod registry;
 pub mod metadata_projection;
 pub mod metadata_sources;
+pub mod metadata_references;
 pub mod metadata_response;
 
 pub use registry::{CatalogRegistry, CatalogSnapshot, L10nScope, PreSerializedCatalog};

@@ -262,7 +262,7 @@ pub async fn restore_to_new_root(
         }
         if record.kind == BackupFileKind::LanguagePack {
             let raw = fs::read(&dest_path).map_err(|_| {
-                ApiError::internal(String::from("Không đọc lại được tệp ngôn ngữ khôi phục."))
+                ApiError::internal(String::from("Could not reread the restored language file."))
             })?;
             let is_po = record.logical_key.ends_with(".po");
             crate::l10n::registry::validate_language_pack_bytes(is_po, &raw)

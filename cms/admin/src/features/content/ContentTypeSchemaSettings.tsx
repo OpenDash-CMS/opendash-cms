@@ -1,3 +1,4 @@
+import { metadataLabel } from '../../i18n/metadata.ts';
 import { useAdminConfirm } from '../../components/AdminConfirmProvider.tsx';
 import { __, _x, useI18n } from '../../i18n/index.tsx';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
@@ -35,7 +36,6 @@ import {
   AdminTabs,
   type AdminTabItem,
 } from '../../components/AdminPrimitives.tsx';
-
 type ContentTypeTabId = 'overview' | 'taxonomies' | 'layout';
 
 interface ContentTypeSchemaSettingsProps {
@@ -979,7 +979,7 @@ export const ContentTypeSchemaSettings: React.FC<ContentTypeSchemaSettingsProps>
                   : 'border border-zinc-300 bg-white text-zinc-700 hover:border-zinc-400 hover:bg-zinc-50')
               }
             >
-              {ct.descriptor.label} ({ct.descriptor.key})
+              {metadataLabel(ct.descriptor, 'label', ct.descriptor.label)} ({ct.descriptor.key})
             </button>
           );
         })}
@@ -1020,7 +1020,7 @@ export const ContentTypeSchemaSettings: React.FC<ContentTypeSchemaSettingsProps>
                 <div>
                   <div className="flex flex-wrap items-center gap-2">
                     <h3 className="text-lg font-semibold text-zinc-950">
-                      {activeType.descriptor.label}
+                      {metadataLabel(activeType.descriptor, 'label', activeType.descriptor.label)}
                     </h3>
                     <AdminBadge tone="neutral">v{activeType.version}</AdminBadge>
                     {canonicalSettings && (
@@ -1115,7 +1115,7 @@ export const ContentTypeSchemaSettings: React.FC<ContentTypeSchemaSettingsProps>
               <ContentTypeDeleteModal
                 open={deleteDialogOpen}
                 typeKey={activeType.descriptor.key}
-                label={activeType.descriptor.label}
+                label={metadataLabel(activeType.descriptor, 'label', activeType.descriptor.label)}
                 busy={deletingCpt}
                 error={deleteCptError}
                 onConfirm={() => void handleDeleteCpt()}
@@ -1149,7 +1149,7 @@ export const ContentTypeSchemaSettings: React.FC<ContentTypeSchemaSettingsProps>
                   <div>
                     <h3 className="text-base font-semibold text-zinc-950">{__("Applicable taxonomies")}</h3>
                     <p className="mt-1 text-sm text-zinc-600">
-                      {__("Select taxonomies that may be associated with")}{' '}{activeType.descriptor.label}{__(". Clearing a selection does not delete saved associations.")}
+                      {__("Select taxonomies that may be associated with")}{' '}{metadataLabel(activeType.descriptor, 'label', activeType.descriptor.label)}{__(". Clearing a selection does not delete saved associations.")}
                     </p>
                   </div>
                   {!isPattern && canEditTaxonomies && taxonomyLoaded && taxonomyDraft.length > 0 && (
@@ -1183,7 +1183,7 @@ export const ContentTypeSchemaSettings: React.FC<ContentTypeSchemaSettingsProps>
                                   rememberTaxonomyDraft(taxonomyLoaded, next);
                                   setTaxonomyNotice('');
                                 }} />
-                              <span><strong className="block font-medium text-zinc-900">{def.label}</strong>
+                              <span><strong className="block font-medium text-zinc-900">{metadataLabel(def, 'label', def.label)}</strong>
                                 <code className="rounded bg-zinc-100 px-1 py-0.5 font-mono text-xs text-zinc-700">{def.key}</code> · <span className="text-xs text-zinc-500">{def.hierarchical ? __("Hierarchical") : __("Non-hierarchical")}</span>
                                 {(def.provider_status !== 'active' || def.declaration_state !== 'declared')
                                   && <span className="mt-0.5 block text-xs text-amber-700">{__("The provider is inactive or its declaration was withdrawn; saved selections are retained.")}</span>}

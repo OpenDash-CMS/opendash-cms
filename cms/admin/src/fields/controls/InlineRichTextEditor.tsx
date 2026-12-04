@@ -1,3 +1,4 @@
+import { metadataLabel } from '../../i18n/metadata.ts';
 import { useEffect, useRef, useState } from 'react';
 import { useI18n } from '../../i18n/index.tsx';
 import { TinyMceEditor, type TinyMceEditorProps } from './TinyMceEditor.tsx';
@@ -24,7 +25,7 @@ export function InlineRichTextEditor(props: InlineRichTextEditorProps) {
     <button type="button" disabled={props.disabled} aria-pressed={source} onClick={() => {
       if (flushRichTextEditors()) setSource(!source);
     }}>{source ? __('Visual') : __('HTML source')}</button>
-    {source ? <textarea aria-label={props.label} disabled={props.disabled} value={props.value}
+    {source ? <textarea aria-label={metadataLabel(props, 'label', props.label)} disabled={props.disabled} value={props.value}
       onChange={event => {
         const html = event.target.value; const current = ++sequence.current;
         pending.current = true; ownEcho.current = html; props.onChange(html);

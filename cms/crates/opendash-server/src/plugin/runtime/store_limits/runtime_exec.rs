@@ -249,7 +249,7 @@ impl PluginRuntime {
         let remaining = effective_budget;
 
         let current_exe = std::env::current_exe().map_err(|e| {
-            PluginError::Internal(format!("Không thể lấy đường dẫn executable hiện tại: {e}"))
+            PluginError::Internal(format!("Could not obtain current executable path: {e}"))
         })?;
 
         let worker_args: &[&str] = if cfg!(test) {
@@ -270,13 +270,13 @@ impl PluginRuntime {
             macos_bootstrap_proof: PLUGIN_BOOTSTRAP_PROOF,
             inherit_stderr: true,
         })
-        .map_err(|e| PluginError::Internal(format!("Không khởi động được worker process: {e}")))?;
+        .map_err(|e| PluginError::Internal(format!("Could not start worker process: {e}")))?;
 
         let mut child_stdin = child.take_stdin().ok_or_else(|| {
-            PluginError::Internal("Không mở được stdin của worker process".into())
+            PluginError::Internal("Could not open worker process stdin".into())
         })?;
         let child_stdout = child.take_stdout().ok_or_else(|| {
-            PluginError::Internal("Không mở được stdout của worker process".into())
+            PluginError::Internal("Could not open worker process stdout".into())
         })?;
 
         let child_ref = Arc::new(std::sync::Mutex::new(Some(child)));
@@ -310,10 +310,10 @@ impl PluginRuntime {
                     let code_len = code_bytes.len() as u32;
                     child_stdin
                         .write_all(&code_len.to_le_bytes())
-                        .map_err(|e| PluginError::Internal(format!("Lỗi ghi code len: {e}")))?;
+                        .map_err(|e| PluginError::Internal(format!("Error writing code len: {e}")))?;
                     child_stdin
                         .write_all(&code_bytes)
-                        .map_err(|e| PluginError::Internal(format!("Lỗi ghi code bytes: {e}")))?;
+                        .map_err(|e| PluginError::Internal(format!("Error writing code bytes: {e}")))?;
 
                     let req = crate::plugin::worker::WorkerInvocationRequest {
                         default_locale: input
@@ -338,7 +338,7 @@ impl PluginRuntime {
                     loop {
                         let frame: WorkerToHostFrame =
                             read_ipc_frame(&mut reader, MAX_IPC_FRAME_BYTES).map_err(|_| {
-                                PluginError::Trap("Worker process kết thúc bất ngờ".into())
+                                PluginError::Trap("Worker process terminated unexpectedly".into())
                             })?;
                         match frame {
                             WorkerToHostFrame::ReadRequest(read_req) => {
@@ -406,7 +406,7 @@ impl PluginRuntime {
                                 }
                                 let error_type = res.error_type.as_deref().unwrap_or("internal");
                                 let err_msg =
-                                    res.error.unwrap_or_else(|| "Lỗi thực thi plugin".into());
+                                    res.error.unwrap_or_else(|| "Plugin execution error".into());
                                 return Err(match error_type {
                                     "out_of_fuel" => PluginError::OutOfFuel,
                                     "timeout" => PluginError::Timeout,
@@ -423,7 +423,7 @@ impl PluginRuntime {
                 let res = run();
                 let _ = tx.send(res);
             })
-            .map_err(|e| PluginError::Internal(format!("Không thể tạo worker thread: {e}")))?;
+            .map_err(|e| PluginError::Internal(format!("Could not create worker thread: {e}")))?;
 
         if let Ok(mut lock) = worker_thread_ref.lock() {
             *lock = Some(thread_handle);
@@ -445,7 +445,7 @@ impl PluginRuntime {
             Ok(Err(_)) => {
                 guard.cleanup();
                 return Err(PluginError::Trap(
-                    "Worker process hoặc thread kết thúc bất ngờ".into(),
+                    "Worker process or thread terminated unexpectedly".into(),
                 ));
             }
             Err(_) => {
@@ -466,7 +466,7 @@ impl PluginRuntime {
         if scope_count > 1 {
             guard.cleanup();
             return Err(PluginError::InvalidOutput(
-                "ERR_MIXED_WRITE_SCOPE: Không cho phép trộn ghi/xóa KV và ghi/xóa nội dung.".into(),
+                "ERR_MIXED_WRITE_SCOPE: Mixing KV writes/deletions with content writes/deletions is not allowed.".into(),
             ));
         }
 
@@ -476,7 +476,7 @@ impl PluginRuntime {
         if (staged_content.is_some() || staged_lifecycle.is_some()) && !content_write_allowed {
             guard.cleanup();
             return Err(PluginError::InvalidOutput(
-                "Ghi/xóa nội dung bị cấm ngoài action mode.".into(),
+                "Content writes/deletions are forbidden outside action mode.".into(),
             ));
         }
         if let Some(ref cmd) = staged_lifecycle
@@ -489,7 +489,7 @@ impl PluginRuntime {
         {
             guard.cleanup();
             return Err(PluginError::InvalidOutput(
-                "content_restore và content_purge chỉ được phép qua action khai báo.".into(),
+                "content_restore and content_purge are only permitted through declared actions.".into(),
             ));
         }
 
@@ -503,7 +503,7 @@ impl PluginRuntime {
         {
             guard.cleanup();
             return Err(PluginError::InvalidOutput(
-                "Ghi/xóa KV bị cấm trong hook/filter đồng bộ.".into(),
+                "KV writes/deletions are forbidden in synchronous hooks/filters.".into(),
             ));
         }
 
@@ -511,7 +511,7 @@ impl PluginRuntime {
         {
             guard.cleanup();
             return Err(PluginError::InvalidOutput(
-                "Ghi log bị cấm trong filter:contact/before_submit.".into(),
+                "Logging is forbidden in filter:contact/before_submit.".into(),
             ));
         }
 
@@ -539,7 +539,7 @@ impl PluginRuntime {
                 Ok(Err(e)) => {
                     guard.cleanup();
                     return Err(PluginError::Internal(format!(
-                        "Không lấy được kết nối database: {e}"
+                        "Could not obtain a database connection: {e}"
                     )));
                 }
                 Err(_) => {
@@ -568,7 +568,7 @@ impl PluginRuntime {
             let begin_budget_ms = cur_rem.as_millis().max(1);
             if let Err(e) = plugin_kv::set_busy_timeout(conn, begin_budget_ms as u128).await {
                 guard.cleanup();
-                return Err(PluginError::Internal(format!("Lỗi set busy_timeout: {e}")));
+                return Err(PluginError::Internal(format!("Error setting busy_timeout: {e}")));
             }
 
             if let Err(e) = plugin_kv::begin_immediate(conn).await {
@@ -582,7 +582,7 @@ impl PluginRuntime {
                     return Err(PluginError::Timeout);
                 }
                 return Err(PluginError::Internal(format!(
-                    "Không mở được transaction: {e}"
+                    "Could not open transaction: {e}"
                 )));
             }
 
@@ -627,7 +627,7 @@ impl PluginRuntime {
                             plugin_kv::set_busy_timeout(conn, initial_busy_timeout as u128).await;
                         guard.cleanup();
                         return Err(PluginError::Internal(format!(
-                            "Lỗi kiểm tra fence gói mở rộng: {e}"
+                            "Extension fence check error: {e}"
                         )));
                     }
                 }
@@ -648,7 +648,7 @@ impl PluginRuntime {
                             plugin_kv::set_busy_timeout(conn, initial_busy_timeout as u128).await;
                         guard.cleanup();
                         return Err(PluginError::Internal(
-                            "rbac_revoked: Quyền của tài khoản đã bị thu hồi.".into(),
+                            "rbac_revoked: Account permissions have been revoked.".into(),
                         ));
                     }
                     Err(e) => {
@@ -657,7 +657,7 @@ impl PluginRuntime {
                             plugin_kv::set_busy_timeout(conn, initial_busy_timeout as u128).await;
                         guard.cleanup();
                         return Err(PluginError::Internal(format!(
-                            "Lỗi kiểm tra RBAC actor: {e}"
+                            "Actor RBAC check error: {e}"
                         )));
                     }
                 }
@@ -685,7 +685,7 @@ impl PluginRuntime {
                                         .await;
                                 guard.cleanup();
                                 return Err(PluginError::Internal(format!(
-                                    "Lỗi serialize staged KV: {e}"
+                                    "Error serializing staged KV: {e}"
                                 )));
                             }
                         };
@@ -705,7 +705,7 @@ impl PluginRuntime {
                     {
                         return Err(PluginError::Timeout);
                     }
-                    return Err(PluginError::Internal(format!("Lỗi ghi database: {e}")));
+                    return Err(PluginError::Internal(format!("Database write error: {e}")));
                 }
             }
 
@@ -732,7 +732,7 @@ impl PluginRuntime {
                     let _ = plugin_kv::rollback(conn).await;
                     let _ = plugin_kv::set_busy_timeout(conn, initial_busy_timeout as u128).await;
                     guard.cleanup();
-                    return Err(PluginError::Internal(format!("Lỗi ghi plugin_logs: {e}")));
+                    return Err(PluginError::Internal(format!("Error writing plugin_logs: {e}")));
                 }
             }
 
@@ -777,7 +777,7 @@ impl PluginRuntime {
                         return Err(PluginError::Timeout);
                     }
                     return Err(PluginError::Internal(format!(
-                        "Lỗi commit transaction: {e}"
+                        "Transaction commit error: {e}"
                     )));
                 }
             }

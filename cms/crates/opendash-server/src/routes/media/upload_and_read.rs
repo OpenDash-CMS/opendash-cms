@@ -373,7 +373,7 @@ pub async fn media_delete(
                 StatusCode::CONFLICT,
                 [(header::CACHE_CONTROL, "no-store")],
                 Json(serde_json::json!({
-                    "error": "Media đang được sử dụng; không thể xóa.",
+                    "error": "Media is in use; cannot delete.",
                     "pins": pins
                 })),
             )

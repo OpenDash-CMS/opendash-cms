@@ -45,7 +45,7 @@ export const GroupControl: React.FC<{
         {field.required && <span className="ml-0.5 text-rose-600">*</span>}
       </legend>
       {field.instructions && (
-        <p className="text-[11px] text-zinc-500">{field.instructions}</p>
+        <p className="text-[11px] text-zinc-500">{metadataLabel(field, 'instructions', field.instructions)}</p>
       )}
       {renderNestedFields({
         fields: field.fields ?? [],

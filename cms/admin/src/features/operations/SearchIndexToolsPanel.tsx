@@ -1,3 +1,4 @@
+import { enumLabel } from '../../i18n/enumLabels.ts';
 import { formatMediaDate } from '../media/library/format.ts';
 import React, { useEffect, useState } from 'react';
 import { useI18n } from '../../i18n/index.tsx';
@@ -171,7 +172,7 @@ export const SearchIndexToolsPanel: React.FC<SearchIndexToolsPanelProps> = ({
             <div className="flex flex-wrap items-center gap-2">
               <code className="rounded bg-zinc-100 px-1.5 py-0.5 text-xs">{status.last_job.id}</code>
               <AdminBadge tone={status.last_job.state === 'succeeded' ? 'success' : status.last_job.state === 'failed' ? 'danger' : 'neutral'}>
-                {status.last_job.state}
+                {enumLabel(status.last_job.state)}
               </AdminBadge>
               {lastResult && lastResult.job.id === status.last_job.id && (
                 <span className="text-xs text-zinc-500">({lastResult.duration_ms} ms)</span>

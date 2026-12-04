@@ -1,3 +1,4 @@
+import { metadataLabel } from '../../i18n/metadata.ts';
 import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import {
   getTaxonomyDefinition,
@@ -8,7 +9,6 @@ import { STUDIO_INPUT_CLASS } from '../../builder/StudioFieldControls.tsx';
 import { getEffectiveBcp47, useI18n } from '../../i18n/index.tsx';
 import type { FieldSpec } from '../types.ts';
 import { FieldLabelHeader } from './BasicControls.tsx';
-
 interface TermTreeItem {
   term: TaxonomyTerm;
   depth: number;
@@ -138,7 +138,7 @@ export const TermRefControl: React.FC<{
   if (field.taxonomy_from_field && !dynamicTaxKey) {
     return (
       <div className="space-y-1" data-testid={`field-term-ref-${field.key}`}>
-        <FieldLabelHeader label={field.label} required={field.required} />
+        <FieldLabelHeader label={metadataLabel(field, 'label', field.label)} required={field.required} />
         <p className="rounded border border-dashed border-zinc-300 bg-zinc-50 px-2.5 py-2 text-xs text-zinc-500">
           {__("Select a taxonomy in the controlling field first.")}
         </p>
@@ -171,7 +171,7 @@ export const TermRefControl: React.FC<{
     const curVal = selectedIds[0] ? String(selectedIds[0]) : '';
     return (
       <div className="space-y-1" data-testid={`field-term-ref-${field.key}`}>
-        <FieldLabelHeader htmlFor={id} label={field.label} required={field.required} />
+        <FieldLabelHeader htmlFor={id} label={metadataLabel(field, 'label', field.label)} required={field.required} />
         <select
           id={id}
           disabled={disabled || loading}
@@ -199,7 +199,7 @@ export const TermRefControl: React.FC<{
     const curId = selectedIds[0] ?? null;
     return (
       <div className="space-y-1.5" data-testid={`field-term-ref-${field.key}`}>
-        <FieldLabelHeader label={field.label} required={field.required} />
+        <FieldLabelHeader label={metadataLabel(field, 'label', field.label)} required={field.required} />
         {!field.required && curId !== null && (
           <button
             type="button"
@@ -236,7 +236,7 @@ export const TermRefControl: React.FC<{
   if (multiple && style === 'tags') {
     return (
       <div className="space-y-2" data-testid={`field-term-ref-${field.key}`}>
-        <FieldLabelHeader htmlFor={id} label={field.label} required={field.required} />
+        <FieldLabelHeader htmlFor={id} label={metadataLabel(field, 'label', field.label)} required={field.required} />
         {selectedIds.length > 0 && (
           <div className="flex flex-wrap gap-1">
             {selectedIds.map(tid => (
@@ -296,7 +296,7 @@ export const TermRefControl: React.FC<{
 
   return (
     <div className="space-y-1.5" data-testid={`field-term-ref-${field.key}`}>
-      <FieldLabelHeader htmlFor={id} label={field.label} required={field.required} />
+      <FieldLabelHeader htmlFor={id} label={metadataLabel(field, 'label', field.label)} required={field.required} />
       {unknownIds.length > 0 && (
         <div className="flex flex-wrap gap-1">
           {unknownIds.map(uid => (

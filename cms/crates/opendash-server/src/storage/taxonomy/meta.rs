@@ -106,7 +106,7 @@ pub(in crate::storage) async fn sync_taxonomy_content_types_in_tx(
         .await?;
         if exists.is_none() {
             return Err(ApiError::not_found(format!(
-                "Loại nội dung '{cpt}' được chọn trong content_types không tồn tại."
+                "Content type '{cpt}' selected in content_types does not exist."
             )));
         }
     }

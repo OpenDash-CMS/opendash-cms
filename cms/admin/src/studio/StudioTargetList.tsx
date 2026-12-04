@@ -1,8 +1,8 @@
+import { metadataLabel } from '../i18n/metadata.ts';
 import React, { useState } from 'react';
 import type { StudioTargetGroup, StudioTargetItem } from '../api/studio.ts';
 import { AdminBadge } from '../components/AdminPrimitives.tsx';
 import { __ } from '../i18n/index.tsx';
-
 export const STUDIO_TARGET_GROUP_ORDER: StudioTargetGroup[] = [
   'parts',
   'core',
@@ -94,7 +94,7 @@ export const StudioTargetList: React.FC<StudioTargetListProps> = ({
                               {item.canonical_target_key}
                             </code>
                           </span>
-                          <AdminBadge tone={badge.tone}>{badge.label}</AdminBadge>
+                          <AdminBadge tone={badge.tone}>{metadataLabel(badge, 'label', badge.label)}</AdminBadge>
                         </button>
                       </li>
                     );

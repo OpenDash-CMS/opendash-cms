@@ -60,7 +60,7 @@ async fn blueprint_apply_handler(
             StatusCode::UNPROCESSABLE_ENTITY,
             Json(json!({
                 "code": "blueprint_validation_error",
-                "error": "Blueprint không hợp lệ.",
+                "error": "Invalid blueprint.",
                 "field_errors": field_errors,
             })),
         )

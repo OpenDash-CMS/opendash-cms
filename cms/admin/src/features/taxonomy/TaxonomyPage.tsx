@@ -1,3 +1,4 @@
+import { metadataLabel } from '../../i18n/metadata.ts';
 import { useAdminConfirm } from '../../components/AdminConfirmProvider.tsx';
 import { formatNumber } from '../../i18n/format.ts';
 import { getEffectiveBcp47, __, _x, useI18n } from '../../i18n/index.tsx';
@@ -13,7 +14,6 @@ import {
 } from '../../api/locales.ts';
 import { AdminAlert, AdminBadge, AdminButton } from '../../components/AdminPrimitives.tsx';
 import { TermEditPage } from './TermEditPage.tsx';
-
 interface TaxonomyPageProps {
   kind: TaxonomyKind;
   cptTypeKey?: string;
@@ -238,7 +238,7 @@ export function TaxonomyPage({
                   <option value="all">{__("All languages")}</option>
                   {localeState.allLocales.map((loc) => (
                     <option key={loc.code} value={loc.code}>
-                      {loc.label} ({loc.code})
+                      {metadataLabel(loc, 'label', loc.label)} ({loc.code})
                     </option>
                   ))}
                 </select>
@@ -303,7 +303,7 @@ export function TaxonomyPage({
                           )}
                         </h3>
                         <p className="break-all text-xs text-zinc-500">/{term.slug} · ID #{term.id} · v{term.version}{typeof term.sort_order === 'number' && term.sort_order !== 0 ? ` · #${term.sort_order}` : ''}</p>
-                        {term.description && <p className="line-clamp-2 text-xs text-zinc-600">{term.description}</p>}
+                        {term.description && <p className="line-clamp-2 text-xs text-zinc-600">{metadataLabel(term, 'description', term.description)}</p>}
                         {definition?.hierarchical && <p className="text-xs text-zinc-500">
                           {term.parent_id === null ? __("Root category") : __("Parent: {{parent}}", { parent: byId.get(term.parent_id)?.name ?? `#${term.parent_id}` })} {__("· Level")}{' '}{depth + 1}
                         </p>}

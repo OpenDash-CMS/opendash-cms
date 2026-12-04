@@ -1,3 +1,4 @@
+import { metadataLabel } from '../../i18n/metadata.ts';
 import { useAdminConfirm } from '../../components/AdminConfirmProvider.tsx';
 import { __, useI18n } from '../../i18n/index.tsx';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
@@ -20,7 +21,6 @@ import {
   OwnerOptionsForm,
   sameOwnerOptionValues,
 } from '../shared/OwnerOptionsForm.tsx';
-
 function formatReadOnlyOptionValue(val: unknown): string {
   if (val === null || val === undefined) return '';
   if (typeof val === 'string' || typeof val === 'number' || typeof val === 'boolean') {
@@ -257,7 +257,7 @@ export const ThemeOptionsForm: React.FC<Props> = ({
                   key={def.key}
                   className="flex items-center justify-between gap-2 rounded border border-zinc-200 bg-white px-2.5 py-1.5"
                 >
-                  <dt className="font-medium text-zinc-700">{def.label}</dt>
+                  <dt className="font-medium text-zinc-700">{metadataLabel(def, 'label', def.label)}</dt>
                   <dd className="font-mono text-zinc-600">
                     {formatReadOnlyOptionValue(draft[def.key] ?? def.default)}
                   </dd>

@@ -268,7 +268,7 @@ impl HookDispatcher {
                         return Err(ContentBeforeSaveVeto {
             core_origin: true,
                             code: "hook_discovery_failed".into(),
-                            message: "Không thể tra cứu gói mở rộng content/before_save.".into(),
+                            message: "Could not look up the content/before_save extension.".into(),
                             field_errors: Default::default(),
                         });
                     }
@@ -642,10 +642,10 @@ impl HookDispatcher {
                     let msg = opendash_core::hooks::sanitize_plain_text(
                         resp.error
                             .as_deref()
-                            .unwrap_or("filter:content/prepare_save thất bại."),
+                            .unwrap_or("filter:content/prepare_save failed."),
                         256,
                     );
-                    if matches!(
+                    if resp.core_origin && matches!(
                         resp.code.as_deref(),
                         Some("concurrency_limit" | "safe_mode")
                     ) {
@@ -654,7 +654,7 @@ impl HookDispatcher {
                     self.plugin_manager
                         .record_owner_hook_failure(&sub.owner, &envelope.correlation_id, &msg)
                         .await;
-                    return Err((crate::l10n::error_policy::PrepareSaveError::opaque(ApiError::unprocessable(msg))).into());
+                    return Err(if resp.core_origin { ApiError::unprocessable(msg).into() } else { crate::l10n::error_policy::PrepareSaveError::opaque(ApiError::unprocessable(msg)) });
                 }
             };
 
@@ -664,11 +664,11 @@ impl HookDispatcher {
                 match serde_json::from_value(resp) {
                     Ok(p) => p,
                     Err(_) => {
-                        let msg = "Đầu ra filter:content/prepare_save không hợp lệ.";
+                        let msg = "Invalid filter:content/prepare_save output.";
                         self.plugin_manager
                             .record_owner_hook_failure(&sub.owner, &envelope.correlation_id, msg)
                             .await;
-                        return Err((crate::l10n::error_policy::PrepareSaveError::opaque(ApiError::unprocessable(msg))).into());
+                        return Err(ApiError::unprocessable(msg).into());
                     }
                 }
             };

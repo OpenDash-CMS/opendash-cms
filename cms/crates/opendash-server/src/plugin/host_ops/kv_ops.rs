@@ -34,9 +34,9 @@ pub(super) fn stage_lifecycle_command(
     };
     if !mode_allowed {
         return HostOperationResponse::err(match operation {
-            StagedLifecycleOperation::Trash => "content_delete chỉ được phép trong action mode.",
-            StagedLifecycleOperation::Restore => "content_restore chỉ được phép trong action mode.",
-            StagedLifecycleOperation::Purge => "content_purge chỉ được phép trong action mode.",
+            StagedLifecycleOperation::Trash => "content_delete is only permitted in action mode.",
+            StagedLifecycleOperation::Restore => "content_restore is only permitted in action mode.",
+            StagedLifecycleOperation::Purge => "content_purge is only permitted in action mode.",
         });
     }
     if !matches!(
@@ -79,19 +79,19 @@ pub(super) fn stage_lifecycle_command(
     }
     if ctx.has_any_kv_stage() || ctx.staged_content_command.is_some() {
         return HostOperationResponse::err(
-            "ERR_MIXED_WRITE_SCOPE: Không cho phép trộn thao tác vòng đời nội dung với KV hoặc content_save.",
+            "ERR_MIXED_WRITE_SCOPE: Mixing content lifecycle operations with KV or content_save is not allowed.",
         );
     }
     if ctx.staged_lifecycle_command.is_some() {
         return HostOperationResponse::err(
-            "Mỗi action chỉ được thực thi tối đa một lệnh vòng đời nội dung.",
+            "Each action may execute at most one content lifecycle command.",
         );
     }
     if !has_manifest_perm {
         return HostOperationResponse::err(format!("permission_denied: {cap_name}"));
     }
     if entry_id <= 0 || expected_version < 1 {
-        return HostOperationResponse::err("entry_id hoặc expected_version không hợp lệ.");
+        return HostOperationResponse::err("Invalid entry_id or expected_version.");
     }
     let op_str = match operation {
         StagedLifecycleOperation::Trash => "trash",
@@ -124,7 +124,7 @@ pub(super) fn handle_kv_get(ctx: &mut HostContext, key: &str) -> HostOperationRe
         return HostOperationResponse::err(msg);
     }
     if key.is_empty() || key.len() > MAX_KV_KEY_BYTES {
-        return HostOperationResponse::err("Key không hợp lệ hoặc quá dài.");
+        return HostOperationResponse::err("Key is invalid or too long.");
     }
 
     // 1. Check staged writes/tombstones in current invocation first
@@ -177,7 +177,7 @@ pub(super) fn handle_kv_list(
     let clamped = limit.unwrap_or(50).clamp(1, max_limit);
     let prefix_val = prefix.unwrap_or_default();
     if prefix_val.len() > MAX_KV_KEY_BYTES {
-        return HostOperationResponse::err("Prefix quá dài.");
+        return HostOperationResponse::err("Prefix is too long.");
     }
     let fetch_limit = clamped.saturating_add(ctx.staged_kv.len()).min(200);
     let resp = dispatch_host_read(
@@ -243,7 +243,7 @@ pub(super) fn check_kv_write_preconditions(
             | HookExecutionMode::RoutePost
     ) {
         return Err(HostOperationResponse::err(
-            "Ghi/xóa KV bị cấm trong hook đồng bộ hiện tại.",
+            "KV writes/deletions are forbidden in the current synchronous hook.",
         ));
     }
     if let Some(ref caps) = ctx.action_capabilities
@@ -255,7 +255,7 @@ pub(super) fn check_kv_write_preconditions(
     }
     if ctx.has_content_stage() {
         return Err(HostOperationResponse::err(
-            "ERR_MIXED_WRITE_SCOPE: Không cho phép trộn ghi/xóa KV và ghi/xóa nội dung trong cùng một action.",
+            "ERR_MIXED_WRITE_SCOPE: Mixing KV writes/deletions with content writes/deletions in the same action is not allowed.",
         ));
     }
     if !ctx.manifest.has_sqlite_perm("kv_write") {
@@ -264,11 +264,11 @@ pub(super) fn check_kv_write_preconditions(
         ));
     }
     if key.is_empty() || key.len() > MAX_KV_KEY_BYTES {
-        return Err(HostOperationResponse::err("Key không hợp lệ hoặc quá dài."));
+        return Err(HostOperationResponse::err("Key is invalid or too long."));
     }
     if !ctx.staged_kv.contains_key(key) && ctx.staged_kv.len() >= MAX_STAGED_KV_OPS {
         return Err(HostOperationResponse::err(
-            "quota_exceeded: Vượt quá 64 thao tác KV mỗi lần chạy.",
+            "quota_exceeded: Exceeded 64 KV operations per run.",
         ));
     }
     Ok(())
@@ -284,10 +284,10 @@ pub(super) fn handle_kv_set(
     }
     let serialized_len = match serde_json::to_vec(&value) {
         Ok(b) => b.len(),
-        Err(_) => return HostOperationResponse::err("Không thể chuyển đổi value thành JSON."),
+        Err(_) => return HostOperationResponse::err("Could not convert value to JSON."),
     };
     if serialized_len > MAX_KV_VALUE_BYTES {
-        return HostOperationResponse::err("Value vượt quá giới hạn 512 KB.");
+        return HostOperationResponse::err("Value exceeds the limit of 512 KB.");
     }
     let old_size = ctx
         .staged_kv
@@ -298,7 +298,7 @@ pub(super) fn handle_kv_set(
     let next_total = ctx.staged_kv_bytes.saturating_sub(old_size) + new_size;
     if next_total > MAX_STAGED_KV_TOTAL_BYTES {
         return HostOperationResponse::err(
-            "quota_exceeded: Tổng kích thước staged_kv vượt quá 2 MiB.",
+            "quota_exceeded: Total staged_kv size exceeds 2 MiB.",
         );
     }
     ctx.staged_kv_bytes = next_total;
@@ -319,7 +319,7 @@ pub(super) fn handle_kv_delete(ctx: &mut HostContext, key: &str) -> HostOperatio
     let next_total = ctx.staged_kv_bytes.saturating_sub(old_size) + new_size;
     if next_total > MAX_STAGED_KV_TOTAL_BYTES {
         return HostOperationResponse::err(
-            "quota_exceeded: Tổng kích thước staged_kv vượt quá 2 MiB.",
+            "quota_exceeded: Total staged_kv size exceeds 2 MiB.",
         );
     }
     ctx.staged_kv_bytes = next_total;

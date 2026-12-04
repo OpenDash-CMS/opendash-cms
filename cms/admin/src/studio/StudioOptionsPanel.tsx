@@ -1,3 +1,4 @@
+import { metadataLabel } from '../i18n/metadata.ts';
 import React, { useMemo } from 'react';
 import type { AdminLocaleState } from '../api/locales.ts';
 import type { GlobalSiteOptionsSnapshot } from '../api/settings.ts';
@@ -11,7 +12,6 @@ import type { OptionsPageMenuItem } from '../shell/AdminShellMenu.tsx';
 import type { StudioOptionsScope } from '../shell/studioRouter.ts';
 import { partitionFieldSections } from './studioOptionsSections.ts';
 import type { StudioOptionsState } from './useStudioOptionsState.ts';
-
 function formatReadOnlyValue(val: unknown): string {
   if (val === null || val === undefined) return '';
   if (typeof val === 'string' || typeof val === 'number' || typeof val === 'boolean') return String(val);
@@ -167,7 +167,7 @@ export const StudioOptionsPanel: React.FC<Props> = ({
                     >
                       <span className="min-w-0">
                         <span className="flex items-center gap-2 text-sm font-medium text-zinc-900">
-                          <span className="truncate">{sec.label}</span>
+                          <span className="truncate">{metadataLabel(sec, 'label', sec.label)}</span>
                           {isGlobalSectionDirty(sec.fields) && <span className="size-2 shrink-0 rounded-full bg-amber-500" title={__("Unsaved changes")} />}
                         </span>
                       </span>
@@ -185,7 +185,7 @@ export const StudioOptionsPanel: React.FC<Props> = ({
                     >
                       <span className="min-w-0">
                         <span className="flex items-center gap-2 text-sm font-medium text-zinc-900">
-                          <span className="truncate">{grp.title}</span>
+                          <span className="truncate">{metadataLabel(grp, 'title', grp.title)}</span>
                           {optionsState.isOptionsGroupDirty('site_global', grp.group_id) && <span className="size-2 shrink-0 rounded-full bg-amber-500" title={__("Unsaved changes")} />}
                         </span>
                       </span>
@@ -325,7 +325,7 @@ export const StudioOptionsPanel: React.FC<Props> = ({
                   className={DRILL_BTN_CLASS}
                 >
                   <span className="flex min-w-0 items-center gap-2 text-sm font-medium text-zinc-900">
-                    <span className="truncate">{sec.label}</span>
+                    <span className="truncate">{metadataLabel(sec, 'label', sec.label)}</span>
                     {isThemeSectionDirty(sec.fields) && <span className="size-2 shrink-0 rounded-full bg-amber-500" title={__("Unsaved changes")} />}
                   </span>
                   <span className="text-zinc-400" aria-hidden="true">›</span>
@@ -341,7 +341,7 @@ export const StudioOptionsPanel: React.FC<Props> = ({
                   className={DRILL_BTN_CLASS}
                 >
                   <span className="flex min-w-0 items-center gap-2 text-sm font-medium text-zinc-900">
-                    <span className="truncate">{grp.title}</span>
+                    <span className="truncate">{metadataLabel(grp, 'title', grp.title)}</span>
                     {themePageRef && optionsState.isOptionsGroupDirty(themePageRef, grp.group_id) && <span className="size-2 shrink-0 rounded-full bg-amber-500" title={__("Unsaved changes")} />}
                   </span>
                   <span className="text-zinc-400" aria-hidden="true">›</span>
@@ -390,7 +390,7 @@ export const StudioOptionsPanel: React.FC<Props> = ({
             <p className="font-semibold text-zinc-800">{__("Global values (default language only)")}</p>
             {readOnlyThemeFields.map(spec => (
               <div key={spec.key} className="flex justify-between gap-2">
-                <span className="truncate">{spec.label}</span>
+                <span className="truncate">{metadataLabel(spec, 'label', spec.label)}</span>
                 <span className="truncate font-mono text-zinc-800">{formatReadOnlyValue(themeSnap.values[spec.key]) || '—'}</span>
               </div>
             ))}
@@ -465,10 +465,10 @@ export const StudioOptionsPanel: React.FC<Props> = ({
               >
                 <span className="min-w-0">
                   <span className="flex items-center gap-2 text-sm font-medium text-zinc-900">
-                    <span className="truncate">{grp.title}</span>
+                    <span className="truncate">{metadataLabel(grp, 'title', grp.title)}</span>
                     {optionsState.isOptionsGroupDirty(pageRef, grp.group_id) && <span className="size-2 shrink-0 rounded-full bg-amber-500" title={__("Unsaved changes")} />}
                   </span>
-                  {grp.description && <span className="mt-0.5 block truncate text-xs text-zinc-500">{grp.description}</span>}
+                  {grp.description && <span className="mt-0.5 block truncate text-xs text-zinc-500">{metadataLabel(grp, 'description', grp.description)}</span>}
                 </span>
                 <span className="text-zinc-400" aria-hidden="true">›</span>
               </button>
@@ -510,7 +510,7 @@ export const StudioOptionsPanel: React.FC<Props> = ({
         <div className="flex flex-wrap gap-1.5">
           {fallbackSpecs.map(spec => (
             <AdminBadge key={spec.key} tone="warning">
-              {spec.label}: {__("Fallback ({{value1}})", { value1: snap.fallback_locales[spec.key] })}
+              {metadataLabel(spec, 'label', spec.label)}: {__("Fallback ({{value1}})", { value1: snap.fallback_locales[spec.key] })}
             </AdminBadge>
           ))}
         </div>

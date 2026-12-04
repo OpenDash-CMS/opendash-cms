@@ -1,3 +1,4 @@
+import { metadataLabel } from '../i18n/metadata.ts';
 import React from 'react';
 import { __, _x } from '../i18n/index.tsx';
 import type { OwnedContentTypeWithSettings } from '../api/content.ts';
@@ -110,7 +111,7 @@ export function buildMenuTree(
       ],
     },
     ...customTypes.map(ct => {
-      const displayLabel = ct.descriptor.settings?.menu_name?.trim() || ct.descriptor.label;
+      const displayLabel = ct.descriptor.settings?.menu_name?.trim() || metadataLabel(ct.descriptor, 'label', ct.descriptor.label);
       return {
         id: `cpt:${ct.descriptor.key}`,
         label: displayLabel,

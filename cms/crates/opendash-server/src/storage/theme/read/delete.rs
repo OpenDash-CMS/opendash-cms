@@ -185,7 +185,7 @@ pub async fn delete_theme_or_folder(
                         ApiError::bad_request("The theme folder contains an invalid symlink.")
                     })?;
                     std::fs::remove_dir_all(&dir).map_err(|e| {
-                        ApiError::internal(format!("Không xóa được thư mục theme: {e}"))
+                        ApiError::internal(format!("Could not delete theme directory: {e}"))
                     })?;
                     crate::template_sec::ThemeCompositionCache::global().clear();
                     crate::cache::SiteCacheEpoch::global().bump();
@@ -224,7 +224,7 @@ pub async fn delete_theme_or_folder(
             crate::secrets::ensure_no_reparse_or_symlink(&dir)
                 .map_err(|_| ApiError::bad_request("The theme folder contains an invalid symlink."))?;
             std::fs::remove_dir_all(&dir)
-                .map_err(|e| ApiError::internal(format!("Không xóa được thư mục theme: {e}")))?;
+                .map_err(|e| ApiError::internal(format!("Could not delete theme directory: {e}")))?;
             crate::template_sec::ThemeCompositionCache::global().clear();
             crate::cache::SiteCacheEpoch::global().bump();
             return Ok(ThemeDeleteResult {

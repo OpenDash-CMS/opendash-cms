@@ -1,7 +1,7 @@
+import { metadataLabel } from '../i18n/metadata.ts';
 import { useI18n } from '../i18n/index.tsx';
 import React, { useEffect, useRef, useState } from 'react';
 import { AdminBadge, type AdminBadgeTone } from '../components/AdminPrimitives.tsx';
-
 interface Props {
   mode: 'customizer' | 'entry';
   title: string;
@@ -102,7 +102,7 @@ export const StudioSidebarHeader: React.FC<Props> = ({
         {metaKey || sourceBadge ? (
           <div className="mt-0.5 flex min-w-0 items-center gap-1.5">
             {metaKey && <code className="min-w-0 truncate font-mono text-[11px] text-zinc-500">{metaKey}</code>}
-            {sourceBadge && <AdminBadge tone={sourceBadge.tone}>{sourceBadge.label}</AdminBadge>}
+            {sourceBadge && <AdminBadge tone={sourceBadge.tone}>{metadataLabel(sourceBadge, 'label', sourceBadge.label)}</AdminBadge>}
           </div>
         ) : (
           <p className="mt-0.5 truncate text-[11px] leading-tight text-zinc-500">

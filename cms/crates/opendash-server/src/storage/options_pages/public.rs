@@ -42,10 +42,10 @@ fn reject_disallowed_nested_transient_keys(
             if let Some(obj) = value.as_object() {
                 for (k, child_val) in obj {
                     let Some(sub) = spec.fields.iter().find(|f| f.key == *k) else {
-                        return Err("Trường con không tồn tại trong schema.");
+                        return Err("Child field does not exist in the schema.");
                     };
                     if !child_vis.allows(sub) {
-                        return Err("Trường con không được phép xem trước công khai.");
+                        return Err("Child field is not permitted in public preview.");
                     }
                     reject_disallowed_nested_transient_keys(sub, child_val, child_vis)?;
                 }
@@ -57,11 +57,11 @@ fn reject_disallowed_nested_transient_keys(
                     if let Some(obj) = item.as_object() {
                         for (k, child_val) in obj {
                             let Some(sub) = spec.fields.iter().find(|f| f.key == *k) else {
-                                return Err("Trường con của repeater không tồn tại trong schema.");
+                                return Err("Repeater child field does not exist in the schema.");
                             };
                             if !child_vis.allows(sub) {
                                 return Err(
-                                    "Trường con của repeater không được phép xem trước công khai.",
+                                    "Repeater child field is not permitted in public preview.",
                                 );
                             }
                             reject_disallowed_nested_transient_keys(sub, child_val, child_vis)?;

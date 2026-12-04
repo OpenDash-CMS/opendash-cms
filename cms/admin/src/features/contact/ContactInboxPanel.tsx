@@ -1,3 +1,4 @@
+import { metadataLabel } from '../../i18n/metadata.ts';
 import { useEffect, useState } from 'react';
 import { useI18n } from '../../i18n/index.tsx';
 import { AdminAlert, AdminButton } from '../../components/AdminPrimitives.tsx';
@@ -5,7 +6,6 @@ import { ConfirmDialog } from '../../components/ConfirmDialog.tsx';
 import { formatMediaDate } from '../media/library/format.ts';
 import { ContactMessageDetails } from './ContactMessageDetails.tsx';
 import { bulkContact, exportContactInbox, getContactInbox, getContactSubmission, triageContact, type ContactFormRecord, type ContactSubmissionDetail, type ContactSubmissionSummary, type ContactTriage } from '../../api/contact.ts';
-
 export function ContactInboxPanel({forms,csrfToken,onApiError,onCountChange}:{forms:ContactFormRecord[];csrfToken:string|null;onApiError:(e:unknown)=>void;onCountChange:(n:number)=>void}) {
   const {__}=useI18n();
   const [q,setQ]=useState(''),[status,setStatus]=useState(''),[form,setForm]=useState(''),[offset,setOffset]=useState(0);
@@ -45,7 +45,7 @@ export function ContactInboxPanel({forms,csrfToken,onApiError,onCountChange}:{fo
     <fieldset disabled={busy} className="flex flex-wrap items-end gap-3">
       <label>{__('Search messages')}<input className="od-input block" aria-label={__('Search messages')} maxLength={100} value={q} onChange={e=>{setQ(e.target.value);setOffset(0);}} /></label>
       <label>{__('Status')}<select className="od-input block" aria-label={__('Message status')} value={status} onChange={e=>{setStatus(e.target.value);setOffset(0);}}><option value="">{__('All statuses')}</option>{(['unread','read','spam'] as const).map(s=><option key={s} value={s}>{labels[s]}</option>)}</select></label>
-      <label>{__('Form')}<select className="od-input block" aria-label={__('Contact form filter')} value={form} onChange={e=>{setForm(e.target.value);setOffset(0);}}><option value="">{__('All forms')}</option>{forms.map(f=><option key={f.id} value={f.id}>{f.title}</option>)}</select></label>
+      <label>{__('Form')}<select className="od-input block" aria-label={__('Contact form filter')} value={form} onChange={e=>{setForm(e.target.value);setOffset(0);}}><option value="">{__('All forms')}</option>{forms.map(f=><option key={f.id} value={f.id}>{metadataLabel(f, 'title', f.title)}</option>)}</select></label>
       <AdminButton onClick={()=>void exportCsv()}>{__('Export CSV')}</AdminButton>
     </fieldset>
     <div className="flex flex-wrap items-center gap-3"><strong data-testid="contact-inbox-total">{__('Contact inbox ({{count}})',{count:total})}</strong>{loading&&<span role="status">{__('Loading…')}</span>}

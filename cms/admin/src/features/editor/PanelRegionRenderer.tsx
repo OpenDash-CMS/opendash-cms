@@ -191,7 +191,7 @@ export const PanelRegionRenderer: React.FC<PanelRegionRendererProps> = ({
                   onChange={e => onTitleChange(e.target.value)}
                   required
                 />
-                {fieldErrors.title && <p className="mt-1 text-xs font-medium text-rose-700" role="alert">{fieldErrors.title}</p>}
+                {fieldErrors.title && <p className="mt-1 text-xs font-medium text-rose-700" role="alert">{metadataLabel(fieldErrors, 'title', fieldErrors.title)}</p>}
               </div>
 
               <div className="flex flex-wrap items-center gap-1.5 text-xs text-zinc-600">
@@ -367,7 +367,7 @@ export const PanelRegionRenderer: React.FC<PanelRegionRendererProps> = ({
                       .filter(opt => opt.id !== entryId)
                       .map(opt => (
                         <option key={opt.id} value={opt.id}>
-                          {opt.title} (#{opt.id})
+                          {metadataLabel(opt, 'title', opt.title)} (#{opt.id})
                         </option>
                       ))}
                   </select>
@@ -421,8 +421,8 @@ export const PanelRegionRenderer: React.FC<PanelRegionRendererProps> = ({
         <div className="space-y-4">
           {proj.subgroups.map(sg => (
             <div key={sg.subgroup_id} className="space-y-2 rounded border border-slate-100 bg-slate-50 p-2.5">
-              <div className="text-xs font-semibold text-slate-700">{sg.title}</div>
-              <PanelFieldSliceForm
+              <div className="text-xs font-semibold text-slate-700">{metadataLabel(sg, 'title', sg.title)}</div>
+              <PanelFieldSliceForm key={`${userId}:${config.type_key}:${entryId ?? 'new'}:${proj.panel.panel_id}`}
                 config={config}
                 proj={proj}
                 fieldKeys={sg.field_keys}
@@ -439,7 +439,7 @@ export const PanelRegionRenderer: React.FC<PanelRegionRendererProps> = ({
             </div>
           ))}
           {ungroupedKeys.length > 0 && (
-            <PanelFieldSliceForm
+            <PanelFieldSliceForm key={`${userId}:${config.type_key}:${entryId ?? 'new'}:${proj.panel.panel_id}`}
               config={config}
               proj={proj}
               fieldKeys={ungroupedKeys}

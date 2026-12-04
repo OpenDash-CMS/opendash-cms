@@ -200,7 +200,7 @@ pub(crate) async fn execute_snapshot_worker(req: &SnapshotWorkerRequest) -> ApiR
                 let folder_dir = paths.themes_dir().join(&slug);
                 if !folder_dir.exists() {
                     return Err(ApiError::conflict(format!(
-                        "Thiếu thư mục folder theme {}/{}.",
+                        "Missing folder theme directory {}/{}.",
                         rev.theme_id, slug
                     )));
                 }
@@ -271,7 +271,7 @@ pub(crate) async fn execute_snapshot_worker(req: &SnapshotWorkerRequest) -> ApiR
                 .join(&rev.revision_digest);
             if !rev_dir.exists() {
                 return Err(ApiError::conflict(format!(
-                    "Thiếu thư mục plugin revision {}.",
+                    "Missing plugin revision directory {}.",
                     rev.revision_digest
                 )));
             }
@@ -500,12 +500,12 @@ fn collect_language_packs_for_snapshot(
         ensure_no_reparse_or_symlink(&dir)?;
         let rd = fs::read_dir(&dir).map_err(|_| {
             ApiError::conflict(String::from(
-                "Không đọc được thư mục languages/ để snapshot.",
+                "Could not read languages/ directory for snapshot.",
             ))
         })?;
         for entry in rd {
             let entry = entry.map_err(|_| {
-                ApiError::conflict(String::from("Lỗi đọc mục trong thư mục languages/."))
+                ApiError::conflict(String::from("Error reading entry in languages/ directory."))
             })?;
             let fname = entry.file_name().to_string_lossy().to_string();
             if fname.starts_with(".tmp-") {
@@ -519,7 +519,7 @@ fn collect_language_packs_for_snapshot(
             count += 1;
             if count > opendash_core::l10n::MAX_SITE_LANGUAGE_FILES {
                 return Err(ApiError::conflict(String::from(
-                    "Số lượng tệp trong languages/ vượt quá giới hạn 128.",
+                    "The number of files in languages/ exceeds the limit of 128.",
                 )));
             }
             out.push(PlannedCopy {

@@ -18,29 +18,29 @@ pub(super) fn parse_od_icon_call_ext<'a>(
         rest @ ..,
     ] = call.args.as_slice()
     else {
-        return Err("od_icon() yêu cầu string literal name và class tùy chọn.");
+        return Err("od_icon() requires a string literal name and an optional class.");
     };
     let arg = match first_arg {
         Expr::Const(name) => {
             let name = name
                 .value
                 .as_str()
-                .ok_or("od_icon() name phải là string literal.")?;
+                .ok_or("od_icon() name must be a string literal.")?;
             if opendash_core::icons::lookup_core_icon_paths(name).is_none() {
-                return Err("od_icon() tên icon không tồn tại trong core registry.");
+                return Err("od_icon() icon name does not exist in the core registry.");
             }
             OdIconNameArg::Literal(name)
         }
         other if allow_field_path => {
             let Some((root, attrs)) = extract_attr_chain(other) else {
-                return Err("od_icon() yêu cầu string literal name và class tùy chọn.");
+                return Err("od_icon() requires a string literal name and an optional class.");
             };
             if attrs.last().copied() != Some("name") || attrs.is_empty() {
-                return Err("od_icon() động phải truyền đường dẫn trường kết thúc bằng `.name`.");
+                return Err("Dynamic od_icon() must pass a field path ending in `.name`.");
             }
             OdIconNameArg::FieldNamePath(root, attrs)
         }
-        _ => return Err("od_icon() yêu cầu string literal name và class tùy chọn."),
+        _ => return Err("od_icon() requires a string literal name and an optional class."),
     };
     let class = match rest {
         [] => None,
@@ -48,13 +48,13 @@ pub(super) fn parse_od_icon_call_ext<'a>(
             let class = class
                 .value
                 .as_str()
-                .ok_or("od_icon() class phải là string literal.")?;
+                .ok_or("od_icon() class must be a string literal.")?;
             if !opendash_core::icons::valid_icon_class_attr(class) {
-                return Err("od_icon() class không hợp lệ.");
+                return Err("od_icon() has an invalid class.");
             }
             Some(class)
         }
-        _ => return Err("od_icon() chỉ nhận name và class string literal tùy chọn."),
+        _ => return Err("od_icon() only accepts name and an optional string literal class."),
     };
     Ok(Some((arg, class)))
 }
@@ -277,10 +277,10 @@ pub(super) fn check_theme_tag_name(
     }
     if tag_name == "form" {
         if !is_close && depths.form > 0 {
-            return Err("C-SEC cấm lồng thẻ <form> bên trong <form>.");
+            return Err("C-SEC forbids nesting <form> inside <form>.");
         }
         if is_close && depths.form == 0 {
-            return Err("Thẻ </form> không có thẻ mở.");
+            return Err("The </form> tag has no opening tag.");
         }
     }
     let allowed_search_form = opts.allow_search_form
@@ -325,7 +325,7 @@ pub(super) fn finalize_theme_tag(
         return Ok(ThemeHtmlState::Body);
     }
     if tag_name == "form" && !form_has_action {
-        return Err("C-SEC yêu cầu <form> có thuộc tính action hợp lệ.");
+        return Err("C-SEC requires <form> to have a valid action attribute.");
     }
     if tag_name == "link" && !(link_rel_stylesheet && link_has_valid_href) {
         return Err("C-SEC chỉ cho phép <link rel=\"stylesheet\" href=\"/theme/...\">.");
@@ -405,7 +405,7 @@ pub(super) fn reject_style_control_flow_ext(
                     if forbids_dynamic_interpolation(tag_name, attr_name)
             )
     }) {
-        return Err("C-SEC cấm Jinja trong <style>/<script> và thuộc tính sự kiện/namespace HTML.");
+        return Err("C-SEC forbids Jinja in <style>/<script> and HTML event/namespace attributes.");
     }
     Ok(())
 }

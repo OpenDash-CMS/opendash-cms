@@ -1,3 +1,4 @@
+import { metadataLabel } from '../../i18n/metadata.ts';
 import { reconcileSeoAcceptance, seoAuthoringForSave } from "./seoDraft.ts";
 import { EntrySaveBar } from './EntrySaveBar.tsx';
 import { useAdminConfirm } from '../../components/AdminConfirmProvider.tsx';
@@ -234,7 +235,6 @@ export const SingleEditWorkspace: React.FC<SingleEditWorkspaceProps> = ({
     setClearedFields(nextCleared);
     persistDraftPatch({ values: nextValues, cleared_fields: nextCleared });
   };
-
   const listHashPrefix = typeKey === 'post' ? '#/posts' : typeKey === 'page' ? '#/pages'
     : isPattern ? '#/patterns' : `#/cpt/${typeKey}`;
 
@@ -975,7 +975,7 @@ export const SingleEditWorkspace: React.FC<SingleEditWorkspaceProps> = ({
         >
           <option value="">{__("Theme default")}</option>
           {templateChoices.map(choice => (
-            <option key={choice.key} value={choice.key}>{choice.label}</option>
+            <option key={choice.key} value={choice.key}>{metadataLabel(choice, 'label', choice.label)}</option>
           ))}
           {selectedThemeKey && !templateChoices.some(choice => choice.key === selectedThemeKey) && (
             <option value={selectedThemeKey}>{selectedThemeKey} {__("(no longer provided by current theme — preserved)")}</option>

@@ -1,0 +1,314 @@
+[
+  {
+    "file": "cms/admin/src/builder/PatternLibraryModal.tsx",
+    "sinks": 2
+  },
+  {
+    "file": "cms/admin/src/builder/StudioFieldControls/basic.tsx",
+    "sinks": 1
+  },
+  {
+    "file": "cms/admin/src/builder/StudioFieldControls/color_media.tsx",
+    "sinks": 3
+  },
+  {
+    "file": "cms/admin/src/builder/StudioFieldControls/link_richtext.tsx",
+    "sinks": 1
+  },
+  {
+    "file": "cms/admin/src/builder/StudioFieldControls/spacing.tsx",
+    "sinks": 2
+  },
+  {
+    "file": "cms/admin/src/builder/SyncedPatternsTab.tsx",
+    "sinks": 1
+  },
+  {
+    "file": "cms/admin/src/components/AdminPrimitives.tsx",
+    "sinks": 1
+  },
+  {
+    "file": "cms/admin/src/components/FormPrimitives.tsx",
+    "sinks": 1
+  },
+  {
+    "file": "cms/admin/src/features/contact/ContactInboxPanel.tsx",
+    "sinks": 1
+  },
+  {
+    "file": "cms/admin/src/features/contact/ContactMessageDetails.tsx",
+    "sinks": 1
+  },
+  {
+    "file": "cms/admin/src/features/contact/ContactPanel.tsx",
+    "sinks": 2
+  },
+  {
+    "file": "cms/admin/src/features/content/ContentTypeColumnsEditor.tsx",
+    "sinks": 2
+  },
+  {
+    "file": "cms/admin/src/features/content/ContentTypeForm.tsx",
+    "sinks": 2
+  },
+  {
+    "file": "cms/admin/src/features/content/ContentTypeGeneralPanel.tsx",
+    "sinks": 2
+  },
+  {
+    "file": "cms/admin/src/features/content/ContentTypeRetainedTrashPanel.tsx",
+    "sinks": 1
+  },
+  {
+    "file": "cms/admin/src/features/content/ContentTypeSchemaSettings.tsx",
+    "sinks": 5
+  },
+  {
+    "file": "cms/admin/src/features/content/EditorLayoutConfigurator.tsx",
+    "sinks": 1
+  },
+  {
+    "file": "cms/admin/src/features/content/EntryListPage.tsx",
+    "sinks": 10
+  },
+  {
+    "file": "cms/admin/src/features/content/QuickEditForm.tsx",
+    "sinks": 1
+  },
+  {
+    "file": "cms/admin/src/features/dashboard/DashboardActivityCard.tsx",
+    "sinks": 1
+  },
+  {
+    "file": "cms/admin/src/features/dashboard/DashboardPage.tsx",
+    "sinks": 1
+  },
+  {
+    "file": "cms/admin/src/features/dashboard/DashboardWidgetsSection.tsx",
+    "sinks": 4
+  },
+  {
+    "file": "cms/admin/src/features/editor/PanelRegionRenderer.tsx",
+    "sinks": 3
+  },
+  {
+    "file": "cms/admin/src/features/editor/SingleEditTranslationsPanel.tsx",
+    "sinks": 1
+  },
+  {
+    "file": "cms/admin/src/features/editor/SingleEditWorkspace.tsx",
+    "sinks": 1
+  },
+  {
+    "file": "cms/admin/src/features/field-groups/FieldConditionalLogicEditor.tsx",
+    "sinks": 1
+  },
+  {
+    "file": "cms/admin/src/features/field-groups/FieldGroupsListPage.tsx",
+    "sinks": 1
+  },
+  {
+    "file": "cms/admin/src/features/field-groups/LocationRulesBuilder.tsx",
+    "sinks": 1
+  },
+  {
+    "file": "cms/admin/src/features/field-groups/LocationValuePicker.tsx",
+    "sinks": 2
+  },
+  {
+    "file": "cms/admin/src/features/library/TemplateLibraryPage.tsx",
+    "sinks": 1
+  },
+  {
+    "file": "cms/admin/src/features/options-pages/CustomOptionsPageView.tsx",
+    "sinks": 4
+  },
+  {
+    "file": "cms/admin/src/features/options-pages/OptionsPagesListPage.tsx",
+    "sinks": 1
+  },
+  {
+    "file": "cms/admin/src/features/patterns/PatternsPage.tsx",
+    "sinks": 1
+  },
+  {
+    "file": "cms/admin/src/features/plugins/DeclarativePluginUi.tsx",
+    "sinks": 1
+  },
+  {
+    "file": "cms/admin/src/features/plugins/InstalledPluginCard.tsx",
+    "sinks": 1
+  },
+  {
+    "file": "cms/admin/src/features/plugins/PluginLifecycleConfirmation.tsx",
+    "sinks": 1
+  },
+  {
+    "file": "cms/admin/src/features/plugins/PluginUiControls.tsx",
+    "sinks": 1
+  },
+  {
+    "file": "cms/admin/src/features/revisions/RevisionDiffView.tsx",
+    "sinks": 4
+  },
+  {
+    "file": "cms/admin/src/features/revisions/RevisionSnapshotView.tsx",
+    "sinks": 1
+  },
+  {
+    "file": "cms/admin/src/features/seo/MetadataDefaults.tsx",
+    "sinks": 4
+  },
+  {
+    "file": "cms/admin/src/features/settings/MultilingualSettingsPage.tsx",
+    "sinks": 2
+  },
+  {
+    "file": "cms/admin/src/features/settings/PermalinkDraftPreview.tsx",
+    "sinks": 1
+  },
+  {
+    "file": "cms/admin/src/features/settings/PermalinkSettingsPage.tsx",
+    "sinks": 1
+  },
+  {
+    "file": "cms/admin/src/features/taxonomy/TaxonomyDefinitionsPage.tsx",
+    "sinks": 3
+  },
+  {
+    "file": "cms/admin/src/features/taxonomy/TaxonomyPage.tsx",
+    "sinks": 2
+  },
+  {
+    "file": "cms/admin/src/features/taxonomy/TaxonomySettingsPanel.tsx",
+    "sinks": 1
+  },
+  {
+    "file": "cms/admin/src/features/taxonomy/TermEditPage.tsx",
+    "sinks": 1
+  },
+  {
+    "file": "cms/admin/src/features/taxonomy/TermMetaFieldGroups.tsx",
+    "sinks": 2
+  },
+  {
+    "file": "cms/admin/src/features/taxonomy/TermPicker.tsx",
+    "sinks": 3
+  },
+  {
+    "file": "cms/admin/src/features/taxonomy/TermPickerGroupBody.tsx",
+    "sinks": 1
+  },
+  {
+    "file": "cms/admin/src/features/themes/ThemeOptionsForm.tsx",
+    "sinks": 1
+  },
+  {
+    "file": "cms/admin/src/features/themes/ThemesPanel.tsx",
+    "sinks": 1
+  },
+  {
+    "file": "cms/admin/src/fields/UnifiedFieldForm.tsx",
+    "sinks": 1
+  },
+  {
+    "file": "cms/admin/src/fields/controls/BasicControls.tsx",
+    "sinks": 4
+  },
+  {
+    "file": "cms/admin/src/fields/controls/DateTimeControls.tsx",
+    "sinks": 3
+  },
+  {
+    "file": "cms/admin/src/fields/controls/EntryRefControl.tsx",
+    "sinks": 3
+  },
+  {
+    "file": "cms/admin/src/fields/controls/GalleryControl.tsx",
+    "sinks": 1
+  },
+  {
+    "file": "cms/admin/src/fields/controls/InlineRichTextEditor.tsx",
+    "sinks": 1
+  },
+  {
+    "file": "cms/admin/src/fields/controls/LayoutPrimitives.tsx",
+    "sinks": 3
+  },
+  {
+    "file": "cms/admin/src/fields/controls/LinkControl.tsx",
+    "sinks": 2
+  },
+  {
+    "file": "cms/admin/src/fields/controls/MediaControl.tsx",
+    "sinks": 1
+  },
+  {
+    "file": "cms/admin/src/fields/controls/RichTextControl.tsx",
+    "sinks": 3
+  },
+  {
+    "file": "cms/admin/src/fields/controls/SecretControl.tsx",
+    "sinks": 1
+  },
+  {
+    "file": "cms/admin/src/fields/controls/SpacingControl.tsx",
+    "sinks": 1
+  },
+  {
+    "file": "cms/admin/src/fields/controls/StructureControls.tsx",
+    "sinks": 1
+  },
+  {
+    "file": "cms/admin/src/fields/controls/TermRefControl.tsx",
+    "sinks": 5
+  },
+  {
+    "file": "cms/admin/src/fields/controls/TinyMceEditor.tsx",
+    "sinks": 2
+  },
+  {
+    "file": "cms/admin/src/fields/controls/VisualControls.tsx",
+    "sinks": 2
+  },
+  {
+    "file": "cms/admin/src/shell/AdminShell.tsx",
+    "sinks": 6
+  },
+  {
+    "file": "cms/admin/src/studio/StudioBlockCatalog.tsx",
+    "sinks": 2
+  },
+  {
+    "file": "cms/admin/src/studio/StudioCustomizerNav.tsx",
+    "sinks": 3
+  },
+  {
+    "file": "cms/admin/src/studio/StudioMenuManager.tsx",
+    "sinks": 4
+  },
+  {
+    "file": "cms/admin/src/studio/StudioOptionsPanel.tsx",
+    "sinks": 8
+  },
+  {
+    "file": "cms/admin/src/studio/StudioSamplePickerBar.tsx",
+    "sinks": 1
+  },
+  {
+    "file": "cms/admin/src/studio/StudioSidebarFooter.tsx",
+    "sinks": 2
+  },
+  {
+    "file": "cms/admin/src/studio/StudioSidebarHeader.tsx",
+    "sinks": 1
+  },
+  {
+    "file": "cms/admin/src/studio/StudioTargetList.tsx",
+    "sinks": 1
+  },
+  {
+    "file": "cms/admin/src/studio/StudioWorkspace.tsx",
+    "sinks": 1
+  }
+]

@@ -15,7 +15,7 @@ pub(crate) fn is_non_void_search_form_tag(tag_name: &str) -> bool {
 pub(crate) fn validate_safe_form_action(raw: &str) -> Result<(), &'static str> {
     let decoded = decode_html_entities_for_url(raw);
     if decoded.bytes().any(|b| b <= 0x1f || b == 0x7f) {
-        return Err("C-SEC cấm ký tự điều khiển trong action của <form>.");
+        return Err("C-SEC forbids control characters in <form> action.");
     }
     let trimmed = decoded.trim();
     if trimmed.is_empty()
@@ -28,17 +28,17 @@ pub(crate) fn validate_safe_form_action(raw: &str) -> Result<(), &'static str> {
         || trimmed.contains("//")
         || trimmed.contains("..")
     {
-        return Err("C-SEC chỉ cho phép <form action> là đường dẫn nội bộ an toàn.");
+        return Err("C-SEC only allows safe internal paths for <form action>.");
     }
     if trimmed != "/" {
         for seg in trimmed[1..].split('/') {
             if seg.is_empty() || seg == "." || seg == ".." {
-                return Err("C-SEC cấm phân đoạn rỗng hoặc chấm trong action của <form>.");
+                return Err("C-SEC forbids empty or dot segments in <form> action.");
             }
         }
         let first_seg = trimmed[1..].split('/').next().unwrap_or("");
         if opendash_core::id::is_reserved_system_root(&first_seg.to_ascii_lowercase()) {
-            return Err("C-SEC cấm <form action> trỏ vào tiền tố hệ thống được bảo vệ.");
+            return Err("C-SEC forbids <form action> from targeting protected system prefixes.");
         }
     }
     Ok(())
@@ -86,26 +86,26 @@ pub(crate) fn advance_depths_with_strict(
         "svg" => {
             next.svg = step_foreign(
                 next.svg,
-                "Thẻ </svg> không có thẻ mở.",
-                "SVG lồng nhau quá sâu.",
+                "The </svg> tag has no opening tag.",
+                "SVG nesting is too deep.",
             )?;
         }
         "math" => {
             next.math = step_foreign(
                 next.math,
-                "Thẻ </math> không có thẻ mở.",
-                "MathML lồng nhau quá sâu.",
+                "The </math> tag has no opening tag.",
+                "MathML nesting is too deep.",
             )?;
         }
         "form" => {
             next.form = if is_close {
                 next.form
                     .checked_sub(1)
-                    .ok_or("Thẻ </form> không có thẻ mở.")?
+                    .ok_or("The </form> tag has no opening tag.")?
             } else if self_closing {
-                return Err("Thẻ <form> không được tự đóng.");
+                return Err("The <form> tag must not be self-closing.");
             } else if next.form > 0 {
-                return Err("C-SEC cấm lồng thẻ <form> bên trong <form>.");
+                return Err("C-SEC forbids nesting <form> inside <form>.");
             } else {
                 1
             };
@@ -113,29 +113,29 @@ pub(crate) fn advance_depths_with_strict(
         "foreignobject" if strict_block => {
             next.foreign_object = step_foreign(
                 next.foreign_object,
-                "Thẻ </foreignObject> không có thẻ mở.",
-                "foreignObject lồng nhau quá sâu.",
+                "The </foreignObject> tag has no opening tag.",
+                "foreignObject nesting is too deep.",
             )?;
         }
         "a" if strict_block => {
             next.a = step_interactive(
                 next.a,
-                "Thẻ </a> không có thẻ mở.",
-                "Thẻ <a> lồng nhau quá sâu.",
+                "The </a> tag has no opening tag.",
+                "The <a> tag nesting is too deep.",
             )?;
         }
         "button" if strict_block => {
             next.button = step_interactive(
                 next.button,
-                "Thẻ </button> không có thẻ mở.",
-                "Thẻ <button> lồng nhau quá sâu.",
+                "The </button> tag has no opening tag.",
+                "The <button> tag nesting is too deep.",
             )?;
         }
         "summary" if strict_block => {
             next.summary = step_interactive(
                 next.summary,
-                "Thẻ </summary> không có thẻ mở.",
-                "Thẻ <summary> lồng nhau quá sâu.",
+                "The </summary> tag has no opening tag.",
+                "The <summary> tag nesting is too deep.",
             )?;
         }
         _ => {}
@@ -153,7 +153,7 @@ pub(crate) fn validate_search_form_attr_value(
     match (tag_name, attr_name) {
         ("form", "method") => {
             if attr_expr_count != 0 {
-                return Err("C-SEC cấm nội suy động trong thuộc tính method của <form>.");
+                return Err("C-SEC forbids dynamic interpolation in the method attribute of <form>.");
             }
             let decoded = decode_html_entities_for_url(attr_static_buf);
             if !decoded.trim().eq_ignore_ascii_case("get") {
@@ -168,7 +168,7 @@ pub(crate) fn validate_search_form_attr_value(
         }
         ("input", "type") => {
             if attr_expr_count != 0 {
-                return Err("C-SEC cấm nội suy động trong type của <input>.");
+                return Err("C-SEC forbids dynamic interpolation in the type of <input>.");
             }
             let decoded = decode_html_entities_for_url(attr_static_buf);
             let ty = decoded.trim().to_ascii_lowercase();
@@ -176,17 +176,17 @@ pub(crate) fn validate_search_form_attr_value(
                 ty.as_str(),
                 "search" | "text" | "hidden" | "submit" | "reset" | "radio"
             ) {
-                return Err("C-SEC chỉ cho phép input type search/text/hidden/submit/reset/radio.");
+                return Err("C-SEC only allows input types search/text/hidden/submit/reset/radio.");
             }
         }
         ("button", "type") => {
             if attr_expr_count != 0 {
-                return Err("C-SEC cấm nội suy động trong type của <button>.");
+                return Err("C-SEC forbids dynamic interpolation in the type of <button>.");
             }
             let decoded = decode_html_entities_for_url(attr_static_buf);
             let ty = decoded.trim().to_ascii_lowercase();
             if !matches!(ty.as_str(), "submit" | "reset" | "button") {
-                return Err("C-SEC chỉ cho phép button type submit/reset/button.");
+                return Err("C-SEC only allows button types submit/reset/button.");
             }
         }
         _ => {}
@@ -204,7 +204,7 @@ pub(crate) fn validate_post_render_form_attrs(
             validate_search_form_attr_value("form", "action", action, 0, &mut form_has_action)?;
         }
         if !form_has_action {
-            return Err("C-SEC yêu cầu <form> có thuộc tính action hợp lệ.");
+            return Err("C-SEC requires <form> to have a valid action attribute.");
         }
         if let Some(method) = attrs.get("method") {
             let mut unused = false;

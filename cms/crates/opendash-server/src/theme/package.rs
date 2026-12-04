@@ -66,7 +66,7 @@ pub(crate) fn theme_entry_cap_and_allowlist(rel_path: &str) -> Result<usize, &'s
         if opendash_core::icons::valid_custom_icon_name(stem) {
             return Ok(opendash_core::icons::MAX_CUSTOM_ICON_SVG_BYTES);
         }
-        return Err("Tên file icon SVG không hợp lệ.");
+        return Err("Invalid SVG icon filename.");
     }
     let top_dir = parent.split('/').next().unwrap_or("");
     match parent {
@@ -76,7 +76,7 @@ pub(crate) fn theme_entry_cap_and_allowlist(rel_path: &str) -> Result<usize, &'s
         }
         "patterns" if is_json => Ok(V2_MAX_TEXT_BYTES),
         "languages" if is_l10n => Ok(1024 * 1024),
-        _ => Err("Gói theme v1 chứa file ngoài root hoặc các thư mục được phép."),
+        _ => Err("Theme v1 package contains a file outside the root or allowed directories."),
     }
 }
 
@@ -162,7 +162,7 @@ pub(super) fn walk_theme_dir(
         let entry = entry.map_err(|e| format!("Lỗi đọc mục thư mục theme: {e}"))?;
         let file_name = entry.file_name();
         let name = file_name.to_str().ok_or_else(|| {
-            "Tên file hoặc thư mục trong theme không phải UTF-8 hợp lệ.".to_owned()
+            "Theme file or directory name is not valid UTF-8.".to_owned()
         })?;
         if name.starts_with('.') {
             return Err(format!("Không cho phép entry ẩn trong theme: {name}"));
@@ -310,7 +310,7 @@ pub(super) fn build_theme_check_summary(pkg: &ThemePackage) -> Result<ThemeCheck
 pub fn check_theme_path(path: &Path) -> Result<ThemeCheckSummary, String> {
     let meta = std::fs::metadata(path).map_err(|e| {
         format!(
-            "Không thể truy cập đường dẫn theme '{}': {e}",
+            "Could not access theme path '{}': {e}",
             path.display()
         )
     })?;

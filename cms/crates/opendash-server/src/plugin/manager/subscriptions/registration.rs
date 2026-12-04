@@ -363,10 +363,11 @@ impl PluginManager {
             return Err((
                 StatusCode::SERVICE_UNAVAILABLE,
                 PluginRunResponse {
+                    core_origin: true,
                     success: false,
                     data: None,
                     error: Some(
-                        "Hệ thống đang ở safe mode sau khi khôi phục; theme functions bị tạm khóa."
+                        "The system is in safe mode after restoration; theme functions are temporarily locked."
                             .into(),
                     ),
                     code: Some("safe_mode".into()),
@@ -381,9 +382,10 @@ impl PluginManager {
                 return Err((
                     StatusCode::NOT_FOUND,
                     PluginRunResponse {
+                    core_origin: true,
                         success: false,
                         data: None,
-                        error: Some("Theme functions không tồn tại hoặc đã đổi theme.".into()),
+                        error: Some("Theme functions do not exist or the theme has changed.".into()),
                         code: Some("not_found".into()),
                         correlation_id,
                         confirmation: None,
@@ -394,6 +396,7 @@ impl PluginManager {
                 return Err((
                     StatusCode::INTERNAL_SERVER_ERROR,
                     PluginRunResponse {
+                    core_origin: true,
                         success: false,
                         data: None,
                         error: Some(err),
@@ -449,6 +452,7 @@ impl PluginManager {
                     .await;
                 }
                 Ok(PluginRunResponse {
+                    core_origin: true,
                     success: true,
                     data: Some(val),
                     error: None,
@@ -489,6 +493,7 @@ impl PluginManager {
                 Err((
                     StatusCode::BAD_REQUEST,
                     PluginRunResponse {
+                    core_origin: matches!(err, PluginError::Disabled | PluginError::NotFound | PluginError::OutOfFuel | PluginError::Timeout | PluginError::BadPointer | PluginError::ConcurrencyLimit),
                         success: false,
                         data: None,
                         error: Some(err_msg),
@@ -518,6 +523,7 @@ impl PluginManager {
             return Err((
                 StatusCode::SERVICE_UNAVAILABLE,
                 PluginRunResponse {
+                    core_origin: true,
                     success: false,
                     data: None,
                     error: Some(
@@ -540,6 +546,7 @@ impl PluginManager {
                     (
                         StatusCode::CONFLICT,
                         PluginRunResponse {
+                    core_origin: true,
                             success: false,
                             data: None,
                             error: Some(err),
@@ -553,6 +560,7 @@ impl PluginManager {
                     (
                         StatusCode::NOT_FOUND,
                         PluginRunResponse {
+                    core_origin: true,
                             success: false,
                             data: None,
                             error: Some("Plugin không tồn tại.".into()),
@@ -576,6 +584,7 @@ impl PluginManager {
                     (
                         StatusCode::INTERNAL_SERVER_ERROR,
                         PluginRunResponse {
+                    core_origin: true,
                             success: false,
                             data: None,
                             error: Some(format!("Lỗi cơ sở dữ liệu: {e}")),
@@ -591,6 +600,7 @@ impl PluginManager {
                 return Err((
                     StatusCode::NOT_FOUND,
                     PluginRunResponse {
+                    core_origin: true,
                         success: false,
                         data: None,
                         error: Some("Plugin không tồn tại.".into()),
@@ -605,6 +615,7 @@ impl PluginManager {
                 return Err((
                     StatusCode::BAD_REQUEST,
                     PluginRunResponse {
+                    core_origin: true,
                         success: false,
                         data: None,
                         error: Some("Plugin chưa được bật hoặc đã bị vô hiệu hóa.".into()),
@@ -618,10 +629,11 @@ impl PluginManager {
                 return Err((
                     StatusCode::NOT_FOUND,
                     PluginRunResponse {
+                    core_origin: true,
                         success: false,
                         data: None,
                         error: Some(
-                            "Plugin chỉ có ở chế độ dev; hãy khởi chạy kèm --dev-plugin hoặc cài bản ZIP chính thức."
+                            "Plugin is only available in dev mode; start with --dev-plugin or install an official ZIP package."
                                 .into(),
                         ),
                         code: Some("dev_plugin_unmounted".into()),
@@ -635,6 +647,7 @@ impl PluginManager {
                 (
                     StatusCode::INTERNAL_SERVER_ERROR,
                     PluginRunResponse {
+                    core_origin: true,
                         success: false,
                         data: None,
                         error: Some(format!("Manifest trong database không hợp lệ: {e}")),
@@ -657,6 +670,7 @@ impl PluginManager {
                 (
                     StatusCode::CONFLICT,
                     PluginRunResponse {
+                    core_origin: true,
                         success: false,
                         data: None,
                         error: Some(err),
@@ -712,6 +726,7 @@ impl PluginManager {
                 }
 
                 Ok(PluginRunResponse {
+                    core_origin: true,
                     success: true,
                     data: Some(val),
                     error: None,
@@ -753,6 +768,7 @@ impl PluginManager {
                 Err((
                     StatusCode::BAD_REQUEST,
                     PluginRunResponse {
+                    core_origin: matches!(err, PluginError::Disabled | PluginError::NotFound | PluginError::OutOfFuel | PluginError::Timeout | PluginError::BadPointer | PluginError::ConcurrencyLimit),
                         success: false,
                         data: None,
                         error: Some(err_msg),

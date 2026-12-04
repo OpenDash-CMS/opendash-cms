@@ -368,11 +368,11 @@ pub(crate) fn check_block_expr_restrictions(
     match expr {
         Expr::Var(v) => {
             if v.id == "theme_options" {
-                return Err("Template block không được truy cập theme_options.");
+                return Err("Block template must not access theme_options.");
             }
             if v.id == "children_html" {
                 return Err(
-                    "children_html chỉ được xuất trực tiếp dưới dạng bare {{ children_html }} ở thân Container.",
+                    "children_html may only be output directly as bare {{ children_html }} in the Container body.",
                 );
             }
             Ok(())
@@ -385,7 +385,7 @@ pub(crate) fn check_block_expr_restrictions(
             }
             check_block_expr_restrictions(&g.subscript_expr, scopes, policy)?;
             if block_expr_touches_sensitive(&g.subscript_expr, scopes, policy) {
-                return Err("Khóa tra cứu menus[...] phải là biểu thức scalar an toàn.");
+                return Err("The menus[...] lookup key must be a safe scalar expression.");
             }
             Ok(())
         }
@@ -569,7 +569,7 @@ pub(crate) fn walk_block_ast_sequence(
         states = next_states;
         scopes = next_scopes;
         if states.len() > MAX_THEME_WALKER_STATES {
-            return Err("Quá nhiều trạng thái HTML trong template block.");
+            return Err("Too many HTML states in the block template.");
         }
     }
     Ok((states, scopes))

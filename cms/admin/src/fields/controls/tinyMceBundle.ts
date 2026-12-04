@@ -10,3 +10,5 @@ import 'tinymce/plugins/lists';
 import 'tinymce/plugins/link';
 import 'tinymce/plugins/table';
 export default tinymce;
+
+export { registerTinyMceLanguage } from '../../i18n/tinyMceLocale.ts';

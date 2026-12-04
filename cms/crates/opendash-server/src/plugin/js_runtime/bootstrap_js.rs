@@ -40,7 +40,7 @@ pub fn validate_js_module_syntax(source: &str) -> Result<(), String> {
     configure_runtime_limits(&mut ctx);
     Script::parse(Source::from_bytes(source.as_bytes()), None, &mut ctx)
         .map(|_| ())
-        .map_err(|err| format!("Lỗi cú pháp JavaScript: {err}"))
+        .map_err(|err| format!("JavaScript syntax error: {err}"))
 }
 
 pub(super) fn js_internal_host_call(
@@ -57,13 +57,13 @@ pub(super) fn js_internal_host_call(
         let mut borrow = cell.borrow_mut();
         let Some(bridge) = borrow.as_mut() else {
             return Err(JsNativeError::error()
-                .with_message("OpenDash host bridge không khả dụng.")
+                .with_message("OpenDash host bridge is unavailable.")
                 .into());
         };
         if bridge.in_registration {
             return Err(JsNativeError::error()
                 .with_message(
-                    "top_level_host_call_forbidden: Không được gọi Host Op ở top-level; hãy gọi bên trong callback od.on/addFilter/addAction/addRoute.",
+                    "top_level_host_call_forbidden: Host Ops must not be called at top level; call them inside an od.on/addFilter/addAction/addRoute callback.",
                 )
                 .into());
         }
@@ -439,7 +439,7 @@ pub(super) const OD_BOOTSTRAP_JS: &str = r#"
     if (kind === "manual") {
       const list = _hooks["plugin/manual_run"];
       if (!list || list.length === 0) {
-        return { ok: false, error_type: "invalid_output", error: "Không tìm thấy JS handler cho 'plugin/manual_run'." };
+        return { ok: false, error_type: "invalid_output", error: "JS handler for 'plugin/manual_run' not found." };
       }
       let out = {};
       for (let i = 0; i < list.length; i++) {

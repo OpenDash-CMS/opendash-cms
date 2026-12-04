@@ -233,7 +233,7 @@ pub async fn media_variants_regenerate(
                     let mut cur = std::io::Cursor::new(Vec::new());
                     thumb
                         .write_to(&mut cur, image::ImageFormat::Png)
-                        .map_err(|_| ApiError::internal("Không tạo được ảnh thumbnail tạm."))?;
+                        .map_err(|_| ApiError::internal("Could not create temporary thumbnail image."))?;
                     cur.into_inner().len()
                 }
             };

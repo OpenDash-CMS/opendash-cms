@@ -25,25 +25,25 @@ pub(crate) fn validate_and_collect_plugin_l10n(
     raw_files: &BTreeMap<String, Vec<u8>>,
 ) -> Result<BTreeMap<String, Vec<u8>>, &'static str> {
     if raw_files.len() > MAX_PLUGIN_L10N_FILES {
-        return Err("Plugin vượt quá tối đa 32 tệp bản địa hóa trong languages/.");
+        return Err("Plugin exceeds the maximum of 32 localization files in languages/.");
     }
     let mut validated = BTreeMap::new();
     for (rel, bytes) in raw_files {
         let clean = validate_theme_relative_path(rel)?;
         if !is_supported_l10n_rel_path(&clean) {
-            return Err("Tệp trong languages/ chỉ hỗ trợ .pot, .po, .mo phẳng hợp lệ.");
+            return Err("Files in languages/ must be valid flat .pot, .po, or .mo files.");
         }
         if bytes.len() > MAX_PLUGIN_L10N_FILE_BYTES {
-            return Err("Tệp trong languages/ vượt quá giới hạn 256 KiB.");
+            return Err("File in languages/ exceeds the limit of 256 KiB.");
         }
         if clean.ends_with(".mo") {
             opendash_core::l10n::parse_mo(bytes)
-                .map_err(|_| "File .mo trong languages/ không hợp lệ.")?;
+                .map_err(|_| "Invalid .mo file in languages/.")?;
         } else {
             let text = std::str::from_utf8(bytes)
-                .map_err(|_| "File .po/.pot trong languages/ phải là UTF-8.")?;
+                .map_err(|_| "The .po/.pot file in languages/ must be UTF-8.")?;
             opendash_core::l10n::parse_po(text)
-                .map_err(|_| "File .po/.pot trong languages/ không hợp lệ.")?;
+                .map_err(|_| "Invalid .po/.pot file in languages/.")?;
         }
         validated.insert(clean, bytes.clone());
     }
@@ -57,39 +57,39 @@ pub(crate) fn read_and_validate_plugin_l10n_dir(
     let meta = match fs::symlink_metadata(&lang_dir) {
         Ok(m) => m,
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(BTreeMap::new()),
-        Err(e) => return Err(format!("Không đọc được thư mục languages/: {e}")),
+        Err(e) => return Err(format!("Could not read languages/ directory: {e}")),
     };
     if meta.file_type().is_symlink() || !meta.is_dir() {
-        return Err("Thư mục languages/ trong revision plugin không hợp lệ.".to_owned());
+        return Err("Invalid languages/ directory in plugin revision.".to_owned());
     }
     crate::secrets::ensure_no_reparse_or_symlink(&lang_dir)
-        .map_err(|_| "Thư mục languages/ chứa symlink bị cấm.".to_owned())?;
+        .map_err(|_| "The languages/ directory contains a forbidden symlink.".to_owned())?;
 
     let mut raw = BTreeMap::new();
     let entries =
-        fs::read_dir(&lang_dir).map_err(|e| format!("Không thể duyệt languages/: {e}"))?;
+        fs::read_dir(&lang_dir).map_err(|e| format!("Could not traverse languages/: {e}"))?;
     for entry in entries {
-        let entry = entry.map_err(|e| format!("Lỗi đọc entry trong languages/: {e}"))?;
+        let entry = entry.map_err(|e| format!("Error reading entry in languages/: {e}"))?;
         let fname = entry.file_name();
         let name = fname
             .to_str()
-            .ok_or_else(|| "Tên tệp languages/ không phải UTF-8.".to_owned())?;
+            .ok_or_else(|| "Filename in languages/ is not UTF-8.".to_owned())?;
         let rel = format!("languages/{name}");
         let p = entry.path();
         let emeta = fs::symlink_metadata(&p)
-            .map_err(|e| format!("Không kiểm tra được metadata '{rel}': {e}"))?;
+            .map_err(|e| format!("Could not inspect metadata for '{rel}': {e}"))?;
         if emeta.file_type().is_symlink() || !emeta.is_file() {
-            return Err(format!("Mục '{rel}' không phải file thường hợp lệ."));
+            return Err(format!("Entry '{rel}' is not a valid regular file."));
         }
         crate::secrets::ensure_no_reparse_or_symlink(&p)
-            .map_err(|_| format!("Tệp '{rel}' chứa symlink bị cấm."))?;
+            .map_err(|_| format!("File '{rel}' contains a forbidden symlink."))?;
         if emeta.len() > MAX_PLUGIN_L10N_FILE_BYTES as u64 {
-            return Err(format!("Tệp '{rel}' vượt quá giới hạn 256 KiB."));
+            return Err(format!("File '{rel}' exceeds the limit of 256 KiB."));
         }
-        let bytes = fs::read(&p).map_err(|e| format!("Không thể đọc '{rel}': {e}"))?;
+        let bytes = fs::read(&p).map_err(|e| format!("Could not read '{rel}': {e}"))?;
         raw.insert(rel, bytes);
         if raw.len() > MAX_PLUGIN_L10N_FILES {
-            return Err("Revision plugin vượt quá 32 tệp languages/.".to_owned());
+            return Err("Plugin revision exceeds 32 languages/ files.".to_owned());
         }
     }
     validate_and_collect_plugin_l10n(&raw).map_err(str::to_owned)
@@ -138,10 +138,10 @@ pub(crate) fn write_staged_plugin_l10n_dir(
         return Ok(());
     }
     fs::create_dir_all(staging_dir.join("languages"))
-        .map_err(|e| format!("Không thể tạo thư mục languages/: {e}"))?;
+        .map_err(|e| format!("Could not create languages/ directory: {e}"))?;
     for (rel, bytes) in l10n_files {
         if !is_supported_l10n_rel_path(rel) {
-            return Err("Đường dẫn languages/ plugin không hợp lệ.".to_owned());
+            return Err("Invalid plugin languages/ path.".to_owned());
         }
         crate::storage::plugin::write_durable_file(&staging_dir.join(rel), bytes)?;
     }

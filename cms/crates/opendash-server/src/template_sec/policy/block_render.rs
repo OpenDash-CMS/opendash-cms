@@ -182,7 +182,7 @@ pub fn render_block_csec_compiled(
         .saturating_add(local_rt_count)
         > MAX_RICHTEXT_NONCES_PER_REQUEST
     {
-        return Err("Số lượng khối RichText vượt giới hạn 128/request.");
+        return Err("The number of RichText blocks exceeds the limit of 128/request.");
     }
     let fuel_cap = if inputs.loop_context.is_some() {
         5_000

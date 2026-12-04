@@ -17,9 +17,9 @@ fn parse_term_ref_ids(spec: &FieldSpec, val: &Value) -> Result<Vec<i64>, &'stati
     if spec.multiple {
         let arr = val
             .as_array()
-            .ok_or("Giá trị trường term_ref (multiple) phải là mảng ID nguyên dương.")?;
+            .ok_or("The term_ref (multiple) field value must be an array of positive integer IDs.")?;
         if arr.len() > MAX_TERM_REF_ITEMS {
-            return Err("Giá trị trường term_ref vượt quá số lượng cho phép.");
+            return Err("The term_ref field value exceeds the allowed count.");
         }
         let mut seen = BTreeSet::new();
         let mut out = Vec::with_capacity(arr.len());
@@ -27,7 +27,7 @@ fn parse_term_ref_ids(spec: &FieldSpec, val: &Value) -> Result<Vec<i64>, &'stati
             let id = item
                 .as_i64()
                 .filter(|n| *n > 0)
-                .ok_or("Giá trị trường term_ref chứa ID không hợp lệ.")?;
+                .ok_or("The term_ref field value contains an invalid ID.")?;
             if seen.insert(id) {
                 out.push(id);
             }
@@ -37,7 +37,7 @@ fn parse_term_ref_ids(spec: &FieldSpec, val: &Value) -> Result<Vec<i64>, &'stati
     let id = val
         .as_i64()
         .filter(|n| *n > 0)
-        .ok_or("Giá trị trường term_ref phải là ID nguyên dương.")?;
+        .ok_or("The term_ref field value must be a positive integer ID.")?;
     Ok(vec![id])
 }
 

@@ -245,7 +245,7 @@ export function StudioBlockCatalog({
         if (items.length === 0) return null;
         return (
           <div className="space-y-2" key={category.key}>
-            <h3 className="text-xs font-semibold text-slate-600">{category.title}</h3>
+            <h3 className="text-xs font-semibold text-slate-600">{metadataLabel(category, 'title', category.title)}</h3>
             <div className="grid grid-cols-2 gap-2">
               {items.map(item => {
                 const blocked = insertionReason(item.schema);
@@ -291,7 +291,7 @@ export function StudioBlockCatalog({
                               data-preset-key={preset.key}
                               className="rounded border border-slate-200 bg-slate-50 px-2 py-1.5 text-left text-[11px] font-medium text-slate-700 hover:border-sky-300 hover:bg-sky-50 disabled:cursor-not-allowed disabled:opacity-50"
                             >
-                              {preset.title}
+                              {metadataLabel(preset, 'title', preset.title)}
                             </button>
                           );
                         })}

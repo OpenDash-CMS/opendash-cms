@@ -1,3 +1,4 @@
+import { metadataLabel } from '../../i18n/metadata.ts';
 import { useState } from 'react';
 import { useI18n } from '../../i18n/index.tsx';
 import { AdminAlert } from '../../components/AdminPrimitives.tsx';
@@ -10,7 +11,6 @@ const reportError=(e:unknown,fallback:string)=>{setError(e instanceof Error?e.me
 const setSelectedSub=onUpdate;
 const loadAll=onChanged;
 return <div>{error&&<AdminAlert tone="error">{error}</AdminAlert>}
-
             <div className="mt-4 rounded border border-zinc-200 bg-zinc-50 p-3 text-sm">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <strong className="text-zinc-900">{__("Message details #{{id}}", { id: selectedSub.id })}</strong>
@@ -19,7 +19,7 @@ return <div>{error&&<AdminAlert tone="error">{error}</AdminAlert>}
               <dl className="mt-2 space-y-1.5">
                 {selectedSub.schema_snapshot.fields.map((field) => (
                   <div key={field.key} className="grid grid-cols-1 gap-1 sm:grid-cols-3 sm:gap-2">
-                    <dt className="font-medium text-zinc-700">{field.label}</dt>
+                    <dt className="font-medium text-zinc-700">{metadataLabel(field, 'label', field.label)}</dt>
                     <dd className="whitespace-pre-wrap break-words text-zinc-900 sm:col-span-2">
                       {String(selectedSub.values[field.key] ?? '')}
                     </dd>

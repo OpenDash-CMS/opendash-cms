@@ -25,7 +25,7 @@ pub async fn plugin_action(
         match serde_json::from_slice(&bytes) {
             Ok(v) => v,
             Err(e) => {
-                return Ok((
+                return Ok(crate::l10n::error_policy::core_json_error((
                     StatusCode::BAD_REQUEST,
                     Json(serde_json::json!({
                         "success": false,
@@ -35,7 +35,7 @@ pub async fn plugin_action(
                         "correlation_id": ""
                     })),
                 )
-                    .into_response());
+                    .into_response(), vec!["/error".to_owned()]));
             }
         }
     };
@@ -75,7 +75,7 @@ pub async fn plugin_action(
                 .into_response())
         }
         Err((status, resp)) => {
-            Ok(crate::l10n::error_policy::plugin_error_response((status, [(header::CACHE_CONTROL, "no-store")], Json(&resp)).into_response(), resp.code.as_deref()))
+            Ok(crate::l10n::error_policy::plugin_error_response((status, [(header::CACHE_CONTROL, "no-store")], Json(&resp)).into_response(), resp.code.as_deref(), resp.core_origin))
         }
     }
 }
@@ -125,7 +125,7 @@ pub async fn plugin_action_confirm_lifecycle(
                 .into_response())
         }
         Err((status, resp)) => {
-            Ok(crate::l10n::error_policy::plugin_error_response((status, [(header::CACHE_CONTROL, "no-store")], Json(&resp)).into_response(), resp.code.as_deref()))
+            Ok(crate::l10n::error_policy::plugin_error_response((status, [(header::CACHE_CONTROL, "no-store")], Json(&resp)).into_response(), resp.code.as_deref(), resp.core_origin))
         }
     }
 }
@@ -369,7 +369,7 @@ pub async fn plugin_ui_schema(
                     data_action: None,
                     kind: "field".into(),
                     id: "payload".into(),
-                    label: Some("Dữ liệu".into()),
+                    label: Some("Data".into()),
                     field_type: Some("text".into()),
                     action_id: None,
                     page_size: None,
@@ -382,7 +382,7 @@ pub async fn plugin_ui_schema(
                     data_action: None,
                     kind: "button".into(),
                     id: format!("submit-{}", action.id),
-                    label: Some("Thực thi".into()),
+                    label: Some("Run".into()),
                     field_type: None,
                     action_id: Some(action.id.clone()),
                     page_size: None,
@@ -404,7 +404,18 @@ pub async fn plugin_ui_schema(
         }],
     };
     validate_declarative_ui_schema_v1(&schema, &allowed_actions).map_err(ApiError::bad_request)?;
-    Ok(Json(schema).into_response())
+    let mut response = Json(&schema).into_response();
+    let mut labels = Vec::new();
+    for index in 0..schema.screens[0].nodes.len() {
+        for (child, msgid) in [(0, "Data"), (1, "Run")] {
+            labels.push(crate::l10n::metadata_projection::MetadataBinding {
+                pointer: format!("/screens/0/nodes/{index}/children/{child}/label"),
+                scope: crate::l10n::L10nScope::Core, domain: "opendash".into(), msgid: msgid.into(),
+            });
+        }
+    }
+    response.extensions_mut().insert(crate::l10n::metadata_projection::TrustedMetadataLeaves(labels));
+    Ok(response)
 }
 
 #[derive(Debug, Default, serde::Deserialize)]

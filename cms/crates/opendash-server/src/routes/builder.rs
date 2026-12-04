@@ -64,7 +64,7 @@ pub async fn builder() -> Response {
         None => (
             StatusCode::INTERNAL_SERVER_ERROR,
             [(header::CONTENT_TYPE, "text/plain; charset=utf-8")],
-            "Giao diện quản trị chưa được đóng gói.",
+            "Admin interface has not been bundled.",
         )
             .into_response(),
     }
@@ -113,7 +113,7 @@ pub async fn serve_asset(axum::extract::Path(path): axum::extract::Path<String>)
         None => (
             StatusCode::NOT_FOUND,
             [(header::CONTENT_TYPE, "text/plain; charset=utf-8")],
-            "Asset không tồn tại.",
+            "Asset does not exist.",
         )
             .into_response(),
     }

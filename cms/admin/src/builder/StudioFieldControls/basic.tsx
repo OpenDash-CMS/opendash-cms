@@ -1,7 +1,7 @@
+import { metadataLabel } from '../../i18n/metadata.ts';
 import { useI18n } from '../../i18n/index.tsx';
 import { useEffect, useId, useState } from 'react';
 import { RESET_BTN_CLASS, TW_GAP_STEPS, pxToTwStep, ResponsiveDot, type ResponsiveDotInfo } from './shared.tsx';
-
 export function ToggleSwitchControl({
   id, label, description, checked, disabled = false, onChange, testId,
 }: {
@@ -348,7 +348,7 @@ export function SegmentedButtonsControl({
                   ? 'bg-sky-600 font-semibold text-white shadow-xs'
                   : 'text-zinc-600 hover:bg-white/80 hover:text-zinc-900')}
             >
-              {opt.label}
+              {metadataLabel(opt, 'label', opt.label)}
             </button>
           );
         })}

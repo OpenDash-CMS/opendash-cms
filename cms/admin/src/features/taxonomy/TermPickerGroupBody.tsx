@@ -1,8 +1,8 @@
+import { metadataLabel } from '../../i18n/metadata.ts';
 import React from 'react';
 import type { TaxonomyDefinition, TaxonomyTerm } from '../../api/taxonomy.ts';
 import type { TermPickerStyle } from '../../fields/types.ts';
 import { __, _x } from '../../i18n/index.tsx';
-
 export interface TermPickerGroupItem {
   kind: string;
   title: string;
@@ -104,7 +104,7 @@ export const TermPickerGroupBody: React.FC<TermPickerGroupBodyProps> = ({
 
       {effectiveStyle === 'select' && (
         <select
-          aria-label={group.title}
+          aria-label={metadataLabel(group, 'title', group.title)}
           data-testid={`term-select-${group.kind}`}
           disabled={disabled || loading || hasError}
           value={

@@ -1,3 +1,4 @@
+import { metadataLabel } from '../../i18n/metadata.ts';
 import { ContactInboxPanel } from './ContactInboxPanel.tsx';
 import { snakeKeyFromLabel, uniqueFieldKey, moveArrayItem } from '../field-groups/fieldBuilderHelpers.ts';
 import { slugFromTitle } from '../editor/singleEditHelpers.ts';
@@ -15,7 +16,6 @@ import {
 } from '../../api/contact.ts';
 import { AdminAlert, AdminTabPanel, AdminTabs } from '../../components/AdminPrimitives.tsx';
 import { ConfirmDialog } from '../../components/ConfirmDialog.tsx';
-
 type ContactTabId = 'forms' | 'inbox';
 
 interface Props {
@@ -220,7 +220,7 @@ export function ContactPanel({ csrfToken, initialTab = 'forms', onDirtyChange, o
                   selectedId === f.id ? 'bg-zinc-900 text-white' : 'bg-zinc-100 text-zinc-700 hover:bg-zinc-200'
                 }`}
               >
-                {f.title} (#{f.id})
+                {metadataLabel(f, 'title', f.title)} (#{f.id})
               </button>
             ))}
           </div>
@@ -257,7 +257,7 @@ export function ContactPanel({ csrfToken, initialTab = 'forms', onDirtyChange, o
               </label>
               <label className="block text-xs font-medium text-zinc-700">{__("Reply-To field (optional)")}
                 <select value={replyToField} onChange={e=>setReplyToField(e.target.value)} className="mt-1 w-full rounded border border-zinc-300 px-2.5 py-1.5 text-sm">
-                  <option value="">{__("None")}</option>{fields.filter(f=>f.kind==='email').map(f=><option key={f.key} value={f.key}>{f.label}</option>)}
+                  <option value="">{__("None")}</option>{fields.filter(f=>f.kind==='email').map(f=><option key={f.key} value={f.key}>{metadataLabel(f, 'label', f.label)}</option>)}
                 </select>
               </label>
             </div>

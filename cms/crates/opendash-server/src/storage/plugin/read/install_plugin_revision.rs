@@ -80,11 +80,11 @@ pub async fn install_plugin_revision_with_l10n(
     .bind(&manifest.version)
     .fetch_optional(db_pool)
     .await
-    .map_err(|e| PluginStorageError::Internal(format!("Lỗi truy vấn plugin_revisions: {e}")))?;
+    .map_err(|e| PluginStorageError::Internal(format!("Error querying plugin_revisions: {e}")))?;
     if let Some((_, existing_digest)) = &existing_by_version {
         if existing_digest != &revision_digest {
             return Err(PluginStorageError::Conflict(format!(
-                "Phiên bản '{}' của plugin '{}' đã tồn tại với nội dung khác.",
+                "Version '{}' of plugin '{}' already exists with different content.",
                 manifest.version, manifest.id
             )));
         }
@@ -123,7 +123,7 @@ pub async fn install_plugin_revision_with_l10n(
     let mut tx = db_pool
         .begin()
         .await
-        .map_err(|e| PluginStorageError::Internal(format!("Lỗi mở transaction plugin: {e}")))?;
+        .map_err(|e| PluginStorageError::Internal(format!("Error opening plugin transaction: {e}")))?;
     // Upsert plugin row first so FK plugin_revisions(plugin_id) -> plugins(id) is satisfied.
     sqlx::query(
         "INSERT INTO plugins (id, version, name, description, manifest_json, wasm_blob, enabled, last_error, revision_generation, cas_version, updated_at)
@@ -157,12 +157,12 @@ pub async fn install_plugin_revision_with_l10n(
     .bind(&manifest.version)
     .fetch_optional(&mut *tx)
     .await
-    .map_err(|e| PluginStorageError::Internal(format!("Lỗi kiểm tra revision plugin: {e}")))?;
+    .map_err(|e| PluginStorageError::Internal(format!("Plugin revision check error: {e}")))?;
 
     let revision_id = if let Some((rev_id, existing_digest)) = existing_rev {
         if existing_digest != revision_digest {
             return Err(PluginStorageError::Conflict(format!(
-                "Phiên bản '{}' của plugin '{}' đã tồn tại với nội dung khác.",
+                "Version '{}' of plugin '{}' already exists with different content.",
                 manifest.version, manifest.id
             )));
         }
@@ -180,7 +180,7 @@ pub async fn install_plugin_revision_with_l10n(
         .bind(blocks_json.as_deref().unwrap_or("{}"))
         .execute(&mut *tx)
         .await
-        .map_err(|e| PluginStorageError::Internal(format!("Lỗi tạo plugin_revisions: {e}")))?;
+        .map_err(|e| PluginStorageError::Internal(format!("Error creating plugin_revisions: {e}")))?;
         res.last_insert_rowid()
     };
 
@@ -190,7 +190,7 @@ pub async fn install_plugin_revision_with_l10n(
         .execute(&mut *tx)
         .await
         .map_err(|e| {
-            PluginStorageError::Internal(format!("Lỗi cập nhật active_revision_id: {e}"))
+            PluginStorageError::Internal(format!("Error updating active_revision_id: {e}"))
         })?;
 
     crate::storage::content::sync_plugin_cnt_declarations_in_tx(
@@ -241,11 +241,11 @@ pub async fn install_plugin_revision_with_l10n(
         .map_err(map_cnt_err)?;
     crate::storage::plugin_projections::delete_plugin_projections_in_tx(&mut tx, &manifest.id)
         .await
-        .map_err(|e| PluginStorageError::Internal(format!("Lỗi xóa plugin projections cũ: {e}")))?;
+        .map_err(|e| PluginStorageError::Internal(format!("Error deleting old plugin projections: {e}")))?;
 
     tx.commit()
         .await
-        .map_err(|e| PluginStorageError::Internal(format!("Lỗi commit cài đặt plugin: {e}")))?;
+        .map_err(|e| PluginStorageError::Internal(format!("Plugin installation commit error: {e}")))?;
     crate::cache::SiteCacheEpoch::global().bump();
 
     Ok(revision_id)
@@ -355,11 +355,11 @@ pub async fn set_plugin_enabled_cas(
     let mut tx = db_pool
         .begin()
         .await
-        .map_err(|e| PluginStorageError::Internal(format!("Lỗi mở transaction plugin: {e}")))?;
+        .map_err(|e| PluginStorageError::Internal(format!("Error opening plugin transaction: {e}")))?;
     sqlx::query("UPDATE bootstrap SET initialized = initialized WHERE id = 1")
         .execute(&mut *tx)
         .await
-        .map_err(|e| PluginStorageError::Internal(format!("Lỗi khóa ghi plugin: {e}")))?;
+        .map_err(|e| PluginStorageError::Internal(format!("Plugin write lock error: {e}")))?;
 
     let current: Option<i64> = sqlx::query_scalar("SELECT cas_version FROM plugins WHERE id = ?")
         .bind(id)
@@ -376,7 +376,7 @@ pub async fn set_plugin_enabled_cas(
     if let Some(expected) = expected_cas_version {
         if current_cas != expected {
             return Err(PluginStorageError::PreconditionFailed(format!(
-                "CAS version không khớp (hiện tại {current_cas}, yêu cầu {expected})."
+                "CAS version mismatch (current {current_cas}, requested {expected})."
             )));
         }
     }
@@ -442,11 +442,11 @@ pub async fn set_plugin_enabled_cas(
         .bind(id)
         .fetch_one(&mut *tx)
         .await
-        .map_err(|e| PluginStorageError::Internal(format!("Lỗi đọc cas_version mới: {e}")))?;
+        .map_err(|e| PluginStorageError::Internal(format!("Error reading new cas_version: {e}")))?;
 
     tx.commit()
         .await
-        .map_err(|e| PluginStorageError::Internal(format!("Lỗi commit trạng thái plugin: {e}")))?;
+        .map_err(|e| PluginStorageError::Internal(format!("Plugin state commit error: {e}")))?;
     crate::cache::SiteCacheEpoch::global().bump();
 
     Ok(next_cas)
@@ -537,7 +537,7 @@ pub async fn list_enabled_plugin_revision_digests(
     )
     .fetch_all(db_pool)
     .await
-    .map_err(|e| format!("Lỗi đọc danh sách plugin revisions: {e}"))?;
+    .map_err(|e| format!("Error reading plugin revision list: {e}"))?;
     let mut out = Vec::with_capacity(rows.len());
     for row in rows {
         let id: String = row.get("id");

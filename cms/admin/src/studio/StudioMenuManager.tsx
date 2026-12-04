@@ -1,3 +1,4 @@
+import { metadataLabel } from '../i18n/metadata.ts';
 import { useRegisteredStudioMenuSave } from './useStudioMenuSave.ts';
 import { useStudioMenuDragDrop } from './StudioMenuDragDrop.tsx';
 import { useAdminConfirm } from '../components/AdminConfirmProvider.tsx';
@@ -28,7 +29,6 @@ import {
   moveMenuSubtree,
   normalizeMenuHierarchy,
 } from './StudioMenuMoveHelpers.ts';
-
 interface Props {
   activeThemeId: string | null;
   menuSlots: MenuSlotsSnapshot | null;
@@ -579,7 +579,7 @@ export const StudioMenuManager: React.FC<Props> = ({
                       {entries.length === 0 && <option value="">{refsLoading ? __("Loading…") : __("(No published entries)")}</option>}
                       {entries.map(entry => (
                         <option key={entry.id} value={entry.id}>
-                          {entry.title} ({entry.content_type_key})
+                          {metadataLabel(entry, 'title', entry.title)} ({entry.content_type_key})
                         </option>
                       ))}
                     </select>
@@ -730,7 +730,7 @@ export const StudioMenuManager: React.FC<Props> = ({
                                 )}
                                 {entries.map(en => (
                                   <option key={en.id} value={en.id}>
-                                    #{en.id} {en.title} ({en.content_type_key})
+                                    #{en.id} {metadataLabel(en, 'title', en.title)} ({en.content_type_key})
                                   </option>
                                 ))}
                               </select>
@@ -843,7 +843,7 @@ export const StudioMenuManager: React.FC<Props> = ({
                       <option value="">{__("(No menu assigned)")}</option>
                       {menusList.map(menu => (
                         <option key={menu.id} value={menu.id}>
-                          {menu.title} ({menu.menu_key})
+                          {metadataLabel(menu, 'title', menu.title)} ({menu.menu_key})
                         </option>
                       ))}
                     </select>
@@ -930,7 +930,7 @@ export const StudioMenuManager: React.FC<Props> = ({
                   >
                     <span className="min-w-0">
                       <span className="block truncate text-xs font-semibold text-zinc-900">
-                        {menu.title}
+                        {metadataLabel(menu, 'title', menu.title)}
                       </span>
                       <span className="block truncate font-mono text-[11px] text-zinc-500">
                         {menu.menu_key}

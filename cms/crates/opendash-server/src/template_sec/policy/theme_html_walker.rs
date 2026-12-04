@@ -84,7 +84,7 @@ pub(crate) fn step_theme_raw_char(
                     return Err("Part không được chứa DOCTYPE.");
                 }
                 if opts.forbid_style_tag {
-                    return Err("Template block không được chứa <!DOCTYPE>.");
+                    return Err("Block template must not contain <!DOCTYPE>.");
                 }
                 if b == b'>' {
                     return Ok(ThemeHtmlState::Body);

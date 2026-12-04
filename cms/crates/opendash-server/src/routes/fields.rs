@@ -115,14 +115,17 @@ pub async fn options_source_get(
         actor_role,
     )
     .await?;
-    Ok((
-        security_headers(),
-        Json(OptionsSourceResponse {
-            source: query.source,
-            items,
-        }),
-    )
-        .into_response())
+    let labels = if query.source == SelectOptionsSource::ContextFields {
+        items.iter().enumerate().filter(|(_, item)| item.meta.as_deref() == Some("core")).map(|(index, item)| {
+            crate::l10n::metadata_projection::MetadataBinding {
+                pointer: format!("/items/{index}/label"), scope: crate::l10n::L10nScope::Core,
+                domain: "opendash".to_owned(), msgid: item.label.clone(),
+            }
+        }).collect()
+    } else { Vec::new() };
+    let mut response = (security_headers(), Json(OptionsSourceResponse { source: query.source, items })).into_response();
+    response.extensions_mut().insert(crate::l10n::metadata_projection::TrustedMetadataLeaves(labels));
+    Ok(response)
 }
 
 pub async fn entries_resolve_get(

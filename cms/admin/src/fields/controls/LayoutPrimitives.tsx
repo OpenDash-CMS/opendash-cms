@@ -69,7 +69,7 @@ export const FieldTabLayout: React.FC<{
                     : 'text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900')
                 }
               >
-                {section.tab.label}
+                {metadataLabel(section.tab, 'label', section.tab.label)}
               </button>
             );
           })}
@@ -124,14 +124,14 @@ export const FieldAccordionGroup: React.FC<{
         onClick={onToggle}
         className="flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-xs font-semibold text-zinc-900 hover:bg-zinc-50"
       >
-        <span>{header.label}</span>
+        <span>{metadataLabel(header, 'label', header.label)}</span>
         <span aria-hidden="true" className="font-mono text-zinc-500">
           {open ? '▾' : '▸'}
         </span>
       </button>
       {header.instructions && open && (
         <p className="border-t border-zinc-100 px-3 pt-2 text-[11px] text-zinc-500">
-          {header.instructions}
+          {metadataLabel(header, 'instructions', header.instructions)}
         </p>
       )}
       {open && <div className="border-t border-zinc-200 p-3">{children}</div>}

@@ -1,3 +1,4 @@
+import { metadataLabel } from '../../i18n/metadata.ts';
 import React, { useState } from 'react';
 import { __ } from '../../i18n/index.tsx';
 import { ApiClientError } from '../../api/client.ts';
@@ -5,7 +6,6 @@ import { createEntryTranslation } from '../../api/content.ts';
 import type { AdminLocaleState } from '../../api/locales.ts';
 import type { TranslationLinkSummary } from '../content/types.ts';
 import { SingleEditTranslationModal } from './SingleEditTranslationModal.tsx';
-
 export interface SingleEditTranslationsPanelProps {
   typeKey: string;
   entryId: number | null;
@@ -102,7 +102,7 @@ export const SingleEditTranslationsPanel: React.FC<SingleEditTranslationsPanelPr
             >
               {localeState.allLocales.map(loc => (
                 <option key={loc.code} value={loc.code}>
-                  {loc.label} ({loc.code})
+                  {metadataLabel(loc, 'label', loc.label)} ({loc.code})
                   {loc.is_default ? __(" — Default") : ''}
                 </option>
               ))}

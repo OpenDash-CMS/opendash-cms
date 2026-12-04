@@ -93,7 +93,7 @@ export function TextControl({
           type={inputType}
           value={str}
           maxLength={maxLen}
-          placeholder={field.placeholder}
+          placeholder={metadataLabel(field, 'placeholder', field.placeholder)}
           disabled={disabled}
           onChange={e => onChange(e.target.value)}
           className={STUDIO_INPUT_CLASS}
@@ -127,7 +127,7 @@ export function TextareaControl({
         rows={rows}
         value={str}
         maxLength={maxLen}
-        placeholder={field.placeholder}
+        placeholder={metadataLabel(field, 'placeholder', field.placeholder)}
         disabled={disabled}
         onChange={e => onChange(e.target.value)}
         className="w-full rounded-md border border-zinc-300 bg-white px-2.5 py-1.5 text-xs text-zinc-900 placeholder:text-zinc-400 focus-visible:outline-2 focus-visible:outline-sky-600 disabled:bg-zinc-100 disabled:text-zinc-500"
@@ -167,7 +167,7 @@ export function NumberControl({
           min={field.min}
           max={field.max}
           step={field.step ?? 'any'}
-          placeholder={field.placeholder}
+          placeholder={metadataLabel(field, 'placeholder', field.placeholder)}
           disabled={disabled}
           value={numVal}
           onChange={e => {
@@ -210,7 +210,7 @@ export function RangeControl({
       max={field.max ?? 100}
       step={field.step ?? 1}
       unit={field.unit}
-      placeholder={field.placeholder}
+      placeholder={metadataLabel(field, 'placeholder', field.placeholder)}
       disabled={disabled}
       responsiveInfo={responsiveInfo}
       onChange={onChange}

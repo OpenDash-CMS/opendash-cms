@@ -6,5 +6,5 @@
   {% if entry.published_at %}
   <time datetime="{{ entry.published_at }}">{{ entry.published_at | date_format("%d/%m/%Y") }}</time>
   {% endif %}
-  <span>{{ entry.reading_time_minutes | format_number }} phút đọc</span>
+  <span>{{ entry.reading_time_minutes | format_number }} {{ __('min read', 'sample-theme') }}</span>
 </div>

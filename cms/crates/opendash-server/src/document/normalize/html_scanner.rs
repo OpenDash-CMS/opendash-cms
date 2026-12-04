@@ -110,7 +110,7 @@ pub(crate) fn parse_attributes(
                 if i >= bytes.len() {
                     return Err(DocumentNormalizationDiagnostic::new(
                         "unclosed_attribute_quote",
-                        "Giá trị thuộc tính HTML chưa đóng dấu nháy.",
+                        "HTML attribute value has an unclosed quote.",
                     ));
                 }
                 let v = attrs_raw[val_start..i].to_string();
@@ -273,7 +273,7 @@ pub(crate) fn find_tag_end(
                 } else if matches!(b, b'<' | b'=' | b'`') {
                     return Err(DocumentNormalizationDiagnostic::new(
                         "invalid_tag_syntax",
-                        "Giá trị thuộc tính HTML bắt đầu bằng ký tự không hợp lệ.",
+                        "HTML attribute value begins with an invalid character.",
                     ));
                 } else {
                     state = TagScanState::UnquotedValue;
