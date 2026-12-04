@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="{{ locale.language_tag }}" dir="{{ locale.direction }}" data-odc-locale="{{ locale.code }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+{{ od_head() }}
+</head>
+<body>
+{{ od_part("header") }}
+<main id="main-content" class="odc-main odc-container" style="padding-block:48px 80px;">
+<!-- od:layout {"key":"main"} -->
+<!-- od:core/section {"id":"section-search-head","props":{"tag":"section","content_width":"full"}} -->
+<!-- od:core/row {"id":"row-search-head","props":{"columns":1,"gap":0}} -->
+<!-- od:core/column {"id":"column-search-head","props":{"span":12}} -->
+<!-- od:core/breadcrumbs {"id":"element-search-breadcrumbs","props":{"separator":"chevron","hide_on_home":true}} /-->
+<!-- od:core/heading {"id":"heading-search-title","props":{"level":"h1","text":"Search OpenDash","size":"4xl"}} /-->
+<!-- od:core/search-form {"id":"element-search-form","props":{"submit_label":"Search","show_type_filter":true,"preserve_type_filter":true,"label":"Search documentation, showcase, and blog","placeholder":"Search docs, architecture, CLI, or blog..."}} /-->
+<!-- /od:core/column -->
+<!-- /od:core/row -->
+<!-- /od:core/section -->
+<!-- od:core/section {"id":"section-search-results","props":{"tag":"section","content_width":"full"}} -->
+<!-- od:core/row {"id":"row-search-results","props":{"columns":1,"gap":0}} -->
+<!-- od:core/column {"id":"column-search-results","props":{"span":12}} -->
+<!-- od:core/search-results {"id":"element-search-results","props":{"show_facets":true,"show_excerpt":true,"pagination_style":"numbers","empty_message":"No matching published pages or docs found."}} /-->
+<!-- /od:core/column -->
+<!-- /od:core/row -->
+<!-- /od:core/section -->
+<!-- /od:layout -->
+</main>
+{{ od_part("docs-search-modal") }}
+{{ od_part("footer") }}
+{{ od_footer() }}
+</body>
+</html>

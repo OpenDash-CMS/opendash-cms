@@ -1,0 +1,97 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: vi\n"
+
+msgid "All content"
+msgstr "Toàn bộ nội dung"
+
+msgid "Changelog"
+msgstr "Nhật ký phát hành"
+
+msgid "Close"
+msgstr "Đóng"
+
+msgid "Close navigation"
+msgstr "Đóng điều hướng"
+
+msgid "Close search"
+msgstr "Đóng tìm kiếm"
+
+msgid "Copied"
+msgstr "Đã sao chép"
+
+msgid "Copy"
+msgstr "Sao chép"
+
+msgid "Copy failed"
+msgstr "Không sao chép được"
+
+msgid "Docs Menu"
+msgstr "Mục lục Tài liệu"
+
+msgid "Download"
+msgstr "Tải xuống"
+
+msgid "Filter by topic"
+msgstr "Lọc theo chủ đề"
+
+msgid "Full search page →"
+msgstr "Trang tìm kiếm đầy đủ →"
+
+msgid "GitHub"
+msgstr "GitHub"
+
+msgid "Next"
+msgstr "Tiếp theo"
+
+msgid "On this page"
+msgstr "Trên trang này"
+
+msgid "Previous"
+msgstr "Trước đó"
+
+msgid "Public Roadmap"
+msgstr "Lộ trình phát triển"
+
+msgid "Read Article →"
+msgstr "Đọc bài viết →"
+
+msgid "Read Docs"
+msgstr "Xem tài liệu"
+
+msgid "Recent Changelog"
+msgstr "Cập nhật gần đây"
+
+msgid "Related Articles"
+msgstr "Bài viết liên quan"
+
+msgid "Search"
+msgstr "Tìm kiếm"
+
+msgid "Search OpenDash"
+msgstr "Tìm kiếm OpenDash"
+
+msgid "Search docs, architecture, CLI, or blog..."
+msgstr "Tìm tài liệu, kiến trúc, CLI hoặc bài viết..."
+
+msgid "Search documentation, showcase, and blog"
+msgstr "Tìm kiếm tài liệu, showcase và bài viết"
+
+msgid "Search site and docs"
+msgstr "Tìm kiếm toàn trang và tài liệu"
+
+msgid "Sections"
+msgstr "Chuyên mục"
+
+msgid "Skip to content"
+msgstr "Chuyển tới nội dung"
+
+msgid "Toggle navigation"
+msgstr "Mở menu điều hướng"
+
+msgid "Use Arrow keys & Enter to navigate"
+msgstr "Dùng phím mũi tên & Enter để chọn"
+
+msgid "View source →"
+msgstr "Xem mã nguồn →"

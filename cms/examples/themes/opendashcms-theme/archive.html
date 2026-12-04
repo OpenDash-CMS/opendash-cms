@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="{{ locale.language_tag }}" dir="{{ locale.direction }}" data-odc-locale="{{ locale.code }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+{{ od_head() }}
+</head>
+<body>
+{{ od_part("header") }}
+<main id="main-content" class="odc-main odc-container" style="padding-block:48px 80px;">
+<!-- od:layout {"key":"main"} -->
+<!-- od:core/section {"id":"section-archive-head","props":{"tag":"section","content_width":"full"}} -->
+<!-- od:core/row {"id":"row-archive-head","props":{"columns":1,"gap":0}} -->
+<!-- od:core/column {"id":"column-archive-head","props":{"span":12}} -->
+<!-- od:core/breadcrumbs {"id":"element-archive-breadcrumbs","props":{"separator":"chevron","hide_on_home":true}} /-->
+<!-- od:core/archive-title {"id":"element-archive-title","props":{"tag":"h1","size":"4xl"}} /-->
+<!-- od:core/archive-description {"id":"element-archive-desc","props":{"font_size":"lg"}} /-->
+<!-- /od:core/column -->
+<!-- /od:core/row -->
+<!-- /od:core/section -->
+<!-- od:core/section {"id":"section-archive-grid","props":{"tag":"section","content_width":"full"}} -->
+<!-- od:core/row {"id":"row-archive-grid","props":{"columns":1,"gap":0}} -->
+<!-- od:core/column {"id":"column-archive-grid","props":{"span":12}} -->
+<!-- od:core/archive-loop {"id":"element-archive-loop","props":{"columns":{"desktop":3,"tablet":2,"mobile":1},"gap":{"desktop":24,"tablet":20,"mobile":16},"empty_message":"No entries published in this archive yet."}} -->
+<!-- od:core/loop-item {"id":"element-archive-item","props":{"surface_style":"card","padding":{"top":20,"right":20,"bottom":20,"left":20}}} -->
+<!-- od:core/entry-title {"id":"card-archive-title","props":{"tag":"h2","size":"lg","link_to_entry":true}} /-->
+<!-- od:core/entry-excerpt {"id":"card-archive-excerpt","props":{"max_chars":160,"font_size":"sm"}} /-->
+<!-- /od:core/loop-item -->
+<!-- /od:core/archive-loop -->
+<!-- od:core/archive-pagination {"id":"element-archive-pagination","props":{"style":"numbers","appearance":"plain"}} /-->
+<!-- /od:core/column -->
+<!-- /od:core/row -->
+<!-- /od:core/section -->
+<!-- /od:layout -->
+</main>
+{{ od_part("docs-search-modal") }}
+{{ od_part("footer") }}
+{{ od_footer() }}
+</body>
+</html>

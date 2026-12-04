@@ -1,0 +1,96 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "All content"
+msgstr ""
+
+msgid "Changelog"
+msgstr ""
+
+msgid "Close"
+msgstr ""
+
+msgid "Close navigation"
+msgstr ""
+
+msgid "Close search"
+msgstr ""
+
+msgid "Copied"
+msgstr ""
+
+msgid "Copy"
+msgstr ""
+
+msgid "Copy failed"
+msgstr ""
+
+msgid "Docs Menu"
+msgstr ""
+
+msgid "Download"
+msgstr ""
+
+msgid "Filter by topic"
+msgstr ""
+
+msgid "Full search page →"
+msgstr ""
+
+msgid "GitHub"
+msgstr ""
+
+msgid "Next"
+msgstr ""
+
+msgid "On this page"
+msgstr ""
+
+msgid "Previous"
+msgstr ""
+
+msgid "Public Roadmap"
+msgstr ""
+
+msgid "Read Article →"
+msgstr ""
+
+msgid "Read Docs"
+msgstr ""
+
+msgid "Recent Changelog"
+msgstr ""
+
+msgid "Related Articles"
+msgstr ""
+
+msgid "Search"
+msgstr ""
+
+msgid "Search OpenDash"
+msgstr ""
+
+msgid "Search docs, architecture, CLI, or blog..."
+msgstr ""
+
+msgid "Search documentation, showcase, and blog"
+msgstr ""
+
+msgid "Search site and docs"
+msgstr ""
+
+msgid "Sections"
+msgstr ""
+
+msgid "Skip to content"
+msgstr ""
+
+msgid "Toggle navigation"
+msgstr ""
+
+msgid "Use Arrow keys & Enter to navigate"
+msgstr ""
+
+msgid "View source →"
+msgstr ""
