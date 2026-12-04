@@ -734,3 +734,19 @@ msgstr "Giai đoạn"
 
 msgid "Milestone Title"
 msgstr "Tiêu đề mốc"
+
+#: theme:final-main-integration
+msgid "Comparison table"
+msgstr "Bảng so sánh"
+
+#: theme:final-main-integration
+msgid "Docs Code Block"
+msgstr "Khối mã tài liệu"
+
+#: theme:final-main-integration
+msgid "Filename or Command Label"
+msgstr "Tên tệp hoặc nhãn lệnh"
+
+#: theme:final-main-integration
+msgid "Language Badge"
+msgstr "Nhãn ngôn ngữ"

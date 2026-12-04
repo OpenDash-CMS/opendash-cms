@@ -733,3 +733,19 @@ msgstr ""
 
 msgid "Milestone Title"
 msgstr ""
+
+#: theme:final-main-integration
+msgid "Comparison table"
+msgstr ""
+
+#: theme:final-main-integration
+msgid "Docs Code Block"
+msgstr ""
+
+#: theme:final-main-integration
+msgid "Filename or Command Label"
+msgstr ""
+
+#: theme:final-main-integration
+msgid "Language Badge"
+msgstr ""
