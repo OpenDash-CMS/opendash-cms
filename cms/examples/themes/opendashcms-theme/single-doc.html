@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="{{ locale.language_tag }}" dir="{{ locale.direction }}" data-odc-locale="{{ locale.code }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+{{ od_head() }}
+</head>
+<body>
+{{ od_part("header") }}
+<div class="odc-docs-shell">
+  {{ od_part("docs-sidebar") }}
+  <main id="main-content" class="odc-docs-main">
+<!-- od:layout {"key":"main"} -->
+<!-- od:core/section {"id":"section-doc-head","props":{"tag":"section","content_width":"full","padding":{"top":0,"right":0,"bottom":0,"left":0}}} -->
+<!-- od:core/row {"id":"row-doc-head","props":{"columns":1,"gap":8}} -->
+<!-- od:core/column {"id":"column-doc-head","props":{"span":12}} -->
+<!-- od:core/breadcrumbs {"id":"element-doc-breadcrumbs","props":{"separator":"chevron","hide_on_home":true}} /-->
+<!-- od:core/stack {"id":"stack-doc-badges","props":{"direction":"row","gap":8,"align":"center"}} -->
+<!-- od:core/entry-field {"id":"field-doc-badge","props":{"field_key":"badge","label_mode":"hide","display_format":"badge","hide_if_empty":true}} /-->
+<!-- od:core/entry-field {"id":"field-doc-type","props":{"field_key":"doc_type","label_mode":"hide","display_format":"badge","hide_if_empty":true}} /-->
+<!-- od:core/entry-field {"id":"field-doc-reading-time","props":{"field_key":"reading_time","label_mode":"hide","display_format":"text","hide_if_empty":true}} /-->
+<!-- /od:core/stack -->
+<!-- od:core/entry-title {"id":"element-doc-title","props":{"tag":"h1","size":"3xl"}} /-->
+<!-- /od:core/column -->
+<!-- /od:core/row -->
+<!-- /od:core/section -->
+<!-- od:core/section {"id":"section-doc-body","props":{"tag":"section","content_width":"full","padding":{"top":0,"right":0,"bottom":0,"left":0}}} -->
+<!-- od:core/row {"id":"row-doc-body","props":{"columns":1,"gap":16}} -->
+<!-- od:core/column {"id":"column-doc-body","props":{"span":12}} -->
+<!-- od:core/entry-content {"id":"element-entry-content","props":{"prose_style":"none"},"meta":{"class_name":"odc-doc-content"}} /-->
+<!-- od:core/entry-field {"id":"field-doc-edit-url","props":{"field_key":"edit_url","label_mode":"inline","display_format":"link","hide_if_empty":true}} /-->
+<!-- od:core/entry-nav {"id":"element-doc-nav","props":{"style":"cards","show_thumbnail":false},"meta":{"class_name":"odc-entry-nav-slot"}} /-->
+<!-- /od:core/column -->
+<!-- /od:core/row -->
+<!-- /od:core/section -->
+<!-- /od:layout -->
+    <nav class="odc-pager" data-odc-pager hidden aria-label="Documentation pagination" data-prev-label="Previous" data-next-label="Next"></nav>
+  </main>
+  {{ od_part("docs-toc") }}
+</div>
+{{ od_part("docs-search-modal") }}
+{{ od_part("footer") }}
+{{ od_footer() }}
+</body>
+</html>

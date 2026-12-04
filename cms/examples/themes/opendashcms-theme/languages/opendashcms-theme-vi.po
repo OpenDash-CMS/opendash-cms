@@ -1,0 +1,175 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: vi\n"
+
+msgid "All Packages"
+msgstr "Tất cả gói mở rộng"
+
+msgid "All Updates"
+msgstr "Tất cả cập nhật"
+
+msgid "All content"
+msgstr "Toàn bộ nội dung"
+
+msgid "Browse Source on GitHub"
+msgstr "Xem mã nguồn trên GitHub"
+
+msgid "By"
+msgstr "Tác giả"
+
+msgid "Changelog"
+msgstr "Nhật ký phát hành"
+
+msgid "Changelog and Roadmap"
+msgstr "Nhật ký phát hành và Lộ trình"
+
+msgid "Changelog notes appear here once configured in Theme Options."
+msgstr "Các mốc nhật ký phát hành sẽ hiển thị khi được cấu hình trong Theme Options."
+
+msgid "Close"
+msgstr "Đóng"
+
+msgid "Close navigation"
+msgstr "Đóng điều hướng"
+
+msgid "Close search"
+msgstr "Đóng tìm kiếm"
+
+msgid "Copied"
+msgstr "Đã sao chép"
+
+msgid "Copy"
+msgstr "Sao chép"
+
+msgid "Copy failed"
+msgstr "Không sao chép được"
+
+msgid "Docs Menu"
+msgstr "Mục lục Tài liệu"
+
+msgid "Download"
+msgstr "Tải xuống"
+
+msgid "Download Single Binary"
+msgstr "Tải bản chạy đơn nhất"
+
+msgid "ENGINEERING BLOG & RELEASES"
+msgstr "BLOG KỸ THUẬT & PHÁT HÀNH"
+
+msgid "EXTEND OPENDASH"
+msgstr "MỞ RỘNG OPENDASH"
+
+msgid "Featured"
+msgstr "Nổi bật"
+
+msgid "Filter by topic"
+msgstr "Lọc theo chủ đề"
+
+msgid "Full search page →"
+msgstr "Trang tìm kiếm đầy đủ →"
+
+msgid "GitHub"
+msgstr "GitHub"
+
+msgid "IN PROGRESS"
+msgstr "ĐANG TRIỂN KHAI"
+
+msgid "More from the Engineering Blog"
+msgstr "Bài viết khác từ Blog Kỹ thuật"
+
+msgid "Next"
+msgstr "Tiếp theo"
+
+msgid "On this page"
+msgstr "Trên trang này"
+
+msgid "OpenDash CMS Documentation"
+msgstr "Tài liệu OpenDash CMS"
+
+msgid "POST-V1 BACKLOG"
+msgstr "SAU PHIÊN BẢN V1"
+
+msgid "Pinned Engineering Note"
+msgstr "Ghi chú kỹ thuật nổi bật"
+
+msgid "Previous"
+msgstr "Trước đó"
+
+msgid "Public Roadmap"
+msgstr "Lộ trình phát triển"
+
+msgid "Quickstart"
+msgstr "Khởi chạy nhanh"
+
+msgid "Read Article →"
+msgstr "Đọc bài viết →"
+
+msgid "Read Developer Docs"
+msgstr "Xem tài liệu phát triển"
+
+msgid "Read Docs"
+msgstr "Xem tài liệu"
+
+msgid "Read release post →"
+msgstr "Đọc bài phát hành →"
+
+msgid "Recent Changelog"
+msgstr "Cập nhật gần đây"
+
+msgid "Related Articles"
+msgstr "Bài viết liên quan"
+
+msgid "Releases →"
+msgstr "Bản phát hành →"
+
+msgid "Roadmap milestones appear here once configured in Theme Options."
+msgstr "Các cột mốc lộ trình sẽ hiển thị khi được cấu hình trong Theme Options."
+
+msgid "SHIPPED (CORE V1)"
+msgstr "ĐÃ PHÁT HÀNH (CORE V1)"
+
+msgid "Search"
+msgstr "Tìm kiếm"
+
+msgid "Search OpenDash"
+msgstr "Tìm kiếm OpenDash"
+
+msgid "Search docs, architecture, CLI, or blog..."
+msgstr "Tìm tài liệu, kiến trúc, CLI hoặc bài viết..."
+
+msgid "Search documentation, showcase, and blog"
+msgstr "Tìm kiếm tài liệu, showcase và bài viết"
+
+msgid "Search site and docs"
+msgstr "Tìm kiếm toàn trang và tài liệu"
+
+msgid "Sections"
+msgstr "Chuyên mục"
+
+msgid "Skip to content"
+msgstr "Chuyển tới nội dung"
+
+msgid "Toggle navigation"
+msgstr "Mở menu điều hướng"
+
+msgid "Updates, architecture notes, and what's shipping next."
+msgstr "Cập nhật phát hành, ghi chú kiến trúc và các tính năng tiếp theo."
+
+msgid "Use Arrow keys & Enter to navigate"
+msgstr "Dùng phím mũi tên & Enter để chọn"
+
+msgid "Use the single opendash executable to lint templates for C-SEC safety, compile translations, and build distributable archives."
+msgstr "Dùng chính file thực thi opendash để kiểm tra an toàn C-SEC, biên dịch bản dịch và đóng gói Theme/Plugin."
+
+msgid "Validate & package your own Theme V1 or Plugin bundle."
+msgstr "Kiểm tra & đóng gói bộ Theme V1 hoặc Plugin của riêng bạn."
+
+msgid "View GitHub Releases"
+msgstr "Xem bản phát hành trên GitHub"
+
+msgid "View source →"
+msgstr "Xem mã nguồn →"
+
+msgid "min read"
+msgstr "phút đọc"

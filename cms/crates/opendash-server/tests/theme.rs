@@ -6,6 +6,8 @@ mod content_declarations;
 mod current_packages;
 #[path = "theme/live_editable_themes/mod.rs"]
 mod live_editable_themes;
+#[path = "theme/opendashcms_theme.rs"]
+mod opendashcms_theme;
 #[path = "theme/package_install.rs"]
 mod package_install;
 #[path = "theme/public_context.rs"]

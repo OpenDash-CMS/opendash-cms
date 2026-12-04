@@ -1,0 +1,158 @@
+{
+  "sections": [
+    {
+      "slug": "getting-started",
+      "name": "Getting Started",
+      "description": "Install the single opendash executable, bootstrap SQLite WAL storage, and launch locally."
+    },
+    {
+      "slug": "content-studio",
+      "name": "Studio & Content Models",
+      "description": "Use OpenDash Studio Mode 1 & 2 alongside ACF-style Custom Post Types, taxonomies, and ACL fields."
+    },
+    {
+      "slug": "themes",
+      "name": "Themes (Format V1)",
+      "description": "Build C-SEC verified full-document templates, declarative block.json components, and gettext .mo translations."
+    },
+    {
+      "slug": "plugins",
+      "name": "Plugins (Boa JS & Wasmi)",
+      "description": "Extend hooks and routes inside isolated subprocess workers bounded by capabilities and memory quotas."
+    },
+    {
+      "slug": "ai-api",
+      "name": "Built-in MCP & Public APIs",
+      "description": "Connect AI tools via Model Context Protocol, public search endpoints, and If-Match concurrency safety."
+    },
+    {
+      "slug": "operations",
+      "name": "Self-Hosting & Backups",
+      "description": "Operate opendash behind Nginx/Caddy with systemd and online encrypted age backups."
+    }
+  ],
+  "docs": [
+    {
+      "slug": "quickstart",
+      "title": "Single-Binary Quickstart",
+      "section": "getting-started",
+      "status": "published",
+      "menu_order": 10,
+      "excerpt": "Launch an isolated OpenDash CMS instance with embedded Admin, Studio, and SQLite WAL in under five minutes.",
+      "meta": {
+        "badge": "START HERE",
+        "doc_type": "tutorial",
+        "reading_time": "4 min read",
+        "edit_url": {
+          "url": "https://github.com/thientran2359/opendash-cms/blob/main/docs/README.md",
+          "label": "View source on GitHub"
+        }
+      },
+      "body": "<p>OpenDash CMS packages the Axum HTTP server, embedded React Admin, TinyMCE Classic Editor, and SQLite migrations inside one executable binary.</p><h2>Prerequisites and Directory Layout</h2><p>Create an isolated runtime folder for your database, uploaded media, themes, and plugins:</p><pre><code>mkdir -p ./my-site\nOPENDASH_SITE_ROOT=./my-site OPENDASH_HOST=127.0.0.1 OPENDASH_PORT=8080 ./opendash</code></pre><h2>First-Run Setup Flow</h2><p>Navigate to <code>/admin/</code> to complete initial administrator registration via <code>/auth/setup</code>, or automate setup cleanly over the HTTP API.</p><h3>Configuration</h3><p>Check public health at <code>GET /api/health</code> before exposing your upstream proxy.</p><h3>Configuration</h3><p>Keep <code>OPENDASH_PORT</code> unique per instance so local environments never collide.</p>"
+    },
+    {
+      "slug": "studio-and-fields",
+      "title": "OpenDash Studio & Content Models",
+      "section": "content-studio",
+      "status": "published",
+      "menu_order": 20,
+      "excerpt": "Understand Mode 1 template chrome editing, Mode 2 page/entry canvas blocks, and typed ACF-style field schemas.",
+      "meta": {
+        "badge": "STUDIO",
+        "doc_type": "guide",
+        "reading_time": "6 min read",
+        "edit_url": {
+          "url": "https://github.com/thientran2359/opendash-cms/blob/main/docs/contracts/UNIFIED_FIELD_SCHEMA.md",
+          "label": "Field Schema Contract"
+        }
+      },
+      "body": "<p>OpenDash Studio edits a strict 4-layer AST (<code>Section → Row → Column → Element</code>) stored cleanly alongside typed custom fields.</p><h2>Mode 1 vs Mode 2 Authoring</h2><p>Mode 1 edits theme headers, footers, and layout parts under scoped keys (<code>theme:&lt;id&gt;:...</code>), while Mode 2 constructs individual page and post canvases.</p><h2>Draft Safety & ETag Locks</h2><p>Unsaved drafts stay isolated from public pages until explicit publication, and stale tabs receive HTTP <code>412 Precondition Failed</code> instead of overwriting newer work.</p><h3>Field ACL Guarantees</h3><p>Custom fields declare explicit view, edit, and public exposure scopes so private admin metadata never leaks to public SSR context.</p>"
+    },
+    {
+      "slug": "theme-format-v1",
+      "title": "Theme Format V1 & C-SEC Templates",
+      "section": "themes",
+      "status": "published",
+      "menu_order": 30,
+      "excerpt": "How full-document templates, block.json schemas, C-SEC URL whitelists, and Vietnamese localization fit together cleanly.",
+      "meta": {
+        "badge": "THEME V1",
+        "doc_type": "reference",
+        "reading_time": "8 min read",
+        "edit_url": {
+          "url": "https://github.com/thientran2359/opendash-cms/blob/main/docs/contracts/CORE_FOUNDATION.md",
+          "label": "Theme Architecture Contract"
+        }
+      },
+      "body": "<p>Every Theme Format V1 package declares templates, parts, declarative Studio blocks, page layouts, custom post types, and design tokens in <code>theme.json</code>.</p><h2>Validate Themes Before Packaging</h2><pre><code>./opendash check theme ./cms/examples/themes/opendashcms-theme\n./opendash pack theme ./cms/examples/themes/opendashcms-theme --out theme.zip</code></pre><h2>Cấu hình tiếng Việt & Locale Prefix</h2><p>OpenDash folds Vietnamese diacritics consistently across slugs and compiled <code>.mo</code> catalogs via <code>--l10n-compile</code>.</p><h3>Static URL Scope Safety</h3><p>Dynamic template expressions undergo static AST and HTML attribute validation prior to activation, enforcing strict Content-Security-Policy compatibility.</p>"
+    },
+    {
+      "slug": "plugin-sandbox",
+      "title": "Boa JS & Wasmi 2.0 Plugin Sandbox",
+      "section": "plugins",
+      "status": "published",
+      "menu_order": 40,
+      "excerpt": "Run untrusted extensions safely in an isolated subprocess worker using ES2024 JavaScript or Rust WebAssembly.",
+      "meta": {
+        "badge": "SANDBOX",
+        "doc_type": "explanation",
+        "reading_time": "7 min read",
+        "edit_url": {
+          "url": "https://github.com/thientran2359/opendash-cms/blob/main/docs/contracts/PLUGIN_ABI.md",
+          "label": "Plugin ABI Contract"
+        }
+      },
+      "body": "<p>Plugins execute outside the host HTTP worker process with explicit manifest capabilities, bounded fuel limits, and isolated KV storage.</p><h2>Choosing Boa JS vs Wasmi 2.0</h2><p>Author lightweight lifecycle hooks, redirects, and custom actions in ES2024 JavaScript, or compile performance-sensitive extensions from Rust to WebAssembly for Wasmi 2.0 execution.</p><h2>Host Permission Model</h2><pre><code>{\n  \"permissions\": {\n    \"sqlite\": [\"kv_read\", \"kv_write\"],\n    \"content_read_all_public\": true\n  }\n}</code></pre>"
+    },
+    {
+      "slug": "built-in-mcp-api",
+      "title": "Built-in MCP Server & REST Contracts",
+      "section": "ai-api",
+      "status": "published",
+      "menu_order": 50,
+      "excerpt": "Inspect schemas, draft entries, search published content via FTS5, and update design settings over MCP or REST.",
+      "meta": {
+        "badge": "MCP",
+        "doc_type": "api",
+        "reading_time": "6 min read",
+        "edit_url": {
+          "url": "https://github.com/thientran2359/opendash-cms/blob/main/docs/README.md",
+          "label": "API Documentation"
+        }
+      },
+      "body": "<p>OpenDash exposes a built-in Model Context Protocol endpoint backed by scoped API keys and identical storage leases as the Admin UI.</p><h2>Public FTS5 Search Endpoint</h2><pre><code>GET /api/public/search?s=mcp&amp;limit=10&amp;locale=en&amp;type=doc</code></pre><h2>Optimistic Concurrency Headers</h2><p>Mutations across pages, menus, reading settings, and theme options enforce <code>If-Match</code> entity version tokens to guarantee atomic updates.</p>"
+    },
+    {
+      "slug": "self-hosting-backup",
+      "title": "Production Self-Hosting & Backups",
+      "section": "operations",
+      "status": "published",
+      "menu_order": 60,
+      "excerpt": "Deploy behind Nginx TLS, manage systemd supervision, and create verifiable offline snapshots with age encryption.",
+      "meta": {
+        "badge": "OPS",
+        "doc_type": "guide",
+        "reading_time": "5 min read",
+        "edit_url": {
+          "url": "https://github.com/thientran2359/opendash-cms/blob/main/docs/operations/live-main-demo.md",
+          "label": "Operations Guide"
+        }
+      },
+      "body": "<p>Running OpenDash in production requires only a reverse proxy with TLS and regular snapshots of your site directory.</p><h2>Reverse Proxy & Loopback Binding</h2><p>Bind <code>OPENDASH_HOST=127.0.0.1</code> and terminate TLS at Nginx or Caddy with clean <code>X-Forwarded-Proto</code> forwarding.</p><h2>Consistent SQLite WAL Snapshots</h2><p>Online backup commands freeze a transactional snapshot of SQLite state, uploaded media, themes, and plugin bundles without downtime.</p>"
+    },
+    {
+      "slug": "draft-secret-doc",
+      "title": "Unpublished Draft Security Note",
+      "section": "operations",
+      "status": "draft",
+      "menu_order": 99,
+      "excerpt": "Internal unpublished security canary CANARY_UNPUBLISHED_OPENDASHCMS_TOKEN.",
+      "meta": {
+        "badge": "INTERNAL",
+        "doc_type": "reference",
+        "reading_time": "1 min read"
+      },
+      "body": "<p>Draft canary marker CANARY_UNPUBLISHED_OPENDASHCMS_TOKEN must never appear on public search or routes.</p>"
+    }
+  ]
+}
