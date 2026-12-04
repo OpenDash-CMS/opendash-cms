@@ -1,3 +1,4 @@
+use crate::l10n::host_extractors::HostPath;
 use axum::{
     Json,
     body::Bytes,
@@ -65,7 +66,7 @@ pub(super) fn validate_autosave_input_syntax(input: &AutosaveUpsertInput) -> Api
 pub async fn autosave_get(
     State(db): State<SqlitePool>,
     headers: HeaderMap,
-    Path((type_key, raw_id)): Path<(String, String)>,
+    HostPath((type_key, raw_id)): HostPath<(String, String)>,
 ) -> ApiResult<Response> {
     let actor = require_session(&headers, &db).await?;
     guard_type_key_access(&type_key, actor.user.role)?;
@@ -79,7 +80,7 @@ pub async fn autosave_put(
     crate::operations::AdmittedMutation(_lease): crate::operations::AdmittedMutation,
     State(db): State<SqlitePool>,
     headers: HeaderMap,
-    Path((type_key, raw_id)): Path<(String, String)>,
+    HostPath((type_key, raw_id)): HostPath<(String, String)>,
     bytes: Bytes,
 ) -> ApiResult<Response> {
     let actor = require_session_with_csrf(&headers, &db).await?;
@@ -103,7 +104,7 @@ pub async fn autosave_delete(
     crate::operations::AdmittedMutation(_lease): crate::operations::AdmittedMutation,
     State(db): State<SqlitePool>,
     headers: HeaderMap,
-    Path((type_key, raw_id)): Path<(String, String)>,
+    HostPath((type_key, raw_id)): HostPath<(String, String)>,
 ) -> ApiResult<Response> {
     let actor = require_session_with_csrf(&headers, &db).await?;
     guard_type_key_access(&type_key, actor.user.role)?;

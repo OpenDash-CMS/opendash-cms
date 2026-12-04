@@ -1,4 +1,5 @@
 use super::*;
+use crate::l10n::host_extractors::{HostJson, HostPath, HostQuery};
 
 pub(crate) fn is_builtin(key: &str) -> bool {
     matches!(key, "post" | "page")
@@ -204,7 +205,7 @@ pub fn parse_table_query(raw: Option<&str>) -> ApiResult<entry_table::EntryTable
 pub async fn entry_table_get(
     State(db): State<SqlitePool>,
     headers: HeaderMap,
-    Path(type_key): Path<String>,
+    HostPath(type_key): HostPath<String>,
     RawQuery(raw): RawQuery,
 ) -> ApiResult<Json<entry_table::EntryTableResult>> {
     let actor = require_session(&headers, &db).await?;
@@ -224,7 +225,7 @@ pub async fn entry_table_get(
 pub async fn entry_table_effective_config(
     State(db): State<SqlitePool>,
     headers: HeaderMap,
-    Path(type_key): Path<String>,
+    HostPath(type_key): HostPath<String>,
 ) -> ApiResult<Response> {
     let actor = require_session(&headers, &db).await?;
     valid_type_key(&type_key)?;
@@ -287,8 +288,8 @@ pub async fn entry_trash(
     State(db): State<SqlitePool>,
     State(hooks): State<Arc<HookDispatcher>>,
     headers: HeaderMap,
-    Path((type_key, id)): Path<(String, i64)>,
-    Json(_input): Json<EmptyLifecycleInput>,
+    HostPath((type_key, id)): HostPath<(String, i64)>,
+    HostJson(_input): HostJson<EmptyLifecycleInput>,
 ) -> ApiResult<Response> {
     let actor = require_session_with_csrf(&headers, &db).await?;
     let version = expected_version(&headers)?;
@@ -336,8 +337,8 @@ pub async fn entry_restore(
     State(db): State<SqlitePool>,
     State(hooks): State<Arc<HookDispatcher>>,
     headers: HeaderMap,
-    Path((type_key, id)): Path<(String, i64)>,
-    Json(input): Json<RestoreEntryInput>,
+    HostPath((type_key, id)): HostPath<(String, i64)>,
+    HostJson(input): HostJson<RestoreEntryInput>,
 ) -> ApiResult<Response> {
     let actor = require_session_with_csrf(&headers, &db).await?;
     let version = expected_version(&headers)?;
@@ -402,8 +403,8 @@ pub async fn entry_purge(
     State(db): State<SqlitePool>,
     State(hooks): State<Arc<HookDispatcher>>,
     headers: HeaderMap,
-    Path((type_key, id)): Path<(String, i64)>,
-    Query(query): Query<PurgeEntryQuery>,
+    HostPath((type_key, id)): HostPath<(String, i64)>,
+    HostQuery(query): HostQuery<PurgeEntryQuery>,
 ) -> ApiResult<Response> {
     let actor = crate::auth::require_admin_with_csrf(&headers, &db).await?;
     crate::auth::forbid_bearer_token(&actor)?;

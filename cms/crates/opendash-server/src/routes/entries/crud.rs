@@ -1,10 +1,11 @@
 use super::*;
+use crate::l10n::host_extractors::{HostJson, HostPath, HostQuery};
 
 pub async fn entry_list(
     State(db): State<SqlitePool>,
     headers: HeaderMap,
-    Path(type_key): Path<String>,
-    Query(pagination): Query<EntryPagination>,
+    HostPath(type_key): HostPath<String>,
+    HostQuery(pagination): HostQuery<EntryPagination>,
 ) -> ApiResult<Json<Vec<entry_storage::ContentEntryRecord>>> {
     let actor = require_session(&headers, &db).await?;
     content_schema(&db, &type_key).await?;
@@ -61,7 +62,7 @@ pub async fn entry_list(
 pub async fn entry_get(
     State(db): State<SqlitePool>,
     headers: HeaderMap,
-    Path((type_key, id)): Path<(String, i64)>,
+    HostPath((type_key, id)): HostPath<(String, i64)>,
 ) -> ApiResult<Response> {
     let actor = require_session(&headers, &db).await?;
     valid_type_key(&type_key)?;
@@ -85,8 +86,8 @@ pub async fn entry_create(
     State(db): State<SqlitePool>,
     State(hooks): State<Arc<HookDispatcher>>,
     headers: HeaderMap,
-    Path(type_key): Path<String>,
-    Json(mut input): Json<ContentEntryInput>,
+    HostPath(type_key): HostPath<String>,
+    HostJson(mut input): HostJson<ContentEntryInput>,
 ) -> ApiResult<Response> {
     let actor = require_session_with_csrf(&headers, &db).await?;
     let schema = content_schema(&db, &type_key).await?;
@@ -265,8 +266,8 @@ pub async fn entry_update(
     State(db): State<SqlitePool>,
     State(hooks): State<Arc<HookDispatcher>>,
     headers: HeaderMap,
-    Path((type_key, id)): Path<(String, i64)>,
-    Json(mut input): Json<ContentEntryInput>,
+    HostPath((type_key, id)): HostPath<(String, i64)>,
+    HostJson(mut input): HostJson<ContentEntryInput>,
 ) -> ApiResult<Response> {
     let actor = require_session_with_csrf(&headers, &db).await?;
     let version = expected_version(&headers)?;
@@ -452,7 +453,7 @@ pub async fn entry_delete(
     State(db): State<SqlitePool>,
     State(hooks): State<Arc<HookDispatcher>>,
     headers: HeaderMap,
-    Path((type_key, id)): Path<(String, i64)>,
+    HostPath((type_key, id)): HostPath<(String, i64)>,
 ) -> ApiResult<Response> {
     let actor = require_session_with_csrf(&headers, &db).await?;
     let version = expected_version(&headers)?;
@@ -484,8 +485,8 @@ pub async fn entry_composite_update(
     State(db): State<SqlitePool>,
     State(hooks): State<Arc<HookDispatcher>>,
     headers: HeaderMap,
-    Path((type_key, id)): Path<(String, i64)>,
-    Json(mut input): Json<entry_storage::CompositeEntrySaveInput>,
+    HostPath((type_key, id)): HostPath<(String, i64)>,
+    HostJson(mut input): HostJson<entry_storage::CompositeEntrySaveInput>,
 ) -> ApiResult<Response> {
     let actor = require_session_with_csrf(&headers, &db).await?;
     valid_type_key(&type_key)?;

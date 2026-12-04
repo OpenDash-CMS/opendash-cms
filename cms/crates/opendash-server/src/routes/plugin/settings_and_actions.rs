@@ -1,4 +1,5 @@
 use super::*;
+use crate::l10n::host_extractors::HostJson;
 
 pub async fn plugin_action(
     crate::operations::AdmittedMutation(lease): crate::operations::AdmittedMutation,
@@ -92,7 +93,7 @@ pub async fn plugin_action_confirm_lifecycle(
     State(hooks): State<Arc<HookDispatcher>>,
     headers: HeaderMap,
     axum::extract::Path((id, action)): axum::extract::Path<(String, String)>,
-    Json(input): Json<ConfirmPluginLifecycleInput>,
+    HostJson(input): HostJson<ConfirmPluginLifecycleInput>,
 ) -> ApiResult<Response> {
     let actor = require_session_with_csrf(&headers, &db).await?;
     let correlation_id = format!(

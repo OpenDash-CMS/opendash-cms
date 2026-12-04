@@ -1,3 +1,4 @@
+use crate::l10n::host_extractors::HostPath;
 use axum::{
     Extension, Json,
     body::Bytes,
@@ -213,7 +214,7 @@ pub async fn notify_submission(
     State(db): State<SqlitePool>,
     Extension(smtp_service): Extension<SmtpService>,
     headers: HeaderMap,
-    Path(id): Path<i64>,
+    HostPath(id): HostPath<i64>,
     payload: Result<Json<NotifySubmissionBody>, JsonRejection>,
 ) -> ApiResult<Response> {
     let actor = require_admin_with_csrf(&headers, &db).await?;

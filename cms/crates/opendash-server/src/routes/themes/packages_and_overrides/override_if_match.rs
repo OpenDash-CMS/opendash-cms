@@ -1,4 +1,5 @@
 use super::*;
+use crate::l10n::host_extractors::{HostJson, HostPath};
 
 pub(crate) fn override_if_match(headers: &HeaderMap) -> ApiResult<Option<i64>> {
     let Some(raw) = headers.get(header::IF_MATCH) else {
@@ -54,7 +55,7 @@ pub async fn template_overrides_put(
     State(db): State<SqlitePool>,
     Extension(themes_root): Extension<ThemeStoreRoot>,
     request_headers: HeaderMap,
-    Json(input): Json<TemplateOverrideSaveInput>,
+    HostJson(input): HostJson<TemplateOverrideSaveInput>,
 ) -> ApiResult<Response> {
     require_admin_with_csrf(&request_headers, &db).await?;
     let expected = override_if_match(&request_headers)?;
@@ -91,7 +92,7 @@ pub async fn template_overrides_reset(
     State(db): State<SqlitePool>,
     Extension(themes_root): Extension<ThemeStoreRoot>,
     request_headers: HeaderMap,
-    Path(id): Path<i64>,
+    HostPath(id): HostPath<i64>,
     input: Option<Json<TemplateOverrideResetInput>>,
 ) -> ApiResult<Response> {
     require_admin_with_csrf(&request_headers, &db).await?;

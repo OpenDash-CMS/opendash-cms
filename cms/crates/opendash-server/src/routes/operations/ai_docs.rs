@@ -1,3 +1,4 @@
+use crate::l10n::host_extractors::HostPath;
 use axum::{
     Json, Router,
     extract::{Path, State},
@@ -23,7 +24,7 @@ pub fn router() -> Router<AppState> {
 async fn get_schema_by_kind(
     State(db): State<SqlitePool>,
     headers: HeaderMap,
-    Path(kind): Path<String>,
+    HostPath(kind): HostPath<String>,
 ) -> ApiResult<Json<serde_json::Value>> {
     let _admin = require_admin(&headers, &db).await?;
     let schema = schema_json_for_kind(&kind)

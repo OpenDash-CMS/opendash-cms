@@ -1,4 +1,5 @@
 use super::*;
+use crate::l10n::host_extractors::{HostJson, HostPath};
 
 /// Narrow sparse metadata & single-taxonomy mutation shared by Quick Edit and Bulk Taxonomy.
 pub async fn entry_metadata_patch(
@@ -6,8 +7,8 @@ pub async fn entry_metadata_patch(
     State(db): State<SqlitePool>,
     State(hooks): State<Arc<HookDispatcher>>,
     headers: HeaderMap,
-    Path((type_key, id)): Path<(String, i64)>,
-    Json(patch): Json<crate::storage::entry_lifecycle::MetadataPatch>,
+    HostPath((type_key, id)): HostPath<(String, i64)>,
+    HostJson(patch): HostJson<crate::storage::entry_lifecycle::MetadataPatch>,
 ) -> ApiResult<Response> {
     let actor = require_session_with_csrf(&headers, &db).await?;
     let expected_ver = expected_version(&headers)?;
@@ -204,8 +205,8 @@ pub async fn entry_composite_create(
     State(db): State<SqlitePool>,
     State(hooks): State<Arc<HookDispatcher>>,
     headers: HeaderMap,
-    Path(type_key): Path<String>,
-    Json(mut input): Json<entry_storage::CompositeEntrySaveInput>,
+    HostPath(type_key): HostPath<String>,
+    HostJson(mut input): HostJson<entry_storage::CompositeEntrySaveInput>,
 ) -> ApiResult<Response> {
     let actor = require_session_with_csrf(&headers, &db).await?;
     valid_type_key(&type_key)?;
@@ -323,8 +324,8 @@ pub async fn entry_translation_create(
     State(db): State<SqlitePool>,
     State(hooks): State<Arc<HookDispatcher>>,
     headers: HeaderMap,
-    Path((type_key, id)): Path<(String, i64)>,
-    Json(input): Json<entry_storage::CreateEntryTranslationInput>,
+    HostPath((type_key, id)): HostPath<(String, i64)>,
+    HostJson(input): HostJson<entry_storage::CreateEntryTranslationInput>,
 ) -> ApiResult<Response> {
     let actor = require_session_with_csrf(&headers, &db).await?;
     valid_type_key(&type_key)?;

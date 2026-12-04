@@ -1,3 +1,4 @@
+use crate::l10n::host_extractors::{HostJson, HostQuery};
 use axum::{
     Extension, Json, Router,
     extract::{DefaultBodyLimit, Query, State},
@@ -39,8 +40,8 @@ async fn blueprint_apply_handler(
     State(db): State<SqlitePool>,
     themes_root: Option<Extension<ThemeStoreRoot>>,
     headers: HeaderMap,
-    Query(query): Query<BlueprintApplyQuery>,
-    Json(blueprint): Json<SiteBlueprintV1>,
+    HostQuery(query): HostQuery<BlueprintApplyQuery>,
+    HostJson(blueprint): HostJson<SiteBlueprintV1>,
 ) -> Response {
     if let Err(err) = require_admin_with_csrf(&headers, &db).await {
         return err.into_response();

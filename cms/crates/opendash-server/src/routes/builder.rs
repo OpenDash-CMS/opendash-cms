@@ -1,3 +1,4 @@
+use crate::l10n::host_extractors::HostPath;
 use std::sync::Arc;
 
 use axum::{
@@ -327,7 +328,7 @@ fn entry_builder_mutation_response(
 pub async fn entry_builder_get(
     State(db): State<SqlitePool>,
     headers: HeaderMap,
-    Path((type_key, id)): Path<(String, i64)>,
+    HostPath((type_key, id)): HostPath<(String, i64)>,
 ) -> ApiResult<Response> {
     let actor = require_session(&headers, &db).await?;
     validate_entry_builder_type(&type_key)?;
@@ -372,7 +373,7 @@ pub async fn entry_builder_put(
     State(db): State<SqlitePool>,
     State(hooks): State<Arc<HookDispatcher>>,
     headers: HeaderMap,
-    Path((type_key, id)): Path<(String, i64)>,
+    HostPath((type_key, id)): HostPath<(String, i64)>,
     bytes: Bytes,
 ) -> ApiResult<Response> {
     let actor = if type_key == "pattern" {
@@ -403,7 +404,7 @@ pub async fn entry_builder_preview(
     State(csp_policy): State<super::public::PublicCspPolicy>,
     Extension(themes_root): Extension<crate::routes::themes::ThemeStoreRoot>,
     headers: HeaderMap,
-    Path((type_key, id)): Path<(String, i64)>,
+    HostPath((type_key, id)): HostPath<(String, i64)>,
     RawQuery(raw): RawQuery,
     bytes: Bytes,
 ) -> ApiResult<Response> {
@@ -455,7 +456,7 @@ pub async fn entry_builder_reset(
     State(db): State<SqlitePool>,
     State(hooks): State<Arc<HookDispatcher>>,
     headers: HeaderMap,
-    Path((type_key, id)): Path<(String, i64)>,
+    HostPath((type_key, id)): HostPath<(String, i64)>,
     bytes: Bytes,
 ) -> ApiResult<Response> {
     let actor = if type_key == "pattern" {

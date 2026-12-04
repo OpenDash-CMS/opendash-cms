@@ -1,5 +1,6 @@
 //! M3-S24: Admin-only user management. All writes and session revocations
 //! are serialized inside storage/auth's SQLite transaction.
+use crate::l10n::host_extractors::{HostPath, HostQuery};
 use axum::{
     Json,
     extract::{Path, Query, State, rejection::JsonRejection},
@@ -111,7 +112,7 @@ fn response(status: StatusCode, summary: users::UserSummary) -> Response {
 pub async fn user_list(
     State(db): State<SqlitePool>,
     headers: HeaderMap,
-    Query(pagination): Query<UserPagination>,
+    HostQuery(pagination): HostQuery<UserPagination>,
 ) -> ApiResult<Response> {
     let actor = require_admin(&headers, &db).await?;
     forbid_bearer_token(&actor)?;
@@ -155,7 +156,7 @@ pub async fn user_patch(
     crate::operations::AdmittedMutation(_lease): crate::operations::AdmittedMutation,
     State(db): State<SqlitePool>,
     headers: HeaderMap,
-    Path(id): Path<i64>,
+    HostPath(id): HostPath<i64>,
     payload: Result<Json<PatchUser>, JsonRejection>,
 ) -> ApiResult<Response> {
     let actor = require_admin_with_csrf(&headers, &db).await?;
@@ -179,7 +180,7 @@ pub async fn user_reset_password(
     crate::operations::AdmittedMutation(_lease): crate::operations::AdmittedMutation,
     State(db): State<SqlitePool>,
     headers: HeaderMap,
-    Path(id): Path<i64>,
+    HostPath(id): HostPath<i64>,
     payload: Result<Json<PasswordReset>, JsonRejection>,
 ) -> ApiResult<Response> {
     let actor = require_admin_with_csrf(&headers, &db).await?;
@@ -197,7 +198,7 @@ pub async fn user_delete(
     crate::operations::AdmittedMutation(_lease): crate::operations::AdmittedMutation,
     State(db): State<SqlitePool>,
     headers: HeaderMap,
-    Path(id): Path<i64>,
+    HostPath(id): HostPath<i64>,
 ) -> ApiResult<Response> {
     let actor = require_admin_with_csrf(&headers, &db).await?;
     forbid_bearer_token(&actor)?;

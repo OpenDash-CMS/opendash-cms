@@ -1,3 +1,4 @@
+use crate::l10n::host_extractors::{HostJson, HostPath, HostQuery};
 use axum::{
     Json, Router,
     extract::{DefaultBodyLimit, Path, Query, State},
@@ -92,7 +93,7 @@ async fn tokens_list(
 async fn tokens_audit_logs(
     State(db): State<SqlitePool>,
     headers: HeaderMap,
-    Query(query): Query<AuditLogQuery>,
+    HostQuery(query): HostQuery<AuditLogQuery>,
 ) -> ApiResult<Json<ApiAuditLogResponse>> {
     let admin = require_admin(&headers, &db).await?;
     forbid_bearer_token(&admin)?;
@@ -106,7 +107,7 @@ async fn tokens_create(
     AdmittedMutation(_lease): AdmittedMutation,
     State(db): State<SqlitePool>,
     headers: HeaderMap,
-    Json(input): Json<CreateApiTokenInput>,
+    HostJson(input): HostJson<CreateApiTokenInput>,
 ) -> ApiResult<(StatusCode, Json<CreatedApiTokenResponse>)> {
     let admin = require_admin_with_csrf(&headers, &db).await?;
     forbid_bearer_token(&admin)?;
@@ -173,7 +174,7 @@ async fn tokens_revoke(
     AdmittedMutation(_lease): AdmittedMutation,
     State(db): State<SqlitePool>,
     headers: HeaderMap,
-    Path(id): Path<String>,
+    HostPath(id): HostPath<String>,
 ) -> ApiResult<StatusCode> {
     let admin = require_admin_with_csrf(&headers, &db).await?;
     forbid_bearer_token(&admin)?;

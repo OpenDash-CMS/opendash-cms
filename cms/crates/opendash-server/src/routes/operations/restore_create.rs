@@ -1,9 +1,10 @@
 use super::*;
+use crate::l10n::host_extractors::HostJson;
 
 pub async fn create_restore(
     State(state): State<AppState>,
     headers: HeaderMap,
-    Json(req): Json<CreateRestoreRequest>,
+    HostJson(req): HostJson<CreateRestoreRequest>,
 ) -> ApiResult<impl IntoResponse> {
     let admin = require_admin_with_csrf(&headers, &state.db).await?;
     forbid_bearer_token(&admin)?;

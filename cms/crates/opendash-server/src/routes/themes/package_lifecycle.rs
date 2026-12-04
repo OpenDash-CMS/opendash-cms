@@ -1,5 +1,6 @@
 //! Current package HTTP metadata and journaled update/delete endpoints.
 use super::ThemeStoreRoot;
+use crate::l10n::host_extractors::HostQuery;
 use crate::{
     auth::require_admin_with_csrf,
     error::{ApiError, ApiResult},
@@ -164,7 +165,7 @@ pub async fn delete_theme(
     State(db): State<sqlx::SqlitePool>,
     Extension(root): Extension<ThemeStoreRoot>,
     RoutePath(key): RoutePath<String>,
-    Query(query): Query<PackageQuery>,
+    HostQuery(query): HostQuery<PackageQuery>,
     headers: HeaderMap,
 ) -> ApiResult<Response> {
     require_admin_with_csrf(&headers, &db).await?;
@@ -286,7 +287,7 @@ pub async fn delete_plugin(
     State(coordinator): State<Arc<SiteCoordinator>>,
     State(manager): State<Arc<PluginManager>>,
     RoutePath(id): RoutePath<String>,
-    Query(query): Query<DeletePluginQuery>,
+    HostQuery(query): HostQuery<DeletePluginQuery>,
     headers: HeaderMap,
 ) -> ApiResult<Response> {
     require_admin_with_csrf(&headers, &db).await?;
@@ -330,7 +331,7 @@ pub async fn unregister_plugin(
         coordinator,
         manager,
         id,
-        Query(DeletePluginQuery {
+        HostQuery(DeletePluginQuery {
             delete_files: Some(false),
         }),
         headers,

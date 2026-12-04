@@ -1,4 +1,5 @@
 use super::{ThemeStoreRoot, package_lifecycle::view};
+use crate::l10n::host_extractors::{HostPath, HostQuery};
 use crate::{
     error::{ApiError, ApiResult},
     storage::package_installations as packages,
@@ -17,8 +18,8 @@ pub struct AssetQuery {
 pub async fn current_asset(
     State(db): State<sqlx::SqlitePool>,
     Extension(root): Extension<ThemeStoreRoot>,
-    Path((key, path)): Path<(String, String)>,
-    Query(q): Query<AssetQuery>,
+    HostPath((key, path)): HostPath<(String, String)>,
+    HostQuery(q): HostQuery<AssetQuery>,
 ) -> ApiResult<Response> {
     let id = opendash_core::package_storage::decode_id_key(&key).map_err(ApiError::bad_request)?;
     serve(&db, &root.0, &id, &path, q.v.as_deref(), None).await

@@ -1,6 +1,7 @@
 pub mod error_catalog;
 pub mod error_policy;
 pub mod extract;
+pub mod host_extractors;
 pub mod metadata_projection;
 pub mod metadata_references;
 pub mod metadata_response;

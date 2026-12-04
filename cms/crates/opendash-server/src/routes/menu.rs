@@ -1,4 +1,5 @@
 //! Admin-only M7-S02-T01 menu CRUD, preview, and slot assignment routes.
+use crate::l10n::host_extractors::{HostPath, HostQuery};
 use std::collections::BTreeMap;
 
 use axum::{
@@ -79,7 +80,7 @@ fn slots_response(data: MenuSlotsSnapshot) -> Response {
 pub async fn menus_list(
     State(db): State<SqlitePool>,
     headers: HeaderMap,
-    Query(query): Query<ListMenusQuery>,
+    HostQuery(query): HostQuery<ListMenusQuery>,
 ) -> ApiResult<Response> {
     require_admin(&headers, &db).await?;
     let limit = query.limit.unwrap_or(20);
@@ -103,7 +104,7 @@ pub async fn menus_create(
 pub async fn menus_get(
     State(db): State<SqlitePool>,
     headers: HeaderMap,
-    Path(id): Path<i64>,
+    HostPath(id): HostPath<i64>,
 ) -> ApiResult<Response> {
     require_admin(&headers, &db).await?;
     let found = menu::get_menu(&db, id)
@@ -116,7 +117,7 @@ pub async fn menus_put(
     crate::operations::AdmittedMutation(_lease): crate::operations::AdmittedMutation,
     State(db): State<SqlitePool>,
     headers: HeaderMap,
-    Path(id): Path<i64>,
+    HostPath(id): HostPath<i64>,
     input: Result<Json<UpdateMenuBody>, JsonRejection>,
 ) -> ApiResult<Response> {
     require_admin_with_csrf(&headers, &db).await?;
@@ -130,7 +131,7 @@ pub async fn menus_delete(
     crate::operations::AdmittedMutation(_lease): crate::operations::AdmittedMutation,
     State(db): State<SqlitePool>,
     headers: HeaderMap,
-    Path(id): Path<i64>,
+    HostPath(id): HostPath<i64>,
 ) -> ApiResult<Response> {
     require_admin_with_csrf(&headers, &db).await?;
     let version = parse_if_match(&headers)?;
@@ -141,7 +142,7 @@ pub async fn menus_delete(
 pub async fn menus_preview(
     State(db): State<SqlitePool>,
     headers: HeaderMap,
-    Path(id): Path<i64>,
+    HostPath(id): HostPath<i64>,
     input: Result<Json<PreviewMenuBody>, JsonRejection>,
 ) -> ApiResult<Response> {
     require_admin_with_csrf(&headers, &db).await?;
@@ -155,8 +156,8 @@ pub async fn menus_preview(
 pub async fn menu_slots_get(
     State(db): State<SqlitePool>,
     headers: HeaderMap,
-    Path(theme_id): Path<String>,
-    Query(query): Query<crate::storage::settings::LocaleQuery>,
+    HostPath(theme_id): HostPath<String>,
+    HostQuery(query): HostQuery<crate::storage::settings::LocaleQuery>,
 ) -> ApiResult<Response> {
     require_admin(&headers, &db).await?;
     let snapshot = menu::get_menu_slots_for_locale(&db, &theme_id, query.locale.as_deref())
@@ -169,8 +170,8 @@ pub async fn menu_slots_put(
     crate::operations::AdmittedMutation(_lease): crate::operations::AdmittedMutation,
     State(db): State<SqlitePool>,
     headers: HeaderMap,
-    Path(theme_id): Path<String>,
-    Query(query): Query<crate::storage::settings::LocaleQuery>,
+    HostPath(theme_id): HostPath<String>,
+    HostQuery(query): HostQuery<crate::storage::settings::LocaleQuery>,
     input: Result<Json<PutMenuSlotsBody>, JsonRejection>,
 ) -> ApiResult<Response> {
     require_admin_with_csrf(&headers, &db).await?;

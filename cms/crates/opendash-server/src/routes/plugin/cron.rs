@@ -1,3 +1,4 @@
+use crate::l10n::host_extractors::HostPath;
 use std::sync::{Arc, OnceLock};
 
 use axum::{
@@ -40,7 +41,7 @@ pub fn router() -> Router<AppState> {
 async fn plugin_cron_list(
     State(db): State<SqlitePool>,
     headers: HeaderMap,
-    Path(id): Path<String>,
+    HostPath(id): HostPath<String>,
 ) -> ApiResult<Json<serde_json::Value>> {
     let _admin = require_admin(&headers, &db).await?;
     let items = list_plugin_cron_status(&db, &id)
@@ -54,7 +55,7 @@ async fn plugin_cron_run(
     State(db): State<SqlitePool>,
     State(plugins): State<Arc<PluginManager>>,
     headers: HeaderMap,
-    Path((id, job_id)): Path<(String, String)>,
+    HostPath((id, job_id)): HostPath<(String, String)>,
 ) -> ApiResult<Json<serde_json::Value>> {
     let _admin = require_admin_with_csrf(&headers, &db).await?;
     let row = get_plugin_cron_manifest(&db, &id).await?;

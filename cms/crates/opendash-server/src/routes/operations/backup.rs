@@ -1,4 +1,5 @@
 use super::*;
+use crate::l10n::host_extractors::HostJson;
 
 pub(super) fn count_existing_backup_artifacts(paths: &crate::paths::SitePaths) -> usize {
     let dir = paths.backups_artifacts_dir();
@@ -17,7 +18,7 @@ pub(super) fn count_existing_backup_artifacts(paths: &crate::paths::SitePaths) -
 pub async fn create_backup(
     State(state): State<AppState>,
     headers: HeaderMap,
-    Json(req): Json<CreateBackupRequest>,
+    HostJson(req): HostJson<CreateBackupRequest>,
 ) -> ApiResult<impl IntoResponse> {
     let admin = require_admin_with_csrf(&headers, &state.db).await?;
     forbid_bearer_token(&admin)?;

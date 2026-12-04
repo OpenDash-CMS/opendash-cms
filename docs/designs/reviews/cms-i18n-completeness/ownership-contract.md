@@ -67,3 +67,68 @@ Final verification exposed a pre-existing asynchronous sitemap fixture race in `
 Verification amendment: the isolated i18n runner may insert terminal operation-ledger fixtures into its disposable SQLite database to exercise native job/search display endpoints. These fixtures do not claim execution of a failed restore/search worker and must prove receipt rows remain identical across locale reads.
 
 Performance verification amendment: add test-only `src/l10n/metadata_middleware_benchmark_tests.rs`, registered as a child of metadata_response, with real catalog/state/serialization and warmed/cold source-cache measurements. A cfg(test) thread-local counter in metadata_sources observes successful package-list query calls (each storage list executes exactly one query). No runtime diagnostic endpoint, schema or dependency is added.
+
+Framework provenance closure amendment: native i18n regression found unmarked Axum JSON rejection losing request.invalid_json. Add `src/l10n/host_extractors.rs` and its module registration. Typed HostJson/HostQuery/HostPath delegate to pinned Axum extractors and mark only their host-generated rejections CoreText, retaining status/body/limits and existing named JSON identity. Successful DTOs, route guards and API envelopes remain unchanged. Admin/auth direct extractor adaptations are authorized in these exact files (protocol-specific api_v1/MCP handlers stay unchanged):
+
+- `cms/crates/opendash-server/src/routes/activity.rs`
+- `cms/crates/opendash-server/src/routes/sitemap.rs`
+- `cms/crates/opendash-server/src/routes/seo_authoring.rs`
+- `cms/crates/opendash-server/src/routes/patterns.rs`
+- `cms/crates/opendash-server/src/routes/users.rs`
+- `cms/crates/opendash-server/src/routes/seo.rs`
+- `cms/crates/opendash-server/src/routes/fields.rs`
+- `cms/crates/opendash-server/src/routes/auth_tokens.rs`
+- `cms/crates/opendash-server/src/routes/auth.rs`
+- `cms/crates/opendash-server/src/routes/import.rs`
+- `cms/crates/opendash-server/src/routes/l10n.rs`
+- `cms/crates/opendash-server/src/routes/contact_triage.rs`
+- `cms/crates/opendash-server/src/routes/seo_proposals.rs`
+- `cms/crates/opendash-server/src/routes/contact_export.rs`
+- `cms/crates/opendash-server/src/routes/contact.rs`
+- `cms/crates/opendash-server/src/routes/smtp.rs`
+- `cms/crates/opendash-server/src/routes/settings.rs`
+- `cms/crates/opendash-server/src/routes/menu.rs`
+- `cms/crates/opendash-server/src/routes/options_pages.rs`
+- `cms/crates/opendash-server/src/routes/builder.rs`
+- `cms/crates/opendash-server/src/routes/content.rs`
+- `cms/crates/opendash-server/src/routes/entries/crud.rs`
+- `cms/crates/opendash-server/src/routes/entries/provider_action.rs`
+- `cms/crates/opendash-server/src/routes/plugin/cron.rs`
+- `cms/crates/opendash-server/src/routes/plugin/settings_and_actions.rs`
+- `cms/crates/opendash-server/src/routes/operations/blueprint.rs`
+- `cms/crates/opendash-server/src/routes/operations/restore_and_maintenance.rs`
+- `cms/crates/opendash-server/src/routes/operations/backup.rs`
+- `cms/crates/opendash-server/src/routes/operations/restore_create.rs`
+- `cms/crates/opendash-server/src/routes/operations/ai_docs.rs`
+- `cms/crates/opendash-server/src/routes/extensions/handlers.rs`
+- `cms/crates/opendash-server/src/routes/extensions/mod.rs`
+- `cms/crates/opendash-server/src/routes/public_content/media_delivery.rs`
+- `cms/crates/opendash-server/src/routes/public_content/html_sitemap.rs`
+- `cms/crates/opendash-server/src/routes/redirects/rules.rs`
+- `cms/crates/opendash-server/src/routes/redirects/not_found_logs.rs`
+- `cms/crates/opendash-server/src/routes/taxonomy/definitions.rs`
+- `cms/crates/opendash-server/src/routes/taxonomy/terms.rs`
+- `cms/crates/opendash-server/src/routes/revisions/revisions_handlers.rs`
+- `cms/crates/opendash-server/src/routes/revisions/autosave_handlers.rs`
+- `cms/crates/opendash-server/src/routes/themes/package_assets.rs`
+- `cms/crates/opendash-server/src/routes/themes/package_lifecycle.rs`
+- `cms/crates/opendash-server/src/routes/themes/template_document.rs`
+- `cms/crates/opendash-server/src/routes/themes/delete.rs`
+- `cms/crates/opendash-server/src/routes/media/metadata.rs`
+- `cms/crates/opendash-server/src/routes/media/upload_and_read.rs`
+- `cms/crates/opendash-server/src/routes/media/replace.rs`
+- `cms/crates/opendash-server/src/routes/themes/packages_and_overrides/override_if_match.rs`
+- `cms/crates/opendash-server/src/routes/themes/packages_and_overrides/theme_functions_get_settings.rs`
+- `cms/crates/opendash-server/src/routes/entries/lifecycle_and_translations/duplicate_and_empty_trash.rs`
+- `cms/crates/opendash-server/src/routes/entries/lifecycle_and_translations/entry_metadata_patch.rs`
+- `cms/crates/opendash-server/src/routes/entries/lifecycle_and_translations/is_builtin.rs`
+
+The current bundled Starter assertion in `tests/i18n/theme_l10n.rs` advances to the approved1.2.1; historical1.2.0 compatibility remains tested by frozen/native fixtures.
+
+Targeted closure: restore ordinary Axum extractor signatures for public asset handlers (including theme_asset direct-test compatibility), public_content handlers and api_* protocol-specific SEO functions. Only the authorized Admin/auth adapters retain host rejection provenance.
+
+Public extension route dispatchers retain ordinary Axum extractors as well; they are outside Admin localization.
+
+Qualification fixture correction: init_db alone leaves the legacy storage-layout path; initialize_new_layout must run exactly as production fresh startup before ensure_default_starter_theme. Assert an installed26-block Starter descriptor and a nonempty sidecar for every theme schema, so a Core-only projection cannot masquerade as current74 qualification.
+
+The middleware qualification test is explicitly isolated (`--include-ignored` with its exact filter and RUST_TEST_THREADS=1), because concurrent unit tests mutate process-wide epochs. The ordinary workspace sweep skips this benchmark; its separate mandatory execution is recorded as executed evidence, not waived.

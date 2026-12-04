@@ -24,9 +24,18 @@ async fn fixture() -> (std::path::PathBuf, AppState, Vec<Value>) {
     }
     let coordinator = Arc::new(crate::operations::SiteCoordinator::acquire(paths.clone()).unwrap());
     let db = crate::storage::init_db(paths.db_path()).await.unwrap();
+    crate::storage::storage_layout::initialize_new_layout(&db)
+        .await
+        .unwrap();
     crate::storage::theme::ensure_default_starter_theme(&db, &paths.themes_dir())
         .await
         .unwrap();
+    let installed = crate::storage::package_installations::find(&db, "theme", "opendash-starter")
+        .await
+        .unwrap()
+        .expect("Production startup must register the current package");
+    let installed_blocks: Value = serde_json::from_str(&installed.blocks_json).unwrap();
+    assert_eq!(installed_blocks.as_object().unwrap().len(), 26);
     let recovery = crate::config::RecoveryState::new(false);
     let plugins = Arc::new(crate::plugin::PluginManager::new(db.clone(), false));
     let registry = Arc::new(CatalogRegistry::new_empty());
@@ -143,6 +152,7 @@ async fn measure(state: &AppState, raw: &[Value]) -> Value {
 }
 
 #[tokio::test]
+#[ignore = "Run isolated with --include-ignored; uses the process-wide source cache and epoch"]
 async fn qualify_metadata_response_with_real_catalogs_and_observed_source_queries() {
     let (root, state, raw) = fixture().await;
     let (cold, cold_queries) = response(&state, &raw, true).await;
@@ -151,6 +161,19 @@ async fn qualify_metadata_response_with_real_catalogs_and_observed_source_querie
         "One real package-list query per kind on cold cache"
     );
     let cold_json: Value = serde_json::from_slice(&cold).unwrap();
+    let theme_items: Vec<_> = cold_json["items"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|item| item["owner_kind"] == "theme")
+        .collect();
+    assert_eq!(theme_items.len(), 26);
+    assert!(
+        theme_items.iter().all(|item| item["display_i18n"]["labels"]
+            .as_object()
+            .is_some_and(|labels| !labels.is_empty())),
+        "Every installed Starter schema must participate in the qualification"
+    );
     assert!(cold_json["items"].as_array().unwrap().iter().any(|item| {
         item["display_i18n"]["labels"]
             .as_object()

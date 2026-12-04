@@ -1,5 +1,6 @@
 //! Authenticated media upload, metadata listing, responsive variant serving, and delete routing.
 
+use crate::l10n::host_extractors::{HostPath, HostQuery};
 use std::{path::PathBuf, pin::Pin, sync::Arc};
 
 use axum::{
@@ -39,7 +40,7 @@ pub struct MediaPagination {
 pub async fn media_list(
     State(db): State<SqlitePool>,
     headers: HeaderMap,
-    Query(pagination): Query<MediaPagination>,
+    HostQuery(pagination): HostQuery<MediaPagination>,
 ) -> ApiResult<Response> {
     require_session(&headers, &db).await?;
     let limit = pagination.limit.unwrap_or(50);
@@ -294,7 +295,7 @@ pub async fn media_variant(
     State(store): State<Arc<MediaStore>>,
     method: Method,
     headers: HeaderMap,
-    Path((id, spec_ext)): Path<(String, String)>,
+    HostPath((id, spec_ext)): HostPath<(String, String)>,
 ) -> ApiResult<Response> {
     require_session(&headers, &db).await?;
     if !media_storage::valid_media_id(&id) {
@@ -332,7 +333,7 @@ pub async fn media_variant(
 pub async fn media_get(
     State(db): State<SqlitePool>,
     headers: HeaderMap,
-    Path(id): Path<String>,
+    HostPath(id): HostPath<String>,
 ) -> ApiResult<Response> {
     require_session(&headers, &db).await?;
     let details = media_storage::find_details(&db, &id, true)
@@ -355,7 +356,7 @@ pub async fn media_delete(
     State(db): State<SqlitePool>,
     State(store): State<Arc<MediaStore>>,
     headers: HeaderMap,
-    Path(id): Path<String>,
+    HostPath(id): HostPath<String>,
 ) -> ApiResult<Response> {
     require_admin_with_csrf(&headers, &db).await?;
     let (expected_gen, expected_ver) = crate::media_lifecycle::parse_media_if_match(&headers)?;
@@ -407,7 +408,7 @@ pub async fn media_original(
     State(store): State<Arc<MediaStore>>,
     method: Method,
     headers: HeaderMap,
-    Path(id): Path<String>,
+    HostPath(id): HostPath<String>,
 ) -> ApiResult<Response> {
     image_response(&db, &store, &method, &headers, &id, false).await
 }
@@ -417,7 +418,7 @@ pub async fn media_thumbnail(
     State(store): State<Arc<MediaStore>>,
     method: Method,
     headers: HeaderMap,
-    Path(id): Path<String>,
+    HostPath(id): HostPath<String>,
 ) -> ApiResult<Response> {
     image_response(&db, &store, &method, &headers, &id, true).await
 }

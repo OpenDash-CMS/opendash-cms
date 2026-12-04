@@ -1,3 +1,4 @@
+use crate::l10n::host_extractors::{HostJson, HostQuery};
 use std::collections::BTreeMap;
 use std::fs::{self, File};
 use std::io::Write;
@@ -323,7 +324,7 @@ pub async fn l10n_pack_upload(
     State(state): State<AppState>,
     crate::operations::AdmittedMutation(_lease): AdmittedMutation,
     headers: HeaderMap,
-    Json(req): Json<UploadLanguagePackRequest>,
+    HostJson(req): HostJson<UploadLanguagePackRequest>,
 ) -> ApiResult<Response> {
     require_admin_with_csrf(&headers, &state.db).await?;
     let scope = parse_scope(&req.scope)?;
@@ -464,7 +465,7 @@ pub struct AdminCatalogQuery {
 pub async fn admin_i18n_catalog(
     State(state): State<AppState>,
     headers: HeaderMap,
-    Query(query): Query<AdminCatalogQuery>,
+    HostQuery(query): HostQuery<AdminCatalogQuery>,
 ) -> ApiResult<Response> {
     let raw_locale = query.locale.as_deref().unwrap_or("en");
     let Some(opt) = opendash_core::i18n::find_cms_locale(raw_locale) else {

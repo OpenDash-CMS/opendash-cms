@@ -1,5 +1,6 @@
 //! Admin REST endpoints for Custom Options Pages and their multilingual values.
 
+use crate::l10n::host_extractors::{HostPath, HostQuery};
 use std::collections::BTreeMap;
 
 use axum::{
@@ -107,7 +108,7 @@ pub async fn options_page_update(
     crate::operations::AdmittedMutation(_lease): crate::operations::AdmittedMutation,
     State(db): State<SqlitePool>,
     headers: HeaderMap,
-    Path(page_key): Path<String>,
+    HostPath(page_key): HostPath<String>,
     payload: Result<Json<CustomOptionsPageInput>, JsonRejection>,
 ) -> ApiResult<impl IntoResponse> {
     require_admin_with_csrf(&headers, &db).await?;
@@ -122,8 +123,8 @@ pub async fn options_page_delete(
     crate::operations::AdmittedMutation(_lease): crate::operations::AdmittedMutation,
     State(db): State<SqlitePool>,
     headers: HeaderMap,
-    Path(page_key): Path<String>,
-    Query(query): Query<DeleteOptionsPageQuery>,
+    HostPath(page_key): HostPath<String>,
+    HostQuery(query): HostQuery<DeleteOptionsPageQuery>,
     body: Bytes,
 ) -> ApiResult<Response> {
     require_admin_with_csrf(&headers, &db).await?;
@@ -157,8 +158,8 @@ async fn build_values_response(
 pub async fn options_page_values_get(
     State(db): State<SqlitePool>,
     headers: HeaderMap,
-    Path(key): Path<String>,
-    Query(query): Query<OptionsPageLocaleQuery>,
+    HostPath(key): HostPath<String>,
+    HostQuery(query): HostQuery<OptionsPageLocaleQuery>,
 ) -> ApiResult<impl IntoResponse> {
     let session = require_session(&headers, &db).await?;
     let page_ref = resolve_page_ref(&key);
@@ -178,8 +179,8 @@ pub async fn options_page_values_put(
     crate::operations::AdmittedMutation(_lease): crate::operations::AdmittedMutation,
     State(db): State<SqlitePool>,
     headers: HeaderMap,
-    Path(key): Path<String>,
-    Query(query): Query<OptionsPageLocaleQuery>,
+    HostPath(key): HostPath<String>,
+    HostQuery(query): HostQuery<OptionsPageLocaleQuery>,
     payload: Result<Json<PutOptionsPageValuesInput>, JsonRejection>,
 ) -> ApiResult<impl IntoResponse> {
     let session = require_session_with_csrf(&headers, &db).await?;

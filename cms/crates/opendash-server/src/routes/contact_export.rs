@@ -1,4 +1,5 @@
 //! HTTP adapter for the bounded storage-owned contact CSV producer.
+use crate::l10n::host_extractors::HostQuery;
 use crate::{auth::require_admin, error::ApiResult, routes::contact::SubmissionListQuery};
 use axum::{
     body::{Body, Bytes, HttpBody},
@@ -29,7 +30,7 @@ impl HttpBody for CsvBody {
 pub async fn export(
     State(db): State<SqlitePool>,
     headers: HeaderMap,
-    Query(q): Query<SubmissionListQuery>,
+    HostQuery(q): HostQuery<SubmissionListQuery>,
 ) -> ApiResult<Response> {
     require_admin(&headers, &db).await?;
     let receive = crate::storage::contact_export::export_csv(

@@ -1,5 +1,6 @@
 //! Admin-only atomic in-place media replace handler (`PUT /api/admin/media/{id}/file`).
 
+use crate::l10n::host_extractors::HostPath;
 use std::{pin::Pin, sync::Arc};
 
 use axum::{
@@ -31,7 +32,7 @@ pub async fn media_replace(
     State(store): State<Arc<MediaStore>>,
     State(coordinator): State<Arc<SiteCoordinator>>,
     headers: HeaderMap,
-    Path(id): Path<String>,
+    HostPath(id): HostPath<String>,
     mut body: Body,
 ) -> ApiResult<Response> {
     require_admin_with_csrf(&headers, &db).await?;

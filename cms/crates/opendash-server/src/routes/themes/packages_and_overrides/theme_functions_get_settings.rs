@@ -1,4 +1,5 @@
 use super::*;
+use crate::l10n::host_extractors::HostPath;
 
 pub async fn theme_functions_get_settings(
     State(db): State<SqlitePool>,
@@ -151,7 +152,7 @@ pub async fn theme_active_action(
     >,
     State(hooks): State<Arc<crate::hooks::HookDispatcher>>,
     request_headers: HeaderMap,
-    Path(action_id): Path<String>,
+    HostPath(action_id): HostPath<String>,
     bytes: Bytes,
 ) -> ApiResult<Response> {
     let actor = require_session_with_csrf(&request_headers, &db).await?;

@@ -1,4 +1,5 @@
 use super::*;
+use crate::l10n::host_extractors::HostJson;
 
 pub(crate) fn map_maintenance_error(err: MaintenanceError) -> ApiError {
     match err {
@@ -56,7 +57,7 @@ pub async fn reconcile_plan(
 pub async fn reconcile_apply(
     State(state): State<AppState>,
     headers: HeaderMap,
-    Json(req): Json<ApplyReconcileRequest>,
+    HostJson(req): HostJson<ApplyReconcileRequest>,
 ) -> ApiResult<impl IntoResponse> {
     let admin = require_admin_with_csrf(&headers, &state.db).await?;
     forbid_bearer_token(&admin)?;
@@ -79,7 +80,7 @@ pub async fn reconcile_apply(
 pub async fn quarantine_purge(
     State(state): State<AppState>,
     headers: HeaderMap,
-    Json(req): Json<PurgeQuarantineRequest>,
+    HostJson(req): HostJson<PurgeQuarantineRequest>,
 ) -> ApiResult<impl IntoResponse> {
     let admin = require_admin_with_csrf(&headers, &state.db).await?;
     forbid_bearer_token(&admin)?;
@@ -148,7 +149,7 @@ pub async fn activate_recovery(
     State(state): State<AppState>,
     headers: HeaderMap,
     crate::operations::AdmittedMutation(_lease): crate::operations::AdmittedMutation,
-    Json(req): Json<ActivateRecoveryRequest>,
+    HostJson(req): HostJson<ActivateRecoveryRequest>,
 ) -> ApiResult<impl IntoResponse> {
     let admin = require_admin_with_csrf(&headers, &state.db).await?;
     forbid_bearer_token(&admin)?;

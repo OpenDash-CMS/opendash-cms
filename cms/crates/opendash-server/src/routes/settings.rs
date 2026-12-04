@@ -1,4 +1,5 @@
 //! Admin-only SITE-01/C3 API, with ETag/CAS and no-store responses.
+use crate::l10n::host_extractors::{HostPath, HostQuery};
 use axum::{
     Json,
     body::Bytes,
@@ -72,7 +73,7 @@ fn map_storage_error(error: sqlx::Error) -> ApiError {
 pub async fn general_get(
     State(db): State<SqlitePool>,
     headers: HeaderMap,
-    Query(query): Query<LocaleQuery>,
+    HostQuery(query): HostQuery<LocaleQuery>,
 ) -> ApiResult<Response> {
     require_admin(&headers, &db).await?;
     let current = settings::get_general_for_locale(&db, query.locale.as_deref()).await?;
@@ -107,7 +108,7 @@ pub async fn general_put(
     crate::operations::AdmittedMutation(lease): crate::operations::AdmittedMutation,
     State(state): State<AppState>,
     headers: HeaderMap,
-    Query(query): Query<LocaleQuery>,
+    HostQuery(query): HostQuery<LocaleQuery>,
     input: Result<Json<GeneralSettingsInput>, JsonRejection>,
 ) -> ApiResult<Response> {
     require_admin_with_csrf(&headers, &state.db).await?;
@@ -223,7 +224,7 @@ pub async fn locales_delete(
     crate::operations::AdmittedMutation(_lease): crate::operations::AdmittedMutation,
     State(db): State<SqlitePool>,
     headers: HeaderMap,
-    Path(code): Path<String>,
+    HostPath(code): HostPath<String>,
     body: Result<Bytes, BytesRejection>,
 ) -> ApiResult<Response> {
     require_admin_with_csrf(&headers, &db).await?;
@@ -257,7 +258,7 @@ pub async fn locales_orphans_purge(
     crate::operations::AdmittedMutation(_lease): crate::operations::AdmittedMutation,
     State(db): State<SqlitePool>,
     headers: HeaderMap,
-    Path(code): Path<String>,
+    HostPath(code): HostPath<String>,
     input: Result<Json<PurgeOrphanLocaleInput>, JsonRejection>,
 ) -> ApiResult<Response> {
     require_admin_with_csrf(&headers, &db).await?;
@@ -298,7 +299,7 @@ pub async fn locales_update(
     crate::operations::AdmittedMutation(_lease): crate::operations::AdmittedMutation,
     State(db): State<SqlitePool>,
     headers: HeaderMap,
-    Path(code): Path<String>,
+    HostPath(code): HostPath<String>,
     input: Result<Json<UpdateLocaleInput>, JsonRejection>,
 ) -> ApiResult<Response> {
     require_admin_with_csrf(&headers, &db).await?;
@@ -320,7 +321,7 @@ pub async fn locales_set_default(
     crate::operations::AdmittedMutation(_lease): crate::operations::AdmittedMutation,
     State(db): State<SqlitePool>,
     headers: HeaderMap,
-    Path(code): Path<String>,
+    HostPath(code): HostPath<String>,
     body: Result<Bytes, BytesRejection>,
 ) -> ApiResult<Response> {
     require_admin_with_csrf(&headers, &db).await?;
@@ -446,7 +447,7 @@ fn reading_settings_response(settings: ReadingSettings) -> Response {
 pub async fn reading_get(
     State(db): State<SqlitePool>,
     headers: HeaderMap,
-    Query(query): Query<LocaleQuery>,
+    HostQuery(query): HostQuery<LocaleQuery>,
 ) -> ApiResult<Response> {
     require_admin(&headers, &db).await?;
     Ok(reading_settings_response(
@@ -458,7 +459,7 @@ pub async fn reading_put(
     crate::operations::AdmittedMutation(_lease): crate::operations::AdmittedMutation,
     State(db): State<SqlitePool>,
     headers: HeaderMap,
-    Query(query): Query<LocaleQuery>,
+    HostQuery(query): HostQuery<LocaleQuery>,
     input: Result<Json<ReadingSettingsInput>, JsonRejection>,
 ) -> ApiResult<Response> {
     require_admin_with_csrf(&headers, &db).await?;
@@ -482,8 +483,8 @@ fn theme_options_response(snapshot: ThemeOptionsSnapshot) -> Response {
 pub async fn theme_options_get(
     State(db): State<SqlitePool>,
     headers: HeaderMap,
-    Path(theme_id): Path<String>,
-    Query(query): Query<LocaleQuery>,
+    HostPath(theme_id): HostPath<String>,
+    HostQuery(query): HostQuery<LocaleQuery>,
 ) -> ApiResult<Response> {
     require_admin(&headers, &db).await?;
     let Some(snapshot) =
@@ -498,8 +499,8 @@ pub async fn theme_options_put(
     crate::operations::AdmittedMutation(_lease): crate::operations::AdmittedMutation,
     State(db): State<SqlitePool>,
     headers: HeaderMap,
-    Path(theme_id): Path<String>,
-    Query(query): Query<LocaleQuery>,
+    HostPath(theme_id): HostPath<String>,
+    HostQuery(query): HostQuery<LocaleQuery>,
     input: Result<Json<ThemeOptionsPutInput>, JsonRejection>,
 ) -> ApiResult<Response> {
     require_admin_with_csrf(&headers, &db).await?;
