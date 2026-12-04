@@ -177,7 +177,7 @@ export function ContactPanel({ csrfToken, initialTab = 'forms', onDirtyChange, o
             href="#/settings/smtp"
             data-testid="contact-smtp-link"
             className="inline-flex h-8 items-center rounded-md border border-zinc-300 bg-white px-2.5 text-xs font-medium text-zinc-800 no-underline hover:bg-zinc-50"
-          >{__("Email notifications (SMTP)")}</a>
+          >{__("Email notifications")}</a>
           <button
             type="button"
             className="inline-flex h-8 items-center rounded-md border border-zinc-300 bg-white px-2.5 text-xs font-medium text-zinc-800 hover:bg-zinc-50"

@@ -770,7 +770,7 @@ const AppContent: React.FC = () => {
         : route.sub === 'seo'
           ? <SeoPanel csrfToken={csrfToken} localeState={localeState} onDirtyChange={markSettingsDirty} onApiError={(error) => handleApiError(error, __("Homepage SEO failed."))} />
           : route.sub === 'smtp'
-            ? <SmtpSettingsPanel onDirtyChange={markSettingsDirty} csrfToken={csrfToken} onApiError={(error) => handleApiError(error, __("SMTP settings failed."))} />
+            ? <SmtpSettingsPanel onDirtyChange={markSettingsDirty} csrfToken={csrfToken} onApiError={(error) => handleApiError(error, __("Email settings failed."))} />
             : null}
       contactContent={
         <ContactPanel onDirtyChange={setters.contact}

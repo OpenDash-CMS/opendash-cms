@@ -371,8 +371,8 @@ fn audited_writer_inventory_covers_every_mutating_route_handler() {
     );
 
     // Verify background SMTP spawn requires MutationLease
-    let smtp_src =
-        fs::read_to_string(manifest_dir.join("src").join("smtp.rs")).expect("read smtp.rs");
+    let smtp_src = fs::read_to_string(manifest_dir.join("src").join("smtp").join("service.rs"))
+        .expect("read smtp/service.rs");
     let spawn_pos = smtp_src
         .find("pub fn spawn_initial_attempt(")
         .expect("spawn_initial_attempt exists");

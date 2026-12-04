@@ -14,6 +14,7 @@ pub mod i18n;
 pub mod icons;
 pub mod id;
 pub mod l10n;
+pub mod mail;
 pub mod media;
 pub mod package_storage;
 pub mod plugin;

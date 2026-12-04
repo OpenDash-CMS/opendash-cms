@@ -98,14 +98,6 @@
       "source": "'active'"
     },
     {
-      "id": "343b8eb5b449dd098435fbc7",
-      "disposition": "technical",
-      "reason": "SMTP hostname example smtp.example.com is a literal format/identifier example in this input; translating it would alter the example syntax or identity.",
-      "consumer": "cms/admin/src/features/contact/SmtpSettingsPanel.tsx:145",
-      "kind": "jsx-attribute",
-      "source": "placeholder=\"smtp.example.com\""
-    },
-    {
       "id": "836d1bcf527021ace90a4479",
       "disposition": "technical",
       "reason": "Sender email address example noreply@example.com is a literal format/identifier example in this input; translating it would alter the example syntax or identity.",
@@ -1447,6 +1439,70 @@
       "consumer": "cms/admin/src/features/theme-editor/presets.ts:34",
       "kind": "metadata-literal",
       "source": "label: 'Heading'"
+    },
+    {
+      "id": "d3a75f3a798ef900054b351d",
+      "disposition": "technical",
+      "reason": "Literal SMTP/Mailgun hostname syntax example; translating it would change the example endpoint.",
+      "consumer": "cms/admin/src/features/contact/EmailProviderFields.tsx:90",
+      "kind": "jsx-attribute",
+      "source": "placeholder=\"smtp.example.com\""
+    },
+    {
+      "id": "787622ba9be2873a52323b64",
+      "disposition": "technical",
+      "reason": "Literal SMTP/Mailgun hostname syntax example; translating it would change the example endpoint.",
+      "consumer": "cms/admin/src/features/contact/EmailProviderFields.tsx:146",
+      "kind": "jsx-attribute",
+      "source": "placeholder=\"mg.example.com\""
+    },
+    {
+      "id": "d7271365fe03df1511a0e515",
+      "disposition": "technical",
+      "reason": "SMTP is a protocol identifier; Resend, Brevo, Mailgun, SendGrid and Postmark are provider brand names, not translatable prose.",
+      "consumer": "cms/admin/src/features/contact/SmtpSettingsPanel.tsx:272",
+      "kind": "jsx-text",
+      "source": "SMTP"
+    },
+    {
+      "id": "9541cb7cb1fe0258227f04c6",
+      "disposition": "technical",
+      "reason": "SMTP is a protocol identifier; Resend, Brevo, Mailgun, SendGrid and Postmark are provider brand names, not translatable prose.",
+      "consumer": "cms/admin/src/features/contact/SmtpSettingsPanel.tsx:273",
+      "kind": "jsx-text",
+      "source": "Resend"
+    },
+    {
+      "id": "7d7318359be6e8369ace11b4",
+      "disposition": "technical",
+      "reason": "SMTP is a protocol identifier; Resend, Brevo, Mailgun, SendGrid and Postmark are provider brand names, not translatable prose.",
+      "consumer": "cms/admin/src/features/contact/SmtpSettingsPanel.tsx:274",
+      "kind": "jsx-text",
+      "source": "Brevo"
+    },
+    {
+      "id": "b1b25fb43238099fdd4d34ef",
+      "disposition": "technical",
+      "reason": "SMTP is a protocol identifier; Resend, Brevo, Mailgun, SendGrid and Postmark are provider brand names, not translatable prose.",
+      "consumer": "cms/admin/src/features/contact/SmtpSettingsPanel.tsx:275",
+      "kind": "jsx-text",
+      "source": "Mailgun"
+    },
+    {
+      "id": "2265236bb9c06606b4be9f99",
+      "disposition": "technical",
+      "reason": "SMTP is a protocol identifier; Resend, Brevo, Mailgun, SendGrid and Postmark are provider brand names, not translatable prose.",
+      "consumer": "cms/admin/src/features/contact/SmtpSettingsPanel.tsx:276",
+      "kind": "jsx-text",
+      "source": "SendGrid"
+    },
+    {
+      "id": "a0a08908bfc1b90e233e0903",
+      "disposition": "technical",
+      "reason": "SMTP is a protocol identifier; Resend, Brevo, Mailgun, SendGrid and Postmark are provider brand names, not translatable prose.",
+      "consumer": "cms/admin/src/features/contact/SmtpSettingsPanel.tsx:277",
+      "kind": "jsx-text",
+      "source": "Postmark"
     }
   ]
 }

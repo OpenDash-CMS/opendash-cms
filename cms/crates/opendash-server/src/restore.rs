@@ -134,7 +134,7 @@ fn resolve_logical_dest(
             Ok(p)
         }
         BackupFileKind::SmtpSecret => {
-            let mut p = stage_root.to_path_buf();
+            let mut p = stage_root.join("database");
             for seg in segments {
                 p.push(seg);
             }
@@ -196,7 +196,10 @@ pub async fn restore_to_new_root(
         let dest_path =
             resolve_logical_dest(&stage_root, record, validated.manifest.format_version)?;
         if let Some(parent) = dest_path.parent() {
-            if record.kind == BackupFileKind::ExtensionSecret {
+            if matches!(
+                record.kind,
+                BackupFileKind::ExtensionSecret | BackupFileKind::SmtpSecret
+            ) {
                 let db_dir = stage_root.join("database");
                 let sec_dir = db_dir.join("secrets");
                 ensure_private_directory_tree(&db_dir)?;
@@ -250,7 +253,10 @@ pub async fn restore_to_new_root(
         dst.sync_all()
             .map_err(|_| ApiError::internal("Lỗi fsync payload khôi phục."))?;
         drop(dst);
-        if record.kind == BackupFileKind::ExtensionSecret {
+        if matches!(
+            record.kind,
+            BackupFileKind::ExtensionSecret | BackupFileKind::SmtpSecret
+        ) {
             ensure_no_reparse_or_symlink(&dest_path)?;
             crate::secrets::verify_file_acl(&dest_path)?;
         }

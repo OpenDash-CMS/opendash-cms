@@ -1,11 +1,20 @@
 import { __ } from '../i18n/index.tsx';
 import { requestJson } from './client.ts';
 
+export type MailProviderKind = 'smtp' | 'resend' | 'brevo' | 'mailgun' | 'sendgrid' | 'postmark';
+export type MailgunRegion = 'us' | 'eu';
 export type TlsMode = 'starttls' | 'implicit_tls';
 export type PasswordUpdateMode = 'keep' | 'replace' | 'clear';
 
+export interface MailProviderConfig {
+  mailgun_domain?: string;
+  mailgun_region?: MailgunRegion;
+}
+
 export interface SmtpSettingsPublic {
   enabled: boolean;
+  provider: MailProviderKind;
+  provider_config: MailProviderConfig;
   host: string;
   port: number;
   tls_mode: TlsMode;
@@ -18,10 +27,12 @@ export interface SmtpSettingsPublic {
 
 export interface SmtpSettingsPutPayload {
   enabled: boolean;
-  host: string;
-  port: number;
-  tls_mode: TlsMode;
-  username: string;
+  provider: MailProviderKind;
+  provider_config: MailProviderConfig;
+  host?: string;
+  port?: number;
+  tls_mode?: TlsMode;
+  username?: string;
   from_address: string;
   recipient_address: string;
   password_update: {
@@ -34,6 +45,7 @@ export interface NotificationAttemptPublic {
   id: number;
   attempt_number: number;
   version: number;
+  provider: MailProviderKind;
   state: string;
   diagnostic_code: string | null;
   started_at: string | null;
@@ -42,7 +54,7 @@ export interface NotificationAttemptPublic {
 
 export function getSmtpSettings(): Promise<SmtpSettingsPublic> {
   return requestJson<SmtpSettingsPublic>('/api/admin/settings/smtp', {
-    defaultErrorMessage: __("Could not load SMTP settings."),
+    defaultErrorMessage: __("Could not load email settings."),
   });
 }
 
@@ -57,7 +69,7 @@ export function updateSmtpSettings(
     contentType: 'application/json',
     ifMatchVersion: version,
     body: JSON.stringify(payload),
-    defaultErrorMessage: __("Could not save SMTP settings."),
+    defaultErrorMessage: __("Could not save email settings."),
   });
 }
 
@@ -67,7 +79,7 @@ export function testSmtpSettings(csrfToken: string | null, recipient?: string): 
     csrfToken,
     contentType:'application/json',
     body:JSON.stringify({test_recipient:recipient?.trim()||undefined}),
-    defaultErrorMessage: __("Could not send the SMTP test email."),
+    defaultErrorMessage: __("Could not send test email."),
   });
 }
 
@@ -83,6 +95,6 @@ export function notifyContactSubmission(
     contentType: 'application/json',
     ifMatchVersion: attemptVersion,
     body: JSON.stringify({ acknowledge_duplicate_risk: acknowledgeDuplicateRisk }),
-    defaultErrorMessage: __("Could not resend the SMTP notification."),
+    defaultErrorMessage: __("Could not resend email notification."),
   });
 }

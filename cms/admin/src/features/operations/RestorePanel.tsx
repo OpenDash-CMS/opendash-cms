@@ -137,7 +137,7 @@ export const RestorePanel: React.FC<RestorePanelProps> = ({ csrfToken, onApiErro
       });
       setAdminPassword('');
       setNotice(
-        __("Unlocked safe mode for generation {{value1}}. SMTP remains {{value2}} until reconfigured.", { value1: res.generation.slice(0, 12), value2: res.smtp_enabled ? __("enabled") : __("disabled") }),
+        __("Unlocked safe mode for generation {{value1}}. Email notifications remain {{value2}} until reconfigured.", { value1: res.generation.slice(0, 12), value2: res.smtp_enabled ? __("enabled") : __("disabled") }),
       );
       await loadRecoveryStatus();
     } catch (err) {
@@ -165,7 +165,7 @@ export const RestorePanel: React.FC<RestorePanelProps> = ({ csrfToken, onApiErro
             <AdminBadge tone={recovery.safe_mode ? 'warning' : 'success'}>
               {recovery.safe_mode ? __("SAFE MODE") : __("Normal operation")}
             </AdminBadge>
-            {recovery.safe_mode && <span>{__("Public pages are noindex; contact, plugins and SMTP are temporarily disabled")}</span>}
+            {recovery.safe_mode && <span>{__("Public pages are noindex; contact, plugins and email notifications are temporarily disabled")}</span>}
           </div>
           <div>{__("Site root:")}{' '}<code className="font-mono">{recovery.site_root}</code></div>
           {recovery.ready_marker && (
