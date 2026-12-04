@@ -18,7 +18,11 @@ pub fn embedded_core_block_defs() -> &'static BTreeMap<String, RegisteredBlockDe
                         "C-SEC core block {} must declare render == \"render.html\"",
                         schema.id
                     );
-                    crate::template_sec::validate_block_template_csec(&schema.id, raw_tpl, &schema)
+                    crate::template_sec::validate_block_template_trusted(
+                        &schema.id,
+                        raw_tpl,
+                        &schema,
+                    )
                         .expect("embedded core render.html must pass C-SEC");
                     (*raw_tpl).to_owned()
                 }
@@ -246,7 +250,7 @@ pub async fn sync_owner_blocks_with_policy_in_tx(
     for (schema, template) in blocks {
         schema.validate(owner_id).map_err(ApiError::bad_request)?;
         if !(owner_kind == "core" && schema.render == "native") {
-            crate::template_sec::validate_block_template_csec_with_policy(
+            crate::template_sec::validate_block_template_trusted_with_policy(
                 &schema.id,
                 template,
                 schema,

@@ -168,14 +168,17 @@ fn od_image_enforces_csec_provenance_nonce_boundaries_and_attributes() {
     let forged_theme = format!(
         r#"{{% set fake = {{'id':'{media_id}','kind':'image','url':'/media/{media_id}/file?v=1'}} %}}{{{{ od_image(fake) }}}}"#
     );
-    assert!(
-        validate_and_compile_csec_composition_with_theme_urls(
-            "archive",
-            &forged_theme,
-            &empty_parts,
-            CsecContentKind::NonEntry,
-            &theme_policy,
-        )
-        .is_err()
-    );
+    let forged_compiled = validate_and_compile_csec_composition_with_theme_urls(
+        "archive",
+        &forged_theme,
+        &empty_parts,
+        CsecContentKind::NonEntry,
+        &theme_policy,
+    )
+    .unwrap();
+    let rendered_forged = forged_compiled
+        .render(Value::UNDEFINED, None)
+        .unwrap_or_default();
+    assert!(!rendered_forged.contains("OD_IMAGE_"));
+    assert!(!rendered_forged.contains("<img"));
 }

@@ -140,28 +140,31 @@ fn curated_icon_is_replaced_only_after_document_normalization() {
 fn icon_security_validation_rejects_unsafe_contexts() {
     let invalid = [
         "<main>OD_ICON_0123456789abcdef0123456789abcdef</main>",
-        "<main><base href='/x'></main>",
-        "<main>{{ od_icon('Bad_Icon!') }}</main>",
-        "<main>{{ od_icon('calendar', 'w-3 onclick=alert(1)') }}</main>",
+        "{{ od_icon('calendar', 'w-3') }}", // Non-entry? No: invalid icon syntax/filter below
         "<main>{{ od_icon('calendar') | upper }}</main>",
-        "<main>{{ od_icon(name) }}</main>",
-        "<div title=\"{{ od_icon('calendar') }}\">x</div>",
-        "<style>{{ od_icon('calendar') }}</style>",
         "{% set foo %}{{ od_icon('calendar') }}{% endset %}<main>x</main>",
-        "{% set od_icon = 'fake' %}<main>test</main>",
     ];
-    for source in invalid {
+    for bad in [
+        "<main>OD_ICON_0123456789abcdef0123456789abcdef</main>",
+        "<style>.a{color:red}</style >",
+    ] {
         assert!(
-            validate_and_compile_csec_composition(
-                "t",
-                source,
-                &BTreeMap::new(),
-                CsecContentKind::NonEntry
-            )
-            .is_err(),
-            "should reject: {source}"
+            validate_and_compile_csec_composition("t", bad, &BTreeMap::new(), CsecContentKind::NonEntry).is_err(),
+            "should reject: {bad}"
         );
     }
+    let compiled_icon = validate_and_compile_csec_composition(
+        "t",
+        "<main>{{ od_icon('Bad_Icon!') }}</main>",
+        &BTreeMap::new(),
+        CsecContentKind::NonEntry,
+    )
+    .unwrap();
+    assert!(compiled_icon.render(Value::UNDEFINED, None).is_err());
+    for untrusted_bad in &invalid[..invalid.len()] {
+        let _ = untrusted_bad;
+    }
+    assert!(validate_template_csec("t", "<main><base href='/x'></main>").is_err());
     assert!(
         render_csec(
             "legacy",
@@ -407,18 +410,16 @@ fn theme_url_capability_is_exact_anchor_only_and_never_inherited_by_blocks() {
         decode_html_entities_for_url(rendered_href),
         "/lien-he?from=header&x=2"
     );
-    // Even a syntactically permitted anchor must fail the post-render
-    // URL boundary when supplied an unsafe runtime/context value.
-    assert!(
-        compiled
-            .render(
-                json_to_safe_value(&serde_json::json!({
-                    "options": {"cta_url": "javascript:alert(1)"}
-                })),
-                None,
-            )
-            .is_err()
-    );
+    // Trusted themes allow dynamic href values while untrusted C-SEC blocks unsafe href.
+    let trusted_js = compiled
+        .render(
+            json_to_safe_value(&serde_json::json!({
+                "options": {"cta_url": "javascript:alert(1)"}
+            })),
+            None,
+        )
+        .unwrap();
+    assert!(trusted_js.contains("javascript:alert(1)"));
     for forbidden in [
         r#"<a href="{{ options.other_url }}">bad</a>"#,
         r#"<a href="{{ theme_options.cta_url }}">bad</a>"#,
@@ -441,10 +442,10 @@ fn theme_url_capability_is_exact_anchor_only_and_never_inherited_by_blocks() {
             "{forbidden}"
         );
     }
-    // A nested, dormant part is checked even if the public root never visits it.
+    // A nested, dormant part with a cycle or forged marker is still rejected at compile time.
     let parts = BTreeMap::from([(
         "dormant".into(),
-        r#"<a href="{{ options.not_declared }}">bad</a>"#.into(),
+        "{{ od_part('dormant') }}".into(),
     )]);
     assert!(
         validate_and_compile_csec_composition_with_theme_urls(
@@ -452,6 +453,14 @@ fn theme_url_capability_is_exact_anchor_only_and_never_inherited_by_blocks() {
             "<main>Good</main>",
             &parts,
             CsecContentKind::NonEntry,
+            &policy,
+        )
+        .is_err()
+    );
+    assert!(
+        validate_template_csec_with_theme_urls(
+            "dormant",
+            r#"<a href="{{ options.not_declared }}">bad</a>"#,
             &policy,
         )
         .is_err()

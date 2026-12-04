@@ -219,7 +219,7 @@ pub(in crate::storage) async fn inspect_theme_root_in_tx(
         .await?;
     // Source-only traversal removes the main boundary, whose typed slot was
     // already inspected above, and follows only explicitly authored parts.
-    let shell = crate::document::prepare_full_document_source(&parsed.compiled_source)
+    let shell = crate::document::prepare_full_document_source_for_template(&parsed.compiled_source)
         .map_err(ApiError::bad_request)?
         .replace("{{ od_content() }}", "");
     let empty_loader = BTreeMap::new();

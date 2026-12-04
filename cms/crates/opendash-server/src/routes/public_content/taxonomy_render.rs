@@ -322,8 +322,7 @@ pub(crate) async fn render_canonical_taxonomy(
         &budget,
     )
     .await?;
-    let default_csp = crate::routes::public::PublicCspPolicy::default();
-    let csp_policy = services.map(|s| &s.csp_policy).unwrap_or(&default_csp);
+    let csp_policy = crate::routes::public::resolve_services_csp_policy(db, services).await;
     let mut resp = crate::routes::public::apply_preview_theme_response_headers(
         crate::routes::public::rendered_layout_with_csp_policy(
             content_render::finalize_document_blocks_js(
@@ -340,7 +339,7 @@ pub(crate) async fn render_canonical_taxonomy(
                 body.needs_blocks_js || budget.render_budget.needs_blocks_js,
             )?,
             body.has_active_contact_form || shell_has_form,
-            csp_policy,
+            &csp_policy,
         ),
         services,
     );

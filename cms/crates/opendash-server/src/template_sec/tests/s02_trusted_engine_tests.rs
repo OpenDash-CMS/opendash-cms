@@ -189,12 +189,13 @@ fn block_anti_editor_xss_and_safe_utilities_enforced() {
     block_env
         .add_template("raw_safe", "{{ val | safe }}")
         .unwrap();
-    assert!(
+    assert_eq!(
         block_env
             .get_template("raw_safe")
             .unwrap()
             .render(minijinja::context! { val => "<b>x</b>" })
-            .is_err()
+            .unwrap(),
+        "<b>x</b>"
     );
 
     let schema: opendash_core::block_schema::BlockSchema =

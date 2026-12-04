@@ -301,7 +301,7 @@ pub fn render_csec_with_config(
         .render(context)
         .map_err(|_| "Lỗi thực thi template (fuel/recursion/strict undefined).")?;
     if rendered.len() > MAX_RENDERED_HTML_BYTES {
-        return Err("HTML render vượt quá giới hạn 512 KiB.");
+        return Err("HTML render vượt quá giới hạn 8 MiB.");
     }
     validate_html_and_css_context(&rendered, true, false, false)?;
     Ok(rendered)
@@ -334,12 +334,12 @@ pub fn render_csec_with_images_and_config(
         .map_err(|_| "Không tìm thấy template đã biên dịch.")?;
     let rendered = tpl.render(context).map_err(|_| {
         if overflowed.load(std::sync::atomic::Ordering::Relaxed) {
-            return "HTML render vượt quá giới hạn 512 KiB.";
+            return "HTML render vượt quá giới hạn 8 MiB.";
         }
         "Lỗi thực thi template (fuel/recursion/strict undefined)."
     })?;
     if rendered.len() > MAX_RENDERED_HTML_BYTES {
-        return Err("HTML render vượt quá giới hạn 512 KiB.");
+        return Err("HTML render vượt quá giới hạn 8 MiB.");
     }
     validate_html_and_css_context(&rendered, true, false, false)?;
     let image_nonces = ImageNonceTable {
@@ -437,7 +437,7 @@ pub fn validate_and_compile_csec_composition_with_loader(
             .values()
             .any(|part| part.len() > MAX_RENDERED_HTML_BYTES)
     {
-        return Err("Template hoặc part vượt giới hạn 512 KiB.");
+        return Err("Template hoặc part vượt giới hạn 8 MiB.");
     }
     let root_sites = composition_sites_with_context(
         root_name,
@@ -494,19 +494,15 @@ pub fn validate_and_compile_csec_composition_with_loader(
         _ => {}
     }
     if compiled_source.len() > MAX_RENDERED_HTML_BYTES {
-        return Err("Template composition vượt giới hạn 512 KiB.");
+        return Err("Template composition vượt giới hạn 8 MiB.");
     }
-    // This last check catches dangerous markup introduced across part boundaries,
-    // in addition to the independent source checks before expansion.
-    let usage = validate_template_csec_for_taxonomy_and_usage(
-        root_name,
-        &compiled_source,
-        policy,
-        true,
-        true,
-        is_taxonomy_template,
-        true,
-    )?;
+    super::super::css_trust::validate_trusted_rendered_style_tags(&compiled_source)?;
+    let ast = parse(&compiled_source, root_name, SyntaxConfig::default())
+        .map_err(|_| "Cú pháp template MiniJinja không hợp lệ.")?;
+    let usage = detect_theme_template_usage_flags(&ast);
+    let mut env = trusted_environment_core();
+    env.add_template(root_name, &compiled_source)
+        .map_err(|_| "Không thể biên dịch template trong môi trường tin cậy.")?;
     Ok(CompiledCsecComposition {
         source: compiled_source,
         name: root_name.to_owned(),

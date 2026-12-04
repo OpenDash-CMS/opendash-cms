@@ -11,7 +11,7 @@ impl RichTextNonceTable {
 
     pub fn reserve_count(&mut self, count: usize) -> Result<(), &'static str> {
         if self.total_count().saturating_add(count) > MAX_RICHTEXT_NONCES_PER_REQUEST {
-            return Err("The number of RichText blocks exceeds the limit of 128/request.");
+            return Err("The number of RichText blocks exceeds the limit of 1024/request.");
         }
         self.reserved_count = self.reserved_count.saturating_add(count);
         Ok(())
@@ -20,7 +20,7 @@ impl RichTextNonceTable {
     pub fn try_extend(&mut self, other: Self) -> Result<(), &'static str> {
         if self.total_count().saturating_add(other.total_count()) > MAX_RICHTEXT_NONCES_PER_REQUEST
         {
-            return Err("The number of RichText blocks exceeds the limit of 128/request.");
+            return Err("The number of RichText blocks exceeds the limit of 1024/request.");
         }
         self.reserved_count = self.reserved_count.saturating_add(other.reserved_count);
         self.entries.extend(other.entries);
@@ -41,7 +41,7 @@ impl RichTextNonceTable {
 
     pub fn register_sanitized(&mut self, sanitized_html: String) -> Result<String, &'static str> {
         if self.total_count() >= MAX_RICHTEXT_NONCES_PER_REQUEST {
-            return Err("The number of RichText blocks exceeds the limit of 128/request.");
+            return Err("The number of RichText blocks exceeds the limit of 1024/request.");
         }
         let nonce = generate_richtext_nonce()?;
         self.entries.push((nonce.clone(), sanitized_html));
@@ -56,7 +56,7 @@ impl RichTextNonceTable {
             MAX_RENDERED_HTML_BYTES,
             "RichText nonce occurs more times than allowed.",
             "RichText nonce is not within the safe HTML body.",
-            "HTML exceeds the 512 KiB limit after inserting RichText.",
+            "HTML exceeds the 8 MiB limit after inserting RichText.",
         )
     }
 }

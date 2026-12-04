@@ -38,7 +38,7 @@ pub(crate) fn prepare_template_root_for_csec(source: &str) -> Result<String, &'s
     } else {
         source.to_owned()
     };
-    crate::document::prepare_full_document_source(&source)
+    crate::document::prepare_full_document_source_for_template(&source)
 }
 
 pub fn target_data_context(target: &opendash_core::theme::TemplateCandidate) -> &'static str {

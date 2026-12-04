@@ -91,10 +91,11 @@ pub async fn studio_preview(
         header::X_CONTENT_TYPE_OPTIONS,
         HeaderValue::from_static("nosniff"),
     );
+    let effective_csp = crate::routes::public::effective_public_csp_policy(&db, &csp_policy).await;
     let layout_response = crate::routes::public::rendered_layout_with_csp_policy(
         rendered.html.clone(),
         rendered.has_active_contact_form,
-        &csp_policy,
+        &effective_csp,
     );
     for name in [header::CONTENT_SECURITY_POLICY, header::REFERRER_POLICY] {
         if let Some(value) = layout_response.headers().get(&name) {

@@ -17,14 +17,14 @@ pub(crate) fn check_part_graph(
     expansions: &mut usize,
 ) -> Result<(), &'static str> {
     if depth > MAX_COMPOSITION_PART_DEPTH {
-        return Err("Độ sâu od_part vượt giới hạn 3.");
+        return Err("Độ sâu od_part vượt giới hạn 8.");
     }
     if !visiting.insert(key.to_owned()) {
         return Err("Phát hiện vòng lặp od_part.");
     }
     *expansions += 1;
     if *expansions > MAX_COMPOSITION_EXPANSIONS {
-        return Err("od_part vượt quá 32 lần mở rộng.");
+        return Err("od_part vượt quá 128 lần mở rộng.");
     }
     let node = sites
         .get(key)

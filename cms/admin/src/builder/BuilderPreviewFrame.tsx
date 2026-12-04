@@ -117,10 +117,11 @@ export async function preparePreviewMarkup(
   const scriptSrcDirective = scriptTokens.length > 0 ? scriptTokens.join(' ') : `'none'`;
   const cspContent =
     `default-src 'none'; ` +
-    `style-src 'unsafe-inline'${originSource}; ` +
-    `img-src data: blob:${originSource}; ` +
-    `media-src data: blob:${originSource}; ` +
-    `font-src data:${originSource}; ` +
+    `style-src 'unsafe-inline'${originSource} https:; ` +
+    `img-src data: blob:${originSource} https: http:; ` +
+    `media-src data: blob:${originSource} https: http:; ` +
+    `font-src data:${originSource} https:; ` +
+    `frame-src 'self' https:${originSource}; ` +
     `script-src ${scriptSrcDirective}; ` +
     `object-src 'none'; ` +
     `base-uri 'none'; ` +

@@ -163,8 +163,8 @@ pub(in crate::storage) async fn render_preview_document_in_tx(
     }
     let raw_shell = shell
         .ok_or_else(|| ApiError::bad_request("Template layout requires a declared full root."))?;
-    let prepared =
-        crate::document::prepare_full_document_source(&raw_shell).map_err(ApiError::bad_request)?;
+    let prepared = crate::document::prepare_full_document_source_for_template(&raw_shell)
+        .map_err(ApiError::bad_request)?;
     let prepared = prepared.replace(
         "{{ od_content() }}",
         "{{ od_part(\"opendash-main-region\") }}",

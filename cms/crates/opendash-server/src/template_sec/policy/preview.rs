@@ -100,19 +100,11 @@ pub(crate) fn preview_composition_sites(
     policy: &ThemeUrlPolicy,
 ) -> Result<Vec<CompositionSite>, &'static str> {
     if source.len() > MAX_RENDERED_HTML_BYTES {
-        return Err("Template hoặc part vượt giới hạn 512 KiB.");
+        return Err("Template hoặc part vượt giới hạn 8 MiB.");
     }
-    if source.contains(PREVIEW_PART_NONCE_PREFIX)
-        || source.contains(BLOCK_RICHTEXT_NONCE_PREFIX)
-        || source.contains(BLOCK_CHILDREN_NONCE_PREFIX)
-        || source.contains(ICON_NONCE_PREFIX)
-        || source.contains(IMAGE_NONCE_PREFIX)
-        || source.contains(HOOK_NONCE_PREFIX)
-    {
+    if super::super::css_trust::contains_forbidden_internal_marker(source) {
         return Err("Theme HTML chứa marker nội bộ bị cấm.");
     }
-    // This neutral evaluator also hosts prepared complete roots. Individual
-    // package parts are forbidden from declaring documents at ingestion.
     let full_root = source
         .trim_start()
         .to_ascii_lowercase()
@@ -203,7 +195,7 @@ pub(crate) fn render_preview_csec_fragment_with_loader_and_config(
         return Err("Fuel preview không hợp lệ hoặc đã hết.");
     }
     if budget.expansions > MAX_COMPOSITION_EXPANSIONS {
-        return Err("od_part vượt quá 32 lần mở rộng.");
+        return Err("od_part vượt quá 128 lần mở rộng.");
     }
     if source_uses_loader_syntax(source)
         || theme_sources.values().any(|s| source_uses_loader_syntax(s))
@@ -227,14 +219,10 @@ pub(crate) fn render_preview_csec_fragment_with_loader_and_config(
     };
     let mut program = String::new();
     compiler.flatten(name, source, 0, &mut program)?;
-    // Revalidate across source boundaries; the original source checks alone
-    // cannot detect markup or syntax introduced by concatenation.
-    validate_template_csec_with_usage_flags(name, &program, policy, true, true, true)?;
+    super::super::css_trust::validate_trusted_rendered_style_tags(&program)?;
     let mut env = trusted_environment_with_config(fmt_cfg);
-    // These sources are validated trusted theme HTML. Match the ordinary theme
-    // evaluator for optional fields (for example a null Link's `.url` in an if).
-    // Source validation, autoescaping and the shared budgets remain identical.
     env.set_undefined_behavior(UndefinedBehavior::Lenient);
+    super::trusted_loader::install_full_document_slot_functions(&mut env);
     let local_icons = std::sync::Arc::new(std::sync::Mutex::new(LocalIconBatch::default()));
     let local_images = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
     let local_hooks = std::sync::Arc::new(std::sync::Mutex::new(Vec::<HookSlotInvocation>::new()));
@@ -283,9 +271,9 @@ pub(crate) fn render_preview_csec_fragment_with_loader_and_config(
     budget.fuel_remaining = debited;
     let shell = captured.output();
     if shell.len() > MAX_RENDERED_HTML_BYTES {
-        return Err("HTML render vượt quá giới hạn 512 KiB.");
+        return Err("HTML render vượt quá giới hạn 8 MiB.");
     }
-    validate_html_and_css_context(shell, true, true, false)?;
+    super::super::css_trust::validate_trusted_rendered_style_tags(shell)?;
     let out = insert_preview_fragments(shell, &compiler.nonces)?;
     finalize_preview_budget(
         budget,
@@ -318,7 +306,7 @@ pub(super) fn finalize_preview_budget(
         .clone();
     budget.html_bytes_used = budget.html_bytes_used.saturating_add(batch.bytes_delta);
     if budget.html_bytes_used > MAX_RENDERED_HTML_BYTES {
-        return Err("HTML preview containing icons exceeds the 512 KiB limit.");
+        return Err("HTML preview containing icons exceeds the 8 MiB limit.");
     }
     budget.icon_nonces.merge_batch(batch);
     let image_additions = local_images
@@ -331,7 +319,7 @@ pub(super) fn finalize_preview_budget(
         .sum();
     budget.html_bytes_used = budget.html_bytes_used.saturating_add(image_growth);
     if budget.html_bytes_used > MAX_RENDERED_HTML_BYTES {
-        return Err("HTML preview containing images exceeds the 512 KiB limit.");
+        return Err("HTML preview containing images exceeds the 8 MiB limit.");
     }
     budget.image_nonces.extend(image_additions);
     let hook_additions = local_hooks
@@ -351,7 +339,7 @@ pub(super) fn finalize_preview_budget(
         .html_bytes_used
         .saturating_add(out.len().saturating_sub(opaque_bytes));
     if budget.html_bytes_used > MAX_RENDERED_HTML_BYTES {
-        return Err("HTML composition exceeds 512 KiB.");
+        return Err("HTML composition exceeds 8 MiB.");
     }
     Ok(())
 }
@@ -374,7 +362,7 @@ impl<'a> PreviewFragmentCompiler<'a> {
         // The mixed graph is already checked by storage. This guard also
         // bounds recursion if an inconsistent segment is passed internally.
         if depth > MAX_COMPOSITION_PART_DEPTH {
-            return Err("Độ sâu od_part vượt giới hạn 3.");
+            return Err("Độ sâu od_part vượt giới hạn 8.");
         }
         let sites = preview_composition_sites(name, source, self.policy)?;
         let mut cursor = 0;
@@ -384,12 +372,12 @@ impl<'a> PreviewFragmentCompiler<'a> {
                 return Err("Template part không được chứa od_content().");
             };
             if depth >= MAX_COMPOSITION_PART_DEPTH {
-                return Err("Độ sâu od_part vượt giới hạn 3.");
+                return Err("Độ sâu od_part vượt giới hạn 8.");
             }
             // Resolution follows the request-local DB-before-theme graph.
             if let Some(html) = self.trusted_builder_parts.get(&key) {
                 if html.len() > MAX_RENDERED_HTML_BYTES {
-                    return Err("HTML part vượt quá giới hạn 512 KiB.");
+                    return Err("HTML part vượt quá giới hạn 8 MiB.");
                 }
                 let mut random = [0_u8; 16];
                 OsRng
@@ -425,7 +413,7 @@ pub(crate) fn append_preview_fragment(
     fragment: &str,
 ) -> Result<(), &'static str> {
     if fragment.len() > MAX_RENDERED_HTML_BYTES.saturating_sub(out.len()) {
-        return Err("HTML preview vượt quá giới hạn 512 KiB.");
+        return Err("HTML preview vượt quá giới hạn 8 MiB.");
     }
     out.push_str(fragment);
     Ok(())

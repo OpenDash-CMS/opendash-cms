@@ -6,6 +6,23 @@ pub const FULL_FOOTER_MARKER: &str = "<!-- OD_FULL_DOCUMENT_FOOTER -->";
 const HEAD_CALL: &str = "{{ od_head() }}";
 const FOOTER_CALL: &str = "{{ od_footer() }}";
 
+/// Prepares full-document roots: for standalone themes without MiniJinja loader inheritance,
+/// validates and rewrites static `od_head()`/`od_footer()` calls; for `{% extends %}`/`{% include %}`
+/// templates, defers slot injection until MiniJinja inheritance executes.
+pub fn prepare_full_document_source_for_template(source: &str) -> Result<String, &'static str> {
+    if source.contains(FULL_HEAD_MARKER) || source.contains(FULL_FOOTER_MARKER) {
+        return Err("Reserved full-document integration marker in theme source.");
+    }
+    if source.contains("{% extends")
+        || source.contains("{%- extends")
+        || source.contains("{% include")
+        || source.contains("{%- include")
+    {
+        return Ok(source.to_owned());
+    }
+    prepare_full_document_source(source)
+}
+
 /// Replace static integration calls before MiniJinja compiles the template.
 pub fn prepare_full_document_source(source: &str) -> Result<String, &'static str> {
     if source.contains(FULL_HEAD_MARKER) || source.contains(FULL_FOOTER_MARKER) {
@@ -18,7 +35,7 @@ pub fn prepare_full_document_source(source: &str) -> Result<String, &'static str
         .replace(HEAD_CALL, FULL_HEAD_MARKER)
         .replace(FOOTER_CALL, FULL_FOOTER_MARKER);
     let masked = mask_template(&prepared)?;
-    validate_shape(&masked, true)?;
+    validate_shape(&masked, false)?;
     Ok(prepared)
 }
 
@@ -91,7 +108,6 @@ fn validate_shape(raw: &str, reject_seo: bool) -> Result<(), &'static str> {
     let mut viewport = 0;
     let mut head_slot = 0;
     let mut footer_slot = 0;
-    let mut after_footer = false;
     for (token, name) in tokens {
         match token {
             TokenKind::Doctype(_) => doctype += 1,
@@ -104,9 +120,6 @@ fn validate_shape(raw: &str, reject_seo: bool) -> Result<(), &'static str> {
                 }
                 if name == "body" {
                     body = true;
-                }
-                if after_footer {
-                    return Err("od_footer() must be the final body integration.");
                 }
                 if head && name == "meta" {
                     let attrs = normalize::parse_attributes(attrs_raw, true)
@@ -157,7 +170,6 @@ fn validate_shape(raw: &str, reject_seo: bool) -> Result<(), &'static str> {
                 }
                 if name == "body" {
                     body = false;
-                    after_footer = false;
                 }
             }
             TokenKind::Comment(raw) if raw == FULL_HEAD_MARKER => {
@@ -171,10 +183,6 @@ fn validate_shape(raw: &str, reject_seo: bool) -> Result<(), &'static str> {
                     return Err("od_footer() must be inside body.");
                 }
                 footer_slot += 1;
-                after_footer = true;
-            }
-            TokenKind::Text(raw) if after_footer && !raw.trim().is_empty() => {
-                return Err("Content follows od_footer().");
             }
             TokenKind::ScriptBlock(raw)
                 if head
@@ -182,9 +190,6 @@ fn validate_shape(raw: &str, reject_seo: bool) -> Result<(), &'static str> {
                     && raw.to_ascii_lowercase().contains("application/ld+json") =>
             {
                 return Err("JSON-LD is provided by od_head().");
-            }
-            TokenKind::ScriptBlock(_) | TokenKind::StyleBlock(_) if after_footer => {
-                return Err("Content follows od_footer().");
             }
             _ => {}
         }
@@ -222,7 +227,7 @@ pub fn finalize_full_document(
     classes: &[&str],
     options: DocumentNormalizeOptions,
 ) -> Result<String, &'static str> {
-    validate_shape(raw, true)?;
+    validate_shape(raw, !options.allow_trusted_theme_markup)?;
     normalize_document_with_policy(raw, options)
         .map_err(|_| "Invalid document or media policy.")?;
     let tokens =

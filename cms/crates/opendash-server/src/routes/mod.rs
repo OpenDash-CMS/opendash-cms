@@ -23,6 +23,7 @@ pub mod patterns;
 pub mod plugin;
 pub mod public;
 pub mod public_content;
+pub mod public_csp;
 pub mod redirects;
 pub mod revisions;
 pub mod search;

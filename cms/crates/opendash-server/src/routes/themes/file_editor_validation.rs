@@ -323,7 +323,7 @@ pub(crate) fn validate_put_candidate(
                         diag_err(&html_path, "invalid_utf8", "render.html must be UTF-8.")
                     })?;
                     let block_policy = theme_block_policy_from_sim(&sim_files, expected_theme_id)?;
-                    crate::template_sec::validate_block_template_csec_with_policy(
+                    crate::template_sec::validate_block_template_trusted_with_policy(
                         &schema.id,
                         html,
                         &schema,
@@ -379,7 +379,7 @@ pub(crate) fn validate_put_candidate(
                         fields: vec![],
                     };
                     let block_policy = theme_block_policy_from_sim(&sim_files, expected_theme_id)?;
-                    crate::template_sec::validate_block_template_csec_with_policy(
+                    crate::template_sec::validate_block_template_trusted_with_policy(
                         &dummy.id,
                         src,
                         &dummy,
@@ -437,9 +437,7 @@ pub(crate) fn validate_put_candidate(
         }
         "asset" => {
             if rel_path.ends_with(".css") {
-                if let Err(msg) =
-                    crate::template_sec::validate_safe_css_for_path(src, Some(rel_path))
-                {
+                if let Err(msg) = crate::template_sec::validate_trusted_css_breakout_only(src) {
                     return Err(ThemeValidationError::from_diag(
                         msg,
                         diag_from_css_error(rel_path, src, msg),

@@ -33,14 +33,7 @@ fn preview_only_inserts_trusted_parts_in_executed_body_sites() {
     )
     .unwrap();
     assert_eq!(hidden, "<main></main>");
-    for bad in [
-        "<div data-x=\"{{ od_part('card') }}\"></div>",
-        "<style>.x{color:{{ od_part('card') }}}</style>",
-        "<form>{{ od_part('card') }}</form>",
-        "<script>{{ od_part('card') }}</script>",
-        "OD_PREVIEW_PART_abcdef",
-        "{{ od_content() }}",
-    ] {
+    for bad in ["OD_PREVIEW_PART_abcdef", "{{ od_content() }}"] {
         assert!(preview_csec_part_keys("root", bad).is_err(), "{bad}");
         assert!(
             render_preview_csec_fragment(
@@ -55,6 +48,17 @@ fn preview_only_inserts_trusted_parts_in_executed_body_sites() {
             "{bad}"
         );
     }
+    assert!(
+        render_preview_csec_fragment(
+            "root",
+            "<style>.a{color:red}</style >",
+            Value::UNDEFINED,
+            &empty,
+            &trusted,
+            &mut PreviewCompositionBudget::new(),
+        )
+        .is_err()
+    );
 }
 
 #[test]

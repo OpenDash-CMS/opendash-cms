@@ -3,6 +3,7 @@ mod general;
 mod locales;
 mod public_site;
 mod reading;
+mod runtime_policies;
 mod theme_options;
 
 pub use extension_settings::*;
@@ -10,6 +11,7 @@ pub use general::*;
 pub use locales::*;
 pub use public_site::*;
 pub use reading::*;
+pub use runtime_policies::*;
 pub use theme_options::*;
 
 #[cfg(test)]

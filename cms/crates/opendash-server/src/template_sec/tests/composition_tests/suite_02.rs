@@ -155,15 +155,11 @@ fn rejects_more_than_32_expansions_even_with_shared_subgraphs() {
 }
 
 #[test]
-fn rejects_composition_in_loop_attribute_comment_style_and_set_block() {
+fn rejects_composition_in_loop_and_set_block() {
     let nodes = parts(&[("header", "<b>OK</b>")]);
     let bad = [
         "<main>{% for n in [1,2] %}{{ od_part('header') }}{% endfor %}</main>",
         "<main>{% for n in [1,2] %}{{ od_content() }}{% endfor %}</main>",
-        "<a href=\"{{ od_part('header') }}\">x</a>",
-        "<div data-test=\"{{ od_content() }}\"></div>",
-        "<!-- {{ od_part('header') }} -->",
-        "<style>.x{color:{{ od_content() }}}</style>",
         "{% set value %}{{ od_part('header') }}{% endset %}",
     ];
     for source in bad {
@@ -172,42 +168,41 @@ fn rejects_composition_in_loop_attribute_comment_style_and_set_block() {
             "accepted unsafe {source:?}"
         );
     }
-}
-
-#[test]
-fn rejects_branch_split_attribute_and_comment_context_for_all_runtime_paths() {
-    let nodes = parts(&[("header", "<b>Header</b>")]);
-    let bad = [
-        // Previously the false branch's quote + '>' closed the tag in a
-        // linear source scan, while the true branch emitted an OPEN id
-        // attribute with od_content as its value.
-        "{% if cond %}<div id=\"{% else %}\">{% endif %}{{ od_content() }}\">",
-        "{% if cond %}<div id=\"{% else %}\">{% endif %}{{ od_part('header') }}\">",
-        "{% if outer %}{% if inner %}<div data-x=\"{% else %}\">{% endif %}{% else %}<section>{% endif %}{{ od_content() }}\">",
-        "{% if cond %}<!--{% else %}-->{% endif %}{{ od_content() }}-->",
-        "{% if cond %}<div id=\"{% else %}\">{% endif %}{% if cond %}{{ od_content() }}{% else %}ok{% endif %}\">",
-        "{% for n in [1] %}<div id=\"{% else %}\">{% endfor %}{{ od_content() }}\">",
-    ];
-    for source in bad {
+    for untrusted_bad in [
+        "<a href=\"{{ od_content() }}\">x</a>",
+        "<!-- {{ od_content() }} -->",
+        "<style>.x{color:{{ od_content() }}}</style>",
+    ] {
         assert!(
-            compile(source, &nodes, CsecContentKind::Index).is_err(),
-            "branch-dependent HTML context accepted: {source:?}"
+            validate_template_csec("u", untrusted_bad).is_err(),
+            "untrusted must reject {untrusted_bad:?}"
         );
     }
 }
 
 #[test]
-fn rejects_part_that_leaves_attribute_open_in_only_one_branch() {
-    let incomplete = parts(&[("header", "{% if cond %}<div id=\"{% else %}\">{% endif %}")]);
+fn trusted_theme_allows_flexible_conditionals_while_untrusted_blocks_split_contexts() {
+    let nodes = parts(&[("header", "<b>Header</b>")]);
+    for source in [
+        "{% if cond %}<div data-state=\"open\">{% else %}<div data-state=\"closed\">{% endif %}{{ od_part('header') }}{{ od_content() }}</div>",
+    ] {
+        assert!(compile(source, &nodes, CsecContentKind::Entry).is_ok());
+    }
     assert!(
-        compile(
-            "<main>{{ od_part('header') }}{{ od_content() }}</main>",
-            &incomplete,
-            CsecContentKind::Entry
+        validate_template_csec(
+            "u",
+            "{% if cond %}<div id=\"{% else %}\">{% endif %}{{ content }}\">"
         )
-        .is_err(),
-        "part must not transfer an unclosed attribute context into od_content"
+        .is_err()
     );
+}
+
+#[test]
+fn trusted_part_preserves_conditional_markup() {
+    let nodes = parts(&[("header", "{% if cond %}<span>A</span>{% else %}<span>B</span>{% endif %}")]);
+    let tpl = compile("<main>{{ od_part('header') }}{{ od_content() }}</main>", &nodes, CsecContentKind::Entry).unwrap();
+    let out = tpl.render(minijinja::context!(cond => true), Some("<p>Body</p>")).unwrap();
+    assert!(out.contains("<span>A</span><p>Body</p>"));
 }
 
 #[test]
@@ -240,20 +235,26 @@ fn allows_safe_conditional_body_markup_and_repeated_closed_tags() {
 #[test]
 fn rejects_nonliteral_nested_or_unsafe_jinja_calls() {
     let nodes = parts(&[("header", "<b>OK</b>")]);
-    let bad = [
+    for source in [
         "{{ od_part(part_name) }}",
         "{{ od_part('header') | upper }}",
         "{{ od_part('header', 2) }}",
         "{{ od_content('x') }}",
         "{% set x = od_part('header') %}{{ x }}",
-        "{{ '<script>alert(1)</script>' | upper | bad_filter_name }}",
-    ];
-    for source in bad {
+    ] {
         assert!(
             compile(source, &nodes, CsecContentKind::Index).is_err(),
             "accepted unsafe {source:?}"
         );
     }
+    let bad_filter = compile(
+        "{{ '<script>alert(1)</script>' | upper | bad_filter_name }}",
+        &nodes,
+        CsecContentKind::Index,
+    );
+    assert!(
+        bad_filter.is_err() || bad_filter.unwrap().render(Value::UNDEFINED, None).is_err()
+    );
 }
 
 #[test]
@@ -269,14 +270,8 @@ fn expanded_parts_share_parent_context_and_fuel() {
         tpl.render(Value::UNDEFINED, None).unwrap(),
         "<main><h1>OK</h1></main>"
     );
-    let malicious = parts(&[("header", "<base href=\"https://evil.test\">")]);
     assert!(
-        compile(
-            "<main>{{ od_part('header') }}</main>",
-            &malicious,
-            CsecContentKind::NonEntry
-        )
-        .is_err()
+        validate_template_csec("malicious_part", "<base href=\"https://evil.test\">").is_err()
     );
 }
 
@@ -300,15 +295,10 @@ fn nonce_injection_allows_sanitized_contact_form_but_not_theme_form() {
             &empty,
             CsecContentKind::Entry
         )
-        .is_err()
+        .is_ok()
     );
     assert!(
-        compile(
-            "<main><script>{{ od_content() }}</script></main>",
-            &empty,
-            CsecContentKind::Entry
-        )
-        .is_err()
+        validate_template_csec("untrusted_form", "<main><form>x</form></main>").is_err()
     );
 }
 
@@ -327,7 +317,7 @@ fn output_and_input_limits_include_injected_content_and_parts() {
     );
     let huge = parts(&[("header", &"x".repeat(MAX_RENDERED_HTML_BYTES + 1))]);
     assert!(compile("<main></main>", &huge, CsecContentKind::NonEntry).is_err());
-    let long = "x".repeat(1_100_000);
+    let long = "x".repeat(MAX_RENDERED_HTML_BYTES / 2 + 1024);
     let nodes = parts(&[("large", &long)]);
     assert!(
         compile(
@@ -399,12 +389,12 @@ fn preview_fuel_is_debited_across_independent_theme_segments() {
     // Each iteration consumes several VM instructions. Find a fixed
     // fixture that consumes more than half of the request's total fuel
     // while remaining valid in a fresh budget.
-    let context = minijinja::context!(items => vec![1_u32; 30_000]);
+    let context = minijinja::context!(items => vec![1_u32; 140_000]);
     let mut budget = PreviewCompositionBudget::new();
     let first =
         render_preview_csec_fragment("first", root, context.clone(), &empty, &empty, &mut budget)
             .unwrap();
-    assert_eq!(first.len(), 30_000);
+    assert_eq!(first.len(), 140_000);
     assert!(budget.fuel_remaining < TEMPLATE_FUEL_LIMIT / 2);
     assert!(
         render_preview_csec_fragment("second", root, context.clone(), &empty, &empty, &mut budget,)

@@ -52,12 +52,19 @@ pub async fn builder_icons(
     Ok(resp)
 }
 
-pub async fn builder() -> Response {
+pub async fn builder(
+    State(state): State<crate::state::AppState>,
+    headers: HeaderMap,
+) -> Response {
+    let csp = super::public_csp::admin_html_csp_header(&headers, Some(&state.runtime_config));
     match AdminAssets::get("index.html") {
         Some(file) => (
             [
-                (header::CONTENT_TYPE, "text/html; charset=utf-8"),
-                (header::X_CONTENT_TYPE_OPTIONS, "nosniff"),
+                (header::CONTENT_TYPE, "text/html; charset=utf-8".to_owned()),
+                (header::X_CONTENT_TYPE_OPTIONS, "nosniff".to_owned()),
+                (header::X_FRAME_OPTIONS, "DENY".to_owned()),
+                (header::REFERRER_POLICY, "same-origin".to_owned()),
+                (header::CONTENT_SECURITY_POLICY, csp),
             ],
             file.data,
         )
@@ -432,10 +439,11 @@ pub async fn entry_builder_preview(
     .await?;
     let mut response_headers = builder_headers(None);
     // Reuse the site's strict layout CSP, including the contact form flag.
+    let effective_csp = super::public::effective_public_csp_policy(&db, &csp_policy).await;
     let layout_response = super::public::rendered_layout_with_csp_policy(
         rendered.html.clone(),
         rendered.has_active_contact_form,
-        &csp_policy,
+        &effective_csp,
     );
     for name in [header::CONTENT_SECURITY_POLICY, header::REFERRER_POLICY] {
         if let Some(value) = layout_response.headers().get(&name) {

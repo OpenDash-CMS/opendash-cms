@@ -110,7 +110,7 @@ pub(in crate::storage) async fn render_public_theme_segment(
         } else {
             source.to_owned()
         };
-        prepared = crate::document::prepare_full_document_source(&no_region)
+        prepared = crate::document::prepare_full_document_source_for_template(&no_region)
             .map_err(ApiError::bad_request)?
             .replace("{{ od_content() }}", "{{ od_part(\"__od_main\") }}");
         prepared.as_str()

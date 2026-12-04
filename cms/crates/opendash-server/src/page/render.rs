@@ -74,7 +74,7 @@ impl BlockTemplateCache {
         {
             return Ok(found);
         }
-        crate::template_sec::validate_block_template_csec_with_policy(
+        crate::template_sec::validate_block_template_trusted_with_policy(
             block_id,
             template_source,
             schema,
@@ -264,11 +264,55 @@ pub fn render_plugin_block_csec_with_budget_and_config(
     let rendered = captured.output().to_owned();
     if rendered.len() > crate::template_sec::MAX_RENDERED_HTML_BYTES {
         return Err(ApiError::bad_request(
-            "HTML render vượt quá giới hạn 512 KiB.",
+            "HTML render vượt quá giới hạn 8 MiB.",
         ));
     }
     crate::template_sec::validate_template_csec(block_id, &rendered)
         .map_err(ApiError::bad_request)?;
+    budget
+        .charge_html_bytes(rendered.len())
+        .map_err(ApiError::bad_request)?;
+    Ok(rendered)
+}
+
+pub fn render_plugin_block_trusted_with_budget_and_config(
+    block_id: &str,
+    template_source: &str,
+    values: &std::collections::BTreeMap<String, serde_json::Value>,
+    budget: &mut RenderBudget,
+    fmt_cfg: &crate::template_sec::RenderFormattingConfig,
+) -> ApiResult<String> {
+    if budget.fuel_remaining == 0 {
+        return Err(ApiError::bad_request("Đã hết ngân sách fuel render trang."));
+    }
+    let node_fuel = budget
+        .fuel_remaining
+        .min(crate::template_sec::MAX_BLOCK_FUEL_PER_NODE);
+    let mut env = crate::template_sec::trusted_block_environment_core();
+    crate::template_sec::install_dynamic_formatting_handlers(&mut env, fmt_cfg);
+    env.set_fuel(Some(node_fuel));
+    env.add_template(block_id, template_source)
+        .map_err(|_| ApiError::bad_request("Không thể biên dịch template."))?;
+    let mut ctx_map = std::collections::BTreeMap::new();
+    for (k, v) in values {
+        ctx_map.insert(k.clone(), crate::template_sec::json_to_safe_value(v));
+    }
+    let captured = env
+        .get_template(block_id)
+        .map_err(|_| ApiError::bad_request("Không tìm thấy template."))?
+        .render_captured(minijinja::Value::from(ctx_map))
+        .map_err(|_| ApiError::bad_request("Lỗi thực thi template (fuel/recursion/undefined)."))?;
+    let (consumed, _) = captured
+        .state()
+        .fuel_levels()
+        .ok_or_else(|| ApiError::bad_request("Thiếu bộ theo dõi fuel."))?;
+    budget.fuel_remaining = budget.fuel_remaining.saturating_sub(consumed);
+    let rendered = captured.output().to_owned();
+    if rendered.len() > crate::template_sec::MAX_RENDERED_HTML_BYTES {
+        return Err(ApiError::bad_request(
+            "HTML render vượt quá giới hạn 8 MiB.",
+        ));
+    }
     budget
         .charge_html_bytes(rendered.len())
         .map_err(ApiError::bad_request)?;

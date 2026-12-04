@@ -480,8 +480,7 @@ pub fn read_dev_theme_asset_from_root(
     if safe_rel.ends_with(".css") {
         let css =
             std::str::from_utf8(&bytes).map_err(|_| "Theme CSS must be valid UTF-8.".to_owned())?;
-        crate::template_sec::validate_safe_css_for_path(css, Some(&safe_rel))
-            .map_err(str::to_owned)?;
+        crate::template_sec::validate_trusted_css_breakout_only(css).map_err(str::to_owned)?;
     } else if safe_rel.ends_with(".js") || safe_rel.ends_with(".mjs") || safe_rel.ends_with(".svg")
     {
         std::str::from_utf8(&bytes).map_err(|_| "Theme JS/SVG must be valid UTF-8.".to_owned())?;
