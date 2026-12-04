@@ -11,7 +11,7 @@ impl RichTextNonceTable {
 
     pub fn reserve_count(&mut self, count: usize) -> Result<(), &'static str> {
         if self.total_count().saturating_add(count) > MAX_RICHTEXT_NONCES_PER_REQUEST {
-            return Err("Số lượng khối RichText vượt giới hạn 128/request.");
+            return Err("The number of RichText blocks exceeds the limit of 128/request.");
         }
         self.reserved_count = self.reserved_count.saturating_add(count);
         Ok(())
@@ -20,7 +20,7 @@ impl RichTextNonceTable {
     pub fn try_extend(&mut self, other: Self) -> Result<(), &'static str> {
         if self.total_count().saturating_add(other.total_count()) > MAX_RICHTEXT_NONCES_PER_REQUEST
         {
-            return Err("Số lượng khối RichText vượt giới hạn 128/request.");
+            return Err("The number of RichText blocks exceeds the limit of 128/request.");
         }
         self.reserved_count = self.reserved_count.saturating_add(other.reserved_count);
         self.entries.extend(other.entries);
@@ -41,7 +41,7 @@ impl RichTextNonceTable {
 
     pub fn register_sanitized(&mut self, sanitized_html: String) -> Result<String, &'static str> {
         if self.total_count() >= MAX_RICHTEXT_NONCES_PER_REQUEST {
-            return Err("Số lượng khối RichText vượt giới hạn 128/request.");
+            return Err("The number of RichText blocks exceeds the limit of 128/request.");
         }
         let nonce = generate_richtext_nonce()?;
         self.entries.push((nonce.clone(), sanitized_html));
@@ -54,9 +54,9 @@ impl RichTextNonceTable {
             html,
             MAX_RICHTEXT_NONCE_REPEATS,
             MAX_RENDERED_HTML_BYTES,
-            "Nonce RichText xuất hiện vượt quá số lần cho phép.",
-            "Nonce RichText không nằm trong thân HTML an toàn.",
-            "HTML sau khi chèn RichText vượt giới hạn 512 KiB.",
+            "RichText nonce occurs more times than allowed.",
+            "RichText nonce is not within the safe HTML body.",
+            "HTML exceeds the 512 KiB limit after inserting RichText.",
         )
     }
 }
@@ -137,7 +137,7 @@ impl IconNonceTable {
         let (inline_svg, sym_len, use_svg_len) = if let Some(custom) = self.custom_icons.get(name) {
             let cls = class.unwrap_or("od-icon inline-block w-5 h-5 align-middle");
             if !opendash_core::icons::valid_icon_class_attr(cls) {
-                return Err("od_icon: tên icon hoặc class không hợp lệ");
+                return Err("od_icon: invalid icon name or class");
             }
             let inline = format!(
                 "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"{}\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\" class=\"{cls}\">{}</svg>",
@@ -145,17 +145,17 @@ impl IconNonceTable {
             );
             let sym_l = opendash_core::icons::render_custom_icon_symbol(custom).len();
             let use_l = opendash_core::icons::render_custom_icon_use(custom, class)
-                .ok_or("od_icon: tên icon hoặc class không hợp lệ")?
+                .ok_or("od_icon: invalid icon name or class")?
                 .len();
             (inline, sym_l, use_l)
         } else {
             let inline = opendash_core::icons::render_core_icon_svg(name, class)
-                .ok_or("od_icon: tên icon hoặc class không hợp lệ")?;
+                .ok_or("od_icon: invalid icon name or class")?;
             let sym_l = opendash_core::icons::render_core_icon_symbol(name)
-                .ok_or("od_icon: tên icon hoặc class không hợp lệ")?
+                .ok_or("od_icon: invalid icon name or class")?
                 .len();
             let use_l = opendash_core::icons::render_core_icon_use(name, class)
-                .ok_or("od_icon: tên icon hoặc class không hợp lệ")?
+                .ok_or("od_icon: invalid icon name or class")?
                 .len();
             (inline, sym_l, use_l)
         };
@@ -164,10 +164,10 @@ impl IconNonceTable {
         let new_uniques_in_self = self.unique_names.difference(base_unique).count();
         let unique_total = base_unique.len().saturating_add(new_uniques_in_self);
         if !seen_before && unique_total >= MAX_UNIQUE_ICONS_PER_REQUEST {
-            return Err("od_icon vượt quá 64 loại icon/request");
+            return Err("od_icon exceeds 64 icon types/request");
         }
         if base_usages.saturating_add(self.entries.len()) >= MAX_ICON_USAGES_PER_REQUEST {
-            return Err("od_icon vượt quá 256 icon/request");
+            return Err("od_icon exceeds 256 icons/request");
         }
 
         let nonce = new_icon_nonce()?;
@@ -181,7 +181,7 @@ impl IconNonceTable {
         };
         let next_bytes = html_bytes_used.saturating_add(delta);
         if next_bytes > MAX_RENDERED_HTML_BYTES {
-            return Err("od_icon vượt giới hạn HTML 512 KiB");
+            return Err("od_icon exceeds the HTML limit of 512 KiB");
         }
         *html_bytes_used = next_bytes;
         self.meta
@@ -229,9 +229,9 @@ impl IconNonceTable {
             html,
             1,
             MAX_ICON_DOCUMENT_BYTES,
-            "Nonce icon xuất hiện nhiều hơn một lần.",
-            "Nonce icon không nằm trong thân HTML an toàn.",
-            "Document chứa icon vượt giới hạn HTML.",
+            "Icon nonce occurs more than once.",
+            "Icon nonce is not within the safe HTML body.",
+            "Document containing icons exceeds the HTML limit.",
         )?;
 
         if !sprite_names.is_empty() {
@@ -253,7 +253,7 @@ impl IconNonceTable {
                     out.push_str(&sprite);
                 }
                 if out.len() > MAX_ICON_DOCUMENT_BYTES {
-                    return Err("Document chứa icon vượt giới hạn HTML.");
+                    return Err("Document containing icons exceeds the HTML limit.");
                 }
             }
         }
@@ -279,11 +279,11 @@ pub(crate) fn new_icon_nonce() -> Result<String, &'static str> {
     let mut bytes = [0_u8; 16];
     OsRng
         .try_fill_bytes(&mut bytes)
-        .map_err(|_| "Không tạo được nonce icon.")?;
+        .map_err(|_| "Could not generate icon nonce.")?;
     let mut nonce = ICON_NONCE_PREFIX.to_owned();
     for byte in bytes {
         use std::fmt::Write;
-        write!(&mut nonce, "{byte:02x}").map_err(|_| "Không tạo được nonce icon.")?;
+        write!(&mut nonce, "{byte:02x}").map_err(|_| "Could not generate icon nonce.")?;
     }
     Ok(nonce)
 }
@@ -306,7 +306,7 @@ pub(crate) fn install_icon_function(
                 return Ok(String::new());
             }
             let Some(name_str) = name.as_str() else {
-                return Err(filter_invalid_op("od_icon: tên icon phải là chuỗi"));
+                return Err(filter_invalid_op("od_icon: icon name must be a string"));
             };
             if name_str.is_empty() {
                 return Ok(String::new());
@@ -325,7 +325,7 @@ pub(crate) fn install_icon_function(
                     Ok(nonce)
                 }
                 Err(msg) => {
-                    if msg == "od_icon vượt giới hạn HTML 512 KiB" {
+                    if msg == "od_icon exceeds the HTML limit of 512 KiB" {
                         overflowed.store(true, std::sync::atomic::Ordering::Relaxed);
                     }
                     Err(filter_invalid_op(msg))
@@ -339,11 +339,11 @@ pub(crate) fn new_hook_nonce() -> Result<String, &'static str> {
     let mut bytes = [0_u8; 16];
     OsRng
         .try_fill_bytes(&mut bytes)
-        .map_err(|_| "Không tạo được nonce hook.")?;
+        .map_err(|_| "Could not generate hook nonce.")?;
     let mut nonce = HOOK_NONCE_PREFIX.to_owned();
     for byte in bytes {
         use std::fmt::Write;
-        write!(&mut nonce, "{byte:02x}").map_err(|_| "Không tạo được nonce hook.")?;
+        write!(&mut nonce, "{byte:02x}").map_err(|_| "Could not generate hook nonce.")?;
     }
     Ok(nonce)
 }
@@ -354,7 +354,7 @@ pub(crate) fn minijinja_value_to_json(
 ) -> Result<serde_json::Value, minijinja::Error> {
     use minijinja::value::ValueKind;
     if depth > 12 {
-        return Err(filter_invalid_op("od_hook: tham số lồng quá sâu"));
+        return Err(filter_invalid_op("od_hook: parameter nesting is too deep"));
     }
     match val.kind() {
         ValueKind::Undefined | ValueKind::None => Ok(serde_json::Value::Null),
@@ -367,9 +367,9 @@ pub(crate) fn minijinja_value_to_json(
             } else if let Ok(f) = f64::try_from(val.clone()) {
                 serde_json::Number::from_f64(f)
                     .map(serde_json::Value::Number)
-                    .ok_or_else(|| filter_invalid_op("od_hook: số không hợp lệ trong tham số"))
+                    .ok_or_else(|| filter_invalid_op("od_hook: invalid number in parameter"))
             } else {
-                Err(filter_invalid_op("od_hook: số không hợp lệ trong tham số"))
+                Err(filter_invalid_op("od_hook: invalid number in parameter"))
             }
         }
         ValueKind::String => Ok(serde_json::Value::String(

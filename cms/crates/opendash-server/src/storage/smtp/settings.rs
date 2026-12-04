@@ -10,8 +10,9 @@ fn map_settings_row(row: &sqlx::sqlite::SqliteRow) -> ApiResult<SmtpSettingsInte
     let provider_raw: String = row.get("provider");
     let config_raw: String = row.get("provider_config_json");
     let provider = MailProviderKind::parse(&provider_raw).map_err(ApiError::internal)?;
-    let provider_config: MailProviderConfig = serde_json::from_str(&config_raw)
-        .map_err(|_| ApiError::internal("Cấu hình nhà cung cấp email trong DB không hợp lệ."))?;
+    let provider_config: MailProviderConfig = serde_json::from_str(&config_raw).map_err(|_| {
+        ApiError::internal("Email provider configuration in the database is invalid.")
+    })?;
     Ok(SmtpSettingsInternal {
         enabled: row.get::<i64, _>("enabled") != 0,
         provider,
@@ -55,7 +56,7 @@ pub async fn put_smtp_settings_cas(
     update: SmtpSettingsUpdate,
 ) -> ApiResult<SmtpSettingsInternal> {
     let config_json = serde_json::to_string(&update.provider_config)
-        .map_err(|_| ApiError::internal("Không thể lưu cấu hình nhà cung cấp email."))?;
+        .map_err(|_| ApiError::internal("Could not save email provider configuration."))?;
     let res = sqlx::query(
         "UPDATE site_smtp_settings
          SET enabled = ?, provider = ?, provider_config_json = ?, host = ?, port = ?, tls_mode = ?, username = ?,

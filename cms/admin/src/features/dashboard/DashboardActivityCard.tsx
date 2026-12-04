@@ -1,8 +1,8 @@
+import { metadataLabel } from '../../i18n/metadata.ts';
 import React, { useEffect, useState } from 'react';
 import { listActivityLogs, type ActivityLogItem } from '../../api/activity.ts';
 import { AdminBadge, AdminButton } from '../../components/AdminPrimitives.tsx';
 import { useI18n } from '../../i18n/index.tsx';
-
 interface DashboardActivityCardProps {
   isAdmin: boolean;
   retryVersion: number;
@@ -161,7 +161,7 @@ export const DashboardActivityCard: React.FC<DashboardActivityCardProps> = ({
                 : 'bg-zinc-100 text-zinc-700 hover:bg-zinc-200'
             }`}
           >
-            {f.label}
+            {metadataLabel(f, 'label', f.label)}
           </button>
         ))}
       </div>

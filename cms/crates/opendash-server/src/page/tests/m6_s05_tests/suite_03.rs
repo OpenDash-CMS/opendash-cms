@@ -316,5 +316,5 @@ fn renders_social_follow_block_from_site_options_for_public_and_preview() {
     )
     .unwrap();
     assert!(prev_empty.html.contains("od-social-follow-empty"));
-    assert!(prev_empty.html.contains("Tùy chỉnh giao diện"));
+    assert!(prev_empty.html.contains("Customize"));
 }

@@ -51,7 +51,7 @@ fn normalize_optional_singular_label(raw: Option<String>) -> Result<Option<Strin
         return Ok(None);
     }
     if !valid_label(trimmed) {
-        return Err("singular_label loại nội dung không hợp lệ.");
+        return Err("Invalid content type singular_label.");
     }
     Ok(Some(trimmed.to_owned()))
 }
@@ -63,7 +63,9 @@ fn normalize_optional_description(raw: Option<String>) -> Result<Option<String>,
         return Ok(None);
     }
     if s.chars().count() > 400 || s.chars().any(|c| c.is_control() && c != '\n') {
-        return Err("Mô tả loại nội dung tối đa 400 ký tự và không chứa ký tự điều khiển.");
+        return Err(
+            "A content type description must be at most 400 characters and contain no control characters.",
+        );
     }
     Ok(Some(s))
 }
@@ -116,17 +118,19 @@ impl ContentTypeDefinition {
         if let Some(sl) = self.singular_label.as_deref()
             && !valid_label(sl)
         {
-            return Err("singular_label loại nội dung không hợp lệ.");
+            return Err("Invalid content type singular_label.");
         }
         if let Some(desc) = self.description.as_deref()
             && (desc.chars().count() > 400 || desc.chars().any(|c| c.is_control() && c != '\n'))
         {
-            return Err("Mô tả loại nội dung tối đa 400 ký tự và không chứa ký tự điều khiển.");
+            return Err(
+                "A content type description must be at most 400 characters and contain no control characters.",
+            );
         }
         let mut settings = self.settings.clone();
         settings.validate_and_normalize()?;
         if settings != self.settings {
-            return Err("supports hoặc settings chưa được chuẩn hóa.");
+            return Err("supports or settings have not been normalized.");
         }
         if matches!(self.key.as_str(), "post" | "page")
             && self.settings.publication != ContentPublication::DraftPublish
@@ -134,10 +138,10 @@ impl ContentTypeDefinition {
             return Err("post/page phải sử dụng cơ chế Lưu nháp và Xuất bản.");
         }
         if self.key == "post" && self.settings.hierarchical {
-            return Err("post không hỗ trợ bật phân cấp cha-con.");
+            return Err("post does not support enabling parent-child hierarchy.");
         }
         if self.key == "page" && self.settings.supports(ContentSupport::CustomTemplate) {
-            return Err("page không hỗ trợ custom_template (sử dụng page_layout).");
+            return Err("page does not support custom_template (use page_layout).");
         }
         if self.key == "pattern" && self.settings != ContentTypeSettings::private_pattern() {
             return Err("Pattern phải luôn riêng tư và chỉ hỗ trợ Builder.");
@@ -152,19 +156,19 @@ fn resolve_location_input(
 ) -> Result<LocationRuleGroups, &'static str> {
     match (location, target_types) {
         (Some(_), Some(_)) | (None, None) => Err(
-            "invalid_location_rules_domain: Cần cung cấp đúng một trong location hoặc target_types.",
+            "invalid_location_rules_domain: Exactly one of location or target_types must be provided.",
         ),
         (Some(loc), None) => Ok(loc.clone()),
         (None, Some(types)) => {
             if types.is_empty() || types.len() > 16 {
                 return Err(
-                    "invalid_location_rules_domain: target_types phải có từ 1 đến 16 loại nội dung.",
+                    "invalid_location_rules_domain: target_types must contain 1 to 16 content types.",
                 );
             }
             if types.iter().any(|t| t == "*") {
                 if types.len() != 1 {
                     return Err(
-                        "invalid_location_rules_domain: target_types wildcard '*' không được trộn với loại nội dung cụ thể.",
+                        "invalid_location_rules_domain: The target_types wildcard '*' must not be mixed with specific content types.",
                     );
                 }
                 return Ok(vec![vec![LocationRule {
@@ -181,7 +185,7 @@ fn resolve_location_input(
                     || !seen.insert(t.as_str())
                 {
                     return Err(
-                        "invalid_location_rules_domain: target_types không hợp lệ hoặc bị trùng lặp.",
+                        "invalid_location_rules_domain: Invalid or duplicate target_types.",
                     );
                 }
                 groups.push(vec![LocationRule {
@@ -275,7 +279,7 @@ impl ManifestFieldGroupInput {
             SchemaTransitionError::InvalidLocationRulesDomain(_) => {
                 "invalid_location_rules_domain: Quy tắc hiển thị nhóm trường không hợp lệ hoặc trộn lẫn phạm vi."
             }
-            _ => "invalid_location_rules_domain: Quy tắc hiển thị nhóm trường không hợp lệ.",
+            _ => "invalid_location_rules_domain: Invalid field group display rules.",
         })?;
         let presentation = resolve_presentation_input(
             self.presentation,
@@ -302,7 +306,7 @@ impl ManifestFieldGroupInput {
 
         if is_restricted_to_admin_only(&location) && has_any_public_field(&canonical_fields) {
             return Err(
-                "invalid_field_acl: Nhóm trường chỉ dành cho Admin không được chứa trường công khai (public).",
+                "invalid_field_acl: An Admin-only field group must not contain public fields.",
             );
         }
         if has_any_sync_entry_terms(&canonical_fields)
@@ -318,7 +322,7 @@ impl ManifestFieldGroupInput {
                     && (RESERVED_ENTRY_KEYS.contains(&spec.key.as_str()) || spec.key == "status")
                 {
                     return Err(
-                        "field_key_collision: Khóa trường trùng với khóa hệ thống được bảo vệ.",
+                        "field_key_collision: Field key conflicts with a protected system key.",
                     );
                 }
             }
@@ -326,7 +330,7 @@ impl ManifestFieldGroupInput {
             for spec in &canonical_fields {
                 if !spec.is_ui_only() && RESERVED_TERM_KEYS.contains(&spec.key.as_str()) {
                     return Err(
-                        "field_key_collision: Khóa trường trùng với khóa term hệ thống được bảo vệ.",
+                        "field_key_collision: Field key conflicts with a protected system term key.",
                     );
                 }
             }
@@ -344,7 +348,7 @@ impl ManifestFieldGroupInput {
             for spec in &canonical_fields {
                 if !spec.is_ui_only() && global_keys.contains(&spec.key) {
                     return Err(
-                        "field_key_collision: Khóa trường trùng với khóa cấu hình site_global mặc định.",
+                        "field_key_collision: Field key conflicts with a default site_global configuration key.",
                     );
                 }
             }

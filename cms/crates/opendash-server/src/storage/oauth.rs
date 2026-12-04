@@ -142,7 +142,7 @@ pub async fn register_oauth_client(
             .await?;
     if active_count >= MAX_ACTIVE_OAUTH_CLIENTS {
         return Err(ApiError::too_many_requests(
-            "Đã đạt giới hạn 64 OAuth client hoạt động; hãy thu hồi ứng dụng cũ trước.",
+            "Active OAuth client limit (64) reached; revoke an older application first.",
         ));
     }
 
@@ -289,11 +289,13 @@ pub async fn consume_auth_code_and_issue_tokens(
     .fetch_optional(&mut *conn)
     .await?
     .map(OAuthClientRecord::from)
-    .ok_or_else(|| ApiError::unauthorized("OAuth client không hợp lệ hoặc đã bị thu hồi."))?;
+    .ok_or_else(|| ApiError::unauthorized("Invalid or revoked OAuth client."))?;
 
     if !verify_client_secret(&client, presented_secret) {
         let _ = sqlx::raw_sql("ROLLBACK").execute(&mut *conn).await;
-        return Err(ApiError::unauthorized("Xác thực OAuth client thất bại."));
+        return Err(ApiError::unauthorized(
+            "OAuth client authentication failed.",
+        ));
     }
 
     let row = sqlx::query_as::<_, (String, i64, String, String, String, Option<String>, Option<String>, i64)>(
@@ -317,7 +319,7 @@ pub async fn consume_auth_code_and_issue_tokens(
     )) = row
     else {
         let _ = sqlx::raw_sql("ROLLBACK").execute(&mut *conn).await;
-        return Err(ApiError::bad_request("Authorization code không hợp lệ."));
+        return Err(ApiError::bad_request("Invalid authorization code."));
     };
 
     if consumed_at.is_some()
@@ -329,7 +331,7 @@ pub async fn consume_auth_code_and_issue_tokens(
     {
         let _ = sqlx::raw_sql("ROLLBACK").execute(&mut *conn).await;
         return Err(ApiError::bad_request(
-            "Authorization code đã dùng, hết hạn hoặc sai PKCE/redirect_uri.",
+            "The authorization code has been used, expired, or has an invalid PKCE verifier or redirect_uri.",
         ));
     }
 
@@ -376,11 +378,13 @@ pub async fn rotate_refresh_token(
     .fetch_optional(&mut *conn)
     .await?
     .map(OAuthClientRecord::from)
-    .ok_or_else(|| ApiError::unauthorized("OAuth client không hợp lệ hoặc đã bị thu hồi."))?;
+    .ok_or_else(|| ApiError::unauthorized("Invalid or revoked OAuth client."))?;
 
     if !verify_client_secret(&client, presented_secret) {
         let _ = sqlx::raw_sql("ROLLBACK").execute(&mut *conn).await;
-        return Err(ApiError::unauthorized("Xác thực OAuth client thất bại."));
+        return Err(ApiError::unauthorized(
+            "OAuth client authentication failed.",
+        ));
     }
 
     let row = sqlx::query_as::<_, (String, String, i64, String, String, Option<String>, Option<String>, Option<String>, i64)>(
@@ -405,7 +409,7 @@ pub async fn rotate_refresh_token(
     )) = row
     else {
         let _ = sqlx::raw_sql("ROLLBACK").execute(&mut *conn).await;
-        return Err(ApiError::unauthorized("Refresh token không hợp lệ."));
+        return Err(ApiError::unauthorized("Invalid refresh token."));
     };
 
     if rotated_at.is_some() {
@@ -419,14 +423,14 @@ pub async fn rotate_refresh_token(
         .await?;
         sqlx::raw_sql("COMMIT").execute(&mut *conn).await?;
         return Err(ApiError::unauthorized(
-            "Refresh token đã bị thu hồi do phát hiện dùng lại.",
+            "The refresh token was revoked due to detected reuse.",
         ));
     }
 
     if revoked_at.is_some() || not_expired == 0 || tok_client_id != client_id {
         let _ = sqlx::raw_sql("ROLLBACK").execute(&mut *conn).await;
         return Err(ApiError::unauthorized(
-            "Refresh token đã hết hạn hoặc bị thu hồi.",
+            "The refresh token has expired or been revoked.",
         ));
     }
 

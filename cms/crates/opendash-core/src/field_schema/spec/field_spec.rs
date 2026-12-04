@@ -228,12 +228,12 @@ impl FieldSpec {
             return Ok(None);
         };
         if self.field_type != FieldType::Checkbox {
-            return Err("Thuộc tính layout 'checkbox' không khớp kiểu trường.");
+            return Err("The 'checkbox' layout attribute does not match the field type.");
         }
         match raw {
             "vertical" => Ok(Some(CheckboxLayout::Vertical)),
             "horizontal" => Ok(Some(CheckboxLayout::Horizontal)),
-            _ => Err("layout của checkbox chỉ chấp nhận 'vertical' hoặc 'horizontal'."),
+            _ => Err("The layout of checkbox only accepts 'vertical' or 'horizontal'."),
         }
     }
 
@@ -242,12 +242,12 @@ impl FieldSpec {
             return Ok(None);
         };
         if self.field_type != FieldType::RadioButtons {
-            return Err("Thuộc tính layout 'radio_buttons' không khớp kiểu trường.");
+            return Err("The 'radio_buttons' layout attribute does not match the field type.");
         }
         match raw {
             "buttons" => Ok(Some(RadioLayout::Buttons)),
             "radio" => Ok(Some(RadioLayout::Radio)),
-            _ => Err("layout của radio_buttons chỉ chấp nhận 'buttons' hoặc 'radio'."),
+            _ => Err("The layout of radio_buttons only accepts 'buttons' or 'radio'."),
         }
     }
 
@@ -256,13 +256,13 @@ impl FieldSpec {
             return Ok(None);
         };
         if self.field_type != FieldType::Repeater {
-            return Err("Thuộc tính layout 'repeater' không khớp kiểu trường.");
+            return Err("The 'repeater' layout attribute does not match the field type.");
         }
         match raw {
             "accordion" => Ok(Some(RepeaterLayout::Accordion)),
             "table" => Ok(Some(RepeaterLayout::Table)),
             "block" => Ok(Some(RepeaterLayout::Block)),
-            _ => Err("layout của repeater chỉ chấp nhận 'accordion', 'table' hoặc 'block'."),
+            _ => Err("The layout of repeater only accepts 'accordion', 'table' or 'block'."),
         }
     }
 }

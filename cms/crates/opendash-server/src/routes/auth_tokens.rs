@@ -1,3 +1,4 @@
+use crate::l10n::host_extractors::{HostJson, HostPath, HostQuery};
 use axum::{
     Json, Router,
     extract::{DefaultBodyLimit, Path, Query, State},
@@ -92,7 +93,7 @@ async fn tokens_list(
 async fn tokens_audit_logs(
     State(db): State<SqlitePool>,
     headers: HeaderMap,
-    Query(query): Query<AuditLogQuery>,
+    HostQuery(query): HostQuery<AuditLogQuery>,
 ) -> ApiResult<Json<ApiAuditLogResponse>> {
     let admin = require_admin(&headers, &db).await?;
     forbid_bearer_token(&admin)?;
@@ -106,7 +107,7 @@ async fn tokens_create(
     AdmittedMutation(_lease): AdmittedMutation,
     State(db): State<SqlitePool>,
     headers: HeaderMap,
-    Json(input): Json<CreateApiTokenInput>,
+    HostJson(input): HostJson<CreateApiTokenInput>,
 ) -> ApiResult<(StatusCode, Json<CreatedApiTokenResponse>)> {
     let admin = require_admin_with_csrf(&headers, &db).await?;
     forbid_bearer_token(&admin)?;
@@ -117,13 +118,13 @@ async fn tokens_create(
     let name = input.name.trim();
     if name.is_empty() || name.len() > 80 {
         return Err(ApiError::bad_request(
-            "Tên API token phải từ 1 đến 80 ký tự.",
+            "The API token name must be 1 to 80 characters.",
         ));
     }
     if let Some(days) = input.expires_days {
         if !(1..=365).contains(&days) {
             return Err(ApiError::bad_request(
-                "Thời hạn token (expires_days) phải từ 1 đến 365 ngày.",
+                "The token lifetime (expires_days) must be 1 to 365 days.",
             ));
         }
     }
@@ -131,7 +132,7 @@ async fn tokens_create(
     let active_count = count_active_tokens_for_user(&db, admin.user.id).await?;
     if active_count >= MAX_ACTIVE_TOKENS_PER_USER {
         return Err(ApiError::unprocessable(
-            "Đã đạt giới hạn tối đa 32 API token đang hoạt động cho tài khoản này.",
+            "The maximum of 32 active API tokens for this account has been reached.",
         ));
     }
 
@@ -173,12 +174,12 @@ async fn tokens_revoke(
     AdmittedMutation(_lease): AdmittedMutation,
     State(db): State<SqlitePool>,
     headers: HeaderMap,
-    Path(id): Path<String>,
+    HostPath(id): HostPath<String>,
 ) -> ApiResult<StatusCode> {
     let admin = require_admin_with_csrf(&headers, &db).await?;
     forbid_bearer_token(&admin)?;
     if !revoke_api_token(&db, &id).await? {
-        return Err(ApiError::not_found("Không tìm thấy API token."));
+        return Err(ApiError::not_found("The API token was not found."));
     }
     crate::activity::record_session_activity(
         &db,

@@ -1,6 +1,7 @@
 //! Admin operations routes: reconcile plan/apply, quarantine purge, diagnostics (M8-S02-T02).
 
 use super::*;
+use crate::l10n::host_extractors::HostPath;
 
 pub(super) use axum::{
     Json,
@@ -66,7 +67,7 @@ pub struct BackupArtifactView {
 #[derive(Debug, serde::Serialize)]
 pub struct BackupListResponse {
     pub artifacts: Vec<BackupArtifactView>,
-    pub jobs: Vec<crate::storage::operations::OperationJob>,
+    pub jobs: Vec<super::job_i18n::OperationJobView>,
     pub max_artifacts: usize,
     pub max_receipts: i64,
     pub active_artifact_count: usize,
@@ -82,7 +83,7 @@ pub async fn download_backup_file(
     State(state): State<AppState>,
     headers: HeaderMap,
     method: axum::http::Method,
-    axum::extract::Path(id): axum::extract::Path<String>,
+    HostPath(id): HostPath<String>,
 ) -> ApiResult<impl IntoResponse> {
     require_admin(&headers, &state.db).await?;
     if !crate::storage::operations::is_valid_job_id(&id) {
@@ -331,10 +332,9 @@ pub(super) async fn spawn_restore_worker_process(
     let resp: crate::backup_worker::RestoreWorkerResponse = serde_json::from_str(line)
         .map_err(|_| ApiError::bad_request("Restore worker trả về phản hồi không hợp lệ."))?;
     if !resp.ok {
-        return Err(ApiError::bad_request(
-            resp.error
-                .unwrap_or_else(|| "Restore thất bại hoặc sai passphrase.".into()),
-        ));
+        return Err(ApiError::bad_request(resp.error.unwrap_or_else(|| {
+            "Restore failed or the passphrase is incorrect.".into()
+        })));
     }
     Ok(resp)
 }

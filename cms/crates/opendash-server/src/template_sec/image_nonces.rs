@@ -215,9 +215,9 @@ impl ImageNonceTable {
             html,
             1,
             MAX_ICON_DOCUMENT_BYTES,
-            "Nonce hình ảnh xuất hiện nhiều hơn một lần.",
-            "Nonce hình ảnh không nằm trong thân HTML an toàn.",
-            "Document chứa hình ảnh vượt giới hạn HTML.",
+            "Image nonce occurs more than once.",
+            "Image nonce is not within the safe HTML body.",
+            "Document containing images exceeds the HTML limit.",
         )
     }
 }
@@ -226,11 +226,11 @@ pub(crate) fn new_image_nonce() -> Result<String, &'static str> {
     let mut bytes = [0_u8; 16];
     OsRng
         .try_fill_bytes(&mut bytes)
-        .map_err(|_| "Không tạo được nonce hình ảnh.")?;
+        .map_err(|_| "Could not generate image nonce.")?;
     let mut nonce = IMAGE_NONCE_PREFIX.to_owned();
     for byte in bytes {
         use std::fmt::Write;
-        write!(&mut nonce, "{byte:02x}").map_err(|_| "Không tạo được nonce hình ảnh.")?;
+        write!(&mut nonce, "{byte:02x}").map_err(|_| "Could not generate image nonce.")?;
     }
     Ok(nonce)
 }
@@ -257,7 +257,7 @@ fn validate_od_image_param_expr<'a>(
     if slot == 2 {
         return match expr {
             Expr::Const(c) if c.value.as_str().is_some() => Ok(None),
-            Expr::Const(_) => Err("od_image() alt literal phải là chuỗi."),
+            Expr::Const(_) => Err("od_image() alt literal must be a string."),
             other => {
                 validate_expr(other)?;
                 Ok(Some(other))
@@ -271,7 +271,7 @@ fn validate_od_image_param_expr<'a>(
     let s = c
         .value
         .as_str()
-        .ok_or("od_image() tham số thuộc tính phải là chuỗi.")?;
+        .ok_or("od_image() attribute parameter must be a string.")?;
     let ok = match slot {
         0 => valid_image_sizes_attr(s),
         1 => s.is_empty() || valid_icon_class_attr(s),
@@ -281,7 +281,7 @@ fn validate_od_image_param_expr<'a>(
         _ => false,
     };
     if !ok {
-        return Err("od_image() giá trị thuộc tính không hợp lệ theo C-SEC.");
+        return Err("od_image() attribute value is invalid under C-SEC.");
     }
     Ok(None)
 }
@@ -299,10 +299,10 @@ pub(crate) fn parse_od_image_call<'a>(
         return Ok(None);
     }
     let [CallArg::Pos(first_arg), rest @ ..] = call.args.as_slice() else {
-        return Err("od_image() yêu cầu đối số media ở vị trí đầu tiên.");
+        return Err("od_image() requires a media argument in the first position.");
     };
     let Some((media_root, media_attrs)) = extract_attr_chain(first_arg) else {
-        return Err("od_image() đối số đầu phải là tham chiếu trường media hợp lệ.");
+        return Err("od_image() first argument must be a valid media field reference.");
     };
 
     let mut seen = [false; 6];
@@ -314,7 +314,7 @@ pub(crate) fn parse_od_image_call<'a>(
         match arg {
             CallArg::Pos(e) => {
                 if seen_kwarg || pos_idx >= IMAGE_PARAM_NAMES.len() {
-                    return Err("od_image() nhận quá nhiều tham số vị trí.");
+                    return Err("od_image() received too many positional parameters.");
                 }
                 seen[pos_idx] = true;
                 if let Some(a) = validate_od_image_param_expr(pos_idx, e)? {
@@ -325,10 +325,10 @@ pub(crate) fn parse_od_image_call<'a>(
             CallArg::Kwarg(name, e) => {
                 seen_kwarg = true;
                 let Some(slot) = IMAGE_PARAM_NAMES.iter().position(|n| n == name) else {
-                    return Err("od_image() chứa tham số keyword không được hỗ trợ.");
+                    return Err("od_image() contains an unsupported keyword parameter.");
                 };
                 if seen[slot] {
-                    return Err("od_image() truyền trùng lặp tham số.");
+                    return Err("od_image() received duplicate parameters.");
                 }
                 seen[slot] = true;
                 if let Some(a) = validate_od_image_param_expr(slot, e)? {
@@ -336,7 +336,7 @@ pub(crate) fn parse_od_image_call<'a>(
                 }
             }
             CallArg::PosSplat(_) | CallArg::KwargSplat(_) => {
-                return Err("od_image() không cho phép splat (*args/**kwargs).");
+                return Err("od_image() does not allow splat (*args/**kwargs).");
             }
         }
     }
@@ -382,7 +382,7 @@ fn extract_str_arg(
     let kw_val: Option<Value> = kwargs.get(key)?;
     if pos_val.is_some() && kw_val.is_some() {
         return Err(filter_invalid_op(
-            "od_image: trùng tham số vị trí và keyword",
+            "od_image: duplicate positional and keyword parameter",
         ));
     }
     match pos_val.or(kw_val.as_ref()) {
@@ -391,7 +391,7 @@ fn extract_str_arg(
         Some(v) => v
             .as_str()
             .map(str::to_owned)
-            .ok_or_else(|| filter_invalid_op("od_image: tham số thuộc tính phải là chuỗi")),
+            .ok_or_else(|| filter_invalid_op("od_image: attribute parameter must be a string")),
     }
 }
 
@@ -412,7 +412,7 @@ pub(crate) fn install_image_function(
             let (pos, kwargs) = from_args::<(&[Value], Kwargs)>(&raw)?;
             if pos.is_empty() || pos.len() > 7 {
                 return Err(filter_invalid_op(
-                    "od_image: số lượng tham số vị trí không hợp lệ",
+                    "od_image: invalid number of positional parameters",
                 ));
             }
             let media = &pos[0];
@@ -428,7 +428,7 @@ pub(crate) fn install_image_function(
             }
             let Some(safe_media) = media.downcast_object_ref::<SafeMediaObject>() else {
                 return Err(filter_invalid_op(
-                    "od_image: đối số media thiếu provenance hợp lệ",
+                    "od_image: media argument lacks valid provenance",
                 ));
             };
             let sizes = extract_str_arg(pos, &kwargs, 1, "sizes", "100vw")?;
@@ -458,11 +458,11 @@ pub(crate) fn install_image_function(
                 },
                 safe_media.is_preview,
             )
-            .ok_or_else(|| filter_invalid_op("od_image: thuộc tính ảnh không hợp lệ"))?;
+            .ok_or_else(|| filter_invalid_op("od_image: invalid image attribute"))?;
 
             let mut table = local.lock().unwrap_or_else(|e| e.into_inner());
             if existing_count.saturating_add(table.len()) >= MAX_IMAGES_PER_REQUEST {
-                return Err(filter_invalid_op("od_image vượt quá 128 ảnh/request"));
+                return Err(filter_invalid_op("od_image exceeds 128 images/request"));
             }
             let nonce = new_image_nonce().map_err(filter_invalid_op)?;
             let local_growth: usize = table
@@ -475,7 +475,9 @@ pub(crate) fn install_image_function(
                 > MAX_RENDERED_HTML_BYTES
             {
                 overflowed.store(true, Ordering::Relaxed);
-                return Err(filter_invalid_op("od_image vượt giới hạn HTML 512 KiB"));
+                return Err(filter_invalid_op(
+                    "od_image exceeds the HTML limit of 512 KiB",
+                ));
             }
             table.push((nonce.clone(), html));
             Ok(nonce)

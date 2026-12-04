@@ -1,9 +1,9 @@
+import { metadataLabel } from '../../i18n/metadata.ts';
 import { useI18n } from '../../i18n/index.tsx';
 import { useEffect, useState } from 'react';
 import type { SpacingValue } from '../../fields/types.ts';
 import type { BoxSpacing } from '../document.ts';
 import { TW_PADDING_STEPS, TW_MARGIN_STEPS, pxToTwStep, ResponsiveDot, type ResponsiveDotInfo } from './shared.tsx';
-
 export function SpacingBoxControl({
   label, propPrefix = 'p', value, min = 0, max = 256, unit = 'px',
   allowTailwind = true, disabled = false, responsiveInfo, onChange, testIdPrefix,
@@ -154,7 +154,7 @@ export function SpacingBoxControl({
                 className={'rounded px-1.5 py-0.5 text-[10px] font-medium transition-colors ' +
                   (mode === opt.id ? 'bg-sky-600 font-semibold text-white' : 'text-zinc-600 hover:text-zinc-900')}
               >
-                {opt.label}
+                {metadataLabel(opt, 'label', opt.label)}
               </button>
             ))}
           </div>
@@ -236,7 +236,7 @@ export function SpacingBoxControl({
             { key: 'left', label: __("Left"), val: curL, apply: (v: number) => emitBox(curT, curR, curB, v) },
           ] as const).map(side => (
             <label key={side.key} className="space-y-0.5 text-center">
-              <span className="block text-[10px] text-zinc-500">{side.label}</span>
+              <span className="block text-[10px] text-zinc-500">{metadataLabel(side, 'label', side.label)}</span>
               {renderTwOrPxField(
                 `${label} ${side.label}`,
                 side.val,

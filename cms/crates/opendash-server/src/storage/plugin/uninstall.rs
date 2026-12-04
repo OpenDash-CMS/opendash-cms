@@ -78,7 +78,7 @@ pub async fn uninstall_plugin_with_files(
     if crate::dev_mode::DevOverlayConfig::global().is_some_and(|dev| dev.has_dev_plugin(plugin_id))
     {
         return Err(ApiError::conflict(
-            "Không thể gỡ plugin đang chạy ở chế độ dev (--dev-plugin).",
+            "Cannot uninstall a plugin running in dev mode (--dev-plugin).",
         ));
     }
 
@@ -98,13 +98,13 @@ pub async fn uninstall_plugin_with_files(
     if cas_version != expected_cas {
         let _ = conn.rollback().await;
         return Err(ApiError::precondition_failed(
-            "Phiên bản trạng thái plugin đã thay đổi (412). Tải lại trước khi gỡ cài đặt.",
+            "The plugin state version has changed (412). Reload before uninstalling.",
         ));
     }
     if enabled != 0 {
         let _ = conn.rollback().await;
         return Err(ApiError::conflict(
-            "Hãy vô hiệu hóa plugin trước khi gỡ cài đặt.",
+            "Disable the plugin before uninstalling it.",
         ));
     }
 

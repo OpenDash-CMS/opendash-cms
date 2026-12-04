@@ -152,7 +152,7 @@ pub(crate) fn collect_loader_templates(
             return Err(bad_request_err(
                 path,
                 "invalid_utf8",
-                "Template HTML phải là UTF-8 hợp lệ.",
+                "HTML template must be valid UTF-8.",
             ));
         };
         if let Err(mj_err) =
@@ -197,11 +197,11 @@ pub(crate) fn collect_pattern_files(
             return Err(bad_request_err(
                 path,
                 "invalid_pattern_name",
-                "Tên file patterns/<key>.json phải là snake_case.",
+                "The patterns/<key>.json filename must use snake_case.",
             ));
         }
         let raw_text = std::str::from_utf8(bytes).map_err(|_| {
-            bad_request_err(path, "invalid_utf8", "File theme v1 phải là UTF-8 hợp lệ.")
+            bad_request_err(path, "invalid_utf8", "Theme v1 file must be valid UTF-8.")
         })?;
         match ThemePatternFile::from_json(bytes) {
             Ok((meta, doc)) => {
@@ -213,16 +213,16 @@ pub(crate) fn collect_pattern_files(
             Err(opendash_core::builder::BuilderError::Json(err)) => {
                 let diag = TemplateDiagnostic::from_serde_json_error(path, raw_text, &err);
                 return Err(ThemeValidationError::from_diag(
-                    "Theme Pattern JSON không hợp lệ.",
+                    "Invalid Theme Pattern JSON.",
                     diag,
-                    V2ZipError::BadRequest("Theme Pattern JSON không hợp lệ."),
+                    V2ZipError::BadRequest("Invalid Theme Pattern JSON."),
                 ));
             }
             Err(_) => {
                 return Err(bad_request_err(
                     path,
                     "invalid_pattern",
-                    "Theme Pattern JSON không hợp lệ.",
+                    "Invalid Theme Pattern JSON.",
                 ));
             }
         }

@@ -18,7 +18,7 @@ pub fn sanitize_render_head_fragment(
             TokenKind::Doctype(_) => {
                 return Err(DocumentNormalizationDiagnostic::new(
                     "forbidden_head_envelope",
-                    "filter:render/head không được chứa DOCTYPE.",
+                    "filter:render/head must not contain DOCTYPE.",
                 ));
             }
             TokenKind::OpenTag {
@@ -30,7 +30,7 @@ pub fn sanitize_render_head_fragment(
                 if matches!(name.as_str(), "html" | "head" | "body") {
                     return Err(DocumentNormalizationDiagnostic::new(
                         "forbidden_head_envelope",
-                        "filter:render/head không được chứa thẻ html/head/body.",
+                        "filter:render/head must not contain html/head/body tags.",
                     ));
                 }
                 // Strip <title> unconditionally (including inside <svg>)
@@ -88,7 +88,7 @@ pub fn sanitize_render_head_fragment(
                 if matches!(name.as_str(), "html" | "head" | "body") {
                     return Err(DocumentNormalizationDiagnostic::new(
                         "forbidden_head_envelope",
-                        "filter:render/head không được chứa thẻ html/head/body.",
+                        "filter:render/head must not contain html/head/body tags.",
                     ));
                 }
                 if name == "title" {

@@ -1,9 +1,9 @@
+import { metadataLabel } from '../../i18n/metadata.ts';
 import React, { useId, useState } from 'react';
 import { MediaCardControl } from '../../builder/StudioFieldControls.tsx';
 import { MediaPicker } from '../../features/media/MediaPicker.tsx';
 import type { MediaKind } from '../../api/media.ts';
 import type { FieldSpec } from '../types.ts';
-
 function mapMediaAcceptKind(kind: FieldSpec['media_kind']): MediaKind | 'any' {
   if (kind === 'video') return 'video';
   if (kind === 'file' || kind === 'any') return 'any';
@@ -28,7 +28,7 @@ export const MediaControl: React.FC<{
     <>
       <MediaCardControl
         id={id}
-        label={field.label}
+        label={metadataLabel(field, 'label', field.label)}
         value={currentId}
         acceptKind={cardKind}
         disabled={disabled}

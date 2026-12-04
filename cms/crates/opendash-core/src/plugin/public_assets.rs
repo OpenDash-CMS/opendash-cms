@@ -50,12 +50,12 @@ pub(super) fn take_public_assets(
     let Some(value) = fields.remove("public_assets") else {
         return Ok(Vec::new());
     };
-    let paths: Vec<String> = serde_json::from_value(value)
-        .map_err(|_| "public_assets phải là danh sách đường dẫn tệp.")?;
+    let paths: Vec<String> =
+        serde_json::from_value(value).map_err(|_| "public_assets must be a list of file paths.")?;
     let mut unique = HashSet::new();
     for path in &paths {
         if public_asset_mime(path).is_none() || !unique.insert(path.to_ascii_lowercase()) {
-            return Err("public_assets chứa đường dẫn không hợp lệ hoặc trùng lặp.");
+            return Err("public_assets contains invalid or duplicate paths.");
         }
     }
     Ok(paths)

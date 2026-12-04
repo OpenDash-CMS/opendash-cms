@@ -1,4 +1,5 @@
 use super::*;
+use crate::l10n::host_extractors::{HostJson, HostPath};
 
 pub(crate) fn map_maintenance_error(err: MaintenanceError) -> ApiError {
     match err {
@@ -56,7 +57,7 @@ pub async fn reconcile_plan(
 pub async fn reconcile_apply(
     State(state): State<AppState>,
     headers: HeaderMap,
-    Json(req): Json<ApplyReconcileRequest>,
+    HostJson(req): HostJson<ApplyReconcileRequest>,
 ) -> ApiResult<impl IntoResponse> {
     let admin = require_admin_with_csrf(&headers, &state.db).await?;
     forbid_bearer_token(&admin)?;
@@ -79,7 +80,7 @@ pub async fn reconcile_apply(
 pub async fn quarantine_purge(
     State(state): State<AppState>,
     headers: HeaderMap,
-    Json(req): Json<PurgeQuarantineRequest>,
+    HostJson(req): HostJson<PurgeQuarantineRequest>,
 ) -> ApiResult<impl IntoResponse> {
     let admin = require_admin_with_csrf(&headers, &state.db).await?;
     forbid_bearer_token(&admin)?;
@@ -104,7 +105,7 @@ pub async fn quarantine_purge(
 pub async fn get_operation_job(
     State(state): State<AppState>,
     headers: HeaderMap,
-    axum::extract::Path(id): axum::extract::Path<String>,
+    HostPath(id): HostPath<String>,
 ) -> ApiResult<impl IntoResponse> {
     let admin = require_admin(&headers, &state.db).await?;
     forbid_bearer_token(&admin)?;
@@ -114,7 +115,10 @@ pub async fn get_operation_job(
     let job = crate::storage::operations::get_job(&state.db, &id)
         .await?
         .ok_or_else(|| ApiError::not_found("Không tìm thấy tác vụ vận hành."))?;
-    Ok((StatusCode::OK, Json(job)))
+    Ok((
+        StatusCode::OK,
+        Json(super::job_i18n::localize_operation_job(job, &state).await),
+    ))
 }
 
 pub async fn get_recovery_status(
@@ -145,7 +149,7 @@ pub async fn activate_recovery(
     State(state): State<AppState>,
     headers: HeaderMap,
     crate::operations::AdmittedMutation(_lease): crate::operations::AdmittedMutation,
-    Json(req): Json<ActivateRecoveryRequest>,
+    HostJson(req): HostJson<ActivateRecoveryRequest>,
 ) -> ApiResult<impl IntoResponse> {
     let admin = require_admin_with_csrf(&headers, &state.db).await?;
     forbid_bearer_token(&admin)?;

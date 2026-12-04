@@ -71,7 +71,7 @@ pub async fn apply_theme_files_batch(
     actor: &EditorAuditActor,
 ) -> Result<BatchApplyResult, BatchApplyError> {
     if ops.is_empty() || ops.len() > MAX_BATCH_FILES {
-        return Err(ApiError::bad_request("Batch phải chứa từ 1 đến 50 tệp.").into());
+        return Err(ApiError::bad_request("A batch must contain between 1 and 50 files.").into());
     }
     let resolved = resolve_editable_theme(
         &state.db,
@@ -106,14 +106,14 @@ pub async fn apply_theme_files_batch(
         let rel = sanitize_rel_path_str(&op.path)?;
         if !seen.insert(rel.clone()) {
             return Err(
-                ApiError::bad_request(format!("Trùng đường dẫn trong batch: {rel}")).into(),
+                ApiError::bad_request(format!("Duplicate file path in batch: {rel}")).into(),
             );
         }
         let is_delete = op.delete.unwrap_or(false);
         match (is_delete, &op.content) {
             (true, Some(_)) | (false, None) => {
                 return Err(ApiError::bad_request(format!(
-                    "Mục '{rel}' phải chỉ định đúng một trong `content` hoặc `delete: true`."
+                    "Batch entry '{rel}' must specify exactly one of `content` or `delete: true`."
                 ))
                 .into());
             }
@@ -126,9 +126,7 @@ pub async fn apply_theme_files_batch(
             (false, Some(text)) => {
                 total_bytes = total_bytes.saturating_add(text.len());
                 if total_bytes > MAX_BATCH_BYTES {
-                    return Err(
-                        ApiError::bad_request("Tổng kích thước batch vượt quá 4 MiB.").into(),
-                    );
+                    return Err(ApiError::bad_request("Total batch size exceeds 4 MiB.").into());
                 }
                 normalized_ops.push((rel, Some(text.as_bytes().to_vec())));
             }
@@ -188,7 +186,7 @@ pub async fn apply_theme_files_batch(
         if cur_digest != pre_digest {
             let _ = remove_dir_all(&staging_dir);
             return Err(ApiError::precondition_failed(
-                "Thư mục theme đã bị thay đổi đồng thời; hãy thử lại.",
+                "The theme folder was modified concurrently; please retry.",
             )
             .into());
         }

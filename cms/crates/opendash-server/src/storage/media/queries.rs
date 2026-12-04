@@ -236,7 +236,7 @@ pub async fn allocate_or_save_with_variants(
         }
     }
     let actual_id =
-        allocated_id.ok_or_else(|| ApiError::internal("Không cấp phát được mã media duy nhất."))?;
+        allocated_id.ok_or_else(|| ApiError::internal("Could not allocate a unique media ID."))?;
 
     let location = crate::storage::storage_layout::allocate_media_location(
         &mut tx,

@@ -30,9 +30,9 @@
     },
     {
       "key": "header_cta_label",
-      "label": "Nh\u00e3n n\u00fat \u0111\u1ea7u trang",
+      "label": "Header CTA Label",
       "type": "text",
-      "default": "Kh\u00e1m ph\u00e1 ngay",
+      "default": "Khám phá ngay",
       "conditions": [
         [
           {
@@ -61,7 +61,7 @@
     },
     {
       "key": "header_cta_url",
-      "label": "\u0110\u01b0\u1eddng d\u1eabn n\u00fat \u0111\u1ea7u trang",
+      "label": "Header CTA URL",
       "type": "url",
       "default": "/gioi-thieu",
       "conditions": [

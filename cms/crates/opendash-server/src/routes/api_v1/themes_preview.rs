@@ -75,7 +75,7 @@ async fn preview_theme_route(
     };
     let uri: axum::http::Uri = route
         .parse()
-        .map_err(|_| ApiError::bad_request("Route preview không hợp lệ."))?;
+        .map_err(|_| ApiError::bad_request("Invalid preview route."))?;
     let path_only = uri.path().to_owned();
     let raw_query = uri.query().map(str::to_owned);
     let resp = if path_only == "/" {

@@ -1,3 +1,4 @@
+import { metadataLabel } from '../../i18n/metadata.ts';
 import { useEffect, useId, useRef, useState } from 'react';
 import type { Editor } from 'tinymce';
 import { useI18n } from '../../i18n/index.tsx';
@@ -5,7 +6,6 @@ import { MediaPicker } from '../../features/media/MediaPicker.tsx';
 import { getMedia } from '../../api/media.ts';
 import { resolveRichTextMedia } from './richTextMedia.ts';
 import { cleanRichText, registerRichTextFlush, sanitizeRichHtmlForVisual } from './richTextHtml.ts';
-
 export interface TinyMceEditorProps {
   value: string;
   label: string;
@@ -20,7 +20,7 @@ export interface TinyMceEditorProps {
 }
 
 export function TinyMceEditor(props: TinyMceEditorProps) {
-  const { __ } = useI18n();
+  const { __, uiLocale, bootstrap } = useI18n();
   const id = useId();
   const target = useRef<HTMLTextAreaElement>(null);
   const instance = useRef<Editor | null>(null);
@@ -31,6 +31,9 @@ export function TinyMceEditor(props: TinyMceEditorProps) {
   const [error, setError] = useState('');
   const [retry, setRetry] = useState(0);
   const [picker, setPicker] = useState(false);
+  const languageToken = `${uiLocale}:${bootstrap.catalog_etag}`;
+  const desiredLanguage = useRef(languageToken); desiredLanguage.current = languageToken;
+  const languageDraft = useRef<{ html: string; value: string; projected: boolean; bookmark: ReturnType<Editor['selection']['getBookmark']> } | null>(null);
   const bookmark = useRef<ReturnType<Editor['selection']['getBookmark']>>();
   const emit = () => {
     const editor = instance.current;
@@ -51,16 +54,17 @@ export function TinyMceEditor(props: TinyMceEditorProps) {
     let cancelled = false;
     let created: Editor | null = null;
     setError('');
-    void Promise.all([import('./tinyMceBundle.ts'), latest.current.projected ? Promise.resolve() : resolveRichTextMedia(latest.current.value)]).then(async ([{ default: tiny }]) => {
+    void Promise.all([import('./tinyMceBundle.ts'), latest.current.projected ? Promise.resolve() : resolveRichTextMedia(latest.current.value)]).then(async ([{ default: tiny, registerTinyMceLanguage }]) => {
       if (cancelled || !target.current) return;
       const editors = await tiny.init({
         target: target.current, license_key: 'gpl', promotion: false,
+        language: registerTinyMceLanguage(tiny, uiLocale),
         skin_url: 'default', content_css: 'default',
         height: 440, min_height: 240, menubar: false, plugins: 'lists link table',
         toolbar: latest.current.toolbar === 'minimal'
           ? 'undo redo | bold italic | bullist numlist | link'
           : 'undo redo | blocks | bold italic underline strikethrough | bullist numlist | link odimage table | removeformat',
-        block_formats: 'Paragraph=p; Heading 2=h2; Heading 3=h3; Heading 4=h4; Quote=blockquote; Preformatted=pre',
+        block_formats: `${__('Paragraph')}=p; ${__('Heading 2')}=h2; ${__('Heading 3')}=h3; ${__('Heading 4')}=h4; ${__('Blockquote')}=blockquote; ${__('Preformatted')}=pre`,
         convert_urls: false, relative_urls: false, statusbar: true,
         object_resizing: false, paste_data_images: false,
         editable_root: !latest.current.projected,
@@ -80,6 +84,13 @@ export function TinyMceEditor(props: TinyMceEditorProps) {
             serialized.current = editor.getContent(); emitted.current = latest.current.value; replacement.current = false;
             editor.mode.set(latest.current.disabled ? 'readonly' : 'design');
             latest.current.onReady?.(editor);
+            const draft = languageDraft.current;
+            languageDraft.current = null;
+            if (draft && draft.value === latest.current.value && draft.projected === Boolean(latest.current.projected)) {
+              editor.setContent(draft.html);
+              serialized.current = editor.getContent();
+              try { editor.selection.moveToBookmark(draft.bookmark); } catch { /* Preserve text even when selection paths changed. */ }
+            }
           });
           editor.on('input change Undo Redo', emit);
           editor.on('BeforeExecCommand', event => {
@@ -104,8 +115,19 @@ export function TinyMceEditor(props: TinyMceEditorProps) {
       else if (!editors.length) setError(__('Could not load the text editor. Your content is retained.'));
     }).catch(() => { if (!cancelled) setError(__('Could not load the text editor. Your content is retained.')); });
     const unregister = registerRichTextFlush(() => !target.current?.isConnected || emit());
-    return () => { cancelled = true; unregister(); created?.remove(); instance.current = null; };
-  }, [retry, props.projected]);
+    return () => {
+      if (created && !created.removed && languageToken !== desiredLanguage.current && !replacement.current) {
+        try {
+          languageDraft.current = { html: created.getContent(), value: latest.current.value, projected: Boolean(latest.current.projected), bookmark: created.selection.getBookmark(2, true) };
+          if (latest.current.validate?.() !== false) {
+            const emitted = emit();
+            if (emitted && languageDraft.current && !latest.current.projected) languageDraft.current.value = cleanRichText(languageDraft.current.html);
+          }
+        } catch { /* Existing draft ownership remains with the parent. */ }
+      }
+      cancelled = true; unregister(); created?.remove(); instance.current = null;
+    };
+  }, [retry, props.projected, uiLocale, bootstrap.catalog_etag]);
   useEffect(() => {
     const editor = instance.current;
     if (!editor || props.value === emitted.current) return;
@@ -128,8 +150,8 @@ export function TinyMceEditor(props: TinyMceEditorProps) {
   }, [props.value, props.projected]);
   useEffect(() => { instance.current?.mode.set(props.disabled || replacement.current ? 'readonly' : 'design'); }, [props.disabled, props.value]);
   return <div data-testid="tinymce-editor" className="min-w-0 space-y-2">
-    <label htmlFor={id} className="text-xs font-semibold">{props.label}</label>
-    <textarea readOnly ref={target} id={id} aria-label={props.label} defaultValue={props.value} />
+    <label htmlFor={id} className="text-xs font-semibold">{metadataLabel(props, 'label', props.label)}</label>
+    <textarea readOnly ref={target} id={id} aria-label={metadataLabel(props, 'label', props.label)} defaultValue={props.value} />
     {error && <div role="alert">{error} <button type="button" onClick={() => setRetry(n => n + 1)}>{__('Retry')}</button></div>}
     {picker && <MediaPicker mode="image" selectedIds={[]} csrfToken={props.csrfToken ?? null}
       onClose={() => setPicker(false)} onError={cause => setError(String(cause))}

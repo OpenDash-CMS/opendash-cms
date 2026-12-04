@@ -32,14 +32,14 @@ fn encode_jpeg_with_quality(img: &DynamicImage, quality: u8) -> ApiResult<Vec<u8
     let mut encoder = JpegEncoder::new_with_quality(&mut out, quality);
     encoder
         .encode_image(&rgb)
-        .map_err(|_| ApiError::internal("Không mã hóa được biến thể JPEG."))?;
+        .map_err(|_| ApiError::internal("Could not encode the JPEG variant."))?;
     Ok(out)
 }
 
 fn encode_png(img: &DynamicImage) -> ApiResult<Vec<u8>> {
     let mut cursor = Cursor::new(Vec::new());
     img.write_to(&mut cursor, ImageFormat::Png)
-        .map_err(|_| ApiError::internal("Không mã hóa được biến thể PNG."))?;
+        .map_err(|_| ApiError::internal("Could not encode the PNG variant."))?;
     Ok(cursor.into_inner())
 }
 
@@ -251,9 +251,9 @@ pub async fn write_atomic_overwrite(path: &Path, bytes: &[u8]) -> ApiResult<()> 
     static NEXT_TEMP: AtomicU64 = AtomicU64::new(0);
 
     if let Some(parent) = path.parent() {
-        fs::create_dir_all(parent)
-            .await
-            .map_err(|_| ApiError::internal("Không tạo được thư mục chứa biến thể media."))?;
+        fs::create_dir_all(parent).await.map_err(|_| {
+            ApiError::internal("Could not create the directory containing media variants.")
+        })?;
     }
     let sequence = NEXT_TEMP.fetch_add(1, Ordering::Relaxed);
     let staging = path.with_extension(format!("tmp-{}-{sequence}", std::process::id()));
@@ -262,7 +262,7 @@ pub async fn write_atomic_overwrite(path: &Path, bytes: &[u8]) -> ApiResult<()> 
         .create_new(true)
         .open(&staging)
         .await
-        .map_err(|_| ApiError::internal("Không mở được tệp tạm cho media."))?;
+        .map_err(|_| ApiError::internal("Could not open the temporary media file."))?;
     let write_result = async {
         file.write_all(bytes).await?;
         file.sync_all().await
@@ -275,7 +275,9 @@ pub async fn write_atomic_overwrite(path: &Path, bytes: &[u8]) -> ApiResult<()> 
     };
     if rename_result.is_err() {
         let _ = fs::remove_file(&staging).await;
-        return Err(ApiError::internal("Không ghi đè được tệp media an toàn."));
+        return Err(ApiError::internal(
+            "Could not safely overwrite the media file.",
+        ));
     }
     Ok(())
 }

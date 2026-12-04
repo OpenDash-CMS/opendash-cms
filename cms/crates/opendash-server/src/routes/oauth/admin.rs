@@ -55,27 +55,29 @@ async fn authorize_context(
     require_admin(&headers, &state.db).await?;
     let client = find_active_oauth_client(&state.db, q.client_id.trim())
         .await?
-        .ok_or_else(|| ApiError::bad_request("OAuth client không tồn tại hoặc đã bị thu hồi."))?;
+        .ok_or_else(|| {
+            ApiError::bad_request("The OAuth client does not exist or has been revoked.")
+        })?;
     if !client.redirect_uris.iter().any(|u| u == &q.redirect_uri) {
         return Err(ApiError::bad_request(
-            "redirect_uri không khớp client đã đăng ký.",
+            "The redirect_uri does not match the registered client.",
         ));
     }
     if !is_valid_pkce_challenge(&q.code_challenge) {
-        return Err(ApiError::bad_request(
-            "code_challenge PKCE S256 không hợp lệ.",
-        ));
+        return Err(ApiError::bad_request("Invalid PKCE S256 code_challenge."));
     }
     let scopes = parse_and_validate_scopes(q.scope.as_deref()).map_err(ApiError::bad_request)?;
     for s in &scopes {
         if !client.scopes.iter().any(|cs| cs == s.as_str()) {
-            return Err(ApiError::bad_request("Scope vượt quá đăng ký của client."));
+            return Err(ApiError::bad_request(
+                "Requested scopes exceed the client's registered scopes.",
+            ));
         }
     }
     if let Some(res) = q.resource.as_deref() {
         let issuer = effective_issuer(&state, &expected, &headers);
         if res != format!("{issuer}/mcp") {
-            return Err(ApiError::bad_request("resource không khớp /mcp."));
+            return Err(ApiError::bad_request("The resource does not match /mcp."));
         }
     }
     let redirect_origin = Url::parse(&q.redirect_uri)
@@ -118,25 +120,25 @@ async fn authorize_decision(
     let session = require_admin_with_csrf(&headers, &state.db).await?;
     let client = find_active_oauth_client(&state.db, input.client_id.trim())
         .await?
-        .ok_or_else(|| ApiError::bad_request("OAuth client không tồn tại hoặc đã bị thu hồi."))?;
+        .ok_or_else(|| {
+            ApiError::bad_request("The OAuth client does not exist or has been revoked.")
+        })?;
     if !client
         .redirect_uris
         .iter()
         .any(|u| u == &input.redirect_uri)
     {
         return Err(ApiError::bad_request(
-            "redirect_uri không khớp client đã đăng ký.",
+            "The redirect_uri does not match the registered client.",
         ));
     }
     if !is_valid_pkce_challenge(&input.code_challenge) {
-        return Err(ApiError::bad_request(
-            "code_challenge PKCE S256 không hợp lệ.",
-        ));
+        return Err(ApiError::bad_request("Invalid PKCE S256 code_challenge."));
     }
     if let Some(res) = input.resource.as_deref() {
         let issuer = effective_issuer(&state, &expected, &headers);
         if res != format!("{issuer}/mcp") {
-            return Err(ApiError::bad_request("resource không khớp /mcp."));
+            return Err(ApiError::bad_request("The resource does not match /mcp."));
         }
     }
 
@@ -145,12 +147,14 @@ async fn authorize_decision(
         parse_and_validate_scopes(Some(&joined_scopes)).map_err(ApiError::bad_request)?;
     for s in &parsed_scopes {
         if !client.scopes.iter().any(|cs| cs == s.as_str()) {
-            return Err(ApiError::bad_request("Scope vượt quá đăng ký của client."));
+            return Err(ApiError::bad_request(
+                "Requested scopes exceed the client's registered scopes.",
+            ));
         }
     }
 
     let mut url = Url::parse(&input.redirect_uri)
-        .map_err(|_| ApiError::bad_request("redirect_uri không hợp lệ."))?;
+        .map_err(|_| ApiError::bad_request("Invalid redirect_uri."))?;
     if !input.approve {
         url.query_pairs_mut().append_pair("error", "access_denied");
         if let Some(st) = input.state.as_deref() {
@@ -197,8 +201,6 @@ async fn client_revoke(
     if revoked {
         Ok(StatusCode::NO_CONTENT)
     } else {
-        Err(ApiError::not_found(
-            "Không tìm thấy OAuth client đang hoạt động.",
-        ))
+        Err(ApiError::not_found("Active OAuth client not found."))
     }
 }

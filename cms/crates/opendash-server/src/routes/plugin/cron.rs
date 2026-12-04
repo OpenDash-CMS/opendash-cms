@@ -1,3 +1,4 @@
+use crate::l10n::host_extractors::HostPath;
 use std::sync::{Arc, OnceLock};
 
 use axum::{
@@ -40,7 +41,7 @@ pub fn router() -> Router<AppState> {
 async fn plugin_cron_list(
     State(db): State<SqlitePool>,
     headers: HeaderMap,
-    Path(id): Path<String>,
+    HostPath(id): HostPath<String>,
 ) -> ApiResult<Json<serde_json::Value>> {
     let _admin = require_admin(&headers, &db).await?;
     let items = list_plugin_cron_status(&db, &id)
@@ -54,7 +55,7 @@ async fn plugin_cron_run(
     State(db): State<SqlitePool>,
     State(plugins): State<Arc<PluginManager>>,
     headers: HeaderMap,
-    Path((id, job_id)): Path<(String, String)>,
+    HostPath((id, job_id)): HostPath<(String, String)>,
 ) -> ApiResult<Json<serde_json::Value>> {
     let _admin = require_admin_with_csrf(&headers, &db).await?;
     let row = get_plugin_cron_manifest(&db, &id).await?;
@@ -62,17 +63,17 @@ async fn plugin_cron_run(
         return Err(ApiError::not_found("Không tìm thấy plugin."));
     };
     if !enabled {
-        return Err(ApiError::conflict("Plugin đang bị tắt."));
+        return Err(ApiError::conflict("The plugin is disabled."));
     }
     let manifest = PluginManifest::from_json_str(&manifest_json)
         .map_err(|e| ApiError::internal(format!("Manifest không hợp lệ: {e}")))?;
     let Some(job) = manifest.cron.into_iter().find(|j| j.id == job_id) else {
-        return Err(ApiError::not_found("Không tìm thấy cron job."));
+        return Err(ApiError::not_found("The cron job was not found."));
     };
 
     let guard = global_cron_guard();
     let Some(_token) = guard.try_acquire(&id, &job.id).await else {
-        return Err(ApiError::conflict("Cron job này đang chạy."));
+        return Err(ApiError::conflict("This cron job is already running."));
     };
 
     match execute_cron_job_with_lease(&db, &plugins, &lease, &id, &job.id, &job.schedule).await {

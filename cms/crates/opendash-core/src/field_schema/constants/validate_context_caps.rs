@@ -16,7 +16,7 @@ pub(crate) fn validate_context_capabilities<'a>(
             FieldContext::Content | FieldContext::Term | FieldContext::Options
         )
     {
-        return Err("acl chỉ hợp lệ trên Content, Term và Options.");
+        return Err("acl is only valid on Content, Term and Options.");
     }
     if spec.declaration_state.is_some()
         && !matches!(
@@ -24,7 +24,7 @@ pub(crate) fn validate_context_capabilities<'a>(
             FieldContext::Content | FieldContext::Term | FieldContext::Options
         )
     {
-        return Err("declaration_state chỉ hợp lệ trên Content, Term và Options.");
+        return Err("declaration_state is only valid on Content, Term and Options.");
     }
     if ctx == FieldContext::Options
         && !in_group
@@ -37,28 +37,28 @@ pub(crate) fn validate_context_capabilities<'a>(
                 || acl.public_exposure == Some(PublicExposure::Private))
         {
             return Err(
-                "invalid_field_acl: Trường Options bật public = true phải có min_view_role = editor và không được đặt public_exposure = private.",
+                "invalid_field_acl: An Options field with public = true must have min_view_role = editor and must not set public_exposure = private.",
             );
         }
         if !spec.public && acl.public_exposure == Some(PublicExposure::Public) {
             return Err(
-                "invalid_field_acl: Trường Options tắt public = false không được đặt public_exposure = public.",
+                "invalid_field_acl: An Options field with public = false must not set public_exposure = public.",
             );
         }
     }
 
     if spec.show_in_list && (ctx != FieldContext::Content || !ft.is_scalar_listable()) {
-        return Err("show_in_list chỉ hợp lệ trên trường scalar của Content.");
+        return Err("show_in_list is only valid on scalar Content fields.");
     }
     if spec.public && (ctx != FieldContext::Options || ft.is_ui_only()) {
-        return Err("Thuộc tính public chỉ hợp lệ trên trường dữ liệu Options.");
+        return Err("The public attribute is only valid on Options data fields.");
     }
     if spec.translatable && (ctx != FieldContext::Options || ft.is_ui_only()) {
-        return Err("Thuộc tính translatable chỉ hợp lệ trên trường dữ liệu Options ở Đợt 1.");
+        return Err("The translatable attribute is only valid on Options data fields in Phase 1.");
     }
     if spec.responsive {
         if ctx != FieldContext::StudioBlock || in_group || in_repeater {
-            return Err("responsive chỉ hỗ trợ ở top-level của StudioBlock.");
+            return Err("responsive is only supported at the top level of StudioBlock.");
         }
         let allowed_resp =
             matches!(
@@ -66,12 +66,12 @@ pub(crate) fn validate_context_capabilities<'a>(
                 FieldType::Number | FieldType::Range | FieldType::RadioButtons | FieldType::Spacing
             ) || (ft == FieldType::Select && !spec.multiple && spec.options_source.is_none());
         if !allowed_resp {
-            return Err("Kiểu trường này không hỗ trợ responsive.");
+            return Err("This field type does not support responsive.");
         }
     }
     if spec.css_var.is_some() {
         if ctx != FieldContext::StudioBlock || in_repeater {
-            return Err("css_var chỉ hỗ trợ ở StudioBlock (không đặt trong repeater).");
+            return Err("css_var is only supported in StudioBlock (outside repeaters).");
         }
         let allowed_css = match ft {
             FieldType::Number
@@ -84,7 +84,7 @@ pub(crate) fn validate_context_capabilities<'a>(
             _ => false,
         };
         if !allowed_css {
-            return Err("Kiểu trường hoặc cấu hình hiện tại không hỗ trợ css_var.");
+            return Err("The current field type or configuration does not support css_var.");
         }
         collect_css_var(spec.css_var.as_deref(), seen_css_vars)?;
     }
@@ -94,22 +94,22 @@ pub(crate) fn validate_context_capabilities<'a>(
             || (ctx == FieldContext::StudioBlock
                 && matches!(ft, FieldType::Number | FieldType::Range));
         if !allowed_unit {
-            return Err("unit chỉ áp dụng cho spacing hoặc number/range trên StudioBlock.");
+            return Err("unit only applies to spacing or number/range in StudioBlock.");
         }
     }
     if spec.property.is_some() && ft != FieldType::Spacing {
-        return Err("Thuộc tính property chỉ áp dụng cho spacing.");
+        return Err("The property attribute only applies to spacing.");
     }
     if spec.options_source.is_some()
         && (ft != FieldType::Select || ctx != FieldContext::StudioBlock || in_repeater)
     {
-        return Err("options_source chỉ áp dụng cho select ngoài repeater trên StudioBlock.");
+        return Err("options_source only applies to select outside repeaters in StudioBlock.");
     }
     if spec.taxonomy_from_field.is_some()
         && (ft != FieldType::TermRef || ctx != FieldContext::StudioBlock || in_repeater)
     {
         return Err(
-            "taxonomy_from_field chỉ áp dụng cho term_ref ngoài repeater trên StudioBlock.",
+            "taxonomy_from_field only applies to term_ref outside repeaters in StudioBlock.",
         );
     }
     if spec.sync_entry_terms {
@@ -120,12 +120,12 @@ pub(crate) fn validate_context_capabilities<'a>(
             || spec.taxonomy_from_field.is_some()
         {
             return Err(
-                "sync_entry_terms chỉ áp dụng cho trường term_ref top-level trong Content với taxonomy cố định.",
+                "sync_entry_terms only applies to top-level term_ref fields in Content with a fixed taxonomy.",
             );
         }
         if spec.effective_acl().1 == FieldRole::Admin {
             return Err(
-                "invalid_field_acl: Trường term_ref bật sync_entry_terms không được đặt min_edit_role = admin.",
+                "invalid_field_acl: A term_ref field with sync_entry_terms enabled must not set min_edit_role = admin.",
             );
         }
     }

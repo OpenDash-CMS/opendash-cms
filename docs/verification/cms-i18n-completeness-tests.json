@@ -1,0 +1,138 @@
+{
+  "source_checkpoint": "779dcbeacb0fdc030d7e501510c8e894a0855699",
+  "upstream_main": "db9bde351a05d9f691dc78b27c63897a909eb588",
+  "command": "RUST_TEST_THREADS=2 python3.13 cms/scripts/run-tests.py --changed",
+  "profile": "default fast-development test, opt-level0 crate / opt-level2 dependencies",
+  "command_exit_code": 0,
+  "log_sha256": "539ca313ca925e7b42107a6c776ef9690d17fce4f3f6dc6055091cc95b1f0d54",
+  "targets": [
+    {
+      "target": "Core",
+      "result": "ok",
+      "passed": 215,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "SDK",
+      "result": "ok",
+      "passed": 6,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Server",
+      "result": "ok",
+      "passed": 492,
+      "failed": 0,
+      "ignored": 2
+    },
+    {
+      "target": "builder",
+      "result": "ok",
+      "passed": 24,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "content",
+      "result": "ok",
+      "passed": 54,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "i18n",
+      "result": "ok",
+      "passed": 19,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "ops",
+      "result": "ok",
+      "passed": 35,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "plugin",
+      "result": "ok",
+      "passed": 30,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "plugin_egress_ssrf",
+      "result": "ok",
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "seo_authoring_foundation",
+      "result": "ok",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "seo_mcp_proposals",
+      "result": "ok",
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "seo_mcp_transport",
+      "result": "ok",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "seo_sitemap_consistency",
+      "result": "ok",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "seo_sitemap_large_site",
+      "result": "ok",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "site_media_seo",
+      "result": "ok",
+      "passed": 23,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "theme",
+      "result": "ok",
+      "passed": 109,
+      "failed": 0,
+      "ignored": 1
+    },
+    {
+      "target": "doc:opendash_core",
+      "result": "ok",
+      "passed": 0,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "doc:opendash_plugin_sdk",
+      "result": "ok",
+      "passed": 0,
+      "failed": 0,
+      "ignored": 0
+    }
+  ],
+  "total_passed": 1025,
+  "total_ignored": 3
+}

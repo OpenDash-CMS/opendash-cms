@@ -1,3 +1,4 @@
+use crate::l10n::host_extractors::HostQuery;
 use axum::{
     Json, Router,
     extract::{Query, State},
@@ -33,7 +34,7 @@ pub struct ActivityQueryParams {
 pub async fn activity_list(
     State(db): State<SqlitePool>,
     headers: HeaderMap,
-    Query(params): Query<ActivityQueryParams>,
+    HostQuery(params): HostQuery<ActivityQueryParams>,
 ) -> ApiResult<Response> {
     let session = require_session(&headers, &db).await?;
     let is_admin = session.user.role == Role::Admin;

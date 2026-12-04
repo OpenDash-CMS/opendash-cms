@@ -6,13 +6,14 @@ import { getBlockSchemas } from '../../api/builder.ts';
 import { useI18n } from '../../i18n/index.tsx';
 import { TinyMceEditor } from '../../fields/controls/TinyMceEditor.tsx';
 import { cleanRichText, sanitizeRichHtmlForVisual, registerRichTextFlush } from '../../fields/controls/richTextHtml.ts';
-import { bindProjection, extractMixedBody, projectMixedBody, resolveMixedBodyMedia } from './mixedBodyProjection.ts';
+import { bodySlotLabel, refreshProjectionLabels, bindProjection, extractMixedBody, projectMixedBody, resolveMixedBodyMedia } from './mixedBodyProjection.ts';
 
 export function MixedBodyEditor({ value, onChange, disabled, csrfToken, scopeKey }: {
   value: string; onChange: (body: string) => void; disabled: boolean;
   csrfToken: string | null; scopeKey: string;
 }) {
-  const { __ } = useI18n();
+  const { __, metadataEpoch } = useI18n();
+  const labels = { content: __("Content"), text: __("Text"), add: __("Add text"), preserved: __("Preserved Builder region"), html: "HTML" };
   const recoveryKey = scopeKey;
   const retainedSource = (canonical: string, knownCatalog?: BlockCatalogItemDto[]): string => {
     try {
@@ -42,6 +43,7 @@ export function MixedBodyEditor({ value, onChange, disabled, csrfToken, scopeKey
   const replacing = useRef(false); replacing.current = value !== lastEmitted.current;
   const latestChange = useRef(onChange); latestChange.current = onChange;
   const projection = useMemo(() => ready ? projectMixedBody(base, catalog) : null, [base, catalog, revision, ready]);
+  useEffect(() => { const root = editor.current?.getBody(); if (root && projection) refreshProjectionLabels(projection, root, labels); }, [metadataEpoch, __, projection]);
   useEffect(() => {
     let live = true;
     void Promise.all([getBlockSchemas().catch(() => { if (live) setCatalogError(true); return []; }), resolveMixedBodyMedia(value)])
@@ -49,7 +51,7 @@ export function MixedBodyEditor({ value, onChange, disabled, csrfToken, scopeKey
         await resolveMixedBodyMedia(retainedSource(lastEmitted.current));
         if (live) { setCatalog(items); setBase(retainedSource(lastEmitted.current, items)); setReady(true); }
       })
-      .catch(() => { if (live) setError('Could not resolve an image. Original content is retained.'); });
+      .catch(() => { if (live) setError(__('Could not resolve an image. Original content is retained.')); });
     return () => { live = false; };
   }, [loadSeq]);
   useEffect(() => {
@@ -59,12 +61,12 @@ export function MixedBodyEditor({ value, onChange, disabled, csrfToken, scopeKey
       void resolveMixedBodyMedia(value).then(() => {
         if (!live) return;
         setBase(value); lastEmitted.current = value; invalid.current = false; setError(''); setSourceToken(''); sourceDirty.current = false;
-      }).catch(() => { if (live) setError('Could not resolve an image. Original content is retained.'); });
+      }).catch(() => { if (live) setError(__('Could not resolve an image. Original content is retained.')); });
     }
     return () => { live = false; };
   }, [value]);
   useEffect(() => registerRichTextFlush(() => {
-    if (sourceDirty.current) { setError('Apply the HTML edit before saving.'); return false; }
+    if (sourceDirty.current) { setError(__('Apply the HTML edit before saving.')); return false; }
     return !invalid.current && !replacing.current;
   }), []);
   const slotKeys = () => projection?.slots.map(slot => JSON.stringify({ id: slot.block?.payload.id, path: slot.path, start: slot.start, end: slot.end, insertion: slot.insertion })) ?? [];
@@ -97,12 +99,13 @@ export function MixedBodyEditor({ value, onChange, disabled, csrfToken, scopeKey
       {projection.diagnostic ? __('A damaged Builder region is preserved. Repair it in Studio before editing that region.') : __('Block details could not be loaded. Existing blocks are retained.')}
     </p>}
     <TinyMceEditor key={`${revision}-${catalog.length}`} projected label={__('Content')}
-      value={projection.html} disabled={disabled || replacing.current} csrfToken={csrfToken} onChange={commit} validate={() => !invalid.current && !replacing.current}
+      value={projection.html} disabled={disabled || replacing.current} csrfToken={csrfToken} onChange={commit} validate={() => !invalid.current && !replacing.current && !sourceDirty.current}
       onReady={instance => {
         editor.current = instance; bindProjection(projection, instance.getBody());
+        queueMicrotask(() => { if (!instance.removed) refreshProjectionLabels(projection, instance.getBody(), labels); });
         try {
           const saved = JSON.parse(editorDraftStore.getPendingRichText(recoveryKey) ?? 'null');
-          if (saved?.source === projection.source && saved.canonical === lastEmitted.current && JSON.stringify(saved.keys) === JSON.stringify(slotKeys()) && Array.isArray(saved.edits) && saved.edits.length === projection.slots.length) {
+          if (!sourceDirty.current && saved?.source === projection.source && saved.canonical === lastEmitted.current && JSON.stringify(saved.keys) === JSON.stringify(slotKeys()) && Array.isArray(saved.edits) && saved.edits.length === projection.slots.length) {
             saved.edits.forEach((html: unknown, i: number) => {
               if (typeof html === 'string') {
                 const slot = projection.slots[i];
@@ -119,7 +122,7 @@ export function MixedBodyEditor({ value, onChange, disabled, csrfToken, scopeKey
         setSourceToken(event.target.value);
         const slot = projection.slots.find(item => item.token === event.target.value);
         setSourceValue(slot ? editor.current?.getBody().querySelector(`[data-od-slot="${slot.token}"]`)?.innerHTML ?? slot.value : '');
-      }}><option value="">{__('HTML source')}</option>{projection.slots.map((slot, index) => <option key={slot.token} value={slot.token}>{index + 1}. {slot.insertion ? __('Add text') : slot.label}</option>)}</select>
+      }}><option value="">{__('HTML source')}</option>{projection.slots.map((slot, index) => <option key={slot.token} value={slot.token}>{index + 1}. {slot.insertion ? __('Add text') : bodySlotLabel(slot, labels)}</option>)}</select>
     </div>
     {selected && <div className="space-y-2">
       <textarea aria-label={__('Selected text HTML')} value={sourceValue} disabled={disabled || replacing.current} onChange={event => { sourceDirty.current = true; setSourceValue(event.target.value); retainPending({ token: sourceToken, html: event.target.value }); }} className="min-h-28 w-full rounded border p-2 font-mono text-xs" />

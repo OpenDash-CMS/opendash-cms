@@ -15,7 +15,7 @@ pub enum LeasedImageTarget<'a> {
 async fn open_readable_media_file(store: &MediaStore, path: &Path) -> ApiResult<(fs::File, u64)> {
     let root = store.uploads_root();
     let path = path.to_owned();
-    let not_found = || ApiError::not_found("Không tìm thấy tệp media.");
+    let not_found = || ApiError::not_found("The media file was not found.");
     let opened = tokio::task::spawn_blocking(move || {
         let file = crate::package_fs::open_owned_regular_file(&root, &path)?;
         let len = file.metadata().ok()?.len();
@@ -49,7 +49,7 @@ pub(crate) async fn serve_readable_image(
             format,
         } => located.variant_path(&asset.id, asset.version, spec, format),
     }
-    .map_err(|_| ApiError::not_found("Không tìm thấy tệp media."))?;
+    .map_err(|_| ApiError::not_found("The media file was not found."))?;
     let opened = open_readable_media_file(store, &path).await?;
     serve_image(
         method,
@@ -163,7 +163,7 @@ async fn serve_image(
     {
         return with_common_headers(Response::builder().status(StatusCode::NOT_MODIFIED))
             .body(Body::empty())
-            .map_err(|_| ApiError::internal("Không tạo được phản hồi 304 media."));
+            .map_err(|_| ApiError::internal("Could not create the 304 media response."));
     }
 
     if *method == Method::HEAD {
@@ -204,7 +204,7 @@ async fn serve_image(
                 .header(header::CONTENT_LENGTH, len),
         )
         .body(Body::empty())
-        .map_err(|_| ApiError::internal("Không tạo được phản hồi HEAD media."));
+        .map_err(|_| ApiError::internal("Could not create the HEAD media response."));
     }
 
     let bytes = match source {
@@ -245,7 +245,7 @@ async fn serve_image(
             .header(header::CONTENT_LENGTH, bytes.len()),
     )
     .body(Body::from(bytes))
-    .map_err(|_| ApiError::internal("Không tạo được phản hồi media."))
+    .map_err(|_| ApiError::internal("Could not create the media response."))
 }
 
 pub(super) struct RangeFileBody {

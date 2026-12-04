@@ -76,3 +76,817 @@ msgstr "Nhập từ khóa để tìm kiếm nội dung đã xuất bản."
 
 msgid "No matching results found."
 msgstr "Không tìm thấy kết quả phù hợp."
+
+msgid "1 column"
+msgstr "1 cột"
+
+msgid "2 columns"
+msgstr "2 cột"
+
+msgid "3 columns"
+msgstr "3 cột"
+
+msgid "4 columns"
+msgstr "4 cột"
+
+msgid "5 columns"
+msgstr "5 cột"
+
+msgid "6 columns"
+msgstr "6 cột"
+
+msgid "Alignment"
+msgstr "Căn lề"
+
+msgid "Author"
+msgstr "Tác giả"
+
+msgid "Author name"
+msgstr "Tên tác giả"
+
+msgid "Avatar"
+msgstr "Ảnh đại diện"
+
+msgid "Bordered"
+msgstr "Có viền"
+
+msgid "Brand name"
+msgstr "Tên thương hiệu"
+
+msgid "CTA link (optional)"
+msgstr "Liên kết CTA (tùy chọn)"
+
+msgid "Center"
+msgstr "Giữa"
+
+msgid "Columns"
+msgstr "Số cột"
+
+msgid "Company / organization"
+msgstr "Công ty / Tổ chức"
+
+msgid "Description"
+msgstr "Mô tả"
+
+msgid "Description label"
+msgstr "Nhãn mô tả"
+
+msgid "Feature List"
+msgstr "Danh sách tính năng (Feature List)"
+
+msgid "Feature name"
+msgstr "Tên tính năng"
+
+msgid "Features"
+msgstr "Danh sách tính năng"
+
+msgid "Flat"
+msgstr "Phẳng"
+
+msgid "Green"
+msgstr "Xanh lá"
+
+msgid "Icon"
+msgstr "Biểu tượng"
+
+msgid "Icon (optional)"
+msgstr "Icon (tùy chọn)"
+
+msgid "Icon Box"
+msgstr "Hộp Biểu Tượng (Icon Box)"
+
+msgid "Icon color"
+msgstr "Màu biểu tượng"
+
+msgid "Icon frame style"
+msgstr "Kiểu khung biểu tượng"
+
+msgid "Job title"
+msgstr "Chức vụ"
+
+msgid "Left"
+msgstr "Trái"
+
+msgid "Light background"
+msgstr "Nền nhẹ"
+
+msgid "Link (optional)"
+msgstr "Liên kết (tùy chọn)"
+
+msgid "Logo (optional)"
+msgstr "Logo (tùy chọn)"
+
+msgid "Logo Strip"
+msgstr "Dải Logo đối tác (Logo Strip)"
+
+msgid "Logos"
+msgstr "Danh sách logo"
+
+msgid "Minimal"
+msgstr "Tối giản"
+
+msgid "Neutral"
+msgstr "Trung tính"
+
+msgid "Padding"
+msgstr "Đệm trong (Padding)"
+
+msgid "Partner group title"
+msgstr "Tiêu đề nhóm đối tác"
+
+msgid "Prefix"
+msgstr "Tiền tố"
+
+msgid "Primary"
+msgstr "Chủ đạo"
+
+msgid "Pull Quote"
+msgstr "Trích dẫn nổi bật"
+
+msgid "Quote"
+msgstr "Trích dẫn"
+
+msgid "Raised card"
+msgstr "Thẻ nổi (Card)"
+
+msgid "Role"
+msgstr "Vai trò"
+
+msgid "Short description"
+msgstr "Mô tả ngắn"
+
+msgid "Show monochrome logos (color on hover)"
+msgstr "Hiển thị đơn sắc (hover bật màu)"
+
+msgid "Show separators between items"
+msgstr "Hiện đường ngăn giữa các mục"
+
+msgid "Solid background"
+msgstr "Nền đậm"
+
+msgid "Stars (0 = hidden)"
+msgstr "Số sao (0 = ẩn)"
+
+msgid "Statistics"
+msgstr "Danh sách chỉ số"
+
+msgid "Stats Bar"
+msgstr "Thanh chỉ số (Stats Bar)"
+
+msgid "Suffix"
+msgstr "Hậu tố"
+
+msgid "Surface Style"
+msgstr "Kiểu bề mặt"
+
+msgid "Testimonial"
+msgstr "Đánh giá khách hàng (Testimonial)"
+
+msgid "Testimonial content"
+msgstr "Nội dung đánh giá"
+
+msgid "Thin border"
+msgstr "Viền mảnh"
+
+msgid "Title"
+msgstr "Tiêu đề"
+
+msgid "Title (optional)"
+msgstr "Tiêu đề (tùy chọn)"
+
+msgid "Value"
+msgstr "Giá trị"
+
+
+msgid "Align"
+msgstr "Căn chỉnh"
+
+msgid "Appearance"
+msgstr "Giao diện"
+
+msgid "Archive"
+msgstr "Lưu trữ"
+
+msgid "Auto"
+msgstr "Tự động"
+
+msgid "Background"
+msgstr "Nền"
+
+msgid "Contact"
+msgstr "Liên hệ"
+
+msgid "Contain"
+msgstr "Hiển thị trọn ảnh"
+
+msgid "Copy Link"
+msgstr "Sao chép liên kết"
+
+msgid "Copy link"
+msgstr "Sao chép liên kết"
+
+msgid "Cover"
+msgstr "Phủ kín"
+
+msgid "Custom"
+msgstr "Tùy chỉnh"
+
+msgid "Custom label"
+msgstr "Nhãn tùy chỉnh"
+
+msgid "Enabled"
+msgstr "Đang bật"
+
+msgid "End"
+msgstr "Cuối"
+
+msgid "Footer"
+msgstr "Chân trang"
+
+msgid "Gap"
+msgstr "Khoảng cách"
+
+msgid "H1"
+msgstr "H1"
+
+msgid "H2"
+msgstr "H2"
+
+msgid "H3"
+msgstr "H3"
+
+msgid "Header"
+msgstr "Đầu trang"
+
+msgid "Heading"
+msgstr "Tiêu đề"
+
+msgid "Home"
+msgstr "Trang chủ"
+
+msgid "Inline"
+msgstr "Cùng dòng"
+
+msgid "Label"
+msgstr "Nhãn hiển thị"
+
+msgid "Language Switcher"
+msgstr "Bộ chuyển ngôn ngữ"
+
+msgid "Link"
+msgstr "Liên kết"
+
+msgid "Menu Slot"
+msgstr "Vị trí menu"
+
+msgid "Menu Source"
+msgstr "Nguồn menu"
+
+msgid "Open link"
+msgstr "Mở liên kết"
+
+msgid "Placeholder"
+msgstr "Văn bản gợi ý"
+
+msgid "Post"
+msgstr "Bài viết"
+
+msgid "Posts"
+msgstr "Bài viết"
+
+msgid "Right"
+msgstr "Phải"
+
+msgid "Sidebar"
+msgstr "Thanh bên"
+
+msgid "Source"
+msgstr "Nguồn"
+
+msgid "Start"
+msgstr "Đầu"
+
+msgid "Tag"
+msgstr "Thẻ"
+
+msgid "Tagline"
+msgstr "Tagline"
+
+msgid "Taxonomy"
+msgstr "Phân loại"
+
+msgid "Text color"
+msgstr "Màu văn bản"
+
+msgid "Theme"
+msgstr "Giao diện"
+
+msgid "Theme default"
+msgstr "Theo theme mặc định"
+
+msgid "Top"
+msgstr "Trên"
+
+msgid "1"
+msgstr "1"
+
+msgid "2"
+msgstr "2"
+
+msgid "2-Column Brand Story"
+msgstr "Câu chuyện thương hiệu 2 cột"
+
+msgid "3-Column Core Features Grid"
+msgstr "Lưới tính năng chính 3 cột"
+
+msgid "3-Tier Pricing Table"
+msgstr "Bảng giá 3 gói"
+
+msgid "A clean, flexible starting point for stories, pages and visual layouts."
+msgstr "Điểm khởi đầu gọn gàng, linh hoạt cho bài viết, trang và bố cục trực quan."
+
+msgid "A question, an idea or a useful story — let us know."
+msgstr "Một câu hỏi, ý tưởng hay câu chuyện hữu ích — hãy chia sẻ với chúng tôi."
+
+msgid "A space to think, build and share."
+msgstr "Không gian để suy nghĩ, xây dựng và chia sẻ."
+
+msgid "Alternative text"
+msgstr "Văn bản thay thế"
+
+msgid "Always"
+msgstr "Luôn hiển thị"
+
+msgid "Archive introduction"
+msgstr "Giới thiệu trang lưu trữ"
+
+msgid "Back home"
+msgstr "Về trang chủ"
+
+msgid "Bookmark action"
+msgstr "Thao tác đánh dấu"
+
+msgid "Footer Copyright"
+msgstr "Bản quyền chân trang"
+
+msgid "Bản quyền chân trang"
+msgstr "Bản quyền chân trang"
+
+msgid "Call-to-Action Banner"
+msgstr "Biểu ngữ kêu gọi hành động"
+
+msgid "Card appearance"
+msgstr "Kiểu hiển thị thẻ"
+
+msgid "Collapsible questions and answers."
+msgstr "Câu hỏi và câu trả lời có thể thu gọn."
+
+msgid "Compare Starter, Pro, and Enterprise plans."
+msgstr "So sánh các gói Starter, Pro và Enterprise."
+
+msgid "Contact Action"
+msgstr "Thao tác liên hệ"
+
+msgid "Contact Description"
+msgstr "Mô tả phần liên hệ"
+
+msgid "Contact Title"
+msgstr "Tiêu đề phần liên hệ"
+
+msgid "Content gap"
+msgstr "Khoảng cách nội dung"
+
+msgid "Content source"
+msgstr "Nguồn nội dung"
+
+msgid "Corner radius"
+msgstr "Bán kính bo góc"
+
+msgid "Custom image"
+msgstr "Ảnh tùy chỉnh"
+
+msgid "Custom link"
+msgstr "Liên kết tùy chỉnh"
+
+msgid "Custom summary"
+msgstr "Tóm tắt tùy chỉnh"
+
+msgid "Custom text"
+msgstr "Văn bản tùy chỉnh"
+
+msgid "Default (Standard Container)"
+msgstr "Mặc định (khung chứa tiêu chuẩn)"
+
+msgid "Directory Description"
+msgstr "Mô tả phần danh mục"
+
+msgid "Directory Eyebrow"
+msgstr "Nhãn trên tiêu đề phần danh mục"
+
+msgid "Discover"
+msgstr "Khám phá"
+
+msgid "Editable Post Card"
+msgstr "Thẻ bài viết có thể chỉnh sửa"
+
+msgid "Editorial"
+msgstr "Ban biên tập"
+
+msgid "Editorial Action"
+msgstr "Thao tác của ban biên tập"
+
+msgid "Editorial Avatar"
+msgstr "Ảnh đại diện ban biên tập"
+
+msgid "Editorial Description"
+msgstr "Mô tả ban biên tập"
+
+msgid "Editorial Eyebrow"
+msgstr "Nhãn trên tiêu đề ban biên tập"
+
+msgid "Editorial Title"
+msgstr "Tiêu đề ban biên tập"
+
+msgid "Editorial team"
+msgstr "Đội ngũ biên tập"
+
+msgid "Entry Tools"
+msgstr "Công cụ bài viết"
+
+msgid "Entry archive navigation"
+msgstr "Điều hướng danh sách bài viết"
+
+msgid "Explore the collection"
+msgstr "Khám phá bộ sưu tập"
+
+msgid "Eyebrow"
+msgstr "Nhãn trên tiêu đề"
+
+msgid "Eyebrow source"
+msgstr "Nguồn nhãn trên tiêu đề"
+
+msgid "Featured Action"
+msgstr "Thao tác bài viết nổi bật"
+
+msgid "Featured Badge"
+msgstr "Nhãn bài viết nổi bật"
+
+msgid "Featured Cover"
+msgstr "Ảnh bìa bài viết nổi bật"
+
+msgid "Featured Excerpt"
+msgstr "Trích đoạn bài viết nổi bật"
+
+msgid "Featured Story"
+msgstr "Bài viết nổi bật"
+
+msgid "Featured Title"
+msgstr "Tiêu đề bài viết nổi bật"
+
+msgid "Featured hero section with CTA and three key metrics."
+msgstr "Phần giới thiệu nổi bật với lời kêu gọi hành động và ba chỉ số chính."
+
+msgid "Featured story"
+msgstr "Bài viết nổi bật"
+
+msgid "Field List"
+msgstr "Danh sách trường"
+
+msgid "Field columns"
+msgstr "Số cột trường"
+
+msgid "Field gap"
+msgstr "Khoảng cách giữa các trường"
+
+msgid "First Page"
+msgstr "Trang đầu tiên"
+
+msgid "First page only"
+msgstr "Chỉ trang đầu tiên"
+
+msgid "Fit"
+msgstr "Cách khớp ảnh"
+
+msgid "Follow your curiosity, one topic at a time."
+msgstr "Khám phá điều bạn quan tâm, từng chủ đề một."
+
+msgid "Font size"
+msgstr "Cỡ chữ"
+
+msgid "Font size source"
+msgstr "Nguồn cỡ chữ"
+
+msgid "Footer Brand"
+msgstr "Thương hiệu chân trang"
+
+msgid "Footer Copyright Source"
+msgstr "Nguồn bản quyền chân trang"
+
+msgid "Footer Navigation"
+msgstr "Điều hướng chân trang"
+
+msgid "Frequently Asked Questions (FAQ)"
+msgstr "Câu hỏi thường gặp (FAQ)"
+
+msgid "Full Width (Builder)"
+msgstr "Toàn chiều rộng (Builder)"
+
+msgid "Have something to share?"
+msgstr "Bạn muốn chia sẻ điều gì?"
+
+msgid "Header Badge"
+msgstr "Nhãn đầu trang"
+
+msgid "Header Badge Source"
+msgstr "Nguồn nhãn đầu trang"
+
+msgid "Header Brand"
+msgstr "Thương hiệu đầu trang"
+
+msgid "Header CTA Label"
+msgstr "Nhãn nút đầu trang"
+
+msgid "Header CTA URL"
+msgstr "URL nút đầu trang"
+
+msgid "Header Cta"
+msgstr "Nút kêu gọi hành động đầu trang"
+
+msgid "Header Cta Label Source"
+msgstr "Nguồn nhãn nút đầu trang"
+
+msgid "Header Cta Url Source"
+msgstr "Nguồn URL nút đầu trang"
+
+msgid "Header Language"
+msgstr "Ngôn ngữ đầu trang"
+
+msgid "Header Navigation"
+msgstr "Điều hướng đầu trang"
+
+msgid "Header Search"
+msgstr "Tìm kiếm đầu trang"
+
+msgid "Heading source"
+msgstr "Nguồn tiêu đề"
+
+msgid "Hero Callout Title"
+msgstr "Tiêu đề thông điệp phần giới thiệu"
+
+msgid "Hero Description"
+msgstr "Mô tả phần giới thiệu"
+
+msgid "Hero Eyebrow"
+msgstr "Nhãn trên tiêu đề phần giới thiệu"
+
+msgid "Hero Layout"
+msgstr "Bố cục phần giới thiệu"
+
+msgid "Hero Primary"
+msgstr "Thao tác chính phần giới thiệu"
+
+msgid "Hero Secondary"
+msgstr "Thao tác phụ phần giới thiệu"
+
+msgid "Hero Title"
+msgstr "Tiêu đề phần giới thiệu"
+
+msgid "Show Tagline"
+msgstr "Hiện khẩu hiệu"
+
+msgid "Hiện tagline"
+msgstr "Hiện khẩu hiệu"
+
+msgid "Show Header Search"
+msgstr "Hiện ô tìm kiếm ở đầu trang"
+
+msgid "Hiện ô tìm kiếm ở đầu trang"
+msgstr "Hiện ô tìm kiếm ở đầu trang"
+
+msgid "Home Action"
+msgstr "Thao tác về trang chủ"
+
+msgid "Home Heading"
+msgstr "Tiêu đề trang chủ"
+
+msgid "Image position"
+msgstr "Vị trí ảnh"
+
+msgid "Index"
+msgstr "Trang danh sách"
+
+msgid "Introduction and customer testimonial."
+msgstr "Giới thiệu và lời chứng thực của khách hàng."
+
+msgid "Invite visitors to get in touch."
+msgstr "Mời khách truy cập liên hệ."
+
+msgid "Landing Page (Hide Header & Footer)"
+msgstr "Trang đích (ẩn đầu trang và chân trang)"
+
+msgid "Latest Title"
+msgstr "Tiêu đề bài viết mới nhất"
+
+msgid "Latest stories"
+msgstr "Bài viết mới nhất"
+
+msgid "Nhãn nút đầu trang"
+msgstr "Nhãn nút đầu trang"
+
+msgid "Nhãn đầu trang"
+msgstr "Nhãn đầu trang"
+
+msgid "Not Found 0"
+msgstr "Không tìm thấy 0"
+
+msgid "Not Found 1"
+msgstr "Không tìm thấy 1"
+
+msgid "Not Found 2"
+msgstr "Không tìm thấy 2"
+
+msgid "Not Found 3"
+msgstr "Không tìm thấy 3"
+
+msgid "Not Found Code"
+msgstr "Mã không tìm thấy"
+
+msgid "Not Found Description"
+msgstr "Mô tả không tìm thấy"
+
+msgid "Not Found Title"
+msgstr "Tiêu đề không tìm thấy"
+
+msgid "Ods-Button"
+msgstr "Ods-Button"
+
+msgid "Ods-Button Ods-Button-Secondary"
+msgstr "Ods-Button Ods-Button-Secondary"
+
+msgid "Ods-Pill"
+msgstr "Ods-Pill"
+
+msgid "On this page"
+msgstr "Trong trang này"
+
+msgid "One"
+msgstr "Một"
+
+msgid "Option Image"
+msgstr "Ảnh từ tùy chọn"
+
+msgid "Option Link"
+msgstr "Liên kết từ tùy chọn"
+
+msgid "Option Text"
+msgstr "Văn bản từ tùy chọn"
+
+msgid "P"
+msgstr "P"
+
+msgid "Page Fields"
+msgstr "Các trường của trang"
+
+msgid "Page Other"
+msgstr "Trang khác"
+
+msgid "Page Topics"
+msgstr "Trang chủ đề"
+
+msgid "Permalink"
+msgstr "Liên kết cố định"
+
+msgid "Placeholder Source"
+msgstr "Nguồn văn bản gợi ý"
+
+msgid "Popular Tags"
+msgstr "Thẻ phổ biến"
+
+msgid "Popular tags"
+msgstr "Thẻ phổ biến"
+
+msgid "Post Card"
+msgstr "Thẻ bài viết"
+
+msgid "Posts Action"
+msgstr "Thao tác bài viết"
+
+msgid "Read story"
+msgstr "Đọc bài viết"
+
+msgid "Related Title"
+msgstr "Tiêu đề bài viết liên quan"
+
+msgid "Related stories"
+msgstr "Bài viết liên quan"
+
+msgid "SaaS Hero & Stats Bar"
+msgstr "Phần giới thiệu SaaS và thanh chỉ số"
+
+msgid "Save in this browser"
+msgstr "Lưu trong trình duyệt này"
+
+msgid "Search Action"
+msgstr "Thao tác tìm kiếm"
+
+msgid "Search Eyebrow"
+msgstr "Nhãn trên tiêu đề tìm kiếm"
+
+msgid "Search Heading"
+msgstr "Tiêu đề phần tìm kiếm"
+
+msgid "Search Title"
+msgstr "Tiêu đề tìm kiếm"
+
+msgid "Show Header Search Source"
+msgstr "Nguồn hiển thị ô tìm kiếm đầu trang"
+
+msgid "Show Tagline Source"
+msgstr "Nguồn hiển thị khẩu hiệu"
+
+msgid "Show labels"
+msgstr "Hiện nhãn"
+
+msgid "Single Fields"
+msgstr "Các trường trang chi tiết"
+
+msgid "Single Navigation"
+msgstr "Điều hướng trang chi tiết"
+
+msgid "Single Post Fields"
+msgstr "Các trường bài viết chi tiết"
+
+msgid "Single Post Navigation"
+msgstr "Điều hướng bài viết chi tiết"
+
+msgid "Site Tagline"
+msgstr "Khẩu hiệu trang web"
+
+msgid "Site Title"
+msgstr "Tiêu đề trang web"
+
+msgid "Skip featured entry"
+msgstr "Bỏ qua bài viết nổi bật"
+
+msgid "Span"
+msgstr "Span"
+
+msgid "Strong"
+msgstr "Strong"
+
+msgid "Summary Source"
+msgstr "Nguồn tóm tắt"
+
+msgid "Tagline Source"
+msgstr "Nguồn khẩu hiệu"
+
+msgid "Taxonomy Eyebrow"
+msgstr "Nhãn trên tiêu đề phân loại"
+
+msgid "Text link"
+msgstr "Liên kết văn bản"
+
+msgid "Three"
+msgstr "Ba"
+
+msgid "Three-column layout highlighting key strengths."
+msgstr "Bố cục ba cột làm nổi bật các điểm mạnh chính."
+
+msgid "Thêm chỉ số"
+msgstr "Thêm chỉ số"
+
+msgid "Add metric"
+msgstr "Thêm chỉ số"
+
+msgid "Add logo"
+msgstr "Thêm logo"
+
+msgid "Thêm logo"
+msgstr "Thêm logo"
+
+msgid "Add feature"
+msgstr "Thêm tính năng"
+
+msgid "Thêm tính năng"
+msgstr "Thêm tính năng"
+
+msgid "Title Source"
+msgstr "Nguồn tiêu đề"
+
+msgid "Toc"
+msgstr "Mục lục"
+
+msgid "Toc List"
+msgstr "Danh sách mục lục"
+
+msgid "Toc Title"
+msgstr "Tiêu đề mục lục"
+
+msgid "Two"
+msgstr "Hai"
+
+msgid "Visibility"
+msgstr "Điều kiện hiển thị"
+
+msgid "Đường dẫn nút đầu trang"
+msgstr "Đường dẫn nút đầu trang"

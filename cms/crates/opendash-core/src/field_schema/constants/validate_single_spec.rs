@@ -27,31 +27,31 @@ pub(crate) fn validate_single_field_spec<'a>(
         spec.instructions.as_deref(),
         MAX_INSTRUCTIONS_LEN,
         true,
-        "Hướng dẫn field tối đa 400 ký tự và không chứa ký tự điều khiển.",
+        "Field instructions must be at most 400 characters and contain no control characters.",
     )?;
     validate_optional_plain_text(
         spec.placeholder.as_deref(),
         MAX_PLACEHOLDER_LEN,
         false,
-        "Placeholder field tối đa 120 ký tự.",
+        "A field placeholder must be at most 120 characters.",
     )?;
     validate_optional_plain_text(
         spec.prepend.as_deref(),
         MAX_AFFIX_LEN,
         false,
-        "Tiền tố prepend tối đa 32 ký tự.",
+        "The prepend prefix must be at most 32 characters.",
     )?;
     validate_optional_plain_text(
         spec.append.as_deref(),
         MAX_AFFIX_LEN,
         false,
-        "Hậu tố append tối đa 32 ký tự.",
+        "The append suffix must be at most 32 characters.",
     )?;
 
     if let Some(w) = spec.width
         && !matches!(w, 25 | 33 | 50 | 66 | 75 | 100)
     {
-        return Err("width chỉ chấp nhận một trong {25, 33, 50, 66, 75, 100}.");
+        return Err("width only accepts one of {25, 33, 50, 66, 75, 100}.");
     }
 
     if (spec.prepend.is_some() || spec.append.is_some())
@@ -60,22 +60,22 @@ pub(crate) fn validate_single_field_spec<'a>(
             FieldType::Text | FieldType::Number | FieldType::Email | FieldType::Url
         )
     {
-        return Err("prepend/append chỉ áp dụng cho text, number, email, url.");
+        return Err("prepend/append only applies to text, number, email, url.");
     }
 
     validate_context_capabilities(spec, ctx, in_group, in_repeater, seen_css_vars)?;
 
     // Strict unused attribute hygiene checks
     if spec.rows.is_some() && ft != FieldType::Textarea {
-        return Err("Thuộc tính rows chỉ áp dụng cho textarea.");
+        return Err("The rows attribute only applies to textarea.");
     }
     if (spec.min_chars.is_some() || spec.max_chars.is_some())
         && !matches!(ft, FieldType::Text | FieldType::Textarea | FieldType::Email)
     {
-        return Err("min_chars/max_chars chỉ áp dụng cho text, textarea, email.");
+        return Err("min_chars/max_chars only applies to text, textarea, email.");
     }
     if (spec.max_bytes.is_some() || spec.toolbar.is_some()) && ft != FieldType::Richtext {
-        return Err("max_bytes/toolbar chỉ áp dụng cho richtext.");
+        return Err("max_bytes/toolbar only applies to richtext.");
     }
     if (spec.min.is_some() || spec.max.is_some() || spec.step.is_some())
         && !matches!(
@@ -83,10 +83,10 @@ pub(crate) fn validate_single_field_spec<'a>(
             FieldType::Number | FieldType::Range | FieldType::Spacing
         )
     {
-        return Err("min/max/step chỉ áp dụng cho number, range, spacing.");
+        return Err("min/max/step only applies to number, range, spacing.");
     }
     if (spec.min_date.is_some() || spec.max_date.is_some()) && ft != FieldType::Date {
-        return Err("min_date/max_date chỉ áp dụng cho date.");
+        return Err("min_date/max_date only applies to date.");
     }
     if !spec.options.is_empty()
         && !matches!(
@@ -94,10 +94,10 @@ pub(crate) fn validate_single_field_spec<'a>(
             FieldType::Select | FieldType::Checkbox | FieldType::RadioButtons
         )
     {
-        return Err("Chỉ select, checkbox, radio_buttons mới được khai báo options.");
+        return Err("Only select, checkbox and radio_buttons may declare options.");
     }
     if (spec.display.is_some() || spec.allow_null) && ft != FieldType::Select {
-        return Err("display/allow_null chỉ áp dụng cho select.");
+        return Err("display/allow_null only applies to select.");
     }
     if spec.multiple
         && !matches!(
@@ -105,16 +105,16 @@ pub(crate) fn validate_single_field_spec<'a>(
             FieldType::Select | FieldType::EntryRef | FieldType::TermRef
         )
     {
-        return Err("multiple chỉ áp dụng cho select, entry_ref, term_ref.");
+        return Err("multiple only applies to select, entry_ref, term_ref.");
     }
     if (spec.on_label.is_some() || spec.off_label.is_some()) && ft != FieldType::Boolean {
-        return Err("on_label/off_label chỉ áp dụng cho boolean.");
+        return Err("on_label/off_label only applies to boolean.");
     }
     if spec.allow_alpha && ft != FieldType::Color {
-        return Err("allow_alpha chỉ áp dụng cho color.");
+        return Err("allow_alpha only applies to color.");
     }
     if spec.media_kind.is_some() && !matches!(ft, FieldType::Media | FieldType::Gallery) {
-        return Err("media_kind chỉ áp dụng cho media hoặc gallery.");
+        return Err("media_kind only applies to media or gallery.");
     }
     if (spec.min_items.is_some() || spec.max_items.is_some())
         && !matches!(
@@ -126,16 +126,16 @@ pub(crate) fn validate_single_field_spec<'a>(
                 | FieldType::Repeater
         )
     {
-        return Err("min_items/max_items không áp dụng cho kiểu field này.");
+        return Err("min_items/max_items does not apply to this field type.");
     }
     if !spec.target_types.is_empty() && ft != FieldType::EntryRef {
-        return Err("target_types chỉ áp dụng cho entry_ref.");
+        return Err("target_types only applies to entry_ref.");
     }
     if (spec.taxonomy.is_some() || spec.picker_style.is_some()) && ft != FieldType::TermRef {
-        return Err("taxonomy/picker_style chỉ áp dụng cho term_ref.");
+        return Err("taxonomy/picker_style only applies to term_ref.");
     }
     if !spec.fields.is_empty() && !ft.is_container() {
-        return Err("Chỉ group và repeater mới được chứa fields con.");
+        return Err("Only group and repeater may contain child fields.");
     }
     if spec.layout.is_some()
         && !matches!(
@@ -143,20 +143,20 @@ pub(crate) fn validate_single_field_spec<'a>(
             FieldType::Checkbox | FieldType::RadioButtons | FieldType::Repeater
         )
     {
-        return Err("layout chỉ áp dụng cho checkbox, radio_buttons hoặc repeater.");
+        return Err("layout only applies to checkbox, radio_buttons or repeater.");
     }
     if (spec.item_label_field.is_some() || spec.button_label.is_some()) && ft != FieldType::Repeater
     {
-        return Err("item_label_field/button_label chỉ áp dụng cho repeater.");
+        return Err("item_label_field/button_label only applies to repeater.");
     }
     if spec.placement.is_some() && ft != FieldType::Tab {
-        return Err("placement chỉ áp dụng cho tab.");
+        return Err("placement only applies to tab.");
     }
     if (spec.open_by_default || spec.multi_expand || spec.endpoint) && ft != FieldType::Accordion {
-        return Err("open_by_default/multi_expand/endpoint chỉ áp dụng cho accordion.");
+        return Err("open_by_default/multi_expand/endpoint only applies to accordion.");
     }
     if (spec.tone.is_some() || spec.body.is_some()) && ft != FieldType::Message {
-        return Err("tone/body chỉ áp dụng cho message.");
+        return Err("tone/body only applies to message.");
     }
 
     // M7-S09 #1, #2, #4 when acl explicitly provided
@@ -179,7 +179,7 @@ pub(crate) fn validate_single_field_spec<'a>(
                 .is_some_and(|v| is_non_empty_json_value(spec, v));
             if !valid {
                 return Err(
-                    "admin_required_field_missing_default: Trường required với min_edit_role = admin bắt buộc có default hợp lệ, khác rỗng.",
+                    "admin_required_field_missing_default: A required field with min_edit_role = admin must have a valid, nonempty default.",
                 );
             }
         }
@@ -188,13 +188,13 @@ pub(crate) fn validate_single_field_spec<'a>(
     // UI-only placement checks
     if ft.is_ui_only() {
         if in_repeater || group_depth >= MAX_GROUP_DEPTH {
-            return Err("UI layout field không được đặt trong repeater hoặc group cấp 2.");
+            return Err("A UI layout field must not be placed in a repeater or a level-2 group.");
         }
         if spec.required {
-            return Err("UI layout field không được đặt required.");
+            return Err("A UI layout field must not set required.");
         }
         if matches!(spec.default, Some(ref v) if !v.is_null()) {
-            return Err("UI layout field không được đặt default.");
+            return Err("A UI layout field must not set default.");
         }
     }
 
@@ -203,7 +203,7 @@ pub(crate) fn validate_single_field_spec<'a>(
         FieldType::Tab | FieldType::Accordion => {}
         FieldType::Message => {
             let Some(body) = spec.body.as_deref() else {
-                return Err("Field message bắt buộc có body.");
+                return Err("A message field requires body.");
             };
             if body.trim().is_empty()
                 || body.chars().count() > MAX_MESSAGE_BODY_CHARS
@@ -212,7 +212,7 @@ pub(crate) fn validate_single_field_spec<'a>(
                 || body.contains('>')
             {
                 return Err(
-                    "Nội dung message phải là văn bản thuần không rỗng, <= 1000 ký tự và không chứa HTML.",
+                    "Message content must be nonempty plain text, <= 1000 characters and contain no HTML.",
                 );
             }
         }
@@ -220,23 +220,23 @@ pub(crate) fn validate_single_field_spec<'a>(
             *leaf_data_count += 1;
             let max_c = spec.max_chars.unwrap_or(DEFAULT_TEXT_MAX_CHARS);
             if max_c == 0 || max_c > MAX_TEXT_CHARS {
-                return Err("max_chars của text phải nằm trong 1..=2000.");
+                return Err("The max_chars of text must be within 1..=2000.");
             }
             if let Some(min_c) = spec.min_chars
                 && min_c > max_c
             {
-                return Err("min_chars của text lớn hơn max_chars.");
+                return Err("The min_chars of text is greater than max_chars.");
             }
             if let Some(def) = spec.default.as_ref().filter(|v| !v.is_null()) {
                 let Some(s) = def.as_str() else {
-                    return Err("Giá trị mặc định text phải là chuỗi.");
+                    return Err("A default text value must be a string.");
                 };
                 if s.chars().any(char::is_control) {
-                    return Err("Giá trị mặc định text không được chứa ký tự điều khiển.");
+                    return Err("A default text value must not contain control characters.");
                 }
                 let len = s.chars().count();
                 if len > max_c || (!s.is_empty() && spec.min_chars.is_some_and(|mn| len < mn)) {
-                    return Err("Giá trị mặc định text vượt giới hạn độ dài.");
+                    return Err("The default text value exceeds the length limit.");
                 }
             }
         }
@@ -245,24 +245,24 @@ pub(crate) fn validate_single_field_spec<'a>(
             if let Some(rows) = spec.rows
                 && !(MIN_TEXTAREA_ROWS..=MAX_TEXTAREA_ROWS).contains(&rows)
             {
-                return Err("rows của textarea phải nằm trong 2..=16.");
+                return Err("The rows of textarea must be within 2..=16.");
             }
             let max_c = spec.max_chars.unwrap_or(DEFAULT_TEXTAREA_MAX_CHARS);
             if max_c == 0 || max_c > MAX_TEXTAREA_CHARS {
-                return Err("max_chars của textarea phải nằm trong 1..=100000.");
+                return Err("The max_chars of textarea must be within 1..=100000.");
             }
             if let Some(min_c) = spec.min_chars
                 && min_c > max_c
             {
-                return Err("min_chars của textarea lớn hơn max_chars.");
+                return Err("The min_chars of textarea is greater than max_chars.");
             }
             if let Some(def) = spec.default.as_ref().filter(|v| !v.is_null()) {
                 let Some(s) = def.as_str() else {
-                    return Err("Giá trị mặc định textarea phải là chuỗi.");
+                    return Err("A default textarea value must be a string.");
                 };
                 let len = s.chars().count();
                 if len > max_c || (!s.is_empty() && spec.min_chars.is_some_and(|mn| len < mn)) {
-                    return Err("Giá trị mặc định textarea vượt giới hạn độ dài.");
+                    return Err("The default textarea value exceeds the length limit.");
                 }
             }
         }
@@ -271,51 +271,51 @@ pub(crate) fn validate_single_field_spec<'a>(
             if let Some(mn) = spec.min
                 && !mn.is_finite()
             {
-                return Err("min của number phải hữu hạn.");
+                return Err("The min of number must be finite.");
             }
             if let Some(mx) = spec.max
                 && !mx.is_finite()
             {
-                return Err("max của number phải hữu hạn.");
+                return Err("The max of number must be finite.");
             }
             if let (Some(mn), Some(mx)) = (spec.min, spec.max)
                 && mn > mx
             {
-                return Err("number có min lớn hơn max.");
+                return Err("number has min greater than max.");
             }
             if let Some(st) = spec.step
                 && (!st.is_finite() || st <= 0.0)
             {
-                return Err("step của number phải hữu hạn và > 0.");
+                return Err("The step of number must be finite and > 0.");
             }
             if let Some(def) = spec.default.as_ref().filter(|v| !v.is_null()) {
                 let Some(n) = def.as_f64().filter(|f| f.is_finite()) else {
-                    return Err("Giá trị mặc định number phải là số hữu hạn.");
+                    return Err("A default number value must be a finite number.");
                 };
                 if spec.min.is_some_and(|mn| n < mn) || spec.max.is_some_and(|mx| n > mx) {
-                    return Err("Giá trị mặc định number nằm ngoài [min, max].");
+                    return Err("The default number value is outside [min, max].");
                 }
             }
         }
         FieldType::Range => {
             *leaf_data_count += 1;
             let (Some(mn), Some(mx)) = (spec.min, spec.max) else {
-                return Err("Field range bắt buộc khai báo cả min và max.");
+                return Err("A range field must declare both min and max.");
             };
             if !mn.is_finite() || !mx.is_finite() || mn > mx {
-                return Err("Khoảng min/max của range không hợp lệ.");
+                return Err("Invalid min/max interval for range.");
             }
             if let Some(st) = spec.step
                 && (!st.is_finite() || st <= 0.0)
             {
-                return Err("step của range phải hữu hạn và > 0.");
+                return Err("The step of range must be finite and > 0.");
             }
             if let Some(def) = spec.default.as_ref().filter(|v| !v.is_null()) {
                 let Some(n) = def.as_f64().filter(|f| f.is_finite()) else {
-                    return Err("Giá trị mặc định range phải là số hữu hạn.");
+                    return Err("A default range value must be a finite number.");
                 };
                 if n < mn || n > mx {
-                    return Err("Giá trị mặc định range nằm ngoài [min, max].");
+                    return Err("The default range value is outside [min, max].");
                 }
             }
         }
@@ -323,19 +323,19 @@ pub(crate) fn validate_single_field_spec<'a>(
             *leaf_data_count += 1;
             let max_c = spec.max_chars.unwrap_or(MAX_EMAIL_CHARS);
             if max_c == 0 || max_c > MAX_EMAIL_CHARS {
-                return Err("max_chars của email phải nằm trong 1..=254.");
+                return Err("The max_chars of email must be within 1..=254.");
             }
             if let Some(min_c) = spec.min_chars
                 && min_c > max_c
             {
-                return Err("min_chars của email lớn hơn max_chars.");
+                return Err("The min_chars of email is greater than max_chars.");
             }
             if let Some(def) = spec.default.as_ref().filter(|v| !v.is_null()) {
                 let Some(s) = def.as_str() else {
-                    return Err("Giá trị mặc định email phải là chuỗi.");
+                    return Err("A default email value must be a string.");
                 };
                 if !s.is_empty() && (!valid_email_address(s) || s.chars().count() > max_c) {
-                    return Err("Email mặc định không hợp lệ.");
+                    return Err("Invalid default email.");
                 }
             }
         }
@@ -343,20 +343,20 @@ pub(crate) fn validate_single_field_spec<'a>(
             *leaf_data_count += 1;
             if let Some(def) = spec.default.as_ref().filter(|v| !v.is_null()) {
                 let Some(s) = def.as_str() else {
-                    return Err("Giá trị mặc định url phải là chuỗi.");
+                    return Err("A default url value must be a string.");
                 };
                 if !s.is_empty() && !valid_safe_url(s) {
-                    return Err("URL mặc định không hợp lệ.");
+                    return Err("Invalid default URL.");
                 }
             }
         }
         FieldType::Secret => {
             *leaf_data_count += 1;
             if in_group || in_repeater {
-                return Err("Field secret chỉ được đặt ở top-level của OwnerSettings.");
+                return Err("A secret field may only appear at the top level of OwnerSettings.");
             }
             if matches!(spec.default, Some(ref v) if !v.is_null()) {
-                return Err("Field secret không được đặt default khác null.");
+                return Err("A secret field must not set a non-null default.");
             }
         }
         FieldType::Richtext => {
@@ -370,16 +370,18 @@ pub(crate) fn validate_single_field_spec<'a>(
             };
             let limit = spec.max_bytes.unwrap_or(cap);
             if limit == 0 || limit > cap {
-                return Err("max_bytes của richtext vượt giới hạn cho phép.");
+                return Err("The max_bytes of richtext exceeds the allowed limit.");
             }
             if let Some(def) = spec.default.as_ref().filter(|v| !v.is_null()) {
                 let Some(s) = def.as_str() else {
-                    return Err("Giá trị mặc định richtext phải là chuỗi.");
+                    return Err("A default richtext value must be a string.");
                 };
                 if !s.is_empty() {
                     let cleaned = sanitize_richtext(s)?;
                     if cleaned.len() > limit {
-                        return Err("Giá trị mặc định richtext vượt quá max_bytes sau làm sạch.");
+                        return Err(
+                            "The default richtext value exceeds max_bytes after sanitization.",
+                        );
                     }
                 }
             }
@@ -387,41 +389,41 @@ pub(crate) fn validate_single_field_spec<'a>(
         FieldType::Media => {
             *leaf_data_count += 1;
             if matches!(spec.default, Some(ref v) if !v.is_null()) {
-                return Err("Field media không được phép khai báo default.");
+                return Err("A media field must not declare default.");
             }
         }
         FieldType::Gallery => {
             *leaf_data_count += 1;
             if spec.effective_media_kind() == MediaFieldKind::File {
-                return Err("Field gallery chỉ hỗ trợ media_kind: image | video | any.");
+                return Err("A gallery field only supports media_kind: image | video | any.");
             }
             let max_i = spec.max_items.unwrap_or(MAX_GALLERY_ITEMS);
             if max_i == 0 || max_i > MAX_GALLERY_ITEMS {
-                return Err("max_items của gallery phải nằm trong 1..=50.");
+                return Err("The max_items of gallery must be within 1..=50.");
             }
             if let Some(min_i) = spec.min_items
                 && min_i > max_i
             {
-                return Err("min_items của gallery lớn hơn max_items.");
+                return Err("The min_items of gallery is greater than max_items.");
             }
             if matches!(spec.default, Some(ref v) if !v.is_null()) {
-                return Err("Field gallery không được phép khai báo default.");
+                return Err("A gallery field must not declare default.");
             }
         }
         FieldType::Link => {
             *leaf_data_count += 1;
             if let Some(def) = spec.default.as_ref().filter(|v| !v.is_null()) {
                 let link: LinkValue = serde_json::from_value(def.clone())
-                    .map_err(|_| "Giá trị mặc định link không đúng cấu trúc.")?;
+                    .map_err(|_| "A default link value has an invalid structure.")?;
                 if link.label.chars().count() > MAX_LINK_LABEL_CHARS
                     || link.label.chars().any(char::is_control)
                 {
                     return Err(
-                        "Nhãn link mặc định vượt quá 160 ký tự hoặc chứa ký tự điều khiển.",
+                        "The default link label exceeds 160 characters or contains control characters.",
                     );
                 }
                 if !link.url.is_empty() && !valid_safe_url(&link.url) {
-                    return Err("URL mặc định trong field link không hợp lệ.");
+                    return Err("Invalid default URL in link field.");
                 }
             }
         }
@@ -429,27 +431,27 @@ pub(crate) fn validate_single_field_spec<'a>(
             *leaf_data_count += 1;
             if spec.options_source.is_some() {
                 if !spec.options.is_empty() {
-                    return Err("options và options_source trên select loại trừ lẫn nhau.");
+                    return Err("options and options_source on select are mutually exclusive.");
                 }
                 if let Some(def) = spec.default.as_ref().filter(|v| !v.is_null()) {
                     if spec.multiple {
                         let Some(arr) = def.as_array() else {
-                            return Err("Giá trị mặc định select multiple phải là mảng.");
+                            return Err("A default select multiple value must be an array.");
                         };
                         for item in arr {
                             let Some(s) = item.as_str() else {
-                                return Err("Phần tử mặc định select multiple phải là chuỗi.");
+                                return Err("A default select multiple element must be a string.");
                             };
                             if s.is_empty() || s.len() > 128 || s.chars().any(char::is_control) {
-                                return Err("Phần tử mặc định options_source không hợp lệ.");
+                                return Err("Invalid default options_source element.");
                             }
                         }
                     } else {
                         let Some(s) = def.as_str() else {
-                            return Err("Giá trị mặc định select đơn phải là chuỗi.");
+                            return Err("A default single select value must be a string.");
                         };
                         if s.len() > 128 || s.chars().any(char::is_control) {
-                            return Err("Giá trị mặc định options_source không hợp lệ.");
+                            return Err("Invalid default options_source value.");
                         }
                     }
                 }
@@ -465,25 +467,25 @@ pub(crate) fn validate_single_field_spec<'a>(
                 if let Some(def) = spec.default.as_ref().filter(|v| !v.is_null()) {
                     if spec.multiple {
                         let Some(arr) = def.as_array() else {
-                            return Err("Giá trị mặc định select multiple phải là mảng.");
+                            return Err("A default select multiple value must be an array.");
                         };
                         let mut seen = BTreeSet::new();
                         for item in arr {
                             let Some(s) = item.as_str() else {
-                                return Err("Phần tử mặc định select phải là chuỗi.");
+                                return Err("A default select element must be a string.");
                             };
                             if !opt_vals.contains(s) || !seen.insert(s) {
-                                return Err("Giá trị mặc định select multiple không hợp lệ.");
+                                return Err("Invalid default select multiple value.");
                             }
                         }
                     } else {
                         let Some(s) = def.as_str() else {
-                            return Err("Giá trị mặc định select phải là chuỗi.");
+                            return Err("A default select value must be a string.");
                         };
                         if !(s.is_empty() && (spec.allow_null || !spec.required))
                             && !opt_vals.contains(s)
                         {
-                            return Err("Giá trị mặc định select không nằm trong options.");
+                            return Err("The default select value is not in options.");
                         }
                     }
                 }
@@ -495,34 +497,32 @@ pub(crate) fn validate_single_field_spec<'a>(
             validate_option_list(&spec.options, MAX_SELECT_OPTIONS, false, false)?;
             let max_i = spec.max_items.unwrap_or(spec.options.len());
             if max_i == 0 || max_i > spec.options.len() {
-                return Err("max_items của checkbox vượt quá số options.");
+                return Err("The max_items of checkbox exceeds the number of options.");
             }
             if let Some(min_i) = spec.min_items
                 && min_i > max_i
             {
-                return Err("min_items của checkbox lớn hơn max_items.");
+                return Err("The min_items of checkbox is greater than max_items.");
             }
             let opt_vals: BTreeSet<&str> = spec.options.iter().map(|o| o.value.as_str()).collect();
             if let Some(def) = spec.default.as_ref().filter(|v| !v.is_null()) {
                 let Some(arr) = def.as_array() else {
-                    return Err("Giá trị mặc định checkbox phải là mảng.");
+                    return Err("A default checkbox value must be an array.");
                 };
                 let mut seen = BTreeSet::new();
                 for item in arr {
                     let Some(s) = item.as_str() else {
-                        return Err("Phần tử mặc định checkbox phải là chuỗi.");
+                        return Err("A default checkbox element must be a string.");
                     };
                     if !opt_vals.contains(s) || !seen.insert(s) {
-                        return Err(
-                            "Giá trị mặc định checkbox không có trong options hoặc bị trùng.",
-                        );
+                        return Err("A default checkbox value is not in options or is duplicated.");
                     }
                 }
                 if arr.len() > max_i {
-                    return Err("Giá trị mặc định checkbox vượt max_items.");
+                    return Err("The default checkbox value exceeds max_items.");
                 }
                 if !arr.is_empty() && spec.min_items.is_some_and(|mn| arr.len() < mn) {
-                    return Err("Giá trị mặc định checkbox ít hơn min_items.");
+                    return Err("The default checkbox value has fewer than min_items.");
                 }
             }
         }
@@ -538,10 +538,10 @@ pub(crate) fn validate_single_field_spec<'a>(
             let opt_vals: BTreeSet<&str> = spec.options.iter().map(|o| o.value.as_str()).collect();
             if let Some(def) = spec.default.as_ref().filter(|v| !v.is_null()) {
                 let Some(s) = def.as_str() else {
-                    return Err("Giá trị mặc định radio_buttons phải là chuỗi.");
+                    return Err("A default radio_buttons value must be a string.");
                 };
                 if !(s.is_empty() && !spec.required) && !opt_vals.contains(s) {
-                    return Err("Giá trị mặc định radio_buttons không có trong options.");
+                    return Err("The default radio_buttons value is not in options.");
                 }
             }
         }
@@ -551,25 +551,25 @@ pub(crate) fn validate_single_field_spec<'a>(
                 spec.on_label.as_deref(),
                 MAX_ON_OFF_LABEL_CHARS,
                 false,
-                "on_label tối đa 64 ký tự.",
+                "on_label must be at most 64 characters.",
             )?;
             validate_optional_plain_text(
                 spec.off_label.as_deref(),
                 MAX_ON_OFF_LABEL_CHARS,
                 false,
-                "off_label tối đa 64 ký tự.",
+                "off_label must be at most 64 characters.",
             )?;
             if let Some(def) = spec.default.as_ref().filter(|v| !v.is_null())
                 && !def.is_boolean()
             {
-                return Err("Giá trị mặc định boolean phải là true hoặc false.");
+                return Err("A default boolean value must be true or false.");
             }
         }
         FieldType::Color => {
             *leaf_data_count += 1;
             if let Some(def) = spec.default.as_ref().filter(|v| !v.is_null()) {
                 let Some(s) = def.as_str() else {
-                    return Err("Giá trị mặc định color phải là chuỗi.");
+                    return Err("A default color value must be a string.");
                 };
                 if !s.is_empty() && !valid_color_value(s) {
                     return Err("Màu mặc định không hợp lệ.");
@@ -580,10 +580,10 @@ pub(crate) fn validate_single_field_spec<'a>(
             *leaf_data_count += 1;
             if let Some(def) = spec.default.as_ref().filter(|v| !v.is_null()) {
                 let Some(s) = def.as_str() else {
-                    return Err("Giá trị mặc định icon phải là chuỗi.");
+                    return Err("A default icon value must be a string.");
                 };
                 if !s.is_empty() && !crate::icons::valid_custom_icon_name(s) {
-                    return Err("Icon mặc định phải là kebab-case hợp lệ.");
+                    return Err("The default icon must be valid kebab-case.");
                 }
             }
         }
@@ -592,30 +592,30 @@ pub(crate) fn validate_single_field_spec<'a>(
             if let Some(mn) = spec.min_date.as_deref()
                 && !valid_iso_date(mn)
             {
-                return Err("min_date phải là ngày YYYY-MM-DD hợp lệ.");
+                return Err("min_date must be a valid YYYY-MM-DD date.");
             }
             if let Some(mx) = spec.max_date.as_deref()
                 && !valid_iso_date(mx)
             {
-                return Err("max_date phải là ngày YYYY-MM-DD hợp lệ.");
+                return Err("max_date must be a valid YYYY-MM-DD date.");
             }
             if let (Some(mn), Some(mx)) = (spec.min_date.as_deref(), spec.max_date.as_deref())
                 && mn > mx
             {
-                return Err("min_date không được lớn hơn max_date.");
+                return Err("min_date must not be greater than max_date.");
             }
             if let Some(def) = spec.default.as_ref().filter(|v| !v.is_null()) {
                 let Some(s) = def.as_str() else {
-                    return Err("Giá trị mặc định date phải là chuỗi.");
+                    return Err("A default date value must be a string.");
                 };
                 if !s.is_empty() {
                     if !valid_iso_date(s) {
-                        return Err("Giá trị mặc định date phải có định dạng YYYY-MM-DD.");
+                        return Err("A default date value must use the YYYY-MM-DD format.");
                     }
                     if spec.min_date.as_deref().is_some_and(|mn| s < mn)
                         || spec.max_date.as_deref().is_some_and(|mx| s > mx)
                     {
-                        return Err("Giá trị mặc định date nằm ngoài [min_date, max_date].");
+                        return Err("The default date value is outside [min_date, max_date].");
                     }
                 }
             }
@@ -624,10 +624,10 @@ pub(crate) fn validate_single_field_spec<'a>(
             *leaf_data_count += 1;
             if let Some(def) = spec.default.as_ref().filter(|v| !v.is_null()) {
                 let Some(s) = def.as_str() else {
-                    return Err("Giá trị mặc định datetime phải là chuỗi.");
+                    return Err("A default datetime value must be a string.");
                 };
                 if !s.is_empty() && !valid_iso_datetime_utc(s) {
-                    return Err("Giá trị mặc định datetime phải là ISO-8601 UTC hợp lệ.");
+                    return Err("A default datetime value must be valid ISO-8601 UTC.");
                 }
             }
         }
@@ -635,10 +635,10 @@ pub(crate) fn validate_single_field_spec<'a>(
             *leaf_data_count += 1;
             if let Some(def) = spec.default.as_ref().filter(|v| !v.is_null()) {
                 let Some(s) = def.as_str() else {
-                    return Err("Giá trị mặc định time phải là chuỗi.");
+                    return Err("A default time value must be a string.");
                 };
                 if !s.is_empty() && !valid_iso_time(s) {
-                    return Err("Giá trị mặc định time phải là HH:MM hoặc HH:MM:SS.");
+                    return Err("A default time value must be HH:MM or HH:MM:SS.");
                 }
             }
         }
@@ -655,14 +655,14 @@ pub(crate) fn validate_single_field_spec<'a>(
                 SpacingProperty::Margin => -256.0,
             };
             if !lo.is_finite() || !hi.is_finite() || lo < min_bound || hi > 256.0 || lo > hi {
-                return Err("Khoảng min/max của spacing không hợp lệ.");
+                return Err("Invalid min/max interval for spacing.");
             }
             if let Some(def) = spec.default.as_ref().filter(|v| !v.is_null()) {
                 let val: SpacingValue = serde_json::from_value(def.clone())
-                    .map_err(|_| "Giá trị mặc định spacing không hợp lệ.")?;
+                    .map_err(|_| "Invalid default spacing value.")?;
                 for side in val.sides().into_iter().flatten() {
                     if !side.is_finite() || side < lo || side > hi {
-                        return Err("Giá trị mặc định spacing nằm ngoài [min, max].");
+                        return Err("The default spacing value is outside [min, max].");
                     }
                 }
             }
@@ -670,55 +670,57 @@ pub(crate) fn validate_single_field_spec<'a>(
         FieldType::EntryRef => {
             *leaf_data_count += 1;
             if spec.target_types.is_empty() || spec.target_types.len() > MAX_ENTRY_REF_TYPES {
-                return Err("entry_ref yêu cầu target_types có từ 1..=16 phần tử.");
+                return Err("entry_ref requires target_types to contain 1..=16 items.");
             }
             if spec.target_types.iter().any(|t| t == "*") {
                 if ctx != FieldContext::StudioBlock || spec.target_types.len() != 1 {
                     return Err(
-                        "target_types wildcard [\"*\"] chỉ hợp lệ ở StudioBlock và cấm trộn cùng CPT cụ thể.",
+                        "The target_types wildcard [\"*\"] is only valid in StudioBlock and must not be mixed with specific CPTs.",
                     );
                 }
             } else {
                 let mut seen = BTreeSet::new();
                 for t in &spec.target_types {
                     if t == "pattern" || !valid_snake_key(t) || !seen.insert(t.as_str()) {
-                        return Err("target_types chứa CPT không hợp lệ hoặc bị trùng.");
+                        return Err("target_types contains invalid or duplicate CPTs.");
                     }
                 }
             }
             let max_i = spec.max_items.unwrap_or(MAX_ENTRY_REF_ITEMS);
             if max_i == 0 || max_i > MAX_ENTRY_REF_ITEMS {
-                return Err("max_items của entry_ref phải nằm trong 1..=50.");
+                return Err("The max_items of entry_ref must be within 1..=50.");
             }
             if let Some(min_i) = spec.min_items
                 && min_i > max_i
             {
-                return Err("min_items của entry_ref lớn hơn max_items.");
+                return Err("The min_items of entry_ref is greater than max_items.");
             }
             if !spec.multiple
                 && (spec.min_items.is_some_and(|n| n > 1) || spec.max_items.is_some_and(|n| n > 1))
             {
-                return Err("entry_ref đơn không cho min_items/max_items > 1.");
+                return Err("A single entry_ref does not allow min_items/max_items > 1.");
             }
             if let Some(def) = spec.default.as_ref().filter(|v| !v.is_null()) {
                 if spec.multiple {
                     let Some(arr) = def.as_array() else {
-                        return Err("Giá trị mặc định entry_ref multiple phải là mảng số nguyên.");
+                        return Err(
+                            "A default entry_ref multiple value must be an array of integers.",
+                        );
                     };
                     if arr.len() > max_i {
-                        return Err("Giá trị mặc định entry_ref vượt max_items.");
+                        return Err("The default entry_ref value exceeds max_items.");
                     }
                     let mut seen = BTreeSet::new();
                     for item in arr {
                         let Some(id) = item.as_i64().filter(|n| *n > 0) else {
-                            return Err("ID mặc định entry_ref phải là số nguyên dương.");
+                            return Err("Default entry_ref IDs must be positive integers.");
                         };
                         if !seen.insert(id) {
-                            return Err("ID mặc định entry_ref không được trùng lặp.");
+                            return Err("Default entry_ref IDs must not be duplicated.");
                         }
                     }
                 } else if def.as_i64().is_none_or(|n| n <= 0) {
-                    return Err("Giá trị mặc định entry_ref đơn phải là số nguyên dương.");
+                    return Err("A default single entry_ref value must be a positive integer.");
                 }
             }
         }
@@ -731,94 +733,96 @@ pub(crate) fn validate_single_field_spec<'a>(
                 ) {
                     (Some(tax), None) => {
                         if !valid_snake_key(tax) {
-                            return Err("Khóa taxonomy của term_ref không hợp lệ.");
+                            return Err("Invalid taxonomy key for term_ref.");
                         }
                     }
                     (None, Some(src_field)) => {
                         if in_repeater || !valid_snake_key(src_field) || src_field == spec.key {
-                            return Err("taxonomy_from_field không hợp lệ hoặc tự tham chiếu.");
+                            return Err("taxonomy_from_field is invalid or self-referencing.");
                         }
                         let target = lookup_condition_target(src_field, sibling_map, top_map)
                             .ok_or(
-                                "taxonomy_from_field phải trỏ tới một field select đơn tồn tại.",
+                                "taxonomy_from_field must reference an existing single select field.",
                             )?;
                         if target.field_type != FieldType::Select
                             || target.multiple
                             || target.responsive
                         {
                             return Err(
-                                "taxonomy_from_field bắt buộc trỏ tới field select đơn không-responsive.",
+                                "taxonomy_from_field must reference a non-responsive single select field.",
                             );
                         }
                     }
                     (Some(_), Some(_)) => {
                         return Err(
-                            "taxonomy và taxonomy_from_field trên term_ref loại trừ lẫn nhau.",
+                            "taxonomy and taxonomy_from_field on term_ref are mutually exclusive.",
                         );
                     }
                     (None, None) => {
                         return Err(
-                            "term_ref trên StudioBlock bắt buộc khai báo taxonomy hoặc taxonomy_from_field.",
+                            "term_ref in StudioBlock must declare taxonomy or taxonomy_from_field.",
                         );
                     }
                 }
             } else {
                 if spec.taxonomy_from_field.is_some() {
-                    return Err("taxonomy_from_field chỉ hợp lệ ở StudioBlock.");
+                    return Err("taxonomy_from_field is only valid in StudioBlock.");
                 }
                 let Some(tax) = spec.taxonomy.as_deref() else {
-                    return Err("term_ref bắt buộc khai báo taxonomy.");
+                    return Err("term_ref must declare taxonomy.");
                 };
                 if !valid_snake_key(tax) {
-                    return Err("Khóa taxonomy của term_ref không hợp lệ.");
+                    return Err("Invalid taxonomy key for term_ref.");
                 }
             }
             let max_i = spec.max_items.unwrap_or(MAX_TERM_REF_ITEMS);
             if max_i == 0 || max_i > MAX_TERM_REF_ITEMS {
-                return Err("max_items của term_ref phải nằm trong 1..=50.");
+                return Err("The max_items of term_ref must be within 1..=50.");
             }
             if let Some(min_i) = spec.min_items
                 && min_i > max_i
             {
-                return Err("min_items của term_ref lớn hơn max_items.");
+                return Err("The min_items of term_ref is greater than max_items.");
             }
             if !spec.multiple
                 && (spec.min_items.is_some_and(|n| n > 1) || spec.max_items.is_some_and(|n| n > 1))
             {
-                return Err("term_ref đơn không cho min_items/max_items > 1.");
+                return Err("A single term_ref does not allow min_items/max_items > 1.");
             }
             if let Some(def) = spec.default.as_ref().filter(|v| !v.is_null()) {
                 if spec.multiple {
                     let Some(arr) = def.as_array() else {
-                        return Err("Giá trị mặc định term_ref multiple phải là mảng số nguyên.");
+                        return Err(
+                            "A default term_ref multiple value must be an array of integers.",
+                        );
                     };
                     if arr.len() > max_i {
-                        return Err("Giá trị mặc định term_ref vượt max_items.");
+                        return Err("The default term_ref value exceeds max_items.");
                     }
                     let mut seen = BTreeSet::new();
                     for item in arr {
                         let Some(id) = item.as_i64().filter(|n| *n > 0) else {
-                            return Err("ID mặc định term_ref phải là số nguyên dương.");
+                            return Err("Default term_ref IDs must be positive integers.");
                         };
                         if !seen.insert(id) {
-                            return Err("ID mặc định term_ref không được trùng lặp.");
+                            return Err("Default term_ref IDs must not be duplicated.");
                         }
                     }
                 } else if def.as_i64().is_none_or(|n| n <= 0) {
-                    return Err("Giá trị mặc định term_ref đơn phải là số nguyên dương.");
+                    return Err("A default single term_ref value must be a positive integer.");
                 }
             }
         }
         FieldType::Group => {
             if spec.fields.is_empty() {
-                return Err("Field group phải có ít nhất 1 field con.");
+                return Err("A group field must contain at least 1 child field.");
             }
             let next_depth = group_depth + 1;
             if next_depth > MAX_GROUP_DEPTH {
-                return Err("group chỉ hỗ trợ độ sâu tối đa 2 cấp.");
+                return Err("group supports a maximum depth of 2 levels.");
             }
             if in_repeater && next_depth > 1 {
-                return Err("Trong repeater chỉ cho phép group phẳng 1 cấp.");
+                return Err("Only a single level of flat group is allowed within a repeater.");
             }
             validate_scope_specs(
                 &spec.fields,
@@ -832,7 +836,7 @@ pub(crate) fn validate_single_field_spec<'a>(
             )?;
             if let Some(def) = spec.default.as_ref().filter(|v| !v.is_null()) {
                 let Some(obj) = def.as_object() else {
-                    return Err("Giá trị mặc định group phải là JSON object.");
+                    return Err("A default group value must be a JSON object.");
                 };
                 let map: BTreeMap<String, Value> =
                     obj.iter().map(|(k, v)| (k.clone(), v.clone())).collect();
@@ -851,20 +855,20 @@ pub(crate) fn validate_single_field_spec<'a>(
         }
         FieldType::Repeater => {
             if spec.fields.is_empty() {
-                return Err("Field repeater phải có ít nhất 1 field con.");
+                return Err("A repeater field must contain at least 1 child field.");
             }
             if in_repeater {
-                return Err("V1 không hỗ trợ repeater lồng bên trong repeater.");
+                return Err("V1 does not support a repeater nested inside a repeater.");
             }
             if group_depth >= MAX_GROUP_DEPTH {
-                return Err("Không được đặt repeater bên trong group cấp 2.");
+                return Err("A repeater must not be placed inside a level 2 group.");
             }
             let _ = spec.repeater_layout()?;
             validate_optional_plain_text(
                 spec.button_label.as_deref(),
                 MAX_BUTTON_LABEL_CHARS,
                 false,
-                "button_label tối đa 64 ký tự.",
+                "button_label must be at most 64 characters.",
             )?;
             let max_allowed = if ctx == FieldContext::StudioBlock {
                 MAX_BLOCK_REPEATER_ITEMS
@@ -873,12 +877,12 @@ pub(crate) fn validate_single_field_spec<'a>(
             };
             let max_items = spec.max_items.unwrap_or(max_allowed);
             if max_items == 0 || max_items > max_allowed {
-                return Err("max_items của repeater vượt giới hạn cho phép.");
+                return Err("The max_items of repeater exceeds the allowed limit.");
             }
             if let Some(min_i) = spec.min_items
                 && min_i > max_items
             {
-                return Err("min_items của repeater lớn hơn max_items.");
+                return Err("The min_items of repeater is greater than max_items.");
             }
             if ctx == FieldContext::StudioBlock {
                 *total_block_repeater_max += max_items;
@@ -889,7 +893,7 @@ pub(crate) fn validate_single_field_spec<'a>(
                 });
                 if !has_target {
                     return Err(
-                        "item_label_field phải trỏ tới một trường nguyên thủy tồn tại trong repeater.",
+                        "item_label_field must reference an existing primitive field within the repeater.",
                     );
                 }
             }
@@ -905,17 +909,17 @@ pub(crate) fn validate_single_field_spec<'a>(
             )?;
             if let Some(def) = spec.default.as_ref().filter(|v| !v.is_null()) {
                 let Some(arr) = def.as_array() else {
-                    return Err("Giá trị mặc định repeater phải là mảng.");
+                    return Err("A default repeater value must be an array.");
                 };
                 if arr.len() > max_items {
-                    return Err("Giá trị mặc định repeater vượt max_items.");
+                    return Err("The default repeater value exceeds max_items.");
                 }
                 if !arr.is_empty() && spec.min_items.is_some_and(|mn| arr.len() < mn) {
-                    return Err("Giá trị mặc định repeater ít hơn min_items.");
+                    return Err("The default repeater value has fewer than min_items.");
                 }
                 for item in arr {
                     let Some(obj) = item.as_object() else {
-                        return Err("Phần tử mặc định repeater phải là JSON object.");
+                        return Err("A default repeater element must be a JSON object.");
                     };
                     let map: BTreeMap<String, Value> =
                         obj.iter().map(|(k, v)| (k.clone(), v.clone())).collect();

@@ -78,7 +78,7 @@ pub fn validate_safe_url(raw: &str) -> Result<(), &'static str> {
     if trimmed.starts_with("/themes/") {
         return opendash_core::package_storage::parse_readable_theme_asset_path(trimmed)
             .map(|_| ())
-            .ok_or("URL asset của theme không hợp lệ.");
+            .ok_or("Invalid theme asset URL.");
     }
     if trimmed.starts_with('/') {
         if trimmed.starts_with("//")
@@ -92,7 +92,7 @@ pub fn validate_safe_url(raw: &str) -> Result<(), &'static str> {
         if trimmed.starts_with("/uploads/")
             && !opendash_core::media::valid_media_render_url(trimmed, false)
         {
-            return Err("URL công khai của media không hợp lệ.");
+            return Err("Invalid public media URL.");
         }
         return Ok(());
     }

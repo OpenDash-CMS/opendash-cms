@@ -87,7 +87,7 @@ pub(crate) fn parse_od_icon_call<'a>(
     match parse_od_icon_call_ext(expr, false)? {
         Some((OdIconNameArg::Literal(name), class)) => Ok(Some((name, class))),
         Some((OdIconNameArg::FieldNamePath(_, _), _)) => {
-            Err("od_icon() yêu cầu string literal name và class tùy chọn.")
+            Err("od_icon() requires a string literal name and an optional class.")
         }
         None => Ok(None),
     }
@@ -110,14 +110,16 @@ pub(crate) fn parse_od_hook_call<'a>(
         rest @ ..,
     ] = call.args.as_slice()
     else {
-        return Err("od_hook() yêu cầu string literal slot và biểu thức tham số tùy chọn.");
+        return Err(
+            "od_hook() requires a string literal slot and an optional parameter expression.",
+        );
     };
     let slot = slot
         .value
         .as_str()
-        .ok_or("od_hook() slot phải là string literal.")?;
+        .ok_or("od_hook() slot must be a string literal.")?;
     if !valid_hook_slot_name(slot) {
-        return Err("od_hook() tên slot không hợp lệ.");
+        return Err("od_hook() has an invalid slot name.");
     }
     let arg_expr = match rest {
         [] => None,
@@ -125,7 +127,11 @@ pub(crate) fn parse_od_hook_call<'a>(
             validate_expr(arg)?;
             Some(arg)
         }
-        _ => return Err("od_hook() chỉ nhận slot string literal và tối đa một tham số tùy chọn."),
+        _ => {
+            return Err(
+                "od_hook() only accepts a string literal slot and at most one optional parameter.",
+            );
+        }
     };
     Ok(Some((slot, arg_expr)))
 }
@@ -147,7 +153,7 @@ pub(crate) fn reject_icons_in_set_block(children: &[Stmt<'_>]) -> Result<(), &'s
         }
     }
     if children.iter().any(contains_icon) {
-        Err("C-SEC cấm od_icon() trong set block.")
+        Err("C-SEC forbids od_icon() in set block.")
     } else {
         Ok(())
     }

@@ -74,12 +74,12 @@ pub(super) fn dispatch_host_read(ctx: &HostContext, req: HostReadRequest) -> Hos
     if let Some(ref ipc) = ctx.read_ipc {
         return match ipc(req) {
             Ok(resp) => resp,
-            Err(e) => HostOperationResponse::err(format!("Lỗi IPC host_read: {e}")),
+            Err(e) => HostOperationResponse::err(format!("IPC host_read error: {e}")),
         };
     }
 
     let Some(ref db) = ctx.db_pool else {
-        return HostOperationResponse::err("Không có kết nối cơ sở dữ liệu khả dụng.");
+        return HostOperationResponse::err("No database connection is available.");
     };
 
     let remaining = ctx.deadline.saturating_duration_since(Instant::now());
@@ -148,7 +148,7 @@ pub(super) fn handle_http_request(
     };
     if ctx.http_calls_count >= call_cap {
         return HostOperationResponse::err(format!(
-            "quota_exceeded: Vượt quá giới hạn {call_cap} HTTP requests mỗi lần chạy."
+            "quota_exceeded: Exceeded the limit of {call_cap} HTTP requests per run."
         ));
     }
     ctx.http_calls_count += 1;

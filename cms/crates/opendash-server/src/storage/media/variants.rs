@@ -374,7 +374,7 @@ pub async fn list_active_variant_paths_bounded(
     .await?;
     if paths.len() > max_rows {
         return Err(ApiError::conflict(
-            "Số lượng biến thể media vượt giới hạn reconcile.",
+            "The number of media variants exceeds the reconciliation limit.",
         ));
     }
     Ok(paths.into_iter().collect())

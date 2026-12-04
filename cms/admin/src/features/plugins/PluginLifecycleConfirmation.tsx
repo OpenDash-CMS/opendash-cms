@@ -1,10 +1,10 @@
+import { metadataLabel } from '../../i18n/metadata.ts';
 import React, { useState } from 'react';
 import { ApiClientError } from '../../api/client.ts';
 import { confirmPluginLifecycleAction } from '../../api/plugins.ts';
 import { AdminAlert, AdminButton } from '../../components/AdminPrimitives.tsx';
 import { useI18n } from '../../i18n/index.tsx';
 import type { PluginLifecycleConfirmation as PluginLifecycleConfirmationDto, PluginRunResult } from '../../types.ts';
-
 export interface PluginLifecycleConfirmationProps {
   pluginId: string;
   actionId: string;
@@ -94,7 +94,7 @@ export const PluginLifecycleConfirmation: React.FC<PluginLifecycleConfirmationPr
         </div>
         <div>
           <dt className="font-semibold text-zinc-500">{__("Target entry")}</dt>
-          <dd className="break-words">{confirmation.title} (#{confirmation.entry_id})</dd>
+          <dd className="break-words">{metadataLabel(confirmation, 'title', confirmation.title)} (#{confirmation.entry_id})</dd>
         </div>
         <div>
           <dt className="font-semibold text-zinc-500">{__("Type · Language · Version")}</dt>

@@ -1,3 +1,4 @@
+import { metadataLabel } from '../../i18n/metadata.ts';
 import { __, _x, useI18n } from '../../i18n/index.tsx';
 import { useId, useState } from 'react';
 import { useStudioEntrySearch } from '../../studio/useStudioEntrySearch.ts';
@@ -5,7 +6,6 @@ import type { LinkValue } from '../../fields/types.ts';
 import { StudioRichTextLightbox, stripRichHtmlToPreview } from '../StudioRichTextLightbox.tsx';
 import { ToggleSwitchControl } from './basic.tsx';
 import { STUDIO_INPUT_CLASS, RESET_BTN_CLASS } from './shared.tsx';
-
 export function LinkControl({
   id, label, value, placeholder, showFlags = true,
   disabled = false, onChange,
@@ -75,7 +75,7 @@ export function LinkControl({
             const href = row.public_url ?? (row.type_key === 'page' ? `/${row.slug}/` : `/${row.type_key}/${row.slug}/`);
             return (
               <option key={`${row.type_key}-${row.id}`} value={href}>
-                [{row.type_key}] {row.title} ({href})
+                [{row.type_key}] {metadataLabel(row, 'title', row.title)} ({href})
               </option>
             );
           })}

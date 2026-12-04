@@ -15,7 +15,7 @@ pub(crate) async fn check_no_symlink_and_count(
     *scanned_files += 1;
     if *scanned_files > MAX_RECONCILE_FILES {
         return Err(ApiError::conflict(
-            "Số lượng tệp vượt giới hạn reconcile (tối đa 100.000 tệp).",
+            "The number of files exceeds the reconciliation limit (maximum 100,000 files).",
         ));
     }
     Ok(meta)
@@ -28,11 +28,11 @@ async fn scan_variants_tree(
 ) -> ApiResult<()> {
     let mut shards = fs::read_dir(variants_root)
         .await
-        .map_err(|_| ApiError::conflict("Không thể đọc uploads/variants."))?;
+        .map_err(|_| ApiError::conflict("Cannot read uploads/variants."))?;
     while let Some(shard_entry) = shards
         .next_entry()
         .await
-        .map_err(|_| ApiError::conflict("Lỗi đọc shard trong uploads/variants."))?
+        .map_err(|_| ApiError::conflict("Error reading a shard in uploads/variants."))?
     {
         let shard_name = shard_entry.file_name().to_string_lossy().to_string();
         let shard_path = shard_entry.path();
@@ -44,34 +44,34 @@ async fn scan_variants_tree(
                 .all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'))
         {
             return Err(ApiError::conflict(
-                "Phát hiện tệp hoặc thư mục không hợp lệ trong uploads/variants.",
+                "An invalid file or directory was detected in uploads/variants.",
             ));
         }
 
         let mut asset_dirs = fs::read_dir(&shard_path).await.map_err(|_| {
-            ApiError::conflict("Không thể đọc thư mục asset trong uploads/variants.")
+            ApiError::conflict("Cannot read the asset directory in uploads/variants.")
         })?;
         while let Some(asset_entry) = asset_dirs
             .next_entry()
             .await
-            .map_err(|_| ApiError::conflict("Lỗi đọc thư mục asset biến thể."))?
+            .map_err(|_| ApiError::conflict("Error reading the variant asset directory."))?
         {
             let media_id = asset_entry.file_name().to_string_lossy().to_string();
             let asset_path = asset_entry.path();
             let asset_meta = check_no_symlink_and_count(&asset_path, scanned_files).await?;
             if !asset_meta.is_dir() || !is_64hex(&media_id) || !media_id.starts_with(&shard_name) {
                 return Err(ApiError::conflict(
-                    "Phát hiện thư mục định danh không hợp lệ trong uploads/variants.",
+                    "An invalid identifier directory was detected in uploads/variants.",
                 ));
             }
 
             let mut ver_dirs = fs::read_dir(&asset_path)
                 .await
-                .map_err(|_| ApiError::conflict("Không thể đọc thư mục phiên bản biến thể."))?;
+                .map_err(|_| ApiError::conflict("Cannot read the variant version directory."))?;
             while let Some(ver_entry) = ver_dirs
                 .next_entry()
                 .await
-                .map_err(|_| ApiError::conflict("Lỗi đọc thư mục phiên bản biến thể."))?
+                .map_err(|_| ApiError::conflict("Error reading the variant version directory."))?
             {
                 let vname = ver_entry.file_name().to_string_lossy().to_string();
                 let vpath = ver_entry.path();
@@ -82,17 +82,17 @@ async fn scan_variants_tree(
                     .is_some_and(|v| v >= 1);
                 if !vmeta.is_dir() || !valid_ver {
                     return Err(ApiError::conflict(
-                        "Phát hiện thư mục phiên bản không hợp lệ trong uploads/variants.",
+                        "An invalid version directory was detected in uploads/variants.",
                     ));
                 }
 
                 let mut files = fs::read_dir(&vpath)
                     .await
-                    .map_err(|_| ApiError::conflict("Không đọc được tệp biến thể."))?;
+                    .map_err(|_| ApiError::conflict("Could not read variant files."))?;
                 while let Some(file_entry) = files
                     .next_entry()
                     .await
-                    .map_err(|_| ApiError::conflict("Lỗi đọc tệp biến thể."))?
+                    .map_err(|_| ApiError::conflict("Error reading variant files."))?
                 {
                     let fname = file_entry.file_name().to_string_lossy().to_string();
                     let fpath = file_entry.path();
@@ -101,7 +101,7 @@ async fn scan_variants_tree(
                         || opendash_core::media::parse_variant_spec_ext(&fname).is_none()
                     {
                         return Err(ApiError::conflict(
-                            "Phát hiện tệp không hợp lệ trong uploads/variants.",
+                            "An invalid file was detected in uploads/variants.",
                         ));
                     }
                     let mtime = modified_unix_secs(&fmeta)?;

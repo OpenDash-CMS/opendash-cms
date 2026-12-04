@@ -134,7 +134,7 @@ pub fn parse_query(raw: Option<&str>, scope: QueryScope) -> Result<PublicQuery, 
             }
             "preview_theme" => {
                 if value.trim().is_empty() || value.len() > 128 {
-                    return Err("preview_theme không hợp lệ.");
+                    return Err("Invalid preview_theme.");
                 }
                 query.filters.preview_theme = Some(value.into_owned());
             }

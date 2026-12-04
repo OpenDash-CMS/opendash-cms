@@ -43,7 +43,7 @@ pub(crate) async fn render_search_response_for_locale(
     {
         return Ok(rate_limited_ssr_response(
             _retry,
-            "Quá nhiều yêu cầu tìm kiếm, vui lòng thử lại sau.",
+            "Too many search requests, please try again later.",
         ));
     }
 

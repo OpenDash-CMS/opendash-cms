@@ -1,3 +1,4 @@
+import { metadataLabel } from '../../i18n/metadata.ts';
 import React, { useEffect, useState } from 'react';
 import { listContentTypes, type OwnedContentTypeWithSettings } from '../../api/content.ts';
 import { listOptionsPages, type CustomOptionsPageDefinition } from '../../api/optionsPages.ts';
@@ -14,7 +15,6 @@ import { AdminBadge } from '../../components/AdminPrimitives.tsx';
 import { __, useI18n } from '../../i18n/index.tsx';
 import { LocationChoicePicker, LocationRecordPicker } from './LocationValuePicker.tsx';
 import { inferDomainFromLocation } from './fieldBuilderHelpers.ts';
-
 const CONTROL =
   'h-8 w-full min-w-0 rounded border border-zinc-300 bg-white px-2 text-xs text-zinc-900 focus-visible:outline-2 focus-visible:outline-od-accent';
 
@@ -231,7 +231,7 @@ export const LocationRulesBuilder: React.FC<LocationRulesBuilderProps> = ({
                   }}
                 >
                   {paramChoices.map(p => (
-                    <option key={p.param} value={p.param}>{p.label}</option>
+                    <option key={p.param} value={p.param}>{metadataLabel(p, 'label', p.label)}</option>
                   ))}
                 </select>
 
@@ -260,7 +260,7 @@ export const LocationRulesBuilder: React.FC<LocationRulesBuilderProps> = ({
                     onClick={() => updateBranch(orIdx, [...branch, defaultRuleForDomain(domain)])}
                     className="h-8 rounded border border-zinc-300 bg-white px-2 text-[11px] font-medium text-zinc-700 hover:bg-zinc-50"
                   >
-                    + AND
+                    {__("+ AND")}
                   </button>
                   {branch.length > 1 && (
                     <button

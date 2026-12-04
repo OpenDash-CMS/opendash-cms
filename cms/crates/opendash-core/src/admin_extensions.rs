@@ -116,7 +116,7 @@ impl AdminExtensions {
             return Err("admin_extensions chỉ hỗ trợ schema_version 1 và owner theme/plugin.");
         }
         if self.columns.len() > MAX_COLUMNS_PER_OWNER {
-            return Err("admin_extensions vượt giới hạn 16 cột/owner.");
+            return Err("admin_extensions exceeds the limit of 16 columns/owner.");
         }
         let mut seen = BTreeSet::new();
         for column in &self.columns {
@@ -144,23 +144,23 @@ impl AdminExtensions {
             }
         }
         if self.dashboard_widgets.len() > MAX_WIDGETS_PER_OWNER {
-            return Err("admin_extensions vượt giới hạn 8 dashboard_widgets/owner.");
+            return Err("admin_extensions exceeds the limit of 8 dashboard_widgets/owner.");
         }
         let mut seen_widgets = BTreeSet::new();
         for w in &self.dashboard_widgets {
             if !valid_local_key(&w.local_key) || !seen_widgets.insert(w.local_key.as_str()) {
-                return Err("dashboard_widgets local_key không hợp lệ hoặc bị trùng.");
+                return Err("Invalid or duplicate dashboard_widgets local_key.");
             }
             if !valid_label(&w.title) {
-                return Err("dashboard_widgets title không hợp lệ.");
+                return Err("Invalid dashboard_widgets title.");
             }
             if !matches!(w.required_role.as_str(), "admin" | "editor") {
-                return Err("dashboard_widgets required_role phải là admin hoặc editor.");
+                return Err("dashboard_widgets required_role must be admin or editor.");
             }
             if let Some(aid) = &w.action_id {
                 if owner_kind != "plugin" || !declared_plugin_actions.iter().any(|a| a == aid) {
                     return Err(
-                        "dashboard_widgets action_id phải thuộc plugin action đã khai báo.",
+                        "dashboard_widgets action_id must refer to a declared plugin action.",
                     );
                 }
             }

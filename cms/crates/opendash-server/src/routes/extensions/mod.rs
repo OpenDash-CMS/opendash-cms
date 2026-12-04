@@ -30,7 +30,7 @@ async fn execute_public_post(
             return Ok(json_error_response(
                 StatusCode::NOT_FOUND,
                 "not_found",
-                "Không tìm thấy route mở rộng.",
+                "Extension route not found.",
             ));
         }
         Err((st, msg)) => return Ok(json_error_response(st, "route_unavailable", &msg)),
@@ -46,7 +46,7 @@ async fn execute_public_post(
             Json(json!({
                 "ok": false,
                 "code": "forbidden",
-                "error": "Route yêu cầu phiên đăng nhập không được phép gọi trên /api/public/p/."
+                "error": "Routes requiring a login session cannot be called on /api/public/p/."
             })),
         )
             .into_response());
@@ -72,7 +72,7 @@ async fn execute_public_post(
             Json(json!({
                 "ok": false,
                 "code": "rate_limited",
-                "error": "Quá nhiều yêu cầu; vui lòng thử lại sau."
+                "error": "Too many requests; please try again later."
             })),
         )
             .into_response());
@@ -133,7 +133,7 @@ async fn execute_public_post(
             return Ok(json_error_response(
                 StatusCode::BAD_REQUEST,
                 "invalid_utf8",
-                "Payload webhook phải là UTF-8 hợp lệ.",
+                "Webhook payload must be valid UTF-8.",
             ));
         };
         let parsed_body = serde_json::from_str::<Value>(&raw_body).unwrap_or(Value::Null);

@@ -1,6 +1,7 @@
 //! Pattern CPT metadata CRUD and authenticated, read-only Theme Pattern Library.
 //! Builder AST is served by the shared /api/admin/entries/pattern/{id}/builder.
 
+use crate::l10n::host_extractors::{HostJson, HostPath, HostQuery};
 use axum::{
     Extension, Json,
     extract::{Path, Query, State},
@@ -26,7 +27,7 @@ fn version_from_if_match(headers: &HeaderMap) -> ApiResult<i64> {
     let digits = text
         .strip_prefix("\"v")
         .and_then(|value| value.strip_suffix('"'))
-        .ok_or_else(|| ApiError::bad_request("If-Match phải có dạng \"vN\"."))?;
+        .ok_or_else(|| ApiError::bad_request("If-Match must have the format \"vN\"."))?;
     if digits.is_empty()
         || (digits.len() > 1 && digits.starts_with('0'))
         || !digits.bytes().all(|byte| byte.is_ascii_digit())
@@ -69,7 +70,7 @@ pub async fn pattern_list(State(db): State<SqlitePool>, headers: HeaderMap) -> A
 pub async fn pattern_get(
     State(db): State<SqlitePool>,
     headers: HeaderMap,
-    Path(id): Path<i64>,
+    HostPath(id): HostPath<i64>,
 ) -> ApiResult<Response> {
     require_session(&headers, &db).await?;
     let record = patterns::get(&db, id).await?;
@@ -80,7 +81,7 @@ pub async fn pattern_create(
     crate::operations::AdmittedMutation(_lease): crate::operations::AdmittedMutation,
     State(db): State<SqlitePool>,
     headers: HeaderMap,
-    Json(input): Json<PatternInput>,
+    HostJson(input): HostJson<PatternInput>,
 ) -> ApiResult<Response> {
     let actor = require_admin_with_csrf(&headers, &db).await?;
     let record = patterns::create_for_actor(&db, &input, Some(&actor)).await?;
@@ -96,8 +97,8 @@ pub async fn pattern_update(
     crate::operations::AdmittedMutation(_lease): crate::operations::AdmittedMutation,
     State(db): State<SqlitePool>,
     headers: HeaderMap,
-    Path(id): Path<i64>,
-    Json(input): Json<PatternInput>,
+    HostPath(id): HostPath<i64>,
+    HostJson(input): HostJson<PatternInput>,
 ) -> ApiResult<Response> {
     let actor = require_admin_with_csrf(&headers, &db).await?;
     let record = patterns::update_for_actor(
@@ -122,8 +123,8 @@ pub async fn pattern_delete(
     crate::operations::AdmittedMutation(_lease): crate::operations::AdmittedMutation,
     State(db): State<SqlitePool>,
     headers: HeaderMap,
-    Path(id): Path<i64>,
-    Query(query): Query<PatternDeleteQuery>,
+    HostPath(id): HostPath<i64>,
+    HostQuery(query): HostQuery<PatternDeleteQuery>,
 ) -> ApiResult<Response> {
     require_admin_with_csrf(&headers, &db).await?;
     let outcome = patterns::delete(&db, id, version_from_if_match(&headers)?, query.force).await?;
@@ -134,16 +135,19 @@ pub async fn pattern_delete(
         DeleteOutcome::Referenced {
             referencing_count,
             referencing_entries,
-        } => Ok((
-            StatusCode::CONFLICT,
-            private_headers(None),
-            Json(serde_json::json!({
-                "error": "Pattern đang được tham chiếu. Xác nhận force=true để xóa.",
-                "referencing_count": referencing_count,
-                "referencing_entries": referencing_entries,
-            })),
-        )
-            .into_response()),
+        } => Ok(crate::l10n::error_policy::core_json_error(
+            (
+                StatusCode::CONFLICT,
+                private_headers(None),
+                Json(serde_json::json!({
+                    "error": "Pattern is referenced. Confirm force=true to delete.",
+                    "referencing_count": referencing_count,
+                    "referencing_entries": referencing_entries,
+                })),
+            )
+                .into_response(),
+            vec!["/error".to_owned()],
+        )),
     }
 }
 
@@ -158,7 +162,7 @@ pub async fn pattern_library_list(
     State(db): State<SqlitePool>,
     Extension(themes_root): Extension<ThemeStoreRoot>,
     headers: HeaderMap,
-    Query(query): Query<ThemePatternQuery>,
+    HostQuery(query): HostQuery<ThemePatternQuery>,
 ) -> ApiResult<Response> {
     require_session(&headers, &db).await?;
     let catalog = patterns::list_theme_patterns(
@@ -175,7 +179,7 @@ pub async fn pattern_library_theme_get(
     State(db): State<SqlitePool>,
     Extension(themes_root): Extension<ThemeStoreRoot>,
     headers: HeaderMap,
-    Path(key): Path<String>,
+    HostPath(key): HostPath<String>,
 ) -> ApiResult<Response> {
     require_session(&headers, &db).await?;
     let record = patterns::get_theme_pattern(&db, &themes_root.0, &key).await?;

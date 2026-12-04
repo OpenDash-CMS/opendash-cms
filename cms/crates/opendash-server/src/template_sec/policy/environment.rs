@@ -247,7 +247,7 @@ pub(crate) fn validate_template_csec_for_taxonomy_and_usage(
         || source.contains(IMAGE_NONCE_PREFIX)
         || source.contains(HOOK_NONCE_PREFIX)
     {
-        return Err("Theme HTML chứa marker icon nội bộ bị cấm.");
+        return Err("Theme HTML contains a forbidden internal icon marker.");
     }
     let ast = parse(source, name, SyntaxConfig::default())
         .map_err(|_| "Cú pháp template MiniJinja không hợp lệ.")?;

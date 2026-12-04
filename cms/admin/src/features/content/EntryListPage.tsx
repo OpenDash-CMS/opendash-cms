@@ -1,3 +1,4 @@
+import { metadataLabel } from '../../i18n/metadata.ts';
 import { useAdminConfirm } from '../../components/AdminConfirmProvider.tsx';
 import { formatNumber } from '../../i18n/format.ts';
 import { __, _x, useI18n } from '../../i18n/index.tsx';
@@ -50,7 +51,6 @@ import {
   type TaxonomyTableQuery,
 } from './EntryListColumns.tsx';
 import type { EntryTableQuery, EntryTableResult, EntryTableRow, TaxonomyDeltaOp } from './types.ts';
-
 export { entryTableHash, parseEntryTableHash, safePublicPath };
 
 interface Props {
@@ -891,7 +891,7 @@ export function EntryListPage({
                 <option value="all">{__("All languages")}</option>
                 {localeState.allLocales.map((loc) => (
                   <option key={loc.code} value={loc.code}>
-                    {loc.label} ({loc.code})
+                    {metadataLabel(loc, 'label', loc.label)} ({loc.code})
                   </option>
                 ))}
               </select>
@@ -942,12 +942,12 @@ export function EntryListPage({
                   term_id: undefined, include_descendants: false });
               }}>
               <option value="">{__("All taxonomies")}</option>
-              {customDefinitions.map(def => <option key={def.key} value={def.key}>{def.label}</option>)}
+              {customDefinitions.map(def => <option key={def.key} value={def.key}>{metadataLabel(def, 'label', def.label)}</option>)}
             </select>
           </label>}
 
           {!isTrashView && chosenDefinition && <label className="flex min-w-[140px] flex-1 flex-col gap-1 text-xs font-medium text-zinc-600 sm:flex-none">
-            <span>{chosenDefinition.label}</span>
+            <span>{metadataLabel(chosenDefinition, 'label', chosenDefinition.label)}</span>
             <select aria-label={__("Filter by {{value1}}", { value1: chosenDefinition.label })} className={`${control} w-full`}
               disabled={bulkBusy} value={filters.term_id ?? ''}
               onFocus={() => loadFilterOptions(chosenDefinition.key)}
@@ -993,7 +993,7 @@ export function EntryListPage({
             {filters.term_id && chosenDefinition?.hierarchical && <label className="flex items-center gap-2 text-xs text-zinc-700">
               <input type="checkbox" checked={Boolean(filters.include_descendants)} disabled={bulkBusy}
                 onChange={event => updateFilter({ include_descendants: event.target.checked })} />
-              {__("Include child terms of")}{' '}{chosenDefinition.label}
+              {__("Include child terms of")}{' '}{metadataLabel(chosenDefinition, 'label', chosenDefinition.label)}
             </label>}
           </div>
         ) : null}
@@ -1130,7 +1130,7 @@ export function EntryListPage({
                 >
                   <option value="">{__("No taxonomy change")}</option>
                   {(terms?.definitions ?? []).map(def => (
-                    <option key={def.key} value={def.key}>{def.label}</option>
+                    <option key={def.key} value={def.key}>{metadataLabel(def, 'label', def.label)}</option>
                   ))}
                 </select>
               </label>
@@ -1415,7 +1415,7 @@ export function EntryListPage({
               <th scope="col" className="whitespace-nowrap px-3 py-2.5">{__("Status")}</th>
               {!isTrashView && terms?.categoryEnabled && <th scope="col" className="px-3 py-2.5">{_x("Category", "feature.content")}</th>}
               {!isTrashView && terms?.tagEnabled && <th scope="col" className="px-3 py-2.5">{__("Tags")}</th>}
-              {!isTrashView && customDefinitions.map(def => <th key={def.key} scope="col" className="px-3 py-2.5">{def.label}</th>)}
+              {!isTrashView && customDefinitions.map(def => <th key={def.key} scope="col" className="px-3 py-2.5">{metadataLabel(def, 'label', def.label)}</th>)}
               {!isTrashView && listColumns.map((col, idx) => (
                 <th key={`listcol-${col.kind}-${col.key}-${idx}`} scope="col"
                   aria-sort={col.kind === 'menu_order' ? ariaSortFor('menu_order') : undefined}
@@ -1431,7 +1431,7 @@ export function EntryListPage({
                 </th>
               ))}
               {!isTrashView && providerColumns.map(column => <th key={column.key} scope="col"
-                className="min-w-[120px] px-3 py-2.5">{column.label}</th>)}
+                className="min-w-[120px] px-3 py-2.5">{metadataLabel(column, 'label', column.label)}</th>)}
               {isTrashView ? (
                 <th scope="col" aria-sort={ariaSortFor('trashed_at')} className="min-w-[140px] whitespace-nowrap px-3 py-2.5">
                   <button type="button" data-testid="sort-trashed" className={sortButton}
@@ -1474,7 +1474,7 @@ export function EntryListPage({
                     {thumbId ? (
                       <img
                         src={mediaThumbnailUrl(thumbId)}
-                        alt={row.title}
+                        alt={metadataLabel(row, 'title', row.title)}
                         loading="lazy"
                         className="mx-auto h-10 w-10 rounded-md border border-zinc-200 bg-zinc-50 object-cover"
                       />
@@ -1501,7 +1501,7 @@ export function EntryListPage({
                     )}
                     {isTrashView ? (
                       <span className="inline text-left text-sm font-semibold text-zinc-900">
-                        {row.title}
+                        {metadataLabel(row, 'title', row.title)}
                       </span>
                     ) : (
                       <button
@@ -1510,7 +1510,7 @@ export function EntryListPage({
                         onClick={() => onNavigateHash(`${base}/${row.id}/edit${editSuffix}`)}
                         className="inline text-left text-sm font-semibold text-zinc-950 hover:text-od-accent"
                       >
-                        {row.title}
+                        {metadataLabel(row, 'title', row.title)}
                       </button>
                     )}
                     <span className="ml-1.5 inline-block align-middle rounded bg-zinc-100 px-1.5 py-0.5 font-mono text-[11px] font-medium text-zinc-500">

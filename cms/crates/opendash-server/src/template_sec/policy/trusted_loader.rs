@@ -230,7 +230,7 @@ pub(crate) fn preview_csec_part_keys_with_loader(
 
 fn check_no_forbidden_markers(src: &str) -> Result<(), &'static str> {
     if src.len() > MAX_RENDERED_HTML_BYTES {
-        return Err("Template hoặc part vượt quá giới hạn 512 KiB.");
+        return Err("The template or part exceeds 512 KiB.");
     }
     if src.contains(PREVIEW_PART_NONCE_PREFIX)
         || src.contains(BLOCK_RICHTEXT_NONCE_PREFIX)
@@ -276,7 +276,7 @@ pub(crate) fn validate_and_build_loader_composition(
         for target in refs {
             if !theme_files.contains_key(&target) {
                 return Err(
-                    "Template kế thừa hoặc nạp file (extends/include/import) không tồn tại trong theme.",
+                    "An inherited or loaded template (extends/include/import) does not exist in the theme.",
                 );
             }
         }
@@ -309,7 +309,7 @@ pub(crate) fn validate_and_build_loader_composition(
     install_trusted_loader(&mut env, theme_files.clone());
     for tpl_name in theme_files.keys() {
         env.get_template(tpl_name)
-            .map_err(|_| "Không thể biên dịch template với MiniJinja loader.")?;
+            .map_err(|_| "Could not compile the template with the MiniJinja loader.")?;
     }
 
     Ok(CompiledCsecComposition {
@@ -446,7 +446,7 @@ pub(crate) fn render_preview_loader_fragment(
             let tpl_name = part_files.get(key).ok_or_else(|| {
                 minijinja::Error::new(
                     minijinja::ErrorKind::TemplateNotFound,
-                    format!("od_part trỏ tới part không tồn tại: {key}"),
+                    format!("od_part refers to a missing part: {key}"),
                 )
             })?;
             let depth = part_depth.fetch_add(1, Ordering::SeqCst) + 1;
@@ -476,13 +476,13 @@ pub(crate) fn render_preview_loader_fragment(
     env.set_fuel(Some(budget.fuel_remaining));
     let captured = env
         .get_template(name)
-        .map_err(|_| "Không tìm thấy theme template trong loader.")?
+        .map_err(|_| "Theme template not found in the loader.")?
         .render_captured(context)
         .map_err(|_| {
             if overflowed.load(std::sync::atomic::Ordering::Relaxed) {
                 budget.html_bytes_used = MAX_RENDERED_HTML_BYTES + 1;
             }
-            "Render theme loader thất bại."
+            "Theme loader rendering failed."
         })?;
     budget.expansions = base_expansions.max(part_expansions.load(Ordering::SeqCst));
     let (consumed, remaining) = captured

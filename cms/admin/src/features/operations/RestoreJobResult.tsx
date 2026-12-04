@@ -21,6 +21,6 @@ export function RestoreJobResult({ job }: { job: OperationJob }) {
       <AdminAlert tone="warning">{__("Start OpenDash using the restored site directory, then sign in there and unlock safe mode. The current site has not been replaced.")}</AdminAlert>
     </>}
     {job.finished_at && <p className="text-xs text-zinc-500">{__("Finished at: {{time}}", { time: formatMediaDate(job.finished_at) })}</p>}
-    {job.error_message && <AdminAlert tone="error">{job.error_message}</AdminAlert>}
+    {job.error_message && <AdminAlert tone="error">{job.error_message_display ?? job.error_message}</AdminAlert>}
   </div>;
 }

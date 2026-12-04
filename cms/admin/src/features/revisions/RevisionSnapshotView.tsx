@@ -1,8 +1,8 @@
+import { metadataLabel } from '../../i18n/metadata.ts';
 import React from 'react';
 import { __ } from '../../i18n/index.tsx';
 import type { RevisionDetailDto } from '../../api/revisions.ts';
 import { RevisionMissingRefsNotice } from './RevisionMissingRefsNotice.tsx';
-
 export interface RevisionSnapshotViewProps {
   loadingDetail: boolean;
   detailError: string | null;
@@ -64,7 +64,7 @@ export const RevisionSnapshotView: React.FC<RevisionSnapshotViewProps> = ({
             {detailData.fields.map(f => (
               <div key={f.key} className="border-t border-zinc-100 pt-1.5">
                 <div className="font-medium text-zinc-900">
-                  {f.label}{' '}
+                  {metadataLabel(f, 'label', f.label)}{' '}
                   <code className="text-[11px] text-zinc-500">({f.key})</code>
                 </div>
                 <pre className="mt-1 whitespace-pre-wrap break-words rounded bg-zinc-50 p-2 font-mono text-[11px] text-zinc-700">

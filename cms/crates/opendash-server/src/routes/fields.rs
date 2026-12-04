@@ -1,6 +1,7 @@
 //! HTTP endpoints for unified dynamic select sources and entry resolution.
 //! SQL queries remain isolated in `storage/fields.rs`.
 
+use crate::l10n::host_extractors::HostQuery;
 use std::collections::BTreeSet;
 
 use axum::{
@@ -79,7 +80,7 @@ pub async fn options_source_get(
     State(db): State<SqlitePool>,
     Extension(themes_root): Extension<ThemeStoreRoot>,
     headers: HeaderMap,
-    Query(query): Query<OptionsSourceQuery>,
+    HostQuery(query): HostQuery<OptionsSourceQuery>,
 ) -> ApiResult<Response> {
     let session = require_session(&headers, &db).await?;
     let type_key = query
@@ -115,20 +116,43 @@ pub async fn options_source_get(
         actor_role,
     )
     .await?;
-    Ok((
+    let labels = if query.source == SelectOptionsSource::ContextFields {
+        items
+            .iter()
+            .enumerate()
+            .filter(|(_, item)| item.meta.as_deref() == Some("core"))
+            .map(
+                |(index, item)| crate::l10n::metadata_projection::MetadataBinding {
+                    pointer: format!("/items/{index}/label"),
+                    scope: crate::l10n::L10nScope::Core,
+                    domain: "opendash".to_owned(),
+                    msgid: item.label.clone(),
+                },
+            )
+            .collect()
+    } else {
+        Vec::new()
+    };
+    let mut response = (
         security_headers(),
         Json(OptionsSourceResponse {
             source: query.source,
             items,
         }),
     )
-        .into_response())
+        .into_response();
+    response
+        .extensions_mut()
+        .insert(crate::l10n::metadata_projection::TrustedMetadataLeaves(
+            labels,
+        ));
+    Ok(response)
 }
 
 pub async fn entries_resolve_get(
     State(db): State<SqlitePool>,
     headers: HeaderMap,
-    Query(query): Query<EntriesResolveQuery>,
+    HostQuery(query): HostQuery<EntriesResolveQuery>,
 ) -> ApiResult<Response> {
     let _session = require_session(&headers, &db).await?;
     let ids = parse_entry_resolve_ids(&query.ids)?;

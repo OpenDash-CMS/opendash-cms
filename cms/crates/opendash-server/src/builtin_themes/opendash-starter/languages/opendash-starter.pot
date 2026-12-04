@@ -75,3 +75,817 @@ msgstr ""
 
 msgid "No matching results found."
 msgstr ""
+
+msgid "1 column"
+msgstr ""
+
+msgid "2 columns"
+msgstr ""
+
+msgid "3 columns"
+msgstr ""
+
+msgid "4 columns"
+msgstr ""
+
+msgid "5 columns"
+msgstr ""
+
+msgid "6 columns"
+msgstr ""
+
+msgid "Alignment"
+msgstr ""
+
+msgid "Author"
+msgstr ""
+
+msgid "Author name"
+msgstr ""
+
+msgid "Avatar"
+msgstr ""
+
+msgid "Bordered"
+msgstr ""
+
+msgid "Brand name"
+msgstr ""
+
+msgid "CTA link (optional)"
+msgstr ""
+
+msgid "Center"
+msgstr ""
+
+msgid "Columns"
+msgstr ""
+
+msgid "Company / organization"
+msgstr ""
+
+msgid "Description"
+msgstr ""
+
+msgid "Description label"
+msgstr ""
+
+msgid "Feature List"
+msgstr ""
+
+msgid "Feature name"
+msgstr ""
+
+msgid "Features"
+msgstr ""
+
+msgid "Flat"
+msgstr ""
+
+msgid "Green"
+msgstr ""
+
+msgid "Icon"
+msgstr ""
+
+msgid "Icon (optional)"
+msgstr ""
+
+msgid "Icon Box"
+msgstr ""
+
+msgid "Icon color"
+msgstr ""
+
+msgid "Icon frame style"
+msgstr ""
+
+msgid "Job title"
+msgstr ""
+
+msgid "Left"
+msgstr ""
+
+msgid "Light background"
+msgstr ""
+
+msgid "Link (optional)"
+msgstr ""
+
+msgid "Logo (optional)"
+msgstr ""
+
+msgid "Logo Strip"
+msgstr ""
+
+msgid "Logos"
+msgstr ""
+
+msgid "Minimal"
+msgstr ""
+
+msgid "Neutral"
+msgstr ""
+
+msgid "Padding"
+msgstr ""
+
+msgid "Partner group title"
+msgstr ""
+
+msgid "Prefix"
+msgstr ""
+
+msgid "Primary"
+msgstr ""
+
+msgid "Pull Quote"
+msgstr ""
+
+msgid "Quote"
+msgstr ""
+
+msgid "Raised card"
+msgstr ""
+
+msgid "Role"
+msgstr ""
+
+msgid "Short description"
+msgstr ""
+
+msgid "Show monochrome logos (color on hover)"
+msgstr ""
+
+msgid "Show separators between items"
+msgstr ""
+
+msgid "Solid background"
+msgstr ""
+
+msgid "Stars (0 = hidden)"
+msgstr ""
+
+msgid "Statistics"
+msgstr ""
+
+msgid "Stats Bar"
+msgstr ""
+
+msgid "Suffix"
+msgstr ""
+
+msgid "Surface Style"
+msgstr ""
+
+msgid "Testimonial"
+msgstr ""
+
+msgid "Testimonial content"
+msgstr ""
+
+msgid "Thin border"
+msgstr ""
+
+msgid "Title"
+msgstr ""
+
+msgid "Title (optional)"
+msgstr ""
+
+msgid "Value"
+msgstr ""
+
+
+msgid "Align"
+msgstr ""
+
+msgid "Appearance"
+msgstr ""
+
+msgid "Archive"
+msgstr ""
+
+msgid "Auto"
+msgstr ""
+
+msgid "Background"
+msgstr ""
+
+msgid "Contact"
+msgstr ""
+
+msgid "Contain"
+msgstr ""
+
+msgid "Copy Link"
+msgstr ""
+
+msgid "Copy link"
+msgstr ""
+
+msgid "Cover"
+msgstr ""
+
+msgid "Custom"
+msgstr ""
+
+msgid "Custom label"
+msgstr ""
+
+msgid "Enabled"
+msgstr ""
+
+msgid "End"
+msgstr ""
+
+msgid "Footer"
+msgstr ""
+
+msgid "Gap"
+msgstr ""
+
+msgid "H1"
+msgstr ""
+
+msgid "H2"
+msgstr ""
+
+msgid "H3"
+msgstr ""
+
+msgid "Header"
+msgstr ""
+
+msgid "Heading"
+msgstr ""
+
+msgid "Home"
+msgstr ""
+
+msgid "Inline"
+msgstr ""
+
+msgid "Label"
+msgstr ""
+
+msgid "Language Switcher"
+msgstr ""
+
+msgid "Link"
+msgstr ""
+
+msgid "Menu Slot"
+msgstr ""
+
+msgid "Menu Source"
+msgstr ""
+
+msgid "Open link"
+msgstr ""
+
+msgid "Placeholder"
+msgstr ""
+
+msgid "Post"
+msgstr ""
+
+msgid "Posts"
+msgstr ""
+
+msgid "Right"
+msgstr ""
+
+msgid "Sidebar"
+msgstr ""
+
+msgid "Source"
+msgstr ""
+
+msgid "Start"
+msgstr ""
+
+msgid "Tag"
+msgstr ""
+
+msgid "Tagline"
+msgstr ""
+
+msgid "Taxonomy"
+msgstr ""
+
+msgid "Text color"
+msgstr ""
+
+msgid "Theme"
+msgstr ""
+
+msgid "Theme default"
+msgstr ""
+
+msgid "Top"
+msgstr ""
+
+msgid "1"
+msgstr ""
+
+msgid "2"
+msgstr ""
+
+msgid "2-Column Brand Story"
+msgstr ""
+
+msgid "3-Column Core Features Grid"
+msgstr ""
+
+msgid "3-Tier Pricing Table"
+msgstr ""
+
+msgid "A clean, flexible starting point for stories, pages and visual layouts."
+msgstr ""
+
+msgid "A question, an idea or a useful story — let us know."
+msgstr ""
+
+msgid "A space to think, build and share."
+msgstr ""
+
+msgid "Alternative text"
+msgstr ""
+
+msgid "Always"
+msgstr ""
+
+msgid "Archive introduction"
+msgstr ""
+
+msgid "Back home"
+msgstr ""
+
+msgid "Bookmark action"
+msgstr ""
+
+msgid "Footer Copyright"
+msgstr ""
+
+msgid "Bản quyền chân trang"
+msgstr ""
+
+msgid "Call-to-Action Banner"
+msgstr ""
+
+msgid "Card appearance"
+msgstr ""
+
+msgid "Collapsible questions and answers."
+msgstr ""
+
+msgid "Compare Starter, Pro, and Enterprise plans."
+msgstr ""
+
+msgid "Contact Action"
+msgstr ""
+
+msgid "Contact Description"
+msgstr ""
+
+msgid "Contact Title"
+msgstr ""
+
+msgid "Content gap"
+msgstr ""
+
+msgid "Content source"
+msgstr ""
+
+msgid "Corner radius"
+msgstr ""
+
+msgid "Custom image"
+msgstr ""
+
+msgid "Custom link"
+msgstr ""
+
+msgid "Custom summary"
+msgstr ""
+
+msgid "Custom text"
+msgstr ""
+
+msgid "Default (Standard Container)"
+msgstr ""
+
+msgid "Directory Description"
+msgstr ""
+
+msgid "Directory Eyebrow"
+msgstr ""
+
+msgid "Discover"
+msgstr ""
+
+msgid "Editable Post Card"
+msgstr ""
+
+msgid "Editorial"
+msgstr ""
+
+msgid "Editorial Action"
+msgstr ""
+
+msgid "Editorial Avatar"
+msgstr ""
+
+msgid "Editorial Description"
+msgstr ""
+
+msgid "Editorial Eyebrow"
+msgstr ""
+
+msgid "Editorial Title"
+msgstr ""
+
+msgid "Editorial team"
+msgstr ""
+
+msgid "Entry Tools"
+msgstr ""
+
+msgid "Entry archive navigation"
+msgstr ""
+
+msgid "Explore the collection"
+msgstr ""
+
+msgid "Eyebrow"
+msgstr ""
+
+msgid "Eyebrow source"
+msgstr ""
+
+msgid "Featured Action"
+msgstr ""
+
+msgid "Featured Badge"
+msgstr ""
+
+msgid "Featured Cover"
+msgstr ""
+
+msgid "Featured Excerpt"
+msgstr ""
+
+msgid "Featured Story"
+msgstr ""
+
+msgid "Featured Title"
+msgstr ""
+
+msgid "Featured hero section with CTA and three key metrics."
+msgstr ""
+
+msgid "Featured story"
+msgstr ""
+
+msgid "Field List"
+msgstr ""
+
+msgid "Field columns"
+msgstr ""
+
+msgid "Field gap"
+msgstr ""
+
+msgid "First Page"
+msgstr ""
+
+msgid "First page only"
+msgstr ""
+
+msgid "Fit"
+msgstr ""
+
+msgid "Follow your curiosity, one topic at a time."
+msgstr ""
+
+msgid "Font size"
+msgstr ""
+
+msgid "Font size source"
+msgstr ""
+
+msgid "Footer Brand"
+msgstr ""
+
+msgid "Footer Copyright Source"
+msgstr ""
+
+msgid "Footer Navigation"
+msgstr ""
+
+msgid "Frequently Asked Questions (FAQ)"
+msgstr ""
+
+msgid "Full Width (Builder)"
+msgstr ""
+
+msgid "Have something to share?"
+msgstr ""
+
+msgid "Header Badge"
+msgstr ""
+
+msgid "Header Badge Source"
+msgstr ""
+
+msgid "Header Brand"
+msgstr ""
+
+msgid "Header CTA Label"
+msgstr ""
+
+msgid "Header CTA URL"
+msgstr ""
+
+msgid "Header Cta"
+msgstr ""
+
+msgid "Header Cta Label Source"
+msgstr ""
+
+msgid "Header Cta Url Source"
+msgstr ""
+
+msgid "Header Language"
+msgstr ""
+
+msgid "Header Navigation"
+msgstr ""
+
+msgid "Header Search"
+msgstr ""
+
+msgid "Heading source"
+msgstr ""
+
+msgid "Hero Callout Title"
+msgstr ""
+
+msgid "Hero Description"
+msgstr ""
+
+msgid "Hero Eyebrow"
+msgstr ""
+
+msgid "Hero Layout"
+msgstr ""
+
+msgid "Hero Primary"
+msgstr ""
+
+msgid "Hero Secondary"
+msgstr ""
+
+msgid "Hero Title"
+msgstr ""
+
+msgid "Show Tagline"
+msgstr ""
+
+msgid "Hiện tagline"
+msgstr ""
+
+msgid "Show Header Search"
+msgstr ""
+
+msgid "Hiện ô tìm kiếm ở đầu trang"
+msgstr ""
+
+msgid "Home Action"
+msgstr ""
+
+msgid "Home Heading"
+msgstr ""
+
+msgid "Image position"
+msgstr ""
+
+msgid "Index"
+msgstr ""
+
+msgid "Introduction and customer testimonial."
+msgstr ""
+
+msgid "Invite visitors to get in touch."
+msgstr ""
+
+msgid "Landing Page (Hide Header & Footer)"
+msgstr ""
+
+msgid "Latest Title"
+msgstr ""
+
+msgid "Latest stories"
+msgstr ""
+
+msgid "Nhãn nút đầu trang"
+msgstr ""
+
+msgid "Nhãn đầu trang"
+msgstr ""
+
+msgid "Not Found 0"
+msgstr ""
+
+msgid "Not Found 1"
+msgstr ""
+
+msgid "Not Found 2"
+msgstr ""
+
+msgid "Not Found 3"
+msgstr ""
+
+msgid "Not Found Code"
+msgstr ""
+
+msgid "Not Found Description"
+msgstr ""
+
+msgid "Not Found Title"
+msgstr ""
+
+msgid "Ods-Button"
+msgstr ""
+
+msgid "Ods-Button Ods-Button-Secondary"
+msgstr ""
+
+msgid "Ods-Pill"
+msgstr ""
+
+msgid "On this page"
+msgstr ""
+
+msgid "One"
+msgstr ""
+
+msgid "Option Image"
+msgstr ""
+
+msgid "Option Link"
+msgstr ""
+
+msgid "Option Text"
+msgstr ""
+
+msgid "P"
+msgstr ""
+
+msgid "Page Fields"
+msgstr ""
+
+msgid "Page Other"
+msgstr ""
+
+msgid "Page Topics"
+msgstr ""
+
+msgid "Permalink"
+msgstr ""
+
+msgid "Placeholder Source"
+msgstr ""
+
+msgid "Popular Tags"
+msgstr ""
+
+msgid "Popular tags"
+msgstr ""
+
+msgid "Post Card"
+msgstr ""
+
+msgid "Posts Action"
+msgstr ""
+
+msgid "Read story"
+msgstr ""
+
+msgid "Related Title"
+msgstr ""
+
+msgid "Related stories"
+msgstr ""
+
+msgid "SaaS Hero & Stats Bar"
+msgstr ""
+
+msgid "Save in this browser"
+msgstr ""
+
+msgid "Search Action"
+msgstr ""
+
+msgid "Search Eyebrow"
+msgstr ""
+
+msgid "Search Heading"
+msgstr ""
+
+msgid "Search Title"
+msgstr ""
+
+msgid "Show Header Search Source"
+msgstr ""
+
+msgid "Show Tagline Source"
+msgstr ""
+
+msgid "Show labels"
+msgstr ""
+
+msgid "Single Fields"
+msgstr ""
+
+msgid "Single Navigation"
+msgstr ""
+
+msgid "Single Post Fields"
+msgstr ""
+
+msgid "Single Post Navigation"
+msgstr ""
+
+msgid "Site Tagline"
+msgstr ""
+
+msgid "Site Title"
+msgstr ""
+
+msgid "Skip featured entry"
+msgstr ""
+
+msgid "Span"
+msgstr ""
+
+msgid "Strong"
+msgstr ""
+
+msgid "Summary Source"
+msgstr ""
+
+msgid "Tagline Source"
+msgstr ""
+
+msgid "Taxonomy Eyebrow"
+msgstr ""
+
+msgid "Text link"
+msgstr ""
+
+msgid "Three"
+msgstr ""
+
+msgid "Three-column layout highlighting key strengths."
+msgstr ""
+
+msgid "Thêm chỉ số"
+msgstr ""
+
+msgid "Add metric"
+msgstr ""
+
+msgid "Add logo"
+msgstr ""
+
+msgid "Thêm logo"
+msgstr ""
+
+msgid "Add feature"
+msgstr ""
+
+msgid "Thêm tính năng"
+msgstr ""
+
+msgid "Title Source"
+msgstr ""
+
+msgid "Toc"
+msgstr ""
+
+msgid "Toc List"
+msgstr ""
+
+msgid "Toc Title"
+msgstr ""
+
+msgid "Two"
+msgstr ""
+
+msgid "Visibility"
+msgstr ""
+
+msgid "Đường dẫn nút đầu trang"
+msgstr ""

@@ -1,3 +1,4 @@
+import { metadataLabel } from '../i18n/metadata.ts';
 import { useI18n } from '../i18n/index.tsx';
 import { getBlockTreeSummary, getBlockVisibilityBadge } from './blockTreeSummary.ts';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -441,7 +442,7 @@ export function StudioBlockTree({
                     disabled={disabled || !canInsertBlockAt(document, compoundChild.schema, id, blockSchemas, contextTarget)}
                     onClick={() => onQuickAddBlock(id, compoundChild.block_id)}
                     className="mb-1 ml-3 mt-1.5 inline-flex items-center gap-1 rounded-full border border-zinc-200 bg-white px-2.5 py-1 text-left text-xs text-zinc-600 hover:border-sky-300 hover:bg-sky-50 hover:text-sky-700 disabled:opacity-50">
-                    <TreeIcon name="plus" />{__("Add {{title}}", { title: compoundChild.schema.title })}
+                    <TreeIcon name="plus" />{__("Add {{title}}", { title: metadataLabel(compoundChild.schema, 'title', compoundChild.schema.title) })}
                   </button>
                 ) : (
                   <button type="button" disabled={disabled || item.depth >= MAX_BUILDER_DEPTH} onClick={() => onAdd(id)}

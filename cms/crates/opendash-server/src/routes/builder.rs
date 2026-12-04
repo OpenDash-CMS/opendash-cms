@@ -1,3 +1,4 @@
+use crate::l10n::host_extractors::{HostBytes, HostPath};
 use std::sync::Arc;
 
 use axum::{
@@ -64,7 +65,7 @@ pub async fn builder() -> Response {
         None => (
             StatusCode::INTERNAL_SERVER_ERROR,
             [(header::CONTENT_TYPE, "text/plain; charset=utf-8")],
-            "Giao diện quản trị chưa được đóng gói.",
+            "Admin interface has not been bundled.",
         )
             .into_response(),
     }
@@ -113,7 +114,7 @@ pub async fn serve_asset(axum::extract::Path(path): axum::extract::Path<String>)
         None => (
             StatusCode::NOT_FOUND,
             [(header::CONTENT_TYPE, "text/plain; charset=utf-8")],
-            "Asset không tồn tại.",
+            "Asset does not exist.",
         )
             .into_response(),
     }
@@ -318,19 +319,16 @@ fn entry_builder_mutation_response(
     match result {
         Ok(open) => Ok(entry_builder_response(open)),
         Err(builder_storage::EntryBuilderMutationError::Api(error)) => Err(error),
-        Err(builder_storage::EntryBuilderMutationError::Veto(veto)) => Ok((
-            StatusCode::UNPROCESSABLE_ENTITY,
-            builder_headers(None),
-            Json(veto),
-        )
-            .into_response()),
+        Err(builder_storage::EntryBuilderMutationError::Veto(veto)) => Ok(
+            crate::l10n::error_policy::veto_response(veto, builder_headers(None)),
+        ),
     }
 }
 
 pub async fn entry_builder_get(
     State(db): State<SqlitePool>,
     headers: HeaderMap,
-    Path((type_key, id)): Path<(String, i64)>,
+    HostPath((type_key, id)): HostPath<(String, i64)>,
 ) -> ApiResult<Response> {
     let actor = require_session(&headers, &db).await?;
     validate_entry_builder_type(&type_key)?;
@@ -375,8 +373,8 @@ pub async fn entry_builder_put(
     State(db): State<SqlitePool>,
     State(hooks): State<Arc<HookDispatcher>>,
     headers: HeaderMap,
-    Path((type_key, id)): Path<(String, i64)>,
-    bytes: Bytes,
+    HostPath((type_key, id)): HostPath<(String, i64)>,
+    HostBytes(bytes): HostBytes,
 ) -> ApiResult<Response> {
     let actor = if type_key == "pattern" {
         require_admin_with_csrf(&headers, &db).await?
@@ -406,9 +404,9 @@ pub async fn entry_builder_preview(
     State(csp_policy): State<super::public::PublicCspPolicy>,
     Extension(themes_root): Extension<crate::routes::themes::ThemeStoreRoot>,
     headers: HeaderMap,
-    Path((type_key, id)): Path<(String, i64)>,
+    HostPath((type_key, id)): HostPath<(String, i64)>,
     RawQuery(raw): RawQuery,
-    bytes: Bytes,
+    HostBytes(bytes): HostBytes,
 ) -> ApiResult<Response> {
     let actor = if type_key == "pattern" {
         require_admin_with_csrf(&headers, &db).await?
@@ -458,8 +456,8 @@ pub async fn entry_builder_reset(
     State(db): State<SqlitePool>,
     State(hooks): State<Arc<HookDispatcher>>,
     headers: HeaderMap,
-    Path((type_key, id)): Path<(String, i64)>,
-    bytes: Bytes,
+    HostPath((type_key, id)): HostPath<(String, i64)>,
+    HostBytes(bytes): HostBytes,
 ) -> ApiResult<Response> {
     let actor = if type_key == "pattern" {
         require_admin_with_csrf(&headers, &db).await?

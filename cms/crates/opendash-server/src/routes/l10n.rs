@@ -1,3 +1,4 @@
+use crate::l10n::host_extractors::{HostJson, HostQuery};
 use std::collections::BTreeMap;
 use std::fs::{self, File};
 use std::io::Write;
@@ -74,7 +75,7 @@ fn parse_scope(raw: &str) -> ApiResult<L10nScope> {
         "theme" => Ok(L10nScope::Theme),
         "plugin" => Ok(L10nScope::Plugin),
         _ => Err(ApiError::bad_request(
-            "Phạm vi language pack phải là core, theme hoặc plugin.",
+            "The language pack scope must be core, theme or plugin.",
         )),
     }
 }
@@ -101,13 +102,13 @@ fn validate_domain(scope: L10nScope, raw: &str) -> ApiResult<String> {
     if scope == L10nScope::Core {
         if trimmed != "opendash" {
             return Err(ApiError::bad_request(
-                "Domain của core language pack phải là 'opendash'.",
+                "The core language pack domain must be 'opendash'.",
             ));
         }
         return Ok("opendash".to_owned());
     }
     if opendash_core::l10n::validate_extension_text_domain(trimmed).is_err() {
-        return Err(ApiError::bad_request("Text domain không hợp lệ."));
+        return Err(ApiError::bad_request("Invalid text domain."));
     }
     Ok(trimmed.to_owned())
 }
@@ -127,12 +128,13 @@ fn pack_stem(_scope: L10nScope, domain: &str, locale: &str) -> String {
 fn ensure_safe_l10n_dir_and_count(paths: &SitePaths, dir: &Path) -> ApiResult<usize> {
     let root = paths.languages_dir();
     if root.exists() {
-        crate::secrets::ensure_no_reparse_or_symlink(&root)
-            .map_err(|_| ApiError::bad_request("Thư mục languages/ chứa symlink không hợp lệ."))?;
+        crate::secrets::ensure_no_reparse_or_symlink(&root).map_err(|_| {
+            ApiError::bad_request("The languages/ directory contains an invalid symlink.")
+        })?;
     }
     if dir.exists() {
         crate::secrets::ensure_no_reparse_or_symlink(dir).map_err(|_| {
-            ApiError::bad_request("Thư mục con languages/ chứa symlink không hợp lệ.")
+            ApiError::bad_request("The languages/ subdirectory contains an invalid symlink.")
         })?;
     }
     let mut total = 0usize;
@@ -160,24 +162,25 @@ fn has_site_override(paths: &SitePaths, scope: L10nScope, domain: &str, locale: 
 
 fn write_file_atomic(target: &Path, bytes: &[u8]) -> Result<(), String> {
     if let Some(parent) = target.parent() {
-        fs::create_dir_all(parent).map_err(|e| format!("Không thể tạo thư mục: {e}"))?;
+        fs::create_dir_all(parent).map_err(|e| format!("Could not create directory: {e}"))?;
     }
     let file_name = target
         .file_name()
         .and_then(|n| n.to_str())
-        .ok_or_else(|| "Tên file không hợp lệ.".to_owned())?;
+        .ok_or_else(|| "Invalid file name.".to_owned())?;
     let seq = TMP_COUNTER.fetch_add(1, Ordering::Relaxed);
     let tmp_path = target.with_file_name(format!(".{file_name}.tmp-{}-{seq}", std::process::id()));
     {
-        let mut f = File::create(&tmp_path).map_err(|e| format!("Không thể tạo file tạm: {e}"))?;
+        let mut f =
+            File::create(&tmp_path).map_err(|e| format!("Could not create temporary file: {e}"))?;
         f.write_all(bytes)
-            .map_err(|e| format!("Không thể ghi file tạm: {e}"))?;
+            .map_err(|e| format!("Could not write temporary file: {e}"))?;
         f.sync_all()
-            .map_err(|e| format!("Không thể fsync file tạm: {e}"))?;
+            .map_err(|e| format!("Could not fsync temporary file: {e}"))?;
     }
     if let Err(err) = fs::rename(&tmp_path, target) {
         let _ = fs::remove_file(&tmp_path);
-        return Err(format!("Không thể thay thế file language pack: {err}"));
+        return Err(format!("Could not replace language pack file: {err}"));
     }
     Ok(())
 }
@@ -195,23 +198,22 @@ fn decode_base64(input: &str) -> ApiResult<Vec<u8>> {
     }
     let clean: Vec<u8> = input.bytes().filter(|b| !b.is_ascii_whitespace()).collect();
     if clean.len() % 4 != 0 {
-        return Err(ApiError::bad_request("Dữ liệu base64 không hợp lệ."));
+        return Err(ApiError::bad_request("Invalid base64 data."));
     }
     let mut out = Vec::with_capacity((clean.len() / 4) * 3);
     for chunk in clean.chunks_exact(4) {
-        let a = val(chunk[0]).ok_or_else(|| ApiError::bad_request("Base64 không hợp lệ."))?;
-        let b = val(chunk[1]).ok_or_else(|| ApiError::bad_request("Base64 không hợp lệ."))?;
+        let a = val(chunk[0]).ok_or_else(|| ApiError::bad_request("Invalid Base64."))?;
+        let b = val(chunk[1]).ok_or_else(|| ApiError::bad_request("Invalid Base64."))?;
         out.push((a << 2) | (b >> 4));
         if chunk[2] != b'=' {
-            let c = val(chunk[2]).ok_or_else(|| ApiError::bad_request("Base64 không hợp lệ."))?;
+            let c = val(chunk[2]).ok_or_else(|| ApiError::bad_request("Invalid Base64."))?;
             out.push((b << 4) | (c >> 2));
             if chunk[3] != b'=' {
-                let d =
-                    val(chunk[3]).ok_or_else(|| ApiError::bad_request("Base64 không hợp lệ."))?;
+                let d = val(chunk[3]).ok_or_else(|| ApiError::bad_request("Invalid Base64."))?;
                 out.push((c << 6) | d);
             }
         } else if chunk[3] != b'=' {
-            return Err(ApiError::bad_request("Padding base64 không hợp lệ."));
+            return Err(ApiError::bad_request("Invalid base64 padding."));
         }
     }
     Ok(out)
@@ -222,7 +224,7 @@ async fn reload_catalog_registry(state: &AppState) -> ApiResult<()> {
         .catalog_registry
         .reload_site_with_active_packages(&state.db, state.coordinator.paths())
         .await
-        .map_err(|e| ApiError::internal(format!("Không thể nạp lại catalog l10n: {e}")))?;
+        .map_err(|e| ApiError::internal(format!("Could not reload l10n catalog: {e}")))?;
     crate::cache::SiteCacheEpoch::global().bump();
     Ok(())
 }
@@ -322,17 +324,17 @@ pub async fn l10n_pack_upload(
     State(state): State<AppState>,
     crate::operations::AdmittedMutation(_lease): AdmittedMutation,
     headers: HeaderMap,
-    Json(req): Json<UploadLanguagePackRequest>,
+    HostJson(req): HostJson<UploadLanguagePackRequest>,
 ) -> ApiResult<Response> {
     require_admin_with_csrf(&headers, &state.db).await?;
     let scope = parse_scope(&req.scope)?;
     let domain = validate_domain(scope, &req.domain)?;
     let locale = canonicalize_locale_code(&req.locale)
-        .map_err(|_| ApiError::bad_request("Mã locale BCP47 không hợp lệ."))?;
+        .map_err(|_| ApiError::bad_request("Invalid BCP47 locale code."))?;
 
     let filename = req.filename.trim();
     if filename.contains('/') || filename.contains('\\') || filename.contains("..") {
-        return Err(ApiError::bad_request("Tên file không hợp lệ."));
+        return Err(ApiError::bad_request("Invalid file name."));
     }
     let lower_name = filename.to_ascii_lowercase();
     let is_po = if lower_name.ends_with(".po") {
@@ -341,7 +343,7 @@ pub async fn l10n_pack_upload(
         false
     } else {
         return Err(ApiError::bad_request(
-            "Chỉ hỗ trợ tải lên file .po hoặc .mo.",
+            "Only .po or .mo file uploads are supported.",
         ));
     };
 
@@ -349,11 +351,11 @@ pub async fn l10n_pack_upload(
     let max_bytes = if is_po { MAX_PO_BYTES } else { MAX_MO_BYTES };
     if bytes.is_empty() || bytes.len() > max_bytes {
         return Err(ApiError::bad_request(
-            "Kích thước file language pack vượt quá giới hạn 2 MiB hoặc rỗng.",
+            "The language pack file exceeds the 2 MiB limit or is empty.",
         ));
     }
     validate_language_pack_bytes(is_po, &bytes)
-        .map_err(|e| ApiError::bad_request(format!("File language pack không hợp lệ: {e}")))?;
+        .map_err(|e| ApiError::bad_request(format!("Invalid language pack file: {e}")))?;
 
     let dir = scope_dir(state.coordinator.paths(), scope);
     let existing_count = ensure_safe_l10n_dir_and_count(state.coordinator.paths(), &dir)?;
@@ -363,22 +365,22 @@ pub async fn l10n_pack_upload(
     for p in [&po_path, &mo_path] {
         if p.exists() {
             crate::secrets::ensure_no_reparse_or_symlink(p).map_err(|_| {
-                ApiError::bad_request("File language pack là symlink không hợp lệ.")
+                ApiError::bad_request("The language pack file is an invalid symlink.")
             })?;
         }
     }
     let needed_new = usize::from(!mo_path.exists()) + usize::from(is_po && !po_path.exists());
     if existing_count + needed_new > opendash_core::l10n::MAX_SITE_LANGUAGE_FILES {
         return Err(ApiError::bad_request(
-            "Thư mục languages/ đã đạt giới hạn 128 file.",
+            "The languages/ directory has reached the limit of 128 files.",
         ));
     }
 
     if is_po {
         let po_text = std::str::from_utf8(&bytes)
-            .map_err(|_| ApiError::bad_request("File .po phải là UTF-8 hợp lệ."))?;
+            .map_err(|_| ApiError::bad_request("The .po file must be valid UTF-8."))?;
         let mo_bytes = compile_po_to_mo(po_text)
-            .map_err(|e| ApiError::bad_request(format!("Không thể biên dịch file .po: {e}")))?;
+            .map_err(|e| ApiError::bad_request(format!("Could not compile .po file: {e}")))?;
         write_file_atomic(&po_path, &bytes).map_err(ApiError::internal)?;
         write_file_atomic(&mo_path, &mo_bytes).map_err(ApiError::internal)?;
     } else {
@@ -418,7 +420,7 @@ pub async fn l10n_pack_delete(
     let scope = parse_scope(&raw_scope)?;
     let domain = validate_domain(scope, &raw_domain)?;
     let locale = canonicalize_locale_code(&raw_locale)
-        .map_err(|_| ApiError::bad_request("Mã locale BCP47 không hợp lệ."))?;
+        .map_err(|_| ApiError::bad_request("Invalid BCP47 locale code."))?;
 
     let dir = scope_dir(state.coordinator.paths(), scope);
     let _ = ensure_safe_l10n_dir_and_count(state.coordinator.paths(), &dir)?;
@@ -429,16 +431,16 @@ pub async fn l10n_pack_delete(
     for path in [&po_path, &mo_path] {
         if path.exists() {
             crate::secrets::ensure_no_reparse_or_symlink(path).map_err(|_| {
-                ApiError::bad_request("File language pack là symlink không hợp lệ.")
+                ApiError::bad_request("The language pack file is an invalid symlink.")
             })?;
             fs::remove_file(path)
-                .map_err(|e| ApiError::internal(format!("Không thể xóa language pack: {e}")))?;
+                .map_err(|e| ApiError::internal(format!("Could not delete language pack: {e}")))?;
             removed = true;
         }
     }
     if !removed {
         return Err(ApiError::not_found(
-            "Không tìm thấy language pack tùy chỉnh để xóa.",
+            "No custom language pack was found to delete.",
         ));
     }
 
@@ -463,11 +465,11 @@ pub struct AdminCatalogQuery {
 pub async fn admin_i18n_catalog(
     State(state): State<AppState>,
     headers: HeaderMap,
-    Query(query): Query<AdminCatalogQuery>,
+    HostQuery(query): HostQuery<AdminCatalogQuery>,
 ) -> ApiResult<Response> {
     let raw_locale = query.locale.as_deref().unwrap_or("en");
     let Some(opt) = opendash_core::i18n::find_cms_locale(raw_locale) else {
-        return Err(ApiError::bad_request("Mã ngôn ngữ Admin không hợp lệ."));
+        return Err(ApiError::bad_request("Invalid Admin language code."));
     };
     let snap = state.catalog_registry.snapshot();
     let (etag, body_bytes): (String, Vec<u8>) =
@@ -488,7 +490,7 @@ pub async fn admin_i18n_catalog(
             .unwrap_or_else(|_| b"{}".to_vec());
             (etag, body)
         } else {
-            return Err(ApiError::not_found("Gói ngôn ngữ chưa được cài đặt."));
+            return Err(ApiError::not_found("The language pack is not installed."));
         };
 
     if headers

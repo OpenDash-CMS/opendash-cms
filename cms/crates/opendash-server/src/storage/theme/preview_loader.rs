@@ -27,13 +27,13 @@ pub async fn load_preview_active_theme_with_diagnostics(
 ) -> Result<ActiveTheme, PreviewLoadError> {
     opendash_core::id::validate_package_id(slug).map_err(ApiError::bad_request)?;
     if !valid_folder_slug(slug) {
-        return Err(ApiError::bad_request("Slug theme không hợp lệ.").into());
+        return Err(ApiError::bad_request("Invalid theme slug.").into());
     }
     let dir = themes_root.join(slug);
     let files = {
         let _guard = crate::package_fs::gate().read().await;
         if !dir.is_dir() {
-            return Err(ApiError::not_found("Không tìm thấy thư mục theme.").into());
+            return Err(ApiError::not_found("Theme folder not found.").into());
         }
         read_folder_theme_files(themes_root, slug)?
     };
@@ -49,6 +49,6 @@ pub async fn load_preview_active_theme_with_diagnostics(
         pkg.loader_templates,
         None,
     )?
-    .ok_or_else(|| ApiError::not_found("Không tải được theme preview."))?;
+    .ok_or_else(|| ApiError::not_found("Could not load theme preview."))?;
     Ok(active)
 }

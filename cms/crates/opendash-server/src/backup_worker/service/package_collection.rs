@@ -26,9 +26,11 @@ fn collect_dir_files_inner(
         let path = entry.path();
         ensure_no_reparse_or_symlink(&path)?;
         let meta = fs::symlink_metadata(&path)
-            .map_err(|_| ApiError::conflict("Lỗi đọc metadata mục trong thư mục gói."))?;
+            .map_err(|_| ApiError::conflict("Could not read package directory entry metadata."))?;
         if meta.file_type().is_symlink() {
-            return Err(ApiError::conflict("Từ chối symlink trong thư mục gói."));
+            return Err(ApiError::conflict(
+                "Symlinks are not allowed in package directories.",
+            ));
         }
         let rel = path
             .strip_prefix(pkg_root)
@@ -70,12 +72,12 @@ pub(super) fn collect_language_packs_for_snapshot(
         ensure_no_reparse_or_symlink(&dir)?;
         let rd = fs::read_dir(&dir).map_err(|_| {
             ApiError::conflict(String::from(
-                "Không đọc được thư mục languages/ để snapshot.",
+                "Could not read languages/ directory for snapshot.",
             ))
         })?;
         for entry in rd {
             let entry = entry.map_err(|_| {
-                ApiError::conflict(String::from("Lỗi đọc mục trong thư mục languages/."))
+                ApiError::conflict(String::from("Error reading entry in languages/ directory."))
             })?;
             let fname = entry.file_name().to_string_lossy().to_string();
             if fname.starts_with(".tmp-") {
@@ -89,7 +91,7 @@ pub(super) fn collect_language_packs_for_snapshot(
             count += 1;
             if count > opendash_core::l10n::MAX_SITE_LANGUAGE_FILES {
                 return Err(ApiError::conflict(String::from(
-                    "Số lượng tệp trong languages/ vượt quá giới hạn 128.",
+                    "The number of files in languages/ exceeds the limit of 128.",
                 )));
             }
             out.push(PlannedCopy {

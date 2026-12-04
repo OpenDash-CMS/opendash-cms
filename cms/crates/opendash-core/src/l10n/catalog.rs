@@ -248,7 +248,7 @@ pub fn validate_placeholders(source: &str, translated: &str) -> Result<(), L10nE
     let actual = extract_placeholders(translated);
     if expected != actual {
         return Err(L10nError::new(format!(
-            "Placeholder không khớp cho '{source}': cần {expected:?}, nhận {actual:?}."
+            "Placeholder mismatch for '{source}': expected {expected:?}, received {actual:?}."
         )));
     }
     Ok(())

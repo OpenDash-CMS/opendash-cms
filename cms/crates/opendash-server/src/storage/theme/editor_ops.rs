@@ -125,12 +125,12 @@ pub async fn create_folder_theme(
     validate_package_id(slug).map_err(ApiError::bad_request)?;
     if !valid_folder_slug(slug) || is_builtin_theme_slug(slug) {
         return Err(ApiError::bad_request(
-            "Slug theme không hợp lệ hoặc trùng built-in.",
+            "Invalid theme slug or collides with a built-in theme.",
         ));
     }
     let dir = themes_root.join(slug);
     if dir.exists() {
-        return Err(ApiError::conflict("Thư mục theme đã tồn tại."));
+        return Err(ApiError::conflict("The theme folder already exists."));
     }
 
     let display_name = name
@@ -147,7 +147,7 @@ pub async fn create_folder_theme(
     {
         let _guard = crate::package_fs::gate().write().await;
         if dir.exists() {
-            return Err(ApiError::conflict("Thư mục theme đã tồn tại."));
+            return Err(ApiError::conflict("The theme folder already exists."));
         }
         write_tree_to_dir(&dir, &files)?;
         sync_theme_metadata_after_disk_change(
@@ -253,12 +253,14 @@ pub async fn fork_theme_to_folder(
     validate_package_id(new_slug).map_err(|e| Err(ApiError::bad_request(e)))?;
     if !valid_folder_slug(new_slug) || is_builtin_theme_slug(new_slug) {
         return Err(Err(ApiError::bad_request(
-            "Slug theme mới không hợp lệ hoặc trùng built-in.",
+            "Invalid target theme slug or collides with a built-in theme.",
         )));
     }
     let dest_dir = themes_root.join(new_slug);
     if dest_dir.exists() {
-        return Err(Err(ApiError::conflict("Thư mục theme đích đã tồn tại.")));
+        return Err(Err(ApiError::conflict(
+            "The target theme folder already exists.",
+        )));
     }
 
     let mut files = {
@@ -269,24 +271,20 @@ pub async fn fork_theme_to_folder(
             crate::builtin_themes::builtin_starter_theme_files()
         } else {
             return Err(Err(ApiError::not_found(
-                "Không tìm thấy theme nguồn để fork.",
+                "Source theme for fork was not found.",
             )));
         }
     };
 
     let raw_manifest = files
         .get("theme.json")
-        .ok_or_else(|| Err(ApiError::bad_request("Theme nguồn thiếu theme.json.")))?;
-    let mut manifest_val: serde_json::Value =
-        serde_json::from_slice(raw_manifest).map_err(|e| {
-            Err(ApiError::bad_request(format!(
-                "theme.json không hợp lệ: {e}"
-            )))
-        })?;
+        .ok_or_else(|| Err(ApiError::bad_request("Source theme is missing theme.json.")))?;
+    let mut manifest_val: serde_json::Value = serde_json::from_slice(raw_manifest)
+        .map_err(|e| Err(ApiError::bad_request(format!("Invalid theme.json: {e}"))))?;
     let has_languages = files.keys().any(|k| k.starts_with("languages/"));
     let obj = manifest_val
         .as_object_mut()
-        .ok_or_else(|| Err(ApiError::bad_request("theme.json phải là JSON object.")))?;
+        .ok_or_else(|| Err(ApiError::bad_request("theme.json must be a JSON object.")))?;
     let old_theme_id = obj
         .get("theme_id")
         .and_then(|v| v.as_str())
@@ -350,7 +348,9 @@ pub async fn fork_theme_to_folder(
     {
         let _guard = crate::package_fs::gate().write().await;
         if dest_dir.exists() {
-            return Err(Err(ApiError::conflict("Thư mục theme đích đã tồn tại.")));
+            return Err(Err(ApiError::conflict(
+                "The target theme folder already exists.",
+            )));
         }
         write_tree_to_dir(&dest_dir, &files).map_err(Err)?;
         sync_theme_metadata_after_disk_change(
@@ -383,17 +383,17 @@ pub async fn delete_non_active_folder_theme(
 ) -> ApiResult<()> {
     validate_package_id(slug).map_err(ApiError::bad_request)?;
     if is_builtin_theme_slug(slug) {
-        return Err(ApiError::forbidden("Không thể xóa built-in theme."));
+        return Err(ApiError::forbidden("Built-in themes cannot be deleted."));
     }
     let active = get_active_selection(db).await?;
     if active.theme_id.as_deref() == Some(slug) {
-        return Err(ApiError::conflict("Không thể xóa theme đang kích hoạt."));
+        return Err(ApiError::conflict("The active theme cannot be deleted."));
     }
     let dir = themes_root.join(slug);
     {
         let _guard = crate::package_fs::gate().write().await;
         if !dir.is_dir() {
-            return Err(ApiError::not_found("Không tìm thấy thư mục theme."));
+            return Err(ApiError::not_found("Theme folder not found."));
         }
         crate::secrets::ensure_no_reparse_or_symlink(&dir)
             .map_err(|_| ApiError::bad_request("Thư mục theme chứa symlink không hợp lệ."))?;

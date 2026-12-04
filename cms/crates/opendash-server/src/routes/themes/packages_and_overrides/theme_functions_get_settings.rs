@@ -1,4 +1,5 @@
 use super::*;
+use crate::l10n::host_extractors::{HostBytes, HostPath, HostQuery};
 
 pub async fn theme_functions_get_settings(
     State(db): State<SqlitePool>,
@@ -151,8 +152,8 @@ pub async fn theme_active_action(
     >,
     State(hooks): State<Arc<crate::hooks::HookDispatcher>>,
     request_headers: HeaderMap,
-    Path(action_id): Path<String>,
-    bytes: Bytes,
+    HostPath(action_id): HostPath<String>,
+    HostBytes(bytes): HostBytes,
 ) -> ApiResult<Response> {
     let actor = require_session_with_csrf(&request_headers, &db).await?;
     let input_val: serde_json::Value = if bytes.is_empty() {
@@ -161,17 +162,20 @@ pub async fn theme_active_action(
         match serde_json::from_slice(&bytes) {
             Ok(v) => v,
             Err(e) => {
-                return Ok((
-                    StatusCode::BAD_REQUEST,
-                    Json(serde_json::json!({
-                        "success": false,
-                        "data": null,
-                        "error": format!("Dữ liệu đầu vào không phải JSON hợp lệ: {e}"),
-                        "code": "invalid_input",
-                        "correlation_id": ""
-                    })),
-                )
-                    .into_response());
+                return Ok(crate::l10n::error_policy::core_json_error(
+                    (
+                        StatusCode::BAD_REQUEST,
+                        Json(serde_json::json!({
+                            "success": false,
+                            "data": null,
+                            "error": format!("Dữ liệu đầu vào không phải JSON hợp lệ: {e}"),
+                            "code": "invalid_input",
+                            "correlation_id": ""
+                        })),
+                    )
+                        .into_response(),
+                    vec!["/error".to_owned()],
+                ));
             }
         }
     };
@@ -206,14 +210,18 @@ pub async fn theme_active_action(
             hooks.enqueue_plugin_action_hooks(principal, outcome.committed.as_ref(), lease);
             Ok((StatusCode::OK, Json(outcome.response)).into_response())
         }
-        Err((status, resp)) => Ok((status, Json(resp)).into_response()),
+        Err((status, resp)) => Ok(crate::l10n::error_policy::plugin_error_response(
+            (status, Json(&resp)).into_response(),
+            resp.code.as_deref(),
+            resp.core_origin,
+        )),
     }
 }
 
 pub async fn theme_functions_logs(
     State(db): State<SqlitePool>,
     request_headers: HeaderMap,
-    axum::extract::Query(query): axum::extract::Query<ThemeFunctionsLogsQuery>,
+    HostQuery(query): HostQuery<ThemeFunctionsLogsQuery>,
 ) -> ApiResult<Response> {
     require_admin(&request_headers, &db).await?;
     let limit = query.limit.unwrap_or(50);

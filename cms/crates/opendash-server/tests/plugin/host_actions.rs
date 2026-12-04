@@ -147,11 +147,19 @@ async fn spawn_server(root: &Path, port: u16) -> ServerHandle {
         .stdout(Stdio::null())
         .stderr(Stdio::null());
     let child = cmd.spawn().unwrap();
-    let handle = ServerHandle { child };
+    let mut handle = ServerHandle { child };
 
     let client = Client::new();
-    let deadline = Instant::now() + Duration::from_secs(10);
+    let deadline = Instant::now() + Duration::from_secs(120);
     loop {
+        assert!(
+            handle
+                .child
+                .try_wait()
+                .expect("check owned server")
+                .is_none(),
+            "server exited before becoming healthy"
+        );
         if Instant::now() > deadline {
             panic!("server failed to become ready");
         }

@@ -205,7 +205,7 @@ async fn read_file(
     let dir = resolved
         .theme_dir
         .as_deref()
-        .ok_or_else(|| ApiError::conflict("Theme không hỗ trợ đọc tệp trực tiếp."))?;
+        .ok_or_else(|| ApiError::conflict("The theme does not support reading files directly."))?;
     let _guard = crate::package_fs::gate().read().await;
     let target = dir.join(&rel_path);
     match fs::symlink_metadata(&target) {
@@ -222,7 +222,7 @@ async fn read_file(
         .map_err(ApiError::bad_request)?
         .min(V2_MAX_THEME_ASSET_TEXT_BYTES);
     let bytes = read_bounded_owned_file(dir, &target, cap)
-        .ok_or_else(|| ApiError::bad_request("Tệp vượt quá giới hạn đọc text."))?;
+        .ok_or_else(|| ApiError::bad_request("The file exceeds the text read size limit."))?;
     let content = String::from_utf8(bytes.clone())
         .map_err(|_| ApiError::unsupported_media_type("Tệp không phải UTF-8 hợp lệ."))?;
     let etag = format!("\"{}\"", sha256_hex(&bytes));
@@ -463,7 +463,7 @@ async fn validate_theme(
     let dir = resolved
         .theme_dir
         .as_deref()
-        .ok_or_else(|| ApiError::conflict("Theme không phải folder theme trên đĩa."))?;
+        .ok_or_else(|| ApiError::conflict("The theme is not an on-disk folder theme."))?;
     let files = {
         let _guard = crate::package_fs::gate().read().await;
         crate::theme::load_theme_files_from_dir(dir).map_err(ApiError::bad_request)?
@@ -510,7 +510,7 @@ async fn reload_theme(
     let (content_digest, file_digests) = compute_canonical_file_map_digest(&files);
     let pkg = validate_theme_files_detailed(files).map_err(validation_err_v1)?;
     if pkg.manifest.theme_id != resolved.theme_id {
-        return Err(ApiError::conflict("Theme ID trong theme.json không khớp.").into());
+        return Err(ApiError::conflict("The theme ID in theme.json does not match.").into());
     }
     let audit_actor = actor_from_v1(&actor);
     let is_active = {

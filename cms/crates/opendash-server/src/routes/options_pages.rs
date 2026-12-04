@@ -1,5 +1,6 @@
 //! Admin REST endpoints for Custom Options Pages and their multilingual values.
 
+use crate::l10n::host_extractors::{HostBytes, HostPath, HostQuery};
 use std::collections::BTreeMap;
 
 use axum::{
@@ -74,7 +75,7 @@ fn parse_body<T: serde::de::DeserializeOwned>(
 ) -> ApiResult<T> {
     payload
         .map(|Json(v)| v)
-        .map_err(|_| ApiError::bad_request("Dữ liệu JSON trang tùy chọn không hợp lệ."))
+        .map_err(|_| ApiError::bad_request("Invalid options page JSON data."))
 }
 
 pub async fn options_pages_list(
@@ -107,7 +108,7 @@ pub async fn options_page_update(
     crate::operations::AdmittedMutation(_lease): crate::operations::AdmittedMutation,
     State(db): State<SqlitePool>,
     headers: HeaderMap,
-    Path(page_key): Path<String>,
+    HostPath(page_key): HostPath<String>,
     payload: Result<Json<CustomOptionsPageInput>, JsonRejection>,
 ) -> ApiResult<impl IntoResponse> {
     require_admin_with_csrf(&headers, &db).await?;
@@ -122,14 +123,14 @@ pub async fn options_page_delete(
     crate::operations::AdmittedMutation(_lease): crate::operations::AdmittedMutation,
     State(db): State<SqlitePool>,
     headers: HeaderMap,
-    Path(page_key): Path<String>,
-    Query(query): Query<DeleteOptionsPageQuery>,
-    body: Bytes,
+    HostPath(page_key): HostPath<String>,
+    HostQuery(query): HostQuery<DeleteOptionsPageQuery>,
+    HostBytes(body): HostBytes,
 ) -> ApiResult<Response> {
     require_admin_with_csrf(&headers, &db).await?;
     if !body.is_empty() {
         return Err(ApiError::bad_request(
-            "Body của DELETE options-page phải rỗng.",
+            "The DELETE options-page body must be empty.",
         ));
     }
     let expected_version = parse_if_match(&headers)?;
@@ -157,8 +158,8 @@ async fn build_values_response(
 pub async fn options_page_values_get(
     State(db): State<SqlitePool>,
     headers: HeaderMap,
-    Path(key): Path<String>,
-    Query(query): Query<OptionsPageLocaleQuery>,
+    HostPath(key): HostPath<String>,
+    HostQuery(query): HostQuery<OptionsPageLocaleQuery>,
 ) -> ApiResult<impl IntoResponse> {
     let session = require_session(&headers, &db).await?;
     let page_ref = resolve_page_ref(&key);
@@ -178,8 +179,8 @@ pub async fn options_page_values_put(
     crate::operations::AdmittedMutation(_lease): crate::operations::AdmittedMutation,
     State(db): State<SqlitePool>,
     headers: HeaderMap,
-    Path(key): Path<String>,
-    Query(query): Query<OptionsPageLocaleQuery>,
+    HostPath(key): HostPath<String>,
+    HostQuery(query): HostQuery<OptionsPageLocaleQuery>,
     payload: Result<Json<PutOptionsPageValuesInput>, JsonRejection>,
 ) -> ApiResult<impl IntoResponse> {
     let session = require_session_with_csrf(&headers, &db).await?;

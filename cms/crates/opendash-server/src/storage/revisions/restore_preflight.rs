@@ -47,6 +47,7 @@ pub(super) fn veto_err(
     field_errors: BTreeMap<String, String>,
 ) -> RestoreError {
     RestoreError::ValidationVeto(ContentBeforeSaveVeto {
+        core_origin: true,
         code: code.to_owned(),
         message: message.into(),
         field_errors,

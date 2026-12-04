@@ -35,7 +35,7 @@ pub(in crate::storage) fn verify_supported_values(
     }
     if values.contains_key("excerpt") && !settings.supports(ContentSupport::Excerpt) {
         return Err(ApiError::unprocessable(
-            "Không thể chỉnh sửa 'excerpt' khi tính năng này bị tắt.",
+            "Cannot edit 'excerpt' while this feature is disabled.",
         ));
     }
     Ok(())

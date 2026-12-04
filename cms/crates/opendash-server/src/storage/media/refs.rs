@@ -61,7 +61,7 @@ async fn verify_active_media_with_kind_in_conn(
 ) -> ApiResult<()> {
     if !valid_media_id(id) {
         return Err(ApiError::bad_request(
-            "Media tham chiếu chưa có trong Media Library. Hãy chọn media đã upload.",
+            "The referenced media is not yet in the Media Library. Select media that has been uploaded.",
         ));
     }
     let state: Option<String> = match expected_kind {
@@ -82,10 +82,10 @@ async fn verify_active_media_with_kind_in_conn(
     match state.as_deref() {
         Some("active") => Ok(()),
         Some(_) => Err(ApiError::conflict(
-            "Media tham chiếu đang trong quá trình xóa; không thể tạo tham chiếu mới.",
+            "The referenced media is being deleted; new references cannot be created.",
         )),
         None => Err(ApiError::bad_request(
-            "Media tham chiếu chưa có trong Media Library. Hãy chọn media đã upload.",
+            "The referenced media is not yet in the Media Library. Select media that has been uploaded.",
         )),
     }
 }
