@@ -39,6 +39,7 @@ import { editorDraftStore } from './features/editor/EditorDraftStore.ts';
 import { MediaRoute } from './shell/MediaRoute.tsx';
 import { DashboardPage } from './features/dashboard/DashboardPage.tsx';
 import { ThemesPanel } from './features/themes/ThemesPanel.tsx';
+import { ThemeCodeEditorPage } from './features/theme-editor/ThemeCodeEditorPage.tsx';
 import { SeoPanel } from './features/seo/SeoPanel.tsx';
 import { ContactPanel } from './features/contact/ContactPanel.tsx';
 import { SmtpSettingsPanel } from './features/contact/SmtpSettingsPanel.tsx';
@@ -113,7 +114,8 @@ const AppContent: React.FC = () => {
   const { setters, evaluateRouteLeave, requestLeaveConfirmation, checkAnyDirtySync, clearAllDirty } = dirtyNavigation;
   const { content: setContentDirty, schema: markSchemaDirty, permalink: markPermalinkDirty, reading: markReadingDirty,
     settings: markSettingsDirty, tools: markToolsDirty, studio: markStudioDirty, studioTemplate: markStudioTemplateDirty,
-    posts: setPostsDirty, pages: setPagesDirty, patterns: markPatternsDirty, term: markTermDirty } = setters;
+    posts: setPostsDirty, pages: setPagesDirty, patterns: markPatternsDirty, term: markTermDirty,
+    themeEditor: markThemeEditorDirty } = setters;
   const [contentRevision, setContentRevision] = useState(0);
   const acceptedHashRef = useRef(window.location.hash || '#/dashboard');
   const historyIndexRef = useRef(0);
@@ -634,15 +636,28 @@ const AppContent: React.FC = () => {
         onApiError={handleApiError}
         onSavedSettingsOrTheme={() => setThemeRevision(v => v + 1)}
       /> : null}
-      themesContent={<ThemesPanel
-        mode={route.view === 'themes' && route.sub === 'install' ? 'install' : 'list'}
-        csrfToken={csrfToken}
-        onApiError={handleApiError}
-        devTheme={devTheme}
-        themeRevision={themeRevision}
-        onInstalled={() => setThemeRevision(value => value + 1)}
-        onActivated={() => setThemeRevision(value => value + 1)}
-      />}
+      themesContent={
+        route.view === 'themes' && route.sub === 'editor'
+          ? <ThemeCodeEditorPage
+              themeId={route.themeId}
+              csrfToken={csrfToken}
+              devTheme={devTheme}
+              themeRevision={themeRevision}
+              onNavigateHash={navigateHash}
+              onDirtyChange={markThemeEditorDirty}
+              onApiError={handleApiError}
+              onThemeChanged={() => setThemeRevision(value => value + 1)}
+            />
+          : <ThemesPanel
+              mode={route.view === 'themes' && route.sub === 'install' ? 'install' : 'list'}
+              csrfToken={csrfToken}
+              onApiError={handleApiError}
+              devTheme={devTheme}
+              themeRevision={themeRevision}
+              onInstalled={() => setThemeRevision(value => value + 1)}
+              onActivated={() => setThemeRevision(value => value + 1)}
+            />
+      }
       libraryContent={<TemplateLibraryPage key={`${siteInstanceId}:${user?.id ?? 'none'}:${user?.role ?? 'none'}`}
         user={user} csrfToken={csrfToken} themeRevision={themeRevision}
         onApiError={handleApiError} onNavigateHash={navigateHash}

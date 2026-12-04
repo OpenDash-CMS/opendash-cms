@@ -121,6 +121,8 @@ export function collectCandidates(root) {
     for (const m of text.matchAll(/\bmark_msgid\(\s*("(?:[^"\\]|\\.)*")\s*\)/g)) add(file, 'rust-marker', m[0], { domain: 'opendash', msgid: JSON.parse(m[1]), context: null });
     for (const m of text.matchAll(/\bApiError::(?:bad_request|unauthorized|forbidden|not_found|conflict|unprocessable|internal|precondition_failed)\(\s*(?:format!\(\s*)?("(?:[^"\\]|\\.)*")/g)) add(file, 'rust-error', m[0], { message: JSON.parse(m[1]) });
     for (const m of text.matchAll(/\b(?:Err|L10nError::new|with_hint)\(\s*(?:format!\(\s*)?("(?:[^"\\]|\\.)*")/g)) add(file, 'rust-error', m[0], { message: JSON.parse(m[1]) });
+    for (const m of text.matchAll(/\b(?:diag_err|bad_request_err|TemplateDiagnostic::new)\(\s*[^,\n]+,\s*[^,\n]+,\s*("(?:[^"\\]|\\.)*")/g)) add(file, 'rust-error', m[0], { message: JSON.parse(m[1]) });
+    for (const m of text.matchAll(/\bThemeValidationError::(?:from_diag|from_summary)\(\s*("(?:[^"\\]|\\.)*")/g)) add(file, 'rust-error', m[0], { message: JSON.parse(m[1]) });
     if (/\/(?:editor_panels|effective_schema)\.rs$/.test(file)) {
       for (const m of text.matchAll(/\b(?:core_panel|FieldSpec::new)\(\s*[^,]+,\s*[^,]+,\s*("(?:[^"\\]|\\.)*")/g)) add(file, 'unmarked-core-metadata', m[0]);
     }

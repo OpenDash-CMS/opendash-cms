@@ -119,9 +119,15 @@ pub(in crate::storage) async fn render_public_theme_segment(
     };
     let mut theme_sources = BTreeMap::new();
     let mut boundaries = Vec::new();
-    let initial =
-        template_sec::preview_csec_part_keys_with_theme_urls(name, source, ctx.url_policy)
-            .map_err(ApiError::bad_request)?;
+    let empty_loader = BTreeMap::new();
+    let loader_templates = ctx.active.map_or(&empty_loader, |a| &a.loader_templates);
+    let initial = template_sec::preview_csec_part_keys_with_loader(
+        name,
+        source,
+        loader_templates,
+        ctx.url_policy,
+    )
+    .map_err(ApiError::bad_request)?;
     let mut pending = vec![(initial, depth, stack.to_vec())];
     while let Some((edges, d, path)) = pending.pop() {
         for key in edges {
@@ -144,9 +150,10 @@ pub(in crate::storage) async fn render_public_theme_segment(
                 continue;
             }
             if let Some(child) = ctx.active.and_then(|a| a.parts.get(&key)) {
-                let edges = template_sec::preview_csec_part_keys_with_theme_urls(
+                let edges = template_sec::preview_csec_part_keys_with_loader(
                     &key,
                     child,
+                    loader_templates,
                     ctx.url_policy,
                 )
                 .map_err(ApiError::bad_request)?;
@@ -187,12 +194,13 @@ pub(in crate::storage) async fn render_public_theme_segment(
     }
     let mut preview = PreviewCompositionBudget::with_render_budget(budget.render_budget.clone());
     preview.expansions = budget.expansions;
-    let result = template_sec::render_preview_csec_fragment_with_theme_urls_and_config(
+    let result = template_sec::render_preview_csec_fragment_with_loader_and_config(
         name,
         source,
         template_sec::json_to_safe_value(ctx.theme_context),
         &theme_sources,
         &trusted,
+        loader_templates,
         &mut preview,
         ctx.url_policy,
         ctx.fmt_cfg,
@@ -239,7 +247,9 @@ pub(in crate::storage) async fn validate_effective_part_graph_in_tx(
             let children = if let Some(doc) = doc {
                 document_parts_and_slot_count_with_schemas(&doc, &schemas)?.0
             } else if let Some(source) = active.and_then(|a| a.parts.get(&part_key)) {
-                template_sec::preview_csec_part_keys_with_theme_urls(&key, source, &policy)
+                let empty_loader = BTreeMap::new();
+                let loader = active.map_or(&empty_loader, |a| &a.loader_templates);
+                template_sec::preview_csec_part_keys_with_loader(&key, source, loader, &policy)
                     .map_err(ApiError::bad_request)?
             } else {
                 Vec::new()

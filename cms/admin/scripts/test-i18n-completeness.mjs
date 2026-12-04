@@ -135,6 +135,19 @@ test('guard rejects English JSX, unmarked Vietnamese metadata and unknown dynami
   validator.write('cms/crates/opendash-core/src/validation.rs', 'fn x() { return Err("New English validation message"); }');
   assert.match(auditI18n(validator.dir).failures.join('\n'), /Unclassified rust-error/);
 });
+test('guard requires coverage for trusted theme diagnostics and their hints', () => {
+  for (const source of [
+    'diag_err(path, "invalid", "New host diagnostic")',
+    'bad_request_err(path, "invalid", "New host diagnostic")',
+    'TemplateDiagnostic::new(path, "invalid", "New host diagnostic")',
+    'ThemeValidationError::from_diag("New host diagnostic", diagnostic, error)',
+    'ThemeValidationError::from_summary("New host diagnostic", error)',
+    'diagnostic.with_hint("New host diagnostic")',
+  ]) {
+    const f = fixture(); f.write('cms/crates/opendash-server/src/theme/validation.rs', source);
+    assert.match(auditI18n(f.dir).failures.join('\n'), /Unclassified rust-error/);
+  }
+});
 test('an exact literal containing format placeholders does not prove runtime error coverage', () => {
   const f = fixture();
   f.write('cms/crates/opendash-core/src/validation.rs', 'fn x() { return Err(format!("Problem with {name}")); }');

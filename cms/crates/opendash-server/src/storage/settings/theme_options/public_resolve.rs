@@ -378,21 +378,9 @@ pub async fn get_active_merged_public_options_in_conn_for_locale_with_nonces(
     BTreeMap<String, serde_json::Value>,
     BTreeMap<String, serde_json::Value>,
 )> {
-    let active: Option<(String, String)> = if let Some(dev) =
-        crate::dev_mode::DevOverlayConfig::global()
-        && let Ok(Some(snap)) = dev.load_dev_theme()
-    {
-        Some((snap.manifest.theme_id, snap.manifest_json))
-    } else {
-        sqlx::query_as(
-            "SELECT r.theme_id, r.manifest_json
-             FROM runtime_theme_selection AS a
-             JOIN runtime_theme_revisions AS r ON r.revision_id = a.revision_id
-             WHERE a.id = 1 AND r.source_format = 'v1'",
-        )
-        .fetch_optional(&mut *conn)
+    let active = crate::storage::theme::resolve_live_manifest_in_conn(conn, None)
         .await?
-    };
+        .map(|resolved| (resolved.theme_id, resolved.resolved_manifest_json));
     let active_ref = active.as_ref().map(|(id, m)| (id.as_str(), m.as_str()));
     resolve_merged_public_options_with_overrides_in_conn_with_nonces(
         conn,
@@ -461,20 +449,9 @@ pub async fn get_active_public_theme_options_for_locale(
     BTreeMap<String, serde_json::Value>,
 )> {
     let mut conn = db.acquire().await?;
-    let active = if let Some(dev) = crate::dev_mode::DevOverlayConfig::global()
-        && let Ok(Some(snap)) = dev.load_dev_theme()
-    {
-        Some((snap.manifest.theme_id, snap.manifest_json))
-    } else {
-        sqlx::query_as::<_, (String, String)>(
-            "SELECT r.theme_id, r.manifest_json
-             FROM runtime_theme_selection AS a
-             JOIN runtime_theme_revisions AS r ON r.revision_id = a.revision_id
-             WHERE a.id = 1 AND r.source_format = 'v1'",
-        )
-        .fetch_optional(&mut *conn)
+    let active = crate::storage::theme::resolve_live_manifest_in_conn(&mut conn, None)
         .await?
-    };
+        .map(|resolved| (resolved.theme_id, resolved.resolved_manifest_json));
     let active_ref = active.as_ref().map(|(id, m)| (id.as_str(), m.as_str()));
     resolve_merged_public_options_with_overrides_in_conn_with_options(
         &mut conn,

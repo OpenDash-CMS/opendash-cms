@@ -62,14 +62,23 @@ where
     F: FnMut() -> Fut,
     Fut: std::future::Future<Output = crate::error::ApiResult<T>>,
 {
-    for attempt in 0..20 {
+    let deadline = tokio::time::Instant::now() + std::time::Duration::from_secs(15);
+    loop {
         let result = operation().await;
-        if !matches!(&result, Err(error) if error.0.as_u16() == 503) || attempt == 19 {
+        if !matches!(&result, Err(error) if error.0.as_u16() == 503) {
             return result;
         }
-        tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+        let Some(remaining) = deadline.checked_duration_since(tokio::time::Instant::now()) else {
+            return result;
+        };
+        if tokio::time::timeout(remaining, crate::package_fs::gate().read())
+            .await
+            .is_err()
+        {
+            return result;
+        }
+        tokio::task::yield_now().await;
     }
-    unreachable!()
 }
 #[allow(clippy::too_many_arguments)]
 async fn save_when_package_ready(

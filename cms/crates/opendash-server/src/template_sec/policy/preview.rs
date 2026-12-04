@@ -174,11 +174,50 @@ pub(crate) fn render_preview_csec_fragment_with_theme_urls_and_config(
     policy: &ThemeUrlPolicy,
     fmt_cfg: &RenderFormattingConfig,
 ) -> Result<String, &'static str> {
+    render_preview_csec_fragment_with_loader_and_config(
+        name,
+        source,
+        context,
+        theme_sources,
+        trusted_builder_parts,
+        &BTreeMap::new(),
+        budget,
+        policy,
+        fmt_cfg,
+    )
+}
+
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn render_preview_csec_fragment_with_loader_and_config(
+    name: &str,
+    source: &str,
+    context: Value,
+    theme_sources: &BTreeMap<String, String>,
+    trusted_builder_parts: &BTreeMap<String, String>,
+    loader_templates: &BTreeMap<String, String>,
+    budget: &mut PreviewCompositionBudget,
+    policy: &ThemeUrlPolicy,
+    fmt_cfg: &RenderFormattingConfig,
+) -> Result<String, &'static str> {
     if budget.fuel_remaining == 0 || budget.fuel_remaining > TEMPLATE_FUEL_LIMIT {
         return Err("Fuel preview không hợp lệ hoặc đã hết.");
     }
     if budget.expansions > MAX_COMPOSITION_EXPANSIONS {
         return Err("od_part vượt quá 32 lần mở rộng.");
+    }
+    if source_uses_loader_syntax(source)
+        || theme_sources.values().any(|s| source_uses_loader_syntax(s))
+    {
+        return render_preview_loader_fragment(
+            name,
+            source,
+            context,
+            theme_sources,
+            trusted_builder_parts,
+            loader_templates,
+            budget,
+            fmt_cfg,
+        );
     }
     let mut compiler = PreviewFragmentCompiler {
         theme_sources,
@@ -191,14 +230,14 @@ pub(crate) fn render_preview_csec_fragment_with_theme_urls_and_config(
     // Revalidate across source boundaries; the original source checks alone
     // cannot detect markup or syntax introduced by concatenation.
     validate_template_csec_with_usage_flags(name, &program, policy, true, true, true)?;
-    let mut env = restricted_environment_with_config(fmt_cfg);
+    let mut env = trusted_environment_with_config(fmt_cfg);
     // These sources are validated trusted theme HTML. Match the ordinary theme
     // evaluator for optional fields (for example a null Link's `.url` in an if).
     // Source validation, autoescaping and the shared budgets remain identical.
     env.set_undefined_behavior(UndefinedBehavior::Lenient);
     let local_icons = std::sync::Arc::new(std::sync::Mutex::new(LocalIconBatch::default()));
     let local_images = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
-    let local_hooks = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
+    let local_hooks = std::sync::Arc::new(std::sync::Mutex::new(Vec::<HookSlotInvocation>::new()));
     let overflowed = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
     install_icon_function(
         &mut env,
@@ -246,8 +285,33 @@ pub(crate) fn render_preview_csec_fragment_with_theme_urls_and_config(
     if shell.len() > MAX_RENDERED_HTML_BYTES {
         return Err("HTML render vượt quá giới hạn 512 KiB.");
     }
-    validate_html_and_css_context(shell, true, true, true)?;
+    validate_html_and_css_context(shell, true, true, false)?;
     let out = insert_preview_fragments(shell, &compiler.nonces)?;
+    finalize_preview_budget(
+        budget,
+        &local_icons,
+        &local_images,
+        &local_hooks,
+        &overflowed,
+        &compiler.nonces,
+        shell,
+        &out,
+    )?;
+    Ok(out)
+}
+
+#[allow(clippy::too_many_arguments)]
+pub(super) fn finalize_preview_budget(
+    budget: &mut PreviewCompositionBudget,
+    local_icons: &std::sync::Arc<std::sync::Mutex<LocalIconBatch>>,
+    local_images: &std::sync::Arc<std::sync::Mutex<Vec<(String, String)>>>,
+    local_hooks: &std::sync::Arc<std::sync::Mutex<Vec<HookSlotInvocation>>>,
+    overflowed: &std::sync::Arc<std::sync::atomic::AtomicBool>,
+    nonces: &BTreeMap<String, &str>,
+    shell: &str,
+    out: &str,
+) -> Result<(), &'static str> {
+    let _ = overflowed;
     let batch = local_icons
         .lock()
         .unwrap_or_else(|e| e.into_inner())
@@ -278,8 +342,7 @@ pub(crate) fn render_preview_csec_fragment_with_theme_urls_and_config(
     // Nonces are generated per source occurrence. Debit only fragments that
     // actually appeared after condition evaluation, rather than subtracting
     // one value per part key (which overcharged repeated references).
-    let opaque_bytes: usize = compiler
-        .nonces
+    let opaque_bytes: usize = nonces
         .iter()
         .filter(|(nonce, _)| shell.contains(nonce.as_str()))
         .map(|(_, html)| html.len())
@@ -290,7 +353,7 @@ pub(crate) fn render_preview_csec_fragment_with_theme_urls_and_config(
     if budget.html_bytes_used > MAX_RENDERED_HTML_BYTES {
         return Err("HTML composition exceeds 512 KiB.");
     }
-    Ok(out)
+    Ok(())
 }
 
 pub(crate) struct PreviewFragmentCompiler<'a> {

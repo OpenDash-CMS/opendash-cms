@@ -324,7 +324,7 @@ pub(super) fn finalize_theme_tag(
     if is_close {
         return Ok(ThemeHtmlState::Body);
     }
-    if tag_name == "form" && !form_has_action {
+    if tag_name == "form" && !form_has_action && !opts.allow_trusted_theme_markup {
         return Err("C-SEC requires <form> to have a valid action attribute.");
     }
     if tag_name == "link" && !(link_rel_stylesheet && link_has_valid_href) {

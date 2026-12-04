@@ -14,14 +14,14 @@ pub(in crate::storage) async fn current_editor_context(
             Some(&snapshot.manifest),
         ));
     }
-    let manifest: Option<String> = sqlx::query_scalar(
-        "SELECT r.manifest_json FROM runtime_theme_selection s JOIN runtime_theme_revisions r ON r.revision_id=s.revision_id WHERE s.id=1"
-    ).fetch_optional(&mut **tx).await?;
-    let manifest =
-        manifest.and_then(|m| serde_json::from_str::<opendash_core::theme::ThemeManifest>(&m).ok());
+    let Some(resolved) =
+        crate::storage::theme::resolve_live_manifest_in_conn(&mut **tx, None).await?
+    else {
+        return Ok(crate::theme::builder_context_for_manifest(target, None));
+    };
     Ok(crate::theme::builder_context_for_manifest(
         target,
-        manifest.as_ref(),
+        resolved.manifest.as_ref(),
     ))
 }
 
@@ -96,8 +96,13 @@ pub(in crate::storage) async fn validate_effective_roles_in_tx(
         let children = if let Some(doc) = &doc {
             document_parts_and_slot_count_with_schemas(doc, &schemas)?.0
         } else {
-            template_sec::preview_csec_part_keys_with_theme_urls(key, source, &url_policy)
-                .map_err(ApiError::bad_request)?
+            template_sec::preview_csec_part_keys_with_loader(
+                key,
+                source,
+                &active.loader_templates,
+                &url_policy,
+            )
+            .map_err(ApiError::bad_request)?
         };
         edges.insert(key.clone(), children);
         if let Some(doc) = doc {
@@ -135,11 +140,12 @@ pub(in crate::storage) async fn validate_effective_roles_in_tx(
         let mut children = document_parts_and_slot_count_with_schemas(&doc, &schemas)?.0;
         // Shell calls remain real graph edges although they are outside main.
         children.extend(
-            template_sec::preview_csec_part_keys_with_theme_urls(
+            template_sec::preview_csec_part_keys_with_loader(
                 &key,
                 &crate::theme::prepare_template_root_for_csec(source)
                     .map_err(ApiError::bad_request)?
                     .replace("{{ od_content() }}", ""),
+                &active.loader_templates,
                 &url_policy,
             )
             .map_err(ApiError::bad_request)?,
@@ -214,9 +220,10 @@ pub(in crate::storage) async fn dependency_fingerprint(
         };
         if let Some(source) = source {
             initial.extend(
-                template_sec::preview_csec_part_keys_with_theme_urls(
+                template_sec::preview_csec_part_keys_with_loader(
                     &target.canonical_key().map_err(ApiError::bad_request)?,
                     &source,
+                    &active.map_or_else(BTreeMap::new, |a| a.loader_templates.clone()),
                     &policy,
                 )
                 .map_err(ApiError::bad_request)?,
@@ -251,8 +258,10 @@ pub(in crate::storage) async fn dependency_fingerprint(
                 ));
             } else if let Some(source) = active.and_then(|a| a.parts.get(&key)) {
                 let policy = active_theme_url_policy(active)?;
+                let empty_loader = BTreeMap::new();
+                let loader = active.map_or(&empty_loader, |a| &a.loader_templates);
                 let children =
-                    template_sec::preview_csec_part_keys_with_theme_urls(&key, source, &policy)
+                    template_sec::preview_csec_part_keys_with_loader(&key, source, loader, &policy)
                         .map_err(ApiError::bad_request)?;
                 pending.push((children, depth + 1));
             }

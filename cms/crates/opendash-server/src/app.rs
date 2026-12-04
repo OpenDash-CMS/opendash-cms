@@ -496,6 +496,9 @@ pub fn build_router_with_telemetry(
         .route("/api/admin/plugins/{id}/unregister",post(crate::routes::themes::package_lifecycle::unregister_plugin))
         .route("/api/admin/plugins/{id}/package",put(crate::routes::themes::package_lifecycle::update_plugin).layer(DefaultBodyLimit::max(MAX_PLUGIN_ZIP_BYTES)))
         .route("/api/admin/themes/{theme_id}/revisions/{revision_id}", axum::routing::delete(crate::routes::themes::theme_revision_delete))
+        .route("/api/admin/themes/{theme_id}/files", get(crate::routes::themes::file_editor::list_files))
+        .route("/api/admin/themes/{theme_id}/files/{*path}", get(crate::routes::themes::file_editor::read_file).put(crate::routes::themes::file_editor::put_file).delete(crate::routes::themes::file_editor::delete_file).layer(DefaultBodyLimit::max(crate::package::V2_MAX_THEME_ASSET_TEXT_BYTES + 64 * 1024)))
+        .route("/api/admin/themes/{theme_id}/reload", post(crate::routes::themes::file_editor::reload_theme))
         .route("/api/admin/themes/active/layouts", get(crate::routes::themes::active_layouts))
         .route(
             "/api/admin/themes/active/functions/settings",
@@ -512,10 +515,7 @@ pub fn build_router_with_telemetry(
             "/api/admin/themes/active/functions/logs",
             get(crate::routes::themes::theme_functions_logs),
         )
-        .route(
-            "/api/admin/dev/sync",
-            post(crate::routes::themes::dev_sync).layer(DefaultBodyLimit::max(4096)),
-        )
+        .route("/api/admin/dev/sync", post(crate::routes::themes::dev_sync).layer(DefaultBodyLimit::max(4096)))
         .route(
             "/api/themes/{theme_id}/options",
             get(theme_options_get)

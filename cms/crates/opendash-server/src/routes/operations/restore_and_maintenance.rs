@@ -172,6 +172,8 @@ pub async fn activate_recovery(
 
     crate::config::persist_clear_safe_mode(paths)?;
     state.recovery.set_safe_mode(false);
+    crate::storage::theme::sync_restored_folder_themes_in_db(&state.db, &paths.themes_dir())
+        .await?;
     let _ = state
         .catalog_registry
         .reload_site_with_active_packages(&state.db, paths)

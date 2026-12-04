@@ -142,7 +142,10 @@ pub(crate) fn step_theme_raw_char(
                     if css_buf.len() > MAX_RENDERED_HTML_BYTES {
                         return Err("Khối <style> vượt giới hạn 512 KiB.");
                     }
-                    validate_safe_css(&css_buf)?;
+                    super::super::css_trust::validate_style_tag_css(
+                        &css_buf,
+                        opts.allow_trusted_theme_markup,
+                    )?;
                     return Ok(ThemeHtmlState::Body);
                 }
                 if ascii.is_some_and(|b| is_ascii_html_whitespace(b) || b == b'/') {

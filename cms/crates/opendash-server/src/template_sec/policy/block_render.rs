@@ -155,7 +155,7 @@ pub fn compile_block_template_base_env(
     block_id: &str,
     template_source: &str,
 ) -> Result<std::sync::Arc<Environment<'static>>, &'static str> {
-    let mut env = trusted_environment_core();
+    let mut env = trusted_block_environment_core();
     env.add_template_owned(block_id.to_owned(), template_source.to_owned())
         .map_err(|_| "Không thể biên dịch template block.")?;
     Ok(std::sync::Arc::new(env))
@@ -238,7 +238,8 @@ pub fn render_block_csec_compiled(
         None => Value::from_pairs(std::iter::empty::<(String, Value)>()),
     };
 
-    ctx_map.insert("options".to_owned(), options_value);
+    ctx_map.insert("options".to_owned(), options_value.clone());
+    ctx_map.insert("theme_options".to_owned(), options_value);
     ctx_map.insert("site_options".to_owned(), site_options_value);
     ctx_map.insert("menus".to_owned(), menus_value);
     ctx_map.insert("od_is_preview".to_owned(), Value::from(inputs.is_preview));
@@ -342,7 +343,7 @@ pub fn render_block_csec_compiled(
     if shell.len() > MAX_RENDERED_HTML_BYTES {
         return Err("HTML render của block vượt quá giới hạn 512 KiB.");
     }
-    validate_html_and_css_context(shell, true, true, true)?;
+    validate_html_and_css_context(shell, true, true, false)?;
 
     let out = match inputs.local_richtext_nonces {
         Some(rt) if !rt.is_empty() => rt.substitute_into_document(shell.to_owned())?,

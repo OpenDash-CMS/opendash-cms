@@ -15,6 +15,7 @@ import urllib.request
 from playwright.sync_api import expect, sync_playwright
 from e2e_helpers import admin_login, api_json, free_port, set_cms_locale, stop_server
 from cms_i18n_package_checks import package_checks
+from cms_i18n_theme_editor_checks import theme_editor_checks
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 
@@ -174,6 +175,7 @@ def run(args, report):
                     assert page.evaluate("tinymce.get().filter(e => e.initialized).every(e => e.options.get('language') === document.documentElement.lang.slice(0,2))")
                     page.screenshot(path=str(output.parent / f"editor-{locale}.png"), full_page=True)
                     report["checks"].append(f"{locale}-metadata-raw-equality-author-collisions-token-and-admin-routes")
+                    theme_editor_checks(ctx, page, base, csrf, locale, report["checks"])
                 assert report["token_errors"]["en"]["message"] != report["token_errors"]["vi"]["message"]
                 # Editor permission stays narrower than Admin; content/UI locales remain independent.
                 api_json(ctx, "POST", base, "/api/admin/users", {"username": "i18n_editor", "password": password, "role": "editor"}, csrf, expected=201)

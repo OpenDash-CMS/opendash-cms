@@ -37,13 +37,37 @@ impl ThemeCompositionCache {
         content_kind: CsecContentKind,
         policy: &ThemeUrlPolicy,
     ) -> Result<Arc<CompiledCsecComposition>, &'static str> {
+        self.get_or_compile_with_loader(
+            revision_digest,
+            target_key,
+            source,
+            parts,
+            &BTreeMap::new(),
+            content_kind,
+            policy,
+        )
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    pub fn get_or_compile_with_loader(
+        &self,
+        revision_digest: &str,
+        target_key: &str,
+        source: &str,
+        parts: &BTreeMap<String, String>,
+        loader_templates: &BTreeMap<String, String>,
+        content_kind: CsecContentKind,
+        policy: &ThemeUrlPolicy,
+    ) -> Result<Arc<CompiledCsecComposition>, &'static str> {
         let compile = || {
-            validate_and_compile_csec_composition_with_theme_urls(
+            validate_and_compile_csec_composition_with_loader(
                 target_key,
                 source,
                 parts,
+                loader_templates,
                 content_kind,
                 policy,
+                is_taxonomy_target_name(target_key),
             )
             .map(Arc::new)
         };
@@ -66,7 +90,11 @@ impl ThemeCompositionCache {
                 CsecContentKind::Index => 1,
                 CsecContentKind::NonEntry => 2,
             },
-            entry_fields_key: policy.entry_fields_fingerprint(),
+            entry_fields_key: format!(
+                "{}{}",
+                policy.entry_fields_fingerprint(),
+                loader_fingerprint_suffix(loader_templates),
+            ),
         };
         if let Some(found) = self
             .inner
@@ -254,74 +282,10 @@ impl CompiledCsecComposition {
                         }
                     }
                     let tpl_res = state.env().get_template(tpl_name).and_then(|t| {
-                        let ctx = if merged.is_empty() {
-                            state
-                                .lookup("site")
-                                .map(|_| {
-                                    Value::from_iter(
-                                        [
-                                            "site",
-                                            "menus",
-                                            "options",
-                                            "site_options",
-                                            "theme_options",
-                                            "custom_options",
-                                            "theme_assets",
-                                            "route",
-                                            "locale",
-                                            "t",
-                                            "entry",
-                                            "entries",
-                                            "pagination",
-                                            "breadcrumbs",
-                                            "taxonomy",
-                                            "search",
-                                            "related_entries",
-                                            "recent_posts",
-                                            "taxonomies",
-                                            "previous_url",
-                                            "next_url",
-                                            "archive_url",
-                                            "content_type",
-                                        ]
-                                        .into_iter()
-                                        .filter_map(|k| {
-                                            state.lookup(k).map(|v| (k.to_string(), v))
-                                        }),
-                                    )
-                                })
-                                .unwrap_or_else(|| Value::from(BTreeMap::<String, Value>::new()))
+                        let ctx = if merged.is_empty() && state.lookup("site").is_none() {
+                            Value::from(BTreeMap::<String, Value>::new())
                         } else {
-                            let mut base: BTreeMap<String, Value> = [
-                                "site",
-                                "menus",
-                                "options",
-                                "site_options",
-                                "theme_options",
-                                "custom_options",
-                                "theme_assets",
-                                "route",
-                                "locale",
-                                "t",
-                                "entry",
-                                "entries",
-                                "pagination",
-                                "breadcrumbs",
-                                "taxonomy",
-                                "search",
-                                "related_entries",
-                                "recent_posts",
-                                "taxonomies",
-                                "previous_url",
-                                "next_url",
-                                "archive_url",
-                                "content_type",
-                            ]
-                            .into_iter()
-                            .filter_map(|k| state.lookup(k).map(|v| (k.to_string(), v)))
-                            .collect();
-                            base.extend(merged);
-                            Value::from(base)
+                            collect_part_inherited_context(state, merged)
                         };
                         t.render(ctx)
                     });
@@ -356,7 +320,7 @@ impl CompiledCsecComposition {
         if shell.len() > MAX_RENDERED_HTML_BYTES {
             return Err("HTML render vượt quá giới hạn 512 KiB.");
         }
-        validate_html_and_css_context(&shell, true, true, true)?;
+        validate_html_and_css_context(&shell, true, true, false)?;
         let out = if let Some(nonce) = nonce {
             let calls = if self.uses_loader_mode {
                 content_calls.load(std::sync::atomic::Ordering::SeqCst)

@@ -32373,3 +32373,596 @@ msgstr "{0}:1:1: Phần mẫu không được chứa một tài liệu HTML đ�
 
 msgid "restore_taxonomy_conflict: taxonomy_single_selection_violation: Taxonomy '{0}' allows selecting at most 1 term."
 msgstr "restore_taxonomy_conflict: taxonomy_single_selection_violation: Taxonomy '{0}' chỉ cho phép chọn tối đa 1 term."
+
+#: admin:theme.editor
+msgid "Discard unsaved changes in the current file and continue?"
+msgstr "Hủy các thay đổi chưa lưu trong tệp hiện tại và tiếp tục?"
+
+#: admin:theme.editor
+msgid "Saved {{path}}."
+msgstr "Đã lưu {{path}}."
+
+#: admin:theme.editor
+msgid "Could not save theme file."
+msgstr "Không thể lưu tệp theme."
+
+#: admin:theme.editor
+msgid "Created {{path}}."
+msgstr "Đã tạo {{path}}."
+
+#: admin:theme.editor
+msgid "Deleted {{path}}."
+msgstr "Đã xóa {{path}}."
+
+#: admin:theme.editor
+msgid "Could not delete theme file."
+msgstr "Không thể xóa tệp theme."
+
+#: admin:theme.editor
+msgid "Reloaded theme {{theme}} ({{version}})."
+msgstr "Đã nạp lại theme {{theme}} ({{version}})."
+
+#: admin:theme.editor
+msgid "Could not reload theme from disk."
+msgstr "Không thể nạp lại theme từ đĩa."
+
+#: admin:theme.editor
+msgid "Theme code editor"
+msgstr "Trình sửa mã theme"
+
+#: admin:theme.editor
+msgid "Select theme"
+msgstr "Chọn theme"
+
+#: admin:theme.editor
+msgid "Back to Themes"
+msgstr "Quay lại Giao diện"
+
+#: admin:theme.editor
+msgid "Reload from Disk"
+msgstr "Nạp lại từ đĩa"
+
+#: admin:theme.editor
+msgid "No folder themes found on disk."
+msgstr "Không tìm thấy folder theme nào trên đĩa."
+
+#: admin:theme.editor
+msgid "Delete theme file"
+msgstr "Xóa tệp theme"
+
+#: admin:theme.editor
+msgid "Delete {{path}} from disk? This cannot be undone."
+msgstr "Xóa {{path}} khỏi đĩa? Thao tác này không thể hoàn tác."
+
+#: admin:theme.editor
+msgid "Discard & continue"
+msgstr "Hủy & tiếp tục"
+
+#: admin:theme.editor
+msgid "Safe Mode is active. Theme files are read-only until recovery is completed."
+msgstr "Chế độ An toàn (Safe Mode) đang bật. Tệp theme chỉ đọc cho đến khi hoàn tất khôi phục."
+
+#: admin:theme.editor
+msgid "Immutable ZIP revisions cannot be edited directly. Install a folder theme to edit live."
+msgstr "Phiên bản ZIP bất biến không thể sửa trực tiếp. Hãy cài folder theme để sửa trực tiếp trên đĩa."
+
+#: admin:theme.editor
+msgid "--dev-theme overlay is mounted for {{theme}}; public pages may serve the dev overlay folder."
+msgstr "Đang gắn lớp phủ --dev-theme cho {{theme}}; trang công khai có thể phục vụ từ thư mục dev."
+
+#: admin:theme.editor
+msgid "Manifest"
+msgstr "Manifest"
+
+#: admin:theme.editor
+msgid "Functions"
+msgstr "Functions"
+
+#: admin:theme.editor
+msgid "Template parts"
+msgstr "Thành phần mẫu (Template parts)"
+
+#: admin:theme.editor
+msgid "Partials & layouts"
+msgstr "Partial & layout"
+
+#: admin:theme.editor
+msgid "Assets"
+msgstr "Tài nguyên (Assets)"
+
+#: admin:theme.editor
+msgid "Icons"
+msgstr "Biểu tượng (Icons)"
+
+#: admin:theme.editor
+msgid "Languages"
+msgstr "Ngôn ngữ"
+
+#: admin:theme.editor
+msgid "Documentation"
+msgstr "Tài liệu"
+
+#: admin:theme.editor
+msgid "Other"
+msgstr "Khác"
+
+#: admin:theme.editor
+msgid "Enter a lowercase kebab-case slug (a-z, 0-9, -)."
+msgstr "Nhập slug chữ thường kebab-case (a-z, 0-9, -)."
+
+#: admin:theme.editor
+msgid "Could not create file."
+msgstr "Không thể tạo tệp."
+
+#: admin:theme.editor
+msgid "Files ({{count}})"
+msgstr "Tệp ({{count}})"
+
+#: admin:theme.editor
+msgid "New file"
+msgstr "Tệp mới"
+
+#: admin:theme.editor
+msgid "Filter files…"
+msgstr "Lọc tệp…"
+
+#: admin:theme.editor
+msgid "Filter files"
+msgstr "Lọc tệp"
+
+#: admin:theme.editor
+msgid "No matching files."
+msgstr "Không có tệp phù hợp."
+
+#: admin:theme.editor
+msgid "Create theme file"
+msgstr "Tạo tệp theme"
+
+#: admin:theme.editor
+msgid "Choose a preset template or block skeleton to scaffold cleanly."
+msgstr "Chọn mẫu có sẵn hoặc khung block để khởi tạo nhanh."
+
+#: admin:theme.editor
+msgid "Preset"
+msgstr "Mẫu tạo sẵn"
+
+#: admin:theme.editor
+msgid "Page template (page-<slug>.html)"
+msgstr "Mẫu trang (page-<slug>.html)"
+
+#: admin:theme.editor
+msgid "Single CPT template (single-<type>.html)"
+msgstr "Mẫu CPT chi tiết (single-<type>.html)"
+
+#: admin:theme.editor
+msgid "Template part (template-part/<key>.html)"
+msgstr "Thành phần mẫu (template-part/<key>.html)"
+
+#: admin:theme.editor
+msgid "MiniJinja partial (partials/<name>.html)"
+msgstr "MiniJinja partial (partials/<name>.html)"
+
+#: admin:theme.editor
+msgid "Stylesheet (assets/<name>.css)"
+msgstr "Stylesheet (assets/<name>.css)"
+
+#: admin:theme.editor
+msgid "New block (blocks/<slug>/block.json + render.html)"
+msgstr "Block mới (blocks/<slug>/block.json + render.html)"
+
+#: admin:theme.editor
+msgid "Select a file from the tree to inspect or edit."
+msgstr "Chọn một tệp từ cây thư mục để xem hoặc chỉnh sửa."
+
+#: admin:theme.editor
+msgid "Binary asset (Read-only)"
+msgstr "Tài nguyên nhị phân (Chỉ đọc)"
+
+#: admin:theme.editor
+msgid "Public URL: {{url}}"
+msgstr "URL công khai: {{url}}"
+
+#: admin:theme.editor
+msgid "This file changed on disk since you opened it (412 ETag mismatch)."
+msgstr "Tệp này đã thay đổi trên đĩa sau khi bạn mở (lệch ETag 412)."
+
+#: admin:theme.editor
+msgid "Overwrite with latest ETag"
+msgstr "Ghi đè bằng ETag mới nhất"
+
+#: admin:theme.editor
+msgid "Ln {{line}}, Col {{col}}"
+msgstr "Dòng {{line}}, Cột {{col}}"
+
+#: admin:theme.editor
+msgid "Validation diagnostics ({{count}})"
+msgstr "Lỗi kiểm tra hợp lệ ({{count}})"
+
+#: admin:theme.editor
+msgid "Edit Code"
+msgstr "Sửa mã"
+
+#: admin:theme.editor
+msgid "Could not load theme files."
+msgstr "Không thể tải danh sách tệp theme."
+
+#: admin:theme.editor
+msgid "Could not read theme file."
+msgstr "Không thể đọc tệp theme."
+
+
+#: server:theme-integration
+msgid "duplicate_template_target: Two template files resolve to the same canonical target."
+msgstr "duplicate_template_target: Phát hiện hai file template cùng trỏ tới một target chuẩn."
+
+#: server:theme-integration
+msgid "Could not read package directory entry metadata."
+msgstr "Lỗi đọc metadata mục trong thư mục gói."
+
+#: server:theme-integration
+msgid "Symlinks are not allowed in package directories."
+msgstr "Từ chối symlink trong thư mục gói."
+
+#: server:theme-integration
+msgid "Dev theme exceeds the total size limit of 64 MiB."
+msgstr "Theme dev vượt quá giới hạn tổng kích thước 64 MiB."
+
+#: server:theme-integration
+msgid "Dev theme declares an asset missing from the directory."
+msgstr "Theme dev khai báo asset không tồn tại trong thư mục."
+
+#: server:theme-integration
+msgid "Binary files cannot be opened in the code editor."
+msgstr "Không hỗ trợ mở tệp nhị phân trong trình soạn mã."
+
+#: server:theme-integration
+msgid "Immutable theme revisions do not support direct file reads."
+msgstr "Theme revision bất biến không hỗ trợ đọc tệp trực tiếp."
+
+#: server:theme-integration
+msgid "The theme file path contains an invalid symlink."
+msgstr "Đường dẫn file theme chứa symlink không hợp lệ."
+
+#: server:theme-integration
+msgid "Theme file not found."
+msgstr "Không tìm thấy tệp theme."
+
+#: server:theme-integration
+msgid "Could not read theme file: {0}"
+msgstr "Lỗi đọc file theme: {0}"
+
+#: server:theme-integration
+msgid "The file exceeds the text read limit or is unsafe."
+msgstr "Tệp vượt quá giới hạn đọc text hoặc không an toàn."
+
+#: server:theme-integration
+msgid "The file is not valid UTF-8."
+msgstr "Tệp không phải UTF-8 hợp lệ."
+
+#: server:theme-integration
+msgid "Invalid ETag."
+msgstr "ETag không hợp lệ."
+
+#: server:theme-integration
+msgid "JSON payload must have the shape {\"content\": string}."
+msgstr "Payload JSON phải có dạng {\"content\": string}."
+
+#: server:theme-integration
+msgid "Cannot delete theme.json."
+msgstr "Không thể xóa theme.json."
+
+#: server:theme-integration
+msgid "The theme ID in theme.json does not match the installed package."
+msgstr "Theme ID trong theme.json không khớp gói đang cài."
+
+#: server:theme-integration
+msgid "Safe Mode is enabled; theme files cannot be edited."
+msgstr "Safe Mode đang bật; không thể chỉnh sửa file theme."
+
+#: server:theme-integration
+msgid "The theme revision is immutable or read-only and cannot be edited."
+msgstr "Theme revision bất biến hoặc chỉ đọc; không thể chỉnh sửa."
+
+#: server:theme-integration
+msgid "Theme folder not found."
+msgstr "Theme folder không tồn tại."
+
+#: server:theme-integration
+msgid "Invalid file path."
+msgstr "Đường dẫn file không hợp lệ."
+
+#: server:theme-integration
+msgid "The path escapes the theme directory."
+msgstr "Đường dẫn vượt khỏi thư mục theme."
+
+#: server:theme-integration
+msgid "The parent directory contains an invalid symlink."
+msgstr "Thư mục cha chứa symlink không hợp lệ."
+
+#: server:theme-integration
+msgid "The parent path conflicts with an existing file."
+msgstr "Đường dẫn cha xung đột với tệp hiện có."
+
+#: server:theme-integration
+msgid "The theme.json file is missing."
+msgstr "Thiếu tệp theme.json."
+
+#: server:theme-integration
+msgid "theme.json must be UTF-8."
+msgstr "theme.json phải là UTF-8."
+
+#: server:theme-integration
+msgid "The theme_id cannot be changed during live editing."
+msgstr "Không được thay đổi theme_id khi chỉnh sửa trực tiếp."
+
+#: server:theme-integration
+msgid "File '{0}' is missing."
+msgstr "Thiếu tệp '{0}'."
+
+#: server:theme-integration
+msgid "File '{0}' must be UTF-8."
+msgstr "Tệp '{0}' phải là UTF-8."
+
+#: server:theme-integration
+msgid "This file is read-only in the Code Editor."
+msgstr "Tệp này chỉ đọc trong Code Editor."
+
+#: server:theme-integration
+msgid "The file size exceeds the limit of {0} bytes."
+msgstr "Kích thước tệp vượt giới hạn {0} bytes."
+
+#: server:theme-integration
+msgid "File content must be valid UTF-8."
+msgstr "Nội dung tệp phải là UTF-8 hợp lệ."
+
+#: server:theme-integration
+msgid "The theme exceeds the limit of 1024 files."
+msgstr "Theme vượt quá giới hạn 1024 tệp."
+
+#: server:theme-integration
+msgid "The total theme size exceeds 64 MiB."
+msgstr "Tổng dung lượng theme vượt giới hạn 64 MiB."
+
+#: server:theme-integration
+msgid "The theme_id in theme.json cannot be changed."
+msgstr "Không được thay đổi theme_id trong theme.json."
+
+#: server:theme-integration
+msgid "The manifest declares 'functions' but functions.js is missing."
+msgstr "Đã khai báo 'functions' trong theme.json nhưng chưa có file functions.js."
+
+#: server:theme-integration
+msgid "functions.js has a JavaScript syntax error."
+msgstr "functions.js có lỗi cú pháp JavaScript."
+
+#: server:theme-integration
+msgid "The theme does not declare 'functions' in theme.json; add 'functions' to enable the runtime."
+msgstr "Theme chưa khai báo 'functions' trong theme.json; thêm 'functions' để kích hoạt runtime."
+
+#: server:theme-integration
+msgid "Invalid block path."
+msgstr "Đường dẫn block không hợp lệ."
+
+#: server:theme-integration
+msgid "Invalid block slug or theme_id."
+msgstr "Slug block hoặc theme_id không hợp lệ."
+
+#: server:theme-integration
+msgid "render.html must be UTF-8."
+msgstr "render.html phải là UTF-8."
+
+#: server:theme-integration
+msgid "Block '{0}' will not sync to the runtime until {1} is created."
+msgstr "Block '{0}' chưa đồng bộ runtime cho đến khi tạo {1}."
+
+#: server:theme-integration
+msgid "Invalid JSON file."
+msgstr "Tệp JSON không hợp lệ."
+
+#: server:theme-integration
+msgid "Unsupported file type."
+msgstr "Loại tệp không được hỗ trợ."
+
+#: server:theme-integration
+msgid "Cannot delete functions.js while theme.json declares 'functions'; edit theme.json first."
+msgstr "Không thể xóa functions.js khi theme.json vẫn khai báo 'functions'; hãy sửa theme.json trước."
+
+#: server:theme-integration
+msgid "Cannot delete a file referenced in theme.json; remove the declaration first."
+msgstr "Không thể xóa tệp đang được tham chiếu trong theme.json; hãy gỡ khai báo trước."
+
+#: server:theme-integration
+msgid "The current theme manifest is invalid."
+msgstr "Theme manifest hiện tại không hợp lệ."
+
+#: server:theme-integration
+msgid "theme.json has a temporary JSON error: {0}"
+msgstr "theme.json có lỗi JSON tạm thời: {0}"
+
+#: server:theme-integration
+msgid "The theme ID in theme.json ('{0}') does not match the installed package ('{1}')."
+msgstr "Theme ID trong theme.json ('{0}') không khớp gói đang cài ('{1}')."
+
+#: server:theme-integration
+msgid "File '{0}' is missing from the theme."
+msgstr "Thiếu tệp '{0}' trong theme."
+
+#: server:theme-integration
+msgid "File '{0}' is not valid UTF-8."
+msgstr "Tệp '{0}' không phải UTF-8 hợp lệ."
+
+#: server:theme-integration
+msgid "The theme directory exceeds the maximum depth."
+msgstr "Thư mục theme vượt quá độ sâu cho phép."
+
+#: server:theme-integration
+msgid "Could not read the theme directory."
+msgstr "Không đọc được thư mục theme."
+
+#: server:theme-integration
+msgid "Could not read a theme directory entry."
+msgstr "Lỗi đọc mục trong thư mục theme."
+
+#: server:theme-integration
+msgid "Invalid theme path."
+msgstr "Đường dẫn theme không hợp lệ."
+
+#: server:theme-integration
+msgid "Could not read theme directory entry metadata."
+msgstr "Không đọc được metadata mục trong thư mục theme."
+
+#: server:theme-integration
+msgid "The theme directory contains a non-regular file."
+msgstr "Thư mục theme chứa mục không phải file thường."
+
+#: server:theme-integration
+msgid "CSS @import url(...) is missing its closing parenthesis."
+msgstr "CSS @import url(...) thiếu dấu đóng ngoặc."
+
+#: server:theme-integration
+msgid "Invalid CSS @import."
+msgstr "CSS @import không hợp lệ."
+
+#: server:theme-integration
+msgid "CSS @import only allows local relative assets or valid /theme/... URLs."
+msgstr "CSS @import chỉ cho phép asset cục bộ tương đối hoặc /theme/... hợp lệ."
+
+#: server:theme-integration
+msgid "CSS @import only allows url(...) or a valid quoted URL."
+msgstr "CSS @import chỉ cho phép url(...) hoặc chuỗi quoted URL hợp lệ."
+
+#: server:theme-integration
+msgid "C-SEC forbids GetItem ([...]) access on sensitive variables in block templates."
+msgstr "C-SEC cấm truy cập GetItem ([...]) trên biến nhạy cảm trong template block."
+
+#: server:theme-integration
+msgid "The [...] lookup key must be a safe scalar expression."
+msgstr "Khóa tra cứu [...] phải là biểu thức scalar an toàn."
+
+#: server:theme-integration
+msgid "C-SEC forbids the `safe` filter in block templates."
+msgstr "C-SEC cấm dùng filter `safe` trong template block."
+
+#: server:theme-integration
+msgid "Internal functions are not allowed in block template expressions."
+msgstr "Hàm nội bộ không được phép trong biểu thức template block."
+
+#: server:theme-integration
+msgid "An inherited or loaded template (extends/include/import) does not exist in the theme."
+msgstr "Template kế thừa hoặc nạp file (extends/include/import) không tồn tại trong theme."
+
+#: server:theme-integration
+msgid "Could not compile the template with the MiniJinja loader."
+msgstr "Không thể biên dịch template với MiniJinja loader."
+
+#: server:theme-integration
+msgid "od_part refers to a missing part: {0}"
+msgstr "od_part trỏ tới part không tồn tại: {0}"
+
+#: server:theme-integration
+msgid "Theme template not found in the loader."
+msgstr "Không tìm thấy theme template trong loader."
+
+#: server:theme-integration
+msgid "Theme loader rendering failed."
+msgstr "Render theme loader thất bại."
+
+#: server:theme-integration
+msgid "The patterns/<key>.json filename must use snake_case."
+msgstr "Tên file patterns/<key>.json phải là snake_case."
+
+#: server:theme-integration
+msgid "Check that the <!-- od:layout {\"key\":\"main\"} --> ... <!-- /od:layout --> marker pair is directly inside <main>."
+msgstr "Kiểm tra cặp marker <!-- od:layout {\"key\":\"main\"} --> ... <!-- /od:layout --> nằm trực tiếp bên trong thẻ <main>."
+
+#: server:theme-integration
+msgid "Check the JavaScript ES module syntax in functions.js."
+msgstr "Kiểm tra cú pháp JavaScript ES module trong functions.js."
+
+#: server:theme-integration
+msgid "Missing path after '--check-theme='."
+msgstr "Thiếu đường dẫn sau '--check-theme='."
+
+#: server:theme-integration
+msgid "Missing path argument for '--check-theme'."
+msgstr "Thiếu đối số đường dẫn cho '--check-theme'."
+
+#: server:theme-integration
+msgid "Usage: opendash --check-theme <path> or --check-theme=<path>"
+msgstr "Cú pháp đúng: opendash --check-theme <path> hoặc --check-theme=<path>"
+
+#: server:theme-integration
+msgid "Could not start the parser thread: {0}"
+msgstr "Không thể khởi tạo thread phân tích cú pháp: {0}"
+
+#: server:theme-integration
+msgid "The parser thread terminated unexpectedly."
+msgstr "Thread phân tích cú pháp kết thúc bất thường."
+
+#: server:theme-integration
+msgid "Theme v1 exceeds the total decoded size limit of 64 MiB."
+msgstr "Theme v1 vượt quá giới hạn tổng kích thước giải mã 64 MiB."
+
+#: server:theme-integration
+msgid "Theme v1 declares an asset missing from the package."
+msgstr "Theme v1 khai báo asset không tồn tại trong gói."
+
+#: server:theme-integration
+msgid "Duplicate page layout key after hyphen-to-underscore normalization"
+msgstr "Khóa bố cục trang bị trùng sau khi chuẩn hóa dấu gạch ngang thành dấu gạch dưới."
+
+#: server:theme-integration
+msgid "Part format must name a valid part key"
+msgstr "Định dạng part phải chỉ định khóa part hợp lệ."
+
+#: server:theme-integration
+msgid "Part editor must name a valid part key"
+msgstr "Trình sửa part phải chỉ định khóa part hợp lệ."
+
+#: server:theme-integration
+msgid "Package folder invalid"
+msgstr "Thư mục gói không hợp lệ."
+
+#: server:theme-integration
+msgid "Restored theme folder is missing or unsafe"
+msgstr "Thư mục theme đã khôi phục bị thiếu hoặc không an toàn."
+
+#: server:theme-integration
+msgid "Restored theme identity mismatch"
+msgstr "Định danh theme đã khôi phục không khớp."
+
+#: server:theme-editor-precondition
+msgid "The theme file already exists on disk."
+msgstr "Tệp theme đã tồn tại trên đĩa."
+
+#: server:theme-editor-precondition
+msgid "The file on disk has changed (ETag mismatch)."
+msgstr "Tệp trên đĩa đã thay đổi (ETag mismatch)."
+
+#: server:theme-editor-precondition
+msgid "The theme file no longer exists on disk."
+msgstr "Tệp theme không còn tồn tại trên đĩa."
+
+#: server:theme-editor-precondition
+msgid "If-None-Match must be * when creating a new file."
+msgstr "If-None-Match phải là * khi tạo tệp mới."
+
+#: server:theme-editor-precondition
+msgid "The If-Match header with the current ETag is required."
+msgstr "Cần header If-Match với ETag hiện tại."
+
+#: server:theme-editor-precondition
+msgid "The If-None-Match: * header is required when creating a new file."
+msgstr "Cần header If-None-Match: * khi tạo tệp mới."
+
+#: server:theme-warnings
+msgid "Root file '{0}' was ignored at runtime; move reusable parts into template-part/{1}."
+msgstr "Tệp gốc '{0}' bị bỏ qua khi chạy; hãy chuyển các phần dùng lại vào template-part/{1}."
+
+#: server:theme-warnings
+msgid "Unrecognized root HTML file '{0}' was ignored at runtime."
+msgstr "Tệp HTML gốc '{0}' không được nhận diện và bị bỏ qua khi chạy."
+
+#: server:theme-part-diagnostic
+msgid "Parts cannot contain a full HTML document."
+msgstr "Part không được chứa một tài liệu HTML đầy đủ."

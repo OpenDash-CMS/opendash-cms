@@ -36,11 +36,13 @@ pub(super) fn configure_runtime_limits(ctx: &mut Context) {
 
 /// Pure static JS syntax check without executing user code (`--check-theme` / `--check-plugin` / install).
 pub fn validate_js_module_syntax(source: &str) -> Result<(), String> {
-    let mut ctx = Context::default();
-    configure_runtime_limits(&mut ctx);
-    Script::parse(Source::from_bytes(source.as_bytes()), None, &mut ctx)
-        .map(|_| ())
-        .map_err(|err| format!("JavaScript syntax error: {err}"))
+    crate::theme::run_on_parser_stack(|| {
+        let mut ctx = Context::default();
+        configure_runtime_limits(&mut ctx);
+        Script::parse(Source::from_bytes(source.as_bytes()), None, &mut ctx)
+            .map(|_| ())
+            .map_err(|err| format!("JavaScript syntax error: {err}"))
+    })?
 }
 
 pub(super) fn js_internal_host_call(

@@ -129,7 +129,7 @@ pub fn validate_theme_relative_path(raw: &str) -> Result<String, &'static str> {
     Ok(raw.to_string())
 }
 
-/// Reads and validates all entries of a theme ZIP archive enforcing size,
+/// Reads and validates all entries of a V2/theme ZIP archive enforcing size,
 /// file count, expansion ratio, zero-compressed-size bomb, symlink, and case-collision limits.
 pub fn read_v2_zip_entries<F>(
     bytes: &[u8],
@@ -138,14 +138,36 @@ pub fn read_v2_zip_entries<F>(
 where
     F: Fn(&str) -> Result<usize, &'static str>,
 {
+    read_v2_zip_entries_with_options(
+        bytes,
+        entry_cap,
+        V2_MAX_ZIP_BYTES,
+        V2_MAX_FILES,
+        V2_MAX_DECODED_BYTES,
+        |_, _| false,
+    )
+}
+
+pub fn read_v2_zip_entries_with_options<F, I>(
+    bytes: &[u8],
+    entry_cap: F,
+    max_zip_bytes: usize,
+    max_files: usize,
+    max_decoded_bytes: usize,
+    should_ignore: I,
+) -> Result<BTreeMap<String, Vec<u8>>, V2ZipError>
+where
+    F: Fn(&str) -> Result<usize, &'static str>,
+    I: Fn(&str, bool) -> bool,
+{
     let mut archive = open_bounded_zip(
         bytes,
-        V2_MAX_ZIP_BYTES,
-        "Gói theme ZIP vượt quá giới hạn 8 MiB.",
+        max_zip_bytes,
+        "Gói theme ZIP vượt quá giới hạn dung lượng.",
         "Gói theme ZIP không hợp lệ.",
     )
     .map_err(|msg| {
-        if bytes.len() > V2_MAX_ZIP_BYTES {
+        if bytes.len() > max_zip_bytes {
             V2ZipError::PayloadTooLarge(msg)
         } else {
             V2ZipError::BadRequest(msg)
@@ -182,13 +204,19 @@ where
                     "Mục thư mục trong ZIP không được chứa dữ liệu.",
                 ));
             }
+            if !trimmed.is_empty() && should_ignore(trimmed, true) {
+                continue;
+            }
             continue;
         }
 
         let rel_path = validate_theme_relative_path(&name).map_err(V2ZipError::BadRequest)?;
-        if files.len() >= V2_MAX_FILES {
+        if should_ignore(&rel_path, false) {
+            continue;
+        }
+        if files.len() >= max_files {
             return Err(V2ZipError::PayloadTooLarge(
-                "Gói theme ZIP vượt quá giới hạn 256 file.",
+                "Gói ZIP vượt quá giới hạn số lượng file.",
             ));
         }
 
@@ -200,7 +228,7 @@ where
         }
 
         let max_for_entry = entry_cap(&rel_path).map_err(V2ZipError::BadRequest)?;
-        let remaining_total = V2_MAX_DECODED_BYTES.saturating_sub(total_decoded);
+        let remaining_total = max_decoded_bytes.saturating_sub(total_decoded);
         let read_cap = max_for_entry.min(remaining_total);
 
         if entry.size() > max_for_entry as u64 {
@@ -210,7 +238,7 @@ where
         }
         if entry.size() > remaining_total as u64 {
             return Err(V2ZipError::PayloadTooLarge(
-                "Tổng dung lượng giải nén gói theme ZIP vượt quá 32 MiB.",
+                "Tổng dung lượng giải nén gói theme ZIP vượt quá giới hạn cho phép.",
             ));
         }
 
@@ -229,7 +257,7 @@ where
         }
         if data.len() > remaining_total {
             return Err(V2ZipError::PayloadTooLarge(
-                "Tổng dung lượng giải nén gói theme ZIP vượt quá 32 MiB.",
+                "Tổng dung lượng giải nén gói theme ZIP vượt quá giới hạn cho phép.",
             ));
         }
 
@@ -247,7 +275,7 @@ where
             total_decoded
                 .checked_add(data.len())
                 .ok_or(V2ZipError::PayloadTooLarge(
-                    "Tổng dung lượng giải nén gói theme ZIP vượt quá 32 MiB.",
+                    "Tổng dung lượng giải nén gói theme ZIP vượt quá giới hạn cho phép.",
                 ))?;
         files.insert(rel_path, data);
     }

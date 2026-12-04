@@ -32331,3 +32331,596 @@ msgstr ""
 
 msgid "restore_taxonomy_conflict: taxonomy_single_selection_violation: Taxonomy '{0}' allows selecting at most 1 term."
 msgstr ""
+
+#: admin:theme.editor
+msgid "Discard unsaved changes in the current file and continue?"
+msgstr ""
+
+#: admin:theme.editor
+msgid "Saved {{path}}."
+msgstr ""
+
+#: admin:theme.editor
+msgid "Could not save theme file."
+msgstr ""
+
+#: admin:theme.editor
+msgid "Created {{path}}."
+msgstr ""
+
+#: admin:theme.editor
+msgid "Deleted {{path}}."
+msgstr ""
+
+#: admin:theme.editor
+msgid "Could not delete theme file."
+msgstr ""
+
+#: admin:theme.editor
+msgid "Reloaded theme {{theme}} ({{version}})."
+msgstr ""
+
+#: admin:theme.editor
+msgid "Could not reload theme from disk."
+msgstr ""
+
+#: admin:theme.editor
+msgid "Theme code editor"
+msgstr ""
+
+#: admin:theme.editor
+msgid "Select theme"
+msgstr ""
+
+#: admin:theme.editor
+msgid "Back to Themes"
+msgstr ""
+
+#: admin:theme.editor
+msgid "Reload from Disk"
+msgstr ""
+
+#: admin:theme.editor
+msgid "No folder themes found on disk."
+msgstr ""
+
+#: admin:theme.editor
+msgid "Delete theme file"
+msgstr ""
+
+#: admin:theme.editor
+msgid "Delete {{path}} from disk? This cannot be undone."
+msgstr ""
+
+#: admin:theme.editor
+msgid "Discard & continue"
+msgstr ""
+
+#: admin:theme.editor
+msgid "Safe Mode is active. Theme files are read-only until recovery is completed."
+msgstr ""
+
+#: admin:theme.editor
+msgid "Immutable ZIP revisions cannot be edited directly. Install a folder theme to edit live."
+msgstr ""
+
+#: admin:theme.editor
+msgid "--dev-theme overlay is mounted for {{theme}}; public pages may serve the dev overlay folder."
+msgstr ""
+
+#: admin:theme.editor
+msgid "Manifest"
+msgstr ""
+
+#: admin:theme.editor
+msgid "Functions"
+msgstr ""
+
+#: admin:theme.editor
+msgid "Template parts"
+msgstr ""
+
+#: admin:theme.editor
+msgid "Partials & layouts"
+msgstr ""
+
+#: admin:theme.editor
+msgid "Assets"
+msgstr ""
+
+#: admin:theme.editor
+msgid "Icons"
+msgstr ""
+
+#: admin:theme.editor
+msgid "Languages"
+msgstr ""
+
+#: admin:theme.editor
+msgid "Documentation"
+msgstr ""
+
+#: admin:theme.editor
+msgid "Other"
+msgstr ""
+
+#: admin:theme.editor
+msgid "Enter a lowercase kebab-case slug (a-z, 0-9, -)."
+msgstr ""
+
+#: admin:theme.editor
+msgid "Could not create file."
+msgstr ""
+
+#: admin:theme.editor
+msgid "Files ({{count}})"
+msgstr ""
+
+#: admin:theme.editor
+msgid "New file"
+msgstr ""
+
+#: admin:theme.editor
+msgid "Filter files…"
+msgstr ""
+
+#: admin:theme.editor
+msgid "Filter files"
+msgstr ""
+
+#: admin:theme.editor
+msgid "No matching files."
+msgstr ""
+
+#: admin:theme.editor
+msgid "Create theme file"
+msgstr ""
+
+#: admin:theme.editor
+msgid "Choose a preset template or block skeleton to scaffold cleanly."
+msgstr ""
+
+#: admin:theme.editor
+msgid "Preset"
+msgstr ""
+
+#: admin:theme.editor
+msgid "Page template (page-<slug>.html)"
+msgstr ""
+
+#: admin:theme.editor
+msgid "Single CPT template (single-<type>.html)"
+msgstr ""
+
+#: admin:theme.editor
+msgid "Template part (template-part/<key>.html)"
+msgstr ""
+
+#: admin:theme.editor
+msgid "MiniJinja partial (partials/<name>.html)"
+msgstr ""
+
+#: admin:theme.editor
+msgid "Stylesheet (assets/<name>.css)"
+msgstr ""
+
+#: admin:theme.editor
+msgid "New block (blocks/<slug>/block.json + render.html)"
+msgstr ""
+
+#: admin:theme.editor
+msgid "Select a file from the tree to inspect or edit."
+msgstr ""
+
+#: admin:theme.editor
+msgid "Binary asset (Read-only)"
+msgstr ""
+
+#: admin:theme.editor
+msgid "Public URL: {{url}}"
+msgstr ""
+
+#: admin:theme.editor
+msgid "This file changed on disk since you opened it (412 ETag mismatch)."
+msgstr ""
+
+#: admin:theme.editor
+msgid "Overwrite with latest ETag"
+msgstr ""
+
+#: admin:theme.editor
+msgid "Ln {{line}}, Col {{col}}"
+msgstr ""
+
+#: admin:theme.editor
+msgid "Validation diagnostics ({{count}})"
+msgstr ""
+
+#: admin:theme.editor
+msgid "Edit Code"
+msgstr ""
+
+#: admin:theme.editor
+msgid "Could not load theme files."
+msgstr ""
+
+#: admin:theme.editor
+msgid "Could not read theme file."
+msgstr ""
+
+
+#: server:theme-integration
+msgid "duplicate_template_target: Two template files resolve to the same canonical target."
+msgstr ""
+
+#: server:theme-integration
+msgid "Could not read package directory entry metadata."
+msgstr ""
+
+#: server:theme-integration
+msgid "Symlinks are not allowed in package directories."
+msgstr ""
+
+#: server:theme-integration
+msgid "Dev theme exceeds the total size limit of 64 MiB."
+msgstr ""
+
+#: server:theme-integration
+msgid "Dev theme declares an asset missing from the directory."
+msgstr ""
+
+#: server:theme-integration
+msgid "Binary files cannot be opened in the code editor."
+msgstr ""
+
+#: server:theme-integration
+msgid "Immutable theme revisions do not support direct file reads."
+msgstr ""
+
+#: server:theme-integration
+msgid "The theme file path contains an invalid symlink."
+msgstr ""
+
+#: server:theme-integration
+msgid "Theme file not found."
+msgstr ""
+
+#: server:theme-integration
+msgid "Could not read theme file: {0}"
+msgstr ""
+
+#: server:theme-integration
+msgid "The file exceeds the text read limit or is unsafe."
+msgstr ""
+
+#: server:theme-integration
+msgid "The file is not valid UTF-8."
+msgstr ""
+
+#: server:theme-integration
+msgid "Invalid ETag."
+msgstr ""
+
+#: server:theme-integration
+msgid "JSON payload must have the shape {\"content\": string}."
+msgstr ""
+
+#: server:theme-integration
+msgid "Cannot delete theme.json."
+msgstr ""
+
+#: server:theme-integration
+msgid "The theme ID in theme.json does not match the installed package."
+msgstr ""
+
+#: server:theme-integration
+msgid "Safe Mode is enabled; theme files cannot be edited."
+msgstr ""
+
+#: server:theme-integration
+msgid "The theme revision is immutable or read-only and cannot be edited."
+msgstr ""
+
+#: server:theme-integration
+msgid "Theme folder not found."
+msgstr ""
+
+#: server:theme-integration
+msgid "Invalid file path."
+msgstr ""
+
+#: server:theme-integration
+msgid "The path escapes the theme directory."
+msgstr ""
+
+#: server:theme-integration
+msgid "The parent directory contains an invalid symlink."
+msgstr ""
+
+#: server:theme-integration
+msgid "The parent path conflicts with an existing file."
+msgstr ""
+
+#: server:theme-integration
+msgid "The theme.json file is missing."
+msgstr ""
+
+#: server:theme-integration
+msgid "theme.json must be UTF-8."
+msgstr ""
+
+#: server:theme-integration
+msgid "The theme_id cannot be changed during live editing."
+msgstr ""
+
+#: server:theme-integration
+msgid "File '{0}' is missing."
+msgstr ""
+
+#: server:theme-integration
+msgid "File '{0}' must be UTF-8."
+msgstr ""
+
+#: server:theme-integration
+msgid "This file is read-only in the Code Editor."
+msgstr ""
+
+#: server:theme-integration
+msgid "The file size exceeds the limit of {0} bytes."
+msgstr ""
+
+#: server:theme-integration
+msgid "File content must be valid UTF-8."
+msgstr ""
+
+#: server:theme-integration
+msgid "The theme exceeds the limit of 1024 files."
+msgstr ""
+
+#: server:theme-integration
+msgid "The total theme size exceeds 64 MiB."
+msgstr ""
+
+#: server:theme-integration
+msgid "The theme_id in theme.json cannot be changed."
+msgstr ""
+
+#: server:theme-integration
+msgid "The manifest declares 'functions' but functions.js is missing."
+msgstr ""
+
+#: server:theme-integration
+msgid "functions.js has a JavaScript syntax error."
+msgstr ""
+
+#: server:theme-integration
+msgid "The theme does not declare 'functions' in theme.json; add 'functions' to enable the runtime."
+msgstr ""
+
+#: server:theme-integration
+msgid "Invalid block path."
+msgstr ""
+
+#: server:theme-integration
+msgid "Invalid block slug or theme_id."
+msgstr ""
+
+#: server:theme-integration
+msgid "render.html must be UTF-8."
+msgstr ""
+
+#: server:theme-integration
+msgid "Block '{0}' will not sync to the runtime until {1} is created."
+msgstr ""
+
+#: server:theme-integration
+msgid "Invalid JSON file."
+msgstr ""
+
+#: server:theme-integration
+msgid "Unsupported file type."
+msgstr ""
+
+#: server:theme-integration
+msgid "Cannot delete functions.js while theme.json declares 'functions'; edit theme.json first."
+msgstr ""
+
+#: server:theme-integration
+msgid "Cannot delete a file referenced in theme.json; remove the declaration first."
+msgstr ""
+
+#: server:theme-integration
+msgid "The current theme manifest is invalid."
+msgstr ""
+
+#: server:theme-integration
+msgid "theme.json has a temporary JSON error: {0}"
+msgstr ""
+
+#: server:theme-integration
+msgid "The theme ID in theme.json ('{0}') does not match the installed package ('{1}')."
+msgstr ""
+
+#: server:theme-integration
+msgid "File '{0}' is missing from the theme."
+msgstr ""
+
+#: server:theme-integration
+msgid "File '{0}' is not valid UTF-8."
+msgstr ""
+
+#: server:theme-integration
+msgid "The theme directory exceeds the maximum depth."
+msgstr ""
+
+#: server:theme-integration
+msgid "Could not read the theme directory."
+msgstr ""
+
+#: server:theme-integration
+msgid "Could not read a theme directory entry."
+msgstr ""
+
+#: server:theme-integration
+msgid "Invalid theme path."
+msgstr ""
+
+#: server:theme-integration
+msgid "Could not read theme directory entry metadata."
+msgstr ""
+
+#: server:theme-integration
+msgid "The theme directory contains a non-regular file."
+msgstr ""
+
+#: server:theme-integration
+msgid "CSS @import url(...) is missing its closing parenthesis."
+msgstr ""
+
+#: server:theme-integration
+msgid "Invalid CSS @import."
+msgstr ""
+
+#: server:theme-integration
+msgid "CSS @import only allows local relative assets or valid /theme/... URLs."
+msgstr ""
+
+#: server:theme-integration
+msgid "CSS @import only allows url(...) or a valid quoted URL."
+msgstr ""
+
+#: server:theme-integration
+msgid "C-SEC forbids GetItem ([...]) access on sensitive variables in block templates."
+msgstr ""
+
+#: server:theme-integration
+msgid "The [...] lookup key must be a safe scalar expression."
+msgstr ""
+
+#: server:theme-integration
+msgid "C-SEC forbids the `safe` filter in block templates."
+msgstr ""
+
+#: server:theme-integration
+msgid "Internal functions are not allowed in block template expressions."
+msgstr ""
+
+#: server:theme-integration
+msgid "An inherited or loaded template (extends/include/import) does not exist in the theme."
+msgstr ""
+
+#: server:theme-integration
+msgid "Could not compile the template with the MiniJinja loader."
+msgstr ""
+
+#: server:theme-integration
+msgid "od_part refers to a missing part: {0}"
+msgstr ""
+
+#: server:theme-integration
+msgid "Theme template not found in the loader."
+msgstr ""
+
+#: server:theme-integration
+msgid "Theme loader rendering failed."
+msgstr ""
+
+#: server:theme-integration
+msgid "The patterns/<key>.json filename must use snake_case."
+msgstr ""
+
+#: server:theme-integration
+msgid "Check that the <!-- od:layout {\"key\":\"main\"} --> ... <!-- /od:layout --> marker pair is directly inside <main>."
+msgstr ""
+
+#: server:theme-integration
+msgid "Check the JavaScript ES module syntax in functions.js."
+msgstr ""
+
+#: server:theme-integration
+msgid "Missing path after '--check-theme='."
+msgstr ""
+
+#: server:theme-integration
+msgid "Missing path argument for '--check-theme'."
+msgstr ""
+
+#: server:theme-integration
+msgid "Usage: opendash --check-theme <path> or --check-theme=<path>"
+msgstr ""
+
+#: server:theme-integration
+msgid "Could not start the parser thread: {0}"
+msgstr ""
+
+#: server:theme-integration
+msgid "The parser thread terminated unexpectedly."
+msgstr ""
+
+#: server:theme-integration
+msgid "Theme v1 exceeds the total decoded size limit of 64 MiB."
+msgstr ""
+
+#: server:theme-integration
+msgid "Theme v1 declares an asset missing from the package."
+msgstr ""
+
+#: server:theme-integration
+msgid "Duplicate page layout key after hyphen-to-underscore normalization"
+msgstr ""
+
+#: server:theme-integration
+msgid "Part format must name a valid part key"
+msgstr ""
+
+#: server:theme-integration
+msgid "Part editor must name a valid part key"
+msgstr ""
+
+#: server:theme-integration
+msgid "Package folder invalid"
+msgstr ""
+
+#: server:theme-integration
+msgid "Restored theme folder is missing or unsafe"
+msgstr ""
+
+#: server:theme-integration
+msgid "Restored theme identity mismatch"
+msgstr ""
+
+#: server:theme-editor-precondition
+msgid "The theme file already exists on disk."
+msgstr ""
+
+#: server:theme-editor-precondition
+msgid "The file on disk has changed (ETag mismatch)."
+msgstr ""
+
+#: server:theme-editor-precondition
+msgid "The theme file no longer exists on disk."
+msgstr ""
+
+#: server:theme-editor-precondition
+msgid "If-None-Match must be * when creating a new file."
+msgstr ""
+
+#: server:theme-editor-precondition
+msgid "The If-Match header with the current ETag is required."
+msgstr ""
+
+#: server:theme-editor-precondition
+msgid "The If-None-Match: * header is required when creating a new file."
+msgstr ""
+
+#: server:theme-warnings
+msgid "Root file '{0}' was ignored at runtime; move reusable parts into template-part/{1}."
+msgstr ""
+
+#: server:theme-warnings
+msgid "Unrecognized root HTML file '{0}' was ignored at runtime."
+msgstr ""
+
+#: server:theme-part-diagnostic
+msgid "Parts cannot contain a full HTML document."
+msgstr ""

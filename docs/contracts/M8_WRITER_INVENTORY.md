@@ -101,3 +101,15 @@ Context, analysis, profile preview and sitemap diagnostics are read-only. Analys
 Template override save/reset (`storage::overrides::template_document`) reserve `BEGIN IMMEDIATE` before reading their CAS/source snapshot, so derived-worker commits cannot cause a deferred write upgrade to fail with SQLite517. Existing handler admissions and all source/version/permission checks remain.
 
 Sitemap writer-reservation BUSY/LOCKED, pool pressure and cancellation yield without acknowledging markers or installing infrastructure retry delay; scheduler retries after1s. SQLite progress cancellation is signaled back to the worker. Actual DB/format failures keep bounded error receipts and1/5/30/300s backoff.
+
+## Live-Editable Folder Themes & Code Editor (Spec A, feature branch)
+
+[Owner-approved spec](../designs/live-editable-auto-discovered-themes.md) removes runtime SHA-256 asset/manifest blocking for folder themes while keeping 100% SHA-256 verification for plugins and immutable ZIP revisions:
+- **HTTP File Editor & Reload (`routes::themes::file_editor::{list_files, read_file, put_file, delete_file, reload_theme}` -> `storage::theme::editor_sync`):**
+  - `list_files` / `read_file` require `require_admin`; `put_file` / `delete_file` / `reload_theme` require `require_admin_with_csrf` and `AdmittedMutation`.
+  - Safe Mode returns `423 Locked`; immutable Format 1 ZIP revisions return `409 Conflict`; binary `read_file` returns `415 Unsupported Media Type`; `PUT`/`DELETE` enforce `If-Match` / `If-None-Match` (`428`/`412`).
+  - Pre-save & delete validation runs cleanly **before** acquiring `package_fs::gate().write().await` so public readers holding `try_read()` never see `503` during validation; validation failures return `422` (`PrelocalizedErrorResponse`) with `diagnostics[]`.
+  - Under `package_fs::gate().write().await`: atomic write (temp file + `fsync` + `rename`), in-place `installed_packages` sync (never bumping `install_generation`), active-only sync of `content_types` / `builder_block_definitions` / `admin_extensions` / `resync_plugin_block_acls_in_tx` / `entry_search_fts` under `BEGIN IMMEDIATE`, `live_cache` + `BlockTemplateCache` + `ThemeCompositionCache` + `PluginManager` + `CatalogRegistry` + `SiteCacheEpoch` invalidation, and `activity_logs` audit (`category = "studio"`).
+- **Restore Activation & Offline CLI (`routes::operations::activate_recovery`, `cli_theme::run`):**
+  - `activate_recovery` calls `storage::theme::sync_restored_folder_themes_in_db` under `package_fs::gate().write().await` + `BEGIN IMMEDIATE` to resync restored folder themes' DB metadata cleanly while preserving `install_generation`.
+  - `opendash theme reload <theme_id>` either calls HTTP `POST /api/admin/themes/{theme_id}/reload` via `--url`/`--token` or acquires `SiteCoordinator::acquire(paths)` before opening SQLite offline.

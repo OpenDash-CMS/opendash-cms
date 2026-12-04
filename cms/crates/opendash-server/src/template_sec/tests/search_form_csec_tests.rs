@@ -37,32 +37,56 @@ fn bounded_get_search_form_in_theme_compiles_and_renders() {
 
 #[test]
 fn theme_search_form_rejects_unsafe_methods_actions_inputs_and_nesting() {
-    for bad in [
+    for strict_bad in [
         r#"<form method="post" action="/"></form>"#,
         r#"<form method="dialog" action="/"></form>"#,
-        r#"<form method="GET" action="/"></form><form action="{{ dyn_action }}"></form>"#,
-        r#"<form method="{{ dyn_method }}" action="/"></form>"#,
-        r#"<form method="get" action="//evil.com/steal"></form>"#,
         r#"<form method="get" action="https://evil.com/steal"></form>"#,
         r#"<form method="get" action="/api/public/search"></form>"#,
         r#"<form method="get" action="/admin"></form>"#,
         r#"<form method="get" action="/?s=injected"></form>"#,
         r#"<form method="get"></form>"#,
+        r#"<form method="get" action="/"><input type="password" name="pw"></form>"#,
+        r#"<form method="get" action="/"><input type="file" name="f"></form>"#,
+        r#"<form method="get" action="/"><input type="{{ dyn }}" name="q"></form>"#,
+        r#"<form method="get" action="/" formaction="/api/x"></form>"#,
+        r#"<button formaction="/evil">Go</button>"#,
+    ] {
+        assert!(
+            validate_template_csec_with_usage_flags(
+                "strict_search_form",
+                strict_bad,
+                &ThemeUrlPolicy::default(),
+                true,
+                false,
+                true,
+            )
+            .is_err(),
+            "expected strict search-form mode err for: {strict_bad}"
+        );
+    }
+    for bad in [
+        r#"<form method="GET" action="/"></form><form action="{{ dyn_action }}"></form>"#,
+        r#"<form method="{{ dyn_method }}" action="/"></form>"#,
+        r#"<form method="get" action="//evil.com/steal"></form>"#,
         r#"<form method="get" action="/"/>"#,
         r#"<form method="get" action="/">unclosed"#,
         r#"<form method="get" action="/"><form method="get" action="/"></form></form>"#,
         r#"<form method="get" action="/">{{ od_part('header') }}</form>"#,
         r#"<form method="get" action="/">{{ od_content() }}</form>"#,
-        r#"<form method="get" action="/"><input type="password" name="pw"></form>"#,
-        r#"<form method="get" action="/"><input type="file" name="f"></form>"#,
-        r#"<form method="get" action="/"><input type="{{ dyn }}" name="q"></form>"#,
         r#"<form method="get" action="{{ entry.url }}"></form>"#,
-        r#"<form method="get" action="/" formaction="/api/x"></form>"#,
-        r#"<button formaction="/evil">Go</button>"#,
         r#"<svg><form method="get" action="/"></form></svg>"#,
         r#"<math><form method="get" action="/"></form></math>"#,
     ] {
         assert!(compile_theme(bad).is_err(), "expected err for: {bad}");
+    }
+    for trusted_good in [
+        r#"<form method="post" action="/contact"><input type="email" name="email" required><input type="date" name="day"><button type="submit">Send</button></form>"#,
+        r#"<form method="post" action="/newsletter"><input type="tel" name="phone"></form>"#,
+    ] {
+        assert!(
+            compile_theme(trusted_good).is_ok(),
+            "expected trusted theme form ok for: {trusted_good}"
+        );
     }
 }
 
@@ -92,19 +116,36 @@ fn non_theme_render_and_blocks_still_forbid_search_forms() {
         }))
         .unwrap();
     assert!(validate_block_template_csec("search/test", form_src, &schema).is_ok());
+    assert!(
+        validate_block_template_csec(
+            "search/test",
+            r#"<form method="post" action="/contact"><input type="email" name="email"><input type="date" name="day"></form>"#,
+            &schema
+        )
+        .is_ok()
+    );
     assert!(validate_html_and_css_context(form_src, true, false, false).is_err());
-    assert!(validate_html_and_css_context(form_src, true, true, true).is_ok());
+    assert!(validate_html_and_css_context(form_src, true, false, true).is_ok());
     assert!(
         validate_html_and_css_context(
             r#"<form method="post" action="/"></form>"#,
             true,
-            true,
+            false,
             true
         )
         .is_err()
     );
     assert!(
-        validate_html_and_css_context(r#"<form action="/api/x"></form>"#, true, true, true)
+        validate_html_and_css_context(r#"<form action="/api/x"></form>"#, true, false, true)
             .is_err()
+    );
+    assert!(
+        validate_html_and_css_context(
+            r#"<form method="post" action="/contact"><input type="email" name="email"></form>"#,
+            true,
+            true,
+            false
+        )
+        .is_ok()
     );
 }

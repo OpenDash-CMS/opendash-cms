@@ -46,6 +46,11 @@ pub struct ThemeScriptEnqueueDecl {
 
 impl ThemeManifest {
     pub fn validate(&self) -> Result<(), &'static str> {
+        self.validate_structural()?;
+        self.validate_resolved()
+    }
+
+    pub fn validate_structural(&self) -> Result<(), &'static str> {
         if self.manifest_version != THEME_MANIFEST_VERSION {
             return Err("Theme manifest_version must be 1");
         }
@@ -91,7 +96,6 @@ impl ThemeManifest {
         }
         if let Some(screenshot) = self.screenshot.as_deref()
             && (!valid_theme_asset_path(screenshot)
-                || !self.assets.iter().any(|asset| asset == screenshot)
                 || !matches!(
                     screenshot.rsplit_once('.').map(|(_, ext)| ext),
                     Some("png" | "jpg" | "jpeg" | "webp")
@@ -118,6 +122,69 @@ impl ThemeManifest {
                 return Err("Invalid theme part key or file");
             }
         }
+        for key in self.part_formats.keys() {
+            if !valid_kebab_segment_with_limit(key, 64) {
+                return Err("Part format must name a valid part key");
+            }
+        }
+        for (key, editor) in &self.part_editor {
+            if !valid_kebab_segment_with_limit(key, 64) {
+                return Err("Part editor must name a valid part key");
+            }
+            editor.validate()?;
+        }
+        let mut layout_keys = BTreeSet::new();
+        for layout in &self.page_layouts {
+            if !valid_snake_key(&layout.key)
+                || !layout_keys.insert(layout.key.as_str())
+                || !valid_label(&layout.label, 128)
+                || !valid_subdir_file(&layout.file, "page-layouts/", ".html")
+            {
+                return Err("Invalid or duplicate page layout");
+            }
+        }
+        let mut pattern_keys = BTreeSet::new();
+        for pattern in &self.patterns {
+            if !valid_snake_key(&pattern.key)
+                || !pattern_keys.insert(pattern.key.as_str())
+                || !valid_kebab_segment_with_limit(&pattern.category, 64)
+                || !valid_label(&pattern.title, 128)
+                || pattern
+                    .description
+                    .as_deref()
+                    .is_some_and(|desc| desc.len() > 4096 || desc.chars().any(char::is_control))
+                || !valid_subdir_file(&pattern.file, "patterns/", ".json")
+                || pattern.preview_asset.as_deref().is_some_and(|path| {
+                    !valid_theme_asset_path(path)
+                        || !matches!(
+                            path.rsplit_once('.').map(|(_, ext)| ext),
+                            Some("png" | "jpg" | "jpeg" | "webp" | "gif")
+                        )
+                })
+            {
+                return Err("Invalid or duplicate theme pattern");
+            }
+        }
+        let mut asset_paths = BTreeSet::new();
+        for path in &self.assets {
+            if !valid_theme_asset_path(path) || !asset_paths.insert(path.as_str()) {
+                return Err("Invalid or duplicate theme asset path");
+            }
+        }
+        self.enqueue_graphs(&BTreeSet::new())?;
+        validate_theme_options_fields(&self.options)?;
+        if let Some(functions) = &self.functions {
+            functions.validate()?;
+        }
+        Ok(())
+    }
+
+    pub fn validate_resolved(&self) -> Result<(), &'static str> {
+        if let Some(screenshot) = self.screenshot.as_deref()
+            && !self.assets.iter().any(|asset| asset == screenshot)
+        {
+            return Err("Invalid theme screenshot asset path");
+        }
         if self
             .part_formats
             .keys()
@@ -129,7 +196,6 @@ impl ThemeManifest {
             if !self.parts.contains_key(key) {
                 return Err("Part editor must name a declared part");
             }
-            editor.validate()?;
             if let Some(preview) = &editor.preview_target {
                 let exists = self
                     .templates
@@ -176,17 +242,8 @@ impl ThemeManifest {
                 return Err("Invalid or duplicate theme pattern");
             }
         }
-        let mut asset_paths = BTreeSet::new();
-        for path in &self.assets {
-            if !valid_theme_asset_path(path) || !asset_paths.insert(path.as_str()) {
-                return Err("Invalid or duplicate theme asset path");
-            }
-        }
+        let asset_paths: BTreeSet<&str> = self.assets.iter().map(String::as_str).collect();
         self.enqueue_graphs(&asset_paths)?;
-        validate_theme_options_fields(&self.options)?;
-        if let Some(functions) = &self.functions {
-            functions.validate()?;
-        }
         Ok(())
     }
 

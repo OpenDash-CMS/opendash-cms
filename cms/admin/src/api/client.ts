@@ -29,6 +29,8 @@ export class ApiClientError extends Error {
   readonly missingRefs?: MissingRefsReport;
   readonly fieldErrors?: Record<string, string>;
   readonly diagnostic?: TemplateDiagnostic;
+  readonly diagnostics?: TemplateDiagnostic[];
+  readonly warnings?: string[];
   validationIssues?: import('./studio.ts').TemplateEditIssue[];
 
   constructor(
@@ -41,6 +43,8 @@ export class ApiClientError extends Error {
     missingRefs?: MissingRefsReport,
     fieldErrors?: Record<string, string>,
     diagnostic?: TemplateDiagnostic,
+    diagnostics?: TemplateDiagnostic[],
+    warnings?: string[],
   ) {
     super(message);
     this.name = 'ApiClientError';
@@ -52,6 +56,8 @@ export class ApiClientError extends Error {
     this.missingRefs = missingRefs;
     this.fieldErrors = fieldErrors;
     this.diagnostic = diagnostic;
+    this.diagnostics = diagnostics;
+    this.warnings = warnings;
   }
 }
 
@@ -66,6 +72,8 @@ export interface ApiRequestOptions {
   ifMatchVersion?: number;
   /** Explicit If-Match header value (e.g. "gv1-v1" for media lifecycle). */
   ifMatch?: string;
+  /** Explicit If-None-Match header value (e.g. "*" when creating a new file). */
+  ifNoneMatch?: string;
   /** Encoded display name for raw binary media uploads (never a server path). */
   uploadFilename?: string;
   /** Explicit irreversible intent header (`X-Confirm-Purge: true`) for Admin Purge only. */
@@ -85,6 +93,7 @@ function buildRequestHeaders(
   uploadFilename?: string,
   ifMatch?: string,
   confirmPurge?: boolean,
+  ifNoneMatch?: string,
 ): Record<string, string> {
   const headers: Record<string, string> = {};
   if (contentType) {
@@ -97,6 +106,9 @@ function buildRequestHeaders(
     headers['If-Match'] = ifMatch;
   } else if (ifMatchVersion !== undefined) {
     headers['If-Match'] = `"v${ifMatchVersion}"`;
+  }
+  if (ifNoneMatch !== undefined) {
+    headers['If-None-Match'] = ifNoneMatch;
   }
   if (uploadFilename) {
     headers['X-File-Name'] = encodeURIComponent(uploadFilename);
@@ -160,6 +172,8 @@ function responseError(
   let missingRefs: MissingRefsReport | undefined;
   let fieldErrors: Record<string, string> | undefined;
   let diagnostic: TemplateDiagnostic | undefined;
+  let diagnostics: TemplateDiagnostic[] | undefined;
+  let warnings: string[] | undefined;
   try {
     const errObj = JSON.parse(text);
     if (errObj && typeof errObj.message === 'string') msg = errObj.message;
@@ -199,6 +213,19 @@ function responseError(
     if (errObj?.diagnostic && typeof errObj.diagnostic === 'object') {
       diagnostic = errObj.diagnostic as TemplateDiagnostic;
     }
+    if (Array.isArray(errObj?.diagnostics)) {
+      diagnostics = (errObj.diagnostics as unknown[]).filter(
+        (d): d is TemplateDiagnostic => Boolean(d && typeof d === 'object' && typeof (d as Record<string, unknown>).message === 'string'),
+      );
+      if (!diagnostic && diagnostics.length > 0) {
+        diagnostic = diagnostics[0];
+      }
+    } else if (diagnostic) {
+      diagnostics = [diagnostic];
+    }
+    if (Array.isArray(errObj?.warnings)) {
+      warnings = (errObj.warnings as unknown[]).filter((w): w is string => typeof w === 'string');
+    }
     confirmation = parseTrustedLifecycleConfirmation(res, errObj, expectLifecycleConfirmation);
   } catch {
     // Plain text error response.
@@ -214,6 +241,8 @@ function responseError(
     missingRefs,
     fieldErrors,
     diagnostic,
+    diagnostics,
+    warnings,
   );
   try {
     const envelope = JSON.parse(text);
@@ -254,6 +283,7 @@ export async function requestText(url: string, options: ApiRequestOptions): Prom
       options.uploadFilename,
       options.ifMatch,
       options.confirmPurge,
+      options.ifNoneMatch,
     ),
     body: options.body,
     signal: options.signal,
@@ -275,6 +305,7 @@ export async function requestBlob(url: string, options: ApiRequestOptions): Prom
       options.uploadFilename,
       options.ifMatch,
       options.confirmPurge,
+      options.ifNoneMatch,
     ),
     body: options.body,
     signal: options.signal,
@@ -299,6 +330,7 @@ export async function requestJsonWithHeaders<T>(url: string, options: ApiRequest
       options.uploadFilename,
       options.ifMatch,
       options.confirmPurge,
+      options.ifNoneMatch,
     ),
     body: options.body,
     signal: options.signal,
