@@ -77,6 +77,7 @@ fn sample_message(from: &str, reply_to: Option<&str>) -> MailMessage {
         reply_to: reply_to.map(|r| r.parse().unwrap()),
         subject: "Test subject".into(),
         body: "Hello body".into(),
+        html: None,
     }
 }
 

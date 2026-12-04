@@ -95,6 +95,7 @@ pub(super) fn dispatch_host_read(ctx: &HostContext, req: HostReadRequest) -> Hos
     let principal = ctx.principal;
     let action_capabilities = ctx.action_capabilities.clone();
     let plugin_db = ctx.plugin_db.clone();
+    let smtp_service = ctx.smtp_service.clone();
     let secrets_root = ctx.secrets_root.clone();
     let db = db.clone();
 
@@ -111,6 +112,7 @@ pub(super) fn dispatch_host_read(ctx: &HostContext, req: HostReadRequest) -> Hos
                 action_capabilities.as_deref(),
                 secrets_root.as_deref(),
                 plugin_db.as_deref(),
+                smtp_service.as_deref(),
                 req,
             ),
         )

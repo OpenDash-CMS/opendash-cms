@@ -30,7 +30,8 @@ impl PluginManager {
                         .and_then(|(_, _, enabled, gen_val, _)| enabled.then_some(gen_val))
                         .unwrap_or(0);
                 for route in &snap.manifest.routes {
-                    if route.method == method
+                    if route.mount == opendash_core::plugin::RouteMount::Scoped
+                        && route.method == method
                         && let Some(params) =
                             opendash_core::plugin::match_route_path(&route.path, subpath)
                     {
@@ -64,7 +65,8 @@ impl PluginManager {
             && let Ok(manifest) = serde_json::from_str::<PluginManifest>(&manifest_json)
         {
             for route in &manifest.routes {
-                if route.method == method
+                if route.mount == opendash_core::plugin::RouteMount::Scoped
+                    && route.method == method
                     && let Some(params) =
                         opendash_core::plugin::match_route_path(&route.path, subpath)
                 {
@@ -99,7 +101,8 @@ impl PluginManager {
             && cached.theme_id == pkg
         {
             for route in &cached.manifest.routes {
-                if route.method == method
+                if route.mount == opendash_core::plugin::RouteMount::Scoped
+                    && route.method == method
                     && let Some(params) =
                         opendash_core::plugin::match_route_path(&route.path, subpath)
                 {
@@ -120,6 +123,59 @@ impl PluginManager {
             }
         }
 
+        Ok(None)
+    }
+
+    /// Resolve a clean root-mounted (`mount = "root"`) plugin route by exact path before `:param` routes,
+    /// deterministically ordered by `plugin_id`.
+    pub async fn resolve_root_extension_route(
+        &self,
+        method: opendash_core::plugin::RouteMethod,
+        path: &str,
+    ) -> Result<Option<ResolvedExtensionRoute>, (StatusCode, String)> {
+        if self.recovery.is_safe_mode() {
+            return Err((
+                StatusCode::SERVICE_UNAVAILABLE,
+                "The system is in safe mode after restoration; extension routes are temporarily locked.".into(),
+            ));
+        }
+        let cache = self
+            .ensure_manifest_cache()
+            .await
+            .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e))?;
+
+        for want_dynamic in [false, true] {
+            for (plugin_id, item) in &cache {
+                for route in &item.manifest.routes {
+                    if route.mount != opendash_core::plugin::RouteMount::Root
+                        || route.method != method
+                    {
+                        continue;
+                    }
+                    let is_dynamic = route.path.split('/').any(|seg| seg.starts_with(':'));
+                    if is_dynamic != want_dynamic {
+                        continue;
+                    }
+                    if let Some(params) = opendash_core::plugin::match_route_path(&route.path, path)
+                    {
+                        let runtime_kind =
+                            ExtensionRuntimeKind::from_entrypoint(&item.manifest.entrypoint);
+                        return Ok(Some(ResolvedExtensionRoute {
+                            owner: RuntimeOwner::plugin(plugin_id.clone()),
+                            route: route.clone(),
+                            params,
+                            code_bytes: item.wasm_blob.clone(),
+                            runtime_kind,
+                            owner_fence: OwnerFence::Plugin {
+                                plugin_id: plugin_id.clone(),
+                                expected_generation: item.revision_generation,
+                            },
+                            manifest: item.manifest.clone(),
+                        }));
+                    }
+                }
+            }
+        }
         Ok(None)
     }
 }

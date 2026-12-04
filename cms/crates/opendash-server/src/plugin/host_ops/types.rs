@@ -63,10 +63,12 @@ pub struct HostContext {
     pub host_calls_count: usize,
     pub http_calls_count: usize,
     pub db_calls_count: usize,
+    pub mail_calls_count: usize,
     pub l10n_calls_count: usize,
     pub default_locale: Option<String>,
     pub db_pool: Option<SqlitePool>,
     pub plugin_db: Option<Arc<crate::storage::plugin_db::PluginDbManager>>,
+    pub smtp_service: Option<Arc<crate::smtp::SmtpService>>,
     pub secrets_root: Option<PathBuf>,
     pub read_ipc:
         Option<Arc<dyn Fn(HostReadRequest) -> Result<HostOperationResponse, String> + Send + Sync>>,
@@ -213,6 +215,15 @@ pub enum HostReadRequest {
     },
     DbBatch {
         statements: Vec<crate::storage::plugin_db::DbBatchStatement>,
+    },
+    MailSend {
+        to: String,
+        subject: String,
+        text: String,
+        #[serde(default)]
+        html: Option<String>,
+        #[serde(default)]
+        reply_to: Option<String>,
     },
 }
 
@@ -372,6 +383,42 @@ pub enum HostOperationRequest {
     },
     DbBatch {
         statements: Vec<crate::storage::plugin_db::DbBatchStatement>,
+    },
+    CryptoSha256 {
+        data: String,
+        #[serde(default)]
+        encoding: Option<String>,
+    },
+    CryptoHmacSha256 {
+        key: String,
+        data: String,
+        #[serde(default)]
+        encoding: Option<String>,
+    },
+    CryptoRandomBytes {
+        length: usize,
+        #[serde(default)]
+        encoding: Option<String>,
+    },
+    CryptoTimingSafeEqual {
+        a: String,
+        b: String,
+    },
+    CryptoHashPassword {
+        password: String,
+    },
+    CryptoVerifyPassword {
+        password: String,
+        hash: String,
+    },
+    MailSend {
+        to: String,
+        subject: String,
+        text: String,
+        #[serde(default)]
+        html: Option<String>,
+        #[serde(default)]
+        reply_to: Option<String>,
     },
     Log {
         level: String,

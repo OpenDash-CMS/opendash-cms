@@ -26,6 +26,7 @@ impl PluginRuntime {
             active_workers: Arc::new(AtomicUsize::new(0)),
             secrets_root,
             plugin_db: Arc::new(crate::storage::plugin_db::PluginDbManager::new(db_root)),
+            smtp_service: None,
             worker_pool: Arc::new(crate::plugin::runtime::WarmWorkerPool::new()),
         }
     }
@@ -281,6 +282,7 @@ impl PluginRuntime {
             db_pool: db_pool.clone(),
             secrets_root: self.secrets_root.clone(),
             plugin_db: Arc::clone(&self.plugin_db),
+            smtp_service: self.smtp_service.clone(),
             correlation_id,
             allow_loopback,
             execution_mode,

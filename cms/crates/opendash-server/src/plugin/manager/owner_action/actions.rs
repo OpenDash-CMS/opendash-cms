@@ -278,15 +278,16 @@ impl PluginManager {
             crate::auth::Role::Editor => opendash_core::content::FieldRole::Editor,
         };
         let declares_http = action_decl.capabilities.iter().any(|c| c == "http");
+        let declares_mail = action_decl.capabilities.iter().any(|c| c == "mail_send");
         let declares_lifecycle_confirm_write = action_decl
             .capabilities
             .iter()
             .any(|c| c == "content_restore" || c == "content_purge");
-        if declares_http && declares_lifecycle_confirm_write {
+        if (declares_http || declares_mail) && declares_lifecycle_confirm_write {
             return Err(mk_err(
                 StatusCode::FORBIDDEN,
                 "capability_denied",
-                "Action khai báo content_restore hoặc content_purge không được kết hợp capability http.".into(),
+                "Action khai báo content_restore hoặc content_purge không được kết hợp capability http hoặc mail_send.".into(),
             ));
         }
         for cap in &action_decl.capabilities {
@@ -312,6 +313,7 @@ impl PluginManager {
                     !manifest.permissions.http.is_empty()
                         || !manifest.permissions.network.is_empty()
                 }
+                "mail_send" => manifest.permissions.mail_send,
                 "taxonomy_read" => manifest.permissions.taxonomy_read,
                 "media_read" => manifest.permissions.media_read,
                 "site_options_read" => manifest.permissions.site_options_read,

@@ -55,11 +55,16 @@ impl PluginManager {
             .unwrap_or(&plugins_root)
             .join("database")
             .join("plugins");
+        let smtp_svc = Arc::new(crate::smtp::SmtpService::new(
+            db_pool.clone(),
+            crate::secrets::SecretStore::new(secrets_root.join("smtp")),
+        ));
         // Layout dirs created lazily; startup quarantine runs once in main.rs.
         Self {
             db_pool,
             runtime: PluginRuntime::with_secrets_root(secrets_root.clone())
-                .with_plugin_db_root(plugin_dbs_root),
+                .with_plugin_db_root(plugin_dbs_root)
+                .with_smtp_service(smtp_svc),
             active_action_leases: std::sync::Arc::new(std::sync::Mutex::new(
                 std::collections::HashSet::new(),
             )),
@@ -418,7 +423,18 @@ impl PluginManager {
 
 impl PluginManager {
     pub fn with_recovery_state(mut self, recovery: crate::config::RecoveryState) -> Self {
+        let smtp_svc = Arc::new(crate::smtp::SmtpService::with_recovery_state(
+            self.db_pool.clone(),
+            crate::secrets::SecretStore::new(self.secrets_root.join("smtp")),
+            recovery.clone(),
+        ));
+        self.runtime = self.runtime.with_smtp_service(smtp_svc);
         self.recovery = recovery;
+        self
+    }
+
+    pub fn with_smtp_service(mut self, smtp: Arc<crate::smtp::SmtpService>) -> Self {
+        self.runtime = self.runtime.with_smtp_service(smtp);
         self
     }
 }

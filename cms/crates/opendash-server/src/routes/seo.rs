@@ -287,17 +287,18 @@ pub(crate) async fn public_fallback_with_services(
     }
 
     let Some(resolved) = resolved else {
-        if let Some(response) = crate::routes::plugin::public_assets::serve(
-            &db,
-            &state.coordinator.paths().plugins_dir(),
-            &state.plugin_manager,
-            path,
-            &method,
+        let theme_dir = themes_root.as_ref().map(|Extension(r)| r.0.as_path());
+        if let Some(resp) = crate::routes::extensions::try_serve_static_or_root_get(
+            &state,
+            theme_dir,
             &headers,
+            &method,
+            &uri,
+            &services.csp_policy,
         )
         .await?
         {
-            return Ok(response);
+            return Ok(resp);
         }
         let inferred_locale =
             crate::storage::settings::enabled_secondary_locale_for_segment(&db, first_seg).await?;

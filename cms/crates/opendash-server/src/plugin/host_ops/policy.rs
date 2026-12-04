@@ -160,6 +160,24 @@ pub fn check_read_policy(
         | HostReadRequest::DbBatch { .. } => {
             check_db_read_policy(manifest, execution_mode, action_caps, req)?;
         }
+        HostReadRequest::MailSend {
+            to,
+            subject,
+            text,
+            html,
+            reply_to,
+        } => {
+            check_mail_send_policy(
+                manifest,
+                execution_mode,
+                action_caps,
+                to,
+                subject,
+                text,
+                html.as_deref(),
+                reply_to.as_deref(),
+            )?;
+        }
     }
     Ok(())
 }
@@ -479,6 +497,33 @@ pub fn handle_host_call(ctx: &mut HostContext, req_json: &str) -> HostOperationR
         HostOperationRequest::DbBatch { statements } => {
             handle_db_op(ctx, HostReadRequest::DbBatch { statements })
         }
+        HostOperationRequest::CryptoSha256 { data, encoding } => {
+            handle_crypto_sha256(&data, encoding.as_deref())
+        }
+        HostOperationRequest::CryptoHmacSha256 {
+            key,
+            data,
+            encoding,
+        } => handle_crypto_hmac_sha256(&key, &data, encoding.as_deref()),
+        HostOperationRequest::CryptoRandomBytes { length, encoding } => {
+            handle_crypto_random_bytes(length, encoding.as_deref())
+        }
+        HostOperationRequest::CryptoTimingSafeEqual { a, b } => {
+            handle_crypto_timing_safe_equal(&a, &b)
+        }
+        HostOperationRequest::CryptoHashPassword { password } => {
+            handle_crypto_hash_password(ctx, &password)
+        }
+        HostOperationRequest::CryptoVerifyPassword { password, hash } => {
+            handle_crypto_verify_password(ctx, &password, &hash)
+        }
+        HostOperationRequest::MailSend {
+            to,
+            subject,
+            text,
+            html,
+            reply_to,
+        } => handle_mail_send(ctx, to, subject, text, html, reply_to),
         HostOperationRequest::Log { level, message } => {
             if ctx.execution_mode == HookExecutionMode::FilterContactBeforeSubmit {
                 return HostOperationResponse::err(

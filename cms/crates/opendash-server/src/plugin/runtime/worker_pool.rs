@@ -306,6 +306,7 @@ pub(crate) struct WorkerExecParams {
     pub(crate) db_pool: SqlitePool,
     pub(crate) secrets_root: PathBuf,
     pub(crate) plugin_db: Arc<crate::storage::plugin_db::PluginDbManager>,
+    pub(crate) smtp_service: Option<Arc<crate::smtp::SmtpService>>,
     pub(crate) correlation_id: String,
     pub(crate) allow_loopback: bool,
     pub(crate) execution_mode: HookExecutionMode,
@@ -435,6 +436,7 @@ impl WarmWorkerPool {
                         let caps = params.action_capabilities.clone();
                         let sec_root = params.secrets_root.clone();
                         let p_db = Arc::clone(&params.plugin_db);
+                        let smtp_svc = params.smtp_service.clone();
                         let owner_kind = params.owner_kind;
                         let execution_mode = params.execution_mode;
                         let principal = params.principal;
@@ -450,6 +452,7 @@ impl WarmWorkerPool {
                                 caps.as_deref(),
                                 Some(&sec_root),
                                 Some(p_db.as_ref()),
+                                smtp_svc.as_deref(),
                                 read_req,
                             )
                             .await

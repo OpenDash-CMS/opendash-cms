@@ -11,6 +11,7 @@ pub async fn execute_host_read_request_for_owner(
     action_caps: Option<&[String]>,
     secrets_root: Option<&Path>,
     plugin_db: Option<&crate::storage::plugin_db::PluginDbManager>,
+    smtp_service: Option<&crate::smtp::SmtpService>,
     req: HostReadRequest,
 ) -> HostOperationResponse {
     if let Err(msg) =
@@ -460,6 +461,12 @@ pub async fn execute_host_read_request_for_owner(
                 );
             };
             host_ops::execute_plugin_db_request(mgr, plugin_id, manifest, req).await
+        }
+        req @ HostReadRequest::MailSend { .. } => {
+            let Some(smtp) = smtp_service else {
+                return HostOperationResponse::err("SMTP mail delivery service is not configured.");
+            };
+            host_ops::execute_plugin_mail_send(smtp, plugin_id, req).await
         }
     }
 }

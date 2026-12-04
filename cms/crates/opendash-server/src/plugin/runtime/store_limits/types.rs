@@ -73,6 +73,7 @@ pub struct PluginRuntime {
     pub(crate) active_workers: Arc<AtomicUsize>,
     pub(crate) secrets_root: PathBuf,
     pub(crate) plugin_db: Arc<crate::storage::plugin_db::PluginDbManager>,
+    pub(crate) smtp_service: Option<Arc<crate::smtp::SmtpService>>,
     pub(crate) worker_pool: Arc<crate::plugin::runtime::WarmWorkerPool>,
 }
 

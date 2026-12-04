@@ -10,6 +10,11 @@ impl PluginRuntime {
         &self.plugin_db
     }
 
+    pub fn with_smtp_service(mut self, smtp: Arc<crate::smtp::SmtpService>) -> Self {
+        self.smtp_service = Some(smtp);
+        self
+    }
+
     pub async fn invalidate_worker_pool(&self) {
         self.worker_pool.invalidate_all().await;
     }

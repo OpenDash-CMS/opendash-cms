@@ -1,0 +1,422 @@
+use super::*;
+
+#[allow(clippy::too_many_arguments)]
+pub(super) async fn handle_api_get_inner(
+    db: SqlitePool,
+    themes_root: Option<Extension<ThemeStoreRoot>>,
+    hooks: Arc<HookDispatcher>,
+    csp_policy: crate::routes::public::PublicCspPolicy,
+    headers: HeaderMap,
+    pkg: String,
+    subpath: Option<String>,
+    uri: axum::http::Uri,
+) -> ApiResult<Response> {
+    let actor = require_session(&headers, &db).await?;
+    let norm_sub = normalized_subpath(subpath.as_deref());
+    let resolved = match hooks
+        .resolve_extension_route(&pkg, RouteMethod::Get, &norm_sub)
+        .await
+    {
+        Ok(Some(r)) => r,
+        Ok(None) => {
+            return Ok(json_error_response(
+                StatusCode::NOT_FOUND,
+                "not_found",
+                "Extension route not found.",
+            ));
+        }
+        Err((st, msg)) => return Ok(json_error_response(st, "route_unavailable", &msg)),
+    };
+    match resolved.route.access {
+        RouteAccess::Admin if actor.user.role != Role::Admin => {
+            return Ok(json_error_response(
+                StatusCode::FORBIDDEN,
+                "forbidden",
+                "This route is for administrators only.",
+            ));
+        }
+        RouteAccess::Session | RouteAccess::Admin => {}
+        _ => {
+            return Ok(json_error_response(
+                StatusCode::FORBIDDEN,
+                "forbidden",
+                "Public routes do not run on /api/p/.",
+            ));
+        }
+    }
+    let payload = build_route_request_payload(
+        &resolved,
+        "GET",
+        uri.path(),
+        &norm_sub,
+        &uri,
+        &headers,
+        None,
+    );
+    match hooks
+        .execute_resolved_route(
+            resolved,
+            payload,
+            HookExecutionMode::RouteGet,
+            principal_for_role(actor.user.role),
+            ROUTE_GET_TIMEOUT,
+            None,
+        )
+        .await
+    {
+        Ok(exec) => Ok(format_route_output(
+            &db,
+            themes_root.as_ref().map(|Extension(r)| r.0.as_path()),
+            exec.output,
+            exec.render_trusted_html,
+            true,
+            &csp_policy,
+        )
+        .await),
+        Err((st, err_resp)) => Ok((st, no_store_nosniff_headers(), Json(err_resp)).into_response()),
+    }
+}
+
+pub async fn extension_api_get_root(
+    State(db): State<SqlitePool>,
+    State(hooks): State<Arc<HookDispatcher>>,
+    State(csp_policy): State<crate::routes::public::PublicCspPolicy>,
+    themes_root: Option<Extension<ThemeStoreRoot>>,
+    headers: HeaderMap,
+    Path(pkg): Path<String>,
+    OriginalUri(uri): OriginalUri,
+) -> ApiResult<Response> {
+    handle_api_get_inner(db, themes_root, hooks, csp_policy, headers, pkg, None, uri).await
+}
+
+pub async fn extension_api_get(
+    State(db): State<SqlitePool>,
+    State(hooks): State<Arc<HookDispatcher>>,
+    State(csp_policy): State<crate::routes::public::PublicCspPolicy>,
+    themes_root: Option<Extension<ThemeStoreRoot>>,
+    headers: HeaderMap,
+    Path((pkg, subpath)): Path<(String, String)>,
+    OriginalUri(uri): OriginalUri,
+) -> ApiResult<Response> {
+    handle_api_get_inner(
+        db,
+        themes_root,
+        hooks,
+        csp_policy,
+        headers,
+        pkg,
+        Some(subpath),
+        uri,
+    )
+    .await
+}
+
+#[allow(clippy::too_many_arguments)]
+pub(super) async fn execute_api_post_after_auth(
+    db: SqlitePool,
+    hooks: Arc<HookDispatcher>,
+    csp_policy: crate::routes::public::PublicCspPolicy,
+    actor: crate::auth::SessionContext,
+    method: RouteMethod,
+    pkg: String,
+    subpath: Option<String>,
+    uri: axum::http::Uri,
+    headers: HeaderMap,
+    body: Bytes,
+    lease: crate::operations::MutationLease,
+) -> ApiResult<Response> {
+    let norm_sub = normalized_subpath(subpath.as_deref());
+    let resolved = match hooks.resolve_extension_route(&pkg, method, &norm_sub).await {
+        Ok(Some(r)) => r,
+        Ok(None) => {
+            return Ok(json_error_response(
+                StatusCode::NOT_FOUND,
+                "not_found",
+                "Extension route not found.",
+            ));
+        }
+        Err((st, msg)) => return Ok(json_error_response(st, "route_unavailable", &msg)),
+    };
+    match resolved.route.access {
+        RouteAccess::Admin if actor.user.role != Role::Admin => {
+            return Ok(json_error_response(
+                StatusCode::FORBIDDEN,
+                "forbidden",
+                "This route is for administrators only.",
+            ));
+        }
+        RouteAccess::Session | RouteAccess::Admin => {}
+        RouteAccess::Public | RouteAccess::Webhook => {
+            return Ok(json_error_response(
+                StatusCode::FORBIDDEN,
+                "forbidden",
+                "Public/webhook routes must be called through /api/public/p/.",
+            ));
+        }
+    }
+    let parsed_parts = match parse_request_body_payload(&headers, &body, resolved.route.access) {
+        Ok(p) => p,
+        Err(r) => return Ok(r),
+    };
+    let payload = build_route_request_payload(
+        &resolved,
+        method.as_str(),
+        uri.path(),
+        &norm_sub,
+        &uri,
+        &headers,
+        Some(parsed_parts),
+    );
+    let principal = principal_for_role(actor.user.role);
+    match hooks
+        .execute_resolved_route(
+            resolved,
+            payload,
+            HookExecutionMode::RoutePost,
+            principal,
+            ROUTE_POST_TIMEOUT,
+            Some(&actor),
+        )
+        .await
+    {
+        Ok(exec) => {
+            if exec.committed.is_some() {
+                hooks.enqueue_plugin_action_hooks(principal, exec.committed.as_ref(), lease);
+            }
+            Ok(format_route_output(
+                &db,
+                None,
+                exec.output,
+                exec.render_trusted_html,
+                false,
+                &csp_policy,
+            )
+            .await)
+        }
+        Err((st, err_resp)) => Ok((st, no_store_nosniff_headers(), Json(err_resp)).into_response()),
+    }
+}
+
+#[allow(clippy::too_many_arguments)]
+pub async fn extension_api_post_root(
+    crate::operations::AdmittedMutation(lease): crate::operations::AdmittedMutation,
+    State(db): State<SqlitePool>,
+    State(hooks): State<Arc<HookDispatcher>>,
+    State(csp_policy): State<crate::routes::public::PublicCspPolicy>,
+    headers: HeaderMap,
+    Path(pkg): Path<String>,
+    OriginalUri(uri): OriginalUri,
+    body: Bytes,
+) -> ApiResult<Response> {
+    let actor = require_session_with_csrf(&headers, &db).await?;
+    execute_api_post_after_auth(
+        db,
+        hooks,
+        csp_policy,
+        actor,
+        RouteMethod::Post,
+        pkg,
+        None,
+        uri,
+        headers,
+        body,
+        lease,
+    )
+    .await
+}
+
+#[allow(clippy::too_many_arguments)]
+pub async fn extension_api_post(
+    crate::operations::AdmittedMutation(lease): crate::operations::AdmittedMutation,
+    State(db): State<SqlitePool>,
+    State(hooks): State<Arc<HookDispatcher>>,
+    State(csp_policy): State<crate::routes::public::PublicCspPolicy>,
+    headers: HeaderMap,
+    Path((pkg, subpath)): Path<(String, String)>,
+    OriginalUri(uri): OriginalUri,
+    body: Bytes,
+) -> ApiResult<Response> {
+    let actor = require_session_with_csrf(&headers, &db).await?;
+    execute_api_post_after_auth(
+        db,
+        hooks,
+        csp_policy,
+        actor,
+        RouteMethod::Post,
+        pkg,
+        Some(subpath),
+        uri,
+        headers,
+        body,
+        lease,
+    )
+    .await
+}
+
+#[allow(clippy::too_many_arguments)]
+pub async fn extension_api_put_root(
+    crate::operations::AdmittedMutation(lease): crate::operations::AdmittedMutation,
+    State(db): State<SqlitePool>,
+    State(hooks): State<Arc<HookDispatcher>>,
+    State(csp_policy): State<crate::routes::public::PublicCspPolicy>,
+    headers: HeaderMap,
+    Path(pkg): Path<String>,
+    OriginalUri(uri): OriginalUri,
+    body: Bytes,
+) -> ApiResult<Response> {
+    let actor = require_session_with_csrf(&headers, &db).await?;
+    execute_api_post_after_auth(
+        db,
+        hooks,
+        csp_policy,
+        actor,
+        RouteMethod::Put,
+        pkg,
+        None,
+        uri,
+        headers,
+        body,
+        lease,
+    )
+    .await
+}
+
+#[allow(clippy::too_many_arguments)]
+pub async fn extension_api_put(
+    crate::operations::AdmittedMutation(lease): crate::operations::AdmittedMutation,
+    State(db): State<SqlitePool>,
+    State(hooks): State<Arc<HookDispatcher>>,
+    State(csp_policy): State<crate::routes::public::PublicCspPolicy>,
+    headers: HeaderMap,
+    Path((pkg, subpath)): Path<(String, String)>,
+    OriginalUri(uri): OriginalUri,
+    body: Bytes,
+) -> ApiResult<Response> {
+    let actor = require_session_with_csrf(&headers, &db).await?;
+    execute_api_post_after_auth(
+        db,
+        hooks,
+        csp_policy,
+        actor,
+        RouteMethod::Put,
+        pkg,
+        Some(subpath),
+        uri,
+        headers,
+        body,
+        lease,
+    )
+    .await
+}
+
+#[allow(clippy::too_many_arguments)]
+pub async fn extension_api_patch_root(
+    crate::operations::AdmittedMutation(lease): crate::operations::AdmittedMutation,
+    State(db): State<SqlitePool>,
+    State(hooks): State<Arc<HookDispatcher>>,
+    State(csp_policy): State<crate::routes::public::PublicCspPolicy>,
+    headers: HeaderMap,
+    Path(pkg): Path<String>,
+    OriginalUri(uri): OriginalUri,
+    body: Bytes,
+) -> ApiResult<Response> {
+    let actor = require_session_with_csrf(&headers, &db).await?;
+    execute_api_post_after_auth(
+        db,
+        hooks,
+        csp_policy,
+        actor,
+        RouteMethod::Patch,
+        pkg,
+        None,
+        uri,
+        headers,
+        body,
+        lease,
+    )
+    .await
+}
+
+#[allow(clippy::too_many_arguments)]
+pub async fn extension_api_patch(
+    crate::operations::AdmittedMutation(lease): crate::operations::AdmittedMutation,
+    State(db): State<SqlitePool>,
+    State(hooks): State<Arc<HookDispatcher>>,
+    State(csp_policy): State<crate::routes::public::PublicCspPolicy>,
+    headers: HeaderMap,
+    Path((pkg, subpath)): Path<(String, String)>,
+    OriginalUri(uri): OriginalUri,
+    body: Bytes,
+) -> ApiResult<Response> {
+    let actor = require_session_with_csrf(&headers, &db).await?;
+    execute_api_post_after_auth(
+        db,
+        hooks,
+        csp_policy,
+        actor,
+        RouteMethod::Patch,
+        pkg,
+        Some(subpath),
+        uri,
+        headers,
+        body,
+        lease,
+    )
+    .await
+}
+
+#[allow(clippy::too_many_arguments)]
+pub async fn extension_api_delete_root(
+    crate::operations::AdmittedMutation(lease): crate::operations::AdmittedMutation,
+    State(db): State<SqlitePool>,
+    State(hooks): State<Arc<HookDispatcher>>,
+    State(csp_policy): State<crate::routes::public::PublicCspPolicy>,
+    headers: HeaderMap,
+    Path(pkg): Path<String>,
+    OriginalUri(uri): OriginalUri,
+    body: Bytes,
+) -> ApiResult<Response> {
+    let actor = require_session_with_csrf(&headers, &db).await?;
+    execute_api_post_after_auth(
+        db,
+        hooks,
+        csp_policy,
+        actor,
+        RouteMethod::Delete,
+        pkg,
+        None,
+        uri,
+        headers,
+        body,
+        lease,
+    )
+    .await
+}
+
+#[allow(clippy::too_many_arguments)]
+pub async fn extension_api_delete(
+    crate::operations::AdmittedMutation(lease): crate::operations::AdmittedMutation,
+    State(db): State<SqlitePool>,
+    State(hooks): State<Arc<HookDispatcher>>,
+    State(csp_policy): State<crate::routes::public::PublicCspPolicy>,
+    headers: HeaderMap,
+    Path((pkg, subpath)): Path<(String, String)>,
+    OriginalUri(uri): OriginalUri,
+    body: Bytes,
+) -> ApiResult<Response> {
+    let actor = require_session_with_csrf(&headers, &db).await?;
+    execute_api_post_after_auth(
+        db,
+        hooks,
+        csp_policy,
+        actor,
+        RouteMethod::Delete,
+        pkg,
+        Some(subpath),
+        uri,
+        headers,
+        body,
+        lease,
+    )
+    .await
+}

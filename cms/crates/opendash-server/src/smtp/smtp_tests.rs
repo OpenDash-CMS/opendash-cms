@@ -162,6 +162,7 @@ async fn lettre_tls_fixture_accepts_valid_ca_and_rejects_bad_ca_or_downgrade() {
             reply_to: None,
             subject: "OpenDash contact #1".into(),
             body: "Hello".into(),
+            html: None,
         },
     };
     let sender_ok = LettreSmtpSender::with_test_ca_pem(TEST_CA_PEM.as_bytes().to_vec());

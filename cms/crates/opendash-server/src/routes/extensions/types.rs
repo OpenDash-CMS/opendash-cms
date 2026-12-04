@@ -47,7 +47,10 @@ pub(super) use crate::{
     storage::settings,
 };
 
-pub const MAX_EXTENSION_ROUTE_RESPONSE_BYTES: usize = 1024 * 1024;
+pub const MAX_EXTENSION_ROUTE_RESPONSE_BYTES: usize = 4 * 1024 * 1024;
+
+#[derive(Clone, Copy, Debug)]
+pub struct PluginRouteResponseMarker;
 
 pub const ROUTE_GET_TIMEOUT: Duration = Duration::from_millis(1000);
 
