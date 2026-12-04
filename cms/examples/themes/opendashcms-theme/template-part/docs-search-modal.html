@@ -5,12 +5,12 @@
   </div>
   <form method="get" action="{{ locale.search_url }}" data-odc-search-form style="padding:14px 16px;border-bottom:1px solid var(--odc-border);display:flex;gap:10px;">
     <label class="odc-sr-only" for="odc-search-modal-input">{{ __("Search documentation, showcase, and blog", "opendashcms-theme") }}</label>
-    <input id="odc-search-modal-input" type="search" name="s" data-odc-search-input autocomplete="off" placeholder="{{ __("Search docs, architecture, CLI, or blog...", "opendashcms-theme") }}" style="flex:1;min-height:44px;padding:8px 12px;border:1px solid var(--odc-border);border-radius:6px;font:inherit;">
+    <input id="odc-search-modal-input" type="search" name="s" data-odc-search-input autocomplete="off" placeholder="{{ __("Search docs, architecture, CLI, or blog...", "opendashcms-theme") }}" style="flex:1;min-width:0;min-height:44px;padding:8px 12px;border:1px solid var(--odc-border);border-radius:6px;font:inherit;">
     <button type="submit" class="odc-btn odc-btn-primary">{{ __("Search", "opendashcms-theme") }}</button>
   </form>
   <p class="odc-sr-only" role="status" aria-live="polite" data-odc-search-status></p>
   <ul class="odc-search-results" role="listbox" data-odc-search-results></ul>
-  <div style="padding:10px 16px;border-top:1px solid var(--odc-border);display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--odc-muted);background:var(--odc-subtle);">
+  <div style="padding:10px 16px;border-top:1px solid var(--odc-border);display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;font-size:12px;color:var(--odc-muted);background:var(--odc-subtle);">
     <span>{{ __("Use Arrow keys & Enter to navigate", "opendashcms-theme") }}</span>
     <a href="{{ locale.search_url }}" style="color:var(--odc-accent);text-decoration:none;font-weight:500;">{{ __("Full search page →", "opendashcms-theme") }}</a>
   </div>

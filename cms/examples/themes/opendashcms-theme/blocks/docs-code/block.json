@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "id": "opendashcms-theme/docs-code",
+  "title": "Docs Code Block",
+  "category": "content",
+  "icon": "file-text",
+  "render": "render.html",
+  "fields": [
+    {
+      "type": "text",
+      "key": "filename",
+      "label": "Filename or Command Label",
+      "max_chars": 80,
+      "default": "Terminal"
+    },
+    {
+      "type": "text",
+      "key": "language",
+      "label": "Language Badge",
+      "max_chars": 24,
+      "default": "bash"
+    },
+    {
+      "type": "textarea",
+      "key": "code_body",
+      "label": "Code Content",
+      "max_chars": 4000,
+      "default": "./opendash serve"
+    }
+  ]
+}
