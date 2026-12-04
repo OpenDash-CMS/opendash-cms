@@ -359,3 +359,71 @@ pub fn render_single_with_context_and_nonces_for_locale(
         Ok(html)
     }
 }
+
+/// Resolve canonical display labels for built-in Core CPTs (`post`, `page`) by active locale
+/// when the stored descriptor still carries one of the built-in Core seed labels.
+pub fn localized_core_content_type_label<'a>(
+    type_key: &str,
+    raw_label: &'a str,
+    locale_code: &str,
+) -> &'a str {
+    let is_vi = locale_code.trim().to_ascii_lowercase().starts_with("vi");
+    match type_key {
+        "post" if matches!(raw_label, "Bài viết" | "Posts") => {
+            if is_vi {
+                "Bài viết"
+            } else {
+                "Posts"
+            }
+        }
+        "page" if matches!(raw_label, "Trang" | "Pages") => {
+            if is_vi {
+                "Trang"
+            } else {
+                "Pages"
+            }
+        }
+        _ => raw_label,
+    }
+}
+
+#[cfg(test)]
+mod localized_core_label_tests {
+    use super::localized_core_content_type_label;
+
+    #[test]
+    fn resolves_builtin_post_and_page_labels_by_locale() {
+        assert_eq!(
+            localized_core_content_type_label("post", "Bài viết", "en"),
+            "Posts"
+        );
+        assert_eq!(
+            localized_core_content_type_label("post", "Bài viết", "en-US"),
+            "Posts"
+        );
+        assert_eq!(
+            localized_core_content_type_label("post", "Posts", "vi"),
+            "Bài viết"
+        );
+        assert_eq!(
+            localized_core_content_type_label("post", "Bài viết", "vi"),
+            "Bài viết"
+        );
+        assert_eq!(
+            localized_core_content_type_label("page", "Trang", "en"),
+            "Pages"
+        );
+        assert_eq!(
+            localized_core_content_type_label("page", "Pages", "vi-VN"),
+            "Trang"
+        );
+        assert_eq!(
+            localized_core_content_type_label("doc", "Documentation", "en"),
+            "Documentation"
+        );
+        assert_eq!(
+            localized_core_content_type_label("post", "Custom Journal", "en"),
+            "Custom Journal"
+        );
+    }
+}

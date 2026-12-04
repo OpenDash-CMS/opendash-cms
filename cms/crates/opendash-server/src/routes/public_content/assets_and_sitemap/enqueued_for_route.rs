@@ -353,10 +353,12 @@ pub(crate) async fn render_canonical_archive(
             ))
         },
     );
+    let display_type_label =
+        content_render::localized_core_content_type_label(&type_key, &schema.label, &locale);
     let breadcrumbs = content_render::archive_breadcrumbs(
         content_render::DEFAULT_BREADCRUMB_HOME_LABEL,
         Some(content_render::DEFAULT_BREADCRUMB_HOME_URL),
-        &schema.label,
+        display_type_label,
         Some(canonical_base.clone()),
     );
     let site = settings::get_general_for_locale(&db, Some(&locale)).await?;
@@ -382,8 +384,10 @@ pub(crate) async fn render_canonical_archive(
         time_format: site.time_format.clone(),
         ..Default::default()
     };
+    let mut localized_schema = schema.clone();
+    localized_schema.label = display_type_label.to_owned();
     let fallback_html = content_render::render_archive_with_site_and_config_for_locale(
-        schema,
+        &localized_schema,
         &entries,
         previous.as_deref(),
         next.as_deref(),
@@ -432,11 +436,11 @@ pub(crate) async fn render_canonical_archive(
         pub_settings.public_origin.as_deref(),
         &canonical_for_archive,
     ));
-    budget.render_budget.page_title = Some(schema.label.clone());
+    budget.render_budget.page_title = Some(display_type_label.to_owned());
     // Do not export ContentTypeDefinition fields/settings/defaults to a
     // public theme: field-level access is represented exclusively by
     // exposure-filtered EntryView values.
-    let ct_value = serde_json::json!({ "key": schema.key, "label": schema.label });
+    let ct_value = serde_json::json!({ "key": schema.key, "label": display_type_label });
     let cache = crate::page::BlockTemplateCache::global();
     let body = render_resolved_public_template_html_with_surface(
         &db,
@@ -474,7 +478,7 @@ pub(crate) async fn render_canonical_archive(
             content_type: Some(&ct_value),
             archive_type: Some(content_render::ArchiveTypeSummary {
                 key: schema.key.clone(),
-                label: schema.label.clone(),
+                label: display_type_label.to_owned(),
                 description: schema.description.clone(),
             }),
             entry: None,
@@ -492,7 +496,7 @@ pub(crate) async fn render_canonical_archive(
         &db,
         &type_key,
         &locale,
-        &schema.label,
+        display_type_label,
         &canonical_base,
         &query,
     )

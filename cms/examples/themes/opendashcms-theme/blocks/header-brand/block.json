@@ -41,7 +41,7 @@
       "key": "version_badge",
       "label": "Version Badge",
       "max_chars": 24,
-      "default": "v0.1",
+      "default": "v0.1.1",
       "conditions": [[{ "field": "version_badge_source", "op": "eq", "value": "custom" }]]
     }
   ]
