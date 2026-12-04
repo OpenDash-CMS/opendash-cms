@@ -16,7 +16,7 @@ This is design review closure, not runtime verification or two clean review roun
 **Implementation:** [feature acceptance](../verification/tinymce-editor.md),
 [independent diff review](reviews/tinymce-editor/implementation_review.md), and
 [scoped drift report](../research/2026-12-04-tinymce-editor-DRIFT_REPORT.md).
-Product source `18c6b3d07`; Owner merge decision remains separate.
+Product source `18c6b3d07`; Owner authorized [PR #672](https://github.com/thientran2359/opendash-cms/pull/672) merge in chat on 2026-12-04: “chốt và merge luôn”.
 
 ## Overview
 

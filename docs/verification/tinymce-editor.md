@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-04
 **Product source:** `18c6b3d07` (`feat/tinymce-editor`)
-**Status:** Implemented; scoped native/browser acceptance passed. Awaiting Owner PR review and merge decision.
+**Status:** Implemented; scoped native/browser acceptance passed. Owner authorized PR #672 merge on 2026-12-04: “chốt và merge luôn”.
 **Design:** [approved mixed-content specification](../designs/tinymce-editor.md).
 **Review:** [independent implementation review and closed findings](../designs/reviews/tinymce-editor/implementation_review.md).
 
@@ -110,5 +110,5 @@ python cms/scripts/tinymce_editor_e2e.py --packaged-smoke \
   error rather than truncated or split through markup.
 - Existing Builder normalization may omit active-schema default props; invariants
   compare effective defaults and preserve all non-default/unknown configuration.
-- No merge or deployment was requested. CodeGraph documentation indexing is
+- Owner authorized merge of [PR #672](https://github.com/thientran2359/opendash-cms/pull/672); deployment remains outside this acceptance. CodeGraph documentation indexing is
   unavailable locally (engine missing); no successful index refresh is claimed.
