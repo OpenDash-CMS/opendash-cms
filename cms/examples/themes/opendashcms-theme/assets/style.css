@@ -226,8 +226,8 @@ img{max-width:100%;height:auto}
 .odc-footer-bottom{margin-top:40px;padding-top:20px;border-top:1px solid var(--odc-border);font-size:13px;color:var(--odc-muted)}
 
 /* Search Dialog */
-.odc-search-dialog{width:min(640px,calc(100% - 32px));border:1px solid var(--odc-border);border-radius:var(--odc-radius);padding:0;box-shadow:0 24px 60px rgba(9,20,38,.25);background:var(--odc-card);color:var(--odc-ink)}
-.odc-search-dialog::backdrop{background:rgba(9,20,38,.55);backdrop-filter:blur(2px)}
+.odc-search-dialog{position:fixed;inset:0;margin:clamp(48px,10dvh,104px) auto auto;width:min(640px,calc(100% - 32px));max-height:calc(100dvh - 80px);border:1px solid var(--odc-border);border-radius:var(--odc-radius);padding:0;box-shadow:0 24px 60px rgba(9,20,38,.25);background:var(--odc-card);color:var(--odc-ink)}
+.odc-search-dialog::backdrop{background:rgba(9,20,38,.55);backdrop-filter:blur(2px);overflow:hidden}
 .odc-search-results{list-style:none;margin:0;padding:8px;max-height:360px;overflow-y:auto}
 .odc-search-results li a{display:block;padding:10px 12px;border-radius:6px;text-decoration:none;color:inherit}
 .odc-search-results li a:hover,.odc-search-results li a[aria-selected="true"]{background:var(--odc-accent-soft)}
