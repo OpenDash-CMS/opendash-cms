@@ -114,7 +114,7 @@ pub async fn open_read_only(path: &std::path::Path) -> ApiResult<SqlitePool> {
         .max_connections(1)
         .connect_with(
             SqliteConnectOptions::new()
-                .filename(path)
+                .filename(crate::paths::sqlite_open_path(path))
                 .create_if_missing(false)
                 .read_only(true),
         )
@@ -257,7 +257,7 @@ pub async fn open_legacy_recovery(path: &std::path::Path) -> ApiResult<SqlitePoo
         .max_connections(1)
         .connect_with(
             SqliteConnectOptions::new()
-                .filename(path)
+                .filename(crate::paths::sqlite_open_path(path))
                 .create_if_missing(false)
                 .foreign_keys(true),
         )

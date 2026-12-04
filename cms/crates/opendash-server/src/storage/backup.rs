@@ -48,12 +48,14 @@ pub async fn vacuum_into_snapshot(
     db_path: &Path,
     destination: &Path,
 ) -> ApiResult<(i64, Vec<(i64, String)>)> {
+    let db_path = crate::paths::sqlite_open_path(db_path);
+    let destination = crate::paths::sqlite_open_path(destination);
     let dest_str = destination
         .to_str()
         .ok_or_else(|| ApiError::internal("Đường dẫn snapshot DB không phải UTF-8 hợp lệ."))?;
 
     let src_opts = SqliteConnectOptions::new()
-        .filename(db_path)
+        .filename(&db_path)
         .create_if_missing(false);
     let mut src_conn = SqliteConnection::connect_with(&src_opts)
         .await
@@ -71,7 +73,7 @@ pub async fn vacuum_into_snapshot(
         .map_err(|_| ApiError::internal("Không đóng được kết nối SQLite nguồn."))?;
 
     let snap_opts = SqliteConnectOptions::new()
-        .filename(destination)
+        .filename(&destination)
         .create_if_missing(false)
         .read_only(true);
     let mut snap_conn = SqliteConnection::connect_with(&snap_opts)
