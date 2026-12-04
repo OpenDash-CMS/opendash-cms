@@ -78,3 +78,37 @@ fn ensure_private_directory_tree_preserves_access_to_existing_and_new_children()
 
     let _ = fs::remove_dir_all(&dir);
 }
+
+#[test]
+fn ensure_private_directory_tree_and_file_work_on_long_and_mixed_slash_paths() {
+    let nanos = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap()
+        .as_nanos();
+    let root = std::env::temp_dir().join(format!("od-sec-long-{nanos}"));
+    let deep_dir = root
+        .join("themes/revisions")
+        .join("a".repeat(90))
+        .join("nested/sub/dir")
+        .join("b".repeat(90));
+    assert!(
+        deep_dir.as_os_str().len() > 260,
+        "expected long path > MAX_PATH: {}",
+        deep_dir.display()
+    );
+
+    ensure_private_directory_tree(&deep_dir).expect("ensure private dir tree on long mixed path");
+
+    let file_path = deep_dir.join(format!(".copy-{}", "f".repeat(64)));
+    let mut file = create_private_file(&file_path).expect("create private file on long path");
+    std::io::Write::write_all(&mut file, b"long-acl-ok").expect("write private file");
+    drop(file);
+
+    verify_file_acl(&file_path).expect("verify private file ACL on long path");
+    assert_eq!(
+        fs::read(&file_path).expect("read long path file"),
+        b"long-acl-ok"
+    );
+
+    let _ = fs::remove_dir_all(&root);
+}

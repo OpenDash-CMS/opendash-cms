@@ -158,11 +158,59 @@ pub(super) mod platform {
 
     use crate::error::{ApiError, ApiResult};
 
-    fn to_wide_null(path: &Path) -> Vec<u16> {
-        OsStr::new(path)
-            .encode_wide()
-            .chain(std::iter::once(0))
-            .collect()
+    fn to_wide_null(path: &Path) -> ApiResult<Vec<u16>> {
+        use std::path::{Component, Prefix};
+
+        let is_verbatim = matches!(
+            path.components().next(),
+            Some(Component::Prefix(p))
+                if matches!(
+                    p.kind(),
+                    Prefix::Verbatim(_)
+                        | Prefix::VerbatimDisk(_)
+                        | Prefix::VerbatimUNC(..)
+                        | Prefix::DeviceNS(_)
+                )
+        );
+        let abs = if is_verbatim {
+            path.to_path_buf()
+        } else {
+            std::path::absolute(path)
+                .map_err(|_| ApiError::internal("Không thể chuẩn hóa đường dẫn Windows ACL."))?
+        };
+
+        let mut raw: Vec<u16> = OsStr::new(&abs).encode_wide().collect();
+        for unit in &mut raw {
+            if *unit == b'/' as u16 {
+                *unit = b'\\' as u16;
+            }
+        }
+
+        let mut wide = match abs.components().next() {
+            Some(Component::Prefix(p)) => match p.kind() {
+                Prefix::Disk(_) => {
+                    let mut prefixed: Vec<u16> = OsStr::new(r"\\?\").encode_wide().collect();
+                    prefixed.extend_from_slice(&raw);
+                    prefixed
+                }
+                Prefix::UNC(..) => {
+                    let unc_body = raw
+                        .strip_prefix(&[b'\\' as u16, b'\\' as u16])
+                        .unwrap_or(&raw);
+                    let mut prefixed: Vec<u16> = OsStr::new(r"\\?\UNC\").encode_wide().collect();
+                    prefixed.extend_from_slice(unc_body);
+                    prefixed
+                }
+                _ => raw,
+            },
+            _ => raw,
+        };
+
+        while wide.len() > 7 && wide.last() == Some(&(b'\\' as u16)) {
+            wide.pop();
+        }
+        wide.push(0);
+        Ok(wide)
     }
 
     struct CurrentUserSid {
@@ -221,7 +269,7 @@ pub(super) mod platform {
         let user = current_user_sid()?;
         let _keep_buf = &user.buf;
         let mut sys = system_sid()?;
-        let wide = to_wide_null(path);
+        let wide = to_wide_null(path)?;
 
         unsafe {
             let entries = [
@@ -283,7 +331,7 @@ pub(super) mod platform {
         let user = current_user_sid()?;
         let _keep_buf = &user.buf;
         let mut sys = system_sid()?;
-        let wide = to_wide_null(path);
+        let wide = to_wide_null(path)?;
 
         unsafe {
             let mut dacl: *mut ACL = ptr::null_mut();

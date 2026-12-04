@@ -15,9 +15,10 @@ async fn migration_0056_upgrades_baseline_0001_with_zero_schema_delta_and_under_
     )
     .unwrap();
 
-    let pool = SqlitePool::connect(&format!("sqlite://{}", db_path.display()))
-        .await
-        .unwrap();
+    let pool =
+        SqlitePool::connect_with(sqlx::sqlite::SqliteConnectOptions::new().filename(&db_path))
+            .await
+            .unwrap();
     sqlx::migrate!("../../migrations").run(&pool).await.unwrap();
 
     let post_objects: i64 = sqlx::query_scalar(
