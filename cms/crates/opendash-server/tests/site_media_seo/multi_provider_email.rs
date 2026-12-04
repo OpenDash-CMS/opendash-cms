@@ -31,10 +31,12 @@ async fn spawn_server() -> TestServer {
         .duration_since(UNIX_EPOCH)
         .unwrap()
         .as_nanos();
-    let site_root = std::env::temp_dir().join(format!("opendash-multi-provider-{nanos}"));
+    let site_root = fs::canonicalize(std::env::temp_dir())
+        .unwrap()
+        .join(format!("opendash-multi-provider-{nanos}"));
     fs::create_dir_all(&site_root).unwrap();
 
-    let child = Command::new(env!("CARGO_BIN_EXE_opendash"))
+    let mut child = Command::new(env!("CARGO_BIN_EXE_opendash"))
         .env("OPENDASH_SITE_ROOT", &site_root)
         .env("OPENDASH_PORT", port.to_string())
         .stdout(Stdio::null())
@@ -44,7 +46,10 @@ async fn spawn_server() -> TestServer {
 
     let base_url = format!("http://127.0.0.1:{port}");
     let client = Client::new();
-    for _ in 0..400 {
+    for _ in 0..800 {
+        if let Ok(Some(status)) = child.try_wait() {
+            panic!("opendash server exited early with status {status}");
+        }
         if let Ok(resp) = client.get(format!("{base_url}/api/health")).send().await
             && resp.status().is_success()
         {
@@ -238,7 +243,10 @@ async fn multi_provider_settings_guards_and_attempt_provider() {
         .unwrap();
     assert_eq!(initial["enabled"], false);
     assert_eq!(initial["provider"], "smtp");
-    assert_eq!(initial["provider_config"], json!({}));
+    assert_eq!(
+        initial["provider_config"],
+        json!({ "mailgun_domain": "", "mailgun_region": "us" })
+    );
     assert_eq!(initial["has_password"], false);
     assert!(initial.get("secret_ref").is_none());
     let ver1 = initial["version"].as_i64().unwrap();

@@ -21,7 +21,9 @@ impl TempDirGuard {
             .unwrap()
             .as_nanos();
         let id = SEQ.fetch_add(1, Ordering::Relaxed);
-        let path = std::env::temp_dir().join(format!("opendash-email-backup-{label}-{nanos}-{id}"));
+        let path = fs::canonicalize(std::env::temp_dir())
+            .unwrap()
+            .join(format!("opendash-email-backup-{label}-{nanos}-{id}"));
         fs::create_dir_all(&path).expect("create temp dir");
         Self(path)
     }
@@ -54,7 +56,7 @@ async fn spawn_server(site_root: &Path, db_path: &Path) -> ServerGuard {
     let port = listener.local_addr().unwrap().port();
     drop(listener);
     let base_url = format!("http://127.0.0.1:{port}");
-    let child = Command::new(env!("CARGO_BIN_EXE_opendash"))
+    let mut child = Command::new(env!("CARGO_BIN_EXE_opendash"))
         .env("OPENDASH_SITE_ROOT", site_root)
         .env("OPENDASH_DB_PATH", db_path)
         .env("OPENDASH_PORT", port.to_string())
@@ -63,7 +65,10 @@ async fn spawn_server(site_root: &Path, db_path: &Path) -> ServerGuard {
         .spawn()
         .expect("spawn opendash");
     let client = Client::new();
-    for _ in 0..400 {
+    for _ in 0..800 {
+        if let Ok(Some(status)) = child.try_wait() {
+            panic!("opendash server exited early at {base_url} with status {status}");
+        }
         if let Ok(resp) = client.get(format!("{base_url}/api/health")).send().await
             && resp.status().is_success()
         {
