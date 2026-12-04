@@ -178,6 +178,9 @@ img{max-width:100%;height:auto}
 .odc-doc-content .od-tab:hover{color:var(--odc-primary);background:rgba(255,255,255,.7)}
 .odc-doc-content .od-tab[aria-selected="true"]{background:var(--odc-primary);color:#fff;border-color:var(--odc-primary)}
 .odc-doc-content .od-tab-panels{padding:18px 20px}
+.odc-doc-content figure.od-image{margin:24px 0;padding:10px;background:var(--odc-subtle);border:1px solid var(--odc-border);border-radius:var(--odc-radius)}
+.odc-doc-content figure.od-image img{display:block;width:100%;height:auto;border:1px solid var(--odc-border);border-radius:6px;background:#fff}
+.odc-doc-content figure.od-image figcaption{margin-top:10px;font-size:13px;line-height:1.5;color:var(--odc-muted);text-align:center}
 .odc-toc-rail{position:sticky;top:88px;font-size:13px}
 .odc-toc-rail ol{list-style:none;margin:10px 0 0;padding:0;border-left:1px solid var(--odc-border)}
 .odc-toc-rail a{display:block;padding:5px 0 5px 12px;color:var(--odc-muted);text-decoration:none;border-left:2px solid transparent;margin-left:-1px}
