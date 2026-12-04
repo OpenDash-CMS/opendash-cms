@@ -3,6 +3,7 @@ use super::*;
 pub(crate) fn extend_part_block_scopes(
     root: &mut BTreeMap<String, Option<UrlSourceKind>>,
     schema: &opendash_core::block_schema::BlockSchema,
+    entry_fields: &BTreeMap<String, FieldTemplateNode>,
 ) {
     let mut display = BTreeMap::new();
     for key in [
@@ -154,10 +155,13 @@ pub(crate) fn extend_part_block_scopes(
                     ("cover".to_owned(), FieldTemplateNode::Media),
                     (
                         "fields".to_owned(),
-                        FieldTemplateNode::Group(BTreeMap::from([(
-                            "summary".to_owned(),
-                            FieldTemplateNode::Scalar,
-                        )])),
+                        FieldTemplateNode::EntryFieldsMap({
+                            let mut fields = entry_fields.clone();
+                            fields
+                                .entry("summary".to_owned())
+                                .or_insert(FieldTemplateNode::Scalar);
+                            fields
+                        }),
                     ),
                     ("all_terms".to_owned(), FieldTemplateNode::Repeater(public_term_fields_map())),
                     ("terms".to_owned(), FieldTemplateNode::TaxonomyTermsMap),

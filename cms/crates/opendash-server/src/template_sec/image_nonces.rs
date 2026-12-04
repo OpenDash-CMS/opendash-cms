@@ -236,6 +236,7 @@ pub(crate) fn new_image_nonce() -> Result<String, &'static str> {
 }
 
 pub(crate) struct OdImageCall<'a> {
+    pub media_expr: &'a Expr<'a>,
     pub media_root: &'a str,
     pub media_attrs: Vec<&'a str>,
     pub alt_expr: Option<&'a Expr<'a>>,
@@ -303,8 +304,11 @@ pub(crate) fn parse_od_image_call<'a>(
     let [CallArg::Pos(first_arg), rest @ ..] = call.args.as_slice() else {
         return Err("od_image() yêu cầu đối số media ở vị trí đầu tiên.");
     };
-    let Some((media_root, media_attrs)) = extract_attr_chain(first_arg) else {
-        return Err("od_image() đối số đầu phải là tham chiếu trường media hợp lệ.");
+    let (media_root, media_attrs) = if let Some((root, attrs)) = extract_attr_chain(first_arg) {
+        (root, attrs)
+    } else {
+        validate_expr(first_arg)?;
+        ("", Vec::new())
     };
 
     let mut seen = [false; 7];
@@ -353,11 +357,29 @@ pub(crate) fn parse_od_image_call<'a>(
     }
 
     Ok(Some(OdImageCall {
+        media_expr: first_arg,
         media_root,
         media_attrs,
         alt_expr,
         param_exprs,
     }))
+}
+
+pub(crate) fn is_valid_od_image_media_expr(
+    expr: &Expr<'_>,
+    scopes: &UrlScopeStack,
+    policy: &ThemeUrlPolicy,
+) -> bool {
+    if let Some((root, attrs)) = extract_attr_chain(expr) {
+        return is_valid_od_image_media_target(root, &attrs, scopes, policy);
+    }
+    matches!(
+        crate::template_sec::resolve_expr_field_node(expr, scopes, policy),
+        Some((FieldTemplateNode::Media, tail)) if tail.is_empty()
+    ) || matches!(
+        crate::template_sec::resolve_expr_field_node(expr, scopes, policy),
+        Some((FieldTemplateNode::TermRef { multiple: false }, tail)) if tail.as_slice() == ["featured_image"]
+    )
 }
 
 pub(crate) fn is_valid_od_image_media_target(

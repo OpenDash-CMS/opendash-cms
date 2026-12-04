@@ -39,12 +39,32 @@ impl BlockTemplateCache {
         template_source: &str,
         supports_children: bool,
     ) -> Result<std::sync::Arc<ValidatedBlockTemplate>, &'static str> {
+        self.get_or_validate_with_policy(block_id, schema, template_source, supports_children, None)
+    }
+
+    pub fn get_or_validate_with_policy(
+        &self,
+        block_id: &str,
+        schema: &opendash_core::block_schema::BlockSchema,
+        template_source: &str,
+        supports_children: bool,
+        theme_policy: Option<&crate::template_sec::ThemeUrlPolicy>,
+    ) -> Result<std::sync::Arc<ValidatedBlockTemplate>, &'static str> {
         let schema_json =
             serde_json::to_string(schema).map_err(|_| "Không thể tuần tự hóa block schema.")?;
         let digest =
             crate::storage::page::compute_block_definition_digest(&schema_json, template_source);
         let cache_epoch = crate::cache::SiteCacheEpoch::global().current();
-        let key = (block_id.to_owned(), digest, cache_epoch, supports_children);
+        let policy_digest = theme_policy
+            .map(crate::template_sec::ThemeUrlPolicy::canonical_digest)
+            .unwrap_or_default();
+        let key = (
+            block_id.to_owned(),
+            digest,
+            cache_epoch,
+            supports_children,
+            policy_digest,
+        );
         if let Some(found) = self
             .inner
             .read()
@@ -54,11 +74,12 @@ impl BlockTemplateCache {
         {
             return Ok(found);
         }
-        crate::template_sec::validate_block_template_csec_with_children(
+        crate::template_sec::validate_block_template_csec_with_policy(
             block_id,
             template_source,
             schema,
             supports_children,
+            theme_policy,
         )?;
         let base_env =
             crate::template_sec::compile_block_template_base_env(block_id, template_source)?;

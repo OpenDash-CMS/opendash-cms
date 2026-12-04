@@ -223,10 +223,22 @@ pub fn theme_draft(
     slug: &str,
     origin: &str,
 ) -> ApiResult<PackageDraft> {
-    crate::theme::parse_theme_declarations(&pkg.manifest_json).map_err(ApiError::bad_request)?;
-    let (digest, files) = crate::storage::theme::compute_canonical_file_map_digest(&pkg.files);
-    let blocks = crate::theme::collect_package_blocks(&pkg.files, &pkg.manifest.theme_id)
+    let decls = crate::theme::parse_theme_declarations(&pkg.manifest_json)
         .map_err(ApiError::bad_request)?;
+    let block_policy = crate::theme::build_theme_block_url_policy(
+        &pkg.manifest_json,
+        &pkg.manifest.assets,
+        &pkg.manifest.theme_id,
+        &decls,
+    )
+    .map_err(ApiError::bad_request)?;
+    let (digest, files) = crate::storage::theme::compute_canonical_file_map_digest(&pkg.files);
+    let blocks = crate::theme::collect_package_blocks(
+        &pkg.files,
+        &pkg.manifest.theme_id,
+        Some(&block_policy),
+    )
+    .map_err(ApiError::bad_request)?;
     let stored: BTreeMap<_, _> = blocks
         .into_iter()
         .map(|(schema, template)| {

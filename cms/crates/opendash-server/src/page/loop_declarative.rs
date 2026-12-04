@@ -14,6 +14,7 @@ pub(super) fn render_loop_csec_node(
     node: &BlockNode,
     def: &RegisteredBlockDef,
     state: &BuilderRenderContext,
+    entry_schema: Option<&opendash_core::content::EffectiveContentSchema>,
     entry: &EntryView,
     entry_json: &Value,
     loop_index: usize,
@@ -38,8 +39,37 @@ pub(super) fn render_loop_csec_node(
     };
     let defaulted = def.schema.schema.apply_field_defaults(&node.props);
     let mut local_rt = crate::template_sec::RichTextNonceTable::default();
+    let loop_policy = if matches!(def.owner, opendash_core::registry::ResourceOwner::Theme(_)) {
+        let mut p = state.theme_url_policy.clone();
+        if let Some(eff) = entry_schema.or_else(|| state.content_schemas.get(&entry.type_key)) {
+            let specs: Vec<_> = eff
+                .effective_fields
+                .values()
+                .filter(|fe| {
+                    fe.effective_status == opendash_core::content::EffectiveFieldStatus::Active
+                        && !crate::content_render::is_entry_content_field(
+                            &fe.definition.key,
+                            fe.definition.field_type,
+                        )
+                        && fe.definition.field_type
+                            != opendash_core::field_schema::FieldType::Richtext
+                })
+                .map(|fe| fe.definition.clone())
+                .collect();
+            p = p.with_cpt_entry_fields(&specs);
+        }
+        Some(p)
+    } else {
+        None
+    };
     let res = cache
-        .get_or_validate(&node.block_id, &def.schema.schema, &def.template)
+        .get_or_validate_with_policy(
+            &node.block_id,
+            &def.schema.schema,
+            &def.template,
+            def.schema.schema.supports_children,
+            loop_policy.as_ref(),
+        )
         .and_then(|compiled| {
             let hydrated = crate::field_hydrate::hydrate_field_values(
                 &def.schema.schema.fields,

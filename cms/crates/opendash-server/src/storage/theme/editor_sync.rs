@@ -78,8 +78,19 @@ fn prepare_sync_from_pkg(
                 .is_none_or(|(bslug, _)| !incomplete.contains(bslug))
         });
     }
-    let blocks = crate::theme::collect_package_blocks(&block_files, &pkg.manifest.theme_id)
-        .map_err(ApiError::unprocessable)?;
+    let block_policy = crate::theme::build_theme_block_url_policy(
+        &pkg.manifest_json,
+        &pkg.manifest.assets,
+        &pkg.manifest.theme_id,
+        &declarations,
+    )
+    .map_err(|msg| ApiError::unprocessable(msg.to_owned()))?;
+    let blocks = crate::theme::collect_package_blocks(
+        &block_files,
+        &pkg.manifest.theme_id,
+        Some(&block_policy),
+    )
+    .map_err(ApiError::unprocessable)?;
     let block_schemas: BTreeMap<String, _> = blocks
         .iter()
         .map(|(schema, _)| (schema.id.clone(), schema.clone()))

@@ -535,8 +535,8 @@ pub fn read_dev_plugin_package(
         fp_entries.insert(rel.clone(), (len, mtime));
         block_files.insert(rel, bytes);
     }
-    let blocks =
-        crate::theme::collect_package_blocks(&block_files, &manifest.id).map_err(str::to_owned)?;
+    let blocks = crate::theme::collect_package_blocks(&block_files, &manifest.id, None)
+        .map_err(str::to_owned)?;
 
     let mut lang_rel_paths = Vec::new();
     scan_contract_subdir_files(canonical_root, "languages", 0, &mut lang_rel_paths)?;

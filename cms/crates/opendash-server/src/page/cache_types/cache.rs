@@ -11,7 +11,7 @@ pub struct ValidatedBlockTemplate {
 pub struct BlockTemplateCache {
     pub(crate) inner: std::sync::RwLock<
         std::collections::BTreeMap<
-            (String, String, u64, bool),
+            (String, String, u64, bool, String),
             std::sync::Arc<ValidatedBlockTemplate>,
         >,
     >,

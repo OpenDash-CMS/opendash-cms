@@ -409,7 +409,7 @@ impl PluginPackage {
                 block_files.insert(rel, bytes);
             }
         }
-        let blocks = crate::theme::collect_package_blocks(&block_files, &manifest.id)?;
+        let blocks = crate::theme::collect_package_blocks(&block_files, &manifest.id, None)?;
         crate::storage::page::validate_package_blocks_against_core_catalog(
             ResourceOwner::Plugin(manifest.id.clone()),
             &blocks,

@@ -75,9 +75,8 @@ pub(crate) fn walk_theme_stmt_with_url_scopes(
                 if states.iter().any(|s| s.inner() != &ThemeHtmlState::Body) {
                     return Err("od_image() chỉ được xuất trong thân HTML.");
                 }
-                if !is_valid_od_image_media_target(
-                    img_call.media_root,
-                    &img_call.media_attrs,
+                if !is_valid_od_image_media_expr(
+                    img_call.media_expr,
                     &scopes,
                     policy,
                 ) {

@@ -221,8 +221,28 @@ fn block_anti_editor_xss_and_safe_utilities_enforced() {
         );
     }
 
-    let ok_tpl = r#"{% macro pill(txt) %}<span>{{ txt }}</span>{% endmacro %}{{ pill(title | split(',') | first) }}<div data-json="{{ title | tojson_attr }}">{{ theme_options.brand_name }}</div>"#;
-    validate_block_template_csec("demo/xss", ok_tpl, &schema).unwrap();
+    let no_policy_tpl = r#"{% macro pill(txt) %}<span>{{ txt }}</span>{% endmacro %}{{ pill(title | split(',') | first) }}<div data-json="{{ title | tojson_attr }}">{{ theme_options.brand_name }}</div>"#;
+    assert!(validate_block_template_csec("demo/xss", no_policy_tpl, &schema).is_err());
+
+    let brand_policy = ThemeUrlPolicy::from_option_specs(
+        &[opendash_core::field_schema::FieldSpec {
+            key: "brand_name".to_owned(),
+            label: "Brand Name".to_owned(),
+            field_type: opendash_core::field_schema::FieldType::Text,
+            public: true,
+            ..Default::default()
+        }],
+        std::collections::BTreeSet::new(),
+    );
+    validate_block_template_csec_with_policy(
+        "demo/xss",
+        no_policy_tpl,
+        &schema,
+        false,
+        Some(&brand_policy),
+    )
+    .unwrap();
+    let ok_tpl = no_policy_tpl;
     let fmt_cfg = RenderFormattingConfig::default();
     let props = BTreeMap::from([(
         "title".to_owned(),
