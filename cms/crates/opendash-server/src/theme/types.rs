@@ -229,9 +229,11 @@ pub(crate) fn validate_theme_files_detailed(
             V2ZipError::BadRequest(msg) | V2ZipError::PayloadTooLarge(msg) => {
                 bad_request_err(path, "invalid_part", msg)
             }
-            V2ZipError::SourceDiagnostic(msg) => {
-                ThemeValidationError::from_diag(msg.clone(), TemplateDiagnostic::new(path, "invalid_part", msg.clone()), V2ZipError::SourceDiagnostic(msg))
-            }
+            V2ZipError::SourceDiagnostic(msg) => ThemeValidationError::from_diag(
+                msg.clone(),
+                TemplateDiagnostic::new(path, "invalid_part", msg.clone()),
+                V2ZipError::SourceDiagnostic(msg),
+            ),
         })?;
         declared.insert(path.clone());
         parts.insert(key.clone(), source.to_owned());
@@ -242,9 +244,11 @@ pub(crate) fn validate_theme_files_detailed(
             V2ZipError::BadRequest(msg) | V2ZipError::PayloadTooLarge(msg) => {
                 bad_request_err(&declaration.file, "invalid_template", msg)
             }
-            V2ZipError::SourceDiagnostic(msg) => {
-                ThemeValidationError::from_diag(msg.clone(), TemplateDiagnostic::new(&declaration.file, "invalid_template", msg.clone()), V2ZipError::SourceDiagnostic(msg))
-            }
+            V2ZipError::SourceDiagnostic(msg) => ThemeValidationError::from_diag(
+                msg.clone(),
+                TemplateDiagnostic::new(&declaration.file, "invalid_template", msg.clone()),
+                V2ZipError::SourceDiagnostic(msg),
+            ),
         })?;
         declared.insert(declaration.file.clone());
         templates.insert(
@@ -260,9 +264,11 @@ pub(crate) fn validate_theme_files_detailed(
             V2ZipError::BadRequest(msg) | V2ZipError::PayloadTooLarge(msg) => {
                 bad_request_err(&layout.file, "invalid_layout", msg)
             }
-            V2ZipError::SourceDiagnostic(msg) => {
-                ThemeValidationError::from_diag(msg.clone(), TemplateDiagnostic::new(&layout.file, "invalid_layout", msg.clone()), V2ZipError::SourceDiagnostic(msg))
-            }
+            V2ZipError::SourceDiagnostic(msg) => ThemeValidationError::from_diag(
+                msg.clone(),
+                TemplateDiagnostic::new(&layout.file, "invalid_layout", msg.clone()),
+                V2ZipError::SourceDiagnostic(msg),
+            ),
         })?;
         declared.insert(layout.file.clone());
         layouts.insert(layout.key.clone(), source.to_owned());
@@ -309,21 +315,41 @@ pub(crate) fn validate_theme_files_detailed(
             }
             if path.ends_with(".mo") {
                 opendash_core::l10n::parse_mo(raw).map_err(|_| {
-                    bad_request_err(path, "invalid_mo", "File .mo trong languages/ không hợp lệ.")
+                    bad_request_err(
+                        path,
+                        "invalid_mo",
+                        "File .mo trong languages/ không hợp lệ.",
+                    )
                 })?;
             } else if path.ends_with(".po") {
                 let text = std::str::from_utf8(raw).map_err(|_| {
-                    bad_request_err(path, "invalid_utf8", "File .po trong languages/ phải là UTF-8.")
+                    bad_request_err(
+                        path,
+                        "invalid_utf8",
+                        "File .po trong languages/ phải là UTF-8.",
+                    )
                 })?;
                 opendash_core::l10n::compile_po_to_mo(text).map_err(|_| {
-                    bad_request_err(path, "invalid_po", "File .po trong languages/ không hợp lệ.")
+                    bad_request_err(
+                        path,
+                        "invalid_po",
+                        "File .po trong languages/ không hợp lệ.",
+                    )
                 })?;
             } else if path.ends_with(".pot") {
                 let text = std::str::from_utf8(raw).map_err(|_| {
-                    bad_request_err(path, "invalid_utf8", "File .pot trong languages/ phải là UTF-8.")
+                    bad_request_err(
+                        path,
+                        "invalid_utf8",
+                        "File .pot trong languages/ phải là UTF-8.",
+                    )
                 })?;
                 opendash_core::l10n::PotDocument::parse(text).map_err(|_| {
-                    bad_request_err(path, "invalid_pot", "File .pot trong languages/ không hợp lệ.")
+                    bad_request_err(
+                        path,
+                        "invalid_pot",
+                        "File .pot trong languages/ không hợp lệ.",
+                    )
                 })?;
             } else {
                 return Err(bad_request_err(
@@ -339,7 +365,11 @@ pub(crate) fn validate_theme_files_detailed(
     let effective_asset_set: BTreeSet<&str> = manifest.assets.iter().map(String::as_str).collect();
     for pattern in &manifest.patterns {
         let source = required_theme_utf8(&files, &pattern.file).map_err(|_| {
-            bad_request_err(&pattern.file, "missing_pattern", "Theme Pattern JSON không hợp lệ.")
+            bad_request_err(
+                &pattern.file,
+                "missing_pattern",
+                "Theme Pattern JSON không hợp lệ.",
+            )
         })?;
         declared.insert(pattern.file.clone());
         let document = if let Some(doc) = parsed_patterns.remove(&pattern.file) {
@@ -348,7 +378,11 @@ pub(crate) fn validate_theme_files_detailed(
             ThemePatternFile::from_json(source.as_bytes())
                 .map(|(_, doc)| doc)
                 .map_err(|_| {
-                    bad_request_err(&pattern.file, "invalid_pattern", "Theme Pattern JSON không hợp lệ.")
+                    bad_request_err(
+                        &pattern.file,
+                        "invalid_pattern",
+                        "Theme Pattern JSON không hợp lệ.",
+                    )
                 })?
         };
         document
@@ -364,7 +398,9 @@ pub(crate) fn validate_theme_files_detailed(
             let is_raster = [".png", ".jpg", ".jpeg", ".webp", ".gif"]
                 .iter()
                 .any(|ext| path.ends_with(ext));
-            if !is_raster || !effective_asset_set.contains(path.as_str()) || !files.contains_key(path)
+            if !is_raster
+                || !effective_asset_set.contains(path.as_str())
+                || !files.contains_key(path)
             {
                 return Err(bad_request_err(
                     path,
@@ -410,7 +446,11 @@ pub(crate) fn validate_theme_files_detailed(
                 }
             } else if path.ends_with(".js") || path.ends_with(".mjs") || path.ends_with(".svg") {
                 std::str::from_utf8(raw).map_err(|_| {
-                    bad_request_err(path, "invalid_utf8", "Theme v1 JS/SVG phải là UTF-8 hợp lệ.")
+                    bad_request_err(
+                        path,
+                        "invalid_utf8",
+                        "Theme v1 JS/SVG phải là UTF-8 hợp lệ.",
+                    )
                 })?;
             }
         } else if let Some(icon_file) = path.strip_prefix("icons/") {
@@ -424,7 +464,11 @@ pub(crate) fn validate_theme_files_detailed(
             }
             let icon_name = icon_file.strip_suffix(".svg").unwrap_or("");
             let raw_svg = std::str::from_utf8(raw).map_err(|_| {
-                bad_request_err(path, "invalid_utf8", "Custom SVG icon phải là UTF-8 hợp lệ.")
+                bad_request_err(
+                    path,
+                    "invalid_utf8",
+                    "Custom SVG icon phải là UTF-8 hợp lệ.",
+                )
             })?;
             opendash_core::icons::sanitize_custom_svg_icon(icon_name, raw_svg)
                 .map_err(|msg| bad_request_err(path, "invalid_svg_icon", msg))?;

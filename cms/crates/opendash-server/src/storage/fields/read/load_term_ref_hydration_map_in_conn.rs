@@ -349,7 +349,9 @@ pub async fn validate_relational_refs_in_conn(
 pub async fn load_active_theme_manifest_in_conn(
     conn: &mut SqliteConnection,
 ) -> ApiResult<Option<ThemeManifest>> {
-    Ok(crate::storage::theme::resolve_live_manifest_in_conn(conn, None)
-        .await?
-        .map(|resolved| resolved.manifest))
+    Ok(
+        crate::storage::theme::resolve_live_manifest_in_conn(conn, None)
+            .await?
+            .map(|resolved| resolved.manifest),
+    )
 }

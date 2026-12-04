@@ -23,6 +23,9 @@ pub use theme_validator::*;
 #[path = "tests/composition_tests/mod.rs"]
 mod composition_tests;
 #[cfg(test)]
+#[path = "tests/s02_trusted_engine_tests.rs"]
+mod s02_trusted_engine_tests;
+#[cfg(test)]
 #[path = "tests/search_form_csec_tests.rs"]
 mod search_form_csec_tests;
 #[cfg(test)]
@@ -31,6 +34,3 @@ mod spec1_s01_tests;
 #[cfg(test)]
 #[path = "tests/trusted_theme_markup_tests.rs"]
 mod trusted_theme_markup_tests;
-#[cfg(test)]
-#[path = "tests/s02_trusted_engine_tests.rs"]
-mod s02_trusted_engine_tests;

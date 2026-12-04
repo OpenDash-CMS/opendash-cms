@@ -112,7 +112,8 @@ fn find_token_offset(lower_src: &str, msg_lower: &str) -> Option<usize> {
         }
     }
     if (msg_lower.contains("event") || msg_lower.contains("on*"))
-        && let Some(idx) = lower_src.find(" onclick")
+        && let Some(idx) = lower_src
+            .find(" onclick")
             .or_else(|| lower_src.find(" onload"))
             .or_else(|| lower_src.find(" onerror"))
             .or_else(|| lower_src.find(" onsubmit"))
@@ -122,11 +123,7 @@ fn find_token_offset(lower_src: &str, msg_lower: &str) -> Option<usize> {
     None
 }
 
-pub fn diag_from_template_message(
-    file: &str,
-    source: &str,
-    message: &str,
-) -> TemplateDiagnostic {
+pub fn diag_from_template_message(file: &str, source: &str, message: &str) -> TemplateDiagnostic {
     if let Err(mj_err) =
         minijinja::machinery::parse(source, file, minijinja::syntax::SyntaxConfig::default())
     {
@@ -139,27 +136,31 @@ pub fn diag_from_template_message(
     }
     let lower_src = source.to_ascii_lowercase();
     let msg_lower = message.to_ascii_lowercase();
-    let loc = find_token_offset(&lower_src, &msg_lower)
-        .map(|off| offset_to_line_col(source, off));
+    let loc = find_token_offset(&lower_src, &msg_lower).map(|off| offset_to_line_col(source, off));
     let (line, col) = match loc {
         Some((l, c)) => (Some(l), Some(c)),
         None => (Some(1), Some(1)),
     };
-    TemplateDiagnostic::new(file, "template_validation_error", message)
-        .with_location(line, col, Some(source))
+    TemplateDiagnostic::new(file, "template_validation_error", message).with_location(
+        line,
+        col,
+        Some(source),
+    )
 }
 
 pub fn diag_from_css_error(file: &str, source: &str, message: &str) -> TemplateDiagnostic {
     let lower_src = source.to_ascii_lowercase();
     let msg_lower = message.to_ascii_lowercase();
-    let loc = find_token_offset(&lower_src, &msg_lower)
-        .map(|off| offset_to_line_col(source, off));
+    let loc = find_token_offset(&lower_src, &msg_lower).map(|off| offset_to_line_col(source, off));
     let (line, col) = match loc {
         Some((l, c)) => (Some(l), Some(c)),
         None => (Some(1), Some(1)),
     };
-    TemplateDiagnostic::new(file, "css_validation_error", message)
-        .with_location(line, col, Some(source))
+    TemplateDiagnostic::new(file, "css_validation_error", message).with_location(
+        line,
+        col,
+        Some(source),
+    )
 }
 
 fn parse_first_uint_after(haystack: &str, prefix: &str) -> Option<usize> {
@@ -186,11 +187,7 @@ pub fn diag_from_js_error(file: &str, source: &str, err_msg: &str) -> TemplateDi
         .with_hint("Kiểm tra cú pháp JavaScript ES module trong functions.js.")
 }
 
-pub(crate) fn bad_request_err(
-    file: &str,
-    code: &str,
-    msg: &'static str,
-) -> ThemeValidationError {
+pub(crate) fn bad_request_err(file: &str, code: &str, msg: &'static str) -> ThemeValidationError {
     ThemeValidationError::from_diag(
         msg,
         TemplateDiagnostic::new(file, code, msg),
@@ -214,10 +211,9 @@ pub fn try_run_check_theme_flag(args: &[std::ffi::OsString]) {
         }
     } else if args.len() == 2 && args[0] == "--check-theme" && !args[1].is_empty() {
         path_arg = Some(Ok(args[1].clone()));
-    } else if args
-        .iter()
-        .any(|a| a == "--check-theme" || a.to_str().is_some_and(|s| s.starts_with("--check-theme=")))
-    {
+    } else if args.iter().any(|a| {
+        a == "--check-theme" || a.to_str().is_some_and(|s| s.starts_with("--check-theme="))
+    }) {
         path_arg = Some(Err(
             "Cú pháp đúng: opendash --check-theme <path> hoặc --check-theme=<path>".to_owned(),
         ));
@@ -226,7 +222,9 @@ pub fn try_run_check_theme_flag(args: &[std::ffi::OsString]) {
         return;
     };
     let result = path_arg
-        .map_err(|msg| ThemeValidationError::from_summary(msg.clone(), V2ZipError::SourceDiagnostic(msg)))
+        .map_err(|msg| {
+            ThemeValidationError::from_summary(msg.clone(), V2ZipError::SourceDiagnostic(msg))
+        })
         .and_then(|p| {
             std::thread::Builder::new()
                 .name("opendash-cli-check-theme".into())
@@ -234,17 +232,26 @@ pub fn try_run_check_theme_flag(args: &[std::ffi::OsString]) {
                 .spawn(move || check_theme_path_detailed(Path::new(&p)))
                 .map_err(|e| {
                     let msg = format!("Không thể khởi tạo thread kiểm tra: {e}");
-                    ThemeValidationError::from_summary(msg.clone(), V2ZipError::SourceDiagnostic(msg))
+                    ThemeValidationError::from_summary(
+                        msg.clone(),
+                        V2ZipError::SourceDiagnostic(msg),
+                    )
                 })?
                 .join()
                 .map_err(|_| {
                     let msg = "Thread kiểm tra kết thúc bất thường.".to_owned();
-                    ThemeValidationError::from_summary(msg.clone(), V2ZipError::SourceDiagnostic(msg))
+                    ThemeValidationError::from_summary(
+                        msg.clone(),
+                        V2ZipError::SourceDiagnostic(msg),
+                    )
                 })?
         });
     match result {
         Ok(summary) => {
-            println!("{}", serde_json::json!({ "ok": true, "summary": summary }));
+            println!(
+                "{}",
+                serde_json::to_string(&summary).unwrap_or_else(|_| r#"{"ok":true}"#.to_owned())
+            );
             std::process::exit(0);
         }
         Err(err) => {

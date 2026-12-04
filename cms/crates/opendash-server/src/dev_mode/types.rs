@@ -128,8 +128,12 @@ pub fn read_dev_theme_package(canonical_root: &Path) -> Result<DevThemeSnapshot,
 }
 
 fn scan_root_html_files(canonical_root: &Path, out: &mut BTreeSet<String>) -> Result<(), String> {
-    let entries = fs::read_dir(canonical_root)
-        .map_err(|e| format!("Không thể đọc thư mục dev '{}': {e}", canonical_root.display()))?;
+    let entries = fs::read_dir(canonical_root).map_err(|e| {
+        format!(
+            "Không thể đọc thư mục dev '{}': {e}",
+            canonical_root.display()
+        )
+    })?;
     for entry in entries {
         let entry = entry.map_err(|e| format!("Lỗi duyệt thư mục dev: {e}"))?;
         let fname = entry.file_name();

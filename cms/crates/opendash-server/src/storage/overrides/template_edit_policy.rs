@@ -14,8 +14,8 @@ pub(in crate::storage) async fn current_editor_context(
             Some(&snapshot.manifest),
         ));
     }
-    let Some(resolved) = crate::storage::theme::resolve_live_manifest_in_conn(&mut **tx, None)
-        .await?
+    let Some(resolved) =
+        crate::storage::theme::resolve_live_manifest_in_conn(&mut **tx, None).await?
     else {
         return Ok(crate::theme::builder_context_for_manifest(target, None));
     };
@@ -260,13 +260,9 @@ pub(in crate::storage) async fn dependency_fingerprint(
                 let policy = active_theme_url_policy(active)?;
                 let empty_loader = BTreeMap::new();
                 let loader = active.map_or(&empty_loader, |a| &a.loader_templates);
-                let children = template_sec::preview_csec_part_keys_with_loader(
-                    &key,
-                    source,
-                    loader,
-                    &policy,
-                )
-                .map_err(ApiError::bad_request)?;
+                let children =
+                    template_sec::preview_csec_part_keys_with_loader(&key, source, loader, &policy)
+                        .map_err(ApiError::bad_request)?;
                 pending.push((children, depth + 1));
             }
         }

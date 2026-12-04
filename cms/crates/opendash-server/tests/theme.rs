@@ -4,6 +4,8 @@ mod chrome_cache_icons;
 mod content_declarations;
 #[path = "support/current_packages.rs"]
 mod current_packages;
+#[path = "theme/live_editable_themes/mod.rs"]
+mod live_editable_themes;
 #[path = "theme/package_install.rs"]
 mod package_install;
 #[path = "theme/public_context.rs"]

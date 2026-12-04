@@ -173,7 +173,7 @@ pub fn trusted_environment_core() -> Environment<'static> {
 
 pub(super) fn trusted_environment_base(include_safe_filter: bool) -> Environment<'static> {
     let mut env = restricted_environment_core();
-    env.set_undefined_behavior(UndefinedBehavior::Lenient);
+    env.set_undefined_behavior(UndefinedBehavior::Chainable);
     env.add_filter("tojson", filter_tojson);
     env.add_filter("tojson_attr", filter_tojson_attr);
     env.add_filter("split", minijinja::filters::split);

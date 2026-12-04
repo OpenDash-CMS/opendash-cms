@@ -320,7 +320,12 @@ pub async fn sync_theme_metadata_after_disk_change(
     file_path: Option<&str>,
 ) -> ApiResult<bool> {
     let prepared = if let Some((pkg, file_digests, content_digest)) = pkg {
-        Some(prepare_sync_from_pkg(slug, pkg, file_digests, content_digest)?)
+        Some(prepare_sync_from_pkg(
+            slug,
+            pkg,
+            file_digests,
+            content_digest,
+        )?)
     } else {
         None
     };
@@ -381,26 +386,43 @@ pub async fn sync_theme_metadata_after_disk_change(
     crate::template_sec::ThemeCompositionCache::global().clear();
     crate::cache::SiteCacheEpoch::global().bump();
 
+    let actor_type = if actor.token_id.is_some() {
+        "agent"
+    } else if actor.user_id.is_some() {
+        "user"
+    } else {
+        "system"
+    };
+    let channel = if matches!(
+        actor.channel.as_str(),
+        "admin_ui" | "api_v1" | "mcp" | "system"
+    ) {
+        actor.channel.clone()
+    } else {
+        "system".to_owned()
+    };
     let meta_json = serde_json::json!({
         "folder_slug": slug,
         "file_path": file_path,
         "is_active": is_active,
     })
     .to_string();
-    let _ = crate::storage::activity_logs::insert_activity_log(
+    crate::storage::activity_logs::insert_activity_log(
         db,
         &crate::storage::activity_logs::NewActivityLog {
-            actor_type: "admin".to_owned(),
+            actor_type: actor_type.to_owned(),
             actor_user_id: actor.user_id,
             actor_label: actor.actor_label.clone(),
             token_id: actor.token_id.clone(),
             token_prefix: actor.token_prefix.clone(),
-            channel: actor.channel.clone(),
+            channel,
             category: "studio".to_owned(),
             action: action.to_owned(),
             target_type: Some("theme".to_owned()),
             target_id: Some(theme_id.to_owned()),
-            target_title: file_path.map(str::to_owned).or_else(|| Some(theme_id.to_owned())),
+            target_title: file_path
+                .map(str::to_owned)
+                .or_else(|| Some(theme_id.to_owned())),
             locale: None,
             outcome: "ok".to_owned(),
             http_status: 200,
@@ -408,7 +430,7 @@ pub async fn sync_theme_metadata_after_disk_change(
             meta_json: Some(meta_json),
         },
     )
-    .await;
+    .await?;
 
     Ok(is_active)
 }
@@ -419,7 +441,6 @@ pub async fn sync_restored_folder_themes_in_db(
     db: &SqlitePool,
     themes_root: &Path,
 ) -> ApiResult<()> {
-    let _package_guard = crate::package_fs::gate().write().await;
     let packages = crate::storage::package_installations::list(db, "theme").await?;
     let active_sel = get_active_selection(db).await?;
 
@@ -431,8 +452,14 @@ pub async fn sync_restored_folder_themes_in_db(
         if !valid_folder_slug(slug) {
             continue;
         }
-        let Ok((pkg, file_digests, content_digest)) = read_folder_theme_package(themes_root, slug)
-        else {
+        let files_res = {
+            let _read_guard = crate::package_fs::gate().read().await;
+            read_folder_theme_files(themes_root, slug)
+        };
+        let Ok(files) = files_res else {
+            continue;
+        };
+        let Ok((pkg, file_digests, content_digest)) = validate_folder_theme_files(files) else {
             continue;
         };
         if pkg.manifest.theme_id != pkg_row.package_id {
@@ -443,6 +470,7 @@ pub async fn sync_restored_folder_themes_in_db(
         }
     }
 
+    let _package_guard = crate::package_fs::gate().write().await;
     if prepared.is_empty() {
         super::live_cache::invalidate_live_theme_cache(Some(themes_root), None);
         crate::page::BlockTemplateCache::global().clear();

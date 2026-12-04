@@ -12,6 +12,7 @@ mod theme_tests;
 
 mod editor_sync;
 mod fallback;
+mod live_bundle_builder;
 pub(crate) mod live_cache;
 mod live_fingerprint;
 mod render_source;

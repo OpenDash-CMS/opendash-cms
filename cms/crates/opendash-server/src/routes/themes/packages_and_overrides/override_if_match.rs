@@ -450,8 +450,7 @@ pub async fn theme_asset(
                 return dev_error_resp("too_large");
             }
             Err(
-                crate::package_fs::AssetReadError::NotFound
-                | crate::package_fs::AssetReadError::Io,
+                crate::package_fs::AssetReadError::NotFound | crate::package_fs::AssetReadError::Io,
             ) => {
                 return dev_error_resp("not_found");
             }

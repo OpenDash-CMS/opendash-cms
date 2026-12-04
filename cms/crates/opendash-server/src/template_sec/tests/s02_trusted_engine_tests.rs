@@ -2,12 +2,17 @@ use super::*;
 
 #[test]
 fn scroll_behavior_allowed_everywhere_while_ie_behavior_still_blocked() {
-    let css_ok = "html { scroll-behavior: smooth; overscroll-behavior-y: contain; --my-behavior: 1; }";
+    let css_ok =
+        "html { scroll-behavior: smooth; overscroll-behavior-y: contain; --my-behavior: 1; }";
     validate_safe_css(css_ok).unwrap();
     validate_safe_css_for_path(css_ok, Some("assets/main.css")).unwrap();
     validate_safe_scoped_block_css(&format!("[data-od-node-scope=\"a\"]{{{css_ok}}}"), false)
         .unwrap();
-    validate_template_csec("scroll_ok", &format!("<style>{css_ok}</style><div>ok</div>")).unwrap();
+    validate_template_csec(
+        "scroll_ok",
+        &format!("<style>{css_ok}</style><div>ok</div>"),
+    )
+    .unwrap();
 
     for bad_css in [
         "div { behavior: url(/evil.htc); }",
@@ -17,7 +22,10 @@ fn scroll_behavior_allowed_everywhere_while_ie_behavior_still_blocked() {
         "div { behavior : url(x); }",
     ] {
         assert!(validate_safe_css(bad_css).is_err(), "{bad_css}");
-        assert!(validate_safe_css_for_path(bad_css, Some("assets/main.css")).is_err(), "{bad_css}");
+        assert!(
+            validate_safe_css_for_path(bad_css, Some("assets/main.css")).is_err(),
+            "{bad_css}"
+        );
         assert!(
             validate_safe_scoped_block_css(
                 &format!("[data-od-node-scope=\"a\"]{{{bad_css}}}"),
@@ -64,8 +72,7 @@ fn empty_css_url_allowed_in_inline_style_for_null_cover_url() {
             ]
         }))
         .unwrap();
-    let blk_tpl =
-        r#"<section style="background-image: url('{{ hero.url | default('') }}')"><h2>{{ title }}</h2></section>"#;
+    let blk_tpl = r#"<section style="background-image: url('{{ hero.url | default('') }}')"><h2>{{ title }}</h2></section>"#;
     validate_block_template_csec("demo/cover-style", blk_tpl, &schema).unwrap();
     let fmt_cfg = RenderFormattingConfig::default();
     let props = BTreeMap::from([("title".to_owned(), serde_json::json!("Hi"))]);
@@ -125,7 +132,9 @@ fn minijinja_loader_templates_partials_layouts_macros_and_od_part_work_end_to_en
         false,
     )
     .unwrap();
-    let out = comp.render(Value::UNDEFINED, Some("<p>MainBody</p>")).unwrap();
+    let out = comp
+        .render(Value::UNDEFINED, Some("<p>MainBody</p>"))
+        .unwrap();
     assert!(out.contains("<nav>TopNav</nav>"), "{out}");
     assert!(out.contains("<span class=\"badge\">Road</span>"), "{out}");
     assert!(out.contains("<p>MainBody</p>"), "{out}");
@@ -143,13 +152,9 @@ fn minijinja_loader_templates_partials_layouts_macros_and_od_part_work_end_to_en
         .is_err()
     );
 
-    let keys = preview_csec_part_keys_with_loader(
-        "page.html",
-        root,
-        &loader,
-        &ThemeUrlPolicy::default(),
-    )
-    .unwrap();
+    let keys =
+        preview_csec_part_keys_with_loader("page.html", root, &loader, &ThemeUrlPolicy::default())
+            .unwrap();
     assert_eq!(keys, vec!["header".to_owned()]);
 
     let mut budget = PreviewCompositionBudget::new();
@@ -158,21 +163,32 @@ fn minijinja_loader_templates_partials_layouts_macros_and_od_part_work_end_to_en
         root,
         Value::UNDEFINED,
         &BTreeMap::new(),
-        &BTreeMap::from([("header".to_owned(), "<header>BuilderHeader</header>".to_owned())]),
+        &BTreeMap::from([(
+            "header".to_owned(),
+            "<header>BuilderHeader</header>".to_owned(),
+        )]),
         &loader,
         &mut budget,
         &ThemeUrlPolicy::default(),
         &RenderFormattingConfig::default(),
     )
     .unwrap();
-    assert!(preview.contains("<header>BuilderHeader</header>"), "{preview}");
-    assert!(preview.contains("<span class=\"badge\">Road</span>"), "{preview}");
+    assert!(
+        preview.contains("<header>BuilderHeader</header>"),
+        "{preview}"
+    );
+    assert!(
+        preview.contains("<span class=\"badge\">Road</span>"),
+        "{preview}"
+    );
 }
 
 #[test]
 fn block_anti_editor_xss_and_safe_utilities_enforced() {
     let mut block_env = trusted_block_environment_core();
-    block_env.add_template("raw_safe", "{{ val | safe }}").unwrap();
+    block_env
+        .add_template("raw_safe", "{{ val | safe }}")
+        .unwrap();
     assert!(
         block_env
             .get_template("raw_safe")
@@ -205,7 +221,7 @@ fn block_anti_editor_xss_and_safe_utilities_enforced() {
         );
     }
 
-    let ok_tpl = r#"{% macro pill(txt) %}<span>{{ txt }}</span>{% endmacro %}{{ pill(title | split(',') | first) }}<div data-json="{{ title | tojson }}">{{ theme_options.brand_name }}</div>"#;
+    let ok_tpl = r#"{% macro pill(txt) %}<span>{{ txt }}</span>{% endmacro %}{{ pill(title | split(',') | first) }}<div data-json="{{ title | tojson_attr }}">{{ theme_options.brand_name }}</div>"#;
     validate_block_template_csec("demo/xss", ok_tpl, &schema).unwrap();
     let fmt_cfg = RenderFormattingConfig::default();
     let props = BTreeMap::from([(

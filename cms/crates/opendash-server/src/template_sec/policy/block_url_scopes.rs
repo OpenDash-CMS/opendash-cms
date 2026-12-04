@@ -290,7 +290,7 @@ pub(crate) fn block_expr_touches_sensitive(
                     .any(|arg| block_call_arg_touches_sensitive(arg, scopes, policy))
         }
         Expr::Call(call) => {
-            validate_l10n_call(call).is_err()
+            block_expr_touches_sensitive(&call.expr, scopes, policy)
                 || call
                     .args
                     .iter()
@@ -387,7 +387,9 @@ pub(crate) fn check_block_expr_restrictions(
         Expr::GetItem(g) => {
             let is_menus_lookup = matches!(&g.expr, Expr::Var(v) if v.id == "menus");
             if !is_menus_lookup && block_expr_touches_sensitive(&g.expr, scopes, policy) {
-                return Err("C-SEC cấm truy cập GetItem ([...]) trên biến nhạy cảm trong template block.");
+                return Err(
+                    "C-SEC cấm truy cập GetItem ([...]) trên biến nhạy cảm trong template block.",
+                );
             }
             check_block_expr_restrictions(&g.subscript_expr, scopes, policy)?;
             if block_expr_touches_sensitive(&g.subscript_expr, scopes, policy) {
@@ -487,7 +489,7 @@ pub(crate) fn check_block_expr_restrictions(
             }
             Ok(())
         }
-        Expr::Call(c) => validate_l10n_call(c),
+        Expr::Call(c) => super::trusted_block_env::check_block_call_restrictions(c, scopes, policy),
     }
 }
 

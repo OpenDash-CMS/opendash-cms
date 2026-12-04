@@ -58,7 +58,12 @@ pub(crate) fn loader_fingerprint_suffix(loader_templates: &BTreeMap<String, Stri
         h.update(v.as_bytes());
         h.update([0u8]);
     }
-    let hex: String = h.finalize().iter().take(8).map(|b| format!("{b:02x}")).collect();
+    let hex: String = h
+        .finalize()
+        .iter()
+        .take(8)
+        .map(|b| format!("{b:02x}"))
+        .collect();
     format!(":ldr-{hex}")
 }
 
@@ -129,7 +134,8 @@ fn collect_od_parts_in_expr<'a>(expr: &Expr<'a>, out: &mut Vec<String>) {
         Expr::Call(c) => {
             if let Expr::Var(v) = &c.expr
                 && v.id == "od_part"
-                && let Some(minijinja::machinery::ast::CallArg::Pos(Expr::Const(arg))) = c.args.first()
+                && let Some(minijinja::machinery::ast::CallArg::Pos(Expr::Const(arg))) =
+                    c.args.first()
                 && let Some(key) = arg.value.as_str()
             {
                 out.push(key.to_owned());
@@ -157,7 +163,10 @@ fn collect_od_parts_in_expr<'a>(expr: &Expr<'a>, out: &mut Vec<String>) {
                 collect_od_parts_in_expr(e, out);
             }
         }
-        Expr::List(l) => l.items.iter().for_each(|e| collect_od_parts_in_expr(e, out)),
+        Expr::List(l) => l
+            .items
+            .iter()
+            .for_each(|e| collect_od_parts_in_expr(e, out)),
         _ => {}
     }
 }
@@ -241,7 +250,8 @@ pub(crate) fn validate_and_build_loader_composition(
     parts: &BTreeMap<String, String>,
     loader_templates: &BTreeMap<String, String>,
     kind: CsecContentKind,
-    _policy: &ThemeUrlPolicy,
+    policy: &ThemeUrlPolicy,
+    is_taxonomy_template: bool,
 ) -> Result<CompiledCsecComposition, &'static str> {
     check_no_forbidden_markers(root_source)?;
     let mut theme_files = loader_templates.clone();
@@ -270,14 +280,28 @@ pub(crate) fn validate_and_build_loader_composition(
                 );
             }
         }
-        // Standalone templates without `{% extends %}` can still undergo full static HTML/CSS audit;
-        // child `{% extends %}` fragments inherit `<head>`/`<title>` so post-render validates full output.
+        // Standalone templates without `{% extends %}` undergo MiniJinja-aware HTML/CSS/URL AST audit;
+        // partials/macros/child templates are parsed cleanly and validated post-render on full output.
         if !tpl_src.contains("{% extends")
             && !tpl_src.contains("{%- extends")
             && !tpl_name.starts_with("macros/")
+            && !tpl_name.starts_with("partials/")
             && !tpl_src.trim().is_empty()
         {
-            super::super::validate_html_and_css_context(tpl_src, false, true, false)?;
+            let is_full_doctype = tpl_src
+                .trim_start()
+                .to_ascii_lowercase()
+                .starts_with("<!doctype");
+            let is_part = !is_full_doctype;
+            let _ = walk_theme_ast_with_url_scopes_for(
+                &ast,
+                is_part,
+                is_full_doctype,
+                is_taxonomy_template && tpl_name == root_name,
+                policy,
+                true,
+                false,
+            )?;
         }
     }
 
@@ -364,26 +388,26 @@ pub(crate) fn render_preview_loader_fragment(
     let nonces = Arc::new(Mutex::new(BTreeMap::<String, String>::new()));
     let owned_builder: BTreeMap<String, String> = trusted_builder_parts.clone();
     let main_html = owned_builder.get("__od_main").cloned();
-    if let Some(main_src) = main_html {
-        let nonces_c = nonces.clone();
-        let content_calls = Arc::new(AtomicUsize::new(0));
-        env.add_function("od_content", move || -> Result<Value, minijinja::Error> {
-            if content_calls.fetch_add(1, Ordering::SeqCst) >= 1 {
-                return Err(minijinja::Error::new(
-                    minijinja::ErrorKind::InvalidOperation,
-                    "od_content() may only be called once",
-                ));
-            }
-            let nonce = generate_preview_nonce().map_err(|msg| {
-                minijinja::Error::new(minijinja::ErrorKind::InvalidOperation, msg)
-            })?;
-            nonces_c
-                .lock()
-                .unwrap_or_else(|e| e.into_inner())
-                .insert(nonce.clone(), main_src.clone());
-            Ok(Value::from_safe_string(nonce))
-        });
-    }
+    let nonces_c = nonces.clone();
+    let content_calls = Arc::new(AtomicUsize::new(0));
+    env.add_function("od_content", move || -> Result<Value, minijinja::Error> {
+        if content_calls.fetch_add(1, Ordering::SeqCst) >= 1 {
+            return Err(minijinja::Error::new(
+                minijinja::ErrorKind::InvalidOperation,
+                "od_content() may only be called once",
+            ));
+        }
+        let Some(ref main_src) = main_html else {
+            return Ok(Value::from(""));
+        };
+        let nonce = generate_preview_nonce()
+            .map_err(|msg| minijinja::Error::new(minijinja::ErrorKind::InvalidOperation, msg))?;
+        nonces_c
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .insert(nonce.clone(), main_src.clone());
+        Ok(Value::from_safe_string(nonce))
+    });
 
     let nonces_p = nonces.clone();
     let part_depth = Arc::new(AtomicUsize::new(0));
@@ -440,7 +464,10 @@ pub(crate) fn render_preview_loader_fragment(
                 }
             }
             let ctx = collect_part_inherited_context(state, merged);
-            let res = state.env().get_template(tpl_name).and_then(|t| t.render(ctx));
+            let res = state
+                .env()
+                .get_template(tpl_name)
+                .and_then(|t| t.render(ctx));
             part_depth.fetch_sub(1, Ordering::SeqCst);
             res.map(Value::from_safe_string)
         },
@@ -477,8 +504,10 @@ pub(crate) fn render_preview_loader_fragment(
     validate_html_and_css_context(shell, true, true, false)?;
 
     let recorded = nonces.lock().unwrap_or_else(|e| e.into_inner()).clone();
-    let nonce_refs: BTreeMap<String, &str> =
-        recorded.iter().map(|(k, v)| (k.clone(), v.as_str())).collect();
+    let nonce_refs: BTreeMap<String, &str> = recorded
+        .iter()
+        .map(|(k, v)| (k.clone(), v.as_str()))
+        .collect();
     let out = insert_preview_fragments(shell, &nonce_refs)?;
     super::preview::finalize_preview_budget(
         budget,

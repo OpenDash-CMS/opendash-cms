@@ -69,7 +69,12 @@ pub(crate) fn is_ignored_theme_entry(rel_path: &str, is_dir: bool) -> bool {
     let name_lower = name.to_ascii_lowercase();
 
     // Always ignore OS Finder / Explorer metadata files anywhere once symlink safety is verified.
-    if !is_dir && matches!(name_lower.as_str(), ".ds_store" | "thumbs.db" | "desktop.ini") {
+    if !is_dir
+        && matches!(
+            name_lower.as_str(),
+            ".ds_store" | "thumbs.db" | "desktop.ini"
+        )
+    {
         return true;
     }
 

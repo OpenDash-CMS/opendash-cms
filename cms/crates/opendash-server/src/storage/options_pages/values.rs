@@ -179,11 +179,10 @@ pub(in crate::storage) async fn check_options_page_group_collisions_in_conn(
         BTreeSet::new()
     };
     if let Some(theme_id) = page_ref.strip_prefix("theme:") {
-        let live_manifest =
-            crate::storage::theme::resolve_live_manifest_in_conn(&mut *conn, None)
-                .await?
-                .filter(|r| r.theme_id == theme_id)
-                .map(|r| r.resolved_manifest_json);
+        let live_manifest = crate::storage::theme::resolve_live_manifest_in_conn(&mut *conn, None)
+            .await?
+            .filter(|r| r.theme_id == theme_id)
+            .map(|r| r.resolved_manifest_json);
         let raw_manifest: Option<String> = match live_manifest {
             Some(m) => Some(m),
             None => {

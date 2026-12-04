@@ -347,12 +347,25 @@ fn rejects_unsafe_archive_paths_and_warns_on_unrecognized_root_html() {
     let warn_zip = build_zip(&[
         ("theme.json", manifest, CompressionMethod::Stored),
         ("index.html", index.as_bytes(), CompressionMethod::Stored),
-        ("unlisted.html", b"<p>Scratch</p>", CompressionMethod::Stored),
-        ("assets/extra.js", b"export const ok = 1;", CompressionMethod::Stored),
+        (
+            "unlisted.html",
+            b"<p>Scratch</p>",
+            CompressionMethod::Stored,
+        ),
+        (
+            "assets/extra.js",
+            b"export const ok = 1;",
+            CompressionMethod::Stored,
+        ),
     ]);
     let pkg = parse_theme_zip(&warn_zip).unwrap();
     assert!(pkg.warnings.iter().any(|w| w.contains("unlisted.html")));
-    assert!(!pkg.manifest.templates.iter().any(|t| t.file == "unlisted.html"));
+    assert!(
+        !pkg.manifest
+            .templates
+            .iter()
+            .any(|t| t.file == "unlisted.html")
+    );
     assert!(pkg.manifest.assets.contains(&"assets/extra.js".to_owned()));
 }
 

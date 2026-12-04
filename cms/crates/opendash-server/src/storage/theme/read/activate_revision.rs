@@ -8,7 +8,7 @@ pub async fn activate_revision(
     revision_id: &str,
     expected_version: Option<i64>,
 ) -> ApiResult<RevisionActivationOutcome> {
-    let _package_guard = crate::package_fs::gate().read().await;
+    let mut package_guard = Some(crate::package_fs::gate().read().await);
     let Some(version) = expected_version else {
         return Ok(RevisionActivationOutcome::MissingExpectedVersion);
     };
@@ -42,14 +42,18 @@ pub async fn activate_revision(
     let mut synced_pkg_fields: Option<(String, String, String, String, String)> = None;
     let (manifest, declarations, extension_decls, blocks, effective_revision_digest) =
         if let Some(ref slug) = folder_slug {
-            let (pkg, file_digests, content_digest) = read_folder_theme_package(themes_root, slug)?;
+            let files = read_folder_theme_files(themes_root, slug)?;
+            drop(package_guard.take());
+            let (pkg, file_digests, content_digest) = validate_folder_theme_files(files)?;
             if pkg.manifest.theme_id != revision.theme_id {
                 return Err(ApiError::bad_request(
                     "Theme revision metadata không khớp manifest.",
                 ));
             }
-            let declarations = crate::theme::parse_theme_declarations(&pkg.manifest_json)
-                .map_err(|msg| ApiError(axum::http::StatusCode::UNPROCESSABLE_ENTITY, msg.into()))?;
+            let declarations =
+                crate::theme::parse_theme_declarations(&pkg.manifest_json).map_err(|msg| {
+                    ApiError(axum::http::StatusCode::UNPROCESSABLE_ENTITY, msg.into())
+                })?;
             let extension_manifest: serde_json::Value = serde_json::from_str(&pkg.manifest_json)
                 .map_err(|_| ApiError::internal("Theme manifest của revision bị hỏng."))?;
             let extension_decls: Option<opendash_core::admin_extensions::AdminExtensions> =
@@ -125,8 +129,9 @@ pub async fn activate_revision(
                 .filter(|path| path.starts_with("blocks/"))
             {
                 let clean = safe_relative_path(path)?;
-                let bytes = fs::read(revision_dir.join(clean))
-                    .map_err(|_| ApiError::internal("Không đọc được block trong theme revision."))?;
+                let bytes = fs::read(revision_dir.join(clean)).map_err(|_| {
+                    ApiError::internal("Không đọc được block trong theme revision.")
+                })?;
                 block_files.insert(path.clone(), bytes);
             }
             let blocks = crate::theme::collect_package_blocks(&block_files, &revision.theme_id)
@@ -171,6 +176,10 @@ pub async fn activate_revision(
         .map(|f| f.actions.iter().map(|a| a.id.clone()).collect())
         .unwrap_or_default();
 
+    let _commit_guard = match package_guard {
+        Some(g) => g,
+        None => crate::package_fs::gate().read().await,
+    };
     let mut conn = db.acquire().await?;
     sqlx::query("BEGIN IMMEDIATE").execute(&mut *conn).await?;
     let block_update = crate::storage::page::sync_owner_blocks_in_tx(
@@ -259,9 +268,7 @@ pub async fn activate_revision(
                 let _ = sqlx::query("ROLLBACK").execute(&mut *conn).await;
                 return Err(err);
             }
-            if let Some((disp_ver, m_json, digests_json, blocks_json, digest)) =
-                synced_pkg_fields
-            {
+            if let Some((disp_ver, m_json, digests_json, blocks_json, digest)) = synced_pkg_fields {
                 if let Err(err) = sqlx::query(
                     "UPDATE installed_packages
                         SET display_version = ?, manifest_json = ?, file_digests_json = ?,

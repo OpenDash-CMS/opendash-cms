@@ -241,8 +241,11 @@ pub(crate) fn walk_block_ast_stmt(
                     }
                 } else {
                     let allow_style_media = attr_name == "style"
-                        && super::trusted_block_env::is_block_style_media_expr(&e.expr, &scopes, policy);
-                    if !allow_style_media && block_expr_touches_sensitive(&e.expr, &scopes, policy) {
+                        && super::trusted_block_env::is_block_style_media_expr(
+                            &e.expr, &scopes, policy,
+                        );
+                    if !allow_style_media && block_expr_touches_sensitive(&e.expr, &scopes, policy)
+                    {
                         return Err(
                             "Biến richtext/url/media không được phép xuất bên trong thuộc tính HTML thường.",
                         );

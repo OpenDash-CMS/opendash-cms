@@ -66,8 +66,22 @@ fn validate_trusted_css_imports(
         let tail_raw = raw[abs..].trim_start();
         let tail_lower = lower[abs..].trim_start();
         if tail_lower.starts_with("url(") {
-            // URL inside url(...) will be checked by the main `url(...)` loop with `allow_remote_https = true`.
-            idx = abs;
+            let after_url = &tail_raw["url(".len()..];
+            let Some(end_paren) = after_url.find(')') else {
+                return Err("CSS @import url(...) thiếu dấu đóng ngoặc.");
+            };
+            let inner = after_url[..end_paren]
+                .trim()
+                .trim_matches(|c| c == '\'' || c == '"')
+                .trim();
+            if !is_safe_trusted_import_target(inner, css_rel_path) {
+                return Err(
+                    "CSS @import chỉ cho phép asset cục bộ tương đối hoặc /theme/... hợp lệ.",
+                );
+            }
+            let consumed =
+                tail_raw.as_ptr() as usize - raw.as_ptr() as usize + "url(".len() + end_paren + 1;
+            idx = consumed;
             continue;
         }
         let quote = tail_raw.as_bytes().first().copied();
@@ -79,9 +93,12 @@ fn validate_trusted_css_imports(
             };
             let target = rest[..end_q].trim();
             if !is_safe_trusted_import_target(target, css_rel_path) {
-                return Err("CSS @import chỉ cho phép https:// hoặc asset cục bộ hợp lệ.");
+                return Err(
+                    "CSS @import chỉ cho phép asset cục bộ tương đối hoặc /theme/... hợp lệ.",
+                );
             }
-            idx = abs + 1 + end_q + 1;
+            let consumed = tail_raw.as_ptr() as usize - raw.as_ptr() as usize + 1 + end_q + 1;
+            idx = consumed;
             continue;
         }
         return Err("CSS @import chỉ cho phép url(...) hoặc chuỗi quoted URL hợp lệ.");
@@ -93,10 +110,6 @@ fn is_safe_trusted_import_target(target: &str, css_rel_path: Option<&str>) -> bo
     if target.is_empty() || target.contains('\n') || target.contains('\r') || target.contains('\0')
     {
         return false;
-    }
-    let lower = target.to_ascii_lowercase();
-    if lower.starts_with("https://") {
-        return !lower.contains("..");
     }
     if ((target.starts_with("/theme/") || target.starts_with("/media/")) && !target.contains(".."))
         || opendash_core::package_storage::parse_readable_theme_asset_path(target).is_some()
@@ -157,7 +170,9 @@ fn strip_empty_css_urls(css: &str) -> String {
         let start = abs + 4;
         if let Some(end_abs) = find_css_url_close_local(bytes, start) {
             let raw_inner = css[start..end_abs].trim();
-            let is_empty = if (raw_inner.starts_with('\'') && raw_inner.ends_with('\'') && raw_inner.len() >= 2)
+            let is_empty = if (raw_inner.starts_with('\'')
+                && raw_inner.ends_with('\'')
+                && raw_inner.len() >= 2)
                 || (raw_inner.starts_with('"') && raw_inner.ends_with('"') && raw_inner.len() >= 2)
             {
                 raw_inner[1..raw_inner.len() - 1].trim().is_empty()

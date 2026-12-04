@@ -174,7 +174,9 @@ pub async fn theme_activate(
                     .registered_folder_slug()
                     .or_else(|| theme::parse_folder_provenance(&rev.provenance_json));
                 let manifest_for_compat = if let Some(ref slug) = live_slug {
-                    theme::read_folder_theme_package(&themes_root.0, slug)?.0.manifest_json
+                    theme::read_folder_theme_package(&themes_root.0, slug)?
+                        .0
+                        .manifest_json
                 } else {
                     rev.manifest_json
                 };

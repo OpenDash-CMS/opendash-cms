@@ -60,7 +60,9 @@ pub fn run(args: &[OsString]) -> i32 {
     let json_mode = has_flag(args, "--json");
 
     if url.is_some() != token.is_some() {
-        eprintln!("Both --url and --token (or OPENDASH_URL and OPENDASH_TOKEN) are required together.");
+        eprintln!(
+            "Both --url and --token (or OPENDASH_URL and OPENDASH_TOKEN) are required together."
+        );
         return 1;
     }
 
@@ -179,7 +181,7 @@ pub fn run(args: &[OsString]) -> i32 {
         let actor = EditorAuditActor {
             user_id: None,
             actor_label: "cli".to_owned(),
-            channel: "cli_offline".to_owned(),
+            channel: "system".to_owned(),
             token_id: None,
             token_prefix: None,
         };

@@ -50,16 +50,16 @@ pub(in crate::storage) async fn load_active_theme_in_conn(
     conn: &mut sqlx::SqliteConnection,
     themes_root: &Path,
 ) -> ApiResult<Option<ActiveTheme>> {
-    let _files = crate::package_fs::gate().try_read().map_err(|_| {
+    let mut files_guard = Some(crate::package_fs::gate().try_read().map_err(|_| {
         ApiError::service_unavailable("Package update in progress; retry this read")
-    })?;
+    })?);
     let Some(CapturedTheme {
         manifest,
         revision,
         rev_dir,
         dev_overlay,
         live_bundle,
-    }) = capture_active_theme_in_conn(conn, themes_root).await?
+    }) = capture_active_theme_in_conn(conn, themes_root, &mut files_guard).await?
     else {
         let format: i64 = sqlx::query_scalar("SELECT format FROM site_storage_layout WHERE id=1")
             .fetch_one(&mut *conn)
@@ -161,7 +161,8 @@ pub(in crate::storage) async fn load_active_theme_in_conn(
                 && let Some(raw_loc) = stem.strip_prefix(&format!("{domain}-"))
                 && let Ok(canon) = opendash_core::l10n::canonicalize_locale_code(raw_loc)
                 && !l10n_catalogs.contains_key(&canon)
-                && let Ok(text) = std::str::from_utf8(&std::fs::read(rev_dir.join(rel_path)).unwrap_or_default())
+                && let Ok(text) =
+                    std::str::from_utf8(&std::fs::read(rev_dir.join(rel_path)).unwrap_or_default())
                 && let Ok(cat) = opendash_core::l10n::parse_po(text)
             {
                 l10n_catalogs.insert(canon, std::sync::Arc::new(cat));

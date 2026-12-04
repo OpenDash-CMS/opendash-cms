@@ -2,24 +2,20 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use axum::{
-    Json,
-    http::StatusCode,
-    response::{IntoResponse, Response},
-};
 use opendash_core::{
     block_schema::{BlockCategory, BlockSchema},
     builder::BuilderContextTarget,
     id::{valid_kebab_segment_with_limit, valid_package_id},
     l10n::{PotDocument, compile_po_to_mo},
-    package_storage::readable_theme_asset_url,
     registry::{DeclarationState, OwnedDescriptor, ProviderStatus, RegistryCatalog, ResourceOwner},
-    theme::{TemplateDiagnostic, ThemeManifest, ThemePatternFile, resolve_effective_manifest},
+    theme::{ThemeManifest, ThemePatternFile, resolve_effective_manifest},
 };
 
+use super::file_editor_fs::{classify_file, diag_err};
 use crate::{
-    error::{ApiError, ApiResult},
-    package::{V2_MAX_THEME_ASSET_TEXT_BYTES, V2_MAX_THEME_DECODED_BYTES, V2_MAX_THEME_FILES, V2ZipError},
+    package::{
+        V2_MAX_THEME_ASSET_TEXT_BYTES, V2_MAX_THEME_DECODED_BYTES, V2_MAX_THEME_FILES, V2ZipError,
+    },
     theme::{
         ThemeValidationError, diag_from_css_error, diag_from_js_error, diag_from_json_error,
         diag_from_template_message, theme_entry_cap_and_allowlist,
@@ -27,124 +23,9 @@ use crate::{
     },
 };
 
-#[derive(Debug, Clone)]
-pub(super) struct FileClassification {
-    pub kind: &'static str,
-    pub editable: bool,
-    pub binary: bool,
-}
-
 pub(super) struct PutValidationOutcome {
     pub warnings: Vec<String>,
     pub synced_block: bool,
-}
-
-pub(super) fn reject_encoded_traversal(uri_path: &str) -> ApiResult<()> {
-    let lower = uri_path.to_ascii_lowercase();
-    if lower.contains("%2f")
-        || lower.contains("%5c")
-        || lower.contains("%00")
-        || lower.contains("%2e%2e")
-        || lower.contains('\\')
-    {
-        return Err(ApiError::bad_request("Đường dẫn file theme không hợp lệ."));
-    }
-    Ok(())
-}
-
-pub(super) fn sanitize_rel_path(uri_path: &str, raw_path: &str) -> ApiResult<String> {
-    reject_encoded_traversal(uri_path)?;
-    let trimmed = raw_path.trim_start_matches('/');
-    opendash_core::backup::validate_safe_relative_key(trimmed).map_err(ApiError::bad_request)?;
-    theme_entry_cap_and_allowlist(trimmed).map_err(ApiError::bad_request)?;
-    Ok(trimmed.to_owned())
-}
-
-pub(super) fn classify_file(rel: &str) -> FileClassification {
-    if rel == "theme.json" {
-        return FileClassification { kind: "manifest", editable: true, binary: false };
-    }
-    if rel == "functions.js" {
-        return FileClassification { kind: "functions", editable: true, binary: false };
-    }
-    if !rel.contains('/') && rel.ends_with(".html") {
-        let editable = !matches!(rel, "header.html" | "footer.html");
-        return FileClassification { kind: "template", editable, binary: false };
-    }
-    if !rel.contains('/') && rel.ends_with(".md") {
-        return FileClassification { kind: "docs", editable: false, binary: false };
-    }
-    if rel.starts_with("template-part/") && rel.ends_with(".html") {
-        return FileClassification { kind: "template_part", editable: true, binary: false };
-    }
-    if rel.starts_with("page-layouts/") && rel.ends_with(".html") {
-        return FileClassification { kind: "page_layout", editable: true, binary: false };
-    }
-    if crate::theme::is_loader_template_path(rel) {
-        return FileClassification { kind: "loader_template", editable: true, binary: false };
-    }
-    if rel.starts_with("patterns/") && rel.ends_with(".json") {
-        return FileClassification { kind: "pattern", editable: true, binary: false };
-    }
-    if rel.starts_with("blocks/") && (rel.ends_with("/block.json") || rel.ends_with("/render.html")) {
-        return FileClassification { kind: "block", editable: true, binary: false };
-    }
-    if rel.starts_with("icons/") && rel.ends_with(".svg") {
-        return FileClassification { kind: "icon", editable: true, binary: false };
-    }
-    if rel.starts_with("languages/") {
-        let binary = rel.ends_with(".mo");
-        let editable = rel.ends_with(".po") || rel.ends_with(".pot");
-        return FileClassification { kind: "l10n", editable, binary };
-    }
-    if rel.starts_with("assets/") {
-        let ext = rel.rsplit_once('.').map(|(_, e)| e.to_ascii_lowercase()).unwrap_or_default();
-        let text_editable = matches!(
-            ext.as_str(),
-            "css" | "js" | "mjs" | "json" | "svg" | "txt" | "webmanifest" | "map"
-        );
-        return FileClassification { kind: "asset", editable: text_editable, binary: !text_editable };
-    }
-    FileClassification { kind: "other", editable: false, binary: true }
-}
-
-pub(super) fn preview_url_for(slug: Option<&str>, rel: &str, binary: bool) -> Option<String> {
-    if !binary || !rel.starts_with("assets/") {
-        return None;
-    }
-    slug.and_then(|s| readable_theme_asset_url(s, rel))
-}
-
-pub(super) fn validation_error_response(err: ThemeValidationError) -> Response {
-    let mut diagnostics = err.diagnostics;
-    if diagnostics.is_empty() {
-        diagnostics.push(TemplateDiagnostic::new(
-            "theme",
-            "theme_validation_error",
-            err.summary.clone(),
-        ));
-    }
-    let mut resp = (
-        StatusCode::UNPROCESSABLE_ENTITY,
-        Json(serde_json::json!({
-            "code": "theme_validation_error",
-            "error": err.summary,
-            "diagnostics": diagnostics,
-        })),
-    )
-        .into_response();
-    resp.extensions_mut()
-        .insert(crate::i18n::PrelocalizedErrorResponse);
-    resp
-}
-
-fn diag_err(file: &str, code: &str, msg: impl Into<String>) -> ThemeValidationError {
-    let m = msg.into();
-    ThemeValidationError::from_diag(
-        m.clone(),
-        TemplateDiagnostic::new(file, code, m.clone()),
-        V2ZipError::SourceDiagnostic(m),
-    )
 }
 
 fn complete_blocks_from_map(
@@ -265,7 +146,11 @@ pub(super) fn validate_put_candidate(
 ) -> Result<PutValidationOutcome, ThemeValidationError> {
     let class = classify_file(rel_path);
     if !class.editable {
-        return Err(diag_err(rel_path, "readonly_file", "Tệp này chỉ đọc trong Code Editor."));
+        return Err(diag_err(
+            rel_path,
+            "readonly_file",
+            "Tệp này chỉ đọc trong Code Editor.",
+        ));
     }
     let cap = theme_entry_cap_and_allowlist(rel_path)
         .map_err(|msg| diag_err(rel_path, "disallowed_path", msg))?
@@ -277,15 +162,28 @@ pub(super) fn validate_put_candidate(
             format!("Kích thước tệp vượt giới hạn {cap} bytes."),
         ));
     }
-    let src = std::str::from_utf8(bytes)
-        .map_err(|_| diag_err(rel_path, "invalid_utf8", "Nội dung tệp phải là UTF-8 hợp lệ."))?;
+    let src = std::str::from_utf8(bytes).map_err(|_| {
+        diag_err(
+            rel_path,
+            "invalid_utf8",
+            "Nội dung tệp phải là UTF-8 hợp lệ.",
+        )
+    })?;
     sim_files.insert(rel_path.to_owned(), bytes.to_vec());
     if sim_files.len() > V2_MAX_THEME_FILES {
-        return Err(diag_err(rel_path, "too_many_files", "Theme vượt quá giới hạn 1024 tệp."));
+        return Err(diag_err(
+            rel_path,
+            "too_many_files",
+            "Theme vượt quá giới hạn 1024 tệp.",
+        ));
     }
     let total: usize = sim_files.values().map(Vec::len).sum();
     if total > V2_MAX_THEME_DECODED_BYTES {
-        return Err(diag_err(rel_path, "theme_too_large", "Tổng dung lượng theme vượt giới hạn 64 MiB."));
+        return Err(diag_err(
+            rel_path,
+            "theme_too_large",
+            "Tổng dung lượng theme vượt giới hạn 64 MiB.",
+        ));
     }
 
     let mut warnings = Vec::new();
@@ -340,12 +238,22 @@ pub(super) fn validate_put_candidate(
             }
         }
         "block" => {
-            let Some((bslug, _leaf)) = rel_path.strip_prefix("blocks/").and_then(|r| r.split_once('/'))
+            let Some((bslug, _leaf)) = rel_path
+                .strip_prefix("blocks/")
+                .and_then(|r| r.split_once('/'))
             else {
-                return Err(diag_err(rel_path, "invalid_block_path", "Đường dẫn block không hợp lệ."));
+                return Err(diag_err(
+                    rel_path,
+                    "invalid_block_path",
+                    "Đường dẫn block không hợp lệ.",
+                ));
             };
             if !valid_kebab_segment_with_limit(bslug, 32) || !valid_package_id(expected_theme_id) {
-                return Err(diag_err(rel_path, "invalid_block_slug", "Slug block hoặc theme_id không hợp lệ."));
+                return Err(diag_err(
+                    rel_path,
+                    "invalid_block_slug",
+                    "Slug block hoặc theme_id không hợp lệ.",
+                ));
             }
             let json_path = format!("blocks/{bslug}/block.json");
             let html_path = format!("blocks/{bslug}/render.html");
@@ -358,18 +266,27 @@ pub(super) fn validate_put_candidate(
                             V2ZipError::BadRequest("block.json không đúng schema v1."),
                         )
                     })?;
-                    schema.validate(expected_theme_id).map_err(|m| diag_err(&json_path, "invalid_block_schema", m))?;
+                    schema
+                        .validate(expected_theme_id)
+                        .map_err(|m| diag_err(&json_path, "invalid_block_schema", m))?;
                     if schema.id != format!("{expected_theme_id}/{bslug}") {
-                        return Err(diag_err(&json_path, "block_id_mismatch", "ID block không khớp thư mục blocks/<slug>."));
+                        return Err(diag_err(
+                            &json_path,
+                            "block_id_mismatch",
+                            "ID block không khớp thư mục blocks/<slug>.",
+                        ));
                     }
-                    let html = std::str::from_utf8(hb).map_err(|_| diag_err(&html_path, "invalid_utf8", "render.html phải là UTF-8."))?;
-                    crate::template_sec::validate_block_template_csec(&schema.id, html, &schema).map_err(|msg| {
-                        ThemeValidationError::from_diag(
-                            format!("{html_path}: {msg}"),
-                            diag_from_template_message(&html_path, html, msg),
-                            V2ZipError::BadRequest(msg),
-                        )
+                    let html = std::str::from_utf8(hb).map_err(|_| {
+                        diag_err(&html_path, "invalid_utf8", "render.html phải là UTF-8.")
                     })?;
+                    crate::template_sec::validate_block_template_csec(&schema.id, html, &schema)
+                        .map_err(|msg| {
+                            ThemeValidationError::from_diag(
+                                format!("{html_path}: {msg}"),
+                                diag_from_template_message(&html_path, html, msg),
+                                V2ZipError::BadRequest(msg),
+                            )
+                        })?;
                 }
                 (Some(jb), None) => {
                     synced_block = false;
@@ -380,11 +297,19 @@ pub(super) fn validate_put_candidate(
                             V2ZipError::BadRequest("block.json không đúng schema v1."),
                         )
                     })?;
-                    schema.validate(expected_theme_id).map_err(|m| diag_err(&json_path, "invalid_block_schema", m))?;
+                    schema
+                        .validate(expected_theme_id)
+                        .map_err(|m| diag_err(&json_path, "invalid_block_schema", m))?;
                     if schema.id != format!("{expected_theme_id}/{bslug}") {
-                        return Err(diag_err(&json_path, "block_id_mismatch", "ID block không khớp thư mục blocks/<slug>."));
+                        return Err(diag_err(
+                            &json_path,
+                            "block_id_mismatch",
+                            "ID block không khớp thư mục blocks/<slug>.",
+                        ));
                     }
-                    warnings.push(format!("Block '{bslug}' chưa đồng bộ runtime cho đến khi tạo {html_path}."));
+                    warnings.push(format!(
+                        "Block '{bslug}' chưa đồng bộ runtime cho đến khi tạo {html_path}."
+                    ));
                 }
                 (None, Some(_)) => {
                     synced_block = false;
@@ -403,22 +328,26 @@ pub(super) fn validate_put_candidate(
                         presets: vec![],
                         fields: vec![],
                     };
-                    crate::template_sec::validate_block_template_csec_with_children(&dummy.id, src, &dummy, true).map_err(|msg| {
+                    crate::template_sec::validate_block_template_csec_with_children(
+                        &dummy.id, src, &dummy, true,
+                    )
+                    .map_err(|msg| {
                         ThemeValidationError::from_diag(
                             format!("{rel_path}: {msg}"),
                             diag_from_template_message(rel_path, src, msg),
                             V2ZipError::BadRequest(msg),
                         )
                     })?;
-                    warnings.push(format!("Block '{bslug}' chưa đồng bộ runtime cho đến khi tạo {json_path}."));
+                    warnings.push(format!(
+                        "Block '{bslug}' chưa đồng bộ runtime cho đến khi tạo {json_path}."
+                    ));
                 }
                 (None, None) => unreachable!(),
             }
         }
         "pattern" => {
-            let (_, doc) = ThemePatternFile::from_json(bytes).map_err(|e| {
-                diag_err(rel_path, "invalid_pattern", e.to_string())
-            })?;
+            let (_, doc) = ThemePatternFile::from_json(bytes)
+                .map_err(|e| diag_err(rel_path, "invalid_pattern", e.to_string()))?;
             let blocks = complete_blocks_from_map(&sim_files, expected_theme_id)?;
             let mut catalog = RegistryCatalog::new();
             for b in crate::storage::page::embedded_core_block_defs().values() {
@@ -451,14 +380,19 @@ pub(super) fn validate_put_candidate(
         }
         "asset" => {
             if rel_path.ends_with(".css") {
-                if let Err(msg) = crate::template_sec::validate_safe_css_for_path(src, Some(rel_path)) {
+                if let Err(msg) =
+                    crate::template_sec::validate_safe_css_for_path(src, Some(rel_path))
+                {
                     return Err(ThemeValidationError::from_diag(
                         msg,
                         diag_from_css_error(rel_path, src, msg),
                         V2ZipError::BadRequest(msg),
                     ));
                 }
-            } else if rel_path.ends_with(".json") || rel_path.ends_with(".webmanifest") || rel_path.ends_with(".map") {
+            } else if rel_path.ends_with(".json")
+                || rel_path.ends_with(".webmanifest")
+                || rel_path.ends_with(".map")
+            {
                 serde_json::from_slice::<serde_json::Value>(bytes).map_err(|err| {
                     ThemeValidationError::from_diag(
                         "Tệp JSON không hợp lệ.",
@@ -469,21 +403,34 @@ pub(super) fn validate_put_candidate(
             }
         }
         "icon" => {
-            let name = rel_path.strip_prefix("icons/").and_then(|s| s.strip_suffix(".svg")).unwrap_or("");
+            let name = rel_path
+                .strip_prefix("icons/")
+                .and_then(|s| s.strip_suffix(".svg"))
+                .unwrap_or("");
             opendash_core::icons::sanitize_custom_svg_icon(name, src)
                 .map_err(|msg| diag_err(rel_path, "invalid_icon", msg))?;
         }
         "l10n" => {
             if rel_path.ends_with(".pot") {
-                PotDocument::parse(src).map_err(|e| diag_err(rel_path, "invalid_pot", e.message))?;
+                PotDocument::parse(src)
+                    .map_err(|e| diag_err(rel_path, "invalid_pot", e.message))?;
             } else if rel_path.ends_with(".po") {
                 compile_po_to_mo(src).map_err(|e| diag_err(rel_path, "invalid_po", e.message))?;
             }
         }
-        _ => return Err(diag_err(rel_path, "unsupported_file", "Loại tệp không được hỗ trợ.")),
+        _ => {
+            return Err(diag_err(
+                rel_path,
+                "unsupported_file",
+                "Loại tệp không được hỗ trợ.",
+            ));
+        }
     }
 
-    Ok(PutValidationOutcome { warnings, synced_block })
+    Ok(PutValidationOutcome {
+        warnings,
+        synced_block,
+    })
 }
 
 pub(super) fn validate_delete_candidate(

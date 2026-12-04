@@ -126,7 +126,11 @@ pub(crate) fn open_owned_regular_file(root: &Path, file_path: &Path) -> Option<F
     open_owned_regular_file_err(root, file_path).ok()
 }
 
-pub(crate) fn read_bounded_owned_file(root: &Path, file_path: &Path, max_bytes: usize) -> Option<Vec<u8>> {
+pub(crate) fn read_bounded_owned_file(
+    root: &Path,
+    file_path: &Path,
+    max_bytes: usize,
+) -> Option<Vec<u8>> {
     let file = open_owned_regular_file(root, file_path)?;
     let mut bytes = Vec::new();
     file.take(max_bytes as u64 + 1)

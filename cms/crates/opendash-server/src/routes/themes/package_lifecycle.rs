@@ -121,10 +121,7 @@ pub fn view(p: packages::InstalledPackage, root: &Path) -> PackageView {
         if availability != "ready" {
             return None;
         }
-        opendash_core::package_storage::readable_theme_asset_url(
-            p.folder_slug.as_deref()?,
-            asset,
-        )
+        opendash_core::package_storage::readable_theme_asset_url(p.folder_slug.as_deref()?, asset)
     });
     PackageView {
         package_id: p.package_id.clone(),

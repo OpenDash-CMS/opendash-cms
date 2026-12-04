@@ -138,8 +138,7 @@ pub async fn get_menu_slots_for_locale(
     let resolved_locale =
         crate::storage::settings::resolve_requested_locale_in_conn(&mut tx, requested_locale)
             .await?;
-    let live_active =
-        crate::storage::theme::resolve_live_manifest_in_conn(&mut *tx, None).await?;
+    let live_active = crate::storage::theme::resolve_live_manifest_in_conn(&mut *tx, None).await?;
 
     let (is_active, manifest_json) = if let Some(resolved) = live_active
         && resolved.theme_id == theme_id

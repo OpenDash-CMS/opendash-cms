@@ -151,7 +151,7 @@ async fn current_packages_validate_zip_cas_and_asset_integrity_without_history()
         ]),
         build_zip(&[
             ("theme.json", bad_manifest, CompressionMethod::Stored),
-            ("assets/evil.js", b"alert(1)", CompressionMethod::Stored),
+            ("assets/evil.html", b"<b>bad</b>", CompressionMethod::Stored),
         ]),
     ] {
         let resp = client
@@ -472,18 +472,27 @@ async fn current_packages_validate_zip_cas_and_asset_integrity_without_history()
         fs::remove_file(&installed_asset).unwrap();
         fs::rename(detached, &installed_asset).unwrap();
     }
-    fs::write(installed_asset, b"changed outside dev").unwrap();
-    assert_eq!(anon.get(asset_url).send().await.unwrap().status(), 410);
-    assert_eq!(
-        anon.get(updated_asset_url).send().await.unwrap().status(),
-        410
-    );
+    fs::write(&installed_asset, b"changed outside dev").unwrap();
+    for live_url in [&asset_url, &updated_asset_url] {
+        let resp = anon.get(live_url).send().await.unwrap();
+        assert_eq!(resp.status(), 200, "{live_url}");
+        assert_eq!(resp.text().await.unwrap(), "changed outside dev");
+    }
     let changed_on_disk = anon
-        .get(readable_url)
-        .header("if-none-match", updated_etag)
+        .get(&readable_url)
+        .header("if-none-match", &updated_etag)
         .send()
         .await
         .unwrap();
-    assert_eq!(changed_on_disk.status(), 404);
-    assert_eq!(changed_on_disk.headers()["cache-control"], "no-store");
+    assert_eq!(changed_on_disk.status(), 200);
+    let live_etag = changed_on_disk.headers()["etag"].clone();
+    assert_ne!(live_etag, updated_etag);
+    assert_eq!(changed_on_disk.text().await.unwrap(), "changed outside dev");
+    let revalidated = anon
+        .get(&readable_url)
+        .header("if-none-match", &live_etag)
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(revalidated.status(), 304);
 }

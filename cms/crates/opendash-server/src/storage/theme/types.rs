@@ -384,11 +384,13 @@ pub(in crate::storage) struct CapturedTheme {
 pub(in crate::storage) async fn capture_active_theme_in_conn(
     conn: &mut sqlx::SqliteConnection,
     themes_root: &Path,
+    files_guard: &mut Option<tokio::sync::RwLockReadGuard<'static, ()>>,
 ) -> ApiResult<Option<CapturedTheme>> {
     super::live_cache::note_themes_root_in_conn(conn, themes_root).await;
     if let Some(dev) = crate::dev_mode::DevOverlayConfig::global()
         && let Some(dev_root) = dev.dev_theme_root()
     {
+        drop(files_guard.take());
         match dev.load_dev_theme() {
             Ok(Some(snap)) => {
                 if let Some(dev) = crate::dev_mode::DevOverlayConfig::global() {
@@ -456,6 +458,7 @@ pub(in crate::storage) async fn capture_active_theme_in_conn(
     )
     .await
     {
+        drop(files_guard.take());
         let Some(bundle) = super::live_cache::load_live_folder_theme_cached(
             themes_root,
             &slug,

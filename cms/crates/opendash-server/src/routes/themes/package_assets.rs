@@ -22,7 +22,16 @@ pub async fn current_asset(
     headers: HeaderMap,
 ) -> ApiResult<Response> {
     let id = opendash_core::package_storage::decode_id_key(&key).map_err(ApiError::bad_request)?;
-    serve(&db, &root.0, &id, &path, q.v.as_deref(), None, Some(&headers)).await
+    serve(
+        &db,
+        &root.0,
+        &id,
+        &path,
+        q.v.as_deref(),
+        None,
+        Some(&headers),
+    )
+    .await
 }
 
 fn dev_asset_error(status: StatusCode, code: &'static str) -> Response {
@@ -55,8 +64,10 @@ fn build_theme_asset_response(
             .any(|value| crate::media::etag_matches_if_none_match(value, etag_val));
         if fresh {
             let mut resp = StatusCode::NOT_MODIFIED.into_response();
-            resp.headers_mut()
-                .insert(header::CACHE_CONTROL, HeaderValue::from_static(cache_control));
+            resp.headers_mut().insert(
+                header::CACHE_CONTROL,
+                HeaderValue::from_static(cache_control),
+            );
             resp.headers_mut().insert(
                 header::ETAG,
                 HeaderValue::from_str(etag_val)
@@ -250,22 +261,21 @@ async fn serve(
         if !path.starts_with("assets/") && !declared_asset {
             return Ok(dev_asset_error(StatusCode::NOT_FOUND, "disallowed_type"));
         }
-        let bytes =
-            match crate::package_fs::read_unhashed_theme_asset(root, slug, path, max_bytes) {
-                Ok(b) => b,
-                Err(crate::package_fs::AssetReadError::Forbidden) => {
-                    return Ok(dev_asset_error(StatusCode::NOT_FOUND, "symlink_blocked"));
-                }
-                Err(crate::package_fs::AssetReadError::TooLarge) => {
-                    return Ok(dev_asset_error(StatusCode::NOT_FOUND, "too_large"));
-                }
-                Err(
-                    crate::package_fs::AssetReadError::NotFound
-                    | crate::package_fs::AssetReadError::Io,
-                ) => {
-                    return Ok(dev_asset_error(StatusCode::NOT_FOUND, "not_found"));
-                }
-            };
+        let bytes = match crate::package_fs::read_unhashed_theme_asset(root, slug, path, max_bytes)
+        {
+            Ok(b) => b,
+            Err(crate::package_fs::AssetReadError::Forbidden) => {
+                return Ok(dev_asset_error(StatusCode::NOT_FOUND, "symlink_blocked"));
+            }
+            Err(crate::package_fs::AssetReadError::TooLarge) => {
+                return Ok(dev_asset_error(StatusCode::NOT_FOUND, "too_large"));
+            }
+            Err(
+                crate::package_fs::AssetReadError::NotFound | crate::package_fs::AssetReadError::Io,
+            ) => {
+                return Ok(dev_asset_error(StatusCode::NOT_FOUND, "not_found"));
+            }
+        };
         let etag = format!("\"{}\"", crate::package_fs::sha256_hex(&bytes));
         return build_theme_asset_response(mime, bytes, "public, no-cache", Some(&etag), headers);
     }

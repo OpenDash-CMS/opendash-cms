@@ -30,25 +30,39 @@ pub fn resolve_revision_source(
     }
 }
 
-pub fn read_folder_theme_package(
+/// Reads and symlink-verifies raw files from a folder theme directory without running CPU-heavy validation.
+pub fn read_folder_theme_files(
     themes_root: &Path,
     slug: &str,
-) -> Result<(crate::theme::ThemePackage, BTreeMap<String, String>, String), ApiError> {
+) -> Result<BTreeMap<String, Vec<u8>>, ApiError> {
     if !valid_folder_slug(slug) {
         return Err(ApiError::bad_request("Tên thư mục theme không hợp lệ."));
     }
     let theme_dir = themes_root.join(slug);
     crate::secrets::ensure_no_reparse_or_symlink(&theme_dir)
         .map_err(|_| ApiError::bad_request("Thư mục theme chứa symlink không hợp lệ."))?;
-    let files =
-        crate::theme::load_theme_files_from_dir(&theme_dir).map_err(ApiError::bad_request)?;
-    let pkg = crate::theme::validate_theme_files(files.clone()).map_err(|e| match e {
+    crate::theme::load_theme_files_from_dir(&theme_dir).map_err(ApiError::bad_request)
+}
+
+/// Computes canonical digests and validates raw folder theme bytes in memory (no lock required).
+pub fn validate_folder_theme_files(
+    files: BTreeMap<String, Vec<u8>>,
+) -> Result<(crate::theme::ThemePackage, BTreeMap<String, String>, String), ApiError> {
+    let (content_digest, file_digests) = compute_canonical_file_map_digest(&files);
+    let pkg = crate::theme::validate_theme_files(files).map_err(|e| match e {
         crate::package::V2ZipError::BadRequest(msg)
         | crate::package::V2ZipError::PayloadTooLarge(msg) => ApiError::bad_request(msg),
         crate::package::V2ZipError::SourceDiagnostic(msg) => ApiError::bad_request(msg),
     })?;
-    let (content_digest, file_digests) = compute_canonical_file_map_digest(&files);
     Ok((pkg, file_digests, content_digest))
+}
+
+pub fn read_folder_theme_package(
+    themes_root: &Path,
+    slug: &str,
+) -> Result<(crate::theme::ThemePackage, BTreeMap<String, String>, String), ApiError> {
+    let files = read_folder_theme_files(themes_root, slug)?;
+    validate_folder_theme_files(files)
 }
 
 #[derive(Debug, Clone)]
@@ -123,9 +137,13 @@ pub async fn activate_folder_theme(
     let Some(version) = expected_version else {
         return Ok(RevisionActivationOutcome::MissingExpectedVersion);
     };
-    let package_guard = crate::package_fs::gate().write().await;
-    let (pkg, file_digests, _content_digest) = read_folder_theme_package(themes_root, slug)?;
+    let files = {
+        let _read_guard = crate::package_fs::gate().read().await;
+        read_folder_theme_files(themes_root, slug)?
+    };
+    let (pkg, file_digests, _content_digest) = validate_folder_theme_files(files)?;
     if crate::storage::storage_layout::is_calendar(db).await? {
+        let package_guard = crate::package_fs::gate().write().await;
         crate::package_fs::require_no_pending_transaction(
             themes_root,
             "theme",
@@ -154,7 +172,6 @@ pub async fn activate_folder_theme(
         )
         .await;
     }
-    drop(package_guard);
     let revision_id = format!("folder:{slug}");
     let db_version = format!("{}@folder:{slug}", pkg.manifest.version);
     let revision_digest = format!("folder-{slug}");

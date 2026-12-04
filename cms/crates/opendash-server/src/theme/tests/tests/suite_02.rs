@@ -84,28 +84,49 @@ fn check_theme_path_validates_dir_zip_and_security_boundaries() {
         br#"{"manifest_version":1,"theme_id":"auto-club","name":"Auto Club","version":"1.0.0"}"#,
     )
     .unwrap();
+    let entry_source = full_theme_root("<main>{{ od_content() }}</main>", true);
     std::fs::write(auto_dir.join("index.html"), index_bytes).unwrap();
-    std::fs::write(auto_dir.join("page-about.html"), index_bytes).unwrap();
-    std::fs::write(auto_dir.join("template-part/header.html"), b"<header>H</header>").unwrap();
-    std::fs::write(auto_dir.join("page-layouts/full-width.html"), index_bytes).unwrap();
+    std::fs::write(auto_dir.join("page-about.html"), entry_source.as_bytes()).unwrap();
+    std::fs::write(
+        auto_dir.join("template-part/header.html"),
+        b"<header>H</header>",
+    )
+    .unwrap();
+    std::fs::write(
+        auto_dir.join("page-layouts/full-width.html"),
+        entry_source.as_bytes(),
+    )
+    .unwrap();
     std::fs::write(
         auto_dir.join("patterns/club_hero.json"),
         br#"{"schema_version":1,"title":"Club Hero","category":"hero","blocks":[]}"#,
     )
     .unwrap();
-    std::fs::write(auto_dir.join("partials/card.html"), b"<article>{{ title }}</article>").unwrap();
+    std::fs::write(
+        auto_dir.join("partials/card.html"),
+        b"<article>{{ title }}</article>",
+    )
+    .unwrap();
     std::fs::write(auto_dir.join("assets/main.css"), css_bytes).unwrap();
     std::fs::write(auto_dir.join(".DS_Store"), b"junk").unwrap();
     std::fs::write(auto_dir.join(".env"), b"DEV_ONLY=1").unwrap();
     std::fs::write(auto_dir.join(".gitignore"), b"node_modules").unwrap();
     std::fs::write(auto_dir.join("package.json"), b"{}").unwrap();
     std::fs::write(auto_dir.join("build_tailwind.mjs"), b"console.log(1)").unwrap();
-    std::fs::write(auto_dir.join("node_modules/pkg/index.js"), b"module.exports={}").unwrap();
+    std::fs::write(
+        auto_dir.join("node_modules/pkg/index.js"),
+        b"module.exports={}",
+    )
+    .unwrap();
     std::fs::write(auto_dir.join(".git/HEAD"), b"ref: refs/heads/main").unwrap();
 
     let auto_summary = check_theme_path(&auto_dir).expect("minimal auto-discovered theme passes");
     assert_eq!(auto_summary.theme_id, "auto-club");
-    assert!(auto_summary.templates.contains(&"single:type:page:slug:about".to_owned()));
+    assert!(
+        auto_summary
+            .templates
+            .contains(&"single:type:page:slug:about".to_owned())
+    );
     assert_eq!(auto_summary.parts, vec!["header"]);
     assert_eq!(auto_summary.page_layouts, vec!["full_width"]);
     assert_eq!(auto_summary.patterns, vec!["club_hero"]);
@@ -164,7 +185,11 @@ fn check_theme_path_validates_dir_zip_and_security_boundaries() {
         br#"{"manifest_version":1,"theme_id":"bad-csec","name":"Bad","version":"1.0.0","templates":[{"kind":"index","file":"index.html"}]}"#,
     )
     .unwrap();
-    std::fs::write(bad_csec.join("index.html"), b"<div>1</div>\n<main>\n{% if broken %}\n</main>").unwrap();
+    std::fs::write(
+        bad_csec.join("index.html"),
+        b"<div>1</div>\n<main>\n{% if broken %}\n</main>",
+    )
+    .unwrap();
     let err = check_theme_path_detailed(&bad_csec).expect_err("broken template must fail");
     assert!(!err.diagnostics.is_empty());
     assert_eq!(err.diagnostics[0].file, "index.html");

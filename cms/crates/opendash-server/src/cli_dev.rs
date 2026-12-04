@@ -87,7 +87,11 @@ pub fn run_check_subcommand(args: &[OsString]) -> i32 {
             };
             match theme::check_theme_path_detailed(Path::new(path)) {
                 Ok(summary) => {
-                    println!("{}", serde_json::json!({ "ok": true, "summary": summary }));
+                    println!(
+                        "{}",
+                        serde_json::to_string(&summary)
+                            .unwrap_or_else(|_| r#"{"ok":true}"#.to_owned())
+                    );
                     0
                 }
                 Err(err) => {
@@ -388,8 +392,13 @@ pub fn run_pack_subcommand(args: &[OsString]) -> i32 {
         .and_then(|p| out_path.file_name().map(|f| p.join(f)));
 
     let mut files: Vec<(String, PathBuf)> = Vec::new();
-    if let Err(err) = collect_pack_files(&dir, &dir, out_canon.as_deref(), kind == "theme", &mut files)
-    {
+    if let Err(err) = collect_pack_files(
+        &dir,
+        &dir,
+        out_canon.as_deref(),
+        kind == "theme",
+        &mut files,
+    ) {
         eprintln!("Error: {err}");
         return 1;
     }

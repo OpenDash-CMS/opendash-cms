@@ -30,7 +30,9 @@ fn collect_fingerprint_entries(
     out: &mut Vec<String>,
 ) -> ApiResult<()> {
     if depth > crate::theme::MAX_THEME_DIR_DEPTH {
-        return Err(ApiError::bad_request("Thư mục theme vượt quá độ sâu cho phép."));
+        return Err(ApiError::bad_request(
+            "Thư mục theme vượt quá độ sâu cho phép.",
+        ));
     }
     let rd = fs::read_dir(dir).map_err(|_| ApiError::conflict("Không đọc được thư mục theme."))?;
     for entry in rd {
@@ -47,7 +49,9 @@ fn collect_fingerprint_entries(
         let meta = fs::symlink_metadata(&path)
             .map_err(|_| ApiError::conflict("Không đọc được metadata mục trong thư mục theme."))?;
         if meta.file_type().is_symlink() {
-            return Err(ApiError::bad_request("Thư mục theme chứa symlink không hợp lệ."));
+            return Err(ApiError::bad_request(
+                "Thư mục theme chứa symlink không hợp lệ.",
+            ));
         }
         if crate::theme::is_ignored_theme_entry(&rel, meta.is_dir()) {
             continue;
@@ -57,7 +61,9 @@ fn collect_fingerprint_entries(
         } else if meta.is_file() {
             out.push(metadata_signature(&rel, &meta));
         } else {
-            return Err(ApiError::bad_request("Thư mục theme chứa mục không phải file thường."));
+            return Err(ApiError::bad_request(
+                "Thư mục theme chứa mục không phải file thường.",
+            ));
         }
     }
     Ok(())

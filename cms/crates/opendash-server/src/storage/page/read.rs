@@ -169,7 +169,9 @@ pub async fn load_declared_blocks_in_conn(
         && let Some((active_theme_id, live_blocks)) =
             crate::storage::theme::load_live_folder_theme_blocks_in_conn(&mut *conn).await?
     {
-        out.retain(|_, def| !matches!(&def.owner, ResourceOwner::Theme(tid) if tid == &active_theme_id));
+        out.retain(
+            |_, def| !matches!(&def.owner, ResourceOwner::Theme(tid) if tid == &active_theme_id),
+        );
         for (schema, template) in live_blocks {
             let schema_json = serde_json::to_string(&schema)?;
             let digest = compute_block_definition_digest(&schema_json, &template);

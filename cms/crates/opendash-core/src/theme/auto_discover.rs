@@ -1,5 +1,7 @@
 use super::*;
-use crate::builder::{BUILDER_SCHEMA_VERSION, BlockNode, BuilderDocument, BuilderError, MAX_BUILDER_JSON_BYTES};
+use crate::builder::{
+    BUILDER_SCHEMA_VERSION, BlockNode, BuilderDocument, BuilderError, MAX_BUILDER_JSON_BYTES,
+};
 use serde_json::Value;
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -204,8 +206,11 @@ pub fn resolve_effective_manifest(
     let explicit_part_keys: BTreeSet<&str> = manifest.parts.keys().map(String::as_str).collect();
     let explicit_part_files: BTreeSet<&str> = manifest.parts.values().map(String::as_str).collect();
 
-    let explicit_layout_keys: BTreeSet<&str> =
-        manifest.page_layouts.iter().map(|l| l.key.as_str()).collect();
+    let explicit_layout_keys: BTreeSet<&str> = manifest
+        .page_layouts
+        .iter()
+        .map(|l| l.key.as_str())
+        .collect();
     let explicit_layout_files: BTreeSet<&str> = manifest
         .page_layouts
         .iter()
@@ -389,7 +394,10 @@ mod tests {
         assert!(tpl_keys.contains("not_found"));
         assert!(tpl_keys.contains("taxonomy:key:region:slug:north"));
         assert_eq!(eff.templates.iter().find(|t| t.file == "header.html"), None);
-        assert_eq!(eff.templates.iter().find(|t| t.file == "unlisted.html"), None);
+        assert_eq!(
+            eff.templates.iter().find(|t| t.file == "unlisted.html"),
+            None
+        );
         assert_eq!(eff.page_layouts[0].key, "full_width");
         assert_eq!(eff.page_layouts[0].label, "Full Width");
         assert_eq!(eff.patterns[0].title, "Club Hero");
@@ -408,7 +416,8 @@ mod tests {
         ]);
         assert!(resolve_effective_manifest(&raw, &files, &BTreeMap::new()).is_err());
 
-        raw.templates.push(root_decl(TemplateCandidateKind::Single, "page-about.html"));
+        raw.templates
+            .push(root_decl(TemplateCandidateKind::Single, "page-about.html"));
         raw.templates[0].content_type = Some("page".to_owned());
         raw.templates[0].selector_slug = Some("about".to_owned());
         assert!(resolve_effective_manifest(&raw, &files, &BTreeMap::new()).is_ok());

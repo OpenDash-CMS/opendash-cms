@@ -1339,7 +1339,8 @@ fn cli_check_theme_validates_starter_zips_and_error_cases() {
         br#"{"manifest_version":1,"theme_id":"bad-h","name":"Bad","version":"1.0.0"}"#,
     )
     .unwrap();
-    fs::write(bad_dir.join(".secret"), b"nope").unwrap();
+    fs::create_dir_all(bad_dir.join("assets")).unwrap();
+    fs::write(bad_dir.join("assets/README.md"), b"nope").unwrap();
     for args in [
         vec!["--check-theme".to_owned()],
         vec!["--check-theme=".to_owned()],

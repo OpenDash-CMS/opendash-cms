@@ -24257,3 +24257,223 @@ msgstr "Khôi phục nội dung hợp lệ gần nhất"
 #: admin:tinymce.editor
 msgid "Add text"
 msgstr "Thêm văn bản"
+
+#: admin:theme.editor
+msgid "Discard unsaved changes in the current file and continue?"
+msgstr "Hủy các thay đổi chưa lưu trong tệp hiện tại và tiếp tục?"
+
+#: admin:theme.editor
+msgid "Saved {{path}}."
+msgstr "Đã lưu {{path}}."
+
+#: admin:theme.editor
+msgid "Could not save theme file."
+msgstr "Không thể lưu tệp theme."
+
+#: admin:theme.editor
+msgid "Created {{path}}."
+msgstr "Đã tạo {{path}}."
+
+#: admin:theme.editor
+msgid "Deleted {{path}}."
+msgstr "Đã xóa {{path}}."
+
+#: admin:theme.editor
+msgid "Could not delete theme file."
+msgstr "Không thể xóa tệp theme."
+
+#: admin:theme.editor
+msgid "Reloaded theme {{theme}} ({{version}})."
+msgstr "Đã nạp lại theme {{theme}} ({{version}})."
+
+#: admin:theme.editor
+msgid "Could not reload theme from disk."
+msgstr "Không thể nạp lại theme từ đĩa."
+
+#: admin:theme.editor
+msgid "Theme code editor"
+msgstr "Trình sửa mã theme"
+
+#: admin:theme.editor
+msgid "Select theme"
+msgstr "Chọn theme"
+
+#: admin:theme.editor
+msgid "Back to Themes"
+msgstr "Quay lại Giao diện"
+
+#: admin:theme.editor
+msgid "Reload from Disk"
+msgstr "Nạp lại từ đĩa"
+
+#: admin:theme.editor
+msgid "No folder themes found on disk."
+msgstr "Không tìm thấy folder theme nào trên đĩa."
+
+#: admin:theme.editor
+msgid "Delete theme file"
+msgstr "Xóa tệp theme"
+
+#: admin:theme.editor
+msgid "Delete {{path}} from disk? This cannot be undone."
+msgstr "Xóa {{path}} khỏi đĩa? Thao tác này không thể hoàn tác."
+
+#: admin:theme.editor
+msgid "Discard & continue"
+msgstr "Hủy & tiếp tục"
+
+#: admin:theme.editor
+msgid "Safe Mode is active. Theme files are read-only until recovery is completed."
+msgstr "Chế độ An toàn (Safe Mode) đang bật. Tệp theme chỉ đọc cho đến khi hoàn tất khôi phục."
+
+#: admin:theme.editor
+msgid "Immutable ZIP revisions cannot be edited directly. Install a folder theme to edit live."
+msgstr "Phiên bản ZIP bất biến không thể sửa trực tiếp. Hãy cài folder theme để sửa trực tiếp trên đĩa."
+
+#: admin:theme.editor
+msgid "--dev-theme overlay is mounted for {{theme}}; public pages may serve the dev overlay folder."
+msgstr "Đang gắn lớp phủ --dev-theme cho {{theme}}; trang công khai có thể phục vụ từ thư mục dev."
+
+#: admin:theme.editor
+msgid "Manifest"
+msgstr "Manifest"
+
+#: admin:theme.editor
+msgid "Functions"
+msgstr "Functions"
+
+#: admin:theme.editor
+msgid "Template parts"
+msgstr "Thành phần mẫu (Template parts)"
+
+#: admin:theme.editor
+msgid "Partials & layouts"
+msgstr "Partial & layout"
+
+#: admin:theme.editor
+msgid "Blocks"
+msgstr "Khối (Blocks)"
+
+#: admin:theme.editor
+msgid "Assets"
+msgstr "Tài nguyên (Assets)"
+
+#: admin:theme.editor
+msgid "Icons"
+msgstr "Biểu tượng (Icons)"
+
+#: admin:theme.editor
+msgid "Languages"
+msgstr "Ngôn ngữ"
+
+#: admin:theme.editor
+msgid "Documentation"
+msgstr "Tài liệu"
+
+#: admin:theme.editor
+msgid "Other"
+msgstr "Khác"
+
+#: admin:theme.editor
+msgid "Enter a lowercase kebab-case slug (a-z, 0-9, -)."
+msgstr "Nhập slug chữ thường kebab-case (a-z, 0-9, -)."
+
+#: admin:theme.editor
+msgid "Could not create file."
+msgstr "Không thể tạo tệp."
+
+#: admin:theme.editor
+msgid "Files ({{count}})"
+msgstr "Tệp ({{count}})"
+
+#: admin:theme.editor
+msgid "New file"
+msgstr "Tệp mới"
+
+#: admin:theme.editor
+msgid "Filter files…"
+msgstr "Lọc tệp…"
+
+#: admin:theme.editor
+msgid "Filter files"
+msgstr "Lọc tệp"
+
+#: admin:theme.editor
+msgid "No matching files."
+msgstr "Không có tệp phù hợp."
+
+#: admin:theme.editor
+msgid "Create theme file"
+msgstr "Tạo tệp theme"
+
+#: admin:theme.editor
+msgid "Choose a preset template or block skeleton to scaffold cleanly."
+msgstr "Chọn mẫu có sẵn hoặc khung block để khởi tạo nhanh."
+
+#: admin:theme.editor
+msgid "Preset"
+msgstr "Mẫu tạo sẵn"
+
+#: admin:theme.editor
+msgid "Page template (page-<slug>.html)"
+msgstr "Mẫu trang (page-<slug>.html)"
+
+#: admin:theme.editor
+msgid "Single CPT template (single-<type>.html)"
+msgstr "Mẫu CPT chi tiết (single-<type>.html)"
+
+#: admin:theme.editor
+msgid "Template part (template-part/<key>.html)"
+msgstr "Thành phần mẫu (template-part/<key>.html)"
+
+#: admin:theme.editor
+msgid "MiniJinja partial (partials/<name>.html)"
+msgstr "MiniJinja partial (partials/<name>.html)"
+
+#: admin:theme.editor
+msgid "Stylesheet (assets/<name>.css)"
+msgstr "Stylesheet (assets/<name>.css)"
+
+#: admin:theme.editor
+msgid "New block (blocks/<slug>/block.json + render.html)"
+msgstr "Block mới (blocks/<slug>/block.json + render.html)"
+
+#: admin:theme.editor
+msgid "Select a file from the tree to inspect or edit."
+msgstr "Chọn một tệp từ cây thư mục để xem hoặc chỉnh sửa."
+
+#: admin:theme.editor
+msgid "Binary asset (Read-only)"
+msgstr "Tài nguyên nhị phân (Chỉ đọc)"
+
+#: admin:theme.editor
+msgid "Public URL: {{url}}"
+msgstr "URL công khai: {{url}}"
+
+#: admin:theme.editor
+msgid "This file changed on disk since you opened it (412 ETag mismatch)."
+msgstr "Tệp này đã thay đổi trên đĩa sau khi bạn mở (lệch ETag 412)."
+
+#: admin:theme.editor
+msgid "Overwrite with latest ETag"
+msgstr "Ghi đè bằng ETag mới nhất"
+
+#: admin:theme.editor
+msgid "Ln {{line}}, Col {{col}}"
+msgstr "Dòng {{line}}, Cột {{col}}"
+
+#: admin:theme.editor
+msgid "Validation diagnostics ({{count}})"
+msgstr "Lỗi kiểm tra hợp lệ ({{count}})"
+
+#: admin:theme.editor
+msgid "Edit Code"
+msgstr "Sửa mã"
+
+#: admin:theme.editor
+msgid "Could not load theme files."
+msgstr "Không thể tải danh sách tệp theme."
+
+#: admin:theme.editor
+msgid "Could not read theme file."
+msgstr "Không thể đọc tệp theme."

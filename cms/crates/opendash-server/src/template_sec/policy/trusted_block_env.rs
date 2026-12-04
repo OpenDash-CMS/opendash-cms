@@ -63,3 +63,27 @@ pub(super) fn walk_block_call_block<'a>(
     walk_ctx.forbid_children_html = prev_forbid;
     res
 }
+
+pub(super) fn check_block_call_restrictions(
+    call: &minijinja::machinery::ast::Call<'_>,
+    scopes: &UrlScopeStack,
+    policy: &ThemeUrlPolicy,
+) -> Result<(), &'static str> {
+    if matches!(
+        &call.expr,
+        Expr::Var(v) if matches!(v.id, "od_icon" | "od_image" | "od_hook" | "od_part" | "od_content")
+    ) {
+        return Err("Hàm nội bộ không được phép trong biểu thức template block.");
+    }
+    if matches!(
+        &call.expr,
+        Expr::Var(v) if matches!(v.id, "__" | "_x" | "_n")
+    ) {
+        return validate_l10n_call(call);
+    }
+    check_block_expr_restrictions(&call.expr, scopes, policy)?;
+    for arg in &call.args {
+        check_block_call_arg_restrictions(arg, scopes, policy)?;
+    }
+    Ok(())
+}

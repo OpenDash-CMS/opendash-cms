@@ -128,8 +128,12 @@ pub(crate) fn validate_theme_source_maps_detailed_with_loader(
                 let msg = format!("{}:1:1: {e}", manifest.parts[key]);
                 ThemeValidationError::from_diag(
                     msg.clone(),
-                    TemplateDiagnostic::new(&manifest.parts[key], "block_part_error", e.to_string())
-                        .with_location(Some(1), Some(1), Some(source)),
+                    TemplateDiagnostic::new(
+                        &manifest.parts[key],
+                        "block_part_error",
+                        e.to_string(),
+                    )
+                    .with_location(Some(1), Some(1), Some(source)),
                     V2ZipError::SourceDiagnostic(msg),
                 )
             })?;
@@ -162,15 +166,16 @@ pub(crate) fn validate_theme_source_maps_detailed_with_loader(
             let part_file = manifest.parts[key].as_str();
             part_edges.insert(
                 key.clone(),
-                preview_csec_part_keys_with_loader(key, source, loader_templates, policy)
-                    .map_err(|e| {
+                preview_csec_part_keys_with_loader(key, source, loader_templates, policy).map_err(
+                    |e| {
                         let msg = format!("{part_file}: {e}");
                         ThemeValidationError::from_diag(
                             msg.clone(),
                             diag_from_template_message(part_file, source, e),
                             V2ZipError::SourceDiagnostic(msg),
                         )
-                    })?,
+                    },
+                )?,
             );
         }
     }
@@ -192,7 +197,10 @@ pub(crate) fn validate_theme_source_maps_detailed_with_loader(
             &builder_context_for_target(&declaration.candidate()),
         )
         .map_err(|e| {
-            let msg = format!("{}:{}:{}: {}", declaration.file, e.line, e.column, e.message);
+            let msg = format!(
+                "{}:{}:{}: {}",
+                declaration.file, e.line, e.column, e.message
+            );
             ThemeValidationError::from_diag(
                 msg.clone(),
                 diag_from_layout_error(&declaration.file, source, &e),
@@ -200,14 +208,15 @@ pub(crate) fn validate_theme_source_maps_detailed_with_loader(
             )
         })?;
         let mut edges = document_source_edges(&parsed.document, &catalog);
-        let prepared_source = prepare_template_root_for_csec(&parsed.compiled_source).map_err(|e| {
-            let msg = format!("{}: {e}", declaration.file);
-            ThemeValidationError::from_diag(
-                msg.clone(),
-                diag_from_template_message(&declaration.file, source, e),
-                V2ZipError::SourceDiagnostic(msg),
-            )
-        })?;
+        let prepared_source =
+            prepare_template_root_for_csec(&parsed.compiled_source).map_err(|e| {
+                let msg = format!("{}: {e}", declaration.file);
+                ThemeValidationError::from_diag(
+                    msg.clone(),
+                    diag_from_template_message(&declaration.file, source, e),
+                    V2ZipError::SourceDiagnostic(msg),
+                )
+            })?;
         let mut effective_policy = policy.clone();
         if let Some(cpt) = cpt_scope_for_target_key(manifest, &key) {
             effective_policy =
@@ -291,14 +300,15 @@ pub(crate) fn validate_theme_source_maps_detailed_with_loader(
             )
         })?;
         let mut edges = document_source_edges(&parsed.document, &catalog);
-        let prepared_source = prepare_template_root_for_csec(&parsed.compiled_source).map_err(|e| {
-            let msg = format!("{}: {e}", layout.file);
-            ThemeValidationError::from_diag(
-                msg.clone(),
-                diag_from_template_message(&layout.file, source, e),
-                V2ZipError::SourceDiagnostic(msg),
-            )
-        })?;
+        let prepared_source =
+            prepare_template_root_for_csec(&parsed.compiled_source).map_err(|e| {
+                let msg = format!("{}: {e}", layout.file);
+                ThemeValidationError::from_diag(
+                    msg.clone(),
+                    diag_from_template_message(&layout.file, source, e),
+                    V2ZipError::SourceDiagnostic(msg),
+                )
+            })?;
         edges.extend(
             preview_csec_part_keys_with_loader(
                 &layout.file,
@@ -379,7 +389,11 @@ pub(crate) fn validate_theme_source_maps_detailed_with_loader(
                         ThemeValidationError::from_diag(
                             msg.clone(),
                             TemplateDiagnostic::new(
-                                manifest.parts.get(&key).map(String::as_str).unwrap_or("theme.json"),
+                                manifest
+                                    .parts
+                                    .get(&key)
+                                    .map(String::as_str)
+                                    .unwrap_or("theme.json"),
                                 "part_role_error",
                                 msg.clone(),
                             ),

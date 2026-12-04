@@ -7,7 +7,8 @@ use sqlx::SqlitePool;
 use crate::error::ApiResult;
 use crate::storage::theme::{
     ActiveTheme, RevisionDurabilityStatus, find_revision_by_id, parse_folder_provenance,
-    read_folder_theme_package, resolve_revision_source, verify_revision_durability,
+    read_folder_theme_files, resolve_revision_source, validate_folder_theme_files,
+    verify_revision_durability,
 };
 
 /// Loads an arbitrary installed ZIP revision or `folder:<slug>` theme for Admin `?preview_theme=`.
@@ -17,12 +18,16 @@ pub async fn load_preview_theme_by_revision(
     themes_root: &Path,
     revision_id: &str,
 ) -> ApiResult<Option<ActiveTheme>> {
-    let _files = crate::package_fs::gate().read().await;
+    let mut files_guard = Some(crate::package_fs::gate().read().await);
     if let Some(slug) = revision_id.strip_prefix("folder:") {
-        let Ok((pkg, file_digests, content_digest)) = read_folder_theme_package(themes_root, slug)
-        else {
+        let Ok(files) = read_folder_theme_files(themes_root, slug) else {
             return Ok(None);
         };
+        drop(files_guard.take());
+        let Ok((pkg, file_digests, content_digest)) = validate_folder_theme_files(files) else {
+            return Ok(None);
+        };
+        let _dir_guard = crate::package_fs::gate().read().await;
         let dir = themes_root.join(slug);
         return build_active_theme_from_dir(
             revision_id.to_owned(),
@@ -48,11 +53,14 @@ pub async fn load_preview_theme_by_revision(
         if package.availability == "removed" {
             return Ok(None);
         }
-        let Ok((pkg, file_digests, content_digest)) =
-            read_folder_theme_package(themes_root, slug)
-        else {
+        let Ok(files) = read_folder_theme_files(themes_root, slug) else {
             return Ok(None);
         };
+        drop(files_guard.take());
+        let Ok((pkg, file_digests, content_digest)) = validate_folder_theme_files(files) else {
+            return Ok(None);
+        };
+        let _dir_guard = crate::package_fs::gate().read().await;
         let dir = themes_root.join(slug);
         return build_active_theme_from_dir(
             revision.revision_id,
@@ -65,11 +73,14 @@ pub async fn load_preview_theme_by_revision(
         );
     }
     if let Some(slug) = parse_folder_provenance(&revision.provenance_json) {
-        let Ok((pkg, file_digests, content_digest)) =
-            read_folder_theme_package(themes_root, &slug)
-        else {
+        let Ok(files) = read_folder_theme_files(themes_root, &slug) else {
             return Ok(None);
         };
+        drop(files_guard.take());
+        let Ok((pkg, file_digests, content_digest)) = validate_folder_theme_files(files) else {
+            return Ok(None);
+        };
+        let _dir_guard = crate::package_fs::gate().read().await;
         let dir = themes_root.join(&slug);
         return build_active_theme_from_dir(
             revision.revision_id,

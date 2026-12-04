@@ -181,16 +181,32 @@ pub(crate) fn collect_package_blocks_detailed(
         let schema_path = format!("blocks/{slug}/block.json");
         let template_path = format!("blocks/{slug}/render.html");
         let schema_bytes = files.get(&schema_path).ok_or_else(|| {
-            bad_request_err(&schema_path, "missing_block_json", "Block thiếu block.json.")
+            bad_request_err(
+                &schema_path,
+                "missing_block_json",
+                "Block thiếu block.json.",
+            )
         })?;
         let raw_schema = std::str::from_utf8(schema_bytes).map_err(|_| {
-            bad_request_err(&schema_path, "invalid_utf8", "block.json phải là UTF-8 hợp lệ.")
+            bad_request_err(
+                &schema_path,
+                "invalid_utf8",
+                "block.json phải là UTF-8 hợp lệ.",
+            )
         })?;
         let template_bytes = files.get(&template_path).ok_or_else(|| {
-            bad_request_err(&template_path, "missing_block_template", "Block thiếu render.html.")
+            bad_request_err(
+                &template_path,
+                "missing_block_template",
+                "Block thiếu render.html.",
+            )
         })?;
         let template = std::str::from_utf8(template_bytes).map_err(|_| {
-            bad_request_err(&template_path, "invalid_utf8", "render.html phải là UTF-8 hợp lệ.")
+            bad_request_err(
+                &template_path,
+                "invalid_utf8",
+                "render.html phải là UTF-8 hợp lệ.",
+            )
         })?;
         let schema: BlockSchema = serde_json::from_str(raw_schema).map_err(|err| {
             ThemeValidationError::from_diag(
@@ -209,7 +225,8 @@ pub(crate) fn collect_package_blocks_detailed(
                 "ID block không khớp thư mục blocks/<slug>.",
             ));
         }
-        if let Err(msg) = crate::template_sec::validate_block_template_csec(&schema.id, template, &schema)
+        if let Err(msg) =
+            crate::template_sec::validate_block_template_csec(&schema.id, template, &schema)
         {
             return Err(ThemeValidationError::from_diag(
                 format!("{template_path}: {msg}"),
@@ -444,9 +461,7 @@ pub fn check_theme_path_detailed(path: &Path) -> Result<ThemeCheckSummary, Theme
             ThemeValidationError::from_diag(
                 msg.clone(),
                 opendash_core::theme::TemplateDiagnostic::new(
-                    path.file_name()
-                        .and_then(|s| s.to_str())
-                        .unwrap_or("theme"),
+                    path.file_name().and_then(|s| s.to_str()).unwrap_or("theme"),
                     "dir_scan_error",
                     msg.clone(),
                 ),

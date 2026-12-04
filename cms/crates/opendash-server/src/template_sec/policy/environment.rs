@@ -429,6 +429,7 @@ pub fn validate_and_compile_csec_composition_with_loader(
             loader_templates,
             kind,
             policy,
+            is_taxonomy_template,
         );
     }
     if root_source.len() > MAX_RENDERED_HTML_BYTES
