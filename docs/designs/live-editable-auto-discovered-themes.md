@@ -1,14 +1,16 @@
 # Live-Editable Folder Themes, Root Template Auto-Discovery, Complete Trusted Theme Engine & Admin Code Editor (Spec A)
 
-- **Status:** Draft
+- **Status:** Approved
 - **Author:** Orion / Elephant
 - **Created:** 2026-12-04
+- **Approved By:** Owner
+- **Approval Evidence:** Owner chat approval 2026-12-04 ("duyệt")
 - **Baseline:** `6126d3f9a`
 - **Related ADR:** [ADR-0020](../decisions/ADR-0020-open-by-default-trusted-extensions.md)
 - **Migrations:** `0` (zero SQL schema changes; zero new `sqlite_schema` objects)
 - **New Dependencies:** `0` (zero new Rust crates or npm packages)
 - **Feature Branch:** `feat/live-editable-themes`
-- **Goldfish Review:** Round 1 & Round 2 Resolved (`egm-design`, `egm-codebase-details`, `egm-implementation-readiness`, `egm-structural` against `6126d3f9a`) — tất cả Blocker/Major đã được đóng (`0` Blocker/Major còn lại ở `egm-design`, `egm-implementation-readiness`, `egm-structural`, và 2 điểm cuối của `egm-codebase-details` đã chốt đồng bộ ngay sau vòng 2; chờ Owner duyệt Bước 4). · [Review report](reviews/live-editable-auto-discovered-themes/goldfish_review_report.md)
+- **Goldfish Review:** Round 1 & Round 2 Resolved (`egm-design`, `egm-codebase-details`, `egm-implementation-readiness`, `egm-structural` against `6126d3f9a`) — tất cả Blocker/Major đã được đóng (`0` Blocker/Major còn lại ở `egm-design`, `egm-implementation-readiness`, `egm-structural`, và 2 điểm cuối của `egm-codebase-details` đã chốt đồng bộ ngay sau vòng 2). · [Review report](reviews/live-editable-auto-discovered-themes/goldfish_review_report.md)
 
 ---
 
