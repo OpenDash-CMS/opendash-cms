@@ -204,7 +204,7 @@ async fn backup_and_restore_preserves_sheet_secrets_disables_sync_and_marks_infl
     let _ = srv.child.wait();
     {
         let mut conn =
-            SqliteConnection::connect_with(SqliteConnectOptions::new().filename(&source_db))
+            SqliteConnection::connect_with(&SqliteConnectOptions::new().filename(&source_db))
                 .await
                 .unwrap();
         let row = sqlx::query(

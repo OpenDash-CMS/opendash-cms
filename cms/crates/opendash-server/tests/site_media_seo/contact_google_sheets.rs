@@ -195,9 +195,10 @@ async fn sheet_config_auth_cas_validation_secret_cleanup_and_inbox_guards() {
     );
     let tok_res = client
         .post(format!("{}/api/admin/tokens", srv.base_url))
+        .header(header::ORIGIN, &srv.base_url)
         .header(header::COOKIE, &admin_cookie)
         .header("X-CSRF-Token", &admin_csrf)
-        .json(&json!({ "name": "pat-test", "preset": "full_editor" }))
+        .json(&json!({ "name": "pat-test", "expires_days": 7 }))
         .send()
         .await
         .unwrap();
@@ -542,7 +543,7 @@ async fn sheet_config_auth_cas_validation_secret_cleanup_and_inbox_guards() {
 
     {
         let mut conn =
-            SqliteConnection::connect_with(SqliteConnectOptions::new().filename(&db_path))
+            SqliteConnection::connect_with(&SqliteConnectOptions::new().filename(&db_path))
                 .await
                 .unwrap();
         sqlx::query(
@@ -598,7 +599,7 @@ async fn sheet_config_auth_cas_validation_secret_cleanup_and_inbox_guards() {
     let _ = srv2.child.wait();
     {
         let mut conn =
-            SqliteConnection::connect_with(SqliteConnectOptions::new().filename(&db_path))
+            SqliteConnection::connect_with(&SqliteConnectOptions::new().filename(&db_path))
                 .await
                 .unwrap();
         sqlx::query(
@@ -723,9 +724,21 @@ async fn safe_mode_blocks_manual_sheet_test_and_sync_with_503() {
     let _ = srv.child.kill();
     let _ = srv.child.wait();
 
-    let cfg_path = site_root.join("config/site.json");
-    let raw_cfg = fs::read_to_string(&cfg_path).unwrap();
-    let mut cfg_val: Value = serde_json::from_str(&raw_cfg).unwrap();
+    let cfg_dir = site_root.join("config");
+    fs::create_dir_all(&cfg_dir).unwrap();
+    let cfg_path = cfg_dir.join("site.json");
+    let mut cfg_val = if let Ok(raw_cfg) = fs::read_to_string(&cfg_path) {
+        serde_json::from_str::<Value>(&raw_cfg).unwrap()
+    } else {
+        json!({
+            "version": 1,
+            "listen_ip": "127.0.0.1",
+            "port": free_port(),
+            "trusted_public_origin": null,
+            "log_level": "info",
+            "recovery_safe_mode": false
+        })
+    };
     cfg_val["recovery_safe_mode"] = Value::Bool(true);
     fs::write(&cfg_path, serde_json::to_vec_pretty(&cfg_val).unwrap()).unwrap();
 

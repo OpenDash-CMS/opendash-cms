@@ -317,9 +317,10 @@ def run(binary: pathlib.Path, artifacts: pathlib.Path) -> None:
                     assert sync_requests == [('"v0"', {"acknowledge_duplicate_risk": False})], sync_requests
                     checks["inbox_state_and_manual_sync_ui"] = "PASS"
 
-                    # 7. Switch CMS locale to Vietnamese and verify rendered Sheets UI heading.
+                    # 7. Switch CMS locale to Vietnamese and force a full SPA reload to refresh i18n bootstrap.
                     set_cms_locale(ctx, base, csrf, "vi")
                     page.goto(base + "/admin/#/contact")
+                    page.reload()
                     expect(
                         page.get_by_text("Đồng bộ Google Sheets (Apps Script)", exact=True)
                     ).to_be_visible()
