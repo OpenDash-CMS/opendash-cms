@@ -156,3 +156,11 @@ The same typed-host rejection boundary includes HostBytes for Admin byte-body en
 - `cms/crates/opendash-server/src/routes/themes/packages_and_overrides/theme_functions_get_settings.rs`
 
 Final scoped verification repair: `tests/ops/restore_admin_safe_mode.rs` used a15-second iteration-count job wait and timed out in the full sweep, while the isolated full case passed in27.60 seconds. Use a bounded120-second monotonic deadline, return every terminal state (including interrupted), and print last state/code on timeout. Success, safe-mode, ACL, activation and data-preservation assertions are unchanged. This changes only fixture waiting, not backup/restore limits or runtime deadlines.
+
+Plugin readiness fixture repair: fresh debug startup measured16.445/18.228/15.912 seconds on this host, exceeding the10/15-second readiness budgets in six plugin fixtures. Raise only spawn_server readiness to120 seconds, fail fast if the owned child exits, and establish its existing Drop guard before polling (preventing leaked children when polling fails). Test bodies and security/data assertions remain unchanged. Exact files:
+- `cms/crates/opendash-server/tests/plugin/declarative_ui.rs`
+- `cms/crates/opendash-server/tests/plugin/host_actions.rs`
+- `cms/crates/opendash-server/tests/plugin/isolation_security.rs`
+- `cms/crates/opendash-server/tests/plugin/pipelines_and_projections.rs`
+- `cms/crates/opendash-server/tests/plugin/taxonomy_bridge.rs`
+- `cms/crates/opendash-server/tests/plugin/unified_js_runtime.rs`
