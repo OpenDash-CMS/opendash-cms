@@ -2,6 +2,10 @@
  * Entry ESM orchestrator for opendashcms-theme.
  */
 
+import { initDocsReader } from './docs-reader.mjs';
+import { initCodeCopy } from './code-copy.mjs';
+import { initDocsSearch } from './docs-search.mjs';
+
 const CONTROLLERS = new WeakMap();
 
 export function initSite(root = document) {
@@ -29,6 +33,10 @@ export function initSite(root = document) {
       { signal },
     );
   }
+
+  initDocsReader(root, signal);
+  initCodeCopy(root, signal);
+  initDocsSearch(root, signal);
 
   return controller;
 }

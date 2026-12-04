@@ -1,0 +1,69 @@
+{
+  "schema_version": 1,
+  "id": "opendashcms-theme/code-showcase",
+  "title": "Code & Capability Showcase",
+  "category": "marketing",
+  "icon": "file-text",
+  "render": "render.html",
+  "fields": [
+    {
+      "type": "select",
+      "key": "tone",
+      "label": "Band Tone",
+      "options": [
+        { "value": "light", "label": "Light Canvas" },
+        { "value": "dark", "label": "Deep Ink (#091426)" }
+      ],
+      "default": "light"
+    },
+    {
+      "type": "text",
+      "key": "eyebrow",
+      "label": "Eyebrow",
+      "max_chars": 64,
+      "default": "DEVELOPER WORKFLOW"
+    },
+    {
+      "type": "text",
+      "key": "title",
+      "label": "Heading",
+      "max_chars": 140,
+      "default": "Declarative by default. Programmable when you need it."
+    },
+    {
+      "type": "textarea",
+      "key": "description",
+      "label": "Description",
+      "max_chars": 400,
+      "default": "Extend OpenDash safely without opening core database credentials or template execution scopes."
+    },
+    {
+      "type": "text",
+      "key": "filename",
+      "label": "Panel Filename / Label",
+      "max_chars": 80,
+      "default": "manifest.json"
+    },
+    {
+      "type": "textarea",
+      "key": "code_body",
+      "label": "Code Content",
+      "max_chars": 2400,
+      "default": "{\n  \"id\": \"example-extension\",\n  \"runtime\": \"boa_js\",\n  \"permissions\": [\"kv_read\", \"content_read_public\"]\n}"
+    },
+    {
+      "type": "repeater",
+      "key": "bullets",
+      "label": "Key Takeaways",
+      "max_items": 8,
+      "fields": [
+        {
+          "type": "text",
+          "key": "text",
+          "label": "Bullet Point",
+          "max_chars": 180
+        }
+      ]
+    }
+  ]
+}

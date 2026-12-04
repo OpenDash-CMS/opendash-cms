@@ -1,0 +1,100 @@
+{
+  "schema_version": 1,
+  "id": "opendashcms-theme/architecture-schematic",
+  "title": "System Architecture Schematic",
+  "category": "marketing",
+  "icon": "settings",
+  "render": "render.html",
+  "fields": [
+    {
+      "type": "text",
+      "key": "eyebrow",
+      "label": "Eyebrow",
+      "max_chars": 64,
+      "default": "SINGLE-PROCESS TOPOLOGY"
+    },
+    {
+      "type": "text",
+      "key": "title",
+      "label": "Heading",
+      "max_chars": 140,
+      "default": "One binary in front. Embedded persistence and isolated workers behind."
+    },
+    {
+      "type": "textarea",
+      "key": "subtitle",
+      "label": "Subtitle",
+      "max_chars": 280,
+      "default": "Terminate TLS at Nginx or Caddy, proxy HTTP directly to opendash, keep state in SQLite WAL + FTS5, and isolate untrusted JS/Wasm plugins in a memory-bounded child process."
+    },
+    {
+      "type": "text",
+      "key": "ingress_title",
+      "label": "Ingress Node Title",
+      "max_chars": 64,
+      "default": "1. Edge Proxy"
+    },
+    {
+      "type": "textarea",
+      "key": "ingress_detail",
+      "label": "Ingress Detail",
+      "max_chars": 180,
+      "default": "Nginx / Caddy HTTPS TLS 1.3 forwarding to 127.0.0.1:8080 with strict security headers."
+    },
+    {
+      "type": "text",
+      "key": "core_title",
+      "label": "Binary Node Title",
+      "max_chars": 80,
+      "default": "2. opendash Single Rust Binary (Axum + MiniJinja)"
+    },
+    {
+      "type": "repeater",
+      "key": "tiles",
+      "label": "Runtime Tiles",
+      "max_items": 8,
+      "fields": [
+        {
+          "type": "text",
+          "key": "label",
+          "label": "Tile Label",
+          "max_chars": 64
+        },
+        {
+          "type": "text",
+          "key": "detail",
+          "label": "Tile Detail",
+          "max_chars": 140
+        }
+      ]
+    },
+    {
+      "type": "text",
+      "key": "storage_title",
+      "label": "Storage Node Title",
+      "max_chars": 64,
+      "default": "3. SQLite WAL + FTS5"
+    },
+    {
+      "type": "textarea",
+      "key": "storage_detail",
+      "label": "Storage Detail",
+      "max_chars": 180,
+      "default": "Concurrent reads, revision history, atomic schema migrations, and encrypted age backup bundles."
+    },
+    {
+      "type": "text",
+      "key": "worker_title",
+      "label": "Worker Node Title",
+      "max_chars": 64,
+      "default": "4. Isolated Plugin Worker"
+    },
+    {
+      "type": "textarea",
+      "key": "worker_detail",
+      "label": "Worker Detail",
+      "max_chars": 180,
+      "default": "Boa ES2024 JS + Wasmi 2.0 Wasm child process bounded at 128 MiB RAM & CPU fuel quotas."
+    }
+  ]
+}

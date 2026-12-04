@@ -1,0 +1,229 @@
+{
+  "schema_version": 1,
+  "blocks": [
+    {
+      "id": "dl-sec-grid",
+      "block_id": "core/section",
+      "props": {
+        "tag": "section",
+        "content_width": "full",
+        "padding": { "top": 0, "right": 0, "bottom": 0, "left": 0 }
+      },
+      "children": [
+        {
+          "id": "dl-row-grid",
+          "block_id": "core/row",
+          "props": { "columns": 1, "gap": 0 },
+          "children": [
+            {
+              "id": "dl-col-grid",
+              "block_id": "core/column",
+              "props": { "span": 12 },
+              "children": [
+                {
+                  "id": "dl-os-grid",
+                  "block_id": "opendashcms-theme/os-download-grid",
+                  "props": {
+                    "eyebrow": "OPEN SOURCE · SINGLE EXECUTABLE",
+                    "title": "Download OpenDash CMS.",
+                    "subtitle": "One static binary includes the web server, SQLite WAL engine, FTS5 search, embedded OpenDash Admin + Studio, and MCP server.",
+                    "platforms": [
+                      {
+                        "os_badge": "RECOMMENDED SERVER",
+                        "title": "Linux (Static musl)",
+                        "target": "x86_64-unknown-linux-musl · aarch64",
+                        "details": "Ideal for Ubuntu/Debian VPS, Alpine containers, and systemd services with zero shared library dependencies.",
+                        "highlighted": true
+                      },
+                      {
+                        "os_badge": "APPLE SILICON & INTEL",
+                        "title": "macOS",
+                        "target": "aarch64-apple-darwin · x86_64",
+                        "details": "Instant local authoring, theme development, and Playwright verification in any site directory.",
+                        "highlighted": false
+                      },
+                      {
+                        "os_badge": "DESKTOP / WORKSTATION",
+                        "title": "Windows",
+                        "target": "x86_64-pc-windows-msvc",
+                        "details": "Portable opendash.exe with built-in SQLite persistence and sandboxed plugin support.",
+                        "highlighted": false
+                      }
+                    ],
+                    "releases_link_source": "theme",
+                    "clone_label": "Build from source (Rust stable + Node LTS)",
+                    "clone_command": "git clone https://github.com/thientran2359/opendash-cms.git\ncd opendash-cms\nnpm --prefix cms/admin ci && npm --prefix cms/admin run build\ncargo build --manifest-path cms/Cargo.toml --release -p opendash-server --bin opendash"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "dl-sec-vps",
+      "block_id": "core/section",
+      "props": {
+        "tag": "section",
+        "content_width": "full",
+        "padding": { "top": 0, "right": 0, "bottom": 0, "left": 0 }
+      },
+      "children": [
+        {
+          "id": "dl-row-vps",
+          "block_id": "core/row",
+          "props": { "columns": 1, "gap": 0 },
+          "children": [
+            {
+              "id": "dl-col-vps",
+              "block_id": "core/column",
+              "props": { "span": 12 },
+              "children": [
+                {
+                  "id": "dl-vps-panel",
+                  "block_id": "opendashcms-theme/code-showcase",
+                  "props": {
+                    "tone": "dark",
+                    "eyebrow": "PRODUCTION SELF-HOSTING",
+                    "title": "Four steps to deploy on any Linux VPS.",
+                    "description": "Run opendash behind Nginx HTTPS with systemd process supervision and automated encrypted backups.",
+                    "filename": "deploy-vps.sh",
+                    "code_body": "# 1. Place binary & create site directory\nsudo install -m 0755 ./opendash /usr/local/bin/opendash\nsudo mkdir -p /var/lib/opendash && cd /var/lib/opendash\n\n# 2. Initialize and start service\nOPENDASH_HOST=127.0.0.1 OPENDASH_PORT=8080 ./opendash serve\n\n# 3. Export encrypted snapshot anytime\nopendash backup export --site-root /var/lib/opendash --out backup.tar.age",
+                    "bullets": [
+                      { "text": "Proxy HTTPS 443 to 127.0.0.1:8080 via Nginx or Caddy—zero Node or PHP daemons to babysit." },
+                      { "text": "SQLite WAL snapshots capture database state, uploads, themes, and plugins in one backup bundle." },
+                      { "text": "Upgrade by swapping the single binary and restarting systemd; forward migrations run automatically." }
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "dl-sec-faq",
+      "block_id": "core/section",
+      "props": {
+        "tag": "section",
+        "content_width": "boxed",
+        "padding": { "top": 64, "right": 24, "bottom": 48, "left": 24 }
+      },
+      "meta": { "class_name": "odc-container" },
+      "children": [
+        {
+          "id": "dl-row-faq",
+          "block_id": "core/row",
+          "props": { "columns": 1, "gap": 24 },
+          "children": [
+            {
+              "id": "dl-col-faq",
+              "block_id": "core/column",
+              "props": { "span": 12 },
+              "children": [
+                {
+                  "id": "dl-faq-heading",
+                  "block_id": "core/heading",
+                  "props": { "level": "h2", "text": "Self-Hosting FAQ", "size": "2xl" }
+                },
+                {
+                  "id": "dl-faq-accordion",
+                  "block_id": "core/accordion",
+                  "props": { "style": "bordered", "open_first": true, "allow_multiple": false },
+                  "children": [
+                    {
+                      "id": "dl-faq-1",
+                      "block_id": "core/accordion-item",
+                      "props": { "title": "How are backups handled with SQLite WAL?", "open_by_default": true },
+                      "children": [
+                        {
+                          "id": "dl-faq-1-text",
+                          "block_id": "core/text",
+                          "props": { "content": "<p>OpenDash uses SQLite online backup APIs combined with manifest-verified media and age encryption so backups are transactionally consistent even while readers are active.</p>" }
+                        }
+                      ]
+                    },
+                    {
+                      "id": "dl-faq-2",
+                      "block_id": "core/accordion-item",
+                      "props": { "title": "Does OpenDash support OpenDash Studio & TinyMCE without external CDNs?", "open_by_default": false },
+                      "children": [
+                        {
+                          "id": "dl-faq-2-text",
+                          "block_id": "core/text",
+                          "props": { "content": "<p>Yes. The entire Admin React SPA, TinyMCE bundle, fonts, and CSS assets are self-hosted and embedded inside the binary—enforcing strict script-src 'self' with zero external font or script trackers.</p>" }
+                        }
+                      ]
+                    },
+                    {
+                      "id": "dl-faq-3",
+                      "block_id": "core/accordion-item",
+                      "props": { "title": "Will switching themes delete my pages, posts, or custom fields?", "open_by_default": false },
+                      "children": [
+                        {
+                          "id": "dl-faq-3-text",
+                          "block_id": "core/text",
+                          "props": { "content": "<p>Never. Content types, entries, taxonomy terms, media uploads, and theme-scoped Studio overrides remain preserved in SQLite across every theme install, upgrade, or switch.</p>" }
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "dl-sec-cta",
+      "block_id": "core/section",
+      "props": {
+        "tag": "section",
+        "content_width": "full",
+        "padding": { "top": 0, "right": 0, "bottom": 0, "left": 0 }
+      },
+      "children": [
+        {
+          "id": "dl-row-cta",
+          "block_id": "core/row",
+          "props": { "columns": 1, "gap": 0 },
+          "children": [
+            {
+              "id": "dl-col-cta",
+              "block_id": "core/column",
+              "props": { "span": 12 },
+              "children": [
+                {
+                  "id": "dl-cta",
+                  "block_id": "opendashcms-theme/cta-banner",
+                  "props": {
+                    "eyebrow": "NEXT STEP",
+                    "title": "Follow the step-by-step Quickstart.",
+                    "subtitle": "Configure your first Admin user, activate a Theme Format V1 package, and test OpenDash Studio locally.",
+                    "download_link_source": "custom",
+                    "download_link": {
+                      "url": "/docs/quickstart",
+                      "label": "Open Quickstart Docs",
+                      "new_tab": false,
+                      "nofollow": false
+                    },
+                    "secondary_cta": {
+                      "url": "/features",
+                      "label": "System Architecture",
+                      "new_tab": false,
+                      "nofollow": false
+                    },
+                    "github_link_source": "theme"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

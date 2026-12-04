@@ -1,0 +1,34 @@
+{% if options.docs_pillars is defined and options.docs_pillars %}
+<section style="margin-bottom:36px;">
+  <div class="odc-grid-3" style="gap:16px;">
+    {% for card in options.docs_pillars %}
+      {% if card.term is defined and card.term and card.term.url %}
+        <a class="odc-card" href="{{ card.term.url }}" style="text-decoration:none;display:flex;flex-direction:column;gap:8px;padding:20px;">
+          <div style="display:flex;align-items:center;gap:10px;color:var(--odc-accent);">
+            {% if card.icon is defined and card.icon and card.icon.name %}
+              {{ od_icon(card.icon.name, "odc-icon") }}
+            {% else %}
+              {{ od_icon("book-open", "odc-icon") }}
+            {% endif %}
+            <h2 style="font-size:17px;margin:0;">{{ card.term.name }}</h2>
+          </div>
+          {% if card.description %}
+            <p style="font-size:14px;color:var(--odc-muted);margin:0;">{{ card.description }}</p>
+          {% endif %}
+        </a>
+      {% endif %}
+    {% endfor %}
+  </div>
+</section>
+{% elif menus.docs_sidebar is defined and menus.docs_sidebar and menus.docs_sidebar.items %}
+<section style="margin-bottom:36px;">
+  <div class="odc-grid-3" style="gap:16px;">
+    {% for item in menus.docs_sidebar.items %}
+      <a class="odc-card" href="{{ item.url }}" style="text-decoration:none;display:flex;align-items:center;gap:10px;padding:20px;">
+        {{ od_icon("book-open", "odc-icon") }}
+        <span style="font-weight:600;color:var(--odc-primary);">{{ item.label }}</span>
+      </a>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}

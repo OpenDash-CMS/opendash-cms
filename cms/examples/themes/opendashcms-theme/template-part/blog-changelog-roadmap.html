@@ -1,0 +1,52 @@
+<aside aria-label="{{ __("Changelog and Roadmap", "opendashcms-theme") }}">
+  <section class="odc-rail-card">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:14px;">
+      <h2 style="font-size:17px;">{{ __("Recent Changelog", "opendashcms-theme") }}</h2>
+      {% if options.releases_link is defined and options.releases_link and options.releases_link.url %}
+        <a class="odc-mono" href="{{ options.releases_link.url }}" style="font-size:11px;color:var(--odc-accent);text-decoration:none;">{{ __("Releases →", "opendashcms-theme") }}</a>
+      {% endif %}
+    </div>
+    {% if options.changelog_entries is defined and options.changelog_entries %}
+      {% for item in options.changelog_entries %}
+        <div class="odc-timeline-item">
+          {% if item.badge %}
+            <span class="odc-badge odc-badge-accent" style="margin-bottom:6px;">{{ item.badge }}</span>
+          {% endif %}
+          {% if item.title %}
+            <h3 style="font-size:14px;margin-bottom:4px;">{{ item.title }}</h3>
+          {% endif %}
+          {% if item.summary %}
+            <p style="font-size:13px;color:var(--odc-muted);margin:0;">{{ item.summary }}</p>
+          {% endif %}
+        </div>
+      {% endfor %}
+    {% else %}
+      <p style="font-size:13px;color:var(--odc-muted);margin:0;">{{ __("Changelog notes appear here once configured in Theme Options.", "opendashcms-theme") }}</p>
+    {% endif %}
+  </section>
+
+  <section class="odc-rail-card">
+    <h2 style="font-size:17px;margin-bottom:14px;">{{ __("Public Roadmap", "opendashcms-theme") }}</h2>
+    {% if options.roadmap_items is defined and options.roadmap_items %}
+      {% for rm in options.roadmap_items %}
+        <div class="odc-timeline-item">
+          {% if rm.stage == "shipped" %}
+            <span class="odc-badge odc-badge-emerald" style="margin-bottom:6px;">{{ __("SHIPPED (CORE V1)", "opendashcms-theme") }}</span>
+          {% elif rm.stage == "in_progress" %}
+            <span class="odc-badge odc-badge-accent" style="margin-bottom:6px;">{{ __("IN PROGRESS", "opendashcms-theme") }}</span>
+          {% else %}
+            <span class="odc-badge" style="margin-bottom:6px;">{{ __("POST-V1 BACKLOG", "opendashcms-theme") }}</span>
+          {% endif %}
+          {% if rm.title %}
+            <h3 style="font-size:14px;margin-bottom:4px;">{{ rm.title }}</h3>
+          {% endif %}
+          {% if rm.summary %}
+            <p style="font-size:13px;color:var(--odc-muted);margin:0;">{{ rm.summary }}</p>
+          {% endif %}
+        </div>
+      {% endfor %}
+    {% else %}
+      <p style="font-size:13px;color:var(--odc-muted);margin:0;">{{ __("Roadmap milestones appear here once configured in Theme Options.", "opendashcms-theme") }}</p>
+    {% endif %}
+  </section>
+</aside>

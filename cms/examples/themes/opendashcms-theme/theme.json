@@ -18,12 +18,30 @@
     { "kind": "archive", "file": "archive.html" },
     { "kind": "taxonomy", "file": "taxonomy.html" },
     { "kind": "search", "file": "search.html" },
-    { "kind": "not_found", "file": "404.html" }
+    { "kind": "not_found", "file": "404.html" },
+    { "kind": "single", "content_type": "doc", "file": "single-doc.html" },
+    { "kind": "archive", "content_type": "doc", "file": "archive-doc.html" },
+    { "kind": "taxonomy", "taxonomy": "doc_section", "file": "taxonomy-doc-section.html" },
+    { "kind": "single", "content_type": "showcase_item", "file": "single-showcase.html" },
+    { "kind": "archive", "content_type": "showcase_item", "file": "archive-showcase.html" },
+    { "kind": "taxonomy", "taxonomy": "showcase_category", "file": "taxonomy-showcase-category.html" },
+    { "kind": "archive", "content_type": "post", "file": "archive-post.html" },
+    { "kind": "single", "content_type": "post", "file": "single-post.html" }
   ],
   "parts": {
     "header": "template-part/header.html",
     "footer": "template-part/footer.html",
-    "docs-search-modal": "template-part/docs-search-modal.html"
+    "docs-search-modal": "template-part/docs-search-modal.html",
+    "docs-sidebar": "template-part/docs-sidebar.html",
+    "docs-toc": "template-part/docs-toc.html",
+    "docs-hero": "template-part/docs-hero.html",
+    "docs-pillars": "template-part/docs-pillars.html",
+    "showcase-spotlight": "template-part/showcase-spotlight.html",
+    "showcase-cli-strip": "template-part/showcase-cli-strip.html",
+    "blog-header-featured": "template-part/blog-header-featured.html",
+    "blog-changelog-roadmap": "template-part/blog-changelog-roadmap.html",
+    "article-meta": "template-part/article-meta.html",
+    "article-related": "template-part/article-related.html"
   },
   "part_formats": {
     "header": "blocks",
@@ -47,6 +65,66 @@
       "group": "advanced",
       "data_context": "site",
       "preview_target": "index"
+    },
+    "docs-sidebar": {
+      "label": "Docs Sidebar",
+      "group": "advanced",
+      "data_context": "entry",
+      "preview_target": "single:type:doc"
+    },
+    "docs-toc": {
+      "label": "Table of Contents",
+      "group": "advanced",
+      "data_context": "entry",
+      "preview_target": "single:type:doc"
+    },
+    "docs-hero": {
+      "label": "Docs Archive Hero",
+      "group": "advanced",
+      "data_context": "listing",
+      "preview_target": "archive:type:doc"
+    },
+    "docs-pillars": {
+      "label": "Docs Pillars Grid",
+      "group": "advanced",
+      "data_context": "listing",
+      "preview_target": "archive:type:doc"
+    },
+    "showcase-spotlight": {
+      "label": "Showcase Live Demo Spotlight",
+      "group": "advanced",
+      "data_context": "listing",
+      "preview_target": "archive:type:showcase_item"
+    },
+    "showcase-cli-strip": {
+      "label": "Showcase Developer CLI Strip",
+      "group": "advanced",
+      "data_context": "listing",
+      "preview_target": "archive:type:showcase_item"
+    },
+    "blog-header-featured": {
+      "label": "Blog Header & Featured Post",
+      "group": "advanced",
+      "data_context": "listing",
+      "preview_target": "archive:type:post"
+    },
+    "blog-changelog-roadmap": {
+      "label": "Changelog & Public Roadmap Rail",
+      "group": "advanced",
+      "data_context": "listing",
+      "preview_target": "archive:type:post"
+    },
+    "article-meta": {
+      "label": "Article Metadata",
+      "group": "advanced",
+      "data_context": "entry",
+      "preview_target": "single:type:post"
+    },
+    "article-related": {
+      "label": "Related Articles",
+      "group": "advanced",
+      "data_context": "entry",
+      "preview_target": "single:type:post"
     }
   },
   "page_layouts": [
@@ -54,6 +132,36 @@
     { "key": "full_width", "label": "Full Width", "file": "page-layouts/full-width.html" },
     { "key": "landing", "label": "Landing Full-Bleed", "file": "page-layouts/landing.html" },
     { "key": "canvas", "label": "Canvas", "file": "page-layouts/canvas.html", "chrome": "none" }
+  ],
+  "patterns": [
+    {
+      "key": "home_landing",
+      "title": "Home Landing Page",
+      "category": "landing",
+      "description": "Hero terminal + Studio proof frame, architectural pillars, Built-in MCP showcase, JS/Wasm sandbox panel, and pre-footer CTA banner.",
+      "file": "patterns/home-landing.json"
+    },
+    {
+      "key": "features_architecture",
+      "title": "Features & Architecture Deep-Dive",
+      "category": "features",
+      "description": "Single-process topology schematic, core capability grid, WordPress comparison table, and CTA banner.",
+      "file": "patterns/features-architecture.json"
+    },
+    {
+      "key": "download_self_host",
+      "title": "Download & Self-Host Guide",
+      "category": "download",
+      "description": "Linux/macOS/Windows binary cards, source build instructions, 4-step VPS deployment panel, and self-hosting FAQ accordion.",
+      "file": "patterns/download-self-host.json"
+    },
+    {
+      "key": "docs_quickstart",
+      "title": "Docs Quickstart Callout & Tabs",
+      "category": "documentation",
+      "description": "Zero-external-deps tip callout paired with Linux Binary, Source Build, and Nginx Proxy quickstart tabs.",
+      "file": "patterns/docs-quickstart.json"
+    }
   ],
   "menus": [
     "primary",
@@ -561,6 +669,9 @@
     }
   ],
   "assets": [
+    "assets/code-copy.mjs",
+    "assets/docs-reader.mjs",
+    "assets/docs-search.mjs",
     "assets/fonts/FONT-LICENSES.txt",
     "assets/fonts/inter-latin-vietnamese.woff2",
     "assets/fonts/jetbrains-mono-latin-vietnamese.woff2",

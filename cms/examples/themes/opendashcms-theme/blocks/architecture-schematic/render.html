@@ -1,0 +1,45 @@
+<section class="odc-band odc-band-dark">
+  <div class="odc-container">
+    <div class="odc-section-head">
+      {% if eyebrow %}<span class="odc-eyebrow odc-eyebrow-dark">{{ eyebrow }}</span>{% endif %}
+      {% if title %}<h2>{{ title }}</h2>{% endif %}
+      {% if subtitle %}<p>{{ subtitle }}</p>{% endif %}
+    </div>
+
+    <div class="odc-arch-grid">
+      <div class="odc-arch-node">
+        <span class="odc-mono odc-log-blue" style="font-size:11px;">EDGE</span>
+        <h3 style="font-size:16px;margin:8px 0;">{{ ingress_title }}</h3>
+        <p style="font-size:13px;margin:0;">{{ ingress_detail }}</p>
+      </div>
+
+      <div class="odc-arch-node odc-arch-core">
+        <span class="odc-mono odc-log-emerald" style="font-size:11px;">HOST PROCESS</span>
+        <h3 style="font-size:17px;margin:8px 0;">{{ core_title }}</h3>
+        {% if tiles %}
+          <div class="odc-tile-grid">
+            {% for tile in tiles %}
+              <div class="odc-tile">
+                <strong style="display:block;color:#fff;margin-bottom:4px;">{{ tile.label }}</strong>
+                <span style="color:#94a3b8;font-size:12px;">{{ tile.detail }}</span>
+              </div>
+            {% endfor %}
+          </div>
+        {% endif %}
+      </div>
+
+      <div style="display:grid;gap:16px;">
+        <div class="odc-arch-node">
+          <span class="odc-mono odc-log-blue" style="font-size:11px;">PERSISTENCE</span>
+          <h3 style="font-size:15px;margin:8px 0;">{{ storage_title }}</h3>
+          <p style="font-size:13px;margin:0;">{{ storage_detail }}</p>
+        </div>
+        <div class="odc-arch-node odc-arch-worker">
+          <span class="odc-mono odc-log-emerald" style="font-size:11px;">SANDBOX</span>
+          <h3 style="font-size:15px;margin:8px 0;">{{ worker_title }}</h3>
+          <p style="font-size:13px;margin:0;">{{ worker_detail }}</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
