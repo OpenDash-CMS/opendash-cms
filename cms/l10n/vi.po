@@ -24631,3 +24631,263 @@ msgstr "Không thể điều phối tác vụ gửi email."
 #: server:error:smtp.invalid_mailgun_region
 msgid "Mailgun region must be us or eu."
 msgstr "Khu vực Mailgun phải là us hoặc eu."
+
+#: admin:api.contactsheets
+msgid "Could not load Google Sheets settings."
+msgstr "Không thể tải cấu hình Google Sheets."
+
+#: admin:api.contactsheets
+msgid "Could not save Google Sheets settings."
+msgstr "Không thể lưu cấu hình Google Sheets."
+
+#: admin:api.contactsheets
+msgid "Could not connect to Google Sheets."
+msgstr "Không thể kết nối tới Google Sheets."
+
+#: admin:api.contactsheets
+msgid "Could not sync submission to Google Sheets."
+msgstr "Không thể đồng bộ thư liên hệ sang Google Sheets."
+
+#: admin:feature.contact.contactformsheetpanel
+msgid "Latest Google Sheets settings loaded. Review your changes before saving."
+msgstr "Đã nạp cấu hình Google Sheets mới nhất. Hãy kiểm tra thay đổi trước khi lưu."
+
+#: admin:feature.contact.contactformsheetpanel
+msgid "Google Sheets connection succeeded."
+msgstr "Kết nối Google Sheets thành công."
+
+#: admin:feature.contact.contactformsheetpanel
+msgid "Google Sheets settings saved."
+msgstr "Đã lưu cấu hình Google Sheets."
+
+#: admin:feature.contact.contactformsheetpanel
+msgid "Google Sheets sync (Apps Script)"
+msgstr "Đồng bộ Google Sheets (Apps Script)"
+
+#: admin:feature.contact.contactformsheetpanel
+msgid "Optionally forward new submissions to a Google Sheet via your own Google Apps Script Web App URL."
+msgstr "Tùy chọn chuyển tiếp các lượt gửi mới vào Google Sheet qua URL Google Apps Script Web App của bạn."
+
+#: admin:feature.contact.contactformsheetpanel
+msgid "Enable Google Sheets sync for this form"
+msgstr "Bật đồng bộ Google Sheets cho biểu mẫu này"
+
+#: admin:feature.contact.contactformsheetpanel
+msgid "Apps Script Web App URL"
+msgstr "URL Apps Script Web App"
+
+#: admin:feature.contact.contactformsheetpanel
+msgid "Sheet tab name (optional)"
+msgstr "Tên tab Sheet (tùy chọn)"
+
+#: admin:feature.contact.contactformsheetpanel
+msgid "Shared secret (optional)"
+msgstr "Mã bí mật dùng chung (tùy chọn)"
+
+#: admin:feature.contact.contactformsheetpanel
+msgid "Not set"
+msgstr "Chưa đặt"
+
+#: admin:feature.contact.contactformsheetpanel
+msgid "Generate secret"
+msgstr "Tạo mã bí mật"
+
+#: admin:feature.contact.contactformsheetpanel
+msgid "Shared secret action"
+msgstr "Hành động mã bí mật"
+
+#: admin:feature.contact.contactformsheetpanel
+msgid "Keep current secret"
+msgstr "Giữ mã bí mật hiện tại"
+
+#: admin:feature.contact.contactformsheetpanel
+msgid "Set a new secret"
+msgstr "Đặt mã bí mật mới"
+
+#: admin:feature.contact.contactformsheetpanel
+msgid "New shared secret"
+msgstr "Mã bí mật mới"
+
+#: admin:feature.contact.contactformsheetpanel
+msgid "Enter shared secret"
+msgstr "Nhập mã bí mật"
+
+#: admin:feature.contact.contactformsheetpanel
+msgid "Hide"
+msgstr "Ẩn"
+
+#: admin:feature.contact.contactformsheetpanel
+msgid "Save Google Sheets settings"
+msgstr "Lưu cấu hình Google Sheets"
+
+#: admin:feature.contact.contactformsheetpanel
+msgid "Save & test connection"
+msgstr "Lưu & kiểm tra kết nối"
+
+#: admin:feature.contact.contactformsheetpanel
+msgid "Setup guide & Apps Script code (3 steps)"
+msgstr "Hướng dẫn cài đặt & mã Apps Script (3 bước)"
+
+#: admin:feature.contact.contactformsheetpanel
+msgid "Open your Google Sheet, choose Extensions -> Apps Script, paste the code below into Code.gs, and save."
+msgstr "Mở Google Sheet của bạn, chọn Tiện ích mở rộng -> Apps Script, dán đoạn mã dưới đây vào Code.gs rồi lưu lại."
+
+#: admin:feature.contact.contactformsheetpanel
+msgid "Click Deploy -> New deployment -> Web app, set Execute as: Me, Who has access: Anyone, and authorize."
+msgstr "Nhấn Triển khai -> Lần triển khai mới -> Ứng dụng web, chọn Thực thi dưới dạng: Tôi, Người có quyền truy cập: Bất kỳ ai và cấp quyền."
+
+#: admin:feature.contact.contactformsheetpanel
+msgid "Copy the /exec Web App URL, paste it into Apps Script Web App URL above, and click Save & test connection."
+msgstr "Sao chép URL Web App kết thúc bằng /exec, dán vào ô URL Apps Script Web App phía trên rồi nhấn Lưu & kiểm tra kết nối."
+
+#: admin:feature.contact.contactformsheetpanel
+msgid "Copied Apps Script code"
+msgstr "Đã sao chép mã Apps Script"
+
+#: admin:feature.contact.contactformsheetpanel
+msgid "Copy Apps Script"
+msgstr "Sao chép Apps Script"
+
+#: admin:feature.contact.contactpanel
+msgid "Save this contact form first to connect Google Sheets sync."
+msgstr "Hãy lưu biểu mẫu liên hệ này trước khi kết nối đồng bộ Google Sheets."
+
+#: admin:feature.contact.contactinboxpanel
+msgid "Google Sheets"
+msgstr "Google Sheets"
+
+#: admin:feature.contact.contactmessagedetails
+msgid "Google Sheets sync: {{state}}"
+msgstr "Đồng bộ Google Sheets: {{state}}"
+
+#: admin:feature.contact.contactmessagedetails
+msgid "Google Sheets sync history"
+msgstr "Lịch sử đồng bộ Google Sheets"
+
+#: admin:feature.contact.contactmessagedetails
+msgid "Not synced yet."
+msgstr "Chưa đồng bộ."
+
+#: admin:feature.contact.contactmessagedetails
+msgid "Google Sheets sync is not configured for this form."
+msgstr "Biểu mẫu này chưa cấu hình đồng bộ Google Sheets."
+
+#: admin:feature.contact.contactmessagedetails
+msgid "Acknowledge duplicate Google Sheets row risk (unknown)"
+msgstr "Xác nhận rủi ro trùng dòng Google Sheets (unknown)"
+
+#: admin:feature.contact.contactmessagedetails
+msgid "Retry Google Sheets sync"
+msgstr "Thử lại đồng bộ Google Sheets"
+
+#: admin:feature.contact.contactmessagedetails
+msgid "Sync to Google Sheets"
+msgstr "Đồng bộ sang Google Sheets"
+
+#: server:error:sheets.invalid_webhook_url
+msgid "Invalid Google Apps Script Web App URL."
+msgstr "URL Google Apps Script Web App không hợp lệ."
+
+#: server:error:sheets.invalid_webhook_url_format
+msgid "Web App URL must match https://script.google.com/macros/s/<ID>/exec without query, fragment, or credentials."
+msgstr "URL Web App phải dùng https://script.google.com/macros/s/<ID>/exec và không chứa query/fragment/credentials."
+
+#: server:error:sheets.missing_webhook_host
+msgid "Google Apps Script URL is missing a hostname."
+msgstr "URL Google Apps Script thiếu tên miền."
+
+#: server:error:sheets.invalid_webhook_host
+msgid "Only script.google.com Web App URLs are allowed."
+msgstr "Chỉ chấp nhận URL thuộc tên miền script.google.com."
+
+#: server:error:sheets.invalid_webhook_path
+msgid "Web App path must have the format /macros/s/<deployment_id>/exec."
+msgstr "Đường dẫn Web App phải có dạng /macros/s/<deployment_id>/exec."
+
+#: server:error:sheets.invalid_deployment_id
+msgid "Invalid Google Apps Script deployment ID."
+msgstr "Mã triển khai Google Apps Script không hợp lệ."
+
+#: server:error:sheets.invalid_tab_length
+msgid "Google Sheet tab name must be at most 100 characters."
+msgstr "Tên tab Google Sheet tối đa 100 ký tự."
+
+#: server:error:sheets.invalid_tab_chars
+msgid "Google Sheet tab name contains forbidden characters (\\ / ? * [ ] :)."
+msgstr "Tên tab Google Sheet chứa ký tự không hợp lệ (\\ / ? * [ ] :)."
+
+#: server:error:sheets.invalid_secret
+msgid "Invalid shared secret (1..=1024 bytes, no control characters)."
+msgstr "Shared secret không hợp lệ (1..=1024 byte, không chứa ký tự điều khiển)."
+
+#: server:error:sheets.config_version_conflict
+msgid "The form Google Sheets configuration has changed (If-Match mismatch)."
+msgstr "Cấu hình Google Sheets của form đã thay đổi (If-Match không khớp)."
+
+#: server:error:sheets.snapshot_save_failed
+msgid "Could not save the Google Sheets configuration snapshot."
+msgstr "Không thể lưu snapshot cấu hình Google Sheets."
+
+#: server:error:sheets.snapshot_invalid
+msgid "The stored Google Sheets snapshot is invalid."
+msgstr "Snapshot Google Sheets không hợp lệ."
+
+#: server:error:sheets.attempt_conflict
+msgid "The Google Sheets sync attempt state has changed."
+msgstr "Trạng thái đồng bộ Google Sheets đã thay đổi."
+
+#: server:error:sheets.webhook_missing
+msgid "No Google Apps Script URL is configured for this form."
+msgstr "Chưa cấu hình URL Google Apps Script cho form này."
+
+#: server:error:sheets.attempt_version_conflict
+msgid "Google Sheets sync attempt version mismatch (If-Match)."
+msgstr "Phiên bản attempt đồng bộ Google Sheets không khớp (If-Match)."
+
+#: server:error:sheets.attempt_in_progress
+msgid "This contact submission is already syncing to Google Sheets."
+msgstr "Thư liên hệ này đang được đồng bộ sang Google Sheets."
+
+#: server:error:sheets.attempt_already_sent
+msgid "This contact submission was already synced to Google Sheets."
+msgstr "Thư liên hệ này đã được đồng bộ sang Google Sheets."
+
+#: server:error:sheets.duplicate_ack_required
+msgid "Previous Google Sheets sync attempt is unknown; set acknowledge_duplicate_risk=true to retry."
+msgstr "Attempt đồng bộ Google Sheets trước ở trạng thái unknown; cần acknowledge_duplicate_risk=true để thử lại."
+
+#: server:error:sheets.max_attempts_reached
+msgid "Maximum limit of 3 Google Sheets sync attempts reached for this submission."
+msgstr "Đã đạt giới hạn tối đa 3 lần thử đồng bộ Google Sheets cho thư liên hệ này."
+
+#: server:error:sheets.backup_snapshot_invalid
+msgid "The Google Sheets sync snapshot in the backup is invalid."
+msgstr "Snapshot đồng bộ Google Sheets trong backup không hợp lệ."
+
+#: server:error:sheets.delete_blocked_sending
+msgid "Cannot delete a submission while an email notification or Google Sheets sync is sending."
+msgstr "Không thể xóa lượt gửi khi đang gửi thông báo SMTP hoặc đồng bộ Google Sheets."
+
+#: server:error:sheets.safe_mode_disabled
+msgid "System is in safe mode after restore; Google Sheets sync is disabled."
+msgstr "Hệ thống đang ở safe mode sau khi khôi phục; đồng bộ Google Sheets đang bị tắt."
+
+#: server:error:sheets.queue_busy
+msgid "Google Sheets sync queue is busy; please try again shortly."
+msgstr "Hàng đợi đồng bộ Google Sheets đang bận; vui lòng thử lại sau."
+
+#: server:error:sheets.secret_missing_on_replace
+msgid "Missing new secret when mode=replace."
+msgstr "Thiếu secret mới khi mode=replace."
+
+#: server:error:sheets.webhook_required_to_enable
+msgid "A Google Apps Script URL is required to enable Google Sheets sync."
+msgstr "Cần nhập URL Google Apps Script để bật đồng bộ Google Sheets."
+
+#: server:error:sheets.invalid_test_request
+msgid "Invalid Google Sheets test request."
+msgstr "Yêu cầu kiểm tra Google Sheets không hợp lệ."
+
+#: server:error:sheets.schedule_failed
+msgid "Could not schedule Google Sheets sync task."
+msgstr "Không thể điều phối tác vụ đồng bộ Google Sheets."

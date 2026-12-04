@@ -1,4 +1,5 @@
 import { ContactInboxPanel } from './ContactInboxPanel.tsx';
+import { ContactFormSheetPanel } from './ContactFormSheetPanel.tsx';
 import { snakeKeyFromLabel, uniqueFieldKey, moveArrayItem } from '../field-groups/fieldBuilderHelpers.ts';
 import { slugFromTitle } from '../editor/singleEditHelpers.ts';
 import { useRowUids } from '../../components/useRowUids.ts';
@@ -51,10 +52,11 @@ export function ContactPanel({ csrfToken, initialTab = 'forms', onDirtyChange, o
   const [errorMessage, setErrorMessage] = useState('');
   const [activeTab, setActiveTab] = useState<ContactTabId>(initialTab);
   const [confirmDeleteFormOpen, setConfirmDeleteFormOpen] = useState(false);
+  const [sheetDirty, setSheetDirty] = useState(false);
 
   const fieldUids = useRowUids(fields);
   const formDirty = Boolean(selectedId ? (() => { const saved = forms.find(f => f.id === selectedId); return saved && (slug !== saved.slug || title !== saved.title || status !== saved.status || JSON.stringify(fields) !== JSON.stringify(saved.schema.fields) || replyToField !== (saved.schema.reply_to_field ?? '')); })() : slug !== __('contact') || title !== __('Contact') || status !== 'active' || replyToField !== 'email' || JSON.stringify(fields) !== JSON.stringify(defaultFields()));
-  useEffect(() => { onDirtyChange?.(formDirty); }, [formDirty, onDirtyChange]);
+  useEffect(() => { onDirtyChange?.(formDirty || sheetDirty); }, [formDirty, sheetDirty, onDirtyChange]);
   useEffect(() => () => onDirtyChange?.(false), [onDirtyChange]);
 
   const reportError = (err: unknown, fallback: string) => {
@@ -72,6 +74,7 @@ export function ContactPanel({ csrfToken, initialTab = 'forms', onDirtyChange, o
     setErrorMessage('');
     if (!form) {
       setSelectedId(null);
+      setSheetDirty(false);
       setSlug(__("contact"));
       setTitle(__("Contact"));
       setStatus('active');
@@ -394,6 +397,20 @@ export function ContactPanel({ csrfToken, initialTab = 'forms', onDirtyChange, o
             </div>
           </form>
         </div>
+
+        {selectedId != null ? (
+          <ContactFormSheetPanel
+            key={selectedId}
+            formId={selectedId}
+            csrfToken={csrfToken}
+            onDirtyChange={setSheetDirty}
+            onApiError={onApiError}
+          />
+        ) : (
+          <div className="max-w-3xl rounded-lg border border-dashed border-zinc-300 bg-zinc-50 p-4 text-xs text-zinc-600">
+            {__("Save this contact form first to connect Google Sheets sync.")}
+          </div>
+        )}
       </AdminTabPanel>
 
       <AdminTabPanel

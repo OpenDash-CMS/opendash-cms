@@ -16,6 +16,7 @@ mod cli_storage;
 mod cli_theme;
 mod config;
 mod contact;
+mod contact_sheets;
 mod content_render;
 mod dev_mode;
 mod document;
@@ -386,7 +387,7 @@ async fn async_main(args: Vec<OsString>) -> Result<(), Box<dyn std::error::Error
     storage::search::ensure_search_index_bootstrapped(&db)
         .await
         .map_err(|e| format!("{}: {}", e.0, e.1))?;
-    storage::smtp::recover_inflight_notifications(&db)
+    storage::contact_sheets::recover_inflight_contact_deliveries(&db)
         .await
         .map_err(|e| format!("{}: {}", e.0, e.1))?;
     let media_store = Arc::new(MediaStore::new(paths.uploads_dir()));

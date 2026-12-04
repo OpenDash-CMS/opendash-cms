@@ -30,6 +30,7 @@ pub struct Receipt {
     pub deduplicated: bool,
     pub honeypot_triggered: bool,
     pub initial_attempt_id: Option<i64>,
+    pub initial_sheet_attempt_id: Option<i64>,
 }
 
 #[derive(Debug)]
@@ -140,6 +141,7 @@ pub async fn submit(
                 deduplicated: false,
                 honeypot_triggered: true,
                 initial_attempt_id: None,
+                initial_sheet_attempt_id: None,
             },
             lease: rate_lease,
             values: serde_json::Value::Null,
@@ -196,18 +198,19 @@ pub async fn submit(
     let payload_hash = format!("{:x}", hasher.finalize());
 
     let mut tx = db.begin().await?;
-    let (submission_id, deduplicated, initial_attempt_id) = store::record_submission_in_tx(
-        &mut tx,
-        form.id,
-        form.version,
-        &input.nonce,
-        &payload_hash,
-        &schema_snapshot_json,
-        &values_json,
-        validated.reply_to_email.as_deref(),
-        now_secs,
-    )
-    .await?;
+    let (submission_id, deduplicated, initial_attempt_id, initial_sheet_attempt_id) =
+        store::record_submission_in_tx(
+            &mut tx,
+            form.id,
+            form.version,
+            &input.nonce,
+            &payload_hash,
+            &schema_snapshot_json,
+            &values_json,
+            validated.reply_to_email.as_deref(),
+            now_secs,
+        )
+        .await?;
     tx.commit().await?;
 
     Ok(SubmitOutcome::Accepted {
@@ -217,6 +220,7 @@ pub async fn submit(
             deduplicated,
             honeypot_triggered: false,
             initial_attempt_id,
+            initial_sheet_attempt_id,
         },
         lease: mutation_lease,
         values: serde_json::to_value(&validated.values).unwrap_or(serde_json::Value::Null),

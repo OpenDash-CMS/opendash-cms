@@ -212,6 +212,45 @@ pub fn resolve_and_pin_addrs(
     verify_resolved_addrs(&addrs_vec, allow_loopback)
 }
 
+/// Async DNS pinning safe to call inside Tokio async handlers/services (no `block_on`).
+pub async fn resolve_and_pin_addrs_async(
+    clean_host: &str,
+    port: u16,
+    allow_loopback: bool,
+    dns_timeout: Duration,
+) -> Result<Vec<SocketAddr>, String> {
+    if let Ok(ip) = clean_host.parse::<IpAddr>() {
+        if is_forbidden_ip(ip) && !(allow_loopback && ip.is_loopback()) {
+            return Err(
+                "permission_denied: Không được phép truy cập mạng loopback hoặc private network."
+                    .into(),
+            );
+        }
+        return Ok(vec![SocketAddr::new(ip, port)]);
+    }
+    if clean_host.eq_ignore_ascii_case("localhost") {
+        if !allow_loopback {
+            return Err(
+                "permission_denied: Không được phép truy cập mạng loopback hoặc private network."
+                    .into(),
+            );
+        }
+        return Ok(vec![SocketAddr::new(IpAddr::V4(Ipv4Addr::LOCALHOST), port)]);
+    }
+    if dns_timeout.is_zero() {
+        return Err("Quá thời gian thực thi (deadline exceeded).".into());
+    }
+    let lookup = format!("{clean_host}:{port}");
+    let addrs_iter = match tokio::time::timeout(dns_timeout, tokio::net::lookup_host(&lookup)).await
+    {
+        Ok(Ok(addrs)) => addrs,
+        Ok(Err(_)) => return Err("Lỗi DNS: không thể phân giải tên miền.".into()),
+        Err(_) => return Err("Lỗi DNS: quá thời gian phân giải tên miền.".into()),
+    };
+    let addrs_vec: Vec<SocketAddr> = addrs_iter.collect();
+    verify_resolved_addrs(&addrs_vec, allow_loopback)
+}
+
 pub fn read_bounded_chunks<R: Read>(mut reader: R, max_bytes: usize) -> Result<Vec<u8>, String> {
     let mut out = Vec::new();
     let mut chunk = [0u8; STREAM_CHUNK_BYTES];
