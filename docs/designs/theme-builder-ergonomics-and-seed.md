@@ -1,6 +1,9 @@
 # Responsive Builder Layout, Contact Form Schema UX, Dynamic CPT Loops & Theme Demo Seed (Spec B)
 
-- **Status:** Draft
+- **Status:** Approved
+- **Approved By:** Owner
+- **Approval Evidence:** Owner confirmed "duỵet" in chat on 2026-12-04 after Step 3 review of commit d6525bef7.
+- **Goldfish Review:** Round 1 (egm-design, egm-structural, plus verified codebase audit · 2026-12-04 · reviewed ae74987b7, resolved in d6525bef7; see [goldfish_review_report.md](reviews/theme-builder-ergonomics-and-seed/goldfish_review_report.md))
 - **Author:** Orion / Elephant
 - **Created:** 2026-12-04
 - **Baseline:** `1761884e4`
