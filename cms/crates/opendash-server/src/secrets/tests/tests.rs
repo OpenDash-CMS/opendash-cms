@@ -49,3 +49,32 @@ fn plugin_secret_store_roundtrip_limit_and_removal() {
     assert!(store.read_plugin_secret(secret_ref.as_str()).is_err());
     let _ = fs::remove_dir_all(&dir);
 }
+
+#[test]
+fn ensure_private_directory_tree_preserves_access_to_existing_and_new_children() {
+    let nanos = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap()
+        .as_nanos();
+    let dir = std::env::temp_dir().join(format!("opendash-private-dir-children-test-{nanos}"));
+    let nested = dir.join("nested");
+    fs::create_dir_all(&nested).expect("create nested dir");
+    let existing_child = nested.join("404.html");
+    fs::write(&existing_child, b"<h1>404</h1>").expect("seed existing child");
+
+    ensure_private_directory_tree(&dir).expect("ensure private dir tree");
+
+    assert_eq!(
+        fs::read(&existing_child).expect("read existing child after ACL"),
+        b"<h1>404</h1>"
+    );
+
+    let new_child = nested.join("after.html");
+    fs::write(&new_child, b"<h1>ok</h1>").expect("write new child after ACL");
+    assert_eq!(
+        fs::read(&new_child).expect("read new child after ACL"),
+        b"<h1>ok</h1>"
+    );
+
+    let _ = fs::remove_dir_all(&dir);
+}

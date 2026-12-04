@@ -140,7 +140,7 @@ pub(super) mod platform {
     use windows_sys::Win32::{
         Foundation::{CloseHandle, ERROR_SUCCESS, HANDLE, LocalFree},
         Security::{
-            ACCESS_ALLOWED_ACE, ACL, ACL_SIZE_INFORMATION, AclSizeInformation,
+            ACCESS_ALLOWED_ACE, ACE_FLAGS, ACL, ACL_SIZE_INFORMATION, AclSizeInformation,
             Authorization::{
                 EXPLICIT_ACCESS_W, GetNamedSecurityInfoW, SE_FILE_OBJECT, SET_ACCESS,
                 SetEntriesInAclW, SetNamedSecurityInfoW, TRUSTEE_IS_SID, TRUSTEE_IS_USER,
@@ -149,7 +149,8 @@ pub(super) mod platform {
             CreateWellKnownSid, DACL_SECURITY_INFORMATION, EqualSid, GetAce, GetAclInformation,
             GetSecurityDescriptorControl, GetTokenInformation, NO_INHERITANCE,
             PROTECTED_DACL_SECURITY_INFORMATION, SE_DACL_PROTECTED, SECURITY_DESCRIPTOR_CONTROL,
-            TOKEN_QUERY, TOKEN_USER, TokenUser, WinLocalSystemSid,
+            SUB_CONTAINERS_AND_OBJECTS_INHERIT, TOKEN_QUERY, TOKEN_USER, TokenUser,
+            WinLocalSystemSid,
         },
         Storage::FileSystem::FILE_ALL_ACCESS,
         System::Threading::{GetCurrentProcess, OpenProcessToken},
@@ -216,7 +217,7 @@ pub(super) mod platform {
         }
     }
 
-    fn apply_protected_dacl(path: &Path) -> ApiResult<()> {
+    fn apply_protected_dacl(path: &Path, inheritance: ACE_FLAGS) -> ApiResult<()> {
         let user = current_user_sid()?;
         let _keep_buf = &user.buf;
         let mut sys = system_sid()?;
@@ -227,7 +228,7 @@ pub(super) mod platform {
                 EXPLICIT_ACCESS_W {
                     grfAccessPermissions: FILE_ALL_ACCESS,
                     grfAccessMode: SET_ACCESS,
-                    grfInheritance: NO_INHERITANCE,
+                    grfInheritance: inheritance,
                     Trustee: TRUSTEE_W {
                         pMultipleTrustee: ptr::null_mut(),
                         MultipleTrusteeOperation: 0,
@@ -239,7 +240,7 @@ pub(super) mod platform {
                 EXPLICIT_ACCESS_W {
                     grfAccessPermissions: FILE_ALL_ACCESS,
                     grfAccessMode: SET_ACCESS,
-                    grfInheritance: NO_INHERITANCE,
+                    grfInheritance: inheritance,
                     Trustee: TRUSTEE_W {
                         pMultipleTrustee: ptr::null_mut(),
                         MultipleTrusteeOperation: 0,
@@ -361,7 +362,7 @@ pub(super) mod platform {
     }
 
     pub fn apply_and_verify_dir_acl(path: &Path) -> ApiResult<()> {
-        apply_protected_dacl(path)?;
+        apply_protected_dacl(path, SUB_CONTAINERS_AND_OBJECTS_INHERIT)?;
         verify_protected_dacl(path)
     }
 
@@ -370,7 +371,7 @@ pub(super) mod platform {
     }
 
     pub fn apply_and_verify_file_acl(path: &Path) -> ApiResult<()> {
-        apply_protected_dacl(path)?;
+        apply_protected_dacl(path, NO_INHERITANCE)?;
         verify_protected_dacl(path)
     }
 
