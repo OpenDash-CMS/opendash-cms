@@ -3741,10 +3741,6 @@ msgid "Could not open the file for hashing."
 msgstr ""
 
 #: server:error:server.error
-msgid "Could not normalize the Windows ACL path."
-msgstr ""
-
-#: server:error:server.error
 msgid "Could not open the process token."
 msgstr ""
 

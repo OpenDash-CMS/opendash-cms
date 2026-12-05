@@ -18,7 +18,7 @@
 2. **Posts / Pages / CPT Entry List & Quick Edit Modal** (`EntryListPage`, `QuickEditForm`)
 3. **Media Library (`#/media`) & Details Drawer** (`MediaLibraryPage`, `MediaLibraryToolbar`, `MediaDetailsDrawer`, `MediaDetailsPanel`, `media-library.css`)
 
-Phạm vi hoàn toàn ở tầng Admin frontend (`cms/admin/src/`), localization (`cms/l10n/{opendash.pot,vi.po,error_codes.json}`) và tài liệu EGM (`docs/designs/`). Không thay đổi Rust, không thêm SQL migration, không thêm npm dependency.
+Phạm vi hoàn toàn ở tầng Admin frontend (`cms/admin/src/`), localization (`cms/l10n/{opendash.pot,vi.po}`) và tài liệu EGM (`docs/designs/`). Không thay đổi Rust, không thêm SQL migration, không thêm npm dependency.
 
 ---
 
@@ -41,7 +41,7 @@ Qua kiểm tra trực tiếp trên bản build sạch (`1440×900` và `390×844
 
 - Sửa lỗi tràn popover `ActivityBellButton` trên mobile, bỏ CPT grid rỗng, nối `csrfToken` cho Plugin Widgets, đồng bộ Quick Actions/stat cards/filter tabs của Dashboard về chuẩn `AdminPrimitives` & `od-accent`.
 - Chuyển tab trạng thái `EntryListPage` sang `AdminTabs`, giữ nguyên `data-testid` & hợp đồng E2E, thu gọn bulk bar trên mobile khi `0 selected`, gỡ ghost `<tr>`, và chuẩn hóa toàn bộ form/grid/buttons của `QuickEditForm` trong `ModalDialog`.
-- Chuẩn hóa toàn bộ Media Library & Details Drawer về `AdminButton`, `AdminBadge`, `AdminAlert`, `AdminTabs`, đưa toàn bộ rule trong `media-library.css` vào `@layer components`, và đồng bộ `cms/l10n/{opendash.pot,vi.po,error_codes.json}`.
+- Chuẩn hóa toàn bộ Media Library & Details Drawer về `AdminButton`, `AdminBadge`, `AdminAlert`, `AdminTabs`, đưa toàn bộ rule trong `media-library.css` vào `@layer components`, và đồng bộ `cms/l10n/{opendash.pot,vi.po}`.
 
 ## Non-Goals
 
@@ -97,7 +97,6 @@ Qua kiểm tra trực tiếp trên bản build sạch (`1440×900` và `390×844
   - `cms/admin/src/features/media/MediaDetailsPanel.tsx`
   - `cms/l10n/opendash.pot`
   - `cms/l10n/vi.po`
-  - `cms/l10n/error_codes.json`
 - **Acceptance Criteria:**
   - Mọi rule trong `media-library.css` nằm gọn trong `@layer components`; loại bỏ các class nút/badge/alert trùng lặp với `AdminPrimitives`.
   - `MediaLibraryToolbar` gộp `AdminTabs` (`All`/`Images`/`Video`) cùng hàng với `More actions ▾` (`h-9`) và `+ Upload files` (`AdminButton` `h-9`), menu `More actions` hiển thị item phẳng không lồng viền, Search/Sort cùng `h-9`, ẩn thanh selection và phân trang khi `total === 0`, và dùng định dạng `Showing {{value1}}–{{value2}} / {{value3}}`.

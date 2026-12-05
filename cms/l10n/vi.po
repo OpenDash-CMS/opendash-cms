@@ -3737,10 +3737,6 @@ msgid "Could not open the file for hashing."
 msgstr "Không mở được tệp để băm."
 
 #: server:error:server.error
-msgid "Could not normalize the Windows ACL path."
-msgstr "Không thể chuẩn hóa đường dẫn Windows ACL."
-
-#: server:error:server.error
 msgid "Could not open the process token."
 msgstr "Không thể mở process token."
 
