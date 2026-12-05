@@ -1,5 +1,5 @@
 import React, { useId, useRef } from 'react';
-import { AdminButton } from './AdminPrimitives.tsx';
+import { AdminButton, type AdminButtonSize, type AdminButtonVariant } from './AdminPrimitives.tsx';
 import { useI18n } from '../i18n/index.tsx';
 
 export interface UploadFileButtonProps {
@@ -14,6 +14,8 @@ export interface UploadFileButtonProps {
   ariaLabel?: string;
   testId?: string;
   showFileName?: boolean;
+  variant?: AdminButtonVariant;
+  size?: AdminButtonSize;
   onChange: (event: React.ChangeEvent<HTMLInputElement>) => void;
 }
 
@@ -29,6 +31,8 @@ export const UploadFileButton: React.FC<UploadFileButtonProps> = ({
   ariaLabel,
   testId,
   showFileName = true,
+  variant = 'secondary',
+  size = 'sm',
   onChange,
 }) => {
   const { __ } = useI18n();
@@ -53,8 +57,8 @@ export const UploadFileButton: React.FC<UploadFileButtonProps> = ({
       />
       <AdminButton
         type="button"
-        variant="secondary"
-        size="sm"
+        variant={variant}
+        size={size}
         disabled={disabled}
         onClick={() => inputRef.current?.click()}
       >
