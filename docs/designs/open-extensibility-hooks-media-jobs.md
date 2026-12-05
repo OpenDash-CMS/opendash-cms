@@ -1,6 +1,8 @@
 # Open Extensibility Bus: Dynamic Custom Hooks, Multipart Media Uploads, Taxonomy Write & Persistent Plugin Jobs (Package 4)
 
-- **Status:** Draft
+- **Status:** Approved
+- **Approved By:** Owner
+- **Approval Evidence:** Owner confirmed approval in chat on 2026-12-05 ("duyệt").
 - **Goldfish Review:** Round 1 completed & resolved (`egm-design` + `egm-codebase-details` · 2026-12-05 · `0` remaining Blocker/Major; see [goldfish_review_report.md](reviews/open-extensibility-hooks-media-jobs/goldfish_review_report.md)).
 - **Author:** Orion / Elephant
 - **Created:** 2026-12-05

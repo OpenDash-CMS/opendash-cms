@@ -1,6 +1,6 @@
 # ADR-0023 — Open Extensibility Bus: Dynamic Custom Hooks, Multipart Media Uploads, Taxonomy Write & Persistent Plugin Jobs
 
-**Owner:** Owner / Orion · **Date:** 2026-12-05 · **Status:** PROPOSED (Draft; Package 4 Spec pending Owner approval; [Spec](../designs/open-extensibility-hooks-media-jobs.md)).
+**Owner:** Owner / Orion · **Date:** 2026-12-05 · **Status:** ACCEPTED (Owner approved Package 4 on 2026-12-05; [Spec](../designs/open-extensibility-hooks-media-jobs.md)).
 
 ## Context
 
