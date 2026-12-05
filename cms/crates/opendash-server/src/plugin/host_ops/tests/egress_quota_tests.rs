@@ -172,8 +172,8 @@ fn host_policy_enforces_tombstones_mixed_scope_logs_and_api_p_block() {
         mix_del.error
     );
 
-    // 4. log cap 20 & control char stripping
-    for i in 0..20 {
+    // 4. log cap (MAX_STAGED_LOGS) & control char stripping
+    for i in 0..MAX_STAGED_LOGS {
         let log_req = serde_json::json!({
             "op": "log",
             "level": "info",

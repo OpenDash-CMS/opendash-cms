@@ -4,7 +4,8 @@ use opendash_core::plugin::RouteMount;
 use super::*;
 use crate::plugin::manager::ResolvedExtensionRoute;
 
-const REDACTED_PUBLIC_COOKIE_NAMES: [&str; 3] = ["od_session", "opendash_session", "od_csrf"];
+const REDACTED_PUBLIC_COOKIE_NAMES: [&str; 4] =
+    ["session", "od_session", "opendash_session", "od_csrf"];
 
 fn is_cms_auth_cookie(name: &str) -> bool {
     let lower = name.trim().to_ascii_lowercase();

@@ -32,23 +32,23 @@ const MAX_PLUGIN_TEXT_BODY: usize = 4 * 1024 * 1024;
 
 pub(super) fn router() -> Router<AppState> {
     Router::new()
-        .route("/plugins", get(list_plugins).post(create_plugin))
-        .route("/plugins/{slug}/files", get(list_files))
+        .route("/api/v1/plugins", get(list_plugins).post(create_plugin))
+        .route("/api/v1/plugins/{slug}/files", get(list_files))
         .route(
-            "/plugins/{slug}/files/batch",
+            "/api/v1/plugins/{slug}/files/batch",
             post(batch_files).layer(DefaultBodyLimit::max(MAX_PLUGIN_TEXT_BODY)),
         )
         .route(
-            "/plugins/{slug}/files/{*path}",
+            "/api/v1/plugins/{slug}/files/{*path}",
             get(read_file)
                 .put(put_file)
                 .delete(delete_file)
                 .layer(DefaultBodyLimit::max(MAX_PLUGIN_TEXT_BODY)),
         )
-        .route("/plugins/{slug}/validate", post(validate_plugin))
-        .route("/plugins/{slug}/reload", post(reload_plugin))
-        .route("/plugins/{slug}/enable", post(enable_plugin))
-        .route("/plugins/{slug}/disable", post(disable_plugin))
+        .route("/api/v1/plugins/{slug}/validate", post(validate_plugin))
+        .route("/api/v1/plugins/{slug}/reload", post(reload_plugin))
+        .route("/api/v1/plugins/{slug}/enable", post(enable_plugin))
+        .route("/api/v1/plugins/{slug}/disable", post(disable_plugin))
 }
 
 async fn list_plugins(

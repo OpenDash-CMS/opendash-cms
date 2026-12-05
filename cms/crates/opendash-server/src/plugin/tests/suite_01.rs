@@ -485,7 +485,7 @@ mod tests {
         let db = create_test_db().await;
         let runtime = PluginRuntime::new();
 
-        // 300 pages * 64KB = 19.2MB, which exceeds 16MB limit
+        // 1100 pages * 64KB = 70.4MB, which exceeds the 64MB limit (MAX_LINEAR_MEMORY_BYTES)
         let wat_src = r#"
             (module
                 (import "opendash_v1" "host_write_output" (func $host_write_output (param i32 i32) (result i32)))
@@ -493,7 +493,7 @@ mod tests {
                 (data (i32.const 0) "{\"status\":\"ok\"}")
                 (func (export "opendash_run") (result i32)
                     (local $grow_res i32)
-                    (local.set $grow_res (memory.grow (i32.const 300)))
+                    (local.set $grow_res (memory.grow (i32.const 1100)))
                     ;; If memory.grow exceeded limit, it must return -1
                     (if (i32.eq (local.get $grow_res) (i32.const -1))
                         (then

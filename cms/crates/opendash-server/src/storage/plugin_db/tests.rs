@@ -62,8 +62,23 @@ fn sql_guard_blocks_dangerous_statements_and_allows_safe_queries() {
 
 #[tokio::test]
 async fn plugin_db_batch_rollback_snapshot_and_purge() {
-    let dir = tempfile::tempdir().unwrap();
-    let mgr = PluginDbManager::new(dir.path().to_path_buf());
+    struct TempDir(std::path::PathBuf);
+    impl Drop for TempDir {
+        fn drop(&mut self) {
+            let _ = std::fs::remove_dir_all(&self.0);
+        }
+    }
+    let nanos = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap()
+        .as_nanos();
+    let dir_path = std::env::temp_dir().join(format!(
+        "opendash-plugin-db-unit-{}-{nanos}",
+        std::process::id()
+    ));
+    std::fs::create_dir_all(&dir_path).unwrap();
+    let _dir = TempDir(dir_path.clone());
+    let mgr = PluginDbManager::new(dir_path.clone());
 
     // RO query when DB doesn't exist should NOT create file on disk
     let empty_res = mgr
@@ -118,7 +133,7 @@ async fn plugin_db_batch_rollback_snapshot_and_purge() {
     assert_eq!(listed.rows[0]["sku"], json!("tee-1"));
 
     // Snapshot & integrity verify
-    let snap = dir.path().join("snapshot.db");
+    let snap = dir_path.join("snapshot.db");
     vacuum_into_plugin_db_snapshot(&mgr.db_file_path("mini-shop").unwrap(), &snap)
         .await
         .unwrap();
