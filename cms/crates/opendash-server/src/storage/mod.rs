@@ -30,6 +30,7 @@ pub mod plugin;
 pub mod plugin_db;
 pub mod plugin_kv;
 pub mod plugin_projections;
+pub mod plugin_templates;
 pub mod public_content;
 pub mod redirects;
 pub mod restore;

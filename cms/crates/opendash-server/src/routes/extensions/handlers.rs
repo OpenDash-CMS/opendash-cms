@@ -105,46 +105,20 @@ pub(super) async fn render_trusted_layout_doc(
     obj: &serde_json::Map<String, Value>,
     status: StatusCode,
     base_headers: HeaderMap,
-    render_trusted_html: bool,
-    csp_policy: &crate::routes::public::PublicCspPolicy,
-    customer: Option<&crate::storage::customers::CustomerView>,
+    opts: &RouteOutputOptions<'_>,
 ) -> Response {
-    let raw_body = obj.get("body").and_then(Value::as_str).unwrap_or_default();
-    if raw_body.len() > MAX_EXTENSION_ROUTE_RESPONSE_BYTES {
-        return json_error_response(
-            StatusCode::BAD_GATEWAY,
-            "response_too_large",
-            "HTML response from the extension route exceeds the 4 MiB limit.",
-        );
-    }
-    if !render_trusted_html
-        && crate::template_sec::validate_untrusted_extension_html_fragment(raw_body).is_err()
-    {
-        return json_error_response(
-            StatusCode::BAD_GATEWAY,
-            "unsafe_html_output",
-            "HTML returned by an untrusted route was rejected by the security filter.",
-        );
-    }
-    let normalized_body =
-        match document::normalize_public_document_with_options(raw_body, render_trusted_html) {
-            Ok(h) => h,
-            Err(_) => {
-                return json_error_response(
-                    StatusCode::BAD_GATEWAY,
-                    "invalid_html_output",
-                    "Could not normalize HTML returned by the extension route.",
-                );
-            }
-        };
-    let raw_title = obj
-        .get("title")
-        .and_then(Value::as_str)
-        .unwrap_or("OpenDash");
-    let safe_title = opendash_core::hooks::sanitize_plain_text(raw_title, 160);
+    let tpl_opt = obj.get("template").and_then(Value::as_str);
     let use_theme_layout = match obj.get("layout").and_then(Value::as_str) {
+        None if tpl_opt.is_some() => opts.allow_theme_layout,
         None | Some("standalone") => false,
-        Some("theme") => true,
+        Some("theme") if opts.allow_theme_layout => true,
+        Some("theme") => {
+            return json_error_response(
+                StatusCode::BAD_GATEWAY,
+                "invalid_layout",
+                "Admin plugin routes (/api/p/*) only support layout \"standalone\".",
+            );
+        }
         Some(_) => {
             return json_error_response(
                 StatusCode::BAD_GATEWAY,
@@ -153,14 +127,87 @@ pub(super) async fn render_trusted_layout_doc(
             );
         }
     };
+    let (raw_body_owned, effective_trusted) = if let Some(tpl_name) = tpl_opt {
+        let Some(plugin_id) = opts.plugin_template_owner else {
+            return json_error_response(
+                StatusCode::BAD_GATEWAY,
+                "template_unsupported",
+                "Only plugin routes may render named plugin templates.",
+            );
+        };
+        let data_val = obj.get("data").cloned().unwrap_or_else(|| json!({}));
+        let mut tpl_budget = crate::storage::overrides::PublicCompositionBudget::default();
+        let rendered = match crate::storage::plugin_templates::render_plugin_template_for_route(
+            db,
+            themes_root,
+            opts.plugins_root,
+            plugin_id,
+            tpl_name,
+            data_val,
+            opts.customer,
+            &mut tpl_budget,
+        )
+        .await
+        {
+            Ok(r) => r,
+            Err(err) => {
+                return json_error_response(err.0, "template_render_failed", err.1.as_ref());
+            }
+        };
+        (rendered.html, true)
+    } else {
+        let raw_body = obj.get("body").and_then(Value::as_str).unwrap_or_default();
+        if raw_body.len() > MAX_EXTENSION_ROUTE_RESPONSE_BYTES {
+            return json_error_response(
+                StatusCode::BAD_GATEWAY,
+                "response_too_large",
+                "HTML response from the extension route exceeds the 4 MiB limit.",
+            );
+        }
+        if !opts.render_trusted_html
+            && crate::template_sec::validate_untrusted_extension_html_fragment(raw_body).is_err()
+        {
+            return json_error_response(
+                StatusCode::BAD_GATEWAY,
+                "unsafe_html_output",
+                "HTML returned by an untrusted route was rejected by the security filter.",
+            );
+        }
+        (raw_body.to_owned(), opts.render_trusted_html)
+    };
+    if raw_body_owned.len() > MAX_EXTENSION_ROUTE_RESPONSE_BYTES {
+        return json_error_response(
+            StatusCode::BAD_GATEWAY,
+            "response_too_large",
+            "HTML response from the extension route exceeds the 4 MiB limit.",
+        );
+    }
+    let normalized_body = match document::normalize_public_document_with_options(
+        &raw_body_owned,
+        effective_trusted,
+    ) {
+        Ok(h) => h,
+        Err(_) => {
+            return json_error_response(
+                StatusCode::BAD_GATEWAY,
+                "invalid_html_output",
+                "Could not normalize HTML returned by the extension route.",
+            );
+        }
+    };
+    let raw_title = obj
+        .get("title")
+        .and_then(Value::as_str)
+        .unwrap_or("OpenDash");
+    let safe_title = opendash_core::hooks::sanitize_plain_text(raw_title, 160);
     let composed = match theme_layout::render_extension_html_document(
         db,
         themes_root,
         &normalized_body.body_fragment,
         &safe_title,
-        render_trusted_html,
+        effective_trusted,
         use_theme_layout,
-        customer,
+        opts.customer,
     )
     .await
     {
@@ -174,9 +221,13 @@ pub(super) async fn render_trusted_layout_doc(
         }
         Err(err_resp) => return err_resp,
     };
-    let mut resp =
-        crate::routes::public::rendered_layout_with_effective_csp(db, composed, false, csp_policy)
-            .await;
+    let mut resp = crate::routes::public::rendered_layout_with_effective_csp(
+        db,
+        composed,
+        false,
+        opts.csp_policy,
+    )
+    .await;
     *resp.status_mut() = status;
     for (name, val) in &base_headers {
         if *name == header::SET_COOKIE {
@@ -239,6 +290,8 @@ pub(super) async fn handle_public_get_inner(
         None,
         customer.as_ref(),
     );
+    let is_plugin = resolved.owner.kind == opendash_core::hooks::ExtensionOwnerKind::Plugin;
+    let owner_id = resolved.owner.id.clone();
     match hooks
         .execute_resolved_route(
             resolved,
@@ -250,16 +303,27 @@ pub(super) async fn handle_public_get_inner(
         )
         .await
     {
-        Ok(exec) => Ok(format_route_output(
-            &db,
-            themes_root.as_ref().map(|Extension(r)| r.0.as_path()),
-            exec.output,
-            exec.render_trusted_html,
-            true,
-            &csp_policy,
-            customer.as_ref(),
-        )
-        .await),
+        Ok(exec) => {
+            let themes_dir = themes_root.as_ref().map(|Extension(r)| r.0.as_path());
+            let plugins_dir = themes_dir
+                .and_then(|p| p.parent())
+                .map(|p| p.join("plugins"));
+            Ok(format_route_output(
+                &db,
+                themes_dir,
+                exec.output,
+                RouteOutputOptions {
+                    render_trusted_html: exec.render_trusted_html,
+                    allow_html_document: true,
+                    allow_theme_layout: true,
+                    plugin_template_owner: is_plugin.then_some(owner_id.as_str()),
+                    plugins_root: plugins_dir.as_deref(),
+                    csp_policy: &csp_policy,
+                    customer: customer.as_ref(),
+                },
+            )
+            .await)
+        }
         Err((st, err_resp)) => Ok((st, no_store_nosniff_headers(), Json(err_resp)).into_response()),
     }
 }

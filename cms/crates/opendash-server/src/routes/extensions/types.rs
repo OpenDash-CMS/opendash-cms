@@ -66,3 +66,14 @@ pub(super) const RATE_LIMIT_MAX_BUCKETS: usize = 4096;
 pub struct ExtensionRouteRateLimiter {
     pub(super) buckets: Arc<Mutex<HashMap<String, VecDeque<Instant>>>>,
 }
+
+#[derive(Clone, Copy)]
+pub(super) struct RouteOutputOptions<'a> {
+    pub(super) render_trusted_html: bool,
+    pub(super) allow_html_document: bool,
+    pub(super) allow_theme_layout: bool,
+    pub(super) plugin_template_owner: Option<&'a str>,
+    pub(super) plugins_root: Option<&'a std::path::Path>,
+    pub(super) csp_policy: &'a crate::routes::public::PublicCspPolicy,
+    pub(super) customer: Option<&'a crate::storage::customers::CustomerView>,
+}

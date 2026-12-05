@@ -350,7 +350,7 @@ pub async fn preview_studio_with_cache_and_locale(
             TemplateResolution::ActiveTheme { target_key, .. } => {
                 canvas_layout = is_canvas_resolved_key(active.as_ref(), target_key);
             }
-            TemplateResolution::CoreFallback => {
+            TemplateResolution::PluginFallback { .. } | TemplateResolution::CoreFallback => {
                 canvas_layout = false;
             }
         }
@@ -496,7 +496,9 @@ pub async fn preview_studio_with_cache_and_locale(
         PreviewMainPlan::Resolved(TemplateResolution::ActiveTheme { target_key, html }) => {
             (Some((target_key.as_str(), html.as_str())), None)
         }
-        PreviewMainPlan::Resolved(TemplateResolution::CoreFallback) => (None, None),
+        PreviewMainPlan::Resolved(
+            TemplateResolution::PluginFallback { .. } | TemplateResolution::CoreFallback,
+        ) => (None, None),
     };
     let rendered = render_preview_document(
         db,

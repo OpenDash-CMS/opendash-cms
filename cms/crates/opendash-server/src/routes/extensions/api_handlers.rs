@@ -54,6 +54,8 @@ pub(super) async fn handle_api_get_inner(
         None,
         None,
     );
+    let is_plugin = resolved.owner.kind == opendash_core::hooks::ExtensionOwnerKind::Plugin;
+    let owner_id = resolved.owner.id.clone();
     match hooks
         .execute_resolved_route(
             resolved,
@@ -65,16 +67,27 @@ pub(super) async fn handle_api_get_inner(
         )
         .await
     {
-        Ok(exec) => Ok(format_route_output(
-            &db,
-            themes_root.as_ref().map(|Extension(r)| r.0.as_path()),
-            exec.output,
-            exec.render_trusted_html,
-            true,
-            &csp_policy,
-            None,
-        )
-        .await),
+        Ok(exec) => {
+            let themes_dir = themes_root.as_ref().map(|Extension(r)| r.0.as_path());
+            let plugins_dir = themes_dir
+                .and_then(|p| p.parent())
+                .map(|p| p.join("plugins"));
+            Ok(format_route_output(
+                &db,
+                themes_dir,
+                exec.output,
+                RouteOutputOptions {
+                    render_trusted_html: exec.render_trusted_html,
+                    allow_html_document: true,
+                    allow_theme_layout: false,
+                    plugin_template_owner: is_plugin.then_some(owner_id.as_str()),
+                    plugins_root: plugins_dir.as_deref(),
+                    csp_policy: &csp_policy,
+                    customer: None,
+                },
+            )
+            .await)
+        }
         Err((st, err_resp)) => Ok((st, no_store_nosniff_headers(), Json(err_resp)).into_response()),
     }
 }
@@ -190,10 +203,15 @@ pub(super) async fn execute_api_post_after_auth(
                 &db,
                 None,
                 exec.output,
-                exec.render_trusted_html,
-                false,
-                &csp_policy,
-                None,
+                RouteOutputOptions {
+                    render_trusted_html: exec.render_trusted_html,
+                    allow_html_document: false,
+                    allow_theme_layout: false,
+                    plugin_template_owner: None,
+                    plugins_root: None,
+                    csp_policy: &csp_policy,
+                    customer: None,
+                },
             )
             .await)
         }

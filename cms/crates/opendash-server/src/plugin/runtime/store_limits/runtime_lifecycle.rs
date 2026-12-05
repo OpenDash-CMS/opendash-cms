@@ -15,6 +15,16 @@ impl PluginRuntime {
         self
     }
 
+    pub fn with_plugins_root(mut self, plugins_root: PathBuf) -> Self {
+        self.plugins_root = Some(plugins_root);
+        self
+    }
+
+    pub fn with_themes_root(mut self, themes_root: PathBuf) -> Self {
+        self.themes_root = Some(themes_root);
+        self
+    }
+
     pub async fn invalidate_worker_pool(&self) {
         self.worker_pool.invalidate_all().await;
     }

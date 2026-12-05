@@ -317,13 +317,13 @@ fn read_dev_theme_package_on_parser_stack(
         page_layouts.insert(layout.key.clone(), src);
     }
 
-    // Loader templates (partials/**, layouts/**, macros/**)
+    // Loader templates (partials/**, layouts/**, macros/**, templates/plugins/**)
     let mut loader_templates = BTreeMap::new();
-    for subdir in ["partials", "layouts", "macros"] {
+    for subdir in ["partials", "layouts", "macros", "templates"] {
         let mut rel_paths = Vec::new();
         scan_contract_subdir_files(canonical_root, subdir, 0, &mut rel_paths)?;
         for rel in rel_paths {
-            if !rel.ends_with(".html") {
+            if !crate::theme::is_loader_template_path(&rel) {
                 continue;
             }
             validate_theme_relative_path(&rel).map_err(str::to_owned)?;
@@ -460,4 +460,29 @@ fn read_dev_theme_package_on_parser_stack(
         effective_assets,
         custom_icons,
     })
+}
+
+pub(super) fn read_dev_plugin_templates_from_root(
+    root: &Path,
+) -> Result<BTreeMap<String, String>, String> {
+    if !root.join("templates").is_dir() {
+        return Ok(BTreeMap::new());
+    }
+    let mut rels = Vec::new();
+    scan_contract_subdir_files(root, "templates", 0, &mut rels)?;
+    let mut out = BTreeMap::new();
+    for rel in rels {
+        let Some(sub) = rel.strip_prefix("templates/") else {
+            continue;
+        };
+        if !rel.ends_with(".html") {
+            continue;
+        }
+        let (bytes, _, _) =
+            read_bounded_contract_file(root, &rel, crate::package::V2_MAX_TEXT_BYTES)?;
+        let src = String::from_utf8(bytes)
+            .map_err(|_| format!("Template '{rel}' must be valid UTF-8."))?;
+        out.insert(sub.to_owned(), src);
+    }
+    Ok(out)
 }

@@ -266,6 +266,11 @@ pub enum HostReadRequest {
         email: String,
         password: String,
     },
+    TemplateRender {
+        template: String,
+        #[serde(default)]
+        data: Value,
+    },
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -501,6 +506,11 @@ pub enum HostOperationRequest {
     CustomerVerifyPassword {
         email: String,
         password: String,
+    },
+    TemplateRender {
+        template: String,
+        #[serde(default)]
+        data: Value,
     },
     Log {
         level: String,

@@ -344,10 +344,7 @@ pub(super) async fn format_route_output(
     db: &SqlitePool,
     themes_root: Option<&std::path::Path>,
     output: Value,
-    render_trusted_html: bool,
-    allow_html_document: bool,
-    csp_policy: &crate::routes::public::PublicCspPolicy,
-    customer: Option<&crate::storage::customers::CustomerView>,
+    opts: RouteOutputOptions<'_>,
 ) -> Response {
     let Some(obj) = output.as_object() else {
         let bytes = serde_json::to_vec(&output).unwrap_or_else(|_| b"null".to_vec());
@@ -390,6 +387,7 @@ pub(super) async fn format_route_output(
     }
 
     let status = StatusCode::from_u16(raw_status.unwrap_or(200)).unwrap_or(StatusCode::OK);
+    let has_template = obj.get("template").and_then(Value::as_str).is_some();
     let content_type =
         obj.get("content_type")
             .and_then(Value::as_str)
@@ -397,7 +395,7 @@ pub(super) async fn format_route_output(
                 "application/json"
             } else if obj.get("body_base64").is_some() {
                 "application/octet-stream"
-            } else if obj.get("body").is_some() {
+            } else if obj.get("body").is_some() || has_template {
                 "text/html"
             } else {
                 "application/json"
@@ -466,18 +464,8 @@ pub(super) async fn format_route_output(
             }
             (status, base_headers, body).into_response()
         }
-        "text/html" if allow_html_document => {
-            render_trusted_layout_doc(
-                db,
-                themes_root,
-                obj,
-                status,
-                base_headers,
-                render_trusted_html,
-                csp_policy,
-                customer,
-            )
-            .await
+        "text/html" if opts.allow_html_document => {
+            render_trusted_layout_doc(db, themes_root, obj, status, base_headers, &opts).await
         }
         _ => json_error_response(
             StatusCode::BAD_GATEWAY,

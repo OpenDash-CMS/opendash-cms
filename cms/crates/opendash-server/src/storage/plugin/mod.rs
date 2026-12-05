@@ -1,6 +1,7 @@
 mod cron;
 mod editor_ops;
 mod read;
+mod revision_templates;
 mod types;
 mod uninstall;
 mod write;
@@ -8,6 +9,7 @@ mod write;
 pub use cron::*;
 pub use editor_ops::*;
 pub use read::*;
+pub use revision_templates::{install_plugin_revision, install_plugin_revision_with_l10n};
 pub use types::*;
 pub use uninstall::*;
 pub use write::*;

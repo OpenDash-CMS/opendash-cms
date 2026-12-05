@@ -292,9 +292,16 @@ pub(crate) fn validate_and_build_loader_composition(
         collect_refs_in_stmts(std::slice::from_ref(&ast), &mut refs);
         for target in refs {
             if !theme_files.contains_key(&target) {
-                return Err(
-                    "An inherited or loaded template (extends/include/import) does not exist in the theme.",
-                );
+                let allow_plugin_base = tpl_name.starts_with("templates/plugins/")
+                    && !target.starts_with("layouts/")
+                    && !target.starts_with("partials/")
+                    && !target.starts_with("macros/")
+                    && !target.starts_with("__part/");
+                if !allow_plugin_base {
+                    return Err(
+                        "An inherited or loaded template (extends/include/import) does not exist in the theme.",
+                    );
+                }
             }
         }
         if !tpl_src.trim().is_empty() {
@@ -323,6 +330,35 @@ pub(crate) fn validate_and_build_loader_composition(
         uses_recent_posts: true,
         uses_taxonomies: true,
     })
+}
+
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn render_plugin_csec_template_with_cache(
+    plugin_id: &str,
+    rel_path: &str,
+    source: &str,
+    combined_digest: &str,
+    loader_templates: &BTreeMap<String, String>,
+    policy: &ThemeUrlPolicy,
+    context: &serde_json::Value,
+    slot_html: Option<&str>,
+    fmt_cfg: &RenderFormattingConfig,
+    budget: &mut super::super::RenderBudget,
+    query_bridge: Option<&Arc<dyn super::super::TemplateQueryExecutor>>,
+) -> Result<String, &'static str> {
+    let target_key = format!("plugin:{plugin_id}:{rel_path}");
+    let kind = CsecContentKind::Index;
+    let compiled = ThemeCompositionCache::global().get_or_compile_with_loader(
+        combined_digest,
+        &target_key,
+        source,
+        &BTreeMap::new(),
+        loader_templates,
+        kind,
+        policy,
+    )?;
+    let mj_ctx = crate::template_sec::json_to_safe_value(context);
+    compiled.render_with_config_budget_and_queries(mj_ctx, slot_html, budget, fmt_cfg, query_bridge)
 }
 
 fn generate_preview_nonce() -> Result<String, &'static str> {

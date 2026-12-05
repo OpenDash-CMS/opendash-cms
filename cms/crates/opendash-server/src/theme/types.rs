@@ -475,11 +475,8 @@ fn validate_theme_files_detailed_inner(
             })?;
             opendash_core::icons::sanitize_custom_svg_icon(icon_name, raw_svg)
                 .map_err(|msg| bad_request_err(path, "invalid_svg_icon", msg))?;
-        } else if path.ends_with(".html")
-            && matches!(
-                path.split('/').next().unwrap_or(""),
-                "partials" | "layouts" | "macros" | "template-part"
-            )
+        } else if is_loader_template_path(path)
+            || (path.ends_with(".html") && path.split('/').next().unwrap_or("") == "template-part")
         {
             std::str::from_utf8(raw).map_err(|_| {
                 bad_request_err(path, "invalid_utf8", "HTML template must be valid UTF-8.")

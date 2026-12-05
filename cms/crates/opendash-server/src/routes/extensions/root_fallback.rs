@@ -294,6 +294,8 @@ pub(crate) async fn try_dispatch_root_get(
         None,
         customer.as_ref(),
     );
+    let is_plugin = resolved.owner.kind == opendash_core::hooks::ExtensionOwnerKind::Plugin;
+    let owner_id = resolved.owner.id.clone();
     let resp = match state
         .hooks
         .execute_resolved_route(
@@ -311,10 +313,15 @@ pub(crate) async fn try_dispatch_root_get(
                 &state.db,
                 themes_root,
                 exec.output,
-                exec.render_trusted_html,
-                true,
-                csp_policy,
-                customer.as_ref(),
+                RouteOutputOptions {
+                    render_trusted_html: exec.render_trusted_html,
+                    allow_html_document: true,
+                    allow_theme_layout: true,
+                    plugin_template_owner: is_plugin.then_some(owner_id.as_str()),
+                    plugins_root: Some(state.plugin_manager.plugins_root()),
+                    csp_policy,
+                    customer: customer.as_ref(),
+                },
             )
             .await
         }
@@ -399,6 +406,8 @@ pub(crate) async fn try_dispatch_root_mutation(
             Some(parsed_parts),
             None,
         );
+        let is_plugin = resolved.owner.kind == opendash_core::hooks::ExtensionOwnerKind::Plugin;
+        let owner_id = resolved.owner.id.clone();
         let principal = principal_for_role(actor.user.role);
         let resp = match state
             .hooks
@@ -417,10 +426,15 @@ pub(crate) async fn try_dispatch_root_mutation(
                     &state.db,
                     themes_root,
                     exec.output,
-                    exec.render_trusted_html,
-                    true,
-                    csp_policy,
-                    None,
+                    RouteOutputOptions {
+                        render_trusted_html: exec.render_trusted_html,
+                        allow_html_document: true,
+                        allow_theme_layout: true,
+                        plugin_template_owner: is_plugin.then_some(owner_id.as_str()),
+                        plugins_root: Some(state.plugin_manager.plugins_root()),
+                        csp_policy,
+                        customer: None,
+                    },
                 )
                 .await
             }
@@ -511,6 +525,8 @@ pub(crate) async fn try_dispatch_root_mutation(
         Some(parsed_parts),
         customer.as_ref(),
     );
+    let is_plugin = resolved.owner.kind == opendash_core::hooks::ExtensionOwnerKind::Plugin;
+    let owner_id = resolved.owner.id.clone();
     let resp = match state
         .hooks
         .execute_resolved_route(
@@ -528,10 +544,15 @@ pub(crate) async fn try_dispatch_root_mutation(
                 &state.db,
                 themes_root,
                 exec.output,
-                exec.render_trusted_html,
-                true,
-                csp_policy,
-                customer.as_ref(),
+                RouteOutputOptions {
+                    render_trusted_html: exec.render_trusted_html,
+                    allow_html_document: true,
+                    allow_theme_layout: true,
+                    plugin_template_owner: is_plugin.then_some(owner_id.as_str()),
+                    plugins_root: Some(state.plugin_manager.plugins_root()),
+                    csp_policy,
+                    customer: customer.as_ref(),
+                },
             )
             .await
         }

@@ -4,10 +4,9 @@ use super::*;
 pub struct PublicCompositionBudget {
     pub render_budget: page::RenderBudget,
     pub(in crate::storage) expansions: usize,
-    pub(in crate::storage) shared_l10n:
-        BTreeMap<String, std::sync::Arc<opendash_core::l10n::Catalog>>,
-    pub(in crate::storage) shared_locale_code: String,
-    pub(in crate::storage) shared_domain: Option<String>,
+    pub(crate) shared_l10n: BTreeMap<String, std::sync::Arc<opendash_core::l10n::Catalog>>,
+    pub(crate) shared_locale_code: String,
+    pub(crate) shared_domain: Option<String>,
     pub(in crate::storage) shared_locale: Option<minijinja::Value>,
     pub rendered_parts: Vec<String>,
 }

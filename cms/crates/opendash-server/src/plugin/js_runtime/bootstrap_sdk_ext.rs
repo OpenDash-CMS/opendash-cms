@@ -170,6 +170,13 @@ pub(super) const OD_BOOTSTRAP_SDK_EXT_JS: &str = r#"
           }).data;
         },
       }),
+      renderTemplate(name, data) {
+        return _invoke({
+          op: "template_render",
+          template: String(name == null ? "" : name),
+          data: data !== undefined && data !== null ? data : {},
+        }).data;
+      },
     };
   };
 })();

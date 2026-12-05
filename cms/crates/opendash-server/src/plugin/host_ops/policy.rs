@@ -185,6 +185,9 @@ pub fn check_read_policy(
         | HostReadRequest::CustomerVerifyPassword { .. }) => {
             check_customer_read_policy(manifest, execution_mode, action_caps, req)?;
         }
+        HostReadRequest::TemplateRender { .. } => {
+            template_ops::check_template_render_policy(execution_mode)?;
+        }
     }
     Ok(())
 }
@@ -531,6 +534,9 @@ pub fn handle_host_call(ctx: &mut HostContext, req_json: &str) -> HostOperationR
             html,
             reply_to,
         } => handle_mail_send(ctx, to, subject, text, html, reply_to),
+        HostOperationRequest::TemplateRender { template, data } => {
+            dispatch_host_read(ctx, HostReadRequest::TemplateRender { template, data })
+        }
         HostOperationRequest::Log { level, message } => {
             if ctx.execution_mode == HookExecutionMode::FilterContactBeforeSubmit {
                 return HostOperationResponse::err(

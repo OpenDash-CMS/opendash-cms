@@ -242,14 +242,34 @@ pub async fn load_entry_render_snapshot_with_options_and_customer(
         }
     };
     let candidates = overrides::build_candidates(&context)?;
-    let resolution = overrides::resolve_template_2axis_on_connection(
-        &mut tx,
-        &candidates,
-        active.as_ref().map(|v| &v.templates),
-        active.as_ref().map(|v| &v.parts),
-        active.as_ref().map(|v| &v.page_layouts),
-    )
-    .await?;
+    let (cpt_candidates, generic_candidates): (Vec<_>, Vec<_>) = candidates
+        .into_iter()
+        .partition(|c| c.content_type.is_some() || c.kind == TemplateCandidateKind::SingleCustom);
+    let is_plugin_cpt = matches!(
+        effective_schema.base.owner,
+        opendash_core::registry::ResourceOwner::Plugin(_)
+    ) && entry.content_type_key != "page";
+    let mut resolution = if is_plugin_cpt {
+        overrides::resolve_template_2axis_on_connection(
+            &mut tx,
+            &cpt_candidates,
+            active.as_ref().map(|v| &v.templates),
+            active.as_ref().map(|v| &v.parts),
+            active.as_ref().map(|v| &v.page_layouts),
+        )
+        .await?
+    } else {
+        let mut all = cpt_candidates;
+        all.extend(generic_candidates.clone());
+        overrides::resolve_template_2axis_on_connection(
+            &mut tx,
+            &all,
+            active.as_ref().map(|v| &v.templates),
+            active.as_ref().map(|v| &v.parts),
+            active.as_ref().map(|v| &v.page_layouts),
+        )
+        .await?
+    };
     let mut render_budget = crate::page::RenderBudget::new();
     populate_entry_render_budget(
         &mut tx,
@@ -260,6 +280,22 @@ pub async fn load_entry_render_snapshot_with_options_and_customer(
     )
     .await?;
     tx.commit().await?;
+    if is_plugin_cpt
+        && matches!(resolution, overrides::TemplateResolution::CoreFallback)
+        && let opendash_core::registry::ResourceOwner::Plugin(ref plugin_id) =
+            effective_schema.base.owner
+    {
+        let fallback_name = format!("single-{}.html", entry.content_type_key);
+        resolution = crate::storage::plugin_templates::resolve_plugin_cpt_fallback(
+            db,
+            themes_root,
+            active.as_ref(),
+            plugin_id,
+            &fallback_name,
+            &generic_candidates,
+        )
+        .await?;
+    }
     let body = super::entry_builder_body::render_public_entry_builder_body(
         db,
         &entry,

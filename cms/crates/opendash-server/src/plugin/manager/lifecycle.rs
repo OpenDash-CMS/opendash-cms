@@ -64,6 +64,8 @@ impl PluginManager {
             db_pool,
             runtime: PluginRuntime::with_secrets_root(secrets_root.clone())
                 .with_plugin_db_root(plugin_dbs_root)
+                .with_plugins_root(plugins_root.clone())
+                .with_themes_root(themes_root.clone())
                 .with_smtp_service(smtp_svc),
             active_action_leases: std::sync::Arc::new(std::sync::Mutex::new(
                 std::collections::HashSet::new(),
@@ -82,7 +84,8 @@ impl PluginManager {
 
 impl PluginManager {
     pub fn with_themes_root(mut self, themes_root: PathBuf) -> Self {
-        self.themes_root = themes_root;
+        self.themes_root = themes_root.clone();
+        self.runtime = self.runtime.with_themes_root(themes_root);
         self
     }
 

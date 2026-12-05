@@ -162,10 +162,15 @@ async fn execute_public_post(
                 &db,
                 None,
                 exec.output,
-                exec.render_trusted_html,
-                false,
-                &csp_policy,
-                customer.as_ref(),
+                RouteOutputOptions {
+                    render_trusted_html: exec.render_trusted_html,
+                    allow_html_document: false,
+                    allow_theme_layout: false,
+                    plugin_template_owner: None,
+                    plugins_root: None,
+                    csp_policy: &csp_policy,
+                    customer: customer.as_ref(),
+                },
             )
             .await)
         }

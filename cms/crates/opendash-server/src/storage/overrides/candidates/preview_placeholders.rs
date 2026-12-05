@@ -327,14 +327,19 @@ pub async fn inspect_public_surfaces_and_precompile(
             .await?;
             is_canvas_resolved_key(active, target_key)
         }
-        TemplateResolution::CoreFallback => {
+        TemplateResolution::PluginFallback { .. } | TemplateResolution::CoreFallback => {
             acc.loop_projection = opendash_core::builder::LoopProjection::all();
             false
         }
     };
 
     let mut shell_part_present = false;
-    if !body_canvas_layout && !matches!(resolution, TemplateResolution::ActiveTheme { .. }) {
+    if !body_canvas_layout
+        && !matches!(
+            resolution,
+            TemplateResolution::ActiveTheme { .. } | TemplateResolution::PluginFallback { .. }
+        )
+    {
         let part_url_policy = url_policy.without_cpt_entry_fields();
         let (has_header, compiled_header) = inspect_part_slot_in_tx(
             &mut tx,

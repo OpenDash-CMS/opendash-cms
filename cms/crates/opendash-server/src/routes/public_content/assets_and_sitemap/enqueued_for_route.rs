@@ -275,21 +275,57 @@ pub(crate) async fn render_canonical_archive(
         Some(preview)
     } else {
         match themes_root {
-            Some(Extension(root)) => theme_storage::load_render_theme(&db, &root.0).await?,
+            Some(Extension(ref root)) => theme_storage::load_render_theme(&db, &root.0).await?,
             None => None,
         }
     };
     let candidates = overrides::build_candidates(&PublicTemplateContext::Archive {
         content_type: type_key.clone(),
     })?;
-    let resolution = overrides::resolve_template_2axis(
-        &db,
-        &candidates,
-        active_v3.as_ref().map(|v| &v.templates),
-        active_v3.as_ref().map(|v| &v.parts),
-        active_v3.as_ref().map(|v| &v.page_layouts),
-    )
-    .await?;
+    let (cpt_candidates, generic_candidates): (Vec<_>, Vec<_>) = candidates
+        .into_iter()
+        .partition(|c| c.content_type.is_some());
+    let is_plugin_cpt = matches!(
+        effective_schema.base.owner,
+        opendash_core::registry::ResourceOwner::Plugin(_)
+    );
+    let mut resolution = if is_plugin_cpt {
+        overrides::resolve_template_2axis(
+            &db,
+            &cpt_candidates,
+            active_v3.as_ref().map(|v| &v.templates),
+            active_v3.as_ref().map(|v| &v.parts),
+            active_v3.as_ref().map(|v| &v.page_layouts),
+        )
+        .await?
+    } else {
+        let mut all = cpt_candidates;
+        all.extend(generic_candidates.clone());
+        overrides::resolve_template_2axis(
+            &db,
+            &all,
+            active_v3.as_ref().map(|v| &v.templates),
+            active_v3.as_ref().map(|v| &v.parts),
+            active_v3.as_ref().map(|v| &v.page_layouts),
+        )
+        .await?
+    };
+    if is_plugin_cpt
+        && matches!(resolution, overrides::TemplateResolution::CoreFallback)
+        && let opendash_core::registry::ResourceOwner::Plugin(ref plugin_id) =
+            effective_schema.base.owner
+    {
+        let fallback_name = format!("archive-{type_key}.html");
+        resolution = crate::storage::plugin_templates::resolve_plugin_cpt_fallback(
+            &db,
+            themes_root.as_ref().map(|Extension(root)| root.0.as_path()),
+            active_v3.as_ref(),
+            plugin_id,
+            &fallback_name,
+            &generic_candidates,
+        )
+        .await?;
+    }
     let pre_inspected = template_data::inspect_surface_for_resolution(
         &db,
         &resolution,
