@@ -458,3 +458,22 @@ pub async fn quick_update_variant(
         version: new_ver,
     })
 }
+
+pub async fn find_product_entry_id_by_slug(
+    db: &SqlitePool,
+    slug: &str,
+    locale: Option<&str>,
+) -> ApiResult<Option<i64>> {
+    let found = sqlx::query_scalar::<_, i64>(
+        "SELECT id FROM content_entries
+          WHERE content_type_key = 'product' AND slug = ? AND (? IS NULL OR locale = ?)
+            AND trashed_at IS NULL
+          LIMIT 1",
+    )
+    .bind(slug)
+    .bind(locale)
+    .bind(locale)
+    .fetch_optional(db)
+    .await?;
+    Ok(found)
+}

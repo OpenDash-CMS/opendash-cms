@@ -15,7 +15,7 @@ use crate::{
     },
 };
 
-use super::{tools_content, tools_design, tools_plugin, tools_site, tools_theme};
+use super::{tools_commerce, tools_content, tools_design, tools_plugin, tools_site, tools_theme};
 
 pub(super) fn ok_text(text: String) -> Value {
     json!({
@@ -39,6 +39,7 @@ pub fn list_http_resources_json() -> Value {
     json!({
         "resources": [
             { "uri": "opendash://site/overview", "name": "Site Overview", "mimeType": "application/json" },
+            { "uri": "opendash://commerce/overview", "name": "Commerce Overview", "mimeType": "application/json" },
             { "uri": "opendash://theme/active", "name": "Active Theme Options", "mimeType": "application/json" },
             { "uri": "opendash://blocks/catalog", "name": "Active Block Catalog", "mimeType": "application/json" },
             { "uri": "opendash://patterns/library", "name": "Theme & Site Pattern Library", "mimeType": "application/json" },
@@ -110,6 +111,12 @@ pub async fn read_http_resource(state: &AppState, uri: &str) -> Result<Value, St
             serde_json::to_string_pretty(&menus).unwrap_or_default()
         }
         "opendash://docs/ai" => ai_docs_markdown().to_string(),
+        "opendash://commerce/overview" => {
+            let overview = crate::storage::commerce::get_commerce_overview(&state.db, Some("30d"))
+                .await
+                .map_err(|e| e.1.to_string())?;
+            serde_json::to_string_pretty(&overview).unwrap_or_default()
+        }
         _ if uri.starts_with("opendash://schemas/") => {
             let kind = uri.trim_start_matches("opendash://schemas/");
             let schema =
@@ -211,7 +218,11 @@ pub fn list_http_tools_json() -> Value {
             tool("delete_plugin_file", "Delete a non-essential plugin source file (requires plugin_code:write).", json!({ "slug": { "type": "string" }, "path": { "type": "string" } }), vec!["slug", "path"]),
             tool("validate_plugin", "Validate a folder plugin manifest and JS entrypoint on disk.", json!({ "slug": { "type": "string" } }), vec!["slug"]),
             tool("reload_plugin", "Reload, resync, and evict warm workers for a folder plugin (requires plugin_code:write).", json!({ "slug": { "type": "string" } }), vec!["slug"]),
-            tool("toggle_plugin", "Enable or disable a plugin (requires plugin_code:write).", json!({ "slug": { "type": "string" }, "enabled": { "type": "boolean" } }), vec!["slug", "enabled"])
+            tool("toggle_plugin", "Enable or disable a plugin (requires plugin_code:write).", json!({ "slug": { "type": "string" }, "enabled": { "type": "boolean" } }), vec!["slug", "enabled"]),
+            tool("commerce_overview", "Get core e-commerce revenue, orders, and stock metrics (requires site:read).", json!({ "range": { "type": "string", "enum": ["7d", "30d", "90d", "all"] } }), vec![]),
+            tool("commerce_upsert_product", "Create or update a product entry and its commerce options/variants (requires content:write; content:publish if status='published').", json!({ "entry_id": { "type": "integer" }, "slug": { "type": "string" }, "title": { "type": "string" }, "status": { "type": "string", "enum": ["draft", "published"] }, "locale": { "type": "string" }, "values": { "type": "object" }, "term_ids": { "type": "array", "items": { "type": "integer" } }, "commerce": { "type": "object" } }), vec!["slug", "title", "commerce"]),
+            tool("commerce_list_orders", "List store orders with optional filters (requires content:read).", json!({ "q": { "type": "string" }, "payment_status": { "type": "string" }, "fulfillment_status": { "type": "string" }, "page": { "type": "integer" }, "limit": { "type": "integer" } }), vec![]),
+            tool("commerce_adjust_inventory", "Adjust stock quantity for a tracked product variant with ledger entry (requires content:write).", json!({ "variant_id": { "type": "integer" }, "delta_qty": { "type": "integer" }, "set_stock_qty": { "type": "integer" }, "note": { "type": "string" }, "expected_version": { "type": "integer" } }), vec!["variant_id", "expected_version"])
         ]
     }))
 }
@@ -234,6 +245,9 @@ pub async fn call_http_tool(
         return res;
     }
     if let Some(res) = tools_design::handle(state, headers, actor, &themes_root, name, args).await {
+        return res;
+    }
+    if let Some(res) = tools_commerce::handle(state, headers, actor, name, args).await {
         return res;
     }
     if let Some(res) = tools_site::handle(state, headers, actor, &themes_root, name, args).await {

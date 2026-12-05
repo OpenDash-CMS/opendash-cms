@@ -55,7 +55,25 @@ pub async fn toggle_commerce(
     enabled: bool,
 ) -> ApiResult<CommerceToggleOutcome> {
     let mut tx = crate::storage::taxonomy::begin_admin_write(db, actor, false).await?;
+    toggle_commerce_in_tx(&mut tx, enabled).await?;
 
+    let active_product_count: i64 = sqlx::query_scalar(
+        "SELECT COUNT(*) FROM content_entries WHERE content_type_key = 'product' AND trashed_at IS NULL",
+    )
+    .fetch_one(&mut *tx)
+    .await?;
+    tx.commit().await?;
+    crate::cache::SiteCacheEpoch::global().bump();
+    Ok(CommerceToggleOutcome {
+        enabled,
+        active_product_count,
+    })
+}
+
+pub(crate) async fn toggle_commerce_in_tx(
+    tx: &mut sqlx::SqliteConnection,
+    enabled: bool,
+) -> ApiResult<()> {
     if enabled {
         let existing_ct_owner: Option<String> =
             sqlx::query_scalar("SELECT owner_kind FROM content_types WHERE key = 'product'")
@@ -251,18 +269,7 @@ pub async fn toggle_commerce(
         crate::storage::settings::set_commerce_enabled_in_conn(&mut *tx, false).await?;
         crate::storage::search::sync_entries_for_type_in_conn(&mut *tx, "product").await?;
     }
-
-    let active_product_count: i64 = sqlx::query_scalar(
-        "SELECT COUNT(*) FROM content_entries WHERE content_type_key = 'product' AND trashed_at IS NULL",
-    )
-    .fetch_one(&mut *tx)
-    .await?;
-    tx.commit().await?;
-    crate::cache::SiteCacheEpoch::global().bump();
-    Ok(CommerceToggleOutcome {
-        enabled,
-        active_product_count,
-    })
+    Ok(())
 }
 
 pub async fn purge_commerce_data(db: &SqlitePool, actor: &SessionContext) -> ApiResult<()> {

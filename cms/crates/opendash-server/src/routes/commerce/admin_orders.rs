@@ -253,7 +253,7 @@ pub async fn update_order_shipping_handler(
 pub async fn resend_order_email_handler(
     crate::operations::AdmittedMutation(lease): crate::operations::AdmittedMutation,
     State(state): State<AppState>,
-    smtp: Option<axum::Extension<std::sync::Arc<crate::smtp::SmtpService>>>,
+    smtp: Option<Extension<crate::smtp::SmtpService>>,
     headers: HeaderMap,
     HostPath(id): HostPath<i64>,
     HostJson(input): HostJson<commerce_storage::ResendOrderEmailInput>,
@@ -262,7 +262,7 @@ pub async fn resend_order_email_handler(
     ensure_not_safe_mode(&state)?;
     let (detail, job) =
         commerce_storage::queue_resend_order_email(&state.db, &actor, id, input.kind).await?;
-    if let Some(axum::Extension(smtp_svc)) = smtp {
+    if let Some(Extension(smtp_svc)) = smtp {
         smtp_svc.spawn_commerce_order_email(job, lease);
     }
     Ok((

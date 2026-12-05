@@ -220,8 +220,17 @@ pub async fn replace_shipping_zones(
     actor: &SessionContext,
     raw_zones: &[ShippingZoneInput],
 ) -> ApiResult<Vec<ShippingZoneDto>> {
-    let zones = validate_zones(raw_zones)?;
     let mut tx = crate::storage::taxonomy::begin_admin_write(db, actor, false).await?;
+    let updated = replace_shipping_zones_in_tx(&mut tx, raw_zones).await?;
+    tx.commit().await?;
+    Ok(updated)
+}
+
+pub(crate) async fn replace_shipping_zones_in_tx(
+    tx: &mut SqliteConnection,
+    raw_zones: &[ShippingZoneInput],
+) -> ApiResult<Vec<ShippingZoneDto>> {
+    let zones = validate_zones(raw_zones)?;
 
     let existing_zones: HashSet<i64> =
         sqlx::query_scalar::<_, i64>("SELECT id FROM commerce_shipping_zones")
@@ -337,8 +346,7 @@ pub async fn replace_shipping_zones(
         }
     }
 
-    let updated = list_shipping_zones_in_conn(&mut tx).await?;
-    tx.commit().await?;
+    let updated = list_shipping_zones_in_conn(&mut *tx).await?;
     Ok(updated)
 }
 

@@ -15,7 +15,7 @@ use crate::{
     media::{decode_base64, upload_image_bytes},
     routes::api_v1::record_bearer_audit,
     storage::{
-        blueprint::apply_blueprint,
+        blueprint::{BlueprintApplyError, BlueprintApplyOptions, apply_blueprint_with_options},
         media::list_filtered as list_media_filtered,
         menu::{
             MenuItemInput, create_menu_admin, put_menu_slots_for_locale, update_menu_with_title,
@@ -377,6 +377,16 @@ async fn blueprint_apply(
     else {
         return err_text("Invalid 'blueprint' payload.".into());
     };
+    let publishes_commerce = bp
+        .commerce
+        .as_ref()
+        .is_some_and(|c| c.products.iter().any(|p| p.status.as_deref() == Some("published")));
+    if publishes_commerce
+        && let Err(e) =
+            crate::auth::require_api_scope(headers, &state.db, ApiScope::ContentPublish).await
+    {
+        return err_text(e.1.to_string());
+    }
     let dry_run = args
         .get("dry_run")
         .and_then(Value::as_bool)
@@ -385,7 +395,11 @@ async fn blueprint_apply(
         Some("create_only") => BlueprintApplyMode::CreateOnly,
         _ => BlueprintApplyMode::Upsert,
     };
-    match apply_blueprint(&state.db, themes_root, &bp, mode, dry_run).await {
+    let opts = BlueprintApplyOptions {
+        forbid_commerce_admin: true,
+        ..Default::default()
+    };
+    match apply_blueprint_with_options(&state.db, themes_root, &bp, mode, dry_run, &opts).await {
         Ok(report) => {
             if !dry_run {
                 crate::cache::SiteCacheEpoch::global().bump();
@@ -393,6 +407,7 @@ async fn blueprint_apply(
             record_bearer_audit(&state.db, actor, "MCP", "blueprint_apply", StatusCode::OK).await;
             ok_json(serde_json::to_value(report).unwrap_or_default())
         }
+        Err(BlueprintApplyError::Forbidden(msg)) => err_text(msg),
         Err(e) => err_text(format!("{e:?}")),
     }
 }

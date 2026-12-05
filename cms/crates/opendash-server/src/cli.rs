@@ -276,6 +276,7 @@ fn execute_blueprint_cli(
         let opts = crate::storage::blueprint::BlueprintApplyOptions {
             assets_root,
             uploads_root: Some(paths.uploads_dir()),
+            ..Default::default()
         };
         match crate::storage::blueprint::apply_blueprint_with_options(
             &db,

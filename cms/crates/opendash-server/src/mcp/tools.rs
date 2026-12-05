@@ -21,6 +21,58 @@ pub fn list_tools_json() -> Value {
     super::seo_tools::add_seo_tools(json!({
         "tools": [
             {
+                "name": "commerce_overview",
+                "description": "Get store analytics overview (requires site:read).",
+                "inputSchema": {
+                    "type": "object",
+                    "properties": { "range": { "type": "string", "enum": ["7d", "30d", "90d", "all"] } }
+                }
+            },
+            {
+                "name": "commerce_upsert_product",
+                "description": "Create or update a product and its commerce metadata (requires content:write; content:publish to publish).",
+                "inputSchema": {
+                    "type": "object",
+                    "required": ["slug", "title", "commerce"],
+                    "properties": {
+                        "entry_id": { "type": "integer" },
+                        "slug": { "type": "string" },
+                        "title": { "type": "string" },
+                        "status": { "type": "string", "enum": ["draft", "published"] },
+                        "commerce": { "type": "object" }
+                    }
+                }
+            },
+            {
+                "name": "commerce_list_orders",
+                "description": "List store orders (requires content:read).",
+                "inputSchema": {
+                    "type": "object",
+                    "properties": {
+                        "q": { "type": "string" },
+                        "payment_status": { "type": "string" },
+                        "fulfillment_status": { "type": "string" },
+                        "page": { "type": "integer" },
+                        "limit": { "type": "integer" }
+                    }
+                }
+            },
+            {
+                "name": "commerce_adjust_inventory",
+                "description": "Adjust variant stock with CAS ledger audit (requires content:write).",
+                "inputSchema": {
+                    "type": "object",
+                    "required": ["variant_id", "expected_version"],
+                    "properties": {
+                        "variant_id": { "type": "integer" },
+                        "delta_qty": { "type": "integer" },
+                        "set_stock_qty": { "type": "integer" },
+                        "note": { "type": "string" },
+                        "expected_version": { "type": "integer" }
+                    }
+                }
+            },
+            {
                 "name": "docs_get",
                 "description": "Return concise AI-first OpenDash CMS documentation.",
                 "inputSchema": { "type": "object", "properties": {} }
@@ -137,7 +189,9 @@ pub fn call_tool(name: &str, args: &Value) -> Value {
             }
         }
         "theme_scaffold" => run_theme_scaffold(args),
-        "site_info" | "blueprint_apply" | "content_list" | "content_upsert" | "diagnostics_get" => {
+        "site_info" | "blueprint_apply" | "content_list" | "content_upsert" | "diagnostics_get"
+        | "commerce_overview" | "commerce_upsert_product" | "commerce_list_orders"
+        | "commerce_adjust_inventory" => {
             run_live_http_tool(name, args)
         }
         _ => text_err(format!("Unknown tool: {name}")),

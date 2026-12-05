@@ -15,6 +15,7 @@ use crate::{
 
 pub mod builder;
 pub mod design;
+pub mod commerce;
 pub mod entries;
 pub mod media;
 pub mod openapi;
@@ -160,7 +161,9 @@ pub async fn record_bearer_audit(
         return;
     }
     let channel = if method == "MCP" { "mcp" } else { "api_v1" };
-    let category = if target.contains("entries")
+    let category = if target.contains("commerce") {
+        "commerce"
+    } else if target.contains("entries")
         || target.contains("entry")
         || target.contains("translation")
         || target.contains("term")
@@ -224,6 +227,7 @@ pub fn router() -> Router<AppState> {
         .merge(crate::routes::seo_authoring::api_router())
         .merge(openapi::router())
         .merge(overview::router())
+        .merge(commerce::router())
         .merge(entries::router())
         .merge(builder::router())
         .merge(design::router())

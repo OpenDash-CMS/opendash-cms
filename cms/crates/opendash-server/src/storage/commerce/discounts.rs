@@ -213,6 +213,47 @@ pub async fn create_discount(
     Ok(dto)
 }
 
+pub(crate) async fn upsert_discount_in_tx(
+    tx: &mut SqliteConnection,
+    raw_input: DiscountInput,
+) -> ApiResult<DiscountDto> {
+    let input = normalize_discount_input(raw_input)?;
+    let id = sqlx::query_scalar::<_, i64>(
+        "INSERT INTO commerce_discounts
+         (code, kind, value_minor, min_subtotal_minor, max_uses, starts_at, ends_at, active)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+         ON CONFLICT(code) DO UPDATE SET
+           kind = excluded.kind,
+           value_minor = excluded.value_minor,
+           min_subtotal_minor = excluded.min_subtotal_minor,
+           max_uses = excluded.max_uses,
+           starts_at = excluded.starts_at,
+           ends_at = excluded.ends_at,
+           active = excluded.active
+         RETURNING id",
+    )
+    .bind(&input.code)
+    .bind(input.kind.as_str())
+    .bind(input.value_minor)
+    .bind(input.min_subtotal_minor)
+    .bind(input.max_uses)
+    .bind(&input.starts_at)
+    .bind(&input.ends_at)
+    .bind(if input.active { 1_i64 } else { 0_i64 })
+    .fetch_one(&mut *tx)
+    .await
+    .map_err(map_discount_db_err)?;
+
+    let row = sqlx::query(
+        "SELECT id, code, kind, value_minor, min_subtotal_minor, max_uses, used_count, starts_at, ends_at, active
+           FROM commerce_discounts WHERE id = ?",
+    )
+    .bind(id)
+    .fetch_one(&mut *tx)
+    .await?;
+    map_discount_row(&row)
+}
+
 pub async fn update_discount(
     db: &SqlitePool,
     actor: &SessionContext,

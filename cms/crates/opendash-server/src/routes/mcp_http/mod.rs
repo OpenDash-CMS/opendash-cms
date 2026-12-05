@@ -21,6 +21,7 @@ use crate::{
 };
 
 pub mod dispatch;
+mod tools_commerce;
 mod tools_content;
 mod tools_design;
 mod tools_plugin;

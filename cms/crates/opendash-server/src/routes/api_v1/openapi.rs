@@ -83,7 +83,14 @@ async fn openapi_spec(
         "/api/v1/plugins/{slug}/validate": { "post": { "summary": "Validate folder plugin on disk", "x-scope": "site:read" } },
         "/api/v1/plugins/{slug}/reload": { "post": { "summary": "Reload and sync folder plugin", "x-scope": "plugin_code:write" } },
         "/api/v1/plugins/{slug}/enable": { "post": { "summary": "Enable plugin", "x-scope": "plugin_code:write" } },
-        "/api/v1/plugins/{slug}/disable": { "post": { "summary": "Disable plugin", "x-scope": "plugin_code:write" } }
+        "/api/v1/plugins/{slug}/disable": { "post": { "summary": "Disable plugin", "x-scope": "plugin_code:write" } },
+        "/api/v1/commerce/overview": { "get": { "summary": "Commerce analytics overview", "x-scope": "site:read" } },
+        "/api/v1/commerce/products": { "get": { "summary": "List commerce products", "x-scope": "content:read" }, "post": { "summary": "Create product and commerce metadata (requires content:publish when published)", "x-scope": "content:write" } },
+        "/api/v1/commerce/products/{entry_id}": { "get": { "summary": "Get product entry and commerce metadata", "x-scope": "content:read" }, "put": { "summary": "Update product entry and commerce metadata", "x-scope": "content:write" } },
+        "/api/v1/commerce/orders": { "get": { "summary": "List commerce orders", "x-scope": "content:read" } },
+        "/api/v1/commerce/orders/{id}": { "get": { "summary": "Get commerce order detail", "x-scope": "content:read" } },
+        "/api/v1/commerce/orders/{id}/fulfillment": { "post": { "summary": "Update commerce order fulfillment status", "x-scope": "content:write" } },
+        "/api/v1/commerce/inventory/adjust": { "post": { "summary": "Adjust variant stock with CAS ledger entry", "x-scope": "content:write" } }
     }) {
         paths.extend(m);
     }

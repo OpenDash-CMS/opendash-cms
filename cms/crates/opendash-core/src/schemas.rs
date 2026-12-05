@@ -257,6 +257,17 @@ pub fn schema_json_for_kind(kind: &str) -> Option<Value> {
                     "properties": {
                         "home_page_slug": { "type": "string" }
                     }
+                },
+                "commerce": {
+                    "type": "object",
+                    "description": "Core E-Commerce setup & products (enabled/settings/shipping_zones/discounts require Admin session or CLI; Bearer tokens are limited to products).",
+                    "properties": {
+                        "enabled": { "type": "boolean" },
+                        "settings": { "type": "object" },
+                        "shipping_zones": { "type": "array", "items": { "type": "object" } },
+                        "discounts": { "type": "array", "items": { "type": "object" } },
+                        "products": { "type": "array", "items": { "type": "object" } }
+                    }
                 }
             }
         })),
@@ -296,6 +307,12 @@ pub fn ai_docs_markdown() -> &'static str {
   1. Scaffold/edit folder plugins via `/api/v1/plugins/*` (`POST /plugins`, `PUT/DELETE /plugins/{slug}/files/{*path}`, `POST /plugins/{slug}/files/batch`, `POST /plugins/{slug}/validate`, `POST /plugins/{slug}/reload`, `POST /plugins/{slug}/enable|disable`) or MCP tools (`list_plugins`, `create_plugin`, `list_plugin_files`, `read_plugin_file`, `write_theme_file`, `write_plugin_file`, `write_plugin_files`, `delete_plugin_file`, `validate_plugin`, `reload_plugin`, `toggle_plugin`).
   2. Author `manifest.json` (`manifest_schema: 3` or `4`, `entrypoint: "plugin.js"`) declaring `permissions.sqlite` (`db_read`/`db_write`/`db_migrate`/`db`), `permissions.mail_send`, `permissions.customer_read`/`customer_write`, `routes` (`GET|POST|PUT|PATCH|DELETE`, `"mount": "root"` for clean site URLs, or `"scoped"` under `/p/{pkg}/*`, `/api/p/{pkg}/*`, `/api/public/p/{pkg}/*`), `admin_extensions.admin_pages` (`declarative` or `iframe`), and `editor_panels` (`mode: "metabox"`).
   3. Inside `plugin.js`, use `od.db.{query,queryOne,exec,batch}` (isolated `<site_root>/database/plugins/<plugin_id>.db`), `od.crypto.{sha256,hmacSha256,randomBytes,timingSafeEqual,hashPassword,verifyPassword}`, `od.mail.send`, `od.customer.*` (public customer identity also in `payload.customer` and MiniJinja `od_customer()`), `od.renderTemplate(name, data)` (3-tier theme-overridable `templates/plugins/<id>/...` -> `plugin/templates/...`), and rich HTTP route responses (`status`, `headers`, `cookies`, `redirect`, `body_base64`, `content_type`, `body`, `template`, `data`, `layout`, `json`).
+
+## 5. Core E-Commerce Extension (`/api/v1/commerce/*`, MCP & `blueprint.commerce`)
+- **REST API v1 (`/api/v1/commerce/*`):**
+  - `GET /api/v1/commerce/overview` (`site:read`), `GET /api/v1/commerce/products` (`content:read`), `POST /api/v1/commerce/products` & `GET / PUT /api/v1/commerce/products/{entry_id}` (`12 MiB` body limit, `content:write`, plus **`content:publish`** required when creating/updating a published product, `ETag: "vN"` on `content_entries.version`), `GET /api/v1/commerce/orders`, `GET /api/v1/commerce/orders/{id}`, `POST /api/v1/commerce/orders/{id}/fulfillment` (`content:write` + `If-Match: "vN"`), and `POST /api/v1/commerce/inventory/adjust` (`content:write` + `If-Match: "vN"`).
+- **MCP Resources & Tools:** HTTP MCP exposes `opendash://commerce/overview` plus `commerce_overview`, `commerce_upsert_product` (enforces `content:publish` when `status == "published"`), `commerce_list_orders`, and `commerce_adjust_inventory`.
+- **Blueprint `commerce` Block:** `SiteBlueprintV1.commerce` accepts `products[]` (upserted atomically with `$media:<key>` support in offline CLI `--assets-dir` mode); administrative keys (`enabled`, `settings`, `shipping_zones`, `discounts`) are rejected for Bearer tokens (`403` / `forbid_bearer_token`) and permitted only via Admin Cookie session or offline CLI.
 "#
 }
 
@@ -362,5 +379,8 @@ mod tests {
         assert!(docs.contains("24 MiB"));
         assert!(docs.contains("2.5 MiB"));
         assert!(docs.contains("overrides/reset"));
+        assert!(docs.contains("/api/v1/commerce/overview"));
+        let bp_schema = schema_json_for_kind("blueprint").expect("blueprint schema");
+        assert!(bp_schema["properties"].get("commerce").is_some());
     }
 }
