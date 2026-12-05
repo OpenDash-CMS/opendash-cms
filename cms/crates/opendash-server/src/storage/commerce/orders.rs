@@ -1,4 +1,4 @@
-use std::collections::{BTreeMap, HashSet};
+use std::collections::BTreeMap;
 
 use opendash_core::commerce::{
     FulfillmentStatus, PaymentStatus, can_restock_on_transition, format_money,
@@ -15,7 +15,8 @@ use crate::{
 
 use super::{
     FulfillmentTransitionInput, OrderDetail, OrderNoteInput, OrderTransitionOutcome, PaymentAction,
-    PaymentTransitionInput, load_order_detail_in_conn, recompute_product_meta_stock_in_conn,
+    PaymentTransitionInput, issue_digital_grants_and_deliver_in_tx, load_order_detail_in_conn,
+    restock_order_items_in_tx, revoke_order_download_grants_in_tx,
 };
 
 pub async fn append_order_event(
@@ -94,53 +95,15 @@ pub async fn transition_order_fulfillment(
                 "invalid_order_transition: Không thể hoàn kho ở bước chuyển trạng thái này.",
             )
         })?;
-        let already: Option<i64> = sqlx::query_scalar(
-            "SELECT 1 FROM commerce_inventory_ledger WHERE order_id = ? AND reason IN ('cancel_restock', 'return_restock') LIMIT 1",
-        )
-        .bind(order_id)
-        .fetch_optional(&mut *tx)
-        .await?;
-        if already.is_none() {
-            let line_rows = sqlx::query(
-                "SELECT oi.entry_id, oi.variant_id, oi.qty, v.track_inventory
-                   FROM commerce_order_items oi
-                   JOIN commerce_variants v ON v.id = oi.variant_id
-                  WHERE oi.order_id = ? AND oi.variant_id IS NOT NULL",
-            )
-            .bind(order_id)
-            .fetch_all(&mut *tx)
-            .await?;
-            let mut affected_entries = HashSet::new();
-            for lr in line_rows {
-                if lr.try_get::<i64, _>("track_inventory")? == 0 {
-                    continue;
-                }
-                let vid: i64 = lr.try_get("variant_id")?;
-                let qty: i64 = lr.try_get("qty")?;
-                if let Some(eid) = lr.try_get::<Option<i64>, _>("entry_id")? {
-                    affected_entries.insert(eid);
-                }
-                sqlx::query("UPDATE commerce_variants SET stock_qty = stock_qty + ?, version = version + 1 WHERE id = ?")
-                    .bind(qty)
-                    .bind(vid)
-                    .execute(&mut *tx)
-                    .await?;
-                sqlx::query(
-                    "INSERT INTO commerce_inventory_ledger (variant_id, order_id, delta_qty, reason, actor_label)
-                     VALUES (?, ?, ?, ?, ?)",
-                )
-                .bind(vid)
-                .bind(order_id)
-                .bind(qty)
-                .bind(reason)
-                .bind(&actor.user.username)
-                .execute(&mut *tx)
+        restocked =
+            restock_order_items_in_tx(&mut tx, order_id, reason, &actor.user.username, None)
                 .await?;
-                restocked = true;
-            }
-            recompute_product_meta_stock_in_conn(&mut tx, &affected_entries, &BTreeMap::new())
-                .await?;
-        }
+    }
+    if matches!(
+        input.status,
+        FulfillmentStatus::Cancelled | FulfillmentStatus::Returned
+    ) {
+        revoke_order_download_grants_in_tx(&mut tx, order_id).await?;
     }
 
     sqlx::query(
@@ -255,20 +218,48 @@ pub async fn transition_order_payment(
         .map_err(ApiError::internal)?;
     let total_minor: i64 = row.try_get("total_minor")?;
     let payment_method: String = row.try_get("payment_method")?;
-    let rec_amount = input.amount_minor.unwrap_or(total_minor).max(0);
-
-    let (to, pay_row_status) = match input.action {
-        PaymentAction::MarkPaid => (PaymentStatus::Paid, "succeeded"),
-        PaymentAction::MarkFailed => (PaymentStatus::Failed, "failed"),
+    let (to, pay_row_status, rec_amount) = match input.action {
+        PaymentAction::MarkPaid => {
+            let amt = input.amount_minor.unwrap_or(total_minor).max(0);
+            validate_payment_transition(from, PaymentStatus::Paid).map_err(ApiError::conflict)?;
+            (PaymentStatus::Paid, "succeeded", amt)
+        }
+        PaymentAction::MarkFailed => {
+            let amt = input.amount_minor.unwrap_or(total_minor).max(0);
+            validate_payment_transition(from, PaymentStatus::Failed).map_err(ApiError::conflict)?;
+            (PaymentStatus::Failed, "failed", amt)
+        }
         PaymentAction::MarkRefunded => {
-            if rec_amount > 0 && rec_amount < total_minor && from == PaymentStatus::Paid {
-                (PaymentStatus::PartiallyRefunded, "refunded")
-            } else {
-                (PaymentStatus::Refunded, "refunded")
+            if !matches!(
+                from,
+                PaymentStatus::Paid | PaymentStatus::PartiallyRefunded
+            ) {
+                validate_payment_transition(from, PaymentStatus::Refunded)
+                    .map_err(ApiError::conflict)?;
             }
+            let already_refunded: i64 = sqlx::query_scalar(
+                "SELECT COALESCE(SUM(amount_minor), 0) FROM commerce_payments WHERE order_id = ? AND status = 'refunded'",
+            )
+            .bind(order_id)
+            .fetch_one(&mut *tx)
+            .await?;
+            let rec_amount = input
+                .amount_minor
+                .unwrap_or_else(|| total_minor.saturating_sub(already_refunded).max(0));
+            if rec_amount <= 0 || already_refunded.saturating_add(rec_amount) > total_minor {
+                return Err(ApiError::unprocessable(
+                    "refund_exceeds_total: Số tiền hoàn phải lớn hơn 0 và không vượt quá tổng còn lại của đơn hàng.",
+                ));
+            }
+            let next_status = if already_refunded.saturating_add(rec_amount) == total_minor {
+                PaymentStatus::Refunded
+            } else {
+                PaymentStatus::PartiallyRefunded
+            };
+            validate_payment_transition(from, next_status).map_err(ApiError::conflict)?;
+            (next_status, "refunded", rec_amount)
         }
     };
-    validate_payment_transition(from, to).map_err(ApiError::conflict)?;
 
     sqlx::query(
         "UPDATE commerce_orders
@@ -314,29 +305,58 @@ pub async fn transition_order_payment(
     .execute(&mut *tx)
     .await?;
 
+    if matches!(
+        to,
+        PaymentStatus::PartiallyRefunded | PaymentStatus::Refunded
+    ) && let Some(ref items) = input.restock_items
+        && !items.is_empty()
+    {
+        restock_order_items_in_tx(
+            &mut tx,
+            order_id,
+            "return_restock",
+            &actor.user.username,
+            Some(items),
+        )
+        .await?;
+    }
+
+    let mut issued_grants = Vec::new();
+    if to == PaymentStatus::Paid {
+        let (_, grants) = issue_digital_grants_and_deliver_in_tx(&mut tx, order_id).await?;
+        issued_grants = grants;
+    } else if to == PaymentStatus::Refunded {
+        revoke_order_download_grants_in_tx(&mut tx, order_id).await?;
+    }
+
     let detail = load_order_detail_in_conn(&mut tx, order_id).await?;
     tx.commit().await?;
 
     let hook_event = (to == PaymentStatus::Paid).then_some("commerce/order_paid");
     let email_job = if to == PaymentStatus::Paid {
-        detail
-            .order
-            .customer_email
-            .as_ref()
-            .map(|email| CommerceOrderEmailJob {
+        detail.order.customer_email.as_ref().map(|email| {
+            let mut body = format!(
+                "Thanh toán {} cho đơn hàng {} đã được xác nhận.",
+                format_money(detail.order.total_minor, &detail.currency),
+                detail.order.order_number
+            );
+            if !issued_grants.is_empty() {
+                body.push_str("\n\nLiên kết tải sản phẩm số:");
+                for (gid, title, tok) in &issued_grants {
+                    body.push_str(&format!("\n- {title}: /downloads/claim?grant={gid}&token={tok}"));
+                }
+            }
+            CommerceOrderEmailJob {
                 order_id: detail.order.id,
                 to_email: email.clone(),
                 subject: format!(
                     "Đã xác nhận thanh toán cho đơn hàng {}",
                     detail.order.order_number
                 ),
-                text_body: format!(
-                    "Thanh toán {} cho đơn hàng {} đã được xác nhận.",
-                    format_money(detail.order.total_minor, &detail.currency),
-                    detail.order.order_number
-                ),
+                text_body: body,
                 html_body: None,
-            })
+            }
+        })
     } else {
         None
     };

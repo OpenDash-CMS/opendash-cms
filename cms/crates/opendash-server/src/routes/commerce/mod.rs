@@ -1,8 +1,11 @@
+pub mod admin_downloads;
+pub mod admin_inventory;
 pub mod admin_orders;
 pub mod admin_products;
 pub mod admin_settings;
 pub mod public_cart;
 pub mod public_checkout;
+pub mod public_downloads;
 pub mod public_storefront;
 pub mod rate_limit;
 mod storefront_context;
@@ -11,7 +14,8 @@ pub use rate_limit::CommerceRateLimiter;
 
 use axum::{
     Router,
-    routing::{get, patch, post, put},
+    extract::DefaultBodyLimit,
+    routing::{delete, get, patch, post, put},
 };
 
 use crate::app::AppState;
@@ -38,7 +42,35 @@ pub fn mount_commerce_routes(router: Router<AppState>) -> Router<AppState> {
         .route(
             "/api/admin/commerce/products/{entry_id}",
             get(crate::routes::commerce::admin_products::get_product_commerce_handler)
-                .put(crate::routes::commerce::admin_products::put_product_commerce_handler),
+                .put(crate::routes::commerce::admin_products::put_product_commerce_handler)
+                .layer(DefaultBodyLimit::max(1024 * 1024)),
+        )
+        .route(
+            "/api/admin/commerce/products/{entry_id}/digital-files",
+            get(crate::routes::commerce::admin_downloads::list_digital_files_handler),
+        )
+        .route(
+            "/api/admin/commerce/products/{entry_id}/digital-files/upload",
+            post(crate::routes::commerce::admin_downloads::upload_digital_file_handler)
+                .layer(DefaultBodyLimit::max(
+                    opendash_core::commerce::MAX_DIGITAL_FILE_BYTES + 64 * 1024,
+                )),
+        )
+        .route(
+            "/api/admin/commerce/products/{entry_id}/digital-files/external",
+            post(crate::routes::commerce::admin_downloads::create_external_digital_file_handler),
+        )
+        .route(
+            "/api/admin/commerce/digital-files/{file_id}",
+            delete(crate::routes::commerce::admin_downloads::delete_digital_file_handler),
+        )
+        .route(
+            "/api/admin/commerce/inventory/ledger",
+            get(crate::routes::commerce::admin_inventory::list_inventory_ledger_handler),
+        )
+        .route(
+            "/api/admin/commerce/inventory/adjust",
+            post(crate::routes::commerce::admin_inventory::adjust_inventory_handler),
         )
         .route(
             "/api/admin/commerce/discounts",
@@ -107,5 +139,9 @@ pub fn mount_commerce_routes(router: Router<AppState>) -> Router<AppState> {
         .route(
             "/api/public/commerce/orders/lookup",
             post(crate::routes::commerce::public_checkout::lookup_public_order_handler),
+        )
+        .route(
+            "/api/public/commerce/downloads/{grant_id}",
+            post(crate::routes::commerce::public_downloads::claim_download_handler),
         )
 }

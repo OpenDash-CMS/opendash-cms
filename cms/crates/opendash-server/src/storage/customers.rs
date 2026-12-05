@@ -320,7 +320,7 @@ pub async fn update_customer(
     id: i64,
     params: CustomerUpdateParams,
 ) -> ApiResult<CustomerView> {
-    let mut tx = db.begin().await?;
+    let mut tx = db.begin_with("BEGIN IMMEDIATE").await?;
     let current_row = sqlx::query(
         "SELECT id, email, password_hash, display_name, status, email_verified, meta_json, version, created_at, updated_at
          FROM customers WHERE id = ? LIMIT 1",
@@ -352,7 +352,14 @@ pub async fn update_customer(
                 apply_meta_patch(&current.meta, &new_val).map_err(ApiError::bad_request)?
             } else {
                 validate_and_serialize_meta(&new_val).map_err(ApiError::bad_request)?;
-                new_val
+                let mut obj = match new_val {
+                    Value::Object(m) => m,
+                    _ => return Err(ApiError::bad_request("Customer meta must be a JSON object.")),
+                };
+                if let Some(saved) = current.meta.get("commerce_addresses").cloned() {
+                    obj.insert("commerce_addresses".to_owned(), saved);
+                }
+                Value::Object(obj)
             }
         }
         None => current.meta,

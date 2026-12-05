@@ -2,7 +2,11 @@ pub mod cart;
 pub mod cart_cookies;
 pub mod checkout;
 pub mod checkout_prep;
+pub mod digital_files;
 pub mod discounts;
+pub mod downloads;
+pub mod inventory;
+pub mod order_ops;
 pub mod order_queries;
 pub mod order_types;
 pub mod orders;
@@ -20,7 +24,11 @@ pub use cart::*;
 pub use cart_cookies::*;
 pub use checkout::*;
 pub use checkout_prep::*;
+pub use digital_files::*;
 pub use discounts::*;
+pub use downloads::*;
+pub use inventory::*;
+pub use order_ops::*;
 pub use order_queries::*;
 pub use order_types::*;
 pub use orders::*;
@@ -43,6 +51,16 @@ pub async fn sanitize_restored_commerce_in_conn(conn: &mut SqliteConnection) -> 
             .execute(&mut *conn)
             .await?;
         sqlx::query("DELETE FROM commerce_carts")
+            .execute(&mut *conn)
+            .await?;
+    }
+    let has_grants_table: i64 = sqlx::query_scalar(
+        "SELECT EXISTS(SELECT 1 FROM sqlite_schema WHERE type = 'table' AND name = 'commerce_download_grants')",
+    )
+    .fetch_one(&mut *conn)
+    .await?;
+    if has_grants_table != 0 {
+        sqlx::query("UPDATE commerce_download_grants SET email_token_hash = NULL")
             .execute(&mut *conn)
             .await?;
     }

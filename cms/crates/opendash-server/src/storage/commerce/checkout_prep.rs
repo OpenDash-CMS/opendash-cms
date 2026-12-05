@@ -60,6 +60,7 @@ pub enum CheckoutExecutionOutcome {
         vietqr_svg: Option<String>,
         email_job: Option<CommerceOrderEmailJob>,
         hook_payload: Value,
+        paid_zero_total: bool,
     },
     Replayed {
         order_number: String,

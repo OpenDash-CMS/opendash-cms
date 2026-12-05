@@ -189,7 +189,7 @@ pub async fn ensure_default_product_commerce_in_tx(
             is_default: true,
         }],
     };
-    upsert_product_commerce_in_tx(conn, entry_id, &def, None).await
+    upsert_product_commerce_in_tx(conn, entry_id, &def, None, None).await
 }
 
 fn map_sku_error(err: sqlx::Error) -> ApiError {
@@ -208,6 +208,7 @@ pub async fn upsert_product_commerce_in_tx(
     entry_id: i64,
     raw_input: &ProductCommerceInput,
     expected_version_override: Option<i64>,
+    actor_label: Option<&str>,
 ) -> ApiResult<ProductCommerceDetail> {
     let entry_row: Option<(String, Option<String>)> =
         sqlx::query_as("SELECT content_type_key, trashed_at FROM content_entries WHERE id = ?")
@@ -273,13 +274,16 @@ pub async fn upsert_product_commerce_in_tx(
         .await?;
     }
 
-    let existing_ids: HashSet<i64> =
-        sqlx::query_scalar::<_, i64>("SELECT id FROM commerce_variants WHERE entry_id = ?")
-            .bind(entry_id)
-            .fetch_all(&mut *conn)
-            .await?
-            .into_iter()
-            .collect();
+    let prev_stock_map: BTreeMap<i64, (bool, i64)> = sqlx::query_as::<_, (i64, i64, i64)>(
+        "SELECT id, track_inventory, stock_qty FROM commerce_variants WHERE entry_id = ?",
+    )
+    .bind(entry_id)
+    .fetch_all(&mut *conn)
+    .await?
+    .into_iter()
+    .map(|(id, trk, qty)| (id, (trk != 0, qty)))
+    .collect();
+    let existing_ids: HashSet<i64> = prev_stock_map.keys().copied().collect();
     let keep_ids: HashSet<i64> = clean
         .variants
         .iter()
@@ -325,8 +329,13 @@ pub async fn upsert_product_commerce_in_tx(
             .execute(&mut *conn)
             .await
             .map_err(map_sku_error)?;
+            if v.track_inventory {
+                let (was_trk, prev_qty) = prev_stock_map.get(&vid).copied().unwrap_or((false, 0));
+                let delta = if was_trk { v.stock_qty - prev_qty } else { v.stock_qty };
+                super::record_variant_stock_delta_in_tx(conn, vid, delta, "admin_adjustment", actor_label).await?;
+            }
         } else {
-            sqlx::query(
+            let new_vid = sqlx::query(
                 "INSERT INTO commerce_variants
                  (entry_id, sku, title, option1, option2, option3, price_minor, compare_at_minor,
                   cost_minor, track_inventory, stock_qty, weight_grams, image_media_id, is_default, position)
@@ -349,7 +358,11 @@ pub async fn upsert_product_commerce_in_tx(
             .bind(pos as i64)
             .execute(&mut *conn)
             .await
-            .map_err(map_sku_error)?;
+            .map_err(map_sku_error)?
+            .last_insert_rowid();
+            if v.track_inventory && v.stock_qty > 0 {
+                super::record_variant_stock_delta_in_tx(conn, new_vid, v.stock_qty, "admin_adjustment", actor_label).await?;
+            }
         }
     }
 
@@ -436,8 +449,14 @@ pub async fn save_product_commerce(
     expected_version_override: Option<i64>,
 ) -> ApiResult<ProductCommerceDetail> {
     let mut tx = crate::storage::entries::begin_entry_write(db, actor).await?;
-    let detail =
-        upsert_product_commerce_in_tx(&mut tx, entry_id, input, expected_version_override).await?;
+    let detail = upsert_product_commerce_in_tx(
+        &mut tx,
+        entry_id,
+        input,
+        expected_version_override,
+        Some(&actor.user.username),
+    )
+    .await?;
     tx.commit().await?;
     crate::cache::SiteCacheEpoch::global().bump();
     Ok(detail)

@@ -10,6 +10,8 @@ use crate::{
     smtp::CommerceOrderEmailJob,
 };
 
+use super::{DownloadGrantDto, PublicDownloadGrantView};
+
 #[derive(Debug, Clone, Deserialize)]
 pub struct AdminOrderQuery {
     pub q: Option<String>,
@@ -65,6 +67,8 @@ pub struct OrderItemDto {
     pub line_discount_minor: i64,
     pub line_tax_minor: i64,
     pub line_total_minor: i64,
+    pub requires_shipping_snapshot: bool,
+    pub restocked_qty: i64,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -104,6 +108,8 @@ pub struct OrderDetail {
     pub items: Vec<OrderItemDto>,
     pub events: Vec<OrderEventDto>,
     pub payments: Vec<OrderPaymentDto>,
+    pub refunded_minor: i64,
+    pub digital_grants: Vec<DownloadGrantDto>,
     pub currency: CurrencyConfig,
     pub vietqr_svg: Option<String>,
     pub bank_transfer: Option<BankTransferInfo>,
@@ -141,12 +147,21 @@ pub enum PaymentAction {
 
 #[derive(Debug, Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
+pub struct RestockItemInput {
+    pub order_item_id: i64,
+    pub qty: i64,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct PaymentTransitionInput {
     pub action: PaymentAction,
     #[serde(default)]
     pub amount_minor: Option<i64>,
     #[serde(default)]
     pub note: Option<String>,
+    #[serde(default)]
+    pub restock_items: Option<Vec<RestockItemInput>>,
     #[serde(default)]
     pub expected_version: Option<i64>,
 }
@@ -184,6 +199,7 @@ pub struct PublicOrderReceiptView {
     pub shipping_minor: i64,
     pub tax_minor: i64,
     pub total_minor: i64,
+    pub refunded_minor: i64,
     pub coupon_code: Option<String>,
     pub shipping_method_label: String,
     pub payment_method: String,
@@ -194,6 +210,7 @@ pub struct PublicOrderReceiptView {
     pub customer_note: Option<String>,
     pub created_at: String,
     pub items: Vec<OrderItemDto>,
+    pub digital_grants: Vec<PublicDownloadGrantView>,
     pub vietqr_svg: Option<String>,
     pub bank_transfer: Option<BankTransferInfo>,
 }

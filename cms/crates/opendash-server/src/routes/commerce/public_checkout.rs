@@ -188,6 +188,7 @@ pub async fn submit_checkout_handler(
             vietqr_svg,
             email_job,
             hook_payload,
+            paid_zero_total,
         } => {
             if let Ok(v) =
                 HeaderValue::from_str(&receipt_cookie_header(&order_number, &lookup_token, secure))
@@ -196,6 +197,13 @@ pub async fn submit_checkout_handler(
             }
             if let Ok(v) = HeaderValue::from_str(&clear_cart_cookie_header(secure)) {
                 resp_headers.append(header::SET_COOKIE, v);
+            }
+            if paid_zero_total {
+                state.hooks.spawn_commerce_custom_hook(
+                    "commerce/order_paid",
+                    hook_payload.clone(),
+                    lease.clone(),
+                );
             }
             state.hooks.spawn_commerce_custom_hook(
                 "commerce/order_created",

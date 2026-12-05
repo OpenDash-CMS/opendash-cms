@@ -374,7 +374,11 @@ pub async fn commit_composite_entry_save(
         if let Some(ref comm_input) = input.commerce {
             Some(
                 crate::storage::commerce::upsert_product_commerce_in_tx(
-                    &mut *tx, saved_id, comm_input, None,
+                    &mut *tx,
+                    saved_id,
+                    comm_input,
+                    None,
+                    Some(&actor.user.username),
                 )
                 .await?,
             )

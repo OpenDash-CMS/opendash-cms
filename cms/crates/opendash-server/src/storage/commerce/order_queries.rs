@@ -10,8 +10,8 @@ use crate::{
 
 use super::{
     AdminOrderList, AdminOrderQuery, OrderDetail, OrderDto, OrderEventDto, OrderItemDto,
-    OrderPaymentDto, PublicOrderReceiptView, bank_transfer_info, map_order_row, media_url_for_id,
-    try_render_order_vietqr_svg,
+    OrderPaymentDto, PublicOrderReceiptView, bank_transfer_info, load_order_download_grants_in_conn,
+    map_order_row, media_url_for_id, to_public_download_grant_views, try_render_order_vietqr_svg,
 };
 
 async fn load_order_items_in_conn(
@@ -21,7 +21,8 @@ async fn load_order_items_in_conn(
     let rows = sqlx::query(
         "SELECT id, entry_id, variant_id, product_title_snapshot, variant_title_snapshot,
                 sku_snapshot, image_media_id_snapshot, qty, unit_price_minor,
-                line_discount_minor, line_tax_minor, line_total_minor
+                line_discount_minor, line_tax_minor, line_total_minor,
+                requires_shipping_snapshot, restocked_qty
            FROM commerce_order_items
           WHERE order_id = ?
           ORDER BY id ASC",
@@ -47,6 +48,8 @@ async fn load_order_items_in_conn(
             line_discount_minor: r.try_get("line_discount_minor")?,
             line_tax_minor: r.try_get("line_tax_minor")?,
             line_total_minor: r.try_get("line_total_minor")?,
+            requires_shipping_snapshot: r.try_get::<i64, _>("requires_shipping_snapshot")? != 0,
+            restocked_qty: r.try_get("restocked_qty")?,
         });
     }
     Ok(items)
@@ -126,11 +129,19 @@ pub(super) async fn load_order_detail_in_conn(
         &order.order_number,
     );
 
+    let refunded_minor: i64 = payments
+        .iter()
+        .filter(|p| p.status == "refunded")
+        .fold(0_i64, |acc, p| acc.saturating_add(p.amount_minor));
+    let digital_grants = load_order_download_grants_in_conn(conn, order_id).await?;
+
     Ok(OrderDetail {
         order,
         items,
         events,
         payments,
+        refunded_minor,
+        digital_grants,
         currency: settings.currency,
         vietqr_svg,
         bank_transfer,
@@ -275,9 +286,22 @@ pub async fn lookup_public_order(
     }
 
     let items = load_order_items_in_conn(&mut conn, order.id).await?;
+    let refunded_minor: i64 = sqlx::query_scalar(
+        "SELECT COALESCE(SUM(amount_minor), 0) FROM commerce_payments WHERE order_id = ? AND status = 'refunded'",
+    )
+    .bind(order.id)
+    .fetch_one(&mut *conn)
+    .await?;
     let (settings, _) = crate::storage::settings::get_commerce_settings_in_conn(&mut conn).await?;
 
     if token_valid {
+        let grants = load_order_download_grants_in_conn(&mut conn, order.id).await?;
+        let digital_grants = to_public_download_grant_views(
+            &grants,
+            order.payment_status.as_str(),
+            order.fulfillment_status.as_str(),
+            crate::auth::current_time_secs(),
+        );
         let vietqr_svg = try_render_order_vietqr_svg(
             &settings,
             &order.payment_method,
@@ -305,6 +329,7 @@ pub async fn lookup_public_order(
             shipping_minor: order.shipping_minor,
             tax_minor: order.tax_minor,
             total_minor: order.total_minor,
+            refunded_minor,
             coupon_code: order.coupon_code,
             shipping_method_label: order.shipping_method_label,
             payment_method: order.payment_method,
@@ -315,6 +340,7 @@ pub async fn lookup_public_order(
             customer_note: order.customer_note,
             created_at: order.created_at,
             items,
+            digital_grants,
             vietqr_svg,
             bank_transfer,
         })
@@ -339,6 +365,7 @@ pub async fn lookup_public_order(
             shipping_minor: order.shipping_minor,
             tax_minor: order.tax_minor,
             total_minor: order.total_minor,
+            refunded_minor,
             coupon_code: order.coupon_code,
             shipping_method_label: order.shipping_method_label,
             payment_method: order.payment_method,
@@ -349,6 +376,7 @@ pub async fn lookup_public_order(
             customer_note: None,
             created_at: order.created_at,
             items,
+            digital_grants: Vec::new(),
             vietqr_svg: None,
             bank_transfer: None,
         })

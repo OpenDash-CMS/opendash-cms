@@ -398,8 +398,8 @@ pub async fn execute_checkout(
                 "INSERT INTO commerce_order_items (
                     order_id, entry_id, variant_id, product_title_snapshot, variant_title_snapshot,
                     sku_snapshot, image_media_id_snapshot, qty, unit_price_minor,
-                    line_discount_minor, line_tax_minor, line_total_minor
-                 ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                    line_discount_minor, line_tax_minor, line_total_minor, requires_shipping_snapshot
+                 ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             )
             .bind(order_id)
             .bind(row.entry_id)
@@ -413,6 +413,7 @@ pub async fn execute_checkout(
             .bind(cl.line_discount_minor)
             .bind(cl.line_tax_minor)
             .bind(cl.line_total_minor)
+            .bind(i64::from(row.requires_shipping))
             .execute(&mut *conn)
             .await?;
             if row.track_inventory {
@@ -465,19 +466,36 @@ pub async fn execute_checkout(
             .execute(&mut *conn)
             .await?;
 
+        let (final_fulfillment, issued_grants, paid_zero_total) = if calc.total_minor == 0 {
+            let (auto_dl, grants) =
+                super::issue_digital_grants_and_deliver_in_tx(&mut conn, order_id).await?;
+            (if auto_dl { "delivered" } else { "unfulfilled" }, grants, true)
+        } else {
+            ("unfulfilled", Vec::new(), false)
+        };
+
         let vietqr_svg = try_render_order_vietqr_svg(&settings, &args.payment_method, &settings.currency.code, calc.total_minor, &order_number);
-        let email_job = args.customer_email.as_ref().map(|to_email| CommerceOrderEmailJob {
-            order_id,
-            to_email: to_email.clone(),
-            subject: format!("Xác nhận đơn hàng {order_number}"),
-            text_body: format!(
+        let email_job = args.customer_email.as_ref().map(|to_email| {
+            let mut body = format!(
                 "Cảm ơn {} đã đặt đơn hàng {order_number}.\n\nChi tiết sản phẩm:\n{}\n\nTổng thanh toán: {}\nPhương thức: {}",
                 args.customer_name,
                 item_text_lines.join("\n"),
                 format_money(calc.total_minor, &settings.currency),
                 args.payment_method
-            ),
-            html_body: None,
+            );
+            if !issued_grants.is_empty() {
+                body.push_str("\n\nLiên kết tải sản phẩm số:");
+                for (gid, title, tok) in &issued_grants {
+                    body.push_str(&format!("\n- {title}: /downloads/claim?grant={gid}&token={tok}"));
+                }
+            }
+            CommerceOrderEmailJob {
+                order_id,
+                to_email: to_email.clone(),
+                subject: format!("Xác nhận đơn hàng {order_number}"),
+                text_body: body,
+                html_body: None,
+            }
         });
 
         Ok(CheckoutExecutionOutcome::Created {
@@ -487,6 +505,7 @@ pub async fn execute_checkout(
             lookup_token,
             vietqr_svg,
             email_job,
+            paid_zero_total,
             hook_payload: json!({
                 "order_id": order_id,
                 "order_number": order_number,
@@ -500,7 +519,7 @@ pub async fn execute_checkout(
                 "total_minor": calc.total_minor,
                 "payment_method": &args.payment_method,
                 "payment_status": payment_status,
-                "fulfillment_status": "unfulfilled",
+                "fulfillment_status": final_fulfillment,
                 "items": hook_items,
             }),
         })

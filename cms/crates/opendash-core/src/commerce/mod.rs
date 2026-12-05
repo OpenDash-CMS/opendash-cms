@@ -1,3 +1,5 @@
+pub mod csv;
+pub mod digital;
 pub mod money;
 pub mod order_rules;
 pub mod pricing;
@@ -6,6 +8,8 @@ pub mod qr_svg;
 pub mod validation;
 pub mod vietqr;
 
+pub use csv::*;
+pub use digital::*;
 pub use money::*;
 pub use order_rules::*;
 pub use pricing::*;

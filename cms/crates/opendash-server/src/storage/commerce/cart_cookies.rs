@@ -118,6 +118,11 @@ pub fn receipt_cookie_header(order_number: &str, lookup_token: &str, secure: boo
     )
 }
 
+pub fn clear_receipt_cookie_header(secure: bool) -> String {
+    let sec = if secure { "; Secure" } else { "" };
+    format!("{RECEIPT_COOKIE_NAME}=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0{sec}")
+}
+
 pub(in crate::storage::commerce) fn media_url_for_id(id: Option<&str>) -> Option<String> {
     id.filter(|s| crate::storage::media::valid_media_id(s))
         .map(|s| format!("/media/{s}/file"))

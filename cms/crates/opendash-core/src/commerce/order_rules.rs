@@ -90,7 +90,10 @@ pub fn validate_payment_transition(
         ) | (
             PaymentStatus::Paid,
             PaymentStatus::PartiallyRefunded | PaymentStatus::Refunded
-        ) | (PaymentStatus::PartiallyRefunded, PaymentStatus::Refunded)
+        ) | (
+            PaymentStatus::PartiallyRefunded,
+            PaymentStatus::PartiallyRefunded | PaymentStatus::Refunded
+        )
     );
     if ok {
         Ok(())
@@ -249,6 +252,17 @@ mod tests {
     #[test]
     fn validates_state_machines_and_restock() {
         assert!(validate_payment_transition(PaymentStatus::Pending, PaymentStatus::Paid).is_ok());
+        assert!(
+            validate_payment_transition(
+                PaymentStatus::PartiallyRefunded,
+                PaymentStatus::PartiallyRefunded
+            )
+            .is_ok()
+        );
+        assert!(
+            validate_payment_transition(PaymentStatus::PartiallyRefunded, PaymentStatus::Refunded)
+                .is_ok()
+        );
         assert!(validate_payment_transition(PaymentStatus::Paid, PaymentStatus::Paid).is_err());
         assert!(
             validate_fulfillment_transition(
