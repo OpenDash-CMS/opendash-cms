@@ -16,7 +16,7 @@ export interface TaxonomySettingsPanelProps {
 
 const INPUT_CLASS =
   'mt-1 h-9 w-full rounded-md border border-zinc-300 bg-white px-2.5 text-sm text-zinc-900 focus-visible:outline-2 focus-visible:outline-od-accent disabled:opacity-50';
-const CHECK_CLASS = 'mt-0.5 h-4 w-4 rounded border-zinc-300 accent-sky-600';
+const CHECK_CLASS = 'mt-0.5 h-4 w-4 shrink-0 rounded border-zinc-300 accent-od-accent';
 
 export const TaxonomySettingsPanel: React.FC<TaxonomySettingsPanelProps> = ({
   isNew,
@@ -90,8 +90,9 @@ export const TaxonomySettingsPanel: React.FC<TaxonomySettingsPanelProps> = ({
         />
       </label>
 
-      <fieldset className="space-y-3 rounded-lg border border-zinc-200 bg-zinc-50/50 p-3">
-        <legend className="px-1 text-xs font-semibold text-zinc-800">{__("Editor & picker behavior")}</legend>
+      <fieldset className="space-y-3 rounded-lg border border-zinc-200 bg-white p-3.5">
+        <legend className="sr-only">{__("Editor & picker behavior")}</legend>
+        <p className="text-xs font-semibold uppercase tracking-wide text-zinc-700" aria-hidden="true">{__("Editor & picker behavior")}</p>
         <div className="grid gap-3 sm:grid-cols-2">
           <label htmlFor="tax-selection-mode" className="block text-xs font-medium text-zinc-700">
             <span>{__("Selection mode")}</span>
@@ -202,8 +203,9 @@ export const TaxonomySettingsPanel: React.FC<TaxonomySettingsPanelProps> = ({
         </div>
       </fieldset>
 
-      <fieldset className="space-y-2 rounded-lg border border-zinc-200 bg-zinc-50/50 p-3">
-        <legend className="px-1 text-xs font-semibold text-zinc-800">{__("Attach to content types")}</legend>
+      <fieldset className="space-y-2 rounded-lg border border-zinc-200 bg-white p-3.5">
+        <legend className="sr-only">{__("Attach to content types")}</legend>
+        <p className="text-xs font-semibold uppercase tracking-wide text-zinc-700" aria-hidden="true">{__("Attach to content types")}</p>
         <div className="grid gap-2 sm:grid-cols-2">
           {attachableCpts.map(ct => (
             <label key={ct.descriptor.key} className="flex items-start gap-2 text-xs text-zinc-800">
