@@ -88,6 +88,24 @@ pub fn finalize_document_blocks_js(mut html: String, needs_blocks_js: bool) -> A
             crate::builtin_themes::public_blocks_js_version_hash()
         ));
     }
+    let needs_commerce_js = [
+        "data-od-buy-box",
+        "data-od-product-gallery",
+        "data-od-cart-badge",
+        "data-od-mini-cart",
+        "data-od-cart-page",
+        "data-od-checkout-form",
+        "data-od-lookup-form",
+    ]
+    .iter()
+    .any(|marker| html.contains(marker))
+        && !html.contains("/assets/opendash-commerce.js");
+    if needs_commerce_js {
+        injected.push_str(&format!(
+            "<script src=\"/assets/opendash-commerce.js?v={}\" defer></script>",
+            crate::builtin_themes::public_commerce_js_version_hash()
+        ));
+    }
     if crate::dev_mode::DevOverlayConfig::global().is_some_and(|d| d.is_dev_enabled()) {
         injected.push_str("<script>(function(){if(typeof EventSource==='undefined')return;var es=new EventSource('/api/dev/events');es.onmessage=function(e){try{var d=JSON.parse(e.data);if(d.kind==='theme_changed'||d.kind==='plugin_changed'||d.kind==='error')location.reload();}catch(_){location.reload();}};})();</script>");
     }

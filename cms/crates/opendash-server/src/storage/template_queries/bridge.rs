@@ -45,6 +45,8 @@ pub struct TemplateQueryBridge {
     pub site_options: Arc<BTreeMap<String, serde_json::Value>>,
     pub unfiltered_html_policy: UnfilteredHtmlPolicy,
     pub current_customer: Option<crate::storage::customers::CustomerView>,
+    pub cart_token_hash: Option<String>,
+    pub cart_used: Option<Arc<std::sync::atomic::AtomicBool>>,
     query_count: AtomicUsize,
     cache: Mutex<BTreeMap<String, Value>>,
     local_richtext_nonces: Mutex<RichTextNonceTable>,
@@ -74,7 +76,38 @@ impl TemplateQueryBridge {
             site_options: Arc::new(strip_private_option_keys(site_options)),
             unfiltered_html_policy,
             current_customer: None,
+            cart_token_hash: None,
+            cart_used: None,
             query_count: AtomicUsize::new(0),
+            cache: Mutex::new(BTreeMap::new()),
+            local_richtext_nonces: Mutex::new(RichTextNonceTable::default()),
+        })
+    }
+
+    pub fn with_commerce_cart(
+        mut self: Arc<Self>,
+        cart_token_hash: Option<String>,
+        cart_used: Arc<std::sync::atomic::AtomicBool>,
+    ) -> Arc<Self> {
+        if let Some(inner) = Arc::get_mut(&mut self) {
+            inner.cart_token_hash = cart_token_hash;
+            inner.cart_used = Some(cart_used);
+            return self;
+        }
+        Arc::new(Self {
+            db: self.db.clone(),
+            locale: self.locale.clone(),
+            is_preview: self.is_preview,
+            active_theme_id: self.active_theme_id.clone(),
+            current_path: self.current_path.clone(),
+            menus: Arc::clone(&self.menus),
+            theme_options: Arc::clone(&self.theme_options),
+            site_options: Arc::clone(&self.site_options),
+            unfiltered_html_policy: self.unfiltered_html_policy,
+            current_customer: self.current_customer.clone(),
+            cart_token_hash,
+            cart_used: Some(cart_used),
+            query_count: AtomicUsize::new(self.query_count.load(Ordering::Relaxed)),
             cache: Mutex::new(BTreeMap::new()),
             local_richtext_nonces: Mutex::new(RichTextNonceTable::default()),
         })
@@ -99,6 +132,8 @@ impl TemplateQueryBridge {
             site_options: Arc::clone(&self.site_options),
             unfiltered_html_policy: self.unfiltered_html_policy,
             current_customer: customer,
+            cart_token_hash: self.cart_token_hash.clone(),
+            cart_used: self.cart_used.clone(),
             query_count: AtomicUsize::new(self.query_count.load(Ordering::Relaxed)),
             cache: Mutex::new(BTreeMap::new()),
             local_richtext_nonces: Mutex::new(RichTextNonceTable::default()),
@@ -145,7 +180,7 @@ impl TemplateQueryBridge {
             .map_err(str::to_owned)
     }
 
-    fn cached_or_query<F>(&self, cache_key: &str, run: F) -> Result<Value, minijinja::Error>
+    pub(super) fn cached_or_query<F>(&self, cache_key: &str, run: F) -> Result<Value, minijinja::Error>
     where
         F: FnOnce() -> Result<Value, minijinja::Error>,
     {
@@ -315,6 +350,22 @@ impl TemplateQueryExecutor for TemplateQueryBridge {
         env.add_function("od_site_option", move |rest: Rest<ValueOrKwargs>| {
             b.lookup_option(&rest.into_values(), true)
         });
+        let b = Arc::clone(&self);
+        env.add_function("od_products", move |rest: Rest<ValueOrKwargs>| {
+            b.handle_od_products(&rest.into_values())
+        });
+        let b = Arc::clone(&self);
+        env.add_function("od_product", move |rest: Rest<ValueOrKwargs>| {
+            b.handle_od_product(&rest.into_values())
+        });
+        let b = Arc::clone(&self);
+        env.add_function("od_cart", move |rest: Rest<ValueOrKwargs>| {
+            b.handle_od_cart(&rest.into_values())
+        });
+        let b = Arc::clone(&self);
+        env.add_function("od_money", move |rest: Rest<ValueOrKwargs>| {
+            b.handle_od_money(&rest.into_values())
+        });
         let b = self;
         env.add_function("od_customer", move || -> Value {
             match &b.current_customer {
@@ -325,6 +376,10 @@ impl TemplateQueryExecutor for TemplateQueryBridge {
                 None => Value::from(()),
             }
         });
+    }
+
+    fn load_commerce_cart_json(&self) -> Option<serde_json::Value> {
+        self.load_commerce_cart_json_inner().ok()
     }
 
     fn drain_richtext_nonces(&self, target: &mut RichTextNonceTable) -> Result<(), &'static str> {

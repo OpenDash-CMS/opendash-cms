@@ -1,0 +1,24 @@
+{
+  "schema_version": 1,
+  "id": "core/mini-cart",
+  "title": "Mini Cart",
+  "category": "interactive",
+  "icon": "sparkles",
+  "render": "native",
+  "fields": [
+    {
+      "type": "text",
+      "key": "heading",
+      "label": "Heading",
+      "max_chars": 80,
+      "default": "Your Cart"
+    },
+    {
+      "type": "text",
+      "key": "checkout_label",
+      "label": "Checkout Button Label",
+      "max_chars": 64,
+      "default": "Checkout"
+    }
+  ]
+}

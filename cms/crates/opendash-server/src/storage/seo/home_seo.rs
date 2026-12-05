@@ -260,6 +260,25 @@ pub async fn build_entry_seo_view_with_input(
     }
     tx.commit().await?;
 
+    if type_key == "product"
+        && proj.json_ld.len() < 4
+        && let Ok(mut pconn) = db.acquire().await
+        && let Ok(Some(pv)) = crate::storage::commerce::get_public_product_view_in_conn(
+            &mut pconn,
+            entry_id,
+            &resolved_locale,
+            Some(canonical_path),
+        )
+        .await
+    {
+        let block = crate::storage::commerce::build_product_json_ld(&pv, canonical_url.as_deref());
+        let mut candidate = proj.json_ld.clone();
+        candidate.push(block);
+        if let Ok(validated) = crate::seo::validate_json_ld_blocks(&candidate) {
+            proj.json_ld = validated;
+        }
+    }
+
     Ok(SeoView {
         lang,
         dir,

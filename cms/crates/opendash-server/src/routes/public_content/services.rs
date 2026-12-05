@@ -26,6 +26,11 @@ pub(crate) async fn build_public_render_services(
         crate::storage::customers::resolve_customer_session_from_headers(db, headers)
             .await
             .map(|s| s.customer);
+    let cart_token_hash = crate::storage::commerce::extract_cookie_value(
+        headers,
+        crate::storage::commerce::CART_COOKIE_NAME,
+    )
+    .map(|raw| crate::auth::hash_token(&raw));
     Ok(PublicRenderServices {
         hooks,
         render_cache,
@@ -33,5 +38,7 @@ pub(crate) async fn build_public_render_services(
         csp_policy,
         preview_theme,
         current_customer,
+        cart_token_hash,
+        cart_used: Arc::new(std::sync::atomic::AtomicBool::new(false)),
     })
 }

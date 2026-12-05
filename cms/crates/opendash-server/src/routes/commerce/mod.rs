@@ -3,7 +3,9 @@ pub mod admin_products;
 pub mod admin_settings;
 pub mod public_cart;
 pub mod public_checkout;
+pub mod public_storefront;
 pub mod rate_limit;
+mod storefront_context;
 
 pub use rate_limit::CommerceRateLimiter;
 

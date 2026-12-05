@@ -454,6 +454,22 @@ pub(super) fn render_native_runtime(
                 }
             }
         }
-        _ => Ok(None),
+        _ => {
+            if let Some(html) = super::blocks_commerce::render_commerce_block(
+                state,
+                node,
+                context,
+                is_preview,
+                budget,
+            ) {
+                return Ok(Some(RuntimeBlockOutput {
+                    html: if html.is_empty() { None } else { Some(html) },
+                    already_charged: 0,
+                    used_entry_content: false,
+                    has_popup: false,
+                }));
+            }
+            Ok(None)
+        }
     }
 }

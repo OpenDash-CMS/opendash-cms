@@ -1,0 +1,65 @@
+<section class="od-commerce-cart space-y-6" data-od-cart-page>
+  <header class="flex items-center justify-between border-b border-od-border pb-4">
+    <h1 class="text-3xl font-bold">{{ commerce.page_title }}</h1>
+    <a href="{{ commerce.shop_url }}" class="text-sm underline">{{ commerce.labels.continue_shopping }}</a>
+  </header>
+
+  {% if commerce.cart.items | length == 0 %}
+  <div class="rounded-lg border border-od-border p-8 text-center space-y-4">
+    <p class="opacity-75">{{ commerce.labels.empty_cart }}</p>
+    <a href="{{ commerce.shop_url }}" class="inline-block rounded bg-od-primary px-5 py-2.5 text-sm font-medium text-white">{{ commerce.labels.continue_shopping }}</a>
+  </div>
+  {% else %}
+  <div class="grid grid-cols-1 gap-8 lg:grid-cols-12">
+    <div class="space-y-3 lg:col-span-8">
+      {% for item in commerce.cart.items %}
+      <article class="flex items-center justify-between gap-4 rounded-lg border border-od-border p-4">
+        <div class="flex items-center gap-3 min-w-0">
+          {% if item.image_url %}
+          <img src="{{ item.image_url }}" alt="{{ item.product_title }}" class="h-16 w-16 shrink-0 rounded object-cover border border-od-border">
+          {% endif %}
+          <div class="min-w-0">
+            <h2 class="font-semibold truncate">{{ item.product_title }}</h2>
+            <p class="text-xs opacity-75">{{ item.variant_title }}{% if item.sku %} · {{ item.sku }}{% endif %}</p>
+            <p class="mt-1 text-sm font-medium">{{ od_money(item.unit_price_minor) }}</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <button type="button" class="rounded border border-od-border px-2.5 py-1 text-sm" data-od-cart-action="dec" data-variant-id="{{ item.variant_id }}" data-qty="{{ item.qty }}">-</button>
+          <span class="w-8 text-center text-sm font-medium">{{ item.qty }}</span>
+          <button type="button" class="rounded border border-od-border px-2.5 py-1 text-sm" data-od-cart-action="inc" data-variant-id="{{ item.variant_id }}" data-qty="{{ item.qty }}">+</button>
+          <span class="w-28 text-right text-sm font-semibold">{{ od_money(item.line_total_minor) }}</span>
+          <button type="button" class="rounded border border-od-border px-2.5 py-1 text-xs" data-od-cart-action="remove" data-variant-id="{{ item.variant_id }}">{{ commerce.labels.remove }}</button>
+        </div>
+      </article>
+      {% endfor %}
+    </div>
+
+    <aside class="space-y-4 rounded-lg border border-od-border p-5 lg:col-span-4 h-fit">
+      <h2 class="text-lg font-semibold">{{ commerce.labels.summary }}</h2>
+      <form data-od-coupon-form class="flex gap-2">
+        <input type="text" name="code" value="{{ commerce.cart.coupon_code | d('') }}" placeholder="{{ commerce.labels.coupon_placeholder }}" class="flex-1 rounded border border-od-border px-3 py-2 text-sm">
+        <button type="submit" class="rounded border border-od-border px-3 py-2 text-sm font-medium">{{ commerce.labels.apply }}</button>
+      </form>
+      {% if commerce.cart.coupon_code %}
+      <div class="flex items-center justify-between text-xs">
+        <span>{{ commerce.labels.coupon_active }} <strong>{{ commerce.cart.coupon_code }}</strong></span>
+        <button type="button" class="underline" data-od-coupon-clear>{{ commerce.labels.remove }}</button>
+      </div>
+      {% endif %}
+      <dl class="space-y-2 border-t border-od-border pt-3 text-sm">
+        <div class="flex justify-between"><dt>{{ commerce.labels.subtotal }}</dt><dd>{{ od_money(commerce.cart.subtotal_minor) }}</dd></div>
+        {% if commerce.cart.discount_minor > 0 %}
+        <div class="flex justify-between"><dt>{{ commerce.labels.discount }}</dt><dd>-{{ od_money(commerce.cart.discount_minor) }}</dd></div>
+        {% endif %}
+        {% if commerce.cart.tax_minor > 0 %}
+        <div class="flex justify-between"><dt>{{ commerce.labels.tax }}</dt><dd>{{ od_money(commerce.cart.tax_minor) }}</dd></div>
+        {% endif %}
+        <div class="flex justify-between border-t border-od-border pt-2 text-base font-bold"><dt>{{ commerce.labels.total }}</dt><dd>{{ od_money(commerce.cart.total_minor) }}</dd></div>
+      </dl>
+      <p class="text-sm text-rose-600" data-od-cart-msg role="status"></p>
+      <a href="{{ commerce.checkout_url }}" class="block w-full rounded bg-od-primary px-5 py-2.5 text-center text-sm font-medium text-white">{{ commerce.labels.proceed_checkout }}</a>
+    </aside>
+  </div>
+  {% endif %}
+</section>

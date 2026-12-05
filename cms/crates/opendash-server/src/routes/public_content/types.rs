@@ -49,6 +49,8 @@ pub(crate) struct PublicRenderServices {
     pub csp_policy: crate::routes::public::PublicCspPolicy,
     pub preview_theme: Option<crate::storage::theme::ActiveTheme>,
     pub current_customer: Option<crate::storage::customers::CustomerView>,
+    pub cart_token_hash: Option<String>,
+    pub cart_used: Arc<std::sync::atomic::AtomicBool>,
 }
 
 pub(super) struct PublicRouteContext<'a> {
@@ -78,6 +80,8 @@ pub(super) struct PublicRouteContext<'a> {
     pub(super) list_pages: Option<&'a BTreeMap<String, i64>>,
     pub(super) search: &'a content_render::SearchView,
     pub(super) current_customer: Option<&'a crate::storage::customers::CustomerView>,
+    pub(super) cart_token_hash: Option<&'a str>,
+    pub(super) cart_used: Option<Arc<std::sync::atomic::AtomicBool>>,
 }
 
 pub struct ResolvedPublicHtml {
@@ -225,6 +229,8 @@ pub(super) async fn render_resolved_public_template_html_with_surface(
             inspection: &inspection,
             related_entries: related_entries.clone(),
             current_customer: route_ctx.current_customer,
+            cart_token_hash: route_ctx.cart_token_hash.map(str::to_owned),
+            cart_used: route_ctx.cart_used.clone(),
         },
     )
     .await?;

@@ -318,6 +318,17 @@ pub(crate) fn apply_preview_theme_response_headers(
             header::HeaderName::from_static("x-robots-tag"),
             axum::http::HeaderValue::from_static("noindex, nofollow"),
         );
+    } else if services.is_some_and(|s| s.cart_used.load(std::sync::atomic::Ordering::Relaxed)) {
+        response.headers_mut().insert(
+            header::CACHE_CONTROL,
+            axum::http::HeaderValue::from_static("private, no-store"),
+        );
+    }
+    if services.is_some_and(|s| s.cart_used.load(std::sync::atomic::Ordering::Relaxed)) {
+        response.headers_mut().insert(
+            header::VARY,
+            axum::http::HeaderValue::from_static("Cookie"),
+        );
     }
     response
 }

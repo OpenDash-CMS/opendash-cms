@@ -177,6 +177,32 @@ pub async fn load_entry_render_snapshot_with_options_and_customer(
     list_pages: &std::collections::BTreeMap<String, i64>,
     current_customer: Option<&crate::storage::customers::CustomerView>,
 ) -> ApiResult<Option<PublicEntryRenderSnapshot>> {
+    load_entry_render_snapshot_with_options_and_visitor(
+        db,
+        id,
+        themes_root,
+        cache,
+        list_base_path,
+        list_pages,
+        current_customer,
+        None,
+        None,
+    )
+    .await
+}
+
+#[allow(clippy::too_many_arguments)]
+pub async fn load_entry_render_snapshot_with_options_and_visitor(
+    db: &SqlitePool,
+    id: i64,
+    themes_root: Option<&std::path::Path>,
+    cache: &crate::page::BlockTemplateCache,
+    list_base_path: &str,
+    list_pages: &std::collections::BTreeMap<String, i64>,
+    current_customer: Option<&crate::storage::customers::CustomerView>,
+    cart_token_hash: Option<&str>,
+    cart_used: Option<std::sync::Arc<std::sync::atomic::AtomicBool>>,
+) -> ApiResult<Option<PublicEntryRenderSnapshot>> {
     use crate::error::ApiError;
     use crate::storage::{content, overrides, theme};
     use opendash_core::{content::ContentTypeDefinition, theme::TemplateCandidateKind};
@@ -305,6 +331,8 @@ pub async fn load_entry_render_snapshot_with_options_and_customer(
         list_base_path,
         list_pages,
         current_customer,
+        cart_token_hash,
+        cart_used,
         &mut render_budget,
         cache,
     )

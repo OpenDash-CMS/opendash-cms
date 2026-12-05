@@ -282,6 +282,21 @@ pub(crate) async fn public_fallback_with_services(
     }
 
     let Some(resolved) = resolved else {
+        if let Some(resp) = crate::routes::commerce::public_storefront::try_render_commerce_fallback(
+            &state,
+            themes_root.as_ref().map(|Extension(r)| r.0.as_path()),
+            &headers,
+            &method,
+            &uri,
+            lookup_path,
+            had_trailing_slash,
+            raw,
+            &services,
+        )
+        .await?
+        {
+            return Ok(resp);
+        }
         let theme_dir = themes_root.as_ref().map(|Extension(r)| r.0.as_path());
         if let Some(resp) = crate::routes::extensions::try_serve_static_or_root_get(
             &state,
@@ -419,13 +434,7 @@ pub(crate) async fn public_fallback_with_services(
                 ));
             }
             render_canonical_archive(
-                db,
-                themes_root,
-                type_key,
-                locale,
-                resolved.canonical_path,
-                raw.map(str::to_owned),
-                Some(services),
+                db, themes_root, type_key, locale, resolved.canonical_path, raw.map(str::to_owned), Some(services),
             )
             .await
         }
@@ -438,14 +447,7 @@ pub(crate) async fn public_fallback_with_services(
                     .await;
             }
             render_canonical_taxonomy(
-                &db,
-                themes_root.map(|Extension(root)| root),
-                term_id,
-                locale,
-                resolved.canonical_path,
-                raw,
-                None,
-                Some(&services),
+                &db, themes_root.map(|Extension(root)| root), term_id, locale, resolved.canonical_path, raw, None, Some(&services),
             )
             .await
         }

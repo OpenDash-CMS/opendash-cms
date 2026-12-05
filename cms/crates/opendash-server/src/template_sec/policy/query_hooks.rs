@@ -4,4 +4,7 @@ pub trait TemplateQueryExecutor: Send + Sync {
         &self,
         target: &mut super::super::RichTextNonceTable,
     ) -> Result<(), &'static str>;
+    fn load_commerce_cart_json(&self) -> Option<serde_json::Value> {
+        None
+    }
 }

@@ -1,5 +1,6 @@
 mod args;
 pub mod bridge;
+mod commerce_queries;
 mod queries;
 #[cfg(test)]
 mod tests;

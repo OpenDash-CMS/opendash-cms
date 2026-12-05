@@ -76,6 +76,8 @@ async fn preview_theme_route(
         ),
         preview_theme: Some(preview_theme),
         current_customer: None,
+        cart_token_hash: None,
+        cart_used: std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false)),
     };
     let uri: axum::http::Uri = route
         .parse()

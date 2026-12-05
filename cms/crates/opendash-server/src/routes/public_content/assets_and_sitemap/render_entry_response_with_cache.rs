@@ -14,7 +14,7 @@ pub(crate) async fn render_entry_response_with_cache(
     let db = db.clone();
     let list_pages = crate::public_context::parse_list_pages(raw_query);
     let list_base_path = canonical_path_override.as_deref().unwrap_or("/");
-    let snapshot = public_content::load_entry_render_snapshot_with_options_and_customer(
+    let snapshot = public_content::load_entry_render_snapshot_with_options_and_visitor(
         &db,
         entry.id,
         themes_root.as_ref().map(|Extension(root)| root.0.as_path()),
@@ -22,6 +22,8 @@ pub(crate) async fn render_entry_response_with_cache(
         list_base_path,
         &list_pages,
         services.and_then(|s| s.current_customer.as_ref()),
+        services.and_then(|s| s.cart_token_hash.as_deref()),
+        services.map(|s| s.cart_used.clone()),
     )
     .await?;
     let Some(snapshot) = snapshot else {
@@ -199,9 +201,26 @@ pub(crate) async fn render_entry_response_with_cache(
         None
     };
     let entry_has_builder_body = builder_body_fragment.is_some();
+    let default_product_section = if !entry_has_builder_body
+        && type_key == "product"
+        && view.product.is_some()
+        && resolution.effective_source().target_key.as_deref() != Some("single:type:product")
+    {
+        crate::page::blocks_commerce::render_default_single_product_section(&view)
+    } else {
+        String::new()
+    };
+    let merged_classic_body = if !default_product_section.is_empty() {
+        Some(format!(
+            "{default_product_section}{}",
+            classic_body_fragment.as_deref().unwrap_or("")
+        ))
+    } else {
+        classic_body_fragment
+    };
     let entry_body_html = builder_body_fragment
         .as_deref()
-        .or(classic_body_fragment.as_deref());
+        .or(merged_classic_body.as_deref());
     let fallback_html = match entry_body {
         Some(body) => body.html,
         None => {
@@ -299,6 +318,8 @@ pub(crate) async fn render_entry_response_with_cache(
             list_pages: Some(&list_pages),
             search: &inactive_search,
             current_customer: services.and_then(|s| s.current_customer.as_ref()),
+            cart_token_hash: services.and_then(|s| s.cart_token_hash.as_deref()),
+            cart_used: services.map(|s| s.cart_used.clone()),
         },
         &mut budget,
         cache,

@@ -9,6 +9,8 @@ pub mod orders;
 pub mod products;
 pub mod provisioning;
 pub mod shipping;
+pub mod storefront;
+pub mod storefront_hydration;
 
 use sqlx::SqliteConnection;
 
@@ -25,6 +27,8 @@ pub use orders::*;
 pub use products::*;
 pub use provisioning::*;
 pub use shipping::*;
+pub use storefront::*;
+pub use storefront_hydration::*;
 
 /// Disposes transient shopping carts and checkout reservations when restoring a backup copy,
 /// while preserving saved products, variants, and immutable order history.

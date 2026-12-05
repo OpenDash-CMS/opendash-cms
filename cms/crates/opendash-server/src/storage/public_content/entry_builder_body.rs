@@ -18,6 +18,8 @@ pub(super) async fn render_public_entry_builder_body(
     list_base_path: &str,
     list_pages: &BTreeMap<String, i64>,
     current_customer: Option<&crate::storage::customers::CustomerView>,
+    cart_token_hash: Option<&str>,
+    cart_used: Option<std::sync::Arc<std::sync::atomic::AtomicBool>>,
     render_budget: &mut crate::page::RenderBudget,
     cache: &crate::page::BlockTemplateCache,
 ) -> ApiResult<Option<crate::page::RenderedLayout>> {
@@ -84,19 +86,22 @@ pub(super) async fn render_public_entry_builder_body(
         )
         .await?;
         let (_, html_policy) = settings::load_runtime_policies_in_conn(&mut *tx).await?;
-        let qb: std::sync::Arc<dyn crate::template_sec::TemplateQueryExecutor> =
-            template_queries::TemplateQueryBridge::new(
-                db.clone(),
-                entry_locale.to_owned(),
-                false,
-                active.map(|a| a.manifest.theme_id.clone()),
-                Some(list_base_path.to_owned()),
-                &slot_menus,
-                &state.options,
-                &state.site_options,
-                html_policy.unwrap_or_default(),
-            )
-            .with_customer(current_customer.cloned());
+        let mut bridge = template_queries::TemplateQueryBridge::new(
+            db.clone(),
+            entry_locale.to_owned(),
+            false,
+            active.map(|a| a.manifest.theme_id.clone()),
+            Some(list_base_path.to_owned()),
+            &slot_menus,
+            &state.options,
+            &state.site_options,
+            html_policy.unwrap_or_default(),
+        )
+        .with_customer(current_customer.cloned());
+        if let Some(used) = cart_used {
+            bridge = bridge.with_commerce_cart(cart_token_hash.map(str::to_owned), used);
+        }
+        let qb: std::sync::Arc<dyn crate::template_sec::TemplateQueryExecutor> = bridge;
         tx.commit().await?;
         (state, doc, lists, forms, qb)
     };

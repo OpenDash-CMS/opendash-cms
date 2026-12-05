@@ -1,0 +1,88 @@
+<section class="od-commerce-shop space-y-6" data-od-shop-page>
+  <header class="flex flex-wrap items-end justify-between gap-4 border-b border-od-border pb-4">
+    <div>
+      <h1 class="text-3xl font-bold">{{ commerce.page_title }}</h1>
+      <p class="mt-1 text-sm opacity-75">{{ commerce.labels.total_prefix }} {{ commerce.total }}</p>
+    </div>
+    <a href="{{ commerce.cart_url }}" class="inline-flex items-center gap-2 rounded border border-od-border px-4 py-2 text-sm font-medium">
+      <span>{{ commerce.labels.cart }}</span>
+      <span data-od-cart-badge-count class="rounded-full bg-od-primary px-2 py-0.5 text-xs text-white">{{ commerce.cart.item_count }}</span>
+    </a>
+  </header>
+
+  <form method="get" action="{{ commerce.shop_url }}" class="flex flex-wrap items-end gap-3 rounded-lg border border-od-border p-4">
+    <label class="flex flex-col gap-1 text-xs font-medium">
+      <span>{{ commerce.labels.search }}</span>
+      <input type="search" name="q" value="{{ commerce.filters.q }}" placeholder="{{ commerce.labels.search_placeholder }}" class="rounded border border-od-border px-3 py-2 text-sm">
+    </label>
+    {% if commerce.categories | length > 0 %}
+    <label class="flex flex-col gap-1 text-xs font-medium">
+      <span>{{ commerce.labels.category }}</span>
+      <select name="category" class="rounded border border-od-border px-3 py-2 text-sm">
+        <option value="">{{ commerce.labels.all }}</option>
+        {% for cat in commerce.categories %}
+        <option value="{{ cat.slug }}"{% if commerce.filters.category == cat.slug %} selected{% endif %}>{{ cat.name }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    {% endif %}
+    {% if commerce.tags | length > 0 %}
+    <label class="flex flex-col gap-1 text-xs font-medium">
+      <span>{{ commerce.labels.tag }}</span>
+      <select name="tag" class="rounded border border-od-border px-3 py-2 text-sm">
+        <option value="">{{ commerce.labels.all }}</option>
+        {% for t in commerce.tags %}
+        <option value="{{ t.slug }}"{% if commerce.filters.tag == t.slug %} selected{% endif %}>{{ t.name }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    {% endif %}
+    <label class="flex flex-col gap-1 text-xs font-medium">
+      <span>{{ commerce.labels.sort }}</span>
+      <select name="sort" class="rounded border border-od-border px-3 py-2 text-sm">
+        <option value="">{{ commerce.labels.sort_newest }}</option>
+        <option value="price_asc"{% if commerce.filters.sort == "price_asc" %} selected{% endif %}>{{ commerce.labels.sort_price_asc }}</option>
+        <option value="price_desc"{% if commerce.filters.sort == "price_desc" %} selected{% endif %}>{{ commerce.labels.sort_price_desc }}</option>
+        <option value="best_selling"{% if commerce.filters.sort == "best_selling" %} selected{% endif %}>{{ commerce.labels.sort_best }}</option>
+      </select>
+    </label>
+    <button type="submit" class="rounded bg-od-primary px-4 py-2 text-sm font-medium text-white">{{ commerce.labels.filter }}</button>
+  </form>
+
+  {% if commerce.products | length == 0 %}
+  <p class="py-8 text-center opacity-70">{{ commerce.labels.empty_shop }}</p>
+  {% else %}
+  <div class="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+    {% for item in commerce.products %}
+    <article class="flex flex-col overflow-hidden rounded-lg border border-od-border">
+      {% if item.url %}<a href="{{ item.url }}">{% endif %}
+        {% if item.thumbnail_url %}
+        <img src="{{ item.thumbnail_url }}" alt="{{ item.title }}" class="aspect-square w-full object-cover">
+        {% else %}
+        <div class="aspect-square w-full bg-od-surface-2"></div>
+        {% endif %}
+      {% if item.url %}</a>{% endif %}
+      <div class="flex flex-1 flex-col justify-between space-y-2 p-4">
+        <h2 class="font-semibold">
+          {% if item.url %}<a href="{{ item.url }}">{{ item.title }}</a>{% else %}{{ item.title }}{% endif %}
+        </h2>
+        <div class="flex items-baseline justify-between gap-2 text-sm">
+          <span class="font-semibold">{{ item.price_formatted }}{% if item.compare_at_formatted %} <del class="text-xs opacity-60">{{ item.compare_at_formatted }}</del>{% endif %}</span>
+          <span class="text-xs opacity-75">{% if item.in_stock %}{{ commerce.labels.in_stock }}{% else %}{{ commerce.labels.out_of_stock }}{% endif %}</span>
+        </div>
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  {% if commerce.total_pages > 1 %}
+  <nav class="flex items-center justify-between border-t border-od-border pt-4 text-sm">
+    <span>{{ commerce.labels.page_label }} {{ commerce.page }} / {{ commerce.total_pages }}</span>
+    <div class="flex gap-2">
+      {% if commerce.prev_url %}<a href="{{ commerce.prev_url }}" class="rounded border border-od-border px-3 py-1.5">{{ commerce.labels.prev }}</a>{% endif %}
+      {% if commerce.next_url %}<a href="{{ commerce.next_url }}" class="rounded border border-od-border px-3 py-1.5">{{ commerce.labels.next }}</a>{% endif %}
+    </div>
+  </nav>
+  {% endif %}
+</section>

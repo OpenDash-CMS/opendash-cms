@@ -194,4 +194,24 @@ pub(in crate::storage) const EMBEDDED_CORE_BLOCK_SOURCES: &[(&str, Option<&str>)
         None,
     ),
     (include_str!("../../builtin_blocks/popup/block.json"), None),
+    (
+        include_str!("../../builtin_blocks/product-grid/block.json"),
+        None,
+    ),
+    (
+        include_str!("../../builtin_blocks/product-gallery/block.json"),
+        None,
+    ),
+    (
+        include_str!("../../builtin_blocks/product-buy-box/block.json"),
+        None,
+    ),
+    (
+        include_str!("../../builtin_blocks/cart-badge/block.json"),
+        None,
+    ),
+    (
+        include_str!("../../builtin_blocks/mini-cart/block.json"),
+        None,
+    ),
 ];

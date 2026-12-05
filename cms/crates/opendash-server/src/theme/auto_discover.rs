@@ -153,6 +153,9 @@ pub(crate) fn is_loader_template_path(path: &str) -> bool {
             path.split('/').next().unwrap_or(""),
             "partials" | "layouts" | "macros"
         ))
+        || (path.ends_with(".html")
+            && (path.starts_with("commerce/") || path.starts_with("templates/commerce/"))
+            && opendash_core::backup::validate_safe_relative_key(path).is_ok())
         || parse_theme_plugin_template_path(path).is_some()
 }
 

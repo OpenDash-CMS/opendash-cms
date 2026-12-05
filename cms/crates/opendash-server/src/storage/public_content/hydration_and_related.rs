@@ -340,6 +340,19 @@ pub async fn hydrate_single_entry_view_in_conn(
     {
         view.parent = Some(parent_view.clone());
     }
+    if record.content_type_key == "product"
+        && let Ok(Some(pv)) = crate::storage::commerce::get_product_view_for_entry_in_conn(
+            conn,
+            record.id,
+            &record.locale,
+            view.url.as_deref(),
+            is_preview,
+        )
+        .await
+        && let Ok(val) = serde_json::to_value(pv)
+    {
+        view.product = Some(val);
+    }
     Ok(if is_preview {
         crate::content_render::rewrite_preview_media_urls(view, &record.content_type_key)
     } else {

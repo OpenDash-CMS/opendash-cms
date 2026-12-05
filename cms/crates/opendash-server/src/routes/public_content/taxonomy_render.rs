@@ -276,6 +276,8 @@ pub(crate) async fn render_canonical_taxonomy(
             list_pages: None,
             search: &inactive_search,
             current_customer: services.and_then(|s| s.current_customer.as_ref()),
+            cart_token_hash: services.and_then(|s| s.cart_token_hash.as_deref()),
+            cart_used: services.map(|s| s.cart_used.clone()),
         },
         Some(pre_inspected),
         &mut budget,

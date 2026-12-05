@@ -16,25 +16,22 @@ pub struct BuilderRenderContext {
     pub content_schemas: BTreeMap<String, opendash_core::content::EffectiveContentSchema>,
     pub theme_url_policy: crate::template_sec::ThemeUrlPolicy,
     pub allow_unfiltered_html: bool,
+    pub locale: String,
+    pub commerce: crate::storage::commerce::BuilderCommerceHydration,
 }
 
 impl Default for BuilderRenderContext {
     fn default() -> Self {
         Self {
-            declared_blocks: BTreeMap::new(),
-            site_options: BTreeMap::new(),
-            options: BTreeMap::new(),
-            menus: BTreeMap::new(),
-            hydration_media: BTreeMap::new(),
-            hydration_entries: BTreeMap::new(),
-            hydration_terms: BTreeMap::new(),
-            timezone: "UTC".to_owned(),
-            date_format: "dmy_slash".to_owned(),
-            time_format: "h24".to_owned(),
-            locale_search_url: "/".to_owned(),
-            content_schemas: BTreeMap::new(),
+            declared_blocks: BTreeMap::new(), site_options: BTreeMap::new(),
+            options: BTreeMap::new(), menus: BTreeMap::new(),
+            hydration_media: BTreeMap::new(), hydration_entries: BTreeMap::new(),
+            hydration_terms: BTreeMap::new(), timezone: "UTC".to_owned(),
+            date_format: "dmy_slash".to_owned(), time_format: "h24".to_owned(),
+            locale_search_url: "/".to_owned(), content_schemas: BTreeMap::new(),
             theme_url_policy: crate::template_sec::ThemeUrlPolicy::default(),
-            allow_unfiltered_html: false,
+            allow_unfiltered_html: false, locale: "en".to_owned(),
+            commerce: crate::storage::commerce::BuilderCommerceHydration::default(),
         }
     }
 }
@@ -357,16 +354,8 @@ pub(crate) async fn read_render_context_for_locale_tx(
     let allow_unfiltered_html =
         crate::storage::settings::resolve_admin_unfiltered_in_conn(&mut **tx).await;
     Ok(BuilderRenderContext {
-        declared_blocks,
-        site_options,
-        options,
-        menus,
-        timezone,
-        date_format,
-        time_format,
-        locale_search_url,
-        theme_url_policy,
-        allow_unfiltered_html,
+        declared_blocks, site_options, options, menus, timezone, date_format, time_format,
+        locale_search_url, theme_url_policy, allow_unfiltered_html, locale,
         ..Default::default()
     })
 }
@@ -441,6 +430,9 @@ pub(crate) async fn hydrate_render_context_for_documents_in_conn(
             crate::storage::fields::load_media_hydration_map_in_conn(conn, &missing_media).await?,
         );
     }
+    crate::storage::commerce::hydrate_commerce_blocks_in_conn(
+        conn, &state.locale, docs, is_preview, &mut state.commerce,
+    ).await?;
 
     Ok(())
 }

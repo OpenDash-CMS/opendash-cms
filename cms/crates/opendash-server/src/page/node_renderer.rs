@@ -253,6 +253,9 @@ fn render_node(
         );
     };
     if def.status != ProviderStatus::Active || def.declaration_state != DeclarationState::Declared {
+        if !env.is_preview && super::blocks_commerce::is_commerce_block_id(&node.block_id) {
+            return Ok(());
+        }
         return push_unavailable_placeholder(
             env,
             node,

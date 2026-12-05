@@ -1,6 +1,7 @@
 mod archive_pagination_plain;
 mod blocks_archive;
 mod blocks_chrome;
+pub mod blocks_commerce;
 mod blocks_entry;
 mod blocks_entry_field;
 mod blocks_entry_field_complex;
