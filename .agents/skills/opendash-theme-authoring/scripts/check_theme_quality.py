@@ -3,7 +3,7 @@
 
 Catches common AI theme-generation pitfalls before or alongside `opendash check theme`:
 - Unknown or missing `theme.json` (`ThemeManifest`) keys
-- `theme_id` <= 32 kebab-case rule when custom `blocks/` exist
+- `theme_id` and block slug `<= 64` kebab-case rule + max `256` custom `blocks/`
 - Bidirectional `functions` in `theme.json` <-> `functions.js` + Boa non-ES-module check
 - `blocks/*/block.json` (`BlockSchema`) keys, `<theme_id>/<slug>` ID, reserved field keys, loop compatibility
 - `<!-- od:layout {"key":"main"} -->` direct-child-of-single-`<main>` invariant
@@ -162,6 +162,12 @@ ALLOWED_ASSET_EXTS = {
     "woff",
     "ttf",
     "otf",
+    "mp3",
+    "wav",
+    "ogg",
+    "glb",
+    "gltf",
+    "pdf",
 }
 
 VOID_HTML_TAGS = {
@@ -182,7 +188,7 @@ VOID_HTML_TAGS = {
 }
 
 PACKAGE_ID_RE = re.compile(r"^[a-z0-9][a-z0-9_-]{1,62}$")
-KEBAB_32_RE = re.compile(r"^[a-z0-9][a-z0-9-]{1,31}$")
+KEBAB_64_RE = re.compile(r"^[a-z0-9][a-z0-9-]{1,63}$")
 SNAKE_KEY_RE = re.compile(r"^[a-z0-9][a-z0-9_]*$")
 ASSET_DIR_SEG_RE = re.compile(r"^[A-Za-z0-9_-]+$")
 ASSET_FILE_SEG_RE = re.compile(r"^[A-Za-z0-9_.-]+$")
@@ -417,11 +423,17 @@ def check_theme_dir(theme_dir: Path, opendash_bin: Path | None = None) -> dict[s
     block_subdirs = (
         sorted(p for p in blocks_dir.iterdir() if p.is_dir()) if blocks_dir.is_dir() else []
     )
-    if block_subdirs and theme_id and not KEBAB_32_RE.fullmatch(theme_id):
+    if len(block_subdirs) > 256:
+        errors.append(f"blocks/: theme declares {len(block_subdirs)} blocks, exceeding max 256")
+    if block_subdirs and theme_id and not KEBAB_64_RE.fullmatch(theme_id):
         errors.append(
-            f"theme.json: when blocks/ is non-empty, theme_id '{theme_id}' must be <= 32 lowercase kebab-case chars"
+            f"theme.json: when blocks/ is non-empty, theme_id '{theme_id}' must be <= 64 lowercase kebab-case chars"
         )
     for bdir in block_subdirs:
+        if not KEBAB_64_RE.fullmatch(bdir.name):
+            errors.append(
+                f"blocks/{bdir.name}: block folder slug must be <= 64 lowercase kebab-case chars"
+            )
         bjson = bdir / "block.json"
         rel_bjson = bjson.relative_to(theme_dir).as_posix()
         if not bjson.is_file():
@@ -588,13 +600,32 @@ class _SelfTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             self._write_minimal_valid_theme(root)
-            # PR #690 flexible od:layout inside container & tailwind runtime field are valid
+            # PR #690 flexible od:layout inside container, >32-char block slug, & audio/3D/PDF assets are valid
             (root / "index.html").write_text(
                 "<!doctype html><html><head>{{ od_head() }}</head><body>"
                 '<main><div class="container"><!-- od:layout {"key":"main"} --><!-- /od:layout --></div></main>'
                 "{{ od_footer() }}</body></html>",
                 encoding="utf-8",
             )
+            long_slug = "editorial-feature-hero-card-variant-long-slug"
+            bdir = root / "blocks" / long_slug
+            bdir.mkdir(parents=True)
+            (bdir / "block.json").write_text(
+                json.dumps(
+                    {
+                        "schema_version": 1,
+                        "id": f"acme-theme/{long_slug}",
+                        "title": "Long Slug Hero",
+                        "category": "marketing",
+                        "render": "render.html",
+                    }
+                ),
+                encoding="utf-8",
+            )
+            (bdir / "render.html").write_text("<div>{% include 'blocks/' ~ slug ~ '/_card.html' ignore missing %}</div>", encoding="utf-8")
+            (root / "assets").mkdir()
+            for fname in ("intro.mp3", "scene.glb", "brochure.pdf"):
+                (root / "assets" / fname).write_bytes(b"fixture")
             res = check_theme_dir(root)
             self.assertTrue(res["ok"], res)
 

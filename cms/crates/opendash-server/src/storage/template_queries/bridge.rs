@@ -15,8 +15,12 @@ use opendash_core::runtime_policies::UnfilteredHtmlPolicy;
 use sqlx::SqlitePool;
 
 use super::{
-    args::{mj_err, parse_entry_lookup_spec, parse_query_entries_spec, parse_terms_query_spec},
+    args::{
+        mj_err, parse_entry_lookup_spec, parse_query_entries_spec, parse_query_page_spec,
+        parse_terms_query_spec,
+    },
     queries::{fetch_single_entry_view, fetch_terms_view, query_entry_views, resolve_menu_by_key},
+    query_page::query_entry_views_page,
 };
 use crate::{
     storage::menu::MenuViewModel,
@@ -170,10 +174,22 @@ impl TemplateQueryBridge {
         Ok(val)
     }
 
+    fn uncached_query<F>(&self, run: F) -> Result<Value, minijinja::Error>
+    where
+        F: FnOnce() -> Result<Value, minijinja::Error>,
+    {
+        let prev = self.query_count.fetch_add(1, Ordering::SeqCst);
+        if prev >= MAX_TEMPLATE_QUERIES_PER_REQUEST {
+            return Err(mj_err("Template queries exceed limit of 64 per request."));
+        }
+        run()
+    }
+
     fn handle_od_query(&self, raw: &[Value]) -> Result<Value, minijinja::Error> {
         let spec = parse_query_entries_spec(raw, &self.locale)?;
+        let is_random = spec.sort.is_random();
         let cache_key = format!("q:{}", spec.cache_key(self.is_preview));
-        self.cached_or_query(&cache_key, || {
+        let run = || {
             let views = self.run_async_read(query_entry_views(
                 self.db.clone(),
                 spec,
@@ -182,7 +198,33 @@ impl TemplateQueryBridge {
             ))?;
             let json = serde_json::to_value(&views).map_err(|e| mj_err(e.to_string()))?;
             Ok(json_to_safe_value(&json))
-        })
+        };
+        if is_random {
+            self.uncached_query(run)
+        } else {
+            self.cached_or_query(&cache_key, run)
+        }
+    }
+
+    fn handle_od_query_page(&self, raw: &[Value]) -> Result<Value, minijinja::Error> {
+        let spec = parse_query_page_spec(raw, &self.locale)?;
+        let is_random = spec.query.sort.is_random();
+        let cache_key = spec.cache_key(self.is_preview);
+        let run = || {
+            let page = self.run_async_read(query_entry_views_page(
+                self.db.clone(),
+                spec,
+                self.is_preview,
+                |rt| self.record_richtext_nonces(rt),
+            ))?;
+            let json = serde_json::to_value(&page).map_err(|e| mj_err(e.to_string()))?;
+            Ok(json_to_safe_value(&json))
+        };
+        if is_random {
+            self.uncached_query(run)
+        } else {
+            self.cached_or_query(&cache_key, run)
+        }
     }
 
     fn handle_od_entry(&self, raw: &[Value]) -> Result<Value, minijinja::Error> {
@@ -294,6 +336,10 @@ impl TemplateQueryExecutor for TemplateQueryBridge {
         let b = Arc::clone(&self);
         env.add_function("od_query", move |rest: Rest<ValueOrKwargs>| {
             b.handle_od_query(&rest.into_values())
+        });
+        let b = Arc::clone(&self);
+        env.add_function("od_query_page", move |rest: Rest<ValueOrKwargs>| {
+            b.handle_od_query_page(&rest.into_values())
         });
         let b = Arc::clone(&self);
         env.add_function("od_entry", move |rest: Rest<ValueOrKwargs>| {

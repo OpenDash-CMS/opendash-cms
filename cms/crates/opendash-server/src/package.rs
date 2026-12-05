@@ -14,10 +14,14 @@ pub const V2_MAX_ZIP_BYTES: usize = 8 * 1024 * 1024;
 pub const V2_MAX_DECODED_BYTES: usize = 32 * 1024 * 1024;
 pub const V2_MAX_FILES: usize = 256;
 pub const V2_MAX_TEXT_BYTES: usize = 256 * 1024;
-pub const V2_MAX_THEME_ZIP_BYTES: usize = 25 * 1024 * 1024;
-pub const V2_MAX_THEME_DECODED_BYTES: usize = 64 * 1024 * 1024;
-pub const V2_MAX_THEME_FILES: usize = 1024;
+pub const V2_MAX_THEME_ZIP_BYTES: usize = 64 * 1024 * 1024;
+pub const V2_MAX_THEME_DECODED_BYTES: usize = 128 * 1024 * 1024;
+pub const V2_MAX_THEME_FILES: usize = 4096;
 pub const V2_MAX_THEME_ASSET_TEXT_BYTES: usize = 2 * 1024 * 1024;
+pub const V2_MAX_THEME_TEMPLATE_TEXT_BYTES: usize = 2 * 1024 * 1024;
+pub const V2_MAX_THEME_ASSET_CODE_BYTES: usize = 8 * 1024 * 1024;
+pub const V2_MAX_THEME_BINARY_BYTES: usize = 16 * 1024 * 1024;
+pub const MAX_THEME_FILE_HTTP_BODY_BYTES: usize = 24 * 1024 * 1024;
 pub const V2_MAX_RASTER_BYTES: usize = 8 * 1024 * 1024;
 pub const V2_MAX_EXPANSION_RATIO: u64 = 100;
 

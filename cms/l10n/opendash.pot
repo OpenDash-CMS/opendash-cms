@@ -34622,3 +34622,247 @@ msgstr ""
 #: error:plugin_tpl.not_found
 msgid "Plugin template '{0}' not found."
 msgstr ""
+
+#: server:error:block_schema.constraint_list_bounds_128
+msgid "A block constraint list must contain 1..=128 elements."
+msgstr ""
+
+#: server:error:block_schema.default_children_max_depth_6
+msgid "default_children supports a maximum depth of 6 levels."
+msgstr ""
+
+#: server:error:block_schema.default_children_max_nodes_64
+msgid "Each default_children / preset template may contain at most 64 nodes."
+msgstr ""
+
+#: server:error:block_schema.max_presets_64
+msgid "A block supports at most 64 presets."
+msgstr ""
+
+#: server:error:icons.custom_svg_icon_128_kib
+msgid "Custom SVG icon is empty or exceeds 128 KiB"
+msgstr ""
+
+#: server:error:theme.design_tokens_max_1000
+msgid "Theme design_tokens exceeds maximum of 1000 entries"
+msgstr ""
+
+#: server:error:theme.recent_posts_limit_1_200
+msgid "Theme recent_posts_limit must be between 1 and 200"
+msgstr ""
+
+#: server:error:dev_theme.total_size_128_mib
+msgid "Dev theme exceeds the total size limit of 128 MiB."
+msgstr ""
+
+#: server:error:dev_theme.max_icons_1024
+msgid "Dev theme exceeds the limit of 1024 custom icons."
+msgstr ""
+
+#: server:error:media.base64_exceeds_decoded_limit
+msgid "Base64 payload exceeds the maximum decoded size limit."
+msgstr ""
+
+#: server:error:theme_api.binary_exceeds_mcp_put
+msgid "Binary asset exceeds the 2.5 MiB MCP limit; upload via PUT /api/v1/themes/{slug}/files/{path}."
+msgstr ""
+
+#: server:error:theme_api.specify_content_or_base64
+msgid "Specify exactly one of `content` (UTF-8) or `content_base64`."
+msgstr ""
+
+#: server:error:theme_api.unsupported_encoding_param
+msgid "Unsupported `encoding` parameter; expected 'utf8' or 'base64'."
+msgstr ""
+
+#: server:error:theme_api.binary_exceeds_mcp_read
+msgid "Binary asset exceeds the 2.5 MiB MCP limit; read or upload via REST /api/v1/themes/{slug}/files/{path}."
+msgstr ""
+
+#: server:error:theme_api.file_exceeds_read_limit_or_unsafe
+msgid "The file exceeds the read size limit or is unsafe."
+msgstr ""
+
+#: server:error:theme_editor.json_payload_content_or_base64
+msgid "JSON payload must contain exactly one of `content` or `content_base64`."
+msgstr ""
+
+#: server:error:theme_editor.binary_only_declared_assets
+msgid "Binary uploads are only supported for declared asset extensions under assets/."
+msgstr ""
+
+#: server:error:theme_editor.too_many_files_4096
+msgid "The theme exceeds the limit of 4096 files."
+msgstr ""
+
+#: server:error:theme_editor.total_size_128_mib
+msgid "The total theme size exceeds 128 MiB."
+msgstr ""
+
+#: server:error:theme_overrides.empty_theme_id
+msgid "Theme ID cannot be empty."
+msgstr ""
+
+#: server:error:theme_overrides.too_many_target_keys
+msgid "Too many target_keys specified for override reset (max 256)."
+msgstr ""
+
+#: server:error:theme_overrides.empty_target_key
+msgid "Target override key cannot be empty."
+msgstr ""
+
+#: server:error:theme_overrides.confirm_or_target_keys
+msgid "Specify confirm: true to clear all Studio overrides or provide non-empty target_keys."
+msgstr ""
+
+#: server:error:template_queries.explicit_type_required
+msgid "od_query: explicit 'type' is required when filtering or sorting by custom fields."
+msgstr ""
+
+#: server:error:theme_api.batch_file_bounds_200
+msgid "A batch must contain between 1 and 200 files."
+msgstr ""
+
+#: server:error:theme_api.batch_total_exceeds_16_mib
+msgid "Total batch size exceeds 16 MiB."
+msgstr ""
+
+#: server:error:theme_api.batch_binary_exceeds_mcp
+msgid "Batch binary asset exceeds the 2.5 MiB MCP limit; upload via POST /api/v1/themes/{slug}/files/batch."
+msgstr ""
+
+#: server:error:template_sec.block_include_depth_16
+msgid "Template block include depth exceeds 16 levels."
+msgstr ""
+
+#: server:error:template_sec.block_recursive_include
+msgid "Template block cannot recursively include itself."
+msgstr ""
+
+#: server:error:template_sec.block_missing_partial
+msgid "Theme block references an included/imported partial that does not exist in theme loader templates."
+msgstr ""
+
+#: server:error:template_sec.block_partial_exceeds_8_mib
+msgid "Template block partial exceeds the 8 MiB limit."
+msgstr ""
+
+#: server:error:template_sec.block_partial_forbidden_nonce
+msgid "Template block partial contains a forbidden internal nonce marker."
+msgstr ""
+
+#: server:error:template_sec.block_partial_disallowed_children_html
+msgid "A block with supports_children = false cannot use children_html inside a partial."
+msgstr ""
+
+#: server:error:theme.binary_asset_exceeds_16_mib
+msgid "Binary theme asset exceeds the 16 MiB limit."
+msgstr ""
+
+#: server:error:theme.binary_asset_html_polyglot
+msgid "Binary theme asset cannot start with HTML or script markup."
+msgstr ""
+
+#: server:error:theme.svg_contains_nul
+msgid "Theme v1 SVG asset cannot contain NUL bytes."
+msgstr ""
+
+#: server:error:theme.svg_exceeds_512_kib
+msgid "Theme v1 SVG asset is empty or exceeds the 512 KiB limit."
+msgstr ""
+
+#: server:error:theme.svg_forbidden_script
+msgid "Theme v1 SVG asset contains forbidden active script markup."
+msgstr ""
+
+#: server:error:theme.svg_inline_event_handler
+msgid "Theme v1 SVG asset cannot contain inline event handler attributes."
+msgstr ""
+
+#: server:error:theme.v1_decoded_exceeds_128_mib
+msgid "Theme v1 exceeds the total decoded size limit of 128 MiB."
+msgstr ""
+
+#: server:error:theme.plugin_block_disallows_helper
+msgid "Plugin blocks do not support auxiliary helper templates."
+msgstr ""
+
+#: server:error:theme.invalid_block_owner_id
+msgid "The package ID declaring blocks must be valid kebab-case."
+msgstr ""
+
+#: server:error:theme.max_field_groups_64
+msgid "A theme may declare at most 64 field_groups."
+msgstr ""
+
+#: server:error:theme.v1_max_icons_1024
+msgid "Theme v1 exceeds the limit of 1024 custom icons."
+msgstr ""
+
+#: server:error:theme.v1_asset_invalid_json
+msgid "Theme v1 asset contains invalid JSON."
+msgstr ""
+
+#: server:error:template_queries.type_not_found
+msgid "od_query: content type '{0}' does not exist."
+msgstr ""
+
+#: server:error:template_queries.type_not_public
+msgid "od_query: content type '{0}' is not active/declared/public."
+msgstr ""
+
+#: server:error:template_queries.invalid_field_key
+msgid "od_query: invalid field key '{0}'."
+msgstr ""
+
+#: server:error:template_queries.unknown_field
+msgid "od_query: unknown field '{0}' on content type '{1}'."
+msgstr ""
+
+#: server:error:template_queries.field_not_public
+msgid "od_query: field '{0}' is not an active public field on content type '{1}'."
+msgstr ""
+
+#: server:error:template_queries.field_not_sortable
+msgid "od_query: field '{0}' of type '{1}' is not sortable."
+msgstr ""
+
+#: server:error:template_queries.field_not_filterable
+msgid "od_query: field '{0}' of type '{1}' does not support value filtering."
+msgstr ""
+
+#: server:error:template_queries.numeric_filter_requires_number
+msgid "od_query: numeric filter on '{0}' requires a number."
+msgstr ""
+
+#: server:error:template_queries.range_filter_requires_string
+msgid "od_query: range filter on '{0}' requires a string."
+msgstr ""
+
+#: server:error:template_queries.range_filter_boolean_unsupported
+msgid "od_query: range filter unsupported on boolean field '{0}'."
+msgstr ""
+
+#: server:error:template_queries.string_match_requires_text
+msgid "od_query: string match on '{0}' requires a text/string field."
+msgstr ""
+
+#: server:error:template_queries.null_filter_unsupported
+msgid "od_query: null value unsupported on '{0}'; use exists: false."
+msgstr ""
+
+#: server:error:template_queries.expects_number_filter
+msgid "od_query: field '{0}' expects a number filter."
+msgstr ""
+
+#: server:error:template_queries.expects_boolean_filter
+msgid "od_query: field '{0}' expects a boolean filter."
+msgstr ""
+
+#: server:error:template_queries.expects_string_filter
+msgid "od_query: field '{0}' expects a string filter."
+msgstr ""
+
+#: server:error:theme_api.batch_entry_mode_invalid_v2
+msgid "Batch entry '{0}' must specify exactly one of `content`, `content_base64`, or `delete: true`."
+msgstr ""

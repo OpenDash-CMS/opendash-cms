@@ -50,15 +50,46 @@ impl BlockTemplateCache {
         supports_children: bool,
         theme_policy: Option<&crate::template_sec::ThemeUrlPolicy>,
     ) -> Result<std::sync::Arc<ValidatedBlockTemplate>, &'static str> {
+        let owner = if theme_policy.is_some() {
+            opendash_core::registry::ResourceOwner::Theme(String::new())
+        } else {
+            opendash_core::registry::ResourceOwner::Core
+        };
+        self.get_or_validate_for_owner(
+            &owner,
+            block_id,
+            schema,
+            template_source,
+            supports_children,
+            theme_policy,
+        )
+    }
+
+    pub fn get_or_validate_for_owner(
+        &self,
+        owner: &opendash_core::registry::ResourceOwner,
+        block_id: &str,
+        schema: &opendash_core::block_schema::BlockSchema,
+        template_source: &str,
+        supports_children: bool,
+        theme_policy: Option<&crate::template_sec::ThemeUrlPolicy>,
+    ) -> Result<std::sync::Arc<ValidatedBlockTemplate>, &'static str> {
         let schema_json =
             serde_json::to_string(schema).map_err(|_| "Không thể tuần tự hóa block schema.")?;
         let digest =
             crate::storage::page::compute_block_definition_digest(&schema_json, template_source);
         let cache_epoch = crate::cache::SiteCacheEpoch::global().current();
-        let policy_digest = theme_policy
+        let (owner_tag, effective_policy) = match owner {
+            opendash_core::registry::ResourceOwner::Core => (0_u8, None),
+            opendash_core::registry::ResourceOwner::Theme(_) => (1_u8, theme_policy),
+            opendash_core::registry::ResourceOwner::Plugin(_) => (2_u8, None),
+            opendash_core::registry::ResourceOwner::User => (3_u8, None),
+        };
+        let policy_digest = effective_policy
             .map(crate::template_sec::ThemeUrlPolicy::canonical_digest)
             .unwrap_or_default();
         let key = (
+            owner_tag,
             block_id.to_owned(),
             digest,
             cache_epoch,
@@ -74,15 +105,33 @@ impl BlockTemplateCache {
         {
             return Ok(found);
         }
-        crate::template_sec::validate_block_template_trusted_with_policy(
+        match owner {
+            opendash_core::registry::ResourceOwner::Plugin(_)
+            | opendash_core::registry::ResourceOwner::User => {
+                crate::template_sec::validate_block_template_csec_with_policy(
+                    block_id,
+                    template_source,
+                    schema,
+                    supports_children,
+                    None,
+                )?;
+            }
+            opendash_core::registry::ResourceOwner::Core
+            | opendash_core::registry::ResourceOwner::Theme(_) => {
+                crate::template_sec::validate_block_template_trusted_with_policy(
+                    block_id,
+                    template_source,
+                    schema,
+                    supports_children,
+                    effective_policy,
+                )?;
+            }
+        }
+        let base_env = crate::template_sec::compile_block_template_base_env_with_loader(
             block_id,
             template_source,
-            schema,
-            supports_children,
-            theme_policy,
+            effective_policy,
         )?;
-        let base_env =
-            crate::template_sec::compile_block_template_base_env(block_id, template_source)?;
         let mut guard = self.inner.write().unwrap_or_else(|e| e.into_inner());
         if let Some(found) = guard.get(&key).cloned() {
             return Ok(found);

@@ -29,7 +29,7 @@ pub(super) use crate::{
     config::RecoveryState,
     package::{
         V2_MAX_TEXT_BYTES, V2_MAX_THEME_DECODED_BYTES, V2_MAX_THEME_FILES,
-        validate_theme_relative_path,
+        V2_MAX_THEME_TEMPLATE_TEXT_BYTES, validate_theme_relative_path,
     },
     secrets::ensure_no_reparse_or_symlink,
 };
@@ -173,13 +173,13 @@ fn read_dev_theme_package_on_parser_stack(
         let (bytes, len, mtime) = read_bounded_contract_file(canonical_root, rel, cap)?;
         decoded_total = decoded_total.saturating_add(bytes.len());
         if decoded_total > V2_MAX_THEME_DECODED_BYTES {
-            return Err("Dev theme exceeds the total size limit of 64 MiB.".to_owned());
+            return Err("Dev theme exceeds the total size limit of 128 MiB.".to_owned());
         }
         fp_entries.insert(rel.to_owned(), (len, mtime));
         Ok(bytes)
     };
 
-    let manifest_bytes = add_read("theme.json", V2_MAX_TEXT_BYTES)?;
+    let manifest_bytes = add_read("theme.json", V2_MAX_THEME_TEMPLATE_TEXT_BYTES)?;
     let manifest_json = String::from_utf8(manifest_bytes)
         .map_err(|_| "theme.json must be valid UTF-8.".to_owned())?;
     let raw_manifest: ThemeManifest = serde_json::from_str(&manifest_json)
@@ -337,7 +337,7 @@ fn read_dev_theme_package_on_parser_stack(
         }
     }
 
-    // Blocks under blocks/<slug>/{block.json, render.html}
+    // Blocks under blocks/<slug>/{block.json, render.html, <helper>.html}
     let mut block_rel_paths = Vec::new();
     scan_contract_subdir_files(canonical_root, "blocks", 0, &mut block_rel_paths)?;
     let mut block_files = BTreeMap::new();
@@ -345,8 +345,19 @@ fn read_dev_theme_package_on_parser_stack(
         validate_theme_relative_path(&rel).map_err(str::to_owned)?;
         let cap = crate::theme::theme_entry_cap_and_allowlist(&rel).map_err(str::to_owned)?;
         let bytes = add_read(&rel, cap)?;
+        if crate::theme::is_block_helper_template_path(&rel) {
+            let src = std::str::from_utf8(&bytes)
+                .map_err(|_| format!("Template '{rel}' không phải UTF-8 hợp lệ."))?
+                .to_owned();
+            minijinja::machinery::parse(&src, &rel, minijinja::syntax::SyntaxConfig::default())
+                .map_err(|e| format!("Template '{rel}' có lỗi cú pháp MiniJinja: {e}"))?;
+            loader_templates.insert(rel.clone(), src);
+        }
         block_files.insert(rel, bytes);
     }
+    let block_policy = block_policy.with_block_loader_templates(
+        crate::theme::filter_block_loader_templates(&loader_templates),
+    );
     let blocks =
         crate::theme::collect_package_blocks(&block_files, &manifest.theme_id, Some(&block_policy))
             .map_err(str::to_owned)?;
@@ -422,7 +433,7 @@ fn read_dev_theme_package_on_parser_stack(
     let mut custom_icons = BTreeMap::new();
     for rel in icon_rel_paths {
         if custom_icons.len() >= opendash_core::icons::MAX_CUSTOM_THEME_ICONS {
-            return Err("Dev theme exceeds the limit of 256 custom icons.".to_owned());
+            return Err("Dev theme exceeds the limit of 1024 custom icons.".to_owned());
         }
         let icon_name = rel
             .strip_prefix("icons/")

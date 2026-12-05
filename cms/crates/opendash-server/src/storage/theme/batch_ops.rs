@@ -15,18 +15,23 @@ use crate::{
 };
 
 use super::{
-    EditorAuditActor, compute_canonical_file_map_digest, read_folder_theme_files,
-    resolve_editable_theme, sanitize_rel_path_str, sync_theme_metadata_after_disk_change,
+    EditorAuditActor, compute_canonical_file_map_digest, load_theme_studio_overrides,
+    override_warnings_for_written_paths, read_folder_theme_files, resolve_editable_theme,
+    sanitize_rel_path_str, sync_theme_metadata_after_disk_change,
 };
 
-pub const MAX_BATCH_FILES: usize = 50;
-pub const MAX_BATCH_BYTES: usize = 4 * 1024 * 1024;
+pub const MAX_BATCH_FILES: usize = 200;
+pub const MAX_BATCH_BYTES: usize = 16 * 1024 * 1024;
 
 #[derive(Debug, Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct BatchFileOp {
     pub path: String,
+    #[serde(default)]
     pub content: Option<String>,
+    #[serde(default)]
+    pub content_base64: Option<String>,
+    #[serde(default)]
     pub delete: Option<bool>,
 }
 
@@ -70,8 +75,27 @@ pub async fn apply_theme_files_batch(
     ops: &[BatchFileOp],
     actor: &EditorAuditActor,
 ) -> Result<BatchApplyResult, BatchApplyError> {
+    apply_theme_files_batch_with_binary_limit(
+        state,
+        themes_root,
+        theme_id,
+        ops,
+        actor,
+        crate::package::V2_MAX_THEME_BINARY_BYTES,
+    )
+    .await
+}
+
+pub async fn apply_theme_files_batch_with_binary_limit(
+    state: &AppState,
+    themes_root: &Path,
+    theme_id: &str,
+    ops: &[BatchFileOp],
+    actor: &EditorAuditActor,
+    max_binary_bytes: usize,
+) -> Result<BatchApplyResult, BatchApplyError> {
     if ops.is_empty() || ops.len() > MAX_BATCH_FILES {
-        return Err(ApiError::bad_request("A batch must contain between 1 and 50 files.").into());
+        return Err(ApiError::bad_request("A batch must contain between 1 and 200 files.").into());
     }
     let resolved = resolve_editable_theme(
         &state.db,
@@ -102,6 +126,7 @@ pub async fn apply_theme_files_batch(
     let mut normalized_ops: Vec<(String, Option<Vec<u8>>)> = Vec::with_capacity(ops.len());
     let mut total_bytes: usize = 0;
 
+    let mut written_paths: Vec<String> = Vec::new();
     for op in ops {
         let rel = sanitize_rel_path_str(&op.path)?;
         if !seen.insert(rel.clone()) {
@@ -110,25 +135,51 @@ pub async fn apply_theme_files_batch(
             );
         }
         let is_delete = op.delete.unwrap_or(false);
-        match (is_delete, &op.content) {
-            (true, Some(_)) | (false, None) => {
-                return Err(ApiError::bad_request(format!(
-                    "Batch entry '{rel}' must specify exactly one of `content` or `delete: true`."
-                ))
-                .into());
-            }
-            (true, None) => {
+        match (is_delete, &op.content, &op.content_base64) {
+            (true, None, None) => {
                 if rel == "theme.json" {
                     return Err(ApiError::conflict("Không thể xóa theme.json.").into());
                 }
                 normalized_ops.push((rel, None));
             }
-            (false, Some(text)) => {
-                total_bytes = total_bytes.saturating_add(text.len());
+            (false, Some(text), None) => {
+                let bytes = text.as_bytes().to_vec();
+                total_bytes = total_bytes.saturating_add(bytes.len());
                 if total_bytes > MAX_BATCH_BYTES {
-                    return Err(ApiError::bad_request("Total batch size exceeds 4 MiB.").into());
+                    return Err(ApiError::bad_request("Total batch size exceeds 16 MiB.").into());
                 }
-                normalized_ops.push((rel, Some(text.as_bytes().to_vec())));
+                written_paths.push(rel.clone());
+                normalized_ops.push((rel, Some(bytes)));
+            }
+            (false, None, Some(b64)) => {
+                let cap = crate::theme::theme_entry_cap_and_allowlist(&rel)
+                    .map_err(ApiError::bad_request)?;
+                let is_mcp_cap = max_binary_bytes < crate::package::V2_MAX_THEME_BINARY_BYTES;
+                let b64_cap = if is_mcp_cap {
+                    cap.min(max_binary_bytes)
+                } else {
+                    cap
+                };
+                let bytes = crate::media::decode_base64_bounded(b64, b64_cap)
+                    .map_err(|msg| {
+                        if is_mcp_cap && cap > max_binary_bytes && msg.contains("limit") {
+                            ApiError::bad_request("Batch binary asset exceeds the 2.5 MiB MCP limit; upload via POST /api/v1/themes/{slug}/files/batch.")
+                        } else {
+                            ApiError::bad_request(msg)
+                        }
+                    })?;
+                total_bytes = total_bytes.saturating_add(bytes.len());
+                if total_bytes > MAX_BATCH_BYTES {
+                    return Err(ApiError::bad_request("Total batch size exceeds 16 MiB.").into());
+                }
+                written_paths.push(rel.clone());
+                normalized_ops.push((rel, Some(bytes)));
+            }
+            _ => {
+                return Err(ApiError::bad_request(format!(
+                    "Batch entry '{rel}' must specify exactly one of `content`, `content_base64`, or `delete: true`."
+                ))
+                .into());
             }
         }
     }
@@ -217,12 +268,22 @@ pub async fn apply_theme_files_batch(
 
     crate::routes::themes::file_editor::refresh_active_theme_runtime(state, is_active).await;
 
+    let mut warnings = pkg.warnings;
+    if let Ok(override_map) =
+        load_theme_studio_overrides(&state.db, &resolved.theme_id, Some(&next_files)).await
+    {
+        warnings.extend(override_warnings_for_written_paths(
+            &override_map,
+            written_paths.iter().map(String::as_str),
+        ));
+    }
+
     Ok(BatchApplyResult {
         theme_id: resolved.theme_id,
         folder_slug: slug.to_owned(),
         applied_count: normalized_ops.len(),
         is_active,
         content_digest,
-        warnings: pkg.warnings,
+        warnings,
     })
 }

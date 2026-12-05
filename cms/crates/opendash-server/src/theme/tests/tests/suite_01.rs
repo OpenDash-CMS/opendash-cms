@@ -107,7 +107,7 @@ fn v3_s01_accepts_declared_utf8_js_modules_and_svg_only_within_text_cap() {
         let cap = if path.ends_with(".svg") {
             MAX_ACTIVE_ASSET_BYTES
         } else {
-            crate::package::V2_MAX_THEME_ASSET_TEXT_BYTES
+            crate::package::V2_MAX_THEME_ASSET_CODE_BYTES
         };
         let boundary = vec![b'a'; cap];
         assert!(parse_theme_zip(&build_theme_zip(manifest.clone(), &[(path, &boundary)])).is_ok());
@@ -298,7 +298,7 @@ fn v3_d01_rejects_invalid_preview_css_and_oversized_assets() {
         Err(V2ZipError::BadRequest(_))
     ));
 
-    let giant_css = vec![b'a'; crate::package::V2_MAX_THEME_ASSET_TEXT_BYTES + 1];
+    let giant_css = vec![b'a'; crate::package::V2_MAX_THEME_ASSET_CODE_BYTES + 1];
     let giant_zip = build_theme_zip(manifest, &[("assets/styles.css", &giant_css)]);
     assert!(matches!(
         parse_theme_zip(&giant_zip),

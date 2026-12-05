@@ -11,7 +11,7 @@ use crate::{
     theme,
 };
 
-const MAX_THEME_PACK_BYTES: usize = 32 * 1024 * 1024;
+const MAX_THEME_PACK_BYTES: usize = crate::package::V2_MAX_THEME_ZIP_BYTES;
 
 fn flag_value(args: &[OsString], flag: &str) -> Option<String> {
     args.windows(2)

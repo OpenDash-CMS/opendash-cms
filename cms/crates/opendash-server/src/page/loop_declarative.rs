@@ -64,7 +64,8 @@ pub(super) fn render_loop_csec_node(
         None
     };
     let res = cache
-        .get_or_validate_with_policy(
+        .get_or_validate_for_owner(
+            &def.owner,
             &node.block_id,
             &def.schema.schema,
             &def.template,

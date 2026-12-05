@@ -264,3 +264,104 @@ fn core_html_block_renders_raw_without_wrapper_on_public_and_sanitizes_when_disa
     assert!(!sanitized.html.contains("<script>"));
     assert!(!sanitized.html.contains("window.x=1"));
 }
+
+#[test]
+fn block_template_cache_isolates_plugin_and_user_from_theme_trusted_loader() {
+    use crate::template_sec::ThemeUrlPolicy;
+    use opendash_core::{block_schema::BlockSchema, registry::ResourceOwner};
+
+    let schema: BlockSchema = serde_json::from_value(json!({
+        "schema_version": 1,
+        "id": "shared/box",
+        "title": "Box",
+        "category": "content",
+        "render": "render.html",
+        "fields": [
+            { "type": "text", "key": "label", "label": "Label" }
+        ]
+    }))
+    .unwrap();
+    let policy = ThemeUrlPolicy::default().with_block_loader_templates(BTreeMap::from([(
+        "partials/chip.html".to_owned(),
+        "<span>chip</span>".to_owned(),
+    )]));
+    let cache = BlockTemplateCache::new();
+    let script_source = "<section onclick=\"{{ label }}\">demo</section>";
+
+    // Theme owner trusts dynamic handlers/JS, whereas Plugin & User stay fail-closed on csec.
+    assert!(
+        cache
+            .get_or_validate_for_owner(
+                &ResourceOwner::Theme("alpha".into()),
+                "shared/box",
+                &schema,
+                script_source,
+                false,
+                Some(&policy),
+            )
+            .is_ok()
+    );
+    assert!(
+        cache
+            .get_or_validate_for_owner(
+                &ResourceOwner::Plugin("shop".into()),
+                "shared/box",
+                &schema,
+                script_source,
+                false,
+                Some(&policy),
+            )
+            .is_err()
+    );
+    assert!(
+        cache
+            .get_or_validate_for_owner(
+                &ResourceOwner::User,
+                "shared/box",
+                &schema,
+                script_source,
+                false,
+                Some(&policy),
+            )
+            .is_err()
+    );
+
+    // Even a benign partial include must not grant ThemeUrlPolicy loader to Plugin or User.
+    let include_source = r#"<section>{% include "partials/chip.html" %}</section>"#;
+    assert!(
+        cache
+            .get_or_validate_for_owner(
+                &ResourceOwner::Theme("alpha".into()),
+                "shared/include-box",
+                &schema,
+                include_source,
+                false,
+                Some(&policy),
+            )
+            .is_ok()
+    );
+    assert!(
+        cache
+            .get_or_validate_for_owner(
+                &ResourceOwner::Plugin("shop".into()),
+                "shared/include-box",
+                &schema,
+                include_source,
+                false,
+                Some(&policy),
+            )
+            .is_err()
+    );
+    assert!(
+        cache
+            .get_or_validate_for_owner(
+                &ResourceOwner::User,
+                "shared/include-box",
+                &schema,
+                include_source,
+                false,
+                Some(&policy),
+            )
+            .is_err()
+    );
+}

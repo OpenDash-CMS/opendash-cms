@@ -104,9 +104,9 @@ impl ThemeManifest {
             return Err("Invalid theme screenshot asset path");
         }
         if let Some(limit) = self.recent_posts_limit
-            && !(1..=24).contains(&limit)
+            && !(1..=200).contains(&limit)
         {
-            return Err("Theme recent_posts_limit must be between 1 and 24");
+            return Err("Theme recent_posts_limit must be between 1 and 200");
         }
         let mut targets = BTreeSet::new();
         for template in &self.templates {
@@ -290,7 +290,7 @@ impl ThemeManifest {
         &self,
         asset_paths: &BTreeSet<&str>,
     ) -> Result<(EnqueueGraph, EnqueueGraph), &'static str> {
-        if self.styles.len() > 64 || self.scripts.len() > 64 {
+        if self.styles.len() > 256 || self.scripts.len() > 256 {
             return Err("Too many theme enqueue declarations");
         }
         let enforce_explicit_assets = !asset_paths.is_empty();

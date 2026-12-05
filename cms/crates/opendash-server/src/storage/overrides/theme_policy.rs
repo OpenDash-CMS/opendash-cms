@@ -11,8 +11,15 @@ pub(crate) fn active_theme_url_policy(
     active: Option<&ActiveTheme>,
 ) -> ApiResult<template_sec::ThemeUrlPolicy> {
     match active {
-        Some(active) => settings::theme_url_policy(&serde_json::to_string(&active.manifest)?)
-            .map_err(ApiError::internal),
+        Some(active) => {
+            let policy = settings::theme_url_policy(&serde_json::to_string(&active.manifest)?)
+                .map_err(ApiError::internal)?;
+            Ok(
+                policy.with_block_loader_templates(crate::theme::filter_block_loader_templates(
+                    &active.loader_templates,
+                )),
+            )
+        }
         None => Ok(settings::global_theme_url_policy()),
     }
 }
@@ -253,7 +260,10 @@ pub(crate) async fn active_theme_url_policy_from_conn(
             &resolved.theme_id,
             &decls,
         )
-        .map_err(ApiError::internal)?;
+        .map_err(ApiError::internal)?
+        .with_block_loader_templates(crate::theme::filter_block_loader_templates(
+            &resolved.loader_templates,
+        ));
         (
             p,
             Some((resolved.theme_id, resolved.resolved_manifest_json)),

@@ -34665,3 +34665,247 @@ msgstr "Customer meta patch phải là một JSON object."
 #: error:plugin_tpl.not_found
 msgid "Plugin template '{0}' not found."
 msgstr "Không tìm thấy template plugin '{0}'."
+
+#: server:error:block_schema.constraint_list_bounds_128
+msgid "A block constraint list must contain 1..=128 elements."
+msgstr "Danh sách ràng buộc của block phải có từ 1..=128 phần tử."
+
+#: server:error:block_schema.default_children_max_depth_6
+msgid "default_children supports a maximum depth of 6 levels."
+msgstr "default_children hỗ trợ độ sâu tối đa 6 cấp."
+
+#: server:error:block_schema.default_children_max_nodes_64
+msgid "Each default_children / preset template may contain at most 64 nodes."
+msgstr "Mỗi mẫu default_children / preset tối đa 64 nút."
+
+#: server:error:block_schema.max_presets_64
+msgid "A block supports at most 64 presets."
+msgstr "Mỗi block hỗ trợ tối đa 64 preset."
+
+#: server:error:icons.custom_svg_icon_128_kib
+msgid "Custom SVG icon is empty or exceeds 128 KiB"
+msgstr "Biểu tượng SVG tùy chỉnh bị rỗng hoặc vượt quá 128 KiB"
+
+#: server:error:theme.design_tokens_max_1000
+msgid "Theme design_tokens exceeds maximum of 1000 entries"
+msgstr "design_tokens của theme vượt quá giới hạn tối đa 1000 mục"
+
+#: server:error:theme.recent_posts_limit_1_200
+msgid "Theme recent_posts_limit must be between 1 and 200"
+msgstr "recent_posts_limit của theme phải nằm trong khoảng từ 1 đến 200"
+
+#: server:error:dev_theme.total_size_128_mib
+msgid "Dev theme exceeds the total size limit of 128 MiB."
+msgstr "Theme dev vượt quá giới hạn tổng kích thước 128 MiB."
+
+#: server:error:dev_theme.max_icons_1024
+msgid "Dev theme exceeds the limit of 1024 custom icons."
+msgstr "Theme dev vượt quá giới hạn 1024 custom icons."
+
+#: server:error:media.base64_exceeds_decoded_limit
+msgid "Base64 payload exceeds the maximum decoded size limit."
+msgstr "Payload Base64 vượt quá giới hạn kích thước sau giải mã."
+
+#: server:error:theme_api.binary_exceeds_mcp_put
+msgid "Binary asset exceeds the 2.5 MiB MCP limit; upload via PUT /api/v1/themes/{slug}/files/{path}."
+msgstr "Asset nhị phân vượt giới hạn 2.5 MiB của MCP; hãy tải lên qua PUT /api/v1/themes/{slug}/files/{path}."
+
+#: server:error:theme_api.specify_content_or_base64
+msgid "Specify exactly one of `content` (UTF-8) or `content_base64`."
+msgstr "Hãy chỉ định đúng một trong `content` (UTF-8) hoặc `content_base64`."
+
+#: server:error:theme_api.unsupported_encoding_param
+msgid "Unsupported `encoding` parameter; expected 'utf8' or 'base64'."
+msgstr "Tham số `encoding` không được hỗ trợ; chỉ nhận 'utf8' hoặc 'base64'."
+
+#: server:error:theme_api.binary_exceeds_mcp_read
+msgid "Binary asset exceeds the 2.5 MiB MCP limit; read or upload via REST /api/v1/themes/{slug}/files/{path}."
+msgstr "Asset nhị phân vượt giới hạn 2.5 MiB của MCP; hãy đọc hoặc tải lên qua REST /api/v1/themes/{slug}/files/{path}."
+
+#: server:error:theme_api.file_exceeds_read_limit_or_unsafe
+msgid "The file exceeds the read size limit or is unsafe."
+msgstr "Tệp vượt quá giới hạn kích thước đọc hoặc không an toàn."
+
+#: server:error:theme_editor.json_payload_content_or_base64
+msgid "JSON payload must contain exactly one of `content` or `content_base64`."
+msgstr "Payload JSON phải chứa đúng một trong `content` hoặc `content_base64`."
+
+#: server:error:theme_editor.binary_only_declared_assets
+msgid "Binary uploads are only supported for declared asset extensions under assets/."
+msgstr "Tải lên nhị phân chỉ hỗ trợ các phần mở rộng asset hợp lệ trong thư mục assets/."
+
+#: server:error:theme_editor.too_many_files_4096
+msgid "The theme exceeds the limit of 4096 files."
+msgstr "Theme vượt quá giới hạn 4096 tệp."
+
+#: server:error:theme_editor.total_size_128_mib
+msgid "The total theme size exceeds 128 MiB."
+msgstr "Tổng dung lượng theme vượt giới hạn 128 MiB."
+
+#: server:error:theme_overrides.empty_theme_id
+msgid "Theme ID cannot be empty."
+msgstr "Theme ID không được để trống."
+
+#: server:error:theme_overrides.too_many_target_keys
+msgid "Too many target_keys specified for override reset (max 256)."
+msgstr "Chỉ định quá nhiều target_keys khi đặt lại override (tối đa 256)."
+
+#: server:error:theme_overrides.empty_target_key
+msgid "Target override key cannot be empty."
+msgstr "Khóa override đích không được để trống."
+
+#: server:error:theme_overrides.confirm_or_target_keys
+msgid "Specify confirm: true to clear all Studio overrides or provide non-empty target_keys."
+msgstr "Hãy chỉ định confirm: true để xóa toàn bộ Studio override hoặc truyền danh sách target_keys không rỗng."
+
+#: server:error:template_queries.explicit_type_required
+msgid "od_query: explicit 'type' is required when filtering or sorting by custom fields."
+msgstr "od_query: cần chỉ định rõ 'type' khi lọc hoặc sắp xếp theo trường tùy biến."
+
+#: server:error:theme_api.batch_file_bounds_200
+msgid "A batch must contain between 1 and 200 files."
+msgstr "Một batch phải chứa từ 1 đến 200 tệp."
+
+#: server:error:theme_api.batch_total_exceeds_16_mib
+msgid "Total batch size exceeds 16 MiB."
+msgstr "Tổng dung lượng batch vượt quá 16 MiB."
+
+#: server:error:theme_api.batch_binary_exceeds_mcp
+msgid "Batch binary asset exceeds the 2.5 MiB MCP limit; upload via POST /api/v1/themes/{slug}/files/batch."
+msgstr "Asset nhị phân trong batch vượt giới hạn 2.5 MiB của MCP; hãy tải lên qua POST /api/v1/themes/{slug}/files/batch."
+
+#: server:error:template_sec.block_include_depth_16
+msgid "Template block include depth exceeds 16 levels."
+msgstr "Độ sâu include của template block vượt quá 16 cấp."
+
+#: server:error:template_sec.block_recursive_include
+msgid "Template block cannot recursively include itself."
+msgstr "Template block không được include đệ quy chính nó."
+
+#: server:error:template_sec.block_missing_partial
+msgid "Theme block references an included/imported partial that does not exist in theme loader templates."
+msgstr "Theme block tham chiếu partial include/import không tồn tại trong bộ template của theme."
+
+#: server:error:template_sec.block_partial_exceeds_8_mib
+msgid "Template block partial exceeds the 8 MiB limit."
+msgstr "Template block partial vượt giới hạn 8 MiB."
+
+#: server:error:template_sec.block_partial_forbidden_nonce
+msgid "Template block partial contains a forbidden internal nonce marker."
+msgstr "Template block partial chứa chuỗi nonce nội bộ bị cấm."
+
+#: server:error:template_sec.block_partial_disallowed_children_html
+msgid "A block with supports_children = false cannot use children_html inside a partial."
+msgstr "Block có supports_children = false không được sử dụng biến children_html trong partial."
+
+#: server:error:theme.binary_asset_exceeds_16_mib
+msgid "Binary theme asset exceeds the 16 MiB limit."
+msgstr "Asset nhị phân của theme vượt giới hạn 16 MiB."
+
+#: server:error:theme.binary_asset_html_polyglot
+msgid "Binary theme asset cannot start with HTML or script markup."
+msgstr "Asset nhị phân của theme không được bắt đầu bằng mã HTML hoặc script."
+
+#: server:error:theme.svg_contains_nul
+msgid "Theme v1 SVG asset cannot contain NUL bytes."
+msgstr "Asset SVG của theme v1 không được chứa byte NUL."
+
+#: server:error:theme.svg_exceeds_512_kib
+msgid "Theme v1 SVG asset is empty or exceeds the 512 KiB limit."
+msgstr "Asset SVG của theme v1 bị rỗng hoặc vượt giới hạn 512 KiB."
+
+#: server:error:theme.svg_forbidden_script
+msgid "Theme v1 SVG asset contains forbidden active script markup."
+msgstr "Asset SVG của theme v1 chứa mã script hoạt động bị cấm."
+
+#: server:error:theme.svg_inline_event_handler
+msgid "Theme v1 SVG asset cannot contain inline event handler attributes."
+msgstr "Asset SVG của theme v1 không được chứa thuộc tính xử lý sự kiện nội tuyến."
+
+#: server:error:theme.v1_decoded_exceeds_128_mib
+msgid "Theme v1 exceeds the total decoded size limit of 128 MiB."
+msgstr "Theme v1 vượt quá giới hạn tổng kích thước giải mã 128 MiB."
+
+#: server:error:theme.plugin_block_disallows_helper
+msgid "Plugin blocks do not support auxiliary helper templates."
+msgstr "Plugin block không hỗ trợ template helper phụ."
+
+#: server:error:theme.invalid_block_owner_id
+msgid "The package ID declaring blocks must be valid kebab-case."
+msgstr "Package ID khai báo block phải là kebab-case hợp lệ."
+
+#: server:error:theme.max_field_groups_64
+msgid "A theme may declare at most 64 field_groups."
+msgstr "Theme chỉ được khai báo tối đa 64 field_groups."
+
+#: server:error:theme.v1_max_icons_1024
+msgid "Theme v1 exceeds the limit of 1024 custom icons."
+msgstr "Theme v1 vượt quá giới hạn 1024 custom icons."
+
+#: server:error:theme.v1_asset_invalid_json
+msgid "Theme v1 asset contains invalid JSON."
+msgstr "Asset của theme v1 chứa JSON không hợp lệ."
+
+#: server:error:template_queries.type_not_found
+msgid "od_query: content type '{0}' does not exist."
+msgstr "od_query: content type '{0}' không tồn tại."
+
+#: server:error:template_queries.type_not_public
+msgid "od_query: content type '{0}' is not active/declared/public."
+msgstr "od_query: content type '{0}' chưa kích hoạt/khai báo/công khai."
+
+#: server:error:template_queries.invalid_field_key
+msgid "od_query: invalid field key '{0}'."
+msgstr "od_query: khóa trường '{0}' không hợp lệ."
+
+#: server:error:template_queries.unknown_field
+msgid "od_query: unknown field '{0}' on content type '{1}'."
+msgstr "od_query: không tìm thấy trường '{0}' trên content type '{1}'."
+
+#: server:error:template_queries.field_not_public
+msgid "od_query: field '{0}' is not an active public field on content type '{1}'."
+msgstr "od_query: trường '{0}' không phải trường công khai đang hoạt động trên content type '{1}'."
+
+#: server:error:template_queries.field_not_sortable
+msgid "od_query: field '{0}' of type '{1}' is not sortable."
+msgstr "od_query: trường '{0}' thuộc kiểu '{1}' không hỗ trợ sắp xếp."
+
+#: server:error:template_queries.field_not_filterable
+msgid "od_query: field '{0}' of type '{1}' does not support value filtering."
+msgstr "od_query: trường '{0}' thuộc kiểu '{1}' không hỗ trợ lọc theo giá trị."
+
+#: server:error:template_queries.numeric_filter_requires_number
+msgid "od_query: numeric filter on '{0}' requires a number."
+msgstr "od_query: bộ lọc số trên '{0}' yêu cầu giá trị kiểu số."
+
+#: server:error:template_queries.range_filter_requires_string
+msgid "od_query: range filter on '{0}' requires a string."
+msgstr "od_query: bộ lọc khoảng trên '{0}' yêu cầu giá trị kiểu chuỗi."
+
+#: server:error:template_queries.range_filter_boolean_unsupported
+msgid "od_query: range filter unsupported on boolean field '{0}'."
+msgstr "od_query: không hỗ trợ lọc khoảng trên trường boolean '{0}'."
+
+#: server:error:template_queries.string_match_requires_text
+msgid "od_query: string match on '{0}' requires a text/string field."
+msgstr "od_query: so khớp chuỗi trên '{0}' yêu cầu trường văn bản/chuỗi."
+
+#: server:error:template_queries.null_filter_unsupported
+msgid "od_query: null value unsupported on '{0}'; use exists: false."
+msgstr "od_query: không hỗ trợ giá trị null trên '{0}'; hãy dùng exists: false."
+
+#: server:error:template_queries.expects_number_filter
+msgid "od_query: field '{0}' expects a number filter."
+msgstr "od_query: trường '{0}' yêu cầu bộ lọc kiểu số."
+
+#: server:error:template_queries.expects_boolean_filter
+msgid "od_query: field '{0}' expects a boolean filter."
+msgstr "od_query: trường '{0}' yêu cầu bộ lọc kiểu boolean."
+
+#: server:error:template_queries.expects_string_filter
+msgid "od_query: field '{0}' expects a string filter."
+msgstr "od_query: trường '{0}' yêu cầu bộ lọc kiểu chuỗi."
+
+#: server:error:theme_api.batch_entry_mode_invalid_v2
+msgid "Batch entry '{0}' must specify exactly one of `content`, `content_base64`, or `delete: true`."
+msgstr "Mục batch '{0}' phải chỉ định đúng một trong `content`, `content_base64` hoặc `delete: true`."

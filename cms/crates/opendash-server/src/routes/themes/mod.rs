@@ -14,6 +14,7 @@ pub use types::*;
 #[path = "tests/tests.rs"]
 mod tests;
 
+pub(crate) mod binary_payload;
 pub mod file_editor;
 pub(crate) mod file_editor_fs;
 pub(crate) mod file_editor_validation;

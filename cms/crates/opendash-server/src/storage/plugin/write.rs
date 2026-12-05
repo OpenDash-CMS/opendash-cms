@@ -16,8 +16,14 @@ pub(in crate::storage) fn canonical_blocks_json(
         schema
             .validate(owner_id)
             .map_err(|e| PluginStorageError::BadRequest(e.into()))?;
-        crate::template_sec::validate_block_template_trusted(&schema.id, template, schema)
-            .map_err(|e| PluginStorageError::BadRequest(e.into()))?;
+        crate::template_sec::validate_block_template_csec_with_policy(
+            &schema.id,
+            template,
+            schema,
+            schema.supports_children,
+            None,
+        )
+        .map_err(|e| PluginStorageError::BadRequest(e.into()))?;
         let (_, slug) = schema
             .id
             .split_once('/')

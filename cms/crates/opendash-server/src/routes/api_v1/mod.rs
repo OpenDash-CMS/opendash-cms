@@ -23,6 +23,8 @@ pub mod plugins;
 pub mod site_ops;
 pub mod site_ops_ext;
 pub mod themes;
+pub mod themes_files;
+pub mod themes_overrides;
 pub mod themes_preview;
 
 pub struct ApiV1Error {

@@ -248,14 +248,25 @@ pub async fn sync_owner_blocks_with_policy_in_tx(
     for (schema, template) in blocks {
         schema.validate(owner_id).map_err(ApiError::bad_request)?;
         if !(owner_kind == "core" && schema.render == "native") {
-            crate::template_sec::validate_block_template_trusted_with_policy(
-                &schema.id,
-                template,
-                schema,
-                schema.supports_children,
-                theme_policy,
-            )
-            .map_err(ApiError::bad_request)?;
+            if owner_kind == "plugin" {
+                crate::template_sec::validate_block_template_csec_with_policy(
+                    &schema.id,
+                    template,
+                    schema,
+                    schema.supports_children,
+                    None,
+                )
+                .map_err(ApiError::bad_request)?;
+            } else {
+                crate::template_sec::validate_block_template_trusted_with_policy(
+                    &schema.id,
+                    template,
+                    schema,
+                    schema.supports_children,
+                    (owner_kind == "theme").then_some(theme_policy).flatten(),
+                )
+                .map_err(ApiError::bad_request)?;
+            }
         }
 
         let existing: Option<(String, String)> = sqlx::query_as(

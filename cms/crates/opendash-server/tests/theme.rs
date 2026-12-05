@@ -8,6 +8,8 @@ mod content_declarations;
 mod current_packages;
 #[path = "theme/live_editable_themes/mod.rs"]
 mod live_editable_themes;
+#[path = "theme/open_theme_dx_e2e.rs"]
+mod open_theme_dx_e2e;
 #[path = "theme/opendashcms_theme.rs"]
 mod opendashcms_theme;
 #[path = "theme/package_install.rs"]
