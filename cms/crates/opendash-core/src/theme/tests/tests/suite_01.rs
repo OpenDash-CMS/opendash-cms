@@ -83,6 +83,12 @@ fn theme_asset_path_grammar_accepts_only_safe_canonical_files() {
         "assets/photo.jpeg",
         "assets/photo.webp",
         "assets/animation.gif",
+        "assets/audio.mp3",
+        "assets/clip.wav",
+        "assets/voice.ogg",
+        "assets/scene.glb",
+        "assets/scene.gltf",
+        "assets/brochure.pdf",
         "assets/fonts/theme.woff2",
         "assets/images_2/ui-state.v2.png",
         "assets/_.png",
@@ -378,7 +384,7 @@ fn enqueue_validates_sources_handles_media_and_entire_dependency_graph() {
     m.scripts[3].deps.push("head".into());
     cases.push(m);
     let mut m = baseline.clone();
-    m.styles = (0..65)
+    m.styles = (0..257)
         .map(|i| ThemeStyleEnqueueDecl {
             handle: format!("style-{i}"),
             src: "assets/base.css".into(),
@@ -389,7 +395,7 @@ fn enqueue_validates_sources_handles_media_and_entire_dependency_graph() {
         .collect();
     cases.push(m);
     let mut m = baseline.clone();
-    m.scripts = (0..65)
+    m.scripts = (0..257)
         .map(|i| ThemeScriptEnqueueDecl {
             handle: format!("script-{i}"),
             src: "assets/base.js".into(),

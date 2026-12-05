@@ -1,54 +1,79 @@
 use serde_json::{Value, json};
 
 pub fn schema_json_for_kind(kind: &str) -> Option<Value> {
+    let theme_design_tokens = json!({
+        "type": "object",
+        "description": "Up to 1000 total entries across colors, fonts, radii, spacing, and shadows.",
+        "properties": {
+            "colors": { "type": "object", "additionalProperties": { "type": "string" } },
+            "fonts": { "type": "object", "additionalProperties": { "type": "string" } },
+            "radii": { "type": "object", "additionalProperties": { "type": "string" } },
+            "spacing": { "type": "object", "additionalProperties": { "type": "string" } },
+            "shadows": { "type": "object", "additionalProperties": { "type": "string" } }
+        },
+        "additionalProperties": false
+    });
     match kind {
         "theme" => Some(json!({
             "$schema": "https://json-schema.org/draft/2020-12/schema",
             "title": "OpenDash Theme Manifest V1 (theme.json)",
             "type": "object",
+            "additionalProperties": false,
             "required": ["manifest_version", "theme_id", "name", "version"],
             "properties": {
                 "manifest_version": { "const": 1 },
-                "theme_id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9_-]{1,62}$" },
-                "name": { "type": "string", "minLength": 1, "maxLength": 128 },
+                "theme_id": { "type": "string" },
+                "name": { "type": "string" },
                 "version": { "type": "string" },
                 "default_locale": { "type": "string" },
                 "text_domain": { "type": "string" },
-                "core_tailwind": { "type": "boolean", "default": true },
-                "tailwind": { "type": "string", "enum": ["core", "runtime", "none"] },
-                "design_tokens": {
-                    "type": "object",
-                    "properties": {
-                        "colors": { "type": "object", "additionalProperties": { "type": "string" } },
-                        "fonts": { "type": "object", "additionalProperties": { "type": "string" } },
-                        "radii": { "type": "object", "additionalProperties": { "type": "string" } },
-                        "spacing": { "type": "object", "additionalProperties": { "type": "string" } },
-                        "shadows": { "type": "object", "additionalProperties": { "type": "string" } }
-                    },
-                    "additionalProperties": false
-                },
-                "templates": { "type": "array", "items": { "type": "object" } },
-                "parts": { "type": "object", "additionalProperties": { "type": "string" } },
-                "assets": { "type": "array", "items": { "type": "string" } },
-                "styles": { "type": "array", "items": { "type": "object" } },
-                "scripts": { "type": "array", "items": { "type": "object" } },
-                "options": { "type": "array", "items": { "type": "object" } },
-                "functions": { "type": "object" }
+                "templates": { "type": "array" },
+                "parts": { "type": "object" },
+                "part_formats": { "type": "object" },
+                "part_editor": { "type": "object" },
+                "page_layouts": { "type": "array" },
+                "patterns": { "type": "array" },
+                "assets": { "type": "array" },
+                "styles": { "type": "array" },
+                "scripts": { "type": "array" },
+                "options": { "type": "array" },
+                "menus": { "type": "object" },
+                "sample": { "type": "object" },
+                "declarations": { "type": "object" },
+                "field_groups": { "type": "array" },
+                "admin_extensions": { "type": "object" },
+                "description": { "type": "string" },
+                "author": { "type": ["object", "string"] },
+                "homepage": { "type": "string" },
+                "license": { "type": "string" },
+                "tags": { "type": "array" },
+                "screenshot": { "type": "string" },
+                "core_tailwind": { "type": "boolean" },
+                "tailwind": { "type": "string" },
+                "recent_posts_limit": { "type": "integer" },
+                "functions": { "type": "object" },
+                "design_tokens": theme_design_tokens
             }
         })),
         "block" => Some(json!({
             "$schema": "https://json-schema.org/draft/2020-12/schema",
             "title": "OpenDash Block Schema V1 (block.json)",
             "type": "object",
-            "required": ["block_id", "title", "category", "template"],
+            "additionalProperties": false,
+            "required": ["schema_version", "id", "title", "category", "render"],
             "properties": {
-                "block_id": { "type": "string", "pattern": "^[a-z0-9-]+/[a-z0-9-]+$" },
-                "title": { "type": "string" },
-                "category": { "type": "string" },
-                "description": { "type": "string" },
-                "template": { "type": "string" },
-                "supports_children": { "type": "boolean" },
-                "allowed_contexts": { "type": "array", "items": { "type": "string" } },
+                "schema_version": { "const": 1 },
+                "id": { "type": "string", "pattern": "^[a-z0-9-]{1,64}/[a-z0-9-]{1,64}$" },
+                "title": { "type": "string", "minLength": 1, "maxLength": 80 },
+                "category": { "type": "string", "enum": ["layout", "content", "media", "marketing", "data", "template"] },
+                "icon": { "type": "string" },
+                "render": { "const": "render.html" },
+                "supports_children": { "type": "boolean", "default": false },
+                "allowed_parents": { "type": "array", "maxItems": 128, "items": { "type": "string" } },
+                "allowed_children": { "type": "array", "maxItems": 128, "items": { "type": "string" } },
+                "allowed_contexts": { "type": "array", "maxItems": 128, "items": { "type": "string" } },
+                "default_children": { "type": "array", "description": "Up to depth 6 and 64 total nodes.", "items": { "type": "object" } },
+                "presets": { "type": "array", "maxItems": 64, "items": { "type": "object" } },
                 "fields": { "type": "array", "items": { "type": "object" } }
             }
         })),
@@ -250,7 +275,10 @@ pub fn ai_docs_markdown() -> &'static str {
 
 ## 2. Folder-Based Themes (`themes/<slug>/`)
 - Minimum files: `theme.json` (`manifest_version: 1`), `index.html`, `single.html`.
-- Templates use MiniJinja (`{% extends %}`, `{% include %}`, `{% macro %}`, `{{ ... | tojson }}`).
+- Templates & theme custom blocks (`blocks/<slug>/{block.json,render.html,<helper>.html}`, up to `256` blocks and `64`-char kebab segments) use trusted MiniJinja (`{% extends %}`, `{% include %}`, `{% macro %}`, `{{ ... | tojson }}`) plus free inline `<style>`, `<script>`, `onclick`, and inline `<svg>`.
+- Theme package limits: `64 MiB` ZIP / `128 MiB` decoded / `4096` files, `2 MiB` templates/patterns, `8 MiB` CSS/JS/JSON/`.gltf`, `16 MiB` binary assets (`png/jpg/webp/gif/avif/ico/woff2/mp4/webm/mp3/wav/ogg/glb/pdf`), `512 KiB` standalone `assets/*.svg`, `1024` custom SVG icons (`128 KiB` each), `1000` `design_tokens`, `64` `field_groups`, and `256` `styles`/`scripts`.
+- Template Queries: `od_query(type_or_opts, ...)` and `od_query_page(...)` (`limit`/`per_page` up to `200`, `where`/`field_filters` requiring `type_key` + `PublicExposure::Public` fields, `include_ids`/`exclude_ids`, `sort: "field:<key>" | "title_desc" | "random"`).
+- REST `/api/v1/themes/{slug}/files/*` supports up to `24 MiB` payloads (`content` or `content_base64`, `200` files / `16 MiB` batch) and `POST /api/v1/themes/{slug}/overrides/reset` (`design:write`); `/mcp` keeps a `4 MiB` envelope (`2.5 MiB` binary cap; upload >2.5 MiB binaries via REST).
 - Declare `design_tokens` (`colors`, `fonts`, `radii`, `spacing`, `shadows`) in `theme.json`; OpenDash compiles them to `<style id="od-theme-tokens">:root { --od-<group>-<key>: ...; }</style>`.
 - Validate locally: `opendash --check-theme themes/<slug>`.
 

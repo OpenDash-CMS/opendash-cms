@@ -87,12 +87,12 @@ pub fn is_reserved_system_root(root: &str) -> bool {
 }
 
 /// Validates a namespaced block identifier (`<namespace>/<name>`) where each
-/// segment is a `kebab-case` identifier up to 32 characters (e.g. `sample-theme/hero-banner`).
+/// segment is a `kebab-case` identifier up to 64 characters (e.g. `sample-theme/hero-banner`).
 pub fn valid_namespaced_block_id(value: &str) -> bool {
     let Some((namespace, name)) = value.split_once('/') else {
         return false;
     };
-    valid_kebab_segment_with_limit(namespace, 32) && valid_kebab_segment_with_limit(name, 32)
+    valid_kebab_segment_with_limit(namespace, 64) && valid_kebab_segment_with_limit(name, 64)
 }
 
 /// Validates a namespaced schema key (`<namespace>/<name>`) where each segment
@@ -339,6 +339,10 @@ mod tests {
 
         assert!(valid_namespaced_block_id("sample-theme/hero-banner"));
         assert!(!valid_namespaced_block_id("sample_theme/hero_banner"));
+        let long_ns = format!("{}/{}", "a".repeat(64), "b".repeat(64));
+        assert!(valid_namespaced_block_id(&long_ns));
+        let too_long_ns = format!("{}/{}", "a".repeat(65), "b");
+        assert!(!valid_namespaced_block_id(&too_long_ns));
         assert!(valid_namespaced_snake_key("core/heading_block"));
     }
 

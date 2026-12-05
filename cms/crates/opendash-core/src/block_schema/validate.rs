@@ -118,8 +118,8 @@ fn validate_constraint_tokens(
     let Some(list) = items else {
         return Ok(());
     };
-    if list.is_empty() || list.len() > 32 {
-        return Err("A block constraint list must contain 1..=32 elements.");
+    if list.is_empty() || list.len() > 128 {
+        return Err("A block constraint list must contain 1..=128 elements.");
     }
     if !list.iter().all(|item| predicate(item)) {
         return Err(err_msg);
@@ -138,12 +138,12 @@ fn validate_default_children_local(
         return Ok(());
     }
     if depth > MAX_DEFAULT_CHILDREN_DEPTH {
-        return Err("default_children supports a maximum depth of 2 levels.");
+        return Err("default_children supports a maximum depth of 6 levels.");
     }
     for child in children {
         *total_nodes += 1;
         if *total_nodes > MAX_DEFAULT_CHILDREN_NODES {
-            return Err("Each default_children / preset template may contain at most 8 nodes.");
+            return Err("Each default_children / preset template may contain at most 64 nodes.");
         }
         if !valid_namespaced_block_id(&child.block_id) {
             return Err("block_id in default_children must be a valid <owner>/<slug>.");
@@ -246,7 +246,7 @@ pub(super) fn validate_block_schema(
     )?;
 
     if schema.presets.len() > MAX_BLOCK_PRESETS {
-        return Err("A block supports at most 12 presets.");
+        return Err("A block supports at most 64 presets.");
     }
     let mut preset_keys = HashSet::new();
     for preset in &schema.presets {

@@ -20,9 +20,9 @@ use crate::field_schema::{
 pub const BLOCK_SCHEMA_VERSION: u8 = 1;
 pub const MAX_NODE_VALUES_KEYS: usize = 64;
 pub const MAX_NODE_VALUES_BYTES: usize = 4 * 1024 * 1024;
-pub const MAX_BLOCK_PRESETS: usize = 12;
-pub const MAX_DEFAULT_CHILDREN_DEPTH: usize = 2;
-pub const MAX_DEFAULT_CHILDREN_NODES: usize = 8;
+pub const MAX_BLOCK_PRESETS: usize = 64;
+pub const MAX_DEFAULT_CHILDREN_DEPTH: usize = 6;
+pub const MAX_DEFAULT_CHILDREN_NODES: usize = 64;
 
 /// Khóa trường bị cấm trong `BlockSchema.fields` để tránh shadow biến hệ thống C-SEC.
 pub const RESERVED_BLOCK_FIELD_KEYS: &[&str] = &[
