@@ -150,14 +150,14 @@ export function BackupsPanel({ csrfToken, onApiError }: BackupsPanelProps) {
     <section className="space-y-4" aria-label={__("Encrypted backup")}>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-base font-semibold text-zinc-950">{__("Encrypted backup (.odbackup.age)")}</h2>
+          <h3 className="text-base font-semibold text-zinc-950">{__("Encrypted backup (.odbackup.age)")}</h3>
           <p className="mt-0.5 text-sm text-zinc-600">
             {data
               ? __("Storing {{value1}} / {{value2}} backup packages · up to {{value3}} receipts.", { value1: data.active_artifact_count, value2: data.max_artifacts, value3: data.max_receipts })
               : __("Loading backup information…")}
           </p>
         </div>
-        <AdminButton variant="secondary" size="sm" onClick={() => void refresh()} disabled={busy || loading}>{__("Refresh")}</AdminButton>
+        <AdminButton variant="secondary" size="sm" onClick={() => void refresh()} loading={loading} disabled={busy}>{__("Refresh")}</AdminButton>
       </div>
 
       <form onSubmit={handleCreateBackup} className="flex max-w-xl flex-col gap-3">
@@ -165,7 +165,7 @@ export function BackupsPanel({ csrfToken, onApiError }: BackupsPanelProps) {
           <span>{__("Encryption passphrase (16–128 characters, not stored on the server)")}</span>
           <input
             type="password"
-            className="h-9 w-full rounded-md border border-zinc-300 bg-white px-3 text-sm font-normal text-zinc-900"
+            className="h-9 w-full rounded-md border border-zinc-300 bg-white px-3 text-sm font-normal text-zinc-900 focus:border-od-accent focus:outline-none"
             value={passphrase}
             onChange={(e) => setPassphrase(e.target.value)}
             autoComplete="new-password"
@@ -176,7 +176,7 @@ export function BackupsPanel({ csrfToken, onApiError }: BackupsPanelProps) {
           <span>{__("Confirm encryption passphrase")}</span>
           <input
             type="password"
-            className="h-9 w-full rounded-md border border-zinc-300 bg-white px-3 text-sm font-normal text-zinc-900"
+            className="h-9 w-full rounded-md border border-zinc-300 bg-white px-3 text-sm font-normal text-zinc-900 focus:border-od-accent focus:outline-none"
             value={confirmPassphrase}
             onChange={(e) => setConfirmPassphrase(e.target.value)}
             autoComplete="new-password"
@@ -187,14 +187,14 @@ export function BackupsPanel({ csrfToken, onApiError }: BackupsPanelProps) {
           <span>{__("Note (optional)")}</span>
           <input
             type="text"
-            className="h-9 w-full rounded-md border border-zinc-300 bg-white px-3 text-sm font-normal text-zinc-900"
+            className="h-9 w-full rounded-md border border-zinc-300 bg-white px-3 text-sm font-normal text-zinc-900 focus:border-od-accent focus:outline-none"
             value={reason}
             onChange={(e) => setReason(e.target.value)}
             placeholder={__("Example: Before upgrading the theme")}
           />
         </label>
         <div className="flex flex-wrap items-center gap-2 pt-1">
-          <AdminButton type="submit" variant="primary" disabled={busy || Boolean(activeJob)}>{__("Create encrypted backup")}</AdminButton>
+          <AdminButton type="submit" variant="primary" loading={busy} disabled={Boolean(activeJob)}>{__("Create encrypted backup")}</AdminButton>
           {activeJob && (activeJob.state === 'queued' || activeJob.state === 'running') && (
             <AdminButton variant="danger" onClick={handleCancel} disabled={busy}>
               {__("Cancel job ({{state}})", { state: activeJob.state })}
@@ -208,15 +208,15 @@ export function BackupsPanel({ csrfToken, onApiError }: BackupsPanelProps) {
       {notice && <AdminAlert tone="info">{notice}</AdminAlert>}
 
       {data && data.artifacts.length > 0 && (
-        <div className="overflow-x-auto rounded-lg border border-zinc-200 bg-white">
-          <table className="min-w-full divide-y divide-zinc-200 text-left text-sm">
+        <div className="overflow-x-auto rounded-xl border border-zinc-200 bg-white">
+          <table className="w-full min-w-[640px] divide-y divide-zinc-200 text-left text-sm">
             <thead className="bg-zinc-50 text-xs font-semibold uppercase tracking-wide text-zinc-600">
               <tr>
-                <th className="px-3 py-2.5">{__("File")}</th>
-                <th className="px-3 py-2.5">{__("Size")}</th>
-                <th className="px-3 py-2.5">SHA-256</th>
-                <th className="px-3 py-2.5">{__("Created at")}</th>
-                <th className="px-3 py-2.5 text-right">{__("Actions")}</th>
+                <th className="whitespace-nowrap px-3 py-2.5">{__("File")}</th>
+                <th className="whitespace-nowrap px-3 py-2.5">{__("Size")}</th>
+                <th className="whitespace-nowrap px-3 py-2.5">SHA-256</th>
+                <th className="whitespace-nowrap px-3 py-2.5">{__("Created at")}</th>
+                <th className="whitespace-nowrap px-3 py-2.5 text-right">{__("Actions")}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-zinc-100 text-zinc-800">
@@ -231,7 +231,7 @@ export function BackupsPanel({ csrfToken, onApiError }: BackupsPanelProps) {
                   <td className="whitespace-nowrap px-3 py-2.5 text-right">
                     <div className="inline-flex items-center justify-end gap-2">
                       <a
-                        className="inline-flex h-8 items-center rounded-md border border-zinc-300 bg-white px-2.5 text-xs font-medium text-zinc-800 no-underline transition-colors hover:bg-zinc-50"
+                        className="inline-flex h-8 items-center rounded-md border border-zinc-300 bg-white px-2.5 text-xs font-medium text-zinc-800 no-underline transition-colors hover:bg-zinc-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-od-accent"
                         href={getBackupDownloadUrl(art.id)}
                         download={art.filename}
                       >
