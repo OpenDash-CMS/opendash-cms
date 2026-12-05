@@ -1,6 +1,9 @@
 # OpenDash Commerce Core — Toggleable E-Commerce Engine (Phase 1)
 
-- **Status:** Draft
+- **Status:** Approved
+- **Approved By:** Owner
+- **Approval Evidence:** Owner confirmed approval in chat on 2026-12-05 ("duyệt").
+- **Goldfish Review:** 2 rounds completed & resolved + post-Package-4 rebase verification (`egm-design`, `egm-codebase-details`, `egm-implementation-readiness`, `egm-structural` · 2026-12-05 · `0` remaining Blocker/Major; see [goldfish_review_report.md](reviews/opendash-commerce-core/goldfish_review_report.md)).
 - **Author:** Orion / Elephant
 - **Created:** 2026-12-05
 - **Baseline:** `origin/main@5e72a5238` *(hậu Gói 1–4 `#690`/`#691`/`#694`/`#696`, Admin UI Batch 1 `#692`, và CodeGraph CLI `#695`)*

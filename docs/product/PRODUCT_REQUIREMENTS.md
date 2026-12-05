@@ -57,7 +57,7 @@ OpenDash là CMS cho blog và website giới thiệu, dành cho người dùng q
 
 ## 7. Ngoài phạm vi bản đầu (Sau V1)
 
-Bán hàng (e-commerce), AI dựng trang từ ảnh, luồng duyệt/phê duyệt xuất bản nhiều bước (ngoài trạng thái `draft`/`published`), lịch sử, khôi phục phiên bản và tự động lưu cho Template Overrides (Studio Mode 1), `flexible_content` (bố cục đa hình dùng OpenDash Studio thay thế), repeater lồng nhiều cấp (> 1 cấp), khối đồng bộ tự động (synced propagation), lọc nâng cao cho khách truy cập, giao diện plugin JS/HTML tùy ý trong Admin (ngoài Scoped Custom Routes công khai `/p/{pkg}/*`), tác vụ định kỳ (cron), sao lưu theo lịch, tự động đồng bộ trường không dịch giữa các bản dịch, và đa ngôn ngữ theo nhiều tên miền/subdomain.
+AI dựng trang từ ảnh, luồng duyệt/phê duyệt xuất bản nhiều bước (ngoài trạng thái `draft`/`published`), lịch sử, khôi phục phiên bản và tự động lưu cho Template Overrides (Studio Mode 1), `flexible_content` (bố cục đa hình dùng OpenDash Studio thay thế), repeater lồng nhiều cấp (> 1 cấp), khối đồng bộ tự động (synced propagation), lọc nâng cao cho khách truy cập, giao diện plugin JS/HTML tùy ý trong Admin (ngoài Scoped Custom Routes công khai `/p/{pkg}/*`), tác vụ định kỳ (cron), sao lưu theo lịch, tự động đồng bộ trường không dịch giữa các bản dịch, và đa ngôn ngữ theo nhiều tên miền/subdomain.
 
 
 ### SEO authoring foundation
@@ -67,3 +67,7 @@ The approved [five-group SEO foundation](../designs/seo-editor-mcp-foundation.md
 ### Large-site sitemap freshness amendment
 
 Owner approved [persistent sitemap indexing and background refresh](../designs/large-site-sitemap-index.md) on2026-12-03. Public requests use prepared data; a source transaction immediately fences withdrawn/private/otherwise invalidated URLs and annotations. New/changed routes may be temporarily omitted until incremental refresh, and deterministic processing failures isolate only their routes with Admin diagnostics. Initial/global rebuild may temporarily return503 while durable progress advances. A prepared100k-route site is a qualification target requiring measured evidence, not an inherited capacity guarantee. Merge remains separately gated.
+
+### Toggleable Commerce Core (Phase 1)
+
+Owner approved [OpenDash Commerce Core — Toggleable E-Commerce Engine (Phase 1)](../designs/opendash-commerce-core.md) on 2026-12-05. Commerce ships inside the single binary as an opt-in core module (`_commerce_enabled = false` by default, preserving 100% product, variant, order, and media data when toggled off) combining a lazily provisioned `product` CPT (`product_cat`, `product_tag`) with dedicated `0078_commerce_core.sql` relational sidecar tables, minor-unit `i64` pricing, `BEGIN IMMEDIATE` stock reservations/ledger, offline EMVCo/Napas VietQR SVG, 5 storefront fallback routes, and 5 Studio blocks. External payment gateways, carrier APIs, and storefront `/account` UI remain in Phase 2 via the Package 2–4 extensibility bus.
