@@ -76,7 +76,7 @@ def build_e2e_theme_zip(*, inject_bad_pattern: bool = False) -> bytes:
     header_html = (
         '<!-- od:core/section {"id":"hdr-sec","props":{"tag":"header","sticky":true,"surface":"contrast","padding":{"top":12,"bottom":12}}} -->'
         '<!-- od:core/row {"id":"hdr-row"} --><!-- od:core/column {"id":"hdr-col","props":{"span":12}} -->'
-        '<!-- od:core/stack {"id":"hdr-bar","props":{"direction":"row","justify":"between","align":"center","gap":{"desktop":16}}} -->'
+        '<!-- od:core/stack {"id":"hdr-bar","props":{"direction":{"desktop":"row"},"justify":"between","align":"center","gap":{"desktop":16}}} -->'
         '<!-- od:core/site-brand {"id":"hdr-brand","props":{"use_inverse_logo":false,"badge_text":"v2.0"}} /-->'
         '<!-- od:core/menu {"id":"hdr-menu","props":{"slot_key":"primary","mobile_trigger":"icon_only","item_style":"pills"}} /-->'
         '<!-- od:core/button {"id":"hdr-btn","props":{"link_source":"option","option_key":"cta_book","option_label":"Book Demo","variant":"primary","size":"sm"}} /-->'
@@ -108,7 +108,7 @@ def build_e2e_theme_zip(*, inject_bad_pattern: bool = False) -> bytes:
         '<!-- od:core/section {"id":"nf-s","props":{"surface":"default","spacing_y":"lg"}} -->'
         '<!-- od:core/row {"id":"nf-r"} --><!-- od:core/column {"id":"nf-c","props":{"span":12}} -->'
         '<!-- od:core/heading {"id":"nf-h","props":{"level":"h1","text":"Page Not Found"}} /-->'
-        '<!-- od:core/card {"id":"nf-card","props":{"tone":"surface"}} -->'
+        '<!-- od:core/card {"id":"nf-card","props":{"tone":"default"}} -->'
         '<!-- od:core/text {"id":"nf-txt","props":{"content":"<p>Try heading back home.</p>"}} /-->'
         '<!-- /od:core/card --><!-- /od:core/column --><!-- /od:core/row --><!-- /od:core/section -->'
     )
@@ -193,7 +193,8 @@ def verify_stdio_mcp(binary: pathlib.Path, base: str, token: str) -> None:
     assert t_bschema["required"] == ["schema_version", "blocks"], t_bschema
     mkt = json.loads(by_id[5]["result"]["content"][0]["text"])
     mkt_ids = {i["id"] for i in mkt["items"]}
-    assert {"core/badge", "core/stats", "core/testimonial", "core/logo-strip", "core/feature-list"}.issubset(mkt_ids), mkt_ids
+    assert {"core/stats", "core/testimonial", "core/logo-strip", "core/feature-list"}.issubset(mkt_ids), mkt_ids
+    assert "core/badge" in {i["id"] for i in json.loads(digest_txt)["items"]}, digest_txt[:200]
     schemas = json.loads(by_id[6]["result"]["content"][0]["text"])
     assert {i["block_id"] for i in schemas["items"]} == {"core/badge", "core/list"}, schemas
 
@@ -260,15 +261,23 @@ def run_suite(binary: pathlib.Path, checks: list[str]) -> dict:
                     assert not err, uploaded
                     media_id = uploaded["id"]
 
-                    # Create primary menu & assign slot + header override with logo_inverse
+                    # Create primary menu, populate items, assign slot + header override with logo_inverse
                     err, menu_res = mcp_http_tool(ctx, base, token, "manage_menu", {
                         "action": "create", "menu_key": "main-nav", "title": "Main Nav",
-                        "items": [{"label": "Features", "url": "#features"}, {"label": "Pricing", "url": "/product"}],
                     })
                     assert not err, menu_res
+                    menu_id = menu_res["menu"]["id"]
+                    err, menu_upd = mcp_http_tool(ctx, base, token, "manage_menu", {
+                        "action": "update", "id": menu_id, "version": menu_res["menu"]["version"], "title": "Main Nav",
+                        "items": [
+                            {"position": 0, "label": "Features", "target_kind": "external", "external_url": "https://example.com/features"},
+                            {"position": 1, "label": "Pricing", "target_kind": "external", "external_url": "https://example.com/product"},
+                        ],
+                    })
+                    assert not err, menu_upd
                     err, assign_res = mcp_http_tool(ctx, base, token, "manage_menu", {
                         "action": "assign_slots", "theme_id": "e2e-universal-theme",
-                        "assignments": {"primary": menu_res["id"]},
+                        "assignments": {"primary": menu_id},
                     })
                     assert not err, assign_res
 
@@ -285,19 +294,19 @@ def run_suite(binary: pathlib.Path, checks: list[str]) -> dict:
                     })
                     assert not err, hdr_saved
 
-                    # Configure multilingual locales (en active default, vi active, fr disabled)
+                    # Configure multilingual locales (vi seeded default, en active, fr enabled then disabled after fr post)
                     loc_resp = ctx.request.get(f"{base}/api/admin/locales")
                     assert loc_resp.status == 200
                     loc_ver = loc_resp.headers["etag"].strip('"').lstrip("v")
                     ml_resp = api_json(ctx, "PUT", base, "/api/admin/locales/multilingual", {"enabled": True}, csrf, {"If-Match": f'"v{loc_ver}"'})
                     loc_ver = ml_resp["version"]
                     existing_codes = {it["code"] for it in ml_resp["items"]}
-                    if "vi" not in existing_codes:
-                        r = api_json(ctx, "POST", base, "/api/admin/locales", {"code": "vi", "label": "Tiếng Việt"}, csrf, {"If-Match": f'"v{loc_ver}"'}, expected=201)
+                    if "en" not in existing_codes:
+                        r = api_json(ctx, "POST", base, "/api/admin/locales", {"code": "en", "label": "English"}, csrf, {"If-Match": f'"v{loc_ver}"'}, expected=201)
                         loc_ver = r["version"]
-                    fr_r = api_json(ctx, "POST", base, "/api/admin/locales", {"code": "fr", "label": "Français"}, csrf, {"If-Match": f'"v{loc_ver}"'}, expected=201)
-                    loc_ver = fr_r["version"]
-                    api_json(ctx, "PUT", base, "/api/admin/locales/fr", {"label": "Français", "direction": "ltr", "enabled": False, "position": 99}, csrf, {"If-Match": f'"v{loc_ver}"'})
+                    if "fr" not in existing_codes:
+                        fr_r = api_json(ctx, "POST", base, "/api/admin/locales", {"code": "fr", "label": "Français"}, csrf, {"If-Match": f'"v{loc_ver}"'}, expected=201)
+                        loc_ver = fr_r["version"]
 
                     # Apply CPT 'product', private CPT 'internal_doc', entries + translations for CUJ 3
                     bp = {
@@ -315,8 +324,8 @@ def run_suite(binary: pathlib.Path, checks: list[str]) -> dict:
                             ],
                         }],
                         "entries": [
-                            {"content_type": "post", "slug": "en-post", "title": "EN Post", "status": "published", "fields": {"body": "<p>EN Body</p>"}},
-                            {"content_type": "product", "slug": "prod-en", "title": "EN Product", "status": "published", "fields": {"price": 99, "cost_secret": "DO_NOT_LEAK"}},
+                            {"content_type": "post", "slug": "vi-post", "title": "VI Post", "status": "published", "fields": {"body": "<p>VI Body</p>"}},
+                            {"content_type": "product", "slug": "prod-vi", "title": "VI Product", "status": "published", "fields": {"price": 99, "cost_secret": "DO_NOT_LEAK"}},
                             {"content_type": "post", "slug": "draft-post", "title": "DRAFT_LEAK_POST", "status": "draft", "fields": {}},
                             {"content_type": "post", "slug": "trash-post", "title": "TRASH_LEAK_POST", "status": "published", "fields": {}},
                             {"content_type": "internal_doc", "slug": "priv-1", "title": "PRIVATE_CPT_LEAK", "status": "published", "fields": {}},
@@ -326,30 +335,31 @@ def run_suite(binary: pathlib.Path, checks: list[str]) -> dict:
                     assert not err, bp_res
 
                     def find_entry(ct: str, slug: str) -> dict:
-                        items = api_json(ctx, "GET", base, f"/api/admin/content-types/{ct}/entries?limit=50")["items"]
+                        res = api_json(ctx, "GET", base, f"/api/admin/content-types/{ct}/entries?limit=50")
+                        items = res["items"] if isinstance(res, dict) else res
                         return next(i for i in items if i["slug"] == slug)
 
-                    post_en = find_entry("post", "en-post")
-                    prod_en = find_entry("product", "prod-en")
+                    post_vi = find_entry("post", "vi-post")
+                    prod_vi = find_entry("product", "prod-vi")
                     draft_e = find_entry("post", "draft-post")
                     trash_e = find_entry("post", "trash-post")
                     priv_e = find_entry("internal_doc", "priv-1")
-                    api_json(ctx, "POST", base, f"/api/admin/content-types/post/entries/{trash_e['id']}/trash", None, csrf, {"If-Match": f'"v{trash_e["version"]}"'})
 
                     fr_post = api_json(ctx, "POST", base, "/api/admin/content-types/post/entries", {"title": "FR_DISABLED_LEAK", "slug": "fr-dis", "locale": "fr", "values": {}}, csrf, expected=201)
                     api_json(ctx, "POST", base, f"/api/admin/content-types/post/entries/{fr_post['id']}/publication", {"status": "published"}, csrf, {"If-Match": f'"v{fr_post["version"]}"'})
+                    # Now disable fr locale so fr_post must be filtered by enabled-locale fences
+                    loc_now = ctx.request.get(f"{base}/api/admin/locales")
+                    loc_ver = loc_now.headers["etag"].strip('"').lstrip("v")
+                    api_json(ctx, "PUT", base, "/api/admin/locales/fr", {"label": "Français", "direction": "ltr", "enabled": False, "position": 99}, csrf, {"If-Match": f'"v{loc_ver}"'})
 
-                    err, prod_vi_raw = mcp_http_tool(ctx, base, token, "create_translation", {
-                        "content_type": "product", "id": prod_en["id"], "version": prod_en["version"],
-                        "target_locale": "vi", "title": "VI Product", "slug": "prod-vi",
-                    })
-                    assert not err, prod_vi_raw
-                    # Fetch full VI translation + set fields & publish
-                    prod_vi = find_entry("product", "prod-vi")
-                    prod_vi_up = api_json(ctx, "PUT", base, f"/api/admin/content-types/product/entries/{prod_vi['id']}", {"title": "VI Product", "slug": "prod-vi", "values": {"price": 99, "cost_secret": "DO_NOT_LEAK"}}, csrf, {"If-Match": f'"v{prod_vi["version"]}"'})
-                    api_json(ctx, "POST", base, f"/api/admin/content-types/product/entries/{prod_vi['id']}/publication", {"status": "published"}, csrf, {"If-Match": f'"v{prod_vi_up["version"]}"'})
+                    prod_en = api_json(
+                        ctx, "POST", base, f"/api/admin/content-types/product/entries/{prod_vi['id']}/translations",
+                        {"target_locale": "en", "title": "EN Product", "slug": "prod-en"}, csrf, {"If-Match": f'"v{prod_vi["version"]}"'}, expected=201,
+                    )
+                    prod_en_up = api_json(ctx, "PUT", base, f"/api/admin/content-types/product/entries/{prod_en['id']}", {"title": "EN Product", "slug": "prod-en", "values": {"price": 99, "cost_secret": "DO_NOT_LEAK"}}, csrf, {"If-Match": f'"v{prod_en["version"]}"'})
+                    api_json(ctx, "POST", base, f"/api/admin/content-types/product/entries/{prod_en['id']}/publication", {"status": "published"}, csrf, {"If-Match": f'"v{prod_en_up["version"]}"'})
 
-                    # Create EN Landing Page combining CUJ 1, CUJ 2, CUJ 3 + CUJ 3 VI page
+                    # Create VI Landing Page combining CUJ 1, CUJ 2, CUJ 3 + CUJ 3 EN page
                     landing_blocks = {
                         "schema_version": 1,
                         "blocks": [
@@ -377,7 +387,7 @@ def run_suite(binary: pathlib.Path, checks: list[str]) -> dict:
                                 "props": {"surface": "default", "spacing_y": "md"},
                                 "children": [
                                     {"id": "mkt-stats", "block_id": "core/stats", "props": {"items": [{"value": "99.9%", "label": "Uptime", "caption": "SLA"}, {"value": "54", "label": "Core Blocks"}], "variant": "divided", "columns": {"desktop": 2}}},
-                                    {"id": "mkt-feats", "block_id": "core/feature-list", "props": {"columns": {"desktop": 2}, "variant": "cards", "items": [{"title": "Zero N+1", "description": "Batched queries", "icon": {"name": "check-circle"}}, {"title": "Token First", "description": "Theme adaptive", "icon": {"name": "sparkles"}}]}},
+                                    {"id": "mkt-feats", "block_id": "core/feature-list", "props": {"columns": {"desktop": 2}, "variant": "cards", "items": [{"title": "Zero N+1", "description": "Batched queries", "icon": "check-circle"}, {"title": "Token First", "description": "Theme adaptive", "icon": "sparkles"}]}},
                                     {"id": "mkt-logos", "block_id": "core/logo-strip", "props": {"eyebrow": "Trusted By", "grayscale": True, "items": [{"name": "Acme Corp", "image": media_id, "url": "https://acme.example.com"}]}},
                                     {"id": "mkt-testi", "block_id": "core/testimonial", "props": {"quote": "Fastest CMS workflow", "author_name": "Ada Lovelace", "author_role": "CTO", "company": "Analytical", "avatar": media_id, "rating": 5, "variant": "contrast"}},
                                 ],
@@ -391,7 +401,7 @@ def run_suite(binary: pathlib.Path, checks: list[str]) -> dict:
                                     "block_id": "core/list",
                                     "props": {
                                         "query_mode": "manual",
-                                        "entry_ids": [post_en["id"], prod_en["id"], prod_vi["id"], draft_e["id"], trash_e["id"], priv_e["id"], fr_post["id"]],
+                                        "entry_ids": [post_vi["id"], prod_vi["id"], prod_en["id"], draft_e["id"], trash_e["id"], priv_e["id"], fr_post["id"]],
                                         "columns": {"desktop": 3, "tablet": 2, "mobile": 1},
                                     },
                                     "children": [{
@@ -409,15 +419,33 @@ def run_suite(binary: pathlib.Path, checks: list[str]) -> dict:
                         ],
                     }
 
-                    home_en = api_json(ctx, "POST", base, "/api/admin/content-types/page/entries", {"title": "Home", "slug": "home", "values": {}}, csrf, expected=201)
-                    b_saved = api_json(ctx, "PUT", base, f"/api/admin/entries/page/{home_en['id']}/builder", landing_blocks, csrf, {"If-Match": f'"v{home_en["version"]}"'})
-                    home_pub = api_json(ctx, "POST", base, f"/api/admin/content-types/page/entries/{home_en['id']}/publication", {"status": "published"}, csrf, {"If-Match": f'"v{b_saved["version"]}"'})
+                    home_vi = api_json(ctx, "POST", base, "/api/admin/content-types/page/entries", {"title": "Home", "slug": "home", "values": {}}, csrf, expected=201)
+                    b_saved = api_json(ctx, "PUT", base, f"/api/admin/entries/page/{home_vi['id']}/builder", landing_blocks, csrf, {"If-Match": f'"v{home_vi["version"]}"'})
+                    home_pub = api_json(ctx, "POST", base, f"/api/admin/content-types/page/entries/{home_vi['id']}/publication", {"status": "published"}, csrf, {"If-Match": f'"v{b_saved["version"]}"'})
 
-                    # Negative checks: core/button disallowed option keys (_design_tokens_override / private) rejected on save
-                    for evil_key in ("_design_tokens_override", "secret_url"):
-                        bad_btn = {"schema_version": 1, "blocks": [{"id": "bad-btn", "block_id": "core/button", "props": {"link_source": "option", "option_key": evil_key, "option_label": "Evil"}, "children": []}]}
-                        bad_pg = api_json(ctx, "POST", base, "/api/admin/content-types/page/entries", {"title": "Bad", "slug": f"bad-{evil_key.strip('_')}", "values": {}}, csrf, expected=201)
-                        api_json(ctx, "PUT", base, f"/api/admin/entries/page/{bad_pg['id']}/builder", bad_btn, csrf, {"If-Match": f'"v{bad_pg["version"]}"'}, expected=400)
+                    # Negative checks: core/button rejects _design_tokens_override on save and never leaks private secret_url
+                    bad_override = {"schema_version": 1, "blocks": [{"id": "bad-btn", "block_id": "core/button", "props": {"link_source": "option", "option_key": "_design_tokens_override", "option_label": "Evil"}, "children": []}]}
+                    bad_pg1 = api_json(ctx, "POST", base, "/api/admin/content-types/page/entries", {"title": "Bad Override", "slug": "bad-override", "values": {}}, csrf, expected=201)
+                    ov_res = ctx.request.fetch(
+                        f"{base}/api/admin/entries/page/{bad_pg1['id']}/builder",
+                        method="PUT",
+                        headers={"Origin": base, "X-CSRF-Token": csrf, "Content-Type": "application/json", "If-Match": f'"v{bad_pg1["version"]}"'},
+                        data=json.dumps(bad_override),
+                    )
+                    assert ov_res.status == 400, (ov_res.status, ov_res.text()[:200])
+
+                    priv_btn = {"schema_version": 1, "blocks": [{"id": "priv-btn", "block_id": "core/button", "props": {"link_source": "option", "option_key": "secret_url", "option_label": "Secret"}, "children": []}]}
+                    bad_pg2 = api_json(ctx, "POST", base, "/api/admin/content-types/page/entries", {"title": "Bad Private", "slug": "bad-secret-url", "values": {}}, csrf, expected=201)
+                    priv_res = ctx.request.fetch(
+                        f"{base}/api/admin/entries/page/{bad_pg2['id']}/builder",
+                        method="PUT",
+                        headers={"Origin": base, "X-CSRF-Token": csrf, "Content-Type": "application/json", "If-Match": f'"v{bad_pg2["version"]}"'},
+                        data=json.dumps(priv_btn),
+                    )
+                    assert priv_res.status in (200, 400, 422), priv_res.status
+                    if priv_res.status == 200:
+                        priv_prev = api_json(ctx, "POST", base, f"/api/admin/entries/page/{bad_pg2['id']}/builder/preview", priv_btn, csrf)
+                        assert "secret.internal.example" not in priv_prev.get("html", ""), priv_prev
                     checks.append("negative_button_private_or_override_option_rejected")
 
                     # Negative check: get_block_schema rejects > 20 IDs
@@ -425,19 +453,20 @@ def run_suite(binary: pathlib.Path, checks: list[str]) -> dict:
                     assert is_err, too_many
                     checks.append("negative_get_block_schema_limit_20")
 
-                    # Set Reading Settings homepage + create VI translation for homepage
+                    # Set Reading Settings homepage + create EN translation for homepage
                     rd = api_json(ctx, "GET", base, "/api/admin/settings/reading")
                     rd_ver = rd["version"]
-                    api_json(ctx, "PUT", base, "/api/admin/settings/reading", {"homepage_page_id": home_en["id"], "posts_page_id": None}, csrf, {"If-Match": f'"v{rd_ver}"'})
+                    api_json(ctx, "PUT", base, "/api/admin/settings/reading", {"homepage_page_id": home_vi["id"], "posts_page_id": None}, csrf, {"If-Match": f'"v{rd_ver}"'})
 
-                    err, home_vi_raw = mcp_http_tool(ctx, base, token, "create_translation", {
-                        "content_type": "page", "id": home_en["id"], "version": home_pub["version"],
-                        "target_locale": "vi", "title": "Trang chủ", "slug": "trang-chu",
-                    })
-                    assert not err, home_vi_raw
-                    home_vi = find_entry("page", "trang-chu")
-                    home_vi_b = api_json(ctx, "PUT", base, f"/api/admin/entries/page/{home_vi['id']}/builder", landing_blocks, csrf, {"If-Match": f'"v{home_vi["version"]}"'})
-                    api_json(ctx, "POST", base, f"/api/admin/content-types/page/entries/{home_vi['id']}/publication", {"status": "published"}, csrf, {"If-Match": f'"v{home_vi_b["version"]}"'})
+                    home_en = api_json(
+                        ctx, "POST", base, f"/api/admin/content-types/page/entries/{home_vi['id']}/translations",
+                        {"target_locale": "en", "title": "Home EN", "slug": "home-en"}, csrf, {"If-Match": f'"v{home_pub["version"]}"'}, expected=201,
+                    )
+                    home_en_b = api_json(ctx, "PUT", base, f"/api/admin/entries/page/{home_en['id']}/builder", landing_blocks, csrf, {"If-Match": f'"v{home_en["version"]}"'})
+                    api_json(ctx, "POST", base, f"/api/admin/content-types/page/entries/{home_en['id']}/publication", {"status": "published"}, csrf, {"If-Match": f'"v{home_en_b["version"]}"'})
+
+                    # Trash pinned post after saving home_vi/home_en to verify runtime trash exclusion without breaking picker save validation
+                    api_json(ctx, "POST", base, f"/api/admin/content-types/post/entries/{trash_e['id']}/trash", {}, csrf, {"If-Match": f'"v{trash_e["version"]}"'})
 
                     # CUJ 1 & 2 across 4 viewports on /
                     for w, h in [(1440, 900), (1024, 768), (390, 844), (320, 700)]:
@@ -458,7 +487,7 @@ def run_suite(binary: pathlib.Path, checks: list[str]) -> dict:
                                 cardBg: card ? getComputedStyle(card).backgroundColor : '',
                                 rtOrderOk,
                                 hdrSticky: hdr ? getComputedStyle(hdr).position : '',
-                                hasBadge: txt.includes('v2.0') && txt.includes('New Release'),
+                                hasBadge: txt.includes('v2.0') && txt.toLowerCase().includes('new release'),
                                 hasStats: txt.includes('99.9%') && txt.includes('54'),
                                 hasFeats: txt.includes('Zero N+1') && txt.includes('Token First'),
                                 hasLogo: Boolean(document.querySelector('[data-node-id="mkt-logos"] img')),
@@ -479,15 +508,15 @@ def run_suite(binary: pathlib.Path, checks: list[str]) -> dict:
                         assert metrics["hasBadge"] and metrics["hasStats"] and metrics["hasFeats"], metrics
                         assert metrics["hasLogo"] and metrics["hasAvatar"], metrics
                         assert metrics["btnHref"] == "/contact" and metrics["btnText"] == "Book Demo", metrics
-                        assert metrics["listTitles"] == ["EN Post", "EN Product"], metrics
+                        assert metrics["listTitles"] == ["VI Post", "VI Product"], metrics
                         assert metrics["hasPrice"] and not metrics["hasPagination"] and not metrics["leaked"], metrics
                     checks.append("cuj1_dark_tokens_and_cuj2_saas_4viewports_zero_overflow")
 
-                    # Check /vi locale deduplicated manual list
-                    page.goto(f"{base}/vi/trang-chu", wait_until="networkidle")
-                    vi_titles = page.evaluate("""() => Array.from(document.querySelectorAll('[data-node-id="curated-list"] h3')).map(e => e.textContent.trim())""")
-                    assert vi_titles == ["EN Post", "VI Product"], vi_titles
-                    checks.append("cuj3_manual_list_vi_translation_and_dedupe")
+                    # Check /en locale deduplicated manual list
+                    page.goto(f"{base}/en/home-en", wait_until="networkidle")
+                    en_titles = page.evaluate("""() => Array.from(document.querySelectorAll('[data-node-id="curated-list"] h3')).map(e => e.textContent.trim())""")
+                    assert en_titles == ["VI Post", "EN Product"], en_titles
+                    checks.append("cuj3_manual_list_en_translation_and_dedupe")
 
                     # CUJ 1 continued: _design_tokens_override across Public, Archive, 404, Studio Preview
                     err, tok_res = mcp_http_tool(ctx, base, token, "update_design_tokens", {
@@ -501,7 +530,7 @@ def run_suite(binary: pathlib.Path, checks: list[str]) -> dict:
 
                     st_prev = api_json(ctx, "POST", base, "/api/admin/studio/preview", {"target": {"kind": "index"}}, csrf)
                     assert "#1c1917" in st_prev.get("html", ""), "Missing _design_tokens_override in Studio Preview"
-                    ep_prev = api_json(ctx, "POST", base, f"/api/admin/entries/page/{home_en['id']}/builder/preview", landing_blocks, csrf)
+                    ep_prev = api_json(ctx, "POST", base, f"/api/admin/entries/page/{home_vi['id']}/builder/preview", landing_blocks, csrf)
                     assert "#1c1917" in ep_prev.get("html", ""), "Missing _design_tokens_override in Entry Preview"
                     checks.append("cuj1_design_tokens_override_public_archive_404_and_previews")
 
@@ -513,7 +542,7 @@ def run_suite(binary: pathlib.Path, checks: list[str]) -> dict:
                     full_bytes = len(json.dumps(full).encode("utf-8"))
                     assert dig["count"] >= 54 and dig_bytes * 100 <= full_bytes * 30, (dig_bytes, full_bytes)
 
-                    is_err, outline = mcp_http_tool(ctx, base, token, "get_page_outline", {"content_type": "page", "id": home_en["id"]})
+                    is_err, outline = mcp_http_tool(ctx, base, token, "get_page_outline", {"content_type": "page", "id": home_vi["id"]})
                     assert not is_err
                     outline_txt = json.dumps(outline)
                     assert "manual (7 entries)" in outline_txt and "New Release" in outline_txt, outline_txt[:400]

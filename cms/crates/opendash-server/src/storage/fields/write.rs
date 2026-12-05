@@ -312,7 +312,12 @@ pub async fn validate_document_block_refs_in_conn(
         } else {
             &descriptor.schema.fields
         };
-        validate_relational_refs_in_conn(conn, rel_fields, &node.props, prev_vals, required_locale)
+        let eff_locale = if is_manual_list {
+            None
+        } else {
+            required_locale
+        };
+        validate_relational_refs_in_conn(conn, rel_fields, &node.props, prev_vals, eff_locale)
             .await?;
         // Built-in core/template-part validates part_key syntax in opendash-core
         // and degrades missing targets to non-fatal `template_part_unavailable` diagnostics.

@@ -26,9 +26,9 @@ use crate::{
         overrides::save_typed_override_fenced,
         seo::put_entry_seo_for_actor,
         settings::{
-            GlobalSiteOptionsOutcome, ReadingSettingsInput, ThemeOptionsOutcome,
-            get_active_public_theme_options, get_global_site_options, get_reading,
-            put_global_site_options, put_theme_options_for_locale, save_reading_for_locale,
+            DesignTokensOverrideOutcome, ReadingSettingsInput, ThemeOptionsOutcome,
+            get_active_public_theme_options, get_design_tokens_override, get_reading,
+            put_design_tokens_override, put_theme_options_for_locale, save_reading_for_locale,
         },
     },
 };
@@ -154,13 +154,8 @@ async fn design_tokens_get(
     headers: HeaderMap,
 ) -> Result<Json<Value>, ApiV1Error> {
     require_api_scope(&headers, &state.db, ApiScope::SiteRead).await?;
-    let snap = get_global_site_options(&state.db).await?;
-    let tokens = snap
-        .values
-        .get("_design_tokens_override")
-        .cloned()
-        .unwrap_or_else(|| json!({}));
-    Ok(Json(json!({ "version": snap.version, "tokens": tokens })))
+    let (version, tokens) = get_design_tokens_override(&state.db).await?;
+    Ok(Json(json!({ "version": version, "tokens": tokens })))
 }
 
 async fn design_tokens_put(
@@ -172,11 +167,8 @@ async fn design_tokens_put(
         require_api_scope_for_mutation(&headers, &state.db, &state.recovery, ApiScope::DesignWrite)
             .await?;
     let version = parse_if_match_version(&headers)?;
-    let mut snap = get_global_site_options(&state.db).await?;
-    snap.values
-        .insert("_design_tokens_override".to_string(), input.tokens);
-    match put_global_site_options(&state.db, version, snap.values).await? {
-        GlobalSiteOptionsOutcome::Saved(saved) => {
+    match put_design_tokens_override(&state.db, version, input.tokens).await? {
+        DesignTokensOverrideOutcome::Saved { version, tokens } => {
             record_bearer_audit(
                 &state.db,
                 &actor,
@@ -186,11 +178,11 @@ async fn design_tokens_put(
             )
             .await;
             Ok(Json(json!({
-                "version": saved.version,
-                "tokens": saved.values.get("_design_tokens_override").cloned().unwrap_or_else(|| json!({})),
+                "version": version,
+                "tokens": tokens,
             })))
         }
-        GlobalSiteOptionsOutcome::Stale => Err(ApiV1Error::new(
+        DesignTokensOverrideOutcome::Stale => Err(ApiV1Error::new(
             StatusCode::PRECONDITION_FAILED,
             "precondition_failed",
             "Design tokens version changed.",
