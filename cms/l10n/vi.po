@@ -17553,6 +17553,11 @@ msgstr "Tổng số sample MP4 vượt giới hạn 100.000."
 msgid "Total stsc/stco sample count does not match stsz."
 msgstr "Tổng số sample stsc/stco không khớp stsz."
 
+#: admin:feature.content.entrylistpage.total_count_items
+msgid "Total: {{count}} item"
+msgid_plural "Total: {{count}} items"
+msgstr[0] "Tổng: {{count}} mục"
+
 #: admin:feature.content.entrylistpage.total_value_items
 msgid "Total: {{value1}} items"
 msgstr "Tổng: {{value1}} mục"

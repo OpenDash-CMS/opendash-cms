@@ -4,6 +4,7 @@ import React, { useEffect, useState } from 'react';
 import { useI18n } from '../i18n/index.tsx';
 import type { AuthUser } from '../types.ts';
 import type { OwnedContentTypeWithSettings } from '../api/content.ts';
+import { AdminButton } from '../components/AdminPrimitives.tsx';
 import { AuthPanel } from './AuthPanel.tsx';
 import { ActivityBellButton } from './ActivityBellButton.tsx';
 import {
@@ -413,7 +414,7 @@ export const AdminShell: React.FC<AdminShellProps> = ({
                 className={
                   'od-sidebar-profile flex items-center gap-2.5 rounded-md px-2 py-1.5 no-underline transition-colors ' +
                   (route.view === 'profile'
-                    ? 'bg-blue-50 font-semibold text-od-accent'
+                    ? 'bg-od-accent-soft font-semibold text-od-accent'
                     : 'text-zinc-700 hover:bg-zinc-200/60 hover:text-zinc-950')
                 }
               >
@@ -493,13 +494,9 @@ export const AdminShell: React.FC<AdminShellProps> = ({
                 <p className="mt-2 text-sm text-rose-800">
                   {__("Your account does not have permission to access {{path}}.", { path: route.rawHash })}
                 </p>
-                <button
-                  type="button"
-                  onClick={() => navigate('#/dashboard')}
-                  className="mt-4 inline-flex h-9 items-center rounded-md bg-zinc-900 px-3.5 text-sm font-medium text-white hover:bg-zinc-800"
-                >
+                <AdminButton variant="primary" className="mt-4" onClick={() => navigate('#/dashboard')}>
                   {__("Back to dashboard")}
-                </button>
+                </AdminButton>
               </section>
             )}
 
@@ -523,14 +520,14 @@ export const AdminShell: React.FC<AdminShellProps> = ({
                             <a
                               href={`#/cpt/${ct.descriptor.key}`}
                               onClick={e => { e.preventDefault(); navigate(`#/cpt/${ct.descriptor.key}`); }}
-                              className="inline-flex h-8 items-center rounded-md border border-zinc-300 bg-white px-2.5 text-xs font-medium text-zinc-700 hover:bg-zinc-50"
+                              className="inline-flex h-8 items-center rounded-md border border-zinc-300 bg-white px-2.5 text-xs font-medium text-zinc-700 transition-colors hover:border-zinc-400 hover:bg-zinc-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-od-accent"
                             >
                               {__("List")}
                             </a>
                             <a
                               href={`#/cpt/${ct.descriptor.key}/new`}
                               onClick={e => { e.preventDefault(); navigate(`#/cpt/${ct.descriptor.key}/new`); }}
-                              className="inline-flex h-8 items-center rounded-md bg-od-accent px-2.5 text-xs font-medium text-white hover:bg-od-accent-hover"
+                              className="inline-flex h-8 items-center rounded-md bg-od-accent px-2.5 text-xs font-medium text-white transition-colors hover:bg-od-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-od-accent"
                             >
                               {__("+ New")}
                             </a>

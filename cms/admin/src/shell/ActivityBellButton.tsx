@@ -122,7 +122,7 @@ export const ActivityBellButton: React.FC<ActivityBellButtonProps> = ({
           setOpen(next);
           if (next) fetchLatest();
         }}
-        className="relative inline-flex h-8 w-8 items-center justify-center rounded-lg border border-zinc-200 bg-white text-zinc-600 transition-colors hover:bg-zinc-50 hover:text-zinc-900"
+        className="relative inline-flex h-8 w-8 items-center justify-center rounded-md border border-zinc-300 bg-white text-zinc-600 transition-colors hover:border-zinc-400 hover:bg-zinc-50 hover:text-zinc-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-od-accent"
       >
         <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
@@ -142,7 +142,7 @@ export const ActivityBellButton: React.FC<ActivityBellButtonProps> = ({
         <div
           role="dialog"
           aria-label={__('Recent activity')}
-          className="absolute right-0 top-full z-40 mt-2 w-80 rounded-xl border border-zinc-200 bg-white shadow-lg sm:w-96"
+          className="fixed inset-x-3 top-16 z-50 rounded-xl border border-zinc-200 bg-white shadow-lg sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:z-40 sm:mt-2 sm:w-96"
         >
           <div className="flex items-center justify-between gap-2 border-b border-zinc-200 px-3.5 py-2.5">
             <span className="text-xs font-semibold text-zinc-950">{__('Activity history')}</span>
@@ -186,7 +186,7 @@ export const ActivityBellButton: React.FC<ActivityBellButtonProps> = ({
                 return (
                   <div
                     key={item.id}
-                    className={`flex items-start gap-2.5 px-3.5 py-2.5 text-xs ${unread ? 'bg-blue-50/40' : ''}`}
+                    className={`flex items-start gap-2.5 px-3.5 py-2.5 text-xs ${unread ? 'bg-od-accent-soft/60' : ''}`}
                   >
                     <span
                       aria-hidden="true"

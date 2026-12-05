@@ -8,10 +8,11 @@ import { AdminAlert, AdminButton } from '../../components/AdminPrimitives.tsx';
 import { DashboardWidgets } from './DashboardWidgets.tsx';
 import { DashboardWidgetsSection } from './DashboardWidgetsSection.tsx';
 interface DashboardPageProps {
+  csrfToken?: string | null;
   onApiError: (error: unknown, fallback: string) => void;
 }
 
-export const DashboardPage: React.FC<DashboardPageProps> = ({ onApiError }) => {
+export const DashboardPage: React.FC<DashboardPageProps> = ({ csrfToken, onApiError }) => {
   const { __, _x } = useI18n();
   const metrics = [
     { kind: 'post', status: 'published', label: __("Published posts") },
@@ -59,6 +60,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onApiError }) => {
         <AdminButton
           variant="secondary"
           size="sm"
+          loading={loading}
           onClick={() => setRetryVersion(value => value + 1)}
           disabled={loading}
         >
@@ -81,7 +83,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onApiError }) => {
         {metrics.map(metric => (
           <a href={`#/${metric.kind === 'post' ? 'posts' : 'pages'}?status=${metric.status}`}
             key={metric.kind + '-' + metric.status}
-            className="min-w-0 rounded-xl border border-zinc-200 bg-white p-4"
+            className="min-w-0 rounded-xl border border-zinc-200 bg-white p-4 transition-colors hover:border-zinc-300 hover:bg-zinc-50/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-od-accent"
             data-dashboard-metric={metric.kind + '-' + metric.status}
           >
             <p className="text-xs font-medium text-zinc-500">{metadataLabel(metric, 'label', metric.label)}</p>
@@ -101,7 +103,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onApiError }) => {
           onApiError={onApiError}
         />
       )}
-      <DashboardWidgetsSection retryVersion={retryVersion} />
+      <DashboardWidgetsSection retryVersion={retryVersion} csrfToken={csrfToken} />
     </section>
   );
 };
