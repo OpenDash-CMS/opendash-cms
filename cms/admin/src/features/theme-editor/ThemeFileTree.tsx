@@ -94,7 +94,7 @@ export const ThemeFileTree: React.FC<ThemeFileTreeProps> = ({
 
   const cleanSlug = slug.trim().toLowerCase().replace(/[^a-z0-9_-]/g, '-');
   const previewTargets = (() => {
-    const s = cleanSlug || (preset === 'block' ? 'feature-card' : 'custom');
+    const s = cleanSlug || (preset === 'block' ? 'feature-card' : 'landing');
     switch (preset) {
       case 'page':
         return `page-${s}.html`;
@@ -131,7 +131,7 @@ export const ThemeFileTree: React.FC<ThemeFileTreeProps> = ({
   };
 
   return (
-    <aside className="flex w-full flex-col gap-2.5 rounded-lg border border-zinc-200 bg-zinc-50/70 p-3 lg:w-72 lg:shrink-0">
+    <aside className="flex w-full flex-col gap-2.5 rounded-xl border border-zinc-200 bg-zinc-50/70 p-3 lg:h-[34rem] lg:w-72 lg:shrink-0">
       <div className="flex items-center justify-between gap-2">
         <span className="text-xs font-semibold uppercase tracking-wide text-zinc-600">
           {__('Files ({{count}})', { count: files.length })}
@@ -156,9 +156,9 @@ export const ThemeFileTree: React.FC<ThemeFileTreeProps> = ({
         placeholder={__('Filter files…')}
         aria-label={__('Filter files')}
         data-testid="theme-editor-file-filter"
-        className="w-full rounded-md border border-zinc-300 bg-white px-2.5 py-1.5 text-xs text-zinc-900 placeholder:text-zinc-400 focus:border-od-accent focus:outline-none"
+        className="h-8 w-full rounded-md border border-zinc-300 bg-white px-2.5 text-xs text-zinc-900 placeholder:text-zinc-400 focus-visible:outline-2 focus-visible:outline-od-accent"
       />
-      <div className="max-h-[32rem] space-y-3 overflow-y-auto pr-0.5" data-testid="theme-editor-file-tree">
+      <div className="max-h-60 space-y-3 overflow-y-auto pr-0.5 lg:max-h-none lg:min-h-0 lg:flex-1" data-testid="theme-editor-file-tree">
         {grouped.length === 0 ? (
           <p className="py-4 text-center text-xs text-zinc-500">{__('No matching files.')}</p>
         ) : (
@@ -167,7 +167,7 @@ export const ThemeFileTree: React.FC<ThemeFileTreeProps> = ({
               <div className="mb-1 px-1 text-[11px] font-semibold uppercase tracking-wider text-zinc-500">
                 {kindLabel(kind)}
               </div>
-              <ul className="space-y-0.5">
+              <ul className="list-none space-y-0.5 pl-0">
                 {entries.map(entry => {
                   const isSelected = entry.path === selectedPath;
                   const isDirty = entry.path === dirtyPath;
@@ -177,7 +177,7 @@ export const ThemeFileTree: React.FC<ThemeFileTreeProps> = ({
                         type="button"
                         onClick={() => onSelectFile(entry.path)}
                         data-testid={`theme-file-${entry.path}`}
-                        className={`flex w-full items-center justify-between gap-1.5 rounded px-2 py-1 text-left text-xs transition-colors ${
+                        className={`flex w-full items-center justify-between gap-1.5 rounded-md px-2 py-1 text-left text-xs transition-colors focus-visible:outline-2 focus-visible:outline-od-accent ${
                           isSelected
                             ? 'bg-od-accent/10 font-medium text-od-accent'
                             : 'text-zinc-700 hover:bg-zinc-200/70'
@@ -218,7 +218,7 @@ export const ThemeFileTree: React.FC<ThemeFileTreeProps> = ({
               value={preset}
               onChange={e => setPreset(e.target.value as NewFilePreset)}
               data-testid="theme-editor-preset"
-              className="mt-1 w-full rounded-md border border-zinc-300 bg-white px-2.5 py-1.5 text-sm text-zinc-900"
+              className="mt-1 h-9 w-full rounded-md border border-zinc-300 bg-white px-2.5 text-sm text-zinc-900 focus-visible:outline-2 focus-visible:outline-od-accent"
             >
               <option value="page">{__('Page template (page-<slug>.html)')}</option>
               <option value="single">{__('Single CPT template (single-<type>.html)')}</option>
@@ -236,7 +236,7 @@ export const ThemeFileTree: React.FC<ThemeFileTreeProps> = ({
               onChange={e => setSlug(e.target.value)}
               placeholder={preset === 'block' ? 'feature-card' : 'landing'}
               data-testid="theme-editor-new-slug"
-              className="mt-1 w-full rounded-md border border-zinc-300 bg-white px-2.5 py-1.5 font-mono text-sm text-zinc-900"
+              className="mt-1 h-9 w-full rounded-md border border-zinc-300 bg-white px-2.5 font-mono text-sm text-zinc-900 focus-visible:outline-2 focus-visible:outline-od-accent"
             />
           </label>
           <p className="rounded bg-zinc-100 px-2.5 py-1.5 font-mono text-xs text-zinc-700">

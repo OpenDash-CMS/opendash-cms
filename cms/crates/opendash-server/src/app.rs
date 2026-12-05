@@ -2,7 +2,7 @@ pub use crate::state::AppState;
 use crate::{
     media::MAX_MEDIA_BYTES,
     media_video::MAX_VIDEO_BYTES,
-    package::V2_MAX_ZIP_BYTES,
+    package::{MAX_THEME_FILE_HTTP_BODY_BYTES, V2_MAX_THEME_ZIP_BYTES, V2_MAX_ZIP_BYTES},
     routes::{
         auth::{auth_login, auth_logout, auth_me, auth_setup},
         builder::{
@@ -495,13 +495,13 @@ pub fn build_router_with_telemetry(
             "/api/admin/themes",
             get(theme_list)
                 .post(theme_install)
-                .layer(DefaultBodyLimit::max(V2_MAX_ZIP_BYTES)),
+                .layer(DefaultBodyLimit::max(V2_MAX_THEME_ZIP_BYTES)),
         )
         .route(
             "/api/admin/themes/active",
             axum::routing::put(theme_activate).layer(DefaultBodyLimit::max(4096)),
         )
-        .route("/api/admin/themes/package/{key}",put(crate::routes::themes::package_lifecycle::update_theme).delete(crate::routes::themes::package_lifecycle::delete_theme).layer(DefaultBodyLimit::max(V2_MAX_ZIP_BYTES)))
+        .route("/api/admin/themes/package/{key}",put(crate::routes::themes::package_lifecycle::update_theme).delete(crate::routes::themes::package_lifecycle::delete_theme).layer(DefaultBodyLimit::max(V2_MAX_THEME_ZIP_BYTES)))
         .route("/api/admin/themes/package/{key}/unregister",post(crate::routes::themes::package_lifecycle::unregister_theme))
         .route("/api/admin/plugins/{id}/unregister",post(crate::routes::themes::package_lifecycle::unregister_plugin))
         .route("/api/admin/plugins/{id}/package",put(crate::routes::themes::package_lifecycle::update_plugin).layer(DefaultBodyLimit::max(MAX_PLUGIN_ZIP_BYTES)))
@@ -513,7 +513,8 @@ pub fn build_router_with_telemetry(
         .route("/api/admin/plugins/{id}/reload", post(crate::routes::plugin::file_editor::reload_plugin))
         .route("/api/admin/themes/{theme_id}/revisions/{revision_id}", axum::routing::delete(crate::routes::themes::theme_revision_delete))
         .route("/api/admin/themes/{theme_id}/files", get(crate::routes::themes::file_editor::list_files))
-        .route("/api/admin/themes/{theme_id}/files/{*path}", get(crate::routes::themes::file_editor::read_file).put(crate::routes::themes::file_editor::put_file).delete(crate::routes::themes::file_editor::delete_file).layer(DefaultBodyLimit::max(crate::package::V2_MAX_THEME_ASSET_TEXT_BYTES + 64 * 1024)))
+        .route("/api/admin/themes/{theme_id}/files/{*path}", get(crate::routes::themes::file_editor::read_file).put(crate::routes::themes::file_editor::put_file).delete(crate::routes::themes::file_editor::delete_file).layer(DefaultBodyLimit::max(MAX_THEME_FILE_HTTP_BODY_BYTES)))
+        .route("/api/admin/themes/{theme_id}/overrides/reset", post(crate::routes::themes::file_editor::reset_overrides).layer(DefaultBodyLimit::max(64 * 1024)))
         .route("/api/admin/themes/{theme_id}/reload", post(crate::routes::themes::file_editor::reload_theme))
         .route("/api/admin/themes/active/layouts", get(crate::routes::themes::active_layouts))
         .route(

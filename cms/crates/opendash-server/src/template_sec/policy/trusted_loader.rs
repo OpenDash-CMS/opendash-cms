@@ -79,7 +79,7 @@ pub(crate) fn collect_part_inherited_context(
     Value::from(base)
 }
 
-fn collect_refs_in_stmts<'a>(stmts: &[Stmt<'a>], out: &mut Vec<String>) {
+pub(crate) fn collect_refs_in_stmts<'a>(stmts: &[Stmt<'a>], out: &mut Vec<String>) {
     for stmt in stmts {
         match stmt {
             Stmt::Template(t) => collect_refs_in_stmts(&t.children, out),

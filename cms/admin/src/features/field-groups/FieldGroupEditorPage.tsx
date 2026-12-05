@@ -193,7 +193,7 @@ export const FieldGroupEditorPage: React.FC<FieldGroupEditorPageProps> = ({
       <div className="flex flex-wrap items-start justify-between gap-3 border-b border-zinc-200 pb-3">
         <div>
           <div className="flex flex-wrap items-center gap-2">
-            <h2 className="text-xl font-bold tracking-tight text-zinc-950">
+            <h2 className="text-2xl font-bold tracking-tight text-zinc-950">
               {isReadOnlyProvider
                 ? existing?.title
                 : isEdit
@@ -217,7 +217,7 @@ export const FieldGroupEditorPage: React.FC<FieldGroupEditorPageProps> = ({
             {__("Back to list")}
           </AdminButton>
           {!isReadOnlyProvider && (
-            <AdminButton type="submit" variant="primary" size="md" disabled={saving || !csrfToken} data-testid="save-field-group-btn">
+            <AdminButton type="submit" variant="primary" size="md" loading={saving} disabled={!csrfToken} data-testid="save-field-group-btn">
               {saving ? __("Saving…") : isEdit ? __("Save field group") : __("Create field group")}
             </AdminButton>
           )}
@@ -236,7 +236,7 @@ export const FieldGroupEditorPage: React.FC<FieldGroupEditorPageProps> = ({
         </AdminAlert>
       )}
 
-      <div className="grid grid-cols-1 gap-4 rounded-xl border border-zinc-200 bg-white p-4 sm:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 rounded-xl border border-zinc-200 bg-zinc-50/40 p-4 sm:grid-cols-3">
         <label className="flex flex-col gap-1 text-xs font-medium text-zinc-800">
           <span>{__("Group title *")}</span>
           <input
@@ -268,7 +268,7 @@ export const FieldGroupEditorPage: React.FC<FieldGroupEditorPageProps> = ({
           />
         </label>
         <label className="flex items-center gap-2 self-end pb-2 text-sm text-zinc-800">
-          <input type="checkbox" checked={active} disabled={isReadOnlyProvider || saving}
+          <input type="checkbox" className="h-4 w-4 shrink-0 rounded border-zinc-300 accent-od-accent" checked={active} disabled={isReadOnlyProvider || saving}
             onChange={e => setActive(e.target.checked)} />
           <span>{__("Active group")}</span>
         </label>
@@ -280,7 +280,7 @@ export const FieldGroupEditorPage: React.FC<FieldGroupEditorPageProps> = ({
         </label>
       </div>
 
-      <section className="space-y-3 rounded-xl border border-zinc-200 bg-white p-4">
+      <section className="space-y-3 rounded-xl border border-zinc-200 bg-zinc-50/40 p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h3 className="text-sm font-semibold text-zinc-950">
@@ -345,11 +345,14 @@ export const FieldGroupEditorPage: React.FC<FieldGroupEditorPageProps> = ({
         onApiError={onApiError}
       />
 
-      <fieldset className="space-y-3 rounded-xl border border-zinc-200 bg-white p-4">
-        <legend className="px-1 text-xs font-semibold uppercase tracking-wide text-zinc-700">
+      <fieldset className="space-y-3 rounded-xl border border-zinc-200 bg-zinc-50/40 p-4">
+        <legend className="sr-only">
           {__("Group presentation settings")}
         </legend>
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-4">
+        <p className="text-xs font-semibold uppercase tracking-wide text-zinc-700" aria-hidden="true">
+          {__("Group presentation settings")}
+        </p>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <label className="flex flex-col gap-1 text-xs font-medium text-zinc-700">
             <span>{__("Editor region")}</span>
             <select className={INPUT_CLASS} value={presentation.region} disabled={isReadOnlyProvider || saving}
@@ -395,13 +398,13 @@ export const FieldGroupEditorPage: React.FC<FieldGroupEditorPageProps> = ({
           </label>
         </div>
         <div className="flex flex-wrap gap-4 text-xs text-zinc-800">
-          <label className="inline-flex items-center gap-1.5">
-            <input type="checkbox" checked={presentation.collapsible} disabled={isReadOnlyProvider || saving}
+          <label className="inline-flex items-center gap-2">
+            <input type="checkbox" className="h-4 w-4 shrink-0 rounded border-zinc-300 accent-od-accent" checked={presentation.collapsible} disabled={isReadOnlyProvider || saving}
               onChange={e => setPresentation(p => ({ ...p, collapsible: e.target.checked }))} />
             <span>{__("Collapsible panel")}</span>
           </label>
-          <label className="inline-flex items-center gap-1.5">
-            <input type="checkbox" checked={presentation.collapsed_by_default} disabled={isReadOnlyProvider || saving}
+          <label className="inline-flex items-center gap-2">
+            <input type="checkbox" className="h-4 w-4 shrink-0 rounded border-zinc-300 accent-od-accent" checked={presentation.collapsed_by_default} disabled={isReadOnlyProvider || saving}
               onChange={e => setPresentation(p => ({ ...p, collapsed_by_default: e.target.checked }))} />
             <span>{__("Collapsed by default")}</span>
           </label>

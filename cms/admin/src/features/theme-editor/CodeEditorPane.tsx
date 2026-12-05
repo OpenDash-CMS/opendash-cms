@@ -121,7 +121,7 @@ export const CodeEditorPane: React.FC<CodeEditorPaneProps> = ({
 
   if (!selectedPath) {
     return (
-      <div className="flex min-h-[24rem] flex-1 items-center justify-center rounded-lg border border-dashed border-zinc-300 bg-zinc-50 p-6 text-sm text-zinc-500">
+      <div className="flex min-h-[24rem] flex-1 items-center justify-center rounded-xl border border-dashed border-zinc-300 bg-zinc-50/40 p-6 text-sm text-zinc-500">
         {__('Select a file from the tree to inspect or edit.')}
       </div>
     );
@@ -130,7 +130,7 @@ export const CodeEditorPane: React.FC<CodeEditorPaneProps> = ({
   if (entry?.binary) {
     const isImage = /\.(png|jpe?g|webp|gif|ico|avif)$/i.test(entry.path);
     return (
-      <div className="flex flex-1 flex-col gap-4 rounded-lg border border-zinc-200 bg-white p-5" data-testid="theme-editor-binary-preview">
+      <div className="flex flex-1 flex-col gap-4 rounded-xl border border-zinc-200 bg-zinc-50/40 p-5" data-testid="theme-editor-binary-preview">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-200 pb-3">
           <div className="flex items-center gap-2">
             <span className="font-mono text-sm font-semibold text-zinc-900">{entry.path}</span>
@@ -172,25 +172,26 @@ export const CodeEditorPane: React.FC<CodeEditorPaneProps> = ({
         </AdminAlert>
       )}
 
-      <div className="overflow-hidden rounded-lg border border-zinc-300 bg-white">
+      <div className="flex flex-col overflow-hidden rounded-xl border border-zinc-200 bg-white transition-colors focus-within:border-od-accent focus-within:ring-1 focus-within:ring-od-accent lg:h-[34rem]">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-200 bg-zinc-50 px-3 py-1.5 text-xs text-zinc-600" data-testid="theme-editor-status-bar">
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <span className="font-mono font-medium text-zinc-900">{selectedPath}</span>
             {dirty && <AdminBadge tone="warning">{__('Unsaved')}</AdminBadge>}
             {!editable && <AdminBadge tone="neutral">{__('Read-only')}</AdminBadge>}
           </div>
-          <div className="flex items-center gap-3 font-mono text-[11px] text-zinc-500">
+          <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] text-zinc-500">
             <span>{__('Ln {{line}}, Col {{col}}', { line: cursor.line, col: cursor.col })}</span>
+            <span aria-hidden="true">·</span>
             <span>{byteSize} B</span>
-            {etag && <span title={etag}>{etag.slice(0, 14)}…</span>}
+            {etag && <><span aria-hidden="true">·</span><span title={etag}>{etag.slice(0, 14)}…</span></>}
           </div>
         </div>
 
-        <div className="flex h-[28rem] bg-white font-mono text-[13px] leading-[20px]">
+        <div className="flex h-[26rem] bg-white font-mono text-[13px] leading-[20px] lg:min-h-0 lg:flex-1">
           <div
             ref={gutterRef}
             aria-hidden="true"
-            className="w-12 shrink-0 select-none overflow-hidden border-r border-zinc-200 bg-zinc-50 py-2 text-right text-xs text-zinc-400"
+            className="w-12 shrink-0 select-none overflow-hidden border-r border-zinc-200 bg-zinc-50 py-2 pb-6 text-right text-xs text-zinc-400"
           >
             {Array.from({ length: lineCount }, (_, i) => {
               const ln = i + 1;
@@ -209,6 +210,7 @@ export const CodeEditorPane: React.FC<CodeEditorPaneProps> = ({
           </div>
           <textarea
             ref={textareaRef}
+            wrap="off"
             spellCheck={false}
             readOnly={!editable || saving}
             value={content}
@@ -220,23 +222,23 @@ export const CodeEditorPane: React.FC<CodeEditorPaneProps> = ({
             onSelect={updateCursor}
             aria-label={selectedPath}
             data-testid="theme-editor-textarea"
-            className="min-w-0 flex-1 resize-none border-0 bg-white px-3 py-2 font-mono text-[13px] leading-[20px] text-zinc-900 focus:outline-none"
+            className="min-w-0 flex-1 resize-none overflow-x-auto whitespace-pre border-0 bg-white px-3 py-2 pb-6 font-mono text-[13px] leading-[20px] text-zinc-900 focus:outline-none"
           />
         </div>
       </div>
 
       {diagnostics.length > 0 && (
-        <div className="space-y-2 rounded-lg border border-rose-200 bg-rose-50/70 p-3" data-testid="theme-editor-diagnostics">
+        <div className="space-y-2 rounded-xl border border-rose-200 bg-rose-50/70 p-3" data-testid="theme-editor-diagnostics">
           <div className="text-xs font-semibold text-rose-800">
             {__('Validation diagnostics ({{count}})', { count: diagnostics.length })}
           </div>
-          <ul className="space-y-2">
+          <ul className="list-none space-y-2 pl-0">
             {diagnostics.map((d, idx) => (
               <li key={`${d.code}-${idx}`}>
                 <button
                   type="button"
                   onClick={() => jumpToLineCol(d.line ?? 1, d.column ?? 1)}
-                  className="w-full rounded border border-rose-200 bg-white p-2 text-left text-xs hover:border-rose-400"
+                  className="w-full rounded-md border border-rose-200 bg-white p-2 text-left text-xs hover:border-rose-400 focus-visible:outline-2 focus-visible:outline-od-accent"
                   data-testid={`theme-diagnostic-${idx}`}
                 >
                   <div className="font-mono font-semibold text-rose-800">

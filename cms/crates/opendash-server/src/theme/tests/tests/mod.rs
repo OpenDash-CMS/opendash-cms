@@ -50,6 +50,7 @@ fn minimal_theme_manifest() -> serde_json::Value {
 
 mod suite_01;
 mod suite_02;
+mod suite_03_open_dx;
 
 /// Explicit current-contract source construction for package test fixtures.
 /// Only the first content call becomes the region; additional consumers remain

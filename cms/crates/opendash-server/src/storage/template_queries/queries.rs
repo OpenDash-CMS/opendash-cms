@@ -1,6 +1,14 @@
-use opendash_core::content::FieldRole;
+use std::collections::BTreeMap;
+
+use opendash_core::{content::FieldRole, field_schema::FieldType};
+use serde::Serialize;
 use serde_json::Value;
-use sqlx::SqlitePool;
+use sqlx::{QueryBuilder, Sqlite, SqlitePool};
+
+use super::{
+    field_filters::{FieldFilterClause, SortSpec, authorize_query_fields},
+    field_sql::{push_field_filter_clause, push_order_by_clause},
+};
 
 use crate::{
     content_render::{EntryView, PublicTermView, strip_richtext_to_plain},
@@ -27,20 +35,23 @@ const ENTRY_SELECT_FROM: &str = "SELECT e.id, e.content_type_key, e.slug, e.titl
    AND (? = 1 OR (sl.enabled = 1 AND (sl.is_default = 1 OR (SELECT multilingual_enabled FROM site_locales_state WHERE id = 1) = 1)))
  WHERE e.trashed_at IS NULL
    AND e.content_type_key NOT IN ('pattern', 'section')
-   AND (? = 1 OR (t.provider_status = 'active' AND COALESCE(json_extract(t.definition_json, '$.settings.public'), 1) = 1))
+   AND (? = 1 OR (t.provider_status = 'active' AND t.declaration_state = 'declared' AND COALESCE(json_extract(t.definition_json, '$.settings.public'), 1) = 1))
    AND ((? = 0 AND e.publication_status = 'published')
      OR (? = 1 AND (? = 'all' OR (? = 'draft' AND e.publication_status = 'draft') OR (? = 'published' AND e.publication_status = 'published'))))";
 
 pub(super) struct QueryEntriesSpec {
     pub type_key: String,
+    pub has_explicit_type: bool,
     pub limit: i64,
     pub offset: i64,
-    pub sort: String,
+    pub sort: SortSpec,
     pub taxonomy: Option<String>,
     pub term_slug: Option<String>,
     pub term_id: Option<i64>,
     pub search: Option<String>,
-    pub exclude_id: Option<i64>,
+    pub include_ids: Option<Vec<i64>>,
+    pub exclude_ids: Vec<i64>,
+    pub field_filters: Vec<FieldFilterClause>,
     pub locale: String,
     pub status: String,
     pub include_body: bool,
@@ -48,22 +59,59 @@ pub(super) struct QueryEntriesSpec {
 
 impl QueryEntriesSpec {
     pub fn cache_key(&self, is_preview: bool) -> String {
+        let filters_tag = self
+            .field_filters
+            .iter()
+            .map(FieldFilterClause::cache_tag)
+            .collect::<Vec<_>>()
+            .join(";");
         format!(
-            "{is_preview}|{}|{}|{}|{}|{:?}|{:?}|{:?}|{:?}|{:?}|{}|{}|{}",
+            "{is_preview}|{}:{}|{}|{}|{}|{:?}|{:?}|{:?}|{:?}|{:?}|{:?}|{}|{}|{}|{}",
             self.type_key,
+            self.has_explicit_type,
             self.limit,
             self.offset,
-            self.sort,
+            self.sort.cache_tag(),
             self.taxonomy,
             self.term_slug,
             self.term_id,
             self.search,
-            self.exclude_id,
+            self.include_ids,
+            self.exclude_ids,
+            filters_tag,
             self.locale,
             self.status,
             self.include_body
         )
     }
+}
+
+pub(super) struct QueryPageSpec {
+    pub query: QueryEntriesSpec,
+    pub page: i64,
+    pub per_page: i64,
+}
+
+impl QueryPageSpec {
+    pub fn cache_key(&self, is_preview: bool) -> String {
+        format!(
+            "p:{}|{}|{}",
+            self.page,
+            self.per_page,
+            self.query.cache_key(is_preview)
+        )
+    }
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub(super) struct PaginatedEntriesView {
+    pub items: Vec<EntryView>,
+    pub total: i64,
+    pub page: i64,
+    pub per_page: i64,
+    pub total_pages: i64,
+    pub has_prev: bool,
+    pub has_next: bool,
 }
 
 pub(super) struct EntryLookupSpec {
@@ -101,7 +149,7 @@ impl TermsQuerySpec {
     }
 }
 
-fn escape_like_pattern(raw: &str) -> String {
+pub(super) fn escape_like_prefix_pattern(raw: &str) -> String {
     let mut out = String::with_capacity(raw.len() + 4);
     for ch in raw.chars() {
         match ch {
@@ -111,21 +159,14 @@ fn escape_like_pattern(raw: &str) -> String {
             _ => out.push(ch),
         }
     }
-    format!("%{out}%")
+    format!("{out}%")
 }
 
-fn sort_clause(sort: &str) -> Result<&'static str, String> {
-    match sort {
-        "published_at_desc" => Ok("COALESCE(e.published_at, e.updated_at) DESC, e.id DESC"),
-        "id_desc" => Ok("e.id DESC"),
-        "id_asc" => Ok("e.id ASC"),
-        "menu_order_asc" => Ok("e.menu_order ASC, e.id ASC"),
-        "title_asc" => Ok("e.title ASC, e.id ASC"),
-        _ => Err(format!("od_query: unsupported sort '{sort}'.")),
-    }
+pub(super) fn escape_like_pattern(raw: &str) -> String {
+    format!("%{}", escape_like_prefix_pattern(raw))
 }
 
-fn validate_status(status: &str, is_preview: bool) -> Result<&'static str, String> {
+pub(super) fn validate_status(status: &str, is_preview: bool) -> Result<&'static str, String> {
     if !is_preview {
         return Ok("published");
     }
@@ -173,7 +214,7 @@ fn strip_bodies_with_excerpt(records: &mut [ContentEntryRecord]) {
     }
 }
 
-async fn hydrate_rows(
+pub(super) async fn hydrate_rows(
     conn: &mut sqlx::SqliteConnection,
     rows: Vec<HydratedEntrySqlRow>,
     locale: Option<&str>,
@@ -212,13 +253,124 @@ async fn hydrate_rows(
     Ok(views)
 }
 
+pub(super) fn push_entry_query_from_and_where(
+    qb: &mut QueryBuilder<Sqlite>,
+    spec: &QueryEntriesSpec,
+    status: &str,
+    p: i64,
+    like_arg: &Option<String>,
+    allowed_fields: &BTreeMap<String, FieldType>,
+) {
+    qb.push(
+        " FROM content_entries e
+          LEFT JOIN users u ON u.id = e.author_user_id
+          JOIN content_types t ON t.key = e.content_type_key
+          JOIN site_locales sl ON sl.code = e.locale AND sl.deleted_at IS NULL
+           AND (",
+    );
+    qb.push_bind(p);
+    qb.push(" = 1 OR (sl.enabled = 1 AND (sl.is_default = 1 OR (SELECT multilingual_enabled FROM site_locales_state WHERE id = 1) = 1)))
+         WHERE e.trashed_at IS NULL
+           AND e.content_type_key NOT IN ('pattern', 'section')
+           AND (");
+    qb.push_bind(p);
+    qb.push(" = 1 OR (t.provider_status = 'active' AND t.declaration_state = 'declared' AND COALESCE(json_extract(t.definition_json, '$.settings.public'), 1) = 1))
+           AND ((");
+    qb.push_bind(p);
+    qb.push(
+        " = 0 AND e.publication_status = 'published')
+             OR (",
+    );
+    qb.push_bind(p);
+    qb.push(" = 1 AND (");
+    qb.push_bind(status.to_owned());
+    qb.push(" = 'all' OR (");
+    qb.push_bind(status.to_owned());
+    qb.push(" = 'draft' AND e.publication_status = 'draft') OR (");
+    qb.push_bind(status.to_owned());
+    qb.push(
+        " = 'published' AND e.publication_status = 'published'))))
+           AND e.content_type_key = ",
+    );
+    qb.push_bind(spec.type_key.clone());
+    qb.push(" AND e.locale = ");
+    qb.push_bind(spec.locale.clone());
+
+    if let Some(include_ids) = &spec.include_ids {
+        if include_ids.is_empty() {
+            qb.push(" AND 1 = 0");
+        } else {
+            qb.push(" AND e.id IN (");
+            let mut sep = qb.separated(", ");
+            for id in include_ids {
+                sep.push_bind(*id);
+            }
+            sep.push_unseparated(")");
+        }
+    }
+    if !spec.exclude_ids.is_empty() {
+        qb.push(" AND e.id NOT IN (");
+        let mut sep = qb.separated(", ");
+        for id in &spec.exclude_ids {
+            sep.push_bind(*id);
+        }
+        sep.push_unseparated(")");
+    }
+    if let Some(pat) = like_arg {
+        qb.push(" AND (e.title LIKE ");
+        qb.push_bind(pat.clone());
+        qb.push(" ESCAPE '\\' OR e.slug LIKE ");
+        qb.push_bind(pat.clone());
+        qb.push(" ESCAPE '\\' OR COALESCE(json_extract(e.values_json, '$.excerpt'), '') LIKE ");
+        qb.push_bind(pat.clone());
+        qb.push(" ESCAPE '\\')");
+    }
+    let tax_filter_kind = (spec.term_slug.is_none() && spec.term_id.is_none())
+        .then_some(spec.taxonomy.as_deref())
+        .flatten();
+    if let Some(kind) = tax_filter_kind {
+        qb.push(" AND EXISTS (SELECT 1 FROM entry_terms et JOIN taxonomy_terms tt ON tt.id = et.term_id JOIN taxonomy_definitions td ON td.key = tt.kind WHERE et.entry_id = e.id AND tt.kind = ");
+        qb.push_bind(kind.to_owned());
+        qb.push(" AND (");
+        qb.push_bind(p);
+        qb.push(" = 1 OR (td.public = 1 AND td.provider_status = 'active' AND td.declaration_state = 'declared')))");
+    }
+    if let Some(term_slug) = &spec.term_slug {
+        qb.push(" AND EXISTS (SELECT 1 FROM entry_terms et JOIN taxonomy_terms tt ON tt.id = et.term_id JOIN taxonomy_definitions td ON td.key = tt.kind WHERE et.entry_id = e.id AND tt.slug = ");
+        qb.push_bind(term_slug.clone());
+        qb.push(" AND tt.locale = e.locale");
+        if let Some(kind) = &spec.taxonomy {
+            qb.push(" AND tt.kind = ");
+            qb.push_bind(kind.clone());
+        }
+        qb.push(" AND (");
+        qb.push_bind(p);
+        qb.push(" = 1 OR (td.public = 1 AND td.provider_status = 'active' AND td.declaration_state = 'declared')))");
+    }
+    if let Some(term_id) = spec.term_id {
+        qb.push(" AND EXISTS (SELECT 1 FROM entry_terms et JOIN taxonomy_terms tt ON tt.id = et.term_id JOIN taxonomy_definitions td ON td.key = tt.kind WHERE et.entry_id = e.id AND tt.id = ");
+        qb.push_bind(term_id);
+        if let Some(kind) = &spec.taxonomy {
+            qb.push(" AND tt.kind = ");
+            qb.push_bind(kind.clone());
+        }
+        qb.push(" AND (");
+        qb.push_bind(p);
+        qb.push(" = 1 OR (td.public = 1 AND td.provider_status = 'active' AND td.declaration_state = 'declared')))");
+    }
+    for clause in &spec.field_filters {
+        if let Some(ft) = allowed_fields.get(&clause.key).copied() {
+            push_field_filter_clause(qb, clause, ft);
+        }
+    }
+}
+
 pub(super) async fn query_entry_views(
     db: SqlitePool,
     spec: QueryEntriesSpec,
     is_preview: bool,
     record_rt: impl FnOnce(RichTextNonceTable) -> Result<(), String>,
 ) -> Result<Vec<EntryView>, String> {
-    let order_by = sort_clause(&spec.sort)?;
     let status = validate_status(&spec.status, is_preview)?;
     let like_arg = spec
         .search
@@ -226,54 +378,35 @@ pub(super) async fn query_entry_views(
         .map(str::trim)
         .filter(|s| !s.is_empty())
         .map(escape_like_pattern);
-    let tax_filter_kind = (spec.term_slug.is_none() && spec.term_id.is_none())
-        .then_some(spec.taxonomy.as_deref())
-        .flatten();
-    let slug_tax = spec.taxonomy.as_deref();
-    let statement = format!(
-        "{ENTRY_SELECT_FROM}
-           AND e.content_type_key = ?
-           AND e.locale = ?
-           AND (? IS NULL OR e.id != ?)
-           AND (? IS NULL OR (e.title LIKE ? ESCAPE '\\' OR e.slug LIKE ? ESCAPE '\\' OR COALESCE(json_extract(e.values_json, '$.excerpt'), '') LIKE ? ESCAPE '\\'))
-           AND (? IS NULL OR EXISTS (SELECT 1 FROM entry_terms et JOIN taxonomy_terms tt ON tt.id = et.term_id JOIN taxonomy_definitions td ON td.key = tt.kind WHERE et.entry_id = e.id AND tt.kind = ? AND (? = 1 OR (td.public = 1 AND td.provider_status = 'active' AND td.declaration_state = 'declared'))))
-           AND (? IS NULL OR EXISTS (SELECT 1 FROM entry_terms et JOIN taxonomy_terms tt ON tt.id = et.term_id JOIN taxonomy_definitions td ON td.key = tt.kind WHERE et.entry_id = e.id AND tt.slug = ? AND tt.locale = e.locale AND (? IS NULL OR tt.kind = ?) AND (? = 1 OR (td.public = 1 AND td.provider_status = 'active' AND td.declaration_state = 'declared'))))
-           AND (? IS NULL OR EXISTS (SELECT 1 FROM entry_terms et JOIN taxonomy_terms tt ON tt.id = et.term_id JOIN taxonomy_definitions td ON td.key = tt.kind WHERE et.entry_id = e.id AND tt.id = ? AND (? IS NULL OR tt.kind = ?) AND (? = 1 OR (td.public = 1 AND td.provider_status = 'active' AND td.declaration_state = 'declared'))))
-         ORDER BY {order_by} LIMIT ? OFFSET ?"
-    );
     let p = i64::from(is_preview);
     let mut conn = db.acquire().await.map_err(|e| e.to_string())?;
-    let rows: Vec<HydratedEntrySqlRow> = sqlx::query_as(sqlx::AssertSqlSafe(statement))
-        .bind(p)
-        .bind(p)
-        .bind(p)
-        .bind(p)
-        .bind(status)
-        .bind(status)
-        .bind(status)
-        .bind(&spec.type_key)
-        .bind(&spec.locale)
-        .bind(spec.exclude_id)
-        .bind(spec.exclude_id)
-        .bind(&like_arg)
-        .bind(&like_arg)
-        .bind(&like_arg)
-        .bind(&like_arg)
-        .bind(tax_filter_kind)
-        .bind(tax_filter_kind)
-        .bind(p)
-        .bind(&spec.term_slug)
-        .bind(&spec.term_slug)
-        .bind(slug_tax)
-        .bind(slug_tax)
-        .bind(p)
-        .bind(spec.term_id)
-        .bind(spec.term_id)
-        .bind(slug_tax)
-        .bind(slug_tax)
-        .bind(p)
-        .bind(spec.limit)
-        .bind(spec.offset)
+    let allowed_fields = authorize_query_fields(
+        &mut conn,
+        &spec.type_key,
+        spec.has_explicit_type,
+        is_preview,
+        &spec.field_filters,
+        &spec.sort,
+    )
+    .await?;
+    if spec.include_ids.as_ref().is_some_and(Vec::is_empty) {
+        return Ok(Vec::new());
+    }
+    let mut qb = QueryBuilder::<Sqlite>::new(
+        "SELECT e.id, e.content_type_key, e.slug, e.title, e.values_json,
+                e.publication_status, e.version, e.created_at, e.updated_at, e.published_at,
+                e.primary_category_term_id, e.locale, e.parent_id, e.menu_order,
+                e.author_user_id, u.username",
+    );
+    push_entry_query_from_and_where(&mut qb, &spec, status, p, &like_arg, &allowed_fields);
+    push_order_by_clause(&mut qb, &spec.sort, &allowed_fields);
+    qb.push(" LIMIT ");
+    qb.push_bind(spec.limit);
+    qb.push(" OFFSET ");
+    qb.push_bind(spec.offset);
+
+    let rows: Vec<HydratedEntrySqlRow> = qb
+        .build_query_as()
         .fetch_all(&mut *conn)
         .await
         .map_err(|e| e.to_string())?;
@@ -360,7 +493,7 @@ pub(super) async fn fetch_terms_view(
                   JOIN content_types ct ON ct.key = e.content_type_key
                  WHERE et.term_id = tt.id AND e.trashed_at IS NULL
                    AND e.content_type_key NOT IN ('pattern', 'section')
-                   AND (? = 1 OR (e.publication_status = 'published' AND ct.provider_status = 'active' AND COALESCE(json_extract(ct.definition_json, '$.settings.public'), 1) = 1))
+                   AND (? = 1 OR (e.publication_status = 'published' AND ct.provider_status = 'active' AND ct.declaration_state = 'declared' AND COALESCE(json_extract(ct.definition_json, '$.settings.public'), 1) = 1))
             ))
           ORDER BY tt.name ASC, tt.id ASC LIMIT ?",
     )

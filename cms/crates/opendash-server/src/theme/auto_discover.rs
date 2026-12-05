@@ -108,7 +108,9 @@ pub(crate) fn is_ignored_theme_entry(rel_path: &str, is_dir: bool) -> bool {
     if matches!(
         name_lower.as_str(),
         "readme.md" | "changelog.md" | "license" | "license.md" | "license.txt"
-    ) {
+    ) || name_lower.ends_with(".md")
+        || name_lower.ends_with(".txt")
+    {
         return true;
     }
     if IGNORED_ROOT_BUILD_FILES.contains(&name_lower.as_str()) {
@@ -156,6 +158,7 @@ pub(crate) fn is_loader_template_path(path: &str) -> bool {
         || (path.ends_with(".html")
             && (path.starts_with("commerce/") || path.starts_with("templates/commerce/"))
             && opendash_core::backup::validate_safe_relative_key(path).is_ok())
+        || super::block_files::is_block_helper_template_path(path)
         || parse_theme_plugin_template_path(path).is_some()
 }
 

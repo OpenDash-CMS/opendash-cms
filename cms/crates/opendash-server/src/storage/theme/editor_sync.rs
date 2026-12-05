@@ -57,35 +57,17 @@ fn prepare_sync_from_pkg(
         .map_err(|msg| ApiError::unprocessable(msg.to_owned()))?;
     let mut block_files = pkg.files.clone();
     // Strip incomplete half-created blocks so in-progress block editing does not fail sync.
-    let mut has_json = std::collections::BTreeSet::new();
-    let mut has_html = std::collections::BTreeSet::new();
-    for path in block_files.keys() {
-        if let Some(rest) = path.strip_prefix("blocks/")
-            && let Some((bslug, leaf)) = rest.split_once('/')
-        {
-            if leaf == "block.json" {
-                has_json.insert(bslug.to_owned());
-            } else if leaf == "render.html" {
-                has_html.insert(bslug.to_owned());
-            }
-        }
-    }
-    let incomplete: std::collections::BTreeSet<String> =
-        has_json.symmetric_difference(&has_html).cloned().collect();
-    if !incomplete.is_empty() {
-        block_files.retain(|path, _| {
-            path.strip_prefix("blocks/")
-                .and_then(|r| r.split_once('/'))
-                .is_none_or(|(bslug, _)| !incomplete.contains(bslug))
-        });
-    }
+    crate::theme::retain_complete_block_entries(&mut block_files);
     let block_policy = crate::theme::build_theme_block_url_policy(
         &pkg.manifest_json,
         &pkg.manifest.assets,
         &pkg.manifest.theme_id,
         &declarations,
     )
-    .map_err(|msg| ApiError::unprocessable(msg.to_owned()))?;
+    .map_err(|msg| ApiError::unprocessable(msg.to_owned()))?
+    .with_block_loader_templates(crate::theme::filter_block_loader_templates(
+        &pkg.loader_templates,
+    ));
     let blocks = crate::theme::collect_package_blocks(
         &block_files,
         &pkg.manifest.theme_id,

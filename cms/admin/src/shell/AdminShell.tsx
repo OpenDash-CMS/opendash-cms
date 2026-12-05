@@ -154,7 +154,9 @@ export const AdminShell: React.FC<AdminShellProps> = ({
   const pageTitle = routeForbidden
     ? __("403 Access denied")
     : route.view === 'media' ? __("Media library")
-    : activeChild?.label ?? (route.sub === 'edit' ? `${activeParent?.label ?? ''} · ${_x("Edit", "shell.edit")} #${route.entryId ?? ''}` : getAdminSubLabel(route.sub, __, _x)) ?? activeParent?.label ?? _x("Dashboard", "shell.dashboard");
+    : (route.view === 'plugins' && route.sub === 'code'
+      ? getAdminSubLabel('code', __, _x)
+      : activeChild?.label ?? (route.sub === 'edit' ? `${activeParent?.label ?? ''} · ${_x("Edit", "shell.edit")} #${route.entryId ?? ''}` : getAdminSubLabel(route.sub, __, _x))) ?? activeParent?.label ?? _x("Dashboard", "shell.dashboard");
   const documentSection = user ? pageTitle : __("Admin sign in");
   useEffect(() => { setSection(documentSection); }, [documentSection, setSection]);
   const breadcrumbParts = [
@@ -476,8 +478,8 @@ export const AdminShell: React.FC<AdminShellProps> = ({
                 {user?.role === 'admin' && route.view === 'contact' && <div className="od-admin-card min-w-0">{contactContent}</div>}
                 {user && route.view === 'taxonomy' && <div className="od-admin-card min-w-0 max-w-full">{taxonomyContent}</div>}
                 {user?.role === 'admin' && route.view === 'themes' && (route.sub === 'themes' || route.sub === 'install' || route.sub === 'editor') && <div className="od-admin-card min-w-0">{themesContent}</div>}
-                {user?.role === 'admin' && route.view === 'themes' && route.sub === 'library' && <div className="od-legacy-scope min-w-0">{libraryContent}</div>}
-                {user?.role === 'admin' && route.view === 'patterns' && <div className="od-legacy-scope min-w-0">{patternsContent}</div>}
+                {user?.role === 'admin' && route.view === 'themes' && route.sub === 'library' && <div className="min-w-0">{libraryContent}</div>}
+                {user?.role === 'admin' && route.view === 'patterns' && <div className="min-w-0">{patternsContent}</div>}
 
                 <section className={user && route.view === 'cpt' ? 'od-editor-panel' : 'hidden'} aria-label={__("Custom content")} aria-hidden={!user || route.view !== 'cpt'}>
                   <div id="content-main">{contentContent}</div>
@@ -487,7 +489,7 @@ export const AdminShell: React.FC<AdminShellProps> = ({
                   <div className="od-admin-card min-w-0">{commerceContent}</div>
                 )}
 
-                {user?.role === 'admin' && route.view === 'plugins' && <div className="od-admin-card">{pluginsContent}</div>}
+                {user?.role === 'admin' && route.view === 'plugins' && <div className="od-admin-card min-w-0">{pluginsContent}</div>}
                 <section className={user?.role === 'admin' && route.view === 'users' ? 'od-admin-card min-w-0 max-w-full overflow-x-clip' : 'hidden'} aria-label={__("Users")} aria-hidden={user?.role !== 'admin' || route.view !== 'users'}>
                   {usersContent}
                 </section>

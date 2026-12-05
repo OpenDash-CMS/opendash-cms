@@ -284,7 +284,7 @@ export function ManualRedirectsPanel({
       )}
 
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
           <input
             type="search"
             value={q}
@@ -294,7 +294,7 @@ export function ManualRedirectsPanel({
             }}
             placeholder={__('Search source path, target URL, or note…')}
             data-testid="redirects-search-input"
-            className="w-64 rounded-md border border-zinc-300 px-3 py-1.5 text-sm text-zinc-900 focus:border-od-accent focus:outline-none"
+            className="h-9 w-full rounded-md border border-zinc-300 bg-white px-3 text-sm text-zinc-900 placeholder:text-zinc-400 focus:border-od-accent focus:outline-none sm:w-64"
           />
           <select
             value={statusFilter}
@@ -303,7 +303,7 @@ export function ManualRedirectsPanel({
               setStatusFilter(e.target.value as '301' | '302' | '');
             }}
             data-testid="redirects-status-filter"
-            className="rounded-md border border-zinc-300 bg-white px-2.5 py-1.5 text-sm text-zinc-900"
+            className="h-9 rounded-md border border-zinc-300 bg-white px-2.5 text-sm text-zinc-900 focus:border-od-accent focus:outline-none"
           >
             <option value="">{__('All status codes')}</option>
             <option value="301">301</option>
@@ -316,7 +316,7 @@ export function ManualRedirectsPanel({
               setStateFilter(e.target.value as '' | 'enabled' | 'disabled' | 'shadowed');
             }}
             data-testid="redirects-state-filter"
-            className="rounded-md border border-zinc-300 bg-white px-2.5 py-1.5 text-sm text-zinc-900"
+            className="h-9 rounded-md border border-zinc-300 bg-white px-2.5 text-sm text-zinc-900 focus:border-od-accent focus:outline-none"
           >
             <option value="">{__('All states')}</option>
             <option value="enabled">{__('Enabled')}</option>
@@ -339,28 +339,26 @@ export function ManualRedirectsPanel({
       </div>
 
       {loading && <p role="status" className="text-sm text-zinc-500">{__("Loading…")}</p>}
-      <div className="overflow-x-auto rounded-lg border border-zinc-200 bg-white">
-        <table className="w-full border-collapse text-left text-sm">
-          <thead className="border-b border-zinc-200 bg-zinc-50 text-xs font-medium text-zinc-600">
-            <tr>
-              <th className="px-3 py-2.5">{__('Source Path')}</th>
-              <th className="px-3 py-2.5">{__('Target URL')}</th>
-              <th className="px-3 py-2.5">{__('Code')}</th>
-              <th className="px-3 py-2.5">{__('Status')}</th>
-              <th className="px-3 py-2.5">{__('Hits')}</th>
-              <th className="px-3 py-2.5">{__('Last Hit')}</th>
-              <th className="px-3 py-2.5 text-right">{__('Actions')}</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-zinc-100">
-            {!data || data.items.length === 0 ? (
+      {!data || data.items.length === 0 ? (
+        <div className="rounded-xl border border-dashed border-zinc-200 bg-zinc-50/50 px-4 py-10 text-center text-sm text-zinc-500">
+          {loading ? __('Loading…') : __('No manual redirects found.')}
+        </div>
+      ) : (
+        <div className="overflow-x-auto rounded-xl border border-zinc-200 bg-white">
+          <table className="w-full min-w-[760px] border-collapse text-left text-sm">
+            <thead className="border-b border-zinc-200 bg-zinc-50 text-xs font-medium text-zinc-600">
               <tr>
-                <td colSpan={7} className="px-3 py-6 text-center text-sm text-zinc-500">
-                  {loading ? __('Loading…') : __('No manual redirects found.')}
-                </td>
+                <th className="whitespace-nowrap px-3 py-2.5">{__('Source Path')}</th>
+                <th className="whitespace-nowrap px-3 py-2.5">{__('Target URL')}</th>
+                <th className="whitespace-nowrap px-3 py-2.5">{__('Code')}</th>
+                <th className="whitespace-nowrap px-3 py-2.5">{__('Status')}</th>
+                <th className="whitespace-nowrap px-3 py-2.5">{__('Hits')}</th>
+                <th className="whitespace-nowrap px-3 py-2.5">{__('Last Hit')}</th>
+                <th className="whitespace-nowrap px-3 py-2.5 text-right">{__('Actions')}</th>
               </tr>
-            ) : (
-              data.items.map((item) => (
+            </thead>
+            <tbody className="divide-y divide-zinc-100">
+              {data.items.map((item) => (
                 <tr key={item.id} className="hover:bg-zinc-50/70">
                   <td className="px-3 py-2.5 font-mono text-xs text-zinc-900">
                     <div>{item.source_path}</div>
@@ -414,11 +412,11 @@ export function ManualRedirectsPanel({
                     </div>
                   </td>
                 </tr>
-              ))
-            )}
-          </tbody>
-        </table>
-      </div>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
 
       {data && data.total > 0 && (
         <div className="flex items-center justify-between text-xs text-zinc-600">

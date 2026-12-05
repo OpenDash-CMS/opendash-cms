@@ -28,8 +28,9 @@
 │   └── canvas.html                    # Optional chrome: "none" in theme.json
 ├── blocks/
 │   └── <kebab-slug>/
-│       ├── block.json                 # BlockSchema V1 (id: "<theme_id>/<kebab-slug>")
-│       └── render.html                # MiniJinja block template
+│       ├── block.json                 # BlockSchema V1 (id: "<theme_id>/<kebab-slug>", up to 256 blocks)
+│       ├── render.html                # Trusted MiniJinja block template (supports {% include %})
+│       └── _helper.html               # Optional helper partial included by theme/block templates
 ├── patterns/
 │   └── <snake_or_declared>.json       # ThemePatternFile (schema_version: 1, blocks: [...])
 ├── assets/
@@ -53,7 +54,7 @@
 | Field | Required | Type & Rules |
 | --- | --- | --- |
 | `manifest_version` | Yes | Integer `1` |
-| `theme_id` | Yes | Package ID (`^[a-z0-9][a-z0-9_-]{1,62}$`). **Important:** When `blocks/` is non-empty, `theme_id` must be `<= 32` lowercase `kebab-case` characters (`[a-z0-9-]`) so `<theme_id>/<block>` stays valid! |
+| `theme_id` | Yes | Package ID (`^[a-z0-9][a-z0-9_-]{1,62}$`). **Important:** When `blocks/` is non-empty, `theme_id` must be `<= 64` lowercase `kebab-case` characters (`[a-z0-9-]`) so `<theme_id>/<block>` stays valid! |
 | `name` | Yes | Display title (`1..=128` chars) |
 | `version` | Yes | SemVer string (`"1.0.0"`) |
 | `default_locale` | No | Lowercase locale code (`"en"`, `"vi"`) |
@@ -66,8 +67,8 @@
 | `screenshot` | No | Relative asset path (`"assets/screenshot.webp"` or `.png`) |
 | `core_tailwind` | No | Boolean (default `true`; injects static `opendash-tailwind.css` when `tailwind` is omitted). |
 | `tailwind` | No | `"core" \| "runtime" \| "none"`. Set `"runtime"` to enable OpenDash's **offline zero-Node Tailwind CSS v4 browser runtime** (`/assets/opendash-tailwind-runtime.js`) supporting arbitrary utilities and `<style type="text/tailwindcss">@theme { ... }</style>` (ideal for Stitch themes!). |
-| `recent_posts_limit` | No | Optional integer cap (`1..=24`) for global `recent_posts` template context |
-| `design_tokens` | No | `{ colors, fonts, radii, spacing, shadows }` compiled to `:root { --od-<group>-<key>: ... }` |
+| `recent_posts_limit` | No | Optional integer cap (`1..=200`) for global `recent_posts` template context |
+| `design_tokens` | No | `{ colors, fonts, radii, spacing, shadows }` (max `1000` tokens) compiled to `:root { --od-<group>-<key>: ... }` |
 | `templates` | No* | Explicit `ThemeTemplateDecl[]` (merged with root `.html` auto-discovery) |
 | `parts` | No* | Map `part_key -> "template-part/<kebab>.html"` (merged with `template-part/*.html` auto-discovery) |
 | `part_formats` | No | Map `part_key -> "blocks" \| "html"` (`"blocks"` enables visual editing in Studio Mode 1) |
@@ -75,8 +76,8 @@
 | `page_layouts` | No* | Array of `{ key, label, file, chrome?: "default"\|"none" }` (merged with `page-layouts/*.html`) |
 | `patterns` | No* | Array of `{ key, title, category, description?, preview_asset?, file }` |
 | `assets` | No* | Allowlisted `assets/...` paths (auto-discovered for folder themes; explicitly populated on pack) |
-| `styles` | No | Enqueued stylesheets (`{ handle, src, media? }`) injected by `{{ od_head() }}` |
-| `scripts` | No | Enqueued scripts (`{ handle, src, location?: "head"\|"footer", strategy?: "defer"\|"async"\|"blocking", module?: bool }`) |
+| `styles` | No | Enqueued stylesheets (max `256`, `{ handle, src, media? }`) injected by `{{ od_head() }}` |
+| `scripts` | No | Enqueued scripts (max `256`, `{ handle, src, location?: "head"\|"footer", strategy?: "defer"\|"async"\|"blocking", module?: bool }`) |
 | `options` | No | Array of Unified `FieldSpec` items exposed in **Customize Studio → Options** |
 | `menus` | No | Array of menu slot keys (`["primary", "footer_links"]`) or slot descriptor objects |
 | `sample` | No | Optional Studio preview sample hints |
@@ -94,5 +95,6 @@
 2. **Patterns (`patterns/*.json`):**
    - Auto-discovery only picks up `patterns/<snake_key>.json` where `<snake_key>` is `valid_snake_key` (`[a-z0-9_]+`).
    - If you name files with hyphens (e.g. `patterns/home-landing.json`), you **must** declare them explicitly in `theme.json` `patterns[]` with a `snake_case` `key` (`"key": "home_landing", "file": "patterns/home-landing.json"`).
-3. **Static Asset Paths (`valid_theme_asset_path`):**
-   - Must start with `assets/`, ASCII only, max 240 chars after `assets/`, directories `[a-z0-9_-]+`, filenames `[a-z0-9_.-]` (not starting with `.`, no `..`), and allowed extensions: `css`, `txt`, `js`, `mjs`, `svg`, `png`, `jpg`, `jpeg`, `webp`, `gif`, `avif`, `ico`, `webmanifest`, `mp4`, `webm`, `json`, `map`, `woff2`, `woff`, `ttf`, `otf`.
+3. **Static Asset Paths & Package Ceilings (`valid_theme_asset_path`):**
+   - Package ceilings: `64 MiB` ZIP (`128 MiB` decoded, `4096` files), `2 MiB` templates/patterns/`block.json`/`functions.js`, `8 MiB` CSS/JS/JSON/`.gltf`, `512 KiB` `.svg`/`.webmanifest`, `16 MiB` binary media (`2.5 MiB` decoded over MCP, `24 MiB` REST body limit). Root documentation files (`*.md`/`*.txt`) are auto-ignored while subdirectories (`assets/*.md`) remain rejected.
+   - Must start with `assets/`, ASCII only, max 240 chars after `assets/`, directories `[A-Za-z0-9_-]+`, filenames `[A-Za-z0-9_.-]` (not starting with `.`, no `..`, case-folding unique), and allowed extensions: `css`, `txt`, `js`, `mjs`, `svg`, `png`, `jpg`, `jpeg`, `webp`, `gif`, `avif`, `ico`, `webmanifest`, `mp4`, `webm`, `mp3`, `wav`, `ogg`, `glb`, `gltf`, `pdf`, `json`, `map`, `woff2`, `woff`, `ttf`, `otf`.

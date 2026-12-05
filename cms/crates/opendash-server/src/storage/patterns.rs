@@ -408,7 +408,7 @@ pub async fn get_theme_pattern(
         crate::package_fs::read_bounded_owned_file(
             themes_root,
             &target,
-            crate::package::V2_MAX_TEXT_BYTES,
+            crate::package::V2_MAX_THEME_TEMPLATE_TEXT_BYTES,
         )
         .ok_or_else(|| ApiError::not_found("Theme Pattern không khả dụng."))?
     } else {
@@ -426,7 +426,7 @@ pub async fn get_theme_pattern(
         crate::package_fs::read_bounded_owned_file(
             &rev_root,
             &file,
-            crate::package::V2_MAX_TEXT_BYTES,
+            crate::package::V2_MAX_THEME_TEMPLATE_TEXT_BYTES,
         )
         .ok_or_else(|| ApiError::not_found("Theme Pattern không khả dụng."))?
     };

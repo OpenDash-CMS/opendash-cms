@@ -104,7 +104,7 @@ export const FieldGroupsListPage: React.FC<FieldGroupsListPageProps> = ({
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <p className="text-xs font-semibold uppercase tracking-widest text-od-accent">{__("Structure / Field groups")}</p>
-          <h2 className="mt-1 text-xl font-bold tracking-tight text-zinc-950">{__("Field groups")}</h2>
+          <h2 className="mt-1 text-2xl font-bold tracking-tight text-zinc-950">{__("Field groups")}</h2>
           <p className="mt-1 text-sm text-zinc-600">
             {__("Create reusable field groups targeting content types, taxonomy terms, or custom options pages.")}
           </p>
@@ -125,12 +125,13 @@ export const FieldGroupsListPage: React.FC<FieldGroupsListPageProps> = ({
             <button
               key={key}
               type="button"
+              aria-pressed={domainFilter === key}
               onClick={() => setDomainFilter(key)}
               className={
-                'h-8 rounded-md px-3 text-xs font-medium ' +
+                'h-9 rounded-md px-3 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-od-accent ' +
                 (domainFilter === key
                   ? 'bg-od-accent text-white'
-                  : 'border border-zinc-300 bg-white text-zinc-700 hover:bg-zinc-50')
+                  : 'border border-zinc-300 bg-white text-zinc-700 hover:border-zinc-400 hover:bg-zinc-50')
               }
             >
               {label}
@@ -141,7 +142,7 @@ export const FieldGroupsListPage: React.FC<FieldGroupsListPageProps> = ({
           type="search"
           aria-label={__("Search field groups")}
           placeholder={__("Search title or key…")}
-          className="h-8 w-full rounded-md border border-zinc-300 bg-white px-3 text-xs sm:w-64"
+          className="h-9 w-full rounded-md border border-zinc-300 bg-white px-3 text-sm text-zinc-900 focus-visible:outline-2 focus-visible:outline-od-accent sm:w-64"
           value={query}
           onChange={e => setQuery(e.target.value)}
         />
@@ -155,16 +156,16 @@ export const FieldGroupsListPage: React.FC<FieldGroupsListPageProps> = ({
         <p className="rounded-xl border border-dashed border-zinc-300 bg-zinc-50/40 p-6 text-center text-sm text-zinc-500">
           {__("No matching field groups found.")}
         </p>
-      ) : (
+      ) : filtered.length > 0 ? (
         <div role="region" aria-label={__("Field groups table")} tabIndex={0} className="overflow-x-auto rounded-xl border border-zinc-200 bg-white">
           <table className="w-full min-w-[700px] table-auto text-left text-xs">
             <thead className="border-b border-zinc-200 bg-zinc-50 text-[11px] font-semibold uppercase tracking-wider text-zinc-600">
               <tr>
-                <th scope="col" className="px-3 py-2.5">{__("Title & key")}</th>
-                <th scope="col" className="px-3 py-2.5">{__("Domain")}</th>
-                <th scope="col" className="px-3 py-2.5">{__("Fields")}</th>
-                <th scope="col" className="px-3 py-2.5">{__("Status")}</th>
-                <th scope="col" className="px-3 py-2.5 text-right">{__("Actions")}</th>
+                <th scope="col" className="whitespace-nowrap px-3 py-2.5">{__("Title & key")}</th>
+                <th scope="col" className="whitespace-nowrap px-3 py-2.5">{__("Domain")}</th>
+                <th scope="col" className="whitespace-nowrap px-3 py-2.5">{__("Fields")}</th>
+                <th scope="col" className="whitespace-nowrap px-3 py-2.5">{__("Status")}</th>
+                <th scope="col" className="whitespace-nowrap px-3 py-2.5 text-right">{__("Actions")}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-zinc-100">
@@ -176,7 +177,7 @@ export const FieldGroupsListPage: React.FC<FieldGroupsListPageProps> = ({
                       <button
                         type="button"
                         onClick={() => onEdit(g.group_id)}
-                        className="text-left text-sm font-semibold text-zinc-950 hover:text-od-accent"
+                        className="rounded text-left text-sm font-semibold text-zinc-950 hover:text-od-accent focus-visible:outline-2 focus-visible:outline-od-accent"
                       >
                         {metadataLabel(g, 'title', g.title)}
                       </button>
@@ -199,7 +200,7 @@ export const FieldGroupsListPage: React.FC<FieldGroupsListPageProps> = ({
                             type="button"
                             disabled={!csrfToken || busyId === g.group_id}
                             onClick={() => void handleToggleActive(g)}
-                            className="text-[11px] font-medium text-od-accent hover:underline"
+                            className="rounded text-[11px] font-medium text-od-accent hover:underline focus-visible:outline-2 focus-visible:outline-od-accent"
                           >
                             {g.active ? __("Disable") : __("Enable")}
                           </button>
@@ -237,7 +238,7 @@ export const FieldGroupsListPage: React.FC<FieldGroupsListPageProps> = ({
             </tbody>
           </table>
         </div>
-      )}
+      ) : null}
 
       <ConfirmDialog
         open={Boolean(withdrawTarget)}
@@ -276,7 +277,7 @@ export const FieldGroupsListPage: React.FC<FieldGroupsListPageProps> = ({
               <AdminButton type="button" variant="secondary" size="md" autoFocus disabled={Boolean(busyId)} onClick={() => setPurgeTarget(null)}>
                 {__("Cancel")}
               </AdminButton>
-              <AdminButton type="button" variant="danger" size="md" disabled={Boolean(busyId)}
+              <AdminButton type="button" variant="danger" size="md" loading={Boolean(busyId)}
                 data-testid="confirm-purge-group-btn"
                 onClick={() => void handleWithdraw(purgeTarget, true)}>
                 {busyId ? __("Deleting…") : __("Delete permanently")}

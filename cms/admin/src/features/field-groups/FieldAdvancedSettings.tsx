@@ -10,7 +10,7 @@ interface Props {
 }
 type NumericKey = 'rows' | 'min_chars' | 'max_chars' | 'max_bytes' | 'min' | 'max' | 'step' | 'min_items' | 'max_items';
 type TextKey = 'prepend' | 'append' | 'min_date' | 'max_date' | 'button_label';
-const CONTROL = 'h-8 w-full min-w-0 rounded border border-zinc-300 bg-white px-2.5 text-xs text-zinc-900 disabled:opacity-50';
+const CONTROL = 'h-8 w-full min-w-0 rounded-md border border-zinc-300 bg-white px-2.5 text-xs text-zinc-900 focus-visible:outline-2 focus-visible:outline-od-accent disabled:opacity-50';
 const LABEL = 'flex flex-col gap-1 text-xs font-medium text-zinc-700';
 
 /** Controls follow the core schema's type-specific attribute hygiene rules. */
@@ -44,14 +44,14 @@ export const FieldAdvancedSettings: React.FC<Props> = ({ field, section, disable
   );
   const checkbox = (key: 'allow_alpha' | 'open_by_default' | 'multi_expand' | 'endpoint', label: string) => (
     <label className="flex items-center gap-2 text-xs text-zinc-700">
-      <input type="checkbox" checked={Boolean(field[key])} disabled={disabled} onChange={e => onChange({ [key]: e.target.checked })} />
+      <input type="checkbox" className="h-4 w-4 shrink-0 rounded border-zinc-300 accent-od-accent" checked={Boolean(field[key])} disabled={disabled} onChange={e => onChange({ [key]: e.target.checked })} />
       <span>{label}</span>
     </label>
   );
   if (section === 'validation') return (
     <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-4">
       <label className="flex items-center gap-2 text-xs font-medium text-zinc-800 sm:col-span-4">
-        <input type="checkbox" checked={Boolean(field.required)} disabled={disabled} onChange={e => onChange({ required: e.target.checked })} />
+        <input type="checkbox" className="h-4 w-4 shrink-0 rounded border-zinc-300 accent-od-accent" checked={Boolean(field.required)} disabled={disabled} onChange={e => onChange({ required: e.target.checked })} />
         <span>{__("Required")}</span>
       </label>
       {is('text', 'textarea', 'email') && <>{number('min_chars', __("Min chars"), 0)}{number('max_chars', __("Max chars"), 0)}</>}
@@ -68,7 +68,7 @@ export const FieldAdvancedSettings: React.FC<Props> = ({ field, section, disable
     </div>
   );
   return (
-    <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+    <div className={is('text', 'number', 'email', 'url', 'spacing') ? 'grid grid-cols-1 gap-2.5 sm:grid-cols-2' : 'grid grid-cols-1 gap-2.5 sm:grid-cols-3'}>
       {is('textarea') && number('rows', __("Rows"), 2, 16)}
       {is('text', 'number', 'email', 'url') && <>
         {text('prepend', __("Prefix"), false, 32)}{text('append', __("Suffix"), false, 32)}

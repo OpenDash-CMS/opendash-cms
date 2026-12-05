@@ -10,7 +10,7 @@ use serde_json::{Value, json};
 
 use crate::{
     app::AppState,
-    auth::require_api_scope,
+    auth::{require_api_scope, require_api_scope_for_mutation},
     routes::{
         api_v1::record_bearer_audit,
         themes::{
@@ -18,10 +18,13 @@ use crate::{
             file_editor_fs::ensure_writable,
         },
     },
-    storage::theme::{
-        PreviewLoadError, compute_canonical_file_map_digest, delete_non_active_folder_theme,
-        load_preview_active_theme_with_diagnostics, resolve_editable_theme,
-        sync_theme_metadata_after_disk_change,
+    storage::{
+        overrides::{ResetThemeOverridesInput, reset_theme_studio_overrides},
+        theme::{
+            PreviewLoadError, compute_canonical_file_map_digest, delete_non_active_folder_theme,
+            load_preview_active_theme_with_diagnostics, resolve_editable_theme,
+            sync_theme_metadata_after_disk_change,
+        },
     },
     theme::validate_theme_files_detailed,
 };
@@ -287,4 +290,73 @@ pub(super) async fn preview_theme_route(
         "status": status,
         "html": String::from_utf8_lossy(&bytes),
     }))
+}
+
+pub(super) async fn reset_theme_studio_overrides_tool(
+    state: &AppState,
+    headers: &HeaderMap,
+    themes_root: &Path,
+    args: &Value,
+) -> Value {
+    let authed = match require_api_scope_for_mutation(
+        headers,
+        &state.db,
+        &state.recovery,
+        ApiScope::DesignWrite,
+    )
+    .await
+    {
+        Ok(v) => v,
+        Err(e) => return err_text(e.1.to_string()),
+    };
+    let _lease = match state.coordinator.admit_mutation() {
+        Ok(l) => l,
+        Err(e) => return err_text(crate::error::ApiError::from(e).1.to_string()),
+    };
+    if state.recovery.is_safe_mode() {
+        return err_text("Safe Mode is enabled; Studio overrides cannot be reset.".into());
+    }
+    let Some(slug) = args.get("slug").and_then(Value::as_str) else {
+        return err_text("`slug` is required.".into());
+    };
+    let confirm = args
+        .get("confirm")
+        .and_then(Value::as_bool)
+        .unwrap_or(false);
+    let target_keys = match args.get("target_keys") {
+        None | Some(Value::Null) => Vec::new(),
+        Some(Value::Array(items)) => {
+            let mut out = Vec::with_capacity(items.len());
+            for item in items {
+                let Some(s) = item.as_str() else {
+                    return err_text("`target_keys` must be an array of strings.".into());
+                };
+                out.push(s.to_owned());
+            }
+            out
+        }
+        Some(_) => return err_text("`target_keys` must be an array of strings.".into()),
+    };
+    let resolved = match resolve_editable_theme(&state.db, themes_root, slug.trim(), false).await {
+        Ok(r) => r,
+        Err(e) => return err_text(e.1.to_string()),
+    };
+    let input = ResetThemeOverridesInput {
+        confirm,
+        target_keys,
+    };
+    let out = match reset_theme_studio_overrides(&state.db, &resolved.theme_id, &input).await {
+        Ok(res) => res,
+        Err(e) => return err_text(e.1.to_string()),
+    };
+    refresh_active_theme_runtime(state, resolved.is_active).await;
+    record_bearer_audit(
+        &state.db,
+        &authed,
+        "MCP",
+        "reset_theme_studio_overrides",
+        StatusCode::OK,
+    )
+    .await;
+    ok_json(json!(out))
 }

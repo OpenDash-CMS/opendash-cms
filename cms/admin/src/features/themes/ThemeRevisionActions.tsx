@@ -69,11 +69,11 @@ export const ThemeRevisionActions: React.FC<ThemeRevisionActionsProps> = ({
   };
 
   return (
-    <div className="flex flex-wrap items-center gap-2 pt-1">
+    <div className="flex flex-wrap items-center gap-2 border-t border-zinc-100 pt-2.5">
       {isFolderTheme && (
         <a
           href={`#/appearance/themes/editor/${encodeURIComponent(revision.theme_id)}`}
-          className="inline-flex h-8 items-center justify-center rounded-md border border-zinc-300 bg-white px-2.5 text-xs font-medium text-zinc-800 hover:border-zinc-400 hover:bg-zinc-50"
+          className="inline-flex h-8 items-center justify-center rounded-md border border-zinc-300 bg-white px-2.5 text-xs font-medium text-zinc-800 no-underline transition-colors hover:border-zinc-400 hover:bg-zinc-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-od-accent"
           data-testid={`edit-theme-code-${revision.theme_id}`}
         >
           {__("Edit Code")}
@@ -94,7 +94,7 @@ export const ThemeRevisionActions: React.FC<ThemeRevisionActionsProps> = ({
       {revision.install_generation !== undefined && <PackageUpdateButton kind="theme" id={revision.theme_id} generation={revision.install_generation} csrfToken={csrfToken} disabled={busy || isDevTheme} onUpdated={() => onDeleted(revision.revision_id)} onError={onError} />}
       {!isActive && revision.theme_id !== 'opendash-starter' && !isDevTheme && (
         <AdminButton
-          variant="secondary"
+          variant="danger"
           size="sm"
           disabled={blocked || deleting}
           onClick={() => setConfirmOpen(true)}
@@ -104,9 +104,10 @@ export const ThemeRevisionActions: React.FC<ThemeRevisionActionsProps> = ({
         </AdminButton>
       )}
       {revision.install_generation === undefined && revision.source_kind === 'folder' && !isActive && (
-        <label className="inline-flex items-center gap-1 text-xs text-zinc-600">
+        <label className="inline-flex items-center gap-1.5 text-xs text-zinc-600">
           <input
             type="checkbox"
+            className="h-4 w-4 shrink-0 rounded border-zinc-300 accent-od-accent"
             checked={deleteFiles}
             onChange={e => setDeleteFiles(e.target.checked)}
           />

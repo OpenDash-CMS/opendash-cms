@@ -21061,6 +21061,231 @@
       "Customer meta patch must be a JSON object."
     ],
     [
+      "block_schema.constraint_list_bounds_128",
+      "Danh sách ràng buộc của block phải có từ 1..=128 phần tử.",
+      "A block constraint list must contain 1..=128 elements."
+    ],
+    [
+      "block_schema.default_children_max_depth_6",
+      "default_children hỗ trợ độ sâu tối đa 6 cấp.",
+      "default_children supports a maximum depth of 6 levels."
+    ],
+    [
+      "block_schema.default_children_max_nodes_64",
+      "Mỗi mẫu default_children / preset tối đa 64 nút.",
+      "Each default_children / preset template may contain at most 64 nodes."
+    ],
+    [
+      "block_schema.max_presets_64",
+      "Mỗi block hỗ trợ tối đa 64 preset.",
+      "A block supports at most 64 presets."
+    ],
+    [
+      "icons.custom_svg_icon_128_kib",
+      "Biểu tượng SVG tùy chỉnh bị rỗng hoặc vượt quá 128 KiB",
+      "Custom SVG icon is empty or exceeds 128 KiB"
+    ],
+    [
+      "theme.design_tokens_max_1000",
+      "design_tokens của theme vượt quá giới hạn tối đa 1000 mục",
+      "Theme design_tokens exceeds maximum of 1000 entries"
+    ],
+    [
+      "theme.recent_posts_limit_1_200",
+      "recent_posts_limit của theme phải nằm trong khoảng từ 1 đến 200",
+      "Theme recent_posts_limit must be between 1 and 200"
+    ],
+    [
+      "dev_theme.total_size_128_mib",
+      "Theme dev vượt quá giới hạn tổng kích thước 128 MiB.",
+      "Dev theme exceeds the total size limit of 128 MiB."
+    ],
+    [
+      "dev_theme.max_icons_1024",
+      "Theme dev vượt quá giới hạn 1024 custom icons.",
+      "Dev theme exceeds the limit of 1024 custom icons."
+    ],
+    [
+      "media.base64_exceeds_decoded_limit",
+      "Payload Base64 vượt quá giới hạn kích thước sau giải mã.",
+      "Base64 payload exceeds the maximum decoded size limit."
+    ],
+    [
+      "theme_api.binary_exceeds_mcp_put",
+      "Asset nhị phân vượt giới hạn 2.5 MiB của MCP; hãy tải lên qua PUT /api/v1/themes/{slug}/files/{path}.",
+      "Binary asset exceeds the 2.5 MiB MCP limit; upload via PUT /api/v1/themes/{slug}/files/{path}."
+    ],
+    [
+      "theme_api.specify_content_or_base64",
+      "Hãy chỉ định đúng một trong `content` (UTF-8) hoặc `content_base64`.",
+      "Specify exactly one of `content` (UTF-8) or `content_base64`."
+    ],
+    [
+      "theme_api.unsupported_encoding_param",
+      "Tham số `encoding` không được hỗ trợ; chỉ nhận 'utf8' hoặc 'base64'.",
+      "Unsupported `encoding` parameter; expected 'utf8' or 'base64'."
+    ],
+    [
+      "theme_api.binary_exceeds_mcp_read",
+      "Asset nhị phân vượt giới hạn 2.5 MiB của MCP; hãy đọc hoặc tải lên qua REST /api/v1/themes/{slug}/files/{path}.",
+      "Binary asset exceeds the 2.5 MiB MCP limit; read or upload via REST /api/v1/themes/{slug}/files/{path}."
+    ],
+    [
+      "theme_api.file_exceeds_read_limit_or_unsafe",
+      "Tệp vượt quá giới hạn kích thước đọc hoặc không an toàn.",
+      "The file exceeds the read size limit or is unsafe."
+    ],
+    [
+      "theme_editor.json_payload_content_or_base64",
+      "Payload JSON phải chứa đúng một trong `content` hoặc `content_base64`.",
+      "JSON payload must contain exactly one of `content` or `content_base64`."
+    ],
+    [
+      "theme_editor.binary_only_declared_assets",
+      "Tải lên nhị phân chỉ hỗ trợ các phần mở rộng asset hợp lệ trong thư mục assets/.",
+      "Binary uploads are only supported for declared asset extensions under assets/."
+    ],
+    [
+      "theme_editor.too_many_files_4096",
+      "Theme vượt quá giới hạn 4096 tệp.",
+      "The theme exceeds the limit of 4096 files."
+    ],
+    [
+      "theme_editor.total_size_128_mib",
+      "Tổng dung lượng theme vượt giới hạn 128 MiB.",
+      "The total theme size exceeds 128 MiB."
+    ],
+    [
+      "theme_overrides.empty_theme_id",
+      "Theme ID không được để trống.",
+      "Theme ID cannot be empty."
+    ],
+    [
+      "theme_overrides.too_many_target_keys",
+      "Chỉ định quá nhiều target_keys khi đặt lại override (tối đa 256).",
+      "Too many target_keys specified for override reset (max 256)."
+    ],
+    [
+      "theme_overrides.empty_target_key",
+      "Khóa override đích không được để trống.",
+      "Target override key cannot be empty."
+    ],
+    [
+      "theme_overrides.confirm_or_target_keys",
+      "Hãy chỉ định confirm: true để xóa toàn bộ Studio override hoặc truyền danh sách target_keys không rỗng.",
+      "Specify confirm: true to clear all Studio overrides or provide non-empty target_keys."
+    ],
+    [
+      "template_queries.explicit_type_required",
+      "od_query: cần chỉ định rõ 'type' khi lọc hoặc sắp xếp theo trường tùy biến.",
+      "od_query: explicit 'type' is required when filtering or sorting by custom fields."
+    ],
+    [
+      "theme_api.batch_file_bounds_200",
+      "Một batch phải chứa từ 1 đến 200 tệp.",
+      "A batch must contain between 1 and 200 files."
+    ],
+    [
+      "theme_api.batch_total_exceeds_16_mib",
+      "Tổng dung lượng batch vượt quá 16 MiB.",
+      "Total batch size exceeds 16 MiB."
+    ],
+    [
+      "theme_api.batch_binary_exceeds_mcp",
+      "Asset nhị phân trong batch vượt giới hạn 2.5 MiB của MCP; hãy tải lên qua POST /api/v1/themes/{slug}/files/batch.",
+      "Batch binary asset exceeds the 2.5 MiB MCP limit; upload via POST /api/v1/themes/{slug}/files/batch."
+    ],
+    [
+      "template_sec.block_include_depth_16",
+      "Độ sâu include của template block vượt quá 16 cấp.",
+      "Template block include depth exceeds 16 levels."
+    ],
+    [
+      "template_sec.block_recursive_include",
+      "Template block không được include đệ quy chính nó.",
+      "Template block cannot recursively include itself."
+    ],
+    [
+      "template_sec.block_missing_partial",
+      "Theme block tham chiếu partial include/import không tồn tại trong bộ template của theme.",
+      "Theme block references an included/imported partial that does not exist in theme loader templates."
+    ],
+    [
+      "template_sec.block_partial_exceeds_8_mib",
+      "Template block partial vượt giới hạn 8 MiB.",
+      "Template block partial exceeds the 8 MiB limit."
+    ],
+    [
+      "template_sec.block_partial_forbidden_nonce",
+      "Template block partial chứa chuỗi nonce nội bộ bị cấm.",
+      "Template block partial contains a forbidden internal nonce marker."
+    ],
+    [
+      "template_sec.block_partial_disallowed_children_html",
+      "Block có supports_children = false không được sử dụng biến children_html trong partial.",
+      "A block with supports_children = false cannot use children_html inside a partial."
+    ],
+    [
+      "theme.binary_asset_exceeds_16_mib",
+      "Asset nhị phân của theme vượt giới hạn 16 MiB.",
+      "Binary theme asset exceeds the 16 MiB limit."
+    ],
+    [
+      "theme.binary_asset_html_polyglot",
+      "Asset nhị phân của theme không được bắt đầu bằng mã HTML hoặc script.",
+      "Binary theme asset cannot start with HTML or script markup."
+    ],
+    [
+      "theme.svg_contains_nul",
+      "Asset SVG của theme v1 không được chứa byte NUL.",
+      "Theme v1 SVG asset cannot contain NUL bytes."
+    ],
+    [
+      "theme.svg_exceeds_512_kib",
+      "Asset SVG của theme v1 bị rỗng hoặc vượt giới hạn 512 KiB.",
+      "Theme v1 SVG asset is empty or exceeds the 512 KiB limit."
+    ],
+    [
+      "theme.svg_forbidden_script",
+      "Asset SVG của theme v1 chứa mã script hoạt động bị cấm.",
+      "Theme v1 SVG asset contains forbidden active script markup."
+    ],
+    [
+      "theme.svg_inline_event_handler",
+      "Asset SVG của theme v1 không được chứa thuộc tính xử lý sự kiện nội tuyến.",
+      "Theme v1 SVG asset cannot contain inline event handler attributes."
+    ],
+    [
+      "theme.v1_decoded_exceeds_128_mib",
+      "Theme v1 vượt quá giới hạn tổng kích thước giải mã 128 MiB.",
+      "Theme v1 exceeds the total decoded size limit of 128 MiB."
+    ],
+    [
+      "theme.plugin_block_disallows_helper",
+      "Plugin block không hỗ trợ template helper phụ.",
+      "Plugin blocks do not support auxiliary helper templates."
+    ],
+    [
+      "theme.invalid_block_owner_id",
+      "Package ID khai báo block phải là kebab-case hợp lệ.",
+      "The package ID declaring blocks must be valid kebab-case."
+    ],
+    [
+      "theme.max_field_groups_64",
+      "Theme chỉ được khai báo tối đa 64 field_groups.",
+      "A theme may declare at most 64 field_groups."
+    ],
+    [
+      "theme.v1_max_icons_1024",
+      "Theme v1 vượt quá giới hạn 1024 custom icons.",
+      "Theme v1 exceeds the limit of 1024 custom icons."
+    ],
+    [
+      "theme.v1_asset_invalid_json",
+      "Asset của theme v1 chứa JSON không hợp lệ.",
+      "Theme v1 asset contains invalid JSON."
+    ],
+    [
       "commerce.invalid_currency_code",
       "Mã tiền tệ phải gồm đúng 3 chữ cái in hoa (ví dụ VND, USD).",
       "Currency code must be exactly 3 uppercase letters (e.g. VND, USD)."
@@ -25893,6 +26118,190 @@
       [
         "Plugin template '",
         "' not found."
+      ]
+    ],
+    [
+      "template_queries.type_not_found",
+      [
+        "od_query: content type '",
+        "' không tồn tại."
+      ],
+      [
+        "od_query: content type '",
+        "' does not exist."
+      ]
+    ],
+    [
+      "template_queries.type_not_public",
+      [
+        "od_query: content type '",
+        "' chưa kích hoạt/khai báo/công khai."
+      ],
+      [
+        "od_query: content type '",
+        "' is not active/declared/public."
+      ]
+    ],
+    [
+      "template_queries.invalid_field_key",
+      [
+        "od_query: khóa trường '",
+        "' không hợp lệ."
+      ],
+      [
+        "od_query: invalid field key '",
+        "'."
+      ]
+    ],
+    [
+      "template_queries.unknown_field",
+      [
+        "od_query: không tìm thấy trường '",
+        "' trên content type '",
+        "'."
+      ],
+      [
+        "od_query: unknown field '",
+        "' on content type '",
+        "'."
+      ]
+    ],
+    [
+      "template_queries.field_not_public",
+      [
+        "od_query: trường '",
+        "' không phải trường công khai đang hoạt động trên content type '",
+        "'."
+      ],
+      [
+        "od_query: field '",
+        "' is not an active public field on content type '",
+        "'."
+      ]
+    ],
+    [
+      "template_queries.field_not_sortable",
+      [
+        "od_query: trường '",
+        "' thuộc kiểu '",
+        "' không hỗ trợ sắp xếp."
+      ],
+      [
+        "od_query: field '",
+        "' of type '",
+        "' is not sortable."
+      ]
+    ],
+    [
+      "template_queries.field_not_filterable",
+      [
+        "od_query: trường '",
+        "' thuộc kiểu '",
+        "' không hỗ trợ lọc theo giá trị."
+      ],
+      [
+        "od_query: field '",
+        "' of type '",
+        "' does not support value filtering."
+      ]
+    ],
+    [
+      "template_queries.numeric_filter_requires_number",
+      [
+        "od_query: bộ lọc số trên '",
+        "' yêu cầu giá trị kiểu số."
+      ],
+      [
+        "od_query: numeric filter on '",
+        "' requires a number."
+      ]
+    ],
+    [
+      "template_queries.range_filter_requires_string",
+      [
+        "od_query: bộ lọc khoảng trên '",
+        "' yêu cầu giá trị kiểu chuỗi."
+      ],
+      [
+        "od_query: range filter on '",
+        "' requires a string."
+      ]
+    ],
+    [
+      "template_queries.range_filter_boolean_unsupported",
+      [
+        "od_query: không hỗ trợ lọc khoảng trên trường boolean '",
+        "'."
+      ],
+      [
+        "od_query: range filter unsupported on boolean field '",
+        "'."
+      ]
+    ],
+    [
+      "template_queries.string_match_requires_text",
+      [
+        "od_query: so khớp chuỗi trên '",
+        "' yêu cầu trường văn bản/chuỗi."
+      ],
+      [
+        "od_query: string match on '",
+        "' requires a text/string field."
+      ]
+    ],
+    [
+      "template_queries.null_filter_unsupported",
+      [
+        "od_query: không hỗ trợ giá trị null trên '",
+        "'; hãy dùng exists: false."
+      ],
+      [
+        "od_query: null value unsupported on '",
+        "'; use exists: false."
+      ]
+    ],
+    [
+      "template_queries.expects_number_filter",
+      [
+        "od_query: trường '",
+        "' yêu cầu bộ lọc kiểu số."
+      ],
+      [
+        "od_query: field '",
+        "' expects a number filter."
+      ]
+    ],
+    [
+      "template_queries.expects_boolean_filter",
+      [
+        "od_query: trường '",
+        "' yêu cầu bộ lọc kiểu boolean."
+      ],
+      [
+        "od_query: field '",
+        "' expects a boolean filter."
+      ]
+    ],
+    [
+      "template_queries.expects_string_filter",
+      [
+        "od_query: trường '",
+        "' yêu cầu bộ lọc kiểu chuỗi."
+      ],
+      [
+        "od_query: field '",
+        "' expects a string filter."
+      ]
+    ],
+    [
+      "theme_api.batch_entry_mode_invalid_v2",
+      [
+        "Mục batch '",
+        "' phải chỉ định đúng một trong `content`, `content_base64` hoặc `delete: true`."
+      ],
+      [
+        "Batch entry '",
+        "' must specify exactly one of `content`, `content_base64`, or `delete: true`."
       ]
     ],
     [

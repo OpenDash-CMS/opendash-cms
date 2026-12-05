@@ -70,8 +70,8 @@ impl ThemeDesignTokens {
         let mut total = 0usize;
         for group in groups {
             total += group.len();
-            if total > 200 {
-                return Err("Theme design_tokens exceeds maximum of 200 entries");
+            if total > 1000 {
+                return Err("Theme design_tokens exceeds maximum of 1000 entries");
             }
             for (k, v) in group {
                 if !valid_token_key(k) {

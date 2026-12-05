@@ -293,7 +293,7 @@ impl CapturedTheme {
         let bytes = crate::package_fs::read_bounded_owned_file(
             &self.rev_dir,
             &target,
-            crate::package::V2_MAX_TEXT_BYTES,
+            crate::package::V2_MAX_THEME_TEMPLATE_TEXT_BYTES,
         )
         .ok_or_else(|| ApiError::bad_request("Preview theme part unavailable."))?;
         if parse_folder_provenance(&self.revision.provenance_json).is_none()
@@ -324,7 +324,10 @@ pub async fn sync_dev_theme_in_db(
         &snap.manifest.theme_id,
         &declarations,
     )
-    .map_err(ApiError::bad_request)?;
+    .map_err(ApiError::bad_request)?
+    .with_block_loader_templates(crate::theme::filter_block_loader_templates(
+        &snap.loader_templates,
+    ));
     let theme_action_ids: Vec<String> = snap
         .manifest
         .functions

@@ -24,6 +24,7 @@ mod resolve_2axis;
 mod studio_preview;
 mod surface_inspection;
 mod template_preview_data;
+mod theme_override_ops;
 mod theme_policy;
 
 pub use candidates::*;
@@ -36,6 +37,7 @@ pub use resolve_2axis::*;
 pub use studio_preview::*;
 pub use surface_inspection::*;
 pub(in crate::storage) use template_preview_data::*;
+pub use theme_override_ops::*;
 pub use theme_policy::*;
 
 #[cfg(test)]

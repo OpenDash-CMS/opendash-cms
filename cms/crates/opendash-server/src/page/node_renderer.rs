@@ -123,7 +123,8 @@ fn render_csec_node(
         .then_some(&env.state.theme_url_policy);
     let res = env
         .cache
-        .get_or_validate_with_policy(
+        .get_or_validate_for_owner(
+            &def.owner,
             &node.block_id,
             &def.schema.schema,
             &def.template,

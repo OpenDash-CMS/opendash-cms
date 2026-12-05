@@ -15,7 +15,7 @@ use crate::{
     error::{ApiError, ApiResult},
     package::V2ZipError,
     package_fs::{hash_file, rename},
-    storage::theme::{EditorAuditActor, ResolvedEditableTheme},
+    storage::theme::{EditorAuditActor, ResolvedEditableTheme, ThemeOverrideMap},
     theme::{ThemeValidationError, theme_entry_cap_and_allowlist},
 };
 
@@ -29,6 +29,8 @@ pub(crate) struct ListedThemeFile {
     pub mtime: Option<u64>,
     pub etag: String,
     pub preview_url: Option<String>,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub shadowed_by_studio_override: bool,
 }
 
 #[derive(Deserialize)]
@@ -88,7 +90,7 @@ pub(crate) fn classify_file(rel: &str) -> FileClassification {
             binary: false,
         };
     }
-    if !rel.contains('/') && rel.ends_with(".md") {
+    if !rel.contains('/') && (rel.ends_with(".md") || rel.ends_with(".txt")) {
         return FileClassification {
             kind: "docs",
             editable: false,
@@ -105,6 +107,13 @@ pub(crate) fn classify_file(rel: &str) -> FileClassification {
     if rel.starts_with("page-layouts/") && rel.ends_with(".html") {
         return FileClassification {
             kind: "page_layout",
+            editable: true,
+            binary: false,
+        };
+    }
+    if crate::theme::is_block_helper_template_path(rel) {
+        return FileClassification {
+            kind: "block_partial",
             editable: true,
             binary: false,
         };
@@ -154,11 +163,12 @@ pub(crate) fn classify_file(rel: &str) -> FileClassification {
             .unwrap_or_default();
         let text_editable = matches!(
             ext.as_str(),
-            "css" | "js" | "mjs" | "json" | "svg" | "txt" | "webmanifest" | "map"
+            "css" | "js" | "mjs" | "json" | "gltf" | "svg" | "txt" | "webmanifest" | "map"
         );
+        let editable = text_editable || opendash_core::theme::valid_theme_asset_path(rel);
         return FileClassification {
             kind: "asset",
-            editable: text_editable,
+            editable,
             binary: !text_editable,
         };
     }
@@ -376,10 +386,20 @@ pub(crate) fn list_dir_entries(
                 binary: class.binary,
                 mtime,
                 etag,
+                shadowed_by_studio_override: false,
             });
         }
     }
     Ok(())
+}
+
+pub(crate) fn apply_override_shadow_flags(
+    files: &mut [ListedThemeFile],
+    override_map: &ThemeOverrideMap,
+) {
+    for file in files {
+        file.shadowed_by_studio_override = override_map.shadowed_files.contains_key(&file.path);
+    }
 }
 
 pub(crate) use crate::package_fs::{ensure_safe_parent_dirs, write_file_atomic};

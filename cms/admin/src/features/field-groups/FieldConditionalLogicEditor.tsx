@@ -2,9 +2,10 @@ import { metadataLabel } from '../../i18n/metadata.ts';
 import { N__ } from '../../i18n/index.tsx';
 import React from 'react';
 import type { ConditionGroups, ConditionOp, ConditionRule, FieldSpec } from '../../fields/types.ts';
+import { AdminButton } from '../../components/AdminPrimitives.tsx';
 import { __, useI18n } from '../../i18n/index.tsx';
 const CONTROL =
-  'h-8 w-full min-w-0 rounded border border-zinc-300 bg-white px-2 text-xs text-zinc-900 focus-visible:outline-2 focus-visible:outline-od-accent';
+  'h-8 w-full min-w-0 rounded-md border border-zinc-300 bg-white px-2 text-xs text-zinc-900 focus-visible:outline-2 focus-visible:outline-od-accent';
 
 const CONDITION_OPS: Array<{ op: ConditionOp; label: string; needsValue: boolean }> = [
   { op: 'eq', label: N__('equals (=)'), needsValue: true },
@@ -90,6 +91,7 @@ export const FieldConditionalLogicEditor: React.FC<FieldConditionalLogicEditorPr
       <label className="inline-flex items-center gap-2 text-xs font-medium text-zinc-800">
         <input
           type="checkbox"
+          className="h-4 w-4 shrink-0 rounded border-zinc-300 accent-od-accent"
           checked={groups.length > 0}
           disabled={disabled}
           onChange={e => toggleEnabled(e.target.checked)}
@@ -98,14 +100,14 @@ export const FieldConditionalLogicEditor: React.FC<FieldConditionalLogicEditorPr
       </label>
 
       {groups.map((branch, orIdx) => (
-        <div key={orIdx} className="space-y-2 rounded-md border border-zinc-200 bg-zinc-50 p-2.5">
+        <div key={orIdx} className="space-y-2 rounded-lg border border-zinc-200 bg-white p-3">
           <div className="flex items-center justify-between gap-2 text-[11px] font-semibold uppercase tracking-wider text-zinc-500">
             <span>{orIdx === 0 ? __("Show if") : __("OR if")}</span>
             <button
               type="button"
               disabled={disabled}
               onClick={() => updateGroup(orIdx, [])}
-              className="text-rose-600 hover:underline disabled:opacity-40"
+              className="rounded text-rose-600 hover:underline focus-visible:outline-2 focus-visible:outline-od-accent disabled:opacity-40"
             >
               {__("Remove group")}
             </button>
@@ -205,7 +207,7 @@ export const FieldConditionalLogicEditor: React.FC<FieldConditionalLogicEditorPr
                     onClick={() =>
                       updateGroup(orIdx, [...branch, { field: selectable[0].key, op: 'not_empty' }])
                     }
-                    className="h-8 rounded border border-zinc-300 bg-white px-2 text-[11px] font-medium text-zinc-700 hover:bg-zinc-100"
+                    className="h-8 rounded-md border border-zinc-300 bg-white px-2.5 text-xs font-medium text-zinc-700 hover:border-zinc-400 hover:bg-zinc-50 focus-visible:outline-2 focus-visible:outline-od-accent disabled:opacity-40"
                   >
                     {__("+ AND")}
                   </button>
@@ -213,7 +215,7 @@ export const FieldConditionalLogicEditor: React.FC<FieldConditionalLogicEditorPr
                     type="button"
                     disabled={disabled}
                     onClick={() => updateGroup(orIdx, branch.filter((_, idx) => idx !== andIdx))}
-                    className="h-8 rounded border border-rose-200 bg-white px-2 text-[11px] font-medium text-rose-600 hover:bg-rose-50"
+                    className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-rose-200 bg-rose-50 text-xs font-medium text-rose-700 hover:border-rose-300 hover:bg-rose-100 focus-visible:outline-2 focus-visible:outline-od-accent disabled:opacity-40"
                   >
                     ×
                   </button>
@@ -225,14 +227,15 @@ export const FieldConditionalLogicEditor: React.FC<FieldConditionalLogicEditorPr
       ))}
 
       {groups.length > 0 && groups.length < 16 && (
-        <button
+        <AdminButton
           type="button"
+          variant="secondary"
+          size="sm"
           disabled={disabled}
           onClick={addOrGroup}
-          className="rounded border border-zinc-300 bg-white px-2.5 py-1 text-xs font-medium text-zinc-700 hover:bg-zinc-50"
         >
           {__("+ Add OR condition group")}
-        </button>
+        </AdminButton>
       )}
     </div>
   );

@@ -140,6 +140,7 @@ pub struct ThemeUrlPolicy {
     pub(crate) entry_field_nodes: BTreeMap<String, FieldTemplateNode>,
     pub(crate) taxonomy_term_nodes: BTreeMap<String, FieldTemplateNode>,
     pub(crate) custom_options_nodes: BTreeMap<String, BTreeMap<String, FieldTemplateNode>>,
+    pub(crate) block_loader_templates: std::sync::Arc<BTreeMap<String, String>>,
 }
 
 impl ThemeUrlPolicy {
@@ -157,6 +158,7 @@ impl ThemeUrlPolicy {
             entry_field_nodes: BTreeMap::new(),
             taxonomy_term_nodes: BTreeMap::new(),
             custom_options_nodes: BTreeMap::new(),
+            block_loader_templates: std::sync::Arc::default(),
         }
     }
 
@@ -201,7 +203,16 @@ impl ThemeUrlPolicy {
             entry_field_nodes: BTreeMap::new(),
             taxonomy_term_nodes: BTreeMap::new(),
             custom_options_nodes: BTreeMap::new(),
+            block_loader_templates: std::sync::Arc::default(),
         }
+    }
+
+    pub(crate) fn with_block_loader_templates(
+        mut self,
+        loader_templates: BTreeMap<String, String>,
+    ) -> Self {
+        self.block_loader_templates = std::sync::Arc::new(loader_templates);
+        self
     }
 
     pub(crate) fn without_cpt_entry_fields(&self) -> Self {
@@ -303,8 +314,10 @@ impl ThemeUrlPolicy {
 
     pub fn canonical_digest(&self) -> String {
         use sha2::{Digest, Sha256};
+        let loader_suffix =
+            super::trusted_loader::loader_fingerprint_suffix(&self.block_loader_templates);
         let payload = format!(
-            "{:?}|{:?}|{:?}|{:?}|{:?}|{:?}|{:?}|{:?}",
+            "{:?}|{:?}|{:?}|{:?}|{:?}|{:?}|{:?}|{:?}|{}",
             self.permitted_href_expressions,
             self.permitted_src_expressions,
             self.declared_assets,
@@ -313,6 +326,7 @@ impl ThemeUrlPolicy {
             self.entry_field_nodes,
             self.taxonomy_term_nodes,
             self.custom_options_nodes,
+            loader_suffix,
         );
         let digest = Sha256::digest(payload.as_bytes());
         format!("{digest:x}")

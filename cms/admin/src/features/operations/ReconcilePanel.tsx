@@ -9,7 +9,7 @@ import {
   type OperationsDiagnostics,
   type ReconcilePlan,
 } from '../../api/operations.ts';
-import { AdminAlert, AdminButton } from '../../components/AdminPrimitives.tsx';
+import { AdminAlert, AdminBadge, AdminButton } from '../../components/AdminPrimitives.tsx';
 import { formatMediaBytes } from '../media/library/format.ts';
 import { MediaVariantsRegenerateCard } from '../media/MediaVariantsRegenerateCard.tsx';
 
@@ -24,7 +24,8 @@ export const ReconcilePanel: React.FC<ReconcilePanelProps> = ({ csrfToken, onApi
   const [diagnostics, setDiagnostics] = useState<OperationsDiagnostics | null>(null);
   const [plan, setPlan] = useState<ReconcilePlan | null>(null);
   const [loading, setLoading] = useState(true);
-  const [busy, setBusy] = useState(false);
+  const [busyAction, setBusyAction] = useState<'plan' | 'apply' | 'purge' | null>(null);
+  const busy = busyAction !== null;
   const [notice, setNotice] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
@@ -50,7 +51,7 @@ export const ReconcilePanel: React.FC<ReconcilePanelProps> = ({ csrfToken, onApi
 
   const handlePlan = async () => {
     if (!csrfToken) return;
-    setBusy(true);
+    setBusyAction('plan');
     setNotice(null);
     setErrorMessage(null);
     try {
@@ -61,7 +62,7 @@ export const ReconcilePanel: React.FC<ReconcilePanelProps> = ({ csrfToken, onApi
     } catch (err) {
       reportError(err, __("Could not create reconciliation plan."));
     } finally {
-      setBusy(false);
+      setBusyAction(null);
     }
   };
 
@@ -70,7 +71,7 @@ export const ReconcilePanel: React.FC<ReconcilePanelProps> = ({ csrfToken, onApi
     if (!(await confirmActionMessage(__("Confirm moving {{value1}} orphaned files to quarantine?", { value1: plan.orphan_candidates.length })))) {
       return;
     }
-    setBusy(true);
+    setBusyAction('apply');
     setNotice(null);
     setErrorMessage(null);
     try {
@@ -81,7 +82,7 @@ export const ReconcilePanel: React.FC<ReconcilePanelProps> = ({ csrfToken, onApi
     } catch (err) {
       reportError(err, __("Could not apply quarantine."));
     } finally {
-      setBusy(false);
+      setBusyAction(null);
     }
   };
 
@@ -90,7 +91,7 @@ export const ReconcilePanel: React.FC<ReconcilePanelProps> = ({ csrfToken, onApi
     if (!(await confirmActionMessage(__("Confirm permanently deleting quarantine directories and orphaned secrets older than 7 days?")))) {
       return;
     }
-    setBusy(true);
+    setBusyAction('purge');
     setNotice(null);
     setErrorMessage(null);
     try {
@@ -102,30 +103,51 @@ export const ReconcilePanel: React.FC<ReconcilePanelProps> = ({ csrfToken, onApi
     } catch (err) {
       reportError(err, __("Could not purge quarantine."));
     } finally {
-      setBusy(false);
+      setBusyAction(null);
     }
   };
 
   const canonicalOrphans = plan?.orphan_candidates.filter(candidate => (candidate.kind ?? 'canonical') === 'canonical') ?? [];
   const variantOrphans = plan?.orphan_candidates.filter(candidate => candidate.kind === 'variant') ?? [];
+  const hasOrphansToApply = Boolean(plan && plan.orphan_candidates.length > 0);
 
   return (
-    <div className="space-y-6">
+    <div className="min-w-0 space-y-6">
       <section className="space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h2 className="text-base font-semibold text-zinc-950">{__("Storage reconciliation & quarantine")}</h2>
-            <p className="mt-0.5 text-sm text-zinc-600">{__("Manually scan orphaned files (≥ 24 hours), missing files and orphaned secrets; purge quarantine (≥ 7 days).")}</p>
+            <p className="text-xs font-semibold uppercase tracking-widest text-od-accent">{__("Utilities")}</p>
+            <h2 className="mt-1 text-2xl font-bold tracking-tight text-zinc-950">{__("Storage reconciliation & quarantine")}</h2>
+            <p className="mt-1 text-sm text-zinc-600">{__("Manually scan orphaned files (≥ 24 hours), missing files and orphaned secrets; purge quarantine (≥ 7 days).")}</p>
           </div>
-          <div className="flex flex-wrap gap-2">
-            <AdminButton variant="secondary" size="sm" disabled={busy || !csrfToken} onClick={handlePlan}>{__("Scan & plan")}</AdminButton>
+          <div className="flex flex-wrap items-center gap-2">
             <AdminButton
-              variant="primary"
+              variant={hasOrphansToApply ? 'secondary' : 'primary'}
               size="sm"
-              disabled={busy || !csrfToken || !plan || plan.orphan_candidates.length === 0}
+              loading={busyAction === 'plan'}
+              disabled={busy || !csrfToken}
+              onClick={handlePlan}
+            >
+              {__("Scan & plan")}
+            </AdminButton>
+            <AdminButton
+              variant={hasOrphansToApply ? 'primary' : 'secondary'}
+              size="sm"
+              loading={busyAction === 'apply'}
+              disabled={busy || !csrfToken || !hasOrphansToApply}
               onClick={handleApply}
-            >{__("Apply quarantine")}</AdminButton>
-            <AdminButton variant="danger" size="sm" disabled={busy || !csrfToken} onClick={handlePurge}>{__("Purge quarantine (≥ 7 days)")}</AdminButton>
+            >
+              {__("Apply quarantine")}
+            </AdminButton>
+            <AdminButton
+              variant="danger"
+              size="sm"
+              loading={busyAction === 'purge'}
+              disabled={busy || !csrfToken}
+              onClick={handlePurge}
+            >
+              {__("Purge quarantine (≥ 7 days)")}
+            </AdminButton>
           </div>
         </div>
         {loading && <p role="status" className="text-sm text-zinc-500">{__("Loading storage diagnostics…")}</p>}
@@ -173,22 +195,39 @@ export const ReconcilePanel: React.FC<ReconcilePanelProps> = ({ csrfToken, onApi
                 recent: plan.recent_orphans_under_grace,
               })}
             </AdminAlert>
-            {plan.missing_canonical_files.length > 0 && <div className="overflow-x-auto rounded-xl border border-amber-200 bg-white" data-testid="reconcile-missing-files">
-              <h3 className="px-3 py-2 text-sm font-semibold">{__("Missing original media files")}</h3>
-              <table className="w-full text-left text-xs"><thead className="bg-zinc-50"><tr>
-                <th className="px-3 py-2">{__("Media ID")}</th><th className="px-3 py-2">{__("Logical path")}</th><th className="px-3 py-2">{__("State")}</th>
-              </tr></thead><tbody>{plan.missing_canonical_files.map(item => <tr key={`${item.media_id}:${item.logical_key}`} className="border-t border-zinc-100">
-                <td className="break-all px-3 py-2 font-mono">{item.media_id}</td><td className="break-all px-3 py-2 font-mono">{item.logical_key}</td><td className="px-3 py-2">{item.lifecycle_state}</td>
-              </tr>)}</tbody></table>
-            </div>}
+            {plan.missing_canonical_files.length > 0 && (
+              <div className="overflow-x-auto rounded-xl border border-amber-200 bg-white" data-testid="reconcile-missing-files">
+                <h3 className="border-b border-amber-100 bg-amber-50/40 px-3 py-2 text-sm font-semibold text-zinc-950">
+                  {__("Missing original media files")}
+                </h3>
+                <table className="w-full min-w-[560px] text-left text-xs">
+                  <thead className="border-b border-zinc-200 bg-zinc-50 text-zinc-600">
+                    <tr>
+                      <th className="whitespace-nowrap px-3 py-2 font-medium">{__("Media ID")}</th>
+                      <th className="whitespace-nowrap px-3 py-2 font-medium">{__("Logical path")}</th>
+                      <th className="whitespace-nowrap px-3 py-2 font-medium">{__("State")}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {plan.missing_canonical_files.map(item => (
+                      <tr key={`${item.media_id}:${item.logical_key}`} className="border-t border-zinc-100">
+                        <td className="break-all px-3 py-2 font-mono">{item.media_id}</td>
+                        <td className="break-all px-3 py-2 font-mono">{item.logical_key}</td>
+                        <td className="whitespace-nowrap px-3 py-2">{item.lifecycle_state}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
             {plan.orphan_candidates.length > 0 && (
               <div className="overflow-x-auto rounded-xl border border-zinc-200 bg-white">
-                <table className="w-full border-collapse text-left text-xs">
+                <table className="w-full min-w-[560px] border-collapse text-left text-xs">
                   <thead>
                     <tr className="border-b border-zinc-200 bg-zinc-50 text-zinc-600">
-                      <th className="px-3 py-2 font-medium">{__("Type")}</th>
-                      <th className="px-3 py-2 font-medium">{__("Logical path")}</th>
-                      <th className="px-3 py-2 font-medium">{__("Size")}</th>
+                      <th className="whitespace-nowrap px-3 py-2 font-medium">{__("Type")}</th>
+                      <th className="whitespace-nowrap px-3 py-2 font-medium">{__("Logical path")}</th>
+                      <th className="whitespace-nowrap px-3 py-2 font-medium">{__("Size")}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -196,13 +235,13 @@ export const ReconcilePanel: React.FC<ReconcilePanelProps> = ({ csrfToken, onApi
                       const isVariant = candidate.kind === 'variant';
                       return (
                         <tr key={`${candidate.kind ?? 'canonical'}-${candidate.logical_key}`} className="border-b border-zinc-100 last:border-b-0">
-                          <td className="px-3 py-1.5">
-                            <span className={`inline-flex rounded-full px-2 py-0.5 text-[11px] font-medium ${isVariant ? 'bg-amber-100 text-amber-800' : 'bg-zinc-200 text-zinc-800'}`}>
+                          <td className="whitespace-nowrap px-3 py-1.5">
+                            <AdminBadge tone={isVariant ? 'warning' : 'neutral'}>
                               {isVariant ? __("Variant") : __("Canonical")}
-                            </span>
+                            </AdminBadge>
                           </td>
-                          <td className="px-3 py-1.5 font-mono text-zinc-800">{candidate.logical_key}</td>
-                          <td className="px-3 py-1.5 tabular-nums text-zinc-600">{formatMediaBytes(candidate.size_bytes)}</td>
+                          <td className="break-all px-3 py-1.5 font-mono text-zinc-800">{candidate.logical_key}</td>
+                          <td className="whitespace-nowrap px-3 py-1.5 tabular-nums text-zinc-600">{formatMediaBytes(candidate.size_bytes)}</td>
                         </tr>
                       );
                     })}

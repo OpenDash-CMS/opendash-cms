@@ -92,12 +92,18 @@ export function RedirectFormModal({
   };
 
   return (
-    <ModalDialog testId="redirect-form-modal" title={title} busy={busy || rebasing} onClose={onClose}>
-      <div className="w-full max-w-lg rounded-xl border border-zinc-200 bg-white p-5 shadow-xl">
+    <ModalDialog
+      testId="redirect-form-modal"
+      title={title}
+      busy={busy || rebasing}
+      onClose={onClose}
+      maxWidthClass="w-[min(32rem,calc(100vw-2rem))]"
+    >
+      <div className="w-full">
         <div className="mb-4 flex items-center justify-between gap-2">
           <h2 className="text-base font-semibold text-zinc-900">{title}</h2>
-          <AdminButton variant="ghost" size="sm" onClick={onClose} disabled={busy || rebasing}>
-            {_x('Cancel', 'redirects')}
+          <AdminButton variant="ghost" size="sm" onClick={onClose} disabled={busy || rebasing} aria-label={__('Close')}>
+            ×
           </AdminButton>
         </div>
 
@@ -143,7 +149,7 @@ export function RedirectFormModal({
               placeholder={__('/old-page.html')}
               required
               data-testid="redirect-source-input"
-              className="w-full rounded-md border border-zinc-300 px-3 py-2 text-sm text-zinc-900 focus:border-od-accent focus:outline-none"
+              className="h-9 w-full rounded-md border border-zinc-300 bg-white px-3 text-sm text-zinc-900 focus:border-od-accent focus:outline-none"
             />
             <p className="mt-1 text-xs text-zinc-500">{__('Exact case-sensitive match')}</p>
           </div>
@@ -160,7 +166,7 @@ export function RedirectFormModal({
               placeholder={__('/new-page or https://example.com/path')}
               required
               data-testid="redirect-target-input"
-              className="w-full rounded-md border border-zinc-300 px-3 py-2 text-sm text-zinc-900 focus:border-od-accent focus:outline-none"
+              className="h-9 w-full rounded-md border border-zinc-300 bg-white px-3 text-sm text-zinc-900 focus:border-od-accent focus:outline-none"
             />
           </div>
 
@@ -174,7 +180,7 @@ export function RedirectFormModal({
                 value={statusCode}
                 onChange={(e) => onChange({ statusCode: e.target.value === '302' ? 302 : 301 })}
                 data-testid="redirect-status-select"
-                className="w-full rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 focus:border-od-accent focus:outline-none"
+                className="h-9 w-full rounded-md border border-zinc-300 bg-white px-3 text-sm text-zinc-900 focus:border-od-accent focus:outline-none"
               >
                 <option value={301}>{__('301 — Permanent Redirect')}</option>
                 <option value={302}>{__('302 — Temporary Redirect')}</option>
@@ -188,7 +194,7 @@ export function RedirectFormModal({
                   checked={enabled}
                   onChange={(e) => onChange({ enabled: e.target.checked })}
                   data-testid="redirect-enabled-checkbox"
-                  className="h-4 w-4 rounded border-zinc-300"
+                  className="h-4 w-4 shrink-0 rounded border-zinc-300 accent-od-accent"
                 />
                 <span>{__('Rule enabled')}</span>
               </label>
@@ -206,7 +212,7 @@ export function RedirectFormModal({
               maxLength={256}
               onChange={(e) => onChange({ note: e.target.value })}
               data-testid="redirect-note-input"
-              className="w-full rounded-md border border-zinc-300 px-3 py-2 text-sm text-zinc-900 focus:border-od-accent focus:outline-none"
+              className="h-9 w-full rounded-md border border-zinc-300 bg-white px-3 text-sm text-zinc-900 focus:border-od-accent focus:outline-none"
             />
           </div>
 
@@ -217,7 +223,7 @@ export function RedirectFormModal({
                 checked={resolveNotFound}
                 onChange={(e) => onChange({ resolveNotFound: e.target.checked })}
                 data-testid="redirect-resolve-404-checkbox"
-                className="h-4 w-4 rounded border-zinc-300"
+                className="h-4 w-4 shrink-0 rounded border-zinc-300 accent-od-accent"
               />
               <span>{__('Remove matching 404 log entry after saving')}</span>
             </label>

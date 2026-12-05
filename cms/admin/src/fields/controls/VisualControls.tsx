@@ -93,7 +93,7 @@ export const IconPickerControl: React.FC<{
   return (
     <div className="space-y-1.5" data-testid={`field-icon-${field.key}`}>
       <FieldLabelHeader label={metadataLabel(field, 'label', field.label)} required={field.required} />
-      <div className="flex items-center gap-2 rounded-md border border-zinc-300 bg-white px-2.5 py-1.5">
+      <div className="flex flex-wrap items-center gap-2 rounded-md border border-zinc-300 bg-white px-2.5 py-1.5">
         <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded border border-zinc-200 bg-zinc-50 text-zinc-700">
           {currentPaths ? (
             <svg
@@ -142,12 +142,12 @@ export const IconPickerControl: React.FC<{
             disabled={disabled}
             placeholder={__("Search 48 core icons…")}
             onChange={e => setQuery(e.target.value)}
-            className="h-7 w-full rounded border border-zinc-300 bg-white px-2 text-xs text-zinc-900 focus-visible:outline-2 focus-visible:outline-sky-600"
+            className="h-8 w-full rounded-md border border-zinc-300 bg-white px-2.5 text-xs text-zinc-900 focus-visible:outline-2 focus-visible:outline-od-accent"
           />
           {filtered.length === 0 ? (
             <p className="text-xs text-zinc-500">{__("No matching icon found.")}</p>
           ) : (
-            <div className="grid max-h-56 grid-cols-6 gap-1 overflow-y-auto p-1">
+            <div className="grid max-h-56 grid-cols-6 gap-1 overflow-y-auto p-1 sm:grid-cols-8">
               {filtered.map(icon => {
                 const selected = icon.name === current;
                 return (
@@ -163,9 +163,9 @@ export const IconPickerControl: React.FC<{
                       setOpen(false);
                     }}
                     className={
-                      'flex h-8 w-full items-center justify-center rounded border transition-colors ' +
+                      'flex h-8 w-full items-center justify-center rounded-md border transition-colors focus-visible:outline-2 focus-visible:outline-od-accent ' +
                       (selected
-                        ? 'border-sky-600 bg-sky-600 text-white'
+                        ? 'border-od-accent bg-od-accent text-white'
                         : 'border-zinc-200 bg-white text-zinc-700 hover:border-zinc-300 hover:bg-zinc-100')
                     }
                   >

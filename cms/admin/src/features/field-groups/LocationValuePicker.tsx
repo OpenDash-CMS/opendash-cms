@@ -2,9 +2,10 @@ import { metadataLabel } from '../../i18n/metadata.ts';
 import React, { useEffect, useState } from 'react';
 import { queryContentEntryTable, type OwnedContentTypeWithSettings } from '../../api/content.ts';
 import { listAllTaxonomyTerms, type TaxonomyDefinition } from '../../api/taxonomy.ts';
+import { AdminButton } from '../../components/AdminPrimitives.tsx';
 import { __, useI18n } from '../../i18n/index.tsx';
 export interface LocationChoice { value: string; label: string }
-export const LOCATION_CONTROL = 'h-8 w-full min-w-0 rounded border border-zinc-300 bg-white px-2 text-xs text-zinc-900 disabled:opacity-50';
+export const LOCATION_CONTROL = 'h-8 w-full min-w-0 rounded-md border border-zinc-300 bg-white px-2.5 text-xs text-zinc-900 focus-visible:outline-2 focus-visible:outline-od-accent disabled:opacity-50';
 
 /** Search never changes the saved target. Missing provider targets remain selectable. */
 export const LocationChoicePicker: React.FC<{
@@ -18,7 +19,7 @@ export const LocationChoicePicker: React.FC<{
   const [search, setSearch] = useState('');
   const visible = choices.filter(choice => `${choice.label} ${choice.value}`.toLocaleLowerCase().includes(search.toLocaleLowerCase()));
   const current = choices.find(choice => choice.value === value);
-  return <div className="space-y-1">
+  return <div className={searchable ? 'grid grid-cols-1 gap-1.5 sm:grid-cols-2' : 'min-w-0'}>
     {searchable && <input type="search" aria-label={__("Search rule targets")} placeholder={__("Search rule targets")}
       className={LOCATION_CONTROL} value={search} disabled={disabled} onChange={e => setSearch(e.target.value)} />}
     <select aria-label={__("Rule value")} className={LOCATION_CONTROL} value={value} disabled={disabled}
@@ -90,11 +91,11 @@ export const LocationRecordPicker: React.FC<{
       onChange={e => { setSearch(e.target.value); setOffset(0); }} />}
     <LocationChoicePicker searchable={kind !== 'entry_id'} choices={choices} value={value} disabled={disabled || loading} onChange={onChange} />
     {loading && <p className="text-xs" role="status">{__("Loading…")}</p>}
-    {error && <div className="text-xs text-rose-700" role="alert">{error} <button type="button" disabled={disabled}
-      onClick={() => setRetry(n => n + 1)}>{__("Retry")}</button></div>}
-    {kind === 'entry_id' && <div className="flex gap-2 text-xs">
-      <button type="button" disabled={disabled || loading || offset === 0} onClick={() => setOffset(n => Math.max(0, n - 50))}>{__("Previous")}</button>
-      <button type="button" disabled={disabled || loading || !hasNext} onClick={() => setOffset(n => n + 50)}>{__("Next")}</button>
+    {error && <div className="flex flex-wrap items-center gap-2 text-xs text-rose-700" role="alert"><span>{error}</span><AdminButton variant="secondary" size="sm" disabled={disabled}
+      onClick={() => setRetry(n => n + 1)}>{__("Retry")}</AdminButton></div>}
+    {kind === 'entry_id' && <div className="flex gap-1.5">
+      <AdminButton variant="secondary" size="sm" disabled={disabled || loading || offset === 0} onClick={() => setOffset(n => Math.max(0, n - 50))}>{__("Previous")}</AdminButton>
+      <AdminButton variant="secondary" size="sm" disabled={disabled || loading || !hasNext} onClick={() => setOffset(n => n + 50)}>{__("Next")}</AdminButton>
     </div>}
   </div>;
 };

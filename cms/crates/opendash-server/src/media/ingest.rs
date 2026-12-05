@@ -167,6 +167,41 @@ pub fn sanitize_filename(hint: &str, ext: &str) -> String {
     format!("{stem}.{ext}")
 }
 
+pub fn decode_base64_bounded(
+    input: &str,
+    max_decoded_bytes: usize,
+) -> Result<Vec<u8>, &'static str> {
+    let mut non_ws_len = 0usize;
+    let mut tail = [0u8; 2];
+    for b in input.bytes() {
+        if !b.is_ascii_whitespace() {
+            non_ws_len += 1;
+            tail[0] = tail[1];
+            tail[1] = b;
+        }
+    }
+    if non_ws_len == 0 || !non_ws_len.is_multiple_of(4) {
+        return Err("Invalid base64 payload.");
+    }
+    let pad = match tail {
+        [b'=', b'='] => 2,
+        [_, b'='] => 1,
+        _ => 0,
+    };
+    let expected_len = (non_ws_len / 4)
+        .checked_mul(3)
+        .map(|n| n.saturating_sub(pad))
+        .ok_or("Base64 payload exceeds the maximum decoded size limit.")?;
+    if expected_len > max_decoded_bytes {
+        return Err("Base64 payload exceeds the maximum decoded size limit.");
+    }
+    let out = decode_base64(input)?;
+    if out.len() > max_decoded_bytes {
+        return Err("Base64 payload exceeds the maximum decoded size limit.");
+    }
+    Ok(out)
+}
+
 pub fn decode_base64(input: &str) -> Result<Vec<u8>, &'static str> {
     let clean: Vec<u8> = input.bytes().filter(|b| !b.is_ascii_whitespace()).collect();
     if clean.is_empty() || !clean.len().is_multiple_of(4) {

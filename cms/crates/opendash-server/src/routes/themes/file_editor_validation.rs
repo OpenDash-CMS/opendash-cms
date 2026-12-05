@@ -13,13 +13,10 @@ use opendash_core::{
 
 use super::file_editor_fs::{classify_file, diag_err};
 use crate::{
-    package::{
-        V2_MAX_THEME_ASSET_TEXT_BYTES, V2_MAX_THEME_DECODED_BYTES, V2_MAX_THEME_FILES, V2ZipError,
-    },
+    package::{V2_MAX_THEME_DECODED_BYTES, V2_MAX_THEME_FILES, V2ZipError},
     theme::{
-        ThemeValidationError, diag_from_css_error, diag_from_js_error, diag_from_json_error,
-        diag_from_template_message, theme_entry_cap_and_allowlist,
-        validate_theme_source_maps_detailed_with_loader,
+        ThemeValidationError, diag_from_js_error, diag_from_json_error, diag_from_template_message,
+        theme_entry_cap_and_allowlist, validate_theme_source_maps_detailed_with_loader,
     },
 };
 
@@ -54,9 +51,35 @@ fn complete_blocks_from_map(
     crate::theme::collect_package_blocks_detailed(&subset, owner_id, theme_policy)
 }
 
+fn collect_sim_loader_templates(
+    sim_files: &BTreeMap<String, Vec<u8>>,
+    extra_loader: &BTreeMap<String, String>,
+) -> Result<BTreeMap<String, String>, ThemeValidationError> {
+    let mut loader_templates = extra_loader.clone();
+    for (path, bytes) in sim_files {
+        if crate::theme::is_loader_template_path(path) {
+            let src = std::str::from_utf8(bytes)
+                .map_err(|_| {
+                    diag_err(
+                        path,
+                        "invalid_utf8",
+                        format!("File '{path}' must be UTF-8."),
+                    )
+                })?
+                .to_owned();
+            loader_templates.insert(path.clone(), src.clone());
+            if let Some((_, rel)) = crate::theme::parse_theme_plugin_template_path(path) {
+                loader_templates.insert(rel.to_owned(), src);
+            }
+        }
+    }
+    Ok(loader_templates)
+}
+
 fn theme_block_policy_from_sim(
     sim_files: &BTreeMap<String, Vec<u8>>,
     expected_theme_id: &str,
+    extra_loader: &BTreeMap<String, String>,
 ) -> Result<Option<crate::template_sec::ThemeUrlPolicy>, ThemeValidationError> {
     let Some(bytes) = sim_files.get("theme.json") else {
         return Ok(None);
@@ -75,13 +98,17 @@ fn theme_block_policy_from_sim(
         .map_err(|msg| diag_err("theme.json", "manifest_resolution_error", msg))?;
     let decls = crate::theme::parse_theme_declarations(manifest_json)
         .map_err(|msg| diag_err("theme.json", "invalid_declarations", msg))?;
+    let loader_templates = collect_sim_loader_templates(sim_files, extra_loader)?;
     let policy = crate::theme::build_theme_block_url_policy(
         manifest_json,
         &manifest.assets,
         expected_theme_id,
         &decls,
     )
-    .map_err(|msg| diag_err("theme.json", "invalid_url_policy", msg))?;
+    .map_err(|msg| diag_err("theme.json", "invalid_url_policy", msg))?
+    .with_block_loader_templates(crate::theme::filter_block_loader_templates(
+        &loader_templates,
+    ));
     Ok(Some(policy))
 }
 
@@ -130,13 +157,17 @@ fn validate_theme_sources_for_sim_with_extra(
         .map_err(|msg| diag_err("theme.json", "manifest_resolution_error", msg))?;
     let declarations = crate::theme::parse_theme_declarations(manifest_json)
         .map_err(|msg| diag_err("theme.json", "invalid_declarations", msg))?;
+    let loader_templates = collect_sim_loader_templates(sim_files, extra_loader)?;
     let block_policy = crate::theme::build_theme_block_url_policy(
         manifest_json,
         &manifest.assets,
         &manifest.theme_id,
         &declarations,
     )
-    .map_err(|msg| diag_err("theme.json", "invalid_url_policy", msg))?;
+    .map_err(|msg| diag_err("theme.json", "invalid_url_policy", msg))?
+    .with_block_loader_templates(crate::theme::filter_block_loader_templates(
+        &loader_templates,
+    ));
     let blocks = complete_blocks_from_map(sim_files, &manifest.theme_id, Some(&block_policy))?;
     let url_policy =
         crate::storage::settings::theme_url_policy_with_assets(manifest_json, &manifest.assets)
@@ -163,16 +194,6 @@ fn validate_theme_sources_for_sim_with_extra(
     let mut layouts = BTreeMap::new();
     for l in &manifest.page_layouts {
         layouts.insert(l.key.clone(), read_str(&l.file)?);
-    }
-    let mut loader_templates = extra_loader.clone();
-    for path in sim_files.keys() {
-        if crate::theme::is_loader_template_path(path) {
-            let src = read_str(path)?;
-            loader_templates.insert(path.clone(), src.clone());
-            if let Some((_, rel)) = crate::theme::parse_theme_plugin_template_path(path) {
-                loader_templates.insert(rel.to_owned(), src);
-            }
-        }
     }
     validate_theme_source_maps_detailed_with_loader(
         &manifest,
@@ -217,8 +238,7 @@ pub(crate) fn validate_put_candidate_with_extra_loader(
         ));
     }
     let cap = theme_entry_cap_and_allowlist(rel_path)
-        .map_err(|msg| diag_err(rel_path, "disallowed_path", msg))?
-        .min(V2_MAX_THEME_ASSET_TEXT_BYTES);
+        .map_err(|msg| diag_err(rel_path, "disallowed_path", msg))?;
     if bytes.len() > cap {
         return Err(diag_err(
             rel_path,
@@ -226,19 +246,23 @@ pub(crate) fn validate_put_candidate_with_extra_loader(
             format!("The file size exceeds the limit of {cap} bytes."),
         ));
     }
-    let src = std::str::from_utf8(bytes).map_err(|_| {
-        diag_err(
-            rel_path,
-            "invalid_utf8",
-            "File content must be valid UTF-8.",
-        )
-    })?;
+    if class.binary {
+        if class.kind != "asset" || !opendash_core::theme::valid_theme_asset_path(rel_path) {
+            return Err(diag_err(
+                rel_path,
+                "readonly_binary",
+                "Binary uploads are only supported for declared asset extensions under assets/.",
+            ));
+        }
+        crate::theme::validate_binary_asset_bytes(rel_path, bytes)
+            .map_err(|msg| diag_err(rel_path, "unsafe_binary_asset", msg))?;
+    }
     sim_files.insert(rel_path.to_owned(), bytes.to_vec());
     if sim_files.len() > V2_MAX_THEME_FILES {
         return Err(diag_err(
             rel_path,
             "too_many_files",
-            "The theme exceeds the limit of 1024 files.",
+            "The theme exceeds the limit of 4096 files.",
         ));
     }
     let total: usize = sim_files.values().map(Vec::len).sum();
@@ -246,9 +270,24 @@ pub(crate) fn validate_put_candidate_with_extra_loader(
         return Err(diag_err(
             rel_path,
             "theme_too_large",
-            "The total theme size exceeds 64 MiB.",
+            "The total theme size exceeds 128 MiB.",
         ));
     }
+
+    if class.binary {
+        return Ok(PutValidationOutcome {
+            warnings: Vec::new(),
+            synced_block: true,
+        });
+    }
+
+    let src = std::str::from_utf8(bytes).map_err(|_| {
+        diag_err(
+            rel_path,
+            "invalid_utf8",
+            "File content must be valid UTF-8.",
+        )
+    })?;
 
     let mut warnings = Vec::new();
     let mut synced_block = true;
@@ -312,7 +351,7 @@ pub(crate) fn validate_put_candidate_with_extra_loader(
                     "Invalid block path.",
                 ));
             };
-            if !valid_kebab_segment_with_limit(bslug, 32) || !valid_package_id(expected_theme_id) {
+            if !valid_kebab_segment_with_limit(bslug, 64) || !valid_package_id(expected_theme_id) {
                 return Err(diag_err(
                     rel_path,
                     "invalid_block_slug",
@@ -343,7 +382,8 @@ pub(crate) fn validate_put_candidate_with_extra_loader(
                     let html = std::str::from_utf8(hb).map_err(|_| {
                         diag_err(&html_path, "invalid_utf8", "render.html must be UTF-8.")
                     })?;
-                    let block_policy = theme_block_policy_from_sim(&sim_files, expected_theme_id)?;
+                    let block_policy =
+                        theme_block_policy_from_sim(&sim_files, expected_theme_id, extra_loader)?;
                     crate::template_sec::validate_block_template_trusted_with_policy(
                         &schema.id,
                         html,
@@ -399,7 +439,8 @@ pub(crate) fn validate_put_candidate_with_extra_loader(
                         presets: vec![],
                         fields: vec![],
                     };
-                    let block_policy = theme_block_policy_from_sim(&sim_files, expected_theme_id)?;
+                    let block_policy =
+                        theme_block_policy_from_sim(&sim_files, expected_theme_id, extra_loader)?;
                     crate::template_sec::validate_block_template_trusted_with_policy(
                         &dummy.id,
                         src,
@@ -424,7 +465,8 @@ pub(crate) fn validate_put_candidate_with_extra_loader(
         "pattern" => {
             let (_, doc) = ThemePatternFile::from_json(bytes)
                 .map_err(|e| diag_err(rel_path, "invalid_pattern", e.to_string()))?;
-            let block_policy = theme_block_policy_from_sim(&sim_files, expected_theme_id)?;
+            let block_policy =
+                theme_block_policy_from_sim(&sim_files, expected_theme_id, extra_loader)?;
             let blocks =
                 complete_blocks_from_map(&sim_files, expected_theme_id, block_policy.as_ref())?;
             let mut catalog = RegistryCatalog::new();
@@ -458,30 +500,11 @@ pub(crate) fn validate_put_candidate_with_extra_loader(
             )
             .map_err(|e| diag_err(rel_path, "invalid_pattern_ast", e.to_string()))?;
         }
-        "template" | "template_part" | "page_layout" | "loader_template" => {
+        "template" | "template_part" | "page_layout" | "loader_template" | "block_partial" => {
             validate_theme_sources_for_sim_with_extra(&sim_files, expected_theme_id, extra_loader)?;
         }
         "asset" => {
-            if rel_path.ends_with(".css") {
-                if let Err(msg) = crate::template_sec::validate_trusted_css_breakout_only(src) {
-                    return Err(ThemeValidationError::from_diag(
-                        msg,
-                        diag_from_css_error(rel_path, src, msg),
-                        V2ZipError::BadRequest(msg),
-                    ));
-                }
-            } else if rel_path.ends_with(".json")
-                || rel_path.ends_with(".webmanifest")
-                || rel_path.ends_with(".map")
-            {
-                serde_json::from_slice::<serde_json::Value>(bytes).map_err(|err| {
-                    ThemeValidationError::from_diag(
-                        "Invalid JSON file.",
-                        diag_from_json_error(rel_path, bytes, &err),
-                        V2ZipError::BadRequest("Invalid JSON file."),
-                    )
-                })?;
-            }
+            crate::theme::validate_theme_text_asset_source(rel_path, bytes, src)?;
         }
         "icon" => {
             let name = rel_path
@@ -559,7 +582,10 @@ pub(crate) fn validate_delete_candidate_with_extra_loader(
         }
     }
     let class = classify_file(rel_path);
-    if matches!(class.kind, "template_part" | "loader_template") {
+    if matches!(
+        class.kind,
+        "template_part" | "loader_template" | "block_partial"
+    ) {
         let mut after = sim_files.clone();
         after.remove(rel_path);
         validate_theme_sources_for_sim_with_extra(&after, expected_theme_id, extra_loader)?;

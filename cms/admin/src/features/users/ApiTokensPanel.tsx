@@ -17,8 +17,8 @@ interface ApiTokensPanelProps {
 }
 
 const fieldClass =
-  'h-9 w-full min-w-0 rounded-md border border-zinc-300 bg-white px-2.5 text-sm text-zinc-900 ' +
-  'focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-od-accent disabled:opacity-50';
+  'h-9 w-full min-w-0 rounded-md border border-zinc-300 bg-white px-3 text-sm text-zinc-900 ' +
+  'focus:border-od-accent focus:outline-none disabled:opacity-50';
 
 export const ApiTokensPanel: React.FC<ApiTokensPanelProps> = ({ csrfToken, onApiError }) => {
   const { __ } = useI18n();
@@ -88,14 +88,14 @@ export const ApiTokensPanel: React.FC<ApiTokensPanelProps> = ({ csrfToken, onApi
             {__('Use Bearer tokens for AI agents, MCP servers, and automation scripts.')}
           </p>
         </div>
-        <AdminButton variant="secondary" size="sm" disabled={loading || busy} onClick={() => void refresh()}>
+        <AdminButton variant="secondary" size="sm" loading={loading} disabled={busy} onClick={() => void refresh()}>
           {__('Refresh')}
         </AdminButton>
       </div>
 
       {revealedToken && <ApiTokenConnectBox token={revealedToken} />}
 
-      <form className="flex flex-wrap items-end gap-3 rounded-xl border border-zinc-200 bg-white p-4" onSubmit={handleCreate}>
+      <form className="flex flex-wrap items-end gap-3 rounded-xl border border-zinc-200 bg-zinc-50/50 p-4" onSubmit={handleCreate}>
         <label className="flex min-w-[200px] flex-1 flex-col gap-1 text-xs font-medium text-zinc-700">
           <span>{__('Token name')}</span>
           <input
@@ -134,59 +134,58 @@ export const ApiTokensPanel: React.FC<ApiTokensPanelProps> = ({ csrfToken, onApi
             disabled={busy}
           />
         </label>
-        <AdminButton type="submit" variant="primary" size="sm" disabled={busy || !csrfToken || !name.trim()}>
+        <AdminButton type="submit" variant="primary" size="md" loading={busy} disabled={!csrfToken || !name.trim()}>
           {__('Create token')}
         </AdminButton>
       </form>
 
-      <div className="w-full overflow-x-auto rounded-xl border border-zinc-200 bg-white">
-        <table className="w-full min-w-[520px] text-left text-sm">
-          <thead className="border-b border-zinc-200 bg-zinc-50 text-xs font-semibold uppercase tracking-wider text-zinc-600">
-            <tr>
-              <th className="px-3 py-2.5">{__('Name')}</th>
-              <th className="px-3 py-2.5">{__('Prefix')}</th>
-              <th className="px-3 py-2.5">{__('Status')}</th>
-              <th className="px-3 py-2.5">{__('Last used')}</th>
-              <th className="px-3 py-2.5">{__('Actions')}</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-zinc-100">
-            {tokens.map((tok) => (
-              <tr key={tok.id} className="hover:bg-zinc-50/70">
-                <td className="px-3 py-2.5 font-medium text-zinc-950">{tok.name}</td>
-                <td className="px-3 py-2.5 font-mono text-xs text-zinc-600">{tok.token_prefix}...</td>
-                <td className="px-3 py-2.5">
-                  <AdminBadge tone={tok.revoked_at ? 'neutral' : 'success'}>
-                    {tok.revoked_at ? __('Revoked') : __('Active')}
-                  </AdminBadge>
-                </td>
-                <td className="px-3 py-2.5 text-xs text-zinc-500">
-                  {tok.last_used_at ? tok.last_used_at.slice(0, 19).replace('T', ' ') : __('Never')}
-                </td>
-                <td className="px-3 py-2.5">
-                  {!tok.revoked_at && (
-                    <AdminButton
-                      variant="ghost"
-                      size="sm"
-                      disabled={busy || !csrfToken}
-                      onClick={() => setRevoking(tok)}
-                    >
-                      {__('Revoke')}
-                    </AdminButton>
-                  )}
-                </td>
-              </tr>
-            ))}
-            {!loading && tokens.length === 0 && (
+      {tokens.length === 0 ? (
+        <div className="rounded-xl border border-dashed border-zinc-200 bg-zinc-50/50 px-4 py-8 text-center text-sm text-zinc-500">
+          {loading ? __('Loading…') : __('No API tokens yet.')}
+        </div>
+      ) : (
+        <div className="w-full overflow-x-auto rounded-xl border border-zinc-200 bg-white">
+          <table className="w-full min-w-[520px] text-left text-sm">
+            <thead className="border-b border-zinc-200 bg-zinc-50 text-xs font-semibold uppercase tracking-wider text-zinc-600">
               <tr>
-                <td colSpan={5} className="p-5 text-center text-sm text-zinc-500">
-                  {__('No API tokens yet.')}
-                </td>
+                <th className="whitespace-nowrap px-3 py-2.5">{__('Name')}</th>
+                <th className="whitespace-nowrap px-3 py-2.5">{__('Prefix')}</th>
+                <th className="whitespace-nowrap px-3 py-2.5">{__('Status')}</th>
+                <th className="whitespace-nowrap px-3 py-2.5">{__('Last used')}</th>
+                <th className="whitespace-nowrap px-3 py-2.5">{__('Actions')}</th>
               </tr>
-            )}
-          </tbody>
-        </table>
-      </div>
+            </thead>
+            <tbody className="divide-y divide-zinc-100">
+              {tokens.map((tok) => (
+                <tr key={tok.id} className="hover:bg-zinc-50/70">
+                  <td className="px-3 py-2.5 font-medium text-zinc-950">{tok.name}</td>
+                  <td className="px-3 py-2.5 font-mono text-xs text-zinc-600">{tok.token_prefix}...</td>
+                  <td className="px-3 py-2.5">
+                    <AdminBadge tone={tok.revoked_at ? 'neutral' : 'success'}>
+                      {tok.revoked_at ? __('Revoked') : __('Active')}
+                    </AdminBadge>
+                  </td>
+                  <td className="whitespace-nowrap px-3 py-2.5 text-xs text-zinc-500">
+                    {tok.last_used_at ? tok.last_used_at.slice(0, 19).replace('T', ' ') : __('Never')}
+                  </td>
+                  <td className="px-3 py-2.5">
+                    {!tok.revoked_at && (
+                      <AdminButton
+                        variant="danger"
+                        size="sm"
+                        disabled={busy || !csrfToken}
+                        onClick={() => setRevoking(tok)}
+                      >
+                        {__('Revoke')}
+                      </AdminButton>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
 
       <ApiAuditLogPanel onApiError={onApiError} />
 
