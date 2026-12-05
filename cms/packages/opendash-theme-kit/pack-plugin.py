@@ -194,6 +194,9 @@ class _SelfTests(unittest.TestCase):
 
 
 def main(argv: list[str] | None = None) -> int:
+    for _stream in (sys.stdout, sys.stderr):
+        if hasattr(_stream, "reconfigure"):
+            _stream.reconfigure(encoding="utf-8", errors="replace")
     parser = argparse.ArgumentParser(description="Package opendash-theme-kit Antigravity Plugin.")
     parser.add_argument("--out", help="Output directory or .zip file path.")
     parser.add_argument("--verify", action="store_true", help="Stage into a temporary directory and verify bundle.")

@@ -37,9 +37,9 @@ Because OpenDash evolves actively, always check the target host's live contract 
 5. Reuse the **49 `core/*` blocks** first (including `core/html` and `core/template-part`); create `blocks/<kebab-slug>/{block.json,render.html}` (up to `256` theme blocks, optional `blocks/<kebab-slug>/_helper.html` partials for `{% include %}`) only for bespoke visual sections. Keep the 22 context-bound core blocks out of `patterns/*.json`.
 6. Package self-hosted `.woff2` fonts (`FONT-LICENSES.txt`), `assets/style.css`, progressive-enhancement `.mjs` modules, and optional audio/3D/PDF (`mp3`, `wav`, `ogg`, `glb`, `gltf`, `pdf`) under `assets/` with **zero external CDN loads**. If adding `functions.js` (Boa script mode — **no** `export`/`import` syntax), declare `"functions": {}` in `theme.json`.
 7. Extract & compile translations (`--l10n-extract` / `--l10n-compile`) if localizing strings.
-8. Validate before previewing:
+8. Validate before previewing (supports both theme folders and `.zip` archives):
    ```bash
-   python3 .agents/skills/opendash-theme-authoring/scripts/check_theme_quality.py <theme_dir>
+   python3 .agents/skills/opendash-theme-authoring/scripts/check_theme_quality.py <theme_dir_or_zip>
    ```
    And when the `opendash` binary is available, pass `--opendash-bin <path_to_opendash>`.
 

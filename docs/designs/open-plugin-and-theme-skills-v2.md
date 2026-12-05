@@ -145,6 +145,8 @@ flowchart LR
 | `S04` | `cms/packages/opendash-theme-kit/rules/AGENTS.md` | Modify | Bổ sung quy tắc kích hoạt cho `opendash-plugin-authoring` |
 | `S04` | `cms/packages/opendash-theme-kit/README.md` | Modify | Bổ sung hướng dẫn 4 skill + lệnh xuất kit |
 | `S04` | `cms/packages/opendash-theme-kit/pack-plugin.py` | Modify | Mở rộng `SKILL_NAMES` thành tuple 4 skill + assert ZIP `opendash-plugin-authoring/SKILL.md` trong `_SelfTests` |
+| `S05` | `.agents/skills/*/{scripts/*.py,SKILL.md}` & `cms/packages/opendash-theme-kit/pack-plugin.py` | Modify | Vá hậu kiểm tra V2: `sys.stdout`/`stderr` UTF-8 trên Windows (`cp1252`), hỗ trợ `.zip` ở `check_{theme,plugin}_quality.py`, nhận diện workspace WASM & ABI whitelist |
+| `S05` | `.agents/skills/opendash-theme-authoring/references/blueprint-and-seed.md` | Modify | Đồng bộ 100% `SiteBlueprintV1` (`content_type`, `terms[]`, `fields`, `menus[].{key,title}`, `contact_forms[].schema`, `media[].alt`, `$media:`/`$form:`, `blueprint_apply`) |
 
 ---
 
@@ -239,6 +241,19 @@ flowchart LR
   - `python3 cms/packages/opendash-theme-kit/pack-plugin.py --self-test` và `--verify` PASS (`exit 0`, đóng gói đủ 4 skill, `0` broken links).
 - **Rollback:** `git checkout HEAD -- .agents/scripts/check-agent-artifacts.py .agents/skills/README.md cms/packages/opendash-theme-kit`.
 
+### Slice S05: Post-Merge Audit Fixes (`fix/skills-v2-audit-fixes`)
+- **Dependencies:** Slice S01, Slice S02, Slice S03, Slice S04 (`main` @ `7c0fb8fa`, PR #699).
+- **File Ownership:** `.agents/skills/opendash-stitch-to-theme/scripts/audit_stitch_html.py`, `.agents/skills/opendash-theme-authoring/{SKILL.md,references/blueprint-and-seed.md,scripts/check_theme_quality.py,scripts/sync_contract_check.py}`, `.agents/skills/opendash-plugin-authoring/{SKILL.md,references/plugin-manifest-and-packaging.md,scripts/check_plugin_quality.py}`, `.agents/skills/opendash-theme-qa/scripts/visual_qa_runner.py`, `cms/packages/opendash-theme-kit/pack-plugin.py`.
+- **Implementation Notes:**
+  1. Reconfigure `sys.stdout` và `sys.stderr` sang `encoding="utf-8", errors="replace"` trong `main()` của cả 6 script Python (`audit_stitch_html.py`, `check_theme_quality.py`, `sync_contract_check.py`, `check_plugin_quality.py`, `visual_qa_runner.py`, `pack-plugin.py`) và truyền `encoding="utf-8", errors="replace"` khi gọi `--opendash-bin`; bổ sung test `cp1252` trong `_SelfTests`.
+  2. Cập nhật `.agents/skills/opendash-theme-authoring/references/blueprint-and-seed.md` khớp chính xác `SiteBlueprintV1`, `FormSchema`, placeholder `$media:<key>` / `$form:<slug>`, và tên MCP tool `blueprint_apply`.
+  3. Bổ sung kiểm tra `.zip` có kiểm soát (`64 MiB` / `5 MiB`, `100x` ratio, chống duplicate/symlink/traversal) vào `check_theme_quality.py` và `check_plugin_quality.py`, kèm phát hiện thư mục build WASM (`target/`, `node_modules/`, `Cargo.toml`, `asconfig.json`, ...) và ABI file allowlist trong `check_plugin_quality.py` (tương thích `cms/examples/plugins/sample-plugin/sample-plugin.zip`).
+- **Acceptance Criteria:**
+  - Tất cả 6 `--self-test` PASS (bao gồm test Windows `cp1252` UTF-8 và test `.zip`/WASM workspace).
+  - `check_plugin_quality.py cms/examples/plugins/sample-plugin/sample-plugin.zip` PASS (`ok: true`, `errors: []`).
+  - `check-plans.py` và `pack-plugin.py --verify` PASS (`0` broken links).
+- **Rollback:** `git checkout HEAD -- .agents/skills cms/packages/opendash-theme-kit/pack-plugin.py docs/designs/open-plugin-and-theme-skills-v2.md`.
+
 ---
 
 ### Verification Plan
@@ -263,6 +278,7 @@ python3 cms/packages/opendash-theme-kit/pack-plugin.py --verify
 python3 .agents/skills/opendash-theme-authoring/scripts/check_theme_quality.py cms/examples/themes/opendash-starter-theme
 python3 .agents/skills/opendash-theme-authoring/scripts/check_theme_quality.py cms/examples/themes/opendashcms-theme
 python3 .agents/skills/opendash-plugin-authoring/scripts/check_plugin_quality.py cms/examples/plugins/plugin-js-example
+python3 .agents/skills/opendash-plugin-authoring/scripts/check_plugin_quality.py cms/examples/plugins/sample-plugin/sample-plugin.zip
 python3 .agents/skills/opendash-theme-authoring/scripts/sync_contract_check.py --json
 python3 .agents/skills/opendash-theme-authoring/scripts/sync_contract_check.py --report-core-drift
 
