@@ -1,8 +1,8 @@
 import { metadataLabel } from '../../i18n/metadata.ts';
 import { useAdminConfirm } from '../../components/AdminConfirmProvider.tsx';
 import { formatNumber } from '../../i18n/format.ts';
-import { __, _x, useI18n } from '../../i18n/index.tsx';
-import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
+import { __, _n, _x, useI18n } from '../../i18n/index.tsx';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   effectiveContentTypeSettings,
   getEffectiveContentTypeTaxonomies,
@@ -25,7 +25,7 @@ import {
   type TaxonomyDefinition, type TaxonomyTerm, type TaxonomyTermLabel,
 } from '../../api/taxonomy.ts';
 import type { AuthUser, PluginLifecycleConfirmation as PluginLifecycleConfirmationDto } from '../../types.ts';
-import { AdminAlert, AdminBadge, AdminButton } from '../../components/AdminPrimitives.tsx';
+import { AdminAlert, AdminBadge, AdminButton, AdminTabs } from '../../components/AdminPrimitives.tsx';
 import { editorDraftStore } from '../editor/EditorDraftStore.ts';
 import { PluginLifecycleConfirmation } from '../plugins/PluginLifecycleConfirmation.tsx';
 import {
@@ -804,41 +804,32 @@ export function EntryListPage({
   const displayBulkResults = reconciledBulk?.annotatedResults ?? bulkResults;
   const unresolvedUncertainCount = reconciledBulk?.unresolvedUncertainIds.length ?? 0;
 
+  const quickEditRow = !isTrashView && quickEditRowId !== null
+    ? (currentRows.find(r => r.id === quickEditRowId) ?? null)
+    : null;
+
   return (
     <section className="w-full min-w-0 space-y-3.5" data-testid={`entry-list-${typeKey}`} data-type-key={typeKey}>
-      <div className="flex flex-wrap items-center justify-between gap-2.5">
-        <div className="flex flex-wrap items-center gap-1.5" aria-label={__("Filter status")} role="group">
-          {statuses.map(status => {
-            const count = status === 'trash'
-              ? (data?.status_counts.trash ?? 0)
-              : (data?.status_counts[status] ?? 0);
-            const label = status === 'all'
-              ? __("All")
-              : status === 'draft'
-                ? __("Draft")
-                : status === 'published'
-                  ? __("Published")
-                  : __("Trash");
-            const active = (filters.status ?? 'all') === status;
-            return (
-              <AdminButton
-                key={status}
-                variant={active ? 'primary' : 'secondary'}
-                size="sm"
-                aria-pressed={active}
-                data-testid={`entry-status-tab-${status}`}
-                disabled={bulkBusy}
-                onClick={() => updateFilter({ status })}
-              >
-                {label} <span className={active ? 'opacity-80' : 'text-zinc-500'}>({formatNumber(count)})</span>
-              </AdminButton>
-            );
-          })}
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
+      <div className="flex flex-wrap items-end justify-between gap-2.5 border-b border-zinc-200">
+        <AdminTabs
+          tabs={statuses.map(status => ({
+            id: status,
+            label: status === 'all' ? __("All") : status === 'draft' ? __("Draft") : status === 'published' ? __("Published") : __("Trash"),
+            badge: `(${formatNumber(status === 'trash' ? (data?.status_counts.trash ?? 0) : (data?.status_counts[status] ?? 0))})`,
+            disabled: bulkBusy,
+          }))}
+          activeId={filters.status ?? 'all'}
+          onChange={status => updateFilter({ status })}
+          ariaLabel={__("Filter status")}
+          testId="entry-status-tab"
+          wrap
+          className="border-b-0"
+        />
+        <div className="flex flex-wrap items-center gap-2 pb-1.5">
           <AdminButton
             variant="secondary"
             size="sm"
+            loading={loading}
             disabled={bulkBusy || loading}
             onClick={() => setRetry(prev => prev + 1)}
           >
@@ -1002,43 +993,45 @@ export function EntryListPage({
           {!isTrashView ? (
             <div className="flex flex-wrap items-center gap-2" role="group" aria-label={__("Bulk actions")}>
               <span className="text-xs font-medium text-zinc-500">{formatNumber(selectedRows.length)} {__("selected")}</span>
-              {supportsDraftPublish && <>
-                <AdminButton variant="secondary" size="sm" data-testid="bulk-publish-btn" disabled={bulkBusy || !csrfToken || !selectedRows.length}
-                  onClick={() => void performBulk({ kind: 'published' })}>{__("Publish selected")}</AdminButton>
-                <AdminButton variant="secondary" size="sm" data-testid="bulk-draft-btn" disabled={bulkBusy || !csrfToken || !selectedRows.length}
-                  onClick={() => void performBulk({ kind: 'draft' })}>{__("Move to draft")}</AdminButton>
-              </>}
-              {(terms?.definitions.length ?? 0) > 0 && (
-                <AdminButton
-                  variant={bulkTaxOpen ? 'primary' : 'secondary'}
-                  size="sm"
-                  data-testid="bulk-taxonomy-toggle-btn"
+              <div className={selectedRows.length > 0 ? 'flex flex-wrap items-center gap-2' : 'hidden flex-wrap items-center gap-2 sm:flex'}>
+                {supportsDraftPublish && <>
+                  <AdminButton variant="secondary" size="sm" data-testid="bulk-publish-btn" disabled={bulkBusy || !csrfToken || !selectedRows.length}
+                    onClick={() => void performBulk({ kind: 'published' })}>{__("Publish selected")}</AdminButton>
+                  <AdminButton variant="secondary" size="sm" data-testid="bulk-draft-btn" disabled={bulkBusy || !csrfToken || !selectedRows.length}
+                    onClick={() => void performBulk({ kind: 'draft' })}>{__("Move to draft")}</AdminButton>
+                </>}
+                {(terms?.definitions.length ?? 0) > 0 && (
+                  <AdminButton
+                    variant={bulkTaxOpen ? 'primary' : 'secondary'}
+                    size="sm"
+                    data-testid="bulk-taxonomy-toggle-btn"
+                    disabled={bulkBusy || !csrfToken || !selectedRows.length}
+                    onClick={() => {
+                      if (!selectedLocaleCheck.ok) {
+                        setBulkBlockMessage(selectedLocaleCheck.message);
+                        return;
+                      }
+                      setBulkBlockMessage('');
+                      setBulkTaxOpen(prev => !prev);
+                    }}
+                  >
+                    {__("Bulk taxonomy")}
+                  </AdminButton>
+                )}
+                <EntryExtraActions
+                  typeKey={typeKey}
+                  csrfToken={csrfToken}
+                  isAdmin={user.role === 'admin'}
+                  trash={false}
+                  selectedIds={selectedRows.map(r => r.id)}
+                  disabled={bulkBusy}
+                  onChanged={() => { setSelected(new Set()); setRetry(value => value + 1); }}
+                  onError={onApiError}
+                />
+                <AdminButton variant="danger" size="sm" data-testid="bulk-move-to-trash-btn"
                   disabled={bulkBusy || !csrfToken || !selectedRows.length}
-                  onClick={() => {
-                    if (!selectedLocaleCheck.ok) {
-                      setBulkBlockMessage(selectedLocaleCheck.message);
-                      return;
-                    }
-                    setBulkBlockMessage('');
-                    setBulkTaxOpen(prev => !prev);
-                  }}
-                >
-                  {__("Bulk taxonomy")}
-                </AdminButton>
-              )}
-              <EntryExtraActions
-                typeKey={typeKey}
-                csrfToken={csrfToken}
-                isAdmin={user.role === 'admin'}
-                trash={false}
-                selectedIds={selectedRows.map(r => r.id)}
-                disabled={bulkBusy}
-                onChanged={() => { setSelected(new Set()); setRetry(value => value + 1); }}
-                onError={onApiError}
-              />
-              <AdminButton variant="danger" size="sm" data-testid="bulk-move-to-trash-btn"
-                disabled={bulkBusy || !csrfToken || !selectedRows.length}
-                onClick={() => void performBulk({ kind: 'trash' })}>{__("Move selected to Trash")}</AdminButton>
+                  onClick={() => void performBulk({ kind: 'trash' })}>{__("Move selected to Trash")}</AdminButton>
+              </div>
               {bulkBusy && (
                 <>
                   <span role="status" className="text-xs text-zinc-600">{__("Processing each item separately…")}</span>
@@ -1061,26 +1054,28 @@ export function EntryListPage({
           ) : (
             <div className="flex flex-wrap items-center gap-2" role="group" aria-label={__("Bulk actions")}>
               <span className="text-xs font-medium text-zinc-500">{formatNumber(selectedRows.length)} {__("selected")}</span>
-              <AdminButton
-                variant="secondary"
-                size="sm"
-                data-testid="bulk-restore-btn"
-                disabled={bulkBusy || !csrfToken || !selectedRows.length}
-                onClick={() => void performBulk({ kind: 'restore', confirmPublicRestore: false })}
-              >
-                {__("Restore selected")}
-              </AdminButton>
-              {user.role === 'admin' && (
+              <div className={selectedRows.length > 0 ? 'flex flex-wrap items-center gap-2' : 'hidden flex-wrap items-center gap-2 sm:flex'}>
                 <AdminButton
-                  variant="danger"
+                  variant="secondary"
                   size="sm"
-                  data-testid="bulk-purge-btn"
+                  data-testid="bulk-restore-btn"
                   disabled={bulkBusy || !csrfToken || !selectedRows.length}
-                  onClick={() => void performBulk({ kind: 'purge' })}
+                  onClick={() => void performBulk({ kind: 'restore', confirmPublicRestore: false })}
                 >
-                  {__("Delete selected permanently")}
+                  {__("Restore selected")}
                 </AdminButton>
-              )}
+                {user.role === 'admin' && (
+                  <AdminButton
+                    variant="danger"
+                    size="sm"
+                    data-testid="bulk-purge-btn"
+                    disabled={bulkBusy || !csrfToken || !selectedRows.length}
+                    onClick={() => void performBulk({ kind: 'purge' })}
+                  >
+                    {__("Delete selected permanently")}
+                  </AdminButton>
+                )}
+              </div>
               {bulkBusy && (
                 <>
                   <span role="status" className="text-xs text-zinc-600">{__("Processing each item separately…")}</span>
@@ -1102,7 +1097,7 @@ export function EntryListPage({
             </div>
           )}
           <div className="flex flex-wrap items-center gap-2.5 text-xs">
-            <span className="text-zinc-500" role="status">{data ? __("Total: {{value1}} items", { value1: formatNumber(data.total) }) : __("Loading counts…")}</span>
+            <span className="text-zinc-500" role="status">{data ? _n("Total: {{count}} item", "Total: {{count}} items", data.total) : __("Loading counts…")}</span>
             <AdminButton variant="ghost" size="sm" disabled={bulkBusy}
               onClick={() => { setSearchInput(''); setTaxonomyChoice(''); onNavigateHash(base); }}>
               {__("Clear filters")}
@@ -1155,7 +1150,7 @@ export function EntryListPage({
               {bulkTaxKey && (
                 <AdminButton
                   variant="primary"
-                  size="sm"
+                  size="md"
                   data-testid="bulk-taxonomy-apply-btn"
                   disabled={bulkBusy || !csrfToken || bulkTaxLoading}
                   onClick={() => void performBulkTaxonomy()}
@@ -1388,7 +1383,7 @@ export function EntryListPage({
         role="region"
         aria-labelledby={captionId}
         tabIndex={0}
-        className="w-full min-w-0 max-w-full overflow-x-auto rounded-xl border border-zinc-200 bg-white focus-visible:outline-2 focus-visible:outline-od-accent"
+        className="w-full min-w-0 max-w-full overflow-x-auto [scrollbar-width:thin] rounded-xl border border-zinc-200 bg-white focus-visible:outline-2 focus-visible:outline-od-accent"
         aria-busy={loading}
       >
         <table className="w-full min-w-[780px] table-auto text-left text-sm" data-testid="entry-table">
@@ -1396,7 +1391,7 @@ export function EntryListPage({
           <thead className="border-b border-zinc-200 bg-zinc-50 text-xs font-semibold uppercase tracking-wider text-zinc-600">
             <tr>
               <th scope="col" className="w-10 px-3 py-2.5">
-                <input type="checkbox" aria-label={__("Select all on page")} checked={allSelected}
+                <input type="checkbox" className="h-4 w-4 cursor-pointer rounded border-zinc-300" aria-label={__("Select all on page")} checked={allSelected}
                   disabled={!currentRows.length || bulkBusy || loading}
                   onChange={event => setSelected(prev => {
                     const next = new Set(prev);
@@ -1404,7 +1399,7 @@ export function EntryListPage({
                     return next;
                   })} />
               </th>
-              {!isTrashView && <th scope="col" className="w-14 px-2 py-2.5 text-center">{__("Images")}</th>}
+              {!isTrashView && <th scope="col" className="w-14 px-2 py-2.5 text-center">{__("Image")}</th>}
               <th scope="col" aria-sort={ariaSortFor('title')} className="min-w-[220px] px-3 py-2.5">
                 <button type="button" data-testid="sort-title" className={sortButton}
                   disabled={bulkBusy} onClick={() => sortBy('title')}>
@@ -1463,10 +1458,8 @@ export function EntryListPage({
               const thumbId = !isTrashView && typeof row.fields?.featured_image === 'string' ? row.fields.featured_image.trim() : '';
               const readingBlocked = row.blocked_reasons?.trash === 'reading_page_assigned';
               const restoreLocaleBlocked = row.blocked_reasons?.restore === 'locale_disabled';
-              const totalCols = isTrashView ? 4 : 5 + (terms?.definitions.length ?? 0) + listColumns.length + providerColumns.length;
-              const isQuickEditing = !isTrashView && quickEditRowId === row.id;
-              return <Fragment key={row.id}><tr data-entry-id={row.id} className="align-middle transition-colors hover:bg-zinc-50/70">
-                <td className="px-3 py-2.5"><input type="checkbox" aria-label={__("Select item #{{value1}}", { value1: row.id })}
+              return <tr key={row.id} data-entry-id={row.id} className="align-middle transition-colors hover:bg-zinc-50/70">
+                <td className="px-3 py-2.5"><input type="checkbox" className="h-4 w-4 cursor-pointer rounded border-zinc-300" aria-label={__("Select item #{{value1}}", { value1: row.id })}
                   checked={selected.has(row.id)} disabled={bulkBusy}
                   onChange={event => toggleRow(row.id, event.target.checked)} /></td>
                 {!isTrashView && (
@@ -1508,7 +1501,7 @@ export function EntryListPage({
                         type="button"
                         disabled={bulkBusy}
                         onClick={() => onNavigateHash(`${base}/${row.id}/edit${editSuffix}`)}
-                        className="inline text-left text-sm font-semibold text-zinc-950 hover:text-od-accent"
+                        className="inline rounded text-left text-sm font-semibold text-zinc-950 hover:text-od-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-od-accent"
                       >
                         {metadataLabel(row, 'title', row.title)}
                       </button>
@@ -1580,9 +1573,9 @@ export function EntryListPage({
                             <button
                               type="button"
                               data-testid={`entry-quick-edit-btn-${row.id}`}
-                              className="font-medium text-zinc-700 hover:text-od-accent hover:underline disabled:opacity-50"
+                              className="rounded font-medium text-zinc-700 hover:text-od-accent hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-od-accent disabled:opacity-50"
                               disabled={bulkBusy}
-                              aria-expanded={isQuickEditing}
+                              aria-expanded={quickEditRowId === row.id}
                               onClick={async () => {
                                 if (quickEditRowId === row.id) {
                                   if (quickEditDirtyRef.current && !(await confirmActionMessage(__("Discard unsaved Quick Edit changes?")))) {
@@ -1689,58 +1682,48 @@ export function EntryListPage({
                 <td className="whitespace-nowrap px-3 py-2.5 text-xs tabular-nums text-zinc-600">
                   <EntrySiteDate value={isTrashView ? row.trashed_at : row.updated_at} />
                 </td>
-              </tr>
-              {isQuickEditing && (
-                <tr data-testid={`quick-edit-row-${row.id}`} className="bg-zinc-50/70">
-                  <td colSpan={totalCols} className="p-3">
-                    <QuickEditModal
-                      typeKey={typeKey}
-                      row={row}
-                      schemaToken={data?.schema_token ?? ''}
-                      taxonomies={terms?.definitions ?? []}
-                      user={user}
-                      siteInstanceId={siteInstanceId}
-                      authGeneration={authGeneration}
-                      csrfToken={csrfToken}
-                      editHref={`${base}/${row.id}/edit${editSuffix}`}
-                      trashHref={`${base}?status=trash`}
-                      onSaved={updated => {
-                        setQuickEditRowId(null);
-                        quickEditDirtyRef.current = false; onDirtyChange?.(false);
-                        setQuickEditNotice(
-                          __("Saved Quick Edit changes for #{{value1}}.", { value1: updated.id }),
-                        );
-                        setRetry(prev => prev + 1);
-                      }}
-                      onCancel={() => {
-                        setQuickEditRowId(null);
-                        quickEditDirtyRef.current = false; onDirtyChange?.(false);
-                      }}
-                      onRefreshServerRow={async () => {
-                        const fresh = await queryContentEntryTable(typeKey, filters);
-                        if (aliveRef.current && scopeRef.current === scope) {
-                          setDataState({ scope, value: fresh });
-                          setDataRevision(rev => rev + 1);
-                        }
-                        return {
-                          row: fresh.items.find(item => item.id === row.id) ?? null,
-                          schemaToken: fresh.schema_token ?? '',
-                        };
-                      }}
-                      onNavigateHash={onNavigateHash}
-                      onApiError={onApiError}
-                      onDirtyChange={dirty => {
-                        quickEditDirtyRef.current = dirty; onDirtyChange?.(dirty);
-                      }}
-                    />
-                  </td>
-                </tr>
-              )}
-              </Fragment>;
+              </tr>;
             })}
           </tbody>
         </table>
       </div>
+      {quickEditRow && (
+        <QuickEditModal
+          typeKey={typeKey}
+          row={quickEditRow}
+          schemaToken={data?.schema_token ?? ''}
+          taxonomies={terms?.definitions ?? []}
+          user={user}
+          siteInstanceId={siteInstanceId}
+          authGeneration={authGeneration}
+          csrfToken={csrfToken}
+          editHref={`${base}/${quickEditRow.id}/edit${editSuffix}`}
+          trashHref={`${base}?status=trash`}
+          onSaved={updated => {
+            setQuickEditRowId(null);
+            quickEditDirtyRef.current = false; onDirtyChange?.(false);
+            setQuickEditNotice(__("Saved Quick Edit changes for #{{value1}}.", { value1: updated.id }));
+            setRetry(prev => prev + 1);
+          }}
+          onCancel={() => {
+            setQuickEditRowId(null);
+            quickEditDirtyRef.current = false; onDirtyChange?.(false);
+          }}
+          onRefreshServerRow={async () => {
+            const fresh = await queryContentEntryTable(typeKey, filters);
+            if (aliveRef.current && scopeRef.current === scope) {
+              setDataState({ scope, value: fresh });
+              setDataRevision(rev => rev + 1);
+            }
+            return { row: fresh.items.find(item => item.id === quickEditRow.id) ?? null, schemaToken: fresh.schema_token ?? '' };
+          }}
+          onNavigateHash={onNavigateHash}
+          onApiError={onApiError}
+          onDirtyChange={dirty => {
+            quickEditDirtyRef.current = dirty; onDirtyChange?.(dirty);
+          }}
+        />
+      )}
       <nav aria-label={__("Content pagination")} className="flex flex-wrap items-center justify-between gap-3 text-xs text-zinc-600">
         <span data-testid="entry-table-page-info">{data ? __("Showing {{value1}}–{{value2}} / {{value3}}", { value1: formatNumber(data.total ? offset + 1 : 0), value2: formatNumber(Math.min(offset + currentRows.length, data.total)), value3: formatNumber(data.total) }) : __("Page not loaded")}</span>
         <div className="flex items-center gap-2">

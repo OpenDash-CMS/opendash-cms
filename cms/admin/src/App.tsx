@@ -630,7 +630,7 @@ const AppContent: React.FC = () => {
         })),
       ]))}
       onNavigateHash={navigateHash}
-      dashboardContent={<DashboardPage onApiError={handleApiError} />}
+      dashboardContent={<DashboardPage csrfToken={csrfToken} onApiError={handleApiError} />}
       hasUnsavedChanges={dirtyNavigation.hasAnyDirtyFlag}
       devMode={devMode}
       devTheme={devTheme}

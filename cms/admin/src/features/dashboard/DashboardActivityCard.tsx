@@ -1,7 +1,6 @@
-import { metadataLabel } from '../../i18n/metadata.ts';
 import React, { useEffect, useState } from 'react';
 import { listActivityLogs, type ActivityLogItem } from '../../api/activity.ts';
-import { AdminBadge, AdminButton } from '../../components/AdminPrimitives.tsx';
+import { AdminBadge, AdminButton, AdminTabs } from '../../components/AdminPrimitives.tsx';
 import { useI18n } from '../../i18n/index.tsx';
 interface DashboardActivityCardProps {
   isAdmin: boolean;
@@ -131,6 +130,7 @@ export const DashboardActivityCard: React.FC<DashboardActivityCardProps> = ({
           <AdminButton
             variant="secondary"
             size="sm"
+            loading={loading}
             disabled={loading}
             onClick={() => setLocalRefresh((v) => v + 1)}
           >
@@ -139,7 +139,7 @@ export const DashboardActivityCard: React.FC<DashboardActivityCardProps> = ({
           {isAdmin && (
             <a
               href="#/tools/activity"
-              className="text-xs font-medium text-zinc-700 hover:text-zinc-950 hover:underline"
+              className="rounded text-xs font-medium text-od-accent hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-od-accent"
             >
               {__('View all history →')}
             </a>
@@ -147,24 +147,13 @@ export const DashboardActivityCard: React.FC<DashboardActivityCardProps> = ({
         </div>
       </div>
 
-      <div className="flex flex-wrap gap-1.5 pb-3" role="tablist" aria-label={__('Filter activity')}>
-        {filters.map((f) => (
-          <button
-            key={f.id}
-            type="button"
-            role="tab"
-            aria-selected={filter === f.id}
-            onClick={() => setFilter(f.id)}
-            className={`rounded-full px-2.5 py-1 text-xs font-medium transition ${
-              filter === f.id
-                ? 'bg-zinc-900 text-white'
-                : 'bg-zinc-100 text-zinc-700 hover:bg-zinc-200'
-            }`}
-          >
-            {metadataLabel(f, 'label', f.label)}
-          </button>
-        ))}
-      </div>
+      <AdminTabs
+        tabs={filters}
+        activeId={filter}
+        onChange={setFilter}
+        ariaLabel={__('Filter activity')}
+        className="mb-3"
+      />
 
       {loading && items.length === 0 ? (
         <p className="py-6 text-center text-xs text-zinc-500">{__('Loading…')}</p>

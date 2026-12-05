@@ -540,7 +540,7 @@ export function QuickEditForm({
       onSubmit={handleSubmit}
       data-testid={`quick-edit-form-${row.id}`}
       aria-label={__("Quick Edit: {{value1}} (#{{value2}})", { value1: row.title, value2: row.id })}
-      className="space-y-3 rounded-lg border border-od-accent/30 bg-zinc-50/90 p-3.5 text-sm"
+      className="space-y-4 text-sm"
     >
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-200 pb-2">
         <div className="font-semibold text-zinc-900">
@@ -647,123 +647,70 @@ export function QuickEditForm({
         </AdminAlert>
       )}
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <label>{__('Parent ID')}<input type="number" min="1" value={parentId ?? ''} disabled={saving || trashedBlocked} onChange={event => setParentId(event.target.value ? Number(event.target.value) : null)} /></label>
-        <label>{__('Menu order')}<input type="number" step="1" value={menuOrder} disabled={saving || trashedBlocked} onChange={event => setMenuOrder(Number(event.target.value))} /></label>
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <label className="flex flex-col gap-1 text-xs font-medium text-zinc-700">
           <span>{__("Title")}</span>
-          <input
-            ref={titleInputRef}
-            type="text"
-            data-testid="quick-edit-title"
-            className={inputClass}
-            value={title}
-            maxLength={200}
-            disabled={saving || trashedBlocked}
-            onChange={e => setTitle(e.target.value)}
-          />
+          <input ref={titleInputRef} type="text" data-testid="quick-edit-title" className={inputClass}
+            value={title} maxLength={200} disabled={saving || trashedBlocked} onChange={e => setTitle(e.target.value)} />
         </label>
-
         <label className="flex flex-col gap-1 text-xs font-medium text-zinc-700">
           <span>{__("Slug")}</span>
-          <input
-            type="text"
-            data-testid="quick-edit-slug"
-            className={`${inputClass} font-mono`}
-            value={slug}
-            maxLength={64}
-            disabled={saving || trashedBlocked}
-            onChange={e => setSlug(e.target.value)}
-          />
+          <input type="text" data-testid="quick-edit-slug" className={`${inputClass} font-mono`}
+            value={slug} maxLength={64} disabled={saving || trashedBlocked} onChange={e => setSlug(e.target.value)} />
         </label>
-
         {supportsDraftPublish && (
           <label className="flex flex-col gap-1 text-xs font-medium text-zinc-700">
             <span>{__("Publication status")}</span>
-            <select
-              data-testid="quick-edit-status"
-              className={inputClass}
-              value={status}
-              disabled={saving || trashedBlocked}
-              onChange={e => setStatus(e.target.value as 'draft' | 'published')}
-            >
+            <select data-testid="quick-edit-status" className={inputClass} value={status}
+              disabled={saving || trashedBlocked} onChange={e => setStatus(e.target.value as 'draft' | 'published')}>
               <option value="draft">{__("Draft")}</option>
               <option value="published">{__("Published")}</option>
             </select>
           </label>
         )}
-
         <label className="flex flex-col gap-1 text-xs font-medium text-zinc-700">
-          <span>
-            {__("Publication date ({{value1}})", {
-              value1: siteTimezone || 'UTC',
-            })}
-          </span>
-          <input
-            type="datetime-local"
-            step="1"
-            data-testid="quick-edit-published-at"
-            className={`${inputClass} font-mono`}
-            placeholder="YYYY-MM-DDTHH:mm:ss"
-            value={publishedAtLocal}
+          <span>{__("Publication date ({{value1}})", { value1: siteTimezone || 'UTC' })}</span>
+          <input type="datetime-local" step="1" data-testid="quick-edit-published-at" className={`${inputClass} font-mono`}
+            placeholder="YYYY-MM-DDTHH:mm:ss" value={publishedAtLocal}
             disabled={saving || trashedBlocked || timezoneLoading || !canEditPublishedAt}
-            onChange={e => setPublishedAtLocal(e.target.value)}
-          />
+            onChange={e => setPublishedAtLocal(e.target.value)} />
           {timezoneLoading ? (
-            <span className="text-[11px] font-normal text-zinc-500">
-              {__("Loading site timezone...")}
-            </span>
+            <span className="text-[11px] font-normal text-zinc-500">{__("Loading site timezone...")}</span>
           ) : timezoneError ? (
             <span className="text-[11px] font-normal text-rose-600">{timezoneError}</span>
           ) : !canEditPublishedAt ? (
-            <span className="text-[11px] font-normal text-zinc-500">
-              {__("Never-published drafts must be explicitly set to Published to assign a publication date.")}
-            </span>
+            <span className="text-[11px] font-normal text-zinc-500">{__("Never-published drafts must be explicitly set to Published to assign a publication date.")}</span>
           ) : (
-            <span className="text-[11px] font-normal text-zinc-500">
-              {__("Exact format YYYY-MM-DDTHH:mm:ss in site timezone {{value1}}. Historical dates on migrated entries may be estimates. Future dates are not supported.", { value1: siteTimezone })}
-            </span>
+            <span className="text-[11px] font-normal text-zinc-500">{__("Exact format YYYY-MM-DDTHH:mm:ss in site timezone {{value1}}. Historical dates on migrated entries may be estimates. Future dates are not supported.", { value1: siteTimezone })}</span>
           )}
+        </label>
+        <label className="flex flex-col gap-1 text-xs font-medium text-zinc-700">
+          <span>{__('Parent ID')}</span>
+          <input type="number" min="1" className={inputClass} value={parentId ?? ''} disabled={saving || trashedBlocked} onChange={event => setParentId(event.target.value ? Number(event.target.value) : null)} />
+        </label>
+        <label className="flex flex-col gap-1 text-xs font-medium text-zinc-700">
+          <span>{__('Menu order')}</span>
+          <input type="number" step="1" className={inputClass} value={menuOrder} disabled={saving || trashedBlocked} onChange={event => setMenuOrder(Number(event.target.value))} />
         </label>
       </div>
 
       {taxonomies.length > 0 && (
-        <fieldset className="space-y-2 rounded-md border border-zinc-200 bg-white p-3">
-          <legend className="px-1 text-xs font-semibold text-zinc-700">
-            {__("Taxonomy changes (optional)")}
-          </legend>
+        <div role="group" aria-label={__("Taxonomy changes (optional)")} className="space-y-2.5 rounded-lg border border-zinc-200 bg-zinc-50/60 p-3">
+          <div className="text-xs font-semibold text-zinc-700">{__("Taxonomy changes (optional)")}</div>
           <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
             <label className="flex flex-col gap-1 text-xs font-medium text-zinc-700">
               <span>{__("Taxonomy")}</span>
-              <select
-                data-testid="quick-edit-taxonomy-key"
-                className={inputClass}
-                value={taxonomyKey}
-                disabled={saving || trashedBlocked}
-                onChange={e => {
-                  setTaxonomyKey(e.target.value);
-                  setSelectedTermIds([]);
-                }}
-              >
+              <select data-testid="quick-edit-taxonomy-key" className={inputClass} value={taxonomyKey} disabled={saving || trashedBlocked}
+                onChange={e => { setTaxonomyKey(e.target.value); setSelectedTermIds([]); }}>
                 <option value="">{__("No taxonomy change")}</option>
-                {taxonomies.map(def => (
-                  <option key={def.key} value={def.key}>
-                    {metadataLabel(def, 'label', def.label)}
-                  </option>
-                ))}
+                {taxonomies.map(def => <option key={def.key} value={def.key}>{metadataLabel(def, 'label', def.label)}</option>)}
               </select>
             </label>
-
             {taxonomyKey && (
               <label className="flex flex-col gap-1 text-xs font-medium text-zinc-700">
                 <span>{__("Operation")}</span>
-                <select
-                  data-testid="quick-edit-taxonomy-op"
-                  className={inputClass}
-                  value={taxonomyOp}
-                  disabled={saving || trashedBlocked}
-                  onChange={e => setTaxonomyOp(e.target.value as TaxonomyDeltaOp)}
-                >
+                <select data-testid="quick-edit-taxonomy-op" className={inputClass} value={taxonomyOp}
+                  disabled={saving || trashedBlocked} onChange={e => setTaxonomyOp(e.target.value as TaxonomyDeltaOp)}>
                   <option value="add">{__("Add terms")}</option>
                   <option value="remove">{__("Remove terms")}</option>
                   <option value="replace">{__("Replace taxonomy terms")}</option>
@@ -771,61 +718,47 @@ export function QuickEditForm({
               </label>
             )}
           </div>
-
-          {taxonomyKey && <button type="button" disabled={saving || trashedBlocked} onClick={() => { setStagedTaxonomies(previous => [...previous.filter(delta => delta.key !== taxonomyKey), { key: taxonomyKey, operation: taxonomyOp, term_ids: selectedTermIds }]); setTaxonomyKey(''); setSelectedTermIds([]); }}>{__('Add taxonomy change')}</button>}
-          {stagedTaxonomies.map(delta => <p key={delta.key}>{delta.key}: {delta.operation} ({delta.term_ids.length}) <button type="button" onClick={() => setStagedTaxonomies(previous => previous.filter(item => item.key !== delta.key))}>{__('Remove')}</button></p>)}
           {taxonomyKey && (
-            <div className="space-y-1.5">
-              <p className="text-xs font-medium text-zinc-600">
-                {__("Terms ({{value1}})", { value1: row.locale ?? 'default' })}
-              </p>
+            <div className="space-y-2">
+              <p className="text-xs font-medium text-zinc-600">{__("Terms ({{value1}})", { value1: row.locale ?? 'default' })}</p>
               {termCatalogLoading ? (
                 <p className="text-xs text-zinc-500">{__("Loading terms for this language...")}</p>
               ) : termCatalogError ? (
                 <p className="text-xs text-rose-600">{termCatalogError}</p>
               ) : availableTerms.length === 0 ? (
-                <p className="text-xs text-zinc-500">
-                  {__("No terms exist for this taxonomy in language {{value1}}.", { value1: row.locale ?? 'default' })}
-                </p>
+                <p className="text-xs text-zinc-500">{__("No terms exist for this taxonomy in language {{value1}}.", { value1: row.locale ?? 'default' })}</p>
               ) : (
-                <div
-                  className="flex max-h-32 flex-wrap gap-2 overflow-y-auto rounded border border-zinc-200 p-2"
-                  data-testid="quick-edit-taxonomy-terms"
-                >
-                  {availableTerms.map(term => {
-                    const checked = selectedTermIds.includes(term.id);
-                    return (
-                      <label
-                        key={term.id}
-                        className="inline-flex items-center gap-1.5 rounded border border-zinc-200 bg-zinc-50 px-2 py-1 text-xs text-zinc-800"
-                      >
-                        <input
-                          type="checkbox"
-                          data-testid={`quick-edit-term-${term.id}`}
-                          checked={checked}
-                          disabled={saving || trashedBlocked}
-                          onChange={e => {
-                            setSelectedTermIds(prev =>
-                              e.target.checked
-                                ? [...prev, term.id]
-                                : prev.filter(id => id !== term.id),
-                            );
-                          }}
-                        />
-                        <span>{term.name}</span>
-                      </label>
-                    );
-                  })}
+                <div className="flex max-h-32 flex-wrap gap-2 overflow-y-auto rounded-md border border-zinc-200 bg-white p-2" data-testid="quick-edit-taxonomy-terms">
+                  {availableTerms.map(term => (
+                    <label key={term.id} className="inline-flex items-center gap-1.5 rounded border border-zinc-200 bg-zinc-50 px-2 py-1 text-xs text-zinc-800">
+                      <input type="checkbox" data-testid={`quick-edit-term-${term.id}`} checked={selectedTermIds.includes(term.id)}
+                        disabled={saving || trashedBlocked}
+                        onChange={e => setSelectedTermIds(prev => e.target.checked ? [...prev, term.id] : prev.filter(id => id !== term.id))} />
+                      <span>{term.name}</span>
+                    </label>
+                  ))}
                 </div>
               )}
               {taxonomyOp === 'replace' && (
-                <p className="text-[11px] text-zinc-500">
-                  {__("Leave all terms unchecked with Replace to clear only this taxonomy.")}
-                </p>
+                <p className="text-[11px] text-zinc-500">{__("Leave all terms unchecked with Replace to clear only this taxonomy.")}</p>
               )}
+              <AdminButton type="button" variant="secondary" size="sm" disabled={saving || trashedBlocked}
+                onClick={() => { setStagedTaxonomies(previous => [...previous.filter(delta => delta.key !== taxonomyKey), { key: taxonomyKey, operation: taxonomyOp, term_ids: selectedTermIds }]); setTaxonomyKey(''); setSelectedTermIds([]); }}>
+                {__('Add taxonomy change')}
+              </AdminButton>
             </div>
           )}
-        </fieldset>
+          {stagedTaxonomies.length > 0 && (
+            <div className="flex flex-wrap gap-1.5">
+              {stagedTaxonomies.map(delta => (
+                <span key={delta.key} className="inline-flex items-center gap-1.5 rounded-md border border-zinc-200 bg-white px-2 py-1 text-xs text-zinc-700">
+                  <span>{delta.key}: {delta.operation} ({delta.term_ids.length})</span>
+                  <AdminButton type="button" variant="ghost" size="sm" className="h-6 px-1.5 text-xs text-rose-600 hover:bg-rose-50 hover:text-rose-700" onClick={() => setStagedTaxonomies(previous => previous.filter(item => item.key !== delta.key))}>{__('Remove')}</AdminButton>
+                </span>
+              ))}
+            </div>
+          )}
+        </div>
       )}
 
       <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
@@ -834,6 +767,7 @@ export function QuickEditForm({
             type="submit"
             variant="primary"
             size="sm"
+            loading={saving}
             data-testid="quick-edit-save-btn"
             disabled={saving || !csrfToken || trashedBlocked || Boolean(conflictState)}
           >
@@ -852,7 +786,7 @@ export function QuickEditForm({
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {(row.parent_id || (row.menu_order ?? 0) !== 0) && <span className="text-[11px] text-zinc-500">{row.parent_id ? __("Parent #{{value1}}", { value1: row.parent_id }) : __("Top level")} · {__("Order {{value1}}", { value1: row.menu_order ?? 0 })}</span>}
-          <button type="button" className="text-xs font-medium text-od-accent hover:underline" onClick={() => onNavigateHash(editHref)}>{__("Open Single Edit")}</button>
+          <button type="button" className="rounded text-xs font-medium text-od-accent hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-od-accent" onClick={() => onNavigateHash(editHref)}>{__("Open Single Edit")}</button>
         </div>
       </div>
     </form>
