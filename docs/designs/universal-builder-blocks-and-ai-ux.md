@@ -1,10 +1,12 @@
 # Nâng cấp Toàn diện Core Builder Blocks (Token-First, Đa năng cho mọi Website) & Tối ưu Trải nghiệm AI Agent
 
-- **Status:** Proposed
+- **Status:** Approved
+- **Approved By:** Owner
+- **Approval Evidence:** Owner confirmed "kéo code mới về và chạy lại codegraph. Sau đó triển khai bước tiếp theo" / "tiếp tục đi" in chat on 2026-12-05 after Step 3 review of commit 09db7a714 (rebased onto 90c5808c3 at b287a6b16).
 - **Scope:** Core Builder Blocks (`49 → 54`), Design Token CSS Bridge, `core/list` Manual Mode & Presets, MCP Compact Digest & Schema V1 Parity
 - **Author:** Orion / Elephant
 - **Created:** 2026-12-05
-- **Baseline:** `f20f0cb02`
+- **Baseline:** `90c5808c3`
 - **Goldfish Review:** Round 1 (`egm-design`, `egm-codebase-details`, `egm-structural` · 2026-12-05 · `0` unresolved Blocker/Major · see [goldfish_review_report.md](reviews/universal-builder-blocks-and-ai-ux/goldfish_review_report.md))
 - **Related Specs & ADRs:** [Spec B — Theme Builder Ergonomics & Seed](theme-builder-ergonomics-and-seed.md), [Spec A3 — Studio Interactive & Starter Blocks](studio-interactive-and-starter-blocks.md), [Package 1 — Open Theme, Content & Query Freedom](open-theme-content-and-query-freedom.md), [Agent API v1 & MCP v2](agent-api-v1-and-mcp-v2.md), [Unified Field Schema](../contracts/UNIFIED_FIELD_SCHEMA.md), [Core Foundation](../contracts/CORE_FOUNDATION.md), [ADR-0020](../decisions/ADR-0020-open-by-default-trusted-extensions.md)
 - **Migrations:** `0` (zero SQL schema changes; zero new `sqlite_schema` objects)
