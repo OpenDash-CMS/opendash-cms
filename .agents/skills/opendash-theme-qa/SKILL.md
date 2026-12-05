@@ -1,0 +1,45 @@
+---
+name: opendash-theme-qa
+description: Verifies OpenDash CMS themes in a real browser across Desktop, Tablet, Mobile, and 320px viewports, checking zero overflow, network/CSP cleanliness, Stitch fidelity, and Studio editing.
+---
+
+# OpenDash Theme Visual & Studio QA (`opendash-theme-qa`)
+
+Use this skill after authoring or modifying an OpenDash theme (especially conversions from Google Stitch) to verify responsive rendering, asset/CSP hygiene, Studio Mode 1 & Mode 2 compatibility, and visual fidelity in a real browser.
+
+## References & Automation
+
+- Detailed 4-viewport, accessibility & Studio round-trip checklist: [visual-qa-checklist.md](./references/visual-qa-checklist.md)
+- Automated multi-viewport Playwright surface runner: [visual_qa_runner.py](./scripts/visual_qa_runner.py)
+
+---
+
+## Isolated QA Execution Protocol
+
+### 1. Never Pollute a Shared Demo or Production Site
+Always boot QA servers on a **temporary site directory** and a **dynamically chosen free port**:
+- Set `OPENDASH_SITE_ROOT=<temp_dir>` and `OPENDASH_PORT=<free_port>` (never reuse the live demo database or default port).
+- Mount or copy the candidate theme into `<temp_dir>/themes/<slug>/` (or pass `--dev --dev-theme <theme_dir>`).
+- Seed representative pages, posts, CPT items, menus, media, and contact forms via `opendash seed` or `opendash blueprint apply` so every template surface renders real data.
+
+### 2. Run Multi-Viewport Automated Browser Checks
+Execute [visual_qa_runner.py](./scripts/visual_qa_runner.py) against all principal routes (`/`, static pages, blog archive, single post, CPT archive/single, taxonomy archive, `/search?s=test`, and a 404 route if testing error states separately):
+
+```bash
+python3 .agents/skills/opendash-theme-qa/scripts/visual_qa_runner.py \
+  --base-url http://127.0.0.1:<port> \
+  --routes /,/blog,/search?s=open \
+  --out-dir <temp_screenshot_dir>
+```
+
+Every tested surface must pass at all 4 default viewports (`1440×900`, `1024×768`, `390×844`, `320×568`):
+- HTTP `200`, fonts ready, and `100%` of `<img>` elements loaded (`naturalWidth > 0`).
+- `0px` horizontal document overflow (`scrollWidth <= clientWidth`).
+- `0` JS `pageerror` exceptions, `0` `console.error` messages, and `0` CSP violations.
+- `0` unexpected external HTTP(S) requests (confirming all fonts, icons, styles, and media are self-hosted).
+
+### 3. Stitch Visual Comparison & Studio Round-Trip
+Read [visual-qa-checklist.md](./references/visual-qa-checklist.md) and complete:
+1. **Visual Fidelity Diff:** Compare captured screenshots against the Stitch reference screens ( delegating bulk `>= 3`-image comparisons to a `flash` subagent if session context is large).
+2. **OpenDash Studio Mode 1:** Open `#/studio`, verify `Header` / `Footer` parts and Theme `Options` preview cleanly without console/CORS errors, save an option tweak, and confirm public HTML updates.
+3. **OpenDash Studio Mode 2:** Open a seeded page or template in the visual builder, insert or edit a theme/core block, save, reload, and verify `0` markup loss.

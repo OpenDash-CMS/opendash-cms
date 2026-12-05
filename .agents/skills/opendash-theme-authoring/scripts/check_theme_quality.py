@@ -1,0 +1,677 @@
+#!/usr/bin/env python3
+"""Static quality & contract validator for OpenDash Theme V1 folders (Python 3.11+ stdlib).
+
+Catches common AI theme-generation pitfalls before or alongside `opendash check theme`:
+- Unknown or missing `theme.json` (`ThemeManifest`) keys
+- `theme_id` <= 32 kebab-case rule when custom `blocks/` exist
+- Bidirectional `functions` in `theme.json` <-> `functions.js` + Boa non-ES-module check
+- `blocks/*/block.json` (`BlockSchema`) keys, `<theme_id>/<slug>` ID, reserved field keys, loop compatibility
+- `<!-- od:layout {"key":"main"} -->` direct-child-of-single-`<main>` invariant
+- `template-part/*.html` no `<!doctype>`/`<html>` + `"blocks"` part format check
+- `patterns/*.json` naming, schema, and all 23 `ThemePattern`-disallowed `core/*` blocks
+- Asset path grammar (`valid_theme_asset_path`) and unauthorized external CDN asset loads
+
+Usage:
+  python3 check_theme_quality.py <theme_dir> [--opendash-bin <path>] [--json]
+  python3 check_theme_quality.py --self-test
+"""
+
+from __future__ import annotations
+
+import argparse
+from html.parser import HTMLParser
+import json
+from pathlib import Path
+import re
+import subprocess
+import sys
+import tempfile
+import unittest
+from urllib.parse import urlsplit
+
+MANIFEST_KEYS = {
+    "manifest_version",
+    "theme_id",
+    "name",
+    "version",
+    "default_locale",
+    "text_domain",
+    "templates",
+    "parts",
+    "part_formats",
+    "part_editor",
+    "page_layouts",
+    "patterns",
+    "assets",
+    "styles",
+    "scripts",
+    "options",
+    "menus",
+    "sample",
+    "declarations",
+    "field_groups",
+    "admin_extensions",
+    "description",
+    "author",
+    "homepage",
+    "license",
+    "tags",
+    "screenshot",
+    "core_tailwind",
+    "tailwind",
+    "recent_posts_limit",
+    "functions",
+    "design_tokens",
+}
+
+BLOCK_SCHEMA_KEYS = {
+    "schema_version",
+    "id",
+    "title",
+    "category",
+    "icon",
+    "render",
+    "supports_children",
+    "allowed_parents",
+    "allowed_children",
+    "allowed_contexts",
+    "default_children",
+    "presets",
+    "fields",
+}
+
+BLOCK_CATEGORIES = {
+    "layout",
+    "media",
+    "interactive",
+    "content",
+    "marketing",
+    "template",
+    "plugin",
+}
+
+RESERVED_BLOCK_FIELD_KEYS = {
+    "children_html",
+    "children_meta",
+    "parent_ctx",
+    "site_options",
+}
+
+DISALLOWED_LOOP_FIELD_TYPES = {
+    "repeater",
+    "richtext",
+    "gallery",
+    "entry_ref",
+    "term_ref",
+}
+
+PATTERN_KEYS = {
+    "schema_version",
+    "blocks",
+    "title",
+    "category",
+    "description",
+    "preview_asset",
+}
+
+# Exact 22 core blocks rejected by BuilderContextTarget::ThemePattern (post PR #690; core/template-part & core/html are allowed)
+PATTERN_DISALLOWED_CORE_BLOCKS = {
+    "core/list",
+    "core/contact-form",
+    "core/archive-description",
+    "core/archive-featured-image",
+    "core/archive-loop",
+    "core/archive-pagination",
+    "core/archive-title",
+    "core/entry-content",
+    "core/entry-excerpt",
+    "core/entry-featured-image",
+    "core/entry-field",
+    "core/entry-meta",
+    "core/entry-nav",
+    "core/entry-related",
+    "core/entry-terms",
+    "core/entry-title",
+    "core/breadcrumbs",
+    "core/language-switcher",
+    "core/menu",
+    "core/pattern-ref",
+    "core/search-results",
+    "core/site-brand",
+}
+
+ALLOWED_ASSET_EXTS = {
+    "css",
+    "txt",
+    "js",
+    "mjs",
+    "svg",
+    "png",
+    "jpg",
+    "jpeg",
+    "webp",
+    "gif",
+    "avif",
+    "ico",
+    "webmanifest",
+    "mp4",
+    "webm",
+    "json",
+    "map",
+    "woff2",
+    "woff",
+    "ttf",
+    "otf",
+}
+
+VOID_HTML_TAGS = {
+    "area",
+    "base",
+    "br",
+    "col",
+    "embed",
+    "hr",
+    "img",
+    "input",
+    "link",
+    "meta",
+    "param",
+    "source",
+    "track",
+    "wbr",
+}
+
+PACKAGE_ID_RE = re.compile(r"^[a-z0-9][a-z0-9_-]{1,62}$")
+KEBAB_32_RE = re.compile(r"^[a-z0-9][a-z0-9-]{1,31}$")
+SNAKE_KEY_RE = re.compile(r"^[a-z0-9][a-z0-9_]*$")
+ASSET_DIR_SEG_RE = re.compile(r"^[A-Za-z0-9_-]+$")
+ASSET_FILE_SEG_RE = re.compile(r"^[A-Za-z0-9_.-]+$")
+CSS_EXTERNAL_URL_RE = re.compile(
+    r"""(?:@import\s+(?:url\()?|\burl\()\s*['"]?(https?://[^'")\s]+)""",
+    re.I,
+)
+JS_STRING_OR_COMMENT_RE = re.compile(
+    r"""//[^\n]*|/\*[\s\S]*?\*/|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`"""
+)
+JS_MODULE_SYNTAX_RE = re.compile(r"(?m)^\s*(?:export\b|import\s+[\w*{])")
+
+
+def valid_theme_asset_path(rel_posix: str) -> bool:
+    if not rel_posix.startswith("assets/"):
+        return False
+    sub = rel_posix[len("assets/") :]
+    if not sub or len(sub) > 240 or not sub.isascii():
+        return False
+    parts = sub.split("/")
+    for seg in parts[:-1]:
+        if not seg or not ASSET_DIR_SEG_RE.fullmatch(seg):
+            return False
+    leaf = parts[-1]
+    if not leaf or leaf.startswith(".") or ".." in leaf or not ASSET_FILE_SEG_RE.fullmatch(leaf):
+        return False
+    if "." not in leaf:
+        return False
+    stem, ext = leaf.rsplit(".", 1)
+    return bool(stem) and ext.lower() in ALLOWED_ASSET_EXTS
+
+
+class _LayoutAndAssetHTMLValidator(HTMLParser):
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=False)
+        self.stack: list[str] = []
+        self.main_open_count = 0
+        self.main_unclosed = False
+        self.layout_opens: list[tuple[int, str, list[str]]] = []
+        self.layout_closes: list[tuple[int, list[str]]] = []
+        self.external_loads: list[str] = []
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        t = tag.lower()
+        attr_map = {k.lower(): (v or "") for k, v in attrs}
+        if t == "script":
+            src = attr_map.get("src", "").strip()
+            if src.startswith(("http://", "https://")):
+                self.external_loads.append(f"<script src='{urlsplit(src).netloc}'>")
+        elif t == "link":
+            rel = attr_map.get("rel", "").lower()
+            href = attr_map.get("href", "").strip()
+            if href.startswith(("http://", "https://")) and any(
+                k in rel for k in ("stylesheet", "preconnect", "preload", "font")
+            ):
+                self.external_loads.append(f"<link rel='{rel}' href='{urlsplit(href).netloc}'>")
+        elif t == "img":
+            src = attr_map.get("src", "").strip()
+            if src.startswith(("http://", "https://")):
+                self.external_loads.append(f"<img src='{urlsplit(src).netloc}'>")
+
+        if t == "main":
+            self.main_open_count += 1
+        if t not in VOID_HTML_TAGS:
+            self.stack.append(t)
+
+    def handle_endtag(self, tag: str) -> None:
+        t = tag.lower()
+        if t in VOID_HTML_TAGS:
+            return
+        if t in self.stack:
+            while self.stack:
+                popped = self.stack.pop()
+                if popped == t:
+                    break
+
+    def handle_comment(self, data: str) -> None:
+        stripped = data.strip()
+        line = self.getpos()[0]
+        if stripped.startswith("od:layout"):
+            payload = stripped[len("od:layout") :].strip()
+            self.layout_opens.append((line, payload, list(self.stack)))
+        elif stripped == "/od:layout":
+            self.layout_closes.append((line, list(self.stack)))
+
+
+RAWTEXT_HTML_TAGS = {"script", "style", "textarea", "title"}
+
+
+def _check_html_layout_and_cdns(rel: str, text: str, errors: list[str]) -> None:
+    parser = _LayoutAndAssetHTMLValidator()
+    parser.feed(text)
+    for ext in parser.external_loads:
+        errors.append(f"{rel}: external runtime resource load detected ({ext}); self-host under assets/ instead")
+
+    if not parser.layout_opens and not parser.layout_closes:
+        return
+
+    if len(parser.layout_opens) != 1 or len(parser.layout_closes) != 1:
+        errors.append(
+            f"{rel}: expected exactly 1 <!-- od:layout {{\"key\":\"main\"}} --> and 1 <!-- /od:layout -->"
+        )
+        return
+
+    line, payload, open_stack = parser.layout_opens[0]
+    _, close_stack = parser.layout_closes[0]
+    try:
+        parsed = json.loads(payload)
+    except json.JSONDecodeError:
+        errors.append(f"{rel}:{line}: invalid JSON in <!-- od:layout {payload} -->")
+        return
+
+    if parsed != {"key": "main"}:
+        errors.append(f"{rel}:{line}: <!-- od:layout --> only permits {{\"key\":\"main\"}}, got {parsed}")
+    if any(t in RAWTEXT_HTML_TAGS for t in open_stack):
+        errors.append(
+            f"{rel}:{line}: <!-- od:layout {{\"key\":\"main\"}} --> cannot sit inside rawtext element {open_stack}"
+        )
+    if open_stack != close_stack:
+        errors.append(
+            f"{rel}:{line}: <!-- od:layout --> open/close markers cross unbalanced HTML tags ({open_stack} vs {close_stack})"
+        )
+
+    # Guard against split MiniJinja control blocks crossing open/close markers (PR #690 allows full block wrapping!)
+    idx_open = text.find("<!-- od:layout")
+    idx_close = text.find("<!-- /od:layout -->")
+    if idx_open >= 0 and idx_close > idx_open:
+        inner = text[idx_open:idx_close]
+        delta_if = len(re.findall(r"\{%-?\s*if\b", inner)) - len(re.findall(r"\{%-?\s*endif\b", inner))
+        delta_for = len(re.findall(r"\{%-?\s*for\b", inner)) - len(re.findall(r"\{%-?\s*endfor\b", inner))
+        if delta_if != 0 or delta_for != 0:
+            errors.append(
+                f"{rel}:{line}: <!-- od:layout --> splits an unbalanced MiniJinja control block across open/close markers"
+            )
+
+
+def _walk_fields_for_block_rules(
+    rel: str, fields: list[object], is_loop_target: bool, errors: list[str]
+) -> None:
+    for item in fields:
+        if not isinstance(item, dict):
+            continue
+        key = item.get("key")
+        ftype = item.get("type")
+        if isinstance(key, str) and key in RESERVED_BLOCK_FIELD_KEYS:
+            errors.append(f"{rel}: field key '{key}' is reserved by OpenDash C-SEC")
+        if is_loop_target:
+            if ftype in DISALLOWED_LOOP_FIELD_TYPES or item.get("options_source") is not None:
+                errors.append(
+                    f"{rel}: loop_item-compatible block cannot use field '{key}' of type '{ftype}' or options_source"
+                )
+        sub = item.get("fields")
+        if isinstance(sub, list):
+            _walk_fields_for_block_rules(rel, sub, is_loop_target, errors)
+
+
+def _walk_pattern_blocks(rel: str, nodes: object, errors: list[str]) -> None:
+    if not isinstance(nodes, list):
+        errors.append(f"{rel}: 'blocks' must be an array")
+        return
+    for node in nodes:
+        if not isinstance(node, dict):
+            errors.append(f"{rel}: block node must be an object")
+            continue
+        bid = node.get("block_id")
+        if isinstance(bid, str) and bid in PATTERN_DISALLOWED_CORE_BLOCKS:
+            errors.append(
+                f"{rel}: block '{bid}' is disallowed in ThemePattern context (place on page/template instead)"
+            )
+        children = node.get("children")
+        if isinstance(children, list):
+            _walk_pattern_blocks(rel, children, errors)
+
+
+def check_theme_dir(theme_dir: Path, opendash_bin: Path | None = None) -> dict[str, object]:
+    errors: list[str] = []
+    warnings: list[str] = []
+
+    manifest_path = theme_dir / "theme.json"
+    if not manifest_path.is_file():
+        return {"ok": False, "theme_dir": str(theme_dir), "errors": ["Missing theme.json"], "warnings": []}
+
+    try:
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    except Exception as exc:
+        return {"ok": False, "theme_dir": str(theme_dir), "errors": [f"theme.json parse error: {exc}"], "warnings": []}
+
+    if not isinstance(manifest, dict):
+        return {"ok": False, "theme_dir": str(theme_dir), "errors": ["theme.json must be a JSON object"], "warnings": []}
+
+    unknown_manifest = sorted(set(manifest.keys()) - MANIFEST_KEYS)
+    if unknown_manifest:
+        errors.append(f"theme.json: unknown fields rejected by ThemeManifest: {unknown_manifest}")
+
+    if manifest.get("manifest_version") != 1:
+        errors.append("theme.json: 'manifest_version' must equal 1")
+
+    theme_id = manifest.get("theme_id")
+    if not isinstance(theme_id, str) or not PACKAGE_ID_RE.fullmatch(theme_id):
+        errors.append(f"theme.json: invalid 'theme_id' ({theme_id!r})")
+        theme_id = ""
+
+    name = manifest.get("name")
+    if not isinstance(name, str) or not (1 <= len(name.strip()) <= 128):
+        errors.append("theme.json: 'name' must be 1..=128 chars")
+    if not isinstance(manifest.get("version"), str) or not manifest["version"].strip():
+        errors.append("theme.json: 'version' is required")
+
+    if not (theme_dir / "index.html").is_file():
+        errors.append("Missing required fallback root template 'index.html'")
+    if not (theme_dir / "404.html").is_file():
+        warnings.append("Missing recommended '404.html' template")
+    if not (theme_dir / "search.html").is_file():
+        warnings.append("Missing recommended 'search.html' template")
+
+    # Bidirectional functions.js <-> theme.json "functions"
+    has_functions_decl = manifest.get("functions") is not None
+    functions_js = theme_dir / "functions.js"
+    has_functions_file = functions_js.is_file()
+    if has_functions_decl != has_functions_file:
+        errors.append(
+            f"Bidirectional functions mismatch: theme.json functions={has_functions_decl} vs functions.js exists={has_functions_file}"
+        )
+    if has_functions_file:
+        js_src = functions_js.read_text(encoding="utf-8", errors="replace")
+        masked = JS_STRING_OR_COMMENT_RE.sub(lambda m: "\n" * m.group(0).count("\n"), js_src)
+        if JS_MODULE_SYNTAX_RE.search(masked):
+            errors.append("functions.js: Boa script mode forbids ES module 'export'/'import' syntax; use global `od.*`")
+
+    # Blocks check
+    blocks_dir = theme_dir / "blocks"
+    block_subdirs = (
+        sorted(p for p in blocks_dir.iterdir() if p.is_dir()) if blocks_dir.is_dir() else []
+    )
+    if block_subdirs and theme_id and not KEBAB_32_RE.fullmatch(theme_id):
+        errors.append(
+            f"theme.json: when blocks/ is non-empty, theme_id '{theme_id}' must be <= 32 lowercase kebab-case chars"
+        )
+    for bdir in block_subdirs:
+        bjson = bdir / "block.json"
+        rel_bjson = bjson.relative_to(theme_dir).as_posix()
+        if not bjson.is_file():
+            errors.append(f"blocks/{bdir.name}: missing block.json")
+            continue
+        try:
+            bschema = json.loads(bjson.read_text(encoding="utf-8"))
+        except Exception as exc:
+            errors.append(f"{rel_bjson}: invalid JSON ({exc})")
+            continue
+        if not isinstance(bschema, dict):
+            errors.append(f"{rel_bjson}: block.json must be an object")
+            continue
+        if "block_id" in bschema or "template" in bschema:
+            errors.append(
+                f"{rel_bjson}: legacy keys 'block_id'/'template' found; use BlockSchema V1 'schema_version': 1, 'id', and 'render'"
+            )
+        unknown_b = sorted(set(bschema.keys()) - BLOCK_SCHEMA_KEYS)
+        if unknown_b:
+            errors.append(f"{rel_bjson}: unknown BlockSchema fields: {unknown_b}")
+        if bschema.get("schema_version") != 1:
+            errors.append(f"{rel_bjson}: 'schema_version' must equal 1")
+        expected_id = f"{theme_id}/{bdir.name}"
+        if theme_id and bschema.get("id") != expected_id:
+            errors.append(f"{rel_bjson}: 'id' must equal '{expected_id}', got {bschema.get('id')!r}")
+        if bschema.get("category") not in BLOCK_CATEGORIES:
+            errors.append(f"{rel_bjson}: invalid 'category' ({bschema.get('category')!r})")
+        render_rel = bschema.get("render")
+        if not isinstance(render_rel, str) or not (bdir / render_rel).is_file():
+            errors.append(f"{rel_bjson}: 'render' file {render_rel!r} does not exist in {bdir.name}/")
+        ctxs = bschema.get("allowed_contexts")
+        is_loop = isinstance(ctxs, list) and "loop_item" in ctxs and "!loop_item" not in ctxs
+        fields = bschema.get("fields")
+        if isinstance(fields, list):
+            _walk_fields_for_block_rules(rel_bjson, fields, is_loop, errors)
+
+    # Root HTML & page-layouts/*.html checks
+    html_templates = sorted(theme_dir.glob("*.html"))
+    layouts_dir = theme_dir / "page-layouts"
+    if layouts_dir.is_dir():
+        html_templates.extend(sorted(layouts_dir.glob("*.html")))
+    for tpl in html_templates:
+        rel = tpl.relative_to(theme_dir).as_posix()
+        _check_html_layout_and_cdns(rel, tpl.read_text(encoding="utf-8", errors="replace"), errors)
+
+    # template-part/*.html checks
+    part_formats = manifest.get("part_formats") if isinstance(manifest.get("part_formats"), dict) else {}
+    parts_map = manifest.get("parts") if isinstance(manifest.get("parts"), dict) else {}
+    file_to_part_key = {v: k for k, v in parts_map.items() if isinstance(v, str)}
+    parts_dir = theme_dir / "template-part"
+    if parts_dir.is_dir():
+        for pfile in sorted(parts_dir.rglob("*.html")):
+            rel = pfile.relative_to(theme_dir).as_posix()
+            src = pfile.read_text(encoding="utf-8", errors="replace")
+            low = src.lower()
+            if "<!doctype" in low or "<html" in low:
+                errors.append(f"{rel}: template-part cannot contain <!doctype> or <html>")
+            pkey = file_to_part_key.get(rel, pfile.stem)
+            if part_formats.get(pkey) == "blocks":
+                trimmed = src.strip()
+                if trimmed and not (trimmed.startswith("<!-- od:") and trimmed.endswith("-->")):
+                    errors.append(f"{rel}: part '{pkey}' declared as 'blocks' must contain only <!-- od:... --> comments")
+            _check_html_layout_and_cdns(rel, src, errors)
+
+    # Blocks render.html CDN checks
+    for bdir in block_subdirs:
+        rfile = bdir / "render.html"
+        if rfile.is_file():
+            rel = rfile.relative_to(theme_dir).as_posix()
+            _check_html_layout_and_cdns(rel, rfile.read_text(encoding="utf-8", errors="replace"), errors)
+
+    # Patterns checks
+    explicit_pattern_files = {
+        p.get("file")
+        for p in (manifest.get("patterns") or [])
+        if isinstance(p, dict) and isinstance(p.get("file"), str)
+    }
+    patterns_dir = theme_dir / "patterns"
+    if patterns_dir.is_dir():
+        for pat in sorted(patterns_dir.glob("*.json")):
+            rel = pat.relative_to(theme_dir).as_posix()
+            if rel not in explicit_pattern_files and not SNAKE_KEY_RE.fullmatch(pat.stem):
+                errors.append(
+                    f"{rel}: hyphenated pattern filename is ignored by auto-discovery unless explicitly listed in theme.json patterns[]"
+                )
+            try:
+                pdata = json.loads(pat.read_text(encoding="utf-8"))
+            except Exception as exc:
+                errors.append(f"{rel}: invalid JSON ({exc})")
+                continue
+            if not isinstance(pdata, dict):
+                errors.append(f"{rel}: pattern root must be a JSON object")
+                continue
+            unknown_p = sorted(set(pdata.keys()) - PATTERN_KEYS)
+            if unknown_p:
+                errors.append(f"{rel}: unknown pattern keys rejected by ThemePatternFile: {unknown_p}")
+            if pdata.get("schema_version") != 1:
+                errors.append(f"{rel}: 'schema_version' must equal 1")
+            _walk_pattern_blocks(rel, pdata.get("blocks"), errors)
+
+    # Assets path & CSS external URL checks
+    assets_dir = theme_dir / "assets"
+    if assets_dir.is_dir():
+        for afile in sorted(p for p in assets_dir.rglob("*") if p.is_file()):
+            rel = afile.relative_to(theme_dir).as_posix()
+            if not valid_theme_asset_path(rel):
+                errors.append(f"{rel}: violates valid_theme_asset_path naming or extension allowlist")
+            if afile.suffix.lower() == ".css":
+                css_text = afile.read_text(encoding="utf-8", errors="replace")
+                for m in CSS_EXTERNAL_URL_RE.finditer(css_text):
+                    errors.append(f"{rel}: external CSS @import/url load ({urlsplit(m.group(1)).netloc}) is disallowed")
+
+    cli_result = None
+    if opendash_bin is not None:
+        proc = subprocess.run(
+            [str(opendash_bin), "check", "theme", str(theme_dir)],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        cli_result = {"exit_code": proc.returncode, "output": (proc.stdout or proc.stderr).strip()}
+        if proc.returncode != 0:
+            errors.append(f"opendash check theme failed: {cli_result['output']}")
+
+    return {
+        "ok": len(errors) == 0,
+        "theme_id": theme_id,
+        "theme_dir": str(theme_dir),
+        "errors": errors,
+        "warnings": warnings,
+        "cli_check": cli_result,
+    }
+
+
+class _SelfTests(unittest.TestCase):
+    def _write_minimal_valid_theme(self, root: Path) -> None:
+        (root / "theme.json").write_text(
+            json.dumps(
+                {
+                    "manifest_version": 1,
+                    "theme_id": "acme-theme",
+                    "name": "Acme Theme",
+                    "version": "1.0.0",
+                    "part_formats": {"header": "blocks"},
+                }
+            ),
+            encoding="utf-8",
+        )
+        (root / "index.html").write_text(
+            "<!doctype html><html><head>{{ od_head() }}</head><body>"
+            '<main><!-- od:layout {"key":"main"} --><!-- /od:layout --></main>'
+            "{{ od_footer() }}</body></html>",
+            encoding="utf-8",
+        )
+        (root / "404.html").write_text("<!doctype html><html><body><main><h1>404</h1></main></body></html>", encoding="utf-8")
+        (root / "search.html").write_text("<!doctype html><html><body><main><h1>Search</h1></main></body></html>", encoding="utf-8")
+        (root / "template-part").mkdir()
+        (root / "template-part" / "header.html").write_text(
+            '<!-- od:core/section {"id":"h1","props":{"tag":"header"}} --><!-- /od:core/section -->',
+            encoding="utf-8",
+        )
+
+    def test_valid_theme_passes(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self._write_minimal_valid_theme(root)
+            # PR #690 flexible od:layout inside container & tailwind runtime field are valid
+            (root / "index.html").write_text(
+                "<!doctype html><html><head>{{ od_head() }}</head><body>"
+                '<main><div class="container"><!-- od:layout {"key":"main"} --><!-- /od:layout --></div></main>'
+                "{{ od_footer() }}</body></html>",
+                encoding="utf-8",
+            )
+            res = check_theme_dir(root)
+            self.assertTrue(res["ok"], res)
+
+    def test_catches_common_stitch_to_theme_mistakes(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self._write_minimal_valid_theme(root)
+            # 1. Split <div> crossing od:layout open/close + CDN script
+            (root / "index.html").write_text(
+                '<!doctype html><html><head><script src="https://cdn.tailwindcss.com"></script></head>'
+                '<body><main><div><!-- od:layout {"key":"main"} --></div><!-- /od:layout --></main></body></html>',
+                encoding="utf-8",
+            )
+            # 2. Legacy block.json keys + reserved field
+            bdir = root / "blocks" / "hero"
+            bdir.mkdir(parents=True)
+            (bdir / "block.json").write_text(
+                json.dumps(
+                    {
+                        "block_id": "acme-theme/hero",
+                        "title": "Hero",
+                        "category": "marketing",
+                        "template": "render.html",
+                        "fields": [{"key": "children_html", "type": "text"}],
+                    }
+                ),
+                encoding="utf-8",
+            )
+            # 3. Disallowed core/menu inside pattern + undeclared hyphenated pattern
+            pdir = root / "patterns"
+            pdir.mkdir()
+            (pdir / "bad-name.json").write_text(
+                json.dumps(
+                    {
+                        "schema_version": 1,
+                        "blocks": [{"id": "n1", "block_id": "core/menu", "props": {}}],
+                    }
+                ),
+                encoding="utf-8",
+            )
+            # 4. Unpaired functions.js with ES export
+            (root / "functions.js").write_text("export function init() {}", encoding="utf-8")
+
+            res = check_theme_dir(root)
+            self.assertFalse(res["ok"])
+            joined = "\n".join(res["errors"])  # type: ignore[arg-type]
+            self.assertIn("external runtime resource load", joined)
+            self.assertIn("unbalanced HTML tags", joined)
+            self.assertIn("legacy keys 'block_id'/'template'", joined)
+            self.assertIn("children_html", joined)
+            self.assertIn("hyphenated pattern filename", joined)
+            self.assertIn("core/menu", joined)
+            self.assertIn("Bidirectional functions mismatch", joined)
+            self.assertIn("forbids ES module", joined)
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="Validate an OpenDash Theme V1 folder.")
+    parser.add_argument("theme_dir", nargs="?", help="Path to theme directory.")
+    parser.add_argument("--opendash-bin", help="Optional path to `opendash` binary to run `check theme`.")
+    parser.add_argument("--json", action="store_true", help="Print JSON output.")
+    parser.add_argument("--self-test", action="store_true", help="Run built-in unit tests.")
+    args = parser.parse_args(argv)
+
+    if args.self_test:
+        suite = unittest.defaultTestLoader.loadTestsFromTestCase(_SelfTests)
+        result = unittest.TextTestRunner(verbosity=2).run(suite)
+        return 0 if result.wasSuccessful() else 1
+
+    if not args.theme_dir:
+        parser.error("<theme_dir> or --self-test is required.")
+
+    obin = Path(args.opendash_bin) if args.opendash_bin else None
+    report = check_theme_dir(Path(args.theme_dir), obin)
+    print(json.dumps(report, indent=2, ensure_ascii=False))
+    return 0 if report["ok"] else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -1,0 +1,98 @@
+# OpenDash Theme Package & Manifest Contract (Format V1)
+
+## 1. Canonical Folder Layout (`themes/<slug>/`)
+
+```text
+<slug>/
+├── theme.json                         # Required: ThemeManifest V1 (manifest_version: 1)
+├── index.html                         # Required fallback root template
+├── single.html                        # Recommended generic single entry template
+├── page.html                          # Generic static page template
+├── archive.html                       # Generic archive template
+├── taxonomy.html                      # Generic taxonomy archive template
+├── search.html                        # Search results route (?s=...)
+├── 404.html                           # Not Found route
+├── single-<cpt>.html                  # Optional CPT single (or single-<cpt>--<slug>.html)
+├── archive-<cpt>.html                 # Optional CPT archive
+├── page-<slug>.html                   # Optional slug-targeted page template
+├── taxonomy-<tax>.html                # Optional taxonomy (or taxonomy-<tax>--<slug>.html)
+├── functions.js                       # Optional Boa JS hooks/filters/routes (must match "functions" in theme.json)
+├── template-part/
+│   ├── header.html                    # Shared header (blocks or html fragment; NEVER <!doctype>/<html>)
+│   ├── footer.html                    # Shared footer
+│   └── <kebab-part>.html              # Additional parts (rendered via {{ od_part("<kebab-part>") }})
+├── page-layouts/
+│   ├── default.html                   # Full HTML5 wrapper with <main><!-- od:layout {"key":"main"} -->
+│   ├── full-width.html                # Auto-normalizes hyphen to key "full_width"
+│   ├── landing.html
+│   └── canvas.html                    # Optional chrome: "none" in theme.json
+├── blocks/
+│   └── <kebab-slug>/
+│       ├── block.json                 # BlockSchema V1 (id: "<theme_id>/<kebab-slug>")
+│       └── render.html                # MiniJinja block template
+├── patterns/
+│   └── <snake_or_declared>.json       # ThemePatternFile (schema_version: 1, blocks: [...])
+├── assets/
+│   ├── screenshot.webp                # Or .png (referenced by "screenshot" in theme.json)
+│   ├── style.css
+│   ├── site.mjs
+│   └── fonts/
+│       ├── FONT-LICENSES.txt
+│       └── *.woff2
+└── languages/
+    ├── <text_domain>.pot
+    ├── <text_domain>-<locale>.po
+    └── <text_domain>-<locale>.mo
+```
+
+## 2. `ThemeManifest` Top-Level Fields (`theme.json`)
+
+`ThemeManifest` uses `#[serde(deny_unknown_fields)]` — any unknown key fails validation immediately.
+
+<!-- contract:theme-manifest-fields:start -->
+| Field | Required | Type & Rules |
+| --- | --- | --- |
+| `manifest_version` | Yes | Integer `1` |
+| `theme_id` | Yes | Package ID (`^[a-z0-9][a-z0-9_-]{1,62}$`). **Important:** When `blocks/` is non-empty, `theme_id` must be `<= 32` lowercase `kebab-case` characters (`[a-z0-9-]`) so `<theme_id>/<block>` stays valid! |
+| `name` | Yes | Display title (`1..=128` chars) |
+| `version` | Yes | SemVer string (`"1.0.0"`) |
+| `default_locale` | No | Lowercase locale code (`"en"`, `"vi"`) |
+| `text_domain` | No | Translation catalog domain (usually matches `theme_id`) |
+| `description` | No | Concise theme summary |
+| `author` | No | String or `{ "name", "url" }` object |
+| `homepage` | No | `https://...` URL |
+| `license` | No | License identifier or `"Open Source"` |
+| `tags` | No | Array of lowercase category tags |
+| `screenshot` | No | Relative asset path (`"assets/screenshot.webp"` or `.png`) |
+| `core_tailwind` | No | Boolean (default `true`; injects static `opendash-tailwind.css` when `tailwind` is omitted). |
+| `tailwind` | No | `"core" \| "runtime" \| "none"`. Set `"runtime"` to enable OpenDash's **offline zero-Node Tailwind CSS v4 browser runtime** (`/assets/opendash-tailwind-runtime.js`) supporting arbitrary utilities and `<style type="text/tailwindcss">@theme { ... }</style>` (ideal for Stitch themes!). |
+| `recent_posts_limit` | No | Optional integer cap (`1..=24`) for global `recent_posts` template context |
+| `design_tokens` | No | `{ colors, fonts, radii, spacing, shadows }` compiled to `:root { --od-<group>-<key>: ... }` |
+| `templates` | No* | Explicit `ThemeTemplateDecl[]` (merged with root `.html` auto-discovery) |
+| `parts` | No* | Map `part_key -> "template-part/<kebab>.html"` (merged with `template-part/*.html` auto-discovery) |
+| `part_formats` | No | Map `part_key -> "blocks" \| "html"` (`"blocks"` enables visual editing in Studio Mode 1) |
+| `part_editor` | No | Map `part_key -> { label, group: "primary"\|"advanced", data_context: "site"\|"entry", preview_target }` |
+| `page_layouts` | No* | Array of `{ key, label, file, chrome?: "default"\|"none" }` (merged with `page-layouts/*.html`) |
+| `patterns` | No* | Array of `{ key, title, category, description?, preview_asset?, file }` |
+| `assets` | No* | Allowlisted `assets/...` paths (auto-discovered for folder themes; explicitly populated on pack) |
+| `styles` | No | Enqueued stylesheets (`{ handle, src, media? }`) injected by `{{ od_head() }}` |
+| `scripts` | No | Enqueued scripts (`{ handle, src, location?: "head"\|"footer", strategy?: "defer"\|"async"\|"blocking", module?: bool }`) |
+| `options` | No | Array of Unified `FieldSpec` items exposed in **Customize Studio → Options** |
+| `menus` | No | Array of menu slot keys (`["primary", "footer_links"]`) or slot descriptor objects |
+| `sample` | No | Optional Studio preview sample hints |
+| `declarations` | No | `{ content_types, taxonomy_definitions, field_groups }` registered while theme is active (data preserved on switch!) |
+| `field_groups` | No | Optional top-level field group declarations |
+| `admin_extensions` | No | Optional declarative Admin UI customizations |
+| `functions` | No | `ThemeFunctionsSpec` object (`{}` minimum). **Bidirectional rule:** `"functions"` must be present in `theme.json` **iff** `functions.js` exists at the theme root! |
+<!-- contract:theme-manifest-fields:end -->
+
+## 3. Auto-Discovery & Naming Pitfalls
+
+1. **Root Templates:** `index.html`, `single.html`, `archive.html`, `page.html`, `singular.html`, `search.html`, `404.html`, `taxonomy.html`, `single-<cpt>.html`, `single-<cpt>--<slug>.html`, `archive-<cpt>.html`, `page-<slug>.html`, `taxonomy-<tax>.html`, `taxonomy-<tax>--<slug>.html` are auto-discovered.
+   - Do **not** create both `page-about.html` and `single-page--about.html` without explicit disambiguation (both target `single:type:page:slug:about`).
+   - Root `header.html` / `footer.html` are **ignored** by root template discovery — place parts inside `template-part/header.html` and `template-part/footer.html`.
+2. **Patterns (`patterns/*.json`):**
+   - Auto-discovery only picks up `patterns/<snake_key>.json` where `<snake_key>` is `valid_snake_key` (`[a-z0-9_]+`).
+   - If you name files with hyphens (e.g. `patterns/home-landing.json`), you **must** declare them explicitly in `theme.json` `patterns[]` with a `snake_case` `key` (`"key": "home_landing", "file": "patterns/home-landing.json"`).
+3. **Static Asset Paths (`valid_theme_asset_path`):**
+   - Must start with `assets/`, ASCII only, max 240 chars after `assets/`, directories `[a-z0-9_-]+`, filenames `[a-z0-9_.-]` (not starting with `.`, no `..`), and allowed extensions: `css`, `txt`, `js`, `mjs`, `svg`, `png`, `jpg`, `jpeg`, `webp`, `gif`, `avif`, `ico`, `webmanifest`, `mp4`, `webm`, `json`, `map`, `woff2`, `woff`, `ttf`, `otf`.
