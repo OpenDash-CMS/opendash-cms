@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { listFieldGroups } from '../../api/content.ts';
 import type { FieldGroupRecord } from '../content/types.ts';
 import { __, useI18n } from '../../i18n/index.tsx';
+import { AdminAlert, AdminButton } from '../../components/AdminPrimitives.tsx';
 import { FieldGroupEditorPage } from './FieldGroupEditorPage.tsx';
 import { FieldGroupsListPage } from './FieldGroupsListPage.tsx';
 
@@ -72,11 +73,10 @@ export const FieldGroupsWorkspace: React.FC<FieldGroupsWorkspaceProps> = ({
     if (!found) {
       return (
         <div className="space-y-3">
-          <p className="text-sm text-rose-700">{__("Field group \"{{value1}}\" was not found.", { value1: selectedGroupKey })}</p>
-          <button type="button" onClick={() => onNavigateHash('#/content-structure/field-groups')}
-            className="text-xs font-medium text-od-accent hover:underline">
+          <AdminAlert tone="warning">{__("Field group \"{{value1}}\" was not found.", { value1: selectedGroupKey })}</AdminAlert>
+          <AdminButton type="button" variant="secondary" size="sm" onClick={() => onNavigateHash('#/content-structure/field-groups')}>
             {__("Back to list")}
-          </button>
+          </AdminButton>
         </div>
       );
     }

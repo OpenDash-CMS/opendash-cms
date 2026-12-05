@@ -59,68 +59,67 @@ export const OAuthAppsPanel: React.FC<OAuthAppsPanelProps> = ({ csrfToken, onApi
             {__('Applications registered via OAuth 2.1 / Dynamic Client Registration.')}
           </p>
         </div>
-        <AdminButton variant="secondary" size="sm" disabled={loading || busy} onClick={() => void refresh()}>
+        <AdminButton variant="secondary" size="sm" loading={loading} disabled={busy} onClick={() => void refresh()}>
           {__('Refresh')}
         </AdminButton>
       </div>
 
-      <div className="w-full overflow-x-auto rounded-xl border border-zinc-200 bg-white">
-        <table className="w-full min-w-[520px] text-left text-sm">
-          <thead className="border-b border-zinc-200 bg-zinc-50 text-xs font-semibold uppercase tracking-wider text-zinc-600">
-            <tr>
-              <th className="px-3 py-2.5">{__('Application')}</th>
-              <th className="px-3 py-2.5">{__('Scopes')}</th>
-              <th className="px-3 py-2.5">{__('Status')}</th>
-              <th className="px-3 py-2.5">{__('Actions')}</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-zinc-100">
-            {clients.map((c) => (
-              <tr key={c.client_id}>
-                <td className="px-3 py-2.5">
-                  <div className="font-medium text-zinc-950">{c.client_name}</div>
-                  <div className="text-xs text-zinc-500">{c.client_id}</div>
-                </td>
-                <td className="px-3 py-2.5">
-                  <div className="flex flex-wrap gap-1">
-                    {c.scopes.map((s) => (
-                      <AdminBadge key={s} tone={s === 'theme_code:write' || s === 'plugin_code:write' ? 'warning' : 'neutral'}>
-                        {s}
-                      </AdminBadge>
-                    ))}
-                  </div>
-                </td>
-                <td className="px-3 py-2.5">
-                  {c.revoked_at ? (
-                    <AdminBadge tone="danger">{__('Revoked')}</AdminBadge>
-                  ) : (
-                    <AdminBadge tone="success">{__('Active')}</AdminBadge>
-                  )}
-                </td>
-                <td className="px-3 py-2.5">
-                  {!c.revoked_at && (
-                    <AdminButton
-                      variant="danger"
-                      size="sm"
-                      disabled={busy || !csrfToken}
-                      onClick={() => setRevoking(c)}
-                    >
-                      {__('Revoke')}
-                    </AdminButton>
-                  )}
-                </td>
-              </tr>
-            ))}
-            {!loading && clients.length === 0 && (
+      {clients.length === 0 ? (
+        <div className="rounded-xl border border-dashed border-zinc-200 bg-zinc-50/50 px-4 py-8 text-center text-sm text-zinc-500">
+          {loading ? __('Loading…') : __('No connected OAuth applications.')}
+        </div>
+      ) : (
+        <div className="w-full overflow-x-auto rounded-xl border border-zinc-200 bg-white">
+          <table className="w-full min-w-[520px] text-left text-sm">
+            <thead className="border-b border-zinc-200 bg-zinc-50 text-xs font-semibold uppercase tracking-wider text-zinc-600">
               <tr>
-                <td colSpan={4} className="px-3 py-4 text-center text-sm text-zinc-500">
-                  {__('No connected OAuth applications.')}
-                </td>
+                <th className="whitespace-nowrap px-3 py-2.5">{__('Application')}</th>
+                <th className="whitespace-nowrap px-3 py-2.5">{__('Scopes')}</th>
+                <th className="whitespace-nowrap px-3 py-2.5">{__('Status')}</th>
+                <th className="whitespace-nowrap px-3 py-2.5">{__('Actions')}</th>
               </tr>
-            )}
-          </tbody>
-        </table>
-      </div>
+            </thead>
+            <tbody className="divide-y divide-zinc-100">
+              {clients.map((c) => (
+                <tr key={c.client_id}>
+                  <td className="px-3 py-2.5">
+                    <div className="font-medium text-zinc-950">{c.client_name}</div>
+                    <div className="text-xs text-zinc-500">{c.client_id}</div>
+                  </td>
+                  <td className="px-3 py-2.5">
+                    <div className="flex flex-wrap gap-1">
+                      {c.scopes.map((s) => (
+                        <AdminBadge key={s} tone={s === 'theme_code:write' || s === 'plugin_code:write' ? 'warning' : 'neutral'}>
+                          {s}
+                        </AdminBadge>
+                      ))}
+                    </div>
+                  </td>
+                  <td className="px-3 py-2.5">
+                    {c.revoked_at ? (
+                      <AdminBadge tone="danger">{__('Revoked')}</AdminBadge>
+                    ) : (
+                      <AdminBadge tone="success">{__('Active')}</AdminBadge>
+                    )}
+                  </td>
+                  <td className="px-3 py-2.5">
+                    {!c.revoked_at && (
+                      <AdminButton
+                        variant="danger"
+                        size="sm"
+                        disabled={busy || !csrfToken}
+                        onClick={() => setRevoking(c)}
+                      >
+                        {__('Revoke')}
+                      </AdminButton>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
 
       <ConfirmDialog
         open={revoking !== null}

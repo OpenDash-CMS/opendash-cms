@@ -5,7 +5,7 @@ import type { PublicCspMode, UnfilteredHtmlPolicy } from '../../types.ts';
 
 const FIELD_CLASS =
   'h-9 w-full max-w-xl rounded-md border border-zinc-300 bg-white px-3 text-sm text-zinc-900 ' +
-  'focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-od-accent';
+  'focus:border-od-accent focus:outline-none disabled:opacity-50';
 
 interface Props {
   draft: GeneralSettingsDraft;
@@ -34,7 +34,7 @@ export function GeneralSecurityPolicyFields({
     { value: 'none', text: __('Disabled (Sanitize all rich-text & HTML blocks)') },
   ];
   return (
-    <div className="space-y-4 border-t border-zinc-200 pt-4">
+    <div className="max-w-xl space-y-4 border-t border-zinc-200 pt-4">
       {recoverySafeMode && (
         <AdminAlert tone="warning" className="max-w-xl" data-testid="recovery-safe-mode-policy-warning">
           {__('Recovery safe mode is active. Public CSP is forced to Strict and unfiltered HTML is disabled.')}

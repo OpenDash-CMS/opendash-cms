@@ -149,25 +149,25 @@ export const RestorePanel: React.FC<RestorePanelProps> = ({ csrfToken, onApiErro
   };
 
   return (
-    <section className="space-y-4">
+    <section className="min-w-0 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h3 className="text-base font-semibold text-zinc-950">{_x("Restore & safe mode", "feature.operations")}</h3>
           <p className="mt-0.5 text-sm text-zinc-600">{__("Choose a server backup or upload a package")}{' '}<code className="text-xs">.odbackup.age</code>{' '}{__("to rebuild in a separate directory, or unlock safe mode after starting the new root.")}</p>
         </div>
-        <AdminButton variant="secondary" size="sm" disabled={loading || busy} onClick={() => void loadRecoveryStatus()}>{__("Refresh")}</AdminButton>
+        <AdminButton variant="secondary" size="sm" loading={loading} disabled={busy} onClick={() => void loadRecoveryStatus()}>{__("Refresh")}</AdminButton>
       </div>
 
       {loading && <p role="status" className="text-sm text-zinc-500">{__("Loading backups and recovery status…")}</p>}
       {recovery && (
-        <div className={`space-y-1.5 rounded-xl border p-3.5 text-xs ${recovery.safe_mode ? 'border-amber-200 bg-amber-50 text-amber-900' : 'border-zinc-200 bg-zinc-50 text-zinc-700'}`}>
+        <div className={`min-w-0 space-y-1.5 rounded-xl border p-3.5 text-xs ${recovery.safe_mode ? 'border-amber-200 bg-amber-50 text-amber-900' : 'border-zinc-200 bg-zinc-50 text-zinc-700'}`}>
           <div className="flex flex-wrap items-center gap-2 font-semibold">
             <AdminBadge tone={recovery.safe_mode ? 'warning' : 'success'}>
               {recovery.safe_mode ? __("SAFE MODE") : __("Normal operation")}
             </AdminBadge>
             {recovery.safe_mode && <span>{__("Public pages are noindex; contact, plugins and email notifications are temporarily disabled")}</span>}
           </div>
-          <div>{__("Site root:")}{' '}<code className="font-mono">{recovery.site_root}</code></div>
+          <div className="min-w-0 break-words">{__("Site root:")}{' '}<code className="break-all font-mono">{recovery.site_root}</code></div>
           {recovery.ready_marker && (
             <div>
               {__("Restored files ready: {{count}}", { count: recovery.ready_marker.file_count })}
@@ -180,7 +180,7 @@ export const RestorePanel: React.FC<RestorePanelProps> = ({ csrfToken, onApiErro
       {notice && <AdminAlert tone="success">{notice}</AdminAlert>}
 
       {recovery?.safe_mode && recovery.expected_generation && (
-        <form onSubmit={handleActivate} className="max-w-xl space-y-3 rounded-xl border border-amber-200 bg-white p-4">
+        <form onSubmit={handleActivate} className="max-w-2xl space-y-3 rounded-xl border border-amber-200 bg-amber-50/40 p-4">
           <div className="text-sm font-semibold text-zinc-900">{__("Activate operation after restore")}</div>
           <div className="flex flex-wrap items-end gap-2.5">
             <label className="flex min-w-[220px] flex-1 flex-col gap-1 text-xs font-medium text-zinc-700">
@@ -189,7 +189,7 @@ export const RestorePanel: React.FC<RestorePanelProps> = ({ csrfToken, onApiErro
                 type="password"
                 value={adminPassword} disabled={busy}
                 onChange={(e) => setAdminPassword(e.target.value)}
-                className="h-9 w-full rounded-md border border-zinc-300 bg-white px-2.5 text-sm text-zinc-900"
+                className="h-9 w-full rounded-md border border-zinc-300 bg-white px-3 text-sm text-zinc-900 focus:border-od-accent focus:outline-none"
                 placeholder={__("Enter the current administrator password")}
               />
             </label>
@@ -198,38 +198,89 @@ export const RestorePanel: React.FC<RestorePanelProps> = ({ csrfToken, onApiErro
         </form>
       )}
 
-      <form onSubmit={handleRestoreUploadAndRun} className="max-w-2xl space-y-3 rounded-xl border border-zinc-200 bg-white p-4">
+      <form onSubmit={handleRestoreUploadAndRun} className="max-w-2xl space-y-4 rounded-xl border border-zinc-200 bg-zinc-50/50 p-4">
         <div className="text-sm font-semibold text-zinc-900">{__("Restore from .odbackup.age package")}</div>
-        <fieldset disabled={locked} className="flex flex-wrap gap-4 text-sm" aria-label={__("Backup source")}>
-          <label><input type="radio" name="restore-source" value="server" checked={source === 'server'} onChange={() => setSource('server')} /> {__("Server backup")}</label>
-          <label><input type="radio" name="restore-source" value="upload" checked={source === 'upload'} onChange={() => setSource('upload')} /> {__("Upload file")}</label>
-        </fieldset>
-        {source === 'server' && <label className="flex flex-col gap-1 text-sm">{__("Choose a server backup")}
-          <select className="h-9 rounded-md border border-zinc-300 bg-white px-2" data-testid="restore-server-artifact" disabled={locked || loading} value={artifactId} onChange={event => setArtifactId(event.target.value)}>
-            <option value="">{__("Select a backup")}</option>
-            {artifacts.map(item => <option key={item.id} value={item.id}>{item.filename} · {formatMediaDate(item.created_at)} · {formatMediaBytes(item.size_bytes)}</option>)}
-          </select>
-          {!loading && !artifacts.length && <span className="text-xs text-zinc-500">{__("No server backups available. Create a backup or upload a file.")}</span>}
-        </label>}
-        <div className="grid gap-3 sm:grid-cols-2">
-          {source === 'upload' && <div className="flex flex-col gap-1 text-xs font-medium text-zinc-700">
-            <span>{__("Backup file (.odbackup.age)")}</span>
-            <UploadFileButton
-              accept=".age,.odbackup.age"
-              disabled={locked}
-              buttonLabel={__("Choose backup file")}
-              selectedFileName={selectedFile?.name ?? null}
-              ariaLabel={__("Backup file (.odbackup.age)")}
-              onChange={(e) => setSelectedFile(e.target.files?.[0] ?? null)}
+        <fieldset disabled={locked} className="m-0 flex flex-wrap gap-3 border-0 p-0 text-sm" aria-label={__("Backup source")}>
+          <label
+            className={`inline-flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-sm font-medium transition-colors ${
+              source === 'server'
+                ? 'border-od-accent bg-od-accent-soft/50 text-zinc-950'
+                : 'border-zinc-200 bg-white text-zinc-700 hover:border-zinc-300'
+            }`}
+          >
+            <input
+              type="radio"
+              name="restore-source"
+              value="server"
+              checked={source === 'server'}
+              onChange={() => setSource('server')}
+              className="h-4 w-4 shrink-0 border-zinc-300 accent-od-accent"
             />
-          </div>}
+            <span>{__("Server backup")}</span>
+          </label>
+          <label
+            className={`inline-flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-sm font-medium transition-colors ${
+              source === 'upload'
+                ? 'border-od-accent bg-od-accent-soft/50 text-zinc-950'
+                : 'border-zinc-200 bg-white text-zinc-700 hover:border-zinc-300'
+            }`}
+          >
+            <input
+              type="radio"
+              name="restore-source"
+              value="upload"
+              checked={source === 'upload'}
+              onChange={() => setSource('upload')}
+              className="h-4 w-4 shrink-0 border-zinc-300 accent-od-accent"
+            />
+            <span>{__("Upload file")}</span>
+          </label>
+        </fieldset>
+        {source === 'server' && (
+          <label className="flex flex-col gap-1 text-xs font-medium text-zinc-700">
+            <span>{__("Choose a server backup")}</span>
+            <select
+              className="h-9 w-full rounded-md border border-zinc-300 bg-white px-2.5 text-sm font-normal text-zinc-900 focus:border-od-accent focus:outline-none"
+              data-testid="restore-server-artifact"
+              disabled={locked || loading}
+              value={artifactId}
+              onChange={(event) => setArtifactId(event.target.value)}
+            >
+              <option value="">{__("Select a backup")}</option>
+              {artifacts.map((item) => (
+                <option key={item.id} value={item.id}>
+                  {item.filename} · {formatMediaDate(item.created_at)} · {formatMediaBytes(item.size_bytes)}
+                </option>
+              ))}
+            </select>
+            {!loading && !artifacts.length && (
+              <span className="font-normal text-zinc-500">{__("No server backups available. Create a backup or upload a file.")}</span>
+            )}
+          </label>
+        )}
+        <div className={source === 'upload' ? 'grid gap-3 sm:grid-cols-2' : 'space-y-3'}>
+          {source === 'upload' && (
+            <div className="flex flex-col gap-1 text-xs font-medium text-zinc-700">
+              <span>{__("Backup file (.odbackup.age)")}</span>
+              <UploadFileButton
+                accept=".age,.odbackup.age"
+                disabled={locked}
+                buttonLabel={__("Choose backup file")}
+                selectedFileName={selectedFile?.name ?? null}
+                ariaLabel={__("Backup file (.odbackup.age)")}
+                size="md"
+                onChange={(e) => setSelectedFile(e.target.files?.[0] ?? null)}
+              />
+            </div>
+          )}
           <label className="flex flex-col gap-1 text-xs font-medium text-zinc-700">
             <span>{__("Decryption passphrase")}</span>
             <input
               type="password"
-              value={passphrase} disabled={locked}
+              value={passphrase}
+              disabled={locked}
               onChange={(e) => setPassphrase(e.target.value)}
-              className="h-9 w-full rounded-md border border-zinc-300 bg-white px-2.5 text-sm text-zinc-900"
+              className="h-9 w-full rounded-md border border-zinc-300 bg-white px-3 text-sm font-normal text-zinc-900 focus:border-od-accent focus:outline-none"
               placeholder={__("Backup package passphrase")}
             />
           </label>
@@ -239,13 +290,19 @@ export const RestorePanel: React.FC<RestorePanelProps> = ({ csrfToken, onApiErro
             <span>{__("Note (optional)")}</span>
             <input
               type="text"
-              value={reason} disabled={locked}
+              value={reason}
+              disabled={locked}
               onChange={(e) => setReason(e.target.value)}
-              className="h-9 w-full rounded-md border border-zinc-300 bg-white px-2.5 text-sm text-zinc-900"
+              className="h-9 w-full rounded-md border border-zinc-300 bg-white px-3 text-sm font-normal text-zinc-900 focus:border-od-accent focus:outline-none"
               placeholder={__("Example: Test restore to a new directory")}
             />
           </label>
-          <AdminButton type="submit" variant="primary" disabled={locked || loading || !csrfToken || !passphrase || (source === 'server' ? !artifactId : !selectedFile)}>
+          <AdminButton
+            type="submit"
+            variant="primary"
+            loading={busy}
+            disabled={locked || loading || !csrfToken || !passphrase || (source === 'server' ? !artifactId : !selectedFile)}
+          >
             {busy ? __("Processing...") : __("Restore backup")}
           </AdminButton>
         </div>

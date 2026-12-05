@@ -11,7 +11,7 @@ import {
   saveThemeFile,
   type ThemeEditorFileEntry,
 } from '../../api/themeEditor.ts';
-import { AdminButton } from '../../components/AdminPrimitives.tsx';
+import { AdminBadge, AdminButton } from '../../components/AdminPrimitives.tsx';
 import { ConfirmDialog } from '../../components/ConfirmDialog.tsx';
 import { CodeEditorPane } from './CodeEditorPane.tsx';
 import { buildPresetFiles } from './presets.ts';
@@ -272,10 +272,13 @@ export const ThemeCodeEditorPage: React.FC<ThemeCodeEditorPageProps> = ({
   const canDeleteFile = Boolean(editableTheme && csrfToken && selectedPath && selectedPath !== 'theme.json');
 
   return (
-    <section className="space-y-4" data-testid="theme-code-editor-page">
+    <section className="min-w-0 space-y-5" data-testid="theme-code-editor-page">
+      <header>
+        <p className="text-xs font-semibold uppercase tracking-widest text-od-accent">{__('Appearance / Themes')}</p>
+        <h2 className="mt-1 text-2xl font-bold tracking-tight text-zinc-950">{__('Theme code editor')}</h2>
+      </header>
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-200 pb-3">
-        <div className="flex flex-wrap items-center gap-3">
-          <h2 className="text-base font-semibold text-zinc-900">{__('Theme code editor')}</h2>
+        <div className="flex flex-wrap items-center gap-2.5">
           {themes.length > 0 && (
             <select
               aria-label={__('Select theme')}
@@ -285,7 +288,7 @@ export const ThemeCodeEditorPage: React.FC<ThemeCodeEditorPageProps> = ({
                 const nextId = e.target.value;
                 guardDirty(() => onNavigateHash(`#/appearance/themes/editor/${encodeURIComponent(nextId)}`));
               }}
-              className="rounded-md border border-zinc-300 bg-white px-2.5 py-1.5 text-sm text-zinc-900"
+              className="h-9 w-full rounded-md border border-zinc-300 bg-white px-2.5 text-sm text-zinc-900 focus-visible:outline-2 focus-visible:outline-od-accent sm:w-auto sm:min-w-[220px]"
             >
               {themes.map(t => (
                 <option key={t.theme_id} value={t.theme_id}>
@@ -294,7 +297,7 @@ export const ThemeCodeEditorPage: React.FC<ThemeCodeEditorPageProps> = ({
               ))}
             </select>
           )}
-          {isActiveTheme && <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-700">{__('Active')}</span>}
+          {isActiveTheme && <AdminBadge tone="success">{__('Active')}</AdminBadge>}
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <AdminButton variant="secondary" size="sm" onClick={() => guardDirty(() => onNavigateHash('#/appearance/themes'))}>
@@ -323,7 +326,7 @@ export const ThemeCodeEditorPage: React.FC<ThemeCodeEditorPageProps> = ({
       />
 
       {!selectedThemeId && !loading ? (
-        <div className="rounded-lg border border-dashed border-zinc-300 bg-zinc-50 p-8 text-center text-sm text-zinc-600">
+        <div className="rounded-xl border border-dashed border-zinc-300 bg-zinc-50/40 p-8 text-center text-sm text-zinc-600">
           {__('No folder themes found on disk.')}
         </div>
       ) : (

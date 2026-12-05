@@ -88,7 +88,7 @@ export const OptionsPageFormCard: React.FC<OptionsPageFormCardProps> = ({
   onClose,
 }) => (
   <form
-    onSubmit={onSubmit} className="space-y-4 rounded-xl border border-zinc-200 bg-white p-5"
+    onSubmit={onSubmit} className="space-y-4 rounded-xl border border-zinc-200 bg-zinc-50/40 p-4 sm:p-5"
     data-testid="options-page-form"
   >
     <h3 className="text-base font-semibold text-zinc-950">
@@ -157,7 +157,7 @@ export const OptionsPageFormCard: React.FC<OptionsPageFormCardProps> = ({
         )}
       </label>
     </div>
-    <div className="grid gap-3 sm:grid-cols-3">
+    <div className="grid gap-3 sm:grid-cols-2">
       <label htmlFor="opt-min-role" className="block text-xs font-medium text-zinc-700">
         <span>{__("Minimum edit role")}</span>
         <select
@@ -169,11 +169,6 @@ export const OptionsPageFormCard: React.FC<OptionsPageFormCardProps> = ({
           <option value="editor">{__("Editor & Admin")}</option>
         </select>
       </label>
-      <IconPickerControl
-        field={{ key: 'options_menu_icon', type: 'icon', label: __("Menu icon") }}
-        value={form.menu_icon} disabled={!canEditForm || busy}
-        onChange={menu_icon => onChangeForm(prev => ({ ...prev, menu_icon }))}
-      />
       <label htmlFor="opt-menu-pos" className="block text-xs font-medium text-zinc-700">
         <span>{__("Menu position")}</span>
         <input
@@ -193,6 +188,11 @@ export const OptionsPageFormCard: React.FC<OptionsPageFormCardProps> = ({
         />
       </label>
     </div>
+    <IconPickerControl
+      field={{ key: 'options_menu_icon', type: 'icon', label: __("Menu icon") }}
+      value={form.menu_icon} disabled={!canEditForm || busy}
+      onChange={menu_icon => onChangeForm(prev => ({ ...prev, menu_icon }))}
+    />
     <label htmlFor="opt-description" className="block text-xs font-medium text-zinc-700">
       <span>{__("Description")}</span>
       <textarea

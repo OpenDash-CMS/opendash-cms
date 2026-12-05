@@ -30,8 +30,9 @@ interface Props {
 type Orphans = Awaited<ReturnType<typeof listOrphanedLocales>>;
 type Modal = { kind: 'disable' } | { kind: 'delete' | 'purge'; code: string };
 type Edit = { code: string; label: string; direction: LocaleDirection };
-const FIELD = 'h-9 rounded-md border border-zinc-300 bg-white px-2.5 text-sm text-zinc-900 disabled:opacity-50';
+const FIELD = 'h-9 w-full rounded-md border border-zinc-300 bg-white px-3 text-sm text-zinc-900 focus:border-od-accent focus:outline-none disabled:opacity-50';
 const CELL = 'px-3 py-2';
+const TH = 'whitespace-nowrap px-3 py-2';
 
 function messageFor(error: unknown) {
   return error instanceof Error ? error.message : _x("Unable to connect to the server.", "multilingual.error");
@@ -244,17 +245,20 @@ export function MultilingualSettingsPage({ csrfToken, localeState, onLocalesChan
   );
   const stalePanel = stale && (
     <AdminAlert tone="warning" data-testid="locale-stale">
-      {__("Language settings changed. Your inputs are preserved. Reload the latest settings before trying again.")}{' '}
-      <AdminButton size="sm" disabled={busy || loading} onClick={() => { closeModal(); void load(undefined, true); }}>{__("Reload")}</AdminButton>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span>{__("Language settings changed. Your inputs are preserved. Reload the latest settings before trying again.")}</span>
+        <AdminButton size="sm" loading={loading} disabled={busy} onClick={() => { closeModal(); void load(undefined, true); }}>{__("Reload")}</AdminButton>
+      </div>
     </AdminAlert>
   );
 
   const orphanCount = orphans?.items.length ?? 0;
 
   return (
-    <section className="min-w-0 space-y-6">
+    <section className="min-w-0 space-y-5">
       <div>
-        <h2 className="text-base font-semibold text-zinc-950">{__("Multilingual settings")}</h2>
+        <p className="text-xs font-semibold uppercase tracking-widest text-od-accent">{__("Settings")}</p>
+        <h2 className="mt-1 text-2xl font-bold tracking-tight text-zinc-950">{__("Multilingual settings")}</h2>
         <p className="mt-1 text-sm text-zinc-600">{__("Manage public content languages and retained translations.")}</p>
       </div>
       {loading && <p role="status" className="text-sm text-zinc-500">{__("Loading languages…")}</p>}
@@ -286,6 +290,7 @@ export function MultilingualSettingsPage({ csrfToken, localeState, onLocalesChan
         ariaLabel={__("Multilingual sections")}
         testId="multilingual-tabs"
         idPrefix="multilingual"
+        wrap
       />
       <AdminTabPanel
         active={activeTab === 'languages'}
@@ -294,10 +299,16 @@ export function MultilingualSettingsPage({ csrfToken, localeState, onLocalesChan
         className="space-y-6"
       >
         <div data-testid="multilingual-toggle-section" className="space-y-3">
-          <h3 className="text-lg font-semibold">{__("Multilingual support")}</h3>
-          <label className="flex items-center gap-2 text-sm font-medium">
-            <input type="checkbox" data-testid="multilingual-enabled-checkbox" checked={enabled}
-              disabled={blocked || !!edit || showAdd} onChange={(event) => toggle(event.target.checked)} />
+          <h3 className="text-base font-semibold text-zinc-950">{__("Multilingual support")}</h3>
+          <label className="flex cursor-pointer items-center gap-2.5 text-sm font-medium text-zinc-900">
+            <input
+              type="checkbox"
+              data-testid="multilingual-enabled-checkbox"
+              className="h-4 w-4 shrink-0 rounded border-zinc-300 accent-od-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-od-accent"
+              checked={enabled}
+              disabled={blocked || !!edit || showAdd}
+              onChange={(event) => toggle(event.target.checked)}
+            />
             {__("Enable multilingual content support")}
           </label>
           <p className="text-sm text-zinc-600">{__("When disabled, the site uses only the default content language. Existing translations are retained.")}</p>
@@ -305,11 +316,11 @@ export function MultilingualSettingsPage({ csrfToken, localeState, onLocalesChan
         <div data-testid="content-locales-section" className="space-y-4 border-t border-zinc-200 pt-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h3 className="text-lg font-semibold">{__("Content languages")}</h3>
+              <h3 className="text-base font-semibold text-zinc-950">{__("Content languages")}</h3>
               <p className="mt-1 text-sm text-zinc-600">{__("The default language uses the root URL (/); secondary languages use a language prefix. Maximum: {{max}} languages.", { max: snap?.max_locales ?? localeState.maxLocales })}</p>
             </div>
             {enabled && snap && snap.items.length < snap.max_locales && !showAdd && (
-              <AdminButton size="sm" data-testid="add-locale-btn" disabled={blocked || !!edit} onClick={() => setShowAdd(true)}>
+              <AdminButton variant="primary" size="sm" data-testid="add-locale-btn" disabled={blocked || !!edit} onClick={() => setShowAdd(true)}>
                 {__("Add language")}
               </AdminButton>
             )}
@@ -323,11 +334,11 @@ export function MultilingualSettingsPage({ csrfToken, localeState, onLocalesChan
             </AdminAlert>
           )}
           {snap && (
-            <div className="overflow-x-auto rounded-lg border border-zinc-200">
-              <table className="w-full text-left text-sm">
+            <div className="overflow-x-auto rounded-xl border border-zinc-200">
+              <table className="w-full min-w-[600px] text-left text-sm">
                 <thead className="border-b border-zinc-200 bg-zinc-50 text-xs font-semibold text-zinc-600">
-                  <tr><th className={CELL}>{__("Display name")}</th><th className={CELL}>{__("BCP47 code")}</th>
-                    <th className={CELL}>{__("Direction")}</th><th className={CELL}>{__("Status")}</th><th className={CELL}>{__("Actions")}</th></tr>
+                  <tr><th className={TH}>{__("Display name")}</th><th className={TH}>{__("BCP47 code")}</th>
+                    <th className={TH}>{__("Direction")}</th><th className={TH}>{__("Status")}</th><th className={TH}>{__("Actions")}</th></tr>
                 </thead>
                 <tbody className="divide-y divide-zinc-200">
                   {snap.items.map((item) => (
@@ -347,7 +358,7 @@ export function MultilingualSettingsPage({ csrfToken, localeState, onLocalesChan
                       <td className={CELL}><div className="flex flex-wrap gap-1.5">
                         {edit?.code === item.code && enabled ? (
                           <>
-                            <AdminButton size="sm" variant="primary" data-testid={'save-locale-' + item.code} disabled={blocked || !edit.label.trim()} onClick={() => saveEdit(item)}>{__("Save")}</AdminButton>
+                            <AdminButton size="sm" variant="primary" loading={busy} data-testid={'save-locale-' + item.code} disabled={blocked || !edit.label.trim()} onClick={() => saveEdit(item)}>{__("Save")}</AdminButton>
                             <AdminButton size="sm" data-testid={'cancel-edit-locale-' + item.code} disabled={busy} onClick={() => setEdit(null)}>{_x("Cancel", "multilingual.cancel")}</AdminButton>
                           </>
                         ) : (
@@ -366,23 +377,23 @@ export function MultilingualSettingsPage({ csrfToken, localeState, onLocalesChan
             </div>
           )}
           {showAdd && enabled && (
-            <form data-testid="add-locale-form" className="max-w-xl space-y-3 rounded-lg border border-zinc-200 bg-zinc-50 p-4" onSubmit={add}>
-              <h4 className="text-sm font-semibold">{__("Add language")}</h4>
+            <form data-testid="add-locale-form" className="max-w-2xl space-y-3 rounded-xl border border-zinc-200 bg-zinc-50/70 p-4" onSubmit={add}>
+              <h4 className="text-sm font-semibold text-zinc-950">{__("Add language")}</h4>
               <div className="grid gap-3 sm:grid-cols-3">
-                <label className="flex flex-col gap-1 text-xs">{__("BCP47 code")}
+                <label className="flex flex-col gap-1 text-xs font-medium text-zinc-700"><span>{__("BCP47 code")}</span>
                   <LanguageSelector testId="new-locale-code" disabled={busy} value={newCode} excluded={snap?.items.map(item => item.code)} onChange={(code, label) => { setNewCode(code); setNewLabel(label); setNewDirection(languageDirection(code)); }} />
                 </label>
-                <label className="flex flex-col gap-1 text-xs">{__("Display name")}
+                <label className="flex flex-col gap-1 text-xs font-medium text-zinc-700"><span>{__("Display name")}</span>
                   <input className={FIELD} data-testid="new-locale-label" required maxLength={80} disabled={busy} value={newLabel} onChange={(event) => setNewLabel(event.target.value)} />
                 </label>
-                <label className="flex flex-col gap-1 text-xs">{__("Direction")}
+                <label className="flex flex-col gap-1 text-xs font-medium text-zinc-700"><span>{__("Direction")}</span>
                   <select className={FIELD} data-testid="new-locale-direction" disabled={busy} value={newDirection} onChange={(event) => setNewDirection(event.target.value as LocaleDirection)}>
                     <option value="ltr">{__("Left to right (LTR)")}</option><option value="rtl">{__("Right to left (RTL)")}</option>
                   </select>
                 </label>
               </div>
               <div className="flex gap-2">
-                <AdminButton size="sm" variant="primary" type="submit" disabled={blocked}>{__("Add language")}</AdminButton>
+                <AdminButton size="sm" variant="primary" type="submit" loading={busy} disabled={blocked}>{__("Add language")}</AdminButton>
                 <AdminButton size="sm" disabled={busy} onClick={() => setShowAdd(false)}>{_x("Cancel", "multilingual.cancel")}</AdminButton>
               </div>
             </form>
@@ -396,18 +407,22 @@ export function MultilingualSettingsPage({ csrfToken, localeState, onLocalesChan
         className="space-y-4"
       >
         <div data-testid="orphaned-locales-section" className="space-y-4">
-          <h3 className="text-lg font-semibold">{__("Orphaned locale data")}</h3>
+          <h3 className="text-base font-semibold text-zinc-950">{__("Orphaned locale data")}</h3>
           <p className="text-sm text-zinc-600">{__("Deleted languages with retained data can be restored by adding the same code when multilingual support is enabled. Purging permanently removes the retained data.")}</p>
-          {orphans && !orphans.items.length && <p className="text-sm text-zinc-500">{__("No orphaned languages.")}</p>}
+          {orphans && !orphans.items.length && (
+            <div className="rounded-xl border border-dashed border-zinc-300 bg-zinc-50/40 p-6 text-center text-sm text-zinc-600">
+              {__("No orphaned languages.")}
+            </div>
+          )}
           {!!orphans?.items.length && (
-            <div className="overflow-x-auto rounded-lg border border-zinc-200">
-              <table className="w-full text-left text-sm">
+            <div className="overflow-x-auto rounded-xl border border-zinc-200">
+              <table className="w-full min-w-[760px] text-left text-sm">
                 <thead className="border-b border-zinc-200 bg-zinc-50 text-xs font-semibold text-zinc-600">
-                  <tr><th className={CELL}>{__("BCP47 code")}</th><th className={CELL}>{__("Entries")}</th>
-                    <th className={CELL}>{_x("Terms", "multilingual.terms")}</th><th className={CELL}>{__("Settings")}</th>
-                    <th className={CELL}>{__("Menu slots")}</th><th className={CELL}>{__("Routes")}</th>
-                    <th className={CELL}>{__("Projections")}</th><th className={CELL}>{__("Media / SEO references")}</th>
-                    <th className={CELL}>{__("Total")}</th><th className={CELL}>{__("Actions")}</th></tr>
+                  <tr><th className={TH}>{__("BCP47 code")}</th><th className={TH}>{__("Entries")}</th>
+                    <th className={TH}>{_x("Terms", "multilingual.terms")}</th><th className={TH}>{__("Settings")}</th>
+                    <th className={TH}>{__("Menu slots")}</th><th className={TH}>{__("Routes")}</th>
+                    <th className={TH}>{__("Projections")}</th><th className={TH}>{__("Media / SEO references")}</th>
+                    <th className={TH}>{__("Total")}</th><th className={TH}>{__("Actions")}</th></tr>
                 </thead>
                 <tbody className="divide-y divide-zinc-200">
                   {orphans.items.map((item) => (
@@ -417,12 +432,12 @@ export function MultilingualSettingsPage({ csrfToken, localeState, onLocalesChan
                       <td className={CELL}>{formatCount(item.counts.settings)}</td><td className={CELL}>{formatCount(item.counts.menu_slots)}</td>
                       <td className={CELL}>{formatCount(item.counts.routes)}</td><td className={CELL}>{formatCount(item.counts.projections)}</td>
                       <td className={CELL}>{formatCount(item.counts.media_seo_refs)}</td><td className={CELL}>{formatCount(item.counts.total)}</td>
-                      <td className={CELL}><AdminButton size="sm" data-testid={'restore-orphan-' + item.code}
+                      <td className={CELL}><div className="flex flex-wrap gap-1.5"><AdminButton size="sm" data-testid={'restore-orphan-' + item.code}
                         disabled={!enabled || blocked || !!edit || showAdd || (snap?.items.length ?? 0) >= (snap?.max_locales ?? 20)} onClick={() => void mutate(async (version, token) => {
                           setSnap(await createLocale({ code: item.code, label: item.label, direction: languageDirection(item.bcp47_tag) }, version, token));
                           setNotice(__("Content language restored."));
-                        })}>{__("Restore language")}</AdminButton> <AdminButton variant="danger" size="sm" data-testid={'purge-orphan-' + item.code}
-                        disabled={blocked || !!edit || showAdd} onClick={() => openModal({ kind: 'purge', code: item.code })}>{__("Purge permanently")}</AdminButton></td>
+                        })}>{__("Restore language")}</AdminButton><AdminButton variant="danger" size="sm" data-testid={'purge-orphan-' + item.code}
+                        disabled={blocked || !!edit || showAdd} onClick={() => openModal({ kind: 'purge', code: item.code })}>{__("Purge permanently")}</AdminButton></div></td>
                     </tr>
                   ))}
                 </tbody>

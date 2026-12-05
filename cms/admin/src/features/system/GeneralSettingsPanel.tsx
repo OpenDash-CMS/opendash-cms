@@ -32,10 +32,13 @@ type GeneralTabId = 'general' | 'public';
 
 const FIELD_CLASS =
   'h-9 w-full max-w-xl rounded-md border border-zinc-300 bg-white px-3 text-sm text-zinc-900 ' +
-  'focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-od-accent';
+  'focus:border-od-accent focus:outline-none disabled:opacity-50';
 const TEXTAREA_CLASS =
   'w-full max-w-xl rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 ' +
-  'focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-od-accent';
+  'focus:border-od-accent focus:outline-none disabled:opacity-50';
+const RELATED_LINK_CLASS =
+  'inline-flex items-center rounded-md border border-zinc-200 bg-zinc-50 px-2.5 py-1 text-xs font-medium text-zinc-700 no-underline ' +
+  'transition-colors hover:border-zinc-300 hover:bg-zinc-100 hover:text-zinc-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-od-accent';
 
 interface Props {
   csrfToken: string | null;
@@ -191,13 +194,16 @@ export function GeneralSettingsPanel({
   return (
     <section className="min-w-0 space-y-6" aria-labelledby="general-settings-heading" data-testid="general-settings">
       <div>
-        <h2 id="general-settings-heading" className="text-base font-semibold text-zinc-950">{__("General settings")}</h2>
+        <p className="text-xs font-semibold uppercase tracking-widest text-od-accent">{__("Settings")}</p>
+        <h2 id="general-settings-heading" className="mt-1 text-2xl font-bold tracking-tight text-zinc-950">{__("General settings")}</h2>
         <p className="mt-1 text-sm text-zinc-600">
           {__("The website title and tagline appear on supported public content pages. The time zone only changes how times are displayed.")}
         </p>
       </div>
-      <nav className="flex flex-wrap gap-3 text-sm text-od-accent underline" aria-label={__("Related settings")}>
-        <a href="#/studio/identity">{__("Site identity in Studio")}</a><a href="#/settings/reading">{__("Homepage and posts page")}</a><a href="#/settings/seo">{__("Homepage SEO")}</a>
+      <nav className="flex flex-wrap gap-2" aria-label={__("Related settings")}>
+        <a href="#/studio/identity" className={RELATED_LINK_CLASS}>{__("Site identity in Studio")}</a>
+        <a href="#/settings/reading" className={RELATED_LINK_CLASS}>{__("Homepage and posts page")}</a>
+        <a href="#/settings/seo" className={RELATED_LINK_CLASS}>{__("Homepage SEO")}</a>
       </nav>
       <AdminTabs
         tabs={[
@@ -209,6 +215,7 @@ export function GeneralSettingsPanel({
         ariaLabel={__("General settings sections")}
         testId="general-settings-tabs"
         idPrefix="general-settings"
+        wrap
       />
       <AdminTabPanel
         active={activeTab === 'general'}
@@ -296,7 +303,8 @@ export function GeneralSettingsPanel({
               <AdminButton
                 variant="primary"
                 type="submit"
-                disabled={!dirty || !csrfToken || saving || stale}
+                loading={saving}
+                disabled={!dirty || !csrfToken || stale}
               >
                 {saving ? __("Saving…") : __("Save settings")}
               </AdminButton>
@@ -322,7 +330,7 @@ export function GeneralSettingsPanel({
           onDirtyChange={setPublicDirty}
         />
         <div>
-          <a href="#/settings/multilingual" className="text-sm text-od-accent underline">{__("Manage content languages in Settings → Multilingual.")}</a>
+          <a href="#/settings/multilingual" className="text-sm text-od-accent underline transition-colors hover:text-od-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-od-accent">{__("Manage content languages in Settings → Multilingual.")}</a>
         </div>
       </AdminTabPanel>
     </section>
@@ -433,8 +441,8 @@ function PublicSiteSettingsSection({
   return (
     <div className="space-y-5" data-testid="public-settings">
       <div>
-        <h3 className="text-lg font-semibold text-slate-900">{__("Public settings & indexing")}</h3>
-        <p className="mt-1 text-sm text-slate-600">
+        <h3 className="text-base font-semibold text-zinc-950">{__("Public settings & indexing")}</h3>
+        <p className="mt-1 text-sm text-zinc-600">
           {__("Configure the public origin, HTML language tag and search indexing permission.")}
         </p>
       </div>
@@ -484,7 +492,7 @@ function PublicSiteSettingsSection({
           <div className="flex items-start gap-2.5">
             <input
               id="od-indexing-enabled" name="indexing_enabled" type="checkbox" disabled={saving}
-              className="mt-0.5 h-4 w-4 rounded border-zinc-300"
+              className="mt-0.5 h-4 w-4 shrink-0 rounded border-zinc-300 accent-od-accent"
               checked={draft.indexing_enabled}
               onChange={(event) => setDraft({ ...draft, indexing_enabled: event.target.checked })}
             />
@@ -497,7 +505,8 @@ function PublicSiteSettingsSection({
             <AdminButton
               variant="primary"
               type="submit"
-              disabled={!dirty || !csrfToken || saving || stale}
+              loading={saving}
+              disabled={!dirty || !csrfToken || stale}
             >
               {saving ? __("Saving…") : __("Save public settings")}
             </AdminButton>

@@ -144,8 +144,7 @@ export function settingsFromForm(form: FormValues): TaxonomySettings {
   };
 }
 
-export const fieldClass = 'mt-1 h-9 w-full rounded-md border border-zinc-300 bg-white px-2.5 text-sm text-zinc-900 disabled:opacity-50';
-export const buttonClass = 'inline-flex h-8 items-center rounded-md border border-zinc-300 bg-white px-2.5 text-xs font-medium text-zinc-800 hover:bg-zinc-50 disabled:opacity-50';
+export const fieldClass = 'mt-1 h-9 w-full rounded-md border border-zinc-300 bg-white px-2.5 text-sm text-zinc-900 focus-visible:outline-2 focus-visible:outline-od-accent disabled:opacity-50';
 
 export function failure(cause: unknown, fallback: string): string {
   if (cause instanceof ApiClientError) {

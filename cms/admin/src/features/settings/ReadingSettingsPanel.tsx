@@ -293,7 +293,7 @@ export function ReadingSettingsPanel({
       <p className="text-xs text-zinc-500">{explanation}</p>
       <select
         id={`reading-${field}`}
-        className="h-9 w-full max-w-xl rounded-md border border-zinc-300 bg-white px-2.5 text-sm text-zinc-900 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-od-accent disabled:opacity-60"
+        className="h-9 w-full max-w-xl rounded-md border border-zinc-300 bg-white px-3 text-sm text-zinc-900 focus:border-od-accent focus:outline-none disabled:opacity-50"
         value={selected ?? ''}
         disabled={saving || loading}
         onChange={event => updateDraft({ ...draft, [field]: pageId(event.target.value) })}
@@ -302,7 +302,7 @@ export function ReadingSettingsPanel({
         {!hasSelected && selected !== null && <option value={selected}>{__("Page #{{id}} (not in the loaded list)", { id: selected })}</option>}
         {choices.map(item => <option key={item.id} value={item.id}>{item.title || _x("(Untitled)", "reading.untitled")} · #{item.id}</option>)}
       </select>
-      {selected !== null && <a className="block text-xs text-od-accent underline" href={`#/studio/entry/page/${selected}`}>{__("Edit page in Studio")}</a>}
+      {selected !== null && <a className="inline-block text-xs text-od-accent underline transition-colors hover:text-od-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-od-accent" href={`#/studio/entry/page/${selected}`}>{__("Edit page in Studio")}</a>}
       <p className="text-xs text-zinc-500" role="status">
         {__("Saved page status:")} <strong className="text-zinc-800">{statusLabel(status)}</strong>{savedId !== null ? __(" · ID {{id}}", { id: savedId }) : ''}
       </p>
@@ -311,13 +311,16 @@ export function ReadingSettingsPanel({
 
   return <section className="min-w-0 space-y-5" data-testid="reading-settings" aria-labelledby="reading-heading">
     <div>
-      <h2 id="reading-heading" className="text-base font-semibold text-zinc-950">{__("Homepage and posts page")}</h2>
+      <p className="text-xs font-semibold uppercase tracking-widest text-od-accent">{__("Settings")}</p>
+      <h2 id="reading-heading" className="mt-1 text-2xl font-bold tracking-tight text-zinc-950">{__("Homepage and posts page")}</h2>
       <p className="mt-1 text-sm text-zinc-600">
         {__("Choose a published page to display as the homepage and another page for the blog post listing. Using a page as the posts page does not delete its existing content.")}
       </p>
     </div>
-    <nav className="flex flex-wrap gap-3 text-sm text-od-accent underline" aria-label={__("Related settings")}>
-      <a href="#/studio">{__("Open Studio")}</a><a href="#/settings/general">{__("General settings")}</a><a href="#/settings/seo">{__("Homepage SEO")}</a>
+    <nav className="flex flex-wrap gap-2" aria-label={__("Related settings")}>
+      <a href="#/studio" className="inline-flex items-center rounded-md border border-zinc-200 bg-zinc-50 px-2.5 py-1 text-xs font-medium text-zinc-700 no-underline transition-colors hover:border-zinc-300 hover:bg-zinc-100 hover:text-zinc-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-od-accent">{__("Open Studio")}</a>
+      <a href="#/settings/general" className="inline-flex items-center rounded-md border border-zinc-200 bg-zinc-50 px-2.5 py-1 text-xs font-medium text-zinc-700 no-underline transition-colors hover:border-zinc-300 hover:bg-zinc-100 hover:text-zinc-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-od-accent">{__("General settings")}</a>
+      <a href="#/settings/seo" className="inline-flex items-center rounded-md border border-zinc-200 bg-zinc-50 px-2.5 py-1 text-xs font-medium text-zinc-700 no-underline transition-colors hover:border-zinc-300 hover:bg-zinc-100 hover:text-zinc-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-od-accent">{__("Homepage SEO")}</a>
     </nav>
     <LocaleTabs
       localeState={localeState}
@@ -330,8 +333,9 @@ export function ReadingSettingsPanel({
     {notice && <AdminAlert tone="success">{notice}</AdminAlert>}
     {!loading && (!saved || !draft) && <AdminButton variant="primary" onClick={() => void load()}>{__("Reload")}</AdminButton>}
     {!loading && saved && draft && <form className="space-y-5" onSubmit={event => void handleSave(event)}>
-      <label className="flex max-w-xl flex-col gap-1 text-sm">{__("Search published pages")}
-        <input type="search" className="h-9 rounded-md border border-zinc-300 px-3" value={search} disabled={saving} maxLength={100} onChange={event => setSearch(event.target.value)} data-testid="reading-page-search" />
+      <label className="flex max-w-xl flex-col gap-1 text-sm font-medium text-zinc-800">
+        <span>{__("Search published pages")}</span>
+        <input type="search" className="h-9 w-full rounded-md border border-zinc-300 bg-white px-3 text-sm font-normal text-zinc-900 focus:border-od-accent focus:outline-none disabled:opacity-50" value={search} disabled={saving} maxLength={100} onChange={event => setSearch(event.target.value)} data-testid="reading-page-search" />
       </label>
       {picker('homepage_page_id', __("Homepage"), saved.homepage_status, __("The page is displayed at /; its previous URL redirects to /."))}
       {picker('posts_page_id', _x("Posts page", "reading.posts_page"), saved.posts_page_status, __("The page keeps its own URL for the post archive; its content remains stored in the database."))}
@@ -351,11 +355,11 @@ export function ReadingSettingsPanel({
       {draft.homepage_page_id !== null && draft.homepage_page_id === draft.posts_page_id &&
         <AdminAlert tone="error" className="max-w-xl">{__("The two selections must not refer to the same page.")}</AdminAlert>}
       <div className="flex flex-wrap items-center gap-2.5 pt-1">
-        <AdminButton type="submit" variant="primary"
-          disabled={!dirty || !csrfToken || saving || stale || (draft.homepage_page_id !== null && draft.homepage_page_id === draft.posts_page_id)}>
+        <AdminButton type="submit" variant="primary" loading={saving}
+          disabled={!dirty || !csrfToken || stale || (draft.homepage_page_id !== null && draft.homepage_page_id === draft.posts_page_id)}>
           {saving ? __("Saving…") : __("Save reading settings")}
         </AdminButton>
-        <AdminButton variant="secondary" disabled={saving} onClick={() => void load()}>{__("Refresh status (keep draft)")}</AdminButton>
+        <AdminButton variant="secondary" loading={loading} disabled={saving} onClick={() => void load()}>{__("Refresh status (keep draft)")}</AdminButton>
         {dirty && <AdminButton variant="ghost" size="sm" disabled={saving}
           onClick={async () => {
             if (!(await confirmActionMessage(__("Discard unsaved selections and restore the server settings currently displayed?")))) return;
