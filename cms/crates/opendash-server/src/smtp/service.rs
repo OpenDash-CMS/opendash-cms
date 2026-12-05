@@ -457,4 +457,69 @@ impl SmtpService {
             )),
         }
     }
+
+    pub fn spawn_commerce_order_email(
+        &self,
+        job: CommerceOrderEmailJob,
+        lease: crate::operations::MutationLease,
+    ) {
+        let svc = self.clone();
+        tokio::spawn(async move {
+            let _lease = lease;
+            if svc.recovery.is_safe_mode() || job.to_email.trim().is_empty() {
+                return;
+            }
+            let Ok(settings) = smtp_store::get_smtp_settings(&svc.db).await else {
+                return;
+            };
+            if !settings.enabled {
+                return;
+            }
+            match svc
+                .send_plugin_email(
+                    "commerce",
+                    &job.to_email,
+                    &job.subject,
+                    &job.text_body,
+                    job.html_body.as_deref(),
+                    None,
+                )
+                .await
+            {
+                Ok(()) => {
+                    let _ = crate::storage::commerce::append_order_event(
+                        &svc.db,
+                        job.order_id,
+                        "system",
+                        "smtp",
+                        "order_email_sent",
+                        &format!("Đã gửi email thông báo tới {}.", job.to_email),
+                        None,
+                    )
+                    .await;
+                }
+                Err(err) => {
+                    let _ = crate::storage::commerce::append_order_event(
+                        &svc.db,
+                        job.order_id,
+                        "system",
+                        "smtp",
+                        "order_email_failed",
+                        &format!("Không thể gửi email tới {}: {}", job.to_email, err.1),
+                        None,
+                    )
+                    .await;
+                }
+            }
+        });
+    }
+}
+
+#[derive(Debug, Clone)]
+pub struct CommerceOrderEmailJob {
+    pub order_id: i64,
+    pub to_email: String,
+    pub subject: String,
+    pub text_body: String,
+    pub html_body: Option<String>,
 }

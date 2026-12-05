@@ -1,0 +1,369 @@
+use std::collections::{BTreeMap, HashSet};
+
+use opendash_core::commerce::{
+    FulfillmentStatus, PaymentStatus, can_restock_on_transition, format_money,
+    validate_fulfillment_transition, validate_payment_transition, validate_tracking_url,
+};
+use serde_json::json;
+use sqlx::{Row, SqlitePool};
+
+use crate::{
+    auth::SessionContext,
+    error::{ApiError, ApiResult},
+    smtp::CommerceOrderEmailJob,
+};
+
+use super::{
+    FulfillmentTransitionInput, OrderDetail, OrderNoteInput, OrderTransitionOutcome, PaymentAction,
+    PaymentTransitionInput, load_order_detail_in_conn, recompute_product_meta_stock_in_conn,
+};
+
+pub async fn append_order_event(
+    db: &SqlitePool,
+    order_id: i64,
+    actor_kind: &str,
+    actor_label: &str,
+    event_type: &str,
+    message: &str,
+    meta_json: Option<&str>,
+) -> ApiResult<()> {
+    sqlx::query(
+        "INSERT INTO commerce_order_events (order_id, actor_kind, actor_label, event_type, message, meta_json)
+         VALUES (?, ?, ?, ?, ?, ?)",
+    )
+    .bind(order_id)
+    .bind(actor_kind)
+    .bind(actor_label)
+    .bind(event_type)
+    .bind(message)
+    .bind(meta_json)
+    .execute(db)
+    .await?;
+    Ok(())
+}
+
+pub async fn transition_order_fulfillment(
+    db: &SqlitePool,
+    actor: &SessionContext,
+    order_id: i64,
+    expected_version: i64,
+    input: FulfillmentTransitionInput,
+) -> ApiResult<OrderTransitionOutcome> {
+    let tracking_number = input
+        .tracking_number
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .map(str::to_owned);
+    if tracking_number.as_ref().is_some_and(|t| t.chars().count() > 120) {
+        return Err(ApiError::unprocessable("Mã vận đơn tối đa 120 ký tự."));
+    }
+    let tracking_url = match input
+        .tracking_url
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+    {
+        Some(u) => Some(validate_tracking_url(u).map_err(ApiError::unprocessable)?),
+        None => None,
+    };
+
+    let mut tx = crate::storage::taxonomy::begin_admin_write(db, actor, false).await?;
+    let row = sqlx::query("SELECT fulfillment_status, version FROM commerce_orders WHERE id = ?")
+        .bind(order_id)
+        .fetch_optional(&mut *tx)
+        .await?
+        .ok_or_else(|| ApiError::not_found("Không tìm thấy đơn hàng."))?;
+    let curr_ver: i64 = row.try_get("version")?;
+    if curr_ver != expected_version {
+        return Err(ApiError::precondition_failed(
+            "Phiên bản đơn hàng đã thay đổi. Vui lòng tải lại.",
+        ));
+    }
+    let from_raw: String = row.try_get("fulfillment_status")?;
+    let from = FulfillmentStatus::from_db(&from_raw).map_err(ApiError::internal)?;
+    validate_fulfillment_transition(from, input.status).map_err(ApiError::conflict)?;
+
+    let mut restocked = false;
+    if input.restock == Some(true) {
+        let reason = can_restock_on_transition(from, input.status).ok_or_else(|| {
+            ApiError::conflict(
+                "invalid_order_transition: Không thể hoàn kho ở bước chuyển trạng thái này.",
+            )
+        })?;
+        let already: Option<i64> = sqlx::query_scalar(
+            "SELECT 1 FROM commerce_inventory_ledger WHERE order_id = ? AND reason IN ('cancel_restock', 'return_restock') LIMIT 1",
+        )
+        .bind(order_id)
+        .fetch_optional(&mut *tx)
+        .await?;
+        if already.is_none() {
+            let line_rows = sqlx::query(
+                "SELECT oi.entry_id, oi.variant_id, oi.qty, v.track_inventory
+                   FROM commerce_order_items oi
+                   JOIN commerce_variants v ON v.id = oi.variant_id
+                  WHERE oi.order_id = ? AND oi.variant_id IS NOT NULL",
+            )
+            .bind(order_id)
+            .fetch_all(&mut *tx)
+            .await?;
+            let mut affected_entries = HashSet::new();
+            for lr in line_rows {
+                if lr.try_get::<i64, _>("track_inventory")? == 0 {
+                    continue;
+                }
+                let vid: i64 = lr.try_get("variant_id")?;
+                let qty: i64 = lr.try_get("qty")?;
+                if let Some(eid) = lr.try_get::<Option<i64>, _>("entry_id")? {
+                    affected_entries.insert(eid);
+                }
+                sqlx::query("UPDATE commerce_variants SET stock_qty = stock_qty + ?, version = version + 1 WHERE id = ?")
+                    .bind(qty)
+                    .bind(vid)
+                    .execute(&mut *tx)
+                    .await?;
+                sqlx::query(
+                    "INSERT INTO commerce_inventory_ledger (variant_id, order_id, delta_qty, reason, actor_label)
+                     VALUES (?, ?, ?, ?, ?)",
+                )
+                .bind(vid)
+                .bind(order_id)
+                .bind(qty)
+                .bind(reason)
+                .bind(&actor.user.username)
+                .execute(&mut *tx)
+                .await?;
+                restocked = true;
+            }
+            recompute_product_meta_stock_in_conn(&mut tx, &affected_entries, &BTreeMap::new()).await?;
+        }
+    }
+
+    sqlx::query(
+        "UPDATE commerce_orders
+            SET fulfillment_status = ?,
+                tracking_number = COALESCE(?, tracking_number),
+                tracking_url = COALESCE(?, tracking_url),
+                version = version + 1,
+                updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+          WHERE id = ?",
+    )
+    .bind(input.status.as_str())
+    .bind(&tracking_number)
+    .bind(&tracking_url)
+    .bind(order_id)
+    .execute(&mut *tx)
+    .await?;
+
+    let msg = format!(
+        "Trạng thái xử lý đơn chuyển từ '{}' sang '{}'{}",
+        from.as_str(),
+        input.status.as_str(),
+        if restocked { " (đã hoàn kho)" } else { "" }
+    );
+    sqlx::query(
+        "INSERT INTO commerce_order_events (order_id, actor_kind, actor_label, event_type, message, meta_json)
+         VALUES (?, 'admin', ?, 'fulfillment_changed', ?, ?)",
+    )
+    .bind(order_id)
+    .bind(&actor.user.username)
+    .bind(&msg)
+    .bind(json!({ "from": from.as_str(), "to": input.status.as_str(), "restocked": restocked }).to_string())
+    .execute(&mut *tx)
+    .await?;
+
+    let detail = load_order_detail_in_conn(&mut tx, order_id).await?;
+    tx.commit().await?;
+
+    let hook_event = match input.status {
+        FulfillmentStatus::Shipped | FulfillmentStatus::Delivered => Some("commerce/order_fulfilled"),
+        FulfillmentStatus::Cancelled => Some("commerce/order_cancelled"),
+        _ => None,
+    };
+    let email_job = if input.status == FulfillmentStatus::Shipped {
+        detail.order.customer_email.as_ref().map(|email| CommerceOrderEmailJob {
+            order_id: detail.order.id,
+            to_email: email.clone(),
+            subject: format!("Đơn hàng {} đã được giao cho đơn vị vận chuyển", detail.order.order_number),
+            text_body: format!(
+                "Đơn hàng {} của bạn đang được giao.\nMã vận đơn: {}",
+                detail.order.order_number,
+                detail.order.tracking_number.as_deref().unwrap_or("(Chưa cập nhật)")
+            ),
+            html_body: None,
+        })
+    } else {
+        None
+    };
+
+    Ok(OrderTransitionOutcome {
+        hook_payload: json!({
+            "order_id": detail.order.id,
+            "order_number": &detail.order.order_number,
+            "payment_status": detail.order.payment_status,
+            "fulfillment_status": detail.order.fulfillment_status,
+            "tracking_number": &detail.order.tracking_number,
+            "tracking_url": &detail.order.tracking_url,
+            "restocked": restocked,
+        }),
+        detail,
+        hook_event,
+        email_job,
+    })
+}
+
+pub async fn transition_order_payment(
+    db: &SqlitePool,
+    actor: &SessionContext,
+    order_id: i64,
+    expected_version: i64,
+    input: PaymentTransitionInput,
+) -> ApiResult<OrderTransitionOutcome> {
+    let mut tx = crate::storage::taxonomy::begin_admin_write(db, actor, false).await?;
+    let row = sqlx::query(
+        "SELECT payment_status, payment_method, total_minor, version FROM commerce_orders WHERE id = ?",
+    )
+    .bind(order_id)
+    .fetch_optional(&mut *tx)
+    .await?
+    .ok_or_else(|| ApiError::not_found("Không tìm thấy đơn hàng."))?;
+
+    let curr_ver: i64 = row.try_get("version")?;
+    if curr_ver != expected_version {
+        return Err(ApiError::precondition_failed(
+            "Phiên bản đơn hàng đã thay đổi. Vui lòng tải lại.",
+        ));
+    }
+    let from = PaymentStatus::from_db(&row.try_get::<String, _>("payment_status")?).map_err(ApiError::internal)?;
+    let total_minor: i64 = row.try_get("total_minor")?;
+    let payment_method: String = row.try_get("payment_method")?;
+    let rec_amount = input.amount_minor.unwrap_or(total_minor).max(0);
+
+    let (to, pay_row_status) = match input.action {
+        PaymentAction::MarkPaid => (PaymentStatus::Paid, "succeeded"),
+        PaymentAction::MarkFailed => (PaymentStatus::Failed, "failed"),
+        PaymentAction::MarkRefunded => {
+            if rec_amount > 0 && rec_amount < total_minor && from == PaymentStatus::Paid {
+                (PaymentStatus::PartiallyRefunded, "refunded")
+            } else {
+                (PaymentStatus::Refunded, "refunded")
+            }
+        }
+    };
+    validate_payment_transition(from, to).map_err(ApiError::conflict)?;
+
+    sqlx::query(
+        "UPDATE commerce_orders
+            SET payment_status = ?, version = version + 1, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+          WHERE id = ?",
+    )
+    .bind(to.as_str())
+    .bind(order_id)
+    .execute(&mut *tx)
+    .await?;
+
+    let note_meta = input
+        .note
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .map(|n| json!({ "note": n }).to_string());
+    sqlx::query(
+        "INSERT INTO commerce_payments (order_id, gateway_id, external_tx_id, amount_minor, status, raw_meta_json)
+         VALUES (?, ?, NULL, ?, ?, ?)",
+    )
+    .bind(order_id)
+    .bind(&payment_method)
+    .bind(rec_amount)
+    .bind(pay_row_status)
+    .bind(&note_meta)
+    .execute(&mut *tx)
+    .await?;
+
+    let msg = format!("Trạng thái thanh toán chuyển từ '{}' sang '{}'", from.as_str(), to.as_str());
+    sqlx::query(
+        "INSERT INTO commerce_order_events (order_id, actor_kind, actor_label, event_type, message, meta_json)
+         VALUES (?, 'admin', ?, 'payment_changed', ?, ?)",
+    )
+    .bind(order_id)
+    .bind(&actor.user.username)
+    .bind(&msg)
+    .bind(note_meta)
+    .execute(&mut *tx)
+    .await?;
+
+    let detail = load_order_detail_in_conn(&mut tx, order_id).await?;
+    tx.commit().await?;
+
+    let hook_event = (to == PaymentStatus::Paid).then_some("commerce/order_paid");
+    let email_job = if to == PaymentStatus::Paid {
+        detail.order.customer_email.as_ref().map(|email| CommerceOrderEmailJob {
+            order_id: detail.order.id,
+            to_email: email.clone(),
+            subject: format!("Đã xác nhận thanh toán cho đơn hàng {}", detail.order.order_number),
+            text_body: format!(
+                "Thanh toán {} cho đơn hàng {} đã được xác nhận.",
+                format_money(detail.order.total_minor, &detail.currency),
+                detail.order.order_number
+            ),
+            html_body: None,
+        })
+    } else {
+        None
+    };
+
+    Ok(OrderTransitionOutcome {
+        hook_payload: json!({
+            "order_id": detail.order.id,
+            "order_number": &detail.order.order_number,
+            "payment_status": detail.order.payment_status,
+            "amount_minor": rec_amount,
+        }),
+        detail,
+        hook_event,
+        email_job,
+    })
+}
+
+pub async fn add_order_note(
+    db: &SqlitePool,
+    actor: &SessionContext,
+    order_id: i64,
+    expected_version: i64,
+    input: OrderNoteInput,
+) -> ApiResult<OrderDetail> {
+    let mut tx = crate::storage::taxonomy::begin_admin_write(db, actor, false).await?;
+    let curr_ver: Option<i64> = sqlx::query_scalar("SELECT version FROM commerce_orders WHERE id = ?")
+        .bind(order_id)
+        .fetch_optional(&mut *tx)
+        .await?;
+    let Some(ver) = curr_ver else {
+        return Err(ApiError::not_found("Không tìm thấy đơn hàng."));
+    };
+    if ver != expected_version {
+        return Err(ApiError::precondition_failed("Phiên bản đơn hàng đã thay đổi. Vui lòng tải lại."));
+    }
+    if let Some(opt) = input
+        .internal_note
+        .as_deref()
+        .map(str::trim)
+        .map(|s| if s.is_empty() { None } else { Some(s.to_owned()) })
+    {
+        sqlx::query("UPDATE commerce_orders SET internal_note = ?, version = version + 1, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE id = ?")
+            .bind(opt)
+            .bind(order_id)
+            .execute(&mut *tx)
+            .await?;
+    }
+    if let Some(msg) = input.message.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
+        sqlx::query("INSERT INTO commerce_order_events (order_id, actor_kind, actor_label, event_type, message, meta_json) VALUES (?, 'admin', ?, 'admin_note', ?, NULL)")
+            .bind(order_id)
+            .bind(&actor.user.username)
+            .bind(msg)
+            .execute(&mut *tx)
+            .await?;
+    }
+    let detail = load_order_detail_in_conn(&mut tx, order_id).await?;
+    tx.commit().await?;
+    Ok(detail)
+}

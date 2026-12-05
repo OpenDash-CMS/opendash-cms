@@ -232,4 +232,55 @@ impl HookDispatcher {
 
         Ok(current)
     }
+
+    pub fn spawn_commerce_custom_hook(
+        self: &Arc<Self>,
+        event: &'static str,
+        payload: Value,
+        lease: crate::operations::MutationLease,
+    ) {
+        let dispatcher = Arc::clone(self);
+        tokio::spawn(async move {
+            let _lease = lease;
+            let owner = crate::plugin::host_ops::RuntimeOwner {
+                kind: opendash_core::hooks::ExtensionOwnerKind::Plugin,
+                id: "commerce".to_owned(),
+            };
+            let _ = dispatcher
+                .emit_custom_hook(
+                    &owner,
+                    event,
+                    payload,
+                    ExecutionPrincipal::System,
+                    HookExecutionMode::AsyncPostCommit,
+                    0,
+                    Some(Duration::from_secs(5)),
+                )
+                .await;
+        });
+    }
+
+    pub async fn apply_commerce_custom_filter(
+        &self,
+        filter_name: &'static str,
+        initial_value: Value,
+        context: Value,
+    ) -> Value {
+        let owner = crate::plugin::host_ops::RuntimeOwner {
+            kind: opendash_core::hooks::ExtensionOwnerKind::Plugin,
+            id: "commerce".to_owned(),
+        };
+        self.apply_custom_filters(
+            &owner,
+            filter_name,
+            initial_value.clone(),
+            Some(context),
+            ExecutionPrincipal::Public,
+            HookExecutionMode::RoutePost,
+            0,
+            Some(Duration::from_secs(2)),
+        )
+        .await
+        .unwrap_or(initial_value)
+    }
 }

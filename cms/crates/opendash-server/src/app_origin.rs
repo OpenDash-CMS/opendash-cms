@@ -75,6 +75,8 @@ pub(crate) fn attach_host_origin_guards(
             let mut origin_valid = request.headers().get_all(header::ORIGIN).iter().count() <= 1;
             let is_public_ext_mutation =
                 is_mutation && request.uri().path().starts_with("/api/public/p/");
+            let is_public_commerce_mutation =
+                is_mutation && request.uri().path().starts_with("/api/public/commerce/");
             let is_customer_bootstrap = *request.method() == axum::http::Method::POST
                 && matches!(
                     request.uri().path(),
@@ -83,6 +85,7 @@ pub(crate) fn attach_host_origin_guards(
             let is_public_contact_submit = (*request.method() == axum::http::Method::POST
                 && request.uri().path().starts_with("/api/public/contact/"))
                 || is_public_ext_mutation
+                || is_public_commerce_mutation
                 || is_customer_bootstrap;
             if origin_valid && is_mutation && !is_public_contact_submit {
                 let expected_origin = format!("http://{expected_host}");

@@ -13,7 +13,7 @@ use crate::{
 };
 
 pub use http_transport::HttpMailSender;
-pub use service::SmtpService;
+pub use service::{CommerceOrderEmailJob, SmtpService};
 pub use smtp_transport::LettreSmtpSender;
 
 pub const SMTP_MAX_CONCURRENT_SENDS: usize = 4;

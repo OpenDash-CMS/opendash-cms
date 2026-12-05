@@ -216,7 +216,7 @@ pub async fn toggle_commerce(
             .last_insert_rowid();
             sqlx::query(
                 "INSERT INTO commerce_shipping_rates (zone_id, label, kind, amount_minor, min_subtotal_minor, min_weight_grams, position, active)
-                 VALUES (?, 'Standard shipping', 'flat', 0, 0, 0, 0, 0)",
+                 VALUES (?, 'Standard shipping', 'flat', 0, 0, 0, 0, 1)",
             )
             .bind(zone_id)
             .execute(&mut *tx)

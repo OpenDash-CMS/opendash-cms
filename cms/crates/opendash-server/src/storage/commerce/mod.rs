@@ -1,12 +1,30 @@
+pub mod cart;
+pub mod cart_cookies;
+pub mod checkout;
+pub mod checkout_prep;
+pub mod discounts;
+pub mod order_queries;
+pub mod order_types;
+pub mod orders;
 pub mod products;
 pub mod provisioning;
+pub mod shipping;
 
 use sqlx::SqliteConnection;
 
 use crate::error::ApiResult;
 
+pub use cart::*;
+pub use cart_cookies::*;
+pub use checkout::*;
+pub use checkout_prep::*;
+pub use discounts::*;
+pub use order_queries::*;
+pub use order_types::*;
+pub use orders::*;
 pub use products::*;
 pub use provisioning::*;
+pub use shipping::*;
 
 /// Disposes transient shopping carts and checkout reservations when restoring a backup copy,
 /// while preserving saved products, variants, and immutable order history.

@@ -1,9 +1,15 @@
+pub mod admin_orders;
 pub mod admin_products;
 pub mod admin_settings;
+pub mod public_cart;
+pub mod public_checkout;
+pub mod rate_limit;
+
+pub use rate_limit::CommerceRateLimiter;
 
 use axum::{
     Router,
-    routing::{get, post},
+    routing::{get, patch, post, put},
 };
 
 use crate::app::AppState;
@@ -31,5 +37,73 @@ pub fn mount_commerce_routes(router: Router<AppState>) -> Router<AppState> {
             "/api/admin/commerce/products/{entry_id}",
             get(crate::routes::commerce::admin_products::get_product_commerce_handler)
                 .put(crate::routes::commerce::admin_products::put_product_commerce_handler),
+        )
+        .route(
+            "/api/admin/commerce/discounts",
+            get(crate::routes::commerce::admin_orders::list_discounts_handler)
+                .post(crate::routes::commerce::admin_orders::create_discount_handler),
+        )
+        .route(
+            "/api/admin/commerce/discounts/{id}",
+            put(crate::routes::commerce::admin_orders::update_discount_handler)
+                .delete(crate::routes::commerce::admin_orders::delete_discount_handler),
+        )
+        .route(
+            "/api/admin/commerce/shipping-zones",
+            get(crate::routes::commerce::admin_orders::list_shipping_zones_handler)
+                .put(crate::routes::commerce::admin_orders::put_shipping_zones_handler),
+        )
+        .route(
+            "/api/admin/commerce/orders",
+            get(crate::routes::commerce::admin_orders::list_orders_handler),
+        )
+        .route(
+            "/api/admin/commerce/orders/{id}",
+            get(crate::routes::commerce::admin_orders::get_order_detail_handler),
+        )
+        .route(
+            "/api/admin/commerce/orders/{id}/fulfillment",
+            post(crate::routes::commerce::admin_orders::transition_order_fulfillment_handler),
+        )
+        .route(
+            "/api/admin/commerce/orders/{id}/payment",
+            post(crate::routes::commerce::admin_orders::transition_order_payment_handler),
+        )
+        .route(
+            "/api/admin/commerce/orders/{id}/note",
+            post(crate::routes::commerce::admin_orders::add_order_note_handler),
+        )
+        .route(
+            "/api/public/commerce/cart",
+            get(crate::routes::commerce::public_cart::get_cart_handler),
+        )
+        .route(
+            "/api/public/commerce/cart/items",
+            post(crate::routes::commerce::public_cart::add_cart_item_handler),
+        )
+        .route(
+            "/api/public/commerce/cart/items/{variant_id}",
+            patch(crate::routes::commerce::public_cart::update_cart_item_handler)
+                .delete(crate::routes::commerce::public_cart::remove_cart_item_handler),
+        )
+        .route(
+            "/api/public/commerce/cart/coupon",
+            post(crate::routes::commerce::public_cart::apply_cart_coupon_handler),
+        )
+        .route(
+            "/api/public/commerce/shipping-quote",
+            post(crate::routes::commerce::public_cart::quote_shipping_handler),
+        )
+        .route(
+            "/api/public/commerce/checkout/reserve",
+            post(crate::routes::commerce::public_checkout::reserve_checkout_handler),
+        )
+        .route(
+            "/api/public/commerce/checkout",
+            post(crate::routes::commerce::public_checkout::submit_checkout_handler),
+        )
+        .route(
+            "/api/public/commerce/orders/lookup",
+            post(crate::routes::commerce::public_checkout::lookup_public_order_handler),
         )
 }
