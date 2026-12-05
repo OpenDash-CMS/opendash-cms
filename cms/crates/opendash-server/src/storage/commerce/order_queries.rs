@@ -14,7 +14,7 @@ use super::{
     map_order_row, media_url_for_id, to_public_download_grant_views, try_render_order_vietqr_svg,
 };
 
-async fn load_order_items_in_conn(
+pub(super) async fn load_order_items_in_conn(
     conn: &mut SqliteConnection,
     order_id: i64,
 ) -> ApiResult<Vec<OrderItemDto>> {

@@ -32,24 +32,34 @@
 
       <div class="space-y-4 rounded-lg border border-od-border p-5">
         <h2 class="text-lg font-semibold">{{ commerce.labels.shipping_address }}</h2>
+        {% if commerce.saved_addresses | length > 0 %}
+        <div class="space-y-2 rounded border border-od-border/70 p-3 text-xs" data-od-saved-addresses>
+          <p class="font-medium">{{ commerce.labels.saved_addresses }}</p>
+          <div class="flex flex-wrap gap-2">
+            {% for addr in commerce.saved_addresses %}
+            <button type="button" data-od-saved-address-btn data-name="{{ addr.address.recipient_name }}" data-phone="{{ addr.address.phone }}" data-line1="{{ addr.address.address_line1 }}" data-ward="{% if addr.address.ward_or_district %}{{ addr.address.ward_or_district }}{% endif %}" data-city="{{ addr.address.city_or_province }}" data-country="{{ addr.address.country_code }}" class="rounded border border-od-border px-2.5 py-1 hover:bg-black/5">{{ addr.label }}{% if addr.is_default %} ({{ commerce.labels.default_address }}){% endif %}</button>
+            {% endfor %}
+          </div>
+        </div>
+        {% endif %}
         <label class="flex flex-col gap-1 text-sm">
           <span>{{ commerce.labels.address_line1 }} *</span>
-          <input type="text" name="address_line1" required class="rounded border border-od-border px-3 py-2">
+          <input type="text" name="address_line1" required value="{% if commerce.default_address %}{{ commerce.default_address.address.address_line1 }}{% endif %}" class="rounded border border-od-border px-3 py-2">
         </label>
         <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
           <label class="flex flex-col gap-1 text-sm">
             <span>{{ commerce.labels.ward_district }}</span>
-            <input type="text" name="ward_or_district" class="rounded border border-od-border px-3 py-2">
+            <input type="text" name="ward_or_district" value="{% if commerce.default_address and commerce.default_address.address.ward_or_district %}{{ commerce.default_address.address.ward_or_district }}{% endif %}" class="rounded border border-od-border px-3 py-2">
           </label>
           <label class="flex flex-col gap-1 text-sm">
             <span>{{ commerce.labels.city_province }} *</span>
-            <input type="text" name="city_or_province" required class="rounded border border-od-border px-3 py-2">
+            <input type="text" name="city_or_province" required value="{% if commerce.default_address %}{{ commerce.default_address.address.city_or_province }}{% endif %}" class="rounded border border-od-border px-3 py-2">
           </label>
           <label class="flex flex-col gap-1 text-sm">
             <span>{{ commerce.labels.country }}</span>
             <select name="country_code" class="rounded border border-od-border px-3 py-2">
-              <option value="VN" selected>VN</option>
-              <option value="US">US</option>
+              <option value="VN"{% if not commerce.default_address or commerce.default_address.address.country_code == "VN" %} selected{% endif %}>VN</option>
+              <option value="US"{% if commerce.default_address and commerce.default_address.address.country_code == "US" %} selected{% endif %}>US</option>
             </select>
           </label>
         </div>

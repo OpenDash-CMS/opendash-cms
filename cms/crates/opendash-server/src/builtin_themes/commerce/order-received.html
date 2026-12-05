@@ -49,8 +49,24 @@
       </dl>
     </div>
 
+    {% if commerce.receipt.digital_grants | length > 0 %}
+    <div class="rounded-lg border border-od-border p-5 space-y-3" data-testid="receipt-digital-downloads">
+      <h2 class="text-lg font-semibold">{{ commerce.labels.downloads }}</h2>
+      <ul class="space-y-2 text-sm">
+        {% for g in commerce.receipt.digital_grants %}
+        <li class="flex flex-wrap items-center justify-between gap-2 rounded border border-od-border p-2.5">
+          <span>{{ g.title }} ({{ g.download_count }}{% if g.max_downloads %}/{{ g.max_downloads }}{% endif %})</span>
+          <button type="button" data-od-download-grant="{{ g.id }}" data-testid="receipt-download-grant-{{ g.id }}" {% if not g.claim_available %}disabled{% endif %} class="rounded bg-od-primary px-3 py-1 text-xs font-medium text-white disabled:opacity-50">{{ commerce.labels.download_file }}</button>
+        </li>
+        {% endfor %}
+      </ul>
+      <p data-od-download-msg class="text-sm"></p>
+    </div>
+    {% endif %}
+
     <div class="flex gap-4 text-sm">
       <a href="{{ commerce.lookup_url }}" class="underline">{{ commerce.labels.track_order }}</a>
+      <a href="{{ commerce.account_orders_url }}" class="underline">{{ commerce.labels.account_orders }}</a>
       <a href="{{ commerce.shop_url }}" class="underline">{{ commerce.labels.continue_shopping }}</a>
     </div>
   </div>

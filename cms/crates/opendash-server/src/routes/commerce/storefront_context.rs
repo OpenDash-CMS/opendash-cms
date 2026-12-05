@@ -17,6 +17,9 @@ pub enum StorefrontRoute {
     Checkout,
     OrderReceived,
     OrderLookup,
+    Account,
+    AccountOrders,
+    DownloadClaim,
 }
 
 impl StorefrontRoute {
@@ -27,6 +30,9 @@ impl StorefrontRoute {
             Self::Checkout => "checkout",
             Self::OrderReceived => "order-received",
             Self::OrderLookup => "order-lookup",
+            Self::Account => "account",
+            Self::AccountOrders => "account-orders",
+            Self::DownloadClaim => "download-claim",
         }
     }
 
@@ -37,6 +43,9 @@ impl StorefrontRoute {
             Self::Checkout => "/checkout",
             Self::OrderReceived => "/order-received",
             Self::OrderLookup => "/orders/lookup",
+            Self::Account => "/account",
+            Self::AccountOrders => "/account/orders",
+            Self::DownloadClaim => "/downloads/claim",
         }
     }
 
@@ -47,6 +56,9 @@ impl StorefrontRoute {
             Self::Checkout => "Thanh toán",
             Self::OrderReceived => "Xác nhận đơn hàng",
             Self::OrderLookup => "Tra cứu đơn hàng",
+            Self::Account => "Tài khoản khách hàng",
+            Self::AccountOrders => "Đơn hàng của tôi",
+            Self::DownloadClaim => "Tải sản phẩm số",
         }
     }
 }
@@ -58,6 +70,9 @@ fn match_subpath(subpath: &str) -> Option<StorefrontRoute> {
         "/checkout" => Some(StorefrontRoute::Checkout),
         "/order-received" => Some(StorefrontRoute::OrderReceived),
         "/orders/lookup" => Some(StorefrontRoute::OrderLookup),
+        "/account" => Some(StorefrontRoute::Account),
+        "/account/orders" => Some(StorefrontRoute::AccountOrders),
+        "/downloads/claim" => Some(StorefrontRoute::DownloadClaim),
         _ => None,
     }
 }
@@ -193,6 +208,20 @@ fn labels_json() -> Value {
             "Đơn hàng đã được ghi nhận hoặc phiên biên nhận đã hết hạn. Vui lòng sử dụng trang tra cứu đơn hàng để xem chi tiết.",
         ),
         ("lookup_token", "Mã tra cứu (tùy chọn)"),
+        ("account", "Tài khoản"),
+        ("account_orders", "Đơn hàng của tôi"),
+        ("sign_in", "Đăng nhập"),
+        ("register", "Đăng ký"),
+        ("sign_out", "Đăng xuất"),
+        ("addresses", "Sổ địa chỉ"),
+        ("save_address", "Lưu địa chỉ"),
+        ("saved_addresses", "Địa chỉ đã lưu"),
+        ("default_address", "Mặc định"),
+        ("downloads", "Tệp tải số"),
+        ("download_file", "Tải tệp xuống"),
+        ("no_orders", "Bạn chưa có đơn hàng nào."),
+        ("refunded_amount", "Đã hoàn tiền"),
+        ("address_label", "Nhãn địa chỉ"),
     ];
     let mut m = Map::with_capacity(pairs.len());
     for &(k, v) in pairs {
@@ -227,6 +256,8 @@ pub struct StorefrontUrlSet<'a> {
     pub cart_url: &'a str,
     pub checkout_url: &'a str,
     pub lookup_url: &'a str,
+    pub account_url: &'a str,
+    pub account_orders_url: &'a str,
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -255,6 +286,8 @@ pub async fn build_commerce_route_data(
     map.insert("cart_url".into(), json!(urls.cart_url));
     map.insert("checkout_url".into(), json!(urls.checkout_url));
     map.insert("lookup_url".into(), json!(urls.lookup_url));
+    map.insert("account_url".into(), json!(urls.account_url));
+    map.insert("account_orders_url".into(), json!(urls.account_orders_url));
     map.insert("cart".into(), serde_json::to_value(&cart_view)?);
     map.insert("labels".into(), labels_json());
     map.insert(
@@ -356,17 +389,37 @@ pub async fn build_commerce_route_data(
                 "payment_methods".into(),
                 Value::Array(payment_methods_json(comm_settings, &methods)),
             );
-            map.insert(
-                "customer_name".into(),
-                json!(
-                    services
-                        .current_customer
+            let saved_addresses = if let Some(ref cust) = services.current_customer {
+                commerce_storage::load_saved_customer_addresses(db, cust.id)
+                    .await
+                    .unwrap_or_default()
+            } else {
+                Vec::new()
+            };
+            let default_address = saved_addresses
+                .iter()
+                .find(|a| a.is_default)
+                .or_else(|| saved_addresses.first())
+                .cloned();
+            let cust_name = services
+                .current_customer
+                .as_ref()
+                .map(|c| c.display_name.as_str())
+                .filter(|s| !s.trim().is_empty())
+                .or_else(|| {
+                    default_address
                         .as_ref()
-                        .map(|c| c.display_name.as_str())
-                        .unwrap_or("")
-                ),
-            );
-            map.insert("customer_phone".into(), json!(""));
+                        .map(|a| a.address.recipient_name.as_str())
+                })
+                .unwrap_or("");
+            let cust_phone = default_address
+                .as_ref()
+                .map(|a| a.address.phone.as_str())
+                .unwrap_or("");
+            map.insert("saved_addresses".into(), json!(saved_addresses));
+            map.insert("default_address".into(), json!(default_address));
+            map.insert("customer_name".into(), json!(cust_name));
+            map.insert("customer_phone".into(), json!(cust_phone));
             map.insert(
                 "customer_email".into(),
                 json!(
@@ -408,6 +461,72 @@ pub async fn build_commerce_route_data(
         StorefrontRoute::OrderLookup => {
             let req_ord = query_param(raw_query, "order").unwrap_or_default();
             map.insert("requested_order".into(), json!(req_ord));
+        }
+        StorefrontRoute::Account => {
+            if let Some(ref cust) = services.current_customer {
+                let saved_addresses =
+                    commerce_storage::load_saved_customer_addresses(db, cust.id)
+                        .await
+                        .unwrap_or_default();
+                map.insert(
+                    "customer".into(),
+                    json!({ "id": cust.id, "email": cust.email, "display_name": cust.display_name }),
+                );
+                map.insert("saved_addresses".into(), json!(saved_addresses));
+            } else {
+                map.insert("customer".into(), Value::Null);
+                map.insert("saved_addresses".into(), json!([]));
+            }
+        }
+        StorefrontRoute::AccountOrders => {
+            if let Some(ref cust) = services.current_customer {
+                let orders = commerce_storage::list_customer_orders(db, cust.id).await?;
+                let req_ord = query_param(raw_query, "order");
+                let selected_order = if let Some(ref on) = req_ord {
+                    commerce_storage::get_customer_order_detail(db, cust.id, on)
+                        .await
+                        .ok()
+                } else {
+                    None
+                };
+                let qr_token = selected_order.as_ref().and_then(|d| {
+                    let payable = matches!(
+                        d.payment_status,
+                        PaymentStatus::Unpaid | PaymentStatus::Pending
+                    );
+                    if payable && let Some(ref svg) = d.vietqr_svg {
+                        let tok =
+                            format!("__OD_VIETQR_{}__", crate::auth::generate_random_token());
+                        vietqr_replacement = Some((tok.clone(), svg.clone()));
+                        return Some(tok);
+                    }
+                    None
+                });
+                map.insert(
+                    "customer".into(),
+                    json!({ "id": cust.id, "email": cust.email, "display_name": cust.display_name }),
+                );
+                map.insert("orders".into(), json!(orders));
+                map.insert("selected_order".into(), json!(selected_order));
+                map.insert("vietqr_placeholder".into(), json!(qr_token));
+            } else {
+                map.insert("customer".into(), Value::Null);
+                map.insert("orders".into(), json!([]));
+                map.insert("selected_order".into(), Value::Null);
+                map.insert("vietqr_placeholder".into(), Value::Null);
+            }
+        }
+        StorefrontRoute::DownloadClaim => {
+            let grant_id = query_i64_param(raw_query, "grant");
+            let token = query_param(raw_query, "token").unwrap_or_default();
+            let action_url = grant_id
+                .filter(|id| *id > 0)
+                .map(|id| format!("/api/public/commerce/downloads/{id}"))
+                .unwrap_or_default();
+            map.insert(
+                "claim".into(),
+                json!({ "grant_id": grant_id, "token": token, "action_url": action_url }),
+            );
         }
     }
 

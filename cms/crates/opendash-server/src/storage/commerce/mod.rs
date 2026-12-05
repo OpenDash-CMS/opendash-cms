@@ -1,3 +1,4 @@
+pub mod account;
 pub mod cart;
 pub mod cart_cookies;
 pub mod checkout;
@@ -20,6 +21,7 @@ use sqlx::SqliteConnection;
 
 use crate::error::ApiResult;
 
+pub use account::*;
 pub use cart::*;
 pub use cart_cookies::*;
 pub use checkout::*;

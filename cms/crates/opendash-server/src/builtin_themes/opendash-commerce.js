@@ -251,6 +251,23 @@
     var idempKey = genUuid();
     var msgEl = form.querySelector("[data-od-checkout-msg]");
     var countrySel = form.querySelector('[name="country_code"]');
+    form.querySelectorAll("[data-od-saved-address-btn]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var setVal = function (n, v) {
+          var el = form.querySelector('[name="' + n + '"]');
+          if (el && v != null) el.value = v;
+        };
+        setVal("customer_name", btn.getAttribute("data-name") || "");
+        setVal("customer_phone", btn.getAttribute("data-phone") || "");
+        setVal("address_line1", btn.getAttribute("data-line1") || "");
+        setVal("ward_or_district", btn.getAttribute("data-ward") || "");
+        setVal("city_or_province", btn.getAttribute("data-city") || "");
+        if (countrySel && btn.getAttribute("data-country")) {
+          countrySel.value = btn.getAttribute("data-country");
+          countrySel.dispatchEvent(new Event("change"));
+        }
+      });
+    });
     var ratesWrap = form.querySelector("[data-od-shipping-rates]");
     if (countrySel && ratesWrap) {
       countrySel.addEventListener("change", async function () {
@@ -368,11 +385,200 @@
     });
   }
 
+  async function getCustomerMe() {
+    try {
+      var r = await fetch("/api/customer/me", { credentials: "same-origin", cache: "no-store" });
+      if (!r.ok) return null;
+      return await r.json();
+    } catch (_) { return null; }
+  }
+
+  function initDownloadButtons() {
+    document.addEventListener("click", async function (ev) {
+      var btn = ev.target.closest("[data-od-download-grant]");
+      if (!btn) return;
+      ev.preventDefault();
+      var gid = btn.getAttribute("data-od-download-grant");
+      var msgEl = (btn.closest("section") || document).querySelector("[data-od-download-msg]");
+      btn.disabled = true;
+      try {
+        var me = await getCustomerMe();
+        var hdrs = { "Content-Type": "application/json", "Accept": "application/json" };
+        if (me && me.csrf_token) hdrs["x-customer-csrf"] = me.csrf_token;
+        var resp = await fetch("/api/public/commerce/downloads/" + encodeURIComponent(gid), {
+          method: "POST",
+          credentials: "same-origin",
+          headers: hdrs,
+          body: JSON.stringify({})
+        });
+        var ct = (resp.headers.get("content-type") || "").toLowerCase();
+        if (!resp.ok) {
+          var errTxt = await resp.text();
+          throw new Error(errTxt || ("HTTP " + resp.status));
+        }
+        if (ct.indexOf("application/json") !== -1) {
+          var data = await resp.json();
+          if (data && data.url) window.location.assign(data.url);
+        } else {
+          var blob = await resp.blob();
+          var cd = resp.headers.get("content-disposition") || "";
+          var m = /filename="([^"]+)"/.exec(cd);
+          var dlUrl = URL.createObjectURL(blob);
+          var a = document.createElement("a");
+          a.href = dlUrl;
+          a.download = m ? m[1] : ("download-" + gid);
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(function () { URL.revokeObjectURL(dlUrl); }, 2000);
+        }
+      } catch (err) {
+        if (msgEl) msgEl.textContent = err.message;
+      } finally {
+        btn.disabled = false;
+      }
+    });
+  }
+
+  function initAccountPages() {
+    var root = document.querySelector("[data-od-account-page]");
+    if (!root) return;
+    var loginForm = root.querySelector("[data-od-customer-login]");
+    if (loginForm) {
+      loginForm.addEventListener("submit", async function (ev) {
+        ev.preventDefault();
+        var fd = new FormData(loginForm);
+        var msg = loginForm.querySelector("[data-od-login-msg]");
+        try {
+          await apiJson("/api/customer/login", {
+            method: "POST",
+            body: JSON.stringify({ email: String(fd.get("email") || ""), password: String(fd.get("password") || "") })
+          });
+          window.location.reload();
+        } catch (err) { if (msg) msg.textContent = err.message; }
+      });
+    }
+    var regForm = root.querySelector("[data-od-customer-register]");
+    if (regForm) {
+      regForm.addEventListener("submit", async function (ev) {
+        ev.preventDefault();
+        var fd = new FormData(regForm);
+        var msg = regForm.querySelector("[data-od-register-msg]");
+        try {
+          await apiJson("/api/customer/register", {
+            method: "POST",
+            body: JSON.stringify({
+              display_name: String(fd.get("display_name") || ""),
+              email: String(fd.get("email") || ""),
+              password: String(fd.get("password") || "")
+            })
+          });
+          window.location.reload();
+        } catch (err) { if (msg) msg.textContent = err.message; }
+      });
+    }
+    var logoutBtn = root.querySelector("[data-od-customer-logout]");
+    if (logoutBtn) {
+      logoutBtn.addEventListener("click", async function () {
+        var me = await getCustomerMe();
+        if (!me || !me.csrf_token) return;
+        await fetch("/api/customer/logout", {
+          method: "POST",
+          credentials: "same-origin",
+          headers: { "x-customer-csrf": me.csrf_token }
+        });
+        window.location.reload();
+      });
+    }
+    var profForm = root.querySelector("[data-od-profile-form]");
+    if (profForm) {
+      profForm.addEventListener("submit", async function (ev) {
+        ev.preventDefault();
+        var msg = profForm.querySelector("[data-od-profile-msg]");
+        try {
+          var me = await getCustomerMe();
+          if (!me || !me.csrf_token) throw new Error("Not signed in");
+          var fd = new FormData(profForm);
+          await apiJson("/api/customer/me", {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json", "x-customer-csrf": me.csrf_token },
+            body: JSON.stringify({ display_name: String(fd.get("display_name") || "") })
+          });
+          if (msg) msg.textContent = "Đã lưu thông tin.";
+        } catch (err) { if (msg) msg.textContent = err.message; }
+      });
+    }
+    async function mutateAddresses(transformFn, msgEl) {
+      var me = await getCustomerMe();
+      if (!me || !me.csrf_token) throw new Error("Not signed in");
+      var cur = await apiJson("/api/public/commerce/account/addresses", { method: "GET" });
+      var nextList = transformFn(Array.isArray(cur && cur.addresses) ? cur.addresses : []);
+      await apiJson("/api/public/commerce/account/addresses", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json", "x-customer-csrf": me.csrf_token },
+        body: JSON.stringify({ addresses: nextList })
+      });
+      window.location.reload();
+    }
+    var addrForm = root.querySelector("[data-od-address-form]");
+    if (addrForm) {
+      addrForm.addEventListener("submit", async function (ev) {
+        ev.preventDefault();
+        var msg = addrForm.querySelector("[data-od-addr-msg]");
+        try {
+          var fd = new FormData(addrForm);
+          var isDef = Boolean(fd.get("is_default"));
+          await mutateAddresses(function (list) {
+            var base = list.map(function (a) {
+              return { id: a.id, label: a.label, is_default: isDef ? false : Boolean(a.is_default), address: a.address };
+            });
+            base.push({
+              label: String(fd.get("label") || "") || null,
+              is_default: isDef,
+              address: {
+                recipient_name: String(fd.get("recipient_name") || ""),
+                phone: String(fd.get("phone") || ""),
+                address_line1: String(fd.get("address_line1") || ""),
+                ward_or_district: String(fd.get("ward_or_district") || "") || null,
+                city_or_province: String(fd.get("city_or_province") || ""),
+                country_code: String(fd.get("country_code") || "VN")
+              }
+            });
+            return base;
+          }, msg);
+        } catch (err) { if (msg) msg.textContent = err.message; }
+      });
+    }
+    root.addEventListener("click", async function (ev) {
+      var delBtn = ev.target.closest("[data-od-addr-delete]");
+      var defBtn = ev.target.closest("[data-od-addr-default]");
+      if (!delBtn && !defBtn) return;
+      var msg = root.querySelector("[data-od-addr-msg]");
+      try {
+        if (delBtn) {
+          var delId = delBtn.getAttribute("data-od-addr-delete");
+          await mutateAddresses(function (list) {
+            return list.filter(function (a) { return a.id !== delId; });
+          }, msg);
+        } else if (defBtn) {
+          var defId = defBtn.getAttribute("data-od-addr-default");
+          await mutateAddresses(function (list) {
+            return list.map(function (a) {
+              return { id: a.id, label: a.label, is_default: a.id === defId, address: a.address };
+            });
+          }, msg);
+        }
+      } catch (err) { if (msg) msg.textContent = err.message; }
+    });
+  }
+
   document.addEventListener("DOMContentLoaded", function () {
     document.querySelectorAll("[data-od-buy-box]").forEach(initBuyBox);
     initGalleries();
     initCartPage();
     initCheckoutPage();
     initOrderLookupPage();
+    initAccountPages();
+    initDownloadButtons();
   });
 })();

@@ -3,6 +3,7 @@ pub mod admin_inventory;
 pub mod admin_orders;
 pub mod admin_products;
 pub mod admin_settings;
+pub mod public_account;
 pub mod public_cart;
 pub mod public_checkout;
 pub mod public_downloads;
@@ -143,5 +144,18 @@ pub fn mount_commerce_routes(router: Router<AppState>) -> Router<AppState> {
         .route(
             "/api/public/commerce/downloads/{grant_id}",
             post(crate::routes::commerce::public_downloads::claim_download_handler),
+        )
+        .route(
+            "/api/public/commerce/account/orders",
+            get(crate::routes::commerce::public_account::list_account_orders_handler),
+        )
+        .route(
+            "/api/public/commerce/account/orders/{order_number}",
+            get(crate::routes::commerce::public_account::get_account_order_detail_handler),
+        )
+        .route(
+            "/api/public/commerce/account/addresses",
+            get(crate::routes::commerce::public_account::get_account_addresses_handler)
+                .put(crate::routes::commerce::public_account::put_account_addresses_handler),
         )
 }

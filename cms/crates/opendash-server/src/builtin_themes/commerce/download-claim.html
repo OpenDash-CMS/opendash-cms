@@ -1,0 +1,20 @@
+<section class="od-commerce-download-claim space-y-6" data-od-account-page="claim">
+  <header class="border-b border-od-border pb-4">
+    <h1 class="text-3xl font-bold">{{ commerce.page_title }}</h1>
+  </header>
+
+  {% if commerce.claim.action_url %}
+  <form method="post" action="{{ commerce.claim.action_url }}" class="max-w-md space-y-4 rounded-lg border border-od-border p-5">
+    <p class="text-sm">Nhấn nút bên dưới để xác nhận và bắt đầu tải tệp sản phẩm số của bạn.</p>
+    {% if commerce.claim.token %}
+    <input type="hidden" name="token" value="{{ commerce.claim.token }}">
+    {% endif %}
+    <button type="submit" data-testid="claim-download-submit" class="rounded bg-od-primary px-5 py-2.5 text-sm font-medium text-white">{{ commerce.labels.download_file }}</button>
+  </form>
+  {% else %}
+  <div class="rounded-lg border border-od-border p-5 text-sm space-y-3">
+    <p>Liên kết tải tệp không hợp lệ hoặc thiếu tham số.</p>
+    <a href="{{ commerce.account_orders_url }}" class="underline">{{ commerce.labels.account_orders }}</a>
+  </div>
+  {% endif %}
+</section>

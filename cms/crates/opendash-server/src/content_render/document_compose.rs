@@ -96,6 +96,8 @@ pub fn finalize_document_blocks_js(mut html: String, needs_blocks_js: bool) -> A
         "data-od-cart-page",
         "data-od-checkout-form",
         "data-od-lookup-form",
+        "data-od-account-page",
+        "data-od-download-grant",
     ]
     .iter()
     .any(|marker| html.contains(marker))

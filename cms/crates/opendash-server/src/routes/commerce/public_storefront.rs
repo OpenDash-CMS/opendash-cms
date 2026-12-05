@@ -91,6 +91,8 @@ pub async fn try_render_commerce_fallback(
     let cart_url = format!("{prefix}/cart");
     let checkout_url = format!("{prefix}/checkout");
     let lookup_url = format!("{prefix}/orders/lookup");
+    let account_url = format!("{prefix}/account");
+    let account_orders_url = format!("{prefix}/account/orders");
 
     let (comm_settings, _) = settings::get_commerce_settings(db).await?;
     let active = if let Some(ref preview) = services.preview_theme {
@@ -141,6 +143,8 @@ pub async fn try_render_commerce_fallback(
         cart_url: &cart_url,
         checkout_url: &checkout_url,
         lookup_url: &lookup_url,
+        account_url: &account_url,
+        account_orders_url: &account_orders_url,
     };
     let (commerce_data, vietqr_replacement) = build_commerce_route_data(
         state,
@@ -409,10 +413,29 @@ pub async fn try_render_commerce_fallback(
                 HeaderValue::from_static("noindex, nofollow"),
             );
         }
+        StorefrontRoute::Account
+        | StorefrontRoute::AccountOrders
+        | StorefrontRoute::DownloadClaim => {
+            resp.headers_mut().insert(
+                header::CACHE_CONTROL,
+                HeaderValue::from_static("private, no-store"),
+            );
+            resp.headers_mut()
+                .insert(header::VARY, HeaderValue::from_static("Cookie"));
+            resp.headers_mut().insert(
+                header::REFERRER_POLICY,
+                HeaderValue::from_static("no-referrer"),
+            );
+            resp.headers_mut().insert(
+                header::HeaderName::from_static("x-robots-tag"),
+                HeaderValue::from_static("noindex, nofollow"),
+            );
+        }
         StorefrontRoute::Shop => {
             if !services
                 .cart_used
                 .load(std::sync::atomic::Ordering::Relaxed)
+                && services.current_customer.is_none()
                 && services.preview_theme.is_none()
             {
                 resp.headers_mut().insert(
