@@ -166,8 +166,9 @@ pub fn render_default_single_product_section(
     };
     let gal = render_product_gallery_html(&pv, true);
     let buy = render_product_buy_box_html(&pv, "Thêm vào giỏ", true, true);
-    let mut out =
-        format!("<section class=\"grid grid-cols-1 md:grid-cols-2 gap-8 mb-8\">{gal}{buy}</section>");
+    let mut out = format!(
+        "<section class=\"grid grid-cols-1 md:grid-cols-2 gap-8 mb-8\">{gal}{buy}</section>"
+    );
     if !related_products.is_empty() {
         out.push_str(&render_product_grid_cards(
             related_products,

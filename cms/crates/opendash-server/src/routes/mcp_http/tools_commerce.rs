@@ -31,7 +31,9 @@ pub(super) async fn handle(
     match name {
         "commerce_overview" => Some(commerce_overview(state, headers, actor, args).await),
         "commerce_list_orders" => Some(commerce_list_orders(state, headers, actor, args).await),
-        "commerce_upsert_product" => Some(commerce_upsert_product(state, headers, actor, args).await),
+        "commerce_upsert_product" => {
+            Some(commerce_upsert_product(state, headers, actor, args).await)
+        }
         "commerce_adjust_inventory" => {
             Some(commerce_adjust_inventory(state, headers, actor, args).await)
         }
@@ -82,7 +84,14 @@ async fn commerce_list_orders(
     };
     match commerce_storage::list_admin_orders(&state.db, &query).await {
         Ok(list) => {
-            record_bearer_audit(&state.db, actor, "MCP", "commerce_list_orders", StatusCode::OK).await;
+            record_bearer_audit(
+                &state.db,
+                actor,
+                "MCP",
+                "commerce_list_orders",
+                StatusCode::OK,
+            )
+            .await;
             ok_json(serde_json::to_value(list).unwrap_or_default())
         }
         Err(e) => err_text(e.1.into_owned()),
@@ -115,10 +124,20 @@ async fn commerce_upsert_product(
     let Ok(_lease) = state.coordinator.admit_mutation() else {
         return err_text("Site is currently draining for maintenance.".into());
     };
-    let Some(slug) = args.get("slug").and_then(Value::as_str).map(str::trim).filter(|s| !s.is_empty()) else {
+    let Some(slug) = args
+        .get("slug")
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+    else {
         return err_text("Missing required 'slug'.".into());
     };
-    let Some(title) = args.get("title").and_then(Value::as_str).map(str::trim).filter(|s| !s.is_empty()) else {
+    let Some(title) = args
+        .get("title")
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+    else {
         return err_text("Missing required 'title'.".into());
     };
     let Some(comm_val) = args.get("commerce") else {
@@ -132,11 +151,16 @@ async fn commerce_upsert_product(
     }
     let schema = match load_content_type_definition(&state.db, "product").await {
         Ok(Some(s)) => s,
-        Ok(None) => return err_text("Commerce is not enabled (missing 'product' content type).".into()),
+        Ok(None) => {
+            return err_text("Commerce is not enabled (missing 'product' content type).".into());
+        }
         Err(e) => return err_text(e.1.into_owned()),
     };
 
-    let locale = args.get("locale").and_then(Value::as_str).map(str::to_owned);
+    let locale = args
+        .get("locale")
+        .and_then(Value::as_str)
+        .map(str::to_owned);
     let values_arg: Option<BTreeMap<String, Value>> = args
         .get("values")
         .and_then(|v| serde_json::from_value(v.clone()).ok());
@@ -145,14 +169,11 @@ async fn commerce_upsert_product(
         .and_then(|v| serde_json::from_value(v.clone()).ok());
     let mut existing_id = args.get("entry_id").and_then(Value::as_i64);
     if existing_id.is_none() {
-        existing_id = commerce_storage::find_product_entry_id_by_slug(
-            &state.db,
-            slug,
-            locale.as_deref(),
-        )
-        .await
-        .ok()
-        .flatten();
+        existing_id =
+            commerce_storage::find_product_entry_id_by_slug(&state.db, slug, locale.as_deref())
+                .await
+                .ok()
+                .flatten();
     }
 
     let mut entry = if let Some(eid) = existing_id {
@@ -166,7 +187,17 @@ async fn commerce_upsert_product(
             values: values_arg.unwrap_or_else(|| cur.values.clone()),
             term_ids,
         };
-        match entry_storage::update_entry(&state.db, actor, "product", &schema, eid, cur.version, &ei).await {
+        match entry_storage::update_entry(
+            &state.db,
+            actor,
+            "product",
+            &schema,
+            eid,
+            cur.version,
+            &ei,
+        )
+        .await
+        {
             Ok(updated) => updated,
             Err(e) => return err_text(e.1.into_owned()),
         }
@@ -205,12 +236,27 @@ async fn commerce_upsert_product(
         {
             return err_text(e.1.to_string());
         }
-        entry = match entry_storage::set_publication_status(&state.db, "product", entry.id, entry.version, st).await {
+        entry = match entry_storage::set_publication_status(
+            &state.db,
+            "product",
+            entry.id,
+            entry.version,
+            st,
+        )
+        .await
+        {
             Ok(e) => e,
             Err(e) => return err_text(e.1.into_owned()),
         };
     }
-    record_bearer_audit(&state.db, actor, "MCP", "commerce_upsert_product", StatusCode::OK).await;
+    record_bearer_audit(
+        &state.db,
+        actor,
+        "MCP",
+        "commerce_upsert_product",
+        StatusCode::OK,
+    )
+    .await;
     ok_json(json!({ "entry": entry, "commerce": commerce }))
 }
 
@@ -237,7 +283,14 @@ async fn commerce_adjust_inventory(
     };
     match commerce_storage::adjust_variant_stock(&state.db, actor, expected_ver, input).await {
         Ok(res) => {
-            record_bearer_audit(&state.db, actor, "MCP", "commerce_adjust_inventory", StatusCode::OK).await;
+            record_bearer_audit(
+                &state.db,
+                actor,
+                "MCP",
+                "commerce_adjust_inventory",
+                StatusCode::OK,
+            )
+            .await;
             ok_json(serde_json::to_value(res).unwrap_or_default())
         }
         Err(e) => err_text(e.1.into_owned()),

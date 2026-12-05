@@ -86,7 +86,12 @@ pub async fn bulk_commerce_products_handler(
         ));
     }
     let res = commerce_storage::bulk_commerce_products(&state.db, &actor, input).await?;
-    Ok((axum::http::StatusCode::OK, no_store_headers(None), Json(res)).into_response())
+    Ok((
+        axum::http::StatusCode::OK,
+        no_store_headers(None),
+        Json(res),
+    )
+        .into_response())
 }
 
 pub async fn quick_update_variant_handler(

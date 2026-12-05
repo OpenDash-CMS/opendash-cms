@@ -149,7 +149,10 @@ pub(crate) async fn render_commerce_taxonomy_shell_response(
     let tpl_src = theme_override_src
         .or_else(|| crate::builtin_themes::commerce::builtin_commerce_template("taxonomy-product"))
         .ok_or_else(|| ApiError::internal("Thiếu template commerce taxonomy nhúng sẵn."))?;
-    let loader_map = active.map(|a| &a.loader_templates).cloned().unwrap_or_default();
+    let loader_map = active
+        .map(|a| &a.loader_templates)
+        .cloned()
+        .unwrap_or_default();
     let digest = match (theme_override_src, active) {
         (Some(src), Some(a)) => sha256_hex(&format!("{}:{src}", a.revision_digest)),
         _ => sha256_hex(tpl_src),
@@ -206,13 +209,17 @@ pub(crate) async fn render_commerce_taxonomy_shell_response(
     });
     if has_personalized {
         resp = crate::routes::public::apply_preview_theme_response_headers(resp, services);
-        resp.headers_mut()
-            .insert(header::CACHE_CONTROL, HeaderValue::from_static("private, no-store"));
+        resp.headers_mut().insert(
+            header::CACHE_CONTROL,
+            HeaderValue::from_static("private, no-store"),
+        );
         resp.headers_mut()
             .insert(header::VARY, HeaderValue::from_static("Cookie"));
     } else {
-        resp.headers_mut()
-            .insert(header::CACHE_CONTROL, HeaderValue::from_static("public, no-cache"));
+        resp.headers_mut().insert(
+            header::CACHE_CONTROL,
+            HeaderValue::from_static("public, no-cache"),
+        );
         resp.headers_mut().remove(header::VARY);
     }
     Ok(resp)

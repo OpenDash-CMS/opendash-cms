@@ -55,10 +55,9 @@ pub fn mount_commerce_routes(router: Router<AppState>) -> Router<AppState> {
         )
         .route(
             "/api/admin/commerce/products/{entry_id}/digital-files/upload",
-            post(crate::routes::commerce::admin_downloads::upload_digital_file_handler)
-                .layer(DefaultBodyLimit::max(
-                    opendash_core::commerce::MAX_DIGITAL_FILE_BYTES + 64 * 1024,
-                )),
+            post(crate::routes::commerce::admin_downloads::upload_digital_file_handler).layer(
+                DefaultBodyLimit::max(opendash_core::commerce::MAX_DIGITAL_FILE_BYTES + 64 * 1024),
+            ),
         )
         .route(
             "/api/admin/commerce/products/{entry_id}/digital-files/external",

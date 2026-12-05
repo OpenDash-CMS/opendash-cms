@@ -264,7 +264,10 @@ pub(crate) async fn render_canonical_taxonomy(
         .is_some_and(|k| {
             k.starts_with("taxonomy:key:product_cat") || k.starts_with("taxonomy:key:product_tag")
         });
-    if let Some(comm_data) = shop_commerce_data.as_ref().filter(|_| !explicit_product_tax_target) {
+    if let Some(comm_data) = shop_commerce_data
+        .as_ref()
+        .filter(|_| !explicit_product_tax_target)
+    {
         let menus = crate::storage::menu::resolve_active_slot_menus_for_path(
             db,
             Some(&canonical_base),

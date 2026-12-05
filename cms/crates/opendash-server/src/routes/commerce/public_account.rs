@@ -66,7 +66,11 @@ pub async fn get_account_addresses_handler(
     let session = require_customer_session(&headers, &state.db).await?;
     let addresses =
         commerce_storage::load_saved_customer_addresses(&state.db, session.customer.id).await?;
-    Ok((no_store_headers(None), Json(json!({ "addresses": addresses }))).into_response())
+    Ok((
+        no_store_headers(None),
+        Json(json!({ "addresses": addresses })),
+    )
+        .into_response())
 }
 
 #[allow(clippy::too_many_arguments)]

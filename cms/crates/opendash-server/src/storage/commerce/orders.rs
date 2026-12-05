@@ -230,10 +230,7 @@ pub async fn transition_order_payment(
             (PaymentStatus::Failed, "failed", amt)
         }
         PaymentAction::MarkRefunded => {
-            if !matches!(
-                from,
-                PaymentStatus::Paid | PaymentStatus::PartiallyRefunded
-            ) {
+            if !matches!(from, PaymentStatus::Paid | PaymentStatus::PartiallyRefunded) {
                 validate_payment_transition(from, PaymentStatus::Refunded)
                     .map_err(ApiError::conflict)?;
             }
@@ -343,7 +340,9 @@ pub async fn transition_order_payment(
             if !issued_grants.is_empty() {
                 body.push_str("\n\nLiên kết tải sản phẩm số:");
                 for (gid, title, tok) in &issued_grants {
-                    body.push_str(&format!("\n- {title}: /downloads/claim?grant={gid}&token={tok}"));
+                    body.push_str(&format!(
+                        "\n- {title}: /downloads/claim?grant={gid}&token={tok}"
+                    ));
                 }
             }
             CommerceOrderEmailJob {

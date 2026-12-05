@@ -114,7 +114,10 @@ pub async fn list_inventory_ledger(
         .map(str::trim)
         .filter(|s| !s.is_empty())
         .map(|q| {
-            let esc = q.replace('\\', "\\\\").replace('%', "\\%").replace('_', "\\_");
+            let esc = q
+                .replace('\\', "\\\\")
+                .replace('%', "\\%")
+                .replace('_', "\\_");
             format!("%{esc}%")
         });
 

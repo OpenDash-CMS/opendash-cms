@@ -56,5 +56,10 @@ pub async fn adjust_inventory_handler(
     let expected_version = resolve_cas_version(&headers, input.expected_version)?;
     let res =
         commerce_storage::adjust_variant_stock(&state.db, &actor, expected_version, input).await?;
-    Ok((StatusCode::OK, no_store_headers(Some(res.version)), Json(res)).into_response())
+    Ok((
+        StatusCode::OK,
+        no_store_headers(Some(res.version)),
+        Json(res),
+    )
+        .into_response())
 }

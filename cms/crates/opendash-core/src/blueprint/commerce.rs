@@ -136,7 +136,9 @@ pub(super) fn validate_commerce_spec(
                 if rate.amount_minor < 0
                     || rate.min_subtotal_minor < 0
                     || rate.min_weight_grams < 0
-                    || rate.max_weight_grams.is_some_and(|m| m < rate.min_weight_grams)
+                    || rate
+                        .max_weight_grams
+                        .is_some_and(|m| m < rate.min_weight_grams)
                 {
                     errors.push(BlueprintFieldError {
                         path: format!("commerce.shipping_zones[{zi}].rates[{ri}]"),

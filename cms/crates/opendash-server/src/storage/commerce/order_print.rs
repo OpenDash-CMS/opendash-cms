@@ -35,12 +35,23 @@ fn esc(s: &str) -> String {
 }
 
 fn format_addr(val: &serde_json::Value) -> String {
-    let part = |k: &str| val.get(k).and_then(|v| v.as_str()).map(str::trim).unwrap_or("");
-    [part("address_line1"), part("address_line2"), part("ward_or_district"), part("city_or_province"), part("country_code")]
-        .into_iter()
-        .filter(|s| !s.is_empty())
-        .collect::<Vec<_>>()
-        .join(", ")
+    let part = |k: &str| {
+        val.get(k)
+            .and_then(|v| v.as_str())
+            .map(str::trim)
+            .unwrap_or("")
+    };
+    [
+        part("address_line1"),
+        part("address_line2"),
+        part("ward_or_district"),
+        part("city_or_province"),
+        part("country_code"),
+    ]
+    .into_iter()
+    .filter(|s| !s.is_empty())
+    .collect::<Vec<_>>()
+    .join(", ")
 }
 
 fn build_print_document(detail: &OrderDetail, kind: OrderPrintKind, site_title: &str) -> String {
@@ -75,12 +86,17 @@ fn build_print_document(detail: &OrderDetail, kind: OrderPrintKind, site_title: 
 
     let totals_html = if is_invoice {
         let refunded_row = if detail.refunded_minor > 0 {
-            format!("<tr><th>Đã hoàn tiền</th><td class=\"num\">-{}</td></tr>", esc(&format_money(detail.refunded_minor, &detail.currency)))
+            format!(
+                "<tr><th>Đã hoàn tiền</th><td class=\"num\">-{}</td></tr>",
+                esc(&format_money(detail.refunded_minor, &detail.currency))
+            )
         } else {
             String::new()
         };
-        let qr_block = if matches!(ord.payment_status, PaymentStatus::Unpaid | PaymentStatus::Pending)
-            && let Some(ref svg) = detail.vietqr_svg
+        let qr_block = if matches!(
+            ord.payment_status,
+            PaymentStatus::Unpaid | PaymentStatus::Pending
+        ) && let Some(ref svg) = detail.vietqr_svg
         {
             format!("<div class=\"box\"><h3>Thanh toán VietQR</h3>{svg}</div>")
         } else {
@@ -98,13 +114,31 @@ fn build_print_document(detail: &OrderDetail, kind: OrderPrintKind, site_title: 
         String::new()
     };
 
-    let tracking_html = match (ord.tracking_number.as_deref(), ord.tracking_url.as_deref().and_then(|u| validate_tracking_url(u).ok())) {
-        (Some(num), Some(safe_url)) => format!("<p><strong>Mã vận đơn:</strong> <a href=\"{}\" rel=\"noopener noreferrer\">{}</a></p>", esc(&safe_url), esc(num)),
+    let tracking_html = match (
+        ord.tracking_number.as_deref(),
+        ord.tracking_url
+            .as_deref()
+            .and_then(|u| validate_tracking_url(u).ok()),
+    ) {
+        (Some(num), Some(safe_url)) => format!(
+            "<p><strong>Mã vận đơn:</strong> <a href=\"{}\" rel=\"noopener noreferrer\">{}</a></p>",
+            esc(&safe_url),
+            esc(num)
+        ),
         (Some(num), None) => format!("<p><strong>Mã vận đơn:</strong> {}</p>", esc(num)),
         _ => String::new(),
     };
-    let price_headers = if is_invoice { "<th class=\"num\">Đơn giá</th><th class=\"num\">Thành tiền</th>" } else { "" };
-    let cust_note = ord.customer_note.as_deref().filter(|s| !s.trim().is_empty()).map(|n| format!("<p><strong>Ghi chú khách hàng:</strong> {}</p>", esc(n))).unwrap_or_default();
+    let price_headers = if is_invoice {
+        "<th class=\"num\">Đơn giá</th><th class=\"num\">Thành tiền</th>"
+    } else {
+        ""
+    };
+    let cust_note = ord
+        .customer_note
+        .as_deref()
+        .filter(|s| !s.trim().is_empty())
+        .map(|n| format!("<p><strong>Ghi chú khách hàng:</strong> {}</p>", esc(n)))
+        .unwrap_or_default();
 
     format!(
         "<!doctype html><html lang=\"vi\"><head><meta charset=\"utf-8\"><title>{}</title><style>\

@@ -31,7 +31,7 @@ CREATE TABLE IF NOT EXISTS activity_logs (
     token_id TEXT,
     token_prefix TEXT,
     channel TEXT NOT NULL CHECK (channel IN ('admin_ui', 'api_v1', 'mcp', 'system')),
-    category TEXT NOT NULL CHECK (category IN ('auth', 'content', 'studio', 'media', 'settings', 'plugins', 'system')),
+    category TEXT NOT NULL CHECK (category IN ('auth', 'content', 'commerce', 'studio', 'media', 'settings', 'plugins', 'system')),
     action TEXT NOT NULL,
     target_type TEXT,
     target_id TEXT,
@@ -50,6 +50,34 @@ static INSERT_COUNTER: AtomicU64 = AtomicU64::new(0);
 static ACTIVITY_POOLS: LazyLock<RwLock<HashMap<PathBuf, SqlitePool>>> =
     LazyLock::new(|| RwLock::new(HashMap::new()));
 
+async fn ensure_activity_schema(pool: &SqlitePool) -> ApiResult<()> {
+    sqlx::raw_sql(ACTIVITY_SCHEMA_SQL).execute(pool).await?;
+    let ddl: Option<String> = sqlx::query_scalar(
+        "SELECT sql FROM sqlite_schema WHERE type = 'table' AND name = 'activity_logs'",
+    )
+    .fetch_optional(pool)
+    .await?;
+    if ddl.is_some_and(|s| !s.contains("'commerce'")) {
+        let mut tx = pool.begin_with("BEGIN IMMEDIATE").await?;
+        let rebuild = format!(
+            "{}\nINSERT INTO activity_logs_v2 SELECT * FROM activity_logs;\nDROP TABLE activity_logs;\nALTER TABLE activity_logs_v2 RENAME TO activity_logs;\nCREATE INDEX IF NOT EXISTS idx_activity_logs_created_id ON activity_logs (created_at DESC, id DESC);",
+            ACTIVITY_SCHEMA_SQL
+                .split("CREATE INDEX")
+                .next()
+                .unwrap_or(ACTIVITY_SCHEMA_SQL)
+                .replace(
+                    "CREATE TABLE IF NOT EXISTS activity_logs",
+                    "CREATE TABLE activity_logs_v2"
+                )
+        );
+        sqlx::raw_sql(sqlx::AssertSqlSafe(rebuild))
+            .execute(&mut *tx)
+            .await?;
+        tx.commit().await?;
+    }
+    Ok(())
+}
+
 async fn activity_pool(main_db: &SqlitePool) -> ApiResult<SqlitePool> {
     let rows: Vec<(i64, String, String)> = sqlx::query_as("PRAGMA database_list")
         .fetch_all(main_db)
@@ -60,7 +88,7 @@ async fn activity_pool(main_db: &SqlitePool) -> ApiResult<SqlitePool> {
         .map(|(_, _, file)| file)
         .unwrap_or_default();
     if main_file.is_empty() {
-        sqlx::raw_sql(ACTIVITY_SCHEMA_SQL).execute(main_db).await?;
+        ensure_activity_schema(main_db).await?;
         return Ok(main_db.clone());
     }
     let activity_path = crate::paths::sqlite_open_path(
@@ -81,7 +109,7 @@ async fn activity_pool(main_db: &SqlitePool) -> ApiResult<SqlitePool> {
         .max_connections(4)
         .connect_with(opts)
         .await?;
-    sqlx::raw_sql(ACTIVITY_SCHEMA_SQL).execute(&pool).await?;
+    ensure_activity_schema(&pool).await?;
     let mut guard = ACTIVITY_POOLS.write().await;
     let entry = guard.entry(activity_path).or_insert_with(|| pool.clone());
     Ok(entry.clone())
@@ -520,5 +548,53 @@ mod tests {
         .unwrap();
         assert_eq!(res.total, 3);
         assert!(res.items.iter().all(|r| r.actor_label != "old"));
+    }
+
+    #[tokio::test]
+    async fn migrates_legacy_activity_schema_for_commerce_category() {
+        let db = SqlitePoolOptions::new()
+            .connect("sqlite::memory:")
+            .await
+            .unwrap();
+        let legacy_sql = ACTIVITY_SCHEMA_SQL.replace("'commerce', ", "");
+        sqlx::raw_sql(sqlx::AssertSqlSafe(legacy_sql))
+            .execute(&db)
+            .await
+            .unwrap();
+        insert_activity_log(
+            &db,
+            &NewActivityLog {
+                actor_type: "agent".into(),
+                actor_user_id: None,
+                actor_label: "ci".into(),
+                token_id: None,
+                token_prefix: None,
+                channel: "api_v1".into(),
+                category: "commerce".into(),
+                action: "api.post./api/v1/commerce/products".into(),
+                target_type: None,
+                target_id: None,
+                target_title: None,
+                locale: None,
+                outcome: "ok".into(),
+                http_status: 201,
+                ip_address: None,
+                meta_json: None,
+            },
+        )
+        .await
+        .unwrap();
+        let got = list_activity_logs(
+            &db,
+            &ActivityListQuery {
+                limit: 10,
+                category: Some("commerce".into()),
+                ..Default::default()
+            },
+            true,
+        )
+        .await
+        .unwrap();
+        assert_eq!(got.total, 1);
     }
 }

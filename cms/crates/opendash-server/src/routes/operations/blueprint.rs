@@ -17,7 +17,9 @@ use crate::{
     cache::SiteCacheEpoch,
     operations::AdmittedMutation,
     routes::themes::ThemeStoreRoot,
-    storage::blueprint::{BlueprintApplyError, BlueprintApplyOptions, apply_blueprint_with_options},
+    storage::blueprint::{
+        BlueprintApplyError, BlueprintApplyOptions, apply_blueprint_with_options,
+    },
 };
 
 #[derive(Debug, Deserialize)]
@@ -56,7 +58,16 @@ async fn blueprint_apply_handler(
     };
 
     let mut pointers = vec!["/error".to_owned()];
-    let response = match apply_blueprint_with_options(&db, &root, &blueprint, query.mode, query.dry_run, &opts).await {
+    let response = match apply_blueprint_with_options(
+        &db,
+        &root,
+        &blueprint,
+        query.mode,
+        query.dry_run,
+        &opts,
+    )
+    .await
+    {
         Ok(report) => {
             if !query.dry_run {
                 SiteCacheEpoch::global().bump();

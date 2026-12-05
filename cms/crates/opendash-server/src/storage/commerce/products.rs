@@ -293,8 +293,19 @@ pub async fn upsert_product_commerce_in_tx(
             .map_err(map_sku_error)?;
             if v.track_inventory {
                 let (was_trk, prev_qty) = prev_stock_map.get(&vid).copied().unwrap_or((false, 0));
-                let delta = if was_trk { v.stock_qty - prev_qty } else { v.stock_qty };
-                super::record_variant_stock_delta_in_tx(conn, vid, delta, "admin_adjustment", actor_label).await?;
+                let delta = if was_trk {
+                    v.stock_qty - prev_qty
+                } else {
+                    v.stock_qty
+                };
+                super::record_variant_stock_delta_in_tx(
+                    conn,
+                    vid,
+                    delta,
+                    "admin_adjustment",
+                    actor_label,
+                )
+                .await?;
             }
         } else {
             let new_vid = sqlx::query(
@@ -323,7 +334,14 @@ pub async fn upsert_product_commerce_in_tx(
             .map_err(map_sku_error)?
             .last_insert_rowid();
             if v.track_inventory && v.stock_qty > 0 {
-                super::record_variant_stock_delta_in_tx(conn, new_vid, v.stock_qty, "admin_adjustment", actor_label).await?;
+                super::record_variant_stock_delta_in_tx(
+                    conn,
+                    new_vid,
+                    v.stock_qty,
+                    "admin_adjustment",
+                    actor_label,
+                )
+                .await?;
             }
         }
     }

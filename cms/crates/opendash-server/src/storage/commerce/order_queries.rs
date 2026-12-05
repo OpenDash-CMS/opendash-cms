@@ -10,8 +10,9 @@ use crate::{
 
 use super::{
     AdminOrderList, AdminOrderQuery, OrderDetail, OrderDto, OrderEventDto, OrderItemDto,
-    OrderPaymentDto, PublicOrderReceiptView, bank_transfer_info, load_order_download_grants_in_conn,
-    map_order_row, media_url_for_id, to_public_download_grant_views, try_render_order_vietqr_svg,
+    OrderPaymentDto, PublicOrderReceiptView, bank_transfer_info,
+    load_order_download_grants_in_conn, map_order_row, media_url_for_id,
+    to_public_download_grant_views, try_render_order_vietqr_svg,
 };
 
 pub(super) async fn load_order_items_in_conn(

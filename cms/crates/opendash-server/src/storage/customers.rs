@@ -354,7 +354,11 @@ pub async fn update_customer(
                 validate_and_serialize_meta(&new_val).map_err(ApiError::bad_request)?;
                 let mut obj = match new_val {
                     Value::Object(m) => m,
-                    _ => return Err(ApiError::bad_request("Customer meta must be a JSON object.")),
+                    _ => {
+                        return Err(ApiError::bad_request(
+                            "Customer meta must be a JSON object.",
+                        ));
+                    }
                 };
                 if let Some(saved) = current.meta.get("commerce_addresses").cloned() {
                     obj.insert("commerce_addresses".to_owned(), saved);

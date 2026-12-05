@@ -150,7 +150,10 @@ pub(super) fn plain_excerpt_from_values(values_json: &str) -> String {
         .to_owned()
 }
 
-pub(super) fn first_media_from_gallery_or_values(gallery_json: &str, values_json: &str) -> Option<String> {
+pub(super) fn first_media_from_gallery_or_values(
+    gallery_json: &str,
+    values_json: &str,
+) -> Option<String> {
     if let Some(id) = serde_json::from_str::<Vec<String>>(gallery_json)
         .ok()
         .and_then(|v| v.into_iter().next())

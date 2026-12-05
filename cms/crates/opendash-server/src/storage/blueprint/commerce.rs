@@ -1,7 +1,10 @@
 use std::collections::BTreeMap;
 
 use opendash_core::{
-    blueprint::{BlueprintApplyMode, BlueprintEntrySpec, BlueprintEntryTermRef, BlueprintFieldError, SiteBlueprintV1},
+    blueprint::{
+        BlueprintApplyMode, BlueprintEntrySpec, BlueprintEntryTermRef, BlueprintFieldError,
+        SiteBlueprintV1,
+    },
     commerce::{ProductCommerceInput, normalize_product_commerce_input},
 };
 use serde_json::Value;
@@ -12,7 +15,9 @@ use crate::storage::commerce::{
     toggle_commerce_in_tx, upsert_discount_in_tx, upsert_product_commerce_in_tx,
 };
 
-use super::{BlueprintApplyError, entries::upsert_entries_in_tx, forms::resolve_blueprint_placeholders};
+use super::{
+    BlueprintApplyError, entries::upsert_entries_in_tx, forms::resolve_blueprint_placeholders,
+};
 
 pub(super) fn has_admin_commerce_fields(blueprint: &SiteBlueprintV1) -> bool {
     blueprint.commerce.as_ref().is_some_and(|c| {
@@ -329,9 +334,15 @@ pub(super) async fn apply_commerce_products_in_tx(
         if with_ver.expected_commerce_version.is_none() {
             with_ver.expected_commerce_version = existing_ver;
         }
-        upsert_product_commerce_in_tx(&mut **tx, entry_id, &with_ver, existing_ver, Some("blueprint"))
-            .await
-            .map_err(|e| map_api_err(&format!("commerce.products[{idx}].commerce"), e))?;
+        upsert_product_commerce_in_tx(
+            &mut **tx,
+            entry_id,
+            &with_ver,
+            existing_ver,
+            Some("blueprint"),
+        )
+        .await
+        .map_err(|e| map_api_err(&format!("commerce.products[{idx}].commerce"), e))?;
     }
 
     crate::storage::permalinks::sync_claims_in_tx(&mut **tx)

@@ -63,10 +63,19 @@ fn mcp_stdio_initialize_resources_and_local_tools() {
     assert_eq!(responses.len(), 8); // 8 requests with id (notification produces no line)
 
     assert_eq!(responses[0]["result"]["protocolVersion"], "2024-11-05");
-    assert_eq!(
-        responses[1]["result"]["tools"].as_array().unwrap().len(),
-        15
-    );
+    let tools = responses[1]["result"]["tools"].as_array().unwrap();
+    assert_eq!(tools.len(), 19);
+    for expected in [
+        "commerce_overview",
+        "commerce_upsert_product",
+        "commerce_list_orders",
+        "commerce_adjust_inventory",
+    ] {
+        assert!(
+            tools.iter().any(|t| t["name"] == expected),
+            "missing {expected}"
+        );
+    }
     assert_eq!(
         responses[2]["result"]["resources"]
             .as_array()

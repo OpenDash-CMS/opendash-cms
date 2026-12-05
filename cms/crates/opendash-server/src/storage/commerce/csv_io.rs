@@ -17,7 +17,10 @@ use super::upsert_product_commerce_in_tx;
 const EXPORT_BATCH_SIZE: i64 = 64;
 const MAX_EXPORT_ROWS: i64 = 10_000;
 
-async fn load_product_term_slugs(conn: &mut SqliteConnection, entry_id: i64) -> ApiResult<(String, String)> {
+async fn load_product_term_slugs(
+    conn: &mut SqliteConnection,
+    entry_id: i64,
+) -> ApiResult<(String, String)> {
     let rows: Vec<(String, String)> = sqlx::query_as(
         "SELECT tt.kind, tt.slug
            FROM entry_terms et JOIN taxonomy_terms tt ON tt.id = et.term_id
@@ -27,8 +30,16 @@ async fn load_product_term_slugs(conn: &mut SqliteConnection, entry_id: i64) -> 
     .bind(entry_id)
     .fetch_all(&mut *conn)
     .await?;
-    let cats: Vec<String> = rows.iter().filter(|(k, _)| k == "product_cat").map(|(_, s)| s.clone()).collect();
-    let tags: Vec<String> = rows.iter().filter(|(k, _)| k == "product_tag").map(|(_, s)| s.clone()).collect();
+    let cats: Vec<String> = rows
+        .iter()
+        .filter(|(k, _)| k == "product_cat")
+        .map(|(_, s)| s.clone())
+        .collect();
+    let tags: Vec<String> = rows
+        .iter()
+        .filter(|(k, _)| k == "product_tag")
+        .map(|(_, s)| s.clone())
+        .collect();
     Ok((cats.join("|"), tags.join("|")))
 }
 
@@ -97,11 +108,31 @@ pub async fn export_products_csv(db: &SqlitePool) -> ApiResult<String> {
 
             if variants.is_empty() {
                 out.push_str(&format_csv_row(&[
-                    slug, locale, title, status, excerpt, cats, tags, kind,
-                    req_ship.to_string(), taxable.to_string(), meta_w.to_string(),
-                    String::new(), String::new(), String::new(), String::new(), String::new(), String::new(),
-                    String::new(), "Default".to_owned(), "0".to_owned(), String::new(), String::new(),
-                    "true".to_owned(), "0".to_owned(), "true".to_owned(),
+                    slug,
+                    locale,
+                    title,
+                    status,
+                    excerpt,
+                    cats,
+                    tags,
+                    kind,
+                    req_ship.to_string(),
+                    taxable.to_string(),
+                    meta_w.to_string(),
+                    String::new(),
+                    String::new(),
+                    String::new(),
+                    String::new(),
+                    String::new(),
+                    String::new(),
+                    String::new(),
+                    "Default".to_owned(),
+                    "0".to_owned(),
+                    String::new(),
+                    String::new(),
+                    "true".to_owned(),
+                    "0".to_owned(),
+                    "true".to_owned(),
                 ]));
                 out.push_str("\r\n");
             } else {
@@ -110,26 +141,53 @@ pub async fn export_products_csv(db: &SqlitePool) -> ApiResult<String> {
                     out.push_str(&format_csv_row(&[
                         slug.clone(),
                         locale.clone(),
-                        if vi == 0 { title.clone() } else { String::new() },
-                        if vi == 0 { status.clone() } else { String::new() },
-                        if vi == 0 { excerpt.clone() } else { String::new() },
+                        if vi == 0 {
+                            title.clone()
+                        } else {
+                            String::new()
+                        },
+                        if vi == 0 {
+                            status.clone()
+                        } else {
+                            String::new()
+                        },
+                        if vi == 0 {
+                            excerpt.clone()
+                        } else {
+                            String::new()
+                        },
                         if vi == 0 { cats.clone() } else { String::new() },
                         if vi == 0 { tags.clone() } else { String::new() },
                         if vi == 0 { kind.clone() } else { String::new() },
-                        if vi == 0 { req_ship.to_string() } else { String::new() },
-                        if vi == 0 { taxable.to_string() } else { String::new() },
+                        if vi == 0 {
+                            req_ship.to_string()
+                        } else {
+                            String::new()
+                        },
+                        if vi == 0 {
+                            taxable.to_string()
+                        } else {
+                            String::new()
+                        },
                         (if vw > 0 { vw } else { meta_w }).to_string(),
                         opt_names.get(&0).cloned().unwrap_or_default(),
-                        vr.try_get::<Option<String>, _>("option1")?.unwrap_or_default(),
+                        vr.try_get::<Option<String>, _>("option1")?
+                            .unwrap_or_default(),
                         opt_names.get(&1).cloned().unwrap_or_default(),
-                        vr.try_get::<Option<String>, _>("option2")?.unwrap_or_default(),
+                        vr.try_get::<Option<String>, _>("option2")?
+                            .unwrap_or_default(),
                         opt_names.get(&2).cloned().unwrap_or_default(),
-                        vr.try_get::<Option<String>, _>("option3")?.unwrap_or_default(),
+                        vr.try_get::<Option<String>, _>("option3")?
+                            .unwrap_or_default(),
                         vr.try_get::<Option<String>, _>("sku")?.unwrap_or_default(),
                         vr.try_get("title")?,
                         vr.try_get::<i64, _>("price_minor")?.to_string(),
-                        vr.try_get::<Option<i64>, _>("compare_at_minor")?.map(|v| v.to_string()).unwrap_or_default(),
-                        vr.try_get::<Option<i64>, _>("cost_minor")?.map(|v| v.to_string()).unwrap_or_default(),
+                        vr.try_get::<Option<i64>, _>("compare_at_minor")?
+                            .map(|v| v.to_string())
+                            .unwrap_or_default(),
+                        vr.try_get::<Option<i64>, _>("cost_minor")?
+                            .map(|v| v.to_string())
+                            .unwrap_or_default(),
                         (vr.try_get::<i64, _>("track_inventory")? != 0).to_string(),
                         vr.try_get::<i64, _>("stock_qty")?.to_string(),
                         (vr.try_get::<i64, _>("is_default")? != 0).to_string(),
@@ -176,7 +234,8 @@ pub async fn export_orders_csv(db: &SqlitePool) -> ApiResult<String> {
                 r.try_get("created_at")?,
                 r.try_get("customer_name")?,
                 r.try_get("customer_phone")?,
-                r.try_get::<Option<String>, _>("customer_email")?.unwrap_or_default(),
+                r.try_get::<Option<String>, _>("customer_email")?
+                    .unwrap_or_default(),
                 r.try_get("payment_method")?,
                 r.try_get("payment_status")?,
                 r.try_get("fulfillment_status")?,
@@ -186,7 +245,8 @@ pub async fn export_orders_csv(db: &SqlitePool) -> ApiResult<String> {
                 r.try_get::<i64, _>("shipping_minor")?.to_string(),
                 r.try_get::<i64, _>("tax_minor")?.to_string(),
                 r.try_get::<i64, _>("total_minor")?.to_string(),
-                r.try_get::<Option<String>, _>("tracking_number")?.unwrap_or_default(),
+                r.try_get::<Option<String>, _>("tracking_number")?
+                    .unwrap_or_default(),
             ]));
             out.push_str("\r\n");
         }
@@ -264,7 +324,10 @@ pub async fn import_products_csv(
             errors.push(CommerceCsvRowError {
                 row: g.first_row,
                 column: Some("slug".to_owned()),
-                message: format!("Sản phẩm '{}:{}' đã tồn tại (mode = create_only).", g.slug, g.locale),
+                message: format!(
+                    "Sản phẩm '{}:{}' đã tồn tại (mode = create_only).",
+                    g.slug, g.locale
+                ),
             });
             continue;
         }
@@ -297,7 +360,9 @@ pub async fn import_products_csv(
             .into_iter()
             .collect();
             for v in &mut g.commerce.variants {
-                if v.id.is_none() && let Some(ref sku) = v.sku {
+                if v.id.is_none()
+                    && let Some(ref sku) = v.sku
+                {
                     v.id = sku_to_id.get(sku).copied();
                 }
             }
@@ -339,7 +404,14 @@ pub async fn import_products_csv(
             let tid_vec: Vec<i64> = tids.into_iter().collect();
             crate::storage::entries::replace_term_ids(&mut tx, entry_id, &tid_vec).await?;
         }
-        upsert_product_commerce_in_tx(&mut *tx, entry_id, &g.commerce, None, Some(&actor.user.username)).await?;
+        upsert_product_commerce_in_tx(
+            &mut *tx,
+            entry_id,
+            &g.commerce,
+            None,
+            Some(&actor.user.username),
+        )
+        .await?;
         crate::storage::search::sync_entry_search_index_in_conn(&mut *tx, entry_id).await?;
     }
 

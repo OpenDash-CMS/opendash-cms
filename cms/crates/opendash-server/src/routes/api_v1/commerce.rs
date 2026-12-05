@@ -62,9 +62,7 @@ pub fn router() -> Router<AppState> {
         )
         .route(
             "/api/v1/commerce/products/{entry_id}",
-            get(get_product)
-                .put(update_product)
-                .layer(entry_limit),
+            get(get_product).put(update_product).layer(entry_limit),
         )
         .route("/api/v1/commerce/orders", get(list_orders))
         .route("/api/v1/commerce/orders/{id}", get(get_order))
@@ -72,10 +70,7 @@ pub fn router() -> Router<AppState> {
             "/api/v1/commerce/orders/{id}/fulfillment",
             post(transition_order_fulfillment),
         )
-        .route(
-            "/api/v1/commerce/inventory/adjust",
-            post(adjust_inventory),
-        )
+        .route("/api/v1/commerce/inventory/adjust", post(adjust_inventory))
 }
 
 async fn validate_product_entry_input(
@@ -105,7 +100,13 @@ async fn validate_product_entry_input(
             actor.user.role,
         )
         .await;
-        entry_storage::sanitize_disallowed_entry_values(&eff, &mut input.values, prev_vals, allow, None);
+        entry_storage::sanitize_disallowed_entry_values(
+            &eff,
+            &mut input.values,
+            prev_vals,
+            allow,
+            None,
+        );
         let loc_ctx = opendash_core::content::LocationEvalContext {
             content_type: Some("product".to_owned()),
             entry_id,
@@ -134,7 +135,9 @@ async fn get_overview(
         StatusCode::OK,
     )
     .await;
-    Ok(Json(serde_json::to_value(dto).unwrap_or_else(|_| json!({}))))
+    Ok(Json(
+        serde_json::to_value(dto).unwrap_or_else(|_| json!({})),
+    ))
 }
 
 async fn list_products(
@@ -152,7 +155,9 @@ async fn list_products(
         StatusCode::OK,
     )
     .await;
-    Ok(Json(serde_json::to_value(list).unwrap_or_else(|_| json!({}))))
+    Ok(Json(
+        serde_json::to_value(list).unwrap_or_else(|_| json!({})),
+    ))
 }
 
 async fn get_product(
@@ -185,13 +190,19 @@ async fn create_product(
     headers: HeaderMap,
     Json(input): Json<ApiV1ProductUpsertInput>,
 ) -> Result<impl IntoResponse, ApiV1Error> {
-    let actor =
-        require_api_scope_for_mutation(&headers, &state.db, &state.recovery, ApiScope::ContentWrite)
-            .await?;
+    let actor = require_api_scope_for_mutation(
+        &headers,
+        &state.db,
+        &state.recovery,
+        ApiScope::ContentWrite,
+    )
+    .await?;
     if let Some(ref st) = input.publication_status
         && !matches!(st.as_str(), "draft" | "published")
     {
-        return Err(ApiError::unprocessable("publication_status must be 'draft' or 'published'.").into());
+        return Err(
+            ApiError::unprocessable("publication_status must be 'draft' or 'published'.").into(),
+        );
     }
     let publish = input.publication_status.as_deref() == Some("published");
     if publish {
@@ -202,7 +213,9 @@ async fn create_product(
     }
     let schema = load_content_type_definition(&state.db, "product")
         .await?
-        .ok_or_else(|| ApiV1Error::not_found("Commerce is not enabled (missing 'product' type)."))?;
+        .ok_or_else(|| {
+            ApiV1Error::not_found("Commerce is not enabled (missing 'product' type).")
+        })?;
 
     let mut entry_input = ContentEntryInput {
         title: input.title,
@@ -213,7 +226,8 @@ async fn create_product(
     };
     validate_product_entry_input(&state, &actor, None, &mut entry_input, None).await?;
 
-    let mut entry = entry_storage::create_entry(&state.db, &actor, "product", &schema, &entry_input).await?;
+    let mut entry =
+        entry_storage::create_entry(&state.db, &actor, "product", &schema, &entry_input).await?;
     if let Some(ref comm) = input.commerce {
         commerce_storage::save_product_commerce(
             &state.db,
@@ -257,14 +271,20 @@ async fn update_product(
     Path(entry_id): Path<i64>,
     Json(input): Json<ApiV1ProductUpsertInput>,
 ) -> Result<([(header::HeaderName, String); 1], Json<Value>), ApiV1Error> {
-    let actor =
-        require_api_scope_for_mutation(&headers, &state.db, &state.recovery, ApiScope::ContentWrite)
-            .await?;
+    let actor = require_api_scope_for_mutation(
+        &headers,
+        &state.db,
+        &state.recovery,
+        ApiScope::ContentWrite,
+    )
+    .await?;
     let expected_version = parse_if_match_version(&headers)?;
     if let Some(ref st) = input.publication_status
         && !matches!(st.as_str(), "draft" | "published")
     {
-        return Err(ApiError::unprocessable("publication_status must be 'draft' or 'published'.").into());
+        return Err(
+            ApiError::unprocessable("publication_status must be 'draft' or 'published'.").into(),
+        );
     }
     let existing = entry_storage::get_entry(&state.db, "product", entry_id)
         .await?
@@ -280,7 +300,9 @@ async fn update_product(
     }
     let schema = load_content_type_definition(&state.db, "product")
         .await?
-        .ok_or_else(|| ApiV1Error::not_found("Commerce is not enabled (missing 'product' type)."))?;
+        .ok_or_else(|| {
+            ApiV1Error::not_found("Commerce is not enabled (missing 'product' type).")
+        })?;
 
     let mut entry_input = ContentEntryInput {
         title: input.title,
@@ -289,8 +311,14 @@ async fn update_product(
         values: input.values.unwrap_or_else(|| existing.values.clone()),
         term_ids: input.term_ids,
     };
-    validate_product_entry_input(&state, &actor, Some(entry_id), &mut entry_input, Some(&existing.values))
-        .await?;
+    validate_product_entry_input(
+        &state,
+        &actor,
+        Some(entry_id),
+        &mut entry_input,
+        Some(&existing.values),
+    )
+    .await?;
 
     let mut entry = entry_storage::update_entry(
         &state.db,
@@ -315,8 +343,14 @@ async fn update_product(
     if let Some(st) = target_status
         && st != entry.publication_status
     {
-        entry = entry_storage::set_publication_status(&state.db, "product", entry.id, entry.version, st)
-            .await?;
+        entry = entry_storage::set_publication_status(
+            &state.db,
+            "product",
+            entry.id,
+            entry.version,
+            st,
+        )
+        .await?;
     }
     let commerce = commerce_storage::get_product_commerce(&state.db, entry.id).await?;
     record_bearer_audit(
@@ -340,8 +374,17 @@ async fn list_orders(
 ) -> Result<Json<Value>, ApiV1Error> {
     let actor = require_api_scope(&headers, &state.db, ApiScope::ContentRead).await?;
     let list = commerce_storage::list_admin_orders(&state.db, &query).await?;
-    record_bearer_audit(&state.db, &actor, "GET", "/api/v1/commerce/orders", StatusCode::OK).await;
-    Ok(Json(serde_json::to_value(list).unwrap_or_else(|_| json!({}))))
+    record_bearer_audit(
+        &state.db,
+        &actor,
+        "GET",
+        "/api/v1/commerce/orders",
+        StatusCode::OK,
+    )
+    .await;
+    Ok(Json(
+        serde_json::to_value(list).unwrap_or_else(|_| json!({})),
+    ))
 }
 
 async fn get_order(
@@ -373,14 +416,21 @@ async fn transition_order_fulfillment(
     Path(id): Path<i64>,
     Json(input): Json<FulfillmentTransitionInput>,
 ) -> Result<([(header::HeaderName, String); 1], Json<Value>), ApiV1Error> {
-    let actor =
-        require_api_scope_for_mutation(&headers, &state.db, &state.recovery, ApiScope::ContentWrite)
-            .await?;
+    let actor = require_api_scope_for_mutation(
+        &headers,
+        &state.db,
+        &state.recovery,
+        ApiScope::ContentWrite,
+    )
+    .await?;
     let hdr_ver = parse_if_match_version(&headers)?;
     if let Some(body_ver) = input.expected_version
         && body_ver != hdr_ver
     {
-        return Err(ApiError::precondition_failed("Order version mismatch between If-Match and body.").into());
+        return Err(ApiError::precondition_failed(
+            "Order version mismatch between If-Match and body.",
+        )
+        .into());
     }
     let outcome =
         commerce_storage::transition_order_fulfillment(&state.db, &actor, id, hdr_ver, input)
@@ -414,14 +464,21 @@ async fn adjust_inventory(
     headers: HeaderMap,
     Json(input): Json<AdjustInventoryInput>,
 ) -> Result<([(header::HeaderName, String); 1], Json<Value>), ApiV1Error> {
-    let actor =
-        require_api_scope_for_mutation(&headers, &state.db, &state.recovery, ApiScope::ContentWrite)
-            .await?;
+    let actor = require_api_scope_for_mutation(
+        &headers,
+        &state.db,
+        &state.recovery,
+        ApiScope::ContentWrite,
+    )
+    .await?;
     let hdr_ver = parse_if_match_version(&headers)?;
     if let Some(body_ver) = input.expected_version
         && body_ver != hdr_ver
     {
-        return Err(ApiError::precondition_failed("Variant version mismatch between If-Match and body.").into());
+        return Err(ApiError::precondition_failed(
+            "Variant version mismatch between If-Match and body.",
+        )
+        .into());
     }
     let res = commerce_storage::adjust_variant_stock(&state.db, &actor, hdr_ver, input).await?;
     record_bearer_audit(

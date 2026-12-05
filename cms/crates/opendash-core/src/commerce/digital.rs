@@ -98,9 +98,7 @@ fn is_forbidden_ip_literal(ip: IpAddr) -> bool {
 
 pub fn validate_external_download_url(raw: &str) -> Result<String, &'static str> {
     let trimmed = raw.trim();
-    if trimmed.is_empty()
-        || trimmed.len() > 2048
-        || trimmed.bytes().any(|b| b < 0x20 || b == 0x7f)
+    if trimmed.is_empty() || trimmed.len() > 2048 || trimmed.bytes().any(|b| b < 0x20 || b == 0x7f)
     {
         return Err("URL tải ngoài không hợp lệ.");
     }

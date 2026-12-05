@@ -14,10 +14,7 @@ use crate::{
     app::AppState,
     error::{ApiError, ApiResult},
     l10n::host_extractors::{HostBytes, HostPath},
-    routes::{
-        contact::ExpectedListenerOrigin,
-        customer_auth::require_customer_session_with_csrf,
-    },
+    routes::{contact::ExpectedListenerOrigin, customer_auth::require_customer_session_with_csrf},
     storage::{
         commerce::{
             self as commerce_storage, DownloadClaimAuth, RedeemedDownloadPayload,
@@ -147,8 +144,12 @@ pub async fn claim_download_handler(
     let body_lookup = non_empty(body_fields.lookup_token);
 
     let outcome = if let Some(ref tok) = body_tok {
-        commerce_storage::redeem_download_grant(&state.db, grant_id, DownloadClaimAuth::BodyToken(tok))
-            .await?
+        commerce_storage::redeem_download_grant(
+            &state.db,
+            grant_id,
+            DownloadClaimAuth::BodyToken(tok),
+        )
+        .await?
     } else if let (Some(on), Some(lt)) = (body_ord.as_deref(), body_lookup.as_deref()) {
         commerce_storage::redeem_download_grant(
             &state.db,

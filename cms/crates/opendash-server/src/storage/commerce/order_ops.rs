@@ -47,10 +47,17 @@ pub async fn update_order_shipping(
 ) -> ApiResult<OrderDetail> {
     let customer_name = input.customer_name.trim().to_owned();
     if customer_name.is_empty() || customer_name.chars().count() > 120 {
-        return Err(ApiError::unprocessable("Tên khách hàng phải từ 1..=120 ký tự."));
+        return Err(ApiError::unprocessable(
+            "Tên khách hàng phải từ 1..=120 ký tự.",
+        ));
     }
     let customer_phone = normalize_phone(&input.customer_phone).map_err(ApiError::unprocessable)?;
-    let customer_email = match input.customer_email.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
+    let customer_email = match input
+        .customer_email
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+    {
         Some(em) => Some(
             crate::storage::customers::normalize_and_validate_email(em)
                 .map_err(ApiError::unprocessable)?,
@@ -70,7 +77,12 @@ pub async fn update_order_shipping(
     if tracking_number.as_ref().is_some_and(|s| s.len() > 120) {
         return Err(ApiError::unprocessable("Mã vận đơn tối đa 120 ký tự."));
     }
-    let tracking_url = match input.tracking_url.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
+    let tracking_url = match input
+        .tracking_url
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+    {
         Some(u) => Some(validate_tracking_url(u).map_err(ApiError::unprocessable)?),
         None => None,
     };
@@ -203,7 +215,9 @@ pub(super) async fn restock_order_items_in_tx(
             .fetch_optional(&mut *conn)
             .await?
             .ok_or_else(|| {
-                ApiError::unprocessable("restock_item_not_found: Dòng sản phẩm không thuộc đơn hàng.")
+                ApiError::unprocessable(
+                    "restock_item_not_found: Dòng sản phẩm không thuộc đơn hàng.",
+                )
             })?;
 
             let line_qty: i64 = row.try_get("qty")?;

@@ -49,7 +49,9 @@ pub struct AdminCommerceCustomerDetail {
     pub orders: Vec<CustomerOrderSummaryDto>,
 }
 
-fn map_customer_row(r: &sqlx::sqlite::SqliteRow) -> ApiResult<(AdminCommerceCustomerRow, Vec<SavedCustomerAddress>)> {
+fn map_customer_row(
+    r: &sqlx::sqlite::SqliteRow,
+) -> ApiResult<(AdminCommerceCustomerRow, Vec<SavedCustomerAddress>)> {
     let meta_raw: String = r.try_get("meta_json")?;
     let addrs = parse_addresses_from_meta_raw(&meta_raw);
     let row = AdminCommerceCustomerRow {
@@ -88,7 +90,11 @@ pub async fn list_admin_commerce_customers(
         if let Some(ref raw_q) = filters.q
             && !raw_q.trim().is_empty()
         {
-            let esc = raw_q.trim().replace('\\', "\\\\").replace('%', "\\%").replace('_', "\\_");
+            let esc = raw_q
+                .trim()
+                .replace('\\', "\\\\")
+                .replace('%', "\\%")
+                .replace('_', "\\_");
             let pat = format!("%{esc}%");
             qb.push(" AND (c.email LIKE ")
                 .push_bind(pat.clone())

@@ -1,0 +1,162 @@
+"""Phase 2 Chrome Playwright E2E checks (Overview SVG, Partial Refund, Print CSP, Digital Upload/Download, Account & Mobile Reflow)."""
+from __future__ import annotations
+
+import json
+import pathlib
+import re
+
+from playwright.sync_api import BrowserContext, Page, expect
+
+
+def _assert_no_horizontal_overflow(target: Page, label: str) -> None:
+    overflow = target.evaluate("document.documentElement.scrollWidth - window.innerWidth")
+    assert overflow <= 0, f"Horizontal overflow {overflow}px detected on {label} at 390x844"
+
+
+def run_phase2_checks(
+    page: Page,
+    guest: Page,
+    admin_ctx: BrowserContext,
+    base: str,
+    csrf: str,
+    order_id: int,
+    order_number: str,
+    checks: dict[str, str],
+) -> None:
+    # A. Admin Order Partial Refund modal + Print Invoice CSP check.
+    page.get_by_test_id("order-open-refund-btn").click()
+    expect(page.get_by_test_id("order-refund-modal")).to_be_visible()
+    page.get_by_test_id("refund-amount-input").fill("10000")
+    with page.expect_response(lambda r: r.url.endswith("/payment") and r.request.method == "POST") as ref_res:
+        page.get_by_test_id("confirm-refund-btn").click()
+    assert ref_res.value.status == 200, ref_res.value.text()
+    expect(page.get_by_test_id("commerce-order-detail")).to_contain_text("Payment: partially_refunded")
+
+    print_resp = admin_ctx.request.get(f"{base}/api/admin/commerce/orders/{order_id}/print?kind=invoice")
+    assert print_resp.status == 200
+    csp = print_resp.headers.get("content-security-policy", "")
+    assert "script-src 'none'" in csp, csp
+    assert order_number in print_resp.text()
+    checks["phase2_partial_refund_and_print_csp"] = "PASS"
+
+    # B. Overview SVG Revenue Chart + Inventory Ledger + Products List.
+    page.goto(f"{base}/admin#/commerce/overview", wait_until="domcontentloaded")
+    expect(page.get_by_test_id("commerce-overview-page")).to_be_visible()
+    expect(page.get_by_test_id("overview-net-revenue")).to_be_visible()
+    expect(page.get_by_test_id("overview-revenue-chart")).to_be_visible()
+    page.goto(f"{base}/admin#/commerce/inventory", wait_until="domcontentloaded")
+    expect(page.get_by_test_id("commerce-inventory-page")).to_be_visible()
+    page.goto(f"{base}/admin#/commerce/products", wait_until="domcontentloaded")
+    expect(page.get_by_test_id("commerce-products-page")).to_contain_text("Áo Thun OpenDash")
+    checks["phase2_overview_svg_and_inventory"] = "PASS"
+
+    # C. Digital product creation + binary BLOB upload in Admin Editor.
+    digital_bytes = b"OpenDash Phase 2 Digital Ebook Payload\n"
+    page.goto(f"{base}/admin#/cpt/product/new", wait_until="domcontentloaded")
+    expect(page.locator("#entry-title-input")).to_be_visible()
+    page.locator("#entry-title-input").fill("Ebook OpenDash")
+    page.get_by_test_id("commerce-simple-price").fill("50000")
+    page.get_by_test_id("commerce-simple-sku").fill("DIGI-E2E")
+    page.get_by_test_id("commerce-simple-stock").fill("10")
+    page.get_by_label("Requires shipping").uncheck()
+    with page.expect_response(
+        lambda r: r.url.endswith("/api/admin/content-types/product/entries/composite") and r.request.method == "POST"
+    ) as d_res:
+        page.get_by_test_id("publish-box-primary-action").click()
+    assert d_res.value.status == 201, d_res.value.text()
+    digi_entry_id = d_res.value.json()["entry"]["id"]
+
+    page.goto(f"{base}/admin#/cpt/product/{digi_entry_id}/edit", wait_until="domcontentloaded")
+    expect(page.get_by_test_id("digital-file-upload-input")).to_be_visible()
+    with page.expect_response(
+        lambda r: "/digital-files/upload" in r.url and r.request.method == "POST"
+    ) as up_res:
+        page.get_by_test_id("digital-file-upload-input").set_input_files(
+            {"name": "ebook-guide.txt", "mimeType": "text/plain", "buffer": digital_bytes}
+        )
+    assert up_res.value.status == 201, up_res.value.text()
+    expect(page.get_by_test_id("product-digital-downloads")).to_contain_text("ebook-guide.txt")
+    checks["phase2_digital_upload"] = "PASS"
+
+    # D. Guest Account registration + Saved Address -> /shop filter -> /checkout prefill -> Paid Digital Download.
+    guest.goto(f"{base}/account", wait_until="domcontentloaded")
+    reg = guest.locator("[data-od-customer-register]")
+    reg.locator('input[name="display_name"]').fill("Buyer E2E")
+    reg.locator('input[name="email"]').fill("buyer.e2e@example.com")
+    reg.locator('input[name="password"]').fill("Buyer-E2E-2026!")
+    guest.get_by_test_id("account-register-submit").click()
+    expect(guest.get_by_test_id("account-email")).to_have_text("buyer.e2e@example.com")
+
+    af = guest.locator("[data-od-address-form]")
+    af.locator('input[name="label"]').fill("Office")
+    af.locator('input[name="phone"]').fill("0907778888")
+    af.locator('input[name="address_line1"]').fill("100 Ham Nghi Saved")
+    af.locator('input[name="city_or_province"]').fill("Ho Chi Minh")
+    guest.get_by_test_id("save-address-btn").click()
+    expect(guest.get_by_test_id("saved-addresses-list")).to_contain_text("100 Ham Nghi Saved")
+
+    guest.goto(f"{base}/shop?sort=price_asc&in_stock=1", wait_until="domcontentloaded")
+    expect(guest.locator("body")).to_contain_text("Ebook OpenDash")
+    guest.get_by_role("link", name="Ebook OpenDash").first.click()
+    guest.wait_for_url(re.compile(r"/products/.*"))
+    with guest.expect_response(lambda r: r.url.endswith("/api/public/commerce/cart/items") and r.request.method == "POST") as add_res:
+        guest.locator("[data-od-add-to-cart]").click()
+    assert add_res.value.status == 200, add_res.value.text()
+
+    guest.goto(f"{base}/checkout", wait_until="domcontentloaded")
+    chk_form = guest.locator("[data-od-checkout-form]")
+    expect(chk_form.locator('input[name="address_line1"]')).to_have_value("100 Ham Nghi Saved")
+    chk_form.locator('input[name="payment_method"][value="cod"]').check()
+    chk_form.locator('button[type="submit"]').click()
+    guest.wait_for_url(re.compile(r"/order-received"))
+    ord_match = re.search(r"OD-\d{4}-\d{6}", guest.locator(".od-commerce-order-received").inner_text())
+    assert ord_match, "Expected OD-YYYY-NNNNNN order number on /order-received"
+    digi_order_num = ord_match.group(0)
+    assert digi_order_num != order_number, digi_order_num
+    ord_lookup = admin_ctx.request.get(f"{base}/api/admin/commerce/orders?q={digi_order_num}")
+    assert ord_lookup.status == 200, ord_lookup.text()
+    digi_order_id = ord_lookup.json()["items"][0]["id"]
+
+    mark_res = admin_ctx.request.post(
+        f"{base}/api/admin/commerce/orders/{digi_order_id}/payment",
+        headers={
+            "Origin": base,
+            "X-CSRF-Token": csrf,
+            "If-Match": '"v1"',
+            "Content-Type": "application/json",
+        },
+        data=json.dumps({"action": "mark_paid"}),
+    )
+    assert mark_res.status == 200, mark_res.text()
+    grant_id = mark_res.json()["digital_grants"][0]["id"]
+
+    guest.reload(wait_until="domcontentloaded")
+    expect(guest.get_by_test_id("receipt-digital-downloads")).to_be_visible()
+    with guest.expect_download() as dl_info:
+        guest.locator(f'[data-od-download-grant="{grant_id}"]').click()
+    downloaded = pathlib.Path(dl_info.value.path()).read_bytes()
+    assert downloaded == digital_bytes, downloaded
+
+    guest.goto(f"{base}/downloads/claim?grant={grant_id}", wait_until="domcontentloaded")
+    expect(guest.get_by_test_id("claim-download-submit")).to_be_visible()
+    guest.goto(f"{base}/account/orders?order={digi_order_num}", wait_until="domcontentloaded")
+    expect(guest.get_by_test_id("account-order-detail")).to_contain_text(digi_order_num)
+
+    page.goto(f"{base}/admin#/commerce/customers", wait_until="domcontentloaded")
+    expect(page.get_by_test_id("commerce-customers-page")).to_contain_text("buyer.e2e@example.com")
+    checks["phase2_account_prefill_and_digital_download"] = "PASS"
+
+    # E. Mobile 390x844 zero horizontal overflow audit across Admin & Storefront.
+    page.set_viewport_size({"width": 390, "height": 844})
+    for admin_route in ["overview", "products", "inventory", "orders", "customers"]:
+        page.goto(f"{base}/admin#/commerce/{admin_route}", wait_until="domcontentloaded")
+        page.wait_for_timeout(200)
+        _assert_no_horizontal_overflow(page, f"admin#/commerce/{admin_route}")
+    page.set_viewport_size({"width": 1440, "height": 960})
+
+    guest.set_viewport_size({"width": 390, "height": 844})
+    for pub_route in ["/shop", "/account", "/account/orders"]:
+        guest.goto(f"{base}{pub_route}", wait_until="domcontentloaded")
+        _assert_no_horizontal_overflow(guest, pub_route)
+    guest.set_viewport_size({"width": 1280, "height": 900})
+    checks["phase2_mobile_zero_overflow"] = "PASS"

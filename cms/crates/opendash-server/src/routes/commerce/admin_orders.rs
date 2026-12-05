@@ -280,12 +280,9 @@ pub async fn print_order_handler(
     HostQuery(query): HostQuery<commerce_storage::OrderPrintQuery>,
 ) -> ApiResult<Response> {
     require_session(&headers, &state.db).await?;
-    let html = commerce_storage::render_order_print_html(
-        &state.db,
-        id,
-        query.kind.unwrap_or_default(),
-    )
-    .await?;
+    let html =
+        commerce_storage::render_order_print_html(&state.db, id, query.kind.unwrap_or_default())
+            .await?;
     let mut resp = (StatusCode::OK, html).into_response();
     let hdrs = resp.headers_mut();
     hdrs.insert(

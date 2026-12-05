@@ -14,6 +14,7 @@ from playwright.sync_api import expect, sync_playwright
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from e2e_helpers import admin_login, api_json, launch_server, make_png, stop_server  # noqa: E402
+from commerce_phase2_e2e_steps import run_phase2_checks  # noqa: E402
 
 REPO_ROOT = pathlib.Path(__file__).resolve().parents[2]
 
@@ -179,6 +180,7 @@ def run_suite(binary: pathlib.Path) -> dict:
             with page.expect_response(lambda r: r.url.endswith("/payment") and r.request.method == "POST") as pay_res:
                 page.get_by_test_id("order-mark-paid").click()
             assert pay_res.value.status == 200, pay_res.value.text()
+            order_id = pay_res.value.json()["order"]["id"]
 
             page.get_by_test_id("order-fulfillment-select").select_option("processing")
             with page.expect_response(lambda r: r.url.endswith("/fulfillment") and r.request.method == "POST") as f1_res:
@@ -192,6 +194,8 @@ def run_suite(binary: pathlib.Path) -> dict:
             assert f2_res.value.status == 200, f2_res.value.text()
             expect(page.get_by_test_id("commerce-order-detail")).to_contain_text("Payment: paid · Fulfillment: shipped")
             checks["admin_order_paid_and_shipped"] = "PASS"
+
+            run_phase2_checks(page, guest, admin_ctx, base, csrf, order_id, order_number, checks)
 
             page.goto(f"{base}/admin#/settings/commerce", wait_until="domcontentloaded")
             page.get_by_test_id("commerce-toggle-btn").click()

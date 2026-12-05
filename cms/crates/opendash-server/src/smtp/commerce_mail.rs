@@ -59,7 +59,9 @@ pub fn build_commerce_resend_email(
                 ord.customer_name, ord.order_number
             );
             for (gid, title, tok) in digital_links {
-                body.push_str(&format!("\n- {title}: /downloads/claim?grant={gid}&token={tok}"));
+                body.push_str(&format!(
+                    "\n- {title}: /downloads/claim?grant={gid}&token={tok}"
+                ));
             }
             (
                 format!("Liên kết tải sản phẩm số — Đơn hàng {}", ord.order_number),

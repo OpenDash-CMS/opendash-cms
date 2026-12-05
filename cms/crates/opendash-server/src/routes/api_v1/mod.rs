@@ -14,8 +14,8 @@ use crate::{
 };
 
 pub mod builder;
-pub mod design;
 pub mod commerce;
+pub mod design;
 pub mod entries;
 pub mod media;
 pub mod openapi;

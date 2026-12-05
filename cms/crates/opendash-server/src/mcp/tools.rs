@@ -189,11 +189,15 @@ pub fn call_tool(name: &str, args: &Value) -> Value {
             }
         }
         "theme_scaffold" => run_theme_scaffold(args),
-        "site_info" | "blueprint_apply" | "content_list" | "content_upsert" | "diagnostics_get"
-        | "commerce_overview" | "commerce_upsert_product" | "commerce_list_orders"
-        | "commerce_adjust_inventory" => {
-            run_live_http_tool(name, args)
-        }
+        "site_info"
+        | "blueprint_apply"
+        | "content_list"
+        | "content_upsert"
+        | "diagnostics_get"
+        | "commerce_overview"
+        | "commerce_upsert_product"
+        | "commerce_list_orders"
+        | "commerce_adjust_inventory" => run_live_http_tool(name, args),
         _ => text_err(format!("Unknown tool: {name}")),
     }
 }

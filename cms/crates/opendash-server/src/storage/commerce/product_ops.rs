@@ -118,7 +118,8 @@ fn push_product_filters(qb: &mut QueryBuilder<Sqlite>, filters: &AdminCommercePr
     if let Some(ref st) = filters.status
         && matches!(st.as_str(), "draft" | "published")
     {
-        qb.push(" AND e.publication_status = ").push_bind(st.clone());
+        qb.push(" AND e.publication_status = ")
+            .push_bind(st.clone());
     }
     if let Some(ref kind) = filters.kind {
         match kind.as_str() {
@@ -171,7 +172,11 @@ fn push_product_filters(qb: &mut QueryBuilder<Sqlite>, filters: &AdminCommercePr
     if let Some(ref raw_q) = filters.q
         && !raw_q.trim().is_empty()
     {
-        let escaped = raw_q.trim().replace('\\', "\\\\").replace('%', "\\%").replace('_', "\\_");
+        let escaped = raw_q
+            .trim()
+            .replace('\\', "\\\\")
+            .replace('%', "\\%")
+            .replace('_', "\\_");
         let pat = format!("%{escaped}%");
         qb.push(" AND (e.title LIKE ")
             .push_bind(pat.clone())
@@ -226,7 +231,12 @@ pub async fn list_admin_commerce_products(
            LEFT JOIN commerce_product_meta pm ON pm.entry_id = e.id",
     );
     push_product_filters(&mut list_qb, filters);
-    list_qb.push(order_clause).push(" LIMIT ").push_bind(limit).push(" OFFSET ").push_bind(offset);
+    list_qb
+        .push(order_clause)
+        .push(" LIMIT ")
+        .push_bind(limit)
+        .push(" OFFSET ")
+        .push_bind(offset);
 
     let rows = list_qb.build().fetch_all(db).await?;
     let mut items = Vec::with_capacity(rows.len());
@@ -234,10 +244,17 @@ pub async fn list_admin_commerce_products(
         let vals_json: String = r.try_get("values_json")?;
         let gallery_json: String = r.try_get("gallery_json")?;
         let variant_thumb: Option<String> = r.try_get("variant_thumb")?;
-        let gallery_thumb = serde_json::from_str::<Vec<String>>(&gallery_json).ok().and_then(|v| v.into_iter().next());
-        let featured_thumb = serde_json::from_str::<BTreeMap<String, serde_json::Value>>(&vals_json)
+        let gallery_thumb = serde_json::from_str::<Vec<String>>(&gallery_json)
             .ok()
-            .and_then(|m| m.get("featured_image").and_then(|v| v.as_str()).map(str::to_owned));
+            .and_then(|v| v.into_iter().next());
+        let featured_thumb =
+            serde_json::from_str::<BTreeMap<String, serde_json::Value>>(&vals_json)
+                .ok()
+                .and_then(|m| {
+                    m.get("featured_image")
+                        .and_then(|v| v.as_str())
+                        .map(str::to_owned)
+                });
         let kind_raw: String = r.try_get("product_kind")?;
         items.push(CommerceProductSummaryRow {
             entry_id: r.try_get("id")?,
@@ -262,7 +279,12 @@ pub async fn list_admin_commerce_products(
             updated_at: r.try_get("updated_at")?,
         });
     }
-    Ok(AdminCommerceProductList { items, total, page, limit })
+    Ok(AdminCommerceProductList {
+        items,
+        total,
+        page,
+        limit,
+    })
 }
 
 pub async fn bulk_commerce_products(
@@ -271,23 +293,33 @@ pub async fn bulk_commerce_products(
     input: BulkCommerceProductsInput,
 ) -> ApiResult<BulkCommerceProductsResult> {
     if input.entry_ids.is_empty() || input.entry_ids.len() > 100 {
-        return Err(ApiError::unprocessable("bulk_ids_invalid: Cần truyền từ 1..=100 sản phẩm."));
+        return Err(ApiError::unprocessable(
+            "bulk_ids_invalid: Cần truyền từ 1..=100 sản phẩm.",
+        ));
     }
-    let unique_ids: Vec<i64> = input.entry_ids.into_iter().collect::<HashSet<_>>().into_iter().collect();
+    let unique_ids: Vec<i64> = input
+        .entry_ids
+        .into_iter()
+        .collect::<HashSet<_>>()
+        .into_iter()
+        .collect();
     let mut tx = crate::storage::entries::begin_entry_write(db, actor).await?;
     let mut affected = 0usize;
     for eid in &unique_ids {
-        let row: Option<(String, Option<String>)> = sqlx::query_as(
-            "SELECT content_type_key, trashed_at FROM content_entries WHERE id = ?",
-        )
-        .bind(eid)
-        .fetch_optional(&mut *tx)
-        .await?;
+        let row: Option<(String, Option<String>)> =
+            sqlx::query_as("SELECT content_type_key, trashed_at FROM content_entries WHERE id = ?")
+                .bind(eid)
+                .fetch_optional(&mut *tx)
+                .await?;
         let Some((ct, trashed)) = row else {
-            return Err(ApiError::not_found("Một hoặc nhiều sản phẩm không tồn tại."));
+            return Err(ApiError::not_found(
+                "Một hoặc nhiều sản phẩm không tồn tại.",
+            ));
         };
         if ct != "product" || trashed.is_some() {
-            return Err(ApiError::conflict("Thao tác hàng loạt chỉ áp dụng cho sản phẩm chưa xóa."));
+            return Err(ApiError::conflict(
+                "Thao tác hàng loạt chỉ áp dụng cho sản phẩm chưa xóa.",
+            ));
         }
         match input.action {
             BulkProductAction::Publish => {
@@ -327,7 +359,8 @@ pub async fn bulk_commerce_products(
                     .bind(eid)
                     .execute(&mut *tx)
                     .await?;
-                crate::storage::plugin_projections::delete_entry_projections_in_tx(&mut tx, *eid).await?;
+                crate::storage::plugin_projections::delete_entry_projections_in_tx(&mut tx, *eid)
+                    .await?;
                 crate::storage::search::delete_entry_search_index_in_conn(&mut *tx, *eid).await?;
             }
             BulkProductAction::SetTaxable | BulkProductAction::SetUntaxable => {
@@ -345,12 +378,18 @@ pub async fn bulk_commerce_products(
         }
         affected += 1;
     }
-    if matches!(input.action, BulkProductAction::Publish | BulkProductAction::Draft | BulkProductAction::Trash) {
+    if matches!(
+        input.action,
+        BulkProductAction::Publish | BulkProductAction::Draft | BulkProductAction::Trash
+    ) {
         crate::storage::permalinks::sync_claims_in_tx(&mut tx).await?;
     }
     tx.commit().await?;
     crate::cache::SiteCacheEpoch::global().bump();
-    Ok(BulkCommerceProductsResult { ok: true, affected_count: affected })
+    Ok(BulkCommerceProductsResult {
+        ok: true,
+        affected_count: affected,
+    })
 }
 
 pub async fn quick_update_variant(
@@ -371,13 +410,17 @@ pub async fn quick_update_variant(
     .ok_or_else(|| ApiError::not_found("Không tìm thấy biến thể sản phẩm."))?;
     let curr_ver: i64 = row.try_get("version")?;
     if curr_ver != expected_version {
-        return Err(ApiError::precondition_failed("Phiên bản biến thể đã thay đổi. Vui lòng tải lại."));
+        return Err(ApiError::precondition_failed(
+            "Phiên bản biến thể đã thay đổi. Vui lòng tải lại.",
+        ));
     }
     let entry_id: i64 = row.try_get("entry_id")?;
     let prev_stock: i64 = row.try_get("stock_qty")?;
     let prev_track = row.try_get::<i64, _>("track_inventory")? != 0;
 
-    let price_minor = input.price_minor.unwrap_or_else(|| row.try_get("price_minor").unwrap_or(0));
+    let price_minor = input
+        .price_minor
+        .unwrap_or_else(|| row.try_get("price_minor").unwrap_or(0));
     let compare_at_minor = match input.compare_at_minor {
         Some(v) => v,
         None => row.try_get("compare_at_minor")?,
@@ -385,7 +428,11 @@ pub async fn quick_update_variant(
     let track_inventory = input.track_inventory.unwrap_or(prev_track);
     let stock_qty = input.stock_qty.unwrap_or(prev_stock);
     let sku = match input.sku {
-        Some(opt) => opt.as_deref().map(str::trim).filter(|s| !s.is_empty()).map(str::to_owned),
+        Some(opt) => opt
+            .as_deref()
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .map(str::to_owned),
         None => row.try_get("sku")?,
     };
     if price_minor < 0 || compare_at_minor.is_some_and(|c| c < 0) || stock_qty < 0 {
@@ -410,7 +457,9 @@ pub async fn quick_update_variant(
     .fetch_one(&mut *tx)
     .await
     .map_err(|e| {
-        if let sqlx::Error::Database(ref de) = e && de.is_unique_violation() {
+        if let sqlx::Error::Database(ref de) = e
+            && de.is_unique_violation()
+        {
             ApiError::conflict("duplicate_sku: Mã SKU đã được gán cho một biến thể sản phẩm khác.")
         } else {
             ApiError::from(e)
@@ -418,8 +467,19 @@ pub async fn quick_update_variant(
     })?;
 
     if track_inventory {
-        let delta = if prev_track { stock_qty - prev_stock } else { stock_qty };
-        record_variant_stock_delta_in_tx(&mut tx, variant_id, delta, "admin_adjustment", Some(&actor.user.username)).await?;
+        let delta = if prev_track {
+            stock_qty - prev_stock
+        } else {
+            stock_qty
+        };
+        record_variant_stock_delta_in_tx(
+            &mut tx,
+            variant_id,
+            delta,
+            "admin_adjustment",
+            Some(&actor.user.username),
+        )
+        .await?;
     }
 
     let agg = sqlx::query(

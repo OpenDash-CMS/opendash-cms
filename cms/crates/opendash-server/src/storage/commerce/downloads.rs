@@ -44,14 +44,26 @@ pub struct PublicDownloadGrantView {
 
 pub enum DownloadClaimAuth<'a> {
     BodyToken(&'a str),
-    BodyOrderLookup { order_number: &'a str, lookup_token: &'a str },
+    BodyOrderLookup {
+        order_number: &'a str,
+        lookup_token: &'a str,
+    },
     CustomerSession(i64),
-    ReceiptCookie { order_number: &'a str, lookup_token: &'a str },
+    ReceiptCookie {
+        order_number: &'a str,
+        lookup_token: &'a str,
+    },
 }
 
 pub enum RedeemedDownloadPayload {
-    InlineBlob { filename: String, mime_type: String, payload: Vec<u8> },
-    ExternalUrl { url: String },
+    InlineBlob {
+        filename: String,
+        mime_type: String,
+        payload: Vec<u8>,
+    },
+    ExternalUrl {
+        url: String,
+    },
 }
 
 fn ct_eq_hex(a: &str, b: &str) -> bool {
@@ -75,7 +87,9 @@ pub(crate) async fn issue_digital_grants_and_deliver_in_tx(
     let now = current_time_secs();
     let mut issued = Vec::new();
     for (item_id, entry_id_opt, variant_id_opt, _) in &items {
-        let Some(entry_id) = entry_id_opt else { continue };
+        let Some(entry_id) = entry_id_opt else {
+            continue;
+        };
         let files: Vec<(i64, String, String, Option<i64>, Option<i64>)> = sqlx::query_as(
             "SELECT id, title, filename, max_downloads, expires_days
                FROM commerce_digital_files
@@ -275,8 +289,14 @@ pub async fn redeem_download_grant(
             .as_deref()
             .filter(|h| h.len() == 64)
             .is_some_and(|h| ct_eq_hex(&hash_token(raw.trim()), h)),
-        DownloadClaimAuth::BodyOrderLookup { order_number: on, lookup_token: lt }
-        | DownloadClaimAuth::ReceiptCookie { order_number: on, lookup_token: lt } => {
+        DownloadClaimAuth::BodyOrderLookup {
+            order_number: on,
+            lookup_token: lt,
+        }
+        | DownloadClaimAuth::ReceiptCookie {
+            order_number: on,
+            lookup_token: lt,
+        } => {
             on.trim() == order_number
                 && lookup_hash.len() == 64
                 && ct_eq_hex(&hash_token(lt.trim()), &lookup_hash)

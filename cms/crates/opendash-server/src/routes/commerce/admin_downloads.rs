@@ -120,5 +120,10 @@ pub async fn delete_digital_file_handler(
     let actor = require_session_with_csrf(&headers, &state.db).await?;
     ensure_not_safe_mode(&state)?;
     commerce_storage::delete_digital_file(&state.db, &actor, file_id).await?;
-    Ok((StatusCode::OK, no_store_headers(None), Json(json!({ "ok": true }))).into_response())
+    Ok((
+        StatusCode::OK,
+        no_store_headers(None),
+        Json(json!({ "ok": true })),
+    )
+        .into_response())
 }

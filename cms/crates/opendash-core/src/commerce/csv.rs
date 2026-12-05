@@ -108,16 +108,17 @@ pub fn parse_csv_bytes(raw: &[u8]) -> Result<Vec<(usize, Vec<String>)>, Commerce
     let (mut in_quotes, mut at_start) = (false, true);
     let (mut row_num, mut i) = (1usize, 0usize);
 
-    let push_cell = |rv: &mut Vec<String>, buf: &mut Vec<u8>, rn: usize| -> Result<(), CommerceCsvRowError> {
-        if rv.len() >= MAX_CSV_COLS {
-            return Err(csv_err(rn, None, "Số cột CSV vượt quá giới hạn 32 cột."));
-        }
-        let s = std::str::from_utf8(buf)
-            .map_err(|_| csv_err(rn, None, "CSV chứa chuỗi UTF-8 không hợp lệ."))?;
-        rv.push(s.to_owned());
-        buf.clear();
-        Ok(())
-    };
+    let push_cell =
+        |rv: &mut Vec<String>, buf: &mut Vec<u8>, rn: usize| -> Result<(), CommerceCsvRowError> {
+            if rv.len() >= MAX_CSV_COLS {
+                return Err(csv_err(rn, None, "Số cột CSV vượt quá giới hạn 32 cột."));
+            }
+            let s = std::str::from_utf8(buf)
+                .map_err(|_| csv_err(rn, None, "CSV chứa chuỗi UTF-8 không hợp lệ."))?;
+            rv.push(s.to_owned());
+            buf.clear();
+            Ok(())
+        };
     let push_byte = |buf: &mut Vec<u8>, b: u8, rn: usize| -> Result<(), CommerceCsvRowError> {
         if buf.len() >= MAX_CSV_CELL_BYTES {
             return Err(csv_err(rn, None, "Ô CSV vượt quá giới hạn 64 KiB."));
@@ -125,13 +126,20 @@ pub fn parse_csv_bytes(raw: &[u8]) -> Result<Vec<(usize, Vec<String>)>, Commerce
         buf.push(b);
         Ok(())
     };
-    let flush_row = |rows_out: &mut Vec<(usize, Vec<String>)>, rv: &mut Vec<String>, rn: usize| -> Result<(), CommerceCsvRowError> {
+    let flush_row = |rows_out: &mut Vec<(usize, Vec<String>)>,
+                     rv: &mut Vec<String>,
+                     rn: usize|
+     -> Result<(), CommerceCsvRowError> {
         if rv.len() == 1 && rv[0].trim().is_empty() {
             rv.clear();
             return Ok(());
         }
         if rows_out.len() >= MAX_CSV_ROWS + 1 {
-            return Err(csv_err(rn, None, "Số dòng CSV vượt quá giới hạn 2.000 dòng."));
+            return Err(csv_err(
+                rn,
+                None,
+                "Số dòng CSV vượt quá giới hạn 2.000 dòng.",
+            ));
         }
         rows_out.push((rn, std::mem::take(rv)));
         Ok(())
@@ -172,7 +180,11 @@ pub fn parse_csv_bytes(raw: &[u8]) -> Result<Vec<(usize, Vec<String>)>, Commerce
                 flush_row(&mut rows, &mut cur_row, row_num)?;
                 row_num += 1;
                 at_start = true;
-                i += if b == b'\r' && slice.get(i + 1) == Some(&b'\n') { 2 } else { 1 };
+                i += if b == b'\r' && slice.get(i + 1) == Some(&b'\n') {
+                    2
+                } else {
+                    1
+                };
             }
             _ => {
                 push_byte(&mut cell, b, row_num)?;
@@ -181,7 +193,11 @@ pub fn parse_csv_bytes(raw: &[u8]) -> Result<Vec<(usize, Vec<String>)>, Commerce
         }
     }
     if in_quotes {
-        return Err(csv_err(row_num, None, "Dấu ngoặc kép trong CSV chưa được đóng."));
+        return Err(csv_err(
+            row_num,
+            None,
+            "Dấu ngoặc kép trong CSV chưa được đóng.",
+        ));
     }
     if !cell.is_empty() || !cur_row.is_empty() {
         push_cell(&mut cur_row, &mut cell, row_num)?;
@@ -190,12 +206,21 @@ pub fn parse_csv_bytes(raw: &[u8]) -> Result<Vec<(usize, Vec<String>)>, Commerce
     Ok(rows)
 }
 
-fn parse_bool_cell(raw: &str, default_val: bool, row: usize, col: &str) -> Result<bool, CommerceCsvRowError> {
+fn parse_bool_cell(
+    raw: &str,
+    default_val: bool,
+    row: usize,
+    col: &str,
+) -> Result<bool, CommerceCsvRowError> {
     match raw.trim().to_ascii_lowercase().as_str() {
         "" => Ok(default_val),
         "1" | "true" | "yes" => Ok(true),
         "0" | "false" | "no" => Ok(false),
-        _ => Err(csv_err(row, Some(col), "Giá trị boolean phải là true/false hoặc 1/0.")),
+        _ => Err(csv_err(
+            row,
+            Some(col),
+            "Giá trị boolean phải là true/false hoặc 1/0.",
+        )),
     }
 }
 
@@ -220,16 +245,26 @@ fn split_pipe_list(raw: &str) -> Vec<String> {
     out
 }
 
-pub fn parse_products_csv(csv_text: &str) -> Result<Vec<ParsedProductCsvGroup>, Vec<CommerceCsvRowError>> {
+pub fn parse_products_csv(
+    csv_text: &str,
+) -> Result<Vec<ParsedProductCsvGroup>, Vec<CommerceCsvRowError>> {
     let rows = parse_csv_bytes(csv_text.as_bytes()).map_err(|e| vec![e])?;
     if rows.is_empty() {
         return Err(vec![csv_err(1, None, "Tệp CSV sản phẩm đang trống.")]);
     }
     if rows[0].1.iter().map(|s| s.trim()).collect::<Vec<_>>() != PRODUCT_CSV_HEADERS {
-        return Err(vec![csv_err(rows[0].0, None, "Header CSV không khớp 25 cột chuẩn sản phẩm.")]);
+        return Err(vec![csv_err(
+            rows[0].0,
+            None,
+            "Header CSV không khớp 25 cột chuẩn sản phẩm.",
+        )]);
     }
     if rows.len() == 1 {
-        return Err(vec![csv_err(2, None, "CSV không có dòng dữ liệu sản phẩm nào.")]);
+        return Err(vec![csv_err(
+            2,
+            None,
+            "CSV không có dòng dữ liệu sản phẩm nào.",
+        )]);
     }
 
     struct RawGroup {
@@ -250,19 +285,47 @@ pub fn parse_products_csv(csv_text: &str) -> Result<Vec<ParsedProductCsvGroup>, 
         variants: Vec<VariantInput>,
     }
 
-    let parse_row = |row_num: usize, cols: &[String]| -> Result<((String, String), [Option<String>; 3], VariantInput, Option<RawGroup>), CommerceCsvRowError> {
+    let parse_row = |row_num: usize,
+                     cols: &[String]|
+     -> Result<
+        (
+            (String, String),
+            [Option<String>; 3],
+            VariantInput,
+            Option<RawGroup>,
+        ),
+        CommerceCsvRowError,
+    > {
         if cols.len() != PRODUCT_CSV_HEADERS.len() {
-            return Err(csv_err(row_num, None, "Số cột thực tế không khớp 25 cột chuẩn."));
+            return Err(csv_err(
+                row_num,
+                None,
+                "Số cột thực tế không khớp 25 cột chuẩn.",
+            ));
         }
         let g = |i: usize| cols[i].trim();
         let slug = g(0).to_ascii_lowercase();
         if slug.is_empty() {
-            return Err(csv_err(row_num, Some("slug"), "Cột slug không được để trống."));
+            return Err(csv_err(
+                row_num,
+                Some("slug"),
+                "Cột slug không được để trống.",
+            ));
         }
-        let locale = if g(1).is_empty() { "en".to_owned() } else { g(1).to_ascii_lowercase() };
+        let locale = if g(1).is_empty() {
+            "en".to_owned()
+        } else {
+            g(1).to_ascii_lowercase()
+        };
         let price_minor = match parse_opt_i64(g(19), row_num, "price_minor")? {
             Some(v) if v >= 0 => v,
-            _ => return Err(csv_err(row_num, Some("price_minor"), "Cột price_minor bắt buộc và không được âm.")),
+            _ => {
+                return Err(csv_err(
+                    row_num,
+                    Some("price_minor"),
+                    "Cột price_minor bắt buộc và không được âm.",
+                ));
+            }
         };
         let opt_names = [11, 13, 15].map(|idx| (!g(idx).is_empty()).then(|| g(idx).to_owned()));
         let opt_vals = [12, 14, 16].map(|idx| (!g(idx).is_empty()).then(|| g(idx).to_owned()));
@@ -283,14 +346,28 @@ pub fn parse_products_csv(csv_text: &str) -> Result<Vec<ParsedProductCsvGroup>, 
             image_media_id: None,
             is_default: parse_bool_cell(g(24), false, row_num, "is_default")?,
         };
-        let status = if g(3).is_empty() { "draft".to_owned() } else { g(3).to_ascii_lowercase() };
+        let status = if g(3).is_empty() {
+            "draft".to_owned()
+        } else {
+            g(3).to_ascii_lowercase()
+        };
         if !matches!(status.as_str(), "draft" | "published") {
-            return Err(csv_err(row_num, Some("status"), "Trạng thái sản phẩm chỉ chấp nhận draft hoặc published."));
+            return Err(csv_err(
+                row_num,
+                Some("status"),
+                "Trạng thái sản phẩm chỉ chấp nhận draft hoặc published.",
+            ));
         }
         let product_kind = match if g(7).is_empty() { "simple" } else { g(7) } {
             "simple" => ProductKind::Simple,
             "variable" => ProductKind::Variable,
-            _ => return Err(csv_err(row_num, Some("product_kind"), "product_kind phải là simple hoặc variable.")),
+            _ => {
+                return Err(csv_err(
+                    row_num,
+                    Some("product_kind"),
+                    "product_kind phải là simple hoặc variable.",
+                ));
+            }
         };
         let template = RawGroup {
             first_row: row_num,
@@ -319,7 +396,11 @@ pub fn parse_products_csv(csv_text: &str) -> Result<Vec<ParsedProductCsvGroup>, 
             Ok((key, opt_vals, variant, tmpl)) => {
                 let entry = groups.entry(key).or_insert_with(|| tmpl.unwrap());
                 if entry.variants.is_empty() && entry.title.trim().is_empty() {
-                    errors.push(csv_err(*row_num, Some("title"), "Dòng đầu tiên của sản phẩm phải có tiêu đề."));
+                    errors.push(csv_err(
+                        *row_num,
+                        Some("title"),
+                        "Dòng đầu tiên của sản phẩm phải có tiêu đề.",
+                    ));
                 }
                 for idx in 0..3 {
                     if let Some(val) = &opt_vals[idx] {
@@ -339,9 +420,16 @@ pub fn parse_products_csv(csv_text: &str) -> Result<Vec<ParsedProductCsvGroup>, 
         let mut options = Vec::new();
         for idx in 0..3 {
             if let Some(name) = g.option_names[idx].clone() {
-                options.push(ProductOptionInput { name, values: g.option_values[idx].clone() });
+                options.push(ProductOptionInput {
+                    name,
+                    values: g.option_values[idx].clone(),
+                });
             } else if !g.option_values[idx].is_empty() {
-                errors.push(csv_err(g.first_row, Some(&format!("option{}_name", idx + 1)), "Thiếu tên thuộc tính biến thể tương ứng."));
+                errors.push(csv_err(
+                    g.first_row,
+                    Some(&format!("option{}_name", idx + 1)),
+                    "Thiếu tên thuộc tính biến thể tương ứng.",
+                ));
             }
         }
         let raw_commerce = ProductCommerceInput {
@@ -369,11 +457,19 @@ pub fn parse_products_csv(csv_text: &str) -> Result<Vec<ParsedProductCsvGroup>, 
             Err(msg) => errors.push(csv_err(g.first_row, None, msg)),
         }
     }
-    if errors.is_empty() { Ok(out) } else { Err(errors) }
+    if errors.is_empty() {
+        Ok(out)
+    } else {
+        Err(errors)
+    }
 }
 
 pub fn format_csv_row(cells: &[String]) -> String {
-    cells.iter().map(|c| escape_csv_formula_cell(c)).collect::<Vec<_>>().join(",")
+    cells
+        .iter()
+        .map(|c| escape_csv_formula_cell(c))
+        .collect::<Vec<_>>()
+        .join(",")
 }
 
 #[cfg(test)]

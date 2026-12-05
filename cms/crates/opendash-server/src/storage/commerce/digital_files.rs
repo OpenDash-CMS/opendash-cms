@@ -90,10 +90,14 @@ async fn ensure_product_and_optional_variant(
         return Err(ApiError::not_found("Không tìm thấy sản phẩm."));
     };
     if ct_key != "product" {
-        return Err(ApiError::bad_request("Chỉ áp dụng tệp số cho CPT 'product'."));
+        return Err(ApiError::bad_request(
+            "Chỉ áp dụng tệp số cho CPT 'product'.",
+        ));
     }
     if trashed_at.is_some() {
-        return Err(ApiError::conflict("entry_trashed: Sản phẩm đang trong Thùng rác."));
+        return Err(ApiError::conflict(
+            "entry_trashed: Sản phẩm đang trong Thùng rác.",
+        ));
     }
     if let Some(vid) = variant_id {
         let owns: Option<i64> =
@@ -103,7 +107,9 @@ async fn ensure_product_and_optional_variant(
                 .fetch_optional(&mut *conn)
                 .await?;
         if owns.is_none() {
-            return Err(ApiError::unprocessable("Biến thể không thuộc sản phẩm này."));
+            return Err(ApiError::unprocessable(
+                "Biến thể không thuộc sản phẩm này.",
+            ));
         }
     }
     Ok(())
@@ -152,17 +158,28 @@ pub async fn upload_digital_blob(
     input: UploadDigitalBlobInput,
 ) -> ApiResult<DigitalFileDto> {
     if input.payload.is_empty() || input.payload.len() > MAX_DIGITAL_FILE_BYTES {
-        return Err(ApiError::bad_request("Tệp số trống hoặc vượt quá giới hạn 8 MiB."));
+        return Err(ApiError::bad_request(
+            "Tệp số trống hoặc vượt quá giới hạn 8 MiB.",
+        ));
     }
     let title = input.title.trim().to_owned();
     if title.is_empty() || title.chars().count() > 160 {
-        return Err(ApiError::unprocessable("Tiêu đề tệp số phải từ 1..=160 ký tự."));
+        return Err(ApiError::unprocessable(
+            "Tiêu đề tệp số phải từ 1..=160 ký tự.",
+        ));
     }
-    if input.max_downloads.is_some_and(|v| !(1..=1000).contains(&v)) {
-        return Err(ApiError::unprocessable("Giới hạn lượt tải phải trong khoảng 1..=1000."));
+    if input
+        .max_downloads
+        .is_some_and(|v| !(1..=1000).contains(&v))
+    {
+        return Err(ApiError::unprocessable(
+            "Giới hạn lượt tải phải trong khoảng 1..=1000.",
+        ));
     }
     if input.expires_days.is_some_and(|v| !(1..=3650).contains(&v)) {
-        return Err(ApiError::unprocessable("Thời hạn tải phải trong khoảng 1..=3650 ngày."));
+        return Err(ApiError::unprocessable(
+            "Thời hạn tải phải trong khoảng 1..=3650 ngày.",
+        ));
     }
     let filename = sanitize_digital_filename(&input.filename);
     let raw_mime = input
@@ -241,7 +258,9 @@ pub async fn create_external_digital_file(
     entry_id: i64,
     mut input: ExternalDigitalFileInput,
 ) -> ApiResult<DigitalFileDto> {
-    input.normalize_and_validate().map_err(ApiError::unprocessable)?;
+    input
+        .normalize_and_validate()
+        .map_err(ApiError::unprocessable)?;
     let filename = input.filename.as_deref().unwrap_or("download.bin");
     let mut tx = crate::storage::taxonomy::begin_admin_write(db, actor, false).await?;
     ensure_product_and_optional_variant(&mut tx, entry_id, input.variant_id).await?;

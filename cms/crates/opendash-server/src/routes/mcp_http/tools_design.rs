@@ -377,10 +377,11 @@ async fn blueprint_apply(
     else {
         return err_text("Invalid 'blueprint' payload.".into());
     };
-    let publishes_commerce = bp
-        .commerce
-        .as_ref()
-        .is_some_and(|c| c.products.iter().any(|p| p.status.as_deref() == Some("published")));
+    let publishes_commerce = bp.commerce.as_ref().is_some_and(|c| {
+        c.products
+            .iter()
+            .any(|p| p.status.as_deref() == Some("published"))
+    });
     if publishes_commerce
         && let Err(e) =
             crate::auth::require_api_scope(headers, &state.db, ApiScope::ContentPublish).await

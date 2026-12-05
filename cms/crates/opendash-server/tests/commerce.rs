@@ -2,6 +2,14 @@
 mod checkout_concurrency;
 #[path = "commerce/mod_helpers.rs"]
 mod mod_helpers;
+#[path = "commerce/phase2_catalog_and_ecosystem.rs"]
+mod phase2_catalog_and_ecosystem;
+#[path = "commerce/phase2_customer_accounts.rs"]
+mod phase2_customer_accounts;
+#[path = "commerce/phase2_digital_goods.rs"]
+mod phase2_digital_goods;
+#[path = "commerce/phase2_order_and_inventory_ops.rs"]
+mod phase2_order_and_inventory_ops;
 #[path = "commerce/provisioning_and_products.rs"]
 mod provisioning_and_products;
 #[path = "commerce/storefront_and_blocks.rs"]
