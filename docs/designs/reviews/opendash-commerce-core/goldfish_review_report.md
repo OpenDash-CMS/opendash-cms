@@ -1,8 +1,8 @@
 # Goldfish Review Report — `opendash-commerce-core.md`
 
 - **Spec Reviewed:** [`docs/designs/opendash-commerce-core.md`](../../opendash-commerce-core.md)
-- **Baseline:** `origin/main@39706d2f3`
-- **Reserved Migration:** `0079_commerce_core.sql` (`+36` net `sqlite_schema` objects, gated behind `0076`–`0078`)
+- **Baseline:** `origin/main@5e72a5238` *(post-Packages 1–4 `#690`/`#691`/`#694`/`#696`, Admin UI Batch 1 `#692`, CodeGraph CLI `#695`; initial Goldfish audit at `origin/main@39706d2f3`)*
+- **Reserved Migration:** `0078_commerce_core.sql` (`+38` net `sqlite_schema` objects -> `447 / 1,024`, sequential after `0077_plugin_jobs.sql`)
 - **Review Date:** 2026-12-05
 - **Reviewers:** `egm-design` (inherit), `egm-codebase-details` (inherit), `egm-implementation-readiness` (inherit), `egm-structural` (flash)
 - **Final Result:** **0 Blocker / 0 Major remaining** across all 4 reviewers after Round 2 verification (`Status: Draft` pending Step 4 Owner review).
@@ -40,3 +40,16 @@
 | `egm-structural` | `flash` | EGM sections, Slice Contract fields, Markdown links, `SITEMAP.md` parity (`check-plans.py`) | **PASS (`0 Blocker / 0 Major`)** *(R1 PASS)* |
 
 *(Note: 4 non-blocking Round 2 implementation nits — exact `translationlinksummary.rs`/`validate_filter_in_tx.rs` paths for `CompositeEntrySave*`, `seo.rs` `not_found_fallback.rs` extraction, inline `AdminShellMenu` extraction wording, and `idempotency_scope_hash` pre-cart check + `/checkout/reserve` / `od_receipt` format — were polished directly into `opendash-commerce-core.md` after Round 2.)*
+
+---
+
+## Post-Merge Verification Addendum (`origin/main@5e72a5238`)
+
+After rebasing `feat/opendash-commerce-core` onto `origin/main@5e72a5238` (post-Packages 2–4 `#691`/`#694`/`#696`, Admin UI Batch 1 `#692`, and CodeGraph CLI `#695`), 6 codebase alignments were verified and applied with **`0` Blocker / `0` Major remaining**:
+
+1. **Sequential Migration `0078_commerce_core.sql` (`+38` -> `447 / 1,024`):** `0076_customer_accounts.sql` and `0077_plugin_jobs.sql` are already on `main` (`409 / 1,024`). Reassigned `0079` -> `0078` and added `78` to `budget_tests.rs#L177`.
+2. **Storefront Customer Foreign Keys & Cookie Isolation (`0076`):** Added `REFERENCES customers(id) ON DELETE SET NULL` + indexed `idx_commerce_orders_customer` / `idx_commerce_carts_customer` on `commerce_orders` and `commerce_carts` (attaching `customer_id` via `storage::customers::resolve_customer_session_from_headers` when signed in while keeping Guest Checkout default), and reserved `"od_cart"` / `"od_receipt"` in `is_reserved_auth_cookie` (`routes/extensions/response_fmt.rs#L30-L39`).
+3. **Package 4 Dynamic Custom Hooks & Filters Bus:** Removed `opendash-core::hooks::HookEvent` mutation in favor of `HookDispatcher::emit_custom_hook` (`commerce/order_{created,paid,fulfilled,cancelled}`) and `HookDispatcher::apply_custom_filters` (`filter:commerce/{payment_methods,shipping_rates}`) in `hooks/types/dispatch_custom.rs`.
+4. **Package 2 Multi-Provider `SmtpService` Reuse:** Delegated `SmtpService::spawn_commerce_order_email` to reuse `self.send_plugin_email` (`smtp/service.rs#L393-L459`, supporting all 6 mail providers when `site_smtp_settings.enabled == true` and `!safe_mode`).
+5. **Storefront Route Precedence & Theme Template Alignment:** Placed `try_render_commerce_fallback` before `extensions::try_serve_static_or_root_get` in `routes/seo.rs#L284-L319` (preventing root plugins from intercepting `/checkout`), aligned `theme/package.rs` alongside Package 3 `templates/plugins/<slug>/*.html`, and aligned `TemplateQueryBridge::with_commerce_cart` with `with_customer`.
+6. **Updated Post-Merge LOC Baselines & Hooks:** Updated `app.rs` (`870/883`, mounted before `finalize_app_router`), `seo.rs` (`593/600`), `restore.rs` (`591/600`), `AdminShell.tsx` (`587/600`), `PanelRegionRenderer.tsx` (`591/781`), and `SingleEditWorkspace.tsx` (`1342/1354`, reusing Package 3's extracted `entrySavePayload.ts` `105` LOC).
