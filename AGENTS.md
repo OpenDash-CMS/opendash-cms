@@ -18,7 +18,7 @@ OpenDash áp dụng **quy trình 7 bước EGM Tinh gọn (Feature Worktree + Te
 6. **Báo cáo bằng ngôn ngữ tự nhiên (Agent):** Trình bày rõ ràng trong chat: **các tính năng/hạng mục đã làm xong, kết quả test thực chạy đạt mức nào, giới hạn còn lại (nếu có) và link Feature PR**.
 7. **Chốt, Merge & Dọn Worktree (Owner duyệt → Agent thực hiện):**
    - Kéo `origin/main` vào `feat/<slug>` 1 lần cuối (nếu `main` đã tiến lên), xác nhận không conflict & test xanh → merge **1 Feature PR duy nhất** vào `main`.
-   - Cập nhật `docs/designs/SITEMAP.md` (`Implemented` hoặc `**Verified**` kèm link [`docs/verification/`](docs/verification/README.md)) + chạy `node cms/scripts/codegraph-index-docs.mjs`.
+   - Cập nhật `docs/designs/SITEMAP.md` (`Implemented` hoặc `**Verified**` kèm link [`docs/verification/`](docs/verification/README.md)) + đồng bộ CodeGraph (`codegraph sync` hoặc `node cms/scripts/codegraph-index-docs.mjs`).
    - **Xóa branch, xóa worktree và dọn `cms/target` của feature ngay sau khi merge.**
 
 ### Quy tắc Tiết kiệm Token bắt buộc cho EGM
@@ -89,5 +89,5 @@ git diff --check
 - **Chạy lại có phạm vi:** Gom build/test vào một đợt cuối tính năng; giữa các Slice vẫn chỉ chạy Tầng 0. Sau khi sửa lỗi hoặc sync `main` làm thay đổi mã được kiểm chứng, chạy lại build/check/test bị ảnh hưởng và ghi rõ SHA, phạm vi, kết quả mới; chỉ chạy lại toàn bộ Tầng 1 khi thay đổi chạm phần dùng chung hoặc chưa xác định được phạm vi ảnh hưởng. Không lặp lại các bộ đã đạt nếu không có thay đổi liên quan, lỗi hoặc nghi vấn chưa giải quyết.
 - **Phạm vi Tầng 2:** Lệnh `run-tests.py --group all --release` chỉ chạy toàn bộ Rust workspace tests ở profile release; không tự chạy Admin tests, Chrome E2E hoặc phát hành/triển khai ứng dụng. Đợt nghiệm thu tổng hợp ghi riêng SHA, Rust, các kiểm tra Admin và E2E được chọn theo phạm vi thay đổi, cùng các mục `NOT RUN`; giữ lịch Tầng 2 theo đợt, không thêm vào mỗi Feature PR.
 - Không báo đã build/test nếu chưa chạy thật; phân biệt rõ `Approved` / `Implemented` / `Verified`.
-- Ưu tiên CodeGraph (`codegraph_explore` / `node cms/scripts/codegraph-query.mjs`) trước khi sửa code, rồi đọc file thật để xác minh; chạy `node cms/scripts/codegraph-index-docs.mjs` khi cập nhật tài liệu chính.
+- Ưu tiên CodeGraph (MCP `codegraph_explore` hoặc CLI `codegraph explore` / `node cms/scripts/codegraph-query.mjs`) trước khi sửa code, rồi đọc file thật để xác minh; chạy `codegraph sync` (hoặc `node cms/scripts/codegraph-index-docs.mjs`) sau khi merge/cập nhật tài liệu chính (chỉ mục `.codegraph/` lưu cục bộ và đã có trong `.gitignore`).
 - Dùng đường dẫn Markdown tương đối; giữ nguyên Git author identity ([`.agents/GIT_WORKTREE_IDENTITY.md`](.agents/GIT_WORKTREE_IDENTITY.md)); không commit secrets, dữ liệu runtime hoặc SQLite; không kích hoạt lại hồ sơ G0–G5 trong [`docs/archive/`](docs/archive/README.md).

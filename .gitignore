@@ -73,3 +73,7 @@ __pycache__/
 /cms/examples/**/build/
 /cms/examples/**/dist/
 /cms/examples/plugins/rust-seo-plugin/Cargo.lock
+
+# CodeGraph local SQLite index
+/.codegraph/*
+!/.codegraph/.gitignore
