@@ -3,6 +3,7 @@ pub mod api_v1;
 pub mod auth;
 pub mod auth_tokens;
 pub mod builder;
+pub mod commerce;
 pub mod contact;
 pub mod contact_sheets;
 pub mod content;

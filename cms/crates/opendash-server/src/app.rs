@@ -850,8 +850,11 @@ pub fn build_router_with_telemetry(
             "/api/admin/404-logs/clear",
             post(redirects::not_found_logs::clear_not_found_logs_handler)
                 .layer(DefaultBodyLimit::max(redirects::MAX_NOT_FOUND_CLEAR_JSON_BYTES)),
-        )
-        .layer(DefaultBodyLimit::max(MAX_ZIP_BYTES));
+        );
+    let router_without_telemetry =
+        crate::routes::commerce::mount_commerce_routes(router_without_telemetry);
+    let router_without_telemetry =
+        router_without_telemetry.layer(DefaultBodyLimit::max(MAX_ZIP_BYTES));
     crate::app_setup::finalize_app_router(
         router_without_telemetry,
         state,

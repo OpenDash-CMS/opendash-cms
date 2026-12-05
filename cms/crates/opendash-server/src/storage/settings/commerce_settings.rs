@@ -114,6 +114,20 @@ pub async fn save_commerce_settings_in_tx(
     Ok((clean, next_version))
 }
 
+pub async fn save_commerce_settings(
+    db: &SqlitePool,
+    actor: &crate::auth::SessionContext,
+    expected_version: i64,
+    incoming: &CommerceSettingsV1,
+) -> ApiResult<(CommerceSettingsV1, i64)> {
+    let mut tx = crate::storage::taxonomy::begin_admin_write(db, actor, false).await?;
+    let (saved, next_version) =
+        save_commerce_settings_in_tx(&mut tx, expected_version, incoming).await?;
+    tx.commit().await?;
+    crate::cache::SiteCacheEpoch::global().bump();
+    Ok((saved, next_version))
+}
+
 pub async fn next_commerce_order_number_in_tx(
     conn: &mut SqliteConnection,
     prefix: &str,

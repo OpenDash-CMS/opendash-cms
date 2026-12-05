@@ -185,6 +185,8 @@ pub struct CompositeEntrySaveResult {
     pub seo: Option<crate::seo::EntrySeoSnapshot>,
     pub seo_authoring: opendash_core::seo::SeoAuthoring,
     pub schema_token: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub commerce: Option<opendash_core::commerce::ProductCommerceDetail>,
 }
 
 pub struct CompositePreflightPlan {

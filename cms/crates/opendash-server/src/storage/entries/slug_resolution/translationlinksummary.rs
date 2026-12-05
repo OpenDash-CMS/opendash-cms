@@ -227,6 +227,8 @@ pub struct CompositeEntrySaveInput {
     pub created_at: Option<String>,
     #[serde(default)]
     pub updated_at: Option<String>,
+    #[serde(default)]
+    pub commerce: Option<opendash_core::commerce::ProductCommerceInput>,
 }
 
 pub(in crate::storage) async fn resolve_auto_unique_slug_in_tx(

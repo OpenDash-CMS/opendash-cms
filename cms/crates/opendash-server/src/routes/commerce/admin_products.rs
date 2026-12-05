@@ -1,0 +1,71 @@
+use axum::{
+    Json,
+    extract::State,
+    http::{HeaderMap, header},
+    response::{IntoResponse, Response},
+};
+use opendash_core::commerce::ProductCommerceInput;
+
+use crate::{
+    app::AppState,
+    auth::{require_session, require_session_with_csrf},
+    error::{ApiError, ApiResult},
+    l10n::host_extractors::{HostJson, HostPath, HostQuery},
+    routes::settings::no_store_headers,
+    storage::commerce::{self as commerce_storage, AdminCommerceProductQuery},
+};
+
+fn parse_optional_if_match(headers: &HeaderMap) -> ApiResult<Option<i64>> {
+    let Some(raw) = headers.get(header::IF_MATCH) else {
+        return Ok(None);
+    };
+    let s = raw
+        .to_str()
+        .map_err(|_| ApiError::bad_request("If-Match không hợp lệ."))?
+        .trim();
+    let inner = s.strip_prefix('"').and_then(|v| v.strip_suffix('"')).unwrap_or(s);
+    let num = inner
+        .strip_prefix("cv")
+        .or_else(|| inner.strip_prefix('v'))
+        .unwrap_or(inner)
+        .parse::<i64>()
+        .map_err(|_| ApiError::bad_request("If-Match sản phẩm không đúng định dạng."))?;
+    Ok(Some(num))
+}
+
+pub async fn list_commerce_products_handler(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    HostQuery(query): HostQuery<AdminCommerceProductQuery>,
+) -> ApiResult<Response> {
+    let _session = require_session(&headers, &state.db).await?;
+    let list = commerce_storage::list_admin_commerce_products(&state.db, &query).await?;
+    Ok((no_store_headers(None), Json(list)).into_response())
+}
+
+pub async fn get_product_commerce_handler(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    HostPath(entry_id): HostPath<i64>,
+) -> ApiResult<Response> {
+    let _session = require_session(&headers, &state.db).await?;
+    let detail = commerce_storage::get_product_commerce(&state.db, entry_id)
+        .await?
+        .ok_or_else(|| ApiError::not_found("Không tìm thấy dữ liệu thương mại của sản phẩm."))?;
+    Ok((no_store_headers(Some(detail.meta.version)), Json(detail)).into_response())
+}
+
+pub async fn put_product_commerce_handler(
+    crate::operations::AdmittedMutation(_lease): crate::operations::AdmittedMutation,
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    HostPath(entry_id): HostPath<i64>,
+    HostJson(input): HostJson<ProductCommerceInput>,
+) -> ApiResult<Response> {
+    let actor = require_session_with_csrf(&headers, &state.db).await?;
+    let if_match = parse_optional_if_match(&headers)?;
+    let detail =
+        commerce_storage::save_product_commerce(&state.db, &actor, entry_id, &input, if_match)
+            .await?;
+    Ok((no_store_headers(Some(detail.meta.version)), Json(detail)).into_response())
+}

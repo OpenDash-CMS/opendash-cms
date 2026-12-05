@@ -35,6 +35,8 @@ pub(super) use crate::{
 
 mod contenttypeapiitem;
 pub use contenttypeapiitem::*;
+mod delete_content_type;
+pub use delete_content_type::*;
 mod sync_field_groups;
 mod sync_owner_cnt_declarations_in_tx;
 pub use sync_owner_cnt_declarations_in_tx::*;

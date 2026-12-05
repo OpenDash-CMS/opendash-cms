@@ -102,13 +102,13 @@ def split_use_group(group):
     return parts
 
 
-def app_imports(app):
+def app_imports(app, source_name='app.rs'):
     """Expand module imports; reject scoped constructors we cannot resolve."""
     imports = {}
     constructors = {}
     errors = []
 
-    def expand(tree, prefix='', location='app.rs:1', local=False):
+    def expand(tree, prefix='', location=f'{source_name}:1', local=False):
         tree = tree.strip()
         # Rust permits an absolute crate-path import: use ::axum::routing::post.
         # Normalize it before processing either a bare or nested use tree.
@@ -165,7 +165,7 @@ def app_imports(app):
     for match in re.finditer(r'\buse\s+', app):
         depth = app[:match.start()].count('{') - app[:match.start()].count('}')
         end = app.find(';', match.end())
-        location = f'app.rs:{app.count(chr(10), 0, match.start()) + 1}'
+        location = f'{source_name}:{app.count(chr(10), 0, match.start()) + 1}'
         if end >= 0:
             expand(app[match.end():end], location=location, local=depth != 0)
         elif 'axum::routing' in app[match.end():]:
@@ -540,7 +540,7 @@ def delegated_csrf_guarded(functions, handler):
     return None
 
 
-def mutation_handlers(app, imports, functions, constructors=None):
+def mutation_handlers(app, imports, functions, constructors=None, source_name='app.rs'):
     errors = []
     constructors = constructors or {}
     registrations = checked = exemptions = found = public = delegated = 0
@@ -570,7 +570,7 @@ def mutation_handlers(app, imports, functions, constructors=None):
                 depth -= 1
             end += 1
         raw = app[start + 1:end - 1].strip() if depth == 0 else ''
-        location = f'app.rs:{app.count(chr(10), 0, match.start()) + 1}'
+        location = f'{source_name}:{app.count(chr(10), 0, match.start()) + 1}'
         called = constructor_alias or re.match(IDENT, match[0])[0]
         if called in constructors and len(constructors[called]) != 1:
             errors.append(
@@ -745,6 +745,22 @@ def check(root):
     imports, constructors, import_errors = app_imports(app)
     errors.extend(import_errors)
     errors.extend(mutation_handlers(app, imports, route_functions(server / 'routes'), constructors))
+    commerce_mod = server / 'routes/commerce/mod.rs'
+    if commerce_mod.is_file():
+        if 'mount_commerce_routes(' not in app:
+            errors.append('app.rs must call mount_commerce_routes(...) when routes/commerce/mod.rs exists')
+        c_code = production_source(commerce_mod.read_text(encoding='utf-8'))
+        c_imports, c_constructors, c_import_errors = app_imports(c_code, source_name='routes/commerce/mod.rs')
+        errors.extend(c_import_errors)
+        errors.extend(
+            mutation_handlers(
+                c_code,
+                c_imports,
+                route_functions(server / 'routes'),
+                c_constructors,
+                source_name='routes/commerce/mod.rs',
+            )
+        )
     errors.extend(check_loc_limits(root))
     return errors
 
