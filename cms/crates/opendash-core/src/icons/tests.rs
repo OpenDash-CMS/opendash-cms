@@ -81,8 +81,7 @@ fn custom_svg_icon_sanitizer_accepts_geometry_and_rejects_scripts() {
 fn custom_svg_icon_limits_allow_1024_icons_and_128kib_svg() {
     assert_eq!(MAX_CUSTOM_THEME_ICONS, 1024);
     assert_eq!(MAX_CUSTOM_ICON_SVG_BYTES, 128 * 1024);
-    let large_d = "M0 0 L10 10 ".repeat(4000);
-    let padded_paths = format!("<path d=\"{large_d}\"/>").repeat(2);
+    let padded_paths = "<path d=\"M0 0 L10 10\"/>".repeat(2500);
     let large_svg = format!("<svg xmlns=\"http://www.w3.org/2000/svg\">{padded_paths}</svg>");
     assert!(large_svg.len() > 32 * 1024 && large_svg.len() < 128 * 1024);
     assert!(sanitize_custom_svg_icon("detailed-mark", &large_svg).is_ok());

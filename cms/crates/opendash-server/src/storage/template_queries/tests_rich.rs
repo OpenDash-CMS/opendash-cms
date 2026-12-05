@@ -134,12 +134,12 @@ async fn seed_rich_fixture(dir: &TempDirGuard) -> (sqlx::SqlitePool, Vec<i64>) {
                 "acl": {"min_view_role": "editor", "min_edit_role": "editor", "public_exposure": "private"}
             },
             {
-                "key": "api_secret",
-                "label": "API Secret",
-                "type": "secret",
+                "key": "admin_note",
+                "label": "Admin Note",
+                "type": "text",
                 "required": false,
                 "options": [],
-                "acl": {"min_view_role": "editor", "min_edit_role": "editor", "public_exposure": "public"}
+                "acl": {"min_view_role": "admin", "min_edit_role": "admin", "public_exposure": "private"}
             }
         ]
     }))
@@ -151,23 +151,23 @@ async fn seed_rich_fixture(dir: &TempDirGuard) -> (sqlx::SqlitePool, Vec<i64>) {
     let specials = [
         (
             "Alpha",
-            r#"{"price":10,"sku":"PRO_100%A","in_stock":true,"internal_cost":5,"api_secret":"top"}"#,
+            r#"{"price":10,"sku":"PRO_100%A","in_stock":true,"internal_cost":5,"admin_note":"top"}"#,
         ),
         (
             "Beta",
-            r#"{"price":25,"sku":"PROX100XA","in_stock":false,"internal_cost":5,"api_secret":"top"}"#,
+            r#"{"price":25,"sku":"PROX100XA","in_stock":false,"internal_cost":5,"admin_note":"top"}"#,
         ),
         (
             "Gamma",
-            r#"{"price":50,"sku":"BASIC_1","in_stock":true,"internal_cost":5,"api_secret":"top"}"#,
+            r#"{"price":50,"sku":"BASIC_1","in_stock":true,"internal_cost":5,"admin_note":"top"}"#,
         ),
         (
             "Delta",
-            r#"{"price":100,"sku":"PRO_200","in_stock":false,"internal_cost":5,"api_secret":"top"}"#,
+            r#"{"price":100,"sku":"PRO_200","in_stock":false,"internal_cost":5,"admin_note":"top"}"#,
         ),
         (
             "Omega",
-            r#"{"sku":"PRO_300","in_stock":true,"internal_cost":5,"api_secret":"top"}"#,
+            r#"{"sku":"PRO_300","in_stock":true,"internal_cost":5,"admin_note":"top"}"#,
         ),
     ];
 
@@ -226,16 +226,17 @@ async fn seed_rich_fixture(dir: &TempDirGuard) -> (sqlx::SqlitePool, Vec<i64>) {
 }
 
 fn new_public_bridge(db: sqlx::SqlitePool) -> Arc<TemplateQueryBridge> {
-    let empty = BTreeMap::new();
+    let empty_menus = BTreeMap::new();
+    let empty_opts = BTreeMap::new();
     TemplateQueryBridge::new(
         db,
         "vi",
         false,
         None,
         None,
-        &empty,
-        &empty,
-        &empty,
+        &empty_menus,
+        &empty_opts,
+        &empty_opts,
         UnfilteredHtmlPolicy::default(),
     )
 }
@@ -269,10 +270,10 @@ async fn od_query_enforces_declared_cpt_and_fail_closed_field_acl() {
         .is_err()
     );
 
-    // 3. Private / Secret / unknown fields fail closed for both where and field sort.
+    // 3. Private / Admin-only / unknown fields fail closed for both where and field sort.
     for expr in [
         "{{ od_query('product', where={'internal_cost': 5}) | length }}",
-        "{{ od_query('product', where={'api_secret': {'exists': true}}) | length }}",
+        "{{ od_query('product', where={'admin_note': {'exists': true}}) | length }}",
         "{{ od_query('product', where={'unknown_field': 1}) | length }}",
         "{{ od_query('product', sort='field:internal_cost:asc') | length }}",
     ] {
@@ -328,14 +329,14 @@ async fn od_query_and_od_query_page_support_rich_filters_sorting_and_pagination(
     // 3. Random sort bypasses cached_or_query across two identical calls in one render.
     let tpl_rand = "{% set a = od_query('product', limit=50, sort='random') | map(attribute='id') | list %}\
                     {% set b = od_query('product', limit=50, sort='random') | map(attribute='id') | list %}\
-                    {{ a == b }}";
+                    {{ 'true' if a == b else 'false' }}";
     let (out_rand, _) = render_with_bridge(new_public_bridge(db.clone()), tpl_rand).unwrap();
     assert_eq!(out_rand, "false");
 
     // 4. od_query_page pagination metadata + empty include_ids short-circuit.
     let tpl_page = "{% set p = od_query_page('product', page=2, per_page=60, sort='id_asc') %}\
                     {% set pe = od_query_page('product', include_ids=[]) %}\
-                    {{ p.items | length }}/{{ p.total }}/{{ p.page }}/{{ p.per_page }}/{{ p.total_pages }}/{{ p.has_prev }}/{{ p.has_next }}|{{ pe.items | length }}/{{ pe.total }}";
+                    {{ p.items | length }}/{{ p.total }}/{{ p.page }}/{{ p.per_page }}/{{ p.total_pages }}/{{ 'true' if p.has_prev else 'false' }}/{{ 'true' if p.has_next else 'false' }}|{{ pe.items | length }}/{{ pe.total }}";
     let (out_page, _) = render_with_bridge(new_public_bridge(db.clone()), tpl_page).unwrap();
     assert_eq!(out_page, "60/155/2/60/3/true/true|0/0");
 }

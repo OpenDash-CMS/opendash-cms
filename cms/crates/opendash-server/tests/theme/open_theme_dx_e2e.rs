@@ -117,7 +117,6 @@ async fn open_theme_dx_binary_limits_shadow_warnings_reset_and_mcp_e2e() {
         .unwrap();
     let mut manifest_val: Value =
         serde_json::from_str(manifest_text["content"].as_str().unwrap()).unwrap();
-    manifest_val["parts"] = json!({ "header": "parts/header.html" });
     let mut templates = manifest_val["templates"]
         .as_array()
         .cloned()
@@ -127,8 +126,7 @@ async fn open_theme_dx_binary_limits_shadow_warnings_reset_and_mcp_e2e() {
     }
     manifest_val["templates"] = Value::Array(templates);
 
-    let index_html = "<!doctype html><html><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">{{ od_head() }}</head><body>{{ od_part('header') }}<main><!-- od:layout {\"key\":\"main\"} --><!-- /od:layout --></main>{{ od_footer() }}</body></html>";
-    let not_found_html = "<!doctype html><html><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">{{ od_head() }}</head><body><main><h1>404 Not Found</h1></main>{{ od_footer() }}</body></html>";
+    let not_found_html = "<!doctype html><html><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">{{ od_head() }}</head><body><main><h1>404 Not Found</h1>{{ od_content() }}</main>{{ od_footer() }}</body></html>";
     let svg_src = "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 12 12\"><style>.b{fill:#09f}</style><circle class=\"b\" cx=\"6\" cy=\"6\" r=\"5\"/></svg>";
 
     let batch_res = site
@@ -141,8 +139,7 @@ async fn open_theme_dx_binary_limits_shadow_warnings_reset_and_mcp_e2e() {
         .json(&json!({
             "files": [
                 { "path": "theme.json", "content": serde_json::to_string_pretty(&manifest_val).unwrap() },
-                { "path": "parts/header.html", "content": "<header data-part=\"hdr\">Header V1</header>" },
-                { "path": "index.html", "content": index_html },
+                { "path": "template-part/header.html", "content": "<header data-part=\"hdr\">Header V1</header>" },
                 { "path": "404.html", "content": not_found_html },
                 { "path": "assets/icon.svg", "content": svg_src },
                 { "path": "assets/audio.mp3", "content_base64": encode_b64(b"ID3test-audio") },
@@ -312,7 +309,7 @@ async fn open_theme_dx_binary_limits_shadow_warnings_reset_and_mcp_e2e() {
             .and_then(|f| f["shadowed_by_studio_override"].as_bool())
             .unwrap_or(false)
     };
-    assert!(find_shadow("parts/header.html"));
+    assert!(find_shadow("template-part/header.html"));
     assert!(find_shadow("index.html"));
     assert!(
         !find_shadow("404.html"),
@@ -323,7 +320,7 @@ async fn open_theme_dx_binary_limits_shadow_warnings_reset_and_mcp_e2e() {
         .as_array()
         .unwrap()
         .iter()
-        .find(|f| f["path"] == "parts/header.html")
+        .find(|f| f["path"] == "template-part/header.html")
         .unwrap()["etag"]
         .as_str()
         .unwrap()
@@ -331,7 +328,7 @@ async fn open_theme_dx_binary_limits_shadow_warnings_reset_and_mcp_e2e() {
     let warn_put = site
         .http
         .put(format!(
-            "{}/api/v1/themes/dx-open-v1/files/parts/header.html",
+            "{}/api/v1/themes/dx-open-v1/files/template-part/header.html",
             site.base
         ))
         .bearer_auth(&dev_tok)
@@ -399,13 +396,14 @@ async fn open_theme_dx_binary_limits_shadow_warnings_reset_and_mcp_e2e() {
             .and_then(|f| f["shadowed_by_studio_override"].as_bool())
             .unwrap_or(false)
     };
-    assert!(!find_shadow_after("parts/header.html"));
+    assert!(!find_shadow_after("template-part/header.html"));
     assert!(find_shadow_after("index.html"));
 
     // 6. OpenAPI documents /overrides/reset, and /mcp enforces 2.5 MiB binary limit + reset tool.
     let openapi: Value = site
         .http
         .get(format!("{}/api/v1/openapi.json", site.base))
+        .bearer_auth(&dev_tok)
         .send()
         .await
         .unwrap()

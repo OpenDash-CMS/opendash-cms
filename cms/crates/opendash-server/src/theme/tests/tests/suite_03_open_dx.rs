@@ -12,7 +12,7 @@ fn minimal_dir_files() -> BTreeMap<String, Vec<u8>> {
     BTreeMap::from([
         (
             "theme.json".to_owned(),
-            minimal_theme_manifest().into_bytes(),
+            serde_json::to_vec(&minimal_theme_manifest()).unwrap(),
         ),
         (
             "index.html".to_owned(),
@@ -21,10 +21,6 @@ fn minimal_dir_files() -> BTreeMap<String, Vec<u8>> {
         (
             "single.html".to_owned(),
             b"<!doctype html><html><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">{{ od_head() }}</head><body><main>{{ od_content() }}</main>{{ od_footer() }}</body></html>".to_vec(),
-        ),
-        (
-            "404.html".to_owned(),
-            b"<!doctype html><html><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">{{ od_head() }}</head><body><main><h1>404</h1></main>{{ od_footer() }}</body></html>".to_vec(),
         ),
     ])
 }
@@ -63,14 +59,14 @@ fn open_theme_dx_allows_audio_3d_pdf_assets_and_root_docs_ignore() {
         ),
         ("assets/guide.pdf", b"%PDF-1.4\n".as_slice()),
     ];
-    let zip_bytes = build_theme_zip(&minimal_theme_manifest(), &extra_zip_entries);
+    let zip_bytes = build_theme_zip(minimal_theme_manifest(), &extra_zip_entries);
     let parsed_zip = parse_theme_zip_detailed(&zip_bytes).expect("zip with root docs must pass");
     assert!(!parsed_zip.files.contains_key("NOTES.md"));
     assert!(!parsed_zip.files.contains_key("CREDITS.txt"));
     assert!(parsed_zip.files.contains_key("assets/guide.pdf"));
 
     let bad_nested_doc_zip = build_theme_zip(
-        &minimal_theme_manifest(),
+        minimal_theme_manifest(),
         &[("assets/README.md", b"# disallow subpath md".as_slice())],
     );
     assert!(parse_theme_zip_detailed(&bad_nested_doc_zip).is_err());

@@ -65,7 +65,9 @@ fn parse_query_entries_inner(
     allow_pagination: bool,
 ) -> Result<(QueryEntriesSpec, i64, i64), minijinja::Error> {
     let (pos, kwargs) = from_args::<(&[Value], Kwargs)>(raw)?;
-    let pos_map = (pos.len() == 1 && pos[0].kind() == ValueKind::Map).then_some(&pos[0]);
+    let pos_map = (pos.len() == 1)
+        .then(|| &pos[0])
+        .filter(|v| v.kind() == ValueKind::Map);
     let pos_type = if pos.len() == 1 && pos_map.is_none() {
         Some(
             pos[0]
@@ -225,7 +227,9 @@ pub(super) fn parse_entry_lookup_spec(
     default_locale: &str,
 ) -> Result<EntryLookupSpec, minijinja::Error> {
     let (pos, kwargs) = from_args::<(&[Value], Kwargs)>(raw)?;
-    let pos_map = (pos.len() == 1 && pos[0].kind() == ValueKind::Map).then_some(&pos[0]);
+    let pos_map = (pos.len() == 1)
+        .then(|| &pos[0])
+        .filter(|v| v.kind() == ValueKind::Map);
     let mut type_key = kwargs
         .get::<Option<String>>("type")?
         .or_else(|| map_str(pos_map, "type"));

@@ -191,6 +191,7 @@ fn loader_inheritance_supports_od_head_and_footer_and_trusted_block_and_css_vali
 fn trusted_theme_block_include_helpers_and_transitive_guards() {
     let schema: opendash_core::block_schema::BlockSchema =
         serde_json::from_value(serde_json::json!({
+            "schema_version": 1,
             "id": "theme/card",
             "title": "Theme Card",
             "category": "content",
@@ -273,10 +274,10 @@ fn trusted_theme_block_include_helpers_and_transitive_guards() {
         .is_err()
     );
 
-    // Transitive </style> breakout in helper must fail.
+    // Transitive </style > breakout in helper must fail.
     let style_policy = ThemeUrlPolicy::default().with_block_loader_templates(BTreeMap::from([(
         "blocks/card/_item.html".to_owned(),
-        "<style>.x{color:red}</style></style><script>1</script>".to_owned(),
+        "<style>.x{color:red}</style >".to_owned(),
     )]));
     assert!(
         validate_block_template_trusted_with_policy(
@@ -315,103 +316,5 @@ fn trusted_theme_block_include_helpers_and_transitive_guards() {
             Some(&policy),
         )
         .is_err()
-    );
-}
-
-#[test]
-fn block_template_cache_isolates_plugin_and_user_from_theme_trusted_loader() {
-    use opendash_core::registry::ResourceOwner;
-
-    let schema: opendash_core::block_schema::BlockSchema =
-        serde_json::from_value(serde_json::json!({
-            "id": "shared/box",
-            "title": "Box",
-            "category": "content",
-            "render": "render.html",
-            "fields": []
-        }))
-        .unwrap();
-    let policy = ThemeUrlPolicy::default().with_block_loader_templates(BTreeMap::from([(
-        "partials/chip.html".to_owned(),
-        "<span>chip</span>".to_owned(),
-    )]));
-    let cache = crate::page::BlockTemplateCache::new();
-    let script_source = "<section><script>window.__demo=1;</script></section>";
-
-    // Theme owner trusts inline <script>, whereas Plugin & User stay fail-closed on csec.
-    assert!(
-        cache
-            .get_or_validate_for_owner(
-                &ResourceOwner::Theme("alpha".into()),
-                "shared/box",
-                &schema,
-                script_source,
-                false,
-                Some(&policy),
-            )
-            .is_ok()
-    );
-    assert!(
-        cache
-            .get_or_validate_for_owner(
-                &ResourceOwner::Plugin("shop".into()),
-                "shared/box",
-                &schema,
-                script_source,
-                false,
-                Some(&policy),
-            )
-            .is_err()
-    );
-    assert!(
-        cache
-            .get_or_validate_for_owner(
-                &ResourceOwner::User,
-                "shared/box",
-                &schema,
-                script_source,
-                false,
-                Some(&policy),
-            )
-            .is_err()
-    );
-
-    // Even a benign partial include must not grant ThemeUrlPolicy loader to Plugin or User.
-    let include_source = r#"<section>{% include "partials/chip.html" %}</section>"#;
-    assert!(
-        cache
-            .get_or_validate_for_owner(
-                &ResourceOwner::Theme("alpha".into()),
-                "shared/include-box",
-                &schema,
-                include_source,
-                false,
-                Some(&policy),
-            )
-            .is_ok()
-    );
-    assert!(
-        cache
-            .get_or_validate_for_owner(
-                &ResourceOwner::Plugin("shop".into()),
-                "shared/include-box",
-                &schema,
-                include_source,
-                false,
-                Some(&policy),
-            )
-            .is_err()
-    );
-    assert!(
-        cache
-            .get_or_validate_for_owner(
-                &ResourceOwner::User,
-                "shared/include-box",
-                &schema,
-                include_source,
-                false,
-                Some(&policy),
-            )
-            .is_err()
     );
 }

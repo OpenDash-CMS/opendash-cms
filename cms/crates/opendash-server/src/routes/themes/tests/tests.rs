@@ -22,6 +22,28 @@ async fn s01_serves_revision_scoped_js_and_sandboxed_svg() {
         .unwrap();
     let themes_root = root.join("themes");
     let manifest = r#"{"manifest_version":1,"theme_id":"asset-test","name":"Asset Test","version":"1.0.0","assets":["assets/main.js","assets/module.mjs","assets/icon.svg","assets/style.css"]}"#;
+    let mut unsafe_svg_files =
+        std::collections::BTreeMap::from([("theme.json".to_owned(), manifest.as_bytes().to_vec())]);
+    unsafe_svg_files.insert(
+        "assets/icon.svg".to_owned(),
+        br#"<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>"#.to_vec(),
+    );
+    assert!(
+        theme::stage_and_commit_revision(
+            &db,
+            &themes_root,
+            "s01-assets",
+            "asset-test",
+            "Asset Test",
+            "1.0.0",
+            manifest,
+            "{}",
+            &unsafe_svg_files,
+        )
+        .await
+        .is_err()
+    );
+
     let assets: [(&str, &[u8], &str); 4] = [
         (
             "assets/main.js",
@@ -35,7 +57,7 @@ async fn s01_serves_revision_scoped_js_and_sandboxed_svg() {
         ),
         (
             "assets/icon.svg",
-            br#"<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>"#,
+            br#"<svg xmlns="http://www.w3.org/2000/svg"><style>.a{fill:red}</style><rect class="a" width="8" height="8"/></svg>"#,
             "image/svg+xml",
         ),
         ("assets/style.css", b"body{}", "text/css; charset=utf-8"),
