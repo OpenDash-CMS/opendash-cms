@@ -1,28 +1,16 @@
 #!/usr/bin/env node
 
-// Re-index the project decisions/contracts/designs in CodeGraph's local docs store.
-// Run from any directory: node cms/scripts/codegraph-index-docs.mjs
+// Synchronize the local CodeGraph index (`codegraph` CLI v1.6+) and verify canonical docs.
+// Run from any directory: node cms/scripts/codegraph-index-docs.mjs [--list-sources]
 import { spawnSync } from 'node:child_process';
-import { existsSync, readdirSync } from 'node:fs';
+import { existsSync, readdirSync, realpathSync } from 'node:fs';
 import { homedir } from 'node:os';
-import { dirname, join, resolve } from 'node:path';
+import { delimiter, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const repo = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
-const npmRoot = process.env.APPDATA
-  ? join(process.env.APPDATA, 'npm', 'node_modules')
-  : join(homedir(), '.npm-global', 'lib', 'node_modules');
-const engine = process.env.CODEGRAPH_ENGINE_PATH || join(
-  npmRoot,
-  '@astudioplus',
-  'codegraph-mcp',
-  'bin',
-  process.platform === 'win32' ? 'codegraph-server-win32-x64.exe' : 'codegraph-server-linux-x64',
-);
+export const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 
-// Only official active documents belong in the canonical CodeGraph docs index.
-// Do not index .agents/ drafts, historical proposal threads or retired skills.
-const baseSources = [
+export const FIXED_CORE_DOCS = [
   'docs/README.md',
   'docs/operations/live-main-demo.md',
   'docs/operations/storage-layout-migration.md',
@@ -32,81 +20,180 @@ const baseSources = [
   'docs/product/ADMIN_NAVIGATION_AND_EDIT_SCREEN.md',
   'docs/architecture/TECH_STACK.md',
   'docs/architecture/CMS_ARCHITECTURE.md',
-  'docs/contracts/CORE_FOUNDATION.md',
-  'docs/contracts/PLUGIN_ABI.md',
-  'docs/contracts/M5_THEME_TEMPLATES.md',
-  'docs/contracts/M6_PLUGIN_EXTENSIONS.md',
-  'docs/contracts/M7_SITE_FEATURES.md',
-  'docs/contracts/M8_OPERATIONS_RELEASE.md',
-  'docs/contracts/M8_WRITER_INVENTORY.md',
-  'docs/contracts/ADMIN_NAVIGATION_AND_SINGLE_EDIT.md',
-  'docs/contracts/ADMIN_REVIEW_2026_11.md',
-  'docs/contracts/CONTENT_FOUNDATION_2026_11.md',
-  'docs/decisions/ADR-0002-core-extension-contract.md',
-  'docs/decisions/ADR-0014-m7-site-features.md',
-  'docs/decisions/ADR-0015-m8-operations-release.md',
-  'docs/decisions/ADR-0016-admin-navigation-and-single-edit.md',
-  'docs/decisions/ADR-0018-owner-admin-review.md',
-  'docs/decisions/ADR-0019-content-foundation.md',
 ];
 
-// Dynamically discover all EGM Design Specs in docs/designs/*.md.
-const designsDir = join(repo, 'docs', 'designs');
-const dynamicDesignSpecs = existsSync(designsDir)
-  ? readdirSync(designsDir)
-      .filter((name) => name.endsWith('.md') && name !== 'README.md' && name !== 'SITEMAP.md')
-      .sort()
-      .map((name) => `docs/designs/${name}`)
-  : [];
-
-const sources = [...new Set([...baseSources, ...dynamicDesignSpecs])];
-
-// Safe verification, with no installed CodeGraph engine required:
-// node cms/scripts/codegraph-index-docs.mjs --list-sources
-if (process.argv.includes('--list-sources')) {
-  let missing = false;
-  for (const source of sources) {
-    const exists = existsSync(join(repo, ...source.split('/')));
-    console.log(`${exists ? 'OK' : 'MISSING'} ${source}`);
-    if (!exists) missing = true;
-  }
-  process.exit(missing ? 1 : 0);
+/** List sorted `.md` files inside a workspace-relative directory. */
+export function listMarkdownFiles(dirRel, filterFn = () => true, root = repoRoot) {
+  const fullDir = join(root, ...dirRel.split('/'));
+  if (!existsSync(fullDir)) return [];
+  return readdirSync(fullDir)
+    .filter((name) => name.endsWith('.md') && filterFn(name))
+    .sort()
+    .map((name) => `${dirRel}/${name}`);
 }
 
-if (!existsSync(engine)) {
-  console.error('Không tìm thấy CodeGraph engine. Cài @astudioplus/codegraph-mcp@0.21.0 hoặc đặt CODEGRAPH_ENGINE_PATH.');
+/** Discover canonical product, architecture, contract, ADR, and design docs. */
+export function discoverCanonicalDocs(root = repoRoot) {
+  const contracts = listMarkdownFiles('docs/contracts', () => true, root);
+  const decisions = listMarkdownFiles('docs/decisions', (n) => n.startsWith('ADR-'), root);
+  const designs = listMarkdownFiles(
+    'docs/designs',
+    (n) => n !== 'README.md' && n !== 'SITEMAP.md',
+    root,
+  );
+  return [...new Set([...FIXED_CORE_DOCS, ...contracts, ...decisions, ...designs])];
+}
+
+/** Return true when CodeGraph SQLite index has been initialized for `root`. */
+export function hasCodegraphIndex(root = repoRoot) {
+  return existsSync(join(root, '.codegraph', 'codegraph.db'));
+}
+
+function isWindowsShellShim(binPath) {
+  return process.platform === 'win32' && /\.(cmd|bat)$/i.test(binPath);
+}
+
+/** Resolve installed CodeGraph CLI (`codegraph` v1.6+) across macOS, Linux, and Windows. */
+export function resolveCodegraphCli() {
+  const envBin = process.env.CODEGRAPH_BIN?.trim();
+  if (envBin && existsSync(envBin)) {
+    return { bin: envBin, useShell: isWindowsShellShim(envBin) };
+  }
+
+  const names = process.platform === 'win32'
+    ? ['codegraph.exe', 'codegraph.cmd', 'codegraph.bat', 'codegraph']
+    : ['codegraph'];
+  const pathDirs = (process.env.PATH || '').split(delimiter).filter(Boolean);
+  for (const dir of pathDirs) {
+    for (const name of names) {
+      const candidate = join(dir, name);
+      if (existsSync(candidate)) {
+        return { bin: candidate, useShell: isWindowsShellShim(candidate) };
+      }
+    }
+  }
+
+  if (process.platform !== 'win32') {
+    const localBin = join(homedir(), '.local', 'bin', 'codegraph');
+    if (existsSync(localBin)) {
+      return { bin: localBin, useShell: false };
+    }
+  }
+
+  return null;
+}
+
+/** Resolve legacy `@astudioplus/codegraph-mcp` binary only when `CODEGRAPH_ENGINE_PATH` is explicitly set. */
+export function resolveLegacyEngine() {
+  const explicit = process.env.CODEGRAPH_ENGINE_PATH?.trim();
+  if (explicit && existsSync(explicit)) {
+    return explicit;
+  }
+  return null;
+}
+
+function quoteCmdArg(value) {
+  const str = String(value);
+  return /[\s"&|<>^()]/.test(str) ? `"${str.replace(/"/g, '""')}"` : str;
+}
+
+/** Execute CodeGraph CLI with safe argument handling across platforms. */
+export function runCodegraphCli(cli, args, { cwd = repoRoot, timeout = 60_000, stdio = 'inherit' } = {}) {
+  const cmd = cli.useShell ? quoteCmdArg(cli.bin) : cli.bin;
+  const cmdArgs = cli.useShell ? args.map(quoteCmdArg) : args;
+  return spawnSync(cmd, cmdArgs, {
+    cwd,
+    encoding: 'utf8',
+    shell: cli.useShell,
+    windowsHide: true,
+    timeout,
+    stdio,
+    maxBuffer: 16 * 1024 * 1024,
+  });
+}
+
+function runLegacyMarkdownIndex(engine, sources) {
+  for (const source of sources) {
+    const file = join(repoRoot, ...source.split('/'));
+    const result = spawnSync(engine, [
+      '--workspace', repoRoot,
+      '--embedding-model', 'static',
+      '--exclude', 'database', '--exclude', 'uploads',
+      '--run-tool', 'codegraph_index_markdown',
+      '--tool-args', JSON.stringify({ path: file }),
+    ], {
+      cwd: repoRoot,
+      encoding: 'utf8',
+      env: { ...process.env, CODEGRAPH_TELEMETRY: 'off' },
+      windowsHide: true,
+      timeout: 45_000,
+      maxBuffer: 8 * 1024 * 1024,
+    });
+
+    if (result.error || result.status !== 0) {
+      console.error(`CodeGraph failed for ${source}: ${result.error?.message || result.stderr?.trim() || `exit ${result.status}`}`);
+      process.exitCode = 1;
+      continue;
+    }
+
+    const indexed = JSON.parse(result.stdout);
+    console.log(`${source}: ${indexed.chunks?.length ?? 0} chunks indexed`);
+  }
+}
+
+function main() {
+  const sources = discoverCanonicalDocs(repoRoot);
+  const listOnly = process.argv.includes('--list-sources');
+
+  let missing = 0;
+  for (const source of sources) {
+    const exists = existsSync(join(repoRoot, ...source.split('/')));
+    if (listOnly) {
+      console.log(`${exists ? 'OK' : 'MISSING'} ${source}`);
+    } else if (!exists) {
+      console.error(`MISSING ${source}`);
+    }
+    if (!exists) missing += 1;
+  }
+
+  if (missing > 0) {
+    process.exit(1);
+  }
+  if (listOnly) {
+    process.exit(0);
+  }
+
+  console.log(`Canonical docs verified: ${sources.length} files`);
+
+  const cli = resolveCodegraphCli();
+  if (cli) {
+    const hasIndex = hasCodegraphIndex(repoRoot);
+    const args = hasIndex ? ['sync', repoRoot] : ['init', '-y', repoRoot];
+    console.log(`Running: codegraph ${hasIndex ? 'sync' : 'init -y'} .`);
+    const result = runCodegraphCli(cli, args, { cwd: repoRoot, timeout: 180_000, stdio: 'inherit' });
+    if (result.error) {
+      console.error(`Failed to launch CodeGraph CLI: ${result.error.message}`);
+      process.exit(1);
+    }
+    process.exit(result.status ?? 1);
+  }
+
+  const legacyEngine = resolveLegacyEngine();
+  if (legacyEngine) {
+    runLegacyMarkdownIndex(legacyEngine, sources);
+    return;
+  }
+
+  console.error(
+    'CodeGraph CLI (`codegraph`) was not found on PATH. Install CodeGraph CLI (`codegraph init -y` / `codegraph sync`) or set CODEGRAPH_BIN (legacy fallback: CODEGRAPH_ENGINE_PATH).',
+  );
   process.exit(1);
 }
 
-for (const source of sources) {
-  const file = join(repo, ...source.split('/'));
-  if (!existsSync(file)) {
-    console.error(`Thiếu file: ${source}`);
-    process.exitCode = 1;
-    continue;
+try {
+  if (process.argv[1] && realpathSync(resolve(process.argv[1])) === realpathSync(fileURLToPath(import.meta.url))) {
+    main();
   }
-
-  const result = spawnSync(engine, [
-    '--workspace', repo,
-    '--embedding-model', 'static',
-    '--exclude', 'database', '--exclude', 'uploads',
-    '--run-tool', 'codegraph_index_markdown',
-    '--tool-args', JSON.stringify({ path: file }),
-  ], {
-    cwd: repo,
-    encoding: 'utf8',
-    env: { ...process.env, CODEGRAPH_TELEMETRY: 'off' },
-    windowsHide: true,
-    timeout: 45_000,
-    maxBuffer: 8 * 1024 * 1024,
-  });
-
-  if (result.error || result.status !== 0) {
-    console.error(`CodeGraph thất bại với ${source}: ${result.error?.message || result.stderr?.trim() || `exit ${result.status}`}`);
-    process.exitCode = 1;
-    continue;
-  }
-
-  const indexed = JSON.parse(result.stdout);
-  console.log(`${source}: ${indexed.chunks?.length ?? 0} đoạn đã nạp`);
+} catch {
+  // Ignore when loaded without an addressable argv[1] entry path.
 }

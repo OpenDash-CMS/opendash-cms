@@ -25,8 +25,8 @@
 | [`check-standards.py`](check-standards.py) | Static architecture boundary checker (pure Python 3.11+ stdlib; supports `--self-test`), enforcing layer rules across [`cms/crates/`](../Cargo.toml) and `cms/admin/`. |
 | [`check-plans.py`](check-plans.py) | Validates relative Markdown links, [`docs/designs/SITEMAP.md`](../../docs/designs/SITEMAP.md) coverage/provenance, and `docs/verification/` evidence links (`[--self-test]`). |
 | [`check-i18n.mjs`](check-i18n.mjs) | Checks syntax/ownership inventory and per-domain POT/VI/context/plural/placeholder coverage (`[--strict] [--output report.json]`); rejects unknown flags and stale exceptions. Uses the pinned Admin TypeScript AST. |
-| [`codegraph-index-docs.mjs`](codegraph-index-docs.mjs) | Indexes canonical contracts, ADRs, and `docs/designs/*.md` into local CodeGraph (`[--list-sources]` works without the engine binary). |
-| [`codegraph-query.mjs`](codegraph-query.mjs) | CLI wrapper for CodeGraph queries: `symbol <query>`, `callgraph\|callers\|callees <file> <line>`, `docs <query>`, `entrypoints`. |
+| [`codegraph-index-docs.mjs`](codegraph-index-docs.mjs) | Verifies canonical contracts, ADRs, and `docs/designs/*.md` (`[--list-sources]` works offline) and runs cross-platform `codegraph init -y` / `codegraph sync` (`codegraph` CLI v1.6+, optional legacy fallback via `CODEGRAPH_ENGINE_PATH`). |
+| [`codegraph-query.mjs`](codegraph-query.mjs) | CLI wrapper for CodeGraph v1.6+ (`status`, `explore`, `symbol`, `callers`, `callees`, `impact`, `node`, `callgraph`, `entrypoints`) plus zero-dep canonical doc search (`docs <query>`). |
 
 ### Shared Helpers, Baseline Fixture & Performance Benchmark (3)
 
@@ -66,7 +66,7 @@ Use `starter-blog-demo.py seed|inspect|serve|capture --run-name <name>` for the 
 
 - [`build.ps1`](build.ps1) and [`build-release-linux.sh`](build-release-linux.sh) install `node_modules` and write build artifacts into `cms/admin/dist/`, `cms/examples/plugins/sample-plugin/`, and `cms/target/`.
 - [`make_baseline_fixture.py`](make_baseline_fixture.py) writes `cms/fixtures/baseline_0001.sqlite` when explicitly executed to regenerate the fixture.
-- [`codegraph-index-docs.mjs`](codegraph-index-docs.mjs) updates the local CodeGraph markdown index store.
+- [`codegraph-index-docs.mjs`](codegraph-index-docs.mjs) initializes or updates the local gitignored `.codegraph/` SQLite index via `codegraph` CLI v1.6+.
 
 ## Verification
 

@@ -37,7 +37,7 @@ Chỉ merge khi **tất cả** điều kiện sau đạt:
 2. Merge có precondition `--match-head-commit <H>` (ưu tiên `merge` hoặc phương thức hợp lệ theo ruleset), không bật auto-merge, không force/admin bypass.
 3. Nếu API lỗi/timeout sau lệnh merge ⇒ `MERGE_UNKNOWN`; đọc lại PR để xác minh thực tế trước khi tiếp tục.
 4. Sau khi xác nhận đã merge vào `main`:
-   - Cập nhật trạng thái trong [`docs/designs/SITEMAP.md`](../../../docs/designs/SITEMAP.md) (`Implemented` hoặc `**Verified**` kèm link `docs/verification/*.md`) và chạy `node cms/scripts/codegraph-index-docs.mjs`.
+   - Cập nhật trạng thái trong [`docs/designs/SITEMAP.md`](../../../docs/designs/SITEMAP.md) (`Implemented` hoặc `**Verified**` kèm link `docs/verification/*.md`) và chạy `codegraph sync` (hoặc `node cms/scripts/codegraph-index-docs.mjs`).
    - **Dọn dẹp worktree & branch:** xóa branch `feat/<slug>` (local + remote), chạy `git worktree remove ...` và dọn `cms/target` của worktree vừa hoàn thành.
 
 ## Kết quả
