@@ -24,8 +24,8 @@ interface UsersPanelProps {
 
 const PAGE_SIZE = 20;
 const fieldClass =
-  'h-9 w-full min-w-0 rounded-md border border-zinc-300 bg-white px-2.5 text-sm text-zinc-900 ' +
-  'focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-od-accent disabled:opacity-50';
+  'h-9 w-full min-w-0 rounded-md border border-zinc-300 bg-white px-3 text-sm text-zinc-900 ' +
+  'focus:border-od-accent focus:outline-none disabled:opacity-50';
 
 export const UsersPanel: React.FC<UsersPanelProps> = ({
   mode = 'list', csrfToken, currentUserId, onDirtyChange, onApiError, onOwnAccountChanged,
@@ -227,23 +227,30 @@ export const UsersPanel: React.FC<UsersPanelProps> = ({
       )}
       {notice && <AdminAlert tone="success">{notice}</AdminAlert>}
       {mode === 'list' && <>
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="text-base font-semibold text-zinc-950">{__("Accounts")}</h2>
-          <p className="mt-0.5 text-xs text-zinc-500">{__("Changing a username, role or password will revoke active sessions for that account.")}</p>
+          <p className="text-xs font-semibold uppercase tracking-widest text-od-accent">{__("System")}</p>
+          <h2 className="mt-1 text-2xl font-bold tracking-tight text-zinc-950">{__("Accounts")}</h2>
+          <p className="mt-1 text-sm text-zinc-600">{__("Changing a username, role or password will revoke active sessions for that account.")}</p>
         </div>
-        <div className="flex items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2">
           <span className="text-xs font-medium text-zinc-500">{loading ? __("Loading...") : _n("{{count}} account", "{{count}} accounts", total)}</span>
-          <AdminButton variant="secondary" size="sm" disabled={loading || busy || pendingFilters} onClick={() => void refresh()}>{__("Refresh")}</AdminButton>
+          <AdminButton variant="secondary" size="sm" loading={loading} disabled={busy || pendingFilters} onClick={() => void refresh()}>{__("Refresh")}</AdminButton>
+          <a
+            href="#/users/new"
+            className="inline-flex h-8 items-center justify-center rounded-md bg-od-accent px-2.5 text-xs font-medium text-white no-underline shadow-2xs transition-colors hover:bg-od-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-od-accent"
+          >
+            {__("Add user")}
+          </a>
         </div>
       </div>
       <div className="flex flex-wrap gap-3">
-        <label className="flex min-w-0 flex-1 flex-col gap-1 text-xs font-medium text-zinc-700">
+        <label className="flex min-w-0 flex-1 flex-col gap-1 text-xs font-medium text-zinc-700 sm:max-w-sm">
           <span>{__("Search accounts")}</span>
           <input type="search" className={fieldClass} maxLength={100} value={search} disabled={busy}
             onChange={event => { refreshSeq.current++; setSearch(event.target.value); }} />
         </label>
-        <label className="flex flex-col gap-1 text-xs font-medium text-zinc-700"><span>{__("Role")}</span>
+        <label className="flex w-full flex-col gap-1 text-xs font-medium text-zinc-700 sm:w-48"><span>{__("Role")}</span>
           <select className={fieldClass} value={role} disabled={busy}
             onChange={event => { refreshSeq.current++; setRole(event.target.value as UserRole | ''); }}>
             <option value="">{__("All roles")}</option><option value="admin">{__("Administrator")}</option><option value="editor">{__("Editor")}</option>
@@ -253,7 +260,7 @@ export const UsersPanel: React.FC<UsersPanelProps> = ({
       <div aria-busy={loading || pendingFilters} className="od-users-table w-full min-w-0 max-w-full overflow-x-auto rounded-xl border border-zinc-200 bg-white">
         <table className="w-full min-w-[640px] text-left text-sm">
           <thead className="border-b border-zinc-200 bg-zinc-50 text-xs font-semibold uppercase tracking-wider text-zinc-600">
-            <tr><th className="px-3 py-2.5">{__("Account")}</th><th className="px-3 py-2.5">{__("Role")}</th><th className="px-3 py-2.5">{__("Version")}</th><th className="px-3 py-2.5">{__("Created")}</th><th className="px-3 py-2.5">{__("Actions")}</th></tr>
+            <tr><th className="whitespace-nowrap px-3 py-2.5">{__("Account")}</th><th className="whitespace-nowrap px-3 py-2.5">{__("Role")}</th><th className="whitespace-nowrap px-3 py-2.5">{__("Version")}</th><th className="whitespace-nowrap px-3 py-2.5">{__("Created")}</th><th className="whitespace-nowrap px-3 py-2.5">{__("Actions")}</th></tr>
           </thead>
           <tbody className="divide-y divide-zinc-100">
             {users.map(person => <tr key={person.id} className="hover:bg-zinc-50/70">
@@ -276,7 +283,7 @@ export const UsersPanel: React.FC<UsersPanelProps> = ({
       </div>
       <div className="od-users-cards space-y-3" aria-label={__("Mobile account list")}>
         {users.map(person => (
-          <article key={person.id} aria-label={__("Account {{username}}", { username: person.username })} className="min-w-0 space-y-2.5 rounded-xl border border-zinc-200 bg-white p-3.5">
+          <article key={person.id} aria-label={__("Account {{username}}", { username: person.username })} className="min-w-0 space-y-2.5 rounded-xl border border-zinc-200 bg-zinc-50/50 p-3.5">
             <div className="flex flex-wrap items-start justify-between gap-2">
               <div className="min-w-0">
                 <strong className="block break-all text-sm text-zinc-950">{person.username}</strong>
@@ -307,16 +314,32 @@ export const UsersPanel: React.FC<UsersPanelProps> = ({
       <ApiTokensPanel csrfToken={csrfToken} onApiError={onApiError} />
       <OAuthAppsPanel csrfToken={csrfToken} onApiError={onApiError} />
       </>}
-      {mode === 'new' && <form className="max-w-2xl space-y-4 rounded-xl border border-zinc-200 bg-white p-5" onSubmit={handleCreate}>
-        <h3 className="text-base font-semibold text-zinc-950">{__("Add account")}</h3>
-        <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-3">
-          <label className="flex flex-col gap-1 text-xs font-medium text-zinc-700"><span>{__("Username")}</span><input className={fieldClass} required minLength={3} maxLength={32} autoComplete="off" value={newUsername} onChange={e => setNewUsername(e.target.value)} disabled={busy}/></label>
-          <UserPasswordFields password={newPassword} confirmation={newConfirmation} passwordLabel={__("Password")}
-            onPassword={setNewPassword} onConfirmation={setNewConfirmation} disabled={busy} />
-          <label className="flex flex-col gap-1 text-xs font-medium text-zinc-700"><span>{__("Role")}</span><select className={fieldClass} value={newRole} onChange={e => setNewRole(e.target.value as UserRole)} disabled={busy}><option value="editor">{__("Editor")}</option><option value="admin">{__("Admin")}</option></select></label>
+      {mode === 'new' && (
+        <div className="space-y-5">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-widest text-od-accent">{__("System")}</p>
+              <h2 className="mt-1 text-2xl font-bold tracking-tight text-zinc-950">{__("Add account")}</h2>
+              <p className="mt-1 text-sm text-zinc-600">{__("Changing a username, role or password will revoke active sessions for that account.")}</p>
+            </div>
+            <a
+              href="#/users"
+              className="inline-flex h-8 items-center justify-center rounded-md border border-zinc-300 bg-white px-2.5 text-xs font-medium text-zinc-800 no-underline transition-colors hover:border-zinc-400 hover:bg-zinc-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-od-accent"
+            >
+              {__("All users")}
+            </a>
+          </div>
+          <form className="max-w-2xl space-y-4 rounded-xl border border-zinc-200 bg-zinc-50/50 p-5" onSubmit={handleCreate}>
+            <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+              <label className="flex flex-col gap-1 text-xs font-medium text-zinc-700"><span>{__("Username")}</span><input className={fieldClass} required minLength={3} maxLength={32} autoComplete="off" value={newUsername} onChange={e => setNewUsername(e.target.value)} disabled={busy}/></label>
+              <label className="flex flex-col gap-1 text-xs font-medium text-zinc-700"><span>{__("Role")}</span><select className={fieldClass} value={newRole} onChange={e => setNewRole(e.target.value as UserRole)} disabled={busy}><option value="editor">{__("Editor")}</option><option value="admin">{__("Admin")}</option></select></label>
+            </div>
+            <UserPasswordFields password={newPassword} confirmation={newConfirmation} passwordLabel={__("Password")}
+              onPassword={setNewPassword} onConfirmation={setNewConfirmation} disabled={busy} />
+            <AdminButton type="submit" variant="primary" loading={busy} disabled={!csrfToken}>{__("Create account")}</AdminButton>
+          </form>
         </div>
-        <AdminButton type="submit" variant="primary" disabled={busy || !csrfToken}>{__("Create account")}</AdminButton>
-      </form>}
+      )}
     </div>
   );
 };

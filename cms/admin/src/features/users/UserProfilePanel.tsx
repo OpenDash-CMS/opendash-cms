@@ -22,7 +22,7 @@ interface UserProfilePanelProps {
 
 const INPUT_CLASS =
   'h-9 w-full rounded-md border border-zinc-300 bg-white px-3 text-sm text-zinc-900 ' +
-  'focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-od-accent';
+  'focus:border-od-accent focus:outline-none disabled:opacity-50';
 
 export const UserProfilePanel: React.FC<UserProfilePanelProps> = ({
   csrfToken,
@@ -107,12 +107,15 @@ export const UserProfilePanel: React.FC<UserProfilePanelProps> = ({
   }
 
   return (
-    <section className="max-w-xl space-y-5" data-testid="user-profile-panel">
-      <div className="flex flex-wrap items-center justify-between gap-2">
+    <section className="min-w-0 space-y-5" data-testid="user-profile-panel">
+      <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="text-base font-semibold text-zinc-950">{__("My profile")}</h2>
-          <p className="mt-0.5 text-xs text-zinc-500">{__("Version v")}{profile.version}</p>
-          {profile.created_at && <p className="text-xs text-zinc-500">{__("Created")}: {userCreatedAt(profile.created_at)}</p>}
+          <p className="text-xs font-semibold uppercase tracking-widest text-od-accent">{__("System")}</p>
+          <h2 className="mt-1 text-2xl font-bold tracking-tight text-zinc-950">{__("My profile")}</h2>
+          <p className="mt-1 text-xs text-zinc-500">
+            {__("Version v")}{profile.version}
+            {profile.created_at ? <> · {__("Created")}: {userCreatedAt(profile.created_at)}</> : null}
+          </p>
         </div>
         <AdminBadge tone={profile.role === 'admin' ? 'success' : 'neutral'} className="uppercase">
           {profile.role}
@@ -139,12 +142,13 @@ export const UserProfilePanel: React.FC<UserProfilePanelProps> = ({
           ariaLabel={__("Profile sections")}
           testId="profile-tabs"
           idPrefix="profile"
+          wrap
         />
         <AdminTabPanel
           active={activeTab === 'account'}
           id="profile-panel-account"
           labelledBy="profile-tab-account"
-          className="space-y-3"
+          className="max-w-xl space-y-3"
         >
           <label className="flex flex-col gap-1 text-sm font-medium text-zinc-800">
             <span>{__("Username / Display name")}</span>
@@ -164,7 +168,7 @@ export const UserProfilePanel: React.FC<UserProfilePanelProps> = ({
           active={activeTab === 'password'}
           id="profile-panel-password"
           labelledBy="profile-tab-password"
-          className="space-y-3"
+          className="max-w-xl space-y-3"
         >
           <div>
             <h3 className="text-sm font-semibold text-zinc-900">{__("Change password (optional)")}</h3>
@@ -174,7 +178,7 @@ export const UserProfilePanel: React.FC<UserProfilePanelProps> = ({
             onPassword={setNewPassword} onConfirmation={setConfirmation} disabled={saving}
             currentPassword={currentPassword} onCurrentPassword={setCurrentPassword} />
         </AdminTabPanel>
-        <AdminButton type="submit" variant="primary" disabled={saving || !csrfToken}>
+        <AdminButton type="submit" variant="primary" loading={saving} disabled={!csrfToken}>
           {saving ? __("Saving...") : __("Save profile")}
         </AdminButton>
       </form>
