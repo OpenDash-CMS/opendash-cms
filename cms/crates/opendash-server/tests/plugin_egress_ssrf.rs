@@ -145,7 +145,7 @@ fn spawn_mock_http_server() -> MockHttpServer {
                         let header = "HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n";
                         let _ = stream.write_all(header.as_bytes());
                         let chunk_data = vec![b'A'; 64 * 1024];
-                        for _ in 0..20 {
+                        for _ in 0..((MAX_HTTP_BODY_BYTES / (64 * 1024)) + 4) {
                             let chunk_hdr = format!("{:x}\r\n", chunk_data.len());
                             if stream.write_all(chunk_hdr.as_bytes()).is_err()
                                 || stream.write_all(&chunk_data).is_err()
@@ -238,7 +238,7 @@ fn m6_s04_t01_egress_scope_ssrf_pinning_chunked_quota_and_redaction() {
     assert_eq!(redacted.get("Set-Cookie").unwrap(), "[REDACTED]");
     assert_eq!(redacted.get("Content-Type").unwrap(), "application/json");
 
-    // 3. Streaming chunked cap > 1 MiB unit check
+    // 3. Streaming chunked cap > 4 MiB unit check
     let oversized = vec![b'x'; MAX_HTTP_BODY_BYTES + 128];
     assert!(read_bounded_chunks(&oversized[..], MAX_HTTP_BODY_BYTES).is_err());
 
@@ -334,7 +334,7 @@ fn m6_s04_t01_egress_scope_ssrf_pinning_chunked_quota_and_redaction() {
         "HTTP client followed the redirect destination"
     );
 
-    // Chunked > 1 MiB blocked
+    // Chunked > 4 MiB blocked
     let big_res = execute_scoped_http_request(
         &manifest,
         "GET",
@@ -346,7 +346,7 @@ fn m6_s04_t01_egress_scope_ssrf_pinning_chunked_quota_and_redaction() {
     );
     // The original network assertion is error/fail-closed: a streaming
     // transport abort may surface as a read error instead of the quota text.
-    // The independent bounded-reader unit case above asserts the 1 MiB cap.
+    // The independent bounded-reader unit case above asserts the 4 MiB cap.
     assert!(
         big_res.is_err(),
         "expected oversized chunked response rejection"

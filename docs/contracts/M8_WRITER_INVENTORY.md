@@ -127,3 +127,13 @@ Sitemap writer-reservation BUSY/LOCKED, pool pressure and cancellation yield wit
 - **OAuth 2.1 + DCR (`routes::oauth::{endpoints, admin}` -> `storage::oauth`):**
   - `dcr_register` (`/oauth/register`), `token_exchange` (`/oauth/token`), and `revoke_token` (`/oauth/revoke`) require `AdmittedMutation`; `authorize_decision` (`/api/admin/oauth/authorize/decision`) and `client_revoke` (`/api/admin/oauth/clients/{client_id}`) require `require_admin_with_csrf` and `AdmittedMutation`.
   - Code consumption and refresh token rotation/family revocation run inside `BEGIN IMMEDIATE` transactions; `storage::restore` clears `oauth_tokens`, `oauth_auth_codes`, and `oauth_clients` on restore.
+
+## Customer Accounts, Isolated Sessions & Plugin Templates / Admin Extensions (0076)
+
+- **Storefront Customer Storage & Auth (`routes::customer_auth`, `storage::customers`):**
+  - `POST /api/customer/register`, `POST /api/customer/login`, `PATCH /api/customer/me`, `POST /api/customer/logout` authenticate ONLY via `customer_sessions` (`od_customer_session` + `X-Customer-CSRF`), use `AdmittedMutation`, and run all SQLite writes under `storage::customers` (`BEGIN IMMEDIATE` where updating customer + sessions). Storefront customer cookies are never accepted by `require_session`/`require_admin` (`/api/admin/*`).
+  - Admin management endpoints (`GET /api/admin/customers*`, `PATCH/DELETE /api/admin/customers/{id}`) require `require_admin` / `require_admin_with_csrf` + `AdmittedMutation`.
+  - Plugin host ops `od.customer.{create,update,updateMeta}` require `HookExecutionMode::{Standard, AsyncPostCommit, RoutePost}` and `permissions.customer_write`; read ops (`customer_get`, `customer_list`, `customer_verify_password`) run read-only under `permissions.customer_read`.
+- **Plugin Admin Pages (`storage::admin_extensions`, `routes::dashboard::plugin_pages_get`, `routes::plugin::settings_and_actions::plugin_ui_schema`):**
+  - `admin_extensions.admin_pages` is stored exclusively inside `storage::admin_extensions` under canonical prefix `page:<local_key>` (enforcing max `16`/plugin, `48` effective across active plugins).
+  - Read endpoints (`plugin_pages_get`, `plugin_ui_schema?route_id=`) require authenticated CMS Admin/Editor sessions (`require_session`) and enforce `required_role`; iframe bootstrap headers (`frame-ancestors 'self'`, `window.__OD_ADMIN__`) are emitted ONLY on `/api/p/{pkg}/*` GET responses.

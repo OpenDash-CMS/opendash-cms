@@ -228,6 +228,68 @@ export type OdRenderResult =
       head_scripts?: string[];
     };
 
+export interface OdCustomerView {
+  id: number;
+  email: string;
+  display_name: string;
+  status: "active" | "disabled" | string;
+  email_verified: boolean;
+  meta: Record<string, unknown>;
+  version: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface OdCustomerCreateParams {
+  email: string;
+  password: string;
+  display_name?: string;
+  displayName?: string;
+  meta?: Record<string, unknown>;
+}
+
+export interface OdCustomerUpdateParams {
+  display_name?: string;
+  displayName?: string;
+  status?: "active" | "disabled";
+  email_verified?: boolean;
+  emailVerified?: boolean;
+  meta?: Record<string, unknown>;
+  merge_meta?: boolean;
+  mergeMeta?: boolean;
+}
+
+export interface OdCustomerListParams {
+  search?: string;
+  status?: "active" | "disabled";
+  limit?: number;
+  offset?: number;
+}
+
+export interface OdCustomerListResult {
+  items: OdCustomerView[];
+  total: number;
+}
+
+export interface OdCustomerVerifyPasswordResult {
+  valid: boolean;
+  customer: OdCustomerView | null;
+}
+
+export interface OdTemplateRenderResult {
+  html: string;
+  tier: string;
+  template: string;
+}
+
+export interface OdAdminFrameContext {
+  pluginId: string;
+  csrfToken: string;
+  role: string;
+  apiBase: string;
+  adminApiBase: string;
+}
+
 export interface OdRoutePayload {
   route_id: string;
   method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
@@ -238,6 +300,7 @@ export interface OdRoutePayload {
   query: Record<string, string>;
   headers?: Record<string, string>;
   cookies?: Record<string, string>;
+  customer?: OdCustomerView | null;
   body?: unknown;
   form?: Record<string, string>;
   raw_body?: string;
@@ -266,6 +329,8 @@ export interface OdRouteResponse {
   redirect?: string;
   body?: string;
   body_base64?: string;
+  template?: string;
+  data?: Record<string, unknown>;
   json?: unknown;
   title?: string;
 }
@@ -413,6 +478,16 @@ export interface OpenDashHostApi {
   readonly mail: {
     send(params: OdMailSendParams): OdMailSendResult;
   };
+  readonly customer: {
+    get(idOrOpts: number | { id?: number; email?: string }): OdCustomerView | null;
+    getByEmail(email: string): OdCustomerView | null;
+    list(opts?: OdCustomerListParams): OdCustomerListResult;
+    create(params: OdCustomerCreateParams): OdCustomerView;
+    update(id: number, patch: OdCustomerUpdateParams): OdCustomerView;
+    updateMeta(id: number, metaPatch: Record<string, unknown>, merge?: boolean): OdCustomerView;
+    verifyPassword(email: string, password: string): OdCustomerVerifyPasswordResult;
+  };
+  renderTemplate(name: string, data?: Record<string, unknown>): OdTemplateRenderResult;
 
   readonly log: {
     info(message: string): void;

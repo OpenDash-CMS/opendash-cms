@@ -360,7 +360,7 @@ mod tests {
             ExtensionRouteDecl, RenderCachePolicy, RouteAccess, RouteMethod, RouteMount,
         };
         let mut ext = AdminExtensions {
-            schema_version: 2,
+            schema_version: 1,
             columns: Vec::new(),
             dashboard_widgets: Vec::new(),
             admin_pages: vec![

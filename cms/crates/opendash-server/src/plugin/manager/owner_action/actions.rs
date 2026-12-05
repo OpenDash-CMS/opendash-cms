@@ -314,6 +314,8 @@ impl PluginManager {
                         || !manifest.permissions.network.is_empty()
                 }
                 "mail_send" => manifest.permissions.mail_send,
+                "customer_read" => manifest.permissions.customer_read,
+                "customer_write" => manifest.permissions.customer_write,
                 "taxonomy_read" => manifest.permissions.taxonomy_read,
                 "media_read" => manifest.permissions.media_read,
                 "site_options_read" => manifest.permissions.site_options_read,

@@ -357,7 +357,7 @@ pub(crate) fn render_plugin_csec_template_with_cache(
         kind,
         policy,
     )?;
-    let mj_ctx = crate::template_sec::json_to_safe_value(context);
+    let mj_ctx = super::super::json_to_safe_value(context);
     compiled.render_with_config_budget_and_queries(mj_ctx, slot_html, budget, fmt_cfg, query_bridge)
 }
 
