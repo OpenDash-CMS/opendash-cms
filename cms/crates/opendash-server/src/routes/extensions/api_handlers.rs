@@ -52,7 +52,10 @@ pub(super) async fn handle_api_get_inner(
         &uri,
         &headers,
         None,
+        None,
     );
+    let is_plugin = resolved.owner.kind == opendash_core::hooks::ExtensionOwnerKind::Plugin;
+    let owner_id = resolved.owner.id.clone();
     match hooks
         .execute_resolved_route(
             resolved,
@@ -64,15 +67,32 @@ pub(super) async fn handle_api_get_inner(
         )
         .await
     {
-        Ok(exec) => Ok(format_route_output(
-            &db,
-            themes_root.as_ref().map(|Extension(r)| r.0.as_path()),
-            exec.output,
-            exec.render_trusted_html,
-            true,
-            &csp_policy,
-        )
-        .await),
+        Ok(exec) => {
+            let themes_dir = themes_root.as_ref().map(|Extension(r)| r.0.as_path());
+            let plugins_dir = themes_dir
+                .and_then(|p| p.parent())
+                .map(|p| p.join("plugins"));
+            Ok(format_route_output(
+                &db,
+                themes_dir,
+                exec.output,
+                RouteOutputOptions {
+                    render_trusted_html: exec.render_trusted_html,
+                    allow_html_document: true,
+                    allow_theme_layout: false,
+                    plugin_template_owner: is_plugin.then_some(owner_id.as_str()),
+                    plugins_root: plugins_dir.as_deref(),
+                    csp_policy: &csp_policy,
+                    customer: None,
+                    admin_frame: is_plugin.then_some(AdminFrameContext {
+                        plugin_id: owner_id.as_str(),
+                        csrf_token: actor.csrf_token.as_str(),
+                        role: actor.user.role.as_str(),
+                    }),
+                },
+            )
+            .await)
+        }
         Err((st, err_resp)) => Ok((st, no_store_nosniff_headers(), Json(err_resp)).into_response()),
     }
 }
@@ -166,6 +186,7 @@ pub(super) async fn execute_api_post_after_auth(
         &uri,
         &headers,
         Some(parsed_parts),
+        None,
     );
     let principal = principal_for_role(actor.user.role);
     match hooks
@@ -187,9 +208,16 @@ pub(super) async fn execute_api_post_after_auth(
                 &db,
                 None,
                 exec.output,
-                exec.render_trusted_html,
-                false,
-                &csp_policy,
+                RouteOutputOptions {
+                    render_trusted_html: exec.render_trusted_html,
+                    allow_html_document: false,
+                    allow_theme_layout: false,
+                    plugin_template_owner: None,
+                    plugins_root: None,
+                    csp_policy: &csp_policy,
+                    customer: None,
+                    admin_frame: None,
+                },
             )
             .await)
         }

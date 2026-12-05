@@ -95,6 +95,10 @@ pub struct PluginPermissions {
     pub content_purge: Vec<String>,
     #[serde(default)]
     pub mail_send: bool,
+    #[serde(default)]
+    pub customer_read: bool,
+    #[serde(default)]
+    pub customer_write: bool,
     #[serde(default = "default_true")]
     pub render_trusted_html: bool,
 }
@@ -120,6 +124,8 @@ impl Default for PluginPermissions {
             content_restore: Vec::new(),
             content_purge: Vec::new(),
             mail_send: false,
+            customer_read: false,
+            customer_write: false,
             render_trusted_html: true,
         }
     }
@@ -402,6 +408,8 @@ pub(crate) fn validate_actions(
                 | "plugin_settings_read"
                 | "plugin_secrets_read"
                 | "content_trash_read"
+                | "customer_read"
+                | "customer_write"
                 | "log" => {}
                 "db_write" | "db_migrate" => has_db_write = true,
                 "http" => has_http = true,
@@ -544,6 +552,8 @@ pub(crate) fn validate_routes(
                 | "site_options_read"
                 | "plugin_settings_read"
                 | "plugin_secrets_read"
+                | "customer_read"
+                | "customer_write"
                 | "log" => {}
                 "content_read" => has_content_read = true,
                 "content_read_private" => has_content_read_private = true,

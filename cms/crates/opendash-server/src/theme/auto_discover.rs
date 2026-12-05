@@ -25,6 +25,7 @@ const PROTECTED_CONTRACT_PREFIXES: &[&str] = &[
     "patterns/",
     "languages/",
     "icons/",
+    "templates/",
 ];
 
 const IGNORED_ROOT_BUILD_FILES: &[&str] = &[
@@ -132,12 +133,27 @@ pub(crate) fn is_ignored_theme_entry(rel_path: &str, is_dir: bool) -> bool {
     false
 }
 
+pub(crate) fn parse_theme_plugin_template_path(path: &str) -> Option<(&str, &str)> {
+    let rest = path.strip_prefix("templates/plugins/")?;
+    let (plugin_id, rel) = rest.split_once('/')?;
+    if opendash_core::id::validate_package_id(plugin_id).is_err()
+        || rel.is_empty()
+        || rel.starts_with('/')
+        || !rel.ends_with(".html")
+        || opendash_core::backup::validate_safe_relative_key(rel).is_err()
+    {
+        return None;
+    }
+    Some((plugin_id, rel))
+}
+
 pub(crate) fn is_loader_template_path(path: &str) -> bool {
-    path.ends_with(".html")
+    (path.ends_with(".html")
         && matches!(
             path.split('/').next().unwrap_or(""),
             "partials" | "layouts" | "macros"
-        )
+        ))
+        || parse_theme_plugin_template_path(path).is_some()
 }
 
 pub(crate) fn collect_loader_templates(

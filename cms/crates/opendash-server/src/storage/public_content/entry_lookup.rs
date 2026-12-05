@@ -156,6 +156,27 @@ pub async fn load_entry_render_snapshot_with_options(
     list_base_path: &str,
     list_pages: &std::collections::BTreeMap<String, i64>,
 ) -> ApiResult<Option<PublicEntryRenderSnapshot>> {
+    load_entry_render_snapshot_with_options_and_customer(
+        db,
+        id,
+        themes_root,
+        cache,
+        list_base_path,
+        list_pages,
+        None,
+    )
+    .await
+}
+
+pub async fn load_entry_render_snapshot_with_options_and_customer(
+    db: &SqlitePool,
+    id: i64,
+    themes_root: Option<&std::path::Path>,
+    cache: &crate::page::BlockTemplateCache,
+    list_base_path: &str,
+    list_pages: &std::collections::BTreeMap<String, i64>,
+    current_customer: Option<&crate::storage::customers::CustomerView>,
+) -> ApiResult<Option<PublicEntryRenderSnapshot>> {
     use crate::error::ApiError;
     use crate::storage::{content, overrides, theme};
     use opendash_core::{content::ContentTypeDefinition, theme::TemplateCandidateKind};
@@ -221,14 +242,34 @@ pub async fn load_entry_render_snapshot_with_options(
         }
     };
     let candidates = overrides::build_candidates(&context)?;
-    let resolution = overrides::resolve_template_2axis_on_connection(
-        &mut tx,
-        &candidates,
-        active.as_ref().map(|v| &v.templates),
-        active.as_ref().map(|v| &v.parts),
-        active.as_ref().map(|v| &v.page_layouts),
-    )
-    .await?;
+    let (cpt_candidates, generic_candidates): (Vec<_>, Vec<_>) = candidates
+        .into_iter()
+        .partition(|c| c.content_type.is_some() || c.kind == TemplateCandidateKind::SingleCustom);
+    let is_plugin_cpt = matches!(
+        effective_schema.base.owner,
+        opendash_core::registry::ResourceOwner::Plugin(_)
+    ) && entry.content_type_key != "page";
+    let mut resolution = if is_plugin_cpt {
+        overrides::resolve_template_2axis_on_connection(
+            &mut tx,
+            &cpt_candidates,
+            active.as_ref().map(|v| &v.templates),
+            active.as_ref().map(|v| &v.parts),
+            active.as_ref().map(|v| &v.page_layouts),
+        )
+        .await?
+    } else {
+        let mut all = cpt_candidates;
+        all.extend(generic_candidates.clone());
+        overrides::resolve_template_2axis_on_connection(
+            &mut tx,
+            &all,
+            active.as_ref().map(|v| &v.templates),
+            active.as_ref().map(|v| &v.parts),
+            active.as_ref().map(|v| &v.page_layouts),
+        )
+        .await?
+    };
     let mut render_budget = crate::page::RenderBudget::new();
     populate_entry_render_budget(
         &mut tx,
@@ -239,6 +280,22 @@ pub async fn load_entry_render_snapshot_with_options(
     )
     .await?;
     tx.commit().await?;
+    if is_plugin_cpt
+        && matches!(resolution, overrides::TemplateResolution::CoreFallback)
+        && let opendash_core::registry::ResourceOwner::Plugin(ref plugin_id) =
+            effective_schema.base.owner
+    {
+        let fallback_name = format!("single-{}.html", entry.content_type_key);
+        resolution = crate::storage::plugin_templates::resolve_plugin_cpt_fallback(
+            db,
+            themes_root,
+            active.as_ref(),
+            plugin_id,
+            &fallback_name,
+            &generic_candidates,
+        )
+        .await?;
+    }
     let body = super::entry_builder_body::render_public_entry_builder_body(
         db,
         &entry,
@@ -247,6 +304,7 @@ pub async fn load_entry_render_snapshot_with_options(
         &entry_locale,
         list_base_path,
         list_pages,
+        current_customer,
         &mut render_budget,
         cache,
     )

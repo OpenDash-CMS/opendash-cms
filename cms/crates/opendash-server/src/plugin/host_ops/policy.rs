@@ -178,6 +178,16 @@ pub fn check_read_policy(
                 reply_to.as_deref(),
             )?;
         }
+        req @ (HostReadRequest::CustomerGet { .. }
+        | HostReadRequest::CustomerList { .. }
+        | HostReadRequest::CustomerCreate { .. }
+        | HostReadRequest::CustomerUpdate { .. }
+        | HostReadRequest::CustomerVerifyPassword { .. }) => {
+            check_customer_read_policy(manifest, execution_mode, action_caps, req)?;
+        }
+        HostReadRequest::TemplateRender { .. } => {
+            template_ops::check_template_render_policy(execution_mode)?;
+        }
     }
     Ok(())
 }
@@ -524,6 +534,9 @@ pub fn handle_host_call(ctx: &mut HostContext, req_json: &str) -> HostOperationR
             html,
             reply_to,
         } => handle_mail_send(ctx, to, subject, text, html, reply_to),
+        HostOperationRequest::TemplateRender { template, data } => {
+            dispatch_host_read(ctx, HostReadRequest::TemplateRender { template, data })
+        }
         HostOperationRequest::Log { level, message } => {
             if ctx.execution_mode == HookExecutionMode::FilterContactBeforeSubmit {
                 return HostOperationResponse::err(
@@ -545,5 +558,9 @@ pub fn handle_host_call(ctx: &mut HostContext, req_json: &str) -> HostOperationR
             });
             HostOperationResponse::ok_data(json!({ "staged": true }))
         }
+        other => match customer_ops::try_dispatch_customer_host_op(ctx, other) {
+            Ok(resp) => resp,
+            Err(_) => HostOperationResponse::err("Unsupported host operation."),
+        },
     }
 }

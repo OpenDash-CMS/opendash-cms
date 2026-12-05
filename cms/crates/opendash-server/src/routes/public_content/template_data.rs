@@ -120,6 +120,7 @@ pub(super) struct BuildPublicTemplateDataInput<'a> {
     pub(super) menus_by_slot: BTreeMap<String, crate::storage::menu::MenuViewModel>,
     pub(super) inspection: &'a overrides::PublicSurfaceInspection,
     pub(super) related_entries: Vec<content_render::EntryView>,
+    pub(super) current_customer: Option<&'a crate::storage::customers::CustomerView>,
 }
 
 pub(super) async fn build_public_template_data(
@@ -218,7 +219,8 @@ pub(super) async fn build_public_template_data(
             input.theme_opts,
             input.site_opts,
             html_policy,
-        );
+        )
+        .with_customer(input.current_customer.cloned());
 
     Ok(OwnedPublicTemplateData {
         site_logo,

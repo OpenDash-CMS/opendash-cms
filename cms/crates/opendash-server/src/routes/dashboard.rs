@@ -33,6 +33,20 @@ pub async fn dashboard_widgets_get(
         .into_response())
 }
 
+pub async fn plugin_pages_get(
+    State(db): State<SqlitePool>,
+    headers: HeaderMap,
+) -> ApiResult<Response> {
+    let session = require_session(&headers, &db).await?;
+    let is_admin = session.user.role == crate::auth::Role::Admin;
+    let items = crate::storage::admin_extensions::active_plugin_pages(&db, is_admin).await?;
+    Ok((
+        [(header::CACHE_CONTROL, "no-store")],
+        Json(serde_json::json!({ "items": items })),
+    )
+        .into_response())
+}
+
 /// Session-readable site presentation context; general settings remain Admin-only.
 pub async fn site_context_get(
     State(db): State<SqlitePool>,

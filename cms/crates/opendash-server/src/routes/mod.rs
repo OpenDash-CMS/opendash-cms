@@ -6,6 +6,7 @@ pub mod builder;
 pub mod contact;
 pub mod contact_sheets;
 pub mod content;
+pub mod customer_auth;
 pub mod dashboard;
 pub mod entries;
 pub mod extensions;
@@ -48,6 +49,10 @@ pub fn merged_extension_routers() -> axum::Router<crate::app::AppState> {
         .route(
             "/api/admin/dashboard/widgets",
             axum::routing::get(dashboard::dashboard_widgets_get),
+        )
+        .route(
+            "/api/admin/plugin-pages",
+            axum::routing::get(dashboard::plugin_pages_get),
         )
 }
 

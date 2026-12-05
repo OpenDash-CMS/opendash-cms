@@ -461,40 +461,106 @@ pub(in crate::storage) async fn load_plugin_action_panels_for_type_in_tx(
             if !ep.applies_to.iter().any(|t| t == type_key) {
                 continue;
             }
-            let Some(action) = manifest.action(&ep.action_id) else {
-                continue;
-            };
-            let action_min_role = if action.required_role == "admin" {
-                FieldRole::Admin
-            } else {
-                FieldRole::Editor
-            };
-            let min_edit_role = ep
-                .min_edit_role
-                .unwrap_or(action_min_role)
-                .max(action_min_role);
+            let panel_id = format!("plugin:{plugin_id}:{}", ep.local_key);
             let min_view_role = ep.min_view_role.unwrap_or(FieldRole::Editor);
-            out.push(PanelDefinition {
-                panel_id: format!("plugin:{plugin_id}:{}", ep.local_key),
-                owner: ResourceOwner::Plugin(plugin_id.clone()),
-                title: ep.title.clone(),
-                kind: PanelKind::Action {
-                    action_id: ep.action_id.clone(),
-                    button_label: ep.button_label.clone(),
-                    confirm_message: ep.confirm_message.clone(),
-                    public_effect: ep.public_effect,
-                },
-                applies_to: ep.applies_to.clone(),
-                default_region: ep.default_region,
-                allowed_regions: ep.allowed_regions.clone(),
-                default_order: ep.default_order,
-                min_view_role,
-                min_edit_role,
-                collapsible: ep.collapsible,
-                presentation: Default::default(),
-                required_core: false,
-                effective_status: EffectiveFieldStatus::Active,
-            });
+            match ep.mode {
+                opendash_core::content::EditorPanelMode::Action => {
+                    let Some(action) = manifest.action(&ep.action_id) else {
+                        continue;
+                    };
+                    let action_min_role = if action.required_role == "admin" {
+                        FieldRole::Admin
+                    } else {
+                        FieldRole::Editor
+                    };
+                    let min_edit_role = ep
+                        .min_edit_role
+                        .unwrap_or(action_min_role)
+                        .max(action_min_role);
+                    out.push(PanelDefinition {
+                        panel_id,
+                        owner: ResourceOwner::Plugin(plugin_id.clone()),
+                        title: ep.title.clone(),
+                        kind: PanelKind::Action {
+                            action_id: ep.action_id.clone(),
+                            button_label: ep.button_label.clone(),
+                            confirm_message: ep.confirm_message.clone(),
+                            public_effect: ep.public_effect,
+                        },
+                        applies_to: ep.applies_to.clone(),
+                        default_region: ep.default_region,
+                        allowed_regions: ep.allowed_regions.clone(),
+                        default_order: ep.default_order,
+                        min_view_role,
+                        min_edit_role,
+                        collapsible: ep.collapsible,
+                        presentation: Default::default(),
+                        required_core: false,
+                        effective_status: EffectiveFieldStatus::Active,
+                    });
+                }
+                opendash_core::content::EditorPanelMode::Metabox => {
+                    let mut eff_min_view = min_view_role;
+                    let mut render_route_path = None;
+                    if let Some(rid) = ep.render_route_id.as_deref() {
+                        use opendash_core::plugin::{RouteAccess, RouteMethod, RouteMount};
+                        let Some(route) = manifest.routes.iter().find(|r| {
+                            r.id == rid
+                                && r.mount == RouteMount::Scoped
+                                && r.method == RouteMethod::Get
+                                && matches!(r.access, RouteAccess::Admin | RouteAccess::Session)
+                                && !r.path.contains(':')
+                        }) else {
+                            continue;
+                        };
+                        if route.access == RouteAccess::Admin {
+                            eff_min_view = eff_min_view.max(FieldRole::Admin);
+                        }
+                        let suffix = if route.path == "/" {
+                            ""
+                        } else {
+                            route.path.as_str()
+                        };
+                        render_route_path = Some(format!("/api/p/{plugin_id}{suffix}"));
+                    }
+                    let mut min_edit_role = ep.min_edit_role.unwrap_or(FieldRole::Editor);
+                    if let Some(aid) = ep.save_action_id.as_deref() {
+                        let Some(action) = manifest.action(aid) else {
+                            continue;
+                        };
+                        let action_min_role = if action.required_role == "admin" {
+                            FieldRole::Admin
+                        } else {
+                            FieldRole::Editor
+                        };
+                        min_edit_role = min_edit_role.max(action_min_role);
+                    }
+                    min_edit_role = min_edit_role.max(eff_min_view);
+                    out.push(PanelDefinition {
+                        panel_id,
+                        owner: ResourceOwner::Plugin(plugin_id.clone()),
+                        title: ep.title.clone(),
+                        kind: PanelKind::PluginMetabox {
+                            plugin_id: plugin_id.clone(),
+                            render_route_path,
+                            save_action_id: ep.save_action_id.clone(),
+                            fields: ep.fields.clone(),
+                            height: ep.height,
+                            editable: true,
+                        },
+                        applies_to: ep.applies_to.clone(),
+                        default_region: ep.default_region,
+                        allowed_regions: ep.allowed_regions.clone(),
+                        default_order: ep.default_order,
+                        min_view_role: eff_min_view,
+                        min_edit_role,
+                        collapsible: ep.collapsible,
+                        presentation: Default::default(),
+                        required_core: false,
+                        effective_status: EffectiveFieldStatus::Active,
+                    });
+                }
+            }
         }
     }
     Ok(out)

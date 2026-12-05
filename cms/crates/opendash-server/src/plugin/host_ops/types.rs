@@ -225,6 +225,52 @@ pub enum HostReadRequest {
         #[serde(default)]
         reply_to: Option<String>,
     },
+    CustomerGet {
+        #[serde(default)]
+        id: Option<i64>,
+        #[serde(default)]
+        email: Option<String>,
+    },
+    CustomerList {
+        #[serde(default)]
+        search: Option<String>,
+        #[serde(default)]
+        status: Option<String>,
+        #[serde(default)]
+        limit: Option<usize>,
+        #[serde(default)]
+        offset: Option<usize>,
+    },
+    CustomerCreate {
+        email: String,
+        password: String,
+        #[serde(default)]
+        display_name: Option<String>,
+        #[serde(default)]
+        meta: Option<Value>,
+    },
+    CustomerUpdate {
+        id: i64,
+        #[serde(default)]
+        display_name: Option<String>,
+        #[serde(default)]
+        status: Option<String>,
+        #[serde(default)]
+        email_verified: Option<bool>,
+        #[serde(default)]
+        meta: Option<Value>,
+        #[serde(default)]
+        merge_meta: Option<bool>,
+    },
+    CustomerVerifyPassword {
+        email: String,
+        password: String,
+    },
+    TemplateRender {
+        template: String,
+        #[serde(default)]
+        data: Value,
+    },
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -419,6 +465,52 @@ pub enum HostOperationRequest {
         html: Option<String>,
         #[serde(default)]
         reply_to: Option<String>,
+    },
+    CustomerGet {
+        #[serde(default)]
+        id: Option<i64>,
+        #[serde(default)]
+        email: Option<String>,
+    },
+    CustomerList {
+        #[serde(default)]
+        search: Option<String>,
+        #[serde(default)]
+        status: Option<String>,
+        #[serde(default)]
+        limit: Option<usize>,
+        #[serde(default)]
+        offset: Option<usize>,
+    },
+    CustomerCreate {
+        email: String,
+        password: String,
+        #[serde(default)]
+        display_name: Option<String>,
+        #[serde(default)]
+        meta: Option<Value>,
+    },
+    CustomerUpdate {
+        id: i64,
+        #[serde(default)]
+        display_name: Option<String>,
+        #[serde(default)]
+        status: Option<String>,
+        #[serde(default)]
+        email_verified: Option<bool>,
+        #[serde(default)]
+        meta: Option<Value>,
+        #[serde(default)]
+        merge_meta: Option<bool>,
+    },
+    CustomerVerifyPassword {
+        email: String,
+        password: String,
+    },
+    TemplateRender {
+        template: String,
+        #[serde(default)]
+        data: Value,
     },
     Log {
         level: String,

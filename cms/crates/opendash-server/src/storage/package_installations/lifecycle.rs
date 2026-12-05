@@ -316,6 +316,7 @@ pub fn plugin_files(pkg: &crate::plugin::PluginPackage) -> ApiResult<BTreeMap<St
         );
     }
     files.extend(pkg.l10n_files.clone());
+    files.extend(pkg.template_files.clone());
     Ok(files)
 }
 pub fn plugin_draft(

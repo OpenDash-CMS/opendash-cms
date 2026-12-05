@@ -52,50 +52,115 @@ pub fn schema_json_for_kind(kind: &str) -> Option<Value> {
                 "fields": { "type": "array", "items": { "type": "object" } }
             }
         })),
-        "plugin" => Some(json!({
-            "$schema": "https://json-schema.org/draft/2020-12/schema",
-            "title": "OpenDash Plugin Manifest V1/V4 (manifest.json)",
-            "type": "object",
-            "required": ["api_version", "id", "name", "version", "entrypoint"],
-            "properties": {
-                "api_version": { "const": 1 },
-                "manifest_schema": { "type": "integer", "minimum": 1, "maximum": 4 },
-                "min_host_version": { "type": "string" },
-                "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9_-]{1,62}$" },
-                "name": { "type": "string" },
-                "version": { "type": "string" },
-                "description": { "type": "string" },
-                "entrypoint": { "enum": ["plugin.js", "plugin.wasm"] },
-                "public_assets": { "type": "array", "items": { "type": "string" } },
-                "permissions": {
+        "plugin" => {
+            let routes_schema = json!({
+                "type": "array",
+                "items": {
                     "type": "object",
+                    "required": ["id", "method", "path"],
                     "properties": {
-                        "sqlite": {
-                            "type": "array",
-                            "items": { "enum": ["kv_read", "kv_write", "db_read", "db_write", "db_migrate", "db"] }
-                        },
-                        "http": { "type": "array", "items": { "type": "string" } },
-                        "mail_send": { "type": "boolean" }
+                        "id": { "type": "string" },
+                        "method": { "enum": ["GET", "POST", "PUT", "PATCH", "DELETE"] },
+                        "path": { "type": "string" },
+                        "access": { "enum": ["public", "session", "admin", "webhook"] },
+                        "mount": { "enum": ["scoped", "root"] },
+                        "capabilities": { "type": "array", "items": { "type": "string" } }
                     }
-                },
-                "hooks": { "type": "array", "items": { "type": "string" } },
-                "filters": { "type": "array", "items": { "type": "string" } },
-                "routes": {
-                    "type": "array",
-                    "items": {
-                        "type": "object",
-                        "properties": {
-                            "id": { "type": "string" },
-                            "method": { "enum": ["GET", "POST", "PUT", "PATCH", "DELETE"] },
-                            "path": { "type": "string" },
-                            "access": { "enum": ["public", "session", "admin", "webhook"] },
-                            "mount": { "enum": ["scoped", "root"] }
+                }
+            });
+            let admin_extensions_schema = json!({
+                "type": "object",
+                "required": ["schema_version"],
+                "properties": {
+                    "schema_version": { "const": 1 },
+                    "columns": { "type": "array", "items": { "type": "object" } },
+                    "dashboard_widgets": { "type": "array", "items": { "type": "object" } },
+                    "admin_pages": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "required": ["local_key", "title", "render_mode"],
+                            "properties": {
+                                "local_key": { "type": "string" },
+                                "title": { "type": "string" },
+                                "menu_label": { "type": "string" },
+                                "parent_menu": { "type": "string" },
+                                "menu_icon": { "type": "string" },
+                                "order": { "type": "integer" },
+                                "required_role": { "enum": ["admin", "editor"] },
+                                "render_mode": { "enum": ["declarative", "iframe"] },
+                                "route_id": { "type": "string" },
+                                "screen_id": { "type": "string" }
+                            }
                         }
                     }
-                },
-                "actions": { "type": "array", "items": { "type": "object" } }
-            }
-        })),
+                }
+            });
+            let editor_panels_schema = json!({
+                "type": "array",
+                "items": {
+                    "type": "object",
+                    "required": ["local_key", "title", "applies_to"],
+                    "properties": {
+                        "local_key": { "type": "string" },
+                        "title": { "type": "string" },
+                        "mode": { "enum": ["action", "metabox"] },
+                        "action_id": { "type": "string" },
+                        "button_label": { "type": "string" },
+                        "confirm_message": { "type": "string" },
+                        "public_effect": { "type": "boolean" },
+                        "render_route_id": { "type": "string" },
+                        "save_action_id": { "type": "string" },
+                        "fields": { "type": "array", "items": { "type": "object" } },
+                        "height": { "type": "integer", "minimum": 120, "maximum": 2000 },
+                        "applies_to": { "type": "array", "items": { "type": "string" } },
+                        "default_region": { "enum": ["main_top", "main_primary", "main_bottom", "sidebar"] },
+                        "allowed_regions": { "type": "array", "items": { "enum": ["main_top", "main_primary", "main_bottom", "sidebar"] } },
+                        "default_order": { "type": "integer" },
+                        "min_view_role": { "enum": ["admin", "editor"] },
+                        "min_edit_role": { "enum": ["admin", "editor"] },
+                        "collapsible": { "type": "boolean" }
+                    }
+                }
+            });
+            Some(json!({
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "title": "OpenDash Plugin Manifest V1/V4 (manifest.json)",
+                "type": "object",
+                "required": ["api_version", "id", "name", "version", "entrypoint"],
+                "properties": {
+                    "api_version": { "const": 1 },
+                    "manifest_schema": { "type": "integer", "minimum": 1, "maximum": 4 },
+                    "min_host_version": { "type": "string" },
+                    "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9_-]{1,62}$" },
+                    "name": { "type": "string" },
+                    "version": { "type": "string" },
+                    "description": { "type": "string" },
+                    "entrypoint": { "enum": ["plugin.js", "plugin.wasm"] },
+                    "public_assets": { "type": "array", "items": { "type": "string" } },
+                    "permissions": {
+                        "type": "object",
+                        "properties": {
+                            "sqlite": {
+                                "type": "array",
+                                "items": { "enum": ["kv_read", "kv_write", "db_read", "db_write", "db_migrate", "db"] }
+                            },
+                            "http": { "type": "array", "items": { "type": "string" } },
+                            "mail_send": { "type": "boolean" },
+                            "customer_read": { "type": "boolean" },
+                            "customer_write": { "type": "boolean" },
+                            "render_trusted_html": { "type": "boolean", "default": true }
+                        }
+                    },
+                    "hooks": { "type": "array", "items": { "type": "string" } },
+                    "filters": { "type": "array", "items": { "type": "string" } },
+                    "routes": routes_schema,
+                    "actions": { "type": "array", "items": { "type": "object" } },
+                    "admin_extensions": admin_extensions_schema,
+                    "editor_panels": editor_panels_schema
+                }
+            }))
+        }
         "blueprint" => Some(json!({
             "$schema": "https://json-schema.org/draft/2020-12/schema",
             "title": "OpenDash Site Blueprint V1 (blueprint.json)",
@@ -166,7 +231,7 @@ pub fn ai_docs_markdown() -> &'static str {
   3. Run `validate_theme` for `file:line:col` diagnostics and `preview_theme_route` against live site data before asking the owner to call `activate_theme`.
 - **Open Plugin Platform (`plugin_code:write`):**
   1. Scaffold/edit folder plugins via `/api/v1/plugins/*` (`POST /plugins`, `PUT/DELETE /plugins/{slug}/files/{*path}`, `POST /plugins/{slug}/files/batch`, `POST /plugins/{slug}/validate`, `POST /plugins/{slug}/reload`, `POST /plugins/{slug}/enable|disable`) or MCP tools (`list_plugins`, `create_plugin`, `list_plugin_files`, `read_plugin_file`, `write_plugin_file`, `write_plugin_files`, `delete_plugin_file`, `validate_plugin`, `reload_plugin`, `toggle_plugin`).
-  2. Author `manifest.json` (`manifest_schema: 4`, `entrypoint: "plugin.js"`) declaring `permissions.sqlite` (`db_read`/`db_write`/`db_migrate`/`db`), `permissions.mail_send`, and `routes` (`GET|POST|PUT|PATCH|DELETE`, `"mount": "root"` for clean site URLs, or `"scoped"` under `/p/{pkg}/*`, `/api/p/{pkg}/*`, `/api/public/p/{pkg}/*`).
-  3. Inside `plugin.js`, use `od.db.{query,queryOne,exec,batch}` (isolated `<site_root>/database/plugins/<plugin_id>.db`), `od.crypto.{sha256,hmacSha256,randomBytes,timingSafeEqual,hashPassword,verifyPassword}`, `od.mail.send` (mutations/actions), and rich HTTP route responses (`status`, `headers`, `cookies`, `redirect`, `body_base64`, `content_type`, `body`, `json`).
+  2. Author `manifest.json` (`manifest_schema: 3` or `4`, `entrypoint: "plugin.js"`) declaring `permissions.sqlite` (`db_read`/`db_write`/`db_migrate`/`db`), `permissions.mail_send`, `permissions.customer_read`/`customer_write`, `routes` (`GET|POST|PUT|PATCH|DELETE`, `"mount": "root"` for clean site URLs, or `"scoped"` under `/p/{pkg}/*`, `/api/p/{pkg}/*`, `/api/public/p/{pkg}/*`), `admin_extensions.admin_pages` (`declarative` or `iframe`), and `editor_panels` (`mode: "metabox"`).
+  3. Inside `plugin.js`, use `od.db.{query,queryOne,exec,batch}` (isolated `<site_root>/database/plugins/<plugin_id>.db`), `od.crypto.{sha256,hmacSha256,randomBytes,timingSafeEqual,hashPassword,verifyPassword}`, `od.mail.send`, `od.customer.*` (public customer identity also in `payload.customer` and MiniJinja `od_customer()`), `od.renderTemplate(name, data)` (3-tier theme-overridable `templates/plugins/<id>/...` -> `plugin/templates/...`), and rich HTTP route responses (`status`, `headers`, `cookies`, `redirect`, `body_base64`, `content_type`, `body`, `template`, `data`, `layout`, `json`).
 "#
 }

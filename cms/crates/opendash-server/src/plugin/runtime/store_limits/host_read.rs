@@ -1,6 +1,5 @@
 use super::*;
 #[allow(clippy::too_many_arguments)]
-
 pub async fn execute_host_read_request_for_owner(
     db: &SqlitePool,
     owner_kind: ExtensionOwnerKind,
@@ -12,6 +11,40 @@ pub async fn execute_host_read_request_for_owner(
     secrets_root: Option<&Path>,
     plugin_db: Option<&crate::storage::plugin_db::PluginDbManager>,
     smtp_service: Option<&crate::smtp::SmtpService>,
+    req: HostReadRequest,
+) -> HostOperationResponse {
+    execute_host_read_request_for_owner_with_roots(
+        db,
+        owner_kind,
+        plugin_id,
+        manifest,
+        execution_mode,
+        principal,
+        action_caps,
+        secrets_root,
+        plugin_db,
+        smtp_service,
+        None,
+        None,
+        req,
+    )
+    .await
+}
+
+#[allow(clippy::too_many_arguments)]
+pub async fn execute_host_read_request_for_owner_with_roots(
+    db: &SqlitePool,
+    owner_kind: ExtensionOwnerKind,
+    plugin_id: &str,
+    manifest: &PluginManifest,
+    execution_mode: HookExecutionMode,
+    principal: ExecutionPrincipal,
+    action_caps: Option<&[String]>,
+    secrets_root: Option<&Path>,
+    plugin_db: Option<&crate::storage::plugin_db::PluginDbManager>,
+    smtp_service: Option<&crate::smtp::SmtpService>,
+    themes_root: Option<&Path>,
+    plugins_root: Option<&Path>,
     req: HostReadRequest,
 ) -> HostOperationResponse {
     if let Err(msg) =
@@ -467,6 +500,32 @@ pub async fn execute_host_read_request_for_owner(
                 return HostOperationResponse::err("SMTP mail delivery service is not configured.");
             };
             host_ops::execute_plugin_mail_send(smtp, plugin_id, req).await
+        }
+        req @ (HostReadRequest::CustomerGet { .. }
+        | HostReadRequest::CustomerList { .. }
+        | HostReadRequest::CustomerCreate { .. }
+        | HostReadRequest::CustomerUpdate { .. }
+        | HostReadRequest::CustomerVerifyPassword { .. }) => {
+            if owner_kind != ExtensionOwnerKind::Plugin {
+                return HostOperationResponse::err("od.customer is only available to plugins.");
+            }
+            host_ops::execute_plugin_customer_request(db, req).await
+        }
+        HostReadRequest::TemplateRender { template, data } => {
+            if owner_kind != ExtensionOwnerKind::Plugin {
+                return HostOperationResponse::err(
+                    "od.renderTemplate is only available to plugins.",
+                );
+            }
+            host_ops::execute_plugin_template_render(
+                db,
+                themes_root,
+                plugins_root,
+                plugin_id,
+                template,
+                data,
+            )
+            .await
         }
     }
 }

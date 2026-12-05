@@ -238,6 +238,7 @@ pub(super) async fn preview_theme_route(
             state.recovery.is_safe_mode(),
         ),
         preview_theme: Some(preview_theme),
+        current_customer: None,
     };
     let Ok(uri) = route.parse::<axum::http::Uri>() else {
         return err_text("Invalid preview route URI.".into());

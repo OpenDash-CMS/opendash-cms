@@ -144,7 +144,7 @@ pub(in crate::storage) async fn inspect_preview_surfaces_in_tx(
                 )
                 .await?;
             }
-            TemplateResolution::CoreFallback => {
+            TemplateResolution::PluginFallback { .. } | TemplateResolution::CoreFallback => {
                 acc.loop_projection = opendash_core::builder::LoopProjection::all();
             }
         }

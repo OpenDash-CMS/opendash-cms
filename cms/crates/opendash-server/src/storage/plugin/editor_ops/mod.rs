@@ -167,6 +167,7 @@ pub fn classify_plugin_file(rel: &str) -> (&'static str, bool, bool) {
         {
             ("block", true, false)
         }
+        _ if rel.starts_with("templates/") && rel.ends_with(".html") => ("template", true, false),
         _ if rel.starts_with("languages/") => {
             if rel.ends_with(".mo") {
                 ("l10n", false, true)

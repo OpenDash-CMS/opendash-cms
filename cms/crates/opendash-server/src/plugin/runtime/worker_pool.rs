@@ -25,7 +25,9 @@ use crate::plugin::worker::{
     IPC_PERSISTENT_STREAM_MAGIC, WorkerInvocationRequest, read_ipc_frame, write_ipc_frame,
 };
 
-use super::store_limits::{PluginError, execute_host_read_request_for_owner, scan_ipc_magic_bytes};
+use super::store_limits::{
+    PluginError, execute_host_read_request_for_owner_with_roots, scan_ipc_magic_bytes,
+};
 
 #[cfg(test)]
 use super::store_limits::TEST_IPC_KV_GET_WAITING;
@@ -305,6 +307,8 @@ pub(crate) struct WorkerExecParams {
     pub(crate) input: Value,
     pub(crate) db_pool: SqlitePool,
     pub(crate) secrets_root: PathBuf,
+    pub(crate) plugins_root: Option<PathBuf>,
+    pub(crate) themes_root: Option<PathBuf>,
     pub(crate) plugin_db: Arc<crate::storage::plugin_db::PluginDbManager>,
     pub(crate) smtp_service: Option<Arc<crate::smtp::SmtpService>>,
     pub(crate) correlation_id: String,
@@ -435,6 +439,8 @@ impl WarmWorkerPool {
                         let m = params.manifest.clone();
                         let caps = params.action_capabilities.clone();
                         let sec_root = params.secrets_root.clone();
+                        let p_root = params.plugins_root.clone();
+                        let t_root = params.themes_root.clone();
                         let p_db = Arc::clone(&params.plugin_db);
                         let smtp_svc = params.smtp_service.clone();
                         let owner_kind = params.owner_kind;
@@ -442,7 +448,7 @@ impl WarmWorkerPool {
                         let principal = params.principal;
 
                         let read_fut = async move {
-                            execute_host_read_request_for_owner(
+                            execute_host_read_request_for_owner_with_roots(
                                 &db,
                                 owner_kind,
                                 &m.id,
@@ -453,6 +459,8 @@ impl WarmWorkerPool {
                                 Some(&sec_root),
                                 Some(p_db.as_ref()),
                                 smtp_svc.as_deref(),
+                                t_root.as_deref(),
+                                p_root.as_deref(),
                                 read_req,
                             )
                             .await

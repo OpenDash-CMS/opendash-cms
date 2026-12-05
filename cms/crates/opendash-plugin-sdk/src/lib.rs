@@ -15,10 +15,13 @@ pub use host::{
     write_output,
 };
 pub use host_ext::{
-    DbBatchStatement, DbExecResult, DbQueryResult, DbStatementOutcome, MailSendInput,
-    crypto_hash_password, crypto_hmac_sha256, crypto_random_bytes, crypto_sha256,
-    crypto_timing_safe_equal, crypto_verify_password, db_batch, db_exec, db_query, db_query_one,
-    mail_send,
+    CustomerCreateInput, CustomerListResult, CustomerUpdateInput, CustomerVerifyPasswordResult,
+    CustomerView, DbBatchStatement, DbExecResult, DbQueryResult, DbStatementOutcome, MailSendInput,
+    TemplateRenderResult, crypto_hash_password, crypto_hmac_sha256, crypto_random_bytes,
+    crypto_sha256, crypto_timing_safe_equal, crypto_verify_password, customer_create, customer_get,
+    customer_get_by_email, customer_list, customer_update, customer_update_meta,
+    customer_verify_password, db_batch, db_exec, db_query, db_query_one, mail_send,
+    render_template,
 };
 #[cfg(not(target_arch = "wasm32"))]
 pub use mock::{MockHost, MockHostOutcome, run_in_mock_host};

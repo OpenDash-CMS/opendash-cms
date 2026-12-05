@@ -275,6 +275,7 @@ pub(crate) async fn render_canonical_taxonomy(
             entry: None,
             list_pages: None,
             search: &inactive_search,
+            current_customer: services.and_then(|s| s.current_customer.as_ref()),
         },
         Some(pre_inspected),
         &mut budget,

@@ -53,6 +53,62 @@ pub enum DbStatementOutcome {
     },
 }
 
+/// Storefront customer account record exposed to plugins (`permissions.customer_read`).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct CustomerView {
+    pub id: i64,
+    pub email: String,
+    pub display_name: String,
+    pub status: String,
+    pub email_verified: bool,
+    pub meta: Value,
+    pub version: i64,
+    pub created_at: String,
+    pub updated_at: String,
+}
+
+/// Paginated result returned by [`customer_list`].
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct CustomerListResult {
+    pub items: Vec<CustomerView>,
+    pub total: usize,
+}
+
+/// Input parameters passed to [`customer_create`].
+#[derive(Debug, Clone)]
+pub struct CustomerCreateInput<'a> {
+    pub email: &'a str,
+    pub password: &'a str,
+    pub display_name: Option<&'a str>,
+    pub meta: Option<&'a Value>,
+}
+
+/// Input parameters passed to [`customer_update`].
+#[derive(Debug, Clone)]
+pub struct CustomerUpdateInput<'a> {
+    pub id: i64,
+    pub display_name: Option<&'a str>,
+    pub status: Option<&'a str>,
+    pub email_verified: Option<bool>,
+    pub meta: Option<&'a Value>,
+    pub merge_meta: Option<bool>,
+}
+
+/// Password verification result returned by [`customer_verify_password`].
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct CustomerVerifyPasswordResult {
+    pub valid: bool,
+    pub customer: Option<CustomerView>,
+}
+
+/// Rendered template output returned by [`render_template`].
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct TemplateRenderResult {
+    pub html: String,
+    pub tier: String,
+    pub template: String,
+}
+
 /// Input parameters passed to [`mail_send`].
 #[derive(Debug, Clone, Default)]
 pub struct MailSendInput<'a> {
@@ -207,6 +263,144 @@ pub fn mail_send(input: &MailSendInput<'_>) -> Result<Value, SdkError> {
     Ok(Value::Object(map))
 }
 
+/// Looks up a storefront customer account by id (`permissions.customer_read` required).
+pub fn customer_get(id: i64) -> Result<Option<CustomerView>, SdkError> {
+    let mut map = extract_data_obj(call_host(&json!({
+        "op": "customer_get",
+        "id": id,
+    }))?)?;
+    match map.remove("customer") {
+        None | Some(Value::Null) => Ok(None),
+        Some(v) => serde_json::from_value(v)
+            .map(Some)
+            .map_err(|e| SdkError::UnexpectedResponse(e.to_string())),
+    }
+}
+
+/// Looks up a storefront customer account by email (`permissions.customer_read` required).
+pub fn customer_get_by_email(email: &str) -> Result<Option<CustomerView>, SdkError> {
+    let mut map = extract_data_obj(call_host(&json!({
+        "op": "customer_get",
+        "email": email,
+    }))?)?;
+    match map.remove("customer") {
+        None | Some(Value::Null) => Ok(None),
+        Some(v) => serde_json::from_value(v)
+            .map(Some)
+            .map_err(|e| SdkError::UnexpectedResponse(e.to_string())),
+    }
+}
+
+/// Lists storefront customer accounts (`permissions.customer_read` required).
+pub fn customer_list(
+    search: Option<&str>,
+    status: Option<&str>,
+    limit: Option<usize>,
+    offset: Option<usize>,
+) -> Result<CustomerListResult, SdkError> {
+    let mut req = json!({ "op": "customer_list" });
+    if let Some(s) = search {
+        req["search"] = Value::String(s.to_owned());
+    }
+    if let Some(st) = status {
+        req["status"] = Value::String(st.to_owned());
+    }
+    if let Some(l) = limit {
+        req["limit"] = json!(l);
+    }
+    if let Some(o) = offset {
+        req["offset"] = json!(o);
+    }
+    parse_data_struct(extract_data_obj(call_host(&req)?)?)
+}
+
+/// Creates a storefront customer account (`permissions.customer_write` required; mutation modes only).
+pub fn customer_create(input: &CustomerCreateInput<'_>) -> Result<CustomerView, SdkError> {
+    let mut req = json!({
+        "op": "customer_create",
+        "email": input.email,
+        "password": input.password,
+    });
+    if let Some(dn) = input.display_name {
+        req["display_name"] = Value::String(dn.to_owned());
+    }
+    if let Some(meta) = input.meta {
+        req["meta"] = meta.clone();
+    }
+    let mut map = extract_data_obj(call_host(&req)?)?;
+    let raw = map
+        .remove("customer")
+        .ok_or_else(|| SdkError::UnexpectedResponse("missing `customer`".into()))?;
+    serde_json::from_value(raw).map_err(|e| SdkError::UnexpectedResponse(e.to_string()))
+}
+
+/// Updates a storefront customer account (`permissions.customer_write` required; mutation modes only).
+pub fn customer_update(input: &CustomerUpdateInput<'_>) -> Result<CustomerView, SdkError> {
+    let mut req = json!({
+        "op": "customer_update",
+        "id": input.id,
+    });
+    if let Some(dn) = input.display_name {
+        req["display_name"] = Value::String(dn.to_owned());
+    }
+    if let Some(st) = input.status {
+        req["status"] = Value::String(st.to_owned());
+    }
+    if let Some(ev) = input.email_verified {
+        req["email_verified"] = Value::Bool(ev);
+    }
+    if let Some(meta) = input.meta {
+        req["meta"] = meta.clone();
+    }
+    if let Some(merge) = input.merge_meta {
+        req["merge_meta"] = Value::Bool(merge);
+    }
+    let mut map = extract_data_obj(call_host(&req)?)?;
+    let raw = map
+        .remove("customer")
+        .ok_or_else(|| SdkError::UnexpectedResponse("missing `customer`".into()))?;
+    serde_json::from_value(raw).map_err(|e| SdkError::UnexpectedResponse(e.to_string()))
+}
+
+/// Patches a storefront customer's metadata JSON object (`permissions.customer_write` required).
+pub fn customer_update_meta(
+    id: i64,
+    meta_patch: &Value,
+    merge: bool,
+) -> Result<CustomerView, SdkError> {
+    customer_update(&CustomerUpdateInput {
+        id,
+        display_name: None,
+        status: None,
+        email_verified: None,
+        meta: Some(meta_patch),
+        merge_meta: Some(merge),
+    })
+}
+
+/// Verifies a storefront customer's password (`permissions.customer_read` required).
+pub fn customer_verify_password(
+    email: &str,
+    password: &str,
+) -> Result<CustomerVerifyPasswordResult, SdkError> {
+    let resp = call_host(&json!({
+        "op": "customer_verify_password",
+        "email": email,
+        "password": password,
+    }))?;
+    parse_data_struct(extract_data_obj(resp)?)
+}
+
+/// Renders a theme-overridable plugin MiniJinja template from `templates/`.
+pub fn render_template(name: &str, data: &Value) -> Result<TemplateRenderResult, SdkError> {
+    let resp = call_host(&json!({
+        "op": "template_render",
+        "template": name,
+        "data": data,
+    }))?;
+    parse_data_struct(extract_data_obj(resp)?)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -259,5 +453,42 @@ mod tests {
         .unwrap();
         assert_eq!(e.rows_affected, 3);
         assert_eq!(e.last_insert_rowid, 9);
+    }
+
+    #[test]
+    fn customer_and_template_structs_deserialize() {
+        let list: CustomerListResult = serde_json::from_value(json!({
+            "items": [{
+                "id": 7,
+                "email": "buyer@example.com",
+                "display_name": "Buyer",
+                "status": "active",
+                "email_verified": true,
+                "meta": { "tier": "vip" },
+                "version": 1,
+                "created_at": "2026-12-05T00:00:00Z",
+                "updated_at": "2026-12-05T00:00:00Z"
+            }],
+            "total": 1
+        }))
+        .unwrap();
+        assert_eq!(list.total, 1);
+        assert_eq!(list.items[0].email, "buyer@example.com");
+
+        let verify: CustomerVerifyPasswordResult = serde_json::from_value(json!({
+            "valid": false,
+            "customer": null
+        }))
+        .unwrap();
+        assert!(!verify.valid);
+        assert!(verify.customer.is_none());
+
+        let tpl: TemplateRenderResult = serde_json::from_value(json!({
+            "html": "<div>Shop</div>",
+            "tier": "theme_override",
+            "template": "shop-home.html"
+        }))
+        .unwrap();
+        assert_eq!(tpl.tier, "theme_override");
     }
 }

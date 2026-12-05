@@ -40,7 +40,17 @@ pub struct TemplateOverrideRecord {
 #[derive(Debug, Clone)]
 pub enum TemplateResolution {
     DbOverride(TemplateOverrideRecord),
-    ActiveTheme { target_key: String, html: String },
+    ActiveTheme {
+        target_key: String,
+        html: String,
+    },
+    PluginFallback {
+        plugin_id: String,
+        target_key: String,
+        html: String,
+        loader_templates: BTreeMap<String, String>,
+        combined_digest: String,
+    },
     CoreFallback,
 }
 
@@ -62,6 +72,15 @@ impl TemplateResolution {
             Self::ActiveTheme { target_key, .. } => EffectiveSourceDescriptor {
                 kind: "active_theme",
                 label: format!("Active theme: {target_key}"),
+                target_key: Some(target_key.clone()),
+            },
+            Self::PluginFallback {
+                plugin_id,
+                target_key,
+                ..
+            } => EffectiveSourceDescriptor {
+                kind: "plugin_fallback",
+                label: format!("Plugin {plugin_id}: {target_key}"),
                 target_key: Some(target_key.clone()),
             },
             Self::CoreFallback => EffectiveSourceDescriptor {

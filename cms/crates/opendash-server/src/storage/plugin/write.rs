@@ -88,34 +88,14 @@ pub(in crate::storage) fn compute_plugin_revision_digest_with_l10n(
     blocks_json: Option<&str>,
     l10n_files: Option<&BTreeMap<String, Vec<u8>>>,
 ) -> String {
-    let mut hasher = Sha256::new();
-    hasher.update(manifest_json.as_bytes());
-    hasher.update([0u8]);
-    hasher.update(wasm_bytes);
-    if let Some(ext) = extensions {
-        hasher.update(b"\0admin_extensions\0");
-        hasher.update(serde_json::to_vec(ext).expect("validated admin declarations serialize"));
-    }
-    if let Some(blocks_json) = blocks_json {
-        hasher.update(b"\0blocks_json\0");
-        hasher.update(blocks_json.as_bytes());
-    }
-    if let Some(files) = l10n_files
-        && !files.is_empty()
-    {
-        hasher.update(b"\0l10n_files\0");
-        for (rel, bytes) in files {
-            hasher.update(rel.as_bytes());
-            hasher.update([0u8]);
-            hasher.update((bytes.len() as u64).to_le_bytes());
-            hasher.update(bytes);
-        }
-    }
-    hasher
-        .finalize()
-        .iter()
-        .map(|b| format!("{b:02x}"))
-        .collect()
+    super::revision_templates::compute_plugin_revision_digest_with_l10n_and_templates(
+        manifest_json,
+        wasm_bytes,
+        extensions,
+        blocks_json,
+        l10n_files,
+        None,
+    )
 }
 pub fn ensure_plugins_layout_and_quarantine_stale(plugins_root: &Path) -> Result<usize, String> {
     let staging = plugins_root.join(".staging");
@@ -303,6 +283,30 @@ pub(in crate::storage) fn stage_and_publish_plugin_revision_with_l10n(
     blocks_json: Option<&str>,
     l10n_files: &BTreeMap<String, Vec<u8>>,
 ) -> Result<(), String> {
+    stage_and_publish_plugin_revision_with_l10n_and_templates(
+        plugins_root,
+        run_uuid,
+        revision_digest,
+        manifest_json,
+        wasm_bytes,
+        extensions,
+        blocks_json,
+        l10n_files,
+        &BTreeMap::new(),
+    )
+}
+#[allow(clippy::too_many_arguments)]
+pub(in crate::storage) fn stage_and_publish_plugin_revision_with_l10n_and_templates(
+    plugins_root: &Path,
+    run_uuid: &str,
+    revision_digest: &str,
+    manifest_json: &str,
+    wasm_bytes: &[u8],
+    extensions: Option<&opendash_core::admin_extensions::AdminExtensions>,
+    blocks_json: Option<&str>,
+    l10n_files: &BTreeMap<String, Vec<u8>>,
+    template_files: &BTreeMap<String, Vec<u8>>,
+) -> Result<(), String> {
     if run_uuid.is_empty()
         || run_uuid.contains('/')
         || run_uuid.contains('\\')
@@ -346,6 +350,9 @@ pub(in crate::storage) fn stage_and_publish_plugin_revision_with_l10n(
                     }
                 }
                 Ok(())
+            })
+            .and_then(|_| {
+                super::revision_templates::stage_plugin_template_files(&staging_dir, template_files)
             })
     {
         let _ = fs::remove_dir_all(&staging_dir);

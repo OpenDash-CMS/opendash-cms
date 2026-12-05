@@ -85,9 +85,10 @@ fn theme_block_policy_from_sim(
     Ok(Some(policy))
 }
 
-fn validate_theme_sources_for_sim(
+fn validate_theme_sources_for_sim_with_extra(
     sim_files: &BTreeMap<String, Vec<u8>>,
     expected_theme_id: &str,
+    extra_loader: &BTreeMap<String, String>,
 ) -> Result<(), ThemeValidationError> {
     let manifest_bytes = sim_files.get("theme.json").ok_or_else(|| {
         diag_err(
@@ -163,10 +164,14 @@ fn validate_theme_sources_for_sim(
     for l in &manifest.page_layouts {
         layouts.insert(l.key.clone(), read_str(&l.file)?);
     }
-    let mut loader_templates = BTreeMap::new();
+    let mut loader_templates = extra_loader.clone();
     for path in sim_files.keys() {
         if crate::theme::is_loader_template_path(path) {
-            loader_templates.insert(path.clone(), read_str(path)?);
+            let src = read_str(path)?;
+            loader_templates.insert(path.clone(), src.clone());
+            if let Some((_, rel)) = crate::theme::parse_theme_plugin_template_path(path) {
+                loader_templates.insert(rel.to_owned(), src);
+            }
         }
     }
     validate_theme_source_maps_detailed_with_loader(
@@ -182,10 +187,26 @@ fn validate_theme_sources_for_sim(
 }
 
 pub(crate) fn validate_put_candidate(
+    sim_files: BTreeMap<String, Vec<u8>>,
+    rel_path: &str,
+    bytes: &[u8],
+    expected_theme_id: &str,
+) -> Result<PutValidationOutcome, ThemeValidationError> {
+    validate_put_candidate_with_extra_loader(
+        sim_files,
+        rel_path,
+        bytes,
+        expected_theme_id,
+        &BTreeMap::new(),
+    )
+}
+
+pub(crate) fn validate_put_candidate_with_extra_loader(
     mut sim_files: BTreeMap<String, Vec<u8>>,
     rel_path: &str,
     bytes: &[u8],
     expected_theme_id: &str,
+    extra_loader: &BTreeMap<String, String>,
 ) -> Result<PutValidationOutcome, ThemeValidationError> {
     let class = classify_file(rel_path);
     if !class.editable {
@@ -262,7 +283,7 @@ pub(crate) fn validate_put_candidate(
                     "The manifest declares 'functions' but functions.js is missing.",
                 ));
             }
-            validate_theme_sources_for_sim(&sim_files, expected_theme_id)?;
+            validate_theme_sources_for_sim_with_extra(&sim_files, expected_theme_id, extra_loader)?;
         }
         "functions" => {
             if let Err(err) = crate::plugin::js_runtime::validate_js_module_syntax(src) {
@@ -438,7 +459,7 @@ pub(crate) fn validate_put_candidate(
             .map_err(|e| diag_err(rel_path, "invalid_pattern_ast", e.to_string()))?;
         }
         "template" | "template_part" | "page_layout" | "loader_template" => {
-            validate_theme_sources_for_sim(&sim_files, expected_theme_id)?;
+            validate_theme_sources_for_sim_with_extra(&sim_files, expected_theme_id, extra_loader)?;
         }
         "asset" => {
             if rel_path.ends_with(".css") {
@@ -498,6 +519,20 @@ pub(crate) fn validate_delete_candidate(
     rel_path: &str,
     expected_theme_id: &str,
 ) -> Result<(), ThemeValidationError> {
+    validate_delete_candidate_with_extra_loader(
+        sim_files,
+        rel_path,
+        expected_theme_id,
+        &BTreeMap::new(),
+    )
+}
+
+pub(crate) fn validate_delete_candidate_with_extra_loader(
+    sim_files: &BTreeMap<String, Vec<u8>>,
+    rel_path: &str,
+    expected_theme_id: &str,
+    extra_loader: &BTreeMap<String, String>,
+) -> Result<(), ThemeValidationError> {
     if let Some(manifest_bytes) = sim_files.get("theme.json")
         && let Ok(raw_manifest) = serde_json::from_slice::<ThemeManifest>(manifest_bytes)
     {
@@ -527,7 +562,7 @@ pub(crate) fn validate_delete_candidate(
     if matches!(class.kind, "template_part" | "loader_template") {
         let mut after = sim_files.clone();
         after.remove(rel_path);
-        validate_theme_sources_for_sim(&after, expected_theme_id)?;
+        validate_theme_sources_for_sim_with_extra(&after, expected_theme_id, extra_loader)?;
     }
     Ok(())
 }

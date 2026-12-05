@@ -67,6 +67,8 @@ pub(crate) fn plugin_entry_max_bytes(name: &str) -> Option<usize> {
         Some(MAX_UNCOMPRESSED_TOTAL_BYTES)
     } else if name.starts_with("blocks/") {
         Some(crate::package::V2_MAX_TEXT_BYTES)
+    } else if name.starts_with("templates/") && name.ends_with(".html") {
+        Some(crate::package::V2_MAX_TEXT_BYTES)
     } else if name.starts_with("languages/")
         && (name.ends_with(".pot") || name.ends_with(".po") || name.ends_with(".mo"))
     {
@@ -197,6 +199,7 @@ pub struct PluginPackage {
     pub wasm_bytes: Vec<u8>,
     pub blocks: Vec<(BlockSchema, String)>,
     pub l10n_files: BTreeMap<String, Vec<u8>>,
+    pub template_files: BTreeMap<String, Vec<u8>>,
     pub public_assets: Vec<String>,
     pub(crate) accepted_files: Option<BTreeMap<String, Vec<u8>>>,
 }
@@ -398,9 +401,13 @@ impl PluginPackage {
         }
         let mut block_files = BTreeMap::new();
         let mut raw_l10n = BTreeMap::new();
+        let mut template_files = BTreeMap::new();
         for (rel, bytes) in extra_files {
             if rel.starts_with("languages/") {
                 raw_l10n.insert(rel, bytes);
+            } else if rel.starts_with("templates/") {
+                validate_plugin_template_entry(&rel, &bytes)?;
+                template_files.insert(rel, bytes);
             } else {
                 block_files.insert(rel, bytes);
             }
@@ -453,10 +460,31 @@ impl PluginPackage {
             wasm_bytes,
             blocks,
             l10n_files,
+            template_files,
             public_assets,
             accepted_files,
         })
     }
+}
+
+fn validate_plugin_template_entry(rel: &str, bytes: &[u8]) -> Result<(), &'static str> {
+    let Some(sub) = rel.strip_prefix("templates/") else {
+        return Err("Đường dẫn template của plugin không hợp lệ.");
+    };
+    if sub.is_empty()
+        || !sub.ends_with(".html")
+        || opendash_core::backup::validate_safe_relative_key(rel).is_err()
+    {
+        return Err("Template của plugin chỉ hỗ trợ file .html an toàn dưới templates/.");
+    }
+    if bytes.len() > crate::package::V2_MAX_TEXT_BYTES {
+        return Err("Template của plugin vượt quá giới hạn 512 KB.");
+    }
+    let src = std::str::from_utf8(bytes)
+        .map_err(|_| "Template trong templates/ của plugin phải là UTF-8 hợp lệ.")?;
+    minijinja::machinery::parse(src, rel, minijinja::syntax::SyntaxConfig::default())
+        .map_err(|_| "Template của plugin có lỗi cú pháp MiniJinja.")?;
+    Ok(())
 }
 
 pub(super) fn oversized_plugin_entry_err(name: &str) -> &'static str {

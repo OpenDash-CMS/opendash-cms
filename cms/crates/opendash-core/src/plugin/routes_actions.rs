@@ -126,6 +126,7 @@ impl PluginManifest {
         let mut raw_val: serde_json::Value =
             serde_json::from_str(json_str).map_err(|_| "JSON manifest không hợp lệ.")?;
         let mut public_assets = Vec::new();
+        let mut admin_ext: Option<crate::admin_extensions::AdminExtensions> = None;
         if let Some(obj) = raw_val.as_object_mut() {
             public_assets = super::public_assets::take_public_assets(obj)?;
             // Admin extensions are persisted in the owner-aware registry, not in
@@ -142,6 +143,9 @@ impl PluginManifest {
                 if schema < 2 {
                     return Err("admin_extensions yêu cầu manifest_schema >= 2.");
                 }
+                if !value.admin_pages.is_empty() && schema < 3 {
+                    return Err("admin_extensions.admin_pages yêu cầu manifest_schema >= 3.");
+                }
                 let actions = obj
                     .get("actions")
                     .and_then(serde_json::Value::as_array)
@@ -157,6 +161,7 @@ impl PluginManifest {
                     })
                     .unwrap_or_default();
                 value.validate("plugin", &actions)?;
+                admin_ext = Some(value);
             }
             if let Some(top_fg) = obj.remove("field_groups") {
                 let decl = obj
@@ -176,6 +181,9 @@ impl PluginManifest {
         let manifest: Self =
             serde_json::from_value(raw_val).map_err(|_| "JSON manifest không hợp lệ.")?;
         manifest.validate()?;
+        if let Some(ext) = admin_ext.as_ref() {
+            ext.validate_plugin_routes(&manifest.routes)?;
+        }
         Ok((manifest, public_assets))
     }
 
@@ -233,9 +241,15 @@ impl PluginManifest {
             || self.permissions.media_read
             || self.permissions.site_options_read
             || self.permissions.plugin_settings_read
+            || self.permissions.customer_read
+            || self.permissions.customer_write
             || !self.permissions.plugin_secrets_read.is_empty()
             || !self.permissions.content_delete.is_empty()
             || !self.declarations.options_pages.is_empty()
+            || self
+                .editor_panels
+                .iter()
+                .any(|ep| ep.mode == crate::content::EditorPanelMode::Metabox)
             || self.hooks.iter().any(|h| {
                 !matches!(
                     h,
@@ -290,19 +304,72 @@ impl PluginManifest {
                     "local_key trong editor_panels bị trùng lặp hoặc trùng với field_groups.",
                 );
             }
-            let Some(act) = self.action(&ep.action_id) else {
-                return Err("editor_panels tham chiếu action_id không tồn tại trong actions.");
-            };
+            let min_view = ep
+                .min_view_role
+                .unwrap_or(crate::content::FieldRole::Editor);
             let min_edit = ep
                 .min_edit_role
                 .unwrap_or(crate::content::FieldRole::Editor);
-            let act_role = if act.required_role == "admin" {
-                crate::content::FieldRole::Admin
-            } else {
-                crate::content::FieldRole::Editor
-            };
-            if min_edit < act_role {
-                return Err("editor_panels có min_edit_role thấp hơn required_role của action.");
+            match ep.mode {
+                crate::content::EditorPanelMode::Action => {
+                    let Some(act) = self.action(&ep.action_id) else {
+                        return Err(
+                            "editor_panels tham chiếu action_id không tồn tại trong actions.",
+                        );
+                    };
+                    let act_role = if act.required_role == "admin" {
+                        crate::content::FieldRole::Admin
+                    } else {
+                        crate::content::FieldRole::Editor
+                    };
+                    if min_edit < act_role {
+                        return Err(
+                            "editor_panels có min_edit_role thấp hơn required_role của action.",
+                        );
+                    }
+                }
+                crate::content::EditorPanelMode::Metabox => {
+                    if let Some(rid) = ep.render_route_id.as_deref() {
+                        let Some(route) = self.routes.iter().find(|r| r.id == rid) else {
+                            return Err(
+                                "metabox tham chiếu render_route_id không tồn tại trong routes.",
+                            );
+                        };
+                        if route.mount != RouteMount::Scoped
+                            || route.method != RouteMethod::Get
+                            || !matches!(route.access, RouteAccess::Admin | RouteAccess::Session)
+                            || route.path.contains(':')
+                        {
+                            return Err(
+                                "render_route_id của metabox phải là tuyến GET scoped (access admin/session) không chứa :param.",
+                            );
+                        }
+                        if min_view == crate::content::FieldRole::Editor
+                            && route.access == RouteAccess::Admin
+                        {
+                            return Err(
+                                "metabox min_view_role editor không được trỏ tới route admin.",
+                            );
+                        }
+                    }
+                    if let Some(aid) = ep.save_action_id.as_deref() {
+                        let Some(act) = self.action(aid) else {
+                            return Err(
+                                "metabox tham chiếu save_action_id không tồn tại trong actions.",
+                            );
+                        };
+                        let act_role = if act.required_role == "admin" {
+                            crate::content::FieldRole::Admin
+                        } else {
+                            crate::content::FieldRole::Editor
+                        };
+                        if min_edit < act_role {
+                            return Err(
+                                "metabox có min_edit_role thấp hơn required_role của save_action_id.",
+                            );
+                        }
+                    }
+                }
             }
         }
         self.declarations.validate()?;

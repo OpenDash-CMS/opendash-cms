@@ -17,6 +17,7 @@ pub(super) async fn render_public_entry_builder_body(
     entry_locale: &str,
     list_base_path: &str,
     list_pages: &BTreeMap<String, i64>,
+    current_customer: Option<&crate::storage::customers::CustomerView>,
     render_budget: &mut crate::page::RenderBudget,
     cache: &crate::page::BlockTemplateCache,
 ) -> ApiResult<Option<crate::page::RenderedLayout>> {
@@ -94,7 +95,8 @@ pub(super) async fn render_public_entry_builder_body(
                 &state.options,
                 &state.site_options,
                 html_policy.unwrap_or_default(),
-            );
+            )
+            .with_customer(current_customer.cloned());
         tx.commit().await?;
         (state, doc, lists, forms, qb)
     };

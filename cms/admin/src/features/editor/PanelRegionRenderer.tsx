@@ -10,6 +10,8 @@ import type {
   EffectivePanelProjection,
 } from '../content/types.ts';
 import { PanelFieldSliceForm } from './PanelFieldSliceForm.tsx';
+import { PluginMetaboxPanel } from './PluginMetaboxPanel.tsx';
+import type { MetaboxBridgeRegistry } from './metaboxHelpers.ts';
 import { PublishBoxPanel } from './PublishBoxPanel.tsx';
 import { TermPicker } from '../taxonomy/TermPicker.tsx';
 import { mediaThumbnailUrl } from '../../api/media.ts';
@@ -78,6 +80,8 @@ export interface PanelRegionRendererProps {
   siteTimezone?: string;
   saving: boolean;
   dirty: boolean;
+  metaboxRegistry?: MetaboxBridgeRegistry; metaboxValues?: Record<string, Record<string, unknown>>; metaboxErrors?: Record<string, string>;
+  onMetaboxValuesChange?: (panelId: string, next: Record<string, unknown>) => void; onMetaboxDirty?: () => void;
 }
 
 
@@ -144,6 +148,7 @@ export const PanelRegionRenderer: React.FC<PanelRegionRendererProps> = ({
   siteTimezone,
   saving,
   dirty,
+  metaboxRegistry, metaboxValues = {}, metaboxErrors = {}, onMetaboxValuesChange, onMetaboxDirty,
 }) => {
   useI18n();
   const [editingPermalink, setEditingPermalink] = useState(false);
@@ -156,28 +161,16 @@ export const PanelRegionRenderer: React.FC<PanelRegionRendererProps> = ({
   const renderPanelBody = (proj: EffectivePanelProjection) => {
     const labelPlacement = proj.panel.presentation?.label_placement ?? 'top';
     const renderSlice = (
-      fieldKeys: readonly string[],
-      usePanelFields = false,
+      fieldKeys: readonly string[], usePanelFields = false,
       extra?: { bodyRichTextHideLabel?: boolean; bodyRichTextTrailingTab?: React.ReactNode },
     ) => (
       <PanelFieldSliceForm key={`${userId}:${config.type_key}:${entryId ?? 'new'}`}
-        config={config}
-        proj={proj}
-        fieldKeys={fieldKeys}
-        usePanelFields={usePanelFields}
-        labelPlacement={labelPlacement}
-        values={values}
-        clearedFields={clearedFields}
-        fieldErrors={fieldErrors}
-        csrfToken={csrfToken}
-        locale={locale}
-        siteTimezone={siteTimezone}
-        onFieldChange={onFieldChange}
-        onFieldClear={onFieldClear}
-        bodyRichTextHideLabel={extra?.bodyRichTextHideLabel}
-        bodyRichTextTrailingTab={extra?.bodyRichTextTrailingTab}
-        onApiError={onApiError}
-      />
+        config={config} proj={proj} fieldKeys={fieldKeys} usePanelFields={usePanelFields}
+        labelPlacement={labelPlacement} values={values} clearedFields={clearedFields} fieldErrors={fieldErrors}
+        csrfToken={csrfToken} locale={locale} siteTimezone={siteTimezone}
+        onFieldChange={onFieldChange} onFieldClear={onFieldClear}
+        bodyRichTextHideLabel={extra?.bodyRichTextHideLabel} bodyRichTextTrailingTab={extra?.bodyRichTextTrailingTab}
+        onApiError={onApiError} />
     );
     const kind = proj.panel.kind;
     if (kind.kind === 'core_built_in') {
@@ -512,6 +505,15 @@ export const PanelRegionRenderer: React.FC<PanelRegionRendererProps> = ({
           )}
         </div>
       );
+    }
+
+    if (kind.kind === 'plugin_metabox') {
+      return <PluginMetaboxPanel panelId={proj.panel.panel_id} pluginId={kind.plugin_id}
+        title={metadataLabel(proj.panel, 'title', proj.panel.title)}
+        renderRoutePath={kind.render_route_path} fields={kind.fields} height={kind.height} editable={kind.editable}
+        typeKey={config.type_key} entryId={entryId} values={metaboxValues[proj.panel.panel_id] ?? {}}
+        error={metaboxErrors[proj.panel.panel_id]} registry={metaboxRegistry}
+        onValuesChange={(pid, next) => onMetaboxValuesChange?.(pid, next)} onMarkDirty={() => onMetaboxDirty?.()} />;
     }
 
     return null;

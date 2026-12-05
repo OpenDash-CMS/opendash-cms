@@ -174,7 +174,7 @@ async fn actual_sql_byte_limits_precede_authentication() {
 
 #[tokio::test]
 async fn current_and_historical_schema_restore_but_tampered_objects_reject() {
-    for version in [33, 69, 72, 73, 74, 75] {
+    for version in [33, 69, 72, 73, 74, 75, 76] {
         let fixture = Fixture::new();
         let mut conn = fixture.connection().await;
         let base = compiled_migrator();
@@ -271,6 +271,25 @@ async fn sanitize_restored_db_copy_wipes_oauth_tables() {
     .execute(&mut conn)
     .await
     .unwrap();
+    sqlx::query(
+        "INSERT INTO customers(email,password_hash,display_name) VALUES('restore@example.com','hash','Restore User')",
+    )
+    .execute(&mut conn)
+    .await
+    .unwrap();
+    let cid: i64 =
+        sqlx::query_scalar("SELECT id FROM customers WHERE email = 'restore@example.com'")
+            .fetch_one(&mut conn)
+            .await
+            .unwrap();
+    sqlx::query(
+        "INSERT INTO customer_sessions(token_hash, customer_id, csrf_token, expires_at)
+         VALUES('cust_sess_hash1', ?, 'csrf1', '2099-01-01T00:00:00Z')",
+    )
+    .bind(cid)
+    .execute(&mut conn)
+    .await
+    .unwrap();
     conn.close().await.unwrap();
 
     validate_and_rebase_copy(&fixture.db()).await.unwrap();
@@ -280,6 +299,10 @@ async fn sanitize_restored_db_copy_wipes_oauth_tables() {
         ("oauth_clients", "SELECT COUNT(*) FROM oauth_clients"),
         ("oauth_auth_codes", "SELECT COUNT(*) FROM oauth_auth_codes"),
         ("oauth_tokens", "SELECT COUNT(*) FROM oauth_tokens"),
+        (
+            "customer_sessions",
+            "SELECT COUNT(*) FROM customer_sessions",
+        ),
     ] {
         let count: i64 = sqlx::query_scalar(sql)
             .fetch_one(&mut reopened)
@@ -287,5 +310,13 @@ async fn sanitize_restored_db_copy_wipes_oauth_tables() {
             .unwrap();
         assert_eq!(count, 0, "restore sanitation must wipe {table}");
     }
+    let retained_customers: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM customers")
+        .fetch_one(&mut reopened)
+        .await
+        .unwrap();
+    assert_eq!(
+        retained_customers, 1,
+        "restore sanitation must keep customers"
+    );
     reopened.close().await.unwrap();
 }

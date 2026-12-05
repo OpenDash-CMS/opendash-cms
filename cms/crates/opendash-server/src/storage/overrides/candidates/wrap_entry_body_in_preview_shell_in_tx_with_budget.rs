@@ -153,7 +153,7 @@ pub(in crate::storage) async fn wrap_entry_body_in_preview_shell_with_budget(
         TemplateResolution::ActiveTheme { target_key, .. } => {
             is_canvas_resolved_key(active.as_ref(), target_key)
         }
-        TemplateResolution::CoreFallback => false,
+        TemplateResolution::PluginFallback { .. } | TemplateResolution::CoreFallback => false,
     };
     let mut shell_part_docs = Vec::new();
     if !canvas_layout {
@@ -186,7 +186,7 @@ pub(in crate::storage) async fn wrap_entry_body_in_preview_shell_with_budget(
         TemplateResolution::ActiveTheme { target_key, .. } => {
             is_canvas_resolved_key(active.as_ref(), target_key)
         }
-        TemplateResolution::CoreFallback => false,
+        TemplateResolution::PluginFallback { .. } | TemplateResolution::CoreFallback => false,
     };
     let effective_target = match &resolution {
         TemplateResolution::DbOverride(override_rec) => override_rec.target.clone(),
@@ -250,7 +250,9 @@ pub(in crate::storage) async fn wrap_entry_body_in_preview_shell_with_budget(
         TemplateResolution::ActiveTheme { target_key, html } => {
             (Some((target_key.as_str(), html.as_str())), None)
         }
-        TemplateResolution::CoreFallback => (None, None),
+        TemplateResolution::PluginFallback { .. } | TemplateResolution::CoreFallback => {
+            (None, None)
+        }
     };
     let rendered = render_preview_document(
         db,

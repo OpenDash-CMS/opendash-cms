@@ -102,6 +102,81 @@ pub(super) const OD_BOOTSTRAP_SDK_EXT_JS: &str = r#"
           return _invoke(req).data;
         },
       }),
+      customer: Object.freeze({
+        get(idOrOpts) {
+          const req = (idOrOpts && typeof idOrOpts === "object")
+            ? {
+                op: "customer_get",
+                id: idOrOpts.id != null ? Number(idOrOpts.id) : undefined,
+                email: idOrOpts.email != null ? String(idOrOpts.email) : undefined,
+              }
+            : { op: "customer_get", id: Number(idOrOpts) };
+          const d = _invoke(req).data;
+          return d ? d.customer : null;
+        },
+        getByEmail(email) {
+          const d = _invoke({ op: "customer_get", email: String(email == null ? "" : email) }).data;
+          return d ? d.customer : null;
+        },
+        list(opts) {
+          const o = opts && typeof opts === "object" ? opts : {};
+          return _invoke({
+            op: "customer_list",
+            search: o.search != null ? String(o.search) : undefined,
+            status: o.status != null ? String(o.status) : undefined,
+            limit: o.limit != null ? Number(o.limit) : undefined,
+            offset: o.offset != null ? Number(o.offset) : undefined,
+          }).data;
+        },
+        create(opts) {
+          const o = opts && typeof opts === "object" ? opts : {};
+          const req = {
+            op: "customer_create",
+            email: String(o.email == null ? "" : o.email),
+            password: String(o.password == null ? "" : o.password),
+          };
+          const dn = o.display_name !== undefined ? o.display_name : o.displayName;
+          if (dn !== undefined && dn !== null) req.display_name = String(dn);
+          if (o.meta && typeof o.meta === "object") req.meta = o.meta;
+          return _invoke(req).data.customer;
+        },
+        update(id, patch) {
+          const p = patch && typeof patch === "object" ? patch : {};
+          const req = { op: "customer_update", id: Number(id) };
+          const dn = p.display_name !== undefined ? p.display_name : p.displayName;
+          if (dn !== undefined && dn !== null) req.display_name = String(dn);
+          if (p.status !== undefined && p.status !== null) req.status = String(p.status);
+          const ev = p.email_verified !== undefined ? p.email_verified : p.emailVerified;
+          if (typeof ev === "boolean") req.email_verified = ev;
+          if (p.meta && typeof p.meta === "object") req.meta = p.meta;
+          if (typeof (p.merge_meta !== undefined ? p.merge_meta : p.mergeMeta) === "boolean") {
+            req.merge_meta = Boolean(p.merge_meta !== undefined ? p.merge_meta : p.mergeMeta);
+          }
+          return _invoke(req).data.customer;
+        },
+        updateMeta(id, metaPatch, merge) {
+          return _invoke({
+            op: "customer_update",
+            id: Number(id),
+            meta: metaPatch && typeof metaPatch === "object" ? metaPatch : {},
+            merge_meta: merge === undefined ? true : Boolean(merge),
+          }).data.customer;
+        },
+        verifyPassword(email, password) {
+          return _invoke({
+            op: "customer_verify_password",
+            email: String(email == null ? "" : email),
+            password: String(password == null ? "" : password),
+          }).data;
+        },
+      }),
+      renderTemplate(name, data) {
+        return _invoke({
+          op: "template_render",
+          template: String(name == null ? "" : name),
+          data: data !== undefined && data !== null ? data : {},
+        }).data;
+      },
     };
   };
 })();
