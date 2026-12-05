@@ -7,7 +7,7 @@ use opendash_core::{
 use serde_json::Value;
 
 use super::{
-    blocks_layout::{NativeParentInfo, responsive_str_cascade},
+    blocks_layout::NativeParentInfo,
     blocks_leaf_content::{
         LeafOptionEnv, render_badge, render_button, render_divider, render_heading, render_text,
     },

@@ -7,7 +7,7 @@ use opendash_core::{
 use serde_json::Value;
 
 use super::{
-    blocks_layout::{NativeParentInfo, responsive_str_cascade, spacing_classes_or_attr},
+    blocks_layout::{responsive_str_cascade, spacing_classes_or_attr},
     blocks_leaf::{link_props, link_rel, str_prop},
     render::escape_html,
 };

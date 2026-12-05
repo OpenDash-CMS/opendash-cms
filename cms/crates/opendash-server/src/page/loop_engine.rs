@@ -1,5 +1,3 @@
-use std::collections::BTreeMap;
-
 use opendash_core::{
     builder::{BlockNode, MAX_LOOP_ITEMS_PER_REQUEST},
     content::EffectiveContentSchema,

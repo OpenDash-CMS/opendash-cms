@@ -49,36 +49,47 @@ async fn manual_list_mixed_cpt_fences_locale_translation_and_dedup() {
         .execute(&mut *tx)
         .await
         .unwrap();
-    for (code, label, enabled, is_def, pos) in [
-        ("en", "English", 1, 1, 1),
-        ("vi", "Tiếng Việt", 1, 0, 2),
-        ("fr", "Français", 0, 0, 3),
-    ] {
+    for (code, label, enabled, pos) in [("en", "English", 1, 2), ("fr", "Français", 0, 3)] {
         sqlx::query(
-            "INSERT INTO site_locales(code, label, native_label, enabled, is_default, position)
-             VALUES (?, ?, ?, ?, ?, ?)
-             ON CONFLICT(code) DO UPDATE SET enabled = excluded.enabled, is_default = excluded.is_default",
+            "INSERT INTO site_locales(code, bcp47_tag, label, direction, enabled, is_default, position)
+             VALUES (?, ?, ?, 'ltr', ?, 0, ?)
+             ON CONFLICT(code) DO UPDATE SET enabled = excluded.enabled",
         )
         .bind(code)
-        .bind(label)
+        .bind(code)
         .bind(label)
         .bind(enabled)
-        .bind(is_def)
         .bind(pos)
         .execute(&mut *tx)
         .await
         .unwrap();
     }
 
-    sqlx::query(
-        "INSERT INTO content_types(key, definition_json, owner_kind, provider_status, declaration_state, version)
-         VALUES
-           ('product', '{\"key\":\"product\",\"label\":\"Product\",\"settings\":{\"public\":true,\"has_archive\":true,\"publication_mode\":\"draft_publish\",\"supports\":[\"fields\"],\"taxonomies\":[]}}', 'user', 'active', 'declared', 1),
-           ('internal_note', '{\"key\":\"internal_note\",\"label\":\"Internal\",\"settings\":{\"public\":false,\"has_archive\":false,\"publication_mode\":\"draft_publish\",\"supports\":[],\"taxonomies\":[]}}', 'user', 'active', 'declared', 1)",
-    )
-    .execute(&mut *tx)
-    .await
-    .unwrap();
+    for (key, label, public, has_archive) in [
+        ("product", "Product", true, true),
+        ("internal_note", "Internal", false, false),
+    ] {
+        let def = opendash_core::content::ContentTypeDefinition {
+            key: key.to_owned(),
+            label: label.to_owned(),
+            singular_label: None,
+            description: None,
+            settings: opendash_core::content::ContentTypeSettings {
+                public,
+                has_archive,
+                ..Default::default()
+            },
+        };
+        sqlx::query(
+            "INSERT INTO content_types(key, definition_json, owner_kind, provider_status, declaration_state, version)
+             VALUES (?, ?, 'user', 'active', 'declared', 1)",
+        )
+        .bind(key)
+        .bind(serde_json::to_string(&def).unwrap())
+        .execute(&mut *tx)
+        .await
+        .unwrap();
+    }
 
     async fn insert_entry(
         tx: &mut sqlx::Transaction<'_, sqlx::Sqlite>,

@@ -18,7 +18,7 @@
     {
       "key": "cards_3col",
       "title": "3-Column Cards Grid",
-      "icon": "list",
+      "icon": "book-open",
       "props": {
         "layout": "grid",
         "columns": {
@@ -77,7 +77,7 @@
     {
       "key": "minimal_list",
       "title": "Minimal Editorial List",
-      "icon": "list",
+      "icon": "menu",
       "props": {
         "layout": "list",
         "columns": {
@@ -124,7 +124,7 @@
     {
       "key": "featured_2col",
       "title": "2-Column Featured Spotlight",
-      "icon": "list",
+      "icon": "sparkles",
       "props": {
         "layout": "grid",
         "columns": {
@@ -156,7 +156,7 @@
               "props": {
                 "text": "Featured",
                 "variant": "subtle",
-                "tone": "brand",
+                "tone": "primary",
                 "size": "sm"
               }
             },

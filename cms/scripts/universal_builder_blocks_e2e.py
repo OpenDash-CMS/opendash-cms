@@ -362,7 +362,7 @@ def run_suite(binary: pathlib.Path, checks: list[str]) -> dict:
                                     "block_id": "core/stack",
                                     "props": {"surface": "subtle", "radius": "theme", "max_width": "lg", "center_box": True, "gap": {"desktop": 16}},
                                     "children": [
-                                        {"id": "hero-badge", "block_id": "core/badge", "props": {"text": "New Release", "variant": "eyebrow", "tone": "brand", "size": "sm"}},
+                                        {"id": "hero-badge", "block_id": "core/badge", "props": {"text": "New Release", "variant": "eyebrow", "tone": "primary", "size": "sm"}},
                                         {"id": "hero-h1", "block_id": "core/heading", "props": {"level": "h1", "text": "Universal SaaS Platform", "size": {"desktop": "display"}, "weight": "semibold", "max_width": "wide"}},
                                         {"id": "hero-lead", "block_id": "core/text", "props": {"content": "<p>Adaptive dark surfaces powered by design tokens.</p>", "tone": "lead"}},
                                         {"id": "hero-div", "block_id": "core/divider", "props": {}},
@@ -399,7 +399,7 @@ def run_suite(binary: pathlib.Path, checks: list[str]) -> dict:
                                         "block_id": "core/loop-item",
                                         "props": {"surface_style": "bordered", "card_link_to_entry": True},
                                         "children": [
-                                            {"id": "cli-badge", "block_id": "core/badge", "props": {"text": "Curated", "variant": "subtle", "tone": "brand", "size": "sm"}},
+                                            {"id": "cli-badge", "block_id": "core/badge", "props": {"text": "Curated", "variant": "subtle", "tone": "primary", "size": "sm"}},
                                             {"id": "cli-title", "block_id": "core/entry-title", "props": {"tag": "h3", "size": {"desktop": "lg"}}},
                                             {"id": "cli-price", "block_id": "core/entry-field", "props": {"field_key": "price"}},
                                         ],

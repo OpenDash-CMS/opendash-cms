@@ -27,9 +27,11 @@ const CORE_DIRS: &[&str] = &[
     "stack",
     "heading",
     "text",
+    "html",
     "image",
     "video",
     "button",
+    "badge",
     "list",
     "contact-form",
     "pattern-ref",
@@ -38,6 +40,10 @@ const CORE_DIRS: &[&str] = &[
     "divider",
     "banner",
     "card",
+    "stats",
+    "testimonial",
+    "logo-strip",
+    "feature-list",
     "accordion",
     "accordion-item",
     "tabs",
@@ -330,7 +336,7 @@ fn core_catalog_tailwind_budget_and_ast_v1_invariants() {
     }
     assert_eq!(
         (native_count, csec_count, catalog.iter().count()),
-        (43, 5, 48)
+        (45, 9, 54)
     );
     validate_block_catalog_templates(&catalog).unwrap();
 

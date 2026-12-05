@@ -1,5 +1,3 @@
-use std::collections::BTreeMap;
-
 use opendash_core::{
     builder::{BlockNode, BuilderDocument},
     registry::{DeclarationState, ProviderStatus},
