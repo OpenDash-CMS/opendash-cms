@@ -26,6 +26,7 @@ import zipfile
 SKILL_NAMES = (
     "opendash-stitch-to-theme",
     "opendash-theme-authoring",
+    "opendash-plugin-authoring",
     "opendash-theme-qa",
 )
 MARKDOWN_LINK_RE = re.compile(r"\]\(([^)]+)\)")
@@ -179,6 +180,7 @@ class _SelfTests(unittest.TestCase):
             self.assertIn("opendash-theme-kit/rules/AGENTS.md", names)
             self.assertIn("opendash-theme-kit/skills/opendash-stitch-to-theme/SKILL.md", names)
             self.assertIn("opendash-theme-kit/skills/opendash-theme-authoring/SKILL.md", names)
+            self.assertIn("opendash-theme-kit/skills/opendash-plugin-authoring/SKILL.md", names)
             self.assertIn("opendash-theme-kit/skills/opendash-theme-qa/SKILL.md", names)
 
             # Confirm broken link detection works
