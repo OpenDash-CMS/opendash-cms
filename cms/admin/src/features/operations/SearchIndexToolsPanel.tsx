@@ -11,8 +11,6 @@ import {
 } from '../../api/operations.ts';
 import { AdminAlert, AdminBadge, AdminButton } from '../../components/AdminPrimitives.tsx';
 
-const PANEL_CARD_CLASS = 'rounded-xl border border-zinc-200 bg-white p-5 shadow-2xs';
-
 interface SearchIndexToolsPanelProps {
   csrfToken: string | null;
   onApiError: (error: unknown) => void;
@@ -89,88 +87,87 @@ export const SearchIndexToolsPanel: React.FC<SearchIndexToolsPanelProps> = ({
   };
 
   return (
-    <div className="min-w-0 space-y-5" data-testid="search-index-tools-panel">
-      <section className={PANEL_CARD_CLASS}>
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 className="text-base font-semibold text-zinc-900">{__("Search index")}</h2>
-            <p className="mt-1 text-sm text-zinc-600">
-              {__("Inspect SQLite FTS5 coverage across published public entries and rebuild the index on demand.")}
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <AdminButton
-              variant="secondary"
-              size="sm"
-              disabled={loading || reindexing}
-              onClick={() => { void loadStatus(); }}
-              data-testid="search-index-refresh-btn"
-            >
-              {__("Refresh")}
-            </AdminButton>
-            <AdminButton
-              variant="primary"
-              size="sm"
-              disabled={loading || !status || reindexing || !csrfToken || Boolean(status?.maintenance_active)}
-              onClick={() => { void handleReindex(); }}
-              data-testid="search-index-rebuild-btn"
-            >
-              {reindexing ? __("Rebuilding search index...") : __("Rebuild search index")}
-            </AdminButton>
-          </div>
+    <section className="min-w-0 space-y-5" data-testid="search-index-tools-panel">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-widest text-od-accent">{__("Utilities")}</p>
+          <h2 className="mt-1 text-2xl font-bold tracking-tight text-zinc-950">{__("Search index")}</h2>
+          <p className="mt-1 text-sm text-zinc-600">
+            {__("Inspect SQLite FTS5 coverage across published public entries and rebuild the index on demand.")}
+          </p>
         </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <AdminButton
+            variant="secondary"
+            size="sm"
+            loading={loading}
+            disabled={reindexing}
+            onClick={() => { void loadStatus(); }}
+            data-testid="search-index-refresh-btn"
+          >
+            {__("Refresh")}
+          </AdminButton>
+          <AdminButton
+            variant="primary"
+            size="sm"
+            loading={reindexing}
+            disabled={loading || !status || !csrfToken || Boolean(status?.maintenance_active)}
+            onClick={() => { void handleReindex(); }}
+            data-testid="search-index-rebuild-btn"
+          >
+            {reindexing ? __("Rebuilding search index...") : __("Rebuild search index")}
+          </AdminButton>
+        </div>
+      </div>
 
-        {loading && <p role="status" className="mt-3 text-sm text-zinc-500">{__("Loading search index status…")}</p>}
-        {notice && (
-          <div className="mt-4" role="status" data-testid="search-index-notice">
-            <AdminAlert tone="success">{notice}</AdminAlert>
-          </div>
-        )}
-        {errorBanner && (
-          <div className="mt-4" role="alert" data-testid="search-index-error">
-            <AdminAlert tone="error">{errorBanner}</AdminAlert>
-          </div>
-        )}
-        {status?.maintenance_active && (
-          <div className="mt-4" role="status" data-testid="search-index-maintenance-warning">
-            <AdminAlert tone="warning">
-              {__("Maintenance mode is active on this site. Reindex will stay disabled until it finishes.")}
-            </AdminAlert>
-          </div>
-        )}
+      {loading && <p role="status" className="text-sm text-zinc-500">{__("Loading search index status…")}</p>}
+      {notice && (
+        <AdminAlert tone="success" data-testid="search-index-notice">
+          {notice}
+        </AdminAlert>
+      )}
+      {errorBanner && (
+        <AdminAlert tone="error" data-testid="search-index-error">
+          {errorBanner}
+        </AdminAlert>
+      )}
+      {status?.maintenance_active && (
+        <AdminAlert tone="warning" data-testid="search-index-maintenance-warning">
+          {__("Maintenance mode is active on this site. Reindex will stay disabled until it finishes.")}
+        </AdminAlert>
+      )}
 
-        {status && (
-          <dl className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-3">
-            <div className="rounded-lg border border-zinc-200 bg-zinc-50 p-3.5">
-              <dt className="text-xs font-medium text-zinc-600">{__("Indexed documents")}</dt>
-              <dd className="ml-0 mt-1 text-2xl font-semibold text-zinc-900" data-testid="search-indexed-count">
-                {status.indexed_documents}
-              </dd>
-            </div>
-            <div className="rounded-lg border border-zinc-200 bg-zinc-50 p-3.5">
-              <dt className="text-xs font-medium text-zinc-600">{__("Eligible published entries")}</dt>
-              <dd className="ml-0 mt-1 text-2xl font-semibold text-zinc-900" data-testid="search-eligible-count">
-                {status.eligible_published_entries}
-              </dd>
-            </div>
-            <div className="rounded-lg border border-zinc-200 bg-zinc-50 p-3.5">
-              <dt className="text-xs font-medium text-zinc-600">{__("Status")}</dt>
-              <dd className="ml-0 mt-2" data-testid="search-sync-badge">
-                <AdminBadge tone={status.in_sync ? 'success' : 'warning'}>
-                  {status.in_sync ? __("In sync") : __("Out of sync")}
-                </AdminBadge>
-              </dd>
-            </div>
-          </dl>
-        )}
-      </section>
+      {status && (
+        <dl className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <div className="flex flex-col justify-between rounded-xl border border-zinc-200 bg-zinc-50 p-3.5">
+            <dt className="text-xs font-medium text-zinc-600">{__("Indexed documents")}</dt>
+            <dd className="ml-0 mt-1 text-2xl font-semibold tabular-nums text-zinc-950" data-testid="search-indexed-count">
+              {status.indexed_documents}
+            </dd>
+          </div>
+          <div className="flex flex-col justify-between rounded-xl border border-zinc-200 bg-zinc-50 p-3.5">
+            <dt className="text-xs font-medium text-zinc-600">{__("Eligible published entries")}</dt>
+            <dd className="ml-0 mt-1 text-2xl font-semibold tabular-nums text-zinc-950" data-testid="search-eligible-count">
+              {status.eligible_published_entries}
+            </dd>
+          </div>
+          <div className="flex flex-col justify-between rounded-xl border border-zinc-200 bg-zinc-50 p-3.5">
+            <dt className="text-xs font-medium text-zinc-600">{__("Status")}</dt>
+            <dd className="ml-0 mt-2" data-testid="search-sync-badge">
+              <AdminBadge tone={status.in_sync ? 'success' : 'warning'}>
+                {status.in_sync ? __("In sync") : __("Out of sync")}
+              </AdminBadge>
+            </dd>
+          </div>
+        </dl>
+      )}
 
-      <section className={PANEL_CARD_CLASS}>
-        <h3 className="text-sm font-semibold text-zinc-900">{__("Last reindex job")}</h3>
+      <div className="space-y-2 rounded-xl border border-zinc-200 bg-zinc-50/50 p-4">
+        <h3 className="text-sm font-semibold text-zinc-950">{__("Last reindex job")}</h3>
         {status?.last_job ? (
-          <div className="mt-3 space-y-1.5 text-sm text-zinc-700" data-testid="search-last-job">
+          <div className="space-y-1.5 text-sm text-zinc-700" data-testid="search-last-job">
             <div className="flex flex-wrap items-center gap-2">
-              <code className="rounded bg-zinc-100 px-1.5 py-0.5 text-xs">{status.last_job.id}</code>
+              <code className="break-all rounded border border-zinc-200 bg-white px-1.5 py-0.5 font-mono text-xs text-zinc-800">{status.last_job.id}</code>
               <AdminBadge tone={status.last_job.state === 'succeeded' ? 'success' : status.last_job.state === 'failed' ? 'danger' : 'neutral'}>
                 {enumLabel(status.last_job.state)}
               </AdminBadge>
@@ -188,9 +185,9 @@ export const SearchIndexToolsPanel: React.FC<SearchIndexToolsPanelProps> = ({
             )}
           </div>
         ) : (
-          <p className="mt-2 text-sm text-zinc-500">{__("No reindex jobs recorded yet.")}</p>
+          <p className="text-sm text-zinc-500">{__("No reindex jobs recorded yet.")}</p>
         )}
-      </section>
-    </div>
+      </div>
+    </section>
   );
 };
