@@ -151,8 +151,7 @@ impl ResolvedEnqueuedAssets {
         let Some(raw_override) = site_options.get("_design_tokens_override") else {
             return;
         };
-        let Ok(override_tokens) =
-            serde_json::from_value::<ThemeDesignTokens>(raw_override.clone())
+        let Ok(override_tokens) = serde_json::from_value::<ThemeDesignTokens>(raw_override.clone())
         else {
             return;
         };

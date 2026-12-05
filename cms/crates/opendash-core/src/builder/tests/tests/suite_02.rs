@@ -511,7 +511,9 @@ fn manual_list_and_six_column_validation_rules() {
         schema_version: 1,
         blocks: vec![node("dyn-default", "core/list", json!({}), vec![])],
     };
-    stripped_dyn.validate_for_save(&catalog, &entry, None).unwrap();
+    stripped_dyn
+        .validate_for_save(&catalog, &entry, None)
+        .unwrap();
 
     for bad_props in [
         json!({ "query_mode": "manual" }),

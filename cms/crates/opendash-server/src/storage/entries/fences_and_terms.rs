@@ -283,7 +283,10 @@ pub(in crate::storage::entries) async fn hydrate_full_entry_rows_in_tx(
 
     let mut entries = Vec::with_capacity(rows.len());
     for row in rows {
-        let row_key = (row.content_type_key.clone(), row.translation_group_id.clone());
+        let row_key = (
+            row.content_type_key.clone(),
+            row.translation_group_id.clone(),
+        );
         let mut record = decode_row((
             row.id,
             row.content_type_key,

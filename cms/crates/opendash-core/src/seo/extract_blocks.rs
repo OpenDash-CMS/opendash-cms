@@ -61,12 +61,7 @@ pub(super) fn blocks(
     }
 }
 
-fn extract_block_node(
-    doc: &mut SeoAnalysisDocument,
-    node: &Value,
-    props: &Value,
-    p: &str,
-) {
+fn extract_block_node(doc: &mut SeoAnalysisDocument, node: &Value, props: &Value, p: &str) {
     match node.get("block_id").and_then(Value::as_str).unwrap_or("") {
         "core/heading" => {
             if doc.headings.len() < 200 {

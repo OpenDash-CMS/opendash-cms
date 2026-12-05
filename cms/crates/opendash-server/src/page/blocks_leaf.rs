@@ -16,7 +16,11 @@ use super::{
 };
 use crate::{error::ApiError, error::ApiResult, template_sec::RenderBudget};
 
-pub(super) fn str_prop<'a>(props: &'a BTreeMap<String, Value>, key: &str, default: &'a str) -> &'a str {
+pub(super) fn str_prop<'a>(
+    props: &'a BTreeMap<String, Value>,
+    key: &str,
+    default: &'a str,
+) -> &'a str {
     props
         .get(key)
         .and_then(Value::as_str)

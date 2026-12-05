@@ -160,13 +160,8 @@ pub fn call_tool(name: &str, args: &Value) -> Value {
             }
         }
         "theme_scaffold" => run_theme_scaffold(args),
-        "site_info"
-        | "blueprint_apply"
-        | "content_list"
-        | "content_upsert"
-        | "diagnostics_get"
-        | "list_blocks"
-        | "get_block_schema" => run_live_http_tool(name, args),
+        "site_info" | "blueprint_apply" | "content_list" | "content_upsert" | "diagnostics_get"
+        | "list_blocks" | "get_block_schema" => run_live_http_tool(name, args),
         _ => text_err(format!("Unknown tool: {name}")),
     }
 }

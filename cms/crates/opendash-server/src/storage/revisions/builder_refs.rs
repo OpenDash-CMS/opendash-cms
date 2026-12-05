@@ -205,11 +205,13 @@ pub(super) async fn inspect_builder_doc_refs(
                     .await?
                     .contains(opt_key)
             {
-                report.missing_dynamic_options.push(MissingDynamicOptionRef {
-                    source: "theme_options".to_owned(),
-                    value: opt_key.to_owned(),
-                    field_path: "option_key".to_owned(),
-                });
+                report
+                    .missing_dynamic_options
+                    .push(MissingDynamicOptionRef {
+                        source: "theme_options".to_owned(),
+                        value: opt_key.to_owned(),
+                        field_path: "option_key".to_owned(),
+                    });
             }
         }
 

@@ -212,7 +212,8 @@ pub(super) async fn handle_list_blocks(state: &AppState, args: &Value) -> Value 
             .filter(|(_, e)| {
                 let schema = &e.descriptor.schema;
                 category.is_none_or(|c| category_str(schema) == c)
-                    && context.is_none_or(|ctx| context_matches(schema.allowed_contexts.as_deref(), ctx))
+                    && context
+                        .is_none_or(|ctx| context_matches(schema.allowed_contexts.as_deref(), ctx))
             })
             .map(|(id, e)| {
                 json!({

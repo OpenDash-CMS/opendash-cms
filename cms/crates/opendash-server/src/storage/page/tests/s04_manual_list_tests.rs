@@ -120,13 +120,83 @@ async fn manual_list_mixed_cpt_fences_locale_translation_and_dedup() {
         id
     }
 
-    let post_en = insert_entry(&mut tx, "post", "en-post", "EN Post", "en", "tg-1", "published", false).await;
-    let prod_en = insert_entry(&mut tx, "product", "prod-en", "EN Product", "en", "tg-p", "published", false).await;
-    let prod_vi = insert_entry(&mut tx, "product", "prod-vi", "VI Product", "vi", "tg-p", "published", false).await;
-    let draft_en = insert_entry(&mut tx, "post", "draft-post", "Draft Post", "en", "tg-d", "draft", false).await;
-    let trashed_en = insert_entry(&mut tx, "post", "trash-post", "Trash Post", "en", "tg-t", "published", true).await;
-    let priv_en = insert_entry(&mut tx, "internal_note", "priv-1", "Private", "en", "tg-pr", "published", false).await;
-    let fr_dis = insert_entry(&mut tx, "post", "fr-post", "FR Post", "fr", "tg-fr", "published", false).await;
+    let post_en = insert_entry(
+        &mut tx,
+        "post",
+        "en-post",
+        "EN Post",
+        "en",
+        "tg-1",
+        "published",
+        false,
+    )
+    .await;
+    let prod_en = insert_entry(
+        &mut tx,
+        "product",
+        "prod-en",
+        "EN Product",
+        "en",
+        "tg-p",
+        "published",
+        false,
+    )
+    .await;
+    let prod_vi = insert_entry(
+        &mut tx,
+        "product",
+        "prod-vi",
+        "VI Product",
+        "vi",
+        "tg-p",
+        "published",
+        false,
+    )
+    .await;
+    let draft_en = insert_entry(
+        &mut tx,
+        "post",
+        "draft-post",
+        "Draft Post",
+        "en",
+        "tg-d",
+        "draft",
+        false,
+    )
+    .await;
+    let trashed_en = insert_entry(
+        &mut tx,
+        "post",
+        "trash-post",
+        "Trash Post",
+        "en",
+        "tg-t",
+        "published",
+        true,
+    )
+    .await;
+    let priv_en = insert_entry(
+        &mut tx,
+        "internal_note",
+        "priv-1",
+        "Private",
+        "en",
+        "tg-pr",
+        "published",
+        false,
+    )
+    .await;
+    let fr_dis = insert_entry(
+        &mut tx,
+        "post",
+        "fr-post",
+        "FR Post",
+        "fr",
+        "tg-fr",
+        "published",
+        false,
+    )
+    .await;
 
     let doc = BuilderDocument {
         schema_version: 1,
@@ -146,14 +216,10 @@ async fn manual_list_mixed_cpt_fences_locale_translation_and_dedup() {
 
     let mut pages = BTreeMap::new();
     pages.insert("manual-1".into(), 2);
-    let resolved = crate::storage::builder::resolve_lists_in_tx_for_locale(
-        &mut tx,
-        &doc,
-        &pages,
-        Some("vi"),
-    )
-    .await
-    .unwrap();
+    let resolved =
+        crate::storage::builder::resolve_lists_in_tx_for_locale(&mut tx, &doc, &pages, Some("vi"))
+            .await
+            .unwrap();
     match resolved.get("manual-1").unwrap() {
         crate::storage::builder::ResolvedList::Page {
             page,

@@ -155,7 +155,6 @@ pub(super) fn append_text(doc: &mut SeoAnalysisDocument, s: &str) {
     doc.text.extend(s.chars().take(100_000));
 }
 
-
 /// A bounded attribute tokenizer; never executes or rewrites markup.
 pub fn html_attributes(tag: &str) -> BTreeMap<String, String> {
     let mut rest = tag

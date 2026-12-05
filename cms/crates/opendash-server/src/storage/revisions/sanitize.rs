@@ -354,7 +354,9 @@ fn clean_field_map_with_root(
             }
             FieldType::Text => {
                 if is_block
-                    && let Some(bad_vals) = ctx.missing_dynamic.get(&(field_path.as_str(), "theme_options"))
+                    && let Some(bad_vals) = ctx
+                        .missing_dynamic
+                        .get(&(field_path.as_str(), "theme_options"))
                     && let Some(val) = values.get_mut(spec.key.as_str())
                     && val
                         .as_str()

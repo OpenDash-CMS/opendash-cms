@@ -438,7 +438,10 @@ pub async fn list_published_entries_by_ids_in_tx(
         .await?;
         for trow in t_rows {
             translations.insert(
-                (trow.content_type_key.clone(), trow.translation_group_id.clone()),
+                (
+                    trow.content_type_key.clone(),
+                    trow.translation_group_id.clone(),
+                ),
                 trow,
             );
         }
@@ -452,7 +455,10 @@ pub async fn list_published_entries_by_ids_in_tx(
         };
         let resolved = if src.locale != active_locale {
             translations
-                .get(&(src.content_type_key.clone(), src.translation_group_id.clone()))
+                .get(&(
+                    src.content_type_key.clone(),
+                    src.translation_group_id.clone(),
+                ))
                 .unwrap_or(src)
         } else {
             src

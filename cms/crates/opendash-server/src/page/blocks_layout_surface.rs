@@ -14,13 +14,17 @@ pub(super) fn has_spacing_axis(
     let Some(Value::Object(obj)) = props.get(field_key) else {
         return false;
     };
-    if axes.iter().any(|axis| obj.get(*axis).is_some_and(Value::is_number)) {
+    if axes
+        .iter()
+        .any(|axis| obj.get(*axis).is_some_and(Value::is_number))
+    {
         return true;
     }
     ["desktop", "tablet", "mobile"].into_iter().any(|vp| {
-        obj.get(vp)
-            .and_then(Value::as_object)
-            .is_some_and(|inner| axes.iter().any(|axis| inner.get(*axis).is_some_and(Value::is_number)))
+        obj.get(vp).and_then(Value::as_object).is_some_and(|inner| {
+            axes.iter()
+                .any(|axis| inner.get(*axis).is_some_and(Value::is_number))
+        })
     })
 }
 

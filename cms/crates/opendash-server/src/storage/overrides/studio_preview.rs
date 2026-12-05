@@ -350,8 +350,9 @@ pub(in crate::storage) fn preview_enqueued_styles(
     route: EnqueueCondition,
     site_options: &BTreeMap<String, serde_json::Value>,
 ) -> ResolvedEnqueuedAssets {
-    let mut resolved =
-        active.map_or_else(ResolvedEnqueuedAssets::default, |a| a.enqueued_assets(route));
+    let mut resolved = active.map_or_else(ResolvedEnqueuedAssets::default, |a| {
+        a.enqueued_assets(route)
+    });
     resolved.apply_design_tokens_override(
         active.and_then(|a| a.manifest.design_tokens.as_ref()),
         site_options,

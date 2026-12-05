@@ -135,9 +135,9 @@ pub(super) async fn resolve_manual_list_in_tx(
                 .collect()
         })
         .unwrap_or_default();
-    let entries =
-        entries::list_published_entries_by_ids_in_tx(tx, &raw_ids, active_locale).await?;
-    let items = super::hydrate_list_items_in_tx(tx, "", &entries, hydration_opts, is_preview).await?;
+    let entries = entries::list_published_entries_by_ids_in_tx(tx, &raw_ids, active_locale).await?;
+    let items =
+        super::hydrate_list_items_in_tx(tx, "", &entries, hydration_opts, is_preview).await?;
     let hydrated_entries = if has_loop_item {
         let projection = opendash_core::builder::inspect_loop_projection_nodes(&node.children);
         Some(

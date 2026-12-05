@@ -405,6 +405,9 @@ mod tests {
         assert!(docs.contains("get_block_schema"));
 
         let builder_schema = schema_json_for_kind("builder").expect("builder schema");
-        assert_eq!(builder_schema["required"], json!(["schema_version", "blocks"]));
+        assert_eq!(
+            builder_schema["required"],
+            json!(["schema_version", "blocks"])
+        );
     }
 }

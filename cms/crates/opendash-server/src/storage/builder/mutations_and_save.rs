@@ -30,7 +30,10 @@ fn collect_logo_strip_item_images_rec<'a>(
 ) {
     for node in nodes {
         if node.block_id == "core/logo-strip"
-            && let Some(items) = node.props.get("items").and_then(serde_json::Value::as_array)
+            && let Some(items) = node
+                .props
+                .get("items")
+                .and_then(serde_json::Value::as_array)
         {
             for item in items {
                 if let Some(id) = item

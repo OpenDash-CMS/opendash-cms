@@ -190,7 +190,8 @@ fn collect_active_block_nodes_rec<'a>(
                         arr.iter()
                             .take(24)
                             .filter_map(|v| {
-                                v.as_i64().or_else(|| v.as_str().and_then(|s| s.parse().ok()))
+                                v.as_i64()
+                                    .or_else(|| v.as_str().and_then(|s| s.parse().ok()))
                             })
                             .filter(|id| *id > 0)
                             .collect()
@@ -318,7 +319,8 @@ pub async fn validate_document_block_refs_in_conn(
         if node.block_id != "core/template-part" {
             let needs_list_ctx = !matches!(list_scope, EnclosingListScope::None)
                 && descriptor.schema.fields.iter().any(|f| {
-                    f.options_source == Some(opendash_core::field_schema::SelectOptionsSource::ContextFields)
+                    f.options_source
+                        == Some(opendash_core::field_schema::SelectOptionsSource::ContextFields)
                 });
             let list_ctx_override = if needs_list_ctx {
                 Some(resolve_enclosing_list_context_fields_in_conn(conn, &list_scope).await?)

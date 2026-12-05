@@ -294,7 +294,12 @@ pub(super) fn render_chrome_block(
     let locale = budget.locale.clone();
     let l10n = core_l10n(&locale);
     match node.block_id.as_str() {
-        "core/site-brand" => Ok(Some(render_site_brand(node, td, hydration_media, is_preview))),
+        "core/site-brand" => Ok(Some(render_site_brand(
+            node,
+            td,
+            hydration_media,
+            is_preview,
+        ))),
         "core/language-switcher" => render_language_switcher(node, td, &locale, is_preview, budget)
             .map(Some)
             .map_err(ApiError::bad_request),

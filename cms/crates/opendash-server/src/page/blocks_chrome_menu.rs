@@ -270,7 +270,10 @@ pub(super) fn render_menu_block(
             justify.join(" "),
         );
         let trigger_label = if mobile_trigger == "icon_only" {
-            format!("<span class=\"sr-only\">{}</span>", escape_html(l10n.menu_label.as_ref()))
+            format!(
+                "<span class=\"sr-only\">{}</span>",
+                escape_html(l10n.menu_label.as_ref())
+            )
         } else {
             format!("<span>{}</span>", escape_html(l10n.menu_label.as_ref()))
         };

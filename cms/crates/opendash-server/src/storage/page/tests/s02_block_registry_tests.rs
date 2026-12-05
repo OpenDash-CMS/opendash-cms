@@ -534,8 +534,8 @@ fn embedded_core_blocks_count_and_csec_templates_are_valid() {
     let mut seen_ids = std::collections::BTreeSet::new();
     let mut csec_count = 0usize;
     for (block_json, render_html) in EMBEDDED_CORE_BLOCK_SOURCES {
-        let schema: BlockSchema = serde_json::from_str(block_json)
-            .expect("embedded core block.json must deserialize");
+        let schema: BlockSchema =
+            serde_json::from_str(block_json).expect("embedded core block.json must deserialize");
         schema
             .validate("core")
             .unwrap_or_else(|e| panic!("core block '{}' schema invalid: {e}", schema.id));
@@ -555,5 +555,8 @@ fn embedded_core_blocks_count_and_csec_templates_are_valid() {
                 });
         }
     }
-    assert_eq!(csec_count, 9, "expected 9 CompiledCsec embedded core blocks");
+    assert_eq!(
+        csec_count, 9,
+        "expected 9 CompiledCsec embedded core blocks"
+    );
 }

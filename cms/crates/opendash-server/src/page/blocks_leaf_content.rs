@@ -441,7 +441,13 @@ pub(super) fn render_badge(node: &BlockNode, budget: &mut RenderBudget) -> ApiRe
     let tone = str_prop(&node.props, "tone", "primary");
     let size = str_prop(&node.props, "size", "md");
 
-    let mut cls = vec!["od-badge", "inline-flex", "items-center", "gap-1.5", "font-semibold"];
+    let mut cls = vec![
+        "od-badge",
+        "inline-flex",
+        "items-center",
+        "gap-1.5",
+        "font-semibold",
+    ];
     if variant == "eyebrow" {
         cls.extend(["text-xs", "uppercase", "tracking-wider", "rounded-none"]);
         cls.push(match tone {
@@ -459,20 +465,47 @@ pub(super) fn render_badge(node: &BlockNode, budget: &mut RenderBudget) -> ApiRe
             "px-3 py-1 text-xs"
         });
         match (variant, tone) {
-            ("solid", "neutral") => cls.extend(["bg-od-surface-alt", "text-od-text", "border", "border-od-border"]),
+            ("solid", "neutral") => cls.extend([
+                "bg-od-surface-alt",
+                "text-od-text",
+                "border",
+                "border-od-border",
+            ]),
             ("solid", "contrast") => cls.extend(["bg-od-contrast", "text-od-contrast-text"]),
-            ("solid", "success") => cls.extend(["bg-emerald-500/10", "text-od-text", "border", "border-emerald-500/30"]),
-            ("solid", "warning") => cls.extend(["bg-amber-500/10", "text-od-text", "border", "border-amber-500/30"]),
+            ("solid", "success") => cls.extend([
+                "bg-emerald-500/10",
+                "text-od-text",
+                "border",
+                "border-emerald-500/30",
+            ]),
+            ("solid", "warning") => cls.extend([
+                "bg-amber-500/10",
+                "text-od-text",
+                "border",
+                "border-amber-500/30",
+            ]),
             ("solid", _) => cls.extend(["bg-od-primary", "text-od-primary-text"]),
             ("outline", "contrast") => cls.extend(["border", "border-od-contrast", "text-od-text"]),
             ("outline", "neutral") => cls.extend(["border", "border-od-border", "text-od-muted"]),
-            ("outline", "success") => cls.extend(["border", "border-emerald-500/30", "text-od-text"]),
+            ("outline", "success") => {
+                cls.extend(["border", "border-emerald-500/30", "text-od-text"])
+            }
             ("outline", "warning") => cls.extend(["border", "border-amber-500/30", "text-od-text"]),
             ("outline", _) => cls.extend(["border", "border-od-primary/30", "text-od-primary"]),
             (_, "neutral") => cls.extend(["bg-od-surface-alt", "text-od-muted"]),
             (_, "contrast") => cls.extend(["bg-od-contrast", "text-od-contrast-text"]),
-            (_, "success") => cls.extend(["bg-emerald-500/10", "text-od-text", "border", "border-emerald-500/30"]),
-            (_, "warning") => cls.extend(["bg-amber-500/10", "text-od-text", "border", "border-amber-500/30"]),
+            (_, "success") => cls.extend([
+                "bg-emerald-500/10",
+                "text-od-text",
+                "border",
+                "border-emerald-500/30",
+            ]),
+            (_, "warning") => cls.extend([
+                "bg-amber-500/10",
+                "text-od-text",
+                "border",
+                "border-amber-500/30",
+            ]),
             _ => cls.extend(["bg-od-primary/10", "text-od-primary"]),
         }
     }
