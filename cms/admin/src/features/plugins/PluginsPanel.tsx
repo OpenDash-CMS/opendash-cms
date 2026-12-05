@@ -309,10 +309,11 @@ export const PluginsPanel: React.FC<PluginsPanelProps> = ({
 
   return (
     <div id="plugin-management-section" className="min-w-0 space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="text-base font-semibold text-zinc-950">{mode === 'install' ? _x("Install plugin", "feature.plugins") : __("Manage plugins")}</h2>
-          <p className="mt-0.5 text-sm text-zinc-600">
+          <p className="text-xs font-semibold uppercase tracking-widest text-od-accent">{__("System")}</p>
+          <h2 className="mt-1 text-2xl font-bold tracking-tight text-zinc-950">{mode === 'install' ? _x("Install plugin", "feature.plugins") : __("Manage plugins")}</h2>
+          <p className="mt-1 text-sm text-zinc-600">
             {mode === 'install'
               ? __("Install a plugin ZIP package, then enable it when you are ready.")
               : __("Review permissions, configure settings and enable or disable plugins running in the Wasmi sandbox.")}
@@ -321,14 +322,14 @@ export const PluginsPanel: React.FC<PluginsPanelProps> = ({
         {mode === 'install' ? (
           <a
             href="#/plugins"
-            className="inline-flex h-8 items-center rounded-md border border-zinc-300 bg-white px-3 text-xs font-medium text-zinc-800 no-underline transition-colors hover:bg-zinc-50"
+            className="inline-flex h-8 items-center rounded-md border border-zinc-300 bg-white px-3 text-xs font-medium text-zinc-800 no-underline transition-colors hover:border-zinc-400 hover:bg-zinc-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-od-accent"
           >
             {_x("Installed plugins", "plugins.tab_installed")}
           </a>
         ) : (
           <div className="flex flex-wrap items-center gap-2">
             {csrfToken && <AdminButton variant="primary" size="sm" onClick={() => setCreateOpen(v => !v)} disabled={busy || loading} data-testid="new-plugin-btn">{__("New Plugin")}</AdminButton>}
-            <AdminButton variant="secondary" size="sm" onClick={() => void refresh()} disabled={busy || loading}>{loading ? __("Loading...") : __("Reload list")}</AdminButton>
+            <AdminButton variant="secondary" size="sm" loading={loading} disabled={busy} onClick={() => void refresh()}>{loading ? __("Loading...") : __("Reload list")}</AdminButton>
           </div>
         )}
       </div>
@@ -349,16 +350,16 @@ export const PluginsPanel: React.FC<PluginsPanelProps> = ({
           });
         }}>
           <label className="flex flex-col gap-1 text-xs font-medium text-zinc-700">{__("Plugin slug")}
-            <input type="text" required value={newSlug} onChange={e => setNewSlug(e.target.value)} placeholder={__("e.g. mini-shop")} data-testid="new-plugin-slug" className="rounded-md border border-zinc-300 bg-white px-2.5 py-1.5 font-mono text-sm text-zinc-900" />
+            <input type="text" required value={newSlug} onChange={e => setNewSlug(e.target.value)} placeholder={__("e.g. mini-shop")} data-testid="new-plugin-slug" className="h-9 rounded-md border border-zinc-300 bg-white px-2.5 font-mono text-sm text-zinc-900 focus:border-od-accent focus:outline-none" />
           </label>
           <label className="flex flex-col gap-1 text-xs font-medium text-zinc-700">{__("Display name")}
-            <input type="text" value={newName} onChange={e => setNewName(e.target.value)} placeholder={__("Mini Shop")} data-testid="new-plugin-name" className="rounded-md border border-zinc-300 bg-white px-2.5 py-1.5 text-sm text-zinc-900" />
+            <input type="text" value={newName} onChange={e => setNewName(e.target.value)} placeholder={__("Mini Shop")} data-testid="new-plugin-name" className="h-9 rounded-md border border-zinc-300 bg-white px-2.5 text-sm text-zinc-900 focus:border-od-accent focus:outline-none" />
           </label>
           <label className="flex flex-col gap-1 text-xs font-medium text-zinc-700">{__("Description")}
-            <input type="text" value={newDesc} onChange={e => setNewDesc(e.target.value)} data-testid="new-plugin-description" className="rounded-md border border-zinc-300 bg-white px-2.5 py-1.5 text-sm text-zinc-900" />
+            <input type="text" value={newDesc} onChange={e => setNewDesc(e.target.value)} data-testid="new-plugin-description" className="h-9 rounded-md border border-zinc-300 bg-white px-2.5 text-sm text-zinc-900 focus:border-od-accent focus:outline-none" />
           </label>
           <label className="flex flex-col gap-1 text-xs font-medium text-zinc-700">{__("Starter template")}
-            <select value={newTemplate} onChange={e => setNewTemplate(e.target.value as 'basic' | 'routes-db')} data-testid="new-plugin-template" className="rounded-md border border-zinc-300 bg-white px-2.5 py-1.5 text-sm text-zinc-900">
+            <select value={newTemplate} onChange={e => setNewTemplate(e.target.value as 'basic' | 'routes-db')} data-testid="new-plugin-template" className="h-9 rounded-md border border-zinc-300 bg-white px-2.5 text-sm text-zinc-900 focus:border-od-accent focus:outline-none">
               <option value="basic">{__("Basic hook handler")}</option>
               <option value="routes-db">{__("HTTP routes + SQLite database")}</option>
             </select>
@@ -370,11 +371,10 @@ export const PluginsPanel: React.FC<PluginsPanelProps> = ({
         </form>
       )}
 
-      {mode === 'install' && <section className="max-w-2xl rounded-xl border border-zinc-200 bg-zinc-50 p-4 sm:p-5" aria-labelledby="plugin-upload-heading">
-        <h3 id="plugin-upload-heading" className="mb-2 text-sm font-semibold text-zinc-950">{_x("Install plugin", "feature.plugins")}</h3>
+      {mode === 'install' && <section className="rounded-xl border border-zinc-200 bg-zinc-50/50 p-4 sm:p-5">
         <ZipUploadField id="plugin-zip" label={__("Select plugin ZIP (up to 5 MiB)")} onChange={upload}
           disabled={busy || loading || Boolean(loadError)} />
-        <p className="mt-2.5 text-xs leading-5 text-amber-800">{__("New plugins stay disabled after installation. Use Update to replace an installed package while keeping its enabled state.")}</p>
+        <p className="mt-2.5 text-xs leading-5 text-zinc-600">{__("New plugins stay disabled after installation. Use Update to replace an installed package while keeping its enabled state.")}</p>
       </section>}
 
       {pendingAction && <AdminAlert tone="info" aria-live="polite">{pendingAction}</AdminAlert>}
@@ -394,6 +394,7 @@ export const PluginsPanel: React.FC<PluginsPanelProps> = ({
           ariaLabel={__("Plugin management sections")}
           testId="plugins-tabs"
           idPrefix="plugins"
+          wrap
         />
 
         <AdminTabPanel
@@ -436,7 +437,7 @@ export const PluginsPanel: React.FC<PluginsPanelProps> = ({
         >
       <label className="mb-3 flex max-w-2xl flex-col gap-1 text-xs font-medium">
         <span>{__("Plugin settings")}</span>
-        <select className="h-9 rounded border border-zinc-300 px-2" value={effectiveSettingsPluginId}
+        <select className="h-9 rounded-md border border-zinc-300 bg-white px-2.5 text-sm text-zinc-900 focus:border-od-accent focus:outline-none" value={effectiveSettingsPluginId}
           disabled={settingsSaving || busy} onChange={e => { setSettingsReloadTick(0); setSettingsPluginId(e.target.value); }}>
           {visiblePlugins.map(plugin => <option key={plugin.id} value={plugin.id}>{plugin.name} ({plugin.id})</option>)}
         </select>
@@ -449,7 +450,8 @@ export const PluginsPanel: React.FC<PluginsPanelProps> = ({
             <AdminButton
               variant="secondary"
               size="sm"
-              disabled={settingsLoading || settingsSaving || currentSettingsDirty}
+              loading={settingsLoading}
+              disabled={settingsSaving || currentSettingsDirty}
               onClick={() => setSettingsReloadTick(n => n + 1)}
             >{__("Reload from server")}</AdminButton>
             {currentSettingsDirty&&<AdminButton disabled={settingsLoading||settingsSaving} onClick={()=>void reviewLatestSettings()}>{__("Review latest settings and keep changes")}</AdminButton>}
@@ -499,7 +501,7 @@ export const PluginsPanel: React.FC<PluginsPanelProps> = ({
         <AdminTabPanel active={activeTab === 'workspace'} id="plugins-panel-workspace" labelledBy="plugins-tab-workspace">
           <label className="flex max-w-2xl flex-col gap-1 text-xs font-medium">
             <span>{__("Plugin workspace")}</span>
-            <select className="h-9 rounded border border-zinc-300 px-2" value={selected?.id ?? ''} disabled={busy} onChange={e => onSelectPlugin(e.target.value)}>
+            <select className="h-9 rounded-md border border-zinc-300 bg-white px-2.5 text-sm text-zinc-900 focus:border-od-accent focus:outline-none" value={selected?.id ?? ''} disabled={busy} onChange={e => onSelectPlugin(e.target.value)}>
               <option value="">{__("Select a plugin")}</option>
               {visiblePlugins.filter(plugin => plugin.enabled).map(plugin => <option key={plugin.id} value={plugin.id}>{plugin.name}</option>)}
             </select>
@@ -564,7 +566,7 @@ export const PluginsPanel: React.FC<PluginsPanelProps> = ({
         }}
       >
         <label className="mt-2 flex items-center gap-2 text-xs text-zinc-700">
-          <input type="checkbox" checked={purgeData} onChange={e => setPurgeData(e.target.checked)} data-testid="plugin-delete-purge-data" className="rounded border-zinc-300" />
+          <input type="checkbox" checked={purgeData} onChange={e => setPurgeData(e.target.checked)} data-testid="plugin-delete-purge-data" className="h-4 w-4 shrink-0 rounded border-zinc-300 accent-od-accent" />
           <span>{__("Also permanently delete this plugin's isolated SQLite database (purge_data)")}</span>
         </label>
       </ConfirmDialog>

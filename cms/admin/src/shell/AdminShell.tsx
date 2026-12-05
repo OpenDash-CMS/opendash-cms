@@ -562,7 +562,7 @@ export const AdminShell: React.FC<AdminShellProps> = ({
                   <div id="content-main">{contentContent}</div>
                 </section>
 
-                {user?.role === 'admin' && route.view === 'plugins' && <div className="od-admin-card">{pluginsContent}</div>}
+                {user?.role === 'admin' && route.view === 'plugins' && <div className="od-admin-card min-w-0">{pluginsContent}</div>}
                 <section className={user?.role === 'admin' && route.view === 'users' ? 'od-admin-card min-w-0 max-w-full overflow-x-clip' : 'hidden'} aria-label={__("Users")} aria-hidden={user?.role !== 'admin' || route.view !== 'users'}>
                   {usersContent}
                 </section>

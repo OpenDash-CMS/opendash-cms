@@ -14,7 +14,7 @@ export const InstalledPluginCard: React.FC<{
   const grants = permissionDetails(plugin);
   const installed = Number.isSafeInteger(plugin.cas_version) && (plugin.cas_version ?? 0) > 0;
   const isFolder = plugin.source_origin ? plugin.source_origin === 'folder' : plugin.source_kind === 'folder';
-  return <article className="min-w-0 rounded-xl border border-zinc-200 bg-white p-4" data-plugin-id={plugin.id}>
+  return <article className="min-w-0 rounded-xl border border-zinc-200 bg-zinc-50/50 p-4" data-plugin-id={plugin.id}>
     <div className="flex flex-wrap items-start justify-between gap-3">
       <div className="min-w-0 flex-1">
         <h4 className="break-words text-sm font-semibold text-zinc-950">{plugin.name}</h4>
@@ -26,7 +26,7 @@ export const InstalledPluginCard: React.FC<{
       </div>
     </div>
     {plugin.description && <p className="mt-2.5 break-words text-sm text-zinc-600">{metadataLabel(plugin, 'description', plugin.description)}</p>}
-    <div className="mt-3 rounded-lg border border-zinc-100 bg-zinc-50 p-3">
+    <div className="mt-3 rounded-lg border border-zinc-200 bg-white p-3">
       {(plugin.availability === 'missing' || plugin.availability === 'invalid') && <p role="status" className="mt-2 text-sm text-amber-700">{plugin.availability === 'missing' ? __('Package files are missing.') : __('Package files changed. Upload a validated ZIP to update them.')}</p>}
       <h5 className="text-[11px] font-semibold uppercase tracking-wider text-zinc-500">{__("Manifest permissions")}</h5>
       {grants.length === 0 ? <p className="mt-1 text-xs text-zinc-500">{__("No SQLite or HTTP permissions required.")}</p>
@@ -44,7 +44,7 @@ export const InstalledPluginCard: React.FC<{
         aria-pressed={selected}>{selected ? __("Selected workspace") : __("Open workspace")}</AdminButton>
       <AdminButton variant="secondary" size="sm" disabled={busy} onClick={onLogs} data-testid={`plugin-logs-btn-${plugin.id}`}>{__("Logs")}</AdminButton>
       {isFolder && onEditCode && <AdminButton variant="secondary" size="sm" disabled={busy} onClick={onEditCode} data-testid={`plugin-edit-code-btn-${plugin.id}`}>{__("Edit Code")}</AdminButton>}
-      {installed && !plugin.enabled && !dev && <AdminButton variant="secondary" size="sm" disabled={busy || !canDelete} onClick={onDelete}
+      {installed && !plugin.enabled && !dev && <AdminButton variant="danger" size="sm" disabled={busy || !canDelete} onClick={onDelete}
         data-testid={`plugin-delete-btn-${plugin.id}`}>{__("Delete")}</AdminButton>}
     </div>
   </article>;

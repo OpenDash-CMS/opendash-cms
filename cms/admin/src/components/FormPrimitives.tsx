@@ -1,5 +1,7 @@
 import { metadataLabel } from '../i18n/metadata.ts';
-import React from 'react';
+import React, { useState } from 'react';
+import { useI18n } from '../i18n/index.tsx';
+import { UploadFileButton } from './UploadFileButton.tsx';
 const CONTROL = 'min-w-0 w-full rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 focus-visible:outline-2 focus-visible:outline-od-accent disabled:opacity-50';
 // Bare controlled input for compact auth/user forms; TextField adds a labeled group.
 interface TextInputProps extends Omit<React.InputHTMLAttributes<HTMLInputElement>, 'onChange' | 'value'> {
@@ -33,21 +35,31 @@ export const ZipUploadField: React.FC<ZipUploadFieldProps> = ({
   label,
   disabled,
   onChange,
-}) => (
-  <FormGroup>
-    <label id={labelId} htmlFor={id}>
-      {label}
-    </label>
-    <input
-      id={id}
-      className={CONTROL}
-      type="file"
-      accept=".zip"
-      onChange={onChange}
-      disabled={disabled}
-    />
-  </FormGroup>
-);
+}) => {
+  const { __ } = useI18n();
+  const [selectedFileName, setSelectedFileName] = useState<string | null>(null);
+  return (
+    <FormGroup>
+      <label id={labelId} htmlFor={id} className="text-xs font-medium text-zinc-700">
+        {label}
+      </label>
+      <UploadFileButton
+        id={id}
+        accept=".zip"
+        disabled={disabled}
+        variant="primary"
+        size="md"
+        buttonLabel={__("Choose file")}
+        selectedFileName={selectedFileName}
+        ariaLabel={label}
+        onChange={e => {
+          setSelectedFileName(e.target.files?.[0]?.name ?? null);
+          onChange(e);
+        }}
+      />
+    </FormGroup>
+  );
+};
 
 interface SelectFieldProps {
   id: string;

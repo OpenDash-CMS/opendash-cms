@@ -56,7 +56,7 @@ export const PluginLogsTab: React.FC<PluginLogsTabProps> = ({
               aria-label={__("Select plugin for logs")}
               value={targetId}
               onChange={e => onSelectPluginId(e.target.value)}
-              className="rounded-md border border-zinc-300 bg-white px-2.5 py-1 text-xs text-zinc-800"
+              className="h-8 rounded-md border border-zinc-300 bg-white px-2.5 text-xs text-zinc-800 focus:border-od-accent focus:outline-none"
             >
               {plugins.map(p => (
                 <option key={p.id} value={p.id}>
@@ -69,18 +69,25 @@ export const PluginLogsTab: React.FC<PluginLogsTabProps> = ({
         <AdminButton
           variant="secondary"
           size="sm"
-          disabled={!targetId || loading}
+          loading={loading}
+          disabled={!targetId}
           onClick={() => setReloadTick(n => n + 1)}
         >
           {__("Reload logs")}
         </AdminButton>
       </div>
 
-      {!targetId && <p className="text-xs text-zinc-500">{__("No plugins installed.")}</p>}
+      {!targetId && (
+        <div className="rounded-xl border border-dashed border-zinc-200 bg-zinc-50/50 px-4 py-8 text-center text-sm text-zinc-500">
+          {__("No plugins installed.")}
+        </div>
+      )}
       {loading && <p role="status" className="text-xs text-zinc-500">{__("Loading plugin logs…")}</p>}
       {error && <AdminAlert tone="error">{error}</AdminAlert>}
       {!loading && targetId && !error && items.length === 0 && (
-        <p className="text-xs text-zinc-500">{__("No log entries recorded for this plugin yet.")}</p>
+        <div className="rounded-xl border border-dashed border-zinc-200 bg-zinc-50/50 px-4 py-8 text-center text-sm text-zinc-500">
+          {__("No log entries recorded for this plugin yet.")}
+        </div>
       )}
       {items.length > 0 && (
         <ul className="space-y-2">
