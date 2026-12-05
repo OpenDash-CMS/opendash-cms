@@ -34,7 +34,7 @@ Place those 22 blocks inside **root templates** (`index.html`, `single*.html`, `
 
 Custom theme blocks live at `blocks/<kebab-slug>/block.json` + `blocks/<kebab-slug>/render.html` (plus optional `blocks/<kebab-slug>/<helper>.html` helper partials included via `{% include %}`; up to `256` blocks per theme). Theme blocks run under trusted theme validation (inline `<style>`/`<script>` permitted; only unclosed `<style>`/`</style`, NUL bytes, and `OD_*` internal nonce prefixes blocked), whereas plugin blocks remain isolated under `csec` (max `32` blocks). `BlockSchema` uses `#[serde(deny_unknown_fields)]`.
 
-> **Contract Schema Note:** `BlockSchema` V1 requires `"schema_version": 1`, `"id": "<owner>/<slug>"`, and `"render": "render.html"`. Inside `patterns/*.json`, `BuilderDocument` (`opendash://schemas/builder`), and `blueprint.json` `BlockNode` trees, each node instance uses `{"id": "<unique-node-id>", "block_id": "<owner>/<slug>", "props": {...}, "children": [...]}`.
+> **Contract & Schema Sync Note:** `opendash schema block` and `BlockSchema` V1 require `"schema_version": 1`, `"id": "<owner>/<slug>"`, and `"render": "render.html"` (if connecting to an older pre-PR #697 remote host, **never use `block_id` or `template` in `block.json`!** Live `BlockCategory` validates `"layout"`, `"media"`, `"interactive"`, `"content"`, `"marketing"`, `"template"`, and `"plugin"`). Inside `patterns/*.json`, `BuilderDocument` (`opendash://schemas/builder`), and `blueprint.json` `BlockNode` trees, each node instance uses `{"id": "<unique-node-id>", "block_id": "<owner>/<slug>", "props": {...}, "children": [...]}`.
 
 <!-- contract:block-schema-fields:start -->
 | Field | Required | Type & Validation Rules |

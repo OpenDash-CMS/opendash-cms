@@ -46,24 +46,36 @@ Reference `var(--od-colors-primary)` inside `assets/style.css` so site owners an
 
 Use `functions.js` at the theme root only when server-side hooks, filters, custom actions, or extension routes are needed.
 
-1. **Bidirectional Manifest Requirement:**
-   - If `functions.js` exists, `theme.json` **must** declare `"functions": { ... }` (at minimum `"functions": {}`).
+1. **Bidirectional Manifest & Size Requirement:**
+   - If `functions.js` exists (`<= 2 MiB`), `theme.json` **must** declare `"functions": { ... }` (at minimum `"functions": {}`).
    - If `functions.js` does **not** exist, `theme.json` **must omit** `"functions"`.
-2. **Boa Script Mode (NO ES Module `export`):**
-   - `functions.js` runs in Boa script mode inside the isolated worker, **not** as an ES module.
-   - **Never write `export function ...` or `export default`!** Register handlers via the global `od` object:
+2. **Boa Script Mode, Top-Level Rules & Exact Callback Signatures:**
+   - `functions.js` runs in **Boa script mode** inside `--plugin-worker`, **not** as an ES module. **Never write `export` or `import` syntax!**
+   - Register handlers at top level only; **never invoke Host Ops (`od.kv.*`, `od.content.*`, `od.emit`, etc.) at top level** (`top_level_host_call_forbidden`). All Host Ops run **synchronously** (do **not** write `await od.kv.get(...)`).
+   - Use canonical slash event names (`"content/after_save"`, `"filter:seo/head"`), and match each dispatch mode's exact callback signature:
+     - **Lifecycle Hooks, Actions, Routes & Built-in Core Filters** (`od.on`, `od.addAction`, `od.addRoute`, plus core filters in `_CORE_FILTERS`) receive **`(env)`** (`OdEnvelope`: `{ envelope_version, kind, event, occurred_at_ms, correlation_id, locale, principal, dispatch_depth, payload }`).
+     - **Custom Filters (`filter:<namespace>/<event>` via `od.applyFilters`)** receive **3 arguments `(value, context, env)`** and return the transformed value *(note: `cms/sdk/js/opendash.d.ts` currently types the 1-arg `OdEnvelope` signature; JS runtime passes `(out, context, env)` for custom filters)*.
      ```javascript
-     od.on("content.after_save", async (ctx) => {
-       await od.kv.set("last_saved_slug", ctx.slug);
+     od.on("content/after_save", (env) => {
+       const p = (env && env.payload) || {};
+       od.kv.set("last_saved_slug", p.slug || "");
      });
 
-     od.addFilter("seo.title", (title, ctx) => {
-       return title;
+     od.addFilter("filter:seo/head", (env) => {
+       const p = (env && env.payload) || {};
+       return Object.assign({}, p.head || {}, { robots: "index,follow" });
      });
+
+     // Package 4 priority + custom filter (value, context, env):
+     od.addFilter("filter:acme_theme/card_badge", (value, context, env) => {
+       return value || "Featured";
+     }, 5);
      ```
-3. **Effective Permissions:**
-   - Active Theme `functions.js` automatically receives public content/taxonomy/media/site-options read and theme-scoped `kv_read`/`kv_write`.
-   - Sensitive capabilities (`http` egress hosts, content mutations) must be explicitly declared in `functions.permissions` (note: `content_trash_read`, `content_restore`, and `content_purge` are plugin-only and forbidden on themes).
+3. **Built-in Hooks/Filters, Package 4 Custom Bus & Theme Boundaries:**
+   - **12 Core Hooks:** `page/after_save`, `content/before_save`, `content/after_save`, `content/after_delete`, `content/after_publish`, `content/after_unpublish`, `contact/after_submit`, `plugin/manual_run`, `plugin/after_enable`, `plugin/after_disable`, `settings/after_save`, `theme/after_activate`.
+   - **7 Core Filters:** `filter:content/prepare_save`, `filter:contact/before_submit`, `filter:seo/head`, `filter:entry/view`, `filter:render/head`, `filter:render/footer`, `filter:render/slot`.
+   - **Package 4 Capabilities:** `HookSubscriptionDecl` accepts plain strings or `{ "event": "<ns>/<name>", "priority": 5 }`; `od.emit(event, payload)` and `od.applyFilters(filterName, value, context?)` require `functions.permissions.custom_hooks_emit` + capability `"custom_hooks"` (custom hooks/priority automatically upgrade the runtime envelope schema to `4`). `od.customer.*`, `od.media.*`, `od.taxonomy.*`, rich `od.content.list`, `od.mail.send`, and `od.crypto.*` are also supported when declared.
+   - **Effective Permissions & Strict Theme Limits:** Active Theme `functions.js` automatically receives public content/taxonomy/media/site-options read and theme-scoped `kv_read`/`kv_write`. Sensitive capabilities (`http`, content mutations, `customer_read`/`customer_write`, `media_write`, `taxonomy_write`, `mail_send`) must be declared in `functions.permissions`. Themes **forbid** `od.db.*`, `cron` / `od.onCron`, `admin_extensions.admin_pages`, and `content_trash_read` / `content_restore` / `content_purge`.
 
 ---
 

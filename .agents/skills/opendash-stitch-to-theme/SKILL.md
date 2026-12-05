@@ -27,10 +27,10 @@ Choose the authoring transport before writing files:
 1. **Local Filesystem / CLI Mode (Preferred when workspace or local `opendash` binary is available):**
    - Target path: `themes/<slug>/` (or `cms/examples/themes/<slug>/` inside the OpenDash repository).
    - Supports direct UTF-8 + binary assets (`.woff2`, `.webp`, `.png`, `.svg`), `opendash check theme`, `opendash seed`, `opendash serve --dev --dev-theme`, and `opendash pack theme`.
-2. **Remote Live CMS Mode (When connected only via `/mcp` Streamable HTTP with `theme_code:write`):**
+2. **Remote Live CMS Mode (When connected only via `/mcp` with `theme_code:write` or REST `/api/v1/themes/*`):**
    - Inspect `opendash://docs/ai` and `opendash://schemas/theme` first.
-   - Never mutate built-in themes directly; call `create_theme` or `fork_theme`, write UTF-8 files atomically via `write_theme_files`, validate via `validate_theme`, and preview via `preview_theme_route` before asking the owner to activate.
-   - Note: `write_theme_file(s)` accepts UTF-8 text files (`.html`, `.css`, `.js`, `.mjs`, `.svg`, `.json`). Upload binary media via CMS media tools or package binary `.woff2` fonts via a local folder/ZIP install when needed.
+   - Never mutate built-in themes directly; call `create_theme` or `fork_theme`, write UTF-8 text or `content_base64` binary files atomically via `write_theme_files` (`<= 2.5 MiB` decoded binaries via MCP; use REST `PUT/POST /api/v1/themes/{slug}/files/*` for up to `16 MiB` binary / `24 MiB` HTTP payloads), validate via `validate_theme`, and preview via `preview_theme_route` before asking the owner to activate.
+   - Watch for `shadowed_by_studio_override` warnings when updating templates/parts on disk; use `reset_theme_studio_overrides` (with `confirm: true` or `target_keys`) when revealing updated theme templates.
 
 ---
 
@@ -56,13 +56,13 @@ Choose the authoring transport before writing files:
    - **Shared Chrome (`template-part/`):** `header.html` and `footer.html` (`part_formats: "blocks"` so site owners can edit them in Studio Mode 1), plus reusable HTML fragments (`sidebar`, `toc`, `search-modal`).
    - **Dynamic Route Templates:** `index.html`, `page.html`, `single.html` (`single-<cpt>.html`), `archive.html` (`archive-<cpt>.html`), `taxonomy.html` (`taxonomy-<tax>.html`), `search.html`, and `404.html`.
    - **Page Layouts & Studio Patterns:** `page-layouts/{default,full-width,landing,canvas}.html` + `patterns/*.json` for rich marketing/landing pages.
-   - **Reuse-First Block Selection:** Call `list_blocks` (compact digest by default) + `get_block_schema` and map standard sections/grids/badges/stats/testimonials/logo-strips/feature-lists/curated-lists/menus/forms/tabs/accordions to the **54 built-in `core/*` blocks** first; create custom `blocks/<slug>/{block.json,render.html}` only for signature visual components that cannot be cleanly composed from core blocks.
-   - **Dynamic Schemas vs Demo Seed:** Put CPTs, taxonomies, and ACF-style `field_groups` in `theme.json` `declarations`; keep sample posts, pages, menus, media, and contact forms strictly separate in `blueprint.json`.
+   - **Reuse-First Block Selection:** Call `list_blocks` (compact digest by default) + `get_block_schema` and map standard sections/grids/badges/stats/testimonials/logo-strips/feature-lists/curated-lists/menus/forms/tabs/accordions/HTML embeds to the **54 built-in `core/*` blocks** first; create custom `blocks/<slug>/{block.json,render.html}` only for signature visual components that cannot be cleanly composed from core blocks.
+   - **Dynamic Schemas, Customers & Companion Plugins:** Put CPTs, taxonomies, and ACF-style `field_groups` in `theme.json` `declarations`; keep sample posts, pages, menus, media, and contact forms strictly separate in `blueprint.json`. When a Stitch screen includes member/customer accounts or app workflows (`login`, account dashboard, custom DB tables), pair theme `od_customer()` + `/api/customer/*` or `templates/plugins/<plugin_id>/*.html` overrides with a companion OpenDash plugin (`opendash-plugin-authoring`) rather than stuffing backend logic into theme HTML.
 4. Define the **4-Tier Responsive Reflow Contract** (`1440px` Desktop, `1024px` Tablet, `390px` Mobile, `320px` narrow reflow) because Stitch exports are typically Desktop-only (`1280px` or `2560px`).
 
 ### Phase 3 — Theme Code Generation (`opendash-theme-authoring`)
 1. Activate **`opendash-theme-authoring`** and run its **Runtime Contract Probe** (`opendash docs --ai` / `opendash schema` or `opendash://` MCP resources) so code matches the exact host CMS version.
-2. Author `theme.json` (prefer `"tailwind": "runtime"` when preserving Stitch arbitrary Tailwind classes offline), self-hosted fonts/CSS/JS under `assets/` (zero Google Fonts / Tailwind CDN / external icon CDN requests), full HTML5 templates (with optional `<!-- od:layout {"key":"main"} -->` or pure MiniJinja `{{ od_content() }}` / `{% extends %}`), `template-part/*`, custom `blocks/*`, `patterns/*`, optional `functions.js`, and `.pot`/`.po`/`.mo` catalogs.
+2. Author `theme.json` (prefer `"tailwind": "runtime"` when preserving Stitch arbitrary Tailwind classes offline), self-hosted fonts/CSS/JS/audio/3D/PDF under `assets/` (zero Google Fonts / Tailwind CDN / external icon CDN requests), full HTML5 templates (with optional `<!-- od:layout {"key":"main"} -->` or pure MiniJinja `{{ od_content() }}` / `{% extends %}` / `od_query` & `od_query_page` / `od_customer()`), `template-part/*`, optional `templates/plugins/<plugin_id>/*`, custom `blocks/*` (including `<helper>.html` partials and inline `<style>`/`<script>`), `patterns/*`, optional `functions.js`, and `.pot`/`.po`/`.mo` catalogs.
 
 ### Phase 4 — Demo Seed & Content Wiring (`blueprint.json`)
 1. Author a reproducible `blueprint.json` (and optional seed media assets) so every Stitch screen has real published entries, menus, taxonomy terms, and working `core/contact-form` definitions.

@@ -18,8 +18,10 @@ from collections import Counter
 import hashlib
 from html.parser import HTMLParser
 import json
+import os
 from pathlib import Path
 import re
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -332,8 +334,26 @@ class _SelfTests(unittest.TestCase):
         serialized = json.dumps(report)
         self.assertNotIn("secret123", serialized)
 
+    def test_windows_cp1252_stdout_utf8_no_crash(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            html_file = Path(tmp) / "vi.html"
+            html_file.write_text("<h1>Thiết kế Tiếng Việt — 1440×900</h1>", encoding="utf-8")
+            env = {**os.environ, "PYTHONUTF8": "0", "PYTHONIOENCODING": "cp1252"}
+            proc = subprocess.run(
+                [sys.executable, str(Path(__file__).resolve()), "--html", str(html_file)],
+                env=env,
+                capture_output=True,
+                check=False,
+            )
+            self.assertEqual(proc.returncode, 0, proc.stderr.decode("utf-8", errors="replace"))
+            out = proc.stdout.decode("utf-8", errors="replace")
+            self.assertIn("Thiết kế Tiếng Việt", out)
+
 
 def main(argv: list[str] | None = None) -> int:
+    for _stream in (sys.stdout, sys.stderr):
+        if hasattr(_stream, "reconfigure"):
+            _stream.reconfigure(encoding="utf-8", errors="replace")
     parser = argparse.ArgumentParser(description="Analyze Stitch HTML exports for OpenDash theme conversion.")
     parser.add_argument("--html", help="Path to an exported Stitch HTML file or directory.")
     parser.add_argument("--json", action="store_true", help="Emit JSON output (default format).")
