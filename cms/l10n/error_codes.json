@@ -21864,6 +21864,296 @@
       "commerce.settings_version_conflict",
       "Phiên bản cấu hình Commerce đã thay đổi. Vui lòng tải lại.",
       "Commerce settings version has changed. Please reload."
+    ],
+    [
+      "commerce.digital_title_len",
+      "Tiêu đề tệp số phải từ 1..=160 ký tự.",
+      "Digital file title must be 1..=160 characters."
+    ],
+    [
+      "commerce.digital_filename_invalid",
+      "Tên tệp số không hợp lệ.",
+      "Invalid digital filename."
+    ],
+    [
+      "commerce.digital_limit_range",
+      "Giới hạn lượt tải phải nằm trong khoảng 1..=1000.",
+      "Download limit must be between 1 and 1000."
+    ],
+    [
+      "commerce.digital_limit_range_short",
+      "Giới hạn lượt tải phải trong khoảng 1..=1000.",
+      "Download limit must be in 1..=1000."
+    ],
+    [
+      "commerce.digital_expires_range",
+      "Thời hạn tải phải nằm trong khoảng 1..=3650 ngày.",
+      "Download expiry must be between 1 and 3650 days."
+    ],
+    [
+      "commerce.digital_expires_range_short",
+      "Thời hạn tải phải trong khoảng 1..=3650 ngày.",
+      "Download expiry must be in 1..=3650 days."
+    ],
+    [
+      "commerce.digital_url_invalid",
+      "URL tải ngoài không hợp lệ.",
+      "Invalid external download URL."
+    ],
+    [
+      "commerce.digital_url_https",
+      "URL tải ngoài bắt buộc sử dụng https://.",
+      "External download URL must use https://."
+    ],
+    [
+      "commerce.digital_url_userinfo",
+      "URL tải ngoài không được chứa thông tin xác thực nhúng.",
+      "External download URL must not contain embedded credentials."
+    ],
+    [
+      "commerce.digital_url_local_host",
+      "URL tải ngoài không được trỏ tới host nội bộ.",
+      "External download URL must not target a local host."
+    ],
+    [
+      "commerce.digital_url_private_ip",
+      "URL tải ngoài không được trỏ tới địa chỉ IP nội bộ.",
+      "External download URL must not target a private IP address."
+    ],
+    [
+      "commerce.digital_url_domain",
+      "URL tải ngoài thiếu tên miền hợp lệ.",
+      "External download URL is missing a valid domain name."
+    ],
+    [
+      "commerce.address_max_count",
+      "Sổ địa chỉ chỉ lưu tối đa 10 địa chỉ.",
+      "Address book supports a maximum of 10 saved addresses."
+    ],
+    [
+      "commerce.address_single_default",
+      "Chỉ được chọn tối đa 1 địa chỉ mặc định.",
+      "Only one default shipping address can be selected."
+    ],
+    [
+      "commerce.address_label_len",
+      "Nhãn địa chỉ tối đa 64 ký tự.",
+      "Address label must be at most 64 characters."
+    ],
+    [
+      "commerce.address_id_chars",
+      "Mã địa chỉ chỉ chấp nhận ký tự ASCII chữ, số, '-' hoặc '_'.",
+      "Address ID may only contain ASCII letters, digits, '-' or '_'."
+    ],
+    [
+      "commerce.address_id_dup",
+      "Mã địa chỉ trong sổ địa chỉ bị trùng lặp.",
+      "Duplicate address ID in saved addresses."
+    ],
+    [
+      "commerce.address_json_limit",
+      "Tổng dung lượng sổ địa chỉ vượt quá giới hạn 12 KiB.",
+      "Saved address book payload exceeds 12 KiB limit."
+    ],
+    [
+      "commerce.query_in_stock_invalid",
+      "Giá trị in_stock không hợp lệ.",
+      "Invalid in_stock filter value."
+    ],
+    [
+      "commerce.query_sort_invalid",
+      "Tham số sắp xếp không hợp lệ.",
+      "Invalid sort query parameter."
+    ],
+    [
+      "commerce.query_price_bounds",
+      "min_price không được lớn hơn max_price.",
+      "min_price cannot exceed max_price."
+    ],
+    [
+      "commerce.api_v1_pub_status",
+      "publication_status phải là 'draft' hoặc 'published'.",
+      "publication_status must be 'draft' or 'published'."
+    ],
+    [
+      "commerce.api_v1_order_ver_mismatch",
+      "Phiên bản đơn hàng không khớp giữa If-Match và body.",
+      "Order version mismatch between If-Match and body."
+    ],
+    [
+      "commerce.api_v1_variant_ver_mismatch",
+      "Phiên bản biến thể không khớp giữa header If-Match và body.",
+      "Variant version mismatch between If-Match and body."
+    ],
+    [
+      "commerce.csv_header_invalid",
+      "Header CSV không hợp lệ.",
+      "Invalid CSV response headers."
+    ],
+    [
+      "commerce.inventory_ver_mismatch",
+      "Phiên bản tồn kho biến thể không khớp giữa If-Match và body.",
+      "Variant inventory version mismatch between If-Match and body."
+    ],
+    [
+      "commerce.variant_ver_mismatch_vi",
+      "Phiên bản biến thể không khớp giữa If-Match và body.",
+      "Variant version mismatch between If-Match and request body."
+    ],
+    [
+      "commerce.download_json_invalid",
+      "Dữ liệu JSON tải tệp không hợp lệ.",
+      "Invalid digital download JSON request payload."
+    ],
+    [
+      "commerce.download_ct_unsupported",
+      "Content-Type không được hỗ trợ cho yêu cầu tải tệp.",
+      "Unsupported Content-Type for download claim request."
+    ],
+    [
+      "commerce.download_range_unsupported",
+      "download_range_not_supported: Không hỗ trợ Range request cho tệp tải có giới hạn lượt.",
+      "download_range_not_supported: Range requests are not supported for metered downloads."
+    ],
+    [
+      "commerce.download_not_found",
+      "download_not_found: Không tìm thấy quyền tải tệp.",
+      "download_not_found: Download grant not found."
+    ],
+    [
+      "commerce.taxonomy_tpl_missing",
+      "Thiếu template commerce taxonomy nhúng sẵn.",
+      "Missing built-in commerce taxonomy template."
+    ],
+    [
+      "commerce.customer_addresses_protected",
+      "Trường commerce_addresses phải được quản lý qua API sổ địa chỉ commerce.",
+      "commerce_addresses must be managed via commerce addresses API."
+    ],
+    [
+      "commerce.digital_product_only",
+      "Chỉ áp dụng tệp số cho CPT 'product'.",
+      "Digital files are only supported for 'product' entries."
+    ],
+    [
+      "commerce.digital_variant_mismatch",
+      "Biến thể không thuộc sản phẩm này.",
+      "Variant does not belong to this product."
+    ],
+    [
+      "commerce.digital_blob_size",
+      "Tệp số trống hoặc vượt quá giới hạn 8 MiB.",
+      "Digital file is empty or exceeds the 8 MiB limit."
+    ],
+    [
+      "commerce.digital_quota_exceeded",
+      "digital_quota_exceeded: Tổng dung lượng tệp số của site đã đạt trần 256 MiB.",
+      "digital_quota_exceeded: Site digital storage has reached the 256 MiB limit."
+    ],
+    [
+      "commerce.digital_file_not_found",
+      "Không tìm thấy tệp sản phẩm số.",
+      "Digital product file not found."
+    ],
+    [
+      "commerce.download_access_denied",
+      "download_access_denied: Quyền tải tệp chưa kích hoạt, đã hết hạn hoặc bị thu hồi.",
+      "download_access_denied: Download access is inactive, expired, or revoked."
+    ],
+    [
+      "commerce.download_limit_reached",
+      "download_limit_reached: Đã hết lượt tải cho tệp này.",
+      "download_limit_reached: Maximum download limit reached for this file."
+    ],
+    [
+      "commerce.download_reader_unavailable",
+      "Bộ đọc tệp số không khả dụng.",
+      "Digital file reader is unavailable."
+    ],
+    [
+      "commerce.inventory_delta_or_set",
+      "Cần truyền đúng một trong hai trường delta_qty hoặc set_stock_qty.",
+      "Specify exactly one of delta_qty or set_stock_qty."
+    ],
+    [
+      "commerce.variant_not_found",
+      "Không tìm thấy biến thể sản phẩm.",
+      "Product variant not found."
+    ],
+    [
+      "commerce.inventory_version_conflict",
+      "Phiên bản tồn kho biến thể đã thay đổi. Vui lòng tải lại.",
+      "Variant stock version has changed. Please reload."
+    ],
+    [
+      "commerce.variant_inventory_untracked",
+      "variant_inventory_untracked: Biến thể này không bật theo dõi tồn kho.",
+      "variant_inventory_untracked: Inventory tracking is disabled for this variant."
+    ],
+    [
+      "commerce.insufficient_stock",
+      "insufficient_stock: Tồn kho sau điều chỉnh không thể âm.",
+      "insufficient_stock: Adjusted stock quantity cannot be negative."
+    ],
+    [
+      "commerce.shipping_edit_cancelled",
+      "invalid_order_transition: Không thể sửa thông tin giao hàng của đơn đã hủy.",
+      "invalid_order_transition: Cannot modify shipping info for a cancelled order."
+    ],
+    [
+      "commerce.missing_customer_email",
+      "missing_customer_email: Đơn hàng chưa có địa chỉ email khách hàng.",
+      "missing_customer_email: Order does not have a customer email address."
+    ],
+    [
+      "commerce.no_active_digital_grants",
+      "no_active_digital_grants: Đơn hàng không có quyền tải tệp số đang hoạt động.",
+      "no_active_digital_grants: Order has no active digital download grants."
+    ],
+    [
+      "commerce.restock_invalid_item",
+      "restock_invalid_item: Số lượng hoàn kho phải dương và không lặp order_item_id.",
+      "restock_invalid_item: Restock quantities must be positive without duplicate order_item_id values."
+    ],
+    [
+      "commerce.restock_item_not_found",
+      "restock_item_not_found: Dòng sản phẩm không thuộc đơn hàng.",
+      "restock_item_not_found: Order line item does not belong to this order."
+    ],
+    [
+      "commerce.restock_exceeds_qty",
+      "restock_exceeds_order_qty: Số lượng hoàn kho vượt quá số lượng còn lại của dòng đơn.",
+      "restock_exceeds_order_qty: Restock quantity exceeds remaining item quantity."
+    ],
+    [
+      "commerce.refund_exceeds_total",
+      "refund_exceeds_total: Số tiền hoàn phải lớn hơn 0 và không vượt quá tổng còn lại của đơn hàng.",
+      "refund_exceeds_total: Refund amount must be positive and not exceed the remaining order total."
+    ],
+    [
+      "commerce.bulk_ids_invalid",
+      "bulk_ids_invalid: Cần truyền từ 1..=100 sản phẩm.",
+      "bulk_ids_invalid: Provide between 1 and 100 product IDs."
+    ],
+    [
+      "commerce.bulk_not_found",
+      "Một hoặc nhiều sản phẩm không tồn tại.",
+      "One or more products could not be found."
+    ],
+    [
+      "commerce.bulk_trashed_conflict",
+      "Thao tác hàng loạt chỉ áp dụng cho sản phẩm chưa xóa.",
+      "Bulk operations only apply to non-trashed products."
+    ],
+    [
+      "commerce.variant_version_conflict",
+      "Phiên bản biến thể đã thay đổi. Vui lòng tải lại.",
+      "Product variant version has changed. Please reload."
+    ],
+    [
+      "commerce.variant_negative_values",
+      "Giá và tồn kho không được âm.",
+      "Price and stock quantity cannot be negative."
     ]
   ],
   "templates": [
@@ -26363,6 +26653,17 @@
       [
         "commerce_key_conflict: Taxonomy '",
         "' is owned by another provider."
+      ]
+    ],
+    [
+      "commerce.storefront_taxonomy_render_error",
+      [
+        "Lỗi render trang danh mục Commerce: ",
+        ""
+      ],
+      [
+        "Error rendering Commerce taxonomy page: ",
+        ""
       ]
     ]
   ]

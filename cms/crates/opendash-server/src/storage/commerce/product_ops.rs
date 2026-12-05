@@ -411,7 +411,7 @@ pub async fn quick_update_variant(
     .await
     .map_err(|e| {
         if let sqlx::Error::Database(ref de) = e && de.is_unique_violation() {
-            ApiError::conflict("duplicate_sku: Mã SKU đã được gán cho biến thể khác.")
+            ApiError::conflict("duplicate_sku: Mã SKU đã được gán cho một biến thể sản phẩm khác.")
         } else {
             ApiError::from(e)
         }

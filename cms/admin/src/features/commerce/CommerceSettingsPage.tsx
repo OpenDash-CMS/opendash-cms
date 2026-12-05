@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { __ } from '../../i18n/index.tsx';
+import { AdminAlert, AdminButton } from '../../components/AdminPrimitives.tsx';
 import {
   getCommerceSettings,
   listCommerceShippingZones,
@@ -112,11 +113,7 @@ export const CommerceSettingsPage: React.FC<CommerceSettingsPageProps> = ({
         onApiError={onApiError}
       />
 
-      {notice && (
-        <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-900" role="status">
-          {notice}
-        </div>
-      )}
+      {notice && <AdminAlert tone="success">{notice}</AdminAlert>}
 
       <form onSubmit={e => void handleSaveAll(e)} className="space-y-6">
         <section className="rounded-xl border border-zinc-200 bg-white p-5 space-y-4">
@@ -394,14 +391,15 @@ export const CommerceSettingsPage: React.FC<CommerceSettingsPageProps> = ({
           ))}
         </section>
 
-        <button
+        <AdminButton
           type="submit"
-          disabled={saving || !csrfToken}
+          variant="primary"
+          loading={saving}
+          disabled={!csrfToken}
           data-testid="commerce-settings-save"
-          className="inline-flex h-10 items-center rounded-md bg-od-accent px-5 text-sm font-semibold text-white hover:bg-od-accent-hover disabled:opacity-50"
         >
           {saving ? __("Saving…") : __("Save Commerce Settings")}
-        </button>
+        </AdminButton>
       </form>
     </div>
   );

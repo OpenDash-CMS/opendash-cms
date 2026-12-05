@@ -36005,3 +36005,693 @@ msgstr "commerce_route_conflict: {0}"
 #: error:commerce.taxonomy_key_conflict
 msgid "commerce_key_conflict: Taxonomy '{0}' is owned by another provider."
 msgstr "commerce_key_conflict: Taxonomy '{0}' đang thuộc sở hữu khác."
+
+#: error:commerce.digital_title_len
+msgid "Digital file title must be 1..=160 characters."
+msgstr "Tiêu đề tệp số phải từ 1..=160 ký tự."
+
+#: error:commerce.digital_filename_invalid
+msgid "Invalid digital filename."
+msgstr "Tên tệp số không hợp lệ."
+
+#: error:commerce.digital_limit_range
+msgid "Download limit must be between 1 and 1000."
+msgstr "Giới hạn lượt tải phải nằm trong khoảng 1..=1000."
+
+#: error:commerce.digital_limit_range_short
+msgid "Download limit must be in 1..=1000."
+msgstr "Giới hạn lượt tải phải trong khoảng 1..=1000."
+
+#: error:commerce.digital_expires_range
+msgid "Download expiry must be between 1 and 3650 days."
+msgstr "Thời hạn tải phải nằm trong khoảng 1..=3650 ngày."
+
+#: error:commerce.digital_expires_range_short
+msgid "Download expiry must be in 1..=3650 days."
+msgstr "Thời hạn tải phải trong khoảng 1..=3650 ngày."
+
+#: error:commerce.digital_url_invalid
+msgid "Invalid external download URL."
+msgstr "URL tải ngoài không hợp lệ."
+
+#: error:commerce.digital_url_https
+msgid "External download URL must use https://."
+msgstr "URL tải ngoài bắt buộc sử dụng https://."
+
+#: error:commerce.digital_url_userinfo
+msgid "External download URL must not contain embedded credentials."
+msgstr "URL tải ngoài không được chứa thông tin xác thực nhúng."
+
+#: error:commerce.digital_url_local_host
+msgid "External download URL must not target a local host."
+msgstr "URL tải ngoài không được trỏ tới host nội bộ."
+
+#: error:commerce.digital_url_private_ip
+msgid "External download URL must not target a private IP address."
+msgstr "URL tải ngoài không được trỏ tới địa chỉ IP nội bộ."
+
+#: error:commerce.digital_url_domain
+msgid "External download URL is missing a valid domain name."
+msgstr "URL tải ngoài thiếu tên miền hợp lệ."
+
+#: error:commerce.address_max_count
+msgid "Address book supports a maximum of 10 saved addresses."
+msgstr "Sổ địa chỉ chỉ lưu tối đa 10 địa chỉ."
+
+#: error:commerce.address_single_default
+msgid "Only one default shipping address can be selected."
+msgstr "Chỉ được chọn tối đa 1 địa chỉ mặc định."
+
+#: error:commerce.address_label_len
+msgid "Address label must be at most 64 characters."
+msgstr "Nhãn địa chỉ tối đa 64 ký tự."
+
+#: error:commerce.address_id_chars
+msgid "Address ID may only contain ASCII letters, digits, '-' or '_'."
+msgstr "Mã địa chỉ chỉ chấp nhận ký tự ASCII chữ, số, '-' hoặc '_'."
+
+#: error:commerce.address_id_dup
+msgid "Duplicate address ID in saved addresses."
+msgstr "Mã địa chỉ trong sổ địa chỉ bị trùng lặp."
+
+#: error:commerce.address_json_limit
+msgid "Saved address book payload exceeds 12 KiB limit."
+msgstr "Tổng dung lượng sổ địa chỉ vượt quá giới hạn 12 KiB."
+
+#: error:commerce.query_in_stock_invalid
+msgid "Invalid in_stock filter value."
+msgstr "Giá trị in_stock không hợp lệ."
+
+#: error:commerce.query_sort_invalid
+msgid "Invalid sort query parameter."
+msgstr "Tham số sắp xếp không hợp lệ."
+
+#: error:commerce.query_price_bounds
+msgid "min_price cannot exceed max_price."
+msgstr "min_price không được lớn hơn max_price."
+
+#: error:commerce.api_v1_pub_status
+msgid "publication_status must be 'draft' or 'published'."
+msgstr "publication_status phải là 'draft' hoặc 'published'."
+
+#: error:commerce.api_v1_order_ver_mismatch
+msgid "Order version mismatch between If-Match and body."
+msgstr "Phiên bản đơn hàng không khớp giữa If-Match và body."
+
+#: error:commerce.api_v1_variant_ver_mismatch
+msgid "Variant version mismatch between If-Match and body."
+msgstr "Phiên bản biến thể không khớp giữa header If-Match và body."
+
+#: error:commerce.csv_header_invalid
+msgid "Invalid CSV response headers."
+msgstr "Header CSV không hợp lệ."
+
+#: error:commerce.inventory_ver_mismatch
+msgid "Variant inventory version mismatch between If-Match and body."
+msgstr "Phiên bản tồn kho biến thể không khớp giữa If-Match và body."
+
+#: error:commerce.variant_ver_mismatch_vi
+msgid "Variant version mismatch between If-Match and request body."
+msgstr "Phiên bản biến thể không khớp giữa If-Match và body."
+
+#: error:commerce.download_json_invalid
+msgid "Invalid digital download JSON request payload."
+msgstr "Dữ liệu JSON tải tệp không hợp lệ."
+
+#: error:commerce.download_ct_unsupported
+msgid "Unsupported Content-Type for download claim request."
+msgstr "Content-Type không được hỗ trợ cho yêu cầu tải tệp."
+
+#: error:commerce.download_range_unsupported
+msgid "download_range_not_supported: Range requests are not supported for metered downloads."
+msgstr "download_range_not_supported: Không hỗ trợ Range request cho tệp tải có giới hạn lượt."
+
+#: error:commerce.download_not_found
+msgid "download_not_found: Download grant not found."
+msgstr "download_not_found: Không tìm thấy quyền tải tệp."
+
+#: error:commerce.taxonomy_tpl_missing
+msgid "Missing built-in commerce taxonomy template."
+msgstr "Thiếu template commerce taxonomy nhúng sẵn."
+
+#: error:commerce.customer_addresses_protected
+msgid "commerce_addresses must be managed via commerce addresses API."
+msgstr "Trường commerce_addresses phải được quản lý qua API sổ địa chỉ commerce."
+
+#: error:commerce.digital_product_only
+msgid "Digital files are only supported for 'product' entries."
+msgstr "Chỉ áp dụng tệp số cho CPT 'product'."
+
+#: error:commerce.digital_variant_mismatch
+msgid "Variant does not belong to this product."
+msgstr "Biến thể không thuộc sản phẩm này."
+
+#: error:commerce.digital_blob_size
+msgid "Digital file is empty or exceeds the 8 MiB limit."
+msgstr "Tệp số trống hoặc vượt quá giới hạn 8 MiB."
+
+#: error:commerce.digital_quota_exceeded
+msgid "digital_quota_exceeded: Site digital storage has reached the 256 MiB limit."
+msgstr "digital_quota_exceeded: Tổng dung lượng tệp số của site đã đạt trần 256 MiB."
+
+#: error:commerce.digital_file_not_found
+msgid "Digital product file not found."
+msgstr "Không tìm thấy tệp sản phẩm số."
+
+#: error:commerce.download_access_denied
+msgid "download_access_denied: Download access is inactive, expired, or revoked."
+msgstr "download_access_denied: Quyền tải tệp chưa kích hoạt, đã hết hạn hoặc bị thu hồi."
+
+#: error:commerce.download_limit_reached
+msgid "download_limit_reached: Maximum download limit reached for this file."
+msgstr "download_limit_reached: Đã hết lượt tải cho tệp này."
+
+#: error:commerce.download_reader_unavailable
+msgid "Digital file reader is unavailable."
+msgstr "Bộ đọc tệp số không khả dụng."
+
+#: error:commerce.inventory_delta_or_set
+msgid "Specify exactly one of delta_qty or set_stock_qty."
+msgstr "Cần truyền đúng một trong hai trường delta_qty hoặc set_stock_qty."
+
+#: error:commerce.variant_not_found
+msgid "Product variant not found."
+msgstr "Không tìm thấy biến thể sản phẩm."
+
+#: error:commerce.inventory_version_conflict
+msgid "Variant stock version has changed. Please reload."
+msgstr "Phiên bản tồn kho biến thể đã thay đổi. Vui lòng tải lại."
+
+#: error:commerce.variant_inventory_untracked
+msgid "variant_inventory_untracked: Inventory tracking is disabled for this variant."
+msgstr "variant_inventory_untracked: Biến thể này không bật theo dõi tồn kho."
+
+#: error:commerce.insufficient_stock
+msgid "insufficient_stock: Adjusted stock quantity cannot be negative."
+msgstr "insufficient_stock: Tồn kho sau điều chỉnh không thể âm."
+
+#: error:commerce.shipping_edit_cancelled
+msgid "invalid_order_transition: Cannot modify shipping info for a cancelled order."
+msgstr "invalid_order_transition: Không thể sửa thông tin giao hàng của đơn đã hủy."
+
+#: error:commerce.missing_customer_email
+msgid "missing_customer_email: Order does not have a customer email address."
+msgstr "missing_customer_email: Đơn hàng chưa có địa chỉ email khách hàng."
+
+#: error:commerce.no_active_digital_grants
+msgid "no_active_digital_grants: Order has no active digital download grants."
+msgstr "no_active_digital_grants: Đơn hàng không có quyền tải tệp số đang hoạt động."
+
+#: error:commerce.restock_invalid_item
+msgid "restock_invalid_item: Restock quantities must be positive without duplicate order_item_id values."
+msgstr "restock_invalid_item: Số lượng hoàn kho phải dương và không lặp order_item_id."
+
+#: error:commerce.restock_item_not_found
+msgid "restock_item_not_found: Order line item does not belong to this order."
+msgstr "restock_item_not_found: Dòng sản phẩm không thuộc đơn hàng."
+
+#: error:commerce.restock_exceeds_qty
+msgid "restock_exceeds_order_qty: Restock quantity exceeds remaining item quantity."
+msgstr "restock_exceeds_order_qty: Số lượng hoàn kho vượt quá số lượng còn lại của dòng đơn."
+
+#: error:commerce.refund_exceeds_total
+msgid "refund_exceeds_total: Refund amount must be positive and not exceed the remaining order total."
+msgstr "refund_exceeds_total: Số tiền hoàn phải lớn hơn 0 và không vượt quá tổng còn lại của đơn hàng."
+
+#: error:commerce.bulk_ids_invalid
+msgid "bulk_ids_invalid: Provide between 1 and 100 product IDs."
+msgstr "bulk_ids_invalid: Cần truyền từ 1..=100 sản phẩm."
+
+#: error:commerce.bulk_not_found
+msgid "One or more products could not be found."
+msgstr "Một hoặc nhiều sản phẩm không tồn tại."
+
+#: error:commerce.bulk_trashed_conflict
+msgid "Bulk operations only apply to non-trashed products."
+msgstr "Thao tác hàng loạt chỉ áp dụng cho sản phẩm chưa xóa."
+
+#: error:commerce.variant_version_conflict
+msgid "Product variant version has changed. Please reload."
+msgstr "Phiên bản biến thể đã thay đổi. Vui lòng tải lại."
+
+#: error:commerce.variant_negative_values
+msgid "Price and stock quantity cannot be negative."
+msgstr "Giá và tồn kho không được âm."
+
+#: error:commerce.duplicate_sku
+msgid "duplicate_sku: SKU is already assigned to another variant."
+msgstr "duplicate_sku: Mã SKU đã được gán cho biến thể khác."
+
+#: error:commerce.storefront_taxonomy_render_error
+msgid "Error rendering Commerce taxonomy page: {0}"
+msgstr "Lỗi render trang danh mục Commerce: {0}"
+
+msgid "30 days"
+msgstr "30 ngày"
+
+msgid "7 days"
+msgstr "7 ngày"
+
+msgid "90 days"
+msgstr "90 ngày"
+
+msgid "Add link"
+msgstr "Thêm liên kết"
+
+msgid "Addresses"
+msgstr "Địa chỉ"
+
+msgid "Adjust tracked variant quantities safely with version locking and inspect audit movements."
+msgstr "Điều chỉnh tồn kho biến thể an toàn theo khóa phiên bản và theo dõi nhật ký biến động."
+
+msgid "Admin adjustment"
+msgstr "Điều chỉnh thủ công"
+
+msgid "All ledger reasons"
+msgstr "Tất cả lý do"
+
+msgid "All product kinds"
+msgstr "Tất cả loại sản phẩm"
+
+msgid "All time"
+msgstr "Toàn thời gian"
+
+msgid "Attach downloadable files (max 8 MiB) or verified HTTPS delivery links."
+msgstr "Đính kèm tệp tải về (tối đa 8 MiB) hoặc liên kết HTTPS đã xác minh."
+
+msgid "Awaiting fulfillment"
+msgstr "Chờ giao hàng"
+
+msgid "Best selling"
+msgstr "Bán chạy nhất"
+
+msgid "CSV content"
+msgstr "Nội dung CSV"
+
+msgid "CSV validation errors: {{count}}."
+msgstr "Số lỗi kiểm tra CSV: {{count}}."
+
+msgid "Cancel restock"
+msgstr "Hoàn kho khi hủy"
+
+msgid "Checkout confirm"
+msgstr "Xác nhận đơn"
+
+msgid "Checkout reserve"
+msgstr "Giữ chỗ checkout"
+
+msgid "City / Province"
+msgstr "Tỉnh / Thành phố"
+
+msgid "Confirm Refund"
+msgstr "Xác nhận hoàn tiền"
+
+msgid "Confirmation"
+msgstr "Xác nhận đơn"
+
+msgid "Could not adjust stock quantity."
+msgstr "Không thể điều chỉnh số lượng tồn kho."
+
+msgid "Could not apply bulk product action."
+msgstr "Không thể thực hiện thao tác hàng loạt cho sản phẩm."
+
+msgid "Could not delete digital file."
+msgstr "Không thể xóa tệp sản phẩm số."
+
+msgid "Could not import products CSV."
+msgstr "Không thể nhập sản phẩm từ CSV."
+
+msgid "Could not load commerce overview."
+msgstr "Không thể tải tổng quan cửa hàng."
+
+msgid "Could not load customer details."
+msgstr "Không thể tải chi tiết khách hàng."
+
+msgid "Could not load customers."
+msgstr "Không thể tải danh sách khách hàng."
+
+msgid "Could not load digital files."
+msgstr "Không thể tải danh sách tệp số."
+
+msgid "Could not load inventory ledger."
+msgstr "Không thể tải sổ cái tồn kho."
+
+msgid "Could not process refund."
+msgstr "Không thể xử lý hoàn tiền."
+
+msgid "Could not queue order email."
+msgstr "Không thể đưa email đơn hàng vào hàng đợi."
+
+msgid "Could not save external digital file link."
+msgstr "Không thể lưu liên kết tệp số bên ngoài."
+
+msgid "Could not update customer status."
+msgstr "Không thể cập nhật trạng thái khách hàng."
+
+msgid "Could not update shipping details."
+msgstr "Không thể cập nhật thông tin giao hàng."
+
+msgid "Could not update variant."
+msgstr "Không thể cập nhật biến thể."
+
+msgid "Could not upload digital file."
+msgstr "Không thể tải lên tệp sản phẩm số."
+
+msgid "Create new only"
+msgstr "Chỉ tạo mới"
+
+msgid "Customer Details"
+msgstr "Chi tiết khách hàng"
+
+msgid "Customers"
+msgstr "Khách hàng"
+
+msgid "Daily Revenue Trend"
+msgstr "Xu hướng doanh thu theo ngày"
+
+msgid "Daily net revenue chart"
+msgstr "Biểu đồ doanh thu thuần theo ngày"
+
+msgid "Delete discount code?"
+msgstr "Xóa mã giảm giá này?"
+
+msgid "Delta"
+msgstr "Chênh lệch"
+
+msgid "Digital Download Grants"
+msgstr "Quyền tải sản phẩm số"
+
+msgid "Digital Downloads"
+msgstr "Sản phẩm số tải về"
+
+msgid "Digital links"
+msgstr "Liên kết tải số"
+
+msgid "Digital"
+msgstr "Sản phẩm số"
+
+msgid "Disable Account"
+msgstr "Khóa tài khoản"
+
+msgid "Documents, Shipping & Notifications"
+msgstr "Chứng từ, Vận chuyển & Email"
+
+msgid "Dry Run"
+msgstr "Chạy thử (Dry Run)"
+
+msgid "Edit Customer & Shipping"
+msgstr "Sửa khách hàng & giao vận"
+
+msgid "Edit Shipping"
+msgstr "Sửa giao hàng"
+
+msgid "Enable Account"
+msgstr "Mở khóa tài khoản"
+
+msgid "Expires after (days)"
+msgstr "Hết hạn sau (ngày)"
+
+msgid "Export Orders CSV"
+msgstr "Xuất đơn hàng CSV"
+
+msgid "External HTTPS download URL"
+msgstr "URL tải xuống HTTPS bên ngoài"
+
+msgid "External HTTPS"
+msgstr "HTTPS ngoài"
+
+msgid "External asset title"
+msgstr "Tên tệp bên ngoài"
+
+msgid "Filter by kind"
+msgstr "Lọc theo loại sản phẩm"
+
+msgid "Filter customer status"
+msgstr "Lọc theo trạng thái khách"
+
+msgid "Filter ledger reason"
+msgstr "Lọc theo lý do sổ cái"
+
+msgid "Import Products CSV"
+msgstr "Nhập sản phẩm từ CSV"
+
+msgid "Import mode"
+msgstr "Chế độ nhập"
+
+msgid "Inspect customer lifetime value, saved shipping addresses, order history, and account status."
+msgstr "Xem tổng chi tiêu, sổ địa chỉ, lịch sử mua hàng và trạng thái tài khoản khách mua."
+
+msgid "Inventory & Stock Ledger"
+msgstr "Kho hàng & Sổ cái tồn kho"
+
+msgid "Inventory"
+msgstr "Kho hàng"
+
+msgid "Loading customers…"
+msgstr "Đang tải danh sách khách hàng…"
+
+msgid "Loading inventory…"
+msgstr "Đang tải dữ liệu kho hàng…"
+
+msgid "Loading store overview…"
+msgstr "Đang tải tổng quan cửa hàng…"
+
+msgid "Low Stock Variants (1-5 units)"
+msgstr "Biến thể sắp hết (1-5 sp)"
+
+msgid "Low stock variants"
+msgstr "Biến thể sắp hết hàng"
+
+msgid "Lowest stock"
+msgstr "Tồn kho thấp nhất"
+
+msgid "Manage product catalog, pricing, SKUs, variants, digital files, and inventory."
+msgstr "Quản lý danh mục sản phẩm, giá bán, SKU, biến thể, tệp số và tồn kho."
+
+msgid "Max downloads"
+msgstr "Số lượt tải tối đa"
+
+msgid "Move selected products to Trash?"
+msgstr "Chuyển các sản phẩm đã chọn vào Thùng rác?"
+
+msgid "Movement Audit Log"
+msgstr "Nhật ký xuất nhập kho"
+
+msgid "Net revenue"
+msgstr "Doanh thu thuần"
+
+msgid "Net revenue, fulfillment backlog, stock alerts, and recent store activity."
+msgstr "Doanh thu thuần, đơn chờ xử lý, cảnh báo tồn kho và đơn hàng gần đây."
+
+msgid "New Stock"
+msgstr "Tồn kho mới"
+
+msgid "No customers found."
+msgstr "Không tìm thấy khách hàng nào."
+
+msgid "No inventory ledger movements recorded."
+msgstr "Chưa có biến động nào trong sổ cái kho."
+
+msgid "No low stock alerts right now."
+msgstr "Hiện không có biến thể nào sắp hết hàng."
+
+msgid "No orders placed yet."
+msgstr "Khách chưa đặt đơn hàng nào."
+
+msgid "No orders yet."
+msgstr "Chưa có đơn hàng nào."
+
+msgid "No paid orders in this period yet."
+msgstr "Chưa có đơn hàng đã thanh toán trong khoảng thời gian này."
+
+msgid "No sales recorded yet."
+msgstr "Chưa có số liệu bán hàng."
+
+msgid "No saved addresses."
+msgstr "Chưa có địa chỉ nào được lưu."
+
+msgid "Non-taxable"
+msgstr "Không chịu thuế"
+
+msgid "Optional adjustment note"
+msgstr "Ghi chú điều chỉnh (tùy chọn)"
+
+msgid "Order History"
+msgstr "Lịch sử đơn hàng"
+
+msgid "Out of stock products"
+msgstr "Sản phẩm hết hàng"
+
+msgid "Overview date range"
+msgstr "Khoảng thời gian thống kê"
+
+msgid "Overview"
+msgstr "Tổng quan"
+
+msgid "Packing Slip"
+msgstr "Phiếu giao hàng"
+
+msgid "Paid orders: {{count}}"
+msgstr "Đơn đã thanh toán: {{count}}"
+
+msgid "Partial / Full Refund"
+msgstr "Hoàn tiền một phần / toàn bộ"
+
+msgid "Paste UTF-8 CSV content here (25 standard columns)…"
+msgstr "Dán nội dung CSV UTF-8 vào đây (25 cột chuẩn)…"
+
+msgid "Pending payment: {{count}}"
+msgstr "Chờ thanh toán: {{count}}"
+
+msgid "Phone"
+msgstr "Điện thoại"
+
+msgid "Price (minor)"
+msgstr "Giá bán (đơn vị nhỏ nhất)"
+
+msgid "Print Invoice"
+msgstr "In Hóa đơn"
+
+msgid "Product / Variant"
+msgstr "Sản phẩm / Biến thể"
+
+msgid "Quick Edit Variant"
+msgstr "Sửa nhanh biến thể"
+
+msgid "Reason Note"
+msgstr "Ghi chú lý do"
+
+msgid "Reason"
+msgstr "Lý do"
+
+msgid "Recent Orders"
+msgstr "Đơn hàng gần đây"
+
+msgid "Recipient name"
+msgstr "Tên người nhận"
+
+msgid "Refund & Restock Items"
+msgstr "Hoàn tiền & Hoàn kho sản phẩm"
+
+msgid "Refund amount (minor units, max {{max}})"
+msgstr "Số tiền hoàn (đơn vị nhỏ nhất, tối đa {{max}})"
+
+msgid "Refund reason"
+msgstr "Lý do hoàn tiền"
+
+msgid "Refunded to date: {{amount}}"
+msgstr "Đã hoàn lũy kế: {{amount}}"
+
+msgid "Related Products"
+msgstr "Sản phẩm liên quan"
+
+msgid "Remaining: {{qty}}"
+msgstr "Còn lại: {{qty}}"
+
+msgid "Resend email:"
+msgstr "Gửi lại email:"
+
+msgid "Reservation release"
+msgstr "Giải phóng giữ chỗ"
+
+msgid "Reserved / Available"
+msgstr "Đang giữ / Khả dụng"
+
+msgid "Restock quantities per line item"
+msgstr "Số lượng hoàn kho theo từng dòng sản phẩm"
+
+msgid "Result: created {{c}}, updated {{u}}, variants {{v}}."
+msgstr "Kết quả: tạo mới {{c}}, cập nhật {{u}}, biến thể {{v}}."
+
+msgid "Return restock"
+msgstr "Hoàn kho trả hàng"
+
+msgid "Revenue"
+msgstr "Doanh thu"
+
+msgid "Run Import"
+msgstr "Thực thi nhập CSV"
+
+msgid "Save Changes"
+msgstr "Lưu thay đổi"
+
+msgid "Save this product as a draft first before uploading or attaching digital download files."
+msgstr "Hãy lưu sản phẩm ở trạng thái nháp trước khi tải lên hoặc đính kèm tệp tải về."
+
+msgid "Saved Addresses"
+msgstr "Sổ địa chỉ đã lưu"
+
+msgid "Search SKU, product, or variant…"
+msgstr "Tìm SKU, sản phẩm hoặc biến thể…"
+
+msgid "Search customer email or name…"
+msgstr "Tìm email hoặc tên khách hàng…"
+
+msgid "Search customers"
+msgstr "Tìm khách hàng"
+
+msgid "Search inventory"
+msgstr "Tìm kiếm kho hàng"
+
+msgid "Select all visible products"
+msgstr "Chọn tất cả sản phẩm đang hiển thị"
+
+msgid "Selected ({{count}})"
+msgstr "Đã chọn ({{count}})"
+
+msgid "Shipping update"
+msgstr "Cập nhật vận chuyển"
+
+msgid "Sold"
+msgstr "Đã bán"
+
+msgid "Sort products"
+msgstr "Sắp xếp sản phẩm"
+
+msgid "Store Overview"
+msgstr "Tổng quan Cửa hàng"
+
+msgid "Stored file"
+msgstr "Tệp lưu trữ"
+
+msgid "Street address"
+msgstr "Địa chỉ chi tiết"
+
+msgid "This discount code can no longer be applied at checkout."
+msgstr "Mã giảm giá này sẽ không còn áp dụng được khi thanh toán."
+
+msgid "This will move {{count}} selected products to Trash."
+msgstr "Thao tác này sẽ chuyển {{count}} sản phẩm đã chọn vào Thùng rác."
+
+msgid "Top Products"
+msgstr "Sản phẩm bán chạy"
+
+msgid "Total Spent"
+msgstr "Tổng chi tiêu"
+
+msgid "Total orders"
+msgstr "Tổng số đơn"
+
+msgid "Tracked Variants"
+msgstr "Biến thể đang theo dõi kho"
+
+msgid "Tracking URL (HTTPS)"
+msgstr "Liên kết theo dõi vận đơn (HTTPS)"
+
+msgid "Updated {{count}} products."
+msgstr "Đã cập nhật {{count}} sản phẩm."
+
+msgid "Upload binary file (max 8 MiB)"
+msgstr "Tải tệp lên (tối đa 8 MiB)"
+
+msgid "Upsert existing & create new"
+msgstr "Cập nhật sẵn có & tạo mới"
+
+msgid "Variable"
+msgstr "Có biến thể"
+
+msgid "View all orders →"
+msgstr "Xem tất cả đơn hàng →"
+
+msgid "https://cdn.example.com/package.zip"
+msgstr "https://cdn.example.com/package.zip"

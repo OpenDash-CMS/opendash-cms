@@ -2,9 +2,12 @@ import { useCallback, useEffect, useState } from 'react';
 import { getCommerceSettings } from '../api/commerce.ts';
 import type { AuthUser } from '../types.ts';
 import type { ParsedRoute } from './router.ts';
+import { CommerceOverviewPage } from '../features/commerce/CommerceOverviewPage.tsx';
 import { CommerceProductsPage } from '../features/commerce/CommerceProductsPage.tsx';
+import { CommerceInventoryPage } from '../features/commerce/CommerceInventoryPage.tsx';
 import { CommerceOrdersPage } from '../features/commerce/CommerceOrdersPage.tsx';
 import { CommerceOrderDetailPage } from '../features/commerce/CommerceOrderDetailPage.tsx';
+import { CommerceCustomersPage } from '../features/commerce/CommerceCustomersPage.tsx';
 import { CommerceDiscountsPage } from '../features/commerce/CommerceDiscountsPage.tsx';
 import { CommerceSettingsPage } from '../features/commerce/CommerceSettingsPage.tsx';
 
@@ -50,24 +53,34 @@ export const CommerceOutlet: React.FC<CommerceOutletProps> = ({
   onNavigateHash,
   onApiError,
 }) => {
+  const isAdmin = user.role === 'admin';
+  if (route.sub === 'overview') {
+    return <CommerceOverviewPage onNavigateHash={onNavigateHash} onApiError={onApiError} />;
+  }
+  if (route.sub === 'inventory') {
+    return <CommerceInventoryPage csrfToken={csrfToken} onNavigateHash={onNavigateHash} onApiError={onApiError} />;
+  }
+  if (route.sub === 'customers' && isAdmin) {
+    return <CommerceCustomersPage csrfToken={csrfToken} onNavigateHash={onNavigateHash} onApiError={onApiError} />;
+  }
   if (route.sub === 'orders') {
-    return <CommerceOrdersPage onNavigateHash={onNavigateHash} onApiError={onApiError} />;
+    return <CommerceOrdersPage isAdmin={isAdmin} onNavigateHash={onNavigateHash} onApiError={onApiError} />;
   }
   if (route.sub === 'order-detail' && route.entryId) {
     return (
       <CommerceOrderDetailPage
         orderId={route.entryId}
-        isAdmin={user.role === 'admin'}
+        isAdmin={isAdmin}
         csrfToken={csrfToken}
         onNavigateHash={onNavigateHash}
         onApiError={onApiError}
       />
     );
   }
-  if (route.sub === 'discounts' && user.role === 'admin') {
+  if (route.sub === 'discounts' && isAdmin) {
     return <CommerceDiscountsPage csrfToken={csrfToken} onApiError={onApiError} />;
   }
-  if (route.sub === 'settings' && user.role === 'admin') {
+  if (route.sub === 'settings' && isAdmin) {
     return (
       <CommerceSettingsPage
         csrfToken={csrfToken}
@@ -76,5 +89,12 @@ export const CommerceOutlet: React.FC<CommerceOutletProps> = ({
       />
     );
   }
-  return <CommerceProductsPage onNavigateHash={onNavigateHash} onApiError={onApiError} />;
+  return (
+    <CommerceProductsPage
+      csrfToken={csrfToken}
+      isAdmin={isAdmin}
+      onNavigateHash={onNavigateHash}
+      onApiError={onApiError}
+    />
+  );
 };

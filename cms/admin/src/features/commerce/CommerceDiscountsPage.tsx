@@ -1,5 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { __ } from '../../i18n/index.tsx';
+import { AdminBadge, AdminButton } from '../../components/AdminPrimitives.tsx';
+import { useConfirmDialog } from '../../components/useConfirmDialog.ts';
 import {
   createCommerceDiscount,
   deleteCommerceDiscount,
@@ -35,6 +37,7 @@ export const CommerceDiscountsPage: React.FC<CommerceDiscountsPageProps> = ({
   const [editingId, setEditingId] = useState<number | null>(null);
   const [form, setForm] = useState<DiscountInput>(emptyForm);
   const [saving, setSaving] = useState(false);
+  const { confirm, confirmDialogNode } = useConfirmDialog();
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -74,6 +77,13 @@ export const CommerceDiscountsPage: React.FC<CommerceDiscountsPageProps> = ({
 
   const handleDelete = async (id: number) => {
     if (!csrfToken || saving) return;
+    const ok = await confirm({
+      title: __("Delete discount code?"),
+      description: __("This discount code can no longer be applied at checkout."),
+      confirmLabel: __("Delete"),
+      tone: 'danger',
+    });
+    if (!ok) return;
     setSaving(true);
     try {
       await deleteCommerceDiscount(id, csrfToken);
@@ -87,6 +97,7 @@ export const CommerceDiscountsPage: React.FC<CommerceDiscountsPageProps> = ({
 
   return (
     <div className="space-y-6" data-testid="commerce-discounts-page">
+      {confirmDialogNode}
       <div>
         <h2 className="text-xl font-semibold text-zinc-950">{__("Discounts")}</h2>
         <p className="text-sm text-zinc-600">{__("Create coupon codes for percentage, fixed amount, or free shipping promotions.")}</p>
@@ -160,22 +171,22 @@ export const CommerceDiscountsPage: React.FC<CommerceDiscountsPageProps> = ({
           <span>{__("Active")}</span>
         </label>
         <div className="flex items-center gap-2 sm:col-span-3">
-          <button
+          <AdminButton
+            variant="primary"
             type="submit"
-            disabled={saving || !csrfToken}
+            loading={saving}
+            disabled={!csrfToken}
             data-testid="discount-save-btn"
-            className="inline-flex h-9 items-center rounded-md bg-od-accent px-4 text-sm font-medium text-white hover:bg-od-accent-hover disabled:opacity-50"
           >
             {editingId !== null ? __("Update discount") : __("Create discount")}
-          </button>
+          </AdminButton>
           {editingId !== null && (
-            <button
-              type="button"
+            <AdminButton
+              variant="secondary"
               onClick={() => { setEditingId(null); setForm(emptyForm()); }}
-              className="inline-flex h-9 items-center rounded-md border border-zinc-300 px-3 text-sm font-medium text-zinc-700"
             >
               {__("Cancel edit")}
-            </button>
+            </AdminButton>
           )}
         </div>
       </form>
@@ -198,43 +209,42 @@ export const CommerceDiscountsPage: React.FC<CommerceDiscountsPageProps> = ({
               </tr>
             </thead>
             <tbody className="divide-y divide-zinc-100">
-              {items.map(d => (
-                <tr key={d.id}>
-                  <td className="px-4 py-3 font-mono font-semibold text-zinc-900">{d.code}</td>
-                  <td className="px-4 py-3 text-xs">{d.kind}</td>
-                  <td className="px-4 py-3">{d.kind === 'percentage' ? `${(d.value_minor / 100).toFixed(2)}%` : d.value_minor}</td>
-                  <td className="px-4 py-3">{d.max_uses != null ? `${d.used_count} / ${d.max_uses}` : d.used_count}</td>
-                  <td className="px-4 py-3 text-xs">{d.active ? __("Active") : __("Inactive")}</td>
-                  <td className="px-4 py-3 text-right space-x-2">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setEditingId(d.id);
-                        setForm({
-                          code: d.code,
-                          kind: d.kind,
-                          value_minor: d.value_minor,
-                          min_subtotal_minor: d.min_subtotal_minor,
-                          max_uses: d.max_uses,
-                          starts_at: d.starts_at,
-                          ends_at: d.ends_at,
-                          active: d.active,
-                        });
-                      }}
-                      className="rounded border border-zinc-300 px-2.5 py-1 text-xs font-medium text-zinc-700"
-                    >
-                      {__("Edit")}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => void handleDelete(d.id)}
-                      className="rounded border border-rose-300 px-2.5 py-1 text-xs font-medium text-rose-700"
-                    >
-                      {__("Delete")}
-                    </button>
-                  </td>
-                </tr>
-              ))}
+              {items.map(d => {
+                const kindLabel = d.kind;
+                return (
+                  <tr key={d.id}>
+                    <td className="px-4 py-3 font-mono font-semibold text-zinc-900">{d.code}</td>
+                    <td className="px-4 py-3 text-xs">{kindLabel}</td>
+                    <td className="px-4 py-3">{d.kind === 'percentage' ? `${(d.value_minor / 100).toFixed(2)}%` : d.value_minor}</td>
+                    <td className="px-4 py-3">{d.max_uses != null ? `${d.used_count} / ${d.max_uses}` : d.used_count}</td>
+                    <td className="px-4 py-3"><AdminBadge tone={d.active ? 'success' : 'neutral'}>{d.active ? __("Active") : __("Inactive")}</AdminBadge></td>
+                    <td className="px-4 py-3 text-right space-x-2">
+                      <AdminButton
+                        variant="secondary"
+                        size="sm"
+                        onClick={() => {
+                          setEditingId(d.id);
+                          setForm({
+                            code: d.code,
+                            kind: d.kind,
+                            value_minor: d.value_minor,
+                            min_subtotal_minor: d.min_subtotal_minor,
+                            max_uses: d.max_uses,
+                            starts_at: d.starts_at,
+                            ends_at: d.ends_at,
+                            active: d.active,
+                          });
+                        }}
+                      >
+                        {__("Edit")}
+                      </AdminButton>
+                      <AdminButton variant="danger" size="sm" onClick={() => void handleDelete(d.id)}>
+                        {__("Delete")}
+                      </AdminButton>
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>

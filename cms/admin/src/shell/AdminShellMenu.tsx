@@ -173,14 +173,17 @@ export function buildMenuTree(
             id: 'commerce',
             label: __("Commerce"),
             icon: 'commerce',
-            hash: '#/commerce/products',
+            hash: '#/commerce/overview',
             group: 'content' as const,
             children: [
+              { label: __("Overview"), hash: '#/commerce/overview' },
               { label: __("Products"), hash: '#/commerce/products' },
               { label: __("Add product"), hash: '#/cpt/product/new' },
               { label: __("Categories"), hash: '#/cpt/product/taxonomy/product_cat' },
               { label: __("Tags"), hash: '#/cpt/product/taxonomy/product_tag' },
+              { label: __("Inventory"), hash: '#/commerce/inventory' },
               { label: __("Orders"), hash: '#/commerce/orders' },
+              { label: __("Customers"), hash: '#/commerce/customers', adminOnly: true },
               { label: __("Discounts"), hash: '#/commerce/discounts', adminOnly: true },
               { label: __("Store settings"), hash: '#/commerce/settings', adminOnly: true },
             ],
@@ -406,7 +409,8 @@ export function getAdminSubLabel(
     'media-reconcile': __("Media reconciliation"), backup: __("Backup & restore"),
     redirects: __("Redirects"), '404-log': __("404 Monitor"), search: __("Search index"),
     install: __("Install"), profile: __("My profile"),
-    products: __("Products"), orders: __("Orders"), 'order-detail': __("Order details"),
+    overview: __("Overview"), products: __("Products"), inventory: __("Inventory"),
+    customers: __("Customers"), orders: __("Orders"), 'order-detail': __("Order details"),
     discounts: __("Discounts"), settings: __("Store settings"), commerce: __("Commerce"),
   };
   return map[sub];

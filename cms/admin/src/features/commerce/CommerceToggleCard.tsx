@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { __ } from '../../i18n/index.tsx';
+import { AdminAlert, AdminBadge, AdminButton } from '../../components/AdminPrimitives.tsx';
 import { purgeCommerceData, toggleCommerce } from '../../api/commerce.ts';
 
 interface CommerceToggleCardProps {
@@ -63,41 +64,26 @@ export const CommerceToggleCard: React.FC<CommerceToggleCardProps> = ({
         <div className="space-y-1">
           <div className="flex items-center gap-2.5">
             <h3 className="text-base font-semibold text-zinc-950">{__("E-commerce Module")}</h3>
-            <span
-              className={
-                enabled
-                  ? 'inline-flex items-center rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-semibold text-emerald-800'
-                  : 'inline-flex items-center rounded-full bg-zinc-100 px-2.5 py-0.5 text-xs font-semibold text-zinc-700'
-              }
-              data-testid="commerce-status-badge"
-            >
+            <AdminBadge tone={enabled ? 'success' : 'neutral'} data-testid="commerce-status-badge">
               {enabled ? __("Enabled") : __("Disabled")}
-            </span>
+            </AdminBadge>
           </div>
           <p className="text-sm text-zinc-600">
             {__("Turn online store features on or off. Disabling hides /shop, /cart, /checkout, and commerce blocks without deleting your products or order records.")}
           </p>
         </div>
-        <button
-          type="button"
+        <AdminButton
+          variant={enabled ? 'secondary' : 'primary'}
+          loading={busy}
           data-testid="commerce-toggle-btn"
-          disabled={busy || !csrfToken}
+          disabled={!csrfToken}
           onClick={() => void handleToggle()}
-          className={
-            enabled
-              ? 'inline-flex h-9 items-center rounded-md border border-zinc-300 bg-white px-4 text-sm font-medium text-zinc-800 hover:bg-zinc-50 disabled:opacity-50'
-              : 'inline-flex h-9 items-center rounded-md bg-od-accent px-4 text-sm font-medium text-white hover:bg-od-accent-hover disabled:opacity-50'
-          }
         >
           {busy ? __("Updating…") : enabled ? __("Disable Commerce") : __("Enable Commerce")}
-        </button>
+        </AdminButton>
       </div>
 
-      {notice && (
-        <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-900" role="status">
-          {notice}
-        </div>
-      )}
+      {notice && <AdminAlert tone="success">{notice}</AdminAlert>}
 
       {!enabled && (
         <div className="border-t border-zinc-200 pt-3">

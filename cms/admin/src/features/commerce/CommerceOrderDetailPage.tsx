@@ -10,7 +10,9 @@ import {
   type OrderDetail,
   type PaymentAction,
 } from '../../api/commerce.ts';
+import { AdminButton } from '../../components/AdminPrimitives.tsx';
 import { mediaThumbnailUrl } from '../../api/media.ts';
+import { CommerceOrderOpsPanels } from './CommerceOrderOpsPanels.tsx';
 
 interface CommerceOrderDetailPageProps {
   orderId: number;
@@ -135,13 +137,13 @@ export const CommerceOrderDetailPage: React.FC<CommerceOrderDetailPageProps> = (
     <div className="space-y-6" data-testid="commerce-order-detail">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <button
-            type="button"
+          <AdminButton
+            variant="ghost"
+            size="sm"
             onClick={() => onNavigateHash('#/commerce/orders')}
-            className="text-xs font-medium text-od-accent hover:underline"
           >
             {__("← Back to Orders")}
-          </button>
+          </AdminButton>
           <h2 className="mt-1 text-xl font-bold text-zinc-950">{order.order_number}</h2>
           <p className="text-xs text-zinc-500">
             {__("Created {{date}} · Payment: {{pay}} · Fulfillment: {{ful}}", {
@@ -175,18 +177,26 @@ export const CommerceOrderDetailPage: React.FC<CommerceOrderDetailPageProps> = (
               </button>
             )}
             {(order.payment_status === 'paid' || order.payment_status === 'partially_refunded') && (
-              <button
-                type="button"
+              <AdminButton
+                variant="secondary"
+                size="sm"
                 disabled={busy || !csrfToken}
                 onClick={() => void handlePayment('mark_refunded')}
-                className="rounded-md border border-zinc-300 px-3.5 py-2 text-xs font-semibold text-zinc-800"
               >
                 {__("Mark Refunded")}
-              </button>
+              </AdminButton>
             )}
           </div>
         )}
       </div>
+
+      <CommerceOrderOpsPanels
+        detail={detail}
+        csrfToken={csrfToken}
+        isAdmin={isAdmin}
+        onUpdated={setDetail}
+        onApiError={onApiError}
+      />
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         <div className="space-y-6 lg:col-span-8">

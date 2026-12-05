@@ -35962,3 +35962,693 @@ msgstr ""
 #: error:commerce.taxonomy_key_conflict
 msgid "commerce_key_conflict: Taxonomy '{0}' is owned by another provider."
 msgstr ""
+
+#: error:commerce.digital_title_len
+msgid "Digital file title must be 1..=160 characters."
+msgstr ""
+
+#: error:commerce.digital_filename_invalid
+msgid "Invalid digital filename."
+msgstr ""
+
+#: error:commerce.digital_limit_range
+msgid "Download limit must be between 1 and 1000."
+msgstr ""
+
+#: error:commerce.digital_limit_range_short
+msgid "Download limit must be in 1..=1000."
+msgstr ""
+
+#: error:commerce.digital_expires_range
+msgid "Download expiry must be between 1 and 3650 days."
+msgstr ""
+
+#: error:commerce.digital_expires_range_short
+msgid "Download expiry must be in 1..=3650 days."
+msgstr ""
+
+#: error:commerce.digital_url_invalid
+msgid "Invalid external download URL."
+msgstr ""
+
+#: error:commerce.digital_url_https
+msgid "External download URL must use https://."
+msgstr ""
+
+#: error:commerce.digital_url_userinfo
+msgid "External download URL must not contain embedded credentials."
+msgstr ""
+
+#: error:commerce.digital_url_local_host
+msgid "External download URL must not target a local host."
+msgstr ""
+
+#: error:commerce.digital_url_private_ip
+msgid "External download URL must not target a private IP address."
+msgstr ""
+
+#: error:commerce.digital_url_domain
+msgid "External download URL is missing a valid domain name."
+msgstr ""
+
+#: error:commerce.address_max_count
+msgid "Address book supports a maximum of 10 saved addresses."
+msgstr ""
+
+#: error:commerce.address_single_default
+msgid "Only one default shipping address can be selected."
+msgstr ""
+
+#: error:commerce.address_label_len
+msgid "Address label must be at most 64 characters."
+msgstr ""
+
+#: error:commerce.address_id_chars
+msgid "Address ID may only contain ASCII letters, digits, '-' or '_'."
+msgstr ""
+
+#: error:commerce.address_id_dup
+msgid "Duplicate address ID in saved addresses."
+msgstr ""
+
+#: error:commerce.address_json_limit
+msgid "Saved address book payload exceeds 12 KiB limit."
+msgstr ""
+
+#: error:commerce.query_in_stock_invalid
+msgid "Invalid in_stock filter value."
+msgstr ""
+
+#: error:commerce.query_sort_invalid
+msgid "Invalid sort query parameter."
+msgstr ""
+
+#: error:commerce.query_price_bounds
+msgid "min_price cannot exceed max_price."
+msgstr ""
+
+#: error:commerce.api_v1_pub_status
+msgid "publication_status must be 'draft' or 'published'."
+msgstr ""
+
+#: error:commerce.api_v1_order_ver_mismatch
+msgid "Order version mismatch between If-Match and body."
+msgstr ""
+
+#: error:commerce.api_v1_variant_ver_mismatch
+msgid "Variant version mismatch between If-Match and body."
+msgstr ""
+
+#: error:commerce.csv_header_invalid
+msgid "Invalid CSV response headers."
+msgstr ""
+
+#: error:commerce.inventory_ver_mismatch
+msgid "Variant inventory version mismatch between If-Match and body."
+msgstr ""
+
+#: error:commerce.variant_ver_mismatch_vi
+msgid "Variant version mismatch between If-Match and request body."
+msgstr ""
+
+#: error:commerce.download_json_invalid
+msgid "Invalid digital download JSON request payload."
+msgstr ""
+
+#: error:commerce.download_ct_unsupported
+msgid "Unsupported Content-Type for download claim request."
+msgstr ""
+
+#: error:commerce.download_range_unsupported
+msgid "download_range_not_supported: Range requests are not supported for metered downloads."
+msgstr ""
+
+#: error:commerce.download_not_found
+msgid "download_not_found: Download grant not found."
+msgstr ""
+
+#: error:commerce.taxonomy_tpl_missing
+msgid "Missing built-in commerce taxonomy template."
+msgstr ""
+
+#: error:commerce.customer_addresses_protected
+msgid "commerce_addresses must be managed via commerce addresses API."
+msgstr ""
+
+#: error:commerce.digital_product_only
+msgid "Digital files are only supported for 'product' entries."
+msgstr ""
+
+#: error:commerce.digital_variant_mismatch
+msgid "Variant does not belong to this product."
+msgstr ""
+
+#: error:commerce.digital_blob_size
+msgid "Digital file is empty or exceeds the 8 MiB limit."
+msgstr ""
+
+#: error:commerce.digital_quota_exceeded
+msgid "digital_quota_exceeded: Site digital storage has reached the 256 MiB limit."
+msgstr ""
+
+#: error:commerce.digital_file_not_found
+msgid "Digital product file not found."
+msgstr ""
+
+#: error:commerce.download_access_denied
+msgid "download_access_denied: Download access is inactive, expired, or revoked."
+msgstr ""
+
+#: error:commerce.download_limit_reached
+msgid "download_limit_reached: Maximum download limit reached for this file."
+msgstr ""
+
+#: error:commerce.download_reader_unavailable
+msgid "Digital file reader is unavailable."
+msgstr ""
+
+#: error:commerce.inventory_delta_or_set
+msgid "Specify exactly one of delta_qty or set_stock_qty."
+msgstr ""
+
+#: error:commerce.variant_not_found
+msgid "Product variant not found."
+msgstr ""
+
+#: error:commerce.inventory_version_conflict
+msgid "Variant stock version has changed. Please reload."
+msgstr ""
+
+#: error:commerce.variant_inventory_untracked
+msgid "variant_inventory_untracked: Inventory tracking is disabled for this variant."
+msgstr ""
+
+#: error:commerce.insufficient_stock
+msgid "insufficient_stock: Adjusted stock quantity cannot be negative."
+msgstr ""
+
+#: error:commerce.shipping_edit_cancelled
+msgid "invalid_order_transition: Cannot modify shipping info for a cancelled order."
+msgstr ""
+
+#: error:commerce.missing_customer_email
+msgid "missing_customer_email: Order does not have a customer email address."
+msgstr ""
+
+#: error:commerce.no_active_digital_grants
+msgid "no_active_digital_grants: Order has no active digital download grants."
+msgstr ""
+
+#: error:commerce.restock_invalid_item
+msgid "restock_invalid_item: Restock quantities must be positive without duplicate order_item_id values."
+msgstr ""
+
+#: error:commerce.restock_item_not_found
+msgid "restock_item_not_found: Order line item does not belong to this order."
+msgstr ""
+
+#: error:commerce.restock_exceeds_qty
+msgid "restock_exceeds_order_qty: Restock quantity exceeds remaining item quantity."
+msgstr ""
+
+#: error:commerce.refund_exceeds_total
+msgid "refund_exceeds_total: Refund amount must be positive and not exceed the remaining order total."
+msgstr ""
+
+#: error:commerce.bulk_ids_invalid
+msgid "bulk_ids_invalid: Provide between 1 and 100 product IDs."
+msgstr ""
+
+#: error:commerce.bulk_not_found
+msgid "One or more products could not be found."
+msgstr ""
+
+#: error:commerce.bulk_trashed_conflict
+msgid "Bulk operations only apply to non-trashed products."
+msgstr ""
+
+#: error:commerce.variant_version_conflict
+msgid "Product variant version has changed. Please reload."
+msgstr ""
+
+#: error:commerce.variant_negative_values
+msgid "Price and stock quantity cannot be negative."
+msgstr ""
+
+#: error:commerce.duplicate_sku
+msgid "duplicate_sku: SKU is already assigned to another variant."
+msgstr ""
+
+#: error:commerce.storefront_taxonomy_render_error
+msgid "Error rendering Commerce taxonomy page: {0}"
+msgstr ""
+
+msgid "30 days"
+msgstr ""
+
+msgid "7 days"
+msgstr ""
+
+msgid "90 days"
+msgstr ""
+
+msgid "Add link"
+msgstr ""
+
+msgid "Addresses"
+msgstr ""
+
+msgid "Adjust tracked variant quantities safely with version locking and inspect audit movements."
+msgstr ""
+
+msgid "Admin adjustment"
+msgstr ""
+
+msgid "All ledger reasons"
+msgstr ""
+
+msgid "All product kinds"
+msgstr ""
+
+msgid "All time"
+msgstr ""
+
+msgid "Attach downloadable files (max 8 MiB) or verified HTTPS delivery links."
+msgstr ""
+
+msgid "Awaiting fulfillment"
+msgstr ""
+
+msgid "Best selling"
+msgstr ""
+
+msgid "CSV content"
+msgstr ""
+
+msgid "CSV validation errors: {{count}}."
+msgstr ""
+
+msgid "Cancel restock"
+msgstr ""
+
+msgid "Checkout confirm"
+msgstr ""
+
+msgid "Checkout reserve"
+msgstr ""
+
+msgid "City / Province"
+msgstr ""
+
+msgid "Confirm Refund"
+msgstr ""
+
+msgid "Confirmation"
+msgstr ""
+
+msgid "Could not adjust stock quantity."
+msgstr ""
+
+msgid "Could not apply bulk product action."
+msgstr ""
+
+msgid "Could not delete digital file."
+msgstr ""
+
+msgid "Could not import products CSV."
+msgstr ""
+
+msgid "Could not load commerce overview."
+msgstr ""
+
+msgid "Could not load customer details."
+msgstr ""
+
+msgid "Could not load customers."
+msgstr ""
+
+msgid "Could not load digital files."
+msgstr ""
+
+msgid "Could not load inventory ledger."
+msgstr ""
+
+msgid "Could not process refund."
+msgstr ""
+
+msgid "Could not queue order email."
+msgstr ""
+
+msgid "Could not save external digital file link."
+msgstr ""
+
+msgid "Could not update customer status."
+msgstr ""
+
+msgid "Could not update shipping details."
+msgstr ""
+
+msgid "Could not update variant."
+msgstr ""
+
+msgid "Could not upload digital file."
+msgstr ""
+
+msgid "Create new only"
+msgstr ""
+
+msgid "Customer Details"
+msgstr ""
+
+msgid "Customers"
+msgstr ""
+
+msgid "Daily Revenue Trend"
+msgstr ""
+
+msgid "Daily net revenue chart"
+msgstr ""
+
+msgid "Delete discount code?"
+msgstr ""
+
+msgid "Delta"
+msgstr ""
+
+msgid "Digital Download Grants"
+msgstr ""
+
+msgid "Digital Downloads"
+msgstr ""
+
+msgid "Digital links"
+msgstr ""
+
+msgid "Digital"
+msgstr ""
+
+msgid "Disable Account"
+msgstr ""
+
+msgid "Documents, Shipping & Notifications"
+msgstr ""
+
+msgid "Dry Run"
+msgstr ""
+
+msgid "Edit Customer & Shipping"
+msgstr ""
+
+msgid "Edit Shipping"
+msgstr ""
+
+msgid "Enable Account"
+msgstr ""
+
+msgid "Expires after (days)"
+msgstr ""
+
+msgid "Export Orders CSV"
+msgstr ""
+
+msgid "External HTTPS download URL"
+msgstr ""
+
+msgid "External HTTPS"
+msgstr ""
+
+msgid "External asset title"
+msgstr ""
+
+msgid "Filter by kind"
+msgstr ""
+
+msgid "Filter customer status"
+msgstr ""
+
+msgid "Filter ledger reason"
+msgstr ""
+
+msgid "Import Products CSV"
+msgstr ""
+
+msgid "Import mode"
+msgstr ""
+
+msgid "Inspect customer lifetime value, saved shipping addresses, order history, and account status."
+msgstr ""
+
+msgid "Inventory & Stock Ledger"
+msgstr ""
+
+msgid "Inventory"
+msgstr ""
+
+msgid "Loading customers…"
+msgstr ""
+
+msgid "Loading inventory…"
+msgstr ""
+
+msgid "Loading store overview…"
+msgstr ""
+
+msgid "Low Stock Variants (1-5 units)"
+msgstr ""
+
+msgid "Low stock variants"
+msgstr ""
+
+msgid "Lowest stock"
+msgstr ""
+
+msgid "Manage product catalog, pricing, SKUs, variants, digital files, and inventory."
+msgstr ""
+
+msgid "Max downloads"
+msgstr ""
+
+msgid "Move selected products to Trash?"
+msgstr ""
+
+msgid "Movement Audit Log"
+msgstr ""
+
+msgid "Net revenue"
+msgstr ""
+
+msgid "Net revenue, fulfillment backlog, stock alerts, and recent store activity."
+msgstr ""
+
+msgid "New Stock"
+msgstr ""
+
+msgid "No customers found."
+msgstr ""
+
+msgid "No inventory ledger movements recorded."
+msgstr ""
+
+msgid "No low stock alerts right now."
+msgstr ""
+
+msgid "No orders placed yet."
+msgstr ""
+
+msgid "No orders yet."
+msgstr ""
+
+msgid "No paid orders in this period yet."
+msgstr ""
+
+msgid "No sales recorded yet."
+msgstr ""
+
+msgid "No saved addresses."
+msgstr ""
+
+msgid "Non-taxable"
+msgstr ""
+
+msgid "Optional adjustment note"
+msgstr ""
+
+msgid "Order History"
+msgstr ""
+
+msgid "Out of stock products"
+msgstr ""
+
+msgid "Overview date range"
+msgstr ""
+
+msgid "Overview"
+msgstr ""
+
+msgid "Packing Slip"
+msgstr ""
+
+msgid "Paid orders: {{count}}"
+msgstr ""
+
+msgid "Partial / Full Refund"
+msgstr ""
+
+msgid "Paste UTF-8 CSV content here (25 standard columns)…"
+msgstr ""
+
+msgid "Pending payment: {{count}}"
+msgstr ""
+
+msgid "Phone"
+msgstr ""
+
+msgid "Price (minor)"
+msgstr ""
+
+msgid "Print Invoice"
+msgstr ""
+
+msgid "Product / Variant"
+msgstr ""
+
+msgid "Quick Edit Variant"
+msgstr ""
+
+msgid "Reason Note"
+msgstr ""
+
+msgid "Reason"
+msgstr ""
+
+msgid "Recent Orders"
+msgstr ""
+
+msgid "Recipient name"
+msgstr ""
+
+msgid "Refund & Restock Items"
+msgstr ""
+
+msgid "Refund amount (minor units, max {{max}})"
+msgstr ""
+
+msgid "Refund reason"
+msgstr ""
+
+msgid "Refunded to date: {{amount}}"
+msgstr ""
+
+msgid "Related Products"
+msgstr ""
+
+msgid "Remaining: {{qty}}"
+msgstr ""
+
+msgid "Resend email:"
+msgstr ""
+
+msgid "Reservation release"
+msgstr ""
+
+msgid "Reserved / Available"
+msgstr ""
+
+msgid "Restock quantities per line item"
+msgstr ""
+
+msgid "Result: created {{c}}, updated {{u}}, variants {{v}}."
+msgstr ""
+
+msgid "Return restock"
+msgstr ""
+
+msgid "Revenue"
+msgstr ""
+
+msgid "Run Import"
+msgstr ""
+
+msgid "Save Changes"
+msgstr ""
+
+msgid "Save this product as a draft first before uploading or attaching digital download files."
+msgstr ""
+
+msgid "Saved Addresses"
+msgstr ""
+
+msgid "Search SKU, product, or variant…"
+msgstr ""
+
+msgid "Search customer email or name…"
+msgstr ""
+
+msgid "Search customers"
+msgstr ""
+
+msgid "Search inventory"
+msgstr ""
+
+msgid "Select all visible products"
+msgstr ""
+
+msgid "Selected ({{count}})"
+msgstr ""
+
+msgid "Shipping update"
+msgstr ""
+
+msgid "Sold"
+msgstr ""
+
+msgid "Sort products"
+msgstr ""
+
+msgid "Store Overview"
+msgstr ""
+
+msgid "Stored file"
+msgstr ""
+
+msgid "Street address"
+msgstr ""
+
+msgid "This discount code can no longer be applied at checkout."
+msgstr ""
+
+msgid "This will move {{count}} selected products to Trash."
+msgstr ""
+
+msgid "Top Products"
+msgstr ""
+
+msgid "Total Spent"
+msgstr ""
+
+msgid "Total orders"
+msgstr ""
+
+msgid "Tracked Variants"
+msgstr ""
+
+msgid "Tracking URL (HTTPS)"
+msgstr ""
+
+msgid "Updated {{count}} products."
+msgstr ""
+
+msgid "Upload binary file (max 8 MiB)"
+msgstr ""
+
+msgid "Upsert existing & create new"
+msgstr ""
+
+msgid "Variable"
+msgstr ""
+
+msgid "View all orders →"
+msgstr ""
+
+msgid "https://cdn.example.com/package.zip"
+msgstr ""

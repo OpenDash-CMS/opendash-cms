@@ -147,8 +147,11 @@ export function parseAdminRoute(hash: string, pathname: string = '/admin/'): Par
   }
   if (first === 'commerce') {
     const sub = segs[1];
-    if (!sub || sub === 'products') {
-      return { view: 'commerce', sub: 'products', rawHash: `#/commerce/products${tableSuffix}` };
+    if (!sub || sub === 'overview') {
+      return { view: 'commerce', sub: 'overview', rawHash: '#/commerce/overview' };
+    }
+    if (sub === 'products' || sub === 'inventory' || sub === 'customers') {
+      return { view: 'commerce', sub, rawHash: `#/commerce/${sub}${tableSuffix}` };
     }
     if (sub === 'orders') {
       if (segs.length === 2) {
@@ -421,7 +424,7 @@ export function isRouteAllowed(route: ParsedRoute, role: Role): boolean {
       && (route.entryId ?? 0) > 0;
   }
   if (role === 'admin') return true;
-  if (route.view === 'commerce' && (route.sub === 'discounts' || route.sub === 'settings')) {
+  if (route.view === 'commerce' && (route.sub === 'customers' || route.sub === 'discounts' || route.sub === 'settings')) {
     return false;
   }
   if (route.view === 'patterns') return false;

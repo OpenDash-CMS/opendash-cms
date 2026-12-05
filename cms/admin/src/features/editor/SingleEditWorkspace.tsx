@@ -1141,6 +1141,7 @@ export const SingleEditWorkspace: React.FC<SingleEditWorkspaceProps> = ({
         translationPanelNode={translationPanelNode}
         commercePanelNode={productCommerce.active ? (
           <ProductCommerceCard
+            entryId={entryId}
             value={productCommerce.value} currency={productCommerce.currency}
             csrfToken={csrfToken} disabled={saving}
             onChange={productCommerce.setCommerceDraft} onApiError={onApiError}

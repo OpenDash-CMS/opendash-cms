@@ -170,6 +170,11 @@ export interface CommerceProductSummaryRow {
   total_stock: number;
   sales_count: number;
   variant_count: number;
+  default_variant_id?: number | null;
+  default_sku?: string | null;
+  default_variant_version?: number | null;
+  requires_shipping?: boolean;
+  digital_file_count?: number;
   thumbnail_media_id: string | null;
   updated_at: string;
 }
@@ -290,6 +295,8 @@ export interface OrderItemDto {
   line_discount_minor: number;
   line_tax_minor: number;
   line_total_minor: number;
+  requires_shipping_snapshot?: boolean;
+  restocked_qty?: number;
 }
 
 export interface OrderEventDto {
@@ -320,11 +327,28 @@ export interface BankTransferInfo {
   transfer_note: string;
 }
 
+export interface DownloadGrantDto {
+  id: number;
+  order_id: number;
+  order_item_id: number;
+  digital_file_id: number | null;
+  title_snapshot: string;
+  filename_snapshot: string;
+  max_downloads: number | null;
+  download_count: number;
+  expires_at: number | null;
+  revoked: boolean;
+  last_downloaded_at: string | null;
+  created_at: string;
+}
+
 export interface OrderDetail {
   order: OrderDto;
   items: OrderItemDto[];
   events: OrderEventDto[];
   payments: OrderPaymentDto[];
+  refunded_minor?: number;
+  digital_grants?: DownloadGrantDto[];
   currency: CurrencyConfig;
   vietqr_svg: string | null;
   bank_transfer: BankTransferInfo | null;
@@ -395,6 +419,9 @@ export function listAdminCommerceProducts(query: {
   q?: string;
   status?: string;
   stock?: string;
+  category?: string;
+  kind?: string;
+  sort?: string;
   page?: number;
   limit?: number;
 }) {
@@ -402,6 +429,9 @@ export function listAdminCommerceProducts(query: {
   if (query.q) params.set('q', query.q);
   if (query.status) params.set('status', query.status);
   if (query.stock) params.set('stock', query.stock);
+  if (query.category) params.set('category', query.category);
+  if (query.kind) params.set('kind', query.kind);
+  if (query.sort) params.set('sort', query.sort);
   if (query.page) params.set('page', String(query.page));
   if (query.limit) params.set('limit', String(query.limit));
   return requestJson<AdminCommerceProductList>(`/api/admin/commerce/products?${params}`, {
@@ -518,7 +548,12 @@ export const updateCommerceOrderFulfillment = (
 
 export const updateCommerceOrderPayment = (
   id: number,
-  input: { action: PaymentAction; amount_minor?: number; note?: string | null },
+  input: {
+    action: PaymentAction;
+    amount_minor?: number;
+    note?: string | null;
+    restock_items?: Array<{ order_item_id: number; qty: number }>;
+  },
   version: number,
   csrfToken: string,
 ) =>

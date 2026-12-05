@@ -1,11 +1,14 @@
 import React, { useState } from 'react';
 import { __ } from '../../i18n/index.tsx';
+import { AdminButton } from '../../components/AdminPrimitives.tsx';
 import type { CurrencyConfig, ProductCommerceInput, ProductKind } from '../../api/commerce.ts';
 import { mediaThumbnailUrl } from '../../api/media.ts';
 import { MediaPicker } from '../media/MediaPicker.tsx';
+import { ProductDigitalDownloadsSection } from './ProductDigitalDownloadsSection.tsx';
 import { VariantMatrixEditor } from './VariantMatrixEditor.tsx';
 
 interface ProductCommerceCardProps {
+  entryId?: number | null;
   value: ProductCommerceInput;
   currency?: CurrencyConfig;
   csrfToken: string | null;
@@ -15,6 +18,7 @@ interface ProductCommerceCardProps {
 }
 
 export const ProductCommerceCard: React.FC<ProductCommerceCardProps> = ({
+  entryId = null,
   value,
   currency,
   csrfToken,
@@ -196,14 +200,14 @@ export const ProductCommerceCard: React.FC<ProductCommerceCardProps> = ({
       <div className="border-t border-zinc-200 pt-4 space-y-2">
         <div className="flex items-center justify-between">
           <span className="text-xs font-semibold text-zinc-700">{__("Product Gallery ({{count}})", { count: value.gallery_media_ids.length })}</span>
-          <button
-            type="button"
+          <AdminButton
+            variant="secondary"
+            size="sm"
             disabled={disabled || !csrfToken}
             onClick={() => setGalleryOpen(true)}
-            className="rounded border border-zinc-300 px-2.5 py-1 text-xs font-medium text-zinc-700"
           >
             {__("Select Gallery Images")}
-          </button>
+          </AdminButton>
         </div>
         {value.gallery_media_ids.length > 0 && (
           <div className="flex flex-wrap gap-2">
@@ -215,6 +219,13 @@ export const ProductCommerceCard: React.FC<ProductCommerceCardProps> = ({
           </div>
         )}
       </div>
+
+      <ProductDigitalDownloadsSection
+        entryId={entryId}
+        csrfToken={csrfToken}
+        disabled={disabled}
+        onApiError={onApiError}
+      />
 
       {galleryOpen && csrfToken && (
         <MediaPicker
