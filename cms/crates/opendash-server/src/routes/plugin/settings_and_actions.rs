@@ -325,10 +325,17 @@ pub fn validate_declarative_ui_schema_v1(
     Ok(())
 }
 
+#[derive(Debug, Default, serde::Deserialize)]
+pub struct UiSchemaQuery {
+    pub route_id: Option<String>,
+}
+
 pub async fn plugin_ui_schema(
     State(db): State<SqlitePool>,
+    State(hooks): State<Arc<HookDispatcher>>,
     headers: HeaderMap,
     HostPath(id): HostPath<String>,
+    HostQuery(query): HostQuery<UiSchemaQuery>,
 ) -> ApiResult<Response> {
     let actor = crate::auth::require_session(&headers, &db).await?;
     let Some((_, manifest_json, enabled)) =
@@ -350,6 +357,115 @@ pub async fn plugin_ui_schema(
         })
         .map(|a| a.id.clone())
         .collect();
+
+    if let Some(route_id) = query
+        .route_id
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+    {
+        use opendash_core::hooks::{ExecutionPrincipal, HookExecutionMode};
+        use opendash_core::plugin::{RouteAccess, RouteMethod, RouteMount};
+        let Some(route) = manifest.routes.iter().find(|r| {
+            r.id == route_id
+                && r.mount == RouteMount::Scoped
+                && r.method == RouteMethod::Get
+                && matches!(r.access, RouteAccess::Admin | RouteAccess::Session)
+                && !r.path.contains(':')
+        }) else {
+            return Err(ApiError::not_found(
+                "Không tìm thấy route GET declarative UI hợp lệ.",
+            ));
+        };
+        if route.access == RouteAccess::Admin && actor.user.role != crate::auth::Role::Admin {
+            return Err(ApiError::forbidden(
+                "Route UI này chỉ dành cho quản trị viên.",
+            ));
+        }
+        let all_pages = crate::storage::admin_extensions::active_plugin_pages(&db, true).await?;
+        if actor.user.role != crate::auth::Role::Admin
+            && all_pages.iter().any(|p| {
+                p.plugin_id == id
+                    && p.route_id.as_deref() == Some(route_id)
+                    && p.required_role == "admin"
+            })
+        {
+            return Err(ApiError::forbidden(
+                "Trang UI này chỉ dành cho quản trị viên.",
+            ));
+        }
+        let resolved = hooks
+            .resolve_extension_route(&id, RouteMethod::Get, &route.path)
+            .await
+            .map_err(|(st, msg)| ApiError(st, msg.into()))?
+            .ok_or_else(|| ApiError::not_found("Không tìm thấy route UI đang hoạt động."))?;
+        let principal = match actor.user.role {
+            crate::auth::Role::Admin => ExecutionPrincipal::Admin,
+            crate::auth::Role::Editor => ExecutionPrincipal::Editor,
+        };
+        let payload = serde_json::json!({
+            "method": "GET",
+            "path": route.path,
+            "subpath": route.path,
+            "query": {},
+            "params": {},
+            "headers": {},
+            "cookies": {},
+            "customer": null,
+            "body": null,
+            "json": null,
+            "raw_body": ""
+        });
+        let exec = hooks
+            .execute_resolved_route(
+                resolved,
+                payload,
+                HookExecutionMode::RouteGet,
+                principal,
+                std::time::Duration::from_secs(2),
+                None,
+            )
+            .await
+            .map_err(|(st, val)| {
+                let msg = val
+                    .error
+                    .unwrap_or_else(|| "Không thể thực thi route UI plugin.".to_owned());
+                ApiError(st, msg.into())
+            })?;
+        let candidate = if let Some(v) = exec.output.get("json") {
+            v.clone()
+        } else if let Some(b) = exec.output.get("body") {
+            match b {
+                Value::String(s) => serde_json::from_str::<Value>(s).map_err(|_| {
+                    ApiError(
+                        StatusCode::BAD_GATEWAY,
+                        "Body route UI phải là JSON schema v1 hợp lệ.".into(),
+                    )
+                })?,
+                other => other.clone(),
+            }
+        } else {
+            exec.output
+        };
+        let schema: DeclarativeUiSchemaV1 = serde_json::from_value(candidate).map_err(|_| {
+            ApiError(
+                StatusCode::BAD_GATEWAY,
+                "Route UI trả về DeclarativeUiSchemaV1 không đúng định dạng.".into(),
+            )
+        })?;
+        if schema.plugin_id != id {
+            return Err(ApiError::bad_request(
+                "plugin_id trong UI schema không khớp plugin nguồn.",
+            ));
+        }
+        validate_declarative_ui_schema_v1(&schema, &allowed_actions)
+            .map_err(ApiError::bad_request)?;
+        return Ok((
+            crate::routes::settings::no_store_headers(None),
+            Json(&schema),
+        )
+            .into_response());
+    }
 
     let mut nodes = Vec::new();
     for action in &manifest.actions {

@@ -28,7 +28,8 @@ export type AdminView =
   | 'settings'
   | 'content'
   | 'content-structure'
-  | 'options-page';
+  | 'options-page'
+  | 'plugin-page';
 
 export interface ParsedRoute {
   view: AdminView;
@@ -40,6 +41,7 @@ export interface ParsedRoute {
   templateRole?: string;
   themeId?: string;
   pluginId?: string;
+  pluginPageKey?: string;
   studioPanel?: StudioPanelId;
   studioOptionsRoute?: StudioOptionsScope;
   studioTemplateKey?: string;
@@ -123,6 +125,24 @@ export function parseAdminRoute(hash: string, pathname: string = '/admin/'): Par
       };
     }
     return { view: 'options-page', sub: 'invalid', rawHash: hash };
+  }
+  if (first === 'plugin-pages') {
+    const pluginId = segs[1] ? decodeURIComponent(segs[1]) : undefined;
+    const pluginPageKey = segs[2] ? decodeURIComponent(segs[2]) : undefined;
+    if (
+      pluginId && pluginPageKey
+      && /^[a-z0-9][a-z0-9_-]{0,63}$/.test(pluginId)
+      && /^[a-z][a-z0-9_]{0,63}$/.test(pluginPageKey)
+    ) {
+      return {
+        view: 'plugin-page',
+        sub: 'view',
+        pluginId,
+        pluginPageKey,
+        rawHash: `#/plugin-pages/${encodeURIComponent(pluginId)}/${encodeURIComponent(pluginPageKey)}`,
+      };
+    }
+    return { view: 'plugin-page', sub: 'invalid', pluginId, pluginPageKey, rawHash: hash };
   }
   if (first === 'dashboard') {
     return { view: 'dashboard', sub: 'dashboard', rawHash: '#/dashboard' };
@@ -363,6 +383,7 @@ export function isRouteAllowed(route: ParsedRoute, role: Role): boolean {
   if (route.view === 'taxonomy' && route.taxonomyMode === 'invalid') return false;
   if (route.view === 'content-structure' && route.sub === 'invalid') return false;
   if (route.view === 'options-page' && route.sub === 'invalid') return false;
+  if (route.view === 'plugin-page' && route.sub === 'invalid') return false;
   if (route.view === 'studio' && (route.sub === 'invalid' || role !== 'admin')) return false;
   if (route.view === 'studio-entry') {
     if (route.typeKey === 'pattern' && role !== 'admin') return false;

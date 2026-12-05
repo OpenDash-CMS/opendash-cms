@@ -126,6 +126,7 @@ impl PluginManifest {
         let mut raw_val: serde_json::Value =
             serde_json::from_str(json_str).map_err(|_| "JSON manifest không hợp lệ.")?;
         let mut public_assets = Vec::new();
+        let mut admin_ext: Option<crate::admin_extensions::AdminExtensions> = None;
         if let Some(obj) = raw_val.as_object_mut() {
             public_assets = super::public_assets::take_public_assets(obj)?;
             // Admin extensions are persisted in the owner-aware registry, not in
@@ -142,6 +143,9 @@ impl PluginManifest {
                 if schema < 2 {
                     return Err("admin_extensions yêu cầu manifest_schema >= 2.");
                 }
+                if !value.admin_pages.is_empty() && schema < 3 {
+                    return Err("admin_extensions.admin_pages yêu cầu manifest_schema >= 3.");
+                }
                 let actions = obj
                     .get("actions")
                     .and_then(serde_json::Value::as_array)
@@ -157,6 +161,7 @@ impl PluginManifest {
                     })
                     .unwrap_or_default();
                 value.validate("plugin", &actions)?;
+                admin_ext = Some(value);
             }
             if let Some(top_fg) = obj.remove("field_groups") {
                 let decl = obj
@@ -176,6 +181,9 @@ impl PluginManifest {
         let manifest: Self =
             serde_json::from_value(raw_val).map_err(|_| "JSON manifest không hợp lệ.")?;
         manifest.validate()?;
+        if let Some(ext) = admin_ext.as_ref() {
+            ext.validate_plugin_routes(&manifest.routes)?;
+        }
         Ok((manifest, public_assets))
     }
 

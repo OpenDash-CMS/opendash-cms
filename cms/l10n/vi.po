@@ -34384,3 +34384,19 @@ msgstr "Tệp '{0}' không thể sửa dưới dạng văn bản."
 #: cms:error-codes
 msgid "manifest.json id '{0}' must match plugin '{1}'."
 msgstr "id trong manifest.json '{0}' phải khớp plugin '{1}'."
+
+#: admin:api.plugins.plugin_pages_load_error
+msgid "Could not load plugin admin pages."
+msgstr "Không thể tải danh sách trang quản trị của plugin."
+
+#: admin:feature.plugins.pluginadminpageview.loading
+msgid "Loading plugin page…"
+msgstr "Đang tải trang plugin…"
+
+#: admin:feature.plugins.pluginadminpageview.not_found
+msgid "Plugin page not found or access denied."
+msgstr "Không tìm thấy trang plugin hoặc bạn không có quyền truy cập."
+
+#: admin:feature.plugins.pluginadminpageview.route_unconfigured
+msgid "Plugin page route is not configured."
+msgstr "Trang plugin chưa được cấu hình đường dẫn route."

@@ -50,6 +50,10 @@ pub fn merged_extension_routers() -> axum::Router<crate::app::AppState> {
             "/api/admin/dashboard/widgets",
             axum::routing::get(dashboard::dashboard_widgets_get),
         )
+        .route(
+            "/api/admin/plugin-pages",
+            axum::routing::get(dashboard::plugin_pages_get),
+        )
 }
 
 pub mod contact_triage;

@@ -170,6 +170,7 @@ async fn execute_public_post(
                     plugins_root: None,
                     csp_policy: &csp_policy,
                     customer: customer.as_ref(),
+                    admin_frame: None,
                 },
             )
             .await)

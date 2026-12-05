@@ -221,22 +221,76 @@ pub(super) async fn render_trusted_layout_doc(
         }
         Err(err_resp) => return err_resp,
     };
-    let mut resp = crate::routes::public::rendered_layout_with_effective_csp(
-        db,
-        composed,
-        false,
-        opts.csp_policy,
-    )
-    .await;
+    let mut resp = if let Some(frame) = opts.admin_frame {
+        let injected =
+            inject_admin_frame_bootstrap(&composed, frame, &normalized_body.authorized_styles);
+        crate::routes::public::rendered_admin_plugin_frame_response(injected)
+    } else {
+        crate::routes::public::rendered_layout_with_effective_csp(
+            db,
+            composed,
+            false,
+            opts.csp_policy,
+        )
+        .await
+    };
     *resp.status_mut() = status;
     for (name, val) in &base_headers {
         if *name == header::SET_COOKIE {
             resp.headers_mut().append(header::SET_COOKIE, val.clone());
-        } else if *name != header::CONTENT_SECURITY_POLICY && *name != header::CONTENT_TYPE {
+        } else if *name != header::CONTENT_SECURITY_POLICY
+            && *name != header::CONTENT_TYPE
+            && *name != header::X_FRAME_OPTIONS
+        {
             resp.headers_mut().insert(name.clone(), val.clone());
         }
     }
     resp
+}
+
+fn escape_html_attr(raw: &str) -> String {
+    raw.replace('&', "&amp;")
+        .replace('"', "&quot;")
+        .replace('<', "&lt;")
+        .replace('>', "&gt;")
+}
+
+fn inject_admin_frame_bootstrap(
+    doc: &str,
+    frame: AdminFrameContext<'_>,
+    authorized_styles: &[String],
+) -> String {
+    let payload = json!({
+        "pluginId": frame.plugin_id,
+        "csrfToken": frame.csrf_token,
+        "role": frame.role,
+        "apiBase": format!("/api/p/{}", frame.plugin_id),
+        "adminApiBase": "/api/admin",
+    });
+    let safe_json = payload
+        .to_string()
+        .replace('<', "\\u003c")
+        .replace('>', "\\u003e")
+        .replace('&', "\\u0026")
+        .replace('\u{2028}', "\\u2028")
+        .replace('\u{2029}', "\\u2029");
+    let head_inject = format!(
+        "{styles}<meta name=\"od-csrf-token\" content=\"{csrf}\"><script>window.__OD_ADMIN__ = {safe_json};</script>",
+        styles = authorized_styles.join("\n"),
+        csrf = escape_html_attr(frame.csrf_token),
+    );
+    let lower = doc.to_ascii_lowercase();
+    if let Some(pos) = lower.find("</head>") {
+        let mut out = String::with_capacity(doc.len() + head_inject.len());
+        out.push_str(&doc[..pos]);
+        out.push_str(&head_inject);
+        out.push_str(&doc[pos..]);
+        out
+    } else {
+        format!(
+            "<!DOCTYPE html><html><head><meta charset=\"utf-8\">{head_inject}</head><body>{doc}</body></html>"
+        )
+    }
 }
 pub(super) fn normalized_subpath(subpath: Option<&str>) -> String {
     match subpath {
@@ -320,6 +374,7 @@ pub(super) async fn handle_public_get_inner(
                     plugins_root: plugins_dir.as_deref(),
                     csp_policy: &csp_policy,
                     customer: customer.as_ref(),
+                    admin_frame: None,
                 },
             )
             .await)

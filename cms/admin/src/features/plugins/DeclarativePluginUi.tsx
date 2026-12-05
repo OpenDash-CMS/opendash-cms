@@ -24,6 +24,8 @@ import { PluginNodeTabs, PluginNumberField } from './PluginUiControls.tsx';
 import { PluginLifecycleConfirmation } from './PluginLifecycleConfirmation.tsx';
 interface DeclarativePluginUiProps {
   pluginId: string;
+  routeId?: string;
+  initialScreenId?: string;
   csrfToken: string | null;
   onUnauthorized: () => void;
 }
@@ -32,6 +34,8 @@ const sharedDraftStore = new InMemoryDraftStore();
 
 export const DeclarativePluginUi: React.FC<DeclarativePluginUiProps> = ({
   pluginId,
+  routeId,
+  initialScreenId,
   csrfToken,
   onUnauthorized,
 }) => {
@@ -64,13 +68,17 @@ export const DeclarativePluginUi: React.FC<DeclarativePluginUiProps> = ({
     setActionResult('');
     setActionError('');
     setPendingConfirmation(null);
-    getPluginUiSchema(pluginId, controller.signal)
+    getPluginUiSchema(pluginId, controller.signal, routeId)
       .then(data => {
         if (controller.signal.aborted) return;
         const validated = validateDeclarativeSchemaV1(data);
         if (validated.plugin_id !== pluginId) throw new Error(__("Invalid schema."));
         setSchema(validated);
-        setActiveScreenId(validated.screens[0]?.id ?? '');
+        const preferred =
+          initialScreenId && validated.screens.some(s => s.id === initialScreenId)
+            ? initialScreenId
+            : (validated.screens[0]?.id ?? '');
+        setActiveScreenId(preferred);
       })
       .catch(err => {
         if (controller.signal.aborted) return;
@@ -82,7 +90,7 @@ export const DeclarativePluginUi: React.FC<DeclarativePluginUiProps> = ({
         setLoadError(err instanceof Error ? err.message : __("Could not load the declarative UI."));
       });
     return () => controller.abort();
-  }, [pluginId, reloadTick]);
+  }, [pluginId, routeId, initialScreenId, reloadTick]);
 
   if (!pluginId) return null;
   if (loadError) {

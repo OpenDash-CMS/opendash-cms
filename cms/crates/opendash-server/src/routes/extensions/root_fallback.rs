@@ -321,6 +321,7 @@ pub(crate) async fn try_dispatch_root_get(
                     plugins_root: Some(state.plugin_manager.plugins_root()),
                     csp_policy,
                     customer: customer.as_ref(),
+                    admin_frame: None,
                 },
             )
             .await
@@ -434,6 +435,7 @@ pub(crate) async fn try_dispatch_root_mutation(
                         plugins_root: Some(state.plugin_manager.plugins_root()),
                         csp_policy,
                         customer: None,
+                        admin_frame: None,
                     },
                 )
                 .await
@@ -552,6 +554,7 @@ pub(crate) async fn try_dispatch_root_mutation(
                     plugins_root: Some(state.plugin_manager.plugins_root()),
                     csp_policy,
                     customer: customer.as_ref(),
+                    admin_frame: None,
                 },
             )
             .await

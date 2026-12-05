@@ -234,11 +234,39 @@ export async function deletePlugin(
   });
 }
 
+export type PluginAdminPageRenderMode = 'declarative' | 'iframe';
+
+export interface PluginAdminPageItem {
+  plugin_id: string;
+  local_key: string;
+  title: string;
+  menu_label: string;
+  parent_menu: string;
+  menu_icon?: string | null;
+  order: number;
+  required_role: 'admin' | 'editor';
+  render_mode: PluginAdminPageRenderMode;
+  route_id?: string | null;
+  route_path?: string | null;
+  screen_id?: string | null;
+}
+
+export async function listPluginPages(signal?: AbortSignal): Promise<PluginAdminPageItem[]> {
+  const res = await requestJson<{ items?: PluginAdminPageItem[] }>('/api/admin/plugin-pages', {
+    method: 'GET',
+    signal,
+    defaultErrorMessage: __("Could not load plugin admin pages."),
+  });
+  return Array.isArray(res.items) ? res.items : [];
+}
+
 export async function getPluginUiSchema(
   id: string,
   signal?: AbortSignal,
+  routeId?: string,
 ): Promise<unknown> {
-  return requestJson<unknown>(`/api/admin/plugins/${encodeURIComponent(id)}/ui-schema`, {
+  const query = routeId ? `?route_id=${encodeURIComponent(routeId)}` : '';
+  return requestJson<unknown>(`/api/admin/plugins/${encodeURIComponent(id)}/ui-schema${query}`, {
     method: 'GET',
     signal,
     defaultErrorMessage: __("Could not load the declarative UI."),

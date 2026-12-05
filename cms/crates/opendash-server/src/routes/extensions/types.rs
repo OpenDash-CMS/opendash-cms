@@ -68,6 +68,13 @@ pub struct ExtensionRouteRateLimiter {
 }
 
 #[derive(Clone, Copy)]
+pub(super) struct AdminFrameContext<'a> {
+    pub(super) plugin_id: &'a str,
+    pub(super) csrf_token: &'a str,
+    pub(super) role: &'a str,
+}
+
+#[derive(Clone, Copy)]
 pub(super) struct RouteOutputOptions<'a> {
     pub(super) render_trusted_html: bool,
     pub(super) allow_html_document: bool,
@@ -76,4 +83,5 @@ pub(super) struct RouteOutputOptions<'a> {
     pub(super) plugins_root: Option<&'a std::path::Path>,
     pub(super) csp_policy: &'a crate::routes::public::PublicCspPolicy,
     pub(super) customer: Option<&'a crate::storage::customers::CustomerView>,
+    pub(super) admin_frame: Option<AdminFrameContext<'a>>,
 }

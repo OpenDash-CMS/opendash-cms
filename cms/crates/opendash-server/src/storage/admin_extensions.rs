@@ -16,6 +16,7 @@ use crate::error::{ApiError, ApiResult};
 enum Declaration {
     Column(AdminColumn),
     DashboardWidget(AdminDashboardWidget),
+    AdminPage(opendash_core::admin_extensions::AdminPageDecl),
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -104,16 +105,21 @@ pub async fn require_capacity_in_conn(
     candidate: Option<&AdminExtensions>,
 ) -> ApiResult<()> {
     let mut counts = BTreeMap::<String, usize>::new();
+    let mut admin_page_count = 0usize;
     for reg in active_in_conn(conn).await? {
         if (reg.owner_kind == owner_kind && reg.owner_id == owner_id)
             || (owner_kind == "theme" && reg.owner_kind == "theme")
         {
             continue;
         }
-        if let Declaration::Column(column) = reg.declaration {
-            for key in column.type_keys {
-                *counts.entry(key).or_default() += 1;
+        match reg.declaration {
+            Declaration::Column(column) => {
+                for key in column.type_keys {
+                    *counts.entry(key).or_default() += 1;
+                }
             }
+            Declaration::AdminPage(_) => admin_page_count += 1,
+            Declaration::DashboardWidget(_) => {}
         }
     }
     if let Some(ext) = candidate {
@@ -122,15 +128,20 @@ pub async fn require_capacity_in_conn(
                 *counts.entry(key.clone()).or_default() += 1;
             }
         }
+        admin_page_count += ext.admin_pages.len();
     } else {
         // A manifest omitting admin_extensions retains registrations; no
         // replacement should be assumed for an upgrade.
         for reg in active_in_conn(conn).await? {
             if reg.owner_kind == owner_kind && reg.owner_id == owner_id {
-                if let Declaration::Column(column) = reg.declaration {
-                    for key in column.type_keys {
-                        *counts.entry(key).or_default() += 1;
+                match reg.declaration {
+                    Declaration::Column(column) => {
+                        for key in column.type_keys {
+                            *counts.entry(key).or_default() += 1;
+                        }
                     }
+                    Declaration::AdminPage(_) => admin_page_count += 1,
+                    Declaration::DashboardWidget(_) => {}
                 }
             }
         }
@@ -138,6 +149,11 @@ pub async fn require_capacity_in_conn(
     if counts.values().any(|count| *count > MAX_COLUMNS_EFFECTIVE) {
         return Err(ApiError::conflict(
             "admin_extensions vượt giới hạn 32 cột hiệu lực cho cùng loại nội dung.",
+        ));
+    }
+    if admin_page_count > opendash_core::admin_extensions::MAX_ADMIN_PAGES_EFFECTIVE {
+        return Err(ApiError::conflict(
+            "admin_extensions vượt giới hạn 48 trang quản trị plugin hiệu lực.",
         ));
     }
     Ok(())
@@ -188,6 +204,13 @@ pub async fn sync_owner_in_conn(
         let raw = serde_json::to_string(&Declaration::DashboardWidget(widget.clone()))?;
         sqlx::query("INSERT INTO admin_extensions (owner_kind,owner_id,local_key,declaration_json,provider_status) VALUES (?,?,?,?,?)")
             .bind(owner_kind).bind(owner_id).bind(&widget.local_key).bind(raw).bind(status)
+            .execute(&mut *conn).await?;
+    }
+    for page in &ext.admin_pages {
+        let raw = serde_json::to_string(&Declaration::AdminPage(page.clone()))?;
+        let key = format!("page:{}", page.local_key);
+        sqlx::query("INSERT INTO admin_extensions (owner_kind,owner_id,local_key,declaration_json,provider_status) VALUES (?,?,?,?,?)")
+            .bind(owner_kind).bind(owner_id).bind(key).bind(raw).bind(status)
             .execute(&mut *conn).await?;
     }
     Ok(())
@@ -370,5 +393,89 @@ pub async fn active_dashboard_widgets(
         }
     }
     out.sort_by(|a, b| a.order.cmp(&b.order).then(a.local_key.cmp(&b.local_key)));
+    Ok(out)
+}
+
+pub async fn active_plugin_pages(
+    db: &SqlitePool,
+    is_admin: bool,
+) -> ApiResult<Vec<opendash_core::admin_extensions::EffectiveAdminPage>> {
+    use opendash_core::admin_extensions::{EffectiveAdminPage, MAX_ADMIN_PAGES_EFFECTIVE};
+    use opendash_core::plugin::{PluginManifest, RouteAccess, RouteMethod, RouteMount};
+    let mut conn = db.acquire().await?;
+    let regs = active_in_conn(&mut conn).await?;
+    let plugin_rows: Vec<(String, String)> =
+        sqlx::query_as("SELECT id, manifest_json FROM plugins WHERE enabled = 1")
+            .fetch_all(&mut *conn)
+            .await?;
+    let manifests: BTreeMap<String, PluginManifest> = plugin_rows
+        .into_iter()
+        .filter_map(|(id, raw)| PluginManifest::from_json_str(&raw).ok().map(|m| (id, m)))
+        .collect();
+
+    let mut out = Vec::new();
+    for reg in regs {
+        let Declaration::AdminPage(p) = reg.declaration else {
+            continue;
+        };
+        if reg.owner_kind != "plugin" {
+            continue;
+        }
+        let Some(manifest) = manifests.get(&reg.owner_id) else {
+            continue;
+        };
+        if !is_admin && p.required_role == "admin" {
+            continue;
+        }
+        let mut route_path = None;
+        if let Some(rid) = p.route_id.as_deref() {
+            let Some(r) = manifest.routes.iter().find(|r| {
+                r.id == rid
+                    && r.mount == RouteMount::Scoped
+                    && r.method == RouteMethod::Get
+                    && matches!(r.access, RouteAccess::Admin | RouteAccess::Session)
+                    && !r.path.contains(':')
+            }) else {
+                continue;
+            };
+            if !is_admin && r.access == RouteAccess::Admin {
+                continue;
+            }
+            let suffix = if r.path == "/" { "" } else { r.path.as_str() };
+            route_path = Some(format!("/api/p/{}{}", reg.owner_id, suffix));
+        }
+        let menu_label = p
+            .menu_label
+            .as_deref()
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .unwrap_or(&p.title)
+            .to_owned();
+        let parent_menu = p
+            .parent_menu
+            .clone()
+            .unwrap_or_else(|| "top_level".to_owned());
+        out.push(EffectiveAdminPage {
+            plugin_id: reg.owner_id,
+            local_key: p.local_key,
+            title: p.title,
+            menu_label,
+            parent_menu,
+            menu_icon: p.menu_icon,
+            order: p.order,
+            required_role: p.required_role,
+            render_mode: p.render_mode,
+            route_id: p.route_id,
+            route_path,
+            screen_id: p.screen_id,
+        });
+    }
+    out.sort_by(|a, b| {
+        a.order
+            .cmp(&b.order)
+            .then_with(|| a.plugin_id.cmp(&b.plugin_id))
+            .then_with(|| a.local_key.cmp(&b.local_key))
+    });
+    out.truncate(MAX_ADMIN_PAGES_EFFECTIVE);
     Ok(out)
 }

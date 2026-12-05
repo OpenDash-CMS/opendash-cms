@@ -84,6 +84,11 @@ pub(super) async fn handle_api_get_inner(
                     plugins_root: plugins_dir.as_deref(),
                     csp_policy: &csp_policy,
                     customer: None,
+                    admin_frame: is_plugin.then_some(AdminFrameContext {
+                        plugin_id: owner_id.as_str(),
+                        csrf_token: actor.csrf_token.as_str(),
+                        role: actor.user.role.as_str(),
+                    }),
                 },
             )
             .await)
@@ -211,6 +216,7 @@ pub(super) async fn execute_api_post_after_auth(
                     plugins_root: None,
                     csp_policy: &csp_policy,
                     customer: None,
+                    admin_frame: None,
                 },
             )
             .await)

@@ -34340,3 +34340,19 @@ msgstr ""
 #: cms:error-codes
 msgid "manifest.json id '{0}' must match plugin '{1}'."
 msgstr ""
+
+#: admin:api.plugins.plugin_pages_load_error
+msgid "Could not load plugin admin pages."
+msgstr ""
+
+#: admin:feature.plugins.pluginadminpageview.loading
+msgid "Loading plugin page…"
+msgstr ""
+
+#: admin:feature.plugins.pluginadminpageview.not_found
+msgid "Plugin page not found or access denied."
+msgstr ""
+
+#: admin:feature.plugins.pluginadminpageview.route_unconfigured
+msgid "Plugin page route is not configured."
+msgstr ""

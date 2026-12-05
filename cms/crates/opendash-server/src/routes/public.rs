@@ -356,8 +356,9 @@ pub(crate) fn maybe_dev_error_overlay(err: ApiError, locale: &str) -> ApiResult<
 }
 
 pub use super::public_csp::{
-    PublicCspPolicy, effective_public_csp_policy, rendered_layout, rendered_layout_with_csp_policy,
-    rendered_layout_with_effective_csp, rendered_layout_with_form_csp, resolve_services_csp_policy,
+    PublicCspPolicy, effective_public_csp_policy, rendered_admin_plugin_frame_response,
+    rendered_layout, rendered_layout_with_csp_policy, rendered_layout_with_effective_csp,
+    rendered_layout_with_form_csp, resolve_services_csp_policy,
 };
 
 #[cfg(test)]
