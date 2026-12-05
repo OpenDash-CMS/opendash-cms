@@ -177,6 +177,22 @@ pub(super) const OD_BOOTSTRAP_SDK_EXT_JS: &str = r#"
           data: data !== undefined && data !== null ? data : {},
         }).data;
       },
+      emit(event, payload) {
+        return _invoke({
+          op: "custom_hook_emit",
+          event: String(event == null ? "" : event),
+          payload: payload === undefined ? {} : payload,
+        }).data;
+      },
+      applyFilters(filterName, value, context) {
+        const req = {
+          op: "custom_filter_apply",
+          filter_name: String(filterName == null ? "" : filterName),
+          value: value === undefined ? null : value,
+        };
+        if (context !== undefined) req.context = context;
+        return _invoke(req).data.value;
+      },
     };
   };
 })();

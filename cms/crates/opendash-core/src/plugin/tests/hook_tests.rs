@@ -176,3 +176,50 @@ fn validates_s02_lifecycle_v011_manifest_gates_and_http_exclusion() {
         serde_json::json!(["content_restore", "content_purge"]);
     assert!(PluginManifest::from_json_str(&mixed_write.to_string()).is_err());
 }
+
+#[test]
+fn validates_p4_custom_hooks_filters_priority_and_schema_gate() {
+    let valid_v4 = serde_json::json!({
+        "id": "shop-core",
+        "version": "1.0.0",
+        "api_version": 1,
+        "manifest_schema": 4,
+        "min_host_version": "0.1.1",
+        "name": "Shop Core",
+        "entrypoint": "plugin.js",
+        "permissions": {
+            "custom_hooks_emit": ["commerce/*", "filter:commerce/payment_gateways"]
+        },
+        "hooks": [
+            "commerce/order_paid",
+            { "event": "content/after_publish", "priority": 5 }
+        ],
+        "filters": [
+            { "event": "filter:commerce/payment_gateways", "priority": -10 },
+            "filter:commerce/cart_totals"
+        ],
+        "actions": [
+            { "id": "recalc", "required_role": "admin", "capabilities": ["custom_hooks"] }
+        ]
+    });
+    let parsed = PluginManifest::from_json_str(&valid_v4.to_string()).expect("valid v4");
+    assert_eq!(parsed.custom_hook_priority("commerce/order_paid"), Some(0));
+    assert_eq!(parsed.hook_priority_for_core(crate::hooks::HookEvent::ContentAfterPublish), Some(5));
+    assert_eq!(parsed.custom_filter_priority("filter:commerce/payment_gateways"), Some(-10));
+    assert!(parsed.can_emit_custom_hook("commerce/order_paid"));
+    assert!(parsed.can_emit_custom_hook("filter:commerce/payment_gateways"));
+    assert!(!parsed.can_emit_custom_hook("other/event"));
+
+    // Rejects v4 features on manifest_schema 3
+    let mut v3 = valid_v4.clone();
+    v3["manifest_schema"] = serde_json::json!(3);
+    assert!(PluginManifest::from_json_str(&v3.to_string()).is_err());
+
+    // Rejects reserved namespaces and core hooks in custom hook validation
+    for bad in ["core/order_paid", "action/run", "route/checkout", "cron/tick", "job/sync", "plugin/manual_run"] {
+        assert!(!crate::hooks::valid_custom_hook_name(bad), "expected reject {bad}");
+    }
+    let mut bad_emit = valid_v4.clone();
+    bad_emit["permissions"]["custom_hooks_emit"] = serde_json::json!(["core/*"]);
+    assert!(PluginManifest::from_json_str(&bad_emit.to_string()).is_err());
+}

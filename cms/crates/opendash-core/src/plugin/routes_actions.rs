@@ -188,192 +188,7 @@ impl PluginManifest {
     }
 
     pub fn validate(&self) -> Result<(), &'static str> {
-        if self.api_version != PLUGIN_ABI_VERSION {
-            return Err("Chỉ hỗ trợ api_version 1.");
-        }
-        if !matches!(self.manifest_schema, 1..=4) {
-            return Err("Unsupported manifest_schema (only 1 to 4 are supported).");
-        }
-        if self.manifest_schema == 4 && self.min_host_version.is_none() {
-            return Err("manifest_schema 4 requires a min_host_version declaration.");
-        }
-        if let Some(domain) = self.text_domain.as_deref() {
-            crate::l10n::validate_extension_text_domain(domain)
-                .map_err(|_| "Invalid text_domain in manifest.json.")?;
-        }
-        if !self.declarations.field_groups.is_empty() && self.manifest_schema < 2 {
-            return Err("field_groups trong plugin.json chỉ hợp lệ khi manifest_schema >= 2.");
-        }
-        if !self.editor_panels.is_empty() && self.manifest_schema < 2 {
-            return Err("editor_panels trong plugin.json chỉ hợp lệ khi manifest_schema >= 2.");
-        }
-        if self.editor_panels.len() > 16 {
-            return Err("plugin.json không được khai báo quá 16 editor_panels.");
-        }
-        if (!self.permissions.content_read_private.is_empty()
-            || !self.permissions.content_write_private.is_empty())
-            && (self.manifest_schema < 2 || self.min_host_version.is_none())
-        {
-            return Err(
-                "content_read_private và content_write_private chỉ hợp lệ khi manifest_schema >= 2 và có khai báo min_host_version.",
-            );
-        }
-        let uses_lifecycle_v011 = !self.permissions.content_trash_read.is_empty()
-            || !self.permissions.content_restore.is_empty()
-            || !self.permissions.content_purge.is_empty()
-            || self.actions.iter().any(|action| {
-                action.capabilities.iter().any(|cap| {
-                    matches!(
-                        cap.as_str(),
-                        "content_trash_read" | "content_restore" | "content_purge"
-                    )
-                })
-            });
-        let uses_v3_features = uses_lifecycle_v011
-            || self.entrypoint == "plugin.js"
-            || self.render_cache != RenderCachePolicy::ByRoute
-            || !self.routes.is_empty()
-            || !self.filters.is_empty()
-            || !self.settings_schema.is_empty()
-            || !self.cron.is_empty()
-            || self.permissions.content_read_all_public
-            || self.permissions.taxonomy_read
-            || self.permissions.media_read
-            || self.permissions.site_options_read
-            || self.permissions.plugin_settings_read
-            || self.permissions.customer_read
-            || self.permissions.customer_write
-            || !self.permissions.plugin_secrets_read.is_empty()
-            || !self.permissions.content_delete.is_empty()
-            || !self.declarations.options_pages.is_empty()
-            || self
-                .editor_panels
-                .iter()
-                .any(|ep| ep.mode == crate::content::EditorPanelMode::Metabox)
-            || self.hooks.iter().any(|h| {
-                !matches!(
-                    h,
-                    crate::hooks::HookEvent::PageAfterSave
-                        | crate::hooks::HookEvent::ContentBeforeSave
-                        | crate::hooks::HookEvent::ContentAfterSave
-                )
-            });
-        if uses_v3_features && (self.manifest_schema < 3 || self.min_host_version.is_none()) {
-            return Err(
-                "v3 extension features (plugin.js, filters, settings_schema, options_pages, v3 permissions, v3 lifecycle hooks) require manifest_schema >= 3 and a min_host_version declaration.",
-            );
-        }
-        validate_min_host_version(self.min_host_version.as_deref())?;
-        crate::plugin::validate_cron_decls(&self.cron)?;
-        if uses_lifecycle_v011
-            && !self
-                .min_host_version
-                .as_deref()
-                .is_some_and(|min_ver| host_satisfies_min_version(min_ver, "0.1.1"))
-        {
-            return Err(
-                "Advanced lifecycle permissions (content_trash_read, content_restore, content_purge) require min_host_version >= 0.1.1.",
-            );
-        }
-        if !validate_semver(&self.version) {
-            return Err("Phiên bản plugin không đúng định dạng SemVer 2.0.0.");
-        }
-        validate_plugin_id(&self.id)?;
-        if self.name.trim().is_empty() || self.name.chars().count() > 100 {
-            return Err("Tên plugin không hợp lệ.");
-        }
-        if self.description.chars().count() > 500 {
-            return Err("Mô tả plugin quá dài.");
-        }
-        if self.entrypoint != "plugin.wasm" && self.entrypoint != "plugin.js" {
-            return Err("Entrypoint must be 'plugin.wasm' or 'plugin.js'.");
-        }
-        validate_hooks_and_filters(&self.hooks, &self.filters, false)?;
-        let secret_keys = validate_settings_schema(&self.settings_schema)?;
-        validate_permissions(&self.permissions, &secret_keys)?;
-        validate_actions(&self.actions, &self.permissions)?;
-        validate_routes(&self.routes, &self.permissions)?;
-        let mut seen_panel_keys = HashSet::new();
-        for fg in &self.declarations.field_groups {
-            seen_panel_keys.insert(fg.local_key.as_str());
-        }
-        for ep in &self.editor_panels {
-            ep.validate()?;
-            if !seen_panel_keys.insert(ep.local_key.as_str()) {
-                return Err(
-                    "local_key trong editor_panels bị trùng lặp hoặc trùng với field_groups.",
-                );
-            }
-            let min_view = ep
-                .min_view_role
-                .unwrap_or(crate::content::FieldRole::Editor);
-            let min_edit = ep
-                .min_edit_role
-                .unwrap_or(crate::content::FieldRole::Editor);
-            match ep.mode {
-                crate::content::EditorPanelMode::Action => {
-                    let Some(act) = self.action(&ep.action_id) else {
-                        return Err(
-                            "editor_panels tham chiếu action_id không tồn tại trong actions.",
-                        );
-                    };
-                    let act_role = if act.required_role == "admin" {
-                        crate::content::FieldRole::Admin
-                    } else {
-                        crate::content::FieldRole::Editor
-                    };
-                    if min_edit < act_role {
-                        return Err(
-                            "editor_panels có min_edit_role thấp hơn required_role của action.",
-                        );
-                    }
-                }
-                crate::content::EditorPanelMode::Metabox => {
-                    if let Some(rid) = ep.render_route_id.as_deref() {
-                        let Some(route) = self.routes.iter().find(|r| r.id == rid) else {
-                            return Err(
-                                "metabox tham chiếu render_route_id không tồn tại trong routes.",
-                            );
-                        };
-                        if route.mount != RouteMount::Scoped
-                            || route.method != RouteMethod::Get
-                            || !matches!(route.access, RouteAccess::Admin | RouteAccess::Session)
-                            || route.path.contains(':')
-                        {
-                            return Err(
-                                "render_route_id của metabox phải là tuyến GET scoped (access admin/session) không chứa :param.",
-                            );
-                        }
-                        if min_view == crate::content::FieldRole::Editor
-                            && route.access == RouteAccess::Admin
-                        {
-                            return Err(
-                                "metabox min_view_role editor không được trỏ tới route admin.",
-                            );
-                        }
-                    }
-                    if let Some(aid) = ep.save_action_id.as_deref() {
-                        let Some(act) = self.action(aid) else {
-                            return Err(
-                                "metabox tham chiếu save_action_id không tồn tại trong actions.",
-                            );
-                        };
-                        let act_role = if act.required_role == "admin" {
-                            crate::content::FieldRole::Admin
-                        } else {
-                            crate::content::FieldRole::Editor
-                        };
-                        if min_edit < act_role {
-                            return Err(
-                                "metabox có min_edit_role thấp hơn required_role của save_action_id.",
-                            );
-                        }
-                    }
-                }
-            }
-        }
-        self.declarations.validate()?;
-        Ok(())
+        validate_plugin_manifest_rules(self)
     }
 
     pub fn runtime_kind(&self) -> crate::hooks::ExtensionRuntimeKind {
@@ -449,6 +264,49 @@ impl PluginManifest {
 
     pub fn action(&self, id: &str) -> Option<&PluginActionDeclaration> {
         self.actions.iter().find(|a| a.id == id)
+    }
+
+    pub fn has_core_hook(&self, ev: crate::hooks::HookEvent) -> bool {
+        self.hooks.iter().any(|sub| sub.matches_core(ev))
+    }
+
+    pub fn hook_priority_for_core(&self, ev: crate::hooks::HookEvent) -> Option<i32> {
+        self.hooks
+            .iter()
+            .find(|sub| sub.matches_core(ev))
+            .map(|sub| sub.effective_priority(self.hook_priority))
+    }
+
+    pub fn has_core_filter(&self, ev: crate::hooks::HookEvent) -> bool {
+        self.filters.iter().any(|sub| sub.matches_core(ev))
+    }
+
+    pub fn filter_priority_for_core(&self, ev: crate::hooks::HookEvent) -> Option<i32> {
+        self.filters
+            .iter()
+            .find(|sub| sub.matches_core(ev))
+            .map(|sub| sub.effective_priority(self.hook_priority))
+    }
+
+    pub fn custom_hook_priority(&self, event: &str) -> Option<i32> {
+        self.hooks
+            .iter()
+            .find(|sub| sub.matches_custom(event))
+            .map(|sub| sub.effective_priority(self.hook_priority))
+    }
+
+    pub fn custom_filter_priority(&self, filter_name: &str) -> Option<i32> {
+        self.filters
+            .iter()
+            .find(|sub| sub.matches_custom(filter_name))
+            .map(|sub| sub.effective_priority(self.hook_priority))
+    }
+
+    pub fn can_emit_custom_hook(&self, event: &str) -> bool {
+        self.permissions
+            .custom_hooks_emit
+            .iter()
+            .any(|pat| super::custom_hook_pattern_matches(pat, event))
     }
 
     pub fn is_http_allowed_with_method(&self, method: &str, target_url: &str) -> bool {

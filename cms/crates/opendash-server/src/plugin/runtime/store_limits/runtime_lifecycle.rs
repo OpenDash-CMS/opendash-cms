@@ -25,6 +25,14 @@ impl PluginRuntime {
         self
     }
 
+    pub fn with_hook_dispatcher(
+        mut self,
+        dispatcher: Arc<std::sync::OnceLock<std::sync::Weak<crate::hooks::HookDispatcher>>>,
+    ) -> Self {
+        self.hook_dispatcher = Some(dispatcher);
+        self
+    }
+
     pub async fn invalidate_worker_pool(&self) {
         self.worker_pool.invalidate_all().await;
     }

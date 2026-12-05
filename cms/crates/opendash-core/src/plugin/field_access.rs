@@ -36,29 +36,29 @@ pub(crate) fn validate_min_host_version(
 }
 
 pub(crate) fn validate_hooks_and_filters(
-    hooks: &[crate::hooks::HookEvent],
-    filters: &[crate::hooks::HookEvent],
+    hooks: &[crate::hooks::HookSubscriptionDecl],
+    filters: &[crate::hooks::HookSubscriptionDecl],
     allow_theme_after_activate: bool,
 ) -> Result<(), &'static str> {
     let mut seen_hooks = HashSet::new();
-    for event in hooks {
-        if *event == crate::hooks::HookEvent::PluginManualRun
-            || event.is_filter()
-            || (!allow_theme_after_activate
-                && *event == crate::hooks::HookEvent::ThemeAfterActivate)
-        {
+    for sub in hooks {
+        let disallowed_core = sub.core_event().is_some_and(|ev| {
+            ev == crate::hooks::HookEvent::PluginManualRun
+                || (!allow_theme_after_activate && ev == crate::hooks::HookEvent::ThemeAfterActivate)
+        });
+        if disallowed_core || sub.is_filter() {
             return Err("Sự kiện hook không được hỗ trợ trong danh sách hooks.");
         }
-        if !seen_hooks.insert(event.as_str()) {
+        if !seen_hooks.insert(sub.as_str()) {
             return Err("Danh sách hooks không được chứa sự kiện trùng lặp.");
         }
     }
     let mut seen_filters = HashSet::new();
-    for filter in filters {
-        if !filter.is_filter() {
+    for sub in filters {
+        if !sub.is_filter() {
             return Err("Chỉ các filter:* mới được khai báo trong danh sách filters.");
         }
-        if !seen_filters.insert(filter.as_str()) {
+        if !seen_filters.insert(sub.as_str()) {
             return Err("Danh sách filters không được chứa sự kiện trùng lặp.");
         }
     }

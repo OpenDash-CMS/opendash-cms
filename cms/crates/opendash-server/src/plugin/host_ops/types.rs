@@ -84,6 +84,8 @@ pub struct HostContext {
     pub staged_content_commands: Vec<StagedContentCommand>,
     pub staged_lifecycle_command: Option<StagedLifecycleCommand>,
     pub action_capabilities: Option<Vec<String>>,
+    pub dispatch_depth: u8,
+    pub p4_counters: HostP4Counters,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -271,6 +273,8 @@ pub enum HostReadRequest {
         #[serde(default)]
         data: Value,
     },
+    CustomHookEmit(CustomHookEmitReq),
+    CustomFilterApply(CustomFilterApplyReq),
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -516,6 +520,8 @@ pub enum HostOperationRequest {
         level: String,
         message: String,
     },
+    CustomHookEmit(CustomHookEmitReq),
+    CustomFilterApply(CustomFilterApplyReq),
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

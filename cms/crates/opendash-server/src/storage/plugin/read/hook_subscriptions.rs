@@ -12,7 +12,7 @@ pub async fn hook_subscriptions(
     let mut ids = Vec::new();
     for (id, json) in rows {
         match PluginManifest::from_json_str(&json) {
-            Ok(manifest) if manifest.id == id && manifest.hooks.contains(&event) => ids.push(id),
+            Ok(manifest) if manifest.id == id && manifest.has_core_hook(event) => ids.push(id),
             Ok(_) => {}
             Err(error) => eprintln!("Invalid subscription manifest {id}: {error}"),
         }

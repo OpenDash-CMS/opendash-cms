@@ -255,7 +255,16 @@ impl ThemeManifest {
             id: self.theme_id.clone(),
             version: self.version.clone(),
             api_version: func.api_version,
-            manifest_schema: 3,
+            manifest_schema: if !func.permissions.as_ref().is_some_and(|p| p.custom_hooks_emit.is_empty())
+                || func.hooks.iter().chain(func.filters.iter()).any(|s| {
+                    matches!(s, crate::hooks::HookSubscriptionDecl::Detailed { .. })
+                        || s.is_custom()
+                })
+            {
+                4
+            } else {
+                3
+            },
             min_host_version: func.min_host_version.clone(),
             name: self.name.clone(),
             description: String::new(),

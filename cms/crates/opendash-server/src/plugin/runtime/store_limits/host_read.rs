@@ -527,6 +527,9 @@ pub async fn execute_host_read_request_for_owner_with_roots(
             )
             .await
         }
+        HostReadRequest::CustomHookEmit(_) | HostReadRequest::CustomFilterApply(_) => {
+            HostOperationResponse::err("P4 host operation requires runtime extras.")
+        }
     }
 }
 

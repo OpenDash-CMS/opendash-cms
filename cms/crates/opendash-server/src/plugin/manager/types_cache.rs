@@ -205,6 +205,7 @@ pub struct PluginManager {
     pub(super) manifest_cache: Arc<RwLock<Option<BTreeMap<String, CachedActivePlugin>>>>,
     pub(super) active_theme_cache: Arc<RwLock<Option<Option<CachedActiveTheme>>>>,
     pub(super) recovery: crate::config::RecoveryState,
+    pub(super) dispatcher: Arc<std::sync::OnceLock<std::sync::Weak<crate::hooks::HookDispatcher>>>,
 }
 
 pub(super) fn sha256_hex(bytes: &[u8]) -> String {

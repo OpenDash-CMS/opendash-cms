@@ -59,6 +59,7 @@ impl PluginManager {
             db_pool.clone(),
             crate::secrets::SecretStore::new(secrets_root.join("smtp")),
         ));
+        let dispatcher = Arc::new(std::sync::OnceLock::new());
         // Layout dirs created lazily; startup quarantine runs once in main.rs.
         Self {
             db_pool,
@@ -66,7 +67,8 @@ impl PluginManager {
                 .with_plugin_db_root(plugin_dbs_root)
                 .with_plugins_root(plugins_root.clone())
                 .with_themes_root(themes_root.clone())
-                .with_smtp_service(smtp_svc),
+                .with_smtp_service(smtp_svc)
+                .with_hook_dispatcher(Arc::clone(&dispatcher)),
             active_action_leases: std::sync::Arc::new(std::sync::Mutex::new(
                 std::collections::HashSet::new(),
             )),
@@ -78,6 +80,7 @@ impl PluginManager {
             manifest_cache: Arc::new(RwLock::new(None)),
             active_theme_cache: Arc::new(RwLock::new(None)),
             recovery: crate::config::RecoveryState::new(false),
+            dispatcher,
         }
     }
 }

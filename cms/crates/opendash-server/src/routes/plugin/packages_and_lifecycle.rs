@@ -17,9 +17,11 @@ pub(super) async fn maybe_spawn_projection_recompute(
         .chain(manifest.hooks.iter())
         .any(|h| {
             matches!(
-                h,
-                opendash_core::hooks::HookEvent::FilterSeoHead
-                    | opendash_core::hooks::HookEvent::FilterEntryView
+                h.core_event(),
+                Some(
+                    opendash_core::hooks::HookEvent::FilterSeoHead
+                        | opendash_core::hooks::HookEvent::FilterEntryView
+                )
             )
         })
     {

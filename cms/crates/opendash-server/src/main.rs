@@ -420,11 +420,11 @@ async fn async_main(args: Vec<OsString>) -> Result<(), Box<dyn std::error::Error
         .with_plugin_db_root(paths.plugin_dbs_dir())
         .with_recovery_state(recovery.clone()),
     );
-    let hooks = Arc::new(HookDispatcher::with_async_queue(
+    let hooks = HookDispatcher::shared_with_async_queue(
         plugin_manager.clone(),
         coordinator.maintenance_cancel_rx(),
         shutdown_rx.clone(),
-    ));
+    );
     let content_registry = Arc::new(tokio::sync::RwLock::new(
         storage::content::load_content_type_catalog(&db)
             .await
