@@ -3737,6 +3737,10 @@ msgid "Could not open the file for hashing."
 msgstr "Không mở được tệp để băm."
 
 #: server:error:server.error
+msgid "Could not normalize the Windows ACL path."
+msgstr "Không thể chuẩn hóa đường dẫn Windows ACL."
+
+#: server:error:server.error
 msgid "Could not open the process token."
 msgstr "Không thể mở process token."
 
@@ -17552,6 +17556,11 @@ msgstr "Tổng số sample MP4 vượt giới hạn 100.000."
 #: server:error:media.total_stsc_stco_sample_count_does_not_match_stsz
 msgid "Total stsc/stco sample count does not match stsz."
 msgstr "Tổng số sample stsc/stco không khớp stsz."
+
+#: admin:feature.content.entrylistpage.total_count_items
+msgid "Total: {{count}} item"
+msgid_plural "Total: {{count}} items"
+msgstr[0] "Tổng: {{count}} mục"
 
 #: admin:feature.content.entrylistpage.total_value_items
 msgid "Total: {{value1}} items"

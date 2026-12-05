@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type ComponentProps } from 'react';
 import { useI18n } from '../../i18n/index.tsx';
+import { AdminButton } from '../../components/AdminPrimitives.tsx';
 import { useAdminConfirm } from '../../components/AdminConfirmProvider.tsx';
 import { MediaDetailsPanel } from './MediaDetailsPanel.tsx';
 
@@ -46,8 +47,13 @@ export function MediaDetailsDrawer({ onClose, ...panel }: Props) {
       const rect = event.currentTarget.getBoundingClientRect();
       if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) void requestClose();
     }}>
-    <button ref={closeButton} type="button" className="od-media-secondary od-media-close-details"
-      disabled={state.busy || panel.busy} onClick={() => void requestClose()}>{__('Close')}</button>
-    <MediaDetailsPanel {...panel} onStateChange={updateState} onNavigate={hash => void requestClose(hash)} />
+    <div className="mb-4 flex shrink-0 items-center justify-between gap-2 border-b border-zinc-200 pb-3">
+      <h3 className="m-0 text-base font-semibold text-zinc-950">{__('File details')}</h3>
+      <AdminButton ref={closeButton} variant="ghost" size="sm"
+        disabled={state.busy || panel.busy} onClick={() => void requestClose()}>{__('Close')}</AdminButton>
+    </div>
+    <div className="min-h-0 flex-1 space-y-4 overflow-y-auto pr-0.5">
+      <MediaDetailsPanel {...panel} onStateChange={updateState} onNavigate={hash => void requestClose(hash)} />
+    </div>
   </dialog>;
 }

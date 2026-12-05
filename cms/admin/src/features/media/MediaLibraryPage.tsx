@@ -11,6 +11,8 @@ import type { MediaAsset, MediaAssetDetails, MediaKind } from '../../api/media.t
 import { MediaDetailsDrawer } from './MediaDetailsDrawer.tsx';
 import { MediaLibraryToolbar, MediaLibraryMoreActions } from './MediaLibraryToolbar.tsx';
 import { MediaLibraryGrid } from './MediaLibraryGrid.tsx';
+import { formatNumber } from '../../i18n/format.ts';
+import { AdminAlert, AdminButton } from '../../components/AdminPrimitives.tsx';
 import { ConfirmDialog } from '../../components/ConfirmDialog.tsx';
 import { captureMediaSelection, reconcileMediaSelection, mediaDeleteFailures, type MediaDeleteFailure } from './library/bulkSelection.ts';
 import { MediaUploadValidationError, validateImageUpload, validateVideoUpload } from './library/fileValidation.ts';
@@ -203,17 +205,12 @@ export const MediaLibraryPage: React.FC<MediaLibraryPageProps> = ({ user, csrfTo
   const canSelect = !busy && !loading && !error && search.trim() === query && assets.length > 0 && Boolean(csrfToken);
 
   return (
-    <div className="od-media-library" aria-label={__("Media library")} onDragOver={event => { event.preventDefault(); }} onDrop={event => {
+    <div className="od-media-library space-y-3.5" aria-label={__("Media library")} onDragOver={event => { event.preventDefault(); }} onDrop={event => {
       event.preventDefault(); if (fileUploadRef.current && event.dataTransfer.files.length) { fileUploadRef.current.files = event.dataTransfer.files; void onUploadFiles({ currentTarget: fileUploadRef.current } as React.ChangeEvent<HTMLInputElement>); }
     }}>
-      <div className="od-media-heading">
-        <MediaLibraryMoreActions isAdmin={user.role === 'admin'} busy={busy || loading} onReload={refresh} />
-        <button className="od-media-upload" type="button" data-testid="media-upload"
-          onClick={() => setUploadOpen(true)} disabled={!csrfToken || loading || busy}>{__('+ Upload files')}</button>
-        <input ref={fileUploadRef} className="od-media-upload-file" id="od-media-files" type="file" multiple
-          accept="image/jpeg,image/png,image/webp,video/mp4,.jpg,.jpeg,.png,.webp,.mp4"
-          onChange={onUploadFiles} disabled={!csrfToken || loading || busy} tabIndex={-1} />
-      </div>
+      <input ref={fileUploadRef} className="od-media-upload-file" id="od-media-files" type="file" multiple
+        accept="image/jpeg,image/png,image/webp,video/mp4,.jpg,.jpeg,.png,.webp,.mp4"
+        onChange={onUploadFiles} disabled={!csrfToken || loading || busy} tabIndex={-1} />
       <ConfirmDialog open={uploadOpen} title={__('Upload files')} tone="primary"
         description={__('JPEG/PNG/WebP images (≤ 8 MiB) and H.264/AAC MP4 videos (≤ 100 MiB). Select multiple files at once.')}
         confirmLabel={__('Choose files')} onCancel={() => setUploadOpen(false)}
@@ -225,41 +222,78 @@ export const MediaLibraryPage: React.FC<MediaLibraryPageProps> = ({ user, csrfTo
       <MediaLibraryToolbar kind={kindFilter} search={search} sort={sort} total={total} busy={busy} loading={loading}
         isAdmin={user.role === 'admin'} canSelect={canSelect} allChecked={assets.length > 0 && selectedAssets.length === assets.length}
         checkedCount={selectedAssets.length}
+        actions={
+          <>
+            <MediaLibraryMoreActions isAdmin={user.role === 'admin'} busy={busy || loading} onReload={refresh} />
+            <AdminButton variant="primary" size="md" data-testid="media-upload" loading={uploading}
+              onClick={() => setUploadOpen(true)} disabled={!csrfToken || loading || busy}>
+              {__('+ Upload files')}
+            </AdminButton>
+          </>
+        }
         onKind={kind => { setChecked([]); setKindFilter(kind); setOffset(0); }}
         onSearch={value => { setChecked([]); setSearch(value); }}
         onSort={value => { setChecked([]); setSort(value); setOffset(0); }}
         onSelectAll={() => { if (canSelect) setChecked(assets.map(asset => asset.id)); }} onClear={() => setChecked([])}
         onDelete={() => { if (canSelect && selectedAssets.length) setConfirmItems(selectedAssets); }} />
-      {deleteFailures.length > 0 && <div className="od-media-notice od-media-error" role="alert">
-        <p>{__('Some files could not be deleted:')}</p>
-        <ul>{deleteFailures.map(item => <li key={item.id}><strong>{item.filename}</strong>: {item.reason === 'in-use'
-          ? __('This file is in use and was kept.') : item.reason === 'changed'
-          ? __('This file changed or is busy. Reload before trying again.')
-          : __('Deletion could not be confirmed. Check file status before trying again.')}</li>)}</ul>
-      </div>}
+      {deleteFailures.length > 0 && (
+        <AdminAlert tone="error" role="alert">
+          <p className="m-0 font-medium">{__('Some files could not be deleted:')}</p>
+          <ul className="mt-1.5 list-disc space-y-0.5 pl-5">{deleteFailures.map(item => <li key={item.id}><strong>{item.filename}</strong>: {item.reason === 'in-use'
+            ? __('This file is in use and was kept.') : item.reason === 'changed'
+            ? __('This file changed or is busy. Reload before trying again.')
+            : __('Deletion could not be confirmed. Check file status before trying again.')}</li>)}</ul>
+        </AdminAlert>
+      )}
 
-      {uploadProgress && <p className="od-media-notice" role="status">{uploadProgress}</p>}
-      {notice && <p className="od-media-notice od-media-success" role="status">{notice}</p>}
-      {uploadError && <p className="od-media-notice od-media-error" role="alert">{uploadError}</p>}
-      {error && <div className="od-media-notice od-media-error" role="alert"><p>{error}</p><button type="button" className="od-media-secondary" onClick={refresh} disabled={loading || busy}>{__("Retry loading the list")}</button></div>}
+      {uploadProgress && <AdminAlert tone="info" role="status">{uploadProgress}</AdminAlert>}
+      {notice && <AdminAlert tone="success" role="status">{notice}</AdminAlert>}
+      {uploadError && <AdminAlert tone="error" role="alert">{uploadError}</AdminAlert>}
+      {error && (
+        <AdminAlert tone="error" role="alert" className="flex flex-wrap items-center justify-between gap-2">
+          <span>{error}</span>
+          <AdminButton variant="secondary" size="sm" onClick={refresh} disabled={loading || busy}>{__("Retry loading the list")}</AdminButton>
+        </AdminAlert>
+      )}
 
       <div className="od-media-content">
         <section className="od-media-gallery" aria-label={__("Media list")}>
-          {loading && assets.length === 0 && <p className="od-media-empty" role="status">{__("Loading the media library…")}</p>}
-          {!loading && !error && assets.length === 0 && <p className="od-media-empty">{__("No media files on this page. Upload files or go back to the previous page.")}</p>}
+          {loading && assets.length === 0 && <p className="py-12 text-center text-sm text-zinc-500" role="status">{__("Loading the media library…")}</p>}
+          {!loading && !error && assets.length === 0 && (
+            <div className="flex flex-col items-center justify-center gap-3 rounded-lg border border-dashed border-zinc-300 bg-zinc-50/70 px-6 py-12 text-center">
+              <p className="m-0 max-w-md text-sm text-zinc-600">{__("No media files on this page. Upload files or go back to the previous page.")}</p>
+              {offset === 0 && (
+                <AdminButton variant="secondary" size="sm" onClick={() => setUploadOpen(true)} disabled={!csrfToken || loading || busy}>
+                  {__('Upload files')}
+                </AdminButton>
+              )}
+            </div>
+          )}
           {assets.length > 0 && <MediaLibraryGrid assets={assets} checked={checked} selectedId={selectedId}
             isAdmin={user.role === 'admin'} disabled={busy || loading || !!error || search.trim() !== query}
             onOpen={setSelectedId} onCheck={(id, isChecked) => { if (canSelect) setChecked(previous => isChecked ? [...new Set([...previous, id])] : previous.filter(value => value !== id)); }} />}
-          <nav className="od-media-pagination" aria-label={__("Library pagination")}>
-            <button type="button" className="od-media-secondary" disabled={loading || busy || offset === 0}
-              onClick={() => setOffset(previous => Math.max(0, previous - PAGE_SIZE))}>{__("← Previous page")}</button>
-            <span aria-live="polite">
-              {__("Page {{page}} · {{count}} files loaded", { page: offset / PAGE_SIZE + 1, count: assets.length })}
-            </span>
-            <button type="button" className="od-media-secondary" disabled={loading || busy || !!error || !hasNext}
-              onClick={() => setOffset(previous => previous + PAGE_SIZE)}>{__("Next page →")}</button>
-          </nav>
         </section>
+
+        {total > 0 && (
+          <nav className="mt-3.5 flex flex-wrap items-center justify-between gap-3 text-xs text-zinc-600" aria-label={__("Library pagination")}>
+            <span aria-live="polite">
+              {__("Showing {{value1}}–{{value2}} / {{value3}}", {
+                value1: formatNumber(assets.length ? offset + 1 : 0),
+                value2: formatNumber(Math.min(offset + assets.length, total)),
+                value3: formatNumber(total),
+              })}
+            </span>
+            <div className="flex items-center gap-2">
+              <AdminButton variant="secondary" size="sm" disabled={loading || busy || offset === 0}
+                onClick={() => setOffset(previous => Math.max(0, previous - PAGE_SIZE))}>{__("Previous page")}</AdminButton>
+              <span className="tabular-nums">
+                {__("Page {{page}}", { page: formatNumber(Math.floor(offset / PAGE_SIZE) + 1) })} / {formatNumber(Math.max(1, Math.ceil(total / PAGE_SIZE)))}
+              </span>
+              <AdminButton variant="secondary" size="sm" disabled={loading || busy || !!error || !hasNext}
+                onClick={() => setOffset(previous => previous + PAGE_SIZE)}>{__("Next page")}</AdminButton>
+            </div>
+          </nav>
+        )}
 
         {selected && <MediaDetailsDrawer key={selected.id} selected={selected} user={user} csrfToken={csrfToken}
           busy={busy} onClose={() => setSelectedId(null)} onReplaced={handleReplaced} onDeleted={handleDeleted}
