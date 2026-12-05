@@ -16,7 +16,11 @@
 ├── archive-<cpt>.html                 # Optional CPT archive
 ├── page-<slug>.html                   # Optional slug-targeted page template
 ├── taxonomy-<tax>.html                # Optional taxonomy (or taxonomy-<tax>--<slug>.html)
-├── functions.js                       # Optional Boa JS hooks/filters/routes (must match "functions" in theme.json)
+├── templates/
+│   └── plugins/
+│       └── <plugin-id>/
+│           └── <view>.html              # Optional Tier-1 theme override for plugin & CPT templates
+├── functions.js                       # Optional Boa JS hooks/filters/routes (must match "functions" in theme.json; <= 2 MiB)
 ├── template-part/
 │   ├── header.html                    # Shared header (blocks or html fragment; NEVER <!doctype>/<html>)
 │   ├── footer.html                    # Shared footer
@@ -96,5 +100,9 @@
    - Auto-discovery only picks up `patterns/<snake_key>.json` where `<snake_key>` is `valid_snake_key` (`[a-z0-9_]+`).
    - If you name files with hyphens (e.g. `patterns/home-landing.json`), you **must** declare them explicitly in `theme.json` `patterns[]` with a `snake_case` `key` (`"key": "home_landing", "file": "patterns/home-landing.json"`).
 3. **Static Asset Paths & Package Ceilings (`valid_theme_asset_path`):**
-   - Package ceilings: `64 MiB` ZIP (`128 MiB` decoded, `4096` files), `2 MiB` templates/patterns/`block.json`/`functions.js`, `8 MiB` CSS/JS/JSON/`.gltf`, `512 KiB` `.svg`/`.webmanifest`, `16 MiB` binary media (`2.5 MiB` decoded over MCP, `24 MiB` REST body limit). Root documentation files (`*.md`/`*.txt`) are auto-ignored while subdirectories (`assets/*.md`) remain rejected.
+   - Package ceilings: `64 MiB` ZIP (`128 MiB` decoded, `4096` files), `2 MiB` templates/`templates/plugins/`/patterns/`block.json`/`functions.js`/`assets/*.txt`/`languages/*`, `8 MiB` `assets/*.{css,js,mjs,json,map,gltf}`, `512 KiB` `assets/*.{svg,webmanifest}` (with SVG XSS sanitization), `128 KiB` per custom `icons/*.svg` (max `1024` icons), and `16 MiB` binary media (`2.5 MiB` decoded over MCP, `24 MiB` REST body limit). Root documentation files (`*.md`/`*.txt`) are auto-ignored while subdirectories (`assets/*.md`) remain rejected.
    - Must start with `assets/`, ASCII only, max 240 chars after `assets/`, directories `[A-Za-z0-9_-]+`, filenames `[A-Za-z0-9_.-]` (not starting with `.`, no `..`, case-folding unique), and allowed extensions: `css`, `txt`, `js`, `mjs`, `svg`, `png`, `jpg`, `jpeg`, `webp`, `gif`, `avif`, `ico`, `webmanifest`, `mp4`, `webm`, `mp3`, `wav`, `ogg`, `glb`, `gltf`, `pdf`, `json`, `map`, `woff2`, `woff`, `ttf`, `otf`.
+4. **Theme-Overridable Plugin Templates (`templates/plugins/<plugin_id>/<rel>.html`):**
+   - OpenDash resolves plugin views in 3 tiers: **Tier 1** active theme `templates/plugins/<plugin_id>/<rel>.html` → **Tier 2** plugin default `plugins/<slug>/templates/<rel>.html` → **Tier 3** core/generic theme fallback (`PluginFallback` also covers plugin-owned CPT `single-<cpt>.html` / `archive-<cpt>.html` routes).
+   - `<plugin_id>` must satisfy `validate_package_id` (`3..=64` lowercase `[a-z0-9-]`, not `core`/`legacy`), `<rel>` must be a safe lowercase relative `.html` path (no `<!-- od:layout -->`), and `templates/plugins/` files are excluded from the custom `blocks/<slug>/` loader.
+   - Inside `templates/plugins/*.html`, `{% extends %}`/`{% include %}` references to `layouts/`, `partials/`, `macros/`, or `__part/` must resolve to files in the active theme, while plugin-local base templates fall back cleanly to the plugin's own template directory.

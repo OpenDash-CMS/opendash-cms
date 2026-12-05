@@ -38,8 +38,10 @@ Every tested surface must pass at all 4 default viewports (`1440×900`, `1024×7
 - `0` JS `pageerror` exceptions, `0` `console.error` messages, and `0` CSP violations.
 - `0` unexpected external HTTP(S) requests (confirming all fonts, icons, styles, and media are self-hosted).
 
-### 3. Stitch Visual Comparison & Studio Round-Trip
+### 3. Stitch Visual Comparison, Customer Isolation & Studio Round-Trip
 Read [visual-qa-checklist.md](./references/visual-qa-checklist.md) and complete:
-1. **Visual Fidelity Diff:** Compare captured screenshots against the Stitch reference screens ( delegating bulk `>= 3`-image comparisons to a `flash` subagent if session context is large).
-2. **OpenDash Studio Mode 1:** Open `#/studio`, verify `Header` / `Footer` parts and Theme `Options` preview cleanly without console/CORS errors, save an option tweak, and confirm public HTML updates.
-3. **OpenDash Studio Mode 2:** Open a seeded page or template in the visual builder, insert or edit a theme/core block, save, reload, and verify `0` markup loss.
+1. **Visual Fidelity Diff:** Compare captured screenshots against the Stitch reference screens (delegating bulk `>= 3`-image comparisons to a `flash` subagent if session context is large).
+2. **Override Awareness (`shadowed_by_studio_override`):** If template/part updates on disk do not appear on rendered routes, inspect Studio overrides and run `reset_theme_studio_overrides` on the temporary test site before re-capturing.
+3. **Customer & Plugin Template Isolation (when `od_customer()` or `templates/plugins/` is used):** Verify guest vs authenticated `od_customer_session` states render distinctly with `Vary: Cookie` / no cross-user leakage and zero access to `/admin`.
+4. **OpenDash Studio Mode 1:** Open `#/studio`, verify `Header` / `Footer` parts and Theme `Options` preview cleanly without console/CORS errors, save an option tweak, and confirm public HTML updates.
+5. **OpenDash Studio Mode 2:** Open a seeded page or template in the visual builder, insert or edit a theme/core block, save, reload, and verify `0` markup loss.

@@ -40,6 +40,9 @@ Every root template (`index.html`, `page.html`, `single*.html`, `archive*.html`,
    - Never place `<!-- od:layout -->` inside rawtext tags (`<script>`, `<style>`, `<textarea>`, `<title>`).
    - Never split an HTML tag or MiniJinja control block across the open and close markers (e.g. `<div><!-- od:layout --></div><!-- /od:layout -->` or `{% if x %}<!-- od:layout -->{% endif %}<!-- /od:layout -->`).
 4. **Template Inheritance (`{% extends %}` / `{% include %}`):** `{{ od_head() }}` and `{{ od_footer() }}` may live inside a shared base layout (`layouts/base.html`) extended by child templates, and markup (scripts, modals) may safely follow `{{ od_footer() }}` before `</body>`.
+5. **Plugin Template Overrides (`templates/plugins/<plugin_id>/*.html`) & `PluginFallback`:**
+   - Do **not** place `<!-- od:layout -->` inside `templates/plugins/*.html`.
+   - Any `{% extends %}` / `{% include %}` target starting with `layouts/`, `partials/`, `macros/`, or `__part/` must exist in the active theme; plugin-relative targets fall back to the plugin's `templates/` directory. Custom blocks under `blocks/<slug>/` can include `partials/`, `layouts/`, `macros/`, and `blocks/*/*.html` helpers, but **never** `templates/plugins/*`.
 
 ### Strict `template-part/*.html` Invariants
 1. **Never** include `<!doctype html>`, `<html>`, `<head>`, or `<body>` inside `template-part/*.html`.
@@ -68,6 +71,7 @@ Every root template (`index.html`, `page.html`, `single*.html`, `archive*.html`,
 | `od_terms(taxonomy, ...)` | `{% set cats = od_terms("category", limit=20) %}` | Lists public taxonomy terms for navigation/filter directories. |
 | `od_menu(slot)` | `{% set nav = od_menu("primary") %}` | Fetches a menu tree by slot key from templates or blocks. |
 | `od_option(key)` / `od_site_option(key)` | `{{ od_option("cta_link") }}` / `{{ od_site_option("site_title") }}` | Reads theme option or public site option globally. |
+| `od_customer()` | `{% set cust = od_customer() %}` | Returns the signed-in storefront customer (`{ id, email, display_name, status, email_verified, meta }`) from isolated `od_customer_session`, or `none`/falsy when anonymous (bypasses shared extension render cache per request; always guard fields with `{% if cust %}`). |
 | `date_format` | `{{ entry.published_at \| date_format("%b %d, %Y") }}` | Timezone- & locale-aware date filter (uses site timezone/format when args omitted). |
 | `tojson` / `default` / `safe` | `{{ data \| tojson }}`, `{{ val \| default("Fallback", true) }}`, `{{ html \| safe }}` | JSON serialization, empty fallback (`true` handles `""`/`null`), and trusted raw HTML output (enabled in both themes and declarative blocks). |
 

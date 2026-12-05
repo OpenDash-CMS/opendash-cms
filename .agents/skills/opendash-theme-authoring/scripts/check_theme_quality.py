@@ -1,18 +1,21 @@
 #!/usr/bin/env python3
-"""Static quality & contract validator for OpenDash Theme V1 folders (Python 3.11+ stdlib).
+"""Static quality & contract validator for OpenDash Theme V1 folders and .zip archives (Python 3.11+ stdlib).
 
 Catches common AI theme-generation pitfalls before or alongside `opendash check theme`:
 - Unknown or missing `theme.json` (`ThemeManifest`) keys
 - `theme_id` and block slug `<= 64` kebab-case rule + max `256` custom `blocks/`
-- Bidirectional `functions` in `theme.json` <-> `functions.js` + Boa non-ES-module check
+- Valid block leaf structure (`block.json`, `render.html`, `<helper>.html` partials only)
+- Bidirectional `functions` (`<= 2 MiB`) in `theme.json` <-> `functions.js` + Boa non-ES-module check
 - `blocks/*/block.json` (`BlockSchema`) keys, `<theme_id>/<slug>` ID, reserved field keys, loop compatibility
-- `<!-- od:layout {"key":"main"} -->` direct-child-of-single-`<main>` invariant
+- `<!-- od:layout {"key":"main"} -->` container placement and balanced HTML/MiniJinja invariants
 - `template-part/*.html` no `<!doctype>`/`<html>` + `"blocks"` part format check
-- `patterns/*.json` naming, schema, and all 23 `ThemePattern`-disallowed `core/*` blocks
-- Asset path grammar (`valid_theme_asset_path`) and unauthorized external CDN asset loads
+- `templates/plugins/<plugin_id>/*.html` package ID, subpath safety, no `od:layout`, and zero CDN check
+- `patterns/*.json` naming, schema, and all 22 `ThemePattern`-disallowed `core/*` blocks
+- Package ceilings (`64 MiB` ZIP, `4096` files, `128 MiB`, `100x` ratio), case-folding collisions, `icons/*.svg` (`128 KiB`, max `1024`),
+  `.gltf`/`.json`/`.webmanifest`/`.map` JSON syntax, SVG XSS sanitization, and binary polyglot rejection
 
 Usage:
-  python3 check_theme_quality.py <theme_dir> [--opendash-bin <path>] [--json]
+  python3 check_theme_quality.py <theme_dir_or_zip> [--opendash-bin <path>] [--json]
   python3 check_theme_quality.py --self-test
 """
 
@@ -28,6 +31,7 @@ import sys
 import tempfile
 import unittest
 from urllib.parse import urlsplit
+import zipfile
 
 MANIFEST_KEYS = {
     "manifest_version",
@@ -140,12 +144,21 @@ PATTERN_DISALLOWED_CORE_BLOCKS = {
     "core/site-brand",
 }
 
-ALLOWED_ASSET_EXTS = {
-    "css",
-    "txt",
-    "js",
-    "mjs",
-    "svg",
+MAX_THEME_ZIP_BYTES = 64 * 1024 * 1024
+MAX_ZIP_EXPANSION_RATIO = 100
+MAX_THEME_FILES = 4096
+MAX_THEME_DECODED_BYTES = 128 * 1024 * 1024
+MAX_THEME_TEMPLATE_TEXT_BYTES = 2 * 1024 * 1024
+MAX_THEME_ASSET_CODE_BYTES = 8 * 1024 * 1024
+MAX_ACTIVE_ASSET_BYTES = 512 * 1024
+MAX_THEME_BINARY_BYTES = 16 * 1024 * 1024
+MAX_FUNCTIONS_JS_BYTES = 2 * 1024 * 1024
+MAX_CUSTOM_THEME_ICONS = 1024
+MAX_CUSTOM_ICON_SVG_BYTES = 128 * 1024
+
+CODE_ASSET_EXTS = {"css", "js", "mjs", "json", "map", "gltf"}
+ACTIVE_ASSET_EXTS = {"svg", "webmanifest"}
+BINARY_ASSET_EXTS = {
     "png",
     "jpg",
     "jpeg",
@@ -153,21 +166,83 @@ ALLOWED_ASSET_EXTS = {
     "gif",
     "avif",
     "ico",
-    "webmanifest",
-    "mp4",
-    "webm",
-    "json",
-    "map",
     "woff2",
     "woff",
     "ttf",
     "otf",
+    "mp4",
+    "webm",
     "mp3",
     "wav",
     "ogg",
     "glb",
-    "gltf",
     "pdf",
+}
+
+ALLOWED_ASSET_EXTS = CODE_ASSET_EXTS | ACTIVE_ASSET_EXTS | BINARY_ASSET_EXTS | {"txt"}
+
+IGNORED_DEV_DIRS = {
+    "node_modules",
+    "src",
+    "dist",
+    "target",
+    ".git",
+    ".vscode",
+    ".idea",
+    ".next",
+    ".nuxt",
+    ".cache",
+}
+PROTECTED_CONTRACT_PREFIXES = (
+    "assets/",
+    "blocks/",
+    "template-part/",
+    "page-layouts/",
+    "patterns/",
+    "languages/",
+    "icons/",
+    "templates/",
+)
+IGNORED_ROOT_BUILD_FILES = {
+    "package.json",
+    "package-lock.json",
+    "pnpm-lock.yaml",
+    "yarn.lock",
+    "bun.lockb",
+    "bun.lock",
+    "tsconfig.json",
+    "jsconfig.json",
+    ".ds_store",
+    "thumbs.db",
+}
+IGNORED_ROOT_BUILD_PREFIXES = (
+    "tailwind.config.",
+    "postcss.config.",
+    "vite.config.",
+    "webpack.config.",
+    "eslint.config.",
+    "prettier.config.",
+    "build",
+)
+IGNORED_ROOT_EXTENSIONS = {
+    "mjs",
+    "ts",
+    "mts",
+    "cts",
+    "cjs",
+    "sh",
+    "py",
+    "rb",
+    "php",
+    "yml",
+    "yaml",
+    "toml",
+    "lock",
+    "log",
+    "map",
+    "swp",
+    "swo",
+    "bak",
 }
 
 VOID_HTML_TAGS = {
@@ -188,8 +263,13 @@ VOID_HTML_TAGS = {
 }
 
 PACKAGE_ID_RE = re.compile(r"^[a-z0-9][a-z0-9_-]{1,62}$")
+CANONICAL_PACKAGE_ID_RE = re.compile(r"^[a-z0-9][a-z0-9-]{1,62}[a-z0-9]$")
 KEBAB_64_RE = re.compile(r"^[a-z0-9][a-z0-9-]{1,63}$")
 SNAKE_KEY_RE = re.compile(r"^[a-z0-9][a-z0-9_]*$")
+BLOCK_HELPER_STEM_RE = re.compile(r"^[a-z0-9_-]+$")
+CUSTOM_ICON_NAME_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,63}$")
+LOWER_SAFE_SEG_RE = re.compile(r"^[a-z0-9_-]+$")
+LOWER_SAFE_FILE_RE = re.compile(r"^[a-z0-9_.-]+$")
 ASSET_DIR_SEG_RE = re.compile(r"^[A-Za-z0-9_-]+$")
 ASSET_FILE_SEG_RE = re.compile(r"^[A-Za-z0-9_.-]+$")
 CSS_EXTERNAL_URL_RE = re.compile(
@@ -200,6 +280,103 @@ JS_STRING_OR_COMMENT_RE = re.compile(
     r"""//[^\n]*|/\*[\s\S]*?\*/|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`"""
 )
 JS_MODULE_SYNTAX_RE = re.compile(r"(?m)^\s*(?:export\b|import\s+[\w*{])")
+SVG_EVENT_ATTR_RE = re.compile(r"\son[a-z]+\s*=", re.I)
+HTML_POLYGLOT_PREFIXES = (b"<!doctype", b"<html", b"<script", b"<iframe", b"<body")
+
+
+def is_ignored_theme_entry(rel_posix: str, is_dir: bool = False) -> bool:
+    norm = rel_posix.strip("/")
+    if not norm:
+        return False
+    name = norm.rsplit("/", 1)[-1]
+    name_lower = name.lower()
+    if not is_dir and name_lower in {".ds_store", "thumbs.db", "desktop.ini"}:
+        return True
+    top = norm.split("/", 1)[0]
+    if any(norm.startswith(prefix) for prefix in PROTECTED_CONTRACT_PREFIXES):
+        return False
+    if top.startswith(".") or name.startswith("."):
+        return True
+    if top in IGNORED_DEV_DIRS and (is_dir or "/" in norm):
+        return True
+    if is_dir or "/" in norm:
+        return False
+    if (
+        name_lower in {"readme.md", "changelog.md", "license", "license.md", "license.txt"}
+        or name_lower.endswith(".md")
+        or name_lower.endswith(".txt")
+        or name_lower in IGNORED_ROOT_BUILD_FILES
+    ):
+        return True
+    if (
+        name_lower != "functions.js"
+        and any(name_lower.startswith(p) for p in IGNORED_ROOT_BUILD_PREFIXES)
+        and name_lower.endswith((".js", ".mjs", ".cjs", ".ts"))
+    ):
+        return True
+    if "." in name_lower and name_lower.rsplit(".", 1)[1] in IGNORED_ROOT_EXTENSIONS:
+        return True
+    return False
+
+
+def check_case_folding_collisions(rel_paths: list[str]) -> list[str]:
+    seen_lower: dict[str, str] = {}
+    errs: list[str] = []
+    for rel in rel_paths:
+        if is_ignored_theme_entry(rel, is_dir=False):
+            continue
+        low = rel.lower()
+        if low in seen_lower:
+            errs.append(f"{rel}: path collides with '{seen_lower[low]}' under ASCII case-folding")
+        else:
+            seen_lower[low] = rel
+    return errs
+
+
+def _valid_canonical_package_id(value: str) -> bool:
+    return (
+        3 <= len(value) <= 64
+        and value not in {"core", "legacy"}
+        and bool(CANONICAL_PACKAGE_ID_RE.fullmatch(value))
+    )
+
+
+def _valid_safe_lower_rel_path(rel_posix: str) -> bool:
+    if not rel_posix or rel_posix.startswith("/") or ".." in rel_posix:
+        return False
+    parts = rel_posix.split("/")
+    for seg in parts[:-1]:
+        if not seg or seg.startswith(".") or not LOWER_SAFE_SEG_RE.fullmatch(seg):
+            return False
+    leaf = parts[-1]
+    return bool(leaf) and not leaf.startswith(".") and ".." not in leaf and bool(LOWER_SAFE_FILE_RE.fullmatch(leaf))
+
+
+def _valid_custom_icon_name(stem: str) -> bool:
+    return bool(CUSTOM_ICON_NAME_RE.fullmatch(stem)) and not stem.endswith("-") and "--" not in stem
+
+
+def _is_valid_block_helper_html(leaf: str) -> bool:
+    if not leaf.endswith(".html") or leaf == "render.html" or "/" in leaf:
+        return False
+    stem = leaf[: -len(".html")]
+    return bool(stem) and not stem.startswith(".") and bool(BLOCK_HELPER_STEM_RE.fullmatch(stem))
+
+
+def _check_svg_xss(rel: str, src: str, max_bytes: int, errors: list[str]) -> None:
+    if "\0" in src:
+        errors.append(f"{rel}: SVG asset cannot contain NUL bytes")
+        return
+    raw_len = len(src.encode("utf-8"))
+    if raw_len > max_bytes or not src.strip():
+        errors.append(f"{rel}: SVG asset is empty or exceeds {max_bytes} byte limit ({raw_len} bytes)")
+        return
+    low = src.lower()
+    for forbidden in ("<script", "</script", "<foreignobject", "javascript:", "vbscript:"):
+        if forbidden in low:
+            errors.append(f"{rel}: SVG asset contains forbidden active markup ({forbidden})")
+    if SVG_EVENT_ATTR_RE.search(low):
+        errors.append(f"{rel}: SVG asset cannot contain inline on* event handler attributes")
 
 
 def valid_theme_asset_path(rel_posix: str) -> bool:
@@ -363,7 +540,129 @@ def _walk_pattern_blocks(rel: str, nodes: object, errors: list[str]) -> None:
             _walk_pattern_blocks(rel, children, errors)
 
 
+def _extract_bounded_theme_zip(zip_path: Path, dest_dir: Path) -> list[str]:
+    """Safely extract a bounded theme .zip archive into dest_dir, matching Rust ZIP guards."""
+    errors: list[str] = []
+    if zip_path.stat().st_size > MAX_THEME_ZIP_BYTES:
+        return [f"Theme ZIP exceeds {MAX_THEME_ZIP_BYTES} byte (64 MiB) limit"]
+    try:
+        zf_ctx = zipfile.ZipFile(zip_path, "r")
+    except (zipfile.BadZipFile, OSError) as exc:
+        return [f"Invalid ZIP archive: {exc}"]
+
+    with zf_ctx as zf:
+        infos = zf.infolist()
+        raw_names = [i.filename for i in infos]
+        if len(raw_names) != len(set(raw_names)):
+            return ["ZIP contains duplicate entry names"]
+        seen_lower: dict[str, str] = {}
+        regular_files = 0
+        total_decoded = 0
+        for info in infos:
+            mode = (info.external_attr >> 16) & 0o170000
+            if mode == 0o120000:
+                errors.append(f"{info.filename}: ZIP symlink entry is forbidden")
+                continue
+            raw = info.filename
+            is_dir = info.is_dir()
+            norm = raw.rstrip("/") if is_dir else raw
+            if not norm or norm.startswith("/") or "\\" in norm or "\x00" in norm:
+                errors.append(f"{info.filename!r}: unsafe path in ZIP")
+                continue
+            if any(seg in {"", ".", ".."} for seg in norm.split("/")):
+                errors.append(f"{info.filename!r}: unsafe path segment in ZIP")
+                continue
+            if is_dir:
+                if info.file_size != 0:
+                    errors.append(f"{norm}: ZIP directory entry must be empty")
+                continue
+            if mode not in (0, 0o100000):
+                errors.append(f"{norm}: ZIP entry must be a regular file")
+                continue
+            regular_files += 1
+            if regular_files > MAX_THEME_FILES:
+                return errors + [f"Theme ZIP contains more than {MAX_THEME_FILES} files"]
+            low = norm.lower()
+            if low in seen_lower:
+                errors.append(f"{norm}: path collides with '{seen_lower[low]}' under case-folding")
+                continue
+            seen_lower[low] = norm
+
+            remaining = MAX_THEME_DECODED_BYTES - total_decoded
+            with zf.open(info, "r") as src:
+                data = src.read(remaining + 1)
+            csize = info.compress_size
+            if (csize == 0 and len(data) > 0) or (csize > 0 and len(data) > csize * MAX_ZIP_EXPANSION_RATIO):
+                return errors + [f"{norm}: ZIP entry exceeds max {MAX_ZIP_EXPANSION_RATIO}x expansion ratio"]
+            total_decoded += len(data)
+            if total_decoded > MAX_THEME_DECODED_BYTES:
+                return errors + [f"Theme decoded size ({total_decoded} bytes) exceeds 128 MiB limit"]
+
+            out_path = dest_dir / norm
+            out_path.parent.mkdir(parents=True, exist_ok=True)
+            out_path.write_bytes(data)
+    return errors
+
+
+def _append_theme_cli_check(report: dict[str, object], target_path: Path, opendash_bin: Path | None) -> None:
+    if opendash_bin is None:
+        return
+    proc = subprocess.run(
+        [str(opendash_bin), "check", "theme", str(target_path)],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        check=False,
+    )
+    cli_result = {"exit_code": proc.returncode, "output": (proc.stdout or proc.stderr).strip()}
+    report["cli_check"] = cli_result
+    if proc.returncode != 0:
+        errs = report.get("errors")
+        if isinstance(errs, list):
+            errs.append(f"opendash check theme failed: {cli_result['output']}")
+        report["ok"] = False
+
+
 def check_theme_dir(theme_dir: Path, opendash_bin: Path | None = None) -> dict[str, object]:
+    if theme_dir.is_file():
+        if theme_dir.suffix.lower() != ".zip":
+            report: dict[str, object] = {
+                "ok": False,
+                "theme_id": "",
+                "theme_dir": str(theme_dir),
+                "errors": [f"{theme_dir.name}: expected a theme directory or .zip archive"],
+                "warnings": [],
+                "cli_check": None,
+            }
+            _append_theme_cli_check(report, theme_dir, opendash_bin)
+            return report
+        with tempfile.TemporaryDirectory() as tmp:
+            staged = Path(tmp) / "theme"
+            staged.mkdir()
+            zip_errors = _extract_bounded_theme_zip(theme_dir, staged)
+            if zip_errors:
+                report = {
+                    "ok": False,
+                    "theme_id": "",
+                    "theme_dir": str(theme_dir),
+                    "errors": zip_errors,
+                    "warnings": [],
+                    "cli_check": None,
+                }
+                _append_theme_cli_check(report, theme_dir, opendash_bin)
+                return report
+            report = _check_theme_dir_contents(staged)
+        report["theme_dir"] = str(theme_dir)
+        _append_theme_cli_check(report, theme_dir, opendash_bin)
+        return report
+
+    report = _check_theme_dir_contents(theme_dir)
+    _append_theme_cli_check(report, theme_dir, opendash_bin)
+    return report
+
+
+def _check_theme_dir_contents(theme_dir: Path) -> dict[str, object]:
     errors: list[str] = []
     warnings: list[str] = []
 
@@ -404,6 +703,32 @@ def check_theme_dir(theme_dir: Path, opendash_bin: Path | None = None) -> dict[s
     if not (theme_dir / "search.html").is_file():
         warnings.append("Missing recommended 'search.html' template")
 
+    # Package file count, total size, and ASCII case-folding collision checks (ignoring auto-ignored dev/doc files)
+    counted_paths: list[str] = []
+    total_decoded_bytes = 0
+    for fpath in sorted(theme_dir.rglob("*")):
+        rel = fpath.relative_to(theme_dir).as_posix()
+        is_dir = fpath.is_dir()
+        if is_ignored_theme_entry(rel, is_dir=is_dir):
+            continue
+        parts = rel.split("/")
+        if any(
+            is_ignored_theme_entry("/".join(parts[: idx + 1]), is_dir=True)
+            for idx in range(len(parts) - (0 if is_dir else 1))
+        ):
+            continue
+        if is_dir:
+            continue
+        counted_paths.append(rel)
+        total_decoded_bytes += fpath.stat().st_size
+    errors.extend(check_case_folding_collisions(counted_paths))
+    if len(counted_paths) > MAX_THEME_FILES:
+        errors.append(f"Theme contains {len(counted_paths)} packaged files, exceeding max {MAX_THEME_FILES}")
+    if total_decoded_bytes > MAX_THEME_DECODED_BYTES:
+        errors.append(f"Theme decoded size ({total_decoded_bytes} bytes) exceeds 128 MiB limit")
+    if manifest_path.stat().st_size > MAX_THEME_TEMPLATE_TEXT_BYTES:
+        errors.append(f"theme.json exceeds {MAX_THEME_TEMPLATE_TEXT_BYTES} byte (2 MiB) limit")
+
     # Bidirectional functions.js <-> theme.json "functions"
     has_functions_decl = manifest.get("functions") is not None
     functions_js = theme_dir / "functions.js"
@@ -413,6 +738,8 @@ def check_theme_dir(theme_dir: Path, opendash_bin: Path | None = None) -> dict[s
             f"Bidirectional functions mismatch: theme.json functions={has_functions_decl} vs functions.js exists={has_functions_file}"
         )
     if has_functions_file:
+        if functions_js.stat().st_size > MAX_FUNCTIONS_JS_BYTES:
+            errors.append(f"functions.js exceeds {MAX_FUNCTIONS_JS_BYTES} byte (2 MiB) limit")
         js_src = functions_js.read_text(encoding="utf-8", errors="replace")
         masked = JS_STRING_OR_COMMENT_RE.sub(lambda m: "\n" * m.group(0).count("\n"), js_src)
         if JS_MODULE_SYNTAX_RE.search(masked):
@@ -423,6 +750,10 @@ def check_theme_dir(theme_dir: Path, opendash_bin: Path | None = None) -> dict[s
     block_subdirs = (
         sorted(p for p in blocks_dir.iterdir() if p.is_dir()) if blocks_dir.is_dir() else []
     )
+    if blocks_dir.is_dir():
+        for entry in sorted(blocks_dir.iterdir()):
+            if entry.is_file():
+                errors.append(f"blocks/{entry.name}: stray root file inside blocks/ (must live under blocks/<slug>/)")
     if len(block_subdirs) > 256:
         errors.append(f"blocks/: theme declares {len(block_subdirs)} blocks, exceeding max 256")
     if block_subdirs and theme_id and not KEBAB_64_RE.fullmatch(theme_id):
@@ -434,6 +765,23 @@ def check_theme_dir(theme_dir: Path, opendash_bin: Path | None = None) -> dict[s
             errors.append(
                 f"blocks/{bdir.name}: block folder slug must be <= 64 lowercase kebab-case chars"
             )
+        for bf in sorted(bdir.rglob("*")):
+            rel_bf = bf.relative_to(theme_dir).as_posix()
+            if bf.is_dir():
+                errors.append(f"{rel_bf}: nested subdirectories inside blocks/<slug>/ are disallowed")
+                continue
+            leaf = bf.name
+            if leaf not in {"block.json", "render.html"} and not _is_valid_block_helper_html(leaf):
+                errors.append(
+                    f"{rel_bf}: invalid file in blocks/{bdir.name}/ (only block.json, render.html, or [a-z0-9_-]+.html helper partials allowed)"
+                )
+            elif bf.stat().st_size > MAX_THEME_TEMPLATE_TEXT_BYTES:
+                errors.append(f"{rel_bf}: exceeds {MAX_THEME_TEMPLATE_TEXT_BYTES} byte (2 MiB) limit")
+            elif leaf.endswith(".html") and leaf != "render.html":
+                helper_src = bf.read_text(encoding="utf-8", errors="replace")
+                _check_html_layout_and_cdns(rel_bf, helper_src, errors)
+                if "<!-- od:layout" in helper_src:
+                    errors.append(f"{rel_bf}: block helper partial cannot contain <!-- od:layout -->")
         bjson = bdir / "block.json"
         rel_bjson = bjson.relative_to(theme_dir).as_posix()
         if not bjson.is_file():
@@ -477,7 +825,35 @@ def check_theme_dir(theme_dir: Path, opendash_bin: Path | None = None) -> dict[s
         html_templates.extend(sorted(layouts_dir.glob("*.html")))
     for tpl in html_templates:
         rel = tpl.relative_to(theme_dir).as_posix()
+        if tpl.stat().st_size > MAX_THEME_TEMPLATE_TEXT_BYTES:
+            errors.append(f"{rel}: template exceeds {MAX_THEME_TEMPLATE_TEXT_BYTES} byte (2 MiB) limit")
         _check_html_layout_and_cdns(rel, tpl.read_text(encoding="utf-8", errors="replace"), errors)
+
+    # templates/plugins/<plugin_id>/<rel>.html checks (Tier-1 theme overrides)
+    templates_dir = theme_dir / "templates"
+    if templates_dir.is_dir():
+        for tfile in sorted(p for p in templates_dir.rglob("*") if p.is_file()):
+            rel = tfile.relative_to(theme_dir).as_posix()
+            sub = rel[len("templates/") :]
+            if not sub.startswith("plugins/"):
+                errors.append(f"{rel}: only templates/plugins/<plugin_id>/<view>.html overrides are permitted under templates/")
+                continue
+            rest = sub[len("plugins/") :]
+            if "/" not in rest:
+                errors.append(f"{rel}: expected templates/plugins/<plugin_id>/<view>.html")
+                continue
+            pid, inner_rel = rest.split("/", 1)
+            if not _valid_canonical_package_id(pid):
+                errors.append(f"{rel}: invalid plugin_id '{pid}' in templates/plugins/")
+            if not inner_rel.endswith(".html") or not _valid_safe_lower_rel_path(inner_rel):
+                errors.append(f"{rel}: plugin template override must use a safe lowercase .html path")
+                continue
+            if tfile.stat().st_size > MAX_THEME_TEMPLATE_TEXT_BYTES:
+                errors.append(f"{rel}: exceeds {MAX_THEME_TEMPLATE_TEXT_BYTES} byte (2 MiB) limit")
+            tsrc = tfile.read_text(encoding="utf-8", errors="replace")
+            if "<!-- od:layout" in tsrc:
+                errors.append(f"{rel}: plugin template overrides cannot contain <!-- od:layout -->")
+            _check_html_layout_and_cdns(rel, tsrc, errors)
 
     # template-part/*.html checks
     part_formats = manifest.get("part_formats") if isinstance(manifest.get("part_formats"), dict) else {}
@@ -487,6 +863,8 @@ def check_theme_dir(theme_dir: Path, opendash_bin: Path | None = None) -> dict[s
     if parts_dir.is_dir():
         for pfile in sorted(parts_dir.rglob("*.html")):
             rel = pfile.relative_to(theme_dir).as_posix()
+            if pfile.stat().st_size > MAX_THEME_TEMPLATE_TEXT_BYTES:
+                errors.append(f"{rel}: exceeds {MAX_THEME_TEMPLATE_TEXT_BYTES} byte (2 MiB) limit")
             src = pfile.read_text(encoding="utf-8", errors="replace")
             low = src.lower()
             if "<!doctype" in low or "<html" in low:
@@ -515,6 +893,8 @@ def check_theme_dir(theme_dir: Path, opendash_bin: Path | None = None) -> dict[s
     if patterns_dir.is_dir():
         for pat in sorted(patterns_dir.glob("*.json")):
             rel = pat.relative_to(theme_dir).as_posix()
+            if pat.stat().st_size > MAX_THEME_TEMPLATE_TEXT_BYTES:
+                errors.append(f"{rel}: exceeds {MAX_THEME_TEMPLATE_TEXT_BYTES} byte (2 MiB) limit")
             if rel not in explicit_pattern_files and not SNAKE_KEY_RE.fullmatch(pat.stem):
                 errors.append(
                     f"{rel}: hyphenated pattern filename is ignored by auto-discovery unless explicitly listed in theme.json patterns[]"
@@ -534,29 +914,60 @@ def check_theme_dir(theme_dir: Path, opendash_bin: Path | None = None) -> dict[s
                 errors.append(f"{rel}: 'schema_version' must equal 1")
             _walk_pattern_blocks(rel, pdata.get("blocks"), errors)
 
-    # Assets path & CSS external URL checks
+    # Custom icons/*.svg checks (max 1024, 128 KiB, safe stem, SVG XSS)
+    icons_dir = theme_dir / "icons"
+    if icons_dir.is_dir():
+        icon_files = sorted(p for p in icons_dir.iterdir() if p.is_file())
+        if len(icon_files) > MAX_CUSTOM_THEME_ICONS:
+            errors.append(f"icons/: {len(icon_files)} custom SVG icons exceed max {MAX_CUSTOM_THEME_ICONS}")
+        for ifile in icon_files:
+            rel = ifile.relative_to(theme_dir).as_posix()
+            if not ifile.name.endswith(".svg"):
+                errors.append(f"{rel}: only .svg files are allowed inside icons/")
+                continue
+            stem = ifile.name[: -len(".svg")]
+            if not _valid_custom_icon_name(stem):
+                errors.append(f"{rel}: invalid custom SVG icon name '{stem}'")
+            _check_svg_xss(rel, ifile.read_text(encoding="utf-8", errors="replace"), MAX_CUSTOM_ICON_SVG_BYTES, errors)
+
+    # Assets path, per-extension size caps, SVG XSS, JSON (.gltf/.webmanifest/.map), and polyglot checks
     assets_dir = theme_dir / "assets"
     if assets_dir.is_dir():
         for afile in sorted(p for p in assets_dir.rglob("*") if p.is_file()):
             rel = afile.relative_to(theme_dir).as_posix()
             if not valid_theme_asset_path(rel):
                 errors.append(f"{rel}: violates valid_theme_asset_path naming or extension allowlist")
-            if afile.suffix.lower() == ".css":
-                css_text = afile.read_text(encoding="utf-8", errors="replace")
+                continue
+            ext = afile.suffix.lstrip(".").lower()
+            raw_bytes = afile.read_bytes()
+            if ext in CODE_ASSET_EXTS and len(raw_bytes) > MAX_THEME_ASSET_CODE_BYTES:
+                errors.append(f"{rel}: exceeds {MAX_THEME_ASSET_CODE_BYTES} byte (8 MiB) code asset limit")
+            elif ext in ACTIVE_ASSET_EXTS and len(raw_bytes) > MAX_ACTIVE_ASSET_BYTES:
+                errors.append(f"{rel}: exceeds {MAX_ACTIVE_ASSET_BYTES} byte (512 KiB) SVG/manifest limit")
+            elif ext == "txt" and len(raw_bytes) > MAX_THEME_TEMPLATE_TEXT_BYTES:
+                errors.append(f"{rel}: exceeds {MAX_THEME_TEMPLATE_TEXT_BYTES} byte (2 MiB) text asset limit")
+            elif ext in BINARY_ASSET_EXTS:
+                if len(raw_bytes) > MAX_THEME_BINARY_BYTES:
+                    errors.append(f"{rel}: exceeds {MAX_THEME_BINARY_BYTES} byte (16 MiB) binary asset limit")
+                head = raw_bytes.lstrip()[:32].lower()
+                if any(head.startswith(prefix) for prefix in HTML_POLYGLOT_PREFIXES):
+                    errors.append(f"{rel}: binary theme asset cannot start with HTML or script markup (polyglot rejected)")
+            if ext == "svg":
+                try:
+                    svg_src = raw_bytes.decode("utf-8")
+                except UnicodeDecodeError:
+                    errors.append(f"{rel}: SVG asset must be valid UTF-8")
+                else:
+                    _check_svg_xss(rel, svg_src, MAX_ACTIVE_ASSET_BYTES, errors)
+            elif ext in {"gltf", "json", "webmanifest", "map"}:
+                try:
+                    json.loads(raw_bytes.decode("utf-8"))
+                except Exception as exc:
+                    errors.append(f"{rel}: invalid JSON asset ({exc})")
+            elif ext == "css":
+                css_text = raw_bytes.decode("utf-8", errors="replace")
                 for m in CSS_EXTERNAL_URL_RE.finditer(css_text):
                     errors.append(f"{rel}: external CSS @import/url load ({urlsplit(m.group(1)).netloc}) is disallowed")
-
-    cli_result = None
-    if opendash_bin is not None:
-        proc = subprocess.run(
-            [str(opendash_bin), "check", "theme", str(theme_dir)],
-            capture_output=True,
-            text=True,
-            check=False,
-        )
-        cli_result = {"exit_code": proc.returncode, "output": (proc.stdout or proc.stderr).strip()}
-        if proc.returncode != 0:
-            errors.append(f"opendash check theme failed: {cli_result['output']}")
 
     return {
         "ok": len(errors) == 0,
@@ -564,7 +975,7 @@ def check_theme_dir(theme_dir: Path, opendash_bin: Path | None = None) -> dict[s
         "theme_dir": str(theme_dir),
         "errors": errors,
         "warnings": warnings,
-        "cli_check": cli_result,
+        "cli_check": None,
     }
 
 
@@ -623,11 +1034,22 @@ class _SelfTests(unittest.TestCase):
                 encoding="utf-8",
             )
             (bdir / "render.html").write_text("<div>{% include 'blocks/' ~ slug ~ '/_card.html' ignore missing %}</div>", encoding="utf-8")
+            (bdir / "_card.html").write_text("<span>card</span>", encoding="utf-8")
+            (root / "README.md").write_text("# Root docs ignored\n", encoding="utf-8")
+            tpl_plugin_dir = root / "templates" / "plugins" / "acme-shop"
+            tpl_plugin_dir.mkdir(parents=True)
+            (tpl_plugin_dir / "cart.html").write_text("<div>{{ od_customer() }}</div>", encoding="utf-8")
+            (root / "icons").mkdir()
+            (root / "icons" / "badge-star.svg").write_text('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M0 0h24v24z"/></svg>', encoding="utf-8")
             (root / "assets").mkdir()
             for fname in ("intro.mp3", "scene.glb", "brochure.pdf"):
                 (root / "assets" / fname).write_bytes(b"fixture")
+            (root / "assets" / "scene.gltf").write_text('{"asset":{"version":"2.0"}}', encoding="utf-8")
+            (root / "assets" / "logo.svg").write_text('<svg xmlns="http://www.w3.org/2000/svg"><style>.a{fill:red}</style><rect class="a" width="4" height="4"/></svg>', encoding="utf-8")
             res = check_theme_dir(root)
             self.assertTrue(res["ok"], res)
+            self.assertEqual(check_case_folding_collisions(["README.md", "readme.md"]), [])
+            self.assertEqual(len(check_case_folding_collisions(["assets/Logo.png", "assets/logo.png"])), 1)
 
     def test_catches_common_stitch_to_theme_mistakes(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -639,7 +1061,7 @@ class _SelfTests(unittest.TestCase):
                 '<body><main><div><!-- od:layout {"key":"main"} --></div><!-- /od:layout --></main></body></html>',
                 encoding="utf-8",
             )
-            # 2. Legacy block.json keys + reserved field
+            # 2. Legacy block.json keys + reserved field + stray CSS file inside block folder
             bdir = root / "blocks" / "hero"
             bdir.mkdir(parents=True)
             (bdir / "block.json").write_text(
@@ -654,6 +1076,7 @@ class _SelfTests(unittest.TestCase):
                 ),
                 encoding="utf-8",
             )
+            (bdir / "style.css").write_text(".x{}", encoding="utf-8")
             # 3. Disallowed core/menu inside pattern + undeclared hyphenated pattern
             pdir = root / "patterns"
             pdir.mkdir()
@@ -668,6 +1091,13 @@ class _SelfTests(unittest.TestCase):
             )
             # 4. Unpaired functions.js with ES export
             (root / "functions.js").write_text("export function init() {}", encoding="utf-8")
+            # 5. SVG XSS, HTML polyglot JPEG, broken GLTF JSON, and invalid templates/plugins override
+            (root / "assets").mkdir()
+            (root / "assets" / "evil.svg").write_text('<svg onload="alert(1)"></svg>', encoding="utf-8")
+            (root / "assets" / "fake.jpeg").write_bytes(b" <!doctype html><script>alert(1)</script>")
+            (root / "assets" / "bad.gltf").write_text("{broken", encoding="utf-8")
+            (root / "templates" / "plugins" / "core").mkdir(parents=True)
+            (root / "templates" / "plugins" / "core" / "Bad.html").write_text('<!-- od:layout {"key":"main"} --><!-- /od:layout -->', encoding="utf-8")
 
             res = check_theme_dir(root)
             self.assertFalse(res["ok"])
@@ -676,15 +1106,56 @@ class _SelfTests(unittest.TestCase):
             self.assertIn("unbalanced HTML tags", joined)
             self.assertIn("legacy keys 'block_id'/'template'", joined)
             self.assertIn("children_html", joined)
+            self.assertIn("invalid file in blocks/hero", joined)
             self.assertIn("hyphenated pattern filename", joined)
             self.assertIn("core/menu", joined)
             self.assertIn("Bidirectional functions mismatch", joined)
             self.assertIn("forbids ES module", joined)
+            self.assertIn("inline on* event handler", joined)
+            self.assertIn("polyglot rejected", joined)
+            self.assertIn("invalid JSON asset", joined)
+            self.assertIn("invalid plugin_id 'core'", joined)
+            self.assertIn("safe lowercase .html path", joined)
+
+    def test_zip_archive_valid_and_rejects_malformed_entries(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "src"
+            root.mkdir()
+            self._write_minimal_valid_theme(root)
+            valid_zip = Path(tmp) / "acme-theme.zip"
+            with zipfile.ZipFile(valid_zip, "w", compression=zipfile.ZIP_DEFLATED) as zf:
+                for p in sorted(root.rglob("*")):
+                    if p.is_file():
+                        zf.write(p, p.relative_to(root).as_posix())
+            ok_res = check_theme_dir(valid_zip)
+            self.assertTrue(ok_res["ok"], ok_res)
+            self.assertEqual(ok_res["theme_dir"], str(valid_zip))
+
+            dup_zip = Path(tmp) / "dup.zip"
+            import warnings as _warnings
+            with _warnings.catch_warnings():
+                _warnings.simplefilter("ignore", UserWarning)
+                with zipfile.ZipFile(dup_zip, "w") as zf:
+                    zf.writestr("index.html", "<html/>")
+                    zf.writestr("index.html", "<html/>")
+            dup_res = check_theme_dir(dup_zip)
+            self.assertFalse(dup_res["ok"])
+            self.assertIn("duplicate", "\n".join(dup_res["errors"]))  # type: ignore[arg-type]
+
+            trav_zip = Path(tmp) / "trav.zip"
+            with zipfile.ZipFile(trav_zip, "w") as zf:
+                zf.writestr("../escape.txt", "bad")
+            trav_res = check_theme_dir(trav_zip)
+            self.assertFalse(trav_res["ok"])
+            self.assertIn("unsafe path segment", "\n".join(trav_res["errors"]))  # type: ignore[arg-type]
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Validate an OpenDash Theme V1 folder.")
-    parser.add_argument("theme_dir", nargs="?", help="Path to theme directory.")
+    for _stream in (sys.stdout, sys.stderr):
+        if hasattr(_stream, "reconfigure"):
+            _stream.reconfigure(encoding="utf-8", errors="replace")
+    parser = argparse.ArgumentParser(description="Validate an OpenDash Theme V1 folder or .zip archive.")
+    parser.add_argument("theme_dir", nargs="?", help="Path to theme directory or .zip archive.")
     parser.add_argument("--opendash-bin", help="Optional path to `opendash` binary to run `check theme`.")
     parser.add_argument("--json", action="store_true", help="Print JSON output.")
     parser.add_argument("--self-test", action="store_true", help="Run built-in unit tests.")

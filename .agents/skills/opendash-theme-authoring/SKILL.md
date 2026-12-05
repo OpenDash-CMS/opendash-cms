@@ -12,17 +12,17 @@ Use this skill whenever creating a new OpenDash CMS theme from scratch, converti
 Because OpenDash evolves actively, always check the target host's live contract first:
 1. **Local CLI Mode:** Run `opendash docs --ai` and `opendash schema theme` (if an `opendash` binary is available).
 2. **Remote MCP Mode:** Read `opendash://docs/ai` and `opendash://schemas/theme`.
-3. **Precedence Note on `block.json`:** If an older host's `opendash schema block` outputs `block_id` / `template`, ignore those two legacy field names — `BlockSchema` V1 strictly requires `"schema_version": 1`, `"id": "<theme_id>/<slug>"`, and `"render": "render.html"` as documented in [studio-blocks-catalog.md](./references/studio-blocks-catalog.md).
+3. **Precedence Note on `block.json`:** Hosts from PR #697+ emit the exact `BlockSchema` V1 keys (`"schema_version": 1`, `"id"`, `"render"`). If connecting to an older remote host whose `opendash schema block` still outputs `block_id` / `template`, ignore those two legacy keys and always follow [studio-blocks-catalog.md](./references/studio-blocks-catalog.md) (`block.category` uses `"layout"`, `"media"`, `"interactive"`, `"content"`, `"marketing"`, `"template"`, or `"plugin"`).
 4. **In-Repo Maintainer Check:** Inside the OpenDash repository, run [sync_contract_check.py](./scripts/sync_contract_check.py) to verify zero drift against `cms/crates/`.
 
 ---
 
 ## Modular Reference Map (Load Only What You Need)
 
-- Package layout, `theme.json` fields, auto-discovery & asset paths: [theme-contract.md](./references/theme-contract.md)
+- Package layout, `theme.json` fields, auto-discovery, `templates/plugins/` & asset paths: [theme-contract.md](./references/theme-contract.md)
 - All **49 `core/*` blocks**, 22 `ThemePattern` exclusions & custom `block.json`: [studio-blocks-catalog.md](./references/studio-blocks-catalog.md)
-- Full HTML5 templates, flexible `<!-- od:layout {"key":"main"} -->`, `template-part/` & MiniJinja query helpers: [templates-and-helpers.md](./references/templates-and-helpers.md)
-- `design_tokens` (`--od-*`), `"tailwind": "runtime"` offline Tailwind v4, self-hosted `.woff2` fonts/CSS/JS, `functions.js` (Boa) & `.pot/.po/.mo`: [assets-js-and-functions.md](./references/assets-js-and-functions.md)
+- Full HTML5 templates, flexible `<!-- od:layout {"key":"main"} -->`, `template-part/`, `templates/plugins/` & MiniJinja helpers (`od_query`, `od_query_page`, `od_customer`): [templates-and-helpers.md](./references/templates-and-helpers.md)
+- `design_tokens` (`--od-*`), `"tailwind": "runtime"` offline Tailwind v4, self-hosted `.woff2` fonts/CSS/JS, `functions.js` (Boa + P4 hooks/filters) & `.pot/.po/.mo`: [assets-js-and-functions.md](./references/assets-js-and-functions.md)
 - Separating sample content, menus, media & forms into `blueprint.json` / `opendash seed`: [blueprint-and-seed.md](./references/blueprint-and-seed.md)
 
 ---
@@ -33,13 +33,13 @@ Because OpenDash evolves actively, always check the target host's live contract 
 1. Scaffold or create `themes/<slug>/` (`opendash new theme <slug>` when binary is built). Keep `<slug>` `<= 64` lowercase `kebab-case` characters (`[a-z0-9-]`) whenever shipping custom `blocks/`.
 2. Define `design_tokens`, `menus`, `options`, `part_formats`, `part_editor`, `page_layouts`, `patterns`, `styles`, `scripts`, and optional `declarations` (CPTs, taxonomies, field groups) in `theme.json`.
 3. Compose `template-part/header.html` and `template-part/footer.html` (prefer `"blocks"` format for Studio Mode 1 editability; **never** place `<!doctype>` or `<html>` in `template-part/*.html`).
-4. Author root templates (`index.html`, `page.html`, `single.html`, `archive.html`, `taxonomy.html`, `search.html`, `404.html`, plus CPT/taxonomy variants) and `page-layouts/*.html` (either pure MiniJinja with `{{ od_content() }}` / `{% extends %}` or with `<!-- od:layout {"key":"main"} -->` for Studio Mode 2 editing). Both inline `<style>` / `style="..."` and `<script>` / event attributes remain unrestricted on theme templates and theme blocks.
+4. Author root templates (`index.html`, `page.html`, `single.html`, `archive.html`, `taxonomy.html`, `search.html`, `404.html`, plus CPT/taxonomy variants), optional plugin template overrides (`templates/plugins/<plugin_id>/*.html`), and `page-layouts/*.html` (either pure MiniJinja with `{{ od_content() }}` / `{% extends %}` / `od_customer()` or with `<!-- od:layout {"key":"main"} -->` for Studio Mode 2 editing). Both inline `<style>` / `style="..."` and `<script>` / event attributes remain unrestricted on theme templates and theme blocks.
 5. Reuse the **49 `core/*` blocks** first (including `core/html` and `core/template-part`); create `blocks/<kebab-slug>/{block.json,render.html}` (up to `256` theme blocks, optional `blocks/<kebab-slug>/_helper.html` partials for `{% include %}`) only for bespoke visual sections. Keep the 22 context-bound core blocks out of `patterns/*.json`.
 6. Package self-hosted `.woff2` fonts (`FONT-LICENSES.txt`), `assets/style.css`, progressive-enhancement `.mjs` modules, and optional audio/3D/PDF (`mp3`, `wav`, `ogg`, `glb`, `gltf`, `pdf`) under `assets/` with **zero external CDN loads**. If adding `functions.js` (Boa script mode — **no** `export`/`import` syntax), declare `"functions": {}` in `theme.json`.
 7. Extract & compile translations (`--l10n-extract` / `--l10n-compile`) if localizing strings.
-8. Validate before previewing:
+8. Validate before previewing (supports both theme folders and `.zip` archives):
    ```bash
-   python3 .agents/skills/opendash-theme-authoring/scripts/check_theme_quality.py <theme_dir>
+   python3 .agents/skills/opendash-theme-authoring/scripts/check_theme_quality.py <theme_dir_or_zip>
    ```
    And when the `opendash` binary is available, pass `--opendash-bin <path_to_opendash>`.
 

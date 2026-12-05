@@ -1,8 +1,8 @@
-# OpenDash Studio Core Blocks Catalog (49 Built-in Blocks) & Custom `BlockSchema`
+# OpenDash Studio Core Blocks Catalog (55 Built-in Blocks) & Custom `BlockSchema`
 
-## 1. All 49 Built-in `core/*` Blocks (Reuse First!)
+## 1. All 55 Built-in `core/*` Blocks (Reuse First!)
 
-Always compose layouts and dynamic CMS surfaces from these **49 native core blocks** before inventing custom `blocks/<slug>/` components.
+Always compose layouts and dynamic CMS surfaces from these **55 native core blocks** before inventing custom `blocks/<slug>/` components.
 
 <!-- contract:core-blocks:start -->
 | Group | Block IDs | Notes & Context Rules |
@@ -15,6 +15,7 @@ Always compose layouts and dynamic CMS surfaces from these **49 native core bloc
 | **Dynamic Loops (2)** | `core/list`, `core/loop-item` | `core/list` queries any public CPT (`type_key`, `sort`, `page_size`, `show_pagination`, responsive `columns`) and projects `entry.fields`, `terms`, `all_terms`, `cover_url` / `featured_image` into `core/loop-item`. |
 | **Single Entry Context (10)** | `core/breadcrumbs`, `core/entry-title`, `core/entry-excerpt`, `core/entry-content`, `core/entry-featured-image`, `core/entry-meta`, `core/entry-terms`, `core/entry-field`, `core/entry-nav`, `core/entry-related` | Use in `single*.html`, `page*.html`, `page-layouts/*.html`, and (where supported) `core/loop-item`. |
 | **Archive & Search Context (6)** | `core/archive-title`, `core/archive-description`, `core/archive-featured-image`, `core/archive-loop`, `core/archive-pagination`, `core/search-results` | Use in `archive*.html`, `taxonomy*.html`, `index.html`, and `search.html`. |
+| **Commerce (6)** | `core/product-grid`, `core/product-gallery`, `core/product-buy-box`, `core/cart-badge`, `core/mini-cart`, `core/related-products` | Storefront catalog grid, product media gallery, variant buy-box, header cart badge/mini-cart, and related products; active when `commerce_enabled = true` and served with `/assets/opendash-commerce.js`. |
 <!-- contract:core-blocks:end -->
 
 ### 22 Core Blocks Disallowed Inside `patterns/*.json` (`ThemePattern` Context)
@@ -34,7 +35,7 @@ Place those 22 blocks inside **root templates** (`index.html`, `single*.html`, `
 
 Custom theme blocks live at `blocks/<kebab-slug>/block.json` + `blocks/<kebab-slug>/render.html` (plus optional `blocks/<kebab-slug>/<helper>.html` helper partials included via `{% include %}`; up to `256` blocks per theme). Theme blocks run under trusted theme validation (inline `<style>`/`<script>` permitted; only unclosed `<style>`/`</style`, NUL bytes, and `OD_*` internal nonce prefixes blocked), whereas plugin blocks remain isolated under `csec` (max `32` blocks). `BlockSchema` uses `#[serde(deny_unknown_fields)]`.
 
-> **Critical Drift Warning:** Older `opendash schema block` outputs may show `block_id` / `template`. **Never use `block_id` or `template` in `block.json`!** Always use the exact `BlockSchema` V1 fields below (`schema_version: 1`, `id`, `render: "render.html"`). However, inside `patterns/*.json` and `blueprint.json` `BlockNode` trees, each node instance uses `{"id": "<unique-node-id>", "block_id": "<owner>/<slug>", "props": {...}, "children": [...]}`.
+> **Schema Sync Note:** `opendash schema block` matches `BlockSchema` V1 (`schema_version: 1`, `id`, `render: "render.html"`) from PR #697 onward (minor note: older hosts or `schemas.rs` `category` enum may list `"data"` instead of `"interactive"`/`"plugin"`, whereas live `BlockCategory` validates `"layout"`, `"media"`, `"interactive"`, `"content"`, `"marketing"`, `"template"`, and `"plugin"`). **Never use `block_id` or `template` in `block.json`!** Inside `patterns/*.json` and `blueprint.json` `BlockNode` trees, each node instance uses `{"id": "<unique-node-id>", "block_id": "<owner>/<slug>", "props": {...}, "children": [...]}`.
 
 <!-- contract:block-schema-fields:start -->
 | Field | Required | Type & Validation Rules |

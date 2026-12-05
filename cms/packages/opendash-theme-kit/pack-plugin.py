@@ -26,6 +26,7 @@ import zipfile
 SKILL_NAMES = (
     "opendash-stitch-to-theme",
     "opendash-theme-authoring",
+    "opendash-plugin-authoring",
     "opendash-theme-qa",
 )
 MARKDOWN_LINK_RE = re.compile(r"\]\(([^)]+)\)")
@@ -179,6 +180,7 @@ class _SelfTests(unittest.TestCase):
             self.assertIn("opendash-theme-kit/rules/AGENTS.md", names)
             self.assertIn("opendash-theme-kit/skills/opendash-stitch-to-theme/SKILL.md", names)
             self.assertIn("opendash-theme-kit/skills/opendash-theme-authoring/SKILL.md", names)
+            self.assertIn("opendash-theme-kit/skills/opendash-plugin-authoring/SKILL.md", names)
             self.assertIn("opendash-theme-kit/skills/opendash-theme-qa/SKILL.md", names)
 
             # Confirm broken link detection works
@@ -192,6 +194,9 @@ class _SelfTests(unittest.TestCase):
 
 
 def main(argv: list[str] | None = None) -> int:
+    for _stream in (sys.stdout, sys.stderr):
+        if hasattr(_stream, "reconfigure"):
+            _stream.reconfigure(encoding="utf-8", errors="replace")
     parser = argparse.ArgumentParser(description="Package opendash-theme-kit Antigravity Plugin.")
     parser.add_argument("--out", help="Output directory or .zip file path.")
     parser.add_argument("--verify", action="store_true", help="Stage into a temporary directory and verify bundle.")

@@ -271,6 +271,9 @@ class _SelfTests(unittest.TestCase):
 
 
 def main(argv: list[str] | None = None) -> int:
+    for _stream in (sys.stdout, sys.stderr):
+        if hasattr(_stream, "reconfigure"):
+            _stream.reconfigure(encoding="utf-8", errors="replace")
     parser = argparse.ArgumentParser(description="Run multi-viewport Playwright QA on an OpenDash theme.")
     parser.add_argument("--base-url", help="Running OpenDash base URL (e.g. http://127.0.0.1:18800).")
     parser.add_argument("--routes", default="/", help="Comma-separated routes (use /404-path:404 for 404 checks).")
