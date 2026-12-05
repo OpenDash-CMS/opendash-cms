@@ -1,6 +1,6 @@
 # OpenDash Admin UI/UX & Design-System Polish — Batch 8 (`admin-ui-batch8-polish`)
 
-**Status:** Approved
+**Status:** Implemented
 **Date:** 2026-12-05
 **Author:** Nova / Elephant
 **Approved By:** Owner (chat approval 2026-12-05)
