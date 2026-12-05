@@ -214,4 +214,8 @@ pub(in crate::storage) const EMBEDDED_CORE_BLOCK_SOURCES: &[(&str, Option<&str>)
         include_str!("../../builtin_blocks/mini-cart/block.json"),
         None,
     ),
+    (
+        include_str!("../../builtin_blocks/related-products/block.json"),
+        None,
+    ),
 ];

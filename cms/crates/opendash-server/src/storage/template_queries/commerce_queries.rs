@@ -53,6 +53,17 @@ impl TemplateQueryBridge {
             sort: kwargs
                 .get::<Option<String>>("sort")?
                 .or_else(|| map_opt_str(pos_map, "sort")),
+            in_stock: kwargs.get::<Option<bool>>("in_stock")?.or_else(|| {
+                pos_map
+                    .and_then(|m| m.get_attr("in_stock").ok())
+                    .and_then(|v| {
+                        if v.is_undefined() || v.is_none() {
+                            None
+                        } else {
+                            Some(v.is_true())
+                        }
+                    })
+            }),
             page: kwargs
                 .get::<Option<i64>>("page")?
                 .or_else(|| map_opt_i64(pos_map, "page")),
@@ -62,7 +73,7 @@ impl TemplateQueryBridge {
         };
         kwargs.assert_all_used()?;
         let cache_key = format!(
-            "c_prods:{}:{:?}:{:?}:{:?}:{:?}:{:?}:{:?}:{:?}:{:?}",
+            "c_prods:{}:{:?}:{:?}:{:?}:{:?}:{:?}:{:?}:{:?}:{:?}:{:?}",
             self.locale,
             query.category,
             query.tag,
@@ -70,6 +81,7 @@ impl TemplateQueryBridge {
             query.min_price,
             query.max_price,
             query.sort,
+            query.in_stock,
             query.page,
             query.limit
         );

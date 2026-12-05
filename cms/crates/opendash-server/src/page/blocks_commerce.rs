@@ -18,6 +18,7 @@ pub fn is_commerce_block_id(block_id: &str) -> bool {
             | "core/product-buy-box"
             | "core/cart-badge"
             | "core/mini-cart"
+            | "core/related-products"
     )
 }
 
@@ -153,7 +154,10 @@ pub fn render_product_buy_box_html(
     )
 }
 
-pub fn render_default_single_product_section(view: &EntryView) -> String {
+pub fn render_default_single_product_section(
+    view: &EntryView,
+    related_products: &[ProductSummaryView],
+) -> String {
     let Some(ref pval) = view.product else {
         return String::new();
     };
@@ -162,7 +166,16 @@ pub fn render_default_single_product_section(view: &EntryView) -> String {
     };
     let gal = render_product_gallery_html(&pv, true);
     let buy = render_product_buy_box_html(&pv, "Thêm vào giỏ", true, true);
-    format!("<section class=\"grid grid-cols-1 md:grid-cols-2 gap-8 mb-8\">{gal}{buy}</section>")
+    let mut out =
+        format!("<section class=\"grid grid-cols-1 md:grid-cols-2 gap-8 mb-8\">{gal}{buy}</section>");
+    if !related_products.is_empty() {
+        out.push_str(&render_product_grid_cards(
+            related_products,
+            "4",
+            "Sản phẩm liên quan",
+        ));
+    }
+    out
 }
 
 fn render_product_grid_cards(items: &[ProductSummaryView], cols: &str, heading: &str) -> String {
@@ -270,6 +283,30 @@ pub(super) fn render_commerce_block(
                 .map(Vec::as_slice)
                 .unwrap_or(&[]);
             Some(render_product_grid_cards(items, cols, heading))
+        }
+        "core/related-products" => {
+            let heading = node
+                .props
+                .get("title")
+                .and_then(Value::as_str)
+                .unwrap_or("Related products")
+                .trim();
+            let cols = node
+                .props
+                .get("columns")
+                .and_then(Value::as_str)
+                .unwrap_or("4");
+            let items = state
+                .commerce
+                .related_products
+                .get(&node.id)
+                .map(Vec::as_slice)
+                .unwrap_or(&[]);
+            if items.is_empty() && !is_preview {
+                Some(String::new())
+            } else {
+                Some(render_product_grid_cards(items, cols, heading))
+            }
         }
         "core/product-gallery" => {
             let show_thumbs = node

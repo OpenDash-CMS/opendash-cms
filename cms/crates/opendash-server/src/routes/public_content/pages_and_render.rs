@@ -246,7 +246,7 @@ pub(crate) async fn redirect_canonical_taxonomy(
     raw_query: Option<&str>,
 ) -> ApiResult<Response> {
     let kind = require_term_kind(db, term_id, None).await?;
-    let scope = QueryScope::TaxonomyArchive(if kind == "tag" {
+    let scope = QueryScope::TaxonomyArchive(if matches!(kind.as_str(), "tag" | "product_tag") {
         TaxonomyKind::Tag
     } else {
         TaxonomyKind::Category

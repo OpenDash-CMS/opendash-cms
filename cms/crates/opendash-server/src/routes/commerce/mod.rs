@@ -1,3 +1,5 @@
+pub mod admin_analytics;
+pub mod admin_csv;
 pub mod admin_downloads;
 pub mod admin_inventory;
 pub mod admin_orders;
@@ -9,7 +11,8 @@ pub mod public_checkout;
 pub mod public_downloads;
 pub mod public_storefront;
 pub mod rate_limit;
-mod storefront_context;
+pub(crate) mod storefront_context;
+pub(crate) mod storefront_taxonomy;
 
 pub use rate_limit::CommerceRateLimiter;
 
@@ -107,6 +110,52 @@ pub fn mount_commerce_routes(router: Router<AppState>) -> Router<AppState> {
         .route(
             "/api/admin/commerce/orders/{id}/note",
             post(crate::routes::commerce::admin_orders::add_order_note_handler),
+        )
+        .route(
+            "/api/admin/commerce/overview",
+            get(crate::routes::commerce::admin_analytics::get_commerce_overview_handler),
+        )
+        .route(
+            "/api/admin/commerce/customers",
+            get(crate::routes::commerce::admin_analytics::list_commerce_customers_handler),
+        )
+        .route(
+            "/api/admin/commerce/customers/{id}",
+            get(crate::routes::commerce::admin_analytics::get_commerce_customer_detail_handler),
+        )
+        .route(
+            "/api/admin/commerce/products/bulk",
+            post(crate::routes::commerce::admin_products::bulk_commerce_products_handler)
+                .layer(DefaultBodyLimit::max(1024 * 1024)),
+        )
+        .route(
+            "/api/admin/commerce/variants/{variant_id}/quick",
+            patch(crate::routes::commerce::admin_products::quick_update_variant_handler),
+        )
+        .route(
+            "/api/admin/commerce/orders/{id}/shipping",
+            patch(crate::routes::commerce::admin_orders::update_order_shipping_handler),
+        )
+        .route(
+            "/api/admin/commerce/orders/{id}/resend-email",
+            post(crate::routes::commerce::admin_orders::resend_order_email_handler),
+        )
+        .route(
+            "/api/admin/commerce/orders/{id}/print",
+            get(crate::routes::commerce::admin_orders::print_order_handler),
+        )
+        .route(
+            "/api/admin/commerce/export/products.csv",
+            get(crate::routes::commerce::admin_csv::export_products_csv_handler),
+        )
+        .route(
+            "/api/admin/commerce/export/orders.csv",
+            get(crate::routes::commerce::admin_csv::export_orders_csv_handler),
+        )
+        .route(
+            "/api/admin/commerce/import/products.csv",
+            post(crate::routes::commerce::admin_csv::import_products_csv_handler)
+                .layer(DefaultBodyLimit::max(5 * 1024 * 1024)),
         )
         .route(
             "/api/public/commerce/cart",

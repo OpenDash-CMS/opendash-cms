@@ -114,7 +114,7 @@ pub fn query_i64_param(raw_query: Option<&str>, key: &str) -> Option<i64> {
     query_param(raw_query, key).and_then(|s| s.parse::<i64>().ok())
 }
 
-pub fn sha256_hex(text: &str) -> String {
+pub(crate) fn sha256_hex(text: &str) -> String {
     let mut h = Sha256::new();
     h.update(text.as_bytes());
     h.finalize().iter().map(|b| format!("{b:02x}")).collect()
@@ -145,7 +145,7 @@ fn shop_page_url(base: &str, q: &ProductCatalogQuery, page: i64) -> String {
     }
 }
 
-fn labels_json() -> Value {
+pub(crate) fn labels_json() -> Value {
     let pairs: &[(&str, &str)] = &[
         ("total_prefix", "Tổng sản phẩm:"),
         ("cart", "Giỏ hàng"),
@@ -305,6 +305,7 @@ pub async fn build_commerce_route_data(
                 q: query_param(raw_query, "q"),
                 min_price: query_i64_param(raw_query, "min_price"),
                 max_price: query_i64_param(raw_query, "max_price"),
+                in_stock: query_param(raw_query, "in_stock").map(|v| matches!(v.as_str(), "1" | "true")),
                 sort: query_param(raw_query, "sort"),
                 page: Some(query_i64_param(raw_query, "page").unwrap_or(1).max(1)),
                 limit: Some(12),

@@ -100,6 +100,7 @@ pub struct ProductCatalogQuery {
     pub q: Option<String>,
     pub min_price: Option<i64>,
     pub max_price: Option<i64>,
+    pub in_stock: Option<bool>,
     pub sort: Option<String>,
     pub page: Option<i64>,
     pub limit: Option<i64>,
@@ -137,7 +138,7 @@ pub fn format_price_range(min_minor: i64, max_minor: i64, currency: &CurrencyCon
     }
 }
 
-fn plain_excerpt_from_values(values_json: &str) -> String {
+pub(super) fn plain_excerpt_from_values(values_json: &str) -> String {
     let Ok(val) = serde_json::from_str::<Value>(values_json) else {
         return String::new();
     };
@@ -149,7 +150,7 @@ fn plain_excerpt_from_values(values_json: &str) -> String {
         .to_owned()
 }
 
-fn first_media_from_gallery_or_values(gallery_json: &str, values_json: &str) -> Option<String> {
+pub(super) fn first_media_from_gallery_or_values(gallery_json: &str, values_json: &str) -> Option<String> {
     if let Some(id) = serde_json::from_str::<Vec<String>>(gallery_json)
         .ok()
         .and_then(|v| v.into_iter().next())
@@ -204,12 +205,27 @@ pub async fn query_public_products_in_conn(
         {
             qb.push(
                 " AND EXISTS (
-                    SELECT 1 FROM entry_terms ett
-                    JOIN taxonomy_terms tt ON tt.id = ett.term_id
-                   WHERE ett.entry_id = e.id AND tt.kind = 'product_cat' AND tt.slug = ",
+                    WITH RECURSIVE cat_tree(id) AS (
+                        SELECT id FROM taxonomy_terms WHERE kind = 'product_cat' AND slug = ",
             )
             .push_bind(cat.to_owned())
-            .push(")");
+            .push(
+                " AND locale = ",
+            )
+            .push_bind(locale.clone())
+            .push(
+                "
+                        UNION ALL
+                        SELECT tt.id FROM taxonomy_terms tt JOIN cat_tree ct ON tt.parent_id = ct.id WHERE tt.kind = 'product_cat'
+                    )
+                    SELECT 1 FROM entry_terms ett WHERE ett.entry_id = e.id AND ett.term_id IN (SELECT id FROM cat_tree)
+                )",
+            );
+        }
+        if q.in_stock == Some(true) {
+            qb.push(" AND pm.in_stock = 1");
+        } else if q.in_stock == Some(false) {
+            qb.push(" AND pm.in_stock = 0");
         }
         if let Some(tag) = q.tag.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
             qb.push(

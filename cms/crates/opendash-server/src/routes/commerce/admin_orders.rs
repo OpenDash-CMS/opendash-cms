@@ -228,3 +228,91 @@ pub async fn add_order_note_handler(
     )
         .into_response())
 }
+
+pub async fn update_order_shipping_handler(
+    crate::operations::AdmittedMutation(_lease): crate::operations::AdmittedMutation,
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    HostPath(id): HostPath<i64>,
+    HostJson(input): HostJson<commerce_storage::OrderShippingUpdateInput>,
+) -> ApiResult<Response> {
+    let actor = require_session_with_csrf(&headers, &state.db).await?;
+    ensure_not_safe_mode(&state)?;
+    let expected_version = resolve_cas_version(&headers, input.expected_version)?;
+    let detail =
+        commerce_storage::update_order_shipping(&state.db, &actor, id, expected_version, input)
+            .await?;
+    Ok((
+        StatusCode::OK,
+        no_store_headers(Some(detail.order.version)),
+        Json(detail),
+    )
+        .into_response())
+}
+
+pub async fn resend_order_email_handler(
+    crate::operations::AdmittedMutation(lease): crate::operations::AdmittedMutation,
+    State(state): State<AppState>,
+    smtp: Option<axum::Extension<std::sync::Arc<crate::smtp::SmtpService>>>,
+    headers: HeaderMap,
+    HostPath(id): HostPath<i64>,
+    HostJson(input): HostJson<commerce_storage::ResendOrderEmailInput>,
+) -> ApiResult<Response> {
+    let actor = require_session_with_csrf(&headers, &state.db).await?;
+    ensure_not_safe_mode(&state)?;
+    let (detail, job) =
+        commerce_storage::queue_resend_order_email(&state.db, &actor, id, input.kind).await?;
+    if let Some(axum::Extension(smtp_svc)) = smtp {
+        smtp_svc.spawn_commerce_order_email(job, lease);
+    }
+    Ok((
+        StatusCode::OK,
+        no_store_headers(Some(detail.order.version)),
+        Json(detail),
+    )
+        .into_response())
+}
+
+pub async fn print_order_handler(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    HostPath(id): HostPath<i64>,
+    HostQuery(query): HostQuery<commerce_storage::OrderPrintQuery>,
+) -> ApiResult<Response> {
+    require_session(&headers, &state.db).await?;
+    let html = commerce_storage::render_order_print_html(
+        &state.db,
+        id,
+        query.kind.unwrap_or_default(),
+    )
+    .await?;
+    let mut resp = (StatusCode::OK, html).into_response();
+    let hdrs = resp.headers_mut();
+    hdrs.insert(
+        axum::http::header::CONTENT_TYPE,
+        axum::http::HeaderValue::from_static("text/html; charset=utf-8"),
+    );
+    hdrs.insert(
+        axum::http::header::CONTENT_SECURITY_POLICY,
+        axum::http::HeaderValue::from_static(
+            "default-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:; script-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+        ),
+    );
+    hdrs.insert(
+        axum::http::header::X_CONTENT_TYPE_OPTIONS,
+        axum::http::HeaderValue::from_static("nosniff"),
+    );
+    hdrs.insert(
+        axum::http::header::REFERRER_POLICY,
+        axum::http::HeaderValue::from_static("no-referrer"),
+    );
+    hdrs.insert(
+        axum::http::header::CACHE_CONTROL,
+        axum::http::HeaderValue::from_static("private, no-store"),
+    );
+    hdrs.insert(
+        axum::http::header::HeaderName::from_static("x-robots-tag"),
+        axum::http::HeaderValue::from_static("noindex, nofollow"),
+    );
+    Ok(resp)
+}

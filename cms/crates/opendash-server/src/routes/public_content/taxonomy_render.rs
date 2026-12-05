@@ -16,9 +16,7 @@ pub(crate) async fn render_canonical_taxonomy(
 ) -> ApiResult<Response> {
     let kind_key = require_term_kind(db, term_id, expected_kind).await?;
     let kind = match kind_key.as_str() {
-        "tag" => TaxonomyKind::Tag,
-        // Generic taxonomies use the same typed filtering and query
-        // serialization as the category archive, including descendants.
+        "tag" | "product_tag" => TaxonomyKind::Tag,
         _ => TaxonomyKind::Category,
     };
     let query =
@@ -168,8 +166,8 @@ pub(crate) async fn render_canonical_taxonomy(
     // Until S03 role composition, use the core archive template for mixed CPTs.
     // Site-owned content is resolved by its own actual schema above.
     let schema = ContentTypeDefinition {
-        key: kind_key,
-        label: term.name,
+        key: kind_key.clone(),
+        label: term.name.clone(),
         singular_label: None,
         description: None,
         settings: Default::default(),
@@ -239,6 +237,70 @@ pub(crate) async fn render_canonical_taxonomy(
     let term_summary = content_render::TermRenderSummary::from_detail(&term_detail, taxonomy_label);
     let ct_value = serde_json::json!({ "key": schema.key, "label": schema.label });
     let cache = crate::page::BlockTemplateCache::global();
+    let shop_commerce_data = if matches!(kind_key.as_str(), "product_cat" | "product_tag")
+        && settings::is_commerce_enabled(db).await?
+    {
+        Some(
+            crate::routes::commerce::storefront_taxonomy::build_taxonomy_commerce_data(
+                db,
+                &kind_key,
+                &term.slug,
+                &term.name,
+                &locale,
+                &canonical_base,
+                &query,
+                QueryScope::TaxonomyArchive(kind),
+                services,
+            )
+            .await?,
+        )
+    } else {
+        None
+    };
+    let explicit_product_tax_target = resolution
+        .effective_source()
+        .target_key
+        .as_deref()
+        .is_some_and(|k| {
+            k.starts_with("taxonomy:key:product_cat") || k.starts_with("taxonomy:key:product_tag")
+        });
+    if let Some(comm_data) = shop_commerce_data.as_ref().filter(|_| !explicit_product_tax_target) {
+        let menus = crate::storage::menu::resolve_active_slot_menus_for_path(
+            db,
+            Some(&canonical_base),
+            Some(&locale),
+        )
+        .await?;
+        let seo_view = seo::build_term_seo_view_for_locale(
+            db,
+            term_id,
+            &locale,
+            &schema.label,
+            &canonical_base,
+            &query,
+        )
+        .await?;
+        return crate::routes::commerce::storefront_taxonomy::render_commerce_taxonomy_shell_response(
+            db,
+            active_theme.as_ref(),
+            &locale,
+            &canonical_base,
+            &site_ctx,
+            &site_opts,
+            &theme_opts,
+            &custom_opts,
+            &menus,
+            &breadcrumbs,
+            &pagination,
+            &inactive_search,
+            comm_data.clone(),
+            &seo_view,
+            services,
+            budget,
+        )
+        .await;
+    }
+
     let body = render_resolved_public_template_html_with_surface(
         db,
         resolution,
@@ -275,6 +337,7 @@ pub(crate) async fn render_canonical_taxonomy(
             entry: None,
             list_pages: None,
             search: &inactive_search,
+            commerce: shop_commerce_data.as_ref(),
             current_customer: services.and_then(|s| s.current_customer.as_ref()),
             cart_token_hash: services.and_then(|s| s.cart_token_hash.as_deref()),
             cart_used: services.map(|s| s.cart_used.clone()),
@@ -357,5 +420,28 @@ pub(crate) async fn render_canonical_taxonomy(
             entry_edit: None,
         },
     );
+    if shop_commerce_data.is_some() {
+        let has_personalized = services.is_some_and(|s| {
+            s.cart_used.load(std::sync::atomic::Ordering::Relaxed)
+                || s.current_customer.is_some()
+                || s.preview_theme.is_some()
+        });
+        if has_personalized {
+            resp.headers_mut().insert(
+                axum::http::header::CACHE_CONTROL,
+                axum::http::HeaderValue::from_static("private, no-store"),
+            );
+            resp.headers_mut().insert(
+                axum::http::header::VARY,
+                axum::http::HeaderValue::from_static("Cookie"),
+            );
+        } else {
+            resp.headers_mut().insert(
+                axum::http::header::CACHE_CONTROL,
+                axum::http::HeaderValue::from_static("public, no-cache"),
+            );
+            resp.headers_mut().remove(axum::http::header::VARY);
+        }
+    }
     Ok(resp)
 }

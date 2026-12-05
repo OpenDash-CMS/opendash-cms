@@ -6,6 +6,7 @@ pub const ORDER_LOOKUP_HTML: &str = include_str!("order-lookup.html");
 pub const ACCOUNT_HTML: &str = include_str!("account.html");
 pub const ACCOUNT_ORDERS_HTML: &str = include_str!("account-orders.html");
 pub const DOWNLOAD_CLAIM_HTML: &str = include_str!("download-claim.html");
+pub const TAXONOMY_PRODUCT_HTML: &str = include_str!("taxonomy-product.html");
 
 pub fn builtin_commerce_template(slug: &str) -> Option<&'static str> {
     match slug {
@@ -17,6 +18,7 @@ pub fn builtin_commerce_template(slug: &str) -> Option<&'static str> {
         "account" => Some(ACCOUNT_HTML),
         "account-orders" => Some(ACCOUNT_ORDERS_HTML),
         "download-claim" => Some(DOWNLOAD_CLAIM_HTML),
+        "taxonomy-product" => Some(TAXONOMY_PRODUCT_HTML),
         _ => None,
     }
 }

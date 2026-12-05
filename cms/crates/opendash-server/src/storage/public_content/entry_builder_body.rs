@@ -73,6 +73,7 @@ pub(super) async fn render_public_entry_builder_body(
             &schemas,
         )
         .document;
+        state.current_entry_id = Some(entry.id);
         builder::hydrate_render_context_for_documents_in_conn(&mut tx, &mut state, &[&doc], false)
             .await?;
         let lists = builder::resolve_lists_in_tx_for_locale_with_budget(

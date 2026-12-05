@@ -1,3 +1,4 @@
+pub mod commerce_mail;
 mod http_transport;
 mod service;
 mod smtp_transport;
@@ -12,6 +13,7 @@ use crate::{
     storage::smtp::TlsMode,
 };
 
+pub use commerce_mail::{ResendOrderEmailKind, build_commerce_resend_email};
 pub use http_transport::HttpMailSender;
 pub use service::{CommerceOrderEmailJob, SmtpService};
 pub use smtp_transport::LettreSmtpSender;

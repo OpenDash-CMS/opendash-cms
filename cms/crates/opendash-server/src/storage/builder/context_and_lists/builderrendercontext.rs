@@ -17,6 +17,7 @@ pub struct BuilderRenderContext {
     pub theme_url_policy: crate::template_sec::ThemeUrlPolicy,
     pub allow_unfiltered_html: bool,
     pub locale: String,
+    pub current_entry_id: Option<i64>,
     pub commerce: crate::storage::commerce::BuilderCommerceHydration,
 }
 
@@ -38,6 +39,7 @@ impl Default for BuilderRenderContext {
             theme_url_policy: crate::template_sec::ThemeUrlPolicy::default(),
             allow_unfiltered_html: false,
             locale: "en".to_owned(),
+            current_entry_id: None,
             commerce: crate::storage::commerce::BuilderCommerceHydration::default(),
         }
     }
@@ -451,6 +453,7 @@ pub(crate) async fn hydrate_render_context_for_documents_in_conn(
         &state.locale,
         docs,
         is_preview,
+        state.current_entry_id,
         &mut state.commerce,
     )
     .await?;

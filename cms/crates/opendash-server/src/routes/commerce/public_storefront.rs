@@ -453,3 +453,108 @@ pub async fn try_render_commerce_fallback(
     }
     Ok(Some(resp))
 }
+
+#[allow(clippy::too_many_arguments)]
+pub(crate) async fn wrap_commerce_fragment_to_response(
+    db: &SqlitePool,
+    active: Option<&theme_storage::ActiveTheme>,
+    resolved_locale: &str,
+    canonical_base: &str,
+    site_ctx: &SiteContext<'_>,
+    site_opts: &BTreeMap<String, Value>,
+    theme_opts: &BTreeMap<String, Value>,
+    menus: &BTreeMap<String, crate::storage::menu::MenuViewModel>,
+    breadcrumbs: &[content_render::BreadcrumbItem],
+    pagination: Option<&PaginationView>,
+    theme_context: &Value,
+    fragment: &str,
+    seo_view: &SeoView,
+    services: Option<&PublicRenderServices>,
+    mut budget: overrides::PublicCompositionBudget,
+) -> ApiResult<Response> {
+    let is_full_doc = {
+        let lower = fragment.trim_start().to_ascii_lowercase();
+        lower.starts_with("<!doctype") || lower.starts_with("<html")
+    };
+    let wrapped = if is_full_doc {
+        fragment.to_owned()
+    } else if let Some(act) = active
+        && let Some(page_src) = act.templates.get("page").or_else(|| act.templates.get("index"))
+    {
+        let root_key = if act.templates.contains_key("page") { "page" } else { "index" };
+        let empty_menus = BTreeMap::new();
+        let site_logo = site_opts.get("site_logo").and_then(content_render::HydratedMedia::from_value);
+        let locale_render = crate::storage::seo::build_locale_render_context(
+            db,
+            Some(resolved_locale),
+            crate::storage::seo::ThemeLocaleTarget::None,
+        )
+        .await?;
+        let html_policy = {
+            let mut conn = db.acquire().await?;
+            settings::load_runtime_policies_in_conn(&mut conn)
+                .await
+                .ok()
+                .and_then(|(_, p)| p)
+                .unwrap_or_default()
+        };
+        let qb: std::sync::Arc<dyn TemplateQueryExecutor> = TemplateQueryBridge::new(
+            db.clone(),
+            resolved_locale.to_owned(),
+            services.is_some_and(|s| s.preview_theme.is_some()),
+            Some(act.manifest.theme_id.clone()),
+            Some(canonical_base.to_owned()),
+            menus,
+            theme_opts,
+            site_opts,
+            html_policy,
+        )
+        .with_customer(services.and_then(|s| s.current_customer.clone()))
+        .with_commerce_cart(
+            services.and_then(|s| s.cart_token_hash.clone()),
+            services.map(|s| s.cart_used.clone()).unwrap_or_default(),
+        );
+        let td = content_render::TemplateRenderData {
+            site: site_ctx,
+            site_logo: site_logo.as_ref(),
+            locale: &locale_render,
+            menus_by_slot: menus,
+            menus_by_key: &empty_menus,
+            breadcrumbs,
+            pagination,
+            entry: None,
+            entry_schema: None,
+            entry_body_html: Some(fragment),
+            entry_has_builder_body: true,
+            adjacent_entries_global: None,
+            adjacent_entries_same_taxonomy: None,
+            related_entries: &[],
+            archive_entries: &[],
+            content_type: None,
+            term: None,
+            is_preview: false,
+            query_bridge: Some(qb),
+        };
+        overrides::render_theme_root_with_template_data_for_locale(
+            db, root_key, page_src, Some(act), theme_context, None, Some(resolved_locale),
+            Some(fragment), &BTreeMap::new(), canonical_base, None, Some(&td), &mut budget,
+            crate::page::BlockTemplateCache::global(),
+        )
+        .await?
+        .html
+    } else {
+        content_render::fallback_document("commerce", fragment, None)?
+    };
+    let enqueued = active.map_or_else(opendash_core::theme::ResolvedEnqueuedAssets::default, |a| {
+        a.enqueued_assets(opendash_core::theme::EnqueueCondition::Taxonomy)
+    });
+    let doc = content_render::compose_document_with_seo_with_assets(
+        None, &wrapped, None, seo_view, &["od-commerce-storefront", "od-route-taxonomy"], &enqueued, active.is_some(),
+    )
+    .and_then(|h| content_render::finalize_document_icons(h, &budget.render_budget.icon_nonces))
+    .and_then(|h| content_render::finalize_document_images(h, &budget.render_budget.image_nonces))
+    .and_then(|h| content_render::finalize_document_richtext(h, &budget.render_budget.richtext_nonces))
+    .and_then(|h| content_render::finalize_document_blocks_js(h, budget.render_budget.needs_blocks_js))?;
+    let csp_policy = crate::routes::public::resolve_services_csp_policy(db, services).await;
+    Ok(crate::routes::public::rendered_layout_with_csp_policy(doc, false, &csp_policy))
+}

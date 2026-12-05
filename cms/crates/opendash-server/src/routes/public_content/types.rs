@@ -79,6 +79,7 @@ pub(super) struct PublicRouteContext<'a> {
     pub(super) entry: Option<&'a content_render::EntryView>,
     pub(super) list_pages: Option<&'a BTreeMap<String, i64>>,
     pub(super) search: &'a content_render::SearchView,
+    pub(super) commerce: Option<&'a serde_json::Value>,
     pub(super) current_customer: Option<&'a crate::storage::customers::CustomerView>,
     pub(super) cart_token_hash: Option<&'a str>,
     pub(super) cart_used: Option<Arc<std::sync::atomic::AtomicBool>>,
@@ -254,7 +255,7 @@ pub(super) async fn render_resolved_public_template_html_with_surface(
     let theme_assets = active
         .map(theme_storage::ActiveTheme::asset_url_map)
         .unwrap_or_default();
-    let context = content_render::build_public_theme_context(PublicThemeContextInput {
+    let mut context = content_render::build_public_theme_context(PublicThemeContextInput {
         site: site_ctx,
         site_options: site_opts,
         options: theme_opts,
@@ -278,6 +279,9 @@ pub(super) async fn render_resolved_public_template_html_with_surface(
         entry: route_ctx.entry,
         search: route_ctx.search,
     })?;
+    if let (Some(comm_val), serde_json::Value::Object(map)) = (route_ctx.commerce, &mut context) {
+        map.insert("commerce".to_owned(), comm_val.clone());
+    }
     let fmt_cfg = crate::template_sec::RenderFormattingConfig {
         timezone: site_ctx.timezone.to_owned(),
         ..Default::default()

@@ -1,10 +1,174 @@
 use std::collections::{BTreeMap, HashSet};
 
-use sqlx::{Row, SqliteConnection};
+use opendash_core::commerce::{ShippingAddressInput, normalize_phone, validate_tracking_url};
+use serde::Deserialize;
+use serde_json::json;
+use sqlx::{Row, SqliteConnection, SqlitePool};
 
-use crate::error::{ApiError, ApiResult};
+use crate::{
+    auth::SessionContext,
+    error::{ApiError, ApiResult},
+    smtp::{CommerceOrderEmailJob, ResendOrderEmailKind, build_commerce_resend_email},
+};
 
-use super::{RestockItemInput, recompute_product_meta_stock_in_conn};
+use super::{
+    OrderDetail, RestockItemInput, load_order_detail_in_conn, recompute_product_meta_stock_in_conn,
+    rotate_active_grants_tokens_in_tx,
+};
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct OrderShippingUpdateInput {
+    pub customer_name: String,
+    pub customer_phone: String,
+    #[serde(default)]
+    pub customer_email: Option<String>,
+    pub shipping_address: ShippingAddressInput,
+    #[serde(default)]
+    pub tracking_number: Option<String>,
+    #[serde(default)]
+    pub tracking_url: Option<String>,
+    #[serde(default)]
+    pub expected_version: Option<i64>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ResendOrderEmailInput {
+    pub kind: ResendOrderEmailKind,
+}
+
+pub async fn update_order_shipping(
+    db: &SqlitePool,
+    actor: &SessionContext,
+    order_id: i64,
+    expected_version: i64,
+    mut input: OrderShippingUpdateInput,
+) -> ApiResult<OrderDetail> {
+    let customer_name = input.customer_name.trim().to_owned();
+    if customer_name.is_empty() || customer_name.chars().count() > 120 {
+        return Err(ApiError::unprocessable("Tên khách hàng phải từ 1..=120 ký tự."));
+    }
+    let customer_phone = normalize_phone(&input.customer_phone).map_err(ApiError::unprocessable)?;
+    let customer_email = match input.customer_email.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
+        Some(em) => Some(
+            crate::storage::customers::normalize_and_validate_email(em)
+                .map_err(ApiError::unprocessable)?,
+        ),
+        None => None,
+    };
+    input
+        .shipping_address
+        .normalize_and_validate(&customer_name, &customer_phone)
+        .map_err(ApiError::unprocessable)?;
+    let tracking_number = input
+        .tracking_number
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .map(str::to_owned);
+    if tracking_number.as_ref().is_some_and(|s| s.len() > 120) {
+        return Err(ApiError::unprocessable("Mã vận đơn tối đa 120 ký tự."));
+    }
+    let tracking_url = match input.tracking_url.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
+        Some(u) => Some(validate_tracking_url(u).map_err(ApiError::unprocessable)?),
+        None => None,
+    };
+    let ship_json = serde_json::to_string(&input.shipping_address)?;
+
+    let mut tx = crate::storage::taxonomy::begin_admin_write(db, actor, false).await?;
+    let row: Option<(String, i64)> =
+        sqlx::query_as("SELECT fulfillment_status, version FROM commerce_orders WHERE id = ?")
+            .bind(order_id)
+            .fetch_optional(&mut *tx)
+            .await?;
+    let Some((ful_status, curr_ver)) = row else {
+        return Err(ApiError::not_found("Không tìm thấy đơn hàng."));
+    };
+    if curr_ver != expected_version {
+        return Err(ApiError::precondition_failed(
+            "Phiên bản đơn hàng đã thay đổi. Vui lòng tải lại.",
+        ));
+    }
+    if ful_status == "cancelled" {
+        return Err(ApiError::conflict(
+            "invalid_order_transition: Không thể sửa thông tin giao hàng của đơn đã hủy.",
+        ));
+    }
+    sqlx::query(
+        "UPDATE commerce_orders
+            SET customer_name = ?, customer_phone = ?, customer_email = ?,
+                shipping_address_json = ?, tracking_number = ?, tracking_url = ?,
+                version = version + 1, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+          WHERE id = ?",
+    )
+    .bind(&customer_name)
+    .bind(&customer_phone)
+    .bind(&customer_email)
+    .bind(&ship_json)
+    .bind(&tracking_number)
+    .bind(&tracking_url)
+    .bind(order_id)
+    .execute(&mut *tx)
+    .await?;
+
+    sqlx::query(
+        "INSERT INTO commerce_order_events (order_id, actor_kind, actor_label, event_type, message, meta_json)
+         VALUES (?, 'admin', ?, 'shipping_updated', 'Đã cập nhật thông tin giao nhận và vận đơn.', ?)",
+    )
+    .bind(order_id)
+    .bind(&actor.user.username)
+    .bind(json!({ "tracking_number": tracking_number }).to_string())
+    .execute(&mut *tx)
+    .await?;
+
+    let detail = load_order_detail_in_conn(&mut tx, order_id).await?;
+    tx.commit().await?;
+    Ok(detail)
+}
+
+pub async fn queue_resend_order_email(
+    db: &SqlitePool,
+    actor: &SessionContext,
+    order_id: i64,
+    kind: ResendOrderEmailKind,
+) -> ApiResult<(OrderDetail, CommerceOrderEmailJob)> {
+    let mut tx = crate::storage::taxonomy::begin_admin_write(db, actor, false).await?;
+    let detail = load_order_detail_in_conn(&mut tx, order_id).await?;
+    let Some(ref to_email) = detail.order.customer_email else {
+        return Err(ApiError::unprocessable(
+            "missing_customer_email: Đơn hàng chưa có địa chỉ email khách hàng.",
+        ));
+    };
+    let digital_links = if kind == ResendOrderEmailKind::DigitalDelivery {
+        let rotated = rotate_active_grants_tokens_in_tx(&mut tx, order_id).await?;
+        if rotated.is_empty() {
+            return Err(ApiError::unprocessable(
+                "no_active_digital_grants: Đơn hàng không có quyền tải tệp số đang hoạt động.",
+            ));
+        }
+        rotated
+    } else {
+        Vec::new()
+    };
+    let job = build_commerce_resend_email(&detail, to_email, kind, &digital_links);
+    sqlx::query(
+        "INSERT INTO commerce_order_events (order_id, actor_kind, actor_label, event_type, message, meta_json)
+         VALUES (?, 'admin', ?, 'order_email_queued', ?, NULL)",
+    )
+    .bind(order_id)
+    .bind(&actor.user.username)
+    .bind(format!("Đã đưa email ({}) vào hàng đợi gửi tới {to_email}.", match kind {
+        ResendOrderEmailKind::Confirmation => "confirmation",
+        ResendOrderEmailKind::Shipped => "shipped",
+        ResendOrderEmailKind::DigitalDelivery => "digital_delivery",
+    }))
+    .execute(&mut *tx)
+    .await?;
+    let refreshed = load_order_detail_in_conn(&mut tx, order_id).await?;
+    tx.commit().await?;
+    Ok((refreshed, job))
+}
 
 pub(super) async fn restock_order_items_in_tx(
     conn: &mut SqliteConnection,

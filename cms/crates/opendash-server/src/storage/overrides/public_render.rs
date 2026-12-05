@@ -294,6 +294,7 @@ pub async fn render_resolved_public_builder_with_template_data_for_locale(
         Some(list_base_path),
     )
     .await?;
+    state.current_entry_id = template_data.and_then(|td| td.entry.map(|e| e.id));
     collect_db_docs_and_hydrate_state_for_theme_in_tx(
         &mut tx,
         &mut state,

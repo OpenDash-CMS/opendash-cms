@@ -8,6 +8,7 @@ use crate::error::ApiResult;
 use super::{
     ProductCatalogQuery, ProductSummaryView, ProductTermChip, ProductView, format_decimal_price,
     get_product_view_for_entry_in_conn, query_public_products_in_conn,
+    query_related_products_in_conn,
 };
 
 pub async fn list_public_product_filter_terms(
@@ -107,12 +108,14 @@ pub fn build_product_json_ld(product: &ProductView, canonical_url: Option<&str>)
 pub struct BuilderCommerceHydration {
     pub grids: BTreeMap<String, Vec<ProductSummaryView>>,
     pub products_by_id: BTreeMap<i64, ProductView>,
+    pub related_products: BTreeMap<String, Vec<ProductSummaryView>>,
 }
 
 fn collect_commerce_block_targets<'a>(
     blocks: &'a [opendash_core::builder::BlockNode],
     grid_nodes: &mut Vec<(&'a str, ProductCatalogQuery)>,
     product_ids: &mut BTreeSet<i64>,
+    related_nodes: &mut Vec<(&'a str, Option<i64>, i64)>,
 ) {
     for node in blocks {
         match node.block_id.as_str() {
@@ -163,9 +166,23 @@ fn collect_commerce_block_targets<'a>(
                     product_ids.insert(pid);
                 }
             }
+            "core/related-products" => {
+                let explicit_pid = node
+                    .props
+                    .get("product_id")
+                    .and_then(Value::as_i64)
+                    .filter(|&id| id > 0);
+                let limit = node
+                    .props
+                    .get("limit")
+                    .and_then(Value::as_i64)
+                    .unwrap_or(4)
+                    .clamp(1, 12);
+                related_nodes.push((node.id.as_str(), explicit_pid, limit));
+            }
             _ => {}
         }
-        collect_commerce_block_targets(&node.children, grid_nodes, product_ids);
+        collect_commerce_block_targets(&node.children, grid_nodes, product_ids, related_nodes);
     }
 }
 
@@ -174,14 +191,21 @@ pub async fn hydrate_commerce_blocks_in_conn(
     locale: &str,
     docs: &[&opendash_core::builder::BuilderDocument],
     is_preview: bool,
+    current_entry_id: Option<i64>,
     out: &mut BuilderCommerceHydration,
 ) -> ApiResult<()> {
     let mut grid_nodes = Vec::new();
     let mut product_ids = BTreeSet::new();
+    let mut related_nodes = Vec::new();
     for doc in docs {
-        collect_commerce_block_targets(&doc.blocks, &mut grid_nodes, &mut product_ids);
+        collect_commerce_block_targets(
+            &doc.blocks,
+            &mut grid_nodes,
+            &mut product_ids,
+            &mut related_nodes,
+        );
     }
-    if grid_nodes.is_empty() && product_ids.is_empty() {
+    if grid_nodes.is_empty() && product_ids.is_empty() && related_nodes.is_empty() {
         return Ok(());
     }
     if !crate::storage::settings::is_commerce_enabled_in_conn(conn).await? {
@@ -204,6 +228,17 @@ pub async fn hydrate_commerce_blocks_in_conn(
         {
             out.products_by_id.insert(pid, pv);
         }
+    }
+    for (node_id, explicit_pid, limit) in related_nodes {
+        if out.related_products.contains_key(node_id) {
+            continue;
+        }
+        let Some(target_pid) = explicit_pid.or(current_entry_id) else {
+            continue;
+        };
+        let items =
+            query_related_products_in_conn(conn, target_pid, locale, limit, is_preview).await?;
+        out.related_products.insert(node_id.to_owned(), items);
     }
     Ok(())
 }

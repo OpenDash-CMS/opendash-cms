@@ -11,6 +11,7 @@ pub(in crate::storage) async fn render_entry_builder_preview(
 ) -> ApiResult<RenderedLayout> {
     let mut budget = page::RenderBudget::new();
     budget.locale = current.locale.clone();
+    state.current_entry_id = Some(current.opened.entry_id);
     hydrate_render_context_for_documents_in_conn(&mut **tx, state, &[document], shared_preview)
         .await?;
     let lists = resolve_lists_in_tx_for_locale_with_budget_and_preview(

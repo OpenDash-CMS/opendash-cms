@@ -206,7 +206,22 @@ pub(crate) async fn render_entry_response_with_cache(
         && view.product.is_some()
         && resolution.effective_source().target_key.as_deref() != Some("single:type:product")
     {
-        crate::page::blocks_commerce::render_default_single_product_section(&view)
+        let related_products = {
+            let mut conn = db.acquire().await?;
+            crate::storage::commerce::query_related_products_in_conn(
+                &mut conn,
+                entry.id,
+                &entry_locale,
+                4,
+                false,
+            )
+            .await
+            .unwrap_or_default()
+        };
+        crate::page::blocks_commerce::render_default_single_product_section(
+            &view,
+            &related_products,
+        )
     } else {
         String::new()
     };
@@ -317,6 +332,7 @@ pub(crate) async fn render_entry_response_with_cache(
             entry: Some(&view),
             list_pages: Some(&list_pages),
             search: &inactive_search,
+            commerce: None,
             current_customer: services.and_then(|s| s.current_customer.as_ref()),
             cart_token_hash: services.and_then(|s| s.cart_token_hash.as_deref()),
             cart_used: services.map(|s| s.cart_used.clone()),

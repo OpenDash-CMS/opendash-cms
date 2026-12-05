@@ -233,6 +233,7 @@ pub(crate) async fn render_index_home_response_for_locale(
             entry: None,
             list_pages: None,
             search: &inactive_search,
+            commerce: None,
             current_customer: services.and_then(|s| s.current_customer.as_ref()),
             cart_token_hash: services.and_then(|s| s.cart_token_hash.as_deref()),
             cart_used: services.map(|s| s.cart_used.clone()),

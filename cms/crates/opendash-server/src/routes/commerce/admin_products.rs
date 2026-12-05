@@ -72,3 +72,63 @@ pub async fn put_product_commerce_handler(
             .await?;
     Ok((no_store_headers(Some(detail.meta.version)), Json(detail)).into_response())
 }
+
+pub async fn bulk_commerce_products_handler(
+    crate::operations::AdmittedMutation(_lease): crate::operations::AdmittedMutation,
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    HostJson(input): HostJson<commerce_storage::BulkCommerceProductsInput>,
+) -> ApiResult<Response> {
+    let actor = crate::auth::require_session_with_csrf(&headers, &state.db).await?;
+    if state.recovery.is_safe_mode() {
+        return Err(ApiError::service_unavailable(
+            "safe_mode_active: Hệ thống đang ở chế độ an toàn; thao tác ghi bị tạm khóa.",
+        ));
+    }
+    let res = commerce_storage::bulk_commerce_products(&state.db, &actor, input).await?;
+    Ok((axum::http::StatusCode::OK, no_store_headers(None), Json(res)).into_response())
+}
+
+pub async fn quick_update_variant_handler(
+    crate::operations::AdmittedMutation(_lease): crate::operations::AdmittedMutation,
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    HostPath(variant_id): HostPath<i64>,
+    HostJson(input): HostJson<commerce_storage::QuickVariantUpdateInput>,
+) -> ApiResult<Response> {
+    let actor = crate::auth::require_session_with_csrf(&headers, &state.db).await?;
+    if state.recovery.is_safe_mode() {
+        return Err(ApiError::service_unavailable(
+            "safe_mode_active: Hệ thống đang ở chế độ an toàn; thao tác ghi bị tạm khóa.",
+        ));
+    }
+    let expected_version = if headers.contains_key(axum::http::header::IF_MATCH) {
+        let hdr_ver = crate::routes::settings::parse_if_match(&headers)?;
+        if let Some(body_ver) = input.expected_version
+            && body_ver != hdr_ver
+        {
+            return Err(ApiError::precondition_failed(
+                "Phiên bản biến thể không khớp giữa If-Match và body.",
+            ));
+        }
+        hdr_ver
+    } else {
+        input.expected_version.ok_or_else(|| {
+            ApiError::precondition_required("Thiếu header If-Match hoặc trường expected_version.")
+        })?
+    };
+    let res = commerce_storage::quick_update_variant(
+        &state.db,
+        &actor,
+        variant_id,
+        expected_version,
+        input,
+    )
+    .await?;
+    Ok((
+        axum::http::StatusCode::OK,
+        no_store_headers(Some(res.version)),
+        Json(res),
+    )
+        .into_response())
+}
