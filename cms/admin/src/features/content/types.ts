@@ -339,6 +339,17 @@ export interface EditorLayoutConfigV1 {
   regions: EditorRegionsConfig;
 }
 
+export interface MetaboxFieldDecl {
+  key: string;
+  label: string;
+  field_type: 'text' | 'textarea' | 'number' | 'checkbox' | 'select';
+  required?: boolean;
+  default_value?: string | number | boolean | null;
+  placeholder?: string | null;
+  help?: string | null;
+  options?: SelectOption[];
+}
+
 export type PanelKind =
   | { kind: 'core_built_in'; core_key: string }
   | { kind: 'content_fields'; field_group_id: string }
@@ -348,6 +359,15 @@ export type PanelKind =
       button_label: string;
       confirm_message?: string | null;
       public_effect: boolean;
+    }
+  | {
+      kind: 'plugin_metabox';
+      plugin_id: string;
+      render_route_path?: string | null;
+      save_action_id?: string | null;
+      fields: MetaboxFieldDecl[];
+      height?: number | null;
+      editable: boolean;
     };
 
 export interface PanelDefinition {

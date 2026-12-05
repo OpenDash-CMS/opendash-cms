@@ -34400,3 +34400,11 @@ msgstr "Không tìm thấy trang plugin hoặc bạn không có quyền truy c�
 #: admin:feature.plugins.pluginadminpageview.route_unconfigured
 msgid "Plugin page route is not configured."
 msgstr "Trang plugin chưa được cấu hình đường dẫn route."
+
+#: admin:feature.editor.singleeditworkspace.metabox_save_error
+msgid "Could not save metabox data."
+msgstr "Không thể lưu dữ liệu metabox."
+
+#: admin:feature.editor.singleeditworkspace.metabox_save_failed
+msgid "Metabox values failed to save. Fix highlighted panels and save again."
+msgstr "Lưu dữ liệu metabox thất bại. Vui lòng kiểm tra lỗi trên từng panel và lưu lại."

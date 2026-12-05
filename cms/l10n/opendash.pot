@@ -34356,3 +34356,11 @@ msgstr ""
 #: admin:feature.plugins.pluginadminpageview.route_unconfigured
 msgid "Plugin page route is not configured."
 msgstr ""
+
+#: admin:feature.editor.singleeditworkspace.metabox_save_error
+msgid "Could not save metabox data."
+msgstr ""
+
+#: admin:feature.editor.singleeditworkspace.metabox_save_failed
+msgid "Metabox values failed to save. Fix highlighted panels and save again."
+msgstr ""
