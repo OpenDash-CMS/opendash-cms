@@ -32,11 +32,11 @@ Before authoring a plugin, probe the target OpenDash host's live contract:
 2. Choose **zero-build JS (`entrypoint: "plugin.js"`, Boa script mode — `manifest_schema >= 3`)** unless native Wasm (`plugin.wasm`) is specifically required. Set `manifest_schema` (`1..=4`) and `min_host_version` cleanly.
 3. Author `plugin.js` (top-level handler registration only; **no** ES `export`/`import`, **no** top-level `od.kv`/`od.db` calls), `templates/*.html`, optional `assets/*` (`public_assets` requires `manifest_schema: 4`), `blocks/` (`max 32` `csec` blocks, no `<helper>.html` partials), and `languages/*.{pot,po,mo}`.
 4. Optionally test JS handlers offline with the `@opendash/sdk` test harness (`cms/packages/opendash-sdk/`).
-5. Validate statically and against OpenDash CLI before packing:
+5. Validate statically (supports both runtime folders and `.zip` archives) and against OpenDash CLI before packing:
    ```bash
-   python3 .agents/skills/opendash-plugin-authoring/scripts/check_plugin_quality.py <plugin_dir>
+   python3 .agents/skills/opendash-plugin-authoring/scripts/check_plugin_quality.py <plugin_dir_or_zip>
    ```
-   Pass `--opendash-bin <path_to_opendash>` when available, then `opendash pack plugin <plugin_dir>` (keep ZIP `<= 5 MiB`, total decoded `<= 10 MiB`, files `<= 104`).
+   Pass `--opendash-bin <path_to_opendash>` when available. If authoring a compiled WASM plugin workspace (`Cargo.toml`, `asconfig.json`, `target/`, `node_modules/`), compile `plugin.wasm` and stage runtime ABI files or run `opendash pack plugin <src_dir>` into a `.zip` before validating/installing (keep ZIP `<= 5 MiB`, total decoded `<= 10 MiB`, files `<= 104`).
 
 ### B. Remote Live CMS Workflow (`/mcp` `plugin_code:write` or REST `/api/v1/plugins/*`)
 1. Call `list_plugins` first, then `create_plugin` (or inspect files with `list_plugin_files` / `read_plugin_file`).

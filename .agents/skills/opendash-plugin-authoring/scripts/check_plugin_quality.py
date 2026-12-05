@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Static quality & contract validator for OpenDash Plugin V1-V4 folders (Python 3.11+ stdlib).
+"""Static quality & contract validator for OpenDash Plugin V1-V4 folders and .zip archives (Python 3.11+ stdlib).
 
 Catches common AI plugin-authoring mistakes before `opendash check plugin`:
 - Unknown or missing `manifest.json` keys (23 top-level keys, `api_version: 1`, `validate_package_id`)
@@ -8,12 +8,13 @@ Catches common AI plugin-authoring mistakes before `opendash check plugin`:
 - Schema 4 `public_assets` 14-extension allowlist (<= 5 segments, no .svg, 2 MiB text / 8 MiB binary)
 - Route (`<= 32`, `mount: root|scoped`, `accepts_multipart`, 26 caps) & Action (29 caps, purge/restore isolation) rules
 - Cross-validation for `admin_extensions` (`columns`, `dashboard_widgets`, `admin_pages`) & `editor_panels` (`action`, `metabox`)
-- Package limits (`104` files, `10 MiB` decoded, depth `4`, zero hidden `.` files, `\x00asm` on WASM)
+- Package limits (`5 MiB` ZIP, `104` files, `10 MiB` decoded, depth `4`, zero hidden `.` files, `\x00asm` on WASM, `100x` ratio)
+- Unpackaged WASM build-workspace detection (`target/`, `node_modules/`, `Cargo.toml`, etc.) & strict ABI file allowlist
 - Plugin custom blocks (`<= 32` blocks, `manifest.id <= 32` & slug `<= 32`, no `<helper>.html` partials, C-SEC HTML guard)
 - `plugin.js` Boa script checks (no ES `export`/`import`, top-level Host Op detection, `await od.*` warning)
 
 Usage:
-  python3 check_plugin_quality.py <plugin_dir> [--opendash-bin <path>] [--json]
+  python3 check_plugin_quality.py <plugin_dir_or_zip> [--opendash-bin <path>] [--json]
   python3 check_plugin_quality.py --self-test
 """
 
@@ -21,6 +22,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 from pathlib import Path
 import re
 import subprocess
@@ -28,7 +30,10 @@ import sys
 import tempfile
 import unittest
 from urllib.parse import urlsplit
+import zipfile
 
+MAX_PLUGIN_ZIP_BYTES = 5 * 1024 * 1024
+MAX_ZIP_EXPANSION_RATIO = 100
 MAX_PLUGIN_FILES = 104
 MAX_UNCOMPRESSED_TOTAL_BYTES = 10 * 1024 * 1024
 MAX_MANIFEST_BYTES = 64 * 1024
@@ -159,6 +164,29 @@ P4_SCOPED_CAPS = {"custom_hooks", "media_write", "taxonomy_write", "jobs"}
 PUBLIC_ASSET_TEXT_EXTS = {"css", "js", "mjs"}
 PUBLIC_ASSET_BINARY_EXTS = {"png", "jpg", "jpeg", "webp", "gif", "avif", "ico", "woff2", "woff", "ttf", "otf"}
 PUBLIC_ASSET_EXTS = PUBLIC_ASSET_TEXT_EXTS | PUBLIC_ASSET_BINARY_EXTS
+
+ALLOWED_PLUGIN_ROOT_FILES = {
+    "manifest.json",
+    "plugin.js",
+    "plugin.wasm",
+    "README.md",
+    "blocks.json",
+    "admin-extensions.json",
+}
+BUILD_WORKSPACE_ITEMS = {
+    "target",
+    "node_modules",
+    "Cargo.toml",
+    "Cargo.lock",
+    "package.json",
+    "package-lock.json",
+    "pnpm-lock.yaml",
+    "yarn.lock",
+    "asconfig.json",
+    "tsconfig.json",
+    "src",
+    "assembly",
+}
 
 RESERVED_SYSTEM_ROOTS = {
     "admin",
@@ -551,7 +579,143 @@ def _validate_editor_panels(
             errors.append(f"editor_panels[{lk}]: unsupported mode {mode!r}")
 
 
+def _is_allowed_plugin_abi_file(rel: str) -> bool:
+    if rel in ALLOWED_PLUGIN_ROOT_FILES:
+        return True
+    if rel.startswith("blocks/") or rel.startswith("templates/"):
+        return True  # Detailed blocks/* and templates/*.html checks validate inner shapes
+    if rel.startswith("languages/") and rel.endswith((".pot", ".po", ".mo")):
+        return True
+    if rel.startswith("assets/"):
+        return valid_public_asset_path(rel)
+    return False
+
+
+def _extract_bounded_plugin_zip(zip_path: Path, dest_dir: Path) -> list[str]:
+    """Safely extract a bounded plugin .zip archive into dest_dir, matching Rust ZIP guards."""
+    errors: list[str] = []
+    if zip_path.stat().st_size > MAX_PLUGIN_ZIP_BYTES:
+        return [f"Plugin ZIP exceeds {MAX_PLUGIN_ZIP_BYTES} byte (5 MiB) limit"]
+    try:
+        zf_ctx = zipfile.ZipFile(zip_path, "r")
+    except (zipfile.BadZipFile, OSError) as exc:
+        return [f"Invalid ZIP archive: {exc}"]
+
+    with zf_ctx as zf:
+        infos = zf.infolist()
+        raw_names = [i.filename for i in infos]
+        if len(raw_names) != len(set(raw_names)):
+            return ["ZIP contains duplicate entry names"]
+        seen_lower: dict[str, str] = {}
+        regular_files = 0
+        total_decoded = 0
+        for info in infos:
+            mode = (info.external_attr >> 16) & 0o170000
+            if mode == 0o120000:
+                errors.append(f"{info.filename}: ZIP symlink entry is forbidden")
+                continue
+            raw = info.filename
+            is_dir = info.is_dir()
+            norm = raw.rstrip("/") if is_dir else raw
+            if not norm or norm.startswith("/") or "\\" in norm or "\x00" in norm:
+                errors.append(f"{info.filename!r}: unsafe path in ZIP")
+                continue
+            if any(seg in {"", ".", ".."} for seg in norm.split("/")):
+                errors.append(f"{info.filename!r}: unsafe path segment in ZIP")
+                continue
+            if is_dir:
+                if info.file_size != 0:
+                    errors.append(f"{norm}: ZIP directory entry must be empty")
+                continue
+            if mode not in (0, 0o100000):
+                errors.append(f"{norm}: ZIP entry must be a regular file")
+                continue
+            regular_files += 1
+            if regular_files > MAX_PLUGIN_FILES:
+                return errors + [f"Plugin ZIP contains more than {MAX_PLUGIN_FILES} files"]
+            low = norm.lower()
+            if low in seen_lower:
+                errors.append(f"{norm}: path collides with '{seen_lower[low]}' under case-folding")
+                continue
+            seen_lower[low] = norm
+
+            remaining = MAX_UNCOMPRESSED_TOTAL_BYTES - total_decoded
+            with zf.open(info, "r") as src:
+                data = src.read(remaining + 1)
+            csize = info.compress_size
+            if (csize == 0 and len(data) > 0) or (csize > 0 and len(data) > csize * MAX_ZIP_EXPANSION_RATIO):
+                return errors + [f"{norm}: ZIP entry exceeds max {MAX_ZIP_EXPANSION_RATIO}x expansion ratio"]
+            total_decoded += len(data)
+            if total_decoded > MAX_UNCOMPRESSED_TOTAL_BYTES:
+                return errors + [f"Plugin decoded size ({total_decoded} bytes) exceeds 10 MiB limit"]
+
+            out_path = dest_dir / norm
+            out_path.parent.mkdir(parents=True, exist_ok=True)
+            out_path.write_bytes(data)
+    return errors
+
+
+def _append_plugin_cli_check(report: dict[str, object], target_path: Path, opendash_bin: Path | None) -> None:
+    if opendash_bin is None:
+        return
+    proc = subprocess.run(
+        [str(opendash_bin), "check", "plugin", str(target_path)],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        check=False,
+    )
+    cli_result = {"exit_code": proc.returncode, "output": (proc.stdout or proc.stderr).strip()}
+    report["cli_check"] = cli_result
+    if proc.returncode != 0:
+        errs = report.get("errors")
+        if isinstance(errs, list):
+            errs.append(f"opendash check plugin failed: {cli_result['output']}")
+        report["ok"] = False
+
+
 def check_plugin_dir(plugin_dir: Path, opendash_bin: Path | None = None) -> dict[str, object]:
+    if plugin_dir.is_file():
+        if plugin_dir.suffix.lower() != ".zip":
+            report: dict[str, object] = {
+                "ok": False,
+                "plugin_id": "",
+                "plugin_dir": str(plugin_dir),
+                "manifest_schema": 0,
+                "errors": [f"{plugin_dir.name}: expected a plugin directory or .zip archive"],
+                "warnings": [],
+                "cli_check": None,
+            }
+            _append_plugin_cli_check(report, plugin_dir, opendash_bin)
+            return report
+        with tempfile.TemporaryDirectory() as tmp:
+            staged = Path(tmp) / "plugin"
+            staged.mkdir()
+            zip_errors = _extract_bounded_plugin_zip(plugin_dir, staged)
+            if zip_errors:
+                report = {
+                    "ok": False,
+                    "plugin_id": "",
+                    "plugin_dir": str(plugin_dir),
+                    "manifest_schema": 0,
+                    "errors": zip_errors,
+                    "warnings": [],
+                    "cli_check": None,
+                }
+                _append_plugin_cli_check(report, plugin_dir, opendash_bin)
+                return report
+            report = _check_plugin_dir_contents(staged)
+        report["plugin_dir"] = str(plugin_dir)
+        _append_plugin_cli_check(report, plugin_dir, opendash_bin)
+        return report
+
+    report = _check_plugin_dir_contents(plugin_dir)
+    _append_plugin_cli_check(report, plugin_dir, opendash_bin)
+    return report
+
+
+def _check_plugin_dir_contents(plugin_dir: Path) -> dict[str, object]:
     errors: list[str] = []
     warnings: list[str] = []
 
@@ -567,36 +731,75 @@ def check_plugin_dir(plugin_dir: Path, opendash_bin: Path | None = None) -> dict
             "cli_check": None,
         }
 
-    # Package file walk (caps, depth <= 4, no hidden entries, no collisions)
+    # Detect unpackaged WASM/Rust/AS build workspaces before walking thousands of generated files
+    top_entries = sorted(p.name for p in plugin_dir.iterdir())
+    workspace_hits = [name for name in top_entries if name in BUILD_WORKSPACE_ITEMS]
+    if workspace_hits:
+        errors.append(
+            "Unpackaged source/build workspace items present ("
+            + ", ".join(workspace_hits)
+            + "); stage only runtime ABI files (manifest.json, plugin.js XOR plugin.wasm, optional README.md, blocks/, templates/, languages/, assets/) into a clean folder or .zip archive (e.g. via 'opendash pack plugin')"
+        )
+
+    # Package file walk (caps, depth <= 4, no symlinks/hidden entries, strict ABI whitelist, no collisions)
     counted_files: list[str] = []
+    seen_lower: dict[str, str] = {}
     total_bytes = 0
-    for fpath in sorted(plugin_dir.rglob("*")):
-        rel = fpath.relative_to(plugin_dir).as_posix()
-        parts = rel.split("/")
-        if any(p.startswith(".") for p in parts):
-            errors.append(f"{rel}: hidden '.' files/directories are forbidden in plugin packages")
-            continue
-        if fpath.is_dir():
-            if len(parts) > MAX_PLUGIN_DIR_DEPTH:
+    for root_str, dirnames, filenames in os.walk(plugin_dir, topdown=True, followlinks=False):
+        cur_dir = Path(root_str)
+        rel_dir = "" if cur_dir == plugin_dir else cur_dir.relative_to(plugin_dir).as_posix()
+        depth = 0 if not rel_dir else len(rel_dir.split("/"))
+
+        kept_dirs: list[str] = []
+        for dname in sorted(dirnames):
+            rel = dname if not rel_dir else f"{rel_dir}/{dname}"
+            if depth == 0 and dname in BUILD_WORKSPACE_ITEMS:
+                continue
+            dpath = cur_dir / dname
+            if dpath.is_symlink():
+                errors.append(f"{rel}: symlinks are forbidden in plugin packages")
+                continue
+            if dname.startswith("."):
+                errors.append(f"{rel}: hidden '.' files/directories are forbidden in plugin packages")
+                continue
+            if depth + 1 > MAX_PLUGIN_DIR_DEPTH:
                 errors.append(f"{rel}: plugin directory exceeds max depth {MAX_PLUGIN_DIR_DEPTH}")
-            continue
-        if len(parts) - 1 > MAX_PLUGIN_DIR_DEPTH:
-            errors.append(f"{rel}: file exceeds max directory depth {MAX_PLUGIN_DIR_DEPTH}")
-        counted_files.append(rel)
-        total_bytes += fpath.stat().st_size
+                continue
+            low = rel.lower()
+            if low in seen_lower:
+                errors.append(f"{rel}: path collides with '{seen_lower[low]}' under case-folding")
+            else:
+                seen_lower[low] = rel
+            kept_dirs.append(dname)
+        dirnames[:] = kept_dirs
+
+        for fname in sorted(filenames):
+            rel = fname if not rel_dir else f"{rel_dir}/{fname}"
+            if depth == 0 and fname in BUILD_WORKSPACE_ITEMS:
+                continue
+            fpath = cur_dir / fname
+            if fpath.is_symlink():
+                errors.append(f"{rel}: symlinks are forbidden in plugin packages")
+                continue
+            if fname.startswith("."):
+                errors.append(f"{rel}: hidden '.' files/directories are forbidden in plugin packages")
+                continue
+            if depth > MAX_PLUGIN_DIR_DEPTH:
+                errors.append(f"{rel}: file exceeds max directory depth {MAX_PLUGIN_DIR_DEPTH}")
+            low = rel.lower()
+            if low in seen_lower:
+                errors.append(f"{rel}: path collides with '{seen_lower[low]}' under case-folding")
+            else:
+                seen_lower[low] = rel
+            counted_files.append(rel)
+            total_bytes += fpath.stat().st_size
+            if not _is_allowed_plugin_abi_file(rel):
+                errors.append(f"{rel}: unsupported file in plugin ABI package")
 
     if len(counted_files) > MAX_PLUGIN_FILES:
         errors.append(f"Plugin package has {len(counted_files)} files, exceeding max {MAX_PLUGIN_FILES}")
     if total_bytes > MAX_UNCOMPRESSED_TOTAL_BYTES:
         errors.append(f"Plugin decoded size ({total_bytes} bytes) exceeds 10 MiB limit")
-
-    seen_lower: dict[str, str] = {}
-    for rel in counted_files:
-        low = rel.lower()
-        if low in seen_lower:
-            errors.append(f"{rel}: path collides with '{seen_lower[low]}' under case-folding")
-        else:
-            seen_lower[low] = rel
 
     if manifest_path.stat().st_size > MAX_MANIFEST_BYTES:
         errors.append(f"manifest.json exceeds {MAX_MANIFEST_BYTES} byte (64 KiB) limit")
@@ -1022,18 +1225,6 @@ def check_plugin_dir(plugin_dir: Path, opendash_bin: Path | None = None) -> dict
                 if isinstance(f, dict) and f.get("key") in RESERVED_BLOCK_FIELD_KEYS:
                     errors.append(f"{rel_bj}: reserved C-SEC field key {f.get('key')!r}")
 
-    cli_result = None
-    if opendash_bin is not None:
-        proc = subprocess.run(
-            [str(opendash_bin), "check", "plugin", str(plugin_dir)],
-            capture_output=True,
-            text=True,
-            check=False,
-        )
-        cli_result = {"exit_code": proc.returncode, "output": (proc.stdout or proc.stderr).strip()}
-        if proc.returncode != 0:
-            errors.append(f"opendash check plugin failed: {cli_result['output']}")
-
     return {
         "ok": len(errors) == 0,
         "plugin_id": plugin_id,
@@ -1041,7 +1232,7 @@ def check_plugin_dir(plugin_dir: Path, opendash_bin: Path | None = None) -> dict
         "manifest_schema": manifest_schema,
         "errors": errors,
         "warnings": warnings,
-        "cli_check": cli_result,
+        "cli_check": None,
     }
 
 
@@ -1202,10 +1393,79 @@ class _SelfTests(unittest.TestCase):
             self.assertIn("must be <= 32 lowercase kebab-case chars", joined)
             self.assertIn("top_level_host_call_forbidden", joined)
 
+    def test_zip_archive_wasm_workspace_and_windows_cp1252_utf8(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "src"
+            root.mkdir()
+            (root / "manifest.json").write_text(
+                json.dumps(
+                    {
+                        "id": "vi-zip-plugin",
+                        "version": "1.0.0",
+                        "api_version": 1,
+                        "manifest_schema": 3,
+                        "min_host_version": "0.1.0",
+                        "name": "Tiện ích Tiếng Việt — Demo",
+                        "description": "Kiểm thử mã hóa UTF-8 trên Windows cp1252",
+                        "entrypoint": "plugin.js",
+                    }
+                ),
+                encoding="utf-8",
+            )
+            (root / "plugin.js").write_text('od.on("page/after_save", () => {});\n', encoding="utf-8")
+
+            ok_zip = Path(tmp) / "vi-zip-plugin.zip"
+            with zipfile.ZipFile(ok_zip, "w", compression=zipfile.ZIP_DEFLATED) as zf:
+                for p in sorted(root.rglob("*")):
+                    if p.is_file():
+                        zf.write(p, p.relative_to(root).as_posix())
+            zip_res = check_plugin_dir(ok_zip)
+            self.assertTrue(zip_res["ok"], zip_res)
+            self.assertEqual(zip_res["plugin_dir"], str(ok_zip))
+
+            env = {**os.environ, "PYTHONUTF8": "0", "PYTHONIOENCODING": "cp1252"}
+            proc = subprocess.run(
+                [sys.executable, str(Path(__file__).resolve()), str(ok_zip)],
+                env=env,
+                capture_output=True,
+                check=False,
+            )
+            self.assertEqual(proc.returncode, 0, proc.stderr.decode("utf-8", errors="replace"))
+            self.assertIn("vi-zip-plugin", proc.stdout.decode("utf-8", errors="replace"))
+
+            # Repo sample-plugin.zip (when running inside the OpenDash repo)
+            repo_sample_zip = Path(__file__).resolve().parents[4] / "cms" / "examples" / "plugins" / "sample-plugin" / "sample-plugin.zip"
+            if repo_sample_zip.is_file():
+                sample_res = check_plugin_dir(repo_sample_zip)
+                self.assertTrue(sample_res["ok"], sample_res)
+                self.assertEqual(sample_res["errors"], [])
+
+            # Unpackaged WASM workspace stays concise without flooding node_modules/target entries
+            ws = Path(tmp) / "wasm-ws"
+            ws.mkdir()
+            (ws / "manifest.json").write_text(
+                json.dumps({"id": "wasm-demo", "version": "1.0.0", "api_version": 1, "name": "Wasm", "entrypoint": "plugin.wasm"}),
+                encoding="utf-8",
+            )
+            (ws / "Cargo.toml").write_text('[package]\nname="wasm-demo"\n', encoding="utf-8")
+            (ws / "target").mkdir()
+            (ws / "target" / ".rustc_info.json").write_text("{}", encoding="utf-8")
+            (ws / "node_modules" / ".bin").mkdir(parents=True)
+            (ws / "node_modules" / ".bin" / "asc").write_text("bin", encoding="utf-8")
+            ws_res = check_plugin_dir(ws)
+            self.assertFalse(ws_res["ok"])
+            ws_joined = "\n".join(ws_res["errors"])  # type: ignore[arg-type]
+            self.assertIn("Unpackaged source/build workspace items present", ws_joined)
+            self.assertNotIn(".rustc_info.json", ws_joined)
+            self.assertNotIn("node_modules/.bin", ws_joined)
+
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Validate an OpenDash Plugin V1-V4 folder.")
-    parser.add_argument("plugin_dir", nargs="?", help="Path to plugin directory.")
+    for _stream in (sys.stdout, sys.stderr):
+        if hasattr(_stream, "reconfigure"):
+            _stream.reconfigure(encoding="utf-8", errors="replace")
+    parser = argparse.ArgumentParser(description="Validate an OpenDash Plugin V1-V4 folder or .zip archive.")
+    parser.add_argument("plugin_dir", nargs="?", help="Path to plugin directory or .zip archive.")
     parser.add_argument("--opendash-bin", help="Optional path to `opendash` binary to run `check plugin`.")
     parser.add_argument("--json", action="store_true", help="Print JSON output.")
     parser.add_argument("--self-test", action="store_true", help="Run built-in unit tests.")

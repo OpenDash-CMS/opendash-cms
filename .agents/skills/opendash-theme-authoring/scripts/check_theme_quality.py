@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Static quality & contract validator for OpenDash Theme V1 folders (Python 3.11+ stdlib).
+"""Static quality & contract validator for OpenDash Theme V1 folders and .zip archives (Python 3.11+ stdlib).
 
 Catches common AI theme-generation pitfalls before or alongside `opendash check theme`:
 - Unknown or missing `theme.json` (`ThemeManifest`) keys
@@ -11,11 +11,11 @@ Catches common AI theme-generation pitfalls before or alongside `opendash check 
 - `template-part/*.html` no `<!doctype>`/`<html>` + `"blocks"` part format check
 - `templates/plugins/<plugin_id>/*.html` package ID, subpath safety, no `od:layout`, and zero CDN check
 - `patterns/*.json` naming, schema, and all 22 `ThemePattern`-disallowed `core/*` blocks
-- Package ceilings (`4096` files, `128 MiB`), case-folding collisions, `icons/*.svg` (`128 KiB`, max `1024`),
+- Package ceilings (`64 MiB` ZIP, `4096` files, `128 MiB`, `100x` ratio), case-folding collisions, `icons/*.svg` (`128 KiB`, max `1024`),
   `.gltf`/`.json`/`.webmanifest`/`.map` JSON syntax, SVG XSS sanitization, and binary polyglot rejection
 
 Usage:
-  python3 check_theme_quality.py <theme_dir> [--opendash-bin <path>] [--json]
+  python3 check_theme_quality.py <theme_dir_or_zip> [--opendash-bin <path>] [--json]
   python3 check_theme_quality.py --self-test
 """
 
@@ -31,6 +31,7 @@ import sys
 import tempfile
 import unittest
 from urllib.parse import urlsplit
+import zipfile
 
 MANIFEST_KEYS = {
     "manifest_version",
@@ -143,6 +144,8 @@ PATTERN_DISALLOWED_CORE_BLOCKS = {
     "core/site-brand",
 }
 
+MAX_THEME_ZIP_BYTES = 64 * 1024 * 1024
+MAX_ZIP_EXPANSION_RATIO = 100
 MAX_THEME_FILES = 4096
 MAX_THEME_DECODED_BYTES = 128 * 1024 * 1024
 MAX_THEME_TEMPLATE_TEXT_BYTES = 2 * 1024 * 1024
@@ -537,7 +540,129 @@ def _walk_pattern_blocks(rel: str, nodes: object, errors: list[str]) -> None:
             _walk_pattern_blocks(rel, children, errors)
 
 
+def _extract_bounded_theme_zip(zip_path: Path, dest_dir: Path) -> list[str]:
+    """Safely extract a bounded theme .zip archive into dest_dir, matching Rust ZIP guards."""
+    errors: list[str] = []
+    if zip_path.stat().st_size > MAX_THEME_ZIP_BYTES:
+        return [f"Theme ZIP exceeds {MAX_THEME_ZIP_BYTES} byte (64 MiB) limit"]
+    try:
+        zf_ctx = zipfile.ZipFile(zip_path, "r")
+    except (zipfile.BadZipFile, OSError) as exc:
+        return [f"Invalid ZIP archive: {exc}"]
+
+    with zf_ctx as zf:
+        infos = zf.infolist()
+        raw_names = [i.filename for i in infos]
+        if len(raw_names) != len(set(raw_names)):
+            return ["ZIP contains duplicate entry names"]
+        seen_lower: dict[str, str] = {}
+        regular_files = 0
+        total_decoded = 0
+        for info in infos:
+            mode = (info.external_attr >> 16) & 0o170000
+            if mode == 0o120000:
+                errors.append(f"{info.filename}: ZIP symlink entry is forbidden")
+                continue
+            raw = info.filename
+            is_dir = info.is_dir()
+            norm = raw.rstrip("/") if is_dir else raw
+            if not norm or norm.startswith("/") or "\\" in norm or "\x00" in norm:
+                errors.append(f"{info.filename!r}: unsafe path in ZIP")
+                continue
+            if any(seg in {"", ".", ".."} for seg in norm.split("/")):
+                errors.append(f"{info.filename!r}: unsafe path segment in ZIP")
+                continue
+            if is_dir:
+                if info.file_size != 0:
+                    errors.append(f"{norm}: ZIP directory entry must be empty")
+                continue
+            if mode not in (0, 0o100000):
+                errors.append(f"{norm}: ZIP entry must be a regular file")
+                continue
+            regular_files += 1
+            if regular_files > MAX_THEME_FILES:
+                return errors + [f"Theme ZIP contains more than {MAX_THEME_FILES} files"]
+            low = norm.lower()
+            if low in seen_lower:
+                errors.append(f"{norm}: path collides with '{seen_lower[low]}' under case-folding")
+                continue
+            seen_lower[low] = norm
+
+            remaining = MAX_THEME_DECODED_BYTES - total_decoded
+            with zf.open(info, "r") as src:
+                data = src.read(remaining + 1)
+            csize = info.compress_size
+            if (csize == 0 and len(data) > 0) or (csize > 0 and len(data) > csize * MAX_ZIP_EXPANSION_RATIO):
+                return errors + [f"{norm}: ZIP entry exceeds max {MAX_ZIP_EXPANSION_RATIO}x expansion ratio"]
+            total_decoded += len(data)
+            if total_decoded > MAX_THEME_DECODED_BYTES:
+                return errors + [f"Theme decoded size ({total_decoded} bytes) exceeds 128 MiB limit"]
+
+            out_path = dest_dir / norm
+            out_path.parent.mkdir(parents=True, exist_ok=True)
+            out_path.write_bytes(data)
+    return errors
+
+
+def _append_theme_cli_check(report: dict[str, object], target_path: Path, opendash_bin: Path | None) -> None:
+    if opendash_bin is None:
+        return
+    proc = subprocess.run(
+        [str(opendash_bin), "check", "theme", str(target_path)],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        check=False,
+    )
+    cli_result = {"exit_code": proc.returncode, "output": (proc.stdout or proc.stderr).strip()}
+    report["cli_check"] = cli_result
+    if proc.returncode != 0:
+        errs = report.get("errors")
+        if isinstance(errs, list):
+            errs.append(f"opendash check theme failed: {cli_result['output']}")
+        report["ok"] = False
+
+
 def check_theme_dir(theme_dir: Path, opendash_bin: Path | None = None) -> dict[str, object]:
+    if theme_dir.is_file():
+        if theme_dir.suffix.lower() != ".zip":
+            report: dict[str, object] = {
+                "ok": False,
+                "theme_id": "",
+                "theme_dir": str(theme_dir),
+                "errors": [f"{theme_dir.name}: expected a theme directory or .zip archive"],
+                "warnings": [],
+                "cli_check": None,
+            }
+            _append_theme_cli_check(report, theme_dir, opendash_bin)
+            return report
+        with tempfile.TemporaryDirectory() as tmp:
+            staged = Path(tmp) / "theme"
+            staged.mkdir()
+            zip_errors = _extract_bounded_theme_zip(theme_dir, staged)
+            if zip_errors:
+                report = {
+                    "ok": False,
+                    "theme_id": "",
+                    "theme_dir": str(theme_dir),
+                    "errors": zip_errors,
+                    "warnings": [],
+                    "cli_check": None,
+                }
+                _append_theme_cli_check(report, theme_dir, opendash_bin)
+                return report
+            report = _check_theme_dir_contents(staged)
+        report["theme_dir"] = str(theme_dir)
+        _append_theme_cli_check(report, theme_dir, opendash_bin)
+        return report
+
+    report = _check_theme_dir_contents(theme_dir)
+    _append_theme_cli_check(report, theme_dir, opendash_bin)
+    return report
+
+
+def _check_theme_dir_contents(theme_dir: Path) -> dict[str, object]:
     errors: list[str] = []
     warnings: list[str] = []
 
@@ -844,25 +969,13 @@ def check_theme_dir(theme_dir: Path, opendash_bin: Path | None = None) -> dict[s
                 for m in CSS_EXTERNAL_URL_RE.finditer(css_text):
                     errors.append(f"{rel}: external CSS @import/url load ({urlsplit(m.group(1)).netloc}) is disallowed")
 
-    cli_result = None
-    if opendash_bin is not None:
-        proc = subprocess.run(
-            [str(opendash_bin), "check", "theme", str(theme_dir)],
-            capture_output=True,
-            text=True,
-            check=False,
-        )
-        cli_result = {"exit_code": proc.returncode, "output": (proc.stdout or proc.stderr).strip()}
-        if proc.returncode != 0:
-            errors.append(f"opendash check theme failed: {cli_result['output']}")
-
     return {
         "ok": len(errors) == 0,
         "theme_id": theme_id,
         "theme_dir": str(theme_dir),
         "errors": errors,
         "warnings": warnings,
-        "cli_check": cli_result,
+        "cli_check": None,
     }
 
 
@@ -1004,10 +1117,45 @@ class _SelfTests(unittest.TestCase):
             self.assertIn("invalid plugin_id 'core'", joined)
             self.assertIn("safe lowercase .html path", joined)
 
+    def test_zip_archive_valid_and_rejects_malformed_entries(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "src"
+            root.mkdir()
+            self._write_minimal_valid_theme(root)
+            valid_zip = Path(tmp) / "acme-theme.zip"
+            with zipfile.ZipFile(valid_zip, "w", compression=zipfile.ZIP_DEFLATED) as zf:
+                for p in sorted(root.rglob("*")):
+                    if p.is_file():
+                        zf.write(p, p.relative_to(root).as_posix())
+            ok_res = check_theme_dir(valid_zip)
+            self.assertTrue(ok_res["ok"], ok_res)
+            self.assertEqual(ok_res["theme_dir"], str(valid_zip))
+
+            dup_zip = Path(tmp) / "dup.zip"
+            import warnings as _warnings
+            with _warnings.catch_warnings():
+                _warnings.simplefilter("ignore", UserWarning)
+                with zipfile.ZipFile(dup_zip, "w") as zf:
+                    zf.writestr("index.html", "<html/>")
+                    zf.writestr("index.html", "<html/>")
+            dup_res = check_theme_dir(dup_zip)
+            self.assertFalse(dup_res["ok"])
+            self.assertIn("duplicate", "\n".join(dup_res["errors"]))  # type: ignore[arg-type]
+
+            trav_zip = Path(tmp) / "trav.zip"
+            with zipfile.ZipFile(trav_zip, "w") as zf:
+                zf.writestr("../escape.txt", "bad")
+            trav_res = check_theme_dir(trav_zip)
+            self.assertFalse(trav_res["ok"])
+            self.assertIn("unsafe path segment", "\n".join(trav_res["errors"]))  # type: ignore[arg-type]
+
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Validate an OpenDash Theme V1 folder.")
-    parser.add_argument("theme_dir", nargs="?", help="Path to theme directory.")
+    for _stream in (sys.stdout, sys.stderr):
+        if hasattr(_stream, "reconfigure"):
+            _stream.reconfigure(encoding="utf-8", errors="replace")
+    parser = argparse.ArgumentParser(description="Validate an OpenDash Theme V1 folder or .zip archive.")
+    parser.add_argument("theme_dir", nargs="?", help="Path to theme directory or .zip archive.")
     parser.add_argument("--opendash-bin", help="Optional path to `opendash` binary to run `check theme`.")
     parser.add_argument("--json", action="store_true", help="Print JSON output.")
     parser.add_argument("--self-test", action="store_true", help="Run built-in unit tests.")

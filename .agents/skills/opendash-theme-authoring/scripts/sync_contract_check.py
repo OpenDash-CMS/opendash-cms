@@ -379,6 +379,9 @@ class _SelfTests(unittest.TestCase):
 
 
 def main(argv: list[str] | None = None) -> int:
+    for _stream in (sys.stdout, sys.stderr):
+        if hasattr(_stream, "reconfigure"):
+            _stream.reconfigure(encoding="utf-8", errors="replace")
     parser = argparse.ArgumentParser(description="Check skill contract references against Rust source.")
     parser.add_argument("--repo-root", help="Path to OpenDash repository root.")
     parser.add_argument(
