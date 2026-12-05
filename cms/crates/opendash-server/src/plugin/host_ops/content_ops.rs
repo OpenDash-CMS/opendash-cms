@@ -86,7 +86,12 @@ pub(super) fn dispatch_host_read(ctx: &HostContext, req: HostReadRequest) -> Hos
     if remaining.is_zero() {
         return HostOperationResponse::err("Lỗi cơ sở dữ liệu: Quá thời gian truy vấn (timeout).");
     }
-    let db_timeout = std::cmp::min(Duration::from_secs(2), remaining);
+    let op_timeout = match req {
+        super::types::HostReadRequest::CustomerCreate { .. }
+        | super::types::HostReadRequest::CustomerVerifyPassword { .. } => Duration::from_secs(5),
+        _ => Duration::from_secs(2),
+    };
+    let db_timeout = std::cmp::min(op_timeout, remaining);
 
     let owner_kind = ctx.owner.kind;
     let plugin_id = ctx.plugin_id.clone();

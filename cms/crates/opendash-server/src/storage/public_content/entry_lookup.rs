@@ -156,6 +156,27 @@ pub async fn load_entry_render_snapshot_with_options(
     list_base_path: &str,
     list_pages: &std::collections::BTreeMap<String, i64>,
 ) -> ApiResult<Option<PublicEntryRenderSnapshot>> {
+    load_entry_render_snapshot_with_options_and_customer(
+        db,
+        id,
+        themes_root,
+        cache,
+        list_base_path,
+        list_pages,
+        None,
+    )
+    .await
+}
+
+pub async fn load_entry_render_snapshot_with_options_and_customer(
+    db: &SqlitePool,
+    id: i64,
+    themes_root: Option<&std::path::Path>,
+    cache: &crate::page::BlockTemplateCache,
+    list_base_path: &str,
+    list_pages: &std::collections::BTreeMap<String, i64>,
+    current_customer: Option<&crate::storage::customers::CustomerView>,
+) -> ApiResult<Option<PublicEntryRenderSnapshot>> {
     use crate::error::ApiError;
     use crate::storage::{content, overrides, theme};
     use opendash_core::{content::ContentTypeDefinition, theme::TemplateCandidateKind};
@@ -247,6 +268,7 @@ pub async fn load_entry_render_snapshot_with_options(
         &entry_locale,
         list_base_path,
         list_pages,
+        current_customer,
         &mut render_budget,
         cache,
     )

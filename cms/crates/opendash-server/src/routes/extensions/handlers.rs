@@ -107,6 +107,7 @@ pub(super) async fn render_trusted_layout_doc(
     base_headers: HeaderMap,
     render_trusted_html: bool,
     csp_policy: &crate::routes::public::PublicCspPolicy,
+    customer: Option<&crate::storage::customers::CustomerView>,
 ) -> Response {
     let raw_body = obj.get("body").and_then(Value::as_str).unwrap_or_default();
     if raw_body.len() > MAX_EXTENSION_ROUTE_RESPONSE_BYTES {
@@ -159,6 +160,7 @@ pub(super) async fn render_trusted_layout_doc(
         &safe_title,
         render_trusted_html,
         use_theme_layout,
+        customer,
     )
     .await
     {
@@ -224,6 +226,9 @@ pub(super) async fn handle_public_get_inner(
             "This route requires a login session; call it through /api/p/.",
         ));
     }
+    let customer = crate::storage::customers::resolve_customer_session_from_headers(&db, &headers)
+        .await
+        .map(|s| s.customer);
     let payload = build_route_request_payload(
         &resolved,
         "GET",
@@ -232,6 +237,7 @@ pub(super) async fn handle_public_get_inner(
         &uri,
         &headers,
         None,
+        customer.as_ref(),
     );
     match hooks
         .execute_resolved_route(
@@ -251,6 +257,7 @@ pub(super) async fn handle_public_get_inner(
             exec.render_trusted_html,
             true,
             &csp_policy,
+            customer.as_ref(),
         )
         .await),
         Err((st, err_resp)) => Ok((st, no_store_nosniff_headers(), Json(err_resp)).into_response()),

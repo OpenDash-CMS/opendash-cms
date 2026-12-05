@@ -233,6 +233,8 @@ impl PluginManifest {
             || self.permissions.media_read
             || self.permissions.site_options_read
             || self.permissions.plugin_settings_read
+            || self.permissions.customer_read
+            || self.permissions.customer_write
             || !self.permissions.plugin_secrets_read.is_empty()
             || !self.permissions.content_delete.is_empty()
             || !self.declarations.options_pages.is_empty()

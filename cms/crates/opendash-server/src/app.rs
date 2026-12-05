@@ -222,6 +222,12 @@ pub fn build_router_with_telemetry(
         .route("/auth/login", post(auth_login))
         .route("/auth/me", get(auth_me))
         .route("/auth/logout", post(auth_logout))
+        .route("/api/customer/register", post(crate::routes::customer_auth::customer_register).layer(DefaultBodyLimit::max(4096)))
+        .route("/api/customer/login", post(crate::routes::customer_auth::customer_login).layer(DefaultBodyLimit::max(4096)))
+        .route("/api/customer/me", get(crate::routes::customer_auth::customer_me).patch(crate::routes::customer_auth::customer_patch_me).layer(DefaultBodyLimit::max(64 * 1024)))
+        .route("/api/customer/logout", post(crate::routes::customer_auth::customer_logout))
+        .route("/api/admin/customers", get(crate::routes::customer_auth::customer_admin_list))
+        .route("/api/admin/customers/{id}", get(crate::routes::customer_auth::customer_admin_get).patch(crate::routes::customer_auth::customer_admin_patch).delete(crate::routes::customer_auth::customer_admin_delete).layer(DefaultBodyLimit::max(64 * 1024)))
         .route("/api/admin/dashboard", get(dashboard_get))
         .route("/api/admin/builder/blocks", get(block_schemas))
         .route(

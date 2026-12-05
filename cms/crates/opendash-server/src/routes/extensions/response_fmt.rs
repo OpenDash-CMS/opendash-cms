@@ -27,14 +27,19 @@ fn is_forbidden_response_header(lower_name: &str) -> bool {
     )
 }
 
+pub(super) fn is_reserved_auth_cookie(lower_name: &str) -> bool {
+    let bare = lower_name
+        .strip_prefix("__host-")
+        .or_else(|| lower_name.strip_prefix("__secure-"))
+        .unwrap_or(lower_name);
+    matches!(
+        bare,
+        "session" | "od_session" | "opendash_session" | "od_csrf" | "od_customer_session"
+    )
+}
+
 fn is_forbidden_cookie_name(lower_name: &str) -> bool {
-    matches!(lower_name, "od_session" | "opendash_session" | "od_csrf")
-        || lower_name
-            .strip_prefix("__host-")
-            .is_some_and(|s| matches!(s, "od_session" | "opendash_session" | "od_csrf"))
-        || lower_name
-            .strip_prefix("__secure-")
-            .is_some_and(|s| matches!(s, "od_session" | "opendash_session" | "od_csrf"))
+    is_reserved_auth_cookie(lower_name)
 }
 
 fn sanitize_header_value(raw: &str) -> Option<HeaderValue> {
@@ -342,6 +347,7 @@ pub(super) async fn format_route_output(
     render_trusted_html: bool,
     allow_html_document: bool,
     csp_policy: &crate::routes::public::PublicCspPolicy,
+    customer: Option<&crate::storage::customers::CustomerView>,
 ) -> Response {
     let Some(obj) = output.as_object() else {
         let bytes = serde_json::to_vec(&output).unwrap_or_else(|_| b"null".to_vec());
@@ -469,6 +475,7 @@ pub(super) async fn format_route_output(
                 base_headers,
                 render_trusted_html,
                 csp_policy,
+                customer,
             )
             .await
         }

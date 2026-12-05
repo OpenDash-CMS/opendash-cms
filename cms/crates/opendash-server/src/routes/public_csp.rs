@@ -124,6 +124,7 @@ pub fn rendered_layout_with_csp_policy(
             (header::X_CONTENT_TYPE_OPTIONS, "nosniff".to_owned()),
             (header::REFERRER_POLICY, referrer_policy.to_owned()),
             (header::CACHE_CONTROL, "no-store".to_owned()),
+            (header::VARY, "Cookie".to_owned()),
         ],
         Html(html),
     )

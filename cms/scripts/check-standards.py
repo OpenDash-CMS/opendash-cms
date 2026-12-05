@@ -49,8 +49,13 @@ ITEM = re.compile(
     rf'\bmod\s+({IDENT})\s*(?=[;{{])|'
     rf'\b(?:pub(?:\s*\([^)]*\))?\s+)?(?:async\s+)?fn\s+({IDENT})\s*\('
 )
-CSRF_GUARD = re.compile(r'\b(?:require_(?:session|admin)_with_csrf|require_api_scope_for_mutation)\s*\(')
+CSRF_GUARD = re.compile(r'\b(?:require_(?:session|admin|customer_session)_with_csrf|require_api_scope_for_mutation)\s*\(')
 BOOTSTRAP = {'crate::routes::auth::auth_login', 'crate::routes::auth::auth_setup'}
+CUSTOMER_BOOTSTRAP = {
+    'crate::routes::customer_auth::customer_register',
+    'crate::routes::customer_auth::customer_login',
+}
+CUSTOMER_ORIGIN_HELPER = 'crate::routes::customer_auth::check_customer_bootstrap_origin'
 # These policy exceptions are tied to an exact resolved handler and a verified
 # source shape. They must never be granted by a name-only match.
 PUBLIC_ORIGIN = 'crate::routes::contact::public_submit'
@@ -494,6 +499,22 @@ def public_extension_post_guarded(functions, handler, canonical):
     return None
 
 
+def customer_bootstrap_guarded(functions, handler):
+    """Customer register/login endpoints must enforce Origin validation and rate limiting."""
+    code, _raw = handler
+    helper = unique_body(functions, CUSTOMER_ORIGIN_HELPER)
+    if helper is None:
+        return f'customer Origin helper missing/ambiguous: {CUSTOMER_ORIGIN_HELPER}'
+    if not re.search(
+        r'\bif\s*!\s*check_customer_bootstrap_origin\s*\(\s*&headers\s*,\s*&state\.db\s*,',
+        code,
+    ):
+        return 'customer bootstrap handler must call check_customer_bootstrap_origin before body handling'
+    if not re.search(r'\bcheck_customer_rate_limit\s*\(\s*&rate_limiter\s*,', code):
+        return 'customer bootstrap handler must enforce check_customer_rate_limit'
+    return None
+
+
 def delegated_csrf_guarded(functions, handler):
     """Only the exact restore wrapper/helper call chain is approved."""
     code, _raw = handler
@@ -585,6 +606,12 @@ def mutation_handlers(app, imports, functions, constructors=None):
         found += 1
         if canonical in BOOTSTRAP:
             exemptions += 1
+        elif canonical in CUSTOMER_BOOTSTRAP:
+            violation = customer_bootstrap_guarded(functions, bodies[0])
+            if violation:
+                errors.append(f'{location}: {canonical}: {violation}')
+            else:
+                public += 1
         elif canonical == PUBLIC_ORIGIN:
             violation = public_origin_guarded(functions, bodies[0])
             if violation:
@@ -1134,6 +1161,39 @@ pub async fn upload_restore_archive_with_timeout() -> ApiResult<Response> {
             run(1, diagnostic)
         ext_path.write_text(ext_fixture, encoding='utf-8')
         run(0, 'delegated_csrf_guarded=1 public_origin_guarded=3')
+
+        # Negative regressions for CUSTOMER_BOOTSTRAP (/api/customer/register and /api/customer/login)
+        cust_path = root / 'cms/crates/opendash-server/src/routes/customer_auth.rs'
+        cust_fixture = (
+            'pub(crate) async fn check_customer_bootstrap_origin() -> Result<bool, ApiError> { Ok(true) }\n'
+            'pub async fn customer_register() {\n'
+            '    if !check_customer_bootstrap_origin(&headers, &state.db, &listener_origin, None).await? {\n'
+            '        return Ok((StatusCode::FORBIDDEN, "bad origin").into_response());\n'
+            '    }\n'
+            '    if let Err(resp) = check_customer_rate_limit(&rate_limiter, "register", None) { return Ok(*resp); }\n'
+            '}\n'
+        )
+        route_mod.write_text(
+            route_mod.read_text(encoding='utf-8') + '\npub mod customer_auth;\n',
+            encoding='utf-8',
+        )
+        cust_path.write_text(cust_fixture, encoding='utf-8')
+        app_path.write_text(
+            app_path.read_text(encoding='utf-8') + '\npost(crate::routes::customer_auth::customer_register)\n',
+            encoding='utf-8',
+        )
+        run(0, 'delegated_csrf_guarded=1 public_origin_guarded=4')
+        cust_path.write_text(
+            cust_fixture.replace('check_customer_rate_limit(&rate_limiter,', 'skip_rate(&rate_limiter,'),
+            encoding='utf-8',
+        )
+        run(1, 'must enforce check_customer_rate_limit')
+        cust_path.write_text(
+            cust_fixture.replace('check_customer_bootstrap_origin(&headers, &state.db,', 'skip_origin(&headers, &state.db,'),
+            encoding='utf-8',
+        )
+        run(1, 'must call check_customer_bootstrap_origin')
+        cust_path.unlink()
 
         # Remove synthetic policy routes before checking legacy regressions.
         app_path.write_text(files['cms/crates/opendash-server/src/app.rs'], encoding='utf-8')

@@ -10,11 +10,12 @@ use std::path::Path;
 #[allow(clippy::too_many_arguments)]
 pub(super) async fn render_extension_html_document(
     db: &SqlitePool,
-    themes_root: Option<&Path>,
+    themes_root: Option<&std::path::Path>,
     body_fragment: &str,
     safe_title: &str,
     render_trusted_html: bool,
     use_theme_layout: bool,
+    customer: Option<&crate::storage::customers::CustomerView>,
 ) -> Result<String, Response> {
     let (_locale_code, bcp47, dir) = settings::get_locale_bcp47_and_dir(db, None)
         .await
@@ -177,6 +178,73 @@ pub(super) async fn render_extension_html_document(
     let cache = crate::page::BlockTemplateCache::global();
     let wrapped_body = if let Some(active) = active.as_ref() {
         if let Some(source) = active.templates.get("page") {
+            let empty_menus = BTreeMap::new();
+            let empty_entries = Vec::new();
+            let empty_breadcrumbs = Vec::new();
+            let locale_render_ctx = crate::storage::seo::build_locale_render_context(
+                db,
+                Some(&resolved_locale),
+                crate::storage::seo::ThemeLocaleTarget::None,
+            )
+            .await
+            .map_err(|_| {
+                json_error_response(
+                    StatusCode::BAD_GATEWAY,
+                    "invalid_html_output",
+                    "Could not load language context for the extension route.",
+                )
+            })?;
+            let html_policy = {
+                let mut conn = db.acquire().await.map_err(|_| {
+                    json_error_response(
+                        StatusCode::BAD_GATEWAY,
+                        "invalid_html_output",
+                        "Could not acquire database connection for extension template render.",
+                    )
+                })?;
+                settings::load_runtime_policies_in_conn(&mut conn)
+                    .await
+                    .ok()
+                    .and_then(|(_, p)| p)
+                    .unwrap_or_default()
+            };
+            let query_bridge: Arc<dyn crate::template_sec::TemplateQueryExecutor> =
+                crate::storage::template_queries::TemplateQueryBridge::new(
+                    db.clone(),
+                    resolved_locale.clone(),
+                    false,
+                    Some(active.manifest.theme_id.clone()),
+                    None,
+                    &menus,
+                    &opts,
+                    &site_opts,
+                    html_policy,
+                )
+                .with_customer(customer.cloned());
+            let site_logo = site_opts
+                .get("site_logo")
+                .and_then(content_render::HydratedMedia::from_value);
+            let td = content_render::TemplateRenderData {
+                site: &site_ctx,
+                site_logo: site_logo.as_ref(),
+                locale: &locale_render_ctx,
+                menus_by_slot: &menus,
+                menus_by_key: &empty_menus,
+                breadcrumbs: &empty_breadcrumbs,
+                pagination: None,
+                entry: None,
+                entry_schema: None,
+                entry_body_html: None,
+                entry_has_builder_body: false,
+                adjacent_entries_global: None,
+                adjacent_entries_same_taxonomy: None,
+                related_entries: &empty_entries,
+                archive_entries: &empty_entries,
+                content_type: None,
+                term: None,
+                is_preview: false,
+                query_bridge: Some(query_bridge),
+            };
             overrides::render_theme_root_with_template_data_for_locale(
                 db,
                 "page",
@@ -189,7 +257,7 @@ pub(super) async fn render_extension_html_document(
                 &std::collections::BTreeMap::new(),
                 "/",
                 None,
-                None,
+                Some(&td),
                 &mut budget,
                 cache,
             )

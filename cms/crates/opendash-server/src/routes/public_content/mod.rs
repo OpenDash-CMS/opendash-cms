@@ -4,6 +4,7 @@ mod index_home_render;
 mod media_delivery;
 mod pages_and_render;
 mod search_render;
+mod services;
 mod taxonomy_render;
 mod template_data;
 mod types;
@@ -13,6 +14,7 @@ pub use index_home_render::*;
 pub use media_delivery::*;
 pub use pages_and_render::*;
 pub use search_render::*;
+pub use services::*;
 pub use taxonomy_render::*;
 pub use types::*;
 

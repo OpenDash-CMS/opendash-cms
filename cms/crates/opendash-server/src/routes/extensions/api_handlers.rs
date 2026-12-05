@@ -52,6 +52,7 @@ pub(super) async fn handle_api_get_inner(
         &uri,
         &headers,
         None,
+        None,
     );
     match hooks
         .execute_resolved_route(
@@ -71,6 +72,7 @@ pub(super) async fn handle_api_get_inner(
             exec.render_trusted_html,
             true,
             &csp_policy,
+            None,
         )
         .await),
         Err((st, err_resp)) => Ok((st, no_store_nosniff_headers(), Json(err_resp)).into_response()),
@@ -166,6 +168,7 @@ pub(super) async fn execute_api_post_after_auth(
         &uri,
         &headers,
         Some(parsed_parts),
+        None,
     );
     let principal = principal_for_role(actor.user.role);
     match hooks
@@ -190,6 +193,7 @@ pub(super) async fn execute_api_post_after_auth(
                 exec.render_trusted_html,
                 false,
                 &csp_policy,
+                None,
             )
             .await)
         }

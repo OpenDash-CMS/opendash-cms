@@ -117,6 +117,13 @@ async fn execute_public_post(
             },
         );
     }
+    let customer = if resolved.route.access == RouteAccess::Public {
+        crate::storage::customers::resolve_customer_session_from_headers(&db, &headers)
+            .await
+            .map(|s| s.customer)
+    } else {
+        None
+    };
     let payload = build_route_request_payload(
         &resolved,
         method.as_str(),
@@ -125,6 +132,7 @@ async fn execute_public_post(
         &uri,
         &headers,
         body_parts_opt,
+        customer.as_ref(),
     );
 
     let _lease = match coordinator.admit_mutation() {
@@ -157,6 +165,7 @@ async fn execute_public_post(
                 exec.render_trusted_html,
                 false,
                 &csp_policy,
+                customer.as_ref(),
             )
             .await)
         }

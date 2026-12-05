@@ -468,6 +468,16 @@ pub async fn execute_host_read_request_for_owner(
             };
             host_ops::execute_plugin_mail_send(smtp, plugin_id, req).await
         }
+        req @ (HostReadRequest::CustomerGet { .. }
+        | HostReadRequest::CustomerList { .. }
+        | HostReadRequest::CustomerCreate { .. }
+        | HostReadRequest::CustomerUpdate { .. }
+        | HostReadRequest::CustomerVerifyPassword { .. }) => {
+            if owner_kind != ExtensionOwnerKind::Plugin {
+                return HostOperationResponse::err("od.customer is only available to plugins.");
+            }
+            host_ops::execute_plugin_customer_request(db, req).await
+        }
     }
 }
 

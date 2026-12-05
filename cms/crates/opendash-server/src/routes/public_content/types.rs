@@ -48,6 +48,7 @@ pub(crate) struct PublicRenderServices {
     pub origin_host: String,
     pub csp_policy: crate::routes::public::PublicCspPolicy,
     pub preview_theme: Option<crate::storage::theme::ActiveTheme>,
+    pub current_customer: Option<crate::storage::customers::CustomerView>,
 }
 
 pub(super) struct PublicRouteContext<'a> {
@@ -76,6 +77,7 @@ pub(super) struct PublicRouteContext<'a> {
     pub(super) entry: Option<&'a content_render::EntryView>,
     pub(super) list_pages: Option<&'a BTreeMap<String, i64>>,
     pub(super) search: &'a content_render::SearchView,
+    pub(super) current_customer: Option<&'a crate::storage::customers::CustomerView>,
 }
 
 pub struct ResolvedPublicHtml {
@@ -222,6 +224,7 @@ pub(super) async fn render_resolved_public_template_html_with_surface(
             menus_by_slot: menus.clone(),
             inspection: &inspection,
             related_entries: related_entries.clone(),
+            current_customer: route_ctx.current_customer,
         },
     )
     .await?;

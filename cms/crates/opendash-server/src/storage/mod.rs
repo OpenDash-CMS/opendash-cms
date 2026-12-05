@@ -7,6 +7,7 @@ pub mod backup;
 pub mod blueprint;
 pub mod builder;
 pub mod content;
+pub mod customers;
 pub mod dashboard;
 pub mod entries;
 pub mod entry_lifecycle;

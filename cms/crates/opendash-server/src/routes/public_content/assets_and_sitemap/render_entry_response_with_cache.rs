@@ -14,13 +14,14 @@ pub(crate) async fn render_entry_response_with_cache(
     let db = db.clone();
     let list_pages = crate::public_context::parse_list_pages(raw_query);
     let list_base_path = canonical_path_override.as_deref().unwrap_or("/");
-    let snapshot = public_content::load_entry_render_snapshot_with_options(
+    let snapshot = public_content::load_entry_render_snapshot_with_options_and_customer(
         &db,
         entry.id,
         themes_root.as_ref().map(|Extension(root)| root.0.as_path()),
         cache,
         list_base_path,
         &list_pages,
+        services.and_then(|s| s.current_customer.as_ref()),
     )
     .await?;
     let Some(snapshot) = snapshot else {
@@ -297,6 +298,7 @@ pub(crate) async fn render_entry_response_with_cache(
             entry: Some(&view),
             list_pages: Some(&list_pages),
             search: &inactive_search,
+            current_customer: services.and_then(|s| s.current_customer.as_ref()),
         },
         &mut budget,
         cache,
