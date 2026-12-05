@@ -246,7 +246,7 @@ export const ThemesPanel: React.FC<Props> = ({
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <p className="text-xs font-semibold uppercase tracking-widest text-od-accent">{__("Appearance / Themes")}</p>
-          <h2 className="mt-1.5 text-xl font-bold tracking-tight text-zinc-950">
+          <h2 className="mt-1 text-2xl font-bold tracking-tight text-zinc-950">
             {mode === 'install' ? __("Install theme") : __("Installed themes")}
           </h2>
           <p className="mt-1 text-sm text-zinc-600">
@@ -260,7 +260,7 @@ export const ThemesPanel: React.FC<Props> = ({
             <a
               href="#/appearance/themes"
               data-testid="themes-installed-link"
-              className="inline-flex h-8 items-center rounded-md border border-zinc-300 bg-white px-3 text-xs font-medium text-zinc-800 no-underline transition-colors hover:bg-zinc-50"
+              className="inline-flex h-8 items-center rounded-md border border-zinc-300 bg-white px-3 text-xs font-medium text-zinc-800 no-underline transition-colors hover:border-zinc-400 hover:bg-zinc-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-od-accent"
             >
               {__("Installed themes")}
             </a>
@@ -269,25 +269,27 @@ export const ThemesPanel: React.FC<Props> = ({
               <a
                 href="#/appearance/themes/install"
                 data-testid="themes-install-link"
-                className="inline-flex h-8 items-center rounded-md bg-od-accent px-3 text-xs font-medium text-white no-underline transition-colors hover:bg-od-accent-hover"
+                className="inline-flex h-8 items-center rounded-md bg-od-accent px-3 text-xs font-medium text-white no-underline transition-colors hover:bg-od-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-od-accent"
               >
                 {__("Install theme")}
               </a>
-              <AdminButton variant="secondary" size="sm" onClick={() => void refresh()} disabled={busy || loading}>{__("Reload list")}</AdminButton>
+              <AdminButton variant="secondary" size="sm" loading={loading} onClick={() => void refresh()} disabled={busy}>{__("Reload list")}</AdminButton>
             </>
           )}
         </div>
       </div>
       {mode === 'install' && (
-        <div className="max-w-2xl space-y-3 rounded-xl border border-dashed border-zinc-300 bg-zinc-50/70 p-4 transition-colors hover:border-od-accent/60 hover:bg-od-accent-soft/25">
+        <div className="w-full space-y-4 rounded-xl border border-dashed border-zinc-300 bg-zinc-50/60 p-5 sm:p-6 transition-colors hover:border-od-accent/60 hover:bg-od-accent-soft/25">
           <div>
             <span className="block text-sm font-semibold text-zinc-900">{__("Install theme from ZIP")}</span>
             <span className="mt-0.5 block text-xs text-zinc-600">{__("Upload a theme ZIP package. Your website content and saved options are preserved.")}</span>
           </div>
-          <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={installAndActivate} onChange={event => setInstallAndActivate(event.target.checked)} disabled={busy} />{__('Activate after installation')}</label>
+          <label className="flex items-center gap-2 text-sm text-zinc-800"><input type="checkbox" className="h-4 w-4 shrink-0 rounded border-zinc-300 accent-od-accent" checked={installAndActivate} onChange={event => setInstallAndActivate(event.target.checked)} disabled={busy} />{__('Activate after installation')}</label>
           <UploadFileButton
             testId="themes-upload"
             accept=".zip,application/zip"
+            variant="primary"
+            size="md"
             disabled={!csrfToken || busy}
             buttonLabel={installAndActivate ? __("Install & activate theme") : __("Choose theme ZIP")}
             ariaLabel={__("Install theme from ZIP")}
@@ -304,7 +306,7 @@ export const ThemesPanel: React.FC<Props> = ({
         </AdminAlert>
       )}
       {error && <AdminAlert tone="error">{error}</AdminAlert>}
-      {mode === 'install' && selectedRevisionId && data?.revisions.some(rev => rev.revision_id === selectedRevisionId) && <AdminButton disabled={busy || loading} onClick={() => void activateRevision()}>{__('Activate installed theme')}</AdminButton>}
+      {mode === 'install' && selectedRevisionId && data?.revisions.some(rev => rev.revision_id === selectedRevisionId) && <AdminButton variant="primary" size="md" loading={busy} disabled={loading} onClick={() => void activateRevision()}>{__('Activate installed theme')}</AdminButton>}
       {mode === 'list' && <>
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-200 pb-2.5">
         <h3 className="text-base font-semibold text-zinc-900">{__("Themes")}</h3>
@@ -321,7 +323,6 @@ export const ThemesPanel: React.FC<Props> = ({
           {v1Revisions.length === 0 && <p className="text-sm text-zinc-500">{__("No themes yet. Install a ZIP to get started.")}</p>}
           {v1Revisions.length > 0 && (
             <section className="space-y-3" aria-label={__("Themes")} data-testid="theme-v1-revisions">
-              <h4 className="text-sm font-semibold text-zinc-700">{__("Themes")}</h4>
               <ul className="grid min-w-0 list-none grid-cols-1 gap-3 pl-0 sm:grid-cols-2">
                 {v1Revisions.map(revision => {
                   const isActive = data.selection.revision_id === revision.revision_id;
@@ -330,12 +331,12 @@ export const ThemesPanel: React.FC<Props> = ({
                     <li key={revision.revision_id} data-theme-revision-id={revision.revision_id}
                       className={`min-w-0 space-y-2 rounded-xl border p-4 transition-colors ${
                         isActive
-                          ? 'border-emerald-200 bg-emerald-50/30'
+                          ? 'border-od-accent/40 bg-blue-50/25'
                           : isSelected
                             ? 'border-od-accent bg-od-accent-soft/20'
                             : 'border-zinc-200 bg-white'
                       }`}>
-                      {isThemeAssetPath(revision.screenshot_url) && <img src={revision.screenshot_url} alt={__('Preview of {{theme}}', { theme: revision.name || revision.theme_id })} loading="lazy" className="aspect-video w-full rounded-lg bg-zinc-100 object-cover" />}
+                      {isThemeAssetPath(revision.screenshot_url) && <img src={revision.screenshot_url} alt={__('Preview of {{theme}}', { theme: revision.name || revision.theme_id })} loading="lazy" className="aspect-video w-full rounded-lg border border-zinc-200 bg-zinc-100 object-cover object-top" />}
                       <div className="flex items-start justify-between gap-2">
                         <div className="break-all font-semibold text-zinc-950">{revision.name || revision.theme_id}</div>
                         <div className="flex items-center gap-1.5">
@@ -352,6 +353,7 @@ export const ThemesPanel: React.FC<Props> = ({
                       {!isActive && !revision.load_error && (
                         <label className="inline-flex cursor-pointer items-center gap-2 text-sm text-zinc-700">
                           <input type="radio" name="selected-theme-revision" value={revision.revision_id}
+                            className="h-4 w-4 shrink-0 accent-od-accent"
                             checked={isSelected}
                             onChange={() => setSelectedRevisionId(revision.revision_id)} disabled={busy || loading} />{__("Select")}</label>
                       )}
@@ -375,16 +377,16 @@ export const ThemesPanel: React.FC<Props> = ({
                 })}
               </ul>
               <div className="flex flex-wrap items-center gap-3">
-                <AdminButton variant="primary" size="md" onClick={() => void activateRevision()}
-                  disabled={!csrfToken || busy || loading || !selectedRevisionId || !v1Revisions.some(rev => rev.revision_id === selectedRevisionId && data.selection.revision_id !== rev.revision_id)}>{__("Activate")}</AdminButton>
+                <AdminButton variant="primary" size="md" loading={busy} onClick={() => void activateRevision()}
+                  disabled={!csrfToken || loading || !selectedRevisionId || !v1Revisions.some(rev => rev.revision_id === selectedRevisionId && data.selection.revision_id !== rev.revision_id)}>{__("Activate")}</AdminButton>
                 <p className="text-xs text-zinc-500">{__("Installing a ZIP does not activate it automatically.")}</p>
               </div>
             </section>
           )}
           {data.selection.source_format === 'v1' && (
-            <nav aria-label={__("Edit theme templates")} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-zinc-200 bg-white p-4 text-sm">
+            <nav aria-label={__("Edit theme templates")} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-zinc-200 bg-zinc-50/50 p-4 text-sm">
               <p className="text-zinc-700">{__("To edit header, footer, single or archive, open the visual builder and select the appropriate role.")}</p>
-              <a href="#/studio" className="inline-flex h-8 items-center rounded-md border border-zinc-300 bg-white px-3 text-xs font-medium text-zinc-800 hover:border-zinc-400 hover:bg-zinc-50">{__("Open visual builder")}</a>
+              <a href="#/studio" className="inline-flex h-8 items-center rounded-md border border-zinc-300 bg-white px-3 text-xs font-medium text-zinc-800 no-underline transition-colors hover:border-zinc-400 hover:bg-zinc-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-od-accent">{__("Open visual builder")}</a>
             </nav>
           )}
           {activeThemeKey && (
@@ -395,6 +397,7 @@ export const ThemesPanel: React.FC<Props> = ({
                   <label key={g} className="inline-flex items-center gap-1.5">
                     <input
                       type="checkbox"
+                      className="h-4 w-4 shrink-0 rounded border-zinc-300 accent-od-accent"
                       checked={sampleGroups.includes(g)}
                       onChange={e => {
                         setImportPlan(null);
@@ -451,7 +454,7 @@ export const ThemesPanel: React.FC<Props> = ({
                   )}
                   {importPlan.requires_public_ack && (
                     <label className="flex items-center gap-2 text-amber-900">
-                      <input type="checkbox" checked={ackPublic} onChange={e => setAckPublic(e.target.checked)} />
+                      <input type="checkbox" className="h-4 w-4 shrink-0 rounded border-zinc-300 accent-od-accent" checked={ackPublic} onChange={e => setAckPublic(e.target.checked)} />
                       <span>{__("I confirm that changes to menus/options affect the public site.")}</span>
                     </label>
                   )}
@@ -465,7 +468,7 @@ export const ThemesPanel: React.FC<Props> = ({
           )}
           {fnSettings?.has_functions && (
             <section
-              className="space-y-4 rounded-xl border border-zinc-200 bg-white p-4"
+              className="space-y-4 rounded-xl border border-zinc-200 bg-zinc-50/50 p-4"
               aria-label={__("Theme Functions")}
               data-testid="theme-functions-section"
             >

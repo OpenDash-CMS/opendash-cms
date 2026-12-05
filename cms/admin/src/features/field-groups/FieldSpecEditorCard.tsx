@@ -10,6 +10,7 @@ import type {
   TermPickerStyle,
 } from '../../fields/types.ts';
 import type { FieldGroupDomain, LocationRuleGroups } from '../content/types.ts';
+import { AdminButton } from '../../components/AdminPrimitives.tsx';
 import { __, useI18n } from '../../i18n/index.tsx';
 import { FieldAdvancedSettings } from './FieldAdvancedSettings.tsx';
 import { FieldChoicesEditor } from './FieldChoicesEditor.tsx';
@@ -25,7 +26,7 @@ import {
 type FieldTab = 'general' | 'validation' | 'presentation' | 'conditions';
 
 const INPUT_CLASS =
-  'h-8 w-full min-w-0 rounded border border-zinc-300 bg-white px-2.5 text-xs text-zinc-900 focus-visible:outline-2 focus-visible:outline-od-accent disabled:opacity-50';
+  'h-8 w-full min-w-0 rounded-md border border-zinc-300 bg-white px-2.5 text-xs text-zinc-900 focus-visible:outline-2 focus-visible:outline-od-accent disabled:opacity-50';
 
 interface FieldSpecEditorCardProps {
   field: FieldSpec;
@@ -104,11 +105,11 @@ export const FieldSpecEditorCard: React.FC<FieldSpecEditorCardProps> = ({
             type="button"
             aria-expanded={expanded}
             onClick={() => setExpanded(v => !v)}
-            className="flex min-w-0 items-center gap-2 text-left text-xs font-semibold text-zinc-900 hover:text-od-accent"
+            className="flex min-w-0 flex-wrap items-center gap-2 rounded text-left text-xs font-semibold text-zinc-900 hover:text-od-accent focus-visible:outline-2 focus-visible:outline-od-accent"
           >
             <span>{field.label || __("Untitled field")}</span>
             <code className="rounded bg-zinc-100 px-1.5 py-0.5 font-mono text-[11px] font-normal text-zinc-600">{field.key}</code>
-            <span className="rounded bg-sky-50 px-1.5 py-0.5 text-[11px] font-medium text-sky-800">{field.type}</span>
+            <span className="rounded bg-blue-50 px-1.5 py-0.5 text-[11px] font-medium text-od-accent ring-1 ring-inset ring-blue-200">{field.type}</span>
             {field.required && <span className="text-rose-600">*</span>}
           </button>
         </div>
@@ -117,15 +118,15 @@ export const FieldSpecEditorCard: React.FC<FieldSpecEditorCardProps> = ({
           <button type="button" disabled={disabled || index === 0}
             aria-label={__("Move field {{value1}} up", { value1: field.label })}
             onClick={() => onMove(-1)}
-            className="h-7 w-7 rounded border border-zinc-300 bg-white text-xs text-zinc-700 hover:bg-zinc-50 disabled:opacity-40">↑</button>
+            className="h-8 w-8 rounded-md border border-zinc-300 bg-white text-xs text-zinc-800 hover:border-zinc-400 hover:bg-zinc-50 focus-visible:outline-2 focus-visible:outline-od-accent disabled:opacity-40">↑</button>
           <button type="button" disabled={disabled || index === total - 1}
             aria-label={__("Move field {{value1}} down", { value1: field.label })}
             onClick={() => onMove(1)}
-            className="h-7 w-7 rounded border border-zinc-300 bg-white text-xs text-zinc-700 hover:bg-zinc-50 disabled:opacity-40">↓</button>
+            className="h-8 w-8 rounded-md border border-zinc-300 bg-white text-xs text-zinc-800 hover:border-zinc-400 hover:bg-zinc-50 focus-visible:outline-2 focus-visible:outline-od-accent disabled:opacity-40">↓</button>
           <button type="button" disabled={disabled} onClick={onDuplicate}
-            className="h-7 rounded border border-zinc-300 bg-white px-2 text-[11px] font-medium text-zinc-700 hover:bg-zinc-50">{__("Duplicate")}</button>
+            className="h-8 rounded-md border border-zinc-300 bg-white px-2.5 text-xs font-medium text-zinc-700 hover:border-zinc-400 hover:bg-zinc-50 focus-visible:outline-2 focus-visible:outline-od-accent disabled:opacity-40">{__("Duplicate")}</button>
           <button type="button" disabled={disabled} onClick={onRemove}
-            className="h-7 rounded border border-rose-200 bg-white px-2 text-[11px] font-medium text-rose-600 hover:bg-rose-50">{__("Delete")}</button>
+            className="h-8 rounded-md border border-rose-200 bg-rose-50 px-2.5 text-xs font-medium text-rose-700 hover:border-rose-300 hover:bg-rose-100 focus-visible:outline-2 focus-visible:outline-od-accent disabled:opacity-40">{__("Delete")}</button>
         </div>
       </div>
 
@@ -147,8 +148,8 @@ export const FieldSpecEditorCard: React.FC<FieldSpecEditorCardProps> = ({
                 aria-selected={tab === id}
                 onClick={() => setTab(id)}
                 className={
-                  'h-7 rounded px-2.5 text-xs font-medium ' +
-                  (tab === id ? 'bg-od-accent text-white' : 'border border-zinc-300 bg-white text-zinc-700 hover:bg-zinc-50')
+                  'h-8 rounded-md px-3 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-od-accent ' +
+                  (tab === id ? 'bg-od-accent text-white' : 'border border-zinc-300 bg-white text-zinc-700 hover:border-zinc-400 hover:bg-zinc-50')
                 }
               >
                 {label}
@@ -264,12 +265,12 @@ export const FieldSpecEditorCard: React.FC<FieldSpecEditorCardProps> = ({
                     {field.type === 'select' && (
                       <div className="flex flex-wrap gap-3 text-xs text-zinc-700">
                         <label className="inline-flex items-center gap-1.5">
-                          <input type="checkbox" checked={Boolean(field.multiple)} disabled={disabled}
+                          <input type="checkbox" className="h-4 w-4 shrink-0 rounded border-zinc-300 accent-od-accent" checked={Boolean(field.multiple)} disabled={disabled}
                             onChange={e => update({ multiple: e.target.checked })} />
                           <span>{__("Multiple select")}</span>
                         </label>
                         <label className="inline-flex items-center gap-1.5">
-                          <input type="checkbox" checked={Boolean(field.allow_null)} disabled={disabled}
+                          <input type="checkbox" className="h-4 w-4 shrink-0 rounded border-zinc-300 accent-od-accent" checked={Boolean(field.allow_null)} disabled={disabled}
                             onChange={e => update({ allow_null: e.target.checked })} />
                           <span>{__("Allow empty option")}</span>
                         </label>
@@ -298,7 +299,7 @@ export const FieldSpecEditorCard: React.FC<FieldSpecEditorCardProps> = ({
                       onChange={e => update({ target_types: e.target.value.split(',').map(v => v.trim()).filter(Boolean) })} />
                   </label>
                   <label className="flex items-center gap-2 self-end pb-1 text-xs text-zinc-700">
-                    <input type="checkbox" checked={Boolean(field.multiple)} disabled={disabled}
+                    <input type="checkbox" className="h-4 w-4 shrink-0 rounded border-zinc-300 accent-od-accent" checked={Boolean(field.multiple)} disabled={disabled}
                       onChange={e => update({ multiple: e.target.checked })} />
                     <span>{__("Allow multiple entries")}</span>
                   </label>
@@ -324,12 +325,12 @@ export const FieldSpecEditorCard: React.FC<FieldSpecEditorCardProps> = ({
                     </select>
                   </label>
                   <label className="flex items-center gap-1.5 self-end pb-1 text-xs text-zinc-700">
-                    <input type="checkbox" checked={Boolean(field.multiple)} disabled={disabled}
+                    <input type="checkbox" className="h-4 w-4 shrink-0 rounded border-zinc-300 accent-od-accent" checked={Boolean(field.multiple)} disabled={disabled}
                       onChange={e => update({ multiple: e.target.checked })} />
                     <span>{__("Multiple terms")}</span>
                   </label>
                   <label className="flex items-center gap-1.5 self-end pb-1 text-xs text-zinc-700">
-                    <input type="checkbox" checked={Boolean(field.sync_entry_terms)}
+                    <input type="checkbox" className="h-4 w-4 shrink-0 rounded border-zinc-300 accent-od-accent" checked={Boolean(field.sync_entry_terms)}
                       disabled={disabled || !canSyncEntryTerms}
                       onChange={e => update({ sync_entry_terms: e.target.checked })} />
                     <span>{__("Sync to entry taxonomy")}</span>
@@ -374,23 +375,24 @@ export const FieldSpecEditorCard: React.FC<FieldSpecEditorCardProps> = ({
               <FieldAdvancedSettings field={field} section="general" disabled={disabled} onChange={update} />
 
               {isContainer && depth < 4 && (
-                <div className="space-y-2 rounded border border-zinc-200 bg-white p-2.5">
+                <div className="space-y-2 rounded-lg border border-zinc-200 bg-white p-2.5">
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-xs font-semibold text-zinc-800">
                       {__("Nested sub-fields")} ({subfields.length})
                     </span>
-                    <button
+                    <AdminButton
                       type="button"
+                      variant="secondary"
+                      size="sm"
                       disabled={disabled}
                       onClick={() => {
                         const child = createBlankFieldSpec(subfields, adminOnlyLocation);
                         update({ fields: [...subfields, child] });
                         setLiveStatus(__("Added sub-field."));
                       }}
-                      className="rounded border border-zinc-300 bg-zinc-50 px-2 py-1 text-xs font-medium text-zinc-700 hover:bg-zinc-100"
                     >
                       {__("+ Add sub-field")}
-                    </button>
+                    </AdminButton>
                   </div>
                   <div className="space-y-2">
                     {subfields.map((sub, subIdx) => (
@@ -497,14 +499,14 @@ export const FieldSpecEditorCard: React.FC<FieldSpecEditorCardProps> = ({
                   </label>
                   <div className="flex flex-wrap items-center gap-3 self-end pb-1 text-xs text-zinc-700 sm:col-span-2">
                     <label className="inline-flex items-center gap-1.5">
-                      <input type="checkbox" checked={Boolean(field.show_in_list)}
+                      <input type="checkbox" className="h-4 w-4 shrink-0 rounded border-zinc-300 accent-od-accent" checked={Boolean(field.show_in_list)}
                         disabled={disabled || domain !== 'content' || depth > 0}
                         onChange={e => update({ show_in_list: e.target.checked })} />
                       <span>{__("Show in list column")}</span>
                     </label>
 
                     <label className="inline-flex items-center gap-1.5">
-                      <input type="checkbox" checked={Boolean(field.translatable)}
+                      <input type="checkbox" className="h-4 w-4 shrink-0 rounded border-zinc-300 accent-od-accent" checked={Boolean(field.translatable)}
                         disabled={disabled || domain !== 'options_page' || depth > 0}
                         onChange={e => update({ translatable: e.target.checked })} />
                       <span>{__("Translatable (multilingual)")}</span>

@@ -61,16 +61,17 @@ export const ActivityHistoryPage: React.FC<ActivityHistoryPageProps> = ({ onApiE
 
   return (
     <section className="space-y-4" aria-labelledby="activity-history-heading">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 id="activity-history-heading" className="text-base font-semibold text-zinc-950">
+          <p className="text-xs font-semibold uppercase tracking-widest text-od-accent">{__('Utilities')}</p>
+          <h2 id="activity-history-heading" className="mt-1 text-2xl font-bold tracking-tight text-zinc-950">
             {__('Activity History')}
           </h2>
-          <p className="mt-0.5 text-sm text-zinc-600">
+          <p className="mt-1 text-sm text-zinc-600">
             {__('Audit log of User sign-ins, content edits, and AI Agent actions (retained 90 days / 10,000 entries).')}
           </p>
         </div>
-        <AdminButton variant="secondary" size="sm" disabled={loading} onClick={() => void load()}>
+        <AdminButton variant="secondary" size="sm" loading={loading} onClick={() => void load()}>
           {__('Refresh')}
         </AdminButton>
       </div>
@@ -85,7 +86,7 @@ export const ActivityHistoryPage: React.FC<ActivityHistoryPageProps> = ({ onApiE
           }}
           placeholder={__('Search user, action, or title...')}
           aria-label={__('Search activity')}
-          className="h-9 w-64 rounded-lg border border-zinc-200 bg-white px-3 text-sm text-zinc-900 placeholder:text-zinc-400 focus:border-zinc-900 focus:outline-none"
+          className="h-9 w-full rounded-md border border-zinc-300 bg-white px-3 text-sm text-zinc-900 placeholder:text-zinc-400 focus:border-od-accent focus:outline-none sm:w-64"
         />
         <select
           value={actorType}
@@ -94,7 +95,7 @@ export const ActivityHistoryPage: React.FC<ActivityHistoryPageProps> = ({ onApiE
             setActorType(e.target.value);
           }}
           aria-label={__('Filter by actor')}
-          className="h-9 rounded-lg border border-zinc-200 bg-white px-2.5 text-sm text-zinc-900 focus:border-zinc-900 focus:outline-none"
+          className="h-9 rounded-md border border-zinc-300 bg-white px-2.5 text-sm text-zinc-900 focus:border-od-accent focus:outline-none"
         >
           <option value="">{__('All actors')}</option>
           <option value="user">{__('User')}</option>
@@ -108,7 +109,7 @@ export const ActivityHistoryPage: React.FC<ActivityHistoryPageProps> = ({ onApiE
             setCategory(e.target.value);
           }}
           aria-label={__('Filter by category')}
-          className="h-9 rounded-lg border border-zinc-200 bg-white px-2.5 text-sm text-zinc-900 focus:border-zinc-900 focus:outline-none"
+          className="h-9 rounded-md border border-zinc-300 bg-white px-2.5 text-sm text-zinc-900 focus:border-od-accent focus:outline-none"
         >
           <option value="">{__('All categories')}</option>
           <option value="auth">{__('Access')}</option>
@@ -120,73 +121,75 @@ export const ActivityHistoryPage: React.FC<ActivityHistoryPageProps> = ({ onApiE
         </select>
       </div>
 
-      <div className="w-full overflow-x-auto rounded-xl border border-zinc-200 bg-white">
-        <table className="w-full min-w-[680px] text-left text-xs">
-          <thead className="border-b border-zinc-200 bg-zinc-50 font-semibold uppercase tracking-wider text-zinc-600">
-            <tr>
-              <th className="px-3 py-2">{__('Time')}</th>
-              <th className="px-3 py-2">{__('Actor')}</th>
-              <th className="px-3 py-2">{__('Action')}</th>
-              <th className="px-3 py-2">{__('Target')}</th>
-              <th className="px-3 py-2">{__('Status')}</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-zinc-100">
-            {items.map((item) => {
-              const href = targetHrefForActivity(item);
-              const actorBadge =
-                item.actor_type === 'agent'
-                  ? item.channel === 'mcp'
-                    ? __('Agent (MCP)')
-                    : __('Agent (API)')
-                  : item.actor_type === 'anonymous'
-                    ? __('Anonymous')
-                    : __('User');
-              return (
-                <tr key={item.id} className="hover:bg-zinc-50/70">
-                  <td className="whitespace-nowrap px-3 py-2 font-mono text-zinc-600">
-                    <time dateTime={item.created_at}>{formatSiteDateTime(item.created_at)}</time>
-                  </td>
-                  <td className="px-3 py-2">
-                    <div className="flex items-center gap-1.5">
-                      <AdminBadge tone={item.actor_type === 'agent' ? 'success' : 'neutral'}>
-                        {actorBadge}
-                      </AdminBadge>
-                      <span className="font-medium text-zinc-900">{item.actor_label}</span>
-                    </div>
-                  </td>
-                  <td className="px-3 py-2 text-zinc-700">{describeActivityAction(item, __)}</td>
-                  <td className="px-3 py-2">
-                    {item.target_title ? (
-                      href ? (
-                        <a href={href} className="font-medium text-zinc-900 underline decoration-zinc-300 underline-offset-2 hover:decoration-zinc-900">
-                          {item.target_title}
-                        </a>
-                      ) : (
-                        <span className="font-medium text-zinc-800">{item.target_title}</span>
-                      )
-                    ) : (
-                      <span className="text-zinc-400">—</span>
-                    )}
-                  </td>
-                  <td className="px-3 py-2">
-                    <AdminBadge tone={item.outcome === 'ok' ? 'success' : 'warning'}>
-                      {String(item.http_status)}
-                    </AdminBadge>
-                  </td>
-                </tr>
-              );
-            })}
-            {!loading && items.length === 0 && (
+      {items.length === 0 ? (
+        <div className="rounded-xl border border-dashed border-zinc-200 bg-zinc-50/50 px-4 py-10 text-center text-sm text-zinc-500">
+          {loading ? __('Loading…') : __('No activity recorded yet.')}
+        </div>
+      ) : (
+        <div className="w-full overflow-x-auto rounded-xl border border-zinc-200 bg-white">
+          <table className="w-full min-w-[680px] text-left text-xs">
+            <thead className="border-b border-zinc-200 bg-zinc-50 font-semibold uppercase tracking-wider text-zinc-600">
               <tr>
-                <td colSpan={5} className="p-6 text-center text-zinc-500">
-                  {__('No activity recorded yet.')}
-                </td>
+                <th className="whitespace-nowrap px-3 py-2">{__('Time')}</th>
+                <th className="whitespace-nowrap px-3 py-2">{__('Actor')}</th>
+                <th className="whitespace-nowrap px-3 py-2">{__('Action')}</th>
+                <th className="whitespace-nowrap px-3 py-2">{__('Target')}</th>
+                <th className="whitespace-nowrap px-3 py-2">{__('Status')}</th>
               </tr>
-            )}
-          </tbody>
-        </table>
-      </div>
+            </thead>
+            <tbody className="divide-y divide-zinc-100">
+              {items.map((item) => {
+                const href = targetHrefForActivity(item);
+                const actorBadge =
+                  item.actor_type === 'agent'
+                    ? item.channel === 'mcp'
+                      ? __('Agent (MCP)')
+                      : __('Agent (API)')
+                    : item.actor_type === 'anonymous'
+                      ? __('Anonymous')
+                      : __('User');
+                return (
+                  <tr key={item.id} className="hover:bg-zinc-50/70">
+                    <td className="whitespace-nowrap px-3 py-2 font-mono text-zinc-600">
+                      <time dateTime={item.created_at}>{formatSiteDateTime(item.created_at)}</time>
+                    </td>
+                    <td className="px-3 py-2">
+                      <div className="flex items-center gap-1.5">
+                        <AdminBadge tone={item.actor_type === 'agent' ? 'success' : 'neutral'}>
+                          {actorBadge}
+                        </AdminBadge>
+                        <span className="font-medium text-zinc-900">{item.actor_label}</span>
+                      </div>
+                    </td>
+                    <td className="px-3 py-2 text-zinc-700">{describeActivityAction(item, __)}</td>
+                    <td className="px-3 py-2">
+                      {item.target_title ? (
+                        href ? (
+                          <a
+                            href={href}
+                            className="font-medium text-zinc-900 underline decoration-zinc-300 underline-offset-2 transition-colors hover:text-od-accent hover:decoration-od-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-od-accent"
+                          >
+                            {item.target_title}
+                          </a>
+                        ) : (
+                          <span className="font-medium text-zinc-800">{item.target_title}</span>
+                        )
+                      ) : (
+                        <span className="text-zinc-400">—</span>
+                      )}
+                    </td>
+                    <td className="px-3 py-2">
+                      <AdminBadge tone={item.outcome === 'ok' ? 'success' : 'warning'}>
+                        {String(item.http_status)}
+                      </AdminBadge>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
 
       <div className="flex items-center justify-between text-xs text-zinc-600">
         <span>

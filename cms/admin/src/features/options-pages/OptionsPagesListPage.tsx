@@ -213,16 +213,16 @@ export const OptionsPagesListPage: React.FC<OptionsPagesListPageProps> = ({
     <section className="w-full min-w-0 space-y-5" data-testid="options-pages-list-page">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-widest text-sky-700">
+          <p className="text-xs font-semibold uppercase tracking-widest text-od-accent">
             {__("Content Structure / Options Pages")}
           </p>
-          <h2 className="mt-1 text-2xl font-bold text-zinc-950">{__("Options pages")}</h2>
+          <h2 className="mt-1 text-2xl font-bold tracking-tight text-zinc-950">{__("Options pages")}</h2>
           <p className="text-sm text-zinc-600">
             {__("Create custom settings screens attached to Admin navigation and bind field groups via location rules.")}
           </p>
         </div>
-        <div className="flex gap-2">
-          <AdminButton variant="secondary" size="sm" disabled={busy || loading} onClick={() => void reload()}>
+        <div className="flex flex-wrap items-center gap-2">
+          <AdminButton variant="secondary" size="sm" loading={loading} disabled={busy} onClick={() => void reload()}>
             {__("Reload")}
           </AdminButton>
           {user.role === 'admin' && (
@@ -242,10 +242,10 @@ export const OptionsPagesListPage: React.FC<OptionsPagesListPageProps> = ({
       {error && <AdminAlert tone="error">{error}</AdminAlert>}
       {notice && <AdminAlert tone="success">{notice}</AdminAlert>}
 
-      <div className="grid min-w-0 gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)]">
+      <div className={isNew || activeDef ? 'grid min-w-0 gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)]' : 'min-w-0 space-y-2.5'}>
         <div className="space-y-2.5">
           {!loading && pages.length === 0 && (
-            <p className="rounded-xl border border-zinc-200 bg-white p-4 text-sm text-zinc-500">
+            <p className="rounded-xl border border-dashed border-zinc-300 bg-zinc-50/40 p-6 text-center text-sm text-zinc-500">
               {__("No custom options pages defined yet.")}
             </p>
           )}
@@ -256,10 +256,10 @@ export const OptionsPagesListPage: React.FC<OptionsPagesListPageProps> = ({
                 key={item.page_key}
                 data-options-page-key={item.page_key}
                 className={`rounded-xl border p-3.5 transition-colors ${
-                  active ? 'border-sky-500 bg-sky-50/40' : 'border-zinc-200 bg-white'
+                  active ? 'border-od-accent bg-blue-50/50' : 'border-zinc-200 bg-white'
                 }`}
               >
-                <div className="flex flex-wrap items-start justify-between gap-3">
+                <div className="flex flex-col gap-3">
                   <div className="min-w-0 space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
                       {item.menu_icon && <CoreIconSvg name={item.menu_icon} size={16} className="text-zinc-600" />}
@@ -276,7 +276,7 @@ export const OptionsPagesListPage: React.FC<OptionsPagesListPageProps> = ({
                       )}
                     </div>
                   </div>
-                  <div className="flex flex-wrap gap-1.5">
+                  <div className="flex flex-wrap items-center justify-end gap-1.5 border-t border-zinc-100 pt-2.5">
                     <AdminButton
                       variant="secondary"
                       size="sm"
@@ -319,8 +319,8 @@ export const OptionsPagesListPage: React.FC<OptionsPagesListPageProps> = ({
           })}
         </div>
 
-        <div className="min-w-0">
-          {(isNew || activeDef) && (
+        {(isNew || activeDef) && (
+          <div className="min-w-0">
             <OptionsPageFormCard
               isNew={isNew}
               activeDef={activeDef}
@@ -337,8 +337,8 @@ export const OptionsPagesListPage: React.FC<OptionsPagesListPageProps> = ({
               onSubmit={e => void handleSave(e)}
               onClose={() => void selectItem('')}
             />
-          )}
-        </div>
+          </div>
+        )}
       </div>
 
       {confirmDialogNode}
@@ -369,7 +369,7 @@ export const OptionsPagesListPage: React.FC<OptionsPagesListPageProps> = ({
                 checked={purgeValues}
                 disabled={busy}
                 onChange={e => setPurgeValues(e.target.checked)}
-                className="mt-0.5 h-4 w-4 rounded border-zinc-300"
+                className="mt-0.5 h-4 w-4 shrink-0 rounded border-zinc-300 accent-od-accent"
               />
               <span>{__("Also permanently purge all saved option values for this page")}</span>
             </label>
@@ -386,7 +386,8 @@ export const OptionsPagesListPage: React.FC<OptionsPagesListPageProps> = ({
               <AdminButton
                 type="button"
                 variant="danger"
-                disabled={busy || !csrfToken}
+                loading={busy}
+                disabled={!csrfToken}
                 onClick={() => void confirmDelete()}
               >
                 {busy ? __("Deleting…") : __("Confirm delete")}

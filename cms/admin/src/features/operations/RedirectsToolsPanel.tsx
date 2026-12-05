@@ -41,8 +41,9 @@ export function RedirectsToolsPanel({
   return (
     <section className="space-y-4" data-testid="redirects-tools-panel">
       <div>
-        <h2 className="text-lg font-semibold text-zinc-900">{__('Redirects & 404')}</h2>
-        <p className="text-sm text-zinc-600">{__('Manage manual 301/302 redirect rules, bulk CSV migration, and grouped 404 URLs.')}</p>
+        <p className="text-xs font-semibold uppercase tracking-widest text-od-accent">{__('Utilities')}</p>
+        <h2 className="mt-1 text-2xl font-bold tracking-tight text-zinc-950">{__('Redirects & 404')}</h2>
+        <p className="mt-1 text-sm text-zinc-600">{__('Manage manual 301/302 redirect rules, bulk CSV migration, and grouped 404 URLs.')}</p>
       </div>
 
       <AdminTabs<'redirects' | 'not-found'>
@@ -55,6 +56,7 @@ export function RedirectsToolsPanel({
         ariaLabel={__('Redirects and 404 views')}
         testId="redirects-tools-tabs"
         idPrefix="redirects-tools"
+        wrap
       />
 
       <AdminTabPanel

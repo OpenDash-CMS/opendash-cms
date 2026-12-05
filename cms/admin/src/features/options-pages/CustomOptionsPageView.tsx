@@ -262,13 +262,13 @@ export const CustomOptionsPageView: React.FC<CustomOptionsPageViewProps> = ({
   }
 
   return (
-    <section className="mx-auto w-full min-w-0 max-w-4xl space-y-5" data-testid="custom-options-page-view" data-page-key={pageKey}>
+    <section className="w-full min-w-0 space-y-5" data-testid="custom-options-page-view" data-page-key={pageKey}>
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-widest text-sky-700">
+          <p className="text-xs font-semibold uppercase tracking-widest text-od-accent">
             {__("Options Page")} · <span className="font-mono">custom:{pageKey}</span>
           </p>
-          <h2 className="mt-1 text-2xl font-bold text-zinc-950">
+          <h2 className="mt-1 text-2xl font-bold tracking-tight text-zinc-950">
             {snapshot?.page?.title ?? pageKey}
           </h2>
           {snapshot?.page?.description && (
@@ -343,7 +343,7 @@ export const CustomOptionsPageView: React.FC<CustomOptionsPageViewProps> = ({
               }
               const cardClass = grp.presentation.style === 'seamless'
                 ? 'space-y-3 py-2'
-                : 'space-y-3 rounded-xl border border-zinc-200 bg-white p-5';
+                : 'space-y-3 rounded-xl border border-zinc-200 bg-zinc-50/40 p-5';
 
               return (
                 <section key={grp.group_id} className={cardClass} data-options-group={grp.group_id}>
@@ -401,7 +401,7 @@ export const CustomOptionsPageView: React.FC<CustomOptionsPageViewProps> = ({
 
           {sortedGroups.length > 0 && (
             <div className="flex flex-wrap items-center gap-3">
-              <AdminButton type="submit" variant="primary" disabled={saving || !csrfToken || !dirty}>
+              <AdminButton type="submit" variant="primary" loading={saving} disabled={!csrfToken || !dirty}>
                 {saving ? __("Saving…") : __("Save options")}
               </AdminButton>
               <span className="text-xs text-zinc-500">

@@ -22,7 +22,11 @@ export const BackupToolsPanel: React.FC<BackupToolsPanelProps> = ({
   const [activeTab, setActiveTab] = useState<BackupTabId>('backup');
 
   return (
-    <div className="min-w-0 space-y-5" data-testid="backup-tools-panel">
+    <section className="min-w-0 space-y-5" data-testid="backup-tools-panel">
+      <div>
+        <p className="text-xs font-semibold uppercase tracking-widest text-od-accent">{__('Utilities')}</p>
+        <h2 className="mt-1 text-2xl font-bold tracking-tight text-zinc-950">{__('Backup & restore')}</h2>
+      </div>
       <AdminTabs
         tabs={[
           { id: 'backup', label: __("Backup") },
@@ -33,6 +37,7 @@ export const BackupToolsPanel: React.FC<BackupToolsPanelProps> = ({
         ariaLabel={__("Backup and restore sections")}
         testId="backup-tools-tabs"
         idPrefix="backup-tools"
+        wrap
       />
       <AdminTabPanel
         active={activeTab === 'backup'}
@@ -48,6 +53,6 @@ export const BackupToolsPanel: React.FC<BackupToolsPanelProps> = ({
       >
         <RestorePanel csrfToken={csrfToken} onApiError={onRestoreError} />
       </AdminTabPanel>
-    </div>
+    </section>
   );
 };

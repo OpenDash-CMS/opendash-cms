@@ -18,8 +18,9 @@ interface Props {
   onApiError: (error: unknown) => void;
 }
 
-const FIELD = 'h-9 rounded-md border border-zinc-300 bg-white px-2.5 text-sm text-zinc-900 disabled:opacity-50';
+const FIELD = 'h-9 w-full rounded-md border border-zinc-300 bg-white px-3 text-sm text-zinc-900 focus:border-od-accent focus:outline-none disabled:opacity-50';
 const CELL = 'px-3 py-2';
+const TH = 'whitespace-nowrap px-3 py-2';
 
 function bytesToBase64(bytes: Uint8Array): string {
   let binary = '';
@@ -125,7 +126,7 @@ export function LanguagePacksPanel({ csrfToken, onApiError, onDirtyChange }: Pro
   return (
     <div data-testid="language-packs-section" className="space-y-6">
       <div className="space-y-1">
-        <h3 className="text-lg font-semibold">{__("Gettext language packs (.po / .mo)")}</h3>
+        <h3 className="text-base font-semibold text-zinc-950">{__("Gettext language packs (.po / .mo)")}</h3>
         <p className="text-sm text-zinc-600">
           {__("Upload custom .po or .mo translation files for OpenDash Core, the active theme, or installed plugins. Uploaded .po files are compiled to .mo automatically.")}
         </p>
@@ -134,9 +135,9 @@ export function LanguagePacksPanel({ csrfToken, onApiError, onDirtyChange }: Pro
       {error && <AdminAlert tone="error">{error}</AdminAlert>}
       {notice && <AdminAlert tone="success">{notice}</AdminAlert>}
 
-      <form onSubmit={handleUpload} className="grid gap-3 rounded-lg border border-zinc-200 bg-zinc-50 p-4 sm:grid-cols-4 sm:items-end">
-        <label className="flex flex-col gap-1 text-sm">
-          {__("Package")}
+      <form onSubmit={handleUpload} className="grid gap-3 rounded-xl border border-zinc-200 bg-zinc-50/70 p-4 sm:grid-cols-2 lg:grid-cols-4 sm:items-start">
+        <label className="flex flex-col gap-1 text-xs font-medium text-zinc-700">
+          <span>{__("Package")}</span>
           <select
             className={FIELD}
             data-testid="l10n-pack-target"
@@ -151,27 +152,30 @@ export function LanguagePacksPanel({ csrfToken, onApiError, onDirtyChange }: Pro
             ))}
           </select>
         </label>
-        <label className="flex flex-col gap-1 text-sm">
-          {__("BCP47 code")}
+        <label className="flex flex-col gap-1 text-xs font-medium text-zinc-700">
+          <span>{__("BCP47 code")}</span>
           <LanguageSelector testId="l10n-pack-locale" value={locale} disabled={busy} onChange={code => setLocale(code)} />
         </label>
-        <div className="flex flex-col gap-1 text-sm">
-          <span className="font-medium text-zinc-800">{__("Translation file (.po / .mo)")}</span>
+        <div className="flex flex-col gap-1 text-xs font-medium text-zinc-700">
+          <span>{__("Translation file (.po / .mo)")}</span>
           <UploadFileButton
             accept=".po,.mo"
             testId="l10n-pack-file"
             disabled={busy}
             required
+            size="md"
             buttonLabel={__("Choose file")}
             selectedFileName={file?.name ?? null}
             ariaLabel={__("Translation file (.po / .mo)")}
             onChange={(event) => setFile(event.target.files?.[0] ?? null)}
           />
         </div>
-        <div>
+        <div className="flex items-start sm:pt-5">
           <AdminButton
             type="submit"
             variant="primary"
+            size="md"
+            loading={busy}
             disabled={busy || loading || !selectedTarget || !csrfToken || !file || !locale.trim()}
             data-testid="l10n-pack-upload-submit"
           >
@@ -185,30 +189,31 @@ export function LanguagePacksPanel({ csrfToken, onApiError, onDirtyChange }: Pro
       ) : (
         <div className="space-y-4">
           {domains.map((dom) => (
-            <div key={`${dom.scope}:${dom.domain}`} className="overflow-x-auto rounded-lg border border-zinc-200">
-              <div className="flex items-center justify-between border-b border-zinc-200 bg-zinc-50 px-3 py-2">
-                <div className="flex items-center gap-2 text-sm font-semibold text-zinc-900">
+            <div key={`${dom.scope}:${dom.domain}`} className="overflow-hidden rounded-xl border border-zinc-200 bg-white">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-200 bg-zinc-50 px-3.5 py-2.5">
+                <div className="flex min-w-0 flex-wrap items-center gap-2 text-sm font-semibold text-zinc-900">
                   <span>{dom.name}</span>
                   <AdminBadge tone="neutral">{dom.scope}</AdminBadge>
                   <code className="text-xs text-zinc-500">{dom.domain}</code>
                 </div>
                 {dom.reference_count !== null && (
-                  <span className="text-xs text-zinc-500">
+                  <span className="whitespace-nowrap text-xs text-zinc-500">
                     {__("{{count}} reference strings", { count: dom.reference_count })}
                   </span>
                 )}
               </div>
               {dom.packs.length === 0 ? (
-                <p className="px-3 py-3 text-sm text-zinc-500">{__("No custom or bundled language packs installed.")}</p>
+                <p className="px-3.5 py-4 text-sm text-zinc-500">{__("No custom or bundled language packs installed.")}</p>
               ) : (
-                <table className="w-full text-left text-sm">
+                <div className="overflow-x-auto">
+                <table className="w-full min-w-[520px] text-left text-sm">
                   <thead className="border-b border-zinc-200 bg-zinc-50 text-xs font-semibold text-zinc-600">
                     <tr>
-                      <th className={CELL}>{__("Locale")}</th>
-                      <th className={CELL}>{__("Source")}</th>
-                      <th className={CELL}>{__("Entries")}</th>
-                      <th className={CELL}>{__("Coverage")}</th>
-                      <th className={CELL}>{__("Actions")}</th>
+                      <th className={TH}>{__("Locale")}</th>
+                      <th className={TH}>{__("Source")}</th>
+                      <th className={TH}>{__("Entries")}</th>
+                      <th className={TH}>{__("Coverage")}</th>
+                      <th className={TH}>{__("Actions")}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-zinc-200">
@@ -237,6 +242,7 @@ export function LanguagePacksPanel({ csrfToken, onApiError, onDirtyChange }: Pro
                     ))}
                   </tbody>
                 </table>
+                </div>
               )}
             </div>
           ))}

@@ -16,7 +16,7 @@ export function LanguageSelector({ value, onChange, disabled, testId, excluded =
   const codes = Array.from(new Set([...STANDARD_CODES, ...bootstrap.available_locales.map(item => item.code), ...(value ? [value] : [])]));
   const id=`${testId}-choices`;
   return <span className="flex flex-col gap-1">
-    <input className="h-9 rounded-md border border-zinc-300 bg-white px-2.5 text-sm text-zinc-900" required maxLength={35}
+    <input className="h-9 w-full rounded-md border border-zinc-300 bg-white px-3 text-sm text-zinc-900 focus:border-od-accent focus:outline-none disabled:opacity-50" required maxLength={35}
       list={id} value={value} disabled={disabled} data-testid={testId} placeholder={__("Choose a language")}
       onChange={event=>onChange(event.target.value,languageName(event.target.value,uiLocale))}/>
     <datalist id={id}>{codes.filter(code=>!excluded.includes(code)||code===value).map(code=><option key={code} value={code}>{languageName(code,uiLocale)}</option>)}</datalist>

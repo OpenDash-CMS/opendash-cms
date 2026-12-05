@@ -22,9 +22,15 @@ export function UserAccountModals(props: UserAccountModalsProps) {
   const title = editing ? __("Edit account {{username}}", { username: account.username })
     : __("Change password for {{username}}", { username: account.username });
   return <ModalDialog key={`${editing ? 'edit' : 'reset'}-${account.id}`} title={title}
-    testId={editing ? 'user-edit-dialog' : 'user-reset-dialog'} busy={busy} onClose={onClose}>
+    testId={editing ? 'user-edit-dialog' : 'user-reset-dialog'} busy={busy} onClose={onClose}
+    maxWidthClass="w-[min(32rem,calc(100vw-2rem))]">
     <form onSubmit={editing ? props.onSave : props.onReset} className="space-y-4">
-      <h3 className="text-base font-semibold text-zinc-950">{title} (v{account.version})</h3>
+      <div className="flex items-start justify-between gap-2">
+        <h3 className="text-base font-semibold text-zinc-950">{title} (v{account.version})</h3>
+        <AdminButton type="button" variant="ghost" size="sm" disabled={busy} onClick={onClose} aria-label={__("Close")}>
+          ×
+        </AdminButton>
+      </div>
       <p className="text-xs text-zinc-500">{__("Changing a username, role or password will revoke active sessions for that account.")}</p>
       {error && <AdminAlert tone="error">{error}</AdminAlert>}
       {props.notice && <AdminAlert tone="success">{props.notice}</AdminAlert>}
@@ -45,7 +51,7 @@ export function UserAccountModals(props: UserAccountModalsProps) {
         onPassword={props.onPassword} onConfirmation={props.onConfirmation} disabled={busy} />}
       <div className="flex flex-wrap justify-end gap-2">
         <AdminButton type="button" variant="secondary" disabled={busy} onClick={onClose}>{__("Cancel")}</AdminButton>
-        <AdminButton type="submit" variant="primary" disabled={busy || !csrfToken || conflict}>
+        <AdminButton type="submit" variant="primary" loading={busy} disabled={!csrfToken || conflict}>
           {editing ? __("Save changes") : __("Reset password")}
         </AdminButton>
       </div>

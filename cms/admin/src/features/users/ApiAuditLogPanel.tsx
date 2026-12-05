@@ -32,43 +32,42 @@ export const ApiAuditLogPanel: React.FC<ApiAuditLogPanelProps> = ({ onApiError }
     <div className="space-y-2 pt-2">
       <div className="flex items-center justify-between gap-2">
         <h4 className="text-sm font-semibold text-zinc-900">{__('Recent AI & API Activity')}</h4>
-        <AdminButton variant="secondary" size="sm" disabled={loading} onClick={() => void refresh()}>
+        <AdminButton variant="secondary" size="sm" loading={loading} onClick={() => void refresh()}>
           {__('Refresh')}
         </AdminButton>
       </div>
-      <div className="w-full overflow-x-auto rounded-xl border border-zinc-200 bg-white">
-        <table className="w-full min-w-[520px] text-left text-xs">
-          <thead className="border-b border-zinc-200 bg-zinc-50 font-semibold uppercase tracking-wider text-zinc-600">
-            <tr>
-              <th className="px-3 py-2">{__('Token')}</th>
-              <th className="px-3 py-2">{__('Method')}</th>
-              <th className="px-3 py-2">{__('Target')}</th>
-              <th className="px-3 py-2">{__('Status')}</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-zinc-100">
-            {items.map((entry, idx) => (
-              <tr key={`${entry.timestamp}-${entry.token_id}-${idx}`} className="hover:bg-zinc-50/70">
-                <td className="px-3 py-2 font-mono text-zinc-700">{entry.token_prefix}...</td>
-                <td className="px-3 py-2 font-medium text-zinc-900">{entry.method}</td>
-                <td className="px-3 py-2 font-mono text-zinc-700">{entry.target}</td>
-                <td className="px-3 py-2">
-                  <AdminBadge tone={entry.outcome === 'ok' ? 'success' : 'neutral'}>
-                    {String(entry.status)}
-                  </AdminBadge>
-                </td>
-              </tr>
-            ))}
-            {!loading && items.length === 0 && (
+      {items.length === 0 ? (
+        <div className="rounded-xl border border-dashed border-zinc-200 bg-zinc-50/50 px-4 py-8 text-center text-sm text-zinc-500">
+          {loading ? __('Loading…') : __('No AI or API write activity recorded yet.')}
+        </div>
+      ) : (
+        <div className="w-full overflow-x-auto rounded-xl border border-zinc-200 bg-white">
+          <table className="w-full min-w-[520px] text-left text-xs">
+            <thead className="border-b border-zinc-200 bg-zinc-50 font-semibold uppercase tracking-wider text-zinc-600">
               <tr>
-                <td colSpan={4} className="p-4 text-center text-zinc-500">
-                  {__('No AI or API write activity recorded yet.')}
-                </td>
+                <th className="whitespace-nowrap px-3 py-2">{__('Token')}</th>
+                <th className="whitespace-nowrap px-3 py-2">{__('Method')}</th>
+                <th className="whitespace-nowrap px-3 py-2">{__('Target')}</th>
+                <th className="whitespace-nowrap px-3 py-2">{__('Status')}</th>
               </tr>
-            )}
-          </tbody>
-        </table>
-      </div>
+            </thead>
+            <tbody className="divide-y divide-zinc-100">
+              {items.map((entry, idx) => (
+                <tr key={`${entry.timestamp}-${entry.token_id}-${idx}`} className="hover:bg-zinc-50/70">
+                  <td className="px-3 py-2 font-mono text-zinc-700">{entry.token_prefix}...</td>
+                  <td className="px-3 py-2 font-medium text-zinc-900">{entry.method}</td>
+                  <td className="px-3 py-2 font-mono text-zinc-700">{entry.target}</td>
+                  <td className="px-3 py-2">
+                    <AdminBadge tone={entry.outcome === 'ok' ? 'success' : 'neutral'}>
+                      {String(entry.status)}
+                    </AdminBadge>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
     </div>
   );
 };

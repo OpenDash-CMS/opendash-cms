@@ -45,6 +45,8 @@ export function mailProviderDisplayLabel(provider: MailProviderKind): string {
   }
 }
 
+const FIELD = 'h-9 w-full rounded-md border border-zinc-300 bg-white px-3 text-sm text-zinc-900 focus:border-od-accent focus:outline-none disabled:opacity-50';
+
 export function EmailProviderFields({
   provider,
   host,
@@ -88,7 +90,7 @@ export function EmailProviderFields({
                 value={host}
                 onChange={(e) => onHostChange(e.target.value)}
                 placeholder="smtp.example.com"
-                className="h-9 w-full rounded-md border border-zinc-300 bg-white px-2.5 text-sm text-zinc-900"
+                className={FIELD}
               />
             </label>
             <label className="flex flex-col gap-1 text-xs font-medium text-zinc-700">
@@ -99,7 +101,7 @@ export function EmailProviderFields({
                 max={65535}
                 value={portInput}
                 onChange={(e) => onPortInputChange(e.target.value)}
-                className="h-9 w-full rounded-md border border-zinc-300 bg-white px-2.5 text-sm text-zinc-900"
+                className={FIELD}
               />
             </label>
           </div>
@@ -116,7 +118,7 @@ export function EmailProviderFields({
                     onPortInputChange(mode === 'starttls' ? '587' : '465');
                   }
                 }}
-                className="h-9 w-full rounded-md border border-zinc-300 bg-white px-2.5 text-sm text-zinc-900"
+                className={FIELD}
               >
                 <option value="starttls">{__("Required STARTTLS (port 587)")}</option>
                 <option value="implicit_tls">{__("Implicit TLS (port 465)")}</option>
@@ -128,7 +130,7 @@ export function EmailProviderFields({
                 type="text"
                 value={username}
                 onChange={(e) => onUsernameChange(e.target.value)}
-                className="h-9 w-full rounded-md border border-zinc-300 bg-white px-2.5 text-sm text-zinc-900"
+                className={FIELD}
               />
             </label>
           </div>
@@ -144,7 +146,7 @@ export function EmailProviderFields({
                   value={mailgunDomain}
                   onChange={(e) => onMailgunDomainChange(e.target.value)}
                   placeholder="mg.example.com"
-                  className="h-9 w-full rounded-md border border-zinc-300 bg-white px-2.5 text-sm text-zinc-900"
+                  className={FIELD}
                 />
               </label>
               <label className="flex flex-col gap-1 text-xs font-medium text-zinc-700">
@@ -152,7 +154,7 @@ export function EmailProviderFields({
                 <select
                   value={mailgunRegion}
                   onChange={(e) => onMailgunRegionChange(e.target.value as MailgunRegion)}
-                  className="h-9 w-full rounded-md border border-zinc-300 bg-white px-2.5 text-sm text-zinc-900"
+                  className={FIELD}
                 >
                   <option value="us">{__("US (api.mailgun.net)")}</option>
                   <option value="eu">{__("EU (api.eu.mailgun.net)")}</option>
@@ -161,7 +163,7 @@ export function EmailProviderFields({
             </div>
           )}
           {endpointUrl && (
-            <p className="rounded-md border border-zinc-200 bg-zinc-50 px-3 py-2 text-xs text-zinc-600">
+            <p className="rounded-lg border border-zinc-200 bg-zinc-50 px-3 py-2 text-xs text-zinc-600">
               {__("Fixed HTTPS endpoint:")}{' '}<code className="font-mono text-zinc-800">{endpointUrl}</code>
             </p>
           )}
@@ -184,7 +186,7 @@ export function EmailProviderFields({
           <select
             value={credentialMode}
             onChange={(e) => onCredentialModeChange(e.target.value as PasswordUpdateMode)}
-            className="h-9 w-full rounded-md border border-zinc-300 bg-white px-2.5 text-sm text-zinc-900"
+            className={FIELD}
           >
             <option value="keep">
               {isSmtp ? __("Keep current password") : __("Keep current API key")}
@@ -205,7 +207,7 @@ export function EmailProviderFields({
               value={credentialValue}
               onChange={(e) => onCredentialValueChange(e.target.value)}
               autoComplete="new-password"
-              className="h-9 w-full rounded-md border border-zinc-300 bg-white px-2.5 text-sm text-zinc-900"
+              className={FIELD}
             />
           </label>
         )}

@@ -57,6 +57,7 @@ export const PluginCodeEditor: React.FC<PluginCodeEditorProps> = ({
   const [writablePlugin, setWritablePlugin] = useState(false);
   const [readonlyReason, setReadonlyReason] = useState<string | null>(null);
   const [pluginEnabled, setPluginEnabled] = useState(false);
+  const [pluginLoaded, setPluginLoaded] = useState(false);
   const [selectedPath, setSelectedPath] = useState<string | null>(null);
   const [savedContent, setSavedContent] = useState('');
   const [draftContent, setDraftContent] = useState('');
@@ -117,6 +118,7 @@ export const PluginCodeEditor: React.FC<PluginCodeEditorProps> = ({
   const loadPluginTree = useCallback(async (pid: string, preferredFile?: string) => {
     if (!pid) return;
     setLoading(true);
+    setPluginLoaded(false);
     setErrorMsg('');
     setConflictLatest(null);
     try {
@@ -125,6 +127,7 @@ export const PluginCodeEditor: React.FC<PluginCodeEditorProps> = ({
       setWritablePlugin(list.editable);
       setReadonlyReason(list.readonly_reason);
       setPluginEnabled(list.enabled);
+      setPluginLoaded(true);
       const target =
         (preferredFile && list.files.find(f => f.path === preferredFile)) ??
         list.files.find(f => f.path === 'plugin.js') ??
@@ -140,6 +143,15 @@ export const PluginCodeEditor: React.FC<PluginCodeEditorProps> = ({
         setEtag(null);
       }
     } catch (err) {
+      setFiles([]);
+      setWritablePlugin(false);
+      setReadonlyReason(null);
+      setPluginEnabled(false);
+      setSelectedPath(null);
+      setSavedContent('');
+      setDraftContent('');
+      setEtag(null);
+      setPluginLoaded(false);
       reportError(err, __('Could not load plugin files.'));
     } finally {
       setLoading(false);
@@ -147,7 +159,16 @@ export const PluginCodeEditor: React.FC<PluginCodeEditorProps> = ({
   }, [openFile, reportError]);
 
   useEffect(() => {
-    if (selectedPluginId) void loadPluginTree(selectedPluginId);
+    if (selectedPluginId) {
+      void loadPluginTree(selectedPluginId);
+    } else {
+      setFiles([]);
+      setPluginLoaded(false);
+      setSelectedPath(null);
+      setSavedContent('');
+      setDraftContent('');
+      setEtag(null);
+    }
   }, [selectedPluginId, loadPluginTree]);
 
   const guardDirty = (action: () => void) => {
@@ -277,10 +298,13 @@ export const PluginCodeEditor: React.FC<PluginCodeEditorProps> = ({
   const emptyDiagnostics: TemplateDiagnostic[] = [];
 
   return (
-    <section className="space-y-4" data-testid="plugin-code-editor-page">
+    <section className="min-w-0 space-y-5" data-testid="plugin-code-editor-page">
+      <header>
+        <p className="text-xs font-semibold uppercase tracking-widest text-od-accent">{__('System')}</p>
+        <h2 className="mt-1 text-2xl font-bold tracking-tight text-zinc-950">{__('Plugin code editor')}</h2>
+      </header>
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-200 pb-3">
-        <div className="flex flex-wrap items-center gap-3">
-          <h2 className="text-base font-semibold text-zinc-900">{__('Plugin code editor')}</h2>
+        <div className="flex flex-wrap items-center gap-2.5">
           {editablePlugins.length > 0 && (
             <select
               aria-label={__('Select plugin')}
@@ -290,7 +314,7 @@ export const PluginCodeEditor: React.FC<PluginCodeEditorProps> = ({
                 const nextId = e.target.value;
                 guardDirty(() => onNavigateHash(`#/plugins/${encodeURIComponent(nextId)}/code`));
               }}
-              className="rounded-md border border-zinc-300 bg-white px-2.5 py-1.5 text-sm text-zinc-900"
+              className="h-9 w-full rounded-md border border-zinc-300 bg-white px-3 text-sm text-zinc-900 focus:border-od-accent focus:outline-none sm:w-auto sm:min-w-[220px]"
             >
               {editablePlugins.map(p => (
                 <option key={p.id} value={p.id}>
@@ -299,21 +323,23 @@ export const PluginCodeEditor: React.FC<PluginCodeEditorProps> = ({
               ))}
             </select>
           )}
-          <AdminBadge tone={pluginEnabled ? 'success' : 'neutral'}>
-            {pluginEnabled ? __('Enabled') : __('Disabled')}
-          </AdminBadge>
+          {pluginLoaded && (
+            <AdminBadge tone={pluginEnabled ? 'success' : 'neutral'}>
+              {pluginEnabled ? __('Enabled') : __('Disabled')}
+            </AdminBadge>
+          )}
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <AdminButton variant="secondary" size="sm" onClick={() => guardDirty(() => onNavigateHash('#/plugins'))}>
             {__('Back to Plugins')}
           </AdminButton>
-          <AdminButton variant="secondary" size="sm" loading={validating} disabled={!selectedPluginId || !csrfToken || saving} onClick={() => void handleValidate()} data-testid="plugin-editor-validate-btn">
+          <AdminButton variant="secondary" size="sm" loading={validating} disabled={!pluginLoaded || !selectedPluginId || !csrfToken || saving} onClick={() => void handleValidate()} data-testid="plugin-editor-validate-btn">
             {__('Validate')}
           </AdminButton>
           <AdminButton variant="secondary" size="sm" loading={reloading} disabled={!writablePlugin || !csrfToken || saving} onClick={() => guardDirty(() => void handleReloadDisk())} data-testid="plugin-editor-reload-btn">
             {__('Reload from Disk')}
           </AdminButton>
-          <AdminButton variant="danger" size="sm" disabled={!canDeleteFile || saving || deleting} onClick={() => setConfirmDeleteOpen(true)} data-testid="plugin-editor-delete-btn">
+          <AdminButton variant="danger" size="sm" loading={deleting} disabled={!canDeleteFile || saving || deleting} onClick={() => setConfirmDeleteOpen(true)} data-testid="plugin-editor-delete-btn">
             {__('Delete')}
           </AdminButton>
           <AdminButton variant="primary" size="sm" loading={saving} disabled={!canWriteFile || !dirty} onClick={() => void handleSave()} data-testid="plugin-editor-save-btn">
@@ -332,16 +358,16 @@ export const PluginCodeEditor: React.FC<PluginCodeEditorProps> = ({
       {notice && <AdminAlert tone="success">{notice}</AdminAlert>}
 
       {!selectedPluginId && !loading ? (
-        <div className="rounded-lg border border-dashed border-zinc-300 bg-zinc-50 p-8 text-center text-sm text-zinc-600">
+        <div className="rounded-xl border border-dashed border-zinc-300 bg-zinc-50/40 p-8 text-center text-sm text-zinc-600">
           {__('No folder plugins found on disk.')}
         </div>
-      ) : (
+      ) : !pluginLoaded && !loading && errorMsg ? null : (
         <div className="flex flex-col gap-4 lg:flex-row">
-          <aside className="w-full shrink-0 space-y-3 rounded-lg border border-zinc-200 bg-zinc-50/70 p-3 lg:w-64">
-            <div className="text-xs font-semibold uppercase tracking-wide text-zinc-500">
+          <aside className="flex w-full flex-col gap-2.5 rounded-xl border border-zinc-200 bg-zinc-50/70 p-3 lg:h-[34rem] lg:w-72 lg:shrink-0">
+            <div className="text-xs font-semibold uppercase tracking-wide text-zinc-600">
               {__('Plugin files')}
             </div>
-            <ul className="space-y-1">
+            <ul className="m-0 max-h-60 list-none space-y-0.5 overflow-y-auto pl-0 pr-0.5 lg:max-h-none lg:min-h-0 lg:flex-1">
               {files.map(file => {
                 const active = file.path === selectedPath;
                 return (
@@ -351,12 +377,11 @@ export const PluginCodeEditor: React.FC<PluginCodeEditorProps> = ({
                       data-testid={`plugin-file-${file.path}`}
                       disabled={loading || saving || deleting || reloading}
                       onClick={() => guardDirty(() => void openFile(selectedPluginId, file.path, file))}
-                      className={`flex w-full items-center justify-between rounded px-2 py-1.5 text-left font-mono text-xs ${
-                        active ? 'bg-zinc-900 text-white' : 'text-zinc-800 hover:bg-zinc-200/70'
+                      className={`flex w-full items-center justify-between gap-1.5 rounded-md px-2 py-1 text-left font-mono text-xs transition-colors focus-visible:outline-2 focus-visible:outline-od-accent ${
+                        active ? 'bg-od-accent/10 font-medium text-od-accent' : 'text-zinc-700 hover:bg-zinc-200/70'
                       }`}
                     >
-                      <span className="truncate">{file.path}</span>
-                      {active && dirty && <span className="ml-1 text-amber-300">*</span>}
+                      <span className="truncate" title={file.path}>{file.path}{active && dirty ? ' *' : ''}</span>
                     </button>
                   </li>
                 );
@@ -371,7 +396,7 @@ export const PluginCodeEditor: React.FC<PluginCodeEditorProps> = ({
                   placeholder={__('e.g. assets/widget.css')}
                   aria-label={__('New plugin file path')}
                   data-testid="plugin-editor-new-file-input"
-                  className="w-full rounded border border-zinc-300 bg-white px-2 py-1 font-mono text-xs text-zinc-900"
+                  className="h-8 w-full rounded-md border border-zinc-300 bg-white px-2.5 font-mono text-xs text-zinc-900 placeholder:text-zinc-400 focus:border-od-accent focus:outline-none disabled:opacity-50"
                 />
                 <AdminButton type="submit" variant="secondary" size="sm" disabled={!newFilePath.trim() || saving} data-testid="plugin-editor-new-file-btn">
                   {__('Add file')}

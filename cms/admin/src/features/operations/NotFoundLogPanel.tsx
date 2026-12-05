@@ -252,7 +252,7 @@ export function NotFoundLogPanel({
       )}
 
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
           <input
             type="search"
             value={q}
@@ -262,7 +262,7 @@ export function NotFoundLogPanel({
             }}
             placeholder={__('Search 404 path or referrer…')}
             data-testid="not-found-search-input"
-            className="w-64 rounded-md border border-zinc-300 px-3 py-1.5 text-sm text-zinc-900 focus:border-od-accent focus:outline-none"
+            className="h-9 w-full rounded-md border border-zinc-300 bg-white px-3 text-sm text-zinc-900 placeholder:text-zinc-400 focus:border-od-accent focus:outline-none sm:w-64"
           />
           <select
             value={sort}
@@ -271,7 +271,7 @@ export function NotFoundLogPanel({
               setSort(e.target.value as NotFoundSort);
             }}
             data-testid="not-found-sort-select"
-            className="rounded-md border border-zinc-300 bg-white px-2.5 py-1.5 text-sm text-zinc-900"
+            className="h-9 rounded-md border border-zinc-300 bg-white px-2.5 text-sm text-zinc-900 focus:border-od-accent focus:outline-none"
           >
             <option value="hits_desc">{__('Most hits')}</option>
             <option value="recent_desc">{__('Most recent')}</option>
@@ -345,44 +345,44 @@ export function NotFoundLogPanel({
       </div>
 
       {loading && <p role="status" className="text-sm text-zinc-500">{__("Loading…")}</p>}
-      <div className="overflow-x-auto rounded-lg border border-zinc-200 bg-white">
-        <table className="w-full border-collapse text-left text-sm">
-          <thead className="border-b border-zinc-200 bg-zinc-50 text-xs font-medium text-zinc-600">
-            <tr>
-              <th className="w-8 px-3 py-2.5">
-                <input
-                  type="checkbox"
-                  checked={allOnPageSelected}
-                  aria-label={__('Select all 404 logs on this page')}
-                  onChange={(e) => {
-                    if (!data) return;
-                    setSelectedIds(e.target.checked ? data.items.map((i) => i.id) : []);
-                  }}
-                />
-              </th>
-              <th className="px-3 py-2.5">{__('Requested Path')}</th>
-              <th className="px-3 py-2.5">{__('Hits')}</th>
-              <th className="px-3 py-2.5">{__('Last Seen')}</th>
-              <th className="px-3 py-2.5">{__('First Seen')}</th>
-              <th className="px-3 py-2.5">{__('Referrer / User-Agent')}</th>
-              <th className="px-3 py-2.5 text-right">{__('Actions')}</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-zinc-100">
-            {!data || data.items.length === 0 ? (
+      {!data || data.items.length === 0 ? (
+        <div className="rounded-xl border border-dashed border-zinc-200 bg-zinc-50/50 px-4 py-10 text-center text-sm text-zinc-500">
+          {loading ? __('Loading…') : __('No 404 logs recorded yet.')}
+        </div>
+      ) : (
+        <div className="overflow-x-auto rounded-xl border border-zinc-200 bg-white">
+          <table className="w-full min-w-[760px] border-collapse text-left text-sm">
+            <thead className="border-b border-zinc-200 bg-zinc-50 text-xs font-medium text-zinc-600">
               <tr>
-                <td colSpan={7} className="px-3 py-6 text-center text-sm text-zinc-500">
-                  {loading ? __('Loading…') : __('No 404 logs recorded yet.')}
-                </td>
+                <th className="w-8 px-3 py-2.5">
+                  <input
+                    type="checkbox"
+                    checked={allOnPageSelected}
+                    aria-label={__('Select all 404 logs on this page')}
+                    className="h-4 w-4 rounded border-zinc-300 accent-od-accent"
+                    onChange={(e) => {
+                      if (!data) return;
+                      setSelectedIds(e.target.checked ? data.items.map((i) => i.id) : []);
+                    }}
+                  />
+                </th>
+                <th className="whitespace-nowrap px-3 py-2.5">{__('Requested Path')}</th>
+                <th className="whitespace-nowrap px-3 py-2.5">{__('Hits')}</th>
+                <th className="whitespace-nowrap px-3 py-2.5">{__('Last Seen')}</th>
+                <th className="whitespace-nowrap px-3 py-2.5">{__('First Seen')}</th>
+                <th className="whitespace-nowrap px-3 py-2.5">{__('Referrer / User-Agent')}</th>
+                <th className="whitespace-nowrap px-3 py-2.5 text-right">{__('Actions')}</th>
               </tr>
-            ) : (
-              data.items.map((item) => (
+            </thead>
+            <tbody className="divide-y divide-zinc-100">
+              {data.items.map((item) => (
                 <tr key={item.id} className="hover:bg-zinc-50/70">
                   <td className="px-3 py-2.5">
                     <input
                       type="checkbox"
                       checked={selectedIds.includes(item.id)}
                       aria-label={__('Select 404 log {{path}}', { path: item.path })}
+                      className="h-4 w-4 rounded border-zinc-300 accent-od-accent"
                       onChange={(e) => {
                         setSelectedIds((prev) =>
                           e.target.checked ? [...prev, item.id] : prev.filter((id) => id !== item.id),
@@ -420,11 +420,11 @@ export function NotFoundLogPanel({
                     </div>
                   </td>
                 </tr>
-              ))
-            )}
-          </tbody>
-        </table>
-      </div>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
 
       {data && data.total > 0 && (
         <div className="flex items-center justify-between text-xs text-zinc-600">

@@ -2,6 +2,7 @@ import { ModalDialog } from '../../components/ModalDialog.tsx';
 import React from 'react';
 import { useI18n } from '../../i18n/index.tsx';
 import { AdminAlert, AdminBadge, AdminButton } from '../../components/AdminPrimitives.tsx';
+import { UploadFileButton } from '../../components/UploadFileButton.tsx';
 import {
   importRedirectsCsv,
   type ConflictPolicy,
@@ -49,6 +50,7 @@ export function CsvImportModal({
 }: CsvImportModalProps) {
   const { __, _x } = useI18n();
   const [preview, setPreview] = React.useState<CsvImportResponse | null>(null);
+  const [selectedFileName, setSelectedFileName] = React.useState<string | null>(null);
   const [localError, setLocalError] = React.useState<string | null>(null);
   const [busyMode, setBusyMode] = React.useState<'preview' | 'commit' | null>(null);
 
@@ -57,6 +59,7 @@ export function CsvImportModal({
     e.target.value = '';
     if (!file) return;
     if (file.size > MAX_CSV_BYTES) {
+      setSelectedFileName(null);
       setLocalError(__('Selected CSV file or payload exceeds the 2 MiB limit.'));
       setPreview(null);
       return;
@@ -64,10 +67,12 @@ export function CsvImportModal({
     const text = await file.text();
     const bytes = new TextEncoder().encode(text).length;
     if (bytes > MAX_CSV_BYTES) {
+      setSelectedFileName(null);
       setLocalError(__('Selected CSV file or payload exceeds the 2 MiB limit.'));
       setPreview(null);
       return;
     }
+    setSelectedFileName(file.name);
     setLocalError(null);
     setPreview(null);
     onChange({ csvText: text });
@@ -132,13 +137,13 @@ export function CsvImportModal({
 
   return (
     <ModalDialog testId="csv-import-modal" title={__("Import redirects CSV")} busy={busyMode !== null} onClose={onClose}>
-      <div className="flex max-h-[90vh] w-full max-w-3xl flex-col rounded-xl border border-zinc-200 bg-white p-5 shadow-xl">
+      <div className="flex max-h-[calc(90vh-2.5rem)] w-full flex-col">
         <div className="mb-4 flex items-center justify-between gap-2">
           <h2 className="text-base font-semibold text-zinc-900">
             {__('Import Redirects from CSV')}
           </h2>
-          <AdminButton variant="ghost" size="sm" onClick={onClose} disabled={busyMode !== null}>
-            {_x('Cancel', 'redirects')}
+          <AdminButton variant="ghost" size="sm" onClick={onClose} disabled={busyMode !== null} aria-label={__('Close')}>
+            ×
           </AdminButton>
         </div>
 
@@ -150,15 +155,18 @@ export function CsvImportModal({
               <label htmlFor="csv-file-input" className="mb-1 block text-xs font-medium text-zinc-700">
                 {__('Choose .csv file (max 2 MiB / 5,000 rows)')}
               </label>
-              <input
+              <UploadFileButton
                 id="csv-file-input"
-                type="file"
                 accept=".csv,text/csv"
+                disabled={busyMode !== null}
+                buttonLabel={__('Choose file')}
+                selectedFileName={selectedFileName}
+                ariaLabel={__('Choose .csv file (max 2 MiB / 5,000 rows)')}
+                testId="csv-file-input"
+                size="md"
                 onChange={(e) => {
                   void handleFileChange(e);
                 }}
-                data-testid="csv-file-input"
-                className="block w-full text-xs text-zinc-700 file:mr-2 file:rounded-md file:border file:border-zinc-300 file:bg-white file:px-2.5 file:py-1.5 file:text-xs file:font-medium hover:file:bg-zinc-50"
               />
             </div>
 
@@ -175,7 +183,7 @@ export function CsvImportModal({
                   onChange({ conflictPolicy: e.target.value as ConflictPolicy });
                 }}
                 data-testid="csv-conflict-policy"
-                className="w-full rounded-md border border-zinc-300 bg-white px-3 py-1.5 text-sm text-zinc-900 focus:border-od-accent focus:outline-none"
+                className="h-9 w-full rounded-md border border-zinc-300 bg-white px-3 text-sm text-zinc-900 focus:border-od-accent focus:outline-none"
               >
                 <option value="skip">{__('Skip existing rules')}</option>
                 <option value="overwrite">{__('Overwrite existing rules (keep hits)')}</option>
@@ -222,8 +230,8 @@ export function CsvImportModal({
                   })}
                 </div>
               )}
-              <div className="max-h-56 overflow-auto rounded border border-zinc-200 bg-white">
-                <table className="w-full border-collapse text-left text-xs">
+              <div className="max-h-56 overflow-auto rounded-lg border border-zinc-200 bg-white">
+                <table className="w-full min-w-[540px] border-collapse text-left text-xs">
                   <thead className="sticky top-0 bg-zinc-100 text-zinc-600">
                     <tr>
                       <th className="px-2 py-1.5">#</th>

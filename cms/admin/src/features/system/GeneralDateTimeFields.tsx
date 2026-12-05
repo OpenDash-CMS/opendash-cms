@@ -11,7 +11,7 @@ import { __ } from '../../i18n/index.tsx';
 
 const FIELD_CLASS =
   'h-9 w-full max-w-xl rounded-md border border-zinc-300 bg-white px-3 text-sm text-zinc-900 ' +
-  'focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-od-accent';
+  'focus:border-od-accent focus:outline-none disabled:opacity-50';
 
 const WINTER_SAMPLE = new Date('2026-01-15T14:30:05Z');
 const SUMMER_SAMPLE = new Date('2026-07-15T14:30:05Z');
@@ -153,7 +153,7 @@ export function GeneralDateTimeFields({
       </div>
 
       <div
-        className="max-w-xl rounded-lg border border-zinc-200 bg-zinc-50 p-3.5 text-sm text-zinc-700"
+        className="max-w-xl rounded-xl border border-zinc-200 bg-zinc-50 p-3.5 text-sm text-zinc-700"
         data-testid="timezone-preview"
       >
         <h3 className="text-xs font-semibold uppercase tracking-wider text-zinc-500">

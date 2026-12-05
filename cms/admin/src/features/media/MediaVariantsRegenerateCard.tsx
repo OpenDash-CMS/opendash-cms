@@ -30,7 +30,8 @@ export const MediaVariantsRegenerateCard: React.FC<MediaVariantsRegenerateCardPr
   const confirmActionMessage = useAdminConfirm();
   const { __ } = useI18n();
   const [status, setStatus] = useState<MediaVariantsStatus | null>(null);
-  const [running, setRunning] = useState(false);
+  const [runMode, setRunMode] = useState<'missing' | 'force' | null>(null);
+  const running = runMode !== null;
   const [cancelling, setCancelling] = useState(false);
   const [activeRunId, setActiveRunId] = useState<string | null>(null);
   const [progress, setProgress] = useState<{
@@ -95,7 +96,7 @@ export const MediaVariantsRegenerateCard: React.FC<MediaVariantsRegenerateCardPr
     }
 
     stopRequestedRef.current = false;
-    setRunning(true);
+    setRunMode(force ? 'force' : 'missing');
     setNotice('');
     setError('');
     setProgress(null);
@@ -172,7 +173,7 @@ export const MediaVariantsRegenerateCard: React.FC<MediaVariantsRegenerateCardPr
       }
     } finally {
       if (mountedRef.current) {
-        setRunning(false);
+        setRunMode(null);
         void loadStatus();
         onCompleted?.();
       }
@@ -184,16 +185,17 @@ export const MediaVariantsRegenerateCard: React.FC<MediaVariantsRegenerateCardPr
   return (
     <details open={running || (status?.pending_images ?? 0) > 0}
       className={compact
-        ? 'rounded-xl border border-zinc-200 bg-white p-3.5 space-y-3'
-        : 'rounded-xl border border-zinc-200 bg-white p-4 space-y-3'}
+        ? 'rounded-xl border border-zinc-200 bg-zinc-50/50 p-3.5 space-y-3'
+        : 'rounded-xl border border-zinc-200 bg-zinc-50/50 p-4 space-y-3'}
       aria-label={__("Responsive image variant regeneration")}
     >
-      <summary>{__("Responsive image variants")}</summary>
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <summary className="cursor-pointer select-none rounded-md text-sm font-semibold text-zinc-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-od-accent">
+        {__("Responsive image variants")}
+      </summary>
+      <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
         <div>
-          <h3 className="text-sm font-semibold text-zinc-950">{__("Responsive image variants")}</h3>
           {status ? (
-            <p className="mt-0.5 text-xs text-zinc-600">
+            <p className="text-xs text-zinc-600">
               {__("Ready {{value1}}/{{value2}} images · Pending {{value3}} · Variant disk usage {{value4}}", {
                 value1: status.ready_images,
                 value2: status.total_images,
@@ -202,13 +204,14 @@ export const MediaVariantsRegenerateCard: React.FC<MediaVariantsRegenerateCardPr
               })}
             </p>
           ) : (
-            <p className="mt-0.5 text-xs text-zinc-500">{__("Loading variant status…")}</p>
+            <p className="text-xs text-zinc-500">{__("Loading variant status…")}</p>
           )}
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <AdminButton
             variant="secondary"
             size="sm"
+            loading={runMode === 'missing'}
             disabled={!csrfToken || running || (status?.pending_images === 0)}
             onClick={() => void runRegenerate(false)}
           >
@@ -217,6 +220,7 @@ export const MediaVariantsRegenerateCard: React.FC<MediaVariantsRegenerateCardPr
           <AdminButton
             variant="secondary"
             size="sm"
+            loading={runMode === 'force'}
             disabled={!csrfToken || running || (status?.total_images === 0)}
             onClick={() => void runRegenerate(true)}
           >
@@ -226,7 +230,8 @@ export const MediaVariantsRegenerateCard: React.FC<MediaVariantsRegenerateCardPr
             <AdminButton
               variant="danger"
               size="sm"
-              disabled={!csrfToken || cancelling}
+              loading={cancelling}
+              disabled={!csrfToken}
               onClick={() => void handleCancelRun(trackedActiveRunId)}
             >
               {cancelling ? __("Stopping…") : __("Stop")}
@@ -249,7 +254,7 @@ export const MediaVariantsRegenerateCard: React.FC<MediaVariantsRegenerateCardPr
       {progress && progress.failedIds.length > 0 && (
         <AdminAlert tone="warning">
           {__("Failed media IDs:")}{' '}
-          <code className="font-mono text-xs">{progress.failedIds.slice(0, 10).join(', ')}</code>
+          <code className="break-all font-mono text-xs">{progress.failedIds.slice(0, 10).join(', ')}</code>
         </AdminAlert>
       )}
       {notice && <AdminAlert tone="success">{notice}</AdminAlert>}

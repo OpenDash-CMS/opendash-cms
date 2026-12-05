@@ -20,7 +20,7 @@ import {
 import {
   type TaxonomyDefsTabId, type Props, type FormValues, type DefinitionsDraft,
   definitionDrafts, draftScope, keysEqual, getConfiguredTaxonomies, selectedKeys, blank, fromDefinition,
-  settingsFromForm, buttonClass, failure, termsHash,
+  settingsFromForm, failure, termsHash,
 } from './taxonomyDefinitionsHelpers.ts';
 import { TaxonomySettingsPanel } from './TaxonomySettingsPanel.tsx';
 
@@ -408,11 +408,11 @@ export function TaxonomyDefinitionsPage({ user, siteInstanceId, csrfToken, onApi
   return <section className="w-full min-w-0 space-y-5" data-testid="taxonomy-definitions-page">
     <header className="flex flex-wrap items-center justify-between gap-3">
       <div>
-        <p className="text-xs font-semibold uppercase tracking-widest text-sky-700">{__("Content / Configuration")}</p>
-        <h2 className="mt-1 text-2xl font-bold">{__("Taxonomy")}</h2>
-        <p className="text-sm text-slate-600">{__("Create grouping types, manage terms and select applicable content types.")}</p>
+        <p className="text-xs font-semibold uppercase tracking-widest text-od-accent">{__("Content / Configuration")}</p>
+        <h2 className="mt-1 text-2xl font-bold tracking-tight text-zinc-950">{__("Taxonomy")}</h2>
+        <p className="text-sm text-zinc-600">{__("Create grouping types, manage terms and select applicable content types.")}</p>
       </div>
-      <button className={buttonClass} type="button" disabled={busy || loading} onClick={async () => {
+      <AdminButton variant="secondary" size="sm" loading={loading} disabled={busy} onClick={async () => {
         if (dirty && !(await confirmActionMessage(__("Discard unsaved changes and reload?")))) return;
         const requestEpoch = ++eligibilityRequestEpochRef.current;
         if (scope) definitionDrafts.delete(scope);
@@ -433,7 +433,7 @@ export function TaxonomyDefinitionsPage({ user, siteInstanceId, csrfToken, onApi
           if (mountedRef.current && requestEpoch === eligibilityRequestEpochRef.current)
             setEligibilityLoading(false);
         }); }
-      }}>{__("Reload")}</button>
+      }}>{__("Reload")}</AdminButton>
     </header>
     {error && <AdminAlert tone="error">{error}</AdminAlert>}
     {notice && <AdminAlert tone="success">{notice}</AdminAlert>}
@@ -460,13 +460,14 @@ export function TaxonomyDefinitionsPage({ user, siteInstanceId, csrfToken, onApi
       ariaLabel={__("Taxonomy configuration sections")}
       testId="taxonomy-definitions-tabs"
       idPrefix="taxonomy-defs"
+      wrap
     />
     <AdminTabPanel
       active={activeTab === 'definitions'}
       id="taxonomy-defs-panel-definitions"
       labelledBy="taxonomy-defs-tab-definitions"
     >
-      <div className="grid min-w-0 gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
+      <div className={isNew || active || missingDefinition ? 'grid min-w-0 gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)]' : 'min-w-0 space-y-2'}>
         <div className="min-w-0 space-y-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="text-sm font-semibold text-zinc-950">{__("Definitions ({{count}}/64)", { count: definitions.length })}</h3>
@@ -474,14 +475,14 @@ export function TaxonomyDefinitionsPage({ user, siteInstanceId, csrfToken, onApi
               onClick={() => choose('__new__')}>{__("+ Add taxonomy")}</AdminButton>}
           </div>
           {ordered.map(item => <div key={item.key} className={`rounded-xl border p-3.5 transition-colors ${activeKey === item.key ? 'border-od-accent bg-blue-50/50' : 'border-zinc-200 bg-white'}`}>
-            <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-col gap-2.5">
               <div className="min-w-0">
                 <p className="break-words text-sm font-semibold text-zinc-950">{metadataLabel(item, 'label', item.label)} <span className="font-normal text-zinc-500">({item.key})</span></p>
                 <p className="mt-0.5 text-xs text-zinc-500">{item.hierarchical ? __("Hierarchical") : __("Flat")} · {item.public ? __("Public") : __("Private")} · {item.owner.kind} · v{item.version}</p>
                 {item.provider_status !== 'active' || item.declaration_state !== 'declared' ?
                   <p className="mt-0.5 text-xs text-amber-800">{__("Provider {{status}}, declaration {{state}}; data is retained.", { status: item.provider_status, state: item.declaration_state })}</p> : null}
               </div>
-              <div className="flex gap-1.5">
+              <div className="flex flex-wrap items-center justify-end gap-1.5 border-t border-zinc-100 pt-2.5">
                 <AdminButton variant="secondary" size="sm" disabled={busy} onClick={() => choose(item.key)}>{__("Configuration")}</AdminButton>
                 <AdminButton variant="secondary" size="sm" disabled={busy} onClick={async () => {
                   if (dirty && !(await confirmActionMessage(__("There are unsaved changes. Leave this page?")))) return;
@@ -491,15 +492,15 @@ export function TaxonomyDefinitionsPage({ user, siteInstanceId, csrfToken, onApi
             </div>
           </div>)}
         </div>
-        <div className="min-w-0 space-y-4">
-          {(isNew || active || missingDefinition) && <form onSubmit={event => void saveDefinition(event)} className="space-y-4 rounded-xl border border-zinc-200 bg-white p-4">
+        {(isNew || active || missingDefinition) && <div className="min-w-0 space-y-4">
+          <form onSubmit={event => void saveDefinition(event)} className="space-y-4 rounded-xl border border-zinc-200 bg-zinc-50/40 p-4 sm:p-5">
             <h3 className="text-sm font-semibold text-zinc-950">{isNew ? __("Create definition") : __("Edit {{value1}}", { value1: active?.key ?? activeKey })}</h3>
             <TaxonomyIdentityFields key={activeKey} form={form} isNew={isNew} disabled={busy || !canEdit}
               onChange={patch => setForm(previous => ({ ...previous, ...patch }))} />
-            <label className="flex items-center gap-2 text-sm text-zinc-800"><input type="checkbox" checked={form.hierarchical}
+            <label className="flex items-center gap-2 text-sm text-zinc-800"><input type="checkbox" className="h-4 w-4 shrink-0 rounded border-zinc-300 accent-od-accent" checked={form.hierarchical}
               disabled={busy || !canEdit || active?.owner.kind === 'core'} onChange={event => setForm(previous => ({ ...previous, hierarchical: event.target.checked }))}/>
               {__("Allow parent/child hierarchy (up to 8 levels)")}</label>
-            <label className="flex items-center gap-2 text-sm text-zinc-800"><input type="checkbox" checked={form.public}
+            <label className="flex items-center gap-2 text-sm text-zinc-800"><input type="checkbox" className="h-4 w-4 shrink-0 rounded border-zinc-300 accent-od-accent" checked={form.public}
               disabled={busy || !canEdit} onChange={event => setForm(previous => ({ ...previous, public: event.target.checked }))}/>
               {__("Allow public visibility")}</label>
             <TaxonomySettingsPanel isNew={isNew} form={form} allContentTypes={types} termsForDefaultSelect={activeTerms} disabled={busy || !canEdit} onPatch={patch => setForm(prev => ({ ...prev, ...patch }))} />
@@ -512,15 +513,15 @@ export function TaxonomyDefinitionsPage({ user, siteInstanceId, csrfToken, onApi
                 onClick={() => void rebaseDefinition()}>{__("Review latest version and retain edited fields")}</AdminButton>
             </AdminAlert>}
             <div className="flex flex-wrap gap-2">
-              <AdminButton type="submit" variant="primary" disabled={busy || !csrfToken || !canEdit || conflict || (!isNew && !configDirty)}>
+              <AdminButton type="submit" variant="primary" size="md" loading={busy} disabled={!csrfToken || !canEdit || conflict || (!isNew && !configDirty)}>
                 {busy ? __("Saving…") : __("Save definition")}</AdminButton>
               {canDelete && <AdminButton variant="danger" disabled={busy || !csrfToken || conflict} onClick={() => void remove()}>{__("Delete")}</AdminButton>}
               {missingDefinition && <AdminButton variant="secondary" onClick={() => choose('')}>
                 {__("Discard input whose save target no longer exists")}
               </AdminButton>}
             </div>
-          </form>}
-        </div>
+          </form>
+        </div>}
       </div>
     </AdminTabPanel>
     <AdminTabPanel
@@ -528,11 +529,11 @@ export function TaxonomyDefinitionsPage({ user, siteInstanceId, csrfToken, onApi
       id="taxonomy-defs-panel-eligibility"
       labelledBy="taxonomy-defs-tab-eligibility"
     >
-      <div className="max-w-2xl space-y-3 rounded-xl border border-zinc-200 bg-white p-5">
+      <div className="space-y-4 pt-1">
         <h3 className="text-sm font-semibold text-zinc-950">{__("Associate taxonomies with content types")}</h3>
         <label className="flex flex-col gap-1 text-xs font-medium text-zinc-700">
           <span>{__("Content type")}</span>
-          <select className="h-9 w-full max-w-md rounded-md border border-zinc-300 bg-white px-2.5 text-sm text-zinc-900 disabled:opacity-50" value={typeKey} disabled={busy || eligibilityLoading || loading}
+          <select className="h-9 w-full max-w-md rounded-md border border-zinc-300 bg-white px-2.5 text-sm text-zinc-900 focus-visible:outline-2 focus-visible:outline-od-accent disabled:opacity-50" value={typeKey} disabled={busy || eligibilityLoading || loading}
             onChange={async event => {
               if (eligibleDirty && !(await confirmActionMessage(__("Discard unsaved taxonomy changes?")))) return;
               recoveredRef.current = null;
@@ -543,9 +544,9 @@ export function TaxonomyDefinitionsPage({ user, siteInstanceId, csrfToken, onApi
           </select>
         </label>
         {eligibilityLoading && <p role="status" className="text-xs text-zinc-500">{__("Loading eligibility configuration…")}</p>}
-        <div className="grid gap-2.5 sm:grid-cols-2">
+        <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
           {!eligibilityLoading && definitions.map(item => <label key={item.key} className="flex items-start gap-2 rounded-lg border border-zinc-200 bg-zinc-50/40 p-3 text-sm text-zinc-800 hover:border-zinc-300">
-            <input type="checkbox" className="mt-1" checked={eligible.includes(item.key)}
+            <input type="checkbox" className="mt-0.5 h-4 w-4 shrink-0 rounded border-zinc-300 accent-od-accent" checked={eligible.includes(item.key)}
               disabled={!typeEditable || busy || eligibilityLoading || eligibilityConflict}
               onChange={event => setEligible(previous => event.target.checked
                 ? [...previous, item.key] : previous.filter(key => key !== item.key))}/>
@@ -564,8 +565,8 @@ export function TaxonomyDefinitionsPage({ user, siteInstanceId, csrfToken, onApi
           <p role="status" className="text-xs text-amber-700">{__("Configured taxonomies are missing from the list. They are retained to avoid unintentionally losing associations.")}</p>}
         {definitions.some(item => eligible.includes(item.key) && !configuredEffective.includes(item.key)) &&
           <p role="status" className="text-xs text-amber-700">{__("Inactive taxonomies do not appear in the picker, but configuration is retained for when the provider becomes active again.")}</p>}
-        <AdminButton variant="primary" onClick={() => void saveEligibility()}
-          disabled={!typeEditable || !csrfToken || !eligibleDirty || busy || eligibilityLoading ||
+        <AdminButton variant="primary" size="md" loading={busy} onClick={() => void saveEligibility()}
+          disabled={!typeEditable || !csrfToken || !eligibleDirty || eligibilityLoading ||
             eligibilityConflict || eligibilityTypeVersion === null || eligibilityVersionMismatch}>{__("Save applicable types")}</AdminButton>
         {!typeEditable && typeKey && <p className="text-xs text-zinc-500">{__("Only admins can edit applicable taxonomies for valid CPTs (except Section).")}</p>}
       </div>
