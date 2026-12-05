@@ -3719,6 +3719,42 @@
       "vi": "default_term_in_use: Không thể xóa term mặc định của phân loại.",
       "line": null,
       "placeholder_policy": "No format placeholders."
+    },
+    {
+      "id": "8df4ba6ed838cb09a59afbe6",
+      "file": "cms/admin/src/features/commerce/ProductCommerceCard.tsx",
+      "kind": "metadata-literal",
+      "source": "title: 'Default'",
+      "consumer": "cms/admin/src/features/commerce/ProductCommerceCard.tsx:30",
+      "disposition": "authored",
+      "reason": "Default acts as the persistent canonical variant title for single-variant Simple products stored in product_variants."
+    },
+    {
+      "id": "380d640d93ab2faeb27eb6bc",
+      "file": "cms/admin/src/features/commerce/ProductCommerceCard.tsx",
+      "kind": "metadata-literal",
+      "source": "title: 'Default'",
+      "consumer": "cms/admin/src/features/commerce/ProductCommerceCard.tsx:48",
+      "disposition": "authored",
+      "reason": "Default acts as the persistent canonical variant title when switching back from Variable to Simple product."
+    },
+    {
+      "id": "9ffe554d37640091c43b1286",
+      "file": "cms/admin/src/features/commerce/useProductCommerceDraft.ts",
+      "kind": "metadata-literal",
+      "source": "title: 'Default'",
+      "consumer": "cms/admin/src/features/commerce/useProductCommerceDraft.ts:20",
+      "disposition": "authored",
+      "reason": "Default initializes the canonical Simple variant title stored in product_variants."
+    },
+    {
+      "id": "c601b5973d662d4760a10689",
+      "file": "cms/crates/opendash-core/src/commerce/pricing.rs",
+      "kind": "rust-error",
+      "source": "Err(\"coupon_min_subtotal_not_met\"",
+      "consumer": "cms/crates/opendash-core/src/commerce/pricing.rs:243",
+      "disposition": "internal-only",
+      "reason": "Internal sentinel returned from pure cart pricing helpers; localized ApiError handling lives in storage::commerce::discounts."
     }
   ]
 }

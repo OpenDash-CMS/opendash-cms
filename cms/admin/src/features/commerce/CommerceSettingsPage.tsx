@@ -1,0 +1,408 @@
+import React, { useCallback, useEffect, useState } from 'react';
+import { __ } from '../../i18n/index.tsx';
+import {
+  getCommerceSettings,
+  listCommerceShippingZones,
+  putCommerceSettings,
+  putCommerceShippingZones,
+  type CommerceSettingsV1,
+  type ShippingRateKind,
+  type ShippingZoneInput,
+} from '../../api/commerce.ts';
+import { CommerceToggleCard } from './CommerceToggleCard.tsx';
+
+interface CommerceSettingsPageProps {
+  csrfToken: string | null;
+  onStatusChanged: () => void;
+  onApiError: (error: unknown, fallback: string) => void;
+}
+
+const VND_PRESET = { code: 'VND', symbol: '₫', symbol_position: 'after' as const, decimal_digits: 0, thousand_sep: '.', decimal_sep: ',' };
+const USD_PRESET = { code: 'USD', symbol: '$', symbol_position: 'before' as const, decimal_digits: 2, thousand_sep: ',', decimal_sep: '.' };
+
+export const CommerceSettingsPage: React.FC<CommerceSettingsPageProps> = ({
+  csrfToken,
+  onStatusChanged,
+  onApiError,
+}) => {
+  const [enabled, setEnabled] = useState(false);
+  const [version, setVersion] = useState(1);
+  const [settings, setSettings] = useState<CommerceSettingsV1 | null>(null);
+  const [zones, setZones] = useState<ShippingZoneInput[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    try {
+      const [snap, zRes] = await Promise.all([
+        getCommerceSettings(),
+        listCommerceShippingZones(),
+      ]);
+      setEnabled(snap.enabled);
+      setVersion(snap.version);
+      setSettings(snap.settings);
+      setZones(
+        zRes.zones.map(z => ({
+          id: z.id,
+          name: z.name,
+          countries: z.countries,
+          active: z.active,
+          rates: z.rates.map(r => ({
+            id: r.id,
+            label: r.label,
+            kind: r.kind,
+            amount_minor: r.amount_minor,
+            min_subtotal_minor: r.min_subtotal_minor,
+            min_weight_grams: r.min_weight_grams,
+            max_weight_grams: r.max_weight_grams,
+            active: r.active,
+          })),
+        })),
+      );
+    } catch (err) {
+      onApiError(err, __("Could not load commerce settings."));
+    } finally {
+      setLoading(false);
+    }
+  }, [onApiError]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  const handleSaveAll = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!csrfToken || !settings || saving) return;
+    setSaving(true);
+    setNotice(null);
+    try {
+      const saved = await putCommerceSettings(settings, version, csrfToken);
+      setSettings(saved.settings);
+      setVersion(saved.version);
+      await putCommerceShippingZones(zones, csrfToken);
+      setNotice(__("Commerce settings and shipping zones saved."));
+      await load();
+    } catch (err) {
+      onApiError(err, __("Could not save commerce settings."));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  if (loading || !settings) {
+    return <p className="text-sm text-zinc-500">{__("Loading commerce settings…")}</p>;
+  }
+
+  return (
+    <div className="space-y-6" data-testid="commerce-settings-page">
+      <div>
+        <h2 className="text-xl font-semibold text-zinc-950">{__("Commerce Settings")}</h2>
+        <p className="text-sm text-zinc-600">{__("Configure store status, currency, VAT tax, checkout, VietQR bank transfer, and shipping zones.")}</p>
+      </div>
+
+      <CommerceToggleCard
+        enabled={enabled}
+        csrfToken={csrfToken}
+        onStatusChanged={() => {
+          onStatusChanged();
+          void load();
+        }}
+        onApiError={onApiError}
+      />
+
+      {notice && (
+        <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-900" role="status">
+          {notice}
+        </div>
+      )}
+
+      <form onSubmit={e => void handleSaveAll(e)} className="space-y-6">
+        <section className="rounded-xl border border-zinc-200 bg-white p-5 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="text-base font-semibold text-zinc-950">{__("Currency")}</h3>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={() => setSettings(s => (s ? { ...s, currency: VND_PRESET } : s))}
+                className="rounded border border-zinc-300 px-2.5 py-1 text-xs font-medium text-zinc-700"
+              >
+                {__("Preset: VND")}
+              </button>
+              <button
+                type="button"
+                onClick={() => setSettings(s => (s ? { ...s, currency: USD_PRESET } : s))}
+                className="rounded border border-zinc-300 px-2.5 py-1 text-xs font-medium text-zinc-700"
+              >
+                {__("Preset: USD")}
+              </button>
+            </div>
+          </div>
+          <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+            <label className="flex flex-col gap-1 text-xs font-medium text-zinc-700">
+              <span>{__("Currency code")}</span>
+              <input
+                type="text"
+                maxLength={3}
+                value={settings.currency.code}
+                onChange={e => setSettings({ ...settings, currency: { ...settings.currency, code: e.target.value.toUpperCase() } })}
+                data-testid="settings-currency-code"
+                className="h-9 rounded-md border border-zinc-300 px-3 text-sm"
+              />
+            </label>
+            <label className="flex flex-col gap-1 text-xs font-medium text-zinc-700">
+              <span>{__("Symbol")}</span>
+              <input
+                type="text"
+                value={settings.currency.symbol}
+                onChange={e => setSettings({ ...settings, currency: { ...settings.currency, symbol: e.target.value } })}
+                className="h-9 rounded-md border border-zinc-300 px-3 text-sm"
+              />
+            </label>
+            <label className="flex flex-col gap-1 text-xs font-medium text-zinc-700">
+              <span>{__("Symbol position")}</span>
+              <select
+                value={settings.currency.symbol_position}
+                onChange={e => setSettings({ ...settings, currency: { ...settings.currency, symbol_position: e.target.value as 'before' | 'after' } })}
+                className="h-9 rounded-md border border-zinc-300 px-3 text-sm"
+              >
+                <option value="after">{__("After")}</option>
+                <option value="before">{__("Before")}</option>
+              </select>
+            </label>
+            <label className="flex flex-col gap-1 text-xs font-medium text-zinc-700">
+              <span>{__("Decimal digits")}</span>
+              <input
+                type="number"
+                min={0}
+                max={4}
+                value={settings.currency.decimal_digits}
+                onChange={e => setSettings({ ...settings, currency: { ...settings.currency, decimal_digits: Number(e.target.value) || 0 } })}
+                className="h-9 rounded-md border border-zinc-300 px-3 text-sm"
+              />
+            </label>
+          </div>
+        </section>
+
+        <section className="rounded-xl border border-zinc-200 bg-white p-5 space-y-4">
+          <h3 className="text-base font-semibold text-zinc-950">{__("Tax & Checkout")}</h3>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+            <label className="flex flex-col gap-1 text-xs font-medium text-zinc-700">
+              <span>{__("Tax mode")}</span>
+              <select
+                value={settings.tax.mode}
+                onChange={e => setSettings({ ...settings, tax: { ...settings.tax, mode: e.target.value as CommerceSettingsV1['tax']['mode'] } })}
+                className="h-9 rounded-md border border-zinc-300 px-3 text-sm"
+              >
+                <option value="none">{__("Disabled")}</option>
+                <option value="exclusive">{__("Exclusive (added at checkout)")}</option>
+                <option value="inclusive">{__("Inclusive (included in price)")}</option>
+              </select>
+            </label>
+            <label className="flex flex-col gap-1 text-xs font-medium text-zinc-700">
+              <span>{__("Tax rate (bps, 1000 = 10%)")}</span>
+              <input
+                type="number"
+                min={0}
+                max={10000}
+                value={settings.tax.default_rate_bps}
+                onChange={e => setSettings({ ...settings, tax: { ...settings.tax, default_rate_bps: Number(e.target.value) || 0 } })}
+                className="h-9 rounded-md border border-zinc-300 px-3 text-sm"
+              />
+            </label>
+            <label className="flex flex-col gap-1 text-xs font-medium text-zinc-700">
+              <span>{__("Order prefix")}</span>
+              <input
+                type="text"
+                value={settings.checkout.order_prefix}
+                onChange={e => setSettings({ ...settings, checkout: { ...settings.checkout, order_prefix: e.target.value } })}
+                className="h-9 rounded-md border border-zinc-300 px-3 text-sm"
+              />
+            </label>
+          </div>
+        </section>
+
+        <section className="rounded-xl border border-zinc-200 bg-white p-5 space-y-4">
+          <h3 className="text-base font-semibold text-zinc-950">{__("Payment Methods (COD & VietQR)")}</h3>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <label className="flex items-center gap-2 text-sm text-zinc-800">
+              <input
+                type="checkbox"
+                checked={settings.payments.cod_enabled}
+                onChange={e => setSettings({ ...settings, payments: { ...settings.payments, cod_enabled: e.target.checked } })}
+              />
+              <span>{__("Enable Cash on Delivery (COD)")}</span>
+            </label>
+            <label className="flex items-center gap-2 text-sm text-zinc-800">
+              <input
+                type="checkbox"
+                checked={settings.payments.bank_transfer_enabled}
+                onChange={e => setSettings({ ...settings, payments: { ...settings.payments, bank_transfer_enabled: e.target.checked } })}
+              />
+              <span>{__("Enable Bank Transfer (VietQR)")}</span>
+            </label>
+            <label className="flex flex-col gap-1 text-xs font-medium text-zinc-700">
+              <span>{__("Napas Bank BIN (6 digits)")}</span>
+              <input
+                type="text"
+                value={settings.payments.bank_bin}
+                onChange={e => setSettings({ ...settings, payments: { ...settings.payments, bank_bin: e.target.value } })}
+                placeholder={__("970436")}
+                data-testid="settings-bank-bin"
+                className="h-9 rounded-md border border-zinc-300 px-3 text-sm"
+              />
+            </label>
+            <label className="flex flex-col gap-1 text-xs font-medium text-zinc-700">
+              <span>{__("Bank name")}</span>
+              <input
+                type="text"
+                value={settings.payments.bank_name}
+                onChange={e => setSettings({ ...settings, payments: { ...settings.payments, bank_name: e.target.value } })}
+                placeholder={__("Vietcombank")}
+                data-testid="settings-bank-name"
+                className="h-9 rounded-md border border-zinc-300 px-3 text-sm"
+              />
+            </label>
+            <label className="flex flex-col gap-1 text-xs font-medium text-zinc-700">
+              <span>{__("Bank account number")}</span>
+              <input
+                type="text"
+                value={settings.payments.account_number}
+                onChange={e => setSettings({ ...settings, payments: { ...settings.payments, account_number: e.target.value } })}
+                data-testid="settings-account-number"
+                className="h-9 rounded-md border border-zinc-300 px-3 text-sm"
+              />
+            </label>
+            <label className="flex flex-col gap-1 text-xs font-medium text-zinc-700">
+              <span>{__("Account holder name")}</span>
+              <input
+                type="text"
+                value={settings.payments.account_name}
+                onChange={e => setSettings({ ...settings, payments: { ...settings.payments, account_name: e.target.value } })}
+                data-testid="settings-account-name"
+                className="h-9 rounded-md border border-zinc-300 px-3 text-sm"
+              />
+            </label>
+          </div>
+        </section>
+
+        <section className="rounded-xl border border-zinc-200 bg-white p-5 space-y-4">
+          <div className="flex items-center justify-between">
+            <h3 className="text-base font-semibold text-zinc-950">{__("Shipping Zones & Rates")}</h3>
+            <button
+              type="button"
+              onClick={() => setZones(prev => [
+                ...prev,
+                { name: 'Vietnam', countries: ['VN'], active: true, rates: [{ label: __("Standard shipping"), kind: 'flat', amount_minor: 30000, min_subtotal_minor: 0, min_weight_grams: 0, max_weight_grams: null, active: true }] },
+              ])}
+              className="rounded border border-zinc-300 px-3 py-1 text-xs font-medium text-zinc-700"
+            >
+              {__("+ Add zone")}
+            </button>
+          </div>
+          {zones.map((z, zi) => (
+            <div key={zi} className="rounded-lg border border-zinc-200 p-4 space-y-3">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                <label className="flex flex-col gap-1 text-xs font-medium text-zinc-700">
+                  <span>{__("Zone name")}</span>
+                  <input
+                    type="text"
+                    value={z.name}
+                    onChange={e => setZones(prev => prev.map((item, idx) => (idx === zi ? { ...item, name: e.target.value } : item)))}
+                    className="h-8 rounded border border-zinc-300 px-2.5 text-sm"
+                  />
+                </label>
+                <label className="flex flex-col gap-1 text-xs font-medium text-zinc-700">
+                  <span>{__("Country codes (comma-separated or *)")}</span>
+                  <input
+                    type="text"
+                    value={z.countries.join(', ')}
+                    onChange={e => {
+                      const cc = e.target.value.split(',').map(s => s.trim().toUpperCase()).filter(Boolean);
+                      setZones(prev => prev.map((item, idx) => (idx === zi ? { ...item, countries: cc.length ? cc : ['*'] } : item)));
+                    }}
+                    className="h-8 rounded border border-zinc-300 px-2.5 text-sm"
+                  />
+                </label>
+                <div className="flex items-end justify-end gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setZones(prev => prev.map((item, idx) => (idx === zi ? {
+                      ...item,
+                      rates: [...item.rates, { label: __("Flat rate"), kind: 'flat', amount_minor: 25000, min_subtotal_minor: 0, min_weight_grams: 0, max_weight_grams: null, active: true }],
+                    } : item)))}
+                    className="rounded border border-zinc-300 px-2.5 py-1 text-xs font-medium"
+                  >
+                    {__("+ Add rate")}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setZones(prev => prev.filter((_, idx) => idx !== zi))}
+                    className="rounded border border-rose-300 px-2.5 py-1 text-xs font-medium text-rose-700"
+                  >
+                    {__("Remove zone")}
+                  </button>
+                </div>
+              </div>
+              {z.rates.map((r, ri) => (
+                <div key={ri} className="grid grid-cols-1 gap-2 rounded bg-zinc-50 p-2.5 sm:grid-cols-5">
+                  <input
+                    type="text"
+                    value={r.label}
+                    aria-label={__("Rate label")}
+                    onChange={e => setZones(prev => prev.map((zone, idx) => (idx === zi ? { ...zone, rates: zone.rates.map((rt, rIdx) => (rIdx === ri ? { ...rt, label: e.target.value } : rt)) } : zone)))}
+                    className="h-8 rounded border border-zinc-300 bg-white px-2 text-xs"
+                  />
+                  <select
+                    value={r.kind}
+                    aria-label={__("Rate kind")}
+                    onChange={e => setZones(prev => prev.map((zone, idx) => (idx === zi ? { ...zone, rates: zone.rates.map((rt, rIdx) => (rIdx === ri ? { ...rt, kind: e.target.value as ShippingRateKind } : rt)) } : zone)))}
+                    className="h-8 rounded border border-zinc-300 bg-white px-2 text-xs"
+                  >
+                    <option value="flat">{__("Flat rate")}</option>
+                    <option value="free_over_subtotal">{__("Free over subtotal")}</option>
+                    <option value="local_pickup">{__("Local pickup")}</option>
+                    <option value="weight_tier">{__("Weight tier")}</option>
+                  </select>
+                  <input
+                    type="number"
+                    min={0}
+                    value={r.amount_minor}
+                    aria-label={__("Shipping fee")}
+                    onChange={e => setZones(prev => prev.map((zone, idx) => (idx === zi ? { ...zone, rates: zone.rates.map((rt, rIdx) => (rIdx === ri ? { ...rt, amount_minor: Number(e.target.value) || 0 } : rt)) } : zone)))}
+                    className="h-8 rounded border border-zinc-300 bg-white px-2 text-xs"
+                  />
+                  <input
+                    type="number"
+                    min={0}
+                    value={r.min_subtotal_minor}
+                    aria-label={__("Min subtotal")}
+                    onChange={e => setZones(prev => prev.map((zone, idx) => (idx === zi ? { ...zone, rates: zone.rates.map((rt, rIdx) => (rIdx === ri ? { ...rt, min_subtotal_minor: Number(e.target.value) || 0 } : rt)) } : zone)))}
+                    className="h-8 rounded border border-zinc-300 bg-white px-2 text-xs"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setZones(prev => prev.map((zone, idx) => (idx === zi ? { ...zone, rates: zone.rates.filter((_, rIdx) => rIdx !== ri) } : zone)))}
+                    className="h-8 rounded border border-rose-200 px-2 text-xs text-rose-700"
+                  >
+                    {__("Remove")}
+                  </button>
+                </div>
+              ))}
+            </div>
+          ))}
+        </section>
+
+        <button
+          type="submit"
+          disabled={saving || !csrfToken}
+          data-testid="commerce-settings-save"
+          className="inline-flex h-10 items-center rounded-md bg-od-accent px-5 text-sm font-semibold text-white hover:bg-od-accent-hover disabled:opacity-50"
+        >
+          {saving ? __("Saving…") : __("Save Commerce Settings")}
+        </button>
+      </form>
+    </div>
+  );
+};

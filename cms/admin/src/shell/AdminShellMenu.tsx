@@ -65,6 +65,7 @@ export function buildMenuTree(
   cptTaxonomies: Record<string, Array<{ key: string; label: string }>> = {},
   optionsPages: OptionsPageMenuItem[] = [],
   pluginPages: PluginAdminPageItem[] = [],
+  commerceEnabled: boolean = false,
 ): ParentMenuItem[] {
   const customTypes = cptTypes
     .filter(
@@ -73,6 +74,7 @@ export function buildMenuTree(
         ct.descriptor.key !== 'page' &&
         ct.descriptor.key !== 'section' &&
         ct.descriptor.key !== 'pattern' &&
+        ct.descriptor.key !== 'product' &&
         ct.descriptor.settings?.show_in_menu !== false,
     )
     .slice()
@@ -165,6 +167,26 @@ export function buildMenuTree(
         ],
       };
     }),
+    ...(commerceEnabled
+      ? [
+          {
+            id: 'commerce',
+            label: __("Commerce"),
+            icon: 'commerce',
+            hash: '#/commerce/products',
+            group: 'content' as const,
+            children: [
+              { label: __("Products"), hash: '#/commerce/products' },
+              { label: __("Add product"), hash: '#/cpt/product/new' },
+              { label: __("Categories"), hash: '#/cpt/product/taxonomy/product_cat' },
+              { label: __("Tags"), hash: '#/cpt/product/taxonomy/product_tag' },
+              { label: __("Orders"), hash: '#/commerce/orders' },
+              { label: __("Discounts"), hash: '#/commerce/discounts', adminOnly: true },
+              { label: __("Store settings"), hash: '#/commerce/settings', adminOnly: true },
+            ],
+          },
+        ]
+      : []),
     ...visibleOptionsPages
       .filter(page => !(page.parent_menu === 'settings' && isAdmin) && !(page.parent_menu === 'appearance' && isAdmin))
       .filter(page => !(page.parent_menu === 'appearance' && !isAdmin && !isActiveDeclaredOptionsPage(page)))
@@ -329,6 +351,7 @@ export function buildMenuTree(
         { label: __("Permalinks"), hash: '#/settings/permalinks' },
         { label: __("Multilingual"), hash: '#/settings/multilingual', adminOnly: true },
         { label: __("Email notifications"), hash: '#/settings/smtp' },
+        { label: __("Commerce"), hash: '#/settings/commerce', adminOnly: true },
         ...(isAdmin
           ? visibleOptionsPages
               .filter(page => page.parent_menu === 'settings')
@@ -383,8 +406,104 @@ export function getAdminSubLabel(
     'media-reconcile': __("Media reconciliation"), backup: __("Backup & restore"),
     redirects: __("Redirects"), '404-log': __("404 Monitor"), search: __("Search index"),
     install: __("Install"), profile: __("My profile"),
+    products: __("Products"), orders: __("Orders"), 'order-detail': __("Order details"),
+    discounts: __("Discounts"), settings: __("Store settings"), commerce: __("Commerce"),
   };
   return map[sub];
+}
+
+export function resolveActiveParentId(
+  route: ParsedRoute,
+  role: 'admin' | 'editor' | undefined,
+  optionsPages: OptionsPageMenuItem[],
+  pluginPages: PluginAdminPageItem[],
+  commerceEnabled: boolean,
+): string {
+  const activeOptionsPageMeta = route.view === 'options-page' && route.typeKey
+    ? optionsPages.find(page => page.page_key === route.typeKey) ?? null : null;
+  if (commerceEnabled && (
+    route.view === 'commerce'
+    || (route.view === 'cpt' && route.typeKey === 'product')
+    || (route.view === 'taxonomy' && route.typeKey === 'product')
+  )) {
+    return 'commerce';
+  }
+  return (
+    resolvePluginPageParentId(route, pluginPages) ??
+    getSiteToolMenuId(route) ?? (route.view === 'contact'
+      ? 'contact'
+      : route.view === 'cpt' && route.typeKey
+        ? `cpt:${route.typeKey}`
+        : route.view === 'content-structure'
+          ? 'schema'
+          : route.view === 'options-page'
+            ? (role === 'admin' && activeOptionsPageMeta?.parent_menu === 'appearance' && isActiveDeclaredOptionsPage(activeOptionsPageMeta)
+              ? 'studio'
+              : role === 'admin' && activeOptionsPageMeta?.parent_menu === 'settings'
+                ? 'settings'
+                : route.typeKey ? `options:${route.typeKey}` : 'schema')
+            : route.view === 'taxonomy'
+              ? (route.typeKey ? `cpt:${route.typeKey}` : route.taxonomyMode === 'definitions' || (route.taxonomyKind !== 'category' && route.taxonomyKind !== 'tag') ? 'schema' : 'posts')
+              : route.view === 'profile'
+                ? 'profile'
+                : route.view === 'studio' || route.view === 'studio-entry'
+                  ? 'studio'
+                  : route.view === 'themes'
+                    ? (route.sub === 'library' ? 'patterns' : 'themes')
+                    : route.view === 'settings' && route.sub === 'content-types'
+                      ? 'schema'
+                      : route.view === 'settings' && route.sub === 'contact'
+                        ? 'contact'
+                        : route.view)
+  );
+}
+
+export function resolveSelectedNavHash(
+  route: ParsedRoute,
+  role: 'admin' | 'editor' | undefined,
+  optionsPages: OptionsPageMenuItem[],
+): string {
+  const activeOptionsPageMeta = route.view === 'options-page' && route.typeKey
+    ? optionsPages.find(page => page.page_key === route.typeKey) ?? null : null;
+  if (route.view === 'commerce') {
+    if (route.sub === 'order-detail') return '#/commerce/orders';
+    return `#/commerce/${route.sub}`;
+  }
+  if (route.view === 'content-structure') return `#/content-structure/${route.sub}`;
+  if (route.view === 'options-page' && route.typeKey) {
+    return role === 'admin' && activeOptionsPageMeta?.parent_menu === 'appearance' && isActiveDeclaredOptionsPage(activeOptionsPageMeta)
+      ? `#/studio/options/custom/${encodeURIComponent(route.typeKey)}`
+      : `#/options/${encodeURIComponent(route.typeKey)}`;
+  }
+  if (route.view === 'themes') {
+    return route.sub === 'install' ? '#/appearance/themes/install'
+      : route.sub === 'editor' ? '#/appearance/themes/editor'
+      : route.sub === 'library' ? '#/appearance/library' : '#/appearance/themes';
+  }
+  if (route.view === 'taxonomy') {
+    return route.typeKey && route.taxonomyKind
+      ? `#/cpt/${encodeURIComponent(route.typeKey)}/taxonomy/${encodeURIComponent(route.taxonomyKind)}`
+      : route.taxonomyMode === 'definitions' || (route.taxonomyKind !== 'category' && route.taxonomyKind !== 'tag')
+        ? '#/content-structure/taxonomies' : `#/posts/${route.taxonomyKind === 'tag' ? 'tags' : 'categories'}`;
+  }
+  if (route.view === 'contact') return '#/contact';
+  if (route.view === 'profile') return '#/users/profile';
+  if (route.view === 'studio') {
+    return route.studioPanel === 'identity' ? '#/studio/identity'
+      : route.studioPanel === 'menus' ? '#/studio/menus'
+      : route.studioPanel === 'templates' ? '#/studio/templates'
+      : route.studioPanel === 'options'
+        ? (route.studioOptionsRoute?.kind === 'custom'
+          ? `#/studio/options/custom/${encodeURIComponent(route.studioOptionsRoute.pageKey)}`
+          : '#/studio/options')
+        : '#/studio';
+  }
+  if (route.view === 'tools') return `#/tools/${route.sub}`;
+  if (route.view === 'settings') return route.sub === 'content-types' ? '#/content-structure/content-types' : `#/settings/${route.sub}`;
+  if (route.view === 'media') return '#/media';
+  if (route.view === 'plugins') return route.sub === 'install' ? '#/plugins/install' : '#/plugins';
+  if (route.view === 'users') return route.sub === 'new' ? '#/users/new' : '#/users';
+  return route.rawHash.split('?')[0];
 }
 
 /** Resolve standalone Site Tools links before the generic settings/tools parent. */
@@ -416,6 +535,7 @@ export function NavIcon({ name }: { name: string }) {
     schema: <><ellipse cx="12" cy="5" rx="8" ry="3" /><path d="M4 5v6c0 1.66 3.58 3 8 3s8-1.34 8-3V5M4 11v6c0 1.66 3.58 3 8 3s8-1.34 8-3v-6" /></>,
     plugins: <><path d="M9 3h6v5h5v5h-5v8H9v-8H4V8h5z" /></>,
     users: <><circle cx="9" cy="8" r="3" /><path d="M3 21v-2a6 6 0 0 1 12 0v2M17 5a3 3 0 0 1 0 6M18 15a5 5 0 0 1 3 5v1" /></>,
+    commerce: <><path d="M6 7h12l1 13H5L6 7z" /><path d="M9 7a3 3 0 0 1 6 0" /></>,
     tools: <><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z" /></>,
     settings: <><circle cx="12" cy="12" r="3" /><path d="m10 2-1 3-3 1-3-1-2 4 3 2v2l-3 2 2 4 3-1 3 1 1 3h4l1-3 3-1 3 1 2-4-3-2v-2l3-2-2-4-3 1-3-1-1-3z" /></>,
   };

@@ -28,10 +28,9 @@ export {
 import {
   buildMenuTree,
   getAdminSubLabel,
-  getSiteToolMenuId,
-  isActiveDeclaredOptionsPage,
   NavIcon,
-  resolvePluginPageParentId,
+  resolveActiveParentId,
+  resolveSelectedNavHash,
   type NavigationGroup,
   type OptionsPageMenuItem,
 } from './AdminShellMenu';
@@ -84,6 +83,8 @@ interface AdminShellProps {
   themesContent: React.ReactNode;
   libraryContent: React.ReactNode;
   studioContent?: React.ReactNode;
+  commerceEnabled?: boolean;
+  commerceContent?: React.ReactNode;
 }
 
 export const AdminShell: React.FC<AdminShellProps> = ({
@@ -94,46 +95,14 @@ export const AdminShell: React.FC<AdminShellProps> = ({
   contentContent, schemaSettingsContent, contentStructureContent, optionsPageContent, pluginPageContent,
   postsContent, pagesContent, patternsContent, mediaContent, contactContent, taxonomyContent, dashboardContent,
   pluginsContent, usersContent, profileContent, toolsContent, settingsContent, themesContent,
-  libraryContent, studioContent,
+  libraryContent, studioContent, commerceEnabled = false, commerceContent,
 }) => {
   const { __, _x, setSection } = useI18n();
   const [mobileOpen, setMobileOpen] = useState(false);
 
-  const menuTree = buildMenuTree(cptTypes, user?.role === 'admin', cptTaxonomies, optionsPages, pluginPages);
+  const menuTree = buildMenuTree(cptTypes, user?.role === 'admin', cptTaxonomies, optionsPages, pluginPages, commerceEnabled);
   const visibleMenu = menuTree.filter(item => !item.adminOnly || user?.role === 'admin');
-  const activeOptionsPageMeta = route.view === 'options-page' && route.typeKey
-    ? optionsPages.find(page => page.page_key === route.typeKey) ?? null
-    : null;
-  const activeParentId =
-    resolvePluginPageParentId(route, pluginPages) ??
-    getSiteToolMenuId(route) ?? (route.view === 'contact'
-      ? 'contact'
-      : route.view === 'cpt' && route.typeKey
-        ? `cpt:${route.typeKey}`
-        : route.view === 'content-structure'
-          ? 'schema'
-          : route.view === 'options-page'
-            ? (user?.role === 'admin' && activeOptionsPageMeta?.parent_menu === 'appearance' && isActiveDeclaredOptionsPage(activeOptionsPageMeta)
-              ? 'studio'
-              : user?.role === 'admin' && activeOptionsPageMeta?.parent_menu === 'settings'
-                ? 'settings'
-                : route.typeKey ? `options:${route.typeKey}` : 'schema')
-            : route.view === 'taxonomy'
-              ? (route.typeKey
-                ? `cpt:${route.typeKey}`
-                : route.taxonomyMode === 'definitions' || (route.taxonomyKind !== 'category' && route.taxonomyKind !== 'tag')
-                  ? 'schema' : 'posts')
-              : route.view === 'profile'
-                ? 'profile'
-                : route.view === 'studio' || route.view === 'studio-entry'
-                  ? 'studio'
-                  : route.view === 'themes'
-                    ? (route.sub === 'library' ? 'patterns' : 'themes')
-                    : route.view === 'settings' && route.sub === 'content-types'
-                      ? 'schema'
-                      : route.view === 'settings' && route.sub === 'contact'
-                        ? 'contact'
-                        : route.view);
+  const activeParentId = resolveActiveParentId(route, user?.role, optionsPages, pluginPages, commerceEnabled);
   const activeParent = visibleMenu.find(m => m.id === activeParentId);
   const activeParentHasChildren = Boolean(
     activeParent?.children?.some(c => !c.adminOnly || user?.role === 'admin'),
@@ -178,48 +147,7 @@ export const AdminShell: React.FC<AdminShellProps> = ({
     items: visibleMenu.filter(item => (item.group ?? null) === group.match),
   })).filter(group => group.items.length > 0);
   const activeGroupLabel = groupOrder.find(g => g.match === (activeParent?.group ?? null))?.label;
-  // Legacy deep links keep rendering their canonical feature; highlighting
-  // follows the resolved route, not a potentially obsolete URL spelling.
-  const selectedNavHash =
-    route.view === 'content-structure' ? `#/content-structure/${route.sub}` :
-    route.view === 'options-page' && route.typeKey
-      ? (user?.role === 'admin' && activeOptionsPageMeta?.parent_menu === 'appearance' && isActiveDeclaredOptionsPage(activeOptionsPageMeta)
-        ? `#/studio/options/custom/${encodeURIComponent(route.typeKey)}`
-        : `#/options/${encodeURIComponent(route.typeKey)}`) :
-    route.view === 'themes'
-      ? (route.sub === 'install'
-        ? '#/appearance/themes/install'
-        : route.sub === 'editor'
-          ? '#/appearance/themes/editor'
-          : route.sub === 'library'
-            ? '#/appearance/library'
-            : '#/appearance/themes') :
-    route.view === 'taxonomy'
-      ? (route.typeKey && route.taxonomyKind
-        ? `#/cpt/${encodeURIComponent(route.typeKey)}/taxonomy/${encodeURIComponent(route.taxonomyKind)}`
-        : route.taxonomyMode === 'definitions' || (route.taxonomyKind !== 'category' && route.taxonomyKind !== 'tag')
-          ? '#/content-structure/taxonomies' : `#/posts/${route.taxonomyKind === 'tag' ? 'tags' : 'categories'}`) :
-    route.view === 'contact' ? '#/contact' :
-    route.view === 'profile' ? '#/users/profile' :
-    route.view === 'studio'
-      ? (route.studioPanel === 'identity'
-        ? '#/studio/identity'
-        : route.studioPanel === 'menus'
-          ? '#/studio/menus'
-          : route.studioPanel === 'templates'
-            ? '#/studio/templates'
-            : route.studioPanel === 'options'
-              ? (route.studioOptionsRoute?.kind === 'custom'
-                ? `#/studio/options/custom/${encodeURIComponent(route.studioOptionsRoute.pageKey)}`
-                : '#/studio/options')
-              : '#/studio') :
-    route.view === 'tools' ? `#/tools/${route.sub}` :
-    route.view === 'settings'
-      ? (route.sub === 'content-types' ? '#/content-structure/content-types' : `#/settings/${route.sub}`) :
-    route.view === 'media' ? '#/media' :
-    route.view === 'plugins' ? (route.sub === 'install' ? '#/plugins/install' : '#/plugins') :
-    route.view === 'users' ? (route.sub === 'new' ? '#/users/new' : '#/users') :
-    route.rawHash.split('?')[0];
+  const selectedNavHash = resolveSelectedNavHash(route, user?.role, optionsPages);
   const activeChild = activeParent?.children?.find(child => child.hash === selectedNavHash);
   const [siteTitle, setSiteTitle] = useState('OpenDash');
   useEffect(() => { let active = true; if (user) void getGeneralSettings().then(settings => { if (active) setSiteTitle(settings.site_title); }).catch(() => {}); return () => { active = false; }; }, [user?.id]);
@@ -239,7 +167,7 @@ export const AdminShell: React.FC<AdminShellProps> = ({
     .filter((part, index) => index === 0 || part !== breadcrumbParts[index - 1])
     .join(' / ');
   const customCptTypes = cptTypes.filter(
-    ct => ct.descriptor.key !== 'post' && ct.descriptor.key !== 'page' && ct.descriptor.key !== 'section' && ct.descriptor.key !== 'pattern',
+    ct => ct.descriptor.key !== 'post' && ct.descriptor.key !== 'page' && ct.descriptor.key !== 'section' && ct.descriptor.key !== 'pattern' && ct.descriptor.key !== 'product',
   );
   const isStudioView = Boolean(
     user && !routeForbidden && (route.view === 'studio' || route.view === 'studio-entry'),
@@ -554,6 +482,10 @@ export const AdminShell: React.FC<AdminShellProps> = ({
                 <section className={user && route.view === 'cpt' ? 'od-editor-panel' : 'hidden'} aria-label={__("Custom content")} aria-hidden={!user || route.view !== 'cpt'}>
                   <div id="content-main">{contentContent}</div>
                 </section>
+
+                {user && route.view === 'commerce' && (
+                  <div className="od-admin-card min-w-0">{commerceContent}</div>
+                )}
 
                 {user?.role === 'admin' && route.view === 'plugins' && <div className="od-admin-card">{pluginsContent}</div>}
                 <section className={user?.role === 'admin' && route.view === 'users' ? 'od-admin-card min-w-0 max-w-full overflow-x-clip' : 'hidden'} aria-label={__("Users")} aria-hidden={user?.role !== 'admin' || route.view !== 'users'}>

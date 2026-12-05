@@ -41,7 +41,9 @@ import {
   validateRequiredEditorFields,
 } from './editorFieldValidation.ts';
 import { useSiteTimezone } from '../../fields/useSiteTimezone.ts';
-import { MediaPicker } from '../media/MediaPicker.tsx';
+import { EditorFieldMediaPickerModal, type FieldMediaPickerTarget } from './EditorFieldMediaPickerModal.tsx';
+import { ProductCommerceCard } from '../commerce/ProductCommerceCard.tsx';
+import { useProductCommerceDraft } from '../commerce/useProductCommerceDraft.ts';
 import { EntryListPage, entryTableHash, parseEntryTableHash, safePublicPath } from '../content/EntryListPage.tsx';
 import { PluginLifecycleConfirmation } from '../plugins/PluginLifecycleConfirmation.tsx';
 import { PublishBoxRevisionsControl } from '../revisions/PublishBoxRevisionsControl.tsx';
@@ -50,13 +52,6 @@ import {
   buildRestoredEditorPayload,
   useSingleEditRevisions,
 } from '../revisions/useSingleEditRevisions.ts';
-interface FieldMediaPickerTarget {
-  fieldKey: string;
-  kind: 'image' | 'gallery';
-  scopeKey: string;
-  sessionEpoch: number;
-  schemaToken: string;
-}
 interface SingleEditWorkspaceProps {
   typeKey: string;
   mode: 'list' | 'new' | 'edit';
@@ -202,6 +197,7 @@ export const SingleEditWorkspace: React.FC<SingleEditWorkspaceProps> = ({
   const draftKey = editorDraftStore.makeDraftKey(typeKey, entryId, draftUuid ?? tabUuid.current);
   const activeDraftKeyRef = useRef(draftKey);
   activeDraftKeyRef.current = draftKey;
+  const productCommerce = useProductCommerceDraft(typeKey, mode, entryId, draftKey, user?.id ?? null);
   // Scope both modal visibility and eventual Apply to the complete editor
   // identity. A late callback from a prior entry/account may never mutate it.
   const mediaScopeKey = JSON.stringify([
@@ -354,8 +350,8 @@ export const SingleEditWorkspace: React.FC<SingleEditWorkspaceProps> = ({
   }, [mode, typeKey]);
 
   useEffect(() => {
-    onDirtyChange(mode === 'list' ? listDirty : dirty);
-  }, [mode, listDirty, dirty, onDirtyChange]);
+    onDirtyChange(mode === 'list' ? listDirty : (dirty || productCommerce.dirty));
+  }, [mode, listDirty, dirty, productCommerce.dirty, onDirtyChange]);
 
   useEffect(() => {
     setConfirmedPublicLink(null);
@@ -698,11 +694,13 @@ export const SingleEditWorkspace: React.FC<SingleEditWorkspaceProps> = ({
         hasMultipleLocales: localeState.hasMultipleLocales, entryLocale,
         canWriteRoute: canWriteRouteRef.current, canWriteSeo: canWriteSeoRef.current,
         customCreatedAt, customUpdatedAt,
+        commerce: productCommerce.active ? productCommerce.value : undefined,
       });
       const res = entryId === null
         ? await createEntryComposite(typeKey, payload, csrfToken)
         : await updateEntryComposite(typeKey, entryId, payload, csrfToken);
       if (requestEpoch !== editorDraftStore.getSessionEpoch() || activeDraftKeyRef.current !== draftKey) return null;
+      productCommerce.markCommerceSaved(res.commerce);
       setEntryLocale(res.entry.locale ?? entryLocale);
       if (res.entry.translations) setTranslations(res.entry.translations);
       const pageLayoutKey =
@@ -1009,6 +1007,7 @@ export const SingleEditWorkspace: React.FC<SingleEditWorkspaceProps> = ({
       revisions.clearServerAutosaveState();
       setHasLocalRestoredDraft(false);
       editorDraftStore.delete(draftKey);
+      productCommerce.clearCommerceDraft();
       setDirty(false);
       onDirtyChange(false);
       onNavigateHash(entryTableHash(listHashPrefix, parseEntryTableHash(routeHash ?? listHashPrefix)));
@@ -1140,6 +1139,13 @@ export const SingleEditWorkspace: React.FC<SingleEditWorkspaceProps> = ({
         }
         templatePanelNode={templatePanelNode}
         translationPanelNode={translationPanelNode}
+        commercePanelNode={productCommerce.active ? (
+          <ProductCommerceCard
+            value={productCommerce.value} currency={productCommerce.currency}
+            csrfToken={csrfToken} disabled={saving}
+            onChange={productCommerce.setCommerceDraft} onApiError={onApiError}
+          />
+        ) : undefined}
         locale={localeState.hasMultipleLocales && !isPattern ? (entryLocale || defaultLocaleCode || undefined) : undefined}
         isHierarchical={Boolean(settings?.hierarchical)}
         supportsMenuOrder={Boolean(settings?.supports.includes('menu_order'))}
@@ -1270,7 +1276,7 @@ export const SingleEditWorkspace: React.FC<SingleEditWorkspaceProps> = ({
             setStatusNote(__("This content type does not support Builder yet."));
             return;
           }
-          if (dirty) {
+          if (dirty || productCommerce.dirty) {
             setBuilderPromptOpen(true);
             return;
           }
@@ -1291,6 +1297,7 @@ export const SingleEditWorkspace: React.FC<SingleEditWorkspaceProps> = ({
           revisions.abortAndClearInflight();
           setBuilderPromptOpen(false);
           editorDraftStore.delete(draftKey);
+          productCommerce.clearCommerceDraft();
           setDirty(false);
           onDirtyChange(false);
           onNavigateHash(entryBuilderHash);
@@ -1306,37 +1313,11 @@ export const SingleEditWorkspace: React.FC<SingleEditWorkspaceProps> = ({
           })();
         }}
       />
-      {mediaPicker && mediaPicker.scopeKey === mediaScopeKey && csrfToken && user && config
-        && config.schema_token === mediaPicker.schemaToken
-        && editorDraftStore.getSessionEpoch() === mediaPicker.sessionEpoch
-        && config.effective_fields[mediaPicker.fieldKey]?.editable
-        && config.effective_fields[mediaPicker.fieldKey]?.effective_status === 'active'
-        && supportAllowsField(typeKey, mediaPicker.fieldKey, effectiveContentTypeSettings(typeKey, config.settings))
-        && matchesMediaPickerKind(config.effective_fields[mediaPicker.fieldKey]?.definition.type, mediaPicker.kind)
-        && (
-          <MediaPicker
-            key={`${mediaPicker.scopeKey}:${mediaPicker.fieldKey}`}
-            mode={mediaPicker.kind}
-            selectedIds={(() => {
-              const raw = draftRef.current?.values[mediaPicker.fieldKey];
-              if (Array.isArray(raw)) return raw.map(String);
-              if (typeof raw === 'string') return mediaPicker.kind === 'gallery'
-                ? raw.split(/[\n,]+/).map(id => id.trim()).filter(Boolean)
-                : raw ? [raw] : [];
-              return [];
-            })()}
-            csrfToken={csrfToken}
-            onApply={ids => applyMediaSelection(mediaPicker, ids)}
-            onClose={() => setMediaPicker(null)}
-            onError={(error, fallback) => {
-              if (error instanceof ApiClientError && error.status === 401) {
-                editorDraftStore.quarantineAll();
-                setMediaPicker(null);
-              }
-              onApiError(error, fallback);
-            }}
-          />
-        )}
+      <EditorFieldMediaPickerModal
+        target={mediaPicker} mediaScopeKey={mediaScopeKey} csrfToken={csrfToken} user={user}
+        config={config} typeKey={typeKey} draftValues={draftRef.current?.values}
+        onApply={applyMediaSelection} onClose={() => setMediaPicker(null)} onApiError={onApiError}
+      />
       </div>
   );
 };

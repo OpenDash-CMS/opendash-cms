@@ -82,6 +82,7 @@ export interface PanelRegionRendererProps {
   dirty: boolean;
   metaboxRegistry?: MetaboxBridgeRegistry; metaboxValues?: Record<string, Record<string, unknown>>; metaboxErrors?: Record<string, string>;
   onMetaboxValuesChange?: (panelId: string, next: Record<string, unknown>) => void; onMetaboxDirty?: () => void;
+  commercePanelNode?: React.ReactNode;
 }
 
 
@@ -149,6 +150,7 @@ export const PanelRegionRenderer: React.FC<PanelRegionRendererProps> = ({
   saving,
   dirty,
   metaboxRegistry, metaboxValues = {}, metaboxErrors = {}, onMetaboxValuesChange, onMetaboxDirty,
+  commercePanelNode,
 }) => {
   useI18n();
   const [editingPermalink, setEditingPermalink] = useState(false);
@@ -573,6 +575,7 @@ export const PanelRegionRenderer: React.FC<PanelRegionRendererProps> = ({
         <div className="min-w-0 space-y-4 xl:col-span-9">
           {renderRegion('main_top', config.regions.main_top, 'space-y-4')}
           {renderRegion('main_primary', config.regions.main_primary, 'space-y-4')}
+          {commercePanelNode}
           {renderRegion('main_bottom', config.regions.main_bottom, 'space-y-4')}
         </div>
         <div className="min-w-0 space-y-4 xl:col-span-3">

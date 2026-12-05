@@ -55,6 +55,7 @@ import { TaxonomyPage } from './features/taxonomy/TaxonomyPage.tsx';
 import { TaxonomyDefinitionsPage } from './features/taxonomy/TaxonomyDefinitionsPage.tsx';
 import { PatternsPage } from './features/patterns/PatternsPage.tsx';
 import { TemplateLibraryPage } from './features/library/TemplateLibraryPage.tsx';
+import { CommerceOutlet, CommerceSettingsPage, useCommerceStatus } from './shell/CommerceOutlet.tsx';
 
 const HISTORY_INDEX = '__openDashAdminHistoryIndex';
 
@@ -103,6 +104,7 @@ const AppContent: React.FC = () => {
   const [cptTaxonomies, setCptTaxonomies] = useState<Record<string, Array<{ key: string; label: string }>>>({});
   const [optionsPages, setOptionsPages] = useState<OptionsPageMenuItem[]>([]);
   const { pluginPages, pluginPagesLoaded, loadPluginPages, clearPluginPages } = usePluginPages();
+  const { commerceEnabled, refreshCommerceStatus } = useCommerceStatus(user);
   const [localeState, setLocaleState] = useState<AdminLocaleState>(EMPTY_ADMIN_LOCALE_STATE);
   const [selectedSchemaTypeKey, setSelectedSchemaTypeKey] = useState<string | null>(null);
   const [siteInstanceId, setSiteInstanceId] = useState<string>('default-site');
@@ -626,6 +628,8 @@ const AppContent: React.FC = () => {
       cptTypes={cptTypes}
       optionsPages={optionsPages}
       pluginPages={pluginPages}
+      commerceEnabled={commerceEnabled}
+      commerceContent={user ? <CommerceOutlet route={route} user={user} csrfToken={csrfToken} onStatusChanged={() => { void refreshCommerceStatus(); void loadCptTypes(); }} onNavigateHash={navigateHash} onApiError={handleApiError} /> : null}
       cptTaxonomies={Object.fromEntries(Object.entries(cptTaxonomies).map(([type, terms]) => [
         type, terms.map(term => ({
           ...term, label: term.key === 'category' ? __("Categories") : term.key === 'tag' ? __("Tags") : term.label,
@@ -788,7 +792,9 @@ const AppContent: React.FC = () => {
           ? <SeoPanel csrfToken={csrfToken} localeState={localeState} onDirtyChange={markSettingsDirty} onApiError={(error) => handleApiError(error, __("Homepage SEO failed."))} />
           : route.sub === 'smtp'
             ? <SmtpSettingsPanel onDirtyChange={markSettingsDirty} csrfToken={csrfToken} onApiError={(error) => handleApiError(error, __("Email settings failed."))} />
-            : null}
+            : route.sub === 'commerce'
+              ? <CommerceSettingsPage csrfToken={csrfToken} onStatusChanged={() => { void refreshCommerceStatus(); void loadCptTypes(); }} onApiError={handleApiError} />
+              : null}
       contactContent={
         <ContactPanel onDirtyChange={setters.contact}
           csrfToken={csrfToken}

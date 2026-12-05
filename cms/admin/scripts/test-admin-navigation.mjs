@@ -433,6 +433,7 @@ test('buildMenuTree matches reorganized IA order, icons, groups, and clean Edito
       ['Permalinks', '#/settings/permalinks'],
       ['Multilingual', '#/settings/multilingual'],
       ['Email notifications', '#/settings/smtp'],
+      ['Commerce', '#/settings/commerce'],
     ],
   );
 
@@ -478,4 +479,25 @@ test('Site Tools active parent follows deep links and legacy restore alias', () 
     assert.equal(active.hash, hash === '#/tools/404-log' ? '#/tools/redirects' : hash);
     assert.equal(active.children, undefined);
   }
+});
+
+test('Commerce routes, RBAC, and Commerce menu toggle when commerceEnabled', () => {
+  assert.deepEqual(parseAdminRoute('#/commerce/products'), { view: 'commerce', sub: 'products', rawHash: '#/commerce/products' });
+  assert.deepEqual(parseAdminRoute('#/commerce/orders/42'), { view: 'commerce', sub: 'order-detail', entryId: 42, rawHash: '#/commerce/orders/42' });
+  assert.equal(isRouteAllowed(parseAdminRoute('#/commerce/products'), 'editor'), true);
+  assert.equal(isRouteAllowed(parseAdminRoute('#/commerce/orders/42'), 'editor'), true);
+  assert.equal(isRouteAllowed(parseAdminRoute('#/commerce/discounts'), 'editor'), false);
+  assert.equal(isRouteAllowed(parseAdminRoute('#/commerce/settings'), 'editor'), false);
+  assert.equal(isRouteAllowed(parseAdminRoute('#/commerce/discounts'), 'admin'), true);
+  assert.equal(isRouteAllowed(parseAdminRoute('#/commerce/invalid'), 'admin'), false);
+
+  const productCpt = [{ descriptor: { key: 'product', label: 'Products', settings: { show_in_menu: true, menu_position: 25 } } }];
+  const disabledTree = buildMenuTree(productCpt, true, {}, [], [], false);
+  assert.equal(disabledTree.some(i => i.id === 'commerce' || i.id === 'cpt:product'), false);
+  const enabledTree = buildMenuTree(productCpt, true, {}, [], [], true);
+  const comm = enabledTree.find(i => i.id === 'commerce');
+  assert.ok(comm);
+  assert.equal(enabledTree.some(i => i.id === 'cpt:product'), false);
+  assert.ok(comm.children.some(c => c.hash === '#/commerce/orders'));
+  assert.ok(comm.children.some(c => c.hash === '#/commerce/discounts' && c.adminOnly === true));
 });
