@@ -1,5 +1,6 @@
 import { metadataLabel } from '../../i18n/metadata.ts';
 import { slugFromTitle } from '../editor/singleEditHelpers.ts';
+import { AdminAlert, AdminButton } from '../../components/AdminPrimitives.tsx';
 import { useAdminConfirm } from '../../components/AdminConfirmProvider.tsx';
 import { __, _x, useI18n } from '../../i18n/index.tsx';
 import { useEffect, useRef, useState } from 'react';
@@ -134,40 +135,47 @@ export function PatternsPage({ route, user, csrfToken, onApiError, onNavigateHas
     } finally { if (seq === seqRef.current) setSaving(false); }
   };
 
-  return <main className="od-admin-card min-w-0 space-y-4" data-testid="pattern-workspace">
+  return <main className="od-admin-card min-w-0 space-y-5" data-testid="pattern-workspace">
     <header className="flex flex-wrap items-center justify-between gap-3">
-      <div><h2 className="text-xl font-semibold">{isNew ? _x("Create pattern", "feature.patterns") : isEdit ? __("Edit pattern") : __("Patterns")}</h2>
-        <p className="mt-1 text-sm text-slate-600">{__("Private patterns share builder layouts. Changes are reflected everywhere they are referenced.")}</p></div>
-      {(isEdit || isNew) && <button type="button" className="btn-secondary" onClick={() => onNavigateHash('#/patterns')}>{__("All patterns")}</button>}
+      <div>
+        <p className="text-xs font-semibold uppercase tracking-widest text-od-accent">{__("Appearance")} / {__("Patterns")}</p>
+        <h2 className="mt-1 text-2xl font-bold tracking-tight text-zinc-950">{isNew ? _x("Create pattern", "feature.patterns") : isEdit ? __("Edit pattern") : __("Patterns")}</h2>
+        <p className="mt-1 text-sm text-zinc-600">{__("Private patterns share builder layouts. Changes are reflected everywhere they are referenced.")}</p>
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
+        {(isEdit || isNew) && <AdminButton variant="secondary" size="sm" onClick={() => onNavigateHash('#/patterns')}>{__("All patterns")}</AdminButton>}
+        {!isEdit && !isNew && canWrite && <AdminButton variant="primary" size="md" onClick={() => onNavigateHash('#/patterns/new')}>{__("Add pattern")}</AdminButton>}
+      </div>
     </header>
-    {loading && <p role="status">{__("Loading patterns…")}</p>}
-    {notice && <p role="status" className="text-sm text-slate-700">{notice}</p>}
+    {loading && <p role="status" className="text-xs text-zinc-500">{__("Loading patterns…")}</p>}
+    {notice && <AdminAlert tone="info">{notice}</AdminAlert>}
     {!isEdit && !isNew && <>
-      {canWrite && <button type="button" className="inline-flex h-9 items-center rounded-lg bg-od-accent px-3.5 text-sm font-medium text-white shadow-2xs transition-colors hover:bg-od-accent-hover" onClick={() => onNavigateHash('#/patterns/new')}>{__("Add pattern")}</button>}
-      <div className="overflow-x-auto rounded-xl border border-zinc-200 bg-white"><table className="min-w-full text-left text-sm">
-        <thead className="border-b border-zinc-200 bg-zinc-50 text-xs font-semibold uppercase tracking-wide text-zinc-600"><tr><th className="p-3">{__("ID")}</th><th className="p-3">{__("Title")}</th><th className="p-3">{__("Slug")}</th><th className="p-3">{__("In use")}</th><th className="p-3">{__("Actions")}</th></tr></thead>
-        <tbody>{items.map(item => <tr key={item.id} className="border-t border-slate-200">
-          <td className="p-2">#{item.id}</td><td className="p-2">{metadataLabel(item, 'title', item.title)}</td><td className="p-2">{item.slug}</td>
-          <td className="p-2">{__("{{count}} entries", { count: item.referencing_count })}</td>
-          <td className="p-2"><button type="button" onClick={() => onNavigateHash(`#/patterns/${item.id}/edit`)}>{__("View pattern")}</button></td>
+      {items.length > 0 && <div className="overflow-x-auto rounded-xl border border-zinc-200 bg-white"><table className="w-full min-w-[600px] table-auto text-left text-xs">
+        <thead className="border-b border-zinc-200 bg-zinc-50 text-[11px] font-semibold uppercase tracking-wider text-zinc-600"><tr><th scope="col" className="whitespace-nowrap px-3 py-2.5">{__("ID")}</th><th scope="col" className="whitespace-nowrap px-3 py-2.5">{__("Title")}</th><th scope="col" className="whitespace-nowrap px-3 py-2.5">{__("Slug")}</th><th scope="col" className="whitespace-nowrap px-3 py-2.5">{__("In use")}</th><th scope="col" className="whitespace-nowrap px-3 py-2.5 text-right">{__("Actions")}</th></tr></thead>
+        <tbody className="divide-y divide-zinc-100">{items.map(item => <tr key={item.id} className="hover:bg-zinc-50/60">
+          <td className="whitespace-nowrap px-3 py-2.5 font-mono text-zinc-600">#{item.id}</td>
+          <td className="px-3 py-2.5 font-medium text-zinc-900">{metadataLabel(item, 'title', item.title)}</td>
+          <td className="px-3 py-2.5 font-mono text-zinc-600">{item.slug}</td>
+          <td className="whitespace-nowrap px-3 py-2.5 text-zinc-700">{__("{{count}} entries", { count: item.referencing_count })}</td>
+          <td className="px-3 py-2.5 text-right"><AdminButton variant="secondary" size="sm" onClick={() => onNavigateHash(`#/patterns/${item.id}/edit`)}>{__("View pattern")}</AdminButton></td>
         </tr>)}</tbody>
-      </table></div>
-      {!items.length && !loading && <p>{__("No patterns yet. Create a pattern to reuse in the builder.")}</p>}
+      </table></div>}
+      {!items.length && !loading && <p className="rounded-xl border border-dashed border-zinc-300 bg-zinc-50/40 p-6 text-center text-sm text-zinc-500">{__("No patterns yet. Create a pattern to reuse in the builder.")}</p>}
     </>}
-    {(isNew || isEdit) && <form className="grid max-w-2xl gap-4" onSubmit={event => { event.preventDefault(); void save(); }}>
-      <label className="grid gap-1 text-sm font-medium">{__("Pattern title")}<input aria-label={__("Pattern title")} className="w-full" maxLength={200} value={title}
+    {(isNew || isEdit) && <form className="space-y-4 rounded-xl border border-zinc-200 bg-zinc-50/40 p-4 sm:p-5" onSubmit={event => { event.preventDefault(); void save(); }}>
+      <label className="flex flex-col gap-1 text-xs font-medium text-zinc-700"><span>{__("Pattern title")}</span><input aria-label={__("Pattern title")} className="h-9 w-full rounded-md border border-zinc-300 bg-white px-3 text-sm text-zinc-900 focus-visible:outline-2 focus-visible:outline-od-accent disabled:opacity-50" maxLength={200} value={title}
           onChange={event => { setTitle(event.target.value); if (isNew) { const base = slugFromTitle(event.target.value); setSlug(/^[a-z]/.test(base) ? base : `pattern-${base}`); } markDirty(true); }} required disabled={!canWrite} />
       </label>
-      {!isNew && <label className="grid gap-1 text-sm font-medium">{__("Private slug")}<input aria-label={__("Pattern slug")} className="w-full" maxLength={64} value={slug}
+      {!isNew && <label className="flex flex-col gap-1 text-xs font-medium text-zinc-700"><span>{__("Private slug")}</span><input aria-label={__("Pattern slug")} className="h-9 w-full rounded-md border border-zinc-300 bg-white px-3 font-mono text-sm text-zinc-900 focus-visible:outline-2 focus-visible:outline-od-accent disabled:opacity-50" maxLength={64} value={slug}
           onChange={event => { setSlug(event.target.value); markDirty(true); }} required disabled={!canWrite} />
       </label>}
-      {current && <p className="text-sm text-slate-600">{__("Pattern #{{id}} · version v{{version}} · {{count}} entries using this pattern · no public URL", { id: current.id, version: current.version, count: current.referencing_count })}</p>}
+      {current && <p className="text-xs text-zinc-600">{__("Pattern #{{id}} · version v{{version}} · {{count}} entries using this pattern · no public URL", { id: current.id, version: current.version, count: current.referencing_count })}</p>}
       <div className="flex flex-wrap gap-2">
-        {canWrite && <button type="submit" disabled={saving || (isEdit && !dirty)}>{saving ? __("Saving…") : isNew ? __("Create & open in Studio") : __("Save pattern")}</button>}
-        {current && canWrite && <button type="button" className="btn-secondary"
-          onClick={() => onNavigateHash(`#/studio/entry/pattern/${current.id}`)}>{__("Open pattern builder")}</button>}
-        {current && canWrite && <button type="button" className="btn-danger" disabled={saving || dirty}
-          onClick={() => void remove()}>{__("Delete pattern")}</button>}
+        {canWrite && <AdminButton type="submit" variant="primary" size="md" loading={saving} disabled={isEdit && !dirty}>{saving ? __("Saving…") : isNew ? __("Create & open in Studio") : __("Save pattern")}</AdminButton>}
+        {current && canWrite && <AdminButton variant="secondary" size="md"
+          onClick={() => onNavigateHash(`#/studio/entry/pattern/${current.id}`)}>{__("Open pattern builder")}</AdminButton>}
+        {current && canWrite && <AdminButton variant="danger" size="md" disabled={saving || dirty}
+          onClick={() => void remove()}>{__("Delete pattern")}</AdminButton>}
       </div>
       {dirty && current && <p className="text-xs text-amber-800">{__("Save or discard metadata changes before deleting the pattern.")}</p>}
     </form>}

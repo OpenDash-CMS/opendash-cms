@@ -10,7 +10,7 @@ import {
 } from '../../api/builder.ts';
 import { getLocalTemplateLibrary, type LocalTemplateLibrary } from '../../api/sections.ts';
 import { listPatterns, type PatternRecord } from '../../api/patterns.ts';
-import { AdminTabPanel, AdminTabs } from '../../components/AdminPrimitives.tsx';
+import { AdminAlert, AdminButton, AdminTabPanel, AdminTabs } from '../../components/AdminPrimitives.tsx';
 type LibraryTabId = 'patterns' | 'theme' | 'overrides';
 
 interface Props {
@@ -106,13 +106,16 @@ export function TemplateLibraryPage({ user, csrfToken, themeRevision, onNavigate
   if (!user || user.role !== 'admin' || !csrfToken) return null;
   return <main className="od-admin-card min-w-0 space-y-5" data-testid="local-template-library">
     <header className="flex flex-wrap items-center justify-between gap-3">
-      <div><h2 className="text-xl font-semibold">{__("Local template library")}</h2>
-        <p className="mt-1 text-sm text-slate-600">{__("Shared site patterns and template roles of the active theme.")}</p></div>
-      <button type="button" className="btn-secondary" disabled={loading || !!applying} onClick={refresh}>{__("Reload library")}</button>
+      <div>
+        <p className="text-xs font-semibold uppercase tracking-widest text-od-accent">{__("Appearance")} / {__("Template library")}</p>
+        <h2 className="mt-1 text-2xl font-bold tracking-tight text-zinc-950">{__("Local template library")}</h2>
+        <p className="mt-1 text-sm text-zinc-600">{__("Shared site patterns and template roles of the active theme.")}</p>
+      </div>
+      <AdminButton variant="secondary" size="sm" loading={loading} disabled={!!applying} onClick={refresh}>{__("Reload library")}</AdminButton>
     </header>
-    <input type="search" aria-label={__('Search template library')} placeholder={__('Search templates and patterns…')} value={search} onChange={event => setSearch(event.target.value)} className="w-full rounded border p-2" />
-    {loading && <p role="status">{__("Loading library…")}</p>}
-    {notice && <p role="status" className="text-sm text-slate-700">{notice}</p>}
+    <input type="search" aria-label={__('Search template library')} placeholder={__('Search templates and patterns…')} value={search} onChange={event => setSearch(event.target.value)} className="h-9 w-full rounded-md border border-zinc-300 bg-white px-3 text-sm text-zinc-900 focus-visible:outline-2 focus-visible:outline-od-accent" />
+    {loading && <p role="status" className="text-xs text-zinc-500">{__("Loading library…")}</p>}
+    {notice && <AdminAlert tone="info">{notice}</AdminAlert>}
     {catalog && <>
       <AdminTabs
         tabs={[
@@ -125,6 +128,7 @@ export function TemplateLibraryPage({ user, csrfToken, themeRevision, onNavigate
         ariaLabel={__("Template library sections")}
         testId="template-library-tabs"
         idPrefix="template-library"
+        wrap
       />
       <AdminTabPanel
         active={activeTab === 'patterns'}
@@ -132,19 +136,21 @@ export function TemplateLibraryPage({ user, csrfToken, themeRevision, onNavigate
         labelledBy="template-library-tab-patterns"
       >
         <section className="space-y-3" aria-label={__("Local patterns")}>
-          <h3 className="font-semibold">{__("Synced patterns ({{count}})", { count: patterns.length })}</h3>
-          <p className="text-sm text-slate-600">{__("Add a Reusable Pattern block from Visual Builder and choose a pattern. Editing the original updates every reference.")}</p>
-          <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-            {patterns.filter(item => matches(item.title)).map(item => <article key={item.id} className="min-w-0 rounded-lg border border-slate-200 p-3">
-              <h4 className="break-words font-medium">{metadataLabel(item, 'title', item.title)}</h4>
-              <p className="mt-1 break-words text-xs text-slate-500">
+          <h3 className="text-base font-semibold text-zinc-950">{__("Synced patterns ({{count}})", { count: patterns.length })}</h3>
+          <p className="text-sm text-zinc-600">{__("Add a Reusable Pattern block from Visual Builder and choose a pattern. Editing the original updates every reference.")}</p>
+          {patterns.length > 0 && <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+            {patterns.filter(item => matches(item.title)).map(item => <article key={item.id} className="min-w-0 rounded-xl border border-zinc-200 bg-zinc-50/40 p-3.5">
+              <h4 className="break-words text-sm font-semibold text-zinc-950">{metadataLabel(item, 'title', item.title)}</h4>
+              <p className="mt-1 break-words text-xs text-zinc-500">
                 {__("#{{id}} · {{slug}} · {{count}} content references", { id: item.id, slug: item.slug, count: item.referencing_count })}
               </p>
-              <button type="button" className="btn-secondary mt-3" onClick={() => onNavigateHash(`#/patterns/${item.id}/edit`)}>{__("Open pattern")}</button>
+              <div className="mt-3">
+                <AdminButton variant="secondary" size="sm" onClick={() => onNavigateHash(`#/patterns/${item.id}/edit`)}>{__("Open pattern")}</AdminButton>
+              </div>
             </article>)}
-          </div>
-          {!patterns.length && <p className="text-sm">{__("No synced patterns.")}</p>}
-          <button type="button" onClick={() => onNavigateHash('#/patterns/new')}>{_x("Create pattern", "feature.library")}</button>
+          </div>}
+          {!patterns.length && <p className="rounded-xl border border-dashed border-zinc-300 bg-zinc-50/40 p-6 text-center text-sm text-zinc-500">{__("No synced patterns.")}</p>}
+          <AdminButton variant="primary" size="md" onClick={() => onNavigateHash('#/patterns/new')}>{_x("Create pattern", "feature.library")}</AdminButton>
         </section>
       </AdminTabPanel>
       <AdminTabPanel
@@ -153,28 +159,28 @@ export function TemplateLibraryPage({ user, csrfToken, themeRevision, onNavigate
         labelledBy="template-library-tab-theme"
       >
         <section className="space-y-3" aria-label={__("Local theme templates")}>
-          <h3 className="font-semibold">{_x("Active theme templates", "feature.library")}</h3>
-          <p className="text-sm text-slate-600">
+          <h3 className="text-base font-semibold text-zinc-950">{_x("Active theme templates", "feature.library")}</h3>
+          <p className="text-sm text-zinc-600">
             {__("Theme: {{theme}} · {{state}}", { theme: catalog.active_theme_id ?? _x("None", "feature.library"), state: catalog.theme_state })}
           </p>
-          <div className="space-y-2.5">
-            {catalog.theme_templates.filter(item => matches(item.role)).map(item => <article key={item.role} className="flex min-w-0 flex-wrap items-center justify-between gap-3 rounded-lg border border-slate-200 p-3">
-              <div className="min-w-0"><strong>{item.role}</strong>
-                <p className="break-all text-xs text-slate-500">
+          {catalog.theme_templates.length > 0 && <div className="space-y-2.5">
+            {catalog.theme_templates.filter(item => matches(item.role)).map(item => <article key={item.role} className="flex min-w-0 flex-wrap items-center justify-between gap-3 rounded-xl border border-zinc-200 bg-zinc-50/40 p-3.5">
+              <div className="min-w-0"><strong className="text-sm font-semibold text-zinc-950">{item.role}</strong>
+                <p className="break-all text-xs text-zinc-500">
                   {__("From the active theme")}
                 </p>
-                {item.reason && <p className="text-xs text-amber-800">{item.reason === "manage_typed_template_overrides" ? __("Manage templates through typed targets and Template Overrides.") : item.reason}</p>}
+                {item.reason && <p className="mt-0.5 text-xs text-amber-800">{item.reason === "manage_typed_template_overrides" ? __("Manage templates through typed targets and Template Overrides.") : item.reason}</p>}
               </div>
-              <button
-                type="button"
-                className="btn-secondary"
+              <AdminButton
+                variant="secondary"
+                size="sm"
                 onClick={() => onNavigateHash(`#/studio/templates/${encodeURIComponent(item.role)}`)}
               >
                 {__("Customize in Studio")}
-              </button>
+              </AdminButton>
             </article>)}
-          </div>
-          {!catalog.theme_templates.length && <p className="text-sm text-slate-600">{__("This theme does not provide templates for this library. Your saved patterns are preserved.")}</p>}
+          </div>}
+          {!catalog.theme_templates.length && <p className="rounded-xl border border-dashed border-zinc-300 bg-zinc-50/40 p-6 text-center text-sm text-zinc-500">{__("This theme does not provide templates for this library. Your saved patterns are preserved.")}</p>}
         </section>
       </AdminTabPanel>
       <AdminTabPanel
@@ -183,25 +189,25 @@ export function TemplateLibraryPage({ user, csrfToken, themeRevision, onNavigate
         labelledBy="template-library-tab-overrides"
       >
         <section className="space-y-3" aria-label={__("Site template overrides")}>
-          <h3 className="font-semibold">{__("Site template overrides ({{count}})", { count: overrides.length })}</h3>
-          <p className="text-sm text-slate-600">{__("Your customized layouts replace the theme defaults. Reset a layout to return to the theme design without changing other layouts.")}</p>
-          <div className="space-y-2.5">
-            {overrides.filter(item => matches(item.canonical_target_key)).map(item => <article key={item.id} className="flex min-w-0 flex-wrap items-center justify-between gap-3 rounded-lg border border-slate-200 p-3">
+          <h3 className="text-base font-semibold text-zinc-950">{__("Site template overrides ({{count}})", { count: overrides.length })}</h3>
+          <p className="text-sm text-zinc-600">{__("Your customized layouts replace the theme defaults. Reset a layout to return to the theme design without changing other layouts.")}</p>
+          {overrides.length > 0 && <div className="space-y-2.5">
+            {overrides.filter(item => matches(item.canonical_target_key)).map(item => <article key={item.id} className="flex min-w-0 flex-wrap items-center justify-between gap-3 rounded-xl border border-zinc-200 bg-zinc-50/40 p-3.5">
               <div className="min-w-0">
-                <strong className="break-all">{item.canonical_target_key}</strong>
-                <p className="text-xs text-slate-600">
+                <strong className="break-all text-sm font-semibold text-zinc-950">{item.canonical_target_key}</strong>
+                <p className="text-xs text-zinc-600">
                   {__("Version v{{version}} · {{source}}", { version: item.version, source: item.effective_source?.label ?? __("Site override") })}
                 </p>
-                <p className="break-all text-xs text-slate-500">
+                <p className="break-all text-xs text-zinc-500">
                   {__("Original theme: {{theme}}", { theme: item.base_theme_id ?? __("Default") })}
                 </p>
               </div>
-              <button type="button" className="btn-secondary" disabled={!!applying || loading} onClick={() => void resetSiteOverride(item)}>
+              <AdminButton variant="danger" size="sm" loading={applying === item.canonical_target_key} disabled={!!applying || loading} onClick={() => void resetSiteOverride(item)}>
                 {applying === item.canonical_target_key ? __("Resetting…") : __("Reset override")}
-              </button>
+              </AdminButton>
             </article>)}
-          </div>
-          {!overrides.length && <p className="text-sm text-slate-600">{__("No customized layouts. The website uses its theme defaults.")}</p>}
+          </div>}
+          {!overrides.length && <p className="rounded-xl border border-dashed border-zinc-300 bg-zinc-50/40 p-6 text-center text-sm text-zinc-500">{__("No customized layouts. The website uses its theme defaults.")}</p>}
         </section>
       </AdminTabPanel>
     </>}

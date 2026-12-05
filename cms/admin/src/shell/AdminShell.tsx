@@ -555,8 +555,8 @@ export const AdminShell: React.FC<AdminShellProps> = ({
                 {user?.role === 'admin' && route.view === 'contact' && <div className="od-admin-card min-w-0">{contactContent}</div>}
                 {user && route.view === 'taxonomy' && <div className="od-admin-card min-w-0 max-w-full">{taxonomyContent}</div>}
                 {user?.role === 'admin' && route.view === 'themes' && (route.sub === 'themes' || route.sub === 'install' || route.sub === 'editor') && <div className="od-admin-card min-w-0">{themesContent}</div>}
-                {user?.role === 'admin' && route.view === 'themes' && route.sub === 'library' && <div className="od-legacy-scope min-w-0">{libraryContent}</div>}
-                {user?.role === 'admin' && route.view === 'patterns' && <div className="od-legacy-scope min-w-0">{patternsContent}</div>}
+                {user?.role === 'admin' && route.view === 'themes' && route.sub === 'library' && <div className="min-w-0">{libraryContent}</div>}
+                {user?.role === 'admin' && route.view === 'patterns' && <div className="min-w-0">{patternsContent}</div>}
 
                 <section className={user && route.view === 'cpt' ? 'od-editor-panel' : 'hidden'} aria-label={__("Custom content")} aria-hidden={!user || route.view !== 'cpt'}>
                   <div id="content-main">{contentContent}</div>
